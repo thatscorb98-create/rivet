@@ -4,6 +4,7 @@ import { NEEDS, NEED_LABELS, WARDROBE, type CreatureState, type Need } from '../
 import { REPAIRS } from '../shared/house'
 import { PLACES } from '../scripts/mind/manifest'
 import { makeWorld } from './world'
+import { makeFeed } from './feed'
 
 /**
  * The page: reads the creature's own JSON, shows it, and asks GitHub for a
@@ -34,6 +35,7 @@ const $ = <T extends HTMLElement>(id: string): T => {
 
 const el = {
   mark: $('mark'),
+  nick: $('nick'),
   when: $('when'),
   doing: $('doing'),
   planLeft: $('plan-left'),
@@ -48,6 +50,10 @@ const el = {
   houseCount: $('house-count'),
   houseToggle: $<HTMLButtonElement>('house-toggle'),
   housePanel: $('house-panel'),
+  goalLine: $('goal-line'),
+  wishList: $('wish-list'),
+  journalList: $('journal-list'),
+  feed: $<HTMLButtonElement>('feed'),
   nowLine: $('now-line'),
   lastLine: $('last-line'),
   blockLine: $('block-line'),
@@ -175,6 +181,7 @@ function render(): void {
   const s = state
   el.when.textContent = `day ${s.day} · ${clockWords(s.hour)} · ${s.sleeping ? 'asleep' : s.resting ? 'quiet' : 'awake'}`
   el.doing.textContent = `${capital(s.activity)}.`
+  el.nick.textContent = s.nickname ? `“${s.nickname}”` : ''
 
   el.needs.replaceChildren(
     ...NEEDS.map((need) => {
@@ -293,6 +300,65 @@ function renderWorld(): void {
 
   el.houseCount.textContent = repairs.length ? `${fixed}/${repairs.length}` : ''
   renderChips()
+
+  // his own goal for the day, his wishes, his journal: his words or nothing
+  const goal = s.dayGoal && s.dayGoal.day === s.day ? s.dayGoal.text : ''
+  el.goalLine.textContent = goal ? capital(goal) : 'not recorded'
+
+  const wishes = s.wishes ?? []
+  if (!wishes.length) {
+    const li = document.createElement('li')
+    li.className = 'unknown'
+    li.textContent = 'nothing written yet'
+    el.wishList.replaceChildren(li)
+  } else {
+    const open = wishes.filter((w) => !w.done)
+    const done = wishes.filter((w) => w.done).slice(-2).reverse()
+    el.wishList.replaceChildren(
+      ...open.map((w) => {
+        const li = document.createElement('li')
+        const what = document.createElement('span')
+        what.textContent = w.text
+        li.append(what)
+        if (w.why) {
+          const why = document.createElement('b')
+          why.textContent = w.why
+          li.append(why)
+        }
+        return li
+      }),
+      ...done.map((w) => {
+        const li = document.createElement('li')
+        li.className = 'wish-done'
+        const what = document.createElement('span')
+        what.textContent = w.text
+        const says = document.createElement('b')
+        says.textContent = w.doneDay ? `done day ${w.doneDay}` : 'done'
+        li.append(what, says)
+        return li
+      }),
+    )
+  }
+
+  const journal = (s.journal ?? []).slice(-3).reverse()
+  if (!journal.length) {
+    const li = document.createElement('li')
+    li.className = 'unknown'
+    li.textContent = 'nothing written yet'
+    el.journalList.replaceChildren(li)
+  } else {
+    el.journalList.replaceChildren(
+      ...journal.map((line) => {
+        const li = document.createElement('li')
+        const when = document.createElement('i')
+        when.textContent = `day ${line.day} · ${line.block}`
+        const what = document.createElement('span')
+        what.textContent = line.text
+        li.append(when, what)
+        return li
+      }),
+    )
+  }
 
   el.repairList.replaceChildren(
     ...REPAIRS.map((def) => {
@@ -620,6 +686,11 @@ el.home.addEventListener('click', () => {
   el.lock.setAttribute('aria-pressed', 'false')
   el.lock.classList.remove('on')
 })
+
+/* --------------------------------------------------------------- his feed */
+
+const feed = makeFeed({ toast, placeName })
+el.feed.addEventListener('click', () => feed.open())
 
 /* ---------------------------------------------------------------- the page */
 
