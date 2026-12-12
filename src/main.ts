@@ -265,7 +265,7 @@ function renderPlan(): void {
   }
 }
 
-/** The house, the work in it, and the standing record: all read from the file. */
+/** The house and the work in it, all read from the state file. */
 function renderWorld(): void {
   const s = state
   const repairs = s.house?.repairs ?? []
@@ -277,7 +277,6 @@ function renderWorld(): void {
   const where = placeName(s.place)
   const carries = act.toLowerCase().includes(where.replace(/^the /, '').toLowerCase())
   el.nowLine.textContent = act ? (carries ? act : `${act} ${capital(where)}.`) : 'not recorded'
-
   // what he did last, as the world answered him
   el.lastLine.textContent = s.lastResult
     ? `Last thing · ${asLine(s.lastResult)}`
@@ -533,11 +532,25 @@ function closeSheet(): void {
   el.sheet.hidden = true
 }
 
+/**
+ * A key can come in on the address once: .../#key=THE_KEY. It is kept the same
+ * way the sheet keeps it, then taken out of the bar, so it is not left there
+ * and does not travel with a shared link.
+ */
+function keyFromAddress(): boolean {
+  const raw = window.location.hash.replace(/^#/, '')
+  if (!raw.includes('=')) return false
+  const value = new URLSearchParams(raw).get('key')?.trim() ?? ''
+  if (value.length < 20) return false
+  keepKey(value)
+  window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  return true
+}
+
+if (keyFromAddress()) toast('Key kept on this phone. Wake works from here now.')
+
 /** Ask the repository's own Actions for one run. The key stays in this browser. */
-async function dispatch(
-  workflow: 'tick.yml' | 'talk.yml',
-  inputs?: Record<string, string>,
-): Promise<string | null> {
+async function dispatch(workflow: 'tick.yml' | 'talk.yml', inputs?: Record<string, string>): Promise<string | null> {
   const key = githubKey()
   if (!key) return 'No key on this phone yet.'
   try {
@@ -700,6 +713,7 @@ el.houseToggle.addEventListener('click', () => {
   el.houseToggle.setAttribute('aria-expanded', String(open))
   el.houseToggle.classList.toggle('open', Boolean(open))
   render()
+  window.requestAnimationFrame(fit)
 })
 
 // the bubble rides above his head
@@ -714,13 +728,13 @@ function placeBubble(): void {
   }
   el.bubble.style.opacity = '1'
   const px = (p.x * 0.5 + 0.5) * window.innerWidth
-  const py = (-p.y * 0.5 + 0.5) * window.innerHeight
+  const py = (-p.y * 0.5 + 0.5) * viewH
   const w = el.bubble.offsetWidth || 260
   const h = el.bubble.offsetHeight || 60
   const half = w / 2 + 12
   // the box is drawn above its anchor, so the anchor has to clear the header
   const x = Math.min(window.innerWidth - half, Math.max(half, px))
-  const y = Math.min(window.innerHeight - 250, Math.max(96 + h, py - 10))
+  const y = Math.min(viewH - 120, Math.max(96 + h, py - 10))
   el.bubble.style.left = `${x}px`
   el.bubble.style.top = `${y}px`
 }
@@ -742,21 +756,36 @@ function placeArrow(): void {
   x /= len
   y /= len
   const rx = window.innerWidth / 2 - 30
-  const ry = window.innerHeight / 2 - 150
+  const ry = viewH / 2 - 90
   const scale = Math.min(rx / Math.max(1e-3, Math.abs(x)), ry / Math.max(1e-3, Math.abs(y)))
   const px = window.innerWidth / 2 + x * scale
-  const py = window.innerHeight / 2 + y * scale
+  const py = viewH / 2 + y * scale
   el.arrow.hidden = false
   el.arrow.style.left = `${px}px`
   el.arrow.style.top = `${py}px`
   el.arrow.style.transform = `translate(-50%, -50%) rotate(${Math.atan2(y, x) + Math.PI / 2}rad)`
 }
 
+/**
+ * The card sits under the view, never over it: the canvas ends where the card
+ * begins. Both are measured, so nothing overlaps on a small phone, and the
+ * view keeps its own space when the panel opens.
+ */
+const dock = $<HTMLElement>('dock')
+let viewH = window.innerHeight
+
 const fit = (): void => {
-  world.resize(window.innerWidth, window.innerHeight)
+  const top = dock.getBoundingClientRect().top
+  viewH = Math.max(200, Math.round(top))
+  document.documentElement.style.setProperty('--view-h', `${viewH}px`)
+  world.resize(window.innerWidth, viewH)
 }
+
 window.addEventListener('resize', fit)
 window.addEventListener('orientationchange', fit)
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => fit()).observe(dock)
+}
 fit()
 
 let last = performance.now()
