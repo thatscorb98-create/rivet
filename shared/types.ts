@@ -91,6 +91,8 @@ export type Plan = {
   startedAt: string
   endsAt: string
   outcome: PlanOutcome
+  /** what he means to do after this block, in his own few words. Empty when he did not say */
+  after?: string
   /** the review line, or why the plan changed */
   note: string
 }
@@ -155,4 +157,6 @@ export type Decision = {
   /** the next block, or a changed one */
   goal?: string
   steps?: string[]
+  /** what he means to do after this block */
+  after?: string
 }

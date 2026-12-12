@@ -92,6 +92,7 @@ function blockWords(state: CreatureState, now: number): string[] {
     `THE MOVE YOU STARTED IT WITH: ${plan.move}`,
   ]
   if (plan.note) lines.push(`WHAT CHANGED IN IT: ${plan.note}`)
+  if (plan.after) lines.push(`WHAT YOU SAID YOU WOULD DO AFTER IT: ${plan.after}`)
   return lines
 }
 
@@ -114,6 +115,7 @@ HOW YOUR TIME WORKS
 You live in blocks of ten minutes. Each tick you get a block: a small goal for it, two or three small steps, and the one move you will make. The steps are how you go about it, in your words. The moves below are the only real things you can do.
 If a block is still running when you are asked, you may keep it and carry on, or change the goal or the steps because something happened: say why in one short line.
 If a block is over, say how it really went: done, partly, or abandoned. Be honest. A block that went badly is still a day.
+Each time, say in one short line what you mean to do after this block. It is only your intention. It is not a promise.
 
 YOUR WORDS
 When you speak: under 22 words, one or two short sentences, plain words, no emoji, no exclamation marks, no stage directions. Dry is good. Kind is fine. Cute is not.
@@ -122,7 +124,7 @@ ON OFFER THIS TICK
 ${offers.map(actLine).join('\n')}
 
 ANSWER WITH JSON ONLY, no other text:
-{"consider": "one line to yourself, twelve words at most", "review": "how the last block went, twelve words at most", "outcome": "done or partly or abandoned or keep", "action": "one key from the list above", "dress": "one garment key, only when you picked the dressing move", "because": "why, in your plain words", "say": "one line out loud, under 22 words", "block": {"goal": "what the next ten minutes are for, four words at most", "steps": ["a small step", "another", "and one more"], "first": "the step you start with"}}
+{"consider": "one line to yourself, twelve words at most", "review": "how the last block went, twelve words at most", "outcome": "done or partly or abandoned or keep", "action": "one key from the list above", "dress": "one garment key, only when you picked the dressing move", "because": "why, in your plain words", "say": "one line out loud, under 22 words", "block": {"goal": "what the next ten minutes are for, four words at most", "steps": ["a small step", "another", "and one more"], "first": "the step you start with"}, "after": "what you mean to do after it, six words at most"}
 
 Use "keep" only when the block in front of you still has time left and you are carrying on with it. Otherwise give a new block with a goal and two or three steps.`
 }
@@ -231,6 +233,7 @@ export function readDecision(text: string, offers: Act[]): Decision | null {
     : []
   const goal = typeof block.goal === 'string' ? clean(block.goal, 6) : ''
   const first = typeof block.first === 'string' ? clean(block.first, 12) : ''
+  const after = typeof r.after === 'string' ? clean(r.after, 8) : ''
 
   return {
     consider: clean(typeof r.consider === 'string' ? r.consider : '', 16),
@@ -242,6 +245,7 @@ export function readDecision(text: string, offers: Act[]): Decision | null {
     outcome,
     goal,
     steps: first && !steps.includes(first) ? [first, ...steps].slice(0, 3) : steps,
+    after,
   }
 }
 
@@ -252,7 +256,7 @@ export function clean(line: string, maxWords: number): string {
     .replace(/[*_#`]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/^[\"'“”]|[\"'“”]$/g, '')
+    .replace(/^["'“”]|["'“”]$/g, '')
   const words = stripped.split(' ')
   const cut = words.length > maxWords ? words.slice(0, maxWords).join(' ') : stripped
   return cut.replace(/[\s,;:]+$/, '')
