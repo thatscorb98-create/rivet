@@ -1,0 +1,206 @@
+/* his feed, his post, and the wishes and journal in the standing panel */
+
+.feed-sheet .sheet-card,
+.post-card {
+  max-height: 84vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.feed-sheet .sheet-card::-webkit-scrollbar,
+.post-card::-webkit-scrollbar {
+  width: 4px;
+}
+
+.feed-sheet .sheet-card::-webkit-scrollbar-thumb,
+.post-card::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sheet-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.feed-list {
+  display: grid;
+  gap: 8px;
+}
+
+.feed-row {
+  display: flex;
+  align-items: stretch;
+  gap: 11px;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  color: inherit;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.feed-thumb {
+  flex: none;
+  width: 74px;
+  height: 94px;
+  display: block;
+  background: #0f1519;
+}
+
+.feed-text {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  padding: 8px 10px 8px 0;
+  min-width: 0;
+}
+
+.feed-cap {
+  font-family: var(--serif);
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.feed-meta {
+  font-size: 9.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* one post, opened */
+.post-card {
+  gap: 11px;
+}
+
+#post-canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: #0f1519;
+  display: block;
+}
+
+.post-caption {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.post-meta {
+  margin: 0;
+  font-size: 9.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.post-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.post-actions .primary {
+  padding: 10px 16px;
+  border-radius: 9px;
+  border: 1px solid rgba(232, 167, 101, 0.4);
+  background: rgba(232, 167, 101, 0.22);
+  color: var(--accent);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.post-actions .primary:disabled {
+  opacity: 0.5;
+}
+
+/* the name he gave himself */
+.nick {
+  margin-left: 8px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  opacity: 0.9;
+}
+
+/* his goal, his wishes, his journal */
+.wish-list,
+.journal-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.wish-list li {
+  display: grid;
+  gap: 2px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.wish-list li b {
+  font-weight: 500;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.wish-list li.wish-done span {
+  color: var(--ink-faint);
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 255, 255, 0.22);
+}
+
+.wish-list li.wish-done b {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.wish-list li.unknown,
+.journal-list li.unknown {
+  color: var(--ink-faint);
+  font-style: italic;
+}
+
+.journal-list li {
+  display: grid;
+  gap: 3px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.journal-list li i {
+  font-style: normal;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
