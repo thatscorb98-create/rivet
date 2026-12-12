@@ -1,0 +1,107 @@
+/**
+ * The tick, or an answer.
+ *
+ *   tick  : observe -> decide (one model call) -> act -> save
+ *   reply : the owner wrote something -> one model call -> save the answer
+ *
+ * Run:  npx tsx scripts/tick.ts --mode tick
+ *       npx tsx scripts/tick.ts --mode reply --message "morning"
+ */
+
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import type { CreatureState, Decision } from '../shared/types'
+import { onOffer } from './mind/manifest'
+import { askNvidia } from './mind/model'
+import { applyReply, applyTick, garmentWords } from './mind/apply'
+import {
+  cleanReply,
+  readDecision,
+  replyPrompt,
+  systemPrompt,
+  whatISee,
+  clockWords,
+} from './mind/prompt'
+
+const arg = (name: string, fallback: string): string => {
+  const i = process.argv.indexOf(`--${name}`)
+  return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback
+}
+
+const mode = arg('mode', process.env.MODE ?? 'tick')
+const statePath = resolve(arg('state', process.env.STATE_PATH ?? 'state/creature.json'))
+const now = new Date(process.env.NOW ? process.env.NOW : Date.now())
+
+const read = (): CreatureState => JSON.parse(readFileSync(statePath, 'utf8')) as CreatureState
+const write = (state: CreatureState): void => {
+  mkdirSync(dirname(statePath), { recursive: true })
+  writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`, 'utf8')
+}
+
+async function tick(): Promise<void> {
+  const state = read()
+  const offers = onOffer({ energy: state.energy, hour: state.hour, lastAction: state.lastAction })
+  console.log(
+    `tick ${state.ticks + 1}: day ${state.day} ${clockWords(state.hour)}, charge ${state.energy}, wearing ${state.wearing}`,
+  )
+
+  if (state.sleeping) {
+    const outcome = applyTick(state, null, now)
+    write(outcome.state)
+    console.log(`asleep: ${outcome.result}. charge now ${outcome.state.energy}`)
+    return
+  }
+
+  const call = await askNvidia(systemPrompt(state, offers), whatISee(state), 'decision')
+  const decision: Decision | null = call.text ? readDecision(call.text, offers) : null
+
+  if (call.text && !decision) {
+    console.log(`::warning::the answer was not a decision the mind could read. Resting this tick.`)
+  }
+
+  const outcome = applyTick(state, decision, now)
+  write(outcome.state)
+
+  console.log(
+    decision
+      ? `did: ${outcome.result}\nbecause: ${decision.because || '(none given)'}\nsaid: ${decision.say || '(nothing)'}${
+          outcome.state.wearing !== state.wearing
+            ? `\nwearing: ${garmentWords(outcome.state.wearing)}`
+            : ''
+        }`
+      : `rested. ${call.error ? `(${call.error})` : ''} no line was made up.`,
+  )
+}
+
+async function reply(): Promise<void> {
+  const state = read()
+  const message = (
+    arg('message', process.env.MESSAGE ?? '') ||
+    (process.env.MESSAGE_FILE ? readFileSync(process.env.MESSAGE_FILE, 'utf8') : '')
+  ).trim()
+
+  if (!message) {
+    console.log('::warning::no message to answer. Nothing written.')
+    return
+  }
+
+  const prompt = replyPrompt(state, message)
+  const call = await askNvidia(prompt.system, prompt.user, 'reply')
+  const answer = call.text ? cleanReply(call.text) : null
+  const next = applyReply(state, message, answer, now)
+  write(next)
+
+  const outFile = arg('out', process.env.REPLY_OUT ?? '')
+  if (outFile) {
+    mkdirSync(dirname(resolve(outFile)), { recursive: true })
+    writeFileSync(resolve(outFile), `${answer ?? ''}\n`, 'utf8')
+  }
+
+  console.log(answer ? `answered: ${answer}` : `no answer (${call.error ?? 'quiet'}). He rested.`)
+}
+
+if (mode === 'reply') {
+  await reply()
+} else {
+  await tick()
+}
