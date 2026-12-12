@@ -38,17 +38,19 @@ jobs:
       - name: observe, decide, act
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          AGENTMAIL_API_KEY: ${{ secrets.AGENTMAIL_API_KEY }}
         run: npx --yes tsx@4.23.15 scripts/tick.ts --mode tick
 
-      - name: save the creature
+      - name: save the creature and his feed
         run: |
           git config user.name "rivet"
           git config user.email "rivet@users.noreply.github.com"
-          if git diff --quiet -- state/creature.json; then
+          mkdir -p world/feed
+          git add -A state/creature.json world/feed
+          if git diff --cached --quiet; then
             echo "nothing changed"
             exit 0
           fi
-          git add state/creature.json
           git commit -m "tick $(date -u '+%Y-%m-%d %H:%M')"
           git pull --rebase --autostash
           git push

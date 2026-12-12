@@ -1,7 +1,7 @@
 /**
  * The tick, or an answer.
  *
- *   tick  : observe -> decide (one model call) -> act -> save
+ *   tick  : read the inbox -> observe -> decide (one model call) -> act -> post -> mail -> save
  *   reply : the owner wrote something -> one model call -> save the answer
  *
  * Run:  npx tsx scripts/tick.ts --mode tick
@@ -11,11 +11,15 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { CreatureState, Decision } from '../shared/types'
-import { onOffer } from './mind/manifest'
-import { askNvidia } from './mind/model'
+import { onOffer, placeOf } from './mind/manifest'
+import { askNvidia, BIG_MODEL } from './mind/model'
 import { applyReply, applyTick, garmentWords, houseView, TZ } from './mind/apply'
+import { drawPrompt, readDrawing } from './mind/draw'
+import { postId, writePost } from './post'
+import { fromOwner, mailReady, readInbox, sendMail } from './mail'
 import {
   cleanReply,
+  lightWords,
   readDecision,
   replyPrompt,
   systemPrompt,
@@ -38,6 +42,33 @@ const write = (state: CreatureState): void => {
   writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`, 'utf8')
 }
 
+/** Letters from the person go into his memory before he decides anything. */
+async function readPost(state: CreatureState): Promise<number> {
+  if (!mailReady()) return 0
+  const letters = await readInbox()
+  if (!letters.length) return 0
+
+  const seen = new Set(state.mailSeen ?? [])
+  let fresh = 0
+  for (const letter of letters) {
+    if (seen.has(letter.id)) continue
+    seen.add(letter.id)
+    if (!fromOwner(letter)) continue
+    fresh++
+    const at = letter.at || now.toISOString()
+    state.memory = [
+      ...state.memory,
+      { at, kind: 'heard' as const, text: `the person wrote to him: ${letter.text.slice(0, 160)}` },
+    ].slice(-12)
+    state.letters = [
+      ...(state.letters ?? []),
+      { at, from: 'owner' as const, text: letter.text.slice(0, 400), reply: null },
+    ].slice(-8)
+  }
+  state.mailSeen = [...seen].slice(-40)
+  return fresh
+}
+
 async function tick(): Promise<void> {
   // a missing key is a setup problem, not a quiet mind: say so and change nothing
   if (!process.env.NVIDIA_API_KEY?.trim()) {
@@ -48,6 +79,9 @@ async function tick(): Promise<void> {
   }
 
   const state = read()
+  const letters = await readPost(state)
+  if (letters) console.log(`inbox: ${letters} new letter(s) from the person`)
+
   const offers = onOffer({
     energy: state.energy,
     hour: state.hour,
@@ -68,7 +102,15 @@ async function tick(): Promise<void> {
     return
   }
 
-  const call = await askNvidia(systemPrompt(state, offers), whatISee(state, now.getTime()), 'decision')
+  // the first tick of his own day gets the strong model: he sets the day and his wishes
+  const firstOfDay = !state.dayGoal || state.dayGoal.day !== state.day
+  const call = await askNvidia(
+    systemPrompt(state, offers),
+    whatISee(state, now.getTime()),
+    firstOfDay ? 'big' : 'decision',
+  )
+  if (firstOfDay) console.log(`first tick of the day: asking ${BIG_MODEL}`)
+
   const decision: Decision | null = call.text ? readDecision(call.text, offers) : null
 
   if (call.text && !decision) {
@@ -76,6 +118,61 @@ async function tick(): Promise<void> {
   }
 
   const outcome = applyTick(state, decision, now)
+
+  // his own feed: a picture he drew of where he is. Nothing is made up for him.
+  let posted: string | null = null
+  if (decision && decision.action === 'make_post') {
+    const place = placeOf(outcome.state.place)
+    const ask = drawPrompt(
+      place.name,
+      outcome.state.activity,
+      outcome.state.day,
+      lightWords(outcome.state.hour),
+    )
+    const drawn = await askNvidia(ask.system, ask.user, 'draw')
+    const drawing = drawn.text ? readDrawing(drawn.text) : null
+    const caption = decision.post?.trim() ?? ''
+    if (drawing && caption) {
+      const post = {
+        id: postId(now),
+        at: now.toISOString(),
+        day: outcome.state.day,
+        caption,
+        place: outcome.state.place,
+        drawing,
+      }
+      writePost(post)
+      posted = caption
+      outcome.state.memory.push({ at: now.toISOString(), kind: 'act', text: `posted a picture: ${caption}` })
+    } else {
+      outcome.state.lastResult = 'tried to make a picture. Nothing came out of it'
+      outcome.state.memory.push({
+        at: now.toISOString(),
+        kind: 'quiet',
+        text: 'the picture came out wrong, so nothing was posted',
+      })
+    }
+    outcome.state.memory = outcome.state.memory.slice(-12)
+  }
+
+  // one short mail a day, and only when the day had something real in it
+  const sentToday = (outcome.state.mail ?? []).some((m) => m.day === outcome.state.day)
+  const somethingReal = Boolean(outcome.repairFixed || outcome.wishDone || posted)
+  let mailed = false
+  if (decision?.mail && !sentToday && somethingReal && mailReady()) {
+    const subject = `rivet, day ${outcome.state.day}`
+    const sent = await sendMail(subject, decision.mail)
+    if (sent.ok) {
+      mailed = true
+      outcome.state.mail = [
+        ...(outcome.state.mail ?? []),
+        { at: now.toISOString(), day: outcome.state.day, subject },
+      ]
+      outcome.state.memory.push({ at: now.toISOString(), kind: 'act', text: 'wrote to the person' })
+      outcome.state.memory = outcome.state.memory.slice(-12)
+    }
+  }
+
   write(outcome.state)
 
   const repairs = outcome.state.house?.repairs ?? []
@@ -83,6 +180,9 @@ async function tick(): Promise<void> {
     const done = repairs.filter((r) => r.fixed)
     console.log(`house: ${done.length} of ${repairs.length} repairs done`)
   }
+  if (outcome.wishDone) console.log(`wish done: ${outcome.wishDone.id} ${outcome.wishDone.text}`)
+  if (posted) console.log(`posted: ${posted}`)
+  if (mailed) console.log(`mail: sent one line to the person`)
 
   if (decision) {
     console.log(
@@ -99,6 +199,10 @@ async function tick(): Promise<void> {
           .map((s, i) => `${i === plan.step ? '>' : ' '}${s}`)
           .join(' | ')}\nends: ${plan.endsAt}`,
       )
+    }
+    const wishes = (outcome.state.wishes ?? []).filter((w) => !w.done)
+    if (wishes.length) {
+      console.log(`wishes open: ${wishes.map((w) => `${w.id} ${w.text}`).join(' | ')}`)
     }
   } else {
     console.log(`rested. ${call.error ? `(${call.error})` : ''} no line was made up.`)
