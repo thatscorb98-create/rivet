@@ -1,16 +1,22 @@
 import './style.css'
 import * as THREE from 'three'
 import { NEEDS, WARDROBE, type CreatureState } from '../shared/types'
+import { REPAIRS } from '../shared/house'
+import { PLACES } from '../scripts/mind/manifest'
 import { makeWorld } from './world'
 
 /**
- * The page: reads the creature's own JSON, shows it, and passes a message on
- * to GitHub as an issue. It keeps no state of its own: the file is the truth.
+ * The page: reads the creature's own JSON, shows it, and asks GitHub for a
+ * tick or an answer. It keeps no state of its own: the file is the truth.
+ *
+ * A wake is one request to the repository's own Actions, made from here. The
+ * key for it is kept in this browser and never in a page file.
  */
 
 const OWNER = 'thatscorb98-create'
 const REPO = 'rivet'
 const POLL_MS = 30_000
+const API = `https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows`
 
 // His life is one file in the repository. Pages serves the page, the file comes
 // from the repository itself, so a tick is visible without rebuilding the site.
@@ -27,6 +33,7 @@ const $ = <T extends HTMLElement>(id: string): T => {
 }
 
 const el = {
+  mark: $('mark'),
   when: $('when'),
   doing: $('doing'),
   planLeft: $('plan-left'),
@@ -39,12 +46,28 @@ const el = {
   mood: $('bar-mood'),
   needs: $('needs'),
   worn: $('worn'),
+  houseCount: $('house-count'),
+  houseBar: $('bar-house'),
+  houseToggle: $<HTMLButtonElement>('house-toggle'),
+  houseToggleText: $('house-toggle-text'),
+  housePanel: $('house-panel'),
+  nowLine: $('now-line'),
+  doneList: $('done-list'),
+  repairList: $('repair-list'),
   composer: $<HTMLFormElement>('composer'),
   message: $<HTMLInputElement>('message'),
   send: $<HTMLButtonElement>('send'),
-  note: document.querySelector<HTMLParagraphElement>('.note')!,
   wake: $<HTMLButtonElement>('wake'),
   synced: $('synced'),
+  lock: $<HTMLButtonElement>('lock'),
+  home: $<HTMLButtonElement>('home'),
+  arrow: $('arrow'),
+  sheet: $('key-sheet'),
+  keyForm: $<HTMLFormElement>('key-form'),
+  keyInput: $<HTMLInputElement>('key-input'),
+  keyError: $('key-error'),
+  keyForget: $<HTMLButtonElement>('key-forget'),
+  sheetClose: $<HTMLButtonElement>('sheet-close'),
 }
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement
@@ -81,8 +104,12 @@ const seed: CreatureState = {
   energy: 0.7,
   needs: { rest: 0.2, curiosity: 0.5, company: 0.35, making: 0.45, quiet: 0.3 },
   wearing: 'scarf',
-  activity: 'standing in the middle of the yard',
+  activity: 'standing in the yard',
   place: 'yard',
+  spot: { x: 0.1, z: 1.75 },
+  indoors: false,
+  house: { repairs: REPAIRS.map((r) => ({ key: r.key, fixed: false, at: null })) },
+  finished: [],
   facing: 0.3,
   hour: mine.hour,
   localDate: mine.date,
@@ -104,6 +131,8 @@ let state: CreatureState = seed
 let seenLetters = -1
 let planEnds = 0
 let waitingForTick = false
+let waking = false
+let pendingSay = ''
 
 const clockWords = (hour: number): string => {
   const h = Math.floor(hour) % 24
@@ -114,8 +143,8 @@ const clockWords = (hour: number): string => {
 const capital = (s: string): string => (s ? s[0].toUpperCase() + s.slice(1) : s)
 const pct = (n: number): string => `${Math.round(Math.min(1, Math.max(0, n)) * 100)}%`
 
-const garmentName = (key: string): string =>
-  WARDROBE.find((g) => g.key === key)?.name ?? 'nothing'
+const garmentName = (key: string): string => WARDROBE.find((g) => g.key === key)?.name ?? 'nothing'
+const placeName = (key: string): string => PLACES.find((p) => p.key === key)?.name ?? 'the island'
 
 let toastTimer = 0
 function toast(text: string): void {
@@ -135,7 +164,7 @@ function toast(text: string): void {
 function render(): void {
   const s = state
   el.when.textContent = `day ${s.day} · ${clockWords(s.hour)} · ${s.sleeping ? 'asleep' : s.resting ? 'quiet' : 'awake'}`
-  el.doing.textContent = capital(s.activity) + '.'
+  el.doing.textContent = `${capital(s.activity)}.`
   el.energy.style.width = pct(s.energy)
   el.mood.style.width = pct(s.mood)
 
@@ -144,7 +173,7 @@ function render(): void {
       const wrap = document.createElement('div')
       wrap.className = `need${s.needs[need] > 0.68 ? ' loud' : ''}`
       const label = document.createElement('span')
-      label.textContent = need === 'making' ? 'making' : need
+      label.textContent = need
       const track = document.createElement('div')
       track.className = 'track'
       const fill = document.createElement('i')
@@ -158,11 +187,12 @@ function render(): void {
   el.worn.innerHTML = `wearing <b>${garmentName(s.wearing)}</b>`
 
   renderPlan()
+  renderWorld()
 
   // the thought, or the truth that there is none
   const line = s.sleeping ? 'asleep' : s.resting ? 'resting' : s.thought.trim()
   el.bubble.classList.toggle('quiet', !line || s.resting || s.sleeping)
-  el.bubble.hidden = !line
+  el.bubble.hidden = !line || !el.housePanel.hidden
   el.bubbleText.textContent = s.resting && !s.sleeping ? 'resting' : line
 
   // a fresh answer from him
@@ -203,6 +233,13 @@ function renderPlan(): void {
   el.planNote.textContent = note
   el.planNote.hidden = !note
 
+  if (waking) {
+    el.planLeft.textContent = 'waking'
+    el.planLeft.classList.remove('over')
+    planEnds = 0
+    return
+  }
+
   if (plan.outcome === 'running') {
     planEnds = Date.parse(plan.endsAt)
     countDown()
@@ -213,8 +250,60 @@ function renderPlan(): void {
   }
 }
 
+/** The house and the work in it, all read from the state file. */
+function renderWorld(): void {
+  const s = state
+  const repairs = s.house?.repairs ?? []
+  const fixed = repairs.filter((r) => r.fixed).length
+
+  el.nowLine.textContent = s.activity ? `${capital(s.activity)}. In ${placeName(s.place)}.` : 'not recorded'
+  el.houseCount.textContent = repairs.length ? `${fixed} of ${repairs.length} done` : 'not recorded'
+  el.houseBar.style.width = repairs.length ? pct(fixed / repairs.length) : '0%'
+  el.houseToggleText.textContent = `the house${repairs.length ? ` · ${fixed}/${repairs.length}` : ''}`
+
+  el.repairList.replaceChildren(
+    ...REPAIRS.map((def) => {
+      const entry = repairs.find((r) => r.key === def.key)
+      const li = document.createElement('li')
+      li.className = entry?.fixed ? 'fixed' : entry ? 'broken' : 'unknown'
+      const name = document.createElement('span')
+      name.textContent = def.name
+      const says = document.createElement('b')
+      says.textContent = entry?.fixed
+        ? `fixed${entry.at ? ` ${timeAgo(entry.at)}` : ''}`
+        : entry
+          ? 'still wrong'
+          : 'not recorded'
+      li.append(name, says)
+      return li
+    }),
+  )
+
+  const done = [...s.finished].reverse().slice(0, 5)
+  if (!done.length) {
+    const li = document.createElement('li')
+    li.className = 'unknown'
+    li.textContent = 'nothing finished yet'
+    el.doneList.replaceChildren(li)
+  } else {
+    el.doneList.replaceChildren(
+      ...done.map((d) => {
+        const li = document.createElement('li')
+        if (d.repair) li.className = 'repair'
+        const text = document.createElement('span')
+        text.textContent = capital(d.text)
+        const when = document.createElement('b')
+        when.textContent = timeAgo(d.at)
+        li.append(text, when)
+        return li
+      }),
+    )
+  }
+}
+
 /** A countdown that breathes: it moves every second, and waits when it runs out. */
 function countDown(): void {
+  if (waking) return
   if (!planEnds) return
   const left = planEnds - Date.now()
   if (left <= 0) {
@@ -234,22 +323,37 @@ function countDown(): void {
   el.planLeft.classList.remove('over')
 }
 
-async function load(): Promise<void> {
+/** Read the one file. Nothing is drawn from anywhere else. */
+async function fetchState(): Promise<CreatureState | null> {
   try {
     const res = await fetch(`${stateUrl()}?v=${Date.now()}`, { cache: 'no-store' })
     if (!res.ok) throw new Error(String(res.status))
     const next = (await res.json()) as CreatureState
     if (typeof next.mood !== 'number' || !next.needs) throw new Error('not a creature')
-    const wasFirst = state.ticks === 0
-    state = { ...seed, ...next }
-    render()
-    el.synced.textContent = `last tick ${timeAgo(state.lastTick)}`
-    const stale = Date.now() - Date.parse(state.lastTick) > 11 * 60 * 1000
-    el.wake.hidden = !stale
-    if (wasFirst && stale) toast('He has been still a while. You can wake him.')
+    return next
   } catch {
-    el.synced.textContent = 'no signal'
+    return null
   }
+}
+
+async function load(): Promise<void> {
+  const next = await fetchState()
+  if (!next) {
+    el.synced.textContent = 'no signal'
+    return
+  }
+  const wasFirst = state.ticks === 0
+  state = {
+    ...seed,
+    ...next,
+    house: next.house ?? seed.house,
+    finished: next.finished ?? [],
+    spot: next.spot ?? seed.spot,
+  }
+  render()
+  el.synced.textContent = `last tick ${timeAgo(state.lastTick)}`
+  const stale = Date.now() - Date.parse(state.lastTick) > 11 * 60 * 1000
+  if (wasFirst && stale && !waking) toast('He has been still a while. You can wake him.')
 }
 
 function timeAgo(iso: string): string {
@@ -263,34 +367,200 @@ function timeAgo(iso: string): string {
   return `${Math.round(hours / 24)} days ago`
 }
 
-const issueUrl = (title: string, body: string): string =>
-  `https://github.com/${OWNER}/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`
+/* ------------------------------------------------------------------ the key */
 
-let fastPoll = 0
+const KEY_STORE = 'rivet.key.v1'
+
+const githubKey = (): string => {
+  try {
+    return localStorage.getItem(KEY_STORE) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+const keepKey = (value: string): void => {
+  try {
+    if (value) localStorage.setItem(KEY_STORE, value)
+    else localStorage.removeItem(KEY_STORE)
+  } catch {
+    /* a private window will not keep it, and the page still works without */
+  }
+}
+
+function openSheet(message: string): void {
+  el.sheet.hidden = false
+  el.keyError.textContent = message
+  el.keyInput.value = ''
+  el.keyInput.focus()
+}
+
+function closeSheet(): void {
+  el.sheet.hidden = true
+}
+
+/** Ask the repository's own Actions for one run. The key stays in this browser. */
+async function dispatch(
+  workflow: 'tick.yml' | 'talk.yml',
+  inputs?: Record<string, string>,
+): Promise<string | null> {
+  const key = githubKey()
+  if (!key) return 'No key on this phone yet.'
+  try {
+    const res = await fetch(`${API}/${workflow}/dispatches`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ref: 'main', inputs: inputs ?? {} }),
+    })
+    if (res.status === 204) return null
+    if (res.status === 401) return 'GitHub did not accept the key. Make a new one and paste it here.'
+    if (res.status === 403 || res.status === 404)
+      return 'The key cannot start runs. It needs Actions: Read and write on this repository only.'
+    return `GitHub answered ${res.status}.`
+  } catch {
+    return 'No signal. The wake did not go out.'
+  }
+}
+
+/* ------------------------------------------------------------- the wake, now */
+
+function setWaking(on: boolean): void {
+  waking = on
+  el.wake.disabled = on
+  el.wake.textContent = on ? 'waking…' : 'wake him now'
+  el.mark.classList.toggle('waking', on)
+  if (on) {
+    el.planLeft.textContent = 'waking'
+    el.planLeft.classList.remove('over')
+  } else {
+    renderPlan()
+  }
+}
+
+/** Wait for the tick to land, then show it. No reload: the same page changes. */
+async function waitForChange(done: () => boolean, ms: number): Promise<boolean> {
+  const until = Date.now() + ms
+  while (Date.now() < until) {
+    await new Promise((r) => window.setTimeout(r, 2500))
+    await load()
+    if (done()) return true
+  }
+  return false
+}
+
+async function wakeNow(): Promise<void> {
+  if (waking) return
+  setWaking(true)
+  toast('waking him')
+  const from = state.ticks
+  const problem = await dispatch('tick.yml')
+  if (problem) {
+    setWaking(false)
+    openSheet(problem)
+    return
+  }
+  const fresh = await waitForChange(() => state.ticks !== from, 220_000)
+  setWaking(false)
+  toast(fresh ? 'He is awake.' : 'The tick is queued. It will show here when it lands.')
+}
+
+el.wake.addEventListener('click', () => {
+  if (waking) return
+  if (!githubKey()) {
+    openSheet('Wake needs a key once. After that he wakes from this page, with no GitHub page.')
+    return
+  }
+  void wakeNow()
+})
+
+/* ------------------------------------------------------------- the message */
+
+async function say(text: string): Promise<void> {
+  if (!text) return
+  el.send.disabled = true
+  const from = state.letters.length
+  const problem = await dispatch('talk.yml', { message: text })
+  el.send.disabled = false
+  if (problem) {
+    pendingSay = text
+    openSheet(problem)
+    return
+  }
+  el.message.value = ''
+  toast('Sent. His answer comes back here in a minute or two.')
+  const fresh = await waitForChange(() => state.letters.length !== from, 240_000)
+  if (!fresh) el.synced.textContent = 'no answer yet'
+}
 
 el.composer.addEventListener('submit', (event) => {
   event.preventDefault()
   const text = el.message.value.trim()
   if (!text) return
-  const url = issueUrl(
-    `talk: ${text.slice(0, 70)}`,
-    `${text}\n\n---\nWritten on the page. Send this and Rivet answers in his own time.`,
-  )
-  window.open(url, '_blank', 'noopener')
-  el.message.value = ''
-  toast('Opened GitHub. Send the issue and his answer will come back here.')
-  // watch for the answer for a few minutes
-  fastPoll = Date.now() + 5 * 60 * 1000
-  window.setTimeout(() => void load(), 5000)
+  if (!githubKey()) {
+    pendingSay = text
+    openSheet('Messages need the same key once. It stays on this phone.')
+    return
+  }
+  void say(text)
 })
 
-el.wake.addEventListener('click', () => {
-  window.open(
-    issueUrl('tick', 'Wake him now. One more tick, please.\n\n---\nOpened from the page.'),
-    '_blank',
-    'noopener',
-  )
-  toast('Opened GitHub. Send the issue and he takes one step.')
+/* --------------------------------------------------------------- the sheet */
+
+el.keyForm.addEventListener('submit', (event) => {
+  event.preventDefault()
+  const value = el.keyInput.value.trim()
+  if (value.length < 20) {
+    el.keyError.textContent = 'That is too short to be a key. Copy the whole thing.'
+    return
+  }
+  keepKey(value)
+  closeSheet()
+  toast('Key kept on this phone.')
+  if (pendingSay) {
+    const text = pendingSay
+    pendingSay = ''
+    void say(text)
+  } else if (!waking) {
+    void wakeNow()
+  }
+})
+
+el.sheetClose.addEventListener('click', closeSheet)
+el.keyForget.addEventListener('click', () => {
+  keepKey('')
+  el.keyError.textContent = 'Key forgotten. Wake will ask for one again.'
+})
+
+/* ------------------------------------------------------------- the camera */
+
+el.lock.addEventListener('click', () => {
+  const on = !world.isLocked()
+  world.setLock(on)
+  el.lock.textContent = on ? 'free' : 'lock on'
+  el.lock.setAttribute('aria-pressed', String(on))
+  el.lock.classList.toggle('on', on)
+  toast(on ? 'Locked on. The camera keeps him in frame.' : 'Free. Drag to look around, pinch to zoom.')
+})
+
+el.home.addEventListener('click', () => {
+  world.reset()
+  el.lock.textContent = 'lock on'
+  el.lock.setAttribute('aria-pressed', 'false')
+  el.lock.classList.remove('on')
+})
+
+/* ---------------------------------------------------------------- the page */
+
+el.houseToggle.addEventListener('click', () => {
+  const open = el.housePanel.hidden
+  el.housePanel.hidden = !open
+  el.houseToggle.setAttribute('aria-expanded', String(open))
+  el.houseToggle.classList.toggle('open', Boolean(open))
+  render()
 })
 
 // the bubble rides above his head
@@ -298,6 +568,12 @@ const headPoint = new THREE.Vector3()
 function placeBubble(): void {
   if (el.bubble.hidden) return
   const p = world.robot.headWorld(headPoint).project(world.camera)
+  // when he is off the screen the arrow does the pointing, not the bubble
+  if (p.z > 1 || Math.abs(p.x) > 1.06 || Math.abs(p.y) > 1.06) {
+    el.bubble.style.opacity = '0'
+    return
+  }
+  el.bubble.style.opacity = '1'
   const px = (p.x * 0.5 + 0.5) * window.innerWidth
   const py = (-p.y * 0.5 + 0.5) * window.innerHeight
   const w = el.bubble.offsetWidth || 260
@@ -308,6 +584,33 @@ function placeBubble(): void {
   const y = Math.min(window.innerHeight - 250, Math.max(96 + h, py - 10))
   el.bubble.style.left = `${x}px`
   el.bubble.style.top = `${y}px`
+}
+
+/** A small arrow at the edge of the screen, pointing at him when he is off it. */
+const arrowPoint = new THREE.Vector3()
+function placeArrow(): void {
+  const p = world.robot.headWorld(arrowPoint).project(world.camera)
+  const behind = p.z > 1
+  const inside = !behind && Math.abs(p.x) < 0.97 && Math.abs(p.y) < 0.93
+  if (inside) {
+    el.arrow.hidden = true
+    return
+  }
+  let x = behind ? -p.x : p.x
+  let y = behind ? -p.y : p.y
+  if (!Number.isFinite(x) || !Number.isFinite(y) || (x === 0 && y === 0)) y = 1
+  const len = Math.hypot(x, y) || 1
+  x /= len
+  y /= len
+  const rx = window.innerWidth / 2 - 30
+  const ry = window.innerHeight / 2 - 150
+  const scale = Math.min(rx / Math.max(1e-3, Math.abs(x)), ry / Math.max(1e-3, Math.abs(y)))
+  const px = window.innerWidth / 2 + x * scale
+  const py = window.innerHeight / 2 + y * scale
+  el.arrow.hidden = false
+  el.arrow.style.left = `${px}px`
+  el.arrow.style.top = `${py}px`
+  el.arrow.style.transform = `translate(-50%, -50%) rotate(${Math.atan2(y, x) + Math.PI / 2}rad)`
 }
 
 const fit = (): void => {
@@ -325,6 +628,7 @@ function frame(now: number): void {
   if (!document.hidden) {
     world.update(now / 1000, dt, state)
     placeBubble()
+    placeArrow()
     if (now - lastCount > 250) {
       lastCount = now
       countDown()
@@ -337,9 +641,6 @@ requestAnimationFrame(frame)
 render()
 void load()
 window.setInterval(() => void load(), POLL_MS)
-window.setInterval(() => {
-  if (fastPoll && Date.now() < fastPoll) void load()
-}, 12_000)
 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) void load()
