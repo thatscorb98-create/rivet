@@ -172,7 +172,8 @@ export function makeHouse(): House {
     deck.position.set(0, HOUSE.porchY - 0.035, (HOUSE.z1 + HOUSE.porchZ) / 2 + 0.04)
     group.add(deck)
 
-    for (const x of [0.05, 0.55, 1.05]) {
+    for (const [i, x] of [0.05, 0.55, 1.05].map((v, i) => [i, v] as [number, number])) {
+      void i
       const post = box(0.09, 1.1, 0.09, MAT.beam)
       post.position.set(x, HOUSE.porchY + 0.5, HOUSE.porchZ)
       if (x > 0.3 && x < 0.8) post.visible = false // the step gap
@@ -378,6 +379,7 @@ export function makeHouse(): House {
     // a shelf with a few tins
     const shelf = box(0.7, 0.04, 0.2, MAT.plank)
     shelf.position.set(-0.1, HOUSE.floor + 0.95, -0.75)
+    shelf.rotation.y = 0
     group.add(shelf)
     for (const x of [-0.3, -0.1, 0.1]) {
       const tin = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.1, 8), MAT.tin)
@@ -394,10 +396,7 @@ export function makeHouse(): House {
       [-0.28, 0.2, 0.1],
       [-0.32, 0.15, -0.2],
     ] as [number, number, number][]) {
-      const wire = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.008, 0.006, len, 5),
-        std(0x6b3a2c, { metalness: 0.4 }),
-      )
+      const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.006, len, 5), std(0x6b3a2c, { metalness: 0.4 }))
       wire.position.set(-0.045, HOUSE.floor + 0.86 - len / 2, z)
       wire.rotation.z = rot
       group.add(wire)
@@ -525,6 +524,88 @@ export function makeHouse(): House {
     const tleg = box(0.05, 0.4, 0.05, MAT.plankDark)
     tleg.position.set(0.15, HOUSE.floor + 0.2, -1.95)
     group.add(tleg)
+  }
+
+  // the small, lived-in things: curtains, plants, a kettle, a bulb over the porch
+  {
+    const cloth = (color: number) => std(color, { roughness: 1 })
+
+    // curtains at the kitchen window, on a rod
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.98, 6), MAT.iron)
+    rod.rotation.z = Math.PI / 2
+    rod.position.set(-0.73, HOUSE.floor + 1.0, HOUSE.z1 - 0.09)
+    group.add(rod)
+    for (const x of [-1.11, -0.35]) {
+      const curtain = box(0.17, 0.5, 0.03, cloth(0xb0805f))
+      curtain.position.set(x, HOUSE.floor + 0.73, HOUSE.z1 - 0.11)
+      curtain.rotation.z = x < -0.7 ? 0.04 : -0.04
+      group.add(curtain)
+    }
+
+    // a plant in a pot, in three places
+    const plant = (x: number, z: number, y: number, s: number) => {
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.07 * s, 0.055 * s, 0.1 * s, 8),
+        cloth(0x8a6b53),
+      )
+      pot.position.set(x, y + 0.05 * s, z)
+      group.add(pot)
+      for (let i = 0; i < 5; i++) {
+        const leaf = box(0.02 * s, 0.16 * s, 0.05 * s, cloth(i % 2 ? 0x5f7d5c : 0x6f8f68))
+        leaf.position.set(
+          x + (i - 2) * 0.025 * s,
+          y + (0.13 + i * 0.006) * s,
+          z + (i % 2 ? 0.02 : -0.02) * s,
+        )
+        leaf.rotation.z = (i - 2) * 0.16
+        group.add(leaf)
+      }
+    }
+    plant(-0.95, HOUSE.porchZ - 0.16, HOUSE.porchY, 1.2)
+    plant(-1.14, -0.62, HOUSE.floor, 1)
+    plant(0.5, -1.92, HOUSE.floor, 0.9)
+
+    // a kettle and a mug on the kitchen counter
+    const kettle = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), MAT.iron)
+    kettle.position.set(-1.03, HOUSE.floor + 0.9, -0.34)
+    group.add(kettle)
+    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.09, 6), MAT.iron)
+    spout.position.set(-0.97, HOUSE.floor + 0.93, -0.34)
+    spout.rotation.z = -0.9
+    group.add(spout)
+    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.026, 0.06, 8), cloth(0xcfc2ab))
+    mug.position.set(-0.5, HOUSE.floor + 0.88, -0.3)
+    group.add(mug)
+
+    // a rug in the bunk room, a book on the chest
+    const rug = box(0.6, 0.006, 0.88, cloth(0x7d5f56))
+    rug.position.set(-0.12, HOUSE.floor + 0.006, -1.5)
+    group.add(rug)
+    const book = box(0.13, 0.03, 0.18, cloth(0x8c7a4f))
+    book.position.set(0.93, HOUSE.floor + 0.37, -1.86)
+    book.rotation.y = 0.24
+    group.add(book)
+
+    // a coat on a hook beside the door
+    const hook = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 5), MAT.iron)
+    hook.rotation.x = Math.PI / 2
+    hook.position.set(0.15, HOUSE.floor + 1.08, HOUSE.z1 - 0.05)
+    group.add(hook)
+    const coat = box(0.22, 0.36, 0.09, cloth(0x4d5a63))
+    coat.position.set(0.15, HOUSE.floor + 0.86, HOUSE.z1 - 0.12)
+    group.add(coat)
+
+    // one warm bulb over the porch
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.2, 4), MAT.iron)
+    cord.position.set(0, HOUSE.porchY + 1.42, HOUSE.porchZ - 0.06)
+    group.add(cord)
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), glowMat())
+    bulb.position.set(0, HOUSE.porchY + 1.3, HOUSE.porchZ - 0.06)
+    group.add(bulb)
+    const porchLight = new THREE.PointLight(0xffb98a, 0.5, 2.8, 2)
+    porchLight.position.set(0, HOUSE.porchY + 1.26, HOUSE.porchZ - 0.06)
+    lights.push(porchLight)
+    group.add(porchLight)
   }
 
   // the downpipe on the east wall
