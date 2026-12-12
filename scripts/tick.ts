@@ -109,7 +109,10 @@ async function tick(): Promise<void> {
     whatISee(state, now.getTime()),
     firstOfDay ? 'big' : 'decision',
   )
-  if (firstOfDay) console.log(`first tick of the day: asking ${BIG_MODEL}`)
+  if (firstOfDay) {
+    const asked = call.model && call.model === BIG_MODEL ? BIG_MODEL : `${BIG_MODEL} first, then ${call.model ?? 'no model'}`
+    console.log(`first tick of the day: ${asked}`)
+  }
 
   const decision: Decision | null = call.text ? readDecision(call.text, offers) : null
 
@@ -178,7 +181,7 @@ async function tick(): Promise<void> {
   const repairs = outcome.state.house?.repairs ?? []
   if (repairs.length) {
     const done = repairs.filter((r) => r.fixed)
-    console.log(`house: ${done.length} of ${repairs.length} repairs done`)
+    console.log(`house: ${done.length} of ${repairs.length} repaired`)
   }
   if (outcome.wishDone) console.log(`wish done: ${outcome.wishDone.id} ${outcome.wishDone.text}`)
   if (posted) console.log(`posted: ${posted}`)
