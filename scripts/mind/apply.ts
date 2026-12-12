@@ -13,8 +13,16 @@ import {
   type Need,
   type PlanOutcome,
 } from '../../shared/types'
-import { actOf, onOffer, placeOf } from './manifest'
+import { actOf, onOffer, placeOf, type HouseView } from './manifest'
+import { REPAIRS } from '../../shared/house'
 import { clean } from './prompt'
+
+/** The house as the offer list wants it: which repairs are already done. */
+export function houseView(state: CreatureState): HouseView {
+  const fixed: Record<string, boolean> = {}
+  for (const repair of state.house?.repairs ?? []) fixed[repair.key] = repair.fixed
+  return { fixed }
+}
 
 /** His island keeps the owner's clock. Stored times stay UTC; only the reading is local. */
 export const TZ = 'America/New_York'
@@ -45,7 +53,7 @@ export function localDateKey(date: Date): string {
   return `${get('year')}-${get('month')}-${get('day')}`
 }
 
-const daysBetween = (a: string, b: string): number => {
+const minutesBetween = (a: string, b: string): number => {
   const t = Date.parse(a)
   if (Number.isNaN(t)) return 0
   return Math.round((Date.parse(b) - t) / 86400000)
@@ -166,11 +174,25 @@ export function applyTick(stateIn: CreatureState, decision: Decision | null, now
   const state: CreatureState = structuredClone(stateIn)
   const minutes = minutesSince(state.lastTick, now)
 
+  // a state file from before the house still has to work
+  if (!state.house?.repairs) {
+    state.house = { repairs: REPAIRS.map((r) => ({ key: r.key, fixed: false, at: null })) }
+  }
+  if (!Array.isArray(state.finished)) state.finished = []
+
+  /** He stands where the place says. The page reads this, not a guess. */
+  const stand = (placeKey: string): void => {
+    const place = placeOf(placeKey)
+    state.place = place.key
+    state.spot = { x: place.pos[0], z: place.pos[2] }
+    state.indoors = Boolean(place.indoors)
+  }
+
   // his own clock, in New York. Ticks can be late; the light is still right.
   state.hour = localHour(now)
   const dateKey = localDateKey(now)
   if (state.localDate && dateKey !== state.localDate) {
-    const days = daysBetween(`${state.localDate}T12:00:00Z`, `${dateKey}T12:00:00Z`)
+    const days = minutesBetween(`${state.localDate}T12:00:00Z`, `${dateKey}T12:00:00Z`)
     if (days > 0) state.day += days
   }
   state.localDate = dateKey
@@ -184,8 +206,8 @@ export function applyTick(stateIn: CreatureState, decision: Decision | null, now
     state.energy = clamp01(state.energy + 0.028 * (minutes / 10))
     state.needs.rest = clamp01(state.needs.rest - 0.04 * (minutes / 10))
     state.memory = state.memory.slice(-3)
-    state.activity = 'asleep on the cot in the shed'
-    state.place = 'shed'
+    state.activity = 'asleep on the cot in the bunk room'
+    stand('bunk')
     const rested = state.energy > 0.9 || (!isNight(state.hour) && state.energy > 0.6)
     if (rested) {
       state.sleeping = false
@@ -220,7 +242,7 @@ export function applyTick(stateIn: CreatureState, decision: Decision | null, now
       kind: 'quiet',
       text: 'the signal was quiet. He rested and did not say anything',
     })
-    state.memory = state.memory.slice(-12)
+    state.memory = state.memory.slice(-10)
     state.energy = clamp01(state.energy + 0.01)
     return {
       state,
@@ -233,7 +255,12 @@ export function applyTick(stateIn: CreatureState, decision: Decision | null, now
   }
 
   const act = actOf(decision.action)
-  const offered = onOffer({ energy: state.energy, hour: state.hour, lastAction: state.lastAction })
+  const offered = onOffer({
+    energy: state.energy,
+    hour: state.hour,
+    lastAction: state.lastAction,
+    house: houseView(state),
+  })
 
   // the world turns it down, and says so, and it goes in the memory
   if (!act || !offered.some((o) => o.key === act.key)) {
@@ -241,7 +268,7 @@ export function applyTick(stateIn: CreatureState, decision: Decision | null, now
       ? `Not now. ${act.label} is resting this tick.`
       : `There is nothing here called "${clean(decision.action, 3)}".`
     state.memory.push({ at: now.toISOString(), kind: 'act', text: result })
-    state.memory = state.memory.slice(-12)
+    state.memory = state.memory.slice(-10)
     state.thought = decision.say || state.thought
     state.thoughtAt = decision.say ? now.toISOString() : state.thoughtAt
     if (state.plan && Date.parse(state.plan.endsAt) <= now.getTime()) {
@@ -265,9 +292,30 @@ export function applyTick(stateIn: CreatureState, decision: Decision | null, now
   state.mood = clamp01(state.mood + (act.mood ?? 0))
 
   state.activity = act.activity
-  state.place = placeOf(act.at).key
+  stand(act.at)
   state.lastAction = act.key
   state.lastResult = act.label
+
+  // a house job that was still broken is now done, and it is written down
+  if (act.repair) {
+    const def = REPAIRS.find((r) => r.key === act.repair)
+    const entry = state.house.repairs.find((r) => r.key === act.repair)
+    if (entry && !entry.fixed) {
+      entry.fixed = true
+      entry.at = now.toISOString()
+      state.memory.push({
+        at: now.toISOString(),
+        kind: 'act',
+        text: `fixed ${def ? def.name : act.repair}`,
+      })
+    }
+  }
+
+  // the short list the page shows: what he actually finished, newest last
+  state.finished = [
+    ...state.finished,
+    { at: now.toISOString(), text: act.label, repair: Boolean(act.repair) },
+  ].slice(-8)
 
   if (act.dresses) {
     const wanted = decision.dress ?? state.wearing
