@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#0a0e11" />
     <meta name="description" content="Rivet lives on a small island and decides his own day. A creature that keeps its own hours." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Rivet</title>
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -37,6 +38,16 @@
       </div>
 
       <section class="dock" id="dock">
+        <section class="plan" id="plan">
+          <div class="plan-head">
+            <span class="label">next 10 minutes</span>
+            <span class="plan-left" id="plan-left"></span>
+          </div>
+          <p class="plan-goal" id="plan-goal">reading his day</p>
+          <p class="plan-steps" id="plan-steps"></p>
+          <p class="plan-note" id="plan-note" hidden></p>
+        </section>
+
         <div class="line" id="doing">reading his day</div>
 
         <div class="meters">

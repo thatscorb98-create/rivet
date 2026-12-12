@@ -29,6 +29,10 @@ const $ = <T extends HTMLElement>(id: string): T => {
 const el = {
   when: $('when'),
   doing: $('doing'),
+  planLeft: $('plan-left'),
+  planGoal: $('plan-goal'),
+  planSteps: $('plan-steps'),
+  planNote: $('plan-note'),
   bubble: $('bubble'),
   bubbleText: $('bubble-text'),
   energy: $('bar-energy'),
@@ -48,6 +52,25 @@ const world = makeWorld(canvas)
 // a handle for checking the scene on a phone-sized screen; read only
 ;(window as unknown as { rivet: unknown }).rivet = world
 
+/** His clock, not the phone's: the island keeps New York time. */
+const hisClock = (): { hour: number; date: string } => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/New_York',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date())
+  const part = (t: string): string => parts.find((p) => p.type === t)?.value ?? '00'
+  return {
+    hour: (Number(part('hour')) % 24) + Number(part('minute')) / 60,
+    date: `${part('year')}-${part('month')}-${part('day')}`,
+  }
+}
+const mine = hisClock()
+
 // a quiet stand-in, so the island is drawn while the file loads
 const seed: CreatureState = {
   version: 1,
@@ -61,7 +84,8 @@ const seed: CreatureState = {
   activity: 'standing in the middle of the yard',
   place: 'yard',
   facing: 0.3,
-  hour: new Date().getHours(),
+  hour: mine.hour,
+  localDate: mine.date,
   lastAction: '',
   lastResult: '',
   thought: '',
@@ -70,12 +94,16 @@ const seed: CreatureState = {
   sleeping: false,
   lastTick: new Date().toISOString(),
   ticks: 0,
+  plan: null,
+  lastReview: null,
   memory: [],
   letters: [],
 }
 
 let state: CreatureState = seed
 let seenLetters = -1
+let planEnds = 0
+let waitingForTick = false
 
 const clockWords = (hour: number): string => {
   const h = Math.floor(hour) % 24
@@ -129,6 +157,8 @@ function render(): void {
 
   el.worn.innerHTML = `wearing <b>${garmentName(s.wearing)}</b>`
 
+  renderPlan()
+
   // the thought, or the truth that there is none
   const line = s.sleeping ? 'asleep' : s.resting ? 'resting' : s.thought.trim()
   el.bubble.classList.toggle('quiet', !line || s.resting || s.sleeping)
@@ -141,6 +171,67 @@ function render(): void {
     if (last.reply) toast(last.reply)
   }
   seenLetters = state.letters.length
+}
+
+/** The block of ten minutes: what it is for, its steps, and how long is left. */
+function renderPlan(): void {
+  const plan = state.plan
+  const review = state.lastReview
+
+  if (!plan) {
+    el.planGoal.textContent = 'no block yet'
+    el.planSteps.replaceChildren()
+    el.planNote.hidden = true
+    el.planLeft.textContent = 'waiting'
+    el.planLeft.classList.add('over')
+    planEnds = 0
+    return
+  }
+
+  el.planGoal.textContent = plan.goal
+  el.planSteps.replaceChildren(
+    ...plan.steps.map((text, i) => {
+      const step = document.createElement('span')
+      step.textContent = text
+      if (plan.outcome === 'running' && i === plan.step) step.className = 'on'
+      return step
+    }),
+  )
+
+  // the line about the block: why it changed, or how the last one went
+  const note = plan.note || (review ? `${review.outcome}: ${review.text}` : '')
+  el.planNote.textContent = note
+  el.planNote.hidden = !note
+
+  if (plan.outcome === 'running') {
+    planEnds = Date.parse(plan.endsAt)
+    countDown()
+  } else {
+    planEnds = 0
+    el.planLeft.textContent = plan.outcome
+    el.planLeft.classList.add('over')
+  }
+}
+
+/** A countdown that breathes: it moves every second, and waits when it runs out. */
+function countDown(): void {
+  if (!planEnds) return
+  const left = planEnds - Date.now()
+  if (left <= 0) {
+    el.planLeft.textContent = 'time is up'
+    el.planLeft.classList.add('over')
+    if (!waitingForTick) {
+      waitingForTick = true
+      window.setTimeout(() => {
+        waitingForTick = false
+        void load()
+      }, 9000)
+    }
+    return
+  }
+  const total = Math.ceil(left / 1000)
+  el.planLeft.textContent = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')} left`
+  el.planLeft.classList.remove('over')
 }
 
 async function load(): Promise<void> {
@@ -227,12 +318,17 @@ window.addEventListener('orientationchange', fit)
 fit()
 
 let last = performance.now()
+let lastCount = 0
 function frame(now: number): void {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000))
   last = now
   if (!document.hidden) {
     world.update(now / 1000, dt, state)
     placeBubble()
+    if (now - lastCount > 250) {
+      lastCount = now
+      countDown()
+    }
   }
   requestAnimationFrame(frame)
 }
