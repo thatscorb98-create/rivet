@@ -112,6 +112,33 @@
         gap: 7px;
         flex: none;
       }
+
+      /* the view ends where the card begins, and the card never sits on it */
+      html #stage {
+        height: var(--view-h, 100%);
+      }
+      .hud .dock {
+        gap: 12px;
+        max-height: calc(100vh - 300px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 14px 14px calc(env(safe-area-inset-bottom) + 13px);
+      }
+      .hud .plan {
+        padding-bottom: 12px;
+      }
+      .hud .composer {
+        padding-top: 12px;
+      }
+      .hud .foot {
+        padding-top: 3px;
+      }
+      .hud .chips {
+        flex-wrap: nowrap;
+      }
+      .hud .house-panel {
+        max-height: 24vh;
+      }
     </style>
   </head>
   <body>
