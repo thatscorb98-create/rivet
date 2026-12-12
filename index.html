@@ -122,6 +122,7 @@
         <div class="name">
           <span class="mark" id="mark"></span>
           <h1>Rivet</h1>
+          <span class="nick" id="nick"></span>
         </div>
         <p class="when" id="when">day 1</p>
       </header>
@@ -131,6 +132,7 @@
       <div class="space">
         <div class="view-buttons">
           <button type="button" id="lock" class="view-btn" aria-pressed="false" aria-label="Lock the camera on Rivet">lock on</button>
+          <button type="button" id="feed" class="view-btn ghost" aria-label="His own feed">feed</button>
           <button type="button" id="home" class="view-btn ghost" aria-label="Show the whole island">island</button>
         </div>
       </div>
@@ -174,6 +176,16 @@
           </div>
 
           <div class="panel-block">
+            <span class="label">his goal for the day</span>
+            <p class="now-line" id="goal-line">not recorded</p>
+          </div>
+
+          <div class="panel-block">
+            <span class="label">his wish list</span>
+            <ul class="wish-list" id="wish-list"></ul>
+          </div>
+
+          <div class="panel-block">
             <span class="label">the house</span>
             <ul class="repair-list" id="repair-list"></ul>
           </div>
@@ -181,6 +193,11 @@
           <div class="panel-block">
             <span class="label">last finished</span>
             <ol class="done-list" id="done-list"></ol>
+          </div>
+
+          <div class="panel-block">
+            <span class="label">his journal</span>
+            <ol class="journal-list" id="journal-list"></ol>
           </div>
 
           <div class="panel-block">
@@ -244,6 +261,30 @@
           <button type="button" id="key-forget" class="linky">forget the key</button>
           <button type="button" id="sheet-close" class="linky">close</button>
         </div>
+      </div>
+    </section>
+
+    <section class="sheet feed-sheet" id="feed-sheet" hidden aria-label="His feed">
+      <div class="sheet-card">
+        <div class="sheet-head">
+          <h2>his feed</h2>
+          <button type="button" id="feed-close" class="linky">close</button>
+        </div>
+        <div class="feed-list" id="feed-list"></div>
+        <p class="sheet-error" id="feed-note"></p>
+      </div>
+    </section>
+
+    <section class="sheet" id="post-sheet" hidden aria-label="One of his posts">
+      <div class="sheet-card post-card">
+        <canvas id="post-canvas" width="600" height="750"></canvas>
+        <p class="post-caption" id="post-caption"></p>
+        <p class="post-meta" id="post-meta"></p>
+        <div class="post-actions">
+          <button type="button" id="post-save" class="primary">save card</button>
+          <button type="button" id="post-copy" class="linky">copy words</button>
+        </div>
+        <button type="button" id="post-close" class="linky">close</button>
       </div>
     </section>
 
