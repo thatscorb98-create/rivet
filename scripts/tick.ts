@@ -39,6 +39,14 @@ const write = (state: CreatureState): void => {
 }
 
 async function tick(): Promise<void> {
+  // a missing key is a setup problem, not a quiet mind: say so and change nothing
+  if (!process.env.NVIDIA_API_KEY?.trim()) {
+    console.log(
+      '::error::NVIDIA_API_KEY is not set. Add it in Settings > Secrets and variables > Actions, named exactly NVIDIA_API_KEY. Nothing was written.',
+    )
+    process.exit(1)
+  }
+
   const state = read()
   const offers = onOffer({ energy: state.energy, hour: state.hour, lastAction: state.lastAction })
   console.log(
