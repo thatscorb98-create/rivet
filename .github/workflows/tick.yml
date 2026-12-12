@@ -1,0 +1,60 @@
+name: tick
+
+# Every ten minutes Rivet takes one step, whether or not the phone is open.
+# The page can ask for one more at once by opening an issue titled "tick".
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  issues:
+    types: [opened]
+  workflow_dispatch:
+
+concurrency:
+  group: rivet-mind
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  tick:
+    if: >-
+      github.event_name != 'issues' ||
+      (startsWith(github.event.issue.title, 'tick') && github.event.issue.user.login == github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # the mind needs no packages, only the runner's node and one loader
+      - name: observe, decide, act
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        run: npx --yes tsx@4.23.15 scripts/tick.ts --mode tick
+
+      - name: save the creature
+        run: |
+          git config user.name "rivet"
+          git config user.email "rivet@users.noreply.github.com"
+          if git diff --quiet -- state/creature.json; then
+            echo "nothing changed"
+            exit 0
+          fi
+          git add state/creature.json
+          git commit -m "tick $(date -u '+%Y-%m-%d %H:%M')"
+          git pull --rebase --autostash
+          git push
+
+      - name: close the issue
+        if: always() && github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh issue close "${{ github.event.issue.number }}" --comment "Ticked. The state file is saved."

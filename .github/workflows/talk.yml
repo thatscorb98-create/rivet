@@ -1,0 +1,74 @@
+name: talk
+
+# The page sends a message as an issue titled "talk: ...".
+# This answers it in his own voice and saves the answer into his state file.
+
+on:
+  issues:
+    types: [opened]
+
+concurrency:
+  group: rivet-mind
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  answer:
+    if: >-
+      startsWith(github.event.issue.title, 'talk:') &&
+      github.event.issue.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: the message, without the note under it
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          printf '%s\n' "$ISSUE_BODY" > /tmp/body.txt
+          awk '/^---$/{exit} {print}' /tmp/body.txt > /tmp/message.txt
+          echo "message is $(wc -c < /tmp/message.txt) bytes"
+
+      - name: answer him
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        run: >-
+          npx --yes tsx@4.23.15 scripts/tick.ts --mode reply
+          --message "$(cat /tmp/message.txt)"
+          --out /tmp/reply.txt
+
+      - name: save the answer
+        run: |
+          git config user.name "rivet"
+          git config user.email "rivet@users.noreply.github.com"
+          if git diff --quiet -- state/creature.json; then
+            echo "nothing changed"
+            exit 0
+          fi
+          git add state/creature.json
+          git commit -m "answer: $(head -c 48 /tmp/message.txt | tr '\n' ' ')"
+          git pull --rebase --autostash
+          git push
+
+      - name: reply on the issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          if [ -s /tmp/reply.txt ]; then
+            gh issue comment "$ISSUE" --body "$(cat /tmp/reply.txt)"
+          else
+            gh issue comment "$ISSUE" --body "He was quiet. The model did not answer, so he rested and said nothing. It is saved that way."
+          fi
+          gh issue close "$ISSUE"
