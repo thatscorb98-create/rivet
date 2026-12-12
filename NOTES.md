@@ -32,6 +32,14 @@ brief does not have.
 
 ## Progress
 
+- Pages is on: build type `workflow`, HTTPS enforced, site at
+  https://thatscorb98-create.github.io/rivet/. The default workflow permission is now
+  read and write, so a tick can commit. Both were set from the tools, not by hand.
+- The `page` run passed every step, including the deploy, and the site answers 200.
+  The live page was checked at 390x844 with no console errors.
+- A `tick` run on the runner stops at the key check with the plain error "NVIDIA_API_KEY
+  is not set", and writes nothing. That run is expected to be red until the secret is
+  added; nothing else failed, so the runner loads the mind script and its imports.
 - The model in the brief was dead: `meta/llama-3.3-70b-instruct` answers 410 end of
   life on the owner's key, and so does `nvidia/llama-3.3-nemotron-super-49b-v1`. The
   default is now `nvidia/nemotron-3.5-bolt-e4b`. `nvidia/nemotron-3.5-lightning-30b-a3b`
@@ -65,7 +73,7 @@ brief does not have.
   rebuilding the site.
 - The first CI run of `page.yml` failed at `make-icons.mjs`: an empty `public/icons/`
   is not kept by git, so the folder did not exist on a clean clone. The script now
-  makes it. A clean clone builds here (tsc and vite) and on the runner.
+  makes it.
 - Tested locally against a stand-in model: three ticks gave three different blocks,
   each closed with a review in his words, the wardrobe change saved, a reply saved,
   and a missing key left him resting with no invented line. The real NVIDIA call was
@@ -86,3 +94,5 @@ brief does not have.
   usually a minute or two, sometimes more.
 - A wake-up tick that lands in the middle of a block is the case the plan has to
   handle: he can keep the block, change it and say why, or end it early.
+- `actions/checkout@v4` and `actions/setup-node@v4` now run on Node 24 with a warning.
+  It is harmless; the steps pass.
