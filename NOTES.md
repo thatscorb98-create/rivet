@@ -43,11 +43,21 @@ at a time, his choice, and it saves.
   (on an issue called `talk: ...`).
 - The page reads his state from the repository's own file (`state/creature.json`, raw
   from the main branch) so a tick shows up without rebuilding the site.
+- The first CI run of `page.yml` failed at `make-icons.mjs`: an empty `public/icons/`
+  is not kept by git, so the folder did not exist on a clean clone. The script now
+  makes it. A clean clone builds here (tsc and vite, 13 modules) and on the runner.
+- Pages has to be switched on once in Settings (Source: GitHub Actions). The workflow
+  token may not create the site itself, so until then the `page` job stops at
+  `configure-pages` and nothing is published.
 - Tested locally against a stand-in model (`scripts/fake-model.mjs`): three different
   states gave three different decisions, the wardrobe change saved, a reply saved,
   and a missing key left him resting with no invented line. The real NVIDIA call was
   not run here because the key is a GitHub Actions secret and is not in this
   workspace. See the last section of the message for what to run once it is set.
+- Page checked at 390x844 with the creature drawn and moving, the bubble placed above
+  his head, five needs in the dock, and the composer building the exact issue link.
+  A message has not been carried end to end, because that needs the owner's account
+  to open the issue.
 
 ## Things worth knowing
 
@@ -57,3 +67,6 @@ at a time, his choice, and it saves.
   deliberate trade for having no server, and the page says so in one line.
 - A message goes: page -> issue -> Actions -> model -> state file -> page. That is
   usually a minute or two, sometimes more.
+- His clock follows UTC, because the tick runs on a UTC runner. If the island's
+  night should match his own night, the morning line in `scripts/mind/apply.ts`
+  needs an offset.
