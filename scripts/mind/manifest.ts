@@ -254,6 +254,27 @@ export const ACTS: Act[] = [
     description: 'Stand where you are. Nothing is owed. Let the time pass.',
     at: 'yard',
   },
+  {
+    key: 'visit',
+    label: 'walked to a room of his own choosing',
+    activity: 'standing in the room he chose',
+    description:
+      'Walk to one room or place and stay there. Name where you go in "room": the kitchen, the workshop, the bunk room, the porch, the yard, the east side of the house, the lamp post, the tide pool, the bench, the rail at the edge, or the mirror.',
+    at: 'yard',
+    needs: { curiosity: -0.08 },
+    energy: -0.02,
+  },
+  {
+    key: 'make_post',
+    label: 'made a picture and put it in his own feed',
+    activity: 'drawing a picture of where he is',
+    description:
+      'Make a small picture of the room you are in, or of something you fixed, and put it in your own feed where the person can see it. You draw it with real shapes and the colours of the house. Give it a caption in "post", in your own words.',
+    at: 'workshop',
+    needs: { making: -0.3 },
+    energy: -0.04,
+    mood: 0.08,
+  },
   ...repairActs,
 ]
 

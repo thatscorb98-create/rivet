@@ -71,6 +71,66 @@ export type Done = {
 /** Where he stands, in the world's own coordinates. Written by the tick. */
 export type Spot = { x: number; z: number }
 
+/** Something he wants to make or change in his house or yard, in his words. */
+export type Wish = {
+  id: string
+  at: string
+  day: number
+  text: string
+  why: string
+  /** the day he took it in hand, if he has */
+  picked?: string
+  done: boolean
+  doneAt?: string
+  doneDay?: number
+}
+
+/** The colours his picture may use. The page keeps them in step with the house. */
+export type PaletteKey =
+  | 'wall'
+  | 'wood'
+  | 'dark'
+  | 'iron'
+  | 'glow'
+  | 'plant'
+  | 'cloth'
+  | 'sky'
+  | 'sea'
+  | 'paper'
+
+/** One block of colour in his picture. Real shapes, drawn by the page. */
+export type Shape = {
+  k: 'rect' | 'tri' | 'circ' | 'line'
+  /** 0 to 1 across the picture, from the top left */
+  x: number
+  y: number
+  /** size, 0 to 1 */
+  w: number
+  h: number
+  color: PaletteKey
+}
+
+export type Drawing = { title: string; shapes: Shape[] }
+
+/** One post in his own feed. The file is the truth; the index lists them. */
+export type Post = {
+  id: string
+  at: string
+  day: number
+  caption: string
+  place: string
+  drawing: Drawing
+}
+
+/** One short line for each block: what he did, and why. */
+export type JournalLine = { at: string; day: number; block: string; text: string }
+
+/** The goal he set for himself for the day. */
+export type DayGoal = { day: number; text: string; at: string }
+
+/** One mail he sent the owner. At most one a day. */
+export type MailLog = { at: string; day: number; subject: string }
+
 /** How a block of ten minutes went. `running` is the only one the page counts down. */
 export type PlanOutcome = 'running' | 'done' | 'partly' | 'abandoned'
 
@@ -143,6 +203,18 @@ export type CreatureState = {
   lastReview: Review | null
   memory: MemoryEntry[]
   letters: Letter[]
+  /** what he wants to make or change, in his own words */
+  wishes?: Wish[]
+  /** the goal he set for himself today */
+  dayGoal?: DayGoal | null
+  /** one short line for each block */
+  journal?: JournalLine[]
+  /** the name he gave himself, if he did */
+  nickname?: string
+  /** the mail he has sent, so there is at most one a day */
+  mail?: MailLog[]
+  /** ids of owner mail already read */
+  mailSeen?: string[]
 }
 
 export type Decision = {
@@ -159,4 +231,20 @@ export type Decision = {
   steps?: string[]
   /** what he means to do after this block */
   after?: string
+  /** a new wish, or two, in his own words */
+  wishes?: { text: string; why: string }[]
+  /** the wish he is picking up */
+  wish?: string
+  /** the wish he finished this tick */
+  wishDone?: string
+  /** a goal of his own for the day, when the day has none yet */
+  dayGoal?: string
+  /** one line for the owner. Only sent when the day had something real in it */
+  mail?: string
+  /** where he walks to, when he takes the visiting move */
+  room?: string
+  /** a name he gives himself, once */
+  nickname?: string
+  /** the caption for a post, when he makes one */
+  post?: string
 }
