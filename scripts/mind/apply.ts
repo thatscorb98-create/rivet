@@ -4,9 +4,52 @@
  * and a tick that the world turns down changes nothing but the memory.
  */
 
-import { NEEDS, WARDROBE, type CreatureState, type Decision, type GarmentKey, type Need } from '../../shared/types'
+import {
+  NEEDS,
+  WARDROBE,
+  type CreatureState,
+  type Decision,
+  type GarmentKey,
+  type Need,
+  type PlanOutcome,
+} from '../../shared/types'
 import { actOf, onOffer, placeOf } from './manifest'
 import { clean } from './prompt'
+
+/** His island keeps the owner's clock. Stored times stay UTC; only the reading is local. */
+export const TZ = 'America/New_York'
+
+const hourFmt = new Intl.DateTimeFormat('en-GB', {
+  timeZone: TZ,
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+const dateFmt = new Intl.DateTimeFormat('en-GB', {
+  timeZone: TZ,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+export function localHour(date: Date): number {
+  const parts = hourFmt.formatToParts(date)
+  const h = Number(parts.find((p) => p.type === 'hour')?.value ?? '0') % 24
+  const m = Number(parts.find((p) => p.type === 'minute')?.value ?? '0')
+  return Math.round((h + m / 60) * 100) / 100
+}
+
+export function localDateKey(date: Date): string {
+  const parts = dateFmt.formatToParts(date)
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ''
+  return `${get('year')}-${get('month')}-${get('day')}`
+}
+
+const daysBetween = (a: string, b: string): number => {
+  const t = Date.parse(a)
+  if (Number.isNaN(t)) return 0
+  return Math.round((Date.parse(b) - t) / 86400000)
+}
 
 const clamp01 = (n: number): number => Math.max(0, Math.min(1, Math.round(n * 1000) / 1000))
 
@@ -26,6 +69,9 @@ const minutesSince = (iso: string | null, now: Date): number => {
   return Math.max(0, Math.min(720, (now.getTime() - t) / 60000))
 }
 
+/** A block of ten minutes, the unit his days are made of. */
+export const PLAN_MINUTES = 10
+
 export type TickOutcome = {
   state: CreatureState
   /** the world's answer, in words */
@@ -33,6 +79,8 @@ export type TickOutcome = {
   refused: boolean
   slept: boolean
   woke: boolean
+  /** what the page says under the plan */
+  planLine: string
 }
 
 /** Time passes, whether or not anyone is watching. */
@@ -45,17 +93,88 @@ function drift(state: CreatureState, minutes: number): void {
   if (loudest > 0.75) state.mood = clamp01(state.mood - 0.03)
 }
 
-/** The middle of the night and the middle of the day, in island hours. */
+/** The middle of the night and the middle of the day, in his hours. */
 const isNight = (hour: number): boolean => hour >= 21 || hour < 6
+
+/** Put the last block to bed without a model: what is true is what happened to it. */
+function settlePlan(state: CreatureState, now: Date, note: string, outcome: PlanOutcome): void {
+  const plan = state.plan
+  if (!plan || plan.outcome !== 'running') return
+  const at = now.toISOString()
+  plan.outcome = outcome
+  plan.note = note
+  state.lastReview = { at, outcome, text: note }
+  state.memory.push({ at, kind: 'plan', text: `the block "${plan.goal}" was ${outcome}: ${note}` })
+}
+
+/**
+ * The plan sits above the actions: he says what the ten minutes are for, and
+ * the move he made is one step inside it. An early tick may change it, and it
+ * has to say why.
+ */
+function applyPlan(state: CreatureState, decision: Decision, actKey: string, activity: string, now: Date): void {
+  const at = now.toISOString()
+  const plan = state.plan
+  const running = Boolean(plan && plan.outcome === 'running' && Date.parse(plan.endsAt) > now.getTime())
+
+  if (decision.outcome === 'keep' && running && plan) {
+    if (decision.goal) plan.goal = decision.goal
+    if (decision.steps?.length) {
+      const changed = plan.steps.join('|') !== decision.steps.join('|')
+      plan.steps = decision.steps
+      plan.step = 0
+      if (changed) plan.note = decision.review || 'changed the steps'
+    } else {
+      plan.step = Math.min(plan.steps.length - 1, plan.step + 1)
+      if (decision.review) plan.note = decision.review
+    }
+    if (plan.note) {
+      state.memory.push({ at, kind: 'plan', text: `carried on with "${plan.goal}": ${plan.note}` })
+    }
+    return
+  }
+
+  if (plan && plan.outcome === 'running') {
+    const outcome: PlanOutcome =
+      decision.outcome && decision.outcome !== 'keep' ? decision.outcome : 'partly'
+    plan.outcome = outcome
+    plan.note = decision.review || 'the ten minutes ran out'
+    state.lastReview = { at, outcome, text: plan.note }
+    state.memory.push({
+      at,
+      kind: 'plan',
+      text: `the block "${plan.goal}" was ${outcome}${plan.note ? `: ${plan.note}` : ''}`,
+    })
+  }
+
+  const goal = decision.goal || activity
+  const steps = decision.steps?.length ? decision.steps : [clean(activity, 10)]
+  state.plan = {
+    goal,
+    steps,
+    step: 0,
+    move: actKey,
+    startedAt: at,
+    endsAt: new Date(now.getTime() + PLAN_MINUTES * 60_000).toISOString(),
+    outcome: 'running',
+    note: '',
+  }
+  state.memory.push({ at, kind: 'plan', text: `started a block: "${goal}", first ${steps[0]}` })
+}
 
 export function applyTick(stateIn: CreatureState, decision: Decision | null, now: Date): TickOutcome {
   const state: CreatureState = structuredClone(stateIn)
   const minutes = minutesSince(state.lastTick, now)
 
-  // the clock: one tick is ten minutes of island time
-  const hourBefore = state.hour
-  state.hour = Math.round(((state.hour + minutes / 60) % 24) * 1000) / 1000
-  if (state.hour < hourBefore) state.day += 1
+  // his own clock, in New York. Ticks can be late; the light is still right.
+  state.hour = localHour(now)
+  const dateKey = localDateKey(now)
+  if (state.localDate && dateKey !== state.localDate) {
+    const days = daysBetween(`${state.localDate}T12:00:00Z`, `${dateKey}T12:00:00Z`)
+    if (days > 0) state.day += days
+  }
+  state.localDate = dateKey
+
   state.ticks += 1
   state.lastTick = now.toISOString()
   state.resting = false
@@ -75,9 +194,18 @@ export function applyTick(stateIn: CreatureState, decision: Decision | null, now
         kind: 'wake',
         text: 'woke up. The light had come back while he was under',
       })
-      return { state, result: 'Woke up', refused: false, slept: true, woke: true }
+      settlePlan(state, now, 'he slept through it', 'abandoned')
+      return {
+        state,
+        result: 'Woke up',
+        refused: false,
+        slept: true,
+        woke: true,
+        planLine: 'woke up',
+      }
     }
-    return { state, result: 'Slept on', refused: false, slept: true, woke: false }
+    settlePlan(state, now, 'he slept through it', 'abandoned')
+    return { state, result: 'Slept on', refused: false, slept: true, woke: false, planLine: 'asleep' }
   }
 
   drift(state, minutes)
@@ -86,14 +214,22 @@ export function applyTick(stateIn: CreatureState, decision: Decision | null, now
   if (!decision) {
     state.resting = true
     state.activity = 'resting. Nothing came through'
+    settlePlan(state, now, 'the signal was quiet', 'partly')
     state.memory.push({
       at: now.toISOString(),
       kind: 'quiet',
       text: 'the signal was quiet. He rested and did not say anything',
     })
-    state.memory = state.memory.slice(-10)
+    state.memory = state.memory.slice(-12)
     state.energy = clamp01(state.energy + 0.01)
-    return { state, result: 'Rested', refused: true, slept: false, woke: false }
+    return {
+      state,
+      result: 'Rested',
+      refused: true,
+      slept: false,
+      woke: false,
+      planLine: 'resting',
+    }
   }
 
   const act = actOf(decision.action)
@@ -105,10 +241,20 @@ export function applyTick(stateIn: CreatureState, decision: Decision | null, now
       ? `Not now. ${act.label} is resting this tick.`
       : `There is nothing here called "${clean(decision.action, 3)}".`
     state.memory.push({ at: now.toISOString(), kind: 'act', text: result })
-    state.memory = state.memory.slice(-10)
+    state.memory = state.memory.slice(-12)
     state.thought = decision.say || state.thought
     state.thoughtAt = decision.say ? now.toISOString() : state.thoughtAt
-    return { state, result, refused: true, slept: false, woke: false }
+    if (state.plan && Date.parse(state.plan.endsAt) <= now.getTime()) {
+      settlePlan(state, now, 'the move was turned down', 'partly')
+    }
+    return {
+      state,
+      result,
+      refused: true,
+      slept: false,
+      woke: false,
+      planLine: 'turned down',
+    }
   }
 
   for (const need of NEEDS) {
@@ -143,9 +289,17 @@ export function applyTick(stateIn: CreatureState, decision: Decision | null, now
   if (act.sleeps) state.sleeping = true
 
   state.memory.push({ at: now.toISOString(), kind: 'act', text: act.label })
-  state.memory = state.memory.slice(-10)
+  applyPlan(state, decision, act.key, act.activity, now)
+  state.memory = state.memory.slice(-12)
 
-  return { state, result: act.label, refused: false, slept: Boolean(act.sleeps), woke: false }
+  return {
+    state,
+    result: act.label,
+    refused: false,
+    slept: Boolean(act.sleeps),
+    woke: false,
+    planLine: state.plan ? state.plan.goal : '',
+  }
 }
 
 export const garmentWords = (key: GarmentKey): string =>
@@ -161,6 +315,11 @@ export function applyReply(
   const state: CreatureState = structuredClone(stateIn)
   const at = now.toISOString()
   const letter = { at, from: 'owner' as const, text: message.slice(0, 400), reply }
+
+  // something happened in the middle of a block, and it is worth knowing why
+  if (state.plan && state.plan.outcome === 'running') {
+    state.plan.note = 'a message came in the middle of it'
+  }
 
   if (!reply) {
     state.resting = true
@@ -179,7 +338,7 @@ export function applyReply(
   }
 
   state.letters = [...state.letters, letter].slice(-8)
-  state.memory = state.memory.slice(-10)
+  state.memory = state.memory.slice(-12)
   return state
 }
 

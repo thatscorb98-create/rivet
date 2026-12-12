@@ -27,7 +27,7 @@ export const WARDROBE: Garment[] = [
   { key: 'scarf', name: 'the scarf', line: 'a knit scarf, one end always loose' },
 ]
 
-export type MemoryKind = 'act' | 'quiet' | 'sleep' | 'wake' | 'heard' | 'dress'
+export type MemoryKind = 'act' | 'quiet' | 'sleep' | 'wake' | 'heard' | 'dress' | 'plan'
 
 export type MemoryEntry = {
   at: string
@@ -44,6 +44,32 @@ export type Letter = {
   repliedAt?: string
 }
 
+/** How a block of ten minutes went. `running` is the only one the page counts down. */
+export type PlanOutcome = 'running' | 'done' | 'partly' | 'abandoned'
+
+/**
+ * A block of time: a goal, a few small steps, and the move he starts with.
+ * The moves are still the real actions. This is the plan above them.
+ */
+export type Plan = {
+  /** what the ten minutes are for, in a few words */
+  goal: string
+  /** two or three small steps, in order */
+  steps: string[]
+  /** the step he is on */
+  step: number
+  /** the move he plans to use, by key */
+  move: string
+  /** UTC ISO. Timestamps are always UTC; only the reading of them is local */
+  startedAt: string
+  endsAt: string
+  outcome: PlanOutcome
+  /** the review line, or why the plan changed */
+  note: string
+}
+
+export type Review = { at: string; outcome: PlanOutcome; text: string }
+
 export type CreatureState = {
   version: 1
   name: string
@@ -58,8 +84,10 @@ export type CreatureState = {
   /** which place on the island he stands at */
   place: string
   facing: number
-  /** the hour of his day, 0-23, as the last tick left it */
+  /** the hour of his day, 0-23, in his own time zone */
   hour: number
+  /** his local date, YYYY-MM-DD, so the day turns over at his midnight */
+  localDate: string
   /** the action he took on the last tick, which rests for a while after */
   lastAction: string
   /** what the world answered, in words. Also what he remembers. */
@@ -74,6 +102,8 @@ export type CreatureState = {
   ticks: number
   /** what he last wore, so a change can be noticed */
   wornSince?: string
+  plan: Plan | null
+  lastReview: Review | null
   memory: MemoryEntry[]
   letters: Letter[]
 }
@@ -84,4 +114,10 @@ export type Decision = {
   dress?: GarmentKey
   because: string
   say: string
+  /** how the last block went, in his words */
+  review?: string
+  outcome?: PlanOutcome | 'keep'
+  /** the next block, or a changed one */
+  goal?: string
+  steps?: string[]
 }
