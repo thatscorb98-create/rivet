@@ -13,7 +13,7 @@ import { dirname, resolve } from 'node:path'
 import type { CreatureState, Decision } from '../shared/types'
 import { onOffer } from './mind/manifest'
 import { askNvidia } from './mind/model'
-import { applyReply, applyTick, garmentWords } from './mind/apply'
+import { applyReply, applyTick, garmentWords, TZ } from './mind/apply'
 import {
   cleanReply,
   readDecision,
@@ -50,8 +50,11 @@ async function tick(): Promise<void> {
   const state = read()
   const offers = onOffer({ energy: state.energy, hour: state.hour, lastAction: state.lastAction })
   console.log(
-    `tick ${state.ticks + 1}: day ${state.day} ${clockWords(state.hour)}, charge ${state.energy}, wearing ${state.wearing}`,
+    `tick ${state.ticks + 1}: day ${state.day} ${clockWords(state.hour)} ${TZ}, charge ${state.energy}, wearing ${state.wearing}`,
   )
+  if (state.plan) {
+    console.log(`block: "${state.plan.goal}" (${state.plan.outcome}), ends ${state.plan.endsAt}`)
+  }
 
   if (state.sleeping) {
     const outcome = applyTick(state, null, now)
@@ -60,25 +63,35 @@ async function tick(): Promise<void> {
     return
   }
 
-  const call = await askNvidia(systemPrompt(state, offers), whatISee(state), 'decision')
+  const call = await askNvidia(systemPrompt(state, offers), whatISee(state, now.getTime()), 'decision')
   const decision: Decision | null = call.text ? readDecision(call.text, offers) : null
 
   if (call.text && !decision) {
-    console.log(`::warning::the answer was not a decision the mind could read. Resting this tick.`)
+    console.log('::warning::the answer was not a decision the mind could read. Resting this tick.')
   }
 
   const outcome = applyTick(state, decision, now)
   write(outcome.state)
 
-  console.log(
-    decision
-      ? `did: ${outcome.result}\nbecause: ${decision.because || '(none given)'}\nsaid: ${decision.say || '(nothing)'}${
-          outcome.state.wearing !== state.wearing
-            ? `\nwearing: ${garmentWords(outcome.state.wearing)}`
-            : ''
-        }`
-      : `rested. ${call.error ? `(${call.error})` : ''} no line was made up.`,
-  )
+  if (decision) {
+    console.log(
+      `did: ${outcome.result}\nbecause: ${decision.because || '(none given)'}\nsaid: ${decision.say || '(nothing)'}${
+        outcome.state.wearing !== state.wearing
+          ? `\nwearing: ${garmentWords(outcome.state.wearing)}`
+          : ''
+      }`,
+    )
+    const plan = outcome.state.plan
+    if (plan) {
+      console.log(
+        `block now: "${plan.goal}" (${plan.outcome})${plan.note ? ` - ${plan.note}` : ''}\nsteps: ${plan.steps
+          .map((s, i) => `${i === plan.step ? '>' : ' '}${s}`)
+          .join(' | ')}\nends: ${plan.endsAt}`,
+      )
+    }
+  } else {
+    console.log(`rested. ${call.error ? `(${call.error})` : ''} no line was made up.`)
+  }
 }
 
 async function reply(): Promise<void> {

@@ -3,11 +3,15 @@
  * The key comes from the environment, is never printed, and never leaves
  * the GitHub Actions runner. If anything goes wrong the answer is null:
  * the caller records a rest, and no line is made up.
+ *
+ * Before asking, the model list is read once, so a model that has been retired
+ * is a clear error and not a mystery.
  */
 
-export const MODEL = process.env.NVIDIA_MODEL ?? 'meta/llama-3.3-70b-instruct'
+export const MODEL = process.env.NVIDIA_MODEL ?? 'nvidia/nemotron-3.5-bolt-e4b'
 export const ENDPOINT =
   process.env.NVIDIA_API_URL ?? 'https://integrate.api.nvidia.com/v1/chat/completions'
+export const MODELS_URL = ENDPOINT.replace(/\/chat\/completions\/?$/, '/models')
 
 const TIMEOUT_MS = 45_000
 
@@ -22,6 +26,31 @@ export type ModelCall = {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+type ModelList = { ids: string[]; error: string | null }
+let listed: ModelList | null = null
+
+/** GET /v1/models once per run. A listing that fails does not stop the call. */
+export async function listModels(key: string): Promise<ModelList> {
+  if (listed) return listed
+  try {
+    const res = await fetch(MODELS_URL, {
+      headers: { Accept: 'application/json', Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(15_000),
+    })
+    if (!res.ok) {
+      listed = { ids: [], error: `model list answered ${res.status}` }
+      return listed
+    }
+    const data = (await res.json()) as { data?: { id?: string }[] }
+    const ids = (data.data ?? []).map((m) => String(m.id ?? '')).filter(Boolean)
+    listed = { ids, error: null }
+    return listed
+  } catch (err) {
+    listed = { ids: [], error: err instanceof Error ? err.message : String(err) }
+    return listed
+  }
+}
+
 export async function askNvidia(system: string, user: string, kind: Kind): Promise<ModelCall> {
   const key = process.env.NVIDIA_API_KEY?.trim()
   const started = Date.now()
@@ -29,6 +58,20 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
   if (!key) {
     console.log('::warning::NVIDIA_API_KEY is not set. Rivet rests this tick; no line is made up.')
     return { text: null, error: 'no key', ms: 0 }
+  }
+
+  // a dead model should say so plainly, before we spend a call on it
+  const models = await listModels(key)
+  if (models.ids.length) {
+    if (!models.ids.includes(MODEL)) {
+      const near = models.ids.filter((id) => /nemotron|llama|mistral|qwen/i.test(id)).slice(0, 8)
+      console.log(
+        `::error::${MODEL} is not on offer any more. Models that answer now: ${near.join(', ')}`,
+      )
+      return { text: null, error: `model ${MODEL} is gone`, ms: Date.now() - started }
+    }
+  } else if (models.error) {
+    console.log(`::warning::could not read the model list (${models.error}). Trying the call anyway.`)
   }
 
   const body = {
@@ -39,7 +82,7 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
     ],
     temperature: kind === 'decision' ? 0.85 : 0.9,
     top_p: 0.9,
-    max_tokens: kind === 'decision' ? 400 : 220,
+    max_tokens: kind === 'decision' ? 500 : 220,
     stream: false,
   }
 
@@ -68,10 +111,27 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
       }
 
       const data = (await res.json()) as {
-        choices?: { message?: { content?: string | null } }[]
+        choices?: {
+          message?: { content?: string | null; reasoning_content?: string | null }
+          finish_reason?: string
+        }[]
       }
-      const text = data.choices?.[0]?.message?.content?.trim() ?? ''
-      if (!text) return { text: null, error: 'empty answer', ms: Date.now() - started }
+      const choice = data.choices?.[0]
+      const text = choice?.message?.content?.trim() ?? ''
+
+      // some models answer with reasoning only. That is not a line he said.
+      if (!text) {
+        const reasoning = Boolean(choice?.message?.reasoning_content?.trim())
+        console.log(
+          `::warning::${MODEL} returned no content${reasoning ? ' (reasoning only)' : ''}. Nothing is written from it.`,
+        )
+        return {
+          text: null,
+          error: reasoning ? 'reasoning only, no line' : 'empty answer',
+          ms: Date.now() - started,
+        }
+      }
+
       console.log(`model answered in ${Date.now() - started} ms (${kind}, ${text.length} chars)`)
       return { text, error: null, ms: Date.now() - started }
     } catch (err) {

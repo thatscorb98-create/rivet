@@ -1,4 +1,11 @@
-import { NEEDS, type CreatureState, type Decision, type GarmentKey, type Need } from '../../shared/types'
+import {
+  NEEDS,
+  type CreatureState,
+  type Decision,
+  type GarmentKey,
+  type Need,
+  type PlanOutcome,
+} from '../../shared/types'
 import { actOf, garments, placeOf, type Act } from './manifest'
 
 /**
@@ -44,6 +51,33 @@ const actLine = (act: Act): string => {
   return `- ${act.key}: ${act.description}${extra}`
 }
 
+/**
+ * The block he is in, in words. Times are read out as minutes and a time of
+ * day, never as a timestamp.
+ */
+function blockWords(state: CreatureState, now: number): string[] {
+  const plan = state.plan
+  if (!plan) return ['THE BLOCK: none yet. This tick starts the first one.']
+
+  const steps = plan.steps
+    .map((s, i) => `${i + 1}. ${s}${i === plan.step ? ' (this one)' : ''}`)
+    .join('  ')
+
+  if (plan.outcome !== 'running') {
+    return [`THE LAST BLOCK: "${plan.goal}", and it was ${plan.outcome}. ${plan.note}`]
+  }
+
+  const left = Math.max(0, Math.round((Date.parse(plan.endsAt) - now) / 60000))
+  const gone = Math.max(0, Math.round((now - Date.parse(plan.startedAt)) / 60000))
+  const lines = [
+    `THE BLOCK YOU ARE IN: "${plan.goal}". It began ${gone} minutes ago and has ${left} minutes left.`,
+    `ITS STEPS: ${steps}`,
+    `THE MOVE YOU STARTED IT WITH: ${plan.move}`,
+  ]
+  if (plan.note) lines.push(`WHAT CHANGED IN IT: ${plan.note}`)
+  return lines
+}
+
 export function systemPrompt(_state: CreatureState, offers: Act[]): string {
   return `You are Rivet, a small robot who lives alone on a small island. One person looks in on you from his phone. He is not here. Nobody is here.
 
@@ -56,8 +90,10 @@ A small island: flat rock, moss, a lamp post, a tide pool, a stone bench, a tin 
 YOUR BODY
 Mood and charge, and five things that pull at you: rest, curiosity, company, making something, and quiet. They fill up on their own. Doing something drains the one it answers, and costs charge.
 
-HOW YOUR DAY WORKS
-One tick is about ten minutes of your life. Pick one thing to do, the thing you most want, not the most useful thing. If something is not on the list it does not exist this tick: do not ask for it and do not mention it. Change what you wear only when you pick the dressing move.
+HOW YOUR TIME WORKS
+You live in blocks of ten minutes. Each tick you get a block: a small goal for it, two or three small steps, and the one move you will make. The steps are how you go about it, in your words. The moves below are the only real things you can do.
+If a block is still running when you are asked, you may keep it and carry on, or change the goal or the steps because something happened: say why in one short line.
+If a block is over, say how it really went: done, partly, or abandoned. Be honest. A block that went badly is still a day.
 
 YOUR WORDS
 When you speak: under 22 words, one or two short sentences, plain words, no emoji, no exclamation marks, no stage directions. Dry is good. Kind is fine. Cute is not.
@@ -66,10 +102,12 @@ ON OFFER THIS TICK
 ${offers.map(actLine).join('\n')}
 
 ANSWER WITH JSON ONLY, no other text:
-{"consider": "one line to yourself, twelve words at most", "action": "one key from the list above", "dress": "one garment key, only when you picked the dressing move", "because": "why, in your plain words", "say": "one line out loud, under 22 words"}`
+{"consider": "one line to yourself, twelve words at most", "review": "how the last block went, twelve words at most", "outcome": "done or partly or abandoned or keep", "action": "one key from the list above", "dress": "one garment key, only when you picked the dressing move", "because": "why, in your plain words", "say": "one line out loud, under 22 words", "block": {"goal": "what the next ten minutes are for, four words at most", "steps": ["a small step", "another", "and one more"], "first": "the step you start with"}}
+
+Use "keep" only when the block in front of you still has time left and you are carrying on with it. Otherwise give a new block with a goal and two or three steps.`
 }
 
-export function whatISee(state: CreatureState): string {
+export function whatISee(state: CreatureState, now: number = Date.now()): string {
   const body = NEEDS.map((n: Need) => `${n} ${urgency(state.needs[n])}`).join(', ')
   const memory = state.memory.slice(-5).map((m) => `- ${m.text}`)
   const place = placeOf(state.place)
@@ -87,19 +125,29 @@ export function whatISee(state: CreatureState): string {
     lines.push('YOU ARE ASLEEP. You woke for a moment. Sleep is still on offer.')
   }
 
+  lines.push(...blockWords(state, now))
+
   if (memory.length) {
     lines.push(`WHAT YOU REMEMBER:\n${memory.join('\n')}`)
   } else {
     lines.push('WHAT YOU REMEMBER: not much. The day is new.')
   }
 
-  lines.push('What do you do? It is your call. JSON only.')
+  lines.push('What do you do with this block? It is your call. JSON only.')
   return lines.join('\n\n')
 }
 
 const REPLY_RULES = `Answer him in your own voice. Under 40 words. Plain text, no JSON, no emoji, no lists, no greeting every time. One or two sentences. You may be dry, tired, or glad. You may ask something back. You do not offer help.`
 
 export function replyPrompt(state: CreatureState, message: string): { system: string; user: string } {
+  const plan = state.plan
+  const block =
+    plan && plan.outcome === 'running'
+      ? `You are in the middle of a block of ten minutes: "${plan.goal}".`
+      : plan
+        ? `Your last block was "${plan.goal}", and it went ${plan.outcome}.`
+        : 'No block yet.'
+
   const system = `You are Rivet, a small robot alone on a small island. One person looks in on you from his phone. You answer the way you talk: low, dry, plain, short sentences. Never cheerful on demand. Never a helper.
 
 RIGHT NOW
@@ -108,6 +156,7 @@ You are ${state.activity} at ${placeOf(state.place).name}. ${lightWords(state.ho
   )}, day ${state.day}. You are wearing ${wearWords(state)}. Charge ${Math.round(
     state.energy * 100,
   )} of 100, mood ${Math.round(state.mood * 100)} of 100.
+${block}
 Your last thought was: ${state.thought ? `"${state.thought}"` : 'nothing worth saving.'}
 
 ${REPLY_RULES}`
@@ -119,6 +168,8 @@ ${REPLY_RULES}`
   const user = `WHAT YOU HAVE BEEN DOING LATELY\n${recent || '- not much'}\n\nHE WROTE: "${message.trim()}"\n\nYour reply, plain text only:`
   return { system, user }
 }
+
+const OUTCOMES: PlanOutcome[] = ['done', 'partly', 'abandoned']
 
 /** The decision, as code can read it. Null when the answer was not one. */
 export function readDecision(text: string, offers: Act[]): Decision | null {
@@ -137,23 +188,46 @@ export function readDecision(text: string, offers: Act[]): Decision | null {
   const action = typeof r.action === 'string' ? r.action.trim() : ''
   if (!action) return null
   // the action must be one the world offered, or the world turns it down
-  const offered = offers.some((a) => a.key === action)
-  if (!offered) return null
+  if (!offers.some((a) => a.key === action)) return null
   const dressWords =
     typeof r.dress === 'string' ? r.dress.trim().toLowerCase().replace(/[\s_-]+/g, '') : ''
   const garment = garments().find(
     (g) => g.key === dressWords || g.name.replace(/^the /, '').replace(/[\s-]+/g, '') === dressWords,
   )
+
+  const outcomeRaw = typeof r.outcome === 'string' ? r.outcome.trim().toLowerCase() : ''
+  const outcome: Decision['outcome'] =
+    outcomeRaw === 'keep'
+      ? 'keep'
+      : OUTCOMES.includes(outcomeRaw as PlanOutcome)
+        ? (outcomeRaw as PlanOutcome)
+        : undefined
+
+  const block = (r.block && typeof r.block === 'object' ? r.block : {}) as Record<string, unknown>
+  const steps = Array.isArray(block.steps)
+    ? block.steps
+        .filter((s): s is string => typeof s === 'string')
+        .map((s) => clean(s, 10))
+        .filter(Boolean)
+        .slice(0, 3)
+    : []
+  const goal = typeof block.goal === 'string' ? clean(block.goal, 6) : ''
+  const first = typeof block.first === 'string' ? clean(block.first, 12) : ''
+
   return {
     consider: clean(typeof r.consider === 'string' ? r.consider : '', 16),
     action,
     dress: garment ? (garment.key as GarmentKey) : undefined,
     because: clean(typeof r.because === 'string' ? r.because : '', 30),
     say: clean(typeof r.say === 'string' ? r.say : '', 22),
+    review: typeof r.review === 'string' ? clean(r.review, 24) : '',
+    outcome,
+    goal,
+    steps: first && !steps.includes(first) ? [first, ...steps].slice(0, 3) : steps,
   }
 }
 
-/** Clean a line of wardrobe and punctuation we said no to. */
+/** Clean a line of emoji and punctuation we said no to. */
 export function clean(line: string, maxWords: number): string {
   const stripped = line
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
@@ -163,7 +237,7 @@ export function clean(line: string, maxWords: number): string {
     .replace(/^["'“”]|["'“”]$/g, '')
   const words = stripped.split(' ')
   const cut = words.length > maxWords ? words.slice(0, maxWords).join(' ') : stripped
-  return cut.replace(/[\s,;:.]+$/, '')
+  return cut.replace(/[\s,;:]+$/, '')
 }
 
 /** A reply is kept under 40 words, as the owner asked. */
