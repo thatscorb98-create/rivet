@@ -2,6 +2,36 @@
 
 Progress notes, newest first. The short version of how this was built.
 
+## Watch him like a zoo animal, and a wake you can read
+
+- **He faced the lens because the code told him to.** In `src/robot.ts` the
+standing branch was `facing = faceCamera + sway`, so every mode turned his whole
+body to the camera whenever he stopped. His facing now comes from his place:
+`FACE_ANGLE` in `src/world.ts` gives each place its own heading (the bench looks
+along the water, the workshop looks at the bench, the porch looks across the
+yard). While walking he faces the way he goes. The camera angle is used for one
+thing only: a short glance of the head, 0.55 to 1.05 s, every 6.5 to 14 s. He
+never holds it.
+- **The two modes now read differently.** Lock on carries the camera with him;
+free leaves the camera where the person put it. In free, in the yard or on the
+east side, he also takes a few short steps of his own every 6 to 15 seconds,
+around his spot and never into the house.
+- **The wake was silent.** A real dispatch run lands (run 49038862535 wrote tick
+9 at 23:13), so the request was not the problem: the page gave the person
+nothing to read while it waited. There is now one plain line on the card, under
+the plan, that says what the wake is doing, and:
+  - a 20 s limit on the GitHub call, so it cannot wait forever;
+  - the status and GitHub's own message when it says no;
+  - an issue titled `tick` as a second way in when the key cannot start a run;
+  - a 4 minute wait for the tick, then `He woke · 23:13 · fastening the joint`,
+    or the plain reason it did not land.
+- **Checked on a phone.** 390x844, panel open and closed: the card sits under
+the view, nothing overlaps. Free mode in the yard, 40 samples over 20 s: his body
+was within 0.6 rad of the camera for 3 samples (walking past) and 2 or more rad
+away the rest of the time. The wake path was checked with the dispatch mocked to
+204 and the state file changed: the line read `He woke · 21:30 · stacking the
+flat stones by the door`.
+
 ## The house, the map, and a wake that works
 
 - **The wake was the bug.** The button opened `github.com/.../issues/new`, so on

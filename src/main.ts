@@ -64,6 +64,7 @@ const el = {
   message: $<HTMLInputElement>('message'),
   send: $<HTMLButtonElement>('send'),
   wake: $<HTMLButtonElement>('wake'),
+  wakeLine: $('wake-line'),
   synced: $('synced'),
   lock: $<HTMLButtonElement>('lock'),
   home: $<HTMLButtonElement>('home'),
@@ -549,31 +550,100 @@ function keyFromAddress(): boolean {
 
 if (keyFromAddress()) toast('Key kept on this phone. Wake works from here now.')
 
-/** Ask the repository's own Actions for one run. The key stays in this browser. */
-async function dispatch(workflow: 'tick.yml' | 'talk.yml', inputs?: Record<string, string>): Promise<string | null> {
-  const key = githubKey()
-  if (!key) return 'No key on this phone yet.'
+/** The answer to one request: it went out, or the exact reason it did not. */
+type Sent = { ok: boolean; why: string; via: 'dispatch' | 'issue' | 'none'; status: number }
+
+/** One request to GitHub. It always answers, even when the phone has no signal. */
+async function call(url: string, init: RequestInit): Promise<{ ok: boolean; why: string; status: number }> {
+  const stop = new AbortController()
+  const timer = window.setTimeout(() => stop.abort(), 20_000)
   try {
-    const res = await fetch(`${API}/${workflow}/dispatches`, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/vnd.github+json',
-        Authorization: `Bearer ${key}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ ref: 'main', inputs: inputs ?? {} }),
-    })
-    if (res.status === 204) return null
-    if (res.status === 401) return 'GitHub did not accept the key. Make a new one and paste it here.'
+    const res = await fetch(url, { ...init, signal: stop.signal })
+    if (res.ok) return { ok: true, why: '', status: res.status }
+    const body = (await res.json().catch(() => null)) as { message?: string } | null
+    const said = body?.message ? `: ${body.message}` : ''
+    if (res.status === 401)
+      return {
+        ok: false,
+        why: 'GitHub did not accept the key. Make a new one and paste it here.',
+        status: res.status,
+      }
     if (res.status === 403 || res.status === 404)
-      return 'The key cannot start runs. It needs Actions: Read and write on this repository only.'
-    return `GitHub answered ${res.status}.`
-  } catch {
-    return 'No signal. The wake did not go out.'
+      return {
+        ok: false,
+        why: `GitHub said no (${res.status}${said}). The key needs Actions: Read and write on this repository.`,
+        status: res.status,
+      }
+    return { ok: false, why: `GitHub answered ${res.status}${said}.`, status: res.status }
+  } catch (error) {
+    const slow = error instanceof Error && error.name === 'AbortError'
+    return {
+      ok: false,
+      why: slow ? 'GitHub did not answer in 20 seconds.' : 'No signal. The wake did not go out.',
+      status: 0,
+    }
+  } finally {
+    window.clearTimeout(timer)
   }
 }
 
+/** Ask the repository's own Actions for one run. The key stays in this browser. */
+async function dispatch(
+  workflow: 'tick.yml' | 'talk.yml',
+  inputs?: Record<string, string>,
+): Promise<Sent> {
+  const key = githubKey()
+  if (!key) return { ok: false, why: 'No key on this phone yet.', via: 'none', status: 0 }
+  const out = await call(`${API}/${workflow}/dispatches`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ ref: 'main', inputs: inputs ?? {} }),
+  })
+  return { ok: out.ok, why: out.why, via: out.ok ? 'dispatch' : 'none', status: out.status }
+}
+
+/**
+ * The other way in. An issue titled "tick" starts the same workflow, so a wake
+ * still lands when the key cannot start a run by itself.
+ */
+async function wakeByIssue(): Promise<Sent> {
+  const key = githubKey()
+  if (!key) return { ok: false, why: 'No key on this phone yet.', via: 'none', status: 0 }
+  const out = await call(`https://api.github.com/repos/${OWNER}/${REPO}/issues`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ title: 'tick', body: 'wake him now, from the page' }),
+  })
+  if (out.ok) return { ok: true, why: '', via: 'issue', status: out.status }
+  return { ok: false, why: `An issue did not work either. ${out.why}`, via: 'none', status: out.status }
+}
+
 /* ------------------------------------------------------------- the wake, now */
+
+let wakeLineTimer = 0
+
+/** One plain line on the card: what the wake is doing, or why it stopped. */
+function setWakeLine(text: string, bad = false): void {
+  el.wakeLine.textContent = text
+  el.wakeLine.hidden = !text
+  el.wakeLine.classList.toggle('bad', bad && Boolean(text))
+  window.clearTimeout(wakeLineTimer)
+  if (text && !bad) {
+    // a good note makes room again by itself. An error stays until the next tap
+    const keep = text
+    wakeLineTimer = window.setTimeout(() => {
+      if (el.wakeLine.textContent === keep) setWakeLine('')
+    }, 30_000)
+  }
+}
 
 function setWaking(on: boolean): void {
   waking = on
@@ -592,32 +662,59 @@ function setWaking(on: boolean): void {
 async function waitForChange(done: () => boolean, ms: number): Promise<boolean> {
   const until = Date.now() + ms
   while (Date.now() < until) {
-    await new Promise((r) => window.setTimeout(r, 2500))
+    await new Promise((r) => window.setTimeout(r, 3500))
     await load()
     if (done()) return true
   }
   return false
 }
 
+/**
+ * One tap: send the wake, wait for the tick, and say what happened on the card.
+ * A failure is never silent. Either he wakes, or the reason is in plain words.
+ */
 async function wakeNow(): Promise<void> {
   if (waking) return
   setWaking(true)
-  toast('waking him')
-  const from = state.ticks
-  const problem = await dispatch('tick.yml')
-  if (problem) {
+  setWakeLine('asking GitHub for one tick…')
+  const fromTicks = state.ticks
+  const fromAt = state.lastTick
+
+  let sent = await dispatch('tick.yml')
+  if (!sent.ok && (sent.status === 403 || sent.status === 404)) {
+    // the key cannot start a run, but it may still open an issue, which does
+    // the same work through the workflow's second trigger
+    const first = sent.why
+    setWakeLine(`${first} Trying an issue instead…`, true)
+    const second = await wakeByIssue()
+    sent = second.ok ? second : { ...second, why: `${first} ${second.why}` }
+  }
+
+  if (!sent.ok) {
     setWaking(false)
-    openSheet(problem)
+    setWakeLine(sent.why, true)
+    toast('The wake did not go out. The reason is on the card.')
     return
   }
-  const fresh = await waitForChange(() => state.ticks !== from, 220_000)
+
+  setWakeLine('wake sent. He takes one tick now. This can take two minutes.')
+  const fresh = await waitForChange(
+    () => state.ticks !== fromTicks || state.lastTick !== fromAt,
+    240_000,
+  )
   setWaking(false)
-  toast(fresh ? 'He is awake.' : 'The tick is queued. It will show here when it lands.')
+  if (fresh) {
+    setWakeLine(`He woke · ${clockWords(state.hour)} · ${asLine(state.activity || 'nothing recorded')}`)
+    toast('He is awake.')
+  } else {
+    setWakeLine('The wake went out, but no new tick has landed yet. Tap him awake again.', true)
+  }
 }
 
 el.wake.addEventListener('click', () => {
   if (waking) return
   if (!githubKey()) {
+    setWakeLine('Wake needs the key once. Paste it below. It stays on this phone.', true)
     openSheet('Wake needs a key once. After that he wakes from this page, with no GitHub page.')
     return
   }
@@ -632,9 +729,9 @@ async function say(text: string): Promise<void> {
   const from = state.letters.length
   const problem = await dispatch('talk.yml', { message: text })
   el.send.disabled = false
-  if (problem) {
+  if (!problem.ok) {
     pendingSay = text
-    openSheet(problem)
+    openSheet(problem.why)
     return
   }
   el.message.value = ''

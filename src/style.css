@@ -304,6 +304,19 @@ body {
   color: rgba(154, 162, 158, 0.7);
 }
 
+/* what the wake is doing, or the plain reason it stopped */
+.wake-line {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--accent);
+  text-wrap: pretty;
+}
+
+.wake-line.bad {
+  color: #e5a08a;
+}
+
 .line {
   font-size: 12.5px;
   line-height: 1.35;
@@ -421,6 +434,10 @@ body {
 
 .repair-list li.fixed b {
   color: var(--accent);
+}
+
+.repair-list li.broken span::after {
+  content: '';
 }
 
 .repair-list li.unknown,

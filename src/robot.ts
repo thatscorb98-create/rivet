@@ -12,7 +12,12 @@ export type Robot = {
   /** where the thought bubble points */
   headWorld: (out: THREE.Vector3) => THREE.Vector3
   setState: (state: CreatureState) => void
-  update: (t: number, dt: number, target: THREE.Vector3, faceCamera: number) => void
+  /**
+   * target: where to walk. face: where he stands and looks when he stops, from
+   * his own work. viewer: the angle to the person, only for a short glance, or
+   * null when there is nobody to look at.
+   */
+  update: (t: number, dt: number, target: THREE.Vector3, face: number, viewer: number | null) => void
 }
 
 const lerp = THREE.MathUtils.lerp
@@ -245,6 +250,8 @@ export function makeRobot(): Robot {
   let blink = 0
   let lookAt = 0
   let lookIn = 3
+  let glance = 0
+  let glanceIn = 5
   let asleep = 0
   let mood = 0.55
   let energy = 0.7
@@ -263,7 +270,7 @@ export function makeRobot(): Robot {
     }
   }
 
-  const update = (t: number, dt: number, target: THREE.Vector3, faceCamera: number) => {
+  const update = (t: number, dt: number, target: THREE.Vector3, restFace: number, viewer: number | null) => {
     const step = Math.min(dt, 0.1)
     asleep = damp(asleep, sleeping ? 1 : 0, 2.2, step)
 
@@ -281,7 +288,9 @@ export function makeRobot(): Robot {
       walkPhase += step * 7.5
       moving = true
     } else {
-      facing = faceCamera + Math.sin(t * 0.23) * 0.22
+      // He keeps his own business: the way his work faces, with a slow sway.
+      // The camera is not a face to turn to.
+      facing = restFace + Math.sin(t * 0.19) * 0.1 + Math.sin(t * 0.07) * 0.05
     }
     group.position.y = damp(group.position.y, target.y, 6, step)
 
@@ -317,7 +326,22 @@ export function makeRobot(): Robot {
       lookAt = (Math.random() - 0.5) * 1.1
       lookIn = 2.2 + Math.random() * 3.4
     }
-    head.rotation.y = damp(head.rotation.y, lookAt * (1 - asleep * 0.8), 3.2, step)
+
+    // a short glance at the person now and then. One beat, then back to work.
+    glanceIn -= step
+    if (glanceIn <= 0) {
+      glance = 0.55 + Math.random() * 0.5
+      glanceIn = 6.5 + Math.random() * 7.5
+    }
+    glance = Math.max(0, glance - step)
+    let lookTarget = lookAt
+    if (glance > 0 && viewer !== null) {
+      let rel = viewer - group.rotation.y
+      while (rel > Math.PI) rel -= Math.PI * 2
+      while (rel < -Math.PI) rel += Math.PI * 2
+      lookTarget = Math.max(-0.85, Math.min(0.85, rel))
+    }
+    head.rotation.y = damp(head.rotation.y, lookTarget * (1 - asleep * 0.8), 3.2, step)
     head.rotation.x = damp(
       head.rotation.x,
       0.02 + (1 - mood) * 0.09 + asleep * 0.32,

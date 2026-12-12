@@ -51,6 +51,30 @@ export const footY = (x: number, z: number): number => {
   return groundY(Math.hypot(x, z))
 }
 
+/**
+ * Which way he stands when he stops: his own work, never the camera. A place on
+ * the edge of the island looks out at the water. A room looks at its furniture.
+ */
+const FACE_ANGLE: Record<string, number> = {
+  // indoors: at his own bench, counter or cot
+  kitchen: Math.PI,
+  workshop: 0.15,
+  bunk: Math.PI,
+  // outdoors: at his work, looking out or along the shore, never at the lens
+  yard: -1.1,
+  porch: -0.6,
+  eastside: -Math.PI / 2,
+  lamp: -1.3,
+  pool: 0.9,
+  bench: -1.25,
+  rail: 0.9,
+  mirror: -1.0,
+}
+
+/** The angle a place has him face while he stands there. Never the camera. */
+const faceFor = (place: string, x: number, z: number): number =>
+  FACE_ANGLE[place] ?? Math.atan2(x, z) + 0.9
+
 const C = {
   moss: 0x36453c,
   mossDark: 0x2b352f,
@@ -454,6 +478,11 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
   // he walks the shortest way, and through the door if he is going in or out
   let waypoints: { x: number; z: number }[] = []
   let goal: { x: number; z: number } | null = null
+
+  // free mode only: a few steps of his own around his spot, never into the house
+  let pace: { x: number; z: number } | null = null
+  let paceNext = 8
+  let lastPlace = ''
   const heldGoal = (x: number, z: number): { x: number; z: number }[] => {
     const from = robot.group.position
     if (inHouse(from.x, from.z) !== inHouse(x, z)) {
@@ -522,9 +551,10 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
       light.intensity = 0.4 + (1 - daylight) * 3.2
     }
 
-    // when the camera is locked on and he is indoors, only the room he is in
-    // opens up. The rest of the house stays where it is
+    // when the camera is locked on and he is indoors, the shell of the house
+    // comes off, so the person can watch him in the room
     const indoors = Boolean(state.indoors)
+    // only the room he is in opens up. The rest of the house stays
     const room = roomOf(state.place)
     shell.show(locked && indoors && room !== 'none' ? room : 'all')
 
@@ -545,18 +575,44 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
         next = waypoints[0]
       }
     }
-    followTmp.set(next.x, footY(next.x, next.z), next.z)
+
+    // Free mode: left alone, he takes a few short steps of his own in the yard.
+    // In lock mode the person is watching, and he stays at his work.
+    if (state.place !== lastPlace) {
+      lastPlace = state.place
+      pace = null
+      paceNext = t + 7 + Math.random() * 6
+    }
+    const canPace = !locked && (place.key === 'yard' || place.key === 'eastside')
+    if (pace) {
+      const there = Math.hypot(pace.x - robot.group.position.x, pace.z - robot.group.position.z)
+      if (there < 0.12) {
+        pace = null
+        paceNext = t + 6 + Math.random() * 8
+      }
+    } else if (canPace && t > paceNext && waypoints.length <= 1) {
+      const angle = Math.random() * Math.PI * 2
+      const reach = 0.3 + Math.random() * 0.35
+      const px = spot.x + Math.cos(angle) * reach
+      const pz = spot.z + Math.sin(angle) * reach
+      if (!inHouse(px, pz) && !onPorch(px, pz) && Math.hypot(px, pz) < 2.7) {
+        pace = { x: px, z: pz }
+      }
+      paceNext = t + 7 + Math.random() * 7
+    }
+    const away = pace && waypoints.length <= 1 ? pace : next
+    followTmp.set(away.x, footY(away.x, away.z), away.z)
 
     const camFacing = Math.atan2(
       camera.position.x - robot.group.position.x,
       camera.position.z - robot.group.position.z,
     )
-    robot.update(t, dt, followTmp, camFacing)
+    robot.update(t, dt, followTmp, faceFor(place.key, spot.x, spot.z), camFacing)
 
     // camera: either the person roams, or it is locked on and carried along
     if (locked && indoors && room !== 'none') {
       // a steady room: eye level on the middle of it, and a fixed distance.
-      // It does not drift or drop while he walks about in there
+      // It does not drift or drop while he walks about in there.
       const view = ROOM_VIEW[room]
       const k = 1 - Math.exp(-3.4 * dt)
       controls.target.lerp(viewAt.set(view.at[0], view.at[1], view.at[2]), k)
