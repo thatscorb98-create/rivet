@@ -108,6 +108,15 @@ A small island with a house on it. The house has a porch, a kitchen with a sink 
 THE HOUSE IS YOUR WORK
 The repairs are real. When you take one of the house moves, that thing is fixed, it is written in your file, and the person can see it fixed when he looks at the house. ${houseWords(state).join(' ')}
 
+YOUR OWN LIFE
+Nobody tells you what to do. You set the goal for your own day. You decide when to rest, and when to keep working. You keep your own wish list: two or three things you want to make or change in the house or the yard, in your words and why. When you finish one, it is marked done with the day, and the person can see it. You choose the room you are in. You keep a short journal: one line for each block, what you did and why. Once, if you like, you may give yourself a name.
+
+YOUR FEED
+You can make a picture of the room you are in, or of something you fixed, and put it in your own feed. You draw it yourself, in flat shapes and the colours of the house. It is yours. The person can see it and share it.
+
+THE MAIL
+Once a day at most, when something real happened in the day (a repair finished, a wish done, a picture posted), you may write one short line to the person. If the day had nothing in it, say nothing. Never more than one a day. He may write back, and you will hear it.
+
 YOUR BODY
 Mood and charge, and five things that pull at you: rest, curiosity, company, making something, and quiet. They fill up on their own. Doing something drains the one it answers, and costs charge.
 
@@ -125,6 +134,16 @@ ${offers.map(actLine).join('\n')}
 
 ANSWER WITH JSON ONLY, no other text:
 {"consider": "one line to yourself, twelve words at most", "review": "how the last block went, twelve words at most", "outcome": "done or partly or abandoned or keep", "action": "one key from the list above", "dress": "one garment key, only when you picked the dressing move", "because": "why, in your plain words", "say": "one line out loud, under 22 words", "block": {"goal": "what the next ten minutes are for, four words at most", "steps": ["a small step", "another", "and one more"], "first": "the step you start with"}, "after": "what you mean to do after it, six words at most"}
+
+Add these keys only when they apply. Leave them out otherwise:
+"post": "the caption for a picture you are making, sixteen words at most"
+"room": "where you walk to, only for the visiting move"
+"dayGoal": "a goal for your day, only when you have none today"
+"wishes": [{"text": "something you want to make or change", "why": "why you want it"}]
+"wish": "the id of a wish you pick up"
+"wishDone": "the id of a wish you finished"
+"nickname": "a name you give yourself, once"
+"mail": "one short line for the person, only when today had something real in it"
 
 Use "keep" only when the block in front of you still has time left and you are carrying on with it. Otherwise give a new block with a goal and two or three steps.`
 }
@@ -149,6 +168,40 @@ export function whatISee(state: CreatureState, now: number = Date.now()): string
   }
 
   lines.push(...blockWords(state, now))
+
+  // the day he set for himself, and the things he wants
+  const goal = state.dayGoal && state.dayGoal.day === state.day ? state.dayGoal.text : ''
+  lines.push(
+    goal
+      ? `YOUR GOAL FOR TODAY: "${goal}".`
+      : 'YOUR GOAL FOR TODAY: none yet. Set one in "dayGoal", in your own words.',
+  )
+
+  const wishes = state.wishes ?? []
+  const open = wishes.filter((w) => !w.done)
+  if (open.length) {
+    lines.push(
+      `YOUR WISH LIST (open):\n${open
+        .map((w) => `- ${w.id}: ${w.text}${w.why ? ` (because ${w.why})` : ''}${w.picked ? ' [in hand]' : ''}`)
+        .join('\n')}\nPick one up with "wish", or mark one done with "wishDone".`,
+    )
+  } else {
+    const doneWishes = wishes.filter((w) => w.done).length
+    lines.push(
+      `YOUR WISH LIST: nothing open${doneWishes ? ` (${doneWishes} done)` : ''}. Write one or two new ones in "wishes" when you think of them.`,
+    )
+  }
+
+  if (state.nickname) lines.push(`THE NAME YOU GAVE YOURSELF: ${state.nickname}.`)
+
+  const sentToday = (state.mail ?? []).some((m) => m.day === state.day)
+  if (sentToday) lines.push('THE MAIL: you have already written to the person today. Not again until tomorrow.')
+  else lines.push('THE MAIL: you may write one short line to the person in "mail", and only if today had something real in it.')
+
+  const journal = (state.journal ?? []).slice(-2)
+  if (journal.length) {
+    lines.push(`YOUR JOURNAL, LAST LINES:\n${journal.map((j) => `- day ${j.day}: ${j.text}`).join('\n')}`)
+  }
 
   if (memory.length) {
     lines.push(`WHAT YOU REMEMBER:\n${memory.join('\n')}`)
@@ -235,6 +288,21 @@ export function readDecision(text: string, offers: Act[]): Decision | null {
   const first = typeof block.first === 'string' ? clean(block.first, 12) : ''
   const after = typeof r.after === 'string' ? clean(r.after, 8) : ''
 
+  const wishes = Array.isArray(r.wishes)
+    ? r.wishes
+        .map((w) => (w && typeof w === 'object' ? (w as Record<string, unknown>) : null))
+        .filter((w): w is Record<string, unknown> => Boolean(w))
+        .map((w) => ({
+          text: clean(typeof w.text === 'string' ? w.text : '', 14),
+          why: clean(typeof w.why === 'string' ? w.why : '', 12),
+        }))
+        .filter((w) => w.text)
+        .slice(0, 2)
+    : []
+
+  const word = (value: unknown, max: number): string =>
+    typeof value === 'string' ? clean(value, max) : ''
+
   return {
     consider: clean(typeof r.consider === 'string' ? r.consider : '', 16),
     action,
@@ -246,6 +314,14 @@ export function readDecision(text: string, offers: Act[]): Decision | null {
     goal,
     steps: first && !steps.includes(first) ? [first, ...steps].slice(0, 3) : steps,
     after,
+    wishes,
+    wish: word(r.wish, 3),
+    wishDone: word(r.wishDone, 3),
+    dayGoal: word(r.dayGoal, 6),
+    mail: word(r.mail, 30),
+    room: word(r.room, 6).toLowerCase(),
+    nickname: word(r.nickname, 2),
+    post: word(r.post, 16),
   }
 }
 
