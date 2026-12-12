@@ -38,6 +38,80 @@
       .sheet-card::-webkit-scrollbar-track {
         background: transparent;
       }
+
+      /* the drives, in small bars across the top of the view */
+      .chips {
+        display: flex;
+        gap: 6px;
+        margin-top: 11px;
+        position: relative;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .chip {
+        flex: 1 1 0;
+        min-width: 0;
+        display: grid;
+        gap: 4px;
+        padding: 5px 7px 6px;
+        border-radius: 8px;
+        background: rgba(10, 14, 17, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+      .chip-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 5px;
+      }
+      .chip-name {
+        font-size: 8px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #8a928d;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .chip-value {
+        font-size: 9.5px;
+        font-variant-numeric: tabular-nums;
+        color: #ece7dd;
+      }
+      .chip-bar {
+        height: 2px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+      }
+      .chip-bar i {
+        display: block;
+        height: 100%;
+        width: 0;
+        border-radius: 2px;
+        background: var(--chip, #e8a765);
+        transition: width 0.9s ease;
+      }
+
+      /* the two lines of the standing panel */
+      .sub-line {
+        margin: 0;
+        font-size: 11px;
+        line-height: 1.45;
+        color: #8a928d;
+      }
+      .sub-line b {
+        font-weight: 500;
+        color: #c2c8c3;
+      }
+      .toggle-right {
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
+        flex: none;
+      }
     </style>
   </head>
   <body>
@@ -51,6 +125,8 @@
         </div>
         <p class="when" id="when">day 1</p>
       </header>
+
+      <div class="chips" id="chips"></div>
 
       <div class="space">
         <div class="view-buttons">
@@ -76,44 +152,39 @@
 
         <div class="line" id="doing">reading his day</div>
 
-        <div class="house-bar">
-          <div class="house-head">
-            <span class="label">house work</span>
-            <span class="house-count" id="house-count"></span>
-          </div>
-          <div class="track"><i id="bar-house"></i></div>
-        </div>
-
         <button type="button" id="house-toggle" class="house-toggle" aria-expanded="false" aria-controls="house-panel">
-          <span id="house-toggle-text">the house</span>
-          <span class="chev" aria-hidden="true">⌄</span>
+          <span id="house-toggle-text">where things stand</span>
+          <span class="toggle-right">
+            <span class="house-count" id="house-count"></span>
+            <span class="chev" aria-hidden="true">⌄</span>
+          </span>
         </button>
 
         <section class="house-panel" id="house-panel" hidden>
           <div class="panel-block">
-            <span class="label">now</span>
-            <p class="now-line" id="now-line">-</p>
+            <span class="label">where things stand</span>
+            <p class="now-line" id="now-line">not recorded</p>
+            <p class="sub-line" id="last-line">not recorded</p>
           </div>
+
+          <div class="panel-block">
+            <span class="label">what he means to do</span>
+            <p class="now-line" id="block-line">not recorded</p>
+            <p class="sub-line" id="after-line">not recorded</p>
+          </div>
+
+          <div class="panel-block">
+            <span class="label">the house</span>
+            <ul class="repair-list" id="repair-list"></ul>
+          </div>
+
           <div class="panel-block">
             <span class="label">last finished</span>
             <ol class="done-list" id="done-list"></ol>
           </div>
-          <div class="panel-block">
-            <span class="label">repairs</span>
-            <ul class="repair-list" id="repair-list"></ul>
-          </div>
+
           <div class="panel-block">
             <span class="label">his body</span>
-            <div class="meters">
-              <div class="meter">
-                <span class="label">charge</span>
-                <div class="track"><i id="bar-energy"></i></div>
-              </div>
-              <div class="meter">
-                <span class="label">mood</span>
-                <div class="track"><i id="bar-mood"></i></div>
-              </div>
-            </div>
             <div class="needs" id="needs"></div>
             <div class="worn" id="worn"></div>
           </div>
