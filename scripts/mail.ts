@@ -31,9 +31,17 @@ export async function sendMail(subject: string, text: string): Promise<Sent> {
     })
     if (!res.ok) {
       const detail = (await res.text()).slice(0, 200)
-      console.log(`::warning::mail answered ${res.status}. ${detail}`)
+      console.log(`::warning::mail send answered ${res.status}. ${detail || 'no body'}`)
       return { ok: false, error: `http ${res.status}` }
     }
+    let id = ''
+    try {
+      const data = (await res.json()) as { message_id?: string; id?: string }
+      id = field(data.message_id) || field(data.id)
+    } catch {
+      // a body he cannot read is not a failure: the mail went
+    }
+    console.log(`mail sent from ${INBOX} to ${OWNER}: "${subject}"${id ? ` id ${id}` : ''}`)
     return { ok: true }
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err)

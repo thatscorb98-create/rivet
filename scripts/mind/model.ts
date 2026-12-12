@@ -4,13 +4,17 @@
  * the GitHub Actions runner. If anything goes wrong the answer is null:
  * the caller records a rest, and no line is made up.
  *
- * Before asking, the model list is read once, so a model that has been retired
- * is a clear error and not a mystery.
+ * A model that answers with reasoning only is not an answer. When that
+ * happens, one more model is asked before the tick is allowed to rest, and the
+ * log always says which model spoke.
  */
 
 export const MODEL = process.env.NVIDIA_MODEL ?? 'nvidia/nemotron-3.5-bolt-e4b'
-/** The strong one. Used once a day, for the plan he sets for the day. Never for a tick. */
+/** The strong one. Used once a day, for the plan he sets for the day. */
 export const BIG_MODEL = process.env.NVIDIA_BIG_MODEL ?? 'nvidia/nemotron-3-ultra-550b-a55b'
+/** The model to try when the first one answers with no words */
+export const SPARE_MODEL = process.env.NVIDIA_SPARE_MODEL ?? 'moonshotai/kimi-k3.1-pro'
+
 export const ENDPOINT =
   process.env.NVIDIA_API_URL ?? 'https://integrate.api.nvidia.com/v1/chat/completions'
 export const MODELS_URL = ENDPOINT.replace(/\/chat\/completions\/?$/, '/models')
@@ -24,6 +28,8 @@ export type ModelCall = {
   /** why it failed, in words, for the log and the state */
   error: string | null
   ms: number
+  /** the model that answered, when one did */
+  model: string | null
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -53,34 +59,14 @@ export async function listModels(key: string): Promise<ModelList> {
   }
 }
 
-export async function askNvidia(system: string, user: string, kind: Kind): Promise<ModelCall> {
-  const key = process.env.NVIDIA_API_KEY?.trim()
-  const started = Date.now()
-  let model = kind === 'big' ? BIG_MODEL : MODEL
-
-  if (!key) {
-    console.log('::warning::NVIDIA_API_KEY is not set. Rivet rests this tick; no line is made up.')
-    return { text: null, error: 'no key', ms: 0 }
-  }
-
-  // a dead model should say so plainly, before we spend a call on it
-  const models = await listModels(key)
-  if (models.ids.length) {
-    if (!models.ids.includes(model)) {
-      // the strong model is a bonus, not a dependency: fall back to the cheap one
-      if (kind === 'big') {
-        console.log(`::warning::${BIG_MODEL} is not on offer. Using ${MODEL} for this one.`)
-        model = MODEL
-      } else {
-        const near = models.ids.filter((id) => /nemotron|llama|mistral|qwen/i.test(id)).slice(0, 8)
-        console.log(`::error::${model} is not on offer any more. Models that answer now: ${near.join(', ')}`)
-        return { text: null, error: `model ${model} is gone`, ms: Date.now() - started }
-      }
-    }
-  } else if (models.error) {
-    console.log(`::warning::could not read the model list (${models.error}). Trying the call anyway.`)
-  }
-
+/** One call, to one model. No fallback in here. */
+async function callModel(
+  key: string,
+  model: string,
+  system: string,
+  user: string,
+  kind: Exclude<Kind, 'big'>,
+): Promise<{ text: string | null; error: string | null }> {
   const body = {
     model,
     messages: [
@@ -89,7 +75,7 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
     ],
     temperature: kind === 'draw' ? 0.8 : kind === 'decision' ? 0.85 : 0.9,
     top_p: 0.9,
-    max_tokens: kind === 'big' ? 700 : kind === 'decision' ? 500 : kind === 'draw' ? 400 : 220,
+    max_tokens: kind === 'decision' ? 600 : kind === 'draw' ? 400 : 220,
     stream: false,
   }
 
@@ -109,12 +95,12 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
       if (!res.ok) {
         const detail = (await res.text()).slice(0, 300)
         const retry = (res.status === 429 || res.status >= 500) && attempt === 1
-        console.log(`::warning::model answered ${res.status}. ${retry ? 'Trying once more.' : detail}`)
+        console.log(`::warning::${model} answered ${res.status}. ${retry ? 'Trying once more.' : detail}`)
         if (retry) {
           await wait(2500)
           continue
         }
-        return { text: null, error: `http ${res.status}`, ms: Date.now() - started }
+        return { text: null, error: `http ${res.status}` }
       }
 
       const data = (await res.json()) as {
@@ -130,27 +116,70 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
       if (!text) {
         const reasoning = Boolean(choice?.message?.reasoning_content?.trim())
         console.log(
-          `::warning::${model} returned no content${reasoning ? ' (reasoning only)' : ''}. Nothing is written from it.`,
+          `::warning::${model} returned no content${reasoning ? ' (reasoning only)' : ''}. Nothing is taken from it.`,
         )
-        return {
-          text: null,
-          error: reasoning ? 'reasoning only, no line' : 'empty answer',
-          ms: Date.now() - started,
-        }
+        return { text: null, error: reasoning ? 'reasoning only' : 'empty answer' }
       }
 
-      console.log(`model answered in ${Date.now() - started} ms (${kind}, ${text.length} chars)`)
-      return { text, error: null, ms: Date.now() - started }
+      return { text, error: null }
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err)
-      console.log(`::warning::model call failed: ${reason}`)
+      console.log(`::warning::${model} call failed: ${reason}`)
       if (attempt === 1) {
         await wait(2000)
         continue
       }
-      return { text: null, error: reason.slice(0, 120), ms: Date.now() - started }
+      return { text: null, error: reason.slice(0, 120) }
     }
   }
 
-  return { text: null, error: 'gave up', ms: Date.now() - started }
+  return { text: null, error: 'gave up' }
+}
+
+export async function askNvidia(system: string, user: string, kind: Kind): Promise<ModelCall> {
+  const key = process.env.NVIDIA_API_KEY?.trim()
+  const started = Date.now()
+
+  if (!key) {
+    console.log('::warning::NVIDIA_API_KEY is not set. Rivet rests this tick; no line is made up.')
+    return { text: null, error: 'no key', ms: 0, model: null }
+  }
+
+  // the strong model first for the day's plan, and the cheap one after it
+  const order = kind === 'big' ? [BIG_MODEL, MODEL, SPARE_MODEL] : [MODEL, SPARE_MODEL]
+  const models = await listModels(key)
+  const known = models.ids.length ? models.ids : null
+  if (!known && models.error) {
+    console.log(`::warning::could not read the model list (${models.error}). Trying the call anyway.`)
+  }
+
+  let lastError: string | null = null
+  let tried = 0
+
+  for (const candidate of [...new Set(order)]) {
+    if (tried >= 2) break
+
+    // a model that is not on offer is skipped, not attempted
+    if (known && !known.includes(candidate)) {
+      console.log(`::warning::${candidate} is not on offer. Skipping it.`)
+      if (!lastError) lastError = `model ${candidate} is gone`
+      continue
+    }
+
+    tried++
+    const result = await callModel(key, candidate, system, user, kind === 'big' ? 'decision' : kind)
+    if (result.text) {
+      console.log(`model answered: ${candidate} (${kind}, ${Date.now() - started} ms, ${result.text.length} chars)`)
+      return { text: result.text, error: null, ms: Date.now() - started, model: candidate }
+    }
+    lastError = result.error
+    if (candidate !== order[order.length - 1]) {
+      console.log(`::warning::trying another model after ${candidate}: ${result.error}`)
+    }
+  }
+
+  console.log(
+    `::warning::no model returned words this time (${lastError ?? 'nothing'}). Rivet rests. Nothing is made up.`,
+  )
+  return { text: null, error: lastError ?? 'no words', ms: Date.now() - started, model: null }
 }
