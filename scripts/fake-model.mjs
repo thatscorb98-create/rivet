@@ -12,22 +12,43 @@ import { createServer } from 'node:http'
 const decisions = [
   {
     consider: 'the light is going and my knees are tired',
+    review: 'the last block went slow, but the tide pool is tidy',
+    outcome: 'done',
     action: 'rest_lamp',
     because: 'the bulb hums and nobody wants anything from me',
     say: 'The lamp is warmer than the shed. I will stay here.',
+    block: {
+      goal: 'sitting under the lamp',
+      steps: ['turn the bulb a little', 'listen to it hum', 'let the charge climb'],
+      first: 'turn the bulb a little',
+    },
   },
   {
     consider: 'something moved in the pool at low tide',
+    review: 'the lamp block ended early, which is fine',
+    outcome: 'partly',
     action: 'look_pool',
     because: 'the water left something new and I want to see it',
     say: 'The sea leaves things behind. I keep them longer than it does.',
+    block: {
+      goal: 'sorting what the tide left',
+      steps: ['lay the shells out', 'put the green ones aside', 'stack the rest in the drawer'],
+      first: 'lay the shells out',
+    },
   },
   {
     consider: 'coat or apron, the wind is up',
+    review: 'the sorting got done, mostly',
+    outcome: 'done',
     action: 'dress',
     dress: 'raincoat',
     because: 'there is weather coming and the coat is thicker',
     say: 'The coat today. The wind has opinions.',
+    block: {
+      goal: 'getting dressed for weather',
+      steps: ['check the mirror', 'put the coat on', 'turn the collar up'],
+      first: 'check the mirror',
+    },
   },
 ]
 
@@ -37,6 +58,16 @@ const server = createServer((req, res) => {
   let body = ''
   req.on('data', (chunk) => (body += chunk))
   req.on('end', () => {
+    if (req.url && req.url.endsWith('/models') && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(
+        JSON.stringify({
+          data: [{ id: 'nvidia/nemotron-3.5-bolt-e4b' }, { id: 'nvidia/other-model' }],
+        }),
+      )
+      return
+    }
+
     if (!process.env.FAKE_QUIET) {
       const kind = body.includes('HE WROTE') ? 'reply' : 'decision'
       if (kind === 'reply') {
