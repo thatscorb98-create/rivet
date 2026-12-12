@@ -1,0 +1,622 @@
+import * as THREE from 'three'
+import { REPAIRS } from '../shared/house'
+import type { RepairKey } from '../shared/types'
+
+/**
+ * The house: a small cabin with a porch, a kitchen, a workshop and a bunk
+ * room. The walls are up and the rafters are in, but there is no roof yet, so
+ * the person can look down into the rooms from his phone.
+ *
+ * Six things in it are wrong. Each one has a broken shape and a fixed shape,
+ * and the tick's state file decides which is shown.
+ */
+
+export const HOUSE = {
+  x0: -1.35,
+  x1: 1.35,
+  z0: -2.15,
+  z1: -0.05,
+  wall: 0.09,
+  height: 1.56,
+  floor: 0.34,
+  /** the front door, and the way in */
+  doorX: 0.55,
+  doorW: 0.56,
+  doorH: 1.12,
+  /** the porch deck in front of the house */
+  porchY: 0.37,
+  porchZ: 0.66,
+  /** the wall between the two front rooms */
+  split: 0.05,
+  /** the wall between the front rooms and the bunk room */
+  backSplit: -1.05,
+}
+
+export const inHouse = (x: number, z: number): boolean =>
+  x > HOUSE.x0 && x < HOUSE.x1 && z > HOUSE.z0 && z < HOUSE.z1
+
+export const onPorch = (x: number, z: number): boolean =>
+  x > HOUSE.x0 && x < HOUSE.x1 && z >= HOUSE.z1 && z <= HOUSE.porchZ + 0.1
+
+/** The door threshold, where a path in or out of the house has to pass. */
+export const DOOR_SPOT = { x: HOUSE.doorX, z: HOUSE.z1 }
+
+const C = {
+  stone: 0x4a4f4d,
+  plank: 0x5a4d40,
+  plankDark: 0x4a3f35,
+  render: 0x565b53,
+  renderDark: 0x474c46,
+  beam: 0x3f3830,
+  tin: 0x49504f,
+  iron: 0x33383b,
+  accent: 0xe8a765,
+  cloth: 0x6d6a5e,
+  glass: 0x9fb6bb,
+}
+
+const std = (color: number, opts: THREE.MeshStandardMaterialParameters = {}) =>
+  new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0.06, ...opts })
+
+const box = (w: number, h: number, d: number, mat: THREE.Material) =>
+  new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat)
+
+const MAT = {
+  stone: std(C.stone, { roughness: 0.97 }),
+  plank: std(C.plank, { roughness: 0.95 }),
+  plankDark: std(C.plankDark, { roughness: 0.95 }),
+  render: std(C.render, { roughness: 0.98 }),
+  renderDark: std(C.renderDark, { roughness: 0.98 }),
+  beam: std(C.beam, { roughness: 0.92 }),
+  rafter: std(C.beam, { roughness: 0.92 }),
+  tin: std(C.tin, { metalness: 0.5, roughness: 0.62 }),
+  tinRoof: std(C.tin, { metalness: 0.45, roughness: 0.7, side: THREE.DoubleSide }),
+  iron: std(C.iron, { metalness: 0.55, roughness: 0.5 }),
+  cloth: std(C.cloth, { roughness: 1 }),
+  accent: std(C.accent, { metalness: 0.7, roughness: 0.34, emissive: 0x35200c }),
+  glass: new THREE.MeshStandardMaterial({
+    color: C.glass,
+    metalness: 0.5,
+    roughness: 0.16,
+    transparent: true,
+    opacity: 0.42,
+    envMapIntensity: 1.2,
+  }),
+}
+
+const glowMat = () =>
+  new THREE.MeshStandardMaterial({
+    color: 0x2a1d13,
+    emissive: C.accent,
+    emissiveIntensity: 1.6,
+    roughness: 0.6,
+  })
+
+type RepairParts = {
+  /** shown while the thing is still broken */
+  broken: THREE.Object3D[]
+  /** shown once it is fixed */
+  fixed: THREE.Object3D[]
+}
+
+export type House = {
+  group: THREE.Group
+  /** the lights that come on when the light goes */
+  lights: THREE.PointLight[]
+  /** show the world as the state file says it is */
+  apply: (fixed: Record<string, boolean>) => void
+  /** 0 clear walls, 1 solid walls, so he can be seen inside the house */
+  fadeWalls: (amount: number) => void
+}
+
+/** A wall along x, from a to b, standing on the floor. */
+function wallX(
+  parent: THREE.Group,
+  a: number,
+  b: number,
+  z: number,
+  mat: THREE.Material,
+  y0 = HOUSE.floor,
+  h = HOUSE.height,
+): THREE.Mesh {
+  const m = box(b - a, h, HOUSE.wall, mat)
+  m.position.set((a + b) / 2, y0 + h / 2, z)
+  parent.add(m)
+  return m
+}
+
+/** A wall along z, from a to b. */
+function wallZ(
+  parent: THREE.Group,
+  a: number,
+  b: number,
+  x: number,
+  mat: THREE.Material,
+  y0 = HOUSE.floor,
+  h = HOUSE.height,
+): THREE.Mesh {
+  const m = box(HOUSE.wall, h, b - a, mat)
+  m.position.set(x, y0 + h / 2, (a + b) / 2)
+  parent.add(m)
+  return m
+}
+
+export function makeHouse(): House {
+  const group = new THREE.Group()
+  const lights: THREE.PointLight[] = []
+  const parts: Record<string, RepairParts> = {}
+  let doorPivotRef: THREE.Group | null = null
+
+  // the pad the house stands on, so the floor is level on the rock
+  {
+    const pad = box(HOUSE.x1 - HOUSE.x0 + 0.28, 0.12, HOUSE.z1 - HOUSE.z0 + 0.3, MAT.stone)
+    pad.position.set(0, HOUSE.floor - 0.075, (HOUSE.z0 + HOUSE.z1) / 2)
+    group.add(pad)
+
+    const floor = box(HOUSE.x1 - HOUSE.x0, 0.05, HOUSE.z1 - HOUSE.z0, MAT.plank)
+    floor.position.set(0, HOUSE.floor - 0.012, (HOUSE.z0 + HOUSE.z1) / 2)
+    group.add(floor)
+
+    // plank lines, so the floor reads as boards and not a slab
+    for (let i = 1; i < 5; i++) {
+      const line = box(HOUSE.x1 - HOUSE.x0 - 0.06, 0.004, 0.012, MAT.plankDark)
+      line.position.set(0, HOUSE.floor + 0.014, HOUSE.z0 + i * ((HOUSE.z1 - HOUSE.z0) / 5))
+      group.add(line)
+    }
+  }
+
+  // porch deck and steps
+  {
+    const w = HOUSE.x1 - HOUSE.x0 + 0.2
+    const deck = box(w, 0.07, HOUSE.porchZ - HOUSE.z1 + 0.12, MAT.plankDark)
+    deck.position.set(0, HOUSE.porchY - 0.035, (HOUSE.z1 + HOUSE.porchZ) / 2 + 0.04)
+    group.add(deck)
+
+    for (const x of [0.05, 0.55, 1.05]) {
+      const post = box(0.09, 1.1, 0.09, MAT.beam)
+      post.position.set(x, HOUSE.porchY + 0.5, HOUSE.porchZ)
+      if (x > 0.3 && x < 0.8) post.visible = false // the step gap
+      group.add(post)
+    }
+
+    // two steps down to the yard
+    for (const [i, y] of [0.18, 0.06].map((v, i) => [i, v] as [number, number])) {
+      const step = box(0.72, 0.06, 0.26, MAT.plankDark)
+      step.position.set(HOUSE.doorX, y, HOUSE.porchZ + 0.12 + i * 0.24)
+      group.add(step)
+    }
+  }
+
+  // walls
+  {
+    const { x0, x1, z0, z1, split, backSplit } = HOUSE
+    // back wall, side walls: whole
+    wallX(group, x0, x1, z0, MAT.render)
+    wallZ(group, z0, z1, x0, MAT.render)
+    wallZ(group, z0, z1, x1, MAT.render)
+
+    // front wall: solid, a kitchen window, then the front door
+    wallX(group, x0, -1.14, z1, MAT.render)
+    wallX(group, -0.32, HOUSE.doorX - HOUSE.doorW / 2, z1, MAT.render)
+    wallX(group, HOUSE.doorX + HOUSE.doorW / 2, x1, z1, MAT.render)
+    // the sill under the window, and the lintel over it
+    wallX(group, -1.14, -0.32, z1, MAT.render, HOUSE.floor, 0.4)
+    wallX(group, -1.14, -0.32, z1, MAT.render, HOUSE.floor + 0.92, HOUSE.height - 0.92)
+    // the lintel over the door
+    wallX(
+      group,
+      HOUSE.doorX - HOUSE.doorW / 2,
+      HOUSE.doorX + HOUSE.doorW / 2,
+      z1,
+      MAT.render,
+      HOUSE.floor + HOUSE.doorH,
+      HOUSE.height - HOUSE.doorH,
+    )
+
+    // the kitchen window: a frame and a pane
+    const frameMat = MAT.beam
+    const wf = 0.82
+    const sill = HOUSE.floor + 0.4
+    const head = HOUSE.floor + 0.92
+    const cx = -0.73
+    for (const [w, h, x, y] of [
+      [wf, 0.05, cx, sill + 0.02],
+      [wf, 0.05, cx, head - 0.02],
+      [0.05, head - sill, cx - wf / 2 + 0.02, (sill + head) / 2],
+      [0.05, head - sill, cx + wf / 2 - 0.02, (sill + head) / 2],
+      [0.04, head - sill, cx, (sill + head) / 2],
+    ] as [number, number, number, number][]) {
+      const bar = box(w, h, 0.06, frameMat)
+      bar.position.set(x, y, z1)
+      group.add(bar)
+    }
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(wf - 0.08, head - sill - 0.08), MAT.glass)
+    pane.position.set(cx, (sill + head) / 2, z1 + 0.035)
+    group.add(pane)
+    // the crack, while the pane is broken
+    const cracks: THREE.Object3D[] = []
+    for (const [len, rot, x, y] of [
+      [0.34, 0.5, -0.02, 0.04],
+      [0.26, -1.1, 0.04, 0.0],
+      [0.2, 0.15, -0.06, -0.06],
+    ] as [number, number, number, number][]) {
+      const line = box(len, 0.008, 0.004, std(0x2b3436, { roughness: 0.4 }))
+      line.position.set(cx + x, (sill + head) / 2 + y, z1 + 0.045)
+      line.rotation.z = rot
+      group.add(line)
+      cracks.push(line)
+    }
+    const paneLit = new THREE.Mesh(
+      new THREE.PlaneGeometry(wf - 0.08, head - sill - 0.08),
+      new THREE.MeshStandardMaterial({
+        color: 0x2a2a24,
+        emissive: C.accent,
+        emissiveIntensity: 0.5,
+        roughness: 0.7,
+      }),
+    )
+    paneLit.position.set(cx, (sill + head) / 2, z1 + 0.03)
+    paneLit.visible = false
+    group.add(paneLit)
+
+    parts.windowpane = { broken: cracks, fixed: [paneLit] }
+
+    // the front door, hinged on the left side of its opening
+    const doorPivot = new THREE.Group()
+    doorPivot.position.set(HOUSE.doorX - HOUSE.doorW / 2, HOUSE.floor + HOUSE.doorH, z1)
+    const doorPanel = box(HOUSE.doorW - 0.03, HOUSE.doorH - 0.03, 0.045, MAT.plankDark)
+    doorPanel.position.set((HOUSE.doorW - 0.03) / 2, -(HOUSE.doorH - 0.03) / 2, 0)
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), MAT.accent)
+    knob.position.set(HOUSE.doorW - 0.1, -0.55, 0.04)
+    doorPivot.add(doorPanel, knob)
+    group.add(doorPivot)
+    doorPivotRef = doorPivot
+    parts.doorhinge = { broken: [], fixed: [] }
+    // the hinge pin shows once it is set
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.09, 8), MAT.accent)
+    pin.position.set(HOUSE.doorX - HOUSE.doorW / 2 + 0.02, HOUSE.floor + 0.22, z1 + 0.03)
+    pin.rotation.x = Math.PI / 2
+    pin.visible = false
+    group.add(pin)
+    parts.doorhinge.fixed.push(pin)
+
+    // the wall between kitchen and workshop, with a way through at the front
+    wallZ(group, z0, -0.55, split, MAT.renderDark)
+    // the wall between the front rooms and the bunk room, with two ways through
+    wallX(group, x0, -0.95, backSplit, MAT.renderDark)
+    wallX(group, -0.38, 0.5, backSplit, MAT.renderDark)
+    wallX(group, 1.12, x1, backSplit, MAT.renderDark)
+
+    // the roof is half on: tin over the back room, bare rafters over the rest
+    for (let i = 0; i < 5; i++) {
+      const z = HOUSE.z0 + 0.18 + i * ((HOUSE.z1 - HOUSE.z0 - 0.3) / 4)
+      const rafter = box(HOUSE.x1 - HOUSE.x0 + 0.3, 0.07, 0.09, MAT.rafter)
+      rafter.position.set(0, HOUSE.floor + HOUSE.height + 0.04, z)
+      group.add(rafter)
+    }
+    for (const x of [HOUSE.x0, HOUSE.x1]) {
+      const plate = box(0.1, 0.1, HOUSE.z1 - HOUSE.z0 + 0.24, MAT.rafter)
+      plate.position.set(x, HOUSE.floor + HOUSE.height + 0.02, (HOUSE.z0 + HOUSE.z1) / 2)
+      group.add(plate)
+    }
+    const ridge = box(HOUSE.x1 - HOUSE.x0 + 0.36, 0.09, 0.11, MAT.rafter)
+    ridge.position.set(0, HOUSE.floor + HOUSE.height + 0.42, (HOUSE.z0 + HOUSE.z1) / 2)
+    group.add(ridge)
+    for (const z of [z0, HOUSE.backSplit]) {
+      const hip = box(0.12, 0.42, 0.12, MAT.rafter)
+      hip.position.set(0, HOUSE.floor + HOUSE.height + 0.22, z)
+      group.add(hip)
+    }
+
+    const roof = box(HOUSE.x1 - HOUSE.x0 + 0.5, 0.05, HOUSE.backSplit - HOUSE.z0 + 0.5, MAT.tinRoof)
+    roof.position.set(0, HOUSE.floor + HOUSE.height + 0.32, (HOUSE.z0 + HOUSE.backSplit) / 2 + 0.1)
+    roof.rotation.x = -0.16
+    group.add(roof)
+    const chimney = box(0.2, 0.62, 0.2, MAT.stone)
+    chimney.position.set(0.92, HOUSE.floor + HOUSE.height + 0.62, HOUSE.z0 + 0.55)
+    group.add(chimney)
+    const capStone = box(0.26, 0.06, 0.26, MAT.stone)
+    capStone.position.set(0.92, HOUSE.floor + HOUSE.height + 0.94, HOUSE.z0 + 0.55)
+    group.add(capStone)
+    const stack = box(0.5, 0.16, 0.34, MAT.plank)
+    stack.position.set(-0.95, HOUSE.floor + 0.08, -0.35)
+    stack.rotation.y = 0.2
+    group.add(stack)
+  }
+
+  // porch rail, and its joint
+  const postPivot = new THREE.Group()
+  {
+    const zr = HOUSE.porchZ
+    postPivot.position.set(-1.2, HOUSE.porchY, zr)
+    const post = box(0.075, 0.78, 0.075, MAT.beam)
+    post.position.y = 0.39
+    postPivot.add(post)
+    group.add(postPivot)
+
+    const postR = box(0.075, 0.78, 0.075, MAT.beam)
+    postR.position.set(1.15, HOUSE.porchY + 0.39, zr)
+    group.add(postR)
+
+    const railA = box(0.95, 0.06, 0.05, MAT.beam)
+    railA.position.set(-0.72, HOUSE.porchY + 0.74, zr)
+    group.add(railA)
+    const railB = box(0.28, 0.06, 0.05, MAT.beam)
+    railB.position.set(1.0, HOUSE.porchY + 0.74, zr)
+    group.add(railB)
+    const mid = box(0.95, 0.04, 0.04, MAT.beam)
+    mid.position.set(-0.72, HOUSE.porchY + 0.42, zr)
+    group.add(mid)
+
+    // broken the post leans away from the rail and the brace is missing;
+    // both are set in apply(), which knows the state
+    const brace = box(0.5, 0.05, 0.05, MAT.beam)
+    brace.position.set(-1.42, HOUSE.porchY + 0.5, zr)
+    brace.rotation.z = 0.6
+    brace.visible = false
+    group.add(brace)
+    parts.porchjoint = { broken: [], fixed: [brace] }
+  }
+
+  // kitchen
+  {
+    const counter = box(0.9, 0.06, 0.44, MAT.plank)
+    counter.position.set(-0.8, HOUSE.floor + 0.82, -0.32)
+    group.add(counter)
+    for (const x of [-1.18, -0.42]) {
+      const leg = box(0.06, 0.8, 0.36, MAT.plankDark)
+      leg.position.set(x, HOUSE.floor + 0.4, -0.32)
+      group.add(leg)
+    }
+    const basin = box(0.36, 0.1, 0.28, MAT.iron)
+    basin.position.set(-0.62, HOUSE.floor + 0.8, -0.32)
+    group.add(basin)
+    const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.18, 7), MAT.iron)
+    tap.position.set(-0.62, HOUSE.floor + 0.93, -0.42)
+    group.add(tap)
+
+    // a shelf with a few tins
+    const shelf = box(0.7, 0.04, 0.2, MAT.plank)
+    shelf.position.set(-0.1, HOUSE.floor + 0.95, -0.75)
+    group.add(shelf)
+    for (const x of [-0.3, -0.1, 0.1]) {
+      const tin = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.1, 8), MAT.tin)
+      tin.position.set(x, HOUSE.floor + 1.02, -0.75)
+      group.add(tin)
+    }
+
+    // the wire ends at the kitchen wall
+    const jbox = box(0.13, 0.16, 0.03, MAT.iron)
+    jbox.position.set(0.0, HOUSE.floor + 0.98, -0.3)
+    group.add(jbox)
+    const wires: THREE.Object3D[] = []
+    for (const [z, len, rot] of [
+      [-0.28, 0.2, 0.1],
+      [-0.32, 0.15, -0.2],
+    ] as [number, number, number][]) {
+      const wire = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.008, 0.006, len, 5),
+        std(0x6b3a2c, { metalness: 0.4 }),
+      )
+      wire.position.set(-0.045, HOUSE.floor + 0.86 - len / 2, z)
+      wire.rotation.z = rot
+      group.add(wire)
+      wires.push(wire)
+    }
+    const sleeve = box(0.11, 0.24, 0.05, std(0x2c3234, { roughness: 0.9 }))
+    sleeve.position.set(-0.045, HOUSE.floor + 0.83, -0.3)
+    sleeve.visible = false
+    group.add(sleeve)
+    const wallLamp = box(0.12, 0.1, 0.06, glowMat())
+    wallLamp.position.set(-0.02, HOUSE.floor + 1.2, -0.3)
+    wallLamp.visible = false
+    group.add(wallLamp)
+    parts.wireends = { broken: wires, fixed: [sleeve, wallLamp] }
+
+    const kitchenLight = new THREE.PointLight(0xffc08a, 0.6, 3.2, 2)
+    kitchenLight.position.set(-0.7, HOUSE.floor + 1.15, -0.5)
+    lights.push(kitchenLight)
+    group.add(kitchenLight)
+  }
+
+  // workshop
+  {
+    // the workbench, along the east wall
+    const top = box(0.52, 0.07, 1.0, MAT.plank)
+    top.position.set(0.95, HOUSE.floor + 0.86, -0.55)
+    group.add(top)
+
+    const legA = box(0.06, 0.83, 0.06, MAT.plankDark)
+    legA.position.set(0.74, HOUSE.floor + 0.42, -0.12)
+    const legB = legA.clone()
+    legB.position.set(1.16, HOUSE.floor + 0.42, -0.12)
+    const legC = legA.clone()
+    legC.position.set(0.74, HOUSE.floor + 0.42, -1.0)
+    const legD = legA.clone()
+    legD.position.set(1.16, HOUSE.floor + 0.42, -1.0)
+    group.add(legA, legB, legC, legD)
+
+    // a drawer, and the tool wall above the bench
+    const drawer = box(0.44, 0.16, 0.5, MAT.plankDark)
+    drawer.position.set(0.95, HOUSE.floor + 0.72, -0.55)
+    group.add(drawer)
+
+    const board = box(0.06, 0.5, 0.9, std(0x3e4642, { roughness: 0.95 }))
+    board.position.set(1.24, HOUSE.floor + 1.28, -0.55)
+    group.add(board)
+    for (let i = 0; i < 4; i++) {
+      const tool = box(0.02, 0.16, 0.03, MAT.iron)
+      tool.position.set(1.2, HOUSE.floor + 1.36, -0.9 + i * 0.12)
+      group.add(tool)
+    }
+
+    // the loose screw: the near leg leans, and the screw lies on the floor
+    const leanLeg = new THREE.Group()
+    leanLeg.position.set(0.74, HOUSE.floor + 0.83, -0.12)
+    const realLeg = box(0.06, 0.83, 0.06, MAT.plankDark)
+    realLeg.position.y = -0.42
+    leanLeg.add(realLeg)
+    group.add(leanLeg)
+    legA.visible = false
+    parts.benchscrew = { broken: [leanLeg], fixed: [legA] }
+
+    const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 6), MAT.accent)
+    screw.position.set(0.62, HOUSE.floor + 0.02, -0.22)
+    screw.rotation.z = Math.PI / 2
+    group.add(screw)
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.02, 8), MAT.accent)
+    head.position.set(0.74, HOUSE.floor + 0.84, -0.12)
+    head.rotation.z = Math.PI / 2
+    head.visible = false
+    group.add(head)
+    parts.benchscrew.broken.push(screw)
+    parts.benchscrew.fixed.push(head)
+
+    const shopLight = new THREE.PointLight(0xffc08a, 0.55, 3.0, 2)
+    shopLight.position.set(0.8, HOUSE.floor + 1.2, -0.5)
+    lights.push(shopLight)
+    group.add(shopLight)
+  }
+
+  // bunk room
+  {
+    const frame = box(0.62, 0.12, 1.0, MAT.plankDark)
+    frame.position.set(-0.9, HOUSE.floor + 0.28, -1.65)
+    group.add(frame)
+    for (const [dx, dz] of [
+      [-0.28, -0.45],
+      [0.28, -0.45],
+      [-0.28, 0.45],
+      [0.28, 0.45],
+    ] as [number, number][]) {
+      const leg = box(0.05, 0.28, 0.05, MAT.beam)
+      leg.position.set(-0.9 + dx, HOUSE.floor + 0.14, -1.65 + dz)
+      group.add(leg)
+    }
+    const mattress = box(0.56, 0.13, 0.92, MAT.cloth)
+    mattress.position.set(-0.9, HOUSE.floor + 0.4, -1.65)
+    group.add(mattress)
+    const pillow = box(0.3, 0.1, 0.2, std(0xa39b8b, { roughness: 1 }))
+    pillow.position.set(-0.9, HOUSE.floor + 0.5, -1.98)
+    group.add(pillow)
+    const blanket = box(0.58, 0.05, 0.42, std(0x5b6a66, { roughness: 1 }))
+    blanket.position.set(-0.9, HOUSE.floor + 0.47, -1.5)
+    group.add(blanket)
+
+    const chest = box(0.44, 0.34, 0.3, MAT.plank)
+    chest.position.set(0.95, HOUSE.floor + 0.17, -1.9)
+    chest.rotation.y = -0.1
+    group.add(chest)
+
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.03, 10), MAT.iron)
+    lampBase.position.set(0.15, HOUSE.floor + 0.42, -1.95)
+    group.add(lampBase)
+    const lampGlow = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), glowMat())
+    lampGlow.position.set(0.15, HOUSE.floor + 0.5, -1.95)
+    group.add(lampGlow)
+    const bunkLight = new THREE.PointLight(0xffb277, 0.5, 2.6, 2)
+    bunkLight.position.set(0.15, HOUSE.floor + 0.55, -1.95)
+    lights.push(bunkLight)
+    group.add(bunkLight)
+    // a small table for the lamp
+    const table = box(0.36, 0.04, 0.3, MAT.plank)
+    table.position.set(0.15, HOUSE.floor + 0.4, -1.95)
+    group.add(table)
+    const tleg = box(0.05, 0.4, 0.05, MAT.plankDark)
+    tleg.position.set(0.15, HOUSE.floor + 0.2, -1.95)
+    group.add(tleg)
+  }
+
+  // the downpipe on the east wall
+  {
+    const x = HOUSE.x1 + 0.09
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.9, 10), MAT.tin)
+    upper.position.set(x, HOUSE.floor + 1.05, -0.35)
+    group.add(upper)
+    const elbow = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.34, 10), MAT.tin)
+    elbow.position.set(x, HOUSE.floor + 1.6, -0.2)
+    elbow.rotation.x = -0.7
+    group.add(elbow)
+
+    const brokenLow = new THREE.Group()
+    brokenLow.position.set(x + 0.06, HOUSE.floor + 0.06, -0.32)
+    const piece = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.62, 10), MAT.tin)
+    piece.position.y = 0.31
+    brokenLow.add(piece)
+    brokenLow.rotation.z = 0.28
+    group.add(brokenLow)
+
+    const fixedLow = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.62, 10), MAT.tin)
+    fixedLow.position.set(x, HOUSE.floor + 0.37, -0.35)
+    fixedLow.visible = false
+    group.add(fixedLow)
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.07, 10), MAT.accent)
+    collar.position.set(x, HOUSE.floor + 0.66, -0.35)
+    collar.visible = false
+    group.add(collar)
+
+    parts.downpipe = { broken: [brokenLow], fixed: [fixedLow, collar] }
+  }
+
+  const porchBrace = parts.porchjoint.fixed[0] as THREE.Object3D
+
+  let shown = ''
+
+  const apply = (fixed: Record<string, boolean>) => {
+    const signature = REPAIRS.map((r) => (fixed[r.key] ? '1' : '0')).join('')
+    if (signature === shown) return
+    shown = signature
+
+    for (const def of REPAIRS) {
+      const set = parts[def.key]
+      if (!set) continue
+      const done = Boolean(fixed[def.key])
+      for (const obj of set.broken) obj.visible = !done
+      for (const obj of set.fixed) obj.visible = done
+    }
+
+    // the door: broken it hangs low and will not close, fixed it sits square
+    const doorDone = Boolean(fixed.doorhinge as boolean)
+    if (doorPivotRef) {
+      doorPivotRef.rotation.z = doorDone ? 0 : -0.1
+      doorPivotRef.rotation.y = doorDone ? 0 : -0.34
+    }
+
+    // the rail post: broken it leans away from the joint
+    postPivot.rotation.z = fixed.porchjoint ? 0 : -0.22
+    porchBrace.visible = Boolean(fixed.porchjoint)
+
+    // the window: broken it is cracked and dark, fixed it catches the light
+    MAT.glass.opacity = fixed.windowpane ? 0.3 : 0.5
+  }
+
+  apply({})
+
+  // the shell is the walls, the rafters and the roof: everything that can get
+  // between the camera and Rivet when he is inside
+  const shellMats = new Set<THREE.Material>([MAT.render, MAT.renderDark, MAT.rafter, MAT.tinRoof])
+  let wallOpacity = 1
+  let shellShown: boolean | null = null
+  const fadeWalls = (amount: number) => {
+    const next = Math.min(1, Math.max(0.14, amount))
+    const show = next > 0.3
+    if (show !== shellShown) {
+      shellShown = show
+      group.traverse((o) => {
+        const mesh = o as THREE.Mesh
+        if (mesh.isMesh && shellMats.has(mesh.material as THREE.Material)) mesh.visible = show
+      })
+    }
+    if (Math.abs(next - wallOpacity) < 0.01) return
+    wallOpacity = next
+    for (const mat of shellMats) {
+      mat.transparent = next < 0.99
+      mat.opacity = next
+      mat.depthWrite = next > 0.7
+    }
+  }
+
+  return { group, lights, apply, fadeWalls }
+}
+
+export type { RepairKey }
