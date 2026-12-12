@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0a0e11" />
-    <meta name="description" content="Rivet lives on a small island and decides his own day. A creature that keeps its own hours." />
+    <meta name="description" content="Rivet lives in a small house on a small island and decides his own day. A creature that keeps its own hours." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -27,11 +27,18 @@
     <div class="hud">
       <header class="top">
         <div class="name">
-          <span class="mark"></span>
+          <span class="mark" id="mark"></span>
           <h1>Rivet</h1>
         </div>
         <p class="when" id="when">day 1</p>
       </header>
+
+      <div class="space">
+        <div class="view-buttons">
+          <button type="button" id="lock" class="view-btn" aria-pressed="false" aria-label="Lock the camera on Rivet">lock on</button>
+          <button type="button" id="home" class="view-btn ghost" aria-label="Show the whole island">island</button>
+        </div>
+      </div>
 
       <div class="bubble" id="bubble" hidden>
         <p id="bubble-text"></p>
@@ -50,20 +57,48 @@
 
         <div class="line" id="doing">reading his day</div>
 
-        <div class="meters">
-          <div class="meter">
-            <span class="label">charge</span>
-            <div class="track"><i id="bar-energy"></i></div>
+        <div class="house-bar">
+          <div class="house-head">
+            <span class="label">house work</span>
+            <span class="house-count" id="house-count"></span>
           </div>
-          <div class="meter">
-            <span class="label">mood</span>
-            <div class="track"><i id="bar-mood"></i></div>
-          </div>
+          <div class="track"><i id="bar-house"></i></div>
         </div>
 
-        <div class="needs" id="needs"></div>
+        <button type="button" id="house-toggle" class="house-toggle" aria-expanded="false" aria-controls="house-panel">
+          <span id="house-toggle-text">the house</span>
+          <span class="chev" aria-hidden="true">⌄</span>
+        </button>
 
-        <div class="worn" id="worn"></div>
+        <section class="house-panel" id="house-panel" hidden>
+          <div class="panel-block">
+            <span class="label">now</span>
+            <p class="now-line" id="now-line">-</p>
+          </div>
+          <div class="panel-block">
+            <span class="label">last finished</span>
+            <ol class="done-list" id="done-list"></ol>
+          </div>
+          <div class="panel-block">
+            <span class="label">repairs</span>
+            <ul class="repair-list" id="repair-list"></ul>
+          </div>
+          <div class="panel-block">
+            <span class="label">his body</span>
+            <div class="meters">
+              <div class="meter">
+                <span class="label">charge</span>
+                <div class="track"><i id="bar-energy"></i></div>
+              </div>
+              <div class="meter">
+                <span class="label">mood</span>
+                <div class="track"><i id="bar-mood"></i></div>
+              </div>
+            </div>
+            <div class="needs" id="needs"></div>
+            <div class="worn" id="worn"></div>
+          </div>
+        </section>
 
         <form class="composer" id="composer" autocomplete="off">
           <input
@@ -81,16 +116,46 @@
           </button>
         </form>
 
-        <p class="note">
-          Your message goes to GitHub as an issue. His answer comes back here, usually in a minute or two.
+        <p class="note" id="note">
+          Wake and messages go to GitHub Actions, not to a GitHub page. He answers in a minute or two.
         </p>
 
         <div class="foot">
-          <button type="button" id="wake" hidden>wake him now</button>
+          <button type="button" id="wake">wake him now</button>
           <span id="synced">syncing</span>
         </div>
       </section>
     </div>
+
+    <div class="arrow" id="arrow" hidden aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20">
+        <path d="M12 3.5 19 12h-4.2v8.5h-5.6V12H5z" fill="currentColor" />
+      </svg>
+    </div>
+
+    <section class="sheet" id="key-sheet" hidden aria-label="Wake key">
+      <div class="sheet-card">
+        <h2>one key, kept on this phone</h2>
+        <p class="sheet-text">
+          Wake and messages need a GitHub key, so the page can ask for a tick without opening GitHub.
+          The key is kept in this browser only. It is never in the page or the repository.
+        </p>
+        <ol class="sheet-steps">
+          <li><a id="token-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make a fine-grained key</a> for <b>thatscorb98-create/rivet</b> only.</li>
+          <li>Give it one permission: <b>Actions</b> to <b>Read and write</b>.</li>
+          <li>Copy the key, come back here, paste it below.</li>
+        </ol>
+        <form id="key-form" autocomplete="off">
+          <input id="key-input" type="password" placeholder="paste the key" aria-label="GitHub key" spellcheck="false" />
+          <button type="submit" class="primary">save</button>
+        </form>
+        <p class="sheet-error" id="key-error"></p>
+        <div class="sheet-foot">
+          <button type="button" id="key-forget" class="linky">forget the key</button>
+          <button type="button" id="sheet-close" class="linky">close</button>
+        </div>
+      </div>
+    </section>
 
     <script type="module" src="/src/main.ts"></script>
   </body>
