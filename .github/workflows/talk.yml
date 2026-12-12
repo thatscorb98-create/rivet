@@ -1,11 +1,18 @@
 name: talk
 
-# The page sends a message as an issue titled "talk: ...".
-# This answers it in his own voice and saves the answer into his state file.
+# The page asks for an answer with one request to this workflow. The old way,
+# an issue titled "talk: ...", still works if the page has no key.
+# Either way this answers in his own voice and saves the answer into his state.
 
 on:
   issues:
     types: [opened]
+  workflow_dispatch:
+    inputs:
+      message:
+        description: What the person wrote
+        required: true
+        type: string
 
 concurrency:
   group: rivet-mind
@@ -18,8 +25,9 @@ permissions:
 jobs:
   answer:
     if: >-
-      startsWith(github.event.issue.title, 'talk:') &&
-      github.event.issue.user.login == github.repository_owner
+      github.event_name == 'workflow_dispatch' ||
+      (startsWith(github.event.issue.title, 'talk:') &&
+      github.event.issue.user.login == github.repository_owner)
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -34,9 +42,14 @@ jobs:
       - name: the message, without the note under it
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
+          DISPATCH_MESSAGE: ${{ github.event.inputs.message }}
         run: |
-          printf '%s\n' "$ISSUE_BODY" > /tmp/body.txt
-          awk '/^---$/{exit} {print}' /tmp/body.txt > /tmp/message.txt
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            printf '%s\n' "$DISPATCH_MESSAGE" > /tmp/message.txt
+          else
+            printf '%s\n' "$ISSUE_BODY" > /tmp/body.txt
+            awk '/^---$/{exit} {print}' /tmp/body.txt > /tmp/message.txt
+          fi
           echo "message is $(wc -c < /tmp/message.txt) bytes"
 
       - name: answer him
@@ -48,7 +61,7 @@ jobs:
           --out /tmp/reply.txt
 
       - name: save the answer
-        run: |
+        run: |-
           git config user.name "rivet"
           git config user.email "rivet@users.noreply.github.com"
           if git diff --quiet -- state/creature.json; then
@@ -61,7 +74,7 @@ jobs:
           git push
 
       - name: reply on the issue
-        if: always()
+        if: always() && github.event_name == 'issues'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE: ${{ github.event.issue.number }}

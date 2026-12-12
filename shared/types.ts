@@ -44,6 +44,33 @@ export type Letter = {
   repliedAt?: string
 }
 
+/** The six repairs in the house. Each one is a thing in the 3D scene. */
+export type RepairKey =
+  | 'benchscrew'
+  | 'wireends'
+  | 'porchjoint'
+  | 'doorhinge'
+  | 'windowpane'
+  | 'downpipe'
+
+export type Repair = {
+  key: RepairKey
+  fixed: boolean
+  /** UTC ISO of the moment it was fixed, or null */
+  at: string | null
+}
+
+/** One finished thing, for the page's list. Written by the tick only. */
+export type Done = {
+  at: string
+  text: string
+  /** true when it was one of the house repairs */
+  repair?: boolean
+}
+
+/** Where he stands, in the world's own coordinates. Written by the tick. */
+export type Spot = { x: number; z: number }
+
 /** How a block of ten minutes went. `running` is the only one the page counts down. */
 export type PlanOutcome = 'running' | 'done' | 'partly' | 'abandoned'
 
@@ -83,6 +110,14 @@ export type CreatureState = {
   activity: string
   /** which place on the island he stands at */
   place: string
+  /** the same place as world coordinates, so the page puts him exactly there */
+  spot: Spot
+  /** true when that place is inside the house */
+  indoors: boolean
+  /** the house: which of the six repairs are done */
+  house: { repairs: Repair[] }
+  /** the last few things he finished, newest last */
+  finished: Done[]
   facing: number
   /** the hour of his day, 0-23, in his own time zone */
   hour: number
