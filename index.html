@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0e11" />
+    <meta name="description" content="Rivet lives on a small island and decides his own day. A creature that keeps its own hours." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Rivet</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0a0e11;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+
+    <div class="hud">
+      <header class="top">
+        <div class="name">
+          <span class="mark"></span>
+          <h1>Rivet</h1>
+        </div>
+        <p class="when" id="when">day 1</p>
+      </header>
+
+      <div class="bubble" id="bubble" hidden>
+        <p id="bubble-text"></p>
+      </div>
+
+      <section class="dock" id="dock">
+        <div class="line" id="doing">reading his day</div>
+
+        <div class="meters">
+          <div class="meter">
+            <span class="label">charge</span>
+            <div class="track"><i id="bar-energy"></i></div>
+          </div>
+          <div class="meter">
+            <span class="label">mood</span>
+            <div class="track"><i id="bar-mood"></i></div>
+          </div>
+        </div>
+
+        <div class="needs" id="needs"></div>
+
+        <div class="worn" id="worn"></div>
+
+        <form class="composer" id="composer" autocomplete="off">
+          <input
+            id="message"
+            name="message"
+            type="text"
+            maxlength="300"
+            placeholder="say something to him"
+            aria-label="Write a message to Rivet"
+          />
+          <button type="submit" id="send" aria-label="Send">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+              <path d="M4 12h14M13 6.5 18.5 12 13 17.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </form>
+
+        <p class="note">
+          Your message goes to GitHub as an issue. His answer comes back here, usually in a minute or two.
+        </p>
+
+        <div class="foot">
+          <button type="button" id="wake" hidden>wake him now</button>
+          <span id="synced">syncing</span>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
