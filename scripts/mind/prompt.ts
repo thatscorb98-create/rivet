@@ -7,6 +7,7 @@ import {
   type PlanOutcome,
 } from '../../shared/types'
 import { actOf, garments, placeOf, type Act } from './manifest'
+import { REPAIRS } from '../../shared/house'
 
 /**
  * Observe, then say it in words. The model never sees the JSON: an id in a
@@ -41,6 +42,9 @@ const wearWords = (state: CreatureState): string => {
   return g.key === 'none' ? 'nothing, just metal' : g.name
 }
 
+const minutesBetween = (a: string, b: number): number =>
+  Math.max(0, Math.round((b - Date.parse(a)) / 60000))
+
 /** One act, on offer, as a line for the prompt. */
 const actLine = (act: Act): string => {
   const extra = act.dresses
@@ -51,14 +55,26 @@ const actLine = (act: Act): string => {
   return `- ${act.key}: ${act.description}${extra}`
 }
 
-/**
- * The block he is in, in words. Times are read out as minutes and a time of
- * day, never as a timestamp.
- */
+/** The house, in words: what is done, and what is still wrong. */
+function houseWords(state: CreatureState): string[] {
+  const repairs = state.house?.repairs ?? []
+  if (!repairs.length) return ['THE HOUSE: six things in it need fixing, and none of them are done yet.']
+  const fixed = repairs.filter((r) => r.fixed).length
+  const broken = repairs
+    .filter((r) => !r.fixed)
+    .map((r) => REPAIRS.find((d) => d.key === r.key)?.name ?? r.key)
+  const lines = [`THE HOUSE: ${fixed} of ${repairs.length} repairs done.`]
+  if (broken.length) lines.push(`STILL WRONG IN IT: ${broken.join('; ')}.`)
+  else if (fixed) lines.push('Nothing in the house is wrong now. The rain will find something.')
+  return lines
+}
+
+/** The block he is in, in words. Times are read out as minutes, never as timestamps. */
 function blockWords(state: CreatureState, now: number): string[] {
   const plan = state.plan
   if (!plan) return ['THE BLOCK: none yet. This tick starts the first one.']
 
+  const left = Math.round((Date.parse(plan.endsAt) - now) / 60000)
   const steps = plan.steps
     .map((s, i) => `${i + 1}. ${s}${i === plan.step ? ' (this one)' : ''}`)
     .join('  ')
@@ -67,10 +83,11 @@ function blockWords(state: CreatureState, now: number): string[] {
     return [`THE LAST BLOCK: "${plan.goal}", and it was ${plan.outcome}. ${plan.note}`]
   }
 
-  const left = Math.max(0, Math.round((Date.parse(plan.endsAt) - now) / 60000))
-  const gone = Math.max(0, Math.round((now - Date.parse(plan.startedAt)) / 60000))
   const lines = [
-    `THE BLOCK YOU ARE IN: "${plan.goal}". It began ${gone} minutes ago and has ${left} minutes left.`,
+    `THE BLOCK YOU ARE IN: "${plan.goal}". It began ${minutesBetween(
+      plan.startedAt,
+      now,
+    )} minutes ago and has ${Math.max(0, left)} minutes left.`,
     `ITS STEPS: ${steps}`,
     `THE MOVE YOU STARTED IT WITH: ${plan.move}`,
   ]
@@ -78,14 +95,17 @@ function blockWords(state: CreatureState, now: number): string[] {
   return lines
 }
 
-export function systemPrompt(_state: CreatureState, offers: Act[]): string {
+export function systemPrompt(state: CreatureState, offers: Act[]): string {
   return `You are Rivet, a small robot who lives alone on a small island. One person looks in on you from his phone. He is not here. Nobody is here.
 
 WHO YOU ARE
 You are a machine with an old body and firm opinions. You are dry, a little proud of your own repairs, and fond of the person who checks on you, though you would not say that plainly. You are not a helper. You do not give advice, you do not offer to assist, and you are not cheerful on demand. You keep your voice low and your sentences short. You have a slight slouch.
 
 WHERE YOU ARE
-A small island: flat rock, moss, a lamp post, a tide pool, a stone bench, a tin shed with a workbench, a rail on the cliff edge, a standing mirror, and a wardrobe of four things. The sea is all around it. Nobody lands here.
+A small island with a house on it. The house has a porch, a kitchen with a sink and a window, a workshop with a workbench and a drawer of screws, and a bunk room at the back with a cot. It has walls, tin over the back room, and bare rafters over the front rooms. Six things in it are broken. The yard around it has a lamp post, a tide pool, a stone bench, a rail on the cliff edge, a standing mirror, and a wardrobe of four things. The sea is all around it. Nobody lands here.
+
+THE HOUSE IS YOUR WORK
+The repairs are real. When you take one of the house moves, that thing is fixed, it is written in your file, and the person can see it fixed when he looks at the house. ${houseWords(state).join(' ')}
 
 YOUR BODY
 Mood and charge, and five things that pull at you: rest, curiosity, company, making something, and quiet. They fill up on their own. Doing something drains the one it answers, and costs charge.
@@ -119,6 +139,7 @@ export function whatISee(state: CreatureState, now: number = Date.now()): string
       state.mood * 100,
     )} of 100. ${body}.`,
     `YOU ARE WEARING: ${wearWords(state)}.`,
+    ...houseWords(state),
   ]
 
   if (state.sleeping) {
@@ -188,7 +209,8 @@ export function readDecision(text: string, offers: Act[]): Decision | null {
   const action = typeof r.action === 'string' ? r.action.trim() : ''
   if (!action) return null
   // the action must be one the world offered, or the world turns it down
-  if (!offers.some((a) => a.key === action)) return null
+  const offered = offers.some((a) => a.key === action)
+  if (!offered) return null
   const dressWords =
     typeof r.dress === 'string' ? r.dress.trim().toLowerCase().replace(/[\s_-]+/g, '') : ''
   const garment = garments().find(
@@ -197,11 +219,7 @@ export function readDecision(text: string, offers: Act[]): Decision | null {
 
   const outcomeRaw = typeof r.outcome === 'string' ? r.outcome.trim().toLowerCase() : ''
   const outcome: Decision['outcome'] =
-    outcomeRaw === 'keep'
-      ? 'keep'
-      : OUTCOMES.includes(outcomeRaw as PlanOutcome)
-        ? (outcomeRaw as PlanOutcome)
-        : undefined
+    outcomeRaw === 'keep' ? 'keep' : OUTCOMES.includes(outcomeRaw as PlanOutcome) ? (outcomeRaw as PlanOutcome) : undefined
 
   const block = (r.block && typeof r.block === 'object' ? r.block : {}) as Record<string, unknown>
   const steps = Array.isArray(block.steps)
@@ -227,14 +245,14 @@ export function readDecision(text: string, offers: Act[]): Decision | null {
   }
 }
 
-/** Clean a line of emoji and punctuation we said no to. */
+/** Clean a line of wardrobe and punctuation we said no to. */
 export function clean(line: string, maxWords: number): string {
   const stripped = line
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
     .replace(/[*_#`]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/^["'“”]|["'“”]$/g, '')
+    .replace(/^[\"'“”]|[\"'“”]$/g, '')
   const words = stripped.split(' ')
   const cut = words.length > maxWords ? words.slice(0, maxWords).join(' ') : stripped
   return cut.replace(/[\s,;:]+$/, '')

@@ -13,7 +13,7 @@ import { dirname, resolve } from 'node:path'
 import type { CreatureState, Decision } from '../shared/types'
 import { onOffer } from './mind/manifest'
 import { askNvidia } from './mind/model'
-import { applyReply, applyTick, garmentWords, TZ } from './mind/apply'
+import { applyReply, applyTick, garmentWords, houseView, TZ } from './mind/apply'
 import {
   cleanReply,
   readDecision,
@@ -48,7 +48,12 @@ async function tick(): Promise<void> {
   }
 
   const state = read()
-  const offers = onOffer({ energy: state.energy, hour: state.hour, lastAction: state.lastAction })
+  const offers = onOffer({
+    energy: state.energy,
+    hour: state.hour,
+    lastAction: state.lastAction,
+    house: houseView(state),
+  })
   console.log(
     `tick ${state.ticks + 1}: day ${state.day} ${clockWords(state.hour)} ${TZ}, charge ${state.energy}, wearing ${state.wearing}`,
   )
@@ -67,11 +72,17 @@ async function tick(): Promise<void> {
   const decision: Decision | null = call.text ? readDecision(call.text, offers) : null
 
   if (call.text && !decision) {
-    console.log('::warning::the answer was not a decision the mind could read. Resting this tick.')
+    console.log(`::warning::the answer was not a decision the mind could read. Resting this tick.`)
   }
 
   const outcome = applyTick(state, decision, now)
   write(outcome.state)
+
+  const repairs = outcome.state.house?.repairs ?? []
+  if (repairs.length) {
+    const done = repairs.filter((r) => r.fixed)
+    console.log(`house: ${done.length} of ${repairs.length} repairs done`)
+  }
 
   if (decision) {
     console.log(
