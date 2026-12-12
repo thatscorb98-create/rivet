@@ -256,7 +256,13 @@ function renderWorld(): void {
   const repairs = s.house?.repairs ?? []
   const fixed = repairs.filter((r) => r.fixed).length
 
-  el.nowLine.textContent = s.activity ? `${capital(s.activity)}. In ${placeName(s.place)}.` : 'not recorded'
+  // his own line already says where he is most of the time; only add the place
+  // when the sentence does not carry it, so nothing is said twice
+  const act = s.activity ? `${capital(s.activity)}.` : ''
+  const where = placeName(s.place)
+  const carries = act.toLowerCase().includes(where.replace(/^the /, '').toLowerCase())
+  el.nowLine.textContent = act ? (carries ? act : `${act} ${capital(where)}.`) : 'not recorded'
+
   el.houseCount.textContent = repairs.length ? `${fixed} of ${repairs.length} done` : 'not recorded'
   el.houseBar.style.width = repairs.length ? pct(fixed / repairs.length) : '0%'
   el.houseToggleText.textContent = `the house${repairs.length ? ` · ${fixed}/${repairs.length}` : ''}`
