@@ -9,13 +9,15 @@
  */
 
 export const MODEL = process.env.NVIDIA_MODEL ?? 'nvidia/nemotron-3.5-bolt-e4b'
+/** The strong one. Used once a day, for the plan he sets for the day. Never for a tick. */
+export const BIG_MODEL = process.env.NVIDIA_BIG_MODEL ?? 'nvidia/nemotron-3-ultra-550b-a55b'
 export const ENDPOINT =
   process.env.NVIDIA_API_URL ?? 'https://integrate.api.nvidia.com/v1/chat/completions'
 export const MODELS_URL = ENDPOINT.replace(/\/chat\/completions\/?$/, '/models')
 
 const TIMEOUT_MS = 45_000
 
-type Kind = 'decision' | 'reply'
+type Kind = 'decision' | 'reply' | 'draw' | 'big'
 
 export type ModelCall = {
   text: string | null
@@ -54,6 +56,7 @@ export async function listModels(key: string): Promise<ModelList> {
 export async function askNvidia(system: string, user: string, kind: Kind): Promise<ModelCall> {
   const key = process.env.NVIDIA_API_KEY?.trim()
   const started = Date.now()
+  let model = kind === 'big' ? BIG_MODEL : MODEL
 
   if (!key) {
     console.log('::warning::NVIDIA_API_KEY is not set. Rivet rests this tick; no line is made up.')
@@ -63,26 +66,30 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
   // a dead model should say so plainly, before we spend a call on it
   const models = await listModels(key)
   if (models.ids.length) {
-    if (!models.ids.includes(MODEL)) {
-      const near = models.ids.filter((id) => /nemotron|llama|mistral|qwen/i.test(id)).slice(0, 8)
-      console.log(
-        `::error::${MODEL} is not on offer any more. Models that answer now: ${near.join(', ')}`,
-      )
-      return { text: null, error: `model ${MODEL} is gone`, ms: Date.now() - started }
+    if (!models.ids.includes(model)) {
+      // the strong model is a bonus, not a dependency: fall back to the cheap one
+      if (kind === 'big') {
+        console.log(`::warning::${BIG_MODEL} is not on offer. Using ${MODEL} for this one.`)
+        model = MODEL
+      } else {
+        const near = models.ids.filter((id) => /nemotron|llama|mistral|qwen/i.test(id)).slice(0, 8)
+        console.log(`::error::${model} is not on offer any more. Models that answer now: ${near.join(', ')}`)
+        return { text: null, error: `model ${model} is gone`, ms: Date.now() - started }
+      }
     }
   } else if (models.error) {
     console.log(`::warning::could not read the model list (${models.error}). Trying the call anyway.`)
   }
 
   const body = {
-    model: MODEL,
+    model,
     messages: [
       { role: 'system', content: system },
       { role: 'user', content: user },
     ],
-    temperature: kind === 'decision' ? 0.85 : 0.9,
+    temperature: kind === 'draw' ? 0.8 : kind === 'decision' ? 0.85 : 0.9,
     top_p: 0.9,
-    max_tokens: kind === 'decision' ? 500 : 220,
+    max_tokens: kind === 'big' ? 700 : kind === 'decision' ? 500 : kind === 'draw' ? 400 : 220,
     stream: false,
   }
 
@@ -123,7 +130,7 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
       if (!text) {
         const reasoning = Boolean(choice?.message?.reasoning_content?.trim())
         console.log(
-          `::warning::${MODEL} returned no content${reasoning ? ' (reasoning only)' : ''}. Nothing is written from it.`,
+          `::warning::${model} returned no content${reasoning ? ' (reasoning only)' : ''}. Nothing is written from it.`,
         )
         return {
           text: null,
