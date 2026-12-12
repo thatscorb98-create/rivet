@@ -1,5 +1,9 @@
 // The home screen icon, drawn once from the same marks as the page.
+import { mkdirSync } from 'node:fs'
 import sharp from 'sharp'
+
+const out = 'public/icons'
+mkdirSync(out, { recursive: true })
 
 const mark = (scale) => `
   <g transform="translate(256 256) scale(${scale}) translate(-256 -256)">
@@ -22,11 +26,11 @@ const maskable = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" 
   <rect width="512" height="512" fill="#0b1013" />${mark(0.78)}
 </svg>`
 
-await sharp(Buffer.from(rounded), { density: 384 }).resize(192, 192).png().toFile('public/icons/icon-192.png')
-await sharp(Buffer.from(rounded), { density: 384 }).resize(512, 512).png().toFile('public/icons/icon-512.png')
+await sharp(Buffer.from(rounded), { density: 384 }).resize(192, 192).png().toFile(`${out}/icon-192.png`)
+await sharp(Buffer.from(rounded), { density: 384 }).resize(512, 512).png().toFile(`${out}/icon-512.png`)
 await sharp(Buffer.from(maskable), { density: 384 })
   .resize(512, 512)
   .png()
-  .toFile('public/icons/icon-maskable-512.png')
+  .toFile(`${out}/icon-maskable-512.png`)
 
 console.log('icons written')
