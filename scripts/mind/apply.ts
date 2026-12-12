@@ -126,6 +126,7 @@ function applyPlan(state: CreatureState, decision: Decision, actKey: string, act
   const running = Boolean(plan && plan.outcome === 'running' && Date.parse(plan.endsAt) > now.getTime())
 
   if (decision.outcome === 'keep' && running && plan) {
+    if (decision.after) plan.after = decision.after
     if (decision.goal) plan.goal = decision.goal
     if (decision.steps?.length) {
       const changed = plan.steps.join('|') !== decision.steps.join('|')
@@ -165,6 +166,7 @@ function applyPlan(state: CreatureState, decision: Decision, actKey: string, act
     startedAt: at,
     endsAt: new Date(now.getTime() + PLAN_MINUTES * 60_000).toISOString(),
     outcome: 'running',
+    after: decision.after || '',
     note: '',
   }
   state.memory.push({ at, kind: 'plan', text: `started a block: "${goal}", first ${steps[0]}` })
