@@ -18,6 +18,7 @@ import { drawPrompt, readDrawing } from './mind/draw'
 import { postId, writePost } from './post'
 import { fromOwner, mailReady, readInbox, sendMail } from './mail'
 import {
+  clean,
   cleanReply,
   lightWords,
   readDecision,
@@ -35,6 +36,35 @@ const arg = (name: string, fallback: string): string => {
 const mode = arg('mode', process.env.MODE ?? 'tick')
 const statePath = resolve(arg('state', process.env.STATE_PATH ?? 'state/creature.json'))
 const now = new Date(process.env.NOW ? process.env.NOW : Date.now())
+
+/**
+ * Only his goal for the day and his wishes, from a short answer. readDecision
+ * wants a full move, and this answer carries none: nothing else is read here.
+ */
+function readDayPlan(text: string): { goal: string; wishes: { text: string; why: string }[] } | null {
+  const body = text.replace(/```(?:json)?/gi, '')
+  const start = body.indexOf('{')
+  const end = body.lastIndexOf('}')
+  if (start < 0 || end <= start) return null
+  try {
+    const raw = JSON.parse(body.slice(start, end + 1)) as Record<string, unknown>
+    const goal = typeof raw.dayGoal === 'string' ? clean(raw.dayGoal, 6) : ''
+    const wishes = Array.isArray(raw.wishes)
+      ? raw.wishes
+          .map((w) => (w && typeof w === 'object' ? (w as Record<string, unknown>) : null))
+          .filter((w): w is Record<string, unknown> => Boolean(w))
+          .map((w) => ({
+            text: typeof w.text === 'string' ? clean(w.text, 12) : '',
+            why: typeof w.why === 'string' ? clean(w.why, 6) : '',
+          }))
+          .filter((w) => w.text)
+          .slice(0, 2)
+      : []
+    return goal ? { goal, wishes } : null
+  } catch {
+    return null
+  }
+}
 
 const read = (): CreatureState => JSON.parse(readFileSync(statePath, 'utf8')) as CreatureState
 const write = (state: CreatureState): void => {
@@ -114,10 +144,29 @@ async function tick(): Promise<void> {
     console.log(`first tick of the day: ${asked}`)
   }
 
-  const decision: Decision | null = call.text ? readDecision(call.text, offers) : null
+  let decision: Decision | null = call.text ? readDecision(call.text, offers) : null
 
   if (call.text && !decision) {
     console.log(`::warning::the answer was not a decision the mind could read. Resting this tick.`)
+  }
+
+  // The first tick of his own day carries his goal and his wishes. A small
+  // model often leaves them out of a long answer, so if they are missing he is
+  // asked once more, plainly, for only those. Nothing is written for him.
+  if (decision && firstOfDay && !decision.dayGoal) {
+    const ask = `${whatISee(state, now.getTime())}\n\nYou have no goal for today. Answer with JSON only, and nothing else:\n{"dayGoal": "your goal for today, six words at most", "wishes": [{"text": "something you want to make or change, twelve words at most", "why": "why, in six words at most"}]}`
+    const again = await askNvidia(systemPrompt(state, offers), ask, 'decision')
+    const extra = again.text ? readDayPlan(again.text) : null
+    if (extra) {
+      console.log(`the day: asking again for his goal worked (${again.model ?? 'a model'})`)
+      decision = {
+        ...decision,
+        dayGoal: extra.goal,
+        wishes: decision.wishes?.length ? decision.wishes : extra.wishes,
+      }
+    } else {
+      console.log(`::warning::no goal for the day came back (${again.error ?? 'no words'}). It stays unset.`)
+    }
   }
 
   const outcome = applyTick(state, decision, now)
