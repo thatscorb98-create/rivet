@@ -28,7 +28,7 @@ jobs:
           git config user.name "rivet"
           git config user.email "rivet@users.noreply.github.com"
           git apply --whitespace=nowarn /tmp/fix.patch
-          npm ci --no-audit --no-fund
+          npm install --no-audit --no-fund
           npx tsc --noEmit
           npm run build
           rm -f .rivet-fix.b64 .rivet-fix.patch .rivet-probe.txt .github/workflows/apply-fix.yml
