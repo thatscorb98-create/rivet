@@ -1,12 +1,16 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { CreatureState } from '../shared/types'
-import { PLACES } from '../scripts/mind/manifest'
+import { REPAIRS } from '../shared/house'
+import { PLACES, placeOf } from '../scripts/mind/manifest'
 import { makeRobot, type Robot } from './robot'
+import { DOOR_SPOT, HOUSE, inHouse, makeHouse, onPorch } from './house'
 
 /**
- * The island. Small enough that everything is in one file: the rock, the sea,
- * six things to use, the light of the hour, and Rivet himself.
+ * The island: the rock, the sea, the light of the hour, the yard, the house,
+ * and Rivet himself. The camera can be let go to roam the map, or locked on
+ * to him and carried along.
  */
 
 const smoothstep = (a: number, b: number, x: number): number => {
@@ -39,12 +43,18 @@ const groundY = (r: number): number => {
   return -1.75
 }
 
+/** The height of the surface his feet stand on, house floor or rock. */
+export const footY = (x: number, z: number): number => {
+  if (inHouse(x, z)) return HOUSE.floor
+  if (onPorch(x, z)) return HOUSE.porchY
+  return groundY(Math.hypot(x, z))
+}
+
 const C = {
   moss: 0x36453c,
   mossDark: 0x2b352f,
   rock: 0x4d5450,
   iron: 0x33383b,
-  wood: 0x5b4f42,
   accent: 0xe8a765,
 }
 
@@ -59,8 +69,14 @@ export type World = {
   camera: THREE.PerspectiveCamera
   renderer: THREE.WebGLRenderer
   scene: THREE.Scene
+  controls: OrbitControls
   update: (t: number, dt: number, state: CreatureState) => void
   resize: (w: number, h: number) => void
+  /** lock the camera to Rivet, or let it go */
+  setLock: (on: boolean) => void
+  isLocked: () => boolean
+  /** put the camera back where it started */
+  reset: () => void
   dispose: () => void
 }
 
@@ -71,14 +87,14 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
   renderer.setClearColor(0x080b0d, 1)
 
   const scene = new THREE.Scene()
-  const fog = new THREE.FogExp2(0x0b1418, 0.028)
+  const fog = new THREE.FogExp2(0x0b1418, 0.021)
   scene.fog = fog
 
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 220)
-  const camOffset = new THREE.Vector3(2.3, 1.8, 5.2)
-  const focus = new THREE.Vector3(0, 0, 0)
-  camera.position.copy(camOffset)
-  camera.lookAt(0, 0.62, 0)
+  const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 220)
+  const HOME_TARGET = new THREE.Vector3(0, 0.45, 0.35)
+  const HOME_CAM = new THREE.Vector3(1.1, 7.2, 6.6)
+  camera.position.copy(HOME_CAM)
+  camera.lookAt(HOME_TARGET)
 
   // a soft studio environment, only so the metal has something to catch
   const pmrem = new THREE.PMREMGenerator(renderer)
@@ -197,18 +213,21 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
   scene.add(island)
 
   // a lid on the top of the lathe, so no hole shows at the centre
-  const cap = new THREE.Mesh(new THREE.CircleGeometry(PROFILE[0][0] + 0.001, 24), std(C.moss, { roughness: 0.96 }))
+  const cap = new THREE.Mesh(
+    new THREE.CircleGeometry(PROFILE[0][0] + 0.001, 24),
+    std(C.moss, { roughness: 0.96 }),
+  )
   cap.rotation.x = -Math.PI / 2
   cap.position.y = PROFILE[0][1]
   scene.add(cap)
 
   // scattered rock and moss
   const rockGeo = new THREE.DodecahedronGeometry(1, 0)
-  const rocks = new THREE.InstancedMesh(rockGeo, std(C.rock, { roughness: 0.9, flatShading: true }), 34)
+  const rocks = new THREE.InstancedMesh(rockGeo, std(C.rock, { roughness: 0.9, flatShading: true }), 30)
   const dummy = new THREE.Object3D()
-  for (let i = 0; i < 34; i++) {
-    const a = (i / 34) * Math.PI * 2 + Math.random() * 0.4
-    const r = i < 22 ? 2.95 + Math.random() * 0.38 : 1.1 + Math.random() * 1.5
+  for (let i = 0; i < 30; i++) {
+    const a = (i / 30) * Math.PI * 2 + Math.random() * 0.4
+    const r = i < 20 ? 2.95 + Math.random() * 0.38 : 1.8 + Math.random() * 1.1
     const s = 0.07 + Math.random() * 0.13
     dummy.position.set(Math.cos(a) * r, groundY(r) + s * 0.3, Math.sin(a) * r)
     dummy.rotation.set(Math.random(), Math.random() * Math.PI, Math.random())
@@ -221,13 +240,21 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
   const clumps = new THREE.InstancedMesh(
     new THREE.SphereGeometry(1, 7, 5),
     std(C.mossDark, { roughness: 1 }),
-    20,
+    18,
   )
-  for (let i = 0; i < 20; i++) {
-    const a = Math.random() * Math.PI * 2
-    const r = 1.0 + Math.random() * 1.9
-    const s = 0.12 + Math.random() * 0.16
-    dummy.position.set(Math.cos(a) * r, groundY(r) - s * 0.2, Math.sin(a) * r)
+  for (let i = 0; i < 18; i++) {
+    // only in the yard, not through the house floor
+    let x = 0
+    let z = 0
+    for (let tries = 0; tries < 8; tries++) {
+      const a = Math.random() * Math.PI * 2
+      const r = 1.6 + Math.random() * 1.5
+      x = Math.cos(a) * r
+      z = Math.sin(a) * r + 0.8
+      if (!inHouse(x, z) && !onPorch(x, z) && z > 0.4) break
+    }
+    const s = 0.1 + Math.random() * 0.14
+    dummy.position.set(x, footY(x, z) - s * 0.2, z)
     dummy.rotation.set(0, Math.random() * 3, 0)
     dummy.scale.set(s * 1.5, s * 0.5, s * 1.4)
     dummy.updateMatrix()
@@ -235,7 +262,7 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
   }
   scene.add(clumps)
 
-  // things to use
+  // things to use in the yard
   const lamps: THREE.Group[] = []
   const at = (key: string, outward = 1.12): THREE.Vector3 => {
     const place = PLACES.find((p) => p.key === key) ?? PLACES[0]
@@ -246,10 +273,8 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
   }
 
   const standAt = (key: string): THREE.Vector3 => {
-    const place = PLACES.find((p) => p.key === key) ?? PLACES[0]
-    const [x, , z] = place.pos
-    const r = Math.hypot(x, z)
-    return new THREE.Vector3(x, groundY(r), z)
+    const place = placeOf(key)
+    return new THREE.Vector3(place.pos[0], footY(place.pos[0], place.pos[2]), place.pos[2])
   }
 
   // lamp post
@@ -257,14 +282,23 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     const g = new THREE.Group()
     const p = at('lamp')
     g.position.copy(p)
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 0.1, 12), std(C.iron, { metalness: 0.6, roughness: 0.5 }))
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.15, 0.19, 0.1, 12),
+      std(C.iron, { metalness: 0.6, roughness: 0.5 }),
+    )
     base.position.y = 0.05
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 1.9, 10), std(C.iron, { metalness: 0.7, roughness: 0.45 }))
+    const post = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.045, 0.06, 1.9, 10),
+      std(C.iron, { metalness: 0.7, roughness: 0.45 }),
+    )
     post.position.y = 1.0
     const head = box(0.2, 0.17, 0.2, std(C.iron, { metalness: 0.6, roughness: 0.5 }))
     head.position.y = 1.95
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.1, 8), std(C.iron, { metalness: 0.6, roughness: 0.5 }))
-    cap.position.y = 2.07
+    const capCone = new THREE.Mesh(
+      new THREE.ConeGeometry(0.15, 0.1, 8),
+      std(C.iron, { metalness: 0.6, roughness: 0.5 }),
+    )
+    capCone.position.y = 2.07
     const bulb = new THREE.Mesh(
       new THREE.SphereGeometry(0.075, 12, 10),
       new THREE.MeshStandardMaterial({ color: 0x2a1d13, emissive: C.accent, emissiveIntensity: 1.6 }),
@@ -272,7 +306,7 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     bulb.position.y = 1.9
     const light = new THREE.PointLight(0xffb277, 2.4, 7.5, 1.9)
     light.position.y = 1.9
-    g.add(base, post, head, cap, bulb, light)
+    g.add(base, post, head, capCone, bulb, light)
     g.userData.lamp = { bulb, light }
     scene.add(g)
     lamps.push(g)
@@ -296,7 +330,7 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
   // tide pool
   {
     const g = new THREE.Group()
-    g.position.copy(at('pool', 1.3))
+    g.position.copy(at('pool', 1.28))
     const waterMat = new THREE.MeshStandardMaterial({
       color: 0x0d2b32,
       roughness: 0.12,
@@ -306,44 +340,13 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     const disc = new THREE.Mesh(new THREE.CircleGeometry(0.95, 32), waterMat)
     disc.rotation.x = -Math.PI / 2
     disc.position.y = 0.035
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.99, 0.085, 8, 32), std(C.rock, { roughness: 0.95 }))
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.99, 0.085, 8, 32),
+      std(C.rock, { roughness: 0.95 }),
+    )
     ring.rotation.x = -Math.PI / 2
     ring.position.y = 0.02
     g.add(disc, ring)
-    scene.add(g)
-  }
-
-  // shed, with a workbench under the eave
-  {
-    const g = new THREE.Group()
-    g.position.copy(at('shed'))
-    g.rotation.y = -0.7
-    const wall = std(0x493f36, { roughness: 0.95 })
-    const tin = std(0x4a5154, { metalness: 0.55, roughness: 0.6 })
-    const body = box(1.5, 1.05, 1.25, wall)
-    body.position.y = 0.52
-    // a pitched tin roof, so it reads as a hut and not a slab
-    const roofA = box(1.62, 0.055, 0.72, tin)
-    roofA.position.set(0, 1.16, -0.33)
-    roofA.rotation.x = 0.5
-    const roofB = box(1.62, 0.055, 0.72, tin)
-    roofB.position.set(0, 1.16, 0.33)
-    roofB.rotation.x = -0.5
-    const roofRidge = box(1.66, 0.05, 0.09, tin)
-    roofRidge.position.set(0, 1.32, 0)
-    const door = box(0.44, 0.78, 0.04, std(0x3b342c, { roughness: 0.95 }))
-    door.position.set(0.05, 0.39, 0.64)
-    const handle = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), std(C.accent, { metalness: 0.7, roughness: 0.35 }))
-    handle.position.set(-0.12, 0.42, 0.67)
-    const window = box(0.26, 0.2, 0.03, new THREE.MeshStandardMaterial({ color: 0x1b2226, emissive: C.accent, emissiveIntensity: 0.55 }))
-    window.position.set(-0.45, 0.68, 0.635)
-    const benchTop = box(0.95, 0.07, 0.45, wall)
-    benchTop.position.set(1.02, 0.72, 0.3)
-    const benchLegA = box(0.07, 0.7, 0.4, std(0x413a32, { roughness: 0.95 }))
-    benchLegA.position.set(0.68, 0.36, 0.3)
-    const benchLegB = benchLegA.clone()
-    benchLegB.position.x = 1.36
-    g.add(body, roofA, roofB, roofRidge, door, handle, window, benchTop, benchLegA, benchLegB)
     scene.add(g)
   }
 
@@ -351,7 +354,7 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
   {
     const g = new THREE.Group()
     g.position.copy(at('rail'))
-    g.rotation.y = 0.06
+    g.rotation.y = 0.5
     const mat = std(C.iron, { metalness: 0.55, roughness: 0.55 })
     for (let i = 0; i < 4; i++) {
       const post = box(0.055, 0.52, 0.055, mat)
@@ -376,7 +379,12 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     frame.rotation.x = -0.07
     const glass = new THREE.Mesh(
       new THREE.PlaneGeometry(0.52, 0.92),
-      new THREE.MeshStandardMaterial({ color: 0xc9dcdd, metalness: 1, roughness: 0.05, envMapIntensity: 1.6 }),
+      new THREE.MeshStandardMaterial({
+        color: 0xc9dcdd,
+        metalness: 1,
+        roughness: 0.05,
+        envMapIntensity: 1.6,
+      }),
     )
     glass.position.set(-0.42, 0.66, 0.035)
     glass.rotation.x = -0.07
@@ -390,11 +398,18 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
       line.position.set(0.42, y, 0.105)
       g.add(line)
     }
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), std(C.accent, { metalness: 0.7, roughness: 0.3 }))
+    const knob = new THREE.Mesh(
+      new THREE.SphereGeometry(0.022, 8, 6),
+      std(C.accent, { metalness: 0.7, roughness: 0.3 }),
+    )
     knob.position.set(0.42, 0.57, 0.115)
     g.add(frame, glass, legA, cupboard, knob)
     scene.add(g)
   }
+
+  // the house
+  const house = makeHouse()
+  scene.add(house.group)
 
   // the far light, out past the rail
   const farLight = new THREE.Mesh(
@@ -405,9 +420,9 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
   scene.add(farLight)
 
   // lights
-  const ambient = new THREE.AmbientLight(0x2c3c46, 1.1)
+  const ambient = new THREE.AmbientLight(0x2c3c46, 1.35)
   scene.add(ambient)
-  const hemi = new THREE.HemisphereLight(0x3b5360, 0x232a22, 1.0)
+  const hemi = new THREE.HemisphereLight(0x3b5360, 0x232a22, 1.35)
   scene.add(hemi)
   const sun = new THREE.DirectionalLight(0xffe3bd, 1.5)
   scene.add(sun)
@@ -418,6 +433,57 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
   const robot = makeRobot()
   robot.group.position.copy(standAt('yard'))
   scene.add(robot.group)
+
+  // the camera: free to roam the map, or locked on to him
+  const controls = new OrbitControls(camera, canvas)
+  controls.target.copy(HOME_TARGET)
+  controls.enableDamping = true
+  controls.dampingFactor = 0.09
+  controls.rotateSpeed = 0.6
+  controls.zoomSpeed = 0.85
+  controls.panSpeed = 0.9
+  controls.screenSpacePanning = false
+  controls.minDistance = 2.2
+  controls.maxDistance = 13
+  controls.minPolarAngle = 0.14
+  controls.maxPolarAngle = Math.PI * 0.47
+  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }
+  controls.update()
+
+  let locked = false
+  let wantDist = 3.6
+  let wallFade = 1
+  const followTmp = new THREE.Vector3()
+  const dirTmp = new THREE.Vector3()
+  const deltaTmp = new THREE.Vector3()
+
+  const setLock = (on: boolean): void => {
+    locked = on
+    if (on) {
+      wantDist = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target), 3.0, 5.2)
+    }
+  }
+
+  const reset = (): void => {
+    locked = false
+    controls.target.copy(HOME_TARGET)
+    camera.position.copy(HOME_CAM)
+    controls.update()
+  }
+
+  // he walks the shortest way, and through the door if he is going in or out
+  let waypoints: { x: number; z: number }[] = []
+  let goal: { x: number; z: number } | null = null
+  const heldGoal = (x: number, z: number): { x: number; z: number }[] => {
+    const from = robot.group.position
+    if (inHouse(from.x, from.z) !== inHouse(x, z)) {
+      return [DOOR_SPOT, { x, z }]
+    }
+    return [{ x, z }]
+  }
+
+  let repairSig = ''
+  const repairMap: Record<string, boolean> = {}
 
   const update = (t: number, dt: number, state: CreatureState) => {
     const hour = state.hour ?? 12
@@ -430,7 +496,10 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     const horizonNight = new THREE.Color(0x15232c)
     const horizonDay = new THREE.Color(0x62777c)
     const top = topNight.clone().lerp(topDay, daylight)
-    const horizon = horizonNight.clone().lerp(horizonDay, daylight).lerp(new THREE.Color(0x7a5a45), dusk * 0.55)
+    const horizon = horizonNight
+      .clone()
+      .lerp(horizonDay, daylight)
+      .lerp(new THREE.Color(0x7a5a45), dusk * 0.55)
     skyUniforms.uTop.value.copy(top)
     skyUniforms.uHorizon.value.copy(horizon)
     fog.color.copy(horizon)
@@ -438,9 +507,9 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     // sun and moon
     const angle = ((hour - 6) / 12) * Math.PI
     sun.position.set(Math.cos(angle) * 8, Math.max(0.4, Math.sin(angle) * 9), 3.5)
-    sun.intensity = 0.9 + daylight * 2.1
+    sun.intensity = 1.1 + daylight * 2.8
     sun.color.setHex(dusk > 0.25 ? 0xffb27a : 0xffe6c6)
-    hemi.intensity = 1.0 + daylight * 0.7
+    hemi.intensity = 1.35 + daylight * 0.75
     moon.intensity = 1.5 * (1 - daylight)
 
     starMat.opacity = (1 - daylight) * 0.85
@@ -459,21 +528,77 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
       ;(bulb.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.25 + (1 - daylight) * 1.9
     }
 
+    // the house, as his file says it is
+    const repairs = state.house?.repairs ?? []
+    const sig = REPAIRS.map((r) => (repairs.find((x) => x.key === r.key)?.fixed ? '1' : '0')).join('')
+    if (sig !== repairSig) {
+      repairSig = sig
+      for (const r of REPAIRS) {
+        repairMap[r.key] = Boolean(repairs.find((x) => x.key === r.key)?.fixed)
+      }
+      house.apply(repairMap)
+    }
+    for (const light of house.lights) {
+      light.intensity = 0.4 + (1 - daylight) * 3.2
+    }
+
+    // when the camera is locked on and he is indoors, the shell of the house
+    // comes off, so the person can watch him in the room
+    const indoors = Boolean(state.indoors)
+    const wantShell = locked && indoors ? 0 : 1
+    wallFade = THREE.MathUtils.damp(wallFade, wantShell, 9, dt)
+    house.fadeWalls(wallFade)
+
     // Rivet
     robot.setState(state)
-    const target = standAt(state.place)
-    const camFacing = Math.atan2(camera.position.x - robot.group.position.x, camera.position.z - robot.group.position.z)
-    robot.update(t, dt, target, camFacing)
+    const place = placeOf(state.place)
+    const spot = state.spot ?? { x: place.pos[0], z: place.pos[2] }
+    if (!goal || Math.abs(goal.x - spot.x) > 0.001 || Math.abs(goal.z - spot.z) > 0.001) {
+      goal = { x: spot.x, z: spot.z }
+      waypoints = heldGoal(spot.x, spot.z)
+    }
 
-    // camera leans after him, gently
-    const follow = robot.group.position.clone().multiplyScalar(0.42)
-    focus.lerp(follow, 1 - Math.exp(-1.6 * dt))
-    camera.position.set(
-      camOffset.x + focus.x,
-      camOffset.y + Math.max(0, focus.y) * 0.35,
-      camOffset.z + focus.z,
+    let next = waypoints[0] ?? spot
+    if (waypoints.length > 1) {
+      const d = Math.hypot(next.x - robot.group.position.x, next.z - robot.group.position.z)
+      if (d < 0.14) {
+        waypoints.shift()
+        next = waypoints[0]
+      }
+    }
+    followTmp.set(next.x, footY(next.x, next.z), next.z)
+
+    const camFacing = Math.atan2(
+      camera.position.x - robot.group.position.x,
+      camera.position.z - robot.group.position.z,
     )
-    camera.lookAt(focus.x, 0.66 + Math.max(0, focus.y), focus.z)
+    robot.update(t, dt, followTmp, camFacing)
+
+    // camera: either the person roams, or it is locked on and carried along
+    if (locked) {
+      const tx = robot.group.position.x
+      const tz = robot.group.position.z
+      const ty = robot.group.position.y + 0.58
+      deltaTmp.set(tx, ty, tz).sub(controls.target).multiplyScalar(1 - Math.exp(-4.5 * dt))
+      controls.target.add(deltaTmp)
+      camera.position.add(deltaTmp)
+
+      dirTmp.subVectors(camera.position, controls.target)
+      const sphere = new THREE.Spherical().setFromVector3(dirTmp)
+      // the same bearing, but over the top of the walls when he is inside
+      const high = indoors ? 0.5 : Math.PI * 0.47
+      sphere.phi += (Math.min(sphere.phi, high) - sphere.phi) * (1 - Math.exp(-2.4 * dt))
+      sphere.radius = THREE.MathUtils.damp(sphere.radius, indoors ? 3.4 : wantDist, 1.8, dt)
+      camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sphere))
+    } else {
+      // keep the roaming eye near the island, and above the water
+      const before = controls.target.clone()
+      controls.target.x = THREE.MathUtils.clamp(controls.target.x, -5, 5)
+      controls.target.z = THREE.MathUtils.clamp(controls.target.z, -5, 5)
+      controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.15, 2.4)
+      camera.position.add(controls.target.clone().sub(before))
+    }
+    controls.update()
 
     renderer.render(scene, camera)
   }
@@ -482,14 +607,29 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.setSize(w, h, false)
     camera.aspect = w / h
+    // a phone held upright is a narrow window: open the lens so the house fits
+    camera.fov = camera.aspect < 0.8 ? 64 : 48
     camera.updateProjectionMatrix()
   }
 
   const dispose = () => {
+    controls.dispose()
     renderer.dispose()
     pmrem.dispose()
     env.texture.dispose()
   }
 
-  return { robot, camera, renderer, scene, update, resize, dispose }
+  return {
+    robot,
+    camera,
+    renderer,
+    scene,
+    controls,
+    update,
+    resize,
+    setLock,
+    isLocked: () => locked,
+    reset,
+    dispose,
+  }
 }
