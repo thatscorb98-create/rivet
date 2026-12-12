@@ -12,8 +12,9 @@ import {
   type GarmentKey,
   type Need,
   type PlanOutcome,
+  type Wish,
 } from '../../shared/types'
-import { actOf, onOffer, placeOf, type HouseView } from './manifest'
+import { actOf, onOffer, PLACES, placeOf, type HouseView } from './manifest'
 import { REPAIRS } from '../../shared/house'
 import { clean } from './prompt'
 
@@ -89,6 +90,10 @@ export type TickOutcome = {
   woke: boolean
   /** what the page says under the plan */
   planLine: string
+  /** the wish he finished this tick, if one */
+  wishDone?: Wish
+  /** the repair he finished this tick, if one */
+  repairFixed?: string
 }
 
 /** Time passes, whether or not anyone is watching. */
@@ -181,6 +186,15 @@ export function applyTick(stateIn: CreatureState, decision: Decision | null, now
     state.house = { repairs: REPAIRS.map((r) => ({ key: r.key, fixed: false, at: null })) }
   }
   if (!Array.isArray(state.finished)) state.finished = []
+  // a state file from before his own life still has to work
+  if (!Array.isArray(state.wishes)) state.wishes = []
+  if (!Array.isArray(state.journal)) state.journal = []
+  if (!Array.isArray(state.mail)) state.mail = []
+  if (!Array.isArray(state.mailSeen)) state.mailSeen = []
+  if (typeof state.nickname !== 'string') state.nickname = ''
+
+  let repairFixed: string | undefined
+  let wishDone: Wish | undefined
 
   /** He stands where the place says. The page reads this, not a guess. */
   const stand = (placeKey: string): void => {
@@ -298,11 +312,22 @@ export function applyTick(stateIn: CreatureState, decision: Decision | null, now
   state.lastAction = act.key
   state.lastResult = act.label
 
+  // the visiting move: he names the room, so he chooses where he stands
+  if (act.key === 'visit') {
+    const chosen = PLACES.find((p) => p.key === decision.room)
+    if (chosen) {
+      stand(chosen.key)
+      state.activity = `standing ${chosen.indoors ? 'in' : 'at'} ${chosen.name}`
+      state.lastResult = `walked to ${chosen.name}`
+    }
+  }
+
   // a house job that was still broken is now done, and it is written down
   if (act.repair) {
     const def = REPAIRS.find((r) => r.key === act.repair)
     const entry = state.house.repairs.find((r) => r.key === act.repair)
     if (entry && !entry.fixed) {
+      repairFixed = def ? def.name : act.repair
       entry.fixed = true
       entry.at = now.toISOString()
       state.memory.push({
@@ -342,6 +367,67 @@ export function applyTick(stateIn: CreatureState, decision: Decision | null, now
   applyPlan(state, decision, act.key, act.activity, now)
   state.memory = state.memory.slice(-12)
 
+  // his own life: his wishes, his goal for the day, his name, his journal
+  const at = now.toISOString()
+  const wishes = state.wishes ?? (state.wishes = [])
+
+  if (decision.wishDone) {
+    const finished = wishes.find((w) => w.id === decision.wishDone && !w.done)
+    if (finished) {
+      finished.done = true
+      finished.doneAt = at
+      finished.doneDay = state.day
+      wishDone = finished
+      state.finished = [
+        ...state.finished,
+        { at, text: `did a wish of his own: ${finished.text}` },
+      ].slice(-8)
+      state.memory.push({ at, kind: 'act', text: `finished a wish: ${finished.text}` })
+    }
+  }
+
+  if (decision.wish) {
+    const picked = wishes.find((w) => w.id === decision.wish && !w.done)
+    if (picked && !picked.picked) {
+      picked.picked = at
+      state.memory.push({ at, kind: 'plan', text: `took up a wish: ${picked.text}` })
+    }
+  }
+
+  // a wish or two of his own. Five open at a time is plenty.
+  for (const fresh of decision.wishes ?? []) {
+    if (wishes.filter((w) => !w.done).length >= 5) break
+    if (!fresh.text) continue
+    if (wishes.some((w) => w.text.toLowerCase() === fresh.text.toLowerCase())) continue
+    const next =
+      wishes.reduce((max, w) => Math.max(max, Number(w.id.replace(/\D/g, '')) || 0), 0) + 1
+    wishes.push({
+      id: `w${next}`,
+      at,
+      day: state.day,
+      text: fresh.text,
+      why: fresh.why,
+      done: false,
+    })
+  }
+
+  if (!(state.dayGoal && state.dayGoal.day === state.day) && decision.dayGoal) {
+    state.dayGoal = { day: state.day, text: decision.dayGoal, at }
+    state.memory.push({ at, kind: 'plan', text: `set himself a goal for the day: ${decision.dayGoal}` })
+  }
+
+  if (!state.nickname && decision.nickname) state.nickname = decision.nickname
+
+  state.journal = [
+    ...(state.journal ?? []),
+    {
+      at,
+      day: state.day,
+      block: state.plan?.goal ?? act.activity,
+      text: decision.because || act.label,
+    },
+  ].slice(-40)
+
   return {
     state,
     result: act.label,
@@ -349,6 +435,8 @@ export function applyTick(stateIn: CreatureState, decision: Decision | null, now
     slept: Boolean(act.sleeps),
     woke: false,
     planLine: state.plan ? state.plan.goal : '',
+    wishDone,
+    repairFixed,
   }
 }
 
