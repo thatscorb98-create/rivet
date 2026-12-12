@@ -1,6 +1,6 @@
 import './style.css'
 import * as THREE from 'three'
-import { NEEDS, WARDROBE, type CreatureState } from '../shared/types'
+import { NEEDS, NEED_LABELS, WARDROBE, type CreatureState, type Need } from '../shared/types'
 import { REPAIRS } from '../shared/house'
 import { PLACES } from '../scripts/mind/manifest'
 import { makeWorld } from './world'
@@ -42,16 +42,16 @@ const el = {
   planNote: $('plan-note'),
   bubble: $('bubble'),
   bubbleText: $('bubble-text'),
-  energy: $('bar-energy'),
-  mood: $('bar-mood'),
   needs: $('needs'),
   worn: $('worn'),
+  chips: $('chips'),
   houseCount: $('house-count'),
-  houseBar: $('bar-house'),
   houseToggle: $<HTMLButtonElement>('house-toggle'),
-  houseToggleText: $('house-toggle-text'),
   housePanel: $('house-panel'),
   nowLine: $('now-line'),
+  lastLine: $('last-line'),
+  blockLine: $('block-line'),
+  afterLine: $('after-line'),
   doneList: $('done-list'),
   repairList: $('repair-list'),
   composer: $<HTMLFormElement>('composer'),
@@ -141,7 +141,17 @@ const clockWords = (hour: number): string => {
 }
 
 const capital = (s: string): string => (s ? s[0].toUpperCase() + s.slice(1) : s)
+const asLine = (s: string): string => (s ? s[0].toLowerCase() + s.slice(1) : s)
 const pct = (n: number): string => `${Math.round(Math.min(1, Math.max(0, n)) * 100)}%`
+
+/** A colour for each want, so the bars read apart at a glance. */
+const CHIP_TINT: Record<Need, string> = {
+  rest: '#9b8cf0',
+  curiosity: '#e8a765',
+  company: '#e08a9b',
+  making: '#7fc79a',
+  quiet: '#8fb7d6',
+}
 
 const garmentName = (key: string): string => WARDROBE.find((g) => g.key === key)?.name ?? 'nothing'
 const placeName = (key: string): string => PLACES.find((p) => p.key === key)?.name ?? 'the island'
@@ -165,8 +175,6 @@ function render(): void {
   const s = state
   el.when.textContent = `day ${s.day} · ${clockWords(s.hour)} · ${s.sleeping ? 'asleep' : s.resting ? 'quiet' : 'awake'}`
   el.doing.textContent = `${capital(s.activity)}.`
-  el.energy.style.width = pct(s.energy)
-  el.mood.style.width = pct(s.mood)
 
   el.needs.replaceChildren(
     ...NEEDS.map((need) => {
@@ -250,7 +258,7 @@ function renderPlan(): void {
   }
 }
 
-/** The house and the work in it, all read from the state file. */
+/** The house, the work in it, and the standing record: all read from the file. */
 function renderWorld(): void {
   const s = state
   const repairs = s.house?.repairs ?? []
@@ -263,9 +271,28 @@ function renderWorld(): void {
   const carries = act.toLowerCase().includes(where.replace(/^the /, '').toLowerCase())
   el.nowLine.textContent = act ? (carries ? act : `${act} ${capital(where)}.`) : 'not recorded'
 
-  el.houseCount.textContent = repairs.length ? `${fixed} of ${repairs.length} done` : 'not recorded'
-  el.houseBar.style.width = repairs.length ? pct(fixed / repairs.length) : '0%'
-  el.houseToggleText.textContent = `the house${repairs.length ? ` · ${fixed}/${repairs.length}` : ''}`
+  // what he did last, as the world answered him
+  el.lastLine.textContent = s.lastResult
+    ? `Last thing · ${asLine(s.lastResult)}`
+    : 'Last thing · not recorded'
+
+  // what he means to do: the block in front of him, and the line after it
+  const plan = s.plan
+  if (!plan) {
+    el.blockLine.textContent = 'no block yet'
+    el.afterLine.textContent = 'After this · not recorded'
+  } else {
+    const left = Math.round((Date.parse(plan.endsAt) - Date.now()) / 60000)
+    const status =
+      plan.outcome !== 'running' ? plan.outcome : left > 0 ? `${left} min left` : 'time is up'
+    el.blockLine.textContent = `“${plan.goal}” · ${status}`
+    el.afterLine.textContent = plan.after
+      ? `After this · ${asLine(plan.after)}`
+      : 'After this · not recorded'
+  }
+
+  el.houseCount.textContent = repairs.length ? `${fixed}/${repairs.length}` : ''
+  renderChips()
 
   el.repairList.replaceChildren(
     ...REPAIRS.map((def) => {
@@ -305,6 +332,41 @@ function renderWorld(): void {
       }),
     )
   }
+}
+
+/** Charge, mood and the two loudest wants, in plain words with their numbers. */
+function renderChips(): void {
+  const s = state
+  const loudest = [...NEEDS].sort((a, b) => s.needs[b] - s.needs[a]).slice(0, 2)
+  const chips = [
+    { name: 'charge', value: s.energy, tint: '#e8a765' },
+    { name: 'mood', value: s.mood, tint: '#7fc79a' },
+    ...loudest.map((n) => ({ name: NEED_LABELS[n], value: s.needs[n], tint: CHIP_TINT[n] })),
+  ]
+
+  el.chips.replaceChildren(
+    ...chips.map((c) => {
+      const wrap = document.createElement('div')
+      wrap.className = 'chip'
+      const top = document.createElement('div')
+      top.className = 'chip-top'
+      const name = document.createElement('span')
+      name.className = 'chip-name'
+      name.textContent = c.name
+      const value = document.createElement('span')
+      value.className = 'chip-value'
+      value.textContent = String(Math.round(Math.min(1, Math.max(0, c.value)) * 100))
+      top.append(name, value)
+      const bar = document.createElement('div')
+      bar.className = 'chip-bar'
+      const fill = document.createElement('i')
+      fill.style.setProperty('--chip', c.tint)
+      fill.style.width = pct(c.value)
+      bar.append(fill)
+      wrap.append(top, bar)
+      return wrap
+    }),
+  )
 }
 
 /** A countdown that breathes: it moves every second, and waits when it runs out. */
