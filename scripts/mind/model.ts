@@ -71,19 +71,21 @@ async function callModel(
   user: string,
   kind: Exclude<Kind, 'big'>,
 ): Promise<{ text: string | null; error: string | null }> {
-  const body = {
-    model,
-    messages: [
-      { role: 'system', content: system },
-      { role: 'user', content: user },
-    ],
-    temperature: kind === 'draw' ? 0.8 : kind === 'decision' ? 0.85 : 0.9,
-    // no top_p: some models pin it and answer 400 if it is sent
-    max_tokens: kind === 'decision' ? 500 : kind === 'draw' ? 400 : 220,
-    stream: false,
-  }
+  let maxTokens = kind === 'decision' ? 700 : kind === 'draw' ? 400 : 220
 
   for (let attempt = 1; attempt <= 2; attempt++) {
+    const body = {
+      model,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ],
+      temperature: kind === 'draw' ? 0.8 : kind === 'decision' ? 0.85 : 0.9,
+      // no top_p: some models pin it and answer 400 if it is sent
+      max_tokens: maxTokens,
+      stream: false,
+    }
+
     try {
       const res = await fetch(ENDPOINT, {
         method: 'POST',
@@ -119,6 +121,12 @@ async function callModel(
       // some models answer with reasoning only. That is not a line he said.
       if (!text) {
         const reasoning = Boolean(choice?.message?.reasoning_content?.trim())
+        // a reasoning model spent the whole budget thinking. Give it room.
+        if (reasoning && attempt === 1) {
+          console.log(`::warning::${model} reasoned but gave no answer. Asking again with more room.`)
+          maxTokens = Math.min(maxTokens * 3, 2400)
+          continue
+        }
         console.log(
           `::warning::${model} returned no content${reasoning ? ' (reasoning only)' : ''}. Nothing is taken from it.`,
         )
