@@ -52,6 +52,8 @@ export type LoopOut = {
   decisions: number
   /** seconds of the block that really happened */
   covered: number
+  /** how many model calls this block used. Never more than one */
+  calls: number
   stopped: 'full' | 'budget' | 'invalid' | 'no-model' | 'nowhere'
   /** the last world answer, for the critic and the judge */
   last: ActionResult | null
@@ -86,6 +88,76 @@ function event(state: CreatureState, kind: EventKind, text: string, extra: Parti
   state.events = [...(state.events ?? []), { at, kind, text: text.replace(/\s+/g, ' ').slice(0, 240), ...extra }].slice(
     -MAX_EVENTS,
   )
+}
+
+/**
+ * One event, unless it says exactly what the last one of its kind said.
+ *
+ * A block that stood still used to write "my eyes trace the reeds" four times in
+ * a row, and the page showed it four times. The same words, twice running, are
+ * not news: the second one is dropped.
+ */
+function eventOnce(state: CreatureState, kind: EventKind, text: string): void {
+  const line = text.replace(/\s+/g, ' ')
+  const events = state.events ?? []
+  for (let i = events.length - 1; i >= 0; i--) {
+    if (events[i].kind !== kind) continue
+    if (events[i].text === line) return
+    break
+  }
+  event(state, kind, line)
+}
+
+/**
+ * The actions that are only a move: no work in them, no model needed.
+ *
+ * When the thing he is about to do is one of these and nobody is waiting on him,
+ * the whole block runs without asking a model at all. Walking across your own
+ * yard does not cost a call.
+ */
+const PLAIN_MOVES = new Set<ActionName>(['walk', 'follow', 'sit', 'look', 'lap'])
+
+/**
+ * The next thing to do, chosen from the world only: no model, no invented words.
+ *
+ * The order is the world's own: the person's waiting request first, then a thing
+ * he has never tried, then the thing he has done least recently, then the first
+ * offer. Every word comes from the offer, so a line is always tied to the act.
+ */
+function chooseLocal(state: CreatureState, can: Offer[]): Offer {
+  const ask = workOf(state)[0]
+  if (ask) {
+    const obey = can.find((o) => o.name === 'obey')
+    if (obey) return obey
+  }
+  const tried = new Set((state.tries ?? []).map((t) => t.action))
+  const fresh = can.find((o) => !tried.has(o.name))
+  if (fresh) return fresh
+  const recent = (state.decisions ?? []).slice(-8).map((d) => d.action)
+  const lastAt = (name: string): number => recent.lastIndexOf(name)
+  return [...can].sort((a, b) => lastAt(a.name) - lastAt(b.name))[0] ?? can[0]
+}
+
+/** One act from an offer, in the world's own words. Used when there is no call. */
+function localChosen(offer: Offer, state: CreatureState): Chosen {
+  // never the same words twice running: the offer's longer line says the same
+  // true thing in other words
+  const say = offer.label === state.lastLine ? offer.line.trim() : offer.label
+  return {
+    consider: '',
+    notice: '',
+    interest: '',
+    action: offer.name,
+    params: {},
+    doing: offer.label,
+    because: '',
+    say,
+    think: '',
+    next: '',
+    intention: 'keep',
+    task: null,
+    pace: null,
+  }
 }
 
 /**
@@ -156,6 +228,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
 
   let covered = 0
   let decisions = 0
+  /** how many model calls this block has used. The rule is one, at the most */
+  let modelCalls = 0
+  /**
+   * True when this block opened as a plain move. Such a block never asks a
+   * model, not even for the act after the walk: the whole block is travel.
+   */
+  let blockMove: boolean | null = null
   let last: ActionResult | null = null
   let stopped: LoopOut['stopped'] = 'budget'
   let why = 'the wall-clock budget ran out'
@@ -206,99 +285,119 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       break
     }
 
+    // The world decides first whether this block is worth a model at all. A
+    // plain move — a walk, a sit, a look, a lap — is not: the offers already say
+    // what the yard will do, and the words come from them. That is the whole of
+    // the rule: one call for a block, none for a block that is only a move.
+    const local = chooseLocal(state, can)
+    if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
+    const plainBlock = blockMove
+
     const observation = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
     const ifNull = previousNote ? `\n\nThe block before this one ended like this: ${previousNote}` : ''
     const system = decisionSystem(view, can)
-    event(state, 'observe', headOf(observation.text))
-    event(state, 'recall', memoryOf(observation.recall))
+    // a line the last one already said is not written again
+    eventOnce(state, 'observe', headOf(observation.text))
+    eventOnce(state, 'recall', memoryOf(observation.recall))
 
     args.log(`observe: ${observation.text.split('\n').slice(0, 3).join(' / ').slice(0, 300)}`)
 
-    const pick = await decide({ system, observation: observation.text + ifNull, can, cannot, view })
-    for (const call of pick.calls) {
-      soul.runs.tokensIn += call.tokens?.in ?? 0
-      soul.runs.tokensOut += call.tokens?.out ?? 0
-      if (call.model) soul.runs.lastModel = call.model
-      event(
-        state,
-        'model',
-        `asked ${call.model ?? 'a model'} (${call.ms} ms, ${(call.tokens?.in ?? 0) + (call.tokens?.out ?? 0)} tokens)`,
-        { model: call.model ?? undefined, ms: call.ms, tokens: (call.tokens?.in ?? 0) + (call.tokens?.out ?? 0) },
-      )
-    }
-    // the real exchange, with any key taken out of it: this is what the page
-    // shows when the person opens the last thing he was asked
-    const lastCall: LastCall = {
-      at: new Date().toISOString(),
-      model: pick.calls[pick.calls.length - 1]?.model ?? null,
-      ms: pick.calls.reduce((n, c) => n + c.ms, 0),
-      tokens: pick.calls.reduce((n, c) => n + (c.tokens?.in ?? 0) + (c.tokens?.out ?? 0), 0),
-      request: redact(`${system}\n\n---\n\n${observation.text}`),
-      response: redact(pick.raw ?? '(no answer)'),
-    }
-    state.lastCall = lastCall
-    state.calls = [...(state.calls ?? []), lastCall].slice(-KEEP_CALLS)
+    let chosenNow: Chosen | null = null
+    if (modelCalls === 0 && !plainBlock) {
+      // the one call of this block
+      modelCalls += 1
+      const pick = await decide({ system, observation: observation.text + ifNull, can, cannot, view })
+      // count what was really spent: decide() re-asks once when the answer cannot
+      // be used, and that second ask is a call like any other
+      modelCalls += Math.max(1, pick.calls.length) - 1
+      for (const call of pick.calls) {
+        soul.runs.tokensIn += call.tokens?.in ?? 0
+        soul.runs.tokensOut += call.tokens?.out ?? 0
+        if (call.model) soul.runs.lastModel = call.model
+        event(
+          state,
+          'model',
+          `asked ${call.model ?? 'a model'} (${call.ms} ms, ${(call.tokens?.in ?? 0) + (call.tokens?.out ?? 0)} tokens)`,
+          { model: call.model ?? undefined, ms: call.ms, tokens: (call.tokens?.in ?? 0) + (call.tokens?.out ?? 0) },
+        )
+      }
+      // the real exchange, with any key taken out of it: this is what the page
+      // shows when the person opens the last thing he was asked
+      const lastCall: LastCall = {
+        at: new Date().toISOString(),
+        model: pick.calls[pick.calls.length - 1]?.model ?? null,
+        ms: pick.calls.reduce((n, c) => n + c.ms, 0),
+        tokens: pick.calls.reduce((n, c) => n + (c.tokens?.in ?? 0) + (c.tokens?.out ?? 0), 0),
+        request: redact(`${system}\n\n---\n\n${observation.text}`),
+        response: redact(pick.raw ?? '(no answer)'),
+      }
+      state.lastCall = lastCall
+      state.calls = [...(state.calls ?? []), lastCall].slice(-KEEP_CALLS)
+      chosenNow = pick.chosen
 
-    // A request of the person's is never left waiting on a quiet model. When the
-    // answer cannot be used and his request is still open, the yard does it and
-    // the request is closed, with or without a line from him.
-    let chosenNow: Chosen | null = pick.chosen
-    if (!chosenNow) {
-      const ask = workOf(state)[0]
-      if (ask) {
-        const read = readWork(ask.text)
-        chosenNow = {
-          consider: '',
-          notice: '',
-          interest: '',
-          action: 'obey',
-          params: {},
-          doing: read ? read.what : 'doing what he asked',
-          because: 'he asked for it',
-          say: '',
-          think: '',
-          next: '',
-          intention: 'keep',
-          task: null,
-          pace: null,
+      // A request of the person's is never left waiting on a quiet model. When
+      // the answer cannot be used and his request is still open, the yard does
+      // it and the request is closed, with or without a line from him.
+      if (!chosenNow) {
+        const ask = workOf(state)[0]
+        if (ask) {
+          const read = readWork(ask.text)
+          chosenNow = {
+            consider: '',
+            notice: '',
+            interest: '',
+            action: 'obey',
+            params: {},
+            doing: read ? read.what : 'doing what he asked',
+            because: 'he asked for it',
+            say: '',
+            think: '',
+            next: '',
+            intention: 'keep',
+            task: null,
+            pace: null,
+          }
+          event(state, 'decide', `obey: the person's request is waiting, and the model gave no usable answer`)
         }
-        event(state, 'decide', `obey: the person's request is waiting, and the model gave no usable answer`)
       }
-    }
 
-    if (!chosenNow) {
-      const noWords = pick.calls.every((c) => !c.text)
-      why = pick.why ?? 'no usable answer'
-      strikes += 1
-      // a failed decision is remembered as a failure, so the next observation
-      // carries it and he does not try the same unusable thing again
-      state.decisions = [
-        ...(state.decisions ?? []),
-        {
-          at: new Date().toISOString(),
-          consider: '',
-          notice: '',
-          interest: '',
-          action: 'nothing',
-          params: {},
-          because: '',
-          say: '',
-          think: '',
-          next: '',
-          ok: false,
-          result: why.slice(0, 160),
-          secs: 0,
-          model: state.lastCall?.model ?? null,
-        },
-      ].slice(-MAX_DECISIONS)
-      event(state, 'error', `no decision: ${why}`)
-      args.log(`no decision: ${why}`)
-      args.checkpoint()
-      if (noWords || strikes >= 2) {
-        stopped = noWords ? 'no-model' : 'invalid'
-        break
+      if (!chosenNow) {
+        const noWords = pick.calls.every((c) => !c.text)
+        why = pick.why ?? 'no usable answer'
+        strikes += 1
+        // a failed decision is remembered as a failure, so the next observation
+        // carries it and he does not try the same unusable thing again
+        state.decisions = [
+          ...(state.decisions ?? []),
+          {
+            at: new Date().toISOString(),
+            consider: '',
+            notice: '',
+            interest: '',
+            action: 'nothing',
+            params: {},
+            because: '',
+            say: '',
+            think: '',
+            next: '',
+            ok: false,
+            result: why.slice(0, 160),
+            secs: 0,
+            model: state.lastCall?.model ?? null,
+          },
+        ].slice(-MAX_DECISIONS)
+        event(state, 'error', `no decision: ${why}`)
+        args.log(`no decision: ${why}`)
+        if (noWords || strikes >= 2) {
+          stopped = noWords ? 'no-model' : 'invalid'
+          break
+        }
+        continue
       }
-      continue
+    } else {
+      // no call: the yard's own pick, said in the yard's own words
+      chosenNow = localChosen(local, state)
+      event(state, 'decide', `${chosenNow.action}: no model call, the yard offered it`)
     }
     strikes = 0
 
@@ -339,15 +438,33 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     decisions += 1
     plan.decided = decisions
 
+    // one line, and never the same one twice running: his words stay tied to
+    // the thing he is really doing
+    const say = chosen.say === state.lastLine ? offer.label : chosen.say
+    if (say) state.lastLine = say
+
     // what he said and what he thought, kept apart
-    state.thought = chosen.say
+    state.thought = say
     state.thoughtAt = result.timestamp
     state.thoughts = [
       ...(state.thoughts ?? []),
-      { at: result.timestamp, day: state.day, kind: 'thought' as const, text: chosen.say },
+      { at: result.timestamp, day: state.day, kind: 'thought' as const, text: say },
     ].slice(-12)
     // and the thought itself, in his own words, in the log the next block reads
-    keepThought(state, result.timestamp, chosen.think || chosen.say)
+    keepThought(state, result.timestamp, chosen.think || say)
+
+    // His bulletin: one line of his own, in his own words, every time he does
+    // something, so the person can read where his mind is going. Every line is
+    // kept and the page shows the newest few. A line already on top is not put
+    // up twice.
+    const bulletin = (chosen.think || say || '').replace(/\s+/g, ' ').trim()
+    if (bulletin) {
+      const board = state.board ?? []
+      const top = board[board.length - 1]
+      if (!top || top.text.toLowerCase() !== bulletin.toLowerCase()) {
+        state.board = [...board, { at: result.timestamp, text: bulletin.slice(0, 200), read: false }]
+      }
+    }
 
     // the intention: kept, moved on, or dropped for something else
     if (!intention || chosen.intention === 'change') {
@@ -378,7 +495,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       action: chosen.action,
       params: chosen.params,
       because: chosen.because,
-      say: chosen.say,
+      say,
       think: chosen.think,
       next: chosen.next,
       ok: result.success,
@@ -420,7 +537,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
             joy: out(f?.joy ?? state.mood),
             calm: out(f?.calm),
           },
-          said: chosen.say ? chosen.say.slice(0, 120) : undefined,
+          said: say ? say.slice(0, 120) : undefined,
         },
       ].slice(-40)
     }
@@ -454,5 +571,5 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   state.lastTick = new Date().toISOString()
   event(state, 'worker', `the block closed: ${summary}`)
 
-  return { decisions, covered, stopped, last, why }
+  return { decisions, covered, calls: modelCalls, stopped, last, why }
 }

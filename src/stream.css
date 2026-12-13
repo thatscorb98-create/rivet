@@ -1,205 +1,16 @@
-/* ---- what is happening: the real steps of the loop ---------------------- */
+/* ---- the worker line, and a tap on a thing ------------------------------ */
 
+/* Small and quiet: it sits under his activity strip and says only how long
+   since his loop last ran. Green while the loop runs, amber when it stops. */
 .worker {
-  margin: 6px 0 0;
-  font: 12px/1.4 ui-sans-serif, system-ui, sans-serif;
+  margin: 2px 0 0;
+  font: 11px/1.35 ui-sans-serif, system-ui, sans-serif;
   letter-spacing: 0.01em;
-  color: #8a959a;
+  color: #7d878c;
+  opacity: 0.85;
 }
 .worker.live { color: #7fb489; }
 .worker.off { color: #d9a05e; }
-
-.streamBox { margin-top: 18px; }
-ul.stream {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 6px;
-}
-ul.stream li.ev {
-  display: grid;
-  grid-template-columns: 42px 74px 1fr;
-  gap: 8px;
-  align-items: baseline;
-  padding-bottom: 6px;
-  border-bottom: 1px solid #1b2428;
-  font: 12px/1.45 ui-sans-serif, system-ui, sans-serif;
-  color: #cfd6d3;
-}
-ul.stream li.ev .evWhen { color: #6f7a80; font-variant-numeric: tabular-nums; }
-ul.stream li.ev .evKind { color: #e8a765; }
-ul.stream li.ev.result .evKind { color: #7fb489; }
-ul.stream li.ev.error .evKind { color: #c46a5a; }
-ul.stream li.none { color: #6f7a80; font: 12px/1.4 ui-sans-serif, system-ui, sans-serif; }
-
-.call { margin-top: 14px; font: 12px/1.45 ui-sans-serif, system-ui, sans-serif; color: #9aa5a8; }
-.call summary { cursor: pointer; color: #cfd6d3; }
-.callList { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
-.callList button {
-  font: 11px/1.2 ui-sans-serif, system-ui, sans-serif;
-  color: #9aa5a8;
-  background: #0c1114;
-  border: 1px solid #1b2428;
-  border-radius: 999px;
-  padding: 4px 9px;
-  cursor: pointer;
-}
-.callList button.on { color: #0c1114; background: #cfd6d3; border-color: #cfd6d3; }
-.call pre {
-  white-space: pre-wrap;
-  word-break: break-word;
-  max-height: 220px;
-  overflow: auto;
-  margin: 8px 0 0;
-  padding: 8px 10px;
-  border: 1px solid #1b2428;
-  border-radius: 8px;
-  background: #0c1114;
-  color: #b9c2c2;
-}
-
-/* ---- what he wished for ------------------------------------------------ */
-
-.wishBox { margin-top: 14px; }
-ul.tight li.wish { display: flex; gap: 8px; align-items: baseline; }
-ul.tight li.wish em { font-style: normal; color: #8a959a; font-size: 11px; letter-spacing: 0.04em; }
-ul.tight li.wish.built em { color: #7fb489; }
-ul.tight li.wish.approved em { color: #e8a765; }
-
-/* ---- the brain ring, over the yard ------------------------------------- */
-
-.brainBtn {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  appearance: none;
-  border: 1px solid var(--line);
-  background: rgba(10, 14, 17, 0.62);
-  color: var(--ink);
-  font: inherit;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 5px 11px 5px 6px;
-  border-radius: 999px;
-  backdrop-filter: blur(8px);
-  min-height: 30px;
-}
-
-.brainBtn canvas {
-  display: block;
-  width: 24px;
-  height: 24px;
-}
-
-.brainBtn[aria-expanded='true'] {
-  border-color: rgba(232, 167, 101, 0.6);
-  color: #f0c79b;
-}
-
-.brain {
-  position: absolute;
-  /* the camera buttons keep their corner, and stay usable while this is open */
-  inset: 44px 8px 128px;
-  z-index: 5;
-  display: none;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgba(10, 14, 17, 0.66);
-  backdrop-filter: blur(10px);
-  color: var(--ink);
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-.brain.open {
-  display: flex;
-}
-
-.brainTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.brainName {
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #9aa5a8;
-}
-
-.brainClose {
-  appearance: none;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 6px 10px;
-  border-radius: 999px;
-}
-
-#brainRing {
-  display: block;
-  width: 100%;
-  height: 176px;
-  flex: none;
-}
-
-.brainVals {
-  margin: 0;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 6px;
-  font: 12px/1.35 ui-sans-serif, system-ui, sans-serif;
-}
-
-.brainVals > div {
-  display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
-  gap: 8px;
-  align-items: baseline;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  padding-top: 5px;
-}
-
-.brainVals dt {
-  color: #8a959a;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.brainVals dd {
-  margin: 0;
-  color: #dfe6e3;
-  overflow-wrap: anywhere;
-}
-
-.brainVals dd.hot {
-  color: #e8a765;
-}
-
-.brainCall {
-  margin: 0;
-  font: 11px/1.4 ui-sans-serif, system-ui, sans-serif;
-  color: #8a959a;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  padding-top: 6px;
-  overflow-wrap: anywhere;
-}
 
 /* ---- a tap on a thing: a small inside view over the yard ---------------- */
 
@@ -275,4 +86,18 @@ ul.tight li.wish.approved em { color: #e8a765; }
   margin: 0;
   font: 11px/1.4 ui-sans-serif, system-ui, sans-serif;
   color: #6f7a80;
+}
+
+/* The close button of the inside card. */
+.insideClose {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 6px 10px;
+  border-radius: 999px;
 }

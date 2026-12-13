@@ -92,3 +92,70 @@ export const movableThings = (): YardThing[] => THINGS.filter((t) => (MOVABLE as
 
 export const movableNamed = (name: string): YardThing | undefined =>
   movableThings().find((t) => t.name.toLowerCase() === name.toLowerCase())
+
+/**
+ * The places a small thing can be stood in. A thing needs ground to stand on,
+ * and the four work props are not ground.
+ */
+export const STAND_PLACES = ['garden', 'path', 'house', 'fence', 'pond', 'stones', 'reeds', 'tree'] as const
+
+export type StandPlace = (typeof STAND_PLACES)[number]
+
+/** A small thing he can make and stand in the yard himself. */
+export type Addable = {
+  /** what he calls it: 'a pale stone' */
+  name: string
+  /** the shape the page builds for it */
+  kind: 'stone' | 'reed' | 'pot' | 'post' | 'flower'
+  /** one short line, for the prompt and for the tap card */
+  note: string
+  /** how tall it stands, in world units */
+  size: number
+}
+
+/**
+ * What he may add. Every one of them is a real shape the page can build, so an
+ * addition is drawn and not only written down.
+ */
+export const ADDABLE: Addable[] = [
+  { name: 'a pale stone', kind: 'stone', note: 'pale, round, cool in the morning', size: 0.22 },
+  { name: 'a bundle of reeds', kind: 'reed', note: 'cut and tied, standing upright', size: 0.55 },
+  { name: 'a small clay pot', kind: 'pot', note: 'unglazed, one thumbprint in the rim', size: 0.2 },
+  { name: 'a short post', kind: 'post', note: 'sawn flat on top, driven into the ground', size: 0.62 },
+  { name: 'a clump of flowers', kind: 'flower', note: 'yellow and rust, small heads on tall stems', size: 0.34 },
+]
+
+export const addableNamed = (name: string): Addable | undefined =>
+  ADDABLE.find((a) => a.name.toLowerCase() === name.trim().toLowerCase()) ??
+  ADDABLE.find((a) => name.trim().toLowerCase().includes(a.name.replace(/^a /, '').toLowerCase()))
+
+/** The colours he may repaint a thing in. The page has the same list. */
+export const PAINT_COLORS = [
+  { name: 'chalk white', hex: '#d9d2c5' },
+  { name: 'moss green', hex: '#6f9c5f' },
+  { name: 'rust red', hex: '#a9583f' },
+  { name: 'deep blue', hex: '#3f5f8a' },
+  { name: 'warm yellow', hex: '#d9a441' },
+  { name: 'slate grey', hex: '#6f7b82' },
+] as const
+
+export const colorNamed = (name: string): (typeof PAINT_COLORS)[number] | undefined =>
+  PAINT_COLORS.find((c) => c.name.toLowerCase() === name.trim().toLowerCase())
+
+/**
+ * The things in the yard he may take away: the loose clutter, never a build, a
+ * work prop, the sky, the light or a living animal.
+ */
+export const REMOVABLE = [
+  'the grass tufts',
+  'the flowers by the path',
+  'the loose stones',
+  'the clay pot',
+  'the stack of boards',
+] as const
+
+export const removableThings = (): YardThing[] =>
+  THINGS.filter((t) => (REMOVABLE as readonly string[]).includes(t.name))
+
+export const removableNamed = (name: string): YardThing | undefined =>
+  removableThings().find((t) => t.name.toLowerCase() === name.trim().toLowerCase())

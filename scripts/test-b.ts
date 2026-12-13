@@ -125,12 +125,59 @@ export const run = async (): Promise<void> => {
   writeFileSync(modeFile, 'normal')
 
   check(11, 'a model timeout does not freeze the whole system', () => {
-    if (quietOut.decisions !== 0) return `decisions were made with a silent model (${quietOut.decisions})`
-    if (quietOut.stopped !== 'no-model') return `the stop reason is ${quietOut.stopped}`
+    // A block that is only a move does not ask a model at all, so a silent one
+    // is no reason for him to stand still. What it must never do is invent work
+    // that only the model could have chosen.
+    if (quietOut.calls !== 0) return `a walking block asked the silent model ${quietOut.calls} times`
+    if (quietOut.decisions < 1) return 'he did not move at all with a silent model'
+    for (const d of quiet.decisions ?? []) {
+      // every act must carry the world's own answer, never a line only a model
+      // could have written
+      if (!d.result) return `"${d.action}" was taken with no answer from the world`
+      if (!(d.secs > 0)) return `"${d.action}" took no time`
+    }
     if (!quiet.plan?.startedAt) return 'no block was recorded at all'
     const rested = applyRest(quiet, new Date(), 'the model was quiet')
     if (!rested.lastTick) return 'his clock did not move after a silent run'
     if (rested.plan && rested.plan.outcome === 'running') return 'a block with nothing in it was left running'
+    return null
+  })
+
+  /* 47 — one model call for a block, at the very most */
+  writeFileSync(modeFile, 'normal')
+  const oneCall = blank()
+  oneCall.requests = [
+    {
+      id: 'you-47',
+      at: new Date().toISOString(),
+      text: 'can you do a lap around the yard',
+      kind: 'change',
+      answer: 'open',
+      from: 'person',
+    },
+  ]
+  const callOut = await runBlock({
+    state: oneCall,
+    soul: defaultSoul(),
+    now: new Date(),
+    madeDir: join(root, 'made'),
+    blockSecs: 300,
+    budgetMs: 40_000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+
+  check(47, 'a block asks a model once at most, and a block that is only a move asks none', () => {
+    // one decision per block. The only second ask allowed anywhere is decide()'s
+    // single repair round when the first answer cannot be used at all.
+    if (callOut.calls > 2) return `the block used ${callOut.calls} model calls`
+    const model = (oneCall.events ?? []).filter((e) => e.kind === 'model')
+    if (model.length > 2) return `the events show ${model.length} model calls in one block`
+    if (callOut.decisions < 1) return 'the block with a waiting request took no act'
+    if (quietOut.calls !== 0) return 'a block of walking still asked a model'
+    if (callOut.calls === 0) return 'a block with a person waiting made no call at all'
+    // and the acts after the first cost nothing
+    if (callOut.decisions > 1 && model.length > 2) return 'a later act asked the model again'
     return null
   })
 

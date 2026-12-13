@@ -10,8 +10,7 @@ import { spotOf, type Made, type Spot } from '../shared/zoo'
 import { sendSignal } from './signals'
 import { BUILDS } from '../shared/mind'
 import { BUILT_AT, makeBuild } from './built'
-
-const STATE_URL = 'https://raw.githubusercontent.com/thatscorb98-create/rivet/main/state/creature.json'
+import { onLive } from './mind-view'
 
 /** The parts of his file that the page reads and older files may not have. */
 type Soul = {
@@ -80,17 +79,6 @@ const madeList = (s: Live | null): Made[] => (s?.made ?? []).slice(-40)
 const newest = (s: Live | null, kind: Made['kind']): Made | undefined =>
   [...madeList(s)].reverse().find((m) => m.kind === kind)
 
-async function loadState(): Promise<Live | null> {
-  const q = new URLSearchParams(location.search).get('state')
-  const url = q || `${STATE_URL}?t=${Date.now()}`
-  try {
-    const res = await fetch(url, { cache: 'no-store' })
-    if (!res.ok) return null
-    return (await res.json()) as Live
-  } catch {
-    return null
-  }
-}
 
 const feels: Feeling[] = ['fullness', 'energy', 'wonder', 'joy', 'calm']
 const ago = (iso?: string | null): string => {
@@ -507,7 +495,15 @@ export async function startEnclosure(): Promise<void> {
 
   let liveHour = 12
 
-  function paintDom() {
+  /**
+   * The clock and the activity strip, and nothing else.
+   *
+   * These are the only words on the page that move while his file sits still, so
+   * they are the only words written once a second. Every write goes through
+   * `set`, which returns at once when the text is already right, so a second in
+   * which nothing changed costs one string compare per line and no layout.
+   */
+  function paintClock() {
     const s = state
     if (!s) return
     // the clock runs in real time. His file is written every five minutes, so
@@ -530,6 +526,19 @@ export async function startEnclosure(): Promise<void> {
     set('thoughtText', s.thought || 'nothing said yet')
     set('thoughtAge', ago(s.thoughtAt))
     set('line', `Rivet is at ${now.spot.label}, ${now.act?.do || s.activity || 'looking around'}`)
+  }
+
+  /**
+   * Everything else on the page: the bulletin, the gallery, the requests.
+   *
+   * This runs when his file really changed, never on a timer, so a poll that
+   * brought the same file draws nothing at all.
+   */
+  function paintDom() {
+    const s = state
+    if (!s) return
+    const now = actNow(Date.now())
+    paintClock()
     set('blockGoal', s.plan?.goal || 'between things')
     const end = s.plan ? Date.parse(s.plan.endsAt) : 0
     const secs = end ? Math.max(0, Math.round((end - Date.now()) / 1000)) : 0
@@ -658,9 +667,8 @@ export async function startEnclosure(): Promise<void> {
   }
 
   let placed = false
-  const read = async () => {
-    const next = await loadState()
-    if (!next) return
+  /** His file, applied once each time it really changes. One reader for the page. */
+  const apply = (next: Live) => {
     state = next
     // the first look puts him where the block says he is, so a refresh does not
     // show him walking up from the middle of the yard
@@ -680,9 +688,8 @@ export async function startEnclosure(): Promise<void> {
     paintDom()
     if (inside) paintInside()
   }
-  await read()
-  setInterval(read, 20_000)
-  setInterval(paintDom, 1_000)
+  onLive(apply)
+  setInterval(paintClock, 1_000)
 
   const clock = new THREE.Clock()
   let lastIndex = -2
@@ -945,11 +952,46 @@ export async function startEnclosure(): Promise<void> {
     else closeInside()
   })
 
+  /* ------------------------------------------------------------- the frame ---- */
+
+  /**
+   * One step of the world, always the same length, whatever the screen does.
+   *
+   * The old loop moved him by whatever the frame gap was, capped at 50 ms, so a
+   * slow phone walked him at half speed. Now the time is collected and spent in
+   * whole steps of 1/60 s. Five steps is the cap for one frame, so a long stall
+   * is dropped instead of jumping.
+   */
+  const STEP = 1 / 60
+  let behind = 0
+  let t = 0
+  let realDt = 0
+  const headQuat = new THREE.Quaternion()
+  const bodyQuat = new THREE.Quaternion()
+  const upNow = new THREE.Vector3()
+  const faceNow = new THREE.Vector3()
+  const bodyFwd = new THREE.Vector3()
+  const WORLD_UP = new THREE.Vector3(0, 1, 0)
+  const HEAD_FWD = new THREE.Vector3(0, 0, 1)
+  /** the act, read again four times a second instead of every frame */
+  let actCached = actNow(Date.now())
+  let actReadAt = Date.now()
+  /** one object, written in place, so the head check allocates nothing */
+  const headProbe: Record<string, number> = {}
+
+  /** how long the script of one frame really takes, smoothed. Not drawn. */
+  let costMs = 0
+
   const loop = () => {
-    const dt = Math.min(0.05, clock.getDelta())
-    const t = clock.elapsedTime
+    const costFrom = performance.now()
+    realDt = Math.min(0.25, clock.getDelta())
     const now = Date.now()
-    const current = actNow(now)
+    behind += realDt
+    if (now - actReadAt > 250) {
+      actReadAt = now
+      actCached = actNow(now)
+    }
+    const current = actCached
     const spot: Spot = current.spot
     const p = bot.group.position
     const step = walker.next(p.x, p.z, spot)
@@ -959,7 +1001,18 @@ export async function startEnclosure(): Promise<void> {
       faceIndex = current.index
       faceHeld = faceFor(current)
     }
-    bot.update(t, dt, target, faceHeld, viewer)
+    bot.setWorking(Boolean(current.act))
+    // his body does the act: sitting, painting, writing, reaching for the board
+    bot.setPose(current.act?.anim || 'walk', current.act?.tool || '')
+    let ran = 0
+    while (behind >= STEP && ran < 5) {
+      t += STEP
+      bot.update(t, STEP, target, faceHeld, viewer)
+      yard.animate(t, STEP)
+      behind -= STEP
+      ran += 1
+    }
+    if (ran === 5) behind = 0
     rig.follow(p.x, p.z)
     // a small reading of what his body really did this frame, for a check of the
     // motion on a real page. It is not drawn anywhere.
@@ -972,7 +1025,30 @@ export async function startEnclosure(): Promise<void> {
       face: Math.round((bot.group.rotation.y * 180) / Math.PI * 10) / 10,
       place: spot.key,
       act: current.index,
+      cost: Math.round(costMs * 100) / 100,
     }
+
+    // The head, read from the world: its up axis, the way its face points, and
+    // the angle between that face and the body's own forward axis. It is
+    // updated every frame and written nowhere on the page, so a check can sample
+    // the real angles from outside.
+    bot.head.getWorldQuaternion(headQuat)
+    bot.group.getWorldQuaternion(bodyQuat)
+    upNow.copy(WORLD_UP).applyQuaternion(headQuat).normalize()
+    faceNow.copy(HEAD_FWD).applyQuaternion(headQuat).normalize()
+    bodyFwd.copy(HEAD_FWD).applyQuaternion(bodyQuat).normalize()
+    headProbe.upDeg = Math.round(upNow.angleTo(WORLD_UP) * 180 / Math.PI * 100) / 100
+    headProbe.faceDeg = Math.round(faceNow.angleTo(bodyFwd) * 180 / Math.PI * 100) / 100
+    headProbe.upx = Math.round(upNow.x * 1000) / 1000
+    headProbe.upy = Math.round(upNow.y * 1000) / 1000
+    headProbe.upz = Math.round(upNow.z * 1000) / 1000
+    headProbe.fx = Math.round(faceNow.x * 1000) / 1000
+    headProbe.fy = Math.round(faceNow.y * 1000) / 1000
+    headProbe.fz = Math.round(faceNow.z * 1000) / 1000
+    headProbe.yawDeg = Math.round((bot.head.rotation.y * 180) / Math.PI * 100) / 100
+    headProbe.pitchDeg = Math.round((bot.head.rotation.x * 180) / Math.PI * 100) / 100
+    headProbe.ms = now
+    ;(window as unknown as { __head?: Record<string, number> }).__head = headProbe
 
     if (current.index !== lastIndex) {
       lastIndex = current.index
@@ -990,12 +1066,10 @@ export async function startEnclosure(): Promise<void> {
       drawLabel(current.act.do)
       label.position.set(p.x, 1.75, p.z)
     }
-    bot.setWorking(Boolean(current.act))
-    // his body does the act: sitting, painting, writing, reaching for the board
-    bot.setPose(current.act?.anim || 'walk', current.act?.tool || '')
-    yard.animate(t, dt)
-    rig.update(dt)
+    rig.update(realDt)
     r.render(sc, cam)
+    // the cost of the script of this frame, smoothed over a few frames
+    costMs = costMs * 0.9 + (performance.now() - costFrom) * 0.1
     requestAnimationFrame(loop)
   }
   requestAnimationFrame(loop)

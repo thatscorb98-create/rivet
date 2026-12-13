@@ -4,8 +4,11 @@ import type { Drawing, PaletteKey, Shape } from './types'
  * The same picture, as crayon.
  *
  * He writes a list of shapes, and this turns that list into a plan of small
- * wax dabs: a path that wanders, a line that thins and breaks, colour pressed
- * on in two passes, and a bold outline laid down underneath. Nothing here knows
+ * wax marks: a scribble that goes back and forth across a shape, colour pressed
+ * on in three passes at three angles, a wax edge that wanders and breaks, paper
+ * tooth underneath, and his title in hand-drawn capital letters.
+ *
+ * Everything is a dab — one small disc of wax at a point. Nothing here knows
  * about a screen or a file: both the page and the PNG renderer walk the same
  * dab list, so what he sees and what the critic judges are one picture.
  */
@@ -28,6 +31,19 @@ export type CrayonPicture = {
   paper: [number, number, number]
   dabs: Dab[]
 }
+
+/**
+ * How many marks one picture may spend.
+ *
+ * A phone draws this list twice (the wall in the yard and the opened picture),
+ * so it is capped. The number is chosen so a full picture still reads as wax on
+ * paper: at 640 by 480 each mark covers about fifteen pixels and the passes
+ * overlap.
+ */
+const MAX_DABS = 18_000
+/** edges and words are drawn last and are never pushed out by a big fill */
+const EDGE_SHARE = 2_600
+const WORD_SHARE = 2_400
 
 /** a small, repeatable random: the same picture draws the same way every time */
 const rng = (seedText: string) => {
@@ -100,33 +116,7 @@ const inside = (poly: Pt[], x: number, y: number): boolean => {
   return hit
 }
 
-/** the wax line: it wanders a little, thins at the tips, and skips now and then */
-const edge = (a: Pt, b: Pt, width: number, out: Dab[], color: PaletteKey, rand: () => number) => {
-  const len = Math.hypot(b.x - a.x, b.y - a.y)
-  const steps = Math.max(2, Math.round(len / 2.2))
-  const nx = -(b.y - a.y) / (len || 1)
-  const ny = (b.x - a.x) / (len || 1)
-  const wobble = 0.6 + len * 0.004
-  let phase = rand() * Math.PI * 2
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps
-    if (rand() < 0.1) continue // a break in the wax
-    phase += 0.55
-    const off = Math.sin(phase) * wobble * (0.4 + rand() * 0.6)
-    const tip = Math.min(t, 1 - t) * 2
-    const r = width * (0.45 + 0.55 * Math.min(1, tip * 1.6)) * (0.85 + rand() * 0.3)
-    out.push({
-      x: a.x + (b.x - a.x) * t + nx * off,
-      y: a.y + (b.y - a.y) * t + ny * off,
-      r,
-      color,
-      a: 0.65 + rand() * 0.3,
-    })
-  }
-}
-
-/** colour pressed on: two passes, slightly offset, so it looks rubbed in */
-const fill = (poly: Pt[], color: PaletteKey, out: Dab[], rand: () => number, step = 2.7) => {
+const bounds = (poly: Pt[]): { minX: number; minY: number; maxX: number; maxY: number; cx: number; cy: number } => {
   let minX = Infinity
   let minY = Infinity
   let maxX = -Infinity
@@ -137,49 +127,264 @@ const fill = (poly: Pt[], color: PaletteKey, out: Dab[], rand: () => number, ste
     if (p.x > maxX) maxX = p.x
     if (p.y > maxY) maxY = p.y
   }
-  for (let pass = 0; pass < 2; pass++) {
-    const ox = (rand() - 0.5) * 2.2
-    const oy = (rand() - 0.5) * 2.2
-    for (let y = Math.floor(minY); y <= Math.ceil(maxY); y += step) {
-      for (let x = Math.floor(minX); x <= Math.ceil(maxX); x += step * 0.82) {
-        const px = x + (rand() - 0.5) * step * 0.7 + ox
-        const py = y + (rand() - 0.5) * step * 0.7 + oy
-        if (!inside(poly, px, py)) continue
-        out.push({ x: px, y: py, r: 1.5 + rand() * 1.3, color, a: pass === 0 ? 0.55 + rand() * 0.25 : 0.3 + rand() * 0.3 })
+  return { minX, minY, maxX, maxY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 }
+}
+
+/** a budget that every pass draws down, so one picture can never run away */
+type Spend = { left: number }
+
+/** one dab, if there is room for it */
+const dab = (
+  out: Dab[],
+  spend: Spend,
+  x: number,
+  y: number,
+  r: number,
+  color: PaletteKey,
+  a: number,
+): void => {
+  if (spend.left <= 0) return
+  spend.left -= 1
+  out.push({ x, y, r, color, a })
+}
+
+/**
+ * Colour pressed on by going back and forth.
+ *
+ * One pass walks a line across the shape and lays wax wherever the line is
+ * inside the polygon, so the marks join into a stroke and not into dots. Three
+ * passes at three angles overlap, which is what makes it read as crayon rather
+ * than paint. The wax lifts and skips now and then, the way a real hand does.
+ */
+const scribble = (
+  poly: Pt[],
+  color: PaletteKey,
+  out: Dab[],
+  spend: Spend,
+  rand: () => number,
+  passes: { angle: number; gap: number; alpha: number }[],
+): void => {
+  const b = bounds(poly)
+  const span = Math.hypot(b.maxX - b.minX, b.maxY - b.minY) / 2 + 2
+  // A whole shape is always covered. The marks a tight scribble would need is
+  // read from the paper the shape really covers, not from its bounding box, so
+  // a thin post is not mistaken for a small field. When there is not enough wax
+  // in the box, the strokes get wider apart instead of stopping halfway: a big
+  // sky is a loose scribble, not a half-filled box.
+  const cover = area(poly)
+  let wanted = 0
+  for (const pass of passes) wanted += cover / (pass.gap * 1.5)
+  const widen = wanted > spend.left ? Math.min(4, Math.sqrt(wanted / Math.max(1, spend.left))) : 1
+  for (const pass of passes) {
+    const gap = pass.gap * widen
+    const along = 1.5 * widen
+    const dx = Math.cos(pass.angle)
+    const dy = Math.sin(pass.angle)
+    const nx = -dy
+    const ny = dx
+    // the cross gap is the width of the band of wax a stroke lays down
+    for (let off = -span; off <= span; off += gap) {
+      const ox = b.cx + nx * off
+      const oy = b.cy + ny * off
+      const jitter = (rand() - 0.5) * gap * 0.35
+      let lifting = rand() < 0.18
+      let liftFor = 3 + Math.floor(rand() * 9)
+      for (let t = -span; t <= span; t += along) {
+        const x = ox + dx * t + nx * jitter
+        const y = oy + dy * t + ny * jitter
+        if (liftFor <= 0) {
+          lifting = rand() < 0.14
+          liftFor = 3 + Math.floor(rand() * 9)
+        } else {
+          liftFor -= 1
+        }
+        if (lifting) continue
+        if (!inside(poly, x, y)) continue
+        dab(out, spend, x, y, (1.5 + rand() * 1.9) * (1 + (widen - 1) * 0.45), color, pass.alpha * (0.7 + rand() * 0.45))
       }
     }
   }
 }
 
-/** the paper: off white, with a faint tooth */
-const paperDabs = (w: number, h: number, out: Dab[], rand: () => number) => {
-  const count = Math.round((w * h) / 260)
+/** the wax line on the edge: it wanders, thins at the tips, and skips now and then */
+const edge = (a: Pt, b: Pt, width: number, out: Dab[], spend: Spend, color: PaletteKey, rand: () => number): void => {
+  const len = Math.hypot(b.x - a.x, b.y - a.y)
+  const steps = Math.max(2, Math.round(len / 1.6))
+  const nx = -(b.y - a.y) / (len || 1)
+  const ny = (b.x - a.x) / (len || 1)
+  const wobble = 0.5 + len * 0.004
+  let phase = rand() * Math.PI * 2
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps
+    if (rand() < 0.09) continue // a break in the wax
+    phase += 0.55
+    const off = Math.sin(phase) * wobble * (0.4 + rand() * 0.6)
+    const tip = Math.min(t, 1 - t) * 2
+    const r = width * (0.45 + 0.55 * Math.min(1, tip * 1.6)) * (0.85 + rand() * 0.3)
+    dab(out, spend, a.x + (b.x - a.x) * t + nx * off, a.y + (b.y - a.y) * t + ny * off, r, color, 0.6 + rand() * 0.32)
+  }
+}
+
+/** the paper: off white, with a faint tooth and a few fibres */
+const paperDabs = (w: number, h: number, out: Dab[], rand: () => number): void => {
+  const count = Math.min(2400, Math.round((w * h) / 240))
   for (let i = 0; i < count; i++) {
     out.push({
       x: rand() * w,
       y: rand() * h,
-      r: 0.6 + rand() * 1.1,
+      r: 0.6 + rand() * 1.2,
       color: rand() < 0.5 ? 'paper' : 'cloth',
-      a: rand() < 0.5 ? 0.12 + rand() * 0.14 : 0.06 + rand() * 0.09,
+      a: rand() < 0.5 ? 0.1 + rand() * 0.13 : 0.05 + rand() * 0.08,
     })
   }
 }
 
+/* ------------------------------------------------------------ his words ---- */
+
+/**
+ * Capitals, five wide and seven tall, one bit a dot.
+ *
+ * Drawn as a cluster of wax marks on the grid, so the title is the same wax as
+ * the picture and the PNG renderer gets it too. Nothing here knows a font.
+ */
+const GLYPHS: Record<string, number[]> = {
+  A: [0x0e, 0x11, 0x11, 0x1f, 0x11, 0x11, 0x11],
+  B: [0x1e, 0x11, 0x11, 0x1e, 0x11, 0x11, 0x1e],
+  C: [0x0e, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0e],
+  D: [0x1e, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1e],
+  E: [0x1f, 0x10, 0x10, 0x1e, 0x10, 0x10, 0x1f],
+  F: [0x1f, 0x10, 0x10, 0x1e, 0x10, 0x10, 0x10],
+  G: [0x0e, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0f],
+  H: [0x11, 0x11, 0x11, 0x1f, 0x11, 0x11, 0x11],
+  I: [0x1f, 0x04, 0x04, 0x04, 0x04, 0x04, 0x1f],
+  J: [0x07, 0x02, 0x02, 0x02, 0x02, 0x12, 0x0c],
+  K: [0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11],
+  L: [0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1f],
+  M: [0x11, 0x1b, 0x15, 0x15, 0x11, 0x11, 0x11],
+  N: [0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11],
+  O: [0x0e, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0e],
+  P: [0x1e, 0x11, 0x11, 0x1e, 0x10, 0x10, 0x10],
+  Q: [0x0e, 0x11, 0x11, 0x11, 0x15, 0x12, 0x0d],
+  R: [0x1e, 0x11, 0x11, 0x1e, 0x14, 0x12, 0x11],
+  S: [0x0f, 0x10, 0x10, 0x0e, 0x01, 0x01, 0x1e],
+  T: [0x1f, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04],
+  U: [0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0e],
+  V: [0x11, 0x11, 0x11, 0x11, 0x11, 0x0a, 0x04],
+  W: [0x11, 0x11, 0x11, 0x15, 0x15, 0x1b, 0x11],
+  X: [0x11, 0x11, 0x0a, 0x04, 0x0a, 0x11, 0x11],
+  Y: [0x11, 0x11, 0x0a, 0x04, 0x04, 0x04, 0x04],
+  Z: [0x1f, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1f],
+  '0': [0x0e, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0e],
+  '1': [0x04, 0x0c, 0x04, 0x04, 0x04, 0x04, 0x0e],
+  '2': [0x0e, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1f],
+  '3': [0x1f, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0e],
+  '4': [0x02, 0x06, 0x0a, 0x12, 0x1f, 0x02, 0x02],
+  '5': [0x1f, 0x10, 0x1e, 0x01, 0x01, 0x11, 0x0e],
+  '6': [0x06, 0x08, 0x10, 0x1e, 0x11, 0x11, 0x0e],
+  '7': [0x1f, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08],
+  '8': [0x0e, 0x11, 0x11, 0x0e, 0x11, 0x11, 0x0e],
+  '9': [0x0e, 0x11, 0x11, 0x0f, 0x01, 0x02, 0x0c],
+  ' ': [0, 0, 0, 0, 0, 0, 0],
+  '.': [0, 0, 0, 0, 0, 0x0c, 0x0c],
+  ',': [0, 0, 0, 0, 0x0c, 0x04, 0x08],
+  '-': [0, 0, 0, 0x1f, 0, 0, 0],
+  "'": [0x04, 0x04, 0, 0, 0, 0, 0],
+  '!': [0x04, 0x04, 0x04, 0x04, 0x04, 0, 0x04],
+  '?': [0x0e, 0x11, 0x01, 0x02, 0x04, 0, 0x04],
+}
+
+/** his title, in wax capitals, along the bottom of the paper */
+const words = (title: string, w: number, h: number, out: Dab[], spend: Spend, rand: () => number): void => {
+  const text = title
+    .toUpperCase()
+    .replace(/[^A-Z0-9 .,'!?-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!text) return
+  // letters are six cells wide (five and a gap) and seven tall
+  const fit = Math.floor((w * 0.86) / (text.length * 6))
+  const cell = Math.max(2, Math.min(9, Math.min(fit, Math.floor(h * 0.1))))
+  if (cell < 2) return
+  const textW = text.length * 6 * cell
+  const x0 = (w - textW) / 2
+  const y0 = h - 7 * cell - cell * 3
+  const r = cell * 0.68
+  for (let i = 0; i < text.length; i++) {
+    const g = GLYPHS[text[i]] ?? GLYPHS['?']
+    for (let row = 0; row < 7; row++) {
+      for (let col = 0; col < 5; col++) {
+        if ((g[row] & (0x10 >> col)) === 0) continue
+        const x = x0 + (i * 6 + col) * cell + cell / 2
+        const y = y0 + row * cell + cell / 2
+        // two marks a dot, offset, so the letter looks pressed by hand
+        dab(out, spend, x + (rand() - 0.5) * cell * 0.3, y + (rand() - 0.5) * cell * 0.3, r, 'dark', 0.72 + rand() * 0.24)
+        dab(out, spend, x + (rand() - 0.5) * cell * 0.6, y + (rand() - 0.5) * cell * 0.6, r * 0.8, 'dark', 0.5 + rand() * 0.3)
+      }
+    }
+  }
+}
+
+/** how much paper a shape covers, so the wax can be shared by area */
+const area = (poly: Pt[]): number => {
+  let sum = 0
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    sum += (poly[j].x + poly[i].x) * (poly[j].y - poly[i].y)
+  }
+  return Math.abs(sum / 2)
+}
+
+/** three passes at three angles: the colour is rubbed in, not poured on */
+const PASSES: { angle: number; gap: number; alpha: number }[][] = [
+  [
+    { angle: 0.35, gap: 2.6, alpha: 0.5 },
+    { angle: 1.15, gap: 3.4, alpha: 0.34 },
+  ],
+  [
+    { angle: 0.9, gap: 2.4, alpha: 0.52 },
+    { angle: 2.0, gap: 3.2, alpha: 0.3 },
+  ],
+  [
+    { angle: 2.4, gap: 2.5, alpha: 0.5 },
+    { angle: 0.2, gap: 3.4, alpha: 0.32 },
+  ],
+]
+
 export function crayonPicture(drawing: Drawing, w: number, h: number): CrayonPicture {
   const rand = rng(`${drawing.title}|${drawing.shapes.length}`)
-  const dabs: Dab[] = []
-  paperDabs(w, h, dabs, rand)
+  const fills: Dab[] = []
+  const marks: Dab[] = []
+  const text: Dab[] = []
 
-  for (const s of drawing.shapes) {
-    const poly = corners(s, w, h)
-    // the colour first, then the outline on top, so the line is the last thing on
-    fill(poly, s.color, dabs, rand)
-    const line = 1.7 + rand() * 0.7
-    for (let i = 0; i < poly.length; i++) {
-      edge(poly[i], poly[(i + 1) % poly.length], line, dabs, 'dark', rand)
+  // edges and words get their room first, so a big shape cannot push them out
+  const spendMarks: Spend = { left: EDGE_SHARE }
+  const spendText: Spend = { left: WORD_SHARE }
+  const fillRoom = Math.max(2_000, MAX_DABS - EDGE_SHARE - WORD_SHARE)
+
+  const polys = drawing.shapes.map((s) => corners(s, w, h))
+  const areas = polys.map(area)
+  const all = areas.reduce((n, a) => n + a, 0) || 1
+
+  // the colour of every shape, in its own three passes. Each shape gets wax in
+  // proportion to the paper it covers, so a big sky cannot take the marks that
+  // a small head still needs
+  drawing.shapes.forEach((s, i) => {
+    const share = Math.max(500, Math.round((fillRoom * areas[i]) / all))
+    scribble(polys[i], s.color, fills, { left: share }, rand, PASSES[i % PASSES.length])
+  })
+
+  // the wax edge, laid down after the colour so the line is the last thing on
+  for (const poly of polys) {
+    const line = 1.9 + rand() * 0.8
+    for (let k = 0; k < poly.length; k++) {
+      edge(poly[k], poly[(k + 1) % poly.length], line, marks, spendMarks, 'dark', rand)
     }
   }
 
+  words(drawing.title, w, h, text, spendText, rand)
+
+  const dabs: Dab[] = []
+  paperDabs(w, h, dabs, rand)
+  dabs.push(...fills, ...marks, ...text)
   return { w, h, paper: [236, 231, 219], dabs }
 }
 

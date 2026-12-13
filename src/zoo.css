@@ -139,71 +139,6 @@ body {
   align-content: start;
 }
 
-#feels {
-  display: flex;
-  gap: 6px;
-  min-width: 0;
-}
-
-.feel {
-  flex: 1 1 0;
-  min-width: 0;
-  display: grid;
-  gap: 4px;
-  padding: 6px 7px 7px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: rgba(10, 14, 17, 0.5);
-}
-
-.feel .name {
-  font-size: 10px;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--dim);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.track {
-  display: block;
-  height: 4px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: hidden;
-}
-
-.bar {
-  display: block;
-  height: 100%;
-  width: 0;
-  border-radius: 3px;
-  transition: width 0.6s ease;
-}
-
-.feel .num {
-  font-size: 11px;
-  color: var(--ink);
-  opacity: 0.85;
-}
-
-.feel[data-feel='fullness'] .bar {
-  background: var(--fullness);
-}
-.feel[data-feel='energy'] .bar {
-  background: var(--energy);
-}
-.feel[data-feel='wonder'] .bar {
-  background: var(--wonder);
-}
-.feel[data-feel='joy'] .bar {
-  background: var(--joy);
-}
-.feel[data-feel='calm'] .bar {
-  background: var(--calm);
-}
-
 #thought {
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -231,71 +166,6 @@ body {
   font-size: 13px;
   color: var(--dim);
   overflow-wrap: anywhere;
-}
-
-.block {
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
-  min-width: 0;
-}
-
-.block .row {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  align-items: baseline;
-}
-
-.label {
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-
-#blockLeft {
-  font-size: 11px;
-  color: var(--dim);
-}
-
-#blockGoal {
-  margin: 6px 0 8px;
-  font-size: 18px;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-#blockActs {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 6px;
-}
-
-#blockActs li {
-  display: grid;
-  gap: 1px;
-  padding: 6px 8px;
-  border-left: 2px solid transparent;
-  border-radius: 6px;
-  font-size: 13px;
-  color: var(--dim);
-  overflow-wrap: anywhere;
-}
-
-#blockActs li span {
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--dim);
-  opacity: 0.75;
-}
-
-#blockActs li.on {
-  border-left-color: #e8a765;
-  background: rgba(232, 167, 101, 0.08);
-  color: var(--ink);
 }
 
 .gallery {
@@ -367,18 +237,6 @@ body {
   margin-left: auto;
 }
 
-/* ---- the observer view ---- */
-.observe { border-top: 1px solid rgba(255,255,255,0.08); padding-top: 0.9rem; margin-top: 1rem; }
-.observe dl { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.35rem 0.6rem; margin: 0.5rem 0 0.7rem; }
-.observe dt { color: #8fa3ab; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; }
-.observe dd { margin: 0; color: #f2ece0; font-size: 0.9rem; overflow-wrap: anywhere; }
-.observe .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
-.observe .mini { color: #8fa3ab; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
-.observe ul.tight { list-style: none; margin: 0.3rem 0 0; padding: 0; }
-.observe ul.tight li { font-size: 0.82rem; color: #ddd6c8; padding: 0.2rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
-.observe .next, .observe .runs { font-size: 0.82rem; color: #ddd6c8; margin: 0.7rem 0 0; overflow-wrap: anywhere; }
-.observe .runs { color: #8fa3ab; font-variant-numeric: tabular-nums; }
-@media (max-width: 430px) { .observe dl { grid-template-columns: 1fr; } .observe .cols { grid-template-columns: 1fr; } }
 /* ---- one painting, full screen ---- */
 #picWrap { position: fixed; inset: 0; display: none; flex-direction: column; gap: 0.4rem; padding: 1rem; background: #0a0e11; overflow: auto; z-index: 40; }
 #picWrap.open { display: flex; }

@@ -430,11 +430,11 @@ export async function decide(args: {
   let why: string | null = null
   let raw: string | null = null
 
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    const ask =
-      attempt === 1
-        ? args.observation
-        : `${args.observation}\n\nYour last answer could not be used: ${why ?? 'it was not usable'}. Answer again, with one of the actions you are offered, and finish the JSON.`
+  // One ask, one answer. A second ask is a second real call, and a block is
+  // allowed one. An answer that cannot be used is refused here, and the loop
+  // fills the rest of the block from what the yard really offers.
+  for (let attempt = 1; attempt <= 1; attempt++) {
+    const ask = args.observation
     const call = await askNvidia(args.system, ask, 'decision')
     calls.push(call)
     logCall(call, attempt)

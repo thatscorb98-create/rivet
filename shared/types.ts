@@ -323,8 +323,24 @@ export type Try = {
   said?: string
 }
 
-/** A thing he moved in the yard, so the page draws it where he put it. */
-export type MovedThing = { at: string; what: string; x: number; z: number; place: string }
+/**
+ * One real change he made to his own yard, so the page draws it after a refresh.
+ *
+ * `move` puts a thing he can lift somewhere else. `add` stands a small new thing
+ * in the yard. `remove` takes one away. `paint` gives one a new colour. The whole
+ * list lives in his file and the page applies every entry, newest last.
+ */
+export type MovedThing = {
+  at: string
+  what: string
+  x: number
+  z: number
+  place: string
+  /** what he did. An older entry with no kind is a move */
+  kind?: 'move' | 'add' | 'remove' | 'paint'
+  /** the new colour, for a paint */
+  color?: string
+}
 
 export type CreatureState = {
   version: 1
@@ -420,8 +436,13 @@ export type CreatureState = {
   discoveries?: { at: string; text: string; place: string }[]
   /** what he has tried and how it felt, from what he really did */
   tries?: Try[]
-  /** the things he has moved in the yard, newest last */
+  /** the things he has changed in his yard, newest last */
   moved?: MovedThing[]
+  /**
+   * The last line he said out loud, so the next one is never the same words.
+   * It is his own sentence, kept exactly as it was written.
+   */
+  lastLine?: string
   /** the worker that is running him now, so two cannot decide at once */
   worker?: { run: string; at: string } | null
   /** the last model exchange, so the page can show the real request */

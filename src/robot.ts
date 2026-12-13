@@ -10,6 +10,8 @@ import { BIG_TURN, gapOf, TURN_RATE, turnToward } from '../shared/turn'
 
 export type Robot = {
   group: THREE.Group
+  /** the head itself, so a check can read its real world axes */
+  head: THREE.Group
   /** where the thought bubble points */
   headWorld: (out: THREE.Vector3) => THREE.Vector3
   setState: (state: CreatureState) => void
@@ -28,7 +30,23 @@ export type Robot = {
 }
 
 const lerp = THREE.MathUtils.lerp
+const clamp = THREE.MathUtils.clamp
 const damp = (a: number, b: number, lambda: number, dt: number) => lerp(a, b, 1 - Math.exp(-lambda * dt))
+
+/**
+ * The head never goes further than this from straight ahead.
+ *
+ * His face is built on the body's own forward axis (+z), so a yaw of zero looks
+ * where the body looks. Sixty degrees either way is a look over the shoulder;
+ * more than that reads as the head coming off. Twenty-five degrees of pitch is
+ * the top of the sky and his own feet.
+ */
+const HEAD_YAW = Math.PI / 3
+const HEAD_PITCH = (25 * Math.PI) / 180
+/** one fixed list, so the pose loop does not build an array every frame */
+const POSE_KEYS = ['drop', 'lean', 'head', 'armLx', 'armRx', 'armLz', 'armRz', 'legs', 'hands'] as const
+/** the scratch vector for `headWorld`, so it does not allocate each call */
+const headLift = new THREE.Vector3(0, 0.3, 0)
 
 const metal = new THREE.MeshStandardMaterial({ color: 0x9aa1a8, metalness: 0.92, roughness: 0.34 })
 const metalDark = new THREE.MeshStandardMaterial({ color: 0x545b62, metalness: 0.85, roughness: 0.45 })
@@ -375,6 +393,9 @@ export function makeRobot(): Robot {
   let poseName = 'stand'
   let pose = { ...IDLE }
   let handPhase = 0
+  /** the head's own angles, set once a frame from a target and held in range */
+  let headYaw = 0
+  let headPitch = 0
 
   /** what his body is doing, from the act: sit, paint, write, read, reach... */
   const setPose = (anim: string, tool: string) => {
@@ -466,9 +487,10 @@ export function makeRobot(): Robot {
     arms[0].rotation.z = work * 0.06
     arms[1].rotation.z = -work * 0.06
 
-    // the pose of the act, eased in, so sitting is a movement and not a snap
+    // the pose of the act, eased in, so sitting is a movement and not a snap.
+    // Fixed keys, so the draw loop makes no array every frame.
     const want = POSES[poseName] ?? IDLE
-    for (const key of Object.keys(want) as (keyof Pose)[]) pose[key] = damp(pose[key], want[key], 3.4, step)
+    for (const key of POSE_KEYS) pose[key] = damp(pose[key], want[key], 3.4, step)
 
     // a small motion of the hands, for painting and writing
     handPhase += step * (poseName === 'paint' ? 5.2 : poseName === 'write' ? 3.4 : 2)
@@ -484,7 +506,6 @@ export function makeRobot(): Robot {
     arms[1].rotation.x += pose.armRx - handBeat * 0.24
     arms[0].rotation.z += pose.armLz
     arms[1].rotation.z += pose.armRz
-    head.rotation.x += pose.head
 
     // look around, except at the bench: paint, write, read and reach all keep
     // his eyes on the thing in front of him, never off to the side
@@ -512,13 +533,18 @@ export function makeRobot(): Robot {
       lookTarget = Math.max(-0.85, Math.min(0.85, rel))
     }
     if (atBench) lookTarget = 0
-    head.rotation.y = damp(head.rotation.y, lookTarget * (1 - asleep * 0.8), 3.2, step)
-    head.rotation.x = damp(
-      head.rotation.x,
-      0.02 + (1 - mood) * 0.09 + asleep * 0.32,
-      2.4,
-      step,
+    // The head's two angles are worked out here and written once, with
+    // `rotation.set`. Nothing adds to `head.rotation.x` or `.y` anywhere: an
+    // angle that is added to and damped at the same time climbs past a half
+    // turn and holds there, which is what used to show his head upside down and
+    // backwards. Both angles are clamped, so they cannot pass their limit.
+    headYaw = clamp(damp(headYaw, lookTarget * (1 - asleep * 0.8), 3.2, step), -HEAD_YAW, HEAD_YAW)
+    headPitch = clamp(
+      damp(headPitch, 0.02 + (1 - mood) * 0.09 + asleep * 0.32 + pose.head, 2.4, step),
+      -HEAD_PITCH,
+      HEAD_PITCH,
     )
+    head.rotation.set(headPitch, headYaw, 0)
 
     // blink
     blinkIn -= step
@@ -542,8 +568,8 @@ export function makeRobot(): Robot {
 
   const headWorld = (out: THREE.Vector3) => {
     group.updateMatrixWorld()
-    return out.setFromMatrixPosition(head.matrixWorld).add(new THREE.Vector3(0, 0.3, 0))
+    return out.setFromMatrixPosition(head.matrixWorld).add(headLift)
   }
 
-  return { group, headWorld, setState, setWorking, setPose, setTool, update }
+  return { group, head, headWorld, setState, setWorking, setPose, setTool, update }
 }

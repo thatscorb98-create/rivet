@@ -229,5 +229,19 @@ export function observeOf(args: {
     state.plan?.note ? `How the block before this one ended: ${state.plan.note}` : '',
   ]
 
-  return { text: lines.filter(Boolean).join('\n'), recall: recallOf(soul, state) }
+  // A line the last observation already said is not said again, and no line is
+  // said twice inside one observation. A block used to repeat "my eyes trace the
+  // reeds" four times, and the page showed it four times: that is not news.
+  const said = new Set<string>()
+  for (const e of (state.events ?? []).filter((ev) => ev.kind === 'observe').slice(-2)) {
+    for (const part of e.text.split(' — ')) said.add(part.replace(/\s+/g, ' ').trim())
+  }
+  const kept: string[] = []
+  for (const line of lines.filter(Boolean)) {
+    const flat = line.replace(/\s+/g, ' ').trim()
+    if (said.has(flat) || kept.includes(flat)) continue
+    kept.push(flat)
+  }
+
+  return { text: kept.join('\n'), recall: recallOf(soul, state) }
 }

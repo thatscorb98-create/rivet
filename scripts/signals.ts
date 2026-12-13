@@ -85,7 +85,8 @@ export function applySignals(state: CreatureState, signals: Signal[]): string[] 
     }
   }
 
-  state.board = board.slice(-40)
+  // every line he put on his bulletin is kept; the page shows the newest few
+  state.board = board
   state.requests = requests.slice(-40)
   state.heard = [...(state.heard ?? []), ...heard].slice(-8)
   return heard

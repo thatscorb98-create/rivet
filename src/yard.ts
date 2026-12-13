@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { makeHouse } from './house'
 import { spotOf, YARD, type Made } from '../shared/zoo'
+import { addableNamed } from '../shared/yard'
+import type { MovedThing } from '../shared/types'
 import {
   ball,
   box,
@@ -42,8 +44,8 @@ export type Yard = {
   setPicture: (m?: Made) => void
   setThought: (m?: Made) => void
   setHour: (hour: number) => void
-  /** draw the things he has moved where he really put them */
-  setMoved: (list?: { what: string; x: number; z: number }[]) => void
+  /** draw every change he made to his own yard: a move, an addition, a removal, a paint */
+  setMoved: (list?: MovedThing[]) => void
   animate: (t: number, dt: number) => void
 }
 
@@ -574,13 +576,103 @@ export function buildYard(): Yard {
   const base = new Map<THREE.Object3D, { x: number; z: number }>()
   for (const g of Object.values(movable)) base.set(g, { x: g.position.x, z: g.position.z })
 
-  /** A thing goes where his file says he put it, and the rest stay put. */
-  const setMoved = (list?: { what: string; x: number; z: number }[]) => {
+  // the small things he can stand in the yard himself, built from the yard's own
+  // list, so an addition is drawn and not only written down
+  const addStone = new THREE.MeshStandardMaterial({ color: 0xb9b2a2, roughness: 0.95 })
+  const addReed = new THREE.MeshStandardMaterial({ color: 0x6f9c5f, roughness: 0.9 })
+  const addClay = new THREE.MeshStandardMaterial({ color: 0xa9583f, roughness: 0.95 })
+  const addWood = new THREE.MeshStandardMaterial({ color: 0x6b5844, roughness: 0.9 })
+  const addFlower = new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.85 })
+  const addedGroup = new THREE.Group()
+  group.add(addedGroup)
+  const addedShapes = new Map<string, THREE.Object3D>()
+
+  const buildAdded = (kind: string, size: number): THREE.Object3D => {
+    if (kind === 'reed') {
+      const g = new THREE.Group()
+      for (let i = 0; i < 4; i++) {
+        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, size, 5), addReed)
+        stalk.position.set((i - 1.5) * 0.03, size / 2, (i % 2) * 0.02)
+        stalk.rotation.z = (i - 1.5) * 0.06
+        g.add(stalk)
+      }
+      return g
+    }
+    if (kind === 'pot') return new THREE.Mesh(new THREE.CylinderGeometry(size * 0.38, size * 0.28, size, 10), addClay)
+    if (kind === 'post') return new THREE.Mesh(new THREE.BoxGeometry(size * 0.16, size, size * 0.16), addWood)
+    if (kind === 'flower') {
+      const g = new THREE.Group()
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, size, 4), addReed)
+      stem.position.y = size / 2
+      const head = new THREE.Mesh(new THREE.SphereGeometry(size * 0.18, 8, 6), addFlower)
+      head.position.y = size
+      g.add(stem, head)
+      return g
+    }
+    return new THREE.Mesh(new THREE.DodecahedronGeometry(size * 0.5, 0), addStone)
+  }
+
+  /** A thing he painted is its own colour, so the other things keep theirs. */
+  const tint = (g: THREE.Object3D, hex: string) => {
+    const key = `tint:${hex}`
+    if (g.userData.tint === key) return
+    g.userData.tint = key
+    const colour = new THREE.Color(hex)
+    g.traverse((part) => {
+      const mesh = part as THREE.Mesh
+      if (!mesh.isMesh) return
+      const mat = mesh.material as THREE.MeshStandardMaterial
+      if (!mat || !('color' in mat)) return
+      if (!mesh.userData.tinted) {
+        mesh.material = mat.clone()
+        mesh.userData.tinted = true
+      }
+      ;(mesh.material as THREE.MeshStandardMaterial).color.copy(colour)
+    })
+  }
+
+  /**
+   * Every change he made, applied in order: a move, an addition, a removal, a
+   * paint. The whole list is in his file, so a refresh draws the yard he made.
+   */
+  const setMoved = (list?: MovedThing[]) => {
+    const edits = list ?? []
     for (const [name, g] of Object.entries(movable)) {
       const home = base.get(g) as { x: number; z: number }
-      const moved = (list ?? []).filter((e) => e.what === name).slice(-1)[0]
+      const last = edits.filter((e) => e.what === name).slice(-1)[0]
+      const moved = last && (!last.kind || last.kind === 'move') ? last : null
+      g.visible = last?.kind !== 'remove'
       g.position.x = moved ? moved.x : home.x
       g.position.z = moved ? moved.z : home.z
+      if (last?.kind === 'paint' && last.color) tint(g, last.color)
+    }
+    // the things he added, and the ones he took away again
+    const wanted = new Map<string, { kind: string; size: number; x: number; z: number }>()
+    for (const e of edits) {
+      if (e.kind === 'add') {
+        const spec = addableNamed(e.what)
+        if (spec) wanted.set(e.what, { kind: spec.kind, size: spec.size, x: e.x, z: e.z })
+      } else if (e.kind === 'remove') {
+        wanted.delete(e.what)
+      }
+    }
+    for (const [name, shape] of addedShapes) {
+      if (wanted.has(name)) continue
+      addedGroup.remove(shape)
+      shape.traverse((part) => {
+        const mesh = part as THREE.Mesh
+        if (mesh.isMesh) mesh.geometry.dispose()
+      })
+      addedShapes.delete(name)
+    }
+    for (const [name, w] of wanted) {
+      let shape = addedShapes.get(name)
+      if (!shape) {
+        shape = buildAdded(w.kind, w.size)
+        addedGroup.add(shape)
+        addedShapes.set(name, shape)
+      }
+      shape.position.set(w.x, 0, w.z)
     }
   }
 
