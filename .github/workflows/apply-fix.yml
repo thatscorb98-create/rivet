@@ -13,36 +13,40 @@ permissions:
 jobs:
   apply:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+
       - name: unpack and check the patch
         run: |
           base64 -d .rivet-fix.b64 | gunzip > /tmp/fix.patch
           echo "42d9629757787ae9865d0fc4313fdc79f87b7c3cf0d6172ebc1917bb11b2bb63  /tmp/fix.patch" | sha256sum -c -
-      - name: apply, build, save
+
+      - name: apply the patch
+        run: git apply --whitespace=nowarn --verbose /tmp/fix.patch
+
+      - name: install
+        run: npm install --no-audit --no-fund
+
+      - name: typecheck
+        run: npx tsc --noEmit
+
+      - name: build
+        run: npm run build
+
+      - name: commit and push
         run: |
-          set +e
-          set -o pipefail
-          {
-            set -x
-            git config user.name "rivet"
-            git config user.email "rivet@users.noreply.github.com"
-            git apply --whitespace=nowarn /tmp/fix.patch
-            npm install --no-audit --no-fund
-            npx tsc --noEmit
-            npm run build
-            rm -f .rivet-fix.b64 .rivet-fix.patch .rivet-probe.txt .github/workflows/apply-fix.yml
-            git add -A
-            git commit -m "he runs on his own, and the card is a check-in"
-            git pull --rebase origin main
-            git push
-            echo APPLIED_AND_PUSHED
-          } > /tmp/out.txt 2>&1
-          code=$?
-          tail -60 /tmp/out.txt
-          { echo '### apply result'; echo '```'; tail -60 /tmp/out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          exit $code
+          git config user.name "rivet"
+          git config user.email "rivet@users.noreply.github.com"
+          rm -f .rivet-fix.b64 .rivet-fix.patch .rivet-probe.txt .github/workflows/apply-fix.yml
+          git add -A
+          git commit -m "he runs on his own, and the card is a check-in"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase --autostash origin main || git rebase --abort || true
+            if git push origin HEAD:main; then echo pushed; exit 0; fi
+            sleep 12
+          done
+          echo "push kept losing the race"; exit 1
