@@ -3,6 +3,30 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 (a tap opens a thing)
+- `yard: a ray from the finger picks him, the desk, the board and every built
+  thing` (bdabe84) A quick touch on the canvas (under 700 ms, under 9 px of drag)
+  is a tap. `pickAt` sends one ray from the camera through the point, against the
+  objects the render really drew: him, the desk, the board and every group in
+  `builtGroup`. The nearest hit wins, and a second pass against a box grown 1.2
+  times round each thing catches a finger that is wider than a point. No overlay
+  and no invisible buttons.
+- `page: one tap opens a small inside view of the thing under the finger`
+  (7dffe5b) `#inside` over the yard. The board shows the purpose, the open wishes
+  with their state, the last three requests and the pinned line. The desk shows
+  what it has on it (the last thing he did there), the last painting and the last
+  two journal lines. Him shows energy, needs, feelings, today, the intention with
+  its step, what he is carrying and his last line. A built thing shows what it
+  is, when it was built, how often it is used, and for a pot the seed, the growth
+  out of 100, the last watering and whether the plant is alive. A value his file
+  does not have says "not recorded".
+- `page: the card closes on the ground, and steps aside for the brain ring`
+  (7dffe5b, 6145360) A tap on empty ground closes it, and so does its close
+  button. Opening the brain ring closes this card; opening a card closes the
+  brain ring. The card sits at the top of the yard and stops 150 px above the
+  bottom, so FREE ROAM, LOCK ON and OVERVIEW keep their corner and still work.
+  At 390 the page measured `innerWidth 390, scrollWidth 390`.
+
 ## 2026-12-13 (the ring over the yard)
 - `page: the brain ring, seven stages from his own steps` (728e9df, 5526726)
   A small button at the foot of the yard opens a see-through panel over the
@@ -167,7 +191,7 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
 - `page: the real steps, the worker line and the last call` (3015005, ba1f845)
   `src/mind-view.ts` and `src/stream.css`: "what is happening" lists the real
   events he wrote (saw, remembered, asked, decided, checked, did, the world said,
-  kept, intending) with the New York time, and the page says how old the worker
+  kept, intending) with the time in New York, and the page says how old the worker
   run is. With no run for twelve minutes it says the loop is not running.
 - `package: keep the build and preview as they were` (5af669f)
   A wrong `package.json` went out in 6a9db2a; this puts the icon step and the
@@ -205,8 +229,8 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
   and rain the way a person blocks a drawing in: a sky band, a ground, the thing
   in the middle, and something running off an edge. His answer now asks for
   `subject` instead of hand-placed shapes, so he chooses the subject and the
-  moment and the picture still reads. A hand-drawn answer is still allowed, but
-  it needs 5 shapes and two colours or it is refused. The signal path is proven:
+  moment and the picture still reads. A hand-drawn answer is still allowed, but it
+  needs 5 shapes and two colours or it is refused. The signal path is proven:
   a tap of YES on the live page reached the next block's prompt.
 
 ## 2026-12-13 (later)
