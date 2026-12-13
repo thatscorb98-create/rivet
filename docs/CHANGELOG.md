@@ -3,6 +3,13 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 (a longer block)
+
+- `tick: a longer block, 12 min window and a 7 min loop budget` (5db2f7a)
+  `timeout-minutes: 12`, `LOOP_BUDGET_MS: 420000`, and the Supabase pg_cron job
+  `rivet-tick` moved from every 5 minutes to every 10, so a block never overlaps
+  the next one. This closes ask 1 in `docs/NEEDS-CORBIN.md`.
+
 ## 2026-12-13 (a tail without its verb)
 
 - `mind: a trait cut one word into its own "when" clause is put back whole`
