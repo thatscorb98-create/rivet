@@ -1,6 +1,6 @@
 import type { Soul } from '../../shared/soul'
 import type { CreatureState } from '../../shared/types'
-import { nearSame, realWords, shortLine } from '../../shared/words'
+import { nearSame, realWords, wholeClause, wholeTitle } from '../../shared/words'
 
 /**
  * The six places the yard really has. The old house had more, and its keys are
@@ -61,7 +61,7 @@ export function tidyIdentity(soul: Soul): string[] {
     // the newest are kept when two lines say the same thing, so the list is read
     // backwards and then put back in its own order
     for (const raw of [...was].reverse()) {
-      const line = shortLine(raw, 60)
+      const line = wholeClause(raw, 60)
       if (!line) continue
       if (now.some((kept) => nearSame(kept, line) || kept.toLowerCase().includes(line.toLowerCase()))) continue
       now.push(line)
@@ -70,6 +70,27 @@ export function tidyIdentity(soul: Soul): string[] {
     if (next.join('\n') !== was.join('\n')) {
       soul.identity[key] = next
       changed.push(key)
+    }
+  }
+  return changed
+}
+
+/**
+ * The titles of what he has made, put right.
+ *
+ * A title cut at four words stopped on "the": "slanting drops on the" is what
+ * his page showed. Each stored title is made whole the same way a new one is, so
+ * nothing has to be thrown away. Returns the titles it changed.
+ */
+export function tidyTitles(state: CreatureState): string[] {
+  const changed: string[] = []
+  const list = (state as unknown as { made?: { title?: string }[] }).made ?? []
+  for (const item of list) {
+    if (typeof item.title !== 'string') continue
+    const fixed = wholeTitle(item.title, 4)
+    if (fixed && fixed !== item.title) {
+      item.title = fixed
+      changed.push(fixed)
     }
   }
   return changed

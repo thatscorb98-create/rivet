@@ -1,4 +1,5 @@
 import type { Drawing, PaletteKey, Shape } from './types'
+import { wholeTitle } from './words'
 
 /**
  * The parts of a picture, laid out by hand.
@@ -376,13 +377,12 @@ const tidy = (text: string): string =>
     .replace(/\s+/g, ' ')
     .trim()
 
-/** One to four words, the way he writes a title. */
-const short = (text: string): string =>
-  tidy(text)
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 4)
-    .join(' ')
+/**
+ * A whole short title, the way he writes one. Four words, but never a cut that
+ * stops on "the" or "on": the tail of link words is dropped, and the words after
+ * it are taken in when the title would otherwise say nothing.
+ */
+const short = (text: string): string => wholeTitle(tidy(text), 4)
 
 /**
  * A title that is not any of the last ones. The first choice is his own; when

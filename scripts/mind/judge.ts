@@ -3,9 +3,9 @@ import type { CreatureState } from '../../shared/types'
 import { consolidate, logLine, REFLECT_AFTER, reflectionDue, type Drives, type Soul } from '../../shared/soul'
 import type { Critique } from './art'
 import { obsessionsOf, setObsessions, startObsession } from '../../shared/mind'
-import { nearSame, realWords, shortLine } from '../../shared/words'
-import { arr, clamp01, clean, whole, type Judgement } from './judge-facts'
-import { tidyIdentity, tidyJournal, tidyWords } from './tidy'
+import { nearSame, realWords, shortLine, wholeClause } from '../../shared/words'
+import { arr, clamp01, clean, type Judgement } from './judge-facts'
+import { tidyIdentity, tidyJournal, tidyTitles, tidyWords } from './tidy'
 
 export type { CycleFacts, Judgement } from './judge-facts'
 export { judgePrompt } from './judge-prompt'
@@ -27,7 +27,9 @@ const push = (list: string[], text: string, cap = 8): string[] => {
  * cut through the middle.
  */
 export const oneTrait = (raw: string, max = 60): string => {
-  const text = whole(raw, max)
+  // one whole clause: cut at a comma or a full stop inside the length, and never
+  // left stopping on a word that hangs, like "never"
+  const text = wholeClause(raw, max)
   if (!text) return ''
   const comma = text.search(/[,;|]/)
   return comma > 12 ? text.slice(0, comma).replace(/[\s,;:.-]+$/, '') : text
@@ -75,6 +77,7 @@ export function applyJudgement(
   tidyIdentity(soul)
   tidyWords(soul)
   tidyJournal(state)
+  tidyTitles(state)
 
   // the verdict goes on the block he just finished, in his own words. A block
   // that stopped short stays partly done: the verdict does not make it whole.

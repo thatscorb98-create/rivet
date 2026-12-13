@@ -80,6 +80,154 @@ export function shortLine(value: unknown, max = 60): string {
   return strip(space > Math.floor(max * 0.4) ? head.slice(0, space) : head)
 }
 
+/** A word that leaves a title hanging when a cut lands on it. */
+const LINK = new Set([
+  'the',
+  'a',
+  'an',
+  'of',
+  'on',
+  'in',
+  'at',
+  'with',
+  'and',
+  'to',
+  'from',
+  'for',
+  'by',
+  'as',
+  'but',
+  'or',
+  'its',
+  'his',
+  'her',
+  'my',
+  'your',
+  'this',
+  'that',
+  'these',
+  'those',
+  'is',
+  'are',
+  'was',
+  'were',
+  'be',
+  'then',
+  'than',
+  'into',
+  'onto',
+  'over',
+  'under',
+  'near',
+  'when',
+  'while',
+  'after',
+  'before',
+])
+
+/** The same, for a clause: a line that ends on one of these reads as if it were cut. */
+const HANGING = new Set([
+  ...LINK,
+  'never',
+  'not',
+  'no',
+  'still',
+  'always',
+  'again',
+  'also',
+  'just',
+  'very',
+  'really',
+  'so',
+  'because',
+  'until',
+  'since',
+  'though',
+  'although',
+  'yet',
+  'which',
+  'who',
+  'whom',
+  'whose',
+  'their',
+  'our',
+  'there',
+  'here',
+  'more',
+  'most',
+  'less',
+  'least',
+  'only',
+  'even',
+  'both',
+  'each',
+  'every',
+  'all',
+  'any',
+  'some',
+])
+
+const bare = (word: string): string => word.toLowerCase().replace(/[^a-z']/g, '')
+
+/**
+ * A title that is a whole idea.
+ *
+ * A cut of four words left him with "slanting drops on the": the last word is a
+ * link, so the title stops on nothing. A link word at the end is dropped, one at
+ * a time, and when the dropped title would be too short to mean anything the
+ * words after the cut are taken in, so the idea survives. No word is ever split.
+ */
+export function wholeTitle(value: unknown, maxWords = 4): string {
+  if (typeof value !== 'string') return ''
+  const all = value
+    .replace(/[*_#`"]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean)
+  if (!all.length) return ''
+  const strip = (list: string[]): string[] => {
+    const out = list.slice()
+    while (out.length > 1 && LINK.has(bare(out[out.length - 1]))) out.pop()
+    return out
+  }
+  // a cut that lands on a link word takes the next words in, so the phrase ends
+  // on a real one
+  let width = Math.min(maxWords, all.length)
+  while (width < all.length && width < maxWords + 2 && LINK.has(bare(all[width - 1]))) width += 1
+  let out = strip(all.slice(0, width))
+  // still too short to be an idea: keep more of his own sentence
+  if (out.length < 2) out = strip(all.slice(0, Math.min(all.length, width + 2)))
+  if (out.length < 2) out = all.slice(0, Math.min(all.length, width + 2))
+  return out.join(' ').replace(/[\s,.;:·|-]+$/, '')
+}
+
+/**
+ * One whole clause.
+ *
+ * A line that stopped at a character count ended on "never" and read as if it
+ * were broken. This takes whole clauses up to the length, and drops any trailing
+ * word that leaves the clause hanging, so the line reads to its end.
+ */
+export function wholeClause(value: unknown, max = 60): string {
+  if (typeof value !== 'string') return ''
+  const text = value.replace(/\s+/g, ' ').trim()
+  if (!text) return ''
+  const bareLen = (s: string): number => s.replace(/[\s,.;:]+$/, '').length
+  const pieces = text.match(/[^,.;:]+[,.;:]*/g) ?? [text]
+  let kept = ''
+  for (const piece of pieces) {
+    const trial = kept ? `${kept} ${piece.trim()}` : piece.trim()
+    if (bareLen(trial) > max) break
+    kept = trial
+  }
+  // no clause fits whole: the first one is cut at a word, never inside one
+  let out = (kept ? kept.replace(/[,.;:]+$/, '') : shortLine(pieces[0].trim(), max)).trim()
+  const words = out.split(' ').filter(Boolean)
+  while (words.length > 1 && HANGING.has(bare(words[words.length - 1]))) words.pop()
+  return words.join(' ').replace(/[\s,.;:·|-]+$/, '')
+}
+
 const wordsOf = (text: string): string[] =>
   text
     .toLowerCase()

@@ -6,7 +6,9 @@
  *  Check 32: his character is one whole short line each, and never twice.
  *  Check 33: a verb is never made out of the name of a thing.
  *  Check 36: only one question waits on him at a time.
- *  Check 37: the same wish is listed once, with its newest state. */
+ *  Check 37: the same wish is listed once, with its newest state.
+ *  Check 38: a title is a whole idea, never a cut that stops on a link word.
+ *  Check 39: a trait is a whole clause, never one that stops on a hanging word. */
 
 import { blank, check } from './testkit'
 import { defaultSoul } from '../shared/soul'
@@ -15,9 +17,10 @@ import { keepThought } from './mind/loop'
 import { closeAsks, dedupeWishes } from './mind/wishes'
 import { applySignals } from './signals'
 import { isOpenQuestion, validate } from './mind/decide'
-import { applyJudgement, type Judgement } from './mind/judge'
-import { tidyWords } from './mind/tidy'
-import { realWords } from '../shared/words'
+import { applyJudgement, oneTrait, type Judgement } from './mind/judge'
+import { tidyIdentity, tidyTitles, tidyWords } from './mind/tidy'
+import { realWords, wholeClause, wholeTitle } from '../shared/words'
+import { uniqueTitle } from '../shared/subjects'
 
 const ASK: Offer[] = [{ name: 'ask', label: 'ask', line: 'ask', secs: 20, needsParam: true }]
 const WALK: Offer[] = [{ name: 'walk', label: 'walk', line: 'walk', secs: 25, needsParam: true }]
@@ -247,6 +250,39 @@ export const run = (): void => {
     const pot = left.find((w) => (w.build ?? '') === 'pot')
     if (!pot) return 'the built one was lost'
     if (pot.at !== '2026-12-13T11:00:00.000Z') return `the newest time is not on it: ${String(pot.at)}`
+    return null
+  })
+
+  /* 38 - a title is a whole idea */
+  check(38, 'a title is a whole idea, never a cut that stops on "the"', () => {
+    const full = wholeTitle('slanting drops on the window')
+    if (full !== 'slanting drops on the window') return `the title reads "${full}"`
+    const cut = wholeTitle('slanting drops on the')
+    if (cut !== 'slanting drops') return `the cut title reads "${cut}"`
+    const link = new Set(['the', 'a', 'an', 'of', 'on', 'in', 'at', 'with', 'and', 'to', 'from'])
+    const made = uniqueTitle('slanting drops on the window', [], { hour: 20, day: 3, count: 5 })
+    if (link.has((made.split(' ').pop() ?? '').toLowerCase())) return `a new title ends on a link word: "${made}"`
+    const s = blank()
+    const held = s as unknown as { made?: { title?: string }[] }
+    held.made = [{ title: 'slanting drops on the' }]
+    tidyTitles(s)
+    if (held.made[0]?.title !== 'slanting drops') return `the stored title reads "${held.made[0]?.title}"`
+    return null
+  })
+
+  /* 39 - a trait is a whole clause */
+  check(39, 'a trait is a whole clause, never one that stops on "never"', () => {
+    const one = oneTrait('circles yard locations when pond question pulls, never')
+    if (one !== 'circles yard locations when pond question pulls') return `the trait reads "${one}"`
+    const long = oneTrait('quiet and stubborn about small things, and bad at starting when the work is begun')
+    if (long !== 'quiet and stubborn about small things') return `the long trait reads "${long}"`
+    if (wholeClause('still circling the yard when the pond question pulls') !== 'still circling the yard when the pond question pulls')
+      return 'a whole clause was changed'
+    const soul = defaultSoul()
+    soul.identity.traits = ['circles yard locations when pond question pulls, never']
+    tidyIdentity(soul)
+    if (soul.identity.traits[0] !== 'circles yard locations when pond question pulls')
+      return `the stored trait reads "${soul.identity.traits[0]}"`
     return null
   })
 }

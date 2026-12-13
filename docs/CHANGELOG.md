@@ -3,6 +3,21 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 (whole titles, whole clauses)
+
+- `art: a title is a whole idea` (72615d8) A cut of four words left his page
+  with "slanting drops on the", which stops on a link word. A trailing link word
+  is dropped, the words after it are taken in when the title would otherwise say
+  nothing, and no word is ever split. The titles already stored are repaired the
+  same way. `shared/words.ts`, `shared/subjects.ts`, `scripts/mind/tidy.ts`.
+- `mind: a trait is a whole clause` (72615d8) A line that stopped on "never"
+  read as if it were cut. A trait now ends at a comma or a full stop inside the
+  length, and a trailing word that hangs is dropped, so it reads to its end. The
+  traits already stored are repaired the same way. `shared/words.ts`,
+  `scripts/mind/judge.ts`, `scripts/mind/tidy.ts`.
+- `test: a whole title and a whole clause are checks 38 and 39` (72615d8) The
+  suite is 39 of 39, and check 38 also repairs a stored title.
+
 ## 2026-12-13 (the request sheet, seen on the page)
 
 - `page: the request sheet lists each ask once, and says why it closed`
