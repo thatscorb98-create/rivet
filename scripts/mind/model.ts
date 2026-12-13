@@ -170,7 +170,7 @@ async function callModel(
 ): Promise<{ text: string | null; error: string | null }> {
   let maxTokens =
     kind === 'decision'
-      ? 800
+      ? 2400
       : kind === 'draw' || kind === 'prose' || kind === 'vision'
         ? 400
         : 260
@@ -226,7 +226,7 @@ async function callModel(
         // a reasoning model spent the whole budget thinking. Give it room.
         if (reasoning && attempt === 1) {
           console.log(`::warning::${model} reasoned but gave no answer. Asking again with more room.`)
-          maxTokens = Math.min(maxTokens * 3, 2400)
+          maxTokens = Math.min(maxTokens * 3, 3600)
           continue
         }
         console.log(
