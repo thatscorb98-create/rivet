@@ -1,7 +1,12 @@
 name: tick
+run-name: tick ${{ github.event_name }}
 
 # Every ten minutes Rivet takes one step, whether or not the phone is open.
 # The page can ask for one more at once by opening an issue titled "tick".
+#
+# GitHub's timer is best effort: it can run late and it can drop a run. So the
+# page also asks for a tick by itself when it opens and finds him still, and a
+# dispatch does the same work. A failed run never stops the timer.
 
 on:
   schedule:
