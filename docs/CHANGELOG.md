@@ -3,6 +3,57 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13, his wishes (01:30 to 07:30 ET)
+- `mind: the four things that make him a person` (0e8fd10)
+  New `shared/mind.ts`: six builds, each with a place and a real use (a railway
+  you can ride round the yard, a garden bed you can water, a swing you can sit
+  on, a radio you can listen to, a telescope you can look through, and a stone
+  monument with his mark on it); the obsession list, three days long, with the
+  date it fades; short, ordinary and deep thinking with what each does to a
+  block; and the low day, read only from his own joy, calm and energy. New
+  `scripts/mind/wishes.ts` builds what the person approved and keeps the
+  obsessions. New `scripts/mind/journal.ts` decides what goes in his journal.
+- `manifest: the 'use' action, and a four minute paint cooldown` (61f5f72)
+  `use` is offered only where the thing he built really stands, with the line
+  that says what to put in `what`, and every other place explains in the cannot
+  list where the thing is. The paint cooldown is four minutes now, not eight.
+- `act: a wish he asked for becomes a wish with a life` (f283296)
+  `ask` writes a wish (`wished`), and `use` checks the thing against what he
+  really built, its place against where he stands, and counts the use. The
+  body for a use comes from the build, so he sits on the swing and rides on the
+  railway.
+- `observe: what he is on for days, how deep he thinks, the day, what he built`
+  (bfca66f) Four lines added to the observation, all from his file. The low day
+  says it is not a reason to stop. The person's note says he may answer or not.
+- `decide: the depth he chose, the obsession, the low day, and 'use'` (9d8a744)
+  The system prompt carries the three, and a `use` that names a thing he has
+  not built is refused with the list of what he has.
+- `loop: the depth he chose changes the block it runs in` (3785258)
+  A `pace` of `short` or `deep` in the answer is written to his state and stays
+  there. Short adds 25 s to every act and stops at 5 decisions, and the last act
+  is stretched to fill the five minutes. Measured: 5 decisions, acts of 65, 55,
+  50, 50 and 80 seconds, and the next block started on `short`.
+- `judge: he may take something up for days, or let it go` (dcc5518)
+  The judge gets what he is on now and the date it fades, and may end one or
+  start one. No second system: it writes the same list the observation reads.
+- `tick: build the approved, keep the obsessions, read the day, never lose the
+  entry` (d2c4541) Builds and fades before the block, deep thinking sends the
+  judge to Ultra from three lines since the last reflection instead of six, and
+  the journal prose is kept even when it is close to his spoken line, marked.
+  If GLM gives nothing, his own words go in once, marked `own`.
+- `page: 'island' is 'overview' now` (0975ece)
+  The camera button and its id, and three new lines in "more about him": on his
+  mind for days, how deep he thinks, and today. Under them, what he wished for
+  and where it stands.
+- `built: the things he wished for, as objects in the yard` (01a9a70,
+  47244ba) `src/built.ts` makes each build out of boxes and cylinders, and the
+  page stands it at its place the first time his file says it is built.
+- `tests: five more checks, eighteen in all` (33efde9)
+  A wish approved, built, offered and used; an obsession live after two days and
+  gone after four, with the fade recorded; the depth surviving a write and a
+  read; the low day read from the numbers; and the journal entry kept when it is
+  close, with his own words as the fallback.
+
 ## 2026-12-13, the loop (00:20 to 01:00 ET)
 - `docs: what the loop really did, measured on the live runs` (d3c33fe)
   `docs/RESULTS.md`: decisions per block (9, 11, 8, 12, 5, 11), one every 25 to
