@@ -5,7 +5,7 @@
  *
  * These cover the checks in the roadmap where they can run without GitHub. The
  * kit is `scripts/testkit.ts` and the checks are `scripts/test-a.ts` to
- * `scripts/test-g.ts`. Each one exposes `run()`, and this file awaits them in
+ * `scripts/test-h.ts`. Each one exposes `run()`, and this file awaits them in
  * order: the fake model is one file and one mode, so two of them at once would
  * read each other's answers.
  *
@@ -21,6 +21,7 @@ import { run as d } from './test-d'
 import { run as e } from './test-e'
 import { run as f } from './test-f'
 import { run as g } from './test-g'
+import { run as h } from './test-h'
 
 await a()
 await b()
@@ -29,4 +30,5 @@ d()
 e()
 f()
 g()
+h()
 summary()

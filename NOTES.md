@@ -58,23 +58,22 @@ about 3 units a second (a shuffle under 0.7 units stays slow).
 
 ## What is still weak
 
-- **The page shows what he is doing, but not yet what is inside him.** The
-  observer panel reads `soul` from `state/creature.json`, and the step that
-  copies the soul into that file has not landed yet, so "interested in",
-  "recently discovered", "his character", journal, memories, "intends next" and
-  the run counters are empty on the live page even though `state/soul.json` has
-  them. Until that copy lands, read `state/soul.json` for that view.
+- **The inside view is live now.** `state/creature.json` carries `soul`, so the
+  observer panel and the brain ring read his interests, character, journal,
+  memories, "intends next" and the run counters from the same file the page
+  already fetches.
 - **No art note has been saved yet.** super-vl answered `finish: length` with an
   empty body on the first two real cycles, so by design no note was written.
   The budget was raised from 420 to 900 after that and is not yet proven in a
   live cycle.
-- **Drives come back pinned at 1.0.** The judge answers 1 for every drive, so the
-  drives do not yet pull the choice as they should. They need a range in the
-  prompt and a clamp that keeps them apart.
+- **Drives are clamped and spread.** `judge.ts` clamps each drive to 0..1 and
+  keeps the old value when the answer leaves it out; the live file held
+  `curiosity 0.85, creativity 0.25, energy 0.15, interest 0.75, confidence 0.15,
+  social 0` at 08:30 UTC.
 - **One rule edit overwrote three rules** in one text and truncated a word. A
   rule edit should replace exactly one rule's text and nothing else.
 - **No real 24 hour test has been run.** Three live cycles ran (3 cycles, 0
   failures, about 18 000 tokens, paintings with PNGs saved). A 24 hour run is
   still to do.
-- The night consolidation exists in code (`consolidate`) but is only triggered by
-  a reflection, not by the clock.
+- The night consolidation now fires from the clock too, once the counter is
+  three times `REFLECT_AFTER` (check 25).

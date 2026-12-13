@@ -3,6 +3,18 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 (the clock folds his log)
+
+- `mind: the clock folds the log, not only a reflection he offered`
+  `applyJudgement` used to consolidate only when the model sent a reflection
+  paragraph. A busy stretch where it skipped one grew `linesSinceReflect` with no
+  fold ever happening. Now, once the counter is three times `REFLECT_AFTER`, the
+  clock folds on its own, with the four newest real log lines as the keepers when
+  the model sent none, and prints `::warning::no reflection came back`. Nothing is
+  invented: the lines folded are the ones really written since the last fold.
+  Check 25 covers both sides (a late counter folds, an ordinary one waits), so the
+  suite is now 25 of 25.
+
 ## 2026-12-13 (the cheap items, smallest first)
 
 - `tests: check 22 is a real check now, and the checks are small files`

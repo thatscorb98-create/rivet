@@ -1,6 +1,6 @@
 
 import type { CreatureState } from '../../shared/types'
-import { consolidate, logLine, reflectionDue, type Drives, type Soul } from '../../shared/soul'
+import { consolidate, logLine, REFLECT_AFTER, reflectionDue, type Drives, type Soul } from '../../shared/soul'
 import type { Critique } from './art'
 import { obsessionsOf, setObsessions, startObsession } from '../../shared/mind'
 import { arr, clamp01, clean, type Judgement } from './judge-facts'
@@ -152,7 +152,14 @@ export function applyJudgement(
     soul.memory.kept = [...soul.memory.kept, { at, text: j.reflect, weight: 3 }].slice(-12)
     soul.memory.lastReflectAt = at
   }
-  if (reflectionDue(soul) && j.reflect) consolidate(soul, now, j.keep ?? [])
+  // the clock folds the log too: a stretch with no reflection must not leave it
+  // unfolded, so a late counter folds on its own, with the newest real lines
+  const late = soul.memory.linesSinceReflect >= REFLECT_AFTER * 3
+  if (reflectionDue(soul) && (j.reflect || late)) {
+    const keep = (j.keep ?? []).length ? j.keep! : soul.memory.log.slice(-4)
+    consolidate(soul, now, keep)
+    if (!j.reflect) console.log('::warning::no reflection came back; the clock folded the log with its newest lines')
+  }
 
   // no verdict this time means the last one he really gave still stands
   soul.runs.lastVerdict = j.verdict ?? soul.runs.lastVerdict
