@@ -16,6 +16,7 @@
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <link rel="stylesheet" href="./src/zoo.css" />
+    <link rel="stylesheet" href="./src/stream.css" />
   </head>
   <body>
     <main id="enclosure">
@@ -39,6 +40,7 @@
         </div>
 
         <p id="line">Rivet is in the yard</p>
+        <p id="workerState" class="worker">looking for the worker</p>
 
         <div class="quick">
           <button id="boardBtn" type="button">bulletin</button>
@@ -129,9 +131,22 @@
         </div>
         <p class="next"><span class="mini">intends next</span> <span id="obNext">he has not said</span></p>
         <p class="runs" id="obRuns">no runs yet</p>
+
+        <div class="streamBox">
+          <div class="row">
+            <span class="label">what is happening</span>
+            <span class="mini" id="streamHint">the real steps, as they were written</span>
+          </div>
+          <ul id="stream" class="stream"><li class="none">nothing yet</li></ul>
+          <details class="call">
+            <summary>the last thing he was asked, and what came back</summary>
+            <p id="callMeta">no call recorded yet</p>
+            <pre id="callRequest"></pre>
+            <pre id="callResponse"></pre>
+          </details>
+        </div>
       </section>
     </div>
-    </main>
 
     <div id="picWrap" aria-hidden="true">
       <button id="picBack" type="button">back</button>
@@ -142,5 +157,6 @@
     </div>
 
     <script type="module" src="/src/enclosure.ts"></script>
+    <script type="module" src="/src/mind-view.ts"></script>
   </body>
 </html>
