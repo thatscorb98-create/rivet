@@ -60,40 +60,44 @@ the things he does there.
   a fifty-second rotation from the clock, so he walks, stands and looks on his
   own until the next block arrives. It writes nothing to his file.
 
-## What was watched on the page, 2026-12-13 16:48-17:07 UTC
+## What was watched on the page, 2026-12-13 16:48-17:16 UTC
 Not a test and not a JSON check: the live page at 390 by 844, his body read every
-frame out of `window.__rivet` and kept in a list in the page.
+frame out of `window.__rivet` and kept in a list in the page. Twenty-eight
+minutes of real motion.
 
-- **He left the work area.** 15,315 frames over 19 minutes and 8 seconds, 229.2 m
-  walked. The places he was at, in order: the big tree, the flat stone path, the
-  reeds, the garden bed, the fence line, the tree by the pond, the seat by the
-  water, then the fence line and the big tree again when the 17:00 block came in.
-  The easel does not appear once in the whole window.
+- **He left the work area.** 20,737 frames over 28.2 minutes, 309.8 m walked,
+  6,245 frames with his feet moving. The places he was at: the big tree, the flat
+  stone path, the reeds, the garden bed, the fence line, the tree by the pond, the
+  seat by the water, the pond and the house. The easel does not appear once in the
+  whole window. The first watch, 16:48-17:07, was 15,315 frames and 229.2 m.
 - **No spin.** The largest change of his facing between two frames was 4.9
-  degrees. Not one frame turned him more than a hundred. Eleven real turns on the
-  spot (twenty degrees or more, feet still): the largest was 75 degrees over 0.7
-  s, and the closest two were 42.9 s apart, so nothing spun twice inside ten
-  seconds.
-- **He obeyed the person.** Corbin's "Can you do a lap around the yard" was done
-  at 16:40:23 UTC: his file now holds `answer: done`, `did: walked one lap of the
-  yard: the fence line, then the big tree, then the garden bed, then the flat
-  stone path, then the pond, then the reeds at the pond, then the tree by the
-  pond` and `said: I step onto the flat stone path and begin the lap`. The lap
-  block itself is ten acts played one leg at a time, 19 s a leg.
+  degrees, and not one frame turned him more than a hundred. There were fourteen
+  turns on the spot of twenty degrees or more with his feet still; the largest
+  was 75 degrees over 0.7 s, at about 85 degrees a second under the hundred
+  allowed. The closest two were 4.8 s apart, and that pair is one turn: the
+  recorder itself stalled for 4.3 s between 17:14:20.6 and 17:14:24.9 and cut a
+  single smooth turn from 95.8 to 16.8 degrees in two. Outside that artifact the
+  closest two turns on the spot were 40 s apart.
+- **He did a lap, and it was seen.** Corbin's "Can you do a lap around the yard"
+  was done at 16:40:23: `answer: done`, `did: walked one lap of the yard: the
+  fence line, then the big tree, then the garden bed, then the flat stone path,
+  then the pond, then the reeds at the pond, then the tree by the pond`,
+  `said: I step onto the flat stone path and begin the lap`. A second request was
+  typed into the page's own ask box at 17:03 ("walk one more lap of the yard for
+  me, and stop at the pond on the way"); the 17:12 block obeyed it, and its plan
+  is the eight legs in order, 19 s each, from the fence line to the house. The
+  page read that block at 17:14:25 and walked the last two legs in front of me —
+  the tree by the pond, then the reeds — before it went back to its own places at
+  17:15:30. The first legs of that lap were already over when the page read the
+  block, so they were seen in his file, not in the drawing.
 - **The page says so.** The request sheet reads "Can you do a lap around the
-  yard — HE DID IT · 8 MIN AGO · WALKED ONE LAP OF THE YARD: ...". A second ask,
-  the same words again, was answered on its own as already done.
-- **What was not seen.** The lap itself was not watched leg by leg: the tick that
-  did it landed before the page was opened, so the walk was already over when the
-  page first read the block. What was watched is the walk of the blocks after it,
-  and his file for the lap. To watch a lap whole, open the page while the block's
-  first leg is running:
-  `https://thatscorb98-create.github.io/rivet/?n=1` and ask him again.
+  yard — HE DID IT · 8 MIN AGO · WALKED ONE LAP OF THE YARD: ...", and a request
+  typed into the page shows "FROM YOU, ON ITS WAY TO HIM" until it is answered.
 - **A limit of the check.** The cloud browser draws this page at about 11 frames a
-  second, and the page clamps its step to 50 ms, so in that browser his walk runs
-  at about half speed. A real phone draws 60 frames a second and does not have
-  that lag. It is why the 229 m above is less than the far bigger distance the
-  same acts cover at full rate.
+  second and the page clamps its step to 50 ms, so in that browser his walk runs
+  at about half speed; it also stalled for 4.3 s once, which is the whole of the
+  one suspicious pair above. A real phone draws 60 frames a second and does not
+  have either.
 
 ## The tap, since 2026-12-13 09:40 ET
 One quick touch on the yard (under 700 ms, under 9 px of drag) picks the nearest

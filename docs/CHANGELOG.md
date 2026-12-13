@@ -52,11 +52,12 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
   tree, path, reeds, garden, fence, tree by the pond — fifty seconds each, and
   walks him to each one and lets him stand and look. Nothing is written to his
   file, and two viewers see the same thing. `src/enclosure.ts`.
-- `check: nineteen minutes of the live page at 390 by 844` (7142a99) The page was
-  opened at that size and his body was read every frame from 16:48:36 to
-  17:07:44 UTC: 15,315 frames, 229.2 m walked, eight different places and never
-  the easel, the largest turn between two frames 4.9 degrees, no frame over a
-  hundred, and the closest two turns on the spot 42.9 s apart. The numbers are in
+- `check: twenty-eight minutes of the live page at 390 by 844` (7142a99) The
+  page was opened at that size and his body was read every frame from 16:48:36
+  to 17:16:48 UTC: 20,737 frames, 309.8 m walked, nine different places and
+  never the easel, the largest turn between two frames 4.9 degrees, and no frame
+  over a hundred. The lap Corbin asked for ran at 16:40, and a lap asked for on
+  the page at 17:03 ran at 17:10 with its eight legs in order. The numbers are in
   `docs/PROGRESS.md`.
 
 ## 2026-12-13 (a longer block)
