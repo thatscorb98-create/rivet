@@ -25,7 +25,7 @@
         <div class="cams">
           <button id="roamBtn" type="button">free roam</button>
           <button id="lockBtn" type="button">lock on</button>
-          <button id="islandBtn" type="button">island</button>
+          <button id="overviewBtn" type="button">overview</button>
         </div>
         <div class="head">
           <span class="name">RIVET</span>
@@ -64,7 +64,7 @@
         <span class="sheetName">his requests</span>
         <button class="sheetClose" type="button" data-close="reqSheet">close</button>
       </div>
-      <p class="sheetHint">Say yes or no. He stops asking for a week after a no.</p>
+      <p class="sheetHint">Say yes or no. A yes is built into his yard, and he can use it. He stops asking for a week after a no.</p>
       <ul id="reqList" class="reqs"><li class="none">nothing asked yet</li></ul>
       <form id="askForm" class="ask">
         <input id="askText" type="text" maxlength="200" placeholder="ask him to do something" />
@@ -118,7 +118,17 @@
           <dd id="obOngoing">nothing in the middle</dd>
           <dt>his character</dt>
           <dd id="obPersonality">still forming</dd>
+          <dt>on his mind for days</dt>
+          <dd id="obObsession">nothing yet</dd>
+          <dt>how deep he thinks</dt>
+          <dd id="obDepth">ordinary</dd>
+          <dt>today</dt>
+          <dd id="obToday">steady</dd>
         </dl>
+        <div class="wishBox">
+          <span class="mini">what he wished for</span>
+          <ul id="obWishes" class="tight"><li class="none">nothing yet</li></ul>
+        </div>
         <div class="cols">
           <div>
             <span class="mini">journal</span>
