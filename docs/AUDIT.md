@@ -49,7 +49,7 @@ and the row says what happened to it.
 | --- | --- | --- | --- |
 | 2B-1 | World time | PASS | `It is day 3, 02:35.` from `state.day`, `state.hour` |
 | 2B-2 | Location | PASS | `You are at the seat by the water.` |
-| 2B-3 | Weather, lighting | PASS -> fixed | `light(hour)` and `weather(state)`; a missing sky said `clear`, now says *the weather is not recorded* (`c3f1378`) |
+| 2B-3 | Weather, lighting | PASS -> fixed | `light(hour)` and `weather(state)`; a missing sky said `clear`, now *the weather is not recorded* (`c3f1378`) |
 | 2B-4 | What he is doing | PASS | `Your body is doing this: <activity>` |
 | 2B-5 | What the last action did | PASS | `The last thing you did: <message>`, or `did not work` |
 | 2B-6 | What he noticed, what he discovered | PASS | `caught his eye: ...`; 20 stored discoveries |
@@ -152,3 +152,123 @@ and the row says what happened to it.
 | 8-7 | Checkpoint during the run | PASS | after every decision |
 | 8-8 | A dead scheduler is visible | PASS | `no worker for N min. The loop is not running; the clock is only a clock.` |
 | 8-9 | No new server, database or paid service | PASS | only the existing signals table |
+
+## Part 9 — memory and personal development
+
+| ID | Requirement | Result | Evidence |
+| --- | --- | --- | --- |
+| 9-1 | Record what happened after every action | PASS | `DecisionRecord` and the event stream |
+| 9-2 | Record whether it succeeded | PASS | `ok: result.success` |
+| 9-3 | Record what changed | FAIL -> fixed | `result.changes` was dropped; the record now keeps it (`62639ab`, `20d5f00`) |
+| 9-4 | Record what he learned | FAIL -> fixed | no such field; the record now keeps the first observation the world gave back (`62639ab`) |
+| 9-5 | Update interests and intentions | PASS | `judge.ts` heats and cools interests; `intention` kept or changed |
+| 9-6 | Protection against repeated actions | PASS | same action twice running removed; tests 8, 10 |
+| 9-7 | Protection against repeated subjects and plans | PASS | last three subjects blocked; the same question three times refused |
+| 9-8 | Protection against repeated failures | PASS | `What has gone wrong lately` |
+| 9-9 | He can abandon an uninteresting activity | PASS | `intention: "change"` with a new task; test 10 |
+| 9-10 | Personality consistent and developing | PASS | capped identity lists; confidence moves with the verdict |
+| 9-11 | Ultra periodically, not every action | PASS | `reflectionDue`, or deep pace with 3 lines since the last reflection |
+
+## Part 10 — live cognitive observability
+
+| ID | Requirement | Result | Evidence |
+| --- | --- | --- | --- |
+| 10-1 | Observation received | PASS | event `observe`, live `saw ...` |
+| 10-2 | Relevant memory retrieved | PASS | event `recall`, live `remembered ...` |
+| 10-3 | What caught his attention | PASS | `observe` with `caught his eye: ...` |
+| 10-4 | Model selected | PASS | `asked nvidia/nemotron-3.5-lightning-30b-a3b (1406 ms, 2764 tokens)` |
+| 10-5 | Request and response inspectable | PASS | `lastCall.request` 9 280 chars, `lastCall.response` 543 |
+| 10-6 | Decision made | PASS | event `decide` |
+| 10-7 | Action executed | PASS | event `act` |
+| 10-8 | World response | PASS | event `result`, live `the world said ...` |
+| 10-9 | What he learned | PASS | event `memory`, live `kept: ...` |
+| 10-10 | Next intention | PASS | event `intention`; `plan.after` |
+| 10-11 | Timestamps shown | PASS | every event has `at`, shown in New York time |
+| 10-12 | Observation, thought and action labelled | PASS | `saw`, `remembered`, `asked`, `decided`, `checked`, `did`, `the world said`, `kept`, `intending` |
+| 10-13 | No fabricated typing or pretend reasoning | PASS | an empty file says `nothing yet`; the list is the stored events |
+| 10-14 | 3D world and phone page intact | PASS | 390x844: no sideways scroll, yard, cams, ring, tap cards |
+
+## Part 11 — testing
+
+| ID | Requirement | Result | Evidence |
+| --- | --- | --- | --- |
+| 11-1 | Clock advances without a model request | PASS | check 1 |
+| 11-2 | Clock survives midnight | PASS | check 2 |
+| 11-3 | Several decisions in one five minutes | PASS | check 3 (acts sum to the block) |
+| 11-4 | An action changes the world | PASS | check 4 (`paint` adds a `made`, `picture` moves) |
+| 11-5 | The next observation reflects it | PASS | check 5 |
+| 11-6 | A failed action is remembered | PASS | check 6 (bad JSON leaves `ok:false` and `gone wrong`) |
+| 11-7 | An unavailable action cannot run | PASS | check 7 (`paint` at the desk refused) |
+| 11-8 | Repetitive behaviour is detected | PASS | check 8 |
+| 11-9 | Memory survives a restart | PASS | check 9 (`saveSoul`/`loadSoul`) |
+| 11-10 | A task can be interrupted and reconsidered | PASS | check 10 |
+| 11-11 | A timeout does not freeze the system | PASS | check 11 (`stopped: 'no-model'`, block recorded) |
+| 11-12 | Two workers cannot overwrite each other | PASS | check 12 (`claimWorker`) |
+| 11-13 | Paintings, pages, journal, requests, gallery still work | PASS | check 13 (paint, page href, write, pin, ask, facts) |
+| 11-14 | GitHub Actions commits the state | FAIL | no automated check: `skip 22 — checked on the live run, not here`; true by observation (5 tick commits), not by test |
+| 11-15 | `npm run typecheck`, `npm run build`, `npm test` | PASS | `tsc 0`, `built in 600ms`, `21 of 21 checks passed` on `origin/main` |
+
+## Part 12 — discipline
+
+| ID | Requirement | Result | Evidence |
+| --- | --- | --- | --- |
+| 12-1 | Do not rewrite the 3D environment | PASS | `src/enclosure.ts` still plays `plan.acts` |
+| 12-2 | Keep the soul and personality | PASS | `shared/soul.ts`, `judge.ts` |
+| 12-3 | Keep the model router | PASS | `scripts/mind/model.ts` lineup unchanged |
+| 12-4 | Keep painting and artwork generation | PASS | crayon drawing, gallery, pages |
+| 12-5 | Do not delete memories or state | PASS | 58 keys, memory 16, journal 24, discoveries 20 |
+| 12-6 | No unnecessary database or paid service | PASS | none added |
+| 12-7 | No second clock, no second loop | PASS | one `runBlock`, one `plan` |
+| 12-8 | Backup before a state migration | PASS | `state/backup-2026-12-13-my02/` |
+| 12-9 | Small, testable changes | PASS | 4 commits this pass, each with a changelog line |
+| 12-10 | Report files, bugs found and fixed, frequency, clock, routing, tests | PASS | this file, `docs/CHANGELOG.md`, `docs/PROGRESS.md` |
+
+## Final definition of done
+
+| ID | Requirement | Result | Evidence |
+| --- | --- | --- | --- |
+| D-1 | Not one assignment per five minutes | PASS | 15 decisions in one 300 s block |
+| D-2 | Observe, decide, act, remember, decide again | PASS | one loop; live events in order |
+| D-3 | Body, clock, world and thought in sync | PASS | page line `Rivet is at the easel, step onto the stone path` with the easel act lit |
+| D-4 | He can surprise the owner | PASS | `the water is still tonight`, `my feet knew the path but my mind walked elsewhere` |
+
+## Result
+
+**141 rows. 133 pass on the live site and the live tick. 8 failed: 7 are fixed in
+this pass, 1 is left for the owner.**
+
+Fixed here:
+
+- 2B-3 a missing sky says *the weather is not recorded* (`scripts/mind/observe.ts`, `c3f1378`)
+- 6-6 no invented critique lines (`scripts/mind/art.ts`, `c3f1378`)
+- 6-7 no invented painting title (`scripts/mind/decide.ts`, `7f075fb`)
+- 6-8 partly: a board line that repeats his spoken line is refused, and a pin
+  from the last three decisions (`scripts/mind/decide.ts`, `7f075fb`)
+- 7-9 every act stamped with its own real time (`scripts/mind/loop.ts`, `62639ab`)
+- 9-3, 9-4 the record keeps `changes` and `learned` (`scripts/mind/loop.ts`,
+  `shared/types.ts`, `62639ab`, `20d5f00`)
+
+Left for the owner (in `docs/NEEDS-CORBIN.md`): 11-14, no automated test that
+Actions commits the state; `scripts/selftest.ts` is outside this pass.
+
+## Worth doing next (not built, on purpose)
+
+1. **A journal entry that repeats his spoken line.** `journal.ts` keeps it and
+   marks it. Dropping it is two lines, but check 18 asserts the current
+   behaviour, and a test change is outside this pass. Do both together.
+2. **Judge verdict default.** `judge.ts` turns a missing or unknown verdict into
+   `mixed`, which is the code answering what the model did not. A safe fix keeps
+   the earlier verdict.
+3. **One fetch, not two.** `src/enclosure.ts` and `src/mind-view.ts` each pull the
+   same file every 20 s.
+4. **`state/runs.log` is thrown away.** `*.log` is gitignored, so a failure log
+   never reaches the repo. Rename it to `state/runs.txt`.
+5. **`docs/RESULTS.md` is out of date.** It still says 9 to 12 decisions per
+   block; the live block does 15 at 20 s each.
+6. **Old place keys.** `state.places` still carries `lamp` and `bunk` from the
+   manor. Nothing reads them.
+7. **A real phone.** Every check here ran in a cloud browser at 390x844. A real
+   finger is wider than a point; try the pot card first.
+
+The earlier architecture map (live path, unused files, where the 53 s went) is in
+the history at `ff12ff7`.
