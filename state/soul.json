@@ -38,32 +38,32 @@
     {
       "q": "what does the pond mean to me",
       "at": "2026-12-13T10:45:12.329Z",
-      "heat": 0.72
+      "heat": 0.69
     },
     {
       "q": "why does the house door feel like the end of the garden task?",
       "at": "2026-12-13T10:45:10.318Z",
-      "heat": 0.42
+      "heat": 0.39
     },
     {
       "q": "can I plant the bean without answering the pond question first?",
       "at": "2026-12-13T10:50:10.593Z",
-      "heat": 0.45
+      "heat": 0.42
     },
     {
       "q": "what would happen if I put the crayons down and walked straight to the bed?",
       "at": "2026-12-13T10:55:20.695Z",
-      "heat": 0.48
+      "heat": 0.45
     },
     {
       "q": "why does the pond question always win over the bean?",
       "at": "2026-12-13T11:00:09.296Z",
-      "heat": 0.51
+      "heat": 0.48
     },
     {
       "q": "what will happen if I plant without answering it",
       "at": "2026-12-13T11:00:09.296Z",
-      "heat": 0.51
+      "heat": 0.48
     }
   ],
   "drives": {
@@ -73,7 +73,7 @@
     "interest": 1,
     "confidence": 0,
     "social": 0,
-    "preoccupation": "pond question blocks small actions"
+    "preoccupation": "pond question"
   },
   "skills": [
     {
@@ -125,9 +125,9 @@
       "id": "plantBean",
       "what": "plantBean",
       "code": "walk to bed kneel plant cover water stop at house door do not turn toward water",
-      "uses": 37,
+      "uses": 38,
       "wins": 8,
-      "fails": 29,
+      "fails": 30,
       "note": ""
     },
     {
@@ -151,18 +151,6 @@
   ],
   "memory": {
     "log": [
-      "water: You watered the seed pot until the can was empty. It has been watered 7 times and is 12 of 100 grown.",
-      "plant the bean -> failed: walk from the house door straight to the garden bed, kneel, plant the bean, cover it, water it, then stop at the door",
-      "water: You watered the seed pot until the can was empty. It has been watered 6 times and is 12 of 100 grown.",
-      "walk: You walked to the middle of the yard. Open ground in the middle of the yard.",
-      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
-      "look: You looked closely at the easel. A canvas is always up on it.",
-      "walk: You walked to the house. The door of your house, and the step in front of it.",
-      "plant the bean in the garden bed -> failed: walk straight to the garden bed, kneel, plant the bean, cover it, water it, then stop at the house door",
-      "walk: You walked to the seat by the water. A wooden seat facing the water.",
-      "look: You looked closely at the pond. Still water, the sky lying in it.",
-      "walk: You walked to the middle of the yard. Open ground in the middle of the yard.",
-      "walk: You walked to the house. The door of your house, and the step in front of it.",
       "look: You looked closely at the flat stone path. Worn flags from the door to the seat.",
       "plant the bean -> failed: walk straight to the garden bed, kneel, plant the bean, cover it, water it, then stop at the house door without turning toward water",
       "walk: You walked to the writing desk. A writing desk with paper, a pencil and a small lamp.",
@@ -216,49 +204,55 @@
       "walk: You walked to the house. The door of your house, and the step in front of it.",
       "walk: You walked to the seat by the water. A wooden seat facing the water.",
       "look: You looked closely at the pond. Still water, the sky lying in it.",
-      "plant the bean in the garden bed -> failed: walk straight to the garden bed and plant the bean without stopping at the easel"
+      "plant the bean in the garden bed -> failed: walk straight to the garden bed and plant the bean without stopping at the easel",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
+      "look: You looked closely at the flowers by the path. Yellow and rust, small heads on tall stems.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "walk: You walked to the seat by the water. A wooden seat facing the water.",
+      "what does the pond mean -> failed: stand up from the seat, walk straight to the garden bed, kneel, plant the bean, cover it, water it, stop at the house door without turning toward the water"
     ],
     "ongoing": "planting the bean",
     "kept": [
       {
-        "at": "2026-12-13T11:05:09.781Z",
-        "text": "the bean is still in my pocket",
+        "at": "2026-12-13T11:15:09.553Z",
+        "text": "pond question blocks small actions",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T11:15:09.553Z",
+        "text": "circles door-easel-seat when pond question pulls",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T11:15:09.553Z",
+        "text": "plantBean skill failed 29 times",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T11:15:09.553Z",
+        "text": "still have not planted the bean",
         "weight": 2
       },
       {
         "at": "2026-12-13T11:05:09.781Z",
         "text": "i circled door-easel-seat again",
-        "weight": 2
+        "weight": 1
       },
       {
         "at": "2026-12-13T11:05:09.781Z",
         "text": "the pond question pulled me to the water instead of the bed",
-        "weight": 2
+        "weight": 1
       },
       {
         "at": "2026-12-13T11:05:09.781Z",
         "text": "plantBean skill has 8 wins and 28 failures",
-        "weight": 2
-      },
-      {
-        "at": "2026-12-13T10:55:20.695Z",
-        "text": "pond question has blocked 21 pondStart attempts and 27 plantBean attempts",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T10:55:20.695Z",
-        "text": "drives show full curiosity and energy but zero confidence and creativity",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T10:55:20.695Z",
-        "text": "rule subject says: if pond question loud, go to garden bed and plant bean",
         "weight": 1
       }
     ],
-    "lastReflectAt": "2026-12-13T11:05:09.781Z",
-    "linesSinceReflect": 6,
-    "lastConsolidateAt": "2026-12-13T11:05:09.781Z"
+    "lastReflectAt": "2026-12-13T11:15:09.553Z",
+    "linesSinceReflect": 0,
+    "lastConsolidateAt": "2026-12-13T11:15:09.553Z"
   },
   "art": {
     "rules": [
@@ -392,14 +386,14 @@
     ]
   },
   "runs": {
-    "cycles": 626,
+    "cycles": 631,
     "failures": 5,
-    "tokensIn": 2603898,
-    "tokensOut": 211905,
-    "lastCycleAt": "2026-12-13T11:10:13.394Z",
+    "tokensIn": 2623107,
+    "tokensOut": 214467,
+    "lastCycleAt": "2026-12-13T11:15:09.553Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "failed"
   },
-  "next": "walk straight to the garden bed and plant the bean without stopping at the easel"
+  "next": "stand up from the seat, walk straight to the garden bed, kneel, plant the bean, cover it, water it, stop at the house door without turning toward the water"
 }
