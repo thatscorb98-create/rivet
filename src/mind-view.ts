@@ -9,7 +9,7 @@ import type { CreatureState } from '../shared/types'
  * his file. There is no reasoning and no invention on this page.
  */
 
-const STATE_URL = 'https://thatscorb98-create/rivet/main/state/creature.json'
+const STATE_URL = 'https://raw.githubusercontent.com/thatscorb98-create/rivet/main/state/creature.json'
 
 export type Live = CreatureState
 
@@ -99,10 +99,11 @@ function worker(s: Live | null): void {
 /**
  * One read a minute, and a repaint only when his file really moved.
  *
- * A read that fails is tried again in five seconds, a few times: one dropped
- * request at load used to leave the page empty for a whole minute.
+ * A read that fails is tried again in fifteen seconds, and never given up on:
+ * one dropped request at load used to leave the page empty for a whole minute.
  */
 let fails = 0
+let retry: number | null = null
 async function poll(): Promise<void> {
   const next = await loadLive()
   if (next) {
@@ -110,7 +111,12 @@ async function poll(): Promise<void> {
     publish(next)
   } else {
     fails += 1
-    if (fails <= 12) setTimeout(() => void poll(), 5_000)
+    if (retry === null) {
+      retry = window.setTimeout(() => {
+        retry = null
+        void poll()
+      }, 15_000)
+    }
   }
   worker(next ?? live)
 }
