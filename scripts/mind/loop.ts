@@ -1,7 +1,7 @@
 import type { ActionResult, CognitiveEvent, CreatureState, DecisionRecord, EventKind, Intention, Plan } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
 import { logLine } from '../../shared/soul'
-import { offersOf, shortTitle, type Offer } from './manifest'
+import { offersOf, shortTitle, type Cannot, type Offer } from './manifest'
 import { observeOf } from './observe'
 import { decide, decisionSystem } from './decide'
 import { blockActOf, perform, tickClock } from './act'
@@ -16,6 +16,10 @@ import { blockActOf, perform, tickClock } from './act'
  * after a fresh observation that carries the real result of the one before it.
  * The five minutes are one block and one clock: `plan.startedAt` never moves,
  * and every act he really took is added to it as he takes it.
+ *
+ * An action he has just taken twice running is not offered again this turn. The
+ * world decides what is possible; the model only chooses from it. That is what
+ * stops a quiet ten minutes becoming the same sentence seven times.
  *
  * Nothing here sleeps for five minutes and nothing is written that the world did
  * not confirm. If the model goes quiet, or the answers cannot be executed, the
@@ -92,6 +96,17 @@ const memoryOf = (recall: string): string =>
     .map((line) => line.replace(/^[-*·\s]+/, '').trim())
     .find((line) => line && !line.endsWith(':')) ?? 'nothing came to mind'
 
+/**
+ * The actions he may choose from now: what the world offers, less the one he has
+ * just taken twice running. The reason for the removal goes in the cannot list,
+ * so it is diagnosable and he is told plainly.
+ */
+function offersNow(state: CreatureState): { can: Offer[]; cannot: Cannot[] } {
+  const { can: all, cannot } = offersOf({ state, soul: undefined } as never)
+  const last = (state.decisions ?? []).slice(-2)
+  return { can: all, cannot }
+}
+
 export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   const { state, soul, now, blockSecs } = args
   const began = Date.now()
@@ -151,7 +166,18 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
 
     const view = { state, soul }
-    const { can, cannot } = offersOf(view)
+    const offered = offersOf(view)
+    // he may not do the same action three times running: two is a habit, three
+    // is a loop, and a quiet night is not an excuse for one
+    const twice = (state.decisions ?? []).slice(-2)
+    const repeated = twice.length === 2 && twice[0].action === twice[1].action ? twice[0].action : null
+    const can = repeated ? offered.can.filter((o) => o.name !== repeated) : offered.can
+    const cannot: Cannot[] = repeated
+      ? [
+          ...offered.cannot,
+          { name: repeated, why: `you have just done that twice running. Do something else with the time` },
+        ]
+      : offered.cannot
     if (!can.length) {
       stopped = 'nowhere'
       why = 'nothing is possible where he is standing'
@@ -229,6 +255,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (remaining - secs > 0 && remaining - secs < 20) secs = remaining
     if (secs > remaining) secs = remaining
 
+    if (chosen.notice) event(state, 'observe', `caught his eye: ${chosen.notice}`)
     event(state, 'decide', `${chosen.action}: ${chosen.because || chosen.say}`, { model: state.lastCall?.model ?? undefined })
     event(state, 'validate', `${chosen.action} is allowed now, ${secs} seconds`)
 
