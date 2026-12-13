@@ -5,8 +5,8 @@ import { gunzipSync } from 'node:zlib'
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'ship25'
-const MSG = 'mind: a line that starts with a bare verb is an instruction to himself, not a thought'
+const KIND = process.env.KIND || 'ship26'
+const MSG = 'art: a paint line names the real thing, with no empty quote, and the old form in the log is put right'
 
 const run = (cmd) => execSync(cmd, { stdio: 'inherit' })
 
@@ -29,6 +29,7 @@ console.log('applied ' + patches.length + ' patches')
 run('npm ci || npm install')
 run('npx tsc --noEmit')
 run('npm test')
+run('npm run build')
 
 for (let n = 1; n <= 8; n++) {
   run('git fetch -q origin main')
