@@ -4,14 +4,13 @@
  *   npx tsx scripts/selftest.ts
  *
  * These cover the checks in the roadmap where they can run without GitHub: the
- * clock, the decision frequency, the world changing, the world's answer reaching
- * the next observation, a failure being remembered, an impossible move being
- * refused, repeats being caught, memory across a restart, an intention being
- * changed, a silent model, two workers, his paintings, pages, journal and
- * requests, a wish being built and used, an obsession lasting days, the depth he
- * chose sticking, a low day, and the journal entry that is never lost. The last
- * check (Actions commits the state) can only be seen on a real run, and this
- * file says so.
+ * clock, the decision frequency, the world changing, the world's answer
+ * reaching the next observation, a failure being remembered, an impossible move
+ * being refused, repeats being caught, memory across a restart, an intention
+ * being changed, a silent model, two workers, his paintings and pages, the
+ * wishes he was granted, the things he is on for days, the depth he chose, a
+ * low day, his journal, and the seed pot. The last one (Actions commits the
+ * state) can only be seen on a real run, and this file says so.
  *
  * Nothing here touches state/creature.json or state/soul.json: every path is a
  * temporary one.
@@ -23,6 +22,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { CreatureState } from '../shared/types'
 import { defaultSoul } from '../shared/soul'
+import type { PotState } from '../shared/mind'
 
 const PORT = 8899
 const root = mkdtempSync(join(tmpdir(), 'rivet-test-'))
@@ -50,11 +50,10 @@ const { validate } = await import('./mind/decide')
 const { runBlock, claimWorker } = await import('./mind/loop')
 const { saveSoul, loadSoul } = await import('./mind/soul')
 const { localDateKey } = await import('./mind/apply')
-const { newWish, buildWishes } = await import('./mind/wishes')
+const { newWish, buildWishes, upkeepObsessions } = await import('./mind/wishes')
 const { entryFor } = await import('./mind/journal')
-const { fadeObsessions, limitRuleOf, liveObsessions, readLowDay, setThoughtLimit, startObsession, thoughtLimitOf } = await import(
-  '../shared/mind'
-)
+const { fadeObsessions, growPot, limitRuleOf, liveObsessions, readLowDay, setThoughtLimit, startObsession, thoughtLimitOf } =
+  await import('../shared/mind')
 
 /** A small, valid state. Never the real one. */
 const blank = (): CreatureState => ({
@@ -458,7 +457,7 @@ check(14, 'a wish the person approved is built and can be used', () => {
 check(15, 'an obsession lasts days and fades on its own', () => {
   const a = blank()
   const now = new Date()
-  if (!startObsession(a, 'the pond at night', 'it keeps coming back', now)) return 'it was not taken up'
+  if (!startObsession(a, 'what the pond does at night', 'it keeps coming back', now)) return 'it was not taken up'
   if (liveObsessions(a, now).length !== 1) return 'it is not live now'
   const later = new Date(now.getTime() + 2 * 86_400_000)
   if (liveObsessions(a, later).length !== 1) return 'it faded too soon'
@@ -505,7 +504,68 @@ check(18, 'the journal entry is kept, and has a fallback', () => {
   return null
 })
 
-console.log('skip 19 — GitHub Actions commits the state: checked on the live run, not here')
+/* 19 — the pot grows from the hours that passed, and dies when it dries */
+check(19, 'the seed pot grows from real time and dies when it dries', () => {
+  const a = blank()
+  a.place = 'house'
+  const s = defaultSoul()
+  const now = new Date()
+  a.requests = [{ id: 'r-pot', at: now.toISOString(), text: 'the dark blue pot', kind: 'thing', answer: 'yes', from: 'him' }]
+  buildWishes(a, s, now)
+  const wish = (a.wishes ?? [])[0] as { build?: string; pot?: PotState }
+  if (wish.build !== 'pot') return `the approved request built ${wish.build ?? 'nothing'}`
+  const { can } = offersOf({ state: a, soul: s })
+  if (!can.some((o) => o.name === 'plant')) return 'plant is not on offer at the pot'
+  if (wish.pot) return 'the pot came with a plant in it already'
+  const r = perform({ state: a, soul: s, action: 'plant', params: { seed: 'a broad bean' }, now, madeDir: join(root, 'made'), secs: 30 })
+  if (!r.success) return `planting failed: ${r.message}`
+  const pot = wish.pot
+  if (!pot || pot.growth !== 0) return 'the pot did not start at nothing'
+  // four watered world hours: 4 * 0.035 = 0.14
+  growPot(pot, new Date(now.getTime() + 4 * 3_600_000))
+  if (Math.abs(pot.growth - 0.14) > 0.02) return `after four hours the growth is ${pot.growth}`
+  growPot(pot, new Date(now.getTime() + 80 * 3_600_000))
+  if (!pot.dead) return 'a pot left dry for eighty hours is still alive'
+  return null
+})
+
+/* 20 — a stored set of steps is not an obsession */
+check(20, 'a stored set of steps is not one of his obsessions', () => {
+  const a = blank()
+  const s = defaultSoul()
+  const now = new Date()
+  ;(a as unknown as { obsessions?: unknown[] }).obsessions = [
+    {
+      id: 'o-1',
+      what: 'pondStart — reach easel, pick up darkest blue, draw one wide low shape',
+      why: 'the rule is clear but the habit is stronger',
+      at: now.toISOString(),
+      until: new Date(now.getTime() + 3 * 86_400_000).toISOString(),
+    },
+  ]
+  if (liveObsessions(a, now).length) return 'the recipe is treated as an obsession'
+  const lines = upkeepObsessions(a, s, now)
+  if (((a as unknown as { obsessions?: unknown[] }).obsessions ?? []).length) return 'the recipe is still stored'
+  if (!lines.some((l) => /set of steps/.test(l))) return 'the drop was not recorded'
+  return null
+})
+
+/* 21 — the same words asked twice build one thing */
+check(21, 'the same words asked twice build one thing', () => {
+  const a = blank()
+  const now = new Date()
+  a.requests = [
+    { id: 'r-a', at: now.toISOString(), text: 'the dark blue pot', kind: 'thing', answer: 'yes', from: 'him' },
+    { id: 'r-b', at: now.toISOString(), text: 'The Dark Blue Pot!', kind: 'thing', answer: 'open', from: 'him' },
+  ]
+  const built = buildWishes(a, defaultSoul(), now)
+  if (built.length !== 1) return `${built.length} things were built from the same words`
+  if ((a.requests ?? [])[1].answer !== 'yes') return 'the duplicate was not answered the way the first one was'
+  if ((a.wishes ?? []).length !== 1) return `${(a.wishes ?? []).length} wishes for one thing`
+  return null
+})
+
+console.log('skip 22 — GitHub Actions commits the state: checked on the live run, not here')
 
 fake.kill()
 const total = passed + failed
