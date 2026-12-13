@@ -25,6 +25,7 @@ jobs:
           echo "42d9629757787ae9865d0fc4313fdc79f87b7c3cf0d6172ebc1917bb11b2bb63  /tmp/fix.patch" | sha256sum -c -
       - name: apply, build, save
         run: |
+          set -x
           git config user.name "rivet"
           git config user.email "rivet@users.noreply.github.com"
           git apply --whitespace=nowarn /tmp/fix.patch
@@ -34,4 +35,5 @@ jobs:
           rm -f .rivet-fix.b64 .rivet-fix.patch .rivet-probe.txt .github/workflows/apply-fix.yml
           git add -A
           git commit -m "he runs on his own, and the card is a check-in"
+          git pull --rebase origin main
           git push
