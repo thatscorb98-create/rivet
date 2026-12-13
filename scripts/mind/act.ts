@@ -7,7 +7,16 @@ import { spotOf, type Made } from '../../shared/zoo'
 import { localDateKey, localHour } from './apply'
 import { pageHtml, slugOf } from './brief'
 import { bodyFor, yardPlaceOf, thingNamed, factsOf, type ActionName, type YardPlaceKey, type WorldView } from './manifest'
-import { BUILDS, buildOf, builtOf, type BuildSpec } from '../../shared/mind'
+import {
+  BUILDS,
+  buildOf,
+  builtOf,
+  plantPot,
+  potLine,
+  waterPot,
+  type BuildSpec,
+  type WishLive,
+} from '../../shared/mind'
 import { newWish } from './wishes'
 
 /**
@@ -104,6 +113,18 @@ export function perform(args: ActArgs): ActionResult {
     remember(state, message, now)
     return result
   }
+  /** The pot he built at this place: the empty one to plant in, or the thirstiest. */
+  const potHere = (forPlanting: boolean): WishLive | null => {
+    const pots = builtOf(state).filter(
+      (w) => buildOf(w.build)?.key === 'pot' && buildOf(w.build)?.place === place,
+    )
+    if (!pots.length) return null
+    if (forPlanting) return pots.find((w) => !w.pot || w.pot.dead) ?? null
+    const planted = pots.filter((w) => w.pot && !w.pot.dead)
+    if (!planted.length) return null
+    return planted.sort((a, b) => Date.parse(a.pot!.lastWateredAt ?? a.pot!.plantedAt) - Date.parse(b.pot!.lastWateredAt ?? b.pot!.plantedAt))[0]
+  }
+
   const no = (message: string): ActionResult => {
     const result: ActionResult = { success: false, action: name, message, changes: {}, observations: [], timestamp: at, secs }
     state.last = result
@@ -294,6 +315,47 @@ export function perform(args: ActArgs): ActionResult {
     )
   }
 
+  if (name === 'plant') {
+    const wish = potHere(true)
+    if (!wish) {
+      const any = builtOf(state).some((w) => buildOf(w.build)?.key === 'pot')
+      if (!any) return no('You have no seed pot. There is nothing here to plant in.')
+      const spec = buildOf('pot')!
+      return no(`The seed pot is at ${yardPlaceOf(spec.place).name}, and you are not there.`)
+    }
+    const seed = esc(params.seed ?? '').slice(0, 40).replace(/\s+/g, ' ').trim()
+    if (!seed) return no('You stood at the pot with nothing to put in it. Say what the seed is.')
+    plantPot(wish, seed, now, state.day)
+    state.activity = `planting ${seed} in the seed pot`
+    state.discoveries = [...(state.discoveries ?? []), { at, text: `${seed} in the seed pot — day ${state.day}`, place }].slice(-20)
+    drift(state, { curiosity: -0.04, making: -0.06, quiet: -0.03 }, -0.004)
+    state.mood = clamp01(state.mood + 0.02)
+    return ok(
+      `You planted ${seed} in the seed pot and watered it in. It is 0 of 100 grown, and it will need water again.`,
+      { planted: seed, grown: 0 },
+      [potLine(wish, now)],
+    )
+  }
+
+  if (name === 'water') {
+    const wish = potHere(false)
+    if (!wish || !wish.pot) {
+      if (potHere(true)) return no('There is nothing planted in the pot yet. Put a seed in first.')
+      return no('There is no seed pot here with anything in it.')
+    }
+    const pot = waterPot(wish, now)
+    if (!pot) return no('There is no seed pot here with anything in it.')
+    state.activity = 'watering the seed pot'
+    drift(state, { quiet: -0.06, making: -0.02 }, -0.003)
+    state.mood = clamp01(state.mood + 0.01)
+    const grown = Math.round(pot.growth * 100)
+    return ok(
+      `You watered the seed pot until the can was empty. It has been watered ${pot.waterings} times and is ${grown} of 100 grown.`,
+      { watered: pot.waterings, grown },
+      [potLine(wish, now)],
+    )
+  }
+
   if (name === 'use') {
     const target = (params.what ?? '').toLowerCase().replace(/^the /, '').trim()
     const wish = builtOf(state).find((w) => {
@@ -307,6 +369,15 @@ export function perform(args: ActArgs): ActionResult {
     if (spec.place !== place) return no(`${spec.name} is at ${yardPlaceOf(spec.place).name}, and you are not there.`)
     wish.uses = (wish.uses ?? 0) + 1
     wish.usedAt = at
+    if (spec.key === 'pot') {
+      // tending the pot is looking at what he planted, and how it is doing
+      state.activity = 'standing over the seed pot'
+      drift(state, { curiosity: -0.03, quiet: -0.05 }, -0.002)
+      state.mood = clamp01(state.mood + 0.01)
+      const line = potLine(wish, now)
+      state.discoveries = [...(state.discoveries ?? []), { at, text: line, place }].slice(-20)
+      return ok(line, { tended: spec.name, grown: Math.round((wish.pot?.growth ?? 0) * 100) }, [line])
+    }
     state.activity = spec.verb
     state.discoveries = [...(state.discoveries ?? []), { at, text: `${spec.name} — ${spec.gives}`, place }].slice(-20)
     drift(state, { curiosity: -0.05, quiet: -0.05 }, -0.005)
