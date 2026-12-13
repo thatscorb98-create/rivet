@@ -1,0 +1,108 @@
+import * as THREE from 'three'
+
+/**
+ * The things he wished for and the person approved, as objects in the yard.
+ *
+ * Each one is a real thing with a place of its own, so the word he is offered
+ * ("ride the railway") has something to point at. Nothing here is a decoration:
+ * the same build key decides the action in `shared/mind.ts`.
+ */
+
+/** Where a built thing stands, relative to the place it belongs to: x, z, y. */
+export const BUILT_AT: Record<string, [number, number, number]> = {
+  railway: [2.9, -1.8, 0],
+  garden: [-2.3, 1.5, 0],
+  swing: [2.4, -0.7, 0],
+  radio: [0.45, 0, 0.72],
+  telescope: [-1.9, 0.5, 0],
+  monument: [-2.5, -2.2, 0],
+}
+
+const stone = (color: number): THREE.MeshStandardMaterial =>
+  new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.05 })
+
+export function makeBuild(key: string): THREE.Group {
+  const g = new THREE.Group()
+  if (key === 'railway') {
+    const rail = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.05, 6, 40), stone(0x6b6f72))
+    rail.rotation.x = Math.PI / 2
+    rail.position.y = 0.08
+    g.add(rail)
+    const car = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.26, 0.42), stone(0x8a5a3c))
+    car.position.set(1.5, 0.24, 0)
+    g.add(car)
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2
+      const sleeper = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.52), stone(0x7a5b3a))
+      sleeper.position.set(Math.cos(a) * 1.5, 0.05, Math.sin(a) * 1.5)
+      sleeper.rotation.y = -a
+      g.add(sleeper)
+    }
+  } else if (key === 'garden') {
+    const soil = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.16, 1.0), stone(0x4a3524))
+    soil.position.y = 0.08
+    g.add(soil)
+    for (let i = 0; i < 5; i++) {
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.34, 5), stone(0x4f7a3a))
+      stem.position.set(-0.64 + i * 0.32, 0.3, i % 2 ? 0.16 : -0.14)
+      g.add(stem)
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), stone(i % 2 ? 0xd98f3c : 0xc9553f))
+      head.position.set(stem.position.x, 0.5, stem.position.z)
+      g.add(head)
+    }
+  } else if (key === 'swing') {
+    for (const side of [-0.75, 0.75]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.7, 8), stone(0x7d5a3a))
+      pole.position.set(side, 0.85, 0)
+      g.add(pole)
+    }
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.7, 8), stone(0x7d5a3a))
+    bar.rotation.z = Math.PI / 2
+    bar.position.y = 1.7
+    g.add(bar)
+    for (const side of [-0.3, 0.3]) {
+      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.2, 5), stone(0x9a8a6a))
+      rope.position.set(side, 1.1, 0)
+      g.add(rope)
+    }
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.3), stone(0x8a5a3c))
+    seat.position.y = 0.5
+    g.add(seat)
+  } else if (key === 'radio') {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.3, 0.26), stone(0x5a4632))
+    g.add(box)
+    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 12), stone(0xe6d8b8))
+    dial.rotation.x = Math.PI / 2
+    dial.position.set(0.12, 0, 0.14)
+    g.add(dial)
+    const aerial = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.6, 5), stone(0x9aa0a2))
+    aerial.position.set(-0.18, 0.42, 0)
+    aerial.rotation.z = 0.25
+    g.add(aerial)
+  } else if (key === 'telescope') {
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 5), stone(0x6b5a44))
+      leg.position.set(Math.cos(a) * 0.22, 0.45, Math.sin(a) * 0.22)
+      leg.rotation.z = Math.cos(a) * 0.22
+      leg.rotation.x = -Math.sin(a) * 0.22
+      g.add(leg)
+    }
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.9, 10), stone(0x3f4b52))
+    tube.position.y = 1.02
+    tube.rotation.x = Math.PI / 2.6
+    g.add(tube)
+  } else {
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.05, 0.4), stone(0x8f8a7e))
+    base.position.y = 0.52
+    g.add(base)
+    const top = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.12, 0.54), stone(0xa39d90))
+    top.position.y = 1.12
+    g.add(top)
+  }
+  g.traverse((o) => {
+    o.castShadow = true
+    o.receiveShadow = true
+  })
+  return g
+}
