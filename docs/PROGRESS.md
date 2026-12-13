@@ -4,14 +4,15 @@ Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
 ## What is really left, in order
-1. The manor world in `scripts/mind/manor.ts` is dead weight kept only so
-   `src/main.ts` and `src/world.ts` compile. Deleting those page files lets the
-   manor go. Nothing else on the live page reads the manor.
-2. A check of the tap card on a real phone: the finger is wider than the browser
-   pick, so the grown-box second pass is the part to look at first.
+1. A check of the tap card on a real phone: the finger is wider than the browser
+   pick, so the grown-box second pass is the part to look at first. This needs
+   Corbin's phone; a desktop browser cannot show it.
 
 Nothing else is open. The tap-to-open insides, the brain ring, wishes, the paint
-cooldown, the journal prose fallback and the "overview" rename are done.
+cooldown, the journal prose fallback and the "overview" rename are done, and the
+dead manor world is deleted (2026-12-13 02:35 ET): `src/main.ts`, `src/world.ts`,
+`src/rooms.ts` and `scripts/mind/manor.ts` are gone, and `src/house.ts` stays
+because the live yard builds the house with it.
 
 ## The tap, since 2026-12-13 09:40 ET
 One quick touch on the yard (under 700 ms, under 9 px of drag) picks the nearest

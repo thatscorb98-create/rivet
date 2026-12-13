@@ -14,7 +14,7 @@ import { builtOf, buildOf, wishesOf, type PotState } from '../../shared/mind'
  * for the log and for the page, and never into the choices.
  *
  * The places here are the live yard (`shared/zoo.ts`): easel, desk, board, seat,
- * house, middle. The manor places live in `manor.ts`, which nothing live uses.
+ * house, middle.
  */
 
 export type YardPlaceKey = 'easel' | 'desk' | 'board' | 'seat' | 'house' | 'middle'
@@ -403,24 +403,3 @@ export function bodyFor(name: ActionName, place: YardPlaceKey): { anim: string; 
   if (name === 'water') return { anim: 'reach', tool: 'a watering can', look: 'the soil in the pot' }
   return { anim: 'stand', tool: '', look: 'the yard' }
 }
-
-/* ---------------------------------------------------------------- legacy --
- * The manor world of the old one-call loop: porch, kitchen, workshop, bunk,
- * tide pool and the six house repairs. Nothing live uses it any more (the tick
- * is a loop now), but the old files still compile against these names, so they
- * are passed through from `manor.ts` until those files are removed. The live
- * world is above, under the yard names.
- */
-export {
-  ACTS,
-  actOf,
-  garments,
-  onOffer,
-  placeOf,
-  PLACES,
-  resolvePlace,
-  type Act,
-  type HouseView,
-  type Place,
-  type PlaceKey,
-} from './manor'

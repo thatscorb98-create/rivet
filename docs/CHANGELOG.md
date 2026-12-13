@@ -233,6 +233,17 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
   needs 5 shapes and two colours or it is refused. The signal path is proven:
   a tap of YES on the live page reached the next block's prompt.
 
+## 2026-12-13 (night push, 02:35 ET)
+- `repo: the manor and the old page are gone` (this commit)
+  Deleted `src/main.ts`, `src/world.ts`, `src/rooms.ts` and
+  `scripts/mind/manor.ts`: 2,500 lines no live page or tick has read since the
+  yard page took over. `index.html` loads only `src/enclosure.ts` and
+  `src/mind-view.ts`, and nothing imported the other three. `scripts/mind/apply.ts`
+  keeps only what the tick uses (`localHour`, `localDateKey`, `applyReply`,
+  `needsInWords`); the house, room, plan and world-change code went with the
+  manor. `manifest.ts` no longer re-exports the manor names. Typecheck, build and
+  21/21 tests pass, and a real 300-second block ran clean on a copy of his state.
+
 ## 2026-12-13 (later)
 - `walk: he starts where the clock says, and he walks round his props` ()
   On the first look the page puts him at the stand point of the act he is in, so
