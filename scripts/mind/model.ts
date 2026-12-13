@@ -165,17 +165,32 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
     console.log(`::warning::could not read the model list (${models.error}). Trying the call anyway.`)
   }
 
-  // if every named model refuses, up to three more are tried, but only ones that
-  // are chat models: the listing also offers code and vision models that cannot
-  // answer a decision at all.
-  const CHAT = /llama|mistral|mixtral|qwen|deepseek|nemotron|kimi|moonshot|gpt-oss|phi-|gemma|glm|minimax|command-r|yi-|granite|olmo|solar|jamba|dbrx|arctic|falcon|nvidia\/|meta\//i
+  // if every named model refuses, more are tried, but only instruction-tuned
+  // chat models: the listing also offers code, vision and lab models that cannot
+  // answer a decision at all, and a few that this account cannot reach.
+  const BAD =
+    /gemma|minimax|starcoder|gliner|embed|rerank|vision|ocr|whisper|parakeet|canary|deplot|kosmos|fuyu|esm2|molmim|diffdock|nvclip|neva|sana|nemoretriever|cosmos/i
+  const PREF = [
+    /llama-3\.3-70b/i,
+    /llama-4|llama-3\.1-405b/i,
+    /deepseek/i,
+    /qwen/i,
+    /mistral-large|mixtral|mistral-nemo/i,
+    /phi-4|phi-3/i,
+    /nemotron/i,
+  ]
+  const rank = (id: string) => {
+    const at = PREF.findIndex((r) => r.test(id))
+    return at < 0 ? 99 : at
+  }
   const candidates = [...new Set(order)]
   if (known) {
-    for (const id of known) {
-      if (candidates.includes(id)) continue
-      if (!CHAT.test(id)) continue
+    const pool = known
+      .filter((id) => !candidates.includes(id) && !BAD.test(id) && /instruct|chat/i.test(id))
+      .sort((a, b) => rank(a) - rank(b))
+    for (const id of pool) {
       candidates.push(id)
-      if (candidates.length >= order.length + 3) break
+      if (candidates.length >= order.length + 4) break
     }
   }
 
@@ -183,7 +198,7 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
   let tried = 0
 
   for (const candidate of candidates) {
-    if (tried >= 5) break
+    if (tried >= 6) break
 
     // a model that is not on offer is skipped, not attempted
     if (known && !known.includes(candidate)) {
