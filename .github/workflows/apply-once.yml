@@ -1,0 +1,47 @@
+name: apply-once
+
+# One-off: raise the plan call to 2400 tokens (a rich answer needs the room)
+# and let the tick save public/made. It removes itself when it is done.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: patch the two spots
+        run: |
+          cat > /tmp/p.mjs <<'EOF'
+          import { readFileSync, writeFileSync } from 'node:fs'
+          let m = readFileSync('scripts/mind/model.ts', 'utf8')
+          m = m.replace('? 800', '? 2400').replace('maxTokens * 3, 2400', 'maxTokens * 3, 3600')
+          writeFileSync('scripts/mind/model.ts', m)
+          let y = readFileSync('.github/workflows/tick.yml', 'utf8')
+          y = y.replace(
+            'git add -A state/creature.json world/feed',
+            'git add -A state/creature.json world/feed public/made',
+          )
+          writeFileSync('.github/workflows/tick.yml', y)
+          EOF
+          node /tmp/p.mjs
+          echo '--- model.ts'
+          grep -n '2400\|3600' scripts/mind/model.ts
+          echo '--- tick.yml'
+          grep -n 'public/made' .github/workflows/tick.yml
+
+      - name: commit and remove this file
+        run: |
+          git config user.name "rivet"
+          git config user.email "rivet@users.noreply.github.com"
+          git rm -q .github/workflows/apply-once.yml
+          git add -A scripts/mind/model.ts .github/workflows/tick.yml
+          git commit -m "mind: the plan gets 2400 tokens, and his pages are saved"
+          git push
