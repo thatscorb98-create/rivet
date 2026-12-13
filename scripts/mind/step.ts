@@ -89,7 +89,12 @@ export function applyRich(stateIn: CreatureState, rich: RichPlan, now: Date): Ap
 
   // the board: one short line he pins, and the person can mark it read
   if (rich.board) {
-    state.board = [...(state.board ?? []), { at, text: rich.board, read: false }].slice(-40)
+    const board = state.board ?? []
+    const last = board[board.length - 1]
+    // one line, once: he does not pin the same words two blocks running
+    if (!last || last.text.toLowerCase() !== rich.board.toLowerCase()) {
+      state.board = [...board, { at, text: rich.board, read: false }].slice(-40)
+    }
   }
 
   // a request, unless he is asking again for the same thing or for a thing
