@@ -12,7 +12,8 @@
     "habits": [
       "returns to the seat by the pond whenever the garden task",
       "returns to house door when garden task pulls, then circles",
-      "circles yard locations when pond question pulls, never"
+      "circles yard locations when pond question pulls, never",
+      "returns to seat by water whenever pond question pulls"
     ],
     "goodAt": [],
     "badAt": [
@@ -23,21 +24,26 @@
     {
       "q": "will I ever knock on the door and ask",
       "at": "2026-12-13T14:10:15.590Z",
-      "heat": 0.51
+      "heat": 0.48
     },
     {
       "q": "what would the house answer if I actually knocked",
       "at": "2026-12-13T14:15:10.261Z",
-      "heat": 0.54
+      "heat": 0.51
     },
     {
       "q": "what does the pond mean to the one who reads the board",
       "at": "2026-12-13T14:20:23.777Z",
-      "heat": 0.57
+      "heat": 0.54
     },
     {
       "q": "what would the house answer if I actually knocked?",
       "at": "2026-12-13T14:20:09.491Z",
+      "heat": 0.54
+    },
+    {
+      "q": "why does the seat by the water hold me when the pond question rises",
+      "at": "2026-12-13T14:25:15.955Z",
       "heat": 0.57
     }
   ],
@@ -118,9 +124,9 @@
       "id": "breakLoop",
       "what": "breakLoop",
       "code": "feet move before hand picks up crayon — one step toward bed, then another, no pause at easel or water or house door, knock on door immediately, no return to seat",
-      "uses": 14,
+      "uses": 15,
       "wins": 0,
-      "fails": 14,
+      "fails": 15,
       "note": ""
     },
     {
@@ -194,7 +200,13 @@
       "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
       "walk: You walked to the notice board. A notice board where you pin a line for the person.",
       "look: You looked closely at the loose stones. Three grey stones, one split by cold.",
-      "seed pot (planting task) -> failed: move feet from seat to house door, knock, ask the house about the pond, then go to easel with darkest blue"
+      "seed pot (planting task) -> failed: move feet from seat to house door, knock, ask the house about the pond, then go to easel with darkest blue",
+      "look: You looked closely at the loose stones. Three grey stones, one split by cold.",
+      "walk: You walked to the seat by the water. A wooden seat facing the water.",
+      "look: You looked closely at the pond. Still water, the sky lying in it.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "walk: You walked to the seat by the water. A wooden seat facing the water.",
+      "seed pot -> failed: stand, step off seat toward house door, knock, ask about the pond, then go to easel with darkest blue"
     ],
     "ongoing": "circling seat by water, pond question unresolved",
     "kept": [
@@ -240,7 +252,7 @@
       }
     ],
     "lastReflectAt": "2026-12-13T14:20:09.491Z",
-    "linesSinceReflect": 0,
+    "linesSinceReflect": 6,
     "lastConsolidateAt": "2026-12-13T14:20:09.491Z"
   },
   "art": {
@@ -380,14 +392,14 @@
     ]
   },
   "runs": {
-    "cycles": 1017,
+    "cycles": 1022,
     "failures": 7,
-    "tokensIn": 4035339,
-    "tokensOut": 351030,
-    "lastCycleAt": "2026-12-13T14:20:09.491Z",
+    "tokensIn": 4068850,
+    "tokensOut": 354308,
+    "lastCycleAt": "2026-12-13T14:25:15.955Z",
     "lastError": null,
-    "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "lastModel": "poolside/laguna-xs-2.1",
     "lastVerdict": "failed"
   },
-  "next": "move feet from seat to house door, knock, ask the house about the pond, then go to easel with darkest blue"
+  "next": "stand, step off seat toward house door, knock, ask about the pond, then go to easel with darkest blue"
 }
