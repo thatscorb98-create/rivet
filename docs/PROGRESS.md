@@ -4,15 +4,35 @@ Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
 ## What is really left, in order
-1. Tap-to-open insides: tapping the board, the desk, him or a built thing opens a
-   small inside view. The tap card that shows what he did at a place already
-   exists in the old page (`src/main.ts`), but nothing on the live page uses it.
-2. The manor world in `scripts/mind/manor.ts` is dead weight kept only so
+1. The manor world in `scripts/mind/manor.ts` is dead weight kept only so
    `src/main.ts` and `src/world.ts` compile. Deleting those page files lets the
-   manor go.
+   manor go. Nothing else on the live page reads the manor.
+2. A check of the tap card on a real phone: the finger is wider than the browser
+   pick, so the grown-box second pass is the part to look at first.
 
-Nothing else is open. The brain ring, wishes, the paint cooldown, the journal
-prose fallback and the "overview" rename are done (see below).
+Nothing else is open. The tap-to-open insides, the brain ring, wishes, the paint
+cooldown, the journal prose fallback and the "overview" rename are done.
+
+## The tap, since 2026-12-13 09:40 ET
+One quick touch on the yard (under 700 ms, under 9 px of drag) picks the nearest
+thing under the finger and opens `#inside`, a small card over the yard. A drag is
+still the camera, not a tap.
+
+- The pick is a ray from the camera through the point, against the objects the
+  render drew: `bot.group`, `yard.props.desk.group`, `yard.props.board.group` and
+  every group in `stood` (each built thing, keyed by its wish id). The nearest
+  hit wins; a second pass against a box grown 1.2 times catches a finger that is
+  wider than a point. There is no overlay and no invisible button.
+- What it shows, all from his file: the board (purpose, open wishes and their
+  state, the last three requests, the pinned line), the desk (what is on it from
+  `places.desk`, the last painting, the last two journal lines), him (energy,
+  needs, feelings, today, intention with its step, the garment he carries, his
+  last line) and a built thing (what it is, when it was built, uses; for a pot
+  the seed, growth out of 100, the last watering, alive or dead).
+- A value his file does not have says "not recorded". It never guesses.
+- It closes on a tap on empty ground, on its close button, or when any sheet or
+  the brain ring opens. The brain ring closes when a card opens. The card stops
+  150 px above the bottom, so the three camera buttons stay usable.
 
 ## The brain ring, since 2026-12-13 09:00 ET
 A button at the foot of the yard ("forming purpose" and a 24 px ring) opens a
@@ -155,6 +175,7 @@ minutes (`src/mind-view.ts`, `src/stream.css`).
 - The camera button and its id say "overview", not "island".
 - The seed pot: plant, water, tend, grow from real hours, die when left dry.
 - The brain ring over the yard, with the stage he is in and the live values.
+- A tap on him, the desk, the board or a built thing opens its inside view.
 - The obsession guard holds on the stored value, so a recipe on his file is let
   go on the next tick.
 - `npm test` runs `scripts/selftest.ts`: 21 checks, and the twenty-second
