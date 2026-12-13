@@ -189,3 +189,79 @@ ul.tight li.wish.approved em { color: #e8a765; }
   padding-top: 6px;
   overflow-wrap: anywhere;
 }
+
+/* ---- a tap on a thing: a small inside view over the yard ---------------- */
+
+.inside {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 44px;
+  /* stops well above the three camera buttons, so they keep working */
+  max-height: min(320px, calc(100% - 150px));
+  z-index: 6;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(10, 14, 17, 0.8);
+  backdrop-filter: blur(10px);
+  color: var(--ink);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.inside.open {
+  display: flex;
+}
+
+.insideTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.insideName {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9aa5a8;
+}
+
+.insideVals {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  font: 12px/1.35 ui-sans-serif, system-ui, sans-serif;
+}
+
+.insideVals > div {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 5px;
+}
+
+.insideVals dt {
+  color: #8a959a;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.insideVals dd {
+  margin: 0;
+  color: #dfe6e3;
+  overflow-wrap: anywhere;
+}
+
+.insideHint {
+  margin: 0;
+  font: 11px/1.4 ui-sans-serif, system-ui, sans-serif;
+  color: #6f7a80;
+}
