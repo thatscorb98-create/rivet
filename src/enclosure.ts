@@ -337,12 +337,26 @@ export async function startEnclosure(): Promise<void> {
     }
   })
 
+  let liveHour = 12
+
   function paintDom() {
     const s = state
     if (!s) return
-    const hour = s.hour ?? 12
+    // the clock runs in real time. His file is written every five minutes, so
+    // the hour is the hour of that write plus everything since, and the day
+    // rolls over at local midnight even when no block has run.
+    const wrote = s.lastTick ? Date.parse(s.lastTick) : NaN
+    const since = Number.isFinite(wrote) ? Math.max(0, (Date.now() - wrote) / 3_600_000) : 0
+    let hour = (s.hour ?? 12) + since
+    let day = s.day
+    while (hour >= 24) {
+      hour -= 24
+      day += 1
+    }
+    liveHour = hour
     const hh = Math.floor(hour)
-    set('when', `day ${s.day} · ${String(hh).padStart(2, '0')}:${String(Math.round((hour - hh) * 60)).padStart(2, '0')}`)
+    const mm = Math.floor((hour - hh) * 60)
+    set('when', `day ${day} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`)
     const now = actNow(Date.now())
     set('where', now.spot.label)
     set('thoughtText', s.thought || 'nothing said yet')
@@ -407,6 +421,7 @@ export async function startEnclosure(): Promise<void> {
     galleryOf(s)
     boardDom(s)
     requestsDom(s)
+    yard.setHour(liveHour)
   }
 
   const read = async () => {

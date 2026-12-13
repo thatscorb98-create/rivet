@@ -1,5 +1,8 @@
 # Rivet
 
+> If you are an agent opening this cold: read `docs/PROGRESS.md` first, then
+> `docs/CHANGELOG.md`. They say where the work stands and what is next.
+
 A small robot in a yard. He paints, writes, thinks, and judges his own work.
 The live page is https://thatscorb98-create.github.io/rivet/ and it is made to be
 read on a phone at 390x844 with no sideways scroll.
