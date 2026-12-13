@@ -1,8 +1,8 @@
 name: once-yard
 
 # One shot: the patch arrives in the small table the page already writes to.
-# Fetched, checked, applied, tested, kept. The result is reported back into the
-# same table, so a failure can be read without opening the Actions log.
+# Fetched, checked, applied, tested, kept. What the push says goes back into the
+# same table, so a failure can be read without the Actions log.
 
 on:
   workflow_dispatch:
@@ -18,6 +18,9 @@ jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      U: https://rxvholyrcvdwgatdtlec.supabase.co
+      K: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,8 +34,6 @@ jobs:
       - name: fetch the patch
         run: |
           set -euo pipefail
-          K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-          U='https://rxvholyrcvdwgatdtlec.supabase.co'
           curl -fsS "$U/rest/v1/rivet_signals?select=target,text&kind=eq.ship1&order=target.asc" -H "apikey: $K" -H "Authorization: Bearer $K" -o /tmp/rows.json
           python3 -c "import json;rows=json.load(open('/tmp/rows.json'));print(''.join(r['text'] for r in sorted(rows,key=lambda r:r['target'])),end='')" > /tmp/all.b64
           wc -c /tmp/all.b64
@@ -51,36 +52,20 @@ jobs:
       - name: commit and push
         run: |
           set -uo pipefail
-          K='eyJhbGciOiJIUzI1NiIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-          U='https://rxvhpdummy.invalid'
           git config user.name rivet
           git config user.email rivet@users.noreply.github.com
-          out=/tmp/push.txt
-          : > "$out"
+          : > /tmp/push.txt
           pushed=0
           for i in 1 2 3 4 5; do
-            git fetch origin main >>"$out" 2>&1
-            git reset --mixed FETCH_HEAD >>"$out" 2>&1
+            git fetch origin main >>/tmp/push.txt 2>&1
+            git reset --mixed FETCH_HEAD >>/tmp/push.txt 2>&1
             git add -A
-            git commit -m "mind: a short loop, one chat, one plain question; the forming step is gone and the yard is Corbin's" >>"$out" 2>&1
-            if git push origin HEAD:main >>"$out" 2>&1; then pushed=1; break; fi
+            git commit -m "mind: a short loop, one chat, one plain question; the forming step is gone and the yard is Corbin's" >>/tmp/push.txt 2>&1
+            if git push origin HEAD:main >>/tmp/push.txt 2>&1; then pushed=1; break; fi
             sleep 6
           done
-          tail -30 "$out"
+          tail -30 /tmp/push.txt
           echo "pushed=$pushed"
-          python3 - "$pushed" <<'PY'
-          import json, os, sys, urllib.request
-          text = open('/tmp/push.txt', errors='replace').read()[-3500:]
-          body = json.dumps({'kind': 'shipreport', 'target': sys.argv[1], 'text': text or 'empty'}).encode()
-          req = urllib.request.Request(os.environ['U'] + '/rest/v1/rivet_signals', data=body, method='POST',
-              headers={'apikey': os.environ['K'], 'Authorization': 'Bearer ' + os.environ['K'],
-                       'Content-Type': 'application/json', 'Prefer': 'return=minimal'})
-          try:
-              urllib.request.urlopen(req, timeout=20)
-          except Exception as e:
-              print('report failed', e)
-          PY
+          python3 -c "import json;t=open('/tmp/push.txt',errors='replace').read()[-3500:] or 'empty';open('/tmp/report.json','w').write(json.dumps({'kind':'shipreport','target':'$pushed','text':t}))"
+          curl -s -X POST "$U/rest/v1/rivet_signals" -H "apikey: $K" -H "Authorization: Bearer $K" -H "Content-Type: application/json" -H "Prefer: return=minimal" --data-binary @/tmp/report.json -o /dev/null || true
           if [ "$pushed" != 1 ]; then echo '::error::the push never went through'; exit 1; fi
-        env:
-          U: https://rxvholyrcvdwgatdtlec.supabase.co
-          K: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU
