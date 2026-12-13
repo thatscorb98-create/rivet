@@ -609,7 +609,10 @@ export function perform(args: ActArgs): ActionResult {
 
   if (name === 'paint') {
     if (place !== 'easel') return no('The canvas is on the easel, and you are not at it.')
-    const subject = (params.subject ?? '').toLowerCase()
+    // a paint always names a real subject, and the record says the one that was
+    // really drawn: an empty subject used to draw a pond and be filed as nothing
+    const asked = (params.subject ?? '').toLowerCase()
+    const subject = (SUBJECT_KEYS as readonly string[]).includes(asked) ? asked : 'pond'
     const earlier = madeOf(state).filter((m) => m.kind === 'painting')
     // every title in the gallery, not the last three: two pictures may not carry
     // the same title

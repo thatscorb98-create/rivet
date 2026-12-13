@@ -34,6 +34,10 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
 - `art: his own note moves the light` When the note on the last picture says the
   sun is dead centre, the next picture's light is kept to a corner.
   `scripts/mind/act.ts`, `pickComposition(..., { avoidCentre })`.
+- `art: the record says the subject that was drawn` A paint with an empty subject
+  drew a pond and was filed with no subject, so the picture was titled after the
+  place ("the easel at dusk"). The subject is now a real key, and the record says
+  the one that was really drawn. `scripts/mind/act.ts`.
 - `tests` 66 of 66: the subject is a shape you can see, inside the paper, drawn
   after the ground and covered in wax; the composition changes every picture and
   no light sits in the middle; a picture is signed only now and then, small, in
