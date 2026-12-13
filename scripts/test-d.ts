@@ -5,38 +5,40 @@ import { limitRuleOf, readLowDay, setThoughtLimit, thoughtLimitOf } from '../sha
 import { entryFor } from './mind/journal'
 import type { CreatureState } from '../shared/types'
 
-/* 16 — the depth he chose sticks, and it changes the block */
-check(16, 'his thought limit sticks and changes the block', () => {
-  const a = blank()
-  a.place = 'desk'
-  setThoughtLimit(a, 'short')
-  const back = JSON.parse(JSON.stringify(a)) as CreatureState
-  if (thoughtLimitOf(back) !== 'short') return 'the choice did not survive a write and a read'
-  if (limitRuleOf(back).addSecs <= 0) return 'short thinking does not lengthen an act'
-  if (limitRuleOf(blank()).maxDecisions <= limitRuleOf(back).maxDecisions) return 'short thinking does not allow fewer decisions'
-  return null
-})
+export const run = (): void => {
+  /* 16 — the depth he chose sticks, and it changes the block */
+  check(16, 'his thought limit sticks and changes the block', () => {
+    const a = blank()
+    a.place = 'desk'
+    setThoughtLimit(a, 'short')
+    const back = JSON.parse(JSON.stringify(a)) as CreatureState
+    if (thoughtLimitOf(back) !== 'short') return 'the choice did not survive a write and a read'
+    if (limitRuleOf(back).addSecs <= 0) return 'short thinking does not lengthen an act'
+    if (limitRuleOf(blank()).maxDecisions <= limitRuleOf(back).maxDecisions) return 'short thinking does not allow fewer decisions'
+    return null
+  })
 
-/* 17 — a low day is real, and it never stops him */
-check(17, 'a low day is real and never pauses him', () => {
-  const a = blank()
-  a.feelings = { fullness: 0.5, energy: 0.3, wonder: 0.4, joy: 0.1, calm: 0.2 }
-  const low = readLowDay(a, new Date())
-  if (!low) return 'the numbers say a low day and nothing was read'
-  if (low.level < 0.45) return `the level is ${low.level}`
-  if (!/joy/.test(low.note)) return 'the low day does not say what it came from'
-  return null
-})
+  /* 17 — a low day is real, and it never stops him */
+  check(17, 'a low day is real and never pauses him', () => {
+    const a = blank()
+    a.feelings = { fullness: 0.5, energy: 0.3, wonder: 0.4, joy: 0.1, calm: 0.2 }
+    const low = readLowDay(a, new Date())
+    if (!low) return 'the numbers say a low day and nothing was read'
+    if (low.level < 0.45) return `the level is ${low.level}`
+    if (!/joy/.test(low.note)) return 'the low day does not say what it came from'
+    return null
+  })
 
-/* 18 — his journal entry is never lost for being close, and has a fallback */
-check(18, 'the journal entry is kept, and has a fallback', () => {
-  const say = 'the water is black glass tonight and I am not going in'
-  const prose = `I sat by the water for a while. ${say}. Then I went back up the path with the lamp still on behind me and the night held its one colour over the reeds and the bank.`
-  const near = entryFor({ prose, own: null, lastProse: prose, say })
-  if (!near || near.source !== 'glm') return 'a close entry was thrown away'
-  if (!near.note) return 'a close entry was not marked'
-  const fallback = entryFor({ prose: null, own: 'I have nothing much to say about today.', lastProse: null, say })
-  if (!fallback || fallback.source !== 'own') return 'there is no fallback when the prose is missing'
-  if (entryFor({ prose: null, own: null, lastProse: null, say })) return 'an empty entry was written anyway'
-  return null
-})
+  /* 18 — his journal entry is never lost for being close, and has a fallback */
+  check(18, 'the journal entry is kept, and has a fallback', () => {
+    const say = 'the water is black glass tonight and I am not going in'
+    const prose = `I sat by the water for a while. ${say}. Then I went back up the path with the lamp still on behind me and the night held its one colour over the reeds and the bank.`
+    const near = entryFor({ prose, own: null, lastProse: prose, say })
+    if (!near || near.source !== 'glm') return 'a close entry was thrown away'
+    if (!near.note) return 'a close entry was not marked'
+    const fallback = entryFor({ prose: null, own: 'I have nothing much to say about today.', lastProse: null, say })
+    if (!fallback || fallback.source !== 'own') return 'there is no fallback when the prose is missing'
+    if (entryFor({ prose: null, own: null, lastProse: null, say })) return 'an empty entry was written anyway'
+    return null
+  })
+}
