@@ -3,6 +3,59 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 18:05 UTC (a head that cannot flip, and a page with three things)
+
+- `body: the head is one rotation, clamped` The head was a child of the body but
+  its pitch was *added* to every frame (`head.rotation.x += pose.head`), so a
+  long block wound it back and it read as upside down. Now one place per frame
+  computes yaw and pitch from a target and writes `head.rotation.set(pitch, yaw,
+  0)` once: yaw clamped to 60 degrees, pitch to 25. Nothing else touches the head.
+  The face is built on the body's forward axis. `src/robot.ts`.
+- `body: at the easel and the desk his face goes to the work` The look target in
+  his working poses is the canvas and the paper in front of him, not the side of
+  the yard. `src/robot.ts`, `src/enclosure.ts`.
+- `frame: a real time step, and no allocation inside the draw loop` `STEP =
+  1/60`, real delta accumulated (capped at 0.25 s), at most 5 sub-steps, and the
+  act is re-read at most every 250 ms. A slow frame no longer halves his walk
+  speed, and the pose keys are a fixed list instead of a new array per frame.
+  `src/enclosure.ts`, `src/robot.ts`.
+- `page: text is painted when it changes, not every poll` `paintDom()` is split
+  from `paintClock()`: the clock ticks once a second, the panels repaint only
+  when his file really moved (a fingerprint: last tick, block, activity, thought,
+  bulletin length, pictures, requests). One reader for the whole page:
+  `src/mind-view.ts` exports `loadLive()` and `onLive()`; nothing else fetches.
+- `page: three things only` Needs, wants, intention, face, outfit, mood, trait,
+  the thoughts dump, the JSON, the feeling meters, the block panel and the call
+  log are gone from `index.html`. Background maths unchanged. What is left: the
+  activity strip, his bulletin, what he made, plus the requests sheet and the
+  three camera buttons. `index.html`, `src/zoo.css`, `src/stream.css`.
+- `bulletin: his own lines, all of them` Every act posts the line he really did
+  to `state.board`; the page shows the newest few and no line is dropped from
+  his file (the old `.slice(-40)` is gone). A line that echoes the shape of the
+  answer (a key and a colon) is not put up, because it is not a thought.
+  `scripts/mind/loop.ts`, `scripts/mind/act.ts`, `scripts/signals.ts`.
+- `art: the opened picture is drawn in crayon` `shared/crayon.ts` is a real
+  crayon engine: three passes of wax per stroke, paper tooth in the colour, hand
+  pressing the block capitals, marks grouped into paths. 15,558 marks on a
+  640x480 sheet; plan 7 to 26 ms, PNG 19 ms. `src/feed.ts` draws the opened
+  picture with it.
+- `world: he can change the yard himself` Four actions: `movething`,
+  `addthing`, `removething`, `paintthing`, each writing `state.moved` with a
+  kind, so the page and the next load build the same yard. `shared/yard.ts`
+  (`STAND_PLACES`, `ADDABLE`, `PAINT_COLORS`, `REMOVABLE`), `scripts/mind/act.ts`,
+  `src/yard.ts` (`setMoved`).
+- `mind: one model call per block` `decide()` runs for the first act of a block
+  only; the rest of the block is chosen locally from the same offers, and a plain
+  move asks nothing. A stored call in a block: exactly one. `scripts/mind/loop.ts`.
+- `mind: no line twice in a row` `lineFor()` skips the line he said last
+  (`state.lastLine`) and the arms with the same text take the next one.
+- `page: the state url had no host` `src/mind-view.ts` read
+  `https://thatscorb98-create/rivet/main/...` instead of
+  `raw.githubusercontent.com/thatscorb98-create/...`, so the live page showed
+  nothing but the yard. Fixed, and a failed read is now retried every 15 s for
+  ever instead of 12 times.
+
+
 ## 2026-12-13 (the yard is the place he lives in)
 
 - `world: he can walk anywhere in the yard` The yard had six places, four of them

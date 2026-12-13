@@ -458,7 +458,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // kept and the page shows the newest few. A line already on top is not put
     // up twice.
     const bulletin = (chosen.think || say || '').replace(/\s+/g, ' ').trim()
-    if (bulletin) {
+    // A line that echoes the shape of the answer is not a thought. His bulletin
+    // is his own words only, so a line carrying a key and a colon is not put up.
+    const shape = /"[a-z_]+\s*"\s*:/i.test(bulletin) || /\b(words|because|something)"\s*:/i.test(bulletin)
+    if (bulletin && !shape) {
       const board = state.board ?? []
       const top = board[board.length - 1]
       if (!top || top.text.toLowerCase() !== bulletin.toLowerCase()) {

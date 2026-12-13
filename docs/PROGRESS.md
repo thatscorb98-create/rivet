@@ -4,19 +4,46 @@ Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
 ## What is really left, in order
-1. A check of the tap card on a real phone: the finger is wider than the browser
-   pick, so the grown-box second pass is the part to look at first. This needs
-   Corbin's phone; a desktop browser cannot show it.
-2. Watch the next live block: his journal should now say `journal (glm):` in the
-   tick log instead of falling back to `journal (own):`. The call is fixed and
-   tested with the real key (2026-12-13 05:35 ET), but no live cycle has run on
-   the new code yet.
+1. Watch one block that chooses a world edit (`addthing`, `removething`,
+   `paintthing`). The four actions are built, stored in `state.moved` and drawn by
+   `src/yard.ts`, and the page was checked with a hand-written `moved` list; he
+   has not picked one live yet, so the live half is unproven.
+2. A 60 fps number on a real phone. The frame cost is 5.5 ms of script per frame
+   at 390x844, which fits in 16.7 ms, but the cloud browser this was watched in
+   draws at about 10 fps, so 60 was not seen here.
+3. The tick still runs on the Supabase timer. It stalled between 17:42 and 18:00
+   UTC in the watch below; the next one wrote at 18:01. Worth a look at
+   `rivet-tick` in Supabase.
 
-Nothing else is open. The tap-to-open insides, the brain ring, wishes, the paint
-cooldown, the journal prose fallback and the "overview" rename are done, and the
-dead manor world is deleted (2026-12-13 02:35 ET): `src/main.ts`, `src/world.ts`,
-`src/rooms.ts` and `scripts/mind/manor.ts` are gone, and `src/house.ts` stays
-because the live yard builds the house with it.
+## The head, measured (2026-12-13 18:00–18:05 UTC, live page, 390x844)
+The head is written once per frame as `head.rotation.set(pitch, yaw, 0)`: yaw is
+clamped to 60 degrees and pitch to 25, and nothing adds to either. Sampled with
+`window.__head` every 250 ms.
+
+- 60 s walk, from the path to the reeds: 240 samples. Up vector leaned at most
+  **3.47 degrees** (limit 25), face never more than **31.62 degrees** from the
+  body's forward (limit 90), yaw at most 31.44, pitch at most 1.15.
+- The whole 6 minute watch (walking, turning, standing, the pond, the seat):
+  1428 samples. Up at most **16.05 degrees**, face at most **46.71**, yaw at most
+  **46.62**, pitch at most 8.02, pitch never below 0.
+
+## The page, measured (live, 390x844)
+- Frame cost: **5.52 ms** of script per frame on average over the 6 minute watch
+  (min 4.3, max 6.8). The cloud browser drew about **10 fps** (3550 frames in
+  357 s); that is the browser, not the loop, which steps a fixed 1/60 s and
+  catches up to 5 sub-steps per frame.
+- One block: the 18:00 block made **one model call** (1883 ms, 4518 tokens) and
+  played 11 acts. The 17:50 block made one call too. State is written once per
+  act, and his file is read once per minute by the page.
+
+## What was watched, 2026-12-13 17:57–18:03 UTC, live page, 390x844
+Six minutes. He walked 84 metres through nine places in this order: reeds,
+garden, fence, tree by the pond, seat, pond, tree, path, pond. He turned on the
+spot 4 times, 24 s apart at the closest, never more than 32 degrees between two
+samples, and never spun. The page showed only his line, the strip, the worker
+line, the three buttons and the yard; no panel redrew while the state did not
+change. The worker line read "the worker wrote to him 105 s ago" after the 18:01
+tick and said plainly at 17:56 that no worker had run for 14 minutes.
 
 ## His day in the yard, since 2026-12-13 16:30 UTC
 He is not a painter who also walks. He lives in the yard, and painting is one of
