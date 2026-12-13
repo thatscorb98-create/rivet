@@ -266,3 +266,31 @@ export function nearSame(a: string, b: string): boolean {
   const shared = new Set(one.filter((w) => setB.has(w))).size
   return shared / Math.min(new Set(one).size, setB.size) >= 0.7
 }
+
+/**
+ * The one line on the strip: what he is doing right now, and one place at most.
+ *
+ * The strip used to read like an order to the person, and it named two places at
+ * once: "Rivet is at the fence line, look at his last picture". A second half
+ * that is a command, a question, or a place of its own is refused, and the place
+ * he is standing is all the line says. A walk says where he is walking to.
+ */
+const STRIP_COMMAND =
+  /^(look|see|sit|stand|walk|go|ask|check|tend|water|write|turn|paint|pin|plant|dig|open|close|follow|examine|move|put|take|use|lap|wait|rest|hold|carry)\b/i
+const STRIP_PLACE = /\b(in|at|on|by|to|from|across|into|toward|towards|round|through|near)\s+(the|his|her)\b/i
+
+export function stripLineOf(placeLabel: string, actText?: string): string {
+  const place = (placeLabel || 'the yard').replace(/\s+/g, ' ').trim()
+  const act = (actText ?? '').replace(/\s+/g, ' ').trim()
+  if (!act || act.endsWith('?')) return `Rivet is at ${place}`
+  // a walk is the one act the strip names, because it is a move and not a stay
+  const walk = act.match(/^(?:walking|walked|going|went)\s+(?:to|toward|towards|across to)\s+(.+)$/i)
+  if (walk) {
+    const to = walk[1].replace(/[.\s]+$/, '').trim()
+    return `Rivet is walking to ${/^(the|a|an)\b/i.test(to) ? to : `the ${to}`}`
+  }
+  // an order to the reader, or a second place, is never part of his own line
+  if (STRIP_COMMAND.test(act) || STRIP_PLACE.test(act)) return `Rivet is at ${place}`
+  // a plain "painting a dog" is what he is doing, and it names no place
+  return `Rivet is at ${place}, ${act.replace(/[.\s]+$/, '')}`
+}

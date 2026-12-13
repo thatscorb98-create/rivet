@@ -3,6 +3,44 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 23:30 UTC (his chat always answers, and the strip is plain)
+
+- `chat: every line of his gets a line back` Three of Corbin's messages got no
+  reply and no act he could see: "Go look at the pond", "Can you paint me a cat",
+  "Go paint a dog". The act ran, but the line he had in the chat was the model's
+  optional `reply`, and the loop never wrote one when the act itself had words.
+  Now every message writes one plain line in his chat: the act's own words, so
+  "I walked to the pond", "I painted a cat". A line the yard cannot do says so in
+  one plain line, never silence. `scripts/mind/act.ts` (`sayChat`).
+- `paint: the name of the thing he was asked for` A paint with no title took the
+  filler title "a picture". The painting is now called what the person asked for:
+  "a dog", "a cat". `thingToPaint` reads it from the message and the title is the
+  words of the picture. `cat` is a real subject now, so "paint me a cat" paints a
+  cat and not the next thing on the list. `scripts/mind/work.ts`,
+  `shared/subjects.ts`, `scripts/mind/act.ts`.
+- `strip: one plain line, one place` The strip read like an order and named two
+  places: "Rivet is at the fence line, look at his last picture", "Rivet is at the
+  tree by the pond, walking to the writing desk". `stripLineOf` in
+  `shared/words.ts` refuses a second half that is a command, a question or a place
+  of its own. A move says "Rivet is walking to the writing desk"; a stay says
+  "Rivet is at the writing desk"; a gerund with no place is added as "Rivet is at
+  the easel, painting a dog". `src/enclosure.ts`.
+- `page: the Rivet himself panel is gone` The card on him showed ENERGY, NEEDS,
+  FEELINGS, TODAY, INTENTION, CARRYING and LAST SAID. Corbin's standing order is
+  no meters in the UI: the card and its tap target are deleted, and the feelings
+  and energy stay as background numbers in his file. The count in the corner of
+  the strip ("actions 1,134") is gone too. `src/enclosure.ts`, `src/strips.ts`.
+- `thoughts: an ask is not a thought` The log held "More tools would be nice."
+  and "I want easier ways to start and keep my work." The thought rule now
+  refuses "would be nice", "I want", "I would like", "can I have", "give me" and
+  "is more" / "is not the X, it is more". The log cleanup at the start of a run
+  drops the lines of that shape, in place, with no model call. A plain true line
+  is kept, including "I painted a dog but I cannot find it". `scripts/mind/act.ts`.
+- `tests` 61 of 61: a paint message paints and names the thing it was asked for, a
+  look or place message moves him there, every message writes a chat line or a
+  move, an ask is refused and the "it is more" riddle is refused, and the strip
+  refuses an order, a question and a second place. `scripts/test-i.ts`.
+
 ## 2026-12-13 22:15 UTC (a paint line always names the real thing)
 
 - `paint: no empty quote` A paint message could come out as
@@ -16,8 +54,8 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
 - `the line already in his log` The same pass that cleans the log at the start of a
   run now rewrites a paint line written in the old form, in place, with no model
   call, and the rewrite is saved even when no line is struck (the first pass kept
-every line, so it wrote nothing): `I painted "in the yard a fence": , 16 shapes...` becomes `I painted in the
-  yard a fence: 16 shapes...`. `scripts/mind/act.ts` (`fixPaintLine`),
+  every line, so it wrote nothing): `I painted "in the yard a fence": , 16
+  shapes...` becomes `I painted in the yard a fence: 16 shapes...`. `scripts/mind/act.ts` (`fixPaintLine`),
   `scripts/tick.ts`.
 - `tests` 56 of 56: an empty title names the real thing with no empty quote and no
   stray colon, and a normal title reads `I painted a fence: 16 shapes in 6 colours,

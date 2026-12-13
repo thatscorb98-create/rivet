@@ -19,7 +19,7 @@ import {
   type YardPlaceKey,
   type WorldView,
 } from './manifest'
-import { labelOf, lapLegs, lapSecs, readWork, workOf } from './work'
+import { labelOf, lapLegs, lapSecs, readWork, thingToPaint, workOf } from './work'
 import { parseIntent } from './intent'
 import {
   BUILDS,
@@ -228,6 +228,19 @@ export function plainThought(text: string): boolean {
   // pair, so it is kept.
   const but = line.match(/,\s*but\b\s*(.+)$/i)
   if (but && DEEP.test(but[1]) && DEEP.test(line.slice(0, line.search(/,\s*but\b/i)))) return false
+  // a wish or a request is not a thought: "More tools would be nice", "I want
+  // easier ways to start". He may ask the person for a thing on his page, but the
+  // thought log holds what he did and saw, and an ask is neither
+  if (/\bwould be (nice|good|great|better)\b/i.test(line)) return false
+  if (/\bi (want|need|wish|would like|'d like|like to have)\b/i.test(line)) return false
+  if (/\b(can|could|may) (i|we) have\b/i.test(line)) return false
+  if (/\b(give|make|build|add|code) me\b/i.test(line)) return false
+  if (/^(more|another|some more)\b/i.test(line) && /\b(would|nice|please|want)\b/i.test(line)) return false
+  // "the pond is not the bean, it is more": a thing set against another thing to
+  // sound deep. A plain comparison about a real thing is kept
+  if (/\bis more\b/i.test(line)) return false
+  if (/\bis not (the|a|an)\b[^.]{0,60},\s*it is\b/i.test(line)) return false
+  if (/,?\s*not (the|a|an)\b[^.]{0,40},\s*it is (more|something)\b/i.test(line)) return false
   // "while I walk" tacked on the end of a thing is a template too
   if (/\bwhile (i|he) (walk|paint|sit|look|stand)/i.test(line)) return false
   const words = line.split(/\s+/).filter(Boolean)
@@ -424,16 +437,21 @@ export function perform(args: ActArgs): ActionResult {
       ask.did = did ? shortLine(did, 180) : ''
       if (said) ask.said = said
     }
+    // One plain line back to the person, in his chat. Every message of his gets
+    // one: an act with no words of its own says what it really did.
+    const sayChat = (text: string): void => {
+      const line = (text ?? '').replace(/\s+/g, ' ').trim()
+      if (!line) return
+      const host = state as unknown as { chat?: ChatRecord[] }
+      host.chat = [...(host.chat ?? []), { at, from: 'him' as const, text: line.slice(0, 200) }].slice(-80)
+    }
     // The line, read by one cheap model call: what he really asked for. That is
     // what happens, always. The ask never runs while a line is waiting.
     const intent = params.intent ? parseIntent(String(params.intent)) : null
     if (intent) {
       const done: string[] = []
       let real = false
-      const sayInChat = (text: string): void => {
-        const host = state as unknown as { chat?: ChatRecord[] }
-        host.chat = [...(host.chat ?? []), { at, from: 'him' as const, text: text.slice(0, 200) }].slice(-80)
-      }
+      const sayInChat = sayChat
       const go = (key: SpotKey): void => {
         if (state.place !== key) standAtPlace(key, `walked to ${labelOf(key)} for him`)
       }
@@ -477,7 +495,9 @@ export function perform(args: ActArgs): ActionResult {
         done.push(r.message)
       } else if (intent.act === 'paint') {
         go('easel')
-        const r = run('paint', { subject: intent.subject ?? SUBJECT_KEYS[0], title: '' })
+        // the painting carries the name of the thing he asked for
+        const named = intent.what || thingToPaint(ask.text)
+        const r = run('paint', { subject: intent.subject ?? SUBJECT_KEYS[0], title: named })
         real = r.success
         done.push(r.message)
       } else if (intent.act === 'look') {
@@ -519,6 +539,12 @@ export function perform(args: ActArgs): ActionResult {
         }
       }
 
+      // every line of the person's gets a line back. When the act itself carries
+      // no words, the act says them: "I walked to the pond", in one plain line
+      if (!intent.reply) {
+        const first = done.find((d) => d && !d.startsWith('You answered him'))
+        if (first) sayInChat(ownWordsOf(first))
+      }
       const did = done.join(' ').replace(/\s+/g, ' ').trim()
       if (real) {
         close('done', did)
@@ -536,6 +562,7 @@ export function perform(args: ActArgs): ActionResult {
     if (!read) {
       close('couldnot', '')
       ask.said = said || 'There is nothing in the yard that does that.'
+      sayChat(ask.said)
       state.activity = 'telling him the yard cannot do that'
       return ok(
         `He asked for "${ask.text}". The yard has no action for that, so you did nothing and told him so. The request is closed.`,
@@ -545,19 +572,24 @@ export function perform(args: ActArgs): ActionResult {
     }
     // a picture needs a subject, and it is the first one he has not just painted
     const innerParams: Record<string, string> = { ...read.params }
-    if (read.action === 'paint' && !innerParams.subject) {
-      const painted = madeOf(state)
-        .filter((m) => m.kind === 'painting')
-        .slice(-3)
-        .map((m) => (m.subject ?? '').toLowerCase())
-      innerParams.subject = SUBJECT_KEYS.find((k) => !painted.includes(k)) ?? SUBJECT_KEYS[0]
+    if (read.action === 'paint') {
+      // the painting carries the name of the thing the person asked for
+      if (!innerParams.title) innerParams.title = thingToPaint(ask.text)
+      if (!innerParams.subject) {
+        const painted = madeOf(state)
+          .filter((m) => m.kind === 'painting')
+          .slice(-3)
+          .map((m) => (m.subject ?? '').toLowerCase())
+        innerParams.subject = SUBJECT_KEYS.find((k) => !painted.includes(k)) ?? SUBJECT_KEYS[0]
+      }
     }
     if (read.place && read.action !== 'lap' && read.place !== state.place)
       standAtPlace(read.place, `walked to ${labelOf(read.place)} for him`)
     const inner = perform({ ...args, action: read.action, params: innerParams })
     if (!inner.success) {
       close('couldnot', inner.message)
-      if (!said) ask.said = 'That could not be done where I was standing.'
+      if (!said) ask.said = 'I cannot do that right now. I will try again when I can.'
+      sayChat(ask.said ?? '')
       state.activity = 'telling him why that could not be done'
       return ok(
         `He asked for "${ask.text}". You tried, and the world said no: ${inner.message} The request is closed with that reason.`,
@@ -566,6 +598,7 @@ export function perform(args: ActArgs): ActionResult {
       )
     }
     close('done', inner.message.replace(/^You /, ''))
+    if (!said) sayChat(ownWordsOf(inner.message))
     state.activity = `doing what he asked: ${read.what}`
     return ok(
       `He asked for "${ask.text}", and you did it: ${inner.message} The request is closed, and the page says so.`,
@@ -583,7 +616,10 @@ export function perform(args: ActArgs): ActionResult {
     // the view, the light and the small detail, so the same subject comes out
     // as a different picture, and a title never repeats one he has just used
     const when = { hour: state.hour, day: state.day, count: earlier.length }
-    const title = uniqueTitle((params.title ?? `${subject} in the yard`).slice(0, 40), lastTitles, when)
+    // the words of the picture: the title he chose, or the real thing he painted,
+    // so the painting is called "a dog" and never "a picture"
+    const words = paintedWordsOf(String(params.title ?? ''), subject, labelOf(spotOf(state.place).key)).slice(0, 40)
+    const title = uniqueTitle(words, lastTitles, when)
     const drawing = compose(subject, title, when)
     const key = figureKey(drawing)
     if (earlier.slice(-4).some((m) => m.drawing && figureKey(m.drawing) === key))
@@ -596,12 +632,8 @@ export function perform(args: ActArgs): ActionResult {
     const colours = new Set(drawing.shapes.map((s) => s.color))
     drift(state, { making: -0.14, curiosity: -0.03, quiet: 0.01 }, -0.012)
     state.mood = clamp01(state.mood + 0.02)
-    // the title he chose, or the real subject when he gave no title. A title the
-    // code made up to fill the gap is not what he painted, so it is not used.
-    const hadTitle = Boolean((params.title ?? '').trim())
-    const what = paintedWordsOf(hadTitle ? title : '', subject, labelOf(spotOf(state.place).key))
     return ok(
-      `You painted ${what}: ${drawing.shapes.length} shapes in ${colours.size} colours, on the canvas.`,
+      `You painted ${words}: ${drawing.shapes.length} shapes in ${colours.size} colours, on the canvas.`,
       { painting: title, subject, shapes: drawing.shapes.length, colours: colours.size },
       [`The canvas now shows ${title}. Step back and look at it when you are ready.`],
     )

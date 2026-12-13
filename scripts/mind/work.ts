@@ -148,6 +148,31 @@ export function readWork(text: string): Work | null {
   return null
 }
 
+/**
+ * The thing the person named to paint, in his own words.
+ *
+ * "go paint a dog" is `a dog`, and "can you paint me a cat" is `a cat`. The
+ * painting is titled with this, so the person sees the thing he asked for and
+ * never a title the code made up.
+ */
+export function thingToPaint(text: string): string {
+  const line = text
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const after = line.match(/\b(?:paint|draw)\b(.*)$/)
+  if (!after) return ''
+  const skip = new Set(['me', 'us', 'him', 'her', 'them', 'please', 'for', 'now', 'can', 'could', 'you', 'go', 'will', 'would'])
+  const words = after[1]
+    .split(' ')
+    .filter((w) => w && !skip.has(w))
+    .slice(0, 3)
+  if (!words.length) return ''
+  const phrase = words.join(' ')
+  return /^(a|an|the)\b/.test(phrase) ? phrase : `a ${phrase}`
+}
+
 /** What he says when the yard has no action for the person's words. */
 export const cannotLine = (text: string): string =>
   `There is nothing in the yard that does "${text.replace(/\s+/g, ' ').trim().slice(0, 90)}", so he said so.`

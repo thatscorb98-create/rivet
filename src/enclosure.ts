@@ -4,13 +4,13 @@ import { makeRobot } from './robot'
 import { makeRig, type CamMode } from './camera'
 import { makeWalker, standAt } from './paths'
 import { buildYard } from './yard'
-import { WARDROBE } from '../shared/types'
 import type { CreatureState } from '../shared/types'
 import { spotOf, type Made, type Spot } from '../shared/zoo'
 import { sendSignal } from './signals'
 import { BUILDS } from '../shared/mind'
 import { BUILT_AT, makeBuild } from './built'
 import { onLive } from './mind-view'
+import { stripLineOf } from '../shared/words'
 
 /** The parts of his file that the page reads and older files may not have. */
 type Soul = {
@@ -475,8 +475,10 @@ export async function startEnclosure(): Promise<void> {
     set('where', now.spot.label)
     // the strip says only what he is really doing, and how long ago it really
     // happened, so a stale line cannot read as if it just happened
+    // one plain present-tense line, one place at most: a second half that is an
+    // order to the person, a question or a place of its own is refused there
     const said = noise(s.activity) ? '' : s.activity
-    set('line', `Rivet is at ${now.spot.label}, ${now.act?.do || said || 'looking around'}`)
+    set('line', stripLineOf(now.spot.label, now.act?.do || said))
     set('lineAge', s.activityAt ? ago(s.activityAt) : ago(s.lastTick))
   }
 
@@ -586,7 +588,7 @@ export async function startEnclosure(): Promise<void> {
    * says "not recorded"; nothing is made up for the view.
    */
 
-  type Inside = { key: 'him' | 'desk' | 'board' | 'built'; wish?: string }
+  type Inside = { key: 'desk' | 'board' | 'built'; wish?: string }
 
   const insideCard = document.getElementById('inside')
   const insideName = document.getElementById('insideName')
@@ -603,12 +605,6 @@ export async function startEnclosure(): Promise<void> {
     return /\b(ask the person|move something in the yard|put it back|take it away|paint a thing)\b/i.test(t)
   }
 
-  /** 0 to 1 in his file, a whole number on the page. */
-  const outOf100 = (n: unknown): string =>
-    typeof n === 'number' && Number.isFinite(n)
-      ? String(Math.round(Math.max(0, Math.min(1, n)) * 100))
-      : 'not recorded'
-
   const wishWord = (w: WishLine): string => {
     if (w.status === 'built') return w.uses ? `built, used ${w.uses} times` : 'built'
     if (w.status === 'approved') return 'you said yes, built next block'
@@ -620,42 +616,6 @@ export async function startEnclosure(): Promise<void> {
     if (!s) return { name: 'not loaded yet', rows: [['state', 'his file has not arrived yet']] }
     // his file keeps wishes as he wrote them, plus what was built from them
     const wishes = (s.wishes ?? []) as unknown as WishLine[]
-
-    if (what.key === 'him') {
-      const needs = s.needs ?? ({} as Record<string, number>)
-      const f = s.feelings
-      const low = s.lowDay && s.lowDay.day === s.day ? s.lowDay : null
-      const wear = WARDROBE.find((g) => g.key === s.wearing)
-      return {
-        name: 'Rivet himself',
-        rows: [
-          ['energy', outOf100(s.energy)],
-          [
-            'needs',
-            `rest ${outOf100(needs.rest)} · curiosity ${outOf100(needs.curiosity)} · company ${outOf100(
-              needs.company,
-            )} · making ${outOf100(needs.making)} · quiet ${outOf100(needs.quiet)}`,
-          ],
-          [
-            'feelings',
-            f
-              ? `joy ${outOf100(f.joy)} · calm ${outOf100(f.calm)} · wonder ${outOf100(f.wonder)} · fullness ${outOf100(
-                  f.fullness,
-                )}`
-              : 'not recorded',
-          ],
-          ['today', low ? `a low one · ${low.note}` : 'steady'],
-          [
-            'intention',
-            s.intention
-              ? `${s.intention.title} · step ${s.intention.step} of ${s.intention.of}`
-              : 'not in the middle of anything',
-          ],
-          ['carrying', wear ? wear.name : 'not recorded'],
-          ['last said', s.thought ? `“${s.thought}” · ${ago(s.thoughtAt)}` : 'not recorded'],
-        ],
-      }
-    }
 
     if (what.key === 'board') {
       const open = wishes.filter((w) => w.status !== 'built')
@@ -759,7 +719,6 @@ export async function startEnclosure(): Promise<void> {
     ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1)
     raycaster.setFromCamera(ndc, cam)
     const targets: { obj: THREE.Object3D; inside: Inside }[] = [
-      { obj: bot.group, inside: { key: 'him' } },
       { obj: yard.props.desk.group, inside: { key: 'desk' } },
       { obj: yard.props.board.group, inside: { key: 'board' } },
       ...Array.from(stood.entries()).map(([id, group]) => ({ obj: group, inside: { key: 'built' as const, wish: id } })),

@@ -30,7 +30,8 @@ import { realWords, wholeTitle } from '../shared/words'
 import { uniqueTitle } from '../shared/subjects'
 import { offersOf } from './mind/manifest'
 import { spotOf } from '../shared/zoo'
-import { fixPaintLine, isAskQuestion, lapActsOf, ownWordsOf, paintedWordsOf, perform, plainBoardLine, sameThing } from './mind/act'
+import { fixPaintLine, isAskQuestion, lapActsOf, ownWordsOf, paintedWordsOf, perform, plainBoardLine, plainThought, sameThing } from './mind/act'
+import { stripLineOf } from '../shared/words'
 import { parseIntent } from './mind/intent'
 import { LAP_ROUTE, lapSecs } from './mind/work'
 import { gapOf, turnToward } from '../shared/turn'
@@ -610,6 +611,124 @@ export const run = (): void => {
     if (broken !== 'I painted in the yard a fence: 16 shapes in 6 colours, on the canvas')
       return `the broken line was not put right: ${broken}`
     if (broken.includes('"') || broken.includes(': ,')) return `the fixed line still has the empty form: ${broken}`
+    return null
+  })
+
+  /* a person's line, waiting on him, the way the chat leaves it */
+  const personLine = (text: string) => {
+    const s = blank()
+    s.requests = [{ id: 'you-1', at: new Date().toISOString(), text, kind: 'change', answer: 'open', from: 'person' }]
+    return s
+  }
+  const obey = (s: ReturnType<typeof blank>, intent: Record<string, unknown>) =>
+    perform({
+      state: s,
+      soul: defaultSoul(),
+      action: 'obey',
+      params: { intent: JSON.stringify(intent) },
+      now: new Date(),
+      madeDir: join(root, 'made'),
+      secs: 60,
+    })
+
+  /* 58 - a paint message paints what was asked for, and the painting is named it */
+  check(58, 'a paint message paints the thing he asked for and the painting is named it', () => {
+    const s = personLine('Can you paint me a cat')
+    s.place = 'easel'
+    const r = obey(s, { act: 'paint', subject: 'cat', what: 'a cat', doing: 'painting a cat at the easel' })
+    if (!r.success) return `the painting was refused: ${r.message}`
+    const painting = (s as unknown as { made?: { kind: string; title: string; subject?: string }[] }).made?.find(
+      (m) => m.kind === 'painting',
+    )
+    if (!painting) return 'nothing was painted'
+    if (painting.subject !== 'cat') return `the painting is of ${String(painting.subject)}, not the cat`
+    if (!/cat/i.test(painting.title)) return `the painting is titled "${painting.title}", not the cat`
+    if (painting.title !== 'a cat') return `the painting is titled "${painting.title}"`
+    // and a paint with no title keeps the real subject, never "a picture"
+    const b = blank()
+    b.place = 'easel'
+    const plain = perform({ state: b, soul: defaultSoul(), action: 'paint', params: { subject: 'dog', title: '' }, now: new Date(), madeDir: join(root, 'made'), secs: 60 })
+    const made = (b as unknown as { made?: { title: string }[] }).made?.[0]
+    if (!plain.success || !made) return `the dog was refused: ${plain.message}`
+    if (!/^a dog/.test(made.title)) return `the dog picture is titled "${made.title}"`
+    return null
+  })
+
+  /* 59 - a look or place message moves him there */
+  check(59, 'a look or place message moves him to the place he named', () => {
+    const s = personLine('Go look at the pond')
+    s.place = 'house'
+    const r = obey(s, { act: 'look', place: 'pond', doing: 'looking around the pond' })
+    if (!r.success) return `the look was refused: ${r.message}`
+    if (s.place !== 'pond') return `he is at ${s.place}, not the pond`
+    // a walk to a place he named lands him there too
+    const w = personLine('go to the writing desk')
+    w.place = 'middle'
+    const w2 = obey(w, { act: 'walk', place: 'desk', doing: 'walking to the writing desk' })
+    if (!w2.success) return `the walk was refused: ${w2.message}`
+    if (w.place !== 'desk') return `after the walk he is at ${w.place}`
+    return null
+  })
+
+  /* 60 - every message of the person's gets a line back, or a move he can see */
+  check(60, 'every message of the person\'s writes a chat line or a strip move, never silence', () => {
+    const cases: { text: string; intent: Record<string, unknown>; place: string }[] = [
+      { text: 'Go look at the pond', intent: { act: 'look', place: 'pond', doing: 'looking around the pond' }, place: 'house' },
+      { text: 'Can you paint me a cat', intent: { act: 'paint', subject: 'cat', what: 'a cat', doing: 'painting a cat at the easel' }, place: 'easel' },
+      { text: 'Go paint a dog', intent: { act: 'paint', subject: 'dog', what: 'a dog', doing: 'painting a dog at the easel' }, place: 'easel' },
+      { text: 'what is that stone', intent: { act: 'look', place: 'middle', doing: 'looking at the stone' }, place: 'middle' },
+    ]
+    for (const c of cases) {
+      const s = personLine(c.text)
+      s.place = c.place
+      const before = (s.chat ?? []).length
+      const r = obey(s, c.intent)
+      if (!r.success) return `"${c.text}" was refused: ${r.message}`
+      const mine = (s.chat ?? []).slice(before).filter((m) => m.from === 'him')
+      const moved = s.place !== c.place || /\(walking|walked\)/i.test(r.message)
+      if (!mine.length && !moved) return `"${c.text}" got no line back and no move`
+      for (const m of mine) if (!m.text.trim()) return `"${c.text}" got an empty line`
+    }
+    return null
+  })
+
+  /* 61 - an ask is never a thought, and the riddle that sets a thing against a
+   *      thing is refused */
+  check(61, 'an ask is never a thought, and "is not the X, it is more" is refused', () => {
+    const refused = [
+      'More tools would be nice.',
+      'I want easier ways to start and keep my work.',
+      'I would like a bigger canvas.',
+      'Can I have a second pencil?',
+      'the pond is not the bean, it is more',
+      'the pond is more than water',
+    ]
+    for (const line of refused) if (plainThought(line)) return `"${line}" was kept as a thought`
+    const kept = [
+      'the bean needs water or it stays dry',
+      'the reeds move when the air moves and the water does not',
+      'I painted a dog but I cannot find it',
+      'the pond is water and sky and reeds and shore',
+    ]
+    for (const line of kept) if (!plainThought(line)) return `"${line}" was refused as a thought`
+    return null
+  })
+
+  /* 62 - the strip is one plain line, one place, and never an order */
+  check(62, 'the strip is one plain line, one place, and never an order to the person', () => {
+    const at = stripLineOf('the fence line', 'look at his last picture')
+    if (at !== 'Rivet is at the fence line') return `an order to the person is still on the strip: ${at}`
+    const walk = stripLineOf('the tree by the pond', 'walking to the writing desk')
+    if (walk !== 'Rivet is walking to the writing desk') return `the walk line names two places: ${walk}`
+    if ((walk.match(/\bthe\b/g) ?? []).length > 1) return `two places on one line: ${walk}`
+    const sit = stripLineOf('the seat by the water', 'sit down')
+    if (sit !== 'Rivet is at the seat by the water') return `an order is still on the strip: ${sit}`
+    const ask = stripLineOf('the board', 'ask the person one thing')
+    if (ask !== 'Rivet is at the board') return `an order is still on the strip: ${ask}`
+    const q = stripLineOf('the pond', 'what does the water do?')
+    if (q !== 'Rivet is at the pond') return `a question is still on the strip: ${q}`
+    const doing = stripLineOf('the easel', 'painting a dog')
+    if (doing !== 'Rivet is at the easel, painting a dog') return `his real work is missing: ${doing}`
     return null
   })
 }

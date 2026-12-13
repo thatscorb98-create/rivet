@@ -31,6 +31,7 @@ export const SUBJECT_KEYS = [
   'railway',
   'bird',
   'dog',
+  'cat',
   'gate',
 ] as const
 export type SubjectKey = (typeof SUBJECT_KEYS)[number]
@@ -328,6 +329,23 @@ const matter: Record<SubjectKey, (rand: () => number, light: Light) => Shape[]> 
       line(face ? 0.2 : 0.8, 0.62, 0.04, 0.14, 'cloth'),
     ]
   },
+  cat: (rand, light) => {
+    const face = rand() < 0.5
+    return [
+      shade(0.5, 0.26, light),
+      // four legs, a low body, a round head with two pointed ears, and a tail
+      line(0.36, 0.85, 0.025, 0.09, 'iron'),
+      line(0.45, 0.86, 0.025, 0.08, 'iron'),
+      line(0.58, 0.86, 0.025, 0.08, 'iron'),
+      line(0.66, 0.85, 0.025, 0.09, 'iron'),
+      circ(0.5, 0.78, 0.34, 0.14, 'dark'),
+      circ(face ? 0.71 : 0.29, 0.69, 0.14, 0.13, 'dark'),
+      tri(face ? 0.66 : 0.34, 0.62, 0.05, 0.05, 'dark'),
+      tri(face ? 0.74 : 0.26, 0.62, 0.05, 0.05, 'dark'),
+      circ(face ? 0.75 : 0.25, 0.7, 0.03, 0.025, 'glow'),
+      line(face ? 0.16 : 0.84, 0.7, 0.03, 0.16, 'dark'),
+    ]
+  },
   gate: (_rand, light) => [
     shade(0.5, 0.3, light),
     line(0.28, 0.69, 0.05, 0.32, 'wood'),
@@ -450,5 +468,6 @@ export const SUBJECT_NOTES: Record<SubjectKey, string> = {
   railway: 'a track on a bed of stone, sleepers under two rails, a signal at one end',
   bird: 'a small bird standing on the grass, a leg, a body, a head, a beak, a tail, its shadow',
   dog: 'a small dog standing on the grass, four legs, a body, a head, a tail, its shadow',
+  cat: 'a small cat standing on the grass, four legs, a low body, a round head, two pointed ears, a tail',
   gate: 'two posts, bars between them, a latch, and a bush beside it',
 }

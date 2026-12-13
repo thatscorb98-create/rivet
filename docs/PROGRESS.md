@@ -3,6 +3,20 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 23:30 UTC (his chat, the strip and the page)
+- Every line Corbin writes gets one plain line back in the chat, or a move the
+  strip can name. An act with no words of its own says what it really did
+  ("I walked to the pond"). A line the yard cannot do says so in one line.
+- A paint is titled and named after the thing he asked for ("a cat"), never
+  "a picture". `cat` is a real subject.
+- The strip is one plain present-tense line and one place at most (`stripLineOf`
+  in `shared/words.ts`): "Rivet is at the writing desk", "Rivet is walking to the
+  writing desk". An order to the reader, a question, or a second place is refused.
+- The "Rivet himself" card and the tap on him are gone, and the actions counter in
+  the strip corner is gone. No meters on the page.
+- An ask is not a thought: "would be nice", "I want", "can I have" and "is more"
+  are refused by the thought rule, and the log cleanup drops those lines.
+
 ## What is really left, in order
 1. Watch one live ask. Asking is now rare on purpose (once every twenty-five
    minutes, a want, never a riddle) and it is never the block: if the retry gives

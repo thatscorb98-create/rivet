@@ -134,6 +134,7 @@ export async function readIntent(text: string, where: string, when: string): Pro
     '{"act":"walk|sit|paint|look|think|answer|pin|plant|water|lap","place":"a place key","subject":"a subject","what":"a thing","reply":"one plain line in your own words","thought":"one plain thought you really have","note":"one plain sentence for the board","doing":"what you are doing, four words at most"}',
     `Places you can walk to: ${spotList}.`,
     `Subjects you can paint: ${SUBJECT_KEYS.join(', ')}.`,
+    'For a paint, "what" is the thing he named, in his words: "a dog", "a cat". That is the name on the picture.',
     'Use "answer" only when the line holds no act at all: then "reply" says your one plain line back.',
     'Use "think" when he asks you to think: "thought" is one plain thought and "note" is one plain sentence for the board.',
     'No poetry, no riddles, no questions about meaning. Only a real thing in your yard.',
