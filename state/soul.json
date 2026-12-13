@@ -25,35 +25,35 @@
   },
   "interests": [
     {
-      "q": "what makes me start the first mark when the question is still open",
-      "at": "2026-12-13T05:55:14.872Z",
-      "heat": 0.48
-    },
-    {
-      "q": "what the pond might mean",
-      "at": "2026-12-13T06:00:09.330Z",
-      "heat": 0.51
-    },
-    {
       "q": "how to begin the pond when the dark won't break",
       "at": "2026-12-13T06:05:13.814Z",
-      "heat": 0.54
+      "heat": 0.51
     },
     {
       "q": "why does the desk pull me when the easel waits",
       "at": "2026-12-13T06:05:13.814Z",
-      "heat": 0.54
+      "heat": 0.51
     },
     {
       "q": "how does pond fit with desk lamp light",
       "at": "2026-12-13T06:10:10.466Z",
+      "heat": 0.54
+    },
+    {
+      "q": "how pond fits with desk lamp light",
+      "at": "2026-12-13T06:15:15.897Z",
+      "heat": 0.57
+    },
+    {
+      "q": "what makes the desk pull stronger than the easel",
+      "at": "2026-12-13T06:15:15.897Z",
       "heat": 0.57
     }
   ],
   "drives": {
     "curiosity": 0.9,
     "creativity": 0.6,
-    "energy": 0.41,
+    "energy": 0.38,
     "interest": 0.8,
     "confidence": 0.3,
     "social": 0,
@@ -99,27 +99,15 @@
     {
       "id": "pondStart",
       "what": "pondStart",
-      "code": "reach easel -> pick up darkest blue -> draw one wide low shape edge to edge -> stop, no desk detour, no journal detour",
-      "uses": 4,
+      "code": "reach easel -> pick up darkest blue -> draw one wide low shape edge to edge -> stop, no desk detour, no journal detour, no head turns toward desk",
+      "uses": 5,
       "wins": 0,
-      "fails": 4,
+      "fails": 5,
       "note": ""
     }
   ],
   "memory": {
     "log": [
-      "look: You looked closely at the pond. Still water, the sky lying in it.",
-      "look: You looked closely at the pond. Still water, the sky lying in it.",
-      "walk: You walked to the house. The door of your house, and the step in front of it.",
-      "walk: You walked to the writing desk. A writing desk with paper, a pencil and a small lamp.",
-      "think: You turned this over: \"what the pond means to me\". It is on your mind now.",
-      "think: You turned this over: \"what does the pond mean to me\". It is on your mind now.",
-      "walk to seat -> mixed: sit at desk and write the pond question on the page before it slips",
-      "look: You looked closely at the writing desk. A lamp, paper, a pen with a worn nib.",
-      "look: You looked closely at the writing desk. A lamp, paper, a pen with a worn nib.",
-      "look: You looked closely at the writing desk. A lamp, paper, a pen with a worn nib.",
-      "think: You turned this over: \"pond question at the desk\". It is on your mind now.",
-      "think: You turned this over: \"why the question won't settle\". It is on your mind now.",
       "pond question -> mixed: write the pond question on the page",
       "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
       "walk: You walked to the notice board. A notice board where you pin a line for the person.",
@@ -167,39 +155,56 @@
       "look: You looked closely at the writing desk. A lamp, paper, a pen with a worn nib.",
       "look: You looked closely at the writing desk. A lamp, paper, a pen with a worn nib.",
       "write: You wrote this in your journal: \"desk lamp and paper are what I see the question pulled me away from the first mark again\"",
-      "reach easel, pick up darkest blue, draw one wide low water shape edge to edge, then stop -> failed: reach easel, pick up darkest blue, draw one wide low water shape edge to edge, then stop"
+      "reach easel, pick up darkest blue, draw one wide low water shape edge to edge, then stop -> failed: reach easel, pick up darkest blue, draw one wide low water shape edge to edge, then stop",
+      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
+      "look: You looked closely at the flowers by the path. Yellow and rust, small heads on tall stems.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "look: You looked closely at the porch step. Worn smooth in the middle.",
+      "walk: You walked to the middle of the yard. Open ground in the middle of the yard.",
+      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
+      "think: You turned this over: \"how pond fits with desk lamp light\". It is on your mind now.",
+      "walk: You walked to the writing desk. A writing desk with paper, a pencil and a small lamp.",
+      "look: You looked closely at the writing desk. A lamp, paper, a pen with a worn nib.",
+      "look: You looked closely at the writing desk. A lamp, paper, a pen with a worn nib.",
+      "think: You turned this over: \"how pond fits with lamp light\". It is on your mind now.",
+      "reach easel, pick up darkest blue, draw one wide low water shape edge to edge, then stop -> failed: reach easel, pick up darkest blue, draw one wide low water shape edge to edge, then stop — no desk d"
     ],
     "ongoing": "holding the question: what does the pond mean to me",
     "kept": [
       {
+        "at": "2026-12-13T06:15:15.897Z",
+        "text": "the pond question has weight 60 and pulls me away from the easel",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T06:15:15.897Z",
+        "text": "pondStart skill has failed 4 times — the rule is not enough",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T06:15:15.897Z",
+        "text": "curiosity 90 but confidence 30: I watch instead of act",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T06:15:15.897Z",
+        "text": "the yard is dark at hour 1.3 but the desk lamp calls",
+        "weight": 2
+      },
+      {
         "at": "2026-12-13T06:10:10.466Z",
         "text": "the question pulled me away from the first mark again",
-        "weight": 2
+        "weight": 1
       },
       {
         "at": "2026-12-13T06:10:10.466Z",
         "text": "pondStart rule strengthened: no desk detour, no journal detour",
-        "weight": 2
-      },
-      {
-        "at": "2026-12-13T06:05:13.814Z",
-        "text": "the pond question is strong enough to pull me off track",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T06:05:13.814Z",
-        "text": "the first water shape has not been made yet",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T06:05:13.814Z",
-        "text": "I meant to paint the pond. My feet took me to the desk. I stood there with the lamp and the paper and turned the question over in my head: what does the pond mean to me. The rule says reach easel, pick up darkest blue, draw one wide low shape edge to edge, stop. I did none of those. The canvas is still blank. The question did not get answered by thinking at the desk. It only gets answered by the first mark. Next cycle I will not go to the desk. I will go straight to the easel and make the water shape.",
         "weight": 1
       }
     ],
-    "lastReflectAt": "2026-12-13T06:10:10.466Z",
+    "lastReflectAt": "2026-12-13T06:15:15.897Z",
     "linesSinceReflect": 0,
-    "lastConsolidateAt": "2026-12-13T06:10:10.466Z"
+    "lastConsolidateAt": "2026-12-13T06:15:15.897Z"
   },
   "art": {
     "rules": [
@@ -241,7 +246,7 @@
       },
       {
         "key": "pondStart",
-        "text": "reach easel -> pick up darkest blue -> draw one wide low shape edge to edge -> stop, no desk detour, no journal detour"
+        "text": "reach easel -> pick up darkest blue -> draw one wide low shape edge to edge -> stop, no desk detour, no journal detour, no head turns toward desk"
       }
     ],
     "notes": [
@@ -328,14 +333,14 @@
     ]
   },
   "runs": {
-    "cycles": 110,
+    "cycles": 121,
     "failures": 4,
-    "tokensIn": 378618,
-    "tokensOut": 63257,
-    "lastCycleAt": "2026-12-13T06:10:10.466Z",
+    "tokensIn": 412061,
+    "tokensOut": 66130,
+    "lastCycleAt": "2026-12-13T06:15:15.897Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "failed"
   },
-  "next": "reach easel, pick up darkest blue, draw one wide low water shape edge to edge, then stop"
+  "next": "reach easel, pick up darkest blue, draw one wide low water shape edge to edge, then stop — no desk detour"
 }
