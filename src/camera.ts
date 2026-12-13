@@ -32,7 +32,7 @@ const ISLAND_EYE = new THREE.Vector3(0, 25, 31)
 const ISLAND_AT = new THREE.Vector3(0, 0.4, -1.4)
 
 const ROAM = { yaw: 0.5, pitch: 0.6, dist: 15 }
-const LOCK = { yaw: 0.02, pitch: 0.7, dist: 13.5 }
+const LOCK = { yaw: 0.02, pitch: 0.68, dist: 14.5 }
 
 const LIMITS = {
   roam: { minDist: 5.5, maxDist: 32, minPitch: 0.16, maxPitch: 1.28 },
@@ -210,10 +210,12 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
       wantEye.copy(ISLAND_EYE)
       wantAt.copy(ISLAND_AT)
     } else if (mode === 'lock') {
-      wantAt.set(him.x, 0.9, him.z)
+      // the eye looks a little above his head, so the house roof stays in frame
+      // instead of sitting on the top edge
+      wantAt.set(him.x, 1.55, him.z)
       wantEye.set(
         him.x + Math.sin(yaw) * dist * Math.cos(pitch),
-        0.9 + Math.sin(pitch) * dist,
+        1.55 + Math.sin(pitch) * dist,
         him.z + Math.cos(yaw) * dist * Math.cos(pitch),
       )
     } else {
