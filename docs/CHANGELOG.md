@@ -417,3 +417,10 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
 ## Earlier
 - `mind: one clock only, the Supabase timer` (f3b4daa) Removed GitHub's
   `schedule:` block; the pg_cron job `rivet-tick` calls `tick.yml` every 5 minutes.
+
+## 06:35 ET - night close
+- The journal fix (3c62190) is proven on the live run: ticks at 10:56, 11:01,
+  11:06, 11:11, 11:16, 11:21 and 11:26 UTC wrote real prose (`glm`). The 11:31
+  entry is `own` only because the prose just repeated his own line, which is the
+  fallback working as intended.
+- Live page loads (200) at 06:35 ET.
