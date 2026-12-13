@@ -53,6 +53,10 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
   gone after four, with the fade recorded; the depth surviving a write and a
   read; the low day read from the numbers; and the journal entry kept when it is
   close, with his own words as the fallback.
+- `wishes: he is on a question for days, never on a set of instructions` (8267ec4)
+  The live state carries interests whose words are a recipe ("reach easel, pick
+  up darkest blue, draw one wide low shape"). An obsession now starts only from
+  an interest that reads as a question.
 
 ## 2026-12-13, the loop (00:20 to 01:00 ET)
 - `docs: what the loop really did, measured on the live runs` (d3c33fe)
