@@ -3,15 +3,15 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Rivet - a small robot on a small island. He has his own mind and his own file of state.",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/make-icons.mjs && tsc --noEmit && vite build",
-    "preview": "vite preview --port 3001",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "tick": "tsx scripts/tick.ts --mode tick",
     "talk": "tsx scripts/tick.ts --mode reply",
-    "fake-model": "node scripts/fake-model.mjs"
+    "fake-model": "node scripts/fake-model.mjs",
+    "test": "tsx scripts/selftest.ts"
   },
   "dependencies": {
     "three": "0.187.0"
@@ -19,9 +19,8 @@
   "devDependencies": {
     "@types/node": "24.10.1",
     "@types/three": "0.187.0",
-    "sharp": "0.34.5",
-    "tsx": "4.23.15",
-    "typescript": "7.0.2",
-    "vite": "8.4.2"
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "vite": "8.0.0"
   }
 }
