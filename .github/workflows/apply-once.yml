@@ -1,8 +1,8 @@
 name: apply-once
 
-# One-off: raise the plan call to 2400 tokens, because a rich answer needs the
-# room. Only code files are touched here: the runner's own token cannot change
-# a workflow file.
+# One-off: the answer must move him round the yard, so say so with an example,
+# and accept a rough painting with four shapes. Code files only: the runner's
+# own token cannot change a workflow file.
 
 on:
   workflow_dispatch:
@@ -18,32 +18,32 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: patch model.ts
+      - name: patch brief.ts
         run: |
           cat > /tmp/p.mjs <<'EOF'
           import { readFileSync, writeFileSync } from 'node:fs'
-          const file = 'scripts/mind/model.ts'
+          const file = 'scripts/mind/brief.ts'
           let m = readFileSync(file, 'utf8')
-          const before = m
-          m = m.replace('? 800', '? 2400').replace('maxTokens * 3, 2400', 'maxTokens * 3, 3600')
-          if (m === before) {
-            console.log('nothing to change')
-            process.exit(0)
-          }
+          const from =
+            '- 3 to 5 acts, in order, and at least two different places. The seconds add up to about 300.'
+          const to =
+            '- 3 to 5 acts, in order, each at a DIFFERENT place: three acts means three places, a walk between them, one after the other. A block that stays in one place is thrown away. The seconds add up to about 300. Example: first the easel, then the writing desk, then the notice board.'
+          m = m.replace(from, to).replace('if (shapes.length < 6) return null', 'if (shapes.length < 4) return null')
           writeFileSync(file, m)
           console.log('patched')
           EOF
           node /tmp/p.mjs
-          grep -n '2400\|3600' scripts/mind/model.ts
+          grep -n 'DIFFERENT place' scripts/mind/brief.ts
+          grep -n 'shapes.length < 4' scripts/mind/brief.ts
 
       - name: commit
         run: |
           git config user.name "rivet"
           git config user.email "rivet@users.noreply.github.com"
-          git add scripts/mind/model.ts
+          git add scripts/mind/brief.ts
           if git diff --cached --quiet; then
             echo "nothing to commit"
             exit 0
           fi
-          git commit -m "mind: the plan call gets 2400 tokens"
+          git commit -m "mind: three different places, and a rougher painting counts"
           git push
