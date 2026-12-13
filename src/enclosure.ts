@@ -6,6 +6,7 @@ import { makeWalker } from './paths'
 import { buildYard } from './yard'
 import type { CreatureState, Feeling } from '../shared/types'
 import { spotOf, type Made, type Spot } from '../shared/zoo'
+import { sendSignal } from './signals'
 
 const STATE_URL = 'https://raw.githubusercontent.com/thatscorb98-create/rivet/main/state/creature.json'
 
@@ -25,7 +26,9 @@ type Soul = {
   runs?: { cycles?: number; failures?: number; tokensIn?: number; tokensOut?: number }
   next?: string
 }
-type Live = CreatureState & { made?: Made[]; soul?: Soul }
+type BoardLine = { at: string; text: string; read?: boolean }
+type Ask = { id: string; at: string; text: string; kind: string; dire?: boolean; answer?: string; note?: string }
+type Live = CreatureState & { made?: Made[]; soul?: Soul; board?: BoardLine[]; requests?: Ask[] }
 
 const madeList = (s: Live | null): Made[] => (s?.made ?? []).slice(-40)
 const newest = (s: Live | null, kind: Made['kind']): Made | undefined =>
@@ -186,7 +189,7 @@ export async function startEnclosure(): Promise<void> {
   const galleryOf = (s: Live) => {
     const gallery = document.getElementById('made')
     if (!gallery) return
-    const items = [...madeList(s)].reverse().slice(0, 12)
+    const items = [...madeList(s)].reverse().slice(0, showAll ? 40 : 3)
     const sig = items.map((i) => i.id).join(',')
     if (gallery.dataset.sig === sig) return
     gallery.dataset.sig = sig
@@ -215,6 +218,124 @@ export async function startEnclosure(): Promise<void> {
       })
     }
   }
+
+  // ---- the sheets: bulletin, requests, and the quiet page's "more" --------
+
+  const openSheet = (id: string, open: boolean) => {
+    const node = document.getElementById(id)
+    if (!node) return
+    node.classList.toggle('open', open)
+    node.setAttribute('aria-hidden', open ? 'false' : 'true')
+    document.body.classList.toggle('showing', open)
+  }
+  for (const b of [
+    ['boardBtn', 'boardSheet'],
+    ['reqBtn', 'reqSheet'],
+    ['moreBtn', 'moreSheet'],
+  ]) {
+    document.getElementById(b[0])?.addEventListener('click', () => openSheet(b[1], true))
+  }
+  for (const b of Array.from(document.querySelectorAll('[data-close]'))) {
+    b.addEventListener('click', () => openSheet((b as HTMLElement).dataset.close ?? '', false))
+  }
+
+  let showAll = false
+  document.getElementById('showAll')?.addEventListener('click', () => {
+    showAll = !showAll
+    const btn = document.getElementById('showAll')
+    if (btn) btn.textContent = showAll ? 'show less' : 'show all'
+    const made = document.getElementById('made')
+    if (made) delete made.dataset.sig
+    paintDom()
+  })
+
+  const asked = new Set<string>()
+
+  function boardDom(s: Live) {
+    const list = document.getElementById('boardList')
+    if (!list) return
+    const lines = [...(s.board ?? [])].slice(-6).reverse()
+    const sig = lines.map((l) => `${l.at}:${l.read ? 1 : 0}`).join('|')
+    if (list.dataset.sig === sig) return
+    list.dataset.sig = sig
+    const esc = (v = '') => String(v).replace(/</g, '&lt;')
+    if (!lines.length) {
+      list.innerHTML = '<li class="none">nothing pinned yet</li>'
+      return
+    }
+    list.innerHTML = lines
+      .map(
+        (l) =>
+          `<li class="pin${l.read ? ' read' : ''}" data-at="${esc(l.at)}"><span>${esc(l.text)}</span><em>${l.read ? 'you read it' : 'tap when you read it'}</em></li>`,
+      )
+      .join('')
+    for (const li of Array.from(list.querySelectorAll('.pin'))) {
+      li.addEventListener('click', async () => {
+        const at = (li as HTMLElement).dataset.at ?? ''
+        if (!at || li.classList.contains('read')) return
+        li.classList.add('read')
+        const em = li.querySelector('em')
+        if (em) em.textContent = 'you read it'
+        await sendSignal('board_read', at)
+      })
+    }
+  }
+
+  function requestsDom(s: Live) {
+    const list = document.getElementById('reqList')
+    const count = document.getElementById('reqCount')
+    const all = [...(s.requests ?? [])].reverse()
+    const openOnes = all.filter((r) => (r.answer ?? 'open') === 'open')
+    if (count) count.textContent = String(openOnes.length)
+    if (!list) return
+    const sig = all.map((r) => `${r.id}:${r.answer ?? 'open'}`).join('|')
+    if (list.dataset.sig === sig) return
+    list.dataset.sig = sig
+    const esc = (v = '') => String(v).replace(/</g, '&lt;')
+    if (!all.length) {
+      list.innerHTML = '<li class="none">nothing asked yet</li>'
+      return
+    }
+    list.innerHTML = all
+      .slice(0, 20)
+      .map((r) => {
+        const answer = r.answer ?? 'open'
+        const word = answer === 'yes' ? 'you said yes' : answer === 'no' ? 'you said no' : 'waiting on you'
+        const buttons =
+          answer === 'open'
+            ? `<span class="ans"><button type="button" data-yes="${esc(r.id)}">yes</button><button type="button" data-no="${esc(r.id)}">no</button></span>`
+            : ''
+        return `<li class="req ${answer}${r.dire ? ' dire' : ''}"><span class="what">${esc(r.text)}</span><em>${word}${r.dire ? ' · he says it is dire' : ''}</em>${buttons}</li>`
+      })
+      .join('')
+    for (const b of Array.from(list.querySelectorAll('[data-yes],[data-no]'))) {
+      b.addEventListener('click', async () => {
+        const el = b as HTMLElement
+        const id = el.dataset.yes ?? el.dataset.no ?? ''
+        const kind = el.dataset.yes ? 'approve' : 'deny'
+        if (!id || asked.has(id)) return
+        asked.add(id)
+        el.parentElement?.replaceChildren(document.createTextNode(kind === 'approve' ? 'sending yes' : 'sending no'))
+        await sendSignal(kind, id)
+      })
+    }
+  }
+
+  document.getElementById('askForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const input = document.getElementById('askText') as HTMLInputElement | null
+    const words = (input?.value ?? '').trim()
+    if (!words) return
+    if (input) input.value = ''
+    await sendSignal('ask', '', words.slice(0, 200))
+    const list = document.getElementById('reqList')
+    if (list) {
+      list.insertAdjacentHTML(
+        'afterbegin',
+        `<li class="req open"><span class="what">${words.replace(/</g, '&lt;')}</span><em>from you, on its way to him</em></li>`,
+      )
+    }
+  })
 
   function paintDom() {
     const s = state
@@ -284,6 +405,8 @@ export async function startEnclosure(): Promise<void> {
     )
 
     galleryOf(s)
+    boardDom(s)
+    requestsDom(s)
   }
 
   const read = async () => {

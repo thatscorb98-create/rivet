@@ -33,34 +33,6 @@
       </div>
 
       <section class="panel">
-        <div id="feels">
-          <span class="feel n1" data-feel="fullness"
-            ><span class="name">fullness</span
-            ><span class="track"><span class="bar"></span></span
-            ><span class="num">0</span></span
-          >
-          <span class="feel n2" data-feel="energy"
-            ><span class="name">energy</span
-            ><span class="track"><span class="bar"></span></span
-            ><span class="num">0</span></span
-          >
-          <span class="feel n3" data-feel="wonder"
-            ><span class="name">wonder</span
-            ><span class="track"><span class="bar"></span></span
-            ><span class="num">0</span></span
-          >
-          <span class="feel n4" data-feel="joy"
-            ><span class="name">joy</span
-            ><span class="track"><span class="bar"></span></span
-            ><span class="num">0</span></span
-          >
-          <span class="feel n5" data-feel="calm"
-            ><span class="name">calm</span
-            ><span class="track"><span class="bar"></span></span
-            ><span class="num">0</span></span
-          >
-        </div>
-
         <div id="thought">
           <p id="thoughtText">nothing said yet</p>
           <span id="thoughtAge">no line yet</span>
@@ -68,54 +40,97 @@
 
         <p id="line">Rivet is in the yard</p>
 
-        <div class="block">
-          <div class="row">
-            <span class="label">NEXT 5 MINUTES</span>
-            <span id="blockLeft">time is up</span>
-          </div>
-          <p id="blockGoal">between things</p>
-          <ul id="blockActs">
-            <li><span>yard</span>nothing planned yet</li>
-          </ul>
+        <div class="quick">
+          <button id="boardBtn" type="button">bulletin</button>
+          <button id="reqBtn" type="button">requests <b id="reqCount">0</b></button>
+          <button id="moreBtn" type="button">more about him</button>
         </div>
-
-        <div class="gallery">
-          <span class="label">what he made</span>
-          <ul id="made">
-            <li class="none">nothing made yet</li>
-          </ul>
-        </div>
-
-        <section class="observe">
-          <span class="label">watching him</span>
-          <dl>
-            <dt>doing now</dt>
-            <dd id="obDoing">looking around</dd>
-            <dt>interested in</dt>
-            <dd id="obInterest">no question yet</dd>
-            <dt>recently discovered</dt>
-            <dd id="obDiscovered">nothing noticed yet</dd>
-            <dt>thinking about</dt>
-            <dd id="obThinking">quiet</dd>
-            <dt>in the middle of</dt>
-            <dd id="obOngoing">nothing in the middle</dd>
-            <dt>his character</dt>
-            <dd id="obPersonality">still forming</dd>
-          </dl>
-          <div class="cols">
-            <div>
-              <span class="mini">journal</span>
-              <ul id="obJournal" class="tight"><li class="none">nothing yet</li></ul>
-            </div>
-            <div>
-              <span class="mini">kept memories</span>
-              <ul id="obMemory" class="tight"><li class="none">nothing yet</li></ul>
-            </div>
-          </div>
-          <p class="next"><span class="mini">intends next</span> <span id="obNext">he has not said</span></p>
-          <p class="runs" id="obRuns">no runs yet</p>
-        </section>
       </section>
+    </main>
+
+    <div class="sheet" id="boardSheet" aria-hidden="true">
+      <div class="sheetTop">
+        <span class="sheetName">his bulletin</span>
+        <button class="sheetClose" type="button" data-close="boardSheet">close</button>
+      </div>
+      <p class="sheetHint">He pins a line here and knows you read it. Tap a line to say you read it.</p>
+      <ul id="boardList" class="board"><li class="none">nothing pinned yet</li></ul>
+    </div>
+
+    <div class="sheet" id="reqSheet" aria-hidden="true">
+      <div class="sheetTop">
+        <span class="sheetName">his requests</span>
+        <button class="sheetClose" type="button" data-close="reqSheet">close</button>
+      </div>
+      <p class="sheetHint">Say yes or no. He stops asking for a week after a no.</p>
+      <ul id="reqList" class="reqs"><li class="none">nothing asked yet</li></ul>
+      <form id="askForm" class="ask">
+        <input id="askText" type="text" maxlength="200" placeholder="ask him to do something" />
+        <button type="submit">send</button>
+      </form>
+    </div>
+
+    <div class="sheet" id="moreSheet" aria-hidden="true">
+      <div class="sheetTop">
+        <span class="sheetName">more about him</span>
+        <button class="sheetClose" type="button" data-close="moreSheet">close</button>
+      </div>
+
+      <div id="feels">
+        <span class="feel n1" data-feel="fullness"><span class="name">fullness</span><span class="track"><span class="bar"></span></span><span class="num">0</span></span>
+        <span class="feel n2" data-feel="energy"><span class="name">energy</span><span class="track"><span class="bar"></span></span><span class="num">0</span></span>
+        <span class="feel n3" data-feel="wonder"><span class="name">wonder</span><span class="track"><span class="bar"></span></span><span class="num">0</span></span>
+        <span class="feel n4" data-feel="joy"><span class="name">joy</span><span class="track"><span class="bar"></span></span><span class="num">0</span></span>
+        <span class="feel n5" data-feel="calm"><span class="name">calm</span><span class="track"><span class="bar"></span></span><span class="num">0</span></span>
+      </div>
+
+      <div class="block">
+        <div class="row">
+          <span class="label">NEXT 5 MINUTES</span>
+          <span id="blockLeft">time is up</span>
+        </div>
+        <p id="blockGoal">between things</p>
+        <ul id="blockActs"><li><span>yard</span>nothing planned yet</li></ul>
+      </div>
+
+      <div class="gallery">
+        <div class="row">
+          <span class="label">what he made</span>
+          <button id="showAll" type="button" class="tiny">show all</button>
+        </div>
+        <ul id="made"><li class="none">nothing made yet</li></ul>
+      </div>
+
+      <section class="observe">
+        <span class="label">watching him</span>
+        <dl>
+          <dt>doing now</dt>
+          <dd id="obDoing">looking around</dd>
+          <dt>interested in</dt>
+          <dd id="obInterest">no question yet</dd>
+          <dt>recently discovered</dt>
+          <dd id="obDiscovered">nothing noticed yet</dd>
+          <dt>thinking about</dt>
+          <dd id="obThinking">quiet</dd>
+          <dt>in the middle of</dt>
+          <dd id="obOngoing">nothing in the middle</dd>
+          <dt>his character</dt>
+          <dd id="obPersonality">still forming</dd>
+        </dl>
+        <div class="cols">
+          <div>
+            <span class="mini">journal</span>
+            <ul id="obJournal" class="tight"><li class="none">nothing yet</li></ul>
+          </div>
+          <div>
+            <span class="mini">kept memories</span>
+            <ul id="obMemory" class="tight"><li class="none">nothing yet</li></ul>
+          </div>
+        </div>
+        <p class="next"><span class="mini">intends next</span> <span id="obNext">he has not said</span></p>
+        <p class="runs" id="obRuns">no runs yet</p>
+      </section>
+    </div>
     </main>
 
     <div id="picWrap" aria-hidden="true">
