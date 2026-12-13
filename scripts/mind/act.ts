@@ -219,8 +219,8 @@ export function plainThought(text: string): boolean {
   if (/^(how|what|why|where|when|who|which)\b/i.test(line)) return false
   // A line that tells him what to do, or answers the person, is not a thought
   // about a real thing: it is an instruction or a chat line.
-  if (/^(stand at|stand back|walk to|go to|look at|check the|tend the|water the|writing one|turn a|sit down|okay|ok\b|yes|sure)\b/i.test(line))
-    return false
+  if (/^(stand|walk|look|go|check|tend|water|write|turn|sit|paint|plant|dig|open|close)\b/i.test(line)) return false
+  if (/^(okay|ok\b|yes|sure)\b/i.test(line)) return false
   // "X, but Y means Z" is the shape of the template, not a line about a thing
   if (/,\s*(and|but)\b[^.]*\bmeans?\b/i.test(line)) return false
   // two abstract things paired with "but" to sound deep: a shape that changes,
