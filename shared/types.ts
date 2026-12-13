@@ -500,6 +500,10 @@ export type DecisionRecord = {
   ok: boolean
   /** the world's answer, in one line */
   result: string
+  /** what the world really changed, as the action reported it */
+  changes?: Record<string, string | number | boolean>
+  /** the first thing the world showed him because of it, when it showed one */
+  learned?: string
   secs: number
   model: string | null
 }
