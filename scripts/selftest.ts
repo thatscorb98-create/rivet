@@ -119,3 +119,42 @@ check(1, 'the clock advances without a model request', () => {
   tickClock(a, new Date('2026-12-13T17:30:00.000Z'))
   return a.hour !== first ? null : `hour did not move (${first} -> ${a.hour})`
 })
+
+/* 2 — the clock survives midnight */
+check(2, 'the clock survives midnight', () => {
+  const a = blank()
+  a.localDate = '2026-12-12'
+  a.day = 3
+  tickClock(a, new Date('2026-12-13T04:59:00.000Z')) // 23:59 in New York
+  const before = a.day
+  tickClock(a, new Date('2026-12-13T05:01:00.000Z')) // 00:01 the next day
+  if (a.day !== before + 1) return `day did not roll over (${before} -> ${a.day})`
+  if (localDateKey(new Date('2026-12-13T05:01:00.000Z')) !== a.localDate) return 'local date key is wrong'
+  if (a.hour > 1) return `the hour did not wrap to just after midnight (${a.hour})`
+  return null
+})
+
+/* 3 — several decisions inside one five-minute block */
+const state = blank()
+const soul = defaultSoul()
+const block = await runBlock({
+  state,
+  soul,
+  now: new Date(),
+  madeDir: join(root, 'made'),
+  blockSecs: 300,
+  budgetMs: 60_000,
+  checkpoint: () => {},
+  log: () => {},
+})
+
+check(3, 'several decisions happen inside one five-minute block', () => {
+  if (block.decisions < 3) return `only ${block.decisions} decisions in the block`
+  const acts = state.plan?.acts ?? []
+  const total = acts.reduce((n, a) => n + a.secs, 0)
+  if (total !== block.covered) return `the acts add to ${total}, the block says ${block.covered}`
+  if (block.covered > 300) return 'the block runs past its five minutes'
+  const bad = acts.map((a) => a.secs).find((s) => s < 20 || s > 60)
+  if (bad) return `an act is ${bad} seconds, outside 20 to 60`
+  return null
+})
