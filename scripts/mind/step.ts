@@ -63,7 +63,14 @@ export function applyRich(stateIn: CreatureState, rich: RichPlan, now: Date): Ap
   }
 
   // the five minutes, as an ordered walk round the yard
-  const acts: BlockAct[] = rich.acts.map((a) => ({ at: a.at, do: a.do, secs: a.secs, tool: '' }))
+  const acts: BlockAct[] = rich.acts.map((a) => ({
+    at: a.at,
+    do: a.do,
+    secs: a.secs,
+    tool: a.tool,
+    anim: a.anim,
+    look: a.look,
+  }))
   const total = acts.reduce((s, a) => s + a.secs, 0)
   const plan: Plan = {
     goal: rich.title,
@@ -76,6 +83,7 @@ export function applyRich(stateIn: CreatureState, rich: RichPlan, now: Date): Ap
     after: '',
     note: '',
     acts,
+    task: rich.task,
   }
   state.plan = plan
 

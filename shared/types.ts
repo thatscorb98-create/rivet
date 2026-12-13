@@ -177,6 +177,10 @@ export type BlockAct = {
   secs: number
   /** the tool he picks up for this act, or '' */
   tool?: string
+  /** what his body does: walk, sit, paint, write, reach, look, turn, carry, read, think */
+  anim?: string
+  /** what he faces while he does it */
+  look?: string
 }
 
 /** One thing that must happen for the big project to be done. */
@@ -256,6 +260,8 @@ export type Plan = {
   note: string
   /** the ordered actions of the block. The page walks him through them. */
   acts?: BlockAct[]
+  /** the real task this block is part of, which may run over several blocks */
+  task?: { title: string; minutes: number; step: number; of: number }
   /** true when this block was cut short and asked for again from the page */
   reset?: boolean
 }

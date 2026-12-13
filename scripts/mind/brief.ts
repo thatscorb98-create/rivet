@@ -23,7 +23,7 @@ k is rect, tri, circ or line. x and y are the middle of the shape from 0 to 1;
 ${PALETTE.join(', ')}. Put big blocks down first, then small things on top, so the
 picture fills its frame.`
 
-const ANSWER = `{"title":"dark blue over the pond","think":"the water holds the light longer than the grass does","say":"One more pass at the pond, then I stop.","acts":[{"at":"easel","do":"block in the water wide","secs":120}],"make":{"kind":"painting","title":"Pond at dusk","drawing":{"title":"Pond at dusk","shapes":[{"k":"rect","x":0.3,"y":0.75,"w":0.5,"h":0.2,"color":"sea"}]}}}`
+const ANSWER = `{"title":"dark blue over the pond","think":"the water holds the light longer than the grass does","say":"One more pass at the pond, then I stop.","task":{"title":"Pond at dusk","minutes":9,"step":1,"of":3},"acts":[{"at":"easel","do":"block in the water wide, from the bank to the reeds","secs":150,"anim":"paint","tool":"a wide blue crayon","look":"the water"},{"at":"seat","do":"sit and look at the light on the water before the next colour","secs":90,"anim":"sit","tool":"","look":"the water"},{"at":"desk","do":"write what the water did","secs":60,"anim":"write","tool":"a pencil","look":"the paper"}],"make":{"kind":"painting","title":"Pond at dusk","drawing":{"title":"Pond at dusk","shapes":[{"k":"rect","x":0.3,"y":0.75,"w":0.5,"h":0.2,"color":"sea"}]}}}`
 
 export function systemPrompt(): string {
   return `You are Rivet, a small robot alone in your own yard. You keep your own hours and you decide what the next five minutes are. The work list is gone: the house is finished and stands, and nothing in it needs fixing. What you do now is make things and look at things, because you want to.
@@ -45,7 +45,14 @@ ${ANSWER}
 
 WHAT IS CHECKED, SO DO IT
 The example above is a shape, not a script. Every word in your answer must be your own; never repeat its words.
-- 3 to 5 acts, in order, each at a DIFFERENT place: three acts means three places, a walk between them, one after the other. A block that stays in one place is thrown away. The seconds add up to about 300. Example: first the easel, then the writing desk, then the notice board.
+- "task" is the real thing you are doing, which can take longer than one block: {"title":"3 to 5 words","minutes":1 to 20,"step":this step,"of":total steps}. When a task runs past this block, the next block continues it with the same words and step+1.
+- "acts" is your body for all 300 seconds, in order. 3 to 6 acts, each at a place, and the seconds must add up to EXACTLY 300. A block that stays in one place is thrown away, and so is a block whose seconds do not add to 300.
+- Every act must say what your body does, not only what you think:
+  - "anim": one of walk, stand, sit, look, reach, paint, write, read, carry, turn, think.
+  - "tool": what is in your hand, or "" for nothing. "a wide blue crayon", "a pencil", "a cup".
+  - "look": what you are facing. "the water", "the paper", "the person's window", "the work".
+  - "do": one short instruction to yourself, 12 words or fewer, in your own words, and it must say a real movement: what you pick up, where you step, what you put down.
+- Never an empty second: between two acts you are walking there, and every act is something you can see yourself do. Never stand still and think for the whole block.
 - "make" is one thing you finish in those five minutes. Choose exactly one:
   - a painting: {"kind":"painting","title":"3 words","drawing":{"title":"3 words","shapes":[6 to 14 shapes]}}
   - a thought: {"kind":"thought","title":"3 words","text":"one line, 20 words or fewer"}
@@ -90,14 +97,17 @@ export function whatISee(state: CreatureState, now: number): string {
   ].join('\n')
 }
 
-export type RichAct = { at: string; do: string; secs: number }
+export type RichAct = { at: string; do: string; secs: number; anim: string; tool: string; look: string }
 export type RichMake =
   | { kind: 'painting'; title: string; drawing: Drawing }
   | { kind: 'thought'; title: string; text: string }
   | { kind: 'page'; title: string; text: string }
 
+export type RichTask = { title: string; minutes: number; step: number; of: number }
+
 export type RichPlan = {
   title: string
+  task: RichTask
   think: string
   say: string
   acts: RichAct[]
@@ -176,24 +186,42 @@ export function readRich(text: string): RichPlan | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
 
+  const BODY = ['walk', 'stand', 'sit', 'look', 'reach', 'paint', 'write', 'read', 'carry', 'turn', 'think']
   const acts: RichAct[] = []
-  for (const entry of Array.isArray(r.acts) ? r.acts.slice(0, 5) : []) {
+  for (const entry of Array.isArray(r.acts) ? r.acts.slice(0, 6) : []) {
     if (!entry || typeof entry !== 'object') continue
     const a = entry as Record<string, unknown>
     const at = spotKey(a.at)
-    const doing = line(a.do, 9)
+    const doing = line(a.do, 12)
     if (!at || !doing) continue
     const secs = Number(a.secs)
-    acts.push({ at, do: doing, secs: Math.max(20, Math.min(150, Math.round(Number.isFinite(secs) ? secs : 60))) })
+    const anim = typeof a.anim === 'string' && BODY.includes(a.anim.trim().toLowerCase()) ? a.anim.trim().toLowerCase() : 'stand'
+    acts.push({
+      at,
+      do: doing,
+      secs: Math.max(20, Math.min(150, Math.round(Number.isFinite(secs) ? secs : 60))),
+      anim,
+      tool: line(a.tool, 4),
+      look: line(a.look, 4) || 'the work',
+    })
   }
 
   // three acts, at two places: one act is not a block, it is an idle
   if (acts.length < 3) return null
   if (new Set(acts.map((a) => a.at)).size < 2) return null
 
+  // the block is exactly five minutes: no second is left empty
   const total = acts.reduce((n, a) => n + a.secs, 0)
-  const k = total > 300 ? 300 / total : total < 240 ? 240 / total : 1
-  for (const a of acts) a.secs = Math.max(20, Math.min(150, Math.round(a.secs * k)))
+  const k = 300 / Math.max(1, total)
+  for (const a of acts) a.secs = Math.max(20, Math.min(200, Math.round(a.secs * k)))
+  let sum = acts.reduce((n, a) => n + a.secs, 0)
+  // the rounding leaves a few seconds over: they go on the longest act
+  const longest = acts.reduce((best, a, i) => (a.secs > acts[best].secs ? i : best), 0)
+  if (sum !== 300) {
+    acts[longest].secs = Math.max(20, acts[longest].secs + (300 - sum))
+    sum = acts.reduce((n, a) => n + a.secs, 0)
+    if (sum !== 300) acts[acts.length - 1].secs += 300 - sum
+  }
 
   const m = (r.make && typeof r.make === 'object' ? r.make : {}) as Record<string, unknown>
   const kind = typeof m.kind === 'string' ? m.kind.trim().toLowerCase() : ''
@@ -215,7 +243,21 @@ export function readRich(text: string): RichPlan | null {
   }
   if (!make) return null
 
+  const t = (r.task && typeof r.task === 'object' ? r.task : {}) as Record<string, unknown>
+  const taskTitle = line(t.title, 6) || line(r.title, 6) || make.title
+  const minutesOf = Number(t.minutes)
+  const ofRaw = Number(t.of)
+  const of = Number.isFinite(ofRaw) ? Math.max(1, Math.min(20, Math.round(ofRaw))) : 1
+  const stepRaw = Number(t.step)
+  const task: RichTask = {
+    title: taskTitle,
+    minutes: Math.max(1, Math.min(20, Math.round(Number.isFinite(minutesOf) ? minutesOf : 5))),
+    step: Math.max(1, Math.min(of, Math.round(Number.isFinite(stepRaw) ? stepRaw : 1))),
+    of,
+  }
+
   return {
+    task,
     title: line(r.title, 6) || make.title,
     think: line(r.think, 16) || make.title,
     say: line(r.say, 22) || '',

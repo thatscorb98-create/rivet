@@ -133,6 +133,24 @@ async function tick(): Promise<void> {
     return
   }
 
+  // the proof that not one second of the block is empty
+  const clock = (from: number, secs: number) => {
+    const t = new Date(from + secs * 1000)
+    return `${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')}`
+  }
+  if (rich.acts.length) {
+    const start = now.getTime()
+    let at = 0
+    console.log('block, second by second:')
+    for (const a of rich.acts) {
+      console.log(
+        `  ${String(at).padStart(3)}s-${String(at + a.secs).padStart(3)}s ${clock(start, at)} ${a.at} ${a.anim} ${a.tool ? `[${a.tool}] ` : ''}${a.do} (faces ${a.look})`,
+      )
+      at += a.secs
+    }
+    console.log(`  total ${at}s. task "${rich.task.title}", ${rich.task.minutes} min, step ${rich.task.step} of ${rich.task.of}`)
+  }
+
   const { state: next, made, page } = applyRich(state, rich, now)
 
   // his page is a real file in the site, so the person can open it
