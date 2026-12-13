@@ -316,7 +316,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // The yard never picks the ask. A question needs the model's words, so an
     // ask chosen without a call is a block spent on nothing: it failed eight
     // times in one second before this line existed.
-    const yardList = can.filter((o) => o.name !== 'ask')
+    // The yard never picks the ask, and never picks an act that needs a word it
+    // does not have: that is how "follow something you noticed" failed at an
+    // empty yard, and why the ask ran with no question in it.
+    // A lap is a long walk of the whole yard, so the yard leaves it to a real
+    // choice, not to its own turn-taking.
+    const yardList = can.filter((o) => o.name !== 'ask' && o.name !== 'lap' && !o.needsParam)
     const local = chooseLocal(state, yardList.length ? yardList : can)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
     const plainBlock = blockMove
@@ -680,6 +685,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
 
   // close the block on what really happened
   const acts = plan.acts ?? []
+  // the books balance the other way round: the block lasts exactly what its acts
+  // last, so the page never shows more time than it can name
+  if (acts.length) covered = acts.reduce((n, a) => n + a.secs, 0)
   plan.steps = acts.map((a) => a.do)
   plan.outcome = covered >= blockSecs ? 'done' : 'partly'
   plan.decided = decisions

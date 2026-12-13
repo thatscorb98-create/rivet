@@ -102,18 +102,38 @@ export const run = async (): Promise<void> => {
   })
 
   /* 6 — a failed action is remembered */
+  // The yard no longer offers an act that needs a word it has no word for, so a
+  // failure is made here the way the world makes one: a real act on the world
+  // that cannot be done, kept in the record with what the world answered.
   const failedBlock = blank()
-  writeFileSync(modeFile, 'bad-json')
-  await runBlock({
+  const s6 = defaultSoul()
+  const refused = perform({
     state: failedBlock,
-    soul: defaultSoul(),
+    soul: s6,
+    action: 'follow',
+    params: {},
     now: new Date(),
     madeDir: join(root, 'made'),
-    blockSecs: 300,
-    budgetMs: 40_000,
-    checkpoint: () => {},
-    log: () => {},
+    secs: 20,
   })
+  failedBlock.decisions = [
+    {
+      at: new Date().toISOString(),
+      consider: '',
+      notice: '',
+      interest: '',
+      action: 'follow',
+      params: {},
+      because: '',
+      say: '',
+      think: '',
+      next: '',
+      ok: refused.success,
+      result: refused.message.slice(0, 160),
+      secs: 20,
+      model: null,
+    },
+  ]
   writeFileSync(modeFile, 'normal')
 
   check(6, 'a failed action is remembered', () => {

@@ -369,9 +369,15 @@ export function perform(args: ActArgs): ActionResult {
           if (p.success) done.push(p.message)
         }
       } else if (intent.act === 'walk') {
-        const r = run('walk', { to: intent.place ?? 'middle' })
+        const to = (intent.place ?? 'middle') as SpotKey
+        const r = run('walk', { to })
         real = r.success
         done.push(r.message)
+        // a seat is for sitting on: he does not stop at the bench and leave
+        if (to === 'seat') {
+          const sat = run('sit')
+          if (sat.success) done.push(sat.message)
+        }
       } else if (intent.act === 'sit') {
         const to = (intent.place ?? 'seat') as SpotKey
         go(to)
@@ -435,7 +441,7 @@ export function perform(args: ActArgs): ActionResult {
         ])
       }
       close('done', did)
-      state.activity = intent.doing
+      state.activity = intent.place === 'seat' && intent.act === 'walk' ? 'sitting at the seat by the water' : intent.doing
       return ok(`${did} There was no act in that line, so you said so in one line.`, { request: 'done', intent: intent.act }, [])
     }
 

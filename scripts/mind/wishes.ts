@@ -139,9 +139,12 @@ export function buildWishes(state: CreatureState, soul: Soul, now: Date): string
     wish.status = 'approved'
   }
 
-  // 3. the same words asked again are answered the way the first one was
+  // 3. the same words asked again are answered the way the first one was —
+  // except the person's own written words: saying "go sit on the bench" twice
+  // means do it twice, never "already answered". Every line he writes is done.
   for (const ask of asks) {
     if ((ask.answer ?? 'open') !== 'open') continue
+    if ((ask.from ?? 'him') === 'person') continue
     const key = wordsOf(ask.text)
     const twin = asks.find(
       (a) => a.id !== ask.id && Boolean(a.answer) && a.answer !== 'open' && wordsOf(a.text) === key,
