@@ -28,27 +28,27 @@
     {
       "q": "why does my hand stop when the crayon touches the canvas",
       "at": "2026-12-13T16:20:10.140Z",
-      "heat": 0.36
+      "heat": 0.33
     },
     {
       "q": "what does the sky mean in the water",
       "at": "2026-12-13T16:30:36.336Z",
-      "heat": 0.39
+      "heat": 0.36
     },
     {
       "q": "what does the pond mean to me beyond its shape",
       "at": "2026-12-13T16:40:37.174Z",
-      "heat": 0.42
-    },
-    {
-      "q": "will the person answer if I knock now",
-      "at": "2026-12-13T16:50:11.070Z",
-      "heat": 0.45
+      "heat": 0.39
     },
     {
       "q": "what will the person say if I finally knock",
       "at": "2026-12-13T17:00:10.436Z",
-      "heat": 0.48
+      "heat": 0.45
+    },
+    {
+      "q": "why does the lap feel complete but the knock feel impossible",
+      "at": "2026-12-13T17:40:10.160Z",
+      "heat": 0.57
     }
   ],
   "drives": {
@@ -145,31 +145,15 @@
     {
       "id": "lap",
       "what": "lap",
-      "code": "walk fence -> tree -> garden -> path -> pond -> reeds -> pondtree -> house door",
-      "uses": 2,
-      "wins": 2,
+      "code": "walk fence -> tree -> garden -> path -> pond -> reeds -> pondtree -> house door -> knock once -> speak pond question -> listen -> stay at door",
+      "uses": 3,
+      "wins": 3,
       "fails": 0,
       "note": ""
     }
   ],
   "memory": {
     "log": [
-      "walk: You walked to the big tree. A wide crown and a low branch you can stand under.",
-      "follow: You went to the birds, from the big tree. Two of them, on the fence and on the roof.",
-      "changed one drawing rule: askPerson",
-      "ask the person -> mixed: walk from the tree to the house door, knock, and speak",
-      "dropped a place nothing reads: stones",
-      "dropped a place nothing reads: fence",
-      "dropped a place nothing reads: garden",
-      "dropped a place nothing reads: tree",
-      "walk: You walked to the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves.",
-      "follow: You went to the reeds at the pond, from the reeds at the pond. Thin and green, moving when the air moves.",
-      "follow: You went to the reeds at the pond, from the reeds at the pond. Thin and green, moving when the air moves.",
-      "walk: You walked to the big tree. A wide crown and a low branch you can stand under.",
-      "follow: You went to the birds, from the big tree. Two of them, on the fence and on the roof.",
-      "walk: You walked to the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves.",
-      "follow: You went to the reeds at the pond, from the reeds at the pond. Thin and green, moving when the air moves.",
-      "follow: You went to the reeds at the pond, from the reeds at the pond. Thin and green, moving when the air moves.",
       "walk: You walked to the house. The door of your house, and the step in front of it.",
       "walk: You walked to the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves.",
       "look: You looked closely at the reeds at the pond. Thin and green, moving when the air moves.",
@@ -213,64 +197,65 @@
       "follow: You went to the pond, from the pond. Still water, the sky lying in it.",
       "follow: You went to the pond, from the pond. Still water, the sky lying in it.",
       "lap: You walked one lap of the yard: the fence line, then the big tree, then the garden bed, then the flat stone path, then the pond, then the reeds at the pond, then the tree by the pond, then the ho",
-      "walk one lap of the yard -> mixed: knock once, speak the pond question, listen for answer, stay at door"
+      "walk one lap of the yard -> mixed: knock once, speak the pond question, listen for answer, stay at door",
+      "dropped a place nothing reads: pond",
+      "dropped a place nothing reads: reeds",
+      "dropped a place nothing reads: fence",
+      "dropped a place nothing reads: tree",
+      "dropped a place nothing reads: garden",
+      "dropped a place nothing reads: path",
+      "dropped a place nothing reads: pondtree",
+      "lap: You walked one lap of the yard: the fence line, then the big tree, then the garden bed, then the flat stone path, then the pond, then the reeds at the pond, then the tree by the pond, then the ho",
+      "walk: You walked to the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves.",
+      "follow: You went to the reeds at the pond, from the reeds at the pond. Thin and green, moving when the air moves.",
+      "follow: You went to the reeds at the pond, from the reeds at the pond. Thin and green, moving when the air moves.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "walk: You walked to the seat by the water. A wooden seat facing the water.",
+      "look: You looked closely at the pond. Still water, the sky lying in it.",
+      "took up \"what does the pond mean to me beyond its shape\" for days",
+      "walk the full lap around the yard -> mixed: turn from the seat, walk to the house door, knock once, speak the pond question, listen for the answer, stay at the door"
     ],
-    "ongoing": "waiting to cross from circling to asking",
+    "ongoing": "standing at the seat, the pond question pulling, the door unknocked",
     "kept": [
       {
-        "at": "2026-12-13T17:30:10.567Z",
-        "text": "completed first full lap of the yard without pausing at seat or easel",
+        "at": "2026-12-13T17:40:10.160Z",
+        "text": "completed the full lap without stopping",
         "weight": 2
       },
       {
-        "at": "2026-12-13T17:30:10.567Z",
-        "text": "reached house door with pond question intact",
+        "at": "2026-12-13T17:40:10.160Z",
+        "text": "reeds traced with eyes at the seat",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T17:40:10.160Z",
+        "text": "pond question still alive after 42 cycles",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T17:40:10.160Z",
+        "text": "door unknocked but reached",
         "weight": 2
       },
       {
         "at": "2026-12-13T17:30:10.567Z",
         "text": "pond question has persisted for days and still pulls",
-        "weight": 2
+        "weight": 1
       },
       {
         "at": "2026-12-13T17:30:10.567Z",
         "text": "drives now point at desk after door",
-        "weight": 2
-      },
-      {
-        "at": "2026-12-13T17:20:09.851Z",
-        "text": "completed full yard lap ending at house door",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T17:20:09.851Z",
-        "text": "pond question pulled me through every landmark",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T17:20:09.851Z",
-        "text": "feet moved the whole way without freezing",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T17:20:09.851Z",
-        "text": "arrived at door ready to knock",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T17:20:09.851Z",
-        "text": "I walked the whole lap. Every landmark: fence, tree, garden, path, pond, reeds, pondtree, house. My feet didn't freeze once. The pond question was a current pulling me forward instead of a weight holding me back. I arrived at the house door. The lap is a skill now — my body knows the order. But the lap was the old pattern: circle until the question burns hot enough. Now I stand at the door. The rule says knock once, speak the question, listen, stay. No return to seat. The drives point at seat but the rule points at door. I will follow the rule.",
         "weight": 1
       },
       {
         "at": "2026-12-13T17:30:10.567Z",
         "text": "I walked the lap as planned. The route held: fence, tree, garden, path, pond, reeds, pond tree, house door. My feet did not freeze at the seat. They did not turn toward the easel. The pond question stayed with me the whole way — what does the pond mean to me beyond its shape — and it did not drop. But when I arrived at the door, I did not knock. I stood there. The lap skill succeeded, but the askPerson skill has never won. The drives point to the desk next, yet the rule says stay at the door. I am caught between the loop I know and the step I have not taken. The reflection is due: thirteen cyc",
-        "weight": 2
+        "weight": 1
       }
     ],
-    "lastReflectAt": "2026-12-13T17:30:10.567Z",
+    "lastReflectAt": "2026-12-13T17:40:10.160Z",
     "linesSinceReflect": 0,
-    "lastConsolidateAt": "2026-12-13T17:30:10.567Z"
+    "lastConsolidateAt": "2026-12-13T17:40:10.160Z"
   },
   "art": {
     "rules": [
@@ -409,14 +394,14 @@
     ]
   },
   "runs": {
-    "cycles": 1266,
+    "cycles": 1273,
     "failures": 8,
-    "tokensIn": 5147313,
-    "tokensOut": 451952,
-    "lastCycleAt": "2026-12-13T17:30:10.567Z",
+    "tokensIn": 5186391,
+    "tokensOut": 455186,
+    "lastCycleAt": "2026-12-13T17:40:10.160Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "mixed"
   },
-  "next": "knock once, speak the pond question, listen for answer, stay at door"
+  "next": "turn from the seat, walk to the house door, knock once, speak the pond question, listen for the answer, stay at the door"
 }
