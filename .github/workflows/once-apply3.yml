@@ -1,0 +1,33 @@
+name: once-apply3
+on:
+  push:
+    paths:
+      - .github/workflows/once-apply3.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: apply the patch
+        run: |
+          set -e
+          cat patch/10.b64 | tr -d '\n\r' > /tmp/p.b64
+          echo "4a3a143245d50269519db0a109cbd0cbfb5cd186cb562ea1cec4688d70170245  /tmp/p.b64" | sha256sum -c -
+          base64 -d /tmp/p.b64 | gunzip -c > /tmp/p.diff
+          git apply --whitespace=nowarn /tmp/p.diff
+          rm -rf patch .github/workflows/once-apply3.yml
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - name: commit
+        run: |
+          git config user.name rivet
+          git config user.email rivet@users.noreply.github.com
+          git add -A
+          git commit -m "the request sheet lists each ask once, and says why it closed"
+          git push
