@@ -48,6 +48,15 @@ old phrase fallback (`readWork`) is only reached if the model gives nothing at a
 The ask cannot run in a block with a waiting line, and the thought log gets one
 real line per act, never the ask, never the same words twice.
 
+## The paint line, since 22:15 UTC
+A paint message names the real thing, in plain words: `You painted in the yard a
+fence: 16 shapes in 6 colours, on the canvas.` The words are `paintedWordsOf` in
+`scripts/mind/act.ts`: his title first; the real subject when the title is empty
+(`a fence`); the place when both are empty. No quotes, no hanging colon, no double
+space, and no title the code made up to fill the gap. A paint line in the old form
+that is already in his log is rewritten in place by `fixPaintLine` when the log is
+cleaned at the start of a run. No model call is added.
+
 ## The thought log, since 21:50 UTC
 One line per real act, and the line must be a plain sentence about a real thing.
 `plainThought` in `scripts/mind/act.ts` refuses a riddle ("means more than",

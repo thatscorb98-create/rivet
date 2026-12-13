@@ -3,6 +3,25 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 22:15 UTC (a paint line always names the real thing)
+
+- `paint: no empty quote` A paint message could come out as
+  `You painted "in the yard a fence": , 16 shapes in 6 colours, on the canvas`: an
+  empty subject after the colon, a hanging comma and machine quotes round the
+  title. It now reads `You painted in the yard a fence: 16 shapes in 6 colours, on
+  the canvas.` When he gave no title, the words are the real subject, so
+  `a fence`. If there is no title and no subject, the words are the place. The
+  quotes and the extra subject are gone; the shape and colour counts stay.
+  `scripts/mind/act.ts` (`paintedWordsOf`).
+- `the line already in his log` The same pass that cleans the log at the start of a
+  run now rewrites a paint line written in the old form, in place, with no model
+  call: `I painted "in the yard a fence": , 16 shapes...` becomes `I painted in the
+  yard a fence: 16 shapes...`. `scripts/mind/act.ts` (`fixPaintLine`),
+  `scripts/tick.ts`.
+- `tests` 56 of 56: an empty title names the real thing with no empty quote and no
+  stray colon, and a normal title reads `I painted a fence: 16 shapes in 6 colours,
+  on the canvas`. `scripts/test-i.ts`.
+
 ## 2026-12-13 22:05 UTC (the refusal is wider)
 
 - `holds more than, what a thing means, and the deep "but"` The thought rule now

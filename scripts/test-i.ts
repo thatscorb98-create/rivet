@@ -16,7 +16,8 @@
  *  Check 45: what he has never tried comes first, and the page says so.
  *  Check 46: his body never turns more than a hundred degrees in one frame. */
 
-import { blank, check } from './testkit'
+import { join } from 'node:path'
+import { blank, check, root } from './testkit'
 import { defaultSoul } from '../shared/soul'
 import type { Offer } from './mind/manifest'
 import { keepThought } from './mind/loop'
@@ -29,7 +30,7 @@ import { realWords, wholeTitle } from '../shared/words'
 import { uniqueTitle } from '../shared/subjects'
 import { offersOf } from './mind/manifest'
 import { spotOf } from '../shared/zoo'
-import { isAskQuestion, lapActsOf, ownWordsOf, perform, plainBoardLine, sameThing } from './mind/act'
+import { fixPaintLine, isAskQuestion, lapActsOf, ownWordsOf, paintedWordsOf, perform, plainBoardLine, sameThing } from './mind/act'
 import { parseIntent } from './mind/intent'
 import { LAP_ROUTE, lapSecs } from './mind/work'
 import { gapOf, turnToward } from '../shared/turn'
@@ -572,6 +573,43 @@ export const run = (): void => {
     if ((s.thoughtLog ?? []).length !== 1) return 'the same thought in other words was written twice'
     keepThought(s, at, 'I painted the pond twice and the second one was darker', 'him', '2026-12-13T20:00:00.000Z')
     if ((s.thoughtLog ?? []).length !== 2) return 'a new real line was dropped as a repeat'
+    return null
+  })
+
+  /* 56 - a paint with an empty title still names the real thing */
+  check(56, 'a paint with an empty title names the real thing, with no empty quote and no stray colon', () => {
+    const a = blank()
+    a.place = 'easel'
+    const r = perform({
+      state: a,
+      soul: defaultSoul(),
+      action: 'paint',
+      params: { subject: 'fence', title: '   ' },
+      now: new Date(),
+      madeDir: join(root, 'made'),
+      secs: 60,
+    })
+    if (!r.success) return `the world refused the painting: ${r.message}`
+    if (r.message.includes('"')) return `the line still has quotes in it: ${r.message}`
+    if (/:\s*,|:\s*$|\s{2,}/.test(r.message)) return `the line has a stray colon or a double space: ${r.message}`
+    if (!/^You painted a fence: \d+ shapes in \d+ colours, on the canvas\.$/.test(r.message))
+      return `the fallback did not name the fence: ${r.message}`
+    // an empty title and an empty subject still name the place he painted at
+    if (paintedWordsOf('', '', 'the easel') !== 'the easel')
+      return `the place fallback is wrong: ${paintedWordsOf('', '', 'the easel')}`
+    return null
+  })
+
+  /* 57 - a normal title still reads as plain words, with the counts kept */
+  check(57, 'a normal paint title reads as plain words with the counts kept', () => {
+    const fixed = fixPaintLine('I painted "a fence": fence, 16 shapes in 6 colours, on the canvas')
+    if (fixed !== 'I painted a fence: 16 shapes in 6 colours, on the canvas')
+      return `a normal title was not written plainly: ${fixed}`
+    // the line that reached his log, with the empty subject after the colon
+    const broken = fixPaintLine('I painted "in the yard a fence": , 16 shapes in 6 colours, on the canvas')
+    if (broken !== 'I painted in the yard a fence: 16 shapes in 6 colours, on the canvas')
+      return `the broken line was not put right: ${broken}`
+    if (broken.includes('"') || broken.includes(': ,')) return `the fixed line still has the empty form: ${broken}`
     return null
   })
 }

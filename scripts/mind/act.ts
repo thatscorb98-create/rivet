@@ -235,6 +235,40 @@ export function plainThought(text: string): boolean {
   return true
 }
 
+/**
+ * The words for a painting: its title, or its real subject, or its place.
+ *
+ * A title can come back empty, and the old line left an empty quote and a hanging
+ * colon: `You painted "": , 16 shapes in 6 colours`. A paint message always names
+ * the real thing he painted, in plain words, with no quotes round it.
+ */
+export function paintedWordsOf(title: string, subject: string, place: string): string {
+  const clean = (v: string): string =>
+    (v ?? '')
+      .replace(/^["'“”\s]+|["'“”\s]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+  const t = clean(title)
+  if (t) return t
+  const s = clean(subject)
+  if (s) return /^(a|an|the)\b/i.test(s) ? s : `a ${s}`
+  const p = clean(place).replace(/\s+in the yard$/i, '')
+  if (!p) return 'a picture'
+  return /^(a|an|the)\b/i.test(p) ? p : `the ${p}`
+}
+
+/**
+ * A paint line with the quotes and the empty subject taken out.
+ * `You painted "in the yard a fence": , 16 shapes in 6 colours` becomes
+ * `You painted in the yard a fence: 16 shapes in 6 colours`.
+ */
+export function fixPaintLine(text: string): string {
+  const line = (text ?? '').replace(/\s+/g, ' ').trim()
+  const m = line.match(/^((?:I|You) painted)\s+"([^"]*)"\s*:\s*([^,]*),\s*(\d+ shapes? in \d+ colou?rs.*)$/i)
+  if (!m) return line
+  return `${m[1]} ${paintedWordsOf(m[2], m[3], '')}: ${m[4]}`
+}
+
 /** The act's own words, in his own voice: "You walked to X" is "I walked to X". */
 export function ownWordsOf(message: string): string {
   const line = message
@@ -562,8 +596,12 @@ export function perform(args: ActArgs): ActionResult {
     const colours = new Set(drawing.shapes.map((s) => s.color))
     drift(state, { making: -0.14, curiosity: -0.03, quiet: 0.01 }, -0.012)
     state.mood = clamp01(state.mood + 0.02)
+    // the title he chose, or the real subject when he gave no title. A title the
+    // code made up to fill the gap is not what he painted, so it is not used.
+    const hadTitle = Boolean((params.title ?? '').trim())
+    const what = paintedWordsOf(hadTitle ? title : '', subject, labelOf(spotOf(state.place).key))
     return ok(
-      `You painted "${title}": ${subject}, ${drawing.shapes.length} shapes in ${colours.size} colours, on the canvas.`,
+      `You painted ${what}: ${drawing.shapes.length} shapes in ${colours.size} colours, on the canvas.`,
       { painting: title, subject, shapes: drawing.shapes.length, colours: colours.size },
       [`The canvas now shows ${title}. Step back and look at it when you are ready.`],
     )

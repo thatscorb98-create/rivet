@@ -24,7 +24,7 @@ import { askNvidia } from './mind/model'
 import { applyRest } from './mind/step'
 import { applyReply } from './mind/apply'
 import { cleanReply, replyPrompt } from './mind/prompt'
-import { plainThought, sameThing } from './mind/act'
+import { fixPaintLine, plainThought, sameThing } from './mind/act'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
@@ -222,10 +222,13 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (thoughts.length) {
     const kept: typeof thoughts = []
     for (const t of thoughts) {
-      const line = (t.text ?? '').trim()
+      // a paint line that was written with an empty quote is put right here, in
+      // place, with no model call: the real thing he painted and the counts stay
+      const fixed = fixPaintLine(t.text ?? '')
+      const line = fixed.trim()
       if (!plainThought(line)) continue
       if (kept.slice(-24).some((k) => sameThing(k.text ?? '', line))) continue
-      kept.push(t)
+      kept.push(fixed === (t.text ?? '') ? t : { ...t, text: fixed })
     }
     if (kept.length !== thoughts.length) {
       console.log(`thoughts: ${thoughts.length - kept.length} riddle or repeat lines struck, ${kept.length} left`)
