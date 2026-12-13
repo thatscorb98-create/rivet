@@ -318,9 +318,7 @@ for (const b of camButtons) {
   })
 }
 rig.setMode('roam')
-paintMode('roam'))
-  islandBtn?.addEventListener('click', () => setMode(false))
-  setMode(true)
+paintMode('roam')
 
   const resize = () => {
     const w = canvas.clientWidth || window.innerWidth
