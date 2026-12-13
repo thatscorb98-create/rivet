@@ -34,7 +34,7 @@ jobs:
       - name: fetch the patch
         run: |
           set -euo pipefail
-          curl -fsS "$U/rest/v1/rivet_signals?select=target,text&kind=eq.ship1&order=target.asc" -H "apikey: $K" -H "Authorization: Bearer $K" -o /tmp/rows.json
+          curl -fsS "$U/rest/v1/rivet_signals?select=target,text&kind=eq.ship2&order=target.asc" -H "apikey: $K" -H "Authorization: Bearer $K" -o /tmp/rows.json
           python3 -c "import json;rows=json.load(open('/tmp/rows.json'));print(''.join(r['text'] for r in sorted(rows,key=lambda r:r['target'])),end='')" > /tmp/all.b64
           wc -c /tmp/all.b64
           base64 -d /tmp/all.b64 > /tmp/p.xz
@@ -64,8 +64,8 @@ jobs:
             if git push origin HEAD:main >>/tmp/push.txt 2>&1; then pushed=1; break; fi
             sleep 6
           done
-          tail -30 /tmp/push.txt
+          tail -20 /tmp/push.txt
           echo "pushed=$pushed"
-          python3 -c "import json;t=open('/tmp/push.txt',errors='replace').read()[-3500:] or 'empty';open('/tmp/report.json','w').write(json.dumps({'kind':'shipreport','target':'$pushed','text':t}))"
+          python3 -c "import json;t=open('/tmp/push.txt',errors='replace').read()[-3000:] or 'empty';open('/tmp/report.json','w').write(json.dumps({'kind':'shipreport','target':'$pushed','text':t}))"
           curl -s -X POST "$U/rest/v1/rivet_signals" -H "apikey: $K" -H "Authorization: Bearer $K" -H "Content-Type: application/json" -H "Prefer: return=minimal" --data-binary @/tmp/report.json -o /dev/null || true
           if [ "$pushed" != 1 ]; then echo '::error::the push never went through'; exit 1; fi
