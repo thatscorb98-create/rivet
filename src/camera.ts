@@ -5,7 +5,7 @@ import { YARD } from '../shared/zoo'
  * The camera on a phone, with three modes.
  *
  *   roam   (the default)  one finger turns the yard, two fingers pinch and pan
- *   lock                  the eye stays on him, from high enough to hold the roof
+ *   lock                  the eye stays on him, high enough to hold the roof
  *   island                one wide look at the whole yard, from the water
  *
  * The finger changes a target, never the eye itself. The eye eases toward the
@@ -31,8 +31,8 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 const ISLAND_EYE = new THREE.Vector3(0, 25, 31)
 const ISLAND_AT = new THREE.Vector3(0, 0.4, -1.4)
 
-const ROAM = { yaw: 0.5, pitch: 0.6, dist: 15 }
-const LOCK = { yaw: 0.02, pitch: 0.68, dist: 14.5 }
+const ROAM = { yaw: 0.5, pitch: 0.44, dist: 12.5 }
+const LOCK = { yaw: 0.02, pitch: 0.52, dist: 13 }
 
 const LIMITS = {
   roam: { minDist: 7.5, maxDist: 32, minPitch: 0.16, maxPitch: 1.28 },
@@ -43,14 +43,12 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
   const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 400)
   let mode: CamMode = 'roam'
 
-  // what the fingers set
   let yawT = ROAM.yaw
   let pitchT = ROAM.pitch
   let distT = ROAM.dist
   const focusT = new THREE.Vector3(0, 0, 0.6)
   const him = new THREE.Vector3(0, 0, 0.6)
 
-  // what the eye is doing right now
   let yaw = yawT
   let pitch = pitchT
   let dist = distT
@@ -120,7 +118,11 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
   }
 
   canvas.addEventListener('pointerdown', (e) => {
-    canvas.setPointerCapture(e.pointerId)
+    try {
+      canvas.setPointerCapture(e.pointerId)
+    } catch {
+      // a made-up pointer has no capture. The window still hears the release.
+    }
     held.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (held.size === 2) {
       spreadStart = spread()
@@ -173,6 +175,8 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
   canvas.addEventListener('pointerup', release)
   canvas.addEventListener('pointercancel', release)
   canvas.addEventListener('pointerleave', release)
+  window.addEventListener('pointerup', release)
+  window.addEventListener('pointercancel', release)
 
   canvas.addEventListener(
     'wheel',
@@ -189,7 +193,6 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
   const update = (dt: number): void => {
     const step = Math.min(dt, 0.1)
 
-    // the eye eases toward the finger's target
     const ease = 1 - Math.exp(-9 * step)
     yaw += (yawT - yaw) * ease
     pitch += (pitchT - pitch) * ease
@@ -212,10 +215,10 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
     } else if (mode === 'lock') {
       // the eye looks a little above his head, so the house roof stays in frame
       // instead of sitting on the top edge
-      wantAt.set(him.x, 1.55, him.z)
+      wantAt.set(him.x, 1.7, him.z)
       wantEye.set(
         him.x + Math.sin(yaw) * dist * Math.cos(pitch),
-        1.55 + Math.sin(pitch) * dist,
+        1.7 + Math.sin(pitch) * dist,
         him.z + Math.cos(yaw) * dist * Math.cos(pitch),
       )
     } else {
@@ -231,7 +234,6 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
     eye.lerp(wantEye, glide)
     at.lerp(wantAt, glide)
 
-    // never under the ground, never inside the yard wall
     if (eye.y < 0.8) eye.y = 0.8
 
     camera.position.copy(eye)

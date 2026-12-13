@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0a0e11" />
     <meta
       name="description"
-      content="Rivet lives in a small yard, paints, writes and puts pages live. Watch him work."
+      content="Rivet lives in a yard, paints, writes and puts pages live. Watch him work."
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -85,8 +85,47 @@
             <li class="none">nothing made yet</li>
           </ul>
         </div>
+
+        <section class="observe">
+          <span class="label">watching him</span>
+          <dl>
+            <dt>doing now</dt>
+            <dd id="obDoing">looking around</dd>
+            <dt>interested in</dt>
+            <dd id="obInterest">no question yet</dd>
+            <dt>recently discovered</dt>
+            <dd id="obDiscovered">nothing noticed yet</dd>
+            <dt>thinking about</dt>
+            <dd id="obThinking">quiet</dd>
+            <dt>in the middle of</dt>
+            <dd id="obOngoing">nothing in the middle</dd>
+            <dt>his character</dt>
+            <dd id="obPersonality">still forming</dd>
+          </dl>
+          <div class="cols">
+            <div>
+              <span class="mini">journal</span>
+              <ul id="obJournal" class="tight"><li class="none">nothing yet</li></ul>
+            </div>
+            <div>
+              <span class="mini">kept memories</span>
+              <ul id="obMemory" class="tight"><li class="none">nothing yet</li></ul>
+            </div>
+          </div>
+          <p class="next"><span class="mini">intends next</span> <span id="obNext">he has not said</span></p>
+          <p class="runs" id="obRuns">no runs yet</p>
+        </section>
       </section>
     </main>
+
+    <div id="picWrap" aria-hidden="true">
+      <button id="picBack" type="button">back</button>
+      <canvas id="picCanvas" width="640" height="480"></canvas>
+      <h1 id="picTitle">a painting</h1>
+      <p class="picday" id="picDay">today</p>
+      <p class="picnote" id="picNote">no note on this one</p>
+    </div>
+
     <script type="module" src="/src/enclosure.ts"></script>
   </body>
 </html>
