@@ -156,7 +156,7 @@ function readDrawing(raw: unknown): Drawing | null {
     if (w < 0.01 || h < 0.01) continue
     shapes.push({ k: k as Shape['k'], x: num(s.x, 0.5), y: num(s.y, 0.5), w, h, color: color as PaletteKey })
   }
-  if (shapes.length < 4) return null
+  if (shapes.length < 3) return null
   return { title: line(r.title, 4), shapes }
 }
 

@@ -65,7 +65,7 @@ async function tick(): Promise<void> {
   if (!rich) {
     const why = call.text ? 'the answer was too thin to use' : (call.error ?? 'no words')
     console.log(`::warning::${why}. The block he is in stays.`)
-    if (call.text) console.log(`answer head: ${call.text.slice(0, 220).replace(/\s+/g, ' ')}`)
+    if (call.text) console.log(`answer head: ${call.text.slice(0, 900).replace(/\s+/g, ' ')}`)
     write(applyRest(state, now, why))
     console.log('rested on the old block. Nothing was made up.')
     return
