@@ -1,0 +1,317 @@
+import type { ActionResult, CognitiveEvent, CreatureState, DecisionRecord, EventKind, Intention, Plan } from '../../shared/types'
+import type { Soul } from '../../shared/soul'
+import { logLine } from '../../shared/soul'
+import { offersOf, shortTitle, type Offer } from './manifest'
+import { observeOf } from './observe'
+import { decide, decisionSystem } from './decide'
+import { blockActOf, perform, tickClock } from './act'
+
+/**
+ * The loop, inside one worker run.
+ *
+ *   OBSERVE -> RECALL -> THINK -> DECIDE -> VALIDATE -> ACT -> WORLD ANSWER
+ *   -> MEMORY -> OBSERVE AGAIN
+ *
+ * One short decision every 20 to 60 seconds of block time, and every decision
+ * after a fresh observation that carries the real result of the one before it.
+ * The five minutes are one block and one clock: `plan.startedAt` never moves,
+ * and every act he really took is added to it as he takes it.
+ *
+ * Nothing here sleeps for five minutes and nothing is written that the world did
+ * not confirm. If the model goes quiet, or the answers cannot be executed, the
+ * loop stops, says why, and the block is marked with the seconds it really has.
+ */
+
+/**
+ * The claim. One worker at a time decides; a second worker that finds a fresh
+ * claim leaves the mind alone. A claim older than `staleMs` may be taken over,
+ * because a run that died must not stop him for ever.
+ */
+export function claimWorker(
+  state: CreatureState,
+  runId: string,
+  now: Date,
+  staleMs = 150_000,
+): { ok: boolean; why: string } {
+  const held = state.worker ?? null
+  if (!held) return { ok: true, why: 'no other worker' }
+  if (held.run === runId) return { ok: true, why: 'this worker already has it' }
+  const age = now.getTime() - Date.parse(held.at)
+  if (Number.isFinite(age) && age < staleMs) return { ok: false, why: `worker ${held.run} is ${Math.round(age / 1000)} s into its block` }
+  return { ok: true, why: `worker ${held.run} left it ${Math.round(age / 1000)} s ago` }
+}
+
+export type LoopOut = {
+  decisions: number
+  /** seconds of the block that really happened */
+  covered: number
+  stopped: 'full' | 'budget' | 'invalid' | 'no-model' | 'nowhere'
+  /** the last world answer, for the critic and the judge */
+  last: ActionResult | null
+  /** why it stopped, in words, for the log */
+  why: string
+}
+
+export type LoopArgs = {
+  state: CreatureState
+  soul: Soul
+  now: Date
+  /** where his own pages go */
+  madeDir: string
+  /** seconds in one block. Five minutes */
+  blockSecs: number
+  /** wall-clock budget for the whole loop, in milliseconds */
+  budgetMs: number
+  /** write the state and the soul to disk, so a restart keeps the block */
+  checkpoint: () => void
+  log: (line: string) => void
+}
+
+const MAX_EVENTS = 40
+const MAX_DECISIONS = 24
+
+function event(state: CreatureState, kind: EventKind, text: string, extra: Partial<CognitiveEvent> = {}): void {
+  const at = new Date().toISOString()
+  state.events = [...(state.events ?? []), { at, kind, text: text.replace(/\s+/g, ' ').slice(0, 240), ...extra }].slice(
+    -MAX_EVENTS,
+  )
+}
+
+export async function runBlock(args: LoopArgs): Promise<LoopOut> {
+  const { state, soul, now, blockSecs } = args
+  const began = Date.now()
+
+  tickClock(state, now)
+  const previousNote = state.plan?.note ?? (state.plan ? `"${state.plan.goal}" ended ${state.plan.outcome}.` : '')
+
+  let intention: Intention | null = state.intention ?? null
+  const plan: Plan = {
+    goal: intention?.title ?? 'the next five minutes',
+    steps: [],
+    step: 0,
+    move: '',
+    startedAt: now.toISOString(),
+    endsAt: new Date(now.getTime() + blockSecs * 1000).toISOString(),
+    outcome: 'running',
+    after: '',
+    note: '',
+    acts: [],
+    task: intention
+      ? { title: intention.title, minutes: Math.max(1, Math.round(blockSecs / 60)), step: intention.step, of: intention.of }
+      : undefined,
+    decided: 0,
+  }
+  state.plan = plan
+  state.sleeping = false
+  state.resting = false
+  state.worker = { run: state.worker?.run ?? 'local', at: now.toISOString() }
+
+  event(state, 'worker', `the worker started a block of ${blockSecs} seconds`)
+  args.log(`block ${plan.startedAt}: ${plan.goal}`)
+  args.checkpoint()
+
+  let covered = 0
+  let decisions = 0
+  let last: ActionResult | null = null
+  let stopped: LoopOut['stopped'] = 'budget'
+  let why = 'the wall-clock budget ran out'
+  let strikes = 0
+
+  while (covered < blockSecs) {
+    const remaining = blockSecs - covered
+    if (Date.now() - began > args.budgetMs) {
+      stopped = 'budget'
+      why = `the worker had run for ${Math.round((Date.now() - began) / 1000)} s`
+      break
+    }
+    if (remaining < 20) {
+      // the last sliver of the block is given to the act he is already in
+      const acts = plan.acts ?? []
+      const tail = acts[acts.length - 1]
+      if (tail) tail.secs = Math.max(5, tail.secs + remaining)
+      covered = blockSecs
+      stopped = 'full'
+      why = 'the block was filled'
+      break
+    }
+
+    const view = { state, soul }
+    const { can, cannot } = offersOf(view)
+    if (!can.length) {
+      stopped = 'nowhere'
+      why = 'nothing is possible where he is standing'
+      event(state, 'error', why)
+      break
+    }
+
+    const observation = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
+    const ifNull = previousNote ? `\n\nThe block before this one ended like this: ${previousNote}` : ''
+    const system = decisionSystem(view, can)
+    event(state, 'observe', `he looked: ${observation.text.split('\n')[2] ?? observation.text.split('\n')[0]}`)
+    event(state, 'recall', observation.recall.split('\n')[0] ?? 'nothing came to mind')
+    args.log(`observe: ${observation.text.split('\n').slice(0, 3).join(' / ').slice(0, 300)}`)
+
+    const pick = await decide({ system, observation: observation.text + ifNull, can, cannot, view })
+    for (const call of pick.calls) {
+      soul.runs.tokensIn += call.tokens?.in ?? 0
+      soul.runs.tokensOut += call.tokens?.out ?? 0
+      if (call.model) soul.runs.lastModel = call.model
+      event(
+        state,
+        'model',
+        `asked ${call.model ?? 'a model'} (${call.ms} ms, ${(call.tokens?.in ?? 0) + (call.tokens?.out ?? 0)} tokens)`,
+        { model: call.model ?? undefined, ms: call.ms, tokens: (call.tokens?.in ?? 0) + (call.tokens?.out ?? 0) },
+      )
+    }
+    state.lastCall = {
+      at: new Date().toISOString(),
+      model: pick.calls[pick.calls.length - 1]?.model ?? null,
+      ms: pick.calls.reduce((n, c) => n + c.ms, 0),
+      tokens: pick.calls.reduce((n, c) => n + (c.tokens?.in ?? 0) + (c.tokens?.out ?? 0), 0),
+      request: `${system}\n\n---\n\n${observation.text}`,
+      response: pick.raw ?? '(no answer)',
+    }
+
+    if (!pick.chosen) {
+      const noWords = pick.calls.every((c) => !c.text)
+      why = pick.why ?? 'no usable answer'
+      strikes += 1
+      // a failed decision is remembered as a failure, so the next observation
+      // carries it and he does not try the same unusable thing again
+      state.decisions = [
+        ...(state.decisions ?? []),
+        {
+          at: new Date().toISOString(),
+          consider: '',
+          notice: '',
+          interest: '',
+          action: 'nothing',
+          params: {},
+          because: '',
+          say: '',
+          think: '',
+          next: '',
+          ok: false,
+          result: why.slice(0, 160),
+          secs: 0,
+          model: state.lastCall?.model ?? null,
+        },
+      ].slice(-MAX_DECISIONS)
+      event(state, 'error', `no decision: ${why}`)
+      args.log(`no decision: ${why}`)
+      args.checkpoint()
+      if (noWords || strikes >= 2) {
+        stopped = noWords ? 'no-model' : 'invalid'
+        break
+      }
+      continue
+    }
+    strikes = 0
+
+    const chosen = pick.chosen
+    const offer = can.find((o) => o.name === chosen.action) as Offer
+    let secs = Math.min(60, Math.max(20, Math.round(offer.secs)))
+    if (remaining - secs > 0 && remaining - secs < 20) secs = remaining
+    if (secs > remaining) secs = remaining
+
+    event(state, 'decide', `${chosen.action}: ${chosen.because || chosen.say}`, { model: state.lastCall?.model ?? undefined })
+    event(state, 'validate', `${chosen.action} is allowed now, ${secs} seconds`)
+
+    const result = perform({ state, soul, action: chosen.action, params: chosen.params, now, madeDir: args.madeDir, secs })
+    last = result
+    const act = blockActOf(chosen.action, chosen.params, state.place, chosen.doing, secs)
+    plan.acts = [...(plan.acts ?? []), act]
+    plan.move = plan.move || act.at
+    covered += secs
+    decisions += 1
+    plan.decided = decisions
+
+    // what he said and what he thought, kept apart
+    state.thought = chosen.say
+    state.thoughtAt = result.timestamp
+    state.thoughts = [
+      ...(state.thoughts ?? []),
+      { at: result.timestamp, day: state.day, kind: 'thought' as const, text: chosen.say },
+    ].slice(-12)
+
+    // the intention: kept, moved on, or dropped for something else
+    if (!intention || chosen.intention === 'change') {
+      const title = chosen.task?.title || shortTitle(chosen.next || chosen.say)
+      intention = { title, step: chosen.task?.step ?? 1, of: chosen.task?.of ?? 1, at: result.timestamp }
+      event(state, 'intention', `he took up: "${title}", step ${intention.step} of ${intention.of}`)
+    } else if (chosen.task && chosen.task.title.toLowerCase() === intention.title.toLowerCase()) {
+      intention = {
+        ...intention,
+        step: Math.max(intention.step, chosen.task.step),
+        of: Math.max(intention.of, chosen.task.of),
+      }
+    }
+    state.intention = intention
+    plan.goal = intention.title
+    plan.task = {
+      title: intention.title,
+      minutes: Math.max(1, Math.round(blockSecs / 60)),
+      step: intention.step,
+      of: intention.of,
+    }
+
+    const record: DecisionRecord = {
+      at: result.timestamp,
+      consider: chosen.consider,
+      notice: chosen.notice,
+      interest: chosen.interest,
+      action: chosen.action,
+      params: chosen.params,
+      because: chosen.because,
+      say: chosen.say,
+      think: chosen.think,
+      next: chosen.next,
+      ok: result.success,
+      result: result.message.slice(0, 160),
+      secs,
+      model: state.lastCall?.model ?? null,
+    }
+    state.decisions = [...(state.decisions ?? []), record].slice(-MAX_DECISIONS)
+
+    event(state, 'act', `${chosen.doing || offer.label} (${secs} s)`)
+    event(state, result.success ? 'result' : 'error', result.message)
+    for (const line of result.observations) event(state, 'observe', line)
+    event(state, 'memory', `kept: ${result.message.slice(0, 120)}`)
+    logLine(soul, `${chosen.action}: ${result.message}`)
+
+    // his own words in his own file, so the page and the journal agree
+    if (result.success && (chosen.action === 'paint' || chosen.action === 'page' || chosen.action === 'pin')) {
+      state.finished = [...(state.finished ?? []), { at: result.timestamp, text: result.message.slice(0, 120) }].slice(-24)
+    }
+
+    soul.runs.cycles += 1
+    soul.runs.lastError = result.success ? null : result.message.slice(0, 120)
+    args.log(`${decisions}. ${chosen.action} ${secs}s -> ${result.success ? 'ok' : 'FAILED'}: ${result.message.slice(0, 140)}`)
+    args.checkpoint()
+  }
+
+  if (covered >= blockSecs) {
+    stopped = 'full'
+    why = 'the block was filled'
+  }
+
+  // close the block on what really happened
+  const acts = plan.acts ?? []
+  plan.steps = acts.map((a) => a.do)
+  plan.outcome = covered >= blockSecs ? 'done' : 'partly'
+  plan.decided = decisions
+  plan.after = state.decisions?.[state.decisions.length - 1]?.next ?? ''
+  plan.endsAt = new Date(Date.parse(plan.startedAt) + Math.min(covered, blockSecs) * 1000).toISOString()
+  if (covered < blockSecs) plan.partial = true
+  const summary = acts.length
+    ? `${acts.length} acts over ${covered} of ${blockSecs} seconds: ${plan.steps.join('; ')}`
+    : 'no act was taken'
+  plan.note = `${summary}. It stopped because ${why}.`
+  state.activity = acts.length ? acts[acts.length - 1].do : state.activity
+  state.ticks = (state.ticks ?? 0) + 1
+  tickClock(state, now)
+  state.lastTick = new Date().toISOString()
+  event(state, 'worker', `the block closed: ${summary}`)
+
+  return { decisions, covered, stopped, last, why }
+}
