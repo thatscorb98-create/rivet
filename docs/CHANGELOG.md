@@ -6,7 +6,7 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
 ## 2026-12-13 (a tail without its verb)
 
 - `mind: a trait cut one word into its own "when" clause is put back whole`
-  (ef8dd96) The stored line "circles yard instead of approaching house door
+  (5c1846c) The stored line "circles yard instead of approaching house door
   when pond" stops one word into a clause that has no verb, so it still read as
   cut. A tail that opens on "when", "while", "because", "if", "that", "who",
   "which" or "where" and stops one word later is dropped, and what is left is a
@@ -14,7 +14,7 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
 
 ## 2026-12-13 (a long trait is kept whole)
 
-- `mind: a trait with no comma inside the length is kept whole` (472c684) The
+- `mind: a trait with no comma inside the length is kept whole` (0240e44) The
   cut still ended on a hanging word when the first clause was longer than sixty
   characters: "circles yard instead of approaching house door when pond" stopped
   on "pond". A clause longer than the length is now kept whole instead of cut,
@@ -22,17 +22,17 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
 
 ## 2026-12-13 (whole titles, whole clauses)
 
-- `art: a title is a whole idea` (72615d8) A cut of four words left his page
+- `art: a title is a whole idea` (6784bd0) A cut of four words left his page
   with "slanting drops on the", which stops on a link word. A trailing link word
   is dropped, the words after it are taken in when the title would otherwise say
   nothing, and no word is ever split. The titles already stored are repaired the
   same way. `shared/words.ts`, `shared/subjects.ts`, `scripts/mind/tidy.ts`.
-- `mind: a trait is a whole clause` (72615d8) A line that stopped on "never"
+- `mind: a trait is a whole clause` (6784bd0) A line that stopped on "never"
   read as if it were cut. A trait now ends at a comma or a full stop inside the
   length, and a trailing word that hangs is dropped, so it reads to its end. The
   traits already stored are repaired the same way. `shared/words.ts`,
   `scripts/mind/judge.ts`, `scripts/mind/tidy.ts`.
-- `test: a whole title and a whole clause are checks 38 and 39` (72615d8) The
+- `test: a whole title and a whole clause are checks 38 and 39` (6784bd0) The
   suite is 39 of 39, and check 38 also repairs a stored title.
 
 ## 2026-12-13 (the request sheet, seen on the page)
