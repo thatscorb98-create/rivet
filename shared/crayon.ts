@@ -70,7 +70,17 @@ const corners = (s: Shape, w: number, h: number): Pt[] => {
       { x: cx - sw / 2, y: cy + sh / 2 },
     ]
   }
-  // a rect, and a line drawn as a thin one
+  // a rect, and a line drawn as a thin one along its longer side: a fence post
+  // and a reed are tall, so their line runs up the picture, not across it
+  if (s.k === 'line' && sh > sw) {
+    const ww = Math.max(3, sw * 0.18)
+    return [
+      { x: cx - ww / 2, y: cy - sh / 2 },
+      { x: cx + ww / 2, y: cy - sh / 2 },
+      { x: cx + ww / 2, y: cy + sh / 2 },
+      { x: cx - ww / 2, y: cy + sh / 2 },
+    ]
+  }
   const hh = s.k === 'line' ? Math.max(3, sh * 0.18) : sh
   return [
     { x: cx - sw / 2, y: cy - hh / 2 },

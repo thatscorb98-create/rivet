@@ -3,6 +3,16 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 (night, the art)
+
+- `art: a tall line is drawn tall, so posts, rails and reeds stand up`
+  `shared/crayon.ts` drew every `line` shape as a horizontal sliver, whatever
+  way it was meant to run. A fence post, a ladder rail and a reed came out as
+  small squares on the paper. A `line` whose height is greater than its width is
+  now a thin upright stroke. Reeds in the pond, the ladder, the fence and the
+  bench legs all read as what they are. The page and the critic share this file,
+  so both see the same picture.
+
 ## 2026-12-13 (night, the loop)
 - `mind: the loop - observe, decide, act, and observe again inside one block` (f7bf993)
   One worker run is one 300 s block, and inside it he decides again every 20 to
