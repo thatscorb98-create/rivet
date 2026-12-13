@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { ActionResult, BlockAct, CreatureState, Need } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
-import { compose, figureKey, uniqueTitle, SUBJECT_KEYS } from '../../shared/subjects'
+import { compose, figureKey, pickComposition, sameComposition, uniqueTitle, SUBJECT_KEYS } from '../../shared/subjects'
 import { shortLine } from '../../shared/words'
 import { spotOf, type Made, type SpotKey } from '../../shared/zoo'
 import { thingNamed as thingInYard } from '../../shared/yard'
@@ -611,7 +611,9 @@ export function perform(args: ActArgs): ActionResult {
     if (place !== 'easel') return no('The canvas is on the easel, and you are not at it.')
     const subject = (params.subject ?? '').toLowerCase()
     const earlier = madeOf(state).filter((m) => m.kind === 'painting')
-    const lastTitles = earlier.slice(-3).map((m) => m.title)
+    // every title in the gallery, not the last three: two pictures may not carry
+    // the same title
+    const lastTitles = earlier.map((m) => m.title)
     // the real hour, the day and how many pictures he has already made decide
     // the view, the light and the small detail, so the same subject comes out
     // as a different picture, and a title never repeats one he has just used
@@ -620,7 +622,16 @@ export function perform(args: ActArgs): ActionResult {
     // so the painting is called "a dog" and never "a picture"
     const words = paintedWordsOf(String(params.title ?? ''), subject, labelOf(spotOf(state.place).key)).slice(0, 40)
     const title = uniqueTitle(words, lastTitles, when)
-    const drawing = compose(subject, title, when)
+    // his own note on the last picture decides the light: a sun in the middle of
+    // the sky is wrong, so a note that says so keeps the light in a corner
+    const before = earlier[earlier.length - 1]
+    const noteText = before?.note ? `${before.note.weak ?? ''} ${before.note.next ?? ''}` : ''
+    const avoidCentre = /dead cent|dead-cent|centre of|center of|in the middle/i.test(noteText)
+    const lastComp = before?.drawing?.composition ?? null
+    const comp = pickComposition(when.count, lastComp, { avoidCentre })
+    if (sameComposition(comp, lastComp))
+      return no('That would be the same picture as the last one, the same light, the same ground and the same colours. Change one of them and paint it again.')
+    const drawing = compose(subject, title, when, comp)
     const key = figureKey(drawing)
     if (earlier.slice(-4).some((m) => m.drawing && figureKey(m.drawing) === key))
       return no(`That would be the picture you already have of ${subject}, the same blocks in the same place. Change the view or the light and paint it again.`)

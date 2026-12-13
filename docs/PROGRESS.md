@@ -3,6 +3,18 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 23:55 UTC (his pictures)
+A picture is now one pick from a set of real choices, stored with it: the light in
+a corner (never the middle), the horizon low, middle or high, a clear sky, a band
+or clouds, plain, hatched or stone ground, and two or three colours by their job.
+The pick never repeats the last picture's. The thing he painted is drawn after the
+sky and the ground, over a third of the width, standing on the ground, inside the
+paper, in a colour with real light between it and the ground. The dog and the cat
+have four legs, a body, a head, ears and a tail. He signs one picture in four,
+small, in the bottom right corner. No two pictures carry the same title. A note
+that says the sun is dead centre keeps the next light in a corner.
+`shared/subjects.ts`, `shared/crayon.ts`, `scripts/mind/act.ts`, `shared/types.ts`.
+
 ## Since 23:30 UTC (his chat, the strip and the page)
 - Every line Corbin writes gets one plain line back in the chat, or a move the
   strip can name. An act with no words of its own says what it really did

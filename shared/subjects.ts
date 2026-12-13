@@ -1,4 +1,4 @@
-import type { Drawing, PaletteKey, Shape } from './types'
+import type { Composition, Drawing, LightPlace, PaletteKey, Shape } from './types'
 import { wholeTitle } from './words'
 
 /**
@@ -60,8 +60,6 @@ const rect = (x: number, y: number, w: number, h: number, color: PaletteKey): Sh
 const circ = (x: number, y: number, w: number, h: number, color: PaletteKey): Shape => ({ k: 'circ', x, y, w, h, color })
 const tri = (x: number, y: number, w: number, h: number, color: PaletteKey): Shape => ({ k: 'tri', x, y, w, h, color })
 const line = (x: number, y: number, w: number, h: number, color: PaletteKey): Shape => ({ k: 'line', x, y, w, h, color })
-
-const clamp01 = (n: number): number => Math.min(1, Math.max(0, n))
 
 /** The light of one part of the day. The hour is his own world hour. */
 type Light = {
@@ -183,18 +181,6 @@ const DETAILS: Detail[] = [
   },
 ]
 
-/** The sky, the ground, and the sun or the moon of that hour. It fills the frame. */
-const frame = (rand: () => number, light: Light, horizon: number): Shape[] => {
-  const h = clamp01(horizon)
-  const out: Shape[] = [rect(0.5, h / 2, 1.02, h + 0.02, light.sky)]
-  if (light.dark) out.push(rect(0.5, h * 0.78, 1.02, h * 0.5, light.far))
-  else out.push(rect(0.5, h * 1.02, 1.02, h * 0.16, light.far))
-  const sunX = light.dark ? 0.78 : 0.2 + rand() * 0.6
-  out.push(circ(sunX, h * 0.45, light.dark ? 0.1 : 0.13, light.dark ? 0.13 : 0.19, light.sun))
-  out.push(rect(0.5, (1 + h) / 2, 1.02, 1 - h + 0.04, light.ground))
-  return out
-}
-
 /** A shadow on the ground: short at midday, long at dawn and dusk. */
 const shade = (x: number, w: number, light: Light): Shape => circ(x + 0.05 * light.shadow, 0.86, w * (0.9 + light.shadow * 0.2), 0.07 * light.shadow, light.shade)
 
@@ -313,37 +299,39 @@ const matter: Record<SubjectKey, (rand: () => number, light: Light) => Shape[]> 
       line(0.5, 0.76, 0.14, 0.02, light.sun),
     ]
   },
-  dog: (rand, light) => {
+  dog: (rand, _light) => {
     const face = rand() < 0.5
+    const flip = (x: number): number => (face ? x : 1 - x)
     return [
-      shade(0.5, 0.3, light),
-      // four legs, a body, a head, a tail, and a nose at the front
-      line(0.34, 0.85, 0.03, 0.1, 'iron'),
-      line(0.43, 0.86, 0.03, 0.09, 'iron'),
-      line(0.57, 0.86, 0.03, 0.09, 'iron'),
-      line(0.66, 0.85, 0.03, 0.1, 'iron'),
-      circ(0.5, 0.76, 0.4, 0.18, 'cloth'),
-      circ(face ? 0.72 : 0.28, 0.67, 0.18, 0.16, 'cloth'),
-      tri(face ? 0.66 : 0.34, 0.6, 0.07, 0.07, 'dark'),
-      circ(face ? 0.79 : 0.21, 0.69, 0.05, 0.04, 'dark'),
-      line(face ? 0.2 : 0.8, 0.62, 0.04, 0.14, 'cloth'),
+      // four thick legs, a wide body, a head on a neck, two ears and a tail
+      rect(flip(0.34), 0.83, 0.06, 0.16, 'cloth'),
+      rect(flip(0.44), 0.84, 0.06, 0.15, 'cloth'),
+      rect(flip(0.56), 0.84, 0.06, 0.15, 'cloth'),
+      rect(flip(0.66), 0.83, 0.06, 0.16, 'cloth'),
+      circ(0.5, 0.72, 0.44, 0.22, 'cloth'),
+      rect(flip(0.68), 0.66, 0.1, 0.12, 'cloth'),
+      circ(flip(0.74), 0.6, 0.22, 0.2, 'cloth'),
+      tri(flip(0.66), 0.51, 0.1, 0.11, 'dark'),
+      tri(flip(0.81), 0.5, 0.09, 0.1, 'dark'),
+      circ(flip(0.82), 0.63, 0.06, 0.05, 'dark'),
+      line(flip(0.27), 0.62, 0.06, 0.12, 'cloth'),
     ]
   },
-  cat: (rand, light) => {
+  cat: (rand, _light) => {
     const face = rand() < 0.5
+    const flip = (x: number): number => (face ? x : 1 - x)
     return [
-      shade(0.5, 0.26, light),
-      // four legs, a low body, a round head with two pointed ears, and a tail
-      line(0.36, 0.85, 0.025, 0.09, 'iron'),
-      line(0.45, 0.86, 0.025, 0.08, 'iron'),
-      line(0.58, 0.86, 0.025, 0.08, 'iron'),
-      line(0.66, 0.85, 0.025, 0.09, 'iron'),
-      circ(0.5, 0.78, 0.34, 0.14, 'dark'),
-      circ(face ? 0.71 : 0.29, 0.69, 0.14, 0.13, 'dark'),
-      tri(face ? 0.66 : 0.34, 0.62, 0.05, 0.05, 'dark'),
-      tri(face ? 0.74 : 0.26, 0.62, 0.05, 0.05, 'dark'),
-      circ(face ? 0.75 : 0.25, 0.7, 0.03, 0.025, 'glow'),
-      line(face ? 0.16 : 0.84, 0.7, 0.03, 0.16, 'dark'),
+      // four slim legs, a low body, a round head with two tall pointed ears, a tail
+      rect(flip(0.36), 0.84, 0.045, 0.14, 'cloth'),
+      rect(flip(0.45), 0.85, 0.045, 0.13, 'cloth'),
+      rect(flip(0.57), 0.85, 0.045, 0.13, 'cloth'),
+      rect(flip(0.66), 0.84, 0.045, 0.14, 'cloth'),
+      circ(0.5, 0.75, 0.38, 0.16, 'cloth'),
+      circ(flip(0.71), 0.65, 0.2, 0.18, 'cloth'),
+      tri(flip(0.64), 0.56, 0.09, 0.1, 'cloth'),
+      tri(flip(0.8), 0.55, 0.09, 0.1, 'cloth'),
+      circ(flip(0.79), 0.67, 0.035, 0.03, 'dark'),
+      line(flip(0.2), 0.66, 0.06, 0.2, 'cloth'),
     ]
   },
   gate: (_rand, light) => [
@@ -360,25 +348,198 @@ const matter: Record<SubjectKey, (rand: () => number, light: Light) => Shape[]> 
   ],
 }
 
-/** The pictures that fill the frame for one subject, and never move with the view. */
-const floorOf: Partial<Record<SubjectKey, (light: Light, horizon: number) => Shape[]>> = {
-  pond: (light, horizon) => [
-    rect(0.5, (1 + horizon) / 2 + 0.01, 1.02, 1 - horizon + 0.02, light.water),
-    rect(0.5, horizon + 0.07, 0.9, 0.05, light.sky),
-  ],
-  rain: (light, horizon) => [rect(0.5, (1 + horizon) / 2, 1.02, 1 - horizon + 0.02, light.shade)],
-  railway: (light, horizon) => [rect(0.5, horizon + 0.04, 1.02, (1 - horizon) * 0.5, light.dark ? 'iron' : 'cloth')],
+/* ------------------------------------------------------- the composition --- */
+
+const LIGHTS_AT: LightPlace[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'high', 'low']
+const HORIZONS: Composition['horizon'][] = ['low', 'middle', 'high']
+const SKIES: Composition['sky'][] = ['clear', 'band', 'clouds']
+const GROUNDS: Composition['ground'][] = ['plain', 'hatched', 'stones']
+/**
+ * The colours a picture may be made of, by the job they do.
+ *
+ * Two or three of them, never as many as fit: one for the sky, one for the
+ * ground, and one for the thing he painted, so the thing always reads against
+ * what is behind it.
+ */
+const SKY_COLOURS: PaletteKey[] = ['sky', 'cloth', 'paper', 'glow', 'sea']
+const GROUND_COLOURS: PaletteKey[] = ['plant', 'wood', 'wall', 'iron', 'cloth']
+const THING_COLOURS: PaletteKey[] = ['wall', 'cloth', 'glow', 'iron', 'wood', 'plant']
+
+/** how light a colour is, so the thing he painted is never the ground's own grey */
+const LUM: Record<PaletteKey, number> = {
+  wall: 0.55,
+  wood: 0.48,
+  dark: 0.18,
+  iron: 0.46,
+  glow: 0.68,
+  plant: 0.56,
+  cloth: 0.72,
+  sky: 0.78,
+  sea: 0.62,
+  paper: 0.9,
 }
 
-/** Move the subject into the view: across, up or down, and nearer or further. */
-const intoView = (shapes: Shape[], view: View): Shape[] =>
-  shapes.map((s) => ({
+/** The ground line as a fraction of the picture: a low one leaves more sky. */
+export const horizonOf = (h: Composition['horizon']): number =>
+  h === 'low' ? 0.34 : h === 'middle' ? 0.5 : 0.66
+
+/** The light never sits in the middle of the sky: a corner, high, or low. */
+const lightAt = (place: LightPlace, horizon: number): { x: number; y: number } => {
+  switch (place) {
+    case 'top-left':
+      return { x: 0.17, y: horizon * 0.26 }
+    case 'top-right':
+      return { x: 0.83, y: horizon * 0.24 }
+    case 'bottom-left':
+      return { x: 0.13, y: horizon * 0.78 }
+    case 'bottom-right':
+      return { x: 0.87, y: horizon * 0.8 }
+    case 'high':
+      return { x: 0.63, y: horizon * 0.1 }
+    default:
+      return { x: 0.36, y: horizon * 0.88 }
+  }
+}
+
+const keyOf = (c: Composition): string =>
+  [c.light, c.horizon, c.sky, c.ground, [...c.colors].sort().join('+')].join('|')
+
+/** Two pictures with this true of them are the same composition. */
+export const sameComposition = (a?: Composition | null, b?: Composition | null): boolean =>
+  Boolean(a && b && keyOf(a) === keyOf(b))
+
+/**
+ * The picks for a picture, in a fixed order, so the same count always gives the
+ * same set and no picture is a matter of chance.
+ */
+function allCompositions(): Composition[] {
+  const out: Composition[] = []
+  for (const light of LIGHTS_AT)
+    for (const horizon of HORIZONS)
+      for (const sky of SKIES) {
+        const n = out.length
+        const ground = GROUNDS[(LIGHTS_AT.indexOf(light) + HORIZONS.indexOf(horizon) + SKIES.indexOf(sky)) % GROUNDS.length]
+        const skyC = SKY_COLOURS[n % SKY_COLOURS.length]
+        // the ground and the thing he painted are picked as a pair: the most
+        // light between the two, so the thing always reads against the ground
+        const pairs = GROUND_COLOURS.flatMap((g) =>
+          THING_COLOURS.filter((t) => t !== g && t !== skyC).map((t) => ({ g, t, d: Math.abs(LUM[g] - LUM[t]) })),
+        )
+          .filter((p) => p.d >= 0.18)
+          .sort((a, b) => b.d - a.d)
+        const pair = pairs.length ? pairs[(n * 3) % Math.min(12, pairs.length)] : { g: 'wall' as PaletteKey, t: 'dark' as PaletteKey, d: 1 }
+        const groundC = pair.g
+        const thingC = pair.t
+        const colors = [skyC, groundC, thingC].filter((c, i, arr) => arr.indexOf(c) === i).slice(0, 3)
+        out.push({ light, horizon, sky, ground, colors: colors.length < 2 ? ['sky', 'plant', 'glow'] : colors, sign: n % 4 === 1 })
+      }
+  return out
+}
+
+/**
+ * The composition for this painting, and never the last picture's.
+ *
+ * A picture that repeats the last one in every choice is refused: the count
+ * moves the pick on until the light, the horizon, the sky, the ground or the
+ * colours differ.
+ */
+export function pickComposition(
+  count: number,
+  last?: Composition | null,
+  opts: { avoidCentre?: boolean } = {},
+): Composition {
+  const all = allCompositions()
+  const n = Math.max(0, Math.floor(Number.isFinite(count) ? count : 0))
+  const start = (n * 7) % all.length
+  for (let i = 0; i < all.length; i++) {
+    const pick = all[(start + i) % all.length]
+    // a note that says the sun was dead centre keeps the next light in a corner
+    if (opts.avoidCentre && pick.light !== 'top-left' && pick.light !== 'top-right' && pick.light !== 'bottom-left' && pick.light !== 'bottom-right')
+      continue
+    if (!sameComposition(pick, last)) return pick
+  }
+  // every pick is the last one: that cannot happen, and the picture still differs
+  return { ...all[start], colors: [...all[start].colors].reverse() }
+}
+
+/** His colours, mapped onto the colour the thing he painted is made of. */
+const tint = (color: PaletteKey, colors: PaletteKey[]): PaletteKey => {
+  if (color === 'dark' || color === 'paper') return color
+  return colors[colors.length - 1]
+}
+
+/** The sky, the light and the ground of one composition. They are drawn first. */
+const frameFor = (comp: Composition, rand: () => number): Shape[] => {
+  const horizon = horizonOf(comp.horizon)
+  const [skyC, groundC, farC = skyC] = comp.colors
+  const out: Shape[] = [rect(0.5, horizon / 2, 1.06, horizon + 0.04, skyC)]
+  // a band of colour at the top of the sky. Nothing is drawn as a band across
+  // the bottom of the picture: that was the line of words, and it is gone
+  if (comp.sky === 'band') out.push(rect(0.5, horizon * 0.1, 1.06, horizon * 0.16, farC))
+  if (comp.sky === 'clouds') {
+    out.push(circ(0.3 + rand() * 0.1, horizon * 0.34, 0.34, 0.1, 'paper'))
+    out.push(circ(0.56 + rand() * 0.1, horizon * 0.26, 0.26, 0.08, 'paper'))
+  }
+  const sun = lightAt(comp.light, horizon)
+  out.push(circ(sun.x, sun.y, 0.13, 0.15, 'glow'))
+  out.push(rect(0.5, (1 + horizon) / 2, 1.06, 1 - horizon + 0.04, groundC))
+  if (comp.ground === 'hatched') {
+    for (let i = 0; i < 5; i++)
+      out.push(line(0.12 + i * 0.19, (1 + horizon) / 2 + 0.12 + (i % 2) * 0.06, 0.12, 0.018, 'dark'))
+  }
+  if (comp.ground === 'stones') {
+    out.push(circ(0.24, (1 + horizon) / 2 + 0.16, 0.12, 0.05, 'cloth'))
+    out.push(circ(0.66, (1 + horizon) / 2 + 0.22, 0.09, 0.04, 'cloth'))
+  }
+  return out
+}
+
+/**
+ * The thing he painted, big enough to see, and standing on the ground.
+ *
+ * The subject is drawn from a set of shapes built round a middle, then scaled to
+ * a real size, set on the ground line and kept inside the paper. It is drawn
+ * after the sky and the ground, so nothing paints over it.
+ */
+const placeSubject = (shapes: Shape[], side: 0 | 1): Shape[] => {
+  if (!shapes.length) return shapes
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const s of shapes) {
+    minX = Math.min(minX, s.x - s.w / 2)
+    maxX = Math.max(maxX, s.x + s.w / 2)
+    minY = Math.min(minY, s.y - s.h / 2)
+    maxY = Math.max(maxY, s.y + s.h / 2)
+  }
+  const wide = Math.max(0.02, maxX - minX)
+  const tall = Math.max(0.02, maxY - minY)
+  // a real size on the paper: over a third of the width and half of the height.
+  // Its feet stand near the bottom of the picture, so a high horizon cannot
+  // squeeze it into a thin strip of ground, and its head rises into the sky
+  const scale = Math.min(0.55 / wide, 0.5 / tall, 8)
+  const baseline = 0.93
+  const cx = side ? 0.65 : 0.35
+  const midX = (minX + maxX) / 2
+  const moved = shapes.map((s) => {
+    const x = cx + (s.x - midX) * scale
+    const y = baseline - (maxY - s.y) * scale
+    return {
+      ...s,
+      x: Math.min(0.94, Math.max(0.06, x)),
+      y: Math.min(0.96, Math.max(0.04, y)),
+      w: Math.min(0.8, Math.max(0.01, s.w * scale)),
+      h: Math.min(0.8, Math.max(0.01, s.h * scale)),
+    }
+  })
+  // and the paper's own edge: nothing of the thing is left outside it
+  return moved.map((s) => ({
     ...s,
-    x: clamp01(0.5 + (s.x - 0.5) * view.zoom + view.dx),
-    y: clamp01(view.horizon + (s.y - 0.78) * view.zoom + view.dy),
-    w: Math.min(1.04, s.w * view.zoom),
-    h: Math.min(1.04, s.h * view.zoom),
+    x: Math.min(1 - s.w / 2, Math.max(s.w / 2, s.x)),
+    y: Math.min(1 - s.h / 2, Math.max(s.h / 2, s.y)),
   }))
+}
 
 /** A short key for how a picture is laid out. Two pictures with one key are one picture. */
 export const figureKey = (drawing: Drawing): string =>
@@ -391,17 +552,25 @@ export const figureKey = (drawing: Drawing): string =>
  * `when` carries the real hour, the day and how many pictures he has made; with
  * nothing passed it still draws a whole picture, at midday, seen wide.
  */
-export function compose(subject: string, title: string, when: ComposeWhen = {}): Drawing {
+export function compose(subject: string, title: string, when: ComposeWhen = {}, comp?: Composition): Drawing {
   const key = (SUBJECT_KEYS as readonly string[]).includes(subject) ? (subject as SubjectKey) : 'pond'
   const count = Math.max(0, Math.floor(when.count ?? 0))
   const hour = Number.isFinite(when.hour) ? (when.hour as number) : 12
   const rand = seedOf(`${title}|${key}|${count}`)
   const light = lightOfHour(hour)
-  const view = viewFor(count, hour)
+  const choice = comp ?? pickComposition(count)
   const detail = DETAILS[(count * 3 + Math.max(1, Math.floor(when.day ?? 1))) % DETAILS.length]
-  const floor = floorOf[key]?.(light, view.horizon) ?? []
-  const shapes = [...frame(rand, light, view.horizon), ...floor, ...intoView(matter[key](rand, light), view), ...detail.make(rand, light)]
-  return { title, shapes }
+  // the order is the picture: sky and ground first, the thing he painted on top
+  // of them, and the small detail last. Nothing is drawn over the subject.
+  const shapes: Shape[] = [
+    ...frameFor(choice, rand),
+    ...placeSubject(
+      matter[key](rand, light).map((s) => ({ ...s, color: tint(s.color, choice.colors) })),
+      (count % 2) as 0 | 1,
+    ),
+    ...detail.make(rand, light).map((s) => ({ ...s, color: tint(s.color, choice.colors) })),
+  ]
+  return { title, shapes, composition: choice, sign: choice.sign }
 }
 
 /* ------------------------------------------------------------------ titles */

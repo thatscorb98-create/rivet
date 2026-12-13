@@ -293,20 +293,30 @@ const GLYPHS: Record<string, number[]> = {
   '?': [0x0e, 0x11, 0x01, 0x02, 0x04, 0, 0x04],
 }
 
-/** his title, in wax capitals, along the bottom of the paper */
-const words = (title: string, w: number, h: number, out: Dab[], spend: Spend, rand: () => number): void => {
+/**
+ * His name on the picture, in wax capitals, small, in the corner.
+ *
+ * The words used to be a full-width row across the bottom of every picture: a
+ * letter band where the ground should be, on nearly every one. He signs a picture
+ * now and then, and the name is small and in one corner, so the picture is the
+ * picture and the words are only his mark on it.
+ */
+const signs = (title: string, w: number, h: number, out: Dab[], spend: Spend, rand: () => number): void => {
+  // the smallest a letter may be is two cells, so the name is cut to what fits
+  // in a quarter of the paper at that size: a corner mark, not a row of words
+  const room = Math.max(4, Math.floor((w * 0.28) / (6 * 2)))
   const text = title
     .toUpperCase()
     .replace(/[^A-Z0-9 .,'!?-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
+    .slice(0, room)
   if (!text) return
-  // letters are six cells wide (five and a gap) and seven tall
-  const fit = Math.floor((w * 0.86) / (text.length * 6))
-  const cell = Math.max(2, Math.min(9, Math.min(fit, Math.floor(h * 0.1))))
+  const fit = Math.floor((w * 0.28) / (text.length * 6))
+  const cell = Math.max(2, Math.min(4, Math.min(fit, Math.floor(h * 0.04))))
   if (cell < 2) return
   const textW = text.length * 6 * cell
-  const x0 = (w - textW) / 2
+  const x0 = w - textW - cell * 4
   const y0 = h - 7 * cell - cell * 3
   const r = cell * 0.68
   for (let i = 0; i < text.length; i++) {
@@ -380,7 +390,9 @@ export function crayonPicture(drawing: Drawing, w: number, h: number): CrayonPic
     }
   }
 
-  words(drawing.title, w, h, text, spendText, rand)
+  // the words are rare now: a picture is signed only when its composition says
+  // so, and then in one corner
+  if (drawing.sign) signs(drawing.title, w, h, text, spendText, rand)
 
   const dabs: Dab[] = []
   paperDabs(w, h, dabs, rand)

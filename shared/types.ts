@@ -140,7 +140,32 @@ export type Shape = {
   color: PaletteKey
 }
 
-export type Drawing = { title: string; shapes: Shape[] }
+/** Where the light sits in a picture. A corner, or high, or low. Never the middle. */
+export type LightPlace = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'high' | 'low'
+
+/**
+ * One picture's real choices, kept with the painting.
+ *
+ * The same pale sky, the one sun in the middle and a band across the bottom made
+ * every picture look like the one before it. A picture is now one pick from a
+ * set of real choices, and it is stored, so the next one can differ from it.
+ */
+export type Composition = {
+  /** where the sun or the moon sits */
+  light: LightPlace
+  /** where the ground line runs: more sky, an even half, or more ground */
+  horizon: 'low' | 'middle' | 'high'
+  /** what the sky does */
+  sky: 'clear' | 'band' | 'clouds'
+  /** what the ground does */
+  ground: 'plain' | 'hatched' | 'stones'
+  /** two or three colours, in order: sky, ground, far band */
+  colors: PaletteKey[]
+  /** true when he signs this one, small, in a corner */
+  sign: boolean
+}
+
+export type Drawing = { title: string; shapes: Shape[]; composition?: Composition; sign?: boolean }
 
 /** One post in his own feed. The file is the truth; the index lists them. */
 export type Post = {

@@ -3,6 +3,43 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 23:55 UTC (the picture is of the thing, and no two are alike)
+
+- `art: the thing he painted is drawn` Every picture was the same layout: a pale
+  speckled sky, one sun near the middle, a green and brown band across the bottom
+  and the title written in that band. The subject was there in the shape list but
+  squeezed to a strip of ground or lost under the fill. `compose` now draws the
+  subject after the sky and the ground, at over a third of the width and up to
+  half of the height, standing on the ground and kept inside the paper. The dog
+  and the cat are rebuilt with four legs, a body, a head, ears and a tail, in a
+  colour that has real light between it and the ground. `shared/subjects.ts`,
+  `shared/types.ts`.
+- `art: a composition for every picture` Before a painting, a composition is
+  picked from real choices and stored with the picture: where the light sits (one
+  of the four corners, high, or low, never the middle), the horizon (low, middle,
+  high), what the sky does (clear, a band at the top, clouds), what the ground
+  does (plain, hatched, stones) and two or three colours by their job. The pick
+  skips the last picture's composition, and a picture that would repeat it is
+  refused. `pickComposition`, `sameComposition`. `shared/subjects.ts`,
+  `scripts/mind/act.ts`.
+- `art: the words are rare, and small` The title was written as a full-width row
+  of letters along the bottom of nearly every picture: a text band. Now he signs
+  a picture only when its composition says so (one in four), and the name is a
+  small mark in the bottom right corner, cut to fit a quarter of the paper.
+  `shared/crayon.ts`.
+- `art: no two pictures share a title` The title check looked at the last three
+  pictures only, and two pictures in the gallery were titled the same. It now
+  looks at every title in the gallery, and a taken title gets the light, the view
+  or a count added (`a dog at dusk`). `scripts/mind/act.ts`.
+- `art: his own note moves the light` When the note on the last picture says the
+  sun is dead centre, the next picture's light is kept to a corner.
+  `scripts/mind/act.ts`, `pickComposition(..., { avoidCentre })`.
+- `tests` 66 of 66: the subject is a shape you can see, inside the paper, drawn
+  after the ground and covered in wax; the composition changes every picture and
+  no light sits in the middle; a picture is signed only now and then, small, in
+  one corner; no two pictures carry the same title; a note about a dead-centre sun
+  moves the light to a corner. `scripts/test-i.ts`.
+
 ## 2026-12-13 23:30 UTC (his chat always answers, and the strip is plain)
 
 - `chat: every line of his gets a line back` Three of Corbin's messages got no

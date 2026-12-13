@@ -32,6 +32,9 @@ import { offersOf } from './mind/manifest'
 import { spotOf } from '../shared/zoo'
 import { fixPaintLine, isAskQuestion, lapActsOf, ownWordsOf, paintedWordsOf, perform, plainBoardLine, plainThought, sameThing } from './mind/act'
 import { stripLineOf } from '../shared/words'
+import { compose, horizonOf, pickComposition, sameComposition } from '../shared/subjects'
+import { crayonPicture } from '../shared/crayon'
+import type { Composition } from '../shared/types'
 import { parseIntent } from './mind/intent'
 import { LAP_ROUTE, lapSecs } from './mind/work'
 import { gapOf, turnToward } from '../shared/turn'
@@ -729,6 +732,142 @@ export const run = (): void => {
     if (q !== 'Rivet is at the pond') return `a question is still on the strip: ${q}`
     const doing = stripLineOf('the easel', 'painting a dog')
     if (doing !== 'Rivet is at the easel, painting a dog') return `his real work is missing: ${doing}`
+    return null
+  })
+
+  /* 63 - the thing he painted is a real shape, inside the paper, and not overdrawn */
+  check(63, 'the subject is a real shape, inside the paper, and nothing is drawn over it', () => {
+    for (const subject of ['dog', 'cat', 'tree', 'bench', 'fence'] as const) {
+      const d = compose(subject, `a ${subject}`, { hour: 15, day: 2, count: 3 })
+      const comp = d.composition as Composition
+      const thing = comp.colors[comp.colors.length - 1]
+      // every shape is inside the paper, bar the sky and the ground that fill it
+      for (const s of d.shapes) {
+        if (s.w > 1 || s.h > 0.9) continue
+        if (s.x - s.w / 2 < -0.01 || s.x + s.w / 2 > 1.01) return `${subject}: a shape runs off the left or right edge`
+        if (s.y - s.h / 2 < -0.01 || s.y + s.h / 2 > 1.01) return `${subject}: a shape runs off the top or bottom edge`
+      }
+      // the thing itself: big enough to see, and standing on the ground
+      const mine = d.shapes.filter((s) => s.color === thing && s.w < 1)
+      if (!mine.length) return `${subject}: nothing is drawn in the colour of the thing`
+      const minX = Math.min(...mine.map((s) => s.x - s.w / 2))
+      const maxX = Math.max(...mine.map((s) => s.x + s.w / 2))
+      const minY = Math.min(...mine.map((s) => s.y - s.h / 2))
+      const maxY = Math.max(...mine.map((s) => s.y + s.h / 2))
+      if (maxX - minX < 0.3) return `${subject}: the thing is only ${(maxX - minX).toFixed(2)} of the width`
+      if (maxY - minY < 0.22) return `${subject}: the thing is only ${(maxY - minY).toFixed(2)} of the height`
+      if (maxY < horizonOf(comp.horizon) - 0.02) return `${subject}: the thing floats above the ground`
+      // the ground is laid down before the thing, so nothing paints over it
+      const groundAt = d.shapes.findIndex((s) => s.w > 1 && s.y > horizonOf(comp.horizon))
+      const thingAt = d.shapes.findIndex((s, i) => i > groundAt && s.color === thing && s.w < 1)
+      if (groundAt < 0 || thingAt < groundAt) return `${subject}: the ground is drawn after the thing`
+      // and the wax is really laid on it, not just planned
+      const art = crayonPicture(d, 320, 240)
+      const on = art.dabs.filter(
+        (b) => b.color === thing && b.x / 320 > minX && b.x / 320 < maxX && b.y / 240 > minY && b.y / 240 < maxY,
+      )
+      if (on.length < 100) return `${subject}: only ${on.length} marks of wax on the thing`
+    }
+    return null
+  })
+
+  /* 64 - every picture is its own composition, and two in a row never match */
+  check(64, 'the composition changes between pictures: light, horizon, sky, ground, colours', () => {
+    let last: Composition | null = null
+    for (let i = 0; i < 30; i++) {
+      const c = pickComposition(i, last)
+      if (c.colors.length < 2 || c.colors.length > 3) return `picture ${i} is made of ${c.colors.length} colours`
+      if (new Set(c.colors).size !== c.colors.length) return `picture ${i} names one colour twice`
+      if (!['top-left', 'top-right', 'bottom-left', 'bottom-right', 'high', 'low'].includes(c.light))
+        return `picture ${i} has no real light`
+      if (last && sameComposition(c, last)) return `picture ${i} is the same composition as the one before`
+      last = c
+    }
+    // the sun is never in the middle of the sky
+    for (let i = 0; i < 8; i++) {
+      const d = compose('pond', `still water ${i}`, { hour: 12, day: 1, count: i })
+      const comp = d.composition as Composition
+      const h = horizonOf(comp.horizon)
+      const sun = d.shapes.find((s) => s.color === 'glow' && s.w < 0.2)
+      if (!sun) return `picture ${i} has no light`
+      if (Math.abs(sun.x - 0.5) < 0.03) return `picture ${i} puts the light in the middle`
+      if (sun.y > h) return `picture ${i} puts the light under the ground`
+    }
+    return null
+  })
+
+  /* 65 - the words are rare, and small, in one corner */
+  check(65, 'a picture is signed only now and then, small, in one corner', () => {
+    const base = compose('pond', 'still water', { hour: 12, day: 1, count: 7 })
+    const quiet = crayonPicture({ ...base, sign: false }, 320, 240)
+    const signed = crayonPicture({ ...base, sign: true }, 320, 240)
+    if (signed.dabs.length <= quiet.dabs.length) return 'the sign added no marks at all'
+    const added = signed.dabs.slice(quiet.dabs.length)
+    const minX = Math.min(...added.map((b) => b.x))
+    const maxX = Math.max(...added.map((b) => b.x))
+    if (minX < 320 * 0.5) return 'the words start on the left: they are not in one corner'
+    if (maxX - minX > 320 * 0.4) return `the words take ${(maxX - minX).toFixed(0)} px, a whole row`
+    for (const b of added) if (b.y < 240 * 0.6) return 'a letter is up in the picture, not at the bottom'
+    // and the words are rare: most pictures carry none at all
+    let signedCount = 0
+    for (let i = 0; i < 12; i++) if (compose('pond', `still water ${i}`, { hour: 12, day: 1, count: i }).sign) signedCount += 1
+    if (signedCount === 0) return 'no picture is ever signed'
+    if (signedCount > 6) return `${signedCount} of 12 pictures are signed: the words are not rare`
+    return null
+  })
+
+  /* 66 - two pictures never carry the same title */
+  check(66, 'no two pictures carry the same title, even far apart in the gallery', () => {
+    const s = blank()
+    s.place = 'easel'
+    const made = (title: string, i: number) => ({
+      id: `p${i}`,
+      at: new Date(Date.now() - (20 - i) * 60_000).toISOString(),
+      kind: 'painting' as const,
+      title,
+      subject: 'dog',
+      drawing: compose('dog', title, { hour: 10, day: 1, count: i }),
+    })
+    ;(s as unknown as { made?: unknown[] }).made = [made('a dog', 0), made('a dog at dusk', 1), made('a dog at night', 2), made('a dog again', 3), made('a dog 5', 4)]
+    const r = perform({ state: s, soul: defaultSoul(), action: 'paint', params: { subject: 'dog', title: 'a dog' }, now: new Date(), madeDir: join(root, 'made'), secs: 60 })
+    if (!r.success) return `the painting was refused: ${r.message}`
+    const all = (s as unknown as { made?: { title: string }[] }).made ?? []
+    const titles = all.map((m) => m.title.toLowerCase())
+    if (new Set(titles).size !== titles.length) return `the gallery holds two pictures titled the same: ${titles.join(' / ')}`
+    if (titles[titles.length - 1] === 'a dog') return 'the new painting took a title the gallery already had'
+    return null
+  })
+
+  /* 67 - a note that says the light is dead centre keeps it out of the middle */
+  check(67, 'a note that says the sun is dead centre moves the next light to a corner', () => {
+    const s = blank()
+    s.place = 'easel'
+    ;(s as unknown as { made?: unknown[] }).made = [
+      {
+        id: 'p0',
+        at: new Date().toISOString(),
+        kind: 'painting' as const,
+        title: 'a pond at night',
+        subject: 'pond',
+        drawing: compose('pond', 'a pond at night', { hour: 9, day: 1, count: 0 }),
+        note: {
+          works: 'the water reads',
+          weak: 'The orange circle is dead center, breaking his own rule about light in the corner.',
+          next: 'Put the sun in a corner.',
+        },
+      },
+    ]
+    const r = perform({ state: s, soul: defaultSoul(), action: 'paint', params: { subject: 'pond', title: 'still water' }, now: new Date(), madeDir: join(root, 'made'), secs: 60 })
+    if (!r.success) return `the painting was refused: ${r.message}`
+    const made = (s as unknown as { made?: { drawing?: { composition?: Composition } }[] }).made ?? []
+    const comp = made[made.length - 1]?.drawing?.composition
+    if (!comp) return 'the painting has no composition'
+    if (!['top-left', 'top-right', 'bottom-left', 'bottom-right'].includes(comp.light))
+      return `the light is ${comp.light}, not a corner`
+    const sun = (made[made.length - 1].drawing as { shapes: { color: string; x: number; w: number }[] }).shapes.find(
+      (x) => x.color === 'glow' && x.w < 0.2,
+    )
+    if (sun && Math.abs(sun.x - 0.5) < 0.05) return 'the sun is still in the middle'
     return null
   })
 }
