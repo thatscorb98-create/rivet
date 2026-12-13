@@ -181,6 +181,13 @@
 
         <div class="line" id="doing">reading his day</div>
 
+        <p class="meta-line" id="meta-line"></p>
+
+        <section class="since" id="since">
+          <span class="label" id="since-label">his last few things</span>
+          <ol class="since-list" id="since-list"></ol>
+        </section>
+
         <p class="wake-line" id="wake-line" hidden></p>
 
         <button type="button" id="house-toggle" class="house-toggle" aria-expanded="false" aria-controls="house-panel">
@@ -253,11 +260,11 @@
         </form>
 
         <p class="note" id="note">
-          Wake and messages go to GitHub Actions, not to a GitHub page. He answers in a minute or two.
+          He runs on his own, about every ten minutes. If he has been still, this page asks GitHub for a tick as soon as you open it.
         </p>
 
         <div class="foot">
-          <button type="button" id="wake">wake him now</button>
+          <button type="button" id="wake">nudge him now</button>
           <span id="synced">syncing</span>
         </div>
       </section>
@@ -273,7 +280,7 @@
       <div class="sheet-card">
         <h2>one key, kept on this phone</h2>
         <p class="sheet-text">
-          Wake and messages need a GitHub key, so the page can ask for a tick without opening GitHub.
+          A nudge and a message need a GitHub key, so the page can ask for a tick without opening GitHub.
           The key is kept in this browser only. It is never in the page or the repository.
         </p>
         <ol class="sheet-steps">

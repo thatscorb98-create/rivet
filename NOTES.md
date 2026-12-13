@@ -2,6 +2,31 @@
 
 Progress notes, newest first. The short version of how this was built.
 
+## Awake on his own, and a page that tells you what happened
+
+- **The ten minute job was not running.** The workflow is `active` and the
+  repository is enabled, but GitHub's timer gave exactly one scheduled run
+  (17:08 UTC) and then nothing for six hours, while a manual dispatch at 23:13
+  worked and wrote tick 9. The timer is best effort, so it cannot be the only way
+  Rivet lives.
+- **The page now asks for a tick by itself.** `autoWake()` in `src/main.ts` runs
+  when the page opens or comes back, and only when `lastTick` is more than 14
+  minutes old. It sends the same dispatch as the nudge button, shows the plain
+  line on the card, and waits for the new tick. The person taps nothing. It needs
+  the key once, which the `#key=` link already keeps on the phone.
+- **The card is a check-in now.** On open it shows, in order: the block he is in
+  and its time left, where he is and what he is doing, one line with his goal for
+  the day and `3 of 6 repaired`, then `since you last looked` with up to three of
+  the things he finished, with their times. The mark is kept in `localStorage`
+  (`rivet.seen.v1`) and moves when the page is hidden, so the next look starts
+  from that moment.
+- **The nudge is no longer the way he lives.** The button reads `nudge him now`,
+  and the note under the composer says he runs on his own, about every ten
+  minutes. Nothing on the page says he waits for a tap.
+- **The timer file changed on purpose.** `tick.yml` gained an honest comment and
+  a `run-name`, which re-registers the schedule with GitHub. A failed run does
+  not stop the timer.
+
 ## Watch him like a zoo animal, and a wake you can read
 
 - **He faced the lens because the code told him to.** In `src/robot.ts` the

@@ -65,6 +65,9 @@ const el = {
   send: $<HTMLButtonElement>('send'),
   wake: $<HTMLButtonElement>('wake'),
   wakeLine: $('wake-line'),
+  metaLine: $('meta-line'),
+  sinceLabel: $('since-label'),
+  sinceList: $('since-list'),
   synced: $('synced'),
   lock: $<HTMLButtonElement>('lock'),
   home: $<HTMLButtonElement>('home'),
@@ -181,7 +184,12 @@ function toast(text: string): void {
 function render(): void {
   const s = state
   el.when.textContent = `day ${s.day} · ${clockWords(s.hour)} · ${s.sleeping ? 'asleep' : s.resting ? 'quiet' : 'awake'}`
-  el.doing.textContent = `${capital(s.activity)}.`
+
+  // where he is: the activity first, and the place only when the words miss it
+  const where = placeName(s.place)
+  const act = s.activity ? capital(s.activity) : ''
+  const carries = act.toLowerCase().includes(where.replace(/^the /, '').toLowerCase())
+  el.doing.textContent = act ? `${act}.${carries ? '' : ` ${capital(where)}.`}` : 'not recorded'
   el.nick.textContent = s.nickname ? `“${s.nickname}”` : ''
 
   el.needs.replaceChildren(
@@ -204,6 +212,7 @@ function render(): void {
 
   renderPlan()
   renderWorld()
+  renderCheckIn()
 
   // the thought, or the truth that there is none
   const line = s.sleeping ? 'asleep' : s.resting ? 'resting' : s.thought.trim()
@@ -400,6 +409,74 @@ function renderWorld(): void {
   }
 }
 
+/* ------------------------------------------------------- the check-in view */
+
+const SEEN_KEY = 'rivet.seen.v1'
+
+const readSeen = (): number => {
+  try {
+    return Number(localStorage.getItem(SEEN_KEY)) || 0
+  } catch {
+    return 0
+  }
+}
+
+const writeSeen = (at: number): void => {
+  try {
+    localStorage.setItem(SEEN_KEY, String(at))
+  } catch {
+    /* a private window keeps nothing, and the page still works */
+  }
+}
+
+// what he had already done when this person last looked at him
+let seenFrom = readSeen()
+
+/**
+ * The check-in: his goal and the house in one line, then what he finished since
+ * the last visit. All of it comes from his own file. Nothing is made up.
+ */
+function renderCheckIn(): void {
+  const s = state
+  const goal = s.dayGoal && s.dayGoal.day === s.day ? s.dayGoal.text : ''
+  const repairs = s.house?.repairs ?? []
+  const fixed = repairs.filter((r) => r.fixed).length
+  const parts = [goal ? `goal · ${asLine(goal)}` : 'no goal for today yet']
+  if (repairs.length) parts.push(`${fixed} of ${repairs.length} repaired`)
+  el.metaLine.textContent = parts.join(' · ')
+
+  const done = (s.finished ?? [])
+    .filter((f) => f.at)
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+  const fresh = done.filter((f) => Date.parse(f.at) > seenFrom)
+  const list = (seenFrom ? fresh : done).slice(0, 3)
+
+  el.sinceLabel.textContent = seenFrom
+    ? `since you last looked · ${timeAgo(new Date(seenFrom).toISOString())}`
+    : 'his last few things'
+
+  if (!list.length) {
+    const li = document.createElement('li')
+    li.className = 'unknown'
+    li.textContent = seenFrom ? 'nothing new' : 'nothing finished yet'
+    el.sinceList.replaceChildren(li)
+    return
+  }
+
+  el.sinceList.replaceChildren(
+    ...list.map((f) => {
+      const li = document.createElement('li')
+      if (f.repair) li.className = 'repair'
+      const when = document.createElement('b')
+      when.textContent = timeAgo(f.at)
+      const what = document.createElement('span')
+      what.textContent = capital(f.text)
+      li.append(when, what)
+      return li
+    }),
+  )
+}
+
 /** Charge, mood and the two loudest wants, in plain words with their numbers. */
 function renderChips(): void {
   const s = state
@@ -486,8 +563,17 @@ async function load(): Promise<void> {
   }
   render()
   el.synced.textContent = `last tick ${timeAgo(state.lastTick)}`
-  const stale = Date.now() - Date.parse(state.lastTick) > 11 * 60 * 1000
-  if (wasFirst && stale && !waking) toast('He has been still a while. You can wake him.')
+
+  // the first look of this visit sets the mark the next visit is measured from
+  if (wasFirst) {
+    writeSeen(Date.now())
+    const stale = Date.now() - Date.parse(state.lastTick) > 11 * 60 * 1000
+    if (stale && !waking && !githubKey())
+      setWakeLine('he has been still a while. paste the key once and this page asks for a tick for you.')
+  }
+
+  // he lives on his own. This is only a safety net for a late or dropped job.
+  void autoWake()
 }
 
 function timeAgo(iso: string): string {
@@ -648,7 +734,7 @@ function setWakeLine(text: string, bad = false): void {
 function setWaking(on: boolean): void {
   waking = on
   el.wake.disabled = on
-  el.wake.textContent = on ? 'waking…' : 'wake him now'
+  el.wake.textContent = on ? 'asking…' : 'nudge him now'
   el.mark.classList.toggle('waking', on)
   if (on) {
     el.planLeft.textContent = 'waking'
@@ -697,7 +783,7 @@ async function wakeNow(): Promise<void> {
     return
   }
 
-  setWakeLine('wake sent. He takes one tick now. This can take two minutes.')
+  setWakeLine('a tick was asked for. it lands in a minute or two.')
   const fresh = await waitForChange(
     () => state.ticks !== fromTicks || state.lastTick !== fromAt,
     240_000,
@@ -705,17 +791,59 @@ async function wakeNow(): Promise<void> {
   setWaking(false)
   if (fresh) {
     setWakeLine(`He woke · ${clockWords(state.hour)} · ${asLine(state.activity || 'nothing recorded')}`)
-    toast('He is awake.')
+    toast('New tick on the card.')
   } else {
-    setWakeLine('The wake went out, but no new tick has landed yet. Tap him awake again.', true)
+    setWakeLine('A tick was asked for, but none has landed yet. Nudge him again in a minute.', true)
   }
+}
+
+/* ------------------------------------------------------ he lives on his own */
+
+/** After this long with no tick, the page asks for one itself. No tap. */
+const STILL_MS = 14 * 60 * 1000
+let autoAt = 0
+let autoBusy = false
+
+/**
+ * GitHub does not always run the ten minute job on time, and sometimes drops it.
+ * So when the page opens and he has been still for a while, the page asks for a
+ * tick itself. The person does not tap anything; the key on this phone does it.
+ */
+async function autoWake(): Promise<void> {
+  if (autoBusy || waking || document.hidden || !githubKey()) return
+  const last = Date.parse(state.lastTick)
+  if (!Number.isFinite(last) || Date.now() - last < STILL_MS) return
+  if (Date.now() - autoAt < 10 * 60 * 1000) return
+  autoAt = Date.now()
+  autoBusy = true
+  setWakeLine('he has been still. the page is asking GitHub for a tick…')
+
+  const fromTicks = state.ticks
+  const fromAt = state.lastTick
+  const sent = await dispatch('tick.yml')
+  if (!sent.ok) {
+    setWakeLine(`the page could not ask for a tick. ${sent.why}`, true)
+    autoBusy = false
+    return
+  }
+  const fresh = await waitForChange(
+    () => state.ticks !== fromTicks || state.lastTick !== fromAt,
+    150_000,
+  )
+  autoBusy = false
+  setWakeLine(
+    fresh
+      ? `He woke · ${clockWords(state.hour)} · ${asLine(state.activity || 'nothing recorded')}`
+      : 'a tick was asked for. this page shows it when it lands.',
+    !fresh,
+  )
 }
 
 el.wake.addEventListener('click', () => {
   if (waking) return
   if (!githubKey()) {
-    setWakeLine('Wake needs the key once. Paste it below. It stays on this phone.', true)
-    openSheet('Wake needs a key once. After that he wakes from this page, with no GitHub page.')
+    setWakeLine('a nudge needs the key once. Paste it below. It stays on this phone.', true)
+    openSheet('A nudge needs the key once. After that he moves from this page, with no GitHub page.')
     return
   }
   void wakeNow()
@@ -907,9 +1035,23 @@ render()
 void load()
 window.setInterval(() => void load(), POLL_MS)
 
+// the page was put away, so the next look starts from that moment
+let putAway = false
+
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) void load()
+  if (document.hidden) {
+    putAway = true
+    writeSeen(Date.now())
+    return
+  }
+  if (!putAway) return
+  putAway = false
+  seenFrom = readSeen()
+  render()
+  void load()
 })
+
+window.addEventListener('pagehide', () => writeSeen(Date.now()))
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

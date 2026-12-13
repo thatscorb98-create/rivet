@@ -304,6 +304,63 @@ body {
   color: rgba(154, 162, 158, 0.7);
 }
 
+/* the check-in: his goal, the house, and what changed while you were away */
+.meta-line {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--ink-faint);
+  letter-spacing: 0.01em;
+}
+
+.since {
+  display: grid;
+  gap: 4px;
+}
+
+.since-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 3px;
+}
+
+.since-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.since-list li b {
+  flex: none;
+  font-weight: 500;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+.since-list li.repair b {
+  color: var(--accent);
+}
+
+.since-list li span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.since-list li.unknown {
+  color: var(--ink-faint);
+  font-style: italic;
+}
+
 /* what the wake is doing, or the plain reason it stopped */
 .wake-line {
   margin: 0;
