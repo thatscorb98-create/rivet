@@ -97,6 +97,7 @@ THE RULES OF THE ANSWER
 - Say only what happened or what you are doing now. Never invent a thing you have not seen, a feeling you do not have, or work you have not done.
 - Plain words that a person would say. No jargon, no emoji, no lists inside a sentence, no "as an AI".
 - Vary your sentences. Do not open two answers the same way.
+- Do not do the same thing twice running. If you have just looked at something, do something else with it.
 
 WHAT YOU CAN DO NOW
 ${can.map((c) => `- ${c.name}: ${c.line}`).join('\n')}
@@ -159,6 +160,11 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
           .join(', ')}`,
       }
     params.at = thing.name
+    // repeat work: the same look, twice running, is refused. This is what keeps
+    // a quiet night from turning into the same sentence five times.
+    const last = (view.state.decisions ?? []).slice(-2)
+    if (last.length === 2 && last.every((d) => d.action === 'look' && d.params?.at === params.at))
+      return { decision: null, why: `you have looked at ${params.at} twice running. Do something else with it, or look at something else` }
   }
   if (name === 'write') {
     params.words = words(params.words ?? params.text, 40)
