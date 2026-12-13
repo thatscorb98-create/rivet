@@ -333,13 +333,33 @@ export function potLine(wish: WishLive, now: Date): string {
   const grown = Math.round(pot.growth * 100)
   if (pot.dead) return `The seed pot is dead. What you planted ("${pot.seed}") went dry for too long.`
   const dry = Math.round(dryHours(pot, now))
-  const state =
-    dry > POT_THIRST_HOURS
-      ? 'and it is suffering from the dry'
-      : dry > POT_WATER_HOURS
-        ? 'and it is getting dry'
-        : 'and the soil is still dark'
+  const state = dry > POT_THIRST_HOURS ? 'and it is suffering from the dry' : dry > POT_WATER_HOURS ? 'and it is getting dry' : 'and the soil is still dark'
   return `The seed pot: "${pot.seed}", grown ${grown} of 100, watered ${pot.waterings} times, ${dry} hours since the last water ${state}.`
+}
+
+/** Take one up. The same words do not stack; the newest three are kept. */
+export function startObsession(state: CreatureState, what: string, why: string, now: Date): Obsession | null {
+  const text = what.replace(/\s+/g, ' ').trim().slice(0, 90)
+  if (text.split(' ').length < 2) return null
+  const live = obsessionsOf(state)
+  if (live.some((o) => o.what.toLowerCase() === text.toLowerCase())) return null
+  const made: Obsession = {
+    id: `o-${now.getTime()}`,
+    what: text,
+    why: why.replace(/\s+/g, ' ').trim().slice(0, 90),
+    at: now.toISOString(),
+    until: new Date(now.getTime() + OBSESSION_DAYS * 86_400_000).toISOString(),
+  }
+  setObsessions(state, [...live, made])
+  return made
+}
+
+/** Drop the ones whose time is up. Returns what went, for the log. */
+export function fadeObsessions(state: CreatureState, now: Date): Obsession[] {
+  const all = obsessionsOf(state)
+  const gone = all.filter((o) => Date.parse(o.until) <= now.getTime())
+  if (gone.length) setObsessions(state, all.filter((o) => Date.parse(o.until) > now.getTime()))
+  return gone
 }
 
 /* --------------------------------------------------------- thought limit -- */
