@@ -31,6 +31,10 @@ export const fake = spawn('node', ['scripts/fake-model.mjs'], {
   stdio: 'ignore',
 })
 
+// the model takes a moment to listen, and the first check that asks it a
+// question must not beat it there
+await wait(900)
+
 let passed = 0
 let failed = 0
 
