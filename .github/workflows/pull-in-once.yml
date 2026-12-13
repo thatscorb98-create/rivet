@@ -1,0 +1,47 @@
+name: pull-in-once
+
+# One-off: the closest pinch was so close that only the ground showed. Keep
+# enough room to see him. Code files only.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: patch camera.ts
+        run: |
+          cat > /tmp/p.mjs <<'EOF'
+          import { readFileSync, writeFileSync } from 'node:fs'
+          const file = 'src/camera.ts'
+          let m = readFileSync(file, 'utf8')
+          if (m.includes('minDist: 7.5')) {
+            console.log('already set')
+            process.exit(0)
+          }
+          m = m.replace('roam: { minDist: 5.5,', 'roam: { minDist: 7.5,')
+          writeFileSync(file, m)
+          console.log('patched')
+          EOF
+          node /tmp/p.mjs
+          grep -n 'minDist' src/camera.ts
+
+      - name: commit
+        run: |
+          git config user.name "rivet"
+          git config user.email "rivet@users.noreply.github.com"
+          git add src/camera.ts
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+            exit 0
+          fi
+          git commit -m "page: the closest pinch still shows him"
+          git push
