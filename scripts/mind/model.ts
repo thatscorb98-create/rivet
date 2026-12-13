@@ -101,7 +101,7 @@ async function callModel(
         const retry = (res.status === 429 || res.status >= 500) && attempt === 1
         console.log(`::warning::${model} answered ${res.status}. ${retry ? 'Trying once more.' : detail}`)
         if (retry) {
-          await wait(2500)
+          await wait(1200)
           continue
         }
         return { text: null, error: `http ${res.status}` }
@@ -157,14 +157,17 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
     console.log(`::warning::could not read the model list (${models.error}). Trying the call anyway.`)
   }
 
-  // if every named model refuses, two more that the account offers are tried
+  // if every named model refuses, up to three more are tried, but only ones that
+  // are chat models: the listing also offers code and vision models that cannot
+  // answer a decision at all.
+  const CHAT = /llama|mistral|mixtral|qwen|deepseek|nemotron|kimi|moonshot|gpt-oss|phi-|gemma|glm|minimax|command-r|yi-|granite|olmo|solar|jamba|dbrx|arctic|falcon|nvidia\/|meta\//i
   const candidates = [...new Set(order)]
   if (known) {
     for (const id of known) {
       if (candidates.includes(id)) continue
-      if (/embed|rerank|guard|vision|ocr|whisper|tts/i.test(id)) continue
+      if (!CHAT.test(id)) continue
       candidates.push(id)
-      if (candidates.length >= order.length + 2) break
+      if (candidates.length >= order.length + 3) break
     }
   }
 
@@ -172,7 +175,7 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
   let tried = 0
 
   for (const candidate of candidates) {
-    if (tried >= 4) break
+    if (tried >= 5) break
 
     // a model that is not on offer is skipped, not attempted
     if (known && !known.includes(candidate)) {
