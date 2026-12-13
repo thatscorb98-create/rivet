@@ -227,21 +227,36 @@ export async function startEnclosure(): Promise<void> {
   let state: Live | null = null
   // the thing a tap opened, kept here so the first read of his file can see it
   let inside: Inside | null = null
-  const middle = spotOf('middle')
+
+  /**
+   * What he does when the block in his file has run out.
+   *
+   * He does not stand at the last prop until the next block arrives. He keeps
+   * living in the yard: a slow walk round real places, a stand and a look at
+   * each, then on to the next. It is read from the clock alone, so nothing is
+   * written to his file and two viewers see the same thing.
+   */
+  const IDLE_ROUTE = ['seat', 'pond', 'tree', 'path', 'reeds', 'garden', 'fence', 'pondtree'] as const
+  const IDLE_SECS = 50
+  const idleNow = (now: number) => {
+    const k = Math.floor(now / (IDLE_SECS * 1000))
+    const key = IDLE_ROUTE[((k % IDLE_ROUTE.length) + IDLE_ROUTE.length) % IDLE_ROUTE.length]
+    return { act: undefined, spot: spotOf(key), started: k * IDLE_SECS * 1000, index: 1_000_000 + k }
+  }
 
   const actNow = (now: number) => {
     const plan = state?.plan
     const acts = plan?.acts ?? []
-    if (!plan || !acts.length)
-      return { act: undefined as { at: string; do: string; anim?: string; tool?: string } | undefined, spot: middle, started: 0, index: -1 }
+    if (!plan || !acts.length) return idleNow(now)
     const t0 = Date.parse(plan.startedAt) || now
     let at = t0
     for (let i = 0; i < acts.length; i++) {
       const end = at + Math.max(15, acts[i].secs) * 1000
-      if (now < end || i === acts.length - 1) return { act: acts[i], spot: spotOf(acts[i].at), started: at, index: i }
+      if (now < end) return { act: acts[i], spot: spotOf(acts[i].at), started: at, index: i }
       at = end
     }
-    return { act: undefined, spot: middle, started: t0, index: -1 }
+    // the block is over and the next one has not come: he goes on with his day
+    return idleNow(now)
   }
 
   const set = (id: string, text: string) => {
