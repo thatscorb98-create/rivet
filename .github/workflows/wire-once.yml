@@ -1,0 +1,145 @@
+name: wire-once
+
+# One-off: enclosure.ts and robot.ts are big files, so the change is made here
+# from named anchors. Code files only: the runner cannot change a workflow.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: patch the page
+        run: |
+          cat > /tmp/p.mjs <<'EOF'
+          import { readFileSync, writeFileSync } from 'node:fs'
+
+          const swap = (text, startMark, endMark, next) => {
+            const a = text.indexOf(startMark)
+            const b = a < 0 ? -1 : text.indexOf(endMark, a + startMark.length)
+            if (a < 0 || b < 0) throw new Error('marker not found: ' + startMark.slice(0, 40))
+            return text.slice(0, a) + next + text.slice(b + endMark.length)
+          }
+
+          let enc = readFileSync('src/enclosure.ts', 'utf8')
+          if (!enc.includes('makeRig')) {
+            enc = swap(
+              enc,
+              "import { SPOTS, spotOf, YARD, type Made, type Spot }",
+              "from '../shared/zoo'",
+              "import { SPOTS, spotOf, YARD, type Made, type Spot } from '../shared/zoo'\nimport { makeRig, type CamMode } from './camera'\nimport { makeWalker } from './paths'",
+            )
+
+            enc = swap(
+              enc,
+              'const cam = new THREE.PerspectiveCamera',
+              'setMode(true)',
+              [
+                'const rig = makeRig(canvas)',
+                'const cam = rig.camera',
+                'const camButtons: { id: string; mode: CamMode }[] = [',
+                "  { id: 'roamBtn', mode: 'roam' },",
+                "  { id: 'lockBtn', mode: 'lock' },",
+                "  { id: 'islandBtn', mode: 'island' },",
+                ']',
+                'const paintMode = (mode: CamMode) => {',
+                '  for (const b of camButtons) document.getElementById(b.id)?.classList.toggle(\'on\', b.mode === mode)',
+                '}',
+                'for (const b of camButtons) {',
+                '  document.getElementById(b.id)?.addEventListener(\'click\', () => {',
+                '    rig.setMode(b.mode)',
+                '    paintMode(b.mode)',
+                '  })',
+                '}',
+                "rig.setMode('roam')",
+                "paintMode('roam')",
+              ].join('\n'),
+            )
+
+            enc = swap(enc, "let stuckKey = ''", 'let stuckSince = 0', 'const walker = makeWalker()')
+
+            enc = swap(
+              enc,
+              '  const spot: Spot = current.spot',
+              '  bot.update(t, dt, target, spot.face, viewer)',
+              [
+                '  const spot: Spot = current.spot',
+                '  const p = bot.group.position',
+                '  const step = walker.next(p.x, p.z, spot)',
+                '  target.set(step.x, 0, step.z)',
+                '  const viewer = Math.atan2(cam.position.x - p.x, cam.position.z - p.z)',
+                '  bot.update(t, dt, target, spot.face, viewer)',
+                '  rig.follow(p.x, p.z)',
+              ].join('\n'),
+            )
+
+            enc = swap(
+              enc,
+              '  if (locked) {',
+              '  r.render(sc, cam)',
+              ['  rig.update(dt)', '  r.render(sc, cam)'].join('\n'),
+            )
+            writeFileSync('src/enclosure.ts', enc)
+            console.log('enclosure wired')
+          } else {
+            console.log('enclosure already wired')
+          }
+
+          let bot = readFileSync('src/robot.ts', 'utf8')
+          if (!bot.includes('He turns first')) {
+            bot = swap(
+              bot,
+              '    let moving = false',
+              '    } else {',
+              [
+                '    let moving = false',
+                '    if (dist > 0.05) {',
+                '      // He turns first and then he walks. He never slides sideways, and the',
+                '      // walk is the same length as the step, so he crosses the yard evenly.',
+                '      facing = Math.atan2(dx, dz)',
+                '      let turn = facing - group.rotation.y',
+                '      while (turn > Math.PI) turn -= Math.PI * 2',
+                '      while (turn < -Math.PI) turn += Math.PI * 2',
+                '      if (Math.abs(turn) > 0.5) {',
+                '        // a shuffle on the spot while he swings round to face the way he goes',
+                '        walkPhase += step * 2.4',
+                '      } else {',
+                '        const speed = 1.05',
+                '        const move = Math.min(dist, speed * step)',
+                '        group.position.x += (dx / dist) * move',
+                '        group.position.z += (dz / dist) * move',
+                '        walkPhase += step * 11',
+                '        moving = true',
+                '      }',
+                '    } else {',
+              ].join('\n'),
+            )
+            writeFileSync('src/robot.ts', bot)
+            console.log('robot wired')
+          } else {
+            console.log('robot already wired')
+          }
+          EOF
+          node /tmp/p.mjs
+          grep -n 'makeRig\|makeWalker\|rig.update' src/enclosure.ts | head
+          grep -n 'He turns first' src/robot.ts
+
+      - name: commit
+        run: |
+          git config user.name "rivet"
+          git config user.email "rivet@users.noreply.github.com"
+          git add src/enclosure.ts src/robot.ts
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+            exit 0
+          fi
+          git commit -m "page: the rig and the route in the loop, and a turn before the walk"
+          git push
