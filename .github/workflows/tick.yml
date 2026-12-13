@@ -1,9 +1,11 @@
 name: tick
 run-name: tick ${{ github.event_name }}
 
-# The clock lives outside GitHub now: a Supabase timer (pg_cron + pg_net) calls
-# this workflow every five minutes. GitHub's own schedule fired once in total, so
-# there is no schedule block here any more. One clock, not two.
+# The clock lives outside GitHub: a Supabase timer (pg_cron + pg_net) calls this
+# workflow every ten minutes. That timer is now only a backstop. One run of this
+# workflow keeps starting blocks back to back for about fifty minutes, and its
+# last step dispatches the next run, so there is always a worker and a message
+# from Corbin is acted on in seconds, not in ten minutes.
 #
 # The page can still ask for one more at once by opening an issue titled "tick",
 # or cut a block short with the reset input.
@@ -25,6 +27,7 @@ concurrency:
 permissions:
   contents: write
   issues: write
+  actions: write
 
 jobs:
   tick:
@@ -32,7 +35,7 @@ jobs:
       github.event_name != 'issues' ||
       (startsWith(github.event.issue.title, 'tick') && github.event.issue.user.login == github.repository_owner)
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,7 +49,8 @@ jobs:
       - name: observe, decide, act
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-          LOOP_BUDGET_MS: 420000
+          LOOP_BUDGET_MS: 3000000
+          RUN_INFO: /tmp/blocks
           AGENTMAIL_API_KEY: ${{ secrets.AGENTMAIL_API_KEY }}
           RESET: ${{ github.event.inputs.reset }}
         run: npx --yes tsx@4.23.15 scripts/tick.ts --mode tick --reset "${RESET:-}"
@@ -70,3 +74,23 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh issue close "${{ github.event.number }}" --comment "Ticked. The state file is saved."
+
+      # The chain. This run is ending, so the next one starts at once: the mind
+      # never waits for the Supabase timer and never sits dead between blocks.
+      - name: start the next run
+        if: always() && !cancelled()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          blocks=$(cat /tmp/blocks 2>/dev/null || echo 0)
+          if [ "${blocks:-0}" -lt 1 ]; then
+            echo "no block ran here: another worker has him, and that one starts the next run"
+            exit 0
+          fi
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/actions/workflows/tick.yml/dispatches" \
+            -d '{"ref":"main"}' \
+            && echo "the next run is on its way"
