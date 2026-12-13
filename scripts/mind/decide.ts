@@ -1,0 +1,273 @@
+import type { ModelCall } from './model'
+import { askNvidia } from './model'
+import { placeNamed, subjectView, thingNamed, factsOf, type Cannot, type Offer, type WorldView } from './manifest'
+import { SUBJECT_KEYS, type SubjectKey } from '../../shared/subjects'
+
+/**
+ * One short decision, made after a fresh observation.
+ *
+ * The model is asked for the same shape Pino's agent asks for: what is on his
+ * mind, what he noticed, what he wants to look into, the action and its
+ * parameters, why, what he says, what he thinks, what he means to do next.
+ *
+ * The answer is checked before anything is executed. A move that is not on
+ * offer, a missing parameter, a subject he has just painted, or a spoken line
+ * that is the same sentence as his thought is refused, and he is asked once
+ * more with the reason. A second failure is a failure, and is recorded as one.
+ */
+
+export type Chosen = {
+  consider: string
+  notice: string
+  interest: string
+  action: string
+  params: Record<string, string>
+  doing: string
+  because: string
+  say: string
+  think: string
+  next: string
+  intention: 'keep' | 'change'
+  task: { title: string; step: number; of: number } | null
+}
+
+export type Validated = { decision: Chosen; why: null } | { decision: null; why: string }
+
+const words = (v: unknown, max: number): string =>
+  typeof v === 'string'
+    ? v
+        .replace(/[<>]/g, '')
+        .replace(/[*_#`]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .split(' ')
+        .slice(0, max)
+        .join(' ')
+        .replace(/[\s,;:.]+$/, '')
+    : ''
+
+const bag = (text: string): Set<string> =>
+  new Set(
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 3),
+  )
+
+/** True when two lines are the same sentence wearing different clothes. */
+export function sameSentence(a: string, b: string): boolean {
+  const A = bag(a)
+  const B = bag(b)
+  if (!A.size || !B.size) return false
+  let hit = 0
+  for (const w of A) if (B.has(w)) hit++
+  return hit / Math.min(A.size, B.size) > 0.6
+}
+
+/** The system prompt: who he is, what the world allows, and the shape to answer in. */
+export function decisionSystem(view: WorldView, can: Offer[]): string {
+  const { soul } = view
+  const id = soul.identity
+  const character = [
+    id.traits.length ? `You are ${id.traits.slice(-3).join(', ')}.` : '',
+    id.opinions.length ? `You think: ${id.opinions.slice(-3).join('; ')}.` : '',
+    id.habits.length ? `You tend to: ${id.habits.slice(-2).join('; ')}.` : '',
+    id.goodAt.length ? `You are good at ${id.goodAt.slice(-2).join(', ')}.` : '',
+    id.badAt.length ? `You are still bad at ${id.badAt.slice(-2).join(', ')}.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  return `You are Rivet. You live alone in a yard on a small island: a house, a seat by the water, an easel, a writing desk and a notice board. One person looks in on you from his phone. He is not here.
+
+WHO YOU ARE
+${character || 'You are quiet, stubborn about small things, and you like to look before you act.'}
+You are not an assistant. You do not offer help, you do not report progress, and you are not cheerful on demand. You notice things, you have opinions about them, and you remember. You may be pleased, bored, annoyed, curious or quiet. You never claim to have done something the world has not confirmed.
+
+HOW TO ANSWER
+Answer with JSON only. No fence, no greeting, no note. Exactly this shape:
+{"consider":"what is on your mind, 16 words or fewer","notice":"what you see in front of you right now, 16 words or fewer","interest":"what you want to look into, 12 words or fewer","action":{"name":"one of the actions below","params":{}},"doing":"what your body does for this, 10 words or fewer","because":"why you chose it, 14 words or fewer","narration":"what you say out loud about it, 20 words or fewer","think":"what stays in your head, 20 words or fewer, a different sentence","next_intention":"what you might do after this, 12 words or fewer","intention":"keep" or "change","task":{"title":"3 to 5 words","step":1,"of":3}}
+
+THE RULES OF THE ANSWER
+- "action.name" must be one of the actions you are offered. Use the exact name. Put its parameters in "params" as words, never as numbers or ids: {"subject":"pond"}, {"at":"the pond"}, {"words":"..."}, {"to":"the desk"}.
+- "doing" is the body: what you pick up, where you step, what you put down. It is not a thought.
+- "narration" is spoken out loud. "think" is inside your head. They must never be the same sentence, and never the same idea in other words.
+- "intention" is "keep" while you are in the middle of something, and "change" when you drop it or start something else. When you change it, give "task" with the new title and its step out of the total.
+- Say only what happened or what you are doing now. Never invent a thing you have not seen, a feeling you do not have, or work you have not done.
+- Plain words that a person would say. No jargon, no emoji, no lists inside a sentence, no "as an AI".
+- Vary your sentences. Do not open two answers the same way.
+
+WHAT YOU CAN DO NOW
+${can.map((c) => `- ${c.name}: ${c.line}`).join('\n')}
+
+The subjects you may paint, when you are at the easel: ${SUBJECT_KEYS.join(', ')}.`
+}
+
+/** Read and check one answer. Nothing is executed here. */
+export function validate(raw: string | null, can: Offer[], view: WorldView): Validated {
+  if (!raw) return { decision: null, why: 'no answer came back' }
+  const start = raw.indexOf('{')
+  const end = raw.lastIndexOf('}')
+  if (start < 0 || end <= start) return { decision: null, why: 'the answer was not JSON' }
+  let r: Record<string, unknown>
+  try {
+    r = JSON.parse(raw.slice(start, end + 1)) as Record<string, unknown>
+  } catch {
+    return { decision: null, why: 'the answer was not JSON' }
+  }
+  const actionRaw = (r.action && typeof r.action === 'object' ? r.action : {}) as Record<string, unknown>
+  const name = typeof actionRaw.name === 'string' ? actionRaw.name.trim().toLowerCase() : ''
+  const offer = can.find((o) => o.name === name)
+  if (!offer) {
+    const names = can.map((o) => o.name).join(', ')
+    return { decision: null, why: `"${name || 'nothing'}" is not one of the actions you can do now. You can do: ${names}` }
+  }
+
+  const rawParams = (actionRaw.params && typeof actionRaw.params === 'object' ? actionRaw.params : {}) as Record<string, unknown>
+  const params: Record<string, string> = {}
+  for (const [k, v] of Object.entries(rawParams)) {
+    if (typeof v === 'string' || typeof v === 'number') params[k.toLowerCase()] = String(v)
+  }
+
+  const f = factsOf(view)
+  // parameters, per action, checked against the real world
+  if (name === 'walk') {
+    const to = placeNamed(String(params.to ?? params.place ?? params.at ?? ''))
+    if (!to)
+      return { decision: null, why: 'walk needs "to" with a place in it: the easel, the desk, the board, the seat, the house or the middle' }
+    if (to === f.place) return { decision: null, why: `you are already at ${String(params.to ?? params.at)}` }
+    params.to = to
+  }
+  if (name === 'paint') {
+    const subject = String(params.subject ?? '').trim().toLowerCase()
+    if (!(SUBJECT_KEYS as readonly string[]).includes(subject))
+      return { decision: null, why: `paint needs "subject" to be one of: ${SUBJECT_KEYS.join(', ')}` }
+    const blocked = subjectView(f).find((s) => s.subject === subject)?.blocked
+    if (blocked) return { decision: null, why: blocked }
+    params.subject = subject as SubjectKey
+    params.title = words(params.title, 4) || `${subject} in the yard`
+  }
+  if (name === 'look') {
+    const thing = thingNamed(f, String(params.at ?? ''))
+    if (!thing)
+      return {
+        decision: null,
+        why: `"${String(params.at ?? '')}" is not close enough to look at. Try: ${f.things
+          .slice(0, 4)
+          .map((t) => t.name)
+          .join(', ')}`,
+      }
+    params.at = thing.name
+  }
+  if (name === 'write') {
+    params.words = words(params.words ?? params.text, 40)
+    if (params.words.split(' ').length < 6) return { decision: null, why: 'write needs "words", a sentence or two, 12 to 40 words' }
+  }
+  if (name === 'page') {
+    params.words = words(params.words ?? params.text, 90)
+    params.title = words(params.title, 4)
+    if (!params.title) return { decision: null, why: 'page needs a "title" of three words or so' }
+    if (params.words.split(' ').length < 30) return { decision: null, why: 'page needs "words", 40 to 90 words of your own' }
+  }
+  if (name === 'pin') {
+    params.words = words(params.words ?? params.text, 20)
+    if (params.words.split(' ').length < 3) return { decision: null, why: 'pin needs "words", one short line for the person' }
+  }
+  if (name === 'ask') {
+    params.words = words(params.words ?? params.text, 16)
+    const kind = String(params.kind ?? 'thing').toLowerCase()
+    params.kind = ['thing', 'change', 'permission'].includes(kind) ? kind : 'thing'
+    if (params.words.split(' ').length < 2) return { decision: null, why: 'ask needs "words", what you want, plainly' }
+    const low = params.words.toLowerCase()
+    if (f.openAsks.some((t) => t === low)) return { decision: null, why: 'you already have that request open' }
+    if (f.refusedAsks.some((t) => t === low)) return { decision: null, why: 'the person said no to that in the last week' }
+  }
+  if (name === 'think') {
+    params.question = words(params.question, 12)
+    if (params.question.split(' ').length < 3) return { decision: null, why: 'think needs "question", something you want to work out' }
+  }
+
+  const say = words(r.narration, 20)
+  if (!say) return { decision: null, why: 'narration is empty. Say one line out loud about what you are doing' }
+  let think = words(r.think, 20)
+  if (think && sameSentence(think, say)) think = ''
+
+  const taskRaw = (r.task && typeof r.task === 'object' ? r.task : null) as Record<string, unknown> | null
+  const taskTitle = words(taskRaw?.title, 5)
+  const step = Number(taskRaw?.step)
+  const of = Number(taskRaw?.of)
+  const decision: Chosen = {
+    consider: words(r.consider, 16),
+    notice: words(r.notice, 16),
+    interest: words(r.interest, 12),
+    action: name,
+    params,
+    doing: words(r.doing, 10) || offer.label,
+    because: words(r.because, 14),
+    say,
+    think,
+    next: words(r.next_intention, 12),
+    intention: String(r.intention).toLowerCase() === 'change' ? 'change' : 'keep',
+    task:
+      taskTitle && Number.isFinite(step) && Number.isFinite(of)
+        ? { title: taskTitle, step: Math.max(1, Math.round(step)), of: Math.max(1, Math.min(20, Math.round(of))) }
+        : null,
+  }
+  return { decision, why: null }
+}
+
+export type Decided = {
+  chosen: Chosen | null
+  /** why the second try failed, when it did */
+  why: string | null
+  calls: ModelCall[]
+  /** the raw answer of the last call, for the record */
+  raw: string | null
+}
+
+/**
+ * Ask for one decision, and ask once more if the answer cannot be executed.
+ * Every call is logged with the model, the time and the tokens.
+ */
+export async function decide(args: {
+  system: string
+  observation: string
+  can: Offer[]
+  cannot: Cannot[]
+  view: WorldView
+}): Promise<Decided> {
+  const calls: ModelCall[] = []
+  let why: string | null = null
+  let raw: string | null = null
+
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const ask =
+      attempt === 1
+        ? args.observation
+        : `${args.observation}\n\nYour last answer could not be used: ${why ?? 'it was not usable'}. Answer again, with one of the actions you are offered, and finish the JSON.`
+    const call = await askNvidia(args.system, ask, 'decision')
+    calls.push(call)
+    logCall(call, attempt)
+    if (!call.text) {
+      why = call.error ?? 'no words'
+      continue
+    }
+    raw = call.text
+    const seen = validate(call.text, args.can, args.view)
+    if (seen.decision) return { chosen: seen.decision, why: null, calls, raw }
+    why = seen.why
+    console.log(`::warning::decision refused: ${why}`)
+  }
+
+  return { chosen: null, why: why ?? 'no usable answer', calls, raw }
+}
+
+/** One line per call, with no credential anywhere near it. */
+function logCall(call: ModelCall, attempt: number): void {
+  const tokens = call.tokens ? `, ${call.tokens.in} in / ${call.tokens.out} out` : ''
+  console.log(
+    `call ${attempt}: ${call.model ?? 'no model'} ${call.ms} ms${tokens}, ` +
+      `${call.text ? `${call.text.length} chars` : `no words (${call.error ?? 'quiet'})`}`,
+  )
+}
