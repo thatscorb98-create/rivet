@@ -116,7 +116,7 @@ You are not an assistant. You do not offer help, you do not report progress, and
 
 HOW TO ANSWER
 Answer with JSON only. No fence, no greeting, no note. Exactly this shape:
-{"consider":"what is on your mind, 16 words or fewer","notice":"what you see in front of you right now, 16 words or fewer","interest":"what you want to look into, 12 words or fewer","action":{"name":"one of the actions below","params":{}},"doing":"what your body does for this, 10 words or fewer","because":"why you chose it, 14 words or fewer","narration":"what you say out loud about it, 20 words or fewer","think":"what stays in your head, 20 words or fewer, a different sentence","next_intention":"what you might do after this, 12 words or fewer","intention":"keep" or "change","task":{"title":"3 to 5 words","step":1,"of":3}}
+{"consider":"what is on your mind, 16 words or fewer","notice":"what you see in front of you right now, 16 words or fewer","interest":"what you want to look into, 12 words or fewer","action":{"name":"one of the actions below","params":{}},"doing":"what your body does for this, 10 words or fewer","because":"why you chose it, 14 words or fewer","narration":"what you say out loud about it, 20 words or fewer","think":"what stays in your head, 20 words or fewer, a different sentence","next_intention":"what you might do after this, 12 words or fewer","intention":"keep","task":{"title":"3 to 5 words","step":1,"of":3}}
 
 THE RULES OF THE ANSWER
 - "action.name" must be one of the actions you are offered, and it must be the exact name, never a sentence: "walk", not "walk to the desk". Use "params" for the rest: {"to":"the desk"}, {"subject":"pond"}, {"at":"the pond"}, {"words":"..."}.
@@ -208,7 +208,8 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
     const blocked = subjectView(f).find((s) => s.subject === subject)?.blocked
     if (blocked) return { decision: null, why: blocked }
     params.subject = subject as SubjectKey
-    params.title = words(params.title, 4) || `${subject} in the yard`
+    // his own word for what he painted, never a title the code made up
+    params.title = words(params.title, 4) || subject
   }
   if (name === 'look') {
     const thing = thingNamed(f, String(params.at ?? ''))
@@ -242,6 +243,14 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
   if (name === 'pin') {
     params.words = words(params.words ?? params.text, 20)
     if (params.words.split(' ').length < 3) return { decision: null, why: 'pin needs "words", one short line for the person' }
+    // the board is not a second copy of his mouth, nor of his journal
+    if (sameSentence(flat(params.words), flat(String(r.narration ?? ''))))
+      return {
+        decision: null,
+        why: 'the line for the board is the sentence you are saying out loud. Put a different line on the board, or pin nothing',
+      }
+    const pinned = recent.slice(-3).some((d) => d.action === 'pin' && flat(d.params?.words ?? '') === flat(params.words))
+    if (pinned) return { decision: null, why: 'that line is already on the board from a moment ago' }
   }
   if (name === 'ask') {
     params.words = words(params.words ?? params.text, 16)
