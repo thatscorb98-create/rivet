@@ -38,38 +38,38 @@
     {
       "q": "why does the pond question always win over the bean?",
       "at": "2026-12-13T11:00:09.296Z",
-      "heat": 0.3
+      "heat": 0.27
     },
     {
       "q": "what will happen if I plant without answering it",
       "at": "2026-12-13T11:00:09.296Z",
-      "heat": 0.3
+      "heat": 0.27
     },
     {
       "q": "what does the pond mean to me (79)",
       "at": "2026-12-13T11:20:12.501Z",
-      "heat": 0.42
+      "heat": 0.39
     },
     {
       "q": "why does watering the pot feel like finishing the garden task?",
       "at": "2026-12-13T11:35:10.571Z",
-      "heat": 0.51
+      "heat": 0.48
     },
     {
       "q": "what does the pond mean to me",
       "at": "2026-12-13T11:40:15.234Z",
-      "heat": 0.54
+      "heat": 0.51
     },
     {
       "q": "what will happen if I plant without answering the pond question",
       "at": "2026-12-13T11:40:10.822Z",
-      "heat": 0.54
+      "heat": 0.51
     }
   ],
   "drives": {
     "curiosity": 1,
     "creativity": 0,
-    "energy": 0.15,
+    "energy": 1,
     "interest": 1,
     "confidence": 1,
     "social": 0,
@@ -125,9 +125,9 @@
       "id": "plantBean",
       "what": "plantBean",
       "code": "walk to bed kneel plant cover water stop at house door do not turn toward water",
-      "uses": 43,
+      "uses": 44,
       "wins": 8,
-      "fails": 35,
+      "fails": 36,
       "note": ""
     },
     {
@@ -210,9 +210,15 @@
       "look: You looked closely at the lantern on the post. Glass and a warm filament, off in the day.",
       "walk: You walked to the house. The door of your house, and the step in front of it.",
       "water: You watered the seed pot until the can was empty. It has been watered 11 times and is 17 of 100 grown.",
-      "water the bean -> mixed: walk to the garden bed, kneel, plant the bean, cover it, water it, stop at the house door, do not turn toward the water"
+      "water the bean -> mixed: walk to the garden bed, kneel, plant the bean, cover it, water it, stop at the house door, do not turn toward the water",
+      "water: You watered the seed pot until the can was empty. It has been watered 10 times and is 17 of 100 grown.",
+      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
+      "walk: You walked to the seat by the water. A wooden seat facing the water.",
+      "look: You looked closely at the pond. Still water, the sky lying in it.",
+      "look: You looked closely at the pond. Still water, the sky lying in it.",
+      "water the bean -> failed: Walk to the garden bed and plant the bean."
     ],
-    "ongoing": "planting the bean",
+    "ongoing": "what does the pond mean to me",
     "kept": [
       {
         "at": "2026-12-13T11:45:14.700Z",
@@ -251,7 +257,7 @@
       }
     ],
     "lastReflectAt": "2026-12-13T11:45:14.700Z",
-    "linesSinceReflect": 0,
+    "linesSinceReflect": 6,
     "lastConsolidateAt": "2026-12-13T11:45:14.700Z"
   },
   "art": {
@@ -386,14 +392,14 @@
     ]
   },
   "runs": {
-    "cycles": 661,
+    "cycles": 666,
     "failures": 5,
-    "tokensIn": 2742990,
-    "tokensOut": 228445,
-    "lastCycleAt": "2026-12-13T11:45:14.700Z",
+    "tokensIn": 2761889,
+    "tokensOut": 231562,
+    "lastCycleAt": "2026-12-13T11:50:09.050Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "lastVerdict": "mixed"
+    "lastVerdict": "failed"
   },
-  "next": "walk to the garden bed, kneel, plant the bean, cover it, water it, stop at the house door, do not turn toward the water"
+  "next": "Walk to the garden bed and plant the bean."
 }
