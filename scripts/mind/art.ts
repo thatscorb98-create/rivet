@@ -1,5 +1,6 @@
 import { deflateSync } from 'node:zlib'
 import type { Drawing } from '../../shared/types'
+import { crayonPicture } from '../../shared/crayon'
 import { ENDPOINT, MODEL_VISION } from './model'
 import type { Verdict } from '../../shared/soul'
 
@@ -17,16 +18,16 @@ const W = 480
 const H = 360
 
 const PAL: Record<string, [number, number, number]> = {
-  wall: [86, 91, 83],
-  wood: [90, 77, 64],
-  dark: [63, 56, 48],
-  iron: [51, 56, 59],
+  wall: [141, 148, 136],
+  wood: [169, 121, 79],
+  dark: [58, 51, 44],
+  iron: [111, 123, 130],
   glow: [232, 167, 101],
-  plant: [95, 125, 92],
-  cloth: [109, 106, 94],
-  sky: [27, 38, 44],
-  sea: [34, 51, 58],
-  paper: [201, 195, 180],
+  plant: [111, 156, 95],
+  cloth: [185, 178, 162],
+  sky: [169, 207, 224],
+  sea: [111, 168, 196],
+  paper: [236, 231, 219],
 }
 
 const crcTable = (() => {
@@ -54,61 +55,45 @@ const chunk = (type: string, data: Buffer): Buffer => {
   return Buffer.concat([len, head, data, crc])
 }
 
-/** The same shapes the page draws, filled into pixels. */
+/** The same crayon picture the page draws, pressed into pixels. */
 export function toPng(drawing: Drawing): Buffer {
   const px = Buffer.alloc(W * H * 4)
-  const paint = (x: number, y: number, rgb: [number, number, number]) => {
-    if (x < 0 || y < 0 || x >= W || y >= H) return
-    const i = (y * W + x) * 4
-    px[i] = rgb[0]
-    px[i + 1] = rgb[1]
-    px[i + 2] = rgb[2]
+  const mix = (x: number, y: number, rgb: [number, number, number], a: number) => {
+    const xi = Math.round(x)
+    const yi = Math.round(y)
+    if (xi < 0 || yi < 0 || xi >= W || yi >= H) return
+    const i = (yi * W + xi) * 4
+    const t = Math.max(0, Math.min(1, a))
+    px[i] = Math.round(px[i] + (rgb[0] - px[i]) * t)
+    px[i + 1] = Math.round(px[i + 1] + (rgb[1] - px[i + 1]) * t)
+    px[i + 2] = Math.round(px[i + 2] + (rgb[2] - px[i + 2]) * t)
     px[i + 3] = 255
   }
 
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) paint(x, y, PAL.sky)
-
-  for (const s of drawing.shapes) {
-    const rgb = PAL[s.color] ?? PAL.wall
-    const cx = s.x * W
-    const cy = s.y * H
-    const sw = Math.max(2, s.w * W)
-    const sh = Math.max(2, s.h * H)
-    if (s.k === 'circ') {
-      const rx = sw / 2
-      const ry = sh / 2
-      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
-        for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
-          const nx = (x + 0.5 - cx) / rx
-          const ny = (y + 0.5 - cy) / ry
-          if (nx * nx + ny * ny <= 1) paint(x, y, rgb)
-        }
-      }
-    } else if (s.k === 'tri') {
-      const ax = cx
-      const ay = cy - sh / 2
-      const bx = cx + sw / 2
-      const by = cy + sh / 2
-      const dx = cx - sw / 2
-      for (let y = Math.floor(ay); y <= Math.ceil(by); y++) {
-        const t = (y + 0.5 - ay) / Math.max(1, by - ay)
-        const left = ax + (dx - ax) * t
-        const right = ax + (bx - ax) * t
-        for (let x = Math.floor(left); x <= Math.ceil(right); x++) if (x + 0.5 >= left && x + 0.5 <= right) paint(x, y, rgb)
-      }
-    } else {
-      for (let y = Math.floor(cy - sh / 2); y <= Math.ceil(cy + sh / 2); y++) {
-        for (let x = Math.floor(cx - sw / 2); x <= Math.ceil(cx + sw / 2); x++) paint(x, y, rgb)
-      }
+  const art = crayonPicture(drawing, W, H)
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4
+      px[i] = art.paper[0]
+      px[i + 1] = art.paper[1]
+      px[i + 2] = art.paper[2]
+      px[i + 3] = 255
     }
   }
 
-  // a quiet frame, the same as the page puts round it
-  for (let x = 0; x < W; x++) {
-    for (const y of [0, 1, 2, H - 3, H - 2, H - 1]) paint(x, y, [10, 14, 17])
-  }
-  for (let y = 0; y < H; y++) {
-    for (const x of [0, 1, 2, W - 3, W - 2, W - 1]) paint(x, y, [10, 14, 17])
+  // a dab of wax is a small disc, fainter at the rim, like crayon on paper
+  for (const d of art.dabs) {
+    const rgb = PAL[d.color] ?? PAL.wall
+    const r = Math.max(0.6, d.r)
+    const span = Math.ceil(r)
+    for (let yy = -span; yy <= span; yy++) {
+      for (let xx = -span; xx <= span; xx++) {
+        const dist = Math.hypot(xx, yy)
+        if (dist > r) continue
+        const edge = 1 - Math.max(0, (dist - (r - 0.7)) / 0.7)
+        mix(d.x + xx, d.y + yy, rgb, d.a * Math.min(1, edge))
+      }
+    }
   }
 
   const raw = Buffer.alloc((W * 4 + 1) * H)

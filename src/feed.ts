@@ -1,5 +1,6 @@
 import './feed.css'
 import type { Drawing, PaletteKey, Post } from '../shared/types'
+import { crayonPicture } from '../shared/crayon'
 
 /**
  * His feed, on the page. He draws the shapes in the tick; the page draws the
@@ -10,16 +11,16 @@ import type { Drawing, PaletteKey, Post } from '../shared/types'
  */
 
 const PALETTE: Record<PaletteKey, string> = {
-  wall: '#565b53',
-  wood: '#5a4d40',
-  dark: '#3f3830',
-  iron: '#33383b',
+  wall: '#8d9488',
+  wood: '#a9794f',
+  dark: '#3a332c',
+  iron: '#6f7b82',
   glow: '#e8a765',
-  plant: '#5f7d5c',
-  cloth: '#6d6a5e',
-  sky: '#1b262c',
-  sea: '#22333a',
-  paper: '#c9c3b4',
+  plant: '#6f9c5f',
+  cloth: '#b9b2a2',
+  sky: '#a9cfe0',
+  sea: '#6fa8c4',
+  paper: '#ece7db',
 }
 
 export const FEED_URL =
@@ -28,37 +29,19 @@ export const FEED_URL =
 /** His picture, on any canvas, at any size. */
 export function drawPicture(ctx: CanvasRenderingContext2D, drawing: Drawing): void {
   const { width: w, height: h } = ctx.canvas
-  ctx.fillStyle = PALETTE.sky
+  const art = crayonPicture(drawing, w, h)
+
+  ctx.fillStyle = `rgb(${art.paper[0]}, ${art.paper[1]}, ${art.paper[2]})`
   ctx.fillRect(0, 0, w, h)
 
-  for (const s of drawing.shapes) {
-    const x = s.x * w
-    const y = s.y * h
-    const sw = s.w * w
-    const sh = s.h * h
-    ctx.fillStyle = PALETTE[s.color] ?? PALETTE.wall
-    if (s.k === 'rect') {
-      ctx.fillRect(x - sw / 2, y - sh / 2, sw, sh)
-    } else if (s.k === 'tri') {
-      ctx.beginPath()
-      ctx.moveTo(x, y - sh / 2)
-      ctx.lineTo(x + sw / 2, y + sh / 2)
-      ctx.lineTo(x - sw / 2, y + sh / 2)
-      ctx.closePath()
-      ctx.fill()
-    } else if (s.k === 'circ') {
-      ctx.beginPath()
-      ctx.ellipse(x, y, sw / 2, sh / 2, 0, 0, Math.PI * 2)
-      ctx.fill()
-    } else {
-      ctx.fillRect(x - sw / 2, y - Math.max(sh, 6) / 2, sw, Math.max(sh, 6))
-    }
+  for (const d of art.dabs) {
+    ctx.globalAlpha = d.a
+    ctx.fillStyle = PALETTE[d.color] ?? PALETTE.wall
+    ctx.beginPath()
+    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2)
+    ctx.fill()
   }
-
-  // a quiet frame, so a picture with few blocks still reads as a picture
-  ctx.strokeStyle = 'rgba(10, 14, 17, 0.6)'
-  ctx.lineWidth = Math.round(w * 0.01)
-  ctx.strokeRect(ctx.lineWidth / 2, ctx.lineWidth / 2, w - ctx.lineWidth, h - ctx.lineWidth)
+  ctx.globalAlpha = 1
 }
 
 type FeedOptions = {
