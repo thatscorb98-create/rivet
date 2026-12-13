@@ -9,6 +9,10 @@ on:
       part:
         description: 'a, b, c, d or APPLY'
         required: true
+      chunk:
+        description: 'the base64 text for this part'
+        required: false
+        default: ''
       message:
         description: 'the commit message for APPLY'
         required: false
