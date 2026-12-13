@@ -30,7 +30,15 @@ type Soul = {
 }
 type BoardLine = { at: string; text: string; read?: boolean }
 type Ask = { id: string; at: string; text: string; kind: string; dire?: boolean; answer?: string; note?: string }
-type WishLine = { id: string; text: string; status?: string; build?: string; place?: string; uses?: number }
+type WishLine = {
+  id: string
+  text: string
+  status?: string
+  build?: string
+  place?: string
+  uses?: number
+  pot?: { seed?: string; growth?: number; waterings?: number; dead?: boolean }
+}
 type Live = CreatureState & {
   made?: Made[]
   soul?: Soul
@@ -117,24 +125,41 @@ export async function startEnclosure(): Promise<void> {
   const stood = new Map<string, THREE.Group>()
 
   function syncBuilt(wishes?: WishLine[]) {
-    const keys = new Set(
-      (wishes ?? []).filter((w) => w.status === 'built' && w.build).map((w) => w.build as string),
-    )
-    for (const key of keys) {
-      if (stood.has(key)) continue
+    const built = (wishes ?? []).filter((w) => w.status === 'built' && w.build)
+    const live = new Set(built.map((w) => w.id))
+    for (const [id, group] of Array.from(stood)) {
+      if (live.has(id)) continue
+      builtGroup.remove(group)
+      stood.delete(id)
+    }
+    // two pots stand side by side, not inside each other
+    const counts: Record<string, number> = {}
+    for (const w of built) {
+      const key = w.build as string
+      const index = counts[key] ?? 0
+      counts[key] = index + 1
       const spec = BUILDS.find((b) => b.key === key)
       if (!spec) continue
-      const at = spotOf(spec.place)
-      const off = BUILT_AT[key] ?? [1.5, 1.5, 0]
-      const group = makeBuild(key)
-      group.position.set(at.x + off[0], off[2], at.z + off[1])
-      builtGroup.add(group)
-      stood.set(key, group)
-    }
-    for (const [key, group] of Array.from(stood)) {
-      if (keys.has(key)) continue
-      builtGroup.remove(group)
-      stood.delete(key)
+      let group = stood.get(w.id)
+      if (!group) {
+        group = makeBuild(key)
+        const at = spotOf(spec.place)
+        const off = BUILT_AT[key] ?? [1.5, 1.5, 0]
+        group.position.set(at.x + off[0] + index * 1.05, off[2], at.z + off[1] + index * 0.4)
+        builtGroup.add(group)
+        stood.set(w.id, group)
+      }
+      // the plant is the pot's own number, not an animation
+      const plant = group.userData.plant as THREE.Group | undefined
+      if (!plant) continue
+      const grown = Math.max(0, Math.min(1, w.pot?.growth ?? 0))
+      plant.visible = Boolean(w.pot)
+      plant.scale.setScalar(w.pot?.dead ? 0.22 : 0.18 + 0.82 * grown)
+      const leaves = (plant.userData.leaves ?? []) as THREE.Mesh[]
+      for (const leaf of leaves) {
+        const mat = leaf.material as THREE.MeshStandardMaterial
+        mat.color.setHex(w.pot?.dead ? 0x7d6a44 : 0x5d8c3f)
+      }
     }
   }
 
@@ -478,6 +503,12 @@ export async function startEnclosure(): Promise<void> {
       const esc = (v = '') => String(v).replace(/</g, '&lt;')
       const word = (w: WishLine): string => {
         const spec = w.build ? BUILDS.find((b) => b.key === w.build) : null
+        if (w.status === 'built' && w.pot) {
+          const grown = Math.round(Math.max(0, Math.min(1, w.pot.growth ?? 0)) * 100)
+          return w.pot.dead
+            ? 'built · the plant in it died'
+            : `built · ${w.pot.seed ? `"${w.pot.seed}" ` : ''}grown ${grown} of 100${w.pot.waterings ? ` · watered ${w.pot.waterings}` : ''}`
+        }
         if (w.status === 'built') return spec ? `built · use it at ${spec.place}${w.uses ? ` · ${w.uses} times` : ''}` : 'built'
         if (w.status === 'approved') return 'he said yes · built next block'
         if (w.status === 'wished') return 'waiting on him'
