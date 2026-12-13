@@ -5,9 +5,9 @@ import { gunzipSync } from 'node:zlib'
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'ship28'
+const KIND = process.env.KIND || 'ship29'
 const MSG =
-  'chat: every line of his gets a line back, the paint carries the name he asked for; strip is one plain line and one place; the Rivet himself panel and the actions counter are gone; an ask is not a thought'
+  'art: the subject is drawn big and in its own colour, a composition per picture, a signature in one corner, no repeated titles, and his own note moves the light'
 
 const run = (cmd) => execSync(cmd, { stdio: 'inherit' })
 
