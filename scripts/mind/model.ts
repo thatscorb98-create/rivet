@@ -64,6 +64,29 @@ function jsonPortion(text: string): string {
   return body.slice(start)
 }
 
+/**
+ * A plan is only usable when it reads as JSON. The answer is checked here so a
+ * half-written object is never handed on, and the next model gets a turn.
+ */
+function asJson(text: string): string | null {
+  const body = jsonPortion(text)
+  try {
+    JSON.parse(body)
+    return body
+  } catch {
+    // a trailing comma is the one slip worth forgiving
+    const fixed = body.replace(/,\s*([}\]])/g, '$1')
+    try {
+      JSON.parse(fixed)
+      return fixed
+    } catch (err) {
+      console.log(`::warning::the answer is not JSON: ${err instanceof Error ? err.message : String(err)}`)
+      console.log(`answer tail: ${body.slice(-260).replace(/\s+/g, ' ')}`)
+      return null
+    }
+  }
+}
+
 type Kind = 'decision' | 'reply' | 'draw' | 'big'
 
 export type ModelCall = {
@@ -208,8 +231,8 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
   }
 
   // if every named model refuses, more are tried, but only instruction-tuned
-  // chat models: the listing also offers code, vision, translation and lab
-  // models that cannot answer a decision at all.
+  // chat models: the listing also offers code, vision and lab models that cannot
+  // answer a decision at all, and a few that this account cannot reach.
   const BAD =
     /gemma|minimax|starcoder|gliner|embed|rerank|vision|ocr|whisper|parakeet|canary|riva|translate|guard|safety|pii|classif|deplot|kosmos|fuyu|esm2|molmim|diffdock|nvclip|neva|sana|nemoretriever|cosmos/i
   const PREF = [
@@ -255,11 +278,14 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
     if (result.text) {
       console.log(`model answered: ${candidate} (${kind}, ${Date.now() - started} ms, ${result.text.length} chars)`)
       // a plan must be JSON: take the object out of any fence or chatter
-      const text = kind === 'decision' || kind === 'big' ? jsonPortion(result.text) : result.text
       if (kind === 'decision' || kind === 'big') {
-        console.log(`answer head: ${text.slice(0, 180).replace(/\s+/g, ' ')}`)
+        const text = asJson(result.text)
+        console.log(`answer head: ${text ? text.slice(0, 180) : result.text.slice(0, 180)}`.replace(/\s+/g, ' '))
+        if (text) return { text, error: null, ms: Date.now() - started, model: candidate }
+        lastError = 'not json'
+        continue
       }
-      return { text, error: null, ms: Date.now() - started, model: candidate }
+      return { text: result.text, error: null, ms: Date.now() - started, model: candidate }
     }
     lastError = result.error
     if (candidate !== candidates[candidates.length - 1]) {
