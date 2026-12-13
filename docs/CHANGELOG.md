@@ -3,6 +3,18 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 (one rule edit is one rule)
+
+- `judge: a rule edit replaces one rule and cuts at a word`
+  A model sent three rules in one text, joined by "|", and the old code wrote all
+  three into the first rule and cut the line through a word. `oneRuleText` now
+  takes one line only: the piece that names the key when there are several, else
+  the first, with a leading "key:" or bullet dropped. A long line is cut at a
+  space, never through a word. A key is matched without case, an empty text
+  leaves the rule as it was, and an edit never makes a second rule with the same
+  key. Each real change writes a line to his log. Check 26 covers all of it, so
+  the suite is now 26 of 26.
+
 ## 2026-12-13 (the clock folds his log)
 
 - `mind: the clock folds the log, not only a reflection he offered`

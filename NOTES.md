@@ -70,8 +70,9 @@ about 3 units a second (a shuffle under 0.7 units stays slow).
   keeps the old value when the answer leaves it out; the live file held
   `curiosity 0.85, creativity 0.25, energy 0.15, interest 0.75, confidence 0.15,
   social 0` at 08:30 UTC.
-- **One rule edit overwrote three rules** in one text and truncated a word. A
-  rule edit should replace exactly one rule's text and nothing else.
+- **A rule edit is one rule now.** `oneRuleText` in `scripts/mind/judge.ts`
+  takes one line out of a text that holds several, matches the key without case,
+  and cuts a long line at a space, never through a word (check 26, 2026-12-13).
 - **No real 24 hour test has been run.** Three live cycles ran (3 cycles, 0
   failures, about 18 000 tokens, paintings with PNGs saved). A 24 hour run is
   still to do.

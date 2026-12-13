@@ -16,6 +16,30 @@ const push = (list: string[], text: string, cap = 8): string[] => {
 }
 
 /**
+ * One rule edit is one line. A model sometimes sends several rules in one text,
+ * joined by "|" or a newline, and the old code wrote the whole thing into the
+ * first rule and cut it through a word. This picks the piece that belongs to the
+ * key (or the first piece when none is named), drops a leading "key:" or bullet,
+ * and cuts a long line at a space, never through a word.
+ */
+export function oneRuleText(raw: unknown, key: string, max = 160): string {
+  if (typeof raw !== 'string') return ''
+  const parts = raw.split(/\s*\|\s*|\n+/).map((p) => p.trim()).filter(Boolean)
+  if (!parts.length) return ''
+  const k = key.toLowerCase()
+  let pick = parts.length > 1 ? parts.find((p) => p.toLowerCase().startsWith(`${k}:`)) ?? parts[0] : parts[0]
+  pick = pick.replace(/^[-*•]\s*/, '')
+  if (k && pick.toLowerCase().startsWith(`${k}:`)) pick = pick.slice(key.length + 1)
+  let text = pick.replace(/\s+/g, ' ').trim()
+  if (text.length > max) {
+    const head = text.slice(0, max)
+    const space = head.lastIndexOf(' ')
+    text = (space > 20 ? head.slice(0, space) : head).replace(/[\s,;:.|-]+$/, '')
+  }
+  return text
+}
+
+/**
  * Put the judgement into him. Only the things the judgement names change, and
  * only from the facts the step was given.
  */
@@ -100,10 +124,23 @@ export function applyJudgement(
   const edit = j.ruleEdit
   if (edit?.key) {
     const key = clean(edit.key, 20)
-    const text = clean(edit.text, 160)
-    const found = soul.art.rules.find((r) => r.key === key)
-    if (found && text) found.text = text
-    else if (text && soul.art.rules.length < 12) soul.art.rules.push({ key: key || `rule${soul.art.rules.length + 1}`, text })
+    const text = oneRuleText(edit.text, key)
+    const same = (k: string) => k.toLowerCase() === key.toLowerCase()
+    const found = soul.art.rules.find((r) => same(r.key))
+    if (found) {
+      // an edit replaces one rule's text and nothing else. An empty text leaves
+      // the rule as it was, and never makes a second rule with the same key.
+      if (text) {
+        if (text !== found.text) {
+          found.text = text
+          logLine(soul, `changed one drawing rule: ${found.key}`)
+        }
+      }
+    } else if (text && soul.art.rules.length < 12) {
+      const made = { key: key || `rule${soul.art.rules.length + 1}`, text }
+      soul.art.rules.push(made)
+      logLine(soul, `wrote a new drawing rule: ${made.key}`)
+    }
   }
 
   // a skill is used, then it wins or it fails, and it can be rewritten
