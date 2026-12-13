@@ -3,6 +3,26 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 (the ring over the yard)
+- `page: the brain ring, seven stages from his own steps` (728e9df, 5526726)
+  A small button at the foot of the yard opens a see-through panel over the
+  drawing. The seven stages go round a ring in order: sensing, forming purpose,
+  interpreting, thinking, evaluating, deciding, acting. The stage he is in comes
+  from the newest real event in his file; the ones he passed in this block are
+  dim; the rest are quiet. A model call newer than the last event is `thinking`.
+- `page: the values inside the ring, and the last call beside it` (5526726)
+  world time, the purpose of the block, his current intention, his energy, his
+  needs, his feelings, today (a low day in amber), the last memory he kept and
+  the last journal line. Under the ring, the model of the last decision step with
+  its tokens, its milliseconds and the time. A value that is not in his file says
+  unknown or not recorded; nothing is filled in.
+- `page: two small canvases and no animation loop` (5526726)
+  The 24 px ring in the button and the ring in the panel are drawn only when the
+  stage, a value or the open state changes; the page reads his file every 20 s.
+  The yard's own frame loop is not touched. The panel stops 128 px above the
+  bottom, so FREE ROAM, LOCK ON and OVERVIEW keep their corner and still work
+  while it is open. Closed by default: the quiet page stays quiet.
+
 ## 2026-12-13 (the pot stands in the yard)
 - `mind: the seed pot, a seventh build with soil in it` (9b4d901)
   `pot` is in `BUILDS` with its place (`house`), its verb and its words. New
