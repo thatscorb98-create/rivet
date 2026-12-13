@@ -492,9 +492,11 @@ export async function startEnclosure(): Promise<void> {
     paintClock()
     // the few small numbers. They are written only when the value changes, and
     // they cost no frame: nothing here runs in the draw loop
-    const acts = (s.plan?.acts ?? []).length
+    // acts he really did today, the lines he chose to post, and what he made
+    const day = new Date().toISOString().slice(0, 10)
+    const acts = (s.thoughtLog ?? []).filter((t) => t.from !== 'person' && String(t.at).startsWith(day)).length
     set('numActs', String(acts))
-    set('numThoughts', String((s.thoughtLog ?? []).length))
+    set('numThoughts', String((s.board ?? []).filter((l) => !noise(l.text)).length))
     set('numMade', String((s.made ?? []).length))
     galleryOf(s)
     boardDom(s)

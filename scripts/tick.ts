@@ -195,6 +195,18 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     ).padStart(2, '0')}, charge ${Math.round(state.energy * 100)}, at ${state.place}, soul ${fresh ? 'new' : 'kept'}`,
   )
 
+  // The bulletin is only what he chose to post. The worker before this one
+  // posted every act label there by itself, and those lines are still in his
+  // file: they are struck out here, once, so the list is his own words again.
+  const junk = (text: string): boolean =>
+    /("\s*[a-z_]+\s*"\s*:)/i.test(text) ||
+    /\b(ask the person|move something in the yard|put it back|take it away|paint a thing)\b/i.test(text)
+  if ((state.board ?? []).some((line) => junk(line.text ?? ''))) {
+    state.board = (state.board ?? []).filter((line) => !junk(line.text ?? ''))
+    write(state)
+    console.log(`bulletin: ${state.board.length} lines of his own are left`)
+  }
+
   let pushedAt = 0
   const checkpoint = (): void => {
     state.worker = { run: runId, at: new Date().toISOString() }
