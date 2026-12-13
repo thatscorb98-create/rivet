@@ -3,9 +3,15 @@ import type { Soul } from '../../shared/soul'
 import { logLine } from '../../shared/soul'
 import {
   OBSESSION_DAYS,
+  buildOf,
+  builtOf,
   fadeObsessions,
+  growPot,
+  isQuestion,
   liveObsessions,
+  obsessionsOf,
   pickBuild,
+  setObsessions,
   startObsession,
   wishesOf,
   type WishLive,
@@ -19,6 +25,14 @@ import {
  * interest he has been carrying for days becomes an obsession with a date on it,
  * and when that date passes it fades on its own.
  */
+
+/** The words of a request or a wish, for telling one from another. */
+const wordsOf = (text: string): string =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 
 /** One new wish, from something he asked for on his page. */
 export function newWish(state: CreatureState, text: string, why: string, now: Date, askId: string): WishLive {
@@ -37,32 +51,67 @@ export function newWish(state: CreatureState, text: string, why: string, now: Da
 }
 
 /**
- * Build what the person approved. Returns one line per thing built, for the log
+ * What the person approved, built. Returns one line per thing built, for the log
  * and for his own file. Nothing is built that was not asked for and approved.
+ *
+ * A request he made on his page that the person answered yes is a wish, whether
+ * or not he ever wrote it down as one: asking is the wish. The same words asked
+ * twice are one thing, not two.
  */
 export function buildWishes(state: CreatureState, soul: Soul, now: Date): string[] {
   const built: string[] = []
   const asks = state.requests ?? []
-  const list = wishesOf(state)
 
-  for (const wish of list) {
-    // approved: the person said yes to the request this wish came from
-    if (!wish.status || wish.status === 'wished') {
-      const ask = asks.find((a) => a.id === wish.ask)
-      if (ask?.answer === 'yes') {
-        wish.status = 'approved'
-      } else if (ask?.answer === 'no') {
-        wish.status = undefined
-        wish.done = true
-        wish.doneAt = now.toISOString()
-        wish.doneDay = state.day
-        built.push(`The person said no to "${wish.text}", so it is not built.`)
-      }
+  // 1. the answer reaches the wish that came from that request
+  for (const wish of wishesOf(state)) {
+    if (wish.status && wish.status !== 'wished') continue
+    const ask = asks.find((a) => a.id === wish.ask)
+    if (ask?.answer === 'yes') wish.status = 'approved'
+    else if (ask?.answer === 'no') {
+      wish.status = undefined
+      wish.done = true
+      wish.doneAt = now.toISOString()
+      wish.doneDay = state.day
+      built.push(`The person said no to "${wish.text}", so it is not built.`)
     }
   }
 
-  for (const wish of list) {
+  // 2. an approved request with no wish is a wish: saying yes is the approval
+  for (const ask of asks) {
+    if (ask.answer !== 'yes') continue
+    const key = wordsOf(ask.text)
+    if (!key) continue
+    const known = wishesOf(state).some((w) => wordsOf(w.text) === key)
+    if (known) continue
+    const wish = newWish(state, ask.text, 'you asked the person for it', new Date(ask.at), ask.id)
+    wish.status = 'approved'
+  }
+
+  // 3. the same words asked again are answered the way the first one was
+  for (const ask of asks) {
+    if ((ask.answer ?? 'open') !== 'open') continue
+    const key = wordsOf(ask.text)
+    const twin = asks.find(
+      (a) => a.id !== ask.id && Boolean(a.answer) && a.answer !== 'open' && wordsOf(a.text) === key,
+    )
+    if (twin?.answer) {
+      ask.answer = twin.answer
+      ask.note = 'the same thing, already answered'
+    }
+  }
+
+  // 4. build it, once per set of words
+  const seen = new Set<string>()
+  for (const wish of wishesOf(state)) {
     if (wish.status !== 'approved') continue
+    const key = wordsOf(wish.text)
+    if (seen.has(key)) {
+      wish.status = 'built'
+      wish.done = true
+      wish.note = 'the same thing, already built'
+      continue
+    }
+    seen.add(key)
     const spec = pickBuild(wish.text)
     wish.status = 'built'
     wish.build = spec.key
@@ -71,6 +120,8 @@ export function buildWishes(state: CreatureState, soul: Soul, now: Date): string
     wish.builtAt = now.toISOString()
     wish.done = false
     wish.uses = 0
+    // a pot starts empty: he plants the seed himself, and the growth is his
+    if (spec.key === 'pot') wish.pot = undefined
     state.finished = [
       ...(state.finished ?? []),
       { at: now.toISOString(), text: `built ${spec.name}, at ${spec.place} in the yard` },
@@ -79,27 +130,44 @@ export function buildWishes(state: CreatureState, soul: Soul, now: Date): string
     built.push(`You built ${spec.name}. It stands at ${spec.place}, and you can use it whenever you are there.`)
   }
 
-  state.wishes = list.slice(-20)
+  state.wishes = wishesOf(state).slice(-20)
   return built
 }
 
-/**
- * A question, not a recipe. A model sometimes writes its next steps into a
- * question, and those words are not something to be on for days.
- */
-export function isQuestion(text: string): boolean {
-  const t = text.trim()
-  if (t.includes('?')) return true
-  return /^(what|why|how|whether|if|does|do|is|are|can|could|when|where|who|which)\b/i.test(t)
+/** The pots, brought up to today. Growth is the world time that really passed. */
+export function growPots(state: CreatureState, soul: Soul, now: Date): string[] {
+  const lines: string[] = []
+  for (const wish of builtOf(state)) {
+    if (buildOf(wish.build)?.key !== 'pot' || !wish.pot) continue
+    const wasDead = wish.pot.dead
+    growPot(wish.pot, now)
+    if (wish.pot.dead && !wasDead) {
+      lines.push(`The thing you planted in the pot went dry for too long, and it has died. You can plant again.`)
+      logLine(soul, `the pot died: "${wish.pot.seed}"`)
+    }
+  }
+  return lines
 }
 
 /**
  * The long interest: fade what is done, take up what has been on his mind long
  * enough. An interest becomes an obsession when it is warm and he already has a
- * question in his own words for it.
+ * question in his own words for it. A set of steps is not a question, and is let
+ * go whatever its date says.
  */
 export function upkeepObsessions(state: CreatureState, soul: Soul, now: Date): string[] {
   const lines: string[] = []
+
+  const all = obsessionsOf(state)
+  const steps = all.filter((o) => !isQuestion(o.what))
+  if (steps.length) {
+    setObsessions(state, all.filter((o) => isQuestion(o.what)))
+    for (const gone of steps) {
+      lines.push(`Let go of "${gone.what}": it was a set of steps, not a question.`)
+      logLine(soul, `let go of a set of steps, not a question: "${gone.what}"`)
+    }
+  }
+
   for (const gone of fadeObsessions(state, now)) {
     lines.push(`The thing you were on for days has faded: "${gone.what}".`)
     logLine(soul, `let go of "${gone.what}"`)
