@@ -151,16 +151,18 @@ export function applyJudgement(
 ): void {
   const at = now.toISOString()
 
-  // the verdict goes on the block he just finished, in his own words
+  // the verdict goes on the block he just finished, in his own words. A block
+  // that stopped short stays partly done: the verdict does not make it whole.
   if (state.plan) {
-    state.plan.outcome = 'done'
+    state.plan.outcome = state.plan.partial ? 'partly' : 'done'
     state.plan.note = `${j.verdict}: ${j.look}${j.unhappy ? ` ${j.unhappy}` : ''}`.slice(0, 240)
   }
+  // his short line is what he said. The journal is his own entries, written at
+  // the desk or in prose, so the same sentence is not put in two places.
   if (j.say) {
     state.thought = j.say
     state.thoughtAt = at
   }
-  state.journal = [...(state.journal ?? []), { at, day: state.day, block: j.goal || 'a cycle', text: j.say || j.look }].slice(-24)
 
   // his character, from what happened
   for (const add of j.identity?.add ?? []) {
