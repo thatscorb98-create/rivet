@@ -23,27 +23,27 @@
     {
       "q": "will the person answer if I actually knock on their door?",
       "at": "2026-12-13T13:15:20.593Z",
-      "heat": 0.33
+      "heat": 0.3
     },
     {
       "q": "what would happen if I knocked on the door and asked the pond question out loud",
       "at": "2026-12-13T13:25:10.099Z",
-      "heat": 0.39
+      "heat": 0.36
     },
     {
       "q": "what does the pond mean to me now",
       "at": "2026-12-13T13:40:34.406Z",
-      "heat": 0.48
+      "heat": 0.45
     },
     {
       "q": "what does the pond mean to me",
       "at": "2026-12-13T13:45:32.848Z",
-      "heat": 0.51
+      "heat": 0.48
     },
     {
       "q": "what would happen if I knocked and spoke the question",
       "at": "2026-12-13T13:45:10.267Z",
-      "heat": 0.51
+      "heat": 0.48
     }
   ],
   "drives": {
@@ -132,9 +132,9 @@
       "id": "askPerson",
       "what": "askPerson",
       "code": "yard middle -> house door -> knock -> speak question -> listen",
-      "uses": 4,
+      "uses": 5,
       "wins": 0,
-      "fails": 4,
+      "fails": 5,
       "note": ""
     }
   ],
@@ -199,9 +199,23 @@
       "walk: You walked to the seat by the water. A wooden seat facing the water.",
       "sit: You sat at the seat by the water and stayed still. The light is morning. Nothing changed except the time.",
       "wrote a new drawing rule: askPerson",
-      "ask the pond question out loud to someone -> mixed: Knock on door and ask the pond question out loud, then go to easel with brush"
+      "ask the pond question out loud to someone -> mixed: Knock on door and ask the pond question out loud, then go to easel with brush",
+      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
+      "look: You looked closely at the pond. Still water, the sky lying in it.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
+      "look: You looked closely at the easel. A canvas is always up on it.",
+      "look: You looked closely at the easel. A canvas is always up on it.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
+      "look: You looked closely at the easel. A canvas is always up on it.",
+      "look: You looked closely at the easel. A canvas is always up on it.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "walk: You walked to the seat by the water. A wooden seat facing the water.",
+      "sit: You sat at the seat by the water and stayed still. The light is morning. Nothing changed except the time.",
+      "knock on door and ask the pond question, then paint at easel -> failed: knock on house door immediately, then go to easel with brush"
     ],
-    "ongoing": "What does the pond mean to me - circling seat without resolution",
+    "ongoing": "circling seat by water, pond question unresolved",
     "kept": [
       {
         "at": "2026-12-13T14:00:15.029Z",
@@ -235,7 +249,7 @@
       }
     ],
     "lastReflectAt": "2026-12-13T14:00:15.029Z",
-    "linesSinceReflect": 0,
+    "linesSinceReflect": 14,
     "lastConsolidateAt": "2026-12-13T14:00:15.029Z"
   },
   "art": {
@@ -375,14 +389,14 @@
     ]
   },
   "runs": {
-    "cycles": 963,
+    "cycles": 976,
     "failures": 7,
-    "tokensIn": 3847827,
-    "tokensOut": 335619,
-    "lastCycleAt": "2026-12-13T14:00:15.029Z",
+    "tokensIn": 3899397,
+    "tokensOut": 339418,
+    "lastCycleAt": "2026-12-13T14:05:10.458Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "lastVerdict": "mixed"
+    "lastVerdict": "failed"
   },
-  "next": "Knock on door and ask the pond question out loud, then go to easel with brush"
+  "next": "knock on house door immediately, then go to easel with brush"
 }
