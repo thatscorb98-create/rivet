@@ -1,15 +1,12 @@
 name: once-yard
 
-# One shot: fetch a patch, check it, apply it, test it, keep it. Deleted after use.
+# One shot: take a patch, check it, apply it, test it, keep it. Deleted after use.
 
 on:
   workflow_dispatch:
     inputs:
-      url:
-        description: 'where the xz+base64 patch lives'
-        required: true
-      sha:
-        description: 'sha256 of the patch file'
+      patch:
+        description: 'base64 of the xz of the patch'
         required: true
       message:
         description: 'the commit message'
@@ -26,18 +23,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: fetch and unpack
+      - name: unpack
         env:
-          URL: ${{ inputs.url }}
-          SHA: ${{ inputs.sha }}
+          PATCH: ${{ inputs.patch }}
         run: |
           set -euo pipefail
-          curl -fsSL "$URL" -o /tmp/p.b64
-          wc -c /tmp/p.b64
-          echo "$SHA  /tmp/p.b64" | sha256sum -c -
-          base64 -d /tmp/p.b64 > /tmp/p.xz
+          printf '%s' "$PATCH" | base64 -d > /tmp/p.xz
+          xz -t /tmp/p.xz
           xz -d -c /tmp/p.xz > /tmp/yard.patch
           wc -l /tmp/yard.patch
+          head -3 /tmp/yard.patch
       - name: apply
         run: git apply --whitespace=nowarn --verbose /tmp/yard.patch
       - run: npm ci
