@@ -4,6 +4,12 @@ Progress notes, newest first. The short version of how this was built.
 
 ## Which models answer, 2026-12-13
 
+- **Two jobs, two chains (same night):** plans go to `poolside/laguna-xs-2.1`
+  first (1.8 to 2.1 s on a real tick), then `thinkingmachines/inkling-2-mini`,
+  then `z-ai/glm-5.3-flash`, then `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`.
+  The words - the thought card, the line out loud, the caption - are their own
+  call: `z-ai/glm-5.3-flash` first, then the nano-omni spare. Pictures go to
+  `nvidia/nemotron-3.5-super-vl-120b-a12b`, which is in no plan chain.
 - **Live on Corbin's key today, in this order:** `z-ai/glm-5.3-flash`,
   `thinkingmachines/inkling-2-mini`, `poolside/laguna-xs-2.1`. These are the
   hard-coded defaults in `scripts/mind/model.ts`; no repo variable is needed.
