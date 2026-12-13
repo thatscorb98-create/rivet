@@ -31,9 +31,38 @@ export const MODELS_URL = ENDPOINT.replace(/\/chat\/completions\/?$/, '/models')
 
 /**
  * Short on purpose. A block is five minutes and the person is watching: it is
- * better to carry on with the block he has than to wait on a slow answer.
+ * better to carry on with the block he has than to wait on a slow answer. A
+ * plan is the one call that gets more room, because a thinking model needs it
+ * and the tick runs on its own, with no one waiting on the page.
  */
 const TIMEOUT_MS = 20_000
+const PLAN_TIMEOUT_MS = 45_000
+
+/**
+ * A model may wrap its JSON in a fence or in a sentence. Take the object out.
+ * Only a real object is returned, so the caller still decides what counts.
+ */
+function jsonPortion(text: string): string {
+  const trimmed = text.trim()
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) return trimmed
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i)
+  const body = (fenced ? fenced[1] : trimmed).trim()
+  const start = body.indexOf('{')
+  if (start < 0) return body
+  let depth = 0
+  let inString = false
+  for (let i = start; i < body.length; i++) {
+    const ch = body[i]
+    if (ch === '"' && body[i - 1] !== '\\') inString = !inString
+    if (inString) continue
+    if (ch === '{') depth++
+    if (ch === '}') {
+      depth--
+      if (depth === 0) return body.slice(start, i + 1)
+    }
+  }
+  return body.slice(start)
+}
 
 type Kind = 'decision' | 'reply' | 'draw' | 'big'
 
@@ -105,7 +134,7 @@ async function callModel(
           Authorization: `Bearer ${key}`,
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(kind === 'decision' ? PLAN_TIMEOUT_MS : TIMEOUT_MS),
       })
 
       if (!res.ok) {
@@ -147,11 +176,13 @@ async function callModel(
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err)
       console.log(`::warning::${model} call failed: ${reason}`)
-      if (attempt === 1) {
+      // a slow model stays slow. Do not spend another minute on it.
+      const timedOut = /abort|timeout|timed out/i.test(reason)
+      if (attempt === 1 && !timedOut) {
         await wait(2000)
         continue
       }
-      return { text: null, error: reason.slice(0, 120) }
+      return { text: null, error: timedOut ? 'too slow' : reason.slice(0, 120) }
     }
   }
 
@@ -223,7 +254,12 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
     const result = await callModel(key, candidate, system, user, kind === 'big' ? 'decision' : kind)
     if (result.text) {
       console.log(`model answered: ${candidate} (${kind}, ${Date.now() - started} ms, ${result.text.length} chars)`)
-      return { text: result.text, error: null, ms: Date.now() - started, model: candidate }
+      // a plan must be JSON: take the object out of any fence or chatter
+      const text = kind === 'decision' || kind === 'big' ? jsonPortion(result.text) : result.text
+      if (kind === 'decision' || kind === 'big') {
+        console.log(`answer head: ${text.slice(0, 180).replace(/\s+/g, ' ')}`)
+      }
+      return { text, error: null, ms: Date.now() - started, model: candidate }
     }
     lastError = result.error
     if (candidate !== candidates[candidates.length - 1]) {
