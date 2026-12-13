@@ -12,6 +12,10 @@ export type Robot = {
   /** where the thought bubble points */
   headWorld: (out: THREE.Vector3) => THREE.Vector3
   setState: (state: CreatureState) => void
+  /** true while he is doing a thing with his hands, not resting */
+  setWorking: (on: boolean) => void
+  /** the tool he is holding, by the words of his act. '' for empty hands */
+  setTool: (name: string) => void
   /**
    * target: where to walk. face: where he stands and looks when he stops, from
    * his own work. viewer: the angle to the person, only for a short glance, or
@@ -175,6 +179,70 @@ export function makeRobot(): Robot {
     arms.push(arm)
   }
 
+  // the tool in his hand. One small shape, chosen by the words of the act, so
+  // a tool appears when he needs it and is put down when he stops.
+  const toolSteel = new THREE.MeshStandardMaterial({ color: 0x7b8288, metalness: 0.72, roughness: 0.42 })
+  const toolWood = new THREE.MeshStandardMaterial({ color: 0x6b5844, roughness: 0.92 })
+  const toolHold = new THREE.Group()
+  toolHold.position.set(0, -0.31, 0.03)
+  arms[1].add(toolHold)
+  let toolKey = ''
+
+  const toolShape = (name: string): THREE.Object3D | null => {
+    const k = name.toLowerCase()
+    if (!k || k === 'none' || k === 'hands') return null
+    if (k.includes('driver') || k.includes('screw') || k.includes('wrench') || k.includes('spanner')) {
+      const g = new THREE.Group()
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.021, 0.085, 8), toolWood)
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.006, 0.11, 6), toolSteel)
+      shaft.position.y = -0.095
+      g.add(handle, shaft)
+      return g
+    }
+    if (k.includes('hammer') || k.includes('mallet')) {
+      const g = new THREE.Group()
+      const haft = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.26, 6), toolWood)
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.045, 0.045), toolSteel)
+      head.position.y = -0.12
+      g.add(haft, head)
+      return g
+    }
+    if (k.includes('brush') || k.includes('pen') || k.includes('pencil')) {
+      const g = new THREE.Group()
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.2, 6), toolWood)
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.035, 6), toolSteel)
+      tip.position.y = -0.11
+      g.add(stick, tip)
+      return g
+    }
+    if (k.includes('bar') || k.includes('pole') || k.includes('crow')) {
+      return new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.3, 6), toolSteel)
+    }
+    if (k.includes('stone') || k.includes('slab') || k.includes('block')) {
+      return new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.075, 0.085), toolWood)
+    }
+    // anything else is a small bundle in his hand, not a made-up gadget
+    return new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.07, 0.05), toolWood)
+  }
+
+  const setTool = (name: string): void => {
+    const key = (name || '').trim().toLowerCase()
+    if (key === toolKey) return
+    toolKey = key
+    for (const child of [...toolHold.children]) {
+      toolHold.remove(child)
+      child.traverse((part) => {
+        const mesh = part as THREE.Mesh
+        if (mesh.isMesh) mesh.geometry.dispose()
+      })
+    }
+    const shape = toolShape(key)
+    if (shape) {
+      shape.rotation.x = 0.4
+      toolHold.add(shape)
+    }
+  }
+
   // the wardrobe. One at a time, as chosen.
   const clothes: Record<GarmentKey, THREE.Group> = {
     none: new THREE.Group(),
@@ -258,6 +326,12 @@ export function makeRobot(): Robot {
   let wearing: GarmentKey = 'scarf'
   let sleeping = false
   let breathing = 0
+  let working = false
+  let work = 0
+
+  const setWorking = (on: boolean) => {
+    working = on
+  }
 
   const setState = (state: CreatureState) => {
     mood = state.mood
@@ -300,12 +374,13 @@ export function makeRobot(): Robot {
     while (diff < -Math.PI) diff += Math.PI * 2
     group.rotation.y += diff * (1 - Math.exp(-7 * step))
 
-    // breathe, slouch, settle
+    // breathe, slouch, settle. At work he leans in a little
+    work = damp(work, working && !sleeping ? 1 : 0, 2.6, step)
     breathing += step * (1.05 - asleep * 0.45)
     const breath = Math.sin(breathing * Math.PI * 2 * 0.32)
-    body.position.y = -0.02 - (1 - energy) * 0.012 - asleep * 0.09
+    body.position.y = -0.02 - (1 - energy) * 0.012 - asleep * 0.09 - work * 0.012
     body.scale.set(1 + breath * 0.006, 1 + breath * 0.014, 1 + breath * 0.006)
-    body.rotation.x = 0.03 + (1 - mood) * 0.05 + asleep * 0.05
+    body.rotation.x = 0.03 + (1 - mood) * 0.05 + asleep * 0.05 + work * 0.07
     body.rotation.z = Math.sin(t * 0.5) * 0.008
 
     // legs
@@ -316,9 +391,13 @@ export function makeRobot(): Robot {
     legR.position.y = 0.235 + Math.max(0, -swing) * 0.02
     shadow.scale.setScalar(1 + (moving ? Math.abs(Math.sin(walkPhase)) * 0.06 : 0))
 
-    // arms sway a little, more when walking
-    arms[0].rotation.x = 0.1 + swing * 0.45 + asleep * 0.2
-    arms[1].rotation.x = 0.1 - swing * 0.45 + asleep * 0.2
+    // arms sway a little, more when walking. At work they keep a slow beat,
+    // one hand leading, the way a person works at a bench
+    const beat = Math.sin(breathing * Math.PI * 2 * 0.52)
+    arms[0].rotation.x = 0.1 + swing * 0.45 + asleep * 0.2 + work * (-0.5 + beat * 0.3)
+    arms[1].rotation.x = 0.1 - swing * 0.45 + asleep * 0.2 + work * (-0.26 - beat * 0.24)
+    arms[0].rotation.z = work * 0.06
+    arms[1].rotation.z = -work * 0.06
 
     // look around
     lookIn -= step
@@ -374,5 +453,5 @@ export function makeRobot(): Robot {
     return out.setFromMatrixPosition(head.matrixWorld).add(new THREE.Vector3(0, 0.3, 0))
   }
 
-  return { group, headWorld, setState, update }
+  return { group, headWorld, setState, setWorking, setTool, update }
 }

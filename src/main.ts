@@ -1,6 +1,16 @@
 import './style.css'
 import * as THREE from 'three'
-import { NEEDS, NEED_LABELS, WARDROBE, type CreatureState, type Need } from '../shared/types'
+import {
+  FEELINGS,
+  FEELING_LABELS,
+  FEELING_TINT,
+  NEEDS,
+  WARDROBE,
+  type BlockAct,
+  type CreatureState,
+  type Drawing,
+  type Feeling,
+} from '../shared/types'
 import { REPAIRS } from '../shared/house'
 import { PLACES } from '../scripts/mind/manifest'
 import { makeWorld } from './world'
@@ -40,8 +50,18 @@ const el = {
   doing: $('doing'),
   planLeft: $('plan-left'),
   planGoal: $('plan-goal'),
-  planSteps: $('plan-steps'),
+  planActs: $('act-list'),
   planNote: $('plan-note'),
+  projectLine: $('project-line'),
+  now: $('now'),
+  thoughtCard: $<HTMLButtonElement>('thought-card'),
+  thoughtText: $('thought-text'),
+  thoughtAge: $('thought-age'),
+  tapCard: $('tap-card'),
+  tapTitle: $('tap-title'),
+  tapDid: $('tap-did'),
+  tapNow: $('tap-now'),
+  tapClose: $<HTMLButtonElement>('tap-close'),
   bubble: $('bubble'),
   bubbleText: $('bubble-text'),
   needs: $('needs'),
@@ -63,7 +83,7 @@ const el = {
   composer: $<HTMLFormElement>('composer'),
   message: $<HTMLInputElement>('message'),
   send: $<HTMLButtonElement>('send'),
-  wake: $<HTMLButtonElement>('wake'),
+  reset: $<HTMLButtonElement>('reset'),
   wakeLine: $('wake-line'),
   metaLine: $('meta-line'),
   sinceLabel: $('since-label'),
@@ -154,13 +174,22 @@ const capital = (s: string): string => (s ? s[0].toUpperCase() + s.slice(1) : s)
 const asLine = (s: string): string => (s ? s[0].toLowerCase() + s.slice(1) : s)
 const pct = (n: number): string => `${Math.round(Math.min(1, Math.max(0, n)) * 100)}%`
 
-/** A colour for each want, so the bars read apart at a glance. */
-const CHIP_TINT: Record<Need, string> = {
-  rest: '#9b8cf0',
-  curiosity: '#e8a765',
-  company: '#e08a9b',
-  making: '#7fc79a',
-  quiet: '#8fb7d6',
+const clamp01 = (n: number): number => Math.min(1, Math.max(0, Number.isFinite(n) ? n : 0))
+
+/**
+ * The five feelings, from the file. An older file only has mood and the needs,
+ * so they are read into the same five, and nothing is invented on the page.
+ */
+function feelingsOf(s: CreatureState): Record<Feeling, number> {
+  if (s.feelings) return s.feelings
+  const needs = s.needs ?? seed.needs
+  return {
+    fullness: clamp01((s.mood ?? 0.5) * 0.6 + 0.25),
+    energy: clamp01(s.energy ?? 0.5),
+    wonder: clamp01(0.35 + (1 - (needs.curiosity ?? 0.5)) * 0.55),
+    joy: clamp01(s.mood ?? 0.5),
+    calm: clamp01(0.3 + (1 - (needs.quiet ?? 0.4)) * 0.6),
+  }
 }
 
 const garmentName = (key: string): string => WARDROBE.find((g) => g.key === key)?.name ?? 'nothing'
@@ -213,6 +242,9 @@ function render(): void {
   renderPlan()
   renderWorld()
   renderCheckIn()
+  renderNow()
+  renderThought()
+  void syncPicture()
 
   // the thought, or the truth that there is none
   const line = s.sleeping ? 'asleep' : s.resting ? 'resting' : s.thought.trim()
@@ -228,14 +260,15 @@ function render(): void {
   seenLetters = state.letters.length
 }
 
-/** The block of ten minutes: what it is for, its steps, and how long is left. */
+/** The block of five minutes: the big project, the goal, the acts, the clock. */
 function renderPlan(): void {
   const plan = state.plan
   const review = state.lastReview
+  renderProject()
 
   if (!plan) {
     el.planGoal.textContent = 'no block yet'
-    el.planSteps.replaceChildren()
+    el.planActs.replaceChildren()
     el.planNote.hidden = true
     el.planLeft.textContent = 'waiting'
     el.planLeft.classList.add('over')
@@ -244,12 +277,26 @@ function renderPlan(): void {
   }
 
   el.planGoal.textContent = plan.goal
-  el.planSteps.replaceChildren(
-    ...plan.steps.map((text, i) => {
-      const step = document.createElement('span')
-      step.textContent = text
-      if (plan.outcome === 'running' && i === plan.step) step.className = 'on'
-      return step
+
+  // the ordered acts of the block. Three at most, and the running one always
+  // shows, so the card does not grow on a small phone.
+  const acts: BlockAct[] = plan.acts?.length
+    ? plan.acts
+    : plan.steps.map((text) => ({ at: '', do: text, secs: 0 }))
+  const running = runningAct()
+  const at = running?.index ?? Math.min(plan.step, Math.max(0, acts.length - 1))
+  const start = Math.max(0, Math.min(at - 1, Math.max(0, acts.length - 3)))
+  el.planActs.replaceChildren(
+    ...acts.slice(start, start + 3).map((item, i) => {
+      const index = start + i
+      const li = document.createElement('li')
+      if (plan.outcome === 'running' && index === at) li.className = 'on'
+      else if (plan.outcome === 'running' && index < at) li.className = 'past'
+      const span = document.createElement('span')
+      const tool = item.tool ? `${item.tool} · ` : ''
+      span.textContent = `${tool}${item.do}`
+      li.append(span)
+      return li
     }),
   )
 
@@ -477,39 +524,133 @@ function renderCheckIn(): void {
   )
 }
 
-/** Charge, mood and the two loudest wants, in plain words with their numbers. */
+/**
+ * The five feelings, always on screen, each in its own colour. This is the
+ * story of his day, so it goes first, before the work.
+ */
 function renderChips(): void {
-  const s = state
-  const loudest = [...NEEDS].sort((a, b) => s.needs[b] - s.needs[a]).slice(0, 2)
-  const chips = [
-    { name: 'charge', value: s.energy, tint: '#e8a765' },
-    { name: 'mood', value: s.mood, tint: '#7fc79a' },
-    ...loudest.map((n) => ({ name: NEED_LABELS[n], value: s.needs[n], tint: CHIP_TINT[n] })),
-  ]
+  const values = feelingsOf(state)
+  const wrap = FEELINGS.map((key) => ({ key, value: clamp01(values[key] ?? 0) }))
 
   el.chips.replaceChildren(
-    ...chips.map((c) => {
-      const wrap = document.createElement('div')
-      wrap.className = 'chip'
+    ...wrap.map((c) => {
+      const box = document.createElement('div')
+      box.className = 'chip'
       const top = document.createElement('div')
       top.className = 'chip-top'
       const name = document.createElement('span')
       name.className = 'chip-name'
-      name.textContent = c.name
+      name.textContent = FEELING_LABELS[c.key]
       const value = document.createElement('span')
       value.className = 'chip-value'
-      value.textContent = String(Math.round(Math.min(1, Math.max(0, c.value)) * 100))
+      value.textContent = String(Math.round(c.value * 100))
       top.append(name, value)
       const bar = document.createElement('div')
       bar.className = 'chip-bar'
       const fill = document.createElement('i')
-      fill.style.setProperty('--chip', c.tint)
+      fill.style.setProperty('--chip', FEELING_TINT[c.key])
       fill.style.width = pct(c.value)
       bar.append(fill)
-      wrap.append(top, bar)
-      return wrap
+      box.append(top, bar)
+      return box
     }),
   )
+}
+
+/* ------------------------------------------------------- the five minutes */
+
+type Running = { act: BlockAct; index: number; p: number }
+
+/** The act of the block whose time is running now. Null when there is none. */
+function runningAct(): Running | null {
+  const plan = state.plan
+  const acts = plan?.acts
+  if (!plan || !acts?.length) return null
+  const len = (a: BlockAct): number => Math.max(5, Math.round(a.secs || 0))
+  let left = (Date.now() - Date.parse(plan.startedAt)) / 1000
+  if (!Number.isFinite(left) || left < 0) left = 0
+  for (let i = 0; i < acts.length; i++) {
+    const secs = len(acts[i])
+    if (left < secs) return { act: acts[i], index: i, p: left / secs }
+    left -= secs
+  }
+  const last = acts.length - 1
+  return { act: acts[last], index: last, p: 1 }
+}
+
+/** How each place reads after "Rivet is": in the workshop, on the porch. */
+const PLACE_WHERE: Record<string, string> = {
+  yard: 'in the middle of the yard',
+  porch: 'on the porch',
+  kitchen: 'in the kitchen',
+  workshop: 'in the workshop',
+  bunk: 'in the bunk room',
+  eastside: 'on the east side of the house',
+  lamp: 'at the lamp post',
+  pool: 'at the tide pool',
+  bench: 'at the bench',
+  rail: 'at the rail',
+  mirror: 'at the mirror',
+}
+
+const whereIs = (key: string): string => PLACE_WHERE[key] ?? `at ${placeName(key)}`
+
+/** One plain line at the foot of the view: where he is, and what he is doing. */
+const nowRest = document.createElement('span')
+let nowName: HTMLElement | null = null
+let nowText = ''
+
+function renderNow(): void {
+  if (!nowName) {
+    nowName = document.createElement('b')
+    nowName.textContent = 'Rivet'
+    el.now.replaceChildren(nowName, document.createTextNode(' '), nowRest)
+  }
+  const running = runningAct()
+  const doing = running ? running.act.do : state.activity
+  // the act knows where he is going; the file is a tick behind while he walks
+  const place = (running?.act.at || state.place) ?? 'yard'
+  // his own activity often names the place already; do not say it twice
+  const bare = placeName(place).replace(/^the /, '')
+  const saysPlace = Boolean(doing) && asLine(doing).toLowerCase().includes(bare.toLowerCase())
+  const line = state.sleeping
+    ? `is asleep in the bunk room`
+    : doing && !saysPlace
+      ? `is ${whereIs(place)}, ${asLine(doing)}`
+      : `is ${whereIs(place)}`
+  if (line === nowText) return
+  nowText = line
+  nowRest.textContent = line
+}
+
+/** His latest line, with how long ago he said it. Tap it for his feed. */
+function renderThought(): void {
+  const posts = state.thoughts ?? []
+  const last = posts.length ? posts[posts.length - 1] : null
+  const line = last?.text || state.thought.trim()
+  if (!line) {
+    el.thoughtCard.hidden = true
+    return
+  }
+  const at = last?.at ?? state.thoughtAt ?? state.lastTick
+  el.thoughtCard.hidden = false
+  el.thoughtText.textContent = line
+  el.thoughtAge.textContent = at ? timeAgo(at) : 'now'
+}
+
+/** The big thing he is making, with its progress, above the block. */
+function renderProject(): void {
+  const project = state.project
+  if (!project || !project.steps?.length) {
+    el.projectLine.hidden = true
+    return
+  }
+  const total = project.steps.length
+  const done = project.steps.filter((s) => s.done).length
+  const count = document.createElement('b')
+  count.textContent = `${done} of ${total} ${project.unit || 'done'}`
+  el.projectLine.replaceChildren(document.createTextNode(`${project.name} · `), count)
+  el.projectLine.hidden = false
 }
 
 /** A countdown that breathes: it moves every second, and waits when it runs out. */
@@ -532,6 +673,7 @@ function countDown(): void {
   const total = Math.ceil(left / 1000)
   el.planLeft.textContent = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')} left`
   el.planLeft.classList.remove('over')
+  renderNow()
 }
 
 /** Read the one file. Nothing is drawn from anywhere else. */
@@ -569,7 +711,7 @@ async function load(): Promise<void> {
     writeSeen(Date.now())
     const stale = Date.now() - Date.parse(state.lastTick) > 11 * 60 * 1000
     if (stale && !waking && !githubKey())
-      setWakeLine('he has been still a while. paste the key once and this page asks for a tick for you.')
+      setWakeLine('he has been still a while. paste the key once and this page asks for his next five minutes for you.')
   }
 
   // he lives on his own. This is only a safety net for a late or dropped job.
@@ -634,7 +776,7 @@ function keyFromAddress(): boolean {
   return true
 }
 
-if (keyFromAddress()) toast('Key kept on this phone. Wake works from here now.')
+if (keyFromAddress()) toast('Key kept on this phone. Starting him again works from here now.')
 
 /** The answer to one request: it went out, or the exact reason it did not. */
 type Sent = { ok: boolean; why: string; via: 'dispatch' | 'issue' | 'none'; status: number }
@@ -665,7 +807,7 @@ async function call(url: string, init: RequestInit): Promise<{ ok: boolean; why:
     const slow = error instanceof Error && error.name === 'AbortError'
     return {
       ok: false,
-      why: slow ? 'GitHub did not answer in 20 seconds.' : 'No signal. The wake did not go out.',
+      why: slow ? 'GitHub did not answer in 20 seconds.' : 'No signal. The request did not go out.',
       status: 0,
     }
   } finally {
@@ -706,7 +848,7 @@ async function wakeByIssue(): Promise<Sent> {
       Authorization: `Bearer ${key}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ title: 'tick', body: 'wake him now, from the page' }),
+    body: JSON.stringify({ title: 'tick', body: 'start his five minutes again, from the page' }),
   })
   if (out.ok) return { ok: true, why: '', via: 'issue', status: out.status }
   return { ok: false, why: `An issue did not work either. ${out.why}`, via: 'none', status: out.status }
@@ -716,8 +858,8 @@ async function wakeByIssue(): Promise<Sent> {
 
 let wakeLineTimer = 0
 
-/** One plain line on the card: what the wake is doing, or why it stopped. */
-function setWakeLine(text: string, bad = false): void {
+/** One plain line on the card: what is happening, or why it stopped. */
+function setWakeLine(text: string, bad = false, hold = 30_000): void {
   el.wakeLine.textContent = text
   el.wakeLine.hidden = !text
   el.wakeLine.classList.toggle('bad', bad && Boolean(text))
@@ -727,17 +869,17 @@ function setWakeLine(text: string, bad = false): void {
     const keep = text
     wakeLineTimer = window.setTimeout(() => {
       if (el.wakeLine.textContent === keep) setWakeLine('')
-    }, 30_000)
+    }, hold)
   }
 }
 
 function setWaking(on: boolean): void {
   waking = on
-  el.wake.disabled = on
-  el.wake.textContent = on ? 'asking…' : 'nudge him now'
+  el.reset.disabled = on
+  el.reset.textContent = on ? 'asking…' : 'start these 5 minutes again'
   el.mark.classList.toggle('waking', on)
   if (on) {
-    el.planLeft.textContent = 'waking'
+    el.planLeft.textContent = 'asking'
     el.planLeft.classList.remove('over')
   } else {
     renderPlan()
@@ -756,17 +898,18 @@ async function waitForChange(done: () => boolean, ms: number): Promise<boolean> 
 }
 
 /**
- * One tap: send the wake, wait for the tick, and say what happened on the card.
- * A failure is never silent. Either he wakes, or the reason is in plain words.
+ * One tap: throw away the rest of the block and ask the AI for a fresh five
+ * minutes. The person says nothing about what; he decides. A failure is never
+ * silent: either a new block lands, or the reason is in plain words.
  */
-async function wakeNow(): Promise<void> {
+async function resetBlock(): Promise<void> {
   if (waking) return
   setWaking(true)
-  setWakeLine('asking GitHub for one tick…')
+  setWakeLine('asking for a different five minutes…', false, 60_000)
   const fromTicks = state.ticks
-  const fromAt = state.lastTick
+  const fromStart = state.plan?.startedAt ?? ''
 
-  let sent = await dispatch('tick.yml')
+  let sent = await dispatch('tick.yml', { reset: '1' })
   if (!sent.ok && (sent.status === 403 || sent.status === 404)) {
     // the key cannot start a run, but it may still open an issue, which does
     // the same work through the workflow's second trigger
@@ -779,21 +922,19 @@ async function wakeNow(): Promise<void> {
   if (!sent.ok) {
     setWaking(false)
     setWakeLine(sent.why, true)
-    toast('The wake did not go out. The reason is on the card.')
     return
   }
 
-  setWakeLine('a tick was asked for. it lands in a minute or two.')
   const fresh = await waitForChange(
-    () => state.ticks !== fromTicks || state.lastTick !== fromAt,
-    240_000,
+    () => state.ticks !== fromTicks || (state.plan?.startedAt ?? '') !== fromStart,
+    150_000,
   )
   setWaking(false)
-  if (fresh) {
-    setWakeLine(`He woke · ${clockWords(state.hour)} · ${asLine(state.activity || 'nothing recorded')}`)
-    toast('New tick on the card.')
+  if (fresh && state.plan) {
+    setWakeLine(`he started again · ${state.plan.goal}`, false, 9_000)
+    renderPlan()
   } else {
-    setWakeLine('A tick was asked for, but none has landed yet. Nudge him again in a minute.', true)
+    setWakeLine('he is still on the same five minutes. the new block lands when GitHub picks it up.', true)
   }
 }
 
@@ -816,13 +957,13 @@ async function autoWake(): Promise<void> {
   if (Date.now() - autoAt < 10 * 60 * 1000) return
   autoAt = Date.now()
   autoBusy = true
-  setWakeLine('he has been still. the page is asking GitHub for a tick…')
+  setWakeLine('he has been still a while. asking GitHub for his next five minutes…')
 
   const fromTicks = state.ticks
   const fromAt = state.lastTick
   const sent = await dispatch('tick.yml')
   if (!sent.ok) {
-    setWakeLine(`the page could not ask for a tick. ${sent.why}`, true)
+    setWakeLine(`the page could not ask for his next five minutes. ${sent.why}`, true)
     autoBusy = false
     return
   }
@@ -833,20 +974,20 @@ async function autoWake(): Promise<void> {
   autoBusy = false
   setWakeLine(
     fresh
-      ? `He woke · ${clockWords(state.hour)} · ${asLine(state.activity || 'nothing recorded')}`
-      : 'a tick was asked for. this page shows it when it lands.',
+      ? `he is back · ${clockWords(state.hour)} · ${asLine(state.activity || 'nothing recorded')}`
+      : 'asked. this page shows the new five minutes when they land.',
     !fresh,
   )
 }
 
-el.wake.addEventListener('click', () => {
+el.reset.addEventListener('click', () => {
   if (waking) return
   if (!githubKey()) {
-    setWakeLine('a nudge needs the key once. Paste it below. It stays on this phone.', true)
-    openSheet('A nudge needs the key once. After that he moves from this page, with no GitHub page.')
+    setWakeLine('starting again needs the key once. Paste it below. It stays on this phone.', true)
+    openSheet('Starting his five minutes again needs the key once. After that it works from this page.')
     return
   }
-  void wakeNow()
+  void resetBlock()
 })
 
 /* ------------------------------------------------------------- the message */
@@ -897,14 +1038,14 @@ el.keyForm.addEventListener('submit', (event) => {
     pendingSay = ''
     void say(text)
   } else if (!waking) {
-    void wakeNow()
+    void resetBlock()
   }
 })
 
 el.sheetClose.addEventListener('click', closeSheet)
 el.keyForget.addEventListener('click', () => {
   keepKey('')
-  el.keyError.textContent = 'Key forgotten. Wake will ask for one again.'
+  el.keyError.textContent = 'Key forgotten. It will ask for one again.'
 })
 
 /* ------------------------------------------------------------- the camera */
@@ -924,6 +1065,68 @@ el.home.addEventListener('click', () => {
   el.lock.setAttribute('aria-pressed', 'false')
   el.lock.classList.remove('on')
 })
+
+/* --------------------------------------------------- a tap on his world */
+
+/** The world adds tapAt and setPicture. Read them loosely, so a build never
+ * depends on the other half landing first. */
+const worldTap = (
+  world as unknown as { tapAt?: (x: number, y: number) => { place: string; label: string } | null }
+).tapAt
+type PictureSetter = (drawing: Drawing | null) => void
+const worldPicture = (world as unknown as { setPicture?: PictureSetter }).setPicture
+
+/** One plain answer to a tap: what it is, what he did there, what he does now. */
+function showTap(place: string, label: string): void {
+  const log = state.places?.[place]
+  const running = runningAct()
+  el.tapTitle.textContent = label || placeName(place)
+  el.tapDid.textContent = log
+    ? `he was here ${timeAgo(log.lastAt)}: ${asLine(log.lastText)}`
+    : 'nothing recorded here yet'
+  const here = state.place === place
+  const nowLine = here && running ? `now: ${asLine(running.act.do)}` : here ? `now: ${asLine(state.activity || 'here')}` : ''
+  el.tapNow.textContent = nowLine
+  el.tapNow.hidden = !nowLine
+  el.tapCard.hidden = false
+}
+
+let press: { x: number; y: number; at: number } | null = null
+canvas.addEventListener('pointerdown', (event) => {
+  press = { x: event.clientX, y: event.clientY, at: Date.now() }
+})
+canvas.addEventListener('pointerup', (event) => {
+  const start = press
+  press = null
+  if (!start || !worldTap) return
+  // a drag is the camera, not a question
+  if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) return
+  if (Date.now() - start.at > 800) return
+  const hit = worldTap.call(world, event.clientX, event.clientY)
+  if (!hit) {
+    el.tapCard.hidden = true
+    return
+  }
+  showTap(hit.place, hit.label)
+})
+el.tapClose.addEventListener('click', () => {
+  el.tapCard.hidden = true
+})
+
+/* ------------------------------------------- the picture on his wall */
+
+let pictureId = ''
+
+/** His latest picture, hung where he works. One load per picture. */
+async function syncPicture(): Promise<void> {
+  const id = state.picture ?? ''
+  if (!id || id === pictureId || !worldPicture) return
+  pictureId = id
+  const drawing = await feed.picture(id)
+  if (drawing) worldPicture.call(world, drawing)
+}
+
+el.thoughtCard.addEventListener('click', () => feed.open())
 
 /* --------------------------------------------------------------- his feed */
 
@@ -959,7 +1162,9 @@ function placeBubble(): void {
   const half = w / 2 + 12
   // the box is drawn above its anchor, so the anchor has to clear the header
   const x = Math.min(window.innerWidth - half, Math.max(half, px))
-  const y = Math.min(viewH - 120, Math.max(96 + h, py - 10))
+  // his small card holds the top left, so the bubble never climbs into it
+  const floor = el.thoughtCard.hidden ? 96 : 224
+  const y = Math.min(viewH - 120, Math.max(floor + h, py - 10))
   el.bubble.style.left = `${x}px`
   el.bubble.style.top = `${y}px`
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import type { CreatureState } from '../shared/types'
+import type { CreatureState, Drawing, PaletteKey, Weather } from '../shared/types'
 import { REPAIRS } from '../shared/house'
 import { PLACES, placeOf } from '../scripts/mind/manifest'
 import { makeRobot, type Robot } from './robot'
@@ -89,6 +89,44 @@ const std = (color: number, opts: THREE.MeshStandardMaterialParameters = {}) =>
 const box = (w: number, h: number, d: number, mat: THREE.Material) =>
   new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat)
 
+/** The ten colours his pictures may use. The feed uses the same names. */
+const PICTURE_INK: Record<PaletteKey, string> = {
+  wall: '#8f948c',
+  wood: '#8a6a4a',
+  dark: '#2b2f31',
+  iron: '#5b6167',
+  glow: '#e8a765',
+  plant: '#5d7d5c',
+  cloth: '#b9ab90',
+  sky: '#2c3f4a',
+  sea: '#1d3d46',
+  paper: '#e7e0d2',
+}
+
+/** Colours reused every frame, so the loop never makes a new one. */
+const SKY = {
+  topNight: new THREE.Color(0x070d12),
+  topDay: new THREE.Color(0x273a44),
+  horizonNight: new THREE.Color(0x15232c),
+  horizonDay: new THREE.Color(0x62777c),
+  dusk: new THREE.Color(0x7a5a45),
+  cloud: new THREE.Color(0x475157),
+  mist: new THREE.Color(0x69736f),
+  storm: new THREE.Color(0x1a2125),
+}
+const scratch = { top: new THREE.Color(), horizon: new THREE.Color(), haze: new THREE.Color() }
+
+/** What each kind of weather does to the air. */
+const WEATHER_AIR: Record<Weather, { fog: number; rain: number; haze: number; hazeAmt: number }> = {
+  clear: { fog: 0.021, rain: 0, haze: 0, hazeAmt: 0 },
+  cloud: { fog: 0.029, rain: 0, haze: 0, hazeAmt: 0.4 },
+  mist: { fog: 0.085, rain: 0, haze: 0, hazeAmt: 0.8 },
+  rain: { fog: 0.042, rain: 0.55, haze: 0, hazeAmt: 0.34 },
+  storm: { fog: 0.058, rain: 1, haze: 0, hazeAmt: 0.62 },
+}
+
+export type Tap = { place: string; label: string }
+
 export type World = {
   robot: Robot
   camera: THREE.PerspectiveCamera
@@ -102,6 +140,13 @@ export type World = {
   isLocked: () => boolean
   /** put the camera back where it started */
   reset: () => void
+  /**
+   * What the person put a finger on, as a place. `label` is a short plain
+   * phrase: 'the workshop, inside the house'. null when the tap missed.
+   */
+  tapAt: (clientX: number, clientY: number) => Tap | null
+  /** hang his latest picture on the workshop wall, or take it down */
+  setPicture: (drawing: Drawing | null) => void
   dispose: () => void
 }
 
@@ -229,6 +274,35 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
   water.position.y = -0.62
   scene.add(water)
 
+  /** everything a finger may land on: the ground, the house and what he built */
+  const pickables: THREE.Object3D[] = []
+
+  // rain: short lines that fall and are put back at the top. One geometry.
+  const RAIN_COUNT = 280
+  const rainPos = new Float32Array(RAIN_COUNT * 6)
+  const rainGeo = new THREE.BufferGeometry()
+  const rainAttr = new THREE.BufferAttribute(rainPos, 3)
+  rainAttr.setUsage(THREE.DynamicDrawUsage)
+  rainGeo.setAttribute('position', rainAttr)
+  const rainMat = new THREE.LineBasicMaterial({
+    color: 0xa8bfc6,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    fog: false,
+  })
+  const rain = new THREE.LineSegments(rainGeo, rainMat)
+  rain.frustumCulled = false
+  rain.visible = false
+  scene.add(rain)
+  const rainDrop = new Float32Array(RAIN_COUNT * 3)
+  for (let i = 0; i < RAIN_COUNT; i++) {
+    rainDrop[i * 3] = (Math.random() - 0.5) * 9
+    rainDrop[i * 3 + 1] = Math.random() * 5.5
+    rainDrop[i * 3 + 2] = (Math.random() - 0.5) * 9
+  }
+
+
   // the island. The profile runs bottom to top, so the faces look outward.
   const lathe = PROFILE.map(([r, y]) => new THREE.Vector2(r, y)).reverse()
   const island = new THREE.Mesh(
@@ -236,12 +310,14 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     std(C.moss, { roughness: 0.96, metalness: 0, side: THREE.DoubleSide }),
   )
   scene.add(island)
+  pickables.push(island)
 
   // a lid on the top of the lathe, so no hole shows at the centre
   const cap = new THREE.Mesh(new THREE.CircleGeometry(PROFILE[0][0] + 0.001, 24), std(C.moss, { roughness: 0.96 }))
   cap.rotation.x = -Math.PI / 2
   cap.position.y = PROFILE[0][1]
   scene.add(cap)
+  pickables.push(cap)
 
   // scattered rock and moss
   const rockGeo = new THREE.DodecahedronGeometry(1, 0)
@@ -258,6 +334,7 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     rocks.setMatrixAt(i, dummy.matrix)
   }
   scene.add(rocks)
+  pickables.push(rocks)
 
   const clumps = new THREE.InstancedMesh(
     new THREE.SphereGeometry(1, 7, 5),
@@ -283,6 +360,7 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     clumps.setMatrixAt(i, dummy.matrix)
   }
   scene.add(clumps)
+  pickables.push(clumps)
 
   // things to use in the yard
   const lamps: THREE.Group[] = []
@@ -323,6 +401,7 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     g.userData.lamp = { bulb, light }
     scene.add(g)
     lamps.push(g)
+    pickables.push(g)
   }
 
   // bench
@@ -338,6 +417,7 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     legB.position.x = 0.48
     g.add(seat, legA, legB)
     scene.add(g)
+    pickables.push(g)
   }
 
   // tide pool
@@ -358,6 +438,7 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     ring.position.y = 0.02
     g.add(disc, ring)
     scene.add(g)
+    pickables.push(g)
   }
 
   // rail at the cliff edge
@@ -377,6 +458,7 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     mid.position.y = 0.28
     g.add(top, mid)
     scene.add(g)
+    pickables.push(g)
   }
 
   // mirror and wardrobe
@@ -407,11 +489,13 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     knob.position.set(0.42, 0.57, 0.115)
     g.add(frame, glass, legA, cupboard, knob)
     scene.add(g)
+    pickables.push(g)
   }
 
   // the house
   const house = makeHouse()
   scene.add(house.group)
+  pickables.push(house.group)
   const shell = makeRoomShell(house.group)
 
   // the far light, out past the rail
@@ -421,6 +505,275 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
   )
   farLight.position.set(-9, 0.35, -26)
   scene.add(farLight)
+
+  /* ------------------------------------------------- he is master of his world */
+
+  const powerRoot = new THREE.Group()
+  scene.add(powerRoot)
+  pickables.push(powerRoot)
+
+  const powerMat = {
+    /** land he lifted: moss over rock, so a mound reads as ground and not a drum */
+    land: std(0x46543f, { roughness: 0.97, flatShading: true }),
+    stone: std(0x59605c, { roughness: 0.95, flatShading: true }),
+    stoneDark: std(0x464b48, { roughness: 0.96, flatShading: true }),
+    wood: std(0x6b5844, { roughness: 0.95 }),
+    leaf: std(0x4c6b4c, { roughness: 0.95, flatShading: true }),
+    leafLight: std(0x5f7f57, { roughness: 0.95, flatShading: true }),
+    herb: std(0x6a8352, { roughness: 0.95 }),
+    bloom: std(0xc9a35e, { roughness: 0.8, metalness: 0.1 }),
+    iron: std(0x33383b, { metalness: 0.55, roughness: 0.5 }),
+  }
+
+  const raisedNodes = new Map<string, THREE.Mesh>()
+  const plantNodes = new Map<string, THREE.Group>()
+  const buildNodes = new Map<string, THREE.Group>()
+
+  const makePlant = (kind: string): THREE.Group => {
+    const g = new THREE.Group()
+    if (kind === 'tree') {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.052, 0.46, 6), powerMat.wood)
+      trunk.position.y = 0.23
+      g.add(trunk)
+      const leafA = new THREE.Mesh(new THREE.SphereGeometry(0.21, 7, 5), powerMat.leaf)
+      leafA.position.set(0, 0.58, 0)
+      leafA.scale.set(1, 0.9, 1)
+      const leafB = new THREE.Mesh(new THREE.SphereGeometry(0.14, 7, 5), powerMat.leafLight)
+      leafB.position.set(0.11, 0.5, 0.05)
+      const leafC = new THREE.Mesh(new THREE.SphereGeometry(0.13, 7, 5), powerMat.leaf)
+      leafC.position.set(-0.09, 0.52, -0.06)
+      g.add(leafA, leafB, leafC)
+    } else if (kind === 'bush') {
+      const a = new THREE.Mesh(new THREE.SphereGeometry(0.19, 8, 6), powerMat.leaf)
+      a.position.y = 0.17
+      a.scale.set(1.1, 0.85, 1)
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.13, 7, 5), powerMat.leafLight)
+      b.position.set(0.14, 0.13, 0.05)
+      g.add(a, b)
+    } else if (kind === 'herb') {
+      for (const [x, z, h] of [
+        [0, 0, 0.3],
+        [0.08, 0.06, 0.22],
+        [-0.07, -0.04, 0.26],
+      ]) {
+        const blade = new THREE.Mesh(new THREE.ConeGeometry(0.035, h, 5), powerMat.herb)
+        blade.position.set(x, h / 2, z)
+        g.add(blade)
+      }
+    } else {
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.26, 5), powerMat.herb)
+      stem.position.y = 0.13
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), powerMat.bloom)
+      head.position.y = 0.28
+      g.add(stem, head)
+    }
+    return g
+  }
+
+  const makeBuild = (kind: string): THREE.Group => {
+    const g = new THREE.Group()
+    const k = kind.toLowerCase()
+    if (k.includes('bench')) {
+      const slab = box(0.72, 0.09, 0.26, powerMat.stone)
+      slab.position.y = 0.27
+      const legA = box(0.14, 0.24, 0.22, powerMat.stoneDark)
+      legA.position.set(-0.24, 0.12, 0)
+      const legB = legA.clone()
+      legB.position.x = 0.24
+      g.add(slab, legA, legB)
+    } else if (k.includes('rail') || k.includes('fence') || k.includes('post')) {
+      for (const x of [-0.42, 0, 0.42]) {
+        const post = box(0.06, 0.56, 0.06, powerMat.wood)
+        post.position.set(x, 0.28, 0)
+        g.add(post)
+      }
+      const bar = box(0.94, 0.05, 0.07, powerMat.wood)
+      bar.position.y = 0.48
+      g.add(bar)
+    } else if (k.includes('wall')) {
+      const wall = box(0.92, 0.62, 0.13, powerMat.stone)
+      wall.position.y = 0.31
+      g.add(wall)
+    } else if (k.includes('door')) {
+      const panel = box(0.36, 0.62, 0.05, powerMat.wood)
+      panel.position.y = 0.31
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), powerMat.iron)
+      knob.position.set(0.13, 0.32, 0.04)
+      g.add(panel, knob)
+    } else if (k.includes('path') || k.includes('road') || k.includes('floor') || k.includes('step')) {
+      for (let i = 0; i < 3; i++) {
+        const slab = box(0.3, 0.04, 0.26, powerMat.stoneDark)
+        slab.position.set(-0.3 + i * 0.3, 0.02, (i % 2 === 0 ? 0.02 : -0.02))
+        g.add(slab)
+      }
+    } else if (k.includes('shed') || k.includes('shelter') || k.includes('roof')) {
+      for (const [x, z] of [
+        [-0.3, -0.22],
+        [0.3, -0.22],
+        [-0.3, 0.22],
+        [0.3, 0.22],
+      ]) {
+        const post = box(0.05, 0.5, 0.05, powerMat.wood)
+        post.position.set(x, 0.25, z)
+        g.add(post)
+      }
+      const roof = box(0.78, 0.05, 0.6, powerMat.stoneDark)
+      roof.position.y = 0.52
+      g.add(roof)
+    } else {
+      const block = box(0.34, 0.3, 0.3, powerMat.stone)
+      block.position.y = 0.15
+      const top = box(0.28, 0.08, 0.24, powerMat.stoneDark)
+      top.position.y = 0.33
+      g.add(block, top)
+    }
+    return g
+  }
+
+  let powerAt = 0
+
+  /** Draw his land, his plants and his builds from the file. Twice a second. */
+  const syncPowers = (state: CreatureState, nowMs: number): void => {
+    const raise = (state.world?.raised ?? []).slice(-8)
+    const plants = (state.world?.plants ?? []).slice(-24)
+    const builds = (state.world?.builds ?? []).slice(-16)
+
+    const seenRaised = new Set<string>()
+    for (const item of raise) {
+      seenRaised.add(item.id)
+      let node = raisedNodes.get(item.id)
+      if (!node) {
+        node = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 1.18, 1, 12), powerMat.land)
+        node.userData.born = nowMs
+        powerRoot.add(node)
+        raisedNodes.set(item.id, node)
+      }
+      const k = Math.min(1, Math.max(0.15, (nowMs - Number(node.userData.born ?? nowMs)) / 2000))
+      const h = Math.max(0.05, item.h) * k
+      node.position.set(item.spot.x, footY(item.spot.x, item.spot.z) + h / 2 - 0.03, item.spot.z)
+      node.scale.set(Math.max(0.25, item.r) * (0.7 + 0.3 * k), h, Math.max(0.25, item.r) * (0.7 + 0.3 * k))
+    }
+    for (const [id, node] of raisedNodes) {
+      if (seenRaised.has(id)) continue
+      powerRoot.remove(node)
+      node.geometry.dispose()
+      raisedNodes.delete(id)
+    }
+
+    const seenPlants = new Set<string>()
+    for (const item of plants) {
+      seenPlants.add(item.id)
+      let node = plantNodes.get(item.id)
+      if (!node) {
+        node = makePlant(item.kind)
+        powerRoot.add(node)
+        plantNodes.set(item.id, node)
+      }
+      const grown = Math.min(1, Math.max(0.12, item.grown))
+      node.position.set(item.spot.x, footY(item.spot.x, item.spot.z), item.spot.z)
+      node.scale.setScalar(0.4 + grown * 0.75)
+    }
+    for (const [id, node] of plantNodes) {
+      if (seenPlants.has(id)) continue
+      powerRoot.remove(node)
+      plantNodes.delete(id)
+    }
+
+    const seenBuilds = new Set<string>()
+    for (const item of builds) {
+      seenBuilds.add(item.id)
+      let node = buildNodes.get(item.id)
+      if (!node) {
+        node = makeBuild(item.kind)
+        powerRoot.add(node)
+        buildNodes.set(item.id, node)
+      }
+      const done = Math.min(1, Math.max(0.2, item.done))
+      node.position.set(item.spot.x, footY(item.spot.x, item.spot.z), item.spot.z)
+      node.rotation.y = item.rot ?? 0
+      node.scale.set(1, done, 1)
+    }
+    for (const [id, node] of buildNodes) {
+      if (seenBuilds.has(id)) continue
+      powerRoot.remove(node)
+      buildNodes.delete(id)
+    }
+  }
+
+  /* ------------------------------------------------- his picture, on the wall */
+
+  const pictureGroup = new THREE.Group()
+  pictureGroup.position.set(0.95, HOUSE.floor + 0.84, HOUSE.backSplit + 0.06)
+  pictureGroup.visible = false
+  scene.add(pictureGroup)
+
+  const pictureFrame = box(0.4, 0.48, 0.03, powerMat.wood)
+  const pictureCanvas = document.createElement('canvas')
+  pictureCanvas.width = 256
+  pictureCanvas.height = 320
+  const pictureTex = new THREE.CanvasTexture(pictureCanvas)
+  pictureTex.colorSpace = THREE.SRGBColorSpace
+  const picturePlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.34, 0.42),
+    new THREE.MeshBasicMaterial({ map: pictureTex }),
+  )
+  picturePlane.position.z = 0.017
+  pictureGroup.add(pictureFrame, picturePlane)
+
+  let pictureKey = ''
+
+  /** Paint his newest drawing into a texture on the workshop wall. */
+  const setPicture = (drawing: Drawing | null): void => {
+    if (!drawing || !drawing.shapes?.length) {
+      pictureGroup.visible = false
+      pictureKey = ''
+      return
+    }
+    const key = `${drawing.title}|${drawing.shapes
+      .map((s) => `${s.k}${s.x.toFixed(2)},${s.y.toFixed(2)},${s.w.toFixed(2)},${s.h.toFixed(2)},${s.color}`)
+      .join(';')}`
+    if (key === pictureKey) return
+    pictureKey = key
+    const ctx = pictureCanvas.getContext('2d')
+    if (!ctx) return
+    const W = pictureCanvas.width
+    const H = pictureCanvas.height
+    ctx.fillStyle = PICTURE_INK.paper
+    ctx.fillRect(0, 0, W, H)
+    for (const s of drawing.shapes) {
+      const colour = PICTURE_INK[s.color] ?? PICTURE_INK.wall
+      const x = s.x * W
+      const y = s.y * H
+      const w = s.w * W
+      const h = s.h * H
+      if (s.k === 'rect') {
+        ctx.fillStyle = colour
+        ctx.fillRect(x, y, w, h)
+      } else if (s.k === 'circ') {
+        ctx.fillStyle = colour
+        ctx.beginPath()
+        ctx.ellipse(x + w / 2, y + h / 2, Math.abs(w / 2), Math.abs(h / 2), 0, 0, Math.PI * 2)
+        ctx.fill()
+      } else if (s.k === 'tri') {
+        ctx.fillStyle = colour
+        ctx.beginPath()
+        ctx.moveTo(x + w / 2, y)
+        ctx.lineTo(x + w, y + h)
+        ctx.lineTo(x, y + h)
+        ctx.closePath()
+        ctx.fill()
+      } else {
+        ctx.strokeStyle = colour
+        ctx.lineWidth = Math.max(2, Math.abs(h))
+        ctx.beginPath()
+        ctx.moveTo(x, y)
+        ctx.lineTo(x + w, y + h)
+        ctx.stroke()
+      }
+    }
+    pictureTex.needsUpdate = true
+    pictureGroup.visible = true
+  }
 
   // lights
   const ambient = new THREE.AmbientLight(0x2c3c46, 1.35)
@@ -460,6 +813,8 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
   const deltaTmp = new THREE.Vector3()
   const viewAt = new THREE.Vector3()
   const viewEye = new THREE.Vector3()
+  const camTmp = new THREE.Vector3()
+  const sphereTmp = new THREE.Spherical()
 
   const setLock = (on: boolean): void => {
     locked = on
@@ -473,6 +828,65 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     controls.target.copy(HOME_TARGET)
     camera.position.copy(HOME_CAM)
     controls.update()
+  }
+
+  /* --------------------------------------------------------- what a finger found */
+
+  const raycaster = new THREE.Raycaster()
+  const tapNdc = new THREE.Vector2()
+  const OUTDOOR_PLACES = ['yard', 'porch', 'eastside', 'lamp', 'pool', 'bench', 'rail', 'mirror']
+  const ROOM_PLACES = ['kitchen', 'workshop', 'bunk']
+
+  const nearestPlace = (x: number, z: number, keys: string[]): { key: string; far: number } => {
+    let key = keys[0]
+    let far = Infinity
+    for (const candidate of keys) {
+      const p = placeOf(candidate)
+      const d = Math.hypot(p.pos[0] - x, p.pos[2] - z)
+      if (d < far) {
+        far = d
+        key = candidate
+      }
+    }
+    return { key, far }
+  }
+
+  const PLACE_LABEL: Record<string, string> = {
+    yard: 'the yard, in front of the house',
+    pool: 'the tide pool, at the edge of the island',
+    bench: 'the bench, facing the water',
+    rail: 'the rail at the cliff edge',
+    lamp: 'the lamp post',
+    mirror: 'the mirror and the wardrobe',
+    eastside: 'the east side of the house, where the downpipe runs',
+  }
+
+  const tapAt = (clientX: number, clientY: number): Tap | null => {
+    const rect = canvas.getBoundingClientRect()
+    if (!rect.width || !rect.height) return null
+    tapNdc.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -(((clientY - rect.top) / rect.height) * 2 - 1),
+    )
+    raycaster.setFromCamera(tapNdc, camera)
+    const hits = raycaster.intersectObjects(pickables, true)
+    if (!hits.length) return null
+    const point = hits[0].point
+    const x = point.x
+    const z = point.z
+
+    if (inHouse(x, z)) {
+      const room = nearestPlace(x, z, ROOM_PLACES)
+      return { place: room.key, label: `${placeOf(room.key).name}, inside the house` }
+    }
+    if (onPorch(x, z)) return { place: 'porch', label: 'the porch, in front of the door' }
+
+    const near = nearestPlace(x, z, OUTDOOR_PLACES)
+    if (near.far > 1.4 && near.key !== 'yard') {
+      return { place: 'yard', label: PLACE_LABEL.yard }
+    }
+    if (near.key === 'porch') return { place: 'porch', label: 'the porch, in front of the door' }
+    return { place: near.key, label: PLACE_LABEL[near.key] ?? placeOf(near.key).name }
   }
 
   // he walks the shortest way, and through the door if he is going in or out
@@ -494,24 +908,72 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
   let repairSig = ''
   const repairMap: Record<string, boolean> = {}
 
+  /**
+   * Which act of the five minute block is running now, and whether it is work
+   * or something still. Worked out from the block's own times, so a late or
+   * missing tick does not move him: the block he has is the block he plays.
+   */
+  type ActNow = { place: string; working: boolean; index: number; progress: number; tool: string }
+  const actTmp: ActNow = { place: '', working: false, index: -1, progress: 0, tool: '' }
+
+  const actNow = (state: CreatureState, nowMs: number): ActNow | null => {
+    const plan = state.plan
+    const acts = plan?.acts
+    if (!plan || !acts || !acts.length) return null
+    const started = Date.parse(plan.startedAt)
+    if (!Number.isFinite(started)) return null
+    const elapsed = Math.max(0, (nowMs - started) / 1000)
+    let acc = 0
+    for (let i = 0; i < acts.length; i++) {
+      const secs = Math.max(10, acts[i].secs || 60)
+      if (elapsed < acc + secs || i === acts.length - 1) {
+        const doing = (acts[i].do || '').trim()
+        actTmp.index = i
+        actTmp.place = acts[i].at || ''
+        actTmp.progress = Math.min(1, Math.max(0, (elapsed - acc) / secs))
+        actTmp.working = !/^(sit|stand|wait|rest|sleep|watch|look|listen|think|nothing|let )/i.test(doing)
+        actTmp.tool = acts[i].tool ?? ''
+        return actTmp
+      }
+      acc += secs
+    }
+    return null
+  }
+
+  // what his file asked of the sky last frame, carried over smoothly
+  let lightNow = 0.55
+  let fogNow = 0.021
+  let rainNow = 0
+  let hazeNow = 0
+
   const update = (t: number, dt: number, state: CreatureState) => {
     const hour = state.hour ?? 12
-    const daylight = smoothstep(5.2, 7.8, hour) * (1 - smoothstep(18.2, 20.9, hour))
+    const fromHour = smoothstep(5.2, 7.8, hour) * (1 - smoothstep(18.2, 20.9, hour))
+    const asked = state.world?.light
+    const wanted = Number.isFinite(asked as number) ? Math.min(1, Math.max(0, asked as number)) : fromHour
+    lightNow += (wanted - lightNow) * (1 - Math.exp(-1.4 * dt))
+    const daylight = lightNow
     const dusk = smoothstep(16.5, 18.6, hour) * (1 - smoothstep(18.6, 20.4, hour))
 
+    // the air, as his weather says it is
+    const weather = (state.world?.weather ?? 'clear') as Weather
+    const air = WEATHER_AIR[weather] ?? WEATHER_AIR.clear
+    fogNow += (air.fog - fogNow) * (1 - Math.exp(-1.3 * dt))
+    rainNow += (air.rain - rainNow) * (1 - Math.exp(-1.3 * dt))
+    hazeNow += (air.hazeAmt - hazeNow) * (1 - Math.exp(-1.3 * dt))
+
     // sky and fog
-    const topNight = new THREE.Color(0x070d12)
-    const topDay = new THREE.Color(0x273a44)
-    const horizonNight = new THREE.Color(0x15232c)
-    const horizonDay = new THREE.Color(0x62777c)
-    const top = topNight.clone().lerp(topDay, daylight)
-    const horizon = horizonNight
-      .clone()
-      .lerp(horizonDay, daylight)
-      .lerp(new THREE.Color(0x7a5a45), dusk * 0.55)
-    skyUniforms.uTop.value.copy(top)
-    skyUniforms.uHorizon.value.copy(horizon)
-    fog.color.copy(horizon)
+    scratch.top.copy(SKY.topNight).lerp(SKY.topDay, daylight)
+    scratch.horizon.copy(SKY.horizonNight).lerp(SKY.horizonDay, daylight).lerp(SKY.dusk, dusk * 0.55)
+    if (hazeNow > 0.002) {
+      scratch.haze.copy(weather === 'mist' ? SKY.mist : weather === 'storm' ? SKY.storm : SKY.cloud)
+      scratch.top.lerp(scratch.haze, hazeNow * 0.8)
+      scratch.horizon.lerp(scratch.haze, hazeNow)
+    }
+    skyUniforms.uTop.value.copy(scratch.top)
+    skyUniforms.uHorizon.value.copy(scratch.horizon)
+    fog.color.copy(scratch.horizon)
+    fog.density = fogNow
 
     // sun and moon
     const angle = ((hour - 6) / 12) * Math.PI
@@ -521,11 +983,45 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     hemi.intensity = 1.35 + daylight * 0.75
     moon.intensity = 1.5 * (1 - daylight)
 
-    starMat.opacity = (1 - daylight) * 0.85
-    farLight.material.opacity = (1 - daylight) * (0.45 + Math.sin(t * 1.6) * 0.35)
+    // a slow storm: one short flash every few seconds, never enough to blind
+    let flash = 0
+    if (rainNow > 0.05) {
+      flash = Math.pow(Math.max(0, Math.sin(t * 0.42 + 0.7)), 42) * rainNow
+      sun.intensity += flash * 2.6
+      hemi.intensity += flash * 1.4
+      ambient.intensity = 1.35 + flash * 0.9
+    } else {
+      ambient.intensity = 1.35
+    }
+
+    starMat.opacity = (1 - daylight) * 0.85 * (1 - hazeNow * 0.7)
+    farLight.material.opacity = (1 - daylight) * (0.45 + Math.sin(t * 1.6) * 0.35) * (1 - hazeNow)
     waterUniforms.uDay.value = daylight
-    waterUniforms.uSky.value.copy(horizon)
+    waterUniforms.uSky.value.copy(scratch.horizon)
     waterUniforms.uTime.value = t
+
+    // his rain: short lines, falling and put back at the top
+    rain.visible = rainNow > 0.02
+    if (rain.visible) {
+      rainMat.opacity = 0.4 * rainNow
+      const fall = (2.7 + rainNow * 2.4) * dt
+      for (let i = 0; i < RAIN_COUNT; i++) {
+        const i3 = i * 3
+        let y = rainDrop[i3 + 1] - fall
+        if (y < 0) y += 5.5
+        rainDrop[i3 + 1] = y
+        const x = rainDrop[i3]
+        const z = rainDrop[i3 + 2]
+        const p6 = i * 6
+        rainPos[p6] = x
+        rainPos[p6 + 1] = y
+        rainPos[p6 + 2] = z
+        rainPos[p6 + 3] = x - 0.04
+        rainPos[p6 + 4] = y + 0.17
+        rainPos[p6 + 5] = z
+      }
+      rainAttr.needsUpdate = true
+    }
 
     for (const lamp of lamps) {
       const { bulb, light } = lamp.userData.lamp as {
@@ -551,17 +1047,30 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
       light.intensity = 0.4 + (1 - daylight) * 3.2
     }
 
+    // his land, his plants and his builds, from the file. Twice a second.
+    if (t > powerAt) {
+      powerAt = t + 0.3
+      syncPowers(state, performance.now())
+    }
+
+    // Rivet: the act of the block he is in decides where he is and what he does
+    robot.setState(state)
+    const act = actNow(state, Date.now())
+    robot.setWorking(Boolean(act && act.working))
+    robot.setTool(act && act.working ? act.tool ?? '' : '')
+    const placeKey = act && act.place ? act.place : state.place
+    const place = placeOf(placeKey)
+    const spot =
+      act && act.place
+        ? { x: place.pos[0], z: place.pos[2] }
+        : state.spot ?? { x: place.pos[0], z: place.pos[2] }
+
     // when the camera is locked on and he is indoors, the shell of the house
     // comes off, so the person can watch him in the room
-    const indoors = Boolean(state.indoors)
+    const indoors = act && act.place ? place.indoors === true : Boolean(state.indoors)
     // only the room he is in opens up. The rest of the house stays
-    const room = roomOf(state.place)
+    const room = roomOf(placeKey)
     shell.show(locked && indoors && room !== 'none' ? room : 'all')
-
-    // Rivet
-    robot.setState(state)
-    const place = placeOf(state.place)
-    const spot = state.spot ?? { x: place.pos[0], z: place.pos[2] }
     if (!goal || Math.abs(goal.x - spot.x) > 0.001 || Math.abs(goal.z - spot.z) > 0.001) {
       goal = { x: spot.x, z: spot.z }
       waypoints = heldGoal(spot.x, spot.z)
@@ -578,12 +1087,12 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
 
     // Free mode: left alone, he takes a few short steps of his own in the yard.
     // In lock mode the person is watching, and he stays at his work.
-    if (state.place !== lastPlace) {
-      lastPlace = state.place
+    if (placeKey !== lastPlace) {
+      lastPlace = placeKey
       pace = null
       paceNext = t + 7 + Math.random() * 6
     }
-    const canPace = !locked && (place.key === 'yard' || place.key === 'eastside')
+    const canPace = !act && !locked && (place.key === 'yard' || place.key === 'eastside')
     if (pace) {
       const there = Math.hypot(pace.x - robot.group.position.x, pace.z - robot.group.position.z)
       if (there < 0.12) {
@@ -626,17 +1135,17 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
       camera.position.add(deltaTmp)
 
       dirTmp.subVectors(camera.position, controls.target)
-      const sphere = new THREE.Spherical().setFromVector3(dirTmp)
-      sphere.phi = Math.min(sphere.phi, Math.PI * 0.47)
-      sphere.radius = THREE.MathUtils.damp(sphere.radius, wantDist, 1.8, dt)
-      camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sphere))
+      sphereTmp.setFromVector3(dirTmp)
+      sphereTmp.phi = Math.min(sphereTmp.phi, Math.PI * 0.47)
+      sphereTmp.radius = THREE.MathUtils.damp(sphereTmp.radius, wantDist, 1.8, dt)
+      camera.position.copy(controls.target).add(camTmp.setFromSpherical(sphereTmp))
     } else {
       // keep the roaming eye near the island, and above the water
-      const before = controls.target.clone()
+      camTmp.copy(controls.target)
       controls.target.x = THREE.MathUtils.clamp(controls.target.x, -5, 5)
       controls.target.z = THREE.MathUtils.clamp(controls.target.z, -5, 5)
       controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.15, 2.4)
-      camera.position.add(controls.target.clone().sub(before))
+      camera.position.add(camTmp.subVectors(controls.target, camTmp))
     }
     controls.update()
 
@@ -670,6 +1179,8 @@ export function makeWorld(canvas: HTMLCanvasElement): World {
     setLock,
     isLocked: () => locked,
     reset,
+    tapAt,
+    setPicture,
     dispose,
   }
 }

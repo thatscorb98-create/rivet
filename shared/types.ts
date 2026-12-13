@@ -1,3 +1,33 @@
+/**
+ * The five feelings, in plain words, each with its own colour.
+ * They are what he feels now, not how full a battery is.
+ */
+export type Feeling = 'fullness' | 'energy' | 'wonder' | 'joy' | 'calm'
+
+export const FEELINGS: Feeling[] = ['fullness', 'energy', 'wonder', 'joy', 'calm']
+
+export const FEELING_LABELS: Record<Feeling, string> = {
+  fullness: 'fullness',
+  energy: 'energy',
+  wonder: 'wonder',
+  joy: 'joy',
+  calm: 'calm',
+}
+
+/** No pink. Warm amber, green, quiet blue, gold, teal. */
+export const FEELING_TINT: Record<Feeling, string> = {
+  fullness: '#c9a46a',
+  energy: '#7fb489',
+  wonder: '#7f9fc4',
+  joy: '#d9b25e',
+  calm: '#7fb0a8',
+}
+
+/** The weather over the island. He can change it. */
+export type Weather = 'clear' | 'cloud' | 'mist' | 'rain' | 'storm'
+
+export const WEATHERS: Weather[] = ['clear', 'cloud', 'mist', 'rain', 'storm']
+
 export type Need = 'rest' | 'curiosity' | 'company' | 'making' | 'quiet'
 
 export const NEEDS: Need[] = ['rest', 'curiosity', 'company', 'making', 'quiet']
@@ -135,6 +165,75 @@ export type MailLog = { at: string; day: number; subject: string }
 export type PlanOutcome = 'running' | 'done' | 'partly' | 'abandoned'
 
 /**
+ * One action inside a five minute block. He walks to the place, then does the
+ * thing for that long. The page plays them in order, as one smooth motion.
+ */
+export type BlockAct = {
+  /** a place key from the manifest. Empty means: stay where he is */
+  at: string
+  /** what he does there, a few words, in his own voice: 'driving screws into the rail' */
+  do: string
+  /** how long it takes, in seconds. Small: 15 to 150 */
+  secs: number
+  /** the tool he picks up for this act, or '' */
+  tool?: string
+}
+
+/** One thing that must happen for the big project to be done. */
+export type ProjectStep = { text: string; done: boolean; at?: string }
+
+/**
+ * The big thing he is making, carried over days. Small chores feed it.
+ * The page shows it by name with its progress, like
+ * "the stone bench · 3 of 9 stones set".
+ */
+export type Project = {
+  key: string
+  /** 'the stone bench' */
+  name: string
+  /** why he is making it, in his own words */
+  line: string
+  /** what the steps count, in one word or two: 'stones set' */
+  unit: string
+  steps: ProjectStep[]
+  startedDay: number
+}
+
+/** One short post, from his own head. */
+export type ThoughtKind = 'thought' | 'want' | 'worry'
+
+export type Thought = { at: string; day: number; kind: ThoughtKind; text: string }
+
+/** What he last did at a place, so a tap on it can say something real. */
+export type PlaceLog = { lastAt: string; lastText: string; count: number }
+
+export type PlantKind = 'tree' | 'bush' | 'herb' | 'flower'
+
+/** Something he planted with his own hands. `grown` is 0 to 1. */
+export type Plant = { id: string; at: string; kind: PlantKind; spot: Spot; grown: number }
+
+/** Something he raised out of nothing. `done` is 0 to 1. */
+export type Build = { id: string; at: string; kind: string; spot: Spot; rot: number; done: number }
+
+/** Land he lifted out of the sea. */
+export type Raised = { id: string; at: string; spot: Spot; r: number; h: number }
+
+/**
+ * His world, which he is master of: the sky, the light, the ground, what grows
+ * on it and what stands on it. The page draws all of it from this.
+ */
+export type WorldPowers = {
+  weather: Weather
+  /** 0 is deep night, 1 is noon. The light he chose. */
+  light: number
+  raised: Raised[]
+  plants: Plant[]
+  builds: Build[]
+  /** the last power he used, in words, for the tap card */
+  last: string
+}
+
+/**
  * A block of time: a goal, a few small steps, and the move he starts with.
  * The moves are still the real actions. This is the plan above them.
  */
@@ -155,6 +254,10 @@ export type Plan = {
   after?: string
   /** the review line, or why the plan changed */
   note: string
+  /** the ordered actions of the block. The page walks him through them. */
+  acts?: BlockAct[]
+  /** true when this block was cut short and asked for again from the page */
+  reset?: boolean
 }
 
 export type Review = { at: string; outcome: PlanOutcome; text: string }
@@ -215,6 +318,20 @@ export type CreatureState = {
   mail?: MailLog[]
   /** ids of owner mail already read */
   mailSeen?: string[]
+  /** the five feelings. Older files do not have them; the page falls back to mood and energy */
+  feelings?: Record<Feeling, number>
+  /** 0 to 1: how close he is to losing his temper. A bad day has this high */
+  frustration?: number
+  /** the big thing he is making, over days */
+  project?: Project | null
+  /** his own short posts, newest last, kept to twelve */
+  thoughts?: Thought[]
+  /** what he last did at each place, for the tap card */
+  places?: Record<string, PlaceLog>
+  /** the sky, the light, the ground and what stands on it */
+  world?: WorldPowers
+  /** the id of the post on his wall, the last picture he hung up */
+  picture?: string
 }
 
 export type Decision = {
@@ -247,4 +364,26 @@ export type Decision = {
   nickname?: string
   /** the caption for a post, when he makes one */
   post?: string
+  /** the ordered actions for the next five minutes */
+  acts?: BlockAct[]
+  /** the big project, when he starts one or moves it on */
+  project?: { name: string; line: string; unit: string; steps: string[] }
+  /** the step of the project this block is working on, from one */
+  step?: number
+  /** names of the project steps he finished this block */
+  finished?: string[]
+  /** a short post for his own feed: a thought, a want, a worry */
+  thought?: { kind: ThoughtKind; text: string }
+  /** a change to his world: weather, light, land, plants, builds */
+  world?: {
+    weather?: Weather
+    light?: number
+    raise?: { x: number; z: number; r: number; h: number }
+    plant?: { kind: PlantKind; x: number; z: number }
+    build?: { kind: string; x: number; z: number }
+    /** the move that tends what is already there: it grows */
+    tend?: boolean
+  }
+  /** true when the five minutes are only small chores, no project work */
+  filler?: boolean
 }

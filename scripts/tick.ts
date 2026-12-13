@@ -37,6 +37,10 @@ const mode = arg('mode', process.env.MODE ?? 'tick')
 const statePath = resolve(arg('state', process.env.STATE_PATH ?? 'state/creature.json'))
 const now = new Date(process.env.NOW ? process.env.NOW : Date.now())
 
+// the page can cut a block short and ask for a fresh five minutes
+const resetArg = arg('reset', process.env.RESET ?? '')
+const reset = Boolean(resetArg) && resetArg !== '0' && resetArg.toLowerCase() !== 'false'
+
 /**
  * Only his goal for the day and his wishes, from a short answer. readDecision
  * wants a full move, and this answer carries none: nothing else is read here.
@@ -123,7 +127,11 @@ async function tick(): Promise<void> {
   )
   if (state.plan) {
     console.log(`block: "${state.plan.goal}" (${state.plan.outcome}), ends ${state.plan.endsAt}`)
+    if (state.plan.acts?.length) {
+      console.log(`actions: ${state.plan.acts.map((a) => `${a.at} ${a.secs}s ${a.do}`).join(' | ')}`)
+    }
   }
+  if (reset) console.log('asked for a different five minutes: the block starts again')
 
   if (state.sleeping) {
     const outcome = applyTick(state, null, now)
@@ -169,7 +177,7 @@ async function tick(): Promise<void> {
     }
   }
 
-  const outcome = applyTick(state, decision, now)
+  const outcome = applyTick(state, decision, now, { reset })
 
   // his own feed: a picture he drew of where he is. Nothing is made up for him.
   let posted: string | null = null
@@ -209,11 +217,16 @@ async function tick(): Promise<void> {
 
   // one short mail a day, and only when the day had something real in it
   const sentToday = (outcome.state.mail ?? []).some((m) => m.day === outcome.state.day)
-  const somethingReal = Boolean(outcome.repairFixed || outcome.wishDone || posted)
+  const somethingReal = Boolean(outcome.repairFixed || outcome.wishDone || outcome.projectDone || posted)
   let mailed = false
-  if (decision?.mail && !sentToday && somethingReal && mailReady()) {
+  // one line to the person, when the day has something in it. A worry in his
+  // own posts may go as well: that is the one he would not say out loud.
+  const worry =
+    decision?.thought?.kind === 'worry' && decision.thought.text ? decision.thought.text : ''
+  const letter = decision?.mail || (somethingReal ? worry : '')
+  if (letter && !sentToday && mailReady()) {
     const subject = `rivet, day ${outcome.state.day}`
-    const sent = await sendMail(subject, decision.mail)
+    const sent = await sendMail(subject, letter)
     if (sent.ok) {
       mailed = true
       outcome.state.mail = [
@@ -230,9 +243,20 @@ async function tick(): Promise<void> {
   const repairs = outcome.state.house?.repairs ?? []
   if (repairs.length) {
     const done = repairs.filter((r) => r.fixed)
-    console.log(`house: ${done.length} of ${repairs.length} repaired`)
+    console.log(`house: ${done.length} of ${repairs.length} repairs done`)
   }
   if (outcome.wishDone) console.log(`wish done: ${outcome.wishDone.id} ${outcome.wishDone.text}`)
+  if (outcome.projectDone) console.log(`project: ${outcome.projectDone}`)
+  if (outcome.state.project) {
+    const p = outcome.state.project
+    console.log(
+      `big thing: ${p.name}, ${p.steps.filter((s) => s.done).length} of ${p.steps.length} ${p.unit}`,
+    )
+  }
+  if (outcome.state.thoughts?.length) {
+    const last = outcome.state.thoughts[outcome.state.thoughts.length - 1]
+    console.log(`post (${last.kind}): ${last.text}`)
+  }
   if (posted) console.log(`posted: ${posted}`)
   if (mailed) console.log(`mail: sent one line to the person`)
 
@@ -251,6 +275,13 @@ async function tick(): Promise<void> {
           .map((s, i) => `${i === plan.step ? '>' : ' '}${s}`)
           .join(' | ')}\nends: ${plan.endsAt}`,
       )
+      if (plan.acts?.length) {
+        console.log(
+          `the five minutes: ${plan.acts
+            .map((a) => `${a.at} ${a.secs}s "${a.do}"${a.tool ? ` (${a.tool})` : ''}`)
+            .join('  then  ')}`,
+        )
+      }
     }
     const wishes = (outcome.state.wishes ?? []).filter((w) => !w.done)
     if (wishes.length) {

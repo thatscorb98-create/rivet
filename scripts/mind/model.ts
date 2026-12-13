@@ -19,7 +19,11 @@ export const ENDPOINT =
   process.env.NVIDIA_API_URL ?? 'https://integrate.api.nvidia.com/v1/chat/completions'
 export const MODELS_URL = ENDPOINT.replace(/\/chat\/completions\/?$/, '/models')
 
-const TIMEOUT_MS = 45_000
+/**
+ * Short on purpose. A block is five minutes and the person is watching: it is
+ * better to carry on with the block he has than to wait on a slow answer.
+ */
+const TIMEOUT_MS = 20_000
 
 type Kind = 'decision' | 'reply' | 'draw' | 'big'
 
@@ -75,7 +79,7 @@ async function callModel(
     ],
     temperature: kind === 'draw' ? 0.8 : kind === 'decision' ? 0.85 : 0.9,
     top_p: 0.9,
-    max_tokens: kind === 'decision' ? 600 : kind === 'draw' ? 400 : 220,
+    max_tokens: kind === 'decision' ? 500 : kind === 'draw' ? 400 : 220,
     stream: false,
   }
 

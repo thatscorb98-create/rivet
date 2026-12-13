@@ -74,6 +74,8 @@ export type Feed = {
   open: () => void
   /** the posts, newest first, when they have been read */
   posts: () => Post[]
+  /** one drawing by post id, for the picture on his wall */
+  picture: (id: string) => Promise<Drawing | null>
 }
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -197,7 +199,6 @@ export function makeFeed(options: FeedOptions): Feed {
     const picH = 1170
     const picX = (W - picW) / 2
     const picY = 210
-
     // the picture is drawn on its own canvas and placed, so the shapes keep
     // the same frame they have on the page
     const art = document.createElement('canvas')
@@ -309,8 +310,15 @@ export function makeFeed(options: FeedOptions): Feed {
     current = null
   })
 
+  /** The drawing of one post, by its id. Null when the feed has no such post. */
+  async function picture(id: string): Promise<Drawing | null> {
+    const list = await load()
+    return list.find((p) => p.id === id)?.drawing ?? null
+  }
+
   return {
     open: () => void open(),
     posts: () => loaded,
+    picture,
   }
 }

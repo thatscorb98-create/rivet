@@ -109,6 +109,25 @@ export const PLACES: Place[] = [
 
 export const placeOf = (key: string): Place => PLACES.find((p) => p.key === key) ?? PLACES[0]
 
+/**
+ * A place, read back from words. The model is asked for a place by name, never
+ * by key, so its answer is matched here. Null when nothing matches.
+ */
+export function resolvePlace(text: string): PlaceKey | null {
+  const raw = text.toLowerCase().trim()
+  if (!raw) return null
+  const bare = raw.replace(/^the /, '').replace(/[.,;:!?]+$/g, '')
+  const exact = PLACES.find((p) => p.key === raw || p.key === bare)
+  if (exact) return exact.key
+  const named = PLACES.find((p) => {
+    const name = p.name.toLowerCase().replace(/^the /, '')
+    return name === bare || name.startsWith(bare) || bare.startsWith(name)
+  })
+  if (named) return named.key
+  const loose = PLACES.find((p) => bare.includes(p.name.toLowerCase().replace(/^the /, '')))
+  return loose ? loose.key : null
+}
+
 export type Act = {
   key: string
   /** in words, for memory and the page. No ids. */
@@ -140,6 +159,17 @@ const repairActs: Act[] = REPAIRS.map((r) => ({
 }))
 
 export const ACTS: Act[] = [
+  {
+    key: 'calm_down',
+    label: 'stopped, and let the temper go',
+    activity: 'sitting still, letting the temper go',
+    description:
+      'Stop what you are doing and sit down. Breathe. Let the thing that went wrong stay wrong for now. Worth it when the day has got on top of you.',
+    at: 'porch',
+    needs: { quiet: -0.34, rest: -0.14 },
+    energy: 0.04,
+    mood: 0.14,
+  },
   {
     key: 'rest_lamp',
     label: 'sat under the lamp and let the battery settle',
