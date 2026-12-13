@@ -268,6 +268,26 @@ export type Plan = {
 
 export type Review = { at: string; outcome: PlanOutcome; text: string }
 
+/** One line on his board. `read` is set when Corbin taps it. */
+export type BoardLine = { at: string; text: string; read?: boolean }
+
+/** One thing he wants, or one thing Corbin asked of him. */
+export type Ask = {
+  id: string
+  at: string
+  text: string
+  /** what kind of thing it is: a thing, a change to the world, or a permission */
+  kind: string
+  /** true when he says he needs it badly */
+  dire?: boolean
+  /** open, yes or no */
+  answer?: string
+  /** Corbin's own words, when he says more than yes or no */
+  note?: string
+  /** who asked: him, or the person */
+  from?: string
+}
+
 export type CreatureState = {
   version: 1
   name: string
@@ -322,6 +342,16 @@ export type CreatureState = {
   nickname?: string
   /** the mail he has sent, so there is at most one a day */
   mail?: MailLog[]
+  /** what he pins to the board, newest last. He knows when Corbin reads it */
+  board?: BoardLine[]
+  /** what he asks Corbin for, and what Corbin asked of him */
+  requests?: Ask[]
+  /** what Corbin did, in one line each, for the next block to read */
+  heard?: string[]
+  /** the last row of the signals table this run has read */
+  signalsSeenId?: number
+  /** when he last emailed about a dire need, so there is one a day at most */
+  lastDireMail?: string
   /** ids of owner mail already read */
   mailSeen?: string[]
   /** the five feelings. Older files do not have them; the page falls back to mood and energy */

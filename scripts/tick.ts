@@ -27,6 +27,8 @@ import { cleanReply, replyPrompt } from './mind/prompt'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
+import { applySignals, readSignals } from './signals'
+import { mailReady, sendMail } from './mail'
 
 const arg = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(`--${name}`)
@@ -94,6 +96,12 @@ async function tick(): Promise<void> {
 
   const state = read()
   const { soul, fresh } = loadSoul()
+
+  // what Corbin did on the page since the last block: read a line, said yes or
+  // no, or asked for something himself. It reaches him in this block's prompt.
+  const signals = await readSignals(state.signalsSeenId ?? 0)
+  const heard = signals.length ? applySignals(state, signals) : []
+  if (signals.length) console.log(`signals from the person: ${signals.length}${heard.length ? ` | ${heard.join(' | ')}` : ''}`)
 
   // the lock: a cycle starts only when the last one has finished
   const last = state.lastTick ? Date.parse(state.lastTick) : 0
@@ -167,6 +175,25 @@ async function tick(): Promise<void> {
   }
 
   const { state: next, made, page } = applyRich(state, rich, now)
+
+  // a dire need: one email a day at most, and only when he marks it dire
+  if (rich.request?.dire) {
+    const last = state.lastDireMail ? Date.parse(state.lastDireMail) : 0
+    if (now.getTime() - last > 20 * 3_600_000 && mailReady()) {
+      const sent = await sendMail(
+        'Rivet needs something',
+        `${rich.request.text}\n\nWhy: ${rich.think}\n\nDay ${next.day}, ${Math.floor(next.hour)}:00. He asked for this himself on his own page.`,
+      )
+      if (sent.ok) {
+        next.lastDireMail = now.toISOString()
+        const ask = (next.requests ?? []).find((r) => r.text === rich.request?.text)
+        if (ask) ask.note = 'he emailed you about this'
+        console.log(`dire need emailed: ${rich.request.text}`)
+      }
+    } else {
+      console.log('a dire request came, but one email went out in the last day. Not sending another.')
+    }
+  }
 
   // his page is a real file in the site, so the person can open it
   if (page) {

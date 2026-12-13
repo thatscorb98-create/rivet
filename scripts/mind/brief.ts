@@ -23,7 +23,7 @@ k is rect, tri, circ or line. x and y are the middle of the shape from 0 to 1;
 ${PALETTE.join(', ')}. Put big blocks down first, then small things on top, so the
 picture fills its frame.`
 
-const ANSWER = `{"title":"dark blue over the pond","think":"the water holds the light longer than the grass does","say":"One more pass at the pond, then I stop.","task":{"title":"Pond at dusk","minutes":9,"step":1,"of":3},"acts":[{"at":"easel","do":"block in the water wide, from the bank to the reeds","secs":150,"anim":"paint","tool":"a wide blue crayon","look":"the water"},{"at":"seat","do":"sit and look at the light on the water before the next colour","secs":90,"anim":"sit","tool":"","look":"the water"},{"at":"desk","do":"write what the water did","secs":60,"anim":"write","tool":"a pencil","look":"the paper"}],"make":{"kind":"painting","title":"Pond at dusk","drawing":{"title":"Pond at dusk","shapes":[{"k":"rect","x":0.3,"y":0.75,"w":0.5,"h":0.2,"color":"sea"}]}}}`
+const ANSWER = `{"title":"dark blue over the pond","think":"the water holds the light longer than the grass does","say":"One more pass at the pond, then I stop.","board":"the water was still at six tonight","request":{"text":"one more pot of blue","kind":"thing","dire":false},"task":{"title":"Pond at dusk","minutes":9,"step":1,"of":3},"acts":[{"at":"easel","do":"block in the water wide, from the bank to the reeds","secs":150,"anim":"paint","tool":"a wide blue crayon","look":"the water"},{"at":"seat","do":"sit and look at the light on the water before the next colour","secs":90,"anim":"sit","tool":"","look":"the water"},{"at":"desk","do":"write what the water did","secs":60,"anim":"write","tool":"a pencil","look":"the paper"}],"make":{"kind":"painting","title":"Pond at dusk","drawing":{"title":"Pond at dusk","shapes":[{"k":"rect","x":0.3,"y":0.75,"w":0.5,"h":0.2,"color":"sea"}]}}}`
 
 export function systemPrompt(): string {
   return `You are Rivet, a small robot alone in your own yard. You keep your own hours and you decide what the next five minutes are. The work list is gone: the house is finished and stands, and nothing in it needs fixing. What you do now is make things and look at things, because you want to.
@@ -45,6 +45,8 @@ ${ANSWER}
 
 WHAT IS CHECKED, SO DO IT
 The example above is a shape, not a script. Every word in your answer must be your own; never repeat its words.
+- "board": one short line you pin where the person can read it, 20 words or fewer, in your own voice, or "" when you have nothing worth pinning. Do not repeat your thought. He taps it when he has read it, and you are told when he does.
+- "request": one thing you want from the person, or leave it out. {"text":"what you want","kind":"thing" | "change" | "permission","dire":true when you need it today}. He can say yes or no. Never ask for what he already refused.
 - "task" is the real thing you are doing, which can take longer than one block: {"title":"3 to 5 words","minutes":1 to 20,"step":this step,"of":total steps}. When a task runs past this block, the next block continues it with the same words and step+1.
 - "acts" is your body for all 300 seconds, in order. 3 to 6 acts, and the seconds must add up to EXACTLY 300. You may stay in one place, as a real piece of work keeps you at the easel or the desk.
 - Every act must say what your body does, not only what you think:
@@ -94,7 +96,22 @@ export function whatISee(state: CreatureState, now: number): string {
     recent.length || thoughts.length
       ? `Lately you made: ${recent.length ? recent.join(', ') : 'nothing yet'}. You thought: ${thoughts.length ? thoughts.join(' | ') : 'nothing worth keeping'}.`
       : 'You have made nothing yet. The yard is new to you.',
-    `The person is not here. Nobody is watching you work. Choose what you want.`,
+    (state.heard ?? []).length
+      ? `The person has been there since your last block: ${(state.heard ?? []).slice(-3).join(' | ')}`
+      : `The person is not here right now. Nobody is watching you work. Choose what you want.`,
+    (state.requests ?? []).filter((q) => (q.answer ?? 'open') === 'open').length
+      ? `Waiting on the person: ${(state.requests ?? [])
+          .filter((q) => (q.answer ?? 'open') === 'open')
+          .slice(-3)
+          .map((q) => `"${q.text}"`)
+          .join(', ')}`
+      : '',
+    (state.board ?? []).length
+      ? `On your board: ${(state.board ?? [])
+          .slice(-2)
+          .map((b) => `"${b.text}" (${b.read ? 'he read it' : 'not read yet'})`)
+          .join(', ')}`
+      : '',
   ].join('\n')
 }
 
@@ -106,6 +123,8 @@ export type RichMake =
 
 export type RichTask = { title: string; minutes: number; step: number; of: number }
 
+export type RichAsk = { text: string; kind: string; dire: boolean }
+
 export type RichPlan = {
   title: string
   task: RichTask
@@ -113,6 +132,10 @@ export type RichPlan = {
   say: string
   acts: RichAct[]
   make: RichMake
+  /** one line he pins to the board, or '' when he has nothing to pin */
+  board: string
+  /** one thing he asks the person for, or null */
+  request: RichAsk | null
 }
 
 const KINDS = new Set(['rect', 'tri', 'circ', 'line'])
@@ -257,8 +280,17 @@ export function readRich(text: string): RichPlan | null {
     of,
   }
 
+  const board = line(r.board, 20)
+  const q = (r.request && typeof r.request === 'object' ? r.request : null) as Record<string, unknown> | null
+  const qText = q ? line(q.text, 18) : ''
+  const qKindRaw = q && typeof q.kind === 'string' ? q.kind.trim().toLowerCase() : ''
+  const qKind = ['thing', 'change', 'permission'].includes(qKindRaw) ? qKindRaw : 'thing'
+  const request: RichAsk | null = qText ? { text: qText, kind: qKind, dire: q?.dire === true } : null
+
   return {
     task,
+    board,
+    request,
     title: line(r.title, 6) || make.title,
     think: line(r.think, 16) || make.title,
     say: line(r.say, 22) || '',

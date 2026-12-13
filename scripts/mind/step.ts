@@ -87,6 +87,26 @@ export function applyRich(stateIn: CreatureState, rich: RichPlan, now: Date): Ap
   }
   state.plan = plan
 
+  // the board: one short line he pins, and the person can mark it read
+  if (rich.board) {
+    state.board = [...(state.board ?? []), { at, text: rich.board, read: false }].slice(-40)
+  }
+
+  // a request, unless he is asking again for the same thing or for a thing
+  // the person said no to in the last week
+  if (rich.request) {
+    const word = rich.request.text.toLowerCase()
+    const same = (state.requests ?? []).filter((r) => r.text.toLowerCase() === word)
+    const open = same.find((r) => (r.answer ?? 'open') === 'open')
+    const refused = same.find((r) => r.answer === 'no' && now.getTime() - Date.parse(r.at) < 7 * 86_400_000)
+    if (!open && !refused) {
+      state.requests = [
+        ...(state.requests ?? []),
+        { id: `r-${now.getTime()}`, at, text: rich.request.text, kind: rich.request.kind, dire: rich.request.dire, answer: 'open', from: 'him' },
+      ].slice(-40)
+    }
+  }
+
   // where he starts, so the page puts him there at once
   const first = spotOf(acts[0].at)
   state.place = first.key

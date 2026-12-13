@@ -8,6 +8,8 @@
 
 const INBOX = process.env.RIVET_INBOX ?? 'rivetbot@agentmail.to'
 const OWNER = process.env.RIVET_OWNER ?? 'thatscorb98@gmail.com'
+/** where a dire need goes, so it is not lost in the business inbox */
+const DIRE_TO = process.env.RIVET_DIRE_TO ?? 'corbinjs98@gmail.com'
 const BASE = process.env.AGENTMAIL_API_URL ?? 'https://api.agentmail.to/v0'
 
 const key = (): string => process.env.AGENTMAIL_API_KEY?.trim() ?? ''
@@ -26,7 +28,7 @@ export async function sendMail(subject: string, text: string): Promise<Sent> {
         Accept: 'application/json',
         Authorization: `Bearer ${key()}`,
       },
-      body: JSON.stringify({ to: [OWNER], subject, text }),
+      body: JSON.stringify({ to: [subject.includes('needs something') ? DIRE_TO : OWNER], subject, text }),
       signal: AbortSignal.timeout(20_000),
     })
     if (!res.ok) {
