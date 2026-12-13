@@ -3,6 +3,21 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 (his journal writes in prose again)
+
+- `model: his journal asks for room before it writes, and waits for the answer`
+  Every journal entry since the prose model went in has been his own words, marked
+  `own`: `z-ai/glm-5.3-flash` thinks before it writes and at 500 tokens it spent
+  every token on the thinking trace, then answered with no text at all
+  (`finish length`, `content: null`). Two fixes in `scripts/mind/model.ts`: a line
+  or an entry now asks for 3000 tokens of room, and a model that still ends on
+  `length` with no text is asked once more with 3000 before the call is given up.
+  The `reply` call also had the 20 s default timeout while the model needs 30 to
+  38 s, so it was killed even when it did write: it now has 60 s
+  (`REPLY_TIMEOUT_MS`). Measured with the real key: one call, 32 s, 281 chars of
+  prose. `npm run typecheck`, `npm run build` and `npm test` (26 of 26) pass, and a
+  fake-model block still runs and saves its painting.
+
 ## 2026-12-13 (one rule edit is one rule)
 
 - `judge: a rule edit replaces one rule and cuts at a word`

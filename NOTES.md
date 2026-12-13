@@ -62,6 +62,11 @@ about 3 units a second (a shuffle under 0.7 units stays slow).
   observer panel and the brain ring read his interests, character, journal,
   memories, "intends next" and the run counters from the same file the page
   already fetches.
+- **His journal writes in prose again (2026-12-13 05:35 ET).** The prose model
+  spent the whole 500 token budget on its thinking trace and returned no text, and
+  the call was killed at 20 s while the model needs about 35. Now 3000 tokens of
+  room, a second ask when it ends on `length`, and 60 s for a `reply`. Confirm on
+  the next live block: the log should say `journal (glm):`.
 - **No art note has been saved yet.** super-vl answered `finish: length` with an
   empty body on the first two real cycles, so by design no note was written.
   The budget was raised from 420 to 900 after that and is not yet proven in a

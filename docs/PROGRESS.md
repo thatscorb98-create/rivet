@@ -7,6 +7,10 @@ Written for the next agent that opens this repo cold. Read this, then
 1. A check of the tap card on a real phone: the finger is wider than the browser
    pick, so the grown-box second pass is the part to look at first. This needs
    Corbin's phone; a desktop browser cannot show it.
+2. Watch the next live block: his journal should now say `journal (glm):` in the
+   tick log instead of falling back to `journal (own):`. The call is fixed and
+   tested with the real key (2026-12-13 05:35 ET), but no live cycle has run on
+   the new code yet.
 
 Nothing else is open. The tap-to-open insides, the brain ring, wishes, the paint
 cooldown, the journal prose fallback and the "overview" rename are done, and the

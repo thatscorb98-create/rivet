@@ -57,6 +57,8 @@ export const MODELS_URL = ENDPOINT.replace(/\/chat\/completions\/?$/, '/models')
 const TIMEOUT_MS = 20_000
 const PLAN_TIMEOUT_MS = 30_000
 const WRITE_TIMEOUT_MS = 40_000
+/** The prose model thinks before it writes. 38 s was measured; 60 s leaves room. */
+const REPLY_TIMEOUT_MS = 60_000
 const VISION_TIMEOUT_MS = 30_000
 
 /**
@@ -134,16 +136,30 @@ function timeoutFor(kind: Kind): number {
   if (kind === 'decision') return PLAN_TIMEOUT_MS
   if (kind === 'big') return WRITE_TIMEOUT_MS
   if (kind === 'vision') return VISION_TIMEOUT_MS
+  // his journal, his caption and his spoken line: a thinking model takes 30 to 38 s
+  if (kind === 'reply') return REPLY_TIMEOUT_MS
   if (kind === 'prose') return WRITE_TIMEOUT_MS
   return TIMEOUT_MS
 }
 
-/** 1100: a task, a full timeline with body and tool, and a drawing of 8 shapes. */
+/** The most room a line or an entry may ask for. */
+const ROOM_WHEN_SPENT = 3000
+
+/**
+ * 1100: a task, a full timeline with body and tool, and a drawing of 8 shapes.
+ *
+ * A line or an entry is asked for with 3000 of room, because the prose model
+ * thinks first and writes after: at 500 it spent every token on the trace and
+ * answered with nothing, and his journal stayed on his own words for a day. It
+ * writes about 550. The retry in `callModel` covers a model that overspends even
+ * this.
+ */
 function tokensFor(kind: Kind): number {
   if (kind === 'decision' || kind === 'big') return 1100
   if (kind === 'vision') return 400
-  return 500
+  return ROOM_WHEN_SPENT
 }
+
 
 function temperatureFor(kind: Kind): number {
   if (kind === 'decision') return 0.8
@@ -183,7 +199,7 @@ async function callModel(
   user: string,
   kind: Kind,
 ): Promise<{ text: string | null; error: string | null; tokens?: { in: number; out: number } }> {
-  const maxTokens = tokensFor(kind)
+  let maxTokens = tokensFor(kind)
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     const body: Record<string, unknown> = {
@@ -245,6 +261,16 @@ async function callModel(
       // some models still answer with reasoning only. That is not a line he said.
       if (!text) {
         const reasoning = Boolean(choice?.message?.reasoning_content?.trim())
+        const spent = choice?.finish_reason === 'length'
+        // the thinking trace ate the whole budget before it could write. Give it
+        // more room once, then let it go. This is what kept his journal silent.
+        if (spent && attempt === 1 && maxTokens < ROOM_WHEN_SPENT) {
+          console.log(
+            `::warning::${model} spent all ${maxTokens} tokens on thinking. Asking once more with ${ROOM_WHEN_SPENT}.`,
+          )
+          maxTokens = ROOM_WHEN_SPENT
+          continue
+        }
         console.log(
           `::warning::${model} returned no content${reasoning ? ' (reasoning only)' : ''}. Nothing is taken from it.`,
         )
