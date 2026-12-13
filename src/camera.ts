@@ -35,7 +35,7 @@ const ROAM = { yaw: 0.5, pitch: 0.6, dist: 15 }
 const LOCK = { yaw: 0.02, pitch: 0.68, dist: 14.5 }
 
 const LIMITS = {
-  roam: { minDist: 5.5, maxDist: 32, minPitch: 0.16, maxPitch: 1.28 },
+  roam: { minDist: 7.5, maxDist: 32, minPitch: 0.16, maxPitch: 1.28 },
   lock: { minDist: 9.5, maxDist: 19, minPitch: 0.42, maxPitch: 1.1 },
 }
 
