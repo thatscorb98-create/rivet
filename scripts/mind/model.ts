@@ -78,7 +78,7 @@ async function callModel(
       { role: 'user', content: user },
     ],
     temperature: kind === 'draw' ? 0.8 : kind === 'decision' ? 0.85 : 0.9,
-    top_p: 0.9,
+    // no top_p: some models pin it and answer 400 if it is sent
     max_tokens: kind === 'decision' ? 500 : kind === 'draw' ? 400 : 220,
     stream: false,
   }
@@ -157,11 +157,22 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
     console.log(`::warning::could not read the model list (${models.error}). Trying the call anyway.`)
   }
 
+  // if every named model refuses, two more that the account offers are tried
+  const candidates = [...new Set(order)]
+  if (known) {
+    for (const id of known) {
+      if (candidates.includes(id)) continue
+      if (/embed|rerank|guard|vision|ocr|whisper|tts/i.test(id)) continue
+      candidates.push(id)
+      if (candidates.length >= order.length + 2) break
+    }
+  }
+
   let lastError: string | null = null
   let tried = 0
 
-  for (const candidate of [...new Set(order)]) {
-    if (tried >= 2) break
+  for (const candidate of candidates) {
+    if (tried >= 4) break
 
     // a model that is not on offer is skipped, not attempted
     if (known && !known.includes(candidate)) {
@@ -177,7 +188,7 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
       return { text: result.text, error: null, ms: Date.now() - started, model: candidate }
     }
     lastError = result.error
-    if (candidate !== order[order.length - 1]) {
+    if (candidate !== candidates[candidates.length - 1]) {
       console.log(`::warning::trying another model after ${candidate}: ${result.error}`)
     }
   }
