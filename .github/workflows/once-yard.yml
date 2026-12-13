@@ -1,0 +1,59 @@
+name: once-yard
+
+# One shot: fetch a patch, check it, apply it, test it, keep it. Deleted after use.
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'where the xz+base64 patch lives'
+        required: true
+      sha:
+        description: 'sha256 of the patch file'
+        required: true
+      message:
+        description: 'the commit message'
+        required: true
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: fetch and unpack
+        env:
+          URL: ${{ inputs.url }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          curl -fsSL "$URL" -o /tmp/p.b64
+          wc -c /tmp/p.b64
+          echo "$SHA  /tmp/p.b64" | sha256sum -c -
+          base64 -d /tmp/p.b64 > /tmp/p.xz
+          xz -d -c /tmp/p.xz > /tmp/yard.patch
+          wc -l /tmp/yard.patch
+      - name: apply
+        run: git apply --whitespace=nowarn --verbose /tmp/yard.patch
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - name: commit and push
+        env:
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          set -euo pipefail
+          git config user.name rivet
+          git config user.email rivet@users.noreply.github.com
+          git add -A shared scripts src public docs index.html
+          git commit -m "$MESSAGE"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash origin main && git push && break
+            sleep 5
+          done
+          git log --oneline -3
