@@ -1,0 +1,248 @@
+import * as THREE from 'three'
+import { YARD } from '../shared/zoo'
+
+/**
+ * The camera on a phone, with three modes.
+ *
+ *   roam   (the default)  one finger turns the yard, two fingers pinch and pan
+ *   lock                  the eye stays on him, from high enough to hold the roof
+ *   island                one wide look at the whole yard, from the water
+ *
+ * The finger changes a target, never the eye itself. The eye eases toward the
+ * target every frame, so a turn is smooth and nothing snaps. When the finger
+ * lifts the target is already where the finger stopped, so the eye settles in
+ * a tenth of a second and then stays still: no coasting, no drift, no fight.
+ */
+
+export type CamMode = 'roam' | 'lock' | 'island'
+
+export type Rig = {
+  camera: THREE.PerspectiveCamera
+  readonly mode: CamMode
+  setMode: (mode: CamMode) => void
+  /** where he is, so the eye can follow him */
+  follow: (x: number, z: number) => void
+  update: (dt: number) => void
+}
+
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
+
+/** The wide look: high, from the water side, so the whole yard and the roof fit. */
+const ISLAND_EYE = new THREE.Vector3(0, 25, 31)
+const ISLAND_AT = new THREE.Vector3(0, 0.4, -1.4)
+
+const ROAM = { yaw: 0.5, pitch: 0.6, dist: 15 }
+const LOCK = { yaw: 0.02, pitch: 0.7, dist: 13.5 }
+
+const LIMITS = {
+  roam: { minDist: 5.5, maxDist: 32, minPitch: 0.16, maxPitch: 1.28 },
+  lock: { minDist: 9.5, maxDist: 19, minPitch: 0.42, maxPitch: 1.1 },
+}
+
+export function makeRig(canvas: HTMLCanvasElement): Rig {
+  const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 400)
+  let mode: CamMode = 'roam'
+
+  // what the fingers set
+  let yawT = ROAM.yaw
+  let pitchT = ROAM.pitch
+  let distT = ROAM.dist
+  const focusT = new THREE.Vector3(0, 0, 0.6)
+  const him = new THREE.Vector3(0, 0, 0.6)
+
+  // what the eye is doing right now
+  let yaw = yawT
+  let pitch = pitchT
+  let dist = distT
+  const focus = focusT.clone()
+  const eye = new THREE.Vector3(0, 15, 21)
+  const at = new THREE.Vector3(0, 0.6, 0.6)
+  const wantEye = new THREE.Vector3()
+  const wantAt = new THREE.Vector3()
+
+  camera.position.copy(eye)
+  camera.lookAt(at)
+
+  let roamSaved = { ...ROAM }
+
+  const limits = () => LIMITS[mode === 'lock' ? 'lock' : 'roam']
+
+  const setMode = (next: CamMode): void => {
+    if (next === mode) return
+    if (mode === 'roam') roamSaved = { yaw: yawT, pitch: pitchT, dist: distT }
+    mode = next
+    if (mode === 'roam') {
+      yawT = roamSaved.yaw
+      pitchT = roamSaved.pitch
+      distT = roamSaved.dist
+    } else if (mode === 'lock') {
+      yawT = LOCK.yaw
+      pitchT = LOCK.pitch
+      distT = LOCK.dist
+    }
+    const l = limits()
+    pitchT = clamp(pitchT, l.minPitch, l.maxPitch)
+    distT = clamp(distT, l.minDist, l.maxDist)
+  }
+
+  const follow = (x: number, z: number): void => {
+    him.set(x, 0, z)
+  }
+
+  // ---- fingers ------------------------------------------------------------
+
+  type Held = { x: number; y: number }
+  const held = new Map<number, Held>()
+  let spreadStart = 0
+  let distStart = 0
+  let midX = 0
+  let midY = 0
+
+  const spread = (): number => {
+    const [a, b] = [...held.values()]
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0
+  }
+  const middle = (): { x: number; y: number } => {
+    const [a, b] = [...held.values()]
+    return a && b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : { x: 0, y: 0 }
+  }
+
+  /** move the place the eye looks at, in the plane of the ground */
+  const panBy = (dx: number, dy: number): void => {
+    if (mode !== 'roam') return
+    const scale = 0.0017 * Math.max(8, distT)
+    const rightX = Math.cos(yawT)
+    const rightZ = -Math.sin(yawT)
+    const aheadX = -Math.sin(yawT)
+    const aheadZ = -Math.cos(yawT)
+    focusT.x = clamp(focusT.x - rightX * dx * scale + aheadX * dy * scale, -YARD.w / 2 + 2, YARD.w / 2 - 2)
+    focusT.z = clamp(focusT.z - rightZ * dx * scale + aheadZ * dy * scale, -YARD.d / 2 + 2, YARD.d / 2 - 2)
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId)
+    held.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (held.size === 2) {
+      spreadStart = spread()
+      distStart = distT
+      const m = middle()
+      midX = m.x
+      midY = m.y
+    }
+  })
+
+  canvas.addEventListener('pointermove', (e) => {
+    const point = held.get(e.pointerId)
+    if (!point) return
+    const dx = e.clientX - point.x
+    const dy = e.clientY - point.y
+    point.x = e.clientX
+    point.y = e.clientY
+
+    // island is one fixed wide look. Nothing moves it but the island button.
+    if (mode === 'island') return
+
+    if (held.size === 1) {
+      yawT -= dx * 0.0068
+      pitchT = clamp(pitchT + dy * 0.0052, limits().minPitch, limits().maxPitch)
+      return
+    }
+
+    if (held.size >= 2) {
+      const m = middle()
+      panBy(m.x - midX, m.y - midY)
+      midX = m.x
+      midY = m.y
+      const now = spread()
+      if (spreadStart > 30 && now > 30) {
+        distT = clamp(distStart * (spreadStart / now), limits().minDist, limits().maxDist)
+      }
+    }
+  })
+
+  const release = (e: PointerEvent): void => {
+    held.delete(e.pointerId)
+    if (held.size < 2) spreadStart = 0
+    // one finger left after a pinch: start again from where it is, no jump
+    if (held.size === 1) {
+      const rest = [...held.values()][0]
+      midX = rest.x
+      midY = rest.y
+    }
+  }
+  canvas.addEventListener('pointerup', release)
+  canvas.addEventListener('pointercancel', release)
+  canvas.addEventListener('pointerleave', release)
+
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (mode === 'island') return
+      e.preventDefault()
+      distT = clamp(distT * Math.exp(e.deltaY * 0.0012), limits().minDist, limits().maxDist)
+    },
+    { passive: false },
+  )
+
+  // ---- every frame --------------------------------------------------------
+
+  const update = (dt: number): void => {
+    const step = Math.min(dt, 0.1)
+
+    // the eye eases toward the finger's target
+    const ease = 1 - Math.exp(-9 * step)
+    yaw += (yawT - yaw) * ease
+    pitch += (pitchT - pitch) * ease
+    dist += (distT - dist) * ease
+
+    if (mode === 'lock') {
+      focusT.copy(him)
+    } else if (mode === 'roam') {
+      // it keeps him in the picture without taking the yard out of his hands:
+      // the eye only walks over when he has gone well out of the middle
+      if (Math.hypot(focusT.x - him.x, focusT.z - him.z) > 9) {
+        focusT.lerp(him, 1 - Math.exp(-1.4 * step))
+      }
+    }
+    focus.lerp(focusT, 1 - Math.exp(-7 * step))
+
+    if (mode === 'island') {
+      wantEye.copy(ISLAND_EYE)
+      wantAt.copy(ISLAND_AT)
+    } else if (mode === 'lock') {
+      wantAt.set(him.x, 0.9, him.z)
+      wantEye.set(
+        him.x + Math.sin(yaw) * dist * Math.cos(pitch),
+        0.9 + Math.sin(pitch) * dist,
+        him.z + Math.cos(yaw) * dist * Math.cos(pitch),
+      )
+    } else {
+      wantAt.set(focus.x, 0.55, focus.z)
+      wantEye.set(
+        focus.x + Math.sin(yaw) * dist * Math.cos(pitch),
+        0.55 + Math.sin(pitch) * dist,
+        focus.z + Math.cos(yaw) * dist * Math.cos(pitch),
+      )
+    }
+
+    const glide = 1 - Math.exp(-(mode === 'island' ? 3.4 : 8) * step)
+    eye.lerp(wantEye, glide)
+    at.lerp(wantAt, glide)
+
+    // never under the ground, never inside the yard wall
+    if (eye.y < 0.8) eye.y = 0.8
+
+    camera.position.copy(eye)
+    camera.lookAt(at)
+  }
+
+  return {
+    camera,
+    get mode() {
+      return mode
+    },
+    setMode,
+    follow,
+    update,
+  }
+}
