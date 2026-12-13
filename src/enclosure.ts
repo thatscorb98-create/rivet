@@ -365,7 +365,24 @@ export async function startEnclosure(): Promise<void> {
   function requestsDom(s: Live) {
     const list = document.getElementById('reqList')
     const count = document.getElementById('reqCount')
-    const all = [...(s.requests ?? [])].reverse()
+    // one line per set of words, newest state first: he asked for the same pot
+    // twice and the sheet showed it twice
+    const flat = (t = ''): string =>
+      t
+        .toLowerCase()
+        .replace(/[^a-z0-9 ]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+    const seen = new Set<string>()
+    const all = [...(s.requests ?? [])]
+      .reverse()
+      .filter((r) => {
+        const key = flat(r.text)
+        if (!key) return true
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
     const openOnes = all.filter((r) => (r.answer ?? 'open') === 'open')
     if (count) count.textContent = String(openOnes.length)
     if (!list) return
@@ -390,7 +407,11 @@ export async function startEnclosure(): Promise<void> {
               ? 'you said no'
               : reply
                 ? `you said: ${esc(reply)}`
-                : 'waiting on you'
+                : answer === 'expired'
+                  ? 'no answer came, and he let it go'
+                  : answer === 'closed'
+                    ? esc(r.note || 'he asked something else')
+                    : 'waiting on you'
         const buttons =
           answer === 'open'
             ? `<span class="ans"><button type="button" data-yes="${esc(r.id)}">yes</button><button type="button" data-no="${esc(r.id)}">no</button></span><form class="answer" data-id="${esc(r.id)}"><input type="text" maxlength="200" placeholder="or answer in your own words" aria-label="answer in your own words" /><button type="submit">send</button></form>`
