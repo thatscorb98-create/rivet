@@ -1,14 +1,19 @@
 # Roadmap audit — every requirement against what is live
 
-Checked 2026-12-13 07:40–08:05 UT on `main` at `9fbcde8` with the fixes of this
-pass on top (`c3f1378`, `7f075fb`, `62639ab`, `20d5f00`). Each row is read from
+Checked 2026-12-13 07:40–08:10 UT on `main` with the fixes of this pass on top
+(`c3f1378`, `7f075fb`, `62639ab`, `20d5f00`). Each row is read from
 `docs/ROADMAP.md`, then checked against the live code, the live
 `state/creature.json` and the live page at 390x844.
 
 Live numbers used as evidence:
 
-- block `plan.startedAt 07:45:10.609Z`, `endsAt 07:50:10.609Z` = **300 s**,
-  `outcome done`, `decided 15`, 15 acts of 20 s.
+- the block after the fixes, `f2c16ed` (08:02): `startedAt 08:00:13.723Z`,
+  `endsAt 08:05:13.723Z` = **300 s**, `outcome done`, `decided 14` beside 15 acts,
+  **15 decisions with 15 different timestamps**, and every record carrying
+  `changes` (`place`, `looked`, `question`) and `learned`.
+- the block before them, 07:45: `startedAt 07:45:10.609Z`, `endsAt 07:50:10.609Z`
+  = 300 s, `decided 15`, 15 acts of 20 s, and all 15 decisions stamped
+  `07:45:10.609Z`.
 - `lastCall` = `nvidia/nemotron-3.5-lightning-30b-a3b`, 1406 ms, 2764 tokens.
 - one block's events: `worker, observe, recall, model, decide, validate, act,
   result, memory, intention`, each with `at`.
@@ -66,9 +71,9 @@ and the row says what happened to it.
 | ID | Requirement | Result | Evidence |
 | --- | --- | --- | --- |
 | 3-1 | Observe, recall, think, decide, validate, act, answer, memory, observe again | PASS | `runBlock` in `scripts/mind/loop.ts`; live events show all nine kinds |
-| 3-2 | The next decision uses the real last result | PASS | `last` goes into `observeOf`; test 5 |
+| 3-2 | The next decision uses the real last result | PASS | `last` goes into `observeOf`; test 5; live `learned` is the world's own line |
 | 3-3 | Nothing runs before the world confirms it | PASS | `perform()` returns `ActionResult`; the record stores `ok: result.success` |
-| 3-4 | Several decisions in one five minutes | PASS | 15 decisions, 15 acts of 20 s = 300 s |
+| 3-4 | Several decisions in one five minutes | PASS | 15 decisions and 15 acts in 300 s (`f2c16ed`) |
 | 3-5 | One decision every 20 to 60 s | PASS | `secs = min(90, max(20, offer.secs + pace.addSecs))` |
 | 3-6 | No five-minute sleep between decisions | PASS | no `sleep` in `loop.ts` |
 | 3-7 | Short calls for everyday decisions | PASS | 1100 tokens, 30 s timeout, live 1406 ms |
@@ -102,9 +107,9 @@ and the row says what happened to it.
 | ID | Requirement | Result | Evidence |
 | --- | --- | --- | --- |
 | 5-1 | `ActionResult` with success, action, message, changes, observations, time | PASS | `shared/types.ts`; live `last.message`, `last.changes` |
-| 5-2 | Walking changes position, activity, memory | PASS | `walk` sets `place`, `spot`, `facing`, `places[place]` |
+| 5-2 | Walking changes position, activity, memory | PASS | `walk` sets `place`, `spot`, `facing`, `places[place]`; live `changes: {place: ...}` |
 | 5-3 | Painting saved, gallery, subject, examinable | PASS | `made`, `picture`, `subject` written; `examine` reads it back |
-| 5-4 | Investigating gives a real thing | PASS | `look` pushes `state.discoveries`; last `the flowers by the path` |
+| 5-4 | Investigating gives a real thing | PASS | `look` pushes `state.discoveries`; live `learned` = *the flowers by the path: yellow and rust* |
 | 5-5 | A failure keeps its reason and cannot repeat at once | PASS | `no(...)` returns the reason; the twice rules; the failure in the next look |
 | 5-6 | The world never claims an unapplied success | PASS | every `ok(...)` writes a real change first |
 
@@ -129,23 +134,23 @@ and the row says what happened to it.
 | ID | Requirement | Result | Evidence |
 | --- | --- | --- | --- |
 | 7-1 | The clock never looks frozen | PASS | `day 3 · 02:50` -> `02:51` in 68 s while idle |
-| 7-2 | `hour`, `localDate`, `lastTick`, `startedAt`, `endsAt` inspected | PASS | all five present; block 07:45:10 -> 07:50:10 |
+| 7-2 | `hour`, `localDate`, `lastTick`, `startedAt`, `endsAt` inspected | PASS | all five present; `08:00:13 -> 08:05:13` |
 | 7-3 | Three clocks kept apart | PASS | `lastTick` real, `hour + elapsed` world, `endsAt` countdown |
 | 7-4 | The world clock advances without a request | PASS | test 1; the page derives it from `lastTick` every second |
 | 7-5 | The countdown updates every second | PASS | `2:18 left` -> `2:12 left` in 6 s |
 | 7-6 | Midnight and day rollover | PASS | `tickClock` compares `localDateKey`; test 2 |
 | 7-7 | No write on every frame | PASS | the page only GETs; the only POST is a Supabase signal |
 | 7-8 | Stale, invalid and negative times | PASS | `Number.isFinite`, `Math.max(0, ...)`; `time is up` live |
-| 7-9 | The time stored with a decision is the real time | FAIL -> fixed | all 15 decisions of the 07:45 block carried `07:45:10.609Z`; `perform` now gets a fresh `new Date()` (`62639ab`) |
+| 7-9 | The time stored with a decision is the real time | FAIL -> fixed | the 07:45 block had 15 decisions at one stamp `07:45:10.609Z`; the 08:00 block has **15 decisions at 15 times**, `08:00:16` to `08:01:21` (`62639ab`) |
 | 7-10 | The 3D loop apart from the mind | PASS | `requestAnimationFrame` vs a 20 s fetch |
 
 ## Part 8 — scheduling and activity
 
 | ID | Requirement | Result | Evidence |
 | --- | --- | --- | --- |
-| 8-1 | The Supabase timer is checked, not assumed | PASS | 5 tick commits in 20 min; `ticks 78` |
+| 8-1 | The Supabase timer is checked, not assumed | PASS | tick commits at 07:56, 08:02 and a dispatch at 08:05; `ticks 80` |
 | 8-2 | No competing `schedule:` block | PASS | no cron in `.github/workflows` |
-| 8-3 | Requests succeed and GitHub receives them | PASS | the tick commits are the proof: state, world/feed, made |
+| 8-3 | Requests succeed and GitHub receives them | PASS | `f2c16ed tick 2026-12-13 08:02` changed state and soul |
 | 8-4 | No overlapping jobs or lost commits | PASS | `concurrency`, `cancel-in-progress: false`, 90 s lock, `pull --rebase --autostash` |
 | 8-5 | Bounded window the runner can take | PASS | `timeout-minutes: 6`, loop budget 150 s, block 300 s |
 | 8-6 | Several cycles per invocation | PASS | 15 decisions in one run |
@@ -159,8 +164,8 @@ and the row says what happened to it.
 | --- | --- | --- | --- |
 | 9-1 | Record what happened after every action | PASS | `DecisionRecord` and the event stream |
 | 9-2 | Record whether it succeeded | PASS | `ok: result.success` |
-| 9-3 | Record what changed | FAIL -> fixed | `result.changes` was dropped; the record now keeps it (`62639ab`, `20d5f00`) |
-| 9-4 | Record what he learned | FAIL -> fixed | no such field; the record now keeps the first observation the world gave back (`62639ab`) |
+| 9-3 | Record what changed | FAIL -> fixed | it was dropped; the 08:00 block stores `changes` on all 14 (`{place}`, `{looked}`, `{question}`) (`62639ab`, `20d5f00`) |
+| 9-4 | Record what he learned | FAIL -> fixed | no such field; the 08:00 block stores `learned` with the world's own line (`62639ab`) |
 | 9-5 | Update interests and intentions | PASS | `judge.ts` heats and cools interests; `intention` kept or changed |
 | 9-6 | Protection against repeated actions | PASS | same action twice running removed; tests 8, 10 |
 | 9-7 | Protection against repeated subjects and plans | PASS | last three subjects blocked; the same question three times refused |
@@ -205,8 +210,8 @@ and the row says what happened to it.
 | 11-11 | A timeout does not freeze the system | PASS | check 11 (`stopped: 'no-model'`, block recorded) |
 | 11-12 | Two workers cannot overwrite each other | PASS | check 12 (`claimWorker`) |
 | 11-13 | Paintings, pages, journal, requests, gallery still work | PASS | check 13 (paint, page href, write, pin, ask, facts) |
-| 11-14 | GitHub Actions commits the state | FAIL | no automated check: `skip 22 — checked on the live run, not here`; true by observation (5 tick commits), not by test |
-| 11-15 | `npm run typecheck`, `npm run build`, `npm test` | PASS | `tsc 0`, `built in 600ms`, `21 of 21 checks passed` on `origin/main` |
+| 11-14 | GitHub Actions commits the state | FAIL | no automated check: `skip 22 — checked on the live run, not here`; true by observation (`tick 2026-12-13 08:02`), not by test |
+| 11-15 | `npm run typecheck`, `npm run build`, `npm test` | PASS | `tsc 0`, `built in 385ms`, `21 of 21 checks passed` on `origin/main` at `f2c16ed` |
 
 ## Part 12 — discipline
 
@@ -220,7 +225,7 @@ and the row says what happened to it.
 | 12-6 | No unnecessary database or paid service | PASS | none added |
 | 12-7 | No second clock, no second loop | PASS | one `runBlock`, one `plan` |
 | 12-8 | Backup before a state migration | PASS | `state/backup-2026-12-13-my02/` |
-| 12-9 | Small, testable changes | PASS | 4 commits this pass, each with a changelog line |
+| 12-9 | Small, testable changes | PASS | 4 code commits this pass, each with a changelog line |
 | 12-10 | Report files, bugs found and fixed, frequency, clock, routing, tests | PASS | this file, `docs/CHANGELOG.md`, `docs/PROGRESS.md` |
 
 ## Final definition of done
@@ -237,14 +242,14 @@ and the row says what happened to it.
 **141 rows. 133 pass on the live site and the live tick. 8 failed: 7 are fixed in
 this pass, 1 is left for the owner.**
 
-Fixed here:
+Fixed here, and seen working in the 08:00 block:
 
 - 2B-3 a missing sky says *the weather is not recorded* (`scripts/mind/observe.ts`, `c3f1378`)
 - 6-6 no invented critique lines (`scripts/mind/art.ts`, `c3f1378`)
 - 6-7 no invented painting title (`scripts/mind/decide.ts`, `7f075fb`)
 - 6-8 partly: a board line that repeats his spoken line is refused, and a pin
   from the last three decisions (`scripts/mind/decide.ts`, `7f075fb`)
-- 7-9 every act stamped with its own real time (`scripts/mind/loop.ts`, `62639ab`)
+- 7-9 every act stamped with its own real time: 15 of 15 distinct (`scripts/mind/loop.ts`, `62639ab`)
 - 9-3, 9-4 the record keeps `changes` and `learned` (`scripts/mind/loop.ts`,
   `shared/types.ts`, `62639ab`, `20d5f00`)
 
@@ -269,6 +274,9 @@ Actions commits the state; `scripts/selftest.ts` is outside this pass.
    manor. Nothing reads them.
 7. **A real phone.** Every check here ran in a cloud browser at 390x844. A real
    finger is wider than a point; try the pot card first.
+8. **A stale read of the file.** `raw.githubusercontent.com` served the 07:56
+   state for several minutes after `f2c16ed` was pushed. The page reads the same
+   URL. A short `?t=` on the fetch, or the API, would remove the lag.
 
 The earlier architecture map (live path, unused files, where the 53 s went) is in
 the history at `ff12ff7`.
