@@ -264,6 +264,10 @@ export type Plan = {
   task?: { title: string; minutes: number; step: number; of: number }
   /** true when this block was cut short and asked for again from the page */
   reset?: boolean
+  /** how many real decisions went into this block */
+  decided?: number
+  /** true when the loop stopped before the five minutes were filled */
+  partial?: boolean
 }
 
 export type Review = { at: string; outcome: PlanOutcome; text: string }
@@ -368,6 +372,20 @@ export type CreatureState = {
   world?: WorldPowers
   /** the id of the post on his wall, the last picture he hung up */
   picture?: string
+  /** the real steps of the last few decisions, for the page */
+  events?: CognitiveEvent[]
+  /** one record per decision, newest last, kept short */
+  decisions?: DecisionRecord[]
+  /** the thing he is in the middle of, which he may drop */
+  intention?: Intention | null
+  /** what the world did when he last acted */
+  last?: ActionResult | null
+  /** things he has looked at and found, newest last */
+  discoveries?: { at: string; text: string; place: string }[]
+  /** the worker that is running him now, so two cannot decide at once */
+  worker?: { run: string; at: string } | null
+  /** the last model exchange, so the page can show the real request */
+  lastCall?: LastCall | null
 }
 
 export type Decision = {
@@ -422,4 +440,79 @@ export type Decision = {
   }
   /** true when the five minutes are only small chores, no project work */
   filler?: boolean
+}
+
+/* ---------------------------------------------------------------- the loop */
+
+/** What the world did when he acted. Written by the loop, never invented. */
+export type ActionResult = {
+  success: boolean
+  action: string
+  /** what actually happened, in plain words */
+  message: string
+  /** the fields that really changed, and to what */
+  changes: Record<string, string | number | boolean>
+  /** things he can now see because of it */
+  observations: string[]
+  timestamp: string
+  /** how many seconds of the block this act takes */
+  secs: number
+}
+
+export type EventKind =
+  | 'worker'
+  | 'observe'
+  | 'recall'
+  | 'decide'
+  | 'validate'
+  | 'act'
+  | 'result'
+  | 'memory'
+  | 'intention'
+  | 'model'
+  | 'error'
+
+/** One real step of one decision. Timestamps are UTC; only the reading is local. */
+export type CognitiveEvent = {
+  at: string
+  kind: EventKind
+  text: string
+  model?: string
+  ms?: number
+  tokens?: number
+}
+
+/** One decision he made, what he chose, and whether the world took it. */
+export type DecisionRecord = {
+  at: string
+  consider: string
+  notice: string
+  interest: string
+  action: string
+  params: Record<string, string>
+  because: string
+  /** what he said about what he was doing */
+  say: string
+  /** what was in his head, which is never the same sentence */
+  think: string
+  /** what he wants to look into after this */
+  next: string
+  ok: boolean
+  /** the world's answer, in one line */
+  result: string
+  secs: number
+  model: string | null
+}
+
+/** The thing he is in the middle of, which can run over several blocks. */
+export type Intention = { title: string; step: number; of: number; at: string }
+
+/** The last model exchange, so the page can show the real request. */
+export type LastCall = {
+  at: string
+  model: string | null
+  ms: number
+  tokens: number
+  request: string
+  response: string
 }
