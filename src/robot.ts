@@ -360,11 +360,12 @@ export function makeRobot(): Robot {
       let turn = facing - group.rotation.y
       while (turn > Math.PI) turn -= Math.PI * 2
       while (turn < -Math.PI) turn += Math.PI * 2
-      if (Math.abs(turn) > 0.5) {
+      if (Math.abs(turn) > 0.25) {
         // a shuffle on the spot while he swings round to face the way he goes
         walkPhase += step * 2.4
       } else {
-        const speed = 1.05
+        // a crossing is quick, about 3 units a second; a short shuffle stays calm
+        const speed = dist < 0.7 ? 1.1 : 3
         const move = Math.min(dist, speed * step)
         group.position.x += (dx / dist) * move
         group.position.z += (dz / dist) * move
