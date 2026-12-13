@@ -3,7 +3,7 @@ import type { Soul } from '../../shared/soul'
 import { SPOTS, type Spot } from '../../shared/zoo'
 import { SUBJECT_KEYS, SUBJECT_NOTES, type SubjectKey } from '../../shared/subjects'
 import { seenFrom, type YardThing } from '../../shared/yard'
-import { builtOf, buildOf, wishesOf } from '../../shared/mind'
+import { builtOf, buildOf, wishesOf, type PotState } from '../../shared/mind'
 
 /**
  * The world manifest: what is here, and every move that is really possible.
@@ -62,9 +62,22 @@ export type ActionName =
   | 'think'
   /** use a thing he wished for and the person approved: a railway, a swing */
   | 'use'
+  /** put a seed in the pot he built */
+  | 'plant'
+  /** water the pot he built */
+  | 'water'
 
 /** One thing he built, as the offer list needs it. */
-export type Built = { key: string; what: string; place: string; verb: string; line: string; secs: number }
+export type Built = {
+  key: string
+  what: string
+  place: string
+  verb: string
+  line: string
+  secs: number
+  /** the seed pot's own state, when this build is the pot */
+  pot?: PotState | null
+}
 
 export type WorldView = { state: CreatureState; soul: Soul }
 
@@ -159,7 +172,17 @@ export function factsOf({ state }: WorldView): Facts {
     built: builtOf(state).flatMap((w) => {
       const spec = buildOf(w.build)
       if (!spec) return []
-      return [{ key: spec.key, what: spec.name, place: spec.place, verb: spec.verb, line: spec.line, secs: spec.secs }]
+      return [
+        {
+          key: spec.key,
+          what: spec.name,
+          place: spec.place,
+          verb: spec.verb,
+          line: spec.line,
+          secs: spec.secs,
+          pot: w.pot ?? null,
+        },
+      ]
     }),
     hour: state.hour,
     energy: state.energy,
@@ -272,9 +295,32 @@ export function offersOf(view: WorldView): Offers {
   for (const b of f.built) {
     if (b.place !== f.place) {
       cannot.push({ name: 'use', why: `${b.what} is at ${yardPlaceOf(b.place).name}` })
+      if (b.key === 'pot') {
+        cannot.push({ name: 'plant', why: `the seed pot is at ${yardPlaceOf(b.place).name}` })
+        cannot.push({ name: 'water', why: `the seed pot is at ${yardPlaceOf(b.place).name}` })
+      }
       continue
     }
-    can.push({ name: 'use', label: b.verb, line: `${b.line}. Put it in \"what\": ${b.what.replace(/^a /, 'the ')}`, secs: b.secs, needsParam: true })
+    const what = b.what.replace(/^a /, 'the ')
+    can.push({ name: 'use', label: b.verb, line: `${b.line}. Put it in \"what\": ${what}`, secs: b.secs, needsParam: true })
+    if (b.key !== 'pot') continue
+    // the pot has two actions of its own: put a seed in, and water it
+    if (!b.pot || b.pot.dead)
+      can.push({
+        name: 'plant',
+        label: 'plant a seed in the pot',
+        line: `plant one seed in the seed pot, in \"what\": ${what} and \"seed\": what you are putting in it, four words or fewer`,
+        secs: 30,
+        needsParam: true,
+      })
+    if (b.pot && !b.pot.dead)
+      can.push({
+        name: 'water',
+        label: 'water the seed pot',
+        line: `water the seed pot until the can is empty, in \"what\": ${what}`,
+        secs: 20,
+        needsParam: true,
+      })
   }
   if (!f.built.length && wishesOf(state).some((w) => w.status === 'approved'))
     cannot.push({ name: 'use', why: 'the thing the person approved is not built yet; the next run builds it' })
@@ -353,6 +399,8 @@ export function bodyFor(name: ActionName, place: YardPlaceKey): { anim: string; 
   if (name === 'look') return { anim: 'look', tool: '', look: 'the thing in front of you' }
   if (name === 'think') return { anim: 'think', tool: '', look: 'nothing in particular' }
   if (name === 'use') return { anim: 'look', tool: '', look: 'the thing you built' }
+  if (name === 'plant') return { anim: 'reach', tool: 'a seed', look: 'the soil in the pot' }
+  if (name === 'water') return { anim: 'reach', tool: 'a watering can', look: 'the soil in the pot' }
   return { anim: 'stand', tool: '', look: 'the yard' }
 }
 
