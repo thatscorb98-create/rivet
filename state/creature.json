@@ -3,14 +3,14 @@
   "name": "Rivet",
   "born": "2026-12-12T02:00:00.000Z",
   "day": 2,
-  "mood": 0.339,
-  "energy": 0.965,
+  "mood": 0.319,
+  "energy": 0.959,
   "needs": {
-    "rest": 0,
-    "curiosity": 0.906,
+    "rest": 0.007,
+    "curiosity": 0.911,
     "company": 1,
-    "making": 0.006,
-    "quiet": 0.85
+    "making": 0.01,
+    "quiet": 0.855
   },
   "wearing": "scarf",
   "activity": "sit under the lamp",
@@ -56,11 +56,6 @@
   },
   "finished": [
     {
-      "at": "2026-12-12T12:15:19.291Z",
-      "text": "stood still",
-      "repair": false
-    },
-    {
       "at": "2026-12-12T17:08:57.101Z",
       "text": "walked to a room of his own choosing",
       "repair": false
@@ -94,31 +89,36 @@
       "at": "2026-12-13T02:15:24.414Z",
       "text": "sat under the lamp and let the battery settle",
       "repair": false
+    },
+    {
+      "at": "2026-12-13T02:20:39.366Z",
+      "text": "stood still",
+      "repair": false
     }
   ],
   "facing": 0.3,
-  "hour": 21.25,
+  "hour": 21.33,
   "localDate": "2026-12-12",
-  "lastAction": "rest_lamp",
+  "lastAction": "wait",
   "lastResult": "sit under the lamp, with empty",
-  "thought": "Restoring energy at the lamp.",
-  "thoughtAt": "2026-12-13T02:15:24.414Z",
+  "thought": "Rested. Lamp did its part. Still a bad day, but a charged one now.",
+  "thoughtAt": "2026-12-13T02:20:39.366Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-13T02:15:24.414Z",
-  "ticks": 23,
+  "lastTick": "2026-12-13T02:20:39.366Z",
+  "ticks": 24,
   "plan": {
-    "goal": "Restore energy at lamp",
+    "goal": "Rest under the lamp",
     "steps": [
       "sit under the lamp"
     ],
     "step": 0,
-    "move": "rest_lamp",
-    "startedAt": "2026-12-13T02:15:24.414Z",
-    "endsAt": "2026-12-13T02:20:24.414Z",
+    "move": "wait",
+    "startedAt": "2026-12-13T02:20:39.366Z",
+    "endsAt": "2026-12-13T02:25:39.366Z",
     "outcome": "running",
-    "after": "Rest until energy recovers",
-    "note": "asked for a different five minutes",
+    "after": "Think about tomorrow's repairs",
+    "note": "",
     "acts": [
       {
         "at": "lamp",
@@ -129,9 +129,9 @@
     ]
   },
   "lastReview": {
-    "at": "2026-12-13T02:11:06.193Z",
-    "outcome": "abandoned",
-    "text": "he slept through it"
+    "at": "2026-12-13T02:20:39.366Z",
+    "outcome": "done",
+    "text": "Energy restored, rest taken under the light."
   },
   "memory": [
     {
@@ -168,6 +168,26 @@
       "at": "2026-12-13T02:15:24.414Z",
       "kind": "act",
       "text": "posted a worry: Energy low, need to restore before repairs"
+    },
+    {
+      "at": "2026-12-13T02:20:39.366Z",
+      "kind": "act",
+      "text": "stood still"
+    },
+    {
+      "at": "2026-12-13T02:20:39.366Z",
+      "kind": "plan",
+      "text": "the block \"Restore energy at lamp\" was done: Energy restored, rest taken under the light."
+    },
+    {
+      "at": "2026-12-13T02:20:39.366Z",
+      "kind": "plan",
+      "text": "started a block: \"Rest under the lamp\", first sit under the lamp"
+    },
+    {
+      "at": "2026-12-13T02:20:39.366Z",
+      "kind": "act",
+      "text": "posted a worry: Charge is 97. Mood isn't. Only one of those fixes by sitting."
     }
   ],
   "letters": [
@@ -260,6 +280,12 @@
       "day": 2,
       "block": "Restore energy at lamp",
       "text": "Energy low, need to reset."
+    },
+    {
+      "at": "2026-12-13T02:20:39.366Z",
+      "day": 2,
+      "block": "Rest under the lamp",
+      "text": "Letting mood settle, not pushing through."
     }
   ],
   "mail": [],
@@ -294,13 +320,19 @@
       "day": 2,
       "kind": "worry",
       "text": "Energy low, need to restore before repairs"
+    },
+    {
+      "at": "2026-12-13T02:20:39.366Z",
+      "day": 2,
+      "kind": "worry",
+      "text": "Charge is 97. Mood isn't. Only one of those fixes by sitting."
     }
   ],
   "places": {
     "lamp": {
-      "lastAt": "2026-12-13T02:15:24.414Z",
+      "lastAt": "2026-12-13T02:20:39.366Z",
       "lastText": "sit under the lamp",
-      "count": 4
+      "count": 5
     },
     "bunk": {
       "lastAt": "2026-12-13T02:03:53.260Z",
@@ -309,11 +341,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.72,
-    "energy": 0.965,
-    "wonder": 0.538,
-    "joy": 0.622,
-    "calm": 0.36
+    "fullness": 0.711,
+    "energy": 0.959,
+    "wonder": 0.536,
+    "joy": 0.617,
+    "calm": 0.366
   },
   "frustration": 1,
   "project": {
@@ -359,7 +391,7 @@
   },
   "world": {
     "weather": "clear",
-    "light": 0.212,
+    "light": 0.207,
     "raised": [],
     "plants": [],
     "builds": [],
