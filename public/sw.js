@@ -1,6 +1,6 @@
 // Keep the page so it opens with no signal. Always try the network first:
 // a creature app that cannot be updated is worse than one that needs a signal.
-const CACHE = 'rivet-4'
+const CACHE = 'rivet-5'
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg']
 
 self.addEventListener('install', (event) => {
