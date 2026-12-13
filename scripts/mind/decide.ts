@@ -252,6 +252,13 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
     if (f.openAsks.some((t) => t === low)) return { decision: null, why: 'you already have that request open' }
     if (f.refusedAsks.some((t) => t === low)) return { decision: null, why: 'the person said no to that in the last week' }
   }
+  if (name === 'plant') {
+    params.seed = words(params.seed ?? params.words ?? params.what, 4)
+    if (!params.seed) return { decision: null, why: 'plant needs "seed", what you are putting in the pot, four words or fewer' }
+  }
+  if (name === 'water') {
+    // nothing to choose: the pot is the only thing here to water
+  }
   if (name === 'use') {
     const target = flat(String(params.what ?? ''))
     const built = builtOf(view.state)
