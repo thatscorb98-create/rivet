@@ -29,14 +29,15 @@ const stone = (color: number): THREE.MeshStandardMaterial =>
  */
 function makePot(): THREE.Group {
   const g = new THREE.Group()
-  const clay = stone(0xa2563c)
+  // a dark blue glaze: the two pots by the house were asked for in dark blue
+  const clay = stone(0x33547d)
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.2, 0.46, 18, 1, true), clay)
   body.position.y = 0.23
   g.add(body)
-  const floor = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 18), stone(0x8a4632))
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 18), stone(0x28405f))
   floor.position.y = 0.02
   g.add(floor)
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.31, 0.08, 18), stone(0xb3603f))
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.31, 0.08, 18), stone(0x44698f))
   rim.position.y = 0.49
   g.add(rim)
   const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.03, 18), stone(0x3b2a1c))
