@@ -36,22 +36,22 @@
     {
       "q": "why does the pond question stop my feet?",
       "at": "2026-12-13T09:15:10.973Z",
-      "heat": 0.21
+      "heat": 0.18
     },
     {
       "q": "can I plant the bean without answering the pond question first?",
       "at": "2026-12-13T09:20:10.196Z",
-      "heat": 0.24
+      "heat": 0.21
     },
     {
       "q": "can i plant the bean without answering the pond question first",
       "at": "2026-12-13T09:50:14.682Z",
-      "heat": 0.42
+      "heat": 0.39
     },
     {
       "q": "why does watering the pot by the door feel like progress but isn't?",
       "at": "2026-12-13T10:15:09.582Z",
-      "heat": 0.57
+      "heat": 0.54
     }
   ],
   "drives": {
@@ -113,9 +113,9 @@
       "id": "plantBean",
       "what": "plantBean",
       "code": "walk to bed kneel plant cover water stop at house door do not turn toward water",
-      "uses": 29,
+      "uses": 30,
       "wins": 7,
-      "fails": 22,
+      "fails": 23,
       "note": ""
     },
     {
@@ -189,9 +189,15 @@
       "walk: You walked to the middle of the yard. Open ground in the middle of the yard.",
       "walk: You walked to the house. The door of your house, and the step in front of it.",
       "water: You watered the seed pot until the can was empty. It has been watered 7 times and is 12 of 100 grown.",
-      "plant the bean -> failed: walk from the house door straight to the garden bed, kneel, plant the bean, cover it, water it, then stop at the door"
+      "plant the bean -> failed: walk from the house door straight to the garden bed, kneel, plant the bean, cover it, water it, then stop at the door",
+      "water: You watered the seed pot until the can was empty. It has been watered 6 times and is 12 of 100 grown.",
+      "walk: You walked to the middle of the yard. Open ground in the middle of the yard.",
+      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
+      "look: You looked closely at the easel. A canvas is always up on it.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "plant the bean in the garden bed -> failed: walk straight to the garden bed, kneel, plant the bean, cover it, water it, then stop at the house door"
     ],
-    "ongoing": "garden task waiting at the house door",
+    "ongoing": "planting the bean",
     "kept": [
       {
         "at": "2026-12-13T10:15:09.582Z",
@@ -230,7 +236,7 @@
       }
     ],
     "lastReflectAt": "2026-12-13T10:15:09.582Z",
-    "linesSinceReflect": 0,
+    "linesSinceReflect": 6,
     "lastConsolidateAt": "2026-12-13T10:15:09.582Z"
   },
   "art": {
@@ -365,14 +371,14 @@
     ]
   },
   "runs": {
-    "cycles": 575,
+    "cycles": 580,
     "failures": 5,
-    "tokensIn": 2391898,
-    "tokensOut": 191483,
-    "lastCycleAt": "2026-12-13T10:15:09.582Z",
+    "tokensIn": 2407985,
+    "tokensOut": 192492,
+    "lastCycleAt": "2026-12-13T10:20:12.503Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "failed"
   },
-  "next": "walk from the house door straight to the garden bed, kneel, plant the bean, cover it, water it, then stop at the door"
+  "next": "walk straight to the garden bed, kneel, plant the bean, cover it, water it, then stop at the house door"
 }
