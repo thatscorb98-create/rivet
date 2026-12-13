@@ -1,12 +1,11 @@
 import type { Drawing } from './types'
 
 /**
- * The contract between his mind and the page, for this change only.
+ * The contract between his mind and the page.
  *
- * He has taken down the work list and put up a list of things he wants to do:
- * paint, write, put a page live, read, listen, and watch the water. Each of
- * those has a spot in a bigger yard, and the page draws each spot with the
- * thing he made there.
+ * He has a list of things he wants to do: paint, write, put a page live, read,
+ * listen, and watch the water. Each has a spot in the yard, and the page draws
+ * each spot with the thing he made there.
  */
 
 /** One thing he made, so the person can open it. Newest last, kept to 40. */
@@ -23,6 +22,12 @@ export type Made = {
   drawing?: Drawing
   /** a thought, or the words of a page */
   text?: string
+  /** the day he made it, for the full screen view */
+  day?: number
+  /** what he saw in it when he looked, in his own words */
+  note?: { works: string; weak: string; next: string; verdict?: string }
+  /** what he was looking at when he made it */
+  subject?: string
 }
 
 /** A spot in the yard. His feet go here, and he faces this way when he stops. */
@@ -38,7 +43,7 @@ export type Spot = {
 
 /**
  * The yard, as one flat place 26 by 18, with the house at the back. The keys
- * are the same in the prompt, in the state file and in the page.
+ * are the same in the prompt, in the state file and the page.
  */
 export const SPOTS: Spot[] = [
   { key: 'easel', label: 'the easel', x: -3.4, z: 1.6, face: -2.4 },
