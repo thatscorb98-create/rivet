@@ -68,6 +68,17 @@ export function sameSentence(a: string, b: string): boolean {
   return hit / Math.min(A.size, B.size) > 0.6
 }
 
+/** One line per action, with its destinations together, so the list stays short. */
+export function offersLine(can: Offer[]): string {
+  const grouped: { name: string; lines: string[] }[] = []
+  for (const c of can) {
+    const found = grouped.find((g) => g.name === c.name)
+    if (found) found.lines.push(c.line)
+    else grouped.push({ name: c.name, lines: [c.line] })
+  }
+  return grouped.map((g) => `- ${g.name}: ${g.lines.join(' | ')}`).join('\n')
+}
+
 /** The system prompt: who he is, what the world allows, and the shape to answer in. */
 export function decisionSystem(view: WorldView, can: Offer[]): string {
   const { soul } = view
@@ -93,7 +104,7 @@ Answer with JSON only. No fence, no greeting, no note. Exactly this shape:
 {"consider":"what is on your mind, 16 words or fewer","notice":"what you see in front of you right now, 16 words or fewer","interest":"what you want to look into, 12 words or fewer","action":{"name":"one of the actions below","params":{}},"doing":"what your body does for this, 10 words or fewer","because":"why you chose it, 14 words or fewer","narration":"what you say out loud about it, 20 words or fewer","think":"what stays in your head, 20 words or fewer, a different sentence","next_intention":"what you might do after this, 12 words or fewer","intention":"keep" or "change","task":{"title":"3 to 5 words","step":1,"of":3}}
 
 THE RULES OF THE ANSWER
-- "action.name" must be one of the actions you are offered. Use the exact name. Put its parameters in "params" as words, never as numbers or ids: {"subject":"pond"}, {"at":"the pond"}, {"words":"..."}, {"to":"the desk"}.
+- "action.name" must be one of the actions you are offered, and it must be the exact name, never a sentence: "walk", not "walk to the desk". Use "params" for the rest: {"to":"the desk"}, {"subject":"pond"}, {"at":"the pond"}, {"words":"..."}.
 - "doing" is the body: what you pick up, where you step, what you put down. It is not a thought.
 - "narration" is spoken out loud. "think" is inside your head. They must never be the same sentence, and never the same idea in other words.
 - "intention" is "keep" while you are in the middle of something, and "change" when you drop it or start something else. When you change it, give "task" with the new title and its step out of the total.
@@ -103,7 +114,7 @@ THE RULES OF THE ANSWER
 - Do not do the same thing twice running. If you have just looked at something, do something else with it. If you have just had a thought, let it sit and do something else.
 
 WHAT YOU CAN DO NOW
-${can.map((c) => `- ${c.name}: ${c.line}`).join('\n')}
+${offersLine(can)}
 
 The subjects you may paint, when you are at the easel: ${SUBJECT_KEYS.join(', ')}.`
 }
@@ -120,12 +131,31 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
   } catch {
     return { decision: null, why: 'the answer was not JSON' }
   }
-  const actionRaw = (r.action && typeof r.action === 'object' ? r.action : {}) as Record<string, unknown>
-  const name = typeof actionRaw.name === 'string' ? actionRaw.name.trim().toLowerCase() : ''
-  const offer = can.find((o) => o.name === name)
+  // a plain name, or the whole action object: both are read the same way
+  const actionRaw: Record<string, unknown> =
+    typeof r.action === 'string'
+      ? { name: r.action }
+      : r.action && typeof r.action === 'object'
+        ? (r.action as Record<string, unknown>)
+        : {}
+  const said = typeof actionRaw.name === 'string' ? actionRaw.name.trim().toLowerCase() : ''
+  let name = said
+  let offer = can.find((o) => o.name === name)
+  let fromSentence: string | null = null
+  if (!offer && said) {
+    // "walk to the desk" is still a walk, and the place goes into the parameters
+    const first = said.split(/\s+/)[0]
+    const loose = can.find((o) => o.name === first) ?? can.find((o) => said.includes(o.name))
+    if (loose) {
+      offer = loose
+      name = loose.name
+      const m = said.match(/\b(?:to|at|into|towards?)\s+(.+)$/)
+      if (m) fromSentence = m[1]
+    }
+  }
   if (!offer) {
-    const names = can.map((o) => o.name).join(', ')
-    return { decision: null, why: `"${name || 'nothing'}" is not one of the actions you can do now. You can do: ${names}` }
+    const names = [...new Set(can.map((o) => o.name))].join(', ')
+    return { decision: null, why: `"${said || 'nothing'}" is not one of the actions you can do now. You can do: ${names}` }
   }
 
   const rawParams = (actionRaw.params && typeof actionRaw.params === 'object' ? actionRaw.params : {}) as Record<string, unknown>
@@ -133,6 +163,7 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
   for (const [k, v] of Object.entries(rawParams)) {
     if (typeof v === 'string' || typeof v === 'number') params[k.toLowerCase()] = String(v)
   }
+  if (fromSentence && !params.to && !params.at && !params.place) params.to = fromSentence
 
   const f = factsOf(view)
   const recent = view.state.decisions ?? []
@@ -177,6 +208,8 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
   if (name === 'write') {
     params.words = words(params.words ?? params.text, 40)
     if (params.words.split(' ').length < 6) return { decision: null, why: 'write needs "words", a sentence or two, 12 to 40 words' }
+    const same = recent.slice(-3).some((d) => d.action === 'write' && flat(d.params?.words ?? '') === flat(params.words))
+    if (same) return { decision: null, why: 'you have just written that line. Write something new, or do something else' }
   }
   if (name === 'page') {
     params.words = words(params.words ?? params.text, 90)
@@ -202,7 +235,7 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
     if (params.question.split(' ').length < 3) return { decision: null, why: 'think needs "question", something you want to work out' }
     // the same question turned over again is not a new thought
     const q = flat(params.question)
-    const again = recent.slice(-3).some((d) => d.action === 'think' && flat(d.params?.question ?? '') === q)
+    const again = recent.slice(-3).some((d) => d.action === 'think' && sameSentence(q, flat(d.params?.question ?? '')))
     if (again)
       return { decision: null, why: `you have just turned over "${params.question}". Let it sit, or do something with it` }
   }
