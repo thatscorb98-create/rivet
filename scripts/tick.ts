@@ -27,8 +27,10 @@ import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, runBlock } from './mind/loop'
-import { sameSentence } from './mind/decide'
+import { entryFor } from './mind/journal'
 import { applySignals, readSignals } from './signals'
+import { buildWishes, upkeepObsessions } from './mind/wishes'
+import { liveObsessions, readLowDay, setLowDay, thoughtLimitOf } from '../shared/mind'
 import { mailReady, sendMail } from './mail'
 
 const arg = (name: string, fallback: string): string => {
@@ -72,10 +74,6 @@ const paintingsSince = (state: CreatureState, since: string): Made[] =>
     (m) => m.kind === 'painting' && Date.parse(m.at) >= Date.parse(since),
   )
 
-/** Lower case letters and single spaces only, for a fair comparison. */
-const flatOf = (text: string): string =>
-  text.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
-
 /** One paragraph of his own, from the facts of this block, in prose. */
 async function journalWords(state: CreatureState, soul: Soul, results: string[]): Promise<string | null> {
   const system = [
@@ -101,7 +99,7 @@ async function journalWords(state: CreatureState, soul: Soul, results: string[])
   soul.runs.tokensIn += call.tokens?.in ?? 0
   soul.runs.tokensOut += call.tokens?.out ?? 0
   if (!call.text) {
-    console.log(`::warning::no journal prose came back (${call.error ?? 'quiet'}). Nothing is written for him.`)
+    console.log(`::warning::no journal prose came back (${call.error ?? 'quiet'}). His own words go in instead.`)
     return null
   }
   const text = call.text
@@ -109,7 +107,7 @@ async function journalWords(state: CreatureState, soul: Soul, results: string[])
     .replace(/\s+/g, ' ')
     .trim()
   if (text.split(' ').length < 20) {
-    console.log('::warning::the journal prose was too thin to keep. Nothing is written for him.')
+    console.log('::warning::the journal prose was too thin to keep. His own words go in instead.')
     return null
   }
   return text.slice(0, 600)
@@ -152,6 +150,19 @@ async function tick(): Promise<void> {
   const heard = signals.length ? applySignals(state, signals) : []
   if (signals.length)
     console.log(`signals from the person: ${signals.length}${heard.length ? ` | ${heard.join(' | ')}` : ''}`)
+
+  // what the person approved is built now, for real, before he starts
+  const built = buildWishes(state, soul, now)
+  const faded = upkeepObsessions(state, soul, now)
+  const low = readLowDay(state, now)
+  setLowDay(state, low)
+  for (const line of [...built, ...faded]) {
+    state.events = [...(state.events ?? []), { at: now.toISOString(), kind: 'worker' as const, text: line }].slice(-40)
+  }
+  if (built.length) console.log(`wishes built: ${built.join(' | ')}`)
+  if (faded.length) console.log(`obsessions: ${faded.join(' | ')}`)
+  if (liveObsessions(state, now).length) console.log(`on his mind for days: ${liveObsessions(state, now).map((o) => o.what).join(', ')}`)
+  console.log(`thinking: ${thoughtLimitOf(state)}${low ? ` | low day: ${low.note}` : ''}`)
 
   console.log(
     `worker ${runId}: day ${state.day} ${Math.floor(state.hour)}:${String(
@@ -238,10 +249,11 @@ async function tick(): Promise<void> {
     artError,
     hour: next.hour,
     felt: (next.feelings ?? {}) as Record<string, number>,
+    obsessions: liveObsessions(next, now).map((o) => `"${o.what}" (until ${o.until.slice(0, 10)})`),
   }
   const prompt = judgePrompt(soul, facts)
   // deep reflection goes to Ultra, and only when enough has happened
-  const deep = reflectionDue(soul)
+  const deep = reflectionDue(soul) || (thoughtLimitOf(next) === 'deep' && soul.memory.linesSinceReflect >= 3)
   const verdictCall = await askNvidia(prompt.system, prompt.user, deep ? 'big' : 'decision')
   soul.runs.tokensIn += verdictCall.tokens?.in ?? 0
   soul.runs.tokensOut += verdictCall.tokens?.out ?? 0
@@ -263,26 +275,25 @@ async function tick(): Promise<void> {
   // ---- his journal, in prose, once per block -----------------------------
   if (out.decisions >= 2) {
     const prose = await journalWords(next, soul, results)
-    if (prose) {
-      const say = flatOf(next.thought ?? '')
-      const body = flatOf(prose)
-      // only a real entry counts as a repeat. A short line he wrote at the desk
-      // is his own words, not another entry, and must not block this one.
-      const lastProse = [...(next.journal ?? [])]
-        .reverse()
-        .find((j) => (j.text ?? '').split(/\s+/).filter(Boolean).length >= 20)
-      const repeat = say.length > 24 && body.includes(say)
-      if (repeat) console.log('the journal prose repeated his spoken line word for word, so it was not kept.')
-      else if (lastProse && sameSentence(prose, lastProse.text))
-        console.log('the journal prose repeated the last entry, so it was not kept.')
-      else {
-        next.journal = [
-          ...(next.journal ?? []),
-          { at: new Date().toISOString(), day: next.day, block: plan?.goal ?? 'a block', text: prose },
-        ].slice(-24)
-        console.log(`journal: ${prose.slice(0, 160)}`)
-      }
+    type Entry = { at: string; day: number; block: string; text: string; source?: 'glm' | 'own' }
+    const write = (text: string, source: 'glm' | 'own'): void => {
+      const entry: Entry = { at: new Date().toISOString(), day: next.day, block: plan?.goal ?? 'a block', text, source }
+      next.journal = [...(next.journal ?? []), entry].slice(-24)
     }
+    const lastProse = [...(next.journal ?? [])]
+      .reverse()
+      .find((j) => (j.text ?? '').split(/\s+/).filter(Boolean).length >= 20)
+    const own = [...(next.decisions ?? [])].reverse().find((d) => d.think || d.say)
+    const entry = entryFor({
+      prose,
+      own: own ? own.think || own.say : null,
+      lastProse: lastProse?.text ?? null,
+      say: next.thought ?? '',
+    })
+    if (entry) {
+      write(entry.text, entry.source)
+      console.log(`journal (${entry.source}): ${entry.text.slice(0, 140)}${entry.note ? ` [${entry.note}]` : ''}`)
+    } else console.log('journal: no prose and no words of his, so nothing is written.')
   }
 
   // a dire need: one email a day at most, and only when he marks it dire
