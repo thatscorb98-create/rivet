@@ -426,6 +426,11 @@ every block it asks whether the person is waiting, and says so. The run stops
  * file is committed and pushed. A failure here costs nothing: the run's own
  * commit at the end pushes the same file.
  */
+const fail = (e: unknown): string => {
+  const stderr = (e as { stderr?: Buffer }).stderr
+  return String(stderr ? stderr.toString() : e).replace(/\s+/g, ' ').slice(0, 160)
+}
+
 function publishNow(why: string): void {
   try {
     execFileSync('git', ['add', 'state/creature.json', 'state/soul.json'], { stdio: 'ignore' })
@@ -450,7 +455,8 @@ function publishNow(why: string): void {
     }
     try {
       execFileSync('git', ['pull', '--rebase', '--autostash'], { stdio: 'ignore' })
-    } catch {
+    } catch (e) {
+      runLine(`publish: the pull said ${fail(e)}`)
       try {
         execFileSync('git', ['rebase', '--abort'], { stdio: 'ignore' })
       } catch {
@@ -459,8 +465,51 @@ function publishNow(why: string): void {
     }
     execFileSync('git', ['push', 'origin', 'HEAD:main'], { stdio: 'ignore' })
     console.log(`pushed at once: ${why}`)
-  } catch {
-    console.log(`::warning::could not push at once (${why}). The run's own commit will carry it.`)
+  } catch (e) {
+    runLine(`publish: git said ${fail(e)}. Trying the api.`)
+    console.log(`::warning::could not push at once (${why}): ${fail(e)}`)
+    // The file still must reach the page. The token the workflow already has
+    // writes it over the contents api, which needs no working tree at all.
+    void publishRest(why)
+  }
+}
+
+/**
+ * The same file, written over the contents api instead of git.
+ *
+ * A push can fail for ten reasons in a checkout that other steps also touch.
+ * This path has the token the run already holds and nothing else, so an act of
+ * his lands on the page even when the working tree is in the middle of a rebase.
+ */
+async function publishRest(why: string): Promise<void> {
+  const token = process.env.GITHUB_TOKEN?.trim()
+  if (!token) return
+  const repo = process.env.GITHUB_REPOSITORY ?? 'thatscorb98-create/rivet'
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'Content-Type': 'application/json',
+  }
+  try {
+    const body = readFileSync(statePath)
+    const url = `https://api.github.com/repos/${repo}/contents/state/creature.json`
+    const head = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) })
+    const sha = head.ok ? ((await head.json()) as { sha?: string }).sha : undefined
+    const put = await fetch(url, {
+      method: 'PUT',
+      headers,
+      signal: AbortSignal.timeout(15_000),
+      body: JSON.stringify({
+        message: why.slice(0, 60),
+        content: body.toString('base64'),
+        sha,
+        branch: 'main',
+      }),
+    })
+    if (put.ok) console.log(`pushed over the api: ${why}`)
+    else runLine(`publish: the api said ${put.status}`)
+  } catch (e) {
+    runLine(`publish: the api failed (${fail(e)})`)
   }
 }
 
