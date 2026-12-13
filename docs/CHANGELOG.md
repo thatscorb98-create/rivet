@@ -3,6 +3,19 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 22:05 UTC (the refusal is wider)
+
+- `holds more than, what a thing means, and the deep "but"` The thought rule now
+  refuses any line that says a thing is or holds more than another, any line that
+  asks what a thing means ("what the beans mean to the pond"), and any line that
+  pairs two abstract things with "but" to sound deep ("the pond is a shape that
+  changes, but the seed waits for warmth"). A plain line with a "but" in it is
+  still kept: "I sat at the bench, but the seat was cold". The same widened rule
+  runs over the log he already has at the start of a run, so the lines that got in
+  come out. `scripts/mind/act.ts`, `scripts/tick.ts`.
+- `tests` 54 of 54, with the "holds more than", "what ... mean" and deep "but"
+  cases added, and a plain "but" line kept.
+
 ## 2026-12-13 21:50 UTC (a thought is a plain line, not a riddle)
 
 - `a plain thought` The thought log now refuses a riddle: "means more than",

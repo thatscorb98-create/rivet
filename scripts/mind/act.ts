@@ -202,15 +202,26 @@ export function plainBoardLine(text: string): boolean {
  * what is kept.
  */
 const RIDDLE_THOUGHT =
-  /\b(means? more|means? beyond|meaning|is not just|not only|knows|worth|soul|philosophy|shape changes|shapes change|beyond its|holds the sky and|stones remember)\b/i
+  /\b(means? more|means? beyond|holds? more|holds? beyond|meaning|is not just|not only|knows|worth|soul|philosophy|shape changes|shapes change|beyond its|holds the sky and|stones remember)\b/i
+
+/** The words a line leans on when it wants to sound deep instead of plain. */
+const DEEP = /\b(shape|shapes|wait|waits|mean|means|warmth|patience|time|quiet|stillness|truth|deep|light|shadow)\b/i
 
 export function plainThought(text: string): boolean {
   const line = text.replace(/\s+/g, ' ').trim()
   if (!line) return false
   if (line.endsWith('?')) return false
   if (RIDDLE_THOUGHT.test(line)) return false
+  // "what the beans mean to the pond": a question about meaning in other words
+  if (/\bwhat\b[^.]{0,40}\bmeans?\b/i.test(line)) return false
+  if (/\bmeans? to\b/i.test(line)) return false
   // "X, but Y means Z" is the shape of the template, not a line about a thing
   if (/,\s*(and|but)\b[^.]*\bmeans?\b/i.test(line)) return false
+  // two abstract things paired with "but" to sound deep: a shape that changes,
+  // but the seed waits for warmth. A plain line about what happened has no such
+  // pair, so it is kept.
+  const but = line.match(/,\s*but\b\s*(.+)$/i)
+  if (but && DEEP.test(but[1]) && DEEP.test(line.slice(0, line.search(/,\s*but\b/i)))) return false
   // "while I walk" tacked on the end of a thing is a template too
   if (/\bwhile (i|he) (walk|paint|sit|look|stand)/i.test(line)) return false
   const words = line.split(/\s+/).filter(Boolean)

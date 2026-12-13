@@ -50,10 +50,11 @@ real line per act, never the ask, never the same words twice.
 
 ## The thought log, since 21:50 UTC
 One line per real act, and the line must be a plain sentence about a real thing.
-`plainThought` in `scripts/mind/act.ts` refuses a riddle ("means more than", "is
-not just X, it is Y", "X knows Y", "while I walk" on the end, a question, the old
-template), and `sameThing` drops a line that says what one of the last 24 lines
-says. If the model's own words are a riddle, the act's own answer is used, in his
+`plainThought` in `scripts/mind/act.ts` refuses a riddle ("means more than",
+"holds more than", "what X means", "is not just X, it is Y", "X knows Y", a "while
+I walk" on the end, a question, the old template, and two abstract things paired
+with "but" to sound deep), and `sameThing` drops a line that says what one of the
+last 24 lines says. A plain line with a "but" in it is kept. If the model's own words are a riddle, the act's own answer is used, in his
 voice: "You walked to the seat by the water" becomes "I walked to the seat by the
 water". No extra model call: the words are ones he already has. The junk already
 in the log is struck at the start of a run by `scripts/tick.ts`, and the cap (400)

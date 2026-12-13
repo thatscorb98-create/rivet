@@ -545,12 +545,18 @@ export const run = (): void => {
       'the pond is not just water, it is a place where shapes change',
       'the seed knows waiting is not empty',
       'the pond holds the sky and the stones remember',
+      "the pond's surface holds more than its shape",
+      'what the beans mean to the pond',
+      'the pond is a shape that changes, but the seed waits for warmth',
     ]) {
       keepThought(s, new Date().toISOString(), riddle, 'him', '2026-12-13T20:00:00.000Z')
       if ((s.thoughtLog ?? []).some((t) => t.text === riddle)) return `a riddle reached the log: "${riddle}"`
     }
     keepThought(s, new Date().toISOString(), 'I notice the rain made the soil soft and dark', 'him', '2026-12-13T20:00:00.000Z')
     if ((s.thoughtLog ?? []).length !== 1) return 'a plain line about a real thing was refused'
+    // a plain line that happens to have a "but" in it is still plain
+    keepThought(s, new Date().toISOString(), 'I sat at the bench, but the seat was cold', 'him', '2026-12-13T20:00:00.000Z')
+    if ((s.thoughtLog ?? []).length !== 2) return 'a plain line with "but" in it was refused'
     // the act's own words always are a plain line, in his voice
     if (ownWordsOf('You walked to the seat by the water. A wooden seat facing the water') !== 'I walked to the seat by the water')
       return `the act's words did not become his own line: ${ownWordsOf('You walked to the seat by the water. A wooden seat facing the water')}`
