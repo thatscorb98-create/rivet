@@ -74,3 +74,21 @@ export function seenFrom(x: number, z: number, within = 9): YardThing[] {
 
 export const thingNamed = (name: string): YardThing | undefined =>
   THINGS.find((t) => t.name.toLowerCase() === name.toLowerCase())
+
+/**
+ * The things in the yard he can really pick up and put somewhere else. The page
+ * draws every one of them, so a move is a move and not a line in his file.
+ */
+export const MOVABLE = [
+  'the loose stones',
+  'the watering can',
+  'the stack of boards',
+  'the clay pot',
+  'the wheelbarrow',
+  'the old bench',
+] as const
+
+export const movableThings = (): YardThing[] => THINGS.filter((t) => (MOVABLE as readonly string[]).includes(t.name))
+
+export const movableNamed = (name: string): YardThing | undefined =>
+  movableThings().find((t) => t.name.toLowerCase() === name.toLowerCase())

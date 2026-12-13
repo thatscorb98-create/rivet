@@ -18,6 +18,43 @@ dead manor world is deleted (2026-12-13 02:35 ET): `src/main.ts`, `src/world.ts`
 `src/rooms.ts` and `scripts/mind/manor.ts` are gone, and `src/house.ts` stays
 because the live yard builds the house with it.
 
+## His day in the yard, since 2026-12-13 16:30 UTC
+He is not a painter who also walks. He lives in the yard, and painting is one of
+the things he does there.
+
+- **Fourteen places, not six.** `shared/zoo.ts` has the four work props, the
+  house and the middle, and now also the pond, the reeds, the tree by the pond,
+  the big tree, the fence line, the garden bed the flat stone path and the loose
+  stones, at the positions in `shared/yard.ts`. The page already walks him to a
+  spot by its key, so a walk to the pond is a real walk on the same pathfinding
+  it always used. The loose stones had never been drawn; they are now three grey
+  stones at 5.6, -1.4.
+- **A lap.** `lap` is one act that walks the loop in order (porch, fence, big
+  tree, garden bed, path, pond, reeds, tree by the pond, house) and leaves him at
+  the house. `lapLegs()` gives each leg its walk plus the time he stands and
+  looks, twenty to forty seconds, about two and a half minutes in all. The block
+  is filled with `lapActsOf()`, one act per leg, so the page plays the lap leg by
+  leg and never jumps.
+- **What Corbin asks is work.** A request from the person is read by
+  `scripts/mind/work.ts`: a lap, a walk to a named place, a sit, a paint, a look
+  at a place, or the pots. While one is waiting, `offersOf` offers `obey` and
+  nothing else, so the next block does it. The request is closed with `doneAt`,
+  `did` (the world's own words) and `said` (his line), or with `couldnot` and
+  the reason. The request sheet on the page prints what he did and what he said.
+  A request of the person's is never turned into a wish or a build.
+- **No spin.** `shared/turn.ts` holds the turn: `turnToward` moves his angle at
+  most 1.7 radians a second (about a hundred degrees), whatever the frame length.
+  A turn bigger than 0.7 radians is made on the spot with his feet moving, and he
+  does not begin another one for 2.5 seconds. `faceFor` on the page is worked out
+  once for each act from the point he stands at, not from where he is in the
+  frame, so the angle he faces holds for the whole act.
+- **What he has tried.** `state.tries` keeps, for each act he really took, its
+  name, what it was, where, his own five feelings after it out of 100, and his
+  line. The observation reads the last eight back and names the ones he has never
+  done, and the offers put an untried action first.
+- **Paint is one option.** At most one picture in twenty minutes and never twice
+  running, instead of one every four minutes.
+
 ## The tap, since 2026-12-13 09:40 ET
 One quick touch on the yard (under 700 ms, under 9 px of drag) picks the nearest
 thing under the finger and opens `#inside`, a small card over the yard. A drag is

@@ -8,7 +8,14 @@
  *  Check 36: only one question waits on him at a time.
  *  Check 37: the same wish is listed once, with its newest state.
  *  Check 38: a title is a whole idea, never a cut that stops on a link word.
- *  Check 39: a trait is a whole clause, never one that stops on a hanging word. */
+ *  Check 39: a trait is a whole clause, never one that stops on a hanging word.
+ *  Check 40: he can walk to every real place in the yard, not only the props.
+ *  Check 41: a lap is one walk of the whole yard, two to four minutes long.
+ *  Check 42: a request of the person's is the work, and it is closed when done.
+ *  Check 43: a request the yard cannot do is closed with a reason.
+ *  Check 44: paint is one option: not twice running, not within twenty minutes.
+ *  Check 45: what he has never tried comes first, and the page says so.
+ *  Check 46: his body never turns more than a hundred degrees in one frame. */
 
 import { blank, check } from './testkit'
 import { defaultSoul } from '../shared/soul'
@@ -21,6 +28,11 @@ import { applyJudgement, oneTrait, type Judgement } from './mind/judge'
 import { tidyIdentity, tidyTitles, tidyWords } from './mind/tidy'
 import { realWords, wholeClause, wholeTitle } from '../shared/words'
 import { uniqueTitle } from '../shared/subjects'
+import { offersOf } from './mind/manifest'
+import { spotOf } from '../shared/zoo'
+import { lapActsOf, perform } from './mind/act'
+import { LAP_ROUTE, lapSecs } from './mind/work'
+import { gapOf, turnToward } from '../shared/turn'
 
 const ASK: Offer[] = [{ name: 'ask', label: 'ask', line: 'ask', secs: 20, needsParam: true }]
 const WALK: Offer[] = [{ name: 'walk', label: 'walk', line: 'walk', secs: 25, needsParam: true }]
@@ -291,6 +303,195 @@ export const run = (): void => {
     tidyIdentity(soul)
     if (soul.identity.traits[0] !== 'circles yard locations when pond question pulls')
       return `the stored trait reads "${soul.identity.traits[0]}"`
+    return null
+  })
+
+  /* 40 - every real place in the yard is a place he can stand */
+  check(40, 'he can walk to the pond, the tree, the fence, the garden, the path, the reeds and the stones', () => {
+    const soul = defaultSoul()
+    const s = blank()
+    const now = new Date('2026-12-13T12:00:00.000Z')
+    for (const key of ['pond', 'reeds', 'pondtree', 'tree', 'fence', 'garden', 'path', 'stones'] as const) {
+      const r = perform({ state: s, soul, action: 'walk', params: { to: key }, now, madeDir: '/tmp/rivet-test-made', secs: 25 })
+      if (!r.success) return `the walk to ${key} failed: ${r.message}`
+      if (s.place !== key) return `he is at ${s.place}, not ${key}`
+      const spot = spotOf(key)
+      if (spot.key !== key) return `${key} is not a spot: ${spot.key}`
+      if (Math.hypot(s.spot.x - spot.x, s.spot.z - spot.z) > 0.01) return `his feet are not at ${key}`
+    }
+    // and the offers say so, not only the state
+    const offers = offersOf({ state: s, soul })
+    const walks = offers.can.filter((o) => o.name === 'walk').map((o) => o.label)
+    if (!walks.some((w) => w.includes('pond'))) return `the pond is not on offer: ${walks.join(', ')}`
+    if (!walks.some((w) => w.includes('big tree'))) return 'the big tree is not on offer'
+    return null
+  })
+
+  /* 41 - a lap is one long walk of the whole yard */
+  check(41, 'a lap walks the whole yard in order, in two to four minutes, and ends at the house', () => {
+    const secs = lapSecs()
+    if (secs < 120 || secs > 240) return `the lap takes ${secs} seconds`
+    const acts = lapActsOf('walking a lap of the yard', secs)
+    if (acts.length !== LAP_ROUTE.length - 1) return `${acts.length} legs, not ${LAP_ROUTE.length - 1}`
+    for (let i = 0; i < acts.length; i++) {
+      if (acts[i].at !== LAP_ROUTE[i + 1]) return `leg ${i + 1} ends at ${acts[i].at}, not ${LAP_ROUTE[i + 1]}`
+      if (acts[i].anim !== 'walk') return `leg ${i + 1} is not a walk: ${String(acts[i].anim)}`
+      if ((acts[i].secs ?? 0) < 10) return `leg ${i + 1} is only ${acts[i].secs} seconds`
+    }
+    if (acts[acts.length - 1].at !== 'house') return 'the lap does not end at the house'
+    const soul = defaultSoul()
+    const s = blank()
+    const r = perform({
+      state: s,
+      soul,
+      action: 'lap',
+      params: {},
+      now: new Date('2026-12-13T12:00:00.000Z'),
+      madeDir: '/tmp/rivet-test-made',
+      secs,
+    })
+    if (!r.success) return `the lap failed: ${r.message}`
+    if (s.place !== 'house') return `the lap left him at ${s.place}`
+    if (!r.changes.route) return 'the lap has no route in what it changed'
+    return null
+  })
+
+  /* 42 - the person's request is the work, and it is closed when it is done */
+  check(42, 'a request of the person is the only work on offer, and it is done and closed', () => {
+    const soul = defaultSoul()
+    const s = blank()
+    s.requests = [
+      {
+        id: 'you-1',
+        at: '2026-12-13T11:55:00.000Z',
+        text: 'can you do a lap around the yard',
+        kind: 'change',
+        answer: 'open',
+        from: 'person',
+      },
+    ]
+    const offers = offersOf({ state: s, soul })
+    if (offers.can.length !== 1) return `${offers.can.length} things are on offer: ${offers.can.map((o) => o.name).join(', ')}`
+    if (offers.can[0].name !== 'obey') return `the offer is ${offers.can[0].name}, not obey`
+    const r = perform({
+      state: s,
+      soul,
+      action: 'obey',
+      params: { say: 'I walked the whole yard and came back to the door' },
+      now: new Date('2026-12-13T12:00:00.000Z'),
+      madeDir: '/tmp/rivet-test-made',
+      secs: 160,
+    })
+    if (!r.success) return `he did not do it: ${r.message}`
+    if (!r.changes.lap) return 'the lap he did has no lap in what changed'
+    if (s.place !== 'house') return `he ended at ${s.place}`
+    const ask = (s.requests ?? [])[0]
+    if (ask.answer !== 'done') return `the request is ${String(ask.answer)}`
+    if (!ask.doneAt) return 'the request has no time on it'
+    if (!ask.did) return 'the request does not say what he did'
+    if (ask.said !== 'I walked the whole yard and came back to the door') return `his line is "${String(ask.said)}"`
+    if (offersOf({ state: s, soul }).can.some((o) => o.name === 'obey')) return 'the request is still the only offer'
+    return null
+  })
+
+  /* 43 - a request the yard cannot do is closed with a reason */
+  check(43, 'a request the yard cannot do is answered with a reason and closed', () => {
+    const soul = defaultSoul()
+    const s = blank()
+    s.requests = [
+      { id: 'you-2', at: '2026-12-13T11:55:00.000Z', text: 'make me a sandwich', kind: 'change', answer: 'open', from: 'person' },
+    ]
+    const r = perform({
+      state: s,
+      soul,
+      action: 'obey',
+      params: { say: 'There is no bread here, and I do not eat' },
+      now: new Date('2026-12-13T12:00:00.000Z'),
+      madeDir: '/tmp/rivet-test-made',
+      secs: 60,
+    })
+    if (!r.success) return `the answer failed: ${r.message}`
+    const ask = (s.requests ?? [])[0]
+    if (ask.answer !== 'couldnot') return `the request is ${String(ask.answer)}`
+    if (!ask.said) return 'there is no reason in his own words'
+    if (!ask.doneAt) return 'the closed request has no time on it'
+    return null
+  })
+
+  /* 44 - paint is one option, not the default */
+  check(44, 'paint is refused right after a painting and within twenty minutes', () => {
+    const soul = defaultSoul()
+    const s = blank()
+    const held = s as unknown as { made?: { at: string; kind: string; title: string; subject: string }[] }
+    const ago = (mins: number): string => new Date(Date.now() - mins * 60_000).toISOString()
+    held.made = [{ at: ago(4), kind: 'painting', title: 'slanting drops', subject: 'pond' }]
+    const first = offersOf({ state: s, soul })
+    const why = first.cannot.find((c) => c.name === 'paint')
+    if (!why) return 'paint is on offer four minutes after a painting'
+    if (!/twenty/.test(why.why)) return `the reason reads "${why.why}"`
+    // long enough after, with nothing painted just before, it is one option again
+    held.made = [{ at: ago(30), kind: 'painting', title: 'slanting drops', subject: 'pond' }]
+    const later = offersOf({ state: s, soul })
+    if (!later.can.some((o) => o.name === 'paint')) return 'paint is still refused thirty minutes later'
+    // and never twice in a row
+    s.decisions = [
+      {
+        at: '2026-12-13T11:59:00.000Z',
+        consider: '',
+        notice: '',
+        interest: '',
+        action: 'paint',
+        params: { subject: 'pond' },
+        because: '',
+        say: '',
+        think: '',
+        next: '',
+        ok: true,
+        result: 'painted',
+        secs: 60,
+        model: 'fake',
+      },
+    ]
+    const row = offersOf({ state: s, soul })
+    if (row.can.some((o) => o.name === 'paint')) return 'paint is on offer straight after a painting'
+    return null
+  })
+
+  /* 45 - what he has never tried is put in front of him */
+  check(45, 'a thing he has never tried comes first and the observation says so', () => {
+    const soul = defaultSoul()
+    const s = blank()
+    s.tries = Array.from({ length: 6 }, (_, i) => ({
+      at: '2026-12-13T11:00:00.000Z',
+      action: 'walk',
+      what: `walk ${i}`,
+      place: 'easel',
+      felt: { fullness: 50, energy: 60, wonder: 55, joy: 61, calm: 55 },
+    }))
+    const offers = offersOf({ state: s, soul })
+    if (offers.can[0].name === 'walk') return 'the thing he has done six times is still first'
+    const seen = new Set(offers.can.map((o) => o.name))
+    for (const name of ['lap', 'follow', 'arrange'] as const) if (!seen.has(name)) return `${name} is not on offer`
+    return null
+  })
+
+  /* 46 - his body turns at a rate, never in one jump */
+  check(46, 'his body turns at a hundred degrees a second and never further in one frame', () => {
+    if (Math.abs(gapOf(0, Math.PI * 2)) > 1e-9) return 'a whole turn is not read as no turn'
+    let a = 0
+    const frame = 1 / 60
+    let most = 0
+    for (let i = 0; i < 140; i++) {
+      const next = turnToward(a, Math.PI, frame)
+      const moved = (Math.abs(next - a) * 180) / Math.PI
+      if (moved > most) most = moved
+      a = next
+    }
+    if (most > 100) return `one frame turned him ${most.toFixed(1)} degrees`
+    if (gapOf(a, Math.PI) > 0.02) return `he never reached the angle: ${gapOf(a, Math.PI).toFixed(2)} rad short`
+    // a frame that arrives late is clamped too, so a stutter cannot spin him
+    const late = turnToward(0, Math.PI, 1.5)
+    if ((Math.abs(late) * 180) / Math.PI > 100) return 'a long frame turned him more than a hundred degrees'
     return null
   })
 }

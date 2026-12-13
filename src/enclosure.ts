@@ -30,7 +30,19 @@ type Soul = {
   next?: string
 }
 type BoardLine = { at: string; text: string; read?: boolean }
-type Ask = { id: string; at: string; text: string; kind: string; dire?: boolean; answer?: string; note?: string }
+type Ask = {
+  id: string
+  at: string
+  text: string
+  kind: string
+  dire?: boolean
+  answer?: string
+  note?: string
+  from?: string
+  doneAt?: string
+  did?: string
+  said?: string
+}
 type WishLine = {
   id: string
   at?: string
@@ -60,6 +72,8 @@ type Live = CreatureState & {
   obsessions?: { what: string; until: string }[]
   thoughtLimit?: string
   lowDay?: { day: number; level: number; note: string } | null
+  moved?: { what: string; x: number; z: number }[]
+  tries?: { at: string; action: string; what: string; place: string }[]
 }
 
 const madeList = (s: Live | null): Made[] => (s?.made ?? []).slice(-40)
@@ -387,7 +401,9 @@ export async function startEnclosure(): Promise<void> {
     if (count) count.textContent = String(openOnes.length)
     if (!list) return
     const replyOf = (r: { reply?: string }) => (typeof r.reply === 'string' ? r.reply : '')
-    const sig = all.map((r) => `${r.id}:${r.answer ?? 'open'}:${replyOf(r as { reply?: string })}`).join('|')
+    const sig = all
+      .map((r) => `${r.id}:${r.answer ?? 'open'}:${r.did ?? ''}:${r.said ?? ''}:${replyOf(r as { reply?: string })}`)
+      .join('|')
     if (list.dataset.sig === sig) return
     list.dataset.sig = sig
     const esc = (v = '') => String(v).replace(/</g, '&lt;')
@@ -400,18 +416,28 @@ export async function startEnclosure(): Promise<void> {
       .map((r) => {
         const answer = r.answer ?? 'open'
         const reply = replyOf(r as { reply?: string })
+        // a job the person asked for: the page says what he did about it, when,
+        // and what he said. The person asked, and the yard answered.
         const word =
-          answer === 'yes'
-            ? 'you said yes'
-            : answer === 'no'
-              ? 'you said no'
-              : reply
-                ? `you said: ${esc(reply)}`
-                : answer === 'expired'
-                  ? 'no answer came, and he let it go'
-                  : answer === 'closed'
-                    ? esc(r.note || 'he asked something else')
-                    : 'waiting on you'
+          answer === 'done'
+            ? `he did it${r.doneAt ? ` · ${ago(r.doneAt)}` : ''}${r.did ? ` · ${esc(r.did)}` : ''}${
+                r.said ? ` · "${esc(r.said)}"` : ''
+              }`
+            : answer === 'couldnot'
+              ? `he could not do it${r.said ? ` · "${esc(r.said)}"` : ''}${r.did ? ` · ${esc(r.did)}` : ''}`
+              : (r.from ?? 'him') === 'person' && answer === 'open'
+                ? 'waiting on him · the next block does it'
+                : answer === 'yes'
+                  ? 'you said yes'
+                  : answer === 'no'
+                    ? 'you said no'
+                    : reply
+                      ? `you said: ${esc(reply)}`
+                      : answer === 'expired'
+                        ? 'no answer came, and he let it go'
+                        : answer === 'closed'
+                          ? esc(r.note || 'he asked something else')
+                          : 'waiting on you'
         const buttons =
           answer === 'open'
             ? `<span class="ans"><button type="button" data-yes="${esc(r.id)}">yes</button><button type="button" data-no="${esc(r.id)}">no</button></span><form class="answer" data-id="${esc(r.id)}"><input type="text" maxlength="200" placeholder="or answer in your own words" aria-label="answer in your own words" /><button type="submit">send</button></form>`
@@ -635,6 +661,7 @@ export async function startEnclosure(): Promise<void> {
     yard.setPicture(newest(next, 'painting'))
     yard.setThought(newest(next, 'thought'))
     syncBuilt(next.wishes)
+    yard.setMoved(next.moved)
     paintDom()
     if (inside) paintInside()
   }
@@ -646,6 +673,10 @@ export async function startEnclosure(): Promise<void> {
   let lastIndex = -2
   let popAt = 0
   let popKey = ''
+  // the angle he faces is worked out once for each act, and held
+  let faceIndex = -2
+  let faceHeld = 0
+  let frames = 0
   const walker = makeWalker()
   const target = new THREE.Vector3()
   const props: Record<string, THREE.Group> = {
@@ -664,19 +695,20 @@ export async function startEnclosure(): Promise<void> {
   }
 
   /**
-   * The way he faces when he is not walking.
+   * The way he faces while he is at a place.
    *
-   * A spot's face is the angle the prop was built at, and his feet land a little
-   * off it, so the angle is taken from where he really stands to the thing he is
-   * working on. Anywhere else he keeps the spot's own angle.
+   * It is read from the point he stands at, not from where he is this frame, and
+   * the caller keeps it for the whole act. A prop's own centre decides it when
+   * there is a prop; anywhere else it is the place's own angle. So the angle he
+   * faces holds still for a whole act, and it never flips between two readings
+   * as his feet come closer.
    */
-  const faceFor = (at: { act?: { at: string }; spot: Spot }, x: number, z: number): number => {
+  const faceFor = (at: { act?: { at: string }; spot: Spot }): number => {
     const key = at.act?.at ?? at.spot.key
     const centre = propCentre[key]
     if (!centre) return at.spot.face
-    const dx = centre.x - x
-    const dz = centre.z - z
-    return Math.hypot(dx, dz) > 0.25 ? Math.atan2(dx, dz) : at.spot.face
+    const stand = standAt(at.spot)
+    return Math.atan2(centre.x - stand.x, centre.z - stand.z)
   }
 
   /* ------------------------------------------------- a tap on a thing ---- */
@@ -908,8 +940,24 @@ export async function startEnclosure(): Promise<void> {
     const step = walker.next(p.x, p.z, spot)
     target.set(step.x, 0, step.z)
     const viewer = Math.atan2(cam.position.x - p.x, cam.position.z - p.z)
-    bot.update(t, dt, target, faceFor(current, p.x, p.z), viewer)
+    if (current.index !== faceIndex) {
+      faceIndex = current.index
+      faceHeld = faceFor(current)
+    }
+    bot.update(t, dt, target, faceHeld, viewer)
     rig.follow(p.x, p.z)
+    // a small reading of what his body really did this frame, for a check of the
+    // motion on a real page. It is not drawn anywhere.
+    frames += 1
+    ;(window as unknown as { __rivet?: Record<string, number | string> }).__rivet = {
+      frame: frames,
+      t: Math.round(t * 1000) / 1000,
+      x: Math.round(p.x * 1000) / 1000,
+      z: Math.round(p.z * 1000) / 1000,
+      face: Math.round((bot.group.rotation.y * 180) / Math.PI * 10) / 10,
+      place: spot.key,
+      act: current.index,
+    }
 
     if (current.index !== lastIndex) {
       lastIndex = current.index

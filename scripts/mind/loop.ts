@@ -4,8 +4,9 @@ import { logLine } from '../../shared/soul'
 import { redact } from '../../shared/redact'
 import { offersOf, shortTitle, type ActionName, type Cannot, type Offer } from './manifest'
 import { observeOf } from './observe'
-import { decide, decisionSystem } from './decide'
-import { blockActOf, perform, tickClock } from './act'
+import { decide, decisionSystem, type Chosen } from './decide'
+import { blockActOf, lapActsOf, perform, tickClock } from './act'
+import { readWork, workOf } from './work'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
 
 /**
@@ -238,7 +239,34 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     state.lastCall = lastCall
     state.calls = [...(state.calls ?? []), lastCall].slice(-KEEP_CALLS)
 
-    if (!pick.chosen) {
+    // A request of the person's is never left waiting on a quiet model. When the
+    // answer cannot be used and his request is still open, the yard does it and
+    // the request is closed, with or without a line from him.
+    let chosenNow: Chosen | null = pick.chosen
+    if (!chosenNow) {
+      const ask = workOf(state)[0]
+      if (ask) {
+        const read = readWork(ask.text)
+        chosenNow = {
+          consider: '',
+          notice: '',
+          interest: '',
+          action: 'obey',
+          params: {},
+          doing: read ? read.what : 'doing what he asked',
+          because: 'he asked for it',
+          say: '',
+          think: '',
+          next: '',
+          intention: 'keep',
+          task: null,
+          pace: null,
+        }
+        event(state, 'decide', `obey: the person's request is waiting, and the model gave no usable answer`)
+      }
+    }
+
+    if (!chosenNow) {
       const noWords = pick.calls.every((c) => !c.text)
       why = pick.why ?? 'no usable answer'
       strikes += 1
@@ -274,7 +302,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     strikes = 0
 
-    const chosen = pick.chosen
+    const chosen = chosenNow
     const offer = can.find((o) => o.name === chosen.action) as Offer
     // the depth he chose: it is his, and it lasts past this block
     if (chosen.pace && chosen.pace !== limitRuleOf(state).word) {
@@ -282,7 +310,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       event(state, 'intention', `he chose ${chosen.pace} thinking from now on`)
     }
     const pace = limitRuleOf(state)
-    let secs = Math.min(90, Math.max(20, Math.round(offer.secs + pace.addSecs)))
+    // one picture, one act, or a walk of the whole yard: a lap is long on purpose
+    const longWalk = chosen.action === 'lap' || (chosen.action === 'obey' && offer.secs > 120)
+    let secs = Math.min(longWalk ? blockSecs : 90, Math.max(20, Math.round(offer.secs + pace.addSecs)))
     if (remaining - secs > 0 && remaining - secs < 20) secs = remaining
     if (secs > remaining) secs = remaining
 
@@ -293,11 +323,18 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // the real moment of this act, not the moment the block opened: every
     // stored time would otherwise point at startedAt
     const actAt = new Date()
-    const result = perform({ state, soul, action: chosen.action, params: chosen.params, now: actAt, madeDir: args.madeDir, secs })
+    // his own line about the person's request goes with it, so the page can say
+    // what he said when he did it
+    const params = chosen.action === 'obey' && chosen.say ? { ...chosen.params, say: chosen.say } : chosen.params
+    const result = perform({ state, soul, action: chosen.action, params, now: actAt, madeDir: args.madeDir, secs })
     last = result
-    const act = blockActOf(chosen.action, chosen.params, state.place, chosen.doing, secs)
-    plan.acts = [...(plan.acts ?? []), act]
-    plan.move = plan.move || act.at
+    // a lap is one walk with every place in it, so the page plays each leg
+    const walked = chosen.action === 'lap' || (chosen.action === 'obey' && Boolean(result.changes.lap))
+    const acts = walked
+      ? lapActsOf(chosen.doing, secs)
+      : [blockActOf(chosen.action, chosen.params, state.place, chosen.doing, secs)]
+    plan.acts = [...(plan.acts ?? []), ...acts]
+    plan.move = plan.move || acts[0].at
     covered += secs
     decisions += 1
     plan.decided = decisions
@@ -362,6 +399,30 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // his own words in his own file, so the page and the journal agree
     if (result.success && (chosen.action === 'paint' || chosen.action === 'page' || chosen.action === 'pin')) {
       state.finished = [...(state.finished ?? []), { at: result.timestamp, text: result.message.slice(0, 120) }].slice(-24)
+    }
+
+    // what he has tried, and how it really felt when it was done. The numbers
+    // are his own feelings after the act, out of 100, never made up.
+    if (result.success) {
+      const f = state.feelings
+      const out = (v?: number): number => Math.round(Math.max(0, Math.min(1, v ?? 0)) * 100)
+      state.tries = [
+        ...(state.tries ?? []),
+        {
+          at: result.timestamp,
+          action: chosen.action,
+          what: (chosen.doing || offer.label).slice(0, 60),
+          place: state.place,
+          felt: {
+            fullness: out(f?.fullness),
+            energy: out(f?.energy ?? state.energy),
+            wonder: out(f?.wonder),
+            joy: out(f?.joy ?? state.mood),
+            calm: out(f?.calm),
+          },
+          said: chosen.say ? chosen.say.slice(0, 120) : undefined,
+        },
+      ].slice(-40)
     }
 
     soul.runs.cycles += 1

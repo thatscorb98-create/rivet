@@ -3,6 +3,49 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 (the yard is the place he lives in)
+
+- `world: he can walk anywhere in the yard` The yard had six places, four of them
+  work props, so every block was the same shuttle round the easel. Eight places
+  are added to `shared/zoo.ts` — the pond, the reeds, the tree by the pond, the
+  big tree, the fence line, the garden bed, the flat stone path and the loose
+  stones — at the positions already in `shared/yard.ts`. The page walks him to
+  each one with the same walker it always used, and the loose stones now stand in
+  the yard as a real group of three, because the mind already believed they were
+  there. `shared/zoo.ts`, `src/yard.ts`.
+- `mind: a lap of the whole yard` A new action, `lap`, walks the loop in order —
+  porch, fence, big tree, garden bed, path, pond, reeds, tree by the pond, back
+  to the house. It is one walk of about two and a half minutes, and it is played
+  as one act per leg, so the page shows every step of it instead of a jump.
+  `scripts/mind/work.ts`, `scripts/mind/act.ts`, `scripts/mind/loop.ts`.
+- `mind: what the person asks is the work` A request of Corbin's (`from:
+  person`) is read back as an action the yard really has: a lap, a walk to a
+  named place, a sit, a paint, a look at a place, the pots. While one is waiting
+  it is the only thing on offer, so the next block does it. It is closed with
+  the time, what he really did and his own line about it, and the page says so.
+  A request the yard cannot do is closed with the reason, not left open.
+  `scripts/mind/work.ts`, `scripts/mind/manifest.ts`, `scripts/signals.ts`,
+  `scripts/mind/wishes.ts`, `src/enclosure.ts`.
+- `page: he turns at a rate, and he does not spin` His body angle was set from
+  the walking direction every frame and the angle he faced flipped between two
+  readings, which read as a spin. The turn is now capped at a hundred degrees a
+  second, a turn too big to make while walking is made on the spot with his feet
+  moving, and the angle he faces is worked out once for a whole act and held.
+  `shared/turn.ts`, `src/robot.ts`, `src/enclosure.ts`.
+- `mind: art is one thing he does` Paint is offered at most once in twenty
+  minutes and never twice running, instead of every four minutes at the easel.
+  `follow` (go to a thing he noticed), `arrange` (move a real thing in the yard)
+  and `pots` (look in the pots) are new, and a thing he has never done is put
+  first in the list. Every act he really takes is kept in `state.tries` with his
+  own five feelings after it, and the observation reads them back to him.
+  `scripts/mind/manifest.ts`, `scripts/mind/loop.ts`, `scripts/mind/observe.ts`,
+  `scripts/mind/decide.ts`.
+- `test: checks 40 to 46` every place is a walk, a lap is two to four minutes of
+  real legs, a request is the work and is closed, a request that cannot be done
+  is closed with a reason, paint is refused twice running and in twenty minutes,
+  what he has never tried comes first, and a frame never turns him more than a
+  hundred degrees. The suite is 46 of 46.
+
 ## 2026-12-13 (a longer block)
 
 - `tick: a longer block, 12 min window and a 7 min loop budget` (5db2f7a)

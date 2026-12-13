@@ -292,7 +292,7 @@ export type Ask = {
   kind: string
   /** true when he says he needs it badly */
   dire?: boolean
-  /** open, yes or no, answered, expired or closed */
+  /** open, yes or no, answered, expired, done or closed */
   answer?: string
   /** Corbin's own words, when he says more than yes or no */
   note?: string
@@ -300,7 +300,31 @@ export type Ask = {
   question?: string
   /** who asked: him, or the person */
   from?: string
+  /** when he did what the person asked, in UTC */
+  doneAt?: string
+  /** what he really did about it, in the world's words */
+  did?: string
+  /** his own line about it, when he did it or when he could not */
+  said?: string
 }
+
+/** One thing he has tried, and how it really felt when it was done. */
+export type Try = {
+  at: string
+  /** the action: lap, walk, look, sit, paint... */
+  action: string
+  /** what it was, in a few words */
+  what: string
+  /** the place key he did it at */
+  place: string
+  /** his own five feelings after it, 0 to 100, from his file and not invented */
+  felt: Record<Feeling, number>
+  /** his own line about it, when he said one */
+  said?: string
+}
+
+/** A thing he moved in the yard, so the page draws it where he put it. */
+export type MovedThing = { at: string; what: string; x: number; z: number; place: string }
 
 export type CreatureState = {
   version: 1
@@ -394,6 +418,10 @@ export type CreatureState = {
   last?: ActionResult | null
   /** things he has looked at and found, newest last */
   discoveries?: { at: string; text: string; place: string }[]
+  /** what he has tried and how it felt, from what he really did */
+  tries?: Try[]
+  /** the things he has moved in the yard, newest last */
+  moved?: MovedThing[]
   /** the worker that is running him now, so two cannot decide at once */
   worker?: { run: string; at: string } | null
   /** the last model exchange, so the page can show the real request */

@@ -1,0 +1,161 @@
+import type { Ask, CreatureState } from '../../shared/types'
+import { SPOTS, spotOf, type SpotKey } from '../../shared/zoo'
+import { SUBJECT_KEYS } from '../../shared/subjects'
+
+/**
+ * The person's words turned into work.
+ *
+ * Corbin writes one line on the page: "can you do a lap around the yard". It
+ * reaches the yard as a request, and this file is what reads it back. A request
+ * is a job for him only when it came from the person and it is not finished, so
+ * his own questions wait for their answer and never become work.
+ *
+ * The words are matched against the actions the yard really has. If nothing
+ * matches, `readWork` says so plainly and the request is closed with the reason,
+ * never left open.
+ */
+
+const flat = (text: string): string =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+/** True while the person's request is still waiting on him. */
+export const isWork = (ask: Ask): boolean => {
+  if ((ask.from ?? 'him') !== 'person') return false
+  const answer = ask.answer ?? 'open'
+  return answer !== 'done' && answer !== 'no' && answer !== 'closed' && answer !== 'expired'
+}
+
+/** The person's requests that are a job for him now, oldest first. */
+export const workOf = (state: CreatureState): Ask[] =>
+  (state.requests ?? []).filter(isWork).sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+
+/** One job for him, read out of the person's words. */
+export type Work = {
+  action: 'lap' | 'walk' | 'sit' | 'look' | 'paint' | 'pots'
+  params: Record<string, string>
+  /** what it is, in a few words, for the log and the page */
+  what: string
+  /** where he has to be for it, when that is not where he stands */
+  place?: SpotKey
+}
+
+/** The whole yard walked in order, as one go. */
+export const LAP_ROUTE: SpotKey[] = [
+  'house',
+  'fence',
+  'tree',
+  'garden',
+  'path',
+  'pond',
+  'reeds',
+  'pondtree',
+  'house',
+]
+
+/** One leg of the lap: where it ends, how long it really takes, and what is there. */
+export type LapLeg = { place: SpotKey; secs: number; what: string }
+
+/**
+ * One leg is the walk across the yard at his own pace, and then the time he
+ * stands at the place and looks at it. Twenty seconds at least, forty at most.
+ */
+const legSecs = (from: SpotKey, to: SpotKey): number => {
+  const a = spotOf(from)
+  const b = spotOf(to)
+  const units = Math.hypot(b.x - a.x, b.z - a.z)
+  return Math.max(20, Math.min(40, Math.round(units / 2.6) + 14))
+}
+
+/** The lap, leg by leg. Each leg is a real walk of twenty to forty seconds. */
+export const lapLegs = (): LapLeg[] => {
+  const legs: LapLeg[] = []
+  for (let i = 1; i < LAP_ROUTE.length; i++) {
+    const from = LAP_ROUTE[i - 1]
+    const to = LAP_ROUTE[i]
+    legs.push({ place: to, secs: legSecs(from, to), what: `walking from ${labelOf(from)} to ${labelOf(to)}` })
+  }
+  return legs
+}
+
+export const labelOf = (key: SpotKey): string => spotOf(key).label
+
+/** The length of the lap, in seconds: three minutes or so. */
+export const lapSecs = (): number => lapLegs().reduce((n, leg) => n + leg.secs, 0)
+
+/** The place the person named, by the words he used. Never by an id. */
+export function placeIn(text: string): SpotKey | null {
+  const t = ` ${flat(text)} `
+  // the long names first, so "the seat by the water" is not read as "the water"
+  const byLabel = [...SPOTS].sort((a, b) => b.label.length - a.label.length).find((s) => {
+    const bare = flat(s.label.replace(/^the /, ''))
+    return bare.length > 2 && t.includes(` ${bare} `)
+  })
+  if (byLabel) return byLabel.key
+  const byKey = SPOTS.find((s) => t.includes(` ${s.key} `))
+  if (byKey) return byKey.key
+  return null
+}
+
+/**
+ * One request, read. The order matters: a lap is a lap before it is a walk, and
+ * a name in the words wins over what kind of thing it sounds like.
+ */
+export function readWork(text: string): Work | null {
+  const t = flat(text)
+
+  if (/\blap\b|\bcircuit\b|\bwalk the yard\b|\bwalk round\b|\bwalk around\b|\baround the yard\b|\bround the yard\b|\ball the way round\b/.test(t))
+    return { action: 'lap', params: {}, what: 'a lap round the yard' }
+
+  if (/\bpaint\b|\bdraw\b|\bpicture\b|\bcanvas\b/.test(t)) {
+    const subject = SUBJECT_KEYS.find((k) => t.includes(k))
+    return {
+      action: 'paint',
+      params: subject ? { subject } : {},
+      what: subject ? `a picture of ${subject}` : 'a picture',
+      place: 'easel',
+    }
+  }
+
+  if (/\bpot\b|\bplant\b|\bgrow\b|\bseed\b/.test(t))
+    return { action: 'pots', params: {}, what: 'the pots', place: 'house' }
+
+  if (/\bsit\b|\brest\b|\bsettle\b/.test(t)) {
+    const place = placeIn(t) ?? 'seat'
+    return { action: 'sit', params: {}, what: `sitting at ${labelOf(place === 'seat' ? 'seat' : place)}`, place }
+  }
+
+  const place = placeIn(t)
+  if (/\bwatch\b|\blook\b|\bsee\b|\bcheck\b|\bvisit\b|\bstand\b/.test(t)) {
+    const where = place ?? 'pond'
+    const thing = SPOTS.find((s) => s.key === where)
+    return {
+      action: 'look',
+      params: { at: thing ? thing.label : 'the pond' },
+      what: `looking at ${thing ? thing.label : 'the pond'}`,
+      place: where,
+    }
+  }
+
+  if (place) return { action: 'walk', params: { to: place }, what: `walking to ${labelOf(place)}` }
+
+  if (/\bwalk\b|\bgo\b|\bmove\b|\bwander\b|\bstretch\b/.test(t))
+    return { action: 'walk', params: { to: 'middle' }, what: 'walking out into the yard' }
+
+  return null
+}
+
+/** What he says when the yard has no action for the person's words. */
+export const cannotLine = (text: string): string =>
+  `There is nothing in the yard that does "${text.replace(/\s+/g, ' ').trim().slice(0, 90)}", so he said so.`
+
+/** The line the page shows under the request: what he did, and when. */
+export const didLine = (ask: Ask): string => {
+  if (!ask.did) return ''
+  const when = ask.doneAt ? new Date(ask.doneAt) : null
+  const clock = when ? `day ${when.getUTCDate()}, ${String(when.getUTCHours()).padStart(2, '0')}:${String(when.getUTCMinutes()).padStart(2, '0')}` : ''
+  return ask.said ? `${ask.did} He said: "${ask.said}" (${clock} UTC)` : `${ask.did} (${clock} UTC)`
+}

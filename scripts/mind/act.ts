@@ -2,11 +2,24 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { ActionResult, BlockAct, CreatureState, Need } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
-import { compose, figureKey, uniqueTitle } from '../../shared/subjects'
-import { spotOf, type Made } from '../../shared/zoo'
+import { compose, figureKey, uniqueTitle, SUBJECT_KEYS } from '../../shared/subjects'
+import { shortLine } from '../../shared/words'
+import { spotOf, type Made, type SpotKey } from '../../shared/zoo'
+import { thingNamed as thingInYard, movableNamed } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
 import { pageHtml, slugOf } from './brief'
-import { bodyFor, yardPlaceOf, thingNamed, factsOf, type ActionName, type YardPlaceKey, type WorldView } from './manifest'
+import {
+  bodyFor,
+  placeNamed,
+  yardPlaceOf,
+  YARD_PLACES,
+  thingNamed,
+  factsOf,
+  type ActionName,
+  type YardPlaceKey,
+  type WorldView,
+} from './manifest'
+import { labelOf, lapLegs, lapSecs, readWork, workOf } from './work'
 import {
   BUILDS,
   buildOf,
@@ -133,29 +146,158 @@ export function perform(args: ActArgs): ActionResult {
     return result
   }
 
-  if (name === 'walk') {
-    const to = yardPlaceOf(params.to ?? 'middle')
-    const spot = to.spot
-    state.place = to.key
+  /** His feet at a place, and the walk that put them there, in his own file. */
+  const standAtPlace = (key: SpotKey, text: string): void => {
+    const spot = yardPlaceOf(key).spot
+    state.place = key
     state.spot = { x: spot.x, z: spot.z }
     state.facing = spot.face
     state.indoors = false
-    state.activity = `walking to ${to.name}`
-    state.lastAction = to.key
+    state.lastAction = key
     state.places = {
       ...(state.places ?? {}),
-      [to.key]: {
-        lastAt: at,
-        lastText: `walked to ${to.name}`,
-        count: ((state.places ?? {})[to.key]?.count ?? 0) + 1,
-      },
+      [key]: { lastAt: at, lastText: text, count: ((state.places ?? {})[key]?.count ?? 0) + 1 },
     }
+  }
+
+  if (name === 'walk') {
+    const key = (placeNamed(String(params.to ?? 'middle')) ?? 'middle') as SpotKey
+    const to = yardPlaceOf(key)
+    standAtPlace(key, `walked to ${to.name}`)
+    state.activity = `walking to ${to.name}`
     const near = factsOf({ state, soul }).things.slice(0, 2)
     drift(state, { curiosity: -0.02 }, -0.003)
     return ok(
       `You walked to ${to.name}. ${to.line.charAt(0).toUpperCase()}${to.line.slice(1)}.`,
       { place: to.key },
       near.length ? [`Close by: ${near.map((t) => `${t.name}, ${t.note}`).join('; ')}.`] : [],
+    )
+  }
+
+  if (name === 'lap') {
+    // the whole yard, in order, as one walk. Every leg puts his feet somewhere
+    // real, so the page walks him from place to place and he ends at the house
+    const legs = lapLegs()
+    const passed: string[] = []
+    for (const leg of legs) {
+      standAtPlace(leg.place, `walked the lap to ${labelOf(leg.place)}`)
+      passed.push(labelOf(leg.place))
+    }
+    state.activity = 'walking a lap of the yard'
+    drift(state, { curiosity: -0.05, rest: 0.02, quiet: -0.04 }, -0.012)
+    return ok(
+      `You walked one lap of the yard: ${passed.join(', then ')}. ${Math.round(lapSecs() / 60)} minutes of walking, and you are back at the house.`,
+      { lap: passed.length, route: passed.join(' > ') },
+      [`You passed ${passed.slice(0, -1).join(', ')} on the way, and looked at each of them.`],
+    )
+  }
+
+  if (name === 'follow') {
+    const thing = thingInYard(String(params.at ?? ''))
+    if (!thing) return no(`There is nothing in the yard called "${params.at ?? 'that'}" to follow.`)
+    const near = [...YARD_PLACES].sort(
+      (a, b) =>
+        Math.hypot(a.spot.x - thing.x, a.spot.z - thing.z) - Math.hypot(b.spot.x - thing.x, b.spot.z - thing.z),
+    )[0]
+    standAtPlace(near.key, `followed ${thing.name} from ${near.name}`)
+    // he faces the thing itself, not the place
+    state.facing = Math.atan2(thing.x - state.spot.x, thing.z - state.spot.z)
+    state.activity = `following ${thing.name}`
+    state.discoveries = [...(state.discoveries ?? []), { at, text: `${thing.name} — ${thing.note}.`, place: near.key }].slice(-20)
+    drift(state, { curiosity: -0.12, quiet: -0.02 }, -0.006)
+    return ok(
+      `You went to ${thing.name}, from ${near.name}. ${thing.note.charAt(0).toUpperCase()}${thing.note.slice(1)}.`,
+      { followed: thing.name, place: near.key },
+      [`You are close enough to see it properly now.`],
+    )
+  }
+
+  if (name === 'arrange') {
+    const thing = movableNamed(String(params.what ?? ''))
+    if (!thing)
+      return no(
+        `There is nothing you can move called "${params.what ?? 'that'}". You can move ${[...new Set(['the loose stones', 'the watering can', 'the stack of boards', 'the clay pot', 'the wheelbarrow', 'the old bench'])].join(', ')}.`,
+      )
+    const key = placeNamed(String(params.to ?? ''))
+    if (!key) return no(`"${params.to ?? 'that place'}" is not a place in the yard.`)
+    const spot = yardPlaceOf(key).spot
+    // it goes beside the place, not on top of his own feet
+    const x = Math.round((spot.x + 0.9) * 100) / 100
+    const z = Math.round((spot.z + 0.7) * 100) / 100
+    state.moved = [
+      ...(state.moved ?? []).filter((m) => m.what !== thing.name),
+      { at, what: thing.name, x, z, place: key },
+    ].slice(-8)
+    state.activity = `moving ${thing.name} to ${labelOf(key)}`
+    drift(state, { curiosity: -0.04, making: -0.05, rest: 0.02 }, -0.006)
+    return ok(
+      `You picked up ${thing.name} and put it down by ${labelOf(key)}. It is not where it was.`,
+      { moved: thing.name, to: key },
+      [`${thing.name} now stands by ${labelOf(key)}; the page draws it there.`],
+    )
+  }
+
+  if (name === 'pots') {
+    const pots = builtOf(state).filter((w) => buildOf(w.build)?.key === 'pot')
+    if (!pots.length) return no('You have not built a pot, so there is nothing in one to check.')
+    const lines = pots.map((w) => potLine(w, now))
+    state.activity = 'looking in the pots'
+    state.discoveries = [...(state.discoveries ?? []), { at, text: lines[0], place }].slice(-20)
+    drift(state, { curiosity: -0.04, quiet: -0.04 }, -0.002)
+    return ok(`You looked in the pots. ${lines.join(' ')}`, { pots: pots.length }, lines)
+  }
+
+  if (name === 'obey') {
+    // the person's words, turned into work the yard really has
+    const ask = workOf(state)[0]
+    if (!ask) return no('The person has not asked you for anything that is still waiting.')
+    const said = esc(String(params.say ?? '')).slice(0, 160)
+    const close = (answer: string, did: string): void => {
+      ask.answer = answer
+      ask.doneAt = at
+      // a whole line, cut at a space, so the page never shows half a word
+      ask.did = did ? shortLine(did, 180) : ''
+      if (said) ask.said = said
+    }
+    const read = readWork(ask.text)
+    if (!read) {
+      close('couldnot', '')
+      ask.said = said || 'There is nothing in the yard that does that.'
+      state.activity = 'telling him the yard cannot do that'
+      return ok(
+        `He asked for "${ask.text}". The yard has no action for that, so you did nothing and told him so. The request is closed.`,
+        { request: 'could not' },
+        [`What he asked for is closed with your reason: "${ask.said ?? ''}".`],
+      )
+    }
+    // a picture needs a subject, and it is the first one he has not just painted
+    const innerParams: Record<string, string> = { ...read.params }
+    if (read.action === 'paint' && !innerParams.subject) {
+      const painted = madeOf(state)
+        .filter((m) => m.kind === 'painting')
+        .slice(-3)
+        .map((m) => (m.subject ?? '').toLowerCase())
+      innerParams.subject = SUBJECT_KEYS.find((k) => !painted.includes(k)) ?? SUBJECT_KEYS[0]
+    }
+    if (read.place && read.action !== 'lap' && read.place !== state.place)
+      standAtPlace(read.place, `walked to ${labelOf(read.place)} for him`)
+    const inner = perform({ ...args, action: read.action, params: innerParams })
+    if (!inner.success) {
+      close('couldnot', inner.message)
+      if (!said) ask.said = 'That could not be done where I was standing.'
+      state.activity = 'telling him why that could not be done'
+      return ok(
+        `He asked for "${ask.text}". You tried, and the world said no: ${inner.message} The request is closed with that reason.`,
+        { request: 'could not' },
+        [`What he asked for is closed. Your line about it: "${ask.said ?? ''}".`],
+      )
+    }
+    close('done', inner.message.replace(/^You /, ''))
+    state.activity = `doing what he asked: ${read.what}`
+    return ok(
+      `He asked for "${ask.text}", and you did it: ${inner.message} The request is closed, and the page says so.`,
+      { request: 'done', ...inner.changes },
+      [`On your page it now reads: he asked "${ask.text}", and you ${ask.did ?? ''}.`],
     )
   }
 
@@ -429,6 +571,25 @@ function specOf(what: string): BuildSpec | null {
     BUILDS.find((b) => b.name.replace(/^a /, '').toLowerCase().includes(t)) ??
     null
   )
+}
+
+/**
+ * The legs of a lap, as the page plays them: one act per place, each one a real
+ * walk, in the order of the loop. They add up to the seconds the act took, so
+ * the page's clock and his block end together.
+ */
+export function lapActsOf(doing: string, total: number): BlockAct[] {
+  const legs = lapLegs()
+  const sum = legs.reduce((n, leg) => n + leg.secs, 0) || 1
+  const scale = Math.max(0.4, Math.min(1.6, total / sum))
+  return legs.map((leg) => ({
+    at: leg.place,
+    do: `walking the lap to ${labelOf(leg.place)}${doing ? `, ${doing}` : ''}`,
+    secs: Math.max(10, Math.round(leg.secs * scale)),
+    anim: 'walk',
+    tool: '',
+    look: labelOf(leg.place),
+  }))
 }
 
 /** The spot he stands at for a place key, so the page puts him there. */

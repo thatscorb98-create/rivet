@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { CreatureState, GarmentKey } from '../shared/types'
+import { BIG_TURN, gapOf, TURN_RATE, turnToward } from '../shared/turn'
 
 /**
  * Rivet, as metal and light: a domed head, a grille mouth, an antenna that
@@ -316,6 +317,10 @@ export function makeRobot(): Robot {
   // motion memory
   let walkPhase = 0
   let facing = 0
+  /** when he last began a turn on the spot, so he does not do it again at once */
+  let spunAt = -99
+  /** true while he is stopped and swinging round to face the way he will go */
+  let spinning = false
   let blinkIn = 2.5
   let blink = 0
   let lookAt = 0
@@ -396,42 +401,45 @@ export function makeRobot(): Robot {
     const step = Math.min(dt, 0.1)
     asleep = damp(asleep, sleeping ? 1 : 0, 2.2, step)
 
-    // walking
+    // Walking. His body angle is his own: it moves toward the way he goes at a
+    // fixed rate, about a hundred degrees a second, so no frame ever shows a
+    // half turn out of nowhere. A turn too big to make on the way is made where
+    // he stands, with his feet moving, and only then does he step.
     const dx = target.x - group.position.x
     const dz = target.z - group.position.z
     const dist = Math.hypot(dx, dz)
     let moving = false
-    if (dist > 0.05) {
-      // He turns first and then he walks. He never slides sideways, and the
-      // walk is the same length as the step, so he crosses the yard evenly.
-      facing = Math.atan2(dx, dz)
-      let turn = facing - group.rotation.y
-      while (turn > Math.PI) turn -= Math.PI * 2
-      while (turn < -Math.PI) turn += Math.PI * 2
-      if (Math.abs(turn) > 0.25) {
-        // a shuffle on the spot while he swings round to face the way he goes
-        walkPhase += step * 2.4
-      } else {
-        // a crossing is quick, about 3 units a second; a short shuffle stays calm
-        const speed = dist < 0.7 ? 1.1 : 3
-        const move = Math.min(dist, speed * step)
-        group.position.x += (dx / dist) * move
-        group.position.z += (dz / dist) * move
-        walkPhase += step * 11
-        moving = true
-      }
-    } else {
-      // He keeps his own business: the way his work faces, with a slow sway.
-      // The camera is not a face to turn to.
-      facing = restFace + Math.sin(t * 0.19) * 0.1 + Math.sin(t * 0.07) * 0.05
+    const way = Math.atan2(dx, dz)
+    // at rest he keeps his own business, with a slow sway. The camera is not a
+    // face to turn to.
+    const goal = dist > 0.05 ? way : restFace + Math.sin(t * 0.19) * 0.09 + Math.sin(t * 0.07) * 0.04
+
+    // a big turn is a turn on the spot, and he does not do one twice in a row
+    const big = dist > 0.05 && gapOf(facing, way) > BIG_TURN && t - spunAt > 2.5
+    if (big && !spinning) {
+      spinning = true
+      spunAt = t
+    }
+    if (!big) spinning = false
+
+    facing = turnToward(facing, goal, step, TURN_RATE)
+
+    if (dist > 0.05 && !spinning) {
+      // a crossing is about 2.6 units a second; a short shuffle stays calm
+      const speed = dist < 0.7 ? 1.1 : 2.6
+      const move = Math.min(dist, speed * step)
+      group.position.x += (dx / dist) * move
+      group.position.z += (dz / dist) * move
+      walkPhase += step * 11
+      moving = true
+    } else if (spinning) {
+      // stopped, swinging round: the feet move so it reads as a turn
+      walkPhase += step * 2.6
     }
     group.position.y = damp(group.position.y, target.y, 6, step)
 
-    // turn the short way round
-    let diff = facing - group.rotation.y
-    while (diff > Math.PI) diff -= Math.PI * 2
-    while (diff < -Math.PI) diff += Math.PI * 2
-    group.rotation.y += diff * (1 - Math.exp(-7 * step))
+    // the body follows his own angle at the same rate, so it never snaps
+    group.rotation.y = turnToward(group.rotation.y, facing, step, TURN_RATE)
 
     // breathe, slouch, settle. At work he leans in a little
     work = damp(work, working && !sleeping ? 1 : 0, 2.6, step)

@@ -42,6 +42,8 @@ export type Yard = {
   setPicture: (m?: Made) => void
   setThought: (m?: Made) => void
   setHour: (hour: number) => void
+  /** draw the things he has moved where he really put them */
+  setMoved: (list?: { what: string; x: number; z: number }[]) => void
   animate: (t: number, dt: number) => void
 }
 
@@ -417,9 +419,28 @@ export function buildYard(): Yard {
   ladder.rotation.set(0, 0.3, 0.16)
   group.add(ladder)
 
-  const pot = cyl(0.3, 0.22, 0.4, std(0xa9643f, 0.95), 12)
-  pot.position.set(-6.2, 0.2, 1.0)
-  group.add(shadowy(pot))
+  const clayPot = new THREE.Group()
+  const potMesh = cyl(0.3, 0.22, 0.4, std(0xa9643f, 0.95), 12)
+  potMesh.position.y = 0.2
+  clayPot.add(shadowy(potMesh))
+  clayPot.position.set(-6.2, 0, 1.0)
+  group.add(clayPot)
+
+  // the loose stones: three grey stones, one split by the cold
+  const looseStones = new THREE.Group()
+  for (const [dx, dz, r] of [
+    [0, 0, 0.26],
+    [-0.42, 0.18, 0.2],
+    [0.4, 0.22, 0.17],
+  ] as [number, number, number][]) {
+    const stone = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), STONE())
+    stone.position.set(dx, r * 0.55, dz)
+    stone.rotation.set(dx * 2, dz * 3, r * 4)
+    stone.scale.y = 0.65
+    looseStones.add(shadowy(stone))
+  }
+  looseStones.position.set(5.6, 0, -1.4)
+  group.add(looseStones)
 
   const postBox = new THREE.Group()
   const stick = box(0.08, 1.1, 0.08, WOOD2())
@@ -540,6 +561,29 @@ export function buildYard(): Yard {
   }
   setHour(11)
 
+  // ---- the things he can pick up and put somewhere else -------------------
+
+  const movable: Record<string, THREE.Object3D> = {
+    'the watering can': can,
+    'the stack of boards': boards,
+    'the wheelbarrow': barrow,
+    'the clay pot': clayPot,
+    'the old bench': bench,
+    'the loose stones': looseStones,
+  }
+  const base = new Map<THREE.Object3D, { x: number; z: number }>()
+  for (const g of Object.values(movable)) base.set(g, { x: g.position.x, z: g.position.z })
+
+  /** A thing goes where his file says he put it, and the rest stay put. */
+  const setMoved = (list?: { what: string; x: number; z: number }[]) => {
+    for (const [name, g] of Object.entries(movable)) {
+      const home = base.get(g) as { x: number; z: number }
+      const moved = (list ?? []).filter((e) => e.what === name).slice(-1)[0]
+      g.position.x = moved ? moved.x : home.x
+      g.position.z = moved ? moved.z : home.z
+    }
+  }
+
   const animate = (t: number, _dt: number) => {
     for (let i = 0; i < clouds.length; i++) {
       clouds[i].position.x += 0.06 * (i % 2 ? 1 : 0.7)
@@ -562,6 +606,7 @@ export function buildYard(): Yard {
     setPicture: (m?: Made) => props.easel.setPicture?.(m),
     setThought: (m?: Made) => props.board.setThought?.(m),
     setHour,
+    setMoved,
     animate,
   }
 }

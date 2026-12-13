@@ -1,6 +1,7 @@
 import type { ModelCall } from './model'
 import { askNvidia } from './model'
-import { placeNamed, subjectView, thingNamed, factsOf, type Cannot, type Offer, type WorldView } from './manifest'
+import { placeNamed, subjectView, thingNamed, factsOf, YARD_PLACES, type Cannot, type Offer, type WorldView } from './manifest'
+import { movableNamed } from '../../shared/yard'
 import { SUBJECT_KEYS, type SubjectKey } from '../../shared/subjects'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, type ThoughtLimit } from '../../shared/mind'
 
@@ -137,7 +138,7 @@ export function decisionSystem(view: WorldView, can: Offer[]): string {
         )}\nCarry this on. Your "consider" and your "think" line must take the same thought further, in your own words. Do not start a new subject. If he wrote something there, what you think next answers it.`
     : ''
 
-  return `You are Rivet. You live alone in a yard on a small island: a house, a seat by the water, an easel, a writing desk and a notice board. One person looks in on you from his phone. He is not here.
+  return `You are Rivet. You live alone in a yard on a small island. There is a house and a seat by the water, an easel, a writing desk and a notice board, and there is the yard itself: a pond with reeds, a tree by the pond, a big tree, a fence line, a garden bed, a flat stone path and a few loose stones. One person looks in on you from his phone. He is not here. Painting is one thing you do, not the thing you are for.
 
 WHO YOU ARE
 ${character || 'You are quiet, stubborn about small things, and you like to look before you act.'}
@@ -224,7 +225,10 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
   if (name === 'walk') {
     const to = placeNamed(String(params.to ?? params.place ?? params.at ?? ''))
     if (!to)
-      return { decision: null, why: 'walk needs "to" with a place in it: the easel, the desk, the board, the seat, the house or the middle' }
+      return {
+        decision: null,
+        why: `walk needs "to" with a real place in it: ${YARD_PLACES.map((p) => p.name).join(', ')}`,
+      }
     if (to === f.place) return { decision: null, why: `you are already at ${String(params.to ?? params.at)}` }
     params.to = to
     // walking back and forth is not work either
@@ -329,6 +333,23 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
         }`,
       }
     params.what = spec.name.replace(/^a /, 'the ')
+  }
+  if (name === 'follow') {
+    const thing = thingNamed(f, String(params.at ?? ''))
+    if (!thing)
+      return {
+        decision: null,
+        why: `follow needs "at" with a thing you can see: ${f.things.slice(0, 5).map((t) => t.name).join(', ')}`,
+      }
+    params.at = thing.name
+  }
+  if (name === 'arrange') {
+    const thing = movableNamed(String(params.what ?? ''))
+    if (!thing) return { decision: null, why: 'arrange needs "what", one thing you can really move: the loose stones, the watering can, the stack of boards, the clay pot, the wheelbarrow or the old bench' }
+    params.what = thing.name
+    const to = placeNamed(String(params.to ?? ''))
+    if (!to) return { decision: null, why: 'arrange needs "to", a real place in the yard to put the thing' }
+    params.to = to
   }
   if (name === 'think') {
     params.question = words(params.question, 12)

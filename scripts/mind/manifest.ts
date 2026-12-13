@@ -1,9 +1,10 @@
 import type { CreatureState } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
-import { SPOTS, type Spot } from '../../shared/zoo'
+import { SPOTS, type Spot, type SpotKey } from '../../shared/zoo'
 import { SUBJECT_KEYS, SUBJECT_NOTES, type SubjectKey } from '../../shared/subjects'
-import { seenFrom, type YardThing } from '../../shared/yard'
+import { movableThings, seenFrom, type YardThing } from '../../shared/yard'
 import { builtOf, buildOf, wishesOf, type PotState } from '../../shared/mind'
+import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 
 /**
  * The world manifest: what is here, and every move that is really possible.
@@ -13,11 +14,12 @@ import { builtOf, buildOf, wishesOf, type PotState } from '../../shared/mind'
  * is missing is not offered at all. It goes on the `cannot` list with the reason,
  * for the log and for the page, and never into the choices.
  *
- * The places here are the live yard (`shared/zoo.ts`): easel, desk, board, seat,
- * house, middle.
+ * The places here are the live yard (`shared/zoo.ts`): the four work props, the
+ * house, the middle, and the real places round it (the pond, the reeds, the big
+ * tree, the fence line, the garden bed, the stone path, the loose stones).
  */
 
-export type YardPlaceKey = 'easel' | 'desk' | 'board' | 'seat' | 'house' | 'middle'
+export type YardPlaceKey = SpotKey
 
 export type YardPlace = {
   key: YardPlaceKey
@@ -28,26 +30,33 @@ export type YardPlace = {
   spot: Spot
 }
 
+/** One line about each place, for the prompt. */
+const PLACE_LINES: Record<string, string> = {
+  easel: 'an easel with a canvas on it, a tray of crayons under it',
+  desk: 'a writing desk with paper, a pencil and a small lamp',
+  board: 'a notice board where you pin a line for the person',
+  seat: 'a wooden seat facing the water',
+  house: 'the door of your house, and the step in front of it',
+  middle: 'open ground in the middle of the yard',
+  pond: 'still water with the sky lying in it, a stone shore, reeds at one end',
+  reeds: 'thin green reeds in the shallow end, moving when the air moves',
+  pondtree: 'a tree leaning over the water, its leaves moving on the surface',
+  tree: 'a wide crown and a low branch you can stand under',
+  fence: 'grey posts and two rails, one of them loose at the end',
+  garden: 'dark soil, beans on sticks, a row of greens',
+  path: 'flat flags worn from the door to the seat',
+  stones: 'three grey stones, one split by the cold',
+}
+
 export const YARD_PLACES: YardPlace[] = SPOTS.map((spot) => ({
   key: spot.key as YardPlaceKey,
   name: spot.label,
-  line:
-    spot.key === 'easel'
-      ? 'an easel with a canvas on it, a tray of crayons under it'
-      : spot.key === 'desk'
-        ? 'a writing desk with paper, a pencil and a small lamp'
-        : spot.key === 'board'
-          ? 'a notice board where you pin a line for the person'
-          : spot.key === 'seat'
-            ? 'a wooden seat facing the water'
-            : spot.key === 'house'
-              ? 'the door of your house, and the step in front of it'
-              : 'open ground in the middle of the yard',
+  line: PLACE_LINES[spot.key] ?? 'open ground',
   spot,
 }))
 
 export const yardPlaceOf = (key: string): YardPlace =>
-  YARD_PLACES.find((p) => p.key === key) ?? YARD_PLACES[YARD_PLACES.length - 1]
+  YARD_PLACES.find((p) => p.key === key) ?? (YARD_PLACES.find((p) => p.key === 'middle') as YardPlace)
 
 export type ActionName =
   | 'walk'
@@ -66,6 +75,16 @@ export type ActionName =
   | 'plant'
   /** water the pot he built */
   | 'water'
+  /** the whole yard, walked in order, as one long walk */
+  | 'lap'
+  /** go to a thing he noticed and stand where it is */
+  | 'follow'
+  /** move something in the yard to a new place */
+  | 'arrange'
+  /** look at what is in the pots and how it is doing */
+  | 'pots'
+  /** do what the person asked, in his own words on the page */
+  | 'obey'
 
 /** One thing he built, as the offer list needs it. */
 export type Built = {
@@ -130,6 +149,8 @@ export type Facts = {
   things: YardThing[]
   /** what he has built and can use, from his own wishes */
   built: Built[]
+  /** the actions he has really done, one name each, from what he has tried */
+  tries: string[]
   hour: number
   energy: number
 }
@@ -184,6 +205,7 @@ export function factsOf({ state }: WorldView): Facts {
         },
       ]
     }),
+    tries: (state.tries ?? []).map((t) => t.action),
     hour: state.hour,
     energy: state.energy,
   }
@@ -204,6 +226,49 @@ export function offersOf(view: WorldView): Offers {
   const at = (key: YardPlaceKey): boolean => f.place === key
   const lastThing = (name: string): boolean => f.recent[f.recent.length - 1]?.startsWith(`${name}:`) ?? false
 
+  // The person's own words come first. While one of his requests is waiting it
+  // is the only thing on offer: he does it in this block, or he says plainly why
+  // he cannot and it is closed. A request of his never sits past one block.
+  const work = workOf(state)
+  if (work.length) {
+    const ask = work[0]
+    const read = readWork(ask.text)
+    const waiting = (
+      [
+        'walk',
+        'paint',
+        'write',
+        'page',
+        'pin',
+        'ask',
+        'sit',
+        'look',
+        'think',
+        'lap',
+        'follow',
+        'arrange',
+        'pots',
+        'use',
+        'plant',
+        'water',
+      ] as ActionName[]
+    ).map((name) => ({ name, why: 'the person asked you something and it is still waiting. Do that first' }))
+    return {
+      can: [
+        {
+          name: 'obey',
+          label: `what he asked: ${clip(ask.text, 6)}`,
+          line: read
+            ? `the person asked you this and it is still waiting: "${ask.text}". Do it now: ${read.what}. Say what you did in "narration"`
+            : `the person asked you this and it is still waiting: "${ask.text}". Nothing in the yard does that. Touch nothing, and say plainly why in "narration"`,
+          secs: read?.action === 'lap' ? lapSecs() : 60,
+          needsParam: false,
+        },
+      ],
+      cannot: waiting,
+    }
+  }
+
   // walk: anywhere but where he stands
   const walks = YARD_PLACES.filter((p) => p.key !== f.place)
   for (const p of walks) {
@@ -218,9 +283,13 @@ export function offersOf(view: WorldView): Offers {
   if (!walks.length) cannot.push({ name: 'walk', why: 'there is nowhere else to go' })
 
   if (at('easel')) {
-    if (lastThing('paint')) cannot.push({ name: 'paint', why: 'you have just put a picture on the canvas' })
-    else if (within(4, f.lastPaintAt))
-      cannot.push({ name: 'paint', why: 'you finished a picture less than four minutes ago; let this one stand' })
+    if (lastThing('paint'))
+      cannot.push({ name: 'paint', why: 'you painted just now. One picture at a time, and never twice running' })
+    else if (within(20, f.lastPaintAt))
+      cannot.push({
+        name: 'paint',
+        why: 'you painted less than twenty minutes ago. The canvas is one thing you do, not the thing you do',
+      })
     else
       can.push({
         name: 'paint',
@@ -298,6 +367,64 @@ export function offersOf(view: WorldView): Offers {
     can.push({ name: 'sit', label: 'sit down', line: 'sit where you are and stay still for a while', secs: 50, needsParam: false })
   else cannot.push({ name: 'sit', why: 'there is nothing to sit on here' })
 
+  // ---- the yard itself, which is not a workstation --------------------
+
+  // one lap of the whole yard, every place in order, as one long walk
+  can.push({
+    name: 'lap',
+    label: 'walk one lap of the yard',
+    line: `walk one lap of the whole yard, in order: ${LAP_ROUTE.map((k) => labelOf(k)).join(', then ')}. One long walk, about ${Math.round(
+      lapSecs() / 60,
+    )} minutes, and you end at the house`,
+    secs: lapSecs(),
+    needsParam: false,
+  })
+
+  // something he noticed: he goes to where it really is and stands in front of it
+  const noticed = f.things.filter((t) => t.kind !== 'sky' && t.kind !== 'light')
+  if (noticed.length)
+    can.push({
+      name: 'follow',
+      label: 'follow something you noticed',
+      line: `go to where one thing you can see really is, in "at": ${noticed
+        .slice(0, 4)
+        .map((t) => t.name)
+        .join(', ')}`,
+      secs: 40,
+      needsParam: true,
+    })
+  else cannot.push({ name: 'follow', why: 'nothing is close enough to follow' })
+
+  // the things he can really pick up and put somewhere else
+  const movable = movableThings()
+  can.push({
+    name: 'arrange',
+    label: 'move something in the yard',
+    line: `pick one thing up and put it in a new place, in "what": ${movable
+      .map((t) => t.name)
+      .join(', ')}; and "to": ${SPOTS.filter((s) => s.key !== 'middle')
+      .slice(0, 8)
+      .map((s) => s.label)
+      .join(', ')}`,
+    secs: 45,
+    needsParam: true,
+  })
+
+  // the pots he built, and what is really in them
+  const pots = builtOf(state).filter((w) => buildOf(w.build)?.key === 'pot')
+  if (pots.length) {
+    const potAt = (buildOf(pots[0].build)?.place ?? 'house') as YardPlaceKey
+    if (at(potAt))
+      can.push({
+        name: 'pots',
+        label: 'check the pots',
+        line: 'look in the pots you built and see how each plant is really doing',
+        secs: 25,
+        needsParam: false,
+      })
+    else cannot.push({ name: 'pots', why: `the pots are at ${yardPlaceOf(potAt).name}` })
+  }
+
   // what he wished for and the person approved: a real thing, with a real use
   for (const b of f.built) {
     if (b.place !== f.place) {
@@ -353,7 +480,12 @@ export function offersOf(view: WorldView): Offers {
     })
   else cannot.push({ name: 'look', why: 'nothing is close enough to look at' })
 
-  return { can, cannot }
+  // what he has never done comes first in the list, so a new thing is the one
+  // his eye falls on. The count is his own record, never a guess.
+  const count = (name: string): number => f.tries.filter((t) => t === name).length
+  const ordered = can.map((o, i) => ({ o, i, n: count(o.name) }))
+  ordered.sort((a, b) => a.n - b.n || a.i - b.i)
+  return { can: ordered.map((e) => e.o), cannot }
 }
 
 /** The subjects he could paint now, with the reason for any he should not. */
@@ -384,12 +516,24 @@ export function placeNamed(name: string): YardPlaceKey | null {
   if (!bare) return null
   const exact = YARD_PLACES.find((p) => p.key === bare || p.name.toLowerCase().replace(/^the /, '') === bare)
   if (exact) return exact.key
-  if (/easel|canvas|paint/.test(bare)) return 'easel'
+  // the long names first, so "the seat by the water" is not read as the water
+  const words = [...YARD_PLACES]
+    .sort((a, b) => b.name.length - a.name.length)
+    .find((p) => bare.includes(p.name.toLowerCase().replace(/^the /, '')))
+  if (words) return words.key
+  if (/easel|canvas|crayon/.test(bare)) return 'easel'
   if (/desk|paper|pencil|write/.test(bare)) return 'desk'
   if (/board|pin|notice/.test(bare)) return 'board'
-  if (/seat|water|bench|sit/.test(bare)) return 'seat'
-  if (/house|door|step|inside/.test(bare)) return 'house'
-  if (/middle|yard|ground|stand/.test(bare)) return 'middle'
+  if (/pond|water|ripple/.test(bare)) return 'pond'
+  if (/reed|shallow/.test(bare)) return 'reeds'
+  if (/seat|bench|sit/.test(bare)) return 'seat'
+  if (/tree|branch|crown/.test(bare)) return 'tree'
+  if (/fence|post|rail/.test(bare)) return 'fence'
+  if (/garden|soil|bean|green/.test(bare)) return 'garden'
+  if (/path|flag/.test(bare)) return 'path'
+  if (/stone|rock/.test(bare)) return 'stones'
+  if (/house|door|step|porch|inside/.test(bare)) return 'house'
+  if (/middle|centre|center|ground|stand/.test(bare)) return 'middle'
   return null
 }
 
@@ -408,5 +552,10 @@ export function bodyFor(name: ActionName, place: YardPlaceKey): { anim: string; 
   if (name === 'use') return { anim: 'look', tool: '', look: 'the thing you built' }
   if (name === 'plant') return { anim: 'reach', tool: 'a seed', look: 'the soil in the pot' }
   if (name === 'water') return { anim: 'reach', tool: 'a watering can', look: 'the soil in the pot' }
+  if (name === 'lap') return { anim: 'walk', tool: '', look: 'the next place on the loop' }
+  if (name === 'follow') return { anim: 'walk', tool: '', look: 'the thing you noticed' }
+  if (name === 'arrange') return { anim: 'carry', tool: '', look: 'the thing in your hands' }
+  if (name === 'pots') return { anim: 'reach', tool: '', look: 'the soil in the pot' }
+  if (name === 'obey') return { anim: 'walk', tool: '', look: 'the yard' }
   return { anim: 'stand', tool: '', look: 'the yard' }
 }

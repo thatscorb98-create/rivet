@@ -128,9 +128,12 @@ export function buildWishes(state: CreatureState, soul: Soul, now: Date): string
     }
   }
 
-  // 2. an approved request with no wish is a wish: saying yes is the approval
+  // 2. an approved request with no wish is a wish: saying yes is the approval.
+  // A job the person asked for himself is not a wish: it is work, and it is
+  // done in the yard, so it never becomes a build.
   for (const ask of asks) {
     if (ask.answer !== 'yes') continue
+    if ((ask.from ?? 'him') === 'person') continue
     const key = wordsOf(ask.text)
     if (!key) continue
     const known = wishesOf(state).some((w) => wordsOf(w.text) === key)
@@ -203,6 +206,9 @@ export function closeAsks(state: CreatureState, soul: Soul, now: Date): string[]
   const lines: string[] = []
   const asks = state.requests ?? []
   for (const ask of asks) {
+    // a job the person asked for is not a question he put to him: it is done in
+    // the yard, or answered with a reason, and it is never left to expire
+    if ((ask.from ?? 'him') === 'person') continue
     const answer = ask.answer ?? 'open'
     const age = now.getTime() - Date.parse(ask.at)
     if (!Number.isFinite(age)) continue

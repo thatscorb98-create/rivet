@@ -30,9 +30,27 @@ export type Made = {
   subject?: string
 }
 
+/** Every place his feet can go. The four work props, the house, the middle,
+ *  and the real places round the yard he can walk to and look at. */
+export type SpotKey =
+  | 'easel'
+  | 'desk'
+  | 'board'
+  | 'seat'
+  | 'house'
+  | 'middle'
+  | 'pond'
+  | 'reeds'
+  | 'pondtree'
+  | 'tree'
+  | 'fence'
+  | 'garden'
+  | 'path'
+  | 'stones'
+
 /** A spot in the yard. His feet go here, and he faces this way when he stops. */
 export type Spot = {
-  key: string
+  key: SpotKey
   /** what the page calls it: 'the easel' */
   label: string
   x: number
@@ -44,6 +62,12 @@ export type Spot = {
 /**
  * The yard, as one flat place 26 by 18, with the house at the back. The keys
  * are the same in the prompt, in the state file and the page.
+ *
+ * The last eight are the places that are not a workstation: the pond, the reeds,
+ * the tree by the pond, the big tree, the fence line, the garden bed, the flat
+ * stone path and the loose stones. Their positions are the ones in
+ * `shared/yard.ts`. The spot is where he stands to look at the thing, and `face`
+ * is the way he looks when he stops there.
  */
 export const SPOTS: Spot[] = [
   { key: 'easel', label: 'the easel', x: -3.4, z: 1.6, face: -2.4 },
@@ -52,12 +76,21 @@ export const SPOTS: Spot[] = [
   { key: 'seat', label: 'the seat by the water', x: -1.2, z: 6.2, face: 0.1 },
   { key: 'house', label: 'the house', x: 0.4, z: -1.2, face: 2.4 },
   { key: 'middle', label: 'the middle of the yard', x: 0.4, z: 2.6, face: 0.5 },
+  { key: 'pond', label: 'the pond', x: 3.4, z: 5.6, face: 0 },
+  { key: 'reeds', label: 'the reeds at the pond', x: 5.4, z: 6.2, face: 0.08 },
+  { key: 'pondtree', label: 'the tree by the pond', x: 8.2, z: 4.2, face: 0.4 },
+  { key: 'tree', label: 'the big tree', x: -9.6, z: -6.4, face: -2.5 },
+  { key: 'fence', label: 'the fence line', x: -11.6, z: 0, face: -1.5708 },
+  { key: 'garden', label: 'the garden bed', x: -7.4, z: -2.6, face: -2.2 },
+  { key: 'path', label: 'the flat stone path', x: 0, z: 1.2, face: 0.1 },
+  { key: 'stones', label: 'the loose stones', x: 5.6, z: -1.4, face: 2.2 },
 ]
 
-export const SPOT_KEYS = SPOTS.map((s) => s.key)
+export const SPOT_KEYS: SpotKey[] = SPOTS.map((s) => s.key)
 
+/** Where he stands for a place. A key the yard does not have is the middle. */
 export const spotOf = (key: string): Spot =>
-  SPOTS.find((s) => s.key === key) ?? SPOTS[SPOTS.length - 1]
+  SPOTS.find((s) => s.key === key) ?? (SPOTS.find((s) => s.key === 'middle') as Spot)
 
 /** Where the yard ends, so the page and the mind agree on the size. */
 export const YARD = { w: 26, d: 18 }

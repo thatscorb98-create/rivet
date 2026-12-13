@@ -71,15 +71,17 @@ export function applySignals(state: CreatureState, signals: Signal[]): string[] 
       }
     } else if (s.kind === 'ask' && (s.text ?? '').trim()) {
       const text = (s.text ?? '').trim().slice(0, 200)
+      // the person's own words are a job for him, and they are open until he
+      // has done it. The next block does it first, or says why it cannot.
       requests.push({
         id: `you-${s.id}`,
         at: s.at,
         text,
         kind: 'change',
-        answer: 'yes',
+        answer: 'open',
         from: 'person',
       })
-      heard.push(`The person asked you himself: "${text}". Do it, or say plainly why not.`)
+      heard.push(`The person asked you himself: "${text}". It is waiting, and the next block does it.`)
     }
   }
 

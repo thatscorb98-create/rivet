@@ -2,6 +2,7 @@ import type { CreatureState } from '../../shared/types'
 import { driveLine, pullToward, type Soul } from '../../shared/soul'
 import { yardPlaceOf, subjectView, factsOf, type Cannot, type Offer, type WorldView } from './manifest'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, potLine } from '../../shared/mind'
+import { readWork, workOf } from './work'
 import type { ActionResult } from '../../shared/types'
 
 /**
@@ -179,6 +180,36 @@ export function observeOf(args: {
     state.heard?.length
       ? `The person left you something, since your last block: ${state.heard.slice(-2).join(' ')} You may answer him on the board, or not. You do not have to write anything for him.`
       : '',
+
+    // the person's own words, while they wait: they are work, and they come first
+    (() => {
+      const work = workOf(state)
+      if (!work.length) return ''
+      const ask = work[0]
+      const read = readWork(ask.text)
+      return `The person asked you this, and it is still waiting: "${ask.text}". ${
+        read ? `The yard can do it: ${read.what}.` : 'The yard has no action for it, so say plainly why and nothing happens.'
+      } Do that first, and say what you did.`
+    })(),
+
+    // what he has really tried, and how it felt. A thing he has never done is
+    // easier to choose than the one he has done ten times.
+    (() => {
+      const tries = (state.tries ?? []).slice(-8)
+      if (!tries.length) return 'You have not tried anything in the yard yet. Every thing on the list is new to you.'
+      return `What you have tried lately, and how it felt out of 100: ${tries
+        .map(
+          (t) =>
+            `${t.action} (${t.what}) joy ${t.felt.joy}, calm ${t.felt.calm}, wonder ${t.felt.wonder}`,
+        )
+        .join('; ')}.`
+    })(),
+
+    (() => {
+      const tried = new Set((state.tries ?? []).map((t) => t.action))
+      const fresh = ['lap', 'follow', 'arrange', 'pots', 'sit', 'look', 'walk', 'paint'].filter((a) => !tried.has(a))
+      return fresh.length ? `You have never tried: ${fresh.join(', ')}. One of those may be worth this block.` : ''
+    })(),
 
     `There are ${secs(blockLeft)} left of this five-minute block.`,
 
