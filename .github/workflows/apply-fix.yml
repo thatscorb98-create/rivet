@@ -37,16 +37,24 @@ jobs:
       - name: build
         run: npm run build
 
-      - name: commit and push
+      - name: stage and commit
         run: |
+          say () { echo "::error title=$1::$(printf '%s' "$2" | tr '\n' ' ' | cut -c1-300)"; }
           git config user.name "rivet"
           git config user.email "rivet@users.noreply.github.com"
           rm -f .rivet-fix.b64 .rivet-fix.patch .rivet-probe.txt .github/workflows/apply-fix.yml
           git add -A
-          git commit -m "he runs on his own, and the card is a check-in"
+          echo "staged: $(git diff --cached --name-status | tr '\n' ' ' | cut -c1-300)"
+          if ! out=$(git commit -m "he runs on his own, and the card is a check-in" 2>&1); then say commit "$out"; exit 1; fi
+          git log --oneline -1
+
+      - name: push
+        run: |
+          say () { echo "::error title=$1::$(printf '%s' "$2" | tr '\n' ' ' | cut -c1-300)"; }
           for i in 1 2 3 4 5 6; do
             git pull --rebase --autostash origin main || git rebase --abort || true
-            if git push origin HEAD:main; then echo pushed; exit 0; fi
+            if out=$(git push origin HEAD:main 2>&1); then echo pushed; exit 0; fi
+            say "push try $i" "$out"
             sleep 12
           done
-          echo "push kept losing the race"; exit 1
+          exit 1
