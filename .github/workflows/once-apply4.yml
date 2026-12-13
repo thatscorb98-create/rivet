@@ -1,0 +1,37 @@
+name: once-apply4
+on:
+  push:
+    paths:
+      - .github/workflows/once-apply4.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: apply the patch
+        run: |
+          set -e
+          cat t.b64 | tr -d '\n\r' > /tmp/p.b64
+          echo "b3c82cc0be0cfa2a261599c0201c1c12a807c4bdc82dba11839fed490908966d  /tmp/p.b64" | sha256sum -c -
+          base64 -d /tmp/p.b64 | gunzip -c > /tmp/p.diff
+          git apply --whitespace=nowarn /tmp/p.diff
+          rm -f t.b64 .github/workflows/once-apply4.yml
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - name: commit
+        run: |
+          git config user.name rivet
+          git config user.email rivet@users.noreply.github.com
+          git add -A
+          git commit -m "whole titles and whole clauses"
+          SHA=$(git rev-parse --short HEAD)
+          sed -i "s/@commit@/$SHA/g" docs/CHANGELOG.md
+          git add -A
+          git commit --amend --no-edit
+          git push
