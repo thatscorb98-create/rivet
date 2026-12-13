@@ -20,12 +20,12 @@
     {
       "q": "why does the top corner light feel like daytime?",
       "at": "2026-12-13T04:55:09.212Z",
-      "heat": 0.45
+      "heat": 0.42
     },
     {
       "q": "why does the top corner light fight the night mood?",
       "at": "2026-12-13T05:10:22.527Z",
-      "heat": 0.54
+      "heat": 0.51
     }
   ],
   "drives": {
@@ -42,9 +42,9 @@
       "id": "tree",
       "what": "a tree",
       "code": "trunk: one tall thin rect, dark wood. crown: three circles, biggest middle, two greens. shadow: one flat dark shape at foot, side away from light.",
-      "uses": 4,
+      "uses": 5,
       "wins": 2,
-      "fails": 2,
+      "fails": 3,
       "note": "started from the big tree by the fence"
     },
     {
@@ -87,7 +87,8 @@
       "adjusting the top corner -> mixed: limit the palette to three colours and make the bench one clear shape instead of scattered dots",
       "pond at night -> mixed: Limit the palette to three colours and make the dark shape larger, filling more of the sky.",
       "pond at night -> mixed: Paint the big tree as a dark shape at the water's edge, or change the title to remove the tree.",
-      "dark water at dusk -> mixed: no plan yet"
+      "dark water at dusk -> mixed: no plan yet",
+      "dark water at dusk -> mixed: Paint one actual tree shape by the water and let it run off the canvas edge, and darken the top corner light to match night"
     ],
     "ongoing": "adjusting the top corner light to match night",
     "kept": [
@@ -110,10 +111,15 @@
         "at": "2026-12-13T05:10:22.527Z",
         "text": "not asked",
         "weight": 2
+      },
+      {
+        "at": "2026-12-13T05:20:09.371Z",
+        "text": "not asked",
+        "weight": 3
       }
     ],
-    "lastReflectAt": "2026-12-13T05:15:10.061Z",
-    "linesSinceReflect": 0,
+    "lastReflectAt": "2026-12-13T05:20:09.371Z",
+    "linesSinceReflect": 1,
     "lastConsolidateAt": "2026-12-13T05:15:10.061Z"
   },
   "art": {
@@ -156,15 +162,6 @@
       }
     ],
     "notes": [
-      {
-        "at": "2026-12-13T04:35:19.934Z",
-        "id": "painting-1797136519934",
-        "subject": "the pond",
-        "works": "The wide dark shape at the bottom holds the picture down and gives it weight.",
-        "weak": "There are only three shapes and no light source, so it does not look like water at night.",
-        "next": "Add a light shape in the top corner and paint at least six dark shapes with gaps between them.",
-        "verdict": "failed"
-      },
       {
         "at": "2026-12-13T04:50:08.949Z",
         "id": "painting-1797137408949",
@@ -209,17 +206,26 @@
         "weak": "He calls it a tree, but I see no tree, just scattered marks.",
         "next": "Draw one solid tree shape and limit the palette to three colours.",
         "verdict": "mixed"
+      },
+      {
+        "at": "2026-12-13T05:20:09.371Z",
+        "id": "painting-1797139209371",
+        "subject": "the tree by the pond",
+        "works": "The wide blue water shape holds the picture together with quiet calm.",
+        "weak": "He says tree, but three green squares do not look like a tree.",
+        "next": "Paint one actual tree shape by the water and let it run off the canvas edge.",
+        "verdict": "mixed"
       }
     ],
     "noticed": [
-      "the small tree",
       "the tree by the pond",
       "the grass tufts",
       "the flowers by the path",
       "the loose stones",
       "the wheelbarrow",
       "the watering can",
-      "the stack of boards"
+      "the stack of boards",
+      "the leaning ladder"
     ],
     "painted": [
       "the house",
@@ -233,18 +239,19 @@
       "the seat by the water",
       "the old bench",
       "the big tree",
-      "the small tree"
+      "the small tree",
+      "the tree by the pond"
     ]
   },
   "runs": {
-    "cycles": 20,
+    "cycles": 21,
     "failures": 3,
-    "tokensIn": 103084,
-    "tokensOut": 38387,
-    "lastCycleAt": "2026-12-13T05:15:10.061Z",
+    "tokensIn": 108077,
+    "tokensOut": 40173,
+    "lastCycleAt": "2026-12-13T05:20:09.371Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "mixed"
   },
-  "next": "Paint the big tree as a dark shape at the water's edge, or change the title to remove the tree."
+  "next": "Paint one actual tree shape by the water and let it run off the canvas edge, and darken the top corner light to match night"
 }
