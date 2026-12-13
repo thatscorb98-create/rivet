@@ -1,7 +1,7 @@
 import type { CreatureState } from '../../shared/types'
 import { driveLine, pullToward, type Soul } from '../../shared/soul'
 import { yardPlaceOf, subjectView, factsOf, type Cannot, type Offer, type WorldView } from './manifest'
-import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf } from '../../shared/mind'
+import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, potLine } from '../../shared/mind'
 import type { ActionResult } from '../../shared/types'
 
 /**
@@ -130,6 +130,13 @@ export function observeOf(args: {
     (() => {
       const low = lowDayOf(state)
       return low && low.day === state.day ? lowDayLine(low) : ''
+    })(),
+
+    // what is in the pot he built, from the pot's own record
+    (() => {
+      const pots = builtOf(state).filter((w) => buildOf(w.build)?.key === 'pot')
+      if (!pots.length) return ''
+      return pots.map((w) => potLine(w, args.now)).join(' ')
     })(),
 
     // what he wished for and the person approved, now standing in the yard

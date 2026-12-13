@@ -13,7 +13,6 @@
  *   FAKE_SLOW_MS=90000  every call sleeps before answering (a slow model)
  *   FAKE_BAD_JSON=1  decisions answer words that are not JSON
  *   FAKE_ONE=walk    only ever choose the action named, when it is on offer
- *   FAKE_PACE=deep   say "deep" (or "short") on every decision, to set the depth
  */
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
@@ -74,7 +73,7 @@ function makeDecision(user) {
   const can = offeredActions(user)
   if (!can.length) return null
   const only = process.env.FAKE_ONE
-  const order = ['paint', 'examine', 'write', 'page', 'use', 'look', 'sit', 'think', 'pin', 'ask', 'walk']
+  const order = ['paint', 'examine', 'write', 'plant', 'water', 'page', 'use', 'look', 'sit', 'think', 'pin', 'ask', 'walk']
   const pool = only ? can.filter((c) => c.name === only) : can
   let choice = (pool.length ? pool : can)[count % (pool.length ? pool.length : can.length)]
   if (!only) {
@@ -114,6 +113,10 @@ function makeDecision(user) {
     params.kind = 'thing'
   } else if (name === 'think') {
     params.question = pick(QUESTIONS)
+  } else if (name === 'plant') {
+    params.seed = 'a broad bean'
+  } else if (name === 'water') {
+    params.what = 'the pot'
   } else if (name === 'use') {
     const m = choice.line.match(/in "what": ([^,\n]+)/)
     params.what = m ? m[1].trim() : 'the railway'
