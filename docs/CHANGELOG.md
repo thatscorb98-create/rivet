@@ -3,6 +3,41 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 (the roadmap audit, line by line)
+
+- `docs: the whole roadmap checked against the live page and the live tick`
+  `docs/AUDIT.md` is now one row per roadmap requirement: 141 rows, PASS or FAIL,
+  one line of evidence each (a state field, an event kind, a test, a value on
+  screen at 390x844). 133 pass. The 8 that failed are listed with what was done
+  about them, and "worth doing next" lists the seven things this pass did not
+  build. The old architecture map it replaces is in the history at `ff12ff7`.
+- `docs: what still needs your phone or a test file I cannot touch` (this commit)
+  `docs/NEEDS-CORBIN.md` gains the missing Actions-commit test (check 14 has none
+  and `scripts/selftest.ts` is not mine), and the one page check that needs a real
+  finger.
+- `art: the critic speaks only from the eyes model's own fields` (c3f1378)
+  The critique note is built only from the model's `works`, `weak`, `next` and a
+  valid `verdict`. A missing line means **no note**: `note: null, error:
+  'incomplete'` and a `::warning::`. It used to fill the gap with four invented
+  lines, including a feeling he never had.
+- `observe: a missing sky is not clear weather` (c3f1378)
+  `weather()` says `the weather is not recorded` when his file has no `world`,
+  instead of guessing `clear`.
+- `decide: his title is his own, and a pin cannot repeat him` (7f075fb)
+  A painting title falls back to the subject he chose, not `"<subject> in the
+  yard"`. A `pin` is refused when it is the same sentence as what he just said,
+  or a pin from the last three decisions. The JSON example in the decision prompt
+  is `"intention":"keep"`; it used to read `"keep" or "change"`, which is not
+  valid JSON and taught the model a bad habit.
+- `loop: every act carries its own time` (62639ab)
+  `perform` gets a fresh `new Date()` per act. All 15 decisions of the 07:45 block
+  had stored `07:45:10.609Z`, the block start, so `thoughtAt`, the gallery time
+  and the tap cards all pointed at the start of the block.
+- `mind: the record keeps what changed and what he saw` (62639ab, 20d5f00)
+  `DecisionRecord` gains `changes` and `learned`, and the loop writes the world's
+  own `result.changes` and the first of `result.observations`. Part 9 asks for
+  both and neither was stored.
+
 ## 2026-12-13 (a tap opens a thing)
 - `yard: a ray from the finger picks him, the desk, the board and every built
   thing` (bdabe84) A quick touch on the canvas (under 700 ms, under 9 px of drag)
@@ -94,8 +129,8 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
 ## 2026-12-13 (night, four more things to paint)
 
 - `art: a pot, a railway, a bird and a gate, blocked in by hand`
-  `shared/subjects.ts` had eight subjects. He now has twelve: `pot` (a pot on its
-  saucer, soil, one thing growing out of it), `railway` (a bed of stone,
+  `shared/subjects.ts` had eight subjects. He now has twelve: `pot` (a pot on
+  its saucer, soil, one thing growing out of it), `railway` (a bed of stone,
   sleepers, two rails, a signal), `bird` (a small bird on the grass, its shadow,
   a beak and a tail, facing either way) and `gate` (two posts, bars, a latch, a
   bush). The railbed and the rails use two different greys so they read apart.
@@ -234,7 +269,7 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
   a tap of YES on the live page reached the next block's prompt.
 
 ## 2026-12-13 (night push, 02:35 ET)
-- `repo: the manor and the old page are gone` (this commit)
+- `repo: the manor and the old page are gone` (9fbcde8)
   Deleted `src/main.ts`, `src/world.ts`, `src/rooms.ts` and
   `scripts/mind/manor.ts`: 2,500 lines no live page or tick has read since the
   yard page took over. `index.html` loads only `src/enclosure.ts` and
