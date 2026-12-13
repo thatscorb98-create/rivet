@@ -13,14 +13,14 @@
     ],
     "opinions": [],
     "habits": [
-      "counts steps between house door and easel instead of planting",
       "counts steps between house door and seat instead of planting",
       "reaches desk with pencil but does not write",
       "circles yard locations when pond question pulls, never reaching desk or canvas",
       "picks up a crayon at the easel and still does not mark the canvas",
       "water seed pot when garden task pulls, then circle back to easel without paintin",
       "circles door-easel-seat when pond question pulls, never reaching garden bed",
-      "turns the pond question over at the easel instead of making the first water shap"
+      "turns the pond question over at the easel instead of making the first water shap",
+      "turns toward water at seat whenever garden task pulls"
     ],
     "goodAt": [],
     "badAt": [
@@ -35,40 +35,40 @@
     {
       "q": "what does the pond mean to me",
       "at": "2026-12-13T08:25:12.559Z",
-      "heat": 0.88
+      "heat": 0.95
     },
     {
       "q": "what stops my hand the moment the crayon touches the easel?",
       "at": "2026-12-13T08:35:10.569Z",
-      "heat": 0.24
+      "heat": 0.21
     },
     {
       "q": "why does watering the pot feel easier than the first water shape?",
       "at": "2026-12-13T08:45:17.640Z",
-      "heat": 0.27
+      "heat": 0.24
     },
     {
       "q": "what would happen if I planted the bean before the pond question answered?",
       "at": "2026-12-13T08:55:10.662Z",
-      "heat": 0.33
+      "heat": 0.3
     },
     {
       "q": "why does the pond question stop my feet?",
       "at": "2026-12-13T09:15:10.973Z",
-      "heat": 0.45
+      "heat": 0.42
     },
     {
       "q": "can I plant the bean without answering the pond question first?",
       "at": "2026-12-13T09:20:10.196Z",
-      "heat": 0.48
+      "heat": 0.45
     }
   ],
   "drives": {
-    "curiosity": 0,
+    "curiosity": 0.6,
     "creativity": 0,
-    "energy": 0,
-    "interest": 0,
-    "confidence": 0,
+    "energy": 0.2,
+    "interest": 0.5,
+    "confidence": 0.1,
     "social": 0,
     "preoccupation": "pond question"
   },
@@ -121,10 +121,10 @@
     {
       "id": "plantBean",
       "what": "plantBean",
-      "code": "walk to bed -> kneel -> plant -> cover -> water -> stop at house door",
-      "uses": 21,
+      "code": "walk to bed -> kneel -> plant -> cover -> water -> stop at house door -> do not turn toward water",
+      "uses": 22,
       "wins": 6,
-      "fails": 15,
+      "fails": 16,
       "note": ""
     },
     {
@@ -139,19 +139,6 @@
   ],
   "memory": {
     "log": [
-      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
-      "look: You looked closely at the flowers by the path. Yellow and rust, small heads on tall stems.",
-      "walk: You walked to the house. The door of your house, and the step in front of it.",
-      "walk: You walked to the seat by the water. A wooden seat facing the water.",
-      "look: You looked closely at the pond. Still water, the sky lying in it.",
-      "look: You looked closely at the pond. Still water, the sky lying in it.",
-      "think: You turned this over: \"What does the pond mean to me\". It is on your mind now.",
-      "water seed pot -> failed: walk to bed, kneel, plant, cover, water — stop at house door, no easel detour",
-      "walk: You walked to the house. The door of your house, and the step in front of it.",
-      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
-      "think: You turned this over: \"what does the pond mean to me\". It is on your mind now.",
-      "pond meaning -> failed: walk to garden bed, kneel, plant one bean, cover, water — stop at house door, no easel",
-      "look: You looked closely at the easel. A canvas is always up on it.",
       "look: You looked closely at the easel. A canvas is always up on it.",
       "think: You turned this over: \"what does the pond mean to me\". It is on your mind now.",
       "look: You looked closely at the easel. A canvas is always up on it.",
@@ -204,54 +191,61 @@
       "walk: You walked to the house. The door of your house, and the step in front of it.",
       "walk: You walked to the seat by the water. A wooden seat facing the water.",
       "look: You looked closely at the pond. Still water, the sky lying in it.",
+      "plant the bean -> failed: from house door walk straight to garden bed, kneel, plant, cover, water, stop at house door — no easel, no seat, no pond",
+      "look: You looked closely at the pond. Still water, the sky lying in it.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "walk: You walked to the seat by the water. A wooden seat facing the water.",
+      "look: You looked closely at the pond. Still water, the sky lying in it.",
+      "think: You turned this over: \"what does the pond mean to me\". It is on your mind now.",
+      "changed one drawing rule: subject",
       "plant the bean -> failed: from house door walk straight to garden bed, kneel, plant, cover, water, stop at house door — no easel, no seat, no pond"
     ],
     "ongoing": "pond question at seat",
     "kept": [
       {
+        "at": "2026-12-13T09:40:15.567Z",
+        "text": "pond question blocks small actions for days",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T09:40:15.567Z",
+        "text": "counts steps between house door and seat instead of planting",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T09:40:15.567Z",
+        "text": "fullness 57, joy 58 while standing still",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T09:40:15.567Z",
+        "text": "skill plantBean used 21 times, won 6, failed 15",
+        "weight": 2
+      },
+      {
         "at": "2026-12-13T09:30:11.590Z",
         "text": "bean still in pocket after another door-easel loop",
-        "weight": 2
+        "weight": 1
       },
       {
         "at": "2026-12-13T09:30:11.590Z",
         "text": "pond question blocks feet before garden bed",
-        "weight": 2
+        "weight": 1
       },
       {
         "at": "2026-12-13T09:30:11.590Z",
         "text": "walked to house door and turned back toward easel instead of garden",
-        "weight": 2
+        "weight": 1
       },
       {
         "at": "2026-12-13T09:30:11.590Z",
         "text": "hour 4.5, fullness 57, joy 58, but bean unplanted",
-        "weight": 2
-      },
-      {
-        "at": "2026-12-13T09:20:10.196Z",
-        "text": "the pond question stops my feet at the easel every time",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T09:20:10.196Z",
-        "text": "I know the plantBean steps but cannot start them when the question is loud",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T09:20:10.196Z",
-        "text": "energy dropped to 15 while circling",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T09:20:10.196Z",
-        "text": "the rule says no easel until water is done",
         "weight": 1
       }
     ],
-    "lastReflectAt": "2026-12-13T09:30:11.590Z",
-    "linesSinceReflect": 6,
-    "lastConsolidateAt": "2026-12-13T09:30:11.590Z"
+    "lastReflectAt": "2026-12-13T09:40:15.567Z",
+    "linesSinceReflect": 0,
+    "lastConsolidateAt": "2026-12-13T09:40:15.567Z"
   },
   "art": {
     "rules": [
@@ -289,7 +283,7 @@
       },
       {
         "key": "subject",
-        "text": "if subject is garden, walk to bed, kneel, plant, cover, water. Stop at house door. No easel, no seat, no pond until water is done"
+        "text": "if subject is garden, walk to bed, kneel, plant, cover, water. Stop at house door. No easel, no seat, no pond until water is done. Do not turn head toward"
       },
       {
         "key": "pondStart",
@@ -381,13 +375,13 @@
     ]
   },
   "runs": {
-    "cycles": 538,
+    "cycles": 543,
     "failures": 5,
-    "tokensIn": 2238581,
-    "tokensOut": 180385,
-    "lastCycleAt": "2026-12-13T09:35:10.370Z",
+    "tokensIn": 2257005,
+    "tokensOut": 181934,
+    "lastCycleAt": "2026-12-13T09:40:15.567Z",
     "lastError": null,
-    "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "lastModel": "poolside/laguna-xs-2.1",
     "lastVerdict": "failed"
   },
   "next": "from house door walk straight to garden bed, kneel, plant, cover, water, stop at house door — no easel, no seat, no pond"
