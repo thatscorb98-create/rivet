@@ -72,6 +72,10 @@ const paintingsSince = (state: CreatureState, since: string): Made[] =>
     (m) => m.kind === 'painting' && Date.parse(m.at) >= Date.parse(since),
   )
 
+/** Lower case letters and single spaces only, for a fair comparison. */
+const flatOf = (text: string): string =>
+  text.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+
 /** One paragraph of his own, from the facts of this block, in prose. */
 async function journalWords(state: CreatureState, soul: Soul, results: string[]): Promise<string | null> {
   const system = [
@@ -260,10 +264,13 @@ async function tick(): Promise<void> {
   if (out.decisions >= 2) {
     const prose = await journalWords(next, soul, results)
     if (prose) {
-      const say = next.thought
+      const say = flatOf(next.thought ?? '')
+      const body = flatOf(prose)
       const lastJournal = (next.journal ?? []).slice(-1)[0]
-      const repeat = say ? sameSentence(prose, say) : false
-      if (repeat) console.log('the journal prose repeated his spoken line, so it was not kept.')
+      // a paragraph will not carry his line word for word; if it does, it is not
+      // a journal entry, it is the same sentence again
+      const repeat = say.length > 24 && body.includes(say)
+      if (repeat) console.log('the journal prose repeated his spoken line word for word, so it was not kept.')
       else if (lastJournal && sameSentence(prose, lastJournal.text))
         console.log('the journal prose repeated the last entry, so it was not kept.')
       else {
