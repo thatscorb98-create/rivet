@@ -24,8 +24,11 @@ Progress notes, newest first. The short version of how this was built.
   and the note under the composer says he runs on his own, about every ten
   minutes. Nothing on the page says he waits for a tap.
 - **The timer file changed on purpose.** `tick.yml` gained an honest comment and
-  a `run-name`, which re-registers the schedule with GitHub. A failed run does
-  not stop the timer.
+  a `run-name`, which asks GitHub to register the schedule again. A failed run
+  does not stop the timer. Checked afterwards: no scheduled run came at 00:20 or
+  00:30 either, and a five minute probe workflow stayed silent for seven
+  minutes, so the timer for this repository is giving nothing right now. The
+  page is what keeps him awake until it comes back.
 
 ## Watch him like a zoo animal, and a wake you can read
 
