@@ -166,7 +166,7 @@ async function tick(): Promise<void> {
       soul.runs.tokensOut += seen.tokens.out
       if (art) {
         console.log(`critic: ${art.verdict}. works "${art.works}" weak "${art.weak}" next "${art.next}"`)
-        const entry = (next.made ?? []).find((m: Made) => m.id === made.id)
+        const entry = ((next as { made?: Made[] }).made ?? []).find((m) => m.id === made.id)
         if (entry) {
           entry.day = next.day
           entry.subject = art.subject
@@ -228,7 +228,7 @@ async function tick(): Promise<void> {
     made.kind === 'painting'
       ? `made a painting "${made.title}" with ${made.drawing?.shapes.length ?? 0} shapes`
       : made.kind === 'page'
-        ? `made a page "${made.title}" with ${made.text.split(/\s+/).length} ${words(made.text.split(/\s+/).length)}`
+        ? `made a page "${made.title}" with ${(made.text ?? '').split(/\s+/).length} ${words((made.text ?? '').split(/\s+/).length)}`
         : `wrote a thought "${made.title}": ${made.text}`,
   )
   console.log(`made so far: ${((next as { made?: unknown[] }).made ?? []).length}`)

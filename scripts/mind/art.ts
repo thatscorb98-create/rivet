@@ -90,7 +90,6 @@ export function toPng(drawing: Drawing): Buffer {
       const bx = cx + sw / 2
       const by = cy + sh / 2
       const dx = cx - sw / 2
-      const dy = by
       for (let y = Math.floor(ay); y <= Math.ceil(by); y++) {
         const t = (y + 0.5 - ay) / Math.max(1, by - ay)
         const left = ax + (dx - ax) * t

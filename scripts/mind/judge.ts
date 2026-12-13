@@ -153,8 +153,8 @@ export function applyJudgement(
 
   // the verdict goes on the block he just finished, in his own words
   if (state.plan) {
-    state.plan.outcome = j.verdict
-    state.plan.note = `${j.look}${j.unhappy ? ` ${j.unhappy}` : ''}`.slice(0, 240)
+    state.plan.outcome = 'done'
+    state.plan.note = `${j.verdict}: ${j.look}${j.unhappy ? ` ${j.unhappy}` : ''}`.slice(0, 240)
   }
   if (j.say) {
     state.thought = j.say
