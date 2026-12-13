@@ -3,6 +3,7 @@ import type { Soul } from '../../shared/soul'
 import { SPOTS, type Spot } from '../../shared/zoo'
 import { SUBJECT_KEYS, SUBJECT_NOTES, type SubjectKey } from '../../shared/subjects'
 import { seenFrom, type YardThing } from '../../shared/yard'
+import { builtOf, buildOf, wishesOf } from '../../shared/mind'
 
 /**
  * The world manifest: what is here, and every move that is really possible.
@@ -48,7 +49,22 @@ export const YARD_PLACES: YardPlace[] = SPOTS.map((spot) => ({
 export const yardPlaceOf = (key: string): YardPlace =>
   YARD_PLACES.find((p) => p.key === key) ?? YARD_PLACES[YARD_PLACES.length - 1]
 
-export type ActionName = 'walk' | 'paint' | 'look' | 'examine' | 'write' | 'page' | 'pin' | 'ask' | 'sit' | 'think'
+export type ActionName =
+  | 'walk'
+  | 'paint'
+  | 'look'
+  | 'examine'
+  | 'write'
+  | 'page'
+  | 'pin'
+  | 'ask'
+  | 'sit'
+  | 'think'
+  /** use a thing he wished for and the person approved: a railway, a swing */
+  | 'use'
+
+/** One thing he built, as the offer list needs it. */
+export type Built = { key: string; what: string; place: string; verb: string; line: string; secs: number }
 
 export type WorldView = { state: CreatureState; soul: Soul }
 
@@ -99,6 +115,8 @@ export type Facts = {
   lastPaintAt: string | null
   painting: { id: string; title: string; subject?: string; note?: { works: string; weak: string; next: string } } | null
   things: YardThing[]
+  /** what he has built and can use, from his own wishes */
+  built: Built[]
   hour: number
   energy: number
 }
@@ -138,6 +156,11 @@ export function factsOf({ state }: WorldView): Facts {
         }
       : null,
     things: seenFrom(place.spot.x, place.spot.z, 9),
+    built: builtOf(state).flatMap((w) => {
+      const spec = buildOf(w.build)
+      if (!spec) return []
+      return [{ key: spec.key, what: spec.name, place: spec.place, verb: spec.verb, line: spec.line, secs: spec.secs }]
+    }),
     hour: state.hour,
     energy: state.energy,
   }
@@ -151,6 +174,7 @@ const within = (mins: number, iso: string | null): boolean =>
  * and explained in `cannot`.
  */
 export function offersOf(view: WorldView): Offers {
+  const { state } = view
   const f = factsOf(view)
   const can: Offer[] = []
   const cannot: Cannot[] = []
@@ -172,8 +196,8 @@ export function offersOf(view: WorldView): Offers {
 
   if (at('easel')) {
     if (lastThing('paint')) cannot.push({ name: 'paint', why: 'you have just put a picture on the canvas' })
-    else if (within(8, f.lastPaintAt))
-      cannot.push({ name: 'paint', why: 'you finished a picture less than eight minutes ago; let this one stand' })
+    else if (within(4, f.lastPaintAt))
+      cannot.push({ name: 'paint', why: 'you finished a picture less than four minutes ago; let this one stand' })
     else
       can.push({
         name: 'paint',
@@ -243,6 +267,17 @@ export function offersOf(view: WorldView): Offers {
   if (at('seat') || at('house'))
     can.push({ name: 'sit', label: 'sit down', line: 'sit where you are and stay still for a while', secs: 50, needsParam: false })
   else cannot.push({ name: 'sit', why: 'there is nothing to sit on here' })
+
+  // what he wished for and the person approved: a real thing, with a real use
+  for (const b of f.built) {
+    if (b.place !== f.place) {
+      cannot.push({ name: 'use', why: `${b.what} is at ${yardPlaceOf(b.place).name}` })
+      continue
+    }
+    can.push({ name: 'use', label: b.verb, line: `${b.line}. Put it in \"what\": ${b.what.replace(/^a /, 'the ')}`, secs: b.secs, needsParam: true })
+  }
+  if (!f.built.length && wishesOf(state).some((w) => w.status === 'approved'))
+    cannot.push({ name: 'use', why: 'the thing the person approved is not built yet; the next run builds it' })
 
   can.push({
     name: 'think',
@@ -317,6 +352,7 @@ export function bodyFor(name: ActionName, place: YardPlaceKey): { anim: string; 
   if (name === 'sit') return { anim: 'sit', tool: '', look: 'the water' }
   if (name === 'look') return { anim: 'look', tool: '', look: 'the thing in front of you' }
   if (name === 'think') return { anim: 'think', tool: '', look: 'nothing in particular' }
+  if (name === 'use') return { anim: 'look', tool: '', look: 'the thing you built' }
   return { anim: 'stand', tool: '', look: 'the yard' }
 }
 
