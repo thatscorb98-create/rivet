@@ -35,32 +35,32 @@
     {
       "q": "what does the pond mean to me",
       "at": "2026-12-13T08:25:12.559Z",
-      "heat": 0.94
+      "heat": 0.91
     },
     {
       "q": "what stops my hand the moment the crayon touches the easel?",
       "at": "2026-12-13T08:35:10.569Z",
-      "heat": 0.3
+      "heat": 0.27
     },
     {
       "q": "why does watering the pot feel easier than the first water shape?",
       "at": "2026-12-13T08:45:17.640Z",
-      "heat": 0.33
+      "heat": 0.3
     },
     {
       "q": "what would happen if I planted the bean before the pond question answered?",
       "at": "2026-12-13T08:55:10.662Z",
-      "heat": 0.39
+      "heat": 0.36
     },
     {
       "q": "why does the pond question stop my feet?",
       "at": "2026-12-13T09:15:10.973Z",
-      "heat": 0.51
+      "heat": 0.48
     },
     {
       "q": "can I plant the bean without answering the pond question first?",
       "at": "2026-12-13T09:20:10.196Z",
-      "heat": 0.54
+      "heat": 0.51
     }
   ],
   "drives": {
@@ -122,9 +122,9 @@
       "id": "plantBean",
       "what": "plantBean",
       "code": "walk to bed -> kneel -> plant -> cover -> water -> stop at house door",
-      "uses": 19,
+      "uses": 20,
       "wins": 6,
-      "fails": 13,
+      "fails": 14,
       "note": ""
     },
     {
@@ -139,18 +139,6 @@
   ],
   "memory": {
     "log": [
-      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
-      "look: You looked closely at the flowers by the path. Yellow and rust, small heads on tall stems.",
-      "look: You looked closely at the flowers by the path. Yellow and rust, small heads on tall stems.",
-      "walk: You walked to the house. The door of your house, and the step in front of it.",
-      "seed pot -> mixed: reach easel, pick up darkest blue, draw one wide low shape edge to edge, stop — no detours, body stays until shape is complete",
-      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
-      "look: You looked closely at the easel. A canvas is always up on it.",
-      "walk: You walked to the house. The door of your house, and the step in front of it.",
-      "walk: You walked to the seat by the water. A wooden seat facing the water.",
-      "look: You looked closely at the pond. Still water, the sky lying in it.",
-      "look: You looked closely at the pond. Still water, the sky lying in it.",
-      "walk: You walked to the house. The door of your house, and the step in front of it.",
       "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
       "look: You looked closely at the flowers by the path. Yellow and rust, small heads on tall stems.",
       "walk: You walked to the house. The door of your house, and the step in front of it.",
@@ -204,54 +192,60 @@
       "look: You looked closely at the pond. Still water, the sky lying in it.",
       "walk: You walked to the house. The door of your house, and the step in front of it.",
       "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
-      "plant the bean -> failed: walk from house door straight to garden bed, kneel, plant bean, cover, water, stop at house door"
+      "plant the bean -> failed: walk from house door straight to garden bed, kneel, plant bean, cover, water, stop at house door",
+      "look: You looked closely at the easel. A canvas is always up on it.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
+      "look: You looked closely at the flowers by the path. Yellow and rust, small heads on tall stems.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "plant the bean -> failed: from house door walk straight to garden bed, kneel, plant, cover, water, stop at house door — no easel, no seat, no pond"
     ],
     "ongoing": "trying to break the door-easel loop and plant the bean",
     "kept": [
       {
+        "at": "2026-12-13T09:30:11.590Z",
+        "text": "bean still in pocket after another door-easel loop",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T09:30:11.590Z",
+        "text": "pond question blocks feet before garden bed",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T09:30:11.590Z",
+        "text": "walked to house door and turned back toward easel instead of garden",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T09:30:11.590Z",
+        "text": "hour 4.5, fullness 57, joy 58, but bean unplanted",
+        "weight": 2
+      },
+      {
         "at": "2026-12-13T09:20:10.196Z",
         "text": "the pond question stops my feet at the easel every time",
-        "weight": 2
+        "weight": 1
       },
       {
         "at": "2026-12-13T09:20:10.196Z",
         "text": "I know the plantBean steps but cannot start them when the question is loud",
-        "weight": 2
+        "weight": 1
       },
       {
         "at": "2026-12-13T09:20:10.196Z",
         "text": "energy dropped to 15 while circling",
-        "weight": 2
+        "weight": 1
       },
       {
         "at": "2026-12-13T09:20:10.196Z",
         "text": "the rule says no easel until water is done",
-        "weight": 2
-      },
-      {
-        "at": "2026-12-13T09:10:19.997Z",
-        "text": "the tree by the pond: wide blue water shape holds quiet calm",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T09:10:19.997Z",
-        "text": "pond: large blue water shape anchors picture, follows big-shape-first rule",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T09:10:19.997Z",
-        "text": "tree: green tree reads clearly and holds picture together",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T09:10:19.997Z",
-        "text": "pond meaning question unchanged at 100 after many cycles",
         "weight": 1
       }
     ],
-    "lastReflectAt": "2026-12-13T09:20:10.196Z",
-    "linesSinceReflect": 6,
-    "lastConsolidateAt": "2026-12-13T09:20:10.196Z"
+    "lastReflectAt": "2026-12-13T09:30:11.590Z",
+    "linesSinceReflect": 0,
+    "lastConsolidateAt": "2026-12-13T09:30:11.590Z"
   },
   "art": {
     "rules": [
@@ -381,14 +375,14 @@
     ]
   },
   "runs": {
-    "cycles": 528,
+    "cycles": 533,
     "failures": 5,
-    "tokensIn": 2195877,
-    "tokensOut": 177496,
-    "lastCycleAt": "2026-12-13T09:25:14.415Z",
+    "tokensIn": 2214322,
+    "tokensOut": 178937,
+    "lastCycleAt": "2026-12-13T09:30:11.590Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "failed"
   },
-  "next": "walk from house door straight to garden bed, kneel, plant bean, cover, water, stop at house door"
+  "next": "from house door walk straight to garden bed, kneel, plant, cover, water, stop at house door — no easel, no seat, no pond"
 }
