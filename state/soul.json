@@ -36,39 +36,44 @@
   },
   "interests": [
     {
-      "q": "why does the house door feel like the end of the garden task?",
-      "at": "2026-12-13T10:45:10.318Z",
-      "heat": 0.27
-    },
-    {
       "q": "why does the pond question always win over the bean?",
       "at": "2026-12-13T11:00:09.296Z",
-      "heat": 0.36
+      "heat": 0.33
     },
     {
       "q": "what will happen if I plant without answering it",
       "at": "2026-12-13T11:00:09.296Z",
-      "heat": 0.36
+      "heat": 0.33
     },
     {
       "q": "what does the pond mean to me (79)",
       "at": "2026-12-13T11:20:12.501Z",
-      "heat": 0.48
+      "heat": 0.45
     },
     {
       "q": "why does watering the pot feel like finishing the garden task?",
       "at": "2026-12-13T11:35:10.571Z",
+      "heat": 0.54
+    },
+    {
+      "q": "what does the pond mean to me",
+      "at": "2026-12-13T11:40:15.234Z",
+      "heat": 0.57
+    },
+    {
+      "q": "what will happen if I plant without answering the pond question",
+      "at": "2026-12-13T11:40:10.822Z",
       "heat": 0.57
     }
   ],
   "drives": {
-    "curiosity": 0.8,
+    "curiosity": 1,
     "creativity": 0,
-    "energy": 0.6,
-    "interest": 0.9,
-    "confidence": 0.1,
+    "energy": 1,
+    "interest": 1,
+    "confidence": 1,
     "social": 0,
-    "preoccupation": "pond question"
+    "preoccupation": "pond question blocks small actions"
   },
   "skills": [
     {
@@ -120,9 +125,9 @@
       "id": "plantBean",
       "what": "plantBean",
       "code": "walk to bed kneel plant cover water stop at house door do not turn toward water",
-      "uses": 41,
+      "uses": 42,
       "wins": 8,
-      "fails": 33,
+      "fails": 34,
       "note": ""
     },
     {
@@ -205,7 +210,14 @@
       "walk: You walked to the house. The door of your house, and the step in front of it.",
       "look: You looked closely at the flat stone path. Worn flags from the door to the seat.",
       "walk: You walked to the seat by the water. A wooden seat facing the water.",
-      "plant the bean -> failed: stand up, walk straight to the garden bed, kneel, plant the bean, cover it, water it, stop at the house door, do not turn toward the water"
+      "plant the bean -> failed: stand up, walk straight to the garden bed, kneel, plant the bean, cover it, water it, stop at the house door, do not turn toward the water",
+      "sit: You sat at the seat by the water and stayed still. The light is first light. Nothing changed except the time.",
+      "think: You turned this over: \"what does the pond mean to me\". It is on your mind now.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "use: The seed pot: \"a bean\", grown 17 of 100, watered 10 times, 0 hours since the last water and the soil is still dark.",
+      "water: You watered the seed pot until the can was empty. It has been watered 9 times and is 17 of 100 grown.",
+      "changed one drawing rule: plantBean",
+      "plant the bean at the garden bed -> mixed: stand up, walk to the garden bed, kneel, plant the bean, cover it, water it, stop at the house door, do not turn toward the water"
     ],
     "ongoing": "planting the bean",
     "kept": [
@@ -251,7 +263,7 @@
       }
     ],
     "lastReflectAt": "2026-12-13T11:35:10.571Z",
-    "linesSinceReflect": 0,
+    "linesSinceReflect": 7,
     "lastConsolidateAt": "2026-12-13T11:35:10.571Z"
   },
   "art": {
@@ -298,7 +310,7 @@
       },
       {
         "key": "plantBean",
-        "text": "walk to bed kneel plant cover water stop at house door do not turn toward water — do this before any easel time when bean is unplanted"
+        "text": "walk to bed kneel plant cover water stop at house door do not turn toward water"
       }
     ],
     "notes": [
@@ -386,14 +398,14 @@
     ]
   },
   "runs": {
-    "cycles": 651,
+    "cycles": 656,
     "failures": 5,
-    "tokensIn": 2701871,
-    "tokensOut": 223636,
-    "lastCycleAt": "2026-12-13T11:35:10.571Z",
+    "tokensIn": 2724061,
+    "tokensOut": 225944,
+    "lastCycleAt": "2026-12-13T11:40:10.822Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "lastVerdict": "failed"
+    "lastVerdict": "mixed"
   },
-  "next": "stand up, walk straight to the garden bed, kneel, plant the bean, cover it, water it, stop at the house door, do not turn toward the water"
+  "next": "stand up, walk to the garden bed, kneel, plant the bean, cover it, water it, stop at the house door, do not turn toward the water"
 }
