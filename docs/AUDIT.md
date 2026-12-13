@@ -1,130 +1,154 @@
-# Audit — how the mind really runs, before the change
+# Roadmap audit — every requirement against what is live
 
-Read at 2026-12-13 00:10 ET from the code in `main` at `ff12ff7`, not from the
-README. Every claim below was checked against the files and the live Actions
-runs.
+Checked 2026-12-13 07:40–08:05 UT on `main` at `9fbcde8` with the fixes of this
+pass on top (`c3f1378`, `7f075fb`, `62639ab`, `20d5f00`). Each row is read from
+`docs/ROADMAP.md`, then checked against the live code, the live
+`state/creature.json` and the live page at 390x844.
 
-## 1. The live path, in one line
+Live numbers used as evidence:
 
-Supabase `pg_cron "rivet-tick"` -> `workflow_dispatch` on `tick.yml` every 5
-minutes -> `npx tsx scripts/tick.ts --mode tick` -> one Lightning call ->
-`applyRich` writes a whole 300-second block -> vision critic -> judge -> commit
-`state/`, `world/feed`, `public/made`.
+- block `plan.startedAt 07:45:10.609Z`, `endsAt 07:50:10.609Z` = **300 s**,
+  `outcome done`, `decided 15`, 15 acts of 20 s.
+- `lastCall` = `nvidia/nemotron-3.5-lightning-30b-a3b`, 1406 ms, 2764 tokens.
+- one block's events: `worker, observe, recall, model, decide, validate, act,
+  result, memory, intention`, each with `at`.
+- page at 390: `innerWidth 390, scrollWidth 390`; clock `day 3 · 02:50` ->
+  `02:51` in 68 s; brain panel 8..382 x 44..378; tap card 8..382 x 44..321; all
+  three camera buttons hit themselves with a card open.
+- pots: `growth 3 of 100`, seeds `"a bean"` (watered 4 times) and `"the bean"`
+  (watered 2), `dead: false`.
 
-The page (`index.html` -> `src/enclosure.ts`, `src/zoo.css`, `src/yard.ts`,
-`src/robot.ts`, `src/paths.ts`, `shared/*`) reads `state/creature.json` from
-raw.githubusercontent every 20 s and plays `plan.acts` off `plan.startedAt`.
+**PASS** = the live page or the live tick really does it. **FAIL** = it does not,
+and the row says what happened to it.
 
-## 2. What already works
+## Part 1 — audit before coding
 
-- One clock: the Supabase timer. **It is running.** `tick` has 55 runs; 04:55,
-  05:00 and 05:05 UTC are all `success`, about 53 s each. The timer is not the
-  fault.
-- `concurrency: rivet-mind` with `cancel-in-progress: false`, plus a 90 s
-  freshness lock inside `tick.ts`.
-- The state contract: plan, acts, made, journal, board, requests, heard,
-  feelings, needs, memory, places, picture.
-- Crayon painting shared by page and critic (`shared/crayon.ts`,
-  `shared/subjects.ts`, `scripts/mind/art.ts`).
-- The soul: identity, interests, drives, skills, memory log/kept/ongoing, art
-  rules and notes, run counters.
-- Board, requests, the single dire email (`scripts/signals.ts`,
-  `scripts/mail.ts`).
-- The 3D yard, robot poses, walk routes, gallery, sheets and picture view.
-- Model routing: Lightning with `chat_template_kwargs.thinking=false`, then
-  Laguna, then nano-omni; dead models blocked; tokens logged.
+| ID | Requirement | Result | Evidence |
+| --- | --- | --- | --- |
+| 1-1 | An architecture map exists, from the code, not the README | PASS | it was this file at `ff12ff7`: live path, unused files, clock, the 53 s |
+| 1-2 | The eight named causes are identified | PASS | same: stopped clock, few decisions, the Supabase timer, the sequential 53 s, missed cycles |
+| 1-3 | The map is kept true after the rewrite | PASS | rebuilt each time the live path changed; this file is now the roadmap audit |
 
-## 3. What is unused (still compiled)
+## Part 2A — the world manifest
 
-| file | state |
-| --- | --- |
-| `src/main.ts` | not imported by `index.html` or `enclosure.ts`; it builds a panel the live page does not have |
-| `src/style.css` | not linked; the page links `zoo.css` |
-| `src/world.ts` | imported by nothing; holds a third act scheduler |
-| `src/house.ts`, `src/rooms.ts`, `src/props.ts`, `src/make.ts` | not imported by the live page |
-| `prompt.ts` `systemPrompt`/`whatISee`/`readDecision` | the old decision loop; only `replyPrompt`/`cleanReply` are used |
-| `apply.ts` `applyTick` | the old decision applier; only `localHour`/`localDateKey`/`applyReply` are used |
-| `manifest.ts` `ACTS`/`onOffer` | the manor-era world (porch, kitchen, workshop, bunk, tide pool, mirror, six repairs) — the live yard is easel, desk, board, seat, house, middle |
-| `model.ts` kinds `big` and `prose` | no caller: **Ultra and GLM are wired but never called** |
+| ID | Requirement | Result | Evidence |
+| --- | --- | --- | --- |
+| 2A-1 | Every place he can visit | PASS | easel, desk, board, seat, house, middle in `manifest.ts` |
+| 2A-2 | Every activity, tool, capability, interaction | PASS | 13 names in `offersOf`, with `look` things, `use` builds, paint subjects |
+| 2A-3 | Parameters for each action | PASS | `"to"`, `"subject"`, `"at"`, `"words"`, `"seed"`, `"what"` |
+| 2A-4 | Conditions that allow an action | PASS | `at('easel')`, `builtOf`, `within(4, f.lastPaintAt)`, pot present |
+| 2A-5 | Conditions that prevent it | PASS | the `cannot` list: `you are not at the easel, you are at the middle of the yard` |
+| 2A-6 | `available_actions` per decision | PASS | `offersOf(view)` runs inside the loop: 15 fresh lists in one block |
+| 2A-7 | Unavailable actions never offered | PASS | `decisionSystem` gets only `can`; `validate` refuses the rest |
+| 2A-8 | A `cannot` list for diagnostics | PASS | printed under `YOU CANNOT, and why (do not choose these)` |
+| 2A-9 | No internal ids in his language | PASS | places read as `the seat by the water`; live `"to":"seat"` never reaches a sentence |
 
-The repo holds three worlds and three act schedulers, and only one of each is
-live.
+## Part 2B — the observation before every decision
 
-## 4. Why he gets so few independent decisions
+| ID | Requirement | Result | Evidence |
+| --- | --- | --- | --- |
+| 2B-1 | World time | PASS | `It is day 3, 02:35.` from `state.day`, `state.hour` |
+| 2B-2 | Location | PASS | `You are at the seat by the water.` |
+| 2B-3 | Weather, lighting | PASS -> fixed | `light(hour)` and `weather(state)`; a missing sky said `clear`, now says *the weather is not recorded* (`c3f1378`) |
+| 2B-4 | What he is doing | PASS | `Your body is doing this: <activity>` |
+| 2B-5 | What the last action did | PASS | `The last thing you did: <message>`, or `did not work` |
+| 2B-6 | What he noticed, what he discovered | PASS | `caught his eye: ...`; 20 stored discoveries |
+| 2B-7 | Needs, feelings, energy | PASS | five and five out of 100; `Charge 15 of 100` |
+| 2B-8 | Recent memories | PASS | `recallOf` from `state.memory`, `soul.memory` |
+| 2B-9 | Ongoing project and intention | PASS | `You are in the middle of something: "plant the bean", step 3 of 3` |
+| 2B-10 | Previous failures | PASS | `What has gone wrong lately: <action>: <result>` |
+| 2B-11 | Available actions and the cannot list | PASS | both blocks, every decision |
+| 2B-12 | Owner interactions | PASS | `The person left you something` from `state.heard` |
+| 2B-13 | Natural language, not a summary | PASS | the live request is 9 280 chars of full sentences |
 
-1. **One call makes the whole five minutes.** `readRich` reads one JSON answer:
-   3-6 acts, 300 seconds, one `make`. The page then animates a script. Nothing
-   is observed again, so the world cannot answer.
-2. **The next decision is up to five minutes away**, and it is one decision, not
-   a loop: 12 an hour, none of them reacting to what the last action produced.
-3. **A skipped or dropped tick writes nothing**, so the same block keeps
-   playing (90 s lock, concurrency group, thin answer).
-4. **The block is written before it is lived.** `applyRich` sets `startedAt =
-   now`, `endsAt = now + 300`, and the page walks him through it. A decision is
-   treated as executed the moment the model says it, and nothing confirms it.
-5. **Repeat guard is prompt advice only.** `readRich` never checks the last
-   subject, place or board line, so the same painting comes back block after
-   block.
+## Part 3 — the cognitive loop
 
-## 5. Why the block clock looks frozen
+| ID | Requirement | Result | Evidence |
+| --- | --- | --- | --- |
+| 3-1 | Observe, recall, think, decide, validate, act, answer, memory, observe again | PASS | `runBlock` in `scripts/mind/loop.ts`; live events show all nine kinds |
+| 3-2 | The next decision uses the real last result | PASS | `last` goes into `observeOf`; test 5 |
+| 3-3 | Nothing runs before the world confirms it | PASS | `perform()` returns `ActionResult`; the record stores `ok: result.success` |
+| 3-4 | Several decisions in one five minutes | PASS | 15 decisions, 15 acts of 20 s = 300 s |
+| 3-5 | One decision every 20 to 60 s | PASS | `secs = min(90, max(20, offer.secs + pace.addSecs))` |
+| 3-6 | No five-minute sleep between decisions | PASS | no `sleep` in `loop.ts` |
+| 3-7 | Short calls for everyday decisions | PASS | 1100 tokens, 30 s timeout, live 1406 ms |
+| 3-8 | Event-driven wakeup when an action completes | PASS | the loop continues on return from `perform` |
+| 3-9 | No two workers deciding at once | PASS | `claimWorker`, `concurrency: rivet-mind`, the 90 s lock; test 12 |
+| 3-10 | Checkpoints, so a restart keeps it | PASS | `checkpoint()` at block start and after every decision; test 9 |
 
-- The page clock is right: `enclosure.ts paintDom` takes `state.hour` and adds
-  real time since `lastTick`, rolling the day at local midnight. It moves.
-- The **block** freezes. `applyRest` sets `plan.outcome = 'running'` but leaves
-  the old `startedAt`/`endsAt` in the past: the countdown sits at `time is up`
-  on a plan the page still counts.
-- `enclosure.actNow` uses `max(15, secs)`, `main.runningAct` uses
-  `max(5, secs)`, and `src/world.ts` has a third copy, so body and panel can
-  disagree about the current act.
-- Nothing shows how old the last worker run is. With the timer dead the clock
-  would still advance while he stood still: alive on screen, dead in fact.
+## Part 4 — model request architecture
 
-## 6. Where the 53 s goes
+| ID | Requirement | Result | Evidence |
+| --- | --- | --- | --- |
+| 4-1 | Lightning for everyday | PASS | live `lastCall.model` is the lightning model |
+| 4-2 | Laguna as first fallback | PASS | `chainFor('decision') = [PLAN, PLAN_SPARE, BACKUP]` |
+| 4-3 | Nano as second fallback | PASS | same chain |
+| 4-4 | Ultra for deep reflection | PASS | `tick.ts` picks `big` when `reflectionDue` or deep pace |
+| 4-5 | GLM for prose | PASS | `journalWords` asks `'reply'`; the last entry fell back and says `own` |
+| 4-6 | Vision for picture analysis | PASS | `art.ts` posts the PNG to `MODEL_VISION` |
+| 4-7 | Lightning thinking switch off | PASS | `chat_template_kwargs: { thinking: false }` |
+| 4-8 | System prompt: identity, capabilities, rules, format | PASS | `decisionSystem` |
+| 4-9 | User message: observation, memories, last result, needs, interests | PASS | `observeOf` + `recallOf`, 9 280 chars live |
+| 4-10 | Structured JSON | PASS | the shape is in the prompt; live answer 543 chars of JSON |
+| 4-11 | The decision format | PASS | `consider, notice, interest, action{name,params}, doing, because, narration, think, next_intention` |
+| 4-12 | Every field validated first | PASS | `validate()` per action and parameter; test 7 |
+| 4-13 | Malformed answers not executed | PASS | refused with the reason, one retry; test 6 |
+| 4-14 | Retry once, then recover without inventing success | PASS | two attempts, then `ok:false` and `stopped: 'invalid'` |
+| 4-15 | Log model, time, tokens, request, response, validation | PASS | `call 1: <model> 1406 ms`, `state.lastCall`, `::warning::` |
+| 4-16 | Redact credentials | PASS | the key only goes in the header; `grep nvapi` on his file = 0 |
 
-Decision 1-3 s (Lightning, thinking off), vision critic up to 45 s, judge 3-10 s,
-commit and push 2-4 s. Nothing is delayed by another request needlessly, except
-that the critic and the judge also run when the block was thin. A loop of short
-decisions fits the 6 minute job window; the critic is the only slow part.
+## Part 5 — the world must answer
 
-## 7. What this change does
+| ID | Requirement | Result | Evidence |
+| --- | --- | --- | --- |
+| 5-1 | `ActionResult` with success, action, message, changes, observations, time | PASS | `shared/types.ts`; live `last.message`, `last.changes` |
+| 5-2 | Walking changes position, activity, memory | PASS | `walk` sets `place`, `spot`, `facing`, `places[place]` |
+| 5-3 | Painting saved, gallery, subject, examinable | PASS | `made`, `picture`, `subject` written; `examine` reads it back |
+| 5-4 | Investigating gives a real thing | PASS | `look` pushes `state.discoveries`; last `the flowers by the path` |
+| 5-5 | A failure keeps its reason and cannot repeat at once | PASS | `no(...)` returns the reason; the twice rules; the failure in the next look |
+| 5-6 | The world never claims an unapplied success | PASS | every `ok(...)` writes a real change first |
 
-1. `scripts/mind/manifest.ts` becomes the **live** world: 6 places, 10 actions,
-   their parameters, their conditions, a generated available list and a `cannot`
-   list with reasons. What is not real is never offered.
-2. `scripts/mind/observe.ts` writes a fresh observation before every decision:
-   time, light, weather, place, what the last action did, what he noticed, needs
-   and feelings, energy, memories, the intention, failures, available actions,
-   the cannot list, the person's signals.
-3. `scripts/mind/act.ts` executes one action against the state and returns a real
-   `ActionResult` (`success`, `action`, `message`, `changes`, `observations`,
-   `timestamp`). Nothing is reported as done unless the state changed.
-4. `scripts/mind/loop.ts` runs OBSERVE -> RECALL -> THINK -> DECIDE -> VALIDATE
-   -> ACT -> RESULT -> MEMORY -> OBSERVE again inside one worker run, one short
-   decision every 20-60 s of block time, until the block is filled or the wall
-   budget is spent. The state is checkpointed after every decision.
-5. `scripts/tick.ts` keeps the intention, the signals, the dire email, the
-   critic, the judge (now on Ultra when a reflection is due) and the soul; it
-   stops asking for a whole block in one call.
-6. No new clock, no second loop: `plan.startedAt`/`endsAt` stay the one block
-   clock and the page still plays `plan.acts`.
+## Part 6 — expressive output
 
-## 8. Bugs this also fixes
+| ID | Requirement | Result | Evidence |
+| --- | --- | --- | --- |
+| 6-1 | Machine action separate from narration | PASS | `action`/`params` apart from `doing`, `because`, `narration`, `think` |
+| 6-2 | Room to notice, to like or dislike | PASS | `notice`, `interest`, `because`, `think`, `next_intention` |
+| 6-3 | Not forced poetic, not plain-and-dry | PASS | `Vary your sentences`; the dry rule is gone from the decision prompt |
+| 6-4 | Different lengths: remark to reflection | PASS | `narration` 20 words, `think` 20, journal 40–70, Ultra reflection, owner reply 40 |
+| 6-5 | Language from the real observation | PASS | live lines are about the stones, the flowers, the pond |
+| 6-6 | Never manufacture a discovery, a feeling or an accomplishment | FAIL -> fixed | `art.ts` filled four missing critique lines with invented words; a missing line is now **no note** (`c3f1378`) |
+| 6-7 | A painting title is his own | FAIL -> fixed | `decide.ts` made up `"<subject> in the yard"`; it now falls back to his own subject (`7f075fb`) |
+| 6-8 | Spoken line, thought, journal, board never the same sentence | FAIL -> partly fixed | thought dropped when it repeats (`sameSentence`); a board line repeating his spoken line, or a pin from the last three decisions, is refused (`7f075fb`); a journal entry that repeats it is still kept and marked — see below |
+| 6-9 | Avoid repeated structures and catchphrases | PASS | `Vary your sentences`, `sameSentence`, the journal repeat check |
+| 6-10 | Personality evolves from real experience | PASS | the judge adds to `traits/opinions/habits/goodAt/badAt`, capped |
+| 6-11 | GLM only when appropriate | PASS | `if (out.decisions >= 2)`; at most one entry per block |
 
-- Ultra (deep reflection) and GLM (prose) are never called.
-- `soul.runs.lastError = null` is written after a failed verdict, hiding it.
-- Judge drives come back pinned near 1.0 and are not kept apart.
-- A rule edit can rewrite more than one rule; now exact key, capped text.
-- The critic and the judge run on a block that was never decided.
-- `applyRest` re-marks a stale plan `running`.
+## Part 7 — the clock
 
-## 9. Where it is, now
+| ID | Requirement | Result | Evidence |
+| --- | --- | --- | --- |
+| 7-1 | The clock never looks frozen | PASS | `day 3 · 02:50` -> `02:51` in 68 s while idle |
+| 7-2 | `hour`, `localDate`, `lastTick`, `startedAt`, `endsAt` inspected | PASS | all five present; block 07:45:10 -> 07:50:10 |
+| 7-3 | Three clocks kept apart | PASS | `lastTick` real, `hour + elapsed` world, `endsAt` countdown |
+| 7-4 | The world clock advances without a request | PASS | test 1; the page derives it from `lastTick` every second |
+| 7-5 | The countdown updates every second | PASS | `2:18 left` -> `2:12 left` in 6 s |
+| 7-6 | Midnight and day rollover | PASS | `tickClock` compares `localDateKey`; test 2 |
+| 7-7 | No write on every frame | PASS | the page only GETs; the only POST is a Supabase signal |
+| 7-8 | Stale, invalid and negative times | PASS | `Number.isFinite`, `Math.max(0, ...)`; `time is up` live |
+| 7-9 | The time stored with a decision is the real time | FAIL -> fixed | all 15 decisions of the 07:45 block carried `07:45:10.609Z`; `perform` now gets a fresh `new Date()` (`62639ab`) |
+| 7-10 | The 3D loop apart from the mind | PASS | `requestAnimationFrame` vs a 20 s fetch |
 
-Pushed and running in `main`: the world (`manifest.ts`), the observation
-(`observe.ts`), the decision and its check (`decide.ts`), the world's answer
-(`act.ts`), the loop (`loop.ts`), the worker (`tick.ts`), the page line and the
-steps view (`src/mind-view.ts`, `src/stream.css`, `index.html`).
+## Part 8 — scheduling and activity
 
-The old one-call path is out of the live path: `readRich`, `applyRich`,
-`systemPrompt` and `whatISee` are gone. `apply.ts` and `manor.ts` still exist
-because dead page files (`src/main.ts`, `src/world.ts`) import them; nothing in
-the live path calls them.
+| ID | Requirement | Result | Evidence |
+| --- | --- | --- | --- |
+| 8-1 | The Supabase timer is checked, not assumed | PASS | 5 tick commits in 20 min; `ticks 78` |
+| 8-2 | No competing `schedule:` block | PASS | no cron in `.github/workflows` |
+| 8-3 | Requests succeed and GitHub receives them | PASS | the tick commits are the proof: state, world/feed, made |
+| 8-4 | No overlapping jobs or lost commits | PASS | `concurrency`, `cancel-in-progress: false`, 90 s lock, `pull --rebase --autostash` |
+| 8-5 | Bounded window the runner can take | PASS | `timeout-minutes: 6`, loop budget 150 s, block 300 s |
+| 8-6 | Several cycles per invocation | PASS | 15 decisions in one run |
+| 8-7 | Checkpoint during the run | PASS | after every decision |
+| 8-8 | A dead scheduler is visible | PASS | `no worker for N min. The loop is not running; the clock is only a clock.` |
+| 8-9 | No new server, database or paid service | PASS | only the existing signals table |
