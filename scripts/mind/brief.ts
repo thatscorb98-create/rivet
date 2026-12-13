@@ -44,7 +44,7 @@ Answer with JSON only, and nothing else. No fence, no greeting, no note.
 ${ANSWER}
 
 WHAT IS CHECKED, SO DO IT
-- 3 to 5 acts, in order, and at least two different places. The seconds add up to about 300.
+- 3 to 5 acts, in order, each at a DIFFERENT place: three acts means three places, a walk between them, one after the other. A block that stays in one place is thrown away. The seconds add up to about 300. Example: first the easel, then the writing desk, then the notice board.
 - "make" is one thing you finish in those five minutes. Choose exactly one:
   - a painting: {"kind":"painting","title":"3 words","drawing":{"title":"3 words","shapes":[6 to 14 shapes]}}
   - a thought: {"kind":"thought","title":"3 words","text":"one line, 20 words or fewer"}
@@ -156,7 +156,7 @@ function readDrawing(raw: unknown): Drawing | null {
     if (w < 0.01 || h < 0.01) continue
     shapes.push({ k: k as Shape['k'], x: num(s.x, 0.5), y: num(s.y, 0.5), w, h, color: color as PaletteKey })
   }
-  if (shapes.length < 6) return null
+  if (shapes.length < 4) return null
   return { title: line(r.title, 4), shapes }
 }
 
