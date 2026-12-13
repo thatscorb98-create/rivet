@@ -12,18 +12,26 @@
  * low day, his journal, the seed pot, and the commit the tick makes.
  *
  * The kit is `scripts/testkit.ts` and the checks are `scripts/test-a.ts` to
- * `scripts/test-f.ts`, in that order. This file is only the runner.
+ * `scripts/test-f.ts`. Each one exposes `run()`, and this file awaits them in
+ * order: the fake model is one file and one mode, so two of them at once would
+ * read each other's answers.
  *
  * Nothing here touches state/creature.json or state/soul.json: every path is a
  * temporary one.
  */
 
 import { summary } from './testkit'
-import './test-a'
-import './test-b'
-import './test-c'
-import './test-d'
-import './test-e'
-import './test-f'
+import { run as a } from './test-a'
+import { run as b } from './test-b'
+import { run as c } from './test-c'
+import { run as d } from './test-d'
+import { run as e } from './test-e'
+import { run as f } from './test-f'
 
+await a()
+await b()
+c()
+d()
+e()
+f()
 summary()
