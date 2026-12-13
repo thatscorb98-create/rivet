@@ -512,14 +512,14 @@ check(19, 'the seed pot grows from real time and dies when it dries', () => {
   const now = new Date()
   a.requests = [{ id: 'r-pot', at: now.toISOString(), text: 'the dark blue pot', kind: 'thing', answer: 'yes', from: 'him' }]
   buildWishes(a, s, now)
-  const wish = (a.wishes ?? [])[0] as { build?: string; pot?: PotState }
+  const wish = (a.wishes ?? [])[0] as { build?: string }
   if (wish.build !== 'pot') return `the approved request built ${wish.build ?? 'nothing'}`
   const { can } = offersOf({ state: a, soul: s })
   if (!can.some((o) => o.name === 'plant')) return 'plant is not on offer at the pot'
-  if (wish.pot) return 'the pot came with a plant in it already'
+  if ((wish as { pot?: unknown }).pot) return 'the pot came with a plant in it already'
   const r = perform({ state: a, soul: s, action: 'plant', params: { seed: 'a broad bean' }, now, madeDir: join(root, 'made'), secs: 30 })
   if (!r.success) return `planting failed: ${r.message}`
-  const pot = wish.pot
+  const pot = (wish as { pot?: PotState }).pot
   if (!pot || pot.growth !== 0) return 'the pot did not start at nothing'
   // four watered world hours: 4 * 0.035 = 0.14
   growPot(pot, new Date(now.getTime() + 4 * 3_600_000))
