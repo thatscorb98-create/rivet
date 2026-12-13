@@ -475,7 +475,8 @@ export async function startEnclosure(): Promise<void> {
     set('where', now.spot.label)
     // the strip says only what he is really doing, and how long ago it really
     // happened, so a stale line cannot read as if it just happened
-    set('line', `Rivet is at ${now.spot.label}, ${now.act?.do || s.activity || 'looking around'}`)
+    const said = noise(s.activity) ? '' : s.activity
+    set('line', `Rivet is at ${now.spot.label}, ${now.act?.do || said || 'looking around'}`)
     set('lineAge', s.activityAt ? ago(s.activityAt) : ago(s.lastTick))
   }
 
