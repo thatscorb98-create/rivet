@@ -1,7 +1,7 @@
 name: once-yard
 
-# One shot: the patch arrives in the small table the page already writes to, so
-# nothing has to be typed into a dispatch. Fetched, checked, applied, tested, kept.
+# One shot: the patch arrives in the small table the page already writes to.
+# Fetched, checked, applied, tested, kept. The push is retried and it fails loudly.
 
 on:
   workflow_dispatch:
@@ -37,11 +37,12 @@ jobs:
           base64 -d /tmp/all.b64 > /tmp/p.xz
           xz -t /tmp/p.xz
           xz -d -c /tmp/p.xz > /tmp/yard.patch
-          wc -l /tmp/yard.patch
           grep -c '^diff --git' /tmp/yard.patch
 
       - name: apply
-        run: git apply --whitespace=nowarn --verbose /tmp/yard.patch
+        run: |
+          git apply --whitespace=nowarn --verbose /tmp/yard.patch
+          git status --short | head -40
 
       - run: npm ci
       - run: npx tsc --noEmit
@@ -49,14 +50,19 @@ jobs:
 
       - name: commit and push
         run: |
-          set -euo pipefail
+          set -uo pipefail
           git config user.name rivet
           git config user.email rivet@users.noreply.github.com
-          git add -A .github .gitignore docs index.html public scripts shared src
-          if git diff --cached --quiet; then echo 'nothing to commit'; exit 0; fi
-          git commit -m "mind: a short loop, one chat, one plain question; the forming step is gone and the yard is Corbin's"
-          for i in 1 2 3 4 5; do
-            git pull --rebase --autostash origin main && git push && break
+          git add -A
+          git commit -m "mind: a short loop, one chat, one plain question; the forming step is gone and the yard is Corbin's" || echo 'nothing to commit'
+          pushed=0
+          for i in 1 2 3 4 5 6; do
+            if git pull --rebase --autostash origin main; then
+              if git push origin HEAD:main; then pushed=1; break; fi
+            else
+              git rebase --abort || true
+            fi
             sleep 5
           done
-          git log --oneline -2
+          git log --oneline -3
+          if [ "$pushed" != 1 ]; then echo '::error::the push never went through'; exit 1; fi
