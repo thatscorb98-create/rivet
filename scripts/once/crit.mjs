@@ -4,13 +4,13 @@ import { gunzipSync } from 'node:zlib'
 
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const MSG = 'mind: a failed act is not an act, the yard never picks the ask, and the time it took is a real walk'
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExNDY4Njg0MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
+const MSG = 'mind: the yard never picks an act it has no words for, a walk to the seat ends on the seat, and the books balance'
 
 const run = (cmd) => execSync(cmd, { stdio: 'inherit' })
 
 const rows = await (
-  await fetch(SB + '/rest/v1/rivet_signals?kind=eq.ship15&select=target,text', {
+  await fetch(SB + '/rest/v1/rivet_signals?kind=eq.ship18&select=target,text', {
     headers: { apikey: KEY, Authorization: 'Bearer ' + KEY },
   })
 ).json()
