@@ -3,6 +3,31 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 21:20 UTC (what the live page showed, and the fixes it needed)
+
+- `a failed act is not an act` Live, the ask was chosen by the yard itself, failed
+  for having no words, and was chosen again: fourteen "acts" of nothing inside one
+  second, which is the spam Corbin saw. Now a failed act fills no time, writes no
+  thought, is not offered again in that block, and the seconds it was given become
+  a real walk somewhere else, so the strip always names something he really did.
+- `the yard never picks a worded act` The ask, a journal line, a follow and a lap
+  need the model's words, so the yard no longer picks them. A block with no call is
+  a real move. If only worded acts are offered, the block takes the plain walk.
+- `a repeated line is done again` "go sit on the bench" twice means do it twice.
+  A line Corbin writes is never closed as "already answered"; only his own past
+  questions are.
+- `a walk to a seat ends on the seat` A line that takes him to the bench now walks
+  there and sits, and the strip says so, even when the model called it a walk.
+- `the books balance` The block lasts exactly what its acts last, and no single act
+  runs past a minute, so the page never shows more time than it can name.
+- `a dog at the easel` The easel can paint a dog.
+- **Live, before this fix (20:53 to 21:12 UTC):** "go and sit on the bench by the
+  water" became the next act six seconds after it was sent: he answered "Okay,
+  walking to the bench now." and walked to the seat by the water. "think about
+  this" was turned over and pinned as a plain line on the board. The plants, the
+  joke and the feelings line still lost to the ask loop, which is what this
+  paragraph fixes.
+
 ## 2026-12-13 20:40 UTC (he does what the line says)
 
 - `person: the line is the act` A line from Corbin is no longer a suggestion he

@@ -272,7 +272,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (decisions >= limitRuleOf(state).maxDecisions) {
       const acts = plan.acts ?? []
       const tail = acts[acts.length - 1]
-      if (tail) tail.secs = Math.max(5, tail.secs + (blockSecs - covered))
+      if (tail) tail.secs = Math.max(5, Math.min(60, tail.secs + (blockSecs - covered)))
       covered = blockSecs
       stopped = 'full'
       why = `you chose ${limitRuleOf(state).word} thinking, so the last act ran to the end`
@@ -282,7 +282,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // the last sliver of the block is given to the act he is already in
       const acts = plan.acts ?? []
       const tail = acts[acts.length - 1]
-      if (tail) tail.secs = Math.max(5, tail.secs + remaining)
+      if (tail) tail.secs = Math.max(5, Math.min(60, tail.secs + remaining))
       covered = blockSecs
       stopped = 'full'
       why = 'the block was filled'
@@ -322,7 +322,18 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // A lap is a long walk of the whole yard, so the yard leaves it to a real
     // choice, not to its own turn-taking.
     const yardList = can.filter((o) => o.name !== 'ask' && o.name !== 'lap' && !o.needsParam)
-    const local = chooseLocal(state, yardList.length ? yardList : can)
+    const noAsk = can.filter((o) => o.name !== 'ask')
+    // If the only thing the yard can offer is the ask, the block takes the plain
+    // walk at its close instead. The ask needs the model's words, and a block with
+    // no call must never spend itself on a question it cannot write.
+    const localPool = yardList.length ? yardList : noAsk
+    if (!localPool.length) {
+      stopped = 'nowhere'
+      why = 'the yard has nothing to do here that does not need a word from the model'
+      event(state, 'error', why)
+      break
+    }
+    const local = chooseLocal(state, localPool.length ? localPool : can)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
     const plainBlock = blockMove
 
@@ -471,8 +482,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const pace = limitRuleOf(state)
     // one picture, one act, or a walk of the whole yard: a lap is long on purpose
     const longWalk = chosen.action === 'lap' || (chosen.action === 'obey' && offer.secs > 120)
-    let secs = Math.min(longWalk ? blockSecs : 90, Math.max(20, Math.round(offer.secs + pace.addSecs)))
-    if (remaining - secs > 0 && remaining - secs < 20) secs = remaining
+    // an act lasts a minute at the most, so the page never shows one block act
+    // running past the minute it was given. A lap is the one long walk
+    let secs = Math.min(longWalk ? blockSecs : 60, Math.max(20, Math.round(offer.secs + pace.addSecs)))
+    if (remaining - secs > 0 && remaining - secs < 20) secs = Math.min(longWalk ? blockSecs : 60, remaining)
     if (secs > remaining) secs = remaining
 
     if (chosen.notice) event(state, 'observe', `caught his eye: ${chosen.notice}`)

@@ -21,6 +21,13 @@ When he asks, you should see one sentence ending in a question mark in the chat,
 marked "waiting on you". Answer it there. If the note ever reads like a
 paragraph or has no question mark, that is a bug: tell me.
 
+## 3a. What the live test showed at 21:20 UTC
+"go and sit on the bench by the water" was the next act six seconds after sending:
+he said "Okay, walking to the bench now." and walked to the seat by the water.
+"think about this" was turned over and pinned as one plain line. The paint, feelings
+and joke lines kept losing to the ask loop before the 21:20 fix, so send them once
+more and tell me if any of them still becomes his own pick instead.
+
 ## 3b. Say something the way you really talk (20:40 UTC)
 Try the four you gave me: "hey why don't you go paint a dog", "go sit on the
 bench", "hey how do you feel about this island would you like anything added",
