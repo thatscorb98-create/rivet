@@ -77,6 +77,21 @@ function event(state: CreatureState, kind: EventKind, text: string, extra: Parti
   )
 }
 
+/** The two lines of the observation that say where he is and what he sees. */
+const headOf = (observation: string): string =>
+  observation
+    .split('\n')
+    .filter((line) => line.trim())
+    .slice(0, 2)
+    .join(' — ')
+
+/** The first real memory in the recall block, not its header. */
+const memoryOf = (recall: string): string =>
+  recall
+    .split('\n')
+    .map((line) => line.replace(/^[-*·\s]+/, '').trim())
+    .find((line) => line && !line.endsWith(':')) ?? 'nothing came to mind'
+
 export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   const { state, soul, now, blockSecs } = args
   const began = Date.now()
@@ -147,8 +162,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const observation = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
     const ifNull = previousNote ? `\n\nThe block before this one ended like this: ${previousNote}` : ''
     const system = decisionSystem(view, can)
-    event(state, 'observe', `he looked: ${observation.text.split('\n')[2] ?? observation.text.split('\n')[0]}`)
-    event(state, 'recall', observation.recall.split('\n')[0] ?? 'nothing came to mind')
+    event(state, 'observe', headOf(observation.text))
+    event(state, 'recall', memoryOf(observation.recall))
     args.log(`observe: ${observation.text.split('\n').slice(0, 3).join(' / ').slice(0, 300)}`)
 
     const pick = await decide({ system, observation: observation.text + ifNull, can, cannot, view })
