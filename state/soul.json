@@ -35,32 +35,32 @@
     {
       "q": "what does the pond mean to me",
       "at": "2026-12-13T08:25:12.559Z",
-      "heat": 0.91
+      "heat": 0.88
     },
     {
       "q": "what stops my hand the moment the crayon touches the easel?",
       "at": "2026-12-13T08:35:10.569Z",
-      "heat": 0.27
+      "heat": 0.24
     },
     {
       "q": "why does watering the pot feel easier than the first water shape?",
       "at": "2026-12-13T08:45:17.640Z",
-      "heat": 0.3
+      "heat": 0.27
     },
     {
       "q": "what would happen if I planted the bean before the pond question answered?",
       "at": "2026-12-13T08:55:10.662Z",
-      "heat": 0.36
+      "heat": 0.33
     },
     {
       "q": "why does the pond question stop my feet?",
       "at": "2026-12-13T09:15:10.973Z",
-      "heat": 0.48
+      "heat": 0.45
     },
     {
       "q": "can I plant the bean without answering the pond question first?",
       "at": "2026-12-13T09:20:10.196Z",
-      "heat": 0.51
+      "heat": 0.48
     }
   ],
   "drives": {
@@ -122,9 +122,9 @@
       "id": "plantBean",
       "what": "plantBean",
       "code": "walk to bed -> kneel -> plant -> cover -> water -> stop at house door",
-      "uses": 20,
+      "uses": 21,
       "wins": 6,
-      "fails": 14,
+      "fails": 15,
       "note": ""
     },
     {
@@ -198,9 +198,15 @@
       "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
       "look: You looked closely at the flowers by the path. Yellow and rust, small heads on tall stems.",
       "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "plant the bean -> failed: from house door walk straight to garden bed, kneel, plant, cover, water, stop at house door — no easel, no seat, no pond",
+      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
+      "look: You looked closely at the flowers by the path. Yellow and rust, small heads on tall stems.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "walk: You walked to the seat by the water. A wooden seat facing the water.",
+      "look: You looked closely at the pond. Still water, the sky lying in it.",
       "plant the bean -> failed: from house door walk straight to garden bed, kneel, plant, cover, water, stop at house door — no easel, no seat, no pond"
     ],
-    "ongoing": "trying to break the door-easel loop and plant the bean",
+    "ongoing": "pond question at seat",
     "kept": [
       {
         "at": "2026-12-13T09:30:11.590Z",
@@ -244,7 +250,7 @@
       }
     ],
     "lastReflectAt": "2026-12-13T09:30:11.590Z",
-    "linesSinceReflect": 0,
+    "linesSinceReflect": 6,
     "lastConsolidateAt": "2026-12-13T09:30:11.590Z"
   },
   "art": {
@@ -375,11 +381,11 @@
     ]
   },
   "runs": {
-    "cycles": 533,
+    "cycles": 538,
     "failures": 5,
-    "tokensIn": 2214322,
-    "tokensOut": 178937,
-    "lastCycleAt": "2026-12-13T09:30:11.590Z",
+    "tokensIn": 2238581,
+    "tokensOut": 180385,
+    "lastCycleAt": "2026-12-13T09:35:10.370Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "failed"
