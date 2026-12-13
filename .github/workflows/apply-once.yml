@@ -1,8 +1,7 @@
 name: apply-once
 
-# One-off: the page must scroll to the gallery on a phone, and the five feeling
-# names must not be cut off. Code files only: the runner cannot change a
-# workflow file.
+# One-off: put a short note at the top of NOTES.md **code files only**: the
+# runner's own token cannot change a workflow file.
 
 on:
   workflow_dispatch:
@@ -18,32 +17,43 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: patch zoo.css
+      - name: add the note
         run: |
           cat > /tmp/p.mjs <<'EOF'
           import { readFileSync, writeFileSync } from 'node:fs'
-          const file = 'src/zoo.css'
+          const file = 'NOTES.md'
           let m = readFileSync(file, 'utf8')
-          m = m.replace('  color: var(--ink);\n  height: 100%;', '  color: var(--ink);\n  min-height: 100%;')
-          m = m.replace(
-            "  font-size: 9px;\n  letter-spacing: 0.06em;\n  text-transform: uppercase;\n  color: var(--dim);",
-            "  font-size: 10px;\n  letter-spacing: 0;\n  text-transform: none;\n  color: var(--dim);",
-          )
-          writeFileSync(file, m)
-          console.log('patched')
+          if (m.includes('A yard, and a list of things')) {
+            console.log('already there')
+            process.exit(0)
+          }
+          const anchor = 'Progress notes, newest first. The short version of how this was built.\n'
+          const add = [
+            '',
+            '## A yard, and a list of things he wants to make, 2026-12-13',
+            '',
+            '- **The house is finished.** All six repairs stand fixed, the stone bench project\n  is gone, and nothing on his list is a chore. No repair, no build, no fetch.',
+            '- **No sleep and no idle.** The sleep branch is out of the tick, and charge is\n  floored at 0.2, so a low battery never stops a plan.',
+            '- **One rich answer a block.** The call asks for 3 to 5 acts at three different\n  places, a thinking line, a line out loud, and one thing he makes: a painting, a\n  thought, or a page of his own. Three acts at one place is not enough, and a thin\n  answer is thrown away, so the block he is in stays.',
+            '- **What he does now:** paint at the easel, write or put a page live at the desk,\n  pin a thought on the notice board, sit and watch the water. A page is a real file\n  at `public/made/<slug>/index.html`, published with the site, so the phone can open it.',
+            '- **The view** is one enclosure: a yard 26 by 18, him walking from spot to spot\n  with a label over his head, and "what he made" newest first. Lock on and island are\n  the only camera buttons; the wake button is gone. Models: laguna plans, inkling and\n  glm in turn, never a dead one.',
+            '',
+          ].join('\n')
+          const out = m.replace(anchor, anchor + add)
+          writeFileSync(file, out)
+          console.log('added')
           EOF
           node /tmp/p.mjs
-          grep -n 'min-height: 100%' src/zoo.css
-          grep -n 'text-transform: none' src/zoo.css
+          head -20 NOTES.md
 
       - name: commit
         run: |
           git config user.name "rivet"
           git config user.email "rivet@users.noreply.github.com"
-          git add src/zoo.css
+          git add NOTES.md
           if git diff --cached --quiet; then
             echo "nothing to commit"
             exit 0
           fi
-          git commit -m "page: the panel scrolls, and the feeling names fit"
+          git commit -m "notes: the finished yard and the new list of things he makes"
           git push
