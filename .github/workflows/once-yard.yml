@@ -1,0 +1,54 @@
+name: once-yard
+
+# One shot: apply a patch sent with the dispatch, check it, and keep it.
+# The patch travels as the input, so nothing is written to the repo twice.
+
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: 'xz + base64 of the diff against main'
+        required: true
+      message:
+        description: 'the commit message'
+        required: false
+        default: 'yard: he walks the whole yard, a lap, and does what he is asked'
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: unpack the patch
+        env:
+          PATCH: ${{ inputs.patch }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$PATCH" > /tmp/p.b64
+          wc -c /tmp/p.b64
+          base64 -d /tmp/p.b64 > /tmp/p.xz
+          xz -d -c /tmp/p.xz > /tmp/yard.patch
+          wc -l /tmp/yard.patch
+      - name: apply it
+        run: git apply --whitespace=nowarn --verbose /tmp/yard.patch
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - name: commit and push
+        env:
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          set -euo pipefail
+          git config user.name rivet
+          git config user.email rivet@users.noreply.github.com
+          git add -A shared scripts src public docs
+          git commit -m "$MESSAGE"
+          git pull --rebase --autostash || true
+          git push
+          git log --oneline -2
