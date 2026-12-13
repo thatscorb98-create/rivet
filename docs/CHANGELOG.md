@@ -3,6 +3,34 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 19:50 UTC (his act reaches the page in seconds)
+
+- `mind: the act is pushed while it happens` A block used to write his file to
+  the disk and leave it there until the run ended, so the page could say "two
+  hours ago" while he was working. Every checkpoint now commits and pushes his
+  file, at most once every ten seconds (`PUBLISH_EVERY_MS`). `scripts/tick.ts`.
+- `mind: why the push never went` The commit inside the block had no git
+  identity, and a commit without one fails quietly, so nothing was pushed and no
+  error was printed. The commit carries `-c user.name` now, and when git still
+  refuses, the same file goes over the contents api with the token the run
+  already holds. Both paths are logged into `state/runs.log`. `scripts/tick.ts`,
+  `.github/workflows/tick.yml` (adds `GITHUB_TOKEN` to the mind step).
+- `ship: the patch may not hold a workflow file` The runner's token may not write
+  `.github/workflows/*`, so a patch that touched `tick.yml` was refused at the
+  push ("refusing to allow a GitHub App to create or update workflow"). Workflow
+  files now go to `main` through the app, and the one-shot runner refuses a patch
+  that contains one.
+- `page: the strip never says an old instruction` An activity line that is an
+  instruction of the old mind (`ask the person one thing`, `move something in the
+  yard`) is not shown; the strip falls back to "looking around".
+  `src/enclosure.ts`.
+- `bulletin: his list again` The worker before this one posted every act label on
+  the bulletin itself; those lines are struck out of `state.board` at the start of
+  a block, so the list is only what he chose to post. `scripts/tick.ts`.
+- `page: the small numbers mean something` Acts he really did today (from his
+  thought log), the lines he posted, and what he made. The numbers are written
+  only when the value changes. `src/enclosure.ts`, `index.html`.
+
 ## 2026-12-13 18:40 UTC (a short loop, one chat, one question)
 
 - `tick: no ten minute wait` One process now runs blocks back to back until its

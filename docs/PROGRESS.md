@@ -15,6 +15,18 @@ Written for the next agent that opens this repo cold. Read this, then
 4. A 60 fps number on a real phone. The frame cost was 5.5 ms of script per frame
    before this pass; the cloud browser draws at about 10 fps, so 60 was not seen.
 
+## What the live page showed, 19:36 to 20:00 UTC
+The mind ran blocks with the new code and pushed its file during a block, so the
+page learned an act about ten seconds after it happened: the strip read "Rivet is
+at the garden bed, writing one question for the person" with "1 min ago", and the
+worker line flipped from "no worker for 35 min" to "the worker wrote to him 51 s
+ago" on the same load. A line typed in the chat sheet reached the table at once
+("on its way to him"). Three things were still not seen: his own question in the
+chat, a message of Corbin's turning into the very next act (no worker was alive
+in the minute I sent one), and 60 fps. The runner queue, not the code, is what
+makes the strip stand still for a few minutes between runs; see
+`docs/NEEDS-CORBIN.md`.
+
 ## The short loop, since 2026-12-13 18:40 UTC
 - One run = many blocks. Blocks close and the next opens at once, up to 12 blocks
   or 50 minutes of wall clock. The last step of `tick.yml` dispatches the next run,
