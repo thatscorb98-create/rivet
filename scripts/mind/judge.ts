@@ -10,6 +10,7 @@ import {
   type Verdict,
 } from '../../shared/soul'
 import type { Critique } from './art'
+import { obsessionsOf, setObsessions, startObsession } from '../../shared/mind'
 
 /**
  * The judgement step: mood, goal, make, look, verdict, next attempt.
@@ -37,6 +38,8 @@ export type Judgement = {
   reflect?: string
   ruleEdit?: { key?: string; text?: string } | null
   skill?: { id?: string; code?: string; note?: string; win?: boolean } | null
+  /** take something up for days, or let it go */
+  obsession?: { what?: string; why?: string; end?: boolean } | null
 }
 
 export type CycleFacts = {
@@ -49,6 +52,8 @@ export type CycleFacts = {
   artError: string | null
   hour: number
   felt: Record<string, number>
+  /** what he is on for days, in his words, with the date it fades */
+  obsessions?: string[]
 }
 
 export function judgePrompt(soul: Soul, facts: CycleFacts): { system: string; user: string } {
@@ -65,7 +70,7 @@ export function judgePrompt(soul: Soul, facts: CycleFacts): { system: string; us
     '"interests":{"add":["a question I now have, in my words"],"drop":["a question I am done with"]},',
     '"drives":{"curiosity":0.0,"creativity":0.0,"energy":0.0,"interest":0.0,"confidence":0.0,"social":0.0,"preoccupation":"two words"},',
     '"ruleEdit":{"key":"one of my rule keys","text":"how I will draw from now on"},"skill":{"id":"tree|page|a new short id","code":"short recipe","win":true},',
-    '"keep":["memories worth keeping, short"],"reflect":"one paragraph, only if asked for"}',
+    '"keep":["memories worth keeping, short"],"reflect":"one paragraph, only if asked for","obsession":{"what":"a thing I am on for days, in my words","why":"why","end":false}}. Send "end":true to let go of the one you are done with, or null if you are not taking anything up.'
   ].join(' ')
 
   const rules = soul.art.rules.map((r) => `${r.key}: ${r.text}`).join(' | ')
@@ -93,6 +98,9 @@ export function judgePrompt(soul: Soul, facts: CycleFacts): { system: string; us
     notes ? `Recent notes on his pictures:\n${notes}` : 'He has no notes on his pictures yet.',
     soul.memory.ongoing ? `What he was in the middle of: ${soul.memory.ongoing}` : '',
     soul.next ? `What he meant to do next: ${soul.next}` : '',
+    facts.obsessions?.length
+      ? `What he is on for days now: ${facts.obsessions.join(', ')}. End one only if he is done with it.`
+      : '',
     reflectionDue(soul)
       ? `Enough has happened (${soul.memory.linesSinceReflect} lines since the last reflection). Write the reflection now, and give up to four keep lines.`
       : 'No reflection yet: not enough has happened.',
@@ -204,6 +212,20 @@ export function applyJudgement(
     preoccupation: clean(d.preoccupation, 40) || soul.drives.preoccupation,
   }
   soul.drives = next
+
+  // what he is on for days: taken up, or let go
+  const ob = j.obsession
+  if (ob?.end) {
+    const live = obsessionsOf(state)
+    if (live.length) {
+      const gone = live[0]
+      setObsessions(state, live.slice(1))
+      logLine(soul, `let go of "${gone.what}"`)
+    }
+  } else if (ob?.what) {
+    const made = startObsession(state, ob.what, ob.why || 'it has been on his mind', now)
+    if (made) logLine(soul, `took up "${made.what}" for days`)
+  }
 
   // the rulebook is his, and it is tied to what he saw
   const edit = j.ruleEdit
