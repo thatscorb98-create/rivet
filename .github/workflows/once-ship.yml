@@ -41,13 +41,21 @@ jobs:
           npm ci >/dev/null 2>&1
           npx tsc --noEmit >>$L 2>&1 && echo 'tsc ok' >>$L || echo 'tsc failed' >>$L
           npm test >>$L 2>&1 && echo 'test ok' >>$L || echo 'test failed' >>$L
-          mkdir -p /tmp/keep && cp scripts/signals.ts scripts/tick.ts src/signals.ts src/mind-view.ts /tmp/keep/
+          mkdir -p /tmp/keep
+          cp scripts/signals.ts /tmp/keep/s1.ts
+          cp scripts/tick.ts /tmp/keep/s2.ts
+          cp src/signals.ts /tmp/keep/s3.ts
+          cp src/mind-view.ts /tmp/keep/s4.ts
           for i in $(seq 1 25); do
             git fetch origin main >>$L 2>&1
             git reset --hard FETCH_HEAD >>$L 2>&1
-            cp /tmp/keep/signals.ts scripts/signals.ts; cp /tmp/keep/tick.ts scripts/tick.ts; cp /tmp/keep/signals.ts src/signals.ts 2>/dev/null; cp /tmp/keep/mind-view.ts src/mind-view.ts
+            cp /tmp/keep/s1.ts scripts/signals.ts
+            cp /tmp/keep/s2.ts scripts/tick.ts
+            cp /tmp/keep/s3.ts src/signals.ts
+            cp /tmp/keep/s4.ts src/mind-view.ts
+            npx tsc --noEmit >>$L 2>&1 && echo "tsc ok try $i" >>$L || echo "tsc failed try $i" >>$L
             git add scripts/signals.ts scripts/tick.ts src/signals.ts src/mind-view.ts
-            git -c user.name=rivet -c user.email=rivet@users.noreply.github.com commit -m "live: his act is in a small card the page reads at once, not the cached file" >>$L 2>&1
+            git -c user.name=rivet -c user.email=rivet@users.noreply.github.com commit -m "live: his act goes to a small card the page reads at once" >>$L 2>&1
             if git push origin HEAD:main >>$L 2>&1; then echo PUSHED >>$L; break; fi
             sleep 6
           done
