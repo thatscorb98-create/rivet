@@ -6,7 +6,8 @@
       "still circling the yard when the pond question pulls",
       "feet freeze at seat when pond question pulls",
       "circles yard instead of approaching house door",
-      "observes without acting"
+      "observes without acting",
+      "completes the lap but stops at the door without writing"
     ],
     "opinions": [],
     "habits": [
@@ -28,35 +29,30 @@
     {
       "q": "why does my hand stop when the crayon touches the canvas",
       "at": "2026-12-13T16:20:10.140Z",
-      "heat": 0.3
+      "heat": 0.27
     },
     {
       "q": "what does the sky mean in the water",
       "at": "2026-12-13T16:30:36.336Z",
-      "heat": 0.33
+      "heat": 0.3
     },
     {
       "q": "what does the pond mean to me beyond its shape",
       "at": "2026-12-13T16:40:37.174Z",
-      "heat": 0.36
-    },
-    {
-      "q": "what will the person say if I finally knock",
-      "at": "2026-12-13T17:00:10.436Z",
-      "heat": 0.42
+      "heat": 0.33
     },
     {
       "q": "what the person meant by their answer",
       "at": "2026-12-13T17:50:10.950Z",
-      "heat": 0.57
+      "heat": 0.54
     }
   ],
   "drives": {
-    "curiosity": 1,
+    "curiosity": 0.9,
     "creativity": 0,
-    "energy": 1,
-    "interest": 1,
-    "confidence": 0.5,
+    "energy": 0.15,
+    "interest": 0.95,
+    "confidence": 0.4,
     "social": 0.3,
     "preoccupation": "pond answer"
   },
@@ -146,27 +142,14 @@
       "id": "lap",
       "what": "lap",
       "code": "walk fence -> tree -> garden -> path -> pond -> reeds -> pondtree -> house door -> knock once -> speak pond question -> listen -> stay at door -> then desk",
-      "uses": 4,
-      "wins": 4,
+      "uses": 5,
+      "wins": 5,
       "fails": 0,
       "note": ""
     }
   ],
   "memory": {
     "log": [
-      "dropped a place nothing reads: pond",
-      "dropped a place nothing reads: reeds",
-      "dropped a place nothing reads: pondtree",
-      "follow: You went to the reeds at the pond, from the reeds at the pond. Thin and green, moving when the air moves.",
-      "walk: You walked to the house. The door of your house, and the step in front of it.",
-      "walk: You walked to the pond. Still water with the sky lying in it, a stone shore, reeds at one end.",
-      "follow: You went to the reeds at the pond, from the reeds at the pond. Thin and green, moving when the air moves.",
-      "follow: You went to the reeds at the pond, from the reeds at the pond. Thin and green, moving when the air moves.",
-      "walk: You walked to the house. The door of your house, and the step in front of it.",
-      "lap: You walked one lap of the yard: the fence line, then the big tree, then the garden bed, then the flat stone path, then the pond, then the reeds at the pond, then the tree by the pond, then the ho",
-      "walk from current spot to house door, knock once, ask what the pond means to me, listen, stay at door -> mixed: knock once, speak the pond question, listen for answer, stay at door",
-      "dropped a place nothing reads: reeds",
-      "dropped a place nothing reads: pond",
       "dropped a place nothing reads: fence",
       "dropped a place nothing reads: tree",
       "dropped a place nothing reads: garden",
@@ -213,54 +196,62 @@
       "ask: You meant to ask for something but there were no words for it.",
       "arrange: There is nothing you can move called \"that\". You can move the loose stones, the watering can, the stack of boards, the clay pot, the wheelbarrow, the old bench.",
       "ask: You meant to ask for something but there were no words for it.",
-      "lap -> good: walk from house door to desk and write one sentence about the pond"
+      "lap -> good: walk from house door to desk and write one sentence about the pond",
+      "dropped a place nothing reads: pond",
+      "follow: You went to the pond, from the pond. Still water, the sky lying in it.",
+      "ask: You meant to ask for something but there were no words for it.",
+      "ask: You meant to ask for something but there were no words for it.",
+      "arrange: There is nothing you can move called \"that\". You can move the loose stones, the watering can, the stack of boards, the clay pot, the wheelbarrow, the old bench.",
+      "ask: You meant to ask for something but there were no words for it.",
+      "ask: You meant to ask for something but there were no words for it.",
+      "arrange: There is nothing you can move called \"that\". You can move the loose stones, the watering can, the stack of boards, the clay pot, the wheelbarrow, the old bench.",
+      "ask: You meant to ask for something but there were no words for it.",
+      "ask: You meant to ask for something but there were no words for it.",
+      "arrange: There is nothing you can move called \"that\". You can move the loose stones, the watering can, the stack of boards, the clay pot, the wheelbarrow, the old bench.",
+      "ask: You meant to ask for something but there were no words for it.",
+      "lap -> failed: walk from house door to desk and write one sentence about the pond"
     ],
     "ongoing": "standing at the house door after the lap, the answer received",
     "kept": [
       {
-        "at": "2026-12-13T17:50:10.950Z",
-        "text": "the lap completed without returning to the seat",
+        "at": "2026-12-13T18:00:15.888Z",
+        "text": "lap completed four times without failure",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T18:00:15.888Z",
+        "text": "the person answered the pond question",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T18:00:15.888Z",
+        "text": "joy 90 while standing at the door",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T18:00:15.888Z",
+        "text": "still no paint from the pondStart skill",
         "weight": 2
       },
       {
         "at": "2026-12-13T17:50:10.950Z",
-        "text": "the person answered the pond question at the door",
-        "weight": 2
+        "text": "the lap completed without returning to the seat",
+        "weight": 1
       },
       {
         "at": "2026-12-13T17:50:10.950Z",
         "text": "I stayed at the door after knocking",
-        "weight": 2
+        "weight": 1
       },
       {
         "at": "2026-12-13T17:50:10.950Z",
         "text": "the loop broke: seat -> door -> desk",
-        "weight": 2
-      },
-      {
-        "at": "2026-12-13T17:40:10.160Z",
-        "text": "completed the full lap without stopping",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T17:40:10.160Z",
-        "text": "reeds traced with eyes at the seat",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T17:40:10.160Z",
-        "text": "pond question still alive after 42 cycles",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T17:40:10.160Z",
-        "text": "door unknocked but reached",
         "weight": 1
       }
     ],
-    "lastReflectAt": "2026-12-13T17:50:10.950Z",
+    "lastReflectAt": "2026-12-13T18:00:15.888Z",
     "linesSinceReflect": 0,
-    "lastConsolidateAt": "2026-12-13T17:50:10.950Z"
+    "lastConsolidateAt": "2026-12-13T18:00:15.888Z"
   },
   "art": {
     "rules": [
@@ -399,14 +390,14 @@
     ]
   },
   "runs": {
-    "cycles": 1284,
+    "cycles": 1295,
     "failures": 8,
-    "tokensIn": 5193287,
-    "tokensOut": 457481,
-    "lastCycleAt": "2026-12-13T17:50:10.950Z",
+    "tokensIn": 5199790,
+    "tokensOut": 458129,
+    "lastCycleAt": "2026-12-13T18:00:15.888Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "lastVerdict": "good"
+    "lastVerdict": "failed"
   },
   "next": "walk from house door to desk and write one sentence about the pond"
 }
