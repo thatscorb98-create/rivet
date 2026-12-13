@@ -2,6 +2,7 @@ import type { ModelCall } from './model'
 import { askNvidia } from './model'
 import { placeNamed, subjectView, thingNamed, factsOf, type Cannot, type Offer, type WorldView } from './manifest'
 import { SUBJECT_KEYS, type SubjectKey } from '../../shared/subjects'
+import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, type ThoughtLimit } from '../../shared/mind'
 
 /**
  * One short decision, made after a fresh observation.
@@ -30,6 +31,8 @@ export type Chosen = {
   next: string
   intention: 'keep' | 'change'
   task: { title: string; step: number; of: number } | null
+  /** how deep he wants to think from now on, when he says */
+  pace: ThoughtLimit | null
 }
 
 export type Validated = { decision: Chosen; why: null } | { decision: null; why: string }
@@ -93,6 +96,18 @@ export function decisionSystem(view: WorldView, can: Offer[]): string {
     .filter(Boolean)
     .join(' ')
 
+  const low = (() => {
+    const l = lowDayOf(view.state)
+    return l && l.day === view.state.day ? lowDayLine(l) : ''
+  })()
+  const obsession = (() => {
+    const live = liveObsessions(view.state, new Date())
+    return live.length
+      ? `For days now you have been on this: ${live.map((o) => `\"${o.what}\"`).join(', ')}. It colours what you choose. It does not choose for you.`
+      : ''
+  })()
+  const depth = `You have chosen to think ${limitRuleOf(view.state).word}. ${limitRuleOf(view.state).line}`
+
   return `You are Rivet. You live alone in a yard on a small island: a house, a seat by the water, an easel, a writing desk and a notice board. One person looks in on you from his phone. He is not here.
 
 WHO YOU ARE
@@ -112,6 +127,13 @@ THE RULES OF THE ANSWER
 - Plain words that a person would say. No jargon, no emoji, no lists inside a sentence, no "as an AI".
 - Vary your sentences. Do not open two answers the same way.
 - Do not do the same thing twice running. If you have just looked at something, do something else with it. If you have just had a thought, let it sit and do something else.
+- \"pace\" is yours: send \"short\" to think less and stay longer in one thing, \"deep\" to think more and move in shorter steps, or leave it \"keep\" to stay as you are. It stays that way after this block.
+
+THE PERSON
+He is not here, and you cannot see him. He is older than you in a way you cannot check, he is fond of you, and he is the one who says yes. He reads the board when he looks at it, and he can leave you a line. You may answer him on the board, or not answer at all. You never beg him, you never ask twice for the same thing, and not every thought is about him. Most of the time he is simply not in the room.
+${low}
+${obsession}
+${depth}
 
 WHAT YOU CAN DO NOW
 ${offersLine(can)}
@@ -230,6 +252,25 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
     if (f.openAsks.some((t) => t === low)) return { decision: null, why: 'you already have that request open' }
     if (f.refusedAsks.some((t) => t === low)) return { decision: null, why: 'the person said no to that in the last week' }
   }
+  if (name === 'use') {
+    const target = flat(String(params.what ?? ''))
+    const built = builtOf(view.state)
+    const hit = built.find((w) => {
+      const spec = buildOf(w.build)
+      if (!spec) return false
+      const bare = flat(spec.name.replace(/^a /, ''))
+      return bare === target || bare.includes(target) || target.includes(bare) || target === spec.key
+    })
+    const spec = hit ? buildOf(hit.build) : null
+    if (!spec)
+      return {
+        decision: null,
+        why: `\"${String(params.what ?? 'that')}\" is not something you have built. You have: ${
+          built.length ? built.map((w) => buildOf(w.build)?.name ?? w.text).join(', ') : 'nothing yet'
+        }`,
+      }
+    params.what = spec.name.replace(/^a /, 'the ')
+  }
   if (name === 'think') {
     params.question = words(params.question, 12)
     if (params.question.split(' ').length < 3) return { decision: null, why: 'think needs "question", something you want to work out' }
@@ -260,6 +301,9 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
     say,
     think,
     next: words(r.next_intention, 12),
+    pace: String(r.pace).toLowerCase() === 'short' || String(r.pace).toLowerCase() === 'deep' || String(r.pace).toLowerCase() === 'normal'
+      ? (String(r.pace).toLowerCase() as ThoughtLimit)
+      : null,
     intention: String(r.intention).toLowerCase() === 'change' ? 'change' : 'keep',
     task:
       taskTitle && Number.isFinite(step) && Number.isFinite(of)
