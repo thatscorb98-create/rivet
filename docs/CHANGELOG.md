@@ -3,6 +3,50 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 (the pot stands in the yard)
+- `mind: the seed pot, a seventh build with soil in it` (9b4d901)
+  `pot` is in `BUILDS` with its place (`house`), its verb and its words. New
+  `PotState` and the growth rules: 0.035 growth per watered hour, a watering
+  lasts 26 hours, the plant suffers after 34 dry hours and dies after 72.
+  `plantPot`, `waterPot`, `dryHours`, `growPot` and `potLine` are the whole of it,
+  and `pickBuild` reads "pot" as pottery before it reads it as a seed.
+- `wishes: a yes on his page is the wish, one build per set of words` (559f9d0)
+  An approved request with no wish becomes one. A request repeated in other words
+  takes the twin's answer and is marked so. The same words build one thing. A pot
+  is built empty: he plants it himself.
+- `wishes: growPots, and a stored set of steps is let go` (559f9d0)
+  `growPots` brings every pot up to now at the start of each tick and writes a
+  line when a plant dies. `upkeepObsessions` drops a stored obsession that reads
+  as a recipe, so the guard holds on the value already in his file.
+- `manifest: the pot offers plant and water where it stands` (057493a)
+  Two new action names. `plant` and `water` are offered only at the house and
+  only for a pot that is there, with the reason in the cannot list everywhere
+  else; `plant` appears when the pot is empty or its plant died.
+- `act: planting a seed, watering the pot, tending it` (2fe11c0)
+  `plant` puts a seed in the nearest empty pot, `water` fills the can for the
+  thirstiest planted one, and `use` on a pot reports what is in it. Each one
+  says what really changed and what he can see because of it.
+- `decide: a seed is a parameter the plant action needs` (1adc2ff)
+  A `plant` without a seed is refused with the reason, and `water` takes none.
+- `observe: the pot says what is in it` (e1fadaf)
+  The observation carries the pot's line: what he planted, how far it has grown,
+  how many hours since the last water, and whether it is suffering.
+- `tick: the pots grow before the block starts` (c6ed9eb)
+  Builds, then pots, then obsessions, before he decides anything.
+- `yard: the pot as a real mesh` (c4ae8bc)
+  A wide rim, a body that narrows at the foot, dark soil over the top, and a
+  plant of its own: three stems and six leaves that the page scales from
+  `pot.growth`. It stands by the house at `pot: [-1.5, -1.3, 0]`, big enough to
+  read as a pot on a phone.
+- `page: two pots stand side by side, not inside each other` (52092c0)
+  Each built thing is keyed by its wish, and a duplicate of the same build is
+  spaced 1.05 units along. The wish list says what is in a pot and how far it has
+  grown, and the plant turns brown when the plant is dead.
+- `tests: three more checks, twenty-one in all` (4279db4, 6c221c1)
+  A pot built from an approved request, planted, grown by four watered hours and
+  dead after eighty dry ones; a stored recipe that is not an obsession and is
+  dropped with a line; and the same words asked twice building one thing.
+
 ## 2026-12-13 (night, four more things to paint)
 
 - `art: a pot, a railway, a bird and a gate, blocked in by hand`
