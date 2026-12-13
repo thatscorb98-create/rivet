@@ -17,12 +17,12 @@
     {
       "q": "why does darkness feel full?",
       "at": "2026-12-13T03:38:45.486Z",
-      "heat": 0.54
+      "heat": 0.51
     },
     {
       "q": "what makes a pond a pond?",
       "at": "2026-12-13T03:38:45.486Z",
-      "heat": 0.54
+      "heat": 0.51
     }
   ],
   "drives": {
@@ -39,8 +39,8 @@
       "id": "tree",
       "what": "a tree",
       "code": "trunk: one tall thin rect, dark wood. crown: three circles, the biggest in the middle, two greens. shadow: one flat dark shape at the foot, on the side away from the light.",
-      "uses": 0,
-      "wins": 0,
+      "uses": 1,
+      "wins": 1,
       "fails": 0,
       "note": "started from the big tree by the fence"
     },
@@ -67,12 +67,19 @@
     "log": [
       "dark sky over the pond -> good: paint the pond with ground rule at easel",
       "dark pond reflections -> mixed: paint the pond with ground rule at easel",
-      "dark pond reflections -> mixed: pin another thought about the pond depth, then add the water colour"
+      "dark pond reflections -> mixed: pin another thought about the pond depth, then add the water colour",
+      "still pond darkening -> mixed: Pin another thought about the pond depth, then add the water colour"
     ],
-    "ongoing": "painting the pond section",
-    "kept": [],
-    "lastReflectAt": null,
-    "linesSinceReflect": 3,
+    "ongoing": "Painting the pond section",
+    "kept": [
+      {
+        "at": "2026-12-13T03:56:59.890Z",
+        "text": "not enough has happened",
+        "weight": 3
+      }
+    ],
+    "lastReflectAt": "2026-12-13T03:56:59.890Z",
+    "linesSinceReflect": 4,
     "lastConsolidateAt": null
   },
   "art": {
@@ -110,7 +117,17 @@
         "text": "Let one shape run off the canvas. A picture is a window, not a badge."
       }
     ],
-    "notes": [],
+    "notes": [
+      {
+        "at": "2026-12-13T03:56:59.890Z",
+        "id": "painting-1797134219890",
+        "subject": "the house",
+        "works": "The brown band across the middle gives the picture a solid place to stand.",
+        "weak": "The shapes touch and overlap, and you used four colours instead of three with no clear light corner.",
+        "next": "Put the orange shape in one corner, drop to three colours, and separate every shape so none touch.",
+        "verdict": "mixed"
+      }
+    ],
     "noticed": [
       "the house",
       "the porch step",
@@ -121,17 +138,19 @@
       "the pond",
       "the reeds at the pond"
     ],
-    "painted": []
+    "painted": [
+      "the house"
+    ]
   },
   "runs": {
-    "cycles": 3,
+    "cycles": 4,
     "failures": 0,
-    "tokensIn": 11446,
-    "tokensOut": 5191,
-    "lastCycleAt": "2026-12-13T03:42:43.951Z",
+    "tokensIn": 16128,
+    "tokensOut": 7658,
+    "lastCycleAt": "2026-12-13T03:56:59.890Z",
     "lastError": null,
-    "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "lastModel": "poolside/laguna-xs-2.1",
     "lastVerdict": "mixed"
   },
-  "next": "pin another thought about the pond depth, then add the water colour"
+  "next": "Pin another thought about the pond depth, then add the water colour"
 }
