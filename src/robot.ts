@@ -354,13 +354,23 @@ export function makeRobot(): Robot {
     const dist = Math.hypot(dx, dz)
     let moving = false
     if (dist > 0.05) {
-      const speed = 0.42 + asleep * 0.1
-      const move = Math.min(dist, speed * step)
-      group.position.x += (dx / dist) * move
-      group.position.z += (dz / dist) * move
+      // He turns first and then he walks. He never slides sideways, and the
+      // walk is the same length as the step, so he crosses the yard evenly.
       facing = Math.atan2(dx, dz)
-      walkPhase += step * 7.5
-      moving = true
+      let turn = facing - group.rotation.y
+      while (turn > Math.PI) turn -= Math.PI * 2
+      while (turn < -Math.PI) turn += Math.PI * 2
+      if (Math.abs(turn) > 0.5) {
+        // a shuffle on the spot while he swings round to face the way he goes
+        walkPhase += step * 2.4
+      } else {
+        const speed = 1.05
+        const move = Math.min(dist, speed * step)
+        group.position.x += (dx / dist) * move
+        group.position.z += (dz / dist) * move
+        walkPhase += step * 11
+        moving = true
+      }
     } else {
       // He keeps his own business: the way his work faces, with a slow sway.
       // The camera is not a face to turn to.

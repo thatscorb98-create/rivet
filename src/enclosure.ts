@@ -4,6 +4,8 @@ import { makeHouse } from './house'
 import { makeRobot } from './robot'
 import type { CreatureState, Feeling } from '../shared/types'
 import { SPOTS, spotOf, YARD, type Made, type Spot } from '../shared/zoo'
+import { makeRig, type CamMode } from './camera'
+import { makeWalker } from './paths'
 
 const STATE_URL = 'https://raw.githubusercontent.com/thatscorb98-create/rivet/main/state/creature.json'
 
@@ -299,44 +301,24 @@ export async function startEnclosure(): Promise<void> {
     ltex.needsUpdate = true
   }
 
-  const cam = new THREE.PerspectiveCamera(52, 1, 0.1, 260)
-  const ISLAND = { pos: new THREE.Vector3(0, 9.5, 13.5), at: new THREE.Vector3(0, 0.4, 0) }
-  let yaw = 0.3
-  let pitch = 0.6
-  let dist = 9.5
-  let locked = true
-  let drag = false
-  let lx = 0
-  let ly = 0
-  cam.position.copy(ISLAND.pos)
-  cam.lookAt(ISLAND.at)
-  canvas.addEventListener('pointerdown', (e) => {
-    drag = true
-    lx = e.clientX
-    ly = e.clientY
-    canvas.setPointerCapture(e.pointerId)
+  const rig = makeRig(canvas)
+const cam = rig.camera
+const camButtons: { id: string; mode: CamMode }[] = [
+  { id: 'roamBtn', mode: 'roam' },
+  { id: 'lockBtn', mode: 'lock' },
+  { id: 'islandBtn', mode: 'island' },
+]
+const paintMode = (mode: CamMode) => {
+  for (const b of camButtons) document.getElementById(b.id)?.classList.toggle('on', b.mode === mode)
+}
+for (const b of camButtons) {
+  document.getElementById(b.id)?.addEventListener('click', () => {
+    rig.setMode(b.mode)
+    paintMode(b.mode)
   })
-  canvas.addEventListener('pointermove', (e) => {
-    if (!drag) return
-    yaw -= (e.clientX - lx) * 0.008
-    pitch = Math.min(1.26, Math.max(0.18, pitch - (e.clientY - ly) * 0.005))
-    lx = e.clientX
-    ly = e.clientY
-  })
-  const stop = () => {
-    drag = false
-  }
-  canvas.addEventListener('pointerup', stop)
-  canvas.addEventListener('pointercancel', stop)
-
-  const lockBtn = document.getElementById('lockBtn')
-  const islandBtn = document.getElementById('islandBtn')
-  const setMode = (on: boolean) => {
-    locked = on
-    lockBtn?.classList.toggle('on', on)
-    islandBtn?.classList.toggle('on', !on)
-  }
-  lockBtn?.addEventListener('click', () => setMode(true))
+}
+rig.setMode('roam')
+paintMode('roam'))
   islandBtn?.addEventListener('click', () => setMode(false))
   setMode(true)
 
@@ -464,8 +446,7 @@ export async function startEnclosure(): Promise<void> {
   let lastIndex = -2
   let popAt = 0
   let popKey = ''
-  let stuckKey = ''
-  let stuckSince = 0
+  const walker = makeWalker()
   const target = new THREE.Vector3()
 
   const loop = () => {
@@ -474,16 +455,12 @@ export async function startEnclosure(): Promise<void> {
     const now = Date.now()
     const current = actNow(now)
     const spot: Spot = current.spot
-    target.set(spot.x, 0, spot.z)
-    const p = bot.group.position
-    const viewer = Math.atan2(cam.position.x - p.x, cam.position.z - p.z)
-    if (stuckKey !== spot.key || now - stuckSince > 40_000) {
-      stuckKey = spot.key
-      stuckSince = now
-    } else if (Math.hypot(p.x - spot.x, p.z - spot.z) < 0.2 && now - stuckSince > 25_000) {
-      target.set(spot.x + (spot.key === 'middle' ? 1.8 : -1.6), 0, spot.z + 1.2)
-    }
-    bot.update(t, dt, target, spot.face, viewer)
+  const p = bot.group.position
+  const step = walker.next(p.x, p.z, spot)
+  target.set(step.x, 0, step.z)
+  const viewer = Math.atan2(cam.position.x - p.x, cam.position.z - p.z)
+  bot.update(t, dt, target, spot.face, viewer)
+  rig.follow(p.x, p.z)
     if (current.index !== lastIndex) {
       lastIndex = current.index
       popKey = spot.key
@@ -501,19 +478,8 @@ export async function startEnclosure(): Promise<void> {
       label.position.set(p.x, 1.6, p.z)
     }
     bot.setWorking(Boolean(current.act))
-    if (locked) {
-      const want = new THREE.Vector3(
-        p.x + Math.sin(yaw) * dist * Math.cos(pitch),
-        1.1 + Math.sin(pitch) * dist,
-        p.z + Math.cos(yaw) * dist * Math.cos(pitch),
-      )
-      cam.position.lerp(want, 1 - Math.exp(-3.2 * dt))
-      cam.lookAt(p.x, 0.75, p.z)
-    } else if (!drag) {
-      cam.position.lerp(ISLAND.pos, 1 - Math.exp(-2.4 * dt))
-      cam.lookAt(ISLAND.at)
-    }
-    r.render(sc, cam)
+    rig.update(dt)
+  r.render(sc, cam)
     requestAnimationFrame(loop)
   }
   requestAnimationFrame(loop)
