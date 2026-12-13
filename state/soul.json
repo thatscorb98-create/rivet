@@ -36,34 +36,24 @@
   },
   "interests": [
     {
-      "q": "why does the pond question always win over the bean?",
-      "at": "2026-12-13T11:00:09.296Z",
-      "heat": 0.18
-    },
-    {
-      "q": "what will happen if I plant without answering it",
-      "at": "2026-12-13T11:00:09.296Z",
-      "heat": 0.18
-    },
-    {
       "q": "what does the pond mean to me (79)",
       "at": "2026-12-13T11:20:12.501Z",
-      "heat": 0.3
+      "heat": 0.27
     },
     {
       "q": "why does watering the pot feel like finishing the garden task?",
       "at": "2026-12-13T11:35:10.571Z",
-      "heat": 0.39
+      "heat": 0.36
     },
     {
       "q": "what does the pond mean to me",
       "at": "2026-12-13T11:40:15.234Z",
-      "heat": 0.42
+      "heat": 0.39
     },
     {
       "q": "what will happen if I plant without answering the pond question",
       "at": "2026-12-13T11:40:10.822Z",
-      "heat": 0.42
+      "heat": 0.39
     }
   ],
   "drives": {
@@ -125,9 +115,9 @@
       "id": "plantBean",
       "what": "plantBean",
       "code": "walk to bed kneel plant cover water stop at house door do not turn toward water",
-      "uses": 45,
+      "uses": 46,
       "wins": 8,
-      "fails": 37,
+      "fails": 38,
       "note": ""
     },
     {
@@ -210,7 +200,13 @@
       "look: You looked closely at the easel. A canvas is always up on it.",
       "walk: You walked to the house. The door of your house, and the step in front of it.",
       "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
-      "plant the bean -> failed: use breakLoop: first step off the easel toward the bed, second step, no pause at easel"
+      "plant the bean -> failed: use breakLoop: first step off the easel toward the bed, second step, no pause at easel",
+      "look: You looked closely at the easel. A canvas is always up on it.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "water: You watered the seed pot until the can was empty. It has been watered 12 times and is 19 of 100 grown.",
+      "water: You watered the seed pot until the can was empty. It has been watered 11 times and is 19 of 100 grown.",
+      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
+      "water the bean -> failed: use breakLoop: step off the easel toward the garden bed, then step again, no pause at the easel"
     ],
     "ongoing": "what does the pond mean to me",
     "kept": [
@@ -256,7 +252,7 @@
       }
     ],
     "lastReflectAt": "2026-12-13T12:05:09.605Z",
-    "linesSinceReflect": 0,
+    "linesSinceReflect": 6,
     "lastConsolidateAt": "2026-12-13T12:05:09.605Z"
   },
   "art": {
@@ -391,14 +387,14 @@
     ]
   },
   "runs": {
-    "cycles": 681,
+    "cycles": 686,
     "failures": 5,
-    "tokensIn": 2827882,
-    "tokensOut": 240624,
-    "lastCycleAt": "2026-12-13T12:05:09.605Z",
+    "tokensIn": 2853054,
+    "tokensOut": 243904,
+    "lastCycleAt": "2026-12-13T12:10:13.376Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "failed"
   },
-  "next": "use breakLoop: first step off the easel toward the bed, second step, no pause at easel"
+  "next": "use breakLoop: step off the easel toward the garden bed, then step again, no pause at the easel"
 }
