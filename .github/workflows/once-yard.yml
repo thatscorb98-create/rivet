@@ -3,7 +3,8 @@ name: once-yard
 # One shot: the patch arrives in the small table the page already writes to.
 # Every step appends to /tmp/log.txt and the last step, which always runs, puts
 # the tail of that log back in the table, so a failure can be read without the
-# Actions log.
+# Actions log. The patch never holds a workflow file: this token may not write
+# those, so they go to main through the app instead.
 
 on:
   workflow_dispatch:
@@ -36,7 +37,7 @@ jobs:
         shell: bash
         run: |
           echo '== rows' | tee -a /tmp/log.txt
-          curl -fsS "$U/rest/v1/rivet_signals?select=target,text&kind=eq.ship2&order=target.asc" -H "apikey: $K" -H "Authorization: Bearer $K" -o /tmp/rows.json
+          curl -fsS "$U/rest/v1/rivet_signals?select=target,text&kind=eq.ship3&order=target.asc" -H "apikey: $K" -H "Authorization: Bearer $K" -o /tmp/rows.json
           echo '== parts' | tee -a /tmp/log.txt
           python3 - <<'PY' 2>&1 | tee -a /tmp/log.txt
           import json
@@ -52,27 +53,25 @@ jobs:
           xz -d -c /tmp/p.xz > /tmp/yard.patch
           wc -c /tmp/yard.patch | tee -a /tmp/log.txt
           grep -c '^diff --git' /tmp/yard.patch | tee -a /tmp/log.txt
+          if grep -q '^\.github/' /tmp/yard.patch; then echo 'workflow file in patch: refuse' | tee -a /tmp/log.txt; exit 1; fi
 
       - name: apply
         shell: bash
         run: |
           set -o pipefail
-          git apply --whitespace=nowarn -v /tmp/yard.patch 2>&1 | tee -a /tmp/log.txt || {
-            echo 'apply failed, 3way' | tee -a /tmp/log.txt
-            git apply --3way --whitespace=nowarn /tmp/yard.patch 2>&1 | tee -a /tmp/log.txt
-          }
+          git apply --whitespace=nowarn -v /tmp/yard.patch 2>&1 | tail -4 | tee -a /tmp/log.txt
 
       - name: install
         shell: bash
-        run: npm ci 2>&1 | tail -5 | tee -a /tmp/log.txt
+        run: npm ci 2>&1 | tail -3 | tee -a /tmp/log.txt
 
       - name: typecheck
         shell: bash
-        run: npx tsc --noEmit 2>&1 | tail -10 | tee -a /tmp/log.txt
+        run: npx tsc --noEmit 2>&1 | tail -8 | tee -a /tmp/log.txt
 
       - name: tests
         shell: bash
-        run: npm test 2>&1 | tail -10 | tee -a /tmp/log.txt
+        run: npm test 2>&1 | tail -8 | tee -a /tmp/log.txt
 
       - name: commit and push
         shell: bash
@@ -81,7 +80,6 @@ jobs:
           git config user.name rivet
           git config user.email rivet@users.noreply.github.com
           git add -A
-          git commit -m "mind: a short loop, one chat, one plain question; the forming step is gone and the yard is Corbin's" 2>&1 | tail -2 | tee -a /tmp/log.txt
           for i in 1 2 3 4 5; do
             git fetch origin main 2>&1 | tail -1 | tee -a /tmp/log.txt
             git reset --mixed FETCH_HEAD 2>&1 | tail -1 | tee -a /tmp/log.txt
@@ -90,6 +88,7 @@ jobs:
             git push origin HEAD:main 2>&1 | tail -3 | tee -a /tmp/log.txt && { echo PUSHED | tee -a /tmp/log.txt; exit 0; }
             sleep 6
           done
+          echo '::error::the push never went through'
           exit 1
 
       - name: report
