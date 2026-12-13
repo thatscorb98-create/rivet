@@ -1,339 +1,342 @@
-import type { GarmentKey, Need, RepairKey } from '../../shared/types'
-import { WARDROBE } from '../../shared/types'
-import { REPAIRS } from '../../shared/house'
+import type { CreatureState } from '../../shared/types'
+import type { Soul } from '../../shared/soul'
+import { SPOTS, type Spot } from '../../shared/zoo'
+import { SUBJECT_KEYS, SUBJECT_NOTES, type SubjectKey } from '../../shared/subjects'
+import { seenFrom, type YardThing } from '../../shared/yard'
 
 /**
- * The manifest. What exists on the island, and every move Rivet can make.
- * Same idea as Pino's manifest: the mind is told what the world has, and only
- * the moves that are on offer this tick go into the prompt.
+ * The world manifest: what is here, and every move that is really possible.
  *
- * The island now has a house on it: a porch, a kitchen, a workshop and a bunk
- * room, with six things in it that need fixing before the rain comes.
+ * Same idea as Pino's manifest, with one rule that matters: the world decides
+ * what can be done, not the language model. A move whose place, tool or subject
+ * is missing is not offered at all. It goes on the `cannot` list with the reason,
+ * for the log and for the page, and never into the choices.
+ *
+ * The places here are the live yard (`shared/zoo.ts`): easel, desk, board, seat,
+ * house, middle. The manor places live in `manor.ts`, which nothing live uses.
  */
 
-export type PlaceKey =
-  | 'yard'
-  | 'porch'
-  | 'kitchen'
-  | 'workshop'
-  | 'bunk'
-  | 'eastside'
-  | 'lamp'
-  | 'pool'
-  | 'bench'
-  | 'rail'
-  | 'mirror'
+export type YardPlaceKey = 'easel' | 'desk' | 'board' | 'seat' | 'house' | 'middle'
 
-export type Place = {
-  key: PlaceKey
+export type YardPlace = {
+  key: YardPlaceKey
   /** in words, for the model. Never an id. */
   name: string
+  /** what it is for, in one line */
   line: string
-  /** where he stands in the 3D scene */
-  pos: [number, number, number]
-  /** true when the place is inside the house */
-  indoors?: boolean
+  spot: Spot
 }
 
-export const PLACES: Place[] = [
-  {
-    key: 'yard',
-    name: 'the middle of the yard',
-    line: 'open ground in front of the house, worn smooth, where you can stand and turn around',
-    pos: [0.1, 0, 1.75],
-  },
-  {
-    key: 'porch',
-    name: 'the porch',
-    line: 'a plank deck under the front of the house. The front door, the step, the rail',
-    pos: [-0.55, 0, 0.3],
-  },
-  {
-    key: 'kitchen',
-    name: 'the kitchen',
-    line: 'one room of the house: a sink, a shelf, a stove, a window over the sink',
-    pos: [-0.75, 0, -0.6],
-    indoors: true,
-  },
-  {
-    key: 'workshop',
-    name: 'the workshop',
-    line: 'one room of the house: the workbench, the drawer of screws, the tool wall',
-    pos: [0.8, 0, -0.6],
-    indoors: true,
-  },
-  {
-    key: 'bunk',
-    name: 'the bunk room',
-    line: 'the back room of the house: the cot, a chest, a small lamp',
-    pos: [0.1, 0, -1.6],
-    indoors: true,
-  },
-  {
-    key: 'eastside',
-    name: 'the east side of the house',
-    line: 'the outside wall on the sea side, where the downpipe runs',
-    pos: [1.75, 0, -1.15],
-  },
-  {
-    key: 'lamp',
-    name: 'the lamp post',
-    line: 'an iron post with a warm bulb. The only light after dark',
-    pos: [-1.85, 0, 1.1],
-  },
-  {
-    key: 'pool',
-    name: 'the tide pool',
-    line: 'a shallow pool in the rock. It keeps what the sea leaves',
-    pos: [2.0, 0, 1.3],
-  },
-  {
-    key: 'bench',
-    name: 'the bench',
-    line: 'a slab of stone facing the water. Good for doing nothing',
-    pos: [-1.45, 0, 2.35],
-  },
-  {
-    key: 'rail',
-    name: 'the rail at the edge',
-    line: 'a low rail on the cliff edge. The far light shows there at night',
-    pos: [1.3, 0, 2.6],
-  },
-  {
-    key: 'mirror',
-    name: 'the mirror',
-    line: 'a standing mirror, bolted to the rock so the wind cannot take it. Next to it, the wardrobe',
-    pos: [-2.05, 0, 0.35],
-  },
-]
-
-export const placeOf = (key: string): Place => PLACES.find((p) => p.key === key) ?? PLACES[0]
-
-/**
- * A place, read back from words. The model is asked for a place by name, never
- * by key, so its answer is matched here. Null when nothing matches.
- */
-export function resolvePlace(text: string): PlaceKey | null {
-  const raw = text.toLowerCase().trim()
-  if (!raw) return null
-  const bare = raw.replace(/^the /, '').replace(/[.,;:!?]+$/g, '')
-  const exact = PLACES.find((p) => p.key === raw || p.key === bare)
-  if (exact) return exact.key
-  const named = PLACES.find((p) => {
-    const name = p.name.toLowerCase().replace(/^the /, '')
-    return name === bare || name.startsWith(bare) || bare.startsWith(name)
-  })
-  if (named) return named.key
-  const loose = PLACES.find((p) => bare.includes(p.name.toLowerCase().replace(/^the /, '')))
-  return loose ? loose.key : null
-}
-
-export type Act = {
-  key: string
-  /** in words, for memory and the page. No ids. */
-  label: string
-  activity: string
-  description: string
-  at: PlaceKey
-  /** negative means the need is answered */
-  needs?: Partial<Record<Need, number>>
-  energy?: number
-  mood?: number
-  sleeps?: boolean
-  dresses?: boolean
-  /** the repair this move finishes, when it is a house job */
-  repair?: RepairKey
-}
-
-/** One move for each thing that is wrong with the house. */
-const repairActs: Act[] = REPAIRS.map((r) => ({
-  key: r.act,
-  label: r.done,
-  activity: r.activity,
-  description: r.line,
-  at: r.place as PlaceKey,
-  needs: { making: -0.32, curiosity: -0.05 },
-  energy: -0.05,
-  mood: 0.09,
-  repair: r.key,
+export const YARD_PLACES: YardPlace[] = SPOTS.map((spot) => ({
+  key: spot.key as YardPlaceKey,
+  name: spot.label,
+  line:
+    spot.key === 'easel'
+      ? 'an easel with a canvas on it, a tray of crayons under it'
+      : spot.key === 'desk'
+        ? 'a writing desk with paper, a pencil and a small lamp'
+        : spot.key === 'board'
+          ? 'a notice board where you pin a line for the person'
+          : spot.key === 'seat'
+            ? 'a wooden seat facing the water'
+            : spot.key === 'house'
+              ? 'the door of your house, and the step in front of it'
+              : 'open ground in the middle of the yard',
+  spot,
 }))
 
-export const ACTS: Act[] = [
-  {
-    key: 'calm_down',
-    label: 'stopped, and let the temper go',
-    activity: 'sitting still, letting the temper go',
-    description:
-      'Stop what you are doing and sit down. Breathe. Let the thing that went wrong stay wrong for now. Worth it when the day has got on top of you.',
-    at: 'porch',
-    needs: { quiet: -0.34, rest: -0.14 },
-    energy: 0.04,
-    mood: 0.14,
-  },
-  {
-    key: 'rest_lamp',
-    label: 'sat under the lamp and let the battery settle',
-    activity: 'sitting under the lamp',
-    description:
-      'Sit under the lamp post and let the battery settle. The light is warm. Nobody needs anything.',
-    at: 'lamp',
-    needs: { rest: -0.3, quiet: -0.08 },
-    energy: 0.05,
-    mood: 0.02,
-  },
-  {
-    key: 'sleep',
-    label: 'powered down on the cot',
-    activity: 'asleep on the cot in the bunk room',
-    description:
-      'Power down on the cot in the bunk room. Worth it when the charge is low or the light has gone.',
-    at: 'bunk',
-    needs: { rest: -0.5 },
-    energy: 0.2,
-    sleeps: true,
-  },
-  {
-    key: 'look_pool',
-    label: 'knelt at the tide pool and looked at what the water left',
-    activity: 'kneeling at the tide pool',
-    description:
-      'Kneel at the tide pool and look closely at what the water left behind: shells, grit, a bit of green.',
-    at: 'pool',
-    needs: { curiosity: -0.32, quiet: -0.06 },
-    energy: -0.02,
-    mood: 0.05,
-  },
-  {
-    key: 'sit_bench',
-    label: 'sat on the bench and did nothing at all',
-    activity: 'sitting on the bench, facing the water',
-    description: 'Sit on the bench and do nothing. The sea does the talking.',
-    at: 'bench',
-    needs: { quiet: -0.32, company: -0.05 },
-    energy: 0.03,
-    mood: 0.03,
-  },
-  {
-    key: 'watch_rail',
-    label: 'stood at the rail and watched for the far light',
-    activity: 'standing at the rail, watching the water',
-    description:
-      'Stand at the rail and watch the water for the ferry light. Nobody is coming, probably.',
-    at: 'rail',
-    needs: { company: -0.3 },
-    energy: -0.02,
-    mood: 0.04,
-  },
-  {
-    key: 'sit_porch',
-    label: 'sat on the porch step and watched the yard',
-    activity: 'sitting on the porch step',
-    description: 'Sit on the porch step with your hands on your knees and watch the yard.',
-    at: 'porch',
-    needs: { quiet: -0.2, rest: -0.1 },
-    energy: 0.04,
-    mood: 0.03,
-  },
-  {
-    key: 'tinker',
-    label: 'worked at the bench on something that half works',
-    activity: 'working at the bench in the workshop',
-    description:
-      'Work at the bench in the workshop. Screws, wire, a thing that half works. It does not have to be useful.',
-    at: 'workshop',
-    needs: { making: -0.35, curiosity: -0.06 },
-    energy: -0.06,
-    mood: 0.07,
-  },
-  {
-    key: 'tidy',
-    label: 'straightened the stones in the yard',
-    activity: 'straightening the stones in the yard',
-    description: 'Pick up the yard. Straighten the stones. Small order, done properly.',
-    at: 'yard',
-    needs: { making: -0.15, quiet: -0.1 },
-    energy: -0.03,
-    mood: 0.02,
-  },
-  {
-    key: 'dress',
-    label: 'stood at the mirror and chose what to wear',
-    activity: 'standing at the mirror, choosing what to wear',
-    description:
-      'Stand at the mirror and pick one thing from the wardrobe. You decide. You may also choose to wear nothing.',
-    at: 'mirror',
-    needs: { curiosity: -0.08 },
-    energy: -0.02,
-    mood: 0.05,
-    dresses: true,
-  },
-  {
-    key: 'wander',
-    label: 'walked a slow loop of the island',
-    activity: 'walking a slow loop of the island',
-    description: 'Walk a slow loop of the island and see what changed since last time.',
-    at: 'yard',
-    needs: { curiosity: -0.1 },
-    energy: -0.03,
-    mood: 0.02,
-  },
-  {
-    key: 'wait',
-    label: 'stood still',
-    activity: 'standing still',
-    description: 'Stand where you are. Nothing is owed. Let the time pass.',
-    at: 'yard',
-  },
-  {
-    key: 'visit',
-    label: 'walked to a room of his own choosing',
-    activity: 'standing in the room he chose',
-    description:
-      'Walk to one room or place and stay there. Name where you go in "room": the kitchen, the workshop, the bunk room, the porch, the yard, the east side of the house, the lamp post, the tide pool, the bench, the rail at the edge, or the mirror.',
-    at: 'yard',
-    needs: { curiosity: -0.08 },
-    energy: -0.02,
-  },
-  {
-    key: 'make_post',
-    label: 'made a picture and put it in his own feed',
-    activity: 'drawing a picture of where he is',
-    description:
-      'Make a small picture of the room you are in, or of something you fixed, and put it in your own feed where the person can see it. You draw it with real shapes and the colours of the house. Give it a caption in "post", in your own words.',
-    at: 'workshop',
-    needs: { making: -0.3 },
-    energy: -0.04,
-    mood: 0.08,
-  },
-  ...repairActs,
-]
+export const yardPlaceOf = (key: string): YardPlace =>
+  YARD_PLACES.find((p) => p.key === key) ?? YARD_PLACES[YARD_PLACES.length - 1]
 
-export const actOf = (key: string): Act | undefined => ACTS.find((a) => a.key === key)
+export type ActionName = 'walk' | 'paint' | 'look' | 'examine' | 'write' | 'page' | 'pin' | 'ask' | 'sit' | 'think'
 
-const isNight = (hour: number) => hour >= 21 || hour < 6
+export type WorldView = { state: CreatureState; soul: Soul }
 
-/** What the tick knows about the house: which repairs are already done. */
-export type HouseView = { fixed?: Record<string, boolean> }
+/** One move that is on offer this moment, with its real parameters. */
+export type Offer = {
+  name: ActionName
+  /** a few words for the log and the page */
+  label: string
+  /** the line the model reads, parameters included */
+  line: string
+  /** how many seconds of the block it takes */
+  secs: number
+  /** true when it needs a parameter the model must choose */
+  needsParam: boolean
+}
+
+export type Cannot = { name: ActionName; why: string }
+
+export type Offers = { can: Offer[]; cannot: Cannot[] }
+
+const clip = (text: string, words: number): string =>
+  text
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .slice(0, words)
+    .join(' ')
 
 /**
- * What is on offer this tick. Anything not in this list is not in the prompt.
- * A repair is only offered while it is still broken, so a fixed thing is not
- * done twice.
+ * Everything needed to judge what is possible, from what really happened. No
+ * model call, no invention: it reads the state and his soul.
  */
-export function onOffer(state: {
-  energy: number
+export type Facts = {
+  place: YardPlaceKey
+  /** the paintings he made most recently, oldest first */
+  paintedSubjects: string[]
+  /** actions he took in the last few decisions, newest last */
+  recent: string[]
+  /** the newest board line, if any */
+  boardAt: string | null
+  /** texts of requests still open */
+  openAsks: string[]
+  /** texts of requests the person refused in the last week */
+  refusedAsks: string[]
+  /** the last time he asked for anything */
+  askedAt: string | null
+  /** when he last finished a painting */
+  lastPaintAt: string | null
+  painting: { id: string; title: string; subject?: string; note?: { works: string; weak: string; next: string } } | null
+  things: YardThing[]
   hour: number
-  lastAction: string
-  house?: HouseView
-}): Act[] {
-  return ACTS.filter((act) => {
-    if (act.key === state.lastAction) return false
-    if (act.repair && state.house?.fixed?.[act.repair]) return false
-    if (act.sleeps) return state.energy < 0.55 || isNight(state.hour)
-    return true
+  energy: number
+}
+
+const MADE = (state: CreatureState): { kind?: string; subject?: string; title?: string; at?: string; id?: string; note?: unknown }[] =>
+  ((state as unknown as { made?: unknown[] }).made ?? []) as { kind?: string; subject?: string; title?: string; at?: string; id?: string; note?: unknown }[]
+
+export function factsOf({ state }: WorldView): Facts {
+  const made = MADE(state)
+  const paintings = made.filter((m) => m.kind === 'painting')
+  const lastPaint = [...paintings].reverse().find((m) => m.subject)
+  const place = yardPlaceOf(state.place)
+  const recent = (state.decisions ?? []).slice(-4).map((d) => `${d.action}:${d.params?.at ?? d.params?.subject ?? ''}`)
+  const board = (state.board ?? []).slice(-1)[0]
+  const asks = state.requests ?? []
+  const now = Date.now()
+  return {
+    place: place.key,
+    paintedSubjects: paintings
+      .slice(-3)
+      .map((m) => (m.subject ?? m.title ?? '').toLowerCase())
+      .filter(Boolean),
+    recent,
+    boardAt: board?.at ?? null,
+    openAsks: asks.filter((a) => (a.answer ?? 'open') === 'open').map((a) => a.text.toLowerCase()),
+    refusedAsks: asks
+      .filter((a) => a.answer === 'no' && now - Date.parse(a.at) < 7 * 86_400_000)
+      .map((a) => a.text.toLowerCase()),
+    askedAt: [...asks].reverse()[0]?.at ?? null,
+    lastPaintAt: [...paintings].reverse()[0]?.at ?? null,
+    painting: lastPaint
+      ? {
+          id: String(lastPaint.id ?? ''),
+          title: String(lastPaint.title ?? 'a painting'),
+          subject: lastPaint.subject,
+          note: (lastPaint.note as { works: string; weak: string; next: string } | undefined) ?? undefined,
+        }
+      : null,
+    things: seenFrom(place.spot.x, place.spot.z, 9),
+    hour: state.hour,
+    energy: state.energy,
+  }
+}
+
+const within = (mins: number, iso: string | null): boolean =>
+  Boolean(iso) && Date.now() - Date.parse(iso as string) < mins * 60_000
+
+/**
+ * The moves on offer now. Anything that cannot be done is left out of `can`
+ * and explained in `cannot`.
+ */
+export function offersOf(view: WorldView): Offers {
+  const f = factsOf(view)
+  const can: Offer[] = []
+  const cannot: Cannot[] = []
+  const at = (key: YardPlaceKey): boolean => f.place === key
+  const lastThing = (name: string): boolean => f.recent[f.recent.length - 1]?.startsWith(`${name}:`) ?? false
+
+  // walk: anywhere but where he stands
+  const walks = YARD_PLACES.filter((p) => p.key !== f.place)
+  for (const p of walks) {
+    can.push({
+      name: 'walk',
+      label: `walk to ${p.name}`,
+      line: `walk to ${p.name} (${p.line})`,
+      secs: 25,
+      needsParam: true,
+    })
+  }
+  if (!walks.length) cannot.push({ name: 'walk', why: 'there is nowhere else to go' })
+
+  if (at('easel')) {
+    if (lastThing('paint')) cannot.push({ name: 'paint', why: 'you have just put a picture on the canvas' })
+    else if (within(8, f.lastPaintAt))
+      cannot.push({ name: 'paint', why: 'you finished a picture less than eight minutes ago; let this one stand' })
+    else
+      can.push({
+        name: 'paint',
+        label: 'paint a picture',
+        line: `paint one subject on the canvas. Subjects: ${SUBJECT_KEYS.join(', ')}. Say which in "subject" and the moment in "title"`,
+        secs: 60,
+        needsParam: true,
+      })
+    if (!f.painting) cannot.push({ name: 'examine', why: 'there is no finished picture to look at yet' })
+    else if (lastThing('examine')) cannot.push({ name: 'examine', why: 'you have just read the note on it' })
+    else
+      can.push({
+        name: 'examine',
+        label: 'look at his last picture',
+        line: `stand back from "${f.painting.title}" and read what it says to you`,
+        secs: 25,
+        needsParam: false,
+      })
+  } else {
+    cannot.push({ name: 'paint', why: `you are not at the easel, you are at ${yardPlaceOf(f.place).name}` })
+    cannot.push({ name: 'examine', why: 'the picture is on the easel' })
+  }
+
+  if (at('desk')) {
+    can.push({
+      name: 'write',
+      label: 'write in his journal',
+      line: 'write one line in your journal, in "words", 12 to 40 words, only what you saw or did',
+      secs: 40,
+      needsParam: true,
+    })
+    can.push({
+      name: 'page',
+      label: 'make a page of his own',
+      line: 'write a page of your own, "title" in 3 words and "words" of 40 to 90, in your own voice',
+      secs: 60,
+      needsParam: true,
+    })
+  } else {
+    cannot.push({ name: 'write', why: 'the paper and the pencil are at the desk' })
+    cannot.push({ name: 'page', why: 'a page is written at the desk' })
+  }
+
+  if (at('board')) {
+    if (within(10, f.boardAt)) cannot.push({ name: 'pin', why: 'you pinned a line less than ten minutes ago' })
+    else
+      can.push({
+        name: 'pin',
+        label: 'pin a line on the board',
+        line: 'pin one short line for the person on the board, in "words", 20 words or fewer',
+        secs: 25,
+        needsParam: true,
+      })
+  } else cannot.push({ name: 'pin', why: 'the board is on the other side of the yard' })
+
+  const lastAsk = f.askedAt
+  if (within(30, lastAsk)) cannot.push({ name: 'ask', why: 'you asked for something less than half an hour ago' })
+  else
+    can.push({
+      name: 'ask',
+      label: 'ask the person for something',
+      line: 'ask the person for one thing, in "words", 16 words or fewer, and "kind": thing, change or permission',
+      secs: 20,
+      needsParam: true,
+    })
+
+  if (at('seat') || at('house'))
+    can.push({ name: 'sit', label: 'sit down', line: 'sit where you are and stay still for a while', secs: 50, needsParam: false })
+  else cannot.push({ name: 'sit', why: 'there is nothing to sit on here' })
+
+  can.push({
+    name: 'think',
+    label: 'turn a question over',
+    line: 'turn a question over in your head, in "question", 12 words or fewer',
+    secs: 30,
+    needsParam: true,
+  })
+
+  if (f.things.length)
+    can.push({
+      name: 'look',
+      label: 'look closely at something',
+      line: `look closely at one thing near you, in "at": ${f.things
+        .slice(0, 5)
+        .map((t) => t.name)
+        .join(', ')}`,
+      secs: 25,
+      needsParam: true,
+    })
+  else cannot.push({ name: 'look', why: 'nothing is close enough to look at' })
+
+  return { can, cannot }
+}
+
+/** The subjects he could paint now, with the reason for any he should not. */
+export function subjectView(f: Facts): { subject: SubjectKey; note: string; blocked: string | null }[] {
+  return SUBJECT_KEYS.map((subject) => {
+    const blocked = f.paintedSubjects.includes(subject)
+      ? 'you have just painted this one; the picture would be a copy of your own'
+      : null
+    return { subject, note: SUBJECT_NOTES[subject], blocked }
   })
 }
 
-export function garments(): { key: GarmentKey; name: string; line: string }[] {
-  return WARDROBE.map((g) => ({ key: g.key, name: g.name, line: g.line }))
+/** The nearest real thing to a place, by the name the model gave. */
+export function thingNamed(f: Facts, name: string): YardThing | null {
+  const bare = name.toLowerCase().replace(/^the /, '').trim()
+  if (!bare) return null
+  const exact = f.things.find((t) => t.name.toLowerCase().replace(/^the /, '') === bare)
+  if (exact) return exact
+  const loose = f.things.find(
+    (t) => t.name.toLowerCase().includes(bare) || bare.includes(t.name.toLowerCase().replace(/^the /, '')),
+  )
+  return loose ?? null
 }
+
+/** A place, read back from words. Never from an id. */
+export function placeNamed(name: string): YardPlaceKey | null {
+  const bare = name.toLowerCase().replace(/^the /, '').trim()
+  if (!bare) return null
+  const exact = YARD_PLACES.find((p) => p.key === bare || p.name.toLowerCase().replace(/^the /, '') === bare)
+  if (exact) return exact.key
+  if (/easel|canvas|paint/.test(bare)) return 'easel'
+  if (/desk|paper|pencil|write/.test(bare)) return 'desk'
+  if (/board|pin|notice/.test(bare)) return 'board'
+  if (/seat|water|bench|sit/.test(bare)) return 'seat'
+  if (/house|door|step|inside/.test(bare)) return 'house'
+  if (/middle|yard|ground|stand/.test(bare)) return 'middle'
+  return null
+}
+
+export const shortTitle = (text: string): string => clip(text, 8)
+
+/** Where his body should be for an action, and what it does there. */
+export function bodyFor(name: ActionName, place: YardPlaceKey): { anim: string; tool: string; look: string } {
+  if (name === 'walk') return { anim: 'walk', tool: '', look: yardPlaceOf(place).name }
+  if (name === 'paint') return { anim: 'paint', tool: 'a crayon', look: 'the canvas' }
+  if (name === 'examine') return { anim: 'look', tool: '', look: 'the picture' }
+  if (name === 'write' || name === 'page') return { anim: 'write', tool: 'a pencil', look: 'the paper' }
+  if (name === 'pin') return { anim: 'reach', tool: 'a pin', look: 'the board' }
+  if (name === 'sit') return { anim: 'sit', tool: '', look: 'the water' }
+  if (name === 'look') return { anim: 'look', tool: '', look: 'the thing in front of you' }
+  if (name === 'think') return { anim: 'think', tool: '', look: 'nothing in particular' }
+  return { anim: 'stand', tool: '', look: 'the yard' }
+}
+
+/* ---------------------------------------------------------------- legacy --
+ * The manor world of the old one-call loop: porch, kitchen, workshop, bunk,
+ * tide pool and the six house repairs. Nothing live uses it any more (the tick
+ * is a loop now), but the old files still compile against these names, so they
+ * are passed through from `manor.ts` until those files are removed. The live
+ * world is above, under the yard names.
+ */
+export {
+  ACTS,
+  actOf,
+  garments,
+  onOffer,
+  placeOf,
+  PLACES,
+  resolvePlace,
+  type Act,
+  type HouseView,
+  type Place,
+  type PlaceKey,
+} from './manor'
