@@ -3,6 +3,58 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 18:40 UTC (a short loop, one chat, one question)
+
+- `tick: no ten minute wait` One process now runs blocks back to back until its
+  budget (50 minutes) is spent, and `tick.yml` dispatches the next run as it ends,
+  so there is always a worker. `timeout-minutes: 60`, `LOOP_BUDGET_MS: 3000000`.
+  `scripts/tick.ts`, `.github/workflows/tick.yml`.
+- `tick: the stall found` The old tick skipped a run when the last cycle was less
+  than 90 s old ("the last cycle is still fresh"), and the Supabase timer fires
+  every 10 minutes, so after one skip nothing ran and the page said "no worker for
+  14 min". That rule is gone: only a live claim of another worker can stop a
+  block, and the block is written either way.
+- `chat: read before every act` `runBlock` reads the chat before each act, not
+  once a block (`check` on the loop's arguments). A message of Corbin's becomes
+  the very next thing he does. `scripts/mind/loop.ts`, `scripts/tick.ts`.
+- `chat and bulletin are two things` The chat is how Corbin talks to him and
+  where his own question goes: `state.chat`, oldest first, both voices, and
+  `state.ask` for the one open question. The bulletin is only what he chooses to
+  post: only the `pin` act writes `state.board`, nothing else does.
+  `shared/types.ts`, `scripts/signals.ts`, `scripts/mind/act.ts`.
+- `ask: one plain question` The ask is refused unless it is one sentence, ends
+  with a question mark, starts with a question word and is twenty words or less.
+  The model gets one retry for that reason only; then the ask is left for the next
+  block and a real act is taken instead. "ask the person one thing" is no longer a
+  label anywhere: the strip says "writing one question for the person", and a desk
+  note is cut to two sentences and 200 characters.
+  `scripts/mind/act.ts`, `scripts/mind/decide.ts`, `scripts/mind/manifest.ts`.
+- `chat: an empty answer is not an answer` An `answer` row with no words leaves
+  his question open and tells him the answer never came. `scripts/signals.ts`.
+- `strip: only the real act` The strip says what he is really doing and how long
+  ago it happened (`activityAt`); a line cannot read as if it just happened when
+  it did not. `scripts/mind/loop.ts`, `src/enclosure.ts`.
+- `mind: the forming machinery is gone` No traits, skills, interest scores,
+  drives or identity line, and no step that scores an act. What is kept is one
+  plain memory: what he did and whether he liked it. `shared/soul.ts`,
+  `scripts/mind/judge*.ts`, `observe.ts`.
+- `mind: he still judges his own art` After a painting he looks at the real
+  picture, says what is wrong or good, and it is used next time. Unchanged.
+- `thought log: kept, verbatim` One line per act, in his own words, in order, at
+  no extra model call. A line that echoes the shape of the answer (a key and a
+  colon) is not kept: it is not a thought. The old junk in his file was cut out
+  once (400 lines to 380; the bulletin 27 to 7).
+- `world: editing is out` `movething`, `addthing`, `removething`, `paintthing`
+  are gone from his mind, and `state.moved` is gone from his file and from the
+  page. The yard is Corbin's. `shared/types.ts`, `src/yard.ts`.
+- `page: what he is doing, his bulletin, his art, his thoughts` The panel is the
+  strip, its age, the worker line, three small numbers (acts in the block,
+  thoughts, made) and four buttons: chat, bulletin, his thoughts, what he made.
+  The chat is one thread and one input, no yes, no no, no options. Every list is
+  written only when its fingerprint changes. `index.html`, `src/enclosure.ts`,
+  `src/zoo.css`, `src/mind-view.ts`.
+
+
 ## 2026-12-13 18:05 UTC (a head that cannot flip, and a page with three things)
 
 - `body: the head is one rotation, clamped` The head was a child of the body but

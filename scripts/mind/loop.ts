@@ -74,6 +74,8 @@ export type LoopArgs = {
   /** write the state and the soul to disk, so a restart keeps the block */
   checkpoint: () => void
   log: (line: string) => void
+  /** read the chat and apply anything new. Called before every act */
+  check?: () => Promise<void>
 }
 
 const MAX_EVENTS = 40
@@ -175,6 +177,9 @@ export function keepThought(
 ): void {
   const line = text.replace(/\s+/g, ' ').trim()
   if (!line) return
+  // a line that echoes the shape of the answer is not a thought: a key and a
+  // colon in it means the model wrote the form, not his words
+  if (/"[a-z_]+\s*"\s*:/i.test(line) || /\b(words|because|kind|question)"\s*:/i.test(line)) return
   state.thoughtLog = [...(state.thoughtLog ?? []), { at, text: line, from }].slice(-MAX_THOUGHTS)
 }
 
@@ -242,6 +247,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
 
   while (covered < blockSecs) {
     const remaining = blockSecs - covered
+    // The chat is read before every act, not once a block: a message of the
+    // person's becomes the very next thing he does, in seconds.
+    if (args.check) await args.check()
     if (Date.now() - began > args.budgetMs) {
       stopped = 'budget'
       why = `the worker had run for ${Math.round((Date.now() - began) / 1000)} s`
@@ -453,21 +461,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // and the thought itself, in his own words, in the log the next block reads
     keepThought(state, result.timestamp, chosen.think || say)
 
-    // His bulletin: one line of his own, in his own words, every time he does
-    // something, so the person can read where his mind is going. Every line is
-    // kept and the page shows the newest few. A line already on top is not put
-    // up twice.
-    const bulletin = (chosen.think || say || '').replace(/\s+/g, ' ').trim()
-    // A line that echoes the shape of the answer is not a thought. His bulletin
-    // is his own words only, so a line carrying a key and a colon is not put up.
-    const shape = /"[a-z_]+\s*"\s*:/i.test(bulletin) || /\b(words|because|something)"\s*:/i.test(bulletin)
-    if (bulletin && !shape) {
-      const board = state.board ?? []
-      const top = board[board.length - 1]
-      if (!top || top.text.toLowerCase() !== bulletin.toLowerCase()) {
-        state.board = [...board, { at: result.timestamp, text: bulletin.slice(0, 200), read: false }]
-      }
-    }
+    // The bulletin is his own: only the pin act puts a line on it. Nothing here
+    // posts a line for him, so the person reads the thoughts he chose to show.
 
     // the intention: kept, moved on, or dropped for something else
     if (!intention || chosen.intention === 'change') {
@@ -510,6 +505,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     state.decisions = [...(state.decisions ?? []), record].slice(-MAX_DECISIONS)
 
+    state.activity = (chosen.doing || offer.label).replace(/\s+/g, ' ').slice(0, 120)
+    state.activityAt = result.timestamp
     event(state, 'act', `${chosen.doing || offer.label} (${secs} s)`)
     event(state, result.success ? 'result' : 'error', result.message)
     for (const line of result.observations) event(state, 'observe', line)

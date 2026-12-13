@@ -3,12 +3,11 @@
  *  Check 29: an answered question closes, and a question no one answered is let go.
  *  Check 30: the question he asks is open, never a yes or no.
  *  Check 31: a request or a change of direction carries on what he was thinking.
- *  Check 32: his character is one whole short line each, and never twice.
  *  Check 33: a verb is never made out of the name of a thing.
  *  Check 36: only one question waits on him at a time.
  *  Check 37: the same wish is listed once, with its newest state.
  *  Check 38: a title is a whole idea, never a cut that stops on a link word.
- *  Check 39: a trait is a whole clause, never one that stops on a hanging word.
+ *  Check 39: a journal line is his own words, with no made-up verb in it.
  *  Check 40: he can walk to every real place in the yard, not only the props.
  *  Check 41: a lap is one walk of the whole yard, two to four minutes long.
  *  Check 42: a request of the person's is the work, and it is closed when done.
@@ -24,9 +23,9 @@ import { keepThought } from './mind/loop'
 import { closeAsks, dedupeWishes } from './mind/wishes'
 import { applySignals } from './signals'
 import { isOpenQuestion, validate } from './mind/decide'
-import { applyJudgement, oneTrait, type Judgement } from './mind/judge'
-import { tidyIdentity, tidyTitles, tidyWords } from './mind/tidy'
-import { realWords, wholeClause, wholeTitle } from '../shared/words'
+import { applyJudgement, type Judgement } from './mind/judge'
+import { tidyJournal, tidyTitles } from './mind/tidy'
+import { realWords, wholeTitle } from '../shared/words'
 import { uniqueTitle } from '../shared/subjects'
 import { offersOf } from './mind/manifest'
 import { spotOf } from '../shared/zoo'
@@ -89,42 +88,36 @@ export const run = (): void => {
   })
 
   /* 28 - his question, answered in the person's words, becomes his next thought */
-  check(28, 'the person\'s written answer becomes a thought and closes his question', () => {
+  check(28, 'the person\'s written answer goes into the chat and closes his question', () => {
     const s = blank()
-    s.requests = [
-      {
-        id: 'r-1',
-        at: '2026-12-13T08:00:00.000Z',
-        text: 'a taller ladder',
-        question: 'how would you keep the water in the yard',
-        kind: 'thing',
-        answer: 'open',
-        from: 'him',
-      },
-    ]
+    s.ask = { at: '2026-12-13T08:00:00.000Z', text: 'how would you keep the water in the yard?' }
+    s.chat = [{ at: '2026-12-13T08:00:00.000Z', from: 'him', text: s.ask.text, open: true }]
     const heard = applySignals(s, [
       {
         id: 7,
         at: '2026-12-13T09:00:00.000Z',
         kind: 'answer',
-        target: 'r-1',
+        target: '',
         text: 'I would dig a channel and let it run down to the sea',
       },
     ])
-    const ask = s.requests?.[0]
-    if (!ask) return 'the question is gone'
-    if (ask.note !== 'I would dig a channel and let it run down to the sea') return `the note reads "${ask.note}"`
-    if (ask.answer !== 'answered') return `the question is still ${ask.answer}`
-    const last = s.thoughtLog?.[s.thoughtLog.length - 1]
-    if (!last) return 'the answer never became a thought'
-    if (last.text !== 'I would dig a channel and let it run down to the sea') return `the thought reads "${last.text}"`
-    if (last.from !== 'person') return 'the answer is not marked as his words'
-    if (!heard.some((line) => line.includes('in his own words'))) return 'no line was kept for the prompt'
-    if (s.signalsSeenId !== 7) return `the signal row was not marked read (${s.signalsSeenId})`
+    if (s.ask.answer !== 'I would dig a channel and let it run down to the sea') return `the answer reads "${s.ask.answer}"`
+    const mine = (s.chat ?? []).find((c) => c.from === 'him')
+    if (!mine) return 'his question left the chat'
+    if (mine.open) return 'his question is still open after an answer'
+    if (mine.answer !== s.ask.answer) return 'the answer is not on his line'
+    if (!(s.chat ?? []).some((c) => c.from === 'person')) return 'the person\'s words are not in the chat'
+    if (!heard.length) return 'nothing was said to him about it'
+
+    // an empty answer is not an answer: the question stays open and he is told
+    const t = blank()
+    t.ask = { at: '2026-12-13T08:00:00.000Z', text: 'what would you keep if the yard were yours?' }
+    const empty = applySignals(t, [{ id: 8, at: '2026-12-13T09:10:00.000Z', kind: 'answer', target: '', text: '   ' }])
+    if (t.ask.answer) return 'an empty answer closed his question'
+    if (!empty.some((l) => /empty answer/i.test(l))) return `the note reads "${empty.join(' | ')}"`
     return null
   })
 
-  /* 29 - what is answered closes, and a question no one answered is let go */
   check(29, 'an answered question closes and a question no one answered is let go', () => {
     const s = blank()
     const soul = defaultSoul()
@@ -149,7 +142,8 @@ export const run = (): void => {
   check(30, 'the question he asks is open, never a yes or no', () => {
     if (isOpenQuestion('can I have a taller ladder?')) return 'a yes or no question was read as open'
     if (isOpenQuestion('would you keep it')) return 'a yes or no question was read as open'
-    if (!isOpenQuestion('how would you keep the water in the yard')) return 'an open question was refused'
+    if (!isOpenQuestion('how would you keep the water in the yard?')) return 'an open question was refused'
+    if (isOpenQuestion('how would you keep the water in the yard')) return 'a question with no question mark was read as one'
     if (!isOpenQuestion('what would you keep if the yard were yours?')) return 'an open question was refused'
 
     const view = { state: blank(), soul: defaultSoul() }
@@ -157,9 +151,9 @@ export const run = (): void => {
     if (closed.decision) return 'the yes or no question was accepted'
     if (!/yes or no/i.test(closed.why)) return `the reason reads "${closed.why}"`
 
-    const open = validate(answer('how would you keep the water in the yard'), ASK, view)
+    const open = validate(answer('how would you keep the water in the yard?'), ASK, view)
     if (!open.decision) return `the open question was refused: ${open.why}`
-    if (open.decision.params.question !== 'how would you keep the water in the yard')
+    if (open.decision.params.question !== 'how would you keep the water in the yard?')
       return `the question was stored as "${open.decision.params.question}"`
 
     const silent = validate(answer(''), ASK, view)
@@ -187,31 +181,23 @@ export const run = (): void => {
     return null
   })
 
-  /* 34 - one whole short line of character, and never the same one twice */
-  check(34, 'his character is stored as whole short lines, never cut or repeated', () => {
-    const s = blank()
+  /* 34 - no character is built: the judgement writes one plain memory line */
+  check(34, 'a judgement writes a plain memory line and builds no character', () => {
+    const a = blank()
     const soul = defaultSoul()
-    soul.identity.traits = []
-    soul.identity.opinions = []
-    soul.identity.habits = []
-    soul.identity.goodAt = []
-    soul.identity.badAt = []
-    const long = 'quiet and stubborn about small things, and bad at starting when the work is already begun'
     const j = {
-      identity: {
-        add: [
-          { list: 'traits', text: long },
-          { list: 'traits', text: 'quiet and stubborn about small things' },
-        ],
-      },
+      made: 'painted the reeds at the pond',
+      liked: 'yes',
+      verdict: 'good',
     } as unknown as Judgement
-    applyJudgement(s, soul, j, new Date('2026-12-13T12:00:00.000Z'), null)
-    const traits = soul.identity.traits
-    if (traits.length !== 1) return `${traits.length} traits for one thing`
-    const line = traits[0]
-    if (line.length > 60) return `the line is ${line.length} characters`
-    if (!long.includes(line)) return `the line was cut through a word: "${line}"`
-    if (line.includes(',')) return `the line carries a second clause: "${line}"`
+    applyJudgement(a, soul, j, new Date('2026-12-13T12:00:00.000Z'), null)
+    const line = soul.memory.log[soul.memory.log.length - 1]
+    if (!line) return 'no memory line was written'
+    if (!line.did.includes('painted the reeds')) return `the line reads "${line.did}"`
+    if (line.liked !== true) return `liked reads ${line.liked}`
+    const held = soul as unknown as Record<string, unknown>
+    for (const gone of ['identity', 'interests', 'drives', 'skills', 'next'])
+      if (gone in held) return `the soul still carries ${gone}`
     return null
   })
 
@@ -222,11 +208,11 @@ export const run = (): void => {
     for (const real of ['sitting by the pond', 'watering the pot', 'thinking at the easel', 'looking at the sky']) {
       if (realWords(real) !== real) return `a real word was changed: "${realWords(real)}"`
     }
-    const soul = defaultSoul()
-    soul.memory.ongoing = 'ponding on what the pond means to me'
-    tidyWords(soul)
-    if (soul.memory.ongoing !== 'thinking on what the pond means to me')
-      return `his memory still reads "${soul.memory.ongoing}"`
+    const state = blank()
+    state.journal = [{ at: '2026-12-13T12:00:00.000Z', day: 3, block: 'paint', text: 'ponding on what the pond means to me' }]
+    tidyJournal(state)
+    if (state.journal[0].text !== 'thinking on what the pond means to me')
+      return `his journal still reads "${state.journal[0].text}"`
     return null
   })
 
@@ -282,27 +268,16 @@ export const run = (): void => {
     return null
   })
 
-  /* 39 - a trait is a whole clause */
-  check(39, 'a trait is a whole clause, never one that stops on "never"', () => {
-    const one = oneTrait('circles yard locations when pond question pulls, never')
-    if (one !== 'circles yard locations when pond question pulls') return `the trait reads "${one}"`
-    const long = oneTrait('quiet and stubborn about small things, and bad at starting when the work is begun')
-    if (long !== 'quiet and stubborn about small things') return `the long trait reads "${long}"`
-    if (wholeClause('still circling the yard when the pond question pulls') !== 'still circling the yard when the pond question pulls')
-      return 'a whole clause was changed'
-    const longer = wholeClause('circles yard instead of approaching house door when pond question pulls, never reaching the garden bed')
-    if (longer !== 'circles yard instead of approaching house door when pond question pulls')
-      return `a clause longer than the limit was cut: "${longer}"`
-    // a stored line cut one word into its own "when" clause is put back whole
-    const stored = wholeClause('circles yard instead of approaching house door when pond')
-    if (stored !== 'circles yard instead of approaching house door') return `the stored trait reads "${stored}"`
-    if (wholeClause('feet freeze at seat when pond question pulls') !== 'feet freeze at seat when pond question pulls')
-      return 'a whole clause was shortened'
-    const soul = defaultSoul()
-    soul.identity.traits = ['circles yard locations when pond question pulls, never']
-    tidyIdentity(soul)
-    if (soul.identity.traits[0] !== 'circles yard locations when pond question pulls')
-      return `the stored trait reads "${soul.identity.traits[0]}"`
+  /* 39 - a journal line is his own words, with a made-up verb put back */
+  check(39, 'a journal line has no made-up verb in it, and keeps its words', () => {
+    const a = blank()
+    a.journal = [{ at: '2026-12-13T12:00:00.000Z', day: 3, block: 'paint', text: 'ponding on what the pond means to me' }]
+    tidyJournal(a)
+    if (a.journal[0].text !== 'thinking on what the pond means to me') return `the line reads "${a.journal[0].text}"`
+    const b = blank()
+    b.journal = [{ at: '2026-12-13T12:00:00.000Z', day: 3, block: 'paint', text: 'sitting by the pond, watching the light go' }]
+    tidyJournal(b)
+    if (b.journal[0].text !== 'sitting by the pond, watching the light go') return 'a real line was changed'
     return null
   })
 
@@ -471,7 +446,7 @@ export const run = (): void => {
     const offers = offersOf({ state: s, soul })
     if (offers.can[0].name === 'walk') return 'the thing he has done six times is still first'
     const seen = new Set(offers.can.map((o) => o.name))
-    for (const name of ['lap', 'follow', 'arrange'] as const) if (!seen.has(name)) return `${name} is not on offer`
+    for (const name of ['lap', 'look', 'paint'] as const) if (!seen.has(name)) return `${name} is not on offer`
     return null
   })
 

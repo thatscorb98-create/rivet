@@ -5,7 +5,7 @@ import { makeRig, type CamMode } from './camera'
 import { makeWalker, standAt } from './paths'
 import { buildYard } from './yard'
 import { WARDROBE } from '../shared/types'
-import type { CreatureState, Feeling } from '../shared/types'
+import type { CreatureState } from '../shared/types'
 import { spotOf, type Made, type Spot } from '../shared/zoo'
 import { sendSignal } from './signals'
 import { BUILDS } from '../shared/mind'
@@ -79,8 +79,6 @@ const madeList = (s: Live | null): Made[] => (s?.made ?? []).slice(-40)
 const newest = (s: Live | null, kind: Made['kind']): Made | undefined =>
   [...madeList(s)].reverse().find((m) => m.kind === kind)
 
-
-const feels: Feeling[] = ['fullness', 'energy', 'wonder', 'joy', 'calm']
 const ago = (iso?: string | null): string => {
   if (!iso) return 'no line yet'
   const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000))
@@ -251,15 +249,6 @@ export async function startEnclosure(): Promise<void> {
     const node = document.getElementById(id)
     if (node && node.textContent !== text) node.textContent = text
   }
-  const list = (id: string, items: string[]) => {
-    const node = document.getElementById(id)
-    if (!node) return
-    const html = items.map((t) => `<li>${String(t).replace(/</g, '&lt;')}</li>`).join('')
-    if (node.dataset.sig !== html) {
-      node.dataset.sig = html
-      node.innerHTML = html || '<li class="none">nothing yet</li>'
-    }
-  }
 
   // ---- one painting, full screen -----------------------------------------
 
@@ -327,8 +316,9 @@ export async function startEnclosure(): Promise<void> {
     document.body.classList.toggle('showing', open)
   }
   for (const b of [
+    ['chatBtn', 'chatSheet'],
     ['boardBtn', 'boardSheet'],
-    ['reqBtn', 'reqSheet'],
+    ['thoughtBtn', 'thoughtSheet'],
     ['moreBtn', 'moreSheet'],
   ]) {
     document.getElementById(b[0])?.addEventListener('click', () => openSheet(b[1], true))
@@ -347,12 +337,10 @@ export async function startEnclosure(): Promise<void> {
     paintDom()
   })
 
-  const asked = new Set<string>()
-
   function boardDom(s: Live) {
     const list = document.getElementById('boardList')
     if (!list) return
-    const lines = [...(s.board ?? [])].slice(-6).reverse()
+    const lines = [...(s.board ?? [])].filter((l) => !noise(l.text)).slice(-6).reverse()
     const sig = lines.map((l) => `${l.at}:${l.read ? 1 : 0}`).join('|')
     if (list.dataset.sig === sig) return
     list.dataset.sig = sig
@@ -379,102 +367,64 @@ export async function startEnclosure(): Promise<void> {
     }
   }
 
-  function requestsDom(s: Live) {
-    const list = document.getElementById('reqList')
-    const count = document.getElementById('reqCount')
-    // one line per set of words, newest state first: he asked for the same pot
-    // twice and the sheet showed it twice
-    const flat = (t = ''): string =>
-      t
-        .toLowerCase()
-        .replace(/[^a-z0-9 ]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-    const seen = new Set<string>()
-    const all = [...(s.requests ?? [])]
-      .reverse()
-      .filter((r) => {
-        const key = flat(r.text)
-        if (!key) return true
-        if (seen.has(key)) return false
-        seen.add(key)
-        return true
-      })
-    const openOnes = all.filter((r) => (r.answer ?? 'open') === 'open')
-    if (count) count.textContent = String(openOnes.length)
+  /**
+   * The chat: how Corbin talks to him, and where his own question goes.
+   *
+   * One thread, oldest first, both voices. His question waits at the bottom until
+   * it is answered in Corbin's own words. No yes, no no, no options: one ask, one
+   * answer.
+   */
+  function chatDom(s: Live) {
+    const list = document.getElementById('chatList')
+    const count = document.getElementById('chatCount')
+    const chat = s.chat ?? []
+    const open = s.ask && !s.ask.answer ? s.ask : null
+    if (count) {
+      const text = open ? '1' : '0'
+      if (count.textContent !== text) count.textContent = text
+    }
     if (!list) return
-    const replyOf = (r: { reply?: string }) => (typeof r.reply === 'string' ? r.reply : '')
-    const sig = all
-      .map((r) => `${r.id}:${r.answer ?? 'open'}:${r.did ?? ''}:${r.said ?? ''}:${replyOf(r as { reply?: string })}`)
+    const sig = chat
+      .slice(-16)
+      .map((c) => `${c.at}:${c.from}:${c.open ? 1 : 0}:${c.answer ?? ''}`)
       .join('|')
     if (list.dataset.sig === sig) return
     list.dataset.sig = sig
     const esc = (v = '') => String(v).replace(/</g, '&lt;')
-    if (!all.length) {
-      list.innerHTML = '<li class="none">nothing asked yet</li>'
+    if (!chat.length) {
+      list.innerHTML = '<li class="none">nothing said yet</li>'
       return
     }
-    list.innerHTML = all
-      .slice(0, 20)
-      .map((r) => {
-        const answer = r.answer ?? 'open'
-        const reply = replyOf(r as { reply?: string })
-        // a job the person asked for: the page says what he did about it, when,
-        // and what he said. The person asked, and the yard answered.
-        const word =
-          answer === 'done'
-            ? `he did it${r.doneAt ? ` · ${ago(r.doneAt)}` : ''}${r.did ? ` · ${esc(r.did)}` : ''}${
-                r.said ? ` · "${esc(r.said)}"` : ''
-              }`
-            : answer === 'couldnot'
-              ? `he could not do it${r.said ? ` · "${esc(r.said)}"` : ''}${r.did ? ` · ${esc(r.did)}` : ''}`
-              : (r.from ?? 'him') === 'person' && answer === 'open'
-                ? 'waiting on him · the next block does it'
-                : answer === 'yes'
-                  ? 'you said yes'
-                  : answer === 'no'
-                    ? 'you said no'
-                    : reply
-                      ? `you said: ${esc(reply)}`
-                      : answer === 'expired'
-                        ? 'no answer came, and he let it go'
-                        : answer === 'closed'
-                          ? esc(r.note || 'he asked something else')
-                          : 'waiting on you'
-        const buttons =
-          answer === 'open'
-            ? `<span class="ans"><button type="button" data-yes="${esc(r.id)}">yes</button><button type="button" data-no="${esc(r.id)}">no</button></span><form class="answer" data-id="${esc(r.id)}"><input type="text" maxlength="200" placeholder="or answer in your own words" aria-label="answer in your own words" /><button type="submit">send</button></form>`
-            : ''
-        return `<li class="req ${answer}${r.dire ? ' dire' : ''}"><span class="what">${esc(r.text)}</span><em>${word}${r.dire ? ' · he says it is dire' : ''}</em>${buttons}</li>`
+    list.innerHTML = chat
+      .slice(-16)
+      .map((c) => {
+        const who = c.from === 'person' ? 'you' : 'Rivet'
+        const state = c.from === 'him' && c.open ? '<em>waiting on you</em>' : c.answer ? `<em>you said: ${esc(c.answer)}</em>` : ''
+        return `<li class="say ${c.from}"><span class="who">${who}</span><span class="what">${esc(c.text)}</span>${state}</li>`
       })
       .join('')
-    for (const b of Array.from(list.querySelectorAll('[data-yes],[data-no]'))) {
-      b.addEventListener('click', async () => {
-        const el = b as HTMLElement
-        const id = el.dataset.yes ?? el.dataset.no ?? ''
-        const kind = el.dataset.yes ? 'approve' : 'deny'
-        if (!id || asked.has(id)) return
-        asked.add(id)
-        el.parentElement?.replaceChildren(document.createTextNode(kind === 'approve' ? 'sending yes' : 'sending no'))
-        await sendSignal(kind, id)
-      })
-    }
-    // his question can be answered in your own words, not only yes or no
-    for (const form of Array.from(list.querySelectorAll('form.answer'))) {
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault()
-        const f = form as HTMLFormElement
-        const id = f.dataset.id ?? ''
-        const input = f.querySelector('input') as HTMLInputElement | null
-        const words = (input?.value ?? '').trim()
-        if (!id || !words || asked.has(id)) return
-        asked.add(id)
-        if (input) input.value = ''
-        const em = f.parentElement?.querySelector('em')
-        if (em) em.textContent = 'your words are on their way to him'
-        await sendSignal('answer', id, words.slice(0, 200))
-      })
-    }
+  }
+
+  /**
+   * His thought log: every thought he had, in order, exactly as he wrote it, one
+   * line per act. The page reads it newest first. Nothing is rewritten.
+   */
+  function thoughtDom(s: Live) {
+    const list = document.getElementById('thoughtList')
+    if (!list) return
+    const lines = (s.thoughtLog ?? []).filter((t) => !noise(t.text)).slice(-40).reverse()
+    const sig = lines.map((t) => t.at).join('|')
+    if (list.dataset.sig === sig) return
+    list.dataset.sig = sig
+    const esc = (v = '') => String(v).replace(/</g, '&lt;')
+    list.innerHTML = lines.length
+      ? lines
+          .map(
+            (t) =>
+              `<li class="mind ${t.from === 'person' ? 'person' : ''}"><span>${esc(t.text)}</span><em>${ago(t.at)}</em></li>`,
+          )
+          .join('')
+      : '<li class="none">no thought yet</li>'
   }
 
   document.getElementById('askForm')?.addEventListener('submit', async (e) => {
@@ -484,11 +434,11 @@ export async function startEnclosure(): Promise<void> {
     if (!words) return
     if (input) input.value = ''
     await sendSignal('ask', '', words.slice(0, 200))
-    const list = document.getElementById('reqList')
+    const list = document.getElementById('chatList')
     if (list) {
       list.insertAdjacentHTML(
-        'afterbegin',
-        `<li class="req open"><span class="what">${words.replace(/</g, '&lt;')}</span><em>from you, on its way to him</em></li>`,
+        'beforeend',
+        `<li class="say person"><span class="who">you</span><span class="what">${words.replace(/</g, '&lt;')}</span><em>on its way to him</em></li>`,
       )
     }
   })
@@ -523,9 +473,10 @@ export async function startEnclosure(): Promise<void> {
     set('when', `day ${day} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`)
     const now = actNow(Date.now())
     set('where', now.spot.label)
-    set('thoughtText', s.thought || 'nothing said yet')
-    set('thoughtAge', ago(s.thoughtAt))
+    // the strip says only what he is really doing, and how long ago it really
+    // happened, so a stale line cannot read as if it just happened
     set('line', `Rivet is at ${now.spot.label}, ${now.act?.do || s.activity || 'looking around'}`)
+    set('lineAge', s.activityAt ? ago(s.activityAt) : ago(s.lastTick))
   }
 
   /**
@@ -537,132 +488,17 @@ export async function startEnclosure(): Promise<void> {
   function paintDom() {
     const s = state
     if (!s) return
-    const now = actNow(Date.now())
     paintClock()
-    set('blockGoal', s.plan?.goal || 'between things')
-    const end = s.plan ? Date.parse(s.plan.endsAt) : 0
-    const secs = end ? Math.max(0, Math.round((end - Date.now()) / 1000)) : 0
-    set('blockLeft', end && secs > 0 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} left` : 'time is up')
-
-    for (const key of feels) {
-      const host = document.querySelector(`[data-feel="${key}"]`)
-      if (!host) continue
-      const raw = s.feelings?.[key] ?? (key === 'energy' ? s.energy : key === 'calm' ? s.mood : 0.5)
-      const bar = host.querySelector('.bar') as HTMLElement | null
-      const num = host.querySelector('.num') as HTMLElement | null
-      if (bar) bar.style.width = `${Math.round(Math.max(0, Math.min(1, raw)) * 100)}%`
-      if (num) num.textContent = String(Math.round(Math.max(0, Math.min(1, raw)) * 100))
-    }
-
-    const acts = document.getElementById('blockActs')
-    if (acts) {
-      const html = (s.plan?.acts ?? [])
-        .map((a, i) => `<li${i === now.index ? ' class="on"' : ''}><span>${spotOf(a.at).label.replace(/^the /, '')}</span>${a.do.replace(/</g, '&lt;')}</li>`)
-        .join('')
-      if (acts.dataset.sig !== html) {
-        acts.dataset.sig = html
-        acts.innerHTML = html || '<li><span>yard</span>nothing planned yet</li>'
-      }
-    }
-
-    // the observer view: what he is doing, and what is going on inside
-    const soul = s.soul
-    set('obDoing', now.act ? `${now.act.do} (${now.spot.label})` : s.activity || 'looking around')
-    const interest = (soul?.interests ?? []).filter((i) => i.heat > 0.2).sort((a, b) => b.heat - a.heat)
-    set('obInterest', interest.length ? interest.slice(0, 3).map((i) => i.q).join(' · ') : 'no question yet')
-    set('obDiscovered', (soul?.art?.noticed ?? []).slice(-3).reverse().join(' · ') || 'nothing noticed yet')
-    const drives = soul?.drives ?? {}
-    set(
-      'obThinking',
-      s.thought || (drives.curiosity ? `curiosity ${Math.round(drives.curiosity * 100)}` : 'quiet'),
-    )
-    const id = soul?.identity
-    // each line is one whole short thing. A line longer than this is a broken
-    // one from before the rule, and a line already said is not said again.
-    const plain = (list?: string[]): string[] => {
-      const kept: string[] = []
-      for (const raw of list ?? []) {
-        const line = (raw ?? '').replace(/\s+/g, ' ').trim()
-        if (!line || line.length > 70) continue
-        const low = line.toLowerCase()
-        if (kept.some((had) => had.toLowerCase() === low || had.toLowerCase().includes(low))) continue
-        if (/\b[a-z]$/.test(line)) continue
-        kept.push(line)
-      }
-      return kept
-    }
-    const about: string[] = []
-    for (const line of [
-      ...plain(id?.traits).slice(0, 3),
-      ...plain(id?.goodAt).slice(0, 1).map((g) => `good at ${g}`),
-      ...plain(id?.badAt).slice(0, 1).map((b) => `still bad at ${b}`),
-    ]) {
-      const low = line.toLowerCase()
-      if (about.some((had) => had.toLowerCase().includes(low))) continue
-      about.push(line)
-    }
-    set('obPersonality', about.length ? about.join(' · ') : 'still forming')
-    list('obJournal', (s.journal ?? []).slice(-3).reverse().map((j) => `${j.block}: ${j.text}`))
-    list('obMemory', (soul?.memory?.kept ?? []).slice(-4).reverse().map((m) => m.text))
-    set('obNext', soul?.next || (interest[0]?.q ?? 'he has not said'))
-    set('obOngoing', soul?.memory?.ongoing || 'nothing in the middle')
-    const runs = soul?.runs
-    set(
-      'obRuns',
-      runs
-        ? `${runs.cycles ?? 0} cycles · ${runs.failures ?? 0} failures · ${(runs.tokensIn ?? 0) + (runs.tokensOut ?? 0)} tokens`
-        : 'no runs yet',
-    )
-
-    // what he is on for days, how deep he chose to think, and the day itself
-    const obs = (s.obsessions ?? []).filter((o) => Date.parse(o.until) > Date.now())
-    set('obObsession', obs.length ? obs.map((o) => `${o.what} (until ${o.until.slice(0, 10)})`).join(' · ') : 'nothing yet')
-    const limit = s.thoughtLimit ?? 'normal'
-    set(
-      'obDepth',
-      limit === 'short'
-        ? 'short · few decisions, each one lasts'
-        : limit === 'deep'
-          ? 'deep · more decisions, shorter steps'
-          : 'ordinary · a decision every half minute',
-    )
-    const low = s.lowDay && s.lowDay.day === s.day ? s.lowDay : null
-    set('obToday', low ? `a low one · ${low.note}` : 'steady')
-
-    const wishList = document.getElementById('obWishes')
-    if (wishList) {
-      const wishes = [...(s.wishes ?? [])].reverse().slice(0, 4)
-      const esc = (v = '') => String(v).replace(/</g, '&lt;')
-      const word = (w: WishLine): string => {
-        const spec = w.build ? BUILDS.find((b) => b.key === w.build) : null
-        if (w.status === 'built' && w.pot) {
-          const grown = Math.round(Math.max(0, Math.min(1, w.pot.growth ?? 0)) * 100)
-          return w.pot.dead
-            ? 'built · the plant in it died'
-            : `built · ${w.pot.seed ? `"${w.pot.seed}" ` : ''}grown ${grown} of 100${w.pot.waterings ? ` · watered ${w.pot.waterings}` : ''}`
-        }
-        if (w.status === 'built') return spec ? `built · use it at ${spec.place}${w.uses ? ` · ${w.uses} times` : ''}` : 'built'
-        if (w.status === 'approved') return 'he said yes · built next block'
-        if (w.status === 'wished') return 'waiting on him'
-        return 'wished'
-      }
-      const html = wishes.length
-        ? wishes
-            .map(
-              (w) =>
-                `<li class="wish ${esc(w.status ?? 'wished')}"><span>${esc(w.text)}</span><em>${esc(word(w))}</em></li>`,
-            )
-            .join('')
-        : '<li class="none">nothing yet</li>'
-      if (wishList.dataset.sig !== html) {
-        wishList.dataset.sig = html
-        wishList.innerHTML = html
-      }
-    }
-
+    // the few small numbers. They are written only when the value changes, and
+    // they cost no frame: nothing here runs in the draw loop
+    const acts = (s.plan?.acts ?? []).length
+    set('numActs', String(acts))
+    set('numThoughts', String((s.thoughtLog ?? []).length))
+    set('numMade', String((s.made ?? []).length))
     galleryOf(s)
     boardDom(s)
-    requestsDom(s)
+    chatDom(s)
+    thoughtDom(s)
     yard.setHour(liveHour)
   }
 
@@ -684,7 +520,6 @@ export async function startEnclosure(): Promise<void> {
     yard.setPicture(newest(next, 'painting'))
     yard.setThought(newest(next, 'thought'))
     syncBuilt(next.wishes)
-    yard.setMoved(next.moved)
     paintDom()
     if (inside) paintInside()
   }
@@ -754,6 +589,16 @@ export async function startEnclosure(): Promise<void> {
   const insideName = document.getElementById('insideName')
   const insideVals = document.getElementById('insideVals')
   const esc = (v: string): string => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+
+  /** True for a line that is not his own words: an instruction of the old mind,
+   *  or the shape of an answer written out (a key and a colon). Kept out of both
+   *  lists, so the old junk in his file is not shown to him either. */
+  const noise = (text?: string): boolean => {
+    const t = (text ?? '').trim()
+    if (!t) return true
+    if (/"[a-z_]+\s*"\s*:/i.test(t)) return true
+    return /\b(ask the person|move something in the yard|put it back|take it away|paint a thing)\b/i.test(t)
+  }
 
   /** 0 to 1 in his file, a whole number on the page. */
   const outOf100 = (n: unknown): string =>

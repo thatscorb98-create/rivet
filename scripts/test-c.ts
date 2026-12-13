@@ -65,7 +65,7 @@ export const run = (): void => {
       state: a,
       soul: s,
       action: 'ask',
-      params: { words: 'a second blue crayon', kind: 'thing' },
+      params: { words: 'a second blue crayon', question: 'what would you keep if the yard were yours?' },
       now,
       madeDir: join(root, 'made'),
       secs: 20,
@@ -75,7 +75,9 @@ export const run = (): void => {
     if (!facts.painting) return 'the last painting is not in the facts'
     if (!(a.journal ?? []).length) return 'the journal is empty'
     if (!(a.board ?? []).length) return 'the board is empty'
-    if (!(a.requests ?? []).length) return 'the request list is empty'
+    if (!a.ask) return 'his question is not in his file'
+    if (!a.ask.text.endsWith('?')) return `his question is not a question: "${a.ask.text}"`
+    if (!(a.chat ?? []).some((c) => c.from === 'him')) return 'his question is not in the chat'
     if (!made(a).some((m) => m.href)) return 'the page has no path in the site'
     if (yardPlaceOf(a.place).key !== 'board') return 'the place is not the one he walked to'
     return null

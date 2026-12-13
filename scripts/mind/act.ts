@@ -5,17 +5,7 @@ import type { Soul } from '../../shared/soul'
 import { compose, figureKey, uniqueTitle, SUBJECT_KEYS } from '../../shared/subjects'
 import { shortLine } from '../../shared/words'
 import { spotOf, type Made, type SpotKey } from '../../shared/zoo'
-import {
-  thingNamed as thingInYard,
-  movableNamed,
-  addableNamed,
-  colorNamed,
-  removableNamed,
-  removableThings,
-  STAND_PLACES,
-  ADDABLE,
-  PAINT_COLORS,
-} from '../../shared/yard'
+import { thingNamed as thingInYard } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
 import { pageHtml, slugOf } from './brief'
 import {
@@ -40,7 +30,11 @@ import {
   type BuildSpec,
   type WishLive,
 } from '../../shared/mind'
-import { newWish } from './wishes'
+/** His one open question, and the chat thread, as the page and the person read them. */
+type AskRecord = { at: string; text: string; answer?: string; answeredAt?: string }
+type ChatRecord = { at: string; from: 'person' | 'him'; text: string; open?: boolean; answer?: string; answeredAt?: string }
+const askOf = (state: CreatureState): AskRecord | null =>
+  (state as unknown as { ask?: AskRecord | null }).ask ?? null
 
 /**
  * The world's answer.
@@ -65,7 +59,6 @@ export type ActArgs = {
 }
 
 const round3 = (n: number): number => Math.round(n * 1000) / 1000
-const round2 = (n: number): number => Math.round(n * 100) / 100
 
 /**
  * A true line about what he just did, and never the same words twice running.
@@ -85,12 +78,36 @@ export function lineFor(state: CreatureState, variants: string[]): string {
   return pick
 }
 
-/** The next spot a new thing stands on, so two additions never share a place. */
-const standSpot = (state: CreatureState, x: number, z: number): { x: number; z: number } => {
-  const n = (state.moved ?? []).filter((m) => m.kind === 'add').length
-  const ang = n * 2.399 + 0.6
-  const r = 0.9 + (n % 3) * 0.4
-  return { x: round2(x + Math.cos(ang) * r), z: round2(z + Math.sin(ang) * r) }
+/**
+ * At most two short sentences, cut at a word, so a note never becomes a
+ * paragraph. Used for anything of his that the person reads on the page.
+ */
+export function twoSentences(text: string, max = 200): string {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  if (!clean) return ''
+  const parts = clean.split(/(?<=[.!?])\s+/).filter(Boolean)
+  const kept = parts.slice(0, 2).join(' ').trim()
+  if (kept.length <= max) return kept
+  const cut = kept.slice(0, max)
+  const space = cut.lastIndexOf(' ')
+  return `${(space > 40 ? cut.slice(0, space) : cut).replace(/[\s,;:]+$/, '')}`
+}
+
+/**
+ * One plain question, in his own words: one sentence, a question mark at the
+ * end, twenty words at most. Anything else is refused, because a line that is
+ * not a question is not something the person can answer.
+ */
+export function isAskQuestion(text: string): boolean {
+  const line = text.replace(/^["'“”\s]+/, '').trim()
+  if (!line.endsWith('?')) return false
+  if (line.split(/\s+/).filter(Boolean).length > 20) return false
+  // a full stop or a question mark in the middle means more than one sentence
+  if (/[.!?]\s+\S/.test(line.slice(0, -1))) return false
+  if ((line.match(/\?/g) ?? []).length > 1) return false
+  if (/^(can|could|would|will|do|does|did|is|are|was|were|am|should|shall|may|might|have|has)\b/i.test(line))
+    return false
+  return /^(how|what|why|where|which|who|when)\b/i.test(line)
 }
 const clamp01 = (n: number): number => Math.max(0, Math.min(1, round3(n)))
 const lightWords = (hour: number): string =>
@@ -253,136 +270,6 @@ export function perform(args: ActArgs): ActionResult {
     )
   }
 
-  if (name === 'arrange') {
-    const thing = movableNamed(String(params.what ?? ''))
-    if (!thing)
-      return no(
-        `There is nothing you can move called "${params.what ?? 'that'}". You can move ${[...new Set(['the loose stones', 'the watering can', 'the stack of boards', 'the clay pot', 'the wheelbarrow', 'the old bench'])].join(', ')}.`,
-      )
-    const key = placeNamed(String(params.to ?? ''))
-    if (!key) return no(`"${params.to ?? 'that place'}" is not a place in the yard.`)
-    const spot = yardPlaceOf(key).spot
-    // it goes beside the place, not on top of his own feet
-    const x = Math.round((spot.x + 0.9) * 100) / 100
-    const z = Math.round((spot.z + 0.7) * 100) / 100
-    state.moved = [
-      // an older move of this same thing is replaced; his additions, removals
-      // and paint stay in the list, because the page still needs them
-      ...(state.moved ?? []).filter((m) => (m.kind ?? 'move') !== 'move' || m.what !== thing.name),
-      { at, what: thing.name, x, z, place: key, kind: 'move' as const },
-    ].slice(-60)
-    state.activity = `moving ${thing.name} to ${labelOf(key)}`
-    drift(state, { curiosity: -0.04, making: -0.05, rest: 0.02 }, -0.006)
-    return ok(
-      lineFor(state, [
-        `You picked up ${thing.name} and put it down by ${labelOf(key)}. It is not where it was.`,
-        `${thing.name} is in your hands and then on the ground by ${labelOf(key)}. The old place is empty.`,
-        `You carried ${thing.name} across the grass and set it by ${labelOf(key)}.`,
-      ]),
-      { moved: thing.name, to: key, kind: 'move' },
-      [`${thing.name} now stands by ${labelOf(key)}; the page draws it there.`],
-    )
-  }
-
-  if (name === 'addthing') {
-    // a small thing he makes with his own hands and stands where he is
-    const spec = addableNamed(String(params.what ?? ''))
-    if (!spec)
-      return no(
-        `You have nothing in mind to make called "${params.what ?? 'that'}". You can make ${ADDABLE.map(
-          (a) => a.name,
-        ).join(', ')}.`,
-      )
-    if (!(STAND_PLACES as readonly string[]).includes(place))
-      return no(`There is no bare ground for a thing to stand on at ${yardPlaceOf(place).name}.`)
-    const here = yardPlaceOf(place).spot
-    const spot = standSpot(state, here.x, here.z)
-    state.moved = [
-      ...(state.moved ?? []),
-      { at, what: spec.name, x: spot.x, z: spot.z, place, kind: 'add' as const },
-    ].slice(-60)
-    state.activity = `making ${spec.name} and standing it at ${labelOf(place)}`
-    state.discoveries = [...(state.discoveries ?? []), { at, text: `${spec.name} — ${spec.note}.`, place }].slice(-20)
-    drift(state, { making: -0.09, curiosity: -0.03, quiet: -0.02 }, -0.006)
-    state.mood = clamp01(state.mood + 0.02)
-    return ok(
-      lineFor(state, [
-        `You made ${spec.name} and stood it at ${labelOf(place)}. It is in the yard now, where it was not before.`,
-        `${spec.name} is in your hands, then on the ground at ${labelOf(place)}. ${spec.note.charAt(0).toUpperCase()}${spec.note.slice(1)}.`,
-        `You put ${spec.name} down at ${labelOf(place)} and stood back to see it. It stays there.`,
-      ]),
-      { added: spec.name, at: place, kind: 'add' },
-      [`${spec.name} now stands at ${labelOf(place)}; the page draws it after a refresh.`],
-    )
-  }
-
-  if (name === 'removething') {
-    const asked = String(params.what ?? '')
-    const addedHere = (state.moved ?? []).filter((m) => m.kind === 'add').reverse().find((m) => m.what.toLowerCase() === asked.trim().toLowerCase())
-    const yardThing = removableNamed(asked)
-    if (!addedHere && !yardThing)
-      return no(
-        `There is nothing loose called "${asked || 'that'}" that you may take away. You may take ${removableThings()
-          .map((t) => t.name)
-          .join(', ')}.`,
-      )
-    const name_ = addedHere ? addedHere.what : (yardThing as { name: string }).name
-    const x = addedHere ? addedHere.x : (yardThing as { x: number }).x
-    const z = addedHere ? addedHere.z : (yardThing as { z: number }).z
-    state.moved = [
-      ...(state.moved ?? []).filter((m) => !(m.kind === 'add' && m.what === name_)),
-      { at, what: name_, x, z, place, kind: 'remove' as const },
-    ].slice(-60)
-    state.activity = `taking ${name_} away`
-    drift(state, { making: -0.03, curiosity: -0.03, quiet: -0.03 }, -0.004)
-    return ok(
-      lineFor(state, [
-        `You picked ${name_} up and carried it inside. The yard has one less thing in it.`,
-        `${name_} is gone from the yard. You kept it, and the ground where it stood is empty.`,
-        `You took ${name_} away and the place it stood is bare now.`,
-      ]),
-      { removed: name_, kind: 'remove' },
-      [`${name_} is no longer drawn in the yard; the page takes it away after a refresh.`],
-    )
-  }
-
-  if (name === 'paintthing') {
-    const asked = String(params.what ?? '')
-    const colour = colorNamed(String(params.color ?? ''))
-    if (!colour)
-      return no(
-        `You had no colour in mind. The colours you have are ${PAINT_COLORS.map((c) => c.name).join(', ')}.`,
-      )
-    const near = thingNamed(factsOf({ state, soul }), asked)
-    const added = (state.moved ?? []).filter((m) => m.kind === 'add').reverse().find((m) => m.what.toLowerCase() === asked.trim().toLowerCase())
-    if (!near && !added)
-      return no(`There is nothing called "${asked || 'that'}" close enough to paint.`)
-    if (near && (near.kind === 'sky' || near.kind === 'animal'))
-      return no(`You cannot paint ${near.name}. It is not a thing that stays still.`)
-    const name_ = near ? near.name : (added as { what: string }).what
-    const x = near ? near.x : (added as { x: number }).x
-    const z = near ? near.z : (added as { z: number }).z
-    const before = (state.moved ?? []).filter((m) => m.kind === 'paint' && m.what === name_).slice(-1)[0]
-    if (before?.color === colour.hex) return no(`${name_} is already ${colour.name}. That would change nothing.`)
-    state.moved = [
-      ...(state.moved ?? []).filter((m) => !(m.kind === 'paint' && m.what === name_)),
-      { at, what: name_, x, z, place, kind: 'paint' as const, color: colour.hex },
-    ].slice(-60)
-    state.activity = `painting ${name_} ${colour.name}`
-    state.discoveries = [...(state.discoveries ?? []), { at, text: `${name_} — painted ${colour.name}.`, place }].slice(-20)
-    drift(state, { making: -0.08, curiosity: -0.02 }, -0.005)
-    state.mood = clamp01(state.mood + 0.02)
-    return ok(
-      lineFor(state, [
-        `You painted ${name_} ${colour.name}. It is a different colour now, and it will stay that way.`,
-        `${name_} takes the new colour, ${colour.name}, in two passes. It is not the thing it was this morning.`,
-        `You worked ${colour.name} into ${name_} until it took. The yard looks different there.`,
-      ]),
-      { painted: name_, colour: colour.name, kind: 'paint' },
-      [`${name_} is now ${colour.name}; the page draws it that way after a refresh.`],
-    )
-  }
-
   if (name === 'pots') {
     const pots = builtOf(state).filter((w) => buildOf(w.build)?.key === 'pot')
     if (!pots.length) return no('You have not built a pot, so there is nothing in one to check.')
@@ -542,39 +429,25 @@ export function perform(args: ActArgs): ActionResult {
   }
 
   if (name === 'ask') {
-    const text = esc(params.words ?? '').slice(0, 160)
-    if (!text) return no('You meant to ask for something but there were no words for it.')
-    const kind = ['thing', 'change', 'permission'].includes(params.kind ?? '') ? params.kind : 'thing'
-    const asks = state.requests ?? []
-    const low = text.toLowerCase()
-    if (asks.some((a) => (a.answer ?? 'open') === 'open' && a.text.toLowerCase() === low))
-      return no('You already have that request open with the person.')
-    if (asks.some((a) => a.answer === 'no' && a.text.toLowerCase() === low && now.getTime() - Date.parse(a.at) < 7 * 86_400_000))
-      return no('The person said no to that in the last week. You do not ask again.')
-    const dire = params.dire === 'true' || params.dire === 'yes'
-    // the open question is the thing he wants an answer to, in his own words:
-    // the page shows it, and the person can answer it however he likes
-    const question = esc(params.question ?? '').slice(0, 160) || text
-    const askId = `r-${now.getTime()}`
-    // only one question waits on him: the older unanswered one closes here, so
-    // the page never shows two things waiting at once
-    for (const old of asks) {
-      if ((old.answer ?? 'open') === 'open') {
-        old.answer = 'closed'
-        old.note = old.note || 'he asked something else'
-      }
-    }
-    state.requests = [
-      ...asks,
-      { id: askId, at, text, kind: kind as string, dire, answer: 'open', from: 'him', question },
-    ].slice(-40)
-    // a thing he wants becomes a wish with a life: asked, approved, built
-    if (kind === 'thing' || kind === 'change') newWish(state, text, 'you asked the person for it', now, askId)
+    // One plain question, in his own words: one sentence, a question mark at the
+    // end, twenty words at most. That is what the person can answer in the chat.
+    // A line that is not a question is refused here, so the ask never reaches
+    // him as a paragraph, and the ask waits for the next block instead.
+    const question = twoSentences(esc(params.question ?? '').trim())
+    if (!question) return no('You meant to ask a question, but there were no words for it.')
+    if (!isAskQuestion(question))
+      return no(`"${question}" is not one plain question. Ask it in one sentence, twenty words at most, ending with a question mark.`)
+    const open = askOf(state)
+    if (open && !open.answer) return no('You already have a question open with the person. One at a time, until he answers it.')
+    const host = state as unknown as { ask?: AskRecord; chat?: ChatRecord[] }
+    host.ask = { at, text: question }
+    host.chat = [...(host.chat ?? []), { at, from: 'him' as const, text: question, open: true }].slice(-80)
+    state.activity = 'writing one question for the person'
     drift(state, { company: -0.04 }, -0.001)
     return ok(
-      `You asked the person for this: "${text}"`,
-      { request: text },
-      ['It waits until he answers. If he says yes, it is built into the yard and you can use it.'],
+      `You wrote one question for the person: "${question}"`,
+      { ask: question },
+      ['It waits in the chat until he answers it, in his own words.'],
     )
   }
 
@@ -599,9 +472,8 @@ export function perform(args: ActArgs): ActionResult {
   if (name === 'think') {
     const q = esc(params.question ?? '').slice(0, 120)
     if (!q) return no('There was no question to turn over.')
-    const known = soul.interests.find((i) => i.q.toLowerCase() === q.toLowerCase())
-    if (known) known.heat = clamp01(known.heat + 0.1)
-    else soul.interests = [...soul.interests, { q, at, heat: 0.6 }].slice(-6)
+    // No score, no trait, no interest list: the question he turned over is kept
+    // as a plain memory of what he did, and passes through the thought log.
     state.activity = 'standing and thinking'
     drift(state, { curiosity: -0.06, quiet: -0.02 }, -0.002)
     return ok(`You turned this over: "${q}". It is on your mind now.`, { question: q }, ['You do not have an answer to it yet.'])

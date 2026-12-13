@@ -1,6 +1,5 @@
-import type { Soul } from '../../shared/soul'
 import type { CreatureState } from '../../shared/types'
-import { nearSame, realWords, wholeClause, wholeTitle } from '../../shared/words'
+import { realWords, wholeTitle } from '../../shared/words'
 
 /**
  * The six places the yard really has. The old house had more, and its keys are
@@ -39,42 +38,6 @@ export function countActs(state: CreatureState): number {
   return held.actions
 }
 
-/** The five lists his character is kept in. */
-const LISTS = ['traits', 'opinions', 'habits', 'goodAt', 'badAt'] as const
-
-/** The most lines one list may hold. */
-const HELD = 6
-
-/**
- * What is already stored, put right.
- *
- * A line written before this rule is cut at a character count and can stop
- * halfway through a word, and the same trait can sit in the list twice in two
- * wordings. Each list is rebuilt here: whole words only, no near-duplicates, the
- * newest of a pair kept, and six lines at most. Returns the lists it changed.
- */
-export function tidyIdentity(soul: Soul): string[] {
-  const changed: string[] = []
-  for (const key of LISTS) {
-    const was = soul.identity[key] ?? []
-    const now: string[] = []
-    // the newest are kept when two lines say the same thing, so the list is read
-    // backwards and then put back in its own order
-    for (const raw of [...was].reverse()) {
-      const line = wholeClause(raw, 60)
-      if (!line) continue
-      if (now.some((kept) => nearSame(kept, line) || kept.toLowerCase().includes(line.toLowerCase()))) continue
-      now.push(line)
-    }
-    const next = now.reverse().slice(-HELD)
-    if (next.join('\n') !== was.join('\n')) {
-      soul.identity[key] = next
-      changed.push(key)
-    }
-  }
-  return changed
-}
-
 /**
  * The titles of what he has made, put right.
  *
@@ -92,38 +55,6 @@ export function tidyTitles(state: CreatureState): string[] {
       item.title = fixed
       changed.push(fixed)
     }
-  }
-  return changed
-}
-
-/**
- * His own prose, with a made-up verb put back to the real one.
- *
- * He wrote "ponding on what the pond means to me" into his memory. A thing is
- * not a verb, so the line is repaired where it is stored. Returns the lines it
- * changed.
- */
-export function tidyWords(soul: Soul): string[] {
-  const changed: string[] = []
-  const fix = (text: string): string => realWords(text)
-
-  const ongoing = soul.memory.ongoing ?? ''
-  const fixedOngoing = fix(ongoing)
-  if (fixedOngoing !== ongoing) {
-    soul.memory.ongoing = fixedOngoing
-    changed.push(fixedOngoing)
-  }
-  for (const kept of soul.memory.kept ?? []) {
-    const fixed = fix(kept.text)
-    if (fixed !== kept.text) {
-      kept.text = fixed
-      changed.push(fixed)
-    }
-  }
-  const log = (soul.memory.log ?? []).map(fix)
-  if (log.join('\n') !== (soul.memory.log ?? []).join('\n')) {
-    soul.memory.log = log
-    changed.push(...log)
   }
   return changed
 }

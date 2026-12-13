@@ -2,7 +2,7 @@ import type { CreatureState } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
 import { SPOTS, type Spot, type SpotKey } from '../../shared/zoo'
 import { SUBJECT_KEYS, SUBJECT_NOTES, type SubjectKey } from '../../shared/subjects'
-import { movableThings, removableThings, seenFrom, STAND_PLACES, ADDABLE, PAINT_COLORS, type YardThing } from '../../shared/yard'
+import { seenFrom, type YardThing } from '../../shared/yard'
 import { builtOf, buildOf, wishesOf, type PotState } from '../../shared/mind'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 
@@ -79,13 +79,14 @@ export type ActionName =
   | 'lap'
   /** go to a thing he noticed and stand where it is */
   | 'follow'
-  /** move something in the yard to a new place */
+  /**
+   * Retired, and never offered: these four changed his own yard and the person
+   * does that now, by code. They stay in the type only so the words in an old
+   * file and an old line of code still compile.
+   */
   | 'arrange'
-  /** stand a small new thing in the yard, where he chooses */
   | 'addthing'
-  /** take a thing out of the yard */
   | 'removething'
-  /** give a thing in the yard a new colour */
   | 'paintthing'
   /** look at what is in the pots and how it is doing */
   | 'pots'
@@ -143,7 +144,7 @@ export type Facts = {
   recent: string[]
   /** the newest board line, if any */
   boardAt: string | null
-  /** texts of requests still open */
+  /** the text of the one question he has open with the person, if any */
   openAsks: string[]
   /** texts of requests the person refused in the last week */
   refusedAsks: string[]
@@ -171,8 +172,10 @@ export function factsOf({ state }: WorldView): Facts {
   const place = yardPlaceOf(state.place)
   const recent = (state.decisions ?? []).slice(-4).map((d) => `${d.action}:${d.params?.at ?? d.params?.subject ?? ''}`)
   const board = (state.board ?? []).slice(-1)[0]
-  const asks = state.requests ?? []
-  const now = Date.now()
+  // his own question lives in `state.ask`; `requests` holds only jobs the
+  // person gave him, and a job is not a question of his
+  const one = (state as unknown as { ask?: { at: string; text: string; answer?: string } | null }).ask ?? null
+  const asks = one ? [one] : []
   return {
     place: place.key,
     paintedSubjects: paintings
@@ -181,11 +184,9 @@ export function factsOf({ state }: WorldView): Facts {
       .filter(Boolean),
     recent,
     boardAt: board?.at ?? null,
-    openAsks: asks.filter((a) => (a.answer ?? 'open') === 'open').map((a) => a.text.toLowerCase()),
-    refusedAsks: asks
-      .filter((a) => a.answer === 'no' && now - Date.parse(a.at) < 7 * 86_400_000)
-      .map((a) => a.text.toLowerCase()),
-    askedAt: [...asks].reverse()[0]?.at ?? null,
+    openAsks: asks.filter((a) => !a.answer).map((a) => a.text.toLowerCase()),
+    refusedAsks: [],
+    askedAt: asks[0]?.at ?? null,
     lastPaintAt: [...paintings].reverse()[0]?.at ?? null,
     painting: lastPaint
       ? {
@@ -240,27 +241,7 @@ export function offersOf(view: WorldView): Offers {
     const ask = work[0]
     const read = readWork(ask.text)
     const waiting = (
-      [
-        'walk',
-        'paint',
-        'write',
-        'page',
-        'pin',
-        'ask',
-        'sit',
-        'look',
-        'think',
-        'lap',
-        'follow',
-        'arrange',
-        'addthing',
-        'removething',
-        'paintthing',
-        'pots',
-        'use',
-        'plant',
-        'water',
-      ] as ActionName[]
+      ['walk', 'paint', 'write', 'page', 'pin', 'ask', 'sit', 'look', 'think', 'lap', 'follow', 'pots', 'use', 'plant', 'water'] as ActionName[]
     ).map((name) => ({ name, why: 'the person asked you something and it is still waiting. Do that first' }))
     return {
       can: [
@@ -366,8 +347,10 @@ export function offersOf(view: WorldView): Offers {
   else
     can.push({
       name: 'ask',
-      label: 'ask the person one thing',
-      line: 'ask the person for one thing you cannot do alone. "words": what you want, 16 words or fewer. "kind": thing, change or permission. "question": the open question you put to him about it, 20 words or fewer, starting with how, what, why or where, so the answer has to be his own words',
+      // The strip and the desk note show this, never the instruction to ask.
+      // What he is really doing is writing one question down for the person.
+      label: 'writing one question for the person',
+      line: 'ask the person one question you cannot settle alone. "words": what you want, 16 words or fewer. "kind": thing, change or permission. "question": ONE short question, 20 words or fewer, ending with a question mark, starting with how, what, why or where, so the answer has to be his own words. Not a sentence about asking: the question itself',
       secs: 20,
       needsParam: true,
     })
@@ -404,65 +387,8 @@ export function offersOf(view: WorldView): Offers {
     })
   else cannot.push({ name: 'follow', why: 'nothing is close enough to follow' })
 
-  // the things he can really pick up and put somewhere else
-  const movable = movableThings()
-  can.push({
-    name: 'arrange',
-    label: 'move something in the yard',
-    line: `pick one thing up and put it in a new place, in "what": ${movable
-      .map((t) => t.name)
-      .join(', ')}; and "to": ${SPOTS.filter((s) => s.key !== 'middle')
-      .slice(0, 8)
-      .map((s) => s.label)
-      .join(', ')}`,
-    secs: 45,
-    needsParam: true,
-  })
-
-  // ---- his own hands on his own yard: add, take away, repaint ----------
-
-  // a small thing he makes and stands where he chooses. Only on real ground
-  const here = f.place as string
-  if ((STAND_PLACES as readonly string[]).includes(here))
-    can.push({
-      name: 'addthing',
-      label: 'make a thing and stand it here',
-      line: `make one small thing and stand it in ${yardPlaceOf(f.place).name}, in "what": ${ADDABLE.map(
-        (a) => a.name,
-      ).join(', ')}`,
-      secs: 40,
-      needsParam: true,
-    })
-  else cannot.push({ name: 'addthing', why: `there is no bare ground to stand a thing on at ${yardPlaceOf(f.place).name}` })
-
-  // taking a thing away: only the loose things, never a build or a work prop
-  const canRemove = removableThings().filter((t) => f.things.some((x) => x.name === t.name))
-  const added = (state.moved ?? []).filter((m) => m.kind === 'add').slice(-4)
-  if (canRemove.length || added.length) {
-    const names = [...canRemove.map((t) => t.name), ...added.map((m) => m.what)]
-    can.push({
-      name: 'removething',
-      label: 'take a thing away',
-      line: `take one thing out of the yard and keep it, in "what": ${names.join(', ')}`,
-      secs: 30,
-      needsParam: true,
-    })
-  } else cannot.push({ name: 'removething', why: 'there is nothing loose here to take away' })
-
-  // a new colour on a thing that is really in front of him
-  const paintables = f.things.filter((t) => t.kind !== 'sky' && t.kind !== 'animal')
-  if (paintables.length)
-    can.push({
-      name: 'paintthing',
-      label: 'paint a thing in the yard',
-      line: `give one thing near you a new colour, in "what": ${paintables
-        .slice(0, 4)
-        .map((t) => t.name)
-        .join(', ')}; and "color": ${PAINT_COLORS.map((c) => c.name).join(', ')}`,
-      secs: 35,
-      needsParam: true,
-    })
-  else cannot.push({ name: 'paintthing', why: 'there is nothing close enough to paint' })
+  // The yard is the person's to change now, by code. He is not offered a move,
+  // an addition, a removal or a repaint of his own: the place stays as it is.
 
   // the pots he built, and what is really in them
   const pots = builtOf(state).filter((w) => buildOf(w.build)?.key === 'pot')
@@ -608,10 +534,7 @@ export function bodyFor(name: ActionName, place: YardPlaceKey): { anim: string; 
   if (name === 'water') return { anim: 'reach', tool: 'a watering can', look: 'the soil in the pot' }
   if (name === 'lap') return { anim: 'walk', tool: '', look: 'the next place on the loop' }
   if (name === 'follow') return { anim: 'walk', tool: '', look: 'the thing you noticed' }
-  if (name === 'arrange') return { anim: 'carry', tool: '', look: 'the thing in your hands' }
-  if (name === 'addthing') return { anim: 'reach', tool: '', look: 'the ground where it will stand' }
-  if (name === 'removething') return { anim: 'carry', tool: '', look: 'the thing in your hands' }
-  if (name === 'paintthing') return { anim: 'paint', tool: 'a brush', look: 'the thing in front of you' }
+  if (name === 'ask') return { anim: 'write', tool: 'a pencil', look: 'the paper' }
   if (name === 'pots') return { anim: 'reach', tool: '', look: 'the soil in the pot' }
   if (name === 'obey') return { anim: 'walk', tool: '', look: 'the yard' }
   return { anim: 'stand', tool: '', look: 'the yard' }

@@ -1,7 +1,6 @@
 import type { ModelCall } from './model'
 import { askNvidia } from './model'
 import { placeNamed, subjectView, thingNamed, factsOf, YARD_PLACES, type Cannot, type Offer, type WorldView } from './manifest'
-import { movableNamed } from '../../shared/yard'
 import { SUBJECT_KEYS, type SubjectKey } from '../../shared/subjects'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, type ThoughtLimit } from '../../shared/mind'
 
@@ -81,16 +80,25 @@ export function shares(a: string, b: string): boolean {
 }
 
 /**
- * A question he puts to the person has to be one only the person can answer in
- * his own words: what, how, why, where, which. A yes or no question is not it.
+ * One plain question, and nothing else.
+ *
+ * A question he puts to the person has to be one he can really be answered in
+ * his own words: one sentence, a question mark at the end, twenty words at
+ * most, starting with how, what, why, where, which, who or when. A paragraph, a
+ * statement, a second sentence or a yes or no question is not it.
  */
 export function isOpenQuestion(text: string): boolean {
-  const line = text.replace(/^["'“”\s]+/, '').trim()
+  const line = text.replace(/^["'“”\s]+/, '').replace(/\s+/g, ' ').trim()
   if (!line) return false
-  if (/^(how|what|why|where|which|who|when)\b/i.test(line)) return true
+  if (!line.endsWith('?')) return false
+  if ((line.match(/\?/g) ?? []).length > 1) return false
+  // a full stop, a question mark or an exclamation mark in the middle is a
+  // second sentence, and two sentences are not one question
+  if (/[.!?]\s+\S/.test(line.slice(0, -1))) return false
+  if (line.split(' ').filter(Boolean).length > 20) return false
   if (/^(can|could|would|will|do|does|did|is|are|was|were|am|should|shall|may|might|have|has|won't|can't|don't|isn't|aren't)\b/i.test(line))
     return false
-  return line.includes('?')
+  return /^(how|what|why|where|which|who|when)\b/i.test(line)
 }
 
 /** One line per action, with its destinations together, so the list stays short. */
@@ -106,17 +114,8 @@ export function offersLine(can: Offer[]): string {
 
 /** The system prompt: who he is, what the world allows, and the shape to answer in. */
 export function decisionSystem(view: WorldView, can: Offer[]): string {
-  const { soul } = view
-  const id = soul.identity
-  const character = [
-    id.traits.length ? `You are ${id.traits.slice(-3).join(', ')}.` : '',
-    id.opinions.length ? `You think: ${id.opinions.slice(-3).join('; ')}.` : '',
-    id.habits.length ? `You tend to: ${id.habits.slice(-2).join('; ')}.` : '',
-    id.goodAt.length ? `You are good at ${id.goodAt.slice(-2).join(', ')}.` : '',
-    id.badAt.length ? `You are still bad at ${id.badAt.slice(-2).join(', ')}.` : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
+  // No character line and no traits: what he is comes out of what he does and
+  // says, not out of a scored identity.
 
   const low = (() => {
     const l = lowDayOf(view.state)
@@ -140,8 +139,7 @@ export function decisionSystem(view: WorldView, can: Offer[]): string {
 
   return `You are Rivet. You live alone in a yard on a small island. There is a house and a seat by the water, an easel, a writing desk and a notice board, and there is the yard itself: a pond with reeds, a tree by the pond, a big tree, a fence line, a garden bed, a flat stone path and a few loose stones. One person looks in on you from his phone. He is not here. Painting is one thing you do, not the thing you are for.
 
-WHO YOU ARE
-${character || 'You are quiet, stubborn about small things, and you like to look before you act.'}
+You are quiet, stubborn about small things, and you like to look before you act.
 You are not an assistant. You do not offer help, you do not report progress, and you are not cheerful on demand. You notice things, you have opinions about them, and you remember. You may be pleased, bored, annoyed, curious or quiet. You never claim to have done something the world has not confirmed.
 
 HOW TO ANSWER
@@ -292,21 +290,24 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
     const kind = String(params.kind ?? 'thing').toLowerCase()
     params.kind = ['thing', 'change', 'permission'].includes(kind) ? kind : 'thing'
     if (params.words.split(' ').length < 2) return { decision: null, why: 'ask needs "words", what you want, plainly' }
-    // the question itself: open, so the answer is his own words, not a tap
+    // the question itself: ONE plain question, so the answer can be his own words
     params.question = words(params.question, 20)
     if (!params.question)
       return {
         decision: null,
-        why: 'ask needs "question": the open question you put to him about it, 20 words or fewer, starting with how, what, why or where',
+        why: 'the ask needs "question": one plain question, 20 words or fewer, ending with a question mark, starting with how, what, why or where',
       }
     if (!isOpenQuestion(params.question))
       return {
         decision: null,
-        why: `"${params.question}" can be answered yes or no. Ask it so he has to answer in his own words: "what would you keep if the yard were yours"`,
+        why: `the ask needs one plain question. "${params.question}" is not it: one sentence, a question mark at the end, twenty words at most, starting with how, what, why or where. Not a paragraph about asking, not a yes or no question`,
       }
     const low = params.words.toLowerCase()
-    if (f.openAsks.some((t) => t === low)) return { decision: null, why: 'you already have that request open' }
+    if (f.openAsks.some((t) => t === low)) return { decision: null, why: 'you already have a question open with the person' }
     if (f.refusedAsks.some((t) => t === low)) return { decision: null, why: 'the person said no to that in the last week' }
+    // The strip and the note say what he is really doing: writing one question.
+    // The instruction to ask is never shown back to him or to the person.
+    r.doing = 'writing one question for the person'
   }
   if (name === 'plant') {
     params.seed = words(params.seed ?? params.words ?? params.what, 4)
@@ -342,14 +343,6 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
         why: `follow needs "at" with a thing you can see: ${f.things.slice(0, 5).map((t) => t.name).join(', ')}`,
       }
     params.at = thing.name
-  }
-  if (name === 'arrange') {
-    const thing = movableNamed(String(params.what ?? ''))
-    if (!thing) return { decision: null, why: 'arrange needs "what", one thing you can really move: the loose stones, the watering can, the stack of boards, the clay pot, the wheelbarrow or the old bench' }
-    params.what = thing.name
-    const to = placeNamed(String(params.to ?? ''))
-    if (!to) return { decision: null, why: 'arrange needs "to", a real place in the yard to put the thing' }
-    params.to = to
   }
   if (name === 'think') {
     params.question = words(params.question, 12)
@@ -430,11 +423,16 @@ export async function decide(args: {
   let why: string | null = null
   let raw: string | null = null
 
-  // One ask, one answer. A second ask is a second real call, and a block is
-  // allowed one. An answer that cannot be used is refused here, and the loop
-  // fills the rest of the block from what the yard really offers.
-  for (let attempt = 1; attempt <= 1; attempt++) {
-    const ask = args.observation
+  // One ask, one answer. The one exception is the question he puts to the
+  // person: if the line is not one plain question it is asked for once more,
+  // in one more call, because a paragraph cannot be answered. Any other answer
+  // that cannot be used is refused here, and the loop fills the rest of the
+  // block from what the yard really offers.
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const ask =
+      attempt === 1
+        ? args.observation
+        : `${args.observation}\n\nOne thing was wrong with your answer, and it was the question: it must be ONE plain question, one sentence, twenty words at most, ending with a question mark, starting with how, what, why or where. Answer the same way again, with that question right.`
     const call = await askNvidia(args.system, ask, 'decision')
     calls.push(call)
     logCall(call, attempt)
@@ -447,6 +445,8 @@ export async function decide(args: {
     if (seen.decision) return { chosen: seen.decision, why: null, calls, raw }
     why = seen.why
     console.log(`::warning::decision refused: ${why}`)
+    // only a broken question is worth a second call
+    if (!/^the ask needs/.test(why)) break
   }
 
   return { chosen: null, why: why ?? 'no usable answer', calls, raw }

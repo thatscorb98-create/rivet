@@ -1,10 +1,13 @@
 /**
- * Corbin's answers, read back from the small table the page writes to.
+ * The chat, read back from the small table the page writes to.
  *
- * The page cannot write his file, so a tap or a yes lands in Supabase. This
- * reads the rows the last block has not seen, applies them to his state, and
- * turns them into lines he will find in his prompt: praise, a refusal, a task
- * of Corbin's own. Nothing here makes anything up.
+ * The page cannot write his file, so a message or an answer lands in Supabase.
+ * This reads the rows the last block has not seen, applies them to his state, and
+ * turns them into lines he will find in his prompt.
+ *
+ * Two things only: a message of Corbin's (which is a job for him), and an answer
+ * of Corbin's to the one question he asked. An empty answer is not an answer: the
+ * question stays open and his note says the answer never came.
  */
 
 import type { CreatureState } from '../shared/types'
@@ -32,61 +35,68 @@ export async function readSignals(after: number): Promise<Signal[]> {
   }
 }
 
+/**
+ * Is Corbin waiting on him right now?
+ *
+ * One small read, no model. The loop asks this before every act, so a message
+ * becomes the very next thing he does instead of waiting for the next block.
+ */
+export async function waitingMessage(after: number | undefined): Promise<boolean> {
+  const rows = await readSignals(after ?? 0)
+  return rows.some((r) => {
+    const text = (r.text ?? '').trim()
+    if (!text) return false
+    return r.kind === 'ask' || r.kind === 'answer'
+  })
+}
+
 const dayOf = (iso: string): number => Math.max(0, Math.round((Date.parse(iso) - Date.parse('2025-12-12T00:00:00Z')) / 86_400_000))
 
-/** Put Corbin's answers into his state, and say them in words he will read. */
+/** Put the person's words into his chat, and say them in words he will read. */
 export function applySignals(state: CreatureState, signals: Signal[]): string[] {
   const heard: string[] = []
   const board = state.board ?? []
   const requests = state.requests ?? []
+  let chat = state.chat ?? []
 
   for (const s of signals) {
     state.signalsSeenId = Math.max(state.signalsSeenId ?? 0, s.id)
     const target = s.target ?? ''
+    const said = (s.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 240)
+
     if (s.kind === 'board_read') {
       const line = board.find((b) => b.at === target)
       if (line && !line.read) {
         line.read = true
         heard.push(`The person read your line "${line.text}" (day ${dayOf(line.at)}). He saw it.`)
       }
-    } else if (s.kind === 'approve' || s.kind === 'deny') {
-      const ask = requests.find((r) => r.id === target)
-      if (ask && (ask.answer ?? 'open') === 'open') {
-        ask.answer = s.kind === 'approve' ? 'yes' : 'no'
-        if (s.kind === 'approve') heard.push(`The person said YES to: "${ask.text}". It is yours to use now.`)
-        else heard.push(`The person said no to: "${ask.text}". Do not ask for it again for a week.`)
-      }
     } else if (s.kind === 'answer') {
-      // his question, answered in the person's own words: not a yes or a no
-      const text = (s.text ?? '').trim().slice(0, 240)
-      if (text) {
-        const ask = requests.find((r) => r.id === target)
-        if (ask) {
-          ask.note = text
-          if ((ask.answer ?? 'open') === 'open') ask.answer = 'answered'
-          heard.push(`The person answered your question "${ask.question ?? ask.text}" in his own words: "${text}"`)
-        } else heard.push(`The person wrote to you: "${text}"`)
-        // his words are in the thread now, kept exactly as they came
-        state.thoughtLog = [...(state.thoughtLog ?? []), { at: s.at, text, from: 'person' as const }].slice(-400)
+      // His question, answered in the person's own words. An empty answer is not
+      // an answer: the question stays open, and his note says so.
+      const ask = state.ask ?? null
+      if (!said) {
+        heard.push('The person sent an empty answer. Your question is still open, and no answer came.')
+      } else if (ask && !ask.answer) {
+        ask.answer = said
+        ask.answeredAt = s.at
+        chat = chat.map((c) => (c.from === 'him' && c.open && c.text === ask.text ? { ...c, open: false, answer: said, answeredAt: s.at } : c))
+        heard.push(`The person answered your question "${ask.text}" in his own words: "${said}"`)
+      } else {
+        heard.push(`The person wrote to you: "${said}"`)
       }
-    } else if (s.kind === 'ask' && (s.text ?? '').trim()) {
-      const text = (s.text ?? '').trim().slice(0, 200)
-      // the person's own words are a job for him, and they are open until he
-      // has done it. The next block does it first, or says why it cannot.
-      requests.push({
-        id: `you-${s.id}`,
-        at: s.at,
-        text,
-        kind: 'change',
-        answer: 'open',
-        from: 'person',
-      })
-      heard.push(`The person asked you himself: "${text}". It is waiting, and the next block does it.`)
+      if (said) chat = [...chat, { at: s.at, from: 'person' as const, text: said }]
+    } else if (s.kind === 'ask' && said) {
+      // The person's own words are a job for him, and they are open until he has
+      // done it. The next act does it first, or says why it cannot.
+      requests.push({ id: `you-${s.id}`, at: s.at, text: said, kind: 'change', answer: 'open', from: 'person' })
+      chat = [...chat, { at: s.at, from: 'person' as const, text: said }]
+      heard.push(`The person asked you himself: "${said}". It is waiting, and your next act does it.`)
     }
   }
 
   // every line he put on his bulletin is kept; the page shows the newest few
   state.board = board
+  state.chat = chat.slice(-80)
   state.requests = requests.slice(-40)
   state.heard = [...(state.heard ?? []), ...heard].slice(-8)
   return heard

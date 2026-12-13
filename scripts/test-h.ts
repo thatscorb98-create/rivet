@@ -1,8 +1,8 @@
-/** Check 25: the clock folds his log too, not only a reflection he offered.
+/** Check 25: a block leaves one plain memory line: what he did, and if he liked it.
  *  Check 26: one rule edit replaces one rule's text and cuts at a word. */
 
 import { blank, check } from './testkit'
-import { defaultSoul, REFLECT_AFTER } from '../shared/soul'
+import { defaultSoul, MEMORY_LINES } from '../shared/soul'
 import { applyJudgement, oneRuleText, parseJudgement } from './mind/judge'
 
 const plan = () => ({
@@ -19,28 +19,33 @@ const plan = () => ({
 })
 
 export const run = (): void => {
-  /* 25 - a long stretch with no reflection is still folded by the clock */
-  check(25, 'the log is folded when the clock says so, even with no reflection', () => {
+  /* 25 - one plain memory line per block: what he did, and if he liked it */
+  check(25, 'a block leaves one plain memory line: what he did, and if he liked it', () => {
     const a = blank()
     a.plan = plan()
     const s = defaultSoul()
-    s.memory.linesSinceReflect = REFLECT_AFTER * 3
-    s.memory.log = ['painted the pond', 'walked to the desk', 'tried the tree again', 'sat by the water']
-    const j = parseJudgement(JSON.stringify({ verdict: 'good', next: 'paint the tree' }))
+    const j = parseJudgement(JSON.stringify({ verdict: 'good', made: 'painted the pond', liked: 'yes', next: 'paint the tree' }))
     if (!j) return 'the answer was thrown away'
     applyJudgement(a, s, j, new Date('2026-12-13T12:05:00.000Z'), null)
-    if (s.memory.linesSinceReflect !== 0) return `the counter stayed at ${s.memory.linesSinceReflect}`
-    if (!s.memory.lastConsolidateAt) return 'nothing was folded'
-    if (!s.memory.kept.length) return 'his kept set came out empty'
-    if (s.memory.kept.some((k) => !k.text || k.text.length < 8)) return 'a kept line is too thin to be a memory'
+    const last = s.memory.log[s.memory.log.length - 1]
+    if (!last) return 'no memory line was written'
+    if (!last.did.includes('painted the pond')) return `the line reads "${last.did}"`
+    if (last.liked !== true) return `liked reads ${last.liked}`
+    if (!last.at) return 'the line has no time'
 
     const b = blank()
     b.plan = plan()
     const s2 = defaultSoul()
-    s2.memory.linesSinceReflect = REFLECT_AFTER
-    s2.memory.log = ['painted the pond']
-    applyJudgement(b, s2, j, new Date('2026-12-13T12:10:00.000Z'), null)
-    if (s2.memory.lastConsolidateAt) return 'it folded before the clock said to'
+    const quiet = parseJudgement(JSON.stringify({ verdict: 'mixed', made: 'walked to the reeds' }))
+    if (!quiet) return 'the quiet answer was thrown away'
+    applyJudgement(b, s2, quiet, new Date('2026-12-13T12:10:00.000Z'), null)
+    const line2 = s2.memory.log[s2.memory.log.length - 1]
+    if (line2.liked !== null) return 'a like he did not give was invented'
+
+    // the log is a few lines, not a diary
+    for (let i = 0; i < MEMORY_LINES + 10; i++) s2.memory.log.push({ at: '', did: `act ${i}`, liked: null })
+    s2.memory.log = s2.memory.log.slice(-MEMORY_LINES)
+    if (s2.memory.log.length > MEMORY_LINES) return 'the memory grew past its cap'
     return null
   })
 

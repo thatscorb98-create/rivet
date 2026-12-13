@@ -42,17 +42,20 @@
       </div>
 
       <section class="panel">
-        <div id="thought">
-          <p id="thoughtText">nothing said yet</p>
-          <span id="thoughtAge">no line yet</span>
-        </div>
-
         <p id="line">Rivet is in the yard</p>
+        <p id="lineAge" class="lineAge">no act yet</p>
         <p id="workerState" class="worker">looking for the worker</p>
 
+        <p class="nums">
+          <span><b id="numActs">0</b> acts in the block</span>
+          <span><b id="numThoughts">0</b> thoughts</span>
+          <span><b id="numMade">0</b> made</span>
+        </p>
+
         <div class="quick">
+          <button id="chatBtn" type="button">chat <b id="chatCount">0</b></button>
           <button id="boardBtn" type="button">bulletin</button>
-          <button id="reqBtn" type="button">requests <b id="reqCount">0</b></button>
+          <button id="thoughtBtn" type="button">his thoughts</button>
           <button id="moreBtn" type="button">what he made</button>
         </div>
       </section>
@@ -63,21 +66,30 @@
         <span class="sheetName">his bulletin</span>
         <button class="sheetClose" type="button" data-close="boardSheet">close</button>
       </div>
-      <p class="sheetHint">He pins his own thoughts here. Tap a line to say you read it.</p>
+      <p class="sheetHint">He puts his own thoughts here, the ones he chooses to show you. Tap one when you have read it.</p>
       <ul id="boardList" class="board"><li class="none">nothing pinned yet</li></ul>
     </div>
 
-    <div class="sheet" id="reqSheet" aria-hidden="true">
+    <div class="sheet" id="chatSheet" aria-hidden="true">
       <div class="sheetTop">
-        <span class="sheetName">his requests</span>
-        <button class="sheetClose" type="button" data-close="reqSheet">close</button>
+        <span class="sheetName">chat</span>
+        <button class="sheetClose" type="button" data-close="chatSheet">close</button>
       </div>
-      <p class="sheetHint">Say yes, say no, or answer in your own words. A yes is built into his yard, and he can use it. He stops asking for a week after a no.</p>
-      <ul id="reqList" class="reqs"><li class="none">nothing asked yet</li></ul>
+      <p class="sheetHint">Say something to him and he does it next. When he has a question for you it waits here until you answer it.</p>
+      <ul id="chatList" class="chat"><li class="none">nothing said yet</li></ul>
       <form id="askForm" class="ask">
-        <input id="askText" type="text" maxlength="200" placeholder="ask him to do something" />
+        <input id="askText" type="text" maxlength="200" placeholder="say something to him" aria-label="say something to him" />
         <button type="submit">send</button>
       </form>
+    </div>
+
+    <div class="sheet" id="thoughtSheet" aria-hidden="true">
+      <div class="sheetTop">
+        <span class="sheetName">his thoughts</span>
+        <button class="sheetClose" type="button" data-close="thoughtSheet">close</button>
+      </div>
+      <p class="sheetHint">Every thought he had, in order, in his own words, one for each thing he did. Newest first.</p>
+      <ul id="thoughtList" class="chat"><li class="none">no thought yet</li></ul>
     </div>
 
     <div class="sheet" id="moreSheet" aria-hidden="true">

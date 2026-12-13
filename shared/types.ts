@@ -324,23 +324,22 @@ export type Try = {
 }
 
 /**
- * One real change he made to his own yard, so the page draws it after a refresh.
- *
- * `move` puts a thing he can lift somewhere else. `add` stands a small new thing
- * in the yard. `remove` takes one away. `paint` gives one a new colour. The whole
- * list lives in his file and the page applies every entry, newest last.
+ * One line of the chat: how Corbin talks to him, and where his own question to
+ * Corbin goes. His line stays `open` until Corbin answers it in his own words.
  */
-export type MovedThing = {
+export type ChatLine = {
   at: string
-  what: string
-  x: number
-  z: number
-  place: string
-  /** what he did. An older entry with no kind is a move */
-  kind?: 'move' | 'add' | 'remove' | 'paint'
-  /** the new colour, for a paint */
-  color?: string
+  from: 'person' | 'him'
+  text: string
+  /** his own question: true while it waits for an answer */
+  open?: boolean
+  /** Corbin's answer, in his own words */
+  answer?: string
+  answeredAt?: string
 }
+
+/** His one open question, and the answer when it comes. */
+export type AskLine = { at: string; text: string; answer?: string; answeredAt?: string }
 
 export type CreatureState = {
   version: 1
@@ -375,6 +374,8 @@ export type CreatureState = {
   /** what he last said. Empty when he has not spoken since waking. */
   thought: string
   thoughtAt: string | null
+  /** when the activity in the strip really happened. The page shows its age */
+  activityAt?: string | null
   /** true when the last model call did not answer. The page shows this, not a made-up line. */
   resting: boolean
   sleeping: boolean
@@ -437,7 +438,10 @@ export type CreatureState = {
   /** what he has tried and how it felt, from what he really did */
   tries?: Try[]
   /** the things he has changed in his yard, newest last */
-  moved?: MovedThing[]
+  /** the chat with the person: his questions and Corbin's words, in order */
+  chat?: ChatLine[]
+  /** his one open question to the person, if he has one */
+  ask?: AskLine | null
   /**
    * The last line he said out loud, so the next one is never the same words.
    * It is his own sentence, kept exactly as it was written.

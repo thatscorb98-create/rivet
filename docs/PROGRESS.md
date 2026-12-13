@@ -4,16 +4,37 @@ Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
 ## What is really left, in order
-1. Watch one block that chooses a world edit (`addthing`, `removething`,
-   `paintthing`). The four actions are built, stored in `state.moved` and drawn by
-   `src/yard.ts`, and the page was checked with a hand-written `moved` list; he
-   has not picked one live yet, so the live half is unproven.
-2. A 60 fps number on a real phone. The frame cost is 5.5 ms of script per frame
-   at 390x844, which fits in 16.7 ms, but the cloud browser this was watched in
-   draws at about 10 fps, so 60 was not seen here.
-3. The tick still runs on the Supabase timer. It stalled between 17:42 and 18:00
-   UTC in the watch below; the next one wrote at 18:01. Worth a look at
-   `rivet-tick` in Supabase.
+1. Watch one live ask. The rules are in and tested (48 of 48), but no live block
+   has made a question yet on this code: the check is that the strip says
+   "writing one question for the person", the desk note is one sentence ending in
+   a question mark, and the line appears in the chat marked "waiting on you".
+2. Watch one live message from Corbin land as an act: send it from the phone and
+   the strip should change within seconds, not at the next block.
+3. One look on a real phone at 390x844: the chat sheet, one button per thing, no
+   sideways scroll (checked in a cloud browser: `scrollWidth 390, innerWidth 390`).
+4. A 60 fps number on a real phone. The frame cost was 5.5 ms of script per frame
+   before this pass; the cloud browser draws at about 10 fps, so 60 was not seen.
+
+## The short loop, since 2026-12-13 18:40 UTC
+- One run = many blocks. Blocks close and the next opens at once, up to 12 blocks
+  or 50 minutes of wall clock. The last step of `tick.yml` dispatches the next run,
+  so the gap between runs is seconds, not ten minutes.
+- The chat is read before every act, so a message becomes the next act.
+- Why the 17:42 to 18:00 stall happened: the tick skipped a run whose last cycle
+  was under 90 s old, and the timer only fires every 10 minutes. Nothing ran, and
+  the page was right to say "no worker for 14 min". The skip is gone.
+
+## Chat, bulletin, ask
+- **Chat**: `state.chat`, both voices, oldest first. Corbin's words come in from
+  the Supabase table `rivet_signals` (kind `ask` or `answer`). His own question is
+  `state.ask` and a chat line with `open: true`, shown as "waiting on you".
+- **Bulletin**: `state.board`, written only by his `pin` act. Nothing else posts.
+- **Ask rules**: one sentence, ends with `?`, starts with how/what/why/where/
+  which/who/when, twenty words at most, not a yes or no. One retry, then it waits
+  for the next block. An empty answer does not close it.
+- **His ask reaches Corbin at once**: when a block closes with a new question, the
+  tick commits and pushes his file there and then (`publishNow`), not at the end
+  of the run.
 
 ## The head, measured (2026-12-13 18:00–18:05 UTC, live page, 390x844)
 The head is written once per frame as `head.rotation.set(pitch, yaw, 0)`: yaw is

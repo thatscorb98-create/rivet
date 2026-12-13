@@ -2,17 +2,14 @@ import type { CreatureState } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
 import { logLine } from '../../shared/soul'
 import {
-  OBSESSION_DAYS,
   buildOf,
   builtOf,
   fadeObsessions,
   growPot,
   isQuestion,
-  liveObsessions,
   obsessionsOf,
   pickBuild,
   setObsessions,
-  startObsession,
   wishesOf,
   type WishLive,
 } from '../../shared/mind'
@@ -278,16 +275,6 @@ export function upkeepObsessions(state: CreatureState, soul: Soul, now: Date): s
     lines.push(`The thing you were on for days has faded: "${gone.what}".`)
     logLine(soul, `let go of "${gone.what}"`)
   }
-  const live = liveObsessions(state, now)
-  if (!live.length) {
-    const warm = [...soul.interests].sort((a, b) => b.heat - a.heat).find((i) => isQuestion(i.q))
-    if (warm && warm.heat >= 0.7) {
-      const made = startObsession(state, warm.q, 'it has been on your mind for days', now)
-      if (made) {
-        lines.push(`You are taken with something for the next ${OBSESSION_DAYS} days: "${made.what}".`)
-        logLine(soul, `took up "${made.what}" for days`)
-      }
-    }
-  }
+  // an obsession is his own to take up or let go: the judge writes it, not a score
   return lines
 }

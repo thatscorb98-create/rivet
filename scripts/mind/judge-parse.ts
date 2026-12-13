@@ -1,5 +1,5 @@
 
-import { arr, clean, VERDICT, type Judgement } from './judge-facts'
+import { clean, VERDICT, type Judgement } from './judge-facts'
 import type { Verdict } from '../../shared/soul'
 
 /**
@@ -24,7 +24,5 @@ export function parseJudgement(raw: string | null): Judgement | null {
   j.say = clean(j.say, 140)
   j.next = clean(j.next, 160)
   j.ongoing = clean(j.ongoing, 120)
-  j.keep = arr(j.keep)
-  j.reflect = clean(j.reflect, 600)
   return j
 }

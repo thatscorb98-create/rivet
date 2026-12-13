@@ -1,8 +1,8 @@
 /**
  * The tick, or an answer.
  *
- *   tick  : read him -> run the loop for one five-minute block ->
- *           look at what he painted -> judge it -> save his state and his soul
+ *   tick  : read him -> run blocks back to back until the run budget is spent.
+ *           Each block: the loop, the critic, the judge, the save.
  *   reply : the owner wrote something -> one call -> save the answer
  *
  * The loop (`scripts/mind/loop.ts`) is the mind: a fresh observation before
@@ -15,10 +15,11 @@
  */
 
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import type { CreatureState } from '../shared/types'
 import type { Made } from '../shared/zoo'
-import { reflectionDue, logLine, type Soul } from '../shared/soul'
+import { logLine, type Soul } from '../shared/soul'
 import { askNvidia } from './mind/model'
 import { applyRest } from './mind/step'
 import { applyReply } from './mind/apply'
@@ -28,7 +29,7 @@ import { critique, toPng, type Critique } from './mind/art'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, runBlock } from './mind/loop'
 import { entryFor } from './mind/journal'
-import { applySignals, readSignals } from './signals'
+import { applySignals, readSignals, waitingMessage } from './signals'
 import { buildWishes, closeAsks, growPots, upkeepObsessions } from './mind/wishes'
 import { liveObsessions, readLowDay, setLowDay, thoughtLimitOf } from '../shared/mind'
 import { mailReady, sendMail } from './mail'
@@ -43,12 +44,23 @@ const statePath = resolve(arg('state', process.env.STATE_PATH ?? 'state/creature
 const madePath = resolve(arg('made', process.env.MADE_PATH ?? 'public/made'))
 const logPath = resolve(process.env.RUN_LOG ?? 'state/runs.log')
 const now = new Date(process.env.NOW ? process.env.NOW : Date.now())
-const runId = process.env.GITHUB_RUN_ID ?? `local-${now.getTime()}`
+const RUN_ID = process.env.GITHUB_RUN_ID ?? `local-${now.getTime()}`
 
 /** Seconds in one block. One clock, one length. */
 const BLOCK_SECS = Number(process.env.BLOCK_SECS ?? 300)
-/** Wall-clock budget for the loop, so the critic and the commit still fit. */
-const BUDGET_MS = Number(process.env.LOOP_BUDGET_MS ?? 150_000)
+/**
+ * The wall-clock budget for the WHOLE run, not for one block.
+ *
+ * A run keeps starting blocks until this is spent, so his life does not wait on
+ * a timer and a message from Corbin is acted on in seconds.
+ */
+const RUN_BUDGET_MS = Number(process.env.LOOP_BUDGET_MS ?? 3_000_000)
+/** How long one block may take on the wall clock, so the critic and the save fit. */
+const BLOCK_BUDGET_MS = Number(process.env.BLOCK_BUDGET_MS ?? 150_000)
+/** A block is not started unless this much of the run is left. */
+const START_MARGIN_MS = 90_000
+/** A ceiling, in case a fast model makes blocks very cheap. */
+const MAX_BLOCKS_PER_RUN = 12
 
 const read = (): CreatureState => JSON.parse(readFileSync(statePath, 'utf8')) as CreatureState
 const write = (state: CreatureState): void => {
@@ -60,7 +72,7 @@ const write = (state: CreatureState): void => {
 const runLine = (text: string): void => {
   try {
     mkdirSync(dirname(logPath), { recursive: true })
-    appendFileSync(logPath, `${now.toISOString()} ${text.replace(/\s+/g, ' ').slice(0, 400)}\n`, 'utf8')
+    appendFileSync(logPath, `${new Date().toISOString()} ${text.replace(/\s+/g, ' ').slice(0, 400)}\n`, 'utf8')
   } catch {
     // a log that cannot be written must not stop the cycle
   }
@@ -113,7 +125,13 @@ async function journalWords(state: CreatureState, soul: Soul, results: string[])
   return text.slice(0, 600)
 }
 
-async function tick(): Promise<void> {
+/**
+ * One block: read him, run the loop, look at the picture, judge it, save.
+ *
+ * `block` is the number of this block inside the run, so a chained block says so
+ * in his file and a rest is logged as the rest it was.
+ */
+async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   // a missing key is a setup problem, not a quiet mind: say so and change nothing
   if (!process.env.NVIDIA_API_KEY?.trim()) {
     console.log(
@@ -122,25 +140,20 @@ async function tick(): Promise<void> {
     process.exit(1)
   }
 
+  const now = new Date(process.env.NOW ? process.env.NOW : Date.now())
+  const runId = block > 1 ? `${RUN_ID}-b${block}` : RUN_ID
   const state = read()
   const { soul, fresh } = loadSoul()
-
-  // the lock: a cycle starts only when the last one has finished
-  const last = state.lastTick ? Date.parse(state.lastTick) : 0
-  const gap = now.getTime() - last
   const reset = Boolean(arg('reset', process.env.RESET ?? ''))
-  if (!fresh && last && gap >= 0 && gap < 90_000 && !reset) {
-    console.log(`a cycle finished ${Math.round(gap / 1000)} s ago. The last one has not settled; skipping this one.`)
-    runLine('skip: the last cycle is still fresh')
-    return
-  }
 
-  // the claim: two workers must never decide at the same time
+  // The claim, and only the claim: two workers must never decide at the same
+  // time. There is no "the last cycle is still fresh" rule any more — that rule
+  // is what left him with no worker for fourteen minutes while a timer waited.
   const claim = claimWorker(state, runId, now)
   if (!claim.ok && !reset) {
-    console.log(`${claim.why}. Skipping this run.`)
+    console.log(`${claim.why}. Skipping this block.`)
     runLine(`skip: ${claim.why}`)
-    return
+    return 'skipped'
   }
   state.worker = { run: runId, at: now.toISOString() }
 
@@ -186,12 +199,23 @@ async function tick(): Promise<void> {
     now,
     madeDir: madePath,
     blockSecs: BLOCK_SECS,
-    budgetMs: BUDGET_MS,
+    budgetMs: BLOCK_BUDGET_MS,
     checkpoint,
     log: (line) => console.log(`  ${line}`),
+    // The chat, read before every act. A message of Corbin's is not left for the
+    // next block: it lands in his file here and becomes his very next act.
+    check: async () => {
+      const rows = await readSignals(state.signalsSeenId ?? 0)
+      if (!rows.length) return
+      const said = applySignals(state, rows)
+      for (const line of said) console.log(`  chat: ${line}`)
+      if (said.length) checkpoint()
+    },
   })
 
-  // nothing was decided: his clock still moves, and the file says what happened
+  // nothing was decided: his clock still moves, and the file says what happened.
+  // This block is a rest, it is logged as one, and the next block starts at
+  // once: a failed block must not stop him.
   if (out.decisions === 0) {
     const why = out.why
     const rested = applyRest(state, now, why)
@@ -200,9 +224,9 @@ async function tick(): Promise<void> {
     soul.runs.lastError = why
     logLine(soul, `nothing happened (${why})`)
     saveSoul(soul)
-    runLine(`no decision: ${why}`)
+    runLine(`no act in block ${block}: ${why}`)
     console.log(`::warning::${why}. The block is marked with the seconds it really has.`)
-    return
+    return 'rested'
   }
 
   const next = state
@@ -256,8 +280,9 @@ async function tick(): Promise<void> {
     obsessions: liveObsessions(next, now).map((o) => `"${o.what}" (until ${o.until.slice(0, 10)})`),
   }
   const prompt = judgePrompt(soul, facts)
-  // deep reflection goes to Ultra, and only when enough has happened
-  const deep = reflectionDue(soul) || (thoughtLimitOf(next) === 'deep' && soul.memory.linesSinceReflect >= 3)
+  // deep reflection goes to Ultra, and only when enough has happened: one block
+  // in six, counted from the cycles that really ran
+  const deep = (soul.runs.cycles + 1) % 6 === 0
   const verdictCall = await askNvidia(prompt.system, prompt.user, deep ? 'big' : 'decision')
   soul.runs.tokensIn += verdictCall.tokens?.in ?? 0
   soul.runs.tokensOut += verdictCall.tokens?.out ?? 0
@@ -319,16 +344,8 @@ async function tick(): Promise<void> {
     }
   }
 
-  // a short copy of him in the file the page reads, so the observer view is real
-  ;(next as unknown as { soul?: unknown }).soul = {
-    identity: soul.identity,
-    interests: soul.interests,
-    drives: soul.drives,
-    memory: { ongoing: soul.memory.ongoing, kept: soul.memory.kept, log: soul.memory.log.slice(-8) },
-    art: { noticed: soul.art.noticed, painted: soul.art.painted, notes: soul.art.notes },
-    runs: soul.runs,
-    next: soul.next,
-  }
+  // the page shows three things, so no copy of his soul goes into his state: the
+  // soul is his own file and the page reads the state for what he is doing
   next.worker = null
   next.lastTick = new Date().toISOString()
   write(next)
@@ -348,6 +365,7 @@ async function tick(): Promise<void> {
     `block ${plan?.goal}: ${out.decisions} decisions, ${out.covered}s, verdict ${judgement?.verdict ?? 'none'}, ` +
       `${soul.runs.tokensIn + soul.runs.tokensOut} tokens, ${soul.runs.failures} failures`,
   )
+  return 'ran'
 }
 
 async function reply(): Promise<void> {
@@ -377,8 +395,74 @@ async function reply(): Promise<void> {
   console.log(answer ? `answered: ${answer}` : `no answer (${call.error ?? 'quiet'}). He rested.`)
 }
 
+/**
+ * The short loop: one process, many blocks, no waiting.
+ *
+ * A block closes and the next one opens at once, so a message from Corbin is
+ * acted on in seconds instead of at the next dispatch ten minutes away. Before
+every block it asks whether the person is waiting, and says so. The run stops
+ * only when its wall-clock budget is spent; `tick.yml` then dispatches the next
+ * run, so there is always a worker.
+ */
+/**
+ * His own question reaches Corbin at once, not at the end of a long run.
+ *
+ * His file is the only way the page learns a thing, so the moment he asks, the
+ * file is committed and pushed. A failure here costs nothing: the run's own
+ * commit at the end pushes the same file.
+ */
+function publishNow(why: string): void {
+  try {
+    execFileSync('git', ['add', 'state/creature.json', 'state/soul.json'], { stdio: 'ignore' })
+    execFileSync('git', ['commit', '-m', why.slice(0, 60)], { stdio: 'ignore' })
+    execFileSync('git', ['pull', '--rebase', '--autostash'], { stdio: 'ignore' })
+    execFileSync('git', ['push'], { stdio: 'ignore' })
+    console.log(`pushed at once: ${why}`)
+  } catch {
+    console.log(`::warning::could not push at once (${why}). The run's own commit will carry it.`)
+  }
+}
+
+async function runMany(): Promise<void> {
+  const began = Date.now()
+  let blocks = 0
+  let lastAsk = ''
+  while (blocks < MAX_BLOCKS_PER_RUN) {
+    const left = RUN_BUDGET_MS - (Date.now() - began)
+    if (left < START_MARGIN_MS) break
+    // is Corbin waiting on him? One small read, and it is why the block starts
+    const state = read()
+    lastAsk = lastAsk || (state.ask?.text ?? '')
+    const waiting = await waitingMessage(state.signalsSeenId)
+    if (waiting) console.log('the person is waiting: the next block starts now')
+    const out = await oneBlock(blocks + 1)
+    if (out === 'skipped') break
+    blocks += 1
+    // a question of his is published the second the block closes
+    const asked = read().ask?.text ?? ''
+    if (asked && asked !== lastAsk) {
+      lastAsk = asked
+      publishNow(`ask: ${asked}`)
+    }
+    console.log(`block ${blocks} closed (${out}). The next block starts at once.`)
+  }
+  // How many blocks this run really made, so the workflow knows whether it is
+  // the worker that must hand on the chain. A run that found another worker
+  // holding him starts nothing, and that other worker passes the chain on.
+  const infoPath = process.env.RUN_INFO
+  if (infoPath) writeFileSync(infoPath, String(blocks), 'utf8')
+  if (!blocks) {
+    runLine('run: no block was run')
+    console.log('no block was run this time: another worker has him')
+    return
+  }
+  const secs = Math.round((Date.now() - began) / 1000)
+  runLine(`run: ${blocks} blocks in ${secs} s, budget ${Math.round(RUN_BUDGET_MS / 1000)} s`)
+  console.log(`run: ${blocks} blocks in ${secs} s`)
+}
+
 if (mode === 'reply') {
   await reply()
 } else {
-  await tick()
+  await runMany()
 }

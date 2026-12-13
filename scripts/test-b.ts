@@ -73,12 +73,13 @@ export const run = async (): Promise<void> => {
   /* 9 — memory survives a restart */
   check(9, 'memory survives a worker restart', () => {
     const s = defaultSoul()
-    s.memory.kept = [{ at: new Date().toISOString(), text: 'the water went flat before the rain came', weight: 3 }]
+    s.memory.log = [{ at: new Date().toISOString(), did: 'the water went flat before the rain came', liked: true }]
     s.memory.ongoing = 'keeping at the pond'
     saveSoul(s)
     const back = loadSoul()
     if (back.fresh) return 'the soul was read as fresh'
-    if (!back.soul.memory.kept.length) return 'the kept memory is gone'
+    if (!back.soul.memory.log.length) return 'the plain memory of what he did is gone'
+    if (back.soul.memory.log[0].liked !== true) return 'what he liked about it is gone'
     if (back.soul.memory.ongoing !== 'keeping at the pond') return 'what he was in the middle of is gone'
     return null
   })
@@ -178,6 +179,50 @@ export const run = async (): Promise<void> => {
     if (callOut.calls === 0) return 'a block with a person waiting made no call at all'
     // and the acts after the first cost nothing
     if (callOut.decisions > 1 && model.length > 2) return 'a later act asked the model again'
+    return null
+  })
+
+  /* 48 — the ask is one plain question, or it is not an ask */
+  check(48, 'the ask is one plain question, and nothing else is shown for it', () => {
+    const a = blank()
+    a.place = 'desk'
+    const world = { state: a, soul: defaultSoul() }
+    const { can } = offersOf(world)
+    const offer = can.find((o) => o.name === 'ask')
+    if (!offer) return 'the ask is not on offer at all'
+    if (/ask the person one thing/i.test(offer.label)) return 'the offer label is still the instruction to ask'
+
+    const make = (question: string, doing = 'asking the person one thing') =>
+      JSON.stringify({
+        consider: 'the water will not stay where I put it',
+        notice: 'the pond edge',
+        interest: 'how he would keep the water',
+        action: { name: 'ask', params: { words: 'a longer pond edge', kind: 'change', question } },
+        doing,
+        because: 'I cannot settle it alone',
+        narration: 'I will write to him about the pond edge.',
+        think: 'the edge is where the water leaves',
+        next_intention: 'the pond edge',
+        intention: 'keep',
+      })
+
+    const bad = [
+      'I want to know about the pond',
+      'What would you do about the pond edge. And where would the reeds go?',
+      'Can I have a stone for the pond edge?',
+      'What would you do about the pond edge? Would you dig it deeper?',
+    ]
+    for (const q of bad) {
+      const seen = validate(make(q), can, world)
+      if (seen.decision) return `a question that is not one plain question was accepted: "${q}"`
+      if (!/^the ask needs/.test(seen.why)) return `the reason does not say the ask is wrong: ${seen.why}`
+    }
+    const good = validate(make('Where would you put the reeds if the pond edge moved?'), can, world)
+    if (!good.decision) return `one plain question was refused: ${good.why}`
+    if (good.decision.params.question !== 'Where would you put the reeds if the pond edge moved?')
+      return `the question was rewritten: "${good.decision.params.question}"`
+    if (/ask the person one thing/i.test(good.decision.doing)) return 'the strip would still show the instruction to ask'
+    if (!/writing one question/i.test(good.decision.doing)) return `the strip says "${good.decision.doing}" for the ask`
     return null
   })
 

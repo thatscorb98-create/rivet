@@ -29,8 +29,12 @@ const pulse = (s: Live): string =>
     s.thought ?? '',
     s.board?.length ?? 0,
     s.finished?.length ?? 0,
-    s.requests?.length ?? 0,
-    (s.requests ?? []).map((r) => r.answer ?? '').join(','),
+    s.activityAt ?? '',
+    s.thoughtLog?.length ?? 0,
+    s.chat?.length ?? 0,
+    (s.chat ?? []).map((c) => `${c.at}:${c.open ? 1 : 0}:${c.answer ?? ''}`).join(','),
+    s.ask?.text ?? '',
+    s.ask?.answer ?? '',
   ].join('|')
 
 let lastPulse = ''

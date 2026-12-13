@@ -1,5 +1,5 @@
 import type { CreatureState } from '../../shared/types'
-import { driveLine, pullToward, type Soul } from '../../shared/soul'
+import { type Soul } from '../../shared/soul'
 import { yardPlaceOf, subjectView, factsOf, type Cannot, type Offer, type WorldView } from './manifest'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, potLine } from '../../shared/mind'
 import { readWork, workOf } from './work'
@@ -46,23 +46,16 @@ const secs = (n: number): string => `${Math.max(0, Math.round(n))} seconds`
 
 export type Observation = { text: string; recall: string }
 
-/** What he remembers and what is on his mind. Kept short: a loop, not a diary. */
+/** What he remembers, in plain lines: what he did, and if he liked it. */
 export function recallOf(soul: Soul, state: CreatureState): string {
-  const kept = soul.memory.kept.slice(-3).map((k) => `- ${k.text}`)
-  const log = soul.memory.log.slice(-3).map((l) => `- ${l}`)
-  const questions = soul.interests
-    .slice()
-    .sort((a, b) => b.heat - a.heat)
-    .slice(0, 3)
-    .map((i) => `- ${i.q} (${Math.round(i.heat * 100)} warm)`)
+  const log = soul.memory.log
+    .slice(-5)
+    .map((m) => `- ${m.did}${m.liked === true ? ' (liked it)' : m.liked === false ? ' (did not like it)' : ''}`)
   const person = (state.heard ?? []).slice(-2)
   return [
     state.memory.length ? `What you remember from your own day:\n${state.memory.slice(-3).map((m) => `- ${m.text}`).join('\n')}` : '',
-    kept.length ? `What you kept:\n${kept.join('\n')}` : '',
-    log.length ? `Lately:\n${log.join('\n')}` : '',
-    questions.length ? `Questions you have not answered:\n${questions.join('\n')}` : '',
+    log.length ? `What you did lately:\n${log.join('\n')}` : '',
     person.length ? `The person, since your last block: ${person.join(' | ')}` : '',
-    soul.next ? `You meant to look into: ${soul.next}` : '',
   ]
     .filter(Boolean)
     .join('\n')
@@ -166,7 +159,7 @@ export function observeOf(args: {
           )}, joy ${Math.round(feelings.joy * 100)}, calm ${Math.round(feelings.calm * 100)}`
         : `mood ${Math.round(state.mood * 100)}`
     }. Charge ${Math.round(state.energy * 100)} of 100.`,
-    `What is pulling at you: ${driveLine(soul.drives)} It points at ${pullToward(soul.drives)}.`,
+    `What is in front of you: the yard, the light, the work on the bench. Choose from the list below, in your own eyes.`,
     `What you want, 0 is settled and 100 is loud: rest ${Math.round(needs.rest * 100)}, curiosity ${Math.round(
       needs.curiosity * 100,
     )}, company ${Math.round(needs.company * 100)}, making ${Math.round(needs.making * 100)}, quiet ${Math.round(
