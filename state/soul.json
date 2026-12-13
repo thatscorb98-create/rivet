@@ -2,14 +2,14 @@
   "version": 1,
   "identity": {
     "traits": [
-      "stays still when action is needed",
       "walks to house door when garden task pulls, then returns to seat without plantin",
       "paralyzed by the pond question",
       "quiet observer paralyzed by meaning questions, bad at starting",
       "I am quiet and stubborn. The pond question blocks small actions.",
       "quiet observer who watches dark settle, stubborn about small things, bad at star",
       "quiet and stubborn, pond question blocks small actions",
-      "quiet observer who circles yard when pond question pulls; stubborn about small t"
+      "quiet observer who circles yard when pond question pulls; stubborn about small t",
+      "bad at starting when the pond question pulls"
     ],
     "opinions": [],
     "habits": [
@@ -37,16 +37,21 @@
     {
       "q": "can i plant the bean without answering the pond question first",
       "at": "2026-12-13T09:50:14.682Z",
-      "heat": 0.3
+      "heat": 0.27
     },
     {
       "q": "why does watering the pot by the door feel like progress but isn't?",
       "at": "2026-12-13T10:15:09.582Z",
-      "heat": 0.45
+      "heat": 0.42
     },
     {
       "q": "why do I examine flowers at the easel when the bean needs planting?",
       "at": "2026-12-13T10:35:18.612Z",
+      "heat": 0.54
+    },
+    {
+      "q": "what will happen if I paint just one blue shape and stop?",
+      "at": "2026-12-13T10:40:10.369Z",
       "heat": 0.57
     }
   ],
@@ -100,9 +105,9 @@
       "id": "pondStart",
       "what": "pondStart",
       "code": "reach easel -> pick up darkest blue -> draw one wide low shape edge to edge -> stop, no detours, body stays until shape is complete -> then desk, one sentence",
-      "uses": 20,
+      "uses": 21,
       "wins": 0,
-      "fails": 20,
+      "fails": 21,
       "note": ""
     },
     {
@@ -185,9 +190,16 @@
       "look: You looked closely at the writing desk. A lamp, paper, a pen with a worn nib.",
       "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
       "look: You looked closely at the flowers by the path. Yellow and rust, small heads on tall stems.",
-      "plant the bean -> failed: walk straight to the garden bed, kneel, plant the bean, cover it, water it, stop at the house door without turning toward water"
+      "plant the bean -> failed: walk straight to the garden bed, kneel, plant the bean, cover it, water it, stop at the house door without turning toward water",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "water: You watered the seed pot until the can was empty. It has been watered 8 times and is 13 of 100 grown.",
+      "walk: You walked to the writing desk. A writing desk with paper, a pencil and a small lamp.",
+      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
+      "look: You looked closely at the easel. A canvas is always up on it.",
+      "changed one drawing rule: subject",
+      "new picture -> failed: try pondStart: reach easel, pick darkest blue, draw one wide low shape, stop when it is done"
     ],
-    "ongoing": "planting the bean",
+    "ongoing": "the pond question blocks the first stroke",
     "kept": [
       {
         "at": "2026-12-13T10:35:18.612Z",
@@ -231,7 +243,7 @@
       }
     ],
     "lastReflectAt": "2026-12-13T10:35:18.612Z",
-    "linesSinceReflect": 0,
+    "linesSinceReflect": 7,
     "lastConsolidateAt": "2026-12-13T10:35:18.612Z"
   },
   "art": {
@@ -270,7 +282,7 @@
       },
       {
         "key": "subject",
-        "text": "if subject is garden walk to bed kneel plant cover water stop at house door no easel no seat no pond do not turn head toward pond"
+        "text": "if pond question is loud, go to garden bed and plant bean; if quiet, go to easel and draw one blue shape then stop"
       },
       {
         "key": "pondStart",
@@ -366,14 +378,14 @@
     ]
   },
   "runs": {
-    "cycles": 595,
+    "cycles": 600,
     "failures": 5,
-    "tokensIn": 2473919,
-    "tokensOut": 197164,
-    "lastCycleAt": "2026-12-13T10:35:18.612Z",
+    "tokensIn": 2490006,
+    "tokensOut": 198175,
+    "lastCycleAt": "2026-12-13T10:40:10.369Z",
     "lastError": null,
-    "lastModel": "poolside/laguna-xs-2.1",
+    "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "failed"
   },
-  "next": "walk straight to the garden bed, kneel, plant the bean, cover it, water it, stop at the house door without turning toward water"
+  "next": "try pondStart: reach easel, pick darkest blue, draw one wide low shape, stop when it is done"
 }
