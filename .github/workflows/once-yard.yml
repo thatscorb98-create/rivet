@@ -1,9 +1,9 @@
 name: once-yard
 
 # One shot: the patch arrives in the small table the page already writes to.
-# Fetched, applied, tested, kept. Everything this job does is written to one
-# log file, and the tail of that log goes back into the table at the end, so a
-# failure can be read without the Actions log.
+# Every step appends to /tmp/log.txt and the last step, which always runs, puts
+# the tail of that log back in the table, so a failure can be read without the
+# Actions log.
 
 on:
   workflow_dispatch:
@@ -32,53 +32,73 @@ jobs:
         with:
           node-version: '22'
 
-      - name: ship it
+      - name: fetch the patch
+        shell: bash
+        run: |
+          echo '== rows' | tee -a /tmp/log.txt
+          curl -fsS "$U/rest/v1/rivet_signals?select=target,text&kind=eq.ship2&order=target.asc" -H "apikey: $K" -H "Authorization: Bearer $K" -o /tmp/rows.json
+          echo '== parts' | tee -a /tmp/log.txt
+          python3 - <<'PY' 2>&1 | tee -a /tmp/log.txt
+          import json
+          rows = json.load(open('/tmp/rows.json'))
+          rows.sort(key=lambda r: r['target'])
+          print('rows', [(r['target'], len(r['text'])) for r in rows])
+          with open('/tmp/all.b64', 'w') as f:
+              for r in rows:
+                  f.write(r['text'])
+          PY
+          wc -c /tmp/all.b64 | tee -a /tmp/log.txt
+          base64 -d /tmp/all.b64 > /tmp/p.xz
+          xz -d -c /tmp/p.xz > /tmp/yard.patch
+          wc -c /tmp/yard.patch | tee -a /tmp/log.txt
+          grep -c '^diff --git' /tmp/yard.patch | tee -a /tmp/log.txt
+
+      - name: apply
+        shell: bash
+        run: |
+          set -o pipefail
+          git apply --whitespace=nowarn -v /tmp/yard.patch 2>&1 | tee -a /tmp/log.txt || {
+            echo 'apply failed, 3way' | tee -a /tmp/log.txt
+            git apply --3way --whitespace=nowarn /tmp/yard.patch 2>&1 | tee -a /tmp/log.txt
+          }
+
+      - name: install
+        shell: bash
+        run: npm ci 2>&1 | tail -5 | tee -a /tmp/log.txt
+
+      - name: typecheck
+        shell: bash
+        run: npx tsc --noEmit 2>&1 | tail -10 | tee -a /tmp/log.txt
+
+      - name: tests
+        shell: bash
+        run: npm test 2>&1 | tail -10 | tee -a /tmp/log.txt
+
+      - name: commit and push
+        shell: bash
         run: |
           set -uo pipefail
-          L=/tmp/log.txt
-          : > $L
-          ok=0
-          run() { echo "== $*" >>$L; "$@" >>$L 2>&1; echo "-> $?" >>$L; }
-
-          echo '== fetch rows' >>$L
-          curl -fsS "$U/rest/v1/rivet_signals?select=target,text&kind=eq.ship2&order=target.asc" -H "apikey: $K" -H "Authorization: Bearer $K" -o /tmp/rows.json >>$L 2>&1 && echo '-> 0' >>$L || echo '-> fetch failed' >>$L
-          python3 -c "import json;rows=json.load(open('/tmp/rows.json'));print(''.join(r['text'] for r in sorted(rows,key=lambda r:r['target'])),end='')" > /tmp/all.b64 2>>$L
-          echo "b64 $(wc -c < /tmp/all.b64)" >>$L
-          base64 -d /tmp/all.b64 > /tmp/p.xz 2>>$L && echo 'b64 ok' >>$L || echo 'b64 bad' >>$L
-          xz -d -c /tmp/p.xz > /tmp/yard.patch 2>>$L && echo "patch $(wc -c < /tmp/yard.patch) bytes, $(grep -c '^diff --git' /tmp/yard.patch) files" >>$L
-
-          echo '== apply' >>$L
-          if git apply --whitespace=nowarn -v /tmp/yard.patch >>$L 2>&1; then
-            echo 'apply ok' >>$L
-          else
-            echo 'apply failed, trying 3-way' >>$L
-            git apply --3way --whitespace=nowarn /tmp/yard.patch >>$L 2>&1 && echo '3way ok' >>$L || echo '3way failed' >>$L
-          fi
-
-          echo '== npm ci' >>$L
-          npm ci >>$L 2>&1 && echo 'npm ci ok' >>$L || echo 'npm ci failed' >>$L
-          echo '== typecheck' >>$L
-          npx tsc --noEmit >>$L 2>&1 && echo 'typecheck ok' >>$L || echo 'typecheck failed' >>$L
-          echo '== test' >>$L
-          npm test >>$L 2>&1 && echo 'test ok' >>$L || echo 'test failed' >>$L
-
-          echo '== commit' >>$L
           git config user.name rivet
           git config user.email rivet@users.noreply.github.com
           git add -A
-          git commit -m "mind: a short loop, one chat, one plain question; the forming step is gone and the yard is Corbin's" >>$L 2>&1
+          git commit -m "mind: a short loop, one chat, one plain question; the forming step is gone and the yard is Corbin's" 2>&1 | tail -2 | tee -a /tmp/log.txt
           for i in 1 2 3 4 5; do
-            echo "== push try $i" >>$L
-            git fetch origin main >>$L 2>&1
-            git reset --mixed FETCH_HEAD >>$L 2>&1
+            git fetch origin main 2>&1 | tail -1 | tee -a /tmp/log.txt
+            git reset --mixed FETCH_HEAD 2>&1 | tail -1 | tee -a /tmp/log.txt
             git add -A
-            git commit -m "mind: a short loop, one chat, one plain question; the forming step is gone and the yard is Corbin's" >>$L 2>&1
-            if git push origin HEAD:main >>$L 2>&1; then ok=1; echo 'pushed' >>$L; break; fi
+            git commit -m "mind: a short loop, one chat, one plain question; the forming step is gone and the yard is Corbin's" 2>&1 | tail -2 | tee -a /tmp/log.txt
+            git push origin HEAD:main 2>&1 | tail -3 | tee -a /tmp/log.txt && { echo PUSHED | tee -a /tmp/log.txt; exit 0; }
             sleep 6
           done
-          echo "pushed=$ok" >>$L
+          exit 1
 
-          python3 -c "import json;t=open('/tmp/log.txt',errors='replace').read();open('/tmp/report.json','w').write(json.dumps({'kind':'shipreport','target':'$ok','text':t[-3500:]}))"
+      - name: report
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os
+          log = open('/tmp/log.txt', errors='replace').read()[-3000:] if os.path.exists('/tmp/log.txt') else 'no log'
+          open('/tmp/report.json', 'w').write(json.dumps({'kind': 'shipreport', 'target': 'run', 'text': log}))
+          PY
           curl -s -X POST "$U/rest/v1/rivet_signals" -H "apikey: $K" -H "Authorization: Bearer $K" -H "Content-Type: application/json" -H "Prefer: return=minimal" --data-binary @/tmp/report.json -o /dev/null || true
-          tail -c 3000 $L
-          if [ "$ok" != 1 ]; then echo '::error::not shipped'; exit 1; fi
