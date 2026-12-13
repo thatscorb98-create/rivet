@@ -7,6 +7,8 @@ import { buildYard } from './yard'
 import type { CreatureState, Feeling } from '../shared/types'
 import { spotOf, type Made, type Spot } from '../shared/zoo'
 import { sendSignal } from './signals'
+import { BUILDS } from '../shared/mind'
+import { BUILT_AT, makeBuild } from './built'
 
 const STATE_URL = 'https://raw.githubusercontent.com/thatscorb98-create/rivet/main/state/creature.json'
 
@@ -28,7 +30,17 @@ type Soul = {
 }
 type BoardLine = { at: string; text: string; read?: boolean }
 type Ask = { id: string; at: string; text: string; kind: string; dire?: boolean; answer?: string; note?: string }
-type Live = CreatureState & { made?: Made[]; soul?: Soul; board?: BoardLine[]; requests?: Ask[] }
+type WishLine = { id: string; text: string; status?: string; build?: string; place?: string; uses?: number }
+type Live = CreatureState & {
+  made?: Made[]
+  soul?: Soul
+  board?: BoardLine[]
+  requests?: Ask[]
+  wishes?: WishLine[]
+  obsessions?: { what: string; until: string }[]
+  thoughtLimit?: string
+  lowDay?: { day: number; level: number; note: string } | null
+}
 
 const madeList = (s: Live | null): Made[] => (s?.made ?? []).slice(-40)
 const newest = (s: Live | null, kind: Made['kind']): Made | undefined =>
@@ -75,7 +87,7 @@ export async function startEnclosure(): Promise<void> {
   const camButtons: { id: string; mode: CamMode }[] = [
     { id: 'roamBtn', mode: 'roam' },
     { id: 'lockBtn', mode: 'lock' },
-    { id: 'islandBtn', mode: 'island' },
+    { id: 'overviewBtn', mode: 'island' },
   ]
   const paintMode = (mode: CamMode) => {
     for (const b of camButtons) document.getElementById(b.id)?.classList.toggle('on', b.mode === mode)
@@ -98,6 +110,33 @@ export async function startEnclosure(): Promise<void> {
   }
   resize()
   window.addEventListener('resize', resize)
+
+  // what he wished for and the person approved stands in the yard, for real
+  const builtGroup = new THREE.Group()
+  sc.add(builtGroup)
+  const stood = new Map<string, THREE.Group>()
+
+  function syncBuilt(wishes?: WishLine[]) {
+    const keys = new Set(
+      (wishes ?? []).filter((w) => w.status === 'built' && w.build).map((w) => w.build as string),
+    )
+    for (const key of keys) {
+      if (stood.has(key)) continue
+      const spec = BUILDS.find((b) => b.key === key)
+      if (!spec) continue
+      const at = spotOf(spec.place)
+      const off = BUILT_AT[key] ?? [1.5, 1.5, 0]
+      const group = makeBuild(key)
+      group.position.set(at.x + off[0], off[2], at.z + off[1])
+      builtGroup.add(group)
+      stood.set(key, group)
+    }
+    for (const [key, group] of Array.from(stood)) {
+      if (keys.has(key)) continue
+      builtGroup.remove(group)
+      stood.delete(key)
+    }
+  }
 
   const bot = makeRobot()
   // big enough to read on a phone: what he is doing must be visible
@@ -418,6 +457,46 @@ export async function startEnclosure(): Promise<void> {
         : 'no runs yet',
     )
 
+    // what he is on for days, how deep he chose to think, and the day itself
+    const obs = (s.obsessions ?? []).filter((o) => Date.parse(o.until) > Date.now())
+    set('obObsession', obs.length ? obs.map((o) => `${o.what} (until ${o.until.slice(0, 10)})`).join(' · ') : 'nothing yet')
+    const limit = s.thoughtLimit ?? 'normal'
+    set(
+      'obDepth',
+      limit === 'short'
+        ? 'short · few decisions, each one lasts'
+        : limit === 'deep'
+          ? 'deep · more decisions, shorter steps'
+          : 'ordinary · a decision every half minute',
+    )
+    const low = s.lowDay && s.lowDay.day === s.day ? s.lowDay : null
+    set('obToday', low ? `a low one · ${low.note}` : 'steady')
+
+    const wishList = document.getElementById('obWishes')
+    if (wishList) {
+      const wishes = [...(s.wishes ?? [])].reverse().slice(0, 4)
+      const esc = (v = '') => String(v).replace(/</g, '&lt;')
+      const word = (w: WishLine): string => {
+        const spec = w.build ? BUILDS.find((b) => b.key === w.build) : null
+        if (w.status === 'built') return spec ? `built · use it at ${spec.place}${w.uses ? ` · ${w.uses} times` : ''}` : 'built'
+        if (w.status === 'approved') return 'he said yes · built next block'
+        if (w.status === 'wished') return 'waiting on him'
+        return 'wished'
+      }
+      const html = wishes.length
+        ? wishes
+            .map(
+              (w) =>
+                `<li class="wish ${esc(w.status ?? 'wished')}"><span>${esc(w.text)}</span><em>${esc(word(w))}</em></li>`,
+            )
+            .join('')
+        : '<li class="none">nothing yet</li>'
+      if (wishList.dataset.sig !== html) {
+        wishList.dataset.sig = html
+        wishList.innerHTML = html
+      }
+    }
+
     galleryOf(s)
     boardDom(s)
     requestsDom(s)
@@ -442,6 +521,7 @@ export async function startEnclosure(): Promise<void> {
     yard.setHour(next.hour ?? 12)
     yard.setPicture(newest(next, 'painting'))
     yard.setThought(newest(next, 'thought'))
+    syncBuilt(next.wishes)
     paintDom()
   }
   await read()
