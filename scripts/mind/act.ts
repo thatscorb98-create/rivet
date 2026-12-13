@@ -7,6 +7,8 @@ import { spotOf, type Made } from '../../shared/zoo'
 import { localDateKey, localHour } from './apply'
 import { pageHtml, slugOf } from './brief'
 import { bodyFor, yardPlaceOf, thingNamed, factsOf, type ActionName, type YardPlaceKey, type WorldView } from './manifest'
+import { BUILDS, buildOf, builtOf, type BuildSpec } from '../../shared/mind'
+import { newWish } from './wishes'
 
 /**
  * The world's answer.
@@ -237,12 +239,19 @@ export function perform(args: ActArgs): ActionResult {
     if (asks.some((a) => a.answer === 'no' && a.text.toLowerCase() === low && now.getTime() - Date.parse(a.at) < 7 * 86_400_000))
       return no('The person said no to that in the last week. You do not ask again.')
     const dire = params.dire === 'true' || params.dire === 'yes'
+    const askId = `r-${now.getTime()}`
     state.requests = [
       ...asks,
-      { id: `r-${now.getTime()}`, at, text, kind: kind as string, dire, answer: 'open', from: 'him' },
+      { id: askId, at, text, kind: kind as string, dire, answer: 'open', from: 'him' },
     ].slice(-40)
+    // a thing he wants becomes a wish with a life: asked, approved, built
+    if (kind === 'thing' || kind === 'change') newWish(state, text, 'you asked the person for it', now, askId)
     drift(state, { company: -0.04 }, -0.001)
-    return ok(`You asked the person for this: "${text}"`, { request: text }, ['It waits until he answers.'])
+    return ok(
+      `You asked the person for this: "${text}"`,
+      { request: text },
+      ['It waits until he answers. If he says yes, it is built into the yard and you can use it.'],
+    )
   }
 
   if (name === 'sit') {
@@ -285,12 +294,36 @@ export function perform(args: ActArgs): ActionResult {
     )
   }
 
+  if (name === 'use') {
+    const target = (params.what ?? '').toLowerCase().replace(/^the /, '').trim()
+    const wish = builtOf(state).find((w) => {
+      const spec = buildOf(w.build)
+      if (!spec) return false
+      const bare = spec.name.replace(/^a /, '').toLowerCase()
+      return target === spec.key || bare.includes(target) || target.includes(bare)
+    })
+    const spec = wish ? buildOf(wish.build) : null
+    if (!wish || !spec) return no(`You have not built anything called "${params.what ?? 'that'}" yet.`)
+    if (spec.place !== place) return no(`${spec.name} is at ${yardPlaceOf(spec.place).name}, and you are not there.`)
+    wish.uses = (wish.uses ?? 0) + 1
+    wish.usedAt = at
+    state.activity = spec.verb
+    state.discoveries = [...(state.discoveries ?? []), { at, text: `${spec.name} — ${spec.gives}`, place }].slice(-20)
+    drift(state, { curiosity: -0.05, quiet: -0.05 }, -0.005)
+    state.mood = clamp01(state.mood + 0.01)
+    return ok(spec.done, { used: spec.verb, times: wish.uses }, [spec.gives])
+  }
+
   return no(`"${name}" is not something you can do.`)
 }
 
 /** One act of the block, from what the world answered. */
 export function blockActOf(action: string, params: Record<string, string>, place: string, doing: string, secs: number): BlockAct {
-  const body = bodyFor(action as ActionName, yardPlaceOf(params.to ?? place).key)
+  // a thing he built decides how his body answers it; everything else has one body
+  const built = action === 'use' ? specOf(params.what ?? '') : null
+  const body = built
+    ? { anim: built.anim, tool: built.tool, look: built.look }
+    : bodyFor(action as ActionName, yardPlaceOf(params.to ?? place).key)
   return {
     at: action === 'walk' ? yardPlaceOf(params.to ?? place).key : place,
     do: doing || body.look,
@@ -299,6 +332,17 @@ export function blockActOf(action: string, params: Record<string, string>, place
     tool: body.tool,
     look: body.look,
   }
+}
+
+/** The build a spoken name points at. */
+function specOf(what: string): BuildSpec | null {
+  const t = what.toLowerCase().replace(/^the /, '').trim()
+  if (!t) return null
+  return (
+    BUILDS.find((b) => t.includes(b.key) || t.includes(b.name.replace(/^a /, '').toLowerCase())) ??
+    BUILDS.find((b) => b.name.replace(/^a /, '').toLowerCase().includes(t)) ??
+    null
+  )
 }
 
 /** The spot he stands at for a place key, so the page puts him there. */
