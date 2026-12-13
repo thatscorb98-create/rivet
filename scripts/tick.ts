@@ -266,12 +266,14 @@ async function tick(): Promise<void> {
     if (prose) {
       const say = flatOf(next.thought ?? '')
       const body = flatOf(prose)
-      const lastJournal = (next.journal ?? []).slice(-1)[0]
-      // a paragraph will not carry his line word for word; if it does, it is not
-      // a journal entry, it is the same sentence again
+      // only a real entry counts as a repeat. A short line he wrote at the desk
+      // is his own words, not another entry, and must not block this one.
+      const lastProse = [...(next.journal ?? [])]
+        .reverse()
+        .find((j) => (j.text ?? '').split(/\s+/).filter(Boolean).length >= 20)
       const repeat = say.length > 24 && body.includes(say)
       if (repeat) console.log('the journal prose repeated his spoken line word for word, so it was not kept.')
-      else if (lastJournal && sameSentence(prose, lastJournal.text))
+      else if (lastProse && sameSentence(prose, lastProse.text))
         console.log('the journal prose repeated the last entry, so it was not kept.')
       else {
         next.journal = [
