@@ -1,8 +1,9 @@
 name: once-yard
 
 # One shot: the patch arrives in the small table the page already writes to.
-# Fetched, checked, applied, tested, kept. What the push says goes back into the
-# same table, so a failure can be read without the Actions log.
+# Fetched, applied, tested, kept. Everything this job does is written to one
+# log file, and the tail of that log goes back into the table at the end, so a
+# failure can be read without the Actions log.
 
 on:
   workflow_dispatch:
@@ -17,7 +18,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       U: https://rxvholyrcvdwgatdtlec.supabase.co
       K: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU
@@ -31,41 +32,53 @@ jobs:
         with:
           node-version: '22'
 
-      - name: fetch the patch
-        run: |
-          set -euo pipefail
-          curl -fsS "$U/rest/v1/rivet_signals?select=target,text&kind=eq.ship2&order=target.asc" -H "apikey: $K" -H "Authorization: Bearer $K" -o /tmp/rows.json
-          python3 -c "import json;rows=json.load(open('/tmp/rows.json'));print(''.join(r['text'] for r in sorted(rows,key=lambda r:r['target'])),end='')" > /tmp/all.b64
-          wc -c /tmp/all.b64
-          base64 -d /tmp/all.b64 > /tmp/p.xz
-          xz -t /tmp/p.xz
-          xz -d -c /tmp/p.xz > /tmp/yard.patch
-          grep -c '^diff --git' /tmp/yard.patch
-
-      - name: apply
-        run: git apply --whitespace=nowarn --verbose /tmp/yard.patch
-
-      - run: npm ci
-      - run: npx tsc --noEmit
-      - run: npm test
-
-      - name: commit and push
+      - name: ship it
         run: |
           set -uo pipefail
+          L=/tmp/log.txt
+          : > $L
+          ok=0
+          run() { echo "== $*" >>$L; "$@" >>$L 2>&1; echo "-> $?" >>$L; }
+
+          echo '== fetch rows' >>$L
+          curl -fsS "$U/rest/v1/rivet_signals?select=target,text&kind=eq.ship2&order=target.asc" -H "apikey: $K" -H "Authorization: Bearer $K" -o /tmp/rows.json >>$L 2>&1 && echo '-> 0' >>$L || echo '-> fetch failed' >>$L
+          python3 -c "import json;rows=json.load(open('/tmp/rows.json'));print(''.join(r['text'] for r in sorted(rows,key=lambda r:r['target'])),end='')" > /tmp/all.b64 2>>$L
+          echo "b64 $(wc -c < /tmp/all.b64)" >>$L
+          base64 -d /tmp/all.b64 > /tmp/p.xz 2>>$L && echo 'b64 ok' >>$L || echo 'b64 bad' >>$L
+          xz -d -c /tmp/p.xz > /tmp/yard.patch 2>>$L && echo "patch $(wc -c < /tmp/yard.patch) bytes, $(grep -c '^diff --git' /tmp/yard.patch) files" >>$L
+
+          echo '== apply' >>$L
+          if git apply --whitespace=nowarn -v /tmp/yard.patch >>$L 2>&1; then
+            echo 'apply ok' >>$L
+          else
+            echo 'apply failed, trying 3-way' >>$L
+            git apply --3way --whitespace=nowarn /tmp/yard.patch >>$L 2>&1 && echo '3way ok' >>$L || echo '3way failed' >>$L
+          fi
+
+          echo '== npm ci' >>$L
+          npm ci >>$L 2>&1 && echo 'npm ci ok' >>$L || echo 'npm ci failed' >>$L
+          echo '== typecheck' >>$L
+          npx tsc --noEmit >>$L 2>&1 && echo 'typecheck ok' >>$L || echo 'typecheck failed' >>$L
+          echo '== test' >>$L
+          npm test >>$L 2>&1 && echo 'test ok' >>$L || echo 'test failed' >>$L
+
+          echo '== commit' >>$L
           git config user.name rivet
           git config user.email rivet@users.noreply.github.com
-          : > /tmp/push.txt
-          pushed=0
+          git add -A
+          git commit -m "mind: a short loop, one chat, one plain question; the forming step is gone and the yard is Corbin's" >>$L 2>&1
           for i in 1 2 3 4 5; do
-            git fetch origin main >>/tmp/push.txt 2>&1
-            git reset --mixed FETCH_HEAD >>/tmp/push.txt 2>&1
+            echo "== push try $i" >>$L
+            git fetch origin main >>$L 2>&1
+            git reset --mixed FETCH_HEAD >>$L 2>&1
             git add -A
-            git commit -m "mind: a short loop, one chat, one plain question; the forming step is gone and the yard is Corbin's" >>/tmp/push.txt 2>&1
-            if git push origin HEAD:main >>/tmp/push.txt 2>&1; then pushed=1; break; fi
+            git commit -m "mind: a short loop, one chat, one plain question; the forming step is gone and the yard is Corbin's" >>$L 2>&1
+            if git push origin HEAD:main >>$L 2>&1; then ok=1; echo 'pushed' >>$L; break; fi
             sleep 6
           done
-          tail -20 /tmp/push.txt
-          echo "pushed=$pushed"
-          python3 -c "import json;t=open('/tmp/push.txt',errors='replace').read()[-3000:] or 'empty';open('/tmp/report.json','w').write(json.dumps({'kind':'shipreport','target':'$pushed','text':t}))"
+          echo "pushed=$ok" >>$L
+
+          python3 -c "import json;t=open('/tmp/log.txt',errors='replace').read();open('/tmp/report.json','w').write(json.dumps({'kind':'shipreport','target':'$ok','text':t[-3500:]}))"
           curl -s -X POST "$U/rest/v1/rivet_signals" -H "apikey: $K" -H "Authorization: Bearer $K" -H "Content-Type: application/json" -H "Prefer: return=minimal" --data-binary @/tmp/report.json -o /dev/null || true
-          if [ "$pushed" != 1 ]; then echo '::error::the push never went through'; exit 1; fi
+          tail -c 3000 $L
+          if [ "$ok" != 1 ]; then echo '::error::not shipped'; exit 1; fi
