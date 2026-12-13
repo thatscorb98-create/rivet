@@ -5,9 +5,8 @@ import { gunzipSync } from 'node:zlib'
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'ship21'
-const MSG =
-  'mind: the yard only offers what it can do, a repeated line is done again, a seat is for sitting, and the books balance'
+const KIND = process.env.KIND || 'ship22'
+const MSG = 'mind: a thought is a plain line about a real thing, a near-repeat is dropped, and the old riddle lines are struck'
 
 const run = (cmd) => execSync(cmd, { stdio: 'inherit' })
 
