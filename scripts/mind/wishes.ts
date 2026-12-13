@@ -84,6 +84,16 @@ export function buildWishes(state: CreatureState, soul: Soul, now: Date): string
 }
 
 /**
+ * A question, not a recipe. A model sometimes writes its next steps into a
+ * question, and those words are not something to be on for days.
+ */
+export function isQuestion(text: string): boolean {
+  const t = text.trim()
+  if (t.includes('?')) return true
+  return /^(what|why|how|whether|if|does|do|is|are|can|could|when|where|who|which)\b/i.test(t)
+}
+
+/**
  * The long interest: fade what is done, take up what has been on his mind long
  * enough. An interest becomes an obsession when it is warm and he already has a
  * question in his own words for it.
@@ -96,7 +106,7 @@ export function upkeepObsessions(state: CreatureState, soul: Soul, now: Date): s
   }
   const live = liveObsessions(state, now)
   if (!live.length) {
-    const warm = [...soul.interests].sort((a, b) => b.heat - a.heat)[0]
+    const warm = [...soul.interests].sort((a, b) => b.heat - a.heat).find((i) => isQuestion(i.q))
     if (warm && warm.heat >= 0.7) {
       const made = startObsession(state, warm.q, 'it has been on your mind for days', now)
       if (made) {
