@@ -3,10 +3,9 @@ run-name: tick ${{ github.event_name }}
 
 # Every five minutes Rivet plans the next five minutes and walks through it,
 # whether or not the phone is open. The page can ask for one more at once by
-# opening an issue titled "tick", or cut a block short with the reset input.
+# opening an issue titled "tick".
 #
-# GitHub's timer is best effort: it can run late and it can drop a run. So the
-# page also asks for a tick by itself when it opens and finds him still, and a
+# GitHub's timer is best effort: it can run late and it can drop a run. A
 # dispatch does the same work. A failed run never stops the timer.
 
 on:
@@ -15,11 +14,6 @@ on:
   issues:
     types: [opened]
   workflow_dispatch:
-    inputs:
-      reset:
-        description: 'cut the block short and plan a fresh five minutes'
-        required: false
-        type: string
 
 concurrency:
   group: rivet-mind
@@ -49,16 +43,14 @@ jobs:
       - name: observe, decide, act
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-          AGENTMAIL_API_KEY: ${{ secrets.AGENTMAIL_API_KEY }}
-          RESET: ${{ github.event.inputs.reset }}
-        run: npx --yes tsx@4.23.15 scripts/tick.ts --mode tick --reset "${RESET:-}"
+        run: npx --yes tsx@4.23.15 scripts/tick.ts --mode tick
 
-      - name: save the creature and his feed
+      - name: save the creature, his feed and his pages
         run: |
           git config user.name "rivet"
           git config user.email "rivet@users.noreply.github.com"
-          mkdir -p world/feed
-          git add -A state/creature.json world/feed
+          mkdir -p world/feed public/made
+          git add -A state/creature.json world/feed public/made
           if git diff --cached --quiet; then
             echo "nothing changed"
             exit 0
