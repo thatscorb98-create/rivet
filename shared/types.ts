@@ -275,6 +275,14 @@ export type Review = { at: string; outcome: PlanOutcome; text: string }
 /** One line on his board. `read` is set when Corbin taps it. */
 export type BoardLine = { at: string; text: string; read?: boolean }
 
+/**
+ * One thought he had, in his own words, with the time it happened.
+ *
+ * `from` is `person` only when the words are Corbin's, kept exactly as he wrote
+ * them, so a line of his can sit in the same thread without changing voice.
+ */
+export type ThoughtLine = { at: string; text: string; from?: 'him' | 'person' }
+
 /** One thing he wants, or one thing Corbin asked of him. */
 export type Ask = {
   id: string
@@ -284,10 +292,12 @@ export type Ask = {
   kind: string
   /** true when he says he needs it badly */
   dire?: boolean
-  /** open, yes or no */
+  /** open, yes or no, answered, expired or closed */
   answer?: string
   /** Corbin's own words, when he says more than yes or no */
   note?: string
+  /** the open question he put to the person about it, in his own words */
+  question?: string
   /** who asked: him, or the person */
   from?: string
 }
@@ -366,6 +376,8 @@ export type CreatureState = {
   project?: Project | null
   /** his own short posts, newest last, kept to twelve */
   thoughts?: Thought[]
+  /** every thought he had, in his own words, with the time. The next block reads it back */
+  thoughtLog?: ThoughtLine[]
   /** what he last did at each place, for the tap card */
   places?: Record<string, PlaceLog>
   /** the sky, the light, the ground and what stands on it */

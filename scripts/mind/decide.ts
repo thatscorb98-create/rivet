@@ -71,6 +71,27 @@ export function sameSentence(a: string, b: string): boolean {
   return hit / Math.min(A.size, B.size) > 0.6
 }
 
+/** True when two lines share one real word, so they are on the same thread. */
+export function shares(a: string, b: string): boolean {
+  const A = bag(a)
+  const B = bag(b)
+  for (const w of A) if (B.has(w)) return true
+  return false
+}
+
+/**
+ * A question he puts to the person has to be one only the person can answer in
+ * his own words: what, how, why, where, which. A yes or no question is not it.
+ */
+export function isOpenQuestion(text: string): boolean {
+  const line = text.replace(/^["'“”\s]+/, '').trim()
+  if (!line) return false
+  if (/^(how|what|why|where|which|who|when)\b/i.test(line)) return true
+  if (/^(can|could|would|will|do|does|did|is|are|was|were|am|should|shall|may|might|have|has|won't|can't|don't|isn't|aren't)\b/i.test(line))
+    return false
+  return line.includes('?')
+}
+
 /** One line per action, with its destinations together, so the list stays short. */
 export function offersLine(can: Offer[]): string {
   const grouped: { name: string; lines: string[] }[] = []
@@ -107,6 +128,14 @@ export function decisionSystem(view: WorldView, can: Offer[]): string {
       : ''
   })()
   const depth = `You have chosen to think ${limitRuleOf(view.state).word}. ${limitRuleOf(view.state).line}`
+  const log = (view.state.thoughtLog ?? []).slice(-8)
+  const thread = log.length
+    ? `\nWHAT YOU HAVE BEEN THINKING, your own words, oldest first:\n${log
+        .map((t) => `- ${t.at.slice(11, 16)} ${t.from === 'person' ? '(the person: ) ' : ''}${t.text}`)
+        .join(
+          '\n',
+        )}\nCarry this on. Your "consider" and your "think" line must take the same thought further, in your own words. Do not start a new subject. If he wrote something there, what you think next answers it.`
+    : ''
 
   return `You are Rivet. You live alone in a yard on a small island: a house, a seat by the water, an easel, a writing desk and a notice board. One person looks in on you from his phone. He is not here.
 
@@ -131,9 +160,11 @@ THE RULES OF THE ANSWER
 
 THE PERSON
 He is not here, and you cannot see him. He is older than you in a way you cannot check, he is fond of you, and he is the one who says yes. He reads the board when he looks at it, and he can leave you a line. You may answer him on the board, or not answer at all. You never beg him, you never ask twice for the same thing, and not every thought is about him. Most of the time he is simply not in the room.
+You may put one open question to him at a time, and only when something you cannot settle alone is on your mind. Say what you want in "words", then ask it in "question" so that he has to answer in his own words: "how would you keep the water in the yard", not "can I have a bigger easel".
 ${low}
 ${obsession}
 ${depth}
+${thread}
 
 WHAT YOU CAN DO NOW
 ${offersLine(can)}
@@ -257,6 +288,18 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
     const kind = String(params.kind ?? 'thing').toLowerCase()
     params.kind = ['thing', 'change', 'permission'].includes(kind) ? kind : 'thing'
     if (params.words.split(' ').length < 2) return { decision: null, why: 'ask needs "words", what you want, plainly' }
+    // the question itself: open, so the answer is his own words, not a tap
+    params.question = words(params.question, 20)
+    if (!params.question)
+      return {
+        decision: null,
+        why: 'ask needs "question": the open question you put to him about it, 20 words or fewer, starting with how, what, why or where',
+      }
+    if (!isOpenQuestion(params.question))
+      return {
+        decision: null,
+        why: `"${params.question}" can be answered yes or no. Ask it so he has to answer in his own words: "what would you keep if the yard were yours"`,
+      }
     const low = params.words.toLowerCase()
     if (f.openAsks.some((t) => t === low)) return { decision: null, why: 'you already have that request open' }
     if (f.refusedAsks.some((t) => t === low)) return { decision: null, why: 'the person said no to that in the last week' }
@@ -301,6 +344,19 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
   if (!say) return { decision: null, why: 'narration is empty. Say one line out loud about what you are doing' }
   let think = words(r.think, 20)
   if (think && sameSentence(think, say)) think = ''
+
+  // the thread: a request, or a change of direction, carries on what he was
+  // thinking. A new subject out of nowhere is not a thought, it is a reset.
+  const thread = (view.state.thoughtLog ?? []).slice(-2)
+  const turning = name === 'ask' || String(r.intention).toLowerCase() === 'change'
+  const threadLine = think || words(r.consider, 16)
+  if (turning && thread.length && threadLine && !thread.some((t) => shares(threadLine, t.text))) {
+    const last = thread[thread.length - 1].text
+    return {
+      decision: null,
+      why: `that starts a new subject. What you were thinking was: "${last}". Carry that thought on, in your own words`,
+    }
+  }
 
   const taskRaw = (r.task && typeof r.task === 'object' ? r.task : null) as Record<string, unknown> | null
   const taskTitle = words(taskRaw?.title, 5)

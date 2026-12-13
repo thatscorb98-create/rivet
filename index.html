@@ -85,7 +85,7 @@
         <span class="sheetName">his requests</span>
         <button class="sheetClose" type="button" data-close="reqSheet">close</button>
       </div>
-      <p class="sheetHint">Say yes or no. A yes is built into his yard, and he can use it. He stops asking for a week after a no.</p>
+      <p class="sheetHint">Say yes, say no, or answer in your own words. A yes is built into his yard, and he can use it. He stops asking for a week after a no.</p>
       <ul id="reqList" class="reqs"><li class="none">nothing asked yet</li></ul>
       <form id="askForm" class="ask">
         <input id="askText" type="text" maxlength="200" placeholder="ask him to do something" />
@@ -94,10 +94,19 @@
     </div>
 
     <div class="sheet" id="moreSheet" aria-hidden="true">
-      <div class="sheetTop">
-        <span class="sheetName">more about him</span>
-        <button class="sheetClose" type="button" data-close="moreSheet">close</button>
-      </div>
+              <div class="sheetTop">
+          <span class="sheetName">more about him</span>
+          <button class="sheetClose" type="button" data-close="moreSheet">close</button>
+        </div>
+
+        <div class="gallery">
+          <div class="row">
+            <span class="label">what he made</span>
+            <button id="showAll" type="button" class="tiny">show all</button>
+          </div>
+          <ul id="made"><li class="none">nothing made yet</li></ul>
+        </div>
+
 
       <div id="feels">
         <span class="feel n1" data-feel="fullness"><span class="name">fullness</span><span class="track"><span class="bar"></span></span><span class="num">0</span></span>
@@ -114,14 +123,6 @@
         </div>
         <p id="blockGoal">between things</p>
         <ul id="blockActs"><li><span>yard</span>nothing planned yet</li></ul>
-      </div>
-
-      <div class="gallery">
-        <div class="row">
-          <span class="label">what he made</span>
-          <button id="showAll" type="button" class="tiny">show all</button>
-        </div>
-        <ul id="made"><li class="none">nothing made yet</li></ul>
       </div>
 
       <section class="observe">

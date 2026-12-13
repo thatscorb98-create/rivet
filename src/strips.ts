@@ -111,7 +111,7 @@ function makeFeelRow(): Map<string, HTMLElement> {
   for (const key of FEELINGS) {
     const cell = document.createElement('span')
     cell.className = 'feelCell'
-    cell.dataset.feel = key
+    cell.dataset.strip = key
     const value = document.createElement('span')
     value.className = 'feelVal'
     value.textContent = '—'

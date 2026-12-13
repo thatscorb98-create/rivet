@@ -132,24 +132,8 @@ export function buildYard(): Yard {
   group.add(house.group)
   house.apply({ benchscrew: true, wireends: true, porchjoint: true, doorhinge: true, windowpane: true, downpipe: true })
 
-  // a gable roof: two slabs that meet at the ridge and fall away to the eaves.
-  // The high edge of each slab is the edge nearest the middle of the house.
-  const roof = new THREE.Group()
-  const roofHalf = 1.9 // from the ridge out to one eave
-  const roofRise = 0.85 // how far the ridge stands above the eave
-  const roofLen = Math.hypot(roofHalf, roofRise)
-  const roofAngle = Math.atan2(roofRise, roofHalf)
-  for (const s of [-1, 1]) {
-    const slope = box(roofLen, 0.1, 3.0, std(0x6d5a4a, 0.85))
-    slope.position.set((s * roofHalf) / 2, 2.56 - roofRise / 2, 0)
-    slope.rotation.z = -s * roofAngle
-    roof.add(shadowy(slope))
-  }
-  const ridge = box(0.2, 0.16, 3.0, std(0x574a3f, 0.8))
-  ridge.position.y = 2.56
-  roof.add(shadowy(ridge))
-  roof.position.set(0, 0, houseZ)
-  group.add(roof)
+  // the roof is the house's own, built in `src/house.ts`: two slopes, a ridge
+  // cap, eaves with rafter tails, a chimney and moss. Nothing is added here.
 
   // ---- flat stone path, from the door to the seat -------------------------
 

@@ -84,6 +84,30 @@ const MAT = {
   }),
 }
 
+/** The outside of the house: boards, trim, the roof, and a little weather. */
+const OUT = {
+  roof: std(0x4d5552, { roughness: 0.78, metalness: 0.14 }),
+  roofEdge: std(0x3b423f, { roughness: 0.85 }),
+  trim: std(0x8b7f6b, { roughness: 0.9 }),
+  siding: std(0x6b6154, { roughness: 0.96 }),
+  sidingWorn: std(0x5d5548, { roughness: 0.98 }),
+  moss: std(0x59683d, { roughness: 1 }),
+  stain: std(0x39352f, { roughness: 1 }),
+  warmGlass: new THREE.MeshStandardMaterial({
+    color: 0xc3cbb0,
+    metalness: 0.35,
+    roughness: 0.22,
+    transparent: true,
+    opacity: 0.48,
+  }),
+  shade: new THREE.MeshStandardMaterial({
+    color: 0x39403d,
+    metalness: 0.5,
+    roughness: 0.6,
+    side: THREE.DoubleSide,
+  }),
+}
+
 const glowMat = () =>
   new THREE.MeshStandardMaterial({
     color: 0x2a1d13,
@@ -288,41 +312,284 @@ export function makeHouse(): House {
     wallX(group, -0.38, 0.5, backSplit, MAT.renderDark)
     wallX(group, 1.12, x1, backSplit, MAT.renderDark)
 
-    // the roof is half on: tin over the back room, bare rafters over the rest
-    for (let i = 0; i < 5; i++) {
-      const z = HOUSE.z0 + 0.18 + i * ((HOUSE.z1 - HOUSE.z0 - 0.3) / 4)
-      const rafter = box(HOUSE.x1 - HOUSE.x0 + 0.3, 0.07, 0.09, MAT.rafter)
-      rafter.position.set(0, HOUSE.floor + HOUSE.height + 0.04, z)
-      group.add(rafter)
-    }
-    for (const x of [HOUSE.x0, HOUSE.x1]) {
-      const plate = box(0.1, 0.1, HOUSE.z1 - HOUSE.z0 + 0.24, MAT.rafter)
-      plate.position.set(x, HOUSE.floor + HOUSE.height + 0.02, (HOUSE.z0 + HOUSE.z1) / 2)
-      group.add(plate)
-    }
-    const ridge = box(HOUSE.x1 - HOUSE.x0 + 0.36, 0.09, 0.11, MAT.rafter)
-    ridge.position.set(0, HOUSE.floor + HOUSE.height + 0.42, (HOUSE.z0 + HOUSE.z1) / 2)
-    group.add(ridge)
-    for (const z of [z0, HOUSE.backSplit]) {
-      const hip = box(0.12, 0.42, 0.12, MAT.rafter)
-      hip.position.set(0, HOUSE.floor + HOUSE.height + 0.22, z)
-      group.add(hip)
+    // ---- the roof: two slopes, a ridge cap, eaves and a gable at each end --
+    const wallTop = HOUSE.floor + HOUSE.height
+    const ridgeZ = (z0 + z1) / 2
+    const halfRun = (z1 - z0) / 2 + 0.34
+    const rise = 0.62
+    const eaveY = wallTop + 0.04
+    const ridgeY = eaveY + rise
+    const slopeLen = Math.hypot(halfRun, rise)
+    const slopeAngle = Math.atan2(rise, halfRun)
+    const roofW = x1 - x0 + 0.52
+
+    for (const s of [-1, 1]) {
+      const midZ = ridgeZ + (s * halfRun) / 2
+      const midY = (eaveY + ridgeY) / 2
+      const slab = box(roofW, 0.05, slopeLen, OUT.roof)
+      slab.position.set(0, midY, midZ)
+      // a turn about x drops the far end, and the far end is the eave
+      slab.rotation.x = s * slopeAngle
+      group.add(slab)
+
+      // the seams of the tin, so the roof is not one flat sheet
+      for (const i of [-1, 0, 1]) {
+        const seam = box(0.016, 0.012, slopeLen - 0.08, OUT.roofEdge)
+        seam.position.set(i * (roofW / 3.1), midY + 0.031, midZ)
+        seam.rotation.x = s * slopeAngle
+        group.add(seam)
+      }
+
+      // the eave: a fascia board, and the rafter tails that hold it up
+      const eaveZ = ridgeZ + s * halfRun
+      const fascia = box(roofW, 0.085, 0.028, OUT.roofEdge)
+      fascia.position.set(0, eaveY - 0.02, eaveZ)
+      group.add(fascia)
+      for (let i = 0; i < 6; i++) {
+        const tail = box(0.04, 0.055, 0.2, OUT.trim)
+        tail.position.set(x0 + 0.12 + i * ((x1 - x0 - 0.24) / 5), eaveY - 0.075, eaveZ - s * 0.11)
+        group.add(tail)
+      }
+      // moss along the low edge
+      for (let i = 0; i < 2; i++) {
+        const patch = box(0.26, 0.018, 0.12, OUT.moss)
+        patch.position.set(-0.72 + i * 0.95, eaveY + 0.05, eaveZ - s * 0.15)
+        group.add(patch)
+      }
     }
 
-    const roof = box(HOUSE.x1 - HOUSE.x0 + 0.5, 0.05, HOUSE.backSplit - HOUSE.z0 + 0.5, MAT.tinRoof)
-    roof.position.set(0, HOUSE.floor + HOUSE.height + 0.32, (HOUSE.z0 + HOUSE.backSplit) / 2 + 0.1)
-    roof.rotation.x = -0.16
-    group.add(roof)
-    const chimney = box(0.2, 0.62, 0.2, MAT.stone)
-    chimney.position.set(0.92, HOUSE.floor + HOUSE.height + 0.62, HOUSE.z0 + 0.55)
-    group.add(chimney)
-    const capStone = box(0.26, 0.06, 0.26, MAT.stone)
-    capStone.position.set(0.92, HOUSE.floor + HOUSE.height + 0.94, HOUSE.z0 + 0.55)
-    group.add(capStone)
+    const ridgeCap = box(roofW + 0.04, 0.055, 0.16, OUT.roofEdge)
+    ridgeCap.position.set(0, ridgeY + 0.02, ridgeZ)
+    group.add(ridgeCap)
+    const ridgeTop = box(roofW + 0.02, 0.035, 0.09, OUT.trim)
+    ridgeTop.position.set(0, ridgeY + 0.06, ridgeZ)
+    group.add(ridgeTop)
+
+    // the gable at each end: the triangle of wall the roof sits on
+    const gableW = z1 - z0
+    for (const gx of [x0, x1]) {
+      const shape = new THREE.Shape()
+      shape.moveTo(-gableW / 2, 0)
+      shape.lineTo(gableW / 2, 0)
+      shape.lineTo(0, rise)
+      shape.closePath()
+      const gable = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(shape, { depth: 0.08, bevelEnabled: false }),
+        OUT.siding,
+      )
+      gable.rotation.y = -Math.PI / 2
+      gable.position.set(gx < 0 ? gx + 0.08 : gx, wallTop, ridgeZ)
+      group.add(gable)
+    }
+
+    // the chimney, up through the back slope, with a cap and a pot
+    const chimX = 0.78
+    const chimZ = ridgeZ - 0.62
+    const shaft = box(0.24, 1.18, 0.24, MAT.stone)
+    shaft.position.set(chimX, wallTop + 0.5, chimZ)
+    group.add(shaft)
+    const band = box(0.28, 0.05, 0.28, OUT.trim)
+    band.position.set(chimX, wallTop + 0.72, chimZ)
+    group.add(band)
+    const cap = box(0.32, 0.06, 0.32, MAT.stone)
+    cap.position.set(chimX, wallTop + 1.12, chimZ)
+    group.add(cap)
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.17, 8), MAT.iron)
+    pot.position.set(chimX, wallTop + 1.22, chimZ)
+    group.add(pot)
+    const potLid = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.095, 0.04, 8), MAT.tin)
+    potLid.position.set(chimX, wallTop + 1.33, chimZ)
+    group.add(potLid)
+
+    // and a small vent on the front slope
+    const vent = box(0.16, 0.1, 0.16, MAT.tin)
+    vent.position.set(-0.62, eaveY + 0.36, ridgeZ + 0.6)
+    group.add(vent)
+    const ventCap = box(0.22, 0.03, 0.22, MAT.iron)
+    ventCap.position.set(-0.62, eaveY + 0.43, ridgeZ + 0.6)
+    group.add(ventCap)
     const stack = box(0.5, 0.16, 0.34, MAT.plank)
     stack.position.set(-0.95, HOUSE.floor + 0.08, -0.35)
     stack.rotation.y = 0.2
     group.add(stack)
+  }
+
+  // ---- the outside: boards with a gap, trim, the door, a second window ----
+  {
+    const { x0, x1, z0, z1 } = HOUSE
+    const BOARD = 0.13
+    const GAP = 0.024
+    const PITCH = BOARD + GAP
+    const rows = 10
+    const skirtY = HOUSE.floor + 0.02
+
+    const boardX = (w: number, x: number, y: number, z: number, mat: THREE.Material = OUT.siding) => {
+      const b = box(w, BOARD, 0.024, mat)
+      b.position.set(x, y, z)
+      group.add(b)
+    }
+    const boardZ = (len: number, x: number, y: number, z: number) => {
+      const b = box(0.024, BOARD, len, OUT.siding)
+      b.position.set(x, y, z)
+      group.add(b)
+    }
+
+    // the back, and the two ends
+    for (let i = 0; i < rows; i++) {
+      const y = HOUSE.floor + 0.07 + i * PITCH
+      boardX(x1 - x0, 0, y, z0 - 0.062)
+      boardZ(z1 - z0, x0 - 0.062, y, (z0 + z1) / 2)
+      boardZ(z1 - z0, x1 + 0.062, y, (z0 + z1) / 2)
+    }
+
+    // the front, in three pieces, with the window band left open
+    const pieces: [number, number, boolean][] = [
+      [x0, -1.16, true],
+      [-0.3, 0.24, false],
+      [0.86, x1, false],
+    ]
+    for (let i = 0; i < rows; i++) {
+      const y = HOUSE.floor + 0.07 + i * PITCH
+      for (const [a, b, overWindow] of pieces) {
+        if (overWindow && y > HOUSE.floor + 0.3 && y < HOUSE.floor + 0.98) continue
+        boardX(b - a, (a + b) / 2, y, z1 + 0.062)
+      }
+    }
+
+    // a corner post at each corner, and a sill board all the way round
+    for (const cx of [x0 - 0.03, x1 + 0.03]) {
+      for (const cz of [z0 - 0.03, z1 + 0.03]) {
+        const post = box(0.07, HOUSE.height + 0.02, 0.07, OUT.trim)
+        post.position.set(cx, HOUSE.floor + HOUSE.height / 2, cz)
+        group.add(post)
+      }
+    }
+    for (const [w, d, x, z] of [
+      [x1 - x0 + 0.14, 0.05, 0, z0 - 0.07],
+      [x1 - x0 + 0.14, 0.05, 0, z1 + 0.07],
+      [0.05, z1 - z0 + 0.14, x0 - 0.07, (z0 + z1) / 2],
+      [0.05, z1 - z0 + 0.14, x1 + 0.07, (z0 + z1) / 2],
+    ] as [number, number, number, number][]) {
+      const sillBoard = box(w, 0.06, d, OUT.trim)
+      sillBoard.position.set(x, skirtY, z)
+      group.add(sillBoard)
+    }
+
+    // the door frame, its threshold, and the step in front of it
+    const jambX = HOUSE.doorW / 2 + 0.045
+    for (const s of [-1, 1]) {
+      const jamb = box(0.09, HOUSE.doorH + 0.12, 0.1, OUT.trim)
+      jamb.position.set(HOUSE.doorX + s * jambX, HOUSE.floor + (HOUSE.doorH + 0.12) / 2, z1 + 0.03)
+      group.add(jamb)
+    }
+    const doorHead = box(HOUSE.doorW + 0.28, 0.09, 0.1, OUT.trim)
+    doorHead.position.set(HOUSE.doorX, HOUSE.floor + HOUSE.doorH + 0.16, z1 + 0.03)
+    group.add(doorHead)
+    const threshold = box(HOUSE.doorW + 0.3, 0.05, 0.24, MAT.stone)
+    threshold.position.set(HOUSE.doorX, HOUSE.floor, z1 + 0.1)
+    group.add(threshold)
+    for (const y of [0.18, 0.06]) {
+      const nosing = box(0.76, 0.03, 0.05, OUT.trim)
+      nosing.position.set(HOUSE.doorX, y + 0.045, HOUSE.porchZ + 0.12 + (y < 0.1 ? 0.24 : 0) + 0.12)
+      group.add(nosing)
+    }
+
+    // the plank seams on the door itself, and a plate round the handle
+    if (doorPivotRef) {
+      for (let i = 1; i < 4; i++) {
+        const seam = box(0.012, HOUSE.doorH - 0.14, 0.006, MAT.beam)
+        seam.position.set((HOUSE.doorW * i) / 4 - 0.01, -(HOUSE.doorH - 0.03) / 2, 0.027)
+        doorPivotRef.add(seam)
+      }
+      const plate = box(0.055, 0.1, 0.01, MAT.iron)
+      plate.position.set(HOUSE.doorW - 0.11, -0.55, 0.028)
+      doorPivotRef.add(plate)
+    }
+
+    // a second window, on the end wall, with its own frame, sill and warm glass
+    {
+      const wz = -0.62
+      const wy = HOUSE.floor + 0.84
+      const ww = 0.62
+      const wh = 0.54
+      const frames: [number, number, number, number][] = [
+        [ww + 0.1, 0.055, 0, wh / 2 + 0.028],
+        [ww + 0.1, 0.055, 0, -wh / 2 - 0.028],
+        [0.055, wh, -ww / 2 - 0.028, 0],
+        [0.055, wh, ww / 2 + 0.028, 0],
+        [0.04, wh, 0, 0],
+      ]
+      for (const [dz, dy, ox, oy] of frames) {
+        const bar = box(0.075, dy, dz, OUT.trim)
+        bar.position.set(x0 - 0.075, wy + oy, wz + ox)
+        group.add(bar)
+      }
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(ww - 0.06, wh - 0.06), OUT.warmGlass)
+      pane.rotation.y = -Math.PI / 2
+      pane.position.set(x0 - 0.062, wy, wz)
+      group.add(pane)
+      const windowSill = box(0.16, 0.05, ww + 0.2, OUT.trim)
+      windowSill.position.set(x0 - 0.09, wy - wh / 2 - 0.03, wz)
+      group.add(windowSill)
+    }
+
+    // the front window, given a sill and casings that stand proud of the boards
+    {
+      const wcx = -0.73
+      const wsill = HOUSE.floor + 0.4
+      const whead = HOUSE.floor + 0.92
+      const casing: [number, number, number, number][] = [
+        [0.92, 0.055, wcx, wsill - 0.035],
+        [0.92, 0.055, wcx, whead + 0.035],
+        [0.055, whead - wsill + 0.11, wcx - 0.44, (wsill + whead) / 2],
+        [0.055, whead - wsill + 0.11, wcx + 0.44, (wsill + whead) / 2],
+      ]
+      for (const [w, h, x, y] of casing) {
+        const bar = box(w, h, 0.09, OUT.trim)
+        bar.position.set(x, y, z1 + 0.072)
+        group.add(bar)
+      }
+    }
+
+    // a porch light beside the door: a bracket, a shade, and a little light
+    {
+      const lx = HOUSE.doorX + HOUSE.doorW / 2 + 0.24
+      const ly = HOUSE.floor + 1.22
+      const bracket = box(0.05, 0.05, 0.12, MAT.iron)
+      bracket.position.set(lx, ly + 0.06, z1 + 0.06)
+      group.add(bracket)
+      const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.1, 0.11, 10, 1, true), OUT.shade)
+      shade.position.set(lx, ly, z1 + 0.14)
+      group.add(shade)
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), glowMat())
+      lamp.position.set(lx, ly - 0.035, z1 + 0.14)
+      group.add(lamp)
+      const outsideLight = new THREE.PointLight(0xffb277, 0.45, 2.6, 2)
+      outsideLight.position.set(lx, ly - 0.06, z1 + 0.18)
+      lights.push(outsideLight)
+      group.add(outsideLight)
+    }
+
+    // a little weather: one board swung out, a stain under the eave, a loose plank
+    const loose = box(0.66, BOARD, 0.024, OUT.sidingWorn)
+    loose.position.set(-0.62, HOUSE.floor + 0.48, z1 + 0.076)
+    loose.rotation.z = 0.045
+    group.add(loose)
+    const stain = box(0.44, 0.34, 0.008, OUT.stain)
+    stain.position.set(-0.02, HOUSE.floor + 1.34, z1 + 0.078)
+    group.add(stain)
+    const drip = box(0.05, 0.46, 0.008, OUT.stain)
+    drip.position.set(-0.12, HOUSE.floor + 1.06, z1 + 0.078)
+    group.add(drip)
+    const porchLoose = box(0.42, 0.02, 0.28, MAT.plank)
+    porchLoose.position.set(-0.72, HOUSE.porchY + 0.012, (z1 + HOUSE.porchZ) / 2)
+    porchLoose.rotation.y = 0.16
+    group.add(porchLoose)
+    for (let i = 1; i < 5; i++) {
+      const seam = box(HOUSE.x1 - HOUSE.x0 + 0.2, 0.004, 0.012, MAT.plankDark)
+      seam.position.set(0, HOUSE.porchY + 0.004, z1 + 0.06 + i * 0.14)
+      group.add(seam)
+    }
   }
 
   // porch rail, and its joint
@@ -675,7 +942,19 @@ export function makeHouse(): House {
 
   // the shell is the walls, the rafters and the roof: everything that can get
   // between the camera and Rivet when he is inside
-  const shellMats = new Set<THREE.Material>([MAT.render, MAT.renderDark, MAT.rafter, MAT.tinRoof])
+  const shellMats = new Set<THREE.Material>([
+    MAT.render,
+    MAT.renderDark,
+    MAT.rafter,
+    MAT.tinRoof,
+    OUT.roof,
+    OUT.roofEdge,
+    OUT.trim,
+    OUT.siding,
+    OUT.sidingWorn,
+    OUT.moss,
+    OUT.stain,
+  ])
   let wallOpacity = 1
   let shellShown: boolean | null = null
   const fadeWalls = (amount: number) => {

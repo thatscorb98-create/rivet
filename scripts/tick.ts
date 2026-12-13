@@ -29,7 +29,7 @@ import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, runBlock } from './mind/loop'
 import { entryFor } from './mind/journal'
 import { applySignals, readSignals } from './signals'
-import { buildWishes, growPots, upkeepObsessions } from './mind/wishes'
+import { buildWishes, closeAsks, growPots, upkeepObsessions } from './mind/wishes'
 import { liveObsessions, readLowDay, setLowDay, thoughtLimitOf } from '../shared/mind'
 import { mailReady, sendMail } from './mail'
 
@@ -153,14 +153,16 @@ async function tick(): Promise<void> {
 
   // what the person approved is built now, for real, before he starts
   const built = buildWishes(state, soul, now)
+  const closed = closeAsks(state, soul, now)
   const grown = growPots(state, soul, now)
   const faded = upkeepObsessions(state, soul, now)
   const low = readLowDay(state, now)
   setLowDay(state, low)
-  for (const line of [...built, ...grown, ...faded]) {
+  for (const line of [...built, ...closed, ...grown, ...faded]) {
     state.events = [...(state.events ?? []), { at: now.toISOString(), kind: 'worker' as const, text: line }].slice(-40)
   }
   if (built.length) console.log(`wishes built: ${built.join(' | ')}`)
+  if (closed.length) console.log(`questions closed: ${closed.join(' | ')}`)
   if (grown.length) console.log(`pots: ${grown.join(' | ')}`)
   if (faded.length) console.log(`obsessions: ${faded.join(' | ')}`)
   if (liveObsessions(state, now).length) console.log(`on his mind for days: ${liveObsessions(state, now).map((o) => o.what).join(', ')}`)

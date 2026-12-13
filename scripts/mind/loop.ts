@@ -74,12 +74,32 @@ export type LoopArgs = {
 
 const MAX_EVENTS = 40
 const MAX_DECISIONS = 24
+/** how many of his thoughts are kept. Enough for days of thread, small enough to read */
+const MAX_THOUGHTS = 400
 
 function event(state: CreatureState, kind: EventKind, text: string, extra: Partial<CognitiveEvent> = {}): void {
   const at = new Date().toISOString()
   state.events = [...(state.events ?? []), { at, kind, text: text.replace(/\s+/g, ' ').slice(0, 240), ...extra }].slice(
     -MAX_EVENTS,
   )
+}
+
+/**
+ * Keep one thought he had, exactly as he wrote it, with the time.
+ *
+ * This is the log the next block reads back to him: his own words, in order,
+ * never a summary and never rewritten. A line the person wrote is kept the same
+ * way, marked `person`, so the thread shows who said what.
+ */
+export function keepThought(
+  state: CreatureState,
+  at: string,
+  text: string,
+  from: 'him' | 'person' = 'him',
+): void {
+  const line = text.replace(/\s+/g, ' ').trim()
+  if (!line) return
+  state.thoughtLog = [...(state.thoughtLog ?? []), { at, text: line, from }].slice(-MAX_THOUGHTS)
 }
 
 /** The two lines of the observation that say where he is and what he sees. */
@@ -282,6 +302,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       ...(state.thoughts ?? []),
       { at: result.timestamp, day: state.day, kind: 'thought' as const, text: chosen.say },
     ].slice(-12)
+    // and the thought itself, in his own words, in the log the next block reads
+    keepThought(state, result.timestamp, chosen.think || chosen.say)
 
     // the intention: kept, moved on, or dropped for something else
     if (!intention || chosen.intention === 'change') {

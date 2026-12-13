@@ -369,7 +369,8 @@ export async function startEnclosure(): Promise<void> {
     const openOnes = all.filter((r) => (r.answer ?? 'open') === 'open')
     if (count) count.textContent = String(openOnes.length)
     if (!list) return
-    const sig = all.map((r) => `${r.id}:${r.answer ?? 'open'}`).join('|')
+    const replyOf = (r: { reply?: string }) => (typeof r.reply === 'string' ? r.reply : '')
+    const sig = all.map((r) => `${r.id}:${r.answer ?? 'open'}:${replyOf(r as { reply?: string })}`).join('|')
     if (list.dataset.sig === sig) return
     list.dataset.sig = sig
     const esc = (v = '') => String(v).replace(/</g, '&lt;')
@@ -381,10 +382,18 @@ export async function startEnclosure(): Promise<void> {
       .slice(0, 20)
       .map((r) => {
         const answer = r.answer ?? 'open'
-        const word = answer === 'yes' ? 'you said yes' : answer === 'no' ? 'you said no' : 'waiting on you'
+        const reply = replyOf(r as { reply?: string })
+        const word =
+          answer === 'yes'
+            ? 'you said yes'
+            : answer === 'no'
+              ? 'you said no'
+              : reply
+                ? `you said: ${esc(reply)}`
+                : 'waiting on you'
         const buttons =
           answer === 'open'
-            ? `<span class="ans"><button type="button" data-yes="${esc(r.id)}">yes</button><button type="button" data-no="${esc(r.id)}">no</button></span>`
+            ? `<span class="ans"><button type="button" data-yes="${esc(r.id)}">yes</button><button type="button" data-no="${esc(r.id)}">no</button></span><form class="answer" data-id="${esc(r.id)}"><input type="text" maxlength="200" placeholder="or answer in your own words" aria-label="answer in your own words" /><button type="submit">send</button></form>`
             : ''
         return `<li class="req ${answer}${r.dire ? ' dire' : ''}"><span class="what">${esc(r.text)}</span><em>${word}${r.dire ? ' · he says it is dire' : ''}</em>${buttons}</li>`
       })
@@ -398,6 +407,22 @@ export async function startEnclosure(): Promise<void> {
         asked.add(id)
         el.parentElement?.replaceChildren(document.createTextNode(kind === 'approve' ? 'sending yes' : 'sending no'))
         await sendSignal(kind, id)
+      })
+    }
+    // his question can be answered in your own words, not only yes or no
+    for (const form of Array.from(list.querySelectorAll('form.answer'))) {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault()
+        const f = form as HTMLFormElement
+        const id = f.dataset.id ?? ''
+        const input = f.querySelector('input') as HTMLInputElement | null
+        const words = (input?.value ?? '').trim()
+        if (!id || !words || asked.has(id)) return
+        asked.add(id)
+        if (input) input.value = ''
+        const em = f.parentElement?.querySelector('em')
+        if (em) em.textContent = 'your words are on their way to him'
+        await sendSignal('answer', id, words.slice(0, 200))
       })
     }
   }
@@ -588,6 +613,30 @@ export async function startEnclosure(): Promise<void> {
     desk: yard.props.desk.group,
     board: yard.props.board.group,
     seat: yard.props.seat.group,
+  }
+
+  // where each thing to work on really is, once, from the shape the yard built.
+  // His body turns toward this, so the canvas, the paper and the board are in
+  // front of him and not off to one side
+  const propCentre: Record<string, THREE.Vector3> = {}
+  for (const [key, group] of Object.entries(props)) {
+    propCentre[key] = new THREE.Box3().setFromObject(group).getCenter(new THREE.Vector3())
+  }
+
+  /**
+   * The way he faces when he is not walking.
+   *
+   * A spot's face is the angle the prop was built at, and his feet land a little
+   * off it, so the angle is taken from where he really stands to the thing he is
+   * working on. Anywhere else he keeps the spot's own angle.
+   */
+  const faceFor = (at: { act?: { at: string }; spot: Spot }, x: number, z: number): number => {
+    const key = at.act?.at ?? at.spot.key
+    const centre = propCentre[key]
+    if (!centre) return at.spot.face
+    const dx = centre.x - x
+    const dz = centre.z - z
+    return Math.hypot(dx, dz) > 0.25 ? Math.atan2(dx, dz) : at.spot.face
   }
 
   /* ------------------------------------------------- a tap on a thing ---- */
@@ -819,7 +868,7 @@ export async function startEnclosure(): Promise<void> {
     const step = walker.next(p.x, p.z, spot)
     target.set(step.x, 0, step.z)
     const viewer = Math.atan2(cam.position.x - p.x, cam.position.z - p.z)
-    bot.update(t, dt, target, spot.face, viewer)
+    bot.update(t, dt, target, faceFor(current, p.x, p.z), viewer)
     rig.follow(p.x, p.z)
 
     if (current.index !== lastIndex) {

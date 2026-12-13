@@ -478,7 +478,10 @@ export function makeRobot(): Robot {
     arms[1].rotation.z += pose.armRz
     head.rotation.x += pose.head
 
-    // look around
+    // look around, except at the bench: paint, write, read and reach all keep
+    // his eyes on the thing in front of him, never off to the side
+    const atBench =
+      poseName === 'paint' || poseName === 'write' || poseName === 'read' || poseName === 'reach'
     lookIn -= step
     if (lookIn <= 0) {
       lookAt = (Math.random() - 0.5) * 1.1
@@ -500,6 +503,7 @@ export function makeRobot(): Robot {
       while (rel < -Math.PI) rel += Math.PI * 2
       lookTarget = Math.max(-0.85, Math.min(0.85, rel))
     }
+    if (atBench) lookTarget = 0
     head.rotation.y = damp(head.rotation.y, lookTarget * (1 - asleep * 0.8), 3.2, step)
     head.rotation.x = damp(
       head.rotation.x,

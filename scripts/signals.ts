@@ -56,6 +56,19 @@ export function applySignals(state: CreatureState, signals: Signal[]): string[] 
         if (s.kind === 'approve') heard.push(`The person said YES to: "${ask.text}". It is yours to use now.`)
         else heard.push(`The person said no to: "${ask.text}". Do not ask for it again for a week.`)
       }
+    } else if (s.kind === 'answer') {
+      // his question, answered in the person's own words: not a yes or a no
+      const text = (s.text ?? '').trim().slice(0, 240)
+      if (text) {
+        const ask = requests.find((r) => r.id === target)
+        if (ask) {
+          ask.note = text
+          if ((ask.answer ?? 'open') === 'open') ask.answer = 'answered'
+          heard.push(`The person answered your question "${ask.question ?? ask.text}" in his own words: "${text}"`)
+        } else heard.push(`The person wrote to you: "${text}"`)
+        // his words are in the thread now, kept exactly as they came
+        state.thoughtLog = [...(state.thoughtLog ?? []), { at: s.at, text, from: 'person' as const }].slice(-400)
+      }
     } else if (s.kind === 'ask' && (s.text ?? '').trim()) {
       const text = (s.text ?? '').trim().slice(0, 200)
       requests.push({

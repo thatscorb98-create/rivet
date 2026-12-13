@@ -1,4 +1,5 @@
 import type { Drawing, PaletteKey, Shape } from '../../shared/types'
+import { uniqueTitle } from '../../shared/subjects'
 
 /**
  * His picture. He is asked for real shapes and real colours, and the page draws
@@ -28,6 +29,10 @@ export function drawPrompt(
   activity: string,
   day: number,
   light: string,
+  /** the titles of his last pictures: this one must not be one of them */
+  last: string[] = [],
+  /** the way he is looking at it this time */
+  view = 'wide',
 ): { system: string; user: string } {
   const system = `You are Rivet, a small robot who draws flat pictures with the colours of the house he lives in. You are not a designer. You make plain, blocky pictures of what is around you, the way you would scribble on a board.
 
@@ -40,11 +45,18 @@ Rules for the shapes:
 - w and h are its size, from 0 to 1
 - "color" is one of: ${PALETTE.join(', ')}
 - between 6 and 12 shapes. Big blocks first, then small things on top
-- fill the frame: a floor or ground low down, a wall or the sky behind it`
+- fill the frame: a floor or ground low down, a wall or the sky behind it
+- the title is one to three words, and it must not be one you have used before`
 
-  const user = `Day ${day}, ${light}. You are ${activity} at ${place}.
-
-Draw that. The room or place, and you in it, as flat blocks. JSON only.`
+  const lastLine = last.length ? `You have already called pictures: ${last.map((t) => `"${t}"`).join(', ')}. This one is not one of them, and it does not look like the last one.` : ''
+  const user = [
+    `Day ${day}, ${light}. You are ${activity} at ${place}.`,
+    `This time you are looking at it ${view}. The light of this hour is what it is: let that change the colours and where the shadows fall.`,
+    lastLine,
+    'Draw that. The room or place, and you in it, as flat blocks. JSON only.',
+  ]
+    .filter(Boolean)
+    .join('\n\n')
 
   return { system, user }
 }
@@ -55,7 +67,7 @@ const num = (value: unknown, fallback: number): number => {
 }
 
 /** The answer, as shapes the page can draw. Null when it is not a picture. */
-export function readDrawing(text: string): Drawing | null {
+export function readDrawing(text: string, last: string[] = []): Drawing | null {
   const body = text.replace(/```(?:json)?/gi, '').trim()
   const start = body.indexOf('{')
   const end = body.lastIndexOf('}')
@@ -96,16 +108,9 @@ export function readDrawing(text: string): Drawing | null {
   // a picture needs a few real blocks. Two shapes is a mistake, not art.
   if (shapes.length < 4) return null
 
-  const title =
-    typeof r.title === 'string'
-      ? r.title
-          .replace(/[*_#`"]/g, '')
-          .replace(/\s+/g, ' ')
-          .trim()
-          .split(' ')
-          .slice(0, 4)
-          .join(' ')
-      : ''
+  const said = typeof r.title === 'string' ? r.title : ''
+  // never the same title as a picture he has just made
+  const title = said.trim() ? uniqueTitle(said, last) : ''
 
   return { title, shapes }
 }

@@ -145,6 +145,8 @@ export async function critique(
   title: string,
   subject: string,
   rules: string[],
+  /** the light he painted in and the way he looked at it, when the caller knows it */
+  moment = '',
 ): Promise<{ note: Critique | null; error: string | null; tokens: { in: number; out: number }; ms: number }> {
   const key = process.env.NVIDIA_API_KEY?.trim()
   const started = Date.now()
@@ -161,6 +163,7 @@ export async function critique(
   const user = [
     `The picture is called "${title}".`,
     `He says he painted: ${subject}.`,
+    moment ? `He painted it ${moment}. Judge the light and the angle as part of the picture.` : '',
     rules.length ? `His own drawing rules: ${rules.map((r) => `- ${r}`).join(' ')}` : '',
     'What works here, what is weak, and what should he change next time?',
   ]

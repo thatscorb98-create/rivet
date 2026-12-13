@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { ActionResult, BlockAct, CreatureState, Need } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
-import { compose } from '../../shared/subjects'
+import { compose, figureKey, uniqueTitle } from '../../shared/subjects'
 import { spotOf, type Made } from '../../shared/zoo'
 import { localDateKey, localHour } from './apply'
 import { pageHtml, slugOf } from './brief'
@@ -162,13 +162,17 @@ export function perform(args: ActArgs): ActionResult {
   if (name === 'paint') {
     if (place !== 'easel') return no('The canvas is on the easel, and you are not at it.')
     const subject = (params.subject ?? '').toLowerCase()
-    const title = (params.title ?? `${subject} in the yard`).slice(0, 40)
-    const previous = madeOf(state)
-      .filter((m) => m.kind === 'painting')
-      .slice(-3)
-      .map((m) => (m.subject ?? '').toLowerCase())
-    if (previous.includes(subject)) return no(`You have just painted ${subject}. That would be a copy of your own picture.`)
-    const drawing = compose(subject, title)
+    const earlier = madeOf(state).filter((m) => m.kind === 'painting')
+    const lastTitles = earlier.slice(-3).map((m) => m.title)
+    // the real hour, the day and how many pictures he has already made decide
+    // the view, the light and the small detail, so the same subject comes out
+    // as a different picture, and a title never repeats one he has just used
+    const when = { hour: state.hour, day: state.day, count: earlier.length }
+    const title = uniqueTitle((params.title ?? `${subject} in the yard`).slice(0, 40), lastTitles, when)
+    const drawing = compose(subject, title, when)
+    const key = figureKey(drawing)
+    if (earlier.slice(-4).some((m) => m.drawing && figureKey(m.drawing) === key))
+      return no(`That would be the picture you already have of ${subject}, the same blocks in the same place. Change the view or the light and paint it again.`)
     const id = `painting-${now.getTime()}`
     put(state, { id, at, kind: 'painting', title, drawing, subject, day: state.day })
     state.picture = id
@@ -260,10 +264,13 @@ export function perform(args: ActArgs): ActionResult {
     if (asks.some((a) => a.answer === 'no' && a.text.toLowerCase() === low && now.getTime() - Date.parse(a.at) < 7 * 86_400_000))
       return no('The person said no to that in the last week. You do not ask again.')
     const dire = params.dire === 'true' || params.dire === 'yes'
+    // the open question is the thing he wants an answer to, in his own words:
+    // the page shows it, and the person can answer it however he likes
+    const question = esc(params.question ?? '').slice(0, 160) || text
     const askId = `r-${now.getTime()}`
     state.requests = [
       ...asks,
-      { id: askId, at, text, kind: kind as string, dire, answer: 'open', from: 'him' },
+      { id: askId, at, text, kind: kind as string, dire, answer: 'open', from: 'him', question },
     ].slice(-40)
     // a thing he wants becomes a wish with a life: asked, approved, built
     if (kind === 'thing' || kind === 'change') newWish(state, text, 'you asked the person for it', now, askId)

@@ -139,6 +139,42 @@ export function buildWishes(state: CreatureState, soul: Soul, now: Date): string
   return built
 }
 
+/** A question he put to the person waits this long before he lets it go. */
+const ASK_OPEN_MINS = 6 * 60
+/** how many of his questions the page keeps, the open one included */
+const KEEP_ASKS = 12
+
+/**
+ * His questions, brought up to date.
+ *
+ * An answered question closes so it stops taking room in the list, and a
+ * question no one answered is let go after six hours: he asked it once and he
+ * does not beg. The open one is always kept, and the newest closed ones stay for
+ * the page, so there is always room for the next thing he asks.
+ */
+export function closeAsks(state: CreatureState, soul: Soul, now: Date): string[] {
+  const lines: string[] = []
+  const asks = state.requests ?? []
+  for (const ask of asks) {
+    const answer = ask.answer ?? 'open'
+    const age = now.getTime() - Date.parse(ask.at)
+    if (!Number.isFinite(age)) continue
+    if (answer === 'open' && age > ASK_OPEN_MINS * 60_000) {
+      ask.answer = 'expired'
+      ask.note = ask.note || 'no answer came'
+      lines.push(`You asked him "${ask.question ?? ask.text}" and no answer came. Let it go.`)
+      logLine(soul, `let go of a question no one answered: "${ask.text}"`)
+    } else if (answer !== 'open' && answer !== 'expired' && age > 12 * 3_600_000) {
+      ask.answer = 'closed'
+    }
+  }
+  const open = asks.filter((a) => (a.answer ?? 'open') === 'open')
+  const done = asks.filter((a) => (a.answer ?? 'open') !== 'open')
+  const kept = done.slice(-Math.max(0, KEEP_ASKS - open.length))
+  state.requests = [...kept, ...open].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+  return lines
+}
+
 /** The pots, brought up to today. Growth is the world time that really passed. */
 export function growPots(state: CreatureState, soul: Soul, now: Date): string[] {
   const lines: string[] = []

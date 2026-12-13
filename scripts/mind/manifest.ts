@@ -276,13 +276,20 @@ export function offersOf(view: WorldView): Offers {
       })
   } else cannot.push({ name: 'pin', why: 'the board is on the other side of the yard' })
 
+  // one open question at a time, put in his own words, so the answer is too
+  const openAsk = f.openAsks[0] ?? null
   const lastAsk = f.askedAt
-  if (within(30, lastAsk)) cannot.push({ name: 'ask', why: 'you asked for something less than half an hour ago' })
+  if (openAsk)
+    cannot.push({
+      name: 'ask',
+      why: `you have a question open with him: "${openAsk}". One at a time, until he answers`,
+    })
+  else if (within(12, lastAsk)) cannot.push({ name: 'ask', why: 'you asked him for something less than twelve minutes ago' })
   else
     can.push({
       name: 'ask',
-      label: 'ask the person for something',
-      line: 'ask the person for one thing, in "words", 16 words or fewer, and "kind": thing, change or permission',
+      label: 'ask the person one thing',
+      line: 'ask the person for one thing you cannot do alone. "words": what you want, 16 words or fewer. "kind": thing, change or permission. "question": the open question you put to him about it, 20 words or fewer, starting with how, what, why or where, so the answer has to be his own words',
       secs: 20,
       needsParam: true,
     })
