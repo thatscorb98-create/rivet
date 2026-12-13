@@ -25,15 +25,24 @@ jobs:
           echo "42d9629757787ae9865d0fc4313fdc79f87b7c3cf0d6172ebc1917bb11b2bb63  /tmp/fix.patch" | sha256sum -c -
       - name: apply, build, save
         run: |
-          set -x
-          git config user.name "rivet"
-          git config user.email "rivet@users.noreply.github.com"
-          git apply --whitespace=nowarn /tmp/fix.patch
-          npm install --no-audit --no-fund
-          npx tsc --noEmit
-          npm run build
-          rm -f .rivet-fix.b64 .rivet-fix.patch .rivet-probe.txt .github/workflows/apply-fix.yml
-          git add -A
-          git commit -m "he runs on his own, and the card is a check-in"
-          git pull --rebase origin main
-          git push
+          set +e
+          set -o pipefail
+          {
+            set -x
+            git config user.name "rivet"
+            git config user.email "rivet@users.noreply.github.com"
+            git apply --whitespace=nowarn /tmp/fix.patch
+            npm install --no-audit --no-fund
+            npx tsc --noEmit
+            npm run build
+            rm -f .rivet-fix.b64 .rivet-fix.patch .rivet-probe.txt .github/workflows/apply-fix.yml
+            git add -A
+            git commit -m "he runs on his own, and the card is a check-in"
+            git pull --rebase origin main
+            git push
+            echo APPLIED_AND_PUSHED
+          } > /tmp/out.txt 2>&1
+          code=$?
+          tail -60 /tmp/out.txt
+          { echo '### apply result'; echo '```'; tail -60 /tmp/out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
