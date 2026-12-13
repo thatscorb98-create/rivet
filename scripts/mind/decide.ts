@@ -11,9 +11,10 @@ import { SUBJECT_KEYS, type SubjectKey } from '../../shared/subjects'
  * parameters, why, what he says, what he thinks, what he means to do next.
  *
  * The answer is checked before anything is executed. A move that is not on
- * offer, a missing parameter, a subject he has just painted, or a spoken line
- * that is the same sentence as his thought is refused, and he is asked once
- * more with the reason. A second failure is a failure, and is recorded as one.
+ * offer, a missing parameter, a subject he has just painted, a thought he has
+ * just had, or a spoken line that is the same sentence as his thought is
+ * refused, and he is asked once more with the reason. A second failure is a
+ * failure, and is recorded as one.
  */
 
 export type Chosen = {
@@ -45,6 +46,8 @@ const words = (v: unknown, max: number): string =>
         .join(' ')
         .replace(/[\s,;:.]+$/, '')
     : ''
+
+const flat = (text: string): string => text.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
 
 const bag = (text: string): Set<string> =>
   new Set(
@@ -97,7 +100,7 @@ THE RULES OF THE ANSWER
 - Say only what happened or what you are doing now. Never invent a thing you have not seen, a feeling you do not have, or work you have not done.
 - Plain words that a person would say. No jargon, no emoji, no lists inside a sentence, no "as an AI".
 - Vary your sentences. Do not open two answers the same way.
-- Do not do the same thing twice running. If you have just looked at something, do something else with it.
+- Do not do the same thing twice running. If you have just looked at something, do something else with it. If you have just had a thought, let it sit and do something else.
 
 WHAT YOU CAN DO NOW
 ${can.map((c) => `- ${c.name}: ${c.line}`).join('\n')}
@@ -132,6 +135,7 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
   }
 
   const f = factsOf(view)
+  const recent = view.state.decisions ?? []
   // parameters, per action, checked against the real world
   if (name === 'walk') {
     const to = placeNamed(String(params.to ?? params.place ?? params.at ?? ''))
@@ -139,6 +143,10 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
       return { decision: null, why: 'walk needs "to" with a place in it: the easel, the desk, the board, the seat, the house or the middle' }
     if (to === f.place) return { decision: null, why: `you are already at ${String(params.to ?? params.at)}` }
     params.to = to
+    // walking back and forth is not work either
+    const last = recent.slice(-2)
+    if (last.length === 2 && last.every((d) => d.action === 'walk' && d.params?.to === to))
+      return { decision: null, why: `you have just walked to ${to} and away from it. Do something where you are` }
   }
   if (name === 'paint') {
     const subject = String(params.subject ?? '').trim().toLowerCase()
@@ -162,7 +170,7 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
     params.at = thing.name
     // repeat work: the same look, twice running, is refused. This is what keeps
     // a quiet night from turning into the same sentence five times.
-    const last = (view.state.decisions ?? []).slice(-2)
+    const last = recent.slice(-2)
     if (last.length === 2 && last.every((d) => d.action === 'look' && d.params?.at === params.at))
       return { decision: null, why: `you have looked at ${params.at} twice running. Do something else with it, or look at something else` }
   }
@@ -192,6 +200,11 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
   if (name === 'think') {
     params.question = words(params.question, 12)
     if (params.question.split(' ').length < 3) return { decision: null, why: 'think needs "question", something you want to work out' }
+    // the same question turned over again is not a new thought
+    const q = flat(params.question)
+    const again = recent.slice(-3).some((d) => d.action === 'think' && flat(d.params?.question ?? '') === q)
+    if (again)
+      return { decision: null, why: `you have just turned over "${params.question}". Let it sit, or do something with it` }
   }
 
   const say = words(r.narration, 20)
