@@ -3,6 +3,32 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 21:50 UTC (a thought is a plain line, not a riddle)
+
+- `a plain thought` The thought log now refuses a riddle: "means more than",
+  "is not just X, it is Y", "X knows Y", a "while I walk" tacked on the end, a
+  question, or a line that borrows the old template. When the model's own words
+  are a riddle, the line that is kept is the act's own answer, in his voice: "You
+  walked to the seat by the water" becomes "I walked to the seat by the water".
+  No new model call: the words are the ones the act already has.
+  `scripts/mind/act.ts` (`plainThought`, `ownWordsOf`), `scripts/mind/loop.ts`.
+- `a near-repeat is the same thought` A line that says what an earlier line in the
+  last 24 says is dropped, not logged again: "the bean waits while I walk" and "I
+  walk to where the bean waits" are one thought. Comparison is on the meaning-ish
+  content words, not the exact string. `scripts/mind/loop.ts`.
+- `the junk is struck` At the start of a run the same rule is applied to the log he
+  already has, so the ~400 riddle lines leave it once and the counter on his page
+  becomes real. The cap stays. `scripts/tick.ts`.
+- `the last old board line` "the pond holds the sky and the stones remember" is in
+  the strike list now, with the rest of the old auto-written lines.
+  `scripts/tick.ts`.
+- `tests` 54 of 54: a riddle-shaped line cannot be written to the log, and a
+  near-repeat is dropped. `scripts/test-i.ts`.
+- **Live, 21:20 to 21:30 UTC:** the strip read "Rivet is at the fence line, sit
+  down" and "I tried to plant the bean but only watered and sat"; the feelings line
+  was answered in his own words: "I feel okay on the island. It's quiet and I like
+  the pond. Maybe a new path to the garden or a bench by the water."
+
 ## 2026-12-13 21:20 UTC (what the live page showed, and the fixes it needed)
 
 - `a failed act is not an act` Live, the ask was chosen by the yard itself, failed

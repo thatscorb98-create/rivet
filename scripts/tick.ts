@@ -24,6 +24,7 @@ import { askNvidia } from './mind/model'
 import { applyRest } from './mind/step'
 import { applyReply } from './mind/apply'
 import { cleanReply, replyPrompt } from './mind/prompt'
+import { plainThought, sameThing } from './mind/act'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
@@ -204,7 +205,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     if (/\b(ask the person|move something in the yard|put it back|take it away|paint a thing)\b/i.test(line)) return true
     // the old riddle lines: they are not about anything he did or saw
     if (/^sit down\.?$/i.test(line)) return true
-    return /\b(meaning|means more|beyond its shape|shape fades|shape stays|pulls me to|the water is still|waters? does not)\b/i.test(
+    return /\b(meaning|means more|beyond its shape|shape fades|shape stays|pulls me to|the water is still|waters? does not|stones remember|holds the sky and)\b/i.test(
       line,
     )
   }
@@ -212,6 +213,25 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     state.board = (state.board ?? []).filter((line) => !junk(line.text ?? ''))
     write(state)
     console.log(`bulletin: ${state.board.length} lines of his own are left`)
+  }
+
+  // His thought log holds the same junk: the riddle template and the repeat of a
+  // line already there. Strike those once, at the start of a run, so what stays
+  // is a plain line for each real act, and the counter on his page is real.
+  const thoughts = state.thoughtLog ?? []
+  if (thoughts.length) {
+    const kept: typeof thoughts = []
+    for (const t of thoughts) {
+      const line = (t.text ?? '').trim()
+      if (!plainThought(line)) continue
+      if (kept.slice(-24).some((k) => sameThing(k.text ?? '', line))) continue
+      kept.push(t)
+    }
+    if (kept.length !== thoughts.length) {
+      console.log(`thoughts: ${thoughts.length - kept.length} riddle or repeat lines struck, ${kept.length} left`)
+      state.thoughtLog = kept
+      write(state)
+    }
   }
 
   let pushedAt = 0

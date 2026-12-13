@@ -193,6 +193,42 @@ export function plainBoardLine(text: string): boolean {
   return true
 }
 
+/**
+ * A thought is one plain sentence about a real thing.
+ *
+ * "the pond means more than its shape while I walk" is not a thought: it says
+ * nothing about what he did or saw, and the person cannot check it. A riddle
+ * about meaning is refused, and a plain line about the pond in front of him is
+ * what is kept.
+ */
+const RIDDLE_THOUGHT =
+  /\b(means? more|means? beyond|meaning|is not just|not only|knows|worth|soul|philosophy|shape changes|shapes change|beyond its|holds the sky and|stones remember)\b/i
+
+export function plainThought(text: string): boolean {
+  const line = text.replace(/\s+/g, ' ').trim()
+  if (!line) return false
+  if (line.endsWith('?')) return false
+  if (RIDDLE_THOUGHT.test(line)) return false
+  // "X, but Y means Z" is the shape of the template, not a line about a thing
+  if (/,\s*(and|but)\b[^.]*\bmeans?\b/i.test(line)) return false
+  // "while I walk" tacked on the end of a thing is a template too
+  if (/\bwhile (i|he) (walk|paint|sit|look|stand)/i.test(line)) return false
+  const words = line.split(/\s+/).filter(Boolean)
+  if (words.length < 3 || words.length > 24) return false
+  return true
+}
+
+/** The act's own words, in his own voice: "You walked to X" is "I walked to X". */
+export function ownWordsOf(message: string): string {
+  const line = message
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^You /, 'I ')
+    .replace(/^Your /, 'My ')
+  const first = line.split(/(?<=\.)\s/)[0] ?? line
+  return first.replace(/[.:;,\s]+$/, '')
+}
+
 /** True when two lines are about the same thing: most of their long words match. */
 export function sameThing(a: string, b: string): boolean {
   const words = (t: string): Set<string> =>

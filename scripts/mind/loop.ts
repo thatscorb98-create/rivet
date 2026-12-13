@@ -6,7 +6,7 @@ import { offersOf, shortTitle, yardPlaceOf, YARD_PLACES, type ActionName, type C
 import { readIntent } from './intent'
 import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
-import { blockActOf, lapActsOf, perform, tickClock } from './act'
+import { blockActOf, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
 import { readWork, workOf } from './work'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
 
@@ -179,6 +179,11 @@ export function keepThought(
 ): void {
   const line = text.replace(/\s+/g, ' ').trim()
   if (!line) return
+  // a riddle about meaning is not a thought: it says nothing about what he did
+  // or saw, and the person cannot check it
+  if (!plainThought(line)) return
+  // the same thought in other words is the same thought: it stays out of the log
+  if ((state.thoughtLog ?? []).slice(-24).some((t) => sameThing(t.text ?? '', line))) return
   // the same words again in one block are not a new thought: they are dropped,
   // so the log fills with real lines instead of the same line eight times
   if (since) {
@@ -586,7 +591,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (chosen.action !== 'ask') {
       const label = chosen.doing || offer.label
       const own = chosen.think?.trim() || (say && say !== label ? say : '')
-      if (own) keepThought(state, result.timestamp, own, 'him', plan.startedAt)
+      // his own words when they are a plain line about the real thing; otherwise
+      // the act's own answer, which always is. No new call for the words.
+      const line = plainThought(own) ? own : ownWordsOf(result.message)
+      if (line) keepThought(state, result.timestamp, line, 'him', plan.startedAt)
     }
 
     // The bulletin is his own: only the pin act puts a line on it. Nothing here

@@ -29,7 +29,7 @@ import { realWords, wholeTitle } from '../shared/words'
 import { uniqueTitle } from '../shared/subjects'
 import { offersOf } from './mind/manifest'
 import { spotOf } from '../shared/zoo'
-import { isAskQuestion, lapActsOf, perform, plainBoardLine, sameThing } from './mind/act'
+import { isAskQuestion, lapActsOf, ownWordsOf, perform, plainBoardLine, sameThing } from './mind/act'
 import { parseIntent } from './mind/intent'
 import { LAP_ROUTE, lapSecs } from './mind/work'
 import { gapOf, turnToward } from '../shared/turn'
@@ -80,11 +80,18 @@ export const run = (): void => {
     keepThought(s, '2026-12-13T09:20:00.000Z', 'I would dig a channel', 'person')
     if (s.thoughtLog[1].from !== 'person') return 'the person line is not marked'
 
-    // it never grows without a limit, and the newest are the ones kept
-    for (let n = 0; n < 420; n++) keepThought(s, '2026-12-13T10:00:00.000Z', `thought number ${n}`)
+    // it never grows without a limit, and the newest are the ones kept. The log is
+    // filled here directly, because 420 lines of the same words are one thought
+    // and the repeat rule drops them, which is a different check.
+    s.thoughtLog = Array.from({ length: 400 }, (_, n) => ({
+      at: '2026-12-13T10:00:00.000Z',
+      text: `a line about thing ${n}`,
+      from: 'him' as const,
+    }))
+    keepThought(s, '2026-12-13T10:05:00.000Z', 'the reeds are taller than they look')
     const log = s.thoughtLog ?? []
     if (log.length !== 400) return `the log holds ${log.length} lines, not 400`
-    if (log[log.length - 1].text !== 'thought number 419') return 'the newest line was dropped'
+    if (log[log.length - 1].text !== 'the reeds are taller than they look') return 'the newest line was dropped'
     return null
   })
 
@@ -526,6 +533,39 @@ export const run = (): void => {
     keepThought(s, '2026-12-13T20:01:10.000Z', 'the pond is low today', 'him', since)
     if ((s.thoughtLog ?? []).length !== 2) return 'a new real line was not kept'
     if ((s.thoughtLog ?? []).some((t) => /ask the person/i.test(t.text))) return 'an ask line reached the thought log'
+    return null
+  })
+
+  /* 54 - a riddle-shaped line cannot be written to the thought log */
+  check(54, 'a riddle about meaning cannot be written to the thought log', () => {
+    const s = blank()
+    for (const riddle of [
+      'the pond means more than its shape while I walk',
+      'the pond means more than its shape, and the bean means more than its seed',
+      'the pond is not just water, it is a place where shapes change',
+      'the seed knows waiting is not empty',
+      'the pond holds the sky and the stones remember',
+    ]) {
+      keepThought(s, new Date().toISOString(), riddle, 'him', '2026-12-13T20:00:00.000Z')
+      if ((s.thoughtLog ?? []).some((t) => t.text === riddle)) return `a riddle reached the log: "${riddle}"`
+    }
+    keepThought(s, new Date().toISOString(), 'I notice the rain made the soil soft and dark', 'him', '2026-12-13T20:00:00.000Z')
+    if ((s.thoughtLog ?? []).length !== 1) return 'a plain line about a real thing was refused'
+    // the act's own words always are a plain line, in his voice
+    if (ownWordsOf('You walked to the seat by the water. A wooden seat facing the water') !== 'I walked to the seat by the water')
+      return `the act's words did not become his own line: ${ownWordsOf('You walked to the seat by the water. A wooden seat facing the water')}`
+    return null
+  })
+
+  /* 55 - a near-repeat is dropped, not logged again */
+  check(55, 'a near-repeat of a thought already in the log is dropped', () => {
+    const s = blank()
+    const at = new Date().toISOString()
+    keepThought(s, at, 'the bean waits while I walk', 'him', '2026-12-13T20:00:00.000Z')
+    keepThought(s, at, 'I walk to where the bean waits', 'him', '2026-12-13T20:00:00.000Z')
+    if ((s.thoughtLog ?? []).length !== 1) return 'the same thought in other words was written twice'
+    keepThought(s, at, 'I painted the pond twice and the second one was darker', 'him', '2026-12-13T20:00:00.000Z')
+    if ((s.thoughtLog ?? []).length !== 2) return 'a new real line was dropped as a repeat'
     return null
   })
 }

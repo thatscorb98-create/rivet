@@ -21,6 +21,14 @@ When he asks, you should see one sentence ending in a question mark in the chat,
 marked "waiting on you". Answer it there. If the note ever reads like a
 paragraph or has no question mark, that is a bug: tell me.
 
+## 2b. The thought log, since 21:50 UTC
+His log held about 400 lines and many were the riddle template. The new rule
+refuses a riddle and strikes the old ones at the start of a run, so the log should
+now fill slowly with plain lines about real acts ("I walked to the seat by the
+water", "I painted the pond twice and the second one was darker"). If you still
+see a line like "means more than" or "is not just", send it to me: that is a
+pattern the rule does not catch yet.
+
 ## 3a. What the live test showed at 21:20 UTC
 "go and sit on the bench by the water" was the next act six seconds after sending:
 he said "Okay, walking to the bench now." and walked to the seat by the water.

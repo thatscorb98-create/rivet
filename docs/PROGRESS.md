@@ -48,6 +48,17 @@ old phrase fallback (`readWork`) is only reached if the model gives nothing at a
 The ask cannot run in a block with a waiting line, and the thought log gets one
 real line per act, never the ask, never the same words twice.
 
+## The thought log, since 21:50 UTC
+One line per real act, and the line must be a plain sentence about a real thing.
+`plainThought` in `scripts/mind/act.ts` refuses a riddle ("means more than", "is
+not just X, it is Y", "X knows Y", "while I walk" on the end, a question, the old
+template), and `sameThing` drops a line that says what one of the last 24 lines
+says. If the model's own words are a riddle, the act's own answer is used, in his
+voice: "You walked to the seat by the water" becomes "I walked to the seat by the
+water". No extra model call: the words are ones he already has. The junk already
+in the log is struck at the start of a run by `scripts/tick.ts`, and the cap (400)
+stays.
+
 ## The bulletin, since 20:40 UTC
 Only a plain sentence about a real thing reaches `state.board`: no question, no
 riddle, nothing about meaning, twenty words at most, and never two lines about the
