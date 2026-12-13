@@ -9,11 +9,21 @@
  * log always says which model spoke.
  */
 
-export const MODEL = process.env.NVIDIA_MODEL ?? 'nvidia/nemotron-3.5-bolt-e4b'
+export const MODEL = process.env.NVIDIA_MODEL ?? 'z-ai/glm-5.3-flash'
 /** The strong one. Used once a day, for the plan he sets for the day. */
-export const BIG_MODEL = process.env.NVIDIA_BIG_MODEL ?? 'nvidia/nemotron-3-ultra-550b-a55b'
+export const BIG_MODEL = process.env.NVIDIA_BIG_MODEL ?? 'z-ai/glm-5.3-flash'
 /** The model to try when the first one answers with no words */
-export const SPARE_MODEL = process.env.NVIDIA_SPARE_MODEL ?? 'meta/llama-3.3-70b-instruct'
+export const SPARE_MODEL = process.env.NVIDIA_SPARE_MODEL ?? 'thinkingmachines/inkling-2-mini'
+/** The third one, after the first two refuse */
+export const THIRD_MODEL = process.env.NVIDIA_THIRD_MODEL ?? 'poolside/laguna-xs-2.1'
+
+/**
+ * Models that answer 400, 404 or 503 on this key as of 2026-12-13, or that
+ * answer with an empty body. They are never called again. The list is in the
+ * log and in NOTES.md so it does not get re-broken.
+ */
+const DEAD =
+  /nemotron-3\.5-bolt|nemotron-3\.5-lightning|nemotron-3-ultra|minimax|step-5|mistral-large|gemma-3|kimi-k3/i
 
 export const ENDPOINT =
   process.env.NVIDIA_API_URL ?? 'https://integrate.api.nvidia.com/v1/chat/completions'
@@ -71,7 +81,7 @@ async function callModel(
   user: string,
   kind: Exclude<Kind, 'big'>,
 ): Promise<{ text: string | null; error: string | null }> {
-  let maxTokens = kind === 'decision' ? 700 : kind === 'draw' ? 400 : 220
+  let maxTokens = kind === 'decision' ? 800 : kind === 'draw' ? 400 : 260
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     const body = {
@@ -157,8 +167,9 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
     return { text: null, error: 'no key', ms: 0, model: null }
   }
 
-  // the strong model first for the day's plan, and the cheap one after it
-  const order = kind === 'big' ? [BIG_MODEL, MODEL, SPARE_MODEL] : [MODEL, SPARE_MODEL]
+  // the three that answer on this key today, in order, then any other chat model
+  const order =
+    kind === 'big' ? [BIG_MODEL, MODEL, SPARE_MODEL, THIRD_MODEL] : [MODEL, SPARE_MODEL, THIRD_MODEL]
   const models = await listModels(key)
   const known = models.ids.length ? models.ids : null
   if (!known && models.error) {
@@ -171,22 +182,23 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
   const BAD =
     /gemma|minimax|starcoder|gliner|embed|rerank|vision|ocr|whisper|parakeet|canary|riva|translate|guard|safety|pii|classif|deplot|kosmos|fuyu|esm2|molmim|diffdock|nvclip|neva|sana|nemoretriever|cosmos/i
   const PREF = [
+    /glm/i,
+    /inkling/i,
+    /laguna/i,
     /llama-3\.3-70b/i,
     /llama-4|llama-3\.1-405b/i,
     /deepseek/i,
     /qwen/i,
-    /mistral-large|mixtral|mistral-nemo/i,
     /phi-4|phi-3/i,
-    /nemotron/i,
   ]
   const rank = (id: string) => {
     const at = PREF.findIndex((r) => r.test(id))
     return at < 0 ? 99 : at
   }
-  const candidates = [...new Set(order)]
+  const candidates = [...new Set(order)].filter((id) => !DEAD.test(id))
   if (known) {
     const pool = known
-      .filter((id) => !candidates.includes(id) && !BAD.test(id) && /instruct|chat/i.test(id))
+      .filter((id) => !candidates.includes(id) && !DEAD.test(id) && !BAD.test(id) && /instruct|chat/i.test(id))
       .sort((a, b) => rank(a) - rank(b))
     for (const id of pool) {
       candidates.push(id)
