@@ -4,14 +4,33 @@ Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
 ## What is really left, in order
-1. The brain-view ring and tap-to-open insides: the board, the desk and him, and
-   the insides of a build he can enter. Not started, on purpose.
+1. Tap-to-open insides: tapping the board, the desk, him or a built thing opens a
+   small inside view. The tap card that shows what he did at a place already
+   exists in the old page (`src/main.ts`), but nothing on the live page uses it.
 2. The manor world in `scripts/mind/manor.ts` is dead weight kept only so
    `src/main.ts` and `src/world.ts` compile. Deleting those page files lets the
    manor go.
 
-Nothing else is open. Wishes, the paint cooldown, the journal prose fallback and
-the "overview" rename are done (see below).
+Nothing else is open. The brain ring, wishes, the paint cooldown, the journal
+prose fallback and the "overview" rename are done (see below).
+
+## The brain ring, since 2026-12-13 09:00 ET
+A button at the foot of the yard ("forming purpose" and a 24 px ring) opens a
+see-through panel over the drawing: seven stages round a ring in order (sensing,
+forming purpose, interpreting, thinking, evaluating, deciding, acting), the
+current one lit, the ones already passed in this block dim, the rest quiet.
+Under the ring sit the real values: world time, the block's purpose, his
+intention, energy, needs, feelings, today, the last kept memory and the last
+journal line, plus the model and tokens of the last decision step.
+
+- The stage is read from `state.events` (the same events the activity stream
+  shows): `observe` is sensing, `worker` and `intention` form purpose, `recall`
+  interprets, `decide` decides, `validate` evaluates, `act` and `result` act, and
+  a `lastCall` newer than the last event is thinking.
+- It is drawn on two small canvases and only when the stage, a value or the open
+  state changes. There is no animation loop, so the yard's frame is untouched.
+- Closed by default. The panel ends 128 px above the bottom, so the three camera
+  buttons stay visible and usable while it is open.
 
 ## The yard, since 2026-12-13 07:00 ET
 Two pots stand by the house, both built from requests he made on his own page
@@ -135,6 +154,7 @@ minutes (`src/mind-view.ts`, `src/stream.css`).
   in once, marked `own`.
 - The camera button and its id say "overview", not "island".
 - The seed pot: plant, water, tend, grow from real hours, die when left dry.
+- The brain ring over the yard, with the stage he is in and the live values.
 - The obsession guard holds on the stored value, so a recipe on his file is let
   go on the next tick.
 - `npm test` runs `scripts/selftest.ts`: 21 checks, and the twenty-second
