@@ -4,12 +4,14 @@ Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
 ## What is really left, in order
-1. Watch one live ask. The rules are in and tested (48 of 48), but no live block
-   has made a question yet on this code: the check is that the strip says
-   "writing one question for the person", the desk note is one sentence ending in
-   a question mark, and the line appears in the chat marked "waiting on you".
-2. Watch one live message from Corbin land as an act: send it from the phone and
-   the strip should change within seconds, not at the next block.
+1. Watch one live ask. Asking is now rare on purpose (once every twenty-five
+   minutes, a want, never a riddle) and it is never the block: if the retry gives
+   a riddle, he does a real act instead. The check is that the strip says
+   "writing one question for the person", the note is one sentence ending in a
+   question mark, and the line appears in the chat marked "waiting on you".
+2. Watch one live message from Corbin land as an act. Since 20:40 UTC a waiting
+   line IS the act: the loop reads it with one cheap model call and runs it, and
+   no ask can run while it waits. Send one from the phone and watch the strip.
 3. One look on a real phone at 390x844: the chat sheet, one button per thing, no
    sideways scroll (checked in a cloud browser: `scrollWidth 390, innerWidth 390`).
 4. A 60 fps number on a real phone. The frame cost was 5.5 ms of script per frame
@@ -26,6 +28,31 @@ chat, a message of Corbin's turning into the very next act (no worker was alive
 in the minute I sent one), and 60 fps. The runner queue, not the code, is what
 makes the strip stand still for a few minutes between runs; see
 `docs/NEEDS-CORBIN.md`.
+
+## A line from Corbin, since 2026-12-13 20:40 UTC
+One line of natural talk is read by one cheap model call (`scripts/mind/intent.ts`)
+and that read is the act, not a suggestion. Nothing is matched from fixed
+phrases. What the model may return, and what really happens in the yard:
+- `walk` / `sit` — walk to the place he named, then sit if it has a seat. "go sit
+  on the bench" is walk to the seat, then `sit`, and the strip says so.
+- `paint` — walk to the easel, then paint the subject (a dog and a bird are both
+  paintable). "why don't you go paint a dog" is a command, not a question.
+- `think` — stand still, turn it over, and pin one plain sentence about it.
+- `look` — go to the place, then look at the thing there.
+- `answer` — he says one line back in the chat, and still walks somewhere real so
+  the block is not talk alone. A line with no act at all ends the same way: one
+  plain line, and the request is closed.
+- `plant`, `water`, `lap`, `pin` — each is the real act it names.
+A place or act the yard does not have is dropped before anything happens, and the
+old phrase fallback (`readWork`) is only reached if the model gives nothing at all.
+The ask cannot run in a block with a waiting line, and the thought log gets one
+real line per act, never the ask, never the same words twice.
+
+## The bulletin, since 20:40 UTC
+Only a plain sentence about a real thing reaches `state.board`: no question, no
+riddle, nothing about meaning, twenty words at most, and never two lines about the
+same thing in a row. The old auto-posted riddle lines are struck out of his board
+at the start of a block by `junk()` in `scripts/tick.ts`.
 
 ## How the page learns an act, since 2026-12-13 20:03 UTC
 His file lives on `raw.githubusercontent`, which served a cached copy six minutes
@@ -50,9 +77,11 @@ stops moving, and the strip says how long ago the last act really was.
   the Supabase table `rivet_signals` (kind `ask` or `answer`). His own question is
   `state.ask` and a chat line with `open: true`, shown as "waiting on you".
 - **Bulletin**: `state.board`, written only by his `pin` act. Nothing else posts.
-- **Ask rules**: one sentence, ends with `?`, starts with how/what/why/where/
-  which/who/when, twenty words at most, not a yes or no. One retry, then it waits
-  for the next block. An empty answer does not close it.
+- **Ask rules**: one sentence, ends with `?`, twenty words at most, a real want
+  (can I / could I / may I) or a question about a real thing (what/where/which/
+  who/when). A riddle, an abstract question or anything about meaning is refused.
+  At most once every twenty-five minutes, one retry, then he does a real act
+  instead. An empty answer does not close it.
 - **His ask reaches Corbin at once**: when a block closes with a new question, the
   tick commits and pushes his file there and then (`publishNow`), not at the end
   of the run.

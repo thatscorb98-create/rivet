@@ -222,6 +222,15 @@ const within = (mins: number, iso: string | null): boolean =>
   Boolean(iso) && Date.now() - Date.parse(iso as string) < mins * 60_000
 
 /**
+ * How long between one question of his and the next.
+ *
+ * Blocks are five minutes, so twenty-five minutes is several blocks of real
+ * things before he asks again. Asking is the last thing a block does, and only
+ * sometimes: it must never be the thing he spends his life on.
+ */
+const ASK_EVERY_MINS = 25
+
+/**
  * The moves on offer now. Anything that cannot be done is left out of `can`
  * and explained in `cannot`.
  */
@@ -343,14 +352,20 @@ export function offersOf(view: WorldView): Offers {
       name: 'ask',
       why: `you have a question open with him: "${openAsk}". One at a time, until he answers`,
     })
-  else if (within(12, lastAsk)) cannot.push({ name: 'ask', why: 'you asked him for something less than twelve minutes ago' })
+  // An ask is rare. It may run once every several blocks, never every block, so
+  // he does real things with his time and asks only when he really wants a thing.
+  else if (within(ASK_EVERY_MINS, lastAsk))
+    cannot.push({
+      name: 'ask',
+      why: `you asked him something less than ${ASK_EVERY_MINS} minutes ago. Do a real thing for a few blocks first`,
+    })
   else
     can.push({
       name: 'ask',
       // The strip and the desk note show this, never the instruction to ask.
       // What he is really doing is writing one question down for the person.
       label: 'writing one question for the person',
-      line: 'ask the person one question you cannot settle alone. "words": what you want, 16 words or fewer. "kind": thing, change or permission. "question": ONE short question, 20 words or fewer, ending with a question mark, starting with how, what, why or where, so the answer has to be his own words. Not a sentence about asking: the question itself',
+      line: 'ask the person one thing you really want, in ONE short question, 20 words or fewer, ending with a question mark. A real want: a thing to have or a thing to know, like more red crayon or what is past the fence. Never a riddle and nothing about meaning. "words": what you want, 12 words or fewer. "kind": thing or change. "question": the question itself, in your own words',
       secs: 20,
       needsParam: true,
     })

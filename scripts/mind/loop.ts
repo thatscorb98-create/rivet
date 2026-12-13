@@ -2,7 +2,8 @@ import type { ActionResult, CognitiveEvent, CreatureState, DecisionRecord, Event
 import type { Soul } from '../../shared/soul'
 import { logLine } from '../../shared/soul'
 import { redact } from '../../shared/redact'
-import { offersOf, shortTitle, type ActionName, type Cannot, type Offer } from './manifest'
+import { offersOf, shortTitle, yardPlaceOf, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
+import { readIntent } from './intent'
 import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, lapActsOf, perform, tickClock } from './act'
@@ -174,9 +175,18 @@ export function keepThought(
   at: string,
   text: string,
   from: 'him' | 'person' = 'him',
+  since?: string,
 ): void {
   const line = text.replace(/\s+/g, ' ').trim()
   if (!line) return
+  // the same words again in one block are not a new thought: they are dropped,
+  // so the log fills with real lines instead of the same line eight times
+  if (since) {
+    const seen = (state.thoughtLog ?? []).some(
+      (t) => t.at >= since && t.text.toLowerCase() === line.toLowerCase(),
+    )
+    if (seen) return
+  }
   // a line that echoes the shape of the answer is not a thought: a key and a
   // colon in it means the model wrote the form, not his words
   if (/"[a-z_]+\s*"\s*:/i.test(line) || /\b(words|because|kind|question)"\s*:/i.test(line)) return
@@ -310,8 +320,35 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
 
     args.log(`observe: ${observation.text.split('\n').slice(0, 3).join(' / ').slice(0, 300)}`)
 
+    // A line from the person is not a suggestion. When one is waiting, the act of
+    // this decision IS that line: one cheap call reads what he really asked for,
+    // and the ask never runs while a line waits. His own pick never replaces it.
+    const waiting = workOf(state)[0] ?? null
+
     let chosenNow: Chosen | null = null
-    if (modelCalls === 0 && !plainBlock) {
+    if (waiting) {
+      const intent = await readIntent(waiting.text, yardPlaceOf(state.place).name, `day ${state.day}, about ${Math.floor(state.hour)} in the morning or later`)
+      modelCalls += 1
+      const seen = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
+      eventOnce(state, 'observe', headOf(seen.text))
+      chosenNow = {
+        consider: '',
+        notice: '',
+        interest: '',
+        action: 'obey',
+        params: intent ? { intent: JSON.stringify(intent), say: intent.reply ?? '' } : {},
+        doing: intent?.doing || 'doing what he asked',
+        because: 'the person asked for it',
+        say: intent?.reply ?? '',
+        think: intent?.thought ?? '',
+        next: '',
+        intention: 'keep',
+        task: null,
+        pace: null,
+      }
+      event(state, 'decide', `obey: the person's line is the act (${intent?.act ?? 'the words themselves'})`)
+      args.log(`the person's line: "${waiting.text.slice(0, 60)}" -> ${intent?.act ?? 'the words themselves'}`)
+    } else if (modelCalls === 0 && !plainBlock) {
       // the one call of this block
       modelCalls += 1
       const pick = await decide({ system, observation: observation.text + ifNull, can, cannot, view })
@@ -458,8 +495,14 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       ...(state.thoughts ?? []),
       { at: result.timestamp, day: state.day, kind: 'thought' as const, text: say },
     ].slice(-12)
-    // and the thought itself, in his own words, in the log the next block reads
-    keepThought(state, result.timestamp, chosen.think || say)
+    // and the thought itself, in his own words, in the log the next block reads.
+    // The ask is not an act: it writes nothing there. A real act writes one line,
+    // never the same words twice in one block.
+    if (chosen.action !== 'ask') {
+      const label = chosen.doing || offer.label
+      const own = chosen.think?.trim() || (say && say !== label ? say : '')
+      if (own) keepThought(state, result.timestamp, own, 'him', plan.startedAt)
+    }
 
     // The bulletin is his own: only the pin act puts a line on it. Nothing here
     // posts a line for him, so the person reads the thoughts he chose to show.
@@ -551,6 +594,21 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   if (covered >= blockSecs) {
     stopped = 'full'
     why = 'the block was filled'
+  }
+
+  // No block is a block of nothing. If nothing could be chosen, he still walks
+  // somewhere real, and the strip says where he went.
+  if (!(plan.acts ?? []).length) {
+    const at2 = new Date()
+    const to = YARD_PLACES.find((p) => p.key !== state.place)?.key ?? 'middle'
+    const r = perform({ state, soul, action: 'walk', params: { to }, now: at2, madeDir: args.madeDir, secs: 30 })
+    last = r
+    plan.acts = [blockActOf('walk', { to }, state.place, `walking to ${yardPlaceOf(to).name}`, 30)]
+    state.activity = `walking to ${yardPlaceOf(to).name}`
+    state.activityAt = r.timestamp
+    covered = Math.max(covered, 20)
+    decisions += 1
+    event(state, 'act', `walked to ${yardPlaceOf(to).name}, so the block is not nothing`)
   }
 
   // close the block on what really happened

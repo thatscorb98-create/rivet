@@ -198,9 +198,16 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   // The bulletin is only what he chose to post. The worker before this one
   // posted every act label there by itself, and those lines are still in his
   // file: they are struck out here, once, so the list is his own words again.
-  const junk = (text: string): boolean =>
-    /("\s*[a-z_]+\s*"\s*:)/i.test(text) ||
-    /\b(ask the person|move something in the yard|put it back|take it away|paint a thing)\b/i.test(text)
+  const junk = (text: string): boolean => {
+    const line = text.trim()
+    if (/("\s*[a-z_]+\s*"\s*:)/i.test(line)) return true
+    if (/\b(ask the person|move something in the yard|put it back|take it away|paint a thing)\b/i.test(line)) return true
+    // the old riddle lines: they are not about anything he did or saw
+    if (/^sit down\.?$/i.test(line)) return true
+    return /\b(meaning|means more|beyond its shape|shape fades|shape stays|pulls me to|the water is still|waters? does not)\b/i.test(
+      line,
+    )
+  }
   if ((state.board ?? []).some((line) => junk(line.text ?? ''))) {
     state.board = (state.board ?? []).filter((line) => !junk(line.text ?? ''))
     write(state)

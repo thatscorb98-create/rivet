@@ -29,7 +29,8 @@ import { realWords, wholeTitle } from '../shared/words'
 import { uniqueTitle } from '../shared/subjects'
 import { offersOf } from './mind/manifest'
 import { spotOf } from '../shared/zoo'
-import { lapActsOf, perform } from './mind/act'
+import { isAskQuestion, lapActsOf, perform, plainBoardLine, sameThing } from './mind/act'
+import { parseIntent } from './mind/intent'
 import { LAP_ROUTE, lapSecs } from './mind/work'
 import { gapOf, turnToward } from '../shared/turn'
 
@@ -467,6 +468,64 @@ export const run = (): void => {
     // a frame that arrives late is clamped too, so a stutter cannot spin him
     const late = turnToward(0, Math.PI, 1.5)
     if ((Math.abs(late) * 180) / Math.PI > 100) return 'a long frame turned him more than a hundred degrees'
+    return null
+  })
+
+  /* 50 - the person's line, read as a real act */
+  check(50, 'a line that is a command becomes the act, and a place the yard does not have is dropped', () => {
+    const sit = parseIntent(JSON.stringify({ act: 'sit', place: 'seat', doing: 'sitting at the seat by the water' }))
+    if (!sit || sit.act !== 'sit' || sit.place !== 'seat') return 'a plain "go sit on the bench" was not read as a sit at the seat'
+    const far = parseIntent(JSON.stringify({ act: 'walk', place: 'moon' }))
+    if (!far || far.place !== undefined) return 'a place the yard does not have was kept'
+    const dog = parseIntent(JSON.stringify({ act: 'paint', subject: 'dog' }))
+    if (!dog || dog.subject !== 'dog') return 'a paint with a real subject was dropped'
+    const nothing = parseIntent('I have not understood that')
+    if (nothing !== null) return 'a line with no intent came back as an act'
+    return null
+  })
+
+  /* 51 - the bulletin is a plain sentence about a real thing */
+  check(51, 'a riddle is refused as a bulletin line, and the same thing twice is refused', () => {
+    for (const riddle of [
+      'the pond is a shape but it means more',
+      'what does the pond mean beyond its shape, really',
+      'the pond\'s shape fades but its meaning stays',
+      'sit down',
+      'is the pond older than me?',
+    ])
+      if (plainBoardLine(riddle)) return `"${riddle}" was accepted as a bulletin line`
+    if (!plainBoardLine('the reeds are taller than they look')) return 'a plain line about the reeds was refused'
+    if (!sameThing('the reeds are taller than they look', 'the reeds are taller tonight than they look'))
+      return 'two lines about the reeds were not seen as the same thing'
+    if (sameThing('the reeds are taller than they look', 'I painted the pond twice'))
+      return 'two lines about different things were seen as the same thing'
+    return null
+  })
+
+  /* 52 - the ask is a real want, in one plain sentence */
+  check(52, 'the question he asks is a want, never a riddle about meaning', () => {
+    for (const want of ['can I have more red crayon?', 'what is the thing past the fence?', 'where does the water come from?'])
+      if (!isAskQuestion(want)) return `a real want was refused: "${want}"`
+    for (const riddle of [
+      'what does the pond mean beyond its shape?',
+      'how do you feel about this island?',
+      'what is the meaning of the reeds?',
+      'can you tell me about the sky?',
+    ])
+      if (isAskQuestion(riddle)) return `a riddle was accepted as a question: "${riddle}"`
+    return null
+  })
+
+  /* 53 - the thought log is real lines, one per act, never a repeat in a block */
+  check(53, 'the same line twice in one block is dropped from the thought log', () => {
+    const s = blank()
+    const since = '2026-12-13T20:00:00.000Z'
+    keepThought(s, '2026-12-13T20:00:10.000Z', 'the reeds are taller than they look', 'him', since)
+    keepThought(s, '2026-12-13T20:00:40.000Z', 'the reeds are taller than they look', 'him', since)
+    if ((s.thoughtLog ?? []).length !== 1) return 'the same line was kept twice in one block'
+    keepThought(s, '2026-12-13T20:01:10.000Z', 'the pond is low today', 'him', since)
+    if ((s.thoughtLog ?? []).length !== 2) return 'a new real line was not kept'
+    if ((s.thoughtLog ?? []).some((t) => /ask the person/i.test(t.text))) return 'an ask line reached the thought log'
     return null
   })
 }

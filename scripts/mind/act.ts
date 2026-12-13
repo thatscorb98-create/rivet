@@ -20,6 +20,7 @@ import {
   type WorldView,
 } from './manifest'
 import { labelOf, lapLegs, lapSecs, readWork, workOf } from './work'
+import { parseIntent } from './intent'
 import {
   BUILDS,
   buildOf,
@@ -94,10 +95,15 @@ export function twoSentences(text: string, max = 200): string {
 }
 
 /**
- * One plain question, in his own words: one sentence, a question mark at the
- * end, twenty words at most. Anything else is refused, because a line that is
- * not a question is not something the person can answer.
+ * One plain question about a real want, in his own words.
+ *
+ * A riddle, an abstract question, or a question about meaning is refused: the
+ * person cannot answer it, and it is not something Rivet wants. What is left is
+ * the shape of a real want — a thing, a change, a permission — or a question
+ * about a real thing in the yard.
  */
+const ABSTRACT = /\b(meaning|means|beyond|purpose|point of|philosophy|really|shape fades|feel about|think about|opinion|matter)\b/i
+
 export function isAskQuestion(text: string): boolean {
   const line = text.replace(/^["'“”\s]+/, '').trim()
   if (!line.endsWith('?')) return false
@@ -105,9 +111,10 @@ export function isAskQuestion(text: string): boolean {
   // a full stop or a question mark in the middle means more than one sentence
   if (/[.!?]\s+\S/.test(line.slice(0, -1))) return false
   if ((line.match(/\?/g) ?? []).length > 1) return false
-  if (/^(can|could|would|will|do|does|did|is|are|was|were|am|should|shall|may|might|have|has)\b/i.test(line))
-    return false
-  return /^(how|what|why|where|which|who|when)\b/i.test(line)
+  if (ABSTRACT.test(line)) return false
+  const want = /^(can|could|may|might|would|will)\s+(i|we)\b/i.test(line)
+  const real = /^(what|where|which|who|when)\b/i.test(line)
+  return want || real
 }
 const clamp01 = (n: number): number => Math.max(0, Math.min(1, round3(n)))
 const lightWords = (hour: number): string =>
@@ -165,6 +172,44 @@ function put(state: CreatureState, item: Made): void {
 }
 
 const esc = (s: string): string => s.replace(/[<>]/g, '')
+
+/**
+ * A riddle is not a thought he can put on the board.
+ *
+ * A line about "meaning", "beyond", a shape that fades, or the water that does
+ * not move is not about the real thing he just did or saw. It is refused, and a
+ * plain sentence about a real thing takes its place.
+ */
+const RIDDLE = /\b(meaning|means more|beyond|fades|purpose|philosophy|shape stays|pulls me|the water is still|matters?)\b/i
+
+/** One plain sentence about a real thing, twenty words at most. */
+export function plainBoardLine(text: string): boolean {
+  const line = text.replace(/\s+/g, ' ').trim()
+  if (!line) return false
+  if (line.endsWith('?')) return false
+  if (RIDDLE.test(line)) return false
+  const words = line.split(/\s+/).filter(Boolean)
+  if (words.length < 3 || words.length > 20) return false
+  return true
+}
+
+/** True when two lines are about the same thing: most of their long words match. */
+export function sameThing(a: string, b: string): boolean {
+  const words = (t: string): Set<string> =>
+    new Set(
+      t
+        .toLowerCase()
+        .replace(/[^a-z ]/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length > 3),
+    )
+  const A = words(a)
+  const B = words(b)
+  if (!A.size || !B.size) return false
+  let shared = 0
+  for (const w of A) if (B.has(w)) shared += 1
+  return shared / Math.min(A.size, B.size) >= 0.6
+}
 
 export function perform(args: ActArgs): ActionResult {
   const { state, soul, now, secs } = args
@@ -292,6 +337,108 @@ export function perform(args: ActArgs): ActionResult {
       ask.did = did ? shortLine(did, 180) : ''
       if (said) ask.said = said
     }
+    // The line, read by one cheap model call: what he really asked for. That is
+    // what happens, always. The ask never runs while a line is waiting.
+    const intent = params.intent ? parseIntent(String(params.intent)) : null
+    if (intent) {
+      const done: string[] = []
+      let real = false
+      const sayInChat = (text: string): void => {
+        const host = state as unknown as { chat?: ChatRecord[] }
+        host.chat = [...(host.chat ?? []), { at, from: 'him' as const, text: text.slice(0, 200) }].slice(-80)
+      }
+      const go = (key: SpotKey): void => {
+        if (state.place !== key) standAtPlace(key, `walked to ${labelOf(key)} for him`)
+      }
+      const run = (action: string, p: Record<string, string> = {}): ActionResult =>
+        perform({ ...args, action, params: p })
+
+      if (intent.reply) {
+        sayInChat(intent.reply)
+        done.push(`You answered him in your own words: "${intent.reply}"`)
+      }
+
+      if (intent.act === 'think') {
+        const r = run('think', { question: intent.thought || ask.text })
+        real = r.success
+        done.push(r.message)
+        // one plain thought about it goes on the board, because he asked him to think
+        if (intent.note && plainBoardLine(intent.note)) {
+          go('board')
+          const p = run('pin', { words: intent.note })
+          if (p.success) done.push(p.message)
+        }
+      } else if (intent.act === 'walk') {
+        const r = run('walk', { to: intent.place ?? 'middle' })
+        real = r.success
+        done.push(r.message)
+      } else if (intent.act === 'sit') {
+        const to = (intent.place ?? 'seat') as SpotKey
+        go(to)
+        let r = run('sit')
+        if (!r.success) {
+          go('seat')
+          r = run('sit')
+        }
+        real = r.success
+        done.push(r.message)
+      } else if (intent.act === 'paint') {
+        go('easel')
+        const r = run('paint', { subject: intent.subject ?? SUBJECT_KEYS[0], title: '' })
+        real = r.success
+        done.push(r.message)
+      } else if (intent.act === 'look') {
+        const to = (intent.place ?? 'pond') as SpotKey
+        const r = run('walk', { to })
+        real = r.success
+        done.push(r.message)
+        const look = run('look', { at: yardPlaceOf(to).name })
+        if (look.success) done.push(look.message)
+      } else if (intent.act === 'lap') {
+        const r = run('lap')
+        real = r.success
+        done.push(r.message)
+      } else if (intent.act === 'plant') {
+        go('house')
+        const r = run('plant', { seed: intent.what || 'a seed from the jar' })
+        real = r.success
+        done.push(r.message)
+      } else if (intent.act === 'water') {
+        go('house')
+        const r = run('water')
+        real = r.success
+        done.push(r.message)
+      } else if (intent.act === 'pin') {
+        go('board')
+        const line = intent.note || intent.reply || ask.text
+        const r = run('pin', { words: plainBoardLine(line) ? line : '' })
+        real = r.success
+        done.push(r.message)
+      }
+
+      // a line that held only talk still gets one real act, so the block is
+      // never a block of nothing
+      if (!real) {
+        const r = run('walk', { to: intent.place ?? 'pond' })
+        if (r.success) {
+          real = true
+          done.push(r.message)
+        }
+      }
+
+      const did = done.join(' ').replace(/\s+/g, ' ').trim()
+      if (real) {
+        close('done', did)
+        state.activity = intent.doing
+        return ok(`${did} The request is closed, and the page says so.`, { request: 'done', intent: intent.act }, [
+          `On your page it now reads: he asked "${ask.text}", and you ${ask.did ?? ''}.`,
+        ])
+      }
+      close('done', did)
+      state.activity = intent.doing
+      return ok(`${did} There was no act in that line, so you said so in one line.`, { request: 'done', intent: intent.act }, [])
+    }
+
     const read = readWork(ask.text)
     if (!read) {
       close('couldnot', '')
@@ -419,9 +566,15 @@ export function perform(args: ActArgs): ActionResult {
     if (place !== 'board') return no('The notice board is across the yard, and you are not at it.')
     const text = esc(params.words ?? '').slice(0, 140)
     if (!text) return no('You stood at the board with nothing to pin up.')
+    // one plain sentence about a real thing, never a riddle about meaning
+    if (!plainBoardLine(text))
+      return no(
+        `"${text}" is not one plain line about a real thing. Say what you did or saw, in one sentence, in your own words.`,
+      )
     const board = state.board ?? []
     const last = board[board.length - 1]
     if (last && last.text.toLowerCase() === text.toLowerCase()) return no('That line is already on the board.')
+    if (last && sameThing(last.text, text)) return no('That is the same thing you said last time. Say something else you saw.')
     state.board = [...board, { at, text, read: false }]
     state.activity = 'pinning a line on the board'
     drift(state, { company: -0.06 }, -0.002)

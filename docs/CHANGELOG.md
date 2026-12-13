@@ -3,6 +3,47 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 20:40 UTC (he does what the line says)
+
+- `person: the line is the act` A line from Corbin is no longer a suggestion he
+  may pass over. When one is waiting, the act of that decision IS the line: the
+  loop skips his own pick, the ask cannot run, and the request is only closed
+  when the act is done. `scripts/mind/loop.ts`.
+- `person: natural talk, read once` One cheap model call reads what the line
+  really asks for and returns an act, not a sentence about it: walk, sit, paint,
+  look, think, answer, pin, plant, water, lap. A question can be a command ("why
+  don't you go paint a dog"), a hint or a joke is still a wish, and a line with no
+  act at all becomes one plain line back in the chat, plus a real act so the
+  block is not empty. Nothing is parsed from fixed phrases. A place or an act the
+  yard does not have is dropped before anything happens.
+  `scripts/mind/intent.ts`, `scripts/mind/act.ts` (the `obey` act).
+- `think: a real thought on the board` "think about this" makes him stand still,
+  turn it over, and pin one plain sentence about it, in his own words.
+- `ask: rare, and a real want` A question may run once every twenty-five
+  minutes, which is several blocks of real things. A riddle, an abstract
+  question, or anything about meaning is refused, and a want ("can I have more
+  red crayon", "what is the thing past the fence") is the shape that passes. If
+  the retry fails, he does a real act that block instead of asking.
+  `scripts/mind/manifest.ts`, `scripts/mind/act.ts`.
+- `thought log: real lines only` The ask writes nothing to the log. One real act
+  writes one line, and the same words twice inside one block are dropped, so the
+  log fills slowly with real thoughts instead of the same two lines eight times
+  a second. `scripts/mind/loop.ts`.
+- `bulletin: plain sentences` A line goes on the board only if it is one plain
+  sentence about a real thing: no riddle, no question, nothing about meaning, and
+  never two lines about the same thing in a row. The old riddle lines ("the pond
+  is a shape but it means more", "sit down") are struck out of his board at the
+  start of a block, the way the old act labels were. `scripts/mind/act.ts`,
+  `scripts/tick.ts`.
+- `acts: no block is a block of nothing` If nothing could be chosen, he walks
+  somewhere real, so a working block always has at least one act in it.
+  `scripts/mind/loop.ts`.
+- `paint: a dog` The easel can paint a dog: four legs, a body, a head, a tail and
+  a shadow, the same way it paints a bird. `shared/subjects.ts`.
+- `tests: four new checks` A command line is read as its act, a riddle is refused
+  on the board, the question is a want, and the thought log drops a repeat in one
+  block. 52 of 52 pass. `scripts/test-i.ts`.
+
 ## 2026-12-13 19:50 UTC (his act reaches the page in seconds)
 
 - `mind: the act is pushed while it happens` A block used to write his file to
