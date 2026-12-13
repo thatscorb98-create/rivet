@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { drawPicture } from './feed'
 import { makeRobot } from './robot'
 import { makeRig, type CamMode } from './camera'
-import { makeWalker } from './paths'
+import { makeWalker, standAt } from './paths'
 import { buildYard } from './yard'
 import type { CreatureState, Feeling } from '../shared/types'
 import { spotOf, type Made, type Spot } from '../shared/zoo'
@@ -424,10 +424,20 @@ export async function startEnclosure(): Promise<void> {
     yard.setHour(liveHour)
   }
 
+  let placed = false
   const read = async () => {
     const next = await loadState()
     if (!next) return
     state = next
+    // the first look puts him where the block says he is, so a refresh does not
+    // show him walking up from the middle of the yard
+    if (!placed) {
+      placed = true
+      const at = actNow(Date.now())
+      const point = standAt(at.spot)
+      bot.group.position.set(point.x, 0, point.z)
+      bot.group.rotation.y = at.spot.face
+    }
     bot.setState(next)
     yard.setHour(next.hour ?? 12)
     yard.setPicture(newest(next, 'painting'))

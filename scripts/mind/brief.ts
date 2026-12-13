@@ -93,6 +93,9 @@ export function whatISee(state: CreatureState, now: number): string {
       : state.plan
         ? `Your last block was "${state.plan.goal}".`
         : 'You have not started a block yet.',
+    state.plan?.acts?.length
+      ? `Last block you were mostly at ${spotOf(state.plan.acts[0].at).label}. Unless that work is unfinished, go somewhere else this block.`
+      : '',
     recent.length || thoughts.length
       ? `Lately you made: ${recent.length ? recent.join(', ') : 'nothing yet'}. You thought: ${thoughts.length ? thoughts.join(' | ') : 'nothing worth keeping'}.`
       : 'You have made nothing yet. The yard is new to you.',

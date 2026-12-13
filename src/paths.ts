@@ -1,4 +1,4 @@
-import { YARD, type Spot } from '../shared/zoo'
+import { SPOTS, YARD, type Spot } from '../shared/zoo'
 
 /**
  * The way he walks: a route round the house, not through it.
@@ -29,9 +29,36 @@ const LIMIT = {
 const NX = Math.floor((LIMIT.x1 - LIMIT.x0) / CELL) + 1
 const NZ = Math.floor((LIMIT.z1 - LIMIT.z0) / CELL) + 1
 
+/** The things in the yard he must walk round, not through. */
+const PROPS = SPOTS.filter((s) => s.key !== 'middle' && s.key !== 'house').map((s) => ({
+  key: s.key,
+  x: s.x,
+  z: s.z,
+}))
+
+/** His middle stays this far from a prop, so he never stands inside one. */
+const PROP_PAD = 0.95
+
+/** Where he stops short of a prop: in front of it, not in it. */
+const STAND_OFF = 1.05
+
+/** the prop he is walking to now. He may come close to that one and no other */
+let headingFor = ''
+
 /** true when his middle can stand there */
-const freeAt = (x: number, z: number): boolean =>
-  !(x > HOUSE.x0 - PAD && x < HOUSE.x1 + PAD && z > HOUSE.z0 - PAD && z < HOUSE.z1 + PAD)
+const freeAt = (x: number, z: number): boolean => {
+  if (x > HOUSE.x0 - PAD && x < HOUSE.x1 + PAD && z > HOUSE.z0 - PAD && z < HOUSE.z1 + PAD) return false
+  for (const p of PROPS) {
+    if (p.key === headingFor) continue
+    if (Math.hypot(x - p.x, z - p.z) < PROP_PAD) return false
+  }
+  return true
+}
+
+/** the point he stands at to work at a spot: a step back, along its face */
+export function standAt(spot: Spot): { x: number; z: number } {
+  return { x: spot.x - Math.sin(spot.face) * STAND_OFF, z: spot.z - Math.cos(spot.face) * STAND_OFF }
+}
 
 const cellX = (ix: number) => LIMIT.x0 + ix * CELL
 const cellZ = (iz: number) => LIMIT.z0 + iz * CELL
@@ -200,25 +227,27 @@ export function makeWalker(): Walker {
 
   return {
     next(px, pz, spot) {
+      const goal = standAt(spot)
       const nextKey = `${spot.key}:${spot.x}:${spot.z}`
       if (nextKey !== key) {
         key = nextKey
         still = 0
-        path = route({ x: px, z: pz }, { x: spot.x, z: spot.z })
+        headingFor = spot.key
+        path = route({ x: px, z: pz }, goal)
         i = 0
       }
-      if (Math.hypot(px - spot.x, pz - spot.z) < 0.2) {
+      if (Math.hypot(px - goal.x, pz - goal.z) < 0.22) {
         still++
         // if he cannot get to the last step, take the route again rather than grind
         if (still > 120) {
-          path = route({ x: px, z: pz }, { x: spot.x, z: spot.z })
+          path = route({ x: px, z: pz }, goal)
           i = 0
           still = 0
         }
-        return { x: spot.x, z: spot.z }
+        return goal
       }
       while (i < path.length - 1 && Math.hypot(path[i].x - px, path[i].z - pz) < 0.5) i++
-      return path[i] ?? { x: spot.x, z: spot.z }
+      return path[i] ?? goal
     },
   }
 }
