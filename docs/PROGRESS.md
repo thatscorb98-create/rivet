@@ -54,6 +54,46 @@ the things he does there.
   done, and the offers put an untried action first.
 - **Paint is one option.** At most one picture in twenty minutes and never twice
   running, instead of one every four minutes.
+- **Between blocks he keeps moving.** The page used to hold him at the last act
+  of the block, which was often the easel, so he stood there for the half hour
+  until the next tick. `actNow` now falls back to `idleNow`: eight real places on
+  a fifty-second rotation from the clock, so he walks, stands and looks on his
+  own until the next block arrives. It writes nothing to his file.
+
+## What was watched on the page, 2026-12-13 16:48-17:07 UTC
+Not a test and not a JSON check: the live page at 390 by 844, his body read every
+frame out of `window.__rivet` and kept in a list in the page.
+
+- **He left the work area.** 15,315 frames over 19 minutes and 8 seconds, 229.2 m
+  walked. The places he was at, in order: the big tree, the flat stone path, the
+  reeds, the garden bed, the fence line, the tree by the pond, the seat by the
+  water, then the fence line and the big tree again when the 17:00 block came in.
+  The easel does not appear once in the whole window.
+- **No spin.** The largest change of his facing between two frames was 4.9
+  degrees. Not one frame turned him more than a hundred. Eleven real turns on the
+  spot (twenty degrees or more, feet still): the largest was 75 degrees over 0.7
+  s, and the closest two were 42.9 s apart, so nothing spun twice inside ten
+  seconds.
+- **He obeyed the person.** Corbin's "Can you do a lap around the yard" was done
+  at 16:40:23 UTC: his file now holds `answer: done`, `did: walked one lap of the
+  yard: the fence line, then the big tree, then the garden bed, then the flat
+  stone path, then the pond, then the reeds at the pond, then the tree by the
+  pond` and `said: I step onto the flat stone path and begin the lap`. The lap
+  block itself is ten acts played one leg at a time, 19 s a leg.
+- **The page says so.** The request sheet reads "Can you do a lap around the
+  yard — HE DID IT · 8 MIN AGO · WALKED ONE LAP OF THE YARD: ...". A second ask,
+  the same words again, was answered on its own as already done.
+- **What was not seen.** The lap itself was not watched leg by leg: the tick that
+  did it landed before the page was opened, so the walk was already over when the
+  page first read the block. What was watched is the walk of the blocks after it,
+  and his file for the lap. To watch a lap whole, open the page while the block's
+  first leg is running:
+  `https://thatscorb98-create.github.io/rivet/?n=1` and ask him again.
+- **A limit of the check.** The cloud browser draws this page at about 11 frames a
+  second, and the page clamps its step to 50 ms, so in that browser his walk runs
+  at about half speed. A real phone draws 60 frames a second and does not have
+  that lag. It is why the 229 m above is less than the far bigger distance the
+  same acts cover at full rate.
 
 ## The tap, since 2026-12-13 09:40 ET
 One quick touch on the yard (under 700 ms, under 9 px of drag) picks the nearest

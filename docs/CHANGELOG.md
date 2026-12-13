@@ -45,6 +45,19 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
   is closed with a reason, paint is refused twice running and in twenty minutes,
   what he has never tried comes first, and a frame never turns him more than a
   hundred degrees. The suite is 46 of 46.
+- `page: between blocks he keeps walking the yard` (7142a99) When the block in
+  his file had run out the page held him at its last act, and that act was often
+  the easel, so he stood at the easel for the half hour between blocks. The page
+  now reads a slow rotation of real places from the clock — seat, pond, big
+  tree, path, reeds, garden, fence, tree by the pond — fifty seconds each, and
+  walks him to each one and lets him stand and look. Nothing is written to his
+  file, and two viewers see the same thing. `src/enclosure.ts`.
+- `check: nineteen minutes of the live page at 390 by 844` (7142a99) The page was
+  opened at that size and his body was read every frame from 16:48:36 to
+  17:07:44 UTC: 15,315 frames, 229.2 m walked, eight different places and never
+  the easel, the largest turn between two frames 4.9 degrees, no frame over a
+  hundred, and the closest two turns on the spot 42.9 s apart. The numbers are in
+  `docs/PROGRESS.md`.
 
 ## 2026-12-13 (a longer block)
 
