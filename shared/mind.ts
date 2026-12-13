@@ -31,9 +31,13 @@ export type WishLive = Wish & {
   usedAt?: string
   /** how many times he has used it */
   uses?: number
+  /** the seed pot, when this wish is a pot */
+  pot?: PotState
+  /** a short word about it, when it was not built or not planted for a reason */
+  note?: string
 }
 
-export type BuildKey = 'railway' | 'garden' | 'swing' | 'radio' | 'telescope' | 'monument'
+export type BuildKey = 'railway' | 'garden' | 'swing' | 'radio' | 'telescope' | 'monument' | 'pot'
 
 export type BuildSpec = {
   key: BuildKey
@@ -63,6 +67,19 @@ export type BuildSpec = {
  * one: a railway you can ride, a garden you can water, a swing you can sit on.
  */
 export const BUILDS: BuildSpec[] = [
+  {
+    key: 'pot',
+    name: 'a seed pot you can plant in',
+    place: 'house',
+    verb: 'tend the seed pot',
+    line: 'tend the seed pot by the house: plant a seed in it with "seed", or water it',
+    gives: 'The soil is dark from the can and the stem stands a little taller than it did.',
+    done: 'You tended the seed pot and set it back in the light.',
+    secs: 30,
+    anim: 'reach',
+    tool: '',
+    look: 'the seed pot',
+  },
   {
     key: 'railway',
     name: 'a railway you can ride',
@@ -147,12 +164,15 @@ export const buildOf = (key?: string | null): BuildSpec | null =>
   BUILDS.find((b) => b.key === key) ?? null
 
 /**
- * What a wish turns into. The words are his, so this reads them plainly: a track,
- * a garden, a swing, a radio, a lens, or, if he asked for a thing to look at, a
- * monument. An unmade wish still becomes something he can use, never a promise.
+ * What a wish turns into. The words are his, so this reads them plainly: a pot,
+ * a track, a garden, a swing, a radio, a lens, or, if he asked for a thing to
+ * look at, a monument. An unmade wish still becomes something he can use, never
+ * a promise.
  */
 export function pickBuild(text: string): BuildSpec {
   const t = text.toLowerCase()
+  // a pot is a pot before it is a seed: "the dark blue pot" is pottery
+  if (/\bpot\b|pottery|clay vase|terracotta/.test(t)) return buildOf('pot')!
   if (/rail|train|track|tram|locomotiv|carriage/.test(t)) return buildOf('railway')!
   if (/garden|flower|seed|plant|grow|soil|herb|vegetable/.test(t)) return buildOf('garden')!
   if (/swing|rope|hammock/.test(t)) return buildOf('swing')!
@@ -189,33 +209,137 @@ export const setObsessions = (state: CreatureState, list: Obsession[]): void => 
   ;(state as unknown as { obsessions?: Obsession[] }).obsessions = list.slice(-3)
 }
 
-/** The ones still alive at this moment. */
-export const liveObsessions = (state: CreatureState, now: Date): Obsession[] =>
-  obsessionsOf(state).filter((o) => Date.parse(o.until) > now.getTime() && o.what.trim())
-
-/** Take one up. The same words do not stack; the newest three are kept. */
-export function startObsession(state: CreatureState, what: string, why: string, now: Date): Obsession | null {
-  const text = what.replace(/\s+/g, ' ').trim().slice(0, 90)
-  if (text.split(' ').length < 2) return null
-  const live = obsessionsOf(state)
-  if (live.some((o) => o.what.toLowerCase() === text.toLowerCase())) return null
-  const made: Obsession = {
-    id: `o-${now.getTime()}`,
-    what: text,
-    why: why.replace(/\s+/g, ' ').trim().slice(0, 90),
-    at: now.toISOString(),
-    until: new Date(now.getTime() + OBSESSION_DAYS * 86_400_000).toISOString(),
-  }
-  setObsessions(state, [...live, made])
-  return made
+/**
+ * A question, not a recipe. A model sometimes writes its next steps into what it
+ * calls a question, and a set of instructions is not something to be on for days.
+ * This is checked on what is stored, not only on what is new.
+ */
+export function isQuestion(text: string): boolean {
+  const t = text.trim()
+  if (!t) return false
+  if (t.includes('?')) return true
+  if (/^(what|why|how|whether|if|does|do|is|are|can|could|when|where|who|which)\b/i.test(t)) return true
+  // a set of steps: several clauses, and the verbs that start them
+  const clauses = t
+    .split(/[—–,;]|\bthen\b/i)
+    .map((c) => c.trim())
+    .filter(Boolean)
+  const order =
+    /^(reach|pick|draw|put|take|stop|start|look|walk|write|paint|water|plant|open|close|move|hold|turn|set|go|make|add|cut|fix|check|erase|begin|finish|sit|stand)\b/i
+  const steps = clauses.filter((c) => order.test(c)).length
+  if (clauses.length >= 3 && steps >= 2) return false
+  if (t.includes('—') && steps >= 1) return false
+  return true
 }
 
-/** Drop the ones whose time is up. Returns what went, for the log. */
-export function fadeObsessions(state: CreatureState, now: Date): Obsession[] {
-  const all = obsessionsOf(state)
-  const gone = all.filter((o) => Date.parse(o.until) <= now.getTime())
-  if (gone.length) setObsessions(state, all.filter((o) => Date.parse(o.until) > now.getTime()))
-  return gone
+/** The ones still alive at this moment, and still questions. */
+export const liveObsessions = (state: CreatureState, now: Date): Obsession[] =>
+  obsessionsOf(state).filter((o) => Date.parse(o.until) > now.getTime() && o.what.trim() && isQuestion(o.what))
+
+/* ------------------------------------------------------------------- pot -- */
+
+/**
+ * The seed pot: soil, a seed, water, and days of world time. Nothing here is
+ * scripted: the growth is the hours that really passed while the pot had water,
+ * and a pot left dry for a long time loses its plant.
+ */
+export type PotState = {
+  /** what he put in it, in his words */
+  seed: string
+  plantedAt: string
+  plantedDay: number
+  /** 0 to 1, and the page and the mesh both read this number */
+  growth: number
+  /** hours of world time credited while the pot had water */
+  hoursGrown: number
+  waterings: number
+  lastWateredAt: string | null
+  /** when the growth was last brought up to date */
+  at: string
+  dead: boolean
+}
+
+/** how many hours of world time one watering lasts */
+export const POT_WATER_HOURS = 26
+/** after this many dry hours the plant stops growing and starts to suffer */
+export const POT_THIRST_HOURS = 34
+/** after this many dry hours the plant is dead */
+export const POT_DEATH_HOURS = 72
+/** growth per watered hour: a full plant in about a world day and a half */
+export const POT_GROWTH_PER_HOUR = 0.035
+
+export const potOf = (wish: WishLive): PotState | null => wish.pot ?? null
+
+export function plantPot(wish: WishLive, seed: string, now: Date, day: number): PotState {
+  const pot: PotState = {
+    seed: seed.replace(/\s+/g, ' ').trim().slice(0, 40) || 'a seed',
+    plantedAt: now.toISOString(),
+    plantedDay: day,
+    growth: 0,
+    hoursGrown: 0,
+    waterings: 1,
+    lastWateredAt: now.toISOString(),
+    at: now.toISOString(),
+    dead: false,
+  }
+  wish.pot = pot
+  return pot
+}
+
+export function waterPot(wish: WishLive, now: Date): PotState | null {
+  const pot = wish.pot ?? null
+  if (!pot) return null
+  pot.waterings += 1
+  pot.lastWateredAt = now.toISOString()
+  return pot
+}
+
+/** How long the pot has been without water, in hours, at this moment. */
+export function dryHours(pot: PotState, now: Date): number {
+  const from = pot.lastWateredAt ?? pot.plantedAt
+  return Math.max(0, (now.getTime() - Date.parse(from)) / 3_600_000)
+}
+
+/**
+ * Bring the growth up to date with the time that really passed. Only hours with
+ * water in the pot count, and a plant that has been dry too long dies.
+ */
+export function growPot(pot: PotState, now: Date): PotState {
+  const since = Math.max(0, (now.getTime() - Date.parse(pot.at)) / 3_600_000)
+  pot.at = now.toISOString()
+  if (pot.dead || since <= 0) return pot
+  const dry = dryHours(pot, now)
+  if (dry >= POT_DEATH_HOURS) {
+    pot.dead = true
+    pot.growth = Math.max(0, Math.round((pot.growth - 0.2) * 100) / 100)
+    return pot
+  }
+  if (dry > POT_THIRST_HOURS) return pot
+  if (dry > POT_WATER_HOURS) {
+    // it drinks what is left, more slowly
+    pot.growth = Math.min(1, pot.growth + since * POT_GROWTH_PER_HOUR * 0.4)
+    pot.hoursGrown += since
+    return pot
+  }
+  pot.growth = Math.min(1, pot.growth + since * POT_GROWTH_PER_HOUR)
+  pot.hoursGrown += since
+  return pot
+}
+
+/** What the pot is doing, in one line, for the observation and the page. */
+export function potLine(wish: WishLive, now: Date): string {
+  const pot = wish.pot
+  if (!pot) return 'The pot is empty and there is nothing in it yet.'
+  const grown = Math.round(pot.growth * 100)
+  if (pot.dead) return `The seed pot is dead. What you planted ("${pot.seed}") went dry for too long.`
+  const dry = Math.round(dryHours(pot, now))
+  const state =
+    dry > POT_THIRST_HOURS
+      ? 'and it is suffering from the dry'
+      : dry > POT_WATER_HOURS
+        ? 'and it is getting dry'
+        : 'and the soil is still dark'
+  return `The seed pot: "${pot.seed}", grown ${grown} of 100, watered ${pot.waterings} times, ${dry} hours since the last water ${state}.`
 }
 
 /* --------------------------------------------------------- thought limit -- */
