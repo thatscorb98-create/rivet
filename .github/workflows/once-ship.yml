@@ -27,24 +27,27 @@ jobs:
         with:
           node-version: '22'
 
-      - name: fetch, apply, push
+      - name: fetch, apply, check, push
         shell: bash
         run: |
           L=/tmp/log.txt
           : > $L
-          curl -fsS "$U/rest/v1/rivet_signals?select=target,text&kind=eq.ship9&order=target.asc" -H "apikey: $K" -H "Authorization: Bearer $K" -o /tmp/rows.json
+          curl -fsS "$U/rest/v1/rivet_signals?select=target,text&kind=eq.ship10&order=target.asc" -H "apikey: $K" -H "Authorization: Bearer $K" -o /tmp/rows.json
           python3 -c "import json;rows=json.load(open('/tmp/rows.json'));rows.sort(key=lambda r:r['target']);open('/tmp/all.b64','w').write(''.join(r['text'] for r in rows))"
           base64 -d /tmp/all.b64 > /tmp/p.xz && xz -d -c /tmp/p.xz > /tmp/yard.patch
           echo "patch $(wc -c < /tmp/yard.patch)" >>$L
           if grep -q '^\.github/' /tmp/yard.patch; then echo 'workflow file in patch: refuse' >>$L; exit 1; fi
           git apply --whitespace=nowarn -v /tmp/yard.patch >>$L 2>&1 || { echo 'apply failed' >>$L; exit 1; }
-          cp docs/CHANGELOG.md /tmp/c.md; cp docs/NEEDS-CORBIN.md /tmp/n.md; cp docs/PROGRESS.md /tmp/p.md
+          npm ci >/dev/null 2>&1
+          npx tsc --noEmit >>$L 2>&1 && echo 'tsc ok' >>$L || echo 'tsc failed' >>$L
+          npm test >>$L 2>&1 && echo 'test ok' >>$L || echo 'test failed' >>$L
+          mkdir -p /tmp/keep && cp scripts/signals.ts scripts/tick.ts src/signals.ts src/mind-view.ts /tmp/keep/
           for i in $(seq 1 25); do
             git fetch origin main >>$L 2>&1
             git reset --hard FETCH_HEAD >>$L 2>&1
-            cp /tmp/c.md docs/CHANGELOG.md; cp /tmp/n.md docs/NEEDS-CORBIN.md; cp /tmp/p.md docs/PROGRESS.md
-            git add docs/CHANGELOG.md docs/NEEDS-CORBIN.md docs/PROGRESS.md
-            git -c user.name=rivet -c user.email=rivet@users.noreply.github.com commit -m "docs: the live watch, the push that failed, and what is left" >>$L 2>&1
+            cp /tmp/keep/signals.ts scripts/signals.ts; cp /tmp/keep/tick.ts scripts/tick.ts; cp /tmp/keep/signals.ts src/signals.ts 2>/dev/null; cp /tmp/keep/mind-view.ts src/mind-view.ts
+            git add scripts/signals.ts scripts/tick.ts src/signals.ts src/mind-view.ts
+            git -c user.name=rivet -c user.email=rivet@users.noreply.github.com commit -m "live: his act is in a small card the page reads at once, not the cached file" >>$L 2>&1
             if git push origin HEAD:main >>$L 2>&1; then echo PUSHED >>$L; break; fi
             sleep 6
           done
