@@ -1,6 +1,7 @@
 import type { CreatureState } from '../../shared/types'
 import { driveLine, pullToward, type Soul } from '../../shared/soul'
 import { yardPlaceOf, subjectView, factsOf, type Cannot, type Offer, type WorldView } from './manifest'
+import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf } from '../../shared/mind'
 import type { ActionResult } from '../../shared/types'
 
 /**
@@ -107,6 +108,43 @@ export function observeOf(args: {
       ? `You are in the middle of something: "${intention.title}", step ${intention.step} of ${intention.of}. You may keep it or drop it.`
       : 'You are not in the middle of anything. Choose what this is for.',
 
+    // the thing he has been on for days: it colours a choice, it does not make it
+    (() => {
+      const live = liveObsessions(state, args.now)
+      if (!live.length) return ''
+      return live
+        .map(
+          (o) =>
+            `For days now you have been on this: "${o.what}" (since ${o.at.slice(0, 10)}, it fades after ${o.until.slice(
+              0,
+              10,
+            )}). It is yours to follow or leave.`,
+        )
+        .join(' ')
+    })(),
+
+    // the depth he chose, which is his and sticks
+    `How deep you chose to think: ${limitRuleOf(state).word}. ${limitRuleOf(state).line}`,
+
+    // a low day, from his own numbers, never paused for
+    (() => {
+      const low = lowDayOf(state)
+      return low && low.day === state.day ? lowDayLine(low) : ''
+    })(),
+
+    // what he wished for and the person approved, now standing in the yard
+    (() => {
+      const built = builtOf(state)
+      if (!built.length) return ''
+      return `What you wished for and now have: ${built
+        .map((w) => {
+          const spec = buildOf(w.build)
+          return spec ? `${spec.name} at ${yardPlaceOf(spec.place).name}${w.uses ? `, used ${w.uses} times` : ''}` : ''
+        })
+        .filter(Boolean)
+        .join('; ')}. When you are there, you can use it.`
+    })(),
+
     failed.length
       ? `What has gone wrong lately: ${failed.map((d) => `${d.action}: ${d.result}`).join(' | ')}. Do not do that again just as it was.`
       : '',
@@ -127,6 +165,10 @@ export function observeOf(args: {
 
     state.feelings && state.frustration && state.frustration > 0.55
       ? 'Today is a bad one. You do not have to push through it. Say plainly that the day is like this.'
+      : '',
+
+    state.heard?.length
+      ? `The person left you something, since your last block: ${state.heard.slice(-2).join(' ')} You may answer him on the board, or not. You do not have to write anything for him.`
       : '',
 
     `There are ${secs(blockLeft)} left of this five-minute block.`,
