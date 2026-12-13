@@ -8,10 +8,12 @@ on:
       url:
         description: 'where the xz+base64 patch lives'
         required: true
+      sha:
+        description: 'sha256 of the patch file'
+        required: true
       message:
         description: 'the commit message'
-        required: false
-        default: 'yard: he walks the whole yard, a lap, and does what he is asked'
+        required: true
 
 jobs:
   run:
@@ -27,11 +29,12 @@ jobs:
       - name: fetch and unpack
         env:
           URL: ${{ inputs.url }}
+          SHA: ${{ inputs.sha }}
         run: |
           set -euo pipefail
           curl -fsSL "$URL" -o /tmp/p.b64
           wc -c /tmp/p.b64
-          echo 'ba311a62c41a4ef834d105ef9399bddc6c0a297e7ea396b4883a0334dc369ac1  /tmp/p.b64' | sha256sum -c -
+          echo "$SHA  /tmp/p.b64" | sha256sum -c -
           base64 -d /tmp/p.b64 > /tmp/p.xz
           xz -d -c /tmp/p.xz > /tmp/yard.patch
           wc -l /tmp/yard.patch
