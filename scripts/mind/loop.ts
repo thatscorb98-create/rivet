@@ -254,6 +254,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   let stopped: LoopOut['stopped'] = 'budget'
   let why = 'the wall-clock budget ran out'
   let strikes = 0
+  /** how many acts this block could not do at all */
+  let failed = 0
+  /** an act that could not be done is not offered again in this block */
+  const banned = new Set<string>()
 
   while (covered < blockSecs) {
     const remaining = blockSecs - covered
@@ -292,7 +296,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const twice = (state.decisions ?? []).slice(-2)
     const repeated: ActionName | null =
       twice.length === 2 && twice[0].action === twice[1].action ? (twice[0].action as ActionName) : null
-    const can: Offer[] = repeated ? offered.can.filter((o) => o.name !== repeated) : offered.can
+    const can: Offer[] = (repeated ? offered.can.filter((o) => o.name !== repeated) : offered.can).filter(
+      (o) => !banned.has(o.name),
+    )
     const cannot: Cannot[] = repeated
       ? [...offered.cannot, { name: repeated, why: 'you have just done that twice running. Do something else with the time' }]
       : offered.cannot
@@ -307,7 +313,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // plain move — a walk, a sit, a look, a lap — is not: the offers already say
     // what the yard will do, and the words come from them. That is the whole of
     // the rule: one call for a block, none for a block that is only a move.
-    const local = chooseLocal(state, can)
+    // The yard never picks the ask. A question needs the model's words, so an
+    // ask chosen without a call is a block spent on nothing: it failed eight
+    // times in one second before this line existed.
+    const yardList = can.filter((o) => o.name !== 'ask')
+    const local = chooseLocal(state, yardList.length ? yardList : can)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
     const plainBlock = blockMove
 
@@ -472,6 +482,63 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const params = chosen.action === 'obey' && chosen.say ? { ...chosen.params, say: chosen.say } : chosen.params
     const result = perform({ state, soul, action: chosen.action, params, now: actAt, madeDir: args.madeDir, secs })
     last = result
+
+    // A failed act is not an act. It does not fill the block, it does not write a
+    // thought, and the same offer is not tried again in this block. Without this
+    // the mind spins: fourteen "acts" of nothing, all inside one second.
+    if (!result.success) {
+      event(state, 'error', result.message)
+      logLine(soul, `${chosen.action}: ${result.message}`)
+      state.decisions = [
+        ...(state.decisions ?? []),
+        {
+          at: result.timestamp,
+          consider: chosen.consider,
+          notice: chosen.notice,
+          interest: chosen.interest,
+          action: chosen.action,
+          params: chosen.params,
+          because: chosen.because,
+          say: '',
+          think: '',
+          next: '',
+          ok: false,
+          result: result.message.slice(0, 160),
+          secs,
+          model: state.lastCall?.model ?? null,
+        },
+      ].slice(-MAX_DECISIONS)
+      soul.runs.cycles += 1
+      soul.runs.lastError = result.message.slice(0, 120)
+      args.log(`${decisions}. ${chosen.action} -> FAILED: ${result.message.slice(0, 140)}`)
+      failed += 1
+      banned.add(chosen.action)
+      decisions += 1
+      plan.decided = decisions
+      args.checkpoint()
+      if (failed >= 2) {
+        stopped = 'invalid'
+        why = 'two acts running could not be done at all'
+        break
+      }
+      // The time is not lost and it is not left empty: he walks somewhere real
+      // for the seconds the failed act was given, and the strip says where. That
+      // is why a block can never be a block of nothing.
+      const to = YARD_PLACES.find((p) => p.key !== state.place)?.key ?? 'middle'
+      const w = perform({ state, soul, action: 'walk', params: { to }, now: new Date(), madeDir: args.madeDir, secs })
+      last = w
+      plan.acts = [
+        ...(plan.acts ?? []),
+        blockActOf('walk', { to }, state.place, `walking to ${yardPlaceOf(to).name}`, secs),
+      ]
+      covered += secs
+      if (w.success) {
+        state.activity = `walking to ${yardPlaceOf(to).name}`
+        state.activityAt = w.timestamp
+        event(state, 'act', `walked to ${yardPlaceOf(to).name}, because the other thing could not be done`)
+      }
+      continue
+    }
     // a lap is one walk with every place in it, so the page plays each leg
     const walked = chosen.action === 'lap' || (chosen.action === 'obey' && Boolean(result.changes.lap))
     const acts = walked
