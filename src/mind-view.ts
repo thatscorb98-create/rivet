@@ -332,6 +332,8 @@ function paintBrain(): void {
 
 function openBrain(open: boolean): void {
   brainOpen = open
+  // one panel at a time: a tap on a thing in the yard closes this one
+  if (open) window.dispatchEvent(new Event('rivet:brain'))
   if (brainPanel) {
     brainPanel.classList.toggle('open', open)
     brainPanel.setAttribute('aria-hidden', open ? 'false' : 'true')
@@ -349,6 +351,9 @@ function openBrain(open: boolean): void {
 
 brainButton?.addEventListener('click', () => openBrain(!brainOpen))
 document.getElementById('brainClose')?.addEventListener('click', () => openBrain(false))
+window.addEventListener('rivet:inside', () => {
+  if (brainOpen) openBrain(false)
+})
 window.addEventListener('resize', () => {
   if (!brainOpen) return
   brainSig = ''
