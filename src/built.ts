@@ -16,12 +16,70 @@ export const BUILT_AT: Record<string, [number, number, number]> = {
   radio: [0.45, 0, 0.72],
   telescope: [-1.9, 0.5, 0],
   monument: [-2.5, -2.2, 0],
+  pot: [-1.5, -1.3, 0],
 }
 
 const stone = (color: number): THREE.MeshStandardMaterial =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.05 })
 
+/**
+ * The seed pot. It has to read as a pot on a phone, so it has a wide rim, a
+ * rounded body that narrows at the foot, and dark soil you can see over the top.
+ * The plant is its own group: the page grows it from the pot's own number.
+ */
+function makePot(): THREE.Group {
+  const g = new THREE.Group()
+  const clay = stone(0xa2563c)
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.2, 0.46, 18, 1, true), clay)
+  body.position.y = 0.23
+  g.add(body)
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 18), stone(0x8a4632))
+  floor.position.y = 0.02
+  g.add(floor)
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.31, 0.08, 18), stone(0xb3603f))
+  rim.position.y = 0.49
+  g.add(rim)
+  const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.03, 18), stone(0x3b2a1c))
+  soil.position.y = 0.48
+  g.add(soil)
+
+  const plant = new THREE.Group()
+  plant.name = 'plant'
+  plant.position.y = 0.49
+  const leaves: THREE.Mesh[] = []
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.4
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.62, 6), stone(0x4c7a38))
+    stem.position.set(Math.cos(a) * 0.08, 0.3, Math.sin(a) * 0.08)
+    stem.rotation.z = Math.cos(a) * 0.12
+    stem.rotation.x = -Math.sin(a) * 0.12
+    plant.add(stem)
+    for (const level of [0.28, 0.46]) {
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), stone(0x5d8c3f))
+      leaf.scale.set(1, 0.32, 0.55)
+      leaf.position.set(Math.cos(a) * 0.16, level, Math.sin(a) * 0.16)
+      leaf.rotation.y = -a
+      plant.add(leaf)
+      leaves.push(leaf)
+    }
+  }
+  plant.userData.leaves = leaves
+  g.add(plant)
+  g.userData.plant = plant
+  // big enough to read as a pot from across the yard on a phone
+  g.scale.setScalar(1.4)
+  return g
+}
+
 export function makeBuild(key: string): THREE.Group {
+  if (key === 'pot') {
+    const pot = makePot()
+    pot.traverse((o) => {
+      o.castShadow = true
+      o.receiveShadow = true
+    })
+    return pot
+  }
   const g = new THREE.Group()
   if (key === 'railway') {
     const rail = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.05, 6, 40), stone(0x6b6f72))
