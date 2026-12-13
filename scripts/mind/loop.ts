@@ -1,7 +1,7 @@
 import type { ActionResult, CognitiveEvent, CreatureState, DecisionRecord, EventKind, Intention, Plan } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
 import { logLine } from '../../shared/soul'
-import { offersOf, shortTitle, type Cannot, type Offer } from './manifest'
+import { offersOf, shortTitle, type ActionName, type Cannot, type Offer } from './manifest'
 import { observeOf } from './observe'
 import { decide, decisionSystem } from './decide'
 import { blockActOf, perform, tickClock } from './act'
@@ -159,7 +159,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // he may not do the same action three times running: two is a habit, three
     // is a loop, and a quiet night is not an excuse for one
     const twice = (state.decisions ?? []).slice(-2)
-    const repeated = twice.length === 2 && twice[0].action === twice[1].action ? twice[0].action : null
+    const repeated: ActionName | null =
+      twice.length === 2 && twice[0].action === twice[1].action ? (twice[0].action as ActionName) : null
     const can: Offer[] = repeated ? offered.can.filter((o) => o.name !== repeated) : offered.can
     const cannot: Cannot[] = repeated
       ? [...offered.cannot, { name: repeated, why: 'you have just done that twice running. Do something else with the time' }]
