@@ -4,6 +4,7 @@ import { makeRobot } from './robot'
 import { makeRig, type CamMode } from './camera'
 import { makeWalker, standAt } from './paths'
 import { buildYard } from './yard'
+import { WARDROBE } from '../shared/types'
 import type { CreatureState, Feeling } from '../shared/types'
 import { spotOf, type Made, type Spot } from '../shared/zoo'
 import { sendSignal } from './signals'
@@ -32,12 +33,23 @@ type BoardLine = { at: string; text: string; read?: boolean }
 type Ask = { id: string; at: string; text: string; kind: string; dire?: boolean; answer?: string; note?: string }
 type WishLine = {
   id: string
+  at?: string
   text: string
   status?: string
   build?: string
   place?: string
   uses?: number
-  pot?: { seed?: string; growth?: number; waterings?: number; dead?: boolean }
+  builtAt?: string
+  usedAt?: string
+  pot?: {
+    seed?: string
+    growth?: number
+    waterings?: number
+    dead?: boolean
+    plantedDay?: number
+    plantedAt?: string
+    lastWateredAt?: string | null
+  }
 }
 type Live = CreatureState & {
   made?: Made[]
@@ -149,6 +161,8 @@ export async function startEnclosure(): Promise<void> {
         builtGroup.add(group)
         stood.set(w.id, group)
       }
+      // a tap finds it by the thing under the finger, not by a list of boxes
+      group.userData.wishId = w.id
       // the plant is the pot's own number, not an animation
       const plant = group.userData.plant as THREE.Group | undefined
       if (!plant) continue
@@ -197,6 +211,8 @@ export async function startEnclosure(): Promise<void> {
   }
 
   let state: Live | null = null
+  // the thing a tap opened, kept here so the first read of his file can see it
+  let inside: Inside | null = null
   const middle = spotOf('middle')
 
   const actNow = (now: number) => {
@@ -288,6 +304,7 @@ export async function startEnclosure(): Promise<void> {
   const openSheet = (id: string, open: boolean) => {
     const node = document.getElementById(id)
     if (!node) return
+    if (open) closeInside()
     node.classList.toggle('open', open)
     node.setAttribute('aria-hidden', open ? 'false' : 'true')
     document.body.classList.toggle('showing', open)
@@ -554,6 +571,7 @@ export async function startEnclosure(): Promise<void> {
     yard.setThought(newest(next, 'thought'))
     syncBuilt(next.wishes)
     paintDom()
+    if (inside) paintInside()
   }
   await read()
   setInterval(read, 20_000)
@@ -571,6 +589,225 @@ export async function startEnclosure(): Promise<void> {
     board: yard.props.board.group,
     seat: yard.props.seat.group,
   }
+
+  /* ------------------------------------------------- a tap on a thing ---- */
+
+  /**
+   * One tap on the yard, one small inside view of the thing under the finger.
+   *
+   * The pick is a real one: a ray from the camera through the point he touched,
+   * against the very objects the render drew (him, the desk, the board, every
+   * thing that stands in `builtGroup`). Nothing is placed over the canvas. If
+   * the ray misses, the same ray is checked against a slightly grown box round
+   * each thing, because a finger is wider than a point.
+   *
+   * Every line in the card is read from his file. A value his file does not have
+   * says "not recorded"; nothing is made up for the view.
+   */
+
+  type Inside = { key: 'him' | 'desk' | 'board' | 'built'; wish?: string }
+
+  const insideCard = document.getElementById('inside')
+  const insideName = document.getElementById('insideName')
+  const insideVals = document.getElementById('insideVals')
+  const esc = (v: string): string => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+
+  /** 0 to 1 in his file, a whole number on the page. */
+  const outOf100 = (n: unknown): string =>
+    typeof n === 'number' && Number.isFinite(n)
+      ? String(Math.round(Math.max(0, Math.min(1, n)) * 100))
+      : 'not recorded'
+
+  const wishWord = (w: WishLine): string => {
+    if (w.status === 'built') return w.uses ? `built, used ${w.uses} times` : 'built'
+    if (w.status === 'approved') return 'you said yes, built next block'
+    return 'waiting on you'
+  }
+
+  function insideOf(what: Inside): { name: string; rows: [string, string][] } {
+    const s = state
+    if (!s) return { name: 'not loaded yet', rows: [['state', 'his file has not arrived yet']] }
+    // his file keeps wishes as he wrote them, plus what was built from them
+    const wishes = (s.wishes ?? []) as unknown as WishLine[]
+
+    if (what.key === 'him') {
+      const needs = s.needs ?? ({} as Record<string, number>)
+      const f = s.feelings
+      const low = s.lowDay && s.lowDay.day === s.day ? s.lowDay : null
+      const wear = WARDROBE.find((g) => g.key === s.wearing)
+      return {
+        name: 'Rivet himself',
+        rows: [
+          ['energy', outOf100(s.energy)],
+          [
+            'needs',
+            `rest ${outOf100(needs.rest)} · curiosity ${outOf100(needs.curiosity)} · company ${outOf100(
+              needs.company,
+            )} · making ${outOf100(needs.making)} · quiet ${outOf100(needs.quiet)}`,
+          ],
+          [
+            'feelings',
+            f
+              ? `joy ${outOf100(f.joy)} · calm ${outOf100(f.calm)} · wonder ${outOf100(f.wonder)} · fullness ${outOf100(
+                  f.fullness,
+                )}`
+              : 'not recorded',
+          ],
+          ['today', low ? `a low one · ${low.note}` : 'steady'],
+          [
+            'intention',
+            s.intention
+              ? `${s.intention.title} · step ${s.intention.step} of ${s.intention.of}`
+              : 'not in the middle of anything',
+          ],
+          ['carrying', wear ? wear.name : 'not recorded'],
+          ['last said', s.thought ? `“${s.thought}” · ${ago(s.thoughtAt)}` : 'not recorded'],
+        ],
+      }
+    }
+
+    if (what.key === 'board') {
+      const open = wishes.filter((w) => w.status !== 'built')
+      const asked = [...(s.requests ?? [])].reverse().slice(0, 3)
+      return {
+        name: 'the notice board',
+        rows: [
+          ['purpose', s.plan?.goal ? `“${s.plan.goal}”` : 'no block yet'],
+          ['open wishes', open.length ? open.map((w) => `${w.text} — ${wishWord(w)}`).join(' / ') : 'none open'],
+          [
+            'last asked',
+            asked.length
+              ? asked
+                  .map((r) => `${r.text} — ${r.answer === 'yes' ? 'you said yes' : r.answer === 'no' ? 'you said no' : 'waiting on you'}`)
+                  .join(' / ')
+              : 'not recorded',
+          ],
+          ['pinned', (s.board ?? []).slice(-1)[0]?.text ?? 'nothing pinned'],
+        ],
+      }
+    }
+
+    if (what.key === 'desk') {
+      const log = s.places?.desk
+      const painted = newest(s, 'painting')
+      const notes = (s.journal ?? []).slice(-2).reverse()
+      return {
+        name: 'the writing desk',
+        rows: [
+          ['on it', log ? `${log.lastText} · ${ago(log.lastAt)}` : 'not recorded'],
+          ['last painting', painted ? `${painted.title || 'a painting'} · ${ago(painted.at)}` : 'nothing painted yet'],
+          ['notes', notes.length ? notes.map((n) => n.text).join(' / ') : 'not recorded'],
+        ],
+      }
+    }
+
+    const wish = wishes.find((w) => w.id === what.wish)
+    if (!wish) return { name: 'a thing he built', rows: [['state', 'not recorded in his file']] }
+    const spec = wish.build ? BUILDS.find((b) => b.key === wish.build) : null
+    const built = wish.builtAt ?? wish.at
+    const rows: [string, string][] = [
+      ['what it is', spec ? spec.name : (wish.build ?? 'not recorded')],
+      ['built', built ? ago(built) : 'not recorded'],
+      ['used', wish.uses ? `${wish.uses} times${wish.usedAt ? ` · last ${ago(wish.usedAt)}` : ''}` : 'not used yet'],
+    ]
+    const pot = wish.pot
+    if (pot) {
+      rows.push(
+        [
+          'in it',
+          pot.seed
+            ? `a seed: “${pot.seed}”${pot.plantedDay ? ` · planted on day ${pot.plantedDay}` : ''}`
+            : 'empty, nothing planted',
+        ],
+        ['growth', `${Math.round(Math.max(0, Math.min(1, pot.growth ?? 0)) * 100)} of 100`],
+        ['watered', pot.lastWateredAt ? `${ago(pot.lastWateredAt)}${pot.waterings ? ` · ${pot.waterings} times` : ''}` : 'not recorded'],
+        ['alive', pot.dead ? 'no, the plant died' : 'yes'],
+      )
+    }
+    return { name: spec ? spec.name : 'a thing he built', rows }
+  }
+
+  function paintInside(): void {
+    if (!inside) return
+    const view = insideOf(inside)
+    if (insideName && insideName.textContent !== view.name) insideName.textContent = view.name
+    if (!insideVals) return
+    const html = view.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')
+    if (insideVals.dataset.sig !== html) {
+      insideVals.dataset.sig = html
+      insideVals.innerHTML = html
+    }
+  }
+
+  function openInside(what: Inside): void {
+    inside = what
+    paintInside()
+    insideCard?.classList.add('open')
+    insideCard?.setAttribute('aria-hidden', 'false')
+    // one panel at a time: the brain ring steps aside
+    window.dispatchEvent(new Event('rivet:inside'))
+  }
+
+  function closeInside(): void {
+    inside = null
+    insideCard?.classList.remove('open')
+    insideCard?.setAttribute('aria-hidden', 'true')
+  }
+
+  document.getElementById('insideClose')?.addEventListener('click', () => closeInside())
+  // and the other way round: opening the brain ring closes this one
+  window.addEventListener('rivet:brain', () => closeInside())
+
+  const raycaster = new THREE.Raycaster()
+  const ndc = new THREE.Vector2()
+
+  /** The nearest thing under the finger, from the objects the render drew. */
+  function pickAt(clientX: number, clientY: number): Inside | null {
+    const rect = canvas!.getBoundingClientRect()
+    if (!rect.width || !rect.height) return null
+    ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1)
+    raycaster.setFromCamera(ndc, cam)
+    const targets: { obj: THREE.Object3D; inside: Inside }[] = [
+      { obj: bot.group, inside: { key: 'him' } },
+      { obj: yard.props.desk.group, inside: { key: 'desk' } },
+      { obj: yard.props.board.group, inside: { key: 'board' } },
+      ...Array.from(stood.entries()).map(([id, group]) => ({ obj: group, inside: { key: 'built' as const, wish: id } })),
+    ]
+    let best: { d: number; inside: Inside } | null = null
+    for (const t of targets) {
+      const hit = raycaster.intersectObject(t.obj, true)[0]
+      if (hit && (!best || hit.distance < best.d)) best = { d: hit.distance, inside: t.inside }
+    }
+    if (best) return best.inside
+    // a finger is not a ray: the same pick, with a little room round the shape
+    for (const t of targets) {
+      const box = new THREE.Box3().setFromObject(t.obj)
+      if (box.isEmpty()) continue
+      const sphere = box.getBoundingSphere(new THREE.Sphere())
+      sphere.radius *= 1.2
+      if (!raycaster.ray.intersectsSphere(sphere)) continue
+      const d = raycaster.ray.origin.distanceTo(sphere.center)
+      if (!best || d < best.d) best = { d, inside: t.inside }
+    }
+    return best ? best.inside : null
+  }
+
+  let downX = 0
+  let downY = 0
+  let downAt = 0
+  canvas.addEventListener('pointerdown', (e) => {
+    downX = e.clientX
+    downY = e.clientY
+    downAt = performance.now()
+  })
+  canvas.addEventListener('pointerup', (e) => {
+    // a drag is the camera, a quick light touch is a tap
+    if (performance.now() - downAt > 700) return
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 9) return
+    const found = pickAt(e.clientX, e.clientY)
+    if (found) openInside(found)
+    else closeInside()
+  })
 
   const loop = () => {
     const dt = Math.min(0.05, clock.getDelta())
