@@ -1,0 +1,311 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import type { ActionResult, BlockAct, CreatureState, Need } from '../../shared/types'
+import type { Soul } from '../../shared/soul'
+import { compose } from '../../shared/subjects'
+import { spotOf, type Made } from '../../shared/zoo'
+import { localDateKey, localHour } from './apply'
+import { pageHtml, slugOf } from './brief'
+import { bodyFor, yardPlaceOf, thingNamed, factsOf, type ActionName, type YardPlaceKey, type WorldView } from './manifest'
+
+/**
+ * The world's answer.
+ *
+ * One action goes in, the state really changes, and one `ActionResult` comes
+ * back: whether it worked, what happened in words, which fields changed, and
+ * what he can see now because of it. If nothing changed, the message says that
+ * nothing changed. A move is never reported as done on the strength of the
+ * model having said it.
+ */
+
+export type ActArgs = {
+  state: CreatureState
+  soul: Soul
+  action: string
+  params: Record<string, string>
+  now: Date
+  /** where his own pages are written */
+  madeDir: string
+  /** how many seconds of the block this act takes */
+  secs: number
+}
+
+const round3 = (n: number): number => Math.round(n * 1000) / 1000
+const clamp01 = (n: number): number => Math.max(0, Math.min(1, round3(n)))
+const lightWords = (hour: number): string =>
+  hour < 5
+    ? 'deep night'
+    : hour < 7
+      ? 'first light'
+      : hour < 11
+        ? 'morning'
+        : hour < 15
+          ? 'midday'
+          : hour < 18
+            ? 'late afternoon'
+            : hour < 21
+              ? 'dusk'
+              : 'night'
+
+const drift = (state: CreatureState, moved: Partial<Record<Need, number>>, energy: number): void => {
+  const needs: Record<Need, number> = { ...state.needs }
+  for (const [k, v] of Object.entries(moved) as [Need, number][]) needs[k] = clamp01(needs[k] + v)
+  state.needs = needs
+  state.energy = Math.max(0.15, round3(state.energy + energy))
+  const n = state.needs
+  state.feelings = {
+    fullness: clamp01(0.3 + 0.5 * state.energy + 0.2 * (1 - n.making)),
+    energy: clamp01(state.energy),
+    wonder: clamp01(0.15 + 0.8 * n.curiosity),
+    joy: clamp01(0.2 + 0.7 * state.mood),
+    calm: clamp01(0.55 * n.quiet + 0.45 * (1 - n.rest)),
+  }
+}
+
+/** His clock is the owner's clock, read local. Stored times stay UTC. */
+export function tickClock(state: CreatureState, now: Date): void {
+  const key = localDateKey(now)
+  if (state.localDate && key !== state.localDate) {
+    state.day += 1
+    state.mood = clamp01(state.mood + 0.02)
+  }
+  state.localDate = key
+  state.hour = localHour(now)
+}
+
+function remember(state: CreatureState, text: string, now: Date): void {
+  state.memory = [...state.memory, { at: now.toISOString(), kind: 'act' as const, text }].slice(-16)
+}
+
+/** The made list, as the page reads it. */
+const madeOf = (state: CreatureState): Made[] => ((state as unknown as { made?: Made[] }).made ?? []) as Made[]
+
+function put(state: CreatureState, item: Made): void {
+  const made = madeOf(state)
+  const host = state as unknown as { made?: Made[] }
+  host.made = [...made, item].slice(-40)
+}
+
+const esc = (s: string): string => s.replace(/[<>]/g, '')
+
+export function perform(args: ActArgs): ActionResult {
+  const { state, soul, now, secs } = args
+  const name = args.action as ActionName
+  const params = args.params
+  const at = now.toISOString()
+  tickClock(state, now)
+  const place: YardPlaceKey = yardPlaceOf(state.place).key
+  const ok = (message: string, changes: Record<string, string | number | boolean>, observations: string[] = []): ActionResult => {
+    const result: ActionResult = { success: true, action: name, message, changes, observations, timestamp: at, secs }
+    state.last = result
+    state.lastResult = message
+    remember(state, message, now)
+    return result
+  }
+  const no = (message: string): ActionResult => {
+    const result: ActionResult = { success: false, action: name, message, changes: {}, observations: [], timestamp: at, secs }
+    state.last = result
+    state.lastResult = message
+    remember(state, message, now)
+    return result
+  }
+
+  if (name === 'walk') {
+    const to = yardPlaceOf(params.to ?? 'middle')
+    const spot = to.spot
+    state.place = to.key
+    state.spot = { x: spot.x, z: spot.z }
+    state.facing = spot.face
+    state.indoors = false
+    state.activity = `walking to ${to.name}`
+    state.lastAction = to.key
+    state.places = {
+      ...(state.places ?? {}),
+      [to.key]: {
+        lastAt: at,
+        lastText: `walked to ${to.name}`,
+        count: ((state.places ?? {})[to.key]?.count ?? 0) + 1,
+      },
+    }
+    const near = factsOf({ state, soul }).things.slice(0, 2)
+    drift(state, { curiosity: -0.02 }, -0.003)
+    return ok(
+      `You walked to ${to.name}. ${to.line.charAt(0).toUpperCase()}${to.line.slice(1)}.`,
+      { place: to.key },
+      near.length ? [`Close by: ${near.map((t) => `${t.name}, ${t.note}`).join('; ')}.`] : [],
+    )
+  }
+
+  if (name === 'paint') {
+    if (place !== 'easel') return no('The canvas is on the easel, and you are not at it.')
+    const subject = (params.subject ?? '').toLowerCase()
+    const title = (params.title ?? `${subject} in the yard`).slice(0, 40)
+    const previous = madeOf(state)
+      .filter((m) => m.kind === 'painting')
+      .slice(-3)
+      .map((m) => (m.subject ?? '').toLowerCase())
+    if (previous.includes(subject)) return no(`You have just painted ${subject}. That would be a copy of your own picture.`)
+    const drawing = compose(subject, title)
+    const id = `painting-${now.getTime()}`
+    put(state, { id, at, kind: 'painting', title, drawing, subject, day: state.day })
+    state.picture = id
+    state.activity = `painting ${subject} at the easel`
+    state.lastAction = 'easel'
+    const colours = new Set(drawing.shapes.map((s) => s.color))
+    drift(state, { making: -0.14, curiosity: -0.03, quiet: 0.01 }, -0.012)
+    state.mood = clamp01(state.mood + 0.02)
+    return ok(
+      `You painted "${title}": ${subject}, ${drawing.shapes.length} shapes in ${colours.size} colours, on the canvas.`,
+      { painting: title, subject, shapes: drawing.shapes.length, colours: colours.size },
+      [`The canvas now shows ${title}. Step back and look at it when you are ready.`],
+    )
+  }
+
+  if (name === 'examine') {
+    if (place !== 'easel') return no('The picture is on the easel, and you are not standing at it.')
+    const painting = [...madeOf(state)].reverse().find((m) => m.kind === 'painting')
+    if (!painting) return no('There is no finished picture on the easel yet.')
+    state.activity = `standing back from "${painting.title}"`
+    drift(state, { curiosity: 0.01, quiet: -0.02 }, -0.002)
+    const note = painting.note
+    return ok(
+      note
+        ? `You stood back from "${painting.title}". The older painter said: works "${note.works}", weak "${note.weak}", next "${note.next}".`
+        : `You stood back from "${painting.title}". Nobody has looked at it closely yet, so there is no note on it.`,
+      { examined: painting.title },
+      note ? ['The note is about the picture in front of you, not about any other.'] : [],
+    )
+  }
+
+  if (name === 'write') {
+    if (place !== 'desk') return no('The paper and the pencil are on the desk, and you are not there.')
+    const text = esc(params.words ?? '').slice(0, 400)
+    if (!text) return no('You sat with the pencil, but there were no words to write.')
+    const block = state.intention?.title ?? state.plan?.goal ?? 'today'
+    state.journal = [...(state.journal ?? []), { at, day: state.day, block, text }].slice(-24)
+    state.activity = 'writing at the desk'
+    drift(state, { making: -0.05, quiet: -0.03 }, -0.004)
+    return ok(`You wrote this in your journal: "${text}"`, { journal: text.slice(0, 80) })
+  }
+
+  if (name === 'page') {
+    if (place !== 'desk') return no('A page is written at the desk, and you are not there.')
+    const title = (params.title ?? 'a page').slice(0, 40)
+    const text = esc(params.words ?? '').slice(0, 900)
+    if (!title || text.split(' ').length < 20) return no('The page had no title or too few words, so nothing was put up.')
+    const slug = slugOf(title, now)
+    const file = resolve(args.madeDir, slug, 'index.html')
+    try {
+      mkdirSync(dirname(file), { recursive: true })
+      const when = `day ${state.day}, ${Math.floor(state.hour)}:${String(Math.round((state.hour % 1) * 60)).padStart(2, '0')}`
+      writeFileSync(file, pageHtml(title, text, when), 'utf8')
+    } catch (err) {
+      return no(`The page could not be written to the site: ${err instanceof Error ? err.message : String(err)}`)
+    }
+    const id = `page-${now.getTime()}`
+    put(state, { id, at, kind: 'page', title, text, href: `made/${slug}/index.html`, day: state.day })
+    state.activity = 'writing a page of my own'
+    drift(state, { making: -0.12, quiet: -0.02 }, -0.01)
+    return ok(
+      `You wrote a page called "${title}" and put it up where the person can open it.`,
+      { page: title, words: text.split(/\s+/).length },
+      [`It is live at made/${slug}/index.html.`],
+    )
+  }
+
+  if (name === 'pin') {
+    if (place !== 'board') return no('The notice board is across the yard, and you are not at it.')
+    const text = esc(params.words ?? '').slice(0, 140)
+    if (!text) return no('You stood at the board with nothing to pin up.')
+    const board = state.board ?? []
+    const last = board[board.length - 1]
+    if (last && last.text.toLowerCase() === text.toLowerCase()) return no('That line is already on the board.')
+    state.board = [...board, { at, text, read: false }].slice(-40)
+    state.activity = 'pinning a line on the board'
+    drift(state, { company: -0.06 }, -0.002)
+    return ok(`You pinned this line on the board: "${text}"`, { board: text }, ['The person will see it when he looks.'])
+  }
+
+  if (name === 'ask') {
+    const text = esc(params.words ?? '').slice(0, 160)
+    if (!text) return no('You meant to ask for something but there were no words for it.')
+    const kind = ['thing', 'change', 'permission'].includes(params.kind ?? '') ? params.kind : 'thing'
+    const asks = state.requests ?? []
+    const low = text.toLowerCase()
+    if (asks.some((a) => (a.answer ?? 'open') === 'open' && a.text.toLowerCase() === low))
+      return no('You already have that request open with the person.')
+    if (asks.some((a) => a.answer === 'no' && a.text.toLowerCase() === low && now.getTime() - Date.parse(a.at) < 7 * 86_400_000))
+      return no('The person said no to that in the last week. You do not ask again.')
+    const dire = params.dire === 'true' || params.dire === 'yes'
+    state.requests = [
+      ...asks,
+      { id: `r-${now.getTime()}`, at, text, kind: kind as string, dire, answer: 'open', from: 'him' },
+    ].slice(-40)
+    drift(state, { company: -0.04 }, -0.001)
+    return ok(`You asked the person for this: "${text}"`, { request: text }, ['It waits until he answers.'])
+  }
+
+  if (name === 'sit') {
+    if (place !== 'seat' && place !== 'house') return no('There is nothing to sit on where you are standing.')
+    state.activity = place === 'seat' ? 'sitting on the seat, facing the water' : 'sitting on the step of the house'
+    drift(state, { quiet: -0.12, rest: -0.08 }, 0.006)
+    state.mood = clamp01(state.mood + 0.01)
+    return ok(
+      `You sat at ${yardPlaceOf(place).name} and stayed still. The light is ${lightWords(state.hour)}. Nothing changed except the time.`,
+      { sat: true },
+      [
+        place === 'seat' ? 'The water is in front of you and does nothing at all.' : 'The yard is in front of you and nobody is in it.',
+      ],
+    )
+  }
+
+  if (name === 'think') {
+    const q = esc(params.question ?? '').slice(0, 120)
+    if (!q) return no('There was no question to turn over.')
+    const known = soul.interests.find((i) => i.q.toLowerCase() === q.toLowerCase())
+    if (known) known.heat = clamp01(known.heat + 0.1)
+    else soul.interests = [...soul.interests, { q, at, heat: 0.6 }].slice(-6)
+    state.activity = 'standing and thinking'
+    drift(state, { curiosity: -0.06, quiet: -0.02 }, -0.002)
+    return ok(`You turned this over: "${q}". It is on your mind now.`, { question: q }, ['You do not have an answer to it yet.'])
+  }
+
+  if (name === 'look') {
+    const thing = thingNamed(factsOf({ state, soul }), params.at ?? '')
+    if (!thing) return no(`There is nothing called "${params.at ?? 'that'}" close enough to look at.`)
+    const seen = state.places?.[place]?.count ?? 0
+    const line = `${thing.name}: ${thing.note}. You stood in front of it in the ${lightWords(state.hour)}.`
+    state.discoveries = [...(state.discoveries ?? []), { at, text: `${thing.name} — ${thing.note}.`, place }].slice(-20)
+    state.activity = `looking at ${thing.name}`
+    drift(state, { curiosity: -0.1 }, -0.003)
+    return ok(
+      `You looked closely at ${thing.name}. ${thing.note.charAt(0).toUpperCase()}${thing.note.slice(1)}.`,
+      { looked: thing.name },
+      [line, seen > 1 ? `You have stood here ${seen} times before, and it looks the same and different.` : ''].filter(Boolean),
+    )
+  }
+
+  return no(`"${name}" is not something you can do.`)
+}
+
+/** One act of the block, from what the world answered. */
+export function blockActOf(action: string, params: Record<string, string>, place: string, doing: string, secs: number): BlockAct {
+  const body = bodyFor(action as ActionName, yardPlaceOf(params.to ?? place).key)
+  return {
+    at: action === 'walk' ? yardPlaceOf(params.to ?? place).key : place,
+    do: doing || body.look,
+    secs: Math.max(20, Math.round(secs)),
+    anim: body.anim,
+    tool: body.tool,
+    look: body.look,
+  }
+}
+
+/** The spot he stands at for a place key, so the page puts him there. */
+export const standPoint = (key: string): { x: number; z: number; face: number } => {
+  const s = spotOf(key)
+  return { x: s.x, z: s.z, face: s.face }
+}
+
+/** The world as the offer list sees it. */
+export const worldOf = (state: CreatureState, soul: Soul): WorldView => ({ state, soul })
