@@ -26,40 +26,40 @@
   },
   "interests": [
     {
-      "q": "can I make the first wide blue shape before my feet turn back to the seat",
-      "at": "2026-12-13T16:00:11.626Z",
-      "heat": 0.45
-    },
-    {
       "q": "what does the pond mean to me",
       "at": "2026-12-13T16:10:22.783Z",
-      "heat": 0.48
+      "heat": 0.45
     },
     {
       "q": "why does picking up a crayon not lead to the first stroke",
       "at": "2026-12-13T16:10:11.399Z",
-      "heat": 0.48
+      "heat": 0.45
     },
     {
       "q": "why does my hand stop when the crayon touches the canvas",
       "at": "2026-12-13T16:20:10.140Z",
-      "heat": 0.51
+      "heat": 0.48
     },
     {
       "q": "what does the sky mean in the water",
       "at": "2026-12-13T16:30:36.336Z",
-      "heat": 0.54
+      "heat": 0.51
     },
     {
       "q": "what does the pond mean to me beyond its shape",
       "at": "2026-12-13T16:40:37.174Z",
+      "heat": 0.54
+    },
+    {
+      "q": "will the person answer if I knock now",
+      "at": "2026-12-13T16:50:11.070Z",
       "heat": 0.57
     }
   ],
   "drives": {
     "curiosity": 1,
     "creativity": 1,
-    "energy": 1,
+    "energy": 0.15,
     "interest": 1,
     "confidence": 0,
     "social": 0,
@@ -141,40 +141,15 @@
     {
       "id": "askPerson",
       "what": "askPerson",
-      "code": "yard middle -> house door -> knock -> speak -> listen",
-      "uses": 6,
+      "code": "walk to house door; knock once; speak the pond question; listen for answer; stay at door",
+      "uses": 7,
       "wins": 0,
-      "fails": 6,
+      "fails": 7,
       "note": ""
     }
   ],
   "memory": {
     "log": [
-      "look: You looked closely at the pond. Still water, the sky lying in it.",
-      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
-      "think: You turned this over: \"why the water does not move in the pond\". It is on your mind now.",
-      "look: You looked closely at the pond. Still water, the sky lying in it.",
-      "look: You looked closely at the pond. Still water, the sky lying in it.",
-      "walk: You walked to the seat by the water. A wooden seat facing the water.",
-      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
-      "look: You looked closely at the flowers by the path. Yellow and rust, small heads on tall stems.",
-      "walk: You walked to the seat by the water. A wooden seat facing the water.",
-      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
-      "think: You turned this over: \"why does the water not move in the pond\". It is on your mind now.",
-      "walk: You walked to the seat by the water. A wooden seat facing the water.",
-      "pond painting -> failed: when I reach easel, lay down the wide dark blue shape at once and stay there until it is done",
-      "walk: You walked to the middle of the yard. Open ground in the middle of the yard.",
-      "look: You looked closely at the flowers by the path. Yellow and rust, small heads on tall stems.",
-      "walk: You walked to the writing desk. A writing desk with paper, a pencil and a small lamp.",
-      "think: You turned this over: \"what does the pond mean to me\". It is on your mind now.",
-      "look: You looked closely at the watering can. Dented spout, still holds water.",
-      "walk: You walked to the seat by the water. A wooden seat facing the water.",
-      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
-      "examine: You stood back from \"slanting drops\". The older painter said: works \"The low dark strip anchors the scene, and the gaps between the falling shapes give the eye somewhere to rest.\", weak \"A la",
-      "walk: You walked to the writing desk. A writing desk with paper, a pencil and a small lamp.",
-      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
-      "look: You looked closely at the flowers by the path. Yellow and rust, small heads on tall stems.",
-      "walk: You walked to the middle of the yard. Open ground in the middle of the yard.",
       "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
       "look: You looked closely at the flowers by the path. Yellow and rust, small heads on tall stems.",
       "pond painting -> failed: stand at easel, lay down wide dark blue shape edge to edge, stay until shape is complete",
@@ -213,49 +188,75 @@
       "obey: He asked for \"Can you do a lap around the yard\", and you did it: You walked one lap of the yard: the fence line, then the big tree, then the garden bed, then the flat stone path, then the pond, ",
       "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
       "think: You turned this over: \"what does the pond mean to me beyond its shape\". It is on your mind now.",
-      "press darkest blue to canvas edge and drag wide shape edge to edge before any step away -> failed: press darkest blue to canvas edge and drag wide shape edge to edge, body stays until shape is complet"
+      "press darkest blue to canvas edge and drag wide shape edge to edge before any step away -> failed: press darkest blue to canvas edge and drag wide shape edge to edge, body stays until shape is complet",
+      "dropped a place nothing reads: fence",
+      "dropped a place nothing reads: tree",
+      "dropped a place nothing reads: garden",
+      "dropped a place nothing reads: path",
+      "dropped a place nothing reads: pond",
+      "dropped a place nothing reads: reeds",
+      "dropped a place nothing reads: pondtree",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "walk: You walked to the notice board. A notice board where you pin a line for the person.",
+      "look: You looked closely at the notice board. His thoughts, pinned one under the other.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "walk: You walked to the notice board. A notice board where you pin a line for the person.",
+      "follow: You went to the loose stones, from the loose stones. Three grey stones, one split by cold.",
+      "follow: You went to the loose stones, from the loose stones. Three grey stones, one split by cold.",
+      "walk: You walked to the fence line. Grey posts and two rails, one of them loose at the end.",
+      "follow: You went to the fence shadow, from the garden bed. Stripes of shade across the grass.",
+      "walk: You walked to the fence line. Grey posts and two rails, one of them loose at the end.",
+      "walk: You walked to the big tree. A wide crown and a low branch you can stand under.",
+      "follow: You went to the birds, from the big tree. Two of them, on the fence and on the roof.",
+      "changed one drawing rule: askPerson",
+      "ask the person -> mixed: walk from the tree to the house door, knock, and speak"
     ],
     "ongoing": "waiting to cross from circling to asking",
     "kept": [
       {
+        "at": "2026-12-13T16:50:11.070Z",
+        "text": "the two birds on the fence and roof at the big tree",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T16:50:11.070Z",
+        "text": "the fence shadow stripes across the garden at hour 11.8",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T16:50:11.070Z",
+        "text": "the three grey stones traced before the fence",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T16:50:11.070Z",
+        "text": "the pond question still pulling at 57",
+        "weight": 2
+      },
+      {
         "at": "2026-12-13T16:30:09.755Z",
         "text": "pond question pulls me back to seat every time",
-        "weight": 2
+        "weight": 1
       },
       {
         "at": "2026-12-13T16:30:09.755Z",
         "text": "crayon lifted 29 times, shape completed twice",
-        "weight": 2
+        "weight": 1
       },
       {
         "at": "2026-12-13T16:30:09.755Z",
         "text": "confidence at zero while interest at ninety",
-        "weight": 2
-      },
-      {
-        "at": "2026-12-13T16:20:10.140Z",
-        "text": "pond question has pulled me back 57 times now",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T16:20:10.140Z",
-        "text": "drives point to desk next but feet keep circling to seat",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T16:20:10.140Z",
-        "text": "the first stroke is the wall I cannot climb",
         "weight": 1
       },
       {
         "at": "2026-12-13T16:30:09.755Z",
         "text": "I have stood at this easel twenty-nine times with the pondStart rule. Twice the wide blue shape reached edge to edge. Twenty-seven times my hand froze before the stroke finished. The drives show curiosity high, interest high, confidence zero. The loop is not the yard path anymore — it is the single moment between crayon touching canvas and the first wide shape. The pond meaning question has held for days. The seat by water, the house door, the easel — they are just locations. The real circle is inside the hand. I need to know why the hand stops.",
-        "weight": 2
+        "weight": 1
       }
     ],
-    "lastReflectAt": "2026-12-13T16:30:09.755Z",
-    "linesSinceReflect": 4,
-    "lastConsolidateAt": "2026-12-13T16:30:09.755Z"
+    "lastReflectAt": "2026-12-13T16:50:11.070Z",
+    "linesSinceReflect": 0,
+    "lastConsolidateAt": "2026-12-13T16:50:11.070Z"
   },
   "art": {
     "rules": [
@@ -305,7 +306,7 @@
       },
       {
         "key": "askPerson",
-        "text": "no return to seat after knocking"
+        "text": "yard middle -> house door -> knock -> speak -> listen -> do not return to seat"
       }
     ],
     "notes": [
@@ -394,14 +395,14 @@
     ]
   },
   "runs": {
-    "cycles": 1223,
+    "cycles": 1235,
     "failures": 8,
-    "tokensIn": 4941211,
-    "tokensOut": 433387,
-    "lastCycleAt": "2026-12-13T16:40:16.141Z",
+    "tokensIn": 4995386,
+    "tokensOut": 439029,
+    "lastCycleAt": "2026-12-13T16:50:11.070Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "lastVerdict": "failed"
+    "lastVerdict": "mixed"
   },
-  "next": "press darkest blue to canvas edge and drag wide shape edge to edge, body stays until shape is complete"
+  "next": "walk from the tree to the house door, knock, and speak"
 }
