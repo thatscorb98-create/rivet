@@ -16,6 +16,7 @@ import {
   wishesOf,
   type WishLive,
 } from '../../shared/mind'
+import { prunePlaces } from './tidy'
 
 /**
  * Wishes and obsessions, put into the world for real.
@@ -61,6 +62,10 @@ export function newWish(state: CreatureState, text: string, why: string, now: Da
 export function buildWishes(state: CreatureState, soul: Soul, now: Date): string[] {
   const built: string[] = []
   const asks = state.requests ?? []
+
+  // the run starts with a tidy file: a place key from the old house is not a
+  // place he can walk to any more, so it is dropped here
+  for (const gone of prunePlaces(state)) logLine(soul, `dropped a place nothing reads: ${gone}`)
 
   // 1. the answer reaches the wish that came from that request
   for (const wish of wishesOf(state)) {
