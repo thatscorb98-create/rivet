@@ -23,11 +23,37 @@ that carries the world's real answer to the last act.
   An action he has taken twice running is no longer offered for that turn.
 - `scripts/tick.ts` — the worker: key check, 90 s lock, the worker claim, the
   signals, `runBlock`, the critic on the new picture, the judge (Ultra when a
-  reflection is due), the journal prose in GLM, the dire mail, the soul copy, the
-  save.
+  reflection is due or he is thinking deep), the journal prose in GLM, the dire
+  mail, the soul copy, the save.
 
 Measured on the live workflow: 8 to 12 decisions in a full block, one every 25
-to 33 seconds. `docs/RESULTS.md` has the table and the one run that stopped short.
+to 33 seconds. With `short` thinking chosen: 5 decisions and acts of 50 to 80
+seconds. `docs/RESULTS.md` has the table and the one run that stopped short.
+
+## The five things that are his, since 2026-12-13 07:30 ET
+All of it lives in `shared/mind.ts` and is read from `state/creature.json`; none
+of it needs a model call to be true.
+- **Wishes.** `ask` writes a wish with status `wished` and the id of the request
+  it came from. The page's yes or no is the answer. On the next run
+  `buildWishes` turns a yes into a built thing (a build key, a place, `uses: 0`),
+  and the thing is offered as `use` wherever it stands. A wish he can already
+  reach is not gated: the build for it is the easel, the desk or the board.
+- **Obsessions.** `state.obsessions`, three days long, each with the date it
+  fades. The judge may start one or end one; `upkeepObsessions` starts one when
+  a question has stayed warm and fades the ones whose date passed. The
+  observation says it colours his choice and does not make it.
+- **Thought limit.** `state.thoughtLimit` is `short`, `normal` or `deep`. The
+  loop reads it every decision: 25 s more per act and 5 decisions at most, or
+  8 s less and 15 at most. Deep also sends the judge to Ultra from three lines
+  since the last reflection.
+- **Feelings and low days.** The five numbers are unchanged; `readLowDay` turns
+  them into a low day at 0.45 and above (joy 45 %, calm 30 %, energy 25 %), and
+  the line says it is not a reason to stop. Nothing in the loop reads it to
+  pause: there is no sleep and no rest that stops the clock.
+- **Corbin.** The board and the requests are the only channel, both ways, and
+  they already existed. The prompt says he is unseen, older, fond, and the one
+  who says yes; Rivet may answer him or not, never begs, and not every thought
+  is about him.
 
 ## The clock
 - `state/creature.json` is written by one tick every 5 minutes. The pg_cron job
@@ -46,12 +72,13 @@ scroll. State comes from
 https://raw.githubusercontent.com/thatscorb98-create/rivet/main/state/creature.json
 
 The main view is his thought, one strip, and three buttons. Behind "more about
-him": feelings, the block, the gallery, the observer view, and "what is
-happening" — the real steps he wrote (saw, remembered, asked, decided, checked,
-did, the world said, kept, intending), each with the time in New York. Under it,
-the last model request and answer, with no credential in it. The line under his
-name says how old the worker run is and turns amber when no worker has run for
-twelve minutes (`src/mind-view.ts`, `src/stream.css`).
+him": feelings, the block, the gallery, the observer view, what he is on for days,
+how deep he thinks, the day itself, what he wished for, and "what is happening"
+— the real steps he wrote (saw, remembered, asked, decided, checked, did, the
+world said, kept, intending), each with the time in New York. Under it, the last
+model request and answer, with no credential in it. The line under his name says
+how old the worker run is and turns amber when no worker has run for twelve
+minutes (`src/mind-view.ts`, `src/stream.css`).
 
 ## What is done
 - Crayon drawing shared by page and critic (`shared/crayon.ts`).
@@ -59,29 +86,29 @@ twelve minutes (`src/mind-view.ts`, `src/stream.css`).
 - The bulletin and requests: the page writes to the `rivet_signals` table in
   Supabase with the anon key; the tick reads it in `scripts/signals.ts`.
 - A dire request sends one mail a day at most.
-- `npm test` runs `scripts/selftest.ts`: 13 checks, and the fourteenth (Actions
+- A wish that is approved is built into the yard and offered as `use`, and the
+  thing he built stands in the yard on the page (`src/built.ts`).
+- `npm test` runs `scripts/selftest.ts`: 18 checks, and the nineteenth (Actions
   commits the state) is checked on the live run only.
 
 ## What is not done yet, in order
-1. The paint cooldown is eight minutes (`offersOf` in `manifest.ts`), so in the
-   block after a painting he circles the easel and cannot paint. It is honest
-   (he said so himself: "I circled the easel all cycle and never put crayon to
-   canvas") but it reads as a loop. Decide whether four minutes is enough.
-2. His wishes (A to E): A wishes that work when granted, B obsessions that last
-   days, C his own thought limit that sticks, D his own feelings including low
-   days, E who Corbin is to him, with a note box and no orbiting.
-3. Tap to open the board, the desk and him. Building insides he can enter.
-4. "island" is to be renamed "overview".
-5. The manor world in `scripts/mind/manor.ts` is dead weight kept only so
+1. The brain-view ring and tap-to-open insides: the board, the desk and him, and
+   the insides of a build he can enter. Not started, on purpose.
+2. The manor world in `scripts/mind/manor.ts` is dead weight kept only so
    `src/main.ts` and `src/world.ts` compile. Deleting those page files lets the
    manor go.
+3. The build catalogue has six things. A wish that names none of them becomes a
+   monument, which is the one build that is an ornament. Adding a seventh means
+   one entry in `BUILDS`, a mesh in `src/built.ts`, and nothing else.
 
 ## How to check work before you call it done
 - `npm run typecheck` and `npm run build` must pass.
-- `npm test` runs the 13 checks without touching the real state.
+- `npm test` runs the 18 checks without touching the real state.
 - Run a block without touching the real state:
   `node scripts/fake-model.mjs` in one shell, then
   `NVIDIA_API_KEY=test NVIDIA_API_URL=http://127.0.0.1:8787/v1/chat/completions STATE_PATH=/tmp/rv/state.json SOUL_PATH=/tmp/rv/soul.json MADE_PATH=/tmp/rv/made npx tsx scripts/tick.ts --mode tick`
   It must print the decisions, 300 seconds of block, a saved PNG and a critic
-  note. The GLM journal entry appears as `journal:` in that output.
+  note. The journal entry appears as `journal (glm):` or `journal (own):` in that
+  output. Add `FAKE_PACE=deep` (or `short`) to the fake model to see the depth
+  change the block.
 - Open the live page after a push and look at it. A green build is not proof.
