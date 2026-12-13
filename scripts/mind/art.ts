@@ -215,15 +215,20 @@ export async function critique(
       console.log(`::warning::the eyes model did not answer in JSON. No note is written. tail: ${text.slice(-200).replace(/\s+/g, ' ')}`)
       return { note: null, error: 'not json', tokens, ms: Date.now() - started }
     }
-    const verdict = VERDICT.includes(json.verdict as Verdict) ? (json.verdict as Verdict) : 'mixed'
-    const note: Critique = {
-      works: str(json.works, 'nothing holds it together yet'),
-      weak: str(json.weak, 'it is still thin'),
-      next: str(json.next, 'try one bigger shape first'),
-      verdict,
-      feeling: str(json.feeling, 'I am not sure how I feel about it'),
-      subject,
+    // Every line of the note is the eyes model's own. A missing line is not
+    // filled in: nobody said it, so there is no note to show as his.
+    const works = str(json.works)
+    const weak = str(json.weak)
+    const next = str(json.next)
+    const feeling = str(json.feeling)
+    const verdict = VERDICT.includes(json.verdict as Verdict) ? (json.verdict as Verdict) : null
+    if (!works || !weak || !next || !verdict) {
+      console.log(
+        `::warning::the eyes model left a field empty (works ${works ? 'yes' : 'no'}, weak ${weak ? 'yes' : 'no'}, next ${next ? 'yes' : 'no'}, verdict ${verdict ?? 'no'}). No note is written.`,
+      )
+      return { note: null, error: 'incomplete', tokens, ms: Date.now() - started }
     }
+    const note: Critique = { works, weak, next, verdict, feeling, subject }
     return { note, error: null, tokens, ms: Date.now() - started }
   } catch (err) {
     const why = err instanceof Error ? err.message : String(err)

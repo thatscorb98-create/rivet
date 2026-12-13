@@ -31,7 +31,9 @@ const light = (hour: number): string => {
 }
 
 const weather = (state: CreatureState): string => {
-  const w = state.world?.weather ?? 'clear'
+  const w = state.world?.weather
+  // no record of the sky is not the same as a clear sky
+  if (!w) return 'the weather is not recorded'
   if (w === 'rain') return 'rain is coming across the water'
   if (w === 'storm') return 'a storm, and the tin working'
   if (w === 'mist') return 'mist down to the rail'
