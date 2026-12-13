@@ -4,18 +4,33 @@
  * the GitHub Actions runner. If anything goes wrong the answer is null:
  * the caller records a rest, and no line is made up.
  *
+ * Planning and writing are two jobs with two chains. The planner answers fast
+ * and is asked first; the writer is slow and careful and is asked last for a
+ * plan, so it can never hold a block up. The model that reads a picture is in
+ * neither chain.
+ *
  * A model that answers with reasoning only is not an answer. When that
  * happens, one more model is asked before the tick is allowed to rest, and the
  * log always says which model spoke.
  */
 
-export const MODEL = process.env.NVIDIA_MODEL ?? 'z-ai/glm-5.3-flash'
-/** The strong one. Used once a day, for the plan he sets for the day. */
-export const BIG_MODEL = process.env.NVIDIA_BIG_MODEL ?? 'z-ai/glm-5.3-flash'
-/** The model to try when the first one answers with no words */
-export const SPARE_MODEL = process.env.NVIDIA_SPARE_MODEL ?? 'thinkingmachines/inkling-2-mini'
-/** The third one, after the first two refuse */
-export const THIRD_MODEL = process.env.NVIDIA_THIRD_MODEL ?? 'poolside/laguna-xs-2.1'
+/** The planner: fast, clean JSON, no thinking trace. */
+export const MODEL_PLAN = process.env.NVIDIA_MODEL ?? 'poolside/laguna-xs-2.1'
+/** The plan spare, when the fast one refuses. */
+export const MODEL_PLAN_SPARE = process.env.NVIDIA_SPARE_MODEL ?? 'thinkingmachines/inkling-2-mini'
+/** The writer: the best lines, the slowest answer. Never asked first for a plan. */
+export const MODEL_PROSE = process.env.NVIDIA_PROSE_MODEL ?? 'z-ai/glm-5.3-flash'
+/** The spare for both jobs, after the two above. */
+export const MODEL_BACKUP = process.env.NVIDIA_BACKUP_MODEL ?? 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning'
+/** Reads a picture or a screenshot. Kept out of the plan chain. */
+export const MODEL_VISION = process.env.NVIDIA_VISION_MODEL ?? 'nvidia/nemotron-3.5-super-vl-120b-a12b'
+
+/** The first model of the plan chain, for the log and the day-one tick. */
+export const MODEL = MODEL_PLAN
+/** The strong one for the day he sets. Same chain: the fast planner leads. */
+export const BIG_MODEL = MODEL_PLAN
+export const SPARE_MODEL = MODEL_PLAN_SPARE
+export const THIRD_MODEL = MODEL_PROSE
 
 /**
  * Models that answer 400, 404 or 503 on this key as of 2026-12-13, or that
@@ -32,11 +47,13 @@ export const MODELS_URL = ENDPOINT.replace(/\/chat\/completions\/?$/, '/models')
 /**
  * Short on purpose. A block is five minutes and the person is watching: it is
  * better to carry on with the block he has than to wait on a slow answer. A
- * plan is the one call that gets more room, because a thinking model needs it
- * and the tick runs on its own, with no one waiting on the page.
+ * plan and a set of lines get more room, because a thinking model needs it and
+ * the tick runs on its own, with no one waiting on the page.
  */
 const TIMEOUT_MS = 20_000
 const PLAN_TIMEOUT_MS = 45_000
+const WRITE_TIMEOUT_MS = 45_000
+const VISION_TIMEOUT_MS = 30_000
 
 /**
  * A model may wrap its JSON in a fence or in a sentence. Take the object out.
@@ -87,7 +104,7 @@ function asJson(text: string): string | null {
   }
 }
 
-type Kind = 'decision' | 'reply' | 'draw' | 'big'
+type Kind = 'decision' | 'reply' | 'draw' | 'big' | 'prose' | 'vision'
 
 export type ModelCall = {
   text: string | null
@@ -99,6 +116,24 @@ export type ModelCall = {
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const isJsonKind = (kind: Kind) => kind === 'decision' || kind === 'big' || kind === 'prose'
+
+/** The models for one job, in order. The writer is last for a plan, first for a line. */
+function chainFor(kind: Kind): string[] {
+  if (kind === 'decision' || kind === 'big') {
+    return [MODEL_PLAN, MODEL_PLAN_SPARE, MODEL_PROSE, MODEL_BACKUP]
+  }
+  if (kind === 'vision') return [MODEL_VISION, MODEL_PROSE]
+  return [MODEL_PROSE, MODEL_BACKUP]
+}
+
+function timeoutFor(kind: Kind): number {
+  if (kind === 'decision' || kind === 'big') return PLAN_TIMEOUT_MS
+  if (kind === 'vision') return VISION_TIMEOUT_MS
+  if (kind === 'prose') return WRITE_TIMEOUT_MS
+  return TIMEOUT_MS
+}
 
 type ModelList = { ids: string[]; error: string | null }
 let listed: ModelList | null = null
@@ -133,7 +168,12 @@ async function callModel(
   user: string,
   kind: Exclude<Kind, 'big'>,
 ): Promise<{ text: string | null; error: string | null }> {
-  let maxTokens = kind === 'decision' ? 800 : kind === 'draw' ? 400 : 260
+  let maxTokens =
+    kind === 'decision'
+      ? 800
+      : kind === 'draw' || kind === 'prose' || kind === 'vision'
+        ? 400
+        : 260
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     const body = {
@@ -157,7 +197,7 @@ async function callModel(
           Authorization: `Bearer ${key}`,
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(kind === 'decision' ? PLAN_TIMEOUT_MS : TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutFor(kind)),
       })
 
       if (!res.ok) {
@@ -221,9 +261,7 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
     return { text: null, error: 'no key', ms: 0, model: null }
   }
 
-  // the three that answer on this key today, in order, then any other chat model
-  const order =
-    kind === 'big' ? [BIG_MODEL, MODEL, SPARE_MODEL, THIRD_MODEL] : [MODEL, SPARE_MODEL, THIRD_MODEL]
+  const order = chainFor(kind)
   const models = await listModels(key)
   const known = models.ids.length ? models.ids : null
   if (!known && models.error) {
@@ -234,11 +272,12 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
   // chat models: the listing also offers code, vision and lab models that cannot
   // answer a decision at all, and a few that this account cannot reach.
   const BAD =
-    /gemma|minimax|starcoder|gliner|embed|rerank|vision|ocr|whisper|parakeet|canary|riva|translate|guard|safety|pii|classif|deplot|kosmos|fuyu|esm2|molmim|diffdock|nvclip|neva|sana|nemoretriever|cosmos/i
+    /gemma|minimax|starcoder|gliner|embed|rerank|vision|ocr|whisper|parakeet|canary|riva|translate|guard|safety|pii|classif|deplot|kosmos|fuyu|esm2|molmim|diffdock|nvclip|neva|sana|nemoretriever|cosmos|-vl/i
   const PREF = [
-    /glm/i,
-    /inkling/i,
     /laguna/i,
+    /inkling/i,
+    /nano-omni/i,
+    /glm/i,
     /llama-3\.3-70b/i,
     /llama-4|llama-3\.1-405b/i,
     /deepseek/i,
@@ -252,7 +291,14 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
   const candidates = [...new Set(order)].filter((id) => !DEAD.test(id))
   if (known) {
     const pool = known
-      .filter((id) => !candidates.includes(id) && !DEAD.test(id) && !BAD.test(id) && /instruct|chat/i.test(id))
+      .filter(
+        (id) =>
+          !candidates.includes(id) &&
+          id !== MODEL_VISION &&
+          !DEAD.test(id) &&
+          !BAD.test(id) &&
+          /instruct|chat/i.test(id),
+      )
       .sort((a, b) => rank(a) - rank(b))
     for (const id of pool) {
       candidates.push(id)
@@ -277,8 +323,8 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
     const result = await callModel(key, candidate, system, user, kind === 'big' ? 'decision' : kind)
     if (result.text) {
       console.log(`model answered: ${candidate} (${kind}, ${Date.now() - started} ms, ${result.text.length} chars)`)
-      // a plan must be JSON: take the object out of any fence or chatter
-      if (kind === 'decision' || kind === 'big') {
+      // a plan and a set of lines must be JSON: take the object out of any fence
+      if (isJsonKind(kind)) {
         const text = asJson(result.text)
         console.log(`answer head: ${text ? text.slice(0, 180) : result.text.slice(0, 180)}`.replace(/\s+/g, ' '))
         if (text) return { text, error: null, ms: Date.now() - started, model: candidate }
