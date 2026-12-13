@@ -3,6 +3,18 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 (night, four more things to paint)
+
+- `art: a pot, a railway, a bird and a gate, blocked in by hand`
+  `shared/subjects.ts` had eight subjects. He now has twelve: `pot` (a pot on its
+  saucer, soil, one thing growing out of it), `railway` (a bed of stone,
+  sleepers, two rails, a signal), `bird` (a small bird on the grass, its shadow,
+  a beak and a tail, facing either way) and `gate` (two posts, bars, a latch, a
+  bush). The railbed and the rails use two different greys so they read apart.
+  The decide prompt and the manifest read the list from `SUBJECT_KEYS`, so both
+  offer these without another change. Each was rendered as a PNG and looked at
+  before the push.
+
 ## 2026-12-13, his wishes (01:30 to 07:30 ET)
 - `mind: the four things that make him a person` (0e8fd10)
   New `shared/mind.ts`: six builds, each with a place and a real use (a railway

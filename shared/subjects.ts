@@ -10,7 +10,7 @@ import type { Drawing, PaletteKey, Shape } from './types'
  * for him; it only knows what a pond is made of.
  */
 
-export const SUBJECT_KEYS = ['pond', 'tree', 'ladder', 'house', 'bench', 'fence', 'path', 'rain'] as const
+export const SUBJECT_KEYS = ['pond', 'tree', 'ladder', 'house', 'bench', 'fence', 'path', 'rain', 'pot', 'railway', 'bird', 'gate'] as const
 export type SubjectKey = (typeof SUBJECT_KEYS)[number]
 
 /** a small, repeatable random, so the same title gives the same picture */
@@ -142,6 +142,70 @@ const parts: Record<SubjectKey, (rand: () => number, light: PaletteKey) => Shape
       line(0.3, 0.4, 0.05, 0.03, light),
     ]
   },
+  pot: (rand, light) => {
+    const lean = (rand() - 0.5) * 0.06
+    return [
+      ...sky(rand, light),
+      rect(0.5, 0.86, 1.02, 0.3, 'plant'),
+      // the shadow, the saucer, the body, the rim, then the soil
+      circ(0.5, 0.94, 0.46, 0.1, 'dark'),
+      rect(0.5, 0.91, 0.44, 0.05, 'cloth'),
+      rect(0.5, 0.79, 0.32, 0.24, 'wood'),
+      rect(0.5, 0.66, 0.4, 0.08, 'wood'),
+      rect(0.5, 0.64, 0.34, 0.04, 'dark'),
+      // the thing growing out of it
+      line(0.5 + lean, 0.5, 0.025, 0.24, 'plant'),
+      circ(0.44 + lean, 0.44, 0.16, 0.1, 'plant'),
+      circ(0.56 + lean, 0.4, 0.15, 0.09, 'plant'),
+      circ(0.5 + lean, 0.34, 0.1, 0.12, light),
+    ]
+  },
+  railway: (rand, light) => [
+    ...sky(rand, light),
+    rect(0.5, 0.86, 1.02, 0.3, 'plant'),
+    // the bed the track sits on, then the sleepers, then the two rails
+    rect(0.5, 0.82, 1.02, 0.2, 'cloth'),
+    line(0.18, 0.82, 0.05, 0.16, 'dark'),
+    line(0.4, 0.82, 0.05, 0.16, 'dark'),
+    line(0.62, 0.82, 0.05, 0.16, 'dark'),
+    line(0.84, 0.82, 0.05, 0.16, 'dark'),
+    line(0.5, 0.77, 1.02, 0.03, 'iron'),
+    line(0.5, 0.87, 1.02, 0.03, 'iron'),
+    // a signal post at one end, so the track has a direction
+    line(0.9, 0.6, 0.04, 0.34, 'iron'),
+    circ(0.9, 0.42, 0.09, 0.09, 'glow'),
+  ],
+  bird: (rand, light) => {
+    const face = rand() < 0.5
+    return [
+      ...sky(rand, light),
+      rect(0.5, 0.88, 1.02, 0.26, 'plant'),
+      circ(0.5, 0.93, 0.36, 0.07, 'dark'),
+      // legs, body, head, tail, beak, eye
+      line(0.46, 0.85, 0.02, 0.1, 'iron'),
+      line(0.54, 0.85, 0.02, 0.1, 'iron'),
+      tri(face ? 0.27 : 0.73, 0.68, 0.22, 0.1, 'dark'),
+      circ(0.5, 0.71, 0.34, 0.26, 'cloth'),
+      circ(face ? 0.65 : 0.35, 0.59, 0.16, 0.16, 'cloth'),
+      tri(face ? 0.74 : 0.26, 0.6, 0.09, 0.07, 'wood'),
+      circ(face ? 0.68 : 0.32, 0.56, 0.03, 0.03, 'dark'),
+      line(0.5, 0.74, 0.14, 0.02, light),
+    ]
+  },
+  gate: (rand, light) => [
+    ...sky(rand, light),
+    rect(0.5, 0.88, 1.02, 0.26, 'plant'),
+    // two posts, then the bars of the gate, then the latch and a bush
+    line(0.28, 0.66, 0.05, 0.4, 'wood'),
+    line(0.72, 0.66, 0.05, 0.4, 'wood'),
+    line(0.5, 0.58, 0.44, 0.03, 'wood'),
+    line(0.5, 0.74, 0.44, 0.03, 'wood'),
+    line(0.4, 0.66, 0.03, 0.24, 'wood'),
+    line(0.5, 0.66, 0.03, 0.24, 'wood'),
+    line(0.6, 0.66, 0.03, 0.24, 'wood'),
+    circ(0.55, 0.63, 0.05, 0.04, 'iron'),
+    circ(0.16, 0.86, 0.26, 0.12, 'plant'),
+  ],
 }
 
 /** His subject, blocked in. The title is the seed, so it draws the same every time. */
@@ -163,4 +227,8 @@ export const SUBJECT_NOTES: Record<SubjectKey, string> = {
   fence: 'posts and two rails, and a gap between two of them',
   path: 'stepping stones going up the grass, and where they start and end',
   rain: 'slanted drops, a wet ground, a puddle',
+  pot: 'a pot on its saucer, soil inside, one thing growing out of it',
+  railway: 'a track on a bed of stone, sleepers under two rails, a signal at one end',
+  bird: 'a small bird standing on the grass, a leg, a body, a head, a beak, a tail, its shadow',
+  gate: 'two posts, bars between them, a latch, and a bush beside it',
 }
