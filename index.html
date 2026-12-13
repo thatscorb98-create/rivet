@@ -4,7 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0a0e11" />
-    <meta name="description" content="Rivet lives in a small house on a small island and decides his own day. A creature that keeps its own hours." />
+    <meta
+      name="description"
+      content="Rivet lives in a small yard, paints, writes and puts pages live. Watch him work."
+    />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -12,333 +15,77 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-    <style>
-      html,
-      body {
-        margin: 0;
-        height: 100%;
-        background: #0a0e11;
-      }
-      /* a thin dark scrollbar, so the panel does not show a white bar */
-      .house-panel,
-      .sheet-card {
-        scrollbar-width: thin;
-        scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
-      }
-      .house-panel::-webkit-scrollbar,
-      .sheet-card::-webkit-scrollbar {
-        width: 4px;
-      }
-      .house-panel::-webkit-scrollbar-thumb,
-      .sheet-card::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.16);
-        border-radius: 4px;
-      }
-      .house-panel::-webkit-scrollbar-track,
-      .sheet-card::-webkit-scrollbar-track {
-        background: transparent;
-      }
-
-      /* the drives, in small bars across the top of the view */
-      .chips {
-        display: flex;
-        gap: 6px;
-        margin-top: 11px;
-        position: relative;
-        z-index: 2;
-        pointer-events: none;
-      }
-      .chip {
-        flex: 1 1 0;
-        min-width: 0;
-        display: grid;
-        gap: 4px;
-        padding: 5px 7px 6px;
-        border-radius: 8px;
-        background: rgba(10, 14, 17, 0.5);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-      }
-      .chip-top {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 5px;
-      }
-      .chip-name {
-        font-size: 8px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: #8a928d;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .chip-value {
-        font-size: 9.5px;
-        font-variant-numeric: tabular-nums;
-        color: #ece7dd;
-      }
-      .chip-bar {
-        height: 2px;
-        border-radius: 2px;
-        background: rgba(255, 255, 255, 0.1);
-        overflow: hidden;
-      }
-      .chip-bar i {
-        display: block;
-        height: 100%;
-        width: 0;
-        border-radius: 2px;
-        background: var(--chip, #e8a765);
-        transition: width 0.9s ease;
-      }
-
-      /* the two lines of the standing panel */
-      .sub-line {
-        margin: 0;
-        font-size: 11px;
-        line-height: 1.45;
-        color: #8a928d;
-      }
-      .sub-line b {
-        font-weight: 500;
-        color: #c2c8c3;
-      }
-      .toggle-right {
-        display: flex;
-        align-items: baseline;
-        gap: 7px;
-        flex: none;
-      }
-
-      /* the view ends where the card begins, and the card never sits on it */
-      html #stage {
-        height: var(--view-h, 100%);
-      }
-      .hud .dock {
-        gap: 12px;
-        max-height: calc(100vh - 300px);
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        padding: 14px 14px calc(env(safe-area-inset-bottom) + 13px);
-      }
-      .hud .plan {
-        padding-bottom: 12px;
-      }
-      .hud .composer {
-        padding-top: 12px;
-      }
-      .hud .foot {
-        padding-top: 3px;
-      }
-      .hud .chips {
-        flex-wrap: nowrap;
-      }
-      .hud .house-panel {
-        max-height: 24vh;
-      }
-    </style>
+    <link rel="stylesheet" href="./src/zoo.css" />
   </head>
   <body>
-    <canvas id="stage"></canvas>
-
-    <div class="hud">
-      <header class="top">
-        <div class="name">
-          <span class="mark" id="mark"></span>
-          <h1>Rivet</h1>
-          <span class="nick" id="nick"></span>
+    <main id="enclosure">
+      <div class="stage">
+        <canvas id="view" aria-label="Rivet in his yard"></canvas>
+        <div class="cams">
+          <button id="lockBtn" type="button">lock on</button>
+          <button id="islandBtn" type="button">island</button>
         </div>
-        <p class="when" id="when">day 1</p>
-      </header>
-
-      <div class="chips" id="chips"></div>
-
-      <button type="button" class="thought-card" id="thought-card" hidden>
-        <span class="thought-text" id="thought-text"></span>
-        <span class="thought-age" id="thought-age"></span>
-      </button>
-
-      <div class="space">
-        <div class="view-buttons">
-          <button type="button" id="lock" class="view-btn" aria-pressed="false" aria-label="Lock the camera on Rivet">lock on</button>
-          <button type="button" id="feed" class="view-btn ghost" aria-label="His own feed">feed</button>
-          <button type="button" id="home" class="view-btn ghost" aria-label="Show the whole island">island</button>
+        <div class="head">
+          <span class="name">RIVET</span>
+          <span class="clock"><b id="when">day 1 · 00:00</b><i id="where">the yard</i></span>
         </div>
       </div>
 
-      <div class="bubble" id="bubble" hidden>
-        <p id="bubble-text"></p>
-      </div>
+      <section class="panel">
+        <div id="feels">
+          <span class="feel n1" data-feel="fullness"
+            ><span class="name">fullness</span
+            ><span class="track"><span class="bar"></span></span
+            ><span class="num">0</span></span
+          >
+          <span class="feel n2" data-feel="energy"
+            ><span class="name">energy</span
+            ><span class="track"><span class="bar"></span></span
+            ><span class="num">0</span></span
+          >
+          <span class="feel n3" data-feel="wonder"
+            ><span class="name">wonder</span
+            ><span class="track"><span class="bar"></span></span
+            ><span class="num">0</span></span
+          >
+          <span class="feel n4" data-feel="joy"
+            ><span class="name">joy</span
+            ><span class="track"><span class="bar"></span></span
+            ><span class="num">0</span></span
+          >
+          <span class="feel n5" data-feel="calm"
+            ><span class="name">calm</span
+            ><span class="track"><span class="bar"></span></span
+            ><span class="num">0</span></span
+          >
+        </div>
 
-      <p class="now" id="now" aria-live="polite"></p>
+        <div id="thought">
+          <p id="thoughtText">nothing said yet</p>
+          <span id="thoughtAge">no line yet</span>
+        </div>
 
-      <section class="tap-card" id="tap-card" hidden>
-        <button type="button" class="tap-close" id="tap-close" aria-label="Close">×</button>
-        <span class="tap-title" id="tap-title"></span>
-        <span class="tap-did" id="tap-did"></span>
-        <span class="tap-now" id="tap-now"></span>
-      </section>
+        <p id="line">Rivet is in the yard</p>
 
-      <section class="dock" id="dock">
-        <section class="plan" id="plan">
-          <p class="project-line" id="project-line" hidden></p>
-          <div class="plan-head">
-            <span class="label">next 5 minutes</span>
-            <span class="plan-left" id="plan-left"></span>
+        <div class="block">
+          <div class="row">
+            <span class="label">NEXT 5 MINUTES</span>
+            <span id="blockLeft">time is up</span>
           </div>
-          <p class="plan-goal" id="plan-goal">reading his day</p>
-          <ol class="act-list" id="act-list"></ol>
-          <p class="plan-note" id="plan-note" hidden></p>
-        </section>
+          <p id="blockGoal">between things</p>
+          <ul id="blockActs">
+            <li><span>yard</span>nothing planned yet</li>
+          </ul>
+        </div>
 
-        <div class="line" id="doing">reading his day</div>
-
-        <p class="meta-line" id="meta-line"></p>
-
-        <section class="since" id="since">
-          <span class="label" id="since-label">his last few things</span>
-          <ol class="since-list" id="since-list"></ol>
-        </section>
-
-        <p class="wake-line" id="wake-line" hidden></p>
-
-        <button type="button" id="house-toggle" class="house-toggle" aria-expanded="false" aria-controls="house-panel">
-          <span id="house-toggle-text">where things stand</span>
-          <span class="toggle-right">
-            <span class="house-count" id="house-count"></span>
-            <span class="chev" aria-hidden="true">⌄</span>
-          </span>
-        </button>
-
-        <section class="house-panel" id="house-panel" hidden>
-          <div class="panel-block">
-            <span class="label">where things stand</span>
-            <p class="now-line" id="now-line">not recorded</p>
-            <p class="sub-line" id="last-line">not recorded</p>
-          </div>
-
-          <div class="panel-block">
-            <span class="label">what he means to do</span>
-            <p class="now-line" id="block-line">not recorded</p>
-            <p class="sub-line" id="after-line">not recorded</p>
-          </div>
-
-          <div class="panel-block">
-            <span class="label">his goal for the day</span>
-            <p class="now-line" id="goal-line">not recorded</p>
-          </div>
-
-          <div class="panel-block">
-            <span class="label">his wish list</span>
-            <ul class="wish-list" id="wish-list"></ul>
-          </div>
-
-          <div class="panel-block">
-            <span class="label">the house</span>
-            <ul class="repair-list" id="repair-list"></ul>
-          </div>
-
-          <div class="panel-block">
-            <span class="label">last finished</span>
-            <ol class="done-list" id="done-list"></ol>
-          </div>
-
-          <div class="panel-block">
-            <span class="label">his journal</span>
-            <ol class="journal-list" id="journal-list"></ol>
-          </div>
-
-          <div class="panel-block">
-            <span class="label">his body</span>
-            <div class="needs" id="needs"></div>
-            <div class="worn" id="worn"></div>
-          </div>
-        </section>
-
-        <form class="composer" id="composer" autocomplete="off">
-          <input
-            id="message"
-            name="message"
-            type="text"
-            maxlength="300"
-            placeholder="say something to him"
-            aria-label="Write a message to Rivet"
-          />
-          <button type="submit" id="send" aria-label="Send">
-            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
-              <path d="M4 12h14M13 6.5 18.5 12 13 17.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </button>
-        </form>
-
-        <p class="note" id="note">
-          He plans his own five minutes, on his own, about every five minutes.
-        </p>
-
-        <div class="foot">
-          <button type="button" id="reset">start these 5 minutes again</button>
-          <span id="synced">syncing</span>
+        <div class="gallery">
+          <span class="label">what he made</span>
+          <ul id="made">
+            <li class="none">nothing made yet</li>
+          </ul>
         </div>
       </section>
-    </div>
-
-    <div class="arrow" id="arrow" hidden aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="20" height="20">
-        <path d="M12 3.5 19 12h-4.2v8.5h-5.6V12H5z" fill="currentColor" />
-      </svg>
-    </div>
-
-    <section class="sheet" id="key-sheet" hidden aria-label="Wake key">
-      <div class="sheet-card">
-        <h2>one key, kept on this phone</h2>
-        <p class="sheet-text">
-          Starting his five minutes again and sending a message need a GitHub key, so the page can ask for a run without opening GitHub.
-          The key is kept in this browser only. It is never in the page or the repository.
-        </p>
-        <ol class="sheet-steps">
-          <li><a id="token-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make a fine-grained key</a> for <b>thatscorb98-create/rivet</b> only.</li>
-          <li>Give it one permission: <b>Actions</b> to <b>Read and write</b>.</li>
-          <li>Copy the key, come back here, paste it below.</li>
-        </ol>
-        <form id="key-form" autocomplete="off">
-          <input id="key-input" type="password" placeholder="paste the key" aria-label="GitHub key" spellcheck="false" />
-          <button type="submit" class="primary">save</button>
-        </form>
-        <p class="sheet-error" id="key-error"></p>
-        <div class="sheet-foot">
-          <button type="button" id="key-forget" class="linky">forget the key</button>
-          <button type="button" id="sheet-close" class="linky">close</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="sheet feed-sheet" id="feed-sheet" hidden aria-label="His feed">
-      <div class="sheet-card">
-        <div class="sheet-head">
-          <h2>his feed</h2>
-          <button type="button" id="feed-close" class="linky">close</button>
-        </div>
-        <div class="feed-list" id="feed-list"></div>
-        <p class="sheet-error" id="feed-note"></p>
-      </div>
-    </section>
-
-    <section class="sheet" id="post-sheet" hidden aria-label="One of his posts">
-      <div class="sheet-card post-card">
-        <canvas id="post-canvas" width="600" height="750"></canvas>
-        <p class="post-caption" id="post-caption"></p>
-        <p class="post-meta" id="post-meta"></p>
-        <div class="post-actions">
-          <button type="button" id="post-save" class="primary">save card</button>
-          <button type="button" id="post-copy" class="linky">copy words</button>
-        </div>
-        <button type="button" id="post-close" class="linky">close</button>
-      </div>
-    </section>
-
-    <script type="module" src="/src/main.ts"></script>
+    </main>
+    <script type="module" src="/src/enclosure.ts"></script>
   </body>
 </html>
