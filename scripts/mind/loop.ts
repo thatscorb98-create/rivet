@@ -263,7 +263,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     event(state, 'decide', `${chosen.action}: ${chosen.because || chosen.say}`, { model: state.lastCall?.model ?? undefined })
     event(state, 'validate', `${chosen.action} is allowed now, ${secs} seconds`)
 
-    const result = perform({ state, soul, action: chosen.action, params: chosen.params, now, madeDir: args.madeDir, secs })
+    // the real moment of this act, not the moment the block opened: every
+    // stored time would otherwise point at startedAt
+    const actAt = new Date()
+    const result = perform({ state, soul, action: chosen.action, params: chosen.params, now: actAt, madeDir: args.madeDir, secs })
     last = result
     const act = blockActOf(chosen.action, chosen.params, state.place, chosen.doing, secs)
     plan.acts = [...(plan.acts ?? []), act]
@@ -314,6 +317,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       next: chosen.next,
       ok: result.success,
       result: result.message.slice(0, 160),
+      changes: result.changes,
+      learned: result.observations[0] ? result.observations[0].slice(0, 160) : undefined,
       secs,
       model: state.lastCall?.model ?? null,
     }
