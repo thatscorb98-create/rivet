@@ -214,6 +214,17 @@ async function tick(): Promise<void> {
 
   soul.runs.lastError = null
   soul.runs.lastCycleAt = now.toISOString()
+
+  // a short copy of him in the file the page reads, so the observer view is real
+  ;(next as unknown as { soul?: unknown }).soul = {
+    identity: soul.identity,
+    interests: soul.interests,
+    drives: soul.drives,
+    memory: { ongoing: soul.memory.ongoing, kept: soul.memory.kept, log: soul.memory.log.slice(-8) },
+    art: { noticed: soul.art.noticed, painted: soul.art.painted, notes: soul.art.notes },
+    runs: soul.runs,
+    next: soul.next,
+  }
   write(next)
   saveSoul(soul)
 
