@@ -96,17 +96,6 @@ const memoryOf = (recall: string): string =>
     .map((line) => line.replace(/^[-*·\s]+/, '').trim())
     .find((line) => line && !line.endsWith(':')) ?? 'nothing came to mind'
 
-/**
- * The actions he may choose from now: what the world offers, less the one he has
- * just taken twice running. The reason for the removal goes in the cannot list,
- * so it is diagnosable and he is told plainly.
- */
-function offersNow(state: CreatureState): { can: Offer[]; cannot: Cannot[] } {
-  const { can: all, cannot } = offersOf({ state, soul: undefined } as never)
-  const last = (state.decisions ?? []).slice(-2)
-  return { can: all, cannot }
-}
-
 export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   const { state, soul, now, blockSecs } = args
   const began = Date.now()
@@ -171,12 +160,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // is a loop, and a quiet night is not an excuse for one
     const twice = (state.decisions ?? []).slice(-2)
     const repeated = twice.length === 2 && twice[0].action === twice[1].action ? twice[0].action : null
-    const can = repeated ? offered.can.filter((o) => o.name !== repeated) : offered.can
+    const can: Offer[] = repeated ? offered.can.filter((o) => o.name !== repeated) : offered.can
     const cannot: Cannot[] = repeated
-      ? [
-          ...offered.cannot,
-          { name: repeated, why: `you have just done that twice running. Do something else with the time` },
-        ]
+      ? [...offered.cannot, { name: repeated, why: 'you have just done that twice running. Do something else with the time' }]
       : offered.cannot
     if (!can.length) {
       stopped = 'nowhere'
