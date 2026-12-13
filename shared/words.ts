@@ -228,6 +228,14 @@ export function wholeClause(value: unknown, max = 60): string {
   const out = kept.replace(/[,.;:]+$/, '').trim()
   const words = out.split(' ').filter(Boolean)
   while (words.length > 1 && HANGING.has(bare(words[words.length - 1]))) words.pop()
+  // a tail that opens on "when" or "because" and stops one word later is a
+  // clause without its verb: "circles the yard when pond" reads as if it were cut
+  const open = ['when', 'while', 'because', 'if', 'that', 'who', 'which', 'where']
+  let last = -1
+  words.forEach((w, i) => {
+    if (open.includes(bare(w))) last = i
+  })
+  if (last > 0 && words.length - last - 1 <= 1) words.length = last
   return words.join(' ').replace(/[\s,.;:·|-]+$/, '')
 }
 

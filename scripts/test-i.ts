@@ -281,6 +281,11 @@ export const run = (): void => {
     const longer = wholeClause('circles yard instead of approaching house door when pond question pulls, never reaching the garden bed')
     if (longer !== 'circles yard instead of approaching house door when pond question pulls')
       return `a clause longer than the limit was cut: "${longer}"`
+    // a stored line cut one word into its own "when" clause is put back whole
+    const stored = wholeClause('circles yard instead of approaching house door when pond')
+    if (stored !== 'circles yard instead of approaching house door') return `the stored trait reads "${stored}"`
+    if (wholeClause('feet freeze at seat when pond question pulls') !== 'feet freeze at seat when pond question pulls')
+      return 'a whole clause was shortened'
     const soul = defaultSoul()
     soul.identity.traits = ['circles yard locations when pond question pulls, never']
     tidyIdentity(soul)

@@ -3,6 +3,15 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 (a tail without its verb)
+
+- `mind: a trait cut one word into its own "when" clause is put back whole`
+  (ef8dd96) The stored line "circles yard instead of approaching house door
+  when pond" stops one word into a clause that has no verb, so it still read as
+  cut. A tail that opens on "when", "while", "because", "if", "that", "who",
+  "which" or "where" and stops one word later is dropped, and what is left is a
+  whole clause. Check 39 covers it. `shared/words.ts`.
+
 ## 2026-12-13 (a long trait is kept whole)
 
 - `mind: a trait with no comma inside the length is kept whole` (472c684) The
