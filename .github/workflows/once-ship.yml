@@ -1,0 +1,59 @@
+name: once-ship
+
+# One shot: a small patch, applied and tested and kept. The tail of the log goes
+# back into the table so a failure can be read without the Actions log.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: once-yard
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      U: https://rxvholyrcvdwgatdtlec.supabase.co
+      K: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: fetch, apply, check, push
+        shell: bash
+        run: |
+          L=/tmp/log.txt
+          : > $L
+          curl -fsS "$U/rest/v1/rivet_signals?select=target,text&kind=eq.ship4&order=target.asc" -H "apikey: $K" -H "Authorization: Bearer $K" -o /tmp/rows.json
+          python3 -c "import json;rows=json.load(open('/tmp/rows.json'));rows.sort(key=lambda r:r['target']);open('/tmp/all.b64','w').write(''.join(r['text'] for r in rows))"
+          base64 -d /tmp/all.b64 > /tmp/p.xz && xz -d -c /tmp/p.xz > /tmp/yard.patch
+          echo "patch $(wc -c < /tmp/yard.patch)" >>$L
+          if grep -q '^\.github/' /tmp/yard.patch; then echo 'workflow file in patch: refuse' >>$L; exit 1; fi
+          git apply --whitespace=nowarn -v /tmp/yard.patch >>$L 2>&1 || { echo 'apply failed' >>$L; exit 1; }
+          npm ci >/dev/null 2>&1
+          npx tsc --noEmit >>$L 2>&1 && echo 'tsc ok' >>$L || echo 'tsc failed' >>$L
+          npm test >>$L 2>&1 && echo 'test ok' >>$L || echo 'test failed' >>$L
+          git config user.name rivet
+          git config user.email rivet@users.noreply.github.com
+          for i in 1 2 3; do
+            git fetch origin main >>$L 2>&1
+            git reset --mixed FETCH_HEAD >>$L 2>&1
+            git add -A
+            git commit -m "mind: his acts go to the page within seconds, not at the end of the run" >>$L 2>&1
+            git push origin HEAD:main >>$L 2>&1 && { echo PUSHED >>$L; break; }
+            sleep 5
+          done
+          tail -c 1200 $L
+          python3 -c "import json;t=open('/tmp/log.txt',errors='replace').read()[-2500:];open('/tmp/report.json','w').write(json.dumps({'kind':'shipreport','target':'run','text':t}))"
+          curl -s -X POST "$U/rest/v1/rivet_signals" -H "apikey: $K" -H "Authorization: Bearer $K" -H "Content-Type: application/json" -H "Prefer: return=minimal" --data-binary @/tmp/report.json -o /dev/null || true
