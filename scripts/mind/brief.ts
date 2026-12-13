@@ -1,6 +1,7 @@
 import type { CreatureState, Drawing, Shape, PaletteKey } from '../../shared/types'
 import { SPOTS, spotOf } from '../../shared/zoo'
 import { PALETTE } from './draw'
+import { compose, SUBJECT_KEYS, SUBJECT_NOTES } from '../../shared/subjects'
 
 /**
  * What he is asked, and how the answer is read back.
@@ -23,7 +24,7 @@ k is rect, tri, circ or line. x and y are the middle of the shape from 0 to 1;
 ${PALETTE.join(', ')}. Put big blocks down first, then small things on top, so the
 picture fills its frame.`
 
-const ANSWER = `{"title":"dark blue over the pond","think":"the water holds the light longer than the grass does","say":"One more pass at the pond, then I stop.","board":"the water was still at six tonight","request":{"text":"one more pot of blue","kind":"thing","dire":false},"task":{"title":"Pond at dusk","minutes":9,"step":1,"of":3},"acts":[{"at":"easel","do":"block in the water wide, from the bank to the reeds","secs":150,"anim":"paint","tool":"a wide blue crayon","look":"the water"},{"at":"seat","do":"sit and look at the light on the water before the next colour","secs":90,"anim":"sit","tool":"","look":"the water"},{"at":"desk","do":"write what the water did","secs":60,"anim":"write","tool":"a pencil","look":"the paper"}],"make":{"kind":"painting","title":"Pond at dusk","drawing":{"title":"Pond at dusk","shapes":[{"k":"rect","x":0.3,"y":0.75,"w":0.5,"h":0.2,"color":"sea"}]}}}`
+const ANSWER = `{"title":"dark blue over the pond","think":"the water holds the light longer than the grass does","say":"One more pass at the pond, then I stop.","board":"the water was still at six tonight","request":{"text":"one more pot of blue","kind":"thing","dire":false},"task":{"title":"Pond at dusk","minutes":9,"step":1,"of":3},"acts":[{"at":"easel","do":"block in the water wide, from the bank to the reeds","secs":150,"anim":"paint","tool":"a wide blue crayon","look":"the water"},{"at":"seat","do":"sit and look at the light on the water before the next colour","secs":90,"anim":"sit","tool":"","look":"the water"},{"at":"desk","do":"write what the water did","secs":60,"anim":"write","tool":"a pencil","look":"the paper"}],"make":{"kind":"painting","title":"still water at dusk","subject":"pond"}}`
 
 export function systemPrompt(): string {
   return `You are Rivet, a small robot alone in your own yard. You keep your own hours and you decide what the next five minutes are. The work list is gone: the house is finished and stands, and nothing in it needs fixing. What you do now is make things and look at things, because you want to.
@@ -56,10 +57,31 @@ The example above is a shape, not a script. Every word in your answer must be yo
   - "do": one short instruction to yourself, 12 words or fewer, in your own words, and it must say a real movement: what you pick up, where you step, what you put down.
 - Never an empty second: between two acts you are walking there, and every act is something you can see yourself do. Never stand still and think for the whole block.
 - "make" is one thing you finish in those five minutes. Choose exactly one:
-  - a painting: {"kind":"painting","title":"3 words","drawing":{"title":"3 words","shapes":[6 to 14 shapes]}}
+  - a painting: {"kind":"painting","title":"3 words","subject":"one of the subjects below"}. You choose the subject and the moment; the parts of it are already blocked in for you, so the picture reads at a glance. Write the moment in the title.
+  - the subjects: ${SUBJECT_KEYS.map((k) => `${k} (${SUBJECT_NOTES[k]})`).join('; ')}.
+  - if the picture is not one of those, you may draw it yourself instead: {"kind":"painting","title":"3 words","drawing":{"title":"3 words","shapes":[8 to 14 shapes]}}
   - a thought: {"kind":"thought","title":"3 words","text":"one line, 20 words or fewer"}
   - a page: {"kind":"page","title":"3 words","text":"40 to 90 words in your own voice"}
 ${SHAPE_RULES}
+SUBJECTS AND THEIR PARTS. Pick one and draw every part it has, big enough to see:
+- a pond: the waterline, a bank on each side, reeds at one edge, and one thing floating.
+- a tree: a trunk, a crown of two or three masses, a shadow on the ground, and one bare branch.
+- a ladder: two rails, four rungs, and a lean against something.
+- the house: a wall, a roof with two slopes, a door, one window, and a step.
+- the bench: a seat, two legs, a back, and one thing left on it.
+- the fence: posts, two rails between them, and one gap.
+- the path: stepping stones, the grass round them, and where it starts and ends.
+- rain: slanted lines, a puddle, and one dripping edge.
+THE COLOURS THAT READ AS THE THING. Use these, not one dark block for everything:
+- water is sea or sky, never dark. A bank or grass is plant. A trunk, a rail or a
+  post is wood. A shadow or a doorway is dark. Light and a window are glow. Paper
+  and a bench seat are paper or cloth. Metal is iron.
+- A picture has at least three different colours, and at least 8 shapes. One big
+  block of one colour is not a picture.
+A picture is at least 8 shapes. Never paint the same subject twice in a row, and
+never spend a third block in a row at the same place: after a painting, go to the
+desk, the seat or the board.
+
 A subject needs its parts, in the order you see them. A pond needs a waterline, a bank on each side, and reeds. A tree needs a trunk, a crown of two or three masses, and a shadow under it. A ladder needs two rails and rungs. Name the subject in "title" and draw its parts, not a box of colour. Answer the older painter's note above in this picture.
 - You never repair, build, tidy, fetch or fix anything. You never sleep or power down. There is no chore on this list.
 - Plain, dry, short sentences, first person. No emoji, no lists inside a line, no greeting.`
@@ -194,7 +216,8 @@ function readDrawing(raw: unknown): Drawing | null {
     if (w < 0.01 || h < 0.01) continue
     shapes.push({ k: k as Shape['k'], x: num(s.x, 0.5), y: num(s.y, 0.5), w, h, color: color as PaletteKey })
   }
-  if (shapes.length < 3) return null
+  if (shapes.length < 5) return null
+  if (new Set(shapes.map((x) => x.color)).size < 2) return null
   return { title: line(r.title, 4), shapes }
 }
 
@@ -255,9 +278,16 @@ export function readRich(text: string): RichPlan | null {
   let make: RichMake | null = null
 
   if (kind === 'painting') {
-    const drawing = readDrawing(m.drawing)
-    const title = line(m.title, 4) || (drawing ? drawing.title : '')
-    if (drawing && title) make = { kind: 'painting', title, drawing }
+    const title = line(m.title, 4) || line(r.title, 4)
+    const subject = typeof m.subject === 'string' ? m.subject.trim().toLowerCase() : ''
+    if (title && (SUBJECT_KEYS as readonly string[]).includes(subject)) {
+      // the subject's parts are blocked in, in the order the eye reads them
+      make = { kind: 'painting', title, drawing: compose(subject, title) }
+    } else {
+      const drawing = readDrawing(m.drawing)
+      const own = title || (drawing ? drawing.title : '')
+      if (drawing && own) make = { kind: 'painting', title: own, drawing }
+    }
   } else if (kind === 'thought') {
     const text = line(m.text, 20)
     const title = line(m.title, 4) || text.split(' ').slice(0, 3).join(' ')
