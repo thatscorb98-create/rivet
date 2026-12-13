@@ -14,6 +14,8 @@ export type Robot = {
   setState: (state: CreatureState) => void
   /** true while he is doing a thing with his hands, not resting */
   setWorking: (on: boolean) => void
+  /** what his body does in this act: sit, paint, write, read, reach, carry, look, think */
+  setPose: (anim: string, tool: string) => void
   /** the tool he is holding, by the words of his act. '' for empty hands */
   setTool: (name: string) => void
   /**
@@ -207,7 +209,7 @@ export function makeRobot(): Robot {
       g.add(haft, head)
       return g
     }
-    if (k.includes('brush') || k.includes('pen') || k.includes('pencil')) {
+    if (k.includes('brush') || k.includes('pen') || k.includes('pencil') || k.includes('crayon') || k.includes('chalk') || k.includes('stick')) {
       const g = new THREE.Group()
       const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.2, 6), toolWood)
       const tip = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.035, 6), toolSteel)
@@ -329,6 +331,52 @@ export function makeRobot(): Robot {
   let working = false
   let work = 0
 
+  /**
+   * The body of the act he is in. Every value here is a target, eased toward in
+   * `update`, so a change of pose is a movement and never a snap. `null` means
+   * the pose is the plain walk and idle.
+   */
+  type Pose = {
+    /** how far the body drops, for sitting */
+    drop: number
+    /** how far he leans in */
+    lean: number
+    /** head tipped down to the work */
+    head: number
+    armLx: number
+    armRx: number
+    armLz: number
+    armRz: number
+    /** legs fold for a seat */
+    legs: number
+    /** hands move, for painting and writing */
+    hands: number
+  }
+
+  const POSES: Record<string, Pose> = {
+    sit: { drop: 0.16, lean: 0.02, head: 0.05, armLx: -0.42, armRx: -0.34, armLz: -0.2, armRz: 0.2, legs: -1.25, hands: 0 },
+    paint: { drop: 0, lean: 0.06, head: 0.1, armLx: -0.3, armRx: -1.05, armLz: -0.12, armRz: 0.18, legs: 0, hands: 1 },
+    write: { drop: 0.03, lean: 0.08, head: 0.3, armLx: -0.75, armRx: -0.95, armLz: -0.1, armRz: 0.1, legs: 0, hands: 0.7 },
+    read: { drop: 0.02, lean: 0.04, head: 0.34, armLx: -0.85, armRx: -0.85, armLz: -0.28, armRz: 0.28, legs: 0, hands: 0.25 },
+    reach: { drop: 0, lean: 0.05, head: 0.06, armLx: -0.35, armRx: -1.3, armLz: -0.1, armRz: 0.12, legs: 0, hands: 0.6 },
+    carry: { drop: 0.01, lean: 0.04, head: 0.12, armLx: -0.62, armRx: -0.62, armLz: -0.3, armRz: 0.3, legs: 0, hands: 0 },
+    look: { drop: 0, lean: 0, head: -0.06, armLx: 0.06, armRx: 0.06, armLz: 0, armRz: 0, legs: 0, hands: 0 },
+    think: { drop: 0.01, lean: -0.02, head: 0.12, armLx: -0.18, armRx: -0.05, armLz: -0.16, armRz: 0.08, legs: 0, hands: 0 },
+    stand: { drop: 0, lean: 0, head: 0, armLx: 0, armRx: 0, armLz: 0, armRz: 0, legs: 0, hands: 0 },
+    walk: { drop: 0, lean: 0.01, head: 0, armLx: 0, armRx: 0, armLz: 0, armRz: 0, legs: 0, hands: 0 },
+    turn: { drop: 0, lean: 0, head: 0, armLx: 0, armRx: 0, armLz: 0, armRz: 0, legs: 0, hands: 0 },
+  }
+  const IDLE: Pose = POSES.stand
+  let poseName = 'stand'
+  let pose = { ...IDLE }
+  let handPhase = 0
+
+  /** what his body is doing, from the act: sit, paint, write, read, reach... */
+  const setPose = (anim: string, tool: string) => {
+    poseName = POSES[anim] ? anim : 'stand'
+    if (tool) setTool(tool)
+  }
+
   const setWorking = (on: boolean) => {
     working = on
   }
@@ -410,6 +458,26 @@ export function makeRobot(): Robot {
     arms[0].rotation.z = work * 0.06
     arms[1].rotation.z = -work * 0.06
 
+    // the pose of the act, eased in, so sitting is a movement and not a snap
+    const want = POSES[poseName] ?? IDLE
+    for (const key of Object.keys(want) as (keyof Pose)[]) pose[key] = damp(pose[key], want[key], 3.4, step)
+
+    // a small motion of the hands, for painting and writing
+    handPhase += step * (poseName === 'paint' ? 5.2 : poseName === 'write' ? 3.4 : 2)
+    const handBeat = Math.sin(handPhase) * pose.hands
+
+    body.position.y += -pose.drop
+    body.rotation.x += pose.lean
+    legL.rotation.x += pose.legs
+    legR.rotation.x += pose.legs * 0.92
+    legL.position.y += pose.legs < -0.2 ? 0.1 : 0
+    legR.position.y += pose.legs < -0.2 ? 0.1 : 0
+    arms[0].rotation.x += pose.armLx + handBeat * 0.22
+    arms[1].rotation.x += pose.armRx - handBeat * 0.24
+    arms[0].rotation.z += pose.armLz
+    arms[1].rotation.z += pose.armRz
+    head.rotation.x += pose.head
+
     // look around
     lookIn -= step
     if (lookIn <= 0) {
@@ -425,7 +493,8 @@ export function makeRobot(): Robot {
     }
     glance = Math.max(0, glance - step)
     let lookTarget = lookAt
-    if (glance > 0 && viewer !== null) {
+    const atWork = poseName !== 'stand' && poseName !== 'walk' && poseName !== 'turn'
+    if (!atWork && glance > 0 && viewer !== null) {
       let rel = viewer - group.rotation.y
       while (rel > Math.PI) rel -= Math.PI * 2
       while (rel < -Math.PI) rel += Math.PI * 2
@@ -464,5 +533,5 @@ export function makeRobot(): Robot {
     return out.setFromMatrixPosition(head.matrixWorld).add(new THREE.Vector3(0, 0.3, 0))
   }
 
-  return { group, headWorld, setState, setWorking, setTool, update }
+  return { group, headWorld, setState, setWorking, setPose, setTool, update }
 }

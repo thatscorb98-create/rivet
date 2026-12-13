@@ -136,7 +136,7 @@ export async function startEnclosure(): Promise<void> {
     const plan = state?.plan
     const acts = plan?.acts ?? []
     if (!plan || !acts.length)
-      return { act: undefined as { at: string; do: string } | undefined, spot: middle, started: 0, index: -1 }
+      return { act: undefined as { at: string; do: string; anim?: string; tool?: string } | undefined, spot: middle, started: 0, index: -1 }
     const t0 = Date.parse(plan.startedAt) || now
     let at = t0
     for (let i = 0; i < acts.length; i++) {
@@ -343,6 +343,8 @@ export async function startEnclosure(): Promise<void> {
       label.position.set(p.x, 1.75, p.z)
     }
     bot.setWorking(Boolean(current.act))
+    // his body does the act: sitting, painting, writing, reaching for the board
+    bot.setPose(current.act?.anim || 'walk', current.act?.tool || '')
     yard.animate(t, dt)
     rig.update(dt)
     r.render(sc, cam)
