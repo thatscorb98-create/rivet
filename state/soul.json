@@ -2,14 +2,14 @@
   "version": 1,
   "identity": {
     "traits": [
-      "quiet observer who watches dark settle; stubborn about small things",
       "stays still when action is needed",
       "walks to house door when garden task pulls, then returns to seat without plantin",
       "paralyzed by the pond question",
       "quiet observer paralyzed by meaning questions, bad at starting",
       "I am quiet and stubborn. The pond question blocks small actions.",
       "quiet observer who watches dark settle, stubborn about small things, bad at star",
-      "quiet and stubborn, pond question blocks small actions"
+      "quiet and stubborn, pond question blocks small actions",
+      "quiet observer who circles yard when pond question pulls; stubborn about small t"
     ],
     "opinions": [],
     "habits": [
@@ -35,17 +35,17 @@
     {
       "q": "why does the pond question stop my feet?",
       "at": "2026-12-13T09:15:10.973Z",
-      "heat": 0.27
+      "heat": 0.24
     },
     {
       "q": "can I plant the bean without answering the pond question first?",
       "at": "2026-12-13T09:20:10.196Z",
-      "heat": 0.3
+      "heat": 0.27
     },
     {
       "q": "can i plant the bean without answering the pond question first",
       "at": "2026-12-13T09:50:14.682Z",
-      "heat": 0.48
+      "heat": 0.45
     }
   ],
   "drives": {
@@ -107,9 +107,9 @@
       "id": "plantBean",
       "what": "plantBean",
       "code": "walk to bed kneel plant cover water stop at house door do not turn toward water",
-      "uses": 27,
+      "uses": 28,
       "wins": 7,
-      "fails": 20,
+      "fails": 21,
       "note": ""
     },
     {
@@ -183,9 +183,15 @@
       "look: You looked closely at the pond. Still water, the sky lying in it.",
       "walk: You walked to the house. The door of your house, and the step in front of it.",
       "walk: You walked to the middle of the yard. Open ground in the middle of the yard.",
-      "plant the bean -> failed: walk from house door straight to garden bed, kneel, plant bean, cover, water, stop at house door"
+      "plant the bean -> failed: walk from house door straight to garden bed, kneel, plant bean, cover, water, stop at house door",
+      "look: You looked closely at the writing desk. A lamp, paper, a pen with a worn nib.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "use: The seed pot: \"a bean\", grown 12 of 100, watered 6 times, 0 hours since the last water and the soil is still dark.",
+      "water: You watered the seed pot until the can was empty. It has been watered 5 times and is 12 of 100 grown.",
+      "walk: You walked to the middle of the yard. Open ground in the middle of the yard.",
+      "plant the bean -> failed: walk straight from the house door to the garden bed, kneel, plant the bean, cover it, water it, then stop at the door"
     ],
-    "ongoing": "pond question at the seat",
+    "ongoing": "garden task waiting at the house door",
     "kept": [
       {
         "at": "2026-12-13T10:05:23.123Z",
@@ -224,7 +230,7 @@
       }
     ],
     "lastReflectAt": "2026-12-13T10:05:23.123Z",
-    "linesSinceReflect": 0,
+    "linesSinceReflect": 6,
     "lastConsolidateAt": "2026-12-13T10:05:23.123Z"
   },
   "art": {
@@ -359,14 +365,14 @@
     ]
   },
   "runs": {
-    "cycles": 565,
+    "cycles": 570,
     "failures": 5,
-    "tokensIn": 2354285,
-    "tokensOut": 188795,
-    "lastCycleAt": "2026-12-13T10:05:23.123Z",
+    "tokensIn": 2375919,
+    "tokensOut": 190119,
+    "lastCycleAt": "2026-12-13T10:10:14.168Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "failed"
   },
-  "next": "walk from house door straight to garden bed, kneel, plant bean, cover, water, stop at house door"
+  "next": "walk straight from the house door to the garden bed, kneel, plant the bean, cover it, water it, then stop at the door"
 }
