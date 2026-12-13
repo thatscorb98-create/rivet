@@ -32,7 +32,7 @@ jobs:
       github.event_name != 'issues' ||
       (startsWith(github.event.issue.title, 'tick') && github.event.issue.user.login == github.repository_owner)
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,6 +46,7 @@ jobs:
       - name: observe, decide, act
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          LOOP_BUDGET_MS: 420000
           AGENTMAIL_API_KEY: ${{ secrets.AGENTMAIL_API_KEY }}
           RESET: ${{ github.event.inputs.reset }}
         run: npx --yes tsx@4.23.15 scripts/tick.ts --mode tick --reset "${RESET:-}"
