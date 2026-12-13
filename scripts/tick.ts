@@ -61,6 +61,14 @@ const BLOCK_BUDGET_MS = Number(process.env.BLOCK_BUDGET_MS ?? 150_000)
 const START_MARGIN_MS = 90_000
 /** A ceiling, in case a fast model makes blocks very cheap. */
 const MAX_BLOCKS_PER_RUN = 12
+/**
+ * How often his file goes to the page while a block runs.
+ *
+ * The page knows what he is doing only from his file, so an act that is never
+ * pushed is an act Corbin cannot see. Ten seconds is one push in the middle of
+ * every act, and it costs nothing: the file is small and the commit is quiet.
+ */
+const PUBLISH_EVERY_MS = Number(process.env.PUBLISH_EVERY_MS ?? 10_000)
 
 const read = (): CreatureState => JSON.parse(readFileSync(statePath, 'utf8')) as CreatureState
 const write = (state: CreatureState): void => {
@@ -187,10 +195,17 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     ).padStart(2, '0')}, charge ${Math.round(state.energy * 100)}, at ${state.place}, soul ${fresh ? 'new' : 'kept'}`,
   )
 
+  let pushedAt = 0
   const checkpoint = (): void => {
     state.worker = { run: runId, at: new Date().toISOString() }
     write(state)
     saveSoul(soul)
+    // the act he just did is pushed, so his strip says it within seconds and
+    // never says what he did two hours ago
+    if (Date.now() - pushedAt > PUBLISH_EVERY_MS) {
+      pushedAt = Date.now()
+      publishNow(`act: ${(state.activity ?? '').slice(0, 50)}`)
+    }
   }
 
   const out = await runBlock({
