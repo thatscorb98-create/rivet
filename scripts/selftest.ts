@@ -23,6 +23,7 @@ import { run as f } from './test-f'
 import { run as g } from './test-g'
 import { run as h } from './test-h'
 import { run as i } from './test-i'
+import { run as j } from './test-j'
 
 await a()
 await b()
@@ -33,4 +34,5 @@ f()
 g()
 h()
 i()
+j()
 summary()

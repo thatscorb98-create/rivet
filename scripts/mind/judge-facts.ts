@@ -1,5 +1,6 @@
 
 import type { Drives, Verdict } from '../../shared/soul'
+import { shortLine } from '../../shared/words'
 import type { Critique } from './art'
 
 /**
@@ -47,6 +48,8 @@ export type CycleFacts = {
 export const clamp01 = (n: number): number => Math.max(0, Math.min(1, Math.round(n * 100) / 100))
 export const clean = (v: unknown, max = 160): string =>
   typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''
+/** The same trim, but cut at a space: a character count cut a word in two. */
+export const whole = (v: unknown, max = 60): string => shortLine(v, max)
 export const arr = (v: unknown): string[] =>
   Array.isArray(v) ? v.map((x) => clean(x)).filter((x): x is string => Boolean(x)) : []
 export const VERDICT: Verdict[] = ['good', 'mixed', 'failed']

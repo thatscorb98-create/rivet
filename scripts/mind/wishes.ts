@@ -35,8 +35,51 @@ const wordsOf = (text: string): string =>
     .replace(/\s+/g, ' ')
     .trim()
 
+/** Which wish is further along. A built one is never lost to a newer wish. */
+const rank = (w: WishLive): number => (w.status === 'built' ? 3 : w.status === 'approved' ? 2 : 1)
+
+/**
+ * One wish per set of words.
+ *
+ * He asks for the same thing more than once, and the page showed it twice: "the
+ * dark blue pot" and "one more pot of dark blue" each listed two times. The same
+ * words are one wish, and the newest state is the one kept: a built pot stays
+ * built, and the later time is on it. Returns how many went.
+ */
+export function dedupeWishes(state: CreatureState): number {
+  const all = wishesOf(state)
+  const kept: WishLive[] = []
+  const byKey = new Map<string, WishLive>()
+  for (const wish of all) {
+    const key = wordsOf(wish.text)
+    if (!key) continue
+    const prev = byKey.get(key)
+    if (!prev) {
+      byKey.set(key, wish)
+      kept.push(wish)
+      continue
+    }
+    const better = rank(wish) > rank(prev) ? wish : prev
+    const other = better === wish ? prev : wish
+    const newer = Date.parse(other.at ?? '') > Date.parse(better.at ?? '')
+    if (newer) better.at = other.at
+    better.pot = better.pot ?? other.pot
+    better.ask = better.ask ?? other.ask
+    better.note = better.note ?? other.note
+    kept[kept.indexOf(prev)] = better
+    byKey.set(key, better)
+  }
+  const removed = all.length - kept.length
+  if (removed > 0) state.wishes = kept
+  return removed
+}
+
 /** One new wish, from something he asked for on his page. */
 export function newWish(state: CreatureState, text: string, why: string, now: Date, askId: string): WishLive {
+  // the same words asked twice are one wish, not two
+  const words = wordsOf(text)
+  const same = wishesOf(state).find((w) => wordsOf(w.text) === words)
+  if (same) return same
   const wish: WishLive = {
     id: `w-${now.getTime()}`,
     at: now.toISOString(),
@@ -62,6 +105,10 @@ export function newWish(state: CreatureState, text: string, why: string, now: Da
 export function buildWishes(state: CreatureState, soul: Soul, now: Date): string[] {
   const built: string[] = []
   const asks = state.requests ?? []
+
+  // the same words are one wish: the list is deduped before anything reads it
+  const twins = dedupeWishes(state)
+  if (twins) logLine(soul, `dropped ${twins} wish${twins === 1 ? '' : 'es'} asked for in the same words`)
 
   // the run starts with a tidy file: a place key from the old house is not a
   // place he can walk to any more, so it is dropped here
@@ -168,6 +215,18 @@ export function closeAsks(state: CreatureState, soul: Soul, now: Date): string[]
       ask.answer = 'closed'
     }
   }
+  // one question at a time. A new ask closes the older unanswered one, so the
+  // page never waits on two things from him at once.
+  const openNow = asks.filter((a) => (a.answer ?? 'open') === 'open')
+  if (openNow.length > 1) {
+    openNow.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+    for (const old of openNow.slice(0, -1)) {
+      old.answer = 'closed'
+      old.note = old.note || 'he asked something else'
+      logLine(soul, `closed an older question: "${old.text}"`)
+    }
+  }
+
   const open = asks.filter((a) => (a.answer ?? 'open') === 'open')
   const done = asks.filter((a) => (a.answer ?? 'open') !== 'open')
   const kept = done.slice(-Math.max(0, KEEP_ASKS - open.length))

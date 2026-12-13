@@ -1,0 +1,109 @@
+/**
+ * The words he uses, kept to real ones.
+ *
+ * A model sometimes makes a verb out of a thing: it wrote "ponding on what the
+ * pond means to me" when it meant "thinking". A thing in his world is not a
+ * verb, and the same line went into his file and his journal that way. These are
+ * plain guards, not a grammar: a short map of the things in the yard to the real
+ * verb for what he was doing with them.
+ */
+
+/** the thing, and the real verb for being busy with it */
+const VERB_OF: Record<string, string> = {
+  pond: 'thinking',
+  seat: 'sitting',
+  board: 'reading',
+  easel: 'painting',
+  canvas: 'painting',
+  water: 'watching',
+  sea: 'watching',
+  house: 'waiting',
+  door: 'waiting',
+  tree: 'looking',
+  sky: 'looking',
+  path: 'walking',
+  yard: 'walking',
+  grass: 'sitting',
+  pot: 'planting',
+  seed: 'planting',
+  fence: 'counting',
+  flower: 'looking',
+  window: 'looking',
+  crayon: 'drawing',
+  stone: 'standing',
+}
+
+/**
+ * Real gerunds that end in "-ing" and start with the name of a thing. "Watering
+ * the pot" is a real thing he does, so it is left alone.
+ */
+const REAL = new Set([
+  'watering',
+  'seeding',
+  'fencing',
+  'flowering',
+  'boarding',
+  'housing',
+  'stoning',
+])
+
+/** A word with a capital letter stays capital: a line can start with it. */
+const keepCase = (was: string, now: string): string =>
+  was[0] && was[0] === was[0].toUpperCase() ? now[0].toUpperCase() + now.slice(1) : now
+
+/**
+ * The same sentence, with a made-up verb put back to the real one. Only a whole
+ * word is touched, and only when its stem is a thing in his world.
+ */
+export function realWords(text: string): string {
+  if (!text) return ''
+  return text.replace(/\b([A-Za-z]+)(ing)\b/g, (word: string, stem: string) => {
+    const low = word.toLowerCase()
+    if (REAL.has(low)) return word
+    const verb = VERB_OF[stem.toLowerCase()]
+    return verb ? keepCase(word, verb) : word
+  })
+}
+
+/**
+ * One short line, cut at a space and never through a word. The old cut was a
+ * character count, which is why his page read "stubborn about small t".
+ */
+export function shortLine(value: unknown, max = 60): string {
+  if (typeof value !== 'string') return ''
+  const text = value.replace(/\s+/g, ' ').trim()
+  if (!text) return ''
+  const strip = (s: string): string => s.replace(/[\s,;:.·|-]+$/, '')
+  if (text.length <= max) return strip(text)
+  const head = text.slice(0, max)
+  const space = head.lastIndexOf(' ')
+  return strip(space > Math.floor(max * 0.4) ? head.slice(0, space) : head)
+}
+
+const wordsOf = (text: string): string[] =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean)
+
+/**
+ * The same line twice, near enough. Two lines that start with the same five
+ * words are the same trait, and so are two that share seven words in ten: his
+ * file was full of both.
+ */
+export function nearSame(a: string, b: string): boolean {
+  const one = wordsOf(a)
+  const two = wordsOf(b)
+  if (!one.length || !two.length) return false
+  if (one.join(' ') === two.join(' ')) return true
+  // a line of two words is compared by what it says, not by the words it shares
+  // with a longer line: "quiet" is not a repeat of "quiet and stubborn"
+  if (one.length < 3 || two.length < 3) return false
+  if (one.slice(0, 5).join(' ') === two.slice(0, 5).join(' ')) return true
+  const setB = new Set(two)
+  const shared = new Set(one.filter((w) => setB.has(w))).size
+  return shared / Math.min(new Set(one).size, setB.size) >= 0.7
+}

@@ -9,6 +9,8 @@ export function judgePrompt(soul: Soul, facts: CycleFacts): { system: string; us
     'You are allowed to say a picture failed, and to be unhappy about it. You are not allowed to invent an experience.',
     'Use only the facts below. If the cycle produced nothing, say nothing happened.',
     'No progress words like "improving" unless the facts show it.',
+    'Never make a verb out of a thing: a pond is not something you pond. Write "thinking", "looking", "sitting", "painting".',
+    'One line of character is one short thing about yourself, at most eight words, with no "and then" on the end.',
     'Answer with JSON only, no prose round it:',
     '{"mood":"one word","goal":"what I meant to do, from the facts","made":"what I actually did","look":"what I see now, honestly",',
     '"verdict":"good|mixed|failed","unhappy":"one line, only if it went badly, else empty","say":"one short line out loud",',

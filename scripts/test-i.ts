@@ -2,15 +2,22 @@
  *  Check 28: the person's written answer becomes a thought and closes his question.
  *  Check 29: an answered question closes, and a question no one answered is let go.
  *  Check 30: the question he asks is open, never a yes or no.
- *  Check 31: a request or a change of direction carries on what he was thinking. */
+ *  Check 31: a request or a change of direction carries on what he was thinking.
+ *  Check 32: his character is one whole short line each, and never twice.
+ *  Check 33: a verb is never made out of the name of a thing.
+ *  Check 36: only one question waits on him at a time.
+ *  Check 37: the same wish is listed once, with its newest state. */
 
 import { blank, check } from './testkit'
 import { defaultSoul } from '../shared/soul'
 import type { Offer } from './mind/manifest'
 import { keepThought } from './mind/loop'
-import { closeAsks } from './mind/wishes'
+import { closeAsks, dedupeWishes } from './mind/wishes'
 import { applySignals } from './signals'
 import { isOpenQuestion, validate } from './mind/decide'
+import { applyJudgement, type Judgement } from './mind/judge'
+import { tidyWords } from './mind/tidy'
+import { realWords } from '../shared/words'
 
 const ASK: Offer[] = [{ name: 'ask', label: 'ask', line: 'ask', secs: 20, needsParam: true }]
 const WALK: Offer[] = [{ name: 'walk', label: 'walk', line: 'walk', secs: 25, needsParam: true }]
@@ -162,6 +169,84 @@ export const run = (): void => {
 
     const carried = validate(walkAway('the water gives the sky back, so the pond is a mirror'), WALK, view)
     if (!carried.decision) return `his own thread was refused: ${carried.why}`
+    return null
+  })
+
+  /* 34 - one whole short line of character, and never the same one twice */
+  check(34, 'his character is stored as whole short lines, never cut or repeated', () => {
+    const s = blank()
+    const soul = defaultSoul()
+    soul.identity.traits = []
+    soul.identity.opinions = []
+    soul.identity.habits = []
+    soul.identity.goodAt = []
+    soul.identity.badAt = []
+    const long = 'quiet and stubborn about small things, and bad at starting when the work is already begun'
+    const j = {
+      identity: {
+        add: [
+          { list: 'traits', text: long },
+          { list: 'traits', text: 'quiet and stubborn about small things' },
+        ],
+      },
+    } as unknown as Judgement
+    applyJudgement(s, soul, j, new Date('2026-12-13T12:00:00.000Z'), null)
+    const traits = soul.identity.traits
+    if (traits.length !== 1) return `${traits.length} traits for one thing`
+    const line = traits[0]
+    if (line.length > 60) return `the line is ${line.length} characters`
+    if (!long.includes(line)) return `the line was cut through a word: "${line}"`
+    if (line.includes(',')) return `the line carries a second clause: "${line}"`
+    return null
+  })
+
+  /* 35 - a real verb, never one made out of a thing */
+  check(35, 'a verb is never made out of the name of a thing', () => {
+    const fixed = realWords('ponding on what the pond means to me')
+    if (fixed !== 'thinking on what the pond means to me') return `the line reads "${fixed}"`
+    for (const real of ['sitting by the pond', 'watering the pot', 'thinking at the easel', 'looking at the sky']) {
+      if (realWords(real) !== real) return `a real word was changed: "${realWords(real)}"`
+    }
+    const soul = defaultSoul()
+    soul.memory.ongoing = 'ponding on what the pond means to me'
+    tidyWords(soul)
+    if (soul.memory.ongoing !== 'thinking on what the pond means to me')
+      return `his memory still reads "${soul.memory.ongoing}"`
+    return null
+  })
+
+  /* 36 - only one question waits on him at a time */
+  check(36, 'a new question closes the older one, so only one waits', () => {
+    const s = blank()
+    const soul = defaultSoul()
+    s.requests = [
+      { id: 'a', at: '2026-12-13T09:00:00.000Z', text: 'what does the pond say to you', kind: 'thing', answer: 'open', from: 'him' },
+      { id: 'b', at: '2026-12-13T13:00:00.000Z', text: 'what does the pond mean to you', kind: 'thing', answer: 'open', from: 'him' },
+    ]
+    closeAsks(s, soul, new Date('2026-12-13T13:05:00.000Z'))
+    const open = (s.requests ?? []).filter((r) => (r.answer ?? 'open') === 'open')
+    if (open.length !== 1) return `${open.length} questions are open at once`
+    if (open[0].id !== 'b') return `the newer one is not the open one: ${open[0].id}`
+    const older = (s.requests ?? []).find((r) => r.id === 'a')
+    if (older?.answer !== 'closed') return `the older one is ${String(older?.answer)}`
+    return null
+  })
+
+  /* 37 - the same wish is one line, with its newest state */
+  check(37, 'the same wish is listed once, with its newest state', () => {
+    const s = blank()
+    s.wishes = [
+      { id: 'w-1', at: '2026-12-13T09:00:00.000Z', day: 3, text: 'the dark blue pot', done: false, status: 'wished' },
+      { id: 'w-2', at: '2026-12-13T11:00:00.000Z', day: 3, text: 'The dark blue pot!', done: false, status: 'built', build: 'pot', place: 'house' },
+      { id: 'w-3', at: '2026-12-13T12:00:00.000Z', day: 3, text: 'one more pot of dark blue', done: false, status: 'wished' },
+    ] as unknown as typeof s.wishes
+    const gone = dedupeWishes(s)
+    if (gone !== 1) return `${gone} duplicates were dropped`
+    const left = (s.wishes ?? []) as unknown as { build?: string; at?: string }[]
+    if (left.length !== 2) return `${left.length} wishes are left`
+    const pot = left.find((w) => (w.build ?? '') === 'pot')
+    if (!pot) return 'the built one was lost'
+    if (pot.at !== '2026-12-13T11:00:00.000Z') return `the newest time is not on it: ${String(pot.at)}`
     return null
   })
 }

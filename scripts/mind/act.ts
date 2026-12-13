@@ -268,6 +268,14 @@ export function perform(args: ActArgs): ActionResult {
     // the page shows it, and the person can answer it however he likes
     const question = esc(params.question ?? '').slice(0, 160) || text
     const askId = `r-${now.getTime()}`
+    // only one question waits on him: the older unanswered one closes here, so
+    // the page never shows two things waiting at once
+    for (const old of asks) {
+      if ((old.answer ?? 'open') === 'open') {
+        old.answer = 'closed'
+        old.note = old.note || 'he asked something else'
+      }
+    }
     state.requests = [
       ...asks,
       { id: askId, at, text, kind: kind as string, dire, answer: 'open', from: 'him', question },

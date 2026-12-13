@@ -17,7 +17,7 @@ const STATE_URL = 'https://raw.githubusercontent.com/thatscorb98-create/rivet/ma
 
 type Event = { at: string; kind: string; text: string }
 type Call = { at: string; model: string | null; ms: number; tokens: number; request: string; response: string }
-type Live = CreatureState & { events?: Event[]; lastCall?: Call | null }
+type Live = CreatureState & { events?: Event[]; lastCall?: Call | null; calls?: Call[] }
 
 const KIND_WORD: Record<string, string> = {
   worker: 'worker',
@@ -99,11 +99,35 @@ function stream(s: Live | null): void {
 
 /** The last real model exchange, with nothing invented in it. */
 function call(s: Live | null): void {
-  const c = s?.lastCall
+  // his file keeps the last four. An older file has only the one.
+  const list: Call[] = s?.calls?.length ? s.calls : s?.lastCall ? [s.lastCall] : []
+  const shown = callPick >= 0 && callPick < list.length ? callPick : list.length - 1
+  const c = list[shown]
   set(
     'callMeta',
-    c ? `${c.model ?? 'a model'} · ${c.ms} ms · ${c.tokens} tokens · ${atClock(c.at)}` : 'no call recorded yet',
+    c
+      ? `${c.model ?? 'a model'} · ${c.ms} ms · ${c.tokens} tokens · ${c.request.length} characters asked · ${atClock(c.at)}`
+      : 'no call recorded yet',
   )
+  const chips = document.getElementById('callList')
+  if (chips) {
+    const html = list
+      .map(
+        (x, i) =>
+          `<button type="button" data-i="${i}" class="${i === shown ? 'on' : ''}">${atClock(x.at)} · ${safe(x.model ?? 'a model')}</button>`,
+      )
+      .join('')
+    if (chips.dataset.sig !== html) {
+      chips.dataset.sig = html
+      chips.innerHTML = html
+      for (const b of Array.from(chips.querySelectorAll('button'))) {
+        b.addEventListener('click', () => {
+          callPick = Number((b as HTMLElement).dataset.i ?? -1)
+          call(live)
+        })
+      }
+    }
+  }
   const request = document.getElementById('callRequest')
   if (request && request.textContent !== (c?.request ?? '')) request.textContent = c?.request ?? ''
   const response = document.getElementById('callResponse')
@@ -123,6 +147,8 @@ async function load(): Promise<Live | null> {
 }
 
 let live: Live | null = null
+/** Which of the last four exchanges the person is looking at. -1 is the newest. */
+let callPick = -1
 
 /* ---------------------------------------------------------- the brain ring */
 

@@ -35,6 +35,17 @@ ul.stream li.none { color: #6f7a80; font: 12px/1.4 ui-sans-serif, system-ui, san
 
 .call { margin-top: 14px; font: 12px/1.45 ui-sans-serif, system-ui, sans-serif; color: #9aa5a8; }
 .call summary { cursor: pointer; color: #cfd6d3; }
+.callList { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.callList button {
+  font: 11px/1.2 ui-sans-serif, system-ui, sans-serif;
+  color: #9aa5a8;
+  background: #0c1114;
+  border: 1px solid #1b2428;
+  border-radius: 999px;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+.callList button.on { color: #0c1114; background: #cfd6d3; border-color: #cfd6d3; }
 .call pre {
   white-space: pre-wrap;
   word-break: break-word;

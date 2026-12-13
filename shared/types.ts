@@ -398,6 +398,8 @@ export type CreatureState = {
   worker?: { run: string; at: string } | null
   /** the last model exchange, so the page can show the real request */
   lastCall?: LastCall | null
+  /** the last four exchanges, newest last, with keys taken out */
+  calls?: LastCall[]
 }
 
 export type Decision = {

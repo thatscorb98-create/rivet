@@ -1,6 +1,7 @@
-import type { ActionResult, CognitiveEvent, CreatureState, DecisionRecord, EventKind, Intention, Plan } from '../../shared/types'
+import type { ActionResult, CognitiveEvent, CreatureState, DecisionRecord, EventKind, Intention, LastCall, Plan } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
 import { logLine } from '../../shared/soul'
+import { redact } from '../../shared/redact'
 import { offersOf, shortTitle, type ActionName, type Cannot, type Offer } from './manifest'
 import { observeOf } from './observe'
 import { decide, decisionSystem } from './decide'
@@ -74,6 +75,8 @@ export type LoopArgs = {
 
 const MAX_EVENTS = 40
 const MAX_DECISIONS = 24
+/** How many model exchanges the page can look back through. */
+const KEEP_CALLS = 4
 /** how many of his thoughts are kept. Enough for days of thread, small enough to read */
 const MAX_THOUGHTS = 400
 
@@ -222,14 +225,18 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         { model: call.model ?? undefined, ms: call.ms, tokens: (call.tokens?.in ?? 0) + (call.tokens?.out ?? 0) },
       )
     }
-    state.lastCall = {
+    // the real exchange, with any key taken out of it: this is what the page
+    // shows when the person opens the last thing he was asked
+    const lastCall: LastCall = {
       at: new Date().toISOString(),
       model: pick.calls[pick.calls.length - 1]?.model ?? null,
       ms: pick.calls.reduce((n, c) => n + c.ms, 0),
       tokens: pick.calls.reduce((n, c) => n + (c.tokens?.in ?? 0) + (c.tokens?.out ?? 0), 0),
-      request: `${system}\n\n---\n\n${observation.text}`,
-      response: pick.raw ?? '(no answer)',
+      request: redact(`${system}\n\n---\n\n${observation.text}`),
+      response: redact(pick.raw ?? '(no answer)'),
     }
+    state.lastCall = lastCall
+    state.calls = [...(state.calls ?? []), lastCall].slice(-KEEP_CALLS)
 
     if (!pick.chosen) {
       const noWords = pick.calls.every((c) => !c.text)

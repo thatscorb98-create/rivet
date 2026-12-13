@@ -506,11 +506,30 @@ export async function startEnclosure(): Promise<void> {
       s.thought || (drives.curiosity ? `curiosity ${Math.round(drives.curiosity * 100)}` : 'quiet'),
     )
     const id = soul?.identity
-    const about = [
-      ...(id?.traits ?? []).slice(0, 3),
-      ...(id?.goodAt ?? []).slice(0, 2).map((g) => `good at ${g}`),
-      ...(id?.badAt ?? []).slice(0, 2).map((b) => `still bad at ${b}`),
-    ]
+    // each line is one whole short thing. A line longer than this is a broken
+    // one from before the rule, and a line already said is not said again.
+    const plain = (list?: string[]): string[] => {
+      const kept: string[] = []
+      for (const raw of list ?? []) {
+        const line = (raw ?? '').replace(/\s+/g, ' ').trim()
+        if (!line || line.length > 70) continue
+        const low = line.toLowerCase()
+        if (kept.some((had) => had.toLowerCase() === low || had.toLowerCase().includes(low))) continue
+        if (/\b[a-z]$/.test(line)) continue
+        kept.push(line)
+      }
+      return kept
+    }
+    const about: string[] = []
+    for (const line of [
+      ...plain(id?.traits).slice(0, 3),
+      ...plain(id?.goodAt).slice(0, 1).map((g) => `good at ${g}`),
+      ...plain(id?.badAt).slice(0, 1).map((b) => `still bad at ${b}`),
+    ]) {
+      const low = line.toLowerCase()
+      if (about.some((had) => had.toLowerCase().includes(low))) continue
+      about.push(line)
+    }
     set('obPersonality', about.length ? about.join(' · ') : 'still forming')
     list('obJournal', (s.journal ?? []).slice(-3).reverse().map((j) => `${j.block}: ${j.text}`))
     list('obMemory', (soul?.memory?.kept ?? []).slice(-4).reverse().map((m) => m.text))

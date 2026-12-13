@@ -3,7 +3,9 @@ import type { CreatureState } from '../../shared/types'
 import { consolidate, logLine, REFLECT_AFTER, reflectionDue, type Drives, type Soul } from '../../shared/soul'
 import type { Critique } from './art'
 import { obsessionsOf, setObsessions, startObsession } from '../../shared/mind'
-import { arr, clamp01, clean, type Judgement } from './judge-facts'
+import { nearSame, realWords, shortLine } from '../../shared/words'
+import { arr, clamp01, clean, whole, type Judgement } from './judge-facts'
+import { tidyIdentity, tidyJournal, tidyWords } from './tidy'
 
 export type { CycleFacts, Judgement } from './judge-facts'
 export { judgePrompt } from './judge-prompt'
@@ -11,8 +13,24 @@ export { parseJudgement } from './judge-parse'
 
 const push = (list: string[], text: string, cap = 8): string[] => {
   if (!text) return list
-  if (list.some((t) => t.toLowerCase() === text.toLowerCase())) return list
+  if (list.some((t) => nearSame(t, text))) return list
   return [...list, text].slice(-cap)
+}
+
+/**
+ * One line of his character.
+ *
+ * A trait is one short thing about him, not a paragraph: it is cut at a word,
+ * and if a comma comes early the first clause is the line. A model that writes
+ * "quiet and stubborn about small things, and bad at starting when the work is
+ * already begun" is giving him one trait and a reason, and the page showed both
+ * cut through the middle.
+ */
+export const oneTrait = (raw: string, max = 60): string => {
+  const text = whole(raw, max)
+  if (!text) return ''
+  const comma = text.search(/[,;|]/)
+  return comma > 12 ? text.slice(0, comma).replace(/[\s,;:.-]+$/, '') : text
 }
 
 /**
@@ -52,6 +70,12 @@ export function applyJudgement(
 ): void {
   const at = now.toISOString()
 
+  // what was stored before this rule is put right first: a cut word, a trait in
+  // the list twice, a verb made out of a thing
+  tidyIdentity(soul)
+  tidyWords(soul)
+  tidyJournal(state)
+
   // the verdict goes on the block he just finished, in his own words. A block
   // that stopped short stays partly done: the verdict does not make it whole.
   if (state.plan) {
@@ -61,20 +85,21 @@ export function applyJudgement(
   // his short line is what he said. The journal is his own entries, written at
   // the desk or in prose, so the same sentence is not put in two places.
   if (j.say) {
-    state.thought = j.say
+    state.thought = realWords(j.say)
     state.thoughtAt = at
   }
 
-  // his character, from what happened
+  // his character, from what happened: one whole short line, and never the same
+  // thing twice
   for (const add of j.identity?.add ?? []) {
-    const text = clean(add.text, 80)
+    const text = oneTrait(typeof add.text === 'string' ? add.text : '')
     const list = clean(add.list, 12)
     if (!text) continue
-    if (list === 'opinions') soul.identity.opinions = push(soul.identity.opinions, text)
-    else if (list === 'habits') soul.identity.habits = push(soul.identity.habits, text)
-    else if (list === 'goodAt') soul.identity.goodAt = push(soul.identity.goodAt, text)
-    else if (list === 'badAt') soul.identity.badAt = push(soul.identity.badAt, text)
-    else soul.identity.traits = push(soul.identity.traits, text)
+    if (list === 'opinions') soul.identity.opinions = push(soul.identity.opinions, text, 6)
+    else if (list === 'habits') soul.identity.habits = push(soul.identity.habits, text, 6)
+    else if (list === 'goodAt') soul.identity.goodAt = push(soul.identity.goodAt, text, 6)
+    else if (list === 'badAt') soul.identity.badAt = push(soul.identity.badAt, text, 6)
+    else soul.identity.traits = push(soul.identity.traits, text, 6)
   }
 
   // his questions: new ones come in warm, old ones cool and then go
@@ -181,19 +206,19 @@ export function applyJudgement(
 
   // the log says what happened, and nothing else
   logLine(soul, `${j.goal || 'a cycle'} -> ${j.verdict ?? 'no verdict'}: ${j.next || 'no plan yet'}`)
-  soul.memory.ongoing = j.ongoing || j.next || soul.memory.ongoing
-  soul.next = j.next || soul.next
+  soul.memory.ongoing = realWords(j.ongoing || j.next || soul.memory.ongoing)
+  soul.next = realWords(j.next || soul.next)
 
   // enough has happened: a reflection, and the kept set rewritten
   if (j.reflect) {
-    soul.memory.kept = [...soul.memory.kept, { at, text: j.reflect, weight: 3 }].slice(-12)
+    soul.memory.kept = [...soul.memory.kept, { at, text: realWords(j.reflect), weight: 3 }].slice(-12)
     soul.memory.lastReflectAt = at
   }
   // the clock folds the log too: a stretch with no reflection must not leave it
   // unfolded, so a late counter folds on its own, with the newest real lines
   const late = soul.memory.linesSinceReflect >= REFLECT_AFTER * 3
   if (reflectionDue(soul) && (j.reflect || late)) {
-    const keep = (j.keep ?? []).length ? j.keep! : soul.memory.log.slice(-4)
+    const keep = (j.keep ?? []).length ? j.keep!.map((line) => shortLine(realWords(line), 160)) : soul.memory.log.slice(-4)
     consolidate(soul, now, keep)
     if (!j.reflect) console.log('::warning::no reflection came back; the clock folded the log with its newest lines')
   }
