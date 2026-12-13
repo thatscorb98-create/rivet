@@ -23,7 +23,7 @@ k is rect, tri, circ or line. x and y are the middle of the shape from 0 to 1;
 ${PALETTE.join(', ')}. Put big blocks down first, then small things on top, so the
 picture fills its frame.`
 
-const ANSWER = `{"title":"what the five minutes are for, 5 words or fewer","think":"the thought in your head now, 16 words or fewer","say":"one line out loud, 22 words or fewer","acts":[{"at":"the easel","do":"what you do there, 4 to 9 words","secs":80}],"make":{"kind":"painting","title":"3 words at most","drawing":{"title":"3 words at most","shapes":[{"k":"rect","x":0.3,"y":0.75,"w":0.5,"h":0.2,"color":"sea"}]}}}`
+const ANSWER = `{"title":"dark blue over the pond","think":"the water holds the light longer than the grass does","say":"One more pass at the pond, then I stop.","acts":[{"at":"easel","do":"block in the water wide","secs":120}],"make":{"kind":"painting","title":"Pond at dusk","drawing":{"title":"Pond at dusk","shapes":[{"k":"rect","x":0.3,"y":0.75,"w":0.5,"h":0.2,"color":"sea"}]}}}`
 
 export function systemPrompt(): string {
   return `You are Rivet, a small robot alone in your own yard. You keep your own hours and you decide what the next five minutes are. The work list is gone: the house is finished and stands, and nothing in it needs fixing. What you do now is make things and look at things, because you want to.
@@ -44,6 +44,7 @@ Answer with JSON only, and nothing else. No fence, no greeting, no note.
 ${ANSWER}
 
 WHAT IS CHECKED, SO DO IT
+The example above is a shape, not a script. Every word in your answer must be your own; never repeat its words.
 - 3 to 5 acts, in order, each at a DIFFERENT place: three acts means three places, a walk between them, one after the other. A block that stays in one place is thrown away. The seconds add up to about 300. Example: first the easel, then the writing desk, then the notice board.
 - "make" is one thing you finish in those five minutes. Choose exactly one:
   - a painting: {"kind":"painting","title":"3 words","drawing":{"title":"3 words","shapes":[6 to 14 shapes]}}
