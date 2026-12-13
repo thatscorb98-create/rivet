@@ -429,9 +429,35 @@ every block it asks whether the person is waiting, and says so. The run stops
 function publishNow(why: string): void {
   try {
     execFileSync('git', ['add', 'state/creature.json', 'state/soul.json'], { stdio: 'ignore' })
-    execFileSync('git', ['commit', '-m', why.slice(0, 60)], { stdio: 'ignore' })
-    execFileSync('git', ['pull', '--rebase', '--autostash'], { stdio: 'ignore' })
-    execFileSync('git', ['push'], { stdio: 'ignore' })
+    // the runner has no git identity of its own inside the block, and a commit
+    // without one fails quietly: that is what kept his acts off the page
+    try {
+      execFileSync(
+        'git',
+        [
+          '-c',
+          'user.name=rivet',
+          '-c',
+          'user.email=rivet@users.noreply.github.com',
+          'commit',
+          '-m',
+          why.slice(0, 60),
+        ],
+        { stdio: 'ignore' },
+      )
+    } catch {
+      // nothing staged is not a failure: the push below still carries the file
+    }
+    try {
+      execFileSync('git', ['pull', '--rebase', '--autostash'], { stdio: 'ignore' })
+    } catch {
+      try {
+        execFileSync('git', ['rebase', '--abort'], { stdio: 'ignore' })
+      } catch {
+        // no rebase in flight
+      }
+    }
+    execFileSync('git', ['push', 'origin', 'HEAD:main'], { stdio: 'ignore' })
     console.log(`pushed at once: ${why}`)
   } catch {
     console.log(`::warning::could not push at once (${why}). The run's own commit will carry it.`)
