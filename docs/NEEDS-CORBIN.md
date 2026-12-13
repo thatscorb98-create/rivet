@@ -30,9 +30,13 @@ No workflow scope needed.
 ## 4. What his wishes need from you
 Nothing in the workflow. A wish is answered on his page: the requests sheet has
 yes and no on every open one, and a yes is built into his yard on the next run.
-Two of his are open now ("the dark blue pot", and one more pot of dark blue).
-Saying yes to both builds two things, and the catalogue has a build for each
-kind of wish, so a pot becomes a garden bed rather than a pot: there is no
-pottery in the catalogue yet. If you want what he literally asked for, that is
-a seventh build, and I cannot add one without a decision from you about what it
-is for.
+
+The two pots are answered and built: "the dark blue pot" and the second pot of
+dark blue both stand by the house, and the duplicate of the same words is marked
+"the same thing, already answered" instead of being built twice. They are seed
+pots now, not garden beds: he can plant a seed in either one, water it, and watch
+it grow over days of world time. A pot left dry for three days loses its plant.
+
+If he asks for something that names none of the catalogue, it becomes a
+monument. A new kind of build is one entry in `BUILDS`, a mesh in
+`src/built.ts`, and the actions the thing needs.

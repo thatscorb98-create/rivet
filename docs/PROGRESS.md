@@ -3,32 +3,37 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
-## The mind, since 2026-12-13 00:30 ET
-One block of five minutes is one worker run, and inside it he makes **one short
-decision every 20 to 60 seconds of block time**, each after a fresh observation
-that carries the world's real answer to the last act.
+## What is really left, in order
+1. The brain-view ring and tap-to-open insides: the board, the desk and him, and
+   the insides of a build he can enter. Not started, on purpose.
+2. The manor world in `scripts/mind/manor.ts` is dead weight kept only so
+   `src/main.ts` and `src/world.ts` compile. Deleting those page files lets the
+   manor go.
 
-- `scripts/mind/observe.ts` — the observation: time, light, place, what the last
-  act did, what he noticed, needs, memories, the intention, what is on offer and
-  what is not, with reasons.
-- `scripts/mind/decide.ts` — one call for one act, then a check: the action must
-  be on offer, its parameters must name a real place or thing, the subject must
-  not be a copy of his last three, a thought must not repeat one he just had, and
-  his spoken line must not be the same sentence as his thought. A refused answer
-  is asked once more with the reason; a second failure is recorded as a failure.
-- `scripts/mind/act.ts` — the world's answer. One action, a real change, one
-  `ActionResult` with what changed and what he can see now.
-- `scripts/mind/loop.ts` — observe, decide, check, act, keep, observe again, and
-  checkpoint the state after every decision. 150 s wall budget, 300 s of block.
-  An action he has taken twice running is no longer offered for that turn.
-- `scripts/tick.ts` — the worker: key check, 90 s lock, the worker claim, the
-  signals, `runBlock`, the critic on the new picture, the judge (Ultra when a
-  reflection is due or he is thinking deep), the journal prose in GLM, the dire
-  mail, the soul copy, the save.
+Nothing else is open. Wishes, the paint cooldown, the journal prose fallback and
+the "overview" rename are done (see below).
 
-Measured on the live workflow: 8 to 12 decisions in a full block, one every 25
-to 33 seconds. With `short` thinking chosen: 5 decisions and acts of 50 to 80
-seconds. `docs/RESULTS.md` has the table and the one run that stopped short.
+## The yard, since 2026-12-13 07:00 ET
+Two pots stand by the house, both built from requests he made on his own page
+and the person approved. Each one is a real build in the catalogue, not a garden
+bed standing in for it.
+
+**The pot.** `build: 'pot'`, place `house` (`pot: [-1.5, -1.3, 0]` in
+`src/built.ts`). It has three actions of its own in the manifest:
+- `plant` with `seed` (four words or fewer): puts soil and a seed in it and
+  waters it in, `growth: 0`.
+- `water`: another watering, `waterings + 1`, the dry clock starts again.
+- `use`: tend it, which reports what is in it and how it is doing.
+
+All three are offered only when he is at the house and only for a pot that is
+there, with the reason on the `cannot` list everywhere else.
+
+**The growth is the world's, not a cutscene.** `growPot` credits only the hours
+that really passed while the pot had water: `0.035` growth per watered hour, a
+watering lasts 26 hours, the plant suffers after 34 dry hours, and it dies after
+72. `growPots` runs at the start of every tick, before the block, and writes a
+line when a plant dies. The page reads `pot.growth` for the plant's size and the
+wish list says "grown N of 100". A dry pot is a real loss, not a pause.
 
 ## The five things that are his, since 2026-12-13 07:30 ET
 All of it lives in `shared/mind.ts` and is read from `state/creature.json`; none
@@ -36,12 +41,21 @@ of it needs a model call to be true.
 - **Wishes.** `ask` writes a wish with status `wished` and the id of the request
   it came from. The page's yes or no is the answer. On the next run
   `buildWishes` turns a yes into a built thing (a build key, a place, `uses: 0`),
-  and the thing is offered as `use` wherever it stands. A wish he can already
-  reach is not gated: the build for it is the easel, the desk or the board.
+  and the thing is offered as `use` wherever it stands.
+  - A request the person said yes to **is** a wish, even if he never wrote it
+    down as one: saying yes is the approval.
+  - The same words asked twice build one thing; the open duplicate takes the
+    twin's answer and is marked "the same thing, already answered".
+  - A wish he can already reach is not gated: the build for it is the easel, the
+    desk or the board.
 - **Obsessions.** `state.obsessions`, three days long, each with the date it
   fades. The judge may start one or end one; `upkeepObsessions` starts one when
-  a question has stayed warm and fades the ones whose date passed. The
-  observation says it colours his choice and does not make it.
+  a question has stayed warm and fades the ones whose date passed.
+  - **A set of steps is not a question.** `isQuestion` refuses a string that is
+    several clauses with a verb at the start of each ("pondStart — reach easel,
+    pick up darkest blue, draw…"), and the guard runs on what is **stored**, not
+    only on what is new: `upkeepObsessions` drops a stored recipe on the next
+    tick and says so in the log and in his events.
 - **Thought limit.** `state.thoughtLimit` is `short`, `normal` or `deep`. The
   loop reads it every decision: 25 s more per act and 5 decisions at most, or
   8 s less and 15 at most. Deep also sends the judge to Ultra from three lines
@@ -54,6 +68,34 @@ of it needs a model call to be true.
   they already existed. The prompt says he is unseen, older, fond, and the one
   who says yes; Rivet may answer him or not, never begs, and not every thought
   is about him.
+
+## The mind
+One block of five minutes is one worker run, and inside it he makes **one short
+decision every 20 to 60 seconds of block time**, each after a fresh observation
+that carries the world's real answer to the last act.
+
+- `scripts/mind/observe.ts` — the observation: time, light, place, what the last
+  act did, what he noticed, what is in the pot, needs, memories, the intention,
+  what is on offer and what is not, with reasons.
+- `scripts/mind/decide.ts` — one call for one act, then a check: the action must
+  be on offer, its parameters must name a real place or thing (and a seed, for
+  `plant`), the subject must not be a copy of his last three, a thought must not
+  repeat one he just had, and his spoken line must not be the same sentence as
+  his thought. A refused answer is asked once more with the reason; a second
+  failure is recorded as a failure.
+- `scripts/mind/act.ts` — the world's answer. One action, a real change, one
+  `ActionResult` with what changed and what he can see now.
+- `scripts/mind/loop.ts` — observe, decide, check, act, keep, observe again, and
+  checkpoint the state after every decision. 150 s wall budget, 300 s of block.
+  An action he has taken twice running is no longer offered for that turn.
+- `scripts/tick.ts` — the worker: key check, 90 s lock, the worker claim, the
+  signals, the builds and the pots, `runBlock`, the critic, the judge (Ultra
+  when a reflection is due or he is thinking deep), the journal prose in GLM,
+  the dire mail, the soul copy, the save.
+
+Measured on the live workflow: 8 to 12 decisions in a full block, one every 25
+to 33 seconds. With `short` thinking chosen: 5 decisions and acts of 50 to 80
+seconds. `docs/RESULTS.md` has the table and the one run that stopped short.
 
 ## The clock
 - `state/creature.json` is written by one tick every 5 minutes. The pg_cron job
@@ -86,24 +128,21 @@ minutes (`src/mind-view.ts`, `src/stream.css`).
 - The bulletin and requests: the page writes to the `rivet_signals` table in
   Supabase with the anon key; the tick reads it in `scripts/signals.ts`.
 - A dire request sends one mail a day at most.
-- A wish that is approved is built into the yard and offered as `use`, and the
-  thing he built stands in the yard on the page (`src/built.ts`).
-- `npm test` runs `scripts/selftest.ts`: 18 checks, and the nineteenth (Actions
-  commits the state) is checked on the live run only.
-
-## What is not done yet, in order
-1. The brain-view ring and tap-to-open insides: the board, the desk and him, and
-   the insides of a build he can enter. Not started, on purpose.
-2. The manor world in `scripts/mind/manor.ts` is dead weight kept only so
-   `src/main.ts` and `src/world.ts` compile. Deleting those page files lets the
-   manor go.
-3. The build catalogue has six things. A wish that names none of them becomes a
-   monument, which is the one build that is an ornament. Adding a seventh means
-   one entry in `BUILDS`, a mesh in `src/built.ts`, and nothing else.
+- Wishes: asked, approved, built, offered as `use`, counted, and standing in the
+  yard (`src/built.ts`, `src/enclosure.ts` stands each one where its build says).
+- The paint cooldown is four minutes, not eight.
+- The journal fallback: if the prose comes back thin or close, his own words go
+  in once, marked `own`.
+- The camera button and its id say "overview", not "island".
+- The seed pot: plant, water, tend, grow from real hours, die when left dry.
+- The obsession guard holds on the stored value, so a recipe on his file is let
+  go on the next tick.
+- `npm test` runs `scripts/selftest.ts`: 21 checks, and the twenty-second
+  (Actions commits the state) is checked on the live run only.
 
 ## How to check work before you call it done
 - `npm run typecheck` and `npm run build` must pass.
-- `npm test` runs the 18 checks without touching the real state.
+- `npm test` runs the 21 checks without touching the real state.
 - Run a block without touching the real state:
   `node scripts/fake-model.mjs` in one shell, then
   `NVIDIA_API_KEY=test NVIDIA_API_URL=http://127.0.0.1:8787/v1/chat/completions STATE_PATH=/tmp/rv/state.json SOUL_PATH=/tmp/rv/soul.json MADE_PATH=/tmp/rv/made npx tsx scripts/tick.ts --mode tick`
