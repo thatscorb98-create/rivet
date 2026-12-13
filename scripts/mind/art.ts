@@ -170,7 +170,7 @@ export async function critique(
     'Be honest and concrete, never kind for the sake of it, never cruel. Use plain words, no art school talk.',
     'He paints with a few flat shapes in a browser. Judge the shapes, the colour, the spacing and what he chose to put in.',
     'Answer with JSON only:',
-    '{"works":"one thing that works, in one sentence","weak":"the weakest thing, in one sentence","next":"one concrete change for the next picture, in one sentence","verdict":"good|mixed|failed","feeling":"one short line on how the picture makes you feel"}',
+    '{"works":"one thing that works, in one sentence","weak":"the weakest thing, in one sentence","next":"one concrete change for the next picture, in one sentence","verdict":"good|mixed|failed","feeling":"one short line on how the picture makes you feel"}. Keep each value under 30 words and answer in JSON only.',
   ].join(' ')
 
   const user = [
@@ -195,7 +195,7 @@ export async function critique(
       },
     ],
     temperature: 0.6,
-    max_tokens: 420,
+    max_tokens: 900,
     stream: false,
   }
 
@@ -222,7 +222,7 @@ export async function critique(
     console.log(
       `tokens: ${MODEL_VISION} in ${tokens.in}, out ${tokens.out}, total ${Number(
         data.usage?.total_tokens ?? tokens.in + tokens.out,
-      )}, room 420, finish ${data.choices?.[0]?.finish_reason ?? '?'}`,
+      )}, room 900, finish ${data.choices?.[0]?.finish_reason ?? '?'}`,
     )
     const text = data.choices?.[0]?.message?.content ?? ''
     const json = takeJson(text)
