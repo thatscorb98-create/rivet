@@ -1,0 +1,151 @@
+import type { CreatureState } from '../../shared/types'
+import { driveLine, pullToward, type Soul } from '../../shared/soul'
+import { yardPlaceOf, subjectView, factsOf, type Cannot, type Offer, type WorldView } from './manifest'
+import type { ActionResult } from '../../shared/types'
+
+/**
+ * The observation.
+ *
+ * Before every decision he is told where he is and what just happened, in plain
+ * words: the light, the place, the result of the last thing he did, what he
+ * noticed, what he remembers, what he feels, what he can do now and what he
+ * cannot. Everything in here comes from the state or the soul. Nothing is
+ * guessed, and no id ever reaches the model.
+ */
+
+const clock = (hour: number): string => {
+  const h = Math.floor(hour) % 24
+  const m = Math.floor((hour % 1) * 60)
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+}
+
+const light = (hour: number): string => {
+  if (hour < 5) return 'deep night, one bulb and the far light'
+  if (hour < 7) return 'first grey light'
+  if (hour < 11) return 'morning light, low and clean'
+  if (hour < 15) return 'flat midday light'
+  if (hour < 18) return 'afternoon light, going gold'
+  if (hour < 21) return 'dusk, the sea going dark'
+  return 'night, the lamp doing all the work'
+}
+
+const weather = (state: CreatureState): string => {
+  const w = state.world?.weather ?? 'clear'
+  if (w === 'rain') return 'rain is coming across the water'
+  if (w === 'storm') return 'a storm, and the tin working'
+  if (w === 'mist') return 'mist down to the rail'
+  if (w === 'cloud') return 'flat cloud, no sun in it'
+  return 'clear, the sea doing its one colour'
+}
+
+const secs = (n: number): string => `${Math.max(0, Math.round(n))} seconds`
+
+export type Observation = { text: string; recall: string }
+
+/** What he remembers and what is on his mind. Kept short: a loop, not a diary. */
+export function recallOf(soul: Soul, state: CreatureState): string {
+  const kept = soul.memory.kept.slice(-3).map((k) => `- ${k.text}`)
+  const log = soul.memory.log.slice(-3).map((l) => `- ${l}`)
+  const questions = soul.interests
+    .slice()
+    .sort((a, b) => b.heat - a.heat)
+    .slice(0, 3)
+    .map((i) => `- ${i.q} (${Math.round(i.heat * 100)} warm)`)
+  const person = (state.heard ?? []).slice(-2)
+  return [
+    state.memory.length ? `What you remember from your own day:\n${state.memory.slice(-3).map((m) => `- ${m.text}`).join('\n')}` : '',
+    kept.length ? `What you kept:\n${kept.join('\n')}` : '',
+    log.length ? `Lately:\n${log.join('\n')}` : '',
+    questions.length ? `Questions you have not answered:\n${questions.join('\n')}` : '',
+    person.length ? `The person, since your last block: ${person.join(' | ')}` : '',
+    soul.next ? `You meant to look into: ${soul.next}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+export function observeOf(args: {
+  view: WorldView
+  can: Offer[]
+  cannot: Cannot[]
+  now: Date
+  blockLeft: number
+  last: ActionResult | null
+}): Observation {
+  const { view, can, cannot, blockLeft, last } = args
+  const { state, soul } = view
+  const place = yardPlaceOf(state.place)
+  const f = factsOf(view)
+  const intention = state.intention
+  const needs = state.needs
+  const feelings = state.feelings
+
+  const doing = state.activity || (state.plan?.acts?.length ? state.plan.acts[state.plan.acts.length - 1].do : 'nothing in particular')
+  const failed = (state.decisions ?? []).filter((d) => !d.ok).slice(-2)
+  const subjects = subjectView(f)
+
+  const lines = [
+    `It is day ${state.day}, ${clock(state.hour)}. The light is ${light(state.hour)}. ${weather(state)}.`,
+    `You are at ${place.name}. ${place.line.charAt(0).toUpperCase()}${place.line.slice(1)}.`,
+    `Your body is doing this: ${doing}.`,
+
+    last
+      ? last.success
+        ? `The last thing you did: ${last.message}`
+        : `The last thing you tried did not work: ${last.message}`
+      : 'You have not done anything yet this block.',
+    last?.observations?.length ? `What you can see because of it: ${last.observations.join(' ')}` : '',
+
+    (state.discoveries ?? []).length
+      ? `Things you have looked at closely: ${(state.discoveries ?? [])
+          .slice(-3)
+          .map((d) => d.text)
+          .join(' ')}`
+      : '',
+
+    intention
+      ? `You are in the middle of something: "${intention.title}", step ${intention.step} of ${intention.of}. You may keep it or drop it.`
+      : 'You are not in the middle of anything. Choose what this is for.',
+
+    failed.length
+      ? `What has gone wrong lately: ${failed.map((d) => `${d.action}: ${d.result}`).join(' | ')}. Do not do that again just as it was.`
+      : '',
+
+    `How you feel, out of 100: ${
+      feelings
+        ? `fullness ${Math.round(feelings.fullness * 100)}, energy ${Math.round(feelings.energy * 100)}, wonder ${Math.round(
+            feelings.wonder * 100,
+          )}, joy ${Math.round(feelings.joy * 100)}, calm ${Math.round(feelings.calm * 100)}`
+        : `mood ${Math.round(state.mood * 100)}`
+    }. Charge ${Math.round(state.energy * 100)} of 100.`,
+    `What is pulling at you: ${driveLine(soul.drives)} It points at ${pullToward(soul.drives)}.`,
+    `What you want, 0 is settled and 100 is loud: rest ${Math.round(needs.rest * 100)}, curiosity ${Math.round(
+      needs.curiosity * 100,
+    )}, company ${Math.round(needs.company * 100)}, making ${Math.round(needs.making * 100)}, quiet ${Math.round(
+      needs.quiet * 100,
+    )}.`,
+
+    state.feelings && state.frustration && state.frustration > 0.55
+      ? 'Today is a bad one. You do not have to push through it. Say plainly that the day is like this.'
+      : '',
+
+    `There are ${secs(blockLeft)} left of this five-minute block.`,
+
+    `YOU CAN, right now:\n${can.map((c) => `- ${c.name}: ${c.line}`).join('\n')}`,
+    subjects.filter((s) => !s.blocked).length
+      ? `Subjects for a picture: ${subjects
+          .filter((s) => !s.blocked)
+          .map((s) => `${s.subject} (${s.note})`)
+          .join('; ')}.`
+      : 'Every subject has just been painted. Look at something instead.',
+    cannot.length
+      ? `YOU CANNOT, and why (do not choose these):\n${cannot.map((c) => `- ${c.name}: ${c.why}`).join('\n')}`
+      : '',
+    f.painting?.note
+      ? `The older painter's note on your last picture: works "${f.painting.note.works}", weak "${f.painting.note.weak}", next "${f.painting.note.next}".`
+      : '',
+    state.plan?.note ? `How the block before this one ended: ${state.plan.note}` : '',
+  ]
+
+  return { text: lines.filter(Boolean).join('\n'), recall: recallOf(soul, state) }
+}
