@@ -19,7 +19,8 @@
       "walks past intended stops when a question pulls",
       "circles the easel when a question pulls instead of starting the first shape",
       "circles the desk when a question pulls instead of starting the first water shape",
-      "circles the easel when a question pulls instead of starting the first water shap"
+      "circles the easel when a question pulls instead of starting the first water shap",
+      "paints trees when he means to paint water"
     ],
     "goodAt": [],
     "badAt": []
@@ -28,30 +29,40 @@
     {
       "q": "how to begin the pond when the dark won't break",
       "at": "2026-12-13T06:05:13.814Z",
-      "heat": 0.42
+      "heat": 0.39
     },
     {
       "q": "how pond fits with desk lamp light",
       "at": "2026-12-13T06:15:15.897Z",
-      "heat": 0.48
+      "heat": 0.45
     },
     {
       "q": "what would happen if I just drew the water shape without answering the question first",
       "at": "2026-12-13T06:20:09.948Z",
-      "heat": 0.51
+      "heat": 0.48
     },
     {
       "q": "can I paint the pond without answering what it means first",
       "at": "2026-12-13T06:30:09.802Z",
+      "heat": 0.54
+    },
+    {
+      "q": "why the water stays still tonight",
+      "at": "2026-12-13T06:35:09.810Z",
+      "heat": 0.57
+    },
+    {
+      "q": "why does my hand choose tree shapes when my mind says pond",
+      "at": "2026-12-13T06:35:09.810Z",
       "heat": 0.57
     }
   ],
   "drives": {
     "curiosity": 0.85,
     "creativity": 0.45,
-    "energy": 0.28,
+    "energy": 0.25,
     "interest": 0.75,
-    "confidence": 0.15,
+    "confidence": 0.1,
     "social": 0,
     "preoccupation": "pond question"
   },
@@ -96,25 +107,14 @@
       "id": "pondStart",
       "what": "pondStart",
       "code": "reach easel -> pick up darkest blue -> draw one wide low shape edge to edge -> stop",
-      "uses": 8,
+      "uses": 9,
       "wins": 0,
-      "fails": 8,
+      "fails": 9,
       "note": ""
     }
   ],
   "memory": {
     "log": [
-      "think: You turned this over: \"how does pond fit with desk lamp light\". It is on your mind now.",
-      "look: You looked closely at the writing desk. A lamp, paper, a pen with a worn nib.",
-      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
-      "walk: You walked to the middle of the yard. Open ground in the middle of the yard.",
-      "look: You looked closely at the easel. A canvas is always up on it.",
-      "walk: You walked to the writing desk. A writing desk with paper, a pencil and a small lamp.",
-      "look: You looked closely at the writing desk. A lamp, paper, a pen with a worn nib.",
-      "look: You looked closely at the writing desk. A lamp, paper, a pen with a worn nib.",
-      "write: You wrote this in your journal: \"desk lamp and paper are what I see the question pulled me away from the first mark again\"",
-      "reach easel, pick up darkest blue, draw one wide low water shape edge to edge, then stop -> failed: reach easel, pick up darkest blue, draw one wide low water shape edge to edge, then stop",
-      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
       "look: You looked closely at the flowers by the path. Yellow and rust, small heads on tall stems.",
       "walk: You walked to the house. The door of your house, and the step in front of it.",
       "look: You looked closely at the porch step. Worn smooth in the middle.",
@@ -163,44 +163,55 @@
       "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
       "examine: You stood back from \"pond in the yard\". The older painter said: works \"The large blue water shape anchors the picture and follows the big-shape-first rule.\", weak \"The sun is centered and fla",
       "think: You turned this over: \"pond question: why the water stays still\". It is on your mind now.",
-      "reach easel, pick up darkest blue, draw one wide low shape edge to edge, stop -> failed: reach easel, pick up darkest blue, draw one wide low shape edge to edge, stop — no head turn, no seat, no journ"
+      "reach easel, pick up darkest blue, draw one wide low shape edge to edge, stop -> failed: reach easel, pick up darkest blue, draw one wide low shape edge to edge, stop — no head turn, no seat, no journ",
+      "walk: You walked to the notice board. A notice board where you pin a line for the person.",
+      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
+      "think: You turned this over: \"why the water stays still tonight\". It is on your mind now.",
+      "look: You looked closely at the pond. Still water, the sky lying in it.",
+      "paint: You painted \"tree in the yard\": tree, 10 shapes in 5 colours, on the canvas.",
+      "walk: You walked to the middle of the yard. Open ground in the middle of the yard.",
+      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
+      "look: You looked closely at the easel. A canvas is always up on it.",
+      "walk: You walked to the seat by the water. A wooden seat facing the water.",
+      "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
+      "pond painting -> failed: reach easel, pick up darkest blue, draw one wide low shape edge to edge, stop — no head turn, no seat, no journal"
     ],
     "ongoing": "holding the question: what does the pond mean to me",
     "kept": [
       {
+        "at": "2026-12-13T06:35:09.810Z",
+        "text": "older painter: use only three colors, place light in corner, let one shape run off edge",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T06:35:09.810Z",
+        "text": "pondStart skill failed 8 times in a row",
+        "weight": 2
+      },
+      {
+        "at": "2026-12-13T06:35:09.810Z",
+        "text": "I keep painting trees when I mean to paint water",
+        "weight": 2
+      },
+      {
         "at": "2026-12-13T06:30:09.802Z",
         "text": "the rule is clear: water shape first, nothing else",
-        "weight": 2
+        "weight": 1
       },
       {
         "at": "2026-12-13T06:30:09.802Z",
         "text": "curiosity pulls me to the desk, but the canvas needs the blue",
-        "weight": 2
+        "weight": 1
       },
       {
         "at": "2026-12-13T06:30:09.802Z",
         "text": "seven failed pondStart attempts — the pattern is the obstacle",
-        "weight": 2
-      },
-      {
-        "at": "2026-12-13T06:25:10.925Z",
-        "text": "pondStart rule written clear: reach easel, darkest blue, one wide low shape edge to edge, stop",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T06:25:10.925Z",
-        "text": "question 'what would happen if I just drew the water shape' now leads the list",
-        "weight": 1
-      },
-      {
-        "at": "2026-12-13T06:25:10.925Z",
-        "text": "canvas stayed blank because I never picked up the crayon",
         "weight": 1
       }
     ],
-    "lastReflectAt": "2026-12-13T06:30:09.802Z",
+    "lastReflectAt": "2026-12-13T06:35:09.810Z",
     "linesSinceReflect": 0,
-    "lastConsolidateAt": "2026-12-13T06:30:09.802Z"
+    "lastConsolidateAt": "2026-12-13T06:35:09.810Z"
   },
   "art": {
     "rules": [
@@ -247,15 +258,6 @@
     ],
     "notes": [
       {
-        "at": "2026-12-13T04:55:09.212Z",
-        "id": "painting-1797137709212",
-        "subject": "the seat by the water",
-        "works": "The big blue water shape anchors the picture and feels still.",
-        "weak": "It claims night but has a noon sun, and too many colours fight for attention.",
-        "next": "Paint it dark, keep one light in a corner, and make the seat a single solid shape.",
-        "verdict": "mixed"
-      },
-      {
         "at": "2026-12-13T05:00:14.282Z",
         "id": "painting-1797138014282",
         "subject": "the old bench",
@@ -299,6 +301,15 @@
         "weak": "The sun is centered and flat, and the small green shapes huddle together instead of standing apart.",
         "next": "Push the sun into a corner and separate the small shapes so the eye can rest between them.",
         "verdict": "mixed"
+      },
+      {
+        "at": "2026-12-13T06:35:09.810Z",
+        "id": "painting-1797143709810",
+        "subject": "tree",
+        "works": "The green tree reads clearly and holds the picture together.",
+        "weak": "Too many colors, no water, nothing runs off the edge, and the light sits in the middle.",
+        "next": "Use only three colors, place the light in a corner, and let one shape run off the canvas.",
+        "verdict": "mixed"
       }
     ],
     "noticed": [
@@ -325,15 +336,16 @@
       "the big tree",
       "the small tree",
       "the tree by the pond",
-      "pond"
+      "pond",
+      "tree"
     ]
   },
   "runs": {
-    "cycles": 155,
+    "cycles": 165,
     "failures": 4,
-    "tokensIn": 531112,
-    "tokensOut": 75176,
-    "lastCycleAt": "2026-12-13T06:30:09.802Z",
+    "tokensIn": 569919,
+    "tokensOut": 79418,
+    "lastCycleAt": "2026-12-13T06:35:09.810Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "failed"
