@@ -29,13 +29,30 @@ export const run = (): void => {
     return null
   })
 
-  /* 18 — his journal entry is never lost for being close, and has a fallback */
-  check(18, 'the journal entry is kept, and has a fallback', () => {
+  /* 18 — the entry says something of its own, and there is still a fallback */
+  check(18, 'the journal entry says something of its own, and has a fallback', () => {
     const say = 'the water is black glass tonight and I am not going in'
-    const prose = `I sat by the water for a while. ${say}. Then I went back up the path with the lamp still on behind me and the night held its one colour over the reeds and the bank.`
+    const prose =
+      `I sat by the water for a while. ${say}. Then I went back up the path with the lamp still on behind me ` +
+      'and the night held its one colour over the reeds and the bank, and I let it.'
     const near = entryFor({ prose, own: null, lastProse: prose, say })
-    if (!near || near.source !== 'glm') return 'a close entry was thrown away'
-    if (!near.note) return 'a close entry was not marked'
+    if (!near) return 'an entry was thrown away'
+    if (near.source !== 'glm') return `the entry came from ${near.source}`
+    if (near.text.toLowerCase().includes(say.toLowerCase())) return 'the entry says his spoken line again'
+    if (near.text.length < 60) return `the entry is only ${near.text.length} characters`
+    if (!/left out/.test(near.note)) return 'leaving his line out was not said'
+
+    // prose that is only his line leaves too little: his own thought goes in
+    const thin = entryFor({
+      prose: `${say}. I stood there.`,
+      own: 'the reeds leaned one way and the air went the other and I could not settle it',
+      lastProse: null,
+      say,
+    })
+    if (!thin) return 'a thin entry wrote nothing at all'
+    if (thin.source !== 'own') return `a thin entry came from ${thin.source}`
+    if (thin.text.toLowerCase().includes(say.toLowerCase())) return 'the fallback is his spoken line again'
+
     const fallback = entryFor({ prose: null, own: 'I have nothing much to say about today.', lastProse: null, say })
     if (!fallback || fallback.source !== 'own') return 'there is no fallback when the prose is missing'
     if (entryFor({ prose: null, own: null, lastProse: null, say })) return 'an empty entry was written anyway'
