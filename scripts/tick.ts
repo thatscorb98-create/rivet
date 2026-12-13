@@ -177,6 +177,53 @@ async function tick(): Promise<void> {
     }
   }
 
+  // The words are their own job. The planner says what the five minutes are;
+  // the writer says the thought, the line out loud and the caption. A writer
+  // that is slow or silent never holds up the block: the plan's own lines stand.
+  if (decision) {
+    const wordsIn = `WHAT YOU SEE NOW\n${whatISee(state, now.getTime())}\n\nThe block just started: "${
+      decision.goal || decision.acts?.[0]?.do || 'five minutes'
+    }".\n\nWrite the lines he would write about it. JSON only, nothing else:\n{"thought": {"kind": "thought" or "want" or "worry", "text": "under 16 words"}, "say": "under 22 words, plain, what he says out loud", "post": "a caption under 20 words for a picture of this place, or empty"}`
+    const words = await askNvidia(
+      `You write the short lines Rivet says for the block he is in. Rivet is a small robot alone on a small island. Low, dry, plain, short sentences, first person, his own opinions. Never cheerful on demand, never a helper. No emoji, no lists, no greeting.`,
+      wordsIn,
+      'prose',
+    )
+    let written = false
+    if (words.text) {
+      try {
+        const raw = JSON.parse(words.text) as {
+          thought?: { kind?: string; text?: string }
+          say?: string
+          post?: string
+        }
+        const target = decision as { thought?: Decision['thought']; say?: string; post?: string }
+        const thoughtText = typeof raw.thought?.text === 'string' ? raw.thought.text.trim() : ''
+        if (thoughtText) {
+          const kind = raw.thought?.kind
+          target.thought = {
+            kind: kind === 'want' || kind === 'worry' ? kind : 'thought',
+            text: thoughtText.slice(0, 140),
+          }
+          written = true
+        }
+        if (typeof raw.say === 'string' && raw.say.trim()) {
+          target.say = raw.say.trim().slice(0, 160)
+          written = true
+        }
+        if (typeof raw.post === 'string' && raw.post.trim()) {
+          target.post = raw.post.trim().slice(0, 160)
+          written = true
+        }
+        console.log(`words: ${words.model ?? 'a model'} (${words.ms} ms)${written ? '' : ' - nothing usable'}`)
+      } catch {
+        console.log('::warning::the writing answer was not JSON. The plan\'s own lines stand.')
+      }
+    } else {
+      console.log(`::warning::no words came back (${words.error ?? 'nothing'}). The plan's own lines stand.`)
+    }
+  }
+
   const outcome = applyTick(state, decision, now, { reset })
 
   // his own feed: a picture he drew of where he is. Nothing is made up for him.
