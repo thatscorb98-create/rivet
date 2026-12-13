@@ -1,5 +1,8 @@
 name: once-ship
 
+# The mind pushes his file every ten seconds, so this ship rebases onto it and
+# only ever commits the three files it changes.
+
 on:
   workflow_dispatch:
 
@@ -13,7 +16,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       U: https://rxvholyrcvdwgatdtlec.supabase.co
       K: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU
@@ -43,14 +46,16 @@ jobs:
           npm test >>$L 2>&1 && echo 'test ok' >>$L || echo 'test failed' >>$L
           git config user.name rivet
           git config user.email rivet@users.noreply.github.com
-          for i in 1 2 3 4 5; do
+          cp scripts/tick.ts /tmp/tick.ts; cp src/enclosure.ts /tmp/enclosure.ts; cp index.html /tmp/index.html
+          for i in $(seq 1 25); do
             git fetch origin main >>$L 2>&1
-            git reset --mixed FETCH_HEAD >>$L 2>&1
-            git add -A
-            git commit -m "bulletin: the old worker's act labels are struck out of his list" >>$L 2>&1
-            git push origin HEAD:main >>$L 2>&1 && { echo PUSHED >>$L; break; }
-            sleep 8
+            git reset --hard FETCH_HEAD >>$L 2>&1
+            cp /tmp/tick.ts scripts/tick.ts; cp /tmp/enclosure.ts src/enclosure.ts; cp /tmp/index.html index.html
+            git add scripts/tick.ts src/enclosure.ts index.html
+            git -c user.name=rivet -c user.email=rivet@users.noreply.github.com commit -m "bulletin: the old worker's act labels are struck out of his list" >>$L 2>&1
+            if git push origin HEAD:main >>$L 2>&1; then echo PUSHED >>$L; break; fi
+            sleep 6
           done
-          tail -c 1200 $L
+          tail -c 1000 $L
           python3 -c "import json;t=open('/tmp/log.txt',errors='replace').read()[-2500:];open('/tmp/report.json','w').write(json.dumps({'kind':'shipreport','target':'run','text':t}))"
           curl -s -X POST "$U/rest/v1/rivet_signals" -H "apikey: $K" -H "Authorization: Bearer $K" -H "Content-Type: application/json" -H "Prefer: return=minimal" --data-binary @/tmp/report.json -o /dev/null || true
