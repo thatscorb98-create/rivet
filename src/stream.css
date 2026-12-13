@@ -1,0 +1,49 @@
+/* ---- what is happening: the real steps of the loop ---------------------- */
+
+.worker {
+  margin: 6px 0 0;
+  font: 12px/1.4 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  color: #8a959a;
+}
+.worker.live { color: #7fb489; }
+.worker.off { color: #d9a05e; }
+
+.streamBox { margin-top: 18px; }
+ul.stream {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+ul.stream li.ev {
+  display: grid;
+  grid-template-columns: 42px 74px 1fr;
+  gap: 8px;
+  align-items: baseline;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #1b2428;
+  font: 12px/1.45 ui-sans-serif, system-ui, sans-serif;
+  color: #cfd6d3;
+}
+ul.stream li.ev .evWhen { color: #6f7a80; font-variant-numeric: tabular-nums; }
+ul.stream li.ev .evKind { color: #e8a765; }
+ul.stream li.ev.result .evKind { color: #7fb489; }
+ul.stream li.ev.error .evKind { color: #c46a5a; }
+ul.stream li.none { color: #6f7a80; font: 12px/1.4 ui-sans-serif, system-ui, sans-serif; }
+
+.call { margin-top: 14px; font: 12px/1.45 ui-sans-serif, system-ui, sans-serif; color: #9aa5a8; }
+.call summary { cursor: pointer; color: #cfd6d3; }
+.call pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid #1b2428;
+  border-radius: 8px;
+  background: #0c1114;
+  color: #b9c2c2;
+}
