@@ -1,0 +1,20 @@
+name: once-fix3
+on: workflow_dispatch
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/once/fix3.mjs
+      - run: npm ci || npm install
+      - run: npx tsc --noEmit
+      - name: commit
+        run: |
+          git config user.name rivet
+          git config user.email rivet@users.noreply.github.com
+          git commit -am "mind: the answer example, and the folder for what he makes" || echo nothing
+          git push
