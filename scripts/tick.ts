@@ -111,12 +111,27 @@ async function tick(): Promise<void> {
     ).padStart(2, '0')}, charge ${Math.round(state.energy * 100)}, at ${state.place}, soul ${fresh ? 'new' : 'kept'}`,
   )
 
-  const call = await askNvidia(systemPrompt(), `${whatISee(state, now.getTime())}\n\n${feed(soul)}`, 'decision')
-  const rich = call.text ? readRich(call.text) : null
+  const ask = `${whatISee(state, now.getTime())}\n\n${feed(soul)}`
+  let call = await askNvidia(systemPrompt(), ask, 'decision')
+  let rich = call.text ? readRich(call.text) : null
   soul.runs.cycles += 1
   soul.runs.tokensIn += call.tokens?.in ?? 0
   soul.runs.tokensOut += call.tokens?.out ?? 0
   soul.runs.lastModel = call.model
+
+  // a thin or cut-off answer is asked for once more, not thrown away in silence
+  if (!rich) {
+    console.log('the answer was thin or cut short. Asking once more, with the rules again.')
+    call = await askNvidia(
+      systemPrompt(),
+      `${ask}\n\nYour last answer was cut off or too thin to use. Answer again, complete JSON only. Keep the drawing to exactly 8 shapes so it fits, and finish the JSON.`,
+      'decision',
+    )
+    rich = call.text ? readRich(call.text) : null
+    soul.runs.tokensIn += call.tokens?.in ?? 0
+    soul.runs.tokensOut += call.tokens?.out ?? 0
+    if (call.model) soul.runs.lastModel = call.model
+  }
 
   if (!rich) {
     const why = call.text ? 'the answer was too thin to use' : (call.error ?? 'no words')

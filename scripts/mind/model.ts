@@ -138,9 +138,9 @@ function timeoutFor(kind: Kind): number {
   return TIMEOUT_MS
 }
 
-/** 700 is enough for three acts and a thinking line, with no room to ramble. */
+/** 1100: a task, a full timeline with body and tool, and a drawing of 8 shapes. */
 function tokensFor(kind: Kind): number {
-  if (kind === 'decision' || kind === 'big') return 700
+  if (kind === 'decision' || kind === 'big') return 1100
   if (kind === 'vision') return 400
   return 500
 }

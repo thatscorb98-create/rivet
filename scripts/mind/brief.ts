@@ -46,7 +46,7 @@ ${ANSWER}
 WHAT IS CHECKED, SO DO IT
 The example above is a shape, not a script. Every word in your answer must be your own; never repeat its words.
 - "task" is the real thing you are doing, which can take longer than one block: {"title":"3 to 5 words","minutes":1 to 20,"step":this step,"of":total steps}. When a task runs past this block, the next block continues it with the same words and step+1.
-- "acts" is your body for all 300 seconds, in order. 3 to 6 acts, each at a place, and the seconds must add up to EXACTLY 300. A block that stays in one place is thrown away, and so is a block whose seconds do not add to 300.
+- "acts" is your body for all 300 seconds, in order. 3 to 6 acts, and the seconds must add up to EXACTLY 300. You may stay in one place, as a real piece of work keeps you at the easel or the desk.
 - Every act must say what your body does, not only what you think:
   - "anim": one of walk, stand, sit, look, reach, paint, write, read, carry, turn, think.
   - "tool": what is in your hand, or "" for nothing. "a wide blue crayon", "a pencil", "a cup".
@@ -58,6 +58,7 @@ The example above is a shape, not a script. Every word in your answer must be yo
   - a thought: {"kind":"thought","title":"3 words","text":"one line, 20 words or fewer"}
   - a page: {"kind":"page","title":"3 words","text":"40 to 90 words in your own voice"}
 ${SHAPE_RULES}
+A subject needs its parts, in the order you see them. A pond needs a waterline, a bank on each side, and reeds. A tree needs a trunk, a crown of two or three masses, and a shadow under it. A ladder needs two rails and rungs. Name the subject in "title" and draw its parts, not a box of colour. Answer the older painter's note above in this picture.
 - You never repair, build, tidy, fetch or fix anything. You never sleep or power down. There is no chore on this list.
 - Plain, dry, short sentences, first person. No emoji, no lists inside a line, no greeting.`
 }
@@ -206,9 +207,9 @@ export function readRich(text: string): RichPlan | null {
     })
   }
 
-  // three acts, at two places: one act is not a block, it is an idle
+  // three acts is the least a block can be. One place is allowed: a painting
+  // takes minutes at the easel, and he does not have to leave it to prove it.
   if (acts.length < 3) return null
-  if (new Set(acts.map((a) => a.at)).size < 2) return null
 
   // the block is exactly five minutes: no second is left empty
   const total = acts.reduce((n, a) => n + a.secs, 0)
