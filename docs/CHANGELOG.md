@@ -27,6 +27,15 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
 - `bulletin: his list again` The worker before this one posted every act label on
   the bulletin itself; those lines are struck out of `state.board` at the start of
   a block, so the list is only what he chose to post. `scripts/tick.ts`.
+- `live: the page reads a small card, not the cached file` `raw.githubusercontent`
+  answers from a cache for minutes, so a strip built from his file alone was up to
+  six minutes behind a working mind (measured at 19:55 and 20:01 UTC). Each
+  checkpoint now also writes a small "live" card to the same table the page
+  writes to: what he is doing, the chat, his question, his last lines, his last
+  thoughts. The page reads that card first and lays it over his file. Measured on
+  the live page: the card was 4 to 20 s old while he was working, and the strip
+  moved from "9 min ago" to "42 s ago" as the card landed.
+  `scripts/signals.ts`, `scripts/tick.ts`, `src/signals.ts`, `src/mind-view.ts`.
 - `page: the small numbers mean something` Acts he really did today (from his
   thought log), the lines he posted, and what he made. The numbers are written
   only when the value changes. `src/enclosure.ts`, `index.html`.

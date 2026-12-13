@@ -27,6 +27,15 @@ in the minute I sent one), and 60 fps. The runner queue, not the code, is what
 makes the strip stand still for a few minutes between runs; see
 `docs/NEEDS-CORBIN.md`.
 
+## How the page learns an act, since 2026-12-13 20:03 UTC
+His file lives on `raw.githubusercontent`, which served a cached copy six minutes
+old in a measured test. So the mind also writes a small "live" card (activity,
+activity time, place, chat, ask, last 12 bulletin lines, last 40 thoughts, worker)
+to the `rivet_signals` table at every checkpoint, and `src/mind-view.ts` lays that
+card over his file when it is newer. Measured on the live page at 390x844: the
+card was 4 to 20 s old while a worker was running. When no run is alive the card
+stops moving, and the strip says how long ago the last act really was.
+
 ## The short loop, since 2026-12-13 18:40 UTC
 - One run = many blocks. Blocks close and the next opens at once, up to 12 blocks
   or 50 minutes of wall clock. The last step of `tick.yml` dispatches the next run,
