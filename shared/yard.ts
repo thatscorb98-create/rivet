@@ -1,1 +1,76 @@
-x
+/**
+ * The yard, in the words the page and the mind both use.
+ *
+ * Every small thing has a name, a place, and one line about it. The scene puts
+ * the thing there; the mind is told its name and the line, so what he paints
+ * comes from what he can stand in front of, not from nothing.
+ */
+
+export type ThingKind =
+  | 'tool'
+  | 'plant'
+  | 'stone'
+  | 'water'
+  | 'sky'
+  | 'animal'
+  | 'build'
+  | 'light'
+  | 'thing'
+
+export type YardThing = {
+  /** what he calls it: 'the leaning ladder' */
+  name: string
+  kind: ThingKind
+  x: number
+  z: number
+  /** one short line, for the prompt and for the tap card */
+  note: string
+}
+
+/** The yard is 26 by 18, with the house at the back. */
+export const YARD_BOX = { x0: -13, x1: 13, z0: -9, z1: 9 }
+
+export const THINGS: YardThing[] = [
+  { name: 'the house', kind: 'build', x: 0, z: -5.8, note: 'stone walls, a sound roof, a door that shuts' },
+  { name: 'the porch step', kind: 'build', x: 0.2, z: -3.9, note: 'worn smooth in the middle' },
+  { name: 'the window box', kind: 'plant', x: 1.9, z: -4.2, note: 'four small flowers, two of them open' },
+  { name: 'the garden bed', kind: 'plant', x: -7.4, z: -2.6, note: 'dark soil, beans on sticks, a row of greens' },
+  { name: 'the fence line', kind: 'build', x: -12.2, z: 0, note: 'grey posts, one rail loose at the end' },
+  { name: 'the flat stone path', kind: 'stone', x: 0, z: 1.2, note: 'worn flags from the door to the seat' },
+  { name: 'the pond', kind: 'water', x: 3.4, z: 7.2, note: 'still water, the sky lying in it' },
+  { name: 'the reeds at the pond', kind: 'plant', x: 5.4, z: 7.6, note: 'thin and green, moving when the air moves' },
+  { name: 'the seat by the water', kind: 'build', x: -1.2, z: 6.2, note: 'three planks and a back, warm in the sun' },
+  { name: 'the old bench', kind: 'build', x: -3.2, z: 4.4, note: 'a second seat, taken by moss' },
+  { name: 'the big tree', kind: 'plant', x: -9.6, z: -6.4, note: 'wide crown, a low branch to stand under' },
+  { name: 'the small tree', kind: 'plant', x: 9.4, z: -6.6, note: 'young, thin, tied to a stake' },
+  { name: 'the tree by the pond', kind: 'plant', x: 8.2, z: 4.2, note: 'leaves that move above the water' },
+  { name: 'the grass tufts', kind: 'plant', x: -4, z: 0, note: 'coarse clumps, green gone pale at the tips' },
+  { name: 'the flowers by the path', kind: 'plant', x: -2.6, z: 2.6, note: 'yellow and rust, small heads on tall stems' },
+  { name: 'the loose stones', kind: 'stone', x: 5.6, z: -1.4, note: 'three grey stones, one split by cold' },
+  { name: 'the wheelbarrow', kind: 'tool', x: -5.6, z: 3.2, note: 'tipped up, a little soil left in it' },
+  { name: 'the watering can', kind: 'tool', x: 6.4, z: 2.4, note: 'dented spout, still holds water' },
+  { name: 'the stack of boards', kind: 'tool', x: 10.6, z: 1.2, note: 'four boards, squared up by hand' },
+  { name: 'the leaning ladder', kind: 'tool', x: 7.4, z: -3.6, note: 'two rails, rungs mended once' },
+  { name: 'the clay pot', kind: 'tool', x: -6.2, z: 1.0, note: 'empty, a crack down one side' },
+  { name: 'the lantern on the post', kind: 'light', x: 3.0, z: 3.4, note: 'glass and a warm filament, off in the day' },
+  { name: 'the post box', kind: 'build', x: -4.6, z: -3.6, note: 'a tin box on a stick, screw loose' },
+  { name: 'the easel', kind: 'build', x: -3.4, z: 1.6, note: 'a canvas is always up on it' },
+  { name: 'the writing desk', kind: 'build', x: 3.4, z: 1.4, note: 'a lamp, paper, a pen with a worn nib' },
+  { name: 'the notice board', kind: 'build', x: 4.6, z: -2.2, note: 'his thoughts, pinned one under the other' },
+  { name: 'the clouds', kind: 'sky', x: 0, z: -18, note: 'slow, high, white on blue' },
+  { name: 'the sun', kind: 'sky', x: 12, z: -14, note: 'low, warm, throwing long shadows' },
+  { name: 'the birds', kind: 'animal', x: -6.8, z: -7.0, note: 'two of them, on the fence and on the roof' },
+  { name: 'the fence shadow', kind: 'light', x: -8, z: -2, note: 'stripes of shade across the grass' },
+]
+
+/** The things he can see from where he stands: near first. */
+export function seenFrom(x: number, z: number, within = 9): YardThing[] {
+  return [...THINGS]
+    .map((t) => ({ t, d: Math.hypot(t.x - x, t.z - z) }))
+    .filter((e) => e.d <= within)
+    .sort((a, b) => a.d - b.d)
+    .map((e) => e.t)
+}
+
+export const thingNamed = (name: string): YardThing | undefined =>
+  THINGS.find((t) => t.name.toLowerCase() === name.toLowerCase())
