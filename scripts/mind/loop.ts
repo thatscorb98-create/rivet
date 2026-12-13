@@ -5,6 +5,7 @@ import { offersOf, shortTitle, type ActionName, type Cannot, type Offer } from '
 import { observeOf } from './observe'
 import { decide, decisionSystem } from './decide'
 import { blockActOf, perform, tickClock } from './act'
+import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
 
 /**
  * The loop, inside one worker run.
@@ -143,6 +144,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       why = `the worker had run for ${Math.round((Date.now() - began) / 1000)} s`
       break
     }
+    if (decisions >= limitRuleOf(state).maxDecisions) {
+      const acts = plan.acts ?? []
+      const tail = acts[acts.length - 1]
+      if (tail) tail.secs = Math.max(5, tail.secs + (blockSecs - covered))
+      covered = blockSecs
+      stopped = 'full'
+      why = `you chose ${limitRuleOf(state).word} thinking, so the last act ran to the end`
+      break
+    }
     if (remaining < 20) {
       // the last sliver of the block is given to the act he is already in
       const acts = plan.acts ?? []
@@ -177,6 +187,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const system = decisionSystem(view, can)
     event(state, 'observe', headOf(observation.text))
     event(state, 'recall', memoryOf(observation.recall))
+
     args.log(`observe: ${observation.text.split('\n').slice(0, 3).join(' / ').slice(0, 300)}`)
 
     const pick = await decide({ system, observation: observation.text + ifNull, can, cannot, view })
@@ -238,7 +249,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
 
     const chosen = pick.chosen
     const offer = can.find((o) => o.name === chosen.action) as Offer
-    let secs = Math.min(60, Math.max(20, Math.round(offer.secs)))
+    // the depth he chose: it is his, and it lasts past this block
+    if (chosen.pace && chosen.pace !== limitRuleOf(state).word) {
+      setThoughtLimit(state, chosen.pace)
+      event(state, 'intention', `he chose ${chosen.pace} thinking from now on`)
+    }
+    const pace = limitRuleOf(state)
+    let secs = Math.min(90, Math.max(20, Math.round(offer.secs + pace.addSecs)))
     if (remaining - secs > 0 && remaining - secs < 20) secs = remaining
     if (secs > remaining) secs = remaining
 
