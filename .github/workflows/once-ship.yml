@@ -35,7 +35,7 @@ jobs:
         run: |
           L=/tmp/log.txt
           : > $L
-          curl -fsS "$U/rest/v1/rivet_signals?select=target,text&kind=eq.ship4&order=target.asc" -H "apikey: $K" -H "Authorization: Bearer $K" -o /tmp/rows.json
+          curl -fsS "$U/rest/v1/rivet_signals?select=target,text&kind=eq.ship5&order=target.asc" -H "apikey: $K" -H "Authorization: Bearer $K" -o /tmp/rows.json
           python3 -c "import json;rows=json.load(open('/tmp/rows.json'));rows.sort(key=lambda r:r['target']);open('/tmp/all.b64','w').write(''.join(r['text'] for r in rows))"
           base64 -d /tmp/all.b64 > /tmp/p.xz && xz -d -c /tmp/p.xz > /tmp/yard.patch
           echo "patch $(wc -c < /tmp/yard.patch)" >>$L
@@ -50,7 +50,7 @@ jobs:
             git fetch origin main >>$L 2>&1
             git reset --mixed FETCH_HEAD >>$L 2>&1
             git add -A
-            git commit -m "mind: his acts go to the page within seconds, not at the end of the run" >>$L 2>&1
+            git commit -m "page: the strip never says an old instruction out loud" >>$L 2>&1
             git push origin HEAD:main >>$L 2>&1 && { echo PUSHED >>$L; break; }
             sleep 5
           done
