@@ -17,8 +17,9 @@ jobs:
       - name: apply the patch
         run: |
           set -e
-          cat patch/00.b64 patch/01.b64 patch/02.b64 patch/03.b64 patch/04.b64 | base64 -d > /tmp/p.gz
+          { cat patch/00.b64 patch/01.b64; head -c 6000 patch/02.b64; cat patch/03.b64 patch/04.b64; } | tr -d '\n\r' | base64 -d > /tmp/p.gz
           gunzip -c /tmp/p.gz > /tmp/p.diff
+          wc -c /tmp/p.diff
           git apply --whitespace=nowarn /tmp/p.diff
           rm -rf patch .github/workflows/once-apply.yml
       - run: npm ci
