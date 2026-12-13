@@ -1,32 +1,33 @@
 /**
  * The tick, or an answer.
  *
- *   tick  : read him -> plan five minutes -> make -> look at the picture ->
- *           judge -> save his state and his soul
+ *   tick  : read him -> run the loop for one five-minute block ->
+ *           look at what he painted -> judge it -> save his state and his soul
  *   reply : the owner wrote something -> one call -> save the answer
  *
- * One cycle has six steps, in this order: mood, goal, make, look, verdict, and
- * the next attempt, which is carried in `soul.next`. The verdict is the only
- * thing that may change his character, his rules, his skills or his memory.
+ * The loop (`scripts/mind/loop.ts`) is the mind: a fresh observation before
+ * every short decision, the world's real answer after it, and the result carried
+ * into the next observation. This file is the worker around it: the lock, the
+ * signals, the critic, the judge, the soul and the save.
  *
  * Run:  npx tsx scripts/tick.ts --mode tick
  *       npx tsx scripts/tick.ts --mode reply --message "morning"
  */
 
-import { readFileSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { CreatureState } from '../shared/types'
 import type { Made } from '../shared/zoo'
-import { THINGS } from '../shared/yard'
-import { driveLine, logLine, pullToward, type Soul } from '../shared/soul'
+import { reflectionDue, logLine, type Soul } from '../shared/soul'
 import { askNvidia } from './mind/model'
-import { pageHtml, readRich, slugOf, systemPrompt, whatISee } from './mind/brief'
-import { applyRest, applyRich } from './mind/step'
+import { applyRest } from './mind/step'
 import { applyReply } from './mind/apply'
 import { cleanReply, replyPrompt } from './mind/prompt'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
+import { claimWorker, runBlock } from './mind/loop'
+import { sameSentence } from './mind/decide'
 import { applySignals, readSignals } from './signals'
 import { mailReady, sendMail } from './mail'
 
@@ -40,6 +41,12 @@ const statePath = resolve(arg('state', process.env.STATE_PATH ?? 'state/creature
 const madePath = resolve(arg('made', process.env.MADE_PATH ?? 'public/made'))
 const logPath = resolve(process.env.RUN_LOG ?? 'state/runs.log')
 const now = new Date(process.env.NOW ? process.env.NOW : Date.now())
+const runId = process.env.GITHUB_RUN_ID ?? `local-${now.getTime()}`
+
+/** Seconds in one block. One clock, one length. */
+const BLOCK_SECS = Number(process.env.BLOCK_SECS ?? 300)
+/** Wall-clock budget for the loop, so the critic and the commit still fit. */
+const BUDGET_MS = Number(process.env.LOOP_BUDGET_MS ?? 150_000)
 
 const read = (): CreatureState => JSON.parse(readFileSync(statePath, 'utf8')) as CreatureState
 const write = (state: CreatureState): void => {
@@ -47,9 +54,7 @@ const write = (state: CreatureState): void => {
   writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`, 'utf8')
 }
 
-const words = (n: number): string => (n === 1 ? 'word' : 'words')
-
-/** One line per cycle, so a restart leaves a trace and the 24 hour test can be counted. */
+/** One line per run, so a restart leaves a trace and the night can be counted. */
 const runLine = (text: string): void => {
   try {
     mkdirSync(dirname(logPath), { recursive: true })
@@ -59,30 +64,51 @@ const runLine = (text: string): void => {
   }
 }
 
-/** What he can see, what he has not painted, his rules and the notes on his pictures. */
-function feed(soul: Soul): string {
-  const painted = new Set(soul.art.painted.map((p) => p.toLowerCase()))
-  const noticed = THINGS.filter((t) => !painted.has(t.name.toLowerCase())).slice(0, 8)
-  soul.art.noticed = noticed.map((t) => t.name)
-  return [
-    `Things in the yard: ${THINGS.map((t) => t.name).join(', ')}.`,
-    noticed.length
-      ? `You have noticed and not painted yet: ${noticed.map((t) => `${t.name} (${t.note})`).join('; ')}.`
-      : 'You have painted everything you know in the yard. Look again, closer.',
-    `Your drawing rules, which you may change: ${soul.art.rules.map((r) => r.text).join(' ')}`,
-    soul.art.notes.length
-      ? `What an older painter said of your last pictures: ${soul.art.notes
-          .slice(-3)
-          .map((n) => `"${n.subject}" works: ${n.works} Weak: ${n.weak} Change next: ${n.next} (${n.verdict})`)
-          .join(' | ')}`
+type StateWithMade = CreatureState & { made?: Made[] }
+
+/** The paintings he made during this block, newest last. */
+const paintingsSince = (state: CreatureState, since: string): Made[] =>
+  (((state as StateWithMade).made ?? []) as Made[]).filter(
+    (m) => m.kind === 'painting' && Date.parse(m.at) >= Date.parse(since),
+  )
+
+/** One paragraph of his own, from the facts of this block, in prose. */
+async function journalWords(state: CreatureState, soul: Soul, results: string[]): Promise<string | null> {
+  const system = [
+    'You are Rivet, a small robot alone in a yard on a small island, writing one entry in your own journal.',
+    'Write in the first person, in your own voice. 40 to 70 words. Plain words. No lists, no headings, no emoji, no status report.',
+    'Use only the facts below. Do not invent a thing you did not do, a place you did not go, or a feeling that is not in the facts.',
+    'Do not repeat your own spoken line word for word. Let it be what you thought about afterwards, not a summary.',
+    'Answer with the entry only, no greeting and no quotation marks.',
+  ].join(' ')
+  const user = [
+    `Day ${state.day}, ${Math.floor(state.hour)}:${String(Math.round((state.hour % 1) * 60)).padStart(2, '0')} in your yard.`,
+    `What you did, in order: ${results.join(' | ') || 'nothing at all'}.`,
+    state.thought ? `What you said out loud: "${state.thought}".` : '',
+    state.intention
+      ? `What you were in the middle of: "${state.intention.title}", step ${state.intention.step} of ${state.intention.of}.`
       : '',
-    `Your skills: ${soul.skills.map((s) => `${s.id} (used ${s.uses}, won ${s.wins}, failed ${s.fails})`).join(', ')}.`,
-    `Drives: ${driveLine(soul.drives)} The spot they point at: ${pullToward(soul.drives)}.`,
-    soul.memory.ongoing ? `You are in the middle of: ${soul.memory.ongoing}` : '',
-    soul.next ? `You meant to try next: ${soul.next}` : '',
+    soul.memory.ongoing ? `What you were already in the middle of before this: ${soul.memory.ongoing}` : '',
+    state.plan?.note ? `How the block ended: ${state.plan.note}` : '',
   ]
     .filter(Boolean)
     .join('\n')
+  const call = await askNvidia(system, user, 'reply')
+  soul.runs.tokensIn += call.tokens?.in ?? 0
+  soul.runs.tokensOut += call.tokens?.out ?? 0
+  if (!call.text) {
+    console.log(`::warning::no journal prose came back (${call.error ?? 'quiet'}). Nothing is written for him.`)
+    return null
+  }
+  const text = call.text
+    .replace(/^["''“]|["'”]$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (text.split(' ').length < 20) {
+    console.log('::warning::the journal prose was too thin to keep. Nothing is written for him.')
+    return null
+  }
+  return text.slice(0, 600)
 }
 
 async function tick(): Promise<void> {
@@ -97,12 +123,6 @@ async function tick(): Promise<void> {
   const state = read()
   const { soul, fresh } = loadSoul()
 
-  // what Corbin did on the page since the last block: read a line, said yes or
-  // no, or asked for something himself. It reaches him in this block's prompt.
-  const signals = await readSignals(state.signalsSeenId ?? 0)
-  const heard = signals.length ? applySignals(state, signals) : []
-  if (signals.length) console.log(`signals from the person: ${signals.length}${heard.length ? ` | ${heard.join(' | ')}` : ''}`)
-
   // the lock: a cycle starts only when the last one has finished
   const last = state.lastTick ? Date.parse(state.lastTick) : 0
   const gap = now.getTime() - last
@@ -113,112 +133,76 @@ async function tick(): Promise<void> {
     return
   }
 
+  // the claim: two workers must never decide at the same time
+  const claim = claimWorker(state, runId, now)
+  if (!claim.ok && !reset) {
+    console.log(`${claim.why}. Skipping this run.`)
+    runLine(`skip: ${claim.why}`)
+    return
+  }
+  state.worker = { run: runId, at: now.toISOString() }
+
+  // what Corbin did on the page since the last block: read a line, said yes or
+  // no, or asked for something himself. It reaches him in the first observation.
+  const signals = await readSignals(state.signalsSeenId ?? 0)
+  const heard = signals.length ? applySignals(state, signals) : []
+  if (signals.length)
+    console.log(`signals from the person: ${signals.length}${heard.length ? ` | ${heard.join(' | ')}` : ''}`)
+
   console.log(
-    `cycle ${soul.runs.cycles + 1}: day ${state.day} ${Math.floor(state.hour)}:${String(
+    `worker ${runId}: day ${state.day} ${Math.floor(state.hour)}:${String(
       Math.round((state.hour % 1) * 60),
     ).padStart(2, '0')}, charge ${Math.round(state.energy * 100)}, at ${state.place}, soul ${fresh ? 'new' : 'kept'}`,
   )
 
-  const ask = `${whatISee(state, now.getTime())}\n\n${feed(soul)}`
-  let call = await askNvidia(systemPrompt(), ask, 'decision')
-  let rich = call.text ? readRich(call.text) : null
-  soul.runs.cycles += 1
-  soul.runs.tokensIn += call.tokens?.in ?? 0
-  soul.runs.tokensOut += call.tokens?.out ?? 0
-  soul.runs.lastModel = call.model
-
-  // a thin or cut-off answer is asked for once more, not thrown away in silence
-  if (!rich) {
-    console.log('the answer was thin or cut short. Asking once more, with the rules again.')
-    call = await askNvidia(
-      systemPrompt(),
-      `${ask}\n\nYour last answer was cut off or too thin to use. Answer again, complete JSON only. Keep the drawing to exactly 8 shapes so it fits, and finish the JSON.`,
-      'decision',
-    )
-    rich = call.text ? readRich(call.text) : null
-    soul.runs.tokensIn += call.tokens?.in ?? 0
-    soul.runs.tokensOut += call.tokens?.out ?? 0
-    if (call.model) soul.runs.lastModel = call.model
+  const checkpoint = (): void => {
+    state.worker = { run: runId, at: new Date().toISOString() }
+    write(state)
+    saveSoul(soul)
   }
 
-  if (!rich) {
-    const why = call.text ? 'the answer was too thin to use' : (call.error ?? 'no words')
-    console.log(`::warning::${why}. The block he is in stays.`)
-    if (call.text) console.log(`answer head: ${call.text.slice(0, 900).replace(/\s+/g, ' ')}`)
+  const out = await runBlock({
+    state,
+    soul,
+    now,
+    madeDir: madePath,
+    blockSecs: BLOCK_SECS,
+    budgetMs: BUDGET_MS,
+    checkpoint,
+    log: (line) => console.log(`  ${line}`),
+  })
+
+  // nothing was decided: his clock still moves, and the file says what happened
+  if (out.decisions === 0) {
+    const why = out.why
     const rested = applyRest(state, now, why)
     write(rested)
     soul.runs.failures += 1
     soul.runs.lastError = why
-    // nothing happened, so the log says nothing happened. No line is invented.
-    logLine(soul, `cycle ${soul.runs.cycles}: nothing happened (${why})`)
+    logLine(soul, `nothing happened (${why})`)
     saveSoul(soul)
-    runLine(`cycle ${soul.runs.cycles} failed: ${why} (${soul.runs.tokensIn + soul.runs.tokensOut} tokens so far)`)
+    runLine(`no decision: ${why}`)
+    console.log(`::warning::${why}. The block is marked with the seconds it really has.`)
     return
   }
 
-  // the proof that not one second of the block is empty
-  const clock = (from: number, secs: number) => {
-    const t = new Date(from + secs * 1000)
-    return `${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')}`
-  }
-  if (rich.acts.length) {
-    const start = now.getTime()
-    let at = 0
-    console.log('block, second by second:')
-    for (const a of rich.acts) {
-      console.log(
-        `  ${String(at).padStart(3)}s-${String(at + a.secs).padStart(3)}s ${clock(start, at)} ${a.at} ${a.anim} ${a.tool ? `[${a.tool}] ` : ''}${a.do} (faces ${a.look})`,
-      )
-      at += a.secs
-    }
-    console.log(`  total ${at}s. task "${rich.task.title}", ${rich.task.minutes} min, step ${rich.task.step} of ${rich.task.of}`)
-  }
-
-  const { state: next, made, page } = applyRich(state, rich, now)
-
-  // a dire need: one email a day at most, and only when he marks it dire
-  if (rich.request?.dire) {
-    const last = state.lastDireMail ? Date.parse(state.lastDireMail) : 0
-    if (now.getTime() - last > 20 * 3_600_000 && mailReady()) {
-      const sent = await sendMail(
-        'Rivet needs something',
-        `${rich.request.text}\n\nWhy: ${rich.think}\n\nDay ${next.day}, ${Math.floor(next.hour)}:00. He asked for this himself on his own page.`,
-      )
-      if (sent.ok) {
-        next.lastDireMail = now.toISOString()
-        const ask = (next.requests ?? []).find((r) => r.text === rich.request?.text)
-        if (ask) ask.note = 'he emailed you about this'
-        console.log(`dire need emailed: ${rich.request.text}`)
-      }
-    } else {
-      console.log('a dire request came, but one email went out in the last day. Not sending another.')
-    }
-  }
-
-  // his page is a real file in the site, so the person can open it
-  if (page) {
-    const slug = slugOf(page.title, now)
-    const file = resolve(madePath, slug, 'index.html')
-    const when = `day ${next.day}, ${Math.floor(next.hour)}:${String(Math.round((next.hour % 1) * 60)).padStart(2, '0')}`
-    mkdirSync(dirname(file), { recursive: true })
-    writeFileSync(file, pageHtml(page.title, page.text, when), 'utf8')
-    const entry = (next as { made?: { id: string; href?: string }[] }).made?.find((m) => m.id === made.id)
-    if (entry) entry.href = `made/${slug}/index.html`
-    console.log(`page written: public/made/${slug}/index.html`)
-  }
+  const next = state
+  const plan = next.plan
+  const results = (next.decisions ?? []).slice(-out.decisions).map((d) => d.result)
 
   // ---- look at the picture -----------------------------------------------
-
   let art: Critique | null = null
   let artError: string | null = null
-  if (made.kind === 'painting' && made.drawing) {
-    const subject = soul.art.noticed[0] ?? ORIGIN()
+  const paintings = paintingsSince(next, plan?.startedAt ?? now.toISOString())
+  const made = paintings[paintings.length - 1]
+  if (made?.drawing) {
     try {
       const png = toPng(made.drawing)
       const pngPath = resolve(madePath, 'png', `${made.id}.png`)
       mkdirSync(dirname(pngPath), { recursive: true })
       writeFileSync(pngPath, png)
       console.log(`picture saved: public/made/png/${made.id}.png (${png.length} bytes)`)
+      const subject = made.subject ?? state.intention?.title ?? 'the yard'
       const seen = await critique(png, made.title, subject, soul.art.rules.map((r) => r.text))
       art = seen.note
       artError = seen.error
@@ -226,7 +210,7 @@ async function tick(): Promise<void> {
       soul.runs.tokensOut += seen.tokens.out
       if (art) {
         console.log(`critic: ${art.verdict}. works "${art.works}" weak "${art.weak}" next "${art.next}"`)
-        const entry = ((next as { made?: Made[] }).made ?? []).find((m) => m.id === made.id)
+        const entry = (next as StateWithMade).made?.find((m) => m.id === made.id)
         if (entry) {
           entry.day = next.day
           entry.subject = art.subject
@@ -240,40 +224,76 @@ async function tick(): Promise<void> {
   }
 
   // ---- the verdict, and the next attempt ---------------------------------
-
   const facts = {
-    goal: rich.title,
-    acts: (next.plan?.acts ?? []).map((a) => ({ at: a.at, do: a.do })),
-    madeKind: made.kind,
-    madeTitle: made.title,
-    subject: art?.subject ?? (made.kind === 'painting' ? 'what he saw in the yard' : ''),
+    goal: plan?.goal ?? 'a block',
+    acts: (plan?.acts ?? []).map((a) => ({ at: a.at, do: a.do })),
+    madeKind: made ? 'painting' : (next.decisions ?? []).some((d) => d.action === 'page') ? 'page' : 'a few acts',
+    madeTitle: made?.title ?? results[results.length - 1] ?? 'nothing finished',
+    subject: art?.subject ?? (made ? (made.subject ?? 'what he saw') : ''),
     art,
     artError,
     hour: next.hour,
     felt: (next.feelings ?? {}) as Record<string, number>,
   }
   const prompt = judgePrompt(soul, facts)
-  const verdictCall = await askNvidia(prompt.system, prompt.user, 'decision')
+  // deep reflection goes to Ultra, and only when enough has happened
+  const deep = reflectionDue(soul)
+  const verdictCall = await askNvidia(prompt.system, prompt.user, deep ? 'big' : 'decision')
   soul.runs.tokensIn += verdictCall.tokens?.in ?? 0
   soul.runs.tokensOut += verdictCall.tokens?.out ?? 0
   const judgement = parseJudgement(verdictCall.text)
 
   if (judgement) {
     applyJudgement(next, soul, judgement, now, art)
-    console.log(`judged: ${judgement.verdict}. ${judgement.look}`)
+    console.log(`judged: ${judgement.verdict} (${deep ? 'ultra' : (verdictCall.model ?? 'a model')}). ${judgement.look}`)
     if (judgement.unhappy) console.log(`unhappy: ${judgement.unhappy}`)
     console.log(`next attempt: ${judgement.next}`)
+    soul.runs.lastError = null
   } else {
-    // no verdict is a failure of this cycle, and it is counted, not filled in
+    // no verdict is a failure of this run, and it is counted, not filled in
     soul.runs.failures += 1
     soul.runs.lastError = verdictCall.error ?? 'no verdict'
-    if (next.plan) next.plan.outcome = 'done'
-    logLine(soul, `cycle ${soul.runs.cycles}: made "${made.title}", no verdict came back`)
-    console.log('::warning::no verdict came back. The picture stands, the judgement does not.')
+    console.log('::warning::no verdict came back. The block stands, the judgement does not.')
   }
 
-  soul.runs.lastError = null
-  soul.runs.lastCycleAt = now.toISOString()
+  // ---- his journal, in prose, once per block -----------------------------
+  if (out.decisions >= 2) {
+    const prose = await journalWords(next, soul, results)
+    if (prose) {
+      const say = next.thought
+      const lastJournal = (next.journal ?? []).slice(-1)[0]
+      const repeat = say ? sameSentence(prose, say) : false
+      if (repeat) console.log('the journal prose repeated his spoken line, so it was not kept.')
+      else if (lastJournal && sameSentence(prose, lastJournal.text))
+        console.log('the journal prose repeated the last entry, so it was not kept.')
+      else {
+        next.journal = [
+          ...(next.journal ?? []),
+          { at: new Date().toISOString(), day: next.day, block: plan?.goal ?? 'a block', text: prose },
+        ].slice(-24)
+        console.log(`journal: ${prose.slice(0, 160)}`)
+      }
+    }
+  }
+
+  // a dire need: one email a day at most, and only when he marks it dire
+  const dire = (next.requests ?? []).filter(
+    (r) => r.dire && (r.answer ?? 'open') === 'open' && Date.parse(r.at) >= Date.parse(plan?.startedAt ?? now.toISOString()),
+  )
+  if (dire.length) {
+    const lastMail = next.lastDireMail ? Date.parse(next.lastDireMail) : 0
+    if (now.getTime() - lastMail > 20 * 3_600_000 && mailReady()) {
+      const ask = dire[dire.length - 1]
+      const sent = await sendMail('Rivet needs something', `${ask.text}\n\nDay ${next.day}, ${Math.floor(next.hour)}:00. He asked for this himself on his own page.`)
+      if (sent.ok) {
+        next.lastDireMail = now.toISOString()
+        ask.note = 'he emailed you about this'
+        console.log(`dire need emailed: ${ask.text}`)
+      }
+    } else {
+      console.log('a dire request came, but one email went out in the last day. Not sending another.')
+    }
+  }
 
   // a short copy of him in the file the page reads, so the observer view is real
   ;(next as unknown as { soul?: unknown }).soul = {
@@ -285,38 +305,25 @@ async function tick(): Promise<void> {
     runs: soul.runs,
     next: soul.next,
   }
+  next.worker = null
+  next.lastTick = new Date().toISOString()
   write(next)
   saveSoul(soul)
 
   // ---- the numbers --------------------------------------------------------
-
-  const plan = next.plan
-  console.log(`model answered: ${call.model ?? 'a model'} (${call.ms} ms)`)
-  console.log(`block now: "${plan?.goal}" (${plan?.outcome}), ${next.plan?.acts?.length ?? 0} acts`)
-  for (const act of plan?.acts ?? []) console.log(`  ${act.secs}s  ${act.at}  "${act.do}"`)
+  console.log(`block: "${plan?.goal}" (${plan?.outcome}), ${out.decisions} decisions, ${out.covered} of ${BLOCK_SECS} seconds`)
+  for (const act of plan?.acts ?? []) console.log(`  ${String(act.secs).padStart(3)}s  ${act.at}  "${act.do}"`)
+  console.log(`stopped because: ${out.why}`)
+  console.log(`model last answered: ${soul.runs.lastModel ?? 'none'} (${soul.runs.tokensIn + soul.runs.tokensOut} tokens so far)`)
   console.log(`think: ${next.thought}`)
-  console.log(
-    made.kind === 'painting'
-      ? `made a painting "${made.title}" with ${made.drawing?.shapes.length ?? 0} shapes`
-      : made.kind === 'page'
-        ? `made a page "${made.title}" with ${(made.text ?? '').split(/\s+/).length} ${words((made.text ?? '').split(/\s+/).length)}`
-        : `wrote a thought "${made.title}": ${made.text}`,
-  )
-  console.log(`made so far: ${((next as { made?: unknown[] }).made ?? []).length}`)
-  console.log(
-    `runs: ${soul.runs.cycles} cycles, ${soul.runs.failures} failures, ${soul.runs.tokensIn + soul.runs.tokensOut} tokens`,
-  )
+  console.log(`made so far: ${((next as StateWithMade).made ?? []).length}`)
+  console.log(`runs: ${soul.runs.cycles} decisions all told, ${soul.runs.failures} failures`)
   console.log(`soul written: ${SOUL_PATH}`)
 
   runLine(
-    `cycle ${soul.runs.cycles}: ${made.kind} "${made.title}" verdict ${judgement?.verdict ?? 'none'}, ` +
+    `block ${plan?.goal}: ${out.decisions} decisions, ${out.covered}s, verdict ${judgement?.verdict ?? 'none'}, ` +
       `${soul.runs.tokensIn + soul.runs.tokensOut} tokens, ${soul.runs.failures} failures`,
   )
-}
-
-/** The thing nearest the easel, when he has painted everything he knows. */
-function ORIGIN(): string {
-  return THINGS[0]?.name ?? 'the yard'
 }
 
 async function reply(): Promise<void> {
