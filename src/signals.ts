@@ -18,6 +18,30 @@ const KEY =
 export type SignalKind = 'board_read' | 'approve' | 'deny' | 'ask' | 'answer'
 
 /** One word from Corbin, on its way to the next block. Never blocks the page. */
+/**
+ * The last live card the mind wrote, or null.
+ *
+ * His file comes from raw.githubusercontent, which serves a cached answer for
+ * minutes. The mind writes the parts that move into this table as it works, so
+ * the page can paint what he is doing within seconds of him doing it. A card
+ * that cannot be read is simply not there: the page then uses his file alone.
+ */
+export async function readLiveCard(): Promise<Record<string, unknown> | null> {
+  try {
+    const res = await fetch(`${URL}/rest/v1/rivet_signals?select=text&kind=eq.live&order=id.desc&limit=1`, {
+      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Accept: 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(8_000),
+    })
+    if (!res.ok) return null
+    const rows = (await res.json()) as { text?: string }[]
+    const text = rows[0]?.text
+    return text ? (JSON.parse(text) as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
+}
+
 export async function sendSignal(kind: SignalKind, target: string, text = ''): Promise<boolean> {
   try {
     const res = await fetch(`${URL}/rest/v1/rivet_signals`, {

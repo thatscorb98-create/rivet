@@ -1,4 +1,5 @@
 import type { CreatureState } from '../shared/types'
+import { readLiveCard } from './signals'
 
 /**
  * The worker line, and the one place his file is read.
@@ -49,6 +50,14 @@ export async function loadLive(): Promise<Live | null> {
     const res = await fetch(url, { cache: 'no-store' })
     if (!res.ok) return null
     const next = (await res.json()) as Live
+    // His file comes from a cache that answers for minutes. The live card is the
+    // same acts, written as they happen, so a strip is seconds behind him.
+    const card = await readLiveCard()
+    if (card && card.at && typeof card.at === 'string') {
+      const cardAt = Date.parse(card.at)
+      const fileAt = next.activityAt ? Date.parse(next.activityAt) : 0
+      if (Number.isFinite(cardAt) && cardAt >= fileAt) Object.assign(next, card)
+    }
     live = next
     return next
   } catch {

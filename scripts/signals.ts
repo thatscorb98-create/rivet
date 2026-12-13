@@ -18,6 +18,51 @@ const KEY =
 
 export type Signal = { id: number; at: string; kind: string; target: string | null; text: string | null }
 
+/**
+ * The live card: the few things the page says about him right now.
+ *
+ * The page reads his file from raw.githubusercontent, and that answer is cached
+ * for minutes, so a strip built from it alone can be five minutes behind a mind
+ * that is working. This card is written to the small table the page already
+ * reads, which is never cached, and it carries only what is painted: what he is
+ * doing, the chat, his question, his last thoughts and his last lines. His file
+ * stays the truth; this is the fresh copy of the parts that move.
+ */
+export async function writeLive(state: CreatureState): Promise<void> {
+  try {
+    const card = {
+      at: new Date().toISOString(),
+      activity: state.activity ?? null,
+      activityAt: state.activityAt ?? null,
+      place: state.place ?? null,
+      hour: state.hour ?? null,
+      day: state.day ?? null,
+      energy: state.energy ?? null,
+      mood: state.mood ?? null,
+      thought: state.thought ?? null,
+      plan: state.plan ?? null,
+      chat: (state.chat ?? []).slice(-12),
+      ask: state.ask ?? null,
+      board: (state.board ?? []).slice(-12),
+      thoughtLog: (state.thoughtLog ?? []).slice(-40),
+      worker: state.worker ?? null,
+    }
+    await fetch(`${URL}/rest/v1/rivet_signals`, {
+      method: 'POST',
+      headers: {
+        apikey: KEY,
+        Authorization: `Bearer ${KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({ kind: 'live', target: '1', text: JSON.stringify(card) }),
+      signal: AbortSignal.timeout(8_000),
+    })
+  } catch {
+    // the page keeps the last card it has, and his file is still the truth
+  }
+}
+
 export async function readSignals(after: number): Promise<Signal[]> {
   try {
     const res = await fetch(

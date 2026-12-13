@@ -29,7 +29,7 @@ import { critique, toPng, type Critique } from './mind/art'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, runBlock } from './mind/loop'
 import { entryFor } from './mind/journal'
-import { applySignals, readSignals, waitingMessage } from './signals'
+import { applySignals, readSignals, waitingMessage, writeLive } from './signals'
 import { buildWishes, closeAsks, growPots, upkeepObsessions } from './mind/wishes'
 import { liveObsessions, readLowDay, setLowDay, thoughtLimitOf } from '../shared/mind'
 import { mailReady, sendMail } from './mail'
@@ -217,6 +217,9 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     if (Date.now() - pushedAt > PUBLISH_EVERY_MS) {
       pushedAt = Date.now()
       publishNow(`act: ${(state.activity ?? '').slice(0, 50)}`)
+      // and the same act goes to the table the page reads without a cache, so
+      // the strip is seconds behind him, not five minutes behind
+      void writeLive(state)
     }
   }
 
