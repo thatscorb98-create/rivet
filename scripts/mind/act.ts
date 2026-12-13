@@ -202,7 +202,7 @@ export function plainBoardLine(text: string): boolean {
  * what is kept.
  */
 const RIDDLE_THOUGHT =
-  /\b(means? more|means? beyond|holds? more|holds? beyond|meaning|is not just|not only|knows|worth|soul|philosophy|shape changes|shapes change|beyond its|holds the sky and|stones remember)\b/i
+  /\b(means? more|means? beyond|holds? more|holds? beyond|holds? what|keeps? what|meaning|is not just|isn'?t just|doesn'?t just|does not just|not only|knows|worth|soul|philosophy|shape changes|shapes change|beyond|absorbs?|transforms?|reflects?|asks?|breathes?|tells? me about|wonder|question|cannot speak|monument|meant|the person asked|thread through|holds the sky and|stones remember)\b/i
 
 /** The words a line leans on when it wants to sound deep instead of plain. */
 const DEEP = /\b(shape|shapes|wait|waits|mean|means|warmth|patience|time|quiet|stillness|truth|deep|light|shadow)\b/i
@@ -215,6 +215,12 @@ export function plainThought(text: string): boolean {
   // "what the beans mean to the pond": a question about meaning in other words
   if (/\bwhat\b[^.]{0,40}\bmeans?\b/i.test(line)) return false
   if (/\bmeans? to\b/i.test(line)) return false
+  // A line that opens with how, what or why is a question with no mark on it
+  if (/^(how|what|why|where|when|who|which)\b/i.test(line)) return false
+  // A line that tells him what to do, or answers the person, is not a thought
+  // about a real thing: it is an instruction or a chat line.
+  if (/^(stand at|stand back|walk to|go to|look at|check the|tend the|water the|writing one|turn a|sit down|okay|ok\b|yes|sure)\b/i.test(line))
+    return false
   // "X, but Y means Z" is the shape of the template, not a line about a thing
   if (/,\s*(and|but)\b[^.]*\bmeans?\b/i.test(line)) return false
   // two abstract things paired with "but" to sound deep: a shape that changes,

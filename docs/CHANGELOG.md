@@ -10,9 +10,13 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
   asks what a thing means ("what the beans mean to the pond"), and any line that
   pairs two abstract things with "but" to sound deep ("the pond is a shape that
   changes, but the seed waits for warmth"). A plain line with a "but" in it is
-  still kept: "I sat at the bench, but the seat was cold". The same widened rule
-  runs over the log he already has at the start of a run, so the lines that got in
-  come out. `scripts/mind/act.ts`, `scripts/tick.ts`.
+  still kept: "I sat at the bench, but the seat was cold". The rule also refuses a
+  line that opens with how, what or why (a question with no mark on it), an
+  instruction to himself ("stand at your monument", "tend the seed pot"), and a
+  chat reply ("Okay, walking to the bench now."). The same widened rule runs over
+  the log he already has at the start of a run, so the lines that got in come out:
+  measured on his live log, 41 lines in, 16 kept. `scripts/mind/act.ts`,
+  `scripts/tick.ts`.
 - `tests` 54 of 54, with the "holds more than", "what ... mean" and deep "but"
   cases added, and a plain "but" line kept.
 
