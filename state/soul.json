@@ -34,19 +34,14 @@
   },
   "interests": [
     {
-      "q": "can I plant the bean without answering the pond question first?",
-      "at": "2026-12-13T09:20:10.196Z",
-      "heat": 0.18
-    },
-    {
       "q": "can i plant the bean without answering the pond question first",
       "at": "2026-12-13T09:50:14.682Z",
-      "heat": 0.36
+      "heat": 0.33
     },
     {
       "q": "why does watering the pot by the door feel like progress but isn't?",
       "at": "2026-12-13T10:15:09.582Z",
-      "heat": 0.51
+      "heat": 0.48
     }
   ],
   "drives": {
@@ -108,8 +103,8 @@
       "id": "plantBean",
       "what": "plantBean",
       "code": "walk to bed kneel plant cover water stop at house door do not turn toward water",
-      "uses": 31,
-      "wins": 7,
+      "uses": 32,
+      "wins": 8,
       "fails": 24,
       "note": ""
     },
@@ -184,7 +179,13 @@
       "walk: You walked to the middle of the yard. Open ground in the middle of the yard.",
       "walk: You walked to the house. The door of your house, and the step in front of it.",
       "look: You looked closely at the flat stone path. Worn flags from the door to the seat.",
-      "plant the bean -> failed: walk straight to the garden bed, kneel, plant the bean, cover it, water it, then stop at the house door without turning toward water"
+      "plant the bean -> failed: walk straight to the garden bed, kneel, plant the bean, cover it, water it, then stop at the house door without turning toward water",
+      "walk: You walked to the writing desk. A writing desk with paper, a pencil and a small lamp.",
+      "look: You looked closely at the writing desk. A lamp, paper, a pen with a worn nib.",
+      "walk: You walked to the house. The door of your house, and the step in front of it.",
+      "walk: You walked to the notice board. A notice board where you pin a line for the person.",
+      "look: You looked closely at the loose stones. Three grey stones, one split by cold.",
+      "board line -> failed: walk straight to the garden bed, kneel, plant the bean, cover it, water it, then stop at the house door without turning toward water"
     ],
     "ongoing": "planting the bean",
     "kept": [
@@ -235,7 +236,7 @@
       }
     ],
     "lastReflectAt": "2026-12-13T10:25:11.601Z",
-    "linesSinceReflect": 0,
+    "linesSinceReflect": 6,
     "lastConsolidateAt": "2026-12-13T10:25:11.601Z"
   },
   "art": {
@@ -370,11 +371,11 @@
     ]
   },
   "runs": {
-    "cycles": 585,
+    "cycles": 590,
     "failures": 5,
-    "tokensIn": 2425894,
-    "tokensOut": 193986,
-    "lastCycleAt": "2026-12-13T10:25:11.601Z",
+    "tokensIn": 2446733,
+    "tokensOut": 195294,
+    "lastCycleAt": "2026-12-13T10:30:19.780Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "failed"
