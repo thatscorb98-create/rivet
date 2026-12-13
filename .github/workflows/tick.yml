@@ -1,8 +1,9 @@
 name: tick
 run-name: tick ${{ github.event_name }}
 
-# Every ten minutes Rivet takes one step, whether or not the phone is open.
-# The page can ask for one more at once by opening an issue titled "tick".
+# Every five minutes Rivet plans the next five minutes and walks through it,
+# whether or not the phone is open. The page can ask for one more at once by
+# opening an issue titled "tick", or cut a block short with the reset input.
 #
 # GitHub's timer is best effort: it can run late and it can drop a run. So the
 # page also asks for a tick by itself when it opens and finds him still, and a
@@ -10,10 +11,15 @@ run-name: tick ${{ github.event_name }}
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron '*/5 * * * *'
   issues:
     types: [opened]
   workflow_dispatch:
+    inputs:
+      reset:
+        description: 'cut the block short and plan a fresh five minutes'
+        required: false
+        type: string
 
 concurrency:
   group: rivet-mind
@@ -44,7 +50,8 @@ jobs:
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           AGENTMAIL_API_KEY: ${{ secrets.AGENTMAIL_API_KEY }}
-        run: npx --yes tsx@4.23.15 scripts/tick.ts --mode tick
+          RESET: ${{ github.event.inputs.reset }}
+        run: npx --yes tsx@4.23.15 scripts/tick.ts --mode tick --reset "${RESET:-}"
 
       - name: save the creature and his feed
         run: |
