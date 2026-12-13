@@ -3,17 +3,17 @@
   "name": "Rivet",
   "born": "2026-12-12T02:00:00.000Z",
   "day": 2,
-  "mood": 0.364,
-  "energy": 0,
+  "mood": 0.34,
+  "energy": 0.2,
   "needs": {
-    "rest": 0.704,
-    "curiosity": 0.899,
+    "rest": 0.209,
+    "curiosity": 0.902,
     "company": 1,
-    "making": 0,
-    "quiet": 0.923
+    "making": 0.003,
+    "quiet": 0.926
   },
   "wearing": "scarf",
-  "activity": "sit under warm light",
+  "activity": "walk down the yard to the bunk room",
   "place": "lamp",
   "spot": {
     "x": -1.85,
@@ -56,11 +56,6 @@
   },
   "finished": [
     {
-      "at": "2026-12-12T12:05:20.638Z",
-      "text": "stood still",
-      "repair": false
-    },
-    {
       "at": "2026-12-12T12:11:38.899Z",
       "text": "worked at the bench on something that half works",
       "repair": false
@@ -94,66 +89,65 @@
       "at": "2026-12-13T02:00:18.148Z",
       "text": "worked at the bench on something that half works",
       "repair": false
+    },
+    {
+      "at": "2026-12-13T02:03:53.260Z",
+      "text": "powered down on the cot",
+      "repair": false
     }
   ],
   "facing": 0.3,
-  "hour": 21,
+  "hour": 21.05,
   "localDate": "2026-12-12",
-  "lastAction": "tinker",
-  "lastResult": "sit under warm light, with empty",
-  "thought": "Let the light warm me while I recharge.",
-  "thoughtAt": "2026-12-13T02:00:18.148Z",
+  "lastAction": "sleep",
+  "lastResult": "walk down the yard to the bunk room, with empty",
+  "thought": "Charge is zero. I'm not forcing tonight.",
+  "thoughtAt": "2026-12-13T02:03:53.260Z",
   "resting": false,
-  "sleeping": false,
-  "lastTick": "2026-12-13T02:00:18.148Z",
-  "ticks": 20,
+  "sleeping": true,
+  "lastTick": "2026-12-13T02:03:53.260Z",
+  "ticks": 21,
   "plan": {
-    "goal": "Restore energy at lamp post",
+    "goal": "power down for the night",
     "steps": [
-      "sit under warm light"
+      "walk down the yard to the bunk room",
+      "settle onto the cot and power down",
+      "watch the dark through the tin roof"
     ],
     "step": 0,
-    "move": "rest_lamp",
-    "startedAt": "2026-12-13T01:56:56.867Z",
-    "endsAt": "2026-12-13T02:01:56.867Z",
+    "move": "sleep",
+    "startedAt": "2026-12-13T02:03:53.260Z",
+    "endsAt": "2026-12-13T02:08:53.260Z",
     "outcome": "running",
-    "after": "see what tools are available tomorrow",
-    "note": "Sit under warm light, energy still low.",
+    "after": "wake with a full battery",
+    "note": "",
     "acts": [
       {
         "at": "lamp",
-        "do": "sit under warm light",
+        "do": "walk down the yard to the bunk room",
         "secs": 120,
+        "tool": "empty"
+      },
+      {
+        "at": "bunk",
+        "do": "settle onto the cot and power down",
+        "secs": 120,
+        "tool": "empty"
+      },
+      {
+        "at": "bunk",
+        "do": "watch the dark through the tin roof",
+        "secs": 60,
         "tool": "empty"
       }
     ]
   },
   "lastReview": {
-    "at": "2026-12-13T01:25:50.016Z",
-    "outcome": "abandoned",
-    "text": "asked for a different five minutes"
+    "at": "2026-12-13T02:03:53.260Z",
+    "outcome": "done",
+    "text": "Restore energy ended, energy still low."
   },
   "memory": [
-    {
-      "at": "2026-12-13T01:31:23.715Z",
-      "kind": "quiet",
-      "text": "the signal was quiet. He carried on with the five minutes he had"
-    },
-    {
-      "at": "2026-12-13T01:34:24.529Z",
-      "kind": "quiet",
-      "text": "the signal was quiet. He carried on with the five minutes he had"
-    },
-    {
-      "at": "2026-12-13T01:38:01.563Z",
-      "kind": "quiet",
-      "text": "the signal was quiet. He carried on with the five minutes he had"
-    },
-    {
-      "at": "2026-12-13T01:41:17.871Z",
-      "kind": "quiet",
-      "text": "the signal was quiet. He carried on with the five minutes he had"
-    },
     {
       "at": "2026-12-13T01:49:14.556Z",
       "kind": "quiet",
@@ -198,6 +192,26 @@
       "at": "2026-12-13T02:00:18.148Z",
       "kind": "act",
       "text": "posted a worry: Energy too low for repairs, need rest first."
+    },
+    {
+      "at": "2026-12-13T02:03:53.260Z",
+      "kind": "act",
+      "text": "powered down on the cot"
+    },
+    {
+      "at": "2026-12-13T02:03:53.260Z",
+      "kind": "plan",
+      "text": "the block \"Restore energy at lamp post\" was done: Restore energy ended, energy still low."
+    },
+    {
+      "at": "2026-12-13T02:03:53.260Z",
+      "kind": "plan",
+      "text": "started a block: \"power down for the night\", first walk down the yard to the bunk room"
+    },
+    {
+      "at": "2026-12-13T02:03:53.260Z",
+      "kind": "act",
+      "text": "posted a thought: Charge is zero. I'm not forcing tonight."
     }
   ],
   "letters": [
@@ -278,6 +292,12 @@
       "day": 2,
       "block": "Restore energy at lamp post",
       "text": "Energy is at 5, need to restore before continuing."
+    },
+    {
+      "at": "2026-12-13T02:03:53.260Z",
+      "day": 2,
+      "block": "power down for the night",
+      "text": "Charge is zero and the light has gone; rest beats forcing it."
     }
   ],
   "mail": [],
@@ -300,21 +320,32 @@
       "day": 2,
       "kind": "worry",
       "text": "Energy too low for repairs, need rest first."
+    },
+    {
+      "at": "2026-12-13T02:03:53.260Z",
+      "day": 2,
+      "kind": "thought",
+      "text": "Charge is zero. I'm not forcing tonight."
     }
   ],
   "places": {
     "lamp": {
-      "lastAt": "2026-12-13T02:00:18.148Z",
-      "lastText": "sit under warm light",
+      "lastAt": "2026-12-13T02:03:53.260Z",
+      "lastText": "walk down the yard to the bunk room",
+      "count": 3
+    },
+    "bunk": {
+      "lastAt": "2026-12-13T02:03:53.260Z",
+      "lastText": "watch the dark through the tin roof",
       "count": 2
     }
   },
   "feelings": {
-    "fullness": 0.611,
-    "energy": 0,
-    "wonder": 0.542,
-    "joy": 0.632,
-    "calm": 0.135
+    "fullness": 0.667,
+    "energy": 0.2,
+    "wonder": 0.54,
+    "joy": 0.627,
+    "calm": 0.25
   },
   "frustration": 1,
   "project": {
@@ -360,7 +391,7 @@
   },
   "world": {
     "weather": "clear",
-    "light": 0.22,
+    "light": 0.217,
     "raised": [],
     "plants": [],
     "builds": [],
