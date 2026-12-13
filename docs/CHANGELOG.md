@@ -15,7 +15,8 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
   `scripts/mind/act.ts` (`paintedWordsOf`).
 - `the line already in his log` The same pass that cleans the log at the start of a
   run now rewrites a paint line written in the old form, in place, with no model
-  call: `I painted "in the yard a fence": , 16 shapes...` becomes `I painted in the
+  call, and the rewrite is saved even when no line is struck (the first pass kept
+every line, so it wrote nothing): `I painted "in the yard a fence": , 16 shapes...` becomes `I painted in the
   yard a fence: 16 shapes...`. `scripts/mind/act.ts` (`fixPaintLine`),
   `scripts/tick.ts`.
 - `tests` 56 of 56: an empty title names the real thing with no empty quote and no

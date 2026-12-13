@@ -221,6 +221,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   const thoughts = state.thoughtLog ?? []
   if (thoughts.length) {
     const kept: typeof thoughts = []
+    let changed = false
     for (const t of thoughts) {
       // a paint line that was written with an empty quote is put right here, in
       // place, with no model call: the real thing he painted and the counts stay
@@ -228,9 +229,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       const line = fixed.trim()
       if (!plainThought(line)) continue
       if (kept.slice(-24).some((k) => sameThing(k.text ?? '', line))) continue
-      kept.push(fixed === (t.text ?? '') ? t : { ...t, text: fixed })
+      const was = t.text ?? ''
+      if (fixed !== was) changed = true
+      kept.push(fixed !== was ? { ...t, text: fixed } : t)
     }
-    if (kept.length !== thoughts.length) {
+    if (kept.length !== thoughts.length || changed) {
       console.log(`thoughts: ${thoughts.length - kept.length} riddle or repeat lines struck, ${kept.length} left`)
       state.thoughtLog = kept
       write(state)
