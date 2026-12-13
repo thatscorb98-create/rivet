@@ -278,6 +278,9 @@ export const run = (): void => {
     if (long !== 'quiet and stubborn about small things') return `the long trait reads "${long}"`
     if (wholeClause('still circling the yard when the pond question pulls') !== 'still circling the yard when the pond question pulls')
       return 'a whole clause was changed'
+    const longer = wholeClause('circles yard instead of approaching house door when pond question pulls, never reaching the garden bed')
+    if (longer !== 'circles yard instead of approaching house door when pond question pulls')
+      return `a clause longer than the limit was cut: "${longer}"`
     const soul = defaultSoul()
     soul.identity.traits = ['circles yard locations when pond question pulls, never']
     tidyIdentity(soul)

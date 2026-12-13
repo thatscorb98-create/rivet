@@ -3,6 +3,14 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-13 (a long trait is kept whole)
+
+- `mind: a trait with no comma inside the length is kept whole` (472c684) The
+  cut still ended on a hanging word when the first clause was longer than sixty
+  characters: "circles yard instead of approaching house door when pond" stopped
+  on "pond". A clause longer than the length is now kept whole instead of cut,
+  so it reads to its end. Check 39 covers it. `shared/words.ts`.
+
 ## 2026-12-13 (whole titles, whole clauses)
 
 - `art: a title is a whole idea` (72615d8) A cut of four words left his page

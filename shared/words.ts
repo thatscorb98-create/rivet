@@ -218,11 +218,14 @@ export function wholeClause(value: unknown, max = 60): string {
   let kept = ''
   for (const piece of pieces) {
     const trial = kept ? `${kept} ${piece.trim()}` : piece.trim()
-    if (bareLen(trial) > max) break
+    // a later clause that would push the line past the length is left out
+    if (kept && bareLen(trial) > max) break
     kept = trial
+    // the first clause is longer than the length: it is kept whole, because a
+    // cut inside it would leave the clause hanging
+    if (bareLen(kept) > max) break
   }
-  // no clause fits whole: the first one is cut at a word, never inside one
-  let out = (kept ? kept.replace(/[,.;:]+$/, '') : shortLine(pieces[0].trim(), max)).trim()
+  const out = kept.replace(/[,.;:]+$/, '').trim()
   const words = out.split(' ').filter(Boolean)
   while (words.length > 1 && HANGING.has(bare(words[words.length - 1]))) words.pop()
   return words.join(' ').replace(/[\s,.;:·|-]+$/, '')
