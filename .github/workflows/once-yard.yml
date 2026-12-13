@@ -1,26 +1,17 @@
 name: once-yard
 
-# One shot: collect a patch in parts, then apply it, check it and keep it.
-# part=a|b|c|d writes yard-<part>.b64. part=APPLY joins them and applies.
+# One shot: fetch a patch, check it, apply it, test it, keep it.
 
 on:
   workflow_dispatch:
     inputs:
-      part:
-        description: 'a, b, c, d or APPLY'
+      url:
+        description: 'where the xz+base64 patch lives'
         required: true
-      chunk:
-        description: 'the base64 text for this part'
-        required: false
-        default: ''
       message:
-        description: 'the commit message for APPLY'
+        description: 'the commit message'
         required: false
         default: 'yard: he walks the whole yard, a lap, and does what he is asked'
-
-concurrency:
-  group: once-yard
-  cancel-in-progress: false
 
 jobs:
   run:
@@ -33,61 +24,29 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-
-      - name: keep one part
-        if: inputs.part != 'APPLY'
+      - name: fetch and unpack
         env:
-          PART: ${{ inputs.part }}
-          CHUNK: ${{ inputs.chunk }}
+          URL: ${{ inputs.url }}
         run: |
           set -euo pipefail
-          printf '%s' "$CHUNK" > "yard-$PART.b64"
-          wc -c "yard-$PART.b64"
-          git config user.name rivet
-          git config user.email rivet@users.noreply.github.com
-          git add "yard-$PART.b64"
-          git commit -m "ci: patch part $PART"
-          for i in 1 2 3 4 5; do
-            git pull --rebase --autostash origin main && git push && break
-            sleep 5
-          done
-
-      - name: join the parts
-        if: inputs.part == 'APPLY'
-        run: |
-          set -euo pipefail
-          cat yard-a.b64 yard-b.b64 yard-c.b64 yard-d.b64 | tr -d '\n' > /tmp/p.b64
+          curl -fsSL "$URL" -o /tmp/p.b64
           wc -c /tmp/p.b64
-          sha256sum /tmp/p.b64
+          echo 'ba311a62c41a4ef834d105ef9399bddc6c0a297e7ea396b4883a0334dc369ac1  /tmp/p.b64' | sha256sum -c -
           base64 -d /tmp/p.b64 > /tmp/p.xz
           xz -d -c /tmp/p.xz > /tmp/yard.patch
           wc -l /tmp/yard.patch
-
-      - name: apply it
-        if: inputs.part == 'APPLY'
+      - name: apply
         run: git apply --whitespace=nowarn --verbose /tmp/yard.patch
-
-      - name: install
-        if: inputs.part == 'APPLY'
-        run: npm ci
-
-      - name: typecheck
-        if: inputs.part == 'APPLY'
-        run: npx tsc --noEmit
-
-      - name: tests
-        if: inputs.part == 'APPLY'
-        run: npm test
-
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
       - name: commit and push
-        if: inputs.part == 'APPLY'
         env:
           MESSAGE: ${{ inputs.message }}
         run: |
           set -euo pipefail
           git config user.name rivet
           git config user.email rivet@users.noreply.github.com
-          git rm -q yard-a.b64 yard-b.b64 yard-c.b64 yard-d.b64
           git add -A shared scripts src public docs
           git commit -m "$MESSAGE"
           for i in 1 2 3 4 5; do
