@@ -195,7 +195,7 @@ export async function critique(
       },
     ],
     temperature: 0.6,
-    max_tokens: 900,
+    max_tokens: 1600,
     stream: false,
   }
 
@@ -222,7 +222,7 @@ export async function critique(
     console.log(
       `tokens: ${MODEL_VISION} in ${tokens.in}, out ${tokens.out}, total ${Number(
         data.usage?.total_tokens ?? tokens.in + tokens.out,
-      )}, room 900, finish ${data.choices?.[0]?.finish_reason ?? '?'}`,
+      )}, room 1600, finish ${data.choices?.[0]?.finish_reason ?? '?'}`,
     )
     const text = data.choices?.[0]?.message?.content ?? ''
     const json = takeJson(text)
