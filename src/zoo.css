@@ -362,3 +362,27 @@ body {
   white-space: nowrap;
   margin-left: auto;
 }
+
+/* ---- the observer view ---- */
+.observe { border-top: 1px solid rgba(255,255,255,0.08); padding-top: 0.9rem; margin-top: 1rem; }
+.observe dl { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.35rem 0.6rem; margin: 0.5rem 0 0.7rem; }
+.observe dt { color: #8fa3ab; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.observe dd { margin: 0; color: #f2ece0; font-size: 0.9rem; overflow-wrap: anywhere; }
+.observe .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+.observe .mini { color: #8fa3ab; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.observe ul.tight { list-style: none; margin: 0.3rem 0 0; padding: 0; }
+.observe ul.tight li { font-size: 0.82rem; color: #ddd6c8; padding: 0.2rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.observe .next, .observe .runs { font-size: 0.82rem; color: #ddd6c8; margin: 0.7rem 0 0; overflow-wrap: anywhere; }
+.observe .runs { color: #8fa3ab; font-variant-numeric: tabular-nums; }
+@media (max-width: 430px) { .observe dl { grid-template-columns: 1fr; } .observe .cols { grid-template-columns: 1fr; } }
+/* ---- one painting, full screen ---- */
+#picWrap { position: fixed; inset: 0; display: none; flex-direction: column; gap: 0.4rem; padding: 1rem; background: #0a0e11; overflow: auto; z-index: 40; }
+#picWrap.open { display: flex; }
+body.showing .stage, body.showing .panel { visibility: hidden; }
+#picBack { align-self: flex-start; background: #22303a; color: #f2ece0; border: 0; border-radius: 999px; padding: 0.5rem 1.1rem; font: inherit; }
+#picCanvas { width: 100%; height: auto; border-radius: 8px; background: #141c22; }
+#picTitle { margin: 0.2rem 0 0; font-size: 1.1rem; color: #f6efe0; }
+.picday { margin: 0; color: #8fa3ab; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.picnote { margin: 0.4rem 0 1rem; color: #ddd6c8; font-size: 0.9rem; line-height: 1.45; }
+#made li.painting { cursor: pointer; display: grid; grid-template-columns: 96px 1fr; gap: 0.5rem; align-items: center; }
+#made canvas.thumb { width: 96px; height: 72px; border-radius: 6px; background: #141c22; }
