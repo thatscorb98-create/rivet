@@ -49,6 +49,7 @@ jobs:
       - name: observe, decide, act
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LOOP_BUDGET_MS: 3000000
           RUN_INFO: /tmp/blocks
           AGENTMAIL_API_KEY: ${{ secrets.AGENTMAIL_API_KEY }}
