@@ -13,7 +13,7 @@ export const MODEL = process.env.NVIDIA_MODEL ?? 'nvidia/nemotron-3.5-bolt-e4b'
 /** The strong one. Used once a day, for the plan he sets for the day. */
 export const BIG_MODEL = process.env.NVIDIA_BIG_MODEL ?? 'nvidia/nemotron-3-ultra-550b-a55b'
 /** The model to try when the first one answers with no words */
-export const SPARE_MODEL = process.env.NVIDIA_SPARE_MODEL ?? 'moonshotai/kimi-k3.1-pro'
+export const SPARE_MODEL = process.env.NVIDIA_SPARE_MODEL ?? 'meta/llama-3.3-70b-instruct'
 
 export const ENDPOINT =
   process.env.NVIDIA_API_URL ?? 'https://integrate.api.nvidia.com/v1/chat/completions'
@@ -166,10 +166,10 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
   }
 
   // if every named model refuses, more are tried, but only instruction-tuned
-  // chat models: the listing also offers code, vision and lab models that cannot
-  // answer a decision at all, and a few that this account cannot reach.
+  // chat models: the listing also offers code, vision, translation and lab
+  // models that cannot answer a decision at all.
   const BAD =
-    /gemma|minimax|starcoder|gliner|embed|rerank|vision|ocr|whisper|parakeet|canary|deplot|kosmos|fuyu|esm2|molmim|diffdock|nvclip|neva|sana|nemoretriever|cosmos/i
+    /gemma|minimax|starcoder|gliner|embed|rerank|vision|ocr|whisper|parakeet|canary|riva|translate|guard|safety|pii|classif|deplot|kosmos|fuyu|esm2|molmim|diffdock|nvclip|neva|sana|nemoretriever|cosmos/i
   const PREF = [
     /llama-3\.3-70b/i,
     /llama-4|llama-3\.1-405b/i,
