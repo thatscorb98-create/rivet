@@ -217,6 +217,11 @@ export function isWorkPlace(place: string): boolean {
 export function goalAction(title: string): string | null {
   const t = (title ?? '').toLowerCase()
   if (!t.trim()) return null
+  // his own body lines are moves, not goals. "I walked to the writing desk" and
+  // "I stood still at the house and turned the flat stone over" were both stored
+  // as goals and then refused by the goal check: they name a move, so they read
+  // as one here and are never taken up as a goal.
+  if (/^(i\s+)?(walked|walking|stepped|stepping|stood|standing|sat|sitting|looked|looking)\b/.test(t)) return 'walk'
   if (/\b(plant|sow|seed)\b/.test(t)) return 'plant'
   if (/\bwater(ing)?\b/.test(t)) return 'water'
   if (/\b(pot|pots|bean|beans|soil)\b/.test(t)) return 'pots'
@@ -244,6 +249,10 @@ export function goalAction(title: string): string | null {
 export function goalIsReal(title: string, canActions: string[], state: CreatureState): { ok: boolean; why: string } {
   const action = goalAction(title)
   if (!action) return { ok: false, why: 'the goal names no real thing he can do' }
+  // a move is not a goal. Corbin saw his own walk stored as the next goal and
+  // then refused by this very check: a walk needs a real thing at the end of it.
+  if (action === 'walk' || action === 'sit' || action === 'look' || action === 'stand')
+    return { ok: false, why: 'a move is not a goal: it needs a real thing to do at the end of it' }
   if (action === 'plant') {
     const pot = wishesOf(state)
       .map((w) => (buildOf(w.build)?.key === 'pot' ? w.pot : null))

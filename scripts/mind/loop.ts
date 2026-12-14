@@ -204,6 +204,28 @@ const PLAIN_MOVES = new Set<ActionName>([
 ])
 
 /**
+ * The acts that need no word from the model and can be done where he stands.
+ *
+ * A quiet day is made of these, so they are the block's last resort: a block may
+ * never end because his own last five acts were quiet ones.
+ */
+const STILL_ACTS = new Set<ActionName>(['stand', 'ponder', 'wonder', 'sit', 'roost', 'sky', 'look', 'examine'])
+
+/**
+ * A goal title from his own words, or '' when the words name only a move.
+ *
+ * "walking to the easel" is a body line, not a goal. Corbin saw it stored as the
+ * next goal and then refused by the goal check on the next block, so a move is
+ * never stored as a goal, and a goal is only ever a real act.
+ */
+export function goalTitleOf(text: string): string {
+  const action = goalAction(text)
+  if (!action) return ''
+  if (action === 'walk' || action === 'sit' || action === 'look' || action === 'stand') return ''
+  return shortTitle(text)
+}
+
+/**
  * The next thing to do, chosen from the world only: no model, no invented words.
  *
  * The order is the world's own: the person's waiting request first, then a thing
@@ -489,7 +511,22 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // A visit to a work place narrows the offers to the work there, and none of
     // that work can be said without a word. The yard's pool then falls back to
     // every place he can walk to, so the block is never a block of nothing.
-    const localPool = yardList.length ? yardList : noAsk.length ? noAsk : allCan.filter((o) => o.name === 'walk')
+    let localPool = yardList.length ? yardList : noAsk.length ? noAsk : allCan.filter((o) => o.name === 'walk')
+    if (!localPool.length) {
+      // The history window above refuses an act he has just done, and a block of
+      // stand, ponder and wonder fills that window with exactly the acts a quiet
+      // day is made of. Corbin saw the yard report "nothing to do" straight after
+      // such a block. A still act is always possible where he stands, so the pool
+      // falls back to one: the yard is quiet, not empty.
+      localPool = offered.can.filter((o) => STILL_ACTS.has(o.name) && !o.needsParam)
+      // the one he did last goes to the back, so the next block is not the same
+      // single act again while another is free
+      if (localPool.length > 1) {
+        const last = history[history.length - 1]?.action
+        const other = localPool.filter((o) => o.name !== last)
+        if (other.length) localPool = other
+      }
+    }
     if (!localPool.length) {
       stopped = 'nowhere'
       why = 'the yard has nothing to do here that does not need a word from the model'
@@ -862,9 +899,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
 
     // the intention: kept, moved on, or dropped for something else
     if (!intention || chosen.intention === 'change') {
-      const title = chosen.task?.title || shortTitle(chosen.next || chosen.say)
-      intention = { title, step: chosen.task?.step ?? 1, of: chosen.task?.of ?? 1, at: result.timestamp }
-      event(state, 'intention', `he took up: "${title}", step ${intention.step} of ${intention.of}`)
+      // a goal is only ever a real act: a move is not stored as one
+      const title = goalTitleOf(chosen.task?.title ?? '') || goalTitleOf(chosen.next || chosen.say)
+      if (title) {
+        const took: Intention = { title, step: chosen.task?.step ?? 1, of: chosen.task?.of ?? 1, at: result.timestamp }
+        intention = took
+        event(state, 'intention', `he took up: "${title}", step ${took.step} of ${took.of}`)
+      }
     } else if (chosen.task && chosen.task.title.toLowerCase() === intention.title.toLowerCase()) {
       intention = {
         ...intention,
@@ -872,13 +913,17 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         of: Math.max(intention.of, chosen.task.of),
       }
     }
-    state.intention = intention
-    plan.goal = intention.title
-    plan.task = {
-      title: intention.title,
-      minutes: Math.max(1, Math.round(blockSecs / 60)),
-      step: intention.step,
-      of: intention.of,
+    // no goal is better than a goal he cannot do: a block with no intention is
+    // free, and a goal that names only a move is refused at the next block anyway
+    if (intention) {
+      state.intention = intention
+      plan.goal = intention.title
+      plan.task = {
+        title: intention.title,
+        minutes: Math.max(1, Math.round(blockSecs / 60)),
+        step: intention.step,
+        of: intention.of,
+      }
     }
 
     // every act carries the place it really happened in, so the record can be
@@ -961,20 +1006,21 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     why = 'the block was filled'
   }
 
-  // No block is a block of nothing. If nothing could be chosen, he still walks
-  // somewhere real, and the strip says where he went.
+  // No block is a block of nothing. If nothing could be done at all, he stands
+  // where he is and says so. Corbin read "walked to the easel, so the block is
+  // not nothing" as a walk that covered for an empty yard: a walk with no reason
+  // is not what fills a block, and a still block is the honest answer.
   if (!(plan.acts ?? []).length) {
     const at2 = new Date(Date.parse(plan.startedAt) + 30_000)
-    const to = YARD_PLACES.find((p) => p.key !== state.place)?.key ?? 'middle'
-    const r = perform({ state, soul, action: 'walk', params: { to }, now: at2, madeDir: args.madeDir, secs: 30, yard: args.yard })
+    const r = perform({ state, soul, action: 'ponder', params: {}, now: at2, madeDir: args.madeDir, secs: 30, yard: args.yard })
     last = r
-    const only = blockActOf('walk', { to }, state.place, `walking to ${yardPlaceOf(to).name}`, 30)
+    const only = blockActOf('ponder', {}, state.place, 'standing and thinking', 30)
     plan.acts = [{ ...only, ...timedOf(only, new Date(plan.startedAt)) }]
-    state.activity = `walking to ${yardPlaceOf(to).name}`
+    state.activity = r.success ? 'standing and thinking' : 'standing still'
     state.activityAt = r.timestamp
     covered = Math.max(covered, 30)
     decisions += 1
-    event(state, 'act', `walked to ${yardPlaceOf(to).name}, so the block is not nothing`)
+    event(state, 'act', r.success ? `stood and thought, so the block is not nothing` : 'stood still, so the block is not nothing')
   }
 
   // close the block on what really happened
@@ -1002,7 +1048,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   plan.note = `${summary}. It stopped because ${why}.${goalLine}`
   if (goalNow && !goalDone) {
     const real = (state.activity || '').replace(/\s+/g, ' ').trim()
-    const next = real && real.toLowerCase() !== goalText.toLowerCase() ? shortTitle(real) : ''
+    // only a real act becomes the next goal. His own walk is not a goal: a walk
+    // with no reason is how a block covered for an empty yard.
+    const next = real && real.toLowerCase() !== goalText.toLowerCase() ? goalTitleOf(real) : ''
     intention = next ? { title: next, step: 1, of: 1, at: new Date().toISOString() } : null
     state.intention = intention
     event(

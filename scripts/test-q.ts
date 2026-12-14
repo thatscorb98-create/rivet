@@ -13,18 +13,32 @@
  * where his numbers came from a timer and every place was a walk away.
  */
 
-import { readFileSync } from 'node:fs'
-import { blank, check } from './testkit'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { blank, check, modeFile } from './testkit'
 import { defaultSoul } from '../shared/soul'
 import { perform } from './mind/act'
 import { offersOf } from './mind/manifest'
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
 import { repeatedWonder, thoughtful } from './mind/pondering'
+import { goalTitleOf, runBlock } from './mind/loop'
+import { goalIsReal } from './mind/rhythm'
+import type { DecisionRecord } from '../shared/types'
 import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
 
-export const run = (): void => {}
+/**
+ * Check 134: a block that opens after a still day still has a real act in it.
+ * Check 135: a walk with no reason is never what fills an empty block.
+ * Check 136: his own walk is never stored as the next goal.
+ * Check 137: a move is not a goal, and a real goal is still a goal.
+ *
+ * Corbin read the live log at 13:19:40: the yard reported "nothing to do here
+ * that does not need a word from the model" one second after a block that had
+ * run a stand and a wonder, then covered for it with a walk to the easel, then
+ * stored that walk as the next goal and refused it. Each check below is one of
+ * those three.
+ */
 
 const soul = defaultSoul()
 const at = new Date('2026-12-14T12:00:00.000Z')
@@ -185,5 +199,92 @@ check(133, 'a tap on a thing opens nothing: no card, no popup, no tooltip', () =
   // the camera still handles the finger, so a drag still looks around
   const cam = readFileSync('src/camera.ts', 'utf8')
   if (!cam.includes("addEventListener('pointerdown'")) return 'the camera no longer takes a drag'
+  return null
+})
+
+/** A block that opens after a day of still acts: what the live log showed. */
+const quietBlock = async (): Promise<{ state: CreatureState; decisions: number }> => {
+  const s = blank()
+  s.place = 'house'
+  const quiet = ['stand', 'ponder', 'wonder', 'sky', 'roost']
+  s.decisions = quiet.map((action, i) => {
+    const at2 = new Date(at.getTime() - (quiet.length - i) * 60_000).toISOString()
+    return {
+      at: at2,
+      startedAt: at2,
+      endedAt: at2,
+      changes: { place: 'house' },
+      params: {},
+      consider: '',
+      notice: '',
+      interest: '',
+      action,
+      doing: action,
+      because: '',
+      say: '',
+      think: '',
+      next: '',
+      ok: true,
+      result: 'done',
+      secs: 60,
+      model: null,
+    } as unknown as DecisionRecord
+  })
+  writeFileSync(modeFile, 'quiet')
+  await runBlock({
+    state: s,
+    soul,
+    now: at,
+    madeDir: made,
+    blockSecs: 300,
+    budgetMs: 25_000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+  writeFileSync(modeFile, 'normal')
+  const took = (s.decisions ?? []).length - quiet.length
+  return { state: s, decisions: took }
+}
+
+export const run = async (): Promise<void> => {}
+
+const still = await quietBlock()
+const events = still.state.events ?? []
+
+check(134, 'a block after a still day still has a real act in it', () => {
+  const empty = events.filter((e) => /nothing to do here that does not need a word/.test(e.text))
+  if (empty.length) return `the yard still said it had nothing to do: ${empty[0].text}`
+  if (still.decisions < 2) return `the block took ${still.decisions} act(s) after five still acts`
+  const made1 = (still.state.decisions ?? []).slice(-still.decisions)
+  const silent = made1.find((d) => !d.result)
+  if (silent) return `"${silent.action}" was taken with no answer from the world`
+  return null
+})
+
+check(135, 'a walk with no reason never fills an empty block', () => {
+  const filler = events.filter((e) => /so the block is not nothing/.test(e.text))
+  if (filler.some((e) => /walk/i.test(e.text))) return 'a walk still covers for an empty block'
+  const acts = still.state.plan?.acts ?? []
+  if (acts.length && acts.every((a) => /walk/i.test(a.do))) return 'the block closed on walks only'
+  return null
+})
+
+check(136, 'his own walk is never stored as the next goal', () => {
+  const goal = still.state.intention?.title ?? ''
+  if (goal) {
+    const real = goalIsReal(goal, [], still.state)
+    if (!real.ok) return `the next goal cannot be done: "${goal}" (${real.why})`
+  }
+  if (goalTitleOf('walking to the easel') !== '') return 'a walk to the easel is still stored as a goal'
+  if (goalTitleOf('I walked to the writing desk') !== '') return 'his own walk line is still stored as a goal'
+  return null
+})
+
+check(137, 'a move is not a goal, and a real goal still is', () => {
+  const move = goalIsReal('walking to the easel', [], blank())
+  if (move.ok) return 'a goal that names only a walk was accepted'
+  if (!move.why) return 'the refused goal has no reason'
+  if (!goalTitleOf('paint the pond')) return 'a real painting goal was dropped'
+  if (!goalIsReal('paint the pond', [], blank()).ok) return 'a real painting goal was refused'
   return null
 })

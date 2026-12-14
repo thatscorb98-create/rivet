@@ -3,6 +3,30 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (a quiet day is not an empty yard)
+
+- `mind: a still act is always on offer` `scripts/mind/loop.ts`: the block's pool
+  of acts that need no word from the model fell back to a walk, and when the
+  history window had refused every walk there was nothing left, so the yard
+  reported "nothing to do here that does not need a word from the model" right
+  after a block that ran a stand and a wonder. The pool now falls back to the
+  still acts (`stand`, `ponder`, `wonder`, `sit`, `roost`, `sky`, `look`,
+  `examine`), least recently done first. A quiet day can never empty the yard.
+- `mind: a walk never fills an empty block` the block's last resort was a walk to
+  another place "so the block is not nothing". Corbin read that as a walk that
+  covered for an empty yard. If no act can be taken at all, he stands and thinks
+  where he is and the note says so.
+- `mind: a walk is never a goal` `scripts/mind/rhythm.ts` and `loop.ts`: a goal
+  that named only a move was stored and then refused by the goal check on the next
+  block (`the goal "walking to the easel" cannot be done`). A move is now refused
+  as a goal when it is read, never stored when his own line names one, and his own
+  body lines ("I walked to the writing desk", "I stood still ... and turned") read
+  as moves. When no real goal is left he starts the block free, with no goal.
+- `checks` 134 to 137: a block after five still acts still takes acts and never
+  reports an empty yard, a walk never fills an empty block, his own walk is never
+  stored as the next goal, and a move is refused as a goal while a real one holds.
+  136 of 136 checks.
+
 ## 2026-12-14 (no tap info, and feeling drives the choice)
 
 - `page: a tap opens nothing` Corbin's words: "I can tap one of the plants it

@@ -3,6 +3,15 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 13:30 UTC 14 Dec (a quiet day is not an empty yard)
+
+A block could report "the yard has nothing to do here that does not need a word
+from the model" one second after it ran a stand and a wonder, then cover for it
+with a walk, then store that walk as the next goal and refuse it. All three are
+fixed at their cause in `scripts/mind/loop.ts` and `scripts/mind/rhythm.ts`: the
+no-word pool falls back to the still acts, a walk never fills a block, and a move
+is never a goal. 136 of 136 checks.
+
 ## Since 13:05 UTC 14 Dec (no tap info, and feeling drives the choice)
 
 A tap on the yard opens nothing now: the card, its markup and its styles are gone,
