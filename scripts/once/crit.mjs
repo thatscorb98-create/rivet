@@ -5,8 +5,9 @@ import { gunzipSync } from 'node:zlib'
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'ship67'
-const MSG = 'intent: a line that says water is never a walk'
+const KIND = process.env.KIND || 'ship68'
+const MSG =
+  'the five fixes: a real age, one pot, a title that names the paper, a reader that reads it, a note that changes the next picture, and a statue in his own words'
 
 /** One line of the run, kept in the table so a failed ship can be read back. */
 const say = async (text) => {
