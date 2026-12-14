@@ -14,7 +14,7 @@
  *       npx tsx scripts/tick.ts --mode reply --message "morning"
  */
 
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import type { CreatureState } from '../shared/types'
@@ -37,6 +37,7 @@ import { lineReply, takeLines, workOf } from './mind/work'
 import { liveObsessions, readLowDay, setLowDay, thoughtLimitOf } from '../shared/mind'
 import { mailReady, sendMail } from './mail'
 import { readYardFile, saveYardFile } from './mind/yard-file'
+import { runTiming } from './mind/timing'
 
 const arg = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(`--${name}`)
@@ -653,7 +654,7 @@ const fail = (e: unknown): string => {
 
 function publishNow(why: string): void {
   try {
-    execFileSync('git', ['add', 'state/creature.json', 'state/soul.json', 'state/yard.json'], { stdio: 'ignore' })
+    execFileSync('git', ['add', '-A', 'state'], { stdio: 'ignore' })
     // the runner has no git identity of its own inside the block, and a commit
     // without one fails quietly: that is what kept his acts off the page
     try {
@@ -773,6 +774,22 @@ function listenForPerson(): void {
 }
 
 async function runMany(): Promise<void> {
+  // One measurement of the line path, before and after the fast answer, when a
+  // request file is present. It is removed at once, so it runs once and never
+  // again, and the numbers land in `state/timing.json`.
+  try {
+    if (existsSync('state/timing-request.json')) {
+      const before = read()
+      const result = await runTiming(before, loadSoul().soul, 'state/timing.json')
+      rmSync('state/timing-request.json', { force: true })
+      console.log(
+        `timing done: ${result.lines} lines, before median ${result.before.median} ms, after median ${result.after.median} ms`,
+      )
+      runLine(`timing: before median ${result.before.median} ms, after median ${result.after.median} ms`)
+    }
+  } catch (e) {
+    runLine(`timing failed: ${String(e).slice(0, 200)}`)
+  }
   listenForPerson()
   const began = Date.now()
   let blocks = 0

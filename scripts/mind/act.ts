@@ -581,6 +581,22 @@ export function perform(args: ActArgs): ActionResult {
     // the reading of the line is kept with it, so the page and the record can say
     // what kind of line it was without sending the same words to a model again
     if (intent && !ask.intent) ask.intent = String(params.intent)
+    if (intent && intent.act === 'stop') {
+      // A stop is a command like any other: he stops. The rest of the block's
+      // acts are dropped, and one short line says so. No other act starts.
+      const plan = state.plan
+      if (plan?.acts?.length) {
+        const keep = plan.acts.filter((a) => Date.parse(a.startedAt ?? '') <= now.getTime())
+        plan.acts = keep
+      }
+      state.activity = 'standing still'
+      state.discoveries = [...(state.discoveries ?? []), { at, text: 'stopped at the person\'s word', place }].slice(-20)
+      drift(state, { quiet: 0.04 }, -0.002)
+      return ok('You stopped what you were doing, at his word, and stood still.', { stopped: true }, [
+        'The rest of what you had planned is gone.',
+      ])
+    }
+
     if (intent) {
       const done: string[] = []
       let real = false

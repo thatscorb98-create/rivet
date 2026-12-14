@@ -13,7 +13,7 @@ import type { Soul } from '../../shared/soul'
 import { logLine } from '../../shared/soul'
 import { redact } from '../../shared/redact'
 import { offersOf, shortTitle, yardPlaceOf, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
-import { fixIntent, localIntent, parseIntent, readIntent } from './intent'
+import { fixIntent, localIntent, parseIntent } from './intent'
 import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
@@ -502,18 +502,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // A line already read by the answer call carries its own reading, so it is
       // used as it is: the same words are never sent to a model twice. A line
       // that came in with no reading is read once, here.
+      //
+      // No model call reads a person's line. Corbin's eighth item: a line is read
+      // from its own words, its kind is decided first (command, question, talk
+      // or mixed), and the answer is built from his real state. That takes the
+      // 20-second reading call out of the path of every short line.
       const stored = waiting.intent ? fixIntent(waiting.text, parseIntent(waiting.intent)) : null
-      const intent =
-        stored ??
-        fixIntent(
-          waiting.text,
-          await orNull(
-            readIntent(waiting.text, yardPlaceOf(state.place).name, `day ${state.day}, about ${Math.floor(state.hour)} in the morning or later`),
-            20_000,
-          ),
-        ) ??
-        localIntent(waiting.text)
-      if (!stored) modelCalls += 1
+      const intent = stored ?? fixIntent(waiting.text, localIntent(waiting.text, state)) ?? localIntent(waiting.text, state)
       const seen = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
       eventOnce(state, 'observe', headOf(seen.text))
       chosenNow = {

@@ -1,6 +1,9 @@
 import { SPOTS, type SpotKey } from '../../shared/zoo'
+import type { CreatureState } from '../../shared/types'
 import { THINGS } from '../../shared/yard'
 import { SUBJECT_KEYS } from '../../shared/subjects'
+import { kindOf, type LineKind } from '../../shared/lines'
+import { greetingAnswer, questionAnswer, talkAnswer } from '../../shared/answers'
 import { askNvidia } from './model'
 
 /**
@@ -26,8 +29,9 @@ export type IntentAct =
   | 'water'
   | 'pots'
   | 'lap'
+  | 'stop'
 
-const ACTS: IntentAct[] = ['walk', 'sit', 'paint', 'look', 'think', 'answer', 'pin', 'plant', 'water', 'pots', 'lap']
+const ACTS: IntentAct[] = ['walk', 'sit', 'paint', 'look', 'think', 'answer', 'pin', 'plant', 'water', 'pots', 'lap', 'stop']
 
 /**
  * What kind of line the person wrote.
@@ -152,6 +156,7 @@ export function parseIntent(raw: string): Intent | null {
     water: 'watering the seed pot',
     pots: 'checking the pots, one after another',
     lap: 'walking one lap of the yard',
+    stop: 'stopping what he was doing',
   }
 
   return {
@@ -265,66 +270,92 @@ function seenLine(text: string): string {
  * question is never a walk. A remark is never a paint. A line that names two
  * places keeps both steps. A line the yard cannot do returns null.
  */
-export function localIntent(text: string): Intent | null {
+export function localIntent(text: string, state?: CreatureState): Intent | null {
   const raw = text.replace(/\s+/g, ' ').trim()
   if (!raw) return null
-  const question = asksQuestion(raw)
-  const order = givesOrder(raw)
-  if (/\b(got?o?|go to|walk)\b/i.test(raw) && /\bsit\b/i.test(raw) && /\b(house|porch)\b/i.test(raw)) {
+  // The kind is decided from the words, before any model call: a command, a
+  // question, plain talk, or a greeting and a command in one line.
+  const kind: LineKind = kindOf(raw)
+  // "stop" is a command with nowhere to walk to: he stops what he is doing and
+  // says so, and no other act starts.
+  if (/^(stop|halt|wait|hold on)\b/i.test(raw))
+    return { kind: 'command', act: 'stop', steps: [], reply: 'I stopped.', doing: 'stopping what he was doing' }
+
+  // A question is answered from his real state and starts no act; talk gets one
+  // short warm line. Neither of them can move him.
+  if (kind === 'question')
     return {
-      kind: 'command',
-      act: 'sit',
-      place: 'house',
-      steps: [
-        { act: 'walk', place: 'house' },
-        { act: 'sit', place: 'house' },
-      ],
-      doing: 'walking to the house, then sitting on the porch',
+      kind: 'question',
+      act: 'answer',
+      steps: [],
+      reply: state ? questionAnswer(raw, state) : seenLine(raw),
+      doing: 'answering him in the chat',
     }
-  }
+  if (kind === 'talk')
+    return {
+      kind: 'talk',
+      act: 'answer',
+      steps: [],
+      reply: state ? talkAnswer(raw, state) : seenLine(raw),
+      doing: 'answering him in the chat',
+    }
+
   const real = readLine(raw)
+  const doingOf: Record<string, string> = {
+    water: 'watering the seed pot',
+    plant: 'planting a seed in the pot',
+    pots: 'checking the seed pot',
+    paint: `painting ${real?.subject ?? 'a picture'} at the easel`,
+    sit: 'sitting down',
+    look: 'looking at something closely',
+    lap: 'walking one lap of the yard',
+  }
+  // the mixed line is one greeting and ONE command: it never becomes two acts
+  const mixed = kind === 'mixed'
   if (real) {
-    const doingOf: Record<string, string> = {
-      water: 'watering the seed pot',
-      plant: 'planting a seed in the pot',
-      pots: 'checking the seed pot',
-      paint: `painting ${real.subject ?? 'a picture'} at the easel`,
-      sit: 'sitting down',
-      look: 'looking at something closely',
-      lap: 'walking one lap of the yard',
-    }
+    if (/\b(got?o?|go to|walk)\b/i.test(raw) && /\bsit\b/i.test(raw) && /\b(house|porch)\b/i.test(raw))
+      return {
+        kind: 'command',
+        act: 'sit',
+        place: 'house',
+        steps: [
+          { act: 'walk', place: 'house' },
+          { act: 'sit', place: 'house' },
+        ],
+        doing: 'walking to the house, then sitting on the porch',
+      }
     return {
-      kind: question ? 'mixed' : 'command',
+      kind,
       act: real.act,
       place: real.place,
       subject: real.subject,
       what: real.what,
       steps: [real],
-      reply: question ? seenLine(raw) : undefined,
+      // the greeting of a mixed line is answered in the same reply, and the act
+      // is named in it, so one line answers both
+      reply: mixed
+        ? `${state ? greetingAnswer(raw, state) : seenLine(raw)} ${onMyWayTo(real)}`
+        : undefined,
+      // a mixed line is one command and one greeting: the act list is exactly
+      // one step, so the tape cannot put two acts into one turn
       doing: doingOf[real.act] ?? 'doing what he asked',
     }
   }
-  // a question or a remark is words, not an act. A request the yard has no
-  // action for is left to the caller, which says so and closes it.
-  if (question && !order) {
-    return {
-      kind: 'question',
-      act: 'answer',
-      steps: [],
-      reply: seenLine(raw),
-      doing: 'answering him in the chat',
-    }
-  }
-  if (!order && !/\b(make|build|add|give|bring|buy|fix)\b/i.test(raw)) {
-    return {
-      kind: 'talk',
-      act: 'answer',
-      steps: [],
-      reply: seenLine(raw),
-      doing: 'answering him in the chat',
-    }
-  }
+  // A command the yard has no action for is left to the caller, which says so
+  // and closes the request; a line with nothing to do never reaches here.
   return null
+}
+
+/** One short line about where he is going, for a mixed line's reply. */
+function onMyWayTo(real: { act: IntentAct; place?: SpotKey; subject?: string }): string {
+  if (real.act === 'paint') return `On my way to the easel for ${real.subject ? `a ${real.subject}` : 'a picture'}.`
+  if (real.act === 'pots') return 'On my way to the pots.'
+  if (real.act === 'water') return 'On my way to the water.'
+  if (real.act === 'plant') return 'On my way to the pot.'
+  if (real.place) return `On my way to ${spotListOf(real.place)}.`
+  return 'On it.'
+  // note: the words are the same as the command line, in its own case, because
+  // this sentence follows the greeting's own sentence in one reply
 }
 
 /**

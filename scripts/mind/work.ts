@@ -2,6 +2,8 @@ import type { Ask, ChatLine, CreatureState } from '../../shared/types'
 import { SPOTS, spotOf, type SpotKey } from '../../shared/zoo'
 import { SUBJECT_KEYS } from '../../shared/subjects'
 import { localIntent } from './intent'
+import { kindOf } from '../../shared/lines'
+import { greetingAnswer, questionAnswer, talkAnswer } from '../../shared/answers'
 
 /**
  * The person's words turned into work.
@@ -199,16 +201,35 @@ export const newestWork = (state: CreatureState): Ask | null => workOf(state).at
  * It is written into the chat at once, so the person sees a result in seconds
  * even when the act itself takes a little longer.
  */
-export function lineReply(text: string): string {
-  const local = localIntent(text)
-  if (local && (local.kind === 'question' || local.kind === 'talk') && local.reply) return local.reply
+export function lineReply(text: string, state?: CreatureState): string {
+  // The kind is decided from the words, with no model call. A question is
+  // answered from his real state, talk gets a short warm line, and a mixed line
+  // is answered for both halves in one reply.
+  const kind = kindOf(text)
+  if (kind === 'question') return state ? questionAnswer(text, state) : seenReply(text)
+  if (kind === 'talk') return state ? talkAnswer(text, state) : seenReply(text)
   const w = readWork(text)
-  if (!w) return 'I read it. I am on it now.'
-  if (w.action === 'paint') return `on my way to the easel to paint ${w.what.replace(/^a picture of /, '')}`
-  if (w.action === 'lap') return 'starting the lap now'
-  if (w.action === 'pots') return 'on my way to the pots'
-  if (w.place) return `on my way to ${labelOf(w.place)}`
-  return 'on my way'
+  if (!w) return kind === 'mixed' && state ? `${greetingAnswer(text, state)} I read it.` : 'I read it.'
+  // The command line keeps the plain lower-case words he has always used for a
+  // command, and a mixed line's own sentence comes first, in its own case.
+  const go =
+    w.action === 'paint'
+      ? `on my way to the easel to paint ${w.what.replace(/^a picture of /, '')}`
+      : w.action === 'lap'
+        ? 'starting the lap now'
+        : w.action === 'pots'
+          ? 'on my way to the pots'
+          : w.place
+            ? `on my way to ${labelOf(w.place)}`
+            : 'on my way'
+  if (kind === 'mixed' && state) return `${greetingAnswer(text, state)} ${go.charAt(0).toUpperCase()}${go.slice(1)}.`
+  return go
+}
+
+/** A plain line about a real thing, when there is no state to answer from. */
+const seenReply = (text: string): string => {
+  const local = localIntent(text)
+  return local?.reply || 'I heard you.'
 }
 
 /**
@@ -239,7 +260,7 @@ export function takeLines(state: CreatureState, at: string): { taken: Ask | null
   if (!newest.takenAt) {
     newest.takenAt = at
     taken = newest
-    chat.push({ at, from: 'him', text: lineReply(newest.text) })
+    chat.push({ at, from: 'him', text: lineReply(newest.text, state) })
   }
   return { taken, chat }
 }
