@@ -3,6 +3,16 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (the block accepts the still act the yard kept)
+
+- `mind: the block never refuses the still act the yard kept` `scripts/mind/loop.ts`:
+  the yard keeps two still acts on its list, but the block ran the repeat rules
+  again over that list and took them out, so the yard picked `sky` and the block
+  answered "the yard does not offer sky here", then closed the whole block on one
+  fallback act. The block no longer refuses a still act that needs no word.
+- `check 140`: the block never answers that the yard does not offer its own pick,
+  and never closes on one fallback act. 139 of 139 checks.
+
 ## 2026-12-14 (a goal is never a line)
 
 - `mind: a goal is never the line he says` `scripts/mind/loop.ts`: a goal could be

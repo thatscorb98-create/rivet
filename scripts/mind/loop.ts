@@ -459,6 +459,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     let can: Offer[] = offered.can.filter((o) => {
       if (banned.has(o.name)) return false
       if (o.name === 'obey') return true
+      // the yard keeps two still acts on its list whatever his record says (see
+      // the manifest). The block does not refuse them again: Corbin saw the yard
+      // pick "sky" and the block answer "the yard does not offer sky here", which
+      // closed a whole block on one fallback act.
+      if (!o.needsParam && STILL_ACTS.has(o.name)) return true
       const why = refuseReason(history, o.name, o.param ?? '', offered.can.length === 1)
       if (why) {
         cannot.push({ name: o.name, why })

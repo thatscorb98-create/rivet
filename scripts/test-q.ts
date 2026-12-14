@@ -329,3 +329,11 @@ check(139, 'a goal comes from what he means to do, never from the line he says',
   if (!/goalTitleOf\(chosen\.next\)/.test(src)) return 'the goal is no longer read from his next'
   return null
 })
+
+check(140, 'the block never answers "the yard does not offer it" for a still act', () => {
+  const bad = events.filter((e) => /the yard does not offer/.test(e.text ?? ''))
+  if (bad.length) return `the block refused its own pick: ${bad[0].text}`
+  const filler = events.filter((e) => /so the block is not nothing/.test(e.text ?? ''))
+  if (filler.length && (still.state.plan?.acts ?? []).length < 2) return 'a block still closed on one fallback act'
+  return null
+})

@@ -3,6 +3,12 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 15:05 UTC 14 Dec (the block accepts the still act)
+
+The yard kept two still acts, and the block's own repeat rules took them out again:
+the yard picked `sky`, the block said "the yard does not offer sky here", and the
+block closed on one act. Fixed in `scripts/mind/loop.ts`; 139 of 139 checks.
+
 ## Since 14:40 UTC 14 Dec (a goal is never a line)
 
 A yard-picked act stored the yard's offer line as his next goal, and the next block
