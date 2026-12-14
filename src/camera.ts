@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { toWorld, YARD, YARD_AT } from '../shared/zoo'
+import { toWorld, YARD } from '../shared/zoo'
 
 /**
  * The camera on a phone, with three modes.

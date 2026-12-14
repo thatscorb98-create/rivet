@@ -3,6 +3,12 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (the eye on the street, and no unused import)
+
+- `src/camera.ts`: the import of the yard's old place is gone, so `tsc` is clean
+  with the street in the world. The wide look is centred between the yard and the
+  street. 147 of 147 checks, and the build passes.
+
 ## 2026-12-14 (the street: the art studio)
 
 - `shared/zoo.ts`: a street place, `studio`, named "the art studio", on open
