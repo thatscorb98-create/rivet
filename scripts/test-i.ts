@@ -896,6 +896,14 @@ export const run = (): void => {
     // the strip line and the lines he was credited with in decisions and tries
     if (!isActLabel('look at his last picture')) return 'the strip line is not read as a label'
     if (isActLabel('the reeds move when the air moves')) return 'a real line is read as a label'
+    // a journal line that is only the name of an act is not kept
+    const page = [
+      { text: 'look at his last picture' },
+      { text: 'the pond is water and reeds' },
+      { text: 'paint a picture' },
+      { text: 'the light went down and the water went dark' },
+    ].filter((j) => !isActLabel(j.text))
+    if (page.length !== 2 || page.some((j) => isActLabel(j.text))) return 'a journal line was kept or a real one dropped'
     return null
   })
 

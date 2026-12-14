@@ -278,9 +278,16 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       struck += 1
     }
   }
+  // a page line that is only the name of an act was never his words
+  const page0 = state.journal ?? []
+  const page = page0.filter((j) => !isActLabel(j.text ?? ''))
+  if (page.length !== page0.length) {
+    state.journal = page
+    struck += page0.length - page.length
+  }
   if (struck) {
     write(state)
-    console.log(`labels: ${struck} act labels struck from the strip line, the decisions and the tries`)
+    console.log(`labels: ${struck} act labels struck from the strip line, the decisions, the tries and the journal`)
   }
 
   let pushedAt = 0

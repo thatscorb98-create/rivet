@@ -13,8 +13,8 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
   The loop no longer writes one: an act label never becomes his last line, his
   thought on the page or a note. The strip line he is given is never the name of
   the act offered to him, and the labels are struck from the stored strip line,
-  the decisions and the tries. `scripts/mind/act.ts`, `scripts/mind/loop.ts`,
-  `scripts/tick.ts`.
+  the decisions, the tries and the journal. `scripts/mind/act.ts`,
+  `scripts/mind/loop.ts`, `scripts/tick.ts`.
 - `ask: never the person's own sentence` His ask was Corbin's message handed back
   with words added: "What features would you like me to code in to help me think
   deeper?". An ask that shares most of its words with the person's last chat line
