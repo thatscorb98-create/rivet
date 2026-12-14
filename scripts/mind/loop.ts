@@ -544,7 +544,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // walk, a painting (the subject is a real thing and the title is its name), a
     // watering of the real pot, and a check of it. Every other worded act waits
     // for his own words, so the yard never puts a word in his mouth.
-    const YARD_WHOLE = new Set(['paint', 'water', 'pots', 'pick', 'plant'])
+    const YARD_WHOLE = new Set(['paint', 'water', 'pick', 'plant'])
     const yardList = can.filter(
       (o) => o.name !== 'ask' && o.name !== 'lap' && (!o.needsParam || o.name === 'walk' || YARD_WHOLE.has(o.name)),
     )
@@ -608,7 +608,25 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const notSame = workPool.filter((o) => `${o.name}:${String(o.param ?? '').toLowerCase()}` !== lastKey)
       if (notSame.length) workPool = notSame
     }
-    const local = chooseLocal(state, soul, workPool.length ? workPool : localPool.length ? localPool : can)
+    // A real change in the world comes before anything else the yard can do on
+    // its own. The offers for a pick, a seed and a can exist only when that act
+    // would really change something, so this list is never a no-op: a ripe pot is
+    // picked, a bare row takes a seed, a dry row takes a can. Corbin saw a ripe
+    // pot checked five times while the yard walked to the desk and back.
+    const worldFirst = workPool.filter((o) => o.name === 'pick' || o.name === 'plant' || o.name === 'water')
+    // and when the ripe pot or the dry row is across the yard, the walk to it is
+    // the one the yard takes, so the loop of plant, water, pick really closes
+    const needWalk = workPool.filter((o) => o.name === 'walk' && /ripe|dry|bare|thirsty|waiting for a seed/.test(String(o.line ?? '')))
+    const pool = worldFirst.length
+      ? worldFirst
+      : needWalk.length
+        ? needWalk
+        : workPool.length
+          ? workPool
+          : localPool.length
+            ? localPool
+            : can
+    const local = chooseLocal(state, soul, pool)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
     // A block is only a block of pure travel when the yard cannot reach any work
     // from here. Corbin saw blocks that were a walk and a look and a walk again,
