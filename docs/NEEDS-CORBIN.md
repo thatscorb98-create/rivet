@@ -1,5 +1,22 @@
 # Needs Corbin
 
+## No tap info, and a mood that moves him (14 Dec)
+
+A tap on the yard opens nothing: no card, no popup, no text box. The camera still
+takes a drag, and every button and tab is as it was.
+
+What to look at on your phone:
+
+- Tap a plant, the garden bed, the easel, the board, the stone and the bench. A
+  tap should do nothing at all.
+- His count of walks should drop. A walk now needs a reason, and a tired day gets
+  two at most.
+- He should sometimes just stand and think, or wonder about a real thing, with
+  nothing to show for it. That is correct, not a fault.
+- His mood line should stay the same for hours and then change because something
+  happened, not because the hour changed.
+
+
 ## The runs (14 Dec, after the freeze)
 
 One long run was killed by its own 60-minute timeout before it could hand the

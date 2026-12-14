@@ -3,6 +3,16 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 13:05 UTC 14 Dec (no tap info, and feeling drives the choice)
+
+A tap on the yard opens nothing now: the card, its markup and its styles are gone,
+and the camera keeps the drag. His five feelings now move because of what he does
+(`shared/feelings.ts`, `applyEffect` after every act), and the offer list follows
+them: a tired day gets two walks at most, high wonder leans to looking, low joy
+leaves the easel alone. He can `ponder`, `wonder` and `stand`, and a wonder he
+comes back to twice puts the acts that answer it first (`scripts/mind/pondering.ts`).
+`heldMoodOf` keeps one mood line until his numbers cross a band. 132 of 132 checks.
+
 ## Since 12:15 UTC 14 Dec (a run cannot freeze him)
 
 One run held him from 11:10 to 12:11 and the job's 60-minute timeout killed it

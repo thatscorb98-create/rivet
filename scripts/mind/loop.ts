@@ -196,6 +196,11 @@ const PLAIN_MOVES = new Set<ActionName>([
   'sun',
   'sky',
   'roost',
+  // standing, thinking and wondering are worded by the world too, so a quiet day
+  // of mostly thinking costs no model call at all
+  'ponder',
+  'wonder',
+  'stand',
 ])
 
 /**

@@ -336,6 +336,77 @@ export const ACTIVITY_OF: Record<string, string> = {
   sun: 'standing in the sun',
   sky: 'looking at the sky',
   roost: 'up in the roost',
+  ponder: 'standing and thinking',
+  wonder: 'wondering about something',
+  stand: 'standing still',
+}
+
+/**
+ * Standing where he is and thinking, with nothing to show for it.
+ *
+ * Corbin's words: he must be able to just think, and a quiet day of mostly
+ * thinking is correct. The line names a real thing near him, and the act changes
+ * him a little: calm up, a little wonder. No output is asked of it.
+ */
+function ponder(args: MoreArgs): MoreResult | string {
+  const { state, now } = args
+  const spot = spotOf(args.place)
+  const thing = seenFrom(spot.x, spot.z, 12).filter((t) => t.kind !== 'sky' && t.kind !== 'light')[0]
+  const host = state as unknown as { ponders?: { at: string; what: string }[] }
+  const what = thing?.name ?? spotOf(args.place).label
+  host.ponders = [...(host.ponders ?? []), { at: now.toISOString(), what }].slice(-12)
+  discovered(state, now.toISOString(), `stood and thought about ${what}`, args.place)
+  return {
+    message: `You stood still at ${placeLabel(args.place)} and turned ${what} over. Nothing came of it, and that was the point.`,
+    changes: { pondered: what },
+    observations: ['There is nothing to show for this, and nothing is needed.'],
+  }
+}
+
+/**
+ * Wondering about one real thing.
+ *
+ * A wonder must name something that is really there: a thing in the yard, one of
+ * his own pictures, his notes, the stone, or the person. Nothing is invented, and
+ * the wonder is remembered so that two or three of them can become one act.
+ */
+function wonder(args: MoreArgs): MoreResult | string {
+  const { state, now } = args
+  const spot = spotOf(args.place)
+  const near = seenFrom(spot.x, spot.z, 16).filter((t) => t.kind !== 'light')
+  const painting = [...madeOf(state)].reverse().find((m) => m.kind === 'painting')
+  const note = [...journalOf(state)].reverse().find((j) => !j.struck)
+  const statue = statueOf(state)
+  const asked = (args.params.what ?? '').toLowerCase().trim()
+  const options: { name: string; detail: string }[] = [
+    ...near.map((t) => ({ name: t.name, detail: t.note })),
+    ...(painting ? [{ name: painting.title ?? 'the last picture', detail: 'it is still wet in one corner' }] : []),
+    ...(note ? [{ name: 'my own note', detail: `it says: ${note.text.slice(0, 60)}` }] : []),
+    ...(statue ? [{ name: `the stone, ${statue.stage} of five steps done`, detail: 'the dust in the chisel groove' }] : []),
+  ]
+  if (!options.length) return 'There is nothing near enough to wonder about.'
+  const picked =
+    (asked ? options.find((o) => o.name.toLowerCase().includes(asked) || asked.includes(o.name.toLowerCase())) : null) ??
+    options[(state.decisions ?? []).length % options.length]
+  const host = state as unknown as { wonders?: { at: string; what: string }[] }
+  host.wonders = [...(host.wonders ?? []), { at: now.toISOString(), what: picked.name }].slice(-16)
+  discovered(state, now.toISOString(), `wondered about ${picked.name}`, args.place)
+  return {
+    message: `You wondered about ${picked.name}: ${picked.detail}. You do not know the answer, and you stayed with it.`,
+    changes: { wondered: picked.name },
+    observations: ['It is the same thing you keep coming back to, or it is new today.'],
+  }
+}
+
+/** Stand where he is, and do nothing at all. */
+function stand(args: MoreArgs): MoreResult | string {
+  const { state, now } = args
+  discovered(state, now.toISOString(), `stood at ${placeLabel(args.place)} and did nothing`, args.place)
+  return {
+    message: `You stood at ${placeLabel(args.place)} and did nothing at all for a while.`,
+    changes: { stood: args.place },
+    observations: ['The yard goes on around you.'],
+  }
 }
 
 /** Every small act, by name. */
@@ -356,6 +427,9 @@ export const MORE: Record<string, (args: MoreArgs) => MoreResult | string> = {
   sun,
   sky,
   roost,
+  ponder,
+  wonder,
+  stand,
 }
 
 export const MORES = Object.keys(MORE)

@@ -3,6 +3,41 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (no tap info, and feeling drives the choice)
+
+- `page: a tap opens nothing` Corbin's words: "I can tap one of the plants it
+  shows some info ... let's just take the tap for info stuff away". The tap card
+  is gone from every part of the page: `index.html` (its markup), `src/enclosure.ts`
+  (the picker, the raycast, the open/close, the pointers) and `src/stream.css` (its
+  styles). A tap now opens nothing at all, and the camera still takes a drag.
+- `mind: every act carries what it does to him` `shared/feelings.ts` (new): a walk
+  costs energy, a long look lifts wonder, pruning lifts calm, a hard painting costs
+  energy and lifts joy. `applyEffect` writes those into the five feelings after
+  every real act, and `drift` only pulls them a small step towards what his needs
+  want, so his numbers move because of what he did, not because a timer ran.
+- `mind: he can ponder and wonder` `scripts/mind/more.ts`: `ponder` (stand and
+  turn a real thing over, with nothing to show for it), `wonder` (wonder about one
+  real thing, named), and `stand` (do nothing at all). They are offered first when
+  the day is low or thoughtful, and they cost no model call.
+- `mind: a wonder can end in something` `scripts/mind/pondering.ts` (new): after
+  two wonders about the same thing, the acts that answer it come first, and a walk
+  to where it is carries the reason.
+- `mind: the mood holds` `shared/mood.ts`: `heldMoodOf` keeps the line in his file
+  until his numbers cross a real band, so a mood set in the morning holds across
+  many acts and changes because of what happened, never because a clock rolled.
+- `mind: fewer walks, and a walk with a reason` `scripts/mind/manifest.ts`: a walk
+  is only offered to a place that holds a thing he noticed, or the act his numbers
+  lean to, or the thing he keeps wondering about; the place he just walked to is
+  never offered again; a tired day gets two walks at most. What his numbers do not
+  want is taken off the list, down to a floor of five acts, and the quiet acts
+  (`ponder`, `wonder`, `stand`, `sit`, `sky`, `roost`, `look`) are never taken by
+  the "behind on work" rule.
+- `checks` 128 to 133: two feeling states give different lists and an act moves
+  his numbers; ponder and wonder are offered on a low day and a repeated wonder
+  ends in an act; one mood holds across thirty acts and moves past a threshold; a
+  walk names a reason, never repeats a place, and a tired day walks twice at most;
+  a wonder names a real thing; and no tap info is left anywhere. 132 of 132 checks.
+
 ## 2026-12-14 (a run cannot freeze him, and a gap is said out loud)
 
 - `run: the run cannot outlive its budget` A block that never returns held one

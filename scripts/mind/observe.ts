@@ -3,7 +3,7 @@ import { type Soul } from '../../shared/soul'
 import { yardPlaceOf, subjectView, factsOf, type Cannot, type Offer, type WorldView } from './manifest'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, potLine } from '../../shared/mind'
 import { readWork, workOf } from './work'
-import { moodOf } from '../../shared/mood'
+import { heldMoodOf } from '../../shared/mood'
 import { noticeOf } from './notice'
 import type { ActionResult } from '../../shared/types'
 
@@ -162,7 +162,7 @@ export function observeOf(args: {
         : `mood ${Math.round(state.mood * 100)}`
     }. Charge ${Math.round(state.energy * 100)} of 100.`,
     // how the day sits on him, from his own numbers: one line, in his words
-    `How the day sits on you: ${moodOf(state, args.now).line}`,
+    `How the day sits on you: ${heldMoodOf(state, args.now).line}`,
 
     // one real thing in front of him. The act he picks should answer this.
     (() => {

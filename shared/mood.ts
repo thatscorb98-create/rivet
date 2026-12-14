@@ -165,6 +165,48 @@ export function moodOf(state: CreatureState, now: Date = new Date()): Mood {
   }
 }
 
+/**
+ * The mood that holds.
+ *
+ * Corbin's words: a mood set in the morning must hold for hours and shape what he
+ * leans to, then shift because of what happened to him, not because a clock rolled
+ * over. The mood is still read from his own numbers, but once it is set it is kept
+ * in his file: the same line stays while the numbers stay inside the same band,
+ * and a new line is written only when they cross a real threshold. Nothing random
+ * and no timer: the band is the cause.
+ */
+type Held = { key: MoodKey; line: string; at: string }
+
+/** The bands that mark a real change of mood: a crossing is what moves it. */
+export function moodBand(m: Mood): string {
+  const e = m.from.energy < 0.25 ? 'low' : m.from.energy > 0.6 ? 'high' : 'mid'
+  const j = m.from.joy < 0.3 ? 'low' : m.from.joy > 0.7 ? 'high' : 'mid'
+  const w = m.from.wonder > 0.6 ? 'high' : m.from.wonder < 0.25 ? 'low' : 'mid'
+  const c = m.from.calm < 0.3 ? 'low' : m.from.calm > 0.7 ? 'high' : 'mid'
+  const hour = m.from.hour < 6 || m.from.hour > 21 ? 'night' : 'day'
+  return `${e}|${j}|${w}|${c}|${hour}|${m.from.same >= 3 ? 'rut' : 'free'}`
+}
+
+/**
+ * His held mood: today's line, kept until his numbers cross a band.
+ *
+ * The lean is read fresh every time, because that is what a mood does: it holds
+ * the word and the day, and the small pull of it follows his numbers as they move.
+ */
+export function heldMoodOf(state: CreatureState, now: Date = new Date()): Mood {
+  const fresh = moodOf(state, now)
+  const host = state as unknown as { moodHold?: Held; moodBand?: string }
+  const held = host.moodHold
+  const band = moodBand(fresh)
+  if (held && host.moodBand === band && held.key === fresh.key) {
+    // the same band and the same mood: the line holds, and so does the hour it began
+    return { ...fresh, line: held.line }
+  }
+  host.moodHold = { key: fresh.key, line: fresh.line, at: now.toISOString() }
+  host.moodBand = band
+  return fresh
+}
+
 /** How much longer an act takes in this mood. It is a mood, not a stall. */
 export const paceFactor = (mood: Mood): number => (mood.pace === 'slow' ? 1.35 : mood.pace === 'quick' ? 0.9 : 1)
 

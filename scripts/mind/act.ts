@@ -60,6 +60,10 @@ import {
   type WishLive,
 } from '../../shared/mind'
 import { ACTIVITY_OF, MORE, runMore } from './more'
+import { applyEffect } from '../../shared/feelings'
+
+/** The acts that take something out of him, so their cost is not one small step. */
+const HARD_ACTIONS = new Set(['paint', 'build', 'dig', 'lap', 'mend', 'shift', 'sculpt'])
 /** His one open question, and the chat thread, as the page and the person read them. */
 type AskRecord = { at: string; text: string; answer?: string; answeredAt?: string }
 type ChatRecord = { at: string; from: 'person' | 'him'; text: string; open?: boolean; answer?: string; answeredAt?: string }
@@ -168,18 +172,35 @@ const lightWords = (hour: number): string =>
               ? 'dusk'
               : 'night'
 
+/**
+ * The slow pull of his needs, and the one place his charge is kept.
+ *
+ * Corbin's words: his numbers must change because of what he actually does, not
+ * on a timer. So the needs only pull the five feelings a small step towards what
+ * his wants suggest; the act itself is what moves them, in `applyEffect`. Charge
+ * and `feelings.energy` are one number here, never two that disagree.
+ */
+const pull = (now: number, want: number, step = 0.01): number => clamp01(now + Math.max(-step, Math.min(step, want - now)))
 const drift = (state: CreatureState, moved: Partial<Record<Need, number>>, energy: number): void => {
   const needs: Record<Need, number> = { ...state.needs }
   for (const [k, v] of Object.entries(moved) as [Need, number][]) needs[k] = clamp01(needs[k] + v)
   state.needs = needs
-  state.energy = Math.max(0.15, round3(state.energy + energy))
+  const cur = state.feelings ?? {
+    fullness: 0.5,
+    energy: state.energy,
+    wonder: 0.5,
+    joy: 0.5,
+    calm: 0.5,
+  }
+  const charge = Math.max(0.15, round3((cur.energy || state.energy) + energy))
+  state.energy = charge
   const n = state.needs
   state.feelings = {
-    fullness: clamp01(0.3 + 0.5 * state.energy + 0.2 * (1 - n.making)),
-    energy: clamp01(state.energy),
-    wonder: clamp01(0.15 + 0.8 * n.curiosity),
-    joy: clamp01(0.2 + 0.7 * state.mood),
-    calm: clamp01(0.55 * n.quiet + 0.45 * (1 - n.rest)),
+    fullness: pull(cur.fullness, 0.3 + 0.5 * charge + 0.2 * (1 - n.making)),
+    energy: clamp01(charge),
+    wonder: pull(cur.wonder, 0.15 + 0.8 * n.curiosity),
+    joy: pull(cur.joy, 0.2 + 0.7 * state.mood),
+    calm: pull(cur.calm, 0.55 * n.quiet + 0.45 * (1 - n.rest)),
   }
 }
 
@@ -464,6 +485,10 @@ export function perform(args: ActArgs): ActionResult {
   tickClock(state, now)
   const place: YardPlaceKey = yardPlaceOf(state.place).key
   const ok = (message: string, changes: Record<string, string | number | boolean>, observations: string[] = []): ActionResult => {
+    // what this act really did to him: every act carries its own effect, so his
+    // numbers move because of what he did and never because a timer ran
+    const hard = secs >= 55 || HARD_ACTIONS.has(name)
+    applyEffect(state, name, hard)
     const result: ActionResult = { success: true, action: name, message, changes, observations, timestamp: at, secs }
     state.last = result
     state.lastResult = message

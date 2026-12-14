@@ -474,6 +474,10 @@ export type CreatureState = {
   mailSeen?: string[]
   /** the five feelings. Older files do not have them; the page falls back to mood and energy */
   feelings?: Record<Feeling, number>
+  /** the wonders of his own, each naming one real thing */
+  wonders?: { at: string; what: string }[]
+  /** the times he stood and thought, and what about */
+  ponders?: { at: string; what: string }[]
   /** 0 to 1: how close he is to losing his temper. A bad day has this high */
   frustration?: number
   /** the big thing he is making, over days */

@@ -1,0 +1,189 @@
+/**
+ * Check 128: two different feeling states give clearly different act lists, and
+ *            an act really moves his numbers.
+ * Check 129: he can stand and think, and a wonder he keeps coming back to ends in
+ *            something.
+ * Check 130: one mood holds across thirty acts and changes only past a threshold.
+ * Check 131: a walk names a reason, never the same place twice running, and a
+ *            tired day walks no more than twice.
+ * Check 132: a wonder names a real thing, and a wonder he repeats is remembered.
+ *
+ * Corbin's words: he wants Rivet to have emotions, ponder things, have wonders and
+ * be in moods that change what he does. Each check here fails the old behaviour,
+ * where his numbers came from a timer and every place was a walk away.
+ */
+
+import { readFileSync } from 'node:fs'
+import { blank, check } from './testkit'
+import { defaultSoul } from '../shared/soul'
+import { perform } from './mind/act'
+import { offersOf } from './mind/manifest'
+import { heldMoodOf, moodOf } from '../shared/mood'
+import { feelingLean, applyEffect } from '../shared/feelings'
+import { repeatedWonder, thoughtful } from './mind/pondering'
+import type { ActionName } from './mind/manifest'
+import type { CreatureState } from '../shared/types'
+
+export const run = (): void => {}
+
+const soul = defaultSoul()
+const at = new Date('2026-12-14T12:00:00.000Z')
+const made = '/tmp/rivet-test-made'
+
+const offers = (s: CreatureState) => offersOf({ state: s, soul })
+const names = (s: CreatureState): ActionName[] => offers(s).can.map((o) => o.name)
+const walkOffers = (s: CreatureState) => offers(s).can.filter((o) => o.name === 'walk')
+
+const tired: CreatureState = (() => {
+  const s = blank()
+  s.place = 'house'
+  s.feelings = { fullness: 0.4, energy: 0.15, wonder: 0.25, joy: 0.45, calm: 0.5 }
+  s.energy = 0.15
+  return s
+})()
+
+const bright: CreatureState = (() => {
+  const s = blank()
+  s.place = 'house'
+  s.feelings = { fullness: 0.8, energy: 0.8, wonder: 0.8, joy: 0.8, calm: 0.5 }
+  s.energy = 0.8
+  return s
+})()
+
+check(128, 'two feeling states give different act lists, and an act moves his numbers', () => {
+  const t = names(tired)
+  const b = names(bright)
+  const onlyTired = t.filter((n) => !b.includes(n))
+  const onlyBright = b.filter((n) => !t.includes(n))
+  if (onlyTired.length + onlyBright.length < 3)
+    return `the two days offered almost the same acts: tired ${t.join(',')} | bright ${b.join(',')}`
+  // low energy: few walks, and long still things first
+  if (walkOffers(tired).length > 2) return `a tired day offers ${walkOffers(tired).length} walks`
+  if (!t.includes('ponder') && !t.includes('sit') && !t.includes('stand'))
+    return 'a tired day offers nothing still to do'
+  // high wonder: looking and the sky
+  if (!b.includes('look') && !b.includes('watch') && !b.includes('ponder')) return 'a bright, wondering day offers nothing to look at'
+  // and the acts really move him: a walk costs, a sit gives back
+  const s = blank()
+  s.place = 'house'
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.4, joy: 0.5, calm: 0.5 }
+  const before = { ...s.feelings }
+  const walked = perform({ state: s, soul, action: 'walk', params: { to: 'pond' }, now: at, madeDir: made, secs: 25 })
+  if (!walked.success) return `the walk did not happen: ${walked.message}`
+  if (!(s.feelings!.energy < before.energy))
+    return `a walk did not tire him: ${before.energy} to ${s.feelings!.energy} (${walked.message.slice(0, 60)} | ${JSON.stringify(s.feelings)})`
+  const afterWalk = { ...s.feelings! }
+  s.place = 'house'
+  const sat = perform({ state: s, soul, action: 'sit', params: {}, now: at, madeDir: made, secs: 50 })
+  if (!sat.success) return `the sit did not happen: ${sat.message}`
+  if (!(s.feelings!.calm > afterWalk.calm)) return 'a sit did not lift his calm'
+  // the lean is read from the numbers alone
+  const lean = feelingLean(tired)
+  if (!lean.avoid.includes('walk')) return 'a tired state does not hold back the walks'
+  return null
+})
+
+check(129, 'he can stand and think, and a wonder he keeps comes back to ends in something', () => {
+  if (!thoughtful(tired)) return 'a low, tired day does not read as thoughtful'
+  const t = names(tired)
+  if (!t.includes('ponder')) return 'a thoughtful day offers no ponder'
+  if (!t.includes('wonder')) return 'a thoughtful day offers no wonder'
+  if (!names(blank()).includes('stand')) return 'standing where he is is never offered'
+  // three wonders about the same real thing, and the acts that answer it come first
+  const s = blank()
+  s.place = 'house'
+  s.wonders = [
+    { at: at.toISOString(), what: 'the seed pot' },
+    { at: at.toISOString(), what: 'the seed pot' },
+  ]
+  const want = repeatedWonder(s)
+  if (!want) return 'a wonder he came back to twice was not seen'
+  if (want.what !== 'the seed pot') return `the wonder read as ${want.what}`
+  if (!want.acts.length) return 'the wonder answers with no acts'
+  const list = offers(s).can
+  const at3 = list.findIndex((o) => want.acts.includes(o.name) || (o.name === 'walk' && o.param === want.place))
+  if (at3 < 0) return `nothing on the list answers the wonder: ${list.map((o) => o.name).join(', ')}`
+  if (at3 > 2) return `the answer to the wonder was offer ${at3 + 1}, not near the top: ${list.map((o) => o.name).join(', ')}`
+  return null
+})
+
+check(130, 'one mood holds across thirty acts and changes only past a threshold', () => {
+  const s = blank()
+  s.place = 'house'
+  s.feelings = { fullness: 0.6, energy: 0.5, wonder: 0.4, joy: 0.5, calm: 0.5 }
+  const held = heldMoodOf(s, at)
+  if (!held.line) return 'the mood has no line'
+  // thirty quiet acts that do not move his numbers: the mood must hold
+  const quiet = ['ponder', 'sit', 'stand', 'sky', 'look']
+  for (let i = 0; i < 30; i++) {
+    s.decisions = [
+      ...(s.decisions ?? []),
+      { at: new Date(at.getTime() + i * 60_000).toISOString(), action: quiet[i % quiet.length], params: {}, ok: true, result: '' } as unknown as NonNullable<
+        CreatureState['decisions']
+      >[number],
+    ]
+    const again = heldMoodOf(s, new Date(at.getTime() + i * 60_000))
+    if (again.key !== held.key) return `the mood changed on act ${i}, on its own`
+    if (again.line !== held.line) return `the mood line changed on act ${i}`
+  }
+  // now his numbers really cross a threshold: a cold, tired, joyless hour
+  s.feelings = { fullness: 0.3, energy: 0.12, wonder: 0.2, joy: 0.2, calm: 0.2 }
+  applyEffect(s, 'walk', true)
+  const after = heldMoodOf(s, new Date(at.getTime() + 31 * 60_000))
+  if (after.key === held.key) return `the mood stayed ${after.key} after his numbers fell through a threshold`
+  if (moodOf(s).key !== after.key) return 'the held mood is not the mood his numbers now give'
+  return null
+})
+
+check(131, 'a walk names a reason, never the same place twice running, and a tired day walks twice at most', () => {
+  const s = blank()
+  s.place = 'house'
+  s.feelings = { fullness: 0.6, energy: 0.5, wonder: 0.5, joy: 0.5, calm: 0.5 }
+  const walks = walkOffers(s)
+  if (!walks.length) return 'no walk is offered at all'
+  for (const w of walks) if (!/The reason:/.test(w.line)) return `a walk with no reason: ${w.line}`
+  // the place he just walked to is not on offer again
+  s.decisions = [
+    { at: at.toISOString(), action: 'walk', params: { to: 'pond' }, ok: true, result: '', changes: { place: 'pond' } } as unknown as NonNullable<
+      CreatureState['decisions']
+    >[number],
+  ]
+  s.place = 'house'
+  if (walkOffers(s).some((w) => w.param === 'pond')) return 'the same place came up again straight after a walk there'
+  // a tired day walks twice at most
+  if (walkOffers(tired).length > 2) return `a tired day offers ${walkOffers(tired).length} walks`
+  return null
+})
+
+check(132, 'a wonder names a real thing, and it is remembered', () => {
+  const s = blank()
+  s.place = 'house'
+  s.feelings = { fullness: 0.6, energy: 0.4, wonder: 0.7, joy: 0.5, calm: 0.5 }
+  const out = perform({ state: s, soul, action: 'wonder', params: {}, now: at, madeDir: made, secs: 40 })
+  if (!out.success) return `the wonder did not happen: ${out.message}`
+  const wonders = s.wonders ?? []
+  if (!wonders.length) return 'the wonder was not written into his record'
+  if (!wonders[0].what) return 'the wonder names nothing'
+  if (!/You wondered about .+:/i.test(out.message)) return `the wonder line reads oddly: ${out.message}`
+  if (/\b(meaning|beyond|the universe|everything)\b/i.test(out.message)) return `the wonder is a riddle: ${out.message}`
+  // two more about the same thing, and it is the one he comes back to
+  s.wonders = [wonders[0], wonders[0], wonders[0]]
+  const want = repeatedWonder(s)
+  if (!want || want.what !== wonders[0].what) return 'the repeated wonder was not recognised'
+  return null
+})
+
+check(133, 'a tap on a thing opens nothing: no card, no popup, no tooltip', () => {
+  const html = readFileSync('index.html', 'utf8')
+  if (/id="inside"/.test(html)) return 'the inside card is still in the page markup'
+  if (/insideHint|insideVals|insideClose/.test(html)) return 'a part of the old card is still in the markup'
+  const enc = readFileSync('src/enclosure.ts', 'utf8')
+  for (const gone of ['pickAt', 'openInside', 'closeInside', 'paintInside', 'insideCard', 'raycaster'])
+    if (enc.includes(gone)) return `the tap info is still in the page code: ${gone}`
+  const css = readFileSync('src/stream.css', 'utf8')
+  if (/\.inside\b/.test(css)) return 'the card styles are still in the stylesheet'
+  // the camera still handles the finger, so a drag still looks around
+  const cam = readFileSync('src/camera.ts', 'utf8')
+  if (!cam.includes("addEventListener('pointerdown'")) return 'the camera no longer takes a drag'
+  return null
+})

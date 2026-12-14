@@ -9,7 +9,10 @@ import { CATALOGUE, type ChangeKind } from '../../shared/changes'
 import { lastRequestAt, waitingRequest } from '../../shared/requests'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 import { isWorkPlace, loopReason, MAKING, needsMaking, placeHeavy, realActs, refuseReason } from './rhythm'
-import { moodOf } from '../../shared/mood'
+import { heldMoodOf } from '../../shared/mood'
+import { feelingLean } from '../../shared/feelings'
+import { noticeOf } from './notice'
+import { repeatedWonder, thoughtful } from './pondering'
 
 /**
  * The world manifest: what is here, and every move that is really possible.
@@ -131,6 +134,12 @@ export type ActionName =
   | 'sun'
   | 'sky'
   | 'roost'
+  /** stand and think, with nothing to show for it */
+  | 'ponder'
+  /** wonder about one real thing */
+  | 'wonder'
+  /** stand where he is */
+  | 'stand'
 
 /** One thing he built, as the offer list needs it. */
 export type Built = {
@@ -312,19 +321,61 @@ export function offersOf(view: WorldView): Offers {
     }
   }
 
-  // walk: anywhere but where he stands
-  const walks = YARD_PLACES.filter((p) => p.key !== f.place)
-  for (const p of walks) {
+  // A walk must go somewhere with a reason: to a thing he noticed, or to what his
+  // mood and his numbers lean to. Corbin's words: 15 of his last 20 acts were
+  // walks. A walk to fill time is not offered, and he may simply stand.
+  const noticeNow = noticeOf(state)
+  const feeling = feelingLean(state)
+  const wonder = repeatedWonder(state)
+  const wanted = [...(noticeNow?.want ?? []), ...feeling.prefer, ...(wonder?.acts ?? [])]
+  const lastWalkTo = (() => {
+    const walks = (state.decisions ?? []).filter((d) => d.ok !== false && d.action === 'walk')
+    const last = walks[walks.length - 1]
+    return String(last?.params?.to ?? '')
+  })()
+  // what each place is good for, so a walk names the act that is really there
+  const actsAtPlace = (key: string): string[] => {
+    if (key === 'easel') return ['paint', 'examine', 'turn', 'tidy']
+    if (key === 'desk') return ['write', 'page', 'readback', 'strike', 'insert']
+    if (key === 'board') return ['pin', 'readboard', 'unpin']
+    if (key === 'house') return ['pots', 'water', 'prune', 'potmove', 'roost']
+    if (key === 'sandbox') return ['sculpt', 'scrape']
+    if (key === 'fence') return ['watch']
+    if (key === 'seat') return ['sit', 'sun', 'sky', 'ponder']
+    return ['look', 'ponder', 'wonder', 'sky']
+  }
+  const whyWalkTo = (key: string): string => {
+    if (wonder?.place === key) return `the thing you keep wondering about is there: ${wonder.what}`
+    const thing = actsAtPlace(key).find((a) => wanted.includes(a))
+    if (thing) return `that is where you would ${thing}, and it is what you lean to now`
+    return ''
+  }
+  const walkPlaces = YARD_PLACES.filter((p) => p.key !== f.place && p.key !== lastWalkTo && whyWalkTo(p.key))
+  // a tired day walks once or twice, and only to the nearest place
+  const here = state.spot ?? { x: 0, z: 0 }
+  const tired = (state.feelings?.energy ?? state.energy) < 0.3
+  const near = (key: string): number => {
+    const spot = SPOTS.find((p: Spot) => p.key === key) ?? SPOTS[0]
+    return Math.hypot(spot.x - here.x, spot.z - here.z)
+  }
+  const allowed = tired ? [...walkPlaces].sort((a, b) => near(a.key) - near(b.key)).slice(0, 2) : walkPlaces
+  for (const p of allowed) {
     can.push({
       name: 'walk',
       label: `walk to ${p.name}`,
-      line: `walk to ${p.name} (${p.line})`,
+      line: `walk to ${p.name} (${p.line}). The reason: ${whyWalkTo(p.key)}`,
       secs: 25,
       needsParam: true,
       param: p.key,
     })
   }
-  if (!walks.length) cannot.push({ name: 'walk', why: 'there is nowhere else to go' })
+  if (!allowed.length)
+    cannot.push({
+      name: 'walk',
+      why: tired
+        ? 'you are tired. Nothing out there is worth the walk right now, so stand where you are'
+        : 'nowhere out there has a reason to go to it. Stand where you are, or think',
+    })
 
   if (at('easel')) {
     if (lastThing('paint'))
@@ -704,6 +755,16 @@ export function offersOf(view: WorldView): Offers {
   if (f.hour >= 6 && f.hour <= 20) add('sun', 'stand in the sun', 'stand still in the sun until the cold goes out of your hands', 45)
   else cannot.push({ name: 'sun', why: 'the sun is down' })
   add('sky', 'look at the sky', 'look up at the sky and say what it is', 25)
+  // he may simply stand, and he may just think. A quiet day of mostly thinking is
+  // correct, so these are offered first when he is low or thoughtful.
+  add('stand', 'stand where you are', 'stand still where you are and do nothing at all', 30)
+  if (thoughtful(state)) {
+    add('ponder', 'stand and think', 'stand still and turn over one real thing, with nothing to show for it', 45)
+    add('wonder', 'wonder about something', 'wonder about one real thing near you, in "what", and stay with it', 40)
+  } else {
+    add('ponder', 'stand and think', 'stand still and turn over one real thing, with nothing to show for it', 45)
+    if ((state as unknown as { wonders?: unknown[] }).wonders?.length !== 0 && ((state as unknown as { wonders?: unknown[] }).wonders?.length ?? 0) < 2) add('wonder', 'wonder about something', 'wonder about one real thing near you, in "what", and stay with it', 40)
+  }
   const piled = (state.thoughtLog ?? []).filter((t) => Date.now() - Date.parse(t.at) < 3_600_000).length
   if (piled >= 6) add('roost', 'go up to the roost', `go up to the roost with your back to the wall and let ${piled} thoughts thin out`, 60)
   else cannot.push({ name: 'roost', why: 'your thoughts are not piled up. You do not need the roost yet' })
@@ -715,7 +776,7 @@ export function offersOf(view: WorldView): Offers {
   // empties the list: when an act is the only thing left, it stays.
   const acts = realActs(state)
   const behind = needsMaking(acts)
-  const mood = moodOf(state)
+  const mood = heldMoodOf(state)
   const refuseByRhythm = (o: Offer): void => {
     if (o.name === 'obey') return
     // the two loop rules: never the same kind in the same place twice running, and
@@ -731,18 +792,53 @@ export function offersOf(view: WorldView): Offers {
   }
   for (const o of [...can]) refuseByRhythm(o)
 
+  // what his numbers do not want is taken off the list, not just put last: a tired
+  // day must not offer thirteen walks. One act of every kind always stays, so the
+  // list can never empty and he is never left with nothing.
+  const unwanted = new Set([...feeling.avoid, ...mood.avoid])
+  const wantedNow = new Set([...feeling.prefer, ...mood.lean])
+  // the list never falls below five things to do: a tired day is quieter, not empty
+  const floor = Math.max(5, Math.min(8, can.length))
+  if (unwanted.size && can.length > floor) {
+    for (const o of [...can]) {
+      if (can.length <= floor) break
+      if (o.name === 'obey' || !unwanted.has(o.name) || wantedNow.has(o.name)) continue
+      const at = can.indexOf(o)
+      if (at < 0) continue
+      can.splice(at, 1)
+      cannot.push({ name: o.name, why: 'your numbers do not want that now. It is not the day for it' })
+    }
+  }
+
   // behind on real work: making something comes first, and a walk that goes to a
   // work place is the way to get there. A lap or a sit never takes the place of
   // the thing he is behind on.
+  // Behind on real work means the walks and the filler go first - never the quiet
+  // acts. Corbin's words: a quiet day of mostly thinking is correct. His still
+  // things and his thinking stay on the list whatever his record says.
+  const STILL = new Set<string>([
+    'ponder',
+    'wonder',
+    'stand',
+    'sit',
+    'sky',
+    'roost',
+    'look',
+    'watch',
+    'readback',
+    'readboard',
+    'think',
+    'ask',
+  ])
   if (behind && can.length > 1) {
-    const making = can.filter((o) => MAKING.has(o.name))
     for (const o of [...can]) {
-      if (o.name === 'obey') continue
-      if (making.length ? !MAKING.has(o.name) : !(o.name === 'walk' && isWorkPlace(o.param ?? ''))) {
-        if (can.length <= 1) break
-        can.splice(can.indexOf(o), 1)
-        cannot.push({ name: o.name, why: 'you are behind on real work. Make something first' })
-      }
+      if (o.name === 'obey' || MAKING.has(o.name) || STILL.has(o.name)) continue
+      if (o.name === 'walk' && isWorkPlace(o.param ?? '')) continue
+      const at = can.indexOf(o)
+      if (at < 0) continue
+      if (can.length <= 3) break
+      can.splice(at, 1)
+      cannot.push({ name: o.name, why: 'you are behind on real work. Make something first' })
     }
   }
 
@@ -754,7 +850,14 @@ export function offersOf(view: WorldView): Offers {
   const count = (name: string): number => f.tries.filter((t) => t === name).length
   // what the mood leans towards comes first, what it does not want goes last, and
   // a thing he has never done still comes before a thing he has done often
-  const lean = (o: Offer): number => (mood.lean.includes(o.name) ? 0 : mood.avoid.includes(o.name) ? 2 : 1)
+  const lean = (o: Offer): number => {
+    // a repeated wonder comes first: that is how a ponder ends in something
+    if (wonder?.acts.includes(o.name as ActionName)) return 0
+    if (o.name === 'walk' && wonder?.place && o.param === wonder.place) return 0
+    if (feeling.avoid.includes(o.name) || mood.avoid.includes(o.name)) return 3
+    if (feeling.prefer.includes(o.name) || mood.lean.includes(o.name)) return 0
+    return 1
+  }
   const ordered = can.map((o, i) => ({ o, i, n: count(o.name), l: lean(o) }))
   ordered.sort((a, b) => a.l - b.l || Number(heavy(a.o)) - Number(heavy(b.o)) || a.n - b.n || a.i - b.i)
   return { can: ordered.map((e) => e.o), cannot }

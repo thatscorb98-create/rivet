@@ -13,7 +13,8 @@ import { readFileSync } from 'node:fs'
 import { defaultSoul } from '../shared/soul'
 import { kindOfAct } from './mind/kinds'
 import { loopReason, pickOffer, refuseReason } from './mind/rhythm'
-import { moodOf } from '../shared/mood'
+import { heldMoodOf, moodOf } from '../shared/mood'
+import { offersOf } from './mind/manifest'
 import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
 
@@ -83,6 +84,14 @@ console.log(`\nSame kind in the same place twice running: ${(() => {
 const mood = moodOf(state, now)
 console.log(`\nMood read from his own numbers: ${mood.key} — "${mood.line}" (${mood.pace})`)
 console.log(`  from: ${JSON.stringify(mood.from)}`)
+
+const offers = offersOf({ state, soul })
+console.log(`\nWhat is really on offer for him now (${offers.can.length} acts, ${offers.can.filter((o) => o.name === 'walk').length} walks):`)
+console.log('  ' + offers.can.map((o) => o.name).join(', '))
+for (const w of offers.can.filter((o) => o.name === 'walk')) console.log(`  walk → ${w.param}: ${/The reason: (.*)$/.exec(w.line)?.[1] ?? 'no reason'}`)
+console.log('  refused: ' + offers.cannot.slice(0, 14).map((c) => `${c.name} (${String(c.why).slice(0, 40)})`).join('; '))
+const held = heldMoodOf(state, now)
+console.log(`\nThe mood that holds: ${held.key} — "${held.line}"`)
 
 console.log('\nThe next 20 with the new rules, over this same state (a simulation):')
 const acts = decisions.map((d) => ({ at: d.at, action: String(d.action), key: String(d.action), place: String(d.changes?.place ?? '') }))
