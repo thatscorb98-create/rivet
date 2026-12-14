@@ -106,25 +106,27 @@
   padding-right: 2px;
 }
 
-.diary .dayHead {
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #8a959a;
-  margin-top: 2px;
-}
-
+/* One note is one dated entry: its day and time on the first line, its words
+   under it. The date sits at the top of every entry, so a note read on a phone
+   always says when he wrote it without looking back up the list. */
 .diary .entry {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 9px;
-  align-items: baseline;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding: 6px 0 7px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   font: 13px/1.45 ui-sans-serif, system-ui, sans-serif;
   color: #dfe6e3;
 }
 
-.diary .entry time {
-  font-size: 11px;
+.diary .entry:last-child {
+  border-bottom: 0;
+}
+
+.diary .entry .when {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   font-variant-numeric: tabular-nums;
   color: #e8a765;
 }

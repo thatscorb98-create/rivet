@@ -72,6 +72,12 @@ export type Letter = {
   /** null until the workflow has answered */
   reply: string | null
   repliedAt?: string
+  /**
+   * What the one answer call read the line as: the kind, the act and the reply,
+   * as JSON. It is stored with the letter so the worker never has to read the
+   * line a second time.
+   */
+  intent?: string
 }
 
 /** The six repairs in the house. Each one is a thing in the 3D scene. */
@@ -185,6 +191,13 @@ export type Post = {
 }
 
 /** One short line for each block: what he did, and why. */
+/**
+ * One note he wrote at the desk: his own line, once, with the time he wrote it.
+ *
+ * This is the only copy. The thoughts and actions list reads this record for a
+ * note, so the words and the time a person sees there are the same ones the
+ * notepad shows, and there is never a second version of the same note.
+ */
 export type JournalLine = { at: string; day: number; block: string; text: string }
 
 /** The goal he set for himself for the day. */
@@ -350,6 +363,12 @@ export type Ask = {
    * instead of being dropped.
    */
   takenAt?: string
+  /**
+   * What the one answer call read this line as, as JSON: the kind (command,
+   * question, talk or mixed), the act and the reply. When it is here the worker
+   * acts on it at once and makes no second call to read the line again.
+   */
+  intent?: string
 }
 
 /** One thing he has tried, and how it really felt when it was done. */

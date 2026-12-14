@@ -7,7 +7,7 @@
  * reads, and the one thing a message from Corbin changes.
  */
 
-import { NEEDS, type CreatureState } from '../../shared/types'
+import { NEEDS, type CreatureState, type Letter } from '../../shared/types'
 
 /** His island keeps the owner's clock. Stored times stay UTC; only the reading is local. */
 export const TZ = 'America/New_York'
@@ -40,16 +40,26 @@ export function localDateKey(date: Date): string {
 
 const clamp01 = (n: number): number => Math.max(0, Math.min(1, Math.round(n * 1000) / 1000))
 
-/** Answering the owner: the model wrote the line, so it is his. A failed call is not a line. */
+/**
+ * Answering the owner: the model wrote the line, so it is his. A failed call is
+ * not a line.
+ *
+ * The same call that wrote the line also read it, so `intent` holds what kind of
+ * line it is and what to really do about it. A command or a mixed line becomes a
+ * job for him at once, with that reading kept beside it: the worker acts on the
+ * reading and never pays for a second call to read the same words again.
+ */
 export function applyReply(
   stateIn: CreatureState,
   message: string,
   reply: string | null,
   now: Date,
+  intent?: string | null,
 ): CreatureState {
   const state: CreatureState = structuredClone(stateIn)
   const at = now.toISOString()
-  const letter = { at, from: 'owner' as const, text: message.slice(0, 400), reply }
+  const letter: Letter = { at, from: 'owner' as const, text: message.slice(0, 400), reply }
+  if (intent) letter.intent = intent
 
   // something happened in the middle of a block, and it is worth knowing why
   if (state.plan && state.plan.outcome === 'running') {
@@ -70,6 +80,26 @@ export function applyReply(
     state.mood = clamp01(state.mood + 0.04)
     state.energy = clamp01(state.energy - 0.004)
     state.memory.push({ at, kind: 'heard', text: `answered the person: ${reply}` })
+  }
+
+  // a command, or a command with a word, is a real job: it waits for him like a
+  // request of the person, and the reading of the line goes with it
+  if (intent && /"kind"\s*:\s*"(command|mixed)"/.test(intent)) {
+    const already = (state.requests ?? []).some((r) => r.from === 'person' && r.text === message && !r.answer)
+    if (!already) {
+      state.requests = [
+        ...(state.requests ?? []),
+        {
+          id: `you-${now.getTime()}`,
+          at,
+          text: message.slice(0, 400),
+          kind: 'change',
+          answer: 'open',
+          from: 'person',
+          intent,
+        },
+      ].slice(-40)
+    }
   }
 
   state.letters = [...state.letters, letter].slice(-8)

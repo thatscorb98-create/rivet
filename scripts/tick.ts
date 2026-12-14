@@ -24,6 +24,7 @@ import { askNvidia, clearStopForLine, lineStopped, stopForLine } from './mind/mo
 import { applyRest } from './mind/step'
 import { applyReply } from './mind/apply'
 import { cleanReply, replyPrompt } from './mind/prompt'
+import { parseIntent } from './mind/intent'
 import { fixPaintLine, isActLabel, plainLastLine, plainNotes, plainThought, sameThing } from './mind/act'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
@@ -32,7 +33,7 @@ import { claimWorker, paintRunning, runBlock } from './mind/loop'
 import { entryFor } from './mind/journal'
 import { applySignals, readSignals, waitingMessage, writeLive } from './signals'
 import { buildWishes, closeAsks, growPots, upkeepObsessions } from './mind/wishes'
-import { takeLines, workOf } from './mind/work'
+import { lineReply, takeLines, workOf } from './mind/work'
 import { liveObsessions, readLowDay, setLowDay, thoughtLimitOf } from '../shared/mind'
 import { mailReady, sendMail } from './mail'
 
@@ -599,8 +600,12 @@ async function reply(): Promise<void> {
 
   const prompt = replyPrompt(state, message)
   const call = await askNvidia(prompt.system, prompt.user, 'reply')
-  const answer = call.text ? cleanReply(call.text) : null
-  const next = applyReply(state, message, answer, now)
+  // One call does the whole job: it reads what kind of line this is, what to
+  // really do about it, and the one line he says back. The reading is kept with
+  // the letter, so the worker acts on it and does not read the line again.
+  const intent = call.text ? parseIntent(call.text) : null
+  const answer = call.text ? cleanReply(intent?.reply || (intent ? lineReply(message) : call.text)) : null
+  const next = applyReply(state, message, answer, now, intent ? JSON.stringify(intent) : null)
   write(next)
 
   const outFile = arg('out', process.env.REPLY_OUT ?? '')

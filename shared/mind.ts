@@ -485,8 +485,18 @@ export function hisList(state: CreatureState, max = 60): HisEntry[] {
     if (isActLabel(text)) continue
     push({ at: t.at, kind: 'thought', text })
   }
-  for (const d of (state.decisions ?? []) as { at?: string; result?: string; ok?: boolean }[]) {
+  // A note is his thought, written down at the desk. It is read from the note
+  // itself, so the list shows the same words at the same time the notepad shows
+  // them, and never a second version of the line in the world's words.
+  for (const j of state.journal ?? []) {
+    const text = (j.text ?? '').replace(/\s+/g, ' ').trim()
+    if (!text || isActLabel(text)) continue
+    push({ at: j.at, kind: 'thought', text })
+  }
+  for (const d of (state.decisions ?? []) as { at?: string; result?: string; ok?: boolean; action?: string }[]) {
     if (d.ok === false) continue
+    // the act of writing is the note: one line, in his words, already in the list
+    if (d.action === 'write') continue
     const text = (d.result ?? '').replace(/\s+/g, ' ').trim().slice(0, 160)
     if (!text || !d.at) continue
     push({ at: d.at, kind: 'action', text })

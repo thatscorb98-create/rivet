@@ -677,18 +677,14 @@ export async function startEnclosure(): Promise<void> {
     if (insideName && insideName.textContent !== view.name) insideName.textContent = view.name
     if (!insideVals) return
     const parts = view.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
-    // the desk's pages: one entry at a time, its own day and time, a fresh day
-    // heading when the day turns over. Nothing is cut down or run together.
+    // the desk's notes: one dated entry for each note, its own day and time at
+    // the top of the entry, its words under it. Nothing is cut down or run
+    // together into one paragraph, and the newest note is the first one.
     if (view.diary) {
       const pages: string[] = []
-      let lastDay = Number.NaN
       for (const page of view.diary) {
-        if (page.day !== lastDay) {
-          lastDay = page.day
-          pages.push(`<div class="dayHead">day ${page.day}</div>`)
-        }
         pages.push(
-          `<div class="entry"><time>${esc(page.time)}</time><span>${esc(page.text)}</span></div>`,
+          `<div class="entry"><div class="when">day ${page.day} · ${esc(page.time)}</div><span>${esc(page.text)}</span></div>`,
         )
       }
       parts.push(

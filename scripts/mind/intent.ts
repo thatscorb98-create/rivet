@@ -27,7 +27,24 @@ export type IntentAct =
 
 const ACTS: IntentAct[] = ['walk', 'sit', 'paint', 'look', 'think', 'answer', 'pin', 'plant', 'water', 'lap']
 
+/**
+ * What kind of line the person wrote.
+ *
+ * - `command`: do the thing, and nothing is said back beyond his own line at once.
+ * - `question`: no act, one real answer in the chat.
+ * - `talk`: no act, one short plain line back.
+ * - `mixed`: do the thing, and say one short line about it.
+ */
+export type IntentKind = 'command' | 'question' | 'talk' | 'mixed'
+
+/** One real step of a command. A line that names two places has two steps. */
+export type IntentStep = { act: IntentAct; place?: SpotKey; subject?: string; what?: string }
+
 export type Intent = {
+  /** the kind of line: a command, a question, talk, or a command with a word */
+  kind: IntentKind
+  /** every real step, in the order the line names them, at most three */
+  steps?: IntentStep[]
   act: IntentAct
   /** a real place key, when the act needs one */
   place?: SpotKey
@@ -87,6 +104,40 @@ export function parseIntent(raw: string): Intent | null {
   // a paint with no subject he can paint is not a paint
   if (act === 'paint' && !subject) return null
 
+  // The kind, read from the answer; when the answer does not say it, the line
+  // itself decides: nothing to do with words is talk, nothing to do with a
+  // question mark is a question, a thing to do with a line back is mixed, and a
+  // thing to do alone is a command.
+  const kindRaw = clean(body.kind, 12).toLowerCase() as IntentKind
+  const KINDS: IntentKind[] = ['command', 'question', 'talk', 'mixed']
+  const kind: IntentKind = KINDS.includes(kindRaw)
+    ? kindRaw
+    : act === 'answer'
+      ? /\?/.test(reply) || /\bwhat\b|\bhow\b|\bwhy\b|\bwhen\b|\bwhere\b|\bdo you\b|\bwould you\b/i.test(reply)
+        ? 'question'
+        : 'talk'
+      : reply
+        ? 'mixed'
+        : 'command'
+
+  // A command can name two places in one line: "goto the house and sit on the
+  // porch" is a walk and then a sit. Every step is checked against the yard the
+  // same way the single act is, and a bad step is dropped, never guessed at.
+  const rawSteps = Array.isArray(body.steps) ? (body.steps as Record<string, unknown>[]) : []
+  const steps: IntentStep[] = rawSteps
+    .slice(0, 3)
+    .map((st) => {
+      const a = clean(st?.act, 20).toLowerCase() as IntentAct
+      const pRaw = clean(st?.place, 30).toLowerCase()
+      const p = spotKeys.find((k) => k === pRaw) ?? (pRaw ? spotKeys.find((k) => pRaw.includes(k)) : undefined)
+      const sRaw = clean(st?.subject, 30).toLowerCase()
+      const s = SUBJECT_KEYS.find((k) => k === sRaw) ?? SUBJECT_KEYS.find((k) => sRaw.includes(k))
+      return { act: a, place: p, subject: s, what: clean(st?.what, 40) }
+    })
+    .filter((st) => ACTS.includes(st.act) && st.act !== 'answer')
+  // With no steps given, a command is one step: the act it named.
+  const allSteps: IntentStep[] = steps.length ? steps : kind === 'command' || kind === 'mixed' ? [{ act, place, subject, what: clean(body.what, 40) }] : []
+
   const doingOf: Record<IntentAct, string> = {
     walk: place ? `walking to ${spotListOf(place)}` : 'walking out into the yard',
     sit: place ? `sitting at ${spotListOf(place)}` : 'sitting down',
@@ -101,6 +152,8 @@ export function parseIntent(raw: string): Intent | null {
   }
 
   return {
+    kind,
+    steps: allSteps.slice(0, 3),
     act,
     place,
     subject,
@@ -130,8 +183,12 @@ export async function readIntent(text: string, where: string, when: string): Pro
     '"think about this" means: stand still for a while, turn it over, and put one plain thought about it on the board.',
     'A hint, a joke, a "maybe try" is still a wish: do the real thing.',
     'Never answer that you do not understand, and never ignore the line.',
+    'First decide what kind of line it is. "command": a thing to do, like "go water your plant" or "go draw a bird". "question": nothing to do, a thing he asks you, like "what do you think of the pond". "talk": nothing to do, a remark, like "nice painting". "mixed": a thing to do and a thing he asks in the same line, like "go water the plant, how is it doing".',
+    'A command can name two places: "goto the house and sit on the porch" is a step at the house (walk there) and then a step on the porch (sit). Put each real step in "steps", in his order.',
     'Answer with JSON only, no other words:',
-    '{"act":"walk|sit|paint|look|think|answer|pin|plant|water|lap","place":"a place key","subject":"a subject","what":"a thing","reply":"one plain line in your own words","thought":"one plain thought you really have","note":"one plain sentence for the board","doing":"what you are doing, four words at most"}',
+    '{"kind":"command|question|talk|mixed","act":"walk|sit|paint|look|think|answer|pin|plant|water|lap","steps":[{"act":"walk","place":"house"},{"act":"sit","place":"house"}],"place":"a place key","subject":"a subject","what":"a thing","reply":"one plain line in your own words","thought":"one plain thought you really have","note":"one plain sentence for the board","doing":"what you are doing, four words at most"}',
+    'Give "reply" for a question, talk and mixed line: one plain sentence, in your voice. For a plain command the reply may be one short line like "on my way to the house".',
+    'A line with nothing to do gets "answer" and one plain "reply", and no act at all.',
     `Places you can walk to: ${spotList}.`,
     `Subjects you can paint: ${SUBJECT_KEYS.join(', ')}.`,
     'For a paint, "what" is the thing he named, in his words: "a dog", "a cat". That is the name on the picture.',

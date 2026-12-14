@@ -50,7 +50,23 @@ export function cleanReply(text: string): string {
   return clean(text.replace(/\n+/g, ' '), 40)
 }
 
-const REPLY_RULES = `Answer him in your own voice. Under 40 words. Plain text, no JSON, no emoji, no lists, no greeting every time. One or two sentences. You may be dry, tired, or glad. You may ask something back. You do not offer help. Do not repeat your own last thought word for word.`
+const REPLY_RULES = `Your reply is in your own voice, under 40 words, one or two sentences. No emoji, no lists, no greeting every time. You may be dry, tired, or glad. You may ask something back. You do not offer help. Do not repeat your own last thought word for word.`
+
+/**
+ * The one answer call: what kind of line this is, what to really do about it,
+ * and the one line he says back. All three come out of this same call, so the
+ * line is never read a second time by another model before he acts.
+ */
+export const INTENT_RULES = `Decide what kind of line he wrote, in the same answer:
+- "command": a real thing to do, like "goto the house and sit on the porch", "go water your plant", "go draw a bird".
+- "question": nothing to do, a thing he asks you, like "what do you think of the pond".
+- "talk": nothing to do, a remark, like "nice painting".
+- "mixed": a thing to do and a thing he asks in one line, like "go water the plant, how is it doing".
+A command that names two places has two steps, in his order: "goto the house and sit on the porch" is a walk to the house and then a sit there. Put each real step in "steps".
+Use act "answer" and no steps for a question, for talk, and for a line that holds nothing to do: then "reply" is the whole answer, one plain sentence.
+Never say that you do not understand. Never make up a place or an act the yard does not have.
+Answer with JSON only, no other words:
+{"kind":"command|question|talk|mixed","act":"walk|sit|paint|look|think|answer|pin|plant|water|lap","steps":[{"act":"walk","place":"house"},{"act":"sit","place":"house"}],"place":"a place key","subject":"a subject the easel can paint","what":"the thing he named, in his words","reply":"one plain line in your own words"}`
 
 export function replyPrompt(state: CreatureState, message: string): { system: string; user: string } {
   const plan = state.plan
@@ -72,12 +88,14 @@ You are ${state.activity} at ${spotOf(state.place).label}. ${lightWords(state.ho
 ${block}
 Your last thought was: ${state.thought ? `"${state.thought}"` : 'nothing worth saving.'}
 
-${REPLY_RULES}`
+${REPLY_RULES}
+
+${INTENT_RULES}`
 
   const recent = state.memory
     .slice(-3)
     .map((m) => `- ${m.text}`)
     .join('\n')
-  const user = `WHAT YOU HAVE BEEN DOING LATELY\n${recent || '- not much'}\n\nHE WROTE: "${message.trim()}"\n\nYour reply, plain text only:`
+  const user = `WHAT YOU HAVE BEEN DOING LATELY\n${recent || '- not much'}\n\nHE WROTE: "${message.trim()}"\n\nYour answer, JSON only:`
   return { system, user }
 }

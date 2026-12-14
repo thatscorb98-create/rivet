@@ -547,11 +547,18 @@ export function perform(args: ActArgs): ActionResult {
       const done: string[] = []
       let real = false
       const sayInChat = sayChat
-      const go = (key: SpotKey): void => {
-        if (state.place !== key) standAtPlace(key, `walked to ${labelOf(key)} for him`)
-      }
       const run = (action: string, p: Record<string, string> = {}): ActionResult =>
         perform({ ...args, action, params: p })
+      // Getting somewhere is a real walk with its own words, so a line that names
+      // two places shows the walk and then the thing he did there.
+      const go = (key: SpotKey): void => {
+        if (state.place === key) return
+        const walked = run('walk', { to: key })
+        if (walked.success) {
+          real = true
+          done.push(walked.message)
+        }
+      }
 
       // "Yes, please." on its own says nothing: the act's own words are the line
       if (intent.reply && !isBareAgreement(intent.reply)) {
@@ -559,75 +566,86 @@ export function perform(args: ActArgs): ActionResult {
         done.push(`You answered him in your own words: "${intent.reply}"`)
       }
 
-      if (intent.act === 'think') {
-        const r = run('think', { question: intent.thought || ask.text })
-        real = r.success
-        done.push(r.message)
-        // one plain thought about it goes on the board, because he asked him to think
-        if (intent.note && plainBoardLine(intent.note)) {
+      // One real step of the line. A line that names two places has two steps,
+      // and each one is done and written down the same way a single act is.
+      const stepDo = (step: { act: string; place?: SpotKey; subject?: string; what?: string }): void => {
+        if (step.act === 'think') {
+          const r = run('think', { question: intent.thought || ask.text })
+          real = r.success || real
+          done.push(r.message)
+          // one plain thought about it goes on the board, because he asked him to think
+          if (intent.note && plainBoardLine(intent.note)) {
+            go('board')
+            const p = run('pin', { words: intent.note })
+            if (p.success) done.push(p.message)
+          }
+        } else if (step.act === 'walk') {
+          const to = (step.place ?? 'middle') as SpotKey
+          const r = run('walk', { to })
+          real = r.success || real
+          done.push(r.message)
+          // a seat is for sitting on: he does not stop at the bench and leave
+          if (to === 'seat') {
+            const sat = run('sit')
+            if (sat.success) done.push(sat.message)
+          }
+        } else if (step.act === 'sit') {
+          const to = (step.place ?? 'seat') as SpotKey
+          go(to)
+          let r = run('sit')
+          if (!r.success) {
+            go('seat')
+            r = run('sit')
+          }
+          real = r.success || real
+          done.push(r.message)
+        } else if (step.act === 'paint') {
+          go('easel')
+          // the painting carries the name of the thing he asked for
+          const named = step.what || thingToPaint(ask.text)
+          const r = run('paint', { subject: step.subject ?? SUBJECT_KEYS[0], title: named })
+          real = r.success || real
+          done.push(r.message)
+        } else if (step.act === 'look') {
+          const to = (step.place ?? 'pond') as SpotKey
+          go(to)
+          const look = run('look', { at: yardPlaceOf(to).name })
+          real = look.success || real
+          done.push(look.message)
+        } else if (step.act === 'lap') {
+          const r = run('lap')
+          real = r.success || real
+          done.push(r.message)
+        } else if (step.act === 'plant') {
+          go('house')
+          const r = run('plant', { seed: step.what || 'a seed from the jar' })
+          real = r.success || real
+          done.push(r.message)
+        } else if (step.act === 'water') {
+          go('house')
+          const r = run('water')
+          real = r.success || real
+          done.push(r.message)
+        } else if (step.act === 'pin') {
           go('board')
-          const p = run('pin', { words: intent.note })
-          if (p.success) done.push(p.message)
+          const line = intent.note || intent.reply || ask.text
+          const r = run('pin', { words: plainBoardLine(line) ? line : '' })
+          real = r.success || real
+          done.push(r.message)
         }
-      } else if (intent.act === 'walk') {
-        const to = (intent.place ?? 'middle') as SpotKey
-        const r = run('walk', { to })
-        real = r.success
-        done.push(r.message)
-        // a seat is for sitting on: he does not stop at the bench and leave
-        if (to === 'seat') {
-          const sat = run('sit')
-          if (sat.success) done.push(sat.message)
-        }
-      } else if (intent.act === 'sit') {
-        const to = (intent.place ?? 'seat') as SpotKey
-        go(to)
-        let r = run('sit')
-        if (!r.success) {
-          go('seat')
-          r = run('sit')
-        }
-        real = r.success
-        done.push(r.message)
-      } else if (intent.act === 'paint') {
-        go('easel')
-        // the painting carries the name of the thing he asked for
-        const named = intent.what || thingToPaint(ask.text)
-        const r = run('paint', { subject: intent.subject ?? SUBJECT_KEYS[0], title: named })
-        real = r.success
-        done.push(r.message)
-      } else if (intent.act === 'look') {
-        const to = (intent.place ?? 'pond') as SpotKey
-        const r = run('walk', { to })
-        real = r.success
-        done.push(r.message)
-        const look = run('look', { at: yardPlaceOf(to).name })
-        if (look.success) done.push(look.message)
-      } else if (intent.act === 'lap') {
-        const r = run('lap')
-        real = r.success
-        done.push(r.message)
-      } else if (intent.act === 'plant') {
-        go('house')
-        const r = run('plant', { seed: intent.what || 'a seed from the jar' })
-        real = r.success
-        done.push(r.message)
-      } else if (intent.act === 'water') {
-        go('house')
-        const r = run('water')
-        real = r.success
-        done.push(r.message)
-      } else if (intent.act === 'pin') {
-        go('board')
-        const line = intent.note || intent.reply || ask.text
-        const r = run('pin', { words: plainBoardLine(line) ? line : '' })
-        real = r.success
-        done.push(r.message)
       }
 
-      // a line that held only talk still gets one real act, so the block is
-      // never a block of nothing
-      if (!real) {
+      // the steps in his order: a two-place line really walks and then sits
+      const list =
+        intent.steps && intent.steps.length
+          ? intent.steps
+          : [{ act: intent.act, place: intent.place, subject: intent.subject, what: intent.what }]
+      for (const step of list) stepDo(step)
+
+      // A command that really could not be done is never left as nothing: he
+      // walks somewhere real, and the strip says where. A question or a remark
+      // asks for no act, so its one plain line is the whole answer.
+      if (!real && (intent.kind === 'command' || intent.kind === 'mixed')) {
         const r = run('walk', { to: intent.place ?? 'pond' })
         if (r.success) {
           real = true
