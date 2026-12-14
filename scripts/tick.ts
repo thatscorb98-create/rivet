@@ -333,7 +333,10 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     // never says what he did two hours ago
     if (Date.now() - pushedAt > PUBLISH_EVERY_MS) {
       pushedAt = Date.now()
-      publishNow(`act: ${(state.activity ?? '').slice(0, 50)}`)
+      // A git push is seconds, and it blocks the whole loop while it runs. When a
+      // line of the person's is waiting, the live card goes out and the push
+      // waits for the act that answers him: nothing holds his line back.
+      if (!personLine) publishNow(`act: ${(state.activity ?? '').slice(0, 50)}`)
       // and the same act goes to the table the page reads without a cache, so
       // the strip is seconds behind him, not five minutes behind
       void writeLive(state)
