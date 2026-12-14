@@ -45,9 +45,16 @@ const rows = await res.json()
 await say('rows ' + rows.length)
 if (!rows.length) throw new Error('no rows to land')
 const patches = rows.map((row) => ({ target: row.target, patch: gunzipSync(Buffer.from(row.text, 'base64')).toString() }))
+// a patch that makes a new file leaves it untracked after a reset, so the second
+// pass over the same set has to take it away first
+const fresh = patches.filter((p) => p.patch.includes('new file mode')).map((p) => p.target)
+const clear = () => {
+  if (fresh.length) run('rm -f ' + fresh.join(' '))
+}
 
 run('git fetch -q origin main')
 run('git reset --hard -q FETCH_HEAD')
+clear()
 for (const p of patches) {
   writeFileSync('/tmp/p.patch', p.patch)
   run('git apply --whitespace=nowarn /tmp/p.patch')
@@ -62,6 +69,7 @@ run('npm run build')
 for (let n = 1; n <= 20; n++) {
   run('git fetch -q origin main')
   run('git reset --hard -q FETCH_HEAD')
+  clear()
   for (const p of patches) {
     writeFileSync('/tmp/p.patch', p.patch)
     run('git apply --whitespace=nowarn /tmp/p.patch')
