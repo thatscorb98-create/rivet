@@ -7,9 +7,12 @@ Written for the next agent that opens this repo cold. Read this, then
 The bulletin is gone from the page: chat is the only way to talk to him, and the
 gallery and his thoughts stay. Thoughts and actions are one list, merged by their
 own timestamps, newest first, each tagged THOUGHT or ACTION. The header clock runs
-from the hour in his file plus the time since the page took it, so it ticks every
-second. A chat line is read before every act, pushed to the page at once, and the
-tick chain never breaks, so an order is acted on in seconds. A duck is a subject
+from the hour in his file plus the time since the page took it, and it shows the
+seconds (`day 3 · 20:44:13`), so you can watch it tick. A chat line is read by a
+listener every five seconds, put in his file and pushed to the page at once: your
+line is there in 6 s measured. The act that answers it is the next act, and a
+block stops at its close when your line is waiting, so the wait is the act he is
+in, not a five-minute block. A duck is a subject
 he can paint, drawn strong enough to read, and his line about a picture starts
 with the thing the drawing record holds.
 
