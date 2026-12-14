@@ -25,8 +25,10 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
   moment it is read his file is written and pushed to the page, so the words are
   on the strip in seconds. A run that finds another worker holding him now waits
   for the claim and takes over when it frees, so a worker is never missing when
-  you write to him. `scripts/tick.ts`. The seconds measured are in
-  `docs/RESULTS.md`.
+  you write to him. A block also stops at its close when a line of yours is
+  waiting, so the critic and the verdict do not delay it. Measured: your line is
+  in his file **6 s** after you send it, and the act that answers it is the very
+  next act. `scripts/tick.ts`, and the numbers in `docs/RESULTS.md`.
 - `paint: a duck is a duck` A duck is a thing he can paint, drawn as a duck: a
   round body, a head up on a neck, a broad flat bill, a folded wing, a tail, two
   feet. The thing he painted is named in the drawing record as a range of shapes,

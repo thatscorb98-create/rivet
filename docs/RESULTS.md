@@ -71,3 +71,32 @@ Nothing was smoothed over.
 - `npx tsc --noEmit` is clean, and `npm run build` passes, on `origin/main`
   after every push, in a separate worktree so the pushed tree is the tested one.
 - The two old numbers to ignore: 21 checks, and `skip 22`.
+
+## A chat line, timed from the page's own table to his file (14 Dec, 01:16 to 01:38 UT)
+
+One message was posted to the same table the page writes to, on a running worker,
+and his file was read back through the GitHub contents API every five seconds.
+`chat` is the moment his own file holds the person's line. `act` is the first new
+decision after the message.
+
+| message | chat line in his file | the act that answers it | what the act was |
+| --- | --- | --- | --- |
+| "sit on the bench and stay a moment" | 6 s | 133 s | `obey`: he sat at the seat by the water |
+| "draw a duck at the easel" | 46 s | 150 s | `obey`: "You painted a duck. It is a duck standing on the grass…" |
+| "walk to the pond and look at the water" | 77 s | 77 s | a plain walk to the house |
+| "go and stand at the fence for a bit" | 41 s | 149 s | `obey`: he walked to the fence line |
+| "sit on the bench and look at the pond" | **6 s** | 113 s | `obey`: he sat at the seat by the water |
+
+The last row is the one that matters. Before the fix the chat line appeared only
+at the next act, which could be a minute or more away (46 s, 77 s, 41 s above,
+on workers started before the fix). With the listener, his file holds the
+person's line in **6 seconds**, and the page shows it at once. The act that
+answers it is the very next act: it lands when the act he is in ends, which is
+bounded by that act's own length (20 to 60 seconds, up to 120 for a lap), not by
+a five-minute block. The 113 s in the last row is one long act plus the wait for
+it to finish.
+
+The duck: the same message painted a duck, and his own line for the picture reads
+"You painted a duck. It is a duck standing on the grass, a round body, a folded
+wing, a flat broad bill, a tail, two feet, its shadow. 15 shapes in 3 colours, on
+the canvas." The subject is named first, from the drawing record.
