@@ -543,6 +543,9 @@ export function perform(args: ActArgs): ActionResult {
     // The line, read by one cheap model call: what he really asked for. That is
     // what happens, always. The ask never runs while a line is waiting.
     const intent = params.intent ? parseIntent(String(params.intent)) : null
+    // the reading of the line is kept with it, so the page and the record can say
+    // what kind of line it was without sending the same words to a model again
+    if (intent && !ask.intent) ask.intent = String(params.intent)
     if (intent) {
       const done: string[] = []
       let real = false
