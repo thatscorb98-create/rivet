@@ -5,8 +5,8 @@ import { gunzipSync } from 'node:zlib'
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'ship89'
-const MSG = 'the street: the art studio'
+const KIND = process.env.KIND || 'ship91'
+const MSG = 'the street: the eye, and a clean typecheck'
 
 const say = async (text) => {
   try {
@@ -40,23 +40,12 @@ const main = async () => {
     if (list.length) run('rm -f ' + list.join(' '))
   }
 
-  run('git fetch -q origin main')
-  run('git reset --hard -q FETCH_HEAD')
-  clear(fresh)
-  for (const p of patches) {
-    where = 'apply ' + p.target
-    writeFileSync('/tmp/p.patch', p.patch)
-    run('git apply --whitespace=nowarn /tmp/p.patch')
-  }
-  console.log('applied ' + patches.length + ' patches')
-  await say('applied ' + patches.length)
-
   for (let n = 1; n <= 12; n++) {
     run('git fetch -q origin main')
     run('git reset --hard -q FETCH_HEAD')
     clear(fresh)
     for (const p of patches) {
-      where = 'apply again ' + p.target
+      where = 'apply ' + p.target
       writeFileSync('/tmp/p.patch', p.patch)
       run('git apply --whitespace=nowarn /tmp/p.patch')
     }
@@ -70,7 +59,7 @@ const main = async () => {
       console.log('pushed on try ' + n)
       await say('pushed on try ' + n)
       process.exit(0)
-    } catch (e) {
+    } catch {
       console.log('raced with the mind, trying again')
       await new Promise((r) => setTimeout(r, 1500))
     }
@@ -81,10 +70,7 @@ const main = async () => {
 main().then(
   () => process.exit(0),
   (e) => {
-    const tail = [String(e?.stdout ?? ''), String(e?.stderr ?? ''), String(e?.message ?? e)]
-      .filter(Boolean)
-      .join(' | ')
-      .slice(0, 900)
+    const tail = [String(e?.stdout ?? ''), String(e?.stderr ?? ''), String(e?.message ?? e)].filter(Boolean).join(' | ').slice(0, 900)
     say('FAILED at ' + where + ' :: ' + tail).then(() => process.exit(1), () => process.exit(1))
   },
 )
