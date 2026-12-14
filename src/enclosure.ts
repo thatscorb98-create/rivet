@@ -358,19 +358,12 @@ export async function startEnclosure(): Promise<void> {
   /**
    * The chat: how Corbin talks to him, and where his own question goes.
    *
-   * One thread, oldest first, both voices. His question waits at the bottom until
-   * it is answered in Corbin's own words. No yes, no no, no options: one ask, one
-   * answer.
+   * One thread, newest line at the top, both voices. His question waits in the
+   * thread until it is answered in Corbin's own words. No yes, no no, no options.
    */
   function chatDom(s: Live) {
     const list = document.getElementById('chatList')
-    const count = document.getElementById('chatCount')
     const chat = s.chat ?? []
-    const open = s.ask && !s.ask.answer ? s.ask : null
-    if (count) {
-      const text = open ? '1' : '0'
-      if (count.textContent !== text) count.textContent = text
-    }
     if (!list) return
     const sig = chat
       .slice(-16)
@@ -401,6 +394,23 @@ export async function startEnclosure(): Promise<void> {
    * their own timestamps, newest first. Each line says which it is at the start,
    * so a thought and an action read apart at a glance. Nothing is rewritten.
    */
+  /**
+   * The same notes as the desk, in his work: one entry each, day and time, newest first.
+   * The words are the journal lines, which are the thoughts.
+   */
+  function notesDom(s: Live) {
+    const host = document.getElementById('noteList')
+    if (!host) return
+    const pages = diaryOf(s)
+    const sig = pages.map((p) => `${p.day}|${p.time}|${p.text}`).join('\n')
+    if (host.dataset.sig === sig) return
+    host.dataset.sig = sig
+    const esc = (v: string) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    host.innerHTML = pages.length
+      ? pages.map((p) => `<div class="entry"><div class="when">day ${p.day} · ${esc(p.time)}</div><span>${esc(p.text)}</span></div>`).join('')
+      : '<div class="entry"><span>nothing written yet</span></div>'
+  }
+
   function thoughtsDom(s: Live) {
     const list = document.getElementById('thoughtList')
     if (!list) return
@@ -492,14 +502,8 @@ export async function startEnclosure(): Promise<void> {
     const s = state
     if (!s) return
     paintClock()
-    // the few small numbers. They are written only when the value changes, and
-    // they cost no frame: nothing here runs in the draw loop
-    // acts he really did today, the lines he chose to post, and what he made
-    const day = new Date().toISOString().slice(0, 10)
-    const acts = (s.thoughtLog ?? []).filter((t) => t.from !== 'person' && String(t.at).startsWith(day)).length
-    set('numActs', String(acts))
-    set('numMade', String((s.made ?? []).length))
     galleryOf(s)
+    notesDom(s)
     chatDom(s)
     thoughtsDom(s)
     yard.setHour(liveHour)
