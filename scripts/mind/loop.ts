@@ -123,10 +123,10 @@ const orNull = <T>(p: Promise<T>, ms: number, stop?: () => Promise<unknown>): Pr
   Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms)), (stop ? stop() : new Promise<never>(() => {})).then(() => null)])
 
 const MAX_EVENTS = 40
-// Thirty real acts have to be readable in order, so the record keeps forty: the
-// last thirty are what a block is judged on, and the ten behind them give the
-// no-repeat window something real to look back at.
-const MAX_DECISIONS = 40
+// Thirty real acts have to be readable in order, and they have to span a real
+// stretch of the day: painting is allowed once every twenty minutes, so thirty
+// acts of twelve a block reach back over several blocks. The record keeps eighty.
+const MAX_DECISIONS = 80
 /** How many model exchanges the page can look back through. */
 const KEEP_CALLS = 4
 /** how many of his thoughts are kept. Enough for days of thread, small enough to read */
