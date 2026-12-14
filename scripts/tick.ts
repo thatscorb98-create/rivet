@@ -32,6 +32,7 @@ import { claimWorker, runBlock } from './mind/loop'
 import { entryFor } from './mind/journal'
 import { applySignals, readSignals, waitingMessage, writeLive } from './signals'
 import { buildWishes, closeAsks, growPots, upkeepObsessions } from './mind/wishes'
+import { workOf } from './mind/work'
 import { liveObsessions, readLowDay, setLowDay, thoughtLimitOf } from '../shared/mind'
 import { mailReady, sendMail } from './mail'
 
@@ -356,16 +357,19 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   // a minute: the block closes here, with what it really did, and the next block
   // does what the person asked at once.
   const waitingNow = await readSignals(next.signalsSeenId ?? 0)
-  if (waitingNow.length) {
-    const said = applySignals(next, waitingNow)
+  // a line already in his own file counts too: it was read during the block and
+  // the block ran out before he could do it
+  if (waitingNow.length || workOf(next).length) {
+    const said = waitingNow.length ? applySignals(next, waitingNow) : []
     for (const line of said) console.log(`the person is waiting: ${line}`)
+    if (!said.length) console.log('the person is still waiting: his line is the next act')
     next.lastTick = new Date().toISOString()
     next.worker = null
     next.plan = { ...plan!, note: `${plan?.note ?? ''} You wrote to him, so the block stopped here.` }
     write(next)
     void writeLive(next)
     saveSoul(soul)
-    publishNow(`waiting: ${said[0]?.slice(0, 50) ?? 'his line'}`)
+    if (said.length) publishNow(`waiting: ${said[0]?.slice(0, 50) ?? 'his line'}`)
     runLine(`block ${plan?.goal}: stopped for a line from the person after ${out.decisions} acts`)
     return 'ran'
   }
