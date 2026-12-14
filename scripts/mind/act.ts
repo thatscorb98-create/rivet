@@ -221,6 +221,8 @@ export function plainThought(text: string): boolean {
   // about a real thing: it is an instruction or a chat line.
   if (/^(stand|walk|look|go|check|tend|water|write|turn|sit|paint|plant|dig|open|close)\b/i.test(line)) return false
   if (/^(okay|ok\b|yes|sure)\b/i.test(line)) return false
+  // an act label is the name of an action, not a thought
+  if (isActLabel(line)) return false
   // "X, but Y means Z" is the shape of the template, not a line about a thing
   if (/,\s*(and|but)\b[^.]*\bmeans?\b/i.test(line)) return false
   // two abstract things paired with "but" to sound deep: a shape that changes,
@@ -280,6 +282,52 @@ export function fixPaintLine(text: string): string {
   const m = line.match(/^((?:I|You) painted)\s+"([^"]*)"\s*:\s*([^,]*),\s*(\d+ shapes? in \d+ colou?rs.*)$/i)
   if (!m) return line
   return `${m[1]} ${paintedWordsOf(m[2], m[3], '')}: ${m[4]}`
+}
+
+/**
+ * An act label: an order to his own body, not a thought.
+ *
+ * "look at his last picture", "paint a picture", "walk to the pond", "sit on the
+ * bench". These are the names of actions, and they were written into his
+ * thoughts, his last line and the strip. They are refused everywhere.
+ */
+export function isActLabel(text: string): boolean {
+  const line = (text ?? '').replace(/\s+/g, ' ').trim()
+  if (!line) return false
+  if (/\bhis last picture\b/i.test(line)) return true
+  return /^(look|see|sit|stand|walk|go|paint|pin|plant|water|tend|check|write|turn|dig|open|close|follow|examine|use|lap|wait|rest|hold|carry)\b/i.test(
+    line,
+  )
+}
+
+/** The small thoughts array, with the act labels taken out. In place, no call. */
+export function plainNotes<T extends { text?: string }>(lines: T[]): T[] {
+  return lines.filter((t) => !isActLabel(t.text ?? ''))
+}
+
+/** A stored last line that is an order is not a line he said: it is dropped. */
+export const plainLastLine = (text: string): string => (isActLabel(text) ? '' : text)
+
+/** "Yes, please." alone says nothing: it is not an answer on its own. */
+export const isBareAgreement = (text: string): boolean =>
+  /^(yes|yeah|yep|sure|okay|ok|alright|of course)[\s,.!]*(please)?[\s,.!]*$/i.test((text ?? '').trim())
+
+/** Most of the words of two lines are the same words. */
+export function sharesWords(a: string, b: string, part = 0.6): boolean {
+  const words = (t: string): Set<string> =>
+    new Set(
+      t
+        .toLowerCase()
+        .replace(/[^a-z0-9 ]/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length > 2),
+    )
+  const A = words(a)
+  const B = words(b)
+  if (A.size < 3 || B.size < 3) return false
+  let shared = 0
+  for (const w of A) if (B.has(w)) shared += 1
+  return shared / Math.min(A.size, B.size) >= part
 }
 
 /** The act's own words, in his own voice: "You walked to X" is "I walked to X". */
@@ -458,7 +506,8 @@ export function perform(args: ActArgs): ActionResult {
       const run = (action: string, p: Record<string, string> = {}): ActionResult =>
         perform({ ...args, action, params: p })
 
-      if (intent.reply) {
+      // "Yes, please." on its own says nothing: the act's own words are the line
+      if (intent.reply && !isBareAgreement(intent.reply)) {
         sayInChat(intent.reply)
         done.push(`You answered him in your own words: "${intent.reply}"`)
       }
@@ -541,7 +590,7 @@ export function perform(args: ActArgs): ActionResult {
 
       // every line of the person's gets a line back. When the act itself carries
       // no words, the act says them: "I walked to the pond", in one plain line
-      if (!intent.reply) {
+      if (!intent.reply || isBareAgreement(intent.reply)) {
         const first = done.find((d) => d && !d.startsWith('You answered him'))
         if (first) sayInChat(ownWordsOf(first))
       }
@@ -733,6 +782,11 @@ export function perform(args: ActArgs): ActionResult {
     if (!question) return no('You meant to ask a question, but there were no words for it.')
     if (!isAskQuestion(question))
       return no(`"${question}" is not one plain question. Ask it in one sentence, twenty words at most, ending with a question mark.`)
+    // the person's own sentence given back with words added is not his want
+    const thread = (state as unknown as { chat?: ChatRecord[] }).chat ?? []
+    const lastPerson = [...thread].reverse().find((c) => c.from === 'person')?.text ?? ''
+    if (lastPerson && sharesWords(question, lastPerson))
+      return no('That is the person\'s own sentence handed back. Ask for something you want, in your own words, or ask about a thing in the yard.')
     const open = askOf(state)
     if (open && !open.answer) return no('You already have a question open with the person. One at a time, until he answers it.')
     const host = state as unknown as { ask?: AskRecord; chat?: ChatRecord[] }

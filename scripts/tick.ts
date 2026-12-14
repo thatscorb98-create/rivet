@@ -24,7 +24,7 @@ import { askNvidia } from './mind/model'
 import { applyRest } from './mind/step'
 import { applyReply } from './mind/apply'
 import { cleanReply, replyPrompt } from './mind/prompt'
-import { fixPaintLine, plainThought, sameThing } from './mind/act'
+import { fixPaintLine, plainLastLine, plainNotes, plainThought, sameThing } from './mind/act'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
@@ -238,6 +238,21 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       state.thoughtLog = kept
       write(state)
     }
+  }
+
+  // The same labels sit in the small thoughts array and in the last line he said:
+  // "look at his last picture", "paint a picture". They are struck here, in place,
+  // in the same pass and with no model call.
+  const notes = state.thoughts ?? []
+  const keptNotes = plainNotes(notes)
+  const lastLine = plainLastLine(state.lastLine ?? '')
+  if (keptNotes.length !== notes.length || lastLine !== (state.lastLine ?? '')) {
+    state.thoughts = keptNotes
+    state.lastLine = lastLine
+    write(state)
+    console.log(
+      `thoughts: ${notes.length - keptNotes.length} act labels struck from the small array, ${keptNotes.length} left; the last line is ${lastLine ? `"${lastLine}"` : 'empty'}`,
+    )
   }
 
   let pushedAt = 0

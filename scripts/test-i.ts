@@ -33,6 +33,7 @@ import { spotOf } from '../shared/zoo'
 import { fixPaintLine, isAskQuestion, lapActsOf, ownWordsOf, paintedWordsOf, perform, plainBoardLine, plainThought, sameThing } from './mind/act'
 import { stripLineOf } from '../shared/words'
 import { compose, horizonOf, pickComposition, sameComposition } from '../shared/subjects'
+import { isBareAgreement, plainLastLine, plainNotes } from './mind/act'
 import { crayonPicture } from '../shared/crayon'
 import type { Composition } from '../shared/types'
 import { parseIntent } from './mind/intent'
@@ -868,6 +869,86 @@ export const run = (): void => {
       (x) => x.color === 'glow' && x.w < 0.2,
     )
     if (sun && Math.abs(sun.x - 0.5) < 0.05) return 'the sun is still in the middle'
+    return null
+  })
+
+  /* 68 - an act label is never a thought, and never his last line */
+  check(68, 'act labels are struck from the small thoughts array and from the last line', () => {
+    const lines = [
+      { at: '2026-12-13T23:53:41.000Z', kind: 'thought' as const, text: 'look at his last picture' },
+      { at: '2026-12-13T23:53:41.000Z', kind: 'thought' as const, text: 'the bean in the pot grows slow while the beans outside climb' },
+      { at: '2026-12-13T23:54:00.000Z', kind: 'thought' as const, text: 'paint a picture' },
+      { at: '2026-12-13T23:55:00.000Z', kind: 'thought' as const, text: 'I walked to the pond and the water was flat' },
+    ]
+    const kept = plainNotes(lines)
+    if (kept.length !== 2) return `${kept.length} lines are left, not two: ${kept.map((k) => k.text).join(' / ')}`
+    if (kept.some((k) => /look at his last picture|paint a picture/i.test(k.text ?? '')))
+      return 'an act label is still in the array'
+    for (const label of ['look at his last picture', 'paint a picture', 'walk to the pond', 'sit on the bench'])
+      if (plainThought(label)) return `"${label}" was kept as a thought`
+    // a stored last line that is an order reads as the place only
+    if (plainLastLine('look at his last picture') !== '') return 'the last line still holds the order'
+    if (stripLineOf('the easel', 'look at his last picture') !== 'Rivet is at the easel')
+      return `the strip still reads the order: ${stripLineOf('the easel', 'look at his last picture')}`
+    // and a real line is kept as it is
+    const own = 'the water was flat and the reeds were still'
+    if (plainLastLine(own) !== own) return 'a real last line was struck'
+    return null
+  })
+
+  /* 69 - an ask is his own want, never the person's sentence handed back */
+  check(69, 'an ask built from the person\'s last line is refused, and an ask in his own words is kept', () => {
+    const s = blank()
+    s.place = 'board'
+    ;(s as unknown as { chat?: unknown[] }).chat = [
+      { at: '2026-12-13T23:07:20.000Z', from: 'person', text: 'What features would you like me to code in' },
+    ]
+    const copied = perform({
+      state: s,
+      soul: defaultSoul(),
+      action: 'ask',
+      params: { question: 'What features would you like me to code in to help me think deeper?' },
+      now: new Date(),
+      madeDir: join(root, 'made'),
+      secs: 60,
+    })
+    if (copied.success) return 'the person\'s own sentence was handed back as his ask'
+    const own = perform({
+      state: s,
+      soul: defaultSoul(),
+      action: 'ask',
+      params: { question: 'Can I have a small shelf by the desk for my pencils?' },
+      now: new Date(),
+      madeDir: join(root, 'made'),
+      secs: 60,
+    })
+    if (!own.success) return `an ask in his own words was refused: ${own.message}`
+    // "Yes, please." alone is not an answer
+    if (!isBareAgreement('Yes, please.')) return '"Yes, please." was taken as a real answer'
+    if (isBareAgreement('Yes, I would like the shelf by the desk.')) return 'a real answer was taken as a bare yes'
+    return null
+  })
+
+  /* 70 - a paint with no subject is filed with the subject it really drew */
+  check(70, 'a paint with no subject never leaves the picture with no subject', () => {
+    const s = blank()
+    s.place = 'easel'
+    const r = perform({
+      state: s,
+      soul: defaultSoul(),
+      action: 'paint',
+      params: { title: '' },
+      now: new Date(),
+      madeDir: join(root, 'made'),
+      secs: 60,
+    })
+    if (!r.success) return `the paint was refused, which is allowed: ${r.message}`
+    const made = (s as unknown as { made?: { subject?: string; drawing?: { shapes: unknown[] } }[] }).made ?? []
+    const painted = made.find((m) => m.drawing && (m.drawing.shapes ?? []).length)
+    if (!painted) return 'no picture was made'
+    if (!painted.subject) return 'the picture was filed with no subject'
+    if (!/^(pond|tree|ladder|house|bench|fence|path|rain|pot|railway|bird|dog|cat|gate)$/.test(painted.subject))
+      return `the subject is "${painted.subject}", which is not a thing he can paint`
     return null
   })
 }

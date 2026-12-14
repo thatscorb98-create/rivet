@@ -3,6 +3,15 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 00:10 UTC 14 Dec (labels and asks)
+An act label ("look at his last picture", "paint a picture") is refused as a
+thought, and the same pass that cleans the log strikes it from the small `thoughts`
+array and from `lastLine`, in place, with no model call. An ask that shares most of
+its words with the person's last chat line is refused, so he never hands Corbin's
+own sentence back; "Yes, please." alone is not used as a line. A paint with no
+subject is filed with the subject it really drew. `scripts/mind/act.ts`,
+`scripts/mind/loop.ts`, `scripts/tick.ts`.
+
 ## Since 23:55 UTC (his pictures)
 A picture is now one pick from a set of real choices, stored with it: the light in
 a corner (never the middle), the horizon low, middle or high, a clear sky, a band

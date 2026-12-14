@@ -3,6 +3,30 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 00:10 UTC (act labels out of his thoughts, and an ask in his own words)
+
+- `thoughts: an act label is not a thought` The small `thoughts` array held
+  entries with kind "thought" and the text "look at his last picture" and "paint a
+  picture", and `lastLine` held the same order. `isActLabel` refuses a line that is
+  the name of an action; the cleanup at the start of a run strikes them from
+  `thoughtLog`, from `thoughts` and from `lastLine`, in place, with no model call.
+  The loop no longer writes one: an act label never becomes his last line, his
+  thought on the page or a note. `scripts/mind/act.ts`, `scripts/mind/loop.ts`,
+  `scripts/tick.ts`.
+- `ask: never the person's own sentence` His ask was Corbin's message handed back
+  with words added: "What features would you like me to code in to help me think
+  deeper?". An ask that shares most of its words with the person's last chat line
+  is refused. "Yes, please." alone is not an answer: a bare agreement is not used
+  as the line back, and the act's own words are. `sharesWords`,
+  `isBareAgreement`. `scripts/mind/act.ts`.
+- `paint: never filed with no subject` A paint with no subject drew a pond and was
+  filed with an empty subject. It is filed with the subject it really drew, or it
+  does not happen. `scripts/mind/act.ts`.
+- `tests` 69 of 69: act labels are struck from the small array and the last line,
+  a stored order reads as the place only, an ask built from the person's line is
+  refused while an ask in his own words is kept, and a paint with no subject is
+  filed with the subject it drew. `scripts/test-i.ts`.
+
 ## 2026-12-13 23:55 UTC (the picture is of the thing, and no two are alike)
 
 - `art: the thing he painted is drawn` Every picture was the same layout: a pale

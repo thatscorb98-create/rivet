@@ -6,7 +6,7 @@ import { offersOf, shortTitle, yardPlaceOf, YARD_PLACES, type ActionName, type C
 import { readIntent } from './intent'
 import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
-import { blockActOf, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
+import { blockActOf, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
 import { readWork, workOf } from './work'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
 
@@ -576,15 +576,20 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // one line, and never the same one twice running: his words stay tied to
     // the thing he is really doing
     const say = chosen.say === state.lastLine ? offer.label : chosen.say
-    if (say) state.lastLine = say
+    // an act label is not a line he said: it never becomes his last line, his
+    // thought on the page, or a note in the small thoughts array
+    const spoken = say && !isActLabel(say) ? say : ''
+    if (spoken) state.lastLine = spoken
 
     // what he said and what he thought, kept apart
-    state.thought = say
-    state.thoughtAt = result.timestamp
-    state.thoughts = [
-      ...(state.thoughts ?? []),
-      { at: result.timestamp, day: state.day, kind: 'thought' as const, text: say },
-    ].slice(-12)
+    if (spoken) {
+      state.thought = spoken
+      state.thoughtAt = result.timestamp
+      state.thoughts = [
+        ...(state.thoughts ?? []),
+        { at: result.timestamp, day: state.day, kind: 'thought' as const, text: spoken },
+      ].slice(-12)
+    }
     // and the thought itself, in his own words, in the log the next block reads.
     // The ask is not an act: it writes nothing there. A real act writes one line,
     // never the same words twice in one block.
