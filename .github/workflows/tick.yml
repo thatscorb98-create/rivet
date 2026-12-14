@@ -3,7 +3,7 @@ run-name: tick ${{ github.event_name }}
 
 # The clock lives outside GitHub: a Supabase timer (pg_cron + pg_net) calls this
 # workflow every ten minutes. That timer is now only a backstop. One run of this
-# workflow keeps starting blocks back to back for about fifty minutes, and its
+# workflow keeps starting blocks back to back for about seven minutes, and its
 # last step dispatches the next run, so there is always a worker and a message
 # from Corbin is acted on in seconds, not in ten minutes.
 #
@@ -35,7 +35,10 @@ jobs:
       github.event_name != 'issues' ||
       (startsWith(github.event.issue.title, 'tick') && github.event.issue.user.login == github.repository_owner)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # twelve minutes, not sixty: a bad run can never hold the queue for an hour.
+    # The mind saves every block as it closes, so a killed run loses nothing it
+    # already made.
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,7 +53,10 @@ jobs:
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          LOOP_BUDGET_MS: 3000000
+          # seven minutes of blocks, inside the twelve-minute job, so the save
+          # and the hand-over always fit
+          LOOP_BUDGET_MS: 420000
+          LAST_PUSH_MS: 25000
           RUN_INFO: /tmp/blocks
           AGENTMAIL_API_KEY: ${{ secrets.AGENTMAIL_API_KEY }}
           RESET: ${{ github.event.inputs.reset }}
