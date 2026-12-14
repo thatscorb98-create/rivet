@@ -61,8 +61,15 @@ const RUN_BUDGET_MS = Number(process.env.LOOP_BUDGET_MS ?? 3_000_000)
 const BLOCK_BUDGET_MS = Number(process.env.BLOCK_BUDGET_MS ?? 150_000)
 /** A block is not started unless this much of the run is left. */
 const START_MARGIN_MS = 90_000
-/** A ceiling, in case a fast model makes blocks very cheap. */
-const MAX_BLOCKS_PER_RUN = 12
+/**
+ * A ceiling, in case a fast model makes blocks very cheap.
+ *
+ * It is high on purpose: every handover to a fresh runner costs a minute of
+ * booting, and a line of the person's that lands in that minute waits for it.
+ * One run now keeps going for its whole budget, so a line almost always lands
+ * on a worker that is already awake.
+ */
+const MAX_BLOCKS_PER_RUN = 60
 /**
  * How often his file goes to the page while a block runs.
  *
@@ -757,7 +764,9 @@ async function runMany(): Promise<void> {
       const until = Math.min(RUN_BUDGET_MS - START_MARGIN_MS, Date.now() - began + 240_000)
       console.log('another worker has him. This run waits for the claim and takes over if it frees.')
       while (Date.now() - began < until) {
-        await new Promise((r) => setTimeout(r, 30_000))
+        // a short wait: the worker that holds him may be about to close, and a
+        // long sleep would hold the person's line for the rest of it
+        await new Promise((r) => setTimeout(r, 5_000))
         const again = await oneBlock(blocks + 1)
         if (again !== 'skipped') {
           blocks += 1
