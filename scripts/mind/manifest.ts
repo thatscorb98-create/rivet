@@ -398,6 +398,15 @@ export function offersOf(view: WorldView): Offers {
       param: p.key,
     })
   }
+  // The real thing in front of him comes first: a ripe plant to pick, a bare row
+  // to seed, a dry row to water. These offers exist only when the act would
+  // really change the world, so the top of the list is never a no-op.
+  const realFirst = can.filter((o) => o.name === 'pick' || o.name === 'plant' || o.name === 'water')
+  if (realFirst.length) {
+    const rest = can.filter((o) => !realFirst.includes(o))
+    can.length = 0
+    can.push(...realFirst, ...rest)
+  }
   // The road to a real change comes first in the list he reads. Fifteen equal
   // walks left the ripe pot at the house while he walked to the desk and the
   // board; the reason that is real now is the one at the top.
@@ -579,7 +588,14 @@ export function offersOf(view: WorldView): Offers {
   const pots = builtOf(state).filter((w) => buildOf(w.build)?.key === 'pot')
   if (pots.length) {
     const potAt = (buildOf(pots[0].build)?.place ?? 'house') as YardPlaceKey
-    if (at(potAt))
+    // A check of a ripe pot changes nothing, and Corbin saw it done instead of the
+    // pick. When the plant is ripe the real act is the pick, so the check is not
+    // offered at all.
+    const ripePot = pots.find((w) => (w.pot?.growth ?? 0) >= 0.9 && !w.pot?.dead)
+    const seedWord = String(ripePot?.pot?.seed ?? 'plant').replace(/^the /, '')
+    if (at(potAt) && ripePot)
+      cannot.push({ name: 'pots', why: `the ${seedWord} in the pot is ripe. Pick it, and the pot is bare soil again` })
+    else if (at(potAt))
       can.push({
         name: 'pots',
         label: 'check the pots',
