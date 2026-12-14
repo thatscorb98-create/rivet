@@ -261,7 +261,10 @@ export function factsOf({ state }: WorldView): Facts {
         {
           key: spec.key,
           what: spec.name,
-          place: spec.place,
+          // the place he really built it, not the place the plan first named: the
+          // pot's plan said the house and the pot stands at the seat, so its
+          // offers were made at a place he could never be
+          place: (w.place ?? spec.place) as typeof spec.place,
           verb: spec.verb,
           line: spec.line,
           secs: spec.secs,
@@ -358,9 +361,12 @@ export function offersOf(view: WorldView): Offers {
     // The pot and the rows are the two things in the yard that really change, so
     // a ripe plant or a dry row is a reason to cross the yard. Without this the
     // yard walked to the easel and the desk and never to the thing that was ripe.
-    const potBuild = f.built.find((b) => b.key === 'pot')
-    const pot = potBuild?.pot
-    if (pot && !pot.dead && potBuild?.place === key) {
+    // one place for the pot: where he really built it, which is the place its
+    // offers are made at. The build's own plan said the house and the pot stands
+    // at the seat, so the reason and the offers pointed at two different places.
+    const potWish = builtOf(state).find((w) => w.build === 'pot' && w.pot && !w.pot.dead)
+    const pot = potWish?.pot
+    if (pot && !pot.dead && (potWish?.place ?? 'house') === key) {
       const seed = String(pot.seed ?? '').replace(/^the /, '')
       if (pot.growth >= 0.9) return `the ${seed} in the seed pot is ripe and ready to pick`
       if (wetOf(pot.lastWateredAt, new Date()) < 0.9) return `the seed pot is dry and the ${seed} is thirsty`
@@ -587,7 +593,7 @@ export function offersOf(view: WorldView): Offers {
   // the pots he built, and what is really in them
   const pots = builtOf(state).filter((w) => buildOf(w.build)?.key === 'pot')
   if (pots.length) {
-    const potAt = (buildOf(pots[0].build)?.place ?? 'house') as YardPlaceKey
+    const potAt = (pots[0].place ?? buildOf(pots[0].build)?.place ?? 'house') as YardPlaceKey
     // A check of a ripe pot changes nothing, and Corbin saw it done instead of the
     // pick. When the plant is ripe the real act is the pick, so the check is not
     // offered at all.
@@ -985,7 +991,11 @@ export function offersOf(view: WorldView): Offers {
   ])
   if (behind && can.length > 1) {
     for (const o of [...can]) {
+      // a ripe plant to pick, a row to seed, a dry row to water: that is real work
+      // too, and Corbin's tenth rule made it the work of the day. It never counts
+      // as the filler a loud want takes off the list.
       if (o.name === 'obey' || MAKING.has(o.name) || STILL.has(o.name)) continue
+      if (o.name === 'pick' || o.name === 'plant' || o.name === 'water') continue
       // a walk is how he reaches anything at all: it is never the filler that a
       // loud making want takes off the list, or the yard places close to him
       if (o.name === 'walk') continue
