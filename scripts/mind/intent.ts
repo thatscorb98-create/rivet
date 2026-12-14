@@ -195,7 +195,9 @@ export function readLine(text: string): { act: IntentAct; place?: SpotKey; subje
     return { act: 'paint', place: 'easel', subject, what: subject ? (t.includes(` ${subject} `) ? `a ${subject}` : '') : '' }
   }
   if (/\bsit\b|\brest\b|\bsettle\b/.test(t)) {
-    const key = spotKeys.find((k) => t.includes(` ${k} `)) ?? (t.includes(' bench ') ? 'seat' : undefined)
+    const key =
+      spotKeys.find((k) => t.includes(` ${k} `)) ??
+      (t.includes(' street bench ') ? 'streetbench' : t.includes(' bench ') ? 'seat' : undefined)
     return { act: 'sit', place: key ?? 'seat' }
   }
   if (/\blap\b|\bcircuit\b|\baround the yard\b|\bround the yard\b/.test(t)) return { act: 'lap' }
@@ -369,7 +371,7 @@ export async function readIntent(text: string, where: string, when: string): Pro
     'You are Rivet, a small robot alone in a yard on a small island.',
     'The person writes to you the way a person talks. A question can be a command.',
     '"why don\'t you go paint a dog" means: paint a dog now.',
-    '"go sit on the bench" means: act is sit, place is seat. If the line says to sit, or to go to a seat and stay there, the act is sit and never walk.',
+    '"go sit on the bench" means: act is sit, place is seat, the seat by the water. A line that names the street bench means place is streetbench. If the line says to sit, or to go to a seat and stay there, the act is sit and never walk.',
     '"how do you feel about this island, would you like anything added" means: answer him in your own words with a real opinion, and say what you want added, if anything.',
     '"think about this" means: stand still for a while, turn it over, and put one plain thought about it on the board.',
     'A hint, a joke, a "maybe try" is still a wish: do the real thing.',

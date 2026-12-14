@@ -3,6 +3,16 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (his words for the street bench)
+
+- `scripts/mind/intent.ts`: a line that says "the street bench" now reads as the
+  street bench. Before, any line with the word "bench" in it was read as the
+  seat by the water, so a person's request to sit on the street bench took him
+  to the seat. The line the model reads says the same thing.
+- `scripts/mind/decide.ts`: the world he is told about now names the street and
+  its three places, so he can walk there on his own.
+- 150 of 150 checks pass, `tsc` 0, build 0.
+
 ## 2026-12-14 (the street: the bench)
 
 - New place `streetbench`, "the street bench": a plain wooden bench on the paving
