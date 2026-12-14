@@ -33,7 +33,7 @@ import { spotOf } from '../shared/zoo'
 import { fixPaintLine, isAskQuestion, lapActsOf, ownWordsOf, paintedWordsOf, perform, plainBoardLine, plainThought, sameThing } from './mind/act'
 import { stripLineOf } from '../shared/words'
 import { compose, horizonOf, pickComposition, sameComposition } from '../shared/subjects'
-import { isBareAgreement, plainLastLine, plainNotes } from './mind/act'
+import { isActLabel, isBareAgreement, plainLastLine, plainNotes } from './mind/act'
 import { crayonPicture } from '../shared/crayon'
 import type { Composition } from '../shared/types'
 import { parseIntent } from './mind/intent'
@@ -893,6 +893,9 @@ export const run = (): void => {
     // and a real line is kept as it is
     const own = 'the water was flat and the reeds were still'
     if (plainLastLine(own) !== own) return 'a real last line was struck'
+    // the strip line and the lines he was credited with in decisions and tries
+    if (!isActLabel('look at his last picture')) return 'the strip line is not read as a label'
+    if (isActLabel('the reeds move when the air moves')) return 'a real line is read as a label'
     return null
   })
 

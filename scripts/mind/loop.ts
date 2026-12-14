@@ -646,7 +646,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     state.decisions = [...(state.decisions ?? []), record].slice(-MAX_DECISIONS)
 
-    state.activity = (chosen.doing || offer.label).replace(/\s+/g, ' ').slice(0, 120)
+    // what the strip says: his own words for the act, never the name of the act
+    // offered to him ("look at his last picture" is not a thing he is doing)
+    const doing = (chosen.doing || offer.label).replace(/\s+/g, ' ').slice(0, 120)
+    state.activity = isActLabel(doing) ? ownWordsOf(result.message).slice(0, 120) : doing
     state.activityAt = result.timestamp
     event(state, 'act', `${chosen.doing || offer.label} (${secs} s)`)
     event(state, result.success ? 'result' : 'error', result.message)

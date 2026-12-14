@@ -24,7 +24,7 @@ import { askNvidia } from './mind/model'
 import { applyRest } from './mind/step'
 import { applyReply } from './mind/apply'
 import { cleanReply, replyPrompt } from './mind/prompt'
-import { fixPaintLine, plainLastLine, plainNotes, plainThought, sameThing } from './mind/act'
+import { fixPaintLine, isActLabel, plainLastLine, plainNotes, plainThought, sameThing } from './mind/act'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
@@ -253,6 +253,34 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     console.log(
       `thoughts: ${notes.length - keptNotes.length} act labels struck from the small array, ${keptNotes.length} left; the last line is ${lastLine ? `"${lastLine}"` : 'empty'}`,
     )
+  }
+
+  // An act label also sits in the line the strip reads, and in the lines he was
+  // credited with in the decisions and the tries. They are struck here, in place.
+  let struck = 0
+  if (isActLabel(state.activity ?? '')) {
+    state.activity = ''
+    struck += 1
+  }
+  for (const d of state.decisions ?? []) {
+    if (isActLabel(d.say ?? '')) {
+      d.say = ''
+      struck += 1
+    }
+  }
+  for (const t of state.tries ?? []) {
+    if (isActLabel(t.said ?? '')) {
+      t.said = ''
+      struck += 1
+    }
+    if (isActLabel(t.what ?? '')) {
+      t.what = 'an act'
+      struck += 1
+    }
+  }
+  if (struck) {
+    write(state)
+    console.log(`labels: ${struck} act labels struck from the strip line, the decisions and the tries`)
   }
 
   let pushedAt = 0
