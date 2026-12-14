@@ -30,6 +30,8 @@ export type Statue = {
   workedAt: string
   /** when the last step was done. A finished statue takes no more work */
   doneAt?: string
+  /** small scrapes of the chisel, which do not take a step of the figure */
+  scrapes?: number
   log: StatueLogLine[]
 }
 

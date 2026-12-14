@@ -59,6 +59,7 @@ import {
   type BuildSpec,
   type WishLive,
 } from '../../shared/mind'
+import { ACTIVITY_OF, MORE, runMore } from './more'
 /** His one open question, and the chat thread, as the page and the person read them. */
 type AskRecord = { at: string; text: string; answer?: string; answeredAt?: string }
 type ChatRecord = { at: string; from: 'person' | 'him'; text: string; open?: boolean; answer?: string; answeredAt?: string }
@@ -422,6 +423,39 @@ export function sameThing(a: string, b: string): boolean {
   return shared / Math.min(A.size, B.size) >= 0.6
 }
 
+/** How many single-letter steps turn one line into another. */
+export function editsBetween(a: string, b: string): number {
+  if (a === b) return 0
+  if (!a.length) return b.length
+  if (!b.length) return a.length
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i]
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    }
+    prev = row
+  }
+  return prev[b.length]
+}
+
+/**
+ * True when a line is one of these lines again, or a small edit away.
+ *
+ * Corbin's words: his notes must stop repeating the same sentence. A line two
+ * letters from one of the last three is the same sentence wearing a hat, so it
+ * counts as the same and he has to say something else or write nothing.
+ */
+export function closeTo(text: string, recent: string[], max = 2): boolean {
+  const norm = (t: string): string => t.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+  const a = norm(text)
+  if (!a) return true
+  return recent
+    .map(norm)
+    .filter(Boolean)
+    .some((b) => a === b || editsBetween(a, b) <= max || sameThing(a, b))
+}
+
 export function perform(args: ActArgs): ActionResult {
   const { state, soul, now, secs } = args
   const name = args.action as ActionName
@@ -468,6 +502,21 @@ export function perform(args: ActArgs): ActionResult {
       ...(state.places ?? {}),
       [key]: { lastAt: at, lastText: text, count: ((state.places ?? {})[key]?.count ?? 0) + 1 },
     }
+  }
+
+  // the wider set of small acts: turning a picture, tidying the crayons, reading
+  // an old note back, crossing a line out, a new insert, pruning, carrying the pot
+  // into the sun, a word from the fence, picking something up, scraping the
+  // stone, reading the board, taking a line down, the sun, the sky, the roost
+  if (MORE[name]) {
+    const out = runMore(name, { state, place, params: params as Record<string, string>, now })
+    if (!out.ok) {
+      state.activity = 'finding that it cannot be done just now'
+      return no(out.why)
+    }
+    state.activity = ACTIVITY_OF[name] ?? `doing something at the ${place}`
+    drift(state, { curiosity: -0.01 }, -0.001)
+    return ok(out.result.message, out.result.changes, out.result.observations ?? [])
   }
 
   if (name === 'walk') {
@@ -920,6 +969,9 @@ export function perform(args: ActArgs): ActionResult {
     if (place !== 'desk') return no('The paper and the pencil are on the desk, and you are not there.')
     const text = esc(params.words ?? '').slice(0, 400)
     if (!text) return no('You sat with the pencil, but there were no words to write.')
+    const recent = (state.journal ?? []).slice(-3).map((j) => j.text)
+    if (closeTo(text, recent))
+      return no('You already wrote nearly that line. Say something else, or leave the pencil down.')
     const block = state.intention?.title ?? state.plan?.goal ?? 'today'
     state.journal = [...(state.journal ?? []), { at, day: state.day, block, text }].slice(-24)
     state.activity = 'writing at the desk'
@@ -965,6 +1017,8 @@ export function perform(args: ActArgs): ActionResult {
     const last = board[board.length - 1]
     if (last && last.text.toLowerCase() === text.toLowerCase()) return no('That line is already on the board.')
     if (last && sameThing(last.text, text)) return no('That is the same thing you said last time. Say something else you saw.')
+    if (closeTo(text, board.slice(-3).map((b) => b.text)))
+      return no('That is nearly one of your last three lines on the board. Say something else, or leave it off.')
     state.board = [...board, { at, text, read: false }]
     state.activity = 'pinning a line on the board'
     drift(state, { company: -0.06 }, -0.002)

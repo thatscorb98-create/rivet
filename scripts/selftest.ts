@@ -29,6 +29,7 @@ import { run as l } from './test-l'
 import { run as m } from './test-m'
 import { run as n } from './test-n'
 import { run as o } from './test-o'
+import { run as p } from './test-p'
 
 await a()
 await b()
@@ -45,4 +46,5 @@ await l()
 await m()
 await n()
 await o()
+p()
 summary()

@@ -3,6 +3,21 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 12:10 UTC 14 Dec (a mood, sixteen more acts, and no loop)
+
+Corbin read his day and saw three places and four acts in the same order, and no
+moods. `shared/mood.ts` reads one short line from his own numbers - the five
+feelings, the hour, the minutes since his last act, and how same his last acts
+were - and that line steers what he leans towards. `scripts/mind/more.ts` adds
+sixteen real acts: turn a picture round, tidy the crayons, read an older note
+back, cross a line out, a new page, prune, carry the pot into the sun, watch from
+the fence, pick something up, set it down, scrape the stone, read the board, take
+a line down, stand in the sun, the sky, the roost. The loop rules live in
+`scripts/mind/kinds.ts` and `loopReason`: never the same kind in the same place
+twice running, never three of a kind in a row, and a refused act leaves the list.
+`scripts/mind/notice.ts` puts one real thing in front of him before he chooses.
+A note within two letters of one of his last three is refused. 125 of 125 checks.
+
 ## Since 10:47 UTC 14 Dec (a line is fast, and the kinds stay apart)
 
 A line from the person is no longer read by a model. `kindOf` in

@@ -8,7 +8,8 @@ import { STATUE_STAGES, statueOf, statueWords } from '../../shared/statue'
 import { CATALOGUE, type ChangeKind } from '../../shared/changes'
 import { lastRequestAt, waitingRequest } from '../../shared/requests'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
-import { isWorkPlace, MAKING, needsMaking, placeHeavy, realActs, refuseReason } from './rhythm'
+import { isWorkPlace, loopReason, MAKING, needsMaking, placeHeavy, realActs, refuseReason } from './rhythm'
+import { moodOf } from '../../shared/mood'
 
 /**
  * The world manifest: what is here, and every move that is really possible.
@@ -113,6 +114,23 @@ export type ActionName =
   | 'settle'
   /** do what the person asked, in his own words on the page */
   | 'obey'
+  /** the wider set of small acts, from item 8b: moods, and no loop */
+  | 'turn'
+  | 'tidy'
+  | 'readback'
+  | 'insert'
+  | 'strike'
+  | 'prune'
+  | 'potmove'
+  | 'watch'
+  | 'pickup'
+  | 'carry'
+  | 'scrape'
+  | 'readboard'
+  | 'unpin'
+  | 'sun'
+  | 'sky'
+  | 'roost'
 
 /** One thing he built, as the offer list needs it. */
 export type Built = {
@@ -613,6 +631,83 @@ export function offersOf(view: WorldView): Offers {
     })
   else cannot.push({ name: 'look', why: 'nothing is close enough to look at' })
 
+  // ---- the wider set of small acts --------------------------------------
+  // Corbin's words: three places and four acts, over and over. Each of these is
+  // real, each changes something a person can see or read later, and each is
+  // only on offer when it can really happen here.
+  const journal = ((state as unknown as { journal?: { at: string; text: string; struck?: boolean }[] }).journal ?? [])
+  const board = ((state as unknown as { board?: { at: string; text: string }[] }).board ?? [])
+  const carried = (state as unknown as { carrying?: { what: string } | null }).carrying ?? null
+  const crayons = (state as unknown as { crayons?: { at?: string; times?: number } }).crayons
+  const potWish = builtOf(state).find((w) => buildOf(w.build)?.key === 'pot')
+  const potLive = potWish?.pot && !potWish.pot.dead ? potWish.pot : null
+  const stone = statueOf(state)
+  const add = (name: ActionName, label: string, line: string, secs: number): void => {
+    can.push({ name, label, line, secs, needsParam: false })
+  }
+
+  if (at('easel')) {
+    const picture = [...(((state as unknown as { made?: { kind: string; title?: string; at: string }[] }).made ?? []))].reverse().find((m) => m.kind === 'painting')
+    if (picture) add('turn', 'turn the picture round', `turn "${picture.title}" round to face you, the right way up`, 20)
+    else cannot.push({ name: 'turn', why: 'there is no picture on the easel to turn' })
+    if (crayons?.at && Date.now() - Date.parse(crayons.at) < 3_600_000)
+      cannot.push({ name: 'tidy', why: 'the crayons are already in order. You tidied them less than an hour ago' })
+    else add('tidy', 'put the crayons in order', 'put the crayons in the tray in order, dark to light', 30)
+  } else {
+    cannot.push({ name: 'turn', why: 'the picture is on the easel' })
+    cannot.push({ name: 'tidy', why: 'the crayons are at the easel' })
+  }
+
+  if (at('desk')) {
+    if (journal.length >= 3) add('readback', 'read an older note back', 'read back a note you wrote days ago, out loud to yourself', 40)
+    else cannot.push({ name: 'readback', why: 'there are not enough notes yet to read an older one back' })
+    if (journal.some((j) => !j.struck)) add('strike', 'cross a line out', 'draw one line through the last note you wrote, and leave it there', 25)
+    else cannot.push({ name: 'strike', why: 'there is no line in your notes to cross out' })
+    add('insert', 'start a new page', 'slide a new insert into the notebook and rule one line at the top', 35)
+  } else {
+    cannot.push({ name: 'readback', why: 'your notes are at the desk' })
+    cannot.push({ name: 'strike', why: 'your notes are at the desk' })
+    cannot.push({ name: 'insert', why: 'the notebook is at the desk' })
+  }
+
+  const potHere = potWish && (potWish.place ?? buildOf(potWish.build)?.place ?? 'house') === f.place
+  if (potHere && potLive) {
+    const hours = potLive.lastPrunedAt ? (Date.now() - Date.parse(potLive.lastPrunedAt)) / 3_600_000 : 99
+    if (hours < 8) cannot.push({ name: 'prune', why: 'you pruned it less than eight hours ago. It needs to grow back first' })
+    else add('prune', 'prune the plant', `pinch the dry leaves off ${potLive.seed}`, 35)
+  } else cannot.push({ name: 'prune', why: 'the plant is in its pot, and you are not there' })
+  if (potWish && (potWish.place ?? buildOf(potWish.build)?.place ?? 'house') !== 'seat')
+    add('potmove', 'carry the pot into the sun', 'carry the pot to the seat, where the light stays longest', 45)
+  else if (potWish) cannot.push({ name: 'potmove', why: 'the pot already stands by the seat, in the sun' })
+  else cannot.push({ name: 'potmove', why: 'you have no pot to move' })
+
+  if (at('fence')) add('watch', 'stand at the fence and watch', 'stand at the fence with your hands on the rail and watch what is really out there', 45)
+  else cannot.push({ name: 'watch', why: 'the long view is from the fence line' })
+
+  if (carried) add('carry', 'set down what you carry', `set down ${carried.what} where you stand`, 15)
+  else add('pickup', 'pick something up', 'pick up one real thing within reach and hold it', 20)
+
+  if (at('sandbox') && stone) add('scrape', 'scrape the stone', 'scrape the chisel along the side of the stone, a small mark that stays', 40)
+  else if (stone) cannot.push({ name: 'scrape', why: 'the stone is in the sandbox' })
+  else cannot.push({ name: 'scrape', why: 'there is no stone in the sandbox yet' })
+
+  if (at('board')) {
+    if (board.length) add('readboard', 'read the board', 'read the lines you pinned yourself, newest first', 30)
+    else cannot.push({ name: 'readboard', why: 'the board is empty' })
+    if (board.length >= 2) add('unpin', 'take a line down', 'take the newest line off the board and hold it', 20)
+    else cannot.push({ name: 'unpin', why: 'there is one line on the board. Leave it there' })
+  } else {
+    cannot.push({ name: 'readboard', why: 'the board is across the yard' })
+    cannot.push({ name: 'unpin', why: 'the board is across the yard' })
+  }
+
+  if (f.hour >= 6 && f.hour <= 20) add('sun', 'stand in the sun', 'stand still in the sun until the cold goes out of your hands', 45)
+  else cannot.push({ name: 'sun', why: 'the sun is down' })
+  add('sky', 'look at the sky', 'look up at the sky and say what it is', 25)
+  const piled = (state.thoughtLog ?? []).filter((t) => Date.now() - Date.parse(t.at) < 3_600_000).length
+  if (piled >= 6) add('roost', 'go up to the roost', `go up to the roost with your back to the wall and let ${piled} thoughts thin out`, 60)
+  else cannot.push({ name: 'roost', why: 'your thoughts are not piled up. You do not need the roost yet' })
+
   // ---- the shape of what he has really done -----------------------------
   // Corbin read a block of "sit down; check the pots" nine times. Three rules end
   // that: no act comes back inside his last five, no pair takes turns twice, and
@@ -620,9 +715,13 @@ export function offersOf(view: WorldView): Offers {
   // empties the list: when an act is the only thing left, it stays.
   const acts = realActs(state)
   const behind = needsMaking(acts)
+  const mood = moodOf(state)
   const refuseByRhythm = (o: Offer): void => {
     if (o.name === 'obey') return
-    const why = refuseReason(acts, o.name, o.param ?? '', can.length === 1)
+    // the two loop rules: never the same kind in the same place twice running, and
+    // never three of one kind in a row
+    const loop = loopReason(acts, o.name, o.name === 'walk' ? (o.param ?? '') : f.place)
+    const why = loop ?? refuseReason(acts, o.name, o.param ?? '', can.length === 1)
     if (!why) return
     const at = can.indexOf(o)
     if (at >= 0 && can.length > 1) {
@@ -653,8 +752,11 @@ export function offersOf(view: WorldView): Offers {
   // what he has never done comes first in the list, so a new thing is the one
   // his eye falls on. The count is his own record, never a guess.
   const count = (name: string): number => f.tries.filter((t) => t === name).length
-  const ordered = can.map((o, i) => ({ o, i, n: count(o.name) }))
-  ordered.sort((a, b) => Number(heavy(a.o)) - Number(heavy(b.o)) || a.n - b.n || a.i - b.i)
+  // what the mood leans towards comes first, what it does not want goes last, and
+  // a thing he has never done still comes before a thing he has done often
+  const lean = (o: Offer): number => (mood.lean.includes(o.name) ? 0 : mood.avoid.includes(o.name) ? 2 : 1)
+  const ordered = can.map((o, i) => ({ o, i, n: count(o.name), l: lean(o) }))
+  ordered.sort((a, b) => a.l - b.l || Number(heavy(a.o)) - Number(heavy(b.o)) || a.n - b.n || a.i - b.i)
   return { can: ordered.map((e) => e.o), cannot }
 }
 

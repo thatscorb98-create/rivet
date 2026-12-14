@@ -3,6 +3,36 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (a mood he can read, more to do, and no loop)
+
+- `mind: a mood, from his own numbers` `shared/mood.ts` (new) reads one short line
+  in his own words from what he really did: the five feelings, the hour, the
+  minutes since his last act, and how same his last acts were. It is not a meter
+  and it is never a label on the page. A low or tired day is allowed, and a slow
+  mood is allowed: nothing forces cheer and nothing forces action.
+- `mind: sixteen more real acts` `scripts/mind/more.ts` (new): turn a picture
+  round, put the crayons in order, read an older note back, cross a line out,
+  start a new page, prune the plant, carry the pot into the sun, stand at the
+  fence and watch, pick something up, set it down, scrape the stone, read the
+  board, take a line down, stand in the sun, look at the sky, go up to the roost.
+  Each one changes something a person can see or read later, and one that cannot
+  really happen is refused with a plain reason.
+- `mind: the loop is refused` `scripts/mind/kinds.ts` (new) and `loopReason` in
+  `scripts/mind/rhythm.ts`: never the same kind of thing in the same place twice
+  running, and never three of one kind in a row. A refusal takes it out of the
+  offer list, so the next act is a different one and never a reroll.
+- `mind: he notices one thing first` `scripts/mind/notice.ts` (new): a waiting
+  request of his own, a picture he has not looked at since, a seed at day two or
+  dry soil, something he built that is still there, an old note of his, the board
+  when it has grown, the unfinished stone, or the nearest real thing. The line is
+  in the observation before he chooses, and the chooser answers it.
+- `mind: notes do not repeat` `closeTo` in `scripts/mind/act.ts`: a note or a board
+  line within two letters of one of his last three is refused, so he says
+  something else or writes nothing.
+- `checks` 122 to 126: 200 acts never repeat a kind in a place and never run three
+  of a kind; 200 acts cover eight kinds and every act he has; a quiet, low day
+  picks different acts than a full one; the same state gives the same mood line;
+  a repeated note is refused and the refusal is real. 125 of 125 checks.
 ## 2026-12-14 (a line is read from its own words, and the four kinds stay apart)
 
 - `chat: no model reads a line` Every line from the person used to wait for a

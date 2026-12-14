@@ -1,5 +1,25 @@
 # Needs Corbin
 
+## A mood and more to do (14 Dec, item 8b)
+
+He has a mood read from his own numbers, sixteen more things to do, and a rule
+that stops the same kind of act in the same place twice running. Nothing new is
+on the page as a meter: the mood is one line in his own words, in his thought.
+
+What to look for on your phone:
+
+- His day should stop reading like walk, look, walk, look. Two of the same kind
+  of thing in the same place, back to back, is now refused by code.
+- He should be doing things he could not do before: turning a picture round,
+  tidying the crayons, reading an old note back, crossing a line out, pruning,
+  carrying the pot into the sun, standing at the fence, picking something up,
+  scraping the stone, reading the board, taking a line down, the sky, a roost.
+- If a day is quiet or low, his line should say so. A slow day is allowed. Tell
+  me if it reads cheerful when his numbers are low.
+
+The timing run for item 8 is still armed on `main` (`state/timing-request.json`)
+and writes `state/timing.json` when a worker run starts. The numbers go into
+`docs/RESULTS.md` from that file, never from an estimate.
 ## A fast line, and the four kinds (14 Dec, item 8)
 
 A line is no longer read by a model. The kind is read from the words, and the

@@ -29,6 +29,8 @@ export type WishLive = Wish & {
   place?: string
   action?: string
   builtAt?: string
+  /** when he carried it to another place */
+  movedAt?: string
   usedAt?: string
   /** how many times he has used it */
   uses?: number
@@ -266,6 +268,9 @@ export type PotState = {
   /** hours of world time credited while the pot had water */
   hoursGrown: number
   waterings: number
+  /** how many times he has pinched the dry leaves off it */
+  pruned?: number
+  lastPrunedAt?: string | null
   lastWateredAt: string | null
   /** when the growth was last brought up to date */
   at: string

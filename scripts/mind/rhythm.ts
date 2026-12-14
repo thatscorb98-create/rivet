@@ -1,5 +1,6 @@
 import type { CreatureState, DecisionRecord } from '../../shared/types'
 import { buildOf, wishesOf } from '../../shared/mind'
+import { kindOfAct } from './kinds'
 
 /**
  * The shape of what he really did, so a block is not the same act over and over.
@@ -13,6 +14,9 @@ import { buildOf, wishesOf } from '../../shared/mind'
  * Nothing here asks a model. Every number is counted from the decisions that the
  * world really confirmed.
  */
+
+/** The acts kept for the loop rules: twelve, so a morning is still free. */
+export const ACT_WINDOW = 12
 
 /** One act that really ran, as the rules read it. */
 export type Act = {
@@ -69,14 +73,21 @@ const keyOf = (action: string, param: string): string => (param ? `${action}:${p
 
 /** His real acts, oldest first, from what the world confirmed. */
 export function realActs(state: CreatureState, n = 30): Act[] {
+  let at: string | null = null
   return (state.decisions ?? [])
     .filter((d) => d.ok !== false && d.action && d.action !== 'nothing')
-    .map((d) => ({
-      at: d.at,
-      action: d.action,
-      key: keyOf(d.action, paramOf(d)),
-      place: String(d.changes?.place ?? ''),
-    }))
+    .map((d) => {
+      // where he was when the act was done: a walk sets it, and any act keeps it
+      const walked = String(d.params?.to ?? d.params?.at ?? '').toLowerCase()
+      const place = walked && (d.action === 'walk' || d.action === 'follow' || d.action === 'obey') ? walked : (String(d.changes?.place ?? '') || at || '')
+      at = place || at
+      return {
+        at: d.at,
+        action: d.action,
+        key: keyOf(d.action, paramOf(d)),
+        place,
+      }
+    })
     .slice(-n)
 }
 
@@ -103,6 +114,34 @@ export function makesAlternation(acts: Act[], action: string): boolean {
   const b = acts[n - 2].action
   const c = acts[n - 1].action
   return a === c && a !== b && b === action
+}
+
+/**
+ * Why this act would make the day a loop, or null when it would not.
+ *
+ * Corbin's words: his acts "feel more in a loop or repeated over and over". Two
+ * rules catch that, and both read only his own record:
+ *  - the next act must not be the same kind of thing, in the same place, as the
+ *    one just done;
+ *  - no kind may be three in a row.
+ * Twelve acts is the window: long enough to see a rut, short enough to leave a
+ * whole morning free.
+ */
+export function loopReason(acts: Act[], action: string, place: string): string | null {
+  const last = acts[acts.length - 1]
+  if (!last) return null
+  const kind = kindOfAct(action)
+  const here = (place ?? '').toLowerCase().trim()
+  const there = (last.place ?? '').toLowerCase().trim()
+  if (kind === kindOfAct(last.action) && (!here || !there || here === there))
+    return 'that is the same kind of thing you just did, in the same place. Do something else with the time'
+  if (
+    acts.length >= 2 &&
+    kindOfAct(acts[acts.length - 1].action) === kind &&
+    kindOfAct(acts[acts.length - 2].action) === kind
+  )
+    return 'that would be three of the same kind in a row. Break it'
+  return null
 }
 
 /**
@@ -224,7 +263,12 @@ export function goalIsReal(title: string, canActions: string[], state: CreatureS
  * he just wrote about wins. Otherwise the pick moves with what he last said and
  * how many acts he has done, so the list order is not a ring.
  */
-export function pickOffer<T extends { name: string; param?: string }>(state: CreatureState, can: T[]): T {
+export function pickOffer<T extends { name: string; param?: string }>(
+  state: CreatureState,
+  can: T[],
+  lean: string[] = [],
+  avoid: string[] = [],
+): T {
   const said = (state.thoughtLog ?? [])
     .slice(-3)
     .map((t) => (t.text ?? '').toLowerCase())
@@ -233,7 +277,13 @@ export function pickOffer<T extends { name: string; param?: string }>(state: Cre
   if (named) return named
   let h = (state.decisions ?? []).length
   for (let i = 0; i < said.length; i++) h = (Math.imul(h, 33) + said.charCodeAt(i)) >>> 0
-  const making = can.filter((o) => MAKING.has(o.name) || (o.name === 'walk' && WORK_PLACES.has(o.param ?? '')))
-  const pool = making.length ? making : can
+  // what the mood leans towards comes before what it does not want, and the pick
+  // still moves with his own count, so a mood steers the day without turning it
+  // into one act. A mood that leaned to a fixed short list made every act the
+  // same three kinds, which is the loop again.
+  const rank = (o: T): number => (lean.includes(o.name) ? 0 : avoid.includes(o.name) ? 2 : 1)
+  const sorted = [...can].sort((a, b) => rank(a) - rank(b))
+  const making = sorted.filter((o) => MAKING.has(o.name) || (o.name === 'walk' && WORK_PLACES.has(o.param ?? '')))
+  const pool = making.length && h % 3 === 0 ? making : sorted
   return pool[h % pool.length]
 }

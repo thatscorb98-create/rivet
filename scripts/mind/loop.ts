@@ -14,6 +14,8 @@ import { logLine } from '../../shared/soul'
 import { redact } from '../../shared/redact'
 import { offersOf, shortTitle, yardPlaceOf, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
 import { fixIntent, localIntent, parseIntent } from './intent'
+import { moodOf } from '../../shared/mood'
+import { noticeOf } from './notice'
 import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
@@ -167,7 +169,34 @@ function eventOnce(state: CreatureState, kind: EventKind, text: string): void {
  * the whole block runs without asking a model at all. Walking across your own
  * yard does not cost a call.
  */
-const PLAIN_MOVES = new Set<ActionName>(['walk', 'follow', 'sit', 'look', 'lap'])
+const PLAIN_MOVES = new Set<ActionName>([
+  'walk',
+  'follow',
+  'sit',
+  'look',
+  'lap',
+  // the small acts are worded by the world itself, so they cost no call either:
+  // a turned picture, a tidied tin, an old note read back, a crossed line, a
+  // pruned plant, a pot in the sun, a word from the fence, a thing picked up,
+  // the stone scraped, the board read, a line taken down, the sun, the sky, a
+  // roost. Corbin wanted more of what he can do, not more words about it.
+  'turn',
+  'tidy',
+  'readback',
+  'insert',
+  'strike',
+  'prune',
+  'potmove',
+  'watch',
+  'pickup',
+  'carry',
+  'scrape',
+  'readboard',
+  'unpin',
+  'sun',
+  'sky',
+  'roost',
+])
 
 /**
  * The next thing to do, chosen from the world only: no model, no invented words.
@@ -182,11 +211,16 @@ function chooseLocal(state: CreatureState, can: Offer[]): Offer {
     const obey = can.find((o) => o.name === 'obey')
     if (obey) return obey
   }
+  // one real thing he noticed, answered before anything else: Corbin asked for it
+  const notice = noticeOf(state)
+  const mood = moodOf(state)
+  const answer = notice ? can.filter((o) => notice.want.includes(o.name) && !mood.avoid.includes(o.name)) : []
+  if (answer.length) return answer[(state.decisions ?? []).length % answer.length]
   const tried = new Set((state.tries ?? []).map((t) => t.action))
-  const fresh = can.find((o) => !tried.has(o.name))
+  const fresh = can.find((o) => !tried.has(o.name) && !mood.avoid.includes(o.name))
   if (fresh) return fresh
   // least-recent by action name made every walk a tie, so the offer list was a ring
-  return pickOffer(state, can)
+  return pickOffer(state, can, mood.lean, mood.avoid)
 }
 
 /** One act from an offer, in the world's own words. Used when there is no call. */
