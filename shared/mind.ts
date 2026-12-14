@@ -266,8 +266,8 @@ export const POT_WATER_HOURS = 26
 export const POT_THIRST_HOURS = 34
 /** after this many dry hours the plant is dead */
 export const POT_DEATH_HOURS = 72
-/** growth per watered hour: a full plant in about a world day and a half */
-export const POT_GROWTH_PER_HOUR = 0.035
+/** growth per watered hour: a full plant in about seven hours, not days */
+export const POT_GROWTH_PER_HOUR = 0.15
 
 export const potOf = (wish: WishLive): PotState | null => wish.pot ?? null
 

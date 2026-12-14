@@ -27,9 +27,9 @@ export const run = (): void => {
     if (!r.success) return `planting failed: ${r.message}`
     const pot = (wish as { pot?: PotState }).pot
     if (!pot || pot.growth !== 0) return 'the pot did not start at nothing'
-    // four watered world hours: 4 * 0.035 = 0.14
+    // four watered world hours: 4 * 0.15 = 0.6, ripe in about seven hours
     growPot(pot, new Date(now.getTime() + 4 * 3_600_000))
-    if (Math.abs(pot.growth - 0.14) > 0.02) return `after four hours the growth is ${pot.growth}`
+    if (Math.abs(pot.growth - 0.6) > 0.02) return `after four hours the growth is ${pot.growth}`
     growPot(pot, new Date(now.getTime() + 80 * 3_600_000))
     if (!pot.dead) return 'a pot left dry for eighty hours is still alive'
     return null
