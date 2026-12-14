@@ -72,6 +72,14 @@ const MAX_BLOCKS_PER_RUN = 12
  */
 const PUBLISH_EVERY_MS = Number(process.env.PUBLISH_EVERY_MS ?? 10_000)
 
+/**
+ * The state this run is working on, kept here so the chat listener below can put
+ * a line of the person's into his file the moment it is written, not at the
+ * next act. One object, written by the block and by the listener.
+ */
+let live: CreatureState | null = null
+let listening = false
+
 const read = (): CreatureState => JSON.parse(readFileSync(statePath, 'utf8')) as CreatureState
 const write = (state: CreatureState): void => {
   mkdirSync(dirname(statePath), { recursive: true })
@@ -153,6 +161,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   const now = new Date(process.env.NOW ? process.env.NOW : Date.now())
   const runId = block > 1 ? `${RUN_ID}-b${block}` : RUN_ID
   const state = read()
+  live = state
   const { soul, fresh } = loadSoul()
   const reset = Boolean(arg('reset', process.env.RESET ?? ''))
 
@@ -641,7 +650,40 @@ async function publishRest(why: string): Promise<void> {
   }
 }
 
+/**
+ * A line from the person reaches his file within five seconds, whatever he is in
+ * the middle of.
+ *
+ * The block also reads the chat before every act, but an act can be a minute
+ * long. This is the part that makes the chat line appear in seconds: it reads
+ * the small table the page writes to, puts the words into his own file, and
+ * pushes that file at once. The act that answers them is the very next one.
+ */
+function listenForPerson(): void {
+  setInterval(() => {
+    if (!live || listening) return
+    listening = true
+    void (async () => {
+      try {
+        const rows = await readSignals(live!.signalsSeenId ?? 0)
+        if (!rows.length) return
+        const said = applySignals(live!, rows)
+        if (!said.length) return
+        for (const line of said) console.log(`chat in seconds: ${line}`)
+        write(live!)
+        void writeLive(live!)
+        publishNow('chat: his line reached the page')
+      } catch (e) {
+        runLine(`chat listener: ${fail(e)}`)
+      } finally {
+        listening = false
+      }
+    })()
+  }, 5_000)
+}
+
 async function runMany(): Promise<void> {
+  listenForPerson()
   const began = Date.now()
   let blocks = 0
   let lastAsk = ''
