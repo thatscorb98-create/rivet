@@ -3,6 +3,13 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 14:25 UTC 14 Dec (the still acts always stay on the list)
+
+The first fix put the still acts in the block's fallback, but the yard's own offer
+list was still stripped of them by the repeat rules, so the block closed on one act
+and said the yard was empty. `scripts/mind/manifest.ts` now keeps two still acts on
+the list whatever his record says. 137 of 137 checks.
+
 ## Since 13:30 UTC 14 Dec (a quiet day is not an empty yard)
 
 A block could report "the yard has nothing to do here that does not need a word

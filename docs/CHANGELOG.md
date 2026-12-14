@@ -3,6 +3,19 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (the still acts always stay on the list)
+
+- `mind: a still act always stays on the yard's list` `scripts/mind/manifest.ts`:
+  the loop rules ("you just did that", "three of a kind in a row") could take every
+  still act off the offer list after a still day, and the yard then held only acts
+  that need a word from the model. That is why a block reported "the yard has
+  nothing to do here that does not need a word from the model" a second after a
+  block of stand, ponder and wonder, and why ten blocks closed on one act in
+  twenty seconds. Two still acts (`stand`, `ponder`, `wonder`, `sky`, `sit`,
+  `roost`) always stay on the list now, with the one he just did last.
+- `check 138`: after five still acts the list still holds two still acts. 137 of
+  137 checks.
+
 ## 2026-12-14 (a quiet day is not an empty yard)
 
 - `mind: a still act is always on offer` `scripts/mind/loop.ts`: the block's pool

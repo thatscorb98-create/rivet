@@ -777,6 +777,8 @@ export function offersOf(view: WorldView): Offers {
   const acts = realActs(state)
   const behind = needsMaking(acts)
   const mood = heldMoodOf(state)
+  // the list before any rule takes one off, so a still act can always be put back
+  const shapeStart = [...can]
   const refuseByRhythm = (o: Offer): void => {
     if (o.name === 'obey') return
     // the two loop rules: never the same kind in the same place twice running, and
@@ -840,6 +842,23 @@ export function offersOf(view: WorldView): Offers {
       can.splice(at, 1)
       cannot.push({ name: o.name, why: 'you are behind on real work. Make something first' })
     }
+  }
+
+  // A block needs one act it can do without a word from the model. The rules
+  // above can take every still act off the list - he just stood, just wondered,
+  // just looked - and then the yard closes the block on one act and says it has
+  // nothing to do. Corbin saw ten blocks do that in twenty seconds. A still act
+  // is always possible where he stands, so one of them always stays on the list,.
+  const QUIET_OK = new Set<string>(['stand', 'ponder', 'wonder', 'sky', 'sit', 'roost'])
+  const quietOk = (o: Offer): boolean => !o.needsParam && QUIET_OK.has(o.name)
+  const lastDo = acts[acts.length - 1]?.action ?? ''
+  const back = shapeStart.filter(quietOk).sort((a, b) => Number(a.name === lastDo) - Number(b.name === lastDo))
+  // two still acts, so a still block is not the same single act again and again
+  while (can.filter(quietOk).length < 2 && back.length) {
+    const next = back.find((o) => !can.some((h) => h.name === o.name))
+    if (!next) break
+    can.push(next)
+    for (let i = cannot.length - 1; i >= 0; i--) if (cannot[i].name === next.name) cannot.splice(i, 1)
   }
 
   // a place that already holds too much of his time is walked to last, not first

@@ -288,3 +288,37 @@ check(137, 'a move is not a goal, and a real goal still is', () => {
   if (!goalIsReal('paint the pond', [], blank()).ok) return 'a real painting goal was refused'
   return null
 })
+
+check(138, 'the yard always offers a still act, even after a still day', () => {
+  const s = blank()
+  s.place = 'house'
+  const quiet = ['stand', 'ponder', 'wonder', 'sky', 'roost']
+  s.decisions = quiet.map((action, i) => {
+    const at2 = new Date(at.getTime() - (quiet.length - i) * 60_000).toISOString()
+    return {
+      at: at2,
+      startedAt: at2,
+      endedAt: at2,
+      changes: { place: 'house' },
+      params: {},
+      consider: '',
+      notice: '',
+      interest: '',
+      action,
+      doing: action,
+      because: '',
+      say: '',
+      think: '',
+      next: '',
+      ok: true,
+      result: 'done',
+      secs: 60,
+      model: null,
+    } as unknown as DecisionRecord
+  })
+  const can = offers(s).can
+  const stillNames = ['stand', 'ponder', 'wonder', 'sky', 'sit', 'roost']
+  const still = can.filter((o) => !o.needsParam && stillNames.includes(o.name))
+  if (still.length < 2) return `only ${still.length} still act(s) on offer after a still day: ${can.map((o) => o.name).join(', ')}`
+  return null
+})
