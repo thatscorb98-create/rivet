@@ -351,6 +351,25 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   const plan = next.plan
   const results = (next.decisions ?? []).slice(-out.decisions).map((d) => d.result)
 
+  // If the person wrote while this block ran, his line is the next act. The
+  // critic, the verdict and the journal are not what he asked for, and they cost
+  // a minute: the block closes here, with what it really did, and the next block
+  // does what the person asked at once.
+  const waitingNow = await readSignals(next.signalsSeenId ?? 0)
+  if (waitingNow.length) {
+    const said = applySignals(next, waitingNow)
+    for (const line of said) console.log(`the person is waiting: ${line}`)
+    next.lastTick = new Date().toISOString()
+    next.worker = null
+    next.plan = { ...plan!, note: `${plan?.note ?? ''} You wrote to him, so the block stopped here.` }
+    write(next)
+    void writeLive(next)
+    saveSoul(soul)
+    publishNow(`waiting: ${said[0]?.slice(0, 50) ?? 'his line'}`)
+    runLine(`block ${plan?.goal}: stopped for a line from the person after ${out.decisions} acts`)
+    return 'ran'
+  }
+
   // ---- look at the picture -----------------------------------------------
   let art: Critique | null = null
   let artError: string | null = null
