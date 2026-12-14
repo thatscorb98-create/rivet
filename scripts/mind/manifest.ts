@@ -361,8 +361,9 @@ export function offersOf(view: WorldView): Offers {
     const potBuild = f.built.find((b) => b.key === 'pot')
     const pot = potBuild?.pot
     if (pot && !pot.dead && potBuild?.place === key) {
-      if (pot.growth >= 0.9) return `the ${pot.seed} in the seed pot is ripe and ready to pick`
-      if (wetOf(pot.lastWateredAt, new Date()) < 0.9) return `the seed pot is dry and the ${pot.seed} is thirsty`
+      const seed = String(pot.seed ?? '').replace(/^the /, '')
+      if (pot.growth >= 0.9) return `the ${seed} in the seed pot is ripe and ready to pick`
+      if (wetOf(pot.lastWateredAt, new Date()) < 0.9) return `the seed pot is dry and the ${seed} is thirsty`
     }
     if (key === 'garden') {
       const beds = bedsOf(state)
@@ -396,6 +397,17 @@ export function offersOf(view: WorldView): Offers {
       needsParam: true,
       param: p.key,
     })
+  }
+  // The road to a real change comes first in the list he reads. Fifteen equal
+  // walks left the ripe pot at the house while he walked to the desk and the
+  // board; the reason that is real now is the one at the top.
+  const needFirst = can.filter(
+    (o) => o.name === 'walk' && /ripe|dry|bare|thirsty|waiting for a seed/.test(String(o.line ?? '')),
+  )
+  if (needFirst.length) {
+    const rest = can.filter((o) => !needFirst.includes(o))
+    can.length = 0
+    can.push(...needFirst, ...rest)
   }
   // A loud making want always has a way to the work. When nothing here makes a
   // real thing, the two nearest places where work is really done are on offer,
