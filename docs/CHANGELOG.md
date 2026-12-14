@@ -3,6 +3,17 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (audit fixes: the ring, the line, the note, the night, the yard)
+
+- `page` The counters (`numActs`, `numThoughts` which nothing ever set, `numMade`, `chatCount`) and the worker line are off the page. His notes are in the work sheet, one entry with day and time, newest first. Check 97.
+- `lines` A line is read with no model. "goto the house and sit on the porch" walks then sits. "go water your plant" waters. "go draw a bird" paints a bird. "what do you think of the pond" and "nice painting" are words, not a walk and not a paint. "go water the plant, how is it doing" waters and says one line. A model that calls a remark a walk is thrown out. Checks 90, 91.
+- `acts` Choosing by action name made every walk a tie, so the offer list was a ring. The pick now follows a place he just named, or moves with what he last said. Check 96.
+- `notes` A thought is written into the journal at the same time, in the same words. Check 92.
+- `beans` A second seed is refused while one is alive. Growth is 0.15 an hour, so a plant is ripe in about seven hours. The two pots already in the live file were not deleted. Checks 95, 19.
+- `night` From 20:00 to 06:00 Cleveland time the yard is dark and the porch light and the lantern are on. Noon is not. Check 93.
+- `yard` The ground is 32 by 24. The sandbox stands outside the old 26 by 18 edge, and he can walk there. Check 94.
+- `checks` 96 of 96. `tsc` clean. `npm run build` exit 0. Before this pass: 88 of 88, `tsc` clean, build exit 0.
+
 ## 2026-12-14 07:30 UTC (the act loop is real, and every list is newest at the top)
 
 - `acts: no act comes back inside his last five` The chooser no longer looks at the

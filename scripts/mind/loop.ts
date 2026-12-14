@@ -13,12 +13,12 @@ import type { Soul } from '../../shared/soul'
 import { logLine } from '../../shared/soul'
 import { redact } from '../../shared/redact'
 import { offersOf, shortTitle, yardPlaceOf, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
-import { fixIntent, parseIntent, readIntent } from './intent'
+import { fixIntent, localIntent, parseIntent, readIntent } from './intent'
 import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
 import { newestWork, readWork, takeLines, workOf } from './work'
-import { goalAction, goalIsReal, placeFor, realActs, refuseReason, workAt } from './rhythm'
+import { goalAction, goalIsReal, pickOffer, placeFor, realActs, refuseReason, workAt } from './rhythm'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
 import { SUBJECT_KEYS } from '../../shared/subjects'
 import type { Made } from '../../shared/zoo'
@@ -182,9 +182,8 @@ function chooseLocal(state: CreatureState, can: Offer[]): Offer {
   const tried = new Set((state.tries ?? []).map((t) => t.action))
   const fresh = can.find((o) => !tried.has(o.name))
   if (fresh) return fresh
-  const recent = (state.decisions ?? []).slice(-8).map((d) => d.action)
-  const lastAt = (name: string): number => recent.lastIndexOf(name)
-  return [...can].sort((a, b) => lastAt(a.name) - lastAt(b.name))[0] ?? can[0]
+  // least-recent by action name made every walk a tie, so the offer list was a ring
+  return pickOffer(state, can)
 }
 
 /** One act from an offer, in the world's own words. Used when there is no call. */
@@ -258,6 +257,13 @@ export function keepThought(
   // colon in it means the model wrote the form, not his words
   if (/"[a-z_]+\s*"\s*:/i.test(line) || /\b(words|because|kind|question)"\s*:/i.test(line)) return
   state.thoughtLog = [...(state.thoughtLog ?? []), { at, text: line, from }].slice(-MAX_THOUGHTS)
+  // the same words at the same time go in the notepad, so a thought is a note
+  if (from === 'him') {
+    const journal = state.journal ?? []
+    if (!journal.some((j) => j.at === at && j.text === line)) {
+      state.journal = [...journal, { at, day: state.day, block: state.plan?.goal ?? 'a thought', text: line }].slice(-40)
+    }
+  }
 }
 
 /** The two lines of the observation that say where he is and what he sees. */
@@ -502,7 +508,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
             readIntent(waiting.text, yardPlaceOf(state.place).name, `day ${state.day}, about ${Math.floor(state.hour)} in the morning or later`),
             20_000,
           ),
-        )
+        ) ??
+        localIntent(waiting.text)
       if (!stored) modelCalls += 1
       const seen = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
       eventOnce(state, 'observe', headOf(seen.text))

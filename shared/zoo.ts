@@ -47,6 +47,7 @@ export type SpotKey =
   | 'garden'
   | 'path'
   | 'stones'
+  | 'sandbox'
 
 /** A spot in the yard. His feet go here, and he faces this way when he stops. */
 export type Spot = {
@@ -60,7 +61,7 @@ export type Spot = {
 }
 
 /**
- * The yard, as one flat place 26 by 18, with the house at the back. The keys
+ * The yard, as one flat place 32 by 24, with the house at the back. The keys
  * are the same in the prompt, in the state file and the page.
  *
  * The last eight are the places that are not a workstation: the pond, the reeds,
@@ -84,6 +85,7 @@ export const SPOTS: Spot[] = [
   { key: 'garden', label: 'the garden bed', x: -7.4, z: -2.6, face: -2.2 },
   { key: 'path', label: 'the flat stone path', x: 0, z: 1.2, face: 0.1 },
   { key: 'stones', label: 'the loose stones', x: 5.6, z: -1.4, face: 2.2 },
+  { key: 'sandbox', label: 'the sandbox', x: 13.6, z: 9.4, face: -2.2 },
 ]
 
 export const SPOT_KEYS: SpotKey[] = SPOTS.map((s) => s.key)
@@ -91,8 +93,9 @@ export const SPOT_KEYS: SpotKey[] = SPOTS.map((s) => s.key)
 /** Where he stands for a place. A key the yard does not have is the middle. */export const spotOf = (key: string): Spot =>
   SPOTS.find((s) => s.key === key) ?? (SPOTS.find((s) => s.key === 'middle') as Spot)
 
-/** Where the yard ends, so the page and the mind agree on the size. */
-export const YARD = { w: 26, d: 18 }
+/** Where the yard ends, so the page and the mind agree on the size.
+ *  It used to be 26 by 18. The sandbox stands outside that old edge. */
+export const YARD = { w: 32, d: 24 }
 
 /**
  * The note that opens under a painting.

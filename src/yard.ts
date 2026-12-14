@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { makeHouse } from './house'
 import { spotOf, YARD, type Made } from '../shared/zoo'
+import { lightFor } from '../shared/yard'
 import {
   ball,
   box,
@@ -26,8 +27,8 @@ import { makeProps } from './props'
  * One big look: sky with a gradient, a low warm sun with soft shadows, grass,
  * a path, a pond, trees, a fence, a garden bed, and all the small things named
  * in `shared/yard.ts` standing where their names say they are. The clock moves
- * the sun and the colour of the light, but the light never falls to near-black:
- * this is a place you can watch at any hour.
+ * the sun and the colour of the light. Night is dark, and the porch light and
+ * the lantern are on. Day stays bright enough to watch.
  */
 
 export type Prop = {
@@ -454,19 +455,41 @@ export function buildYard(): Yard {
   const lampPost = cyl(0.06, 0.08, 1.9, METAL(), 8)
   lampPost.position.y = 0.95
   lantern.add(shadowy(lampPost))
-  const glass = box(0.22, 0.28, 0.22, new THREE.MeshStandardMaterial({
+  const glassMat = new THREE.MeshStandardMaterial({
     color: 0xfff0cf,
     emissive: 0xffcf8a,
-    emissiveIntensity: 0.35,
+    emissiveIntensity: 0.04,
     roughness: 0.4,
-  }))
+  })
+  const glass = box(0.22, 0.28, 0.22, glassMat)
   glass.position.y = 2.0
   lantern.add(shadowy(glass))
   const cap = cyl(0.16, 0.06, 0.1, METAL(), 8)
   cap.position.y = 2.19
   lantern.add(cap)
+  const lanternLight = new THREE.PointLight(0xffc98a, 0, 8, 2)
+  lanternLight.position.y = 2
+  lantern.add(lanternLight)
   lantern.position.set(3.0, 0, 3.4)
   group.add(lantern)
+
+  const sandbox = new THREE.Group()
+  const sandMat = std(0xc4a46a, 1)
+  const sand = box(1.5, 0.14, 1.15, sandMat)
+  sand.position.y = 0.16
+  sandbox.add(shadowy(sand))
+  for (const [x, z, w, d] of [
+    [0, -0.66, 1.7, 0.08],
+    [0, 0.66, 1.7, 0.08],
+    [-0.81, 0, 0.08, 1.24],
+    [0.81, 0, 0.08, 1.24],
+  ] as [number, number, number, number][]) {
+    const plank = box(w, 0.28, d, WOOD())
+    plank.position.set(x, 0.2, z)
+    sandbox.add(shadowy(plank))
+  }
+  sandbox.position.set(13.6, 0, 9.4)
+  group.add(sandbox)
 
   // ---- clouds and birds --------------------------------------------------
 
@@ -528,34 +551,44 @@ export function buildYard(): Yard {
 
   const setHour = (hour: number) => {
     const h = ((hour % 24) + 24) % 24
-    // the light follows his clock, but it never goes near-black: a daytime look
-    // is the floor, and the sun stays above the fence line
+    // the same hour the header clock shows. Night is dark; the lamp and the
+    // porch light come on. Day keeps the old brightness.
+    const look = lightFor(h)
     const raw = Math.sin(((h - 5.5) / 24) * Math.PI * 2) * 0.5 + 0.5
-    const dayness = 0.62 + 0.38 * Math.max(0, raw)
+    const dayness = look.lamp ? look.dayness : 0.62 + 0.38 * Math.max(0, raw)
     const arc = Math.max(0.08, Math.min(0.92, (h - 6) / 13))
     const angle = Math.PI * arc
     const sx = Math.cos(angle) * 20
-    const sy = 9 + Math.sin(angle) * 13
-    sun.position.set(sx, Math.max(9, sy), -6 - Math.cos(angle) * 3)
+    const sy = look.lamp ? 4 : 9 + Math.sin(angle) * 13
+    sun.position.set(sx, Math.max(look.lamp ? 4 : 9, sy), -6 - Math.cos(angle) * 3)
     sun.target.position.set(0, 0.4, 0)
-    sun.intensity = 2.0 + dayness * 1.3
-    sun.color.setHSL(0.1, 0.3 + (1 - dayness) * 0.32, 0.68 + dayness * 0.16)
+    sun.intensity = look.lamp ? 0.08 : 2.0 + dayness * 1.3
+    sun.color.setHSL(0.1, 0.3 + (1 - dayness) * 0.32, look.lamp ? 0.35 : 0.68 + dayness * 0.16)
 
-    hemi.intensity = 1.15 + dayness * 0.45
-    hemi.color.setHex(dayness > 0.85 ? 0xe8f2f8 : 0xf6e8d2)
-    hemi.groundColor.setHex(dayness > 0.85 ? 0x6b7a4e : 0x5d6242)
+    hemi.intensity = look.lamp ? 0.06 : 1.15 + dayness * 0.45
+    hemi.color.setHex(look.lamp ? 0x1a2430 : dayness > 0.85 ? 0xe8f2f8 : 0xf6e8d2)
+    hemi.groundColor.setHex(look.lamp ? 0x10140e : dayness > 0.85 ? 0x6b7a4e : 0x5d6242)
 
     const evening = h > 15.5 || h < 8
-    skyUniforms.top.value.copy(evening ? topEvening : topDay).lerp(topDawn, h > 4 && h < 7 ? 0.5 : 0)
-    skyUniforms.bottom.value.copy(evening ? lowEvening : lowDay).lerp(lowDawn, h > 4 && h < 7 ? 0.4 : 0)
-    skyUniforms.glow.value.setHex(evening ? 0xffb37a : 0xfff0cf)
+    if (look.lamp) {
+      skyUniforms.top.value.setHex(0x070b10)
+      skyUniforms.bottom.value.setHex(0x14110e)
+      skyUniforms.glow.value.setHex(0xffb37a)
+    } else {
+      skyUniforms.top.value.copy(evening ? topEvening : topDay).lerp(topDawn, h > 4 && h < 7 ? 0.5 : 0)
+      skyUniforms.bottom.value.copy(evening ? lowEvening : lowDay).lerp(lowDawn, h > 4 && h < 7 ? 0.4 : 0)
+      skyUniforms.glow.value.setHex(evening ? 0xffb37a : 0xfff0cf)
+    }
     skyUniforms.sunDir.value.copy(sun.position).normalize()
     ;(ground.material as THREE.MeshStandardMaterial).color.setHex(
-      dayness > 0.9 ? 0x86985a : dayness > 0.75 ? 0x82945a : 0x7d8d58,
+      look.lamp ? 0x1a2216 : dayness > 0.9 ? 0x86985a : dayness > 0.75 ? 0x82945a : 0x7d8d58,
     )
     ;(field.material as THREE.MeshStandardMaterial).color.setHex(
-      dayness > 0.9 ? 0x7b8b52 : 0x74834e,
+      look.lamp ? 0x10160e : dayness > 0.9 ? 0x7b8b52 : 0x74834e,
     )
+    for (const bulb of house.lights) bulb.intensity = look.lamp ? 1.5 : 0
+    lanternLight.intensity = look.lamp ? 1.3 : 0
+    glassMat.emissiveIntensity = look.lamp ? 1.2 : 0.04
   }
   setHour(11)
 

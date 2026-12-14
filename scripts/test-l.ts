@@ -4,16 +4,30 @@
  *  Check 87: a command that names two places really walks and then sits.
  *  Check 88: a line with nothing to do gets one plain reply and no act at all.
  *  Check 89: a note is written at the desk and nowhere else.
+ *  Check 90: the six lines Corbin named, read with no model.
+ *  Check 91: a question and a remark do not move him and do not paint.
+ *  Check 92: a thought is stored as the note, same words, same time.
+ *  Check 93: night is dark and the lamp is on; noon is not.
+ *  Check 94: the sandbox is a real place outside the old yard edge.
+ *  Check 95: a second seed is refused while one is growing.
+ *  Check 96: the next act is not the next row of a fixed list.
+ *  Check 97: the page has no counters.
  *
  * The rule in each case is read from his own record, never guessed at.
  */
 
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { blank, check, root } from './testkit'
 import { defaultSoul } from '../shared/soul'
 import { hisList } from '../shared/mind'
+import { lightFor } from '../shared/yard'
+import { YARD, spotOf } from '../shared/zoo'
 import { perform } from './mind/act'
-import { fixIntent, parseIntent } from './mind/intent'
+import { fixIntent, localIntent, parseIntent } from './mind/intent'
+import { keepThought } from './mind/loop'
+import { pickOffer } from './mind/rhythm'
+import { buildWishes } from './mind/wishes'
 
 /** A person's line, waiting on him, the way the chat leaves it. */
 const personLine = (text: string): ReturnType<typeof blank> => {
@@ -175,6 +189,161 @@ export async function run(): Promise<void> {
     const kept = write(near, 'the reeds are still and the water holds the sky', new Date())
     if (!kept.success) return `the note at the desk was refused: ${kept.message}`
     if ((near.journal ?? []).length !== 1) return 'the note at the desk was not stored'
+    return null
+  })
+
+  check(90, 'the six lines are a command, a question, talk or mixed, with no model', () => {
+    const house = localIntent('goto the house and sit on the porch')
+    if (!house || house.kind !== 'command' || (house.steps ?? []).length !== 2) return 'the house and the porch are not two steps'
+    if (house.steps?.[0].act !== 'walk' || house.steps?.[0].place !== 'house') return 'the first step is not a walk to the house'
+    if (house.steps?.[1].act !== 'sit') return 'the second step is not a sit'
+    const water = localIntent('go water your plant')
+    if (water?.act !== 'water' || water.place !== 'house' || water.kind !== 'command') return `water was ${water?.kind} ${water?.act}`
+    const bird = localIntent('go draw a bird')
+    if (bird?.act !== 'paint' || bird.subject !== 'bird') return `a bird was ${bird?.act} ${bird?.subject ?? ''}`
+    const pond = localIntent('what do you think of the pond')
+    if (pond?.kind !== 'question' || pond.act !== 'answer' || (pond.steps ?? []).length !== 0) return `the pond question was ${pond?.kind} ${pond?.act}`
+    if (!pond.reply || /understand/i.test(pond.reply)) return `the pond reply was "${pond.reply ?? ''}"`
+    const nice = localIntent('nice painting')
+    if (nice?.kind !== 'talk' || nice.act !== 'answer' || (nice.steps ?? []).length !== 0) return `nice painting was ${nice?.kind} ${nice?.act}`
+    const mixed = localIntent('go water the plant, how is it doing')
+    if (mixed?.kind !== 'mixed' || mixed.act !== 'water') return `the mixed line was ${mixed?.kind} ${mixed?.act}`
+    const wrong = fixIntent('nice painting', parseIntent(JSON.stringify({ kind: 'command', act: 'walk', place: 'pond' })))
+    if (wrong?.act !== 'answer') return `a remark the model called a walk stayed ${wrong?.act}`
+    const miswater = fixIntent('go water the plant, how is it doing', parseIntent(JSON.stringify({ kind: 'command', act: 'walk', place: 'desk' })))
+    if (miswater?.act !== 'water' || miswater.kind !== 'mixed') return `mixed water came back as ${miswater?.kind} ${miswater?.act}`
+    return null
+  })
+
+  check(91, 'a question and a remark do not move him and do not paint', () => {
+    for (const line of ['what do you think of the pond', 'nice painting']) {
+      const s = personLine(line)
+      s.place = 'middle'
+      const r = obey(s, {})
+      if (!r.success) return `${line} failed: ${r.message}`
+      if (s.place !== 'middle') return `${line} moved him to ${s.place}`
+      const made = ((s as unknown as { made?: { kind: string }[] }).made ?? []).filter((m) => m.kind === 'painting')
+      if (made.length) return `${line} painted`
+      const chat = ((s as unknown as { chat?: { text: string }[] }).chat ?? [])
+      if (chat.length !== 1) return `${line} said ${chat.length} lines`
+      if (/understand/i.test(chat[0].text)) return `${line} said "${chat[0].text}"`
+    }
+    const s = personLine('goto the house and sit on the porch')
+    s.place = 'pond'
+    const r = obey(s, {})
+    if (s.place !== 'house') return `with no model he ended at ${s.place}`
+    if (!/walked/i.test(r.message) || !/sat/i.test(r.message)) return r.message.slice(0, 140)
+    return null
+  })
+
+  check(92, 'a thought is stored as the note, the same words at the same time', () => {
+    const s = blank()
+    s.day = 4
+    const at = '2026-12-14T15:00:00.000Z'
+    const words = 'the reeds are still and the water is flat'
+    keepThought(s, at, words)
+    const note = (s.journal ?? []).at(-1)
+    if (!note) return 'the thought was not written in the notes'
+    if (note.text !== words || note.at !== at) return `the note is "${note.text}" at ${note.at}`
+    const thoughts = hisList(s).filter((e) => e.kind === 'thought' && e.text === words)
+    if (thoughts.length !== 1 || thoughts[0].at !== at) return 'the list does not show that one line at that time'
+    return null
+  })
+
+  check(93, 'night is dark with the lamp on, and noon is not', () => {
+    const night = lightFor(3.42)
+    const noon = lightFor(12)
+    if (!night.lamp || night.dayness >= 0.2) return `night is dayness ${night.dayness}, lamp ${night.lamp}`
+    if (noon.lamp || noon.dayness < 0.8) return `noon is dayness ${noon.dayness}, lamp ${noon.lamp}`
+    if (lightFor(21).lamp !== true || lightFor(8).lamp !== false) return 'the lamp hours are wrong'
+    return null
+  })
+
+  check(94, 'the sandbox is a place outside the old edge of the yard', () => {
+    const sand = spotOf('sandbox')
+    if (sand.key !== 'sandbox') return 'there is no sandbox'
+    const old = Math.abs(sand.x) <= 13 && Math.abs(sand.z) <= 9
+    if (old) return `the sandbox is inside the old 26 by 18 yard, at ${sand.x}, ${sand.z}`
+    if (Math.abs(sand.x) > YARD.w / 2 - 1 || Math.abs(sand.z) > YARD.d / 2 - 1)
+      return `the sandbox is outside the ground he can walk, yard ${YARD.w} by ${YARD.d}`
+    const s = blank()
+    s.place = 'middle'
+    const r = perform({
+      state: s,
+      soul: defaultSoul(),
+      action: 'walk',
+      params: { to: 'sandbox' },
+      now: new Date(),
+      madeDir: join(root, 'made'),
+      secs: 20,
+    })
+    if (!r.success || s.place !== 'sandbox') return `the walk failed: ${r.message}, place ${s.place}`
+    return null
+  })
+
+  check(95, 'a second seed is refused while one is already growing', () => {
+    const s = blank()
+    s.place = 'house'
+    const now = new Date()
+    s.requests = [{ id: 'r-one', at: now.toISOString(), text: 'a seed pot', kind: 'thing', answer: 'yes', from: 'him' }]
+    buildWishes(s, defaultSoul(), now)
+    const first = perform({
+      state: s,
+      soul: defaultSoul(),
+      action: 'plant',
+      params: { seed: 'a bean' },
+      now,
+      madeDir: join(root, 'made'),
+      secs: 20,
+    })
+    if (!first.success) return `the first seed failed: ${first.message}`
+    const second = perform({
+      state: s,
+      soul: defaultSoul(),
+      action: 'plant',
+      params: { seed: 'another bean' },
+      now,
+      madeDir: join(root, 'made'),
+      secs: 20,
+    })
+    if (second.success) return 'a second seed was planted'
+    if (!/one pot, one seed/i.test(second.message)) return second.message
+    const living = (s.wishes ?? []).filter((w) => (w as { pot?: { dead?: boolean } }).pot && !(w as { pot?: { dead?: boolean } }).pot?.dead)
+    if (living.length !== 1) return `${living.length} pots are growing`
+    return null
+  })
+
+  check(96, 'the next act is not the first row of a fixed list', () => {
+    const offers = [
+      { name: 'walk', param: 'desk' },
+      { name: 'walk', param: 'pond' },
+      { name: 'walk', param: 'tree' },
+    ]
+    const s = blank()
+    s.thoughtLog = [{ at: '2026-12-14T12:00:00.000Z', text: 'I keep looking at the pond', from: 'him' }]
+    s.decisions = []
+    if (pickOffer(s, offers).param !== 'pond') return `a thought about the pond picked ${pickOffer(s, offers).param}`
+    const plain = [
+      { name: 'paint', param: 'bird' },
+      { name: 'write' },
+      { name: 'pots' },
+    ]
+    const a = blank()
+    a.decisions = []
+    const b = blank()
+    b.decisions = [{ at: '2026-12-14T12:00:00.000Z', action: 'look', params: {}, ok: true } as never]
+    if (pickOffer(a, plain).name === pickOffer(b, plain).name) return 'two different histories picked the same first offer'
+    return null
+  })
+
+  check(97, 'the page shows no counters and no worker line', () => {
+    const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8')
+    for (const id of ['numActs', 'numThoughts', 'numMade', 'chatCount', 'workerState']) {
+      if (html.includes(id)) return `the page still has ${id}`
+    }
+    if (!html.includes('id="chatBtn"') || !html.includes('id="thoughtBtn"') || !html.includes('id="moreBtn"'))
+      return 'one of the three buttons is gone'
+    if (!html.includes('id="noteList"')) return 'his notes are not in his work'
     return null
   })
 }

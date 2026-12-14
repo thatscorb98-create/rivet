@@ -27,8 +27,22 @@ export type YardThing = {
   note: string
 }
 
-/** The yard is 26 by 18, with the house at the back. */
-export const YARD_BOX = { x0: -13, x1: 13, z0: -9, z1: 9 }
+/** The yard is 32 by 24, with the house at the back. It was 26 by 18. */
+export const YARD_BOX = { x0: -16, x1: 16, z0: -12, z1: 12 }
+
+/**
+ * How bright the yard is, and whether the lamp and the porch light are on.
+ *
+ * `hour` is Cleveland time (America/New_York), the same hour the header clock
+ * shows. Night, from 20:00 to 06:00, is dark and the lights are on.
+ */
+export function lightFor(hour: number): { dayness: number; lamp: boolean } {
+  const h = ((hour % 24) + 24) % 24
+  const lamp = h >= 20 || h < 6
+  if (lamp) return { dayness: 0.08, lamp }
+  const sun = Math.max(0, Math.sin(((h - 6) / 12) * Math.PI))
+  return { dayness: Math.round((0.55 + 0.45 * sun) * 100) / 100, lamp }
+}
 
 export const THINGS: YardThing[] = [
   { name: 'the house', kind: 'build', x: 0, z: -5.8, note: 'stone walls, a sound roof, a door that shuts' },
@@ -61,6 +75,7 @@ export const THINGS: YardThing[] = [
   { name: 'the sun', kind: 'sky', x: 12, z: -14, note: 'low, warm, throwing long shadows' },
   { name: 'the birds', kind: 'animal', x: -6.8, z: -7.0, note: 'two of them, on the fence and on the roof' },
   { name: 'the fence shadow', kind: 'light', x: -8, z: -2, note: 'stripes of shade across the grass' },
+  { name: 'the sandbox', kind: 'thing', x: 13.6, z: 9.4, note: 'a wooden frame full of sand, past the old edge of the yard' },
 ]
 
 /** The things he can see from where he stands: near first. */
