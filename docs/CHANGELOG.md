@@ -3,6 +3,14 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (the eye opens on the yard where it stands now)
+
+- `src/camera.ts`: the free look opened on the old middle of the yard, so after the
+  yard was made smaller and moved it looked past him and his body sat out of the
+  frame. The eye now opens on the yard where it really stands, and a finger stays
+  on the ground the yard covers.
+- The same 146 checks.
+
 ## 2026-12-14 (the street, stage 1: the yard is a little smaller)
 
 - `shared/zoo.ts`: `YARD_SCALE` (0.78), `YARD_AT` (six units left), `toWorld` and

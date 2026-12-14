@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { YARD, YARD_AT } from '../shared/zoo'
+import { toWorld, YARD, YARD_AT } from '../shared/zoo'
 
 /**
  * The camera on a phone, with three modes.
@@ -48,8 +48,11 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
   let yawT = ROAM.yaw
   let pitchT = ROAM.pitch
   let distT = ROAM.dist
-  const focusT = new THREE.Vector3(0, 0, 0.6)
-  const him = new THREE.Vector3(0, 0, 0.6)
+  // the middle of the yard, where it really stands now: a smaller yard set to
+  // one side is still what the eye opens on
+  const home = toWorld(0, 0.6)
+  const focusT = new THREE.Vector3(home.x, 0, home.z)
+  const him = new THREE.Vector3(home.x, 0, home.z)
 
   let yaw = yawT
   let pitch = pitchT
@@ -115,8 +118,13 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
     const rightZ = -Math.sin(yawT)
     const aheadX = -Math.sin(yawT)
     const aheadZ = -Math.cos(yawT)
-    focusT.x = clamp(focusT.x - rightX * dx * scale + aheadX * dy * scale, -YARD.w / 2 + 2, YARD.w / 2 - 2)
-    focusT.z = clamp(focusT.z - rightZ * dx * scale + aheadZ * dy * scale, -YARD.d / 2 + 2, YARD.d / 2 - 2)
+    // the finger stays on the ground the yard really covers
+    const left = toWorld(-YARD.w / 2 + 2, 0).x
+    const right = toWorld(YARD.w / 2 - 2, 0).x
+    const back = toWorld(0, -YARD.d / 2 + 2).z
+    const front = toWorld(0, YARD.d / 2 - 2).z
+    focusT.x = clamp(focusT.x - rightX * dx * scale + aheadX * dy * scale, left, right)
+    focusT.z = clamp(focusT.z - rightZ * dx * scale + aheadZ * dy * scale, back, front)
   }
 
   canvas.addEventListener('pointerdown', (e) => {
