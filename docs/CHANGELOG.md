@@ -3,6 +3,15 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (one writer answers a question)
+
+- `chat: the same answer is never in the chat twice` `scripts/mind/act.ts`: a
+  question was answered twice over, once when the line was taken and once by the
+  act that obeyed it, so Corbin saw the same sentence twice in a row. One writer
+  keeps the line now, and a line that repeats an older one still carries a second
+  true sentence about where he is.
+- `check 146`. 145 of 145 checks.
+
 ## 2026-12-14 (a question is answered about the thing it names)
 
 - `chat: a question about a thing is answered about that thing` `shared/answers.ts`:

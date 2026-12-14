@@ -673,7 +673,18 @@ export function perform(args: ActArgs): ActionResult {
       const line = (text ?? '').replace(/\s+/g, ' ').trim()
       if (!line) return
       const host = state as unknown as { chat?: ChatRecord[] }
-      host.chat = [...(host.chat ?? []), { at, from: 'him' as const, text: line.slice(0, 200) }].slice(-80)
+      const chat = host.chat ?? []
+      const last = [...chat].reverse().find((c) => c.from === 'him')?.text ?? ''
+      // The same sentence already said to him is not a second answer. A question
+      // is answered twice today: once when the line is taken, and once when the
+      // act obeys it, and Corbin saw the same line twice in a row. One writer
+      // keeps it.
+      if (last && sameThing(line, last)) return
+      // and a line that repeats an older one carries a second true sentence, so
+      // the chat never reads as a stuck tape
+      const fresh = freshLine(state, line)
+      if (!fresh) return
+      host.chat = [...chat, { at, from: 'him' as const, text: fresh.slice(0, 200) }].slice(-80)
     }
     // The line, read by one cheap model call: what he really asked for. That is
     // what happens, always. The ask never runs while a line is waiting.
@@ -734,7 +745,7 @@ export function perform(args: ActArgs): ActionResult {
             ? talkAnswer(ask.text, state)
             : ''
       if (answerLine) {
-        sayInChat(freshLine(state, answerLine))
+        sayInChat(answerLine)
         done.push(`You answered him in your own words: "${answerLine}"`)
       }
 
@@ -830,7 +841,7 @@ export function perform(args: ActArgs): ActionResult {
       // promise before it, and never a line when nothing ran.
       if (lineKind === 'command' || lineKind === 'mixed') {
         const first = done.find((d) => d && !d.startsWith('You answered him'))
-        if (first && real) sayInChat(freshLine(state, ownWordsOf(first)))
+        if (first && real) sayInChat(ownWordsOf(first))
       }
       const did = done.join(' ').replace(/\s+/g, ' ').trim()
       if (real) {

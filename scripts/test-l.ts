@@ -29,6 +29,7 @@ import { fixIntent, localIntent, parseIntent } from './mind/intent'
 import { keepThought } from './mind/loop'
 import { pickOffer } from './mind/rhythm'
 import { buildWishes } from './mind/wishes'
+import { takeLines } from './mind/work'
 import { timeAgo, POT_NAME } from '../shared/mind'
 import { tidyGallery } from './mind/tidy'
 import { compose, titleFits } from '../shared/subjects'
@@ -494,3 +495,30 @@ export async function run(): Promise<void> {
     return null
   })
 }
+
+/*
+ * Check 146: a question is answered once.
+ *
+ * Corbin saw his answer to the tree question twice in a row, word for word: the
+ * line is answered when it is taken, and the act that obeys it answered it again.
+ * Two writers were keeping the same sentence in the chat.
+ */
+check(146, 'a question is answered once, never the same sentence twice in a row', () => {
+  const s = personLine('what do you think of the pond')
+  s.place = 'pond'
+  const took = takeLines(s, new Date().toISOString())
+  if (!took.taken) return 'the line was not taken at all'
+  const host = s as unknown as { chat?: { at: string; from: string; text: string }[] }
+  host.chat = [...(host.chat ?? []), ...took.chat].slice(-80)
+  const him = (): { text: string }[] => (host.chat ?? []).filter((c) => c.from === 'him')
+  if (him().length !== 1) return `${him().length} lines when the line was taken, not one`
+  const r = obey(s, { kind: 'question', act: 'answer', reply: 'on my way to the pond' })
+  if (!r.success) return `the line failed: ${r.message}`
+  if (him().length !== 1) return `${him().length} lines back, not one: ${JSON.stringify(him().map((c) => c.text))}`
+  const norm = (t: string): string => t.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+  for (let i = 1; i < him().length; i++) {
+    if (norm(him()[i].text) === norm(him()[i - 1].text)) return 'the same sentence twice in a row'
+  }
+  if (/on my way/i.test(him()[0].text)) return `the reading reached the chat: "${him()[0].text}"`
+  return null
+})
