@@ -1,4 +1,5 @@
 import type { CreatureState, Wish } from './types'
+import { isActLabel } from './words'
 
 /**
  * The four things that make him a person rather than a task runner, and the
@@ -449,3 +450,79 @@ export function readLowDay(state: CreatureState, now: Date): LowDay | null {
 
 export const lowDayLine = (low: LowDay): string =>
   `Today is one of the low ones (${low.note}). It is not a reason to stop. You may be flat, short, or quiet, and you may say so. Do not dress it up as a good day.`
+
+/* ------------------------------------------------- thoughts and actions --- */
+
+export type HisEntry = { at: string; kind: 'thought' | 'action'; text: string }
+
+const msAt = (iso: string): number => {
+  const t = Date.parse(iso)
+  return Number.isFinite(t) ? t : 0
+}
+
+/**
+ * His thoughts and his actions, in one list, in true time order, newest last.
+ *
+ * A thought is a line he wrote in his own log. An action is a thing the world
+ * confirmed he did, in the world's own words. The two are merged by their own
+ * timestamps, never by the order they happen to sit in the file, and the same
+ * line at the same second is kept once. A line the person wrote is not his
+ * thought and is not in this list.
+ */
+export function hisList(state: CreatureState, max = 60): HisEntry[] {
+  const out: HisEntry[] = []
+  const seen = new Set<string>()
+  const push = (e: HisEntry): void => {
+    const key = `${e.at}|${e.kind}|${e.text}`
+    if (seen.has(key)) return
+    seen.add(key)
+    out.push(e)
+  }
+  for (const t of state.thoughtLog ?? []) {
+    const text = (t.text ?? '').replace(/\s+/g, ' ').trim()
+    if (!text || t.from === 'person') continue
+    // the name of an act is not a thought, and it is never shown as one
+    if (isActLabel(text)) continue
+    push({ at: t.at, kind: 'thought', text })
+  }
+  for (const d of (state.decisions ?? []) as { at?: string; result?: string; ok?: boolean }[]) {
+    if (d.ok === false) continue
+    const text = (d.result ?? '').replace(/\s+/g, ' ').trim().slice(0, 160)
+    if (!text || !d.at) continue
+    push({ at: d.at, kind: 'action', text })
+  }
+  out.sort((a, b) => msAt(a.at) - msAt(b.at))
+  // the same thing said or done again and again is one line in the list: the
+  // newest of the run stands for it, so a repeated act cannot fill the sheet
+  const kept: HisEntry[] = []
+  for (const e of out) {
+    const before = kept[kept.length - 1]
+    if (before && before.kind === e.kind && before.text === e.text) {
+      kept[kept.length - 1] = e
+      continue
+    }
+    kept.push(e)
+  }
+  return kept.slice(-max)
+}
+
+/**
+ * The clock on the page, from the hour in his file and the time since the page
+ * loaded that hour. It is never anchored to the newest write, so it ticks every
+ * minute even when his file sits still for ten.
+ */
+export function clockAt(hour: number, day: number, msSince: number): { day: number; hh: number; mm: number } {
+  let h = (Number.isFinite(hour) ? hour : 12) + Math.max(0, Number.isFinite(msSince) ? msSince : 0) / 3_600_000
+  let d = Number.isFinite(day) ? day : 1
+  while (h >= 24) {
+    h -= 24
+    d += 1
+  }
+  // whole minutes, read from the total: a float hour of 18.15 is 18:09
+  let mins = Math.round(h * 60)
+  while (mins >= 1440) {
+    mins -= 1440
+    d += 1
+  }
+  return { day: d, hh: Math.floor(mins / 60), mm: mins % 60 }
+}

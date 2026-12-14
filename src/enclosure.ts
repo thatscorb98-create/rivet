@@ -7,7 +7,7 @@ import { buildYard } from './yard'
 import type { CreatureState } from '../shared/types'
 import { spotOf, type Made, type Spot } from '../shared/zoo'
 import { sendSignal } from './signals'
-import { BUILDS } from '../shared/mind'
+import { BUILDS, clockAt, hisList } from '../shared/mind'
 import { BUILT_AT, makeBuild } from './built'
 import { onLive } from './mind-view'
 import { stripLineOf } from '../shared/words'
@@ -28,7 +28,6 @@ type Soul = {
   runs?: { cycles?: number; failures?: number; tokensIn?: number; tokensOut?: number }
   next?: string
 }
-type BoardLine = { at: string; text: string; read?: boolean }
 type Ask = {
   id: string
   at: string
@@ -65,7 +64,6 @@ type WishLine = {
 type Live = CreatureState & {
   made?: Made[]
   soul?: Soul
-  board?: BoardLine[]
   requests?: Ask[]
   wishes?: WishLine[]
   obsessions?: { what: string; until: string }[]
@@ -264,9 +262,14 @@ export async function startEnclosure(): Promise<void> {
     drawPicture(picCanvas.getContext('2d')!, item.drawing)
     set('picTitle', item.title || 'a painting')
     set('picDay', item.day ? `day ${item.day}` : ago(item.at))
+    // the note starts with the thing he really drew, read from the drawing
+    // record, so the picture never calls a duck something else
+    const drew = item.subject ? `He painted ${item.subject}. ` : ''
     const note = item.note
-      ? `${item.note.works} Still weak: ${item.note.weak} Next time: ${item.note.next}`
-      : 'no note on this one'
+      ? `${drew}Works: ${item.note.works} Still weak: ${item.note.weak} Next time: ${item.note.next}`
+      : item.subject
+        ? `${drew}No note on this one yet.`
+        : 'no note on this one'
     set('picNote', note)
     picWrap?.classList.add('open')
     document.body.classList.add('showing')
@@ -317,7 +320,6 @@ export async function startEnclosure(): Promise<void> {
   }
   for (const b of [
     ['chatBtn', 'chatSheet'],
-    ['boardBtn', 'boardSheet'],
     ['thoughtBtn', 'thoughtSheet'],
     ['moreBtn', 'moreSheet'],
   ]) {
@@ -336,36 +338,6 @@ export async function startEnclosure(): Promise<void> {
     if (made) delete made.dataset.sig
     paintDom()
   })
-
-  function boardDom(s: Live) {
-    const list = document.getElementById('boardList')
-    if (!list) return
-    const lines = [...(s.board ?? [])].filter((l) => !noise(l.text)).slice(-6).reverse()
-    const sig = lines.map((l) => `${l.at}:${l.read ? 1 : 0}`).join('|')
-    if (list.dataset.sig === sig) return
-    list.dataset.sig = sig
-    const esc = (v = '') => String(v).replace(/</g, '&lt;')
-    if (!lines.length) {
-      list.innerHTML = '<li class="none">nothing pinned yet</li>'
-      return
-    }
-    list.innerHTML = lines
-      .map(
-        (l) =>
-          `<li class="pin${l.read ? ' read' : ''}" data-at="${esc(l.at)}"><span>${esc(l.text)}</span><em>${l.read ? 'you read it' : 'tap when you read it'}</em></li>`,
-      )
-      .join('')
-    for (const li of Array.from(list.querySelectorAll('.pin'))) {
-      li.addEventListener('click', async () => {
-        const at = (li as HTMLElement).dataset.at ?? ''
-        if (!at || li.classList.contains('read')) return
-        li.classList.add('read')
-        const em = li.querySelector('em')
-        if (em) em.textContent = 'you read it'
-        await sendSignal('board_read', at)
-      })
-    }
-  }
 
   /**
    * The chat: how Corbin talks to him, and where his own question goes.
@@ -406,25 +378,28 @@ export async function startEnclosure(): Promise<void> {
   }
 
   /**
-   * His thought log: every thought he had, in order, exactly as he wrote it, one
-   * line per act. The page reads it newest first. Nothing is rewritten.
+   * His mind, one list: every thought he had and every thing he did, merged by
+   * their own timestamps, newest first. Each line says which it is at the start,
+   * so a thought and an action read apart at a glance. Nothing is rewritten.
    */
-  function thoughtDom(s: Live) {
+  function thoughtsDom(s: Live) {
     const list = document.getElementById('thoughtList')
     if (!list) return
-    const lines = (s.thoughtLog ?? []).filter((t) => !noise(t.text)).slice(-40).reverse()
-    const sig = lines.map((t) => t.at).join('|')
+    const lines = hisList(s, 60)
+      .filter((e) => !noise(e.text))
+      .reverse()
+    const sig = lines.map((e) => `${e.at}:${e.kind}:${e.text}`).join('|')
     if (list.dataset.sig === sig) return
     list.dataset.sig = sig
     const esc = (v = '') => String(v).replace(/</g, '&lt;')
     list.innerHTML = lines.length
       ? lines
           .map(
-            (t) =>
-              `<li class="mind ${t.from === 'person' ? 'person' : ''}"><span>${esc(t.text)}</span><em>${ago(t.at)}</em></li>`,
+            (e) =>
+              `<li class="mind ${e.kind}"><span class="tag">${e.kind === 'thought' ? 'THOUGHT' : 'ACTION'}</span><span class="what">${esc(e.text)}</span><em>${ago(e.at)}</em></li>`,
           )
           .join('')
-      : '<li class="none">no thought yet</li>'
+      : '<li class="none">nothing yet</li>'
   }
 
   document.getElementById('askForm')?.addEventListener('submit', async (e) => {
@@ -444,6 +419,8 @@ export async function startEnclosure(): Promise<void> {
   })
 
   let liveHour = 12
+  /** the hour and day the page is running from, and when it took them */
+  let clockBase = { hour: 12, day: 1, at: Date.now() }
 
   /**
    * The clock and the activity strip, and nothing else.
@@ -459,18 +436,15 @@ export async function startEnclosure(): Promise<void> {
     // the clock runs in real time. His file is written every five minutes, so
     // the hour is the hour of that write plus everything since, and the day
     // rolls over at local midnight even when no block has run.
-    const wrote = s.lastTick ? Date.parse(s.lastTick) : NaN
-    const since = Number.isFinite(wrote) ? Math.max(0, (Date.now() - wrote) / 3_600_000) : 0
-    let hour = (s.hour ?? 12) + since
-    let day = s.day
-    while (hour >= 24) {
-      hour -= 24
-      day += 1
+    // the hour in his file, plus everything since the page took that hour. The
+    // base is reset only when the hour in his file really moves, so the minute
+    // ticks here even when his file sits still for ten minutes
+    if ((s.hour ?? 12) !== clockBase.hour || s.day !== clockBase.day) {
+      clockBase = { hour: s.hour ?? 12, day: s.day, at: Date.now() }
     }
-    liveHour = hour
-    const hh = Math.floor(hour)
-    const mm = Math.floor((hour - hh) * 60)
-    set('when', `day ${day} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`)
+    const at = clockAt(clockBase.hour, clockBase.day, Date.now() - clockBase.at)
+    liveHour = at.hh + at.mm / 60
+    set('when', `day ${at.day} · ${String(at.hh).padStart(2, '0')}:${String(at.mm).padStart(2, '0')}`)
     const now = actNow(Date.now())
     set('where', now.spot.label)
     // the strip says only what he is really doing, and how long ago it really
@@ -498,12 +472,10 @@ export async function startEnclosure(): Promise<void> {
     const day = new Date().toISOString().slice(0, 10)
     const acts = (s.thoughtLog ?? []).filter((t) => t.from !== 'person' && String(t.at).startsWith(day)).length
     set('numActs', String(acts))
-    set('numThoughts', String((s.board ?? []).filter((l) => !noise(l.text)).length))
     set('numMade', String((s.made ?? []).length))
     galleryOf(s)
-    boardDom(s)
     chatDom(s)
-    thoughtDom(s)
+    thoughtsDom(s)
     yard.setHour(liveHour)
   }
 
@@ -605,38 +577,11 @@ export async function startEnclosure(): Promise<void> {
     return /\b(ask the person|move something in the yard|put it back|take it away|paint a thing)\b/i.test(t)
   }
 
-  const wishWord = (w: WishLine): string => {
-    if (w.status === 'built') return w.uses ? `built, used ${w.uses} times` : 'built'
-    if (w.status === 'approved') return 'you said yes, built next block'
-    return 'waiting on you'
-  }
-
   function insideOf(what: Inside): { name: string; rows: [string, string][] } {
     const s = state
     if (!s) return { name: 'not loaded yet', rows: [['state', 'his file has not arrived yet']] }
     // his file keeps wishes as he wrote them, plus what was built from them
     const wishes = (s.wishes ?? []) as unknown as WishLine[]
-
-    if (what.key === 'board') {
-      const open = wishes.filter((w) => w.status !== 'built')
-      const asked = [...(s.requests ?? [])].reverse().slice(0, 3)
-      return {
-        name: 'the notice board',
-        rows: [
-          ['purpose', s.plan?.goal ? `“${s.plan.goal}”` : 'no block yet'],
-          ['open wishes', open.length ? open.map((w) => `${w.text} — ${wishWord(w)}`).join(' / ') : 'none open'],
-          [
-            'last asked',
-            asked.length
-              ? asked
-                  .map((r) => `${r.text} — ${r.answer === 'yes' ? 'you said yes' : r.answer === 'no' ? 'you said no' : 'waiting on you'}`)
-                  .join(' / ')
-              : 'not recorded',
-          ],
-          ['pinned', (s.board ?? []).slice(-1)[0]?.text ?? 'nothing pinned'],
-        ],
-      }
-    }
 
     if (what.key === 'desk') {
       const log = s.places?.desk
@@ -720,7 +665,6 @@ export async function startEnclosure(): Promise<void> {
     raycaster.setFromCamera(ndc, cam)
     const targets: { obj: THREE.Object3D; inside: Inside }[] = [
       { obj: yard.props.desk.group, inside: { key: 'desk' } },
-      { obj: yard.props.board.group, inside: { key: 'board' } },
       ...Array.from(stood.entries()).map(([id, group]) => ({ obj: group, inside: { key: 'built' as const, wish: id } })),
     ]
     let best: { d: number; inside: Inside } | null = null

@@ -32,6 +32,7 @@ export const SUBJECT_KEYS = [
   'bird',
   'dog',
   'cat',
+  'duck',
   'gate',
 ] as const
 export type SubjectKey = (typeof SUBJECT_KEYS)[number]
@@ -334,6 +335,25 @@ const matter: Record<SubjectKey, (rand: () => number, light: Light) => Shape[]> 
       line(flip(0.2), 0.66, 0.06, 0.2, 'cloth'),
     ]
   },
+  duck: (rand, light) => {
+    const face = rand() < 0.5
+    const flip = (x: number): number => (face ? x : 1 - x)
+    return [
+      // a duck standing on the grass: the head is up and forward of the body on
+      // a short neck, the bill juts out in front of it, the tail lifts at the
+      // back. Nothing overlaps the head, so it reads as a bird at phone size.
+      circ(0.54, 0.92, 0.46, 0.05, light.shade),
+      rect(flip(0.48), 0.87, 0.05, 0.1, 'wood'),
+      rect(flip(0.62), 0.87, 0.05, 0.1, 'wood'),
+      tri(flip(0.76), 0.7, 0.24, 0.2, 'cloth'),
+      circ(0.58, 0.74, 0.46, 0.24, 'cloth'),
+      circ(0.6, 0.76, 0.26, 0.12, 'iron'),
+      circ(flip(0.34), 0.6, 0.14, 0.14, 'cloth'),
+      circ(flip(0.29), 0.5, 0.22, 0.2, 'cloth'),
+      rect(flip(0.13), 0.52, 0.17, 0.07, 'wood'),
+      circ(flip(0.28), 0.47, 0.035, 0.035, 'dark'),
+    ]
+  },
   gate: (_rand, light) => [
     shade(0.5, 0.3, light),
     line(0.28, 0.69, 0.05, 0.32, 'wood'),
@@ -427,7 +447,9 @@ function allCompositions(): Composition[] {
         )
           .filter((p) => p.d >= 0.18)
           .sort((a, b) => b.d - a.d)
-        const pair = pairs.length ? pairs[(n * 3) % Math.min(12, pairs.length)] : { g: 'wall' as PaletteKey, t: 'dark' as PaletteKey, d: 1 }
+        const good = pairs.filter((p) => Math.abs(LUM[p.g] - LUM[skyC]) >= 0.1)
+        const pool = good.length ? good : pairs
+        const pair = pool.length ? pool[(n * 3) % Math.min(12, pool.length)] : { g: 'wall' as PaletteKey, t: 'dark' as PaletteKey, d: 1 }
         const groundC = pair.g
         const thingC = pair.t
         const colors = [skyC, groundC, thingC].filter((c, i, arr) => arr.indexOf(c) === i).slice(0, 3)
@@ -518,7 +540,7 @@ const placeSubject = (shapes: Shape[], side: 0 | 1): Shape[] => {
   // a real size on the paper: over a third of the width and half of the height.
   // Its feet stand near the bottom of the picture, so a high horizon cannot
   // squeeze it into a thin strip of ground, and its head rises into the sky
-  const scale = Math.min(0.55 / wide, 0.5 / tall, 8)
+  const scale = Math.min(0.62 / wide, 0.58 / tall, 9)
   const baseline = 0.93
   const cx = side ? 0.65 : 0.35
   const midX = (minX + maxX) / 2
@@ -527,8 +549,8 @@ const placeSubject = (shapes: Shape[], side: 0 | 1): Shape[] => {
     const y = baseline - (maxY - s.y) * scale
     return {
       ...s,
-      x: Math.min(0.94, Math.max(0.06, x)),
-      y: Math.min(0.96, Math.max(0.04, y)),
+      x: Math.min(0.88, Math.max(0.12, x)),
+      y: Math.min(0.92, Math.max(0.08, y)),
       w: Math.min(0.8, Math.max(0.01, s.w * scale)),
       h: Math.min(0.8, Math.max(0.01, s.h * scale)),
     }
@@ -562,15 +584,20 @@ export function compose(subject: string, title: string, when: ComposeWhen = {}, 
   const detail = DETAILS[(count * 3 + Math.max(1, Math.floor(when.day ?? 1))) % DETAILS.length]
   // the order is the picture: sky and ground first, the thing he painted on top
   // of them, and the small detail last. Nothing is drawn over the subject.
+  const frame = frameFor(choice, rand)
+  const thing = placeSubject(
+    matter[key](rand, light).map((s) => ({ ...s, color: tint(s.color, choice.colors) })),
+    (count % 2) as 0 | 1,
+  )
+  // the thing he painted is drawn strongly: its shapes are named here, so the
+  // wax is laid thick on them and thin on the sky behind them
+  const hero = { from: frame.length, to: frame.length + Math.max(0, thing.length - 1) }
   const shapes: Shape[] = [
-    ...frameFor(choice, rand),
-    ...placeSubject(
-      matter[key](rand, light).map((s) => ({ ...s, color: tint(s.color, choice.colors) })),
-      (count % 2) as 0 | 1,
-    ),
+    ...frame,
+    ...thing,
     ...detail.make(rand, light).map((s) => ({ ...s, color: tint(s.color, choice.colors) })),
   ]
-  return { title, shapes, composition: choice, sign: choice.sign }
+  return { title, shapes, composition: choice, sign: choice.sign, hero }
 }
 
 /* ------------------------------------------------------------------ titles */
@@ -638,5 +665,6 @@ export const SUBJECT_NOTES: Record<SubjectKey, string> = {
   bird: 'a small bird standing on the grass, a leg, a body, a head, a beak, a tail, its shadow',
   dog: 'a small dog standing on the grass, four legs, a body, a head, a tail, its shadow',
   cat: 'a small cat standing on the grass, four legs, a low body, a round head, two pointed ears, a tail',
+  duck: 'a duck standing on the grass, a round body, a folded wing, a flat broad bill, a tail, two feet, its shadow',
   gate: 'two posts, bars between them, a latch, and a bush beside it',
 }

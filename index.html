@@ -54,21 +54,11 @@
 
         <div class="quick">
           <button id="chatBtn" type="button">chat <b id="chatCount">0</b></button>
-          <button id="boardBtn" type="button">bulletin</button>
-          <button id="thoughtBtn" type="button">his thoughts</button>
+          <button id="thoughtBtn" type="button">his mind</button>
           <button id="moreBtn" type="button">what he made</button>
         </div>
       </section>
     </main>
-
-    <div class="sheet" id="boardSheet" aria-hidden="true">
-      <div class="sheetTop">
-        <span class="sheetName">his bulletin</span>
-        <button class="sheetClose" type="button" data-close="boardSheet">close</button>
-      </div>
-      <p class="sheetHint">He puts his own thoughts here, the ones he chooses to show you. Tap one when you have read it.</p>
-      <ul id="boardList" class="board"><li class="none">nothing pinned yet</li></ul>
-    </div>
 
     <div class="sheet" id="chatSheet" aria-hidden="true">
       <div class="sheetTop">
@@ -85,10 +75,10 @@
 
     <div class="sheet" id="thoughtSheet" aria-hidden="true">
       <div class="sheetTop">
-        <span class="sheetName">his thoughts</span>
+        <span class="sheetName">his thoughts and his actions</span>
         <button class="sheetClose" type="button" data-close="thoughtSheet">close</button>
       </div>
-      <p class="sheetHint">Every thought he had, in order, in his own words, one for each thing he did. Newest first.</p>
+      <p class="sheetHint">One list: what he thought, and what he did, in time order. Newest first. THOUGHT is a line in his head, ACTION is a thing the yard confirmed he did.</p>
       <ul id="thoughtList" class="chat"><li class="none">no thought yet</li></ul>
     </div>
 

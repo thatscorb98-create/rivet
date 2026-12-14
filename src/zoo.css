@@ -341,7 +341,6 @@ body.showing .stage, body.showing .panel { visibility: hidden; }
   color: var(--dim);
 }
 
-.board,
 .reqs {
   list-style: none;
   margin: 0;
@@ -350,21 +349,6 @@ body.showing .stage, body.showing .panel { visibility: hidden; }
   gap: 8px;
 }
 
-.board .pin {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 10px 12px;
-  background: var(--card);
-  cursor: pointer;
-}
-
-.board .pin span {
-  display: block;
-  font-size: 15px;
-  line-height: 1.35;
-}
-
-.board .pin em,
 .reqs .req em {
   display: block;
   font-style: normal;
@@ -373,10 +357,6 @@ body.showing .stage, body.showing .panel { visibility: hidden; }
   text-transform: uppercase;
   color: var(--dim);
   margin-top: 4px;
-}
-
-.board .pin.read {
-  opacity: 0.62;
 }
 
 .reqs .req {
@@ -529,4 +509,55 @@ body.showing .stage, body.showing .panel { visibility: hidden; }
   background: none;
   border: none;
   color: #7d8b93;
+}
+
+/* his mind: one list, thoughts and actions in the same order as the day */
+.sheet .chat li.mind {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sheet .chat li.mind .tag {
+  flex: 0 0 auto;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 2px 6px;
+  border-radius: 5px;
+  margin-top: 2px;
+}
+.sheet .chat li.mind .what {
+  flex: 1 1 60%;
+  font-size: 14px;
+  color: #dfe6e9;
+  line-height: 1.35;
+}
+.sheet .chat li.mind.thought {
+  border-left: 3px solid #d9b25e;
+}
+.sheet .chat li.mind.thought .tag {
+  color: #241a08;
+  background: #d9b25e;
+}
+.sheet .chat li.mind.thought .what {
+  font-style: italic;
+  color: #efe4cd;
+}
+.sheet .chat li.mind.action {
+  border-left: 3px solid #6fa8c4;
+}
+.sheet .chat li.mind.action .tag {
+  color: #06131a;
+  background: #6fa8c4;
+}
+.sheet .chat li.mind.action .what {
+  color: #d7e6ee;
+}
+.sheet .chat li.mind em {
+  flex: 1 1 100%;
+  font-style: normal;
+  font-size: 11px;
+  color: #8b979e;
+  margin-top: 2px;
 }

@@ -28,7 +28,6 @@ const pulse = (s: Live): string =>
     s.plan?.outcome ?? '',
     s.activity ?? '',
     s.thought ?? '',
-    s.board?.length ?? 0,
     s.finished?.length ?? 0,
     s.activityAt ?? '',
     s.thoughtLog?.length ?? 0,

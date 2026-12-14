@@ -3,6 +3,43 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 01:30 UTC (one list of his mind, a live clock, a duck)
+
+- `page: the bulletin is gone` The bulletin button, its sheet, its list, the
+  "posted" count, the tap card on the notice board and the board's own line on
+  the strip are all removed. Chat is the only way he talks to you now. The
+  artwork gallery and his thoughts stay, and the notice board still stands in the
+  yard as scenery. `index.html`, `src/enclosure.ts`, `src/mind-view.ts`,
+  `src/zoo.css`.
+- `page: thoughts and actions in one list` His thoughts and the things the yard
+  confirmed he did are merged by their own timestamps into one list, newest
+  first, and the header says so. Each line starts with a tag, THOUGHT in amber
+  italic or ACTION in blue, so they read apart at a glance. The same line twice
+  running is one entry, a line the person wrote is not his thought, and an act
+  label is never shown as a thought. `hisList` in `shared/mind.ts`, and check 71.
+- `page: the clock ticks` The header clock was anchored to the newest write, so
+  the minute never moved while his file sat still. It now runs from the hour in
+  his file plus everything since the page took that hour, so it ticks every
+  second without a new state. `clockAt` in `shared/mind.ts`, and check 72.
+- `chat: his answer starts at once` A chat line is read before every act, and the
+  moment it is read his file is written and pushed to the page, so the words are
+  on the strip in seconds. A run that finds another worker holding him now waits
+  for the claim and takes over when it frees, so a worker is never missing when
+  you write to him. `scripts/tick.ts`. The seconds measured are in
+  `docs/RESULTS.md`.
+- `paint: a duck is a duck` A duck is a thing he can paint, drawn as a duck: a
+  round body, a head up on a neck, a broad flat bill, a folded wing, a tail, two
+  feet. The thing he painted is named in the drawing record as a range of shapes,
+  and its wax is laid thick while the sky stays thin, so it can never be a ghost
+  of itself. The subject is set bigger and kept off the edge of the paper, and
+  the sky and the ground are never the same colour. `shared/subjects.ts`,
+  `shared/crayon.ts`, `shared/types.ts`, and check 73.
+- `paint: the note names the subject first` His line about a picture starts with
+  the thing the drawing record holds, in his own plain words, then the older
+  painter's note. The record of a painting stores the subject that was really
+  drawn, not what the eyes model guessed. `scripts/mind/act.ts`,
+  `scripts/tick.ts`.
+
 ## 2026-12-14 00:10 UTC (act labels out of his thoughts, and an ask in his own words)
 
 - `thoughts: an act label is not a thought` The small `thoughts` array held

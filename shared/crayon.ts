@@ -359,6 +359,25 @@ const PASSES: { angle: number; gap: number; alpha: number }[][] = [
   ],
 ]
 
+/**
+ * The passes for the thing he painted.
+ *
+ * The sky and the ground are rubbed in light, the way a background is. The thing
+ * in the middle is not: it is the picture, and a duck has to read as a duck at
+ * phone size. These passes are close together and strong, so its colour is laid
+ * down as colour and not as a ghost of it.
+ */
+const HERO_PASSES: { angle: number; gap: number; alpha: number }[][] = [
+  [
+    { angle: 0.45, gap: 1.8, alpha: 0.86 },
+    { angle: 1.6, gap: 2.2, alpha: 0.62 },
+  ],
+  [
+    { angle: 1.1, gap: 1.7, alpha: 0.88 },
+    { angle: 2.3, gap: 2.3, alpha: 0.6 },
+  ],
+]
+
 export function crayonPicture(drawing: Drawing, w: number, h: number): CrayonPicture {
   const rand = rng(`${drawing.title}|${drawing.shapes.length}`)
   const fills: Dab[] = []
@@ -378,8 +397,12 @@ export function crayonPicture(drawing: Drawing, w: number, h: number): CrayonPic
   // proportion to the paper it covers, so a big sky cannot take the marks that
   // a small head still needs
   drawing.shapes.forEach((s, i) => {
-    const share = Math.max(500, Math.round((fillRoom * areas[i]) / all))
-    scribble(polys[i], s.color, fills, { left: share }, rand, PASSES[i % PASSES.length])
+    const hero = drawing.hero ? i >= drawing.hero.from && i <= drawing.hero.to : false
+    // the thing he painted gets a floor of wax of its own, so a big sky can
+    // never leave it thin, and its passes are the strong ones
+    const share = Math.max(hero ? 1_600 : 500, Math.round((fillRoom * areas[i]) / all))
+    const passes = hero ? HERO_PASSES[i % HERO_PASSES.length] : PASSES[i % PASSES.length]
+    scribble(polys[i], s.color, fills, { left: share }, rand, passes)
   })
 
   // the wax edge, laid down after the colour so the line is the last thing on

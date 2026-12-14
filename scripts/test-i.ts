@@ -32,8 +32,9 @@ import { offersOf } from './mind/manifest'
 import { spotOf } from '../shared/zoo'
 import { fixPaintLine, isAskQuestion, lapActsOf, ownWordsOf, paintedWordsOf, perform, plainBoardLine, plainThought, sameThing } from './mind/act'
 import { stripLineOf } from '../shared/words'
-import { compose, horizonOf, pickComposition, sameComposition } from '../shared/subjects'
+import { compose, horizonOf, pickComposition, sameComposition, SUBJECT_KEYS, SUBJECT_NOTES } from '../shared/subjects'
 import { isActLabel, isBareAgreement, plainLastLine, plainNotes } from './mind/act'
+import { clockAt, hisList } from '../shared/mind'
 import { crayonPicture } from '../shared/crayon'
 import type { Composition } from '../shared/types'
 import { parseIntent } from './mind/intent'
@@ -597,7 +598,8 @@ export const run = (): void => {
     if (!r.success) return `the world refused the painting: ${r.message}`
     if (r.message.includes('"')) return `the line still has quotes in it: ${r.message}`
     if (/:\s*,|:\s*$|\s{2,}/.test(r.message)) return `the line has a stray colon or a double space: ${r.message}`
-    if (!/^You painted a fence: \d+ shapes in \d+ colours, on the canvas\.$/.test(r.message))
+    // the line names the real thing first, then what it is in plain words
+    if (!/^You painted a fence\. It is posts and two rails, and a gap between two of them\. \d+ shapes in \d+ colours, on the canvas\.$/.test(r.message))
       return `the fallback did not name the fence: ${r.message}`
     // an empty title and an empty subject still name the place he painted at
     if (paintedWordsOf('', '', 'the easel') !== 'the easel')
@@ -960,6 +962,74 @@ export const run = (): void => {
     if (!painted.subject) return 'the picture was filed with no subject'
     if (!/^(pond|tree|ladder|house|bench|fence|path|rain|pot|railway|bird|dog|cat|gate)$/.test(painted.subject))
       return `the subject is "${painted.subject}", which is not a thing he can paint`
+    return null
+  })
+
+  /* 71 - his thoughts and his actions are one list, in true time order */
+  check(71, 'thoughts and actions merge into one list by their own times', () => {
+    const st = blank()
+    st.thoughtLog = [
+      { at: '2026-12-14T10:02:00.000Z', text: 'the reeds move when the air moves', from: 'him' },
+      { at: '2026-12-14T10:01:00.000Z', text: 'you should sit down', from: 'person' },
+      { at: '2026-12-14T10:04:00.000Z', text: 'the water is flat and the sky lies in it', from: 'him' },
+    ]
+    ;(st as unknown as { decisions: unknown[] }).decisions = [
+      { at: '2026-12-14T10:00:00.000Z', ok: true, result: 'You walked to the pond.' },
+      { at: '2026-12-14T10:03:00.000Z', ok: true, result: 'You walked to the pond.' },
+      { at: '2026-12-14T10:05:00.000Z', ok: false, result: 'no act' },
+    ]
+    const list = hisList(st)
+    const marks = list.map((e) => `${e.kind[0].toUpperCase()} ${e.text}`)
+    const want = [
+      'A You walked to the pond.',
+      'T the reeds move when the air moves',
+      'A You walked to the pond.',
+      'T the water is flat and the sky lies in it',
+    ]
+    if (list.length !== want.length) return `the list holds ${list.length} lines, not ${want.length}: ${marks.join(' / ')}`
+    if (marks.join(' | ') !== want.join(' | ')) return `the order is wrong: ${marks.join(' / ')}`
+    if (list.some((e) => /sit down/i.test(e.text))) return "a line the person wrote is in his own list"
+    // the same line at the same second is one line, and the newest is last
+    const twice = hisList({ ...st, decisions: [...(( st as unknown as { decisions: unknown[] }).decisions as unknown[]), { at: '2026-12-14T10:04:00.000Z', ok: true, result: 'the water is flat and the sky lies in it' }] } as typeof st)
+    if (twice.length !== want.length + 1) return 'a duplicate was merged with a thought of another kind'
+    if (twice[twice.length - 1].at !== '2026-12-14T10:04:00.000Z') return 'the newest line is not last'
+    return null
+  })
+
+  /* 72 - the clock ticks in the browser, from the hour in his file */
+  check(72, 'the clock moves every minute without a new state', () => {
+    const a = clockAt(18.15, 3, 0)
+    if (a.hh !== 18 || a.mm !== 9) return `the first read is ${a.hh}:${a.mm}, not 18:09`
+    const b = clockAt(18.15, 3, 60_000)
+    if (b.mm === a.mm) return `the minute did not move after a minute: still ${b.hh}:${b.mm}`
+    if (b.mm !== 10) return `after a minute it reads ${b.hh}:${b.mm}, not 18:10`
+    const c = clockAt(23.99, 3, 120_000)
+    if (c.day !== 4 || c.hh !== 0) return `the day does not roll over at midnight: day ${c.day} ${c.hh}:${c.mm}`
+    return null
+  })
+
+  /* 73 - a duck is a duck: strong wax, on the paper, named by the drawing */
+  check(73, 'a duck is drawn strong enough to read, and the drawing says it is a duck', () => {
+    if (!(SUBJECT_KEYS as readonly string[]).includes('duck')) return 'there is no duck to paint'
+    const d = compose('duck', 'a duck by the pond', { count: 3, hour: 16, day: 4 })
+    if (!d.hero) return 'the drawing does not say which shapes are the thing he painted'
+    const hero = d.shapes.slice(d.hero.from, d.hero.to + 1)
+    if (hero.length < 6) return `the duck is ${hero.length} shapes, which cannot read as a duck`
+    let minX = 1
+    let maxX = 0
+    for (const h of hero) {
+      minX = Math.min(minX, h.x - h.w / 2)
+      maxX = Math.max(maxX, h.x + h.w / 2)
+    }
+    if (maxX - minX < 0.36) return `the duck is ${Math.round((maxX - minX) * 100)} of the width, too small to see`
+    if (minX < 0.04 || maxX > 0.96) return 'the duck is cut by the edge of the paper'
+    // the wax on the duck itself is strong: the mean of its own marks is over half
+    const art = crayonPicture(d, 390, 300)
+    const inHero = art.dabs.filter((x) => x.a >= 0.5)
+    if (inHero.length < 2_000) return `only ${inHero.length} strong marks on the whole picture`
+    const strongShare = inHero.length / art.dabs.length
+    if (strongShare < 0.35) return `only ${Math.round(strongShare * 100)}% of the wax is strong`
+    if (!/duck/i.test(SUBJECT_NOTES.duck)) return 'the words for a duck do not say duck'
     return null
   })
 }

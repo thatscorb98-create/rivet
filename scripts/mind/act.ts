@@ -2,8 +2,8 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { ActionResult, BlockAct, CreatureState, Need } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
-import { compose, figureKey, pickComposition, sameComposition, uniqueTitle, SUBJECT_KEYS } from '../../shared/subjects'
-import { shortLine } from '../../shared/words'
+import { compose, figureKey, pickComposition, sameComposition, uniqueTitle, SUBJECT_KEYS, SUBJECT_NOTES, type SubjectKey } from '../../shared/subjects'
+import { isActLabel, shortLine } from '../../shared/words'
 import { spotOf, type Made, type SpotKey } from '../../shared/zoo'
 import { thingNamed as thingInYard } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
@@ -291,14 +291,7 @@ export function fixPaintLine(text: string): string {
  * bench". These are the names of actions, and they were written into his
  * thoughts, his last line and the strip. They are refused everywhere.
  */
-export function isActLabel(text: string): boolean {
-  const line = (text ?? '').replace(/\s+/g, ' ').trim()
-  if (!line) return false
-  if (/\bhis last picture\b/i.test(line)) return true
-  return /^(look|see|sit|stand|walk|go|paint|pin|plant|water|tend|check|write|turn|dig|open|close|follow|examine|use|lap|wait|rest|hold|carry)\b/i.test(
-    line,
-  )
-}
+export { isActLabel } from '../../shared/words'
 
 /** The small thoughts array, with the act labels taken out. In place, no call. */
 export function plainNotes<T extends { text?: string }>(lines: T[]): T[] {
@@ -695,8 +688,11 @@ export function perform(args: ActArgs): ActionResult {
     const colours = new Set(drawing.shapes.map((s) => s.color))
     drift(state, { making: -0.14, curiosity: -0.03, quiet: 0.01 }, -0.012)
     state.mood = clamp01(state.mood + 0.02)
+    // his own plain words for the picture start with the thing he really drew:
+    // a duck is a duck, named first, before any count of shapes or colours
+    const drew = SUBJECT_NOTES[subject as SubjectKey] ?? subject
     return ok(
-      `You painted ${words}: ${drawing.shapes.length} shapes in ${colours.size} colours, on the canvas.`,
+      `You painted ${words}. It is ${drew}. ${drawing.shapes.length} shapes in ${colours.size} colours, on the canvas.`,
       { painting: title, subject, shapes: drawing.shapes.length, colours: colours.size },
       [`The canvas now shows ${title}. Step back and look at it when you are ready.`],
     )
@@ -709,10 +705,14 @@ export function perform(args: ActArgs): ActionResult {
     state.activity = `standing back from "${painting.title}"`
     drift(state, { curiosity: 0.01, quiet: -0.02 }, -0.002)
     const note = painting.note
+    // the picture he made is named by the record of what was drawn on it, not by
+    // whatever the note happens to see
+    const drew = SUBJECT_NOTES[(painting.subject ?? '') as SubjectKey] ?? painting.subject ?? ''
+    const of = drew ? ` You painted ${painting.subject}: ${drew}.` : ''
     return ok(
       note
-        ? `You stood back from "${painting.title}". The older painter said: works "${note.works}", weak "${note.weak}", next "${note.next}".`
-        : `You stood back from "${painting.title}". Nobody has looked at it closely yet, so there is no note on it.`,
+        ? `You stood back from "${painting.title}".${of} The older painter said: works "${note.works}", weak "${note.weak}", next "${note.next}".`
+        : `You stood back from "${painting.title}".${of} Nobody has looked at it closely yet, so there is no note on it.`,
       { examined: painting.title },
       note ? ['The note is about the picture in front of you, not about any other.'] : [],
     )

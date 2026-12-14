@@ -322,7 +322,12 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       if (!rows.length) return
       const said = applySignals(state, rows)
       for (const line of said) console.log(`  chat: ${line}`)
-      if (said.length) checkpoint()
+      if (said.length) {
+        checkpoint()
+        // and the words reach the page at once, so a chat line is on the strip
+        // in seconds even when the block goes on for another minute
+        void writeLive(state)
+      }
     },
   })
 
@@ -369,7 +374,9 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
         const entry = (next as StateWithMade).made?.find((m) => m.id === made.id)
         if (entry) {
           entry.day = next.day
-          entry.subject = art.subject
+          // the subject is the thing the drawing record really holds, never what
+          // the eyes model guessed from the wax
+          entry.subject = made.subject || art.subject || ''
           entry.note = { works: art.works, weak: art.weak, next: art.next, verdict: art.verdict }
         }
       }
@@ -624,7 +631,24 @@ async function runMany(): Promise<void> {
     const waiting = await waitingMessage(state.signalsSeenId)
     if (waiting) console.log('the person is waiting: the next block starts now')
     const out = await oneBlock(blocks + 1)
-    if (out === 'skipped') break
+    // Another worker holds him. That worker will hand the chain on, but a run
+    // that gives up here leaves nobody at all when the other one dies mid-block:
+    // this run waits for the claim instead, and takes over the moment it is free.
+    if (out === 'skipped') {
+      const until = Math.min(RUN_BUDGET_MS - START_MARGIN_MS, Date.now() - began + 240_000)
+      console.log('another worker has him. This run waits for the claim and takes over if it frees.')
+      while (Date.now() - began < until) {
+        await new Promise((r) => setTimeout(r, 30_000))
+        const again = await oneBlock(blocks + 1)
+        if (again !== 'skipped') {
+          blocks += 1
+          console.log(`block ${blocks} closed (${again}). This run has him now.`)
+          break
+        }
+      }
+      if (!blocks) break
+      continue
+    }
     blocks += 1
     // a question of his is published the second the block closes
     const asked = read().ask?.text ?? ''

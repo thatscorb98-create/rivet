@@ -294,3 +294,13 @@ export function stripLineOf(placeLabel: string, actText?: string): string {
   // a plain "painting a dog" is what he is doing, and it names no place
   return `Rivet is at ${place}, ${act.replace(/[.\s]+$/, '')}`
 }
+
+/** The doc comment that goes with `isActLabel` lives here with the rule. */
+export function isActLabel(text: string): boolean {
+  const line = (text ?? '').replace(/\s+/g, ' ').trim()
+  if (!line) return false
+  if (/\bhis last picture\b/i.test(line)) return true
+  return /^(look|see|sit|stand|walk|go|paint|pin|plant|water|tend|check|write|turn|dig|open|close|follow|examine|use|lap|wait|rest|hold|carry)\b/i.test(
+    line,
+  )
+}

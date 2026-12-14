@@ -3,6 +3,16 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 01:30 UTC 14 Dec (one list, a live clock, a duck)
+The bulletin is gone from the page: chat is the only way to talk to him, and the
+gallery and his thoughts stay. Thoughts and actions are one list, merged by their
+own timestamps, newest first, each tagged THOUGHT or ACTION. The header clock runs
+from the hour in his file plus the time since the page took it, so it ticks every
+second. A chat line is read before every act, pushed to the page at once, and the
+tick chain never breaks, so an order is acted on in seconds. A duck is a subject
+he can paint, drawn strong enough to read, and his line about a picture starts
+with the thing the drawing record holds.
+
 ## Since 00:10 UTC 14 Dec (labels and asks)
 An act label ("look at his last picture", "paint a picture") is refused as a
 thought, and the same pass that cleans the log strikes it from the small `thoughts`

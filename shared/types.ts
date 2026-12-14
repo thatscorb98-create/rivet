@@ -165,7 +165,14 @@ export type Composition = {
   sign: boolean
 }
 
-export type Drawing = { title: string; shapes: Shape[]; composition?: Composition; sign?: boolean }
+export type Drawing = {
+  title: string
+  shapes: Shape[]
+  composition?: Composition
+  sign?: boolean
+  /** the shapes that are the thing he painted, so its wax can be laid strong */
+  hero?: { from: number; to: number }
+}
 
 /** One post in his own feed. The file is the truth; the index lists them. */
 export type Post = {
