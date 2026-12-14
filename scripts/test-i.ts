@@ -29,6 +29,7 @@ import { tidyJournal, tidyTitles } from './mind/tidy'
 import { realWords, wholeTitle } from '../shared/words'
 import { uniqueTitle } from '../shared/subjects'
 import { offersOf } from './mind/manifest'
+import { lineReply, newestWork, preemptWaitFor, takeLines } from './mind/work'
 import { spotOf } from '../shared/zoo'
 import { fixPaintLine, isAskQuestion, lapActsOf, ownWordsOf, paintedWordsOf, perform, plainBoardLine, plainThought, sameThing } from './mind/act'
 import { stripLineOf } from '../shared/words'
@@ -36,7 +37,7 @@ import { compose, horizonOf, pickComposition, sameComposition, SUBJECT_KEYS, SUB
 import { isActLabel, isBareAgreement, plainLastLine, plainNotes } from './mind/act'
 import { clockAt, hisList } from '../shared/mind'
 import { crayonPicture } from '../shared/crayon'
-import type { Composition } from '../shared/types'
+import type { Composition, CreatureState } from '../shared/types'
 import { parseIntent } from './mind/intent'
 import { LAP_ROUTE, lapSecs } from './mind/work'
 import { gapOf, turnToward } from '../shared/turn'
@@ -1007,6 +1008,80 @@ export const run = (): void => {
     if (b.mm !== 10) return `after a minute it reads ${b.hh}:${b.mm}, not 18:10`
     const c = clockAt(23.99, 3, 120_000)
     if (c.day !== 4 || c.hh !== 0) return `the day does not roll over at midnight: day ${c.day} ${c.hh}:${c.mm}`
+    return null
+  })
+
+  /* 74 - a line preempts the act he is in: taken once, answered in the chat */
+  check(74, 'a line is taken once and answered in the chat, with no model', () => {
+    const base = {
+      version: 1,
+      requests: [
+        { id: 'you-1', at: '2026-12-14T10:00:00.000Z', text: 'go sit on the bench', kind: 'change', answer: 'open', from: 'person' },
+      ],
+    } as unknown as CreatureState
+    const take = takeLines(base, '2026-12-14T10:00:05.000Z')
+    if (!take.taken) return 'the line was not taken'
+    if (!take.taken.takenAt) return 'the taken line carries no mark'
+    if (take.chat.length !== 1) return `taking one line wrote ${take.chat.length} chat lines, not one`
+    const reply = take.chat[0]
+    if (reply.from !== 'him') return 'the reply line is not his'
+    if (!/on my way|on it|starting|easel|pots/i.test(reply.text)) return `the reply says nothing about going: "${reply.text}"`
+    if (isActLabel(reply.text)) return `the reply is an act label: "${reply.text}"`
+    // the same line a second time starts no second act
+    const again = takeLines(base, '2026-12-14T10:00:09.000Z')
+    if (again.taken || again.chat.length) return 'the same line was taken twice'
+    // and the newest of two wins, while the older one is answered, not dropped
+    const two = {
+      version: 1,
+      requests: [
+        { id: 'you-1', at: '2026-12-14T10:00:00.000Z', text: 'go sit on the bench', kind: 'change', answer: 'open', from: 'person' },
+        { id: 'you-2', at: '2026-12-14T10:00:01.000Z', text: 'paint a duck', kind: 'change', answer: 'open', from: 'person' },
+      ],
+    } as unknown as CreatureState
+    const pick = takeLines(two, '2026-12-14T10:00:06.000Z')
+    if (pick.taken?.id !== 'you-2') return `the newest line did not win: ${pick.taken?.id}`
+    if (pick.chat.length !== 2) return `two lines together wrote ${pick.chat.length} chat lines, not two`
+    const older = pick.chat.find((c) => c.text.includes('earlier line'))
+    if (!older) return 'the older line was dropped without a line in the chat'
+    if (!older.text.includes('sit on the bench')) return 'the older line is not the words he actually wrote'
+    const left = (two.requests ?? []).filter((r) => (r.answer ?? 'open') === 'open')
+    if (left.length !== 1) return `${left.length} lines are still open, not one`
+    if (newestWork(two)?.id !== 'you-2') return 'the newest waiting line is not the one he looks at'
+    if (lineReply('go sit on the bench') !== `on my way to ${spotOf('seat').label}`) return `the reply to a sit is "${lineReply('go sit on the bench')}"`
+    return null
+  })
+
+  /* 75 - the painting exception: only half-drawn art may hold a line, and 15 s */
+  check(75, 'only a painting on the easel may hold a line back, and only 15 s', () => {
+    if (preemptWaitFor('painting a duck', true) !== 15_000) return 'a painting in progress does not cap at 15 s'
+    if (preemptWaitFor('walking to the pond', false) !== 0) return 'a walk holds a line back'
+    if (preemptWaitFor('sitting at the seat', false) !== 0) return 'sitting holds a line back'
+    if (preemptWaitFor('looking at the pond', false) !== 0) return 'looking holds a line back'
+    if (preemptWaitFor('thinking', false) !== 0) return 'a thought holds a line back'
+    return null
+  })
+
+  /* 76 - a line that waits is kept, and a taken line never acts twice */
+  check(76, 'a line that waits is kept, and a taken line never acts twice', () => {
+    const st = {
+      version: 1,
+      requests: [
+        { id: 'you-1', at: '2026-12-14T10:00:00.000Z', text: 'walk to the pond', kind: 'change', answer: 'open', from: 'person', takenAt: '2026-12-14T10:00:02.000Z' },
+        { id: 'you-2', at: '2026-12-14T10:00:03.000Z', text: 'go sit on the bench', kind: 'change', answer: 'open', from: 'person' },
+      ],
+    } as unknown as CreatureState
+    if (newestWork(st)?.id !== 'you-2') return 'the waiting line is not the newest one'
+    const take = takeLines(st, '2026-12-14T10:00:08.000Z')
+    if (take.taken?.id !== 'you-2') return 'the waiting line was not taken'
+    const older = (st.requests ?? []).find((r) => r.id === 'you-1')
+    if (!older) return 'the older line was lost'
+    if (older.takenAt !== '2026-12-14T10:00:02.000Z') return 'the older line was taken a second time'
+    if (take.chat.some((c) => c.text.includes('earlier line'))) return 'a line that is already being done was answered again'
+    const twice = takeLines(st, '2026-12-14T10:00:09.000Z')
+    if (twice.taken) return 'a line acted twice'
+    // a line that arrives while another is handled is kept, not dropped
+    ;(st.requests ?? []).push({ id: 'you-3', at: '2026-12-14T10:00:10.000Z', text: 'look at the pond', kind: 'change', answer: 'open', from: 'person' })
+    if (newestWork(st)?.id !== 'you-3') return 'the line that came during an act was dropped'
     return null
   })
 

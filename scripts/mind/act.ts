@@ -19,7 +19,7 @@ import {
   type YardPlaceKey,
   type WorldView,
 } from './manifest'
-import { labelOf, lapLegs, lapSecs, readWork, thingToPaint, workOf } from './work'
+import { labelOf, lapLegs, lapSecs, newestWork, readWork, thingToPaint } from './work'
 import { parseIntent } from './intent'
 import {
   BUILDS,
@@ -468,7 +468,7 @@ export function perform(args: ActArgs): ActionResult {
 
   if (name === 'obey') {
     // the person's words, turned into work the yard really has
-    const ask = workOf(state)[0]
+    const ask = newestWork(state)
     if (!ask) return no('The person has not asked you for anything that is still waiting.')
     const said = esc(String(params.say ?? '')).slice(0, 160)
     const close = (answer: string, did: string): void => {

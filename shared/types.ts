@@ -338,6 +338,14 @@ export type Ask = {
   did?: string
   /** his own line about it, when he did it or when he could not */
   said?: string
+  /**
+   * When he took this line and started the act it asks for, in UTC.
+   *
+   * A line is taken once: the mark is what stops the same line starting a second
+   * act, and what lets a line that arrives during an act wait for the next one
+   * instead of being dropped.
+   */
+  takenAt?: string
 }
 
 /** One thing he has tried, and how it really felt when it was done. */

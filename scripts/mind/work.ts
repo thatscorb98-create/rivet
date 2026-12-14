@@ -1,4 +1,4 @@
-import type { Ask, CreatureState } from '../../shared/types'
+import type { Ask, ChatLine, CreatureState } from '../../shared/types'
 import { SPOTS, spotOf, type SpotKey } from '../../shared/zoo'
 import { SUBJECT_KEYS } from '../../shared/subjects'
 
@@ -184,3 +184,67 @@ export const didLine = (ask: Ask): string => {
   const clock = when ? `day ${when.getUTCDate()}, ${String(when.getUTCHours()).padStart(2, '0')}:${String(when.getUTCMinutes()).padStart(2, '0')}` : ''
   return ask.said ? `${ask.did} He said: "${ask.said}" (${clock} UTC)` : `${ask.did} (${clock} UTC)`
 }
+
+
+/** The person's newest waiting line. When two arrive together, the newest wins. */
+export const newestWork = (state: CreatureState): Ask | null => workOf(state).at(-1) ?? null
+
+/**
+ * One plain line he says the moment he takes the person's line, with no model.
+ *
+ * It is written into the chat at once, so the person sees a result in seconds
+ * even when the act itself takes a little longer.
+ */
+export function lineReply(text: string): string {
+  const w = readWork(text)
+  if (!w) return 'I read it. I am on it now.'
+  if (w.action === 'paint') return `on my way to the easel to paint ${w.what.replace(/^a picture of /, '')}`
+  if (w.action === 'lap') return 'starting the lap now'
+  if (w.action === 'pots') return 'on my way to the pots'
+  if (w.place) return `on my way to ${labelOf(w.place)}`
+  return 'on my way'
+}
+
+/**
+ * Take the person's waiting lines, once, newest first.
+ *
+ * - The newest line is the one he acts on now.
+ * - An older line that is still open gets one plain line in the chat, so it is
+ *   answered and never lost.
+ * - A line already taken is not taken again: `takenAt` is the mark.
+ *
+ * The chat lines it returns are written by the caller, in order.
+ */
+export function takeLines(state: CreatureState, at: string): { taken: Ask | null; chat: ChatLine[] } {
+  const open = workOf(state)
+  if (!open.length) return { taken: null, chat: [] }
+  const newest = open[open.length - 1]
+  const chat: ChatLine[] = []
+  for (const old of open.slice(0, -1)) {
+    if (old.takenAt) continue
+    old.takenAt = at
+    old.answer = 'closed'
+    old.doneAt = at
+    old.did = 'he read it, and did the newer line first'
+    const words = old.text.replace(/\s+/g, ' ').trim().slice(0, 80)
+    chat.push({ at, from: 'him', text: `I read your earlier line too: "${words}". I am doing the newer one first.` })
+  }
+  let taken: Ask | null = null
+  if (!newest.takenAt) {
+    newest.takenAt = at
+    taken = newest
+    chat.push({ at, from: 'him', text: lineReply(newest.text) })
+  }
+  return { taken, chat }
+}
+
+/**
+ * How long a running act may hold the person's line back.
+ *
+ * One case only: a painting on the easel. The drawing pass finishes, capped at
+ * fifteen seconds, the painting is saved as a real painting, and the line is
+ * taken straight after. A walk, a look, a sit, a thought or a wish holds
+ * nothing back, and returns 0.
+ */
+export const preemptWaitFor = (activity: string, painting = false): number =>
+  painting && /\b(paint|draw|easel|canvas)/i.test(activity) ? 15_000 : 0

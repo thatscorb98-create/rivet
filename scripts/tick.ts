@@ -28,7 +28,7 @@ import { fixPaintLine, isActLabel, plainLastLine, plainNotes, plainThought, same
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
-import { claimWorker, runBlock } from './mind/loop'
+import { claimWorker, paintRunning, runBlock } from './mind/loop'
 import { entryFor } from './mind/journal'
 import { applySignals, readSignals, waitingMessage, writeLive } from './signals'
 import { buildWishes, closeAsks, growPots, upkeepObsessions } from './mind/wishes'
@@ -361,27 +361,38 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   const plan = next.plan
   const results = (next.decisions ?? []).slice(-out.decisions).map((d) => d.result)
 
-  // If the person wrote while this block ran, his line is the next act. The
-  // critic, the verdict and the journal are not what he asked for, and they cost
-  // a minute: the block closes here, with what it really did, and the next block
-  // does what the person asked at once.
-  const waitingNow = await readSignals(next.signalsSeenId ?? 0)
-  // a line already in his own file counts too: it was read during the block and
-  // the block ran out before he could do it
-  if (waitingNow.length || workOf(next).length) {
-    const said = waitingNow.length ? applySignals(next, waitingNow) : []
-    for (const line of said) console.log(`the person is waiting: ${line}`)
-    if (!said.length) console.log('the person is still waiting: his line is the next act')
+  /**
+   * A line of the person's is waiting: the block closes here, with what it
+   * really did.
+   *
+   * The critic, the verdict and the journal are model calls of a minute between
+   * them, and none of them is what the person asked for. The one thing that may
+   * hold the line back is a painting on the easel: that pass finishes, capped at
+   * fifteen seconds, and is saved as a real painting.
+   */
+  const closeForPerson = async (where: string): Promise<'ran'> => {
+    for (let waited = 0; paintRunning() && waited < 15_000; waited += 250) {
+      await new Promise((r) => setTimeout(r, 250))
+    }
+    const rows = await readSignals(next.signalsSeenId ?? 0)
+    if (rows.length) {
+      const said = applySignals(next, rows)
+      for (const line of said) console.log(`the person is waiting: ${line}`)
+    }
     next.lastTick = new Date().toISOString()
     next.worker = null
-    next.plan = { ...plan!, note: `${plan?.note ?? ''} You wrote to him, so the block stopped here.` }
+    next.plan = { ...plan!, note: `${plan?.note ?? ''} You wrote to him, so the block stopped at the ${where}.` }
     write(next)
     void writeLive(next)
     saveSoul(soul)
-    if (said.length) publishNow(`waiting: ${said[0]?.slice(0, 50) ?? 'his line'}`)
-    runLine(`block ${plan?.goal}: stopped for a line from the person after ${out.decisions} acts`)
+    publishNow(`waiting: his line is next`)
+    runLine(`block ${plan?.goal}: stopped for a line from the person at the ${where}, after ${out.decisions} acts`)
+    console.log(`the block stopped at the ${where}: your line is the next act.`)
     return 'ran'
   }
+
+  // If the person wrote while this block ran, his line is the next act.
+  if (workOf(next).length) return await closeForPerson('close of the block')
 
   // ---- look at the picture -----------------------------------------------
   let art: Critique | null = null
@@ -417,6 +428,8 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       console.log(`::warning::could not look at the picture: ${artError}`)
     }
   }
+  // the picture has been looked at; a waiting line does not wait for the verdict
+  if (workOf(next).length) return await closeForPerson('picture')
 
   // ---- the verdict, and the next attempt ---------------------------------
   const facts = {
@@ -431,6 +444,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     felt: (next.feelings ?? {}) as Record<string, number>,
     obsessions: liveObsessions(next, now).map((o) => `"${o.what}" (until ${o.until.slice(0, 10)})`),
   }
+  if (workOf(next).length) return await closeForPerson('look at the picture')
   const prompt = judgePrompt(soul, facts)
   // deep reflection goes to Ultra, and only when enough has happened: one block
   // in six, counted from the cycles that really ran
@@ -454,6 +468,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   }
 
   // ---- his journal, in prose, once per block -----------------------------
+  if (workOf(next).length) return await closeForPerson('verdict')
   if (out.decisions >= 2) {
     const prose = await journalWords(next, soul, results)
     type Entry = { at: string; day: number; block: string; text: string; source?: 'glm' | 'own' }

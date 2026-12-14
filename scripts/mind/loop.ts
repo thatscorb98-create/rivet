@@ -7,7 +7,7 @@ import { readIntent } from './intent'
 import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
-import { readWork, workOf } from './work'
+import { newestWork, readWork, takeLines, workOf } from './work'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
 
 /**
@@ -78,6 +78,16 @@ export type LoopArgs = {
   /** read the chat and apply anything new. Called before every act */
   check?: () => Promise<void>
 }
+
+/**
+ * True while a painting is on the easel.
+ *
+ * A line from the person stops anything he is in the middle of, but not
+ * half-drawn art: the drawing pass finishes, capped at fifteen seconds, the
+ * painting is saved as a real painting, and the line is taken straight after.
+ */
+let painting = false
+export const paintRunning = (): boolean => painting
 
 const MAX_EVENTS = 40
 const MAX_DECISIONS = 24
@@ -354,10 +364,19 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // A line from the person is not a suggestion. When one is waiting, the act of
     // this decision IS that line: one cheap call reads what he really asked for,
     // and the ask never runs while a line waits. His own pick never replaces it.
-    const waiting = workOf(state)[0] ?? null
+    const waiting = newestWork(state)
 
     let chosenNow: Chosen | null = null
     if (waiting) {
+      // The line is taken HERE, once, before the act starts: the same line can
+      // never start a second act, an older line waiting beside it is answered in
+      // one plain line of the chat, and his reply is in the chat at once, so the
+      // person sees a result in seconds even when the act takes a little longer.
+      const took = takeLines(state, new Date().toISOString())
+      if (took.chat.length) {
+        state.chat = [...(state.chat ?? []), ...took.chat].slice(-80)
+        args.log(`took the person's line: ${took.chat[took.chat.length - 1].text.slice(0, 80)}`)
+      }
       const intent = await readIntent(waiting.text, yardPlaceOf(state.place).name, `day ${state.day}, about ${Math.floor(state.hour)} in the morning or later`)
       modelCalls += 1
       const seen = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
@@ -503,7 +522,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // his own line about the person's request goes with it, so the page can say
     // what he said when he did it
     const params = chosen.action === 'obey' && chosen.say ? { ...chosen.params, say: chosen.say } : chosen.params
+    if (chosen.action === 'paint') painting = true
     const result = perform({ state, soul, action: chosen.action, params, now: actAt, madeDir: args.madeDir, secs })
+    if (chosen.action === 'paint') painting = false
     last = result
 
     // A failed act is not an act. It does not fill the block, it does not write a
