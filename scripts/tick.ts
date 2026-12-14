@@ -344,6 +344,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     log: (line) => console.log(`  ${line}`),
     // The chat, read before every act. A message of Corbin's is not left for the
     // next block: it lands in his file here and becomes his very next act.
+    preempt: lineWaiting,
     check: async () => {
       const rows = await readSignals(state.signalsSeenId ?? 0)
       if (!rows.length) return

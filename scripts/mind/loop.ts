@@ -77,6 +77,11 @@ export type LoopArgs = {
   log: (line: string) => void
   /** read the chat and apply anything new. Called before every act */
   check?: () => Promise<void>
+  /**
+   * Resolves the moment a line of the person's is waiting. The one decision call
+   * of the block is raced with it, so a slow model never holds a line back.
+   */
+  preempt?: () => Promise<unknown>
 }
 
 /**
@@ -88,6 +93,10 @@ export type LoopArgs = {
  */
 let painting = false
 export const paintRunning = (): boolean => painting
+
+/** A promise that gives up after a while, so no single call holds a line back. */
+const orNull = <T>(p: Promise<T>, ms: number, stop?: () => Promise<unknown>): Promise<T | null> =>
+  Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms)), (stop ? stop() : new Promise<never>(() => {})).then(() => null)])
 
 const MAX_EVENTS = 40
 const MAX_DECISIONS = 24
@@ -377,7 +386,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         state.chat = [...(state.chat ?? []), ...took.chat].slice(-80)
         args.log(`took the person's line: ${took.chat[took.chat.length - 1].text.slice(0, 80)}`)
       }
-      const intent = await readIntent(waiting.text, yardPlaceOf(state.place).name, `day ${state.day}, about ${Math.floor(state.hour)} in the morning or later`)
+      const intent = await orNull(
+        readIntent(waiting.text, yardPlaceOf(state.place).name, `day ${state.day}, about ${Math.floor(state.hour)} in the morning or later`),
+        20_000,
+      )
       modelCalls += 1
       const seen = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
       eventOnce(state, 'observe', headOf(seen.text))
@@ -401,7 +413,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     } else if (modelCalls === 0 && !plainBlock) {
       // the one call of this block
       modelCalls += 1
-      const pick = await decide({ system, observation: observation.text + ifNull, can, cannot, view })
+      const pick = await orNull(decide({ system, observation: observation.text + ifNull, can, cannot, view }), 90_000, args.preempt)
+      if (!pick) {
+        // the model was slow, or the person wrote: the block closes here with what
+        // it really did, and his line is the next act
+        stopped = 'full'
+        why = 'a slow call or a line of the person ended the block here'
+        args.log(`block closed: ${why}`)
+        break
+      }
       // count what was really spent: decide() re-asks once when the answer cannot
       // be used, and that second ask is a call like any other
       modelCalls += Math.max(1, pick.calls.length) - 1
