@@ -1,6 +1,9 @@
 import './feed.css'
-import type { Drawing, PaletteKey, Post } from '../shared/types'
-import { crayonPicture } from '../shared/crayon'
+import type { Drawing, Post } from '../shared/types'
+import { drawPicture } from './picture'
+
+export const FEED_URL =
+  'https://raw.githubusercontent.com/thatscorb98-create/rivet/main/world/feed/index.json'
 
 /**
  * His feed, on the page. He draws the shapes in the tick; the page draws the
@@ -10,78 +13,7 @@ import { crayonPicture } from '../shared/crayon'
  * talks to Instagram. The person saves the file and posts it himself.
  */
 
-const PALETTE: Record<PaletteKey, string> = {
-  wall: '#8d9488',
-  wood: '#a9794f',
-  dark: '#3a332c',
-  iron: '#6f7b82',
-  glow: '#e8a765',
-  plant: '#6f9c5f',
-  cloth: '#b9b2a2',
-  sky: '#a9cfe0',
-  sea: '#6fa8c4',
-  paper: '#ece7db',
-}
-
-export const FEED_URL =
-  'https://raw.githubusercontent.com/thatscorb98-create/rivet/main/world/feed/index.json'
-
-/**
- * His picture, on any canvas, at any size.
- *
- * One plan of wax marks, drawn the way a hand lays crayon on paper: the paper
- * first, then every mark, gathered by colour and strength into one path so a
- * phone fills a few hundred paths and not twenty thousand circles. The same
- * plan is what the PNG renderer walks, so what is on the page and what the
- * critic judges are the same picture.
- */
-export function drawPicture(ctx: CanvasRenderingContext2D, drawing: Drawing): void {
-  const { width: w, height: h } = ctx.canvas
-  if (!w || !h) return
-  const art = crayonPicture(drawing, w, h)
-
-  ctx.save()
-  ctx.globalAlpha = 1
-  ctx.fillStyle = `rgb(${art.paper[0]}, ${art.paper[1]}, ${art.paper[2]})`
-  ctx.fillRect(0, 0, w, h)
-
-  // one path for each colour and strength: a wax mark is a disc, and a run of
-  // discs that overlap is a stroke
-  const buckets = new Map<string, { color: PaletteKey; alpha: number; dabs: typeof art.dabs }>()
-  for (const d of art.dabs) {
-    const step = Math.round(Math.max(0, Math.min(1, d.a)) * 10)
-    const key = `${d.color}|${step}`
-    let bucket = buckets.get(key)
-    if (!bucket) {
-      bucket = { color: d.color, alpha: step / 10, dabs: [] }
-      buckets.set(key, bucket)
-    }
-    bucket.dabs.push(d)
-  }
-
-  for (const bucket of buckets.values()) {
-    if (bucket.alpha <= 0) continue
-    ctx.globalAlpha = bucket.alpha
-    ctx.fillStyle = PALETTE[bucket.color] ?? PALETTE.wall
-    ctx.beginPath()
-    for (const d of bucket.dabs) {
-      ctx.moveTo(d.x + d.r, d.y)
-      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2)
-    }
-    ctx.fill()
-  }
-
-  // the paper is a sheet, not a hole: a soft edge all round, and a light that
-  // falls off the way a lamp over a table does
-  ctx.globalAlpha = 1
-  const glow = ctx.createRadialGradient(w * 0.42, h * 0.36, Math.min(w, h) * 0.2, w * 0.5, h * 0.5, Math.max(w, h) * 0.78)
-  glow.addColorStop(0, 'rgba(255, 252, 244, 0.16)')
-  glow.addColorStop(0.62, 'rgba(255, 252, 244, 0)')
-  glow.addColorStop(1, 'rgba(72, 62, 46, 0.16)')
-  ctx.fillStyle = glow
-  ctx.fillRect(0, 0, w, h)
-  ctx.restore()
-}
+export { PICTURE_H, PICTURE_W, coverOf, drawPicture, picturePlan } from './picture'
 
 type FeedOptions = {
   /** the page's own toast, so one voice tells him what happened */

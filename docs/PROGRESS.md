@@ -3,6 +3,27 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 04:20 UTC 14 Dec (a call can be dropped, one picture at every size)
+Every model request is its own short request with its own abort controller, so a
+line of the person's stops it in flight: `stopForLine()` aborts what is running,
+`clearStopForLine()` at the start of a block, `lineStopped()` before any answer is
+used, and a dropped call is `text: null` with `error: 'dropped for a line'`. The
+ceilings are decision 20 s, prose and journal 25 s, vision 25 s, and 26 s for a
+whole ask across the chain. A dropped critic, verdict or journal writes nothing;
+the block closes for the person and the next block judges again, so nothing is
+lost and nothing is half-written. The journal asks two models at most and is
+dropped for the block if both give nothing. `scripts/mind/model.ts`,
+`scripts/tick.ts`, check 79.
+On the page, a drawing is rendered once at 900 x 700 and that one image is
+scaled into the thumbnail, the opened view and the share card, so all three are
+the same painting; the note under a picture names the whole thing he drew, in the
+title's own words; the chat sheet is newest at the top with a line at the top the
+moment it is sent; the thoughts and actions list is newest at the top and its
+header says so; and a tap on the writing desk opens his diary as separate pages,
+one per entry, each with its day and the time he wrote it, grouped by day.
+`src/picture.ts` (new), `src/feed.ts`, `src/enclosure.ts`, `src/stream.css`,
+`shared/zoo.ts`, `index.html`, checks 77 and 78.
+
 ## Since 03:05 UTC 14 Dec (a line stops the act)
 A line of the person's is taken once, at the act it starts, and never twice:
 `takenAt` is the mark, the newest line wins, and an older line waiting beside it

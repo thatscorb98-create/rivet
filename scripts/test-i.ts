@@ -14,10 +14,13 @@
  *  Check 43: a request the yard cannot do is closed with a reason.
  *  Check 44: paint is one option: not twice running, not within twenty minutes.
  *  Check 45: what he has never tried comes first, and the page says so.
- *  Check 46: his body never turns more than a hundred degrees in one frame. */
+ *  Check 46: his body never turns more than a hundred degrees in one frame.
+ *  Check 77: a drawing is one picture at every size.
+ *  Check 78: the note names the whole picture, never a cut-down subject.
+ *  Check 79: a model call is dropped the moment a line arrives. */
 
 import { join } from 'node:path'
-import { blank, check, root } from './testkit'
+import { blank, check, checkAsync, root, wait } from './testkit'
 import { defaultSoul } from '../shared/soul'
 import type { Offer } from './mind/manifest'
 import { keepThought } from './mind/loop'
@@ -30,7 +33,7 @@ import { realWords, wholeTitle } from '../shared/words'
 import { uniqueTitle } from '../shared/subjects'
 import { offersOf } from './mind/manifest'
 import { lineReply, newestWork, preemptWaitFor, takeLines } from './mind/work'
-import { spotOf } from '../shared/zoo'
+import { paintedNote, spotOf } from '../shared/zoo'
 import { fixPaintLine, isAskQuestion, lapActsOf, ownWordsOf, paintedWordsOf, perform, plainBoardLine, plainThought, sameThing } from './mind/act'
 import { stripLineOf } from '../shared/words'
 import { compose, horizonOf, pickComposition, sameComposition, SUBJECT_KEYS, SUBJECT_NOTES } from '../shared/subjects'
@@ -41,6 +44,8 @@ import type { Composition, CreatureState } from '../shared/types'
 import { parseIntent } from './mind/intent'
 import { LAP_ROUTE, lapSecs } from './mind/work'
 import { gapOf, turnToward } from '../shared/turn'
+import { coverOf, drawPicture, PICTURE_H, PICTURE_W, picturePlan } from '../src/picture'
+import { askNvidia, clearStopForLine, DROPPED, lineStopped, MODEL_PROSE, stopForLine } from './mind/model'
 
 const ASK: Offer[] = [{ name: 'ask', label: 'ask', line: 'ask', secs: 20, needsParam: true }]
 const WALK: Offer[] = [{ name: 'walk', label: 'walk', line: 'walk', secs: 25, needsParam: true }]
@@ -74,7 +79,7 @@ const walkAway = (think: string): string =>
     task: { title: 'watch the water', step: 1, of: 2 },
   })
 
-export const run = (): void => {
+export const run = async (): Promise<void> => {
   /* 27 - a thought is kept as it was written, with the time */
   check(27, 'every thought is kept in his own words with its time', () => {
     const s = blank()
@@ -1108,5 +1113,258 @@ export const run = (): void => {
     if (strongShare < 0.35) return `only ${Math.round(strongShare * 100)}% of the wax is strong`
     if (!/duck/i.test(SUBJECT_NOTES.duck)) return 'the words for a duck do not say duck'
     return null
+  })
+
+  /* 77 - one picture at every size: the same painting, scaled */
+  await checkAsync(77, 'a drawing is one picture at every size: 96 by 72 matches 900 by 700', async () => {
+    const drawing = compose('pond', 'a pond and a bird', { hour: 15, day: 2, count: 3 })
+
+    // a canvas small enough to run the real draw here, with no browser
+    type Fake = {
+      el: { width: number; height: number; getContext: () => unknown }
+      ctx: CanvasRenderingContext2D
+      buf: Float64Array
+      w: number
+      h: number
+      from: unknown
+    }
+    const colour = (style: unknown): [number, number, number] => {
+      const s = String(style)
+      const rgb = s.match(/rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/)
+      if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])]
+      const hex = s.match(/^#([0-9a-f]{6})$/i)
+      if (hex) {
+        const n = parseInt(hex[1], 16)
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+      }
+      return [255, 255, 255]
+    }
+    const fakeCanvas = (w: number, h: number): Fake => {
+      const buf = new Float64Array(w * h * 3).fill(255)
+      let alpha = 1
+      let style: unknown = '#fff'
+      let discs: { x: number; y: number; r: number }[] = []
+      let from: unknown = null
+      const held: { a: number; s: unknown }[] = []
+      const blend = (at: number, c: [number, number, number], a: number): void => {
+        const k = at * 3
+        for (let n = 0; n < 3; n++) buf[k + n] = buf[k + n] * (1 - a) + c[n] * a
+      }
+      const ctx = {
+        canvas: { width: w, height: h },
+        get globalAlpha() { return alpha },
+        set globalAlpha(v: number) { alpha = v },
+        get fillStyle() { return style },
+        set fillStyle(v: unknown) { style = v },
+        save() { held.push({ a: alpha, s: style }) },
+        restore() { const p = held.pop(); if (p) { alpha = p.a; style = p.s } },
+        beginPath() { discs = [] },
+        rect() { /* the clip is the whole canvas here */ },
+        clip() {},
+        moveTo() {},
+        arc(x: number, y: number, r: number) { discs.push({ x, y, r }) },
+        fill() {
+          const list = discs
+          discs = []
+          if (typeof style !== 'string' || alpha <= 0) return
+          const c = colour(style)
+          for (const d of list) {
+            const r = Math.max(0.35, d.r)
+            for (let y = Math.floor(d.y - r); y <= Math.ceil(d.y + r); y++) {
+              if (y < 0 || y >= h) continue
+              for (let x = Math.floor(d.x - r); x <= Math.ceil(d.x + r); x++) {
+                if (x < 0 || x >= w) continue
+                const dx = x + 0.5 - d.x
+                const dy = y + 0.5 - d.y
+                if (dx * dx + dy * dy > r * r) continue
+                blend(y * w + x, c, alpha)
+              }
+            }
+          }
+        },
+        fillRect(x: number, y: number, fw: number, fh: number) {
+          if (typeof style !== 'string' || alpha <= 0) return
+          const c = colour(style)
+          for (let y2 = Math.max(0, Math.floor(y)); y2 < Math.min(h, Math.ceil(y + fh)); y2++)
+            for (let x2 = Math.max(0, Math.floor(x)); x2 < Math.min(w, Math.ceil(x + fw)); x2++)
+              blend(y2 * w + x2, c, alpha)
+        },
+        // the glow is a gradient laid over the wax; it is the same at every size,
+        // so it is left out of this small canvas rather than modelled wrongly
+        createRadialGradient() { return { addColorStop() { /* not modelled */ } } },
+        drawImage(src: unknown, dx: number, dy: number, dw: number) {
+          from = src
+          const base = (src as { __fake?: { w: number; h: number; buf: Float64Array } }).__fake
+          if (!base) return
+          const scale = dw / base.w
+          const box = 1 / scale
+          for (let y = 0; y < h; y++) {
+            const by = (y + 0.5 - dy) / scale
+            const y0 = Math.max(0, Math.floor(by - box / 2))
+            const y1 = Math.min(base.h - 1, Math.ceil(by + box / 2))
+            for (let x = 0; x < w; x++) {
+              const bx = (x + 0.5 - dx) / scale
+              const x0 = Math.max(0, Math.floor(bx - box / 2))
+              const x1 = Math.min(base.w - 1, Math.ceil(bx + box / 2))
+              let r = 0
+              let g = 0
+              let b = 0
+              let n = 0
+              for (let yy = y0; yy <= y1; yy++)
+                for (let xx = x0; xx <= x1; xx++) {
+                  const k = (yy * base.w + xx) * 3
+                  r += base.buf[k]
+                  g += base.buf[k + 1]
+                  b += base.buf[k + 2]
+                  n += 1
+                }
+              const k = (y * w + x) * 3
+              if (n) {
+                buf[k] = r / n
+                buf[k + 1] = g / n
+                buf[k + 2] = b / n
+              }
+            }
+          }
+        },
+      }
+      const el = { width: w, height: h, getContext: () => ctx, __fake: { w, h, buf } }
+      return { el, ctx: ctx as unknown as CanvasRenderingContext2D, buf, w, h, get from() { return from } }
+    }
+
+    const realDoc = (globalThis as { document?: unknown }).document
+    ;(globalThis as { document?: unknown }).document = {
+      createElement: () => fakeCanvas(PICTURE_W, PICTURE_H).el,
+    }
+    try {
+      const small = fakeCanvas(96, 72)
+      const big = fakeCanvas(900, 700)
+      drawPicture(small.ctx, drawing)
+      drawPicture(big.ctx, drawing)
+
+      if (!small.from || small.from !== big.from)
+        return 'the thumbnail and the opened view were rendered twice'
+      const src = small.from as { width: number; height: number }
+      if (src.width !== PICTURE_W || src.height !== PICTURE_H)
+        return `the picture was rendered at ${src.width} by ${src.height}, not ${PICTURE_W} by ${PICTURE_H}`
+
+      // the plan of wax marks is made at the one size, whatever the canvas is
+      const plan = picturePlan(drawing)
+      if (plan.w !== PICTURE_W || plan.h !== PICTURE_H) return `the plan is ${plan.w} by ${plan.h}`
+      const again = picturePlan(drawing)
+      if (again.dabs.length !== plan.dabs.length) return 'the plan changed between two calls'
+      if (again.dabs[0].x !== plan.dabs[0].x || again.dabs[0].y !== plan.dabs[0].y)
+        return 'the plan moved between two calls'
+
+      // the pixels: the small picture is the big one, shrunk
+      const { dx, dy, scale } = coverOf(96, 72)
+      let worst = 0
+      let where = ''
+      for (const fy of [0.2, 0.32, 0.44, 0.56, 0.68, 0.8])
+        for (const fx of [0.12, 0.27, 0.42, 0.57, 0.72, 0.87]) {
+          const sx = Math.min(95, Math.floor(fx * 96))
+          const sy = Math.min(71, Math.floor(fy * 72))
+          const bx = (sx + 0.5 - dx) / scale
+          const by = (sy + 0.5 - dy) / scale
+          const box = 1 / scale
+          let r = 0
+          let g = 0
+          let b = 0
+          let n = 0
+          for (let yy = Math.max(0, Math.floor(by - box / 2)); yy <= Math.min(699, Math.ceil(by + box / 2)); yy++)
+            for (let xx = Math.max(0, Math.floor(bx - box / 2)); xx <= Math.min(899, Math.ceil(bx + box / 2)); xx++) {
+              const k = (yy * 900 + xx) * 3
+              r += big.buf[k]
+              g += big.buf[k + 1]
+              b += big.buf[k + 2]
+              n += 1
+            }
+          const mine = [small.buf[(sy * 96 + sx) * 3], small.buf[(sy * 96 + sx) * 3 + 1], small.buf[(sy * 96 + sx) * 3 + 2]]
+          const theirs = [r / n, g / n, b / n]
+          for (let c = 0; c < 3; c++) {
+            const off = Math.abs(mine[c] - theirs[c])
+            if (off > worst) {
+              worst = off
+              where = `${fx},${fy}`
+            }
+          }
+        }
+      if (worst > 6) return `the small picture is ${Math.round(worst)} of 255 away from the big one at ${where}`
+      // and the picture really has wax on it, so an empty canvas cannot pass
+      let ink = 0
+      for (let i = 0; i < small.buf.length; i += 3) if (small.buf[i] < 200) ink += 1
+      if (ink < 500) return `only ${ink} marks of wax are on the small picture`
+      return null
+    } finally {
+      ;(globalThis as { document?: unknown }).document = realDoc
+    }
+  })
+
+  /* 78 - the note names the whole thing he drew, in the title's own words */
+  check(78, 'the note names the whole picture, never a cut-down subject', () => {
+    const note = { works: 'the water reads', weak: 'the bird has no leg', next: 'give the bird a leg' }
+    const full = paintedNote({ title: 'a pond and a bird', subject: 'pond', note })
+    if (!full.startsWith('He painted a pond and a bird.')) return `the note opens "${full.slice(0, 60)}"`
+    if (full.includes('He painted pond.')) return 'the note still names only the subject'
+    if (!full.includes('Works: the water reads')) return 'the note lost what worked'
+    const bare = paintedNote({ title: 'a pond and a bird', subject: 'pond' })
+    if (bare !== 'He painted a pond and a bird. No note on this one yet.') return `a picture with no note opens "${bare}"`
+    // no title at all falls back to the subject, and a full stop is never doubled
+    if (paintedNote({ subject: 'duck' }) !== 'He painted duck. No note on this one yet.')
+      return `a picture filed as a duck opens "${paintedNote({ subject: 'duck' })}"`
+    if (paintedNote({ title: 'a duck.', note }) !== `He painted a duck. Works: the water reads Still weak: the bird has no leg Next time: give the bird a leg`)
+      return 'a title with a full stop made two'
+    if (paintedNote({}) !== 'no note on this one') return `an empty record opens "${paintedNote({})}"`
+    return null
+  })
+
+  /* 79 - a model call is dropped the moment a line of the person's arrives */
+  await checkAsync(79, 'a call is dropped within a second when a line arrives, and nothing is made up', async () => {
+    const real = globalThis.fetch
+    globalThis.fetch = ((input: unknown, init?: { signal?: AbortSignal }) => {
+      const url = String(input)
+      if (url.includes('/models'))
+        return Promise.resolve(new Response(JSON.stringify({ data: [{ id: MODEL_PROSE }] }), { status: 200 }))
+      // a model that takes four seconds to answer, the way the slow ones do
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(
+          () =>
+            resolve(
+              new Response(JSON.stringify({ choices: [{ message: { content: 'an answer that came too late' } }] }), {
+                status: 200,
+              }),
+            ),
+          4000,
+        )
+        init?.signal?.addEventListener('abort', () => {
+          clearTimeout(timer)
+          reject(new Error('the request was abandoned'))
+        })
+      })
+    }) as unknown as typeof fetch
+    try {
+      clearStopForLine()
+      if (lineStopped()) return 'the stop was up before any line arrived'
+      const started = Date.now()
+      const call = askNvidia('you are Rivet', 'write one line about the pond', 'reply')
+      await wait(250)
+      stopForLine()
+      if (!lineStopped()) return 'the line did not raise the stop'
+      const answer = await call
+      const ms = Date.now() - started
+      if (answer.text) return `a dropped call still gave words: "${answer.text}"`
+      if (answer.error !== DROPPED) return `a dropped call says "${String(answer.error)}", not a drop`
+      if (ms > 1500) return `the call took ${ms} ms to drop`
+      // nothing new is started while the line is being answered
+      const quick = await askNvidia('you are Rivet', 'write one line about the pond', 'reply')
+      if (quick.text || quick.error !== DROPPED) return 'a call made during a line was not dropped'
+      if (quick.ms > 200) return `a call made during a line took ${quick.ms} ms`
+      clearStopForLine()
+      if (lineStopped()) return 'the stop stayed up after the block closed'
+      return null
+    } finally {
+      globalThis.fetch = real
+      clearStopForLine()
+    }
   })
 }

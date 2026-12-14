@@ -20,7 +20,7 @@ import { dirname, resolve } from 'node:path'
 import type { CreatureState } from '../shared/types'
 import type { Made } from '../shared/zoo'
 import { logLine, type Soul } from '../shared/soul'
-import { askNvidia } from './mind/model'
+import { askNvidia, clearStopForLine, lineStopped, stopForLine } from './mind/model'
 import { applyRest } from './mind/step'
 import { applyReply } from './mind/apply'
 import { cleanReply, replyPrompt } from './mind/prompt'
@@ -186,6 +186,8 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   const runId = block > 1 ? `${RUN_ID}-b${block}` : RUN_ID
   const state = read()
   live = state
+  // a new block: the calls are free to run again
+  clearStopForLine()
   const { soul, fresh } = loadSoul()
   const reset = Boolean(arg('reset', process.env.RESET ?? ''))
 
@@ -362,6 +364,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       for (const line of said) console.log(`  chat: ${line}`)
       if (said.length) {
         personLine += 1
+        stopForLine()
         checkpoint()
         // and the words reach the page at once, so a chat line is on the strip
         // in seconds even when the block goes on for another minute
@@ -409,6 +412,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       for (const line of said) console.log(`the person is waiting: ${line}`)
     }
     personLine = 0
+    clearStopForLine()
     next.lastTick = new Date().toISOString()
     next.worker = null
     next.plan = { ...plan!, note: `${plan?.note ?? ''} You wrote to him, so the block stopped at the ${where}.` }
@@ -439,12 +443,10 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       writeFileSync(pngPath, png)
       console.log(`picture saved: public/made/png/${made.id}.png (${png.length} bytes)`)
       const subject = made.subject ?? state.intention?.title ?? 'the yard'
-      const seen = await Promise.race([
-        critique(png, made.title, subject, soul.art.rules.map((r) => r.text)),
-        lineWaiting().then(() => null),
-      ])
-      if (!seen) {
-        console.log('the critic was cut short: a line of the person is waiting')
+      clearStopForLine()
+      const seen = await critique(png, made.title, subject, soul.art.rules.map((r) => r.text))
+      if (lineStopped() || seen.error === 'dropped for a line') {
+        console.log('the critic was dropped: a line of the person arrived. The note is made next time.')
         return await closeForPerson('critic')
       }
       art = seen.note
@@ -488,11 +490,13 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   // deep reflection goes to Ultra, and only when enough has happened: one block
   // in six, counted from the cycles that really ran
   const deep = (soul.runs.cycles + 1) % 6 === 0
-  const verdictCall = await Promise.race([
-    askNvidia(prompt.system, prompt.user, deep ? 'big' : 'decision'),
-    lineWaiting().then(() => null),
-  ])
-  if (!verdictCall) return await closeForPerson('verdict')
+  clearStopForLine()
+  const verdictCall = await askNvidia(prompt.system, prompt.user, deep ? 'big' : 'decision')
+  if (lineStopped() || verdictCall.error === 'dropped for a line') {
+    // nothing of this verdict is written: the next block judges again
+    console.log('the verdict was dropped: a line of the person arrived. The judgement is made next time.')
+    return await closeForPerson('verdict')
+  }
   soul.runs.tokensIn += verdictCall.tokens?.in ?? 0
   soul.runs.tokensOut += verdictCall.tokens?.out ?? 0
   const judgement = parseJudgement(verdictCall.text)
@@ -513,8 +517,10 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   // ---- his journal, in prose, once per block -----------------------------
   if (workOf(next).length) return await closeForPerson('verdict')
   if (out.decisions >= 2) {
-    const prose = await Promise.race([journalWords(next, soul, results), lineWaiting().then(() => null)])
-    if (prose === null && personLine) return await closeForPerson('journal')
+    clearStopForLine()
+    const prose = await journalWords(next, soul, results)
+    if (lineStopped()) return await closeForPerson('journal')
+    if (prose === null) console.log('journal: the model gave nothing for this block. No third model is asked.')
     type Entry = { at: string; day: number; block: string; text: string; source?: 'glm' | 'own' }
     const write = (text: string, source: 'glm' | 'own'): void => {
       const entry: Entry = { at: new Date().toISOString(), day: next.day, block: plan?.goal ?? 'a block', text, source }
@@ -730,6 +736,8 @@ function listenForPerson(): void {
         if (!said.length) return
         for (const line of said) console.log(`chat in seconds: ${line}`)
         personLine += 1
+        // a model call in flight is abandoned now, not finished first
+        stopForLine()
         // and his own line about it goes in the same breath: the person sees a
         // result in the chat in seconds, with no model call and no git push
         const took = takeLines(live!, new Date().toISOString())

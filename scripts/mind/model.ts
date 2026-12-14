@@ -53,13 +53,47 @@ export const ENDPOINT =
   process.env.NVIDIA_API_URL ?? 'https://integrate.api.nvidia.com/v1/chat/completions'
 export const MODELS_URL = ENDPOINT.replace(/\/chat\/completions\/?$/, '/models')
 
-/** Short on purpose: a block is five minutes and the tick runs on its own. */
+/**
+ * A call is short on purpose. These are the real ceilings: no single request may
+ * hold the worker for longer than this, because a line of the person's is the one
+ * thing that outranks a model call.
+ *
+ * The old reply ceiling was 60 s, and one journal request spent 31 s and came
+ * back with nothing. A call that answers nothing now costs 20 to 25 s at most.
+ */
 const TIMEOUT_MS = 20_000
-const PLAN_TIMEOUT_MS = 30_000
-const WRITE_TIMEOUT_MS = 40_000
-/** The prose model thinks before it writes. 38 s was measured; 60 s leaves room. */
-const REPLY_TIMEOUT_MS = 60_000
-const VISION_TIMEOUT_MS = 30_000
+const PLAN_TIMEOUT_MS = 20_000
+const WRITE_TIMEOUT_MS = 25_000
+const REPLY_TIMEOUT_MS = 25_000
+const VISION_TIMEOUT_MS = 25_000
+
+/**
+ * The stop for a line of the person's.
+ *
+ * The worker raises it the moment a chat line is read (`stopForLine`). Every
+ * request in flight is aborted at once, and no new model is tried. The answer
+ * comes back as `dropped for a line`, so the caller knows this was a line and not
+ * a failure, and does the person's line instead. Nothing is made up either way.
+ */
+let stopped = false
+const inFlight = new Set<AbortController>()
+
+/** A line arrived: drop every call now. */
+export function stopForLine(): void {
+  stopped = true
+  for (const c of inFlight) c.abort()
+  inFlight.clear()
+}
+
+/** The block is clear again, after the person's line has been taken. */
+export function clearStopForLine(): void {
+  stopped = false
+}
+
+/** True while a line of the person's is holding the calls down. */
+export const lineStopped = (): boolean => stopped
+
+export const DROPPED = 'dropped for a line'
 
 /**
  * A model may wrap its JSON in a fence or in a sentence. Take the object out.
@@ -132,6 +166,16 @@ function chainFor(kind: Kind): string[] {
   return [MODEL_PROSE, MODEL_BACKUP]
 }
 
+/**
+ * The whole ask, in milliseconds, across every model in the chain. A chain of
+ * three at 20 s each is a minute: this is the cap that stops that.
+ */
+function totalFor(kind: Kind): number {
+  if (kind === 'vision') return 28_000
+  if (kind === 'big') return 26_000
+  return 26_000
+}
+
 function timeoutFor(kind: Kind): number {
   if (kind === 'decision') return PLAN_TIMEOUT_MS
   if (kind === 'big') return WRITE_TIMEOUT_MS
@@ -175,7 +219,7 @@ export async function listModels(key: string): Promise<ModelList> {
   try {
     const res = await fetch(MODELS_URL, {
       headers: { Accept: 'application/json', Authorization: `Bearer ${key}` },
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(8_000),
     })
     if (!res.ok) {
       listed = { ids: [], error: `model list answered ${res.status}` }
@@ -202,6 +246,8 @@ async function callModel(
   let maxTokens = tokensFor(kind)
 
   for (let attempt = 1; attempt <= 2; attempt++) {
+    // the person wrote while this was going on: nothing else is spent
+    if (stopped) return { text: null, error: DROPPED }
     const body: Record<string, unknown> = {
       model,
       messages: [
@@ -216,17 +262,27 @@ async function callModel(
     // the fix for the empty answers: the thinking trace stays off
     if (THINKING_SWITCH.test(model)) body.chat_template_kwargs = { thinking: false }
 
+    // one controller per request: the call's own timeout, and the person's line
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), timeoutFor(kind))
+    inFlight.add(controller)
     try {
-      const res = await fetch(ENDPOINT, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          Authorization: `Bearer ${key}`,
-        },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(timeoutFor(kind)),
-      })
+      let res: Response
+      try {
+        res = await fetch(ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Authorization: `Bearer ${key}`,
+          },
+          body: JSON.stringify(body),
+          signal: controller.signal,
+        })
+      } finally {
+        clearTimeout(timer)
+        inFlight.delete(controller)
+      }
 
       if (!res.ok) {
         const detail = (await res.text()).slice(0, 300)
@@ -279,6 +335,13 @@ async function callModel(
 
       return { text, error: null, tokens }
     } catch (err) {
+      clearTimeout(timer)
+      inFlight.delete(controller)
+      // the person wrote: this call is not the thing to do any more
+      if (stopped) {
+        console.log(`::warning::${model} was dropped: a line of the person's arrived.`)
+        return { text: null, error: DROPPED }
+      }
       const reason = err instanceof Error ? err.message : String(err)
       console.log(`::warning::${model} call failed: ${reason}`)
       // a slow model stays slow. Do not spend another minute on it.
@@ -303,8 +366,16 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
     return { text: null, error: 'no key', ms: 0, model: null }
   }
 
+  if (stopped) {
+    return { text: null, error: DROPPED, ms: 0, model: null }
+  }
+
   const order = chainFor(kind)
   const models = await listModels(key)
+  // the listing is not worth waiting for either, once the person has written
+  if (stopped) {
+    return { text: null, error: DROPPED, ms: Date.now() - started, model: null }
+  }
   const known = models.ids.length ? models.ids : null
   if (!known && models.error) {
     console.log(`::warning::could not read the model list (${models.error}). Trying the call anyway.`)
@@ -319,6 +390,15 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
   let tokensOut = 0
 
   for (const candidate of candidates) {
+    // a line of the person's, or the whole ask taking too long: stop here
+    if (stopped) {
+      return { text: null, error: DROPPED, ms: Date.now() - started, model: null, tokens: { in: tokensIn, out: tokensOut } }
+    }
+    if (Date.now() - started > totalFor(kind)) {
+      console.log(`::warning::the ${kind} ask has taken ${Date.now() - started} ms. Nothing more is spent on it.`)
+      lastError = lastError ?? 'too slow'
+      break
+    }
     // a model that is not on offer is skipped, not attempted
     if (known && !known.includes(candidate)) {
       console.log(`::warning::${candidate} is not on offer. Skipping it.`)
@@ -359,6 +439,9 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
       }
     }
     lastError = result.error
+    if (result.error === DROPPED) {
+      return { text: null, error: DROPPED, ms: Date.now() - started, model: null, tokens: { in: tokensIn, out: tokensOut } }
+    }
     if (candidate !== candidates[candidates.length - 1]) {
       console.log(`::warning::trying another model after ${candidate}: ${result.error}`)
     }

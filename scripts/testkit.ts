@@ -56,6 +56,24 @@ export const check = (n: number, name: string, fn: () => string | null): void =>
   }
 }
 
+/** The same, for a check that has to wait on a real promise. */
+export const checkAsync = async (
+  n: number,
+  name: string,
+  fn: () => Promise<string | null>,
+): Promise<void> => {
+  try {
+    const why = await fn()
+    if (why) {
+      failed += 1
+      console.log(`not ok ${n} — ${name}: ${why}`)
+    } else ok(n, name)
+  } catch (err) {
+    failed += 1
+    console.log(`not ok ${n} — ${name}: ${err instanceof Error ? err.message : String(err)}`)
+  }
+}
+
 /** A small, valid state. Never the real one. */
 export const blank = (): CreatureState => ({
   version: 1,

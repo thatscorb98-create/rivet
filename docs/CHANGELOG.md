@@ -3,6 +3,58 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 04:20 UTC (a call that can be dropped, and one picture at every size)
+
+- `model: every call is its own short request, and a line drops it` Every model
+  request now carries its own `AbortController`, so a line of the person's stops
+  the call in flight instead of waiting for it: `stopForLine()` aborts every
+  request at once, `clearStopForLine()` raises it again at the start of a block,
+  and `lineStopped()` is what the worker asks before it writes anything from an
+  answer. A dropped call returns `error: 'dropped for a line'` with `text: null`,
+  so a drop is never read as an answer and no line is made up. The ceilings are
+  real too: decision 20 s, prose and journal 25 s, vision 25 s, and a whole ask
+  across the chain is capped at 26 s, so no call can spend a minute on nothing.
+  `scripts/mind/model.ts`.
+- `model: a dropped call writes nothing, and the next block does it again` The
+  critic, the verdict and the journal are plain awaits now: when one comes back
+  dropped, nothing from it is written, no half note is left behind, and the block
+  closes for the person. The next block judges again, so the thought is deferred,
+  never lost. The journal asks at most two models; if both give nothing the
+  journal is dropped for that block and the block moves on. `scripts/tick.ts`.
+- `picture: one drawing, one image, at every size` `drawPicture` passed the
+  target canvas size into the crayon engine, so a 96 x 72 thumbnail and a large
+  opened view were two different paintings: the thumbnail heavy and dark, the
+  opened one pale and thin. The picture is now rendered once at one fixed size
+  (900 x 700), with paper, edge and glow inside that render, kept in a `WeakMap`
+  per drawing, and that same image is `drawImage`d into the thumbnail, the opened
+  view and the 1080 x 1920 share card. The target is filled and the edges crop,
+  so nothing stretches. `src/picture.ts` (new), `src/feed.ts`.
+- `picture: the note names the whole thing he drew` A record titled "a pond and a
+  bird" opened "He painted pond." because the note used the cut-down subject. The
+  note now uses the whole name, the same words as the title: "He painted a pond
+  and a bird." The subject is a fallback for a record with no title at all.
+  `paintedNote` in `shared/zoo.ts`, `src/enclosure.ts`.
+- `chat: the newest line is at the top` The chat listed oldest first, so the
+  newest line sat at the bottom and the person had to scroll to it. The sheet is
+  now newest first, his lines and his own are set apart as before, and a line that
+  just left the phone is put at the top at once. `src/enclosure.ts`, and the sheet
+  header says so. `index.html`.
+- `mind: the list is newest at the top, and the header says it` The merged list
+  of thoughts and actions already reads newest first; the header now says that in
+  so many words instead of "in time order". `index.html`.
+- `desk: his diary is pages, not all the notes` A tap on the writing desk printed
+  the journal as one run of words. It now shows separate pages, one for each entry
+  he wrote, each with its own day and the time he wrote it, grouped under a day
+  heading, newest page first, scrolling inside the same card. One tap, nothing new
+  to open, readable at 390 wide. `insideOf` and `paintInside` in
+  `src/enclosure.ts`, `src/stream.css`.
+- `checks: the picture, the note, and the dropped call` Check 77 renders one
+  drawing at 96 x 72 and at 900 x 700 and compares the pixels: the small one must
+  be the big one, shrunk, within 6 of 255, and both must come from one render.
+  Check 78 proves the note names the whole picture. Check 79 starts a call that
+  would take four seconds, raises the stop 250 ms in, and requires it back inside
+  1.5 s as a drop with no words. `scripts/test-i.ts`, `scripts/testkit.ts`.
+
 ## 2026-12-14 01:30 UTC (one list of his mind, a live clock, a duck)
 
 - `page: the bulletin is gone` The bulletin button, its sheet, its list, the

@@ -88,9 +88,30 @@ export const SPOTS: Spot[] = [
 
 export const SPOT_KEYS: SpotKey[] = SPOTS.map((s) => s.key)
 
-/** Where he stands for a place. A key the yard does not have is the middle. */
-export const spotOf = (key: string): Spot =>
+/** Where he stands for a place. A key the yard does not have is the middle. */export const spotOf = (key: string): Spot =>
   SPOTS.find((s) => s.key === key) ?? (SPOTS.find((s) => s.key === 'middle') as Spot)
 
 /** Where the yard ends, so the page and the mind agree on the size. */
 export const YARD = { w: 26, d: 18 }
+
+/**
+ * The note that opens under a painting.
+ *
+ * The name in it is the whole name of the picture, the same words as its title:
+ * a record titled "a pond and a bird" opens "He painted a pond and a bird.",
+ * never "He painted pond." The subject is only a fallback for a record that has
+ * no title at all.
+ */
+export function paintedNote(item: {
+  title?: string
+  subject?: string
+  note?: { works: string; weak: string; next: string }
+}): string {
+  const title = (item.title ?? '').trim().replace(/\.+$/, '')
+  const subject = (item.subject ?? '').trim().replace(/\.+$/, '')
+  const name = title && title.toLowerCase() !== 'a painting' ? title : subject
+  const drew = name ? `He painted ${name}.` : ''
+  if (!item.note) return drew ? `${drew} No note on this one yet.` : 'no note on this one'
+  const rest = `Works: ${item.note.works} Still weak: ${item.note.weak} Next time: ${item.note.next}`
+  return drew ? `${drew} ${rest}` : rest
+}

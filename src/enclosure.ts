@@ -5,7 +5,7 @@ import { makeRig, type CamMode } from './camera'
 import { makeWalker, standAt } from './paths'
 import { buildYard } from './yard'
 import type { CreatureState } from '../shared/types'
-import { spotOf, type Made, type Spot } from '../shared/zoo'
+import { paintedNote, spotOf, type Made, type Spot } from '../shared/zoo'
 import { sendSignal } from './signals'
 import { BUILDS, clockAt, hisList } from '../shared/mind'
 import { BUILT_AT, makeBuild } from './built'
@@ -262,15 +262,9 @@ export async function startEnclosure(): Promise<void> {
     drawPicture(picCanvas.getContext('2d')!, item.drawing)
     set('picTitle', item.title || 'a painting')
     set('picDay', item.day ? `day ${item.day}` : ago(item.at))
-    // the note starts with the thing he really drew, read from the drawing
-    // record, so the picture never calls a duck something else
-    const drew = item.subject ? `He painted ${item.subject}. ` : ''
-    const note = item.note
-      ? `${drew}Works: ${item.note.works} Still weak: ${item.note.weak} Next time: ${item.note.next}`
-      : item.subject
-        ? `${drew}No note on this one yet.`
-        : 'no note on this one'
-    set('picNote', note)
+    // the note opens with the whole name of the picture, the same words as the
+    // title, so a pond and a bird is never called a pond
+    set('picNote', paintedNote(item))
     picWrap?.classList.add('open')
     document.body.classList.add('showing')
   }
@@ -367,8 +361,11 @@ export async function startEnclosure(): Promise<void> {
       list.innerHTML = '<li class="none">nothing said yet</li>'
       return
     }
+    // the newest line is the one at the top of the sheet. Nobody scrolls down
+    // to find what was just said.
     list.innerHTML = chat
       .slice(-16)
+      .reverse()
       .map((c) => {
         const who = c.from === 'person' ? 'you' : 'Rivet'
         const state = c.from === 'him' && c.open ? '<em>waiting on you</em>' : c.answer ? `<em>you said: ${esc(c.answer)}</em>` : ''
@@ -385,6 +382,8 @@ export async function startEnclosure(): Promise<void> {
   function thoughtsDom(s: Live) {
     const list = document.getElementById('thoughtList')
     if (!list) return
+    // hisList is oldest first; the page shows the newest line at the top, so
+    // the head of the panel is always the last thing he thought or did
     const lines = hisList(s, 60)
       .filter((e) => !noise(e.text))
       .reverse()
@@ -411,8 +410,10 @@ export async function startEnclosure(): Promise<void> {
     await sendSignal('ask', '', words.slice(0, 200))
     const list = document.getElementById('chatList')
     if (list) {
+      // the line that just left the phone goes to the top with the rest
+      delete list.dataset.sig
       list.insertAdjacentHTML(
-        'beforeend',
+        'afterbegin',
         `<li class="say person"><span class="who">you</span><span class="what">${words.replace(/</g, '&lt;')}</span><em>on its way to him</em></li>`,
       )
     }
@@ -570,6 +571,29 @@ export async function startEnclosure(): Promise<void> {
   const insideVals = document.getElementById('insideVals')
   const esc = (v: string): string => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
+  /** One page of the diary: the day he wrote it, the time, and the words. */
+  type DiaryPage = { day: number; time: string; text: string }
+
+  /** the time he wrote, in the page's own hours and minutes */
+  const clockOf = (iso: string): string => {
+    const at = new Date(iso)
+    if (Number.isNaN(at.getTime())) return '--:--'
+    return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`
+  }
+
+  /**
+   * His diary, one page for each entry he wrote: its own day, the time he wrote
+   * it, and his words. Newest page first. The desk shows these pages one after
+   * another; it never prints the whole journal as one run of words.
+   */
+  function diaryOf(s: Live): DiaryPage[] {
+    return (s.journal ?? [])
+      .filter((j) => j && typeof j.text === 'string' && !noise(j.text))
+      .slice(-40)
+      .reverse()
+      .map((j) => ({ day: Number(j.day ?? 0), time: clockOf(j.at), text: j.text.trim() }))
+  }
+
   /** True for a line that is not his own words: an instruction of the old mind,
    *  or the shape of an answer written out (a key and a colon). Kept out of both
    *  lists, so the old junk in his file is not shown to him either. */
@@ -580,7 +604,7 @@ export async function startEnclosure(): Promise<void> {
     return /\b(ask the person|move something in the yard|put it back|take it away|paint a thing)\b/i.test(t)
   }
 
-  function insideOf(what: Inside): { name: string; rows: [string, string][] } {
+  function insideOf(what: Inside): { name: string; rows: [string, string][]; diary?: DiaryPage[] } {
     const s = state
     if (!s) return { name: 'not loaded yet', rows: [['state', 'his file has not arrived yet']] }
     // his file keeps wishes as he wrote them, plus what was built from them
@@ -589,14 +613,13 @@ export async function startEnclosure(): Promise<void> {
     if (what.key === 'desk') {
       const log = s.places?.desk
       const painted = newest(s, 'painting')
-      const notes = (s.journal ?? []).slice(-2).reverse()
       return {
         name: 'the writing desk',
         rows: [
           ['on it', log ? `${log.lastText} · ${ago(log.lastAt)}` : 'not recorded'],
           ['last painting', painted ? `${painted.title || 'a painting'} · ${ago(painted.at)}` : 'nothing painted yet'],
-          ['notes', notes.length ? notes.map((n) => n.text).join(' / ') : 'not recorded'],
         ],
+        diary: diaryOf(s),
       }
     }
 
@@ -631,7 +654,28 @@ export async function startEnclosure(): Promise<void> {
     const view = insideOf(inside)
     if (insideName && insideName.textContent !== view.name) insideName.textContent = view.name
     if (!insideVals) return
-    const html = view.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')
+    const parts = view.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
+    // the desk's pages: one entry at a time, its own day and time, a fresh day
+    // heading when the day turns over. Nothing is cut down or run together.
+    if (view.diary) {
+      const pages: string[] = []
+      let lastDay = Number.NaN
+      for (const page of view.diary) {
+        if (page.day !== lastDay) {
+          lastDay = page.day
+          pages.push(`<div class="dayHead">day ${page.day}</div>`)
+        }
+        pages.push(
+          `<div class="entry"><time>${esc(page.time)}</time><span>${esc(page.text)}</span></div>`,
+        )
+      }
+      parts.push(
+        pages.length
+          ? `<div class="diaryWrap"><div class="diary">${pages.join('')}</div></div>`
+          : '<div class="diaryWrap"><div class="diary"><div class="entry"><span>nothing in the diary yet</span></div></div></div>',
+      )
+    }
+    const html = parts.join('')
     if (insideVals.dataset.sig !== html) {
       insideVals.dataset.sig = html
       insideVals.innerHTML = html
