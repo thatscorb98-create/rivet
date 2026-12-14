@@ -24,6 +24,18 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
   once a minute reads as stopped. Read in the cloud browser at 20:44:13, 20:44:17
   and 20:44:22 with no new state in between. `clockAt` in `shared/mind.ts`,
   `paintClock` in `src/enclosure.ts`, and check 72.
+- `chat: a line stops the act he is in` A line of the person's is now taken the
+  moment it is read: it is marked `takenAt` so the same line cannot start a second
+  act, an older line beside it is answered with one plain line in the chat, and
+  the newest line wins when two arrive together. His reply line ("on my way to
+  the seat by the water") is in the chat in 2 to 5 s, with no model call. The one
+  act that may finish first is a painting on the easel, capped at fifteen
+  seconds; a walk, a look, a sit, a thought and a wish stop. `takeLines`,
+  `lineReply` and `preemptWaitFor` in `scripts/mind/work.ts`, the loop and the
+  worker in `scripts/mind/loop.ts` and `scripts/tick.ts`, and checks 74 to 76.
+  The act itself is 4 s when the line lands between acts, and 50 to 85 s when it
+  lands inside the block's verdict or journal call; the measured seconds and the
+  reason are in `docs/RESULTS.md`.
 - `chat: his answer starts at once` A chat line is read before every act, and the
   moment it is read his file is written and pushed to the page, so the words are
   on the strip in seconds. A run that finds another worker holding him now waits

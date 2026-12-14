@@ -3,6 +3,17 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 03:05 UTC 14 Dec (a line stops the act)
+A line of the person's is taken once, at the act it starts, and never twice:
+`takenAt` is the mark, the newest line wins, and an older line waiting beside it
+is answered with one plain line in the chat. His reply is in the chat in 2 to 5 s
+with no model call, and one act only may finish first, a painting on the easel,
+capped at 15 s. The act itself is 4 s when the line lands between acts and 50 to
+85 s when it lands inside the block's verdict or journal model call: that call is
+one plain request and the worker cannot read the chat inside it. The numbers and
+the reason are in `docs/RESULTS.md`. `scripts/mind/work.ts`,
+`scripts/mind/loop.ts`, `scripts/tick.ts`, checks 74 to 76.
+
 ## Since 01:30 UTC 14 Dec (one list, a live clock, a duck)
 The bulletin is gone from the page: chat is the only way to talk to him, and the
 gallery and his thoughts stay. Thoughts and actions are one list, merged by their

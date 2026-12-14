@@ -100,3 +100,45 @@ The duck: the same message painted a duck, and his own line for the picture read
 "You painted a duck. It is a duck standing on the grass, a round body, a folded
 wing, a flat broad bill, a tail, two feet, its shadow. 15 shapes in 3 colours, on
 the canvas." The subject is named first, from the drawing record.
+
+## A line that lands while an act is running (14 Dec, 02:18 to 03:03 UT)
+
+Same method: a real line posted to the table the page writes, the live card read
+every two seconds (no cache). The reply line is his own short line in the chat,
+written by the listener before any model call. The act is the first act of the
+plan after the line.
+
+| message | reply line | the act | what it was |
+| --- | --- | --- | --- |
+| "walk to the pond and look at the water" | 2 s | **4 s** | he walked to the pond |
+| "sit on the bench", during a lap | 2 s | 79 s | he sat at the seat by the water |
+| "sit on the bench", during a lap (again) | 5 s | 85 s | he sat at the seat by the water |
+| "sit on the bench", during a lap (3rd) | 2 s | 54 s | he sat at the seat by the water |
+| "sit on the bench", alone | — | 82 s | he sat at the seat by the water |
+
+The reply line meets its target: **2 to 5 s**, under ten, every time.
+
+The act does not meet its target of twenty seconds. It is four seconds when the
+line lands between acts, and fifty to eighty-five seconds when it lands inside
+the block's own model calls. The job log of the run held at that time shows
+where the minute goes: the verdict is a 14 s call, and the journal after it is a
+31 s call to one model that came back as reasoning only, a 28 s call to a second
+model that did the same, and then no journal at all. A line that lands inside a
+call like that waits for it, because the call is a plain model request and the
+worker cannot read the chat in the middle of one.
+
+The guards that are in place, and what they do:
+- a listener reads the table every five seconds and writes his reply line at
+  once, with no model and no git push;
+- the block reads the table before every act, and a line wins over every act
+  except a painting on the easel (capped at fifteen seconds);
+- the one decision call of a block, the verdict, the journal and the critic are
+  each raced with a line of the person's, so a line that arrives before one of
+  them starts cuts it;
+- no git push runs between acts while a line waits, because a push is seconds
+  and it blocks the loop.
+
+What is left is the case measured above: a line that arrives after a long model
+call has already started. Closing it means sending each of those calls as its own
+short request that can be dropped (or reading the chat inside the call's own
+retry loop), which is a change to `scripts/mind/model.ts`, not to the act loop.
