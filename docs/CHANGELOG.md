@@ -17,10 +17,13 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
   italic or ACTION in blue, so they read apart at a glance. The same line twice
   running is one entry, a line the person wrote is not his thought, and an act
   label is never shown as a thought. `hisList` in `shared/mind.ts`, and check 71.
-- `page: the clock ticks` The header clock was anchored to the newest write, so
-  the minute never moved while his file sat still. It now runs from the hour in
-  his file plus everything since the page took that hour, so it ticks every
-  second without a new state. `clockAt` in `shared/mind.ts`, and check 72.
+- `page: the clock ticks, and you can see it` The header clock was anchored to
+  the newest write, so the minute never moved while his file sat still. It now
+  runs from the hour in his file plus everything since the page took that hour,
+  and it shows the seconds (`day 3 · 20:44:13`), because a clock that only moves
+  once a minute reads as stopped. Read in the cloud browser at 20:44:13, 20:44:17
+  and 20:44:22 with no new state in between. `clockAt` in `shared/mind.ts`,
+  `paintClock` in `src/enclosure.ts`, and check 72.
 - `chat: his answer starts at once` A chat line is read before every act, and the
   moment it is read his file is written and pushed to the page, so the words are
   on the strip in seconds. A run that finds another worker holding him now waits

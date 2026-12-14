@@ -508,21 +508,28 @@ export function hisList(state: CreatureState, max = 60): HisEntry[] {
 
 /**
  * The clock on the page, from the hour in his file and the time since the page
- * loaded that hour. It is never anchored to the newest write, so it ticks every
- * minute even when his file sits still for ten.
+ * loaded that hour. Never anchored to the newest write, so it ticks every second
+ * even when his file sits still for ten minutes.
+ *
+ * One hour of his day is one real hour, so a real second is a second of his, and
+ * the header shows the seconds: the person can see it move.
  */
-export function clockAt(hour: number, day: number, msSince: number): { day: number; hh: number; mm: number } {
-  let h = (Number.isFinite(hour) ? hour : 12) + Math.max(0, Number.isFinite(msSince) ? msSince : 0) / 3_600_000
+export function clockAt(
+  hour: number,
+  day: number,
+  msSince: number,
+): { day: number; hh: number; mm: number; ss: number } {
+  const h = (Number.isFinite(hour) ? hour : 12) + Math.max(0, Number.isFinite(msSince) ? msSince : 0) / 3_600_000
   let d = Number.isFinite(day) ? day : 1
-  while (h >= 24) {
-    h -= 24
+  // whole seconds, read from the total: a float hour of 18.15 is 18:09:00
+  let secs = Math.round(h * 3600)
+  while (secs >= 86_400) {
+    secs -= 86_400
     d += 1
   }
-  // whole minutes, read from the total: a float hour of 18.15 is 18:09
-  let mins = Math.round(h * 60)
-  while (mins >= 1440) {
-    mins -= 1440
-    d += 1
+  while (secs < 0) {
+    secs += 86_400
+    d -= 1
   }
-  return { day: d, hh: Math.floor(mins / 60), mm: mins % 60 }
+  return { day: d, hh: Math.floor(secs / 3600), mm: Math.floor(secs / 60) % 60, ss: secs % 60 }
 }

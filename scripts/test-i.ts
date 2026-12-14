@@ -997,9 +997,11 @@ export const run = (): void => {
   })
 
   /* 72 - the clock ticks in the browser, from the hour in his file */
-  check(72, 'the clock moves every minute without a new state', () => {
+  check(72, 'the clock moves every second without a new state', () => {
     const a = clockAt(18.15, 3, 0)
-    if (a.hh !== 18 || a.mm !== 9) return `the first read is ${a.hh}:${a.mm}, not 18:09`
+    if (a.hh !== 18 || a.mm !== 9 || a.ss !== 0) return `the first read is ${a.hh}:${a.mm}:${a.ss}, not 18:09:00`
+    const step = clockAt(18.15, 3, 3_000)
+    if (step.ss !== a.ss + 3) return `after three seconds the clock reads :${step.ss}, not :${a.ss + 3}`
     const b = clockAt(18.15, 3, 60_000)
     if (b.mm === a.mm) return `the minute did not move after a minute: still ${b.hh}:${b.mm}`
     if (b.mm !== 10) return `after a minute it reads ${b.hh}:${b.mm}, not 18:10`

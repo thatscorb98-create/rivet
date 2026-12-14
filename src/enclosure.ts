@@ -443,8 +443,11 @@ export async function startEnclosure(): Promise<void> {
       clockBase = { hour: s.hour ?? 12, day: s.day, at: Date.now() }
     }
     const at = clockAt(clockBase.hour, clockBase.day, Date.now() - clockBase.at)
-    liveHour = at.hh + at.mm / 60
-    set('when', `day ${at.day} · ${String(at.hh).padStart(2, '0')}:${String(at.mm).padStart(2, '0')}`)
+    liveHour = at.hh + (at.mm + at.ss / 60) / 60
+    set(
+      'when',
+      `day ${at.day} · ${String(at.hh).padStart(2, '0')}:${String(at.mm).padStart(2, '0')}:${String(at.ss).padStart(2, '0')}`,
+    )
     const now = actNow(Date.now())
     set('where', now.spot.label)
     // the strip says only what he is really doing, and how long ago it really
