@@ -112,7 +112,10 @@ export const run = async (): Promise<void> => {
 
   /* 11 — a silent model does not freeze the system */
   writeFileSync(modeFile, 'quiet')
+  // a place with no work in it: the block can only be made of moves, so it must
+  // not spend a call on a silent model
   const quiet = blank()
+  quiet.place = 'pond'
   const quietOut = await runBlock({
     state: quiet,
     soul: defaultSoul(),
@@ -147,6 +150,7 @@ export const run = async (): Promise<void> => {
   /* 47 — one model call for a block, at the very most */
   writeFileSync(modeFile, 'normal')
   const oneCall = blank()
+  oneCall.place = 'pond'
   oneCall.requests = [
     {
       id: 'you-47',

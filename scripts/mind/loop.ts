@@ -18,7 +18,7 @@ import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
 import { newestWork, readWork, takeLines, workOf } from './work'
-import { goalAction, goalIsReal, needsMaking, placeFor, realActs, refuseReason, workAt } from './rhythm'
+import { goalAction, goalIsReal, placeFor, realActs, refuseReason, workAt } from './rhythm'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
 import { SUBJECT_KEYS } from '../../shared/subjects'
 import type { Made } from '../../shared/zoo'
@@ -431,12 +431,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // with no words in it ("there is nothing called \"that\" to follow").
     // Work the yard can do whole on its own is on its list: a walk, and a painting
     // when he is behind on making things. Everything else needs his words.
-    const behindNow = needsMaking(realActs(state))
     const yardList = can.filter(
-      (o) =>
-        o.name !== 'ask' &&
-        o.name !== 'lap' &&
-        (!o.needsParam || o.name === 'walk' || (o.name === 'paint' && behindNow)),
+      (o) => o.name !== 'ask' && o.name !== 'lap' && (!o.needsParam || o.name === 'walk' || o.name === 'paint'),
     )
     const noAsk = can.filter((o) => o.name !== 'ask' && !o.needsParam)
     // If the only thing the yard can offer is the ask, the block takes the plain
