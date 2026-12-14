@@ -786,6 +786,9 @@ async function runMany(): Promise<void> {
         `timing done: ${result.lines} lines, before median ${result.before.median} ms, after median ${result.after.median} ms`,
       )
       runLine(`timing: before median ${result.before.median} ms, after median ${result.after.median} ms`)
+      // the numbers must reach the page even when another worker holds him and
+      // this run never opens a block: the file is pushed here, once
+      publishNow('timing: twenty lines, before and after')
     }
   } catch (e) {
     runLine(`timing failed: ${String(e).slice(0, 200)}`)
