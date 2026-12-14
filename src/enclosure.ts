@@ -5,7 +5,7 @@ import { makeRig, type CamMode } from './camera'
 import { makeWalker, standAt } from './paths'
 import { buildYard } from './yard'
 import type { CreatureState } from '../shared/types'
-import { paintedNote, spotOf, type Made, type Spot } from '../shared/zoo'
+import { paintedNote, spotOf, toWorld, YARD_AT, YARD_SCALE, type Made, type Spot } from '../shared/zoo'
 import { sendSignal } from './signals'
 import { BUILDS, clockAt, hisList, timeAgo } from '../shared/mind'
 import { BUILT_AT, makeBuild } from './built'
@@ -136,8 +136,10 @@ export async function startEnclosure(): Promise<void> {
   r.setClearColor(0xbcd6e2, 1)
 
   const sc = new THREE.Scene()
-  const yard = buildYard()
-  sc.add(yard.group)
+  // The yard, his body, his label and the things he built all stand in the
+  // yard's own space. One group sets that space on the ground: a little
+  // smaller, and moved to one side, so the street has room on the other side.
+  // The page still draws one world, and his file still names one place.
 
   const rig = makeRig(canvas)
   const cam = rig.camera
@@ -170,7 +172,6 @@ export async function startEnclosure(): Promise<void> {
 
   // what he wished for and the person approved stands in the yard, for real
   const builtGroup = new THREE.Group()
-  sc.add(builtGroup)
   const stood = new Map<string, THREE.Group>()
 
   function syncBuilt(wishes?: WishLine[]) {
@@ -217,7 +218,6 @@ export async function startEnclosure(): Promise<void> {
   const bot = makeRobot()
   // big enough to read on a phone: what he is doing must be visible
   bot.group.scale.setScalar(1.45)
-  sc.add(bot.group)
   const start = spotOf('middle')
   bot.group.position.set(start.x, 0, start.z)
 
@@ -230,7 +230,14 @@ export async function startEnclosure(): Promise<void> {
   const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: ltex, transparent: true, depthWrite: false }))
   label.scale.set(2.6, 0.5, 1)
   label.visible = false
-  sc.add(label)
+
+  const yard = buildYard()
+  const world = new THREE.Group()
+  world.scale.setScalar(YARD_SCALE)
+  world.position.set(YARD_AT.x, 0, YARD_AT.z)
+  world.add(yard.group, bot.group, label, builtGroup)
+  sc.add(world)
+  world.updateMatrixWorld(true)
   let labelText = ''
   const drawLabel = (text: string) => {
     if (text === labelText) return
@@ -605,7 +612,9 @@ export async function startEnclosure(): Promise<void> {
   // front of him and not off to one side
   const propCentre: Record<string, THREE.Vector3> = {}
   for (const [key, group] of Object.entries(props)) {
-    propCentre[key] = new THREE.Box3().setFromObject(group).getCenter(new THREE.Vector3())
+    // read in the yard's own space, the same space his feet are in
+    const c = new THREE.Box3().setFromObject(group).getCenter(new THREE.Vector3())
+    propCentre[key] = new THREE.Vector3((c.x - YARD_AT.x) / YARD_SCALE, c.y / YARD_SCALE, (c.z - YARD_AT.z) / YARD_SCALE)
   }
 
   /**
@@ -702,7 +711,9 @@ export async function startEnclosure(): Promise<void> {
     const p = bot.group.position
     const step = walker.next(p.x, p.z, spot)
     target.set(step.x, 0, step.z)
-    const viewer = Math.atan2(cam.position.x - p.x, cam.position.z - p.z)
+    // where he stands on the ground, so the eye and his face are read in one space
+    const wp = toWorld(p.x, p.z)
+    const viewer = Math.atan2(cam.position.x - wp.x, cam.position.z - wp.z)
     if (current.index !== faceIndex) {
       faceIndex = current.index
       faceHeld = faceFor(current)
@@ -719,7 +730,7 @@ export async function startEnclosure(): Promise<void> {
       ran += 1
     }
     if (ran === 5) behind = 0
-    rig.follow(p.x, p.z)
+    rig.follow(wp.x, wp.z)
     // a small reading of what his body really did this frame, for a check of the
     // motion on a real page. It is not drawn anywhere.
     frames += 1

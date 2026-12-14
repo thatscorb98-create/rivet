@@ -3,6 +3,19 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 16:50 UTC 14 Dec (the street, stage 1: make room)
+
+Backup before the street: branch `backup-before-street-2026-12-14` at
+`b690058bae017c8cb16a9208b931ea68c67a4139`. If the street goes wrong, roll back
+to it.
+
+The yard keeps its own numbers: every spot, thing and route in `shared/zoo.ts`,
+`shared/yard.ts` and the mind is unchanged. One transform, `toWorld` in
+`shared/zoo.ts`, sets that space on the ground at 0.78 of its size and six units
+to the left, so the right side of the page is open for a small street. His body,
+his label and the things he built stand in the same space, so he is drawn where
+his file says he is. 146 of 146 checks.
+
 ## Since 15:45 UTC 14 Dec (his own answer, a real thought, his real place)
 
 A question was answered with the model's reading of the line, so "why do you keep

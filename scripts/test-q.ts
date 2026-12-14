@@ -27,6 +27,9 @@ import { sameThing } from './mind/act'
 import { freshLine } from './mind/act'
 import { thoughtLine } from '../shared/answers'
 import { lineReply } from './mind/work'
+import { YARD_PLACES } from './mind/manifest'
+import * as yardKit from '../shared/zoo'
+import { YARD_SCALE } from '../shared/zoo'
 import type { DecisionRecord } from '../shared/types'
 import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
@@ -425,5 +428,38 @@ check(145, 'a question about a real thing is answered about that thing and his m
   if (!/tree/i.test(answer)) return `the answer is not about the tree: "${answer}"`
   if (!/keep coming back|looking at it|feel/i.test(answer)) return `the answer says nothing about his wonder or mood: "${answer}"`
   if (/on my way|heard you|walking to/i.test(answer)) return `the answer is a movement line: "${answer}"`
+  return null
+})
+
+/*
+ * Check 147: the yard is a little smaller, and every place is still real.
+ *
+ * Corbin asked for a small street beside the house and yard. The yard keeps its
+ * own numbers and one transform sets it on the ground, so the page and his file
+ * still name the same places. This check reads that transform, not the picture:
+ * the page is looked at in a browser.
+ */
+check(147, 'the yard is a little smaller and every place still has one real point', () => {
+  if (!(YARD_SCALE > 0.5 && YARD_SCALE < 1)) return `the yard is not a little smaller: ${YARD_SCALE}`
+  const { toWorld, toYard, SPOTS } = yardKit
+  for (const spot of SPOTS) {
+    const w = toWorld(spot.x, spot.z)
+    const back = toYard(w.x, w.z)
+    if (Math.hypot(back.x - spot.x, back.z - spot.z) > 1e-9) return `${spot.key} does not come back from the ground`
+  }
+  const seen = new Map<string, string>()
+  for (const spot of SPOTS) {
+    const w = toWorld(spot.x, spot.z)
+    const key = `${w.x.toFixed(2)},${w.z.toFixed(2)}`
+    const other = seen.get(key)
+    if (other) return `${spot.key} stands on the same point as ${other}`
+    seen.set(key, spot.key)
+  }
+  // the street side is left clear: the yard's right edge stays left of it
+  const right = toWorld(16, 0).x
+  if (right > 7) return `the yard still fills the right side: its edge is at ${right.toFixed(2)}`
+  for (const place of YARD_PLACES) {
+    if (!SPOTS.some((s) => s.key === place.key)) return `${place.key} is offered and has no spot`
+  }
   return null
 })

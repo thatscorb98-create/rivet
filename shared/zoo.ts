@@ -109,6 +109,29 @@ export const SPOT_KEYS: SpotKey[] = SPOTS.map((s) => s.key)
 export const YARD = { w: 32, d: 24 }
 
 /**
+ * How the yard is set on the ground: a little smaller, moved to one side.
+ *
+ * Corbin asked for a small street beside the house. Every number in his file,
+ * in the mind and in the routes stays in the yard's own space, and this one
+ * transform puts that space on the ground: three quarters the size, shifted
+ * left, so the street has the other side of the page.
+ */
+export const YARD_SCALE = 0.78
+export const YARD_AT = { x: -6, z: 0 }
+
+/** A point in the yard, put on the ground where the page draws it. */
+export const toWorld = (x: number, z: number): { x: number; z: number } => ({
+  x: x * YARD_SCALE + YARD_AT.x,
+  z: z * YARD_SCALE + YARD_AT.z,
+})
+
+/** A point on the ground, read back into the yard's own space. */
+export const toYard = (x: number, z: number): { x: number; z: number } => ({
+  x: (x - YARD_AT.x) / YARD_SCALE,
+  z: (z - YARD_AT.z) / YARD_SCALE,
+})
+
+/**
  * The note that opens under a painting.
  *
  * The name in it is the whole name of the picture, the same words as its title:

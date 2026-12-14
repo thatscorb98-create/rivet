@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { YARD } from '../shared/zoo'
+import { YARD, YARD_AT } from '../shared/zoo'
 
 /**
  * The camera on a phone, with three modes.
@@ -27,9 +27,11 @@ export type Rig = {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
 
-/** The wide look: high, from the water side, so the whole yard and the roof fit. */
-const ISLAND_EYE = new THREE.Vector3(0, 25, 31)
-const ISLAND_AT = new THREE.Vector3(0, 0.4, -1.4)
+/** The wide look: high, from the water side, so the whole yard and the roof fit.
+ *  It is centred on where the yard really stands, so a smaller yard set to one
+ *  side is still the middle of the picture. */
+const ISLAND_EYE = new THREE.Vector3(YARD_AT.x, 25, 31)
+const ISLAND_AT = new THREE.Vector3(YARD_AT.x, 0.4, -1.4)
 
 const ROAM = { yaw: 0.5, pitch: 0.44, dist: 12.5 }
 const LOCK = { yaw: 0.02, pitch: 0.52, dist: 13 }

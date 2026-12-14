@@ -3,6 +3,21 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (the street, stage 1: the yard is a little smaller)
+
+- `shared/zoo.ts`: `YARD_SCALE` (0.78), `YARD_AT` (six units left), `toWorld` and
+  `toYard`. The yard, his body and every place he can name stay in one space; this
+  is the only change of scale and position, and it is read in one place.
+- `src/enclosure.ts`: the yard, his body, his act label and the things he built
+  are added to one group with that transform, so a smaller yard still draws him
+  where his file says he stands. The prop centres are read back into the yard's
+  own space for the way he faces, and the eye follows him on the ground.
+- `src/camera.ts`: the wide look is centred on where the yard stands now.
+- `check 147`: the yard is a little smaller, every place comes back from the
+  ground, no two places share a point, the street side is left clear, and every
+  place he is offered has a spot. 146 of 146 checks.
+- The right side of the page is open ground: no street is drawn yet.
+
 ## 2026-12-14 (the answer given when the line is taken is the only answer)
 
 - `chat: one answer per question` `scripts/mind/work.ts` and `scripts/mind/act.ts`:
