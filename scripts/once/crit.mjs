@@ -8,13 +8,41 @@ const KEY =
 const KIND = process.env.KIND || 'ship53'
 const MSG = 'model: a line drops the call in flight, and one picture at every size'
 
-const run = (cmd) => execSync(cmd, { stdio: 'inherit' })
+/** One line of the run, kept in the table so a failed ship can be read back. */
+const say = async (text) => {
+  try {
+    await fetch(SB + '/rest/v1/rivet_signals', {
+      method: 'POST',
+      headers: {
+        apikey: KEY,
+        Authorization: 'Bearer ' + KEY,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({ kind: KIND + '-log', target: 'crit', text: String(text).slice(0, 3000) }),
+    })
+  } catch {
+    // the log is a help, not the work
+  }
+}
+
+const run = (cmd) => {
+  console.log('$ ' + cmd)
+  try {
+    execSync(cmd, { stdio: 'inherit' })
+  } catch (err) {
+    const out = String(err.stdout ?? '') + String(err.stderr ?? '')
+    const tail = out.split('\n').filter(Boolean).slice(-12).join(' | ')
+    say('FAILED: ' + cmd + ' :: ' + tail).then(() => process.exit(1))
+    throw err
+  }
+}
 
 const res = await fetch(SB + '/rest/v1/rivet_signals?kind=eq.' + KIND + '&select=target,text', {
   headers: { apikey: KEY, Authorization: 'Bearer ' + KEY },
 })
 const rows = await res.json()
-console.log('rows ' + rows.length)
+await say('rows ' + rows.length)
 if (!rows.length) throw new Error('no rows to land')
 const patches = rows.map((row) => ({ target: row.target, patch: gunzipSync(Buffer.from(row.text, 'base64')).toString() }))
 
@@ -22,7 +50,7 @@ run('git fetch -q origin main')
 run('git reset --hard -q FETCH_HEAD')
 for (const p of patches) {
   writeFileSync('/tmp/p.patch', p.patch)
-  execSync('git apply --whitespace=nowarn /tmp/p.patch', { stdio: 'inherit' })
+  run('git apply --whitespace=nowarn /tmp/p.patch')
 }
 console.log('applied ' + patches.length + ' patches')
 
@@ -31,21 +59,23 @@ run('npx tsc --noEmit')
 run('npm test')
 run('npm run build')
 
-for (let n = 1; n <= 8; n++) {
+for (let n = 1; n <= 20; n++) {
   run('git fetch -q origin main')
   run('git reset --hard -q FETCH_HEAD')
   for (const p of patches) {
     writeFileSync('/tmp/p.patch', p.patch)
-    execSync('git apply --whitespace=nowarn /tmp/p.patch', { stdio: 'inherit' })
+    run('git apply --whitespace=nowarn /tmp/p.patch')
   }
   run('git add -A ' + patches.map((p) => p.target).join(' '))
   run('git -c user.name=rivet -c user.email=rivet@users.noreply.github.com commit -q -m ' + JSON.stringify(MSG))
   try {
-    run('git push -q origin HEAD:main')
+    execSync('git push -q origin HEAD:main', { stdio: 'inherit' })
     console.log('pushed on try ' + n)
+    await say('pushed on try ' + n)
     break
   } catch {
     console.log('raced with the mind, trying again')
+    await new Promise((r) => setTimeout(r, 1500))
   }
 }
 console.log('done')
