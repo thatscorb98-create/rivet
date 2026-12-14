@@ -322,3 +322,10 @@ check(138, 'the yard always offers a still act, even after a still day', () => {
   if (still.length < 2) return `only ${still.length} still act(s) on offer after a still day: ${can.map((o) => o.name).join(', ')}`
   return null
 })
+
+check(139, 'a goal comes from what he means to do, never from the line he says', () => {
+  const src = readFileSync('scripts/mind/loop.ts', 'utf8')
+  if (/goalTitleOf\(chosen\.next \|\| chosen\.say\)/.test(src)) return 'his own line is still stored as a goal'
+  if (!/goalTitleOf\(chosen\.next\)/.test(src)) return 'the goal is no longer read from his next'
+  return null
+})

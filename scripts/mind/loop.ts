@@ -900,7 +900,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // the intention: kept, moved on, or dropped for something else
     if (!intention || chosen.intention === 'change') {
       // a goal is only ever a real act: a move is not stored as one
-      const title = goalTitleOf(chosen.task?.title ?? '') || goalTitleOf(chosen.next || chosen.say)
+      // a goal comes from what he means to do next, never from the line he says:
+      // the yard's own long line ("wonder about one real thing near you, in") is
+      // not a goal, and storing it left a goal that could never be done
+      const title = goalTitleOf(chosen.task?.title ?? '') || goalTitleOf(chosen.next)
       if (title) {
         const took: Intention = { title, step: chosen.task?.step ?? 1, of: chosen.task?.of ?? 1, at: result.timestamp }
         intention = took

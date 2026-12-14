@@ -3,6 +3,12 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 14:40 UTC 14 Dec (a goal is never a line)
+
+A yard-picked act stored the yard's offer line as his next goal, and the next block
+could not do it. A goal now comes only from what he means to do next.
+138 of 138 checks.
+
 ## Since 14:25 UTC 14 Dec (the still acts always stay on the list)
 
 The first fix put the still acts in the block's fallback, but the yard's own offer

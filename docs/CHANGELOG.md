@@ -3,6 +3,15 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (a goal is never a line)
+
+- `mind: a goal is never the line he says` `scripts/mind/loop.ts`: a goal could be
+  read from the line he says, so a yard-picked wonder stored the yard's own long
+  offer line ("wonder about one real thing near you, in") as his next goal, and
+  that goal could never be done. A goal now comes from what he means to do next,
+  never from the words of the act.
+- `check 139`. 138 of 138 checks.
+
 ## 2026-12-14 (the still acts always stay on the list)
 
 - `mind: a still act always stays on the yard's list` `scripts/mind/manifest.ts`:
