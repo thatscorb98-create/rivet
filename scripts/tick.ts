@@ -79,6 +79,23 @@ const PUBLISH_EVERY_MS = Number(process.env.PUBLISH_EVERY_MS ?? 10_000)
  */
 let live: CreatureState | null = null
 let listening = false
+/**
+ * How many lines of the person's have arrived since the block last stopped for
+ * one. The critic, the verdict and the journal watch it, so a line of the
+ * person's ends them at once instead of after a minute of model calls.
+ */
+let personLine = 0
+
+/** Resolves the moment a line of the person's is waiting. Never waits long. */
+const lineWaiting = (): Promise<'line'> =>
+  new Promise((r) => {
+    const t = setInterval(() => {
+      if (personLine) {
+        clearInterval(t)
+        r('line')
+      }
+    }, 500)
+  })
 
 const read = (): CreatureState => JSON.parse(readFileSync(statePath, 'utf8')) as CreatureState
 const write = (state: CreatureState): void => {
@@ -333,6 +350,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       const said = applySignals(state, rows)
       for (const line of said) console.log(`  chat: ${line}`)
       if (said.length) {
+        personLine += 1
         checkpoint()
         // and the words reach the page at once, so a chat line is on the strip
         // in seconds even when the block goes on for another minute
@@ -379,6 +397,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       const said = applySignals(next, rows)
       for (const line of said) console.log(`the person is waiting: ${line}`)
     }
+    personLine = 0
     next.lastTick = new Date().toISOString()
     next.worker = null
     next.plan = { ...plan!, note: `${plan?.note ?? ''} You wrote to him, so the block stopped at the ${where}.` }
@@ -407,7 +426,14 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       writeFileSync(pngPath, png)
       console.log(`picture saved: public/made/png/${made.id}.png (${png.length} bytes)`)
       const subject = made.subject ?? state.intention?.title ?? 'the yard'
-      const seen = await critique(png, made.title, subject, soul.art.rules.map((r) => r.text))
+      const seen = await Promise.race([
+        critique(png, made.title, subject, soul.art.rules.map((r) => r.text)),
+        lineWaiting().then(() => null),
+      ])
+      if (!seen) {
+        console.log('the critic was cut short: a line of the person is waiting')
+        return await closeForPerson('critic')
+      }
       art = seen.note
       artError = seen.error
       soul.runs.tokensIn += seen.tokens.in
@@ -449,7 +475,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   // deep reflection goes to Ultra, and only when enough has happened: one block
   // in six, counted from the cycles that really ran
   const deep = (soul.runs.cycles + 1) % 6 === 0
-  const verdictCall = await askNvidia(prompt.system, prompt.user, deep ? 'big' : 'decision')
+  const verdictCall = await Promise.race([
+    askNvidia(prompt.system, prompt.user, deep ? 'big' : 'decision'),
+    lineWaiting().then(() => null),
+  ])
+  if (!verdictCall) return await closeForPerson('verdict')
   soul.runs.tokensIn += verdictCall.tokens?.in ?? 0
   soul.runs.tokensOut += verdictCall.tokens?.out ?? 0
   const judgement = parseJudgement(verdictCall.text)
@@ -470,7 +500,8 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   // ---- his journal, in prose, once per block -----------------------------
   if (workOf(next).length) return await closeForPerson('verdict')
   if (out.decisions >= 2) {
-    const prose = await journalWords(next, soul, results)
+    const prose = await Promise.race([journalWords(next, soul, results), lineWaiting().then(() => null)])
+    if (prose === null && personLine) return await closeForPerson('journal')
     type Entry = { at: string; day: number; block: string; text: string; source?: 'glm' | 'own' }
     const write = (text: string, source: 'glm' | 'own'): void => {
       const entry: Entry = { at: new Date().toISOString(), day: next.day, block: plan?.goal ?? 'a block', text, source }
@@ -685,6 +716,7 @@ function listenForPerson(): void {
         const said = applySignals(live!, rows)
         if (!said.length) return
         for (const line of said) console.log(`chat in seconds: ${line}`)
+        personLine += 1
         write(live!)
         void writeLive(live!)
         publishNow('chat: his line reached the page')
