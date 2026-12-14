@@ -5,8 +5,8 @@ import { gunzipSync } from 'node:zlib'
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'ship52'
-const MSG = 'docs: the measured seconds for a line that stops the act'
+const KIND = process.env.KIND || 'ship53'
+const MSG = 'model: a line drops the call in flight, and one picture at every size'
 
 const run = (cmd) => execSync(cmd, { stdio: 'inherit' })
 
@@ -31,7 +31,7 @@ run('npx tsc --noEmit')
 run('npm test')
 run('npm run build')
 
-for (let n = 1; n <= 20; n++) {
+for (let n = 1; n <= 8; n++) {
   run('git fetch -q origin main')
   run('git reset --hard -q FETCH_HEAD')
   for (const p of patches) {
@@ -46,7 +46,6 @@ for (let n = 1; n <= 20; n++) {
     break
   } catch {
     console.log('raced with the mind, trying again')
-    await new Promise((r) => setTimeout(r, 1500))
   }
 }
 console.log('done')
