@@ -20,6 +20,7 @@ import {
   WOOD2,
 } from './make'
 import { makeProps } from './props'
+import { makeStreet, makeStudio } from './street'
 import { STATUE_STAGES, statueParts } from '../shared/statue'
 import type { YardChange } from '../shared/changes'
 
@@ -599,6 +600,14 @@ export function buildYard(): Yard {
 
   // ---- the four spots ----------------------------------------------------
 
+  // the street stands on the open ground to the right: its paving, and the art
+  // studio, a real place he can walk into and paint in
+  group.add(makeStreet())
+  const studio = makeStudio()
+  const studioSpot = spotOf('studio')
+  studio.group.position.set(studioSpot.x, 0, studioSpot.z)
+  group.add(studio.group)
+
   const props = makeProps()
   for (const [key, prop] of Object.entries(props)) {
     const spot = spotOf(key)
@@ -838,7 +847,12 @@ export function buildYard(): Yard {
   return {
     group,
     props,
-    setPicture: (m?: Made) => props.easel.setPicture?.(m),
+    setPicture: (m?: Made) => {
+      props.easel.setPicture?.(m)
+      // the canvas in the studio shows the same picture, so a painting made
+      // there is on the wall he painted it in
+      studio.setPicture?.(m)
+    },
     setThought: (m?: Made) => props.board.setThought?.(m),
     setHour,
     setStatue,

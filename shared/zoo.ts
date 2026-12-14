@@ -59,6 +59,7 @@ export type SpotKey =
   | 'path'
   | 'stones'
   | 'sandbox'
+  | 'studio'
 
 /** A spot in the yard. His feet go here, and he faces this way when he stops. */
 export type Spot = {
@@ -97,6 +98,9 @@ export const SPOTS: Spot[] = [
   { key: 'path', label: 'the flat stone path', x: 0, z: 1.2, face: 0.1 },
   { key: 'stones', label: 'the loose stones', x: 5.6, z: -1.4, face: 2.2 },
   { key: 'sandbox', label: 'the sandbox', x: 13.6, z: 9.4, face: -2.2 },
+  // the street: three fronts on open ground to the right of the yard. He stands
+  // inside the studio, in front of the canvas, and the door is behind him.
+  { key: 'studio', label: 'the art studio', x: 21.4, z: 0, face: -1.5708 },
 ]
 
 export const SPOT_KEYS: SpotKey[] = SPOTS.map((s) => s.key)

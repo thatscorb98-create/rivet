@@ -14,7 +14,7 @@ import type { Made } from '../../shared/zoo'
  * This list is the one `manifest.ts` offers, kept here as a plain guard: a key
  * that is not in it was written by a world that no longer exists.
  */
-const YARD_PLACES = ['easel', 'desk', 'board', 'seat', 'house', 'middle']
+const YARD_PLACES = ['easel', 'desk', 'board', 'seat', 'house', 'middle', 'studio']
 
 /** The two fields the tally keeps on his file. Older files have neither. */
 type Tallied = CreatureState & { actions?: number; actionsAt?: string }

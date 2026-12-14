@@ -910,7 +910,7 @@ export function perform(args: ActArgs): ActionResult {
   }
 
   if (name === 'paint') {
-    if (place !== 'easel') return no('The canvas is on the easel, and you are not at it.')
+    if (place !== 'easel' && place !== 'studio') return no('The canvas is up on the easel, and you are not at it.')
     // a paint always names a real subject, and the record says the one that was
     // really drawn: an empty subject used to draw a pond and be filed as nothing
     const asked = (params.subject ?? '').toLowerCase()
@@ -967,7 +967,9 @@ export function perform(args: ActArgs): ActionResult {
       ...(order ? { followed: { rule: order.rule, because: order.because, before: was, after } } : {}),
     })
     state.picture = id
-    state.activity = `painting ${subject} at the easel`
+    // where he really painted: the easel in the yard, or the canvas in the studio
+    const where = place === 'studio' ? ' in the art studio' : ''
+    state.activity = place === 'studio' ? `painting ${subject} in the art studio` : `painting ${subject} at the easel`
     state.lastAction = 'easel'
     const colours = new Set(drawing.shapes.map((s) => s.color))
     drift(state, { making: -0.14, curiosity: -0.03, quiet: 0.01 }, -0.012)
@@ -976,7 +978,7 @@ export function perform(args: ActArgs): ActionResult {
     // a duck is a duck, named first, before any count of shapes or colours
     const drew = SUBJECT_NOTES[subject as SubjectKey] ?? subject
     return ok(
-      `You painted ${words}. It is ${drew}. ${drawing.shapes.length} shapes in ${colours.size} colours, on the canvas.`,
+      `You painted ${words}${where}. It is ${drew}. ${drawing.shapes.length} shapes in ${colours.size} colours, on the canvas.`,
       {
         painting: title,
         subject,

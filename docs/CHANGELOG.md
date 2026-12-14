@@ -3,6 +3,29 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (the street: the art studio)
+
+- `shared/zoo.ts`: a street place, `studio`, named "the art studio", on open
+  ground to the right of the yard (x 21.4), facing back toward it.
+- `scripts/mind/manifest.ts`: its line for the prompt, the acts it holds (paint,
+  examine, turn, tidy), paint and examine on offer there, and "studio" read back
+  from his own words.
+- `scripts/mind/rhythm.ts`: the studio is a work place, and a visit there ends in
+  a painting.
+- `scripts/mind/act.ts`: painting works at the canvas in the studio, and the act
+  says where it happened.
+- `scripts/mind/tidy.ts`: the tidy pass keeps the new place.
+- `src/street.ts` (new): the paving and the studio front in the house's own
+  materials and light. A stone front, a tin roof, one window, one open door, and
+  a canvas on an easel inside; it shows the newest painting.
+- `src/yard.ts`: the street and the studio stand in the yard group, so stage 1's
+  transform puts them on the ground beside the house.
+- `src/paths.ts`: his feet can walk past the old edge of the yard, onto the street.
+- `src/camera.ts`: the wide look holds the yard and the street together.
+- `check 148`: the studio is on the map and in his offers, a walk there reads "the
+  art studio", and a painting made there really happens. 147 of 147 checks.
+- The journaling place and the bench are not built yet.
+
 ## 2026-12-14 (the eye opens on the yard where it stands now)
 
 - `src/camera.ts`: the free look opened on the old middle of the yard, so after the

@@ -55,6 +55,7 @@ const PLACE_LINES: Record<string, string> = {
   path: 'flat flags worn from the door to the seat',
   stones: 'three grey stones, one split by the cold',
   sandbox: 'a wooden frame full of sand, past the old edge of the yard',
+  studio: 'a small studio front on the street, a canvas up inside it',
 }
 
 export const YARD_PLACES: YardPlace[] = SPOTS.map((spot) => ({
@@ -335,7 +336,7 @@ export function offersOf(view: WorldView): Offers {
   })()
   // what each place is good for, so a walk names the act that is really there
   const actsAtPlace = (key: string): string[] => {
-    if (key === 'easel') return ['paint', 'examine', 'turn', 'tidy']
+    if (key === 'easel' || key === 'studio') return ['paint', 'examine', 'turn', 'tidy']
     if (key === 'desk') return ['write', 'page', 'readback', 'strike', 'insert']
     if (key === 'board') return ['pin', 'readboard', 'unpin']
     if (key === 'house') return ['pots', 'water', 'prune', 'potmove', 'roost']
@@ -377,7 +378,7 @@ export function offersOf(view: WorldView): Offers {
         : 'nowhere out there has a reason to go to it. Stand where you are, or think',
     })
 
-  if (at('easel')) {
+  if (at('easel') || at('studio')) {
     if (lastThing('paint'))
       cannot.push({ name: 'paint', why: 'you painted just now. One picture at a time, and never twice running' })
     else if (within(20, f.lastPaintAt))
@@ -409,7 +410,7 @@ export function offersOf(view: WorldView): Offers {
         needsParam: false,
       })
   } else {
-    cannot.push({ name: 'paint', why: `you are not at the easel, you are at ${yardPlaceOf(f.place).name}` })
+    cannot.push({ name: 'paint', why: `you are not at a canvas, you are at ${yardPlaceOf(f.place).name}` })
     cannot.push({ name: 'examine', why: 'the picture is on the easel' })
   }
 
@@ -915,6 +916,7 @@ export function placeNamed(name: string): YardPlaceKey | null {
     .sort((a, b) => b.name.length - a.name.length)
     .find((p) => bare.includes(p.name.toLowerCase().replace(/^the /, '')))
   if (words) return words.key
+  if (/studio/.test(bare)) return 'studio'
   if (/easel|canvas|crayon/.test(bare)) return 'easel'
   if (/desk|paper|pencil|write/.test(bare)) return 'desk'
   if (/board|pin|notice/.test(bare)) return 'board'

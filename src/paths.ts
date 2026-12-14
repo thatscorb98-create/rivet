@@ -19,9 +19,14 @@ const PAD = 0.55
 
 const CELL = 0.5
 
+/** How far right the walkable ground goes: the yard, then the street. */
+const STREET_X1 = 26
+
 const LIMIT = {
   x0: -YARD.w / 2 + 1.0,
-  x1: YARD.w / 2 - 1.0,
+  // the street stands on open ground to the right of the yard, so his feet can
+  // go past the old edge and along it
+  x1: STREET_X1,
   z0: -YARD.d / 2 + 1.0,
   z1: YARD.d / 2 - 1.0,
 }

@@ -27,11 +27,12 @@ export type Rig = {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
 
-/** The wide look: high, from the water side, so the whole yard and the roof fit.
- *  It is centred on where the yard really stands, so a smaller yard set to one
- *  side is still the middle of the picture. */
-const ISLAND_EYE = new THREE.Vector3(YARD_AT.x, 25, 31)
-const ISLAND_AT = new THREE.Vector3(YARD_AT.x, 0.4, -1.4)
+/** The wide look: high, from the water side, so the yard, its roof and the street
+ *  beside it all fit. It is centred between the yard and the street, so one look
+ *  holds the whole place he can walk. */
+const MID = toWorld(6, 0)
+const ISLAND_EYE = new THREE.Vector3(MID.x, 29, 37)
+const ISLAND_AT = new THREE.Vector3(MID.x, 0.4, -1.4)
 
 const ROAM = { yaw: 0.5, pitch: 0.44, dist: 12.5 }
 const LOCK = { yaw: 0.02, pitch: 0.52, dist: 13 }

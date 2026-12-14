@@ -27,7 +27,9 @@ import { sameThing } from './mind/act'
 import { freshLine } from './mind/act'
 import { thoughtLine } from '../shared/answers'
 import { lineReply } from './mind/work'
-import { YARD_PLACES } from './mind/manifest'
+import { YARD_PLACES, placeNamed } from './mind/manifest'
+import { isWorkPlace, workAt } from './mind/rhythm'
+import { spotOf } from '../shared/zoo'
 import * as yardKit from '../shared/zoo'
 import { YARD_SCALE } from '../shared/zoo'
 import type { DecisionRecord } from '../shared/types'
@@ -461,5 +463,50 @@ check(147, 'the yard is a little smaller and every place still has one real poin
   for (const place of YARD_PLACES) {
     if (!SPOTS.some((s) => s.key === place.key)) return `${place.key} is offered and has no spot`
   }
+  return null
+})
+
+/*
+ * Check 148: the street. The art studio is a real place.
+ *
+ * Corbin's words: "a small street with his house and yard kept but a little
+ * smaller", and on the street "an art studio". So the studio stands on the map,
+ * his own offers and his file; a walk there ends with the place read as the art
+ * studio, and a painting made there really happens.
+ */
+check(148, 'the art studio is a real place, a walk ends there, and a painting works there', () => {
+  const place = YARD_PLACES.find((p) => p.key === 'studio')
+  if (!place) return 'the art studio is not in his places at all'
+  if (place.name !== 'the art studio') return `the place is called "${place.name}"`
+  if (!(place.spot.x > 16)) return `the studio stands inside the yard, at x ${place.spot.x}`
+  if (placeNamed('the art studio') !== 'studio') return 'his own words for the place do not read back as it'
+  if (placeNamed('studio') !== 'studio') return 'the word "studio" does not name the place'
+  if (!workAt('studio').includes('paint')) return 'a visit to the studio is not a visit to paint'
+  if (!isWorkPlace('studio')) return 'the studio is not counted as a place where work is done'
+
+  const soul = defaultSoul()
+  const s = blank()
+  s.place = 'middle'
+  s.hour = 10
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  const walked = perform({ state: s, soul, action: 'walk', params: { to: 'studio' }, now: new Date(), madeDir: made, secs: 25 })
+  if (!walked.success) return `the walk to the studio failed: ${walked.message}`
+  if (s.place !== 'studio') return `he walked there and his place reads ${s.place}`
+  const named = spotOf(s.place as string)
+  if (named.label !== 'the art studio') return `the page would name it "${named.label}"`
+
+  const painted = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: 'pond', title: 'a pond at noon' },
+    now: new Date(),
+    madeDir: made,
+    secs: 60,
+  })
+  if (!painted.success) return `painting in the studio failed: ${painted.message}`
+  const madeList = (s as unknown as { made?: { kind: string }[] }).made ?? []
+  if (!madeList.some((m) => m.kind === 'painting')) return 'the painting is not in what he made'
+  if (!/studio/i.test(painted.message)) return `the painting does not say it was made in the studio: ${painted.message.slice(0, 120)}`
   return null
 })
