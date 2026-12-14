@@ -29,6 +29,8 @@ import {
 } from '../../shared/changes'
 import { addRequest, answerRequest, smallRequest, waitingRequest } from '../../shared/requests'
 import { isActLabel, shortLine } from '../../shared/words'
+import { cannotLineFor, questionAnswer, talkAnswer } from '../../shared/answers'
+import { kindOf } from '../../shared/lines'
 import { spotOf, type Made, type SpotKey } from '../../shared/zoo'
 import { thingNamed as thingInYard } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
@@ -394,6 +396,26 @@ export function plainNotes<T extends { text?: string }>(lines: T[]): T[] {
 export const plainLastLine = (text: string): string => (isActLabel(text) ? '' : text)
 
 /** "Yes, please." alone says nothing: it is not an answer on its own. */
+/**
+ * One line, never the same sentence twice in a row.
+ *
+ * Corbin got "on my way to the middle" twice running. When the last thing he said
+ * is the same sentence again, a second true sentence about where he is goes with
+ * it, so the chat never reads as a stuck tape.
+ */
+export function freshLine(state: CreatureState, text: string): string {
+  const line = (text ?? '').replace(/\s+/g, ' ').trim()
+  if (!line) return ''
+  const chat = (state as unknown as { chat?: { from?: string; text?: string }[] }).chat ?? []
+  const last = [...chat].reverse().find((c) => c.from === 'him')?.text ?? ''
+  if (!last) return line
+  const norm = (t: string): string => t.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+  if (norm(last) !== norm(line) && !closeTo(line, [last], 2) && !sameThing(line, last)) return line
+  const here = spotOf(state.place).label
+  const second = `I am still at ${here}.`
+  return sameThing(line, second) ? '' : `${line} ${second}`
+}
+
 export const isBareAgreement = (text: string): boolean =>
   /^(yes|yeah|yep|sure|okay|ok|alright|of course)[\s,.!]*(please)?[\s,.!]*$/i.test((text ?? '').trim())
 
@@ -428,10 +450,17 @@ export function ownWordsOf(message: string): string {
 
 /** True when two lines are about the same thing: most of their long words match. */
 export function sameThing(a: string, b: string): boolean {
+  // "You stood at the easel and did nothing at all for a while" and "I stood at
+  // the easel and did nothing at all for a while" are the same sentence: Corbin
+  // saw the act and the thought printed one under the other, and the check missed
+  // it because the pronoun and the full stop differed. So the pronouns are read as
+  // one word here, and the punctuation is dropped.
   const words = (t: string): Set<string> =>
     new Set(
       t
         .toLowerCase()
+        .replace(/\b(you|your|yours|yourself)\b/g, 'i')
+        .replace(/\b(my|mine|myself)\b/g, 'i')
         .replace(/[^a-z ]/g, ' ')
         .split(/\s+/)
         .filter((w) => w.length > 3),
@@ -692,10 +721,21 @@ export function perform(args: ActArgs): ActionResult {
         }
       }
 
-      // "Yes, please." on its own says nothing: the act's own words are the line
-      if (intent.reply && !isBareAgreement(intent.reply)) {
-        sayInChat(intent.reply)
-        done.push(`You answered him in your own words: "${intent.reply}"`)
+      // The kind of line decides where his words come from. A question or a remark
+      // is answered from his real state, never from the model's reading of it: a
+      // reading can be a line about walking, and Corbin got "on my way to the
+      // middle" for a question about the tree. A command gets no line here at
+      // all: its line is the act's own words, said once the act has really run.
+      const lineKind = kindOf(ask.text)
+      const answerLine =
+        lineKind === 'question'
+          ? questionAnswer(ask.text, state)
+          : lineKind === 'talk'
+            ? talkAnswer(ask.text, state)
+            : ''
+      if (answerLine) {
+        sayInChat(freshLine(state, answerLine))
+        done.push(`You answered him in your own words: "${answerLine}"`)
       }
 
       // One real step of the line. A line that names two places has two steps,
@@ -785,11 +825,12 @@ export function perform(args: ActArgs): ActionResult {
         }
       }
 
-      // every line of the person's gets a line back. When the act itself carries
-      // no words, the act says them: "I walked to the pond", in one plain line
-      if (!intent.reply || isBareAgreement(intent.reply)) {
+      // every line of the person's gets a line back. A command's line is what he
+      // really did, in his own words, and it is said after the act ran: never a
+      // promise before it, and never a line when nothing ran.
+      if (lineKind === 'command' || lineKind === 'mixed') {
         const first = done.find((d) => d && !d.startsWith('You answered him'))
-        if (first) sayInChat(ownWordsOf(first))
+        if (first && real) sayInChat(freshLine(state, ownWordsOf(first)))
       }
       const did = done.join(' ').replace(/\s+/g, ' ').trim()
       if (real) {
@@ -807,7 +848,9 @@ export function perform(args: ActArgs): ActionResult {
     const read = readWork(ask.text)
     if (!read) {
       close('couldnot', '')
-      ask.said = said || 'There is nothing in the yard that does that.'
+      // Corbin wrote "Walk to the furthest corner" and got "I heard you." A line the
+      // yard cannot do says what it could not find and names the real places.
+      ask.said = said || cannotLineFor(ask.text, state)
       sayChat(ask.said)
       state.activity = 'telling him the yard cannot do that'
       return ok(

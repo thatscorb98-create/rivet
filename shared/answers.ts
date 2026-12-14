@@ -176,3 +176,39 @@ export const builtNames = (state: CreatureState): string[] =>
     .filter((w) => w.status === 'built')
     .map((w) => buildOf(w.build)?.name ?? '')
     .filter(Boolean)
+
+/**
+ * One real thought, from his own state, when no model wrote one.
+ *
+ * Corbin saw a card where the thought was only the act again, with "You" turned
+ * into "I": ACTION "You stood at the easel and did nothing at all for a while",
+ * THOUGHT "I stood at the easel and did nothing at all for a while". A thought is
+ * about a real thing, so it comes from the thing he keeps wondering about, or the
+ * thing beside him, or the mood he is really in. Never from the act.
+ */
+export function thoughtLine(state: CreatureState): string {
+  const host = state as unknown as { wonders?: { what?: string }[] }
+  const wonder = [...(host.wonders ?? [])].reverse().find((w) => (w.what ?? '').trim())
+  if (wonder?.what) return `The ${String(wonder.what).replace(/^the /i, '')} is still on my mind.`
+  const near = nearThing(state)
+  if (near) return `${cap(near.name.replace(/^the /i, 'The '))}: ${near.note}.`
+  const mood = (state as unknown as { moodHold?: { line?: string } }).moodHold?.line?.trim()
+  if (mood) return mood
+  return ''
+}
+
+/**
+ * The plain reason a command cannot be done, in his voice.
+ *
+ * Corbin wrote "Walk to the furthest corner" and got "I heard you." and no act. A
+ * line the yard cannot do says so, says what it could not find, and names the real
+ * places it does know.
+ */
+export function cannotLineFor(text: string, state: CreatureState): string {
+  const line = String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)
+  const places = SPOTS.filter((s) => s.key !== 'middle')
+    .slice(0, 5)
+    .map((s) => s.label.replace(/^the /, 'the '))
+  const here = spotOf(state.place).label
+  return `I cannot find "${line}" in my yard, so I did not go. I am at ${here}, and I know ${places.slice(0, 3).join(', ')} and ${places[3] ?? 'the pond'}.`
+}

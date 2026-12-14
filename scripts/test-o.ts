@@ -63,11 +63,14 @@ check(116, 'a command is done at once and answered in one short line', () => {
   if (!read) return 'the command was not read at all'
   if (read.act !== 'water') return `the command was read as ${read.act}`
   if ((read.steps ?? []).length !== 1) return `${(read.steps ?? []).length} steps in one command`
+  // no promise line for a command: the act's own words are its line
   const reply = lineReply('go water your plant', s)
-  if (reply.length > 90) return `the reply is ${reply.length} characters`
-  if (!/way|watering|water/i.test(reply)) return `the reply does not say what he is doing: "${reply}"`
+  if (reply) return `the command got a promise line: "${reply}"`
   const r = obey(s, 'go water your plant')
   if (!r.ok) return `the command was not done: ${r.message}`
+  const said = ((s as unknown as { chat?: { from: string; text: string }[] }).chat ?? []).filter((c) => c.from === 'him')
+  if (!said.length) return 'the command left no line in the chat'
+  if (!/water/i.test(said[said.length - 1].text)) return `his line is not what he did: "${said[said.length - 1].text}"`
   const pot = ((s as unknown as { wishes?: { pot?: { waterings?: number } }[] }).wishes ?? []).map((w) => w.pot).find(Boolean)
   if (!pot) return 'there is no pot in his state'
   if ((pot.waterings ?? 0) < 2) return `the pot was watered ${pot.waterings ?? 0} times`
@@ -169,7 +172,7 @@ check(120, 'a wrong kind cannot slip through, and a mixed line never does two ac
 })
 
 check(121, 'every reply stays short and in his own voice', () => {
-  const lines = ['good morning', 'what are you doing', 'how do you feel', 'you did well today', 'what is in your yard', 'go water your plant', 'morning, can you water the bean too?']
+  const lines = ['good morning', 'what are you doing', 'how do you feel', 'you did well today', 'what is in your yard', 'morning, can you water the bean too?']
   const s = ready('good morning')
   s.place = 'pond'
   s.activity = 'watching the reeds'

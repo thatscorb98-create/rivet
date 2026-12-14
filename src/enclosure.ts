@@ -250,25 +250,24 @@ export async function startEnclosure(): Promise<void> {
   let state: Live | null = null
 
   /**
-   * What he does when the block in his file has run out.
+   * Where he really is while no block of his is running.
    *
-   * He does not stand at the last prop until the next block arrives. He keeps
-   * living in the yard: a slow walk round real places, a stand and a look at
-   * each, then on to the next. It is read from the clock alone, so nothing is
-   * written to his file and two viewers see the same thing.
+   * This used to walk him round an invented route (seat, pond, tree, path...), so
+   * the page could say "Rivet is at the seat by the water" while his file had him
+   * on the stone path, and the robot stood somewhere else again. Now the words and
+   * the body read the same place: the one his file really holds.
    */
-  const IDLE_ROUTE = ['seat', 'pond', 'tree', 'path', 'reeds', 'garden', 'fence', 'pondtree'] as const
-  const IDLE_SECS = 50
-  const idleNow = (now: number) => {
-    const k = Math.floor(now / (IDLE_SECS * 1000))
-    const key = IDLE_ROUTE[((k % IDLE_ROUTE.length) + IDLE_ROUTE.length) % IDLE_ROUTE.length]
-    return { act: undefined, spot: spotOf(key), started: k * IDLE_SECS * 1000, index: 1_000_000 + k }
-  }
+  const restNow = () => ({
+    act: undefined,
+    spot: spotOf((state?.place ?? 'middle') as Parameters<typeof spotOf>[0]),
+    started: 0,
+    index: -2,
+  })
 
   const actNow = (now: number) => {
     const plan = state?.plan
     const acts = plan?.acts ?? []
-    if (!plan || !acts.length) return idleNow(now)
+    if (!plan || !acts.length) return restNow()
     const t0 = Date.parse(plan.startedAt) || now
     let at = t0
     for (let i = 0; i < acts.length; i++) {
@@ -276,8 +275,9 @@ export async function startEnclosure(): Promise<void> {
       if (now < end) return { act: acts[i], spot: spotOf(acts[i].at), started: at, index: i }
       at = end
     }
-    // the block is over and the next one has not come: he goes on with his day
-    return idleNow(now)
+    // the block is over and the next one has not come: he stays where his file
+    // says he is, and the strip says the same place
+    return restNow()
   }
 
   const set = (id: string, text: string) => {

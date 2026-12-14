@@ -3,6 +3,14 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 15:45 UTC 14 Dec (his own answer, a real thought, his real place)
+
+A question was answered with the model's reading of the line, so "why do you keep
+staring at the tree" became "on my way to the middle". A question and a remark now
+come from his real state, a command's line is what he really did once it ran, a
+command he cannot do says why, a thought is never the act said again, and the page
+draws him at the place his file says. 143 of 143 checks.
+
 ## Since 15:05 UTC 14 Dec (the block accepts the still act)
 
 The yard kept two still acts, and the block's own repeat rules took them out again:

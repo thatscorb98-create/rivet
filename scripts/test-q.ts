@@ -23,6 +23,10 @@ import { feelingLean, applyEffect } from '../shared/feelings'
 import { repeatedWonder, thoughtful } from './mind/pondering'
 import { goalTitleOf, runBlock } from './mind/loop'
 import { goalIsReal } from './mind/rhythm'
+import { sameThing } from './mind/act'
+import { freshLine } from './mind/act'
+import { thoughtLine } from '../shared/answers'
+import { lineReply } from './mind/work'
 import type { DecisionRecord } from '../shared/types'
 import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
@@ -335,5 +339,76 @@ check(140, 'the block never answers "the yard does not offer it" for a still act
   if (bad.length) return `the block refused its own pick: ${bad[0].text}`
   const filler = events.filter((e) => /so the block is not nothing/.test(e.text ?? ''))
   if (filler.length && (still.state.plan?.acts ?? []).length < 2) return 'a block still closed on one fallback act'
+  return null
+})
+
+/**
+ * Check 141: a question is answered about a real thing, never with a movement
+ *            line, and the same sentence is never said twice in a row.
+ * Check 142: a command's line is what he really did, and a command the yard
+ *            cannot read says so plainly and names a real place.
+ * Check 143: a thought that only says the act again is refused, and a real
+ *            thought comes from his state.
+ * Check 144: the page draws him where his file says he is, and the strip reads
+ *            the same place.
+ */
+const chatState = (): CreatureState => {
+  const s = blank()
+  s.place = 'path'
+  s.activity = 'standing and thinking'
+  s.feelings = { fullness: 0.6, energy: 0.4, wonder: 0.7, joy: 0.5, calm: 0.6 }
+  ;(s as unknown as { wonders?: { at: string; what: string }[] }).wonders = [
+    { at: at.toISOString(), what: 'the big tree' },
+  ]
+  ;(s as unknown as { chat?: { at: string; from: string; text: string }[] }).chat = []
+  return s
+}
+
+check(141, 'a question is answered about a real thing, and never twice the same way', () => {
+  const s = chatState()
+  const one = lineReply('why do you keep staring at the tree', s)
+  if (!one) return 'the question got no answer'
+  if (/on my way|on it|starting|heard you/i.test(one)) return `the answer is not an answer: "${one}"`
+  if (!/path|stone|tree|light|morning|day|yard|reeds|pond/i.test(one)) return `the answer names no real thing: "${one}"`
+  const line1 = freshLine(s, one)
+  ;(s as unknown as { chat?: { at: string; from: string; text: string }[] }).chat = [{ at: at.toISOString(), from: 'him', text: line1 }]
+  const line2 = freshLine(s, one)
+  if (line2 === line1) return `the same sentence was said twice: "${line2}"`
+  if (line2 && !line2.startsWith(one)) return `the second line lost the answer: "${line2}"`
+  return null
+})
+
+check(142, 'a command says what he did, and says plainly when it cannot', () => {
+  const s = chatState()
+  if (lineReply('walk to the furthest corner', s) && !/cannot find/i.test(lineReply('walk to the furthest corner', s)))
+    return `a command he cannot do still promises: "${lineReply('walk to the furthest corner', s)}"`
+  const cannot = lineReply('walk to the furthest corner', s)
+  if (!/cannot find/i.test(cannot)) return `the unreadable command got no plain reason: "${cannot}"`
+  if (!/the stone path|the fence|the pond|the house|the seat/i.test(cannot)) return `the reason names no real place: "${cannot}"`
+  if (lineReply('go water your plant', s) !== '') return 'a command still gets a promise line'
+  return null
+})
+
+check(143, 'a thought is never the act said again', () => {
+  const act = 'You stood at the easel and did nothing at all for a while.'
+  const thought = 'I stood at the easel and did nothing at all for a while'
+  if (!sameThing(act, thought)) return 'the You/I restatement was not seen as the same sentence'
+  if (sameThing('the reeds stand higher than the fence rail', 'the pond is still water with the sky in it'))
+    return 'two different thoughts were called the same'
+  const s = chatState()
+  ;(s as unknown as { wonders?: { at: string; what: string }[] }).wonders = [{ at: at.toISOString(), what: 'the stack of boards' }]
+  const real = thoughtLine(s)
+  if (!real) return 'no real thought came from his state'
+  if (sameThing(real, 'You wondered about the stack of boards: four boards, squared up by hand.'))
+    return `the real thought is the act again: "${real}"`
+  return null
+})
+
+check(144, 'the page draws him where his file says he is, and the strip says the same', () => {
+  const src = readFileSync('src/enclosure.ts', 'utf8')
+  if (/IDLE_ROUTE|idleNow/.test(src)) return 'the page still walks him round an invented route'
+  if (!/state\?\.place/.test(src)) return 'the page no longer reads his real place'
+  if (!/set\('where', now\.spot\.label\)/.test(src)) return 'the strip no longer reads the place the body reads'
+  if (!/set\('line', stripLineOf\(now\.spot\.label/.test(src)) return 'the strip line no longer reads the same place'
   return null
 })

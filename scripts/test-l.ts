@@ -16,6 +16,7 @@
  * The rule in each case is read from his own record, never guessed at.
  */
 
+import { questionAnswer, talkAnswer } from '../shared/answers'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { blank, check, root } from './testkit'
@@ -177,7 +178,12 @@ export async function run(): Promise<void> {
       if (s.place !== before) return `an answer moved him from ${before} to ${s.place}`
       const chat = ((s as unknown as { chat?: { from: string; text: string }[] }).chat ?? []).filter((c) => c.from === 'him')
       if (chat.length !== 1) return `${chat.length} lines were said back, not one`
-      if (chat[0].text !== intent.reply) return `he said "${chat[0].text}", not his own answer`
+      // the model's own "reply" is never his answer to a question or a remark:
+      // the answer is built from his real state, so a reading like "on my way to
+      // the middle" cannot reach the chat
+      const real = questionAnswer('what do you think of the pond', s)
+      const warm = talkAnswer('what do you think of the pond', s)
+      if (chat[0].text !== real && chat[0].text !== warm) return `he said "${chat[0].text}", not his own answer`
       if (!r.message.includes('no act')) return `the act does not say it held no act: ${r.message.slice(0, 120)}`
     }
     return null

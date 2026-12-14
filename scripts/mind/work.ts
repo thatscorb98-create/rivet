@@ -3,7 +3,7 @@ import { SPOTS, spotOf, type SpotKey } from '../../shared/zoo'
 import { SUBJECT_KEYS } from '../../shared/subjects'
 import { localIntent } from './intent'
 import { kindOf } from '../../shared/lines'
-import { greetingAnswer, questionAnswer, talkAnswer } from '../../shared/answers'
+import { cannotLineFor, greetingAnswer, questionAnswer, talkAnswer } from '../../shared/answers'
 
 /**
  * The person's words turned into work.
@@ -148,6 +148,11 @@ export function readWork(text: string): Work | null {
 
   if (place) return { action: 'walk', params: { to: place }, what: `walking to ${labelOf(place)}` }
 
+  // a walk that names a place this yard does not have is not a walk to the middle.
+  // Corbin wrote "Walk to the furthest corner" and was told "on my way to the
+  // middle": the words name no real place, so the request says so instead.
+  if (/\b(to the|towards? the|to a|corner|far end|further|furthest|farthest|beach|hill|gate|roof|road)\b/.test(t))
+    return null
   if (/\bwalk\b|\bgo\b|\bmove\b|\bwander\b|\bstretch\b/.test(t))
     return { action: 'walk', params: { to: 'middle' }, what: 'walking out into the yard' }
 
@@ -204,26 +209,20 @@ export const newestWork = (state: CreatureState): Ask | null => workOf(state).at
 export function lineReply(text: string, state?: CreatureState): string {
   // The kind is decided from the words, with no model call. A question is
   // answered from his real state, talk gets a short warm line, and a mixed line
-  // is answered for both halves in one reply.
+  // is answered for its greeting half in one short sentence.
   const kind = kindOf(text)
   if (kind === 'question') return state ? questionAnswer(text, state) : seenReply(text)
   if (kind === 'talk') return state ? talkAnswer(text, state) : seenReply(text)
-  const w = readWork(text)
-  if (!w) return kind === 'mixed' && state ? `${greetingAnswer(text, state)} I read it.` : 'I read it.'
-  // The command line keeps the plain lower-case words he has always used for a
-  // command, and a mixed line's own sentence comes first, in its own case.
-  const go =
-    w.action === 'paint'
-      ? `on my way to the easel to paint ${w.what.replace(/^a picture of /, '')}`
-      : w.action === 'lap'
-        ? 'starting the lap now'
-        : w.action === 'pots'
-          ? 'on my way to the pots'
-          : w.place
-            ? `on my way to ${labelOf(w.place)}`
-            : 'on my way'
-  if (kind === 'mixed' && state) return `${greetingAnswer(text, state)} ${go.charAt(0).toUpperCase()}${go.slice(1)}.`
-  return go
+  // A command gets NO line here. Corbin saw "on my way to the middle" twice for a
+  // question, and a promise line for a command that then did nothing. The line a
+  // command gets is the act's own words, said once the act has really run.
+  if (kind === 'command') {
+    const w = readWork(text)
+    if (!w) return state ? cannotLineFor(text, state) : 'I cannot find that in my yard, so I did not go.'
+    return ''
+  }
+  if (kind === 'mixed') return state ? greetingAnswer(text, state) : seenReply(text)
+  return seenReply(text)
 }
 
 /** A plain line about a real thing, when there is no state to answer from. */
@@ -260,7 +259,10 @@ export function takeLines(state: CreatureState, at: string): { taken: Ask | null
   if (!newest.takenAt) {
     newest.takenAt = at
     taken = newest
-    chat.push({ at, from: 'him', text: lineReply(newest.text, state) })
+    const reply = lineReply(newest.text, state)
+    // a command says nothing here: the act's own words are its line, and they come
+    // when the act has really run
+    if (reply) chat.push({ at, from: 'him', text: reply })
   }
   return { taken, chat }
 }

@@ -15,6 +15,7 @@ import { redact } from '../../shared/redact'
 import { offersOf, shortTitle, yardPlaceOf, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
 import { fixIntent, localIntent, parseIntent } from './intent'
 import { moodOf } from '../../shared/mood'
+import { thoughtLine } from '../../shared/answers'
 import { noticeOf } from './notice'
 import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
@@ -307,6 +308,8 @@ export function keepThought(
   // a riddle about meaning is not a thought: it says nothing about what he did
   // or saw, and the person cannot check it
   if (!plainThought(line)) return
+  // the act's own line is not a thought about a thing: it has its own card
+  if (sameThing(line, state.activity ?? '')) return
   // the same thought in other words is the same thought: it stays out of the log
   if ((state.thoughtLog ?? []).slice(-24).some((t) => sameThing(t.text ?? '', line))) return
   // the same words again in one block are not a new thought: they are dropped,
@@ -893,9 +896,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (chosen.action !== 'ask') {
       const label = chosen.doing || offer.label
       const own = chosen.think?.trim() || (say && say !== label ? say : '')
-      // his own words when they are a plain line about the real thing; otherwise
-      // the act's own answer, which always is. No new call for the words.
-      const line = plainThought(own) ? own : ownWordsOf(result.message)
+      // A thought never restates the act. Corbin saw ACTION "You stood at the
+      // easel and did nothing at all for a while" with THOUGHT "I stood at the
+      // easel and did nothing at all for a while": the act's own line, with You
+      // turned into I. So a line that says the act again is not a thought, and a
+      // real one comes from his state instead. No new call for the words.
+      const fresh = own && plainThought(own) && !sameThing(own, result.message) && !sameThing(own, label)
+      const line = fresh ? own : thoughtLine(state)
       if (line) keepThought(state, result.timestamp, line, 'him', plan.startedAt)
     }
 
@@ -953,7 +960,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // a thought is kept only for an act that really ran, and it is his own
       // words. An act the yard took without words says what the world answered,
       // so every real act reads as itself in the log and none of them lies.
-      think: chosen.think || (result.success ? ownWordsOf(result.message).slice(0, 120) : ''),
+      think: chosen.think || (result.success ? thoughtLine(state).slice(0, 120) : ''),
       next: chosen.next,
       ok: result.success,
       result: result.message.slice(0, 160),

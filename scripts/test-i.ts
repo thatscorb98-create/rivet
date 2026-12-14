@@ -1027,10 +1027,19 @@ export const run = async (): Promise<void> => {
     const take = takeLines(base, '2026-12-14T10:00:05.000Z')
     if (!take.taken) return 'the line was not taken'
     if (!take.taken.takenAt) return 'the taken line carries no mark'
-    if (take.chat.length !== 1) return `taking one line wrote ${take.chat.length} chat lines, not one`
-    const reply = take.chat[0]
+    // a command gets no promise line here: its line is the act's own words, said
+    // when the act has really run (Corbin got "on my way" for a question)
+    if (take.chat.length !== 0) return `a command wrote ${take.chat.length} promise line(s)`
+    const ask = { ...base, place: 'pond' } as unknown as CreatureState
+    ask.requests = [
+      { id: 'you-2', at: '2026-12-14T10:00:00.000Z', text: 'why do you keep staring at the tree', kind: 'question', answer: 'open', from: 'person' },
+    ] as unknown as CreatureState['requests']
+    const asked = takeLines(ask, '2026-12-14T10:00:06.000Z')
+    if (asked.chat.length !== 1) return `a question wrote ${asked.chat.length} chat lines, not one`
+    const reply = asked.chat[0]
     if (reply.from !== 'him') return 'the reply line is not his'
-    if (!/on my way|on it|starting|easel|pots/i.test(reply.text)) return `the reply says nothing about going: "${reply.text}"`
+    if (/on my way|on it|starting/i.test(reply.text)) return `the answer is a movement line: "${reply.text}"`
+    if (!/pond|tree|water|morning|day|light|reeds/i.test(reply.text)) return `the answer names no real thing: "${reply.text}"`
     if (isActLabel(reply.text)) return `the reply is an act label: "${reply.text}"`
     // the same line a second time starts no second act
     const again = takeLines(base, '2026-12-14T10:00:09.000Z')
@@ -1045,14 +1054,15 @@ export const run = async (): Promise<void> => {
     } as unknown as CreatureState
     const pick = takeLines(two, '2026-12-14T10:00:06.000Z')
     if (pick.taken?.id !== 'you-2') return `the newest line did not win: ${pick.taken?.id}`
-    if (pick.chat.length !== 2) return `two lines together wrote ${pick.chat.length} chat lines, not two`
+    if (pick.chat.length !== 1) return `two commands together wrote ${pick.chat.length} chat lines, not one (the older one is answered, the newer one has no promise)`
     const older = pick.chat.find((c) => c.text.includes('earlier line'))
     if (!older) return 'the older line was dropped without a line in the chat'
     if (!older.text.includes('sit on the bench')) return 'the older line is not the words he actually wrote'
     const left = (two.requests ?? []).filter((r) => (r.answer ?? 'open') === 'open')
     if (left.length !== 1) return `${left.length} lines are still open, not one`
     if (newestWork(two)?.id !== 'you-2') return 'the newest waiting line is not the one he looks at'
-    if (lineReply('go sit on the bench') !== `on my way to ${spotOf('seat').label}`) return `the reply to a sit is "${lineReply('go sit on the bench')}"`
+    // a command says nothing before it runs: Corbin got "on my way" and no act
+    if (lineReply('go sit on the bench') !== '') return `a command still gets a promise line: "${lineReply('go sit on the bench')}"`
     return null
   })
 

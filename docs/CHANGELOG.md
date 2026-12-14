@@ -3,6 +3,39 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (his own answer, a real thought, his real place)
+
+- `chat: a question is answered about the thing he was asked` `scripts/mind/act.ts`:
+  the line back to the person was `intent.reply`, the model's own reading of the
+  request, so a question could be answered with a movement line. Corbin asked "why
+  do you keep staring at the tree" and got "on my way to the middle", twice. The
+  kind of line now decides where his words come from: a question or a remark is
+  answered from his real state (`shared/answers.ts`), and never from the reading.
+- `chat: a command says what he did, once it is done` `scripts/mind/work.ts` and
+  `act.ts`: a command no longer gets a promise line at the moment it is taken
+  ("on my way to the middle"), and the line he does get is the act's own words,
+  said after the act ran. A command the yard cannot read ("walk to the furthest
+  corner") says plainly what it could not find and names the real places it knows,
+  instead of "I heard you." `readWork` no longer walks him to the middle when the
+  words name a place the yard does not have.
+- `chat: no sentence twice in a row` `freshLine` in `act.ts`: a line that repeats
+  the last one he said gets one more true sentence about where he is, so the chat
+  never reads as a stuck tape.
+- `thought: never the act said again` `sameThing` now reads "You" and "I" as one
+  word, so "You stood at the easel ..." and "I stood at the easel ..." are the same
+  sentence and the thought is refused. When no model wrote a thought, it comes from
+  his real state instead (`thoughtLine`: the thing he keeps wondering about, the
+  thing beside him, or his held mood), never from the act line.
+- `strip: his real place` `src/enclosure.ts`: while no block ran, the page walked
+  him round an invented route (seat, pond, tree, path...), so the strip could say
+  "Rivet is at the seat by the water" while his file had him on the stone path.
+  The page now draws him at the place his file really holds, and the strip reads
+  that same place: one source for the body and the words.
+- `checks` 141 to 144: a question is answered about a real thing and never twice
+  the same way; a command says what he did and says plainly when it cannot; a
+  thought is never the act said again; the page and the strip read one place.
+  143 of 143 checks.
+
 ## 2026-12-14 (the block accepts the still act the yard kept)
 
 - `mind: the block never refuses the still act the yard kept` `scripts/mind/loop.ts`:
