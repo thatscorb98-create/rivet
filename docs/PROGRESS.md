@@ -3,6 +3,17 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 12:15 UTC 14 Dec (a run cannot freeze him)
+
+One run held him from 11:10 to 12:11 and the job's 60-minute timeout killed it
+before its handover step, so four ticks queued behind it and nothing acted.
+`scripts/tick.ts` now caps a run at forty minutes and starts a watchdog that
+saves, pushes and ends the run if a step hangs; `scripts/mind/gap.ts` writes one
+line in his own journal when his last act is more than twenty minutes old, then
+he acts at once. The "cancelled" ticks in the run list are queued runs replaced
+by the next tick, not killed blocks: the group sets `cancel-in-progress: false`.
+126 of 126 checks.
+
 ## Since 12:10 UTC 14 Dec (a mood, sixteen more acts, and no loop)
 
 Corbin read his day and saw three places and four acts in the same order, and no

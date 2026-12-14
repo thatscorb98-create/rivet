@@ -1,5 +1,20 @@
 # Needs Corbin
 
+## The runs (14 Dec, after the freeze)
+
+One long run was killed by its own 60-minute timeout before it could hand the
+chain on, and the four ticks behind it waited in the queue. That is fixed in
+code: a run now stops itself at forty minutes, a watchdog ends a hung step, and
+a gap in his day is written in his own journal line before he acts.
+
+What to check:
+
+- His log should never sit still for an hour again. If it does, the run list will
+  show one run `in_progress` for a long time: send me that run number.
+- The "cancelled" ticks in the run list are queued runs replaced by the next
+  tick. They never killed a block. A block is killed only by its own watchdog.
+
+
 ## A mood and more to do (14 Dec, item 8b)
 
 He has a mood read from his own numbers, sixteen more things to do, and a rule

@@ -3,6 +3,25 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (a run cannot freeze him, and a gap is said out loud)
+
+- `run: the run cannot outlive its budget` A block that never returns held one
+  run from 11:11 to 12:11, and the job's own 60-minute timeout killed it before
+  its handover step, so the chain stopped and four ticks queued behind it.
+  `scripts/tick.ts`: the run budget is capped at forty minutes, and a watchdog
+  timer saves the state, pushes it and ends the run cleanly if a step hangs past
+  the budget. The next run always starts.
+- `run: a gap is said in his own words` `scripts/mind/gap.ts` (new): if his last
+  real act is more than twenty minutes old, the next run writes one line in his
+  journal, "Nothing reached me for 45 minutes. I stood where I was and the day
+  went on without me.", before it does anything else, and then he acts at once.
+- `runs: what really cancels what` The ticks that showed "cancelled" were queued
+  runs replaced by the next tick, never a running block: the concurrency group
+  already has `cancel-in-progress: false`. Only the run's own job timeout killed
+  a run, and that is what the forty-minute cap and the watchdog prevent.
+- `checks` 127: a gap in his day is said in his own words, and only after twenty
+  minutes. 126 of 126 checks.
+
 ## 2026-12-14 (a mood he can read, more to do, and no loop)
 
 - `mind: a mood, from his own numbers` `shared/mood.ts` (new) reads one short line
