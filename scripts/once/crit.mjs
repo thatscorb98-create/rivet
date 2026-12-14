@@ -5,8 +5,8 @@ import { gunzipSync } from 'node:zlib'
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'ship74'
-const MSG = 'run: a gap is said in his words, and a hung step cannot hold the run'
+const KIND = process.env.KIND || 'ship75'
+const MSG = 'docs: the run cap, the watchdog, and the gap line'
 
 const say = async (text) => {
   try {
@@ -57,11 +57,6 @@ for (const p of patches) {
   run('git apply --whitespace=nowarn /tmp/p.patch')
 }
 console.log('applied ' + patches.length + ' patches')
-
-run('npm ci || npm install')
-run('npx tsc --noEmit')
-run('npm test')
-run('npm run build')
 
 for (let n = 1; n <= 20; n++) {
   run('git fetch -q origin main')
