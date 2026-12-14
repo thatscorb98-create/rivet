@@ -13,7 +13,7 @@ import type { Soul } from '../../shared/soul'
 import { logLine } from '../../shared/soul'
 import { redact } from '../../shared/redact'
 import { offersOf, shortTitle, yardPlaceOf, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
-import { parseIntent, readIntent } from './intent'
+import { fixIntent, parseIntent, readIntent } from './intent'
 import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
@@ -493,13 +493,16 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // A line already read by the answer call carries its own reading, so it is
       // used as it is: the same words are never sent to a model twice. A line
       // that came in with no reading is read once, here.
-      const stored = waiting.intent ? parseIntent(waiting.intent) : null
+      const stored = waiting.intent ? fixIntent(waiting.text, parseIntent(waiting.intent)) : null
       const intent =
         stored ??
-        (await orNull(
-          readIntent(waiting.text, yardPlaceOf(state.place).name, `day ${state.day}, about ${Math.floor(state.hour)} in the morning or later`),
-          20_000,
-        ))
+        fixIntent(
+          waiting.text,
+          await orNull(
+            readIntent(waiting.text, yardPlaceOf(state.place).name, `day ${state.day}, about ${Math.floor(state.hour)} in the morning or later`),
+            20_000,
+          ),
+        )
       if (!stored) modelCalls += 1
       const seen = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
       eventOnce(state, 'observe', headOf(seen.text))

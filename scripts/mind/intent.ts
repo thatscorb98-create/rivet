@@ -23,9 +23,10 @@ export type IntentAct =
   | 'pin'
   | 'plant'
   | 'water'
+  | 'pots'
   | 'lap'
 
-const ACTS: IntentAct[] = ['walk', 'sit', 'paint', 'look', 'think', 'answer', 'pin', 'plant', 'water', 'lap']
+const ACTS: IntentAct[] = ['walk', 'sit', 'paint', 'look', 'think', 'answer', 'pin', 'plant', 'water', 'pots', 'lap']
 
 /**
  * What kind of line the person wrote.
@@ -148,6 +149,7 @@ export function parseIntent(raw: string): Intent | null {
     pin: 'pinning a line on the board',
     plant: 'planting a seed in the pot',
     water: 'watering the seed pot',
+    pots: 'checking the pots, one after another',
     lap: 'walking one lap of the yard',
   }
 
@@ -167,6 +169,64 @@ export function parseIntent(raw: string): Intent | null {
 
 const spotListOf = (key: SpotKey): string => SPOTS.find((s) => s.key === key)?.label ?? key
 
+/** The words, flat, for the plain reading of a line. */
+const flatWords = (text: string): string => ` ${text.toLowerCase().replace(/[^a-z0-9? ]/g, ' ').replace(/\s+/g, ' ').trim()} `
+
+/**
+ * What the words themselves ask for, read without a model.
+ *
+ * This is the guard against a wrong act. Corbin wrote "go water your plant" and
+ * the model read it as a walk to the desk: the water is in the line, so the line
+ * decides, and the model's answer is not used for that act.
+ */
+export function readLine(text: string): { act: IntentAct; place?: SpotKey; subject?: string; what?: string } | null {
+  const t = flatWords(text)
+  if (/\bwater\b|\bwatering\b|\bwet\b|\bdrink\b/.test(t)) return { act: 'water', place: 'house', what: '' }
+  if (/\bplant\b|\bseed\b|\bsow\b/.test(t)) return { act: 'plant', place: 'house', what: '' }
+  if (/\bpot\b|\bpots\b|\bgrow\b/.test(t)) return { act: 'pots', place: 'house', what: '' }
+  if (/\bpaint\b|\bdraw\b|\bpicture\b|\bcanvas\b/.test(t)) {
+    const subject = SUBJECT_KEYS.find((k) => t.includes(` ${k} `) || t.includes(` ${k}s `))
+    return { act: 'paint', place: 'easel', subject, what: subject ? (t.includes(` ${subject} `) ? `a ${subject}` : '') : '' }
+  }
+  if (/\bsit\b|\brest\b|\bsettle\b/.test(t)) {
+    const key = spotKeys.find((k) => t.includes(` ${k} `)) ?? (t.includes(' bench ') ? 'seat' : undefined)
+    return { act: 'sit', place: key ?? 'seat' }
+  }
+  if (/\blap\b|\bcircuit\b|\baround the yard\b|\bround the yard\b/.test(t)) return { act: 'lap' }
+  return null
+}
+
+/**
+ * The model's reading, checked against the words. A reading that names a place
+ * the line does not ask for is thrown away for the words that are really there.
+ * A question still stays a question: only a command is re-read.
+ */
+export function fixIntent(text: string, intent: Intent | null): Intent | null {
+  if (!intent) return null
+  if (intent.act === 'answer') {
+    const real = readLine(text)
+    if (!real) return intent
+    // a line with a real thing in it is a command, however it was read
+    const wrongPlace = intent.kind === 'command' || intent.kind === 'mixed'
+    if (!wrongPlace && !/\bgo\b|\bcan you\b|\bwould you\b|\bplease\b/i.test(text)) return intent
+    return { ...intent, kind: intent.reply ? 'mixed' : 'command', act: real.act, place: real.place, subject: real.subject, steps: [real], reply: intent.reply }
+  }
+  const real = readLine(text)
+  if (!real) return intent
+  if (real.act === intent.act) return intent
+  // the acts a wrong reading lands on: a walk or a stand where a real thing is
+  // asked for. The words win, and the steps are rebuilt from them.
+  const loose = intent.act === 'walk' || intent.act === 'look' || intent.act === 'pots'
+  const strong = real.act === 'water' || real.act === 'plant' || real.act === 'paint'
+  if (!loose && !strong) return intent
+  // "goto the house and sit on the porch" keeps both steps: a walk and a sit
+  const twoPlaces = /\b(got?o?|walk)\b[^.]*\band\b[^.]*\bsit\b/i.test(text) || /\bsit\b[^.]*\band\b/i.test(text)
+  const steps = twoPlaces ? [{ act: 'walk' as IntentAct, place: real.place }, real] : [real]
+  // a line that names the wrong place back is not his line about it
+  const reply = intent.reply && real.place && SPOTS.some((s) => s.key !== real.place && flatWords(intent.reply ?? '').includes(` ${s.key} `)) ? undefined : intent.reply
+  return { ...intent, act: real.act, place: real.place, subject: real.subject ?? intent.subject, steps, reply }
+}
+
 /**
  * One cheap call: what does this line really ask of him?
  *
@@ -185,8 +245,9 @@ export async function readIntent(text: string, where: string, when: string): Pro
     'Never answer that you do not understand, and never ignore the line.',
     'First decide what kind of line it is. "command": a thing to do, like "go water your plant" or "go draw a bird". "question": nothing to do, a thing he asks you, like "what do you think of the pond". "talk": nothing to do, a remark, like "nice painting". "mixed": a thing to do and a thing he asks in the same line, like "go water the plant, how is it doing".',
     'A command can name two places: "goto the house and sit on the porch" is a step at the house (walk there) and then a step on the porch (sit). Put each real step in "steps", in his order.',
+    'Read the thing he names before you pick the act. "go water your plant" is act water at the house, never a walk and never the desk. "go draw a bird" is act paint with subject bird, at the easel. "go water the plant, how is it doing" is act water with one line back about the plant. "check the pots" is act pots. "go sit down" is act sit.',
     'Answer with JSON only, no other words:',
-    '{"kind":"command|question|talk|mixed","act":"walk|sit|paint|look|think|answer|pin|plant|water|lap","steps":[{"act":"walk","place":"house"},{"act":"sit","place":"house"}],"place":"a place key","subject":"a subject","what":"a thing","reply":"one plain line in your own words","thought":"one plain thought you really have","note":"one plain sentence for the board","doing":"what you are doing, four words at most"}',
+    '{"kind":"command|question|talk|mixed","act":"walk|sit|paint|look|think|answer|pin|plant|water|pots|lap","steps":[{"act":"walk","place":"house"},{"act":"sit","place":"house"}],"place":"a place key","subject":"a subject","what":"a thing","reply":"one plain line in your own words","thought":"one plain thought you really have","note":"one plain sentence for the board","doing":"what you are doing, four words at most"}',
     'Give "reply" for a question, talk and mixed line: one plain sentence, in your voice. For a plain command the reply may be one short line like "on my way to the house".',
     'A line with nothing to do gets "answer" and one plain "reply", and no act at all.',
     `Places you can walk to: ${spotList}.`,

@@ -13,7 +13,7 @@ import { blank, check, root } from './testkit'
 import { defaultSoul } from '../shared/soul'
 import { hisList } from '../shared/mind'
 import { perform } from './mind/act'
-import { parseIntent } from './mind/intent'
+import { fixIntent, parseIntent } from './mind/intent'
 
 /** A person's line, waiting on him, the way the chat leaves it. */
 const personLine = (text: string): ReturnType<typeof blank> => {
@@ -111,6 +111,16 @@ export async function run(): Promise<void> {
     // a line with nothing to do is never a command with an act made up
     const nothing = parseIntent(JSON.stringify({ kind: 'talk', act: 'answer', reply: 'I do not mind the grey.' }))
     if (!nothing || (nothing.steps ?? []).length !== 0) return 'a talk line was given a step'
+    // a reading that names the wrong act is thrown away for the words in the line
+    const misread = parseIntent(JSON.stringify({ kind: 'command', act: 'walk', place: 'desk', reply: 'on my way to the desk' }))
+    const fixed = fixIntent('go water your plant', misread)
+    if (fixed?.act !== 'water') return `"go water your plant" came back as ${fixed?.act}`
+    if (fixed?.place !== 'house') return `the water is at ${fixed?.place}`
+    if (fixed?.reply) return `the wrong line back was kept: "${fixed.reply}"`
+    const painted = fixIntent('go draw a bird', parseIntent(JSON.stringify({ kind: 'command', act: 'walk', place: 'house' })))
+    if (painted?.act !== 'paint' || painted?.subject !== 'bird') return `"go draw a bird" came back as ${painted?.act} ${painted?.subject ?? ''}`
+    const question = fixIntent('what do you think of the pond', parseIntent(JSON.stringify({ kind: 'question', act: 'answer', reply: 'It is flat.' })))
+    if (question?.act !== 'answer') return `a question was turned into the act ${question?.act}`
     return null
   })
 
