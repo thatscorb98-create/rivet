@@ -4,6 +4,7 @@ import type { Critique } from './art'
 import { obsessionsOf, setObsessions, startObsession } from '../../shared/mind'
 import { realWords } from '../../shared/words'
 import { clean, type Judgement } from './judge-facts'
+import { isActLabel } from './act'
 import { tidyJournal, tidyTitles } from './tidy'
 
 export type { CycleFacts, Judgement } from './judge-facts'
@@ -61,8 +62,8 @@ export function applyJudgement(
     state.plan.outcome = state.plan.partial ? 'partly' : 'done'
     state.plan.note = `${j.verdict ?? 'no verdict'}: ${j.look}${j.unhappy ? ` ${j.unhappy}` : ''}`.slice(0, 240)
   }
-  // his short line is what he said
-  if (j.say) {
+  // his short line is what he said, and the name of an act is not a thing he said
+  if (j.say && !isActLabel(j.say)) {
     state.thought = realWords(j.say)
     state.thoughtAt = at
   }

@@ -428,11 +428,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     const own = [...(next.decisions ?? [])].reverse().find((d) => d.think || d.say)
     const entry = entryFor({
       prose,
-      own: own ? own.think || own.say : null,
+      own: own && !isActLabel(own.think || own.say) ? own.think || own.say : null,
       lastProse: lastProse?.text ?? null,
-      say: next.thought ?? '',
+      say: isActLabel(next.thought ?? '') ? '' : next.thought ?? '',
     })
-    if (entry) {
+    if (entry && !isActLabel(entry.text)) {
       write(entry.text, entry.source)
       console.log(`journal (${entry.source}): ${entry.text.slice(0, 140)}${entry.note ? ` [${entry.note}]` : ''}`)
     } else console.log('journal: no prose and no words of his, so nothing is written.')
