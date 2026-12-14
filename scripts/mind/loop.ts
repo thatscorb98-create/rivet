@@ -570,8 +570,16 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // or one walk away. Corbin saw the other half: a want that could only lead to
     // a stare. It narrows the yard's own pool, never the list the model reads, so
     // a worded act is not taken away from him before he can choose it.
-    const workPool = narrowedToWork(localPool, state.needs?.making ?? 0)
+    let workPool = narrowedToWork(localPool, state.needs?.making ?? 0)
     if (workPool !== localPool) eventOnce(state, 'intention', `the making want is loud, so he goes to work: ${workPool.map((o) => o.name).join(', ')}`)
+    // A want that pulls him has no walk of its own to loop on: two walks in the
+    // last four acts is travel, not work, so the yard does the thing it can do
+    // where it stands and he walks when the work is really elsewhere.
+    const walkedLately = history.slice(-4).filter((a) => a.action === 'walk').length
+    if (walkedLately >= 2) {
+      const still = workPool.filter((o) => o.name !== 'walk')
+      if (still.length) workPool = still
+    }
     const local = chooseLocal(state, soul, workPool.length ? workPool : localPool.length ? localPool : can)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
     // A block is only a block of pure travel when the yard cannot reach any work

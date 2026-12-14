@@ -76,11 +76,11 @@ export function narrowedToWork<T extends { name: string; param?: string }>(can: 
   const here = can.filter((o) => REAL_WORK.has(o.name))
   if (here.length) return here
   const toward = can.filter((o) => o.name === 'walk' && isWorkPlace(o.param ?? ''))
-  if (toward.length) return toward
+  if (toward.length) return toward.slice(0, 1)
   // nothing can be made here and no work place is named: a walk is still the way
   // out of the corner, so the day moves before it stares
   const anyWalk = can.filter((o) => o.name === 'walk')
-  return anyWalk.length ? anyWalk : can
+  return anyWalk.length ? anyWalk.slice(0, 1) : can
 }
 
 /**

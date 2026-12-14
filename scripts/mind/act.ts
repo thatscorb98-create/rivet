@@ -193,7 +193,7 @@ const lightWords = (hour: number): string =>
  * A number that can only go one way is not a feeling, it is a trap. These two
  * constants are the way back: real time gives a little, and an unmet want grows.
  */
-const REST_PER_ACT = 0.01
+const REST_PER_ACT = 0.02
 const WANT_RISE = 0.03
 const pull = (now: number, want: number, step = 0.01): number => clamp01(now + Math.max(-step, Math.min(step, want - now)))
 const drift = (state: CreatureState, moved: Partial<Record<Need, number>>, energy: number): void => {
@@ -654,6 +654,9 @@ export function perform(args: ActArgs): ActionResult {
     const stages = pots.map((w) => potStageOf(w, now))
     const planted = pots.filter((w) => w.pot && !w.pot.dead)
     state.activity = 'checking the seed pot'
+    // checking the pot is real work on a real thing, so it eases the making want
+    // a little: a want that no work act can settle is the other half of a trap
+    drift(state, { making: -0.03 }, 0)
     state.discoveries = [...(state.discoveries ?? []), { at, text: stages[0], place }].slice(-20)
     drift(state, { curiosity: -0.04, quiet: -0.04 }, -0.002)
     const cap = (t: string): string => `${t.charAt(0).toUpperCase()}${t.slice(1)}`
