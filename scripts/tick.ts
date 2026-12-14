@@ -32,7 +32,7 @@ import { claimWorker, paintRunning, runBlock } from './mind/loop'
 import { entryFor } from './mind/journal'
 import { applySignals, readSignals, waitingMessage, writeLive } from './signals'
 import { buildWishes, closeAsks, growPots, upkeepObsessions } from './mind/wishes'
-import { workOf } from './mind/work'
+import { takeLines, workOf } from './mind/work'
 import { liveObsessions, readLowDay, setLowDay, thoughtLimitOf } from '../shared/mind'
 import { mailReady, sendMail } from './mail'
 
@@ -405,7 +405,9 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     write(next)
     void writeLive(next)
     saveSoul(soul)
-    publishNow(`waiting: his line is next`)
+    // the page reads the live card, and the next act pushes the file anyway: a
+    // git push here would hold the person's line back for seconds
+    void writeLive(next)
     runLine(`block ${plan?.goal}: stopped for a line from the person at the ${where}, after ${out.decisions} acts`)
     console.log(`the block stopped at the ${where}: your line is the next act.`)
     return 'ran'
@@ -718,9 +720,13 @@ function listenForPerson(): void {
         if (!said.length) return
         for (const line of said) console.log(`chat in seconds: ${line}`)
         personLine += 1
+        // and his own line about it goes in the same breath: the person sees a
+        // result in the chat in seconds, with no model call and no git push
+        const took = takeLines(live!, new Date().toISOString())
+        if (took.chat.length) live!.chat = [...(live!.chat ?? []), ...took.chat].slice(-80)
+        for (const line of took.chat) console.log(`his reply: ${line.text}`)
         write(live!)
         void writeLive(live!)
-        publishNow('chat: his line reached the page')
       } catch (e) {
         runLine(`chat listener: ${fail(e)}`)
       } finally {
