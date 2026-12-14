@@ -9,6 +9,7 @@ import { CATALOGUE, type ChangeKind } from '../../shared/changes'
 import { lastRequestAt, waitingRequest } from '../../shared/requests'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 import { isWorkPlace, loopReason, MAKING, needsMaking, placeHeavy, realActs, refuseReason } from './rhythm'
+import { REAL_WORK } from './day'
 import { heldMoodOf } from '../../shared/mood'
 import { feelingLean } from '../../shared/feelings'
 import { noticeOf } from './notice'
@@ -374,7 +375,34 @@ export function offersOf(view: WorldView): Offers {
       param: p.key,
     })
   }
-  if (!allowed.length)
+  // A loud making want always has a way to the work. When nothing here makes a
+  // real thing, the two nearest places where work is really done are on offer,
+  // even if he walked there last and even if he is tired. This is the way out of
+  // the staring day: the want pulls, and the yard puts the road in front of him.
+  const madeHere = can.some((o) => REAL_WORK.has(o.name))
+  if ((state.needs?.making ?? 0) >= 0.5 && !madeHere) {
+    const workPlaces = YARD_PLACES.filter(
+      (p) => p.key !== f.place && actsAtPlace(p.key).some((a) => REAL_WORK.has(a)),
+    )
+      .sort((a, b) => near(a.key) - near(b.key))
+      .slice(0, 2)
+    for (const p of workPlaces) {
+      if (allowed.some((w) => w.key === p.key)) continue
+      const done = actsAtPlace(p.key).filter((a) => REAL_WORK.has(a)).join(', ')
+      can.push({
+        name: 'walk',
+        label: `walk to ${p.name}`,
+        line: `walk to ${p.name} (${p.line}). You have made nothing for a while and the work is there: ${done}`,
+        secs: 25,
+        needsParam: true,
+        param: p.key,
+      })
+    }
+    if (workPlaces.length) {
+      for (let i = cannot.length - 1; i >= 0; i--) if (cannot[i].name === 'walk') cannot.splice(i, 1)
+    }
+  }
+  if (!can.some((o) => o.name === 'walk'))
     cannot.push({
       name: 'walk',
       why: tired
@@ -782,7 +810,12 @@ export function offersOf(view: WorldView): Offers {
   // the time goes on work rather than on sitting and looking. A rule never
   // empties the list: when an act is the only thing left, it stays.
   const acts = realActs(state)
-  const behind = needsMaking(acts)
+  // behind on real work, by his record or by a want that has gone loud. The want
+  // is the one that says "I have made nothing and it is nagging me", and it is
+  // what pulls a staring day back to the easel.
+  const loudWant = (state.needs?.making ?? 0) >= 0.5
+  const behind = needsMaking(acts) || loudWant
+  const makesNow = (o: Offer): boolean => MAKING.has(o.name) || (o.name === 'walk' && isWorkPlace(o.param ?? ''))
   const mood = heldMoodOf(state)
   // the list before any rule takes one off, so a still act can always be put back
   const shapeStart = [...can]
@@ -812,6 +845,10 @@ export function offersOf(view: WorldView): Offers {
     for (const o of [...can]) {
       if (can.length <= floor) break
       if (o.name === 'obey' || !unwanted.has(o.name) || wantedNow.has(o.name)) continue
+      // a loud making want is never taken off the list: this is the line the
+      // staring day needed, because a tired man's numbers do not want the walk
+      // to the easel and so he never arrived at it again
+      if (loudWant && makesNow(o)) continue
       const at = can.indexOf(o)
       if (at < 0) continue
       can.splice(at, 1)
@@ -842,7 +879,9 @@ export function offersOf(view: WorldView): Offers {
   if (behind && can.length > 1) {
     for (const o of [...can]) {
       if (o.name === 'obey' || MAKING.has(o.name) || STILL.has(o.name)) continue
-      if (o.name === 'walk' && isWorkPlace(o.param ?? '')) continue
+      // a walk is how he reaches anything at all: it is never the filler that a
+      // loud making want takes off the list, or the yard places close to him
+      if (o.name === 'walk') continue
       const at = can.indexOf(o)
       if (at < 0) continue
       if (can.length <= 3) break
@@ -882,6 +921,9 @@ export function offersOf(view: WorldView): Offers {
     if (o.name === 'walk' && wonder?.place && o.param === wonder.place) return 0
     if (feeling.avoid.includes(o.name) || mood.avoid.includes(o.name)) return 3
     if (feeling.prefer.includes(o.name) || mood.lean.includes(o.name)) return 0
+    // a loud making want comes first: the making acts and the walk that reaches
+    // them. Ranking only, so the list order still moves with his own record.
+    if (loudWant && makesNow(o)) return -1
     return 1
   }
   const ordered = can.map((o, i) => ({ o, i, n: count(o.name), l: lean(o) }))

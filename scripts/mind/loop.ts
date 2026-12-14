@@ -22,7 +22,7 @@ import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
 import { newestWork, readWork, takeLines, workOf } from './work'
 import { goalAction, goalIsReal, pickOffer, placeFor, realActs, refuseReason, workAt } from './rhythm'
-import { blockIsFull, owesMaking, stillRunReason, STILL } from './day'
+import { blockIsFull, narrowedToWork, owesMaking, stillRunReason, STILL } from './day'
 import { likeLean, likeWeight, nextSmallGoal } from './likes'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
 import { SUBJECT_KEYS } from '../../shared/subjects'
@@ -529,8 +529,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // with no words in it ("there is nothing called \"that\" to follow").
     // Work the yard can do whole on its own is on its list: a walk, and a painting
     // when he is behind on making things. Everything else needs his words.
+    // The yard can do a few real things whole, with no words it does not have: a
+    // walk, a painting (the subject is a real thing and the title is its name), a
+    // watering of the real pot, and a check of it. Every other worded act waits
+    // for his own words, so the yard never puts a word in his mouth.
+    const YARD_WHOLE = new Set(['paint', 'water', 'pots'])
     const yardList = can.filter(
-      (o) => o.name !== 'ask' && o.name !== 'lap' && (!o.needsParam || o.name === 'walk' || o.name === 'paint'),
+      (o) => o.name !== 'ask' && o.name !== 'lap' && (!o.needsParam || o.name === 'walk' || YARD_WHOLE.has(o.name)),
     )
     const noAsk = can.filter((o) => o.name !== 'ask' && !o.needsParam)
     // If the only thing the yard can offer is the ask, the block takes the plain
@@ -561,7 +566,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       event(state, 'error', why)
       break
     }
-    const local = chooseLocal(state, soul, localPool.length ? localPool : can)
+    // A loud making want narrows what the yard does on its own to real work, here
+    // or one walk away. Corbin saw the other half: a want that could only lead to
+    // a stare. It narrows the yard's own pool, never the list the model reads, so
+    // a worded act is not taken away from him before he can choose it.
+    const workPool = narrowedToWork(localPool, state.needs?.making ?? 0)
+    if (workPool !== localPool) eventOnce(state, 'intention', `the making want is loud, so he goes to work: ${workPool.map((o) => o.name).join(', ')}`)
+    const local = chooseLocal(state, soul, workPool.length ? workPool : localPool.length ? localPool : can)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
     // A block is only a block of pure travel when the yard cannot reach any work
     // from here. Corbin saw blocks that were a walk and a look and a walk again,

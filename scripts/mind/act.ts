@@ -182,10 +182,26 @@ const lightWords = (hour: number): string =>
  * his wants suggest; the act itself is what moves them, in `applyEffect`. Charge
  * and `feelings.energy` are one number here, never two that disagree.
  */
+/**
+ * A body gets a little back as the act passes, and a want he has not met gets
+ * louder with each act.
+ *
+ * Corbin saw the other half of it: his charge was 0.15 for an hour and his making
+ * want read 0 while he had made nothing since 19:57. Charge only fell, because
+ * every act carried a small cost and a hard floor sat under it; and the making
+ * want only fell, because the one line that moved it was the one that settled it.
+ * A number that can only go one way is not a feeling, it is a trap. These two
+ * constants are the way back: real time gives a little, and an unmet want grows.
+ */
+const REST_PER_ACT = 0.01
+const WANT_RISE = 0.03
 const pull = (now: number, want: number, step = 0.01): number => clamp01(now + Math.max(-step, Math.min(step, want - now)))
 const drift = (state: CreatureState, moved: Partial<Record<Need, number>>, energy: number): void => {
   const needs: Record<Need, number> = { ...state.needs }
   for (const [k, v] of Object.entries(moved) as [Need, number][]) needs[k] = clamp01(needs[k] + v)
+  // a want that goes unmet gets louder, so it can pull him to it. Only a making
+  // act settles the making want, so only that act passes `making` in `moved`.
+  if (!('making' in moved)) needs.making = clamp01(needs.making + WANT_RISE)
   state.needs = needs
   const cur = state.feelings ?? {
     fullness: 0.5,
@@ -194,7 +210,7 @@ const drift = (state: CreatureState, moved: Partial<Record<Need, number>>, energ
     joy: 0.5,
     calm: 0.5,
   }
-  const charge = Math.max(0.15, round3((cur.energy || state.energy) + energy))
+  const charge = Math.max(0.15, round3((cur.energy || state.energy) + energy + REST_PER_ACT))
   state.energy = charge
   const n = state.needs
   state.feelings = {

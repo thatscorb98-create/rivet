@@ -1,5 +1,5 @@
 import type { CreatureState } from '../../shared/types'
-import { goalAction, MAKING, WORK_PLACES, type Act } from './rhythm'
+import { goalAction, isWorkPlace, MAKING, WORK_PLACES, type Act } from './rhythm'
 
 /**
  * The rules that keep a day full.
@@ -34,6 +34,54 @@ export function stillRunReason(acts: Act[], action: string): string | null {
 
 /** True when this act leaves a real thing behind, or is real work on the place. */
 export const MAKES_THINGS = new Set([...MAKING, 'sculpt', 'scrape', 'dig', 'sew', 'prune', 'potmove', 'pots', 'tidy', 'turn'])
+
+/**
+ * The acts that leave a thing behind that the person can see: a picture, a note,
+ * a page, a watered pot, a garden row, a statue, a build. A look is not one, and
+ * a check of the pots is not one either.
+ *
+ * This is the list a loud making want pulls him to. Corbin's own words for a
+ * making act were "paint, note, pot, garden, sandbox, build", and that is this
+ * set. `MAKING` stays as it is, because the tally and the block rules read it.
+ */
+export const REAL_WORK = new Set([
+  'paint',
+  'write',
+  'page',
+  'build',
+  'shift',
+  'sow',
+  'mend',
+  'dig',
+  'sculpt',
+  'scrape',
+  'prune',
+  'potmove',
+  'pots',
+  'plant',
+  'water',
+  'tidy',
+])
+
+/**
+ * What a loud making want narrows the day to: real work here, or the walk that
+ * reaches it.
+ *
+ * The list is never emptied: when nothing here makes a thing and no work place
+ * can be walked to, the day keeps the choices it had. A want steers the day; it
+ * never stops it.
+ */
+export function narrowedToWork<T extends { name: string; param?: string }>(can: T[], want: number): T[] {
+  if (!(want >= 0.5)) return can
+  const here = can.filter((o) => REAL_WORK.has(o.name))
+  if (here.length) return here
+  const toward = can.filter((o) => o.name === 'walk' && isWorkPlace(o.param ?? ''))
+  if (toward.length) return toward
+  // nothing can be made here and no work place is named: a walk is still the way
+  // out of the corner, so the day moves before it stares
+  const anyWalk = can.filter((o) => o.name === 'walk')
+  return anyWalk.length ? anyWalk : can
+}
 
 /**
  * True when a block is full: it made something, or it worked the place, or it

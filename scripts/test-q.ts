@@ -28,8 +28,8 @@ import { freshLine } from './mind/act'
 import { thoughtLine } from '../shared/answers'
 import { lineReply } from './mind/work'
 import { YARD_PLACES, placeNamed } from './mind/manifest'
-import { isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
-import { blockIsFull, longestRun, stillRunReason } from './mind/day'
+import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
+import { REAL_WORK, blockIsFull, longestRun, narrowedToWork, stillRunReason } from './mind/day'
 import { finishRun } from './deadline'
 import { spawnSync } from 'node:child_process'
 import { likeWeight, nextSmallGoal } from './mind/likes'
@@ -744,5 +744,72 @@ check(155, 'no call waits forever, and RUN_INFO is written before the run ends',
   finishRun(info, 3)
   const written = readFileSync(info, 'utf8').trim()
   if (written !== '3') return `RUN_INFO holds "${written}"`
+  return null
+})
+
+check(156, 'a tired day gets its strength back, and the making want gets louder while he makes nothing', () => {
+  const s = blank()
+  const soul = defaultSoul()
+  s.place = 'desk'
+  s.hour = 16
+  s.energy = 0.15
+  s.feelings = { fullness: 0.6, energy: 0.15, wonder: 0.9, joy: 0.9, calm: 0.9 }
+  s.needs = { rest: 0, curiosity: 0, company: 0.3, making: 0, quiet: 0 }
+  const still = ['sky', 'ponder', 'wonder', 'stand']
+  // one block of staring, twenty acts, is what it takes to stand up again
+  for (let i = 0; i < 20; i++) {
+    const act = still[i % still.length]
+    const done = perform({ state: s, soul, action: act, params: {}, now: new Date(), madeDir: made, secs: 25 })
+    if (!done.success) return `${act} failed on a tired day: ${done.message}`
+  }
+  const energy = s.feelings?.energy ?? 0
+  if (!(energy >= 0.3)) return `energy stayed at ${energy.toFixed(2)} after twenty acts, so a tired day never works again`
+  const want = s.needs?.making ?? 0
+  if (!(want >= 0.3)) return `the making want read ${want.toFixed(2)} after twenty acts with nothing made`
+  return null
+})
+
+check(157, 'a loud making want puts real work first, and making something settles it', () => {
+  const s = blank()
+  const soul = defaultSoul()
+  s.place = 'middle'
+  s.hour = 12
+  s.energy = 0.2
+  s.feelings = { fullness: 0.6, energy: 0.2, wonder: 0.9, joy: 0.9, calm: 0.9 }
+  s.needs = { ...s.needs, making: 0.9 }
+  const offered = offers(s)
+  const makes = (o: { name: string; param?: string }): boolean => MAKING.has(o.name) || (o.name === 'walk' && isWorkPlace(o.param ?? ''))
+  const list = offered.can.filter(makes)
+  if (!list.length) return `a loud making want offered nothing that makes: ${offered.can.map((o) => o.name).join(', ')}`
+  const first = offered.can[0]
+  if (!makes(first)) return `the first offer was ${first.name}, not real work`
+  const walked = perform({ state: s, soul, action: 'walk', params: { to: 'easel' }, now: new Date(), madeDir: made, secs: 25 })
+  if (!walked.success) return `the walk to the easel failed: ${walked.message}`
+  const before = s.needs.making
+  const painted = perform({ state: s, soul, action: 'paint', params: { subject: 'pond', title: 'the pond at midday' }, now: new Date(), madeDir: made, secs: 60 })
+  if (!painted.success) return `the paint failed: ${painted.message}`
+  if (!(s.needs.making < before)) return `the making want rose from ${before.toFixed(2)} to ${s.needs.making.toFixed(2)} when he painted`
+  return null
+})
+
+check(158, 'a loud making want puts the road to real work in front of him, not another stare', () => {
+  const s = blank()
+  s.place = 'desk'
+  s.hour = 16
+  s.energy = 0.2
+  s.feelings = { fullness: 0.6, energy: 0.2, wonder: 0.9, joy: 0.9, calm: 0.9 }
+  s.needs = { ...s.needs, making: 0.9 }
+  const offered = offers(s)
+  const pool = narrowedToWork(offered.can, 0.9)
+  const works = (o: { name: string; param?: string }): boolean => REAL_WORK.has(o.name) || (o.name === 'walk' && isWorkPlace(o.param ?? ''))
+  if (!pool.some(works)) return `a loud want still offered only a stare: ${offered.can.map((o) => o.name).join(', ')}`
+  if (pool.some((o) => !works(o)) && pool.some(works)) return 'the want did not narrow the day to work'
+  // and the road is on the list even when nothing here can be made: the desk
+  // holds the page, which needs his words, so a walk to work must be on offer
+  if (!offered.can.some((o) => o.name === 'walk' && isWorkPlace(o.param ?? '')))
+    return `no walk to a work place at the desk: ${offered.can.map((o) => o.name).join(', ')}`
+  // a quiet want is left alone: no narrowing, no forced walk
+  const calm = narrowedToWork(offered.can, 0.1)
+  if (calm !== offered.can) return 'a quiet want narrowed the day'
   return null
 })

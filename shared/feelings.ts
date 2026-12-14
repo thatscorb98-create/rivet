@@ -117,6 +117,25 @@ export function effectOf(action: string, hard = false): Record<Feeling, number> 
   return out
 }
 
+/** The acts that make a real thing, for what a loud making want leans to. */
+const MAKING_ACTS = [
+  'paint',
+  'write',
+  'page',
+  'build',
+  'dig',
+  'shift',
+  'sow',
+  'mend',
+  'pots',
+  'plant',
+  'water',
+  'prune',
+  'sculpt',
+  'scrape',
+  'potmove',
+]
+
 /**
  * What his numbers say he leans to now.
  *
@@ -147,5 +166,14 @@ export function feelingLean(state: CreatureState): { prefer: string[]; avoid: st
     prefer.push('walk', 'stand', 'sky', 'sit')
   }
   if (f.fullness < 0.3) avoid.push('dig', 'build', 'lap', 'mend')
+  // A want that has gone unmet is loud, and a feeling must be able to start real
+  // work, not only a stare. Corbin's words: "all he does is stare". A tired man
+  // may still walk to the easel; a lap is what a tired man does not do.
+  if ((state.needs?.making ?? 0) >= 0.5) {
+    prefer.push(...MAKING_ACTS)
+    prefer.push('walk')
+    const notWanted = new Set(MAKING_ACTS)
+    for (let i = avoid.length - 1; i >= 0; i--) if (notWanted.has(avoid[i]) || avoid[i] === 'walk') avoid.splice(i, 1)
+  }
   return { prefer: [...new Set(prefer)], avoid: [...new Set(avoid)] }
 }
