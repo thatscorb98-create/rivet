@@ -3,7 +3,7 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
-## 2026-12-14 04:20 UTC (a call that can be dropped, and one picture at every size)
+## 2026-12-14 03:35 UTC (a call that can be dropped, and one picture at every size)
 
 - `model: every call is its own short request, and a line drops it` Every model
   request now carries its own `AbortController`, so a line of the person's stops

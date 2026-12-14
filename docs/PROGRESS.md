@@ -3,7 +3,7 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
-## Since 04:20 UTC 14 Dec (a call can be dropped, one picture at every size)
+## Since 03:35 UTC 14 Dec (a call can be dropped, one picture at every size)
 Every model request is its own short request with its own abort controller, so a
 line of the person's stops it in flight: `stopForLine()` aborts what is running,
 `clearStopForLine()` at the start of a block, `lineStopped()` before any answer is

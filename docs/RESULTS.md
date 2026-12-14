@@ -142,3 +142,46 @@ What is left is the case measured above: a line that arrives after a long model
 call has already started. Closing it means sending each of those calls as its own
 short request that can be dropped (or reading the chat inside the call's own
 retry loop), which is a change to `scripts/mind/model.ts`, not to the act loop.
+
+## A call that can be dropped (14 Dec, 03:41 to 03:51 UT)
+
+The change that was missing: every model request is now its own short request
+with its own abort controller, so a line of the person's stops it in flight. The
+worker raises the stop the moment the chat listener reads a line, no new model
+is tried after that, and an answer that was dropped comes back as `text: null`
+with `dropped for a line`, so nothing is written from it.
+
+Same method as above: a real line posted to the table the page writes, the live
+card read every second, no cache. "Reply" is his own short line in the chat,
+written before any model call. "Act done" is his line saying the thing happened.
+
+| message | the block when the line arrived | reply line | act done |
+| --- | --- | --- | --- |
+| "go sit on the bench" | a block, between acts | 4.8 s | **6.6 s** |
+| "go sit on the bench" | a block, between acts | 0.4 s | **2.5 s** |
+| "go sit on the bench" | mid block, he was looking in the pots | 3.7 s | **7.2 s** |
+| "go look at the pond" | mid block, he was standing back from a picture | 2.2 s | **4.2 s** |
+| "go sit on the bench" | **inside the verdict call**, block 3 s old | 0.5 s | **2.6 s** |
+
+- Reply line: **0.4 to 4.8 s**, under the ten second target, every time.
+- The act: **2.5 to 7.2 s** in all five cases, under the twenty second target,
+  including the line that arrived inside the verdict call. Before this change
+  the same case measured 54, 79, 82 and 85 s, because the line waited for the
+  call to finish and for the journal chain after it.
+- One local check proves the drop at the call itself: a stub model that answers
+  after four seconds is stopped 250 ms in, and `askNvidia` returns in about
+  0.4 s with no words. That is check 79.
+- A dropped verdict or journal now writes nothing and the block closes for the
+  person; the next block judges again. The journal asks two models at most and
+  is dropped for the block if both give nothing, so no block can spend a minute
+  on a call that answers nothing.
+- The painting exception is unchanged: a painting on the easel still holds a
+  line for at most 15 s, and a paint act is still 60 s long. The model calls
+  round it can no longer run past 25 s.
+
+The page fixes of the same round are in the same commit: one drawing rendered
+once at 900 by 700 and scaled into the thumbnail, the opened view and the share
+card; the note under a picture naming the whole thing he drew; the chat newest at
+the top; the thoughts and actions list newest at the top with the header saying
+so; and the writing desk opening his diary as separate pages, one per entry, each
+with its day and the time he wrote it.
