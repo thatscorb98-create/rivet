@@ -18,8 +18,10 @@ import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
 import { newestWork, readWork, takeLines, workOf } from './work'
-import { goalAction, goalIsReal, placeFor, realActs, refuseReason, workAt } from './rhythm'
+import { goalAction, goalIsReal, needsMaking, placeFor, realActs, refuseReason, workAt } from './rhythm'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
+import { SUBJECT_KEYS } from '../../shared/subjects'
+import type { Made } from '../../shared/zoo'
 
 /** The real start and end of an act on the block's own clock. */
 const timedOf = (a: { secs: number }, from: Date): { startedAt: string; endedAt: string } => ({
@@ -184,6 +186,22 @@ function chooseLocal(state: CreatureState, can: Offer[]): Offer {
 
 /** One act from an offer, in the world's own words. Used when there is no call. */
 function localChosen(offer: Offer, state: CreatureState): Chosen {
+  // A painting is the one worded act the yard can make whole: the subject is a
+  // real thing in the yard, and the title is that subject in his own word. A
+  // visit to the easel therefore ends in a painting even without a call.
+  const params: Record<string, string> = offer.name === 'walk' && offer.param ? { to: offer.param } : {}
+  if (offer.name === 'paint') {
+    const madeList = ((state as unknown as { made?: Made[] }).made ?? []) as Made[]
+    const done = new Set(
+      madeList
+        .filter((m) => m.kind === 'painting')
+        .slice(-6)
+        .map((m) => String(m.subject ?? '').toLowerCase()),
+    )
+    const subject = SUBJECT_KEYS.find((k) => !done.has(k)) ?? SUBJECT_KEYS[0]
+    params.subject = subject
+    params.title = subject
+  }
   // never the same words twice running: the offer's longer line says the same
   // true thing in other words
   const say = offer.label === state.lastLine ? offer.line.trim() : offer.label
@@ -192,7 +210,7 @@ function localChosen(offer: Offer, state: CreatureState): Chosen {
     notice: '',
     interest: '',
     action: offer.name,
-    params: {},
+    params,
     doing: offer.label,
     because: '',
     say,
@@ -375,6 +393,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       }
       return true
     })
+    /** every act the yard offers here, before a visit narrows it to one thing */
+    const allCan = can
     // A visit to a work place ends in the work there: the easel in a painting,
     // the desk in a note, the board in a line, the pots in a real check. He does
     // not walk to the easel and then sit down.
@@ -403,12 +423,26 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // empty yard, and why the ask ran with no question in it.
     // A lap is a long walk of the whole yard, so the yard leaves it to a real
     // choice, not to its own turn-taking.
-    const yardList = can.filter((o) => o.name !== 'ask' && o.name !== 'lap' && !o.needsParam)
-    const noAsk = can.filter((o) => o.name !== 'ask')
+    // A walk is runnable without a model: the offer carries the place. Every
+    // other worded act is not, and a fallback that picked one wrote a failed act
+    // with no words in it ("there is nothing called \"that\" to follow").
+    // Work the yard can do whole on its own is on its list: a walk, and a painting
+    // when he is behind on making things. Everything else needs his words.
+    const behindNow = needsMaking(realActs(state))
+    const yardList = can.filter(
+      (o) =>
+        o.name !== 'ask' &&
+        o.name !== 'lap' &&
+        (!o.needsParam || o.name === 'walk' || (o.name === 'paint' && behindNow)),
+    )
+    const noAsk = can.filter((o) => o.name !== 'ask' && !o.needsParam)
     // If the only thing the yard can offer is the ask, the block takes the plain
     // walk at its close instead. The ask needs the model's words, and a block with
     // no call must never spend itself on a question it cannot write.
-    const localPool = yardList.length ? yardList : noAsk
+    // A visit to a work place narrows the offers to the work there, and none of
+    // that work can be said without a word. The yard's pool then falls back to
+    // every place he can walk to, so the block is never a block of nothing.
+    const localPool = yardList.length ? yardList : noAsk.length ? noAsk : allCan.filter((o) => o.name === 'walk')
     if (!localPool.length) {
       stopped = 'nowhere'
       why = 'the yard has nothing to do here that does not need a word from the model'
@@ -417,8 +451,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     const local = chooseLocal(state, localPool.length ? localPool : can)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
-    // a block with a goal is never a block of pure travel: the act after the
-    // walk to the goal is a real choice
+    // A block is only a block of pure travel when the yard cannot reach any work
+    // from here. Corbin saw blocks that were a walk and a look and a walk again,
+    // because the first pick was a walk and the block never asked. If painting,
+    // writing or the pots are a walk away, the block asks.
+    // A block that opened on a plain move is a travel block and asks nothing: the
+    // yard does its own real acts for the whole five minutes. A block that opened
+    // on work, or on a goal, is a real choice and asks once.
     const plainBlock = Boolean(blockMove) && !goalNow
 
     const observation = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
@@ -546,6 +585,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         }
       }
 
+      // An answer that cannot be used does not stop the block. The yard has real
+      // acts that need no words, so it takes one of those and the block stays a
+      // block of real things. Only when the yard has nothing runs is it a strike.
+      if (!chosenNow && localPool.length) {
+        chosenNow = localChosen(chooseLocal(state, localPool), state)
+        event(state, 'decide', `${chosenNow.action}: the answer could not be used (${pick.why ?? 'no reason given'}), so the yard took its own act`)
+        args.log(`the model's answer was refused (${pick.why ?? 'no reason'}); the act is ${chosenNow.action}`)
+      }
+
       if (!chosenNow) {
         const noWords = pick.calls.every((c) => !c.text)
         why = pick.why ?? 'no usable answer'
@@ -587,7 +635,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     strikes = 0
 
     const chosen = chosenNow
-    const offer = can.find((o) => o.name === chosen.action) as Offer
+    // the act is always one the yard offers, here or in the wider list: a visit
+    // that narrows the offers must not leave the chosen act without its seconds
+    const offer = (can.find((o) => o.name === chosen.action) ?? allCan.find((o) => o.name === chosen.action)) as Offer
+    if (!offer) {
+      stopped = 'nowhere'
+      why = `the yard does not offer ${chosen.action} here`
+      event(state, 'error', why)
+      break
+    }
     // the depth he chose: it is his, and it lasts past this block
     if (chosen.pace && chosen.pace !== limitRuleOf(state).word) {
       setThoughtLimit(state, chosen.pace)
