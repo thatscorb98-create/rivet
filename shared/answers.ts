@@ -50,6 +50,28 @@ function nearThing(state: CreatureState): { name: string; note: string } | null 
   return things[0] ? { name: things[0].name, note: things[0].note } : null
 }
 
+/**
+ * The real thing in the yard that the question names, if it names one.
+ *
+ * Corbin asked "why do you keep staring at the tree" and was told about a walk.
+ * A question that names a thing is answered about that thing, so the name is
+ * looked up in the yard he really has.
+ */
+function namedThing(t: string): { name: string; note: string } | null {
+  const words = ` ${t.replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()} `
+  for (const spot of SPOTS) {
+    for (const thing of seenFrom(spot.x, spot.z, 40)) {
+      if (thing.kind === 'sky' || thing.kind === 'light') continue
+      const bare = thing.name.replace(/^the /i, '').toLowerCase()
+      if (bare.length > 2 && words.includes(` ${bare} `)) return { name: thing.name, note: thing.note }
+      // "the tree" is the big tree: one long word of its name is enough
+      const bit = bare.split(' ').find((w) => w.length >= 4 && words.includes(` ${w} `))
+      if (bit) return { name: thing.name, note: thing.note }
+    }
+  }
+  return null
+}
+
 const cap = (text: string): string => (text ? `${text.charAt(0).toUpperCase()}${text.slice(1)}` : text)
 
 /** How he really feels, in words, from his own three numbers. */
@@ -103,6 +125,17 @@ export function questionAnswer(text: string, state: CreatureState, changes: Yard
   if (/\bwhere are you\b/.test(t)) {
     const near = nearThing(state)
     return `I am at ${place}. ${near ? `Near me is ${near.name}.` : ''}`
+  }
+  // a question that names a real thing is answered about that thing, and about
+  // his own wonder and mood: never a line about where he is going
+  const named = namedThing(t)
+  if (named && /\b(why|what|watching|staring|looking|look|keep|think)\b/.test(t)) {
+    const wonders = (state as unknown as { wonders?: { what?: string }[] }).wonders ?? []
+    const bare = named.name.replace(/^the /i, '').toLowerCase()
+    const times = wonders.filter((w) => (w.what ?? '').toLowerCase().includes(bare)).length
+    const mood = feelingWords(state).replace(/\.$/, '').toLowerCase()
+    const again = times >= 2 ? `I keep coming back to it, ${times} times now.` : 'I have been looking at it a while.'
+    return `${cap(named.name)}: ${named.note}. ${again} I feel ${mood}.`
   }
   const near = nearThing(state)
   if (near) return `I am at ${place}, in the ${lightWords(state.hour)}. ${cap(near.name)}: ${near.note}.`

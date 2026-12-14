@@ -173,6 +173,9 @@ export async function run(): Promise<void> {
       const s = personLine('what do you think of the pond')
       s.place = 'pond'
       const before = s.place
+      // the answer he owes is built from his state at the moment he answers
+      const owed = questionAnswer('what do you think of the pond', s)
+      const warm = talkAnswer('what do you think of the pond', s)
       const r = obey(s, intent)
       if (!r.success) return `the line failed: ${r.message}`
       if (s.place !== before) return `an answer moved him from ${before} to ${s.place}`
@@ -181,9 +184,7 @@ export async function run(): Promise<void> {
       // the model's own "reply" is never his answer to a question or a remark:
       // the answer is built from his real state, so a reading like "on my way to
       // the middle" cannot reach the chat
-      const real = questionAnswer('what do you think of the pond', s)
-      const warm = talkAnswer('what do you think of the pond', s)
-      if (chat[0].text !== real && chat[0].text !== warm) return `he said "${chat[0].text}", not his own answer`
+      if (chat[0].text !== owed && chat[0].text !== warm) return `he said "${chat[0].text}", not his own answer "${owed}"`
       if (!r.message.includes('no act')) return `the act does not say it held no act: ${r.message.slice(0, 120)}`
     }
     return null

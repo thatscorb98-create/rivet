@@ -412,3 +412,18 @@ check(144, 'the page draws him where his file says he is, and the strip says the
   if (!/set\('line', stripLineOf\(now\.spot\.label/.test(src)) return 'the strip line no longer reads the same place'
   return null
 })
+
+check(145, 'a question about a real thing is answered about that thing and his mood', () => {
+  const s = chatState()
+  s.place = 'tree'
+  s.hour = 9
+  ;(s as unknown as { wonders?: { at: string; what: string }[] }).wonders = [
+    { at: at.toISOString(), what: 'the big tree' },
+    { at: at.toISOString(), what: 'the big tree' },
+  ]
+  const answer = lineReply('why do you keep staring at the tree', s)
+  if (!/tree/i.test(answer)) return `the answer is not about the tree: "${answer}"`
+  if (!/keep coming back|looking at it|feel/i.test(answer)) return `the answer says nothing about his wonder or mood: "${answer}"`
+  if (/on my way|heard you|walking to/i.test(answer)) return `the answer is a movement line: "${answer}"`
+  return null
+})

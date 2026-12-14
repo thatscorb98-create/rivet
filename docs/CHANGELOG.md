@@ -3,6 +3,15 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (a question is answered about the thing it names)
+
+- `chat: a question about a thing is answered about that thing` `shared/answers.ts`:
+  a question that names a real thing in the yard ("why do you keep staring at the
+  tree") is answered with that thing, how long he has been on it and how he feels,
+  in his own voice. The name is looked up in the yard he really has, so "the tree"
+  finds the big tree and never a line about walking.
+- `check 145`. 144 of 144 checks.
+
 ## 2026-12-14 (his own answer, a real thought, his real place)
 
 - `chat: a question is answered about the thing he was asked` `scripts/mind/act.ts`:
