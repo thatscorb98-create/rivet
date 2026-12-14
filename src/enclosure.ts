@@ -577,8 +577,13 @@ export async function startEnclosure(): Promise<void> {
     }
     bot.setState(next)
     yard.setHour(next.hour ?? 12)
-    // the statue in the sand grows with the step he has really reached
-    yard.setStatue(next.statue?.stage ?? 0, next.statue?.subject ?? '')
+    // the statue in the sand grows with the step he has really reached, read from
+    // his world record first and from the statue itself when the record is older
+    const stat = next.world?.stat
+    yard.setStatue(stat?.stage ?? next.statue?.stage ?? 0, stat?.subject ?? next.statue?.subject ?? '')
+    // the two rows of the garden bed, from the same record: bare soil, a shoot,
+    // a full plant, or bare again after he picked it
+    yard.setBeds(next.world?.garden ?? [])
     // the yard he changed stands there: his wall, his path, his planted seed
     yard.setChanges(next.yard?.changes ?? [])
     yard.setPicture(newest(next, 'painting'))

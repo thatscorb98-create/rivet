@@ -53,12 +53,23 @@ const obey = (s: ReturnType<typeof blank>, line: string, now = at) => {
   return { ok: r.success, message: r.message, intent }
 }
 
+/**
+ * The pot as it really is when a can is worth carrying: watered hours ago, not a
+ * moment ago. Corbin's tenth piece: an act that would change nothing is refused,
+ * so a command to water a pot that was just watered is not a real change.
+ */
+const ageThePot = (s: ReturnType<typeof blank>): void => {
+  const wishes = (s as unknown as { wishes?: { pot?: { lastWateredAt?: string } }[] }).wishes ?? []
+  for (const w of wishes) if (w.pot) w.pot.lastWateredAt = new Date(at.getTime() - 8 * 3_600_000).toISOString()
+}
+
 check(116, 'a command is done at once and answered in one short line', () => {
   if (kindOf('go water your plant') !== 'command') return `"go water your plant" reads as ${kindOf('go water your plant')}`
   if (kindOf('sit down') !== 'command') return `"sit down" reads as ${kindOf('sit down')}`
   if (kindOf('paint me a fox') !== 'command') return `"paint me a fox" reads as ${kindOf('paint me a fox')}`
   if (kindOf('stop') !== 'command') return `"stop" reads as ${kindOf('stop')}`
   const s = ready('go water your plant')
+  ageThePot(s)
   const read = localIntent('go water your plant', s)
   if (!read) return 'the command was not read at all'
   if (read.act !== 'water') return `the command was read as ${read.act}`
@@ -129,6 +140,7 @@ check(119, 'a mixed line does its one command and answers the greeting too', () 
   const line = 'morning, can you water the bean too?'
   if (kindOf(line) !== 'mixed') return `"${line}" reads as ${kindOf(line)}`
   const s = ready(line)
+  ageThePot(s)
   const read = localIntent(line, s)
   if (!read) return 'the mixed line was not read'
   if (read.kind !== 'mixed') return `the mixed line reads as ${read.kind}`

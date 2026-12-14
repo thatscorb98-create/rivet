@@ -50,6 +50,9 @@ export type Yard = {
   setHour: (hour: number) => void
   /** the statue in the sand: the step he has really worked to, and his words */
   setStatue: (stage: number, words: string) => void
+  /** what each row of the garden bed really holds, from his world record */
+
+  setBeds: (garden?: { seed?: string; growth?: number }[]) => void
   /** the changes he made to his own yard: a wall, a path, a planted seed */
   setChanges: (list: YardChange[]) => void
   animate: (t: number, dt: number) => void
@@ -241,22 +244,47 @@ export function buildYard(): Yard {
     board.position.set(x, 0.14, z)
     bed.add(shadowy(board))
   }
-  for (let i = 0; i < 5; i++) {
-    const stake = cyl(0.025, 0.03, 1.15, WOOD2(), 5)
-    stake.position.set(-1.2 + i * 0.6, 0.62, 0)
-    bed.add(shadowy(stake))
-    for (let j = 0; j < 3; j++) {
-      const leaf = ball(0.16, LEAF2(), 7)
-      leaf.position.set(-1.2 + i * 0.6 + (j % 2 ? 0.14 : -0.14), 0.3 + j * 0.3, 0)
-      leaf.scale.set(1, 0.7, 1)
-      bed.add(shadowy(leaf))
+  // The two rows of the garden bed. Each row is a group, and the page grows it
+  // from the row's own number in his world record: a bare row shows dark soil, a
+  // new plant shows one shoot, and a grown one stands up over the boards. The
+  // picked row goes back to bare soil, so the change reads at phone width.
+  const rowOf = (z: number): THREE.Group => {
+    const row = new THREE.Group()
+    row.position.z = z
+    for (let i = 0; i < 5; i++) {
+      const stake = cyl(0.025, 0.03, 1.15, WOOD2(), 5)
+      stake.position.set(-1.2 + i * 0.6, 0.62, 0)
+      row.add(shadowy(stake))
+      for (let j = 0; j < 3; j++) {
+        const leaf = ball(0.16, LEAF2(), 7)
+        leaf.position.set(-1.2 + i * 0.6 + (j % 2 ? 0.14 : -0.14), 0.3 + j * 0.3, 0)
+        leaf.scale.set(1, 0.7, 1)
+        row.add(shadowy(leaf))
+      }
     }
+    for (let i = 0; i < 6; i++) {
+      const green = ball(0.2, GRASS(), 7)
+      green.position.set(-1.4 + i * 0.55, 0.2, 0)
+      green.scale.set(1, 0.6, 1)
+      row.add(shadowy(green))
+    }
+    bed.add(row)
+    return row
   }
-  for (let i = 0; i < 6; i++) {
-    const green = ball(0.2, GRASS(), 7)
-    green.position.set(-1.4 + i * 0.55, 0.2, 0.55)
-    green.scale.set(1, 0.6, 1)
-    bed.add(shadowy(green))
+  const rows = [rowOf(-0.55), rowOf(0.55)]
+  rows.forEach((r) => {
+    r.visible = false
+  })
+  /** What each row really holds, from `state.world.garden`. */
+  const setBeds = (garden?: { seed?: string; growth?: number }[]) => {
+    rows.forEach((row, i) => {
+      const b = garden?.[i]
+      const growth = Math.max(0, Math.min(1, Number(b?.growth ?? 0)))
+      const has = Boolean(b?.seed)
+      row.visible = has
+      // a shoot is 0.15 of the full plant, and a ripe row stands at full height
+      row.scale.set(1, Math.max(0.15, growth), 1)
+    })
   }
   bed.position.set(-7.4, 0, -2.6)
   group.add(bed)
@@ -871,6 +899,7 @@ export function buildYard(): Yard {
     setNote: (text: string) => journal.setNote(text),
     setHour,
     setStatue,
+    setBeds,
     setChanges,
     animate,
   }

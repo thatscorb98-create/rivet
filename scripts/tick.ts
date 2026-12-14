@@ -22,6 +22,7 @@ import type { Made } from '../shared/zoo'
 import { logLine, type Soul } from '../shared/soul'
 import { askNvidia, clearStopForLine, lineStopped, stopForLine } from './mind/model'
 import { applyRest } from './mind/step'
+import { syncWorld } from '../shared/world'
 import { applyReply } from './mind/apply'
 import { cleanReply, replyPrompt } from './mind/prompt'
 import { parseIntent } from './mind/intent'
@@ -822,6 +823,17 @@ async function runMany(): Promise<void> {
     }
   } catch (e) {
     runLine(`gap: could not be written: ${String(e).slice(0, 120)}`)
+  }
+
+  // The world record is brought up to date at the start of a run too, not only
+  // after an act: the rows grow and the pot's soil dries while he is not looking,
+  // and the page must read the true picture. The next save pushes it with his file.
+  try {
+    const w = read()
+    syncWorld(w, new Date())
+    write(w)
+  } catch (e) {
+    runLine(`world: could not be written: ${String(e).slice(0, 120)}`)
   }
 
   listenForPerson()

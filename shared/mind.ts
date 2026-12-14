@@ -36,6 +36,9 @@ export type WishLive = Wish & {
   uses?: number
   /** the seed pot, when this wish is a pot */
   pot?: PotState
+  /** how many ripe plants he has taken off it, and when */
+  pickedCount?: number
+  pickedAt?: string
   /** a short word about it, when it was not built or not planted for a reason */
   note?: string
 }

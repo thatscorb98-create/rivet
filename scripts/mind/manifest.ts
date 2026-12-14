@@ -10,6 +10,7 @@ import { lastRequestAt, waitingRequest } from '../../shared/requests'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 import { isWorkPlace, loopReason, MAKING, needsMaking, placeHeavy, realActs, refuseReason } from './rhythm'
 import { REAL_WORK } from './day'
+import { bedLine, bedRipe, bedsOf, dryBedHours, wetOf } from '../../shared/world'
 import { heldMoodOf } from '../../shared/mood'
 import { feelingLean } from '../../shared/feelings'
 import { noticeOf } from './notice'
@@ -88,6 +89,8 @@ export type ActionName =
   | 'plant'
   /** water the pot he built */
   | 'water'
+  /** take a ripe plant off the pot or the row, and leave the ground bare */
+  | 'pick'
   /** the whole yard, walked in order, as one long walk */
   | 'lap'
   /** go to a thing he noticed and stand where it is */
@@ -345,7 +348,8 @@ export function offersOf(view: WorldView): Offers {
     if (key === 'streetbench') return ['sit', 'ponder', 'sky']
     if (key === 'board') return ['pin', 'readboard', 'unpin']
     if (key === 'house') return ['pots', 'water', 'prune', 'potmove', 'roost']
-    if (key === 'sandbox') return ['sculpt', 'scrape']
+    if (key === 'sandbox') return ['sculpt', 'scrape', 'look']
+    if (key === 'garden') return ['plant', 'water', 'pick', 'look']
     if (key === 'fence') return ['watch']
     if (key === 'seat') return ['sit', 'sun', 'sky', 'ponder']
     return ['look', 'ponder', 'wonder', 'sky']
@@ -556,6 +560,49 @@ export function offersOf(view: WorldView): Offers {
     else cannot.push({ name: 'pots', why: `the pots are at ${yardPlaceOf(potAt).name}` })
   }
 
+  // the garden bed: real ground with two named rows. A bare row takes a seed, a
+  // dry row takes a can, and a ripe row is picked and left bare. An act that
+  // would change nothing is never offered, so the day has no empty watering in it.
+  if (at('garden')) {
+    const beds = bedsOf(state)
+    const bare = beds.find((b) => !b.seed)
+    const ripe = beds.find(bedRipe)
+    const dry = beds.filter((b) => b.seed && dryBedHours(b, new Date()) >= 6)[0]
+    const lines = beds.map((b) => bedLine(b, new Date())).join(' ')
+    if (bare)
+      can.push({
+        name: 'plant',
+        label: `planting a seed in ${bare.name}`,
+        line: `${bare.name} is bare soil. Put one seed in it, in \"seed\": what it is, four words or fewer, and \"where\": ${bare.name}`,
+        secs: 50,
+        needsParam: true,
+        param: bare.name,
+      })
+    else cannot.push({ name: 'plant', why: `both rows are planted. ${lines}` })
+    if (dry)
+      can.push({
+        name: 'water',
+        label: `watering ${dry.name}`,
+        line: `${bedLine(dry, new Date())} Water that row until the can is empty, in \"where\": ${dry.name}`,
+        secs: 40,
+        needsParam: true,
+        param: dry.name,
+      })
+    else cannot.push({ name: 'water', why: `no row in the garden bed is dry. ${lines}` })
+    if (ripe)
+      can.push({
+        name: 'pick',
+        label: `picking ${ripe.seed} from ${ripe.name}`,
+        line: `${bedLine(ripe, new Date())} Take it off, in \"where\": ${ripe.name}. The row is left bare and ready for the next seed`,
+        secs: 40,
+        needsParam: true,
+        param: ripe.name,
+      })
+    else cannot.push({ name: 'pick', why: `nothing in the garden bed is ripe yet. ${lines}` })
+  } else {
+    cannot.push({ name: 'plant', why: 'the garden bed is across the yard, and you are not there' })
+  }
+
   // the statue in the sand. He names the thing himself, from his own memory,
   // likes and thoughts, and the reason in his own words: this offer never
   // suggests a subject. One act is one step of the work, and the other acts are
@@ -684,14 +731,28 @@ export function offersOf(view: WorldView): Offers {
         secs: 30,
         needsParam: true,
       })
-    if (b.pot && !b.pot.dead)
-      can.push({
-        name: 'water',
-        label: 'water the seed pot',
-        line: `water the seed pot until the can is empty, in \"what\": ${what}`,
-        secs: 20,
-        needsParam: true,
-      })
+    if (b.pot && !b.pot.dead) {
+      if (wetOf(b.pot.lastWateredAt, new Date()) > 0.9)
+        cannot.push({ name: 'water', why: 'the seed pot was watered a moment ago and the soil is still dark. It does not need another can yet' })
+      else
+        can.push({
+          name: 'water',
+          label: 'water the seed pot',
+          line: `water the seed pot until the can is empty, in \"what\": ${what}`,
+          secs: 20,
+          needsParam: true,
+          param: b.pot.name ?? 'the bean',
+        })
+      if (b.pot.growth >= 0.9)
+        can.push({
+          name: 'pick',
+          label: 'picking what is ripe in the seed pot',
+          line: `the seed pot holds ${b.pot.seed}, ripe. Take it off in \"what\": ${b.pot.seed}. The pot is left empty soil, ready for a seed`,
+          secs: 30,
+          needsParam: false,
+        })
+      else cannot.push({ name: 'pick', why: `nothing in the seed pot is ripe yet: ${b.pot.seed} is ${Math.round(b.pot.growth * 100)} of 100 grown` })
+    }
   }
   if (!f.built.length && wishesOf(state).some((w) => w.status === 'approved'))
     cannot.push({ name: 'use', why: 'the thing the person approved is not built yet; the next run builds it' })
@@ -998,6 +1059,7 @@ export function bodyFor(name: ActionName, place: YardPlaceKey): { anim: string; 
   if (name === 'use') return { anim: 'look', tool: '', look: 'the thing you built' }
   if (name === 'plant') return { anim: 'reach', tool: 'a seed', look: 'the soil in the pot' }
   if (name === 'water') return { anim: 'reach', tool: 'a watering can', look: 'the soil in the pot' }
+  if (name === 'pick') return { anim: 'reach', tool: '', look: 'the ripe plant' }
   if (name === 'lap') return { anim: 'walk', tool: '', look: 'the next place on the loop' }
   if (name === 'follow') return { anim: 'walk', tool: '', look: 'the thing you noticed' }
   if (name === 'ask') return { anim: 'write', tool: 'a pencil', look: 'the paper' }

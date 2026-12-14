@@ -572,13 +572,30 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // a worded act is not taken away from him before he can choose it.
     let workPool = narrowedToWork(localPool, state.needs?.making ?? 0)
     if (workPool !== localPool) eventOnce(state, 'intention', `the making want is loud, so he goes to work: ${workPool.map((o) => o.name).join(', ')}`)
-    // A want that pulls him has no walk of its own to loop on: two walks in the
-    // last four acts is travel, not work, so the yard does the thing it can do
-    // where it stands and he walks when the work is really elsewhere.
-    const walkedLately = history.slice(-4).filter((a) => a.action === 'walk').length
-    if (walkedLately >= 2) {
-      const still = workPool.filter((o) => o.name !== 'walk')
+    // Travel is not work. No walk comes straight after a walk, and two walks in
+    // the last five acts take walking off the yard's list: he does the thing in
+    // front of him instead. Corbin saw 58 of his acts in twenty minutes be walks.
+    const lastAct = history[history.length - 1]
+    const walkedLately = history.slice(-5).filter((a) => a.action === 'walk').length
+    if (walkedLately >= 1) {
+      const still = workPool.filter((o) => o.name !== 'walk' || lastAct?.action !== 'walk')
       if (still.length) workPool = still
+    }
+    if (walkedLately >= 2) {
+      const noWalk = workPool.filter((o) => o.name !== 'walk')
+      if (noWalk.length) workPool = noWalk
+    }
+    // One act may not be more than three tenths of a block, and no thing is the
+    // target of two acts running. The yard's pool is what is left after both
+    // rules, so a pot is not watered twice and a row is not checked to death.
+    const sofarAll = (plan.acts ?? []).map((a) => String(a.do ?? ''))
+    const countOfName = (name: string): number => sofarAll.filter((d) => (goalAction(d) ?? '') === name).length
+    const share = workPool.filter((o) => !sofarAll.length || countOfName(o.name) / Math.max(1, sofarAll.length) < 0.3)
+    if (share.length) workPool = share
+    const lastKey = lastAct ? `${lastAct.action}:${(lastAct.key.split(':')[1] ?? '').toLowerCase()}` : ''
+    if (lastKey) {
+      const notSame = workPool.filter((o) => `${o.name}:${String(o.param ?? '').toLowerCase()}` !== lastKey)
+      if (notSame.length) workPool = notSame
     }
     const local = chooseLocal(state, soul, workPool.length ? workPool : localPool.length ? localPool : can)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)

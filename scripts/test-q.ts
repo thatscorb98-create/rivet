@@ -30,6 +30,8 @@ import { lineReply } from './mind/work'
 import { YARD_PLACES, placeNamed } from './mind/manifest'
 import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
 import { REAL_WORK, blockIsFull, longestRun, narrowedToWork, stillRunReason } from './mind/day'
+import { bedsOf, bedRipe, syncWorld } from '../shared/world'
+import { beginStatue, statueOf, STATUE_STAGES } from '../shared/statue'
 import { finishRun } from './deadline'
 import { spawnSync } from 'node:child_process'
 import { likeWeight, nextSmallGoal } from './mind/likes'
@@ -811,5 +813,91 @@ check(158, 'a loud making want puts the road to real work in front of him, not a
   // a quiet want is left alone: no narrowing, no forced walk
   const calm = narrowedToWork(offered.can, 0.1)
   if (calm !== offered.can) return 'a quiet want narrowed the day'
+  return null
+})
+
+check(159, 'the world record is real: the statue, the two rows and the pot are in state.world, not an empty object', () => {
+  const s = blank()
+  const soul = defaultSoul()
+  s.place = 'house'
+  const wish = { id: 'w-pot', at: '', day: 3, text: 'a seed pot', why: 'to plant in', done: true, status: 'built' as const, build: 'pot', place: 'house', action: 'use' }
+  ;(s as unknown as { wishes: unknown[] }).wishes = [wish]
+  const planted = perform({ state: s, soul, action: 'plant', params: { seed: 'a bean' }, now: new Date(), madeDir: made, secs: 30 })
+  if (!planted.success) return `planting in the pot failed: ${planted.message}`
+  syncWorld(s, new Date())
+  const w = s.world as unknown as { garden?: unknown[]; pots?: { wet: number; stage: string }[]; builds?: { key?: string }[] } | undefined
+  if (!w) return 'state.world is missing'
+  if (!Array.isArray(w.garden) || w.garden.length !== 2) return `the record holds ${Array.isArray(w.garden) ? w.garden.length : 'no'} rows`
+  if (!Array.isArray(w.pots) || !w.pots.length) return 'the record holds no pot'
+  if (!(w.pots[0].wet > 0.9)) return `the pot's water reads ${w.pots[0].wet.toFixed(2)} just after a can`
+  if (w.pots[0].stage !== 'a seed under the wet soil') return `the pot's stage reads "${w.pots[0].stage}"`
+  if (!(w.builds ?? []).some((b) => b.key === 'pot')) return 'the build is not in the record'
+  return null
+})
+
+check(160, 'a pot that is already wet is not watered again, and a dry one is', () => {
+  const s = blank()
+  const soul = defaultSoul()
+  s.place = 'house'
+  ;(s as unknown as { wishes: unknown[] }).wishes = [{ id: 'w-pot', at: '', day: 3, text: 'a seed pot', why: 'to plant in', done: true, status: 'built', build: 'pot', place: 'house', action: 'use' }]
+  const now = new Date()
+  if (!perform({ state: s, soul, action: 'plant', params: { seed: 'a bean' }, now, madeDir: made, secs: 30 }).success) return 'the seed did not go in the pot'
+  const first = perform({ state: s, soul, action: 'water', params: {}, now, madeDir: made, secs: 20 })
+  const second = perform({ state: s, soul, action: 'water', params: {}, now, madeDir: made, secs: 20 })
+  if (first.success) return 'the pot was watered twice in one moment, and the second change was nothing'
+  if (second.success) return 'a pot that was just watered took another can'
+  if (!/still dark|does not need/.test(second.message)) return `the refusal did not say why: ${second.message}`
+  // hours later the soil is dry, and the same act is real again
+  const later = new Date(now.getTime() + 20 * 3_600_000)
+  if (!perform({ state: s, soul, action: 'water', params: {}, now: later, madeDir: made, secs: 20 }).success) return 'a dry pot refused the can'
+  return null
+})
+
+check(161, 'a garden row goes from seed to ripe to bare, and each stage is named', () => {
+  const s = blank()
+  const soul = defaultSoul()
+  s.place = 'garden'
+  const now = new Date()
+  if (!perform({ state: s, soul, action: 'plant', params: { seed: 'the beans', where: 'the bean row' }, now, madeDir: made, secs: 50 }).success)
+    return 'the seed did not go in the row'
+  const beds = bedsOf(s)
+  if (beds[0].seed !== 'the beans') return `the row reads "${beds[0].seed}"`
+  if (beds[0].growth !== 0) return `a new seed reads ${beds[0].growth} grown`
+  // it is not ripe at once, and picking it now changes nothing
+  const early = perform({ state: s, soul, action: 'pick', params: { where: 'the bean row' }, now, madeDir: made, secs: 40 })
+  if (early.success) return 'a green plant was picked'
+  // water it and let the world time pass
+  const dry = new Date(now.getTime() + 10 * 3_600_000)
+  if (!perform({ state: s, soul, action: 'water', params: { where: 'the bean row' }, now: dry, madeDir: made, secs: 40 }).success)
+    return 'a dry row refused the can'
+  const ripe = new Date(now.getTime() + 20 * 3_600_000)
+  syncWorld(s, ripe)
+  if (!bedRipe(beds[0])) return `after seven wet hours the row is only ${Math.round(beds[0].growth * 100)} of 100`
+  const picked = perform({ state: s, soul, action: 'pick', params: { where: 'the bean row' }, now: ripe, madeDir: made, secs: 40 })
+  if (!picked.success) return `picking a ripe row failed: ${picked.message}`
+  if (beds[0].seed) return `the row still holds "${beds[0].seed}" after picking`
+  if (beds[0].picked !== 1) return `the row counted ${beds[0].picked} picks`
+  if (!/bare soil/.test(picked.message)) return `the line does not say the row is bare: ${picked.message}`
+  return null
+})
+
+check(162, 'each statue visit moves a real piece, and a finished statue does not move again', () => {
+  const s = blank()
+  const soul = defaultSoul()
+  s.place = 'sandbox'
+  const now = new Date()
+  if (!beginStatue(s, 'the pond', 'it holds the light', now)) return 'the statue did not begin'
+  const heights: number[] = []
+  for (let n = 0; n < STATUE_STAGES; n++) {
+    const step = perform({ state: s, soul, action: 'sculpt', params: { subject: 'the pond' }, now: new Date(now.getTime() + n * 60_000), madeDir: made, secs: 40 })
+    if (!step.success) return `step ${n + 1} failed: ${step.message}`
+    syncWorld(s, new Date(now.getTime() + n * 60_000))
+    heights.push(s.world?.stat?.height ?? 0)
+  }
+  for (let i = 1; i < heights.length; i++) if (!(heights[i] > heights[i - 1])) return `the stone did not grow on step ${i + 1}: ${heights.join(' → ')}`
+  if (!s.world?.stat?.finished) return 'the statue is not finished after every step'
+  const again = perform({ state: s, soul, action: 'sculpt', params: { subject: 'the pond' }, now, madeDir: made, secs: 40 })
+  if (again.success) return 'a finished statue took another cut'
+  if (!statueOf(s)) return 'the statue vanished'
   return null
 })

@@ -63,6 +63,7 @@ import {
 } from '../../shared/mind'
 import { ACTIVITY_OF, MORE, runMore } from './more'
 import { applyEffect } from '../../shared/feelings'
+import { bedLine, bedRipe, bedStageOf, bedsOf, dryBedHours, pickBed, plantBed, syncWorld, waterBed, wetOf } from '../../shared/world'
 
 /** The acts that take something out of him, so their cost is not one small step. */
 const HARD_ACTIONS = new Set(['paint', 'build', 'dig', 'lap', 'mend', 'shift', 'sculpt'])
@@ -534,6 +535,10 @@ export function perform(args: ActArgs): ActionResult {
     // numbers move because of what he did and never because a timer ran
     const hard = secs >= 55 || HARD_ACTIONS.has(name)
     applyEffect(state, name, hard)
+    // and what it really did to his world, in the same act: the statue's step,
+    // the row's growth, the pot's water. The page reads this record, and it is
+    // saved with his file by the checkpoint that follows every act
+    syncWorld(state, now, message)
     const result: ActionResult = { success: true, action: name, message, changes, observations, timestamp: at, secs }
     state.last = result
     state.lastResult = message
@@ -1219,6 +1224,27 @@ export function perform(args: ActArgs): ActionResult {
     )
   }
 
+  if (name === 'plant' && place === 'garden') {
+    // the garden bed is real ground with two named rows, and a seed goes in a
+    // row that is bare. A row that already holds a plant is not planted again.
+    const beds = bedsOf(state)
+    const named = String(params.where ?? params.bed ?? '').toLowerCase().trim()
+    const bed = beds.find((b) => named && b.name.toLowerCase().includes(named)) ?? beds.find((b) => !b.seed)
+    if (!bed) return no(`Both rows are planted. ${beds.map((b) => bedLine(b, now)).join(' ')}`)
+    if (bed.seed) return no(`${bed.name} already holds ${bed.seed}. One plant to a row.`)
+    const seed = esc(params.seed ?? '').slice(0, 40).replace(/\s+/g, ' ').trim()
+    if (!seed) return no('You stood at the garden bed with nothing to put in it. Say what the seed is.')
+    plantBed(bed, seed, now)
+    state.activity = `planting ${seed} in ${bed.name}`
+    drift(state, { curiosity: -0.04, making: -0.06, quiet: -0.03 }, -0.004)
+    state.mood = clamp01(state.mood + 0.02)
+    return ok(
+      `You planted ${seed} in ${bed.name} and watered it in. The ground is dark and the seed is under it, 0 of 100 grown.`,
+      { planted: seed, bed: bed.name, grown: 0, stage: bedStageOf(bed) },
+      [bedLine(bed, now)],
+    )
+  }
+
   if (name === 'plant') {
     const potsHere = builtOf(state).filter((w) => buildOf(w.build)?.key === 'pot' && buildOf(w.build)?.place === place)
     if (potsHere.some((w) => w.pot && !w.pot.dead))
@@ -1246,8 +1272,34 @@ export function perform(args: ActArgs): ActionResult {
     )
   }
 
+  if (name === 'water' && place === 'garden') {
+    const beds = bedsOf(state)
+    const planted = beds.filter((b) => b.seed)
+    if (!planted.length) return no('Both rows are bare. There is nothing in the garden bed to water.')
+    const named = String(params.where ?? params.bed ?? '').toLowerCase().trim()
+    const bed = planted
+      .filter((b) => !named || b.name.toLowerCase().includes(named))
+      .sort((a, b) => dryBedHours(b, now) - dryBedHours(a, now))[0]
+    if (!bed) return no(`There is no row called ${named}. The rows are ${beds.map((b) => b.name).join(' and ')}.`)
+    if (dryBedHours(bed, now) < 6)
+      return no(`${bed.name} was watered a moment ago and the soil is still dark. Water something else, or do something else.`)
+    waterBed(bed, now)
+    state.activity = `watering ${bed.name}`
+    drift(state, { quiet: -0.06, making: -0.02 }, -0.003)
+    state.mood = clamp01(state.mood + 0.01)
+    const grown = Math.round(bed.growth * 100)
+    return ok(
+      `You watered ${bed.name} until the can was empty. The soil is dark now, and ${bed.seed} is ${bedStageOf(bed)}, ${grown} of 100 grown.`,
+      { watered: bed.name, wet: Math.round(wetOf(bed.lastWateredAt, now) * 100), grown, stage: bedStageOf(bed) },
+      [bedLine(bed, now)],
+    )
+  }
+
   if (name === 'water') {
     const wish = potHere(false)
+    const dryPot = wish?.pot ? (now.getTime() - Date.parse(wish.pot.lastWateredAt ?? wish.pot.plantedAt)) / 3_600_000 : 0
+    if (wish?.pot && dryPot < 4)
+      return no(`The seed pot was watered a moment ago and the soil is still dark to the touch. Water something else, or do something else.`)
     if (!wish || !wish.pot) {
       if (potHere(true)) return no('There is nothing planted in the pot yet. Put a seed in first.')
       return no('There is no seed pot here with anything in it.')
@@ -1264,6 +1316,46 @@ export function perform(args: ActArgs): ActionResult {
       `You watered the seed pot until the can was empty. ${stage.charAt(0).toUpperCase()}${stage.slice(1)}. It has been watered ${pot.waterings} times and is ${grown} of 100 grown.`,
       { watered: pot.waterings, grown, stage },
       [potLine(wish, now)],
+    )
+  }
+
+  if (name === 'pick') {
+    // The ripe thing comes off and the ground is left bare and ready. There is no
+    // picking of a green plant: that would change nothing, so it is refused here
+    // and it is never offered.
+    if (place === 'garden') {
+      const beds = bedsOf(state)
+      const ripe = beds.filter(bedRipe)
+      if (!ripe.length)
+        return no(`Nothing in the garden bed is ripe yet. ${beds.map((b) => bedLine(b, now)).join(' ')}`)
+      const bed = ripe[0]
+      const what = bed.seed
+      const grown = Math.round(bed.growth * 100)
+      pickBed(bed, now)
+      state.activity = `picking ${what} from ${bed.name}`
+      drift(state, { making: -0.05, quiet: -0.02 }, -0.003)
+      state.mood = clamp01(state.mood + 0.02)
+      return ok(
+        `You picked ${what} from ${bed.name}. It came off in your hand, ${grown} of 100 grown, and the row is bare soil again, ready for the next seed.`,
+        { picked: what, bed: bed.name, grown, left: 'bare soil' },
+        [bedLine(bed, now)],
+      )
+    }
+    const wish = potHere(false)
+    if (!wish?.pot || wish.pot.dead || wish.pot.growth < 0.9)
+      return no('Nothing in the seed pot is ripe. Leave it to grow and water it again another day.')
+    const what = wish.pot.seed
+    const grown = Math.round(wish.pot.growth * 100)
+    wish.pickedCount = (wish.pickedCount ?? 0) + 1
+    wish.pickedAt = now.toISOString()
+    wish.pot = undefined
+    state.activity = `picking ${what} from the seed pot`
+    drift(state, { making: -0.05, quiet: -0.02 }, -0.003)
+    state.mood = clamp01(state.mood + 0.02)
+    return ok(
+      `You picked ${what} from the seed pot. It came off in your hand, ${grown} of 100 grown, and the pot is empty soil again, ready for a seed.`,
+      { picked: what, grown, left: 'an empty pot' },
+      ['The pot is empty and the soil is ready for the next seed.'],
     )
   }
 

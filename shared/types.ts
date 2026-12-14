@@ -284,6 +284,34 @@ export type WorldPowers = {
   builds: Build[]
   /** the last power he used, in words, for the tap card */
   last: string
+  /** the statue in the sand: its step, its shape and whether it is finished */
+  stat?: {
+    subject: string
+    reason: string
+    stage: number
+    of: number
+    words: string
+    height: number
+    pieces: number
+    head: boolean
+    arms: boolean
+    finished: boolean
+    doneAt: string | null
+  } | null
+  /** the rows of the garden bed: one plant each, and how far it has grown */
+  garden?: {
+    name: string
+    seed: string
+    growth: number
+    waterings: number
+    lastWateredAt: string | null
+    picked: number
+    at?: string
+  }[]
+  /** the seed pots: each plant, its water and whether it is ripe */
+  pots?: { name: string; seed: string; stage: string; growth: number; wet: number; ripe: boolean; dead: boolean; picked: number }[]
+  /** when this record was last written from what really happened */
+  at?: string
 }
 
 /**
