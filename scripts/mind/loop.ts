@@ -727,7 +727,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     ? `${acts.length} acts over ${covered} of ${blockSecs} seconds: ${plan.steps.join('; ')}`
     : 'no act was taken'
   plan.note = `${summary}. It stopped because ${why}.`
-  state.activity = acts.length ? acts[acts.length - 1].do : state.activity
+  // the strip keeps his own words: the name of the last act offered to him is
+  // never the line that is left on the page
+  const lastDo = acts.length ? acts[acts.length - 1].do : ''
+  if (lastDo && !isActLabel(lastDo)) state.activity = lastDo
   state.ticks = (state.ticks ?? 0) + 1
   tickClock(state, now)
   state.lastTick = new Date().toISOString()
