@@ -4,7 +4,7 @@ import { gunzipSync } from 'node:zlib'
 
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmF4IiwicmVmIjoicnh2aG9seXJjdmR3Z2F0ZHRsZWMiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc5NTg5MjY4MSwiZXhwIjoyMTExNDY4NjgxfQ.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
 const KIND = process.env.KIND || 'ship56'
 const MSG = 'acts: no repeat inside five, a real goal done, real times on every act'
 
