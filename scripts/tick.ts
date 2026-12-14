@@ -38,6 +38,7 @@ import { liveObsessions, readLowDay, setLowDay, thoughtLimitOf } from '../shared
 import { mailReady, sendMail } from './mail'
 import { readYardFile, saveYardFile } from './mind/yard-file'
 import { runTiming } from './mind/timing'
+import { noteGap } from './mind/gap'
 
 const arg = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(`--${name}`)
@@ -67,7 +68,15 @@ const BLOCK_SECS = Number(process.env.BLOCK_SECS ?? 300)
  * A run keeps starting blocks until this is spent, so his life does not wait on
  * a timer and a message from Corbin is acted on in seconds.
  */
-const RUN_BUDGET_MS = Number(process.env.LOOP_BUDGET_MS ?? 3_000_000)
+/**
+ * The wall-clock budget for the whole run, capped at forty minutes.
+ *
+ * A run must hand the chain on well before the job's 60-minute timeout, because a
+ * run killed by that timeout never reaches its last step and no worker is left.
+ * Corbin saw the queue hold four ticks and the page said frozen; a shorter run
+ * with a sure handover is the fix.
+ */
+const RUN_BUDGET_MS = Math.min(Number(process.env.LOOP_BUDGET_MS ?? 2_400_000), 2_400_000)
 /** How long one block may take on the wall clock, so the critic and the save fit. */
 const BLOCK_BUDGET_MS = Number(process.env.BLOCK_BUDGET_MS ?? 150_000)
 /** A block is not started unless this much of the run is left. */
@@ -793,8 +802,39 @@ async function runMany(): Promise<void> {
   } catch (e) {
     runLine(`timing failed: ${String(e).slice(0, 200)}`)
   }
+  // If no run reached him for twenty minutes or more, he says so in his own
+  // words before he does anything else, and the block starts at once. Corbin saw
+  // the queue hold every tick: the page must say why the day has a hole in it.
+  try {
+    const gapState = read()
+    const said = noteGap(gapState, new Date())
+    if (said) {
+      write(gapState)
+      runLine(`gap: no run reached him for ${(gapState as unknown as { lastGapMins?: number }).lastGapMins ?? '?'} minutes`)
+      console.log(`gap: ${said}`)
+      publishNow(`gap: ${said.slice(0, 50)}`)
+    }
+  } catch (e) {
+    runLine(`gap: could not be written: ${String(e).slice(0, 120)}`)
+  }
+
   listenForPerson()
   const began = Date.now()
+  // A hung call must never hold the run, and a run held past its budget never
+  // hands the chain on. This timer saves the state and ends the run cleanly, so
+  // the next run starts and he is not left standing.
+  const watchdog = setTimeout(
+    () => {
+      runLine('run: the budget was spent and a hung step was stopped')
+      try {
+        publishNow('run: the watchdog saved him and stopped a hung step')
+      } catch {
+        // the file is written below in any case
+      }
+      process.exit(0)
+    },
+    RUN_BUDGET_MS + 240_000,
+  )
   let blocks = 0
   let lastAsk = ''
   while (blocks < MAX_BLOCKS_PER_RUN) {
@@ -835,6 +875,7 @@ async function runMany(): Promise<void> {
     }
     console.log(`block ${blocks} closed (${out}). The next block starts at once.`)
   }
+  clearTimeout(watchdog)
   // How many blocks this run really made, so the workflow knows whether it is
   // the worker that must hand on the chain. A run that found another worker
   // holding him starts nothing, and that other worker passes the chain on.

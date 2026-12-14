@@ -21,6 +21,7 @@ import { loopReason, pickOffer, refuseReason } from './mind/rhythm'
 import { kindOfAct } from './mind/kinds'
 import { MORE } from './mind/more'
 import { moodOf } from '../shared/mood'
+import { gapOf, noteGap } from './mind/gap'
 import type { ActionName } from './mind/manifest'
 
 export const run = (): void => {}
@@ -181,5 +182,27 @@ check(126, 'a note that repeats one of his last three is refused, and refused fo
   if ((s.journal ?? []).length !== 2) return `the journal holds ${(s.journal ?? []).length} lines, not two`
   if ((s.journal ?? []).some((j) => j.text.endsWith('about it.'))) return 'the refused line reached the journal'
   if (!(s.journal ?? []).some((j) => j.text.includes('beetle'))) return 'the line that was written is not the one that was allowed'
+  return null
+})
+
+check(127, 'a gap in his day is said in his own words, and only after twenty minutes', () => {
+  const s = blank()
+  const late = new Date('2026-12-14T13:00:00.000Z')
+  s.decisions = [
+    { at: '2026-12-14T12:15:00.000Z', action: 'walk', params: { to: 'easel' }, ok: true, result: '' },
+  ] as unknown as NonNullable<typeof s.decisions>
+  const small = gapOf(s, new Date('2026-12-14T12:30:00.000Z'))
+  if (small) return `a fifteen minute gap was reported as ${small.mins} minutes`
+  const gap = gapOf(s, late)
+  if (!gap) return 'a forty five minute gap was not seen'
+  if (gap.mins !== 45) return `the gap read as ${gap.mins} minutes, not 45`
+  if (!gap.line.includes('45 minutes')) return `his line did not name the time: ${gap.line}`
+  if (/\b(error|system|workflow|run failed|timeout)\b/i.test(gap.line)) return `the line reads like a system message: ${gap.line}`
+  const said = noteGap(s, late)
+  if (said !== gap.line) return 'the gap was not written into his journal'
+  const journal = (s.journal ?? []) as { text: string }[]
+  if (!journal.some((j) => j.text === gap.line)) return 'the line is not in his journal'
+  if (!(s.discoveries ?? []).some((d) => d.text === gap.line)) return 'the line is not among the things he noticed'
+  if (noteGap(s, late) !== null) return 'the same gap was written twice'
   return null
 })
