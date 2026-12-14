@@ -10,6 +10,8 @@ import { sendSignal } from './signals'
 import { BUILDS, clockAt, hisList, timeAgo } from '../shared/mind'
 import { BUILT_AT, makeBuild } from './built'
 import { onLive } from './mind-view'
+import { requestRows } from '../shared/requests'
+import type { YardChange } from '../shared/changes'
 import { stripLineOf } from '../shared/words'
 
 /** The parts of his file that the page reads and older files may not have. */
@@ -73,6 +75,10 @@ type Live = CreatureState & {
   tries?: { at: string; action: string; what: string; place: string }[]
   /** the statue in the sand: his own subject, his own reason, and its step */
   statue?: { subject?: string; reason?: string; stage?: number } | null
+  /** the changes he made to his own yard, from its own file */
+  yard?: { changes?: YardChange[] }
+  /** the requests he made of his world, in his own words */
+  hisRequests?: { id: string; text: string; at: string; status: string; answer?: string }[]
 }
 
 /**
@@ -350,6 +356,7 @@ export async function startEnclosure(): Promise<void> {
   for (const b of [
     ['chatBtn', 'chatSheet'],
     ['thoughtBtn', 'thoughtSheet'],
+    ['requestsBtn', 'requestSheet'],
     ['moreBtn', 'moreSheet'],
   ]) {
     document.getElementById(b[0])?.addEventListener('click', () => openSheet(b[1], true))
@@ -422,6 +429,34 @@ export async function startEnclosure(): Promise<void> {
     host.innerHTML = pages.length
       ? pages.map((p) => `<div class="entry"><div class="when">day ${p.day} · ${esc(p.time)}</div><span>${esc(p.text)}</span></div>`).join('')
       : '<div class="entry"><span>nothing written yet</span></div>'
+  }
+
+  /**
+   * What he asks his world for, in his own words.
+   *
+   * Corbin's seventh item: the one request still waiting stands at the top with
+   * the time he asked, and under it the older ones newest first, each marked
+   * with what he decided. No other list, and nothing reworded.
+   */
+  function requestsDom(s: Live) {
+    const list = document.getElementById('requestList')
+    if (!list) return
+    const rows = requestRows(s)
+    const sig = rows.map((r) => `${r.id}:${r.status}:${r.answer}`).join('|')
+    if (list.dataset.sig === sig) return
+    list.dataset.sig = sig
+    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    if (!rows.length) {
+      list.innerHTML = '<li class="none">Nothing asked yet. When he wants a thing from his world, his own words show here.</li>'
+      return
+    }
+    list.innerHTML = rows
+      .map((r) => {
+        const mark = r.status === 'agreed' ? 'AGREED' : r.status === 'refused' ? 'REFUSED' : 'WAITING'
+        const answer = r.answer ? `<span class="what">in his words: ${esc(r.answer)}</span>` : ''
+        return `<li class="mind ${r.status === 'waiting' ? 'thought' : 'action'}"><span class="tag">${mark}</span><span class="what">${esc(r.text)}</span>${answer}<em data-at="${r.at}">${ago(r.at)}</em></li>`
+      })
+      .join('')
   }
 
   function thoughtsDom(s: Live) {
@@ -519,6 +554,7 @@ export async function startEnclosure(): Promise<void> {
     notesDom(s)
     chatDom(s)
     thoughtsDom(s)
+    requestsDom(s)
     yard.setHour(liveHour)
   }
 
@@ -539,6 +575,8 @@ export async function startEnclosure(): Promise<void> {
     yard.setHour(next.hour ?? 12)
     // the statue in the sand grows with the step he has really reached
     yard.setStatue(next.statue?.stage ?? 0, next.statue?.subject ?? '')
+    // the yard he changed stands there: his wall, his path, his planted seed
+    yard.setChanges(next.yard?.changes ?? [])
     yard.setPicture(newest(next, 'painting'))
     yard.setThought(newest(next, 'thought'))
     syncBuilt(next.wishes)

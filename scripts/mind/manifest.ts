@@ -5,6 +5,8 @@ import { SUBJECT_KEYS, SUBJECT_NOTES, type SubjectKey } from '../../shared/subje
 import { seenFrom, type YardThing } from '../../shared/yard'
 import { builtOf, buildOf, wishesOf, type PotState } from '../../shared/mind'
 import { STATUE_STAGES, statueOf, statueWords } from '../../shared/statue'
+import { CATALOGUE, type ChangeKind } from '../../shared/changes'
+import { lastRequestAt, waitingRequest } from '../../shared/requests'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 import { isWorkPlace, MAKING, needsMaking, placeHeavy, realActs, refuseReason } from './rhythm'
 
@@ -95,6 +97,20 @@ export type ActionName =
   | 'pots'
   /** work the statue in the sand, one step at a time */
   | 'sculpt'
+  /** change his own yard: build something there */
+  | 'build'
+  /** change his own yard: carry a thing to a new place */
+  | 'shift'
+  /** change his own yard: put a seed in the ground */
+  | 'sow'
+  /** change his own yard: mend the house or the fence */
+  | 'mend'
+  /** change his own yard: work the ground */
+  | 'dig'
+  /** ask his world for one small thing, in his own words */
+  | 'request'
+  /** settle his own request: agree to it or refuse it, with his reason */
+  | 'settle'
   /** do what the person asked, in his own words on the page */
   | 'obey'
 
@@ -236,6 +252,9 @@ const within = (mins: number, iso: string | null): boolean =>
  * sometimes: it must never be the thing he spends his life on.
  */
 const ASK_EVERY_MINS = 25
+
+/** How long between one request of his own and the next. */
+const REQUEST_EVERY_MINS = 20
 
 /**
  * The moves on offer now. Anything that cannot be done is left out of `can`
@@ -464,6 +483,81 @@ export function offersOf(view: WorldView): Offers {
   } else
     cannot.push({ name: 'sculpt', why: 'the statue stands in the sand, and you are not there' })
 
+  // ---- his own yard, which is his to change ------------------------------
+  //
+  // Corbin's sixth item: the yard is his. Each of these is one real change he
+  // chooses, with his own reason in "why", and it is kept in its own file. They
+  // are offered beside his other acts, so a build never takes the place of a
+  // painting, a note, a turn of thought or the stone.
+  const words = (kind: ChangeKind): string => CATALOGUE[kind].map((e) => `${e.key} (${e.name})`).join(', ')
+  can.push({
+    name: 'build',
+    label: 'building something in the yard',
+    line: `build one thing here, in "what": ${words('build')}. "why" is why you want it, in your own words, two words or more`,
+    secs: 90,
+    needsParam: true,
+  })
+  can.push({
+    name: 'dig',
+    label: 'working the ground',
+    line: `work the ground here, in "what": ${words('work')}. "why" is why, in your own words`,
+    secs: 60,
+    needsParam: true,
+  })
+  can.push({
+    name: 'sow',
+    label: 'planting a seed in the ground',
+    line: 'put one seed in the ground, in "seed": what it is, four words or fewer, and "why": why here, in your own words',
+    secs: 50,
+    needsParam: true,
+  })
+  if (at('house') || at('fence'))
+    can.push({
+      name: 'mend',
+      label: 'mending what is worn',
+      line: `mend one thing here, in "what": ${words('repair')}. "why" is why, in your own words`,
+      secs: 60,
+      needsParam: true,
+    })
+  else cannot.push({ name: 'mend', why: 'the house and the fence are the two things you can mend, and you are at neither' })
+  const movable = f.things.filter((t) => /stone|stump|pot|bench/i.test(t.name))
+  if (movable.length)
+    can.push({
+      name: 'shift',
+      label: 'moving something to a new place',
+      line: `carry one thing that is here to a new place, in "what": ${movable
+        .slice(0, 4)
+        .map((t) => t.name)
+        .join(', ')}. "why" is why, in your own words`,
+      secs: 50,
+      needsParam: true,
+    })
+  else cannot.push({ name: 'shift', why: 'there is nothing close enough to carry' })
+
+  // one request of his own, in his own words, and his own answer to it
+  const live = waitingRequest(state)
+  if (live)
+    can.push({
+      name: 'settle',
+      label: `settling his own request: ${clip(live.text, 6)}`,
+      line: `you have one request of your own waiting: "${live.text}". Settle it yourself: "verdict" is agree or refuse, and "why" is your reason in your own words, two words or more`,
+      secs: 25,
+      needsParam: true,
+    })
+  else if (within(REQUEST_EVERY_MINS, lastRequestAt(state)))
+    cannot.push({
+      name: 'request',
+      why: `you asked your yard for something less than ${REQUEST_EVERY_MINS} minutes ago. One at a time`,
+    })
+  else
+    can.push({
+      name: 'request',
+      label: 'asking his yard for one thing',
+      line: 'ask your world for one small thing you really want, in your own words, eighteen words or fewer: a thing you can stand next to, a change to the yard, or something you need there. No question mark, and nothing asked of the person. "text": the request itself',
+      secs: 20,
+      needsParam: true,
+    })
+
   // what he wished for and the person approved: a real thing, with a real use
   for (const b of f.built) {
     if (b.place !== f.place) {
@@ -633,6 +727,12 @@ export function bodyFor(name: ActionName, place: YardPlaceKey): { anim: string; 
   if (name === 'ask') return { anim: 'write', tool: 'a pencil', look: 'the paper' }
   if (name === 'pots') return { anim: 'reach', tool: '', look: 'the soil in the pot' }
   if (name === 'sculpt') return { anim: 'reach', tool: 'a chisel', look: 'the statue in the sand' }
+  if (name === 'build' || name === 'mend') return { anim: 'reach', tool: 'a hammer', look: 'the work in front of you' }
+  if (name === 'shift') return { anim: 'reach', tool: '', look: 'the thing you are moving' }
+  if (name === 'sow') return { anim: 'reach', tool: 'a seed', look: 'the soil' }
+  if (name === 'dig') return { anim: 'reach', tool: 'a spade', look: 'the ground' }
+  if (name === 'request') return { anim: 'write', tool: 'a pencil', look: 'the paper' }
+  if (name === 'settle') return { anim: 'think', tool: '', look: 'his own words' }
   if (name === 'obey') return { anim: 'walk', tool: '', look: 'the yard' }
   return { anim: 'stand', tool: '', look: 'the yard' }
 }

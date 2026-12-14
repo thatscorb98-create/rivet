@@ -48,6 +48,7 @@
         <div class="quick">
           <button id="chatBtn" type="button">chat</button>
           <button id="thoughtBtn" type="button">his mind</button>
+          <button id="requestsBtn" type="button">what he asks for</button>
           <button id="moreBtn" type="button">what he made</button>
         </div>
       </section>
@@ -73,6 +74,15 @@
       </div>
       <p class="sheetHint">One list: what he thought, and what he did. Newest at the top, oldest at the bottom. THOUGHT is a line in his head, ACTION is a thing the yard confirmed he did.</p>
       <ul id="thoughtList" class="chat"><li class="none">no thought yet</li></ul>
+    </div>
+
+    <div class="sheet" id="requestSheet" aria-hidden="true">
+      <div class="sheetTop">
+        <span class="sheetName">what he asks for</span>
+        <button class="sheetClose" type="button" data-close="requestSheet">close</button>
+      </div>
+      <p class="sheetHint">He asks his world for one small thing at a time, in his own words. The one he is still waiting on is at the top, with the time he asked; under it the older ones, newest first. He settles them himself, and his answer is here in his own words.</p>
+      <ul id="requestList" class="chat"><li class="none">nothing asked yet</li></ul>
     </div>
 
     <div class="sheet" id="moreSheet" aria-hidden="true">

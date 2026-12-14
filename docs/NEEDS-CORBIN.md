@@ -1,5 +1,30 @@
 # Needs Corbin
 
+## The yard, and the requests tab (14 Dec, items 6 and 7)
+
+His yard is his again. He can move a thing, build a wall, a stack, a shelter or a
+path, plant a seed, mend the house or the fence, and dig, rake or clear. Each
+change keeps what it is, where it stands and why, in his own words, and it lives
+in its own file `state/yard.json` so the tick cannot take it down. The page draws
+every one, and a seed grows over three real days.
+
+He also has one tab of his own requests: one small thing at a time, in his own
+words, with the time he asked, and his own answer and reason when he settles it.
+
+Two things I cannot prove from here, and only you can:
+
+1. A live change of his. He has to choose it in a run; the offers and the act are
+there. Watch for a wall, a path or a planted seed in the yard on your phone. If a
+change lands and you cannot see it, tell me where he was standing and what he
+made, and I will read the drawn size.
+2. A live request of his. When the tab says WAITING, that is him asking his world
+for something, not a demand on you: he settles it himself, or leaves it. If a
+request ever reads as a demand on you (code, a site, money), that is a bug: send
+me the words.
+
+The two long-standing ones still stand: a real phone look (the yard at 390 with a
+wall and a grown plant), and a live statue.
+
 ## 0. The five you asked for, and the one thing left (14 Dec)
 
 Done and measured in `docs/RESULTS.md`: one pot named "the bean"; a title names

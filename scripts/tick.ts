@@ -36,6 +36,7 @@ import { buildWishes, closeAsks, growPots, upkeepObsessions } from './mind/wishe
 import { lineReply, takeLines, workOf } from './mind/work'
 import { liveObsessions, readLowDay, setLowDay, thoughtLimitOf } from '../shared/mind'
 import { mailReady, sendMail } from './mail'
+import { readYardFile, saveYardFile } from './mind/yard-file'
 
 const arg = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(`--${name}`)
@@ -46,6 +47,14 @@ const mode = arg('mode', process.env.MODE ?? 'tick')
 const statePath = resolve(arg('state', process.env.STATE_PATH ?? 'state/creature.json'))
 const madePath = resolve(arg('made', process.env.MADE_PATH ?? 'public/made'))
 const logPath = resolve(process.env.RUN_LOG ?? 'state/runs.log')
+/**
+ * The yard he has changed, in its own file.
+ *
+ * Corbin asked for this: his file is written every ten minutes by the tick, so a
+ * build, a moved stone or a planted seed lives in `state/yard.json` and cannot
+ * lose a race with that write. One worker owns the yard for the run.
+ */
+let yard = readYardFile()
 const now = new Date(process.env.NOW ? process.env.NOW : Date.now())
 const RUN_ID = process.env.GITHUB_RUN_ID ?? `local-${now.getTime()}`
 
@@ -332,6 +341,9 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     state.worker = { run: runId, at: new Date().toISOString() }
     write(state)
     saveSoul(soul)
+    // the yard is its own file, written only when a change really happened in it
+    if (saveYardFile(yard)) console.log('the yard changed, and it is saved')
+
     // the act he just did is pushed, so his strip says it within seconds and
     // never says what he did two hours ago
     if (Date.now() - pushedAt > PUBLISH_EVERY_MS) {
@@ -351,6 +363,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     soul,
     now,
     madeDir: madePath,
+    yard,
     blockSecs: BLOCK_SECS,
     budgetMs: BLOCK_BUDGET_MS,
     checkpoint,
@@ -640,7 +653,7 @@ const fail = (e: unknown): string => {
 
 function publishNow(why: string): void {
   try {
-    execFileSync('git', ['add', 'state/creature.json', 'state/soul.json'], { stdio: 'ignore' })
+    execFileSync('git', ['add', 'state/creature.json', 'state/soul.json', 'state/yard.json'], { stdio: 'ignore' })
     // the runner has no git identity of its own inside the block, and a commit
     // without one fails quietly: that is what kept his acts off the page
     try {

@@ -21,6 +21,7 @@ import {
 } from './make'
 import { makeProps } from './props'
 import { STATUE_STAGES, statueParts } from '../shared/statue'
+import type { YardChange } from '../shared/changes'
 
 /**
  * The yard in daylight, built once and kept.
@@ -46,6 +47,8 @@ export type Yard = {
   setHour: (hour: number) => void
   /** the statue in the sand: the step he has really worked to, and his words */
   setStatue: (stage: number, words: string) => void
+  /** the changes he made to his own yard: a wall, a path, a planted seed */
+  setChanges: (list: YardChange[]) => void
   animate: (t: number, dt: number) => void
 }
 
@@ -668,9 +671,154 @@ export function buildYard(): Yard {
   }
   const base = new Map<THREE.Object3D, { x: number; z: number }>()
   for (const g of Object.values(movable)) base.set(g, { x: g.position.x, z: g.position.z })
-  // the small things he used to stand in the yard himself are gone: the yard is Corbin's
 
-  // the yard is Corbin's now: he no longer adds, moves, removes or repaints a thing
+  // ---- the changes he made to his own yard -------------------------------
+  //
+  // Corbin's sixth item: what he builds, moves, plants, mends and digs stands in
+  // the yard and stays there. Every piece is big enough to read on a phone, and
+  // the sizes come from the change itself, so a wall is a wall and a seed grows
+  // with the days that really passed.
+  const changed = new THREE.Group()
+  group.add(changed)
+  let changedSig = ''
+  const grownOf = (change: YardChange, now: number): number => {
+    if (change.kind !== 'plant') return 1
+    const hours = (now - Date.parse(change.at)) / 3_600_000
+    if (!Number.isFinite(hours) || hours <= 0) return 0
+    return Math.max(0, Math.min(1, hours / 72))
+  }
+  const setChanges = (list: YardChange[]) => {
+    const now = Date.now()
+    const safe = (list ?? []).filter((c) => Number.isFinite(c.x) && Number.isFinite(c.z))
+    const sig = safe
+      .map((c) => `${c.id}:${c.kind}:${c.what}:${c.x.toFixed(2)},${c.z.toFixed(2)}:${c.kind === 'plant' ? Math.round(grownOf(c, now) * 10) : ''}`)
+      .join('|')
+    if (sig === changedSig) return
+    changedSig = sig
+    for (const child of [...changed.children]) changed.remove(child)
+    for (const c of safe) {
+      const g = new THREE.Group()
+      g.position.set(c.x, 0, c.z)
+      g.userData.change = c.id
+      const put = (mesh: THREE.Object3D): THREE.Object3D => {
+        g.add(shadowy(mesh))
+        return mesh
+      }
+      const grown = grownOf(c, now)
+      if (c.kind === 'build' && c.what === 'wall') {
+        // two rows of stone, knee high and wide enough to read at arm's length
+        for (let row = 0; row < 2; row++)
+          for (let i = 0; i < 4; i++) {
+            const stone = box(0.58, 0.3, 0.32, STONE())
+            stone.position.set((i - 1.5) * 0.62 + (row ? 0.16 : 0), 0.16 + row * 0.31, row ? 0.06 : -0.06)
+            stone.rotation.y = row ? 0.05 : -0.04
+            put(stone)
+          }
+      } else if (c.kind === 'build' && c.what === 'stack') {
+        for (let i = 0; i < 3; i++) {
+          const stone = ball(0.3 - i * 0.06, STONE())
+          stone.scale.y = 0.72
+          stone.position.set(i % 2 ? 0.08 : -0.08, 0.2 + i * 0.34, 0)
+          put(stone)
+        }
+      } else if (c.kind === 'build' && c.what === 'shelter') {
+        for (const side of [-0.6, 0.6]) {
+          const post = cyl(0.07, 0.08, 1.3, WOOD())
+          post.position.set(side, 0.65, 0)
+          put(post)
+        }
+        const roof = box(1.8, 0.12, 1.1, WOOD2())
+        roof.position.set(0, 1.34, 0)
+        roof.rotation.z = 0.05
+        put(roof)
+      } else if (c.kind === 'build' && c.what === 'path') {
+        for (let i = 0; i < 3; i++) {
+          const flag = box(0.56, 0.07, 0.44, STONE())
+          flag.position.set((i - 1) * 0.62, 0.04, i % 2 ? 0.1 : -0.1)
+          flag.rotation.y = i * 0.08
+          put(flag)
+        }
+      } else if (c.kind === 'move' && c.what === 'bench') {
+        const seat = box(1.1, 0.1, 0.36, WOOD())
+        seat.position.y = 0.42
+        put(seat)
+        for (const side of [-0.42, 0.42]) {
+          const leg = box(0.1, 0.4, 0.3, WOOD2())
+          leg.position.set(side, 0.2, 0)
+          put(leg)
+        }
+      } else if (c.kind === 'move' && c.what === 'pot') {
+        const body = cyl(0.26, 0.2, 0.42, std(0xa9603f, 0.92))
+        body.position.y = 0.21
+        put(body)
+      } else if (c.kind === 'move' && c.what === 'stump') {
+        const stump = cyl(0.28, 0.32, 0.46, WOOD2())
+        stump.position.y = 0.23
+        put(stump)
+      } else if (c.kind === 'move') {
+        const stone = ball(0.34, STONE())
+        stone.scale.y = 0.74
+        stone.position.y = 0.24
+        put(stone)
+      } else if (c.kind === 'plant') {
+        // the soil is always there; what stands in it is the days that passed
+        const mound = cyl(0.26, 0.3, 0.12, SOIL())
+        mound.position.y = 0.06
+        put(mound)
+        if (grown > 0.02) {
+          const h = 0.16 + 0.85 * grown
+          const stem = cyl(0.025, 0.035, h, LEAF())
+          stem.position.y = 0.1 + h / 2
+          put(stem)
+        }
+        if (grown > 0.3)
+          for (const side of [-1, 1]) {
+            const leaf = box(0.3 + 0.2 * grown, 0.02, 0.16, LEAF2())
+            leaf.position.set(side * (0.1 + 0.12 * grown), 0.34 + grown * 0.4, 0)
+            leaf.rotation.z = side * 0.4
+            put(leaf)
+          }
+        if (grown > 0.78) {
+          const flower = ball(0.11, FLOWER(0xd9b13c))
+          flower.position.y = 0.42 + grown * 0.55
+          put(flower)
+        }
+      } else if (c.kind === 'repair' && c.what === 'fence') {
+        const rail = box(1.3, 0.12, 0.1, WOOD())
+        rail.position.y = 0.72
+        put(rail)
+        const post = box(0.13, 0.95, 0.13, WOOD2())
+        post.position.set(-0.62, 0.48, 0)
+        put(post)
+      } else if (c.kind === 'repair') {
+        // a board over the worn edge of the house
+        const patch = box(0.95, 0.9, 0.09, WOOD2())
+        patch.position.set(0, 0.62, 0)
+        patch.rotation.y = 0.12
+        put(patch)
+      } else if (c.what === 'rake') {
+        for (let i = 0; i < 5; i++) {
+          const line = box(0.9, 0.02, 0.05, SOIL())
+          line.position.set(0, 0.03, (i - 2) * 0.14)
+          put(line)
+        }
+      } else if (c.what === 'clear') {
+        const swept = cyl(0.5, 0.5, 0.03, GRASS())
+        swept.position.y = 0.02
+        put(swept)
+      } else {
+        // a hole, and the soil that came out of it
+        const hole = cyl(0.42, 0.3, 0.22, std(0x2f2318, 1))
+        hole.position.y = 0.05
+        put(hole)
+        const heap = ball(0.2, SOIL())
+        heap.scale.y = 0.5
+        heap.position.set(0.52, 0.1, 0.1)
+        put(heap)
+      }
+      changed.add(g)
+    }
+  }
   const animate = (t: number, _dt: number) => {
     for (let i = 0; i < clouds.length; i++) {
       clouds[i].position.x += 0.06 * (i % 2 ? 1 : 0.7)
@@ -694,6 +842,7 @@ export function buildYard(): Yard {
     setThought: (m?: Made) => props.board.setThought?.(m),
     setHour,
     setStatue,
+    setChanges,
     animate,
   }
 }

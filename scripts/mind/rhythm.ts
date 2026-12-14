@@ -28,7 +28,23 @@ export type Act = {
 export const WINDOW = 5
 
 /** The acts that make something, as against a look or a sit. */
-export const MAKING = new Set(['paint', 'write', 'page', 'pin', 'plant', 'water', 'pots', 'use', 'examine'])
+export const MAKING = new Set([
+  'paint',
+  'write',
+  'page',
+  'pin',
+  'plant',
+  'water',
+  'pots',
+  'use',
+  'examine',
+  // a change to his own yard is real work too, and it counts as making something
+  'build',
+  'shift',
+  'sow',
+  'mend',
+  'dig',
+])
 
 /** The acts that may not be more than twice in thirty. */
 export const QUIET = new Set(['sit', 'look'])

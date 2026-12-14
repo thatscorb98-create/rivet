@@ -3,6 +3,42 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (his own yard, and one tab of requests)
+
+- `yard: the yard is his to change` He moves a thing, builds a wall, a stack, a
+  shelter or a path, plants a seed in the ground, mends the house or the fence,
+  and digs, rakes or clears. Five acts, one change each: `build`, `shift`, `sow`,
+  `mend`, `dig`. What it is, where it stands and why are kept with it, and the
+  why is in his own words; a change with no words of his, or with one empty
+  word, is refused. `shared/changes.ts`, `scripts/mind/act.ts`.
+- `yard: a change lives in its own file` The changes are kept in
+  `state/yard.json`, not in his file, because the tick writes his file every ten
+  minutes and a build must not lose that race. The worker reads the yard at the
+  start of a run, writes it only when it really changed, and stages it beside
+  his file. `scripts/mind/yard-file.ts`, `scripts/tick.ts`.
+- `yard: a change reads on a phone` The page draws each change: a wall is two
+  rows of stone, a path is flat flags, a shelter is two posts and a roof, a bench
+  is a seat on legs, a hole is a dark circle with the soil beside it, and a
+  planted seed is a mound with a stem, leaves and a flower that grow with the
+  days that really passed. `src/yard.ts`, `src/enclosure.ts`, `src/mind-view.ts`.
+- `yard: the work sits beside his other acts` `build`, `shift`, `sow`, `mend`
+  and `dig` count as making something, and they are offered beside painting,
+  writing, thought and the stone, so yard work never takes the place of them.
+  `scripts/mind/manifest.ts`, `scripts/mind/rhythm.ts`.
+- `request: one tab, in his own words` He asks his world for one small thing at
+  a time: `request` writes it, `settle` agrees to it or refuses it. The words are
+  kept exactly as he said them, his answer and his reason too, and no other
+  writer touches them. The tab puts the open request first with the time he
+  asked, then the older ones newest at the top, each marked waiting, agreed or
+  refused. A request with a question mark, more than eighteen words, no thing in
+  his world, or a demand on the person (code, a site, money, a message) is
+  refused. `shared/requests.ts`, `index.html`, `src/enclosure.ts`.
+- `checks` 109 to 115: a change survives a reload in its own file; a change keeps
+  his own words; no words, no change; a seed grows 0, 0.5, 1 at 0, 36, 72 h; a
+  request keeps his exact words and the open one is first; agreed and refused
+  keep his reason; a demand on the person is not a request. 114 of 114. `tsc`
+  clean, `npm run build` exit 0. Before this pass: 107 of 107.
+
 ## 2026-12-14 (Corbin's five: the pot, the titles, the statue, the clock, the pictures)
 
 - `time: a line says how long ago it really was` Every line in the thoughts and

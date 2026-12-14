@@ -3,6 +3,23 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 10:25 UTC 14 Dec (his yard, and one tab of requests)
+
+The yard is his to change. Five acts do it - `build` (wall, stack, shelter,
+path), `shift` (carry a stone, a stump, a pot, a bench), `sow` (a seed in the
+ground), `mend` (the house or the fence) and `dig` (dig, rake, clear) - and each
+one stores what it is, where it stands and why, in his own words. A change with
+no words of his is refused. The changes live in `state/yard.json`, its own file,
+written by the worker only when it really changed and staged beside his file, so
+the ten-minute tick cannot fight a build; the page reads that file on its own
+and draws every change (`src/yard.ts`), and a planted seed grows with the days
+that really passed. He also has one tab of his own requests: `request` writes
+one small physical thing in his own words, `settle` agrees to it or refuses it
+with his reason, and the tab shows the open one first with the time he asked,
+then the older ones newest at the top, marked waiting, agreed or refused. 114 of
+114 checks. Not yet seen: a live change and a live request, because they need
+him to choose them in a run.
+
 ## Since 09:55 UTC 14 Dec (Corbin's five)
 
 The list reads real ages, not "0 s ago": an act carries the moment it really

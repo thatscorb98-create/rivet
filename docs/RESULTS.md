@@ -1,5 +1,30 @@
 # What the loop really did, measured
 
+## His yard and his requests, 2026-12-14 (items 6 and 7, real numbers)
+
+Measured at 10:05-10:25 UTC on branch `fix/audit-list`, against `main` at
+`a699392`. Every number is read from a file or from a browser, not estimated.
+
+| what was measured | the number |
+| --- | --- |
+| a wall built through the loop, saved, then read back by a fresh read of the file | 1 change back, `wall`, his reason `the wind comes off the water here`, the same x and z |
+| the same change looked for in his own file | not there: `state/yard.json` holds it, and his file has no `yard` field |
+| a second save with nothing new | wrote nothing (the file was already the same) |
+| a seed at 0, 36 and 72 hours after planting | growth 0, 0.5, 1.0, with nothing written while it grew |
+| a change with no reason, and one with one empty word (`because`) | both refused, and the yard did not change |
+| a request, then a second one while the first waits | the second is refused |
+| the tab, drawn at 390 x 844, with one waiting and one agreed request | 2 rows: `WAITING` first at `41 min ago`, `AGREED` under it at `1 h ago`, his words unchanged, his reason under it |
+| the page at 390 | `innerWidth 390`, `scrollWidth 390`, four tabs in the same row style |
+| the yard drawn from a real yard file at 390, noon | a wall of two rows of stone, a line of flat flags, a bench on legs, a hole with its soil, a planted seed, all readable at phone size |
+| checks | 114 of 114, `tsc` 0 errors, `npm run build` exit 0 (409 ms) |
+
+The yard file the page was drawn from held six changes made by the same
+`addChange` the loop uses, with his words: a wall (`the wind comes off the water
+here`), flat flags (`my feet take the same way every time`), a hole (`the soil
+here is soft and dark`), a mended fence rail (`the wind pushes it out of the
+post`), a carried bench (`the shade is better on this side`), and a planted
+climbing bean 30 hours old (`the bed is bare at this end`).
+
 ## Corbin's five, 2026-12-14 (real numbers)
 
 Measured at 09:40–09:55 UTC on `fix/audit-list`, on his own file

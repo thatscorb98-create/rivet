@@ -17,6 +17,17 @@ import {
 } from '../../shared/subjects'
 import { measure, readingOf } from '../../shared/reads'
 import { beginStatue, statueOf, statueWords, STATUE_STAGES, workStatue } from '../../shared/statue'
+import {
+  addChange,
+  changeLine,
+  emptyYard,
+  entryNamed,
+  growthWords,
+  spotForChange,
+  type ChangeKind,
+  type YardFile,
+} from '../../shared/changes'
+import { addRequest, answerRequest, smallRequest, waitingRequest } from '../../shared/requests'
 import { isActLabel, shortLine } from '../../shared/words'
 import { spotOf, type Made, type SpotKey } from '../../shared/zoo'
 import { thingNamed as thingInYard } from '../../shared/yard'
@@ -74,6 +85,13 @@ export type ActArgs = {
   madeDir: string
   /** how many seconds of the block this act takes */
   secs: number
+  /**
+   * The yard he has changed, in its own file.
+   *
+   * A change is written here and saved by the worker, never into his own file,
+   * so the tick that writes his file cannot fight a build.
+   */
+  yard?: YardFile
 }
 
 const round3 = (n: number): number => Math.round(n * 1000) / 1000
@@ -1063,6 +1081,153 @@ export function perform(args: ActArgs): ActionResult {
       `You watered the seed pot until the can was empty. ${stage.charAt(0).toUpperCase()}${stage.slice(1)}. It has been watered ${pot.waterings} times and is ${grown} of 100 grown.`,
       { watered: pot.waterings, grown, stage },
       [potLine(wish, now)],
+    )
+  }
+
+  /** The yard he is changing, in its own file. Nothing here is written to his own. */
+  const yardNow = (): YardFile => {
+    if (!args.yard) args.yard = emptyYard()
+    if (!Array.isArray(args.yard.changes)) args.yard.changes = []
+    return args.yard
+  }
+
+  /**
+   * A change to his own yard: he moves something, builds something, plants
+   * something, mends something, or works the ground.
+   *
+   * Corbin's sixth item. The change is his: what it is, where it stands and why
+   * he did it are kept, and the why is in his own words. A change with no words
+   * of his is refused, and nothing is chosen for him.
+   */
+  const changeKindOf: Record<string, ChangeKind | undefined> = {
+    build: 'build',
+    shift: 'move',
+    sow: 'plant',
+    mend: 'repair',
+    dig: 'work',
+  }
+  const changeKind = changeKindOf[name]
+  if (changeKind) {
+    const why = String(params.why ?? '').replace(/\s+/g, ' ').trim()
+    if (why.split(' ').filter(Boolean).length < 2)
+      return no('You gave no reason of your own. Say why you are doing it, or leave the yard as it is.')
+    if (changeKind === 'repair' && place !== 'house' && place !== 'fence')
+      return no('The house and the fence are the two things you can mend, and you are at neither.')
+    let what = ''
+    let thingName = ''
+    if (changeKind === 'plant') {
+      const seed = String(params.seed ?? params.what ?? '')
+        .replace(/\s+/g, ' ')
+        .trim()
+      if (!seed) return no('You put nothing in the ground. Say what the seed is, in four words or fewer.')
+      if (seed.split(' ').length > 4) return no('That is too many words for one seed. Four words or fewer.')
+      what = seed
+      thingName = `${seed} in the ground`
+    } else {
+      const entry = entryNamed(changeKind, String(params.what ?? ''))
+      if (!entry)
+        return no(
+          `There is nothing called "${params.what ?? 'that'}" that you can ${changeKind === 'build' ? 'build' : changeKind === 'move' ? 'move' : changeKind === 'repair' ? 'mend' : 'do'} here.`,
+        )
+      what = entry.key
+      thingName = entry.name
+    }
+    if (changeKind === 'move') {
+      const near = factsOf({ state, soul })
+        .things.map((t) => t.name.toLowerCase())
+        .join(' ')
+      const bare = what.replace(/^the /, '')
+      if (!near.includes(bare))
+        return no(`There is no ${bare} close enough to move from where you stand. Walk to one first.`)
+      thingName = `the ${bare}, carried to a new place`
+    }
+    const yard = yardNow()
+    const spot = spotForChange(place, yard.changes.length)
+    const change = addChange(
+      yard,
+      { kind: changeKind, what, name: thingName, why, x: spot.x, z: spot.z, place },
+      now,
+      state.day,
+    )
+    if (!change) return no('The yard did not change. Say what you are making and why, in your own words.')
+    const where = yardPlaceOf(place).name
+    const doing =
+      changeKind === 'build'
+        ? `building ${thingName}`
+        : changeKind === 'move'
+          ? `moving ${thingName}`
+          : changeKind === 'plant'
+            ? `planting ${what}`
+            : changeKind === 'repair'
+              ? `mending ${thingName}`
+              : 'working the ground'
+    state.activity = doing
+    state.discoveries = [...(state.discoveries ?? []), { at, text: changeLine(change, now), place }].slice(-20)
+    drift(state, { making: -0.08, curiosity: -0.03, quiet: -0.02 }, -0.006)
+    state.mood = clamp01(state.mood + 0.02)
+    const done =
+      changeKind === 'build'
+        ? `You built ${thingName} at ${where}, because ${why}`
+        : changeKind === 'move'
+          ? `You moved ${thingName} at ${where}, because ${why}`
+          : changeKind === 'plant'
+            ? `You planted ${what} at ${where}, because ${why}`
+            : changeKind === 'repair'
+              ? `You mended ${thingName} at ${where}, because ${why}`
+              : `You worked the ground at ${where} (${what}), because ${why}`
+    return ok(
+      `${done}. It stays there when you go.`,
+      { changed: thingName, kind: changeKind, x: change.x, z: change.z },
+      [changeLine(change, now), changeKind === 'plant' ? `So far: ${growthWords(change, now)}.` : ''],
+    )
+  }
+
+  /**
+   * He asks his world for one small thing, in his own words.
+   *
+   * One at a time, and his: the words are kept exactly as he said them and no
+   * other writer touches them. Nothing here writes a request he did not make.
+   */
+  if (name === 'request') {
+    const text = String(params.text ?? '')
+    if (!smallRequest(text))
+      return no(
+        'A request of yours is small and in your yard: name a thing you can stand next to, in eighteen words or fewer, with nothing asked of the person.',
+      )
+    const made = addRequest(state, text, now)
+    if (!made)
+      return no('One request at a time. Settle the one that is waiting before you ask for another.')
+    state.activity = 'writing one request for his yard'
+    drift(state, { curiosity: -0.04, quiet: -0.02 }, -0.004)
+    return ok(`You asked for one thing: "${made.text}". It waits until you settle it.`, { request: made.text }, [
+      `The request stands in your own words: "${made.text}".`,
+    ])
+  }
+
+  /**
+   * He settles his own request: agreed or refused, with his reason.
+   *
+   * His answer is kept as he said it. No act, no model and no request of the
+   * person writes this field.
+   */
+  if (name === 'settle') {
+    const live = waitingRequest(state)
+    if (!live) return no('You have no request waiting to settle.')
+    const verdict = /^(agree|agreed|yes|a)$/i.test(String(params.verdict ?? '').trim())
+      ? 'agreed'
+      : /^(refuse|refused|no|r)$/i.test(String(params.verdict ?? '').trim())
+        ? 'refused'
+        : null
+    if (!verdict) return no('Say plainly whether you agree to it or refuse it.')
+    const settled = answerRequest(state, verdict, String(params.why ?? ''), now)
+    if (!settled)
+      return no('A verdict with no reason of your own is not an answer. Say why, in your own words.')
+    state.activity = verdict === 'agreed' ? 'agreeing to his own request' : 'refusing his own request'
+    drift(state, { quiet: -0.04, rest: 0.02 }, -0.003)
+    return ok(
+      `You ${verdict === 'agreed' ? 'agreed' : 'refused'} your own request: "${settled.text}". Your reason: ${settled.answer}`,
+      { request: settled.text, verdict },
+      [`It is ${verdict === 'agreed' ? 'agreed' : 'refused'} in your own words.`],
     )
   }
 

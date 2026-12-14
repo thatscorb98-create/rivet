@@ -1,5 +1,6 @@
 import type { CreatureState } from '../shared/types'
 import { readLiveCard } from './signals'
+import { parseYard } from '../shared/changes'
 
 /**
  * The worker line, and the one place his file is read.
@@ -11,6 +12,28 @@ import { readLiveCard } from './signals'
  */
 
 const STATE_URL = 'https://raw.githubusercontent.com/thatscorb98-create/rivet/main/state/creature.json'
+/** The yard he has changed is its own small file, and it is read on its own. */
+const YARD_URL = 'https://raw.githubusercontent.com/thatscorb98-create/rivet/main/state/yard.json'
+
+/**
+ * The changes he made to his own yard, from its own file.
+ *
+ * A read that fails keeps the last changes the page had, so a dropped request
+ * never takes a wall down. Nothing is invented: no file, no changes.
+ */
+async function readYard(): Promise<{ changes: unknown[] }> {
+  const kept = (live as unknown as { yard?: { changes?: unknown[] } } | null)?.yard?.changes ?? []
+  // a local page may point at its own yard file, the same way it points at its
+  // own state file. The live page never has the parameter.
+  const q = new URLSearchParams(location.search).get('yard')
+  try {
+    const res = await fetch(q || `${YARD_URL}?t=${Date.now()}`, { cache: 'no-store' })
+    if (!res.ok) return { changes: kept }
+    return { changes: parseYard(await res.json()).changes }
+  } catch {
+    return { changes: kept }
+  }
+}
 
 export type Live = CreatureState
 
@@ -38,6 +61,11 @@ const pulse = (s: Live): string =>
     (s.chat ?? []).map((c) => `${c.at}:${c.open ? 1 : 0}:${c.answer ?? ''}`).join(','),
     s.ask?.text ?? '',
     s.ask?.answer ?? '',
+    // a wall, a planted seed or a settled request is a new thing to draw
+    ((s as unknown as { yard?: { changes?: unknown[] } }).yard?.changes ?? []).length,
+    ((s as unknown as { hisRequests?: { id?: string; status?: string }[] }).hisRequests ?? [])
+      .map((r) => `${r.id}:${r.status}`)
+      .join(','),
   ].join('|')
 
 let lastPulse = ''
@@ -60,6 +88,7 @@ export async function loadLive(): Promise<Live | null> {
       const fileAt = next.activityAt ? Date.parse(next.activityAt) : 0
       if (Number.isFinite(cardAt) && cardAt >= fileAt) Object.assign(next, card)
     }
+    ;(next as unknown as { yard?: { changes: unknown[] } }).yard = await readYard()
     live = next
     return next
   } catch {

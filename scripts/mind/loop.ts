@@ -22,6 +22,7 @@ import { goalAction, goalIsReal, pickOffer, placeFor, realActs, refuseReason, wo
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
 import { SUBJECT_KEYS } from '../../shared/subjects'
 import type { Made } from '../../shared/zoo'
+import type { YardFile } from '../../shared/changes'
 
 /** The real start and end of an act on the block's own clock. */
 const timedOf = (a: { secs: number }, from: Date): { startedAt: string; endedAt: string } => ({
@@ -92,6 +93,8 @@ export type LoopArgs = {
   now: Date
   /** where his own pages go */
   madeDir: string
+  /** the yard he has changed, in its own file, so a build is saved apart from his file */
+  yard?: YardFile
   /** seconds in one block. Five minutes */
   blockSecs: number
   /** wall-clock budget for the whole loop, in milliseconds */
@@ -693,7 +696,16 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // what he said when he did it
     const params = chosen.action === 'obey' && chosen.say ? { ...chosen.params, say: chosen.say } : chosen.params
     if (chosen.action === 'paint') painting = true
-    const result = perform({ state, soul, action: chosen.action, params, now: realNow(), madeDir: args.madeDir, secs })
+    const result = perform({
+      state,
+      soul,
+      action: chosen.action,
+      params,
+      now: realNow(),
+      madeDir: args.madeDir,
+      secs,
+      yard: args.yard,
+    })
     if (chosen.action === 'paint') painting = false
     last = result
     lastAction = chosen.action
@@ -750,7 +762,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // the block clock: one real act, with a real start and end, and no thought,
       // because nothing was said about an act that did not run
       const walkAt = new Date(actStart.getTime() + secs * 1000)
-      const w = perform({ state, soul, action: 'walk', params: { to }, now: walkAt, madeDir: args.madeDir, secs })
+      const w = perform({ state, soul, action: 'walk', params: { to }, now: walkAt, madeDir: args.madeDir, secs, yard: args.yard })
       last = w
       lastAction = 'walk'
       lastWasWalk = false
@@ -920,7 +932,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   if (!(plan.acts ?? []).length) {
     const at2 = new Date(Date.parse(plan.startedAt) + 30_000)
     const to = YARD_PLACES.find((p) => p.key !== state.place)?.key ?? 'middle'
-    const r = perform({ state, soul, action: 'walk', params: { to }, now: at2, madeDir: args.madeDir, secs: 30 })
+    const r = perform({ state, soul, action: 'walk', params: { to }, now: at2, madeDir: args.madeDir, secs: 30, yard: args.yard })
     last = r
     const only = blockActOf('walk', { to }, state.place, `walking to ${yardPlaceOf(to).name}`, 30)
     plan.acts = [{ ...only, ...timedOf(only, new Date(plan.startedAt)) }]
