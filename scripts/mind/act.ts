@@ -25,8 +25,11 @@ import {
   BUILDS,
   buildOf,
   builtOf,
+  dryHours,
   plantPot,
   potLine,
+  POT_THIRST_HOURS,
+  POT_WATER_HOURS,
   waterPot,
   type BuildSpec,
   type WishLive,
@@ -181,6 +184,41 @@ const esc = (s: string): string => s.replace(/[<>]/g, '')
  * plain sentence about a real thing takes its place.
  */
 const RIDDLE = /\b(meaning|means more|beyond|fades|purpose|philosophy|shape stays|pulls me|the water is still|matters?)\b/i
+
+/**
+ * The stage he can really see in the seed pot, in words.
+ *
+ * The growth is a number from 0 to 1, and the page and the mesh both read it, so
+ * the words for the plant come from that same number: a seed under the soil, one
+ * shoot, two leaves, a stalk with buds, pods, and beans filling the pods. A dry
+ * pot and a dead plant are stages too, and they are named as such. This is what
+ * a check of the pots says, so it is never "I looked in the pots" with nothing
+ * behind it.
+ */
+export function potStageOf(wish: WishLive, now: Date, withSoil = true): string {
+  const pot = wish.pot
+  if (!pot) return 'the pot is empty and there is nothing planted in it'
+  const seed = pot.seed.replace(/\s+/g, ' ').trim() || 'a seed'
+  if (pot.dead) return `${seed} died in the dry soil`
+  const grow = Math.max(0, Math.min(1, pot.growth))
+  const plant =
+    grow < 0.05
+      ? `${seed} is still under the wet soil, with nothing up yet`
+      : grow < 0.2
+        ? `${seed} has one green shoot up`
+        : grow < 0.45
+          ? `${seed} has two leaves open`
+          : grow < 0.7
+            ? `${seed} is a stalk with buds on it`
+            : grow < 0.9
+              ? `${seed} has pods hanging on the stalk`
+              : `${seed} has pods with beans filling them`
+  if (!withSoil) return plant
+  const dry = dryHours(pot, now)
+  if (dry > POT_THIRST_HOURS) return `${plant}, and the soil is dry and it is suffering`
+  if (dry > POT_WATER_HOURS) return `${plant}, and the soil is getting dry`
+  return `${plant}, and the soil is still dark with water`
+}
 
 /** One plain sentence about a real thing, twenty words at most. */
 export function plainBoardLine(text: string): boolean {
@@ -460,10 +498,26 @@ export function perform(args: ActArgs): ActionResult {
     const pots = builtOf(state).filter((w) => buildOf(w.build)?.key === 'pot')
     if (!pots.length) return no('You have not built a pot, so there is nothing in one to check.')
     const lines = pots.map((w) => potLine(w, now))
-    state.activity = 'looking in the pots'
-    state.discoveries = [...(state.discoveries ?? []), { at, text: lines[0], place }].slice(-20)
+    // what he really sees, in words: the stage of the plant, from the same number
+    // the page and the mesh read. A check of the pots always names the stage.
+    const stages = pots.map((w) => potStageOf(w, now))
+    const planted = pots.filter((w) => w.pot && !w.pot.dead)
+    state.activity = 'checking the seed pot'
+    state.discoveries = [...(state.discoveries ?? []), { at, text: stages[0], place }].slice(-20)
     drift(state, { curiosity: -0.04, quiet: -0.04 }, -0.002)
-    return ok(`You looked in the pots. ${lines.join(' ')}`, { pots: pots.length }, lines)
+    const cap = (t: string): string => `${t.charAt(0).toUpperCase()}${t.slice(1)}`
+    const said =
+      pots.length === 1
+        ? `You checked the seed pot. ${cap(stages[0])}.`
+        : `You checked the pots, one after another. ${stages.map((s, i) => `${i === 0 ? 'The first' : 'The next'}: ${s}.`).join(' ')}`
+    // the numbers are added only for a pot that really has something in it: an
+    // empty pot says so once, not twice
+    const numbers = pots.map((w, i) => (w.pot ? lines[i] : '')).filter(Boolean)
+    return ok(
+      `${said}${numbers.length ? ` ${numbers.join(' ')}` : ''}`,
+      { pots: pots.length, planted: planted.length, stage: stages.join('; ').slice(0, 160) },
+      lines,
+    )
   }
 
   if (name === 'obey') {
@@ -654,7 +708,8 @@ export function perform(args: ActArgs): ActionResult {
     // a paint always names a real subject, and the record says the one that was
     // really drawn: an empty subject used to draw a pond and be filed as nothing
     const asked = (params.subject ?? '').toLowerCase()
-    const subject = (SUBJECT_KEYS as readonly string[]).includes(asked) ? asked : 'pond'
+    const real = (SUBJECT_KEYS as readonly string[]).includes(asked)
+    const subject = (real ? asked : 'pond') as string
     const earlier = madeOf(state).filter((m) => m.kind === 'painting')
     // every title in the gallery, not the last three: two pictures may not carry
     // the same title
@@ -664,8 +719,15 @@ export function perform(args: ActArgs): ActionResult {
     // as a different picture, and a title never repeats one he has just used
     const when = { hour: state.hour, day: state.day, count: earlier.length }
     // the words of the picture: the title he chose, or the real thing he painted,
-    // so the painting is called "a dog" and never "a picture"
-    const words = paintedWordsOf(String(params.title ?? ''), subject, labelOf(spotOf(state.place).key)).slice(0, 40)
+    // so the painting is called "a dog" and never "a picture". A title that names
+    // a thing the drawing does not show is not the picture either: when the
+    // subject asked for is not a thing the yard can draw, the true subject names it
+    const askedTitle = String(params.title ?? '').trim().toLowerCase()
+    const drawn = paintedWordsOf(String(params.title ?? ''), subject, labelOf(spotOf(state.place).key)).slice(0, 40)
+    const words =
+      real || !askedTitle || askedTitle.includes(subject)
+        ? drawn
+        : paintedWordsOf('', subject, labelOf(spotOf(state.place).key)).slice(0, 40)
     const title = uniqueTitle(words, lastTitles, when)
     // his own note on the last picture decides the light: a sun in the middle of
     // the sky is wrong, so a note that says so keeps the light in a corner
@@ -806,11 +868,16 @@ export function perform(args: ActArgs): ActionResult {
     state.activity = place === 'seat' ? 'sitting on the seat, facing the water' : 'sitting on the step of the house'
     drift(state, { quiet: -0.12, rest: -0.08 }, 0.006)
     state.mood = clamp01(state.mood + 0.01)
+    // every line says what really happened: he sat down here, and the light on
+    // the yard is what he is looking at. Never "nothing happened": sitting is a
+    // real thing he did, and the line about it says so.
+    const where = yardPlaceOf(place).name
+    const light = lightWords(state.hour)
     return ok(
       lineFor(state, [
-        `You sat at ${yardPlaceOf(place).name} and stayed still. The light is ${lightWords(state.hour)}. Nothing changed except the time.`,
-        `You sat down at ${yardPlaceOf(place).name}. The ${lightWords(state.hour)} stayed on the ground and you let it.`,
-        `Nothing happened at ${yardPlaceOf(place).name} except that you sat in the ${lightWords(state.hour)} and breathed.`,
+        `You sat at ${where} and looked out over the yard while it is ${light}.`,
+        `You sat down at ${where} and stayed there through the ${light}.`,
+        `You are sitting at ${where} now, in the ${light}, watching the ground in front of you.`,
       ]),
       { sat: true },
       [
@@ -864,9 +931,11 @@ export function perform(args: ActArgs): ActionResult {
     state.discoveries = [...(state.discoveries ?? []), { at, text: `${seed} in the seed pot — day ${state.day}`, place }].slice(-20)
     drift(state, { curiosity: -0.04, making: -0.06, quiet: -0.03 }, -0.004)
     state.mood = clamp01(state.mood + 0.02)
+    // the pot is real now, and the message says what is in it: a seed in wet soil
+    const stage = potStageOf(wish, now, false)
     return ok(
-      `You planted ${seed} in the seed pot and watered it in. It is 0 of 100 grown, and it will need water again.`,
-      { planted: seed, grown: 0 },
+      `You planted ${seed} in the seed pot and watered it in. ${stage.charAt(0).toUpperCase()}${stage.slice(1)}. It is 0 of 100 grown, and it will need water again.`,
+      { planted: seed, grown: 0, stage },
       [potLine(wish, now)],
     )
   }
@@ -883,9 +952,11 @@ export function perform(args: ActArgs): ActionResult {
     drift(state, { quiet: -0.06, making: -0.02 }, -0.003)
     state.mood = clamp01(state.mood + 0.01)
     const grown = Math.round(pot.growth * 100)
+    // the stage he sees after the water goes in, so a watering is never just a count
+    const stage = potStageOf(wish, now)
     return ok(
-      `You watered the seed pot until the can was empty. It has been watered ${pot.waterings} times and is ${grown} of 100 grown.`,
-      { watered: pot.waterings, grown },
+      `You watered the seed pot until the can was empty. ${stage.charAt(0).toUpperCase()}${stage.slice(1)}. It has been watered ${pot.waterings} times and is ${grown} of 100 grown.`,
+      { watered: pot.waterings, grown, stage },
       [potLine(wish, now)],
     )
   }

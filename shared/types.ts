@@ -201,6 +201,10 @@ export type PlanOutcome = 'running' | 'done' | 'partly' | 'abandoned'
  * thing for that long. The page plays them in order, as one smooth motion.
  */
 export type BlockAct = {
+  /** when this act really started, on the block's own clock */
+  startedAt?: string
+  /** when it really ended. Two acts never share a time */
+  endedAt?: string
   /** a place key from the manifest. Empty means: stay where he is */
   at: string
   /** what he does there, a few words, in his own voice: 'driving screws into the rail' */
@@ -592,6 +596,9 @@ export type CognitiveEvent = {
 /** One decision he made, what he chose, and whether the world took it. */
 export type DecisionRecord = {
   at: string
+  /** when the act really started, and when it ended on the block clock */
+  startedAt?: string
+  endedAt?: string
   consider: string
   notice: string
   interest: string

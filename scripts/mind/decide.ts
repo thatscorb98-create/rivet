@@ -3,6 +3,7 @@ import { askNvidia } from './model'
 import { placeNamed, subjectView, thingNamed, factsOf, YARD_PLACES, type Cannot, type Offer, type WorldView } from './manifest'
 import { SUBJECT_KEYS, type SubjectKey } from '../../shared/subjects'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, type ThoughtLimit } from '../../shared/mind'
+import { realActs, refuseReason } from './rhythm'
 
 /**
  * One short decision, made after a fresh observation.
@@ -353,6 +354,17 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
     if (again)
       return { decision: null, why: `you have just turned over "${params.question}". Let it sit, or do something with it` }
   }
+
+  // The shape of what he has really done: an act does not come back inside his
+  // last five, and a pair does not take turns. The yard already offers only what
+  // is new, so this is the second gate: an answer that repeats is refused here,
+  // before anything happens in the world.
+  const shapeWhy = refuseReason(
+    realActs(view.state),
+    name,
+    String(params.to ?? params.subject ?? params.at ?? params.what ?? ''),
+  )
+  if (shapeWhy) return { decision: null, why: `that act was just done. ${shapeWhy}` }
 
   const say = words(r.narration, 20)
   if (!say) return { decision: null, why: 'narration is empty. Say one line out loud about what you are doing' }

@@ -29,6 +29,9 @@ const pulse = (s: Live): string =>
     s.activity ?? '',
     s.thought ?? '',
     s.finished?.length ?? 0,
+    // a new painting, page or note is a new row in the list the person reads
+    ((s as unknown as { made?: { id?: string }[] }).made ?? []).length,
+    ((s as unknown as { made?: { id?: string }[] }).made ?? []).map((m) => m.id).join(','),
     s.activityAt ?? '',
     s.thoughtLog?.length ?? 0,
     s.chat?.length ?? 0,

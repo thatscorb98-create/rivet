@@ -1,4 +1,14 @@
-import type { ActionResult, CognitiveEvent, CreatureState, DecisionRecord, EventKind, Intention, LastCall, Plan } from '../../shared/types'
+import type {
+  ActionResult,
+  BlockAct,
+  CognitiveEvent,
+  CreatureState,
+  DecisionRecord,
+  EventKind,
+  Intention,
+  LastCall,
+  Plan,
+} from '../../shared/types'
 import type { Soul } from '../../shared/soul'
 import { logLine } from '../../shared/soul'
 import { redact } from '../../shared/redact'
@@ -8,7 +18,14 @@ import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
 import { newestWork, readWork, takeLines, workOf } from './work'
+import { goalAction, goalIsReal, placeFor, realActs, refuseReason, workAt } from './rhythm'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
+
+/** The real start and end of an act on the block's own clock. */
+const timedOf = (a: { secs: number }, from: Date): { startedAt: string; endedAt: string } => ({
+  startedAt: from.toISOString(),
+  endedAt: new Date(from.getTime() + a.secs * 1000).toISOString(),
+})
 
 /**
  * The loop, inside one worker run.
@@ -21,9 +38,14 @@ import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
  * The five minutes are one block and one clock: `plan.startedAt` never moves,
  * and every act he really took is added to it as he takes it.
  *
- * An action he has just taken twice running is not offered again this turn. The
- * world decides what is possible; the model only chooses from it. That is what
- * stops a quiet ten minutes becoming the same sentence seven times.
+ * An action he has taken inside his last five real acts is not offered again
+ * this turn, and a pair of actions may not take turns. The world decides what is
+ * possible; the model only chooses from it. That is what stops a quiet ten
+ * minutes becoming "sit down; check the pots" nine times.
+ *
+ * The block's goal is checked against the real state before the block opens, it
+ * is the first thing the block does, and the note says plainly whether it was
+ * done. Every act carries the real start and end time it had on the block clock.
  *
  * Nothing here sleeps for five minutes and nothing is written that the world did
  * not confirm. If the model goes quiet, or the answers cannot be executed, the
@@ -240,6 +262,21 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   const previousNote = state.plan?.note ?? (state.plan ? `"${state.plan.goal}" ended ${state.plan.outcome}.` : '')
 
   let intention: Intention | null = state.intention ?? null
+  // The goal is checked against the real state before the block opens. Corbin
+  // saw a block that said "plant the bean" and never planted anything: a goal he
+  // cannot do is not set. It is dropped here, and the block takes a real one.
+  if (intention) {
+    const real = goalIsReal(intention.title, offersOf({ state, soul }).can.map((o) => o.name), state)
+    if (!real.ok) {
+      event(state, 'intention', `the goal "${intention.title}" cannot be done: ${real.why}`)
+      args.log(`the goal "${intention.title}" is dropped: ${real.why}`)
+      intention = null
+      state.intention = null
+    }
+  }
+  /** the action the block's goal names, when it names one he can do */
+  const goalNow = intention ? goalAction(intention.title) : null
+  const goalText = intention?.title ?? ''
   const plan: Plan = {
     goal: intention?.title ?? 'the next five minutes',
     steps: [],
@@ -282,6 +319,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   let failed = 0
   /** an act that could not be done is not offered again in this block */
   const banned = new Set<string>()
+  /** true once the block's own goal really happened */
+  let goalDone = false
+  /** why the goal did not happen, in plain words, when it did not */
+  let goalWhyNot = 'the block filled with other real work first'
+  /** the last act he really did, and whether he walked there first */
+  let lastAction = ''
+  let lastWasWalk = false
 
   while (covered < blockSecs) {
     const remaining = blockSecs - covered
@@ -315,17 +359,31 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
 
     const view = { state, soul }
     const offered = offersOf(view)
-    // he may not do the same action three times running: two is a habit, three
-    // is a loop, and a quiet night is not an excuse for one
-    const twice = (state.decisions ?? []).slice(-2)
-    const repeated: ActionName | null =
-      twice.length === 2 && twice[0].action === twice[1].action ? (twice[0].action as ActionName) : null
-    const can: Offer[] = (repeated ? offered.can.filter((o) => o.name !== repeated) : offered.can).filter(
-      (o) => !banned.has(o.name),
-    )
-    const cannot: Cannot[] = repeated
-      ? [...offered.cannot, { name: repeated, why: 'you have just done that twice running. Do something else with the time' }]
-      : offered.cannot
+    // The shape of what he has really done, not a guess: the yard has already
+    // dropped every act he did in his last five and every pair that would take
+    // turns. This is the second gate, for the one act that failed earlier in the
+    // block and for the person's line.
+    const history = realActs(state)
+    const cannot: Cannot[] = [...offered.cannot]
+    let can: Offer[] = offered.can.filter((o) => {
+      if (banned.has(o.name)) return false
+      if (o.name === 'obey') return true
+      const why = refuseReason(history, o.name, o.param ?? '', offered.can.length === 1)
+      if (why) {
+        cannot.push({ name: o.name, why })
+        return false
+      }
+      return true
+    })
+    // A visit to a work place ends in the work there: the easel in a painting,
+    // the desk in a note, the board in a line, the pots in a real check. He does
+    // not walk to the easel and then sit down.
+    if (lastWasWalk) {
+      const mustDo = workAt(state.place)
+      const possible = mustDo.length ? can.filter((o) => mustDo.includes(o.name)) : []
+      if (possible.length) can = possible
+      else if (mustDo.length) goalWhyNot = `there was nothing to do at ${state.place} when he got there`
+    }
     if (!can.length) {
       stopped = 'nowhere'
       why = 'nothing is possible where he is standing'
@@ -359,7 +417,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     const local = chooseLocal(state, localPool.length ? localPool : can)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
-    const plainBlock = blockMove
+    // a block with a goal is never a block of pure travel: the act after the
+    // walk to the goal is a real choice
+    const plainBlock = Boolean(blockMove) && !goalNow
 
     const observation = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
     const ifNull = previousNote ? `\n\nThe block before this one ended like this: ${previousNote}` : ''
@@ -376,6 +436,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const waiting = newestWork(state)
 
     let chosenNow: Chosen | null = null
+    // The block was set for its goal, so the goal is the first thing it does: the
+    // act itself when he already stands where it happens, a walk there when he
+    // does not. The yard's own words are used, so no model call is spent on it.
+    const goalOffer = goalNow ? can.find((o) => o.name === goalNow) : undefined
+    const goalPlace = goalNow ? placeFor(goalNow) : ''
+    const goalWalk = !goalOffer && goalPlace ? can.find((o) => o.name === 'walk' && o.param === goalPlace) : undefined
     if (waiting) {
       // The line is taken HERE, once, before the act starts: the same line can
       // never start a second act, an older line waiting beside it is answered in
@@ -410,6 +476,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       }
       event(state, 'decide', `obey: the person's line is the act (${intent?.act ?? 'the words themselves'})`)
       args.log(`the person's line: "${waiting.text.slice(0, 60)}" -> ${intent?.act ?? 'the words themselves'}`)
+    } else if (plan.decided === 0 && (goalOffer || goalWalk)) {
+      chosenNow = localChosen((goalOffer ?? goalWalk) as Offer, state)
+      event(state, 'decide', `${chosenNow.action}: the block is for "${goalText}", so this comes first`)
+      args.log(`the first act is the block's goal: ${chosenNow.action}`)
     } else if (modelCalls === 0 && !plainBlock) {
       // the one call of this block
       modelCalls += 1
@@ -536,9 +606,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     event(state, 'decide', `${chosen.action}: ${chosen.because || chosen.say}`, { model: state.lastCall?.model ?? undefined })
     event(state, 'validate', `${chosen.action} is allowed now, ${secs} seconds`)
 
-    // the real moment of this act, not the moment the block opened: every
-    // stored time would otherwise point at startedAt
-    const actAt = new Date()
+    // The real moment of this act on the block's own clock: it starts where the
+    // act before it ended, and it ends `secs` later. Two acts can never share a
+    // time, and the block's own timeline adds up to the seconds it really had.
+    // Corbin saw two thoughts 0.27 s apart because every act was stamped with the
+    // wall clock of a fast loop, and two acts cannot happen in a quarter second.
+    const actStart = new Date(Date.parse(plan.startedAt) + covered * 1000)
+    const actAt = new Date(actStart.getTime() + secs * 1000)
     // his own line about the person's request goes with it, so the page can say
     // what he said when he did it
     const params = chosen.action === 'obey' && chosen.say ? { ...chosen.params, say: chosen.say } : chosen.params
@@ -546,6 +620,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const result = perform({ state, soul, action: chosen.action, params, now: actAt, madeDir: args.madeDir, secs })
     if (chosen.action === 'paint') painting = false
     last = result
+    lastAction = chosen.action
+    lastWasWalk = result.success && chosen.action === 'walk'
+    // the goal is done only when the act that does it really ran
+    if (result.success && goalNow && chosen.action === goalNow) goalDone = true
+    if (!result.success && goalNow && chosen.action === goalNow) goalWhyNot = result.message.slice(0, 120)
 
     // A failed act is not an act. It does not fill the block, it does not write a
     // thought, and the same offer is not tried again in this block. Without this
@@ -557,6 +636,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         ...(state.decisions ?? []),
         {
           at: result.timestamp,
+          startedAt: actStart.toISOString(),
+          endedAt: actAt.toISOString(),
           consider: chosen.consider,
           notice: chosen.notice,
           interest: chosen.interest,
@@ -589,12 +670,16 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // for the seconds the failed act was given, and the strip says where. That
       // is why a block can never be a block of nothing.
       const to = YARD_PLACES.find((p) => p.key !== state.place)?.key ?? 'middle'
-      const w = perform({ state, soul, action: 'walk', params: { to }, now: new Date(), madeDir: args.madeDir, secs })
+      // the failed act took no time in the world, so the walk takes its slot on
+      // the block clock: one real act, with a real start and end, and no thought,
+      // because nothing was said about an act that did not run
+      const walkAt = new Date(actStart.getTime() + secs * 1000)
+      const w = perform({ state, soul, action: 'walk', params: { to }, now: walkAt, madeDir: args.madeDir, secs })
       last = w
-      plan.acts = [
-        ...(plan.acts ?? []),
-        blockActOf('walk', { to }, state.place, `walking to ${yardPlaceOf(to).name}`, secs),
-      ]
+      lastAction = 'walk'
+      lastWasWalk = false
+      const fallback = blockActOf('walk', { to }, state.place, `walking to ${yardPlaceOf(to).name}`, secs)
+      plan.acts = [...(plan.acts ?? []), { ...fallback, ...timedOf(fallback, actStart) }]
       covered += secs
       if (w.success) {
         state.activity = `walking to ${yardPlaceOf(to).name}`
@@ -605,11 +690,18 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     // a lap is one walk with every place in it, so the page plays each leg
     const walked = chosen.action === 'lap' || (chosen.action === 'obey' && Boolean(result.changes.lap))
-    const acts = walked
+    const fresh = walked
       ? lapActsOf(chosen.doing, secs)
       : [blockActOf(chosen.action, chosen.params, state.place, chosen.doing, secs)]
-    plan.acts = [...(plan.acts ?? []), ...acts]
-    plan.move = plan.move || acts[0].at
+    // every act carries the real start and end time it had on the block clock
+    let walkFrom = actStart
+    const timedActs: BlockAct[] = fresh.map((a) => {
+      const out: BlockAct = { ...a, ...timedOf(a, walkFrom) }
+      walkFrom = new Date(walkFrom.getTime() + a.secs * 1000)
+      return out
+    })
+    plan.acts = [...(plan.acts ?? []), ...timedActs]
+    plan.move = plan.move || timedActs[0].at
     covered += secs
     decisions += 1
     plan.decided = decisions
@@ -669,6 +761,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
 
     const record: DecisionRecord = {
       at: result.timestamp,
+      startedAt: actStart.toISOString(),
+      endedAt: result.timestamp,
       consider: chosen.consider,
       notice: chosen.notice,
       interest: chosen.interest,
@@ -741,14 +835,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   // No block is a block of nothing. If nothing could be chosen, he still walks
   // somewhere real, and the strip says where he went.
   if (!(plan.acts ?? []).length) {
-    const at2 = new Date()
+    const at2 = new Date(Date.parse(plan.startedAt) + 30_000)
     const to = YARD_PLACES.find((p) => p.key !== state.place)?.key ?? 'middle'
     const r = perform({ state, soul, action: 'walk', params: { to }, now: at2, madeDir: args.madeDir, secs: 30 })
     last = r
-    plan.acts = [blockActOf('walk', { to }, state.place, `walking to ${yardPlaceOf(to).name}`, 30)]
+    const only = blockActOf('walk', { to }, state.place, `walking to ${yardPlaceOf(to).name}`, 30)
+    plan.acts = [{ ...only, ...timedOf(only, new Date(plan.startedAt)) }]
     state.activity = `walking to ${yardPlaceOf(to).name}`
     state.activityAt = r.timestamp
-    covered = Math.max(covered, 20)
+    covered = Math.max(covered, 30)
     decisions += 1
     event(state, 'act', `walked to ${yardPlaceOf(to).name}, so the block is not nothing`)
   }
@@ -767,7 +862,27 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   const summary = acts.length
     ? `${acts.length} acts over ${covered} of ${blockSecs} seconds: ${plan.steps.join('; ')}`
     : 'no act was taken'
-  plan.note = `${summary}. It stopped because ${why}.`
+  // The note says what really happened, and it says plainly whether the goal was
+  // done. A goal that was not done is never carried into the next block as if it
+  // had been: he takes up the thing he really did instead.
+  const goalLine = goalNow
+    ? goalDone
+      ? ` The goal was done: ${goalText}.`
+      : ` The goal was not done: ${goalText}. ${goalWhyNot}.`
+    : ''
+  plan.note = `${summary}. It stopped because ${why}.${goalLine}`
+  if (goalNow && !goalDone) {
+    const real = (state.activity || '').replace(/\s+/g, ' ').trim()
+    const next = real && real.toLowerCase() !== goalText.toLowerCase() ? shortTitle(real) : ''
+    intention = next ? { title: next, step: 1, of: 1, at: new Date().toISOString() } : null
+    state.intention = intention
+    event(
+      state,
+      'intention',
+      `the goal "${goalText}" was not done, so the next block takes up ${next ? `"${next}"` : 'nothing it cannot do'}`,
+    )
+  }
+  if (lastAction && goalNow && !goalDone) args.log(`the goal was not done; the last real act was ${lastAction}`)
   // the strip keeps his own words: the name of the last act offered to him is
   // never the line that is left on the page
   const lastDo = acts.length ? acts[acts.length - 1].do : ''

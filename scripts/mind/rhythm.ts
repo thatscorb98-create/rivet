@@ -1,0 +1,201 @@
+import type { CreatureState, DecisionRecord } from '../../shared/types'
+import { buildOf, wishesOf } from '../../shared/mind'
+
+/**
+ * The shape of what he really did, so a block is not the same act over and over.
+ *
+ * Corbin read the log and saw one act alternate: "sit down; check the pots; sit
+ * down; check the pots" nine times in one block, and a goal ("plant the bean")
+ * that was never done. This module is the small set of rules that reads his own
+ * record and says what may not be done again yet, and what should be done with
+ * the time instead.
+ *
+ * Nothing here asks a model. Every number is counted from the decisions that the
+ * world really confirmed.
+ */
+
+/** One act that really ran, as the rules read it. */
+export type Act = {
+  at: string
+  action: string
+  /** the action with its own subject or place: 'walk:pond', 'paint:duck' */
+  key: string
+  /** where he really was when it was done */
+  place: string
+}
+
+/** A repeat is refused inside this many of his real acts. */
+export const WINDOW = 5
+
+/** The acts that make something, as against a look or a sit. */
+export const MAKING = new Set(['paint', 'write', 'page', 'pin', 'plant', 'water', 'pots', 'use', 'examine'])
+
+/** The acts that may not be more than twice in thirty. */
+export const QUIET = new Set(['sit', 'look'])
+
+/** The places where real work is done. A walk to one of them is how work starts. */
+export const WORK_PLACES = new Set(['easel', 'desk', 'board', 'house'])
+
+/** The work that must happen at a work place. A visit there ends in the work. */
+const WORK_AT: Record<string, string[]> = {
+  easel: ['paint', 'examine'],
+  desk: ['write', 'page'],
+  board: ['pin'],
+  house: ['pots', 'plant', 'water'],
+}
+
+const paramOf = (d: DecisionRecord): string =>
+  String(d.params?.to ?? d.params?.subject ?? d.params?.at ?? d.params?.what ?? '')
+    .toLowerCase()
+    .trim()
+
+const keyOf = (action: string, param: string): string => (param ? `${action}:${param}` : action)
+
+/** His real acts, oldest first, from what the world confirmed. */
+export function realActs(state: CreatureState, n = 30): Act[] {
+  return (state.decisions ?? [])
+    .filter((d) => d.ok !== false && d.action && d.action !== 'nothing')
+    .map((d) => ({
+      at: d.at,
+      action: d.action,
+      key: keyOf(d.action, paramOf(d)),
+      place: String(d.changes?.place ?? ''),
+    }))
+    .slice(-n)
+}
+
+/** True when this exact act (action and its own subject) ran in the window. */
+export function inWindow(acts: Act[], key: string): boolean {
+  return acts.slice(-WINDOW).some((a) => a.key === key)
+}
+
+/** How many of the last `n` acts were this action. */
+export function countOf(acts: Act[], action: string, n = 30): number {
+  return acts.slice(-n).filter((a) => a.action === action).length
+}
+
+/**
+ * True when choosing this action now would make ABAB.
+ *
+ * One pair in a row is ordinary (walk out, and back). The same pair a second
+ * time is the loop Corbin saw, so the fourth act of the shape is refused.
+ */
+export function makesAlternation(acts: Act[], action: string): boolean {
+  const n = acts.length
+  if (n < 3) return false
+  const a = acts[n - 3].action
+  const b = acts[n - 2].action
+  const c = acts[n - 1].action
+  return a === c && a !== b && b === action
+}
+
+/**
+ * Why this act may not be chosen now, or null when it may.
+ *
+ * `param` is the act's own subject or place, so walking to the pond twice in the
+ * window is refused while walking to the tree is not. A name that repeats in the
+ * window is refused too, unless it is the only thing on offer: the caller passes
+ * `sole` when the choice is the last one left.
+ */
+export function refuseReason(acts: Act[], action: string, param = '', sole = false): string | null {
+  if (action === 'obey') return null
+  const key = keyOf(action, param.toLowerCase().trim())
+  if (!sole && inWindow(acts, key)) return 'you did that a moment ago. Do something else with the time'
+  if (!sole && makesAlternation(acts, action)) return 'that would be the same two things taking turns. Break the pattern'
+  if (QUIET.has(action) && countOf(acts, action) >= 2) return 'you have sat and looked twice in the last thirty acts. Make something instead'
+  return null
+}
+
+/** The counts that the block is judged on: thirty real acts. */
+export function tally(acts: Act[], n = 30): { total: number; making: number; quiet: number; places: Record<string, number> } {
+  const window = acts.slice(-n)
+  const places: Record<string, number> = {}
+  for (const a of window) if (a.place) places[a.place] = (places[a.place] ?? 0) + 1
+  return {
+    total: window.length,
+    making: window.filter((a) => MAKING.has(a.action)).length,
+    quiet: window.filter((a) => QUIET.has(a.action)).length,
+    places,
+  }
+}
+
+/** True while he is behind on real work: fewer than six making acts in thirty. */
+export function needsMaking(acts: Act[]): boolean {
+  const t = tally(acts)
+  if (t.total < 6) return false
+  return t.making < Math.max(2, Math.ceil(t.total / 5))
+}
+
+/** True when one place holds more than four tenths of his last thirty acts. */
+export function placeHeavy(acts: Act[], place: string): boolean {
+  const t = tally(acts)
+  if (t.total < 10) return false
+  return (t.places[place] ?? 0) / t.total > 0.4
+}
+
+/** The work a visit to this place must end in, if any. */
+export function workAt(place: string): string[] {
+  return WORK_AT[place] ?? []
+}
+
+/** The place where an act is really done, or '' when it can be done anywhere. */
+export function placeFor(action: string): string {
+  if (action === 'paint' || action === 'examine') return 'easel'
+  if (action === 'write' || action === 'page') return 'desk'
+  if (action === 'pin') return 'board'
+  if (action === 'pots' || action === 'plant' || action === 'water' || action === 'use') return 'house'
+  return ''
+}
+
+/** True when the act leaves him at a place where real work is done. */
+export function isWorkPlace(place: string): boolean {
+  return WORK_PLACES.has(place)
+}
+
+/**
+ * The action a goal names, read from its words.
+ *
+ * "plant the bean" is `plant`, "paint the pond" is `paint`, "write a page" is
+ * `page`. A goal that names no real action at all is `null`, and the block picks
+ * a real one instead of chasing a sentence.
+ */
+export function goalAction(title: string): string | null {
+  const t = (title ?? '').toLowerCase()
+  if (!t.trim()) return null
+  if (/\b(plant|sow|seed)\b/.test(t)) return 'plant'
+  if (/\bwater(ing)?\b/.test(t)) return 'water'
+  if (/\b(pot|pots|bean|beans|soil)\b/.test(t)) return 'pots'
+  if (/\bpaint(ing)?\b/.test(t)) return 'paint'
+  if (/\b(page)\b/.test(t)) return 'page'
+  if (/\b(write|writing|journal|note)\b/.test(t)) return 'write'
+  if (/\b(pin|board|notice)\b/.test(t)) return 'pin'
+  if (/\b(walk|lap|stroll)\b/.test(t)) return 'walk'
+  if (/\b(sit|rest|watch)\b/.test(t)) return 'sit'
+  if (/\b(look|watch|study|examine)\b/.test(t)) return 'look'
+  if (/\b(think|wonder|turn)\b/.test(t)) return 'think'
+  if (/\b(ask|question)\b/.test(t)) return 'ask'
+  if (/\b(use|swing|ride)\b/.test(t)) return 'use'
+  return null
+}
+
+/**
+ * True when the goal can really be done at all.
+ *
+ * The goal is checked against the real state before the block starts. A goal
+ * that names no real action is refused, and so is one the yard cannot do: "plant
+ * the bean" while the pot already holds a growing bean. A goal that needs a walk
+ * first is real, because he can walk.
+ */
+export function goalIsReal(title: string, canActions: string[], state: CreatureState): { ok: boolean; why: string } {
+  const action = goalAction(title)
+  if (!action) return { ok: false, why: 'the goal names no real thing he can do' }
+  if (action === 'plant') {
+    const pot = wishesOf(state)
+      .map((w) => (buildOf(w.build)?.key === 'pot' ? w.pot : null))
+      .find(Boolean)
+    if (pot && !pot.dead) return { ok: false, why: 'the pot already has something growing in it' }
+  }
+  if (canActions.includes(action)) return { ok: true, why: '' }
+  // the act needs a walk first, and every place in the yard is a walk away
+  return { ok: true, why: '' }
+}

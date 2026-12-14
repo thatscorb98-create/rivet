@@ -73,9 +73,29 @@ type Live = CreatureState & {
   tries?: { at: string; action: string; what: string; place: string }[]
 }
 
-const madeList = (s: Live | null): Made[] => (s?.made ?? []).slice(-40)
+/**
+ * Newest first, with the id as a tie-break.
+ *
+ * Every list he can scroll is read the same way: the newest thing at the top.
+ * A list used to be drawn in the order of his file, and the page reversed it,
+ * so two items written in the same second could swap places when the file moved.
+ * The time decides, the id settles a tie, and the same file always gives the
+ * same order, so a refresh cannot make the list jump.
+ */
+function sortNewest<T extends { at?: string; id?: string }>(items: T[]): T[] {
+  return [...items].sort((a, b) => {
+    const at = Date.parse(a.at ?? '')
+    const bt = Date.parse(b.at ?? '')
+    const byTime = (Number.isFinite(bt) ? bt : 0) - (Number.isFinite(at) ? at : 0)
+    if (byTime !== 0) return byTime
+    return String(b.id ?? '').localeCompare(String(a.id ?? ''))
+  })
+}
+
+/** what he made, newest first: the top row is the last thing he made */
+const madeList = (s: Live | null): Made[] => sortNewest((s?.made ?? []).slice(-40))
 const newest = (s: Live | null, kind: Made['kind']): Made | undefined =>
-  [...madeList(s)].reverse().find((m) => m.kind === kind)
+  madeList(s).find((m) => m.kind === kind)
 
 const ago = (iso?: string | null): string => {
   if (!iso) return 'no line yet'
@@ -272,8 +292,10 @@ export async function startEnclosure(): Promise<void> {
   const galleryOf = (s: Live) => {
     const gallery = document.getElementById('made')
     if (!gallery) return
-    const items = [...madeList(s)].reverse().slice(0, showAll ? 40 : 3)
-    const sig = items.map((i) => i.id).join(',')
+    // newest first: the row the person reads at the top is what he made last
+    const items = madeList(s).slice(0, showAll ? 40 : 3)
+    // the signature is the order that is drawn, so an unchanged file draws nothing
+    const sig = items.map((i) => `${i.id}@${i.at ?? ''}`).join(',')
     if (gallery.dataset.sig === sig) return
     gallery.dataset.sig = sig
     const esc = (v = '') => String(v).replace(/</g, '&lt;')

@@ -5,6 +5,7 @@ import { SUBJECT_KEYS, SUBJECT_NOTES, type SubjectKey } from '../../shared/subje
 import { seenFrom, type YardThing } from '../../shared/yard'
 import { builtOf, buildOf, wishesOf, type PotState } from '../../shared/mind'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
+import { isWorkPlace, MAKING, needsMaking, placeHeavy, realActs, refuseReason } from './rhythm'
 
 /**
  * The world manifest: what is here, and every move that is really possible.
@@ -118,6 +119,8 @@ export type Offer = {
   secs: number
   /** true when it needs a parameter the model must choose */
   needsParam: boolean
+  /** the place or subject this offer is about, so a repeat can be told apart */
+  param?: string
 }
 
 export type Cannot = { name: ActionName; why: string }
@@ -277,6 +280,7 @@ export function offersOf(view: WorldView): Offers {
       line: `walk to ${p.name} (${p.line})`,
       secs: 25,
       needsParam: true,
+      param: p.key,
     })
   }
   if (!walks.length) cannot.push({ name: 'walk', why: 'there is nowhere else to go' })
@@ -475,11 +479,48 @@ export function offersOf(view: WorldView): Offers {
     })
   else cannot.push({ name: 'look', why: 'nothing is close enough to look at' })
 
+  // ---- the shape of what he has really done -----------------------------
+  // Corbin read a block of "sit down; check the pots" nine times. Three rules end
+  // that: no act comes back inside his last five, no pair takes turns twice, and
+  // the time goes on work rather than on sitting and looking. A rule never
+  // empties the list: when an act is the only thing left, it stays.
+  const acts = realActs(state)
+  const behind = needsMaking(acts)
+  const refuseByRhythm = (o: Offer): void => {
+    if (o.name === 'obey') return
+    const why = refuseReason(acts, o.name, o.param ?? '', can.length === 1)
+    if (!why) return
+    const at = can.indexOf(o)
+    if (at >= 0 && can.length > 1) {
+      can.splice(at, 1)
+      cannot.push({ name: o.name, why })
+    }
+  }
+  for (const o of [...can]) refuseByRhythm(o)
+
+  // behind on real work: making something comes first, and a walk that goes to a
+  // work place is the way to get there. A lap or a sit never takes the place of
+  // the thing he is behind on.
+  if (behind && can.length > 1) {
+    const making = can.filter((o) => MAKING.has(o.name))
+    for (const o of [...can]) {
+      if (o.name === 'obey') continue
+      if (making.length ? !MAKING.has(o.name) : !(o.name === 'walk' && isWorkPlace(o.param ?? ''))) {
+        if (can.length <= 1) break
+        can.splice(can.indexOf(o), 1)
+        cannot.push({ name: o.name, why: 'you are behind on real work. Make something first' })
+      }
+    }
+  }
+
+  // a place that already holds too much of his time is walked to last, not first
+  const heavy = (o: Offer): boolean => o.name === 'walk' && placeHeavy(acts, o.param ?? '')
+
   // what he has never done comes first in the list, so a new thing is the one
   // his eye falls on. The count is his own record, never a guess.
   const count = (name: string): number => f.tries.filter((t) => t === name).length
   const ordered = can.map((o, i) => ({ o, i, n: count(o.name) }))
-  ordered.sort((a, b) => a.n - b.n || a.i - b.i)
+  ordered.sort((a, b) => Number(heavy(a.o)) - Number(heavy(b.o)) || a.n - b.n || a.i - b.i)
   return { can: ordered.map((e) => e.o), cannot }
 }
 
