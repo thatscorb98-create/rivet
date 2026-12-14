@@ -20,7 +20,7 @@ import {
   WOOD2,
 } from './make'
 import { makeProps } from './props'
-import { makeStreet, makeStudio } from './street'
+import { makeJournal, makeStreet, makeStudio } from './street'
 import { STATUE_STAGES, statueParts } from '../shared/statue'
 import type { YardChange } from '../shared/changes'
 
@@ -45,6 +45,8 @@ export type Yard = {
   props: { easel: Prop; desk: Prop; board: Prop; seat: Prop }
   setPicture: (m?: Made) => void
   setThought: (m?: Made) => void
+  /** the newest note he wrote, on the paper in the journaling place */
+  setNote: (text: string) => void
   setHour: (hour: number) => void
   /** the statue in the sand: the step he has really worked to, and his words */
   setStatue: (stage: number, words: string) => void
@@ -607,6 +609,12 @@ export function buildYard(): Yard {
   const studioSpot = spotOf('studio')
   studio.group.position.set(studioSpot.x, 0, studioSpot.z)
   group.add(studio.group)
+  // the journaling place: the next front along the street, with the desk and
+  // the paper inside it
+  const journal = makeJournal()
+  const journalSpot = spotOf('journal')
+  journal.group.position.set(journalSpot.x, 0, journalSpot.z)
+  group.add(journal.group)
 
   const props = makeProps()
   for (const [key, prop] of Object.entries(props)) {
@@ -854,6 +862,7 @@ export function buildYard(): Yard {
       studio.setPicture?.(m)
     },
     setThought: (m?: Made) => props.board.setThought?.(m),
+    setNote: (text: string) => journal.setNote(text),
     setHour,
     setStatue,
     setChanges,

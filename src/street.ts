@@ -180,3 +180,144 @@ export function makeStudio(): Front {
   void C.canvas
   return { group: g, setPicture }
 }
+
+/**
+ * The journaling place: the next front along the street, the same walls and tin
+ * roof as the others, one window and one open door. Inside stands a writing desk
+ * with paper, a pencil and a small lamp, and the newest note he wrote shows on the
+ * paper. No words on the outside, and nothing moves by itself.
+ */
+export function makeJournal(): Front & { setNote: (text: string) => void } {
+  const g = new THREE.Group()
+  const floor = box(2.9, 0.06, 3.4, MAT.wallDark)
+  floor.position.set(0, 0.04, 0)
+  g.add(shadowy(floor))
+  const back = box(0.12, 2.0, 3.4, MAT.wall)
+  back.position.set(1.42, 1.0, 0)
+  g.add(shadowy(back))
+  for (const z of [-1.7, 1.7]) {
+    const side = box(2.9, 2.0, 0.12, MAT.wall)
+    side.position.set(0, 1.0, z)
+    g.add(shadowy(side))
+  }
+  // the front: a window on one side of the doorway, posts and a header beam
+  const frontWall = box(0.12, 2.0, 0.9, MAT.wall)
+  frontWall.position.set(-1.45, 1.0, -1.3)
+  g.add(shadowy(frontWall))
+  const sillWall = box(0.12, 0.5, 0.9, MAT.wall)
+  sillWall.position.set(-1.45, 0.25, -0.35)
+  g.add(shadowy(sillWall))
+  const lintel = box(0.12, 0.5, 0.9, MAT.wall)
+  lintel.position.set(-1.45, 1.75, -0.35)
+  g.add(shadowy(lintel))
+  const glass = box(0.04, 0.85, 0.78, MAT.glass)
+  glass.position.set(-1.45, 1.18, -0.35)
+  g.add(glass)
+  for (const z of [-0.75, 0.05]) {
+    const post = box(0.14, 2.0, 0.14, MAT.beam)
+    post.position.set(-1.45, 1.0, z)
+    g.add(shadowy(post))
+  }
+  const header = box(0.16, 0.24, 3.4, MAT.beam)
+  header.position.set(-1.45, 1.9, 0)
+  g.add(shadowy(header))
+  // a worn mat at the door, so the way in reads from the street
+  const mat = box(0.7, 0.03, 1.0, MAT.kerb)
+  mat.position.set(-1.8, 0.015, 0.9)
+  g.add(shadowy(mat))
+  // the roof: the same low tin slope as the studio next door
+  const roof = box(3.6, 0.1, 3.9, MAT.roof)
+  roof.position.set(0, 2.1, 0)
+  roof.rotation.z = 0.06
+  g.add(shadowy(roof))
+  for (const z of [-1.95, 1.95]) {
+    const edge = box(3.7, 0.07, 0.12, MAT.roofEdge)
+    edge.position.set(0, 2.14, z)
+    g.add(shadowy(edge))
+  }
+
+  // inside: the writing desk against the back wall, a stool, a small lamp
+  const top = box(0.7, 0.06, 1.5, WOOD())
+  top.position.set(1.0, 0.78, 0.1)
+  g.add(shadowy(top))
+  for (const z of [-0.55, 0.75]) {
+    for (const x of [0.78, 1.24]) {
+      const leg = box(0.07, 0.76, 0.07, WOOD2())
+      leg.position.set(x, 0.38, z)
+      g.add(shadowy(leg))
+    }
+  }
+  const stool = cyl(0.22, 0.24, 0.44, WOOD2(), 10)
+  stool.position.set(0.36, 0.22, 0.1)
+  g.add(shadowy(stool))
+  const lampBase = cyl(0.09, 0.11, 0.05, MAT.beam, 8)
+  lampBase.position.set(1.2, 0.83, -0.62)
+  g.add(shadowy(lampBase))
+  const lampPost = box(0.04, 0.32, 0.04, MAT.beam)
+  lampPost.position.set(1.2, 1.0, -0.62)
+  g.add(shadowy(lampPost))
+  const shade = cyl(0.16, 0.1, 0.14, MAT.beam, 8)
+  shade.position.set(1.2, 1.2, -0.62)
+  g.add(shadowy(shade))
+  const pencil = box(0.3, 0.02, 0.02, WOOD2())
+  pencil.position.set(0.98, 0.82, 0.72)
+  g.add(shadowy(pencil))
+
+  // the paper: the newest note he wrote, drawn on the page itself
+  const c = document.createElement('canvas')
+  c.width = 256
+  c.height = 190
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  const paint = (text: string) => {
+    const ctx = c.getContext('2d')!
+    ctx.fillStyle = '#f6f1e2'
+    ctx.fillRect(0, 0, 256, 190)
+    ctx.fillStyle = '#b9b2a0'
+    for (let i = 0; i < 7; i++) ctx.fillRect(16, 52 + i * 19, 224, 1)
+    if (!text) {
+      ctx.fillStyle = '#c9c2b0'
+      ctx.font = '600 15px ui-sans-serif, system-ui, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText('nothing written yet', 128, 95)
+      tex.needsUpdate = true
+      return
+    }
+    ctx.fillStyle = '#3a3f42'
+    ctx.font = '600 15px ui-sans-serif, system-ui, sans-serif'
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'alphabetic'
+    const rows: string[] = []
+    let row = ''
+    for (const word of text.split(/\s+/)) {
+      const next = row ? `${row} ${word}` : word
+      if (ctx.measureText(next).width > 218 && row) {
+        rows.push(row)
+        row = word
+      } else row = next
+      if (rows.length >= 7) break
+    }
+    if (row && rows.length < 8) rows.push(row)
+    rows.slice(0, 8).forEach((r, i) => ctx.fillText(r, 16, 46 + i * 19))
+    tex.needsUpdate = true
+  }
+  paint('')
+  const paper = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.62, 0.46),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }),
+  )
+  paper.position.set(0.96, 0.9, 0.1)
+  paper.rotation.y = -Math.PI / 2
+  paper.rotation.x = -0.72
+  g.add(shadowy(paper))
+
+  let shown = ''
+  const setNote = (text: string) => {
+    const clean = (text || '').trim()
+    if (clean === shown) return
+    shown = clean
+    paint(clean)
+  }
+  return { group: g, setNote }
+}

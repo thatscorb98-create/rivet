@@ -1049,7 +1049,8 @@ export function perform(args: ActArgs): ActionResult {
   }
 
   if (name === 'write') {
-    if (place !== 'desk') return no('The paper and the pencil are on the desk, and you are not there.')
+    if (place !== 'desk' && place !== 'journal')
+      return no('The paper and the pencil are on the desk and in the journaling place, and you are not there.')
     const text = esc(params.words ?? '').slice(0, 400)
     if (!text) return no('You sat with the pencil, but there were no words to write.')
     const recent = (state.journal ?? []).slice(-3).map((j) => j.text)
@@ -1057,7 +1058,7 @@ export function perform(args: ActArgs): ActionResult {
       return no('You already wrote nearly that line. Say something else, or leave the pencil down.')
     const block = state.intention?.title ?? state.plan?.goal ?? 'today'
     state.journal = [...(state.journal ?? []), { at, day: state.day, block, text }].slice(-24)
-    state.activity = 'writing at the desk'
+    state.activity = place === 'journal' ? 'writing in the journaling place' : 'writing at the desk'
     drift(state, { making: -0.05, quiet: -0.03 }, -0.004)
     return ok(`You wrote this in your journal: "${text}"`, { journal: text.slice(0, 80) })
   }

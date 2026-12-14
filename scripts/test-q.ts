@@ -510,3 +510,74 @@ check(148, 'the art studio is a real place, a walk ends there, and a painting wo
   if (!/studio/i.test(painted.message)) return `the painting does not say it was made in the studio: ${painted.message.slice(0, 120)}`
   return null
 })
+
+check(149, 'the journaling place is a real place, a walk ends there, and a write works there', () => {
+  const place = YARD_PLACES.find((p) => p.key === 'journal')
+  if (!place) return 'the journaling place is not in his places at all'
+  if (place.name !== 'the journaling place') return `the place is called "${place.name}"`
+  if (!(place.spot.x > 16)) return `it stands inside the yard, at x ${place.spot.x}`
+  const studio = YARD_PLACES.find((p) => p.key === 'studio')
+  if (studio && !(place.spot.z > studio.spot.z + 2)) return 'it does not stand further along the street than the studio'
+  if (placeNamed('the journaling place') !== 'journal') return 'his own words for the place do not read back as it'
+  if (placeNamed('journaling place') !== 'journal') return 'the name without "the" does not read back as it'
+
+  const soul = defaultSoul()
+  const s = blank()
+  s.place = 'middle'
+  s.hour = 11
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  s.place = 'journal'
+  const there = offers(s)
+  if (!there.can.some((o) => o.name === 'write')) return 'writing is not on offer in the journaling place'
+  if (!isWorkPlace('journal')) return 'the journaling place is not counted as a place where work is done'
+  s.place = 'middle'
+
+  const walked = perform({ state: s, soul, action: 'walk', params: { to: 'journal' }, now: new Date(), madeDir: made, secs: 25 })
+  if (!walked.success) return `the walk to the journaling place failed: ${walked.message}`
+  if (s.place !== 'journal') return `he walked there and his place reads ${s.place}`
+  if (spotOf(s.place as string).label !== 'the journaling place') return `the page would name it "${spotOf(s.place as string).label}"`
+
+  const before = ((s as unknown as { journal?: unknown[] }).journal ?? []).length
+  const wrote = perform({
+    state: s,
+    soul,
+    action: 'write',
+    params: { words: 'The street is quiet today and the paper is cold under my hand.' },
+    now: new Date(),
+    madeDir: made,
+    secs: 40,
+  })
+  if (!wrote.success) return `writing in the journaling place failed: ${wrote.message}`
+  const after = ((s as unknown as { journal?: unknown[] }).journal ?? []).length
+  if (after !== before + 1) return 'the note is not in his journal'
+  if (!/journaling place/i.test(String(s.activity))) return `the act does not say where it happened: ${s.activity}`
+
+  // the studio still works: a paint there still makes a painting
+  s.place = 'studio'
+  const painted = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: 'street', title: 'the street in the morning' },
+    now: new Date(),
+    madeDir: made,
+    secs: 60,
+  })
+  if (!painted.success) return `painting in the studio stopped working: ${painted.message}`
+  const madeList = (s as unknown as { made?: { kind: string }[] }).made ?? []
+  if (!madeList.some((m) => m.kind === 'painting')) return 'the studio painting is not in what he made'
+  return null
+})
+
+check(150, 'no two places share a point on the ground', () => {
+  const seen = new Map<string, string>()
+  for (const p of YARD_PLACES) {
+    const key = `${p.spot.x.toFixed(2)},${p.spot.z.toFixed(2)}`
+    const other = seen.get(key)
+    if (other) return `"${p.name}" and "${other}" stand on the same point (${key})`
+    seen.set(key, p.name)
+  }
+  if (YARD_PLACES.length < 16) return `only ${YARD_PLACES.length} places`
+  return null
+})
+

@@ -56,6 +56,7 @@ const PLACE_LINES: Record<string, string> = {
   stones: 'three grey stones, one split by the cold',
   sandbox: 'a wooden frame full of sand, past the old edge of the yard',
   studio: 'a small studio front on the street, a canvas up inside it',
+  journal: 'a small front on the street with a writing desk and paper inside it',
 }
 
 export const YARD_PLACES: YardPlace[] = SPOTS.map((spot) => ({
@@ -338,6 +339,7 @@ export function offersOf(view: WorldView): Offers {
   const actsAtPlace = (key: string): string[] => {
     if (key === 'easel' || key === 'studio') return ['paint', 'examine', 'turn', 'tidy']
     if (key === 'desk') return ['write', 'page', 'readback', 'strike', 'insert']
+    if (key === 'journal') return ['write', 'readback']
     if (key === 'board') return ['pin', 'readboard', 'unpin']
     if (key === 'house') return ['pots', 'water', 'prune', 'potmove', 'roost']
     if (key === 'sandbox') return ['sculpt', 'scrape']
@@ -414,7 +416,7 @@ export function offersOf(view: WorldView): Offers {
     cannot.push({ name: 'examine', why: 'the picture is on the easel' })
   }
 
-  if (at('desk')) {
+  if (at('desk') || at('journal')) {
     can.push({
       name: 'write',
       label: 'write in his journal',
@@ -422,6 +424,7 @@ export function offersOf(view: WorldView): Offers {
       secs: 40,
       needsParam: true,
     })
+    if (at('desk'))
     can.push({
       name: 'page',
       label: 'make a page of his own',
@@ -430,9 +433,10 @@ export function offersOf(view: WorldView): Offers {
       needsParam: true,
     })
   } else {
-    cannot.push({ name: 'write', why: 'the paper and the pencil are at the desk' })
+    cannot.push({ name: 'write', why: 'the paper and the pencil are at the desk and in the journaling place' })
     cannot.push({ name: 'page', why: 'a page is written at the desk' })
   }
+  if (at('journal') && !at('desk')) cannot.push({ name: 'page', why: 'a page is written at the desk in the yard' })
 
   if (at('board')) {
     if (within(10, f.boardAt)) cannot.push({ name: 'pin', why: 'you pinned a line less than ten minutes ago' })
@@ -916,6 +920,7 @@ export function placeNamed(name: string): YardPlaceKey | null {
     .sort((a, b) => b.name.length - a.name.length)
     .find((p) => bare.includes(p.name.toLowerCase().replace(/^the /, '')))
   if (words) return words.key
+  if (/journal|notebook|note/.test(bare)) return 'journal'
   if (/studio/.test(bare)) return 'studio'
   if (/easel|canvas|crayon/.test(bare)) return 'easel'
   if (/desk|paper|pencil|write/.test(bare)) return 'desk'

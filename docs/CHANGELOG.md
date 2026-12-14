@@ -3,6 +3,24 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (the street: the journaling place)
+
+- New place `journal`, "the journaling place": the next front along the street
+  from the studio, the same stone walls, tin roof, one window and one open door.
+  Inside: a writing desk with paper, a pencil and a small lamp, and his newest
+  note drawn on the paper.
+- `shared/zoo.ts`: the spot for it, x 21.4, z 7.4, inside the door.
+- `src/street.ts`: `makeJournal()`, and `setNote()` to show the newest note.
+- `src/yard.ts`, `src/enclosure.ts`: the front stands on the street, and the
+  paper takes his newest journal line from his real file.
+- `scripts/mind/manifest.ts`: the place line, the acts it holds (write,
+  readback), writing on offer there, and "journaling place" read back from his
+  own words. `rhythm.ts` counts it as a work place. `act.ts` writes there and
+  says so. `tidy.ts` keeps it.
+- `scripts/test-q.ts`: check 149 (the place, the walk, the write, the studio
+  still paints) and check 150 (no two places share a point).
+- 149 checks pass, `tsc` 0, build 0.
+
 ## 2026-12-14 (the eye on the street, and no unused import)
 
 - `src/camera.ts`: the import of the yard's old place is gone, so `tsc` is clean

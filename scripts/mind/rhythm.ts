@@ -54,12 +54,13 @@ export const MAKING = new Set([
 export const QUIET = new Set(['sit', 'look'])
 
 /** The places where real work is done. A walk to one of them is how work starts. */
-export const WORK_PLACES = new Set(['easel', 'desk', 'board', 'house', 'studio'])
+export const WORK_PLACES = new Set(['easel', 'desk', 'board', 'house', 'studio', 'journal'])
 
 /** The work that must happen at a work place. A visit there ends in the work. */
 const WORK_AT: Record<string, string[]> = {
   easel: ['paint', 'examine'],
   studio: ['paint', 'examine'],
+  journal: ['write', 'readback'],
   desk: ['write', 'page'],
   board: ['pin'],
   house: ['pots', 'plant', 'water'],

@@ -583,6 +583,8 @@ export async function startEnclosure(): Promise<void> {
     yard.setChanges(next.yard?.changes ?? [])
     yard.setPicture(newest(next, 'painting'))
     yard.setThought(newest(next, 'thought'))
+    // his newest note shows on the paper in the journaling place
+    yard.setNote((next.journal ?? []).slice(-1)[0]?.text ?? '')
     syncBuilt(next.wishes)
     paintDom()
   }
