@@ -15,7 +15,7 @@
  */
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
+import { finishRun, runCommand, withTimeout } from './deadline'
 import { dirname, resolve } from 'node:path'
 import type { CreatureState } from '../shared/types'
 import type { Made } from '../shared/zoo'
@@ -89,7 +89,7 @@ const START_MARGIN_MS = 90_000
  * One run now keeps going for its whole budget, so a line almost always lands
  * on a worker that is already awake.
  */
-const MAX_BLOCKS_PER_RUN = 60
+const MAX_BLOCKS_PER_RUN = Number(process.env.MAX_BLOCKS ?? 60)
 /**
  * How often his file goes to the page while a block runs.
  *
@@ -125,6 +125,18 @@ const lineWaiting = (): Promise<'line'> =>
   })
 
 const read = (): CreatureState => JSON.parse(readFileSync(statePath, 'utf8')) as CreatureState
+
+/** One read of the person's lines, timed and said out loud. */
+async function readSignalsTimed(after: number) {
+  const began = Date.now()
+  const rows = await withTimeout(readSignals(after), 20_000, 'signals')
+  if (!rows.ok) {
+    console.log(`signals: ${rows.why}`)
+    return []
+  }
+  console.log(`signals: ${rows.value.length} rows in ${Date.now() - began} ms`)
+  return rows.value
+}
 const write = (state: CreatureState): void => {
   mkdirSync(dirname(statePath), { recursive: true })
   writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`, 'utf8')
@@ -224,7 +236,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
 
   // what Corbin did on the page since the last block: read a line, said yes or
   // no, or asked for something himself. It reaches him in the first observation.
-  const signals = await readSignals(state.signalsSeenId ?? 0)
+  const signals = await readSignalsTimed(state.signalsSeenId ?? 0)
   const heard = signals.length ? applySignals(state, signals) : []
   if (signals.length)
     console.log(`signals from the person: ${signals.length}${heard.length ? ` | ${heard.join(' | ')}` : ''}`)
@@ -361,7 +373,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       // A git push is seconds, and it blocks the whole loop while it runs. When a
       // line of the person's is waiting, the live card goes out and the push
       // waits for the act that answers him: nothing holds his line back.
-      if (!personLine) publishNow(`act: ${(state.activity ?? '').slice(0, 50)}`)
+      if (!personLine) void publishNow(`act: ${(state.activity ?? '').slice(0, 50)}`)
       // and the same act goes to the table the page reads without a cache, so
       // the strip is seconds behind him, not five minutes behind
       void writeLive(state)
@@ -382,7 +394,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     // next block: it lands in his file here and becomes his very next act.
     preempt: lineWaiting,
     check: async () => {
-      const rows = await readSignals(state.signalsSeenId ?? 0)
+      const rows = await readSignalsTimed(state.signalsSeenId ?? 0)
       if (!rows.length) return
       const said = applySignals(state, rows)
       for (const line of said) console.log(`  chat: ${line}`)
@@ -430,7 +442,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     for (let waited = 0; paintRunning() && waited < 15_000; waited += 250) {
       await new Promise((r) => setTimeout(r, 250))
     }
-    const rows = await readSignals(next.signalsSeenId ?? 0)
+    const rows = await readSignalsTimed(next.signalsSeenId ?? 0)
     if (rows.length) {
       const said = applySignals(next, rows)
       for (const line of said) console.log(`the person is waiting: ${line}`)
@@ -661,47 +673,41 @@ const fail = (e: unknown): string => {
   return String(stderr ? stderr.toString() : e).replace(/\s+/g, ' ').slice(0, 160)
 }
 
-function publishNow(why: string): void {
-  try {
-    execFileSync('git', ['add', '-A', 'state'], { stdio: 'ignore' })
-    // the runner has no git identity of its own inside the block, and a commit
-    // without one fails quietly: that is what kept his acts off the page
-    try {
-      execFileSync(
-        'git',
-        [
-          '-c',
-          'user.name=rivet',
-          '-c',
-          'user.email=rivet@users.noreply.github.com',
-          'commit',
-          '-m',
-          why.slice(0, 60),
-        ],
-        { stdio: 'ignore' },
-      )
-    } catch {
-      // nothing staged is not a failure: the push below still carries the file
-    }
-    try {
-      execFileSync('git', ['pull', '--rebase', '--autostash'], { stdio: 'ignore' })
-    } catch (e) {
-      runLine(`publish: the pull said ${fail(e)}`)
-      try {
-        execFileSync('git', ['rebase', '--abort'], { stdio: 'ignore' })
-      } catch {
-        // no rebase in flight
-      }
-    }
-    execFileSync('git', ['push', 'origin', 'HEAD:main'], { stdio: 'ignore' })
-    console.log(`pushed at once: ${why}`)
-  } catch (e) {
-    runLine(`publish: git said ${fail(e)}. Trying the api.`)
-    console.log(`::warning::could not push at once (${why}): ${fail(e)}`)
-    // The file still must reach the page. The token the workflow already has
-    // writes it over the contents api, which needs no working tree at all.
-    void publishRest(why)
+/**
+ * One push of his file, with a deadline on every git call.
+ *
+ * The push used to be a synchronous git call. When git waited — a credential
+ * prompt, a lock, a slow network — the whole thread stopped, and the watchdog
+ * (a timer) could never save him and end the run. Now every call runs off the
+ * thread, is killed at its deadline, and the run carries on and still saves.
+ */
+async function publishNow(why: string): Promise<void> {
+  const add = await runCommand('git', ['add', '-A', 'state'])
+  if (!add.ok) return publishFallback(why, add.why)
+  await runCommand('git', [
+    '-c',
+    'user.name=rivet',
+    '-c',
+    'user.email=rivet@users.noreply.github.com',
+    'commit',
+    '-m',
+    why.slice(0, 60),
+  ])
+  const pull = await runCommand('git', ['pull', '--rebase', '--autostash'])
+  if (!pull.ok) {
+    runLine(`publish: the pull said ${pull.why}`)
+    await runCommand('git', ['rebase', '--abort'], 20_000)
   }
+  const push = await runCommand('git', ['push', 'origin', 'HEAD:main'])
+  if (!push.ok) return publishFallback(why, push.why)
+  console.log(`pushed at once: ${why}`)
+}
+
+/** The file still reaches the page: the token the run already holds, over the api. */
+function publishFallback(why: string, said: string): void {
+  runLine(`publish: git said ${said}. Trying the api.`)
+  console.log(`::warning::could not push at once (${why}): ${said}`)
+  void publishRest(why)
 }
 
 /**
@@ -758,7 +764,7 @@ function listenForPerson(): void {
     listening = true
     void (async () => {
       try {
-        const rows = await readSignals(live!.signalsSeenId ?? 0)
+        const rows = await readSignalsTimed(live!.signalsSeenId ?? 0)
         if (!rows.length) return
         const said = applySignals(live!, rows)
         if (!said.length) return
@@ -797,7 +803,7 @@ async function runMany(): Promise<void> {
       runLine(`timing: before median ${result.before.median} ms, after median ${result.after.median} ms`)
       // the numbers must reach the page even when another worker holds him and
       // this run never opens a block: the file is pushed here, once
-      publishNow('timing: twenty lines, before and after')
+      await publishNow('timing: twenty lines, before and after')
     }
   } catch (e) {
     runLine(`timing failed: ${String(e).slice(0, 200)}`)
@@ -812,7 +818,7 @@ async function runMany(): Promise<void> {
       write(gapState)
       runLine(`gap: no run reached him for ${(gapState as unknown as { lastGapMins?: number }).lastGapMins ?? '?'} minutes`)
       console.log(`gap: ${said}`)
-      publishNow(`gap: ${said.slice(0, 50)}`)
+      await publishNow(`gap: ${said.slice(0, 50)}`)
     }
   } catch (e) {
     runLine(`gap: could not be written: ${String(e).slice(0, 120)}`)
@@ -825,17 +831,17 @@ async function runMany(): Promise<void> {
   // the next run starts and he is not left standing.
   const watchdog = setTimeout(
     () => {
+      // say it, save it, end it: a run that is held too long never leaves the
+      // chain without a worker and never loses a block he already made
       runLine('run: the budget was spent and a hung step was stopped')
-      try {
-        publishNow('run: the watchdog saved him and stopped a hung step')
-      } catch {
-        // the file is written below in any case
-      }
-      process.exit(0)
+      console.log('::warning::the run passed its budget by four minutes. It is saving and ending now.')
+      void endRun(blocksDone, 'the watchdog saved him and stopped a hung step')
     },
     RUN_BUDGET_MS + 240_000,
   )
   let blocks = 0
+  /** the block count the watchdog reads, kept here so it saves what is done */
+  let blocksDone = 0
   let lastAsk = ''
   while (blocks < MAX_BLOCKS_PER_RUN) {
     const left = RUN_BUDGET_MS - (Date.now() - began)
@@ -845,6 +851,7 @@ async function runMany(): Promise<void> {
     lastAsk = lastAsk || (state.ask?.text ?? '')
     const waiting = await waitingMessage(state.signalsSeenId)
     if (waiting) console.log('the person is waiting: the next block starts now')
+    console.log(`block ${blocks + 1} starts at ${new Date().toISOString().slice(11, 19)}`)
     const out = await oneBlock(blocks + 1)
     // Another worker holds him. That worker will hand the chain on, but a run
     // that gives up here leaves nobody at all when the other one dies mid-block:
@@ -867,32 +874,68 @@ async function runMany(): Promise<void> {
       continue
     }
     blocks += 1
+    blocksDone = blocks
+    // the block is saved on disk the moment it closes, not at the end of the run
+    try {
+      write(read())
+    } catch (e) {
+      runLine(`save: the block could not be written (${String(e).slice(0, 120)})`)
+    }
     // a question of his is published the second the block closes
     const asked = read().ask?.text ?? ''
     if (asked && asked !== lastAsk) {
       lastAsk = asked
-      publishNow(`ask: ${asked}`)
+      void publishNow(`ask: ${asked}`)
     }
     console.log(`block ${blocks} closed (${out}). The next block starts at once.`)
   }
   clearTimeout(watchdog)
-  // How many blocks this run really made, so the workflow knows whether it is
-  // the worker that must hand on the chain. A run that found another worker
-  // holding him starts nothing, and that other worker passes the chain on.
-  const infoPath = process.env.RUN_INFO
-  if (infoPath) writeFileSync(infoPath, String(blocks), 'utf8')
-  if (!blocks) {
-    runLine('run: no block was run')
-    console.log('no block was run this time: another worker has him')
-    return
-  }
   const secs = Math.round((Date.now() - began) / 1000)
   runLine(`run: ${blocks} blocks in ${secs} s, budget ${Math.round(RUN_BUDGET_MS / 1000)} s`)
-  console.log(`run: ${blocks} blocks in ${secs} s`)
+  await endRun(blocks, `run end: ${blocks} blocks in ${secs} s`)
 }
 
-if (mode === 'reply') {
-  await reply()
-} else {
-  await runMany()
+/**
+ * The end of every run, by budget, by error or by watchdog.
+ *
+ * Three things happen, always, in this order: his file is written, `RUN_INFO`
+ * is written, and the process ends on purpose. A run that ends this way always
+ * leaves the block he made on disk and always hands the chain on.
+ */
+async function endRun(blocks: number, why: string): Promise<never> {
+  try {
+    write(read())
+  } catch (e) {
+    console.log(`save at the end: ${String((e as Error)?.message ?? e).slice(0, 140)}`)
+  }
+  // How many blocks this run really made, so the workflow knows whether it is
+  // the worker that must hand on the chain. It is written before any await, so
+  // a killed run still leaves the number.
+  finishRun(process.env.RUN_INFO, blocks)
+  console.log(`run: ${why}. Saved and ending now.`)
+  // the last push has a deadline of its own, so a slow network never holds the
+  // exit: the file is already on disk, and the next run pushes it too
+  const lastPushMs = Number(process.env.LAST_PUSH_MS ?? 25_000)
+  const pushed = await withTimeout(publishNow(`run: ${why}`.slice(0, 60)), lastPushMs, 'the last push')
+  if (!pushed.ok) console.log(`run: ${pushed.why}. The file is on disk and the next run pushes it.`)
+  // end on purpose: no open handle may keep node alive after the loop
+  process.exit(0)
+}
+
+try {
+  if (mode === 'reply') {
+    await reply()
+    await endRun(0, 'the answer was written')
+  } else {
+    await runMany()
+  }
+} catch (e) {
+  const said = String((e as Error)?.stack ?? e).replace(/\s+/g, ' ').slice(0, 400)
+  console.log(`::error::the run stopped: ${said}`)
+  try {
+    runLine(`run: the run stopped (${String((e as Error)?.message ?? e).slice(0, 160)})`)
+  } catch {
+    // the log is a help, not the work
+  }
+  await endRun(0, 'the run stopped and was saved')
 }

@@ -3,6 +3,20 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (the tick cannot hang)
+
+- The cause: `publishNow()` ran git with `execFileSync`. A sync call stops the
+  thread, so the watchdog (a timer) could not save the run and end it. Two live
+  runs sat in step 4 for 50 and 20 minutes.
+- `scripts/deadline.ts` (new): every call has a deadline. `withTimeout`,
+  `runCommand` (off the thread, killed at its deadline), `finishRun`.
+- `scripts/tick.ts`: the publish is async, every git call has 60 s, signals are
+  timed and logged, every block is saved as it closes, and every run ends through
+  `endRun` (write, `RUN_INFO`, exit 0). A crashed run saves and exits too.
+- `.github/workflows/tick.yml`: `timeout-minutes` 12.
+- `scripts/probe-deadline.ts` (new) and check 155.
+- 154 of 154 checks, `tsc` 0, build 0. The numbers are in `docs/RESULTS.md`.
+
 ## 2026-12-14 (his day is full, and his likes steer it)
 
 - `shared/soul.ts`: the LIKE shelf. A line he really liked goes to

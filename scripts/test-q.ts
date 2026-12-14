@@ -30,6 +30,8 @@ import { lineReply } from './mind/work'
 import { YARD_PLACES, placeNamed } from './mind/manifest'
 import { isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
 import { blockIsFull, longestRun, stillRunReason } from './mind/day'
+import { finishRun } from './deadline'
+import { spawnSync } from 'node:child_process'
 import { likeWeight, nextSmallGoal } from './mind/likes'
 import { spotOf } from '../shared/zoo'
 import * as yardKit from '../shared/zoo'
@@ -726,3 +728,21 @@ check(154, 'the street and its three places still work: a walk to each, and a pa
   return null
 })
 
+
+check(155, 'no call waits forever, and RUN_INFO is written before the run ends', () => {
+  // the promises are tested in a process of their own, so this suite stays sync
+  const probe = spawnSync('npx', ['tsx', 'scripts/probe-deadline.ts'], { encoding: 'utf8', timeout: 90_000 })
+  if (probe.status !== 0) {
+    const said = (probe.stdout ?? '').split('\n').find((l) => l.startsWith('FAIL')) ?? (probe.stderr ?? '').slice(0, 200)
+    return `the deadline probe failed: ${said.trim()}`
+  }
+  if (!/PASS a promise that never settles/.test(probe.stdout ?? '')) return 'the probe did not test a promise that never settles'
+  if (!/PASS a sleeping command is stopped/.test(probe.stdout ?? '')) return 'the probe did not test a command that never returns'
+  if (!/PASS RUN_INFO holds the block count/.test(probe.stdout ?? '')) return 'the probe did not test RUN_INFO'
+  // and the file the workflow reads holds a plain count, written before the exit
+  const info = '/tmp/rivet-run-info-check.txt'
+  finishRun(info, 3)
+  const written = readFileSync(info, 'utf8').trim()
+  if (written !== '3') return `RUN_INFO holds "${written}"`
+  return null
+})

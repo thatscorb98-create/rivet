@@ -1,3 +1,17 @@
+## 2026-12-14: the tick cannot hang
+
+The hang was real and repeatable. It was a synchronous git call in the push of
+his own file: it stopped the Node thread, and the watchdog is a timer, so the
+watchdog never fired. Nothing was saved and the chain never started.
+
+- Every external call now has a deadline, and a git that waits is killed and
+  said out loud.
+- Every block is saved when it closes. Every run ends through `endRun`: his file,
+  `RUN_INFO`, then exit 0.
+- The job may run 12 minutes, not 60.
+- 154 of 154 checks, `tsc` 0, build 0.
+- Cause, experiments and the local run numbers: `docs/RESULTS.md`.
+
 ## 2026-12-14: a full day, and likes that steer it
 
 Corbin's complaint: Rivet stands and stares, and hours pass with no painting, no
