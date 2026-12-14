@@ -3,6 +3,10 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since the 2026-12-14 audit
+
+`docs/AUDIT-2026-12.md` is the short audit. The ring (walks tied, so the offer list repeated) is cut: `pickOffer` in `scripts/mind/rhythm.ts`. A line from Corbin is read by `localIntent` when the model gives nothing, and a question is not a walk. A thought is copied into the journal at the same time. Night is dark and the lamp is on. The yard is 32 by 24 with a sandbox outside the old edge. A second seed is refused. The page counters are gone, and notes sit in his work. 96 of 96 checks. Not done, and not faked: likes that steer a week, a statue, deleting one of the two live pots, renaming old duplicate titles, acts chosen by the hour, a live chat timing. See `docs/NEEDS-CORBIN.md`.
+
 ## Since 07:30 UTC 14 Dec (the act loop is real, every list is newest at the top)
 The loop now reads its own record before it chooses. `scripts/mind/rhythm.ts` holds
 the rules: an act (action and its own place) cannot come back inside his last five,

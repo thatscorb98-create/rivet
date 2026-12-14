@@ -3,6 +3,14 @@
 Things this work cannot do from inside a push, because the token has no
 `workflow` scope, or because they are outside the repo.
 
+## 8. After the 2026-12-14 audit (your call, not a code guess)
+
+- The live file has two seed pots, `a bean` and `the bean`, both about 90 grown. New planting will not add another seed while one is alive. Neither pot was deleted. Say which seed to keep if you want one pot in the file.
+- Chat speed was not measured against the live table. Posting a test line would write a row to `public.rivet_signals`. The listener is still every five seconds.
+- There is no statue to sculpt. Say what it is if you want one.
+- Old paintings still share three titles (`still water at night`, `in the yard`, `a picture`). New titles cannot repeat. The old ones were not renamed.
+- He does not yet pick different work because of the hour, and he has no store of likes that changes what he does over a week. The last three thoughts can name the next place. That is all.
+
 ## 1. The ten minute timer in Supabase (nothing to change, but read this)
 The pg_cron job `rivet-tick` still fires every 10 minutes. It is no longer the
 clock he lives on: one tick run now runs many blocks back to back for up to 50
