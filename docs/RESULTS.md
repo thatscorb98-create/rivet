@@ -54,3 +54,31 @@ Before the change, run B and run C never exited and never wrote `RUN_INFO`.
 154 of 154 checks pass. `tsc` 0. Build 0. Check 155 runs
 `scripts/probe-deadline.ts` and checks the deadline of a promise that never
 settles, the killing of a command that never returns, and `RUN_INFO`.
+
+## Live after the fix
+
+The fix shipped at 20:25 UTC and the first run with it started at 20:27:40.
+
+| run | started | step 4 | step 5 save | step 7 next run | end |
+|---|---|---|---|---|---|
+| 49385026907 | 20:27:40 | 20:27:59 → 20:34:02 (6 min 3 s) | 20:34:02 ok | 20:34:02 ok | 20:34:04 success |
+| 49386326518 | 20:34:03 | 20:34:22 → 20:40:19 (5 min 57 s) | 20:40:19 ok | 20:40:20 ok | 20:40:25 success |
+
+Step 4 returned by itself, step 5 saved, and step 7 started the next run: the
+chain runs, where two runs before it never left step 4.
+
+## Twenty minutes on live state, 20:28:37 to 20:49:24
+
+- Ticks started: 6. Finished: 3 with success, 2 cancelled because the Supabase
+  ten-minute timer fired while a worker already had him (`49385494919` 20:30:01,
+  `49387509292` 20:40:01), 1 still running (`49388828694`, 20:46:33).
+- Acts made: 80.
+- Real making acts (paint, note, pot, garden, sandbox, build): 0. The last thing
+  he made was a painting "from the right ladder" at 19:57:15.
+- Acts by name: sky 40, readback 14, ponder 10, wonder 9, stand 7.
+- Longest run of still acts: 5.
+- Blocks (each five minutes of the watch): one with 8 acts and no making act
+  (`sky readback sky ponder sky wonder sky readback`), one with 72 acts and no
+  making act.
+- His state at the end: energy 0.15, making need 0. The still loop is the tired
+  loop, not a hang: the run keeps its blocks and keeps saving.
