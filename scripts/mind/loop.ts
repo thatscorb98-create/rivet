@@ -720,6 +720,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       chosenNow = localChosen((goalOffer ?? goalWalk) as Offer, state)
       event(state, 'decide', `${chosenNow.action}: the block is for "${goalText}", so this comes first`)
       args.log(`the first act is the block's goal: ${chosenNow.action}`)
+    } else if (needWalk.length && !worldFirst.length) {
+      // A real need in the world is not left to a model call. When the ripe pot
+      // or the bare row is across the yard, the yard takes that road with its own
+      // words, so the loop of seed, water and pick really closes.
+      chosenNow = localChosen(needWalk[0] as Offer, state)
+      event(state, 'decide', `${chosenNow.action}: the world needs it, no model call`)
+      args.log(`the road to a real change: ${chosenNow.action}`)
     } else if (modelCalls === 0 && !plainBlock) {
       // the one call of this block
       modelCalls += 1
