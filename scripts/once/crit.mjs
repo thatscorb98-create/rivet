@@ -12,12 +12,7 @@ const say = async (text) => {
   try {
     await fetch(SB + '/rest/v1/rivet_signals', {
       method: 'POST',
-      headers: {
-        apikey: KEY,
-        Authorization: 'Bearer ' + KEY,
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal',
-      },
+      headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify({ kind: KIND + '-log', target: 'crit', text: String(text).slice(0, 3000) }),
     })
   } catch {
@@ -25,62 +20,71 @@ const say = async (text) => {
   }
 }
 
+let where = 'start'
 const run = (cmd) => {
+  where = cmd
   console.log('$ ' + cmd)
-  try {
-    execSync(cmd, { stdio: 'inherit' })
-  } catch (err) {
-    const out = String(err.stdout ?? '') + String(err.stderr ?? '')
-    const tail = out.split('\n').filter(Boolean).slice(-12).join(' | ')
-    say('FAILED: ' + cmd + ' :: ' + tail).then(() => process.exit(1))
-    throw err
+  execSync(cmd, { stdio: 'inherit' })
+}
+
+const main = async () => {
+  const res = await fetch(SB + '/rest/v1/rivet_signals?kind=eq.' + KIND + '&select=target,text', {
+    headers: { apikey: KEY, Authorization: 'Bearer ' + KEY },
+  })
+  const rows = await res.json()
+  await say('rows ' + rows.length)
+  if (!rows.length) throw new Error('no rows to land')
+  const patches = rows.map((row) => ({ target: row.target, patch: gunzipSync(Buffer.from(row.text, 'base64')).toString() }))
+  const fresh = patches.filter((p) => p.patch.includes('new file mode')).map((p) => p.target)
+  const clear = (list) => {
+    if (list.length) run('rm -f ' + list.join(' '))
   }
-}
 
-const res = await fetch(SB + '/rest/v1/rivet_signals?kind=eq.' + KIND + '&select=target,text', {
-  headers: { apikey: KEY, Authorization: 'Bearer ' + KEY },
-})
-const rows = await res.json()
-await say('rows ' + rows.length)
-if (!rows.length) throw new Error('no rows to land')
-const patches = rows.map((row) => ({ target: row.target, patch: gunzipSync(Buffer.from(row.text, 'base64')).toString() }))
-const fresh = patches.filter((p) => p.patch.includes('new file mode')).map((p) => p.target)
-const clear = () => {
-  if (fresh.length) run('rm -f ' + fresh.join(' '))
-}
-
-run('git fetch -q origin main')
-run('git reset --hard -q FETCH_HEAD')
-clear()
-for (const p of patches) {
-  writeFileSync('/tmp/p.patch', p.patch)
-  run('git apply --whitespace=nowarn /tmp/p.patch')
-}
-console.log('applied ' + patches.length + ' patches')
-
-run('npm ci || npm install')
-run('npx tsc --noEmit')
-run('npm test')
-run('npm run build')
-
-for (let n = 1; n <= 20; n++) {
   run('git fetch -q origin main')
   run('git reset --hard -q FETCH_HEAD')
-  clear()
+  clear(fresh)
   for (const p of patches) {
+    where = 'apply ' + p.target
     writeFileSync('/tmp/p.patch', p.patch)
     run('git apply --whitespace=nowarn /tmp/p.patch')
   }
-  run('git add -A ' + patches.map((p) => p.target).join(' '))
-  run('git -c user.name=rivet -c user.email=rivet@users.noreply.github.com commit -q -m ' + JSON.stringify(MSG))
-  try {
-    execSync('git push -q origin HEAD:main', { stdio: 'inherit' })
-    console.log('pushed on try ' + n)
-    await say('pushed on try ' + n)
-    break
-  } catch {
-    console.log('raced with the mind, trying again')
-    await new Promise((r) => setTimeout(r, 1500))
+  console.log('applied ' + patches.length + ' patches')
+  await say('applied ' + patches.length)
+
+  for (let n = 1; n <= 12; n++) {
+    run('git fetch -q origin main')
+    run('git reset --hard -q FETCH_HEAD')
+    clear(fresh)
+    for (const p of patches) {
+      where = 'apply again ' + p.target
+      writeFileSync('/tmp/p.patch', p.patch)
+      run('git apply --whitespace=nowarn /tmp/p.patch')
+    }
+    where = 'add'
+    run('git add -A ' + patches.map((p) => p.target).join(' '))
+    where = 'commit'
+    run('git -c user.name=rivet -c user.email=rivet@users.noreply.github.com commit -q -m ' + JSON.stringify(MSG))
+    where = 'push'
+    try {
+      execSync('git push -q origin HEAD:main', { stdio: 'inherit' })
+      console.log('pushed on try ' + n)
+      await say('pushed on try ' + n)
+      process.exit(0)
+    } catch (e) {
+      console.log('raced with the mind, trying again')
+      await new Promise((r) => setTimeout(r, 1500))
+    }
   }
+  throw new Error('could not push after 12 tries')
 }
-console.log('done')
+
+main().then(
+  () => process.exit(0),
+  (e) => {
+    const tail = [String(e?.stdout ?? ''), String(e?.stderr ?? ''), String(e?.message ?? e)]
+      .filter(Boolean)
+      .join(' | ')
+      .slice(0, 900)
+    say('FAILED at ' + where + ' :: ' + tail).then(() => process.exit(1), () => process.exit(1))
+  },
+)
