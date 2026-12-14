@@ -1,4 +1,5 @@
 import { SPOTS, type SpotKey } from '../../shared/zoo'
+import { THINGS } from '../../shared/yard'
 import { SUBJECT_KEYS } from '../../shared/subjects'
 import { askNvidia } from './model'
 
@@ -201,19 +202,40 @@ export function readLine(text: string): { act: IntentAct; place?: SpotKey; subje
  * the line does not ask for is thrown away for the words that are really there.
  * A question still stays a question: only a command is re-read.
  */
+const asksQuestion = (text: string): boolean => /\?|\b(what|why|how|when|where|who)\b/i.test(text)
+const givesOrder = (text: string): boolean => /\b(go|goto|g\s+to|walk|sit|paint|draw|water|plant|check|please)\b/i.test(text)
+
+/** A command that also asks something is mixed, so the question is not dropped. */
+function asMixed(text: string, intent: Intent): Intent {
+  if (intent.act !== 'answer' && intent.kind === 'command' && asksQuestion(text) && givesOrder(text))
+    return { ...intent, kind: 'mixed' }
+  return intent
+}
+
 export function fixIntent(text: string, intent: Intent | null): Intent | null {
   if (!intent) return null
+  // a remark or a question names no act. "nice painting" is not a walk and not a paint.
+  if (!givesOrder(text) && !readLine(text)) {
+    return {
+      ...intent,
+      kind: asksQuestion(text) ? 'question' : 'talk',
+      act: 'answer',
+      steps: [],
+      reply: intent.reply || seenLine(text),
+      doing: 'answering him in the chat',
+    }
+  }
   if (intent.act === 'answer') {
     const real = readLine(text)
     if (!real) return intent
     // a line with a real thing in it is a command, however it was read
     const wrongPlace = intent.kind === 'command' || intent.kind === 'mixed'
-    if (!wrongPlace && !/\bgo\b|\bcan you\b|\bwould you\b|\bplease\b/i.test(text)) return intent
-    return { ...intent, kind: intent.reply ? 'mixed' : 'command', act: real.act, place: real.place, subject: real.subject, steps: [real], reply: intent.reply }
+    if (!wrongPlace && !/\bgo\b|\bcan you\b|\bwould you\b|\bplease\b/i.test(text)) return asMixed(text, intent)
+    return asMixed(text, { ...intent, kind: intent.reply ? 'mixed' : 'command', act: real.act, place: real.place, subject: real.subject, steps: [real], reply: intent.reply })
   }
   const real = readLine(text)
-  if (!real) return intent
-  if (real.act === intent.act) return intent
+  if (!real) return asMixed(text, intent)
+  if (real.act === intent.act) return asMixed(text, intent)
   // the acts a wrong reading lands on: a walk or a stand where a real thing is
   // asked for. The words win, and the steps are rebuilt from them.
   const loose = intent.act === 'walk' || intent.act === 'look' || intent.act === 'pots'
@@ -224,7 +246,85 @@ export function fixIntent(text: string, intent: Intent | null): Intent | null {
   const steps = twoPlaces ? [{ act: 'walk' as IntentAct, place: real.place }, real] : [real]
   // a line that names the wrong place back is not his line about it
   const reply = intent.reply && real.place && SPOTS.some((s) => s.key !== real.place && flatWords(intent.reply ?? '').includes(` ${s.key} `)) ? undefined : intent.reply
-  return { ...intent, act: real.act, place: real.place, subject: real.subject ?? intent.subject, steps, reply }
+  return asMixed(text, { ...intent, act: real.act, place: real.place, subject: real.subject ?? intent.subject, steps, reply })
+}
+
+/** One line about a real thing in the yard, or a plain acknowledgement. No act. */
+function seenLine(text: string): string {
+  const t = ` ${text.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ')} `
+  const thing = [...THINGS].sort((a, b) => b.name.length - a.name.length).find((th) => t.includes(` ${th.name.replace(/^the /, '')} `))
+  if (!thing) return 'I heard you.'
+  const name = thing.name.charAt(0).toUpperCase() + thing.name.slice(1)
+  return `${name}: ${thing.note}.`
+}
+
+/**
+ * What the line asks for, with no model.
+ *
+ * Used when the model gives nothing, and as the check on a bad reading. A
+ * question is never a walk. A remark is never a paint. A line that names two
+ * places keeps both steps. A line the yard cannot do returns null.
+ */
+export function localIntent(text: string): Intent | null {
+  const raw = text.replace(/\s+/g, ' ').trim()
+  if (!raw) return null
+  const question = asksQuestion(raw)
+  const order = givesOrder(raw)
+  if (/\b(got?o?|go to|walk)\b/i.test(raw) && /\bsit\b/i.test(raw) && /\b(house|porch)\b/i.test(raw)) {
+    return {
+      kind: 'command',
+      act: 'sit',
+      place: 'house',
+      steps: [
+        { act: 'walk', place: 'house' },
+        { act: 'sit', place: 'house' },
+      ],
+      doing: 'walking to the house, then sitting on the porch',
+    }
+  }
+  const real = readLine(raw)
+  if (real) {
+    const doingOf: Record<string, string> = {
+      water: 'watering the seed pot',
+      plant: 'planting a seed in the pot',
+      pots: 'checking the seed pot',
+      paint: `painting ${real.subject ?? 'a picture'} at the easel`,
+      sit: 'sitting down',
+      look: 'looking at something closely',
+      lap: 'walking one lap of the yard',
+    }
+    return {
+      kind: question ? 'mixed' : 'command',
+      act: real.act,
+      place: real.place,
+      subject: real.subject,
+      what: real.what,
+      steps: [real],
+      reply: question ? seenLine(raw) : undefined,
+      doing: doingOf[real.act] ?? 'doing what he asked',
+    }
+  }
+  // a question or a remark is words, not an act. A request the yard has no
+  // action for is left to the caller, which says so and closes it.
+  if (question && !order) {
+    return {
+      kind: 'question',
+      act: 'answer',
+      steps: [],
+      reply: seenLine(raw),
+      doing: 'answering him in the chat',
+    }
+  }
+  if (!order && !/\b(make|build|add|give|bring|buy|fix)\b/i.test(raw)) {
+    return {
+      kind: 'talk',
+      act: 'answer',
+      steps: [],
+      reply: seenLine(raw),
+      doing: 'answering him in the chat',
+    }
+  }
+  return null
 }
 
 /**

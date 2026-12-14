@@ -199,3 +199,25 @@ export function goalIsReal(title: string, canActions: string[], state: CreatureS
   // the act needs a walk first, and every place in the yard is a walk away
   return { ok: true, why: '' }
 }
+
+/**
+ * Which offer he takes when the model is not choosing.
+ *
+ * Sorting by action name made every walk a tie, and a stable sort then walked
+ * the offer list in order: desk, board, seat, house, easel, and again. A place
+ * he just wrote about wins. Otherwise the pick moves with what he last said and
+ * how many acts he has done, so the list order is not a ring.
+ */
+export function pickOffer<T extends { name: string; param?: string }>(state: CreatureState, can: T[]): T {
+  const said = (state.thoughtLog ?? [])
+    .slice(-3)
+    .map((t) => (t.text ?? '').toLowerCase())
+    .join(' ')
+  const named = can.find((o) => o.param && said.includes(o.param.toLowerCase()))
+  if (named) return named
+  let h = (state.decisions ?? []).length
+  for (let i = 0; i < said.length; i++) h = (Math.imul(h, 33) + said.charCodeAt(i)) >>> 0
+  const making = can.filter((o) => MAKING.has(o.name) || (o.name === 'walk' && WORK_PLACES.has(o.param ?? '')))
+  const pool = making.length ? making : can
+  return pool[h % pool.length]
+}

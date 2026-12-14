@@ -1,6 +1,7 @@
 import type { Ask, ChatLine, CreatureState } from '../../shared/types'
 import { SPOTS, spotOf, type SpotKey } from '../../shared/zoo'
 import { SUBJECT_KEYS } from '../../shared/subjects'
+import { localIntent } from './intent'
 
 /**
  * The person's words turned into work.
@@ -35,7 +36,7 @@ export const workOf = (state: CreatureState): Ask[] =>
 
 /** One job for him, read out of the person's words. */
 export type Work = {
-  action: 'lap' | 'walk' | 'sit' | 'look' | 'paint' | 'pots'
+  action: 'lap' | 'walk' | 'sit' | 'look' | 'paint' | 'pots' | 'water' | 'plant'
   params: Record<string, string>
   /** what it is, in a few words, for the log and the page */
   what: string
@@ -109,6 +110,9 @@ export function readWork(text: string): Work | null {
 
   if (/\blap\b|\bcircuit\b|\bwalk the yard\b|\bwalk round\b|\bwalk around\b|\baround the yard\b|\bround the yard\b|\ball the way round\b/.test(t))
     return { action: 'lap', params: {}, what: 'a lap round the yard' }
+
+  if (/\bwater\b|\bwatering\b/.test(t))
+    return { action: 'water', params: {}, what: 'watering the seed pot', place: 'house' }
 
   if (/\bpaint\b|\bdraw\b|\bpicture\b|\bcanvas\b/.test(t)) {
     const subject = SUBJECT_KEYS.find((k) => t.includes(k))
@@ -196,6 +200,8 @@ export const newestWork = (state: CreatureState): Ask | null => workOf(state).at
  * even when the act itself takes a little longer.
  */
 export function lineReply(text: string): string {
+  const local = localIntent(text)
+  if (local && (local.kind === 'question' || local.kind === 'talk') && local.reply) return local.reply
   const w = readWork(text)
   if (!w) return 'I read it. I am on it now.'
   if (w.action === 'paint') return `on my way to the easel to paint ${w.what.replace(/^a picture of /, '')}`

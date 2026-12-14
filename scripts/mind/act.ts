@@ -20,7 +20,7 @@ import {
   type WorldView,
 } from './manifest'
 import { labelOf, lapLegs, lapSecs, newestWork, readWork, thingToPaint } from './work'
-import { fixIntent, parseIntent } from './intent'
+import { fixIntent, localIntent, parseIntent } from './intent'
 import {
   BUILDS,
   buildOf,
@@ -544,16 +544,21 @@ export function perform(args: ActArgs): ActionResult {
     // what happens, always. The ask never runs while a line is waiting.
     // the model's reading, checked against the words he really wrote: a line
     // that says "water" is not a walk, whatever the answer said
-    const intent = params.intent ? fixIntent(ask.text, parseIntent(String(params.intent))) : null
+    const intent =
+      (params.intent ? fixIntent(ask.text, parseIntent(String(params.intent))) : null) ?? localIntent(ask.text)
     // the reading of the line is kept with it, so the page and the record can say
     // what kind of line it was without sending the same words to a model again
     if (intent && !ask.intent) ask.intent = String(params.intent)
     if (intent) {
       const done: string[] = []
       let real = false
+      const fromAct: Record<string, string | number | boolean> = {}
       const sayInChat = sayChat
-      const run = (action: string, p: Record<string, string> = {}): ActionResult =>
-        perform({ ...args, action, params: p })
+      const run = (action: string, p: Record<string, string> = {}): ActionResult => {
+        const result = perform({ ...args, action, params: p })
+        Object.assign(fromAct, result.changes)
+        return result
+      }
       // Getting somewhere is a real walk with its own words, so a line that names
       // two places shows the walk and then the thing he did there.
       const go = (key: SpotKey): void => {
@@ -668,7 +673,7 @@ export function perform(args: ActArgs): ActionResult {
       if (real) {
         close('done', did)
         state.activity = intent.doing
-        return ok(`${did} The request is closed, and the page says so.`, { request: 'done', intent: intent.act }, [
+        return ok(`${did} The request is closed, and the page says so.`, { request: 'done', intent: intent.act, ...fromAct }, [
           `On your page it now reads: he asked "${ask.text}", and you ${ask.did ?? ''}.`,
         ])
       }
@@ -940,6 +945,9 @@ export function perform(args: ActArgs): ActionResult {
   }
 
   if (name === 'plant') {
+    const potsHere = builtOf(state).filter((w) => buildOf(w.build)?.key === 'pot' && buildOf(w.build)?.place === place)
+    if (potsHere.some((w) => w.pot && !w.pot.dead))
+      return no('The seed pot already has a seed in it. One pot, one seed.')
     const wish = potHere(true)
     if (!wish) {
       const any = builtOf(state).some((w) => buildOf(w.build)?.key === 'pot')
