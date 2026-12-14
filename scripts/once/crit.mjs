@@ -5,8 +5,9 @@ import { gunzipSync } from 'node:zlib'
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'ship30'
-const MSG = 'art: a paint files the subject it really drew'
+const KIND = process.env.KIND || 'ship31'
+const MSG =
+  'mind: act labels out of the thoughts and the last line, an ask never hands back the person sentence, and a paint is filed with the subject it drew'
 
 const run = (cmd) => execSync(cmd, { stdio: 'inherit' })
 
