@@ -3,6 +3,24 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (his day: strength comes back, and the making want pulls)
+
+- The cause: charge could only fall (every act carried a cost and a floor sat
+  under it) and the making want could only fall (the one line that moved it was
+  the one in an act that made something). Then the tired rules took `walk` off
+  the list, so the easel was unreachable and he stared at the desk for an hour.
+- `act.ts`: every act gives a little charge back (`REST_PER_ACT` 0.02) and every
+  act that makes nothing raises the making want (`WANT_RISE` 0.03).
+- `day.ts`: `REAL_WORK` and `narrowedToWork`, the single rule a loud want uses.
+- `manifest.ts`: a loud want keeps real work and the roads to it on the list,
+  ranks them first, and puts the nearest work places on the list when nothing
+  here makes a thing. Walks are never removed as filler.
+- `loop.ts`: the want narrows the yard's pool, and two walks in four acts take
+  walking off it, so the pull never becomes a travel loop.
+- Checks 156, 157, 158. 157 of 157 pass, `tsc` 0, build 0.
+- Live, 21:38 to 21:58: charge 0.238 to 0.998, 52 making acts, one painting he
+  chose ("house"), worst place share 35 %, no act three times running.
+
 ## 2026-12-14 (the tick cannot hang)
 
 - The cause: `publishNow()` ran git with `execFileSync`. A sync call stops the

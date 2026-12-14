@@ -1,3 +1,16 @@
+## 2026-12-14: his day is real work again
+
+He stared because two numbers could only go one way, and because the tired rules
+took the road to the easel off the list. Charge now comes back with every act
+that passes and the making want now rises while he makes nothing; a loud want
+keeps real work and the walks to it on the list, and the yard's own pick is
+narrowed to work.
+
+- Live window 21:38 to 21:58: charge 0.238 to 0.998, 52 making acts, one
+  painting he chose, worst place share 35 %, longest run 2.
+- Still to do: walking is 58 % of his acts, and he waters the one pot too often.
+- Numbers and the cause: `docs/RESULTS.md`.
+
 ## 2026-12-14: the tick cannot hang
 
 The hang was real and repeatable. It was a synchronous git call in the push of
