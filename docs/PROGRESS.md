@@ -3,6 +3,22 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 07:30 UTC 14 Dec (the act loop is real, every list is newest at the top)
+The loop now reads its own record before it chooses. `scripts/mind/rhythm.ts` holds
+the rules: an act (action and its own place) cannot come back inside his last five,
+a pair cannot take turns (A, B, A, B is refused at the fourth), a sit or a look is
+refused after two in thirty, and when he is behind on making things only work and
+the walk to a work place are on offer. The yard applies them in `offersOf`, and
+`validate` refuses a model answer that repeats. A visit to the easel, desk, board or
+pots narrows the offers to the work there; the easel ends in a painting, and the
+yard can paint without a call with a subject it has not just used. Every act stores
+`startedAt` and `endedAt` from the block clock and the place it happened in, and a
+thought is kept only for an act that ran. A goal is read for the action it names
+and checked against the state before the block opens; its act comes first, and the
+block note says whether it was done. The record keeps eighty acts. Checks 80 to 84
+in `scripts/test-k.ts`, 83 of 83 green. The measured thirty acts are in
+`docs/RESULTS.md`.
+
 ## Since 03:35 UTC 14 Dec (a call can be dropped, one picture at every size)
 Every model request is its own short request with its own abort controller, so a
 line of the person's stops it in flight: `stopForLine()` aborts what is running,

@@ -3,6 +3,51 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 07:30 UTC (the act loop is real, and every list is newest at the top)
+
+- `acts: no act comes back inside his last five` The chooser no longer looks at the
+  last two acts. A new module, `scripts/mind/rhythm.ts`, reads his own confirmed
+  decisions and refuses an act whose action and place already ran in the last
+  five, and refuses the act that would make a pair take turns (A, B, A, B). The
+  yard drops those offers before the model sees them, and `decide.ts` refuses a
+  model answer that repeats.
+- `acts: real work is the common thing` When he is behind on making things (fewer
+  than a fifth of his last thirty acts made something), only work and the walk to a
+  work place are on offer. A place that already holds more than four tenths of his
+  acts is walked to last, and a sitting or a look is refused after two in thirty.
+- `acts: a visit ends in the work there` Walking to the easel, the desk, the board
+  or the pots narrows the offers to the work of that place. The easel now ends in a
+  painting: reading the last picture is only on offer when the canvas cannot be
+  painted (wet, or less than twenty minutes after the last one). The yard can paint
+  without a call, with a real subject it has not just used.
+- `acts: every act has a real start and end, written once` Each act's start is the
+  block clock at the seconds already covered, and its end is that plus its own
+  seconds. `finished`, `startedAt` and `endedAt` are stored on the decision and on
+  the block act. A thought is kept only for an act that really ran, and an act the
+  yard took without words says what the world answered.
+- `besides: a failed act is not an act` When the model's answer cannot be used, the
+  block takes the yard's own real act instead of writing a failed act with no words
+  in it. That was how "follow something you noticed" failed with nothing in it.
+- `goal: checked before the block, done inside it` A goal is read for the action it
+  names. A goal that names no real action, or that the yard cannot do (planting in a
+  pot that is already growing), is dropped with one line in `events` and the block
+  takes a real goal. The goal's act is the block's first act, and the block note
+  says plainly whether it was done. A goal that was not done becomes the next
+  block's goal as the thing he really did.
+- `result: the line says what he did` The note is built from the acts that ran, so
+  "nothing happened except that you sat and breathed" cannot be the result of a
+  block with real work in it.
+- `record: eighty acts` The state keeps eighty decisions, so thirty real acts in a
+  row can be read back over several blocks.
+- The page lists were finished: `what he made` sorts by its own times with the id as
+  the tie-break (so a refresh cannot flip two items made in the same second), and
+  its header says "his pictures and pages, newest first".
+- `checks` 80 (an act never comes back inside five), 81 (a pair cannot take turns),
+  82 (over thirty acts the work is common and no place holds too much), 83 (a goal
+  that names no real thing is not set), 84 (every act has a real start and end, and
+  no two share one). 83 of 83 pass. `scripts/mind/rhythm.ts`, `loop.ts`,
+  `manifest.ts`, `decide.ts`, `scripts/test-k.ts`.
+
 ## 2026-12-14 03:35 UTC (a call that can be dropped, and one picture at every size)
 
 - `model: every call is its own short request, and a line drops it` Every model
