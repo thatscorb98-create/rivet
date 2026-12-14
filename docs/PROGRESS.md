@@ -3,6 +3,20 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 10:47 UTC 14 Dec (a line is fast, and the kinds stay apart)
+
+A line from the person is no longer read by a model. `kindOf` in
+`shared/lines.ts` decides from the words whether it is a command, a question,
+plain talk or mixed, and `shared/answers.ts` builds the reply from his real
+state: where he stands, what he is doing, the hour, his own feelings, and what
+is really in his yard. A command is done and answered in one short line, a
+question never moves him, talk starts no act, and a mixed line does its one
+command and answers the greeting in the same reply. "stop" drops the rest of the
+block's acts. The timing harness is `scripts/mind/timing.ts`: the first run that finds
+`state/timing-request.json` times twenty real lines both ways (the old model
+read and the new local read), writes `state/timing.json` and removes the
+request. 120 of 120 checks.
+
 ## Since 10:25 UTC 14 Dec (his yard, and one tab of requests)
 
 The yard is his to change. Five acts do it - `build` (wall, stack, shelter,

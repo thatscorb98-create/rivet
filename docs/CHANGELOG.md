@@ -3,6 +3,37 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (a line is read from its own words, and the four kinds stay apart)
+
+- `chat: no model reads a line` Every line from the person used to wait for a
+  model call (`readIntent`, the plan model, capped at 20 s) before anything
+  happened. The kind of line is now read from its own words, and the answer is
+  built from his real state, so there is no call in the path of a short line.
+  `shared/lines.ts` (new), `shared/answers.ts` (new), `scripts/mind/intent.ts`,
+  `scripts/mind/loop.ts`.
+- `chat: four kinds, decided first` A **command** is done and answered in one
+  short line. A **question** is answered from his real state and starts no act.
+  **Plain talk** gets one short warm line. A **mixed** line (a greeting and a
+  command) does its one command and answers the greeting in the same reply. A
+  line that opens with a question word is always a question, and a mixed line is
+  exactly one step, so the tape cannot put two acts into one turn.
+- `chat: stop is a command` "stop" drops the rest of the block's planned acts and
+  says so in one line. No other act starts.
+- `chat: the reply is his own` The words come from where he really stands, what
+  he is really doing, the hour, his own three feeling numbers, and the things
+  that are really in his yard. Short, no cheerful filler, no excuses.
+- `timing: twenty real lines, before and after` `scripts/mind/timing.ts` runs
+  twenty real lines (five of each kind) both ways on a runner with the real
+  model: the old model read, and the new local read. The raw result is written
+  to `state/timing.json` by the run that holds `state/timing-request.json`, and
+  the numbers go into `docs/RESULTS.md` from that file.
+- `checks` 116 to 121: a command is done and answered in one line; a question is
+  answered from real state and never moves him; talk starts no act; a mixed line
+  does one command and answers the greeting; a wrong kind cannot slip through and
+  a mixed line never does two acts; every reply is short, two sentences at most,
+  and in his voice. 120 of 120. `tsc` clean, `npm run build` exit 0. Before this
+  pass: 114 of 114.
+
 ## 2026-12-14 (his own yard, and one tab of requests)
 
 - `yard: the yard is his to change` He moves a thing, builds a wall, a stack, a

@@ -1,5 +1,30 @@
 # Needs Corbin
 
+## A fast line, and the four kinds (14 Dec, item 8)
+
+A line is no longer read by a model. The kind is read from the words, and the
+answer comes from his real state, so a short line is answered without a model
+call in its path at all.
+
+What to try on your phone, one line each:
+
+- `go water your plant` - a command. It should be done, and a short line about
+  it should be in the chat.
+- `what are you doing` - a question. It should be answered from where he really
+  is and what he is really doing, and he should not walk off.
+- `good morning` - talk. One short warm line, and no act.
+- `morning, can you water the bean too?` - mixed. One line that answers the
+  greeting and names the thing he is going to do, and one act, not two.
+- `stop` - he stops, and the rest of what he had planned is dropped.
+
+If a question ever makes him walk, or a command answers you with a question
+instead of doing it, tell me the exact words: that is the bug that matters most
+here.
+
+What I could not see: how fast it feels from your hand to the chat line. The
+line still waits for the worker's five-second table read, which I did not
+change, so the floor on a real phone is that read, not the code.
+
 ## The yard, and the requests tab (14 Dec, items 6 and 7)
 
 His yard is his again. He can move a thing, build a wall, a stack, a shelter or a
