@@ -5,10 +5,9 @@ import { gunzipSync } from 'node:zlib'
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'ship73'
-const MSG = 'mind: a mood, sixteen more acts, and no loop'
+const KIND = process.env.KIND || 'ship74'
+const MSG = 'run: a gap is said in his words, and a hung step cannot hold the run'
 
-/** One line of the run, kept in the table so a failed ship can be read back. */
 const say = async (text) => {
   try {
     await fetch(SB + '/rest/v1/rivet_signals', {
@@ -45,8 +44,6 @@ const rows = await res.json()
 await say('rows ' + rows.length)
 if (!rows.length) throw new Error('no rows to land')
 const patches = rows.map((row) => ({ target: row.target, patch: gunzipSync(Buffer.from(row.text, 'base64')).toString() }))
-// a patch that makes a new file leaves it untracked after a reset, so the second
-// pass over the same set has to take it away first
 const fresh = patches.filter((p) => p.patch.includes('new file mode')).map((p) => p.target)
 const clear = () => {
   if (fresh.length) run('rm -f ' + fresh.join(' '))
