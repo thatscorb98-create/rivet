@@ -7,7 +7,7 @@ import { buildYard } from './yard'
 import type { CreatureState } from '../shared/types'
 import { paintedNote, spotOf, type Made, type Spot } from '../shared/zoo'
 import { sendSignal } from './signals'
-import { BUILDS, clockAt, hisList } from '../shared/mind'
+import { BUILDS, clockAt, hisList, timeAgo } from '../shared/mind'
 import { BUILT_AT, makeBuild } from './built'
 import { onLive } from './mind-view'
 import { stripLineOf } from '../shared/words'
@@ -71,6 +71,8 @@ type Live = CreatureState & {
   lowDay?: { day: number; level: number; note: string } | null
   moved?: { what: string; x: number; z: number }[]
   tries?: { at: string; action: string; what: string; place: string }[]
+  /** the statue in the sand: his own subject, his own reason, and its step */
+  statue?: { subject?: string; reason?: string; stage?: number } | null
 }
 
 /**
@@ -97,12 +99,23 @@ const madeList = (s: Live | null): Made[] => sortNewest((s?.made ?? []).slice(-4
 const newest = (s: Live | null, kind: Made['kind']): Made | undefined =>
   madeList(s).find((m) => m.kind === kind)
 
-const ago = (iso?: string | null): string => {
-  if (!iso) return 'no line yet'
-  const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000))
-  if (s < 60) return `${s} s ago`
-  const min = Math.round(s / 60)
-  return min < 60 ? `${min} min ago` : `${Math.round(min / 60)} h ago`
+/**
+ * How long ago it really happened. One reading for the whole page.
+ *
+ * It used to be computed here and only when the list was redrawn, so a line
+ * stamped ahead of the wall clock sat at "0 s ago" for as long as the page was
+ * open. `timeAgo` never goes below zero, and `paintAges` reads it again every
+ * second, so a line counts up on its own.
+ */
+const ago = (iso?: string | null): string => timeAgo(iso)
+
+/** Every age on the page, read again from its own time. Nothing else is redrawn. */
+function paintAges(): void {
+  for (const el of Array.from(document.querySelectorAll('[data-at]'))) {
+    const node = el as HTMLElement
+    const text = ago(node.dataset.at)
+    if (node.textContent !== text) node.textContent = text
+  }
 }
 
 export async function startEnclosure(): Promise<void> {
@@ -302,7 +315,7 @@ export async function startEnclosure(): Promise<void> {
     gallery.innerHTML = items.length
       ? items
           .map((item) => {
-            const when = `<span class="madeWhen">${ago(item.at)}</span>`
+            const when = `<span class="madeWhen" data-at="${item.at ?? ''}">${ago(item.at)}</span>`
             if (item.kind === 'page' && item.href)
               return `<li class="made page"><a href="./${item.href}">${esc(item.title || 'a page he made')}</a>${when}</li>`
             if (item.kind === 'painting' && item.drawing)
@@ -427,7 +440,7 @@ export async function startEnclosure(): Promise<void> {
       ? lines
           .map(
             (e) =>
-              `<li class="mind ${e.kind}"><span class="tag">${e.kind === 'thought' ? 'THOUGHT' : 'ACTION'}</span><span class="what">${esc(e.text)}</span><em>${ago(e.at)}</em></li>`,
+              `<li class="mind ${e.kind}"><span class="tag">${e.kind === 'thought' ? 'THOUGHT' : 'ACTION'}</span><span class="what">${esc(e.text)}</span><em data-at="${e.at}">${ago(e.at)}</em></li>`,
           )
           .join('')
       : '<li class="none">nothing yet</li>'
@@ -524,6 +537,8 @@ export async function startEnclosure(): Promise<void> {
     }
     bot.setState(next)
     yard.setHour(next.hour ?? 12)
+    // the statue in the sand grows with the step he has really reached
+    yard.setStatue(next.statue?.stage ?? 0, next.statue?.subject ?? '')
     yard.setPicture(newest(next, 'painting'))
     yard.setThought(newest(next, 'thought'))
     syncBuilt(next.wishes)
@@ -532,6 +547,7 @@ export async function startEnclosure(): Promise<void> {
   }
   onLive(apply)
   setInterval(paintClock, 1_000)
+  setInterval(paintAges, 1_000)
 
   const clock = new THREE.Clock()
   let lastIndex = -2

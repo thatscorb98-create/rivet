@@ -1,5 +1,136 @@
 # What the loop really did, measured
 
+## Corbin's five, 2026-12-14 (real numbers)
+
+Measured at 09:40–09:55 UTC on `fix/audit-list`, on his own file
+(`state/creature.json`, 39 paintings). Every number below is a value read out of
+that file or out of a browser, not an estimate.
+
+### 1. The pot
+
+| before | after |
+| --- | --- |
+| two pots by the house: `a bean` (wish `w-1797136519934`) and `the bean` (`w-1797137108815`) | one pot, `w-1797137108815`, `name: "the bean"`, `seed: "the bean"` |
+| the file had no name on a pot | the pot is named `the bean` and the seed is kept beside the name |
+
+The repair is `tidyGallery` in `scripts/mind/tidy.ts`. It runs at the start of a
+run with the rest of the tidying (`judge.ts`), so it reaches his own file without
+a second writer. On a copy of his file at 09:49 UTC it took the second pot's wish
+out and left one pot, named `the bean` (14 lines added, 40 removed). Check 103
+does the same on a draft that holds his two pots, and finds that a second pass
+changes nothing.
+
+### 2. Titles
+
+On a copy of his file at 09:49 UTC: 39 paintings, 14 renamed, 39 different
+titles. The old ones that lied or repeated, and what the reader called them:
+
+| before | the reader says he drew | after |
+| --- | --- | --- |
+| `dark water at dusk` | tree | `tree at dawn` |
+| `pond at dusk` | tree | `from the left tree` |
+| `a rabbit` | tree | `tree at night` |
+| `a rabbit at night` | tree | `tree at morning` |
+| `a picture` | dog | `dog at night` |
+| `a picture` | dog | `wide dog` |
+| `in the yard` | pond | `pond at dusk` |
+| `in the yard a stone` | pond | `pond at night` |
+| `a pond a bird` | pond | `close up pond` |
+| `in the yard at evening` | pot | `pot at night` |
+| `in the yard a fence` | pot | `close up pot` |
+| `in the yard` | pot | `from above pot` |
+| `the easel` | pond | `from the left pond` |
+| `the easel at dusk` | pot | `from the right pot` |
+
+A new title must name the thing on the paper: `titleFits` refuses a title that
+names another thing (`a rabbit at night` on a tree), and the picture takes the
+drawn subject's own name with the light it was painted in. Check 106 paints a
+tree with the title `a rabbit at night` and gets a tree title back. Check 104
+reads all 39 live paintings: every one that records a thing in the yard names
+that thing, and no two share a title.
+
+### 3. The statue
+
+Not seen on a phone. The numbers and the rules are checked: 5 steps, one step per
+`sculpt` act, and the mesh reads `statueParts(stage)`: height 0.16 → 0.5 → 0.72 →
+0.9 → 1.0 world units and 1 → 1 → 2 → 3 → 5 masses. His subject and his reason
+are stored only when he gives both, in his own words (`beginStatue`); no act, no
+empty string and no person's request can write one. The offer stands at the
+sandbox and nowhere else, and the sandbox still offers its other real acts, so
+the stone never holds the loop. Checks 98 to 102.
+
+### 4. The time on a line
+
+The cause, in his file: the acts of a block carried the block's own clock, which
+is the plan the page plays, and the page drew each age once. The newest block's
+records ran **123 s ahead of the wall clock** (last record `09:24:42Z` at
+`09:22:39Z`), so every line in the list read "0 s ago". Now:
+
+- a record, a note, a painting and a board line carry the real moment;
+- `timeAgo` never goes below zero and counts in minutes, hours and days;
+  check 108: `-90 s -> just now`, `20 s -> just now`, `4 min -> 4 min ago`,
+  `3 h -> 3 h ago`, `2 days -> 2 days ago`, a bad string -> `no time`;
+- the page reads every age again once a second (`paintAges`), so a line counts up
+  while the page is open.
+
+On the live page at 390 wide, the list still says "just now" for the newest
+block: those records were written before this change and still carry the old
+block clock. The next block on `main` writes real times.
+
+### 5. Do his paintings read, and does his note change the next one
+
+A separate reader, `shared/reads.ts`, reads the wax itself: body, head, legs,
+ears, bill, trunk, crown, water, reeds. It is given the drawing, not the title.
+`npx tsx scripts/once/proof-paint.ts` on his file:
+
+| he painted | the reader | what the reader saw |
+| --- | --- | --- |
+| pond | pond | a wide water shape on the bottom and 3 reeds in one clump at the edge |
+| tree | tree | a trunk standing under 5 round masses, with no legs and no bill |
+| ladder | ladder | two rails up the paper and 5 rungs across them |
+| house | house | a wide wall 0.62 across, a roof above it and a door in the wall |
+| bench | bench | a seat and a back 0.62 across, standing on 2 legs |
+| bird | bird | a beak and 1 cornered tail shapes, 2 legs under a round body |
+| fence | fence | 4 posts with 2 rails across them |
+| duck, dog, cat, rabbit, pot | the same | drawn at counts 0, 3 and 6 and read each time (check 105) |
+
+All 10 of his last 10 paintings read as the thing he painted. A title is not
+evidence: a pond called `a rabbit` still reads as a pond (check 105). Four things
+have no reader yet and the code says so instead of guessing: path, rain, gate,
+railway.
+
+His own note on a painting changes the next one, and the change is a number.
+From `proof-paint.ts`, the same picture of the same thing made with his note
+applied and without it:
+
+| his note, in his words | the change | measured | the next picture reads |
+| --- | --- | --- | --- |
+| "It is titled pond but the bottom is brown dirt, not water, and the small marks crowd each other." | a bigger thing | hero width 0.55 → 0.60 | pond |
+| "He used five colours instead of three…" (bird) | three colours | colours 5 → 3 | bird |
+| "He calls it a rabbit but paints a tree, and uses more than three colours." (tree) | three colours | colours 5 → 3 | tree |
+| "Four colours break the three-colour rule…" (bench) | three colours | colours 4 → 3 | bench |
+| "the ladder sits dead center like a target" (ladder) | three colours (first match) | colours 5 → 3 | ladder |
+
+Each painting keeps the change and both numbers in `made[].followed`. Check 107
+paints one tree, writes a note on it about colours, paints the second, and finds
+`followed.rule = three colours`, 4 colours before and 3 on the new picture, and
+the new picture still reads as a tree. The changes are the code's own next
+picture, not a live painting: his live pictures were made before this change.
+
+### The page at 390
+
+`innerWidth 390, scrollWidth 390, body scrollWidth 390` on the dev build, with
+the thoughts sheet open: no sideways scroll. The thoughts and actions list is
+newest first (checked in time order over 60 lines) and the notes in his work read
+`day 8 · 04:44`, `04:43`, `04:42`. Nothing here was seen on a real phone.
+
+### The checks
+
+`npx tsc --noEmit` exit 0, `npm test` **107 of 107**, `npm run build` exit 0
+(built in 317 to 627 ms). Before this pass: 96 of 96.
+
+---
+
 Every number below is read out of the state files the live `tick` workflow
 committed, or out of the live page. Nothing here is a local run or an estimate.
 The runs are from 2026-12-13, 07:45 to 08:05 UT (02:45 to 03:05 ET).

@@ -5,7 +5,7 @@ import { obsessionsOf, setObsessions, startObsession } from '../../shared/mind'
 import { realWords } from '../../shared/words'
 import { clean, type Judgement } from './judge-facts'
 import { isActLabel } from './act'
-import { tidyJournal, tidyTitles } from './tidy'
+import { tidyGallery, tidyJournal, tidyTitles } from './tidy'
 
 export type { CycleFacts, Judgement } from './judge-facts'
 export { judgePrompt } from './judge-prompt'
@@ -55,6 +55,8 @@ export function applyJudgement(
   // twice, a journal line cut through a word
   tidyJournal(state)
   tidyTitles(state)
+  // and the gallery: one pot named the bean, and a title that names the paper
+  tidyGallery(state)
 
   // the verdict goes on the block he just finished, in his own words. A block
   // that stopped short stays partly done: the verdict does not make it whole.

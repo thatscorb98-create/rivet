@@ -3,6 +3,45 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (Corbin's five: the pot, the titles, the statue, the clock, the pictures)
+
+- `time: a line says how long ago it really was` Every line in the thoughts and
+actions list said "0 s ago". The acts of a block carried the block's own clock,
+which is the plan the page plays, so the newest records stood 123 s in the future
+of the wall clock, and the page drew each age once. A record, a note, a painting
+and a board line now carry the real moment, `timeAgo` never goes below zero and
+counts in minutes, hours and days, and the page reads every age again once a
+second. `shared/mind.ts`, `src/enclosure.ts`, `scripts/mind/loop.ts`, check 108.
+- `pot: one pot, and its name is the bean` Two bean pots grew in his file. One
+stays, named `the bean`; the other wish is gone. A new pot is named the bean too,
+and the seed he planted is kept beside the name. `shared/mind.ts`, and
+`tidyGallery` in `scripts/mind/tidy.ts`, which runs at the start of every run,
+check 103.
+- `paint: a title names the thing on the paper` "a rabbit at night" was a tree.
+A title that names another thing is refused and the picture takes the drawn
+subject's own name with its light. Old titles that lied or repeated are renamed
+from the subject he really drew by the same pass: 39 paintings, 14 renamed, 39
+different titles on a copy of his file. `shared/subjects.ts`, `scripts/mind/act.ts`,
+`tidyGallery`, checks 104, 106.
+- `paint: a reader for the paper` A new module, `shared/reads.ts`, reads the wax
+and not the title: body, head, legs, ears, bill, trunk, crown, water, reeds. It
+names eleven of the sixteen things he can paint, and says nothing rather than
+guess for path, rain, gate and railway. All ten of his last ten paintings read as
+the thing he painted. Check 105.
+- `paint: his own note changes the next picture, and the change is a number`
+The note kept with a painting is read for one concrete change: three colours
+when he said there were too many, the thing off the middle when he said it sat
+like a target, a bigger thing when he said it did not read, the light in a corner
+when he said the sun was in the middle. The change and the numbers either side
+are kept on the new painting in `made[].followed`. Check 107.
+- `sculpt: the statue is his, in his own words, in five steps` A statue stands in
+the sand. He names what it honours and says why, and both are stored as he said
+them; no act, no empty word and no request of the person can write either. One
+`sculpt` act cuts one step, and the mesh grows at each step. The offer stands at
+the sandbox only and never replaces his other acts, so the stone does not hold the
+loop. `shared/statue.ts`, `scripts/mind/manifest.ts`, `src/yard.ts`, checks 98–102.
+- `checks` 107 of 107. `tsc` clean. `npm run build` exit 0. Before this pass: 96.
+
 ## 2026-12-14 (audit fixes: the ring, the line, the note, the night, the yard)
 
 - `page` The counters (`numActs`, `numThoughts` which nothing ever set, `numMade`, `chatCount`) and the worker line are off the page. His notes are in the work sheet, one entry with day and time, newest first. Check 97.

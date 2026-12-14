@@ -20,6 +20,7 @@ import {
   WOOD2,
 } from './make'
 import { makeProps } from './props'
+import { STATUE_STAGES, statueParts } from '../shared/statue'
 
 /**
  * The yard in daylight, built once and kept.
@@ -43,6 +44,8 @@ export type Yard = {
   setPicture: (m?: Made) => void
   setThought: (m?: Made) => void
   setHour: (hour: number) => void
+  /** the statue in the sand: the step he has really worked to, and his words */
+  setStatue: (stage: number, words: string) => void
   animate: (t: number, dt: number) => void
 }
 
@@ -491,6 +494,67 @@ export function buildYard(): Yard {
   sandbox.position.set(13.6, 0, 9.4)
   group.add(sandbox)
 
+  // ---- the statue in the sand --------------------------------------------
+  //
+  // His own choice stands here, and it grows in five visible steps. The plinth
+  // is always there, so an empty sandbox and a statue he has just begun look
+  // different from each other. The numbers of every piece come from
+  // `statueParts`, so the page and the check read the same steps.
+  const statue = new THREE.Group()
+  statue.position.set(13.6, 0, 10.75)
+  const stoneMat = () => std(0xb9b3a6, 1)
+  const plinth = box(1.05, 0.2, 1.05, stoneMat())
+  plinth.position.y = 0.1
+  statue.add(shadowy(plinth))
+  const carved = new THREE.Group()
+  carved.position.y = 0.2
+  statue.add(carved)
+  // -1 is "not read yet", so the first read of his file always builds the work
+  let carvedAt = -1
+  const setStatue = (stage: number, words: string) => {
+    const n = Math.max(0, Math.min(STATUE_STAGES, Math.floor(Number.isFinite(stage) ? stage : 0)))
+    statue.userData.words = words
+    if (n === carvedAt) return
+    carvedAt = n
+    for (const child of [...carved.children]) carved.remove(child)
+    const parts = statueParts(n)
+    const h = parts.height
+    // 1: the clay is heaped up in the middle of the plinth
+    if (n >= 1) {
+      const heap = ball(Math.max(0.2, h * 0.9), stoneMat())
+      heap.scale.y = 0.32
+      heap.position.y = Math.max(0.06, h * 0.1)
+      carved.add(shadowy(heap))
+    }
+    // 2: the block is squared off. 3: shoulders. 4: a head. 5: arms.
+    if (n >= 2) {
+      const body = box(Math.max(0.3, h * 0.34), h * 0.62, Math.max(0.28, h * 0.28), stoneMat())
+      body.position.y = h * 0.31
+      carved.add(shadowy(body))
+    }
+    if (n >= 3) {
+      for (const side of [-1, 1]) {
+        const shoulder = ball(Math.max(0.1, h * 0.14), stoneMat())
+        shoulder.position.set(side * h * 0.2, h * 0.63, 0)
+        carved.add(shadowy(shoulder))
+      }
+    }
+    if (parts.head) {
+      const head = ball(Math.max(0.1, h * 0.13), stoneMat())
+      head.position.y = h * 0.79
+      carved.add(shadowy(head))
+    }
+    if (parts.arms) {
+      for (const side of [-1, 1]) {
+        const arm = box(Math.max(0.06, h * 0.08), h * 0.44, Math.max(0.06, h * 0.08), stoneMat())
+        arm.position.set(side * h * 0.21, h * 0.5, 0)
+        arm.rotation.z = side * 0.16
+        carved.add(shadowy(arm))
+      }
+    }
+  }
+  group.add(statue)
+
   // ---- clouds and birds --------------------------------------------------
 
   const clouds: THREE.Object3D[] = []
@@ -629,6 +693,7 @@ export function buildYard(): Yard {
     setPicture: (m?: Made) => props.easel.setPicture?.(m),
     setThought: (m?: Made) => props.board.setThought?.(m),
     setHour,
+    setStatue,
     animate,
   }
 }

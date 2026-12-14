@@ -28,6 +28,11 @@ import { fixIntent, localIntent, parseIntent } from './mind/intent'
 import { keepThought } from './mind/loop'
 import { pickOffer } from './mind/rhythm'
 import { buildWishes } from './mind/wishes'
+import { timeAgo, POT_NAME } from '../shared/mind'
+import { tidyGallery } from './mind/tidy'
+import { compose, titleFits } from '../shared/subjects'
+import { measure, readingOf } from '../shared/reads'
+import type { Made } from '../shared/zoo'
 
 /** A person's line, waiting on him, the way the chat leaves it. */
 const personLine = (text: string): ReturnType<typeof blank> => {
@@ -333,6 +338,141 @@ export async function run(): Promise<void> {
     const b = blank()
     b.decisions = [{ at: '2026-12-14T12:00:00.000Z', action: 'look', params: {}, ok: true } as never]
     if (pickOffer(a, plain).name === pickOffer(b, plain).name) return 'two different histories picked the same first offer'
+    return null
+  })
+
+  check(103, 'the pot by the house is one pot, and it is the bean', () => {
+    // a draft with the two pots his file really had: the repair leaves one pot,
+    // named the bean, and it changes nothing the second time
+    const s = blank()
+    s.wishes = [
+      { id: 'w-old', text: 'one more pot of dark blue', pot: { seed: 'a bean', growth: 0.97 } },
+      { id: 'w-new', text: 'the bean pot', pot: { seed: 'the bean', growth: 0.89 } },
+    ] as never
+    const first = tidyGallery(s)
+    const pots = ((s.wishes ?? []) as unknown as { id: string; pot?: { name?: string; seed?: string } }[]).filter((w) => w.pot)
+    if (pots.length !== 1) return `${pots.length} pots stand by the house after the repair`
+    if (pots[0].id !== 'w-new') return `the pot that stayed is ${pots[0].id}`
+    if (pots[0].pot?.name !== POT_NAME) return `the pot is called "${pots[0].pot?.name ?? ''}"`
+    if (!first.length) return 'the repair said nothing about the pot'
+    if (tidyGallery(s).length) return 'the second repair changed the pot again'
+    return null
+  })
+
+  check(104, 'a title that lies or repeats is renamed to what he really drew, once', () => {
+    const s = blank()
+    const at = '2026-12-14T08:13:50.369Z'
+    const painting = (id: string, subject: string, title: string): Made =>
+      ({ id, at, day: 8, kind: 'painting', subject, title, drawing: compose(subject, title, { hour: 3, day: 8, count: 0 }) })
+    ;(s as unknown as { made?: Made[] }).made = [
+      painting('p1', 'tree', 'a rabbit at night'),
+      painting('p2', 'tree', 'a rabbit at night'),
+      painting('p3', 'dog', 'a picture'),
+    ]
+    const changed = tidyGallery(s)
+    const made = ((s as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')
+    const seen = new Set<string>()
+    for (const p of made) {
+      const key = p.subject === 'dog' ? 'dog' : 'tree'
+      if (!titleFits(p.title ?? '', key)) return `"${p.title}" does not name the ${key} he drew`
+      if (seen.has((p.title ?? '').toLowerCase())) return `two pictures are called "${p.title}"`
+      seen.add((p.title ?? '').toLowerCase())
+    }
+    if (changed.length < 3) return `the repair changed ${changed.length} of 3 titles`
+    if (tidyGallery(s).length) return 'the second repair changed a title again'
+    return null
+  })
+
+  check(105, 'a separate reader reads the thing on the paper, not the title', () => {
+    for (const subject of ['duck', 'dog', 'pond', 'tree', 'rabbit', 'bird', 'cat', 'ladder', 'house', 'bench', 'fence', 'pot']) {
+      for (const count of [0, 3, 6]) {
+        const drawing = compose(subject, 'x', { hour: 12, day: 4, count })
+        const read = readingOf(drawing, subject)
+        if (!read.ok) return `the ${subject} at count ${count} reads as ${read.key ?? 'nothing'}: ${read.why}`
+      }
+    }
+    // a title is not evidence: a pond drawn and called a rabbit still reads as a pond
+    const pond = compose('pond', 'a rabbit', { hour: 12, day: 4, count: 1 })
+    const lied = readingOf(pond, 'rabbit')
+    if (lied.ok) return 'a reader took the title for the picture'
+    return null
+  })
+
+  check(106, 'a title that names another thing is thrown out for the drawn one', () => {
+    if (titleFits('a rabbit at night', 'tree')) return 'a tree may be called a rabbit'
+    if (!titleFits('a tree at night', 'tree')) return 'a tree may not be called a tree'
+    if (!titleFits('still water at dawn', 'pond')) return 'a pond may not be called water'
+    const s = blank()
+    s.place = 'easel'
+    const r = perform({
+      state: s,
+      soul: defaultSoul(),
+      action: 'paint',
+      params: { subject: 'tree', title: 'a rabbit at night' },
+      now: new Date('2026-12-14T16:00:00.000Z'),
+      madeDir: join(root, 'made'),
+      secs: 40,
+    })
+    if (!r.success) return `the paint failed: ${r.message}`
+    const made = ((s as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')
+    if (made.length !== 1) return `${made.length} pictures were made`
+    if (!titleFits(made[0].title ?? '', 'tree')) return `the picture of a tree is called "${made[0].title}"`
+    return null
+  })
+
+  check(107, 'his own note changes the next picture, and the change is measured', () => {
+    const at = new Date('2026-12-14T17:00:00.000Z')
+    const paint = (state: ReturnType<typeof blank>) =>
+      perform({
+        state,
+        soul: defaultSoul(),
+        action: 'paint',
+        params: { subject: 'tree' },
+        now: at,
+        madeDir: join(root, 'made'),
+        secs: 40,
+      })
+    const s = blank()
+    s.place = 'easel'
+    const first = paint(s)
+    if (!first.success) return `the first paint failed: ${first.message}`
+    const made = (): Made[] => ((s as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')
+    const one = made()[0]
+    if (!one.drawing) return 'the first picture has no drawing'
+    const before = measure(one.drawing)
+    // his own note on the picture, the way the painter's note is kept with it
+    one.note = { works: 'the crown is one mass', weak: 'he used more colours than he needed', next: 'use three colours next time' }
+    const second = paint(s)
+    if (!second.success) return `the second paint failed: ${second.message}`
+    const two = made()[1]
+    const after = two?.drawing ? measure(two.drawing) : null
+    if (!two?.followed) return 'the second picture does not say what his note changed'
+    if (two.followed.rule !== 'three colours') return `his note asked for three colours, the code read "${two.followed.rule}"`
+    if (!after || after.colours !== 3) return `the second picture has ${after?.colours ?? 0} colours, not three`
+    if (before.colours <= 3) return `the first picture already had ${before.colours} colours, so nothing changed`
+    if (two.followed.after.colours !== after.colours) return 'the stored numbers do not match the picture'
+    // and the picture still reads as the thing he painted
+    const read = readingOf(two.drawing!, 'tree')
+    if (!read.ok) return `the second tree reads as ${read.key ?? 'nothing'}`
+    return null
+  })
+
+  check(108, 'a time on a line reads in minutes, hours and days, never as 0 s', () => {
+    const now = Date.parse('2026-12-14T18:00:00.000Z')
+    const at = (msAgo: number): string => new Date(now - msAgo).toISOString()
+    const cases: [string, string][] = [
+      [at(-90_000), 'just now'],
+      [at(20_000), 'just now'],
+      [at(4 * 60_000), '4 min ago'],
+      [at(3 * 3_600_000), '3 h ago'],
+      [at(2 * 86_400_000), '2 days ago'],
+      ['not a time', 'no time'],
+    ]
+    for (const [iso, want] of cases) {
+      const got = timeAgo(iso, now)
+      if (got !== want) return `${iso} reads "${got}", not "${want}"`
+      if (/\b0 s\b/.test(got)) return `${iso} reads "${got}"`
+    }
     return null
   })
 

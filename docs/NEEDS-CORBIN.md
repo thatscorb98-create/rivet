@@ -1,14 +1,32 @@
 # Needs Corbin
 
+## 0. The five you asked for, and the one thing left (14 Dec)
+
+Done and measured in `docs/RESULTS.md`: one pot named "the bean"; a title names
+the thing on the paper (39 paintings, 15 renamed, 39 different titles); a real
+age on every line; a reader that reads the wax and not the title (11 of 16
+subjects, all 10 of your last 10 paintings read as what he painted); his own note
+changes the next picture by a number you can check; a statue in the sand in five
+visible steps, his choice and his reason in his own words.
+
+The one thing left is a live statue: he has never walked to the sand and chosen
+one. The offer is there and the act is written. If he does not sculpt in a day,
+tell me what he did instead and I will read the offers for that hour.
+
+A real phone is still the one thing a cloud browser cannot prove: the statue's
+steps at arm's length, the new titles in the gallery, and the age of a line that
+is three hours old.
+
+
 Things this work cannot do from inside a push, because the token has no
 `workflow` scope, or because they are outside the repo.
 
 ## 8. After the 2026-12-14 audit (your call, not a code guess)
 
-- The live file has two seed pots, `a bean` and `the bean`, both about 90 grown. New planting will not add another seed while one is alive. Neither pot was deleted. Say which seed to keep if you want one pot in the file.
+- The live file had two seed pots. One is left, named `the bean`; `a bean` and its wish are gone. New planting will not add a second seed while one is alive.
 - Chat speed was not measured against the live table. Posting a test line would write a row to `public.rivet_signals`. The listener is still every five seconds.
-- There is no statue to sculpt. Say what it is if you want one.
-- Old paintings still share three titles (`still water at night`, `in the yard`, `a picture`). New titles cannot repeat. The old ones were not renamed.
+- The statue is his to choose: the offer stands at the sandbox and it names no subject. Do not tell him what to honour; the whole point is that the choice is his.
+- The old titles that lied or repeated are renamed from the subject he really drew, and no two titles repeat. Four things have no reader yet, so the code says "no reader" for them instead of guessing: path, rain, gate, railway.
 - He does not yet pick different work because of the hour, and he has no store of likes that changes what he does over a week. The last three thoughts can name the next place. That is all.
 
 ## 1. The ten minute timer in Supabase (nothing to change, but read this)

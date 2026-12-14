@@ -4,6 +4,7 @@ import { SPOTS, type Spot, type SpotKey } from '../../shared/zoo'
 import { SUBJECT_KEYS, SUBJECT_NOTES, type SubjectKey } from '../../shared/subjects'
 import { seenFrom, type YardThing } from '../../shared/yard'
 import { builtOf, buildOf, wishesOf, type PotState } from '../../shared/mind'
+import { STATUE_STAGES, statueOf, statueWords } from '../../shared/statue'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 import { isWorkPlace, MAKING, needsMaking, placeHeavy, realActs, refuseReason } from './rhythm'
 
@@ -92,6 +93,8 @@ export type ActionName =
   | 'paintthing'
   /** look at what is in the pots and how it is doing */
   | 'pots'
+  /** work the statue in the sand, one step at a time */
+  | 'sculpt'
   /** do what the person asked, in his own words on the page */
   | 'obey'
 
@@ -430,6 +433,37 @@ export function offersOf(view: WorldView): Offers {
     else cannot.push({ name: 'pots', why: `the pots are at ${yardPlaceOf(potAt).name}` })
   }
 
+  // the statue in the sand. He names the thing himself, from his own memory,
+  // likes and thoughts, and the reason in his own words: this offer never
+  // suggests a subject. One act is one step of the work, and the other acts are
+  // not held back while the stone is unfinished.
+  const statue = statueOf(state)
+  if (at('sandbox')) {
+    if (statue && statue.stage >= STATUE_STAGES)
+      cannot.push({
+        name: 'sculpt',
+        why: `the statue of ${statue.subject} is finished. It stands in the sand and does not need another hand`,
+      })
+    else if (!statue)
+      can.push({
+        name: 'sculpt',
+        label: 'beginning a statue in the sand',
+        line: 'begin a statue in the sand: "subject" is the one thing you choose to honour, in your own words, taken from what you really remember, like or have thought about. "because" is why you chose it, in your own words, one sentence. Nothing is suggested to you and nothing is filled in for you: with no words of your own there is no statue',
+        secs: 40,
+        needsParam: true,
+      })
+    else
+      can.push({
+        name: 'sculpt',
+        label: `working on the statue of ${statue.subject}`,
+        line: `go on with the statue of ${statue.subject}, step ${statue.stage} of ${STATUE_STAGES}: ${statueWords(statue.stage)}. One act works one step. Put the subject in \"subject": ${statue.subject}`,
+        secs: 40,
+        needsParam: true,
+        param: statue.subject,
+      })
+  } else
+    cannot.push({ name: 'sculpt', why: 'the statue stands in the sand, and you are not there' })
+
   // what he wished for and the person approved: a real thing, with a real use
   for (const b of f.built) {
     if (b.place !== f.place) {
@@ -598,6 +632,7 @@ export function bodyFor(name: ActionName, place: YardPlaceKey): { anim: string; 
   if (name === 'follow') return { anim: 'walk', tool: '', look: 'the thing you noticed' }
   if (name === 'ask') return { anim: 'write', tool: 'a pencil', look: 'the paper' }
   if (name === 'pots') return { anim: 'reach', tool: '', look: 'the soil in the pot' }
+  if (name === 'sculpt') return { anim: 'reach', tool: 'a chisel', look: 'the statue in the sand' }
   if (name === 'obey') return { anim: 'walk', tool: '', look: 'the yard' }
   return { anim: 'stand', tool: '', look: 'the yard' }
 }

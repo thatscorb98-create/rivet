@@ -28,6 +28,17 @@ export type Made = {
   note?: { works: string; weak: string; next: string; verdict?: string }
   /** what he was looking at when he made it */
   subject?: string
+  /**
+   * The change his own note on the last picture asked for, and the real numbers
+   * on either side of it: the colours on the paper, the width of the thing he
+   * painted, and how far it sat off the middle.
+   */
+  followed?: {
+    rule: string
+    because: string
+    before: { colours: number; heroWidth: number; offCentre: number; groundGap: number; light: string } | null
+    after: { colours: number; heroWidth: number; offCentre: number; groundGap: number; light: string }
+  }
 }
 
 /** Every place his feet can go. The four work props, the house, the middle,

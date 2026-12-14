@@ -244,7 +244,19 @@ export const liveObsessions = (state: CreatureState, now: Date): Obsession[] =>
  * scripted: the growth is the hours that really passed while the pot had water,
  * and a pot left dry for a long time loses its plant.
  */
+/**
+ * The one pot by the house, and its name.
+ *
+ * Corbin's list: keep the pot named "the bean" and take "a bean" out of his
+ * file. The pot is one thing and it has a name; the seed is what he put in it,
+ * in his own words, and it is kept beside the name. An old file that has no name
+ * on its pot reads as this one.
+ */
+export const POT_NAME = 'the bean'
+
 export type PotState = {
+  /** the pot's own name: there is one pot, and it is the bean */
+  name?: string
   /** what he put in it, in his words */
   seed: string
   plantedAt: string
@@ -273,6 +285,7 @@ export const potOf = (wish: WishLive): PotState | null => wish.pot ?? null
 
 export function plantPot(wish: WishLive, seed: string, now: Date, day: number): PotState {
   const pot: PotState = {
+    name: POT_NAME,
     seed: seed.replace(/\s+/g, ' ').trim().slice(0, 40) || 'a seed',
     plantedAt: now.toISOString(),
     plantedDay: day,
@@ -514,6 +527,31 @@ export function hisList(state: CreatureState, max = 60): HisEntry[] {
     kept.push(e)
   }
   return kept.slice(-max)
+}
+
+/**
+ * How long ago something really happened, in plain words.
+ *
+ * Corbin saw every line in the thoughts and actions list say "0 s ago". The
+ * reason was the clock: an act carried the block's own time, which can stand in
+ * the future of the wall clock while the page is still playing the block, and a
+ * negative age was shown as zero. An age is never negative and never rounded
+ * into a lie here: a time ahead of now is "just now", and past it the line
+ * counts in minutes, hours and days.
+ */
+export function timeAgo(iso: string | null | undefined, now: number = Date.now()): string {
+  if (!iso) return 'no time'
+  const t = Date.parse(iso)
+  if (!Number.isFinite(t)) return 'no time'
+  const s = Math.max(0, Math.round((now - t) / 1000))
+  if (s < 45) return 'just now'
+  if (s < 90) return '1 min ago'
+  const min = Math.round(s / 60)
+  if (min < 60) return `${min} min ago`
+  const hours = Math.round(min / 60)
+  if (hours < 24) return hours === 1 ? '1 h ago' : `${hours} h ago`
+  const days = Math.round(hours / 24)
+  return days === 1 ? '1 day ago' : `${days} days ago`
 }
 
 /**

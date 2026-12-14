@@ -1,5 +1,9 @@
 import type { CreatureState } from '../../shared/types'
 import { realWords, wholeTitle } from '../../shared/words'
+import { POT_NAME, wishesOf } from '../../shared/mind'
+import { SUBJECT_KEYS, subjectTitle, titleFits, uniqueTitle, type SubjectKey } from '../../shared/subjects'
+import { readingOf } from '../../shared/reads'
+import type { Made } from '../../shared/zoo'
 
 /**
  * The six places the yard really has. The old house had more, and its keys are
@@ -55,6 +59,63 @@ export function tidyTitles(state: CreatureState): string[] {
       item.title = fixed
       changed.push(fixed)
     }
+  }
+  return changed
+}
+
+/**
+ * One pot by the house, and every picture called what he really drew.
+ *
+ * Two things in an old file are not true any more: two bean pots stand where one
+ * pot stands, and some titles name a thing that is not on the paper ("a rabbit
+ * at night" on a tree) or repeat an earlier one. This is the same repair as a
+ * new painting gets, made on the file he already has, so nothing is thrown away:
+ * the second pot's wish goes, the pot that stays is named the bean, and a title
+ * that lies or repeats takes the drawn subject's own name with its light.
+ *
+ * It runs at the start of a run, next to the other tidying, and it changes
+ * nothing the second time.
+ */
+export function tidyGallery(state: CreatureState): string[] {
+  const changed: string[] = []
+  // one pot: the one already called the bean stays, the other wish goes
+  const pots = wishesOf(state).filter((w) => w.pot)
+  if (pots.length > 1) {
+    const keep = pots.find((w) => (w.pot?.name ?? w.pot?.seed) === POT_NAME) ?? pots[pots.length - 1]
+    const gone = new Set(pots.filter((w) => w !== keep).map((w) => w.id))
+    const wishes = state.wishes as unknown as { id: string }[]
+    state.wishes = wishes.filter((w) => !gone.has(w.id)) as unknown as CreatureState['wishes']
+    for (const id of gone) changed.push(`a second pot, ${id}`)
+  }
+  const kept = wishesOf(state).find((w) => w.pot)
+  if (kept?.pot && kept.pot.name !== POT_NAME) {
+    kept.pot.name = POT_NAME
+    if (kept.pot.seed === 'a bean') kept.pot.seed = POT_NAME
+    changed.push(`the pot is named ${POT_NAME}`)
+  }
+  // every picture named for the thing that is really on the paper, once
+  const made = ((state as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')
+  const seen: string[] = []
+  for (let i = 0; i < made.length; i++) {
+    const item = made[i]
+    const words = (item.subject ?? '').toLowerCase()
+    const loose = SUBJECT_KEYS.map((k) => ({ k, at: words.indexOf(k) })).filter((e) => e.at >= 0)
+    const named = loose.sort((a, b) => a.at - b.at)[0]?.k as SubjectKey | undefined
+    const key = named ?? (item.drawing ? readingOf(item.drawing).key : null)
+    const title = String(item.title ?? '')
+    const fits = key ? titleFits(title, key) : true
+    const used = seen.some((t) => t.toLowerCase() === title.toLowerCase())
+    if (key && (!fits || used)) {
+      const at = Date.parse(item.at ?? '')
+      const when = {
+        hour: Number.isFinite(at) ? new Date(at).getHours() : Number(state.hour ?? 12),
+        day: item.day ?? state.day,
+        count: i,
+      }
+      item.title = uniqueTitle(fits ? title : subjectTitle(key, when), seen, when)
+      changed.push(`"${title}" is now "${item.title}"`)
+    }
+    seen.push(String(item.title ?? ''))
   }
   return changed
 }

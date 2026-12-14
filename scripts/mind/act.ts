@@ -2,7 +2,21 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { ActionResult, BlockAct, CreatureState, Need } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
-import { compose, figureKey, pickComposition, sameComposition, uniqueTitle, SUBJECT_KEYS, SUBJECT_NOTES, type SubjectKey } from '../../shared/subjects'
+import {
+  compose,
+  figureKey,
+  nextOrder,
+  pickComposition,
+  sameComposition,
+  subjectTitle,
+  titleFits,
+  uniqueTitle,
+  SUBJECT_KEYS,
+  SUBJECT_NOTES,
+  type SubjectKey,
+} from '../../shared/subjects'
+import { measure, readingOf } from '../../shared/reads'
+import { beginStatue, statueOf, statueWords, STATUE_STAGES, workStatue } from '../../shared/statue'
 import { isActLabel, shortLine } from '../../shared/words'
 import { spotOf, type Made, type SpotKey } from '../../shared/zoo'
 import { thingNamed as thingInYard } from '../../shared/yard'
@@ -750,28 +764,44 @@ export function perform(args: ActArgs): ActionResult {
     // so the painting is called "a dog" and never "a picture". A title that names
     // a thing the drawing does not show is not the picture either: when the
     // subject asked for is not a thing the yard can draw, the true subject names it
-    const askedTitle = String(params.title ?? '').trim().toLowerCase()
-    const drawn = paintedWordsOf(String(params.title ?? ''), subject, labelOf(spotOf(state.place).key)).slice(0, 40)
-    const words =
-      real || !askedTitle || askedTitle.includes(subject)
-        ? drawn
-        : paintedWordsOf('', subject, labelOf(spotOf(state.place).key)).slice(0, 40)
+    const askedTitle = String(params.title ?? '').trim()
+    // a title has to name the thing that is really on the paper. "a rabbit at
+    // night" on a picture of a tree is a label that lies, and Corbin read it as
+    // exactly that, so a title that names another thing is not used: the picture
+    // takes the name of what was drawn.
+    const named = askedTitle || paintedWordsOf('', subject, labelOf(spotOf(state.place).key)).slice(0, 40)
+    const words = titleFits(named, subject) ? named.slice(0, 40) : subjectTitle(subject, when)
     const title = uniqueTitle(words, lastTitles, when)
-    // his own note on the last picture decides the light: a sun in the middle of
-    // the sky is wrong, so a note that says so keeps the light in a corner
+    // his own note on the last picture asks for one concrete change, and this
+    // picture makes it: three colours when he said the picture carried too many,
+    // the thing off the middle when he said it sat there, a bigger thing when he
+    // said it did not read. The numbers either side are kept with the picture.
     const before = earlier[earlier.length - 1]
-    const noteText = before?.note ? `${before.note.weak ?? ''} ${before.note.next ?? ''}` : ''
-    const avoidCentre = /dead cent|dead-cent|centre of|center of|in the middle/i.test(noteText)
+    const order = nextOrder(before?.note)
     const lastComp = before?.drawing?.composition ?? null
+    const avoidCentre = order?.rule === 'light in a corner'
     const comp = pickComposition(when.count, lastComp, { avoidCentre })
     if (sameComposition(comp, lastComp))
       return no('That would be the same picture as the last one, the same light, the same ground and the same colours. Change one of them and paint it again.')
-    const drawing = compose(subject, title, when, comp)
+    const drawing = compose(subject, title, when, comp, order)
+    // what a reader makes of the picture, from the picture alone
+    const seen = readingOf(drawing, subject)
+    const after = measure(drawing)
+    const was = before?.drawing ? measure(before.drawing) : null
     const key = figureKey(drawing)
     if (earlier.slice(-4).some((m) => m.drawing && figureKey(m.drawing) === key))
       return no(`That would be the picture you already have of ${subject}, the same blocks in the same place. Change the view or the light and paint it again.`)
     const id = `painting-${now.getTime()}`
-    put(state, { id, at, kind: 'painting', title, drawing, subject, day: state.day })
+    put(state, {
+      id,
+      at,
+      kind: 'painting',
+      title,
+      drawing,
+      subject,
+      day: state.day,
+      ...(order ? { followed: { rule: order.rule, because: order.because, before: was, after } } : {}),
+    })
     state.picture = id
     state.activity = `painting ${subject} at the easel`
     state.lastAction = 'easel'
@@ -783,7 +813,14 @@ export function perform(args: ActArgs): ActionResult {
     const drew = SUBJECT_NOTES[subject as SubjectKey] ?? subject
     return ok(
       `You painted ${words}. It is ${drew}. ${drawing.shapes.length} shapes in ${colours.size} colours, on the canvas.`,
-      { painting: title, subject, shapes: drawing.shapes.length, colours: colours.size },
+      {
+        painting: title,
+        subject,
+        shapes: drawing.shapes.length,
+        colours: colours.size,
+        reads: seen.key ?? 'nothing',
+        ...(order ? { change: `${order.rule}, ${order.because}` } : {}),
+      },
       [`The canvas now shows ${title}. Step back and look at it when you are ready.`],
     )
   }
@@ -805,6 +842,43 @@ export function perform(args: ActArgs): ActionResult {
         : `You stood back from "${painting.title}".${of} Nobody has looked at it closely yet, so there is no note on it.`,
       { examined: painting.title },
       note ? ['The note is about the picture in front of you, not about any other.'] : [],
+    )
+  }
+
+  if (name === 'sculpt') {
+    // The statue is his: he names what the stone is for and says why, in his own
+    // words, and both are kept with it. Nothing here picks the subject for him,
+    // and nothing writes a reason he did not give.
+    if (place !== 'sandbox') return no('The stone stands in the sand, and you are not there.')
+    const live = statueOf(state)
+    if (!live) {
+      const started = beginStatue(state, params.subject ?? '', params.because ?? '', now)
+      if (!started)
+        return no(
+          'You have not said what the stone is, or why. Name the thing you want to honour and say why, in your own words.',
+        )
+      state.activity = `beginning a statue of ${started.subject}`
+      drift(state, { making: -0.1, quiet: -0.02 }, -0.01)
+      return ok(
+        `You began a statue of ${started.subject}. In your own words, you are making it because ${started.reason} Right now it is ${statueWords(0)}.`,
+        { statue: started.subject, stage: 0 },
+        [`The sand holds ${statueWords(0)}. It will take several sessions to stand up.`],
+      )
+    }
+    if (live.stage >= STATUE_STAGES)
+      return no(`The statue of ${live.subject} is finished, and the stone will not take another cut. Stand and look at it instead.`)
+    const step = workStatue(state, now)
+    if (!step) return no('The stone did not change, so nothing was cut this time.')
+    state.activity = `working on the statue of ${step.statue.subject}`
+    drift(state, { making: -0.1 }, -0.012)
+    return ok(
+      `You worked the statue of ${step.statue.subject}. Now it is ${step.words}.`,
+      { statue: step.statue.subject, stage: step.stage },
+      [
+        step.done
+          ? `The statue of ${step.statue.subject} is finished: ${step.words}.`
+          : `Step ${step.stage} of ${STATUE_STAGES}: ${step.words}.`,
+      ],
     )
   }
 

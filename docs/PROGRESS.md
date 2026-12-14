@@ -3,9 +3,26 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## Since 09:55 UTC 14 Dec (Corbin's five)
+
+The list reads real ages, not "0 s ago": an act carries the moment it really
+happened, and `timeAgo` counts in minutes, hours and days (`shared/mind.ts`,
+`src/enclosure.ts`). One pot stands by the house and it is named `the bean`. A
+painting title names the thing on the paper; the 15 old titles that lied or
+repeated were renamed from the subject he really drew. A separate reader
+(`shared/reads.ts`) reads the wax and not the title, and names eleven of the
+sixteen subjects; for the other four it says nothing rather than guess. His own
+note on a painting changes the next one in one measurable way (three colours,
+off the middle, a bigger thing, the light in a corner), and both numbers are kept
+on the new picture in `made[].followed`. A statue stands in the sand: he chose
+what it honours and said why in his own words, in five steps of stone, one step
+per `sculpt` act. 107 of 107 checks. Not seen on a real phone: the statue's steps
+and the new titles in the gallery. Not done: a live statue, a reader for path,
+rain, gate and railway, likes that steer a week, acts chosen by the hour.
+
 ## Since the 2026-12-14 audit
 
-`docs/AUDIT-2026-12.md` is the short audit. The ring (walks tied, so the offer list repeated) is cut: `pickOffer` in `scripts/mind/rhythm.ts`. A line from Corbin is read by `localIntent` when the model gives nothing, and a question is not a walk. A thought is copied into the journal at the same time. Night is dark and the lamp is on. The yard is 32 by 24 with a sandbox outside the old edge. A second seed is refused. The page counters are gone, and notes sit in his work. 96 of 96 checks. Not done, and not faked: likes that steer a week, a statue, deleting one of the two live pots, renaming old duplicate titles, acts chosen by the hour, a live chat timing. See `docs/NEEDS-CORBIN.md`.
+`docs/AUDIT-2026-12.md` is the short audit. The ring (walks tied, so the offer list repeated) is cut: `pickOffer` in `scripts/mind/rhythm.ts`. A line from Corbin is read by `localIntent` when the model gives nothing, and a question is not a walk. A thought is copied into the journal at the same time. Night is dark and the lamp is on. The yard is 32 by 24 with a sandbox outside the old edge. A second seed is refused. The page counters are gone, and notes sit in his work. 96 of 96 checks. Not done in that pass, and not faked: likes that steer a week, acts chosen by the hour, a live chat timing. The two live pots and the old titles were fixed in the pass above. See `docs/NEEDS-CORBIN.md`.
 
 ## Since 07:30 UTC 14 Dec (the act loop is real, every list is newest at the top)
 The loop now reads its own record before it chooses. `scripts/mind/rhythm.ts` holds
@@ -104,6 +121,11 @@ that says the sun is dead centre keeps the next light in a corner.
   are refused by the thought rule, and the log cleanup drops those lines.
 
 ## What is really left, in order
+0. The statue: he has never sculpted one live. The offer is at the sandbox, the
+   act is written, the mesh has five steps, and the checks pass — but a live
+   sculpture needs him to walk to the sand and choose. Watch for one.
+0b. The new titles and the real ages on the page at 390: the layout was checked
+   in a cloud browser at 390 wide (no sideways scroll), not on a phone.
 1. Watch one live ask. Asking is now rare on purpose (once every twenty-five
    minutes, a want, never a riddle) and it is never the block: if the retry gives
    a riddle, he does a real act instead. The check is that the strip says

@@ -683,12 +683,17 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // Corbin saw two thoughts 0.27 s apart because every act was stamped with the
     // wall clock of a fast loop, and two acts cannot happen in a quarter second.
     const actStart = new Date(Date.parse(plan.startedAt) + covered * 1000)
-    const actAt = new Date(actStart.getTime() + secs * 1000)
+    // The block clock above is the plan, and the page plays it. The act itself
+    // happens now: its record, his note, his painting and his board line carry
+    // the real moment. They used to carry the plan's time, which stood in the
+    // future while the page was still playing the block, so every line in his
+    // list read "0 s ago". A thing cannot have happened later than now.
+    const realNow = (): Date => new Date()
     // his own line about the person's request goes with it, so the page can say
     // what he said when he did it
     const params = chosen.action === 'obey' && chosen.say ? { ...chosen.params, say: chosen.say } : chosen.params
     if (chosen.action === 'paint') painting = true
-    const result = perform({ state, soul, action: chosen.action, params, now: actAt, madeDir: args.madeDir, secs })
+    const result = perform({ state, soul, action: chosen.action, params, now: realNow(), madeDir: args.madeDir, secs })
     if (chosen.action === 'paint') painting = false
     last = result
     lastAction = chosen.action
@@ -707,8 +712,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         ...(state.decisions ?? []),
         {
           at: result.timestamp,
-          startedAt: actStart.toISOString(),
-          endedAt: actAt.toISOString(),
+          startedAt: result.timestamp,
+          endedAt: result.timestamp,
           consider: chosen.consider,
           notice: chosen.notice,
           interest: chosen.interest,
@@ -836,7 +841,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const doneAt = String(result.changes?.place ?? state.place ?? '')
     const record: DecisionRecord = {
       at: result.timestamp,
-      startedAt: actStart.toISOString(),
+      startedAt: result.timestamp,
       endedAt: result.timestamp,
       changes: { ...(result.changes ?? {}), place: doneAt },
       consider: chosen.consider,

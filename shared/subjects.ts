@@ -33,6 +33,7 @@ export const SUBJECT_KEYS = [
   'dog',
   'cat',
   'duck',
+  'rabbit',
   'gate',
 ] as const
 export type SubjectKey = (typeof SUBJECT_KEYS)[number]
@@ -354,6 +355,24 @@ const matter: Record<SubjectKey, (rand: () => number, light: Light) => Shape[]> 
       circ(flip(0.28), 0.47, 0.035, 0.035, 'dark'),
     ]
   },
+  rabbit: (rand, light) => {
+    const face = rand() < 0.5
+    const flip = (x: number): number => (face ? x : 1 - x)
+    return [
+      // a rabbit on the grass: two long ears above a small head, a round back,
+      // a short front leg and a puff of a tail. The ears are twice as tall as
+      // they are wide, which is the whole of what makes a rabbit a rabbit.
+      circ(0.52, 0.9, 0.34, 0.06, light.shade),
+      rect(flip(0.42), 0.86, 0.05, 0.08, 'cloth'),
+      circ(0.5, 0.78, 0.42, 0.26, 'cloth'),
+      circ(flip(0.7), 0.68, 0.2, 0.18, 'cloth'),
+      tri(flip(0.66), 0.51, 0.07, 0.24, 'cloth'),
+      tri(flip(0.75), 0.5, 0.07, 0.26, 'cloth'),
+      circ(flip(0.68), 0.47, 0.03, 0.05, 'dark'),
+      circ(flip(0.7), 0.7, 0.035, 0.03, 'dark'),
+      circ(flip(0.3), 0.79, 0.1, 0.09, 'paper'),
+    ]
+  },
   gate: (_rand, light) => [
     shade(0.5, 0.3, light),
     line(0.28, 0.69, 0.05, 0.32, 'wood'),
@@ -523,7 +542,35 @@ const frameFor = (comp: Composition, rand: () => number): Shape[] => {
  * a real size, set on the ground line and kept inside the paper. It is drawn
  * after the sky and the ground, so nothing paints over it.
  */
-const placeSubject = (shapes: Shape[], side: 0 | 1): Shape[] => {
+/**
+ * What his own note on the last picture asks of the next one.
+ *
+ * The older painter's note is his own critique of his own work, kept with the
+ * painting. This reads it for one concrete change, and one only, so the change
+ * can be measured: three colours when the note says he used too many, a thing
+ * off the middle when the note says it sat in the middle, a bigger thing when
+ * the note says it was small or crowded, and the light in a corner when the note
+ * says the sun sat in the middle. A note that names none of these changes
+ * nothing, because there is nothing to change.
+ */
+export type PaintOrder = { three?: boolean; offCentre?: boolean; bigger?: boolean }
+export type NextOrder = PaintOrder & { rule: string; because: string }
+
+export function nextOrder(note?: { works?: string; weak?: string; next?: string } | null): NextOrder | null {
+  const text = `${note?.weak ?? ''} ${note?.next ?? ''}`.toLowerCase()
+  if (!text.trim()) return null
+  if (/colou?r|palette|shade/.test(text))
+    return { three: true, rule: 'three colours', because: 'his note said the picture used more colours than it needed' }
+  if (/middle|centre|center|dead cent|target/.test(text))
+    return { offCentre: true, rule: 'off the middle', because: 'his note said the thing sat in the middle like a target' }
+  if (/too small|small|lost|crowd|clutter|read|gaps?/.test(text))
+    return { bigger: true, rule: 'a bigger thing', because: 'his note said the thing he painted did not read, or was crowded' }
+  if (/light|sun|moon|corner|sky|angle|view/.test(text))
+    return { rule: 'light in a corner', because: 'his note said the light sat in the middle of the sky' }
+  return null
+}
+
+const placeSubject = (shapes: Shape[], side: 0 | 1, order?: PaintOrder | null): Shape[] => {
   if (!shapes.length) return shapes
   let minX = Infinity
   let minY = Infinity
@@ -540,9 +587,11 @@ const placeSubject = (shapes: Shape[], side: 0 | 1): Shape[] => {
   // a real size on the paper: over a third of the width and half of the height.
   // Its feet stand near the bottom of the picture, so a high horizon cannot
   // squeeze it into a thin strip of ground, and its head rises into the sky
-  const scale = Math.min(0.62 / wide, 0.58 / tall, 9)
+  // a bigger thing when his own note asked for one, and a thing off the middle
+  // when his note said it sat there like a target
+  const scale = Math.min(0.62 / wide, 0.58 / tall, 9) * (order?.bigger ? 1.15 : 1)
   const baseline = 0.93
-  const cx = side ? 0.65 : 0.35
+  const cx = order?.offCentre ? (side ? 0.74 : 0.26) : side ? 0.65 : 0.35
   const midX = (minX + maxX) / 2
   const moved = shapes.map((s) => {
     const x = cx + (s.x - midX) * scale
@@ -574,7 +623,14 @@ export const figureKey = (drawing: Drawing): string =>
  * `when` carries the real hour, the day and how many pictures he has made; with
  * nothing passed it still draws a whole picture, at midday, seen wide.
  */
-export function compose(subject: string, title: string, when: ComposeWhen = {}, comp?: Composition): Drawing {
+export function compose(
+  subject: string,
+  title: string,
+  when: ComposeWhen = {},
+  comp?: Composition,
+  /** one concrete change his own note on the last picture asked for */
+  order?: PaintOrder | null,
+): Drawing {
   const key = (SUBJECT_KEYS as readonly string[]).includes(subject) ? (subject as SubjectKey) : 'pond'
   const count = Math.max(0, Math.floor(when.count ?? 0))
   const hour = Number.isFinite(when.hour) ? (when.hour as number) : 12
@@ -584,10 +640,20 @@ export function compose(subject: string, title: string, when: ComposeWhen = {}, 
   const detail = DETAILS[(count * 3 + Math.max(1, Math.floor(when.day ?? 1))) % DETAILS.length]
   // the order is the picture: sky and ground first, the thing he painted on top
   // of them, and the small detail last. Nothing is drawn over the subject.
-  const frame = frameFor(choice, rand)
+  // three colours, when his own note said the picture carried too many: every
+  // shape takes one of the picture's own three, by the job it does. The sky
+  // keeps the sky colour, the ground the ground colour, and the thing he painted
+  // the third, so the count on the paper is exactly three.
+  const [skyC, groundC, thingC] = choice.colors
+  const horizon = horizonOf(choice.horizon)
+  const three = (shapes: Shape[], band: PaletteKey): Shape[] =>
+    order?.three ? shapes.map((s) => ({ ...s, color: band })) : shapes
+  const frame0 = frameFor(choice, rand)
+  const frame = order?.three ? frame0.map((s) => ({ ...s, color: s.y < horizon ? skyC : groundC })) : frame0
   const thing = placeSubject(
-    matter[key](rand, light).map((s) => ({ ...s, color: tint(s.color, choice.colors) })),
+    matter[key](rand, light).map((s) => ({ ...s, color: order?.three ? thingC : tint(s.color, choice.colors) })),
     (count % 2) as 0 | 1,
+    order,
   )
   // the thing he painted is drawn strongly: its shapes are named here, so the
   // wax is laid thick on them and thin on the sky behind them
@@ -595,7 +661,10 @@ export function compose(subject: string, title: string, when: ComposeWhen = {}, 
   const shapes: Shape[] = [
     ...frame,
     ...thing,
-    ...detail.make(rand, light).map((s) => ({ ...s, color: tint(s.color, choice.colors) })),
+    ...three(
+      detail.make(rand, light).map((s) => ({ ...s, color: tint(s.color, choice.colors) })),
+      thingC,
+    ),
   ]
   return { title, shapes, composition: choice, sign: choice.sign, hero }
 }
@@ -626,13 +695,18 @@ export function uniqueTitle(suggested: string, last: string[] = [], when: Compos
   if (!seen.has(base.toLowerCase())) return base
   const light = lightOfHour(Number.isFinite(when.hour) ? (when.hour as number) : 12)
   const view = viewFor(Math.max(0, Math.floor(when.count ?? 0)), Number.isFinite(when.hour) ? (when.hour as number) : 12)
+  // a title that already says the light does not say it twice: "pond at dawn at
+  // dawn" is not a better title than "pond at dawn", it is a broken one
+  const bare = base.replace(/ at (dawn|morning|midday|evening|dusk|night)$/i, '')
   const detail = DETAILS[(Math.max(0, Math.floor(when.count ?? 0)) * 3 + Math.max(1, Math.floor(when.day ?? 1))) % DETAILS.length]
+  // the light, then the view, then the small thing at the edge: a title that
+  // names the thing he drew, and says which picture of it this is
   const tries = [
-    `${base} at ${light.word}`,
-    `${base} ${detail.word}`,
-    `${view.word} ${base}`,
-    `${base} ${Math.max(2, Math.floor(when.count ?? 0) + 1)}`,
-  ]
+    `${bare} at ${light.word}`,
+    `${view.word} ${bare}`,
+    `${bare} ${Math.max(2, Math.floor(when.count ?? 0) + 1)}`,
+    `${bare} ${detail.word}`,
+  ].filter((t) => t.toLowerCase() !== base.toLowerCase())
   for (const t of tries) {
     const words = t.split(' ')
     const made = words.length > 5 ? words.slice(0, 5).join(' ') : t
@@ -643,6 +717,77 @@ export function uniqueTitle(suggested: string, last: string[] = [], when: Compos
     if (!seen.has(made.toLowerCase())) return made
   }
   return `${base} again`
+}
+
+/**
+ * The plain word for each thing he can paint, for a title that names it.
+ *
+ * A title has to name the thing that is really on the paper. "a rabbit at
+ * night" on a picture of a tree is not a title, it is a label that lies, and
+ * Corbin read it as exactly that.
+ */
+export const SUBJECT_WORDS: Record<SubjectKey, string> = {
+  pond: 'pond',
+  tree: 'tree',
+  ladder: 'ladder',
+  house: 'house',
+  bench: 'bench',
+  fence: 'fence',
+  path: 'path',
+  rain: 'rain',
+  pot: 'pot',
+  railway: 'railway',
+  bird: 'bird',
+  dog: 'dog',
+  cat: 'cat',
+  duck: 'duck',
+  rabbit: 'rabbit',
+  gate: 'gate',
+}
+
+/** The other words a person uses for the same thing, so "water" is a pond. */
+const ALIASES: Record<SubjectKey, string[]> = {
+  pond: ['water', 'pond', 'lake'],
+  tree: ['tree', 'branch', 'crown'],
+  ladder: ['ladder', 'rungs'],
+  house: ['house', 'roof', 'door'],
+  bench: ['bench', 'seat'],
+  fence: ['fence', 'rail', 'post'],
+  path: ['path', 'flags', 'stone walk'],
+  rain: ['rain', 'drops'],
+  pot: ['pot', 'seedling'],
+  railway: ['railway', 'train', 'track'],
+  bird: ['bird', 'wing'],
+  dog: ['dog'],
+  cat: ['cat'],
+  duck: ['duck'],
+  rabbit: ['rabbit', 'hare', 'ears'],
+  gate: ['gate', 'latch'],
+}
+
+/** True when a title names the thing he really drew, and names no other thing. */
+export function titleFits(title: string, subject: string): boolean {
+  if (!(SUBJECT_KEYS as readonly string[]).includes(subject)) return false
+  const t = ` ${title.toLowerCase()} `
+  const key = subject as SubjectKey
+  const saysIt = ALIASES[key].some((a) => t.includes(` ${a} `) || t.includes(` ${a}s `))
+  if (!saysIt) return false
+  for (const other of SUBJECT_KEYS) {
+    if (other === key) continue
+    for (const a of ALIASES[other]) {
+      if (a.length < 4) continue
+      if (t.includes(` ${a} `) || t.includes(` ${a}s `)) return false
+    }
+  }
+  return true
+}
+
+/** The title a picture takes when his own words do not name what he drew. */
+export function subjectTitle(subject: string, when: ComposeWhen = {}): string {
+  const key = (SUBJECT_KEYS as readonly string[]).includes(subject) ? (subject as SubjectKey) : 'pond'
+  const word = SUBJECT_WORDS[key]
+  const light = lightOfHour(Number.isFinite(when.hour) ? (when.hour as number) : 12)
+  return `${word} at ${light.word}`
 }
 
 /** The title he falls back to, when the answer carried none. Never the last one. */
@@ -666,5 +811,6 @@ export const SUBJECT_NOTES: Record<SubjectKey, string> = {
   dog: 'a small dog standing on the grass, four legs, a body, a head, a tail, its shadow',
   cat: 'a small cat standing on the grass, four legs, a low body, a round head, two pointed ears, a tail',
   duck: 'a duck standing on the grass, a round body, a folded wing, a flat broad bill, a tail, two feet, its shadow',
+  rabbit: 'a rabbit sitting on the grass, a round back, a small head, two long ears standing up, a short front leg, a puff of a tail, its shadow',
   gate: 'two posts, bars between them, a latch, and a bush beside it',
 }
