@@ -815,10 +815,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       of: intention.of,
     }
 
+    // every act carries the place it really happened in, so the record can be
+    // counted by place: a walk says the place it arrived at, and every other act
+    // says where he stood when he did it
+    const doneAt = String(result.changes?.place ?? state.place ?? '')
     const record: DecisionRecord = {
       at: result.timestamp,
       startedAt: actStart.toISOString(),
       endedAt: result.timestamp,
+      changes: { ...(result.changes ?? {}), place: doneAt },
       consider: chosen.consider,
       notice: chosen.notice,
       interest: chosen.interest,
@@ -826,11 +831,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       params: chosen.params,
       because: chosen.because,
       say,
-      think: chosen.think,
+      // a thought is kept only for an act that really ran, and it is his own
+      // words. An act the yard took without words says what the world answered,
+      // so every real act reads as itself in the log and none of them lies.
+      think: chosen.think || (result.success ? ownWordsOf(result.message).slice(0, 120) : ''),
       next: chosen.next,
       ok: result.success,
       result: result.message.slice(0, 160),
-      changes: result.changes,
       learned: result.observations[0] ? result.observations[0].slice(0, 160) : undefined,
       secs,
       model: state.lastCall?.model ?? null,
