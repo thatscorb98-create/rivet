@@ -1,3 +1,20 @@
+## 2026-12-14: a full day, and likes that steer it
+
+Corbin's complaint: Rivet stands and stares, and hours pass with no painting, no
+note and no pots. Pino is always busy. This stage makes his day full.
+
+- The LIKE shelf is real: a line he liked is kept in `state/soul.json` with the
+  act and his own words, and it is read back to him before every act.
+- A like raises the chance of that act, in plain counting: one extra copy in the
+  offer pool per like, two at most. No score is stored and no number is shown.
+- A still act may not run twice in a row, and two still acts in his last ten are
+  enough. A block past two fifths of its time with nothing made owes real work.
+- A block with real time left and no goal gives itself a small goal from the LIKE
+  shelf, then a real thing he has not done lately, and starts it. No empty time.
+- The street and its three places still work: a walk to each, and a paint, a write
+  and a sit (check 154).
+- 153 of 153 checks, `tsc` 0, build 0.
+
 # Where Rivet stands
 
 Written for the next agent that opens this repo cold. Read this, then

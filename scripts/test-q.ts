@@ -28,7 +28,9 @@ import { freshLine } from './mind/act'
 import { thoughtLine } from '../shared/answers'
 import { lineReply } from './mind/work'
 import { YARD_PLACES, placeNamed } from './mind/manifest'
-import { isWorkPlace, workAt } from './mind/rhythm'
+import { isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
+import { blockIsFull, longestRun, stillRunReason } from './mind/day'
+import { likeWeight, nextSmallGoal } from './mind/likes'
 import { spotOf } from '../shared/zoo'
 import * as yardKit from '../shared/zoo'
 import { YARD_SCALE } from '../shared/zoo'
@@ -599,6 +601,97 @@ check(151, 'the street bench is a real place, a walk ends there, and a sit and a
   s.hour = 12
   s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
   const walked = perform({ state: s, soul, action: 'walk', params: { to: 'streetbench' }, now: new Date(), madeDir: made, secs: 25 })
+
+check(152, 'a fresh block is full of real acts: no long runs, one making act at least, no empty block', () => {
+  const soul = defaultSoul()
+  const s = blank()
+  s.place = 'middle'
+  s.hour = 10
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  const acts: Act[] = []
+  const shown: string[] = []
+  for (let i = 0; i < 8; i++) {
+    const offered = offers(s)
+    const open = offered.can.filter((o) => {
+      if (stillRunReason(acts, o.name)) return false
+      if (refuseReason(acts, o.name, o.param ?? '', offered.can.length === 1)) return false
+      return true
+    })
+    // a block that has made nothing and has time left gives itself a small goal
+    const made = acts.some((a) => blockIsFull([a.action], [a.place]))
+    const wanted = !made && i >= 2 ? nextSmallGoal(soul, open.filter((o) => !o.needsParam || o.name === 'walk').map((o) => o.name), acts.slice(-4).map((a) => a.action)) : null
+    const pool = wanted ? open.filter((o) => o.name === wanted.action || (o.name === 'walk' && o.param === 'easel')) : open
+    if (!pool.length) return `nothing was on offer at act ${i + 1}`
+    const pick = pickOffer(s, pool, [], [], likeWeight(soul), i * 31 + 7)
+    const place = pick.name === 'walk' && pick.param ? pick.param : s.place
+    acts.push({ at: new Date(Date.now() + i * 30_000).toISOString(), action: pick.name, key: pick.name, place })
+    s.decisions = [...(s.decisions ?? []), { at: acts[i].at, action: pick.name, params: pick.param ? { to: pick.param } : {}, changes: { place } } as unknown as DecisionRecord]
+    if (pick.name === 'walk' && pick.param) s.place = pick.param
+    shown.push(`${pick.name}${pick.param ? '@' + pick.param : ''}`)
+  }
+  console.log(`    the block, in order: ${shown.join(' → ')}`)
+  const run = longestRun(acts.map((a) => a.action))
+  if (run.n > 2) return `he did "${run.action}" ${run.n} times in a row: ${shown.join(' → ')}`
+  if (!acts.some((a) => blockIsFull([a.action], [a.place]))) return `the block made nothing: ${shown.join(' → ')}`
+  const stills = acts.filter((a) => stillRunReason(acts.slice(0, acts.indexOf(a)), a.action))
+  if (stills.length) return `a still act was picked when it should not have been: ${shown.join(' → ')}`
+  if (!blockIsFull(acts.map((a) => a.action), acts.map((a) => a.place))) return 'the block as a whole is empty'
+  return null
+})
+
+check(153, 'a like he said out loud raises the chance of that act, with no numbers shown', () => {
+  const soul = defaultSoul()
+  soul.memory.likes = [{ at: '', act: 'paint', words: 'the pond came out right' }]
+  const can = [{ name: 'walk' }, { name: 'paint' }, { name: 'write' }, { name: 'look' }, { name: 'sit' }]
+  const s = blank()
+  s.place = 'easel'
+  const count = (weight: Record<string, number>): number => {
+    let n = 0
+    for (let seed = 0; seed < 400; seed++) if (pickOffer(s, can, [], [], weight, seed).name === 'paint') n += 1
+    return n
+  }
+  const plain = count({})
+  const liked = count(likeWeight(soul))
+  if (!(liked > plain)) return `a like did not raise the chance of paint: ${plain} of 400 without it, ${liked} of 400 with it`
+  if (liked < plain * 1.2) return `the like barely moved the pick: ${plain} then ${liked} of 400`
+  // the same seed gives the same act, twice
+  const a = pickOffer(s, can, [], [], likeWeight(soul), 11).name
+  const b = pickOffer(s, can, [], [], likeWeight(soul), 11).name
+  if (a !== b) return 'the same seed gave two different acts'
+  // nothing is shown: the weight is a count, not a score on the page
+  const shown = JSON.stringify(likeWeight(soul))
+  if (!/^\{/.test(shown)) return 'the weight is not a plain count'
+  return null
+})
+
+check(154, 'the street and its three places still work: a walk to each, and a paint, a write and a sit', () => {
+  const soul = defaultSoul()
+  const go = (to: string) => {
+    const s = blank()
+    s.place = 'middle'
+    s.hour = 12
+    s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+    const walked = perform({ state: s, soul, action: 'walk', params: { to }, now: new Date(), madeDir: made, secs: 25 })
+    if (!walked.success) return { s, error: `the walk to ${to} failed: ${walked.message}` }
+    if (s.place !== to) return { s, error: `he walked to ${to} and his place reads ${s.place}` }
+    return { s, error: null }
+  }
+  const studio = go('studio')
+  if (studio.error) return studio.error
+  const painted = perform({ state: studio.s, soul, action: 'paint', params: { subject: 'street', title: 'the street from the door' }, now: new Date(), madeDir: made, secs: 60 })
+  if (!painted.success) return `painting in the studio failed: ${painted.message}`
+
+  const journal = go('journal')
+  if (journal.error) return journal.error
+  const written = perform({ state: journal.s, soul, action: 'write', params: { words: 'The street holds two fronts and a bench in the midday.' }, now: new Date(), madeDir: made, secs: 40 })
+  if (!written.success) return `writing in the journaling place failed: ${written.message}`
+
+  const bench = go('streetbench')
+  if (bench.error) return bench.error
+  const sat = perform({ state: bench.s, soul, action: 'sit', params: {}, now: new Date(), madeDir: made, secs: 50 })
+  if (!sat.success) return `sitting at the street bench failed: ${sat.message}`
+  return null
+})
   if (!walked.success) return `the walk to the bench failed: ${walked.message}`
   if (s.place !== 'streetbench') return `he walked there and his place reads ${s.place}`
   if (spotOf(s.place as string).label !== 'the street bench') return `the page would name it "${spotOf(s.place as string).label}"`

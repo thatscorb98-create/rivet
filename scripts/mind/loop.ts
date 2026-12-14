@@ -22,6 +22,8 @@ import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
 import { newestWork, readWork, takeLines, workOf } from './work'
 import { goalAction, goalIsReal, pickOffer, placeFor, realActs, refuseReason, workAt } from './rhythm'
+import { blockIsFull, owesMaking, stillRunReason, STILL } from './day'
+import { likeLean, likeWeight, nextSmallGoal } from './likes'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
 import { SUBJECT_KEYS } from '../../shared/subjects'
 import type { Made } from '../../shared/zoo'
@@ -233,7 +235,7 @@ export function goalTitleOf(text: string): string {
  * he has never tried, then the thing he has done least recently, then the first
  * offer. Every word comes from the offer, so a line is always tied to the act.
  */
-function chooseLocal(state: CreatureState, can: Offer[]): Offer {
+function chooseLocal(state: CreatureState, soul: Soul, can: Offer[]): Offer {
   const ask = workOf(state)[0]
   if (ask) {
     const obey = can.find((o) => o.name === 'obey')
@@ -248,7 +250,9 @@ function chooseLocal(state: CreatureState, can: Offer[]): Offer {
   const fresh = can.find((o) => !tried.has(o.name) && !mood.avoid.includes(o.name))
   if (fresh) return fresh
   // least-recent by action name made every walk a tie, so the offer list was a ring
-  return pickOffer(state, can, mood.lean, mood.avoid)
+  // what he said he liked comes up more often, in plain weighting: one extra
+  // copy in the pool per like, two at most. No number is shown anywhere.
+  return pickOffer(state, can, [...mood.lean, ...likeLean(soul)], mood.avoid, likeWeight(soul))
 }
 
 /** One act from an offer, in the world's own words. Used when there is no call. */
@@ -369,8 +373,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
   }
   /** the action the block's goal names, when it names one he can do */
-  const goalNow = intention ? goalAction(intention.title) : null
-  const goalText = intention?.title ?? ''
+  let goalNow = intention ? goalAction(intention.title) : null
+  let goalText = intention?.title ?? ''
   const plan: Plan = {
     goal: intention?.title ?? 'the next five minutes',
     steps: [],
@@ -476,6 +480,22 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     })
     /** every act the yard offers here, before a visit narrows it to one thing */
     const allCan = can
+    // A still act may not run twice in a row, and may not fill the day: a block
+    // of looks is what Corbin saw and asked to stop. It is dropped only while a
+    // real act is still open where he stands, so a quiet corner is never a block
+    // with nothing at all in it.
+    const isStill = (name: string): boolean => (STILL_ACTS as Set<string>).has(name) || STILL.has(name)
+    if (can.some((o) => !isStill(o.name))) {
+      const kept = can.filter((o) => {
+        const why = stillRunReason(history, o.name)
+        if (why) {
+          cannot.push({ name: o.name, why })
+          return false
+        }
+        return true
+      })
+      if (kept.length) can = kept
+    }
     // A visit to a work place ends in the work there: the easel in a painting,
     // the desk in a note, the board in a line, the pots in a real check. He does
     // not walk to the easel and then sit down.
@@ -541,7 +561,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       event(state, 'error', why)
       break
     }
-    const local = chooseLocal(state, localPool.length ? localPool : can)
+    const local = chooseLocal(state, soul, localPool.length ? localPool : can)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
     // A block is only a block of pure travel when the yard cannot reach any work
     // from here. Corbin saw blocks that were a walk and a look and a walk again,
@@ -567,6 +587,25 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const waiting = newestWork(state)
 
     let chosenNow: Chosen | null = null
+    // A block with real time left and no goal does not stand about: he gives
+    // himself a small goal from his LIKE shelf, or tries a real thing he has not
+    // done lately. This is the rule that keeps a day full. It picks from what the
+    // yard really offers, and it never asks a model.
+    const sofar = (plan.acts ?? []).map((a) => goalAction(String(a.do ?? '')) ?? '')
+    if (!waiting && remaining >= 40) {
+      const owed = owesMaking(state, covered, blockSecs)
+      if (owed || (!goalNow && sofar.length >= 2 && !blockIsFull(sofar))) {
+        const actsNow = can.filter((o) => !o.needsParam || o.name === 'walk').map((o) => o.name)
+        const wanted = goalNow ? null : nextSmallGoal(soul, actsNow, sofar.slice(-4))
+        if (wanted && wanted.action !== goalNow) {
+          goalNow = wanted.action
+          goalText = wanted.title
+          if (plan) plan.goal = wanted.title
+          event(state, 'intention', `the block has ${Math.round(remaining)} seconds left and no goal, so he takes up "${wanted.title}"`)
+          args.log(`small goal: ${wanted.title}`)
+        }
+      }
+    }
     // The block was set for its goal, so the goal is the first thing it does: the
     // act itself when he already stands where it happens, a walk there when he
     // does not. The yard's own words are used, so no model call is spent on it.
@@ -686,7 +725,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // acts that need no words, so it takes one of those and the block stays a
       // block of real things. Only when the yard has nothing runs is it a strike.
       if (!chosenNow && localPool.length) {
-        chosenNow = localChosen(chooseLocal(state, localPool), state)
+        chosenNow = localChosen(chooseLocal(state, soul, localPool), state)
         event(state, 'decide', `${chosenNow.action}: the answer could not be used (${pick.why ?? 'no reason given'}), so the yard took its own act`)
         args.log(`the model's answer was refused (${pick.why ?? 'no reason'}); the act is ${chosenNow.action}`)
       }

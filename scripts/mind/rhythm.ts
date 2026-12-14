@@ -279,6 +279,10 @@ export function pickOffer<T extends { name: string; param?: string }>(
   can: T[],
   lean: string[] = [],
   avoid: string[] = [],
+  /** one extra copy in the pool per like, two at most. Never shown anywhere */
+  weight: Record<string, number> = {},
+  /** fixed seed, for a test that must see the same day twice */
+  seed?: number,
 ): T {
   const said = (state.thoughtLog ?? [])
     .slice(-3)
@@ -286,7 +290,7 @@ export function pickOffer<T extends { name: string; param?: string }>(
     .join(' ')
   const named = can.find((o) => o.param && said.includes(o.param.toLowerCase()))
   if (named) return named
-  let h = (state.decisions ?? []).length
+  let h = seed ?? (state.decisions ?? []).length
   for (let i = 0; i < said.length; i++) h = (Math.imul(h, 33) + said.charCodeAt(i)) >>> 0
   // what the mood leans towards comes before what it does not want, and the pick
   // still moves with his own count, so a mood steers the day without turning it
@@ -295,6 +299,12 @@ export function pickOffer<T extends { name: string; param?: string }>(
   const rank = (o: T): number => (lean.includes(o.name) ? 0 : avoid.includes(o.name) ? 2 : 1)
   const sorted = [...can].sort((a, b) => rank(a) - rank(b))
   const making = sorted.filter((o) => MAKING.has(o.name) || (o.name === 'walk' && WORK_PLACES.has(o.param ?? '')))
-  const pool = making.length && h % 3 === 0 ? making : sorted
+  const base = making.length && h % 3 === 0 ? making : sorted
+  // the likes he said out loud come up more often: the pool holds one extra copy
+  // of a liked act per like, two at most. Plain counting, no score, nothing shown
+  const pool =
+    Object.keys(weight).length === 0
+      ? base
+      : base.flatMap((o) => Array(1 + Math.min(2, Math.max(0, Math.round(weight[o.name] ?? 0)))).fill(o) as T[])
   return pool[h % pool.length]
 }

@@ -3,6 +3,30 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (his day is full, and his likes steer it)
+
+- `shared/soul.ts`: the LIKE shelf. A line he really liked goes to
+  `memory.likes` with the act and his own words. An older file with none is
+  filled once from the lines that already said "liked it".
+- `scripts/mind/likes.ts` (new): the shelf read plainly. One extra copy in the
+  offer pool per like, two at most, and a small goal from what he liked. No score
+  is stored, and no number is shown on the page or to him.
+- `scripts/mind/day.ts` (new): the full-day rules. No two still acts in a row, at
+  most two in his last ten. A block past two fifths of its time with nothing made
+  owes the day real work. A block of looks is not a full block.
+- `scripts/mind/loop.ts`: a still act is dropped while a real act is open where he
+  stands, so a quiet corner is still never empty. A block with time left and no
+  goal gives itself a small goal from his LIKE shelf, then a real thing he has not
+  done lately, and starts it. What he liked is passed to the pick.
+- `scripts/mind/rhythm.ts`: `pickOffer` takes a wieght and a fixed seed, so the
+  same day can be run twice in a test.
+- `scripts/mind/observe.ts`: his LIKE shelf is in what he remembers, in his own
+  words.
+- `scripts/test-q.ts`: check 152 (a fresh block, listed in order, no long runs, a
+  making act, not empty), check 153 (a like raises the chance of its act, fixed
+  seed), check 154 (the street and its three places still work).
+- 153 of 153 checks pass, `tsc` 0, build 0.
+
 ## 2026-12-14 (his words for the street bench)
 
 - `scripts/mind/intent.ts`: a line that says "the street bench" now reads as the

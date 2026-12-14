@@ -1,0 +1,83 @@
+import type { CreatureState } from '../../shared/types'
+import { goalAction, MAKING, WORK_PLACES, type Act } from './rhythm'
+
+/**
+ * The rules that keep a day full.
+ *
+ * Corbin's complaint: Rivet looks and stares, and hours pass with no painting, no
+ * note and no pots. Pino is always busy. These are the plain rules that stop a
+ * block of staring and put real work in its place. Nothing here asks a model and
+ * nothing here invents an act: every act named is one the yard really offers.
+ */
+
+/** The acts that only look. One is allowed, a run of them is not. */
+export const STILL = new Set(['stand', 'ponder', 'wonder', 'sky', 'think', 'look', 'watch', 'roost', 'rest', 'reflect'])
+
+/** How many still acts may sit in the last ten. Two, no more. */
+export const STILL_IN_TEN = 2
+
+/**
+ * Why this still act may not be chosen now, or null when it may.
+ *
+ * - no two still acts in a row: he does something, then he may stop;
+ * - never a third still act in his last ten real acts.
+ */
+export function stillRunReason(acts: Act[], action: string): string | null {
+  if (!STILL.has(action)) return null
+  const last = acts[acts.length - 1]
+  if (last && STILL.has(last.action)) return 'you just stopped and looked. Do a real thing with the time'
+  const recent = acts.slice(-10)
+  if (recent.filter((a) => STILL.has(a.action)).length >= STILL_IN_TEN)
+    return 'you have stood and looked twice already. Make something with the time'
+  return null
+}
+
+/** True when this act leaves a real thing behind, or is real work on the place. */
+export const MAKES_THINGS = new Set([...MAKING, 'sculpt', 'scrape', 'dig', 'sew', 'prune', 'potmove', 'pots', 'tidy', 'turn'])
+
+/**
+ * True when a block is full: it made something, or it worked the place, or it
+ * walked to a work place, or it sat down on purpose. A block of looks is not full.
+ */
+export function blockIsFull(actions: string[], places: string[] = []): boolean {
+  if (actions.some((a) => MAKES_THINGS.has(a))) return true
+  if (actions.includes('sit')) return true
+  return places.some((p) => WORK_PLACES.has(p))
+}
+
+/** The names of the blocks in his record that held nothing but looks and moves. */
+export function emptyBlocks(acts: Act[], size = 5): number[] {
+  const empty: number[] = []
+  for (let i = 0; i + size <= acts.length; i += size) {
+    const slice = acts.slice(i, i + size)
+    if (!blockIsFull(slice.map((a) => a.action), slice.map((a) => a.place))) empty.push(i / size)
+  }
+  return empty
+}
+
+/**
+ * True when this block has spent real time and has still made nothing.
+ *
+ * The loop reads this after every act: past two thirds of a block with no making
+ * act means the block owes the day real work, and the next pick is narrowed to
+ * making acts and walks to a work place.
+ */
+export function owesMaking(state: CreatureState, covered: number, blockSecs: number): boolean {
+  const acts = (state.plan?.acts ?? []).map((a) => goalAction(String(a.do ?? '')) ?? '')
+  if (!acts.length) return false
+  if (acts.some((a) => MAKES_THINGS.has(a))) return false
+  return covered >= Math.max(40, Math.floor(blockSecs * 0.4))
+}
+
+/** The longest run of one action in a list, and its name. */
+export function longestRun(actions: string[]): { action: string; n: number } {
+  let best = { action: '', n: 0 }
+  let run = 0
+  let last = ''
+  for (const a of actions) {
+    run = a === last ? run + 1 : 1
+    last = a
+    if (run > best.n) best = { action: a, n: run }
+  }
+  return best
+}

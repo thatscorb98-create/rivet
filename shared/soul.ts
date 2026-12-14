@@ -38,11 +38,22 @@ export type MemoryLine = {
   liked: boolean | null
 }
 
+/** One thing he really liked: the act, and his own words for it. */
+export type LikeLine = {
+  at: string
+  /** the act he liked: paint, write, pots, walk, sculpt, and so on */
+  act: string
+  /** his own line for it, cut to one plain sentence */
+  words: string
+}
+
 export type Memory = {
   /** what he is in the middle of, one line. Empty when he is not in the middle of anything */
   ongoing: string
   /** the few plain lines he keeps, oldest first */
   log: MemoryLine[]
+  /** the LIKE shelf: what he said he liked, in his own words, newest last */
+  likes: LikeLine[]
 }
 
 export type Runs = {
@@ -73,6 +84,9 @@ export type Soul = {
 /** How many plain lines he keeps. Enough for days, small enough to read. */
 export const MEMORY_LINES = 40
 
+/** How many likes his shelf keeps. A shelf, not a ledger. */
+export const LIKE_LINES = 16
+
 /** The drawing rulebook he starts with. He may edit any line of it. */
 export const START_RULES: ArtRule[] = [
   { key: 'ground', text: 'Start with the ground: one wide shape low on the canvas, from edge to edge.' },
@@ -87,7 +101,7 @@ export const START_RULES: ArtRule[] = [
 
 export const defaultSoul = (): Soul => ({
   version: 1,
-  memory: { ongoing: '', log: [] },
+  memory: { ongoing: '', log: [], likes: [] },
   art: { rules: START_RULES.map((r) => ({ ...r })), notes: [], noticed: [], painted: [] },
   runs: {
     cycles: 0,
@@ -129,16 +143,31 @@ export function mergeSoul(raw: unknown): Soul {
   const base = defaultSoul()
   if (!raw || typeof raw !== 'object') return base
   const r = raw as {
-    memory?: { ongoing?: unknown; log?: unknown }
+    memory?: { ongoing?: unknown; log?: unknown; likes?: unknown }
     art?: Partial<Soul['art']>
     runs?: Partial<Runs>
   }
   const log = Array.isArray(r.memory?.log) ? (r.memory.log.map(lineOf).filter(Boolean) as MemoryLine[]) : []
+  // the shelf is filled from the likes he said out loud. An older file has none,
+  // and the lines it kept that say "liked it" are put on it once, here.
+  const kept = Array.isArray(r.memory?.likes)
+    ? (r.memory.likes as { at?: unknown; act?: unknown; words?: unknown }[])
+        .map((l) => ({
+          at: typeof l?.at === 'string' ? l.at : '',
+          act: typeof l?.act === 'string' ? l.act.trim().toLowerCase() : '',
+          words: typeof l?.words === 'string' ? l.words.slice(0, 120) : '',
+        }))
+        .filter((l) => l.act)
+    : log
+        .filter((l) => l.liked === true)
+        .map((l) => ({ at: l.at, act: (l.did.split(':')[0] ?? '').trim().toLowerCase(), words: '' }))
+        .filter((l) => l.act)
   return {
     version: 1,
     memory: {
       ongoing: typeof r.memory?.ongoing === 'string' ? r.memory.ongoing : base.memory.ongoing,
       log: log.slice(-MEMORY_LINES),
+      likes: kept.slice(-LIKE_LINES),
     },
     art: {
       rules: (r.art?.rules ?? base.art.rules).length ? r.art!.rules! : base.art.rules,
@@ -155,6 +184,13 @@ export function logLine(soul: Soul, text: string, liked: boolean | null = null, 
   const did = text.replace(/\s+/g, ' ').trim().slice(0, 200)
   if (!did) return
   soul.memory.log = [...soul.memory.log, { at, did, liked }].slice(-MEMORY_LINES)
+  // a thing he really liked goes on the LIKE shelf, in his own words: the act he
+  // did first, then the line he said about it. Nothing he did not say is here.
+  if (liked === true) {
+    const act = (did.split(':')[0] ?? '').trim().toLowerCase()
+    const words = did.slice(Math.min(did.length, act.length + 2)).trim().slice(0, 120)
+    if (act) soul.memory.likes = [...(soul.memory.likes ?? []), { at, act, words }].slice(-LIKE_LINES)
+  }
 }
 
 /** A word out of a picture note or a line of his, read as a like or a dislike. */

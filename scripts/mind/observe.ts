@@ -54,7 +54,9 @@ export function recallOf(soul: Soul, state: CreatureState): string {
     .slice(-5)
     .map((m) => `- ${m.did}${m.liked === true ? ' (liked it)' : m.liked === false ? ' (did not like it)' : ''}`)
   const person = (state.heard ?? []).slice(-2)
+  const liked = (soul.memory.likes ?? []).slice(-3).map((l) => `- ${l.act}: ${l.words || 'liked it'}`)
   return [
+    liked.length ? `What you liked, in your own words (your LIKE shelf):\n${liked.join('\n')}` : '',
     state.memory.length ? `What you remember from your own day:\n${state.memory.slice(-3).map((m) => `- ${m.text}`).join('\n')}` : '',
     log.length ? `What you did lately:\n${log.join('\n')}` : '',
     person.length ? `The person, since your last block: ${person.join(' | ')}` : '',
