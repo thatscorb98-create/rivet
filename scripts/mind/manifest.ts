@@ -355,6 +355,24 @@ export function offersOf(view: WorldView): Offers {
     return ['look', 'ponder', 'wonder', 'sky']
   }
   const whyWalkTo = (key: string): string => {
+    // The pot and the rows are the two things in the yard that really change, so
+    // a ripe plant or a dry row is a reason to cross the yard. Without this the
+    // yard walked to the easel and the desk and never to the thing that was ripe.
+    const potBuild = f.built.find((b) => b.key === 'pot')
+    const pot = potBuild?.pot
+    if (pot && !pot.dead && potBuild?.place === key) {
+      if (pot.growth >= 0.9) return `the ${pot.seed} in the seed pot is ripe and ready to pick`
+      if (wetOf(pot.lastWateredAt, new Date()) < 0.9) return `the seed pot is dry and the ${pot.seed} is thirsty`
+    }
+    if (key === 'garden') {
+      const beds = bedsOf(state)
+      const ripe = beds.find(bedRipe)
+      if (ripe) return `${ripe.seed} in ${ripe.name} is ripe and ready to pick`
+      const bare = beds.find((b) => !b.seed)
+      if (bare) return `${bare.name} is bare soil, waiting for a seed`
+      const dry = beds.find((b) => b.seed && dryBedHours(b, new Date()) >= 6)
+      if (dry) return `${dry.name} is dry and needs a can`
+    }
     if (wonder?.place === key) return `the thing you keep wondering about is there: ${wonder.what}`
     const thing = actsAtPlace(key).find((a) => wanted.includes(a))
     if (thing) return `that is where you would ${thing}, and it is what you lean to now`

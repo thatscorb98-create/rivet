@@ -261,6 +261,17 @@ function localChosen(offer: Offer, state: CreatureState): Chosen {
   // real thing in the yard, and the title is that subject in his own word. A
   // visit to the easel therefore ends in a painting even without a call.
   const params: Record<string, string> = offer.name === 'walk' && offer.param ? { to: offer.param } : {}
+  // A row of the garden bed is a real place with a real name, so the yard can
+  // take a seed to it, water it or pick it with no words from the model: the
+  // bean row takes beans, and the row's own name says what is in it.
+  const rowName = offer.param && / row$/.test(offer.param) ? offer.param : ''
+  if (rowName && offer.name === 'plant') {
+    const base = rowName.replace(/^the /, '').replace(/ row$/, '')
+    params.seed = /s$/.test(base) ? base : `${base}s`
+    params.where = rowName
+  }
+  if (rowName && offer.name === 'water') params.where = rowName
+  if (rowName && offer.name === 'pick') params.where = rowName
   if (offer.name === 'paint') {
     const madeList = ((state as unknown as { made?: Made[] }).made ?? []) as Made[]
     const done = new Set(
@@ -533,7 +544,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // walk, a painting (the subject is a real thing and the title is its name), a
     // watering of the real pot, and a check of it. Every other worded act waits
     // for his own words, so the yard never puts a word in his mouth.
-    const YARD_WHOLE = new Set(['paint', 'water', 'pots'])
+    const YARD_WHOLE = new Set(['paint', 'water', 'pots', 'pick', 'plant'])
     const yardList = can.filter(
       (o) => o.name !== 'ask' && o.name !== 'lap' && (!o.needsParam || o.name === 'walk' || YARD_WHOLE.has(o.name)),
     )
