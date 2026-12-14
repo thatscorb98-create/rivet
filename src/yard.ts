@@ -20,7 +20,7 @@ import {
   WOOD2,
 } from './make'
 import { makeProps } from './props'
-import { makeJournal, makeStreet, makeStudio } from './street'
+import { makeBench, makeJournal, makeStreet, makeStudio } from './street'
 import { STATUE_STAGES, statueParts } from '../shared/statue'
 import type { YardChange } from '../shared/changes'
 
@@ -615,6 +615,12 @@ export function buildYard(): Yard {
   const journalSpot = spotOf('journal')
   journal.group.position.set(journalSpot.x, 0, journalSpot.z)
   group.add(journal.group)
+  // the street bench stands on the paving between the two fronts
+  const streetBench = makeBench()
+  const benchSpot = spotOf('streetbench')
+  streetBench.group.position.set(benchSpot.x, 0, benchSpot.z)
+  streetBench.group.rotation.y = benchSpot.face + Math.PI
+  group.add(streetBench.group)
 
   const props = makeProps()
   for (const [key, prop] of Object.entries(props)) {

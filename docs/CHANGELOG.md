@@ -3,6 +3,21 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (the street: the bench)
+
+- New place `streetbench`, "the street bench": a plain wooden bench on the paving
+  between the two fronts. It is the sit-and-ponder place on the street.
+- `shared/zoo.ts`: the spot, x 21.4, z 3.7, between the studio and the
+  journaling place.
+- `src/street.ts`: `makeBench()`, the same wood and light as the rest.
+- `src/yard.ts`: the bench stands on the paving, with its back to the fronts.
+- `scripts/mind/manifest.ts`: the place line, sit on offer there, sit, ponder and
+  sky named as what the place is good for, and "the street bench" read back from
+  his own words. `act.ts` sits there and says so. `tidy.ts` keeps it.
+- `scripts/test-q.ts`: check 151 (the place, no forced sit, the walk, the sit,
+  the ponder, and the other two fronts still work).
+- 150 of 150 checks pass, `tsc` 0, build 0.
+
 ## 2026-12-14 (the street: the journaling place)
 
 - New place `journal`, "the journaling place": the next front along the street

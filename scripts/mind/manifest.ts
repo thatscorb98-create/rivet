@@ -57,6 +57,7 @@ const PLACE_LINES: Record<string, string> = {
   sandbox: 'a wooden frame full of sand, past the old edge of the yard',
   studio: 'a small studio front on the street, a canvas up inside it',
   journal: 'a small front on the street with a writing desk and paper inside it',
+  streetbench: 'a plain wooden bench on the street, between the two fronts',
 }
 
 export const YARD_PLACES: YardPlace[] = SPOTS.map((spot) => ({
@@ -340,6 +341,7 @@ export function offersOf(view: WorldView): Offers {
     if (key === 'easel' || key === 'studio') return ['paint', 'examine', 'turn', 'tidy']
     if (key === 'desk') return ['write', 'page', 'readback', 'strike', 'insert']
     if (key === 'journal') return ['write', 'readback']
+    if (key === 'streetbench') return ['sit', 'ponder', 'sky']
     if (key === 'board') return ['pin', 'readboard', 'unpin']
     if (key === 'house') return ['pots', 'water', 'prune', 'potmove', 'roost']
     if (key === 'sandbox') return ['sculpt', 'scrape']
@@ -476,7 +478,7 @@ export function offersOf(view: WorldView): Offers {
       needsParam: true,
     })
 
-  if (at('seat') || at('house'))
+  if (at('seat') || at('house') || at('streetbench'))
     can.push({ name: 'sit', label: 'sit down', line: 'sit where you are and stay still for a while', secs: 50, needsParam: false })
   else cannot.push({ name: 'sit', why: 'there is nothing to sit on here' })
 
@@ -920,6 +922,7 @@ export function placeNamed(name: string): YardPlaceKey | null {
     .sort((a, b) => b.name.length - a.name.length)
     .find((p) => bare.includes(p.name.toLowerCase().replace(/^the /, '')))
   if (words) return words.key
+  if (/street bench|bench on the street|streetbench/.test(bare)) return 'streetbench'
   if (/journal|notebook|note/.test(bare)) return 'journal'
   if (/studio/.test(bare)) return 'studio'
   if (/easel|canvas|crayon/.test(bare)) return 'easel'

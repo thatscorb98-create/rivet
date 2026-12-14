@@ -321,3 +321,27 @@ export function makeJournal(): Front & { setNote: (text: string) => void } {
   }
   return { group: g, setNote }
 }
+
+/** The street bench: a plain wooden bench on the paving between the fronts. */
+export function makeBench(): { group: THREE.Group } {
+  const g = new THREE.Group()
+  for (const z of [-0.72, 0.72]) {
+    const leg = box(0.5, 0.44, 0.09, WOOD2())
+    leg.position.set(0, 0.24, z)
+    g.add(shadowy(leg))
+    const post = box(0.08, 0.5, 0.09, WOOD2())
+    post.position.set(0.2, 0.66, z)
+    g.add(shadowy(post))
+  }
+  const seat = box(0.56, 0.09, 1.72, WOOD())
+  seat.position.set(0, 0.47, 0)
+  g.add(shadowy(seat))
+  const back = box(0.08, 0.26, 1.72, WOOD())
+  back.position.set(0.22, 0.74, 0)
+  back.rotation.z = 0.12
+  g.add(shadowy(back))
+  const rail = box(0.06, 0.06, 1.6, WOOD2())
+  rail.position.set(0.06, 0.3, 0)
+  g.add(shadowy(rail))
+  return { group: g }
+}

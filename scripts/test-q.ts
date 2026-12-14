@@ -581,3 +581,55 @@ check(150, 'no two places share a point on the ground', () => {
   return null
 })
 
+check(151, 'the street bench is a real place, a walk ends there, and a sit and a ponder work there', () => {
+  const place = YARD_PLACES.find((p) => p.key === 'streetbench')
+  if (!place) return 'the street bench is not in his places at all'
+  if (place.name !== 'the street bench') return `the place is called "${place.name}"`
+  if (!(place.spot.x > 16)) return `it does not stand on the street, at x ${place.spot.x}`
+  const studio = YARD_PLACES.find((p) => p.key === 'studio')
+  const journal = YARD_PLACES.find((p) => p.key === 'journal')
+  if (studio && journal && !(place.spot.z > studio.spot.z && place.spot.z < journal.spot.z))
+    return 'it does not stand between the two fronts on the street'
+  if (placeNamed('the street bench') !== 'streetbench') return 'his own words for the place do not read back as it'
+  if (placeNamed('street bench') !== 'streetbench') return 'the name without "the" does not read back as it'
+
+  const soul = defaultSoul()
+  const s = blank()
+  s.place = 'middle'
+  s.hour = 12
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  const walked = perform({ state: s, soul, action: 'walk', params: { to: 'streetbench' }, now: new Date(), madeDir: made, secs: 25 })
+  if (!walked.success) return `the walk to the bench failed: ${walked.message}`
+  if (s.place !== 'streetbench') return `he walked there and his place reads ${s.place}`
+  if (spotOf(s.place as string).label !== 'the street bench') return `the page would name it "${spotOf(s.place as string).label}"`
+
+  const there = offers(s)
+  if (!there.can.some((o) => o.name === 'sit')) return 'sitting is not on offer at the bench'
+  if (!there.can.some((o) => o.name === 'ponder')) return 'pondering is not on offer at the bench'
+
+  // nothing sits him there: a fresh state at the middle has no sit on offer
+  const away = blank()
+  away.place = 'middle'
+  away.hour = 12
+  away.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  if (offers(away).can.some((o) => o.name === 'sit')) return 'sitting is on offer away from any seat: something would sit him there'
+
+  const sat = perform({ state: s, soul, action: 'sit', params: {}, now: new Date(), madeDir: made, secs: 50 })
+  if (!sat.success) return `sitting at the bench failed: ${sat.message}`
+  if (!/street bench/i.test(String(s.activity))) return `the sit act does not say it happened at the bench: ${s.activity}`
+  if (!/sat/i.test(sat.message)) return `the sit line does not say he sat: ${sat.message}`
+
+  const pondered = perform({ state: s, soul, action: 'ponder', params: {}, now: new Date(), madeDir: made, secs: 45 })
+  if (!pondered.success) return `pondering at the bench failed: ${pondered.message}`
+  if (!pondered.message) return 'the ponder act said nothing'
+
+  // the journaling place still writes, and the studio still paints
+  s.place = 'journal'
+  const wrote = perform({ state: s, soul, action: 'write', params: { words: 'The bench was cold and the street was quiet all morning.' }, now: new Date(), madeDir: made, secs: 40 })
+  if (!wrote.success) return `writing in the journaling place stopped working: ${wrote.message}`
+  s.place = 'studio'
+  const painted = perform({ state: s, soul, action: 'paint', params: { subject: 'bench', title: 'the bench in the sun' }, now: new Date(), madeDir: made, secs: 60 })
+  if (!painted.success) return `painting in the studio stopped working: ${painted.message}`
+  return null
+})
+

@@ -1138,8 +1138,14 @@ export function perform(args: ActArgs): ActionResult {
   }
 
   if (name === 'sit') {
-    if (place !== 'seat' && place !== 'house') return no('There is nothing to sit on where you are standing.')
-    state.activity = place === 'seat' ? 'sitting on the seat, facing the water' : 'sitting on the step of the house'
+    if (place !== 'seat' && place !== 'house' && place !== 'streetbench')
+      return no('There is nothing to sit on where you are standing.')
+    state.activity =
+      place === 'seat'
+        ? 'sitting on the seat, facing the water'
+        : place === 'streetbench'
+          ? 'sitting on the street bench, looking down the street'
+          : 'sitting on the step of the house'
     drift(state, { quiet: -0.12, rest: -0.08 }, 0.006)
     state.mood = clamp01(state.mood + 0.01)
     // every line says what really happened: he sat down here, and the light on
@@ -1155,7 +1161,11 @@ export function perform(args: ActArgs): ActionResult {
       ]),
       { sat: true },
       [
-        place === 'seat' ? 'The water is in front of you and does nothing at all.' : 'The yard is in front of you and nobody is in it.',
+        place === 'seat'
+          ? 'The water is in front of you and does nothing at all.'
+          : place === 'streetbench'
+            ? 'The street is in front of you, empty, with two fronts along it.'
+            : 'The yard is in front of you and nobody is in it.',
       ],
     )
   }
