@@ -5,8 +5,8 @@ import { gunzipSync } from 'node:zlib'
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'ship53'
-const MSG = 'model: a line drops the call in flight, and one picture at every size'
+const KIND = process.env.KIND || 'ship54'
+const MSG = 'docs: the measured seconds for a dropped call, and the page fixes'
 
 /** One line of the run, kept in the table so a failed ship can be read back. */
 const say = async (text) => {
