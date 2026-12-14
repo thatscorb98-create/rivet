@@ -745,7 +745,9 @@ export function perform(args: ActArgs): ActionResult {
             ? talkAnswer(ask.text, state)
             : ''
       if (answerLine) {
-        sayInChat(answerLine)
+        // the answer was already given when the line was taken: one question, one
+        // answer, never the same sentence twice in a row
+        if (!ask.replied) sayInChat(answerLine)
         done.push(`You answered him in your own words: "${answerLine}"`)
       }
 

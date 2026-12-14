@@ -262,7 +262,12 @@ export function takeLines(state: CreatureState, at: string): { taken: Ask | null
     const reply = lineReply(newest.text, state)
     // a command says nothing here: the act's own words are its line, and they come
     // when the act has really run
-    if (reply) chat.push({ at, from: 'him', text: reply })
+    if (reply) {
+      chat.push({ at, from: 'him', text: reply })
+      // The answer is marked on the line itself, so the act that obeys it does not
+      // answer it a second time. Corbin saw the same sentence twice in a row.
+      newest.replied = reply
+    }
   }
   return { taken, chat }
 }

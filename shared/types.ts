@@ -356,6 +356,14 @@ export type Ask = {
   /** his own line about it, when he did it or when he could not */
   said?: string
   /**
+   * The line he already said back when he took this one, in his own words.
+   *
+   * A question is answered once. The line is answered the moment it is taken so
+   * the person sees it at once; the act that obeys it then finds the answer here
+   * and says nothing more, so the same sentence never lands in the chat twice.
+   */
+  replied?: string
+  /**
    * When he took this line and started the act it asks for, in UTC.
    *
    * A line is taken once: the mark is what stops the same line starting a second

@@ -3,6 +3,16 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-14 (the answer given when the line is taken is the only answer)
+
+- `chat: one answer per question` `scripts/mind/work.ts` and `scripts/mind/act.ts`:
+  the guard against a repeated sentence was not enough, because the two writers
+  built the same answer from a state that had moved on ("6 times now" then "9
+  times now"), so the sentences differed and both landed. The line now keeps the
+  answer it was given when it was taken (`Ask.replied`), and the act that obeys it
+  says nothing more. One question, one answer, always.
+- `check 146`. 145 of 145 checks.
+
 ## 2026-12-14 (one writer answers a question)
 
 - `chat: the same answer is never in the chat twice` `scripts/mind/act.ts`: a
