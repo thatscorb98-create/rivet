@@ -47,6 +47,7 @@ const PLACE_LINES: Record<string, string> = {
   garden: 'dark soil, beans on sticks, a row of greens',
   path: 'flat flags worn from the door to the seat',
   stones: 'three grey stones, one split by the cold',
+  sandbox: 'a wooden frame full of sand, past the old edge of the yard',
 }
 
 export const YARD_PLACES: YardPlace[] = SPOTS.map((spot) => ({
