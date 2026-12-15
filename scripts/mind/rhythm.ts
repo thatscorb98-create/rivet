@@ -59,15 +59,17 @@ export const WORK_PLACES = new Set(['easel', 'desk', 'board', 'house', 'studio',
 /** The work that must happen at a work place. A visit there ends in the work. */
 const WORK_AT: Record<string, string[]> = {
   easel: ['paint', 'examine'],
-  studio: ['paint', 'examine'],
-  journal: ['write', 'readback'],
+  studio: ['paint', 'examine', 'line'],
+  journal: ['write', 'readback', 'page'],
   desk: ['write', 'page'],
   board: ['pin'],
-  house: ['pots', 'plant', 'water', 'pick'],
+  house: ['pots', 'plant', 'water', 'pick', 'porch'],
   // the garden bed and the sand are real work too: a row takes a seed, a can or a
   // pick, and the stone in the sand takes one cut at a time
-  garden: ['plant', 'water', 'pick'],
+  garden: ['plant', 'water', 'pick', 'weed', 'rake'],
   sandbox: ['sculpt', 'scrape'],
+  streetbench: ['stack'],
+  seat: ['sit'],
 }
 
 const paramOf = (d: DecisionRecord): string =>

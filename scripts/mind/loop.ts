@@ -22,11 +22,12 @@ import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
 import { newestWork, readWork, takeLines, workOf } from './work'
 import { goalAction, goalIsReal, pickOffer, placeFor, realActs, refuseReason, workAt } from './rhythm'
-import { blockIsFull, narrowedToWork, owesMaking, stillRunReason, STILL } from './day'
+import { blockIsFull, narrowedToWork, owesMaking, REAL_WORK, stillRunReason, STILL } from './day'
 import { statueOf } from '../../shared/statue'
 import { likeLean, likeWeight, nextSmallGoal } from './likes'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
 import { SUBJECT_KEYS } from '../../shared/subjects'
+import { SPOTS } from '../../shared/zoo'
 import type { Made } from '../../shared/zoo'
 import type { YardFile } from '../../shared/changes'
 
@@ -734,30 +735,32 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // of places is always larger than the pool of acts, so without this line
     // the pick leaned to the road.
     const quietPool = noWalk(pool)
-    if (quietPool.length) {
-      const realHere = quietPool.filter((o) => !STILL_ACTS.has(o.name))
-      if (realHere.length) pool = realHere
-      else {
-        // no job here: one walk to a place where a real job waits, and the
-        // walk's own line names that job. Never two walks in a row.
-        const jobWalk = can.find(
-          (o) =>
-            o.name === 'walk' &&
-            /a real job waits there|is ripe|needs a can|next cut is waiting|is dry/.test(String(o.line ?? '')),
-        )
-        if (jobWalk && blockLast !== 'walk') pool = [jobWalk]
-        else {
-          // only still acts are left: they take turns, so sky is not half the day
-          const other = quietPool.filter((o) => o.name !== blockLast)
-          pool = other.length ? other : quietPool
-        }
-      }
-    } else {
-      // the pool held walks only: the fallback must never hand him a road with
-      // no reason. He stays and does a real or a still act where he stands.
-      const atPlace = noWalk(localPool)
-      const oneStill = offered.can.filter((o) => STILL_ACTS.has(o.name) && !o.needsParam).slice(0, 1)
-      pool = atPlace.length ? atPlace : oneStill.length ? oneStill : offered.can.slice(0, 1)
+    // the real jobs: the place rules in rhythm.ts, plus the new acts there
+    const JOBS = new Set([...REAL_WORK, 'line', 'weed', 'rake', 'stack', 'porch'])
+    const REAL_HERE = new Set([...JOBS, 'lakeside'])
+    const spotHere = state.spot ?? { x: 0, z: 0 }
+    const distTo = (key: string): number => {
+      const sp = SPOTS.find((q: { key: string }) => q.key === key)
+      return sp ? Math.hypot(sp.x - spotHere.x, sp.z - spotHere.z) : 1e9
+    }
+    // the nearest place where a real job waits, from the place rules alone
+    const jobWalk = can
+      .filter((o) => o.name === 'walk' && workAt(String(o.param ?? '')).some((a) => JOBS.has(a)))
+      .sort((a, b) => distTo(String(a.param)) - distTo(String(b.param)))[0]
+    const jobName = jobWalk ? (workAt(String(jobWalk.param)).find((a) => JOBS.has(a)) ?? '') : ''
+    const theJobWalk: Offer[] =
+      jobWalk && blockLast !== 'walk'
+        ? [{ ...jobWalk, line: `${jobWalk.label}: he is going there to ${jobName}` }]
+        : []
+    const realHere = quietPool.filter((o) => REAL_HERE.has(o.name) && !STILL_ACTS.has(o.name))
+    if (realHere.length) pool = realHere
+    else if (theJobWalk.length) pool = theJobWalk
+    else {
+      // no job here and none to walk to: still acts take turns, never the same twice
+      const still = (quietPool.length ? quietPool : noWalk(localPool).filter((o) => STILL_ACTS.has(o.name)))
+      const other = still.filter((o) => o.name !== blockLast)
+      const one = offered.can.filter((o) => STILL_ACTS.has(o.name) && !o.needsParam && o.name !== blockLast)
+      pool = other.length ? other : one.length ? one : still.length ? still : offered.can.slice(0, 1)
     }
     const local = chooseLocal(state, soul, pool)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)

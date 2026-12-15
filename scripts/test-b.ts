@@ -112,10 +112,11 @@ export const run = async (): Promise<void> => {
 
   /* 11 — a silent model does not freeze the system */
   writeFileSync(modeFile, 'quiet')
-  // a place with no work in it: the block can only be made of moves, so it must
-  // not spend a call on a silent model
+  // a place with no work in it (the pond now has a real job, the rest by the
+  // water, so the tree is the place with nothing to do there): the block is a
+  // walk to a job, so it must not spend a call on a silent model
   const quiet = blank()
-  quiet.place = 'pond'
+  quiet.place = 'tree'
   const quietOut = await runBlock({
     state: quiet,
     soul: defaultSoul(),
