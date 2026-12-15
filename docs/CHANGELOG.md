@@ -3,6 +3,32 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-15 (places and the street, piece 12)
+
+- `street: walk is no longer the model's example` `scripts/mind/decide.ts`:
+  the prompt example is `"paint"`, not `"walk"`, and params examples follow.
+- `street: word-less and ungated acts stay out of the model's list`
+  `scripts/mind/loop.ts`, `scripts/mind/manifest.ts`: `shownCan` keeps only
+  offers with `needsParam` and hides walk/lap; `build`, `dig` and `sow` are
+  offered only on `middle` and otherwise carry a reason in `cannot`.
+- `street: a walk goes only where fresh acts wait` `scripts/mind/loop.ts`:
+  `freshAt` requires at least two fresh non-word acts at the destination;
+  `theJobWalk` needs `canLeave`; quiet fallback uses all `YARD_PLACES` and the
+  yard pool takes a no-walk list first.
+- `street: a walk never fills more than a third of a block`
+  `scripts/mind/loop.ts`: the block walk cap (34 %) holds in the quiet
+  fallback too.
+- `street: the yard no longer picks a word act from the local pool`
+  `scripts/mind/loop.ts`: `freshJobs` skips `WORD_ACTS`, so a duplicate
+  `write` from his last wonder is not picked and cannot fail.
+- `street: a waiting worker pulls before it takes the claim`
+  `scripts/tick.ts`: `git pull --rebase --autostash` before retrying a claim,
+  so a stale checkout cannot overwrite the trace and decisions.
+- `street: proof and house shot` `docs/RESULTS.md`, `docs/PROGRESS.md`,
+  `docs/shots/house-day-390.png`: final live window 14:44-15:04 UTC
+  (33/105 walks = 31.4 %, 19 blocks, 0 real repeats, 0 REFUSED, 0 failed,
+  studio paint 1 / line 1 / tidy 2); house shot retaken at `?view=house`.
+
 ## 2026-12-15 (places and the street, stage 2 and 3)
 
 - `street: bigger buildings with plots` `src/street.ts`: the studio and the

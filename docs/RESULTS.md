@@ -809,3 +809,150 @@ the lake, the porch and the garden, so the local pool has real work to choose.
   the porch, think by the water, stack wood, add a line to a picture, write a new
   page at the journaling place as its own act); the house plot and studio/journal
   shots; the walking proof.
+
+## Places and the street — piece 12 proof (2026-12-15)
+
+### Main and tick version
+
+- `main` was `61e61cfda8522d0907fa3447fff867056625eda0` at 12:48:55 UTC.
+  Tick run `49548017047` started at 13:11:56 UTC with head `3ff8eac`, a
+  descendant of `61e61cf` (the tick checks out `main` and logs the checked-out
+  hash). Its worker field in `state/creature.json` was `49548017047-b5`.
+- After that the mind code moved to `51caeaa` (street37, 13:12 UTC), `343b422`
+  (street39, 13:42 UTC), `17c9c0f` (street40, 14:15 UTC) and `278dcb1`
+  (street42, 14:38 UTC). Tick run `49554044912` had head `343b422` and started
+  at 13:43:12 UTC; tick run `49560511825` had head `17c9c0f` and started at
+  14:15:22 UTC; tick run `49565919315` had head `5feabf7` (contains `278dcb1`)
+  and started at 14:42:39 UTC.
+- The final window below is 14:44:00-15:04:00 UTC, fully after tick run
+  `49565919315` started on the final code. The worker field at the last act (15:02:35 UTC) was `49570087753-b3`; later runs in the window (`49567336987`, `49567842811`, `49568748453`, `49569978689`, `49570087753`) also had heads on `main` after `278dcb1`.
+
+### Window 1: 13:43:00-14:03:00 UTC (failed, first try)
+
+The live state file at 14:03 UTC showed 83 trace entries and 29 walks (34.9 %),
+but the true history from the state commits in that window had **126 acts and
+45 walks = 35.7 %**, and the trace had lost the blocks of 13:50-13:55 UTC.
+Commit `ac50247` (`run: run end: 6 blocks in 350 s`, 13:55:55 UTC) held those
+blocks; the next worker saved a stale state at `f353ee6` with
+`lastTick 2026-12-15T13:49:48.972Z` and dropped them. The true window gave:
+
+- Walking: 45 of 126 = **35.7 %** (rule: under 35 %). FAIL.
+- Blocks: 17, acts per block 11/4/8/5/8/9/8/5/7/11/4/8/3/10/9/8/8, min 3.
+- Real repeats under 10 minutes: 11 (from the lost trace; cool-down could not
+  see the missing acts). Care acts exempt.
+- REFUSED trace lines: 0. Failed decisions: 1:
+  `{"at":"2026-12-15T13:59:51.252Z","action":"write","params":{"words":"You wondered about the watering can: dented spout, still holds water. You do not know the answer, and you stayed with it"},"ok":false,"result":"You already wrote nearly that line. Say something else, or leave the pencil down."}`
+- Studio visits: 6; paint 0, line 2, tidy 2.
+- Cause fixed in street40/street42: a block opened on travel still chained
+  walks; the local fallback chose a walk after the model refused; a waiting
+  worker took over with a stale checkout and overwrote the trace; and the yard
+  local pool could pick `write` from his last wonder, which failed as a
+  duplicate line.
+- Rehearsal after the fix (`/tmp/live6.json`, 6 blocks): blocks
+  10/3/4/3/4/4 acts = 29 acts, 8 walks = **27.6 %**, failed 0, badWalk 0,
+  refusals 0, standBlocks 0, repeats real 0 (care `pots` 4, exempt).
+  `npx tsc --noEmit` 0 errors, `npm test` **164 of 164**, `npm run build` OK.
+
+### Window 2: 14:44:00-15:04:00 UTC (final, second try)
+
+Read from the `trace` of commit `state/creature.json` on `main` and checked
+against the same acts in the state commits of the window: **105 acts, 105
+decisions, 19 blocks**. The current trace and the git-history union are equal
+(no blocks lost).
+
+**Judgment 1 — walking is under 35 %: PASS.**
+33 walks of 105 acts = **31.4 %**. Bad walks (same destination inside 2
+minutes): 0. Real lines:
+
+```
+{"at":"2026-12-15T14:44:24.468Z","action":"tidy","place":"journal"}
+{"at":"2026-12-15T14:44:24.621Z","action":"walk","place":"garden"}
+{"at":"2026-12-15T14:45:19.501Z","action":"walk","place":"studio"}
+{"at":"2026-12-15T15:02:36.882Z","action":"wonder","place":"garden"}
+```
+
+**Judgment 2 — blocks have at least three acts: PASS.**
+Acts per block, in order: **4/6/10/3/4/7/10/4/3/4/4/11/3/3/6/8/4/4/7**
+(min 3, total 105). Block starts and ends: 14:44:24 to 15:02:36 UTC.
+A real block line from the state commits (block 3, 10 acts):
+
+```
+{"at":"2026-12-15T14:46:18.861Z","action":"paint","place":"studio"}
+{"at":"2026-12-15T14:46:18.989Z","action":"examine","place":"studio"}
+{"at":"2026-12-15T14:46:19.141Z","action":"tidy","place":"studio"}
+```
+
+**Judgment 3 — no repeat of one act at one place inside 10 minutes, and no
+two stand blocks in a row: PASS.**
+Real repeats (same non-walk act at the same place under 10 minutes, care acts
+excluded): **0**. Care repeats `pots@house` under 10 minutes: 10 (exempt by
+the rule; e.g. 14:45:19 to 14:47:49, 151 s, and 14:47:49 to 14:48:45, 56 s).
+Stand-only blocks (every act `stand` or `ponder`): **0**. Quiet blocks with
+no real job: 2 (B9 14:52:25 `walk@pondtree, ponder@pondtree, sky@pondtree`;
+B13 14:56:20 `walk@streetbench, sit@streetbench, ponder@streetbench`); they
+are not next to each other. Real lines:
+
+```
+{"at":"2026-12-15T14:45:19.018Z","action":"pots","place":"house"}
+{"at":"2026-12-15T14:47:49.760Z","action":"pots","place":"house"}
+{"at":"2026-12-15T14:52:25.944Z","action":"walk","place":"pondtree"}
+{"at":"2026-12-15T14:52:26.030Z","action":"ponder","place":"pondtree"}
+{"at":"2026-12-15T14:52:26.105Z","action":"sky","place":"pondtree"}
+```
+
+**Judgment 4 — REFUSED lines and failed acts: none; studio visits have paint,
+line and tidy: PASS.**
+REFUSED trace lines: **0** (no `refused:true` entry; no reason to report).
+Failed decisions (`ok:false`): **0**. No `sky @garden REFUSED`, and no
+`build` or `dig` with `ok:false` with no reason.
+
+Studio visits: 6 (blocks with `place:"studio"`). Paint **1**, line **1**,
+tidy **2**:
+- 14:45:19 visit: walk to studio (arrives; work is in the next block).
+- 14:46:18 visit: **paint**, examine, **tidy**.
+- 14:48:45 visit: sky, wonder.
+- 14:54:29 visit: **line**, ponder.
+- 14:58:21 visit: examine, **tidy**, stand.
+- 15:01:41 visit: sky, wonder.
+
+Real trace lines (all 17 studio entries include the walks in; the work lines):
+
+```
+{"at":"2026-12-15T14:46:18.861Z","action":"paint","place":"studio"}
+{"at":"2026-12-15T14:46:19.141Z","action":"tidy","place":"studio"}
+{"at":"2026-12-15T14:54:29.368Z","action":"line","place":"studio"}
+{"at":"2026-12-15T14:58:21.851Z","action":"tidy","place":"studio"}
+```
+
+The real decision lines behind paint, line and tidy:
+
+```
+{"at":"2026-12-15T14:46:18.861Z","action":"paint","params":{"subject":"pond","what":"bottom strip","title":"pond"},"ok":true,"result":"You painted pond in the art studio. It is water over the bottom of the picture, a bank behind it, reeds at one edge. 14 shapes in 3 colours, on the canvas."}
+{"at":"2026-12-15T14:54:29.368Z","action":"line","params":{},"ok":true,"result":"You added one line to the picture on the canvas."}
+{"at":"2026-12-15T14:58:21.851Z","action":"tidy","params":{},"ok":true,"result":"You set the brushes in order by the canvas, clean and head up."}
+```
+
+### Summary of the four judgments
+
+| judgment | window 2 | rule | result |
+|---|---|---|---|
+| walking share | 33 / 105 = 31.4 % | under 35 % | PASS |
+| acts per block | 4/6/10/3/4/7/10/4/3/4/4/11/3/3/6/8/4/4/7 | 3 or more | PASS |
+| repeats under 10 min / stand blocks | 0 real repeats; 0 stand-only, 2 quiet blocks not in a row | no repeat; no two stand blocks in a row | PASS |
+| REFUSED / failed acts / studio work | 0 REFUSED, 0 failed; 1 paint, 1 line, 2 tidy in 6 visits | no refused or failed act; studio paint, line, tidy | PASS |
+
+### What is verified and what is not
+
+- Verified: live tick ran the final code (`49565919315`, head `5feabf7`,
+  contains `278dcb1`); window 14:44:00-15:04:00 UTC fully after that start;
+  trace and git-history union match at 105 acts; walk share 31.4 %; all 19
+  blocks 3+ acts; 0 real repeats; 0 REFUSED; 0 failed; studio paint/line/tidy.
+- Verified by checks: `npx tsc --noEmit` 0, `npm test` 164 of 164,
+  `npm run build` OK (in the pushed code tree, run before street40/street42
+  push); rehearsal 6 blocks 29 acts 8 walks 27.6 %, failed 0, refusals 0,
+  standBlocks 0, real repeats 0.
+- Screenshot `docs/shots/house-day-390.png` was retaken at 390 CSS width with
+  `?view=house`: the house, its roof, porch, teal door and pot are in frame.
+  I viewed the new image before pushing it.
+- Not verified: any window after 15:04 UTC; the paint rate over a longer day;
+  the four remaining street/studio/journal screenshots by eye.

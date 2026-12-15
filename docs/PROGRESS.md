@@ -632,3 +632,30 @@ minutes (`src/mind-view.ts`, `src/stream.css`).
 - Open: live walking window (tick still on old code at 03:57), new acts (weed, sweep
   porch, sit porch, think by the water, stack wood, add a line, new page), better
   street/studio/journal/house shots, house plot check by eye.
+
+## Places and the street — piece 12 (2026-12-15)
+
+- Done: the street layout, the studio/journal/paint/write moves, the house on
+  the street row, and the piece 12 mind rules are on `main`.
+- Live proof, window 14:44:00-15:04:00 UTC (fully after tick run `49565919315`
+  on `5feabf7`, contains `278dcb1`; later runs in the window are on `main` after `278dcb1`): 105 acts, 33 walks = 31.4 % (rule under
+  35 %); 19 blocks, acts per block 4/6/10/3/4/7/10/4/3/4/4/11/3/3/6/8/4/4/7
+  (min 3); 0 real repeats under 10 minutes (care pots exempt); 0 stand-only
+  blocks (2 quiet blocks, not in a row); 0 REFUSED lines; 0 failed decisions;
+  6 studio visits with paint 1, line 1, tidy 2.
+- Two live faults closed: no `sky @garden REFUSED`; no `build`/`dig` with
+  `ok:false` picked by the model and no reason (word-less and ungated acts
+  stay out of the model's choice list; build/dig/sow only on `middle`).
+- Also fixed: a waiting worker could overwrite a newer trace with its stale
+  checkout (trace lost 13:50-13:55 in the first window); it now pulls before
+  the claim. The yard local pool no longer picks `write`, which failed as a
+  duplicate line in the first window.
+- Checks: `npx tsc --noEmit` 0, `npm test` 164 of 164, `npm run build` OK.
+  Rehearsal (`/tmp/live6.json`): 6 blocks, 29 acts, 8 walks = 27.6 %, failed 0,
+  refusals 0, standBlocks 0, real repeats 0.
+- Docs: `docs/RESULTS.md` piece 12 section with the four judgments and real
+  log lines; `docs/shots/house-day-390.png` reframed with `?view=house` so the
+  house, roof, porch, door and pot are in frame.
+- Next: read a fresh 20-minute window to see whether 31.4 % holds; check the
+  remaining street, studio and journal shots by eye; check why studio paint is
+  only 1 in 20 minutes against the making goal; then move to the next piece.
