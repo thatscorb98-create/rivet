@@ -1023,3 +1023,21 @@ check(166, 'six new places each have a real spot, a camera view and a drawn land
   if (placeNamed('the notice board') !== 'board') return 'the old notice board is no longer the board'
   return null
 })
+
+check(167, 'the new detail props are real code geometry: benches, lamps, pots, crates, a post, stones, reeds, a sign and a laundry line', () => {
+  const src = readFileSync('src/details.ts', 'utf8')
+  const yard = readFileSync('src/yard.ts', 'utf8')
+  for (const fn of ['function bench(', 'function lampPost(', 'function plantPot(', 'function crate(', 'function fencePost(', 'function steppingStone(', 'function reedClump(', 'function signpost(', 'function laundryLine(']) {
+    if (!src.includes(fn)) return `the detail props are missing ${fn}`
+  }
+  for (const word of ['makeDetails()', 'makeLandmarks()']) {
+    if (!yard.includes(word)) return `the yard does not add ${word}`
+  }
+  if (!src.includes('makeDetails(): THREE.Group')) return 'there is no details group'
+  if (/TODO|placeholder/i.test(src)) return 'a detail prop is still a placeholder'
+  const things = readFileSync('shared/yard.ts', 'utf8')
+  for (const name of ['the greenhouse bench', 'the fireside bench', 'the park lamp post', 'the lake lamp post', 'the laundry line', 'the signpost', 'the wood crates', 'the potted seedlings', 'the stepping stones', 'the new reeds']) {
+    if (!things.includes(name)) return `the yard does not know ${name}`
+  }
+  return null
+})

@@ -20,6 +20,7 @@ import {
 } from './make'
 import { makeProps } from './props'
 import { makeLandmarks } from './landmarks'
+import { makeDetails } from './details'
 import { makeBench, makeJournal, makePlot, makeStreet, makeStudio } from './street'
 import { STATUE_STAGES, statueParts } from '../shared/statue'
 import type { YardChange } from '../shared/changes'
@@ -688,6 +689,9 @@ export function buildYard(): Yard {
   // the six new landmarks: greenhouse, workbench corner, footbridge, park
   // notice board, small jetty and fire pit
   group.add(makeLandmarks())
+  // benches, lamps, pots, crates, a fence post, stepping stones, reeds, a lamp
+  // post, a sign and a laundry line
+  group.add(makeDetails())
 
   // The easel and the writing desk live in the studio and the journaling place
   // now. The yard keeps only the notice board and the seat by the water.

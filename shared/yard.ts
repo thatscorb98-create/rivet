@@ -82,6 +82,18 @@ export const THINGS: YardThing[] = [
   { name: 'the park notice board', kind: 'build', x: -12.4, z: 2.8, note: 'a roofed board with four pinned notices' },
   { name: 'the small jetty', kind: 'build', x: 1.4, z: 9.3, note: 'a plank walk over the pond with a rope and a tied skiff' },
   { name: 'the fire pit', kind: 'build', x: 10.6, z: 5.2, note: 'a ring of stones, crossed logs and a small warm fire' },
+
+  // the small things added around the park and the landmarks
+  { name: 'the greenhouse bench', kind: 'build', x: -10.3, z: -6.1, note: 'three planks and a back, facing the glass house' },
+  { name: 'the fireside bench', kind: 'build', x: 12.25, z: 6.85, note: 'a low bench with the fire in front of it' },
+  { name: 'the park lamp post', kind: 'light', x: -10.9, z: -1.2, note: 'a tall post with a glass lantern and a little cap' },
+  { name: 'the lake lamp post', kind: 'light', x: 7.7, z: 10.55, note: 'a tall post with a glass lantern by the footbridge' },
+  { name: 'the laundry line', kind: 'build', x: -12.8, z: -2.45, note: 'two posts, a rope and four cloths pegged along it' },
+  { name: 'the signpost', kind: 'build', x: -8.4, z: 3.3, note: 'two painted arrow boards, one to the pond and one to the park' },
+  { name: 'the wood crates', kind: 'tool', x: 8.6, z: -3.4, note: 'slatted crates, one with spare boards in it' },
+  { name: 'the potted seedlings', kind: 'plant', x: -11.5, z: -3.3, note: 'clay pots with new shoots in the soil' },
+  { name: 'the stepping stones', kind: 'stone', x: 0.5, z: 6.8, note: 'flat stones laid from the path to the jetty and the bridge' },
+  { name: 'the new reeds', kind: 'plant', x: 5.4, z: 6.95, note: 'tall green reeds with brown seed heads at the pond edge' },
 ]
 
 /** The things he can see from where he stands: near first. */
