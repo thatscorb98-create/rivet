@@ -625,7 +625,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // and when the ripe pot or the dry row is across the yard, the walk to it is
     // the one the yard takes, so the loop of plant, water, pick really closes
     const needWalk = localPool.filter((o) => o.name === 'walk' && /ripe|dry|bare|thirsty|waiting for a seed/.test(String(o.line ?? '')))
-    const pool = worldFirst.length
+    let pool = worldFirst.length
       ? worldFirst
       : needWalk.length
         ? needWalk
@@ -634,6 +634,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           : localPool.length
             ? localPool
             : can
+    // The three-tenths rule on the final pool, walks and still acts together:
+    // when the walk share is over it, a still act in front of him wins, and the
+    // yard stops crossing itself. Four walks in five acts came from the fallback
+    // below this line, which put the walks straight back.
+    const walkedNow = countOfName('walk')
+    if (sofarAll.length >= 2 && walkedNow / Math.max(1, sofarAll.length) >= 0.3) {
+      const notWalk = pool.filter((o) => o.name !== 'walk')
+      if (notWalk.length) pool = notWalk
+    }
     const local = chooseLocal(state, soul, pool)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
     // A block is only a block of pure travel when the yard cannot reach any work
