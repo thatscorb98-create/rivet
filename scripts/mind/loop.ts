@@ -638,8 +638,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // when the walk share is over it, a still act in front of him wins, and the
     // yard stops crossing itself. Four walks in five acts came from the fallback
     // below this line, which put the walks straight back.
-    const walkedNow = countOfName('walk')
-    if (sofarAll.length >= 2 && walkedNow / Math.max(1, sofarAll.length) >= 0.3) {
+    // Counted over his real last acts, not over the block's own plan: the plan is
+    // written act by act and a fresh block starts with none, so the cap never saw
+    // the walks of the block before it. Two walks in the last five acts is enough:
+    // one walk can never follow another, and the still act in front of him wins.
+    const recentActs = history.slice(-5).map((a) => a.action)
+    const walkedNow = recentActs.filter((a) => a === 'walk').length
+    if (walkedNow >= 2 || history[history.length - 1]?.action === 'walk') {
       const notWalk = pool.filter((o) => o.name !== 'walk')
       if (notWalk.length) pool = notWalk
     }
