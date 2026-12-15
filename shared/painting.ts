@@ -1,0 +1,920 @@
+import type { CreatureState } from './types'
+import type { Soul } from './soul'
+import { isActLabel } from './words'
+import { moodOf } from './mood'
+import { worldPlaces, worldObjects, placeLabelOf } from './places'
+import {
+  SUBJECT_KEYS,
+  SUBJECT_WORDS,
+  isCoreSubject,
+  isPaintLook,
+  lookForSubject,
+  type PaintLook,
+} from './subjects'
+import type { Made } from './zoo'
+
+/**
+ * What he paints, and where the subject came from.
+ *
+ * Corbin's words: "also his art should be up to him not just what he can see on
+ * the map have him draw what he's thinking about or what he likes". The place
+ * list is one source among several, and never the default. Before a painting the
+ * easel reads his own inner shelves, in his own words:
+ *
+ *   thought  his current thought and his last few thoughts (thoughtLog)
+ *   wonder   what he wondered about (the wonders shelf)
+ *   like     what he liked, and why (the LIKE shelf)
+ *   learned  what he found out and tried, and how it felt (the LEARNED shelf)
+ *   want     his wishes, and what he asked for (the WANT shelf)
+ *   person   things Corbin said to him that stuck
+ *   art      earlier paintings he judged well (and ones to leave alone)
+ *   yard     the map: the last resort, not the first choice
+ *
+ * Nothing here is random or invented. Every candidate is a real line from the
+ * state or the soul, cut to a short subject in his words. A thing that is not
+ * in the yard state is marked `imagined: true`, and the crayon draws it as he
+ * imagines it. The last three paintings rule is here: if the last three came
+ * from the same shelf, that shelf is blocked, and a subject already painted in
+ * the last three is left alone.
+ */
+
+export type PaintShelf = 'thought' | 'wonder' | 'like' | 'learned' | 'want' | 'person' | 'art' | 'yard' | 'own'
+
+export type PaintSource = {
+  shelf: PaintShelf
+  /** the real shelf line, thought, wish or words he used */
+  words: string
+  /** why he chose it, in his own words or the shelf's own reason */
+  why: string
+  /** true when the thing is not in the yard state; drawn as he imagines it */
+  imagined: boolean
+  /** the subject as it will be named on the painting, from his own words */
+  subject: string
+  /** the shape family the crayon draws it as */
+  look: PaintLook
+  at?: string
+  mood?: string
+  feeling?: string
+}
+
+export type SubjectChoice = PaintSource & {
+  mood: string
+  moodLine: string
+  feeling: string
+  felt: Record<string, number>
+}
+
+export const PAINT_SHELVES: PaintShelf[] = ['thought', 'wonder', 'like', 'learned', 'want', 'person', 'art', 'yard', 'own']
+
+const SHELF_ORDER: PaintShelf[] = ['thought', 'wonder', 'like', 'learned', 'want', 'person', 'art', 'yard']
+
+const SHELF_BASE: Record<PaintShelf, number> = {
+  thought: 95,
+  wonder: 90,
+  like: 84,
+  learned: 80,
+  want: 76,
+  person: 72,
+  art: 62,
+  yard: 12,
+  own: 0,
+}
+
+type Raw = {
+  shelf: PaintShelf
+  subject: string
+  words: string
+  why: string
+  at?: string
+  look?: PaintLook
+  imagined?: boolean
+  rank?: number
+}
+
+const cleanLine = (raw: unknown): string =>
+  typeof raw === 'string' ? raw.replace(/\s+/g, ' ').replace(/^["'“”]+|["'“”]+$/g, '').trim() : ''
+
+const flatWords = (raw: string): string =>
+  cleanLine(raw)
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+const stripArticle = (raw: string): string => raw.replace(/^(?:a|an|the)\s+/i, '').trim()
+
+const singular = (word: string): string => (word.length > 3 && /[^s]s$/.test(word) && !/ss$/.test(word) ? word.slice(0, -1) : word)
+
+const wordTokens = (raw: string): string[] =>
+  stripArticle(flatWords(raw))
+    .split(' ')
+    .filter(Boolean)
+    .map((w, i, all) => (i === all.length - 1 ? singular(w) : w))
+
+const sameWords = (a: string, b: string): boolean => {
+  const x = wordTokens(a).join(' ')
+  const y = wordTokens(b).join(' ')
+  return Boolean(x && y && x === y)
+}
+
+const GENERIC = new Set([
+  'a',
+  'an',
+  'the',
+  'it',
+  'that',
+  'this',
+  'thing',
+  'things',
+  'something',
+  'anything',
+  'nothing',
+  'stuff',
+  'lot',
+  'lots',
+  'bit',
+  'picture',
+  'pictures',
+  'painting',
+  'paintings',
+  'image',
+  'images',
+  'drawing',
+  'drawings',
+  'photo',
+  'canvas',
+  'row',
+  'pile',
+  'stack',
+  'act',
+  'action',
+  'step',
+  'job',
+  'task',
+  'move',
+  'lap',
+  'turn',
+  'time',
+  'way',
+  'part',
+  'one',
+  'kind',
+  'sort',
+  'look',
+  'space',
+  'place',
+  'here',
+  'there',
+  'something from',
+])
+
+const isGenericSubject = (raw: string): boolean => {
+  const words = stripArticle(flatWords(raw)).split(' ').filter(Boolean)
+  if (!words.length) return true
+  if (words.every((w) => GENERIC.has(w))) return true
+  if (GENERIC.has(words[0]) && words.length <= 2) return true
+  return false
+}
+
+/**
+ * A short subject in his words: four words at most, no trailing link word, and
+ * no made-up head. It only cuts, never adds.
+ */
+export function tidySubject(raw: unknown, maxWords = 4): string {
+  let line = cleanLine(raw).toLowerCase()
+  if (!line) return ''
+  line = line.replace(/[.!?,;:]+$/g, '')
+  line = line.split(/[,.;:!?·|]/)[0]
+  // a clause after a verb or a joining word is not the thing itself
+  line = line.split(
+    /\s+(?:in|into|on|at|with|for|from|to|until|by|and|but|that|which|where|while|when|because|out|under|over|behind|beside|across|past|through|before|after|again|around|round)\b\s+.*$/i,
+  )[0]
+  // a thing followed by what it is or does ("the seed is small") is only the thing
+  line = line.split(
+    /\s+(?:is|are|was|were|be|been|being|has|have|had|will|would|can|could|should|may|might|must|do|does|did|looks?|seems?|feels?|sits?|stands?|grows?|growing|lying|sitting|standing)\b\s+.*$/i,
+  )[0]
+  line = line
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''))
+    .filter(Boolean)
+    .join(' ')
+  // "to a new place", "in the pot": a place phrase is not a thing to paint
+  if (/^(?:to|in|into|on|at|from|with|for|by|over|under|near|beside|behind|across|through|around|about|of)\b/i.test(line)) return ''
+  const filler = new Set([
+    'a',
+    'an',
+    'the',
+    'my',
+    'of',
+    'in',
+    'on',
+    'at',
+    'to',
+    'with',
+    'for',
+    'and',
+    'or',
+    'but',
+    'from',
+    'into',
+    'by',
+    'that',
+    'this',
+    'is',
+    'was',
+    'are',
+    'were',
+    'it',
+    'its',
+  ])
+  let words = line.split(' ').filter(Boolean)
+  if (maxWords > 0) words = words.slice(0, maxWords)
+  while (words.length > 1 && filler.has(words[words.length - 1])) words.pop()
+  // trailing time and manner words are not part of the thing
+  const tail = new Set(['today', 'tonight', 'tomorrow', 'yesterday', 'now', 'next', 'then', 'again', 'too', 'only', 'still', 'just', 'very', 'quite', 'really', 'some', 'any', 'more', 'most', 'here', 'there', 'soon', 'later', 'once', 'twice'])
+  while (words.length > 1 && tail.has(words[words.length - 1])) words.pop()
+  let out = words.join(' ').trim()
+  if (!out) return ''
+  if (isGenericSubject(out)) return ''
+  // a head word like "place", "time" or "thing" is not a thing to paint
+  const bareHead = stripArticle(out).split(' ').filter(Boolean)
+  const head = bareHead[bareHead.length - 1] ?? ''
+  if (['place', 'time', 'way', 'part', 'thing', 'things', 'lot', 'bit', 'row', 'pile', 'stack', 'lap', 'turn', 'moment', 'day', 'morning', 'evening', 'night'].includes(head)) return ''
+  // a phrase that starts with a bare noun is kept as it is; the record is his words
+  const bare = stripArticle(out)
+  if (!bare || bare.length < 2) return ''
+  if (!/^(a|an|the)\s+/i.test(out) && /^(wondered|paint|drew|looked|look|saw|see|watched|made|built)\b/i.test(out)) return ''
+  return out
+}
+
+function worldLabels(state: CreatureState): string[] {
+  const labels = new Set<string>()
+  for (const p of worldPlaces(state)) if (p.label) labels.add(p.label)
+  for (const o of worldObjects(state)) if (o) labels.add(o)
+  // things he really built are in the yard too
+  for (const w of state.wishes ?? []) {
+    const live = w as unknown as { text?: unknown; build?: unknown; status?: unknown; done?: unknown }
+    if (typeof live.build === 'string' && live.build && (live.status === 'built' || live.done === true)) {
+      const text = cleanLine(live.text)
+      if (text) labels.add(/^(a|an|the)\s+/i.test(text) ? text : `the ${text}`)
+    }
+  }
+  return [...labels]
+}
+
+function findWorldThing(text: string, state: CreatureState): string {
+  const hay = ` ${flatWords(text)} `
+  if (hay.trim().length < 2) return ''
+  let best = ''
+  for (const label of worldLabels(state)) {
+    const bare = flatWords(stripArticle(label))
+    if (bare.length < 3) continue
+    if (hay.includes(` ${bare} `) && bare.length > flatWords(stripArticle(best)).length) best = label
+    // a plural on either side is the same thing: "pots" and "the clay pot"
+    const single = bare
+      .split(' ')
+      .map(singular)
+      .join(' ')
+    if (single.length >= 3 && hay.includes(` ${single} `) && single.length > flatWords(stripArticle(best)).length) best = label
+  }
+  return best
+}
+
+/**
+ * True when the thing is in the world state: a place, an object, the weather,
+ * or a thing he really built. Anything else is imagined and is drawn as he
+ * imagines it.
+ */
+export function subjectInWorld(state: CreatureState, subject: string): boolean {
+  const bare = wordTokens(subject).join(' ')
+  if (!bare || bare.length < 2) return false
+  const labels = worldLabels(state)
+  const stops = new Set(['the', 'a', 'an', 'of', 'at', 'in', 'on', 'by', 'with', 'and', 'to', 'from', 'near', 'under', 'over'])
+  const content = (raw: string): string[] =>
+    flatWords(raw)
+      .split(' ')
+      .filter((w) => w && !stops.has(w))
+      .map(singular)
+      .filter(Boolean)
+  const b = content(subject)
+  for (const label of labels) {
+    const l = content(label)
+    if (!b.length || !l.length) continue
+    // the exact thing, or a shorter true prefix of its real name ("the reeds"
+    // for "the reeds at the pond"); "a proper stone bench" is not "the old bench"
+    if (b.join(' ') === l.join(' ')) return true
+    if (b.length < l.length && b.every((w, i) => w === l[i])) return true
+  }
+  // the sky is over the yard whenever the weather is recorded
+  if (bare === 'sky' && state.world?.weather) return true
+  // weather is part of the real world state
+  if (bare === 'rain' && (state.world?.weather === 'rain' || state.world?.weather === 'storm')) return true
+  if (bare === 'cloud' && ['cloud', 'storm', 'rain'].includes(String(state.world?.weather ?? ''))) return true
+  if (bare === 'mist' && state.world?.weather === 'mist') return true
+  // the garden rows are real things in his world too
+  for (const bed of state.world?.garden ?? []) {
+    const name = bareOf(bed.name ?? '')
+    const seed = bareOf(bed.seed ?? '')
+    if (name && (bare === name || name.endsWith(` ${bare}`) || bare.endsWith(` ${name}`))) return true
+    if (seed && (bare === seed || seed.endsWith(` ${bare}`) || bare.endsWith(` ${seed}`))) return true
+  }
+  return false
+}
+
+const bareOf = (raw: string): string => wordTokens(raw).join(' ')
+
+function extractThing(raw: string, state: CreatureState, opts: { preferWorld?: boolean; verbs?: boolean } = {}): string {
+  const text = cleanLine(raw)
+  if (!text) return ''
+  if (opts.preferWorld !== false) {
+    const world = findWorldThing(text, state)
+    if (world) return tidySubject(world, 5)
+  }
+  if (opts.verbs !== false) {
+    const patterns: RegExp[] = [
+      /\b(?:wondered|wonders?|wondering)\s+about\s+([^:.!?]+)/i,
+      /\b(?:paint(?:ed|ing)?|draw(?:ing|n)?|imagin(?:e|ed|ing))\s+(?:me\s+|us\s+|a\s+)?([^,.;!?]+)/i,
+      /\b(?:make|made|making|build|built|building|carve|carved)\s+([^,.;!?]+)/i,
+      /\b(?:looked at|look at|watching|watched|see|saw|think about|thinking about|thought about|dream(?:ed|ing)? (?:of|about)|remember(?:ed|ing)?)\s+([^,.;!?]+)/i,
+      /\b(?:gathered|laid|watered|swept|checked|pressed|picked|planted|carried|turned|moved)\s+([^,.;!?]+)/i,
+    ]
+    for (const re of patterns) {
+      const m = text.match(re)
+      if (!m) continue
+      // "paint a picture" is not a subject, and "paint me a cat" keeps "a cat"
+      const rawThing = cleanLine(m[1]).replace(/^(?:picture|painting|drawing|image|something|anything)\b.*$/i, '')
+      const thing = tidySubject(rawThing)
+      if (thing && !isGenericSubject(thing)) return thing
+    }
+  }
+  if (opts.preferWorld === false) {
+    const world = findWorldThing(text, state)
+    if (world) return tidySubject(world, 5)
+  }
+  // a plain article phrase near the front: "the dark blue pot", "a proper stone bench"
+  const m = text.match(/\b((?:a|an|the)\s+[a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,3})/i)
+  if (m) {
+    const thing = tidySubject(m[1])
+    if (thing && !isGenericSubject(thing)) return thing
+  }
+  return ''
+}
+
+function subjectFromAsk(text: string, state: CreatureState): string {
+  const raw = cleanLine(text)
+  if (!raw) return ''
+  // a quoted line from the person's words is the part that stuck
+  const quoted = raw.match(/"([^"]{2,180})"/)
+  const line = quoted ? cleanLine(quoted[1]) : raw
+  return extractThing(line, state, { preferWorld: true, verbs: true })
+}
+
+function makeRaw(state: CreatureState, shelf: PaintShelf, subjectRaw: string, wordsRaw: string, whyRaw: string, extra: Partial<Raw> = {}): Raw | null {
+  const subject = tidySubject(subjectRaw, 5)
+  if (!subject || isGenericSubject(subject)) return null
+  const words = cleanLine(wordsRaw) || subject
+  const look = extra.look && isPaintLook(extra.look) ? extra.look : isCoreSubject(subject) ? subject : lookForSubject(subject)
+  const imagined = extra.imagined ?? !subjectInWorld(state, subject)
+  return {
+    shelf,
+    subject,
+    words,
+    why: cleanLine(whyRaw) || words,
+    at: extra.at,
+    look,
+    imagined,
+    rank: extra.rank ?? 0,
+  }
+}
+
+function candidatesFromThought(state: CreatureState): Raw[] {
+  const out: Raw[] = []
+  const lines: { at?: string; text: string }[] = []
+  const current = cleanLine(state.thought)
+  if (current && !isActLabel(current)) lines.push({ at: state.thoughtAt ?? undefined, text: current })
+  const log = [...(state.thoughtLog ?? [])].reverse().slice(0, 12)
+  for (const t of log) {
+    if (t.from === 'person') continue
+    const text = cleanLine(t.text)
+    if (!text || isActLabel(text)) continue
+    lines.push({ at: t.at, text })
+  }
+  const seen = new Set<string>()
+  lines.slice(0, 9).forEach((t, i) => {
+    const subject = extractThing(t.text, state, { preferWorld: true, verbs: true })
+    if (!subject || seen.has(flatWords(subject))) return
+    seen.add(flatWords(subject))
+    const raw = makeRaw(state, 'thought', subject, t.text, 'it was on my mind', { at: t.at, rank: 30 - i })
+    if (raw) out.push(raw)
+  })
+  return out
+}
+
+function candidatesFromWonder(state: CreatureState): Raw[] {
+  const out: Raw[] = []
+  const list = [...((state as unknown as { wonders?: { text?: string; what?: string; at?: string; place?: string }[] }).wonders ?? [])].reverse()
+  const seen = new Set<string>()
+  list.slice(0, 12).forEach((w, i) => {
+    const what = cleanLine(w.what)
+    const text = cleanLine(w.text)
+    const subject = what ? tidySubject(what) : extractThing(text, state, { preferWorld: true, verbs: true })
+    if (!subject || seen.has(flatWords(subject))) return
+    seen.add(flatWords(subject))
+    const words = text || what
+    const raw = makeRaw(state, 'wonder', subject, words, 'I wondered about it and do not have the answer', {
+      at: w.at,
+      rank: 28 - i,
+    })
+    if (raw) out.push(raw)
+  })
+  return out
+}
+
+function candidatesFromLike(soul: Soul, state: CreatureState): Raw[] {
+  const out: Raw[] = []
+  const likes = soul.memory?.likes ?? []
+  const seen = new Set<string>()
+  ;[...likes].reverse().slice(0, 10).forEach((like, i) => {
+    const act = cleanLine(like.act)
+    const words = cleanLine(like.words)
+    const subject =
+      extractThing(act, state, { preferWorld: false, verbs: true }) ||
+      extractThing(words, state, { preferWorld: false, verbs: true })
+    if (!subject || seen.has(flatWords(subject))) return
+    seen.add(flatWords(subject))
+    const shelfWords = words ? `${act} · ${words}` : act
+    const why = words || act
+    const raw = makeRaw(state, 'like', subject, shelfWords, why, { at: like.at, rank: 24 - i })
+    if (raw) out.push(raw)
+  })
+  return out
+}
+
+function candidatesFromLearned(soul: Soul, state: CreatureState): Raw[] {
+  const out: Raw[] = []
+  const seen = new Set<string>()
+  const discoveries = [...(state.discoveries ?? [])].reverse().slice(0, 8)
+  discoveries.forEach((d, i) => {
+    const subject = extractThing(d.text, state, { preferWorld: false, verbs: true }) || findWorldThing(d.text, state)
+    if (!subject || seen.has(flatWords(subject))) return
+    seen.add(flatWords(subject))
+    const raw = makeRaw(state, 'learned', subject, d.text, `I looked at it closely in ${placeLabelOf(state, d.place)}`, {
+      at: d.at,
+      rank: 20 - i,
+    })
+    if (raw) out.push(raw)
+  })
+  const tries = [...(state.tries ?? [])].reverse().slice(0, 6)
+  tries.forEach((t, i) => {
+    const text = cleanLine(t.said) || cleanLine(t.what)
+    const subject = extractThing(text, state, { preferWorld: false, verbs: true }) || findWorldThing(text, state)
+    if (!subject || seen.has(flatWords(subject))) return
+    seen.add(flatWords(subject))
+    const raw = makeRaw(state, 'learned', subject, text, t.said ? t.said : `I tried it at ${placeLabelOf(state, t.place)}`, {
+      at: t.at,
+      rank: 16 - i,
+    })
+    if (raw) out.push(raw)
+  })
+  const log = (soul.memory?.log ?? []).slice(-8).reverse()
+  log.forEach((m, i) => {
+    const text = cleanLine(m.did)
+    const subject = extractThing(text, state, { preferWorld: false, verbs: true }) || findWorldThing(text, state)
+    if (!subject || seen.has(flatWords(subject))) return
+    seen.add(flatWords(subject))
+    const why = m.liked === false ? 'I tried it and did not like it' : m.liked === true ? 'I tried it and liked it' : 'I tried it and this is what happened'
+    const raw = makeRaw(state, 'learned', subject, text, why, { at: m.at, rank: 12 - i })
+    if (raw) out.push(raw)
+  })
+  return out
+}
+
+function candidatesFromWant(state: CreatureState): Raw[] {
+  const out: Raw[] = []
+  const seen = new Set<string>()
+  const wishes = [...(state.wishes ?? [])].reverse().slice(0, 10)
+  wishes.forEach((wish, i) => {
+    const full = wish as unknown as { text?: string; why?: string; at?: string; done?: boolean; status?: string }
+    const text = cleanLine(full.text)
+    if (!text) return
+    const subject = extractThing(text, state, { preferWorld: true, verbs: true })
+    if (!subject || seen.has(flatWords(subject))) return
+    seen.add(flatWords(subject))
+    const raw = makeRaw(state, 'want', subject, text, full.why ? cleanLine(full.why) : 'I wished for it', {
+      at: full.at,
+      rank: 14 - i,
+    })
+    if (raw) out.push(raw)
+  })
+  const ask = (state as unknown as { ask?: { at?: string; text?: string } | null }).ask
+  if (ask?.text) {
+    const text = cleanLine(ask.text)
+    const subject = extractThing(text, state, { preferWorld: true, verbs: true })
+    if (subject && !seen.has(flatWords(subject))) {
+      seen.add(flatWords(subject))
+      const raw = makeRaw(state, 'want', subject, text, 'I asked him about it', { at: ask.at, rank: 10 })
+      if (raw) out.push(raw)
+    }
+  }
+  return out
+}
+
+function candidatesFromPerson(state: CreatureState): Raw[] {
+  const out: Raw[] = []
+  const seen = new Set<string>()
+  const lines: { at?: string; text: string }[] = []
+  const heard = [...(state.heard ?? [])].reverse().slice(0, 6)
+  for (const h of heard) {
+    const text = cleanLine(h)
+    if (text) lines.push({ text })
+  }
+  const requests = [...(state.requests ?? [])].reverse().slice(0, 8)
+  for (const r of requests) {
+    if (r && typeof r.at === 'string' && typeof r.text === 'string' && cleanLine(r.text)) lines.push({ at: r.at, text: r.text })
+  }
+  const log = [...(state.thoughtLog ?? [])].reverse().filter((t) => t.from === 'person').slice(0, 6)
+  for (const t of log) lines.push({ at: t.at, text: t.text })
+  const chat = [...((state as unknown as { chat?: { at?: string; from?: string; text?: string }[] }).chat ?? [])]
+    .reverse()
+    .filter((c) => c.from === 'person')
+    .slice(0, 6)
+  for (const c of chat) if (c.text) lines.push({ at: c.at, text: c.text })
+
+  lines.slice(0, 14).forEach((line, i) => {
+    const subject = subjectFromAsk(line.text, state)
+    if (!subject || seen.has(flatWords(subject))) return
+    seen.add(flatWords(subject))
+    // keep the person's own words, without the wrapper around a quoted line
+    const quoted = cleanLine(line.text).match(/"([^"]{2,180})"/)
+    const words = quoted ? cleanLine(quoted[1]) : cleanLine(line.text)
+    const raw = makeRaw(state, 'person', subject, words, 'Corbin said it to me', { at: line.at, rank: 20 - i })
+    if (raw) out.push(raw)
+  })
+  return out
+}
+
+function candidatesFromArt(soul: Soul, state: CreatureState, avoid: Set<string>): Raw[] {
+  const out: Raw[] = []
+  const made = ((state as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')
+  const notes = soul.art?.notes ?? []
+  const byId = new Map(made.map((m) => [m.id, m]))
+  const seen = new Set<string>()
+  ;[...notes].reverse().slice(0, 6).forEach((note, i) => {
+    if (note.verdict === 'failed' || note.verdict === 'mixed') {
+      const item = byId.get(note.id)
+      const subj = note.subject || item?.source?.subject || item?.subject || ''
+      if (subj) avoid.add(flatWords(subj))
+      return
+    }
+    if (note.verdict !== 'good') return
+    const item = byId.get(note.id)
+    const subj =
+      item?.source?.subject ||
+      (isCoreSubject(note.subject) ? SUBJECT_WORDS[note.subject as keyof typeof SUBJECT_WORDS] : note.subject) ||
+      item?.subject ||
+      ''
+    if (!subj || seen.has(flatWords(subj))) return
+    seen.add(flatWords(subj))
+    const raw = makeRaw(state, 'art', subj, item?.title || subj, `I judged this picture good: ${note.works}`.slice(0, 180), {
+      at: note.at,
+      look: item?.source?.look ?? item?.subjectKey,
+      rank: 12 - i,
+    })
+    if (raw) out.push(raw)
+  })
+  return out
+}
+
+function candidatesFromYard(state: CreatureState): Raw[] {
+  const out: Raw[] = []
+  const labels = worldLabels(state)
+  const seen = new Set<string>()
+  // current place first, then the objects and places in the state's own order
+  const here = placeLabelOf(state, state.place)
+  const ordered = [here, ...worldObjects(state), ...worldPlaces(state).map((p) => p.label), ...labels].filter(Boolean)
+  ordered.forEach((label, i) => {
+    const subject = tidySubject(label, 5)
+    if (!subject || seen.has(flatWords(subject))) return
+    // a room or a place on the map is not a subject he can draw: the yard shelf
+    // only offers real things (a pond, a bench, a tree, a pot), never "the art studio"
+    const look = lookForSubject(subject)
+    if (!isCoreSubject(look)) return
+    seen.add(flatWords(look))
+    const raw = makeRaw(state, 'yard', look, label, `it is in my yard, near ${here}`, {
+      look,
+      imagined: false,
+      rank: 4 - Math.min(4, Math.floor(i / 4)),
+    })
+    if (raw) out.push(raw)
+  })
+  return out
+}
+
+/** All real subject candidates, newest/strongest first in each shelf. */
+function collectCandidates(state: CreatureState, soul: Soul, avoid: Set<string>): Raw[] {
+  const all = [
+    ...candidatesFromThought(state),
+    ...candidatesFromWonder(state),
+    ...candidatesFromLike(soul, state),
+    ...candidatesFromLearned(soul, state),
+    ...candidatesFromWant(state),
+    ...candidatesFromPerson(state),
+    ...candidatesFromArt(soul, state, avoid),
+    ...candidatesFromYard(state),
+  ]
+  // one candidate per shelf + subject; the newest in a shelf wins
+  const seen = new Set<string>()
+  return all.filter((c) => {
+    const key = `${c.shelf}:${flatWords(c.subject)}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+type PaintingInfo = {
+  shelf: PaintShelf | 'unknown'
+  subject: string
+  look?: string
+}
+
+function priorPaintings(state: CreatureState): PaintingInfo[] {
+  const made = ((state as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')
+  return made.map((m) => {
+    const source = m.source
+    const shelf: PaintShelf | 'unknown' = source?.shelf && PAINT_SHELVES.includes(source.shelf) ? source.shelf : 'unknown'
+    return {
+      shelf,
+      subject: cleanLine(source?.subject || m.subject || m.title),
+      look: source?.look || m.subjectKey || (isCoreSubject(m.subject ?? '') ? m.subject : undefined),
+    }
+  })
+}
+
+function strongestFeeling(feel: Record<string, number>): string {
+  const order = ['wonder', 'joy', 'calm', 'energy', 'fullness']
+  let best = ''
+  let high = -Infinity
+  for (const k of order) {
+    const v = Number(feel[k])
+    if (Number.isFinite(v) && v > high) {
+      high = v
+      best = k
+    }
+  }
+  return best
+}
+
+function toChoice(raw: Raw, state: CreatureState, mood: string, moodLine: string, feeling: string): SubjectChoice {
+  const felt = (state.feelings ?? {}) as Record<string, number>
+  const look: PaintLook = raw.look && isPaintLook(raw.look) ? raw.look : isCoreSubject(raw.subject) ? raw.subject : lookForSubject(raw.subject)
+  return {
+    shelf: raw.shelf,
+    words: raw.words,
+    why: raw.why,
+    imagined: raw.imagined ?? !subjectInWorld(state, raw.subject),
+    subject: raw.subject,
+    look,
+    at: raw.at,
+    mood,
+    moodLine,
+    feeling,
+    felt: { ...felt },
+  }
+}
+
+/**
+ * Choose the subject for the next painting from his inner life, deterministically.
+ *
+ * A subject from a shelf whose last three paintings all came from that same
+ * shelf is refused. A subject painted in the last three is refused too. The
+ * map is the last resort. Mood and the five plain feelings steer which shelf is
+ * strongest now, and nothing is random: the same state gives the same subject.
+ */
+export function chooseSubject(state: CreatureState, soul: Soul, now: Date = new Date()): SubjectChoice {
+  const mood = moodOf(state, now)
+  const felt = (state.feelings ?? {}) as Record<string, number>
+  const feeling = strongestFeeling(felt)
+  const avoid = new Set<string>()
+  const prior = priorPaintings(state)
+  const last3 = prior.slice(-3)
+  const last = prior[prior.length - 1]
+  const blockedShelf =
+    last3.length >= 3 && last3[0].shelf !== 'unknown' && last3.every((p) => p.shelf === last3[0].shelf) ? last3[0].shelf : null
+  const recentSubjects = new Set(last3.map((p) => flatWords(p.subject)).filter(Boolean))
+  const recentLooks = new Set(last3.map((p) => p.look).filter(Boolean) as string[])
+  const candidates = collectCandidates(state, soul, avoid)
+  // failed or mixed paintings: leave those subjects alone when something else exists
+  const avoidWords = new Set<string>([...avoid])
+  for (const note of [...(soul.art?.notes ?? [])].slice(-4)) {
+    if (note.verdict === 'failed' || note.verdict === 'mixed') {
+      if (note.subject) avoidWords.add(flatWords(note.subject))
+      const item = ((state as unknown as { made?: Made[] }).made ?? []).find((m) => m.id === note.id)
+      if (item?.source?.subject) avoidWords.add(flatWords(item.source.subject))
+    }
+  }
+
+  const tangible = (c: Raw): boolean => {
+    const subj = flatWords(c.subject)
+    const look = c.look ?? ''
+    if (!subj) return false
+    if (blockedShelf && c.shelf === blockedShelf) return false
+    if (recentSubjects.has(subj)) return false
+    if (avoidWords.has(subj) && c.shelf !== 'art') return false
+    // do not let a failed/mixed subject come straight back through the same look
+    if (look && recentLooks.has(look) && last3.length >= 3 && last3.every((p) => p.look === look)) return false
+    return true
+  }
+
+  const pool = candidates.filter(tangible)
+  const fallbackPool = candidates.filter((c) => {
+    const subj = flatWords(c.subject)
+    if (!subj) return false
+    if (blockedShelf && c.shelf === blockedShelf) return false
+    if (recentSubjects.has(subj)) return false
+    return true
+  })
+
+  const rotation = prior.length % SHELF_ORDER.length
+  const scoreOf = (c: Raw): number => {
+    let score = (SHELF_BASE[c.shelf] ?? 0) + (c.rank ?? 0)
+    const usedLast3 = last3.some((p) => p.shelf === c.shelf)
+    if (!usedLast3) score += 24
+    if (last && last.shelf === c.shelf) score -= 45
+    const imagined = c.imagined === true
+    if (mood.key === 'curious' || (felt.wonder ?? 0) > 0.7) {
+      if (c.shelf === 'wonder' || c.shelf === 'learned' || c.shelf === 'thought') score += 8
+      if (imagined) score += 4
+    }
+    if (mood.key === 'tired' || (felt.energy ?? 1) < 0.35) {
+      if (c.shelf === 'like' || c.shelf === 'learned') score += 8
+    }
+    if (mood.key === 'glad' || (felt.joy ?? 0) > 0.7) {
+      if (c.shelf === 'thought' || c.shelf === 'like' || c.shelf === 'want') score += 6
+      if (imagined) score += 3
+    }
+    if (mood.key === 'low') {
+      if (c.shelf === 'like' || c.shelf === 'learned') score += 8
+    }
+    if (mood.key === 'restless') {
+      if (c.shelf === 'learned' || c.shelf === 'want') score += 5
+    }
+    const pos = (SHELF_ORDER.indexOf(c.shelf) - rotation + SHELF_ORDER.length) % SHELF_ORDER.length
+    score += (SHELF_ORDER.length - pos) * 0.05
+    return score
+  }
+
+  const pickFrom = (list: Raw[]): Raw | null => {
+    if (!list.length) return null
+    let best = list[0]
+    let high = scoreOf(best)
+    for (let i = 1; i < list.length; i++) {
+      const s = scoreOf(list[i])
+      if (s > high) {
+        best = list[i]
+        high = s
+      }
+    }
+    return best
+  }
+
+  let picked = pickFrom(pool) ?? pickFrom(fallbackPool)
+  // still nothing (for example only the yard had anything and it is blocked):
+  // take a real inner shelf line even if it is the same subject, never the blocked shelf
+  if (!picked) {
+    picked =
+      candidates.find((c) => c.shelf !== blockedShelf) ??
+      (candidates.length ? candidates[0] : null)
+  }
+  if (!picked) {
+    // an empty draft still has the world: take a real thing from the yard
+    const here = placeLabelOf(state, state.place)
+    const thing = worldObjects(state).map((o) => tidySubject(o, 5)).find((o) => o && isCoreSubject(lookForSubject(o)))
+    const found = thing ? lookForSubject(thing) : 'pond'
+    const look = isCoreSubject(found) ? found : 'pond'
+    picked = {
+      shelf: 'yard',
+      subject: look,
+      words: thing || 'the pond',
+      why: `it is in my yard, near ${here}`,
+      look,
+      imagined: false,
+    }
+  }
+  return toChoice(picked, state, mood.key, mood.line, feeling)
+}
+
+/** Up to four real candidates from his inside, for the observation prompt. */
+export function subjectHints(state: CreatureState, soul: Soul, now: Date = new Date()): SubjectChoice[] {
+  const avoid = new Set<string>()
+  const candidates = collectCandidates(state, soul, avoid).filter((c) => c.shelf !== 'yard')
+  const seen = new Set<string>()
+  const out: SubjectChoice[] = []
+  const mood = moodOf(state, now)
+  const feeling = strongestFeeling((state.feelings ?? {}) as Record<string, number>)
+  for (const shelf of ['thought', 'wonder', 'like', 'learned', 'want', 'person', 'art'] as PaintShelf[]) {
+    const c = candidates.find((x) => x.shelf === shelf && !seen.has(flatWords(x.subject)))
+    if (!c) continue
+    seen.add(flatWords(c.subject))
+    out.push(toChoice(c, state, mood.key, mood.line, feeling))
+    if (out.length >= 4) break
+  }
+  return out
+}
+
+/** Parse a choice passed in action params; null when it is not a real record. */
+export function readPaintSource(raw: unknown): SubjectChoice | null {
+  if (typeof raw !== 'string' || !raw.trim()) return null
+  try {
+    const value = JSON.parse(raw) as Partial<SubjectChoice>
+    if (!value || typeof value !== 'object') return null
+    if (typeof value.shelf !== 'string' || !PAINT_SHELVES.includes(value.shelf as PaintShelf)) return null
+    if (typeof value.subject !== 'string' || !value.subject.trim()) return null
+    if (typeof value.words !== 'string' || !value.words.trim()) return null
+    if (typeof value.why !== 'string') return null
+    if (typeof value.imagined !== 'boolean') return null
+    const look = typeof value.look === 'string' && isPaintLook(value.look) ? value.look : lookForSubject(value.subject)
+    return {
+      shelf: value.shelf as PaintShelf,
+      subject: tidySubject(value.subject, 5) || value.subject.trim(),
+      words: cleanLine(value.words),
+      why: cleanLine(value.why),
+      imagined: value.imagined,
+      look,
+      at: typeof value.at === 'string' ? value.at : undefined,
+      mood: typeof value.mood === 'string' ? value.mood : '',
+      moodLine: typeof value.moodLine === 'string' ? value.moodLine : '',
+      feeling: typeof value.feeling === 'string' ? value.feeling : '',
+      felt: value.felt && typeof value.felt === 'object' ? (value.felt as Record<string, number>) : {},
+    }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * A source for a subject named directly (a person's command, or a direct call).
+ * It looks for the subject on his real shelves first, so the record stays true;
+ * when it is only a direct instruction, that is recorded as his own choice.
+ */
+export function sourceForSubject(
+  state: CreatureState,
+  soul: Soul,
+  subjectRaw: string,
+  askText = '',
+): PaintSource & { mood: string; moodLine: string; feeling: string; felt: Record<string, number> } {
+  const now = new Date()
+  const mood = moodOf(state, now)
+  const felt = (state.feelings ?? {}) as Record<string, number>
+  const feeling = strongestFeeling(felt)
+  const asked = cleanLine(askText)
+  const subjectKey = cleanLine(subjectRaw).toLowerCase()
+  const subject = isCoreSubject(subjectKey) ? subjectKey : tidySubject(subjectRaw, 5) || cleanLine(subjectRaw)
+  const look: PaintLook = isCoreSubject(subject) ? subject : lookForSubject(subject)
+  const imagined = !subjectInWorld(state, subject)
+
+  if (asked) {
+    return {
+      shelf: 'person',
+      words: asked,
+      why: 'Corbin asked for it',
+      imagined,
+      subject,
+      look,
+      mood: mood.key,
+      moodLine: mood.line,
+      feeling,
+      felt: { ...felt },
+    }
+  }
+
+  // look for matching real source lines in his own shelves
+  const avoid = new Set<string>()
+  const match = collectCandidates(state, soul, avoid).find((c) => {
+    if (c.shelf === 'yard' || c.shelf === 'own') return false
+    return sameWords(c.subject, subject) || c.subject === subjectKey || (isCoreSubject(subject) && c.look === subject)
+  })
+  if (match) return toChoice(match, state, mood.key, mood.line, feeling)
+
+  const shelf: PaintShelf = imagined ? 'own' : 'yard'
+  const where = placeLabelOf(state, state.place)
+  return {
+    shelf,
+    words: subject,
+    why: imagined ? 'I chose it at the easel' : `it is in my yard, near ${where}`,
+    imagined,
+    subject,
+    look,
+    mood: mood.key,
+    moodLine: mood.line,
+    feeling,
+    felt: { ...felt },
+  }
+}
+
+/** A short line for the trace: what shelf and subject he chose. */
+export const paintTraceLine = (source: Pick<PaintSource, 'shelf' | 'subject' | 'imagined'>): string =>
+  `${source.subject} from ${source.shelf}${source.imagined ? ' (imagined)' : ''}`
+
+export { SUBJECT_KEYS }

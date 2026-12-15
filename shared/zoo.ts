@@ -1,4 +1,6 @@
 import type { Drawing } from './types'
+import type { PaintSource } from './painting'
+import type { PaintLook } from './subjects'
 
 /**
  * The contract between his mind and the page.
@@ -25,9 +27,13 @@ export type Made = {
   /** the day he made it, for the full screen view */
   day?: number
   /** what he saw in it when he looked, in his own words */
-  note?: { works: string; weak: string; next: string; verdict?: string }
-  /** what he was looking at when he made it */
+  note?: { works: string; weak: string; next: string; verdict?: string; fixes?: string[] }
+  /** what he painted, in his own words: a thing in the yard or a thing he imagined */
   subject?: string
+  /** the shape family the crayon drew it as (one of SUBJECT_KEYS or an imagined look) */
+  subjectKey?: PaintLook
+  /** where the subject came from, in his own words, and whether it was imagined */
+  source?: PaintSource
   /**
    * The change his own note on the last picture asked for, and the real numbers
    * on either side of it: the colours on the paper, the width of the thing he

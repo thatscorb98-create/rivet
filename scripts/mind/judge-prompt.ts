@@ -39,7 +39,7 @@ export function judgePrompt(soul: Soul, facts: CycleFacts): { system: string; us
     `Acts: ${facts.acts.map((a) => `${a.do} at ${a.at}`).join('; ') || 'none'}.`,
     `He made a ${facts.madeKind}: "${facts.madeTitle}". Subject he painted: ${facts.subject || 'not a painting'}.`,
     facts.art
-      ? `An older painter looked at the picture: works "${facts.art.works}"; weak "${facts.art.weak}"; next "${facts.art.next}"; his verdict ${facts.art.verdict}; his feeling "${facts.art.feeling}".`
+      ? `An older painter looked at the picture: works "${facts.art.works}"; weak "${facts.art.weak}"; wrong things named (${facts.art.fixes.length}): ${facts.art.fixes.join(' | ') || 'none'}; next "${facts.art.next}"; his verdict ${facts.art.verdict}; his feeling "${facts.art.feeling}".`
       : `Nobody looked at a picture this cycle (${facts.artError ?? 'no picture'}).`,
     `What he felt: ${Object.entries(facts.felt).map(([k, v]) => `${k} ${Math.round(v * 100)}`).join(', ')}.`,
     `Hour in his yard: ${facts.hour.toFixed(1)}.`,

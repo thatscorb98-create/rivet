@@ -257,8 +257,26 @@ export type Facts = {
   energy: number
 }
 
-const MADE = (state: CreatureState): { kind?: string; subject?: string; title?: string; at?: string; id?: string; note?: unknown }[] =>
-  ((state as unknown as { made?: unknown[] }).made ?? []) as { kind?: string; subject?: string; title?: string; at?: string; id?: string; note?: unknown }[]
+const MADE = (state: CreatureState): {
+  kind?: string
+  subject?: string
+  subjectKey?: string
+  source?: { subject?: string; shelf?: string; imagined?: boolean }
+  title?: string
+  at?: string
+  id?: string
+  note?: unknown
+}[] =>
+  ((state as unknown as { made?: unknown[] }).made ?? []) as {
+    kind?: string
+    subject?: string
+    subjectKey?: string
+    source?: { subject?: string; shelf?: string; imagined?: boolean }
+    title?: string
+    at?: string
+    id?: string
+    note?: unknown
+  }[]
 
 export function factsOf({ state }: WorldView): Facts {
   const made = MADE(state)
@@ -275,7 +293,7 @@ export function factsOf({ state }: WorldView): Facts {
     place: place.key,
     paintedSubjects: paintings
       .slice(-3)
-      .map((m) => (m.subject ?? m.title ?? '').toLowerCase())
+      .map((m) => (m.source?.subject ?? m.subjectKey ?? m.subject ?? m.title ?? '').toLowerCase())
       .filter(Boolean),
     recent,
     boardAt: board?.at ?? null,

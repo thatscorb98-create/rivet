@@ -1,7 +1,7 @@
 import type { CreatureState } from '../../shared/types'
 import { realWords, wholeTitle } from '../../shared/words'
 import { POT_NAME, wishesOf } from '../../shared/mind'
-import { SUBJECT_KEYS, subjectTitle, titleFits, uniqueTitle, type SubjectKey } from '../../shared/subjects'
+import { SUBJECT_KEYS, subjectTitle, titleFits, titleFitsPaint, isCoreSubject, uniqueTitle, type SubjectKey } from '../../shared/subjects'
 import { readingOf } from '../../shared/reads'
 import type { Made } from '../../shared/zoo'
 
@@ -98,22 +98,42 @@ export function tidyGallery(state: CreatureState): string[] {
   const seen: string[] = []
   for (let i = 0; i < made.length; i++) {
     const item = made[i]
-    const words = (item.subject ?? '').toLowerCase()
-    const loose = SUBJECT_KEYS.map((k) => ({ k, at: words.indexOf(k) })).filter((e) => e.at >= 0)
-    const named = loose.sort((a, b) => a.at - b.at)[0]?.k as SubjectKey | undefined
-    const key = named ?? (item.drawing ? readingOf(item.drawing).key : null)
     const title = String(item.title ?? '')
-    const fits = key ? titleFits(title, key) : true
     const used = seen.some((t) => t.toLowerCase() === title.toLowerCase())
-    if (key && (!fits || used)) {
-      const at = Date.parse(item.at ?? '')
-      const when = {
-        hour: Number.isFinite(at) ? new Date(at).getHours() : Number(state.hour ?? 12),
-        day: item.day ?? state.day,
-        count: i,
+    let fits = true
+    let key: SubjectKey | null = null
+    if (item.source) {
+      // a new painting keeps the subject it really chose, real or imagined
+      const subjectText = item.source.subject || item.subject || title
+      const look = item.subjectKey || (isCoreSubject(subjectText) ? subjectText : undefined)
+      fits = titleFitsPaint(title, subjectText, look, item.source.imagined)
+      key = look && isCoreSubject(look) ? look : null
+      if (!fits || used) {
+        const at = Date.parse(item.at ?? '')
+        const when = {
+          hour: Number.isFinite(at) ? new Date(at).getHours() : Number(state.hour ?? 12),
+          day: item.day ?? state.day,
+          count: i,
+        }
+        item.title = uniqueTitle(fits ? title : subjectTitle(subjectText || 'a picture', when), seen, when)
+        if (item.title !== title) changed.push(`"${title}" is now "${item.title}"`)
       }
-      item.title = uniqueTitle(fits ? title : subjectTitle(key, when), seen, when)
-      changed.push(`"${title}" is now "${item.title}"`)
+    } else {
+      const words = (item.subject ?? '').toLowerCase()
+      const loose = SUBJECT_KEYS.map((k) => ({ k, at: words.indexOf(k) })).filter((e) => e.at >= 0)
+      const named = loose.sort((a, b) => a.at - b.at)[0]?.k as SubjectKey | undefined
+      key = named ?? (item.drawing ? readingOf(item.drawing).key : null)
+      fits = key ? titleFits(title, key) : true
+      if (key && (!fits || used)) {
+        const at = Date.parse(item.at ?? '')
+        const when = {
+          hour: Number.isFinite(at) ? new Date(at).getHours() : Number(state.hour ?? 12),
+          day: item.day ?? state.day,
+          count: i,
+        }
+        item.title = uniqueTitle(fits ? title : subjectTitle(key, when), seen, when)
+        changed.push(`"${title}" is now "${item.title}"`)
+      }
     }
     seen.push(String(item.title ?? ''))
   }

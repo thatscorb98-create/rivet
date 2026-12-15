@@ -14,7 +14,7 @@
  */
 
 import { readFileSync, writeFileSync } from 'node:fs'
-import { blank, check, modeFile } from './testkit'
+import { blank, check, checkAsync, modeFile } from './testkit'
 import { defaultSoul } from '../shared/soul'
 import { perform } from './mind/act'
 import { offersOf } from './mind/manifest'
@@ -47,6 +47,9 @@ import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
 import { LANDMARK_JOBS, LANDMARK_JOBS_AT } from '../shared/landmarks'
 import { TIDY_ACTS, TIDY_ITEMS, readTidy, tidyClean } from '../shared/tidy'
+import { chooseSubject, readPaintSource, subjectInWorld } from '../shared/painting'
+import { nextOrder } from '../shared/subjects'
+import { critique, toPng } from './mind/art'
 
 /**
  * Check 134: a block that opens after a still day still has a real act in it.
@@ -1522,4 +1525,210 @@ check(180, 'no two replies in a row open the same way, and the old canned shapes
     prev = reply
   }
   return null
+})
+
+// Check 181: a painting records the real shelf, its own words and why he chose it.
+check(181, 'a painting records a real source shelf and the words it came from', () => {
+  const s = blank()
+  s.place = 'studio'
+  const sl = defaultSoul()
+  s.wonders = [{ at: at.toISOString(), what: 'the big tree' }]
+  const choice = chooseSubject(s, sl, at)
+  if (choice.shelf !== 'wonder') return `the chooser picked ${choice.shelf}, not the wonder shelf`
+  if (choice.words !== 'the big tree') return `the source words are not the real wonder: "${choice.words}"`
+  const parsed = readPaintSource(JSON.stringify(choice))
+  if (!parsed || parsed.shelf !== 'wonder' || parsed.words !== 'the big tree')
+    return 'the paint source record did not read back with its shelf and words'
+  const r = perform({
+    state: s,
+    soul: sl,
+    action: 'paint',
+    params: { subject: choice.subject, title: choice.subject, paintSource: JSON.stringify(choice) },
+    now: at,
+    madeDir: made,
+    secs: 60,
+  })
+  if (!r.success) return `the paint was refused: ${r.message}`
+  const painting = (s as unknown as { made?: { source?: { shelf?: string; subject?: string; words?: string; why?: string; imagined?: boolean }; subjectKey?: string }[] }).made?.[0]
+  const src = painting?.source
+  if (!src) return 'the painting has no source record'
+  if (src.shelf !== 'wonder') return `the painting says shelf ${src.shelf}, not wonder`
+  if (src.subject !== 'the big tree' || src.words !== 'the big tree')
+    return `the source does not keep his real subject/words: ${JSON.stringify(src)}`
+  if (!src.why || !src.why.trim()) return 'the source has no why in his own words'
+  if (src.imagined !== false) return 'a real yard tree was marked imagined'
+  if (painting?.subjectKey !== 'tree') return `the drawing look is ${painting?.subjectKey}, not tree`
+  return null
+})
+
+// Check 182: no shelf or subject can take three paintings in a row; sources vary.
+check(182, 'three paintings in a row cannot come from the same shelf or the same subject', () => {
+  const s = blank()
+  s.place = 'studio'
+  const sl = defaultSoul()
+  s.thought = 'I keep thinking about the water band'
+  ;(s as unknown as { thoughtLog?: { at: string; text: string; from: string }[] }).thoughtLog = [
+    { at: at.toISOString(), text: 'the seed is small and the pot is mine', from: 'him' },
+  ]
+  s.wonders = [
+    { at: at.toISOString(), what: 'the big tree' },
+    { at: at.toISOString(), what: 'the reeds at the pond' },
+  ]
+  sl.memory.likes = [
+    { at: at.toISOString(), act: 'sat by the fire pit and watched the sky', words: 'the fire felt warm' },
+  ]
+  ;(s as unknown as { discoveries?: { at: string; text: string; place: string }[] }).discoveries = [
+    { at: at.toISOString(), text: 'wondered about a leaning ladder', place: 'middle' },
+    { at: at.toISOString(), text: 'the clay pot is empty', place: 'seat' },
+  ]
+  ;(s as unknown as { wishes?: unknown[] }).wishes = [
+    { id: 'w-1', at: at.toISOString(), day: 9, text: 'a proper stone bench', why: 'it looks uneven now', done: false },
+    { id: 'w-2', at: at.toISOString(), day: 9, text: 'a boat for the pond', why: 'I want one on the water', done: false },
+  ]
+  ;(s as unknown as { heard?: string[] }).heard = ['Corbin said: I would love a picture of a boat']
+  const shelves: string[] = []
+  const subjects: string[] = []
+  const madeList = ((s as unknown as { made?: unknown[] }).made ??= [])
+  for (let i = 0; i < 12; i++) {
+    const c = chooseSubject(s, sl, new Date(at.getTime() + i * 60_000))
+    const last3s = shelves.slice(-3)
+    const last3sub = subjects.slice(-3)
+    if (last3s.length === 3 && last3s.every((x) => x === c.shelf))
+      return `painting ${i + 1} used ${c.shelf} after three ${c.shelf} paintings in a row`
+    if (last3sub.includes(c.subject.toLowerCase()))
+      return `painting ${i + 1} repeated subject "${c.subject}" from the last three`
+    if (!c.words || !c.why) return `painting ${i + 1} has no source words/why in his own words`
+    shelves.push(c.shelf)
+    subjects.push(c.subject.toLowerCase())
+    madeList.push({
+      id: `test-182-${i}`,
+      at: new Date(at.getTime() + i * 60_000).toISOString(),
+      kind: 'painting',
+      title: c.subject,
+      subject: c.subject,
+      subjectKey: c.look,
+      source: { ...c },
+      day: 9,
+    })
+  }
+  const distinct = new Set(shelves)
+  if (distinct.size < 3) return `only ${distinct.size} source shelf(s) used over 12 paintings: ${[...distinct].join(', ')}`
+  if (new Set(subjects).size < 4) return `only ${new Set(subjects).size} subjects over 12 paintings`
+  return null
+})
+
+// Check 183: an imagined subject is marked imagined; a real yard thing is not.
+check(183, 'a subject not in the world is marked imagined, and a real one is not', () => {
+  const s = blank()
+  s.place = 'studio'
+  const sl = defaultSoul()
+  sl.memory.likes = [
+    { at: at.toISOString(), act: 'returned to the easel and painted the water band', words: 'I love the water band' },
+  ]
+  const choice = chooseSubject(s, sl, at)
+  if (!/water band/i.test(choice.subject)) return `the like shelf did not give the water band: "${choice.subject}"`
+  if (subjectInWorld(s, choice.subject)) return `"${choice.subject}" was wrongly treated as a thing in the world`
+  if (choice.imagined !== true) return `"${choice.subject}" was not marked imagined`
+  const real = blank()
+  const rl = defaultSoul()
+  real.wonders = [{ at: at.toISOString(), what: 'the pond' }]
+  const rc = chooseSubject(real, rl, at)
+  if (!/pond/i.test(rc.subject)) return `the wonder shelf did not give the pond: "${rc.subject}"`
+  if (!subjectInWorld(real, rc.subject)) return `"${rc.subject}" is in the yard but was not treated as real`
+  if (rc.imagined !== false) return `"${rc.subject}" is real but was marked imagined`
+  return null
+})
+
+// Check 184: a subject not present in the world can still be painted, with an imagined look.
+check(184, 'a subject not in the world can be painted and drawn as imagined', () => {
+  const s = blank()
+  s.place = 'studio'
+  const sl = defaultSoul()
+  sl.memory.likes = [
+    { at: at.toISOString(), act: 'returned to the easel and painted the water band', words: 'I love the water band' },
+  ]
+  const c = chooseSubject(s, sl, at)
+  const r = perform({
+    state: s,
+    soul: sl,
+    action: 'paint',
+    params: { subject: c.subject, title: c.subject, paintSource: JSON.stringify(c) },
+    now: at,
+    madeDir: made,
+    secs: 60,
+  })
+  if (!r.success) return `an imagined subject was refused: ${r.message}`
+  const painting = (s as unknown as { made?: { title?: string; subject?: string; subjectKey?: string; source?: { imagined?: boolean; shelf?: string }; drawing?: { shapes?: unknown[] } }[] }).made?.[0]
+  if (!painting?.drawing?.shapes?.length) return 'the imagined painting drew no shapes'
+  if (!/water band/i.test(String(painting.subject))) return `the painting subject is "${painting.subject}"`
+  if (!/water band/i.test(String(painting.title))) return `the title does not name the imagined thing: "${painting.title}"`
+  if (painting.source?.imagined !== true) return 'the imagined painting is not marked imagined in its source'
+  if (subjectInWorld(s, String(painting.subject))) return 'the imagined subject was recorded as in the world'
+  if (!painting.subjectKey) return 'the imagined painting has no look record'
+  if (!/imagin/i.test(r.message)) return `the paint message does not say it was imagined: "${r.message}"`
+  if ((r.changes as Record<string, unknown>)?.imagined !== true) return 'the action result does not record imagined:true'
+  return null
+})
+
+// Check 185: the judge still runs on the imagined painting and keeps its wrong list.
+await checkAsync(185, 'the judge still runs on an imagined painting and counts what is wrong', async () => {
+  const s = blank()
+  s.place = 'studio'
+  const sl = defaultSoul()
+  sl.memory.likes = [
+    { at: at.toISOString(), act: 'returned to the easel and painted the water band', words: 'I love the water band' },
+  ]
+  const c = chooseSubject(s, sl, at)
+  const r = perform({
+    state: s,
+    soul: sl,
+    action: 'paint',
+    params: { subject: c.subject, title: c.subject, paintSource: JSON.stringify(c) },
+    now: at,
+    madeDir: made,
+    secs: 60,
+  })
+  if (!r.success) return `the imagined paint failed: ${r.message}`
+  const painting = (s as unknown as { made?: { drawing?: Parameters<typeof toPng>[0]; title?: string; subject?: string; source?: { shelf?: string; words?: string } }[] }).made?.[0]
+  if (!painting?.drawing) return 'no drawing for the judge'
+  const oldKey = process.env.NVIDIA_API_KEY
+  const oldFetch = globalThis.fetch
+  let prompt = ''
+  process.env.NVIDIA_API_KEY = 'test-key'
+  globalThis.fetch = (async (_url: unknown, init?: { body?: unknown }) => {
+    prompt = String(init?.body ?? '')
+    const content = JSON.stringify({
+      works: 'The wide band of water reads clearly.',
+      weak: 'The sun is a round dot.',
+      wrong: ['The horizon line is missing.', 'The sun is an oval, not flat.'],
+      next: 'Lay the water band flat edge to edge first.',
+      verdict: 'mixed',
+      feeling: 'It feels calm and open.',
+    })
+    return new Response(JSON.stringify({ choices: [{ message: { content } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }) as typeof fetch
+  try {
+    const out = await critique(
+      toPng(painting.drawing),
+      String(painting.title ?? ''),
+      `${painting.subject} (from his ${painting.source?.shelf} shelf, in his own words: "${painting.source?.words}", imagined)`,
+      ['three flat colours'],
+    )
+    if (!out.note) return `the judge did not return a note: ${out.error}`
+    if (!prompt.includes('wrong')) return 'the judge prompt does not ask for the wrong things'
+    if (out.note.verdict !== 'mixed') return `the judge verdict is ${out.note.verdict}`
+    if (!Array.isArray(out.note.fixes) || out.note.fixes.length !== 2)
+      return `the judge named fixes ${JSON.stringify(out.note.fixes)}`
+    if (!out.note.fixes.includes('The horizon line is missing.')) return 'a real wrong item was lost'
+    const order = nextOrder({ works: out.note.works, weak: out.note.weak, next: out.note.next, fixes: out.note.fixes })
+    if (!order || !order.rule) return 'the judge note did not produce a next-picture change'
+    return null
+  } finally {
+    globalThis.fetch = oldFetch
+    if (oldKey === undefined) delete process.env.NVIDIA_API_KEY
+    else process.env.NVIDIA_API_KEY = oldKey
+  }
 })

@@ -1,7 +1,6 @@
 import type { ModelCall } from './model'
 import { askNvidia } from './model'
-import { placeNamed, subjectView, thingNamed, factsOf, YARD_PLACES, type Cannot, type Offer, type WorldView } from './manifest'
-import { SUBJECT_KEYS, type SubjectKey } from '../../shared/subjects'
+import { placeNamed, thingNamed, factsOf, YARD_PLACES, type Cannot, type Offer, type WorldView } from './manifest'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, type ThoughtLimit } from '../../shared/mind'
 import { realActs, refuseReason } from './rhythm'
 
@@ -169,7 +168,7 @@ ${thread}
 WHAT YOU CAN DO NOW
 ${offersLine(can)}
 
-The subjects you may paint, when you are at the easel: ${SUBJECT_KEYS.join(', ')}.`
+When you paint, the subject is yours: leave "subject" out and the easel chooses one from your current thought, recent thoughts, wonders, likes, learned things, wishes, what Corbin said and earlier paintings. A thing you imagined is allowed. Do not choose from a list of places in the yard.`
 }
 
 /** Read and check one answer. Nothing is executed here. */
@@ -236,12 +235,17 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
       return { decision: null, why: `you have just walked to ${to} and away from it. Do something where you are` }
   }
   if (name === 'paint') {
-    const subject = String(params.subject ?? '').trim().toLowerCase()
-    if (!(SUBJECT_KEYS as readonly string[]).includes(subject))
-      return { decision: null, why: `paint needs "subject" to be one of: ${SUBJECT_KEYS.join(', ')}` }
-    const blocked = subjectView(f).find((s) => s.subject === subject)?.blocked
-    if (blocked) return { decision: null, why: blocked }
-    params.subject = subject as SubjectKey
+    // the subject is not a map list any more: any short thing from his own
+    // inside is accepted, and the easel's chooser turns it into a real shelf
+    // record (or chooses from his shelves when the answer left it empty)
+    const subject = String(params.subject ?? '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .slice(0, 60)
+    if (subject.split(' ').filter(Boolean).length > 8)
+      return { decision: null, why: 'paint needs a short subject, eight words at most' }
+    params.subject = subject
     // his own word for what he painted, never a title the code made up
     params.title = words(params.title, 4) || subject
   }

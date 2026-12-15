@@ -36,6 +36,73 @@ export const SUBJECT_KEYS = [
 ] as const
 export type SubjectKey = (typeof SUBJECT_KEYS)[number]
 
+/** Shape families for things he imagines, beyond the real yard subjects. */
+export const IMAGINED_LOOKS = [
+  'sea',
+  'boat',
+  'moon',
+  'star',
+  'sun',
+  'board',
+  'mountain',
+  'flower',
+  'seed',
+  'fire',
+  'book',
+  'lamp',
+  'bridge',
+  'fish',
+  'friend',
+  'stone',
+  'cloud',
+  'generic',
+] as const
+export type ImaginedLook = (typeof IMAGINED_LOOKS)[number]
+export type PaintLook = SubjectKey | ImaginedLook
+
+export const isCoreSubject = (value: string): value is SubjectKey => (SUBJECT_KEYS as readonly string[]).includes(value)
+export const isImaginedLook = (value: string): value is ImaginedLook => (IMAGINED_LOOKS as readonly string[]).includes(value)
+export const isPaintLook = (value: string): value is PaintLook => isCoreSubject(value) || isImaginedLook(value)
+
+/** The shape family a thing he thought of is drawn as, from its own words. */
+export function lookForSubject(raw: string): PaintLook {
+  const text = ` ${String(raw ?? '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()} `
+  const has = (...words: string[]): boolean =>
+    words.some((w) => text.includes(` ${w} `) || text.includes(` ${w}s `) || text.includes(` ${w}es `))
+  if (has('moon')) return 'moon'
+  if (has('star', 'planet')) return 'star'
+  if (has('sun', 'sunrise', 'sunset')) return 'sun'
+  if (has('cloud', 'sky')) return 'cloud'
+  if (has('boat', 'ship', 'ark', 'canoe', 'sailboat', 'vessel')) return 'boat'
+  if (has('fish', 'whale', 'dolphin')) return 'fish'
+  if (has('mountain', 'hill', 'peak', 'volcano')) return 'mountain'
+  if (has('flower', 'rose', 'daisy', 'tulip', 'blossom', 'bloom')) return 'flower'
+  if (has('seed', 'bean', 'sprout', 'seedling', 'tray')) return 'seed'
+  if (has('fire', 'flame', 'ember', 'kindling', 'ash', 'smoke')) return 'fire'
+  if (has('book', 'journal', 'notebook', 'letter', 'page', 'paper', 'story', 'poem')) return 'book'
+  if (has('lamp', 'lantern', 'light', 'candle')) return 'lamp'
+  if (has('bridge', 'footbridge')) return 'bridge'
+  if (has('friend', 'person', 'robot', 'child', 'man', 'woman', 'boy', 'girl', 'corbin')) return 'friend'
+  if (has('board', 'notice', 'sign', 'signpost')) return 'board'
+  if (has('pond')) return 'pond'
+  if (has('sea', 'ocean', 'lake', 'river', 'stream', 'water', 'wave')) return 'sea'
+  if (has('tree', 'trunk', 'branch', 'leaf', 'forest')) return 'tree'
+  if (has('ladder')) return 'ladder'
+  if (has('house', 'home', 'cottage', 'cabin', 'roof', 'door', 'porch', 'step', 'window')) return 'house'
+  if (has('bench', 'seat', 'chair', 'stool')) return 'bench'
+  if (has('path', 'road', 'trail', 'stepping')) return 'path'
+  if (has('stones', 'stone', 'rock', 'pebble', 'statue', 'monument')) return 'stone'
+  if (has('pot', 'planter', 'vase', 'jar')) return 'pot'
+  if (has('rain', 'raindrop', 'shower')) return 'rain'
+  if (has('train', 'railway', 'track', 'engine')) return 'railway'
+  if (has('bird', 'owl', 'robin', 'wren', 'swallow')) return 'bird'
+  if (has('dog', 'puppy', 'hound')) return 'dog'
+  if (has('cat', 'kitten')) return 'cat'
+  if (has('duck', 'goose')) return 'duck'
+  if (has('rabbit', 'hare', 'bunny')) return 'rabbit'
+  return 'generic'
+}
+
 /** The real moment he paints in, and how many pictures came before this one. */
 export type ComposeWhen = { hour?: number; day?: number; count?: number }
 
@@ -354,6 +421,183 @@ const matter: Record<SubjectKey, (rand: () => number, light: Light) => Shape[]> 
   },
 }
 
+/** The shapes for things he imagines, drawn the same flat crayon way. */
+function imaginedMatter(look: ImaginedLook, rand: () => number, light: Light): Shape[] {
+  switch (look) {
+    case 'sea':
+      return [
+        rect(0.5, 0.88, 0.88, 0.09, light.water),
+        line(0.28, 0.84, 0.34, 0.025, 'paper'),
+        line(0.66, 0.89, 0.38, 0.025, 'paper'),
+        line(0.45, 0.8, 0.22, 0.02, 'cloth'),
+        circ(0.8, 0.55, 0.1, 0.07, light.sun),
+      ]
+    case 'boat':
+      return [
+        rect(0.5, 0.9, 0.66, 0.08, light.water),
+        rect(0.5, 0.79, 0.54, 0.11, 'wood'),
+        tri(0.8, 0.78, 0.16, 0.12, 'wood'),
+        line(0.48, 0.55, 0.025, 0.38, 'wood'),
+        tri(0.58, 0.52, 0.28, 0.3, 'cloth'),
+        line(0.48, 0.36, 0.2, 0.02, 'wood'),
+      ]
+    case 'moon':
+      return [
+        circ(0.5, 0.46, 0.44, 0.44, light.sun),
+        circ(0.34 + rand() * 0.06, 0.38, 0.16, 0.14, 'paper'),
+        circ(0.64, 0.6, 0.07, 0.06, light.sun),
+        circ(0.2, 0.28, 0.05, 0.05, 'paper'),
+        circ(0.78, 0.24, 0.05, 0.05, 'paper'),
+        line(0.5, 0.82, 0.52, 0.03, light.water),
+      ]
+    case 'star':
+      return [
+        tri(0.5, 0.36, 0.36, 0.4, light.sun),
+        tri(0.5, 0.7, 0.44, 0.24, light.sun),
+        circ(0.5, 0.5, 0.18, 0.18, 'paper'),
+        circ(0.18, 0.3, 0.07, 0.07, 'paper'),
+        circ(0.8, 0.62, 0.06, 0.06, 'paper'),
+        circ(0.72, 0.22, 0.04, 0.04, 'paper'),
+      ]
+    case 'sun':
+      return [
+        circ(0.5, 0.46, 0.34, 0.34, light.sun),
+        line(0.5, 0.2, 0.03, 0.14, light.sun),
+        line(0.5, 0.72, 0.03, 0.14, light.sun),
+        line(0.23, 0.46, 0.14, 0.03, light.sun),
+        line(0.77, 0.46, 0.14, 0.03, light.sun),
+        line(0.3, 0.26, 0.03, 0.1, light.sun),
+        line(0.7, 0.65, 0.03, 0.1, light.sun),
+      ]
+    case 'board':
+      return [
+        line(0.42, 0.75, 0.05, 0.36, 'wood'),
+        line(0.58, 0.75, 0.05, 0.36, 'wood'),
+        rect(0.5, 0.42, 0.58, 0.34, 'wood'),
+        rect(0.5, 0.42, 0.44, 0.22, 'paper'),
+        circ(0.5, 0.32, 0.045, 0.045, 'dark'),
+        line(0.38, 0.46, 0.16, 0.018, 'iron'),
+        line(0.34, 0.4, 0.1, 0.018, 'iron'),
+      ]
+    case 'mountain':
+      return [
+        tri(0.26, 0.64, 0.4, 0.32, 'cloth'),
+        tri(0.76, 0.66, 0.34, 0.28, 'plant'),
+        tri(0.48, 0.5, 0.48, 0.5, 'wall'),
+        tri(0.48, 0.33, 0.16, 0.12, 'paper'),
+        rect(0.5, 0.82, 0.86, 0.07, 'plant'),
+      ]
+    case 'flower':
+      return [
+        line(0.5, 0.72, 0.035, 0.32, 'plant'),
+        tri(0.4, 0.74, 0.16, 0.09, 'plant'),
+        tri(0.6, 0.66, 0.16, 0.09, 'plant'),
+        circ(0.5, 0.46, 0.3, 0.28, 'glow'),
+        circ(0.5, 0.46, 0.14, 0.13, 'wood'),
+        circ(0.34, 0.46, 0.16, 0.16, 'glow'),
+        circ(0.66, 0.46, 0.16, 0.16, 'glow'),
+      ]
+    case 'seed':
+      return [
+        circ(0.5, 0.7, 0.28, 0.28, 'wood'),
+        rect(0.5, 0.83, 0.56, 0.11, 'plant'),
+        line(0.5, 0.56, 0.025, 0.2, 'plant'),
+        tri(0.6, 0.48, 0.16, 0.1, 'plant'),
+        tri(0.4, 0.52, 0.12, 0.08, 'plant'),
+        line(0.5, 0.72, 0.09, 0.03, 'paper'),
+      ]
+    case 'fire':
+      return [
+        circ(0.3, 0.87, 0.14, 0.08, 'iron'),
+        circ(0.5, 0.88, 0.14, 0.08, 'iron'),
+        circ(0.7, 0.87, 0.14, 0.08, 'iron'),
+        line(0.5, 0.8, 0.48, 0.04, 'wood'),
+        tri(0.4, 0.66, 0.24, 0.34, 'glow'),
+        tri(0.6, 0.68, 0.22, 0.3, 'glow'),
+        tri(0.5, 0.55, 0.2, 0.38, 'glow'),
+        tri(0.5, 0.68, 0.1, 0.18, 'paper'),
+      ]
+    case 'book':
+      return [
+        rect(0.5, 0.62, 0.56, 0.34, 'wood'),
+        rect(0.36, 0.6, 0.26, 0.28, 'paper'),
+        rect(0.64, 0.6, 0.26, 0.28, 'paper'),
+        line(0.5, 0.62, 0.02, 0.3, 'dark'),
+        line(0.35, 0.53, 0.16, 0.014, 'iron'),
+        line(0.67, 0.56, 0.06, 0.012, 'iron'),
+        line(0.86, 0.54, 0.13, 0.02, 'glow'),
+      ]
+    case 'lamp':
+      return [
+        rect(0.5, 0.88, 0.28, 0.06, 'iron'),
+        line(0.5, 0.72, 0.045, 0.32, 'iron'),
+        rect(0.5, 0.48, 0.32, 0.26, 'wood'),
+        circ(0.5, 0.47, 0.22, 0.2, light.sun),
+        line(0.36, 0.34, 0.02, 0.12, 'wood'),
+        line(0.64, 0.34, 0.02, 0.12, 'wood'),
+      ]
+    case 'bridge':
+      return [
+        rect(0.5, 0.9, 0.76, 0.07, light.water),
+        rect(0.5, 0.7, 0.76, 0.09, 'wood'),
+        line(0.5, 0.5, 0.68, 0.025, 'wood'),
+        line(0.26, 0.64, 0.04, 0.22, 'wood'),
+        line(0.74, 0.64, 0.04, 0.22, 'wood'),
+        line(0.5, 0.6, 0.028, 0.14, 'wood'),
+      ]
+    case 'fish':
+      return [
+        rect(0.5, 0.9, 0.64, 0.07, light.water),
+        circ(0.54, 0.58, 0.4, 0.3, 'cloth'),
+        tri(0.82, 0.58, 0.18, 0.18, 'cloth'),
+        tri(0.52, 0.46, 0.12, 0.12, 'wood'),
+        circ(0.4, 0.54, 0.05, 0.05, 'dark'),
+        line(0.32, 0.58, 0.04, 0.03, 'cloth'),
+        line(0.42, 0.82, 0.12, 0.02, 'paper'),
+      ]
+    case 'friend':
+      return [
+        circ(0.5, 0.32, 0.24, 0.24, 'cloth'),
+        rect(0.5, 0.58, 0.26, 0.28, 'glow'),
+        line(0.42, 0.78, 0.055, 0.2, 'iron'),
+        line(0.58, 0.78, 0.055, 0.2, 'iron'),
+        line(0.3, 0.52, 0.13, 0.045, 'cloth'),
+        line(0.7, 0.52, 0.13, 0.045, 'cloth'),
+        circ(0.44, 0.32, 0.035, 0.035, 'dark'),
+        circ(0.56, 0.32, 0.035, 0.035, 'dark'),
+      ]
+    case 'stone':
+      return [
+        circ(0.32, 0.78, 0.26, 0.14, 'wall'),
+        circ(0.52, 0.82, 0.3, 0.16, 'cloth'),
+        circ(0.7, 0.78, 0.2, 0.12, 'wall'),
+        rect(0.48, 0.56, 0.22, 0.34, 'cloth'),
+        circ(0.48, 0.36, 0.18, 0.14, 'wall'),
+        line(0.24, 0.88, 0.56, 0.025, light.shade),
+      ]
+    case 'cloud':
+      return [
+        circ(0.36, 0.5, 0.3, 0.2, 'paper'),
+        circ(0.54, 0.42, 0.32, 0.24, 'paper'),
+        circ(0.68, 0.52, 0.24, 0.16, 'paper'),
+        line(0.36, 0.68, 0.02, 0.18, light.far),
+        line(0.52, 0.7, 0.02, 0.16, light.far),
+        line(0.68, 0.68, 0.02, 0.18, light.far),
+      ]
+    default:
+      return [
+        circ(0.5, 0.48, 0.34, 0.34, 'glow'),
+        rect(0.5, 0.76, 0.32, 0.22, 'cloth'),
+        tri(0.5, 0.28, 0.16, 0.16, 'wood'),
+        line(0.28, 0.46, 0.2, 0.04, 'cloth'),
+        line(0.72, 0.46, 0.2, 0.04, 'cloth'),
+        circ(0.5, 0.48, 0.12, 0.12, 'paper'),
+        circ(0.26, 0.82, 0.12, 0.06, 'plant'),
+        circ(0.74, 0.84, 0.12, 0.06, 'plant'),
+      ]
+  }
+}
+
 /* ------------------------------------------------------- the composition --- */
 
 const LIGHTS_AT: LightPlace[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'high', 'low']
@@ -523,8 +767,8 @@ const frameFor = (comp: Composition, rand: () => number): Shape[] => {
 export type PaintOrder = { three?: boolean; offCentre?: boolean; bigger?: boolean }
 export type NextOrder = PaintOrder & { rule: string; because: string }
 
-export function nextOrder(note?: { works?: string; weak?: string; next?: string } | null): NextOrder | null {
-  const text = `${note?.weak ?? ''} ${note?.next ?? ''}`.toLowerCase()
+export function nextOrder(note?: { works?: string; weak?: string; next?: string; fixes?: string[] } | null): NextOrder | null {
+  const text = `${(note?.fixes ?? []).join(' ')} ${note?.weak ?? ''} ${note?.next ?? ''}`.toLowerCase()
   if (!text.trim()) return null
   if (/colou?r|palette|shade/.test(text))
     return { three: true, rule: 'three colours', because: 'his note said the picture used more colours than it needed' }
@@ -597,11 +841,15 @@ export function compose(
   comp?: Composition,
   /** one concrete change his own note on the last picture asked for */
   order?: PaintOrder | null,
+  /** the shape family to draw, when the subject is his own imagined thing */
+  opts?: { look?: PaintLook; imagined?: boolean },
 ): Drawing {
-  const key = (SUBJECT_KEYS as readonly string[]).includes(subject) ? (subject as SubjectKey) : 'pond'
+  const key: PaintLook =
+    opts?.look && isPaintLook(opts.look) ? opts.look : isCoreSubject(subject) ? subject : lookForSubject(subject)
+  const core = isCoreSubject(key)
   const count = Math.max(0, Math.floor(when.count ?? 0))
   const hour = Number.isFinite(when.hour) ? (when.hour as number) : 12
-  const rand = seedOf(`${title}|${key}|${count}`)
+  const rand = seedOf(`${title}|${core ? key : `${key}|${subject}`}|${count}`)
   const light = lightOfHour(hour)
   const choice = comp ?? pickComposition(count)
   const detail = DETAILS[(count * 3 + Math.max(1, Math.floor(when.day ?? 1))) % DETAILS.length]
@@ -617,8 +865,9 @@ export function compose(
     order?.three ? shapes.map((s) => ({ ...s, color: band })) : shapes
   const frame0 = frameFor(choice, rand)
   const frame = order?.three ? frame0.map((s) => ({ ...s, color: s.y < horizon ? skyC : groundC })) : frame0
+  const madeShapes = core ? matter[key as SubjectKey](rand, light) : imaginedMatter(key as ImaginedLook, rand, light)
   const thing = placeSubject(
-    matter[key](rand, light).map((s) => ({ ...s, color: order?.three ? thingC : tint(s.color, choice.colors) })),
+    madeShapes.map((s) => ({ ...s, color: order?.three ? thingC : tint(s.color, choice.colors) })),
     (count % 2) as 0 | 1,
     order,
   )
@@ -731,7 +980,7 @@ const ALIASES: Record<SubjectKey, string[]> = {
 /** True when a title names the thing he really drew, and names no other thing. */
 export function titleFits(title: string, subject: string): boolean {
   if (!(SUBJECT_KEYS as readonly string[]).includes(subject)) return false
-  const t = ` ${title.toLowerCase()} `
+  const t = ` ${title.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ')} `
   const key = subject as SubjectKey
   const saysIt = ALIASES[key].some((a) => t.includes(` ${a} `) || t.includes(` ${a}s `))
   if (!saysIt) return false
@@ -745,10 +994,40 @@ export function titleFits(title: string, subject: string): boolean {
   return true
 }
 
+/** True when the title names a chosen subject, real or imagined, in his words. */
+export function titleFitsPaint(title: string, subject: string, look?: string, _imagined = false): boolean {
+  if (isCoreSubject(subject)) return titleFits(title, subject)
+  const norm = (raw: string): string =>
+    raw.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+  const t = ` ${norm(title)} `
+  const bare = norm(subject).replace(/^(?:a|an|the)\s+/, '')
+  if (!t.trim() || !bare) return false
+  const words = bare.split(' ').filter((w) => w.length > 2)
+  if (!words.length || !words.some((w) => t.includes(` ${w} `) || t.includes(` ${w}s `))) return false
+  // a title still may not name a different core thing that is not in the subject
+  for (const key of SUBJECT_KEYS) {
+    if (key === look) continue
+    for (const a of ALIASES[key]) {
+      if (a.length < 4) continue
+      if ((t.includes(` ${a} `) || t.includes(` ${a}s `)) && !bare.includes(a)) return false
+    }
+  }
+  return true
+}
+
+/** True when a core subject word or alias is in the text. */
+export function mentionsSubject(text: string, key: SubjectKey): boolean {
+  const t = ` ${text.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ')} `
+  return ALIASES[key].some((a) => t.includes(` ${a} `) || t.includes(` ${a}s `))
+}
+
 /** The title a picture takes when his own words do not name what he drew. */
 export function subjectTitle(subject: string, when: ComposeWhen = {}): string {
-  const key = (SUBJECT_KEYS as readonly string[]).includes(subject) ? (subject as SubjectKey) : 'pond'
-  const word = SUBJECT_WORDS[key]
+  if (!isCoreSubject(subject)) {
+    const base = wholeTitle(subject.replace(/[*_#`"]/g, '').replace(/\s+/g, ' ').trim(), 4) || 'a picture'
+    return uniqueTitle(base, [], when)
+  }
+  const word = SUBJECT_WORDS[subject]
   const light = lightOfHour(Number.isFinite(when.hour) ? (when.hour as number) : 12)
   return `${word} at ${light.word}`
 }
@@ -774,4 +1053,26 @@ export const SUBJECT_NOTES: Record<SubjectKey, string> = {
   cat: 'a small cat standing on the grass, four legs, a low body, a round head, two pointed ears, a tail',
   duck: 'a duck standing on the grass, a round body, a folded wing, a flat broad bill, a tail, two feet, its shadow',
   rabbit: 'a rabbit sitting on the grass, a round back, a small head, two long ears standing up, a short front leg, a puff of a tail, its shadow',
+}
+
+/** What an imagined thing looks like, for the record and the words shown. */
+export const LOOK_NOTES: Record<ImaginedLook, string> = {
+  sea: 'a wide band of water with a low horizon and no reeds',
+  boat: 'a hull, a mast and a sail on a strip of water',
+  moon: 'a bright round moon in the sky with a soft shadow beside it',
+  star: 'a pointed star with small sparks around it',
+  sun: 'a round sun with short rays around it',
+  board: 'a post with a flat board, a pinned paper and three marks on it',
+  mountain: 'a wide pointed mountain with a lower ridge beside it',
+  flower: 'a stem, two leaves and a round flower head with petals',
+  seed: 'a seed lying in soil with one small green shoot',
+  fire: 'a fire on a low ring of stones, with three flames',
+  book: 'an open book with two pages and a pencil beside it',
+  lamp: 'a lamp on a post with a bright top and a low base',
+  bridge: 'a flat span over water with a rail and two posts',
+  fish: 'a fish with a tail and a fin in a band of water',
+  friend: 'a small figure standing on the ground: a head, a body, two legs and two arms',
+  stone: 'a low pile of stones with one tall stone standing on it',
+  cloud: 'three round cloud masses high in the sky with three drops below',
+  generic: 'one big imagined shape in the middle, with smaller shapes beside it',
 }

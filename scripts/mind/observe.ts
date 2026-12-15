@@ -1,6 +1,7 @@
 import type { CreatureState } from '../../shared/types'
 import { type Soul } from '../../shared/soul'
-import { yardPlaceOf, subjectView, factsOf, type Cannot, type Offer, type WorldView } from './manifest'
+import { yardPlaceOf, factsOf, type Cannot, type Offer, type WorldView } from './manifest'
+import { subjectHints } from '../../shared/painting'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, potLine } from '../../shared/mind'
 import { readWork, workOf } from './work'
 import { heldMoodOf } from '../../shared/mood'
@@ -73,7 +74,7 @@ export function observeOf(args: {
   blockLeft: number
   last: ActionResult | null
 }): Observation {
-  const { view, can, cannot, blockLeft, last } = args
+  const { view, can, cannot, now, blockLeft, last } = args
   const { state, soul } = view
   const place = yardPlaceOf(state.place)
   const f = factsOf(view)
@@ -83,7 +84,7 @@ export function observeOf(args: {
 
   const doing = state.activity || (state.plan?.acts?.length ? state.plan.acts[state.plan.acts.length - 1].do : 'nothing in particular')
   const failed = (state.decisions ?? []).filter((d) => !d.ok).slice(-2)
-  const subjects = subjectView(f)
+  const hints = subjectHints(state, soul, now)
 
   const lines = [
     `It is day ${state.day}, ${clock(state.hour)}. The light is ${light(state.hour)}. ${weather(state)}.`,
@@ -220,12 +221,11 @@ export function observeOf(args: {
     `There are ${secs(blockLeft)} left of this five-minute block.`,
 
     `YOU CAN, right now:\n${can.map((c) => `- ${c.name}: ${c.line}`).join('\n')}`,
-    subjects.filter((s) => !s.blocked).length
-      ? `Subjects for a picture: ${subjects
-          .filter((s) => !s.blocked)
-          .map((s) => `${s.subject} (${s.note})`)
+    hints.length
+      ? `What you could paint from your own inside (not a list of the yard; the easel decides from all your shelves): ${hints
+          .map((h) => `${h.subject} (from your ${h.shelf}${h.imagined ? ', imagined' : ''}: "${h.words.slice(0, 70)}")`)
           .join('; ')}.`
-      : 'Every subject has just been painted. Look at something instead.',
+      : 'Your inner shelves are quiet; the easel can still paint something real from the yard.',
     cannot.length
       ? `YOU CANNOT, and why (do not choose these):\n${cannot.map((c) => `- ${c.name}: ${c.why}`).join('\n')}`
       : '',

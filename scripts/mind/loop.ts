@@ -10,7 +10,7 @@ import type {
   Plan,
 } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
-import { logLine } from '../../shared/soul'
+import { defaultSoul, logLine } from '../../shared/soul'
 import { redact } from '../../shared/redact'
 import { offersOf, placeJobNames, shortTitle, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
 import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
@@ -28,7 +28,7 @@ import { blockIsFull, narrowedToWork, owesMaking, REAL_WORK, stillRunReason, STI
 import { statueOf } from '../../shared/statue'
 import { likeLean, likeWeight, nextSmallGoal } from './likes'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
-import { SUBJECT_KEYS } from '../../shared/subjects'
+import { chooseSubject, paintTraceLine } from '../../shared/painting'
 import { SPOTS } from '../../shared/zoo'
 import type { Made } from '../../shared/zoo'
 import type { YardFile } from '../../shared/changes'
@@ -273,7 +273,7 @@ function chooseLocal(state: CreatureState, soul: Soul, can: Offer[]): Offer {
 }
 
 /** One act from an offer, in the world's own words. Used when there is no call. */
-export function localChosen(offer: Offer, state: CreatureState): Chosen {
+export function localChosen(offer: Offer, state: CreatureState, soul?: Soul): Chosen {
   // A painting is the one worded act the yard can make whole: the subject is a
   // real thing in the yard, and the title is that subject in his own word. A
   // visit to the easel therefore ends in a painting even without a call.
@@ -329,16 +329,11 @@ export function localChosen(offer: Offer, state: CreatureState): Chosen {
     if (line) params.words = line.slice(0, 200)
   }
   if (offer.name === 'paint') {
-    const madeList = ((state as unknown as { made?: Made[] }).made ?? []) as Made[]
-    const done = new Set(
-      madeList
-        .filter((m) => m.kind === 'painting')
-        .slice(-6)
-        .map((m) => String(m.subject ?? '').toLowerCase()),
-    )
-    const subject = SUBJECT_KEYS.find((k) => !done.has(k)) ?? SUBJECT_KEYS[0]
-    params.subject = subject
-    params.title = subject
+    // the subject is his own decision from his inner life, never a map default
+    const choice = chooseSubject(state, soul ?? defaultSoul())
+    params.subject = choice.subject
+    params.title = choice.subject
+    params.paintSource = JSON.stringify(choice)
   }
   // never the same words twice running: the offer's longer line says the same
   // true thing in other words
@@ -766,7 +761,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       if (!o.needsParam) return true
       if (o.name === 'walk') return true
       if (!YARD_WHOLE.has(o.name)) return false
-      const made = localChosen(o, state).params as Record<string, string>
+      const made = localChosen(o, state, soul).params as Record<string, string>
       return (YARD_NEEDS[o.name] ?? []).every((k) => String(made[k] ?? '').trim().length > 0)
     }
     const yardList = can.filter((o) => o.name !== 'ask' && o.name !== 'lap' && yardReady(o))
@@ -1164,18 +1159,18 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     } else if (tidyGo) {
       // the tidy job the person started is a real want: it takes the next real
       // tidy act here, worded by the yard, with no model call
-      chosenNow = localChosen(tidyGo, state)
+      chosenNow = localChosen(tidyGo, state, soul)
       event(state, 'decide', `${chosenNow.action}: the yard is being cleaned, no model call`)
       args.log(`the tidy job: ${chosenNow.action}`)
     } else if (plan.decided === 0 && (goalOffer || goalWalk)) {
-      chosenNow = localChosen((goalOffer ?? goalWalk) as Offer, state)
+      chosenNow = localChosen((goalOffer ?? goalWalk) as Offer, state, soul)
       event(state, 'decide', `${chosenNow.action}: the block is for "${goalText}", so this comes first`)
       args.log(`the first act is the block's goal: ${chosenNow.action}`)
     } else if (needWalk.length && !worldFirst.length && blockLast !== 'walk') {
       // A real need in the world is not left to a model call. When the ripe pot
       // or the bare row is across the yard, the yard takes that road with its own
       // words, so the loop of seed, water and pick really closes.
-      chosenNow = localChosen(needWalk[0] as Offer, state)
+      chosenNow = localChosen(needWalk[0] as Offer, state, soul)
       event(state, 'decide', `${chosenNow.action}: the world needs it, no model call`)
       args.log(`the road to a real change: ${chosenNow.action}`)
     } else if (modelCalls === 0 && !plainBlock) {
@@ -1202,7 +1197,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           args.log(`block closed: ${why}`)
           break
         }
-        chosenNow = localChosen(chooseLocal(state, soul, own), state)
+        chosenNow = localChosen(chooseLocal(state, soul, own), state, soul)
         event(state, 'decide', `${chosenNow.action}: the model gave nothing, so the yard took its own act`)
         args.log(`the model gave nothing; the act is ${chosenNow.action}`)
       } else {
@@ -1266,7 +1261,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       if (!chosenNow) {
         const own = noWalk(pool).length ? noWalk(pool) : pool.length ? pool : noWalk(localPool).length ? noWalk(localPool) : localPool
         if (own.length) {
-          chosenNow = localChosen(chooseLocal(state, soul, own), state)
+          chosenNow = localChosen(chooseLocal(state, soul, own), state, soul)
           event(state, 'decide', `${chosenNow.action}: the answer could not be used (${pick.why ?? 'no reason given'}), so the yard took its own act`)
           args.log(`the model's answer was refused (${pick.why ?? 'no reason'}); the act is ${chosenNow.action}`)
         }
@@ -1309,7 +1304,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     } else {
       // no call: the yard's own pick, said in the yard's own words
       if (local) {
-        chosenNow = localChosen(local, state)
+        chosenNow = localChosen(local, state, soul)
         event(state, 'decide', `${chosenNow.action}: no model call, the yard offered it`)
       }
     }
@@ -1317,22 +1312,29 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
 
     // paint and write take their words from his own record: the last thing he
     // wondered about, in his own words. Nothing is invented.
-    if (chosenNow && (chosenNow.action === 'paint' || chosenNow.action === 'write')) {
+    // The painting's subject is always his own decision from his inner life:
+    // current thoughts, wonders, likes, learned things, wants, Corbin's words
+    // and earlier paintings. The yard map is the last resort, never the first.
+    if (chosenNow && chosenNow.action === 'paint') {
+      const p = { ...(chosenNow.params ?? {}) } as Record<string, string>
+      if (!p.paintSource) {
+        const choice = chooseSubject(state, soul, new Date())
+        chosenNow = {
+          ...chosenNow,
+          params: { ...p, subject: choice.subject, title: choice.subject, paintSource: JSON.stringify(choice) },
+        }
+        event(state, 'decide', `paint subject: ${paintTraceLine(choice)}`)
+        args.log(`paint subject: ${paintTraceLine(choice)}`)
+      }
+    }
+    // write takes the last thing he wondered about, in his own words
+    if (chosenNow && chosenNow.action === 'write') {
       const p = { ...(chosenNow.params ?? {}) } as Record<string, string>
       const wlAll = ((state as unknown as { wonders?: { text?: string; at?: string; place?: string }[] }).wonders ?? [])
       const wl = wlAll.filter((x) => typeof x?.text === 'string' && x.text)
       const wi = wl.length - 1
       const w = wi >= 0 ? (wl[wi] as { text: string; at: string; place: string }) : null
       const what = w ? String(w.text) : ''
-      if (chosenNow.action === 'paint' && !p.subject) {
-        if (w && what) {
-          chosenNow = { ...chosenNow, params: { ...p, subject: what.slice(0, 60), title: what.slice(0, 40), wonderIndex: String(wi), wonderAt: w.at ?? '', wonderPlace: w.place ?? '' } }
-        } else {
-          const lastAct = [...(state.decisions ?? [])].reverse().find((x) => x.ok !== false && x.result)
-          const words = lastAct ? String(lastAct.result).slice(0, 120) : ''
-          if (words) chosenNow = { ...chosenNow, action: 'write', params: { ...p, words } }
-        }
-      }
       if (chosenNow.action === 'write' && !p.words && what) {
         chosenNow = { ...chosenNow, params: { ...p, words: what.slice(0, 120) } }
       }
@@ -1353,7 +1355,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       ;(state as unknown as { trace: Tr[] }).trace = [...tr, { at: new Date().toISOString(), action: chosenNow.action, place: String(state.place ?? ''), refused: true, why }].slice(-400)
       args.log(`refused: ${why}`)
       const alt = can.find((o) => o.name !== chosenNow!.action && !WORD_ACTS.has(o.name) && !coolDown(o.name, String(state.place ?? '')))
-      chosenNow = alt ? localChosen(alt, state) : null
+      chosenNow = alt ? localChosen(alt, state, soul) : null
     }
     // A QUIET PLACE IS NOT A DEAD PLACE: when nothing fresh is left here (or the
     // pick was cooled), he walks to another place. A walk has its own short
@@ -1369,7 +1371,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (chosenNow && chosenNow.action === 'walk' && capWalk && actsNow >= 4) {
       const stillHere = can.find((o) => o.name !== 'walk' && STILL_ACTS.has(o.name) && !o.needsParam && !WORD_ACTS.has(o.name))
       if (stillHere) {
-        chosenNow = localChosen(stillHere, state)
+        chosenNow = localChosen(stillHere, state, soul)
         walkCapped = true
       } else {
         chosenNow = null
@@ -1641,9 +1643,20 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const wl = ((state as unknown as { wonders?: { text: string; at: string; place: string }[] }).wonders ?? [])
       ;(state as unknown as { wonders: { text: string; at: string; place: string }[] }).wonders = [...wl, { text: String(record.result ?? ''), at: record.at, place: String(state.place ?? '') }].slice(-30)
     }
-    // a true trace for a 20-minute window: the decisions list caps at 80
-    const tr = state as unknown as { trace?: { at: string; action: string; place: string }[] }
-    tr.trace = [...(tr.trace ?? []), { at: record.at, action: record.action, place: String(doneAt || state.place || '') }].slice(-400)
+    // a true trace for a 20-minute window: the decisions list caps at 80.
+    // A painting line carries the subject, its source shelf and whether it was
+    // imagined, so the subject decision is checkable in the trace too.
+    const tr = state as unknown as {
+      trace?: { at: string; action: string; place: string; subject?: string; source?: string; imagined?: boolean; refused?: boolean; why?: string }[]
+    }
+    const paintInfo: { subject?: string; source?: string; imagined?: boolean } = {}
+    if (typeof result.changes?.subject === 'string') paintInfo.subject = result.changes.subject
+    if (typeof result.changes?.source === 'string') paintInfo.source = result.changes.source
+    if (typeof result.changes?.imagined === 'boolean') paintInfo.imagined = result.changes.imagined
+    tr.trace = [
+      ...(tr.trace ?? []),
+      { at: record.at, action: record.action, place: String(doneAt || state.place || ''), ...paintInfo },
+    ].slice(-400)
 
     // what the strip says: his own words for the act, never the name of the act
     // offered to him ("look at his last picture" is not a thing he is doing)

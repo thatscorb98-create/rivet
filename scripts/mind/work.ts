@@ -177,11 +177,39 @@ export function thingToPaint(text: string): string {
     .trim()
   const after = line.match(/\b(?:paint|draw)\b(.*)$/)
   if (!after) return ''
-  const skip = new Set(['me', 'us', 'him', 'her', 'them', 'please', 'for', 'now', 'can', 'could', 'you', 'go', 'will', 'would'])
-  const words = after[1]
+  const skip = new Set(['me', 'us', 'him', 'her', 'them', 'please', 'for', 'now', 'can', 'could', 'you', 'go', 'will', 'would', 'just'])
+  const generic = new Set([
+    'picture',
+    'pictures',
+    'painting',
+    'paintings',
+    'drawing',
+    'drawings',
+    'image',
+    'images',
+    'something',
+    'anything',
+    'whatever',
+    'it',
+    'that',
+    'this',
+    'one',
+    'thoughts',
+    'thought',
+    'ideas',
+    'mind',
+    'inside',
+  ])
+  const raw = after[1]
     .split(' ')
     .filter((w) => w && !skip.has(w))
-    .slice(0, 3)
+  if (!raw.length) return ''
+  // "paint something", "paint a picture from your thoughts": no thing named,
+  // so the easel chooses from his own inner life
+  const firstMeaningful = /^(a|an|the)$/.test(raw[0]) ? raw[1] ?? '' : raw[0]
+  if (!firstMeaningful || generic.has(firstMeaningful)) return ''
+  const cut = raw.slice(0, 6).join(' ').split(/\s+(?:in|on|at|with|for|from|and|of|that|which|while|when)\b/)[0]
+  const words = cut.split(' ').filter(Boolean).slice(0, 4)
   if (!words.length) return ''
   const phrase = words.join(' ')
   return /^(a|an|the)\b/.test(phrase) ? phrase : `a ${phrase}`

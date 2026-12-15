@@ -9,12 +9,15 @@ import {
   pickComposition,
   sameComposition,
   subjectTitle,
-  titleFits,
+  titleFitsPaint,
+  isCoreSubject,
+  LOOK_NOTES,
   uniqueTitle,
-  SUBJECT_KEYS,
   SUBJECT_NOTES,
   type SubjectKey,
+  type PaintLook,
 } from '../../shared/subjects'
+import { chooseSubject, readPaintSource, sourceForSubject, type PaintSource, type SubjectChoice } from '../../shared/painting'
 import { measure, readingOf } from '../../shared/reads'
 import { beginStatue, statueOf, statueWords, STATUE_STAGES, workStatue } from '../../shared/statue'
 import {
@@ -818,11 +821,20 @@ export function perform(args: ActArgs): ActionResult {
           done.push(r.message)
         } else if (step.act === 'paint') {
           go('studio')
-          // the painting carries the name of the thing he asked for
-          const named = step.what || thingToPaint(ask.text)
-          const r = run('paint', { subject: step.subject ?? SUBJECT_KEYS[0], title: named })
-          real = r.success || real
-          done.push(r.message)
+          // a named thing is painted; a plain picture gets his own subject choice
+          const askedThing = thingToPaint(ask.text)
+          const explicit = step.subject || askedThing
+          if (explicit) {
+            const named = step.what || askedThing || explicit
+            const r = run('paint', { subject: explicit, title: named, askText: ask.text })
+            real = r.success || real
+            done.push(r.message)
+          } else {
+            const choice = chooseSubject(state, soul, now)
+            const r = run('paint', { subject: choice.subject, title: choice.subject, paintSource: JSON.stringify(choice) })
+            real = r.success || real
+            done.push(r.message)
+          }
         } else if (step.act === 'look') {
           const to = (step.place ?? 'pond') as SpotKey
           go(to)
@@ -945,14 +957,21 @@ export function perform(args: ActArgs): ActionResult {
     // a picture needs a subject, and it is the first one he has not just painted
     const innerParams: Record<string, string> = { ...read.params }
     if (read.action === 'paint') {
-      // the painting carries the name of the thing the person asked for
-      if (!innerParams.title) innerParams.title = thingToPaint(ask.text)
-      if (!innerParams.subject) {
-        const painted = madeOf(state)
-          .filter((m) => m.kind === 'painting')
-          .slice(-3)
-          .map((m) => (m.subject ?? '').toLowerCase())
-        innerParams.subject = SUBJECT_KEYS.find((k) => !painted.includes(k)) ?? SUBJECT_KEYS[0]
+      // a named thing keeps his person's words; a plain "paint a picture" is
+      // his own subject decision from his inner life, never a map default
+      const askedThing = thingToPaint(ask.text)
+      if (innerParams.subject) {
+        if (!innerParams.title) innerParams.title = askedThing || innerParams.subject
+        innerParams.askText = ask.text
+      } else if (askedThing) {
+        innerParams.subject = askedThing
+        if (!innerParams.title) innerParams.title = askedThing
+        innerParams.askText = ask.text
+      } else {
+        const choice = chooseSubject(state, soul, now)
+        innerParams.subject = choice.subject
+        innerParams.title = choice.subject
+        innerParams.paintSource = JSON.stringify(choice)
       }
     }
     if (read.place && read.action !== 'lap' && read.place !== state.place)
@@ -984,11 +1003,6 @@ export function perform(args: ActArgs): ActionResult {
 
   if (name === 'paint') {
     if (place !== 'studio') return no('The canvas is in the art studio, and you are not there.')
-    // a paint always names a real subject, and the record says the one that was
-    // really drawn: an empty subject used to draw a pond and be filed as nothing
-    const asked = (params.subject ?? '').toLowerCase()
-    const real = (SUBJECT_KEYS as readonly string[]).includes(asked)
-    const subject = (real ? asked : 'pond') as string
     const earlier = madeOf(state).filter((m) => m.kind === 'painting')
     // every title in the gallery, not the last three: two pictures may not carry
     // the same title
@@ -997,17 +1011,28 @@ export function perform(args: ActArgs): ActionResult {
     // the view, the light and the small detail, so the same subject comes out
     // as a different picture, and a title never repeats one he has just used
     const when = { hour: state.hour, day: state.day, count: earlier.length }
-    // the words of the picture: the title he chose, or the real thing he painted,
-    // so the painting is called "a dog" and never "a picture". A title that names
-    // a thing the drawing does not show is not the picture either: when the
-    // subject asked for is not a thing the yard can draw, the true subject names it
+    // the subject decision: the loop's real choice from his inner life, or a
+    // thing a person named, or the direct choice of a test/direct call. Never a
+    // silent fallback to a pond.
+    const asked = String(params.subject ?? '').trim()
     const askedTitle = String(params.title ?? '').trim()
-    // a title has to name the thing that is really on the paper. "a rabbit at
-    // night" on a picture of a tree is a label that lies, and Corbin read it as
-    // exactly that, so a title that names another thing is not used: the picture
-    // takes the name of what was drawn.
-    const named = askedTitle || paintedWordsOf('', subject, labelOf(spotOf(state.place).key)).slice(0, 40)
-    const words = titleFits(named, subject) ? named.slice(0, 40) : subjectTitle(subject, when)
+    const passed = readPaintSource(params.paintSource)
+    let source: SubjectChoice
+    if (passed) {
+      source = passed
+    } else if (asked) {
+      source = sourceForSubject(state, soul, asked, String(params.askText ?? ''))
+    } else {
+      source = chooseSubject(state, soul, now)
+    }
+    const subject = source.subject
+    const look: PaintLook = source.look
+    const core = isCoreSubject(subject)
+    const lookCore = isCoreSubject(look) ? look : null
+    const named = askedTitle || (core ? paintedWordsOf('', subject, labelOf(spotOf(state.place).key)) : subject).slice(0, 40)
+    // a title has to name the thing that is really on the paper, real or imagined
+    const fits = titleFitsPaint(named, subject, look, source.imagined)
+    const words = (fits && named ? named : subjectTitle(subject, when)).slice(0, 40)
     const title = uniqueTitle(words, lastTitles, when)
     // his own note on the last picture asks for one concrete change, and this
     // picture makes it: three colours when he said the picture carried too many,
@@ -1020,15 +1045,26 @@ export function perform(args: ActArgs): ActionResult {
     const comp = pickComposition(when.count, lastComp, { avoidCentre })
     if (sameComposition(comp, lastComp))
       return no('That would be the same picture as the last one, the same light, the same ground and the same colours. Change one of them and paint it again.')
-    const drawing = compose(subject, title, when, comp, order)
+    const drawing = compose(subject, title, when, comp, order, { look, imagined: source.imagined })
     // what a reader makes of the picture, from the picture alone
-    const seen = readingOf(drawing, subject)
+    const seen = lookCore ? readingOf(drawing, lookCore) : { key: null, ok: false, why: 'imagined', read: false }
     const after = measure(drawing)
     const was = before?.drawing ? measure(before.drawing) : null
     const key = figureKey(drawing)
     if (earlier.slice(-4).some((m) => m.drawing && figureKey(m.drawing) === key))
       return no(`That would be the picture you already have of ${subject}, the same blocks in the same place. Change the view or the light and paint it again.`)
     const id = `painting-${now.getTime()}`
+    const stored: PaintSource = {
+      shelf: source.shelf,
+      words: source.words,
+      why: source.why,
+      imagined: source.imagined,
+      subject,
+      look,
+      ...(source.at ? { at: source.at } : {}),
+      ...(source.mood ? { mood: source.mood } : {}),
+      ...(source.feeling ? { feeling: source.feeling } : {}),
+    }
     put(state, {
       id,
       at,
@@ -1036,6 +1072,8 @@ export function perform(args: ActArgs): ActionResult {
       title,
       drawing,
       subject,
+      subjectKey: look,
+      source: stored,
       day: state.day,
       ...(order ? { followed: { rule: order.rule, because: order.because, before: was, after } } : {}),
     })
@@ -1047,20 +1085,26 @@ export function perform(args: ActArgs): ActionResult {
     const colours = new Set(drawing.shapes.map((s) => s.color))
     drift(state, { making: -0.14, curiosity: -0.03, quiet: 0.01 }, -0.012)
     state.mood = clamp01(state.mood + 0.02)
-    // his own plain words for the picture start with the thing he really drew:
-    // a duck is a duck, named first, before any count of shapes or colours
-    const drew = SUBJECT_NOTES[subject as SubjectKey] ?? subject
+    const drewShape = lookCore
+      ? SUBJECT_NOTES[lookCore]
+      : (LOOK_NOTES[look as keyof typeof LOOK_NOTES] ?? 'a thing drawn as you imagine it')
+    const drew = source.imagined && !core ? `${drewShape}, drawn as you imagine it` : drewShape
     return ok(
       `You painted ${words}${where}. It is ${drew}. ${drawing.shapes.length} shapes in ${colours.size} colours, on the canvas.`,
       {
         painting: title,
         subject,
+        source: source.shelf,
+        imagined: source.imagined,
         shapes: drawing.shapes.length,
         colours: colours.size,
-        reads: seen.key ?? 'nothing',
+        reads: source.imagined && !core ? 'imagined' : (seen.key ?? 'nothing'),
         ...(order ? { change: `${order.rule}, ${order.because}` } : {}),
       },
-      [`The canvas now shows ${title}. Step back and look at it when you are ready.`],
+      [
+        `The subject came from your ${source.shelf} shelf: "${source.words.slice(0, 120)}".${source.imagined ? ' You drew it as you imagined it.' : ''}`,
+        `The canvas now shows ${title}. Step back and look at it when you are ready.`,
+      ],
     )
   }
 
@@ -1112,7 +1156,10 @@ export function perform(args: ActArgs): ActionResult {
     const note = painting.note
     // the picture he made is named by the record of what was drawn on it, not by
     // whatever the note happens to see
-    const drew = SUBJECT_NOTES[(painting.subject ?? '') as SubjectKey] ?? painting.subject ?? ''
+    const look = painting.subjectKey
+    const drew = look
+      ? (SUBJECT_NOTES[look as SubjectKey] ?? LOOK_NOTES[look as keyof typeof LOOK_NOTES] ?? painting.subject ?? '')
+      : (painting.subject ?? '')
     const of = drew ? ` You painted ${painting.subject}: ${drew}.` : ''
     return ok(
       note

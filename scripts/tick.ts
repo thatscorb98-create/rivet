@@ -479,7 +479,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       mkdirSync(dirname(pngPath), { recursive: true })
       writeFileSync(pngPath, png)
       console.log(`picture saved: public/made/png/${made.id}.png (${png.length} bytes)`)
-      const subject = made.subject ?? state.intention?.title ?? 'the yard'
+      // the judge sees what he chose and where it came from, real or imagined
+      const src = made.source
+      const subject = src
+        ? `${src.subject} (from his ${src.shelf} shelf, in his own words: "${src.words}"${src.imagined ? ', imagined' : ''})`
+        : (made.subject ?? state.intention?.title ?? 'the yard')
       clearStopForLine()
       const seen = await critique(png, made.title, subject, soul.art.rules.map((r) => r.text))
       if (lineStopped() || seen.error === 'dropped for a line') {
@@ -491,14 +495,16 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       soul.runs.tokensIn += seen.tokens.in
       soul.runs.tokensOut += seen.tokens.out
       if (art) {
-        console.log(`critic: ${art.verdict}. works "${art.works}" weak "${art.weak}" next "${art.next}"`)
+        console.log(
+          `critic: ${art.verdict}. works "${art.works}" weak "${art.weak}" wrong ${art.fixes.length} (${art.fixes.join(' | ')}) next "${art.next}"`,
+        )
         const entry = (next as StateWithMade).made?.find((m) => m.id === made.id)
         if (entry) {
           entry.day = next.day
           // the subject is the thing the drawing record really holds, never what
           // the eyes model guessed from the wax
-          entry.subject = made.subject || art.subject || ''
-          entry.note = { works: art.works, weak: art.weak, next: art.next, verdict: art.verdict }
+          entry.subject = made.source?.subject || made.subject || art.subject || ''
+          entry.note = { works: art.works, weak: art.weak, next: art.next, verdict: art.verdict, fixes: art.fixes }
         }
       }
     } catch (err) {
@@ -515,7 +521,9 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     acts: (plan?.acts ?? []).map((a) => ({ at: a.at, do: a.do })),
     madeKind: made ? 'painting' : (next.decisions ?? []).some((d) => d.action === 'page') ? 'page' : 'a few acts',
     madeTitle: made?.title ?? results[results.length - 1] ?? 'nothing finished',
-    subject: art?.subject ?? (made ? (made.subject ?? 'what he saw') : ''),
+    subject: made?.source
+      ? `${made.source.subject} (from his ${made.source.shelf} shelf, in his own words: "${made.source.words}"${made.source.imagined ? ', imagined' : ''})`
+      : (art?.subject ?? (made ? (made.subject ?? 'what he saw') : '')),
     art,
     artError,
     hour: next.hour,

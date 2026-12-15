@@ -118,6 +118,8 @@ export type Critique = {
   verdict: Verdict
   feeling: string
   subject: string
+  /** the concrete things the judge named as wrong, one per item */
+  fixes: string[]
 }
 
 const takeJson = (text: string): Record<string, unknown> | null => {
@@ -156,8 +158,10 @@ export async function critique(
     'You are a painter with forty years in a studio, looking at a picture by a friend who is learning.',
     'Be honest and concrete, never kind for the sake of it, never cruel. Use plain words, no art school talk.',
     'He paints with a few flat shapes in a browser. Judge the shapes, the colour, the spacing and what he chose to put in.',
+    'Check the drawing against its own words: the title, the subject he says he painted (real or imagined) and his own drawing rules.',
+    'Count what the picture got wrong: put each concrete wrong thing as one item in "wrong". Do not pad the list; an empty list is honest when nothing is wrong.',
     'Answer with JSON only:',
-    '{"works":"one thing that works, in one sentence","weak":"the weakest thing, in one sentence","next":"one concrete change for the next picture, in one sentence","verdict":"good|mixed|failed","feeling":"one short line on how the picture makes you feel"}. Keep each value under 30 words and answer in JSON only.',
+    '{"works":"one thing that works, in one sentence","weak":"the weakest thing, in one sentence","wrong":["one concrete thing the picture got wrong against its own words or rules","another concrete wrong thing"],"next":"one concrete change for the next picture, in one sentence","verdict":"good|mixed|failed","feeling":"one short line on how the picture makes you feel"}. Keep each value under 30 words and answer in JSON only.',
   ].join(' ')
 
   const user = [
@@ -165,7 +169,7 @@ export async function critique(
     `He says he painted: ${subject}.`,
     moment ? `He painted it ${moment}. Judge the light and the angle as part of the picture.` : '',
     rules.length ? `His own drawing rules: ${rules.map((r) => `- ${r}`).join(' ')}` : '',
-    'What works here, what is weak, and what should he change next time?',
+    'Does the drawing show what he says he painted, in his own words? List every concrete wrong thing in "wrong". What works here, what is weak, and what should he change next time?',
   ]
     .filter(Boolean)
     .join('\n')
@@ -231,7 +235,21 @@ export async function critique(
       )
       return { note: null, error: 'incomplete', tokens, ms: Date.now() - started }
     }
-    const note: Critique = { works, weak, next, verdict, feeling, subject }
+    // what the picture got wrong, each a real item named by the judge. An older
+    // answer with no wrong list still names its one weak thing, never a made-up fix.
+    const rawWrong = json.wrong ?? json.fixes
+    const fixes: string[] = Array.isArray(rawWrong)
+      ? rawWrong.map((x) => str(x)).filter(Boolean).slice(0, 5)
+      : typeof rawWrong === 'string'
+        ? rawWrong
+            .split(/\s*;\s*|\n+/)
+            .map((x) => str(x))
+            .filter(Boolean)
+            .slice(0, 5)
+        : weak
+          ? [weak]
+          : []
+    const note: Critique = { works, weak, next, verdict, feeling, subject, fixes }
     return { note, error: null, tokens, ms: Date.now() - started }
   } catch (err) {
     const why = err instanceof Error ? err.message : String(err)
