@@ -564,9 +564,24 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // watering of the real pot, and a check of it. Every other worded act waits
     // for his own words, so the yard never puts a word in his mouth.
     const YARD_WHOLE = new Set(['paint', 'water', 'pick', 'plant', 'sculpt', 'weed', 'rake', 'stack', 'porch', 'lakeside', 'line'])
-    const yardList = can.filter(
-      (o) => o.name !== 'ask' && o.name !== 'lap' && (!o.needsParam || o.name === 'walk' || YARD_WHOLE.has(o.name)),
-    )
+    // An offer the yard can do whole is one whose words the yard itself can
+    // fill. A plant or a water of the seed pot carries a pot name the yard has
+    // no seed or row for, so it stays out of the pool: picked there, it ran
+    // with empty words and was refused.
+    const YARD_NEEDS: Record<string, string[]> = {
+      plant: ['seed', 'where'],
+      water: ['where'],
+      sculpt: ['subject', 'because'],
+      paint: ['subject', 'title'],
+    }
+    const yardReady = (o: Offer): boolean => {
+      if (!o.needsParam) return true
+      if (o.name === 'walk') return true
+      if (!YARD_WHOLE.has(o.name)) return false
+      const made = localChosen(o, state).params as Record<string, string>
+      return (YARD_NEEDS[o.name] ?? []).every((k) => String(made[k] ?? '').trim().length > 0)
+    }
+    const yardList = can.filter((o) => o.name !== 'ask' && o.name !== 'lap' && yardReady(o))
     const noAsk = can.filter((o) => o.name !== 'ask' && !o.needsParam)
     // If the only thing the yard can offer is the ask, the block takes the plain
     // walk at its close instead. The ask needs the model's words, and a block with
@@ -646,7 +661,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const needWalk = workPool.filter(
       (o) =>
         o.name === 'walk' &&
-        /ripe|dry|bare|thirsty|waiting for a seed|stone|statue|studio|canvas|journal|desk|porch|garden|row|lake|pond/.test(String(o.line ?? '')),
+        /ripe|dry|bare|thirsty|waiting for a seed|stone|statue/.test(String(o.line ?? '')),
     )
     // The smallest real acts that change the world. A walk is never the filler:
     // when the narrowed pool comes back empty he paints, works the stone, or

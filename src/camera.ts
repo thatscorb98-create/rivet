@@ -86,7 +86,7 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
       street: { at: v(20.6, -0.6), yaw: -Math.PI / 2, pitch: 0.5, dist: 26 },
       studio: { at: v(21.4, 0), yaw: -2.25, pitch: 0.46, dist: 13 },
       journal: { at: v(21.4, 7.4), yaw: -2.25, pitch: 0.46, dist: 13 },
-      house: { at: v(20.3, -8.6), yaw: -2.25, pitch: 0.48, dist: 13.5 },
+      house: { at: v(20.3, -8.6), yaw: -Math.PI / 2, pitch: 0.42, dist: 11 },
       garden: { at: v(-7.4, -2.6), yaw: 0.9, pitch: 0.5, dist: 10 },
       lake: { at: v(3.4, 7.2), yaw: 0.3, pitch: 0.5, dist: 12 },
       sandbox: { at: v(13.6, 9.4), yaw: -2.3, pitch: 0.5, dist: 9 },
