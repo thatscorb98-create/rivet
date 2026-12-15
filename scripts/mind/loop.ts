@@ -516,7 +516,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // a short cool-down: an act that just ran at this place is not offered
       // again for 10 minutes (real clock, from the trace). Care acts keep their
       // own longer rules.
-      if (!['pots', 'water', 'check'].includes(o.name)) {
+      if (!['pots', 'water', 'check', 'walk'].includes(o.name)) {
         const trc = ((state as unknown as { trace?: { at: string; action: string; place: string }[] }).trace ?? [])
         const recent = [...trc].reverse().find((x) => x.action === o.name && x.place === String(state.place ?? ''))
         if (recent && Date.now() - Date.parse(recent.at) < 10 * 60_000) {
@@ -1067,13 +1067,14 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // wondered about, in his own words. Nothing is invented.
     if (chosenNow && (chosenNow.action === 'paint' || chosenNow.action === 'write')) {
       const p = { ...(chosenNow.params ?? {}) } as Record<string, string>
-      const wl = ((state as unknown as { wonders?: { text: string; at: string; place: string }[] }).wonders ?? [])
+      const wlAll = ((state as unknown as { wonders?: { text?: string; at?: string; place?: string }[] }).wonders ?? [])
+      const wl = wlAll.filter((x) => typeof x?.text === 'string' && x.text)
       const wi = wl.length - 1
-      const w = wi >= 0 ? wl[wi] : null
+      const w = wi >= 0 ? (wl[wi] as { text: string; at: string; place: string }) : null
       const what = w ? String(w.text) : ''
       if (chosenNow.action === 'paint' && !p.subject) {
         if (w && what) {
-          chosenNow = { ...chosenNow, params: { ...p, subject: what.slice(0, 60), title: what.slice(0, 40), wonderIndex: String(wi), wonderAt: w.at, wonderPlace: w.place } }
+          chosenNow = { ...chosenNow, params: { ...p, subject: what.slice(0, 60), title: what.slice(0, 40), wonderIndex: String(wi), wonderAt: w.at ?? '', wonderPlace: w.place ?? '' } }
         } else {
           const lastAct = [...(state.decisions ?? [])].reverse().find((x) => x.ok !== false && x.result)
           const words = lastAct ? String(lastAct.result).slice(0, 120) : ''
@@ -1105,6 +1106,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // A QUIET PLACE IS NOT A DEAD PLACE: when nothing fresh is left here (or the
     // pick was cooled), he walks to another place. A walk has its own short
     // cool-down: two minutes at the same place, so he cannot ping-pong.
+    const realLeft = can.some((o) => !['ponder', 'stand', 'look', 'sit', 'sky', 'wonder', 'roost'].includes(o.name))
+    if (chosenNow && (chosenNow.action === 'ponder' || chosenNow.action === 'stand') && !realLeft) chosenNow = null
     if (chosenNow && !can.length) chosenNow = null
     if (!chosenNow) {
       const here = String(state.place ?? '')
