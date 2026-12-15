@@ -819,10 +819,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // then a still that is not stand and not the act he just did. stand is the
       // last resort only, when nothing else is left at all.
       const jobNow = jobsInCan.filter((o) => o.name !== blockLast)
-      const fromPool = quietPool.length ? quietPool : offered.can
+      const fromPool = quietPool.length ? quietPool : can
       const other = fromPool.filter((o) => STILL_ACTS.has(o.name) && o.name !== 'stand' && !o.needsParam && o.name !== blockLast)
-      const standOnly = offered.can.filter((o) => o.name === 'stand' && o.name !== blockLast)
-      pool = jobNow.length ? jobNow : other.length ? other : standOnly.length ? standOnly : offered.can.filter((o) => !o.needsParam).slice(0, 1)
+      const standOnly = can.filter((o) => o.name === 'stand' && o.name !== blockLast)
+      pool = jobNow.length ? jobNow : other.length ? other : standOnly.length ? standOnly : can.filter((o) => !o.needsParam).slice(0, 1)
     }
     const local = chooseLocal(state, soul, pool)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
@@ -1077,6 +1077,30 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         const line = (what || 'the yard is quiet and the light moves across it').slice(0, 80)
         chosenNow = { ...chosenNow, params: { ...p, words: `I stood here and I saw this: ${line}`.slice(0, 140) } }
       }
+    }
+    // COOL-DOWN AT THE PICK: filter, pool and model all pass here. A refusal
+    // writes a line in the trace, marked refused, so it is not hidden.
+    type Tr = { at: string; action: string; place: string; refused?: boolean; why?: string }
+    const traceOf = (): Tr[] => ((state as unknown as { trace?: Tr[] }).trace ?? [])
+    const coolDown = (name: string, place: string): Tr | null => {
+      if (['pots', 'water', 'check', 'obey', 'walk', 'stand', 'ponder'].includes(name)) return null
+      const recent = [...traceOf()].reverse().find((x) => !x.refused && x.action === name && x.place === place)
+      return recent && Date.now() - Date.parse(recent.at) < 10 * 60_000 ? recent : null
+    }
+    if (chosenNow && coolDown(chosenNow.action, String(state.place ?? ''))) {
+      const recent = coolDown(chosenNow!.action, String(state.place ?? ''))!
+      const why = `cool-down: ${chosenNow.action} at ${String(state.place ?? '')} under 10 minutes (last ${recent.at.slice(11, 19)})`
+      const tr = traceOf()
+      ;(state as unknown as { trace: Tr[] }).trace = [...tr, { at: new Date().toISOString(), action: chosenNow.action, place: String(state.place ?? ''), refused: true, why }].slice(-400)
+      args.log(`refused: ${why}`)
+      const alt = can.find((o) => o.name !== chosenNow!.action && !coolDown(o.name, String(state.place ?? '')))
+      chosenNow = alt ? localChosen(alt, state) : null
+    }
+    if (!chosenNow) {
+      stopped = 'nowhere'
+      why = 'every act here is in cool-down'
+      event(state, 'decide', why)
+      break
     }
     const chosen = chosenNow
     // the act is always one the yard offers, here or in the wider list: a visit
