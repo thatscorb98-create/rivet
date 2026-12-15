@@ -787,27 +787,36 @@ export function offersOf(view: WorldView): Offers {
   // are offered beside his other acts, so a build never takes the place of a
   // painting, a note, a turn of thought or the stone.
   const words = (kind: ChangeKind): string => CATALOGUE[kind].map((e) => `${e.key} (${e.name})`).join(', ')
-  can.push({
-    name: 'build',
-    label: 'building something in the yard',
-    line: `build one thing here, in "what": ${words('build')}. "why" is why you want it, in your own words, two words or more`,
-    secs: 90,
-    needsParam: true,
-  })
-  can.push({
-    name: 'dig',
-    label: 'working the ground',
-    line: `work the ground here, in "what": ${words('work')}. "why" is why, in your own words`,
-    secs: 60,
-    needsParam: true,
-  })
-  can.push({
-    name: 'sow',
-    label: 'planting a seed in the ground',
-    line: 'put one seed in the ground, in "seed": what it is, four words or fewer, and "why": why here, in your own words',
-    secs: 50,
-    needsParam: true,
-  })
+  // The open ground is where the yard is built, dug and sown. These changes are
+  // gated to the middle: an ungated build or dig at any place let a word-less
+  // pick reach the model and fail with no reason.
+  if (at('middle')) {
+    can.push({
+      name: 'build',
+      label: 'building something in the yard',
+      line: `build one thing here, in "what": ${words('build')}. "why" is why you want it, in your own words, two words or more`,
+      secs: 90,
+      needsParam: true,
+    })
+    can.push({
+      name: 'dig',
+      label: 'working the ground',
+      line: `work the ground here, in "what": ${words('work')}. "why" is why, in your own words`,
+      secs: 60,
+      needsParam: true,
+    })
+    can.push({
+      name: 'sow',
+      label: 'planting a seed in the ground',
+      line: 'put one seed in the ground, in "seed": what it is, four words or fewer, and "why": why here, in your own words',
+      secs: 50,
+      needsParam: true,
+    })
+  } else {
+    cannot.push({ name: 'build', why: 'building is done on the open ground in the middle of the yard' })
+    cannot.push({ name: 'dig', why: 'digging is done on the open ground in the middle of the yard' })
+    cannot.push({ name: 'sow', why: 'sowing is done on the open ground in the middle of the yard' })
+  }
   if (at('house') || at('fence'))
     can.push({
       name: 'mend',

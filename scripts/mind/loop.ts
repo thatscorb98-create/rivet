@@ -12,7 +12,7 @@ import type {
 import type { Soul } from '../../shared/soul'
 import { logLine } from '../../shared/soul'
 import { redact } from '../../shared/redact'
-import { offersOf, placeJobNames, shortTitle, type ActionName, type Cannot, type Offer } from './manifest'
+import { offersOf, placeJobNames, shortTitle, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
 import { fixIntent, localIntent, parseIntent } from './intent'
 import { moodOf } from '../../shared/mood'
 import { thoughtLine } from '../../shared/answers'
@@ -857,8 +857,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const observation = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
     const ifNull = previousNote ? `\n\nThe block before this one ended like this: ${previousNote}` : ''
     // walks are the loop's move, never his choice: the model sees only what he
-    // does where he stands, the jobs and the stills
-    const shownCan = can.filter((o) => o.name !== 'walk' && o.name !== 'lap')
+    // does where he stands, the jobs and the stills. Word-less acts stay in the
+    // yard's own list: they must not reach the model's choice list at a place.
+    const shownCan = can.filter((o) => o.name !== 'walk' && o.name !== 'lap' && o.needsParam)
     const system = decisionSystem(view, shownCan)
     // a line the last one already said is not written again
     eventOnce(state, 'observe', headOf(observation.text))
@@ -1129,7 +1130,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (chosenNow && !can.length) chosenNow = null
     if (!chosenNow) {
       const here = String(state.place ?? '')
-      const allPlaces = ['house', 'garden', 'board', 'sandbox', 'studio', 'pond', 'middle']
+      const allPlaces = YARD_PLACES.map((p) => p.key)
       const lastWalkTo = (dest: string): number => {
         const lw = [...traceOf()].reverse().find((x) => x.action === 'walk' && x.place === dest && !x.refused)
         return lw ? Date.parse(lw.at) : 0
