@@ -738,27 +738,38 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // the pick leaned to the road.
     const quietPool = noWalk(pool)
     // the real jobs: the place rules in rhythm.ts, plus the new acts there
-    const JOBS = new Set([...REAL_WORK, 'line', 'weed', 'rake', 'stack', 'porch'])
-    const REAL_HERE = new Set([...JOBS, 'lakeside'])
+    // ONE RULE FOR A JOB: any no-word offer that is not a walk, a lap, an ask
+    // or a still act. sky, ponder, wonder, stand, look and roost are stills;
+    // examine and sit do real work here and count. No list of act names.
+    const NOT_JOBS = new Set<string>([
+      ...[...STILL_ACTS].filter((n) => n !== 'examine' && n !== 'sit').map(String),
+      'walk', 'lap', 'ask',
+    ])
+    void REAL_WORK
+    const isJobName = (n: string): boolean => !NOT_JOBS.has(n)
     const spotHere = state.spot ?? { x: 0, z: 0 }
     const distTo = (key: string): number => {
       const sp = SPOTS.find((q: { key: string }) => q.key === key)
       return sp ? Math.hypot(sp.x - spotHere.x, sp.z - spotHere.z) : 1e9
     }
     // the nearest place where a real job waits, from the place rules alone
-    const jobWalk = can
-      .filter((o) => o.name === 'walk' && workAt(String(o.param ?? '')).some((a) => JOBS.has(a)))
-      .sort((a, b) => distTo(String(a.param)) - distTo(String(b.param)))[0]
-    const jobName = jobWalk ? (workAt(String(jobWalk.param)).find((a) => JOBS.has(a)) ?? '') : ''
+    // nearest place with a job; a place with more jobs wins when it is close
+    const jobsAt = (key: string): string[] => workAt(key).filter(isJobName)
+    const walkScore = (key: string): number => distTo(key) - 8 * jobsAt(key).length
+    const jobWalk = offered.can
+      .filter((o) => o.name === 'walk' && jobsAt(String(o.param ?? '')).length > 0)
+      .sort((a, b) => walkScore(String(a.param)) - walkScore(String(b.param)))[0]
+    const jobName = jobWalk ? (jobsAt(String(jobWalk.param))[0] ?? '') : ''
     const theJobWalk: Offer[] =
       jobWalk && blockLast !== 'walk'
         ? [{ ...jobWalk, line: `${jobWalk.label}: he is going there to ${jobName}` }]
         : []
     // the real jobs offered here, whatever the chain's filters kept: a place
     // must be able to give a run of its jobs, not one act and a road
-    const jobsHere = offered.can.filter(
-      (o) => REAL_HERE.has(o.name) && !o.needsParam && !STILL_ACTS.has(o.name),
-    )
+    // only acts the chain list carries here: offered.can may hold an act the
+    // yard cannot really start from this place (pickup with nothing in reach)
+    const chainNames = new Set([...can, ...allCan].map((o) => o.name))
+    const jobsHere = offered.can.filter((o) => !o.needsParam && isJobName(o.name) && chainNames.has(o.name))
     // the block fits its time: prefer an act whose length fits the seconds
     // left; when none fits, take the shortest, so the block closes on time
     const fits = (o: Offer): boolean => Number(o.secs ?? 25) <= remaining
@@ -768,6 +779,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const sorted = [...list].sort((a, b) => Number(a.secs ?? 25) - Number(b.secs ?? 25))
       return sorted.slice(0, 1)
     }
+    // stay and work: a job he did in his last few acts is not fresh, but every
+    // other job here is. He walks only when no fresh job is left at his place.
     const freshJobs = fitFirst(jobsHere.filter((o) => o.name !== blockLast))
     const canLeave = sinceWalk >= 2
     if (freshJobs.length) pool = freshJobs
@@ -889,13 +902,29 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       modelCalls += 1
       const pick = await orNull(decide({ system, observation: observation.text + ifNull, can, cannot, view }), 90_000, args.preempt)
       if (!pick) {
-        // the model was slow, or the person wrote: the block closes here with what
-        // it really did, and his line is the next act
-        stopped = 'full'
-        why = 'a slow call or a line of the person ended the block here'
-        args.log(`block closed: ${why}`)
-        break
-      }
+        const preempted = Boolean((args.preempt as unknown as { aborted?: boolean } | undefined)?.aborted)
+        if (preempted) {
+          // the person wrote: the block closes here with what it really did,
+          // and his line is the next act
+          stopped = 'full'
+          why = 'a line of the person ended the block here'
+          args.log(`block closed: ${why}`)
+          break
+        }
+        // the model gave nothing (no model, a slow call, a junk answer): the
+        // block does not close. The yard picks from its own pool by the same
+        // rule, and the loop carries on while real things are left.
+        const own = noWalk(pool).length ? pool : localPool
+        if (!own.length) {
+          stopped = 'full'
+          why = 'the model gave nothing and the yard has nothing left'
+          args.log(`block closed: ${why}`)
+          break
+        }
+        chosenNow = localChosen(chooseLocal(state, soul, own), state)
+        event(state, 'decide', `${chosenNow.action}: the model gave nothing, so the yard took its own act`)
+        args.log(`the model gave nothing; the act is ${chosenNow.action}`)
+      } else {
       // count what was really spent: decide() re-asks once when the answer cannot
       // be used, and that second ask is a call like any other
       modelCalls += Math.max(1, pick.calls.length) - 1
@@ -991,6 +1020,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           break
         }
         continue
+      }
       }
     } else {
       // no call: the yard's own pick, said in the yard's own words
