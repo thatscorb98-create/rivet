@@ -956,3 +956,148 @@ The real decision lines behind paint, line and tidy:
   I viewed the new image before pushing it.
 - Not verified: any window after 15:04 UTC; the paint rate over a longer day;
   the four remaining street/studio/journal screenshots by eye.
+
+---
+
+## The open park map — piece 13 proof (2026-12-15)
+
+### What was wrong, in the files and lines
+
+**The pen was a real 3D fence and a real rule set, not only a picture:**
+
+- `src/yard.ts` at `c5d5f86`: lines 133-136 added a raised grey edge under the
+  yard; lines 208-238 built the `fence` group (posts at the back and both sides,
+  two rails, and one loose rail), and the inner ground plane sat inside it.
+- `src/street.ts` at `c5d5f86`: lines 361-392 built a low post-and-rail edge
+  around every street plot, with a gap for the path.
+- `shared/zoo.ts` at `c5d5f86`: line 96 had the spot `fence` at (-11.6, 0), and
+  `scripts/mind/manifest.ts` line 408 offered only `watch` there; line 988 was
+  the fence act itself: `stand at the fence with your hands on the rail`.
+  `manifest.ts` line 1229 also read any place word `fence|post|rail` back as
+  the `fence` place.
+- `src/paths.ts` at `c5d5f86`: line 15 still held the old house box
+  `{x0:-2.7,x1:2.7,z0:-7.8,z1:-3.8}`, while the house had moved to the street
+  at x 19.2-23.9, z -10.9..-6.3. The real house was not a collision.
+
+**Why the real work was not chosen, even after the street was built:**
+
+- `scripts/mind/loop.ts` at `c5d5f86`: line 389 put `paint` and `write` in
+  `WORD_ACTS`, so the local pool, fresh jobs and `can` all skipped them; line 646
+  `YARD_WHOLE` did not include `write`; line 177 `PLAIN_MOVES` had no real work
+  acts (`paint`, `write`, `weed`, `rake`, `porch`, `lakeside`, `line`, `stack`),
+  so the no-model fallback mostly picked walks and looks. It also had no park
+  arrival handling and no preference for the stalest work target.
+- `scripts/mind/manifest.ts` at `c5d5f86`: line 1091's behind allow-list lacked
+  `weed`, `rake`, `porch` and `lakeside`, so the behind filter removed them.
+- `scripts/mind/act.ts` at `c5d5f86`: line 1210 allowed `lakeside` only at
+  `pond`, while the lake sits at `pond`, `reeds` and `seat`.
+- `scripts/mind/day.ts` at `c5d5f86`: lines 36 and 47 (`MAKES_THINGS`,
+  `REAL_WORK`) did not include `weed`, `rake`, `stack`, `porch` or `lakeside`.
+- A state saved at the old fence line kept `place: "fence"`; `runBlock` now
+  migrates that legacy value to `park` on load.
+
+### What changed: fence before and after
+
+| before | after |
+| --- | --- |
+| yard fence group: posts, two rails, loose rail (`src/yard.ts:208-238`), raised edge (`133-136`) and inner ground plane | all removed; the 120 x 120 grass field stays and joins the street with no wall or invisible wall |
+| street plots ringed by a post-and-rail edge (`src/street.ts:361-392`) | edge removed; earth slab, flagstone path, lamp, step and pot stay |
+| `fence` spot, `watch` action, hands-on-the-rail line, fence repair changes, fence subjects/drawings/reads and fence yard thing | `park` spot at (-10.6, 0.4, face 0.5) (`shared/zoo.ts:96`); `watch` removed from the mind, offers, rhythm, day and handlers; fence subjects, reads, changes, requests, yard thing and answers removed |
+| old fence line could hold him at `place: "fence"` | `runBlock` maps legacy `fence` place to `park`; park arrival allows a real pondering/look act |
+
+The work pool now offers the real places:
+
+- `scripts/mind/loop.ts:419` `WORD_ACTS` is `page/build/dig/sow/plant/sculpt`
+  (not `paint` or `write`); lines 686 and 691 add `write` to `YARD_WHOLE`
+  and fill `write.params.words` from the newest real wonder, confirmed
+  decision or thought log, skipping the previous journal line.
+- `scripts/mind/loop.ts:177` `PLAIN_MOVES` includes the real acts `paint`,
+  `write`, `weed`, `rake`, `porch`, `lakeside`, `line`, `stack`; line 637
+  `arrivedForWork`; lines 892 and 899 score walking by how stale the work is at
+  the target; line 941 `WORK_FIRST` runs the first real job at the place now.
+- `scripts/mind/manifest.ts:1100` keeps `weed`, `rake`, `stack`, `porch` and
+  `lakeside` in the behind allow-list; `scripts/mind/act.ts:1211` allows
+  `lakeside` at `pond`, `reeds` and `seat`; `scripts/mind/day.ts:36,47` adds
+  the five acts to `MAKES_THINGS` and `REAL_WORK`.
+- `src/paths.ts:15` has the real street `HOUSE` box; `standAt` at lines 63-66
+  puts the studio and journaling-place work point on the street paving in
+  front of the door, so Rivet is drawn on the street by the studio instead of
+  behind its wall.
+- Tests were updated for the open map (fence strings, park place, street
+  routes, no `watch`) without weakening any check.
+
+### Live window: 16:03:38-16:24:11 UTC (20 min 33 s)
+
+Read from `state/creature.json` at `67770fc` on `main` (16:24:11 UTC) and
+checked against the same trace in the window commits. The code push `2d92b21`
+landed at 15:59:47 UTC on try 1; the next tick run started at 16:02:06 UTC
+(run `49583797976`, head `b09ad03`, contains `2d92b21`). The first new-code act
+commit is `ebf6580` at 16:03:38 UTC. The window is therefore fully after the
+push and the tick pickup.
+
+| what was measured | the number |
+| --- | --- |
+| decisions / acts in the trace | 139 decisions, 16:03:38.866 to 16:23:18.921 UTC |
+| walks | 47 of 139 = **33.8 %** (rule under 35 %) |
+| blocks | 26, acts per block 10/10/10/3/3/4/3/4/3/4/4/3/4/10/9/10/3/3/4/3/3/7/11/4/3/4 (min 3) |
+| same consecutive walk destination | 0 |
+| real repeats (same non-walk act at same place under 10 min, `pots` care exempt) | 0 (care `pots` 15, exempt) |
+| same non-walk act + place in a row | 0 |
+| stand-only blocks (every act `stand` or `ponder`) | **0** (2 blocks include a `stand` act, each also had `walk` and `examine`; 2 blocks include `ponder` with other acts) |
+| REFUSED / failed decisions | 0 (`refused` appears 0 times in the final state; latest 80 decisions `ok:false` 0; latest 40 tries failed 0) |
+
+**The work he really did, with the walk before each first act:**
+
+| place | walk before | act (real time UTC) | what the state recorded |
+| --- | --- | --- | --- |
+| garden | `walk@garden` 16:03:38.975 | `weed@garden` 16:03:39.052, `rake@garden` 16:03:39.103, `stack@garden` 16:03:39.196; again `weed` 16:14:45.249 and `rake` 16:14:45.417 | `You weeded the garden bed. The dark soil is clean around the rows.` |
+| art studio (paint) | `walk@studio` 16:03:39.310 (from the garden across the open park onto the street) | `paint@studio` 16:03:39.374 | painting `rain` at 16:03:39.374; finished: `You painted rain in the art studio. It is slanted drops, a wet ground, a puddle. 17 shapes in 5 colours, on the canvas.` |
+| journaling place (write) | `walk@journal` 16:03:39.481 | `write@journal` 16:05:18.678; again 16:15:42.783 | `You wrote this in your journal: "You wondered about the house: stone walls, a sound roof, a door that shuts. You do not know the answer, and you stayed with it."`; `readback@journal` both times |
+| porch | `walk@house` 16:06:18.616 | `porch@house` 16:06:18.667; again 16:16:54.822 | `You sat on the porch of the house and rested.` |
+| lake | `walk@seat` 16:05:19.128 | `lakeside@seat` 16:05:19.287, `sit@seat` 16:05:19.356; also `lakeside@pond` 16:12:46.557 and `lakeside@reeds` 16:21:07.893 | `You sat by the water, relaxed, and turned one thing over in your head.` |
+| park | `walk@park` 16:05:19.517 | `ponder@park` 16:05:19.607; also `sky@park` 16:13:29.766 and `wonder@park` 16:17:44.769 | park walk and look acts; no fence act and no fence place in the trace |
+| studio again | `walk@studio` 16:10:28.291 and 16:21:41.810 | `line@studio` 16:10:28.818 and 16:21:41.921; `tidy@studio` 16:03:39.424 and 16:16:54.280; `examine@studio` twice, `stand@studio` twice | studio work: paint 1, line 2, tidy 2 |
+
+Other live numbers in the window: `examine` 10, `readboard` 2, `tidy` 6,
+`wonder` 11, `sky` 10, `ponder` 10, `sit` 5, `pots` 15, `scrape` 1.
+A direct park-to-street step is in the trace: after `ponder@park` at 16:05:19.607
+the next block walks `walk@house` at 16:06:18.616, and later blocks walk from
+the park to `studio`, `journal` and `board` without a barrier. There are no
+zero targets: paint 1, write 2, garden work 6, porch 2, lakeside 4, park 6.
+
+### Screenshots (390 x 844 CSS px)
+
+![open park overview](shots/open-park-overview-390.png)
+
+`docs/shots/open-park-overview-390.png`: live page from `main` at 16:05 UTC,
+`?view=street`. It shows the green open park with pond, reeds, garden rows,
+paths, trees and his things, the street paving and the three fronts together,
+and Rivet on the street by the journaling place. No boundary posts or rails
+run around the park or the plots; the trellis, tool rack and ladder are garden
+and tool props, not a boundary fence.
+
+![Rivet on the street by the studio](shots/street-studio-390.png)
+
+`docs/shots/street-studio-390.png`: `?view=studio` at 390 x 844, drawn from the
+real `state/creature.json` at main commit `ca7e6c1` (16:09 UTC, where his place
+is the art studio). The live page had already moved to the next block, so this
+is that real commit snapshot served locally for the shot. Rivet is on the
+street paving in front of the studio door; the old hole-in-the-wall placement
+under the studio roof is gone. Old `docs/shots/street-390.png` and
+`docs/shots/street-day-390.png` are the before shots with the old fences.
+
+### Checks and limits
+
+- `npx tsc --noEmit`: 0 errors. `npm test`: **164 of 164** checks passed.
+  `npm run build`: OK (built in 417 ms).
+- Verified: open-map renders at 390 wide; the two new screenshots viewed;
+  fence sources removed; live tick on the new code (`49583797976`, head
+  `b09ad03`, contains `2d92b21`); 20 min 33 s window; 47/139 walks = 33.8 %;
+  0 stand-only blocks; 0 real repeats; 0 same consecutive walk destination;
+  0 refused/failed; all six target places did real work after a walk.
+- Not verified: no end-to-end reply/act/painting timing run was made in this
+  window; the latest `calls` list keeps 4 calls (16:16:54-16:23:18 UTC,
+  2.0-3.0 s each) and the ordinary work blocks ran through the no-model local
+  pool, so call count is not raised by this change; the close shot uses a real
+  commit snapshot rather than the live tab at the instant of capture. Later
+  live windows were not read.

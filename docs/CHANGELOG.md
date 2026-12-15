@@ -3,6 +3,38 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-15 (open park map, piece 13)
+
+- `park: the fence and the plot rails are gone` `src/yard.ts`, `src/street.ts`:
+  removed the yard fence group (posts, rails, loose rail), the raised grey
+  edge and the inner ground plane, and the street plot post-and-rail edge; the
+  120 x 120 grass field joins the park, paths and street as one open map.
+- `park: no fence spot, no watch act` `shared/zoo.ts`, `scripts/mind/*`,
+  `shared/{subjects,reads,changes,yard,answers,requests,mind,crayon}.ts`:
+  `fence` is replaced by `park` at (-10.6, 0.4); fence/gate subjects, drawings,
+  reads, repair changes, requests and yard thing are removed; `watch` and its
+  hands-on-the-rail line are removed from offers, handlers, rhythm and day;
+  legacy `place: "fence"` migrates to `park` at the start of a block.
+- `park: real work is chosen at the real places` `scripts/mind/loop.ts`:
+  `WORD_ACTS` no longer excludes `paint`/`write`; `YARD_WHOLE` has `write` and
+  fills real words from the newest wonder/decision/thought; `PLAIN_MOVES`
+  includes `paint,write,weed,rake,porch,lakeside,line,stack`; walk scoring
+  prefers the stalest work target; park arrivals allow a real look/ponder.
+- `park: behind filter and lake acts no longer block the work`
+  `scripts/mind/manifest.ts`, `scripts/mind/act.ts`, `scripts/mind/day.ts`:
+  behind allow-list keeps `weed,rake,stack,porch,lakeside`; `lakeside` works at
+  `pond`, `reeds` and `seat`; the five acts join `MAKES_THINGS` and `REAL_WORK`.
+- `park: real house collision and street-front stand point` `src/paths.ts`:
+  `HOUSE` matches the street house; `standAt` draws the studio/journal work
+  point on the street paving by the door so Rivet is visible by the studio.
+- `park: tests, proof, docs and 390 shots` `scripts/test-*.ts`, `docs/RESULTS.md`,
+  `docs/PROGRESS.md`, `docs/shots/open-park-overview-390.png`,
+  `docs/shots/street-studio-390.png`: live window 16:03:38-16:24:11 UTC,
+  139 acts, 47 walks = 33.8 %, 26 blocks, 0 real repeats, 0 stand-only blocks,
+  0 refused/failed; paint@studio 1, write@journal 2, garden weed 2, rake 2,
+  stack 2, porch@house 2, lakeside 4, park acts 6; tsc 0, 164/164 tests,
+  build OK.
+
 ## 2026-12-15 (places and the street, piece 12)
 
 - `street: walk is no longer the model's example` `scripts/mind/decide.ts`:

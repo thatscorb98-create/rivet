@@ -659,3 +659,30 @@ minutes (`src/mind-view.ts`, `src/stream.css`).
 - Next: read a fresh 20-minute window to see whether 31.4 % holds; check the
   remaining street, studio and journal shots by eye; check why studio paint is
   only 1 in 20 minutes against the making goal; then move to the next piece.
+
+## Open park map — piece 13 (2026-12-15)
+
+- Removed the fence entirely: yard fence posts/rails/loose rail, raised edge,
+  inner ground (src/yard.ts), plot post-and-rail edge (src/street.ts), fence
+  spot/watch action and all fence subjects, reads, changes, requests and yard
+  thing. The 120x120 grass field joins park, paths and street with no wall.
+- `shared/zoo.ts` now has `park` at (-10.6, 0.4); legacy `place: "fence"`
+  migrates to `park`. `src/paths.ts` has the real street `HOUSE` box and
+  draws the studio/journal work point on the street paving by the door.
+- Work fixes: `loop.ts` WORD_ACTS/whole/stale-target scoring/PLAIN_MOVES/park
+  arrival; `manifest.ts` behind allow-list; `act.ts` lakeside at pond/reeds/seat;
+  `day.ts` REAL_WORK/MAKES_THINGS. Tests updated, 164/164 pass.
+- Live proof: push 2d92b21 at 15:59:47 UTC; tick run 49583797976 started
+  16:02:06 UTC head b09ad03 contains it; window 16:03:38-16:24:11 UTC
+  (20 min 33 s, state 67770fc): 139 acts, 47 walks = 33.8 %, 26 blocks
+  (min 3 acts), 0 real repeats, 0 stand-only blocks, 0 refused/failed.
+  Real work after a walk: paint@studio 1 (rain at 16:03:39), write@journal 2
+  (16:05:18, 16:15:42), weed/rake@garden 2+2, porch@house 2, lakeside 4
+  (seat/pond/reeds), park 6 (ponder/sky/wonder). Every target is non-zero.
+- Shots at 390 CSS: docs/shots/open-park-overview-390.png (live ?view=street,
+  park + street + buildings together, no fence) and
+  docs/shots/street-studio-390.png (real commit ca7e6c1 snapshot, ?view=studio,
+  Rivet on the street in front of the studio).
+- Checks: tsc 0, npm test 164/164, build OK. Open: no reply/act/paint timing
+  run in this window; close shot from a real commit snapshot rather than the
+  live tab; later live windows not read.
