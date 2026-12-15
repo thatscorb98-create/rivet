@@ -247,7 +247,7 @@ export type Facts = {
   askedAt: string | null
   /** when he last finished a painting */
   lastPaintAt: string | null
-  painting: { id: string; title: string; subject?: string; note?: { works: string; weak: string; next: string } } | null
+  painting: { id: string; title: string; subject?: string; note?: { works: string; weak: string; next: string; fixes?: string[] } } | null
   things: YardThing[]
   /** what he has built and can use, from his own wishes */
   built: Built[]

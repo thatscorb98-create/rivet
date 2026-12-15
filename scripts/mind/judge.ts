@@ -111,7 +111,16 @@ export function applyJudgement(
   if (art) {
     soul.art.notes = [
       ...soul.art.notes,
-      { at, id: state.picture ?? '', subject: art.subject, works: art.works, weak: art.weak, next: art.next, verdict: art.verdict },
+      {
+        at,
+        id: state.picture ?? '',
+        subject: art.subject,
+        works: art.works,
+        weak: art.weak,
+        next: art.next,
+        verdict: art.verdict,
+        fixes: art.fixes ?? [],
+      },
     ].slice(-6)
     soul.art.painted = [...soul.art.painted, art.subject].filter(Boolean).slice(-20)
   }

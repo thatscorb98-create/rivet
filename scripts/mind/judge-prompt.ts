@@ -27,7 +27,7 @@ export function judgePrompt(soul: Soul, facts: CycleFacts): { system: string; us
   const rules = soul.art.rules.map((r) => `${r.key}: ${r.text}`).join(' | ')
   const notes = soul.art.notes
     .slice(-3)
-    .map((n) => `- ${n.subject}: works "${n.works}"; weak "${n.weak}"; next "${n.next}" (${n.verdict})`)
+    .map((n) => `- ${n.subject}: works "${n.works}"; weak "${n.weak}"; wrong things named (${n.fixes?.length ?? 0}): ${(n.fixes ?? []).join(' | ') || 'none'}; next "${n.next}" (${n.verdict})`)
     .join('\n')
   const memory = soul.memory.log
     .slice(-6)

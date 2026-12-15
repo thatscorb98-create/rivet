@@ -22,6 +22,8 @@ export type ArtNote = {
   weak: string
   next: string
   verdict: Verdict
+  /** the concrete wrong things the judge named, counted for next time */
+  fixes?: string[]
 }
 
 export type ArtRule = { key: string; text: string }

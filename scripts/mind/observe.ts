@@ -230,7 +230,7 @@ export function observeOf(args: {
       ? `YOU CANNOT, and why (do not choose these):\n${cannot.map((c) => `- ${c.name}: ${c.why}`).join('\n')}`
       : '',
     f.painting?.note
-      ? `The older painter's note on your last picture: works "${f.painting.note.works}", weak "${f.painting.note.weak}", next "${f.painting.note.next}".`
+      ? `The older painter's note on your last picture: works "${f.painting.note.works}", weak "${f.painting.note.weak}", wrong things named (${f.painting.note.fixes?.length ?? 0}): ${(f.painting.note.fixes ?? []).join('; ') || 'none'}, next "${f.painting.note.next}".`
       : '',
     state.plan?.note ? `How the block before this one ended: ${state.plan.note}` : '',
   ]
