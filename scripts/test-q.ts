@@ -1107,3 +1107,36 @@ check(170, 'the new landmark jobs run from code with no model words, and make a 
   }
   return null
 })
+
+// Check 171: a block that starts at a new landmark whose three jobs are still
+// in their ten-minute cool-down never ends as a three-act stub.
+{
+  const at = new Date()
+  const s = blank()
+  s.place = 'parkboard'
+  s.hour = 11
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  ;(s as unknown as { trace: { at: string; action: string; place: string }[] }).trace = [
+    'readnotice',
+    'postnotice',
+    'sortnotice',
+  ].map((action, i) => ({
+    at: new Date(at.getTime() - 120_000 + i * 1000).toISOString(),
+    action,
+    place: 'parkboard',
+  }))
+  const out = await runBlock({
+    state: s,
+    soul,
+    now: at,
+    madeDir: made,
+    blockSecs: 300,
+    budgetMs: 20_000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+  const taken = (s.decisions ?? []).slice(-out.decisions).map((d) => `${d.action}@${d.changes?.place ?? s.place}`)
+  check(171, 'a block after a cooled new landmark has four or more acts', () =>
+    out.decisions >= 4 ? null : `the block had ${out.decisions} act(s): ${taken.join(', ')}`,
+  )
+}

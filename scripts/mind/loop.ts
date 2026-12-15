@@ -577,9 +577,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         const recent = [...traceNow].reverse().find((x) => !x.refused && x.action === o.name && x.place === dest)
         if (!recent || Date.now() - Date.parse(recent.at) >= 10 * 60_000) fresh++
       }
-      // a walk goes only where at least two fresh acts wait: one walk never buys
-      // a single act and another walk.
-      return fresh >= 2
+      // a walk goes only where at least three fresh acts wait: a walk and the
+      // acts it buys make a full block of four, never a three-act stub.
+      return fresh >= 3
     }
     // short refusal: an act is refused only if he did it twice in this block, or
     // twice in a row just before. His older record never closes a place.
