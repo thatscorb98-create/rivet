@@ -9,20 +9,22 @@
 const CSS = `
 .skyThought {
   position: absolute;
-  left: 14px;
-  right: 14px;
-  top: calc(50px + env(safe-area-inset-top));
+  left: 16px;
+  right: 16px;
+  top: calc(62px + env(safe-area-inset-top));
   margin: 0;
-  z-index: 3;
-  text-align: center;
-  font-size: 13px;
-  line-height: 1.35;
+  z-index: 4;
+  text-align: left;
+  font-size: 15.5px;
+  line-height: 1.32;
   font-style: italic;
   color: #f1e9db;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7), 0 0 14px rgba(0, 0, 0, 0.45);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
   /* a finger goes through it to the yard, so a tap still opens what is under it */
   pointer-events: none;
   opacity: 1;

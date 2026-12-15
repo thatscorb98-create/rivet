@@ -170,6 +170,9 @@ export async function startEnclosure(): Promise<void> {
   }
   resize()
   window.addEventListener('resize', resize)
+  // the bottom sheet changes the height of the world view when it is dragged
+  const stageNode = document.querySelector('.stage')
+  if (stageNode && typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(stageNode)
 
   // what he wished for and the person approved stands in the yard, for real
   const builtGroup = new THREE.Group()
@@ -349,25 +352,110 @@ export async function startEnclosure(): Promise<void> {
     }
   }
 
-  // ---- the sheets: bulletin, requests, and the quiet page's "more" --------
+  // ---- one bottom sheet: the four tabs live inside it -----------------------
 
-  const openSheet = (id: string, open: boolean) => {
-    const node = document.getElementById(id)
-    if (!node) return
-    node.classList.toggle('open', open)
-    node.setAttribute('aria-hidden', open ? 'false' : 'true')
-    document.body.classList.toggle('showing', open)
-  }
-  for (const b of [
+  const panes: [string, string][] = [
     ['chatBtn', 'chatSheet'],
     ['thoughtBtn', 'thoughtSheet'],
     ['requestsBtn', 'requestSheet'],
     ['moreBtn', 'moreSheet'],
-  ]) {
-    document.getElementById(b[0])?.addEventListener('click', () => openSheet(b[1], true))
+  ]
+  const sheetEl = document.getElementById('bottomSheet') as HTMLElement | null
+  const sheetBody = document.getElementById('sheetScroll')
+  const grab = document.getElementById('sheetGrab') as HTMLElement | null
+  const SHEET_CLOSED = '36svh'
+  const SHEET_OPEN = '40svh'
+  const setSheetOpen = (open: boolean) => {
+    if (!sheetEl) return
+    sheetEl.classList.toggle('open', open)
+    sheetEl.style.height = open ? SHEET_OPEN : SHEET_CLOSED
+    grab?.setAttribute('aria-expanded', open ? 'true' : 'false')
+  }
+  const openSheet = (id: string, open: boolean) => {
+    if (!open) {
+      // closing a pane folds the sheet back to its smaller, resting size
+      setSheetOpen(false)
+      return
+    }
+    for (const [btn, pane] of panes) {
+      const node = document.getElementById(pane)
+      if (!node) continue
+      const on = pane === id
+      node.classList.toggle('open', on)
+      node.setAttribute('aria-hidden', on ? 'false' : 'true')
+      document.getElementById(btn)?.classList.toggle('on', on)
+    }
+    if (sheetBody) sheetBody.scrollTop = 0
+    setSheetOpen(true)
+  }
+  for (const [btn, pane] of panes) {
+    document.getElementById(btn)?.addEventListener('click', () => openSheet(pane, true))
   }
   for (const b of Array.from(document.querySelectorAll('[data-close]'))) {
     b.addEventListener('click', () => openSheet((b as HTMLElement).dataset.close ?? '', false))
+  }
+  // start on the resting sheet with the newest things he made at the top
+  openSheet('moreSheet', true)
+  setSheetOpen(false)
+
+  // drag the handle (or tap it) to move the sheet between its two sizes
+  if (sheetEl && grab) {
+    let dragId: number | null = null
+    let dragFrom = 0
+    let dragHeight = 0
+    let dragMoved = false
+    const sheetBounds = (): [number, number] => {
+      const vh = window.innerHeight || 844
+      return [vh * 0.36, vh * 0.4]
+    }
+    grab.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return
+      dragId = e.pointerId
+      dragFrom = e.clientY
+      dragHeight = sheetEl.getBoundingClientRect().height
+      dragMoved = false
+      sheetEl.classList.add('dragging')
+      try {
+        grab.setPointerCapture(e.pointerId)
+      } catch {
+        // a made-up pointer has no capture; window still hears the release
+      }
+      e.preventDefault()
+    })
+    grab.addEventListener('pointermove', (e) => {
+      if (dragId === null || e.pointerId !== dragId) return
+      const dy = dragFrom - e.clientY
+      if (Math.abs(dy) > 3) dragMoved = true
+      const [lo, hi] = sheetBounds()
+      const next = Math.min(hi, Math.max(lo, dragHeight + dy))
+      sheetEl.style.height = `${Math.round(next)}px`
+    })
+    const endDrag = (e: PointerEvent) => {
+      if (dragId === null || e.pointerId !== dragId) return
+      dragId = null
+      sheetEl.classList.remove('dragging')
+      try {
+        grab.releasePointerCapture(e.pointerId)
+      } catch {
+        // no capture to release
+      }
+      if (!dragMoved) {
+        setSheetOpen(!sheetEl.classList.contains('open'))
+        return
+      }
+      const [lo, hi] = sheetBounds()
+      const h = sheetEl.getBoundingClientRect().height
+      setSheetOpen(h > (lo + hi) / 2)
+    }
+    grab.addEventListener('pointerup', endDrag)
+    grab.addEventListener('pointercancel', endDrag)
+    window.addEventListener('pointerup', endDrag)
+    window.addEventListener('pointercancel', endDrag)
+    grab.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return
+      e.preventDefault()
+      setSheetOpen(!sheetEl.classList.contains('open'))
+    })
   }
 
   let showAll = false

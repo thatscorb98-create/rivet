@@ -956,3 +956,36 @@ check(164, 'a dry row is offered as the next real act, and a wet one is not', ()
   if (offers(s).can.some((o) => o.name === 'water')) return 'a row just watered is still offered a can'
   return null
 })
+
+check(165, 'the page has a bigger top and one rounded, draggable scrolling bottom sheet', () => {
+  const html = readFileSync('index.html', 'utf8')
+  for (const id of ['bottomSheet', 'sheetGrab', 'sheetScroll', 'when', 'where'])
+    if (!html.includes(`id="${id}"`)) return `the page is missing ${id}`
+  const tabs = ['chat', 'his mind', 'what he asks for', 'what he made']
+  for (const label of tabs) {
+    if (!new RegExp(`<button[^>]*>${label}</button>`).test(html)) return `the tab "${label}" is gone or renamed`
+  }
+  for (const id of ['made', 'noteList', 'showAll'])
+    if (!html.includes(`id="${id}"`)) return `what he made is missing ${id}`
+  if (!html.includes('class="gallery"')) return 'what he made is missing its gallery'
+  const sheets = html.match(/class="sheet open"/g) ?? []
+  if (sheets.length > 1) return 'more than one sheet opens at once'
+  const css = readFileSync('src/zoo.css', 'utf8')
+  for (const want of [
+    'height: 36svh;',
+    'height: 40svh;',
+    'border-radius: 22px 22px 0 0;',
+    'overflow-y: auto;',
+    'overscroll-behavior: contain;',
+    '.grab span',
+    'font-size: 24px;',
+    'font-size: 15px;',
+    'flex-direction: row;',
+  ])
+    if (!css.includes(want)) return `the page layout is missing: ${want}`
+  const enc = readFileSync('src/enclosure.ts', 'utf8')
+  if (!enc.includes("grab.addEventListener('pointerdown'")) return 'the sheet handle does not take a drag'
+  if (!enc.includes("sheetBody.scrollTop = 0")) return 'a tab does not start at its newest line'
+  if (!enc.includes("openSheet('moreSheet', true)")) return 'the resting sheet does not show what he made'
+  return null
+})

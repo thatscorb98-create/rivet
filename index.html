@@ -22,79 +22,83 @@
     <main id="enclosure">
       <div class="stage">
         <canvas id="view" aria-label="Rivet in his yard"></canvas>
+        <div class="head">
+          <span class="name">RIVET</span>
+          <span class="clock"><b id="when">day 1 · 00:00</b><i id="where">the yard</i></span>
+        </div>
         <div class="cams">
           <button id="roamBtn" type="button">free roam</button>
           <button id="lockBtn" type="button">lock on</button>
           <button id="overviewBtn" type="button">overview</button>
         </div>
-        <div class="head">
-          <span class="name">RIVET</span>
-          <span class="clock"><b id="when">day 1 · 00:00</b><i id="where">the yard</i></span>
-        </div>
       </div>
 
-      <section class="panel">
-        <p id="line">Rivet is in the yard</p>
-        <p id="lineAge" class="lineAge">no act yet</p>
+      <section class="panel" id="bottomSheet">
+        <button id="sheetGrab" class="grab" type="button" aria-label="drag the bottom sheet" aria-expanded="false"><span></span></button>
+        <div class="quick" role="tablist" aria-label="Rivet panels">
+          <button id="chatBtn" type="button" role="tab" aria-controls="chatSheet">chat</button>
+          <button id="thoughtBtn" type="button" role="tab" aria-controls="thoughtSheet">his mind</button>
+          <button id="requestsBtn" type="button" role="tab" aria-controls="requestSheet">what he asks for</button>
+          <button id="moreBtn" type="button" role="tab" aria-controls="moreSheet">what he made</button>
+        </div>
+        <div class="sheetBody" id="sheetScroll">
+          <div class="sheetStatus">
+            <p id="line">Rivet is in the yard</p>
+            <p id="lineAge" class="lineAge">no act yet</p>
+          </div>
 
-        <div class="quick">
-          <button id="chatBtn" type="button">chat</button>
-          <button id="thoughtBtn" type="button">his mind</button>
-          <button id="requestsBtn" type="button">what he asks for</button>
-          <button id="moreBtn" type="button">what he made</button>
+          <div class="sheet" id="chatSheet" aria-hidden="true">
+            <div class="sheetTop">
+              <span class="sheetName">chat</span>
+              <button class="sheetClose" type="button" data-close="chatSheet">close</button>
+            </div>
+            <p class="sheetHint">Say something to him and he does it next. The newest line is at the top; older lines go down. When he has a question for you it waits here until you answer it.</p>
+            <ul id="chatList" class="chat"><li class="none">nothing said yet</li></ul>
+            <form id="askForm" class="ask">
+              <input id="askText" type="text" maxlength="200" placeholder="say something to him" aria-label="say something to him" />
+              <button type="submit">send</button>
+            </form>
+          </div>
+
+          <div class="sheet" id="thoughtSheet" aria-hidden="true">
+            <div class="sheetTop">
+              <span class="sheetName">his thoughts and his actions</span>
+              <button class="sheetClose" type="button" data-close="thoughtSheet">close</button>
+            </div>
+            <p class="sheetHint">One list: what he thought, and what he did. Newest at the top, oldest at the bottom. THOUGHT is a line in his head, ACTION is a thing the yard confirmed he did.</p>
+            <ul id="thoughtList" class="chat"><li class="none">no thought yet</li></ul>
+          </div>
+
+          <div class="sheet" id="requestSheet" aria-hidden="true">
+            <div class="sheetTop">
+              <span class="sheetName">what he asks for</span>
+              <button class="sheetClose" type="button" data-close="requestSheet">close</button>
+            </div>
+            <p class="sheetHint">He asks his world for one small thing at a time, in his own words. The one he is still waiting on is at the top, with the time he asked; under it the older ones, newest first. He settles them himself, and his answer is here in his own words.</p>
+            <ul id="requestList" class="chat"><li class="none">nothing asked yet</li></ul>
+          </div>
+
+          <div class="sheet open" id="moreSheet" aria-hidden="false">
+            <div class="sheetTop">
+              <span class="sheetName">what he made</span>
+              <button class="sheetClose" type="button" data-close="moreSheet">close</button>
+            </div>
+
+            <div class="gallery">
+              <div class="row">
+                <span class="label">his pictures and pages, newest first</span>
+                <button id="showAll" type="button" class="tiny">show all</button>
+              </div>
+              <ul id="made"><li class="none">nothing made yet</li></ul>
+              <div class="row">
+                <span class="label">his notes, newest first</span>
+              </div>
+              <div id="noteList" class="diary"><div class="entry"><span>nothing written yet</span></div></div>
+            </div>
+          </div>
         </div>
       </section>
     </main>
-
-    <div class="sheet" id="chatSheet" aria-hidden="true">
-      <div class="sheetTop">
-        <span class="sheetName">chat</span>
-        <button class="sheetClose" type="button" data-close="chatSheet">close</button>
-      </div>
-      <p class="sheetHint">Say something to him and he does it next. The newest line is at the top; older lines go down. When he has a question for you it waits here until you answer it.</p>
-      <ul id="chatList" class="chat"><li class="none">nothing said yet</li></ul>
-      <form id="askForm" class="ask">
-        <input id="askText" type="text" maxlength="200" placeholder="say something to him" aria-label="say something to him" />
-        <button type="submit">send</button>
-      </form>
-    </div>
-
-    <div class="sheet" id="thoughtSheet" aria-hidden="true">
-      <div class="sheetTop">
-        <span class="sheetName">his thoughts and his actions</span>
-        <button class="sheetClose" type="button" data-close="thoughtSheet">close</button>
-      </div>
-      <p class="sheetHint">One list: what he thought, and what he did. Newest at the top, oldest at the bottom. THOUGHT is a line in his head, ACTION is a thing the yard confirmed he did.</p>
-      <ul id="thoughtList" class="chat"><li class="none">no thought yet</li></ul>
-    </div>
-
-    <div class="sheet" id="requestSheet" aria-hidden="true">
-      <div class="sheetTop">
-        <span class="sheetName">what he asks for</span>
-        <button class="sheetClose" type="button" data-close="requestSheet">close</button>
-      </div>
-      <p class="sheetHint">He asks his world for one small thing at a time, in his own words. The one he is still waiting on is at the top, with the time he asked; under it the older ones, newest first. He settles them himself, and his answer is here in his own words.</p>
-      <ul id="requestList" class="chat"><li class="none">nothing asked yet</li></ul>
-    </div>
-
-    <div class="sheet" id="moreSheet" aria-hidden="true">
-      <div class="sheetTop">
-        <span class="sheetName">what he made</span>
-        <button class="sheetClose" type="button" data-close="moreSheet">close</button>
-      </div>
-
-      <div class="gallery">
-        <div class="row">
-          <span class="label">his pictures and pages, newest first</span>
-          <button id="showAll" type="button" class="tiny">show all</button>
-        </div>
-        <ul id="made"><li class="none">nothing made yet</li></ul>
-        <div class="row">
-          <span class="label">his notes, newest first</span>
-        </div>
-        <div id="noteList" class="diary"><div class="entry"><span>nothing written yet</span></div></div>
-      </div>
-    </div>
 
     <div id="picWrap" aria-hidden="true">
       <button id="picBack" type="button">back</button>
