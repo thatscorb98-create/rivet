@@ -559,6 +559,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // at the place he would walk to; stand and ponder count only when they are fresh.
     const traceNow = ((state as unknown as { trace?: { at: string; action: string; place: string; refused?: boolean }[] }).trace ?? [])
     const freshAt = (dest: string): boolean => {
+      // after a walk the yard keeps only the work of the place it walked to, so
+      // count those same acts here: a cooled landmark offers only quiet acts and
+      // is not worth the crossing until its own jobs are fresh again.
+      const mustDo = new Set([...placeJobNames(dest), ...workAt(dest)])
       const off = offersOf({ state: { ...state, place: dest }, soul }).can.filter(
         (o) =>
           o.name !== 'walk' &&
@@ -566,7 +570,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           !WORD_ACTS.has(o.name) &&
           !banned.has(o.name) &&
           !doneInBlock(o.name) &&
-          !o.needsParam,
+          !o.needsParam &&
+          (mustDo.size === 0 || mustDo.has(o.name)),
       )
       let fresh = 0
       for (const o of off) {
@@ -575,6 +580,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           continue
         }
         const recent = [...traceNow].reverse().find((x) => !x.refused && x.action === o.name && x.place === dest)
+        if (o.name === 'examine') {
+          const lastEx = [...traceNow].reverse().find((x) => x.action === 'examine' && x.place === dest)
+          if (!lastEx || Date.now() - Date.parse(lastEx.at) >= 3_600_000) fresh++
+          continue
+        }
         if (!recent || Date.now() - Date.parse(recent.at) >= 10 * 60_000) fresh++
       }
       // a walk goes only where at least three fresh acts wait: a walk and the
