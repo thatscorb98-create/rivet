@@ -726,6 +726,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const under = pool.filter((o) => shareOf(o.name) < 0.2)
       if (under.length) pool = under
     }
+    // A walk is travel, never filler. When a real act or a still act stands in
+    // the pool, the walk waits: Corbin's rule is under 35 % walks, and the pool
+    // of places is always larger than the pool of acts, so without this line
+    // the pick leaned to the road.
+    const quietPool = noWalk(pool)
+    if (quietPool.length) pool = quietPool
     const local = chooseLocal(state, soul, pool)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
     // A block is only a block of pure travel when the yard cannot reach any work
