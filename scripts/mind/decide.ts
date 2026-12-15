@@ -148,7 +148,7 @@ Answer with JSON only. No fence, no greeting, no note. Exactly this shape:
 {"consider":"what is on your mind, 16 words or fewer","notice":"what you see in front of you right now, 16 words or fewer","interest":"what you want to look into, 12 words or fewer","action":{"name":"one of the actions below","params":{}},"doing":"what your body does for this, 10 words or fewer","because":"why you chose it, 14 words or fewer","narration":"what you say out loud about it, 20 words or fewer","think":"what stays in your head, 20 words or fewer, a different sentence","next_intention":"what you might do after this, 12 words or fewer","intention":"keep","task":{"title":"3 to 5 words","step":1,"of":3}}
 
 THE RULES OF THE ANSWER
-- "action.name" must be one of the actions you are offered, and it must be the exact name, never a sentence: "walk", not "walk to the desk". Use "params" for the rest: {"to":"the desk"}, {"subject":"pond"}, {"at":"the pond"}, {"words":"..."}.
+- "action.name" must be one of the actions you are offered, and it must be the exact name, never a sentence: "paint", not "paint the pond". Use "params" for the rest: {"subject":"pond"}, {"at":"the pond"}, {"what":"wall"}, {"words":"..."}.
 - "doing" is the body: what you pick up, where you step, what you put down. It is not a thought.
 - "narration" is spoken out loud. "think" is inside your head. They must never be the same sentence, and never the same idea in other words.
 - "intention" is "keep" while you are in the middle of something, and "change" when you drop it or start something else. When you change it, give "task" with the new title and its step out of the total.

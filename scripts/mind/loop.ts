@@ -513,6 +513,34 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // block and for the person's line.
     const history = realActs(state)
     const cannot: Cannot[] = [...offered.cannot]
+    // A walk goes only to a place where something fresh can be done. Crossing
+    // the yard to a cooled place left only another walk, and that chain was half
+    // of all his acts. Fresh means an offer that is not in the 10-minute cool-down
+    // at the place he would walk to; stand and ponder count only when they are fresh.
+    const traceNow = ((state as unknown as { trace?: { at: string; action: string; place: string; refused?: boolean }[] }).trace ?? [])
+    const freshAt = (dest: string): boolean => {
+      const off = offersOf({ state: { ...state, place: dest }, soul }).can.filter(
+        (o) =>
+          o.name !== 'walk' &&
+          o.name !== 'lap' &&
+          !WORD_ACTS.has(o.name) &&
+          !banned.has(o.name) &&
+          !doneInBlock(o.name) &&
+          !o.needsParam,
+      )
+      let fresh = 0
+      for (const o of off) {
+        if (['pots', 'water', 'check'].includes(o.name)) {
+          fresh++
+          continue
+        }
+        const recent = [...traceNow].reverse().find((x) => !x.refused && x.action === o.name && x.place === dest)
+        if (!recent || Date.now() - Date.parse(recent.at) >= 10 * 60_000) fresh++
+      }
+      // a walk goes only where at least two fresh acts wait: one walk never buys
+      // a single act and another walk.
+      return fresh >= 2
+    }
     // short refusal: an act is refused only if he did it twice in this block, or
     // twice in a row just before. His older record never closes a place.
     const doneInBlock = (name: string): number => (doneNames.has(name) ? 1 : 0)
@@ -553,6 +581,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           cannot.push({ name: 'examine', why: 'you have already looked at this place in the last hour' })
           return false
         }
+      }
+      if (o.name === 'walk' && !freshAt(String(o.param ?? ''))) {
+        cannot.push({ name: 'walk', why: `nothing fresh waits at ${String(o.param ?? '')}` })
+        return false
       }
       return true
     })
@@ -800,7 +832,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const walkScore = (key: string): number => distTo(key) - 8 * jobsAt(key).length - (key === 'studio' ? studioPull : 0)
     const walkTrace = ((state as unknown as { trace?: { at: string; action: string; place: string; refused?: boolean }[] }).trace ?? [])
     const jobWalk = offered.can
-      .filter((o) => o.name === 'walk' && !walkCooled(walkTrace, String(o.param ?? '')) && jobsAt(String(o.param ?? '')).length > 0)
+      .filter((o) => o.name === 'walk' && !walkCooled(walkTrace, String(o.param ?? '')) && jobsAt(String(o.param ?? '')).length > 0 && freshAt(String(o.param ?? '')))
       .sort((a, b) => walkScore(String(a.param)) - walkScore(String(b.param)))[0]
     const jobName = jobWalk ? (jobsAt(String(jobWalk.param))[0] ?? '') : ''
     const theJobWalk: Offer[] =
@@ -829,7 +861,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // while a real job at his place is still in his own list, a walk is refused
     const jobsInCan = can.filter((o) => !o.needsParam && !WORD_ACTS.has(o.name) && isJobName(o.name))
     if (freshJobs.length) pool = freshJobs
-    else if (theJobWalk.length && !jobsInCan.length && (canLeave || !jobsHere.length)) pool = fitFirst(theJobWalk)
+    else if (theJobWalk.length && !jobsInCan.length && canLeave) pool = fitFirst(theJobWalk)
     else {
       // a real job still in his own list (not the act he just did) comes first,
       // then a still that is not stand and not the act he just did. stand is the
@@ -965,7 +997,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         // the model gave nothing (no model, a slow call, a junk answer): the
         // block does not close. The yard picks from its own pool by the same
         // rule, and the loop carries on while real things are left.
-        const own = noWalk(pool).length ? pool : localPool
+        const own = noWalk(pool).length ? noWalk(pool) : pool.length ? pool : noWalk(localPool).length ? noWalk(localPool) : localPool
         if (!own.length) {
           stopped = 'full'
           why = 'the model gave nothing and the yard has nothing left'
@@ -1033,10 +1065,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // An answer that cannot be used does not stop the block. The yard has real
       // acts that need no words, so it takes one of those and the block stays a
       // block of real things. Only when the yard has nothing runs is it a strike.
-      if (!chosenNow && localPool.length) {
-        chosenNow = localChosen(chooseLocal(state, soul, localPool), state)
-        event(state, 'decide', `${chosenNow.action}: the answer could not be used (${pick.why ?? 'no reason given'}), so the yard took its own act`)
-        args.log(`the model's answer was refused (${pick.why ?? 'no reason'}); the act is ${chosenNow.action}`)
+      if (!chosenNow) {
+        const own = noWalk(pool).length ? noWalk(pool) : pool.length ? pool : noWalk(localPool).length ? noWalk(localPool) : localPool
+        if (own.length) {
+          chosenNow = localChosen(chooseLocal(state, soul, own), state)
+          event(state, 'decide', `${chosenNow.action}: the answer could not be used (${pick.why ?? 'no reason given'}), so the yard took its own act`)
+          args.log(`the model's answer was refused (${pick.why ?? 'no reason'}); the act is ${chosenNow.action}`)
+        }
       }
 
       if (!chosenNow) {
@@ -1128,14 +1163,14 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const realLeft = can.some((o) => !['ponder', 'stand', 'look', 'sit', 'sky', 'wonder', 'roost'].includes(o.name))
     if (chosenNow && (chosenNow.action === 'ponder' || chosenNow.action === 'stand') && !realLeft) chosenNow = null
     if (chosenNow && !can.length) chosenNow = null
-    if (!chosenNow) {
+    if (!chosenNow && (sinceWalk >= 2 || (plan.acts ?? []).length < 3)) {
       const here = String(state.place ?? '')
       const allPlaces = YARD_PLACES.map((p) => p.key)
       const lastWalkTo = (dest: string): number => {
         const lw = [...traceOf()].reverse().find((x) => x.action === 'walk' && x.place === dest && !x.refused)
         return lw ? Date.parse(lw.at) : 0
       }
-      const dests = allPlaces.filter((d) => d !== here && Date.now() - lastWalkTo(d) >= 2 * 60_000)
+      const dests = allPlaces.filter((d) => d !== here && Date.now() - lastWalkTo(d) >= 2 * 60_000 && freshAt(d))
       const dest = dests[0] ?? ''
       if (dest) {
         const why = `nothing fresh is left at ${here}, so he walks to ${dest}`
