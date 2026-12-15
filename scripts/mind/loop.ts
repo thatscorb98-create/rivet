@@ -432,6 +432,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
 
   let covered = 0
   let decisions = 0
+  // the act this block did last: the need-walk guard reads the block itself, not
+  // the history from before it
+  let blockLast = ''
   /** how many model calls this block has used. The rule is one, at the most */
   let modelCalls = 0
   /**
@@ -661,7 +664,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const needWalk = workPool.filter(
       (o) =>
         o.name === 'walk' &&
-        /ripe|dry|bare|thirsty|waiting for a seed|statue/.test(String(o.line ?? '')),
+        /ripe|is dry|needs a can|thirsty|next cut is waiting/.test(String(o.line ?? '')),
     )
     // The smallest real acts that change the world. A walk is never the filler:
     // when the narrowed pool comes back empty he paints, works the stone, or
@@ -826,7 +829,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       chosenNow = localChosen((goalOffer ?? goalWalk) as Offer, state)
       event(state, 'decide', `${chosenNow.action}: the block is for "${goalText}", so this comes first`)
       args.log(`the first act is the block's goal: ${chosenNow.action}`)
-    } else if (needWalk.length && !worldFirst.length && lastAct?.action !== 'walk') {
+    } else if (needWalk.length && !worldFirst.length && blockLast !== 'walk') {
       // A real need in the world is not left to a model call. When the ripe pot
       // or the bare row is across the yard, the yard takes that road with its own
       // words, so the loop of seed, water and pick really closes.
@@ -1060,6 +1063,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const fresh = walked
       ? lapActsOf(chosen.doing, secs)
       : [blockActOf(chosen.action, chosen.params, state.place, chosen.doing, secs)]
+    // a lap is cut into whole-second legs: their rounding must not add a second
+    // the block does not have, or the block closes past its five minutes
+    if (fresh.length > 1) {
+      const legSum = fresh.reduce((n, a) => n + a.secs, 0)
+      if (legSum !== secs) {
+        const lastLeg = fresh[fresh.length - 1]
+        fresh[fresh.length - 1] = { ...lastLeg, secs: Math.max(1, lastLeg.secs + secs - legSum) }
+      }
+    }
     // every act carries the real start and end time it had on the block clock
     let walkFrom = actStart
     const timedActs: BlockAct[] = fresh.map((a) => {
@@ -1069,6 +1081,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     })
     plan.acts = [...(plan.acts ?? []), ...timedActs]
     plan.move = plan.move || timedActs[0].at
+    blockLast = chosen.action
     covered += secs
     decisions += 1
     plan.decided = decisions

@@ -53,7 +53,12 @@ export const run = async (): Promise<void> => {
     const total = acts.reduce((n, a) => n + a.secs, 0)
     if (total !== block.covered) return `the acts add to ${total}, the block says ${block.covered}`
     if (block.covered > 300) return 'the block runs past its five minutes'
-    const bad = acts.map((a) => a.secs).find((s) => s < 20 || s > 60)
+    // a lap is one long walk cut into short legs (loop.ts: lapActsOf); a leg is
+    // under 20 s by design, so the rule is on the ordinary acts only
+    const bad = acts
+      .filter((a) => !/^walking the lap to /.test(String(a.do ?? '')))
+      .map((a) => a.secs)
+      .find((s) => s < 20 || s > 60)
     if (bad) return `an act is ${bad} seconds, outside 20 to 60`
     return null
   })
