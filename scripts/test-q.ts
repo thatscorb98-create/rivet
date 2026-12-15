@@ -30,7 +30,8 @@ import { lineReply } from './mind/work'
 import { YARD_PLACES, placeNamed } from './mind/manifest'
 import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
 import { REAL_WORK, blockIsFull, longestRun, narrowedToWork, stillRunReason } from './mind/day'
-import { bedsOf, bedRipe, syncWorld } from '../shared/world'
+import { bedsOf, bedRipe, syncWorld, dryBedHours } from '../shared/world'
+import { localChosen } from './mind/loop'
 import { beginStatue, statueOf, STATUE_STAGES } from '../shared/statue'
 import { finishRun } from './deadline'
 import { spawnSync } from 'node:child_process'
@@ -899,5 +900,59 @@ check(162, 'each statue visit moves a real piece, and a finished statue does not
   const again = perform({ state: s, soul, action: 'sculpt', params: { subject: 'the pond' }, now, madeDir: made, secs: 40 })
   if (again.success) return 'a finished statue took another cut'
   if (!statueOf(s)) return 'the statue vanished'
+  return null
+})
+
+check(163, 'the stone is worked with no model words: the subject and the reason are already his', () => {
+  const s = blank()
+  const soul = defaultSoul()
+  s.place = 'sandbox'
+  ;(s as unknown as { made: unknown[] }).made = [
+    { kind: 'painting', subject: 'the pond', title: 'the pond', at: new Date().toISOString() },
+  ]
+  ;(s as unknown as { thought?: string }).thought = 'the water holds the light'
+  const offer = { name: 'sculpt', label: 'beginning a statue in the sand', line: 'begin a statue', secs: 40, needsParam: true } as never
+  const chosen = localChosen(offer, s)
+  if (chosen.action !== 'sculpt') return `the yard chose ${chosen.action}`
+  if (chosen.params.subject !== 'the pond') return `the subject is "${chosen.params.subject}"`
+  if (!chosen.params.because) return 'the reason is empty'
+  const r = perform({ state: s, soul, action: 'sculpt', params: chosen.params, now: new Date(), madeDir: made, secs: 40 })
+  if (!r.success) return `the first cut failed: ${r.message}`
+  syncWorld(s, new Date())
+  if (!s.world?.stat) return 'the record has no statue after the first cut'
+  if (s.world.stat.stage !== 0) return `the first cut reads stage ${s.world.stat.stage}`
+  // the next cut needs no words either: the subject comes from the statue itself
+  const next = localChosen({ name: 'sculpt', label: 'working on it', line: 'go on', secs: 40, needsParam: true, param: 'the pond' } as never, s)
+  if (next.params.subject !== 'the pond') return `the next cut's subject is "${next.params.subject}"`
+  const step = perform({ state: s, soul, action: 'sculpt', params: next.params, now: new Date(Date.now() + 60_000), madeDir: made, secs: 40 })
+  if (!step.success) return `the second cut failed: ${step.message}`
+  syncWorld(s, new Date(Date.now() + 60_000))
+  if ((s.world?.stat?.stage ?? 0) < 1) return `the stage did not rise: ${s.world?.stat?.stage}`
+  return null
+})
+
+check(164, 'a dry row is offered as the next real act, and a wet one is not', () => {
+  const s = blank()
+  const soul = defaultSoul()
+  s.place = 'garden'
+  const now = new Date()
+  if (!perform({ state: s, soul, action: 'plant', params: { seed: 'beans', where: 'the bean row' }, now, madeDir: made, secs: 50 }).success)
+    return 'the seed did not go in the row'
+  const beds = bedsOf(s)
+  if (dryBedHours(beds[0], now) >= 6) return 'a fresh row reads dry at once'
+  if (offers(s).can.some((o) => o.name === 'water')) return 'a fresh row is offered a can it does not need'
+  // ten hours on, the soil is dry and the can is the real act. The offer reads the
+  // real clock, so the row's own water time is moved back, not the test's clock.
+  const later = new Date()
+  const tenAgo = new Date(later.getTime() - 10 * 3_600_000).toISOString()
+  for (const b of (s.world?.garden ?? []) as { lastWateredAt?: string | null }[]) b.lastWateredAt = tenAgo
+  if (dryBedHours(beds[0], later) < 6) return 'ten hours on the row still reads wet'
+  const dry = offers(s)
+  const water = dry.can.find((o) => o.name === 'water')
+  if (!water) return 'a dry row is not offered a can'
+  if (water.param !== 'the bean row') return `the can is offered for "${water.param}"`
+  if (!perform({ state: s, soul, action: 'water', params: { where: 'the bean row' }, now: later, madeDir: made, secs: 40 }).success)
+    return 'the dry row refused the can'
+  if (offers(s).can.some((o) => o.name === 'water')) return 'a row just watered is still offered a can'
   return null
 })

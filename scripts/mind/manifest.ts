@@ -371,6 +371,14 @@ export function offersOf(view: WorldView): Offers {
       if (pot.growth >= 0.9) return `the ${seed} in the seed pot is ripe and ready to pick`
       if (wetOf(pot.lastWateredAt, new Date()) < 0.9) return `the seed pot is dry and the ${seed} is thirsty`
     }
+    // the stone in the sand is a real reason to cross the yard: an unfinished
+    // statue is work waiting, and a sandbox with no statue is the first cut
+    if (key === 'sandbox') {
+      const stone = statueOf(state)
+      if (!stone) return 'there is no statue in the sand yet, and the stone is waiting for its first cut'
+      if (stone.stage < STATUE_STAGES)
+        return `the statue of ${stone.subject} is at step ${stone.stage} of ${STATUE_STAGES}, and the next cut is waiting`
+    }
     if (key === 'garden') {
       const beds = bedsOf(state)
       const ripe = beds.find(bedRipe)

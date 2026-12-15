@@ -23,6 +23,7 @@ import { blockActOf, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, s
 import { newestWork, readWork, takeLines, workOf } from './work'
 import { goalAction, goalIsReal, pickOffer, placeFor, realActs, refuseReason, workAt } from './rhythm'
 import { blockIsFull, narrowedToWork, owesMaking, stillRunReason, STILL } from './day'
+import { statueOf } from '../../shared/statue'
 import { likeLean, likeWeight, nextSmallGoal } from './likes'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
 import { SUBJECT_KEYS } from '../../shared/subjects'
@@ -256,7 +257,7 @@ function chooseLocal(state: CreatureState, soul: Soul, can: Offer[]): Offer {
 }
 
 /** One act from an offer, in the world's own words. Used when there is no call. */
-function localChosen(offer: Offer, state: CreatureState): Chosen {
+export function localChosen(offer: Offer, state: CreatureState): Chosen {
   // A painting is the one worded act the yard can make whole: the subject is a
   // real thing in the yard, and the title is that subject in his own word. A
   // visit to the easel therefore ends in a painting even without a call.
@@ -272,6 +273,24 @@ function localChosen(offer: Offer, state: CreatureState): Chosen {
   }
   if (rowName && offer.name === 'water') params.where = rowName
   if (rowName && offer.name === 'pick') params.where = rowName
+  // The stone is worked with no model words, the same way a row is seeded. The
+  // subject is a thing he already made or already keeps coming back to, and the
+  // reason is a line he already wrote: nothing new is put in his mouth.
+  if (offer.name === 'sculpt') {
+    const live = statueOf(state)
+    if (live) params.subject = live.subject
+    else {
+      const painted = ((state as unknown as { made?: Made[] }).made ?? []).filter(
+        (m) => m.kind === 'painting' && m.subject,
+      )
+      const kept = ((state as unknown as { obsessions?: string[] }).obsessions ?? [])[0]
+      const subject = String(painted.slice(-1)[0]?.subject ?? kept ?? 'the pond')
+      const said = String(state.thought ?? '').trim()
+      const wrote = String((state.journal ?? []).slice(-1)[0]?.text ?? '').trim()
+      params.subject = subject
+      params.because = said || wrote || 'it is the thing I keep coming back to'
+    }
+  }
   if (offer.name === 'paint') {
     const madeList = ((state as unknown as { made?: Made[] }).made ?? []) as Made[]
     const done = new Set(
@@ -544,7 +563,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // walk, a painting (the subject is a real thing and the title is its name), a
     // watering of the real pot, and a check of it. Every other worded act waits
     // for his own words, so the yard never puts a word in his mouth.
-    const YARD_WHOLE = new Set(['paint', 'water', 'pick', 'plant'])
+    const YARD_WHOLE = new Set(['paint', 'water', 'pick', 'plant', 'sculpt'])
     const yardList = can.filter(
       (o) => o.name !== 'ask' && o.name !== 'lap' && (!o.needsParam || o.name === 'walk' || YARD_WHOLE.has(o.name)),
     )
@@ -622,18 +641,36 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // dropped the road to the ripe pot (the pot stands at the seat, not at a work
     // place), and he walked to the house and the desk instead, three blocks running.
     const worldFirst = localPool.filter((o) => o.name === 'pick' || o.name === 'plant' || o.name === 'water')
-    // and when the ripe pot or the dry row is across the yard, the walk to it is
-    // the one the yard takes, so the loop of plant, water, pick really closes
-    const needWalk = localPool.filter((o) => o.name === 'walk' && /ripe|dry|bare|thirsty|waiting for a seed/.test(String(o.line ?? '')))
+    // and when the ripe pot, the dry row or the unfinished stone is across the
+    // yard, the walk to it is the one the yard takes, so the loop really closes
+    const needWalk = localPool.filter(
+      (o) =>
+        o.name === 'walk' &&
+        /ripe|dry|bare|thirsty|waiting for a seed|stone|statue/.test(String(o.line ?? '')),
+    )
+    // The smallest real acts that change the world. A walk is never the filler:
+    // when the narrowed pool comes back empty he paints, works the stone, or
+    // seeds a row, and he never crosses the yard to fill a block.
+    const realSmall = localPool.filter(
+      (o) => o.name === 'paint' || o.name === 'sculpt' || o.name === 'plant' || o.name === 'water' || o.name === 'pick',
+    )
+    const noWalk = (list: typeof localPool): typeof localPool => list.filter((o) => o.name !== 'walk')
+    const stillPool = noWalk(workPool)
+    const stillLocal = noWalk(localPool)
+    const stillCan = noWalk(can)
     let pool = worldFirst.length
       ? worldFirst
       : needWalk.length
         ? needWalk
-        : workPool.length
-          ? workPool
-          : localPool.length
-            ? localPool
-            : can
+        : realSmall.length
+          ? realSmall
+          : stillPool.length
+            ? stillPool
+            : stillLocal.length
+              ? stillLocal
+              : stillCan.length
+                ? stillCan
+                : localPool
     // The three-tenths rule on the final pool, walks and still acts together:
     // when the walk share is over it, a still act in front of him wins, and the
     // yard stops crossing itself. Four walks in five acts came from the fallback
@@ -642,11 +679,24 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // written act by act and a fresh block starts with none, so the cap never saw
     // the walks of the block before it. Two walks in the last five acts is enough:
     // one walk can never follow another, and the still act in front of him wins.
-    const recentActs = history.slice(-5).map((a) => a.action)
-    const walkedNow = recentActs.filter((a) => a === 'walk').length
-    if (walkedNow >= 2 || history[history.length - 1]?.action === 'walk') {
-      const notWalk = pool.filter((o) => o.name !== 'walk')
+    // Never the same place twice in a row: the ring house, desk, easel, board was
+    // the same four walks over and over.
+    const lastWalk = [...history].reverse().find((a) => a.action === 'walk')
+    const lastPlace = lastWalk ? String(lastWalk.key.split(':')[1] ?? '').toLowerCase() : ''
+    if (lastPlace) {
+      const other = pool.filter((o) => !(o.name === 'walk' && String(o.param ?? '').toLowerCase() === lastPlace))
+      if (other.length) pool = other
+    }
+    // No walk straight after a walk, and one act at most a fifth of his last ten.
+    const recentActs = history.slice(-10).map((a) => a.action)
+    if (history[history.length - 1]?.action === 'walk') {
+      const notWalk = noWalk(pool)
       if (notWalk.length) pool = notWalk
+    }
+    if (recentActs.length >= 5) {
+      const shareOf = (name: string): number => recentActs.filter((a) => a === name).length / recentActs.length
+      const under = pool.filter((o) => shareOf(o.name) < 0.2)
+      if (under.length) pool = under
     }
     const local = chooseLocal(state, soul, pool)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
