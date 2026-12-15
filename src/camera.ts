@@ -83,7 +83,7 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
     }
     return {
       yard: { at: v(0, 0.6), yaw: 0.5, pitch: 0.44, dist: 14 },
-      street: { at: v(20.5, -0.3), yaw: Math.PI, pitch: 0.56, dist: 36 },
+      street: { at: v(20.6, -0.6), yaw: -Math.PI / 2, pitch: 0.5, dist: 26 },
       studio: { at: v(21.4, 0), yaw: -2.25, pitch: 0.46, dist: 13 },
       journal: { at: v(21.4, 7.4), yaw: -2.25, pitch: 0.46, dist: 13 },
       house: { at: v(20.3, -8.6), yaw: -2.25, pitch: 0.48, dist: 13.5 },

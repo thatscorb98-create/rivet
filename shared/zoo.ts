@@ -85,8 +85,6 @@ export type Spot = {
  * is the way he looks when he stops there.
  */
 export const SPOTS: Spot[] = [
-  { key: 'easel', label: 'the easel', x: -3.4, z: 1.6, face: -2.4 },
-  { key: 'desk', label: 'the writing desk', x: 3.4, z: 1.4, face: 2.5 },
   { key: 'board', label: 'the notice board', x: 4.6, z: -2.2, face: 2.9 },
   { key: 'seat', label: 'the seat by the water', x: -1.2, z: 6.2, face: 0.1 },
   { key: 'house', label: 'the house', x: 18.8, z: -8.6, face: 1.5708 },

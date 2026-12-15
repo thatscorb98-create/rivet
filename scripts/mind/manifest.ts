@@ -451,7 +451,7 @@ export function offersOf(view: WorldView): Offers {
     for (const p of workPlaces) {
       if (allowed.some((w) => w.key === p.key)) continue
       const done = actsAtPlace(p.key).filter((a) => REAL_WORK.has(a)).join(', ')
-      can.push({
+      can.unshift({
         name: 'walk',
         label: `walk to ${p.name}`,
         line: `walk to ${p.name} (${p.line}). You have made nothing for a while and the work is there: ${done}`,
@@ -1109,7 +1109,7 @@ export function placeNamed(name: string): YardPlaceKey | null {
   if (/journal|notebook|note/.test(bare)) return 'journal'
   if (/studio/.test(bare)) return 'studio'
   if (/easel|canvas|crayon/.test(bare)) return 'easel'
-  if (/desk|paper|pencil|write/.test(bare)) return 'desk'
+  if (/desk|paper|pencil|write/.test(bare)) return 'journal'
   if (/board|pin|notice/.test(bare)) return 'board'
   if (/pond|water|ripple/.test(bare)) return 'pond'
   if (/reed|shallow/.test(bare)) return 'reeds'

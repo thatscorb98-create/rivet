@@ -133,7 +133,7 @@ export async function run(): Promise<void> {
     const nothing = parseIntent(JSON.stringify({ kind: 'talk', act: 'answer', reply: 'I do not mind the grey.' }))
     if (!nothing || (nothing.steps ?? []).length !== 0) return 'a talk line was given a step'
     // a reading that names the wrong act is thrown away for the words in the line
-    const misread = parseIntent(JSON.stringify({ kind: 'command', act: 'walk', place: 'journal', reply: 'on my way to the desk' }))
+    const misread = parseIntent(JSON.stringify({ kind: 'command', act: 'walk', place: 'journal', reply: 'on my way to the studio' }))
     const fixed = fixIntent('go water your plant', misread)
     if (fixed?.act !== 'water') return `"go water your plant" came back as ${fixed?.act}`
     if (fixed?.place !== 'house') return `the water is at ${fixed?.place}`

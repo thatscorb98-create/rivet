@@ -657,7 +657,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const noWalk = (list: typeof localPool): typeof localPool => list.filter((o) => o.name !== 'walk')
     const stillPool = noWalk(workPool)
     const stillLocal = noWalk(localPool)
-    const stillCan = noWalk(can)
+    // a worded act is never chosen by the yard on its own: it would run with no
+    // words and be refused, and that refusal was one of the walks' causes
+    const stillCan = noWalk(can).filter((o) => !o.needsParam)
     let pool = worldFirst.length
       ? worldFirst
       : realSmall.length
