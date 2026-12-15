@@ -513,6 +513,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         cannot.push({ name: o.name, why: 'you have done that in this block. Do something new' })
         return false
       }
+      // examine is real only once: not the same place twice in an hour
+      if (o.name === 'examine' && o.param !== 'studio') {
+        const lastEx = [...(state.decisions ?? [])].reverse().find((x) => x.action === 'examine' && x.ok !== false)
+        const whereEx = lastEx ? String((lastEx.changes as { place?: string } | undefined)?.place ?? '') : ''
+        if (lastEx && whereEx === String(state.place ?? '') && Date.now() - Date.parse(lastEx.at) < 3_600_000) {
+          cannot.push({ name: 'examine', why: 'you have already looked at this place in the last hour' })
+          return false
+        }
+      }
       return true
     })
     /** every act the yard offers here, before a visit narrows it to one thing */
@@ -756,7 +765,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // the nearest place where a real job waits, from the place rules alone
     // nearest place with a job; a place with more jobs wins when it is close
     const jobsAt = (key: string): string[] => workAt(key).filter(isJobName)
-    const walkScore = (key: string): number => distTo(key) - 8 * jobsAt(key).length
+    // the studio pulls when he has not painted for a while, or a wish waits:
+    // scored, not forced. It is still one place among the others.
+    const lastPaint = [...(state.decisions ?? [])].reverse().find((x) => x.action === 'paint' && x.ok !== false)
+    const noPaintLong = !lastPaint || Date.now() - Date.parse(lastPaint.at) > 45 * 60_000
+    const hasWish = Boolean((state as unknown as { wish?: unknown; wants?: unknown[]; ask?: unknown }).wish || (state as unknown as { wants?: unknown[] }).wants?.length || (state as unknown as { ask?: unknown }).ask)
+    const studioPull = noPaintLong || hasWish ? 14 : 0
+    const walkScore = (key: string): number => distTo(key) - 8 * jobsAt(key).length - (key === 'studio' ? studioPull : 0)
     const jobWalk = offered.can
       .filter((o) => o.name === 'walk' && jobsAt(String(o.param ?? '')).length > 0)
       .sort((a, b) => walkScore(String(a.param)) - walkScore(String(b.param)))[0]
@@ -1037,6 +1052,21 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     strikes = 0
 
+    // paint and write take their words from his own record: the last thing he
+    // wondered about, in his own words. Nothing is invented.
+    if (chosenNow && (chosenNow.action === 'paint' || chosenNow.action === 'write')) {
+      const p = { ...(chosenNow.params ?? {}) } as Record<string, string>
+      const lastWonder = [...(state.decisions ?? [])].reverse().find((x) => x.action === 'wonder' && x.ok !== false && x.params?.what)
+      const what = lastWonder ? String(lastWonder.params!.what) : ''
+      if (chosenNow.action === 'paint' && !p.subject) {
+        const subj = /bed|row|seed|sprout/.test(what) ? 'garden' : /water|pond|reeds|seat/.test(what) ? 'pond' : /tree|leaf|leaves/.test(what) ? 'tree' : 'path'
+        chosenNow = { ...chosenNow, params: { ...p, subject: subj, title: (what || 'what I saw').slice(0, 40) } }
+      }
+      if (chosenNow.action === 'write' && !p.words) {
+        const line = (what || 'the yard is quiet and the light moves across it').slice(0, 80)
+        chosenNow = { ...chosenNow, params: { ...p, words: `I stood here and I saw this: ${line}`.slice(0, 140) } }
+      }
+    }
     const chosen = chosenNow
     // the act is always one the yard offers, here or in the wider list: a visit
     // that narrows the offers must not leave the chosen act without its seconds

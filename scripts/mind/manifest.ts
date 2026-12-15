@@ -1162,7 +1162,9 @@ export function offersOf(view: WorldView): Offers {
     if (!can.some((o) => o.name === j.name && !o.needsParam)) {
       // acts that need words: the model may pick them and give the words; the
       // yard's own no-word pool never does
-      const wordJob = ['paint', 'write', 'page', 'plant', 'sculpt'].includes(j.name)
+      // paint and write take their words from his own record (loop fills them), so
+      // the yard's pool may pick them; page, plant and sculpt still need his words
+      const wordJob = ['page', 'plant', 'sculpt'].includes(j.name)
       can.push({ name: j.name, label: j.label, line: j.line, secs: j.secs, needsParam: wordJob } as Offer)
     }
   }
