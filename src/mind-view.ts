@@ -63,6 +63,8 @@ const pulse = (s: Live): string =>
     s.ask?.answer ?? '',
     // a wall, a planted seed or a settled request is a new thing to draw
     ((s as unknown as { yard?: { changes?: unknown[] } }).yard?.changes ?? []).length,
+    // fewer sticks, stones and weeds, a swept path, or a tidy job moving
+    s.world?.tidy ? `${s.world.tidy.after.sticks}/${s.world.tidy.after.stones}/${s.world.tidy.after.weeds}/${s.world.tidy.pathSwept ? 1 : 0}/${s.world.tidy.job?.active ? 1 : 0}` : '',
     ((s as unknown as { hisRequests?: { id?: string; status?: string }[] }).hisRequests ?? [])
       .map((r) => `${r.id}:${r.status}`)
       .join(','),

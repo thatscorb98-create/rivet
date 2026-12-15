@@ -14,6 +14,7 @@ import { logLine } from '../../shared/soul'
 import { redact } from '../../shared/redact'
 import { offersOf, placeJobNames, shortTitle, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
 import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
+import { TIDY_ACTS, TIDY_ACTION_SET } from '../../shared/tidy'
 import { fixIntent, localIntent, parseIntent } from './intent'
 import { moodOf } from '../../shared/mood'
 import { thoughtLine } from '../../shared/answers'
@@ -218,6 +219,8 @@ const PLAIN_MOVES = new Set<ActionName>([
   'stack',
   // the six new landmarks: all worded by the yard itself, so they cost no call
   ...LANDMARK_JOB_NAMES,
+  // the yard tidy acts: real work worded by the yard itself, no model call
+  ...TIDY_ACTS,
 ] as ActionName[])
 
 /**
@@ -666,7 +669,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // not walk to the easel and then sit down.
     if (lastWasWalk) {
       const mustDo = [...new Set([...placeJobNames(state.place), ...workAt(state.place)])]
-      const possible = mustDo.length ? can.filter((o) => mustDo.includes(o.name)) : []
+      const possible = mustDo.length ? can.filter((o) => mustDo.includes(o.name) || TIDY_ACTION_SET.has(String(o.name))) : []
       if (possible.length) can = possible
       else if (mustDo.length) goalWhyNot = `there was nothing to do at ${state.place} when he got there`
     }
@@ -722,6 +725,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         break
       }
     }
+    // the active tidy job comes first among the ordinary acts: one real tidy
+    // act in this block, with the yard's own words and no model call
+    const tidyGo = can.find((o) => TIDY_ACTION_SET.has(String(o.name)))
 
     // The world decides first whether this block is worth a model at all. A
     // plain move — a walk, a sit, a look, a lap — is not: the offers already say
@@ -744,7 +750,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // walk, a painting (the subject is a real thing and the title is its name), a
     // watering of the real pot, and a check of it. Every other worded act waits
     // for his own words, so the yard never puts a word in his mouth.
-    const YARD_WHOLE = new Set(['paint', 'write', 'water', 'pick', 'plant', 'sculpt', 'weed', 'rake', 'stack', 'porch', 'lakeside', 'line', ...LANDMARK_JOB_NAMES])
+    const YARD_WHOLE = new Set(['paint', 'write', 'water', 'pick', 'plant', 'sculpt', 'weed', 'rake', 'stack', 'porch', 'lakeside', 'line', ...LANDMARK_JOB_NAMES, ...TIDY_ACTS])
     // An offer the yard can do whole is one whose words the yard itself can
     // fill. A plant or a water of the seed pot carries a pot name the yard has
     // no seed or row for, so it stays out of the pool: picked there, it ran
@@ -1155,6 +1161,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       }
       event(state, 'decide', `obey: the person's line is the act (${intent?.act ?? 'the words themselves'})`)
       args.log(`the person's line: "${waiting.text.slice(0, 60)}" -> ${intent?.act ?? 'the words themselves'}`)
+    } else if (tidyGo) {
+      // the tidy job the person started is a real want: it takes the next real
+      // tidy act here, worded by the yard, with no model call
+      chosenNow = localChosen(tidyGo, state)
+      event(state, 'decide', `${chosenNow.action}: the yard is being cleaned, no model call`)
+      args.log(`the tidy job: ${chosenNow.action}`)
     } else if (plan.decided === 0 && (goalOffer || goalWalk)) {
       chosenNow = localChosen((goalOffer ?? goalWalk) as Offer, state)
       event(state, 'decide', `${chosenNow.action}: the block is for "${goalText}", so this comes first`)

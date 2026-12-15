@@ -38,7 +38,7 @@ export const workOf = (state: CreatureState): Ask[] =>
 
 /** One job for him, read out of the person's words. */
 export type Work = {
-  action: 'lap' | 'walk' | 'sit' | 'look' | 'paint' | 'pots' | 'water' | 'plant'
+  action: 'lap' | 'walk' | 'sit' | 'look' | 'paint' | 'pots' | 'water' | 'plant' | 'cleanyard'
   params: Record<string, string>
   /** what it is, in a few words, for the log and the page */
   what: string
@@ -109,6 +109,13 @@ export function placeIn(text: string): SpotKey | null {
  */
 export function readWork(text: string): Work | null {
   const t = flat(text)
+
+  // The yard cleanup command. Corbin wrote "clean the yard" and "clean your
+  // yard" on 2026-12-15, and "tidy up" is the same real job. The garden bed is
+  // his food garden and stays out of this: the tidy acts clear loose sticks,
+  // stones and yard weeds, then sweep the flat stone path.
+  if (/\b(clean|tidy|clear)\b/.test(t) && (/\b(yard|park|ground)\b/.test(t) || /\b(clean|tidy)\s+up\b/.test(t)))
+    return { action: 'cleanyard', params: {}, what: 'cleaning up the yard' }
 
   if (/\blap\b|\bcircuit\b|\bwalk the yard\b|\bwalk round\b|\bwalk around\b|\baround the yard\b|\bround the yard\b|\ball the way round\b/.test(t))
     return { action: 'lap', params: {}, what: 'a lap round the yard' }

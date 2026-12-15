@@ -679,6 +679,8 @@ export async function startEnclosure(): Promise<void> {
     yard.setBeds(next.world?.garden ?? [])
     // the yard he changed stands there: his wall, his path, his planted seed
     yard.setChanges(next.yard?.changes ?? [])
+    // the real yard clutter and swept path, drawn from the stored tidy record
+    yard.setTidy(next.world?.tidy ?? null)
     yard.setPicture(newest(next, 'painting'))
     yard.setThought(newest(next, 'thought'))
     // his newest note shows on the paper in the journaling place

@@ -64,6 +64,7 @@ import {
 import { ACTIVITY_OF, MORE, runMore } from './more'
 import { applyEffect } from '../../shared/feelings'
 import { bedLine, bedRipe, bedStageOf, bedsOf, dryBedHours, pickBed, plantBed, syncWorld, waterBed, wetOf } from '../../shared/world'
+import { ensureTidy, startTidyJob, tidyClean, tidyLeftLine } from '../../shared/tidy'
 
 /** The acts that take something out of him, so their cost is not one small step. */
 const HARD_ACTIONS = new Set(['paint', 'build', 'dig', 'lap', 'mend', 'shift', 'sculpt'])
@@ -899,6 +900,32 @@ export function perform(args: ActArgs): ActionResult {
         `He asked for "${ask.text}". The yard has no action for that, so you did nothing and told him so. The request is closed.`,
         { request: 'could not' },
         [`What he asked for is closed with your reason: "${ask.said ?? ''}".`],
+      )
+    }
+    // "clean the yard" is the real tidy job: it starts the job that removes the
+    // real sticks, stones and weeds and sweeps the path, one real act per block
+    // until the yard is clean. It never runs one act and stops.
+    if (read.action === 'cleanyard') {
+      const tidy = ensureTidy(state)
+      if (tidyClean(tidy)) {
+        close('done', 'the yard is already clean')
+        sayChat('The yard is already clean: no sticks, stones or weeds left, and the path is swept.')
+        state.activity = 'standing in the clean yard'
+        return ok(
+          'The yard is already clean: no sticks, stones or weeds are left, and the path is swept.',
+          { request: 'done', intent: 'cleanyard', tidy: 'clean' },
+          ['There is nothing left to clean in the yard.'],
+        )
+      }
+      if (!tidy.job?.active) startTidyJob(state, ask.text, now)
+      const left = tidyLeftLine(tidy)
+      close('done', `started cleaning the yard; still to clean: ${left}`)
+      sayChat(`I started cleaning the yard. I will pick up the sticks, stones and weeds, then sweep the path. Still to clean: ${left}.`)
+      state.activity = 'cleaning up the yard'
+      return ok(
+        `He asked for "${ask.text}". You started cleaning the yard: still to clean are ${left}. You will keep at it across the next blocks until the yard is clean.`,
+        { request: 'done', intent: 'cleanyard', tidy: 'started', sticks: tidy.after.sticks, stones: tidy.after.stones, weeds: tidy.after.weeds, pathSwept: tidy.pathSwept },
+        [`The tidy job is open with ${left}. One real tidy act happens in each block until the yard is clean.`],
       )
     }
     // a picture needs a subject, and it is the first one he has not just painted

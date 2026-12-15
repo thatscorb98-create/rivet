@@ -24,6 +24,7 @@ import { makeDetails } from './details'
 import { makeBench, makeJournal, makePlot, makeStreet, makeStudio } from './street'
 import { STATUE_STAGES, statueParts } from '../shared/statue'
 import type { YardChange } from '../shared/changes'
+import { initialTidy, type TidyItem, type TidyRecord } from '../shared/tidy'
 
 /**
  * The yard in daylight, built once and kept.
@@ -56,6 +57,8 @@ export type Yard = {
   setBeds: (garden?: { seed?: string; growth?: number }[]) => void
   /** the changes he made to his own yard: a wall, a path, a planted seed */
   setChanges: (list: YardChange[]) => void
+  /** the real clutter and swept path, from state.world.tidy */
+  setTidy: (tidy?: TidyRecord | null) => void
   animate: (t: number, dt: number) => void
 }
 
@@ -154,6 +157,7 @@ export function buildYard(): Yard {
 
   // ---- flat stone path, from the door to the seat -------------------------
 
+  const pathFlags: THREE.Mesh[] = []
   for (let i = 0; i < 9; i++) {
     const flat = cyl(0.42, 0.48, 0.06, STONE(), 11)
     flat.position.set(
@@ -164,7 +168,24 @@ export function buildYard(): Yard {
     flat.rotation.y = i * 0.7
     flat.scale.z = 0.8
     group.add(shadowy(flat))
+    pathFlags.push(flat)
   }
+  // the dirt and loose leaves on the path: drawn only while it is not swept
+  const pathDirt = new THREE.Group()
+  for (let i = 0; i < 9; i++) {
+    const z = -3.25 + i * 1.02
+    const patch = cyl(0.23, 0.27, 0.016, std(0x5a4733, 1), 8)
+    patch.position.set((i % 2 === 0 ? -0.12 : 0.16) + Math.sin(i * 0.9) * 0.1, 0.066, z)
+    patch.rotation.y = i * 0.5
+    pathDirt.add(patch)
+    if (i % 2 === 0) {
+      const leaf = box(0.14, 0.015, 0.085, std(0xa66b32, 1))
+      leaf.position.set(patch.position.x + 0.17, 0.076, z + 0.11)
+      leaf.rotation.y = i * 0.7
+      pathDirt.add(leaf)
+    }
+  }
+  group.add(pathDirt)
 
   // ---- pond with a soft reflection ---------------------------------------
 
@@ -368,32 +389,8 @@ export function buildYard(): Yard {
     group.add(tuft)
   }
 
-  // no flowers in his yard any more: low green herb clumps, leaves only
-  for (let i = 0; i < 12; i++) {
-    const x = -11 + rnd() * 22
-    const z = -7 + rnd() * 14
-    if (!clear(x, z)) continue
-    const clump = new THREE.Group()
-    for (let b = 0; b < 4; b++) {
-      const leaf = ball(0.1, b % 2 ? LEAF() : LEAF2(), 6)
-      leaf.scale.set(1, 0.7, 1)
-      leaf.position.set((b - 1.5) * 0.09, 0.1 + (b % 2) * 0.05, (b % 2 ? 0.07 : -0.07))
-      clump.add(shadowy(leaf))
-    }
-    clump.position.set(x, 0, z)
-    group.add(clump)
-  }
-
-  for (let i = 0; i < 9; i++) {
-    const x = -10 + rnd() * 20
-    const z = -6 + rnd() * 13
-    if (!clear(x, z)) continue
-    const stone = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16 + rnd() * 0.16, 0), STONE())
-    stone.position.set(x, 0.09, z)
-    stone.rotation.set(rnd(), rnd(), rnd())
-    stone.scale.y = 0.6
-    group.add(shadowy(stone))
-  }
+  // the loose yard weeds and stones are not random decoration any more: they
+  // are the real clutter in state.world.tidy and are drawn below from that record
 
   // ---- the small handmade things -----------------------------------------
 
@@ -498,6 +495,52 @@ export function buildYard(): Yard {
   }
   looseStones.position.set(5.6, 0, -1.4)
   group.add(looseStones)
+
+  // ---- the real yard clutter: sticks, stones and weeds from state.world.tidy ----
+  const clutter = new THREE.Group()
+  group.add(clutter)
+  const buildClutter = (items: TidyItem[]) => {
+    for (const child of [...clutter.children]) clutter.remove(child)
+    for (const item of items) {
+      const g = new THREE.Group()
+      g.position.set(item.x, 0, item.z)
+      g.userData.tidy = item.id
+      if (item.kind === 'stick') {
+        for (const [dx, dy, dz, turn] of [
+          [-0.1, 0.075, 0.02, 0.22],
+          [0.13, 0.1, -0.03, -0.42],
+        ] as [number, number, number, number][]) {
+          const wood = cyl(0.035, 0.04, 0.56, WOOD2(), 6)
+          wood.position.set(dx, dy, dz)
+          wood.rotation.z = Math.PI / 2
+          wood.rotation.y = turn
+          g.add(shadowy(wood))
+        }
+      } else if (item.kind === 'stone') {
+        const r = 0.17
+        const stone = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), STONE())
+        stone.position.y = r * 0.55
+        stone.rotation.set(item.x * 1.7, item.z * 2.1, r * 9)
+        stone.scale.y = 0.65
+        g.add(shadowy(stone))
+      } else {
+        // a real weed tuft: taller than the grass, with broad leaves at its foot
+        for (let b = 0; b < 5; b++) {
+          const blade = cyl(0.008, 0.03, 0.34 + ((b * 7) % 3) * 0.07, b % 2 ? LEAF() : GRASS(), 4)
+          blade.position.set((b - 2) * 0.055, 0.17, b % 2 ? 0.04 : -0.04)
+          blade.rotation.z = (b - 2) * 0.25
+          g.add(shadowy(blade))
+        }
+        for (let l = 0; l < 2; l++) {
+          const leaf = ball(0.12, l ? LEAF2() : LEAF(), 6)
+          leaf.scale.set(1, 0.62, 1)
+          leaf.position.set(l ? 0.13 : -0.13, 0.13, 0.02)
+          g.add(shadowy(leaf))
+        }
+      }
+      clutter.add(g)
+    }
+  }
 
   const postBox = new THREE.Group()
   const stick = box(0.08, 1.1, 0.08, WOOD2())
@@ -910,6 +953,22 @@ export function buildYard(): Yard {
       changed.add(g)
     }
   }
+  // The page draws the yard from the tidy record: fewer sticks, stones and weeds
+  // after each real act, and a swept path with pale flags and no dirt.
+  let tidySig = ''
+  const setTidy = (tidy?: TidyRecord | null) => {
+    const shown: TidyRecord = tidy && Array.isArray(tidy.items) ? tidy : initialTidy()
+    const sig = `${shown.items.map((i) => i.id).join(',')}|${shown.pathSwept ? 'swept' : 'dirty'}`
+    if (sig === tidySig) return
+    tidySig = sig
+    buildClutter(shown.items)
+    pathDirt.visible = !shown.pathSwept
+    for (const flat of pathFlags) {
+      const mat = flat.material as THREE.MeshStandardMaterial
+      if (mat && mat.color) mat.color.setHex(shown.pathSwept ? 0xc9c4b4 : 0x8f8b7a)
+    }
+  }
+
   const animate = (t: number, _dt: number) => {
     for (let i = 0; i < clouds.length; i++) {
       clouds[i].position.x += 0.06 * (i % 2 ? 1 : 0.7)
@@ -926,9 +985,11 @@ export function buildYard(): Yard {
     }
   }
 
+  setTidy(undefined)
   return {
     group,
     props,
+    setTidy,
     setPicture: (m?: Made) => {
       props.easel.setPicture?.(m)
       // the canvas in the studio shows the same picture, so a painting made

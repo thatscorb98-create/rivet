@@ -26,7 +26,7 @@ import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
 import { freshLine } from './mind/act'
 import { thoughtLine } from '../shared/answers'
-import { lineReply } from './mind/work'
+import { lineReply, readWork } from './mind/work'
 import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
 import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
 import { MAKES_THINGS, REAL_WORK, blockIsFull, longestRun, narrowedToWork, stillRunReason } from './mind/day'
@@ -43,7 +43,7 @@ import type { DecisionRecord } from '../shared/types'
 import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
 import { LANDMARK_JOBS, LANDMARK_JOBS_AT } from '../shared/landmarks'
-import { TIDY_ACTS, readTidy, tidyClean } from '../shared/tidy'
+import { TIDY_ACTS, TIDY_ITEMS, readTidy, tidyClean } from '../shared/tidy'
 
 /**
  * Check 134: a block that opens after a still day still has a real act in it.
@@ -1189,3 +1189,118 @@ check(170, 'the new landmark jobs run from code with no model words, and make a 
     return null
   })
 }
+
+
+// Check 173: "clean the yard" and "clean your yard" and "tidy up" all read as
+// the real yard tidy job, and the chat request starts that job with real state.
+check(173, 'the chat command clean the yard starts a real tidy job and keeps the garden', () => {
+  for (const line of ['clean the yard', 'clean your yard', 'tidy up', 'tidy the yard', 'clean up the yard']) {
+    const w = readWork(line)
+    if (!w || w.action !== 'cleanyard') return `"${line}" did not read as the yard tidy job: ${JSON.stringify(w)}`
+    if (lineReply(line, blank()) !== '') return `"${line}" still wrote a promise line before the job started`
+  }
+  if (readWork('tidy the brushes')?.action === 'cleanyard') return 'tidying the studio brushes was read as cleaning the yard'
+  const s = blank()
+  s.place = 'path'
+  s.hour = 11
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  ;(s as unknown as { chat?: { at: string; from: string; text: string }[] }).chat = []
+  s.requests = [{ id: 'you-1', at: at.toISOString(), text: 'clean the yard', kind: 'change', answer: 'open', from: 'person' }]
+  const r = perform({ state: s, soul, action: 'obey', params: {}, now: at, madeDir: made, secs: 60 })
+  if (!r.success) return `the chat command failed: ${r.message}`
+  const t = readTidy(s)!
+  if (!t.job || !t.job.active) return 'the chat command did not start an active tidy job'
+  if (t.job.by !== 'person' || !/clean the yard/i.test(t.job.text)) return `the job does not keep the person's words: ${JSON.stringify(t.job)}`
+  if (!(s.requests ?? []).every((q) => q.answer !== 'open')) return 'the chat request was left open after the job started'
+  const mine = ((s as unknown as { chat?: { from: string; text: string }[] }).chat ?? []).filter((c) => c.from === 'him')
+  if (!mine.some((c) => /clean/i.test(c.text) && /yard/i.test(c.text))) return 'he said nothing in the chat about cleaning the yard'
+  if (!t.before.sticks || t.after.sticks !== t.before.sticks) return 'starting the job already cleared items instead of leaving them for the tidy acts'
+  if (t.after.stones !== t.before.stones || t.after.weeds !== t.before.weeds || t.pathSwept) return 'starting the job changed counts it should not change'
+  return null
+})
+
+// Check 174: once "clean the yard" starts the job, he really does the four tidy
+// acts in several blocks until the stored yard is clean. It does not do one act
+// and stop.
+{
+  const s = blank()
+  s.place = 'path'
+  s.hour = 11
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  ;(s as unknown as { chat?: { at: string; from: string; text: string }[] }).chat = []
+  s.requests = [{ id: 'you-1', at: at.toISOString(), text: 'clean the yard', kind: 'change', answer: 'open', from: 'person' }]
+  syncWorld(s, new Date())
+  const did: { action: string; block: number; left: string }[] = []
+  let blocksRun = 0
+  const blockCounts: number[] = []
+  for (let b = 0; b < 8 && !tidyClean(readTidy(s)); b++) {
+    const before = (s.decisions ?? []).length
+    const beforeTrace = ((s as unknown as { trace?: { at: string; action: string; place: string; refused?: boolean }[] }).trace ?? []).length
+    const out = await runBlock({
+      state: s,
+      soul,
+      now: new Date(Date.now() + b * 2000),
+      madeDir: made,
+      blockSecs: 300,
+      budgetMs: 25_000,
+      checkpoint: () => {},
+      log: () => {},
+    })
+    blocksRun += 1
+    blockCounts.push(out.decisions)
+    const fresh = (s.decisions ?? []).slice(before)
+    const tr = ((s as unknown as { trace?: { action: string; place: string; refused?: boolean }[] }).trace ?? []).slice(beforeTrace)
+    for (const a of [...fresh.map((d) => d.action), ...tr.map((x) => x.action)]) {
+      if (TIDY_ACTS.includes(a as (typeof TIDY_ACTS)[number]) && !did.some((x) => x.action === a && x.block === blocksRun)) {
+        const t = readTidy(s)!
+        did.push({ action: a, block: blocksRun, left: `${t.after.sticks}/${t.after.stones}/${t.after.weeds}/${t.pathSwept}` })
+      }
+    }
+  }
+  const end = readTidy(s)
+  check(174, 'the clean-the-yard job runs its tidy acts across several blocks until the yard is clean', () => {
+    if (!end) return 'the yard tidy record was lost'
+    if (blocksRun < 2) return `the job finished inside ${blocksRun} block, so it did not run across several blocks`
+    if (!did.some((d) => d.action === 'picksticks')) return 'the job never recorded picksticks'
+    if (!did.some((d) => d.action === 'pickstones')) return 'the job never recorded pickstones'
+    if (!did.some((d) => d.action === 'pullweeds')) return 'the job never recorded pullweeds'
+    if (!did.some((d) => d.action === 'sweeppath')) return 'the job never recorded sweeppath'
+    const blocksWithTidy = new Set(did.map((d) => d.block))
+    if (blocksWithTidy.size < 2) return `all tidy acts happened in one block: ${JSON.stringify(did)}`
+    const job = end.job
+    if (!job) return 'the yard has no tidy job record after the chat command'
+    if (job.active) return `the job is still active after ${blocksRun} blocks: ${JSON.stringify(job)}`
+    if (job.blocks < 2) return `the job record says ${job.blocks} block(s), not several`
+    if (!job.doneAt || job.by !== 'person') return 'the finished job has no done time or person mark'
+    if (!tidyClean(end)) return `the yard is not clean: ${JSON.stringify(end.after)}`
+    if (end.items.length !== 0) return `${end.items.length} items remain in the yard record`
+    if (end.after.sticks !== 0 || end.after.stones !== 0 || end.after.weeds !== 0 || !end.pathSwept) return `the after record is not clean: ${JSON.stringify(end.after)}`
+    if (end.cleared.sticks !== end.before.sticks || end.cleared.stones !== end.before.stones || end.cleared.weeds !== end.before.weeds) return 'the cleared counts do not match the before counts'
+    // every recorded act happened in a block that had four or more acts, or at least the tidy acts fill real work
+    if (blockCounts.some((n) => n < 1)) return `a block did no acts: ${blockCounts.join(',')}`
+    return null
+  })
+}
+
+// Check 175: the drawn yard reads the tidy record, and the garden bed stays the
+// food garden with planting still allowed anywhere he likes.
+check(175, 'the drawn yard shows fewer sticks, stones and weeds and a swept path, and the garden stays', () => {
+  const yard = readFileSync('src/yard.ts', 'utf8')
+  const page = readFileSync('src/enclosure.ts', 'utf8')
+  for (const bit of ['setTidy', 'TidyRecord', 'item.kind === \'stick\'', 'item.kind === \'stone\'', 'pathDirt.visible = !shown.pathSwept', 'flat.color.setHex(shown.pathSwept']) {
+    if (bit === 'flat.color.setHex(shown.pathSwept') {
+      if (!/mat\.color\.setHex\(shown\.pathSwept/.test(yard)) return 'the swept path does not change the flags'
+      continue
+    }
+    if (!yard.includes(bit)) return `src/yard.ts does not draw the tidy state: missing ${bit}`
+  }
+  if (!/item\.kind === 'stick'[\s\S]*item\.kind === 'stone'[\s\S]*else \{/.test(yard)) return 'the drawn clutter does not build sticks, stones and weeds from the items'
+  if (!/yard\.setTidy\(next\.world\?\.tidy/.test(page)) return 'the page does not pass the stored tidy record to the yard'
+  const garden = readFileSync('shared/yard.ts', 'utf8')
+  const manifest = readFileSync('scripts/mind/manifest.ts', 'utf8')
+  if (!garden.includes('the garden bed')) return 'the garden bed was removed from the yard'
+  if (!manifest.includes('plant a seed in the bed')) return 'the garden bed is no longer offered for planting'
+  if (!manifest.includes('plant a seed in the pot')) return 'planting in the pot was removed'
+  if (TIDY_ITEMS.some((i) => i.place === 'garden')) return 'yard tidy clutter was put inside the garden bed'
+  return null
+})
