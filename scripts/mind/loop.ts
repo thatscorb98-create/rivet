@@ -789,12 +789,14 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (freshJobs.length) pool = freshJobs
     else if (theJobWalk.length && !jobsInCan.length && (canLeave || !jobsHere.length)) pool = fitFirst(theJobWalk)
     else {
-      // no job here and none to walk to: the place is done. Still acts take
-      // turns, never the same one twice running.
-      const still = quietPool.length ? quietPool : noWalk(localPool).filter((o) => STILL_ACTS.has(o.name))
-      const other = still.filter((o) => o.name !== blockLast)
-      const one = offered.can.filter((o) => STILL_ACTS.has(o.name) && !o.needsParam && o.name !== blockLast)
-      pool = other.length ? other : one.length ? one : still.length ? still : offered.can.slice(0, 1)
+      // a real job still in his own list (not the act he just did) comes first,
+      // then a still that is not stand and not the act he just did. stand is the
+      // last resort only, when nothing else is left at all.
+      const jobNow = jobsInCan.filter((o) => o.name !== blockLast)
+      const fromPool = quietPool.length ? quietPool : offered.can
+      const other = fromPool.filter((o) => STILL_ACTS.has(o.name) && o.name !== 'stand' && !o.needsParam && o.name !== blockLast)
+      const standOnly = offered.can.filter((o) => o.name === 'stand' && o.name !== blockLast)
+      pool = jobNow.length ? jobNow : other.length ? other : standOnly.length ? standOnly : offered.can.slice(0, 1)
     }
     const local = chooseLocal(state, soul, pool)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
