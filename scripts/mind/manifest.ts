@@ -345,9 +345,8 @@ export function offersOf(view: WorldView): Offers {
   })()
   // what each place is good for, so a walk names the act that is really there
   const actsAtPlace = (key: string): string[] => {
-    if (key === 'easel' || key === 'studio') return ['paint', 'examine', 'turn', 'tidy']
-    if (key === 'desk') return ['write', 'page', 'readback', 'strike', 'insert']
-    if (key === 'journal') return ['write', 'readback']
+    if (key === 'studio') return ['paint', 'examine', 'turn', 'tidy']
+    if (key === 'journal') return ['write', 'page', 'readback', 'strike', 'insert']
     if (key === 'streetbench') return ['sit', 'ponder', 'sky']
     if (key === 'board') return ['pin', 'readboard', 'unpin']
     if (key === 'house') return ['pots', 'water', 'prune', 'potmove', 'roost']
@@ -467,7 +466,7 @@ export function offersOf(view: WorldView): Offers {
         : 'nowhere out there has a reason to go to it. Stand where you are, or think',
     })
 
-  if (at('easel') || at('studio')) {
+  if (at('studio')) {
     if (lastThing('paint'))
       cannot.push({ name: 'paint', why: 'you painted just now. One picture at a time, and never twice running' })
     else if (within(20, f.lastPaintAt))
@@ -499,11 +498,11 @@ export function offersOf(view: WorldView): Offers {
         needsParam: false,
       })
   } else {
-    cannot.push({ name: 'paint', why: `you are not at a canvas, you are at ${yardPlaceOf(f.place).name}` })
-    cannot.push({ name: 'examine', why: 'the picture is on the easel' })
+    cannot.push({ name: 'paint', why: `the canvas is in the art studio, and you are at ${yardPlaceOf(f.place).name}` })
+    cannot.push({ name: 'examine', why: 'the picture is in the art studio' })
   }
 
-  if (at('desk') || at('journal')) {
+  if (at('journal')) {
     can.push({
       name: 'write',
       label: 'write in his journal',
@@ -511,7 +510,6 @@ export function offersOf(view: WorldView): Offers {
       secs: 40,
       needsParam: true,
     })
-    if (at('desk'))
     can.push({
       name: 'page',
       label: 'make a page of his own',
@@ -520,10 +518,9 @@ export function offersOf(view: WorldView): Offers {
       needsParam: true,
     })
   } else {
-    cannot.push({ name: 'write', why: 'the paper and the pencil are at the desk and in the journaling place' })
-    cannot.push({ name: 'page', why: 'a page is written at the desk' })
+    cannot.push({ name: 'write', why: 'the paper and the pencil are in the journaling place' })
+    cannot.push({ name: 'page', why: 'a page is written in the journaling place' })
   }
-  if (at('journal') && !at('desk')) cannot.push({ name: 'page', why: 'a page is written at the desk in the yard' })
 
   if (at('board')) {
     if (within(10, f.boardAt)) cannot.push({ name: 'pin', why: 'you pinned a line less than ten minutes ago' })
@@ -865,16 +862,16 @@ export function offersOf(view: WorldView): Offers {
     cannot.push({ name: 'tidy', why: 'the crayons are at the easel' })
   }
 
-  if (at('desk')) {
+  if (at('journal')) {
     if (journal.length >= 3) add('readback', 'read an older note back', 'read back a note you wrote days ago, out loud to yourself', 40)
     else cannot.push({ name: 'readback', why: 'there are not enough notes yet to read an older one back' })
     if (journal.some((j) => !j.struck)) add('strike', 'cross a line out', 'draw one line through the last note you wrote, and leave it there', 25)
     else cannot.push({ name: 'strike', why: 'there is no line in your notes to cross out' })
     add('insert', 'start a new page', 'slide a new insert into the notebook and rule one line at the top', 35)
   } else {
-    cannot.push({ name: 'readback', why: 'your notes are at the desk' })
-    cannot.push({ name: 'strike', why: 'your notes are at the desk' })
-    cannot.push({ name: 'insert', why: 'the notebook is at the desk' })
+    cannot.push({ name: 'readback', why: 'your notes are in the journaling place' })
+    cannot.push({ name: 'strike', why: 'your notes are in the journaling place' })
+    cannot.push({ name: 'insert', why: 'the notebook is in the journaling place' })
   }
 
   const potHere = potWish && (potWish.place ?? buildOf(potWish.build)?.place ?? 'house') === f.place

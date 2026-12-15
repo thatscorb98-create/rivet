@@ -89,7 +89,7 @@ export const SPOTS: Spot[] = [
   { key: 'desk', label: 'the writing desk', x: 3.4, z: 1.4, face: 2.5 },
   { key: 'board', label: 'the notice board', x: 4.6, z: -2.2, face: 2.9 },
   { key: 'seat', label: 'the seat by the water', x: -1.2, z: 6.2, face: 0.1 },
-  { key: 'house', label: 'the house', x: 0.4, z: -1.2, face: 2.4 },
+  { key: 'house', label: 'the house', x: 18.8, z: -8.6, face: 1.5708 },
   { key: 'middle', label: 'the middle of the yard', x: 0.4, z: 2.6, face: 0.5 },
   { key: 'pond', label: 'the pond', x: 3.4, z: 5.6, face: 0 },
   { key: 'reeds', label: 'the reeds at the pond', x: 5.4, z: 6.2, face: 0.08 },

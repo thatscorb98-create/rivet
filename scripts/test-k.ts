@@ -32,7 +32,7 @@ export async function run(): Promise<void> {
     if (!refuseReason(history, 'sit', 'seat')) return 'a sit was offered again inside the last five acts'
     if (refuseReason(history, 'paint', 'pond')) return 'a painting was refused though it was not in the window'
     if (refuseReason(history, 'walk', 'pond')) return 'a walk to the pond was refused though it had not been done'
-    const walks = [act('walk', 'pond', 'pond'), act('paint', 'easel')]
+    const walks = [act('walk', 'pond', 'pond'), act('paint', 'studio')]
     if (!refuseReason(walks, 'walk', 'pond')) return 'the same walk ran twice in a row'
     if (refuseReason(walks, 'walk', 'tree')) return 'a different walk was refused'
     return null
@@ -48,8 +48,8 @@ export async function run(): Promise<void> {
 
   check(82, 'over thirty acts the work is common and no place holds too much', () => {
     const good = [
-      ...many(8, 'paint', 'easel'),
-      ...many(4, 'write', 'desk'),
+      ...many(8, 'paint', 'studio'),
+      ...many(4, 'write', 'journal'),
       ...many(3, 'pots', 'house'),
       ...many(6, 'walk', 'pond', 'pond'),
       ...many(6, 'plant', 'house'),
@@ -66,10 +66,10 @@ export async function run(): Promise<void> {
       ...many(12, 'sit', 'house'),
       ...many(9, 'look', 'pond'),
       ...many(6, 'think', 'middle'),
-      ...many(3, 'paint', 'easel'),
+      ...many(3, 'paint', 'studio'),
     ]
     if (!needsMaking(sitty)) return 'three making acts in thirty was not seen as behind'
-    if (!placeHeavy([...many(18, 'sit', 'house'), ...many(2, 'paint', 'easel')], 'house')) return 'a house holding eighteen of twenty was not heavy'
+    if (!placeHeavy([...many(18, 'sit', 'house'), ...many(2, 'paint', 'studio')], 'house')) return 'a house holding eighteen of twenty was not heavy'
     if (!refuseReason(many(2, 'sit', 'house'), 'sit', 'house')) return 'a third sit in thirty was allowed'
     return null
   })
@@ -87,7 +87,7 @@ export async function run(): Promise<void> {
   })
 
   const state = blank()
-  state.place = 'easel'
+  state.place = 'studio'
   const block = await runBlock({
     state,
     soul: defaultSoul(),

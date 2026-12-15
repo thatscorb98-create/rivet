@@ -461,7 +461,7 @@ export const run = async (): Promise<void> => {
       at: '2026-12-13T11:00:00.000Z',
       action: 'walk',
       what: `walk ${i}`,
-      place: 'easel',
+      place: 'studio',
       felt: { fullness: 50, energy: 60, wonder: 55, joy: 61, calm: 55 },
     }))
     const offers = offersOf({ state: s, soul })
@@ -591,7 +591,7 @@ export const run = async (): Promise<void> => {
   /* 56 - a paint with an empty title still names the real thing */
   check(56, 'a paint with an empty title names the real thing, with no empty quote and no stray colon', () => {
     const a = blank()
-    a.place = 'easel'
+    a.place = 'studio'
     const r = perform({
       state: a,
       soul: defaultSoul(),
@@ -605,7 +605,7 @@ export const run = async (): Promise<void> => {
     if (r.message.includes('"')) return `the line still has quotes in it: ${r.message}`
     if (/:\s*,|:\s*$|\s{2,}/.test(r.message)) return `the line has a stray colon or a double space: ${r.message}`
     // the line names the real thing first, then what it is in plain words
-    if (!/^You painted a fence\. It is posts and two rails, and a gap between two of them\. \d+ shapes in \d+ colours, on the canvas\.$/.test(r.message))
+    if (!/^You painted a fence( in the art studio)?\. It is posts and two rails, and a gap between two of them\. \d+ shapes in \d+ colours, on the canvas\.$/.test(r.message))
       return `the fallback did not name the fence: ${r.message}`
     // an empty title and an empty subject still name the place he painted at
     if (paintedWordsOf('', '', 'the easel') !== 'the easel')
@@ -646,7 +646,7 @@ export const run = async (): Promise<void> => {
   /* 58 - a paint message paints what was asked for, and the painting is named it */
   check(58, 'a paint message paints the thing he asked for and the painting is named it', () => {
     const s = personLine('Can you paint me a cat')
-    s.place = 'easel'
+    s.place = 'studio'
     const r = obey(s, { act: 'paint', subject: 'cat', what: 'a cat', doing: 'painting a cat at the easel' })
     if (!r.success) return `the painting was refused: ${r.message}`
     const painting = (s as unknown as { made?: { kind: string; title: string; subject?: string }[] }).made?.find(
@@ -658,7 +658,7 @@ export const run = async (): Promise<void> => {
     if (painting.title !== 'a cat') return `the painting is titled "${painting.title}"`
     // and a paint with no title keeps the real subject, never "a picture"
     const b = blank()
-    b.place = 'easel'
+    b.place = 'studio'
     const plain = perform({ state: b, soul: defaultSoul(), action: 'paint', params: { subject: 'dog', title: '' }, now: new Date(), madeDir: join(root, 'made'), secs: 60 })
     const made = (b as unknown as { made?: { title: string }[] }).made?.[0]
     if (!plain.success || !made) return `the dog was refused: ${plain.message}`
@@ -676,9 +676,9 @@ export const run = async (): Promise<void> => {
     // a walk to a place he named lands him there too
     const w = personLine('go to the writing desk')
     w.place = 'middle'
-    const w2 = obey(w, { act: 'walk', place: 'desk', doing: 'walking to the writing desk' })
+    const w2 = obey(w, { act: 'walk', place: 'journal', doing: 'walking to the writing desk' })
     if (!w2.success) return `the walk was refused: ${w2.message}`
-    if (w.place !== 'desk') return `after the walk he is at ${w.place}`
+    if (w.place !== 'journal') return `after the walk he is at ${w.place}`
     return null
   })
 
@@ -686,8 +686,8 @@ export const run = async (): Promise<void> => {
   check(60, 'every message of the person\'s writes a chat line or a strip move, never silence', () => {
     const cases: { text: string; intent: Record<string, unknown>; place: string }[] = [
       { text: 'Go look at the pond', intent: { act: 'look', place: 'pond', doing: 'looking around the pond' }, place: 'house' },
-      { text: 'Can you paint me a cat', intent: { act: 'paint', subject: 'cat', what: 'a cat', doing: 'painting a cat at the easel' }, place: 'easel' },
-      { text: 'Go paint a dog', intent: { act: 'paint', subject: 'dog', what: 'a dog', doing: 'painting a dog at the easel' }, place: 'easel' },
+      { text: 'Can you paint me a cat', intent: { act: 'paint', subject: 'cat', what: 'a cat', doing: 'painting a cat at the easel' }, place: 'studio' },
+      { text: 'Go paint a dog', intent: { act: 'paint', subject: 'dog', what: 'a dog', doing: 'painting a dog at the easel' }, place: 'studio' },
       { text: 'what is that stone', intent: { act: 'look', place: 'middle', doing: 'looking at the stone' }, place: 'middle' },
     ]
     for (const c of cases) {
@@ -828,7 +828,7 @@ export const run = async (): Promise<void> => {
   /* 66 - two pictures never carry the same title */
   check(66, 'no two pictures carry the same title, even far apart in the gallery', () => {
     const s = blank()
-    s.place = 'easel'
+    s.place = 'studio'
     const made = (title: string, i: number) => ({
       id: `p${i}`,
       at: new Date(Date.now() - (20 - i) * 60_000).toISOString(),
@@ -850,7 +850,7 @@ export const run = async (): Promise<void> => {
   /* 67 - a note that says the light is dead centre keeps it out of the middle */
   check(67, 'a note that says the sun is dead centre moves the next light to a corner', () => {
     const s = blank()
-    s.place = 'easel'
+    s.place = 'studio'
     ;(s as unknown as { made?: unknown[] }).made = [
       {
         id: 'p0',
@@ -951,7 +951,7 @@ export const run = async (): Promise<void> => {
   /* 70 - a paint with no subject is filed with the subject it really drew */
   check(70, 'a paint with no subject never leaves the picture with no subject', () => {
     const s = blank()
-    s.place = 'easel'
+    s.place = 'studio'
     const r = perform({
       state: s,
       soul: defaultSoul(),

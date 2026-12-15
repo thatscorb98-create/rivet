@@ -16,12 +16,17 @@ import { toWorld, YARD } from '../shared/zoo'
 
 export type CamMode = 'roam' | 'lock' | 'island'
 
+/** The named views a phone screenshot can ask for: `?view=street` or setView. */
+export type ViewName = 'yard' | 'street' | 'studio' | 'journal' | 'house' | 'garden' | 'lake' | 'sandbox'
+
 export type Rig = {
   camera: THREE.PerspectiveCamera
   readonly mode: CamMode
   setMode: (mode: CamMode) => void
   /** where he is, so the eye can follow him */
   follow: (x: number, z: number) => void
+  /** put the eye straight on one named thing, in the ground's own coordinates */
+  setView: (name: ViewName) => void
   update: (dt: number) => void
 }
 
@@ -67,11 +72,34 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
   camera.position.copy(eye)
   camera.lookAt(at)
 
+  // ---- the named views -----------------------------------------------------
+  // Every number is in the ground's coordinates (toWorld), the same space the
+  // camera and the hand already work in. A view holds until a finger touches the
+  // canvas, so a shot taken after a reload is the view that was asked for.
+  const VIEWS: Record<ViewName, { at: [number, number]; yaw: number; pitch: number; dist: number }> = (() => {
+    const v = (x: number, z: number) => {
+      const w = toWorld(x, z)
+      return [w.x, w.z] as [number, number]
+    }
+    return {
+      yard: { at: v(0, 0.6), yaw: 0.5, pitch: 0.44, dist: 14 },
+      street: { at: v(20.5, -0.3), yaw: Math.PI, pitch: 0.56, dist: 36 },
+      studio: { at: v(21.4, 0), yaw: -2.25, pitch: 0.46, dist: 13 },
+      journal: { at: v(21.4, 7.4), yaw: -2.25, pitch: 0.46, dist: 13 },
+      house: { at: v(20.3, -8.6), yaw: -2.25, pitch: 0.48, dist: 13.5 },
+      garden: { at: v(-7.4, -2.6), yaw: 0.9, pitch: 0.5, dist: 10 },
+      lake: { at: v(3.4, 7.2), yaw: 0.3, pitch: 0.5, dist: 12 },
+      sandbox: { at: v(13.6, 9.4), yaw: -2.3, pitch: 0.5, dist: 9 },
+    }
+  })()
+  let heldView: ViewName | null = null
+
   let roamSaved = { ...ROAM }
 
   const limits = () => LIMITS[mode === 'lock' ? 'lock' : 'roam']
 
   const setMode = (next: CamMode): void => {
+    heldView = null
     if (next === mode) return
     if (mode === 'roam') roamSaved = { yaw: yawT, pitch: pitchT, dist: distT }
     mode = next
@@ -91,6 +119,32 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
 
   const follow = (x: number, z: number): void => {
     him.set(x, 0, z)
+  }
+
+  const setView = (name: ViewName): void => {
+    const view = VIEWS[name]
+    if (!view) return
+    heldView = name
+    if (mode !== 'roam') {
+      mode = 'roam'
+    }
+    focusT.set(view.at[0], 0, view.at[1])
+    focus.copy(focusT)
+    yawT = view.yaw
+    pitchT = view.pitch
+    distT = view.dist
+    yaw = yawT
+    pitch = pitchT
+    dist = distT
+    // straight there on the first frame: no glide across the yard for a shot
+    wantAt.set(focus.x, 0.55, focus.z)
+    wantEye.set(
+      focus.x + Math.sin(yaw) * dist * Math.cos(pitch),
+      0.55 + Math.sin(pitch) * dist,
+      focus.z + Math.cos(yaw) * dist * Math.cos(pitch),
+    )
+    eye.copy(wantEye)
+    at.copy(wantAt)
   }
 
   // ---- fingers ------------------------------------------------------------
@@ -129,6 +183,7 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
   }
 
   canvas.addEventListener('pointerdown', (e) => {
+    heldView = null
     try {
       canvas.setPointerCapture(e.pointerId)
     } catch {
@@ -211,7 +266,7 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
 
     if (mode === 'lock') {
       focusT.copy(him)
-    } else if (mode === 'roam') {
+    } else if (mode === 'roam' && !heldView) {
       // it keeps him in the picture without taking the yard out of his hands:
       // the eye only walks over when he has gone well out of the middle
       if (Math.hypot(focusT.x - him.x, focusT.z - him.z) > 9) {
@@ -251,6 +306,14 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
     camera.lookAt(at)
   }
 
+  // A page opened with ?view=street starts framed on the street.
+  try {
+    const asked = new URLSearchParams(location.search).get('view') as ViewName | null
+    if (asked && VIEWS[asked]) setView(asked)
+  } catch {
+    // no location (a test without a window): the default view is the yard
+  }
+
   return {
     camera,
     get mode() {
@@ -258,6 +321,7 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
     },
     setMode,
     follow,
+    setView,
     update,
   }
 }

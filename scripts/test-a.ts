@@ -62,7 +62,7 @@ export const run = async (): Promise<void> => {
   check(4, 'an action changes the world', () => {
     const a = blank()
     const s = defaultSoul()
-    a.place = 'easel'
+    a.place = 'studio'
     const before = made(a).length
     const r = perform({
       state: a,

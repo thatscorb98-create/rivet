@@ -625,7 +625,7 @@ check(152, 'a fresh block is full of real acts: no long runs, one making act at 
     // a block that has made nothing and has time left gives itself a small goal
     const made = acts.some((a) => blockIsFull([a.action], [a.place]))
     const wanted = !made && i >= 2 ? nextSmallGoal(soul, open.filter((o) => !o.needsParam || o.name === 'walk').map((o) => o.name), acts.slice(-4).map((a) => a.action)) : null
-    const pool = wanted ? open.filter((o) => o.name === wanted.action || (o.name === 'walk' && o.param === 'easel')) : open
+    const pool = wanted ? open.filter((o) => o.name === wanted.action || (o.name === 'walk' && o.param === 'studio')) : open
     if (!pool.length) return `nothing was on offer at act ${i + 1}`
     const pick = pickOffer(s, pool, [], [], likeWeight(soul), i * 31 + 7)
     const place = pick.name === 'walk' && pick.param ? pick.param : s.place
@@ -649,7 +649,7 @@ check(153, 'a like he said out loud raises the chance of that act, with no numbe
   soul.memory.likes = [{ at: '', act: 'paint', words: 'the pond came out right' }]
   const can = [{ name: 'walk' }, { name: 'paint' }, { name: 'write' }, { name: 'look' }, { name: 'sit' }]
   const s = blank()
-  s.place = 'easel'
+  s.place = 'studio'
   const count = (weight: Record<string, number>): number => {
     let n = 0
     for (let seed = 0; seed < 400; seed++) if (pickOffer(s, can, [], [], weight, seed).name === 'paint') n += 1
@@ -753,7 +753,7 @@ check(155, 'no call waits forever, and RUN_INFO is written before the run ends',
 check(156, 'a tired day gets its strength back, and the making want gets louder while he makes nothing', () => {
   const s = blank()
   const soul = defaultSoul()
-  s.place = 'desk'
+  s.place = 'journal'
   s.hour = 16
   s.energy = 0.15
   s.feelings = { fullness: 0.6, energy: 0.15, wonder: 0.9, joy: 0.9, calm: 0.9 }
@@ -786,7 +786,7 @@ check(157, 'a loud making want puts real work first, and making something settle
   if (!list.length) return `a loud making want offered nothing that makes: ${offered.can.map((o) => o.name).join(', ')}`
   const first = offered.can[0]
   if (!makes(first)) return `the first offer was ${first.name}, not real work`
-  const walked = perform({ state: s, soul, action: 'walk', params: { to: 'easel' }, now: new Date(), madeDir: made, secs: 25 })
+  const walked = perform({ state: s, soul, action: 'walk', params: { to: 'studio' }, now: new Date(), madeDir: made, secs: 25 })
   if (!walked.success) return `the walk to the easel failed: ${walked.message}`
   const before = s.needs.making
   const painted = perform({ state: s, soul, action: 'paint', params: { subject: 'pond', title: 'the pond at midday' }, now: new Date(), madeDir: made, secs: 60 })
@@ -797,7 +797,7 @@ check(157, 'a loud making want puts real work first, and making something settle
 
 check(158, 'a loud making want puts the road to real work in front of him, not another stare', () => {
   const s = blank()
-  s.place = 'desk'
+  s.place = 'journal'
   s.hour = 16
   s.energy = 0.2
   s.feelings = { fullness: 0.6, energy: 0.2, wonder: 0.9, joy: 0.9, calm: 0.9 }

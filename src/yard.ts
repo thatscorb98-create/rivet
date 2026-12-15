@@ -7,7 +7,6 @@ import {
   box,
   cyl,
   DARKWOOD,
-  FLOWER,
   GRASS,
   LEAF,
   LEAF2,
@@ -20,7 +19,7 @@ import {
   WOOD2,
 } from './make'
 import { makeProps } from './props'
-import { makeBench, makeJournal, makeStreet, makeStudio } from './street'
+import { makeBench, makeJournal, makePlot, makeStreet, makeStudio } from './street'
 import { STATUE_STAGES, statueParts } from '../shared/statue'
 import type { YardChange } from '../shared/changes'
 
@@ -138,11 +137,21 @@ export function buildYard(): Yard {
 
   // ---- the house ---------------------------------------------------------
 
-  const houseZ = -5.8
+  // The house stands on the street row, on its own plot, its porch facing the
+  // paving. Rotated so its front (local +z) looks down -x at the street.
   const house = makeHouse()
-  house.group.position.set(0, 0, houseZ)
+  house.group.position.set(20.3, 0, -8.6)
+  house.group.rotation.y = -Math.PI / 2
+  house.group.scale.setScalar(1.55)
   shadowy(house.group)
   group.add(house.group)
+  group.add(
+    (() => {
+      const plot = makePlot({ front: 4.2, back: 4.0, half: 2.9, pathZ: 0, stopX: -1.6 })
+      plot.position.set(20.3, 0, -8.6)
+      return plot
+    })(),
+  )
   house.apply({ benchscrew: true, wireends: true, porchjoint: true, doorhinge: true, windowpane: true, downpipe: true })
 
   // the roof is the house's own, built in `src/house.ts`: two slopes, a ridge
@@ -231,18 +240,64 @@ export function buildYard(): Yard {
   // ---- garden bed --------------------------------------------------------
 
   const bed = new THREE.Group()
-  const soil = box(3.4, 0.16, 1.9, SOIL())
-  soil.position.y = 0.08
+  const soil = box(4.8, 0.2, 2.6, SOIL())
+  soil.position.y = 0.1
   bed.add(shadowy(soil))
+  for (const z of [-1.3, 0, 1.3]) {
+    const ridge = box(4.5, 0.08, 0.16, std(0x3b2a1c, 1))
+    ridge.position.set(0, 0.22, z)
+    bed.add(ridge)
+  }
   for (const [x, z] of [
-    [-1.7, -0.95],
-    [1.7, -0.95],
-    [-1.7, 0.95],
-    [1.7, 0.95],
+    [-2.4, -1.3],
+    [2.4, -1.3],
+    [-2.4, 1.3],
+    [2.4, 1.3],
+    [-2.4, 0],
+    [2.4, 0],
   ]) {
-    const board = box(0.08, 0.2, 0.08, WOOD())
-    board.position.set(x, 0.14, z)
+    const board = box(0.12, 0.3, 0.12, WOOD())
+    board.position.set(x, 0.17, z)
     bed.add(shadowy(board))
+  }
+  // a trellis of poles and twine along the back of the bed
+  for (const x of [-2.2, 0, 2.2]) {
+    const pole = cyl(0.05, 0.06, 1.9, WOOD2(), 6)
+    pole.position.set(x, 0.95, -1.3)
+    bed.add(shadowy(pole))
+  }
+  for (const y of [0.7, 1.2, 1.7]) {
+    const line = box(4.6, 0.03, 0.03, std(0xcdbf9a, 0.9))
+    line.position.set(0, y, -1.3)
+    bed.add(shadowy(line))
+  }
+  // the rain barrel at the corner of the bed
+  const barrel = cyl(0.4, 0.36, 0.95, std(0x6b5138, 0.95), 12)
+  barrel.position.set(3.0, 0.48, 0.8)
+  bed.add(shadowy(barrel))
+  for (const y of [0.3, 0.68]) {
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.03, 6, 14), std(0x4a4a48, 0.6, 0.4))
+    hoop.rotation.x = Math.PI / 2
+    hoop.position.set(3.0, y, 0.8)
+    bed.add(hoop)
+  }
+  // the tool rack: a rake and a hoe on a rail by the bed
+  const rackRail = box(1.4, 0.1, 0.1, WOOD2())
+  rackRail.position.set(-3.2, 1.15, -1.2)
+  bed.add(shadowy(rackRail))
+  for (const x of [-3.8, -2.6]) {
+    const leg = box(0.1, 1.2, 0.1, WOOD2())
+    leg.position.set(x, 0.6, -1.2)
+    bed.add(shadowy(leg))
+  }
+  for (let i = 0; i < 2; i++) {
+    const shaft = cyl(0.03, 0.03, 1.7, WOOD(), 5)
+    shaft.position.set(-3.55 + i * 0.7, 0.86, -1.12)
+    shaft.rotation.z = 0.12 - i * 0.2
+    bed.add(shadowy(shaft))
+    const head = box(0.34, 0.07, 0.16, METAL())
+    head.position.set(-3.55 + i * 0.7 + (0.12 - i * 0.2) * 0.8, 0.08, -1.12)
+    bed.add(shadowy(head))
   }
   // The two rows of the garden bed. Each row is a group, and the page grows it
   // from the row's own number in his world record: a bare row shows dark soil, a
@@ -251,27 +306,27 @@ export function buildYard(): Yard {
   const rowOf = (z: number): THREE.Group => {
     const row = new THREE.Group()
     row.position.z = z
-    for (let i = 0; i < 5; i++) {
-      const stake = cyl(0.025, 0.03, 1.15, WOOD2(), 5)
-      stake.position.set(-1.2 + i * 0.6, 0.62, 0)
+    for (let i = 0; i < 7; i++) {
+      const stake = cyl(0.03, 0.035, 1.35, WOOD2(), 5)
+      stake.position.set(-1.8 + i * 0.6, 0.72, 0)
       row.add(shadowy(stake))
-      for (let j = 0; j < 3; j++) {
-        const leaf = ball(0.16, LEAF2(), 7)
-        leaf.position.set(-1.2 + i * 0.6 + (j % 2 ? 0.14 : -0.14), 0.3 + j * 0.3, 0)
+      for (let j = 0; j < 4; j++) {
+        const leaf = ball(0.19, j % 2 ? LEAF2() : LEAF(), 7)
+        leaf.position.set(-1.8 + i * 0.6 + (j % 2 ? 0.16 : -0.16), 0.34 + j * 0.32, 0)
         leaf.scale.set(1, 0.7, 1)
         row.add(shadowy(leaf))
       }
     }
-    for (let i = 0; i < 6; i++) {
-      const green = ball(0.2, GRASS(), 7)
-      green.position.set(-1.4 + i * 0.55, 0.2, 0)
+    for (let i = 0; i < 8; i++) {
+      const green = ball(0.24, GRASS(), 7)
+      green.position.set(-1.85 + i * 0.53, 0.24, 0)
       green.scale.set(1, 0.6, 1)
       row.add(shadowy(green))
     }
     bed.add(row)
     return row
   }
-  const rows = [rowOf(-0.55), rowOf(0.55)]
+  const rows = [rowOf(-0.7), rowOf(0.7)]
   rows.forEach((r) => {
     r.visible = false
   })
@@ -318,7 +373,7 @@ export function buildYard(): Yard {
   tree(9.4, -6.6, 0.85, false)
   tree(8.2, 4.2, 0.95, true)
 
-  // ---- grass, flowers, stones -------------------------------------------
+  // ---- grass, stones ------------------------------------------------------
 
   let seed = 7
   const rnd = () => {
@@ -350,17 +405,20 @@ export function buildYard(): Yard {
     group.add(tuft)
   }
 
-  for (let i = 0; i < 14; i++) {
+  // no flowers in his yard any more: low green herb clumps, leaves only
+  for (let i = 0; i < 12; i++) {
     const x = -11 + rnd() * 22
     const z = -7 + rnd() * 14
     if (!clear(x, z)) continue
-    const stem = cyl(0.01, 0.012, 0.34, std(0x5f7a42, 0.9), 4)
-    stem.position.set(x, 0.17, z)
-    group.add(stem)
-    const head = ball(0.07, FLOWER(i % 3 === 0 ? 0xdfb862 : i % 3 === 1 ? 0xc9704a : 0xe3d7a4), 7)
-    head.position.set(x, 0.36, z)
-    head.scale.set(1, 0.7, 1)
-    group.add(shadowy(head))
+    const clump = new THREE.Group()
+    for (let b = 0; b < 4; b++) {
+      const leaf = ball(0.1, b % 2 ? LEAF() : LEAF2(), 6)
+      leaf.scale.set(1, 0.7, 1)
+      leaf.position.set((b - 1.5) * 0.09, 0.1 + (b % 2) * 0.05, (b % 2 ? 0.07 : -0.07))
+      clump.add(shadowy(leaf))
+    }
+    clump.position.set(x, 0, z)
+    group.add(clump)
   }
 
   for (let i = 0; i < 9; i++) {
@@ -631,27 +689,45 @@ export function buildYard(): Yard {
   // ---- the four spots ----------------------------------------------------
 
   // the street stands on the open ground to the right: its paving, and the art
-  // studio, a real place he can walk into and paint in
+  // studio, a real place he can walk into and paint in, on its own plot
   group.add(makeStreet())
   const studio = makeStudio()
   const studioSpot = spotOf('studio')
   studio.group.position.set(studioSpot.x, 0, studioSpot.z)
   group.add(studio.group)
+  group.add(
+    (() => {
+      // the plot's path runs at the door's own z (local door z 0.6)
+      const plot = makePlot({ front: 4.8, back: 2.0, half: 3.6, pathZ: 0.6, stopX: -3.1 })
+      plot.position.set(studioSpot.x, 0, studioSpot.z)
+      return plot
+    })(),
+  )
   // the journaling place: the next front along the street, with the desk and
   // the paper inside it
   const journal = makeJournal()
   const journalSpot = spotOf('journal')
   journal.group.position.set(journalSpot.x, 0, journalSpot.z)
   group.add(journal.group)
+  group.add(
+    (() => {
+      const plot = makePlot({ front: 4.8, back: 2.0, half: 3.6, pathZ: 0.6, stopX: -3.1 })
+      plot.position.set(journalSpot.x, 0, journalSpot.z)
+      return plot
+    })(),
+  )
   // the street bench stands on the paving between the two fronts
   const streetBench = makeBench()
   const benchSpot = spotOf('streetbench')
-  streetBench.group.position.set(benchSpot.x, 0, benchSpot.z)
+  streetBench.group.position.set(benchSpot.x - 1.2, 0, benchSpot.z)
   streetBench.group.rotation.y = benchSpot.face + Math.PI
   group.add(streetBench.group)
 
+  // The easel and the writing desk live in the studio and the journaling place
+  // now. The yard keeps only the notice board and the seat by the water.
   const props = makeProps()
   for (const [key, prop] of Object.entries(props)) {
+    if (key === 'easel' || key === 'desk') continue
     const spot = spotOf(key)
     prop.group.position.set(spot.x, 0, spot.z)
     prop.group.rotation.y = spot.face + Math.PI
@@ -830,9 +906,10 @@ export function buildYard(): Yard {
             put(leaf)
           }
         if (grown > 0.78) {
-          const flower = ball(0.11, FLOWER(0xd9b13c))
-          flower.position.y = 0.42 + grown * 0.55
-          put(flower)
+          const pod = cyl(0.03, 0.03, 0.24, std(0x6f9c3f, 0.9), 5)
+          pod.rotation.z = 0.5
+          pod.position.set(0.1, 0.42 + grown * 0.55, 0)
+          put(pod)
         }
       } else if (c.kind === 'repair' && c.what === 'fence') {
         const rail = box(1.3, 0.12, 0.1, WOOD())

@@ -68,7 +68,7 @@ const write = (s: ReturnType<typeof blank>, words: string, at: Date) =>
 export async function run(): Promise<void> {
   check(85, 'a note is his thought: one record, the same words, the same time', () => {
     const s = blank()
-    s.place = 'desk'
+    s.place = 'journal'
     const at = new Date('2026-12-14T11:20:00.000Z')
     const r = write(s, 'the light on the water is flat and the reeds stand still', at)
     if (!r.success) return `the note was refused: ${r.message}`
@@ -133,7 +133,7 @@ export async function run(): Promise<void> {
     const nothing = parseIntent(JSON.stringify({ kind: 'talk', act: 'answer', reply: 'I do not mind the grey.' }))
     if (!nothing || (nothing.steps ?? []).length !== 0) return 'a talk line was given a step'
     // a reading that names the wrong act is thrown away for the words in the line
-    const misread = parseIntent(JSON.stringify({ kind: 'command', act: 'walk', place: 'desk', reply: 'on my way to the desk' }))
+    const misread = parseIntent(JSON.stringify({ kind: 'command', act: 'walk', place: 'journal', reply: 'on my way to the desk' }))
     const fixed = fixIntent('go water your plant', misread)
     if (fixed?.act !== 'water') return `"go water your plant" came back as ${fixed?.act}`
     if (fixed?.place !== 'house') return `the water is at ${fixed?.place}`
@@ -198,7 +198,7 @@ export async function run(): Promise<void> {
     if (refused.success) return 'a note was written away from the desk'
     if ((far.journal ?? []).length) return 'the refused note was stored anyway'
     const near = blank()
-    near.place = 'desk'
+    near.place = 'journal'
     const kept = write(near, 'the reeds are still and the water holds the sky', new Date())
     if (!kept.success) return `the note at the desk was refused: ${kept.message}`
     if ((near.journal ?? []).length !== 1) return 'the note at the desk was not stored'
@@ -223,7 +223,7 @@ export async function run(): Promise<void> {
     if (mixed?.kind !== 'mixed' || mixed.act !== 'water') return `the mixed line was ${mixed?.kind} ${mixed?.act}`
     const wrong = fixIntent('nice painting', parseIntent(JSON.stringify({ kind: 'command', act: 'walk', place: 'pond' })))
     if (wrong?.act !== 'answer') return `a remark the model called a walk stayed ${wrong?.act}`
-    const miswater = fixIntent('go water the plant, how is it doing', parseIntent(JSON.stringify({ kind: 'command', act: 'walk', place: 'desk' })))
+    const miswater = fixIntent('go water the plant, how is it doing', parseIntent(JSON.stringify({ kind: 'command', act: 'walk', place: 'journal' })))
     if (miswater?.act !== 'water' || miswater.kind !== 'mixed') return `mixed water came back as ${miswater?.kind} ${miswater?.act}`
     return null
   })
@@ -328,7 +328,7 @@ export async function run(): Promise<void> {
 
   check(96, 'the next act is not the first row of a fixed list', () => {
     const offers = [
-      { name: 'walk', param: 'desk' },
+      { name: 'walk', param: 'journal' },
       { name: 'walk', param: 'pond' },
       { name: 'walk', param: 'tree' },
     ]
@@ -411,7 +411,7 @@ export async function run(): Promise<void> {
     if (!titleFits('a tree at night', 'tree')) return 'a tree may not be called a tree'
     if (!titleFits('still water at dawn', 'pond')) return 'a pond may not be called water'
     const s = blank()
-    s.place = 'easel'
+    s.place = 'studio'
     const r = perform({
       state: s,
       soul: defaultSoul(),
@@ -441,7 +441,7 @@ export async function run(): Promise<void> {
         secs: 40,
       })
     const s = blank()
-    s.place = 'easel'
+    s.place = 'studio'
     const first = paint(s)
     if (!first.success) return `the first paint failed: ${first.message}`
     const made = (): Made[] => ((s as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')

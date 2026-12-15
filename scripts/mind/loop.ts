@@ -643,15 +643,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const worldFirst = localPool.filter((o) => o.name === 'pick' || o.name === 'plant' || o.name === 'water')
     // and when the ripe pot, the dry row or the unfinished stone is across the
     // yard, the walk to it is the one the yard takes, so the loop really closes
-    const needWalk = localPool.filter(
+    const needWalk = workPool.filter(
       (o) =>
         o.name === 'walk' &&
-        /ripe|dry|bare|thirsty|waiting for a seed|stone|statue/.test(String(o.line ?? '')),
+        /ripe|dry|bare|thirsty|waiting for a seed|stone|statue|studio|canvas|journal|desk|porch|garden|row|lake|pond/.test(String(o.line ?? '')),
     )
     // The smallest real acts that change the world. A walk is never the filler:
     // when the narrowed pool comes back empty he paints, works the stone, or
     // seeds a row, and he never crosses the yard to fill a block.
-    const realSmall = localPool.filter(
+    const realSmall = workPool.filter(
       (o) => o.name === 'paint' || o.name === 'sculpt' || o.name === 'plant' || o.name === 'water' || o.name === 'pick',
     )
     const noWalk = (list: typeof localPool): typeof localPool => list.filter((o) => o.name !== 'walk')
@@ -660,10 +660,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const stillCan = noWalk(can)
     let pool = worldFirst.length
       ? worldFirst
-      : needWalk.length
-        ? needWalk
-        : realSmall.length
-          ? realSmall
+      : realSmall.length
+        ? realSmall
+        : needWalk.length
+          ? needWalk
           : stillPool.length
             ? stillPool
             : stillLocal.length

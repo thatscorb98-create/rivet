@@ -24,7 +24,7 @@ export const run = (): void => {
       secs: 60,
     })
     // a page is written at the desk, so he walks there first
-    a.place = 'desk'
+    a.place = 'journal'
     const page = perform({
       state: a,
       soul: s,

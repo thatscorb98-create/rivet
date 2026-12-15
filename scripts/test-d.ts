@@ -9,7 +9,7 @@ export const run = (): void => {
   /* 16 — the depth he chose sticks, and it changes the block */
   check(16, 'his thought limit sticks and changes the block', () => {
     const a = blank()
-    a.place = 'desk'
+    a.place = 'journal'
     setThoughtLimit(a, 'short')
     const back = JSON.parse(JSON.stringify(a)) as CreatureState
     if (thoughtLimitOf(back) !== 'short') return 'the choice did not survive a write and a read'

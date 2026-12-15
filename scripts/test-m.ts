@@ -84,7 +84,7 @@ export async function run(): Promise<void> {
     const others = first.can.filter((o) => o.name !== 'sculpt').map((o) => o.name)
     if (!others.includes('walk') || !others.includes('think')) return `the sandbox offers only ${others.join(', ')}`
     // away from the sand it is not offered, and the reason is on the cannot list
-    const away = offersOf(view('easel'))
+    const away = offersOf(view('studio'))
     if (away.can.some((o) => o.name === 'sculpt')) return 'sculpt was offered away from the sand'
     if (!away.cannot.some((c) => c.name === 'sculpt' && /not there/.test(c.why))) return 'the reason it cannot be done is missing'
     // while the statue is unfinished the other acts stay on offer

@@ -812,7 +812,7 @@ export function perform(args: ActArgs): ActionResult {
           real = r.success || real
           done.push(r.message)
         } else if (step.act === 'paint') {
-          go('easel')
+          go('studio')
           // the painting carries the name of the thing he asked for
           const named = step.what || thingToPaint(ask.text)
           const r = run('paint', { subject: step.subject ?? SUBJECT_KEYS[0], title: named })
@@ -937,7 +937,7 @@ export function perform(args: ActArgs): ActionResult {
   }
 
   if (name === 'paint') {
-    if (place !== 'easel' && place !== 'studio') return no('The canvas is up on the easel, and you are not at it.')
+    if (place !== 'studio') return no('The canvas is in the art studio, and you are not there.')
     // a paint always names a real subject, and the record says the one that was
     // really drawn: an empty subject used to draw a pond and be filed as nothing
     const asked = (params.subject ?? '').toLowerCase()
@@ -1019,7 +1019,7 @@ export function perform(args: ActArgs): ActionResult {
   }
 
   if (name === 'examine') {
-    if (place !== 'easel') return no('The picture is on the easel, and you are not standing at it.')
+    if (place !== 'studio') return no('The picture is in the art studio, and you are not standing there.')
     const painting = [...madeOf(state)].reverse().find((m) => m.kind === 'painting')
     if (!painting) return no('There is no finished picture on the easel yet.')
     state.activity = `standing back from "${painting.title}"`
@@ -1076,7 +1076,7 @@ export function perform(args: ActArgs): ActionResult {
   }
 
   if (name === 'write') {
-    if (place !== 'desk' && place !== 'journal')
+    if (place !== 'journal')
       return no('The paper and the pencil are on the desk and in the journaling place, and you are not there.')
     const text = esc(params.words ?? '').slice(0, 400)
     if (!text) return no('You sat with the pencil, but there were no words to write.')
@@ -1091,7 +1091,7 @@ export function perform(args: ActArgs): ActionResult {
   }
 
   if (name === 'page') {
-    if (place !== 'desk') return no('A page is written at the desk, and you are not there.')
+    if (place !== 'journal') return no('A page is written in the journaling place, and you are not there.')
     const title = (params.title ?? 'a page').slice(0, 40)
     const text = esc(params.words ?? '').slice(0, 900)
     if (!title || text.split(' ').length < 20) return no('The page had no title or too few words, so nothing was put up.')

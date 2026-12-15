@@ -39,15 +39,15 @@ const ACTS: { name: ActionName; place: string }[] = [
   { name: 'roost', place: 'house' },
   { name: 'look', place: 'pond' },
   { name: 'watch', place: 'fence' },
-  { name: 'examine', place: 'easel' },
-  { name: 'paint', place: 'easel' },
-  { name: 'turn', place: 'easel' },
-  { name: 'tidy', place: 'easel' },
-  { name: 'write', place: 'desk' },
-  { name: 'page', place: 'desk' },
-  { name: 'readback', place: 'desk' },
-  { name: 'strike', place: 'desk' },
-  { name: 'insert', place: 'desk' },
+  { name: 'examine', place: 'studio' },
+  { name: 'paint', place: 'studio' },
+  { name: 'turn', place: 'studio' },
+  { name: 'tidy', place: 'studio' },
+  { name: 'write', place: 'journal' },
+  { name: 'page', place: 'journal' },
+  { name: 'readback', place: 'journal' },
+  { name: 'strike', place: 'journal' },
+  { name: 'insert', place: 'journal' },
   { name: 'pots', place: 'house' },
   { name: 'water', place: 'house' },
   { name: 'prune', place: 'house' },
@@ -156,7 +156,7 @@ check(125, 'the same state gives the same mood line, so it is not random', () =>
   if (JSON.stringify(a.from) !== JSON.stringify(b.from)) return 'the numbers behind the mood changed between two reads'
   const walk = (to: string): NonNullable<typeof s.decisions>[number] =>
     ({ at: at.toISOString(), action: 'walk', params: { to }, ok: true, result: '' }) as unknown as NonNullable<typeof s.decisions>[number]
-  s.decisions = [walk('easel'), walk('desk'), walk('tree')]
+  s.decisions = [walk('studio'), walk('journal'), walk('tree')]
   const rut = moodOf(s, at)
   if (rut.key !== 'restless') return `three walks in a row read as ${rut.key}, not a rut`
   return null
@@ -167,12 +167,12 @@ check(126, 'a note that repeats one of his last three is refused, and refused fo
   if (!closeTo('the yard is quiet now', ['the yard is quiet'])) return 'a one-word change was not caught'
   if (closeTo('the bean has three pods on it', ['the yard is quiet'])) return 'two different lines were called the same'
   const s = blank()
-  s.place = 'desk'
+  s.place = 'journal'
   s.spot = { x: 0, z: 0 }
   mkdirSync(made, { recursive: true })
   const first = perform({ state: s, soul, action: 'write', params: { words: 'the yard is quiet and I have nothing to say about it' }, now: at, madeDir: made, secs: 30 })
   if (!first.success) return `the first line was refused: ${first.message}`
-  s.place = 'desk'
+  s.place = 'journal'
   const again = perform({ state: s, soul, action: 'write', params: { words: 'the yard is quiet and I have nothing to say about it.' }, now: at, madeDir: made, secs: 30 })
   if (again.success) return 'the same line was written twice'
   if (!/nearly that line/.test(again.message)) return `the refusal said something else: ${again.message}`
@@ -189,7 +189,7 @@ check(127, 'a gap in his day is said in his own words, and only after twenty min
   const s = blank()
   const late = new Date('2026-12-14T13:00:00.000Z')
   s.decisions = [
-    { at: '2026-12-14T12:15:00.000Z', action: 'walk', params: { to: 'easel' }, ok: true, result: '' },
+    { at: '2026-12-14T12:15:00.000Z', action: 'walk', params: { to: 'studio' }, ok: true, result: '' },
   ] as unknown as NonNullable<typeof s.decisions>
   const small = gapOf(s, new Date('2026-12-14T12:30:00.000Z'))
   if (small) return `a fifteen minute gap was reported as ${small.mins} minutes`

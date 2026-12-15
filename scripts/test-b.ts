@@ -15,7 +15,7 @@ export const run = async (): Promise<void> => {
   /* 7 — an unavailable action cannot be executed */
   check(7, 'an unavailable action cannot be executed', () => {
     const a = blank()
-    a.place = 'desk'
+    a.place = 'journal'
     const world = { state: a, soul: defaultSoul() }
     const { can } = offersOf(world)
     const answer = JSON.stringify({
@@ -189,7 +189,7 @@ export const run = async (): Promise<void> => {
   /* 48 — the ask is one plain question, or it is not an ask */
   check(48, 'the ask is one plain question, and nothing else is shown for it', () => {
     const a = blank()
-    a.place = 'desk'
+    a.place = 'journal'
     const world = { state: a, soul: defaultSoul() }
     const { can } = offersOf(world)
     const offer = can.find((o) => o.name === 'ask')

@@ -85,7 +85,7 @@ export const blank = (): CreatureState => ({
   needs: { rest: 0.3, curiosity: 0.5, company: 0.4, making: 0.4, quiet: 0.3 },
   wearing: 'scarf',
   activity: 'standing in the yard',
-  place: 'easel',
+  place: 'studio',
   spot: { x: -3.4, z: 1.6 },
   indoors: false,
   house: { repairs: [] },
