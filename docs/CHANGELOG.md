@@ -3,6 +3,30 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-15 (gap close: the stone, the pool, the rows)
+
+- `gap: a walk is never the filler` `scripts/mind/loop.ts`: when the narrowed
+  pool is empty the yard takes the smallest real act (`paint`, `sculpt`,
+  `plant`, `water`, `pick`), never a walk. The caps now read the block's own
+  acts too: no walk after a walk, no walk to the same place twice in a row, and
+  one act at most a fifth of his last ten.
+- `gap: the stone is worked with no model words` `sculpt` is a yard-whole act;
+  `localChosen` fills `subject` and `because` from his own state (the statue's
+  subject, else his last painting and his last thought or journal line). The
+  sandbox is a real reason to cross the yard in `manifest.ts`, and `sculpt` is
+  exempt from the behind-on-work rule. Live: `world.stat` went from `null` to
+  stage 5, subject `path`, begun 02:33:16Z and finished 02:34:01Z, in a pushed
+  run.
+- `gap: the screenshots are in the repo` `scripts/once/crit.mjs` now treats a
+  `.png` row as the picture itself (base64), because a direct `git push` from
+  the workspace is refused (no git credentials). `docs/shots/world-start-390.png`
+  and `docs/shots/pot-picked-empty-390.png` are in `main`.
+- `gap: what still is not right` Walking was 53.8 % in the 02:31-02:51 window
+  (rule: under 35 %), the top act was 15.4 % (rule: under 20 %), and the row
+  loop has not closed live (both rows at 0.74, not yet ripe). The 390-px
+  screenshots at night do not show the stone because the sandbox is outside the
+  default camera frame. Details in `docs/RESULTS.md`.
+
 ## 2026-12-14/15 (his world is stored, visible and kept)
 
 - `world: a real record in state/world` `shared/world.ts` (new): `syncWorld()`

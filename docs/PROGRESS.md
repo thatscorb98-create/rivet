@@ -591,3 +591,17 @@ minutes (`src/mind-view.ts`, `src/stream.css`).
   35 %), `world.stat` is `null` (no statue begun live), and the seed -> water ->
   pick loop has not closed for a row yet. Numbers and screenshots are in
   `docs/RESULTS.md` and `docs/shots/`.
+
+## Piece 10 gap close (2026-12-15)
+
+- Pool: walks are never the fallback; dry/ripe rows outrank the rest; a walk
+  never follows a walk and never goes to the same place twice; one act at most
+  20 % of the last ten.
+- The statue is live: `world.stat` `null` -> stage 5, subject `path`, begun
+  02:33:16Z, finished 02:34:01Z (no model word; subject from his last painting,
+  reason from his own thought).
+- Rows: `beans` and `greens`, watered 23:25Z, growth 0.74 at 02:50Z.
+- Still open: walking 53.8 % (rule under 35 %), row loop not closed live yet
+  (pick due ~03:05Z), no 390-px screenshot that shows the statue (sandbox is
+  outside the default camera frame at phone width).
+- Checks: 163 of 163, `tsc` 0, build ✓.

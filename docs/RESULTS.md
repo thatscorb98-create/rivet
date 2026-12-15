@@ -583,3 +583,84 @@ an act), 160 (a wet pot refuses a can, a dry one takes it), 161 (a row goes
 seed -> ripe -> bare, each stage named), 162 (five statue steps, each higher,
 and a finished statue refuses more). Checks 116 and 119 were updated: the
 person's command to water the pot now asks at a time the pot is really dry.
+
+---
+
+## Piece 10 gap close — walking, the stone, the rows (2026-12-15)
+
+Code pushed as `gap10` (02:10 UTC), `gap10b` (02:29 UTC, `f3597dc` line). All
+values below are read from `git show origin/main:state/creature.json`.
+
+### What changed
+
+- `scripts/mind/loop.ts`: the yard's pool never falls back to a walk. When the
+  narrowed pool is empty it takes the smallest real act that changes the world
+  (`paint`, `sculpt`, `plant`, `water`, `pick`); a walk is not in that list at
+  all. `sculpt` is now a yard-whole act: `localChosen` fills `subject` and
+  `because` from his own state (the stone's own subject when it exists, else
+  the last painting's subject and his last thought or journal line). The caps
+  now read the block's own acts (`plan.acts`) as well as `history`: no walk
+  straight after a walk, no walk to the same place twice in a row, and any one
+  act at most a fifth (20 %) of his last ten acts.
+- `scripts/mind/manifest.ts`: the sandbox is a real reason to cross the yard
+  ("there is no statue in the sand yet" / "the statue of X is at step N of 5"),
+  so the road to the stone is an offer. `sculpt` is exempt from the
+  behind-on-work rule.
+- `scripts/test-q.ts`: checks 163 (the stone is worked with no model words:
+  the first cut writes `world.stat` stage 0, the next cut raises it) and 164
+  (a fresh row is not offered a can, a dry row is, a watered row is not).
+- `scripts/once/crit.mjs`: a `.png` row is now the picture itself, base64, so
+  the screenshots travel the same road as the code (a direct `git push` from the
+  workspace was refused: `fatal: could not read Username for 'https://github.com'`).
+
+### The statue is live
+
+| value | before | after |
+| --- | --- | --- |
+| `world.stat` | `null` | `{"subject":"path","stage":5,"of":5,"height":1,"pieces":5,"head":true,"arms":true,"finished":true,"doneAt":"2026-12-15T02:34:01.286Z"}` |
+| `state.statue` | absent | begun `02:33:16Z`, worked `02:34:01Z`, 6 log lines, stage 5 |
+
+The acts `working on the statue of path` ran at 02:34:01 UTC in a pushed run,
+with no model word: the subject is the thing he had just painted (`path`) and
+the reason is his own thought ("I walked to the stones and saw them split by
+the cold").
+
+### The live window 02:31–02:51 UTC (20 minutes, 39 acts)
+
+- Acts: 39. Walks: 21. **Walking: 53.8 %** (was 67.2 %; the rule is under 35 %,
+  so this is still NOT met).
+- Most repeated act: `walked to the easel, because the other thing could not be
+  done`, 6 of 39 = **15.4 %** (under 20 %). Next: `look at his last picture` 6,
+  `walk to the flat stone path` 5.
+- Acts that changed nothing: 0.
+- World changes by act in the window: none new (the statue was finished at
+  02:34:01, inside the window; the rows only grew).
+
+### The rows
+
+| row | seed | watered | growth at 02:50 | picked |
+| --- | --- | --- | --- | --- |
+| the bean row | `beans` | 23:25:16Z | 0.74 | 0 |
+| the green row | `greens` | 23:25:17Z | 0.74 | 0 |
+
+The rows are at 0.74 at 02:50 UTC and ripen at 0.90 (about 03:05 UTC). The loop
+(seed -> water -> grown -> picked -> bare) has **not closed live** in this turn;
+the pick is due after the row ripens.
+
+### Still not right
+
+1. Walking is 53.8 %, not under 35 %. The blocks are now 2 walks in 4-5 acts
+   instead of 4 in 5, but the fallback act "walked to the easel, because the
+   other thing could not be done" is itself a walk and takes 15 % of the window.
+2. The statue is finished in the record, but at phone width the sandbox
+   `(13.6, 9.4)` is outside the default camera frame, so `docs/shots/statue-before-390.png`
+   and `docs/shots/statue-built-390.png` (both taken at night, hour 21:37) do
+   not show the stone. A 390-wide screenshot of the statue needs the camera to
+   face the sandbox.
+3. The row loop is not closed live yet: both rows are 0.74 and not picked.
+
+### Checks
+
+`npx tsc --noEmit` 0, `npm test` **163 of 163**, `npm run build` ✓ (770 ms).
+The two PNGs from piece 10 are in the repo: `docs/shots/world-start-390.png`
+(405705 bytes) and `docs/shots/pot-picked-empty-390.png` (408454 bytes).
