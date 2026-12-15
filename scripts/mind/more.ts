@@ -3,6 +3,7 @@ import { spotOf, type SpotKey, type Made } from '../../shared/zoo'
 import { seenFrom } from '../../shared/yard'
 import { builtOf, buildOf } from '../../shared/mind'
 import { statueOf } from '../../shared/statue'
+import { LANDMARK_JOBS, LANDMARK_JOB_NAMES, runLandmarkJob } from '../../shared/landmarks'
 
 /**
  * The wider set of small, real acts.
@@ -412,6 +413,13 @@ export const MORE: Record<string, (args: MoreArgs) => MoreResult | string> = {
   wonder,
   stand,
 }
+
+// the six new landmarks each have three real jobs, all worded and run by code
+for (const job of LANDMARK_JOBS) {
+  ACTIVITY_OF[job.name] = job.activity
+  MORE[job.name] = (args: MoreArgs) => runLandmarkJob(job.name, args.state, args.now, args.place)
+}
+void LANDMARK_JOB_NAMES
 
 export const MORES = Object.keys(MORE)
 

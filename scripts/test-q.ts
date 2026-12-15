@@ -27,9 +27,9 @@ import { sameThing } from './mind/act'
 import { freshLine } from './mind/act'
 import { thoughtLine } from '../shared/answers'
 import { lineReply } from './mind/work'
-import { YARD_PLACES, placeNamed } from './mind/manifest'
+import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
 import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
-import { REAL_WORK, blockIsFull, longestRun, narrowedToWork, stillRunReason } from './mind/day'
+import { MAKES_THINGS, REAL_WORK, blockIsFull, longestRun, narrowedToWork, stillRunReason } from './mind/day'
 import { bedsOf, bedRipe, syncWorld, dryBedHours } from '../shared/world'
 import { localChosen } from './mind/loop'
 import { beginStatue, statueOf, STATUE_STAGES } from '../shared/statue'
@@ -42,6 +42,7 @@ import { YARD_SCALE } from '../shared/zoo'
 import type { DecisionRecord } from '../shared/types'
 import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
+import { LANDMARK_JOBS, LANDMARK_JOBS_AT } from '../shared/landmarks'
 
 /**
  * Check 134: a block that opens after a still day still has a real act in it.
@@ -1038,6 +1039,71 @@ check(167, 'the new detail props are real code geometry: benches, lamps, pots, c
   const things = readFileSync('shared/yard.ts', 'utf8')
   for (const name of ['the greenhouse bench', 'the fireside bench', 'the park lamp post', 'the lake lamp post', 'the laundry line', 'the signpost', 'the wood crates', 'the potted seedlings', 'the stepping stones', 'the new reeds']) {
     if (!things.includes(name)) return `the yard does not know ${name}`
+  }
+  return null
+})
+
+check(168, 'each new landmark is a real work place with at least three jobs on offer', () => {
+  const places = ['greenhouse', 'workbench', 'footbridge', 'parkboard', 'jetty', 'firepit']
+  for (const key of places) {
+    const jobs = LANDMARK_JOBS.filter((j) => j.place === key)
+    if (jobs.length < 3) return `${key} has only ${jobs.length} jobs`
+    if ((LANDMARK_JOBS_AT[key] ?? []).length !== jobs.length) return `${key} jobs are not in the table`
+    if ((PLACE_JOBS[key] ?? []).length < 3) return `${key} has fewer than 3 place jobs`
+    if (!isWorkPlace(key)) return `${key} is not a work place`
+    for (const job of jobs) {
+      if (!PLACE_JOBS[key].some((p) => p.name === job.name)) return `${job.name} is not in ${key} place jobs`
+      if (!workAt(key).includes(job.name)) return `${job.name} is not in workAt(${key})`
+      if (!job.label.trim() || !job.line.trim() || job.secs < 20) return `${job.name} has no real line or seconds`
+      if (/filler|placeholder/i.test(job.line + ' ' + job.label)) return `${job.name} is filler`
+    }
+    const s = blank()
+    s.place = key
+    s.hour = 11
+    s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+    const can = offers(s).can
+    for (const job of jobs) {
+      const offer = can.find((o) => o.name === job.name)
+      if (!offer) return `${key} does not offer ${job.name} when he stands there`
+      if (offer.needsParam) return `${job.name} asks for words from the model`
+    }
+  }
+  return null
+})
+
+check(169, 'each new landmark job changes the world record and says what changed', () => {
+  for (const job of LANDMARK_JOBS) {
+    const s = blank()
+    s.place = job.place
+    s.hour = 11
+    s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+    const before = JSON.stringify((s as unknown as { world?: { landmarks?: unknown } }).world?.landmarks ?? null)
+    const r = perform({ state: s, soul, action: job.name, params: {}, now: new Date(), madeDir: made, secs: job.secs })
+    if (!r.success) return `${job.name} at ${job.place} failed: ${r.message}`
+    if (r.message.length < 30) return `${job.name} has no real state line: ${r.message}`
+    if (r.message === job.label || r.message === job.line) return `${job.name} only repeated its label`
+    if (!r.changes || Object.keys(r.changes).length === 0) return `${job.name} changed no field`
+    const after = JSON.stringify((s as unknown as { world?: { landmarks?: unknown } }).world?.landmarks ?? null)
+    if (after === before) return `${job.name} did not change the world record`
+    const marks = (s as unknown as { world?: { landmarks?: Record<string, unknown> } }).world?.landmarks
+    if (!marks || !marks[job.place]) return `${job.name} wrote nothing under ${job.place}`
+    if (!String((s as unknown as { activity?: string }).activity ?? '').length) return `${job.name} has no activity`
+  }
+  return null
+})
+
+check(170, 'the new landmark jobs run from code with no model words, and make a block full', () => {
+  const loop = readFileSync('scripts/mind/loop.ts', 'utf8')
+  const plain = loop.slice(loop.indexOf('const PLAIN_MOVES'), loop.indexOf('const STILL_ACTS'))
+  const whole = loop.slice(loop.indexOf('const YARD_WHOLE'), loop.indexOf('const YARD_NEEDS'))
+  for (const job of LANDMARK_JOBS) {
+    if (!plain.includes('LANDMARK_JOB_NAMES') && !plain.includes(job.name)) return `${job.name} is not in PLAIN_MOVES`
+    if (!whole.includes('LANDMARK_JOB_NAMES') && !whole.includes(job.name)) return `${job.name} is not in YARD_WHOLE`
+    if (!MAKING.has(job.name)) return `${job.name} is not counted as making`
+    if (!REAL_WORK.has(job.name)) return `${job.name} is not real work`
+    if (!MAKES_THINGS.has(job.name)) return `${job.name} leaves nothing behind`
+    if (!blockIsFull([job.name])) return `${job.name} does not fill a block`
+    if (!soul || !job.activity || job.activity.length < 12 || job.activity === job.label) return `${job.name} has no real activity line`
   }
   return null
 })

@@ -6,6 +6,7 @@ import { seenFrom, type YardThing } from '../../shared/yard'
 import { builtOf, buildOf, wishesOf, type PotState } from '../../shared/mind'
 import { STATUE_STAGES, statueOf, statueWords } from '../../shared/statue'
 import { CATALOGUE, type ChangeKind } from '../../shared/changes'
+import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
 import { lastRequestAt, waitingRequest } from '../../shared/requests'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 import { isWorkPlace, loopReason, MAKING, needsMaking, placeHeavy, realActs, refuseReason } from './rhythm'
@@ -159,6 +160,25 @@ export type ActionName =
   | 'wonder'
   /** stand where he is */
   | 'stand'
+  /** the six new landmarks: three code jobs at each place */
+  | 'sowtray'
+  | 'mist'
+  | 'pickgreens'
+  | 'planeboard'
+  | 'sawboard'
+  | 'tightenvice'
+  | 'crossbridge'
+  | 'sweepbridge'
+  | 'mendbridge'
+  | 'readnotice'
+  | 'postnotice'
+  | 'sortnotice'
+  | 'bailjetty'
+  | 'coilrope'
+  | 'mendplank'
+  | 'gatherkindling'
+  | 'sweepash'
+  | 'layfire'
 
 /** One thing he built, as the offer list needs it. */
 export type Built = {
@@ -351,6 +371,12 @@ export const PLACE_JOBS: Record<string, { name: ActionName; label: string; line:
     { name: 'sit', label: 'sit on the street bench', line: 'sit on the street bench and rest for a while', secs: 45 },
     { name: 'examine', label: 'look at the bench', line: 'look at the street bench and the row it faces', secs: 25 },
   ],
+  ...Object.fromEntries(
+    Object.entries(LANDMARK_JOBS_AT).map(([place, jobs]) => [
+      place,
+      jobs.map((j) => ({ name: j.name as ActionName, label: j.label, line: j.line, secs: j.secs })),
+    ]),
+  ),
 }
 
 /** The names of the real jobs the place's table holds. */
@@ -413,6 +439,7 @@ export function offersOf(view: WorldView): Offers {
     if (key === 'garden') return ['plant', 'water', 'pick', 'look']
     if (key === 'park') return ['look', 'ponder', 'wonder', 'sky']
     if (key === 'seat') return ['sit', 'sun', 'sky', 'ponder']
+    if (LANDMARK_JOBS_AT[key]) return [...LANDMARK_JOBS_AT[key].map((j) => j.name), 'look']
     return ['look', 'ponder', 'wonder', 'sky']
   }
   const whyWalkTo = (key: string): string => {
@@ -465,6 +492,12 @@ export function offersOf(view: WorldView): Offers {
     house: 'sitting on the porch',
     park: 'walking the open park and looking out at the street',
     streetbench: 'stacking wood',
+    greenhouse: 'sowing a tray, watering the seedlings or picking greens',
+    workbench: 'planing or sawing a board, or tightening the vice',
+    footbridge: 'crossing the bridge, sweeping the planks or mending the rail',
+    parkboard: 'reading, posting or straightening the park notices',
+    jetty: 'bailing the planks, coiling the rope or mending a plank',
+    firepit: 'gathering kindling, sweeping the ash or laying the fire',
   }
   const walkPlaces = YARD_PLACES.filter((p) => p.key !== f.place && p.key !== lastWalkTo && whyWalkTo(p.key))
   // a tired day walks once or twice, and only to the nearest place
@@ -1104,6 +1137,7 @@ export function offersOf(view: WorldView): Offers {
       // as the filler a loud want takes off the list.
       if (o.name === 'obey' || MAKING.has(o.name) || STILL.has(o.name)) continue
       if (['pick', 'plant', 'water', 'sculpt', 'weed', 'rake', 'stack', 'porch', 'lakeside'].includes(o.name)) continue
+      if (LANDMARK_JOB_NAMES.has(o.name)) continue
       // a walk is how he reaches anything at all: it is never the filler that a
       // loud making want takes off the list, or the yard places close to him
       if (o.name === 'walk') continue
@@ -1272,5 +1306,11 @@ export function bodyFor(name: ActionName, place: YardPlaceKey): { anim: string; 
   if (name === 'request') return { anim: 'write', tool: 'a pencil', look: 'the paper' }
   if (name === 'settle') return { anim: 'think', tool: '', look: 'his own words' }
   if (name === 'obey') return { anim: 'walk', tool: '', look: 'the yard' }
+  if (name === 'sowtray' || name === 'mist' || name === 'pickgreens') return { anim: 'reach', tool: 'a watering can', look: 'the seed trays in the greenhouse' }
+  if (name === 'planeboard' || name === 'sawboard' || name === 'tightenvice') return { anim: 'reach', tool: 'a hammer', look: 'the workbench and the board' }
+  if (name === 'crossbridge' || name === 'sweepbridge' || name === 'mendbridge') return { anim: 'reach', tool: '', look: 'the planks of the footbridge' }
+  if (name === 'readnotice' || name === 'postnotice' || name === 'sortnotice') return { anim: 'write', tool: 'a pin', look: 'the notices on the park board' }
+  if (name === 'bailjetty' || name === 'coilrope' || name === 'mendplank') return { anim: 'reach', tool: '', look: 'the planks and rope of the jetty' }
+  if (name === 'gatherkindling' || name === 'sweepash' || name === 'layfire') return { anim: 'reach', tool: '', look: 'the ring and logs of the fire pit' }
   return { anim: 'stand', tool: '', look: 'the yard' }
 }

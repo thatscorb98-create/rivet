@@ -1,6 +1,7 @@
 import type { CreatureState } from './types'
 import { buildOf, builtOf, potLine, POT_GROWTH_PER_HOUR, POT_THIRST_HOURS, POT_WATER_HOURS } from './mind'
 import { statueOf, statueParts, statueWords, STATUE_STAGES } from './statue'
+import type { LandmarkState } from './landmarks'
 
 /**
  * The world he has really changed, in one record the page reads.
@@ -90,6 +91,8 @@ export type WorldRecord = {
   wood?: number
   /** how many lines he has added to a picture on the studio canvas */
   lines?: number
+  /** the six new landmarks: each job changes its own counters and flags here */
+  landmarks?: LandmarkState
 }
 
 const host = (state: CreatureState): { beds?: BedState[]; bedPicks?: number } => state as unknown as { beds?: BedState[] }
@@ -277,6 +280,7 @@ export function syncWorld(state: CreatureState, now: Date, last = ''): WorldReco
     work: (old as unknown as WorldRecord | undefined)?.work ?? [],
     wood: (old as unknown as WorldRecord | undefined)?.wood ?? 0,
     lines: (old as unknown as WorldRecord | undefined)?.lines ?? 0,
+    landmarks: (old as unknown as WorldRecord | undefined)?.landmarks ?? {},
   }
   state.world = record as unknown as CreatureState['world']
   return record

@@ -13,6 +13,7 @@ import type { Soul } from '../../shared/soul'
 import { logLine } from '../../shared/soul'
 import { redact } from '../../shared/redact'
 import { offersOf, placeJobNames, shortTitle, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
+import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
 import { fixIntent, localIntent, parseIntent } from './intent'
 import { moodOf } from '../../shared/mood'
 import { thoughtLine } from '../../shared/answers'
@@ -215,7 +216,9 @@ const PLAIN_MOVES = new Set<ActionName>([
   'lakeside',
   'line',
   'stack',
-])
+  // the six new landmarks: all worded by the yard itself, so they cost no call
+  ...LANDMARK_JOB_NAMES,
+] as ActionName[])
 
 /**
  * The acts that need no word from the model and can be done where he stands.
@@ -683,7 +686,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // walk, a painting (the subject is a real thing and the title is its name), a
     // watering of the real pot, and a check of it. Every other worded act waits
     // for his own words, so the yard never puts a word in his mouth.
-    const YARD_WHOLE = new Set(['paint', 'write', 'water', 'pick', 'plant', 'sculpt', 'weed', 'rake', 'stack', 'porch', 'lakeside', 'line'])
+    const YARD_WHOLE = new Set(['paint', 'write', 'water', 'pick', 'plant', 'sculpt', 'weed', 'rake', 'stack', 'porch', 'lakeside', 'line', ...LANDMARK_JOB_NAMES])
     // An offer the yard can do whole is one whose words the yard itself can
     // fill. A plant or a water of the seed pot carries a pot name the yard has
     // no seed or row for, so it stays out of the pool: picked there, it ran
@@ -886,9 +889,31 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       house: latest((d) => d.action === 'porch' && actPlace(d) === 'house'),
       lake: latest((d) => d.action === 'lakeside' && ['pond', 'reeds', 'seat'].includes(actPlace(d))),
       park: latest((d) => actPlace(d) === 'park'),
+      greenhouse: latest((d) => LANDMARK_JOB_NAMES.has(d.action) && actPlace(d) === 'greenhouse'),
+      workbench: latest((d) => LANDMARK_JOB_NAMES.has(d.action) && actPlace(d) === 'workbench'),
+      footbridge: latest((d) => LANDMARK_JOB_NAMES.has(d.action) && actPlace(d) === 'footbridge'),
+      parkboard: latest((d) => LANDMARK_JOB_NAMES.has(d.action) && actPlace(d) === 'parkboard'),
+      jetty: latest((d) => LANDMARK_JOB_NAMES.has(d.action) && actPlace(d) === 'jetty'),
+      firepit: latest((d) => LANDMARK_JOB_NAMES.has(d.action) && actPlace(d) === 'firepit'),
     }
     const targetOf = (key: string): string =>
-      key === 'studio' ? 'studio' : key === 'journal' ? 'journal' : key === 'garden' ? 'garden' : key === 'house' ? 'house' : key === 'pond' || key === 'reeds' || key === 'seat' ? 'lake' : key === 'park' ? 'park' : ''
+      key === 'studio'
+        ? 'studio'
+        : key === 'journal'
+          ? 'journal'
+          : key === 'garden'
+            ? 'garden'
+            : key === 'house'
+              ? 'house'
+              : key === 'pond' || key === 'reeds' || key === 'seat'
+                ? 'lake'
+                : key === 'park'
+                  ? 'park'
+                  : LANDMARK_JOB_NAMES.has(
+                        LANDMARK_JOBS_AT[key]?.[0]?.name ?? '',
+                      )
+                    ? key
+                    : ''
     const stalePull = (key: string): number => {
       const t = targetOf(key)
       if (!t) return 0
@@ -947,6 +972,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       pond: ['lakeside'],
       reeds: ['lakeside'],
       park: ['look', 'ponder', 'wonder', 'sky'],
+      greenhouse: ['sowtray', 'mist', 'pickgreens'],
+      workbench: ['planeboard', 'sawboard', 'tightenvice'],
+      footbridge: ['crossbridge', 'sweepbridge', 'mendbridge'],
+      parkboard: ['readnotice', 'postnotice', 'sortnotice'],
+      jetty: ['bailjetty', 'coilrope', 'mendplank'],
+      firepit: ['gatherkindling', 'sweepash', 'layfire'],
     }
     const firstHere = WORK_FIRST[String(state.place ?? '')] ?? []
     const firstRank = (o: Offer): number => {

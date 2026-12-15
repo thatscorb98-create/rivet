@@ -1,5 +1,6 @@
 import type { CreatureState } from '../../shared/types'
 import { goalAction, isWorkPlace, MAKING, WORK_PLACES, type Act } from './rhythm'
+import { LANDMARK_JOB_NAMES } from '../../shared/landmarks'
 
 /**
  * The rules that keep a day full.
@@ -33,7 +34,24 @@ export function stillRunReason(acts: Act[], action: string): string | null {
 }
 
 /** True when this act leaves a real thing behind, or is real work on the place. */
-export const MAKES_THINGS = new Set([...MAKING, 'sculpt', 'scrape', 'dig', 'sew', 'prune', 'potmove', 'pots', 'tidy', 'turn', 'weed', 'rake', 'stack', 'porch', 'lakeside'])
+export const MAKES_THINGS = new Set([
+  ...MAKING,
+  ...LANDMARK_JOB_NAMES,
+  'sculpt',
+  'scrape',
+  'dig',
+  'sew',
+  'prune',
+  'potmove',
+  'pots',
+  'tidy',
+  'turn',
+  'weed',
+  'rake',
+  'stack',
+  'porch',
+  'lakeside',
+])
 
 /**
  * The acts that leave a thing behind that the person can see: a picture, a note,
@@ -66,6 +84,7 @@ export const REAL_WORK = new Set([
   'stack',
   'porch',
   'lakeside',
+  ...LANDMARK_JOB_NAMES,
 ])
 
 /**

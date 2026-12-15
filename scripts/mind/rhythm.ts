@@ -1,6 +1,7 @@
 import type { CreatureState, DecisionRecord } from '../../shared/types'
 import { buildOf, wishesOf } from '../../shared/mind'
 import { kindOfAct } from './kinds'
+import { LANDMARK_JOB_NAMES } from '../../shared/landmarks'
 
 /**
  * The shape of what he really did, so a block is not the same act over and over.
@@ -48,13 +49,30 @@ export const MAKING = new Set([
   'sow',
   'mend',
   'dig',
+  ...LANDMARK_JOB_NAMES,
 ])
 
 /** The acts that may not be more than twice in thirty. */
 export const QUIET = new Set(['sit', 'look'])
 
 /** The places where real work is done. A walk to one of them is how work starts. */
-export const WORK_PLACES = new Set(['easel', 'desk', 'board', 'house', 'studio', 'journal', 'garden', 'sandbox', 'park'])
+export const WORK_PLACES = new Set([
+  'easel',
+  'desk',
+  'board',
+  'house',
+  'studio',
+  'journal',
+  'garden',
+  'sandbox',
+  'park',
+  'greenhouse',
+  'workbench',
+  'footbridge',
+  'parkboard',
+  'jetty',
+  'firepit',
+])
 
 /** The work that must happen at a work place. A visit there ends in the work. */
 const WORK_AT: Record<string, string[]> = {
@@ -73,6 +91,12 @@ const WORK_AT: Record<string, string[]> = {
   pond: ['lakeside'],
   reeds: ['lakeside'],
   park: ['look', 'ponder', 'wonder', 'sky'],
+  greenhouse: ['sowtray', 'mist', 'pickgreens'],
+  workbench: ['planeboard', 'sawboard', 'tightenvice'],
+  footbridge: ['crossbridge', 'sweepbridge', 'mendbridge'],
+  parkboard: ['readnotice', 'postnotice', 'sortnotice'],
+  jetty: ['bailjetty', 'coilrope', 'mendplank'],
+  firepit: ['gatherkindling', 'sweepash', 'layfire'],
 }
 
 const paramOf = (d: DecisionRecord): string =>
