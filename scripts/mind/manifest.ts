@@ -1092,6 +1092,66 @@ export function offersOf(view: WorldView): Offers {
     if (loudWant && makesNow(o)) return -1
     return 1
   }
+  // ---- one table of the real jobs at his place -------------------------
+  // Each place offers its own jobs, from this table, whatever else the yard
+  // sections did. A job is offered only when its handler can run there.
+  const PLACE_JOBS: Record<string, { name: ActionName; label: string; line: string; secs: number }[]> = {
+    studio: [
+      { name: 'paint', label: 'paint a picture', line: `paint one subject on the canvas. Subjects: ${SUBJECT_KEYS.join(', ')}. Say which in "subject" and the moment in "title"`, secs: 60 },
+      { name: 'examine', label: 'look at the picture', line: 'stand back and look at the picture on the canvas', secs: 25 },
+      { name: 'tidy', label: 'tidy the brushes', line: 'set the brushes in order by the canvas', secs: 30 },
+      { name: 'line', label: 'add a line to the picture', line: 'add one more line to the picture on the canvas', secs: 40 },
+    ],
+    journal: [
+      { name: 'write', label: 'write in his journal', line: 'write one line in your journal, in "words", 12 to 40 words, only what you saw or did', secs: 40 },
+      { name: 'readback', label: 'read an older note back', line: 'read back a note you wrote days ago, out loud to yourself', secs: 40 },
+      { name: 'page', label: 'writing a new page', line: 'write a page of your own, "title" in 3 words and "words" of 40 to 90', secs: 45 },
+      { name: 'examine', label: 'look at the notebook', line: 'look at the notebook and read what the last page holds', secs: 25 },
+      { name: 'tidy', label: 'square the notebook', line: 'square the notebook and lay the pencil straight beside it', secs: 30 },
+    ],
+    house: [
+      { name: 'pots', label: 'check the pots', line: 'look at the pots and see how each one stands', secs: 40 },
+      { name: 'plant', label: 'plant a seed in the pot', line: 'put a seed in the pot, in "seed"', secs: 40 },
+      { name: 'water', label: 'water the pot', line: 'water the pot until the soil is dark', secs: 35 },
+      { name: 'pick', label: 'pick what is ripe', line: 'pick what is ripe from the pot', secs: 35 },
+      { name: 'porch', label: 'sit on the porch', line: 'go sit on the porch of the house and rest for a while', secs: 60 },
+      { name: 'tidy', label: 'tidy the porch', line: 'sweep the porch clear and set the mat straight', secs: 30 },
+      { name: 'examine', label: 'look at the porch and pot', line: 'look at the porch and the pot by its door', secs: 25 },
+    ],
+    garden: [
+      { name: 'plant', label: 'plant a seed in the bed', line: 'plant a seed in a bare row of the garden bed', secs: 40 },
+      { name: 'water', label: 'water the bed', line: 'water a dry row of the garden bed', secs: 35 },
+      { name: 'pick', label: 'pick what is ripe', line: 'pick what is ripe from the garden bed', secs: 35 },
+      { name: 'weed', label: 'weed the garden bed', line: 'pull the weeds from the garden bed', secs: 40 },
+      { name: 'rake', label: 'rake the garden bed', line: 'rake the garden bed smooth around the rows', secs: 40 },
+      { name: 'stack', label: 'stack wood by the garden', line: 'carry wood and stack it neat by the garden', secs: 50 },
+      { name: 'examine', label: 'look at the garden bed', line: 'look at the garden bed and its rows, and see how each one stands', secs: 25 },
+    ],
+    sandbox: [
+      { name: 'sculpt', label: 'work the statue', line: 'cut the stone in the sand one step further', secs: 50 },
+      { name: 'scrape', label: 'scrape the stone', line: 'scrape the chisel along the side of the stone', secs: 40 },
+      { name: 'examine', label: 'look at the statue', line: 'look at the stone in the sand and see where it stands', secs: 25 },
+    ],
+    streetbench: [
+      { name: 'stack', label: 'stack wood by the street', line: 'carry wood and stack it neat by the street', secs: 50 },
+      { name: 'sit', label: 'sit on the street bench', line: 'sit on the street bench and rest for a while', secs: 45 },
+      { name: 'examine', label: 'look at the bench', line: 'look at the street bench and the row it faces', secs: 25 },
+    ],
+  }
+  const mine = PLACE_JOBS[f.place] ?? []
+  for (const j of mine) {
+    // a thing that is not there is not offered: paint after paint, water on a
+    // wet row, sculpt on a finished statue
+    if (['paint', 'water', 'sculpt'].includes(j.name) && cannot.some((c) => c.name === j.name)) continue
+    if (j.name === 'paint' && (lastThing('paint') || (f.lastPaintAt && within(20, f.lastPaintAt)))) continue
+    if (j.name === 'examine' && at('studio') && !f.painting) continue
+    if (j.name === 'readback' && !((state.journal ?? []).length >= 3)) continue
+    if (j.name === 'line' && !f.painting) continue
+    if (!can.some((o) => o.name === j.name && !o.needsParam)) {
+      can.push({ name: j.name, label: j.label, line: j.line, secs: j.secs, needsParam: false } as Offer)
+    }
+  }
+
   const ordered = can.map((o, i) => ({ o, i, n: count(o.name), l: lean(o) }))
   ordered.sort((a, b) => a.l - b.l || Number(heavy(a.o)) - Number(heavy(b.o)) || a.n - b.n || a.i - b.i)
   return { can: ordered.map((e) => e.o), cannot }

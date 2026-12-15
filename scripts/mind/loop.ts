@@ -784,8 +784,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // other job here is. He walks only when no fresh job is left at his place.
     const freshJobs = fitFirst(jobsHere.filter((o) => o.name !== blockLast))
     const canLeave = sinceWalk >= 2
+    // while a real job at his place is still in his own list, a walk is refused
+    const jobsInCan = can.filter((o) => !o.needsParam && isJobName(o.name))
     if (freshJobs.length) pool = freshJobs
-    else if (theJobWalk.length && (canLeave || !jobsHere.length)) pool = fitFirst(theJobWalk)
+    else if (theJobWalk.length && !jobsInCan.length && (canLeave || !jobsHere.length)) pool = fitFirst(theJobWalk)
     else {
       // no job here and none to walk to: the place is done. Still acts take
       // turns, never the same one twice running.
