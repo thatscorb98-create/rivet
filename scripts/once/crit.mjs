@@ -5,8 +5,8 @@ import { gunzipSync } from 'node:zlib'
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'world10l'
-const MSG = 'his world: one walk cannot follow another, across blocks'
+const KIND = process.env.KIND || 'world10docs'
+const MSG = 'docs: piece 10 proof, numbers and what did not hold'
 
 const say = async (text) => {
   try {
@@ -35,7 +35,6 @@ const main = async () => {
   await say('rows ' + rows.length)
   if (!rows.length) throw new Error('no rows to land')
   const patches = rows.map((row) => ({ target: row.target, patch: gunzipSync(Buffer.from(row.text, 'base64')).toString() }))
-  const fresh = patches.filter((p) => p.patch.includes('new file mode')).map((p) => p.target)
   const clear = (list) => {
     if (list.length) run('rm -f ' + list.join(' '))
   }
@@ -43,7 +42,7 @@ const main = async () => {
   for (let n = 1; n <= 12; n++) {
     run('git fetch -q origin main')
     run('git reset --hard -q FETCH_HEAD')
-    clear(fresh)
+    clear([])
     for (const p of patches) {
       where = 'apply ' + p.target
       writeFileSync('/tmp/p.patch', p.patch)
