@@ -355,7 +355,7 @@ const REQUEST_EVERY_MINS = 20
  */
 export const PLACE_JOBS: Record<string, { name: ActionName; label: string; line: string; secs: number }[]> = {
   studio: [
-    { name: 'paint', label: 'paint a picture', line: `paint one subject on the canvas. Subjects: ${SUBJECT_KEYS.join(', ')}. Say which in "subject" and the moment in "title"`, secs: 60 },
+    { name: 'paint', label: 'paint a picture', line: 'paint one subject on the canvas, chosen by the easel from his own thoughts, wonders, likes, wishes and earlier pictures; leave subject empty and the moment is chosen with it', secs: 60 },
     { name: 'examine', label: 'look at the picture', line: 'stand back and look at the picture on the canvas', secs: 25 },
     { name: 'tidy', label: 'tidy the brushes', line: 'set the brushes in order by the canvas', secs: 30 },
     { name: 'line', label: 'add a line to the picture', line: 'add one more line to the picture on the canvas', secs: 40 },

@@ -174,86 +174,100 @@ export async function critique(
     .filter(Boolean)
     .join('\n')
 
-  const body = {
-    model: MODEL_VISION,
-    messages: [
-      { role: 'system', content: system },
-      {
-        role: 'user',
-        content: [
-          { type: 'text', text: user },
-          { type: 'image_url', image_url: { url: `data:image/png;base64,${png.toString('base64')}` } },
-        ],
-      },
-    ],
-    temperature: 0.6,
-    max_tokens: 1600,
-    stream: false,
-  }
+  // The eyes model reasons on the picture by default and a long think used to
+  // run past the call timeout, so no note was written. Thinking is switched off
+  // for the look, and a smaller vision model is the one fallback.
+  const models = [MODEL_VISION, process.env.NVIDIA_VISION_FALLBACK ?? 'nvidia/nemotron-nano-12b-v2-vl']
+  let lastError = 'no call'
+  for (const model of models) {
+    const body = {
+      model,
+      messages: [
+        { role: 'system', content: system },
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: user },
+            { type: 'image_url', image_url: { url: `data:image/png;base64,${png.toString('base64')}` } },
+          ],
+        },
+      ],
+      temperature: 0.6,
+      max_tokens: 1200,
+      stream: false,
+      reasoning_effort: 'none',
+      chat_template_kwargs: { enable_thinking: false },
+    }
 
-  try {
-    const res = await fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(45_000),
-    })
-    if (!res.ok) {
-      const detail = (await res.text()).slice(0, 240)
-      console.log(`::warning::${MODEL_VISION} answered ${res.status} on the picture. ${detail}`)
-      return { note: null, error: `http ${res.status}`, tokens: { in: 0, out: 0 }, ms: Date.now() - started }
-    }
-    const data = (await res.json()) as {
-      choices?: { message?: { content?: string | null }; finish_reason?: string }[]
-      usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
-    }
-    const tokens = {
-      in: Number(data.usage?.prompt_tokens ?? 0),
-      out: Number(data.usage?.completion_tokens ?? 0),
-    }
-    console.log(
-      `tokens: ${MODEL_VISION} in ${tokens.in}, out ${tokens.out}, total ${Number(
-        data.usage?.total_tokens ?? tokens.in + tokens.out,
-      )}, room 1600, finish ${data.choices?.[0]?.finish_reason ?? '?'}`,
-    )
-    const text = data.choices?.[0]?.message?.content ?? ''
-    const json = takeJson(text)
-    if (!json) {
-      console.log(`::warning::the eyes model did not answer in JSON. No note is written. tail: ${text.slice(-200).replace(/\s+/g, ' ')}`)
-      return { note: null, error: 'not json', tokens, ms: Date.now() - started }
-    }
-    // Every line of the note is the eyes model's own. A missing line is not
-    // filled in: nobody said it, so there is no note to show as his.
-    const works = str(json.works)
-    const weak = str(json.weak)
-    const next = str(json.next)
-    const feeling = str(json.feeling)
-    const verdict = VERDICT.includes(json.verdict as Verdict) ? (json.verdict as Verdict) : null
-    if (!works || !weak || !next || !verdict) {
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${key}` },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(45_000),
+      })
+      if (!res.ok) {
+        const detail = (await res.text()).slice(0, 240)
+        console.log(`::warning::${model} answered ${res.status} on the picture. ${detail}`)
+        lastError = `http ${res.status}`
+        continue
+      }
+      const data = (await res.json()) as {
+        choices?: { message?: { content?: string | null }; finish_reason?: string }[]
+        usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
+      }
+      const tokens = {
+        in: Number(data.usage?.prompt_tokens ?? 0),
+        out: Number(data.usage?.completion_tokens ?? 0),
+      }
       console.log(
-        `::warning::the eyes model left a field empty (works ${works ? 'yes' : 'no'}, weak ${weak ? 'yes' : 'no'}, next ${next ? 'yes' : 'no'}, verdict ${verdict ?? 'no'}). No note is written.`,
+        `tokens: ${model} in ${tokens.in}, out ${tokens.out}, total ${Number(
+          data.usage?.total_tokens ?? tokens.in + tokens.out,
+        )}, room 1200, finish ${data.choices?.[0]?.finish_reason ?? '?'}`,
       )
-      return { note: null, error: 'incomplete', tokens, ms: Date.now() - started }
+      const text = data.choices?.[0]?.message?.content ?? ''
+      const json = takeJson(text)
+      if (!json) {
+        console.log(`::warning::the eyes model did not answer in JSON. No note is written. tail: ${text.slice(-200).replace(/\s+/g, ' ')}`)
+        lastError = 'not json'
+        continue
+      }
+      // Every line of the note is the eyes model's own. A missing line is not
+      // filled in: nobody said it, so there is no note to show as his.
+      const works = str(json.works)
+      const weak = str(json.weak)
+      const next = str(json.next)
+      const feeling = str(json.feeling)
+      const verdict = VERDICT.includes(json.verdict as Verdict) ? (json.verdict as Verdict) : null
+      if (!works || !weak || !next || !verdict) {
+        console.log(
+          `::warning::the eyes model left a field empty (works ${works ? 'yes' : 'no'}, weak ${weak ? 'yes' : 'no'}, next ${next ? 'yes' : 'no'}, verdict ${verdict ?? 'no'}). No note is written.`,
+        )
+        lastError = 'incomplete'
+        continue
+      }
+      // what the picture got wrong, each a real item named by the judge. An older
+      // answer with no wrong list still names its one weak thing, never a made-up fix.
+      const rawWrong = json.wrong ?? json.fixes
+      const fixes: string[] = Array.isArray(rawWrong)
+        ? rawWrong.map((x) => str(x)).filter(Boolean).slice(0, 5)
+        : typeof rawWrong === 'string'
+          ? rawWrong
+              .split(/\s*;\s*|\n+/)
+              .map((x) => str(x))
+              .filter(Boolean)
+              .slice(0, 5)
+          : weak
+            ? [weak]
+            : []
+      const note: Critique = { works, weak, next, verdict, feeling, subject, fixes }
+      return { note, error: null, tokens, ms: Date.now() - started }
+    } catch (err) {
+      const why = err instanceof Error ? err.message : String(err)
+      console.log(`::warning::the picture call failed on ${model}: ${why}.`)
+      lastError = why.slice(0, 120)
     }
-    // what the picture got wrong, each a real item named by the judge. An older
-    // answer with no wrong list still names its one weak thing, never a made-up fix.
-    const rawWrong = json.wrong ?? json.fixes
-    const fixes: string[] = Array.isArray(rawWrong)
-      ? rawWrong.map((x) => str(x)).filter(Boolean).slice(0, 5)
-      : typeof rawWrong === 'string'
-        ? rawWrong
-            .split(/\s*;\s*|\n+/)
-            .map((x) => str(x))
-            .filter(Boolean)
-            .slice(0, 5)
-        : weak
-          ? [weak]
-          : []
-    const note: Critique = { works, weak, next, verdict, feeling, subject, fixes }
-    return { note, error: null, tokens, ms: Date.now() - started }
-  } catch (err) {
-    const why = err instanceof Error ? err.message : String(err)
-    console.log(`::warning::the picture call failed: ${why}. No note is written.`)
-    return { note: null, error: why.slice(0, 120), tokens: { in: 0, out: 0 }, ms: Date.now() - started }
   }
+  console.log(`::warning::no eyes model gave a note (${lastError}). No note is written.`)
+  return { note: null, error: lastError, tokens: { in: 0, out: 0 }, ms: Date.now() - started }
 }
