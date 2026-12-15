@@ -153,7 +153,7 @@
     }
   ],
   "facing": 0.4,
-  "hour": 15.88,
+  "hour": 15.9,
   "localDate": "2026-12-15",
   "lastAction": "pondtree",
   "lastResult": "You stood still at the tree by the pond and turned the tree by the pond over. Nothing came of it, and that was the point.",
@@ -165,74 +165,16 @@
   "ticks": 3162,
   "plan": {
     "goal": "the next five minutes",
-    "steps": [
-      "wonder about something",
-      "walk to middle",
-      "the tree by the pond",
-      "look at the sky",
-      "stand and think"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "tree",
-    "startedAt": "2026-12-15T20:53:35.766Z",
-    "endsAt": "2026-12-15T20:55:44.766Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-15T20:54:46.223Z",
+    "endsAt": "2026-12-15T20:59:46.223Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: the tree by the pond, a wide blue sky, open ground in the middle I stood still and turned the tree over and nothing came of it",
-    "acts": [
-      {
-        "at": "tree",
-        "do": "wonder about something",
-        "secs": 32,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-15T20:53:35.766Z",
-        "endedAt": "2026-12-15T20:54:07.766Z"
-      },
-      {
-        "at": "middle",
-        "do": "walk to middle",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the middle of the yard",
-        "startedAt": "2026-12-15T20:54:07.766Z",
-        "endedAt": "2026-12-15T20:54:27.766Z"
-      },
-      {
-        "at": "pondtree",
-        "do": "the tree by the pond",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the tree by the pond",
-        "startedAt": "2026-12-15T20:54:27.766Z",
-        "endedAt": "2026-12-15T20:54:47.766Z"
-      },
-      {
-        "at": "pondtree",
-        "do": "look at the sky",
-        "secs": 20,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-15T20:54:47.766Z",
-        "endedAt": "2026-12-15T20:55:07.766Z"
-      },
-      {
-        "at": "pondtree",
-        "do": "stand and think",
-        "secs": 37,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-15T20:55:07.766Z",
-        "endedAt": "2026-12-15T20:55:44.766Z"
-      }
-    ],
-    "decided": 5,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -687,11 +629,6 @@
       "lastAt": "2026-12-15T20:46:28.315Z",
       "lastText": "walked to the street bench",
       "count": 233
-    },
-    "pondtree": {
-      "lastAt": "2026-12-15T20:53:36.641Z",
-      "lastText": "walked to the tree by the pond",
-      "count": 1
     }
   },
   "feelings": {
@@ -742,7 +679,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-15T09:14:59.592Z",
-        "at": "2026-12-15T20:53:36.873Z",
+        "at": "2026-12-15T20:54:45.683Z",
         "picked": 3,
         "pickedAt": "2026-12-15T15:10:19.355Z"
       },
@@ -754,7 +691,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-15T09:15:53.548Z",
-        "at": "2026-12-15T20:53:36.873Z",
+        "at": "2026-12-15T20:54:45.683Z",
         "picked": 3,
         "pickedAt": "2026-12-15T15:22:52.959Z"
       }
@@ -771,7 +708,7 @@
         "picked": 2
       }
     ],
-    "at": "2026-12-15T20:53:36.873Z",
+    "at": "2026-12-15T20:54:45.683Z",
     "work": [
       {
         "at": "2026-12-15T20:36:43.200Z",
@@ -8412,14 +8349,11 @@
     "The person asked you himself: \"It is very disorganized here\". It is waiting, and your next act does it.",
     "The person asked you himself: \"Go and sit on the street bench\". It is waiting, and your next act does it."
   ],
-  "worker": null,
+  "worker": {
+    "run": "49645057539",
+    "at": "2026-12-15T20:54:46.708Z"
+  },
   "events": [
-    {
-      "at": "2026-12-15T20:53:36.386Z",
-      "kind": "decide",
-      "text": "wonder: wonder about something",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-15T20:53:36.386Z",
       "kind": "validate",
@@ -8618,6 +8552,11 @@
       "at": "2026-12-15T20:53:36.985Z",
       "kind": "worker",
       "text": "the block closed: 5 acts over 129 of 300 seconds: wonder about something; walk to middle; the tree by the pond; look at the sky; stand and think"
+    },
+    {
+      "at": "2026-12-15T20:54:46.708Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -10469,7 +10408,7 @@
       "action": "sky",
       "params": {},
       "because": "",
-      "say": "look at the sky",
+      "say": "",
       "think": "The flat stone path is still on my mind.",
       "next": "",
       "ok": true,
@@ -10492,7 +10431,7 @@
       "action": "ponder",
       "params": {},
       "because": "",
-      "say": "stand and think",
+      "say": "",
       "think": "The flat stone path is still on my mind.",
       "next": "",
       "ok": true,
@@ -10629,8 +10568,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 21972,
-  "actionsAt": "2026-12-15T20:52:43.444Z",
+  "actions": 21977,
+  "actionsAt": "2026-12-15T20:53:36.873Z",
   "thoughtLog": [
     {
       "at": "2026-12-14T05:51:54.556Z",
@@ -13175,7 +13114,7 @@
     {
       "at": "2026-12-15T20:53:36.520Z",
       "action": "walk",
-      "what": "walk to middle",
+      "what": "an act",
       "place": "middle",
       "felt": {
         "fullness": 81,
@@ -13189,7 +13128,7 @@
     {
       "at": "2026-12-15T20:53:36.641Z",
       "action": "walk",
-      "what": "walk to pondtree",
+      "what": "an act",
       "place": "pondtree",
       "felt": {
         "fullness": 80,
@@ -13203,7 +13142,7 @@
     {
       "at": "2026-12-15T20:53:36.782Z",
       "action": "sky",
-      "what": "look at the sky",
+      "what": "an act",
       "place": "pondtree",
       "felt": {
         "fullness": 80,
@@ -13212,12 +13151,12 @@
         "joy": 90,
         "calm": 70
       },
-      "said": "look at the sky"
+      "said": ""
     },
     {
       "at": "2026-12-15T20:53:36.873Z",
       "action": "ponder",
-      "what": "stand and think",
+      "what": "an act",
       "place": "pondtree",
       "felt": {
         "fullness": 81,
@@ -13226,7 +13165,7 @@
         "joy": 90,
         "calm": 73
       },
-      "said": "stand and think"
+      "said": ""
     }
   ],
   "lastLine": "nothing fresh is left at middle, so he walks to pondtree",
@@ -13655,7 +13594,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-15T09:14:59.592Z",
-      "at": "2026-12-15T20:53:36.873Z",
+      "at": "2026-12-15T20:54:45.683Z",
       "picked": 3,
       "pickedAt": "2026-12-15T15:10:19.355Z"
     },
@@ -13667,7 +13606,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-15T09:15:53.548Z",
-      "at": "2026-12-15T20:53:36.873Z",
+      "at": "2026-12-15T20:54:45.683Z",
       "picked": 3,
       "pickedAt": "2026-12-15T15:22:52.959Z"
     }
