@@ -1304,3 +1304,159 @@ captured and viewed; the two above are committed.
   only, not on wider or shorter phone viewports.
 - The local clock in the rehearsal reaches dry weeks that real time does not;
   one rehearsal block closed at 3 decisions even though it made 0 model calls.
+
+## The yard tidy job and the chat command — piece 16 (2026-12-15)
+
+Corbin wrote on 2026-12-15: "when I told him to clean his yard up he isn't".
+The yard now holds real clutter in `state.world.tidy`, four real tidy acts
+remove it, and "clean the yard" in the chat starts a real job that runs across
+blocks until the yard is clean. Backup branch `backup/pre-yard-clean-2026-12-15`
+was pushed at `5f86f150` before any code changed.
+
+### What changed and where
+
+- `shared/tidy.ts` (new): the tidy record (`before`, `after`, `cleared`,
+  `items`, `pathSwept`, `sweptAt`, `lastAt`, `job`), the 18 real starting
+  items (6 sticks, 6 stones, 6 weeds at fixed positions around the path, the
+  open park and the middle of the yard), and the four acts `picksticks`,
+  `pickstones`, `pullweeds`, `sweeppath`. Each act removes every real item of
+  its kind from `items` (or sets `pathSwept`) and writes the new `after` and
+  `cleared` counts. The yard starts clean of clutter only when every item and
+  the path are done.
+- `shared/world.ts`, `shared/types.ts`: `WorldRecord.tidy` initialized by
+  `syncWorld`; `WorldPowers.tidy` exposed to the page.
+- `scripts/mind/more.ts`, `scripts/mind/rhythm.ts`, `scripts/mind/day.ts`,
+  `scripts/mind/manifest.ts`: the four tidy acts are registered as real work
+  (making / real work), offered only while the job is active and not yet done
+  in the current block (`tidyOfferFor`), and not filtered out by walk/rhythm
+  rules.
+- `scripts/mind/work.ts`: `readWork` reads "clean the yard", "clean your yard",
+  "tidy up", "clean up the yard" as `cleanyard`. It does not match "clean your
+  garden".
+- `scripts/mind/act.ts`: obey for `cleanyard` opens the persistent person job
+  (`startTidyJob`), closes the chat request, answers in chat and returns. It
+  does not run the first tidy act inside obey.
+- `scripts/mind/loop.ts`: an active tidy job is chosen before goal/model with no
+  model call; each block offers at most one tidy act, so the job runs over at
+  least four blocks (sticks, stones, weeds, path) instead of doing one act and
+  stopping. Tidy acts are plain moves and count as yard work.
+- `src/yard.ts`: the static random herb clumps and random yard stones are
+  gone. `setTidy` draws the actual `tidy.items` (two-stick bundles, grey
+  stones, tall weed tufts with broad leaves) at their real x/z, draws dirt
+  patches and loose leaves on the flat stone path while it is dirty, hides that
+  dirt and lightens the flags when `pathSwept` is true.
+- `src/enclosure.ts`: passes `next.world?.tidy` to `yard.setTidy`.
+- `src/mind-view.ts`: the redraw pulse includes the tidy counts, swept flag and
+  job active flag, so the page repaints when a tidy act changes the yard.
+- Garden: nothing in the garden bed was removed or blocked. `pullweeds` removes
+  only the yard's loose weeds in the middle and the park and says the garden bed
+  is left alone; the garden stays the food garden and planting seeds still works
+  as before.
+
+### Live proof, read from `state/creature.json` on `origin/main`
+
+Stage 1 landed as `bbbc79c` (`world: real yard clutter and four tidy acts`,
+19:05:07 UTC) and stage 2 as `4fd9786` (`mind: clean the yard job from chat,
+across blocks`, 19:12:12 UTC). A tick save at 19:03:15 UTC had left five
+conflict-marker blocks in `state/creature.json`; `61b83ec` removed them (the
+file parsed again and the content was unchanged apart from the duplicate
+timestamp) so the worker could run.
+
+Before the chat line (`/tmp/tidy-before.json`, real origin state after the first
+tick act):
+
+| field | before | after (`19:18:53.824Z`) |
+| --- | --- | --- |
+| sticks | 6 | **0** |
+| stones | 6 | **0** |
+| weeds | 6 | **0** |
+| path swept | false | **true** |
+| real items left in `state.world.tidy.items` | 18 | **0** |
+| cleared (sticks / stones / weeds) | 0 / 0 / 0 | **6 / 6 / 6** |
+
+After state: `{"before":{"sticks":6,"stones":6,"weeds":6,"pathSwept":false},
+"after":{"sticks":0,"stones":0,"weeds":0,"pathSwept":true},
+"cleared":{"sticks":6,"stones":6,"weeds":6},"pathSwept":true,
+"sweptAt":"2026-12-15T19:18:53.824Z","items":[]}`.
+Job: `{"active":false,"by":"person","text":"clean the yard",
+"startedAt":"2026-12-15T19:16:07.043Z","doneAt":"2026-12-15T19:18:53.824Z",
+"acts":4,"blocks":4}`.
+
+### Chat test: "clean the yard" ran across four blocks
+
+Chat signal `rivet_signals` id **4723** was written at
+`2026-12-15T19:16:00.99372+00:00`: `kind: ask`, `target: 1`,
+`text: "clean the yard"`. In the chat, he answered at 19:16:07:
+
+> I started cleaning the yard. I will pick up the sticks, stones and weeds, then sweep the path. Still to clean: 6 sticks, 6 stones, 6 weeds, the path to sweep.
+
+The real trace lines and state after each act:
+
+| block | trace line | after (sticks/stones/weeds, path swept) |
+| --- | --- | --- |
+| 1 (started 19:16:06.206Z) | `19:16:07.043 obey@parkboard` then `19:16:07.422 picksticks@parkboard` | 0 / 6 / 6, false (6 sticks removed) |
+| 2 (started 19:17:14.950Z) | `19:17:15.688 pickstones@jetty` | 0 / 0 / 6, false (6 stones removed) |
+| 3 (started 19:18:05.959Z) | `19:18:06.871 pullweeds@firepit` | 0 / 0 / 0, false (6 weeds removed; garden bed untouched) |
+| 4 (started 19:18:53.027Z) | `19:18:53.824 sweeppath@journal` | 0 / 0 / 0, **true** (job done: 4 acts, 4 blocks) |
+
+This is also covered without a live worker by checks 173 and 174: check 173
+tests the command aliases, the real general request obey and the chat reply;
+check 174 drives `runBlock` from an open "clean the yard" request through the
+real acts until the state is clean, and asserts the job used at least two
+blocks and all four acts.
+
+### The whole tick window kept the movement rules
+
+From the tick run dispatched at 19:14 (window 19:15:07.042 -> 19:20:21.182 UTC,
+7 blocks, ending `run: run end: 7 blocks in 368 s`):
+
+| measure | result |
+| --- | --- |
+| accepted trace acts | **71** |
+| walk acts | **16** = **22.5 %** (limit under 35 %) |
+| action + place repeats under 10 minutes | **0** |
+| blocks | **7**: 9, 10, 10, 10, 11, 11, 10 |
+| blocks under 4 acts | **0** |
+| tidy job blocks | **4** (obey+picksticks, pickstones, pullweeds, sweeppath) |
+
+### Screenshots at 390 x 844 (viewed)
+
+![yard before tidy at 390 x 844](shots/yard-before-390.png)
+
+`docs/shots/yard-before-390.png` — the flat stone path is dark and covered
+with dirt patches and loose leaves, with stick bundles, grey stones and tall
+weed tufts on the path, in the middle and in the open park.
+
+![yard after tidy at 390 x 844](shots/yard-after-390.png)
+
+`docs/shots/yard-after-390.png` — the path flags are pale and clean, the dirt
+patches and leaves are gone, and no loose sticks, stones or weed tufts remain.
+
+Both are 390 x 844 captures of the local preview page (`?view=yard`) drawn from
+the real saved `state/creature.json` before and after snapshots. The live card
+updated the top activity line on both; the yard itself is drawn from
+`state.world.tidy`. The bottom sheet layout was not changed.
+
+### Checks
+
+- `npx tsc --noEmit`: 0 errors.
+- `npm test`: **175 of 175** checks passed (including new checks 172-175:
+  tidy state and four acts; chat command starts real job; job runs across
+  blocks until clean; drawn yard reads the tidy record and garden stays).
+- `npm run build`: OK (522 ms).
+- Live before/after and trace read from `state/creature.json` on `origin/main`.
+
+### Known limits and risks
+
+- Not checked on a physical phone or Safari; only the 390 x 844 browser
+  screenshot was viewed.
+- The tidy job takes one act per block by design, so four blocks (about 2 m 47 s
+  in the live run) are needed. If a tick stops early, the job stays active in
+  `state.world.tidy.job` and the next tick resumes at the next unfinished act;
+  check 174 covers the multi-block contract.
+- The screenshots used the page's existing `?state=` local file option with the
+  saved before and after state files, not a fresh live GitHub fetch; the two
+  files are the real state commits read from `origin/main`.
+- A tick save race before this piece left conflict markers in
+  `state/creature.json` (`4008012`, 19:03 UTC); `61b83ec` repaired them. Watch
+  for that race in future tick saves; it is unrelated to the tidy logic.

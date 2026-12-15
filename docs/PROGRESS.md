@@ -3,6 +3,29 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-15 (clean the yard for real, piece 16)
+
+Backup branch `backup/pre-yard-clean-2026-12-15` at `5f86f150`. The yard now has
+real clutter in `state.world.tidy` (6 sticks, 6 stones, 6 weeds in the path,
+park and middle; `pathSwept: false`) and four real acts that remove it:
+`picksticks`, `pickstones`, `pullweeds`, `sweeppath` (`bbbc79c`). Typing "clean
+the yard", "clean your yard" or "tidy up" starts a persistent person job
+(`4fd9786`): one tidy act per block with no model call until the state is clean.
+The drawn yard reads `state.world.tidy` through `yard.setTidy`, draws dirt and
+leaves on the path while dirty and pale swept flags when swept. The garden bed
+is untouched and planting seeds is still allowed anywhere. Live run on
+2026-12-15: signal `clean the yard` at 19:16:00 UTC, job did picksticks at
+19:16:07, pickstones at 19:17:15, pullweeds at 19:18:06, sweeppath at 19:18:53
+(four blocks, four acts); before 6/6/6 path dirty -> after 0/0/0 path swept,
+items 0; tick window 19:15:07-19:20:21 UTC had 71 acts, 16 walks (22.5 %),
+0 repeats under 10 minutes, 7 blocks all 4+ acts (9,10,10,10,11,11,10). Checks:
+`npx tsc --noEmit` 0, `npm test` 175 of 175 (new checks 172-175),
+`npm run build` OK (522 ms). Screenshots: `docs/shots/yard-before-390.png` and
+`docs/shots/yard-after-390.png` (390 x 844, viewed). Note: `61b83ec` repaired
+conflict markers left in `state/creature.json` by a tick save race at 19:03.
+Limits: no physical phone/Safari test; the job takes one block per act by
+design; screenshots used the saved before/after state files locally.
+
 ## 2026-12-15 (bigger map in code only, piece 15)
 
 Backup branch `backup/pre-map-2026-12-15` is at `cc92b5d`. Six new places are

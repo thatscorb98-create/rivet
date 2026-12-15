@@ -3,6 +3,34 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-15 (clean the yard for real, piece 16)
+
+- `world: real yard clutter and four tidy acts` `bbbc79c`,
+  `shared/tidy.ts` (new), `shared/world.ts`, `shared/types.ts`,
+  `scripts/mind/more.ts`, `scripts/mind/rhythm.ts`, `scripts/mind/day.ts`,
+  `scripts/mind/manifest.ts`, `scripts/test-q.ts`: `state.world.tidy` starts
+  with 6 sticks, 6 stones and 6 weeds at real positions and `pathSwept: false`;
+  four real acts (`picksticks`, `pickstones`, `pullweeds`, `sweeppath`) remove
+  the real items and update `before` / `after` / `cleared` / `items` /
+  `pathSwept`; check 172.
+- `mind: clean the yard job from chat, across blocks` `4fd9786`,
+  `scripts/mind/work.ts`, `scripts/mind/act.ts`, `scripts/mind/loop.ts`,
+  `src/yard.ts`, `src/enclosure.ts`, `src/mind-view.ts`, `scripts/test-q.ts`:
+  "clean the yard" / "clean your yard" / "tidy up" starts a persistent person
+  job, one real tidy act per block until clean (four blocks in the live run);
+  the drawn yard reads `state.world.tidy` for sticks, stones, weeds, dirt on the
+  path and the swept pale flags; checks 173-175. Garden bed and planting are
+  untouched.
+- `state: repair conflict markers in the saved creature` `61b83ec`: removed
+  five conflict-marker blocks left in `state/creature.json` by an earlier tick
+  save race (19:03 UTC) so the worker could run the live proof.
+- Docs and screenshots: `docs/RESULTS.md` piece 16, this entry,
+  `docs/PROGRESS.md`, `docs/shots/yard-before-390.png`,
+  `docs/shots/yard-after-390.png` (both 390 x 844, viewed).
+- Backup branch `backup/pre-yard-clean-2026-12-15` at `5f86f150` pushed before
+  Stage 1. Checks: `npx tsc --noEmit` 0, `npm test` 175 of 175, `npm run build`
+  OK (522 ms).
+
 ## 2026-12-15 (bigger map in code only, piece 15)
 
 - `world: six new landmark places with camera views and drawn meshes` `143d854`,
