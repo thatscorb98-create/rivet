@@ -10,7 +10,10 @@ import type {
   Plan,
 } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
-import { defaultSoul, logLine } from '../../shared/soul'
+import { addLike, defaultSoul, logLine } from '../../shared/soul'
+import { mentionInterests, verifyLikedRecord } from '../../shared/interests'
+import { mirrorInterests, syncStateInterests } from './interest-sync'
+import { pullRecordOf, pullWithInterest } from './pull'
 import { redact } from '../../shared/redact'
 import { offersOf, placeJobNames, shortTitle, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
 import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
@@ -440,6 +443,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   }
 
   tickClock(state, now)
+  syncStateInterests(state, soul, now)
   const previousNote = state.plan?.note ?? (state.plan ? `"${state.plan.goal}" ended ${state.plan.outcome}.` : '')
 
   let intention: Intention | null = state.intention ?? null
@@ -1406,6 +1410,17 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       event(state, 'decide', why)
       break
     }
+    // a current interest can pull the act he already chose toward itself, when
+    // that act can carry it and not on every act. The pull is recorded below
+    // on the act, in both the changes and the trace.
+    if (chosenNow) {
+      const pulled = pullWithInterest({ state, soul, chosen: chosenNow, can })
+      if (pulled) {
+        chosenNow = pulled.chosen
+        event(state, 'decide', `interest pull: ${pulled.interest} -> ${pulled.pull}`)
+        args.log(`interest pull: ${pulled.interest} -> ${pulled.pull}`)
+      }
+    }
     const chosen = chosenNow
     // the act is always one the yard offers, here or in the wider list: a visit
     // that narrows the offers must not leave the chosen act without its seconds
@@ -1513,6 +1528,39 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // to the next real act that is offered, and the failed one stays banned.
       continue
     }
+    // his own lines in this decision keep a current interest warm: a mention is
+    // a real mention, never a guess from the world text around him
+    const ownWords = [chosen.consider, chosen.notice, chosen.interest, chosen.because, chosen.say, chosen.think, chosen.next]
+      .filter(Boolean)
+      .join(' ')
+    mentionInterests(soul, ownWords, new Date(result.timestamp))
+    mirrorInterests(state, soul)
+    // a real like he named in this decision is kept only when the world's own
+    // answer holds that place, thing, sight or subject
+    const hereSpot = SPOTS.find((p) => p.key === state.place)
+    const named = verifyLikedRecord(chosen.liked, {
+      action: chosen.action,
+      subject: String(result.changes?.subject ?? chosen.params?.subject ?? ''),
+      placeName: hereSpot?.label ?? String(state.place ?? ''),
+      placeKey: String(state.place ?? ''),
+      roomName: String(result.changes?.room ?? state.room ?? ''),
+      message: result.message,
+      observations: result.observations ?? [],
+    })
+    if (named) {
+      addLike(soul, {
+        at: result.timestamp,
+        act: chosen.action,
+        words: named.thing,
+        thing: named.thing,
+        kind: named.kind,
+      })
+      syncStateInterests(state, soul, new Date(result.timestamp))
+      event(state, 'memory', `liked: ${named.thing}`)
+      args.log(`liked: ${named.thing} (${named.kind})`)
+    }
+    const pullNow = pullRecordOf(chosen)
+    if (pullNow) result.changes = { ...(result.changes ?? {}), interest: pullNow.interest, pull: pullNow.pull }
     // a lap is one walk with every place in it, so the page plays each leg
     const walked = chosen.action === 'lap' || (chosen.action === 'obey' && Boolean(result.changes.lap))
     const fresh = walked
@@ -1660,6 +1708,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       thought?: string
       sitting?: boolean
       pondered?: string
+      interest?: string
+      pull?: string
       refused?: boolean
       why?: string
     }
@@ -1675,6 +1725,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       'bench',
       'thought',
       'pondered',
+      'interest',
+      'pull',
     ] as const) {
       if (typeof result.changes?.[key] === 'string') (extra as Record<string, unknown>)[key] = result.changes[key]
     }

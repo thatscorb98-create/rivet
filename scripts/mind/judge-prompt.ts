@@ -19,7 +19,7 @@ export function judgePrompt(soul: Soul, facts: CycleFacts): { system: string; us
     '{"mood":"one word","goal":"what I meant to do, from the facts","made":"what I actually did, one short line","look":"what I see now, honestly",',
     '"verdict":"good|mixed|failed","unhappy":"one line, only if it went badly, else empty","say":"one short line out loud",',
     '"next":"what I will try next cycle, concrete","ongoing":"one short line: what I am in the middle of",',
-    '"liked":"yes|no|empty: did I like what I did",',
+    '"liked":"yes|no|empty: did I like what I did","likedThing":"the one real thing I liked, a place, a thing, a sight or the painting subject, in my own words, empty if none","likedKind":"place|thing|sight|subject",',
     '"ruleEdit":{"key":"one of my rule keys","text":"how I will draw from now on"},',
     '"obsession":{"what":"a thing I am on for days, in my words","why":"why","end":false}}. Send "end":true to let go of the one you are done with, or null if you are not taking anything up.'
   ].join(' ')

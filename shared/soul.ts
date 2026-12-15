@@ -12,6 +12,8 @@
  * that really happened. Nothing here is made up at load time.
  */
 
+import type { Interest, InterestSeed, LikeKind } from './interests'
+
 export type Verdict = 'good' | 'mixed' | 'failed'
 
 export type ArtNote = {
@@ -47,6 +49,10 @@ export type LikeLine = {
   act: string
   /** his own line for it, cut to one plain sentence */
   words: string
+  /** the exact thing he liked, when he named one (a place, thing, sight or subject) */
+  thing?: string
+  /** which kind of real thing that was */
+  kind?: LikeKind
 }
 
 export type Memory = {
@@ -56,6 +62,12 @@ export type Memory = {
   log: MemoryLine[]
   /** the LIKE shelf: what he said he liked, in his own words, newest last */
   likes: LikeLine[]
+  /** current interests, formed by real likes; empty until something is really liked three times */
+  interests?: Interest[]
+  /** real likes not yet at three; hidden from him and the page */
+  interestSeeds?: InterestSeed[]
+  /** LIKE shelf entries already counted once, so no like is counted twice */
+  interestMarks?: string[]
 }
 
 export type Runs = {
@@ -103,7 +115,7 @@ export const START_RULES: ArtRule[] = [
 
 export const defaultSoul = (): Soul => ({
   version: 1,
-  memory: { ongoing: '', log: [], likes: [] },
+  memory: { ongoing: '', log: [], likes: [], interests: [], interestSeeds: [], interestMarks: [] },
   art: { rules: START_RULES.map((r) => ({ ...r })), notes: [], noticed: [], painted: [] },
   runs: {
     cycles: 0,
@@ -145,7 +157,14 @@ export function mergeSoul(raw: unknown): Soul {
   const base = defaultSoul()
   if (!raw || typeof raw !== 'object') return base
   const r = raw as {
-    memory?: { ongoing?: unknown; log?: unknown; likes?: unknown }
+    memory?: {
+      ongoing?: unknown
+      log?: unknown
+      likes?: unknown
+      interests?: unknown
+      interestSeeds?: unknown
+      interestMarks?: unknown
+    }
     art?: Partial<Soul['art']>
     runs?: Partial<Runs>
   }
@@ -153,23 +172,53 @@ export function mergeSoul(raw: unknown): Soul {
   // the shelf is filled from the likes he said out loud. An older file has none,
   // and the lines it kept that say "liked it" are put on it once, here.
   const kept = Array.isArray(r.memory?.likes)
-    ? (r.memory.likes as { at?: unknown; act?: unknown; words?: unknown }[])
+    ? (r.memory.likes as { at?: unknown; act?: unknown; words?: unknown; thing?: unknown; kind?: unknown }[])
         .map((l) => ({
           at: typeof l?.at === 'string' ? l.at : '',
           act: typeof l?.act === 'string' ? l.act.trim().toLowerCase() : '',
           words: typeof l?.words === 'string' ? l.words.slice(0, 120) : '',
+          ...(typeof l?.thing === 'string' && l.thing.trim() ? { thing: l.thing.replace(/\s+/g, ' ').trim().slice(0, 80) } : {}),
+          ...(l?.kind === 'place' || l?.kind === 'thing' || l?.kind === 'sight' || l?.kind === 'subject'
+            ? { kind: l.kind }
+            : {}),
         }))
         .filter((l) => l.act)
     : log
         .filter((l) => l.liked === true)
         .map((l) => ({ at: l.at, act: (l.did.split(':')[0] ?? '').trim().toLowerCase(), words: '' }))
         .filter((l) => l.act)
+  const interests = Array.isArray(r.memory?.interests)
+    ? (r.memory.interests as Interest[])
+        .filter((i) => i && typeof i.thing === 'string' && typeof i.likeCount === 'number' && i.likeCount >= 3)
+        .map((i) => ({
+          thing: i.thing,
+          words: typeof i.words === 'string' ? i.words : i.thing,
+          likeCount: i.likeCount,
+          firstLikeAt: String(i.firstLikeAt ?? ''),
+          lastLikeAt: String(i.lastLikeAt ?? ''),
+          lastSeenAt: String(i.lastSeenAt ?? ''),
+          formedAt: String(i.formedAt ?? ''),
+          likes: Array.isArray(i.likes) ? i.likes.slice(-20) : [],
+        }))
+        .slice(-6)
+    : []
+  const seeds = Array.isArray(r.memory?.interestSeeds)
+    ? (r.memory.interestSeeds as InterestSeed[])
+        .filter((s) => s && typeof s.thing === 'string' && Array.isArray(s.likes))
+        .slice(-40)
+    : []
+  const marks = Array.isArray(r.memory?.interestMarks)
+    ? (r.memory.interestMarks as unknown[]).filter((m): m is string => typeof m === 'string').slice(-200)
+    : []
   return {
     version: 1,
     memory: {
       ongoing: typeof r.memory?.ongoing === 'string' ? r.memory.ongoing : base.memory.ongoing,
       log: log.slice(-MEMORY_LINES),
       likes: kept.slice(-LIKE_LINES),
+      interests,
+      interestSeeds: seeds,
+      interestMarks: marks,
     },
     art: {
       rules: (r.art?.rules ?? base.art.rules).length ? r.art!.rules! : base.art.rules,
@@ -181,8 +230,20 @@ export function mergeSoul(raw: unknown): Soul {
   }
 }
 
+/** Put one real like on the LIKE shelf, in his own words. */
+export function addLike(soul: Soul, like: LikeLine): void {
+  if (!like.act) return
+  soul.memory.likes = [...(soul.memory.likes ?? []), like].slice(-LIKE_LINES)
+}
+
 /** One plain line into his memory: what he did, and if he liked it. */
-export function logLine(soul: Soul, text: string, liked: boolean | null = null, at = ''): void {
+export function logLine(
+  soul: Soul,
+  text: string,
+  liked: boolean | null = null,
+  at = '',
+  named?: { thing?: string; kind?: LikeKind },
+): void {
   const did = text.replace(/\s+/g, ' ').trim().slice(0, 200)
   if (!did) return
   soul.memory.log = [...soul.memory.log, { at, did, liked }].slice(-MEMORY_LINES)
@@ -190,8 +251,16 @@ export function logLine(soul: Soul, text: string, liked: boolean | null = null, 
   // did first, then the line he said about it. Nothing he did not say is here.
   if (liked === true) {
     const act = (did.split(':')[0] ?? '').trim().toLowerCase()
-    const words = did.slice(Math.min(did.length, act.length + 2)).trim().slice(0, 120)
-    if (act) soul.memory.likes = [...(soul.memory.likes ?? []), { at, act, words }].slice(-LIKE_LINES)
+    const thing = named?.thing?.replace(/\s+/g, ' ').trim().slice(0, 80) || ''
+    const words = thing || did.slice(Math.min(did.length, act.length + 2)).trim().slice(0, 120)
+    if (act) {
+      const line: LikeLine = { at, act, words }
+      if (thing) {
+        line.thing = thing
+        if (named?.kind) line.kind = named.kind
+      }
+      addLike(soul, line)
+    }
   }
 }
 

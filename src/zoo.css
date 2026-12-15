@@ -506,6 +506,30 @@ body.showing .stage, body.showing .panel { visibility: hidden; }
   color: #7d8b93;
 }
 
+/* his current interests: a short plain list inside his mind tab, his own words only */
+.interestBlock {
+  margin: 10px 0 0;
+}
+.interestBlock .label {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #7d8b93;
+}
+.interestBlock .chat {
+  margin-top: 6px;
+  gap: 6px;
+  max-height: none;
+}
+.interestBlock .chat li {
+  padding: 7px 10px;
+  background: #10171a;
+}
+.interestBlock .chat li .what {
+  font-size: 13px;
+}
+
 /* his mind: one list, thoughts and actions in the same order as the day */
 .sheet .chat li.mind {
   flex-direction: row;

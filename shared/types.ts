@@ -1,4 +1,5 @@
 import type { TidyRecord } from './tidy'
+import type { Interest } from './interests'
 
 /**
  * The five feelings, in plain words, each with its own colour.
@@ -544,6 +545,8 @@ export type CreatureState = {
   intention?: Intention | null
   /** what the world did when he last acted */
   last?: ActionResult | null
+  /** his current interests, in his own words, newest first; empty until real likes form them */
+  interests?: Interest[]
   /** things he has looked at and found, newest last */
   discoveries?: { at: string; text: string; place: string }[]
   /** what he has tried and how it felt, from what he really did */
@@ -683,6 +686,9 @@ export type DecisionRecord = {
   result: string
   /** what the world really changed, as the action reported it */
   changes?: Record<string, string | number | boolean>
+  /** the interest that pulled this act, and how (walk, look, wonder, paint) */
+  pulledInterest?: string
+  pull?: string
   /** the first thing the world showed him because of it, when it showed one */
   learned?: string
   secs: number

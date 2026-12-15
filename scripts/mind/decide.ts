@@ -3,6 +3,8 @@ import { askNvidia } from './model'
 import { placeNamed, thingNamed, factsOf, YARD_PLACES, type Cannot, type Offer, type WorldView } from './manifest'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, type ThoughtLimit } from '../../shared/mind'
 import { realActs, refuseReason } from './rhythm'
+import type { LikeKind } from '../../shared/interests'
+import { LIKE_KINDS } from '../../shared/interests'
 
 /**
  * One short decision, made after a fresh observation.
@@ -33,6 +35,11 @@ export type Chosen = {
   task: { title: string; step: number; of: number } | null
   /** how deep he wants to think from now on, when he says */
   pace: ThoughtLimit | null
+  /** one real thing he liked this act, in his own words; null if none */
+  liked?: { kind: LikeKind; words: string } | null
+  /** the interest that pulled this act, when one did */
+  pulledInterest?: string
+  pull?: string
 }
 
 export type Validated = { decision: Chosen; why: null } | { decision: null; why: string }
@@ -144,7 +151,7 @@ You are not an assistant. You do not offer help, you do not report progress, and
 
 HOW TO ANSWER
 Answer with JSON only. No code block, no greeting, no note. Exactly this shape:
-{"consider":"what is on your mind, 16 words or fewer","notice":"what you see in front of you right now, 16 words or fewer","interest":"what you want to look into, 12 words or fewer","action":{"name":"one of the actions below","params":{}},"doing":"what your body does for this, 10 words or fewer","because":"why you chose it, 14 words or fewer","narration":"what you say out loud about it, 20 words or fewer","think":"what stays in your head, 20 words or fewer, a different sentence","next_intention":"what you might do after this, 12 words or fewer","intention":"keep","task":{"title":"3 to 5 words","step":1,"of":3}}
+{"consider":"what is on your mind, 16 words or fewer","notice":"what you see in front of you right now, 16 words or fewer","interest":"what you want to look into, 12 words or fewer","action":{"name":"one of the actions below","params":{}},"doing":"what your body does for this, 10 words or fewer","because":"why you chose it, 14 words or fewer","narration":"what you say out loud about it, 20 words or fewer","think":"what stays in your head, 20 words or fewer, a different sentence","next_intention":"what you might do after this, 12 words or fewer","intention":"keep","task":{"title":"3 to 5 words","step":1,"of":3},"liked":{"kind":"place|thing|sight|subject","words":"one real thing from this act that I liked, in my exact words, 8 words or fewer, or null"}}
 
 THE RULES OF THE ANSWER
 - "action.name" must be one of the actions you are offered, and it must be the exact name, never a sentence: "paint", not "paint the pond". Use "params" for the rest: {"subject":"pond"}, {"at":"the pond"}, {"what":"wall"}, {"words":"..."}.
@@ -153,6 +160,7 @@ THE RULES OF THE ANSWER
 - "intention" is "keep" while you are in the middle of something, and "change" when you drop it or start something else. When you change it, give "task" with the new title and its step out of the total.
 - Say only what happened or what you are doing now. Never invent a thing you have not seen, a feeling you do not have, or work you have not done.
 - Plain words that a person would say. No jargon, no emoji, no lists inside a sentence, no "as an AI".
+- "liked" is one real thing from this act that you liked — a place, a thing, a sight or the painting subject — in the exact words you would use. Put null when nothing was really liked. Never fill it to please; a like becomes part of your interests only when you really said it three times.
 - Vary your sentences. Do not open two answers the same way.
 - Do not do the same thing twice running. If you have just looked at something, do something else with it. If you have just had a thought, let it sit and do something else.
 - \"pace\" is yours: send \"short\" to think less and stay longer in one thing, \"deep\" to think more and move in shorter steps, or leave it \"keep\" to stay as you are. It stays that way after this block.
@@ -415,6 +423,10 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
   const taskTitle = words(taskRaw?.title, 5)
   const step = Number(taskRaw?.step)
   const of = Number(taskRaw?.of)
+  const likeRaw = r.liked && typeof r.liked === 'object' ? (r.liked as Record<string, unknown>) : null
+  const likeWords = words(likeRaw?.words, 8)
+  const likeKind = LIKE_KINDS.includes(likeRaw?.kind as LikeKind) ? (likeRaw?.kind as LikeKind) : null
+  const liked = likeKind && likeWords ? { kind: likeKind, words: likeWords } : null
   const decision: Chosen = {
     consider: words(r.consider, 16),
     notice: words(r.notice, 16),
@@ -434,6 +446,7 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
       taskTitle && Number.isFinite(step) && Number.isFinite(of)
         ? { title: taskTitle, step: Math.max(1, Math.round(step)), of: Math.max(1, Math.min(20, Math.round(of))) }
         : null,
+    liked,
   }
   return { decision, why: null }
 }

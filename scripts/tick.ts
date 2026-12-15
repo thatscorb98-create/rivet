@@ -40,6 +40,7 @@ import { mailReady, sendMail } from './mail'
 import { readYardFile, saveYardFile } from './mind/yard-file'
 import { runTiming } from './mind/timing'
 import { noteGap } from './mind/gap'
+import { syncStateInterests } from './mind/interest-sync'
 
 const arg = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(`--${name}`)
@@ -234,6 +235,8 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     return 'skipped'
   }
   state.worker = { run: runId, at: now.toISOString() }
+  const interestEvents = syncStateInterests(state, soul, now)
+  if (interestEvents.length) console.log(`interests: ${interestEvents.map((e) => `${e.type} ${'thing' in e ? e.thing : e.interest.thing}`).join(' | ')}`)
 
   // what Corbin did on the page since the last block: read a line, said yes or
   // no, or asked for something himself. It reaches him in the first observation.
@@ -547,7 +550,8 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   const judgement = parseJudgement(verdictCall.text)
 
   if (judgement) {
-    applyJudgement(next, soul, judgement, now, art)
+    applyJudgement(next, soul, judgement, now, art, facts)
+    syncStateInterests(next, soul, now)
     console.log(`judged: ${judgement.verdict} (${deep ? 'ultra' : (verdictCall.model ?? 'a model')}). ${judgement.look}`)
     if (judgement.unhappy) console.log(`unhappy: ${judgement.unhappy}`)
     console.log(`next attempt: ${judgement.next}`)

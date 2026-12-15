@@ -16,6 +16,17 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { blank, check, checkAsync, modeFile } from './testkit'
 import { defaultSoul } from '../shared/soul'
+import {
+  addRealLike,
+  cleanInterestWords,
+  currentInterests,
+  emptyBook,
+  mentionInterests,
+  syncSoulInterests,
+  verifyJudgeLike,
+  verifyLikedRecord,
+} from '../shared/interests'
+import { pullRecordOf, pullWithInterest } from './mind/pull'
 import { perform } from './mind/act'
 import { offersOf } from './mind/manifest'
 import { heldMoodOf, moodOf } from '../shared/mood'
@@ -1926,5 +1937,253 @@ check(192, 'no place was removed: every spot and room is still on the map', () =
     if (room.place !== key) return `the room for ${key} points at ${room.place}`
     if (!(room.x1 > room.x0 && room.z1 > room.z0)) return `the room for ${key} has no floor area`
   }
+  return null
+})
+
+// Check 193: three real likes form an interest in his exact words; two do not.
+check(193, 'three real likes form an interest and two likes do not', () => {
+  const t0 = new Date('2026-12-01T10:00:00.000Z')
+  const book = emptyBook()
+  addRealLike(book, { at: '2026-12-01T10:00:00.000Z', thing: 'the pond', kind: 'place' }, t0)
+  addRealLike(book, { at: '2026-12-01T10:05:00.000Z', thing: 'the pond', kind: 'place' }, t0)
+  if (book.interests.length) return 'two real likes formed an interest'
+  const events = addRealLike(book, { at: '2026-12-01T10:10:00.000Z', thing: 'the pond', kind: 'place' }, t0)
+  if (book.interests.length !== 1) return 'three real likes did not form one interest'
+  if (!events.some((e) => e.type === 'form')) return 'forming an interest did not leave a form event'
+  const i = book.interests[0]
+  if (i.thing !== 'the pond') return `the interest does not keep his exact words: ${i.thing}`
+  if (i.likeCount !== 3) return `the interest counts ${i.likeCount} likes, not 3`
+  if (i.firstLikeAt !== '2026-12-01T10:00:00.000Z') return `the first like date is ${i.firstLikeAt}`
+  if (i.lastLikeAt !== '2026-12-01T10:10:00.000Z') return `the last like date is ${i.lastLikeAt}`
+  if (i.lastSeenAt !== i.lastLikeAt) return `the last seen date is ${i.lastSeenAt}, not the last like`
+  if (i.likes.length !== 3 || i.likes.some((l) => l.words !== 'the pond')) return 'the three real likes are not kept in his words'
+  // Real LIKE shelf entries are counted the same way, once each.
+  const soul = defaultSoul()
+  soul.memory.likes = [0, 1, 2].map((n) => ({
+    at: `2026-12-02T10:0${n}:00.000Z`,
+    act: 'paint',
+    words: 'the seed pot',
+    thing: 'the seed pot',
+    kind: 'subject' as const,
+  }))
+  syncSoulInterests(soul, new Date('2026-12-02T11:00:00.000Z'))
+  const live = currentInterests(soul)
+  if (live.length !== 1 || live[0].thing !== 'the seed pot' || live[0].likeCount !== 3)
+    return `three LIKE shelf entries did not form the interest: ${JSON.stringify(live)}`
+  return null
+})
+
+// Check 194: two real likes do not form an interest.
+check(194, 'two real likes do not form an interest', () => {
+  const t0 = new Date('2026-12-01T10:00:00.000Z')
+  const book = emptyBook()
+  addRealLike(book, { at: '2026-12-01T10:00:00.000Z', thing: 'the pond', kind: 'place' }, t0)
+  addRealLike(book, { at: '2026-12-01T10:05:00.000Z', thing: 'the pond', kind: 'place' }, t0)
+  if (book.interests.length !== 0) return 'two real likes formed an interest'
+  const soul = defaultSoul()
+  soul.memory.likes = [0, 1].map((n) => ({
+    at: `2026-12-02T10:0${n}:00.000Z`,
+    act: 'paint',
+    words: 'the seed pot',
+    thing: 'the seed pot',
+    kind: 'subject' as const,
+  }))
+  syncSoulInterests(soul, new Date('2026-12-02T11:00:00.000Z'))
+  if (currentInterests(soul).length !== 0) return 'two LIKE shelf entries formed an interest'
+  return null
+})
+
+// Check 195: an interest fades after 14 days with no real like or mention.
+check(195, 'an interest fades after 14 days with no real like or mention', () => {
+  const t0 = new Date('2026-12-01T00:00:00.000Z')
+  const soul = defaultSoul()
+  soul.memory.likes = [0, 1, 2].map((n) => ({
+    at: new Date(t0.getTime() + n * 60_000).toISOString(),
+    act: 'paint',
+    words: 'the pond',
+    thing: 'the pond',
+    kind: 'place' as const,
+  }))
+  syncSoulInterests(soul, t0)
+  if (currentInterests(soul).length !== 1) return 'the interest did not form before the fade test'
+  syncSoulInterests(soul, new Date(t0.getTime() + 13 * 86_400_000))
+  if (currentInterests(soul).length !== 1) return 'the interest faded before 14 days'
+  // a mention keeps it warm: 10 days after the likes, his own line names it
+  mentionInterests(soul, 'I keep thinking about the pond today.', new Date(t0.getTime() + 10 * 86_400_000))
+  syncSoulInterests(soul, new Date(t0.getTime() + 20 * 86_400_000))
+  if (currentInterests(soul).length !== 1) return 'a real mention did not keep the interest through day 20'
+  const ev = syncSoulInterests(soul, new Date(t0.getTime() + 24 * 86_400_000))
+  if (currentInterests(soul).length !== 0) return 'the interest did not fade after 14 days without a like or mention'
+  if (!ev.some((e) => e.type === 'fade' && e.thing === 'the pond')) return 'the fade left no fade event'
+  return null
+})
+
+// Check 196: a faded interest comes back only on 3 new likes, and starts clean.
+check(196, 'a faded interest comes back on 3 new likes and starts clean', () => {
+  const t0 = new Date('2026-12-01T00:00:00.000Z')
+  const soul = defaultSoul()
+  const oldLikes = [0, 1, 2].map((n) => ({
+    at: new Date(t0.getTime() + n * 60_000).toISOString(),
+    act: 'look',
+    words: 'the pond',
+    thing: 'the pond',
+    kind: 'place' as const,
+  }))
+  soul.memory.likes = [...oldLikes]
+  syncSoulInterests(soul, t0)
+  if (currentInterests(soul).length !== 1) return 'the old interest did not form'
+  syncSoulInterests(soul, new Date(t0.getTime() + 15 * 86_400_000))
+  if (currentInterests(soul).length !== 0) return 'the old interest did not fade'
+  const later = new Date(t0.getTime() + 15 * 86_400_000)
+  const newLike = (min: number) => ({
+    at: new Date(later.getTime() + min * 60_000).toISOString(),
+    act: 'look',
+    words: 'the pond',
+    thing: 'the pond',
+    kind: 'place' as const,
+  })
+  soul.memory.likes = [...soul.memory.likes, newLike(0), newLike(1)]
+  syncSoulInterests(soul, new Date(later.getTime() + 2 * 60_000))
+  if (currentInterests(soul).length !== 0) return 'two new likes after the fade already brought the interest back'
+  soul.memory.likes = [...soul.memory.likes, newLike(2)]
+  const ev = syncSoulInterests(soul, new Date(later.getTime() + 3 * 60_000))
+  const back = currentInterests(soul)
+  if (back.length !== 1) return 'three new likes did not bring the interest back'
+  const i = back[0]
+  if (i.likeCount !== 3) return `the comeback starts with ${i.likeCount} likes, not clean 3`
+  if (i.firstLikeAt !== newLike(0).at) return `the comeback kept the old first like date: ${i.firstLikeAt}`
+  if (i.likes.length !== 3 || i.likes.some((l) => l.at < newLike(0).at)) return 'the comeback kept old likes in its history'
+  if (!ev.some((e) => e.type === 'form')) return 'the comeback left no form event'
+  return null
+})
+
+// Check 197: at most 6 interests; a 7th drops the fewest likes, then oldest seen.
+check(197, 'the cap holds at 6 interests and drops the weakest for a 7th', () => {
+  const t0 = new Date('2026-12-01T00:00:00.000Z')
+  const book = emptyBook()
+  const like = (thing: string, hour: number) =>
+    addRealLike(book, { at: new Date(t0.getTime() + hour * 3_600_000).toISOString(), thing }, t0)
+  const things = ['the pond', 'the seed pot', 'the big tree', 'the reeds', 'the garden bed', 'the house']
+  // three likes each makes the first six interests
+  for (const name of things) for (let n = 0; n < 3; n++) like(name, n + 1)
+  // the big tree and the reeds are both at 3; the big tree was seen earlier
+  // give four of them more likes so a count decides before age does
+  for (let n = 0; n < 2; n++) like('the pond', 20 + n)
+  for (let n = 0; n < 1; n++) like('the seed pot', 22 + n)
+  for (let n = 0; n < 1; n++) like('the garden bed', 24 + n)
+  for (let n = 0; n < 2; n++) like('the house', 26 + n)
+  if (book.interests.length !== 6) return `the cap did not hold at 6: ${book.interests.length}`
+  const ev = [
+    addRealLike(book, { at: new Date(t0.getTime() + 40 * 3_600_000).toISOString(), thing: 'the fire pit' }, t0),
+    addRealLike(book, { at: new Date(t0.getTime() + 41 * 3_600_000).toISOString(), thing: 'the fire pit' }, t0),
+    ...addRealLike(book, { at: new Date(t0.getTime() + 42 * 3_600_000).toISOString(), thing: 'the fire pit' }, t0),
+  ].flat()
+  if (book.interests.length !== 6) return `a 7th interest left ${book.interests.length} active, not 6`
+  const names = book.interests.map((i) => i.thing)
+  if (names.includes('the big tree')) return 'the weakest (fewest likes, oldest last-seen) did not drop for the 7th'
+  if (!names.includes('the fire pit')) return 'the new 7th interest did not stay when an older weaker one dropped'
+  if (!ev.some((e) => e.type === 'drop' && e.thing === 'the big tree')) return 'the cap drop left no drop event'
+  if (book.interests.some((i) => i.thing === 'the reeds' && i.likeCount !== 3)) return 'the other 3-like interest was changed'
+  const stronger = book.interests.find((i) => i.thing === 'the pond')
+  if (!stronger || stronger.likeCount !== 5) return 'an interest with more likes was dropped or miscounted'
+  return null
+})
+
+// Check 198: an interest pulls a real act toward it, and the changes and trace
+// record the interest and the pull.
+await checkAsync(198, 'an interest pulls an action and the changes and trace record it', async () => {
+  const now = new Date()
+  const soul = defaultSoul()
+  soul.memory.likes = [0, 1, 2].map((n) => ({
+    at: new Date(now.getTime() - (3 - n) * 60_000).toISOString(),
+    act: 'look',
+    words: 'the pond',
+    thing: 'the pond',
+    kind: 'place' as const,
+  }))
+  syncSoulInterests(soul, now)
+  if (currentInterests(soul).length !== 1) return 'the pond interest did not form for the pull test'
+  const chosen = {
+    consider: '',
+    notice: '',
+    interest: '',
+    action: 'walk',
+    params: { to: 'tree' },
+    doing: 'walking to the big tree',
+    because: 'it is what I want now',
+    say: 'I am walking.',
+    think: 'The path is dry.',
+    next: '',
+    intention: 'keep',
+    task: null,
+    pace: null,
+  } as unknown as Parameters<typeof pullWithInterest>[0]['chosen']
+  const s = blank()
+  s.place = 'middle'
+  s.spot = { x: spotOf('middle').x, z: spotOf('middle').z }
+  const pulled = pullWithInterest({ state: s, soul, chosen, can: offersOf({ state: s, soul }).can })
+  if (!pulled) return 'the pond interest did not pull a walk offered at the middle of the yard'
+  if (pulled.pull !== 'walk' || pulled.chosen.params.to !== 'pond')
+    return `the pull did not move the walk to the pond: ${pulled.pull} -> ${pulled.chosen.params.to}`
+  if (pulled.chosen.pulledInterest !== 'the pond') return 'the pull does not name the interest'
+  const rec = pullRecordOf(pulled.chosen)
+  if (!rec || rec.interest !== 'the pond' || rec.pull !== 'walk') return 'pullRecordOf lost the interest or the pull'
+
+  // Run one real block with this soul: the fake model picks an offered act and
+  // the loop records the pull it made on the act, in changes and in the trace.
+  s.place = 'middle'
+  s.spot = { x: spotOf('middle').x, z: spotOf('middle').z }
+  s.hour = 11
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  await runBlock({
+    state: s,
+    soul,
+    now,
+    madeDir: made,
+    blockSecs: 120,
+    budgetMs: 20_000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+  const trace = ((s as unknown as { trace?: { action?: string; place?: string; interest?: string; pull?: string }[] }).trace ?? [])
+  const line = trace.find((t) => t.interest === 'the pond' && t.pull && ['walk', 'look', 'wonder', 'paint'].includes(String(t.pull)))
+  if (!line) return `no trace line recorded the pond pull; trace had ${JSON.stringify(trace.slice(-6))}`
+  const decision = (s.decisions ?? []).find(
+    (d) => d.changes?.interest === 'the pond' && d.changes?.pull && typeof d.changes.pull === 'string',
+  )
+  if (!decision) return 'the action changes did not record the interest and the pull'
+  return null
+})
+
+// Check 199: no interest can show words he did not say or a like he did not give.
+check(199, 'no interest shows words he did not say or a guessed like', () => {
+  if (cleanInterestWords('placeholder') !== '') return 'a placeholder word was accepted as real words'
+  if (cleanInterestWords('<thing>') !== '') return 'a placeholder token was accepted as real words'
+  const book = emptyBook()
+  addRealLike(book, { at: '2026-12-03T10:00:00.000Z', thing: '   ' }, new Date('2026-12-03T10:00:00.000Z'))
+  if (book.interests.length || book.seeds.length) return 'empty words were counted as a real like'
+  for (let n = 0; n < 3; n++) {
+    addRealLike(
+      book,
+      { at: new Date(Date.parse('2026-12-03T10:00:00.000Z') + n * 60_000).toISOString(), thing: 'the little red boat' },
+      new Date('2026-12-03T10:00:00.000Z'),
+    )
+  }
+  if (book.interests[0]?.thing !== 'the little red boat') return 'the interest did not keep his exact words'
+  if (book.interests[0].likes.some((l) => l.words !== 'the little red boat')) return 'a like word was rewritten'
+  const bad = verifyLikedRecord(
+    { kind: 'thing', words: 'the moon' },
+    { action: 'look', message: 'You looked closely at the seed pot.', observations: [], placeName: 'the house', placeKey: 'house' },
+  )
+  if (bad) return `an invented thing was accepted as a real like: ${bad.thing}`
+  const good = verifyLikedRecord(
+    { kind: 'thing', words: 'the seed pot' },
+    { action: 'look', message: 'You looked closely at the seed pot.', observations: [], placeName: 'the house', placeKey: 'house' },
+  )
+  if (!good || good.thing !== 'the seed pot') return 'a real thing he named was refused'
+  const judgeBad = verifyJudgeLike('the moon', 'thing', { madeTitle: 'planted the bean', acts: [{ do: 'watered the seed pot' }] })
+  if (judgeBad) return 'the judge guessed a thing that was not in the block facts'
+  const judgeGood = verifyJudgeLike('the seed pot', 'thing', { madeTitle: 'planted the bean', acts: [{ do: 'watered the seed pot' }] })
+  if (!judgeGood || judgeGood.thing !== 'the seed pot') return 'a real thing in the block facts was refused'
   return null
 })

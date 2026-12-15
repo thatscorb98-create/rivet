@@ -6,6 +6,7 @@ import { realWords } from '../../shared/words'
 import { clean, type Judgement } from './judge-facts'
 import { isActLabel } from './act'
 import { tidyGallery, tidyJournal, tidyTitles } from './tidy'
+import { verifyJudgeLike } from '../../shared/interests'
 
 export type { CycleFacts, Judgement } from './judge-facts'
 export { judgePrompt } from './judge-prompt'
@@ -48,6 +49,7 @@ export function applyJudgement(
   j: Judgement,
   now: Date,
   art: Critique | null,
+  facts?: unknown,
 ): void {
   const at = now.toISOString()
 
@@ -125,9 +127,13 @@ export function applyJudgement(
     soul.art.painted = [...soul.art.painted, art.subject].filter(Boolean).slice(-20)
   }
 
-  // one plain memory line: what he did, and if he liked it
+  // one plain memory line: what he did, and if he liked it. When he named the
+  // real thing he liked, it goes on the shelf in his own words; an invented or
+  // unseen thing is refused here and never becomes an interest.
   const did = j.made || j.goal || 'a block'
-  logLine(soul, `${did}${j.next ? ` · next: ${j.next}` : ''}`, likedWord(j.liked), at)
+  const likedNow = likedWord(j.liked)
+  const named = likedNow === true ? verifyJudgeLike(j.likedThing, j.likedKind, facts) : null
+  logLine(soul, `${did}${j.next ? ` · next: ${j.next}` : ''}`, likedNow, at, named ?? undefined)
   soul.memory.ongoing = realWords(j.ongoing || j.next || soul.memory.ongoing)
 
   // no verdict this time means the last one he really gave still stands

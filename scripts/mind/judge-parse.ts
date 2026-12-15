@@ -24,5 +24,7 @@ export function parseJudgement(raw: string | null): Judgement | null {
   j.say = clean(j.say, 140)
   j.next = clean(j.next, 160)
   j.ongoing = clean(j.ongoing, 120)
+  j.likedThing = clean(j.likedThing, 60)
+  j.likedKind = clean(j.likedKind, 20)
   return j
 }

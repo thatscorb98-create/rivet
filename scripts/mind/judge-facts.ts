@@ -24,6 +24,10 @@ export type Judgement = {
   ongoing: string
   /** did he like it: yes, no, or empty when he did not say */
   liked?: string
+  /** the real thing he liked, in his own words, when he named one */
+  likedThing?: string
+  /** place, thing, sight or subject */
+  likedKind?: string
   /** one line of his drawing rulebook, changed */
   ruleEdit?: { key?: string; text?: string } | null
   /** take something up for days, or let it go */

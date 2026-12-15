@@ -15,6 +15,7 @@ import { requestRows } from '../shared/requests'
 import type { YardChange } from '../shared/changes'
 import { stripLineOf, topLineOf } from '../shared/words'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
+import { cleanInterestWords } from '../shared/interests'
 
 /** The parts of his file that the page reads and older files may not have. */
 type Soul = {
@@ -628,6 +629,30 @@ export async function startEnclosure(): Promise<void> {
       .join('')
   }
 
+  /** His current interests: a short plain list, newest first, his own words only. */
+  function interestsDom(s: Live) {
+    const block = document.getElementById('interestBlock')
+    const list = document.getElementById('interestList')
+    if (!block || !list) return
+    const rows = [...(s.interests ?? [])]
+      .filter((i) => i && typeof i.thing === 'string' && i.likeCount >= 3)
+      .map((i) => ({ ...i, thing: cleanInterestWords(i.thing, 120) }))
+      .filter((i) => i.thing)
+      .sort((a, b) => Date.parse(b.formedAt || b.lastLikeAt || '') - Date.parse(a.formedAt || a.lastLikeAt || ''))
+    const sig = rows.map((r) => r.thing).join('|')
+    if (list.dataset.sig === sig && block.dataset.sig === String(rows.length ? 1 : 0)) return
+    list.dataset.sig = sig
+    block.dataset.sig = String(rows.length ? 1 : 0)
+    if (!rows.length) {
+      block.hidden = true
+      list.innerHTML = ''
+      return
+    }
+    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    block.hidden = false
+    list.innerHTML = rows.map((r) => `<li class="mind interest"><span class="what">${esc(r.thing)}</span></li>`).join('')
+  }
+
   function thoughtsDom(s: Live) {
     const list = document.getElementById('thoughtList')
     if (!list) return
@@ -726,6 +751,7 @@ export async function startEnclosure(): Promise<void> {
     galleryOf(s)
     notesDom(s)
     chatDom(s)
+    interestsDom(s)
     thoughtsDom(s)
     requestsDom(s)
     yard.setHour(liveHour)

@@ -2,6 +2,7 @@ import type { CreatureState } from '../../shared/types'
 import { type Soul } from '../../shared/soul'
 import { yardPlaceOf, factsOf, type Cannot, type Offer, type WorldView } from './manifest'
 import { subjectHints } from '../../shared/painting'
+import { currentInterests } from '../../shared/interests'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, potLine } from '../../shared/mind'
 import { readWork, workOf } from './work'
 import { heldMoodOf } from '../../shared/mood'
@@ -216,6 +217,12 @@ export function observeOf(args: {
       const tried = new Set((state.tries ?? []).map((t) => t.action))
       const fresh = ['lap', 'follow', 'arrange', 'pots', 'sit', 'look', 'walk', 'paint'].filter((a) => !tried.has(a))
       return fresh.length ? `You have never tried: ${fresh.join(', ')}. One of those may be worth this block.` : ''
+    })(),
+
+    (() => {
+      const live = currentInterests(soul)
+      if (!live.length) return ''
+      return `Your current interests, in your own words: ${live.map((i) => `"${i.thing}"`).join(', ')}. They can pull a walk, a look, a wonder or a painting when it fits, not every act.`
     })(),
 
     `There are ${secs(blockLeft)} left of this five-minute block.`,
