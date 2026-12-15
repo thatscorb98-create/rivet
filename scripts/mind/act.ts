@@ -1106,7 +1106,7 @@ export function perform(args: ActArgs): ActionResult {
     }
     const id = `page-${now.getTime()}`
     put(state, { id, at, kind: 'page', title, text, href: `made/${slug}/index.html`, day: state.day })
-    state.activity = 'writing a page of my own'
+    state.activity = 'writing a new page'
     drift(state, { making: -0.12, quiet: -0.02 }, -0.01)
     return ok(
       `You wrote a page called "${title}" and put it up where the person can open it.`,
@@ -1164,6 +1164,30 @@ export function perform(args: ActArgs): ActionResult {
     )
   }
 
+  // ---- real work at the places: no words needed, a real change in the record --
+  if (name === 'weed' || name === 'rake' || name === 'stack' || name === 'porch' || name === 'lakeside' || name === 'line') {
+    const need: Record<string, string> = { weed: 'garden', rake: 'garden', stack: 'garden', porch: 'house', lakeside: 'pond', line: 'studio' }
+    if (place !== need[name]) return no(`That is not done where you stand.`)
+    const w = (state.world ?? {}) as unknown as Record<string, unknown>
+    const list = Array.isArray(w.work) ? (w.work as unknown[]) : []
+    const said: Record<string, { note: string; line: string }> = {
+      weed: { note: 'the garden bed is weeded, the soil clean around the rows', line: 'You weeded the garden bed. The dark soil is clean around the rows.' },
+      rake: { note: 'the garden bed is raked smooth', line: 'You raked the garden bed smooth around the rows.' },
+      stack: { note: 'one more piece of wood is stacked by the garden', line: 'You stacked wood by the garden, square and neat.' },
+      porch: { note: 'sat on the porch of the house and rested', line: 'You sat on the porch of the house and rested.' },
+      lakeside: { note: 'sat by the water and thought', line: 'You sat by the water, relaxed, and turned one thing over in your head.' },
+      line: { note: 'added one line to the picture on the canvas', line: 'You added one line to the picture on the canvas.' },
+    }
+    w.work = [...list, { at: now.toISOString(), act: name, place, note: said[name].note }].slice(-20)
+    if (name === 'stack') w.wood = Number(w.wood ?? 0) + 1
+    if (name === 'line') w.lines = Number(w.lines ?? 0) + 1
+    state.world = w as unknown as CreatureState['world']
+    state.activity = name === 'weed' ? 'weeding the garden bed' : name === 'rake' ? 'raking the garden bed' : name === 'stack' ? 'stacking wood by the garden' : name === 'porch' ? 'sitting on the porch' : name === 'lakeside' ? 'thinking by the water' : 'adding a line to the picture'
+    drift(state, { quiet: -0.06, rest: name === 'porch' || name === 'lakeside' ? -0.1 : -0.03 }, 0.004)
+    state.mood = clamp01(state.mood + 0.01)
+    return ok(said[name].line, { done: name }, [said[name].note])
+  }
+
   if (name === 'sit') {
     if (place !== 'seat' && place !== 'house' && place !== 'streetbench')
       return no('There is nothing to sit on where you are standing.')
@@ -1172,7 +1196,7 @@ export function perform(args: ActArgs): ActionResult {
         ? 'sitting on the seat, facing the water'
         : place === 'streetbench'
           ? 'sitting on the street bench, looking down the street'
-          : 'sitting on the step of the house'
+          : 'sitting on the porch'
     drift(state, { quiet: -0.12, rest: -0.08 }, 0.006)
     state.mood = clamp01(state.mood + 0.01)
     // every line says what really happened: he sat down here, and the light on

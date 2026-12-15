@@ -143,6 +143,12 @@ export type ActionName =
   | 'roost'
   /** stand and think, with nothing to show for it */
   | 'ponder'
+  | 'weed'
+  | 'rake'
+  | 'stack'
+  | 'porch'
+  | 'lakeside'
+  | 'line'
   /** wonder about one real thing */
   | 'wonder'
   /** stand where he is */
@@ -512,7 +518,7 @@ export function offersOf(view: WorldView): Offers {
     })
     can.push({
       name: 'page',
-      label: 'make a page of his own',
+      label: 'writing a new page',
       line: 'write a page of your own, "title" in 3 words and "words" of 40 to 90, in your own voice',
       secs: 60,
       needsParam: true,
@@ -563,6 +569,19 @@ export function offersOf(view: WorldView): Offers {
   if (at('seat') || at('house') || at('streetbench'))
     can.push({ name: 'sit', label: 'sit down', line: 'sit where you are and stay still for a while', secs: 50, needsParam: false })
   else cannot.push({ name: 'sit', why: 'there is nothing to sit on here' })
+
+  // ---- real work at the places, his own choice with no words needed -------
+  if (at('garden')) {
+    can.push({ name: 'weed', label: 'weeding the garden bed', line: 'pull the weeds out of the dark soil of the garden bed by hand', secs: 45, needsParam: false })
+    can.push({ name: 'rake', label: 'raking the garden bed', line: 'rake the garden bed smooth around the rows', secs: 45, needsParam: false })
+    can.push({ name: 'stack', label: 'stacking wood by the garden', line: 'carry wood and stack it neat by the garden', secs: 50, needsParam: false })
+  }
+  if (at('house'))
+    can.push({ name: 'porch', label: 'sitting on the porch', line: 'go sit on the porch of the house and rest for a while', secs: 60, needsParam: false })
+  if (at('pond') || at('reeds') || at('seat'))
+    can.push({ name: 'lakeside', label: 'thinking by the water', line: 'relax by the water and think over one real thing', secs: 60, needsParam: false })
+  if (at('studio') && f.painting)
+    can.push({ name: 'line', label: 'adding a line to the picture', line: 'add one more line to the picture on the canvas in the studio', secs: 40, needsParam: false })
 
   // ---- the yard itself, which is not a workstation --------------------
 

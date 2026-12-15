@@ -84,6 +84,12 @@ export type WorldRecord = {
   pots: WorldPot[]
   /** when this record was last written from what really happened */
   at: string
+  /** real work done at the places, newest last: weed, rake, stack, porch, lakeside, line */
+  work?: { at: string; act: string; place: string; note: string }[]
+  /** how many pieces of wood lie stacked by the garden */
+  wood?: number
+  /** how many lines he has added to a picture on the studio canvas */
+  lines?: number
 }
 
 const host = (state: CreatureState): { beds?: BedState[]; bedPicks?: number } => state as unknown as { beds?: BedState[] }
@@ -268,6 +274,9 @@ export function syncWorld(state: CreatureState, now: Date, last = ''): WorldReco
     garden: beds,
     pots,
     at: now.toISOString(),
+    work: (old as unknown as WorldRecord | undefined)?.work ?? [],
+    wood: (old as unknown as WorldRecord | undefined)?.wood ?? 0,
+    lines: (old as unknown as WorldRecord | undefined)?.lines ?? 0,
   }
   state.world = record as unknown as CreatureState['world']
   return record
