@@ -661,7 +661,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const needWalk = workPool.filter(
       (o) =>
         o.name === 'walk' &&
-        /ripe|dry|bare|thirsty|waiting for a seed|stone|statue/.test(String(o.line ?? '')),
+        /ripe|dry|bare|thirsty|waiting for a seed|statue/.test(String(o.line ?? '')),
     )
     // The smallest real acts that change the world. A walk is never the filler:
     // when the narrowed pool comes back empty he paints, works the stone, or
@@ -826,7 +826,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       chosenNow = localChosen((goalOffer ?? goalWalk) as Offer, state)
       event(state, 'decide', `${chosenNow.action}: the block is for "${goalText}", so this comes first`)
       args.log(`the first act is the block's goal: ${chosenNow.action}`)
-    } else if (needWalk.length && !worldFirst.length) {
+    } else if (needWalk.length && !worldFirst.length && lastAct?.action !== 'walk') {
       // A real need in the world is not left to a model call. When the ripe pot
       // or the bare row is across the yard, the yard takes that road with its own
       // words, so the loop of seed, water and pick really closes.
