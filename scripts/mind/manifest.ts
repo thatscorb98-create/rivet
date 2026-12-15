@@ -1146,13 +1146,24 @@ export function offersOf(view: WorldView): Offers {
   for (const j of mine) {
     // a thing that is not there is not offered: paint after paint, water on a
     // wet row, sculpt on a finished statue
-    if (['paint', 'water', 'sculpt'].includes(j.name) && cannot.some((c) => c.name === j.name)) continue
+    if (['paint', 'water', 'sculpt', 'pick', 'plant', 'stack', 'weed', 'rake'].includes(j.name) && cannot.some((c) => c.name === j.name)) continue
+    // nothing to pick or stack: not offered
+    if (j.name === 'pick') {
+      const potNow = builtOf(state).find((w) => w.build === 'pot' && w.pot && !w.pot.dead)?.pot
+      const potRipe = Boolean(potNow && potNow.growth >= 0.9)
+      const rowRipe = typeof bedRipe === 'function' && typeof bedsOf === 'function' && bedsOf(state).some((b) => bedRipe(b))
+      if (!potRipe && !rowRipe) continue
+    }
+    if (j.name === 'stack' && Number((((state.world ?? {}) as unknown as Record<string, unknown>).wood ?? 0)) < 1) continue
     if (j.name === 'paint' && (lastThing('paint') || (f.lastPaintAt && within(20, f.lastPaintAt)))) continue
     if (j.name === 'examine' && at('studio') && !f.painting) continue
     if (j.name === 'readback' && !((state.journal ?? []).length >= 3)) continue
     if (j.name === 'line' && !f.painting) continue
     if (!can.some((o) => o.name === j.name && !o.needsParam)) {
-      can.push({ name: j.name, label: j.label, line: j.line, secs: j.secs, needsParam: false } as Offer)
+      // acts that need words: the model may pick them and give the words; the
+      // yard's own no-word pool never does
+      const wordJob = ['paint', 'write', 'page', 'plant', 'sculpt'].includes(j.name)
+      can.push({ name: j.name, label: j.label, line: j.line, secs: j.secs, needsParam: wordJob } as Offer)
     }
   }
 

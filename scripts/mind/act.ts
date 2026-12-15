@@ -586,7 +586,9 @@ export function perform(args: ActArgs): ActionResult {
   // an old note back, crossing a line out, a new insert, pruning, carrying the pot
   // into the sun, a word from the fence, picking something up, scraping the
   // stone, reading the board, taking a line down, the sun, the sky, the roost
-  if (MORE[name]) {
+  // the three new tidies (studio brushes, house porch, journal paper) are below,
+  // each on its own; the crayons tidy stays where it was, at the easel only
+  if (MORE[name] && !(name === 'tidy' && (place === 'studio' || place === 'house' || place === 'journal'))) {
     const out = runMore(name, { state, place, params: params as Record<string, string>, now })
     if (!out.ok) {
       state.activity = 'finding that it cannot be done just now'
