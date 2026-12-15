@@ -24,41 +24,6 @@
         "liked": null
       },
       {
-        "at": "2026-12-15T01:01:55.636Z",
-        "did": "looked at sky, walked to desk, looked at sky again, walked to board, walked to easel, looked at last picture, walked to house, walked to desk · next: walk to the big tree, plant the bean, return to ea",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "readback: You read back an older note of yours: \"The garden bed is still on my mind.\"",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "walk: You walked to the notice board. A notice board where you pin a line for the person.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "walk: You walked to the easel. An easel with a canvas on it, a tray of crayons under it.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "examine: You stood back from \"bench at dusk\". You painted bench: a seat, a back, four legs, one thing left on it. The older painter said: works \"The light sits in the corner, not the middle.\", weak \"H",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "walk: You walked to the house. The door of your house, and the step in front of it.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "walk: You walked to the writing desk. A writing desk with paper, a pencil and a small lamp.",
-        "liked": null
-      },
-      {
         "at": "",
         "did": "ponder: You stood still at the writing desk and turned the writing desk over. Nothing came of it, and that was the point.",
         "liked": null
@@ -202,6 +167,41 @@
         "at": "2026-12-15T01:03:20.064Z",
         "did": "walked to the notice board and read the pinned line · next: go to the big tree and plant the bean",
         "liked": null
+      },
+      {
+        "at": "",
+        "did": "paint: You painted pond. It is water over the bottom of the picture, a bank behind it, reeds at one edge. 14 shapes in 4 colours, on the canvas.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "walk: You walked to the house. The door of your house, and the step in front of it.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "walk: You walked to the writing desk. A writing desk with paper, a pencil and a small lamp.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "sky: You looked up. It is a black sky with the moon in it.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "walk: You walked to the notice board. A notice board where you pin a line for the person.",
+        "liked": null
+      },
+      {
+        "at": "2026-12-15T01:09:33.365Z",
+        "did": "changed one drawing rule: pondStart",
+        "liked": null
+      },
+      {
+        "at": "2026-12-15T01:09:33.365Z",
+        "did": "painted a pond picture with black outlines, four colours, ovals, and a bench shape, then walked to house, desk, sky, and notice board without planting the bean · next: walk to the big tree and plant t",
+        "liked": false
       }
     ],
     "likes": [
@@ -322,7 +322,7 @@
       },
       {
         "key": "pondStart",
-        "text": "keep water edge to edge across the bottom, do not switch to a small oval"
+        "text": "keep water edge to edge across the bottom, do not switch to a small oval, paint it first in three flat colours with no outlines before any other mark"
       },
       {
         "key": "plantBean",
@@ -334,15 +334,6 @@
       }
     ],
     "notes": [
-      {
-        "at": "2026-12-14T21:19:58.864Z",
-        "id": "painting-1797283199838",
-        "subject": "pond",
-        "works": "The light stays in the corner and the bottom reads as a wide water band.",
-        "weak": "Black outlines and more than three colours break the rules you set.",
-        "next": "Paint the next one with exactly three flat colours and no outlines whatsoever.",
-        "verdict": "mixed"
-      },
       {
         "at": "2026-12-14T22:02:25.169Z",
         "id": "painting-1797285748727",
@@ -387,6 +378,15 @@
         "weak": "He used black outlines everywhere and made the water an oval instead of a bottom band.",
         "next": "Start with a flat water band across the whole bottom, then add the bench with no outlines.",
         "verdict": "mixed"
+      },
+      {
+        "at": "2026-12-15T01:09:33.365Z",
+        "id": "painting-1797296975065",
+        "subject": "pond",
+        "works": "The wide water band across the bottom gives the picture a steady base.",
+        "weak": "Black outlines, too many colours, ovals, and a bench shape break every flat-colour rule he set.",
+        "next": "Paint the bottom band one flat colour edge to edge, then use only three flat colours with no outlines and no ovals.",
+        "verdict": "mixed"
       }
     ],
     "noticed": [
@@ -400,7 +400,6 @@
       "the clay pot"
     ],
     "painted": [
-      "pond",
       "bench",
       "bench",
       "bench",
@@ -419,17 +418,18 @@
       "path",
       "fence",
       "tree",
-      "bench"
+      "bench",
+      "pond"
     ]
   },
   "runs": {
-    "cycles": 8736,
+    "cycles": 8741,
     "failures": 8,
-    "tokensIn": 7889350,
-    "tokensOut": 1510563,
-    "lastCycleAt": "2026-12-15T01:03:20.064Z",
+    "tokensIn": 7895694,
+    "tokensOut": 1512878,
+    "lastCycleAt": "2026-12-15T01:09:33.365Z",
     "lastError": null,
-    "lastModel": "poolside/laguna-xs-2.1",
-    "lastVerdict": "mixed"
+    "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "lastVerdict": "failed"
   }
 }
