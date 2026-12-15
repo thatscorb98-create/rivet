@@ -1,4 +1,5 @@
 import { SPOTS, YARD, type Spot } from '../shared/zoo'
+import { ROOMS, roomOfPlace, roomStandFor, roomWallBlocked } from '../shared/rooms'
 
 /**
  * The way he walks: a route round the house, not through it.
@@ -11,11 +12,8 @@ import { SPOTS, YARD, type Spot } from '../shared/zoo'
  * Nothing here knows about the camera or the page: it gives points in the yard.
  */
 
-/** Where the walls are. One open map, with the house at its real place on the street. */
-export const HOUSE = { x0: 19.2, x1: 23.9, z0: -10.9, z1: -6.3 }
-
-/** His body and the wall, together. The route keeps this far off the walls. */
-const PAD = 0.55
+/** Where the house walls are, in the yard's own coordinates. */
+export const HOUSE = { x0: ROOMS.house.x0, x1: ROOMS.house.x1, z0: ROOMS.house.z0, z1: ROOMS.house.z1 }
 
 const CELL = 0.5
 
@@ -33,8 +31,10 @@ const LIMIT = {
 const NX = Math.floor((LIMIT.x1 - LIMIT.x0) / CELL) + 1
 const NZ = Math.floor((LIMIT.z1 - LIMIT.z0) / CELL) + 1
 
-/** The things in the yard he must walk round, not through. */
-const PROPS = SPOTS.filter((s) => s.key !== 'middle' && s.key !== 'house').map((s) => ({
+/** The things in the yard he must walk round, not through. The rooms have real
+ *  walls, so the three room places are kept out of this list: a wall blocks
+ *  them and the doorway lets him in. */
+const PROPS = SPOTS.filter((s) => s.key !== 'middle' && !roomOfPlace(s.key)).map((s) => ({
   key: s.key,
   x: s.x,
   z: s.z,
@@ -51,7 +51,8 @@ let headingFor = ''
 
 /** true when his middle can stand there */
 const freeAt = (x: number, z: number): boolean => {
-  if (x > HOUSE.x0 - PAD && x < HOUSE.x1 + PAD && z > HOUSE.z0 - PAD && z < HOUSE.z1 + PAD) return false
+  // the real walls, with only the open doorway cut through them
+  if (roomWallBlocked(x, z)) return false
   for (const p of PROPS) {
     if (p.key === headingFor) continue
     if (Math.hypot(x - p.x, z - p.z) < PROP_PAD) return false
@@ -59,11 +60,15 @@ const freeAt = (x: number, z: number): boolean => {
   return true
 }
 
-/** the point he stands at to work at a spot: a step back, along its face */
+/** true when a point is free of walls and props, for a check of a real route */
+export const walkableAt = (x: number, z: number): boolean => freeAt(x, z)
+
+/** the point he stands at to work at a spot: inside its room, or a step back */
 export function standAt(spot: Spot): { x: number; z: number } {
-  // The studio and the journaling place stand on the street row: he works at
-  // their front, on the paving just outside the door, where the page can see him.
-  if (spot.key === 'studio' || spot.key === 'journal') return { x: 16.0, z: spot.z + 0.6 }
+  // the studio and the journaling place are open rooms: he works inside, at
+  // the easel and at the desk. The house stands him in its front room.
+  const inside = roomStandFor(spot.key)
+  if (inside) return { x: inside.x, z: inside.z }
   return { x: spot.x - Math.sin(spot.face) * STAND_OFF, z: spot.z - Math.cos(spot.face) * STAND_OFF }
 }
 

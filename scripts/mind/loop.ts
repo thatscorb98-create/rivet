@@ -1646,22 +1646,56 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // a true trace for a 20-minute window: the decisions list caps at 80.
     // A painting line carries the subject, its source shelf and whether it was
     // imagined, so the subject decision is checkable in the trace too.
-    const tr = state as unknown as {
-      trace?: { at: string; action: string; place: string; subject?: string; source?: string; imagined?: boolean; refused?: boolean; why?: string }[]
+    type TraceExtra = {
+      subject?: string
+      source?: string
+      imagined?: boolean
+      room?: string
+      station?: string
+      entered?: boolean
+      via?: string
+      indoors?: boolean
+      chair?: string
+      bench?: string
+      thought?: string
+      sitting?: boolean
+      pondered?: string
+      refused?: boolean
+      why?: string
     }
-    const paintInfo: { subject?: string; source?: string; imagined?: boolean } = {}
-    if (typeof result.changes?.subject === 'string') paintInfo.subject = result.changes.subject
-    if (typeof result.changes?.source === 'string') paintInfo.source = result.changes.source
-    if (typeof result.changes?.imagined === 'boolean') paintInfo.imagined = result.changes.imagined
+    const tr = state as unknown as { trace?: ({ at: string; action: string; place: string } & TraceExtra)[] }
+    const extra: TraceExtra = {}
+    for (const key of [
+      'subject',
+      'source',
+      'room',
+      'station',
+      'via',
+      'chair',
+      'bench',
+      'thought',
+      'pondered',
+    ] as const) {
+      if (typeof result.changes?.[key] === 'string') (extra as Record<string, unknown>)[key] = result.changes[key]
+    }
+    for (const key of ['imagined', 'entered', 'indoors', 'sitting'] as const) {
+      if (typeof result.changes?.[key] === 'boolean') (extra as Record<string, unknown>)[key] = result.changes[key]
+    }
     tr.trace = [
       ...(tr.trace ?? []),
-      { at: record.at, action: record.action, place: String(doneAt || state.place || ''), ...paintInfo },
+      { at: record.at, action: record.action, place: String(doneAt || state.place || ''), ...extra },
     ].slice(-400)
 
     // what the strip says: his own words for the act, never the name of the act
     // offered to him ("look at his last picture" is not a thing he is doing)
     const doing = (chosen.doing || offer.label).replace(/\s+/g, ' ').slice(0, 120)
     state.activity = isActLabel(doing) ? ownWordsOf(result.message).slice(0, 120) : doing
+    if ((chosen.action === 'sit' || chosen.action === 'ponder' || chosen.action === 'obey') && state.sitting) {
+      state.activity = `sitting on ${state.sitting.chair}, pondering`
+    } else if (result.success && typeof result.changes?.room === 'string') {
+      // a walk into a room or work inside it: the strip keeps the real thing done
+      state.activity = ownWordsOf(result.message).slice(0, 120)
+    }
     state.activityAt = result.timestamp
     event(state, 'act', `${chosen.doing || offer.label} (${secs} s)`)
     event(state, result.success ? 'result' : 'error', result.message)

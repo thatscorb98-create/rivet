@@ -60,9 +60,9 @@ const PLACE_LINES: Record<string, string> = {
   path: 'flat flags worn from the door to the seat',
   stones: 'three grey stones, one split by the cold',
   sandbox: 'a wooden frame full of sand, past the old edge of the yard',
-  studio: 'a small studio front on the street, a canvas up inside it',
-  journal: 'a small front on the street with a writing desk and paper inside it',
-  streetbench: 'a plain wooden bench on the street, between the two fronts',
+  studio: 'an open room on the street with an easel and canvas inside it and an open door',
+  journal: 'an open room on the street with a desk, a stool, a notebook and an open door',
+  streetbench: 'a plain wooden bench on the paving, between the two fronts',
   greenhouse: 'a glass greenhouse with a seed tray, a door and green shoots inside',
   workbench: 'a sturdy workbench with a vice, a saw and a board of tools',
   footbridge: 'a plank footbridge over a small stream, with rails on both sides',
@@ -1317,7 +1317,7 @@ export function bodyFor(name: ActionName, place: YardPlaceKey): { anim: string; 
   if (name === 'walk') return { anim: 'walk', tool: '', look: yardPlaceOf(place).name }
   if (name === 'paint') return { anim: 'paint', tool: 'a crayon', look: 'the canvas' }
   if (name === 'examine') return { anim: 'look', tool: '', look: 'the picture' }
-  if (name === 'write' || name === 'page') return { anim: 'write', tool: 'a pencil', look: 'the paper' }
+  if (name === 'write' || name === 'page') return { anim: 'sit', tool: 'a pencil', look: 'the paper on the desk' }
   if (name === 'pin') return { anim: 'reach', tool: 'a pin', look: 'the board' }
   if (name === 'sit') return { anim: 'sit', tool: '', look: 'the water' }
   if (name === 'look') return { anim: 'look', tool: '', look: 'the thing in front of you' }

@@ -459,8 +459,12 @@ export type CreatureState = {
   place: string
   /** the same place as world coordinates, so the page puts him exactly there */
   spot: Spot
-  /** true when that place is inside the house */
+  /** true when that place is inside a room he can walk into */
   indoors: boolean
+  /** the open room he is in, from `shared/rooms.ts`: the easel, the desk or the kitchen */
+  room?: string | null
+  /** where he is sitting now, and the bench or chair he is sitting on */
+  sitting?: { chair: string; place: string; at: string; pondering?: boolean } | null
   /** the house: which of the six repairs are done */
   house: { repairs: Repair[] }
   /** the last few things he finished, newest last */

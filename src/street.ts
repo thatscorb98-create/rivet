@@ -160,90 +160,63 @@ type ShellOpts = {
 }
 
 /**
- * The shell of a street building: floor, three walls and a front with a real
- * door, two windows, a step, a sign board over the door and a pitched roof.
+ * An open room on the street: a floor, low walls with the same stone colours,
+ * tall corner posts, a real open doorway and a sign over it. There is no roof,
+ * so the person can see him inside at the easel and at the desk from his phone.
  * The front faces -x, out onto the street. Local origin is the middle of the floor.
  */
 function makeShell(o: ShellOpts): THREE.Group {
   const g = new THREE.Group()
-  const { W, D, H, doorZ, doorW, doorColor, winZ, sign } = o
+  const { W, D, doorZ, doorW, doorColor, sign } = o
+  // the windows and the old height are kept in the options for the callers; an
+  // open room is read from above and has low walls instead of window openings
+  void o.winZ
+  void o.H
   const hw = W / 2
   const hd = D / 2
   const wallMat = MAT.wall
   const frontX = -hd
+  const LOW = 0.78
 
-  // floor
-  const floor = box(D + 0.36, 0.14, W + 0.36, o.floorMat ?? MAT.wallDark)
-  floor.position.set(0, 0.07, 0)
+  // floor: a thin dark slab, top at 0.08, the same height the walk grid uses
+  const floor = box(D + 0.36, 0.08, W + 0.36, o.floorMat ?? MAT.wallDark)
+  floor.position.set(0, 0.04, 0)
   g.add(shadowy(floor))
 
-  // back and side walls
-  const back = box(0.18, H, W, wallMat)
-  back.position.set(hd - 0.09, H / 2, 0)
+  // back and side walls, low enough to see over into the room
+  const back = box(0.18, LOW, W, wallMat)
+  back.position.set(hd - 0.09, LOW / 2, 0)
   g.add(shadowy(back))
   for (const z of [-hw + 0.09, hw - 0.09]) {
-    const side = box(D, H, 0.18, wallMat)
-    side.position.set(0, H / 2, z)
+    const side = box(D, LOW, 0.18, wallMat)
+    side.position.set(0, LOW / 2, z)
     g.add(shadowy(side))
   }
 
-  // the front: solid pieces, sill walls and lintels around two windows and the door
-  const seg = (z0: number, z1: number, y0: number, y1: number) => {
-    const w = z1 - z0
-    const h = y1 - y0
-    if (w <= 0.01 || h <= 0.01) return
-    const b = box(0.18, h, w, wallMat)
-    b.position.set(frontX, y0 + h / 2, (z0 + z1) / 2)
-    g.add(shadowy(b))
-  }
-  const sill = 1.05
-  const head = 2.2
-  const wins: [number, number][] = [
-    [winZ[0] - 0.55, winZ[0] + 0.55],
-    [winZ[1] - 0.55, winZ[1] + 0.55],
-  ]
+  // the front: a low knee wall each side of the doorway, left open to walk in
   const door: [number, number] = [doorZ - doorW / 2, doorZ + doorW / 2]
-  // three solid pieces: full height at both ends and between the openings
-  const openings: [number, number, boolean][] = [
-    [wins[0][0], wins[0][1], false],
-    [door[0], door[1], true],
-    [wins[1][0], wins[1][1], false],
-  ]
-  openings.sort((p, q) => p[0] - q[0])
-  let cursor = -hw
-  for (const opening of openings) {
-    const a = opening[0]
-    const b = opening[1]
-    const isDoor = opening[2]
-    if (a > cursor) seg(cursor, a, 0, H)
-    if (!isDoor) {
-      seg(a, b, 0, sill)
-      seg(a, b, head, H)
-      // the glass and its mullions
-      const glass = box(0.05, head - sill - 0.1, b - a - 0.12, MAT.glass)
-      glass.position.set(frontX - 0.02, (sill + head) / 2, (a + b) / 2)
-      g.add(glass)
-      const mullV = box(0.08, head - sill, 0.07, MAT.beam)
-      mullV.position.set(frontX - 0.03, (sill + head) / 2, (a + b) / 2)
-      g.add(shadowy(mullV))
-      const mullH = box(0.08, 0.07, b - a, MAT.beam)
-      mullH.position.set(frontX - 0.03, (sill + head) / 2, (a + b) / 2)
-      g.add(shadowy(mullH))
-      const sillBoard = box(0.28, 0.07, b - a + 0.16, MAT.beam)
-      sillBoard.position.set(frontX - 0.05, sill, (a + b) / 2)
-      g.add(shadowy(sillBoard))
-    } else {
-      seg(a, b, 2.08, H)
-    }
-    cursor = b
+  const curbH = 0.4
+  for (const [z0, z1] of [
+    [-hw, door[0]],
+    [door[1], hw],
+  ] as [number, number][]) {
+    if (z1 - z0 <= 0.02) continue
+    const curb = box(0.18, curbH, z1 - z0, wallMat)
+    curb.position.set(frontX, curbH / 2, (z0 + z1) / 2)
+    g.add(shadowy(curb))
   }
-  if (cursor < hw) seg(cursor, hw, 0, H)
 
-  // the door itself: a slab, a frame, a knob and a small fanlight above it
+  // tall corner posts keep the shape of the room without blocking the view
+  for (const x of [frontX, hd - 0.09]) {
+    for (const z of [-hw + 0.09, hw - 0.09]) {
+      const post = box(0.14, 1.55, 0.14, MAT.beam)
+      post.position.set(x, 0.775, z)
+      g.add(shadowy(post))
+    }
+  }
+
+  // the door frame: two posts and a lintel, with the opening clear
   const doorH = 2.02
-  const slab = box(0.1, doorH, doorW - 0.14, std(doorColor, 0.88))
-  slab.position.set(frontX - 0.05, doorH / 2 + 0.06, doorZ)
-  g.add(shadowy(slab))
   for (const z of [door[0] - 0.02, door[1] + 0.02]) {
     const post = box(0.2, doorH + 0.16, 0.12, MAT.beam)
     post.position.set(frontX - 0.04, (doorH + 0.16) / 2 + 0.04, z)
@@ -252,10 +225,19 @@ function makeShell(o: ShellOpts): THREE.Group {
   const lintel = box(0.22, 0.16, doorW + 0.32, MAT.beam)
   lintel.position.set(frontX - 0.04, doorH + 0.14, doorZ)
   g.add(shadowy(lintel))
+
+  // the door leaf, swung open along the front wall so the doorway is walkable
+  const hinge = new THREE.Group()
+  hinge.position.set(frontX - 0.12, 0.06, door[1])
+  const leaf = box(0.08, doorH - 0.08, doorW - 0.14, std(doorColor, 0.88))
+  leaf.position.set(0, (doorH - 0.08) / 2, -(doorW - 0.14) / 2)
+  hinge.add(shadowy(leaf))
   const knob = cyl(0.05, 0.05, 0.08, MAT.kerb, 8)
   knob.rotation.z = Math.PI / 2
-  knob.position.set(frontX - 0.13, 1.0, doorZ + doorW / 2 - 0.24)
-  g.add(shadowy(knob))
+  knob.position.set(-0.08, 1.0, -(doorW - 0.22))
+  hinge.add(shadowy(knob))
+  hinge.rotation.y = 1.55
+  g.add(hinge)
 
   // the step out in front of the door
   const step = box(0.95, 0.14, doorW + 0.5, MAT.kerb)
@@ -267,55 +249,24 @@ function makeShell(o: ShellOpts): THREE.Group {
 
   // the sign over the door, on two short bracket arms
   const board = signBoard(sign)
-  board.position.set(frontX - 0.42, H - 0.32, doorZ)
+  board.position.set(frontX - 0.42, 2.34, doorZ)
   board.rotation.y = -Math.PI / 2
   g.add(board)
   for (const z of [doorZ - 0.6, doorZ + 0.6]) {
     const arm = box(0.46, 0.07, 0.07, MAT.beam)
-    arm.position.set(frontX - 0.21, H - 0.06, z)
+    arm.position.set(frontX - 0.21, 2.6, z)
     g.add(shadowy(arm))
   }
-
-  // the pitched roof: two slabs, gable ends, ridge cap and eaves
-  const rise = 1.3
-  const over = 0.55
-  const run = hd + over
-  const slabLen = Math.hypot(run, rise)
-  const ang = Math.atan2(rise, run)
-  for (const side of [-1, 1]) {
-    const slabR = box(slabLen, 0.14, W + 0.9, MAT.roof)
-    slabR.position.set((side * run) / 2, H + rise / 2 - 0.02, 0)
-    slabR.rotation.z = -side * ang
-    g.add(shadowy(slabR))
-    const edge = box(0.12, 0.12, W + 0.96, MAT.roofEdge)
-    edge.position.set(side * (run - 0.04), H - 0.06, 0)
-    g.add(shadowy(edge))
-  }
-  const ridge = box(0.34, 0.12, W + 0.96, MAT.roofEdge)
-  ridge.position.set(0, H + rise + 0.02, 0)
-  g.add(shadowy(ridge))
-  // the gable ends: a triangle of wall at each end of the loft
-  const tri = new THREE.Shape()
-  tri.moveTo(-hd, 0)
-  tri.lineTo(hd, 0)
-  tri.lineTo(0, rise)
-  tri.closePath()
-  for (const z of [-hw + 0.09, hw - 0.09]) {
-    const geom = new THREE.ExtrudeGeometry(tri, { depth: 0.16, bevelEnabled: false })
-    const gable = new THREE.Mesh(geom, wallMat)
-    gable.rotation.y = Math.PI / 2
-    gable.position.set(0, H, z - 0.08)
-    gable.castShadow = true
-    gable.receiveShadow = true
-    g.add(gable)
-  }
-  if (sign === 'home') {
-    const chimney = box(0.5, 1.3, 0.5, std(0x6b6259, 0.95))
-    chimney.position.set(hd - 0.55, H + rise + 0.15, -hw + 1.1)
-    g.add(shadowy(chimney))
-    const cap = box(0.62, 0.12, 0.62, MAT.roofEdge)
-    cap.position.set(hd - 0.55, H + rise + 0.84, -hw + 1.1)
-    g.add(shadowy(cap))
+  // a thin cross beam over the doorway holds the sign
+  const beam = box(0.16, 0.14, W - 0.3, MAT.beam)
+  beam.position.set(frontX - 0.04, 2.54, 0)
+  g.add(shadowy(beam))
+  for (const x of [0, hd - 0.09]) {
+    for (const z of [-hw + 0.09, hw - 0.09]) {
+      const tall = box(0.12, 2.6, 0.12, MAT.beam)
+      tall.position.set(x === 0 ? frontX - 0.04 : x, 1.3, z)
+      g.add(shadowy(tall))
+    }
   }
   return g
 }
@@ -461,8 +412,9 @@ export function makeStudio(): Front {
   const shelf = box(0.3, 0.06, 1.7, WOOD())
   shelf.position.set(ex - 0.06, 1.08, 0)
   g.add(shadowy(shelf))
+  // the stool stands out of the walk from the door to the easel
   const stool = cyl(0.26, 0.29, 0.5, WOOD2(), 10)
-  stool.position.set(ex - 1.0, 0.25, 0.9)
+  stool.position.set(ex - 1.25, 0.25, 1.55)
   g.add(shadowy(stool))
   const tray = box(0.55, 0.07, 0.36, WOOD())
   tray.position.set(hd - 0.6, 0.82, -1.7)

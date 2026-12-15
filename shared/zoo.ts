@@ -99,7 +99,7 @@ export type Spot = {
 export const SPOTS: Spot[] = [
   { key: 'board', label: 'the notice board', x: 4.6, z: -2.2, face: 2.9 },
   { key: 'seat', label: 'the seat by the water', x: -1.2, z: 6.2, face: 0.1 },
-  { key: 'house', label: 'the house', x: 18.8, z: -8.6, face: 1.5708 },
+  { key: 'house', label: 'the house', x: 21.3, z: -9.65, face: -1.9 },
   { key: 'middle', label: 'the middle of the yard', x: 0.4, z: 2.6, face: 0.5 },
   { key: 'pond', label: 'the pond', x: 3.4, z: 5.6, face: 0 },
   { key: 'reeds', label: 'the reeds at the pond', x: 5.4, z: 6.2, face: 0.08 },
@@ -110,15 +110,14 @@ export const SPOTS: Spot[] = [
   { key: 'path', label: 'the flat stone path', x: 0, z: 1.2, face: 0.1 },
   { key: 'stones', label: 'the loose stones', x: 5.6, z: -1.4, face: 2.2 },
   { key: 'sandbox', label: 'the sandbox', x: 13.6, z: 9.4, face: -2.2 },
-  // the street: three fronts on open ground to the right of the park. He works
-  // at the studio front, on the paving by its door.
-  { key: 'studio', label: 'the art studio', x: 21.4, z: 0, face: -1.5708 },
-  // the journaling place: the next front along the street. He works at its
-  // front, on the paving by its door.
-  { key: 'journal', label: 'the journaling place', x: 21.4, z: 7.4, face: -1.5708 },
-  // the street bench: on the paving between the two fronts. He stands on the
-  // street side of it, and it looks down the street.
-  { key: 'streetbench', label: 'the street bench', x: 21.4, z: 3.7, face: 1.5708 },
+  // the street: three open rooms on the right of the park. He stands inside
+  // the studio at the easel, and inside the journaling place at the desk.
+  { key: 'studio', label: 'the art studio', x: 21.45, z: 0, face: 1.5708 },
+  // the journaling place: the next open room along the street, inside at the
+  // desk.
+  { key: 'journal', label: 'the journaling place', x: 21.72, z: 7.2, face: 1.5708 },
+  // the street bench: on the paving between the two fronts, facing the park.
+  { key: 'streetbench', label: 'the street bench', x: 16.45, z: 3.7, face: 1.5708 },
   // the six places added to the park: each has its own ground, its own view on
   // a phone and its own real jobs in `scripts/mind/manifest.ts`.
   { key: 'greenhouse', label: 'the greenhouse', x: -13.0, z: -5.2, face: 2.9 },

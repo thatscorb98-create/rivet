@@ -39,7 +39,7 @@ import { beginStatue, statueOf, STATUE_STAGES } from '../shared/statue'
 import { finishRun } from './deadline'
 import { spawnSync } from 'node:child_process'
 import { likeWeight, nextSmallGoal } from './mind/likes'
-import { spotOf } from '../shared/zoo'
+import { SPOT_KEYS, spotOf } from '../shared/zoo'
 import * as yardKit from '../shared/zoo'
 import { YARD_SCALE } from '../shared/zoo'
 import type { DecisionRecord } from '../shared/types'
@@ -50,6 +50,9 @@ import { TIDY_ACTS, TIDY_ITEMS, readTidy, tidyClean } from '../shared/tidy'
 import { chooseSubject, readPaintSource, subjectInWorld } from '../shared/painting'
 import { nextOrder } from '../shared/subjects'
 import { critique, toPng } from './mind/art'
+import { route, standAt, walkableAt } from '../src/paths'
+import { ROOMS, benchFor, roomOfPlace, roomWallBlocked } from '../shared/rooms'
+import { bodyFor } from './mind/manifest'
 
 /**
  * Check 134: a block that opens after a still day still has a real act in it.
@@ -1731,4 +1734,197 @@ await checkAsync(185, 'the judge still runs on an imagined painting and counts w
     if (oldKey === undefined) delete process.env.NVIDIA_API_KEY
     else process.env.NVIDIA_API_KEY = oldKey
   }
+})
+
+// Check 186: the sheet starts closed, and the closed bar holds only the grab
+// handle and the four tab names in one row.
+check(186, 'the sheet starts closed and the bar holds only the four tabs', () => {
+  const html = readFileSync('index.html', 'utf8')
+  const css = readFileSync('src/zoo.css', 'utf8')
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  if (!/<section class="panel" id="bottomSheet">/.test(html)) return 'the bottom sheet does not start closed in the page markup'
+  if (/class="sheet open" id="moreSheet"/.test(html)) return 'the what he made sheet still starts open'
+  const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
+  const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
+  const want = ['chat', 'his mind', 'what he asks for', 'what he made']
+  if (tabs.join('|') !== want.join('|')) return `the bar tabs read ${tabs.join(', ')}`
+  const grab = html.match(/<button id="sheetGrab"[\s\S]*?<\/button>/)?.[0] ?? ''
+  if ((grab.match(/<span/g) ?? []).length !== 1 || /[A-Za-z]/.test(grab.replace(/<[^>]+>/g, ''))) return 'the grab handle holds words besides its handle'
+  if (!/\.panel:not\(\.open\) \.sheetBody\s*\{\s*display:\s*none;/.test(css)) return 'the closed sheet does not hide its body'
+  if (!/\.panel:not\(\.open\)[^{]*\{|height: var\(--sheet-bar\)/.test(css)) return 'the closed sheet has no small bar height'
+  if (!/--sheet-bar:\s*calc\(86px/.test(css)) return 'the bar height is not the small bar'
+  if (!/localStorage\.getItem\(SHEET_KEY\)/.test(js) || !/localStorage\.setItem\(SHEET_KEY/.test(js)) return 'the sheet open state is not remembered'
+  if (/const SHEET_CLOSED/.test(js)) return 'the old resting sheet constant is still in use'
+  return null
+})
+
+// Check 187: the map fills the phone screen when the sheet is closed, the sheet
+// opens over it at half screen and can be dragged higher or back to the bar,
+// and the camera buttons stay clear above the sheet.
+check(187, 'the map fills the screen when closed, and the sheet and buttons sit above it', () => {
+  const css = readFileSync('src/zoo.css', 'utf8')
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  if (!/#enclosure\s*\{[^}]*height:\s*100svh;/.test(css)) return 'the enclosure is not the full phone height'
+  if (!/\.stage\s*\{[^}]*position:\s*absolute;\s*inset:\s*0;/.test(css)) return 'the map stage does not cover the whole enclosure'
+  if (!/\.panel\s*\{[^}]*position:\s*fixed;\s*left:\s*0;\s*right:\s*0;\s*bottom:\s*0;/.test(css)) return 'the sheet is not fixed to the bottom edge over the map'
+  if (!/\.panel\.open\s*\{[^}]*height:\s*50svh;/.test(css)) return 'the sheet does not open to about half the screen'
+  if (!/\.cams\s*\{[^}]*bottom:\s*calc\(var\(--panel-h\) \+ 10px\);/.test(css)) return 'the camera buttons are not kept above the sheet'
+  if (!/\.sheetBody \.ask\s*\{[^}]*position:\s*sticky;[^}]*bottom:\s*0;/.test(css)) return 'the chat input is not sticky inside the sheet body'
+  if (/position:\s*fixed/.test(css.match(/\.sheetBody \.ask\s*\{[^}]*\}/)?.[0] ?? '')) return 'the chat input floats fixed over the map'
+  if (!/\.panel \.quick\s*\{[^}]*order:\s*3;/.test(css) || !/\.panel \.sheetBody\s*\{[^}]*order:\s*2;/.test(css)) return 'the tab bar is not kept at the bottom under the open sheet'
+  for (const bit of ['pointerdown', 'pointermove', 'pointerup', '0.78', '0.27', '0.5']) {
+    if (!js.includes(bit)) return `the sheet drag is missing ${bit}`
+  }
+  if (!/setPanelHeight\(/.test(js)) return 'the camera buttons are never moved with the sheet height'
+  return null
+})
+
+// Check 188: the studio, the journaling place and the house are open rooms he
+// walks into through their doors on the real walk grid, never through a wall.
+check(188, 'he can enter the studio, the journaling place and the house by the door', () => {
+  const from = { x: 0.4, z: 2.6 }
+  const crossesDoor = (pts: { x: number; z: number }[], room: (typeof ROOMS)['studio']): boolean => {
+    let inside = false
+    let through = false
+    let prev = pts[0]
+    for (let i = 1; i < pts.length; i++) {
+      const next = pts[i]
+      const steps = Math.max(2, Math.ceil(Math.hypot(next.x - prev.x, next.z - prev.z) / 0.06))
+      for (let k = 1; k <= steps; k++) {
+        const x = prev.x + ((next.x - prev.x) * k) / steps
+        const z = prev.z + ((next.z - prev.z) * k) / steps
+        if (roomWallBlocked(x, z)) return false
+        if (!inside && x >= room.x0) {
+          inside = true
+          if (Math.abs(z - room.door.z) <= room.door.half + 0.02) through = true
+        }
+      }
+      prev = next
+    }
+    return through && inside
+  }
+  for (const key of ['studio', 'journal', 'house'] as const) {
+    const room = ROOMS[key]
+    const spot = spotOf(key)
+    const goal = standAt(spot)
+    if (!(goal.x > room.x0 && goal.x < room.x1 && goal.z > room.z0 && goal.z < room.z1)) return `${key}: he does not stand inside the room at ${goal.x},${goal.z}`
+    if (!walkableAt(goal.x, goal.z)) return `${key}: the place he works inside is not walkable`
+    if (!walkableAt(room.door.x - 0.1, room.door.z)) return `${key}: the open doorway is not walkable`
+    if (!roomWallBlocked(room.x0, room.z0 + 0.2)) return `${key}: the front wall is not blocking beside its door`
+    const there = route(from, goal)
+    if (!there.length) return `${key}: no route from the middle to the way in`
+    const pts = [from, ...there]
+    if (!crossesDoor(pts, room)) return `${key}: the walk does not pass through the open door without touching a wall`
+    const back = route(goal, from)
+    if (!back.length) return `${key}: no route back out`
+    if (!crossesDoor([goal, ...back].reverse(), room)) return `${key}: the walk out does not pass through the open door`
+  }
+  return null
+})
+
+// Check 189: painting in the studio records the room and the easel inside it.
+check(189, 'paint inside the studio records the room and the easel', () => {
+  const soul = defaultSoul()
+  const s = blank()
+  s.place = 'middle'
+  s.hour = 10
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  const walked = perform({ state: s, soul, action: 'walk', params: { to: 'studio' }, now: new Date(), madeDir: made, secs: 25 })
+  if (!walked.success) return `the walk into the studio failed: ${walked.message}`
+  if ((walked.changes as Record<string, unknown>).room !== 'the art studio') return 'the walk into the studio does not record its room'
+  if ((walked.changes as Record<string, unknown>).via !== 'door') return 'the walk into the studio does not say it came through the door'
+  if (!s.indoors || s.room !== 'the art studio') return 'his file does not say he is inside the studio'
+  const room = ROOMS.studio
+  if (!(s.spot.x > room.x0 && s.spot.x < room.x1 && s.spot.z > room.z0 && s.spot.z < room.z1)) return 'the studio records him outside its walls'
+  const painted = perform({ state: s, soul, action: 'paint', params: { subject: 'pond', title: 'a pond at noon' }, now: new Date(), madeDir: made, secs: 60 })
+  if (!painted.success) return `painting in the studio failed: ${painted.message}`
+  const ch = painted.changes as Record<string, unknown>
+  if (ch.room !== 'the art studio') return `paint did not record the studio room: ${JSON.stringify(ch)}`
+  if (ch.station !== 'the easel') return `paint did not record the easel: ${JSON.stringify(ch)}`
+  if (ch.indoors !== true) return 'paint did not record him indoors'
+  return null
+})
+
+// Check 190: journaling at the desk records the room and the desk, and he sits
+// at the desk to do it.
+check(190, 'journal at the desk records the room and the desk', () => {
+  const soul = defaultSoul()
+  const s = blank()
+  s.place = 'middle'
+  s.hour = 11
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  const walked = perform({ state: s, soul, action: 'walk', params: { to: 'journal' }, now: new Date(), madeDir: made, secs: 25 })
+  if (!walked.success) return `the walk into the journaling place failed: ${walked.message}`
+  if ((walked.changes as Record<string, unknown>).room !== 'the journaling place') return 'the walk into the journaling place does not record its room'
+  if (!s.indoors || s.room !== 'the journaling place') return 'his file does not say he is inside the journaling place'
+  const room = ROOMS.journal
+  if (!(s.spot.x > room.x0 && s.spot.x < room.x1 && s.spot.z > room.z0 && s.spot.z < room.z1)) return 'the journaling place records him outside its walls'
+  const wrote = perform({ state: s, soul, action: 'write', params: { words: 'The desk is level and the notebook lies open under my hand.' }, now: new Date(), madeDir: made, secs: 40 })
+  if (!wrote.success) return `writing in the journaling place failed: ${wrote.message}`
+  const ch = wrote.changes as Record<string, unknown>
+  if (ch.room !== 'the journaling place') return `write did not record the room: ${JSON.stringify(ch)}`
+  if (ch.station !== 'the desk') return `write did not record the desk: ${JSON.stringify(ch)}`
+  if (ch.indoors !== true) return 'write did not record him indoors'
+  if (bodyFor('write', 'journal').anim !== 'sit') return `writing is not done sitting at the desk: ${bodyFor('write', 'journal').anim}`
+  if (!ROOMS.journal.sit) return 'the journaling place has no stool to sit at'
+  const stool = ROOMS.journal.sit
+  if (!(stool.x > room.x0 && stool.x < room.x1 && stool.z > room.z0 && stool.z < room.z1)) return 'the desk stool is not inside the room'
+  return null
+})
+
+// Check 191: sitting on a park bench is a real state, the bench is recorded,
+// and while he sits he ponders and his thought changes.
+check(191, 'sit on a park bench records the bench and changes his thought', () => {
+  const soul = defaultSoul()
+  const s = blank()
+  s.place = 'middle'
+  s.hour = 12
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  const spot = spotOf('seat')
+  const walked = perform({ state: s, soul, action: 'walk', params: { to: spot.key }, now: new Date(), madeDir: made, secs: 25 })
+  if (!walked.success) return `the walk to the park bench failed: ${walked.message}`
+  const chair = benchFor('seat')
+  if (!chair) return 'no park bench is recorded for the seat by the water'
+  const before = String(s.thought ?? '')
+  const sat = perform({ state: s, soul, action: 'sit', params: {}, now: new Date(), madeDir: made, secs: 50 })
+  if (!sat.success) return `sitting on the park bench failed: ${sat.message}`
+  const ch = sat.changes as Record<string, unknown>
+  if (ch.chair !== chair.name) return `the sit did not record the bench: ${JSON.stringify(ch)}`
+  if (ch.bench !== chair.name) return 'the sit did not record the bench as its chair'
+  if (!s.sitting || s.sitting.chair !== chair.name || s.sitting.place !== 'seat') return 'his sitting state does not hold the bench and place'
+  if (!s.sitting.pondering) return 'sitting on the bench is not marked as pondering'
+  if (!s.thought || s.thought === before) return 'sitting on the bench did not change his thought'
+  if (ch.thought !== s.thought) return 'the sit changes do not carry the new thought'
+  const first = s.thought
+  const pondered = perform({ state: s, soul, action: 'ponder', params: {}, now: new Date(Date.now() + 1000), madeDir: made, secs: 30 })
+  if (!pondered.success) return `pondering while seated failed: ${pondered.message}`
+  const pch = pondered.changes as Record<string, unknown>
+  if (pch.chair !== chair.name) return 'pondering while seated lost the chair'
+  if (!s.sitting || s.sitting.chair !== chair.name) return 'pondering stood him up from the bench'
+  if (!s.thought || s.thought === first) return 'pondering while seated did not change his thought again'
+  if (pch.thought !== s.thought) return 'the ponder changes do not carry the new thought'
+  if (!/sitting on/i.test(String(s.activity)) || !/pondering/i.test(String(s.activity))) return `the strip does not say he is sitting and pondering: ${s.activity}`
+  return null
+})
+
+// Check 192: no real place was removed and every room still has its place.
+check(192, 'no place was removed: every spot and room is still on the map', () => {
+  const want = [
+    'board', 'seat', 'house', 'middle', 'pond', 'reeds', 'pondtree', 'tree', 'park', 'garden', 'path',
+    'stones', 'sandbox', 'studio', 'journal', 'streetbench', 'greenhouse', 'workbench', 'footbridge',
+    'parkboard', 'jetty', 'firepit',
+  ]
+  const keys = new Set(SPOT_KEYS)
+  for (const k of want) {
+    if (!keys.has(k as (typeof SPOT_KEYS)[number])) return `the place ${k} is missing from the map`
+    if (!YARD_PLACES.some((p) => p.key === k)) return `the place ${k} has no real place in his mind`
+    if (!spotOf(k as (typeof SPOT_KEYS)[number])?.label) return `the place ${k} has lost its name`
+  }
+  for (const key of ['studio', 'journal', 'house'] as const) {
+    const room = roomOfPlace(key)
+    if (!room) return `the open room for ${key} is missing`
+    if (room.place !== key) return `the room for ${key} points at ${room.place}`
+    if (!(room.x1 > room.x0 && room.z1 > room.z0)) return `the room for ${key} has no floor area`
+  }
+  return null
 })

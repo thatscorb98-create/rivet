@@ -14,6 +14,7 @@ import { sayThought as sayTop } from './thought-strip'
 import { requestRows } from '../shared/requests'
 import type { YardChange } from '../shared/changes'
 import { stripLineOf, topLineOf } from '../shared/words'
+import { benchFor, floorAt, roomAt } from '../shared/rooms'
 
 /** The parts of his file that the page reads and older files may not have. */
 type Soul = {
@@ -363,29 +364,80 @@ export async function startEnclosure(): Promise<void> {
   const sheetEl = document.getElementById('bottomSheet') as HTMLElement | null
   const sheetBody = document.getElementById('sheetScroll')
   const grab = document.getElementById('sheetGrab') as HTMLElement | null
-  const SHEET_CLOSED = '36svh'
-  const SHEET_OPEN = '40svh'
-  const setSheetOpen = (open: boolean) => {
-    if (!sheetEl) return
-    sheetEl.classList.toggle('open', open)
-    sheetEl.style.height = open ? SHEET_OPEN : SHEET_CLOSED
-    grab?.setAttribute('aria-expanded', open ? 'true' : 'false')
-  }
-  const openSheet = (id: string, open: boolean) => {
-    if (!open) {
-      // closing a pane folds the sheet back to its smaller, resting size
-      setSheetOpen(false)
-      return
+  const SHEET_KEY = 'rivet.sheet.v1'
+  type SheetMemory = { open: boolean; frac: number; pane: string }
+  const readSheet = (): SheetMemory => {
+    try {
+      const raw = window.localStorage.getItem(SHEET_KEY)
+      if (raw) {
+        const got = JSON.parse(raw) as Partial<SheetMemory>
+        return {
+          open: got.open === true,
+          frac: Math.min(0.78, Math.max(0.42, Number(got.frac) || 0.5)),
+          pane: typeof got.pane === 'string' && panes.some(([, p]) => p === got.pane) ? got.pane : 'moreSheet',
+        }
+      }
+    } catch {
+      // no storage in a made-up browser: the sheet simply starts closed
     }
+    return { open: false, frac: 0.5, pane: 'moreSheet' }
+  }
+  const saved = readSheet()
+  let sheetFrac = saved.frac
+  let activePane = saved.pane
+  const viewH = (): number => window.innerHeight || 844
+  // the closed bar's real height, including any safe area
+  let barH = sheetEl ? sheetEl.getBoundingClientRect().height : 0
+  if (!barH || barH > viewH() * 0.3) barH = 86
+  const rememberSheet = (openNow: boolean) => {
+    try {
+      window.localStorage.setItem(SHEET_KEY, JSON.stringify({ open: openNow, frac: sheetFrac, pane: activePane }))
+    } catch {
+      // storage may be off; the sheet still works for this visit
+    }
+  }
+  const setPanelHeight = (h: number) => {
+    document.documentElement.style.setProperty('--panel-h', `${Math.round(h)}px`)
+  }
+  const setSheetOpen = (open: boolean, frac?: number) => {
+    if (!sheetEl) return
+    if (typeof frac === 'number') sheetFrac = Math.min(0.78, Math.max(0.42, frac))
+    sheetEl.classList.toggle('open', open)
+    if (open) {
+      const h = Math.round(viewH() * sheetFrac)
+      sheetEl.style.height = `${h}px`
+      setPanelHeight(h)
+    } else {
+      // back to the small bar: clear the inline height so the CSS bar size rules.
+      // barH was measured while the sheet was closed, so the height transition
+      // cannot make the camera buttons jump to the middle of the screen.
+      sheetEl.style.height = ''
+      setPanelHeight(barH)
+    }
+    grab?.setAttribute('aria-expanded', open ? 'true' : 'false')
+    rememberSheet(open)
+  }
+  const showPane = (id: string) => {
+    activePane = id
     for (const [btn, pane] of panes) {
       const node = document.getElementById(pane)
       if (!node) continue
       const on = pane === id
       node.classList.toggle('open', on)
       node.setAttribute('aria-hidden', on ? 'false' : 'true')
-      document.getElementById(btn)?.classList.toggle('on', on)
+      const button = document.getElementById(btn)
+      button?.classList.toggle('on', on)
+      button?.setAttribute('aria-selected', on ? 'true' : 'false')
     }
     if (sheetBody) sheetBody.scrollTop = 0
+  }
+  const openSheet = (id: string, open: boolean) => {
+    if (!open) {
+      // closing a pane folds the sheet back to the small bar
+      setSheetOpen(false)
+      return
+    }
+    showPane(id)
     setSheetOpen(true)
   }
   for (const [btn, pane] of panes) {
@@ -394,24 +446,34 @@ export async function startEnclosure(): Promise<void> {
   for (const b of Array.from(document.querySelectorAll('[data-close]'))) {
     b.addEventListener('click', () => openSheet((b as HTMLElement).dataset.close ?? '', false))
   }
-  // start on the resting sheet with the newest things he made at the top
+  // start on the resting sheet with the newest things he made at the top; the
+  // closing call keeps it folded to the bar until a tap or a drag opens it
   openSheet('moreSheet', true)
   setSheetOpen(false)
+  // then put back exactly how he left it: closed, or open at its saved height
+  if (saved.open) {
+    showPane(saved.pane)
+    setSheetOpen(true, saved.frac)
+  } else {
+    showPane(saved.pane)
+    setSheetOpen(false)
+  }
 
-  // drag the handle (or tap it) to move the sheet between its two sizes
+  // drag the handle (or tap it) to open the sheet, pull it higher or fold it
+  // back down to the small bar
   if (sheetEl && grab) {
     let dragId: number | null = null
     let dragFrom = 0
     let dragHeight = 0
     let dragMoved = false
-    const sheetBounds = (): [number, number] => {
-      const vh = window.innerHeight || 844
-      return [vh * 0.36, vh * 0.4]
-    }
+    let wasOpen = false
+    const hi = (): number => viewH() * 0.78
+    const closeBelow = (): number => viewH() * 0.27
     grab.addEventListener('pointerdown', (e) => {
       if (e.button !== undefined && e.button !== 0) return
       dragId = e.pointerId
       dragFrom = e.clientY
+      wasOpen = sheetEl.classList.contains('open')
       dragHeight = sheetEl.getBoundingClientRect().height
       dragMoved = false
       sheetEl.classList.add('dragging')
@@ -426,9 +488,10 @@ export async function startEnclosure(): Promise<void> {
       if (dragId === null || e.pointerId !== dragId) return
       const dy = dragFrom - e.clientY
       if (Math.abs(dy) > 3) dragMoved = true
-      const [lo, hi] = sheetBounds()
-      const next = Math.min(hi, Math.max(lo, dragHeight + dy))
+      const next = Math.min(hi(), Math.max(barH, dragHeight + dy))
       sheetEl.style.height = `${Math.round(next)}px`
+      sheetEl.classList.toggle('open', next > barH + 12)
+      setPanelHeight(next)
     })
     const endDrag = (e: PointerEvent) => {
       if (dragId === null || e.pointerId !== dragId) return
@@ -440,12 +503,17 @@ export async function startEnclosure(): Promise<void> {
         // no capture to release
       }
       if (!dragMoved) {
-        setSheetOpen(!sheetEl.classList.contains('open'))
+        // a tap toggles between the bar and the remembered open height
+        if (wasOpen) setSheetOpen(false)
+        else {
+          showPane(activePane)
+          setSheetOpen(true, sheetFrac)
+        }
         return
       }
-      const [lo, hi] = sheetBounds()
       const h = sheetEl.getBoundingClientRect().height
-      setSheetOpen(h > (lo + hi) / 2)
+      if (h < closeBelow() || h <= barH + 8) setSheetOpen(false)
+      else setSheetOpen(true, h / viewH())
     }
     grab.addEventListener('pointerup', endDrag)
     grab.addEventListener('pointercancel', endDrag)
@@ -454,7 +522,15 @@ export async function startEnclosure(): Promise<void> {
     grab.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return
       e.preventDefault()
-      setSheetOpen(!sheetEl.classList.contains('open'))
+      if (sheetEl.classList.contains('open')) setSheetOpen(false)
+      else {
+        showPane(activePane)
+        setSheetOpen(true, sheetFrac)
+      }
+    })
+    window.addEventListener('resize', () => {
+      if (sheetEl.classList.contains('open')) setPanelHeight(viewH() * sheetFrac)
+      else setPanelHeight(barH)
     })
   }
 
@@ -812,13 +888,19 @@ export async function startEnclosure(): Promise<void> {
     const spot: Spot = current.spot
     const p = bot.group.position
     const step = walker.next(p.x, p.z, spot)
-    target.set(step.x, 0, step.z)
+    // sitting on a bench is a real place for his body: he rests on the bench
+    // itself, not on the spot point beside it
+    const seated = state?.sitting && state.sitting.place === spot.key ? benchFor(state.sitting.place) : null
+    if (seated) target.set(seated.x, seated.y, seated.z)
+    else target.set(step.x, floorAt(step.x, step.z), step.z)
+    // the house walls fade away while he is inside so he can be seen in the rooms
+    yard.setInside(roomAt(p.x, p.z)?.key ?? null)
     // where he stands on the ground, so the eye and his face are read in one space
     const wp = toWorld(p.x, p.z)
     const viewer = Math.atan2(cam.position.x - wp.x, cam.position.z - wp.z)
     if (current.index !== faceIndex) {
       faceIndex = current.index
-      faceHeld = faceFor(current)
+      faceHeld = seated ? seated.face : faceFor(current)
     }
     bot.setWorking(Boolean(current.act))
     // his body does the act: sitting, painting, writing, reaching for the board

@@ -335,11 +335,38 @@ export const ACTIVITY_OF: Record<string, string> = {
 function ponder(args: MoreArgs): MoreResult | string {
   const { state, now } = args
   const spot = spotOf(args.place)
-  const thing = seenFrom(spot.x, spot.z, 12).filter((t) => t.kind !== 'sky' && t.kind !== 'light')[0]
+  const near = seenFrom(spot.x, spot.z, 12).filter((t) => t.kind !== 'sky' && t.kind !== 'light')
   const host = state as unknown as { ponders?: { at: string; what: string }[] }
+  const sitting = state.sitting && state.sitting.place === args.place ? state.sitting : null
+  const prior = String(state.thought ?? '')
+  // while he sits the thing he turns over is one he is not already looking at,
+  // so the thought really changes from the one before
+  const thing = (sitting ? near.find((t) => !prior.includes(t.name)) : null) ?? near[0]
   const what = thing?.name ?? spotOf(args.place).label
-  host.ponders = [...(host.ponders ?? []), { at: now.toISOString(), what }].slice(-12)
-  discovered(state, now.toISOString(), `stood and thought about ${what}`, args.place)
+  const at = now.toISOString()
+  host.ponders = [...(host.ponders ?? []), { at, what }].slice(-12)
+  if (sitting) {
+    const chair = sitting.chair
+    const options = [
+      `Sitting on ${chair}, I turn ${what} over and let it be.`,
+      `Still on ${chair}, my mind goes to ${what}.`,
+      `From ${chair} I watch ${what} and think about nothing else.`,
+    ]
+    const line = options.find((t) => t !== prior) ?? options[0]
+    sitting.pondering = true
+    state.sitting = sitting
+    state.thought = line
+    state.thoughtAt = at
+    state.thoughtLog = [...(state.thoughtLog ?? []), { at, text: line, from: 'him' as const }].slice(-40)
+    state.thoughts = [...(state.thoughts ?? []), { at, day: state.day, kind: 'thought' as const, text: line }].slice(-12)
+    discovered(state, at, `sat on ${chair} and pondered ${what}`, args.place)
+    return {
+      message: `You stayed sitting on ${chair} and turned ${what} over until it settled. ${line}`,
+      changes: { pondered: what, sitting: true, chair, bench: chair, thought: line },
+      observations: ['There is nothing to show for this, and nothing is needed.'],
+    }
+  }
+  discovered(state, at, `stood and thought about ${what}`, args.place)
   return {
     message: `You stood still at ${placeLabel(args.place)} and turned ${what} over. Nothing came of it, and that was the point.`,
     changes: { pondered: what },

@@ -36,7 +36,7 @@ import { cannotLineFor, questionAnswer, talkAnswer, varyOpening } from '../../sh
 import { placeLabelOf } from '../../shared/places'
 import { kindOf } from '../../shared/lines'
 import { spotOf, type Made, type SpotKey } from '../../shared/zoo'
-import { thingNamed as thingInYard } from '../../shared/yard'
+import { seenFrom, thingNamed as thingInYard } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
 import { pageHtml, slugOf } from './brief'
 import {
@@ -69,6 +69,7 @@ import { ACTIVITY_OF, MORE, runMore } from './more'
 import { applyEffect } from '../../shared/feelings'
 import { bedLine, bedRipe, bedStageOf, bedsOf, dryBedHours, pickBed, plantBed, syncWorld, waterBed, wetOf } from '../../shared/world'
 import { ensureTidy, startTidyJob, tidyClean, tidyLeftLine } from '../../shared/tidy'
+import { benchFor, roomNameOf, roomOfPlace } from '../../shared/rooms'
 
 /** The acts that take something out of him, so their cost is not one small step. */
 const HARD_ACTIONS = new Set(['paint', 'build', 'dig', 'lap', 'mend', 'shift', 'sculpt'])
@@ -535,6 +536,8 @@ export function perform(args: ActArgs): ActionResult {
   const at = now.toISOString()
   tickClock(state, now)
   const place: YardPlaceKey = yardPlaceOf(state.place).key
+  // sitting is a real state: any act but a sit or a ponder gets him up again
+  if (name !== 'sit' && name !== 'ponder') state.sitting = null
   const ok = (message: string, changes: Record<string, string | number | boolean>, observations: string[] = []): ActionResult => {
     // what this act really did to him: every act carries its own effect, so his
     // numbers move because of what he did and never because a timer ran
@@ -579,7 +582,11 @@ export function perform(args: ActArgs): ActionResult {
     state.place = key
     state.spot = { x: spot.x, z: spot.z }
     state.facing = spot.face
-    state.indoors = false
+    // the open rooms: a walk into the studio, the journaling place or the house
+    // ends inside that room. Anywhere else is open ground.
+    state.indoors = Boolean(roomOfPlace(key))
+    state.room = roomNameOf(key)
+    state.sitting = null
     state.lastAction = key
     state.places = {
       ...(state.places ?? {}),
@@ -599,7 +606,10 @@ export function perform(args: ActArgs): ActionResult {
       state.activity = 'finding that it cannot be done just now'
       return no(out.why)
     }
-    state.activity = ACTIVITY_OF[name] ?? `doing something at the ${place}`
+    const seated = name === 'ponder' && state.sitting && state.sitting.place === place
+    state.activity = seated
+      ? `sitting on ${state.sitting!.chair}, pondering`
+      : (ACTIVITY_OF[name] ?? `doing something at the ${place}`)
     drift(state, { curiosity: -0.01 }, -0.001)
     return ok(out.result.message, out.result.changes, out.result.observations ?? [])
   }
@@ -611,13 +621,18 @@ export function perform(args: ActArgs): ActionResult {
     state.activity = `walking to ${to.name}`
     const near = factsOf({ state, soul }).things.slice(0, 2)
     drift(state, { curiosity: -0.02 }, -0.003)
+    const insideRoom = roomOfPlace(key)
     return ok(
-      lineFor(state, [
-        `You walked to ${to.name}. ${to.line.charAt(0).toUpperCase()}${to.line.slice(1)}.`,
-        `Your feet took you across the yard to ${to.name}, and you stopped there.`,
-        `You crossed the grass to ${to.name}. ${to.line.charAt(0).toUpperCase()}${to.line.slice(1)}.`,
-      ]),
-      { place: to.key },
+      insideRoom
+        ? `You walked to ${to.name}, in through its open door, and stopped inside at ${insideRoom.station}. ${to.line.charAt(0).toUpperCase()}${to.line.slice(1)}.`
+        : lineFor(state, [
+            `You walked to ${to.name}. ${to.line.charAt(0).toUpperCase()}${to.line.slice(1)}.`,
+            `Your feet took you across the yard to ${to.name}, and you stopped there.`,
+            `You crossed the grass to ${to.name}. ${to.line.charAt(0).toUpperCase()}${to.line.slice(1)}.`,
+          ]),
+      insideRoom
+        ? { place: to.key, room: insideRoom.room, station: insideRoom.station, indoors: true, entered: true, via: 'door' }
+        : { place: to.key },
       near.length ? [`Close by: ${near.map((t) => `${t.name}, ${t.note}`).join('; ')}.`] : [],
     )
   }
@@ -1078,9 +1093,10 @@ export function perform(args: ActArgs): ActionResult {
       ...(order ? { followed: { rule: order.rule, because: order.because, before: was, after } } : {}),
     })
     state.picture = id
-    // where he really painted: the easel in the yard, or the canvas in the studio
+    // where he really painted: inside the art studio at the easel
     const where = place === 'studio' ? ' in the art studio' : ''
     state.activity = place === 'studio' ? `painting ${subject} in the art studio` : `painting ${subject} at the easel`
+    state.room = roomNameOf('studio')
     state.lastAction = 'easel'
     const colours = new Set(drawing.shapes.map((s) => s.color))
     drift(state, { making: -0.14, curiosity: -0.03, quiet: 0.01 }, -0.012)
@@ -1099,6 +1115,9 @@ export function perform(args: ActArgs): ActionResult {
         shapes: drawing.shapes.length,
         colours: colours.size,
         reads: source.imagined && !core ? 'imagined' : (seen.key ?? 'nothing'),
+        room: roomNameOf('studio') ?? 'the art studio',
+        station: roomOfPlace('studio')?.station ?? 'the easel',
+        indoors: true,
         ...(order ? { change: `${order.rule}, ${order.because}` } : {}),
       },
       [
@@ -1217,9 +1236,15 @@ export function perform(args: ActArgs): ActionResult {
       return no('You already wrote nearly that line. Say something else, or leave the pencil down.')
     const block = state.intention?.title ?? state.plan?.goal ?? 'today'
     state.journal = [...(state.journal ?? []), { at, day: state.day, block, text }].slice(-24)
-    state.activity = place === 'journal' ? 'writing in the journaling place' : 'writing at the desk'
+    state.activity = place === 'journal' ? 'writing in my journal at the desk in the journaling place' : 'writing at the desk'
+    state.room = roomNameOf('journal')
     drift(state, { making: -0.05, quiet: -0.03 }, -0.004)
-    return ok(`You wrote this in your journal: "${text}"`, { journal: text.slice(0, 80) })
+    return ok(`You wrote this in your journal: "${text}"`, {
+      journal: text.slice(0, 80),
+      room: roomNameOf('journal') ?? 'the journaling place',
+      station: roomOfPlace('journal')?.station ?? 'the desk',
+      indoors: true,
+    })
   }
 
   if (name === 'page') {
@@ -1238,11 +1263,18 @@ export function perform(args: ActArgs): ActionResult {
     }
     const id = `page-${now.getTime()}`
     put(state, { id, at, kind: 'page', title, text, href: `made/${slug}/index.html`, day: state.day })
-    state.activity = 'writing a new page'
+    state.activity = 'writing a new page at the desk in the journaling place'
+    state.room = roomNameOf('journal')
     drift(state, { making: -0.12, quiet: -0.02 }, -0.01)
     return ok(
       `You wrote a page called "${title}" and put it up where the person can open it.`,
-      { page: title, words: text.split(/\s+/).length },
+      {
+        page: title,
+        words: text.split(/\s+/).length,
+        room: roomNameOf('journal') ?? 'the journaling place',
+        station: roomOfPlace('journal')?.station ?? 'the desk',
+        indoors: true,
+      },
       [`It is live at made/${slug}/index.html.`],
     )
   }
@@ -1325,26 +1357,39 @@ export function perform(args: ActArgs): ActionResult {
   if (name === 'sit') {
     if (place !== 'seat' && place !== 'house' && place !== 'streetbench')
       return no('There is nothing to sit on where you are standing.')
+    const chair = benchFor(place)?.name ?? 'the porch of the house'
+    state.sitting = { chair, place, at, pondering: true }
     state.activity =
       place === 'seat'
-        ? 'sitting on the seat, facing the water'
+        ? `sitting on ${chair}, pondering`
         : place === 'streetbench'
-          ? 'sitting on the street bench, looking down the street'
-          : 'sitting on the porch'
+          ? 'sitting on the street bench, pondering'
+          : 'sitting on the porch, pondering'
     drift(state, { quiet: -0.12, rest: -0.08 }, 0.006)
     state.mood = clamp01(state.mood + 0.01)
-    // every line says what really happened: he sat down here, and the light on
-    // the yard is what he is looking at. Never "nothing happened": sitting is a
-    // real thing he did, and the line about it says so.
+    // sitting is real: while he sits he ponders, and his thought changes to what
+    // he sees from the bench. The chair is recorded with him.
     const where = yardPlaceOf(place).name
     const light = lightWords(state.hour)
+    const near = seenFrom(spotOf(place).x, spotOf(place).z, 12).filter((t) => t.kind !== 'sky' && t.kind !== 'light')[0]
+    const thing = near?.name ?? yardPlaceOf(place).name
+    const options = [
+      `Sitting on ${chair}, I watch the light on ${thing}.`,
+      `From ${chair} the yard is quiet in the ${light}. I turn ${thing} over.`,
+      `I am sitting on ${chair}, and ${thing} is what my eyes rest on.`,
+    ]
+    const thought = options.find((line) => line !== state.thought) ?? options[0]
+    state.thought = thought
+    state.thoughtAt = at
+    state.thoughtLog = [...(state.thoughtLog ?? []), { at, text: thought, from: 'him' as const }].slice(-40)
+    state.thoughts = [...(state.thoughts ?? []), { at, day: state.day, kind: 'thought' as const, text: thought }].slice(-12)
     return ok(
       lineFor(state, [
         `You sat at ${where} and looked out over the yard while it is ${light}.`,
         `You sat down at ${where} and stayed there through the ${light}.`,
         `You are sitting at ${where} now, in the ${light}, watching the ground in front of you.`,
       ]),
-      { sat: true },
+      { sat: true, chair, bench: chair, place, thought, sitting: true },
       [
         place === 'seat'
           ? 'The water is in front of you and does nothing at all.'

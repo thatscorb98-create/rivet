@@ -923,11 +923,12 @@ export function makeHouse(): House {
       for (const obj of set.fixed) obj.visible = done
     }
 
-    // the door: broken it hangs low and will not close, fixed it sits square
+    // the door: always open so the doorway is walkable; broken it hangs a
+    // little low, fixed it swings square on its hinge
     const doorDone = Boolean(fixed.doorhinge as boolean)
     if (doorPivotRef) {
-      doorPivotRef.rotation.z = doorDone ? 0 : -0.1
-      doorPivotRef.rotation.y = doorDone ? 0 : -0.34
+      doorPivotRef.rotation.z = doorDone ? 0 : -0.08
+      doorPivotRef.rotation.y = doorDone ? -1.78 : -1.56
     }
 
     // the rail post: broken it leans away from the joint

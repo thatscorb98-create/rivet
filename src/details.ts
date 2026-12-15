@@ -340,58 +340,70 @@ function greenhouseLamp(): THREE.Group {
 export function makeDetails(): THREE.Group {
   const g = new THREE.Group()
 
-  // benches: a garden bench by the greenhouse and a fireside bench
-  g.add(bench(-10.3, -6.1, 0.7))
+  // benches: one square in front of the greenhouse and one by the fire pit
+  g.add(bench(-13.0, -2.75, Math.PI))
   g.add(bench(12.25, 6.85, -0.8, 1.4))
 
-  // lamps: two post lights, a wall lamp and a hanging bench lantern
-  g.add(lampPost(-10.9, -1.2, 2.15))
+  // lamps: two post lights aligned with the paths, a wall lamp and a lantern
+  g.add(lampPost(-10.9, -1.6, 2.15))
   g.add(lampPost(7.7, 10.55, 2.25))
-  g.add(shortLamp(-11.5, 3.7, -0.4))
+  g.add(shortLamp(-11.9, 3.2, Math.PI / 2))
   g.add(greenhouseLamp())
   g.add(benchLantern())
 
-  // pots: a cluster by the greenhouse and one by the workbench
+  // pots: a neat row by the house porch, and one by the workbench
   for (const [x, z, s, seeded] of [
-    [-11.65, -3.55, 1.0, true],
-    [-11.15, -3.35, 0.8, false],
-    [-12.1, -3.2, 0.72, true],
-    [-11.4, -2.95, 0.62, false],
-    [8.45, -1.3, 0.95, true],
+    [19.0, -9.55, 1.0, true],
+    [19.35, -9.8, 0.8, false],
+    [19.68, -9.55, 0.72, true],
+    [19.2, -8.85, 0.62, false],
+    [8.0, -1.85, 0.95, true],
   ] as [number, number, number, boolean][])
     g.add(plantPot(x, z, s, seeded))
 
-  // crates by the workbench and the greenhouse
-  g.add(crate(8.35, -3.25, 0.25))
-  g.add(crate(8.95, -3.55, -0.18, 0.56, 0.4, 0.46))
-  g.add(crate(-11.0, -4.55, 0.42, 0.62, 0.42, 0.5))
+  // crates stand together on the workbench side, and one by the greenhouse
+  g.add(crate(8.15, -2.3, 0.05))
+  g.add(crate(8.15, -2.95, -0.04, 0.56, 0.4, 0.46))
+  g.add(crate(-11.65, -4.4, 0.1, 0.62, 0.42, 0.5))
 
-  // one fence post with a rope at each path edge, and the signpost
-  g.add(fencePost(4.25, 10.15, 0.35))
-  g.add(fencePost(-14.8, 2.0, -0.3))
-  g.add(signpost(-8.4, 3.3, 0.45))
+  // one fence post at each path foot, and the signpost beside the path
+  g.add(fencePost(5.0, 10.35, 0.15))
+  g.add(fencePost(-14.3, 1.1, Math.PI / 2))
+  g.add(signpost(-1.6, 4.2, Math.PI / 2))
 
-  // stepping stones: to the jetty, to the footbridge, to the greenhouse and
-  // out to the workbench corner
+  // stepping stones: straight rows from the main path to each place, same gap
   const paths: [number, number, number][] = [
-    [-0.1, 5.4, 0.1],
-    [0.25, 6.2, 0.4],
-    [0.55, 7.0, 0.2],
-    [0.95, 7.8, 0.5],
-    [1.25, 8.5, 0.3],
-    [4.5, 7.8, 0.3],
-    [5.1, 8.35, 0.5],
-    [5.75, 8.85, 0.2],
-    [-9.5, -1.9, 0.2],
-    [-10.2, -2.45, 0.5],
-    [-10.9, -2.9, 0.3],
-    [-11.6, -3.35, 0.6],
-    [4.8, -0.4, 0.15],
-    [6.3, -1.0, 0.45],
-    [7.8, -1.65, 0.25],
-    [8.8, -1.95, 0.55],
+    // down the path to the seat and the jetty (on the west bank)
+    [-0.35, 5.55, 0.15],
+    [-0.35, 6.35, 0.15],
+    [-0.35, 7.15, 0.15],
+    [-0.35, 7.95, 0.15],
+    [-0.35, 8.75, 0.15],
+    [0.35, 9.15, 0.15],
+    // to the footbridge
+    [4.85, 8.1, 0.15],
+    [5.3, 8.55, 0.15],
+    [5.75, 9.0, 0.15],
+    // to the greenhouse door
+    [-8.9, -1.6, 0.15],
+    [-9.55, -2.05, 0.15],
+    [-10.2, -2.5, 0.15],
+    [-10.85, -2.95, 0.15],
+    [-11.5, -3.4, 0.15],
+    [-12.15, -3.85, 0.15],
+    // from the main path out to the workbench corner
+    [1.1, -1.75, 0.15],
+    [1.9, -1.9, 0.15],
+    [2.7, -2.05, 0.15],
+    [3.5, -2.2, 0.15],
+    [4.3, -2.35, 0.15],
+    [5.1, -2.5, 0.15],
+    [5.9, -2.65, 0.15],
+    [6.7, -2.8, 0.15],
+    [7.5, -2.95, 0.15],
+    [8.2, -3.05, 0.15],
   ]
-  for (const [x, z, rot] of paths) g.add(steppingStone(x, z, 0.3 + (g.children.length % 3) * 0.025, rot))
+  for (const [x, z, rot] of paths) g.add(steppingStone(x, z, 0.3, rot))
 
   // reeds at the pond: the old clump plus new ones by the jetty and the bridge
   for (const [x, z, n, s] of [

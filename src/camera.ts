@@ -32,6 +32,7 @@ export type ViewName =
   | 'parkboard'
   | 'jetty'
   | 'firepit'
+  | 'bench'
 
 export type Rig = {
   camera: THREE.PerspectiveCamera
@@ -110,6 +111,7 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
       parkboard: { at: v(-12.4, 2.8), yaw: -0.55, pitch: 0.48, dist: 9.5 },
       jetty: { at: v(1.4, 9.3), yaw: 0.2, pitch: 0.46, dist: 10.5 },
       firepit: { at: v(10.6, 5.2), yaw: -0.4, pitch: 0.48, dist: 9.5 },
+      bench: { at: v(-1.2, 6.2), yaw: 0.35, pitch: 0.38, dist: 8.5 },
     }
   })()
   let heldView: ViewName | null = null
