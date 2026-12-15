@@ -3,6 +3,42 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-15 (painting subjects come from his inner life, piece 18)
+
+Backup branch `backup/pre-paint-subjects-2026-12-15` at `7e768201`. New
+`shared/painting.ts` (`chooseSubject`, `readPaintSource`, `subjectHints`,
+`paintTraceLine`, `subjectInWorld`) picks every painting's subject before the
+paint from his current and recent thoughts, wonders shelf, LIKE and LEARNED
+shelves with why, WANT shelf and asks, moods/five feelings, Corbin's words that
+stuck, and earlier paintings judged good/bad; the yard map is only a last
+resort. Each painting stores a real `source` record in his own words (shelf,
+words, why, imagined, subject, look, mood, feeling) and the trace carries
+`subject`, `source` and `imagined`. If the last three paintings came from the
+same shelf or reused a subject, the chooser blocks that shelf/subject and picks
+another. Subjects not in the world state are allowed, marked `imagined: true`,
+and drawn through `shared/subjects.ts` imagined looks/notes; generic paint asks
+leave the subject to the easel while explicit named subjects still behave as
+before. The judge now returns a concrete `wrong` list (stored as `fixes` on the
+painting note, soul note, and next prompt) and the next painting records which
+fix rule it followed. Gallery tidy and title checks honour chosen/imagined
+subjects; the "what he made" section and all panels/meters are untouched.
+
+Live proof (see `docs/RESULTS.md` piece 18): 7 real ticking-loop paintings
+across 4 source shelves (wonder, like, thought, learned), 4 imagined subjects
+(including the water-band/soil/orange-edge things not in the yard), each with
+a judge verdict and 5 named fixes; every later painting followed the previous
+fix (`three colours`) with the measured before/after kept. Live trace window
+21:40:02.244 -> 22:09:19.931 UTC (29.29 min, 400 entries, 124 walks 31.0 %,
+22 places, 6 paint subject trace lines). Checks 181-185 added for real source
+record, no three same shelf/subject, imagined flag, non-world subject painted,
+and judge still running on imagined painting. All 185 checks pass, `tsc` 0,
+`npm run build` OK. The live loop exposed an eyes-model 45 s timeout (notes had
+stopped since 14:03); `aeb8cd5` disables vision thinking and adds fallback, and
+`df2ce5c` persists fixes; notes resumed 21:39 UTC. Unverified: no visual/browser
+review of the new painting PNGs and no phone test; the judge was strict and
+marked all 7 live pictures `failed` (5 concrete fixes each), so art quality is
+still work in progress; keep watching judge latency/fallback on the live loop.
+
 ## 2026-12-15 (real chat from real state, piece 17)
 
 Backup branch `backup/pre-chat-real-2026-12-15` at `3fd11ad8`. Stage code

@@ -3,6 +3,43 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-15 (painting subjects come from his inner life, piece 18)
+
+- `mind: painting subjects come from his own inner life` `6a49773`,
+  `shared/painting.ts` (new), `shared/subjects.ts`, `shared/zoo.ts`,
+  `scripts/mind/act.ts`, `scripts/mind/loop.ts`, `scripts/mind/decide.ts`,
+  `scripts/mind/observe.ts`, `scripts/mind/intent.ts`, `scripts/mind/manifest.ts`,
+  `scripts/mind/tidy.ts`, `scripts/mind/work.ts`, `scripts/mind/art.ts`,
+  `scripts/mind/judge-prompt.ts`, `scripts/tick.ts`, `scripts/test-q.ts`:
+  `chooseSubject` picks every painting subject from his own shelves: current/
+  recent thoughts, wonders, likes, learned things, wishes, Corbin's words,
+  earlier good/bad paintings, with the yard map only as last resort. Each
+  painting stores `source` (`shelf`, `words`, `why`, `imagined`, `subject`,
+  `look`, mood/feeling) and the trace carries `subject`, `source`, `imagined`.
+  No shelf or subject can take three paintings in a row; imagined subjects are
+  allowed, marked imagined and drawn with an imagined look; generic paint asks
+  leave the subject to the easel while explicit named things still work. The
+  judge asks for a concrete `wrong` list, stores `fixes`, and the next picture
+  uses it; titles and gallery tidy honour new chosen/imagined subjects. Checks
+  181-185 added; the "what he made" section and UI/panels are untouched.
+- `mind: eyes model thinking off and critic fallback` `aeb8cd5`,
+  `scripts/mind/art.ts`, `scripts/mind/manifest.ts`: vision thinking is off
+  (`reasoning_effort: none`, `enable_thinking: false`) and a smaller vision
+  model is the fallback, so the judge stops timing out at 45 s; offer text no
+  longer lists yard subjects. `mind: keep the judge wrong list with the note`
+  `df2ce5c`, `shared/soul.ts`, `scripts/mind/judge.ts`,
+  `scripts/mind/judge-prompt.ts`, `scripts/mind/observe.ts`,
+  `scripts/mind/manifest.ts`: `fixes` are kept on the painting note, in the
+  soul note and shown in the next prompt.
+- Live proof: 7 real paintings from the ticking loop, 4 source shelves used
+  (wonder, like, thought, learned), 4 marked imagined, every one judged with 5
+  real fixes named (see `docs/RESULTS.md` piece 18). Live trace window
+  21:40:02.244 -> 22:09:19.931 UTC (29.29 min, 400 entries, 124 walks = 31.0 %,
+  22 places, 6 paint subject entries). Docs: this entry, `docs/PROGRESS.md`,
+  `docs/RESULTS.md`. Backup branch `backup/pre-paint-subjects-2026-12-15` at
+  `7e768201`. Checks: `npx tsc --noEmit` 0, `npm test` 185 of 185, `npm run
+  build` OK.
+
 ## 2026-12-15 (real chat from real state, piece 17)
 
 - `chat: real state answers, first-time commands, varied openings` `1fd3a42`,

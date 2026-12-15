@@ -1,5 +1,64 @@
 # What the loop really did, measured
 
+## Painting subjects from his own life, 2026-12-15 (piece 18, live loop)
+
+Seven real paintings from the live ticking loop (`state/creature.json` and
+`state/soul.json` on `origin/main`, read 22:09 UTC). Every subject was chosen by
+`chooseSubject` from his own shelves; none was a map default or a random pick.
+The source words are quoted from the stored `source.words` record, cut only
+with an ellipsis where the full act line is long.
+
+| made (UTC) | painting / subject | source shelf and his own words | imagined | judge verdict | real fixes named | next fix applied |
+| --- | --- | --- | --- | --- | --- | --- |
+| 21:39:14 | the reeds | wonder: "You wondered about the reeds at the pond: thin and green, moving when the air moves..." | no | failed | 5 | — (first judged) |
+| 21:50:36 | the orange edge | like: "checked the seed pot... looked at the orange edge of the sky..." | yes | failed | 5 | three colours |
+| 21:56:00 | until the soil went | thought: "I watered until the soil went dark and the can is empty." | yes | failed | 5 | three colours |
+| 22:00:38 | the loose stones | learned: "stood at the loose stones and did nothing" | no | failed | 5 | three colours |
+| 22:02:48 | the leaning ladder | wonder: "You wondered about the leaning ladder: two rails, rungs mended once..." | no | failed | 5 | three colours |
+| 22:04:58 | the soil | thought: "the soil is still dark with water, no need to add more" | yes | failed | 5 | three colours |
+| 22:07:40 | the seed pot | like: "checked the seed pot. seed has one green shoot up, and the soil is still dark with water..." | yes | failed | 5 | three colours |
+
+Sources used across these paintings: 4 (wonder, like, thought, learned).
+Imagined flags: 4 true (`the orange edge`, `until the soil went`, `the soil`,
+`the seed pot`), 3 false. Things not in his yard painted as imagined include
+the orange edge of the sky and the watered soil; real world things include the
+loose stones and the leaning ladder. Each painting's note stored 5 concrete
+fixes (for example "The top band is not edge to edge; it is a broken chain of
+ovals with gaps.", "There are black outlines around every shape, breaking the
+no-outlines rule." and "There are more than three flat colours..."). Every
+painting after the first recorded `followed: three colours` from the previous
+judge note, with measured before/after colour counts (for example `the orange
+edge` moved from 5 colours to 3 in its own measurement). All 7 were marked
+`failed` by the judge; it was strict about the outlines, ovals and wide water
+band, and named 5 real wrong things each time.
+
+Title/honesty checks: `the reeds`, `the orange edge`, `until the soil went`,
+`the loose stones`, `the leaning ladder`, `the soil`, `the seed pot` — every
+title is readable and matched its chosen subject; no title was a map default.
+
+Live window (real ticking loop, trace cap 400): first trace entry
+`2026-12-15T21:40:02.244Z`, last `2026-12-15T22:09:19.931Z`, span **29.29
+minutes**; 400 entries, 124 walks (31.0 %), 22 places visited, 6 paint subject
+trace lines with `subject`, `source`, `imagined` fields. State at 22:09 UTC:
+day 9, 22 places, 41 objects. The paint trace lines read e.g.
+`{"action":"obey","place":"studio","subject":"the seed pot","source":"like","imagined":true}`.
+
+New checks 181-185 (all pass, 185 of 185 total):
+
+- 181: a painting records a real source shelf and the words it came from.
+- 182: three paintings in a row cannot come from the same shelf or the same
+  subject (12-step simulation: at least 3 shelves and 4 subjects used, never
+  three same shelf or subject in a row).
+- 183: a subject not in the world is marked imagined, and a real one is not.
+- 184: a subject not in the world can be painted and drawn as imagined.
+- 185: the judge still runs on an imagined painting and counts what is wrong
+  (2 wrong items mocked, stored as `fixes`; `nextOrder` still produces a fix).
+
+Checks run: `npx tsc --noEmit` 0 errors, `npm test` 185 of 185,
+`npm run build` OK. Unverified: no browser/phone visual review of the new PNGs;
+the judge verdicts were all `failed` in this window, so the next step for art
+quality is still the judge's own fixes.
+
 ## His yard and his requests, 2026-12-14 (items 6 and 7, real numbers)
 
 Measured at 10:05-10:25 UTC on branch `fix/audit-list`, against `main` at
