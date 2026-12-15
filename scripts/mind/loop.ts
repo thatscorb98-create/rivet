@@ -436,6 +436,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   // the act this block did last: the need-walk guard reads the block itself, not
   // the history from before it
   let blockLast = ''
+  // acts done since the last walk: a place gives a run before he moves on
+  let sinceWalk = 2
   /** how many model calls this block has used. The rule is one, at the most */
   let modelCalls = 0
   /**
@@ -752,12 +754,19 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       jobWalk && blockLast !== 'walk'
         ? [{ ...jobWalk, line: `${jobWalk.label}: he is going there to ${jobName}` }]
         : []
-    const realHere = quietPool.filter((o) => REAL_HERE.has(o.name) && !STILL_ACTS.has(o.name))
-    if (realHere.length) pool = realHere
-    else if (theJobWalk.length) pool = theJobWalk
+    // the real jobs offered here, whatever the chain's filters kept: a place
+    // must be able to give a run of its jobs, not one act and a road
+    const jobsHere = offered.can.filter(
+      (o) => REAL_HERE.has(o.name) && !o.needsParam && !STILL_ACTS.has(o.name),
+    )
+    const freshJobs = jobsHere.filter((o) => o.name !== blockLast)
+    const canLeave = sinceWalk >= 2
+    if (freshJobs.length) pool = freshJobs
+    else if (theJobWalk.length && (canLeave || !jobsHere.length)) pool = theJobWalk
     else {
-      // no job here and none to walk to: still acts take turns, never the same twice
-      const still = (quietPool.length ? quietPool : noWalk(localPool).filter((o) => STILL_ACTS.has(o.name)))
+      // no job here and none to walk to: the place is done. Still acts take
+      // turns, never the same one twice running.
+      const still = quietPool.length ? quietPool : noWalk(localPool).filter((o) => STILL_ACTS.has(o.name))
       const other = still.filter((o) => o.name !== blockLast)
       const one = offered.can.filter((o) => STILL_ACTS.has(o.name) && !o.needsParam && o.name !== blockLast)
       pool = other.length ? other : one.length ? one : still.length ? still : offered.can.slice(0, 1)
@@ -1109,6 +1118,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     plan.acts = [...(plan.acts ?? []), ...timedActs]
     plan.move = plan.move || timedActs[0].at
     blockLast = chosen.action
+    sinceWalk = chosen.action === 'walk' ? 0 : sinceWalk + 1
     covered += secs
     decisions += 1
     plan.decided = decisions
