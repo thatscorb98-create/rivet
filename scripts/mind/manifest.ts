@@ -396,7 +396,21 @@ export function offersOf(view: WorldView): Offers {
     if (wonder?.place === key) return `the thing you keep wondering about is there: ${wonder.what}`
     const thing = actsAtPlace(key).find((a) => wanted.includes(a))
     if (thing) return `that is where you would ${thing}, and it is what you lean to now`
+    // a place with a real job is always a reason to cross the yard, and the
+    // walk names the job that waits there
+    const job = JOB_AT[key]
+    if (job) return `a real job waits there: ${job}`
     return ''
+  }
+  const JOB_AT: Record<string, string> = {
+    studio: 'painting, or adding a line to the picture',
+    journal: 'writing a new page',
+    garden: 'weeding, raking or stacking wood',
+    pond: 'thinking by the water',
+    reeds: 'thinking by the water',
+    seat: 'thinking by the water',
+    house: 'sitting on the porch',
+    streetbench: 'stacking wood',
   }
   const walkPlaces = YARD_PLACES.filter((p) => p.key !== f.place && p.key !== lastWalkTo && whyWalkTo(p.key))
   // a tired day walks once or twice, and only to the nearest place

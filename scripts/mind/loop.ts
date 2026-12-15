@@ -734,8 +734,25 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // of places is always larger than the pool of acts, so without this line
     // the pick leaned to the road.
     const quietPool = noWalk(pool)
-    if (quietPool.length) pool = quietPool
-    else {
+    if (quietPool.length) {
+      const realHere = quietPool.filter((o) => !STILL_ACTS.has(o.name))
+      if (realHere.length) pool = realHere
+      else {
+        // no job here: one walk to a place where a real job waits, and the
+        // walk's own line names that job. Never two walks in a row.
+        const jobWalk = can.find(
+          (o) =>
+            o.name === 'walk' &&
+            /a real job waits there|is ripe|needs a can|next cut is waiting|is dry/.test(String(o.line ?? '')),
+        )
+        if (jobWalk && blockLast !== 'walk') pool = [jobWalk]
+        else {
+          // only still acts are left: they take turns, so sky is not half the day
+          const other = quietPool.filter((o) => o.name !== blockLast)
+          pool = other.length ? other : quietPool
+        }
+      }
+    } else {
       // the pool held walks only: the fallback must never hand him a road with
       // no reason. He stays and does a real or a still act where he stands.
       const atPlace = noWalk(localPool)
