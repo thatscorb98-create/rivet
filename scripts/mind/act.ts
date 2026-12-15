@@ -547,8 +547,11 @@ export function perform(args: ActArgs): ActionResult {
   }
   /** The pot he built at this place: the empty one to plant in, or the thirstiest. */
   const potHere = (forPlanting: boolean): WishLive | null => {
+    // the place he really built the pot, not the place the plan first named: the
+    // pot's plan said the house and the pot stands at the seat, so every pot act
+    // was refused here with "there is no seed pot here" while he stood at it
     const pots = builtOf(state).filter(
-      (w) => buildOf(w.build)?.key === 'pot' && buildOf(w.build)?.place === place,
+      (w) => buildOf(w.build)?.key === 'pot' && (w.place ?? buildOf(w.build)?.place) === place,
     )
     if (!pots.length) return null
     if (forPlanting) return pots.find((w) => !w.pot || w.pot.dead) ?? null
