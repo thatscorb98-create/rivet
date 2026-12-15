@@ -605,3 +605,16 @@ minutes (`src/mind-view.ts`, `src/stream.css`).
   (pick due ~03:05Z), no 390-px screenshot that shows the statue (sandbox is
   outside the default camera frame at phone width).
 - Checks: 163 of 163, `tsc` 0, build ✓.
+
+## Places and the street — stage 1 (2026-12-15)
+
+- Backup branch `backup-before-street-2026-12-15` at `4d2739d`.
+- Top line is the doing: `topLineOf` in `shared/words.ts`, set in
+  `src/enclosure.ts`; screenshot `docs/shots/top-line-390.png`.
+- A refused act no longer becomes a walk; `decide.ts` checks `why`/`what`/`seed`
+  for build/dig/sow/shift/mend/settle first.
+- Walking 79.0 % in 03:00–03:20 UTC (top act `walk to the flat stone path` 14 of
+  62). Cause of the rest: the no-model local pool cycles walks at night.
+- Not started: yard easel/notebook/flowers out, street with plots, new acts,
+  street screenshots. Next stage: the layout (street + plots), then the moves,
+  then the acts, then proof.

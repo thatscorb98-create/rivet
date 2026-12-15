@@ -3,6 +3,23 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-15 (places and the street, stage 1)
+
+- `street: the top line is what he is doing now` `shared/words.ts` adds
+  `topLineOf`: the italic line over the yard comes from the act the block is
+  playing (or the activity his file holds for it), present tense, for example
+  "walking to the pond", "planting a seed in the green row". `src/enclosure.ts`
+  sets it every second; `src/strips.ts` no longer puts his last thought there.
+- `street: a refused act is never a walk` `scripts/mind/loop.ts`: the
+  "walked to X, because the other thing could not be done" fallback is removed.
+  `scripts/mind/decide.ts` now checks `what`/`seed` and `why` for `build`,
+  `dig`, `sow`, `shift`, `mend`, `settle` before the act runs. Root cause of 6 of
+  39 acts in the 02:31 window.
+- `street: what is still open` Walking was 79.0 % in the 20-minute window
+  03:00-03:20 UTC (rule: under 35 %): the trace shows the no-model local pool
+  cycling walks at night. The yard props, flowers, street plots, new acts and
+  street screenshots are not done yet. Details in `docs/RESULTS.md`.
+
 ## 2026-12-15 (gap close: the stone, the pool, the rows)
 
 - `gap: a walk is never the filler` `scripts/mind/loop.ts`: when the narrowed

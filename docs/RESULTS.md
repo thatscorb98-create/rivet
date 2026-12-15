@@ -664,3 +664,88 @@ the pick is due after the row ripens.
 `npx tsc --noEmit` 0, `npm test` **163 of 163**, `npm run build` ✓ (770 ms).
 The two PNGs from piece 10 are in the repo: `docs/shots/world-start-390.png`
 (405705 bytes) and `docs/shots/pot-picked-empty-390.png` (408454 bytes).
+
+---
+
+## Places and the street — stage 1 (2026-12-15)
+
+Backup branch first: `backup-before-street-2026-12-15` at `4d2739d` (main before
+any change of this piece).
+
+### Done in this stage
+
+- **The top line is what he is doing now** (`shared/words.ts` `topLineOf`,
+  `src/enclosure.ts` `paintClock`). The italic line over the yard was his last
+  thought from his file (it could be minutes old). It now comes from the act the
+  block is playing (the plan act) or, when no block is playing, from the
+  activity his file holds for that act. A line about himself ("I walked to the
+  pond", "You planted bean") becomes the doing: "walking to the pond",
+  "planting bean at the house". A question or a thought is never shown there.
+  `src/strips.ts` no longer puts `state.thought` on the strip.
+- **A refused act is not turned into a walk** (`scripts/mind/loop.ts`). The
+  fallback that performed "walked to X, because the other thing could not be
+  done" is removed; the block goes on to the next real act and the failed one
+  stays banned.
+- **Root cause of the refusals** (`scripts/mind/decide.ts`): the model picked
+  `shift`, `sow`, `dig` with empty params and act.ts refused ("You gave no
+  reason of your own"). Those offers now need `what`/`seed` and `why` (two words
+  or more) before the act, the same check act.ts makes, so a pick without his
+  own words is not accepted. After this, `sow` with a seed and a why ran live at
+  03:05:54 ("You planted bean at the house, because it waited long enough for
+  soil.").
+
+### Top line at real moments (pushed state, 02:59–03:20 UTC)
+
+| time UTC | the real act | the top line |
+| --- | --- | --- |
+| 03:00:41 | `walk to the house` | walking to the house |
+| 03:03:16 | `walk to the pond` | walking to the pond |
+| 03:03:16 | `look at the sky` | looking at the sky |
+| 03:03:16 | `walk to the garden bed` | walking to the garden bed |
+| 03:03:16 | `planting a seed in the green row` | planting a seed in the green row |
+| 03:03:57 | `walk to the loose stones` | walking to the loose stones |
+| 03:03:57 | `stand and think` | standing and thinking |
+| 03:05:54 | `sow` (bean, at the house) | planting bean at the house |
+| 03:08:01 | `walk to the sandbox` | walking to the sandbox |
+| 03:16:19 | `walk to the loose stones` | walking to the loose stones |
+
+Screenshot at 390 px: `docs/shots/top-line-390.png` (the strip reads "walking
+to the loose stones" over the yard at day 8, 22:19).
+
+### Walking — NOT met, and it got worse
+
+Window 03:00–03:20 UTC (20 min, 62 acts, from pushed state):
+
+- Walks: 49 of 62 = **79.0 %** (was 53.8 %; rule is under 35 %).
+- Top act: `walk to the flat stone path`, 14 of 62 = 22.6 % (rule under 20 %:
+  NOT met). Next: `walk to the loose stones` 10, `go up to the roost` 9,
+  `walk to the pond` 8, `look at the sky` 5.
+- The "because the other thing could not be done" walk is gone after 03:00
+  (last one at 03:00:16).
+
+**Why it got worse:** the trace shows the second half of the block uses no model
+at all ("no model call, the yard offered it", "walk: the world needs it, no
+model call"): after the one model pick, the yard's local pool cycles the
+yard-whole acts at night, and `walk` is one of them. Between 03:03 and 03:19
+every block is `walk to the pond / walk to the flat stone path / walk to the
+loose stones / go up to the roost / look at the sky`. The refused-act walk was
+one third of the problem; the no-model local pool is the rest, and the real
+cure is the rest of this piece: real acts at the studio, the journaling place,
+the lake, the porch and the garden, so the local pool has real work to choose.
+
+### Not done yet (the rest of the piece)
+
+- B: the easel and the notebook/notepad are still in the yard, and paint/write
+  can still be offered at the yard spots.
+- C: flowers are still in the yard (`the flowers by the path`, `the window box`,
+  `a clump of flowers`).
+- D/E: the street buildings are still small, no plots of land, the house is not
+  on the street, no new 3D detail.
+- F: no new acts yet (weed/rake, sweep the porch, sit on the porch, think by the
+  water, stack wood, add a line to a picture, write a new page).
+- G: walking 79.0 %, rule under 35 %.
+- No 390-wide screenshots of the street or of each building.
+
+### Checks
+
+`npx tsc --noEmit` 0 errors, `npm test` 163 of 163 pass, `npm run build` ✓.

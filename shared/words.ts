@@ -349,7 +349,9 @@ export function topLineOf(placeLabel: string, actText?: string): string {
   let act = (actText ?? '').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '')
   // his file writes the line about himself: "I walked to the pond", "I planted
   // the bean". The top line is the doing itself, with no "I" in front of it
-  act = act.replace(/^I(?:'m| am| was)?\s+/i, '')
+  act = act.replace(/^(?:I(?:'m| am| was)?|you)\s+/i, '')
+  // "stand and think" is "standing and thinking"
+  act = act.replace(/\band think\b/i, 'and thinking').replace(/\band wonder\b/i, 'and wondering')
   if (!act || act.endsWith('?')) {
     // a thought or a question is not a thing he is doing: the place is all there is
     return `standing at ${place}`
