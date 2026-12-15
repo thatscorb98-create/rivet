@@ -856,7 +856,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     // stay and work: a job he did in his last few acts is not fresh, but every
     // other job here is. He walks only when no fresh job is left at his place.
-    const freshJobs = fitFirst(jobsHere.filter((o) => o.name !== blockLast))
+    const freshJobs = fitFirst(jobsHere.filter((o) => o.name !== blockLast && !WORD_ACTS.has(o.name)))
     const canLeave = sinceWalk >= 2
     // while a real job at his place is still in his own list, a walk is refused
     const jobsInCan = can.filter((o) => !o.needsParam && !WORD_ACTS.has(o.name) && isJobName(o.name))
@@ -1160,10 +1160,27 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // A QUIET PLACE IS NOT A DEAD PLACE: when nothing fresh is left here (or the
     // pick was cooled), he walks to another place. A walk has its own short
     // cool-down: two minutes at the same place, so he cannot ping-pong.
+    // WALK CAP: a walk never takes the block over 33 % of its acts. Once the
+    // block has three acts, a walk that would cross the cap waits, and a still
+    // act here takes its place. A block that opened on travel still gets its
+    // three acts before the cap holds.
+    const actsNow = (plan.acts ?? []).length
+    const walksNow = (plan.acts ?? []).filter((a) => /^walk\b/i.test(String(a.do ?? ''))).length
+    let walkCapped = false
+    if (chosenNow && chosenNow.action === 'walk' && actsNow >= 2 && (walksNow + 1) * 100 > 34 * (actsNow + 1)) {
+      const stillHere = can.find((o) => o.name !== 'walk' && STILL_ACTS.has(o.name) && !o.needsParam && !WORD_ACTS.has(o.name))
+      if (stillHere) {
+        chosenNow = localChosen(stillHere, state)
+        walkCapped = true
+      } else if (actsNow >= 3) {
+        chosenNow = null
+        walkCapped = true
+      }
+    }
     const realLeft = can.some((o) => !['ponder', 'stand', 'look', 'sit', 'sky', 'wonder', 'roost'].includes(o.name))
     if (chosenNow && (chosenNow.action === 'ponder' || chosenNow.action === 'stand') && !realLeft) chosenNow = null
     if (chosenNow && !can.length) chosenNow = null
-    if (!chosenNow && (sinceWalk >= 2 || (plan.acts ?? []).length < 3)) {
+    if (!chosenNow && !walkCapped && (sinceWalk >= 2 || (plan.acts ?? []).length < 3)) {
       const here = String(state.place ?? '')
       const allPlaces = YARD_PLACES.map((p) => p.key)
       const lastWalkTo = (dest: string): number => {

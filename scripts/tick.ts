@@ -875,6 +875,11 @@ async function runMany(): Promise<void> {
         // a short wait: the worker that holds him may be about to close, and a
         // long sleep would hold the person's line for the rest of it
         await new Promise((r) => setTimeout(r, 5_000))
+        // the other worker's blocks are on the remote, not on this runner's
+        // disk: take them before the claim, or this run overwrites the trace
+        // and his cool-down forgets the acts of the last five minutes
+        const pulled = await runCommand('git', ['pull', '--rebase', '--autostash'], 20_000)
+        if (!pulled.ok) await runCommand('git', ['rebase', '--abort'], 20_000)
         const again = await oneBlock(blocks + 1)
         if (again !== 'skipped') {
           blocks += 1
