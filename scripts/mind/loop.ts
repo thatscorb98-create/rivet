@@ -670,11 +670,57 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       if (possible.length) can = possible
       else if (mustDo.length) goalWhyNot = `there was nothing to do at ${state.place} when he got there`
     }
+    // A block never closes as a one-, two- or three-act stub while there is a
+    // place left to walk to. When every act here is in cool-down and fewer than
+    // four acts have happened, the walk itself is the fourth real act.
+    const emergencyWalk = (): Chosen | null => {
+      if ((plan.acts ?? []).length >= 4) return null
+      const here = String(state.place ?? '')
+      const tr = ((state as unknown as { trace?: { at: string; action: string; place: string; refused?: boolean }[] }).trace ?? [])
+      const walks = tr.filter((x) => x.action === 'walk' && !x.refused)
+      const lastDest = walks.length ? walks[walks.length - 1].place : ''
+      const dests = YARD_PLACES.map((p) => p.key).filter((d) => d !== here && d !== lastDest && !walkCooled(tr, d))
+      if (!dests.length) return null
+      const dest = dests.find((d) => freshAt(d, 1)) ?? dests[0]
+      const why = `the block needs a fourth act before it can rest, so he walks to ${dest}`
+      args.log(why)
+      event(state, 'decide', why)
+      return {
+        consider: '',
+        notice: '',
+        interest: '',
+        action: 'walk',
+        params: { to: dest },
+        doing: `walk to ${dest}`,
+        because: why,
+        say: why,
+        think: '',
+        next: '',
+        intention: 'keep',
+        task: null,
+        pace: null,
+      } as unknown as Chosen
+    }
     if (!can.length) {
-      stopped = 'nowhere'
-      why = 'nothing is possible where he is standing'
-      event(state, 'error', why)
-      break
+      const ew = emergencyWalk()
+      if (ew) {
+        const dest = String(ew.params.to)
+        can = [
+          {
+            name: 'walk',
+            label: `walk to ${dest}`,
+            line: `walk to another part of the yard`,
+            secs: 20,
+            needsParam: false,
+            param: dest,
+          } as unknown as Offer,
+        ]
+      } else {
+        stopped = 'nowhere'
+        why = 'nothing is possible where he is standing'
+        event(state, 'error', why)
+        break
+      }
     }
 
     // The world decides first whether this block is worth a model at all. A
@@ -1335,6 +1381,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         args.log(why)
         chosenNow = { action: 'walk', params: { to: dest }, because: why, say: why } as unknown as typeof chosenNow
       }
+    }
+    if (!chosenNow) {
+      const ew = emergencyWalk()
+      if (ew) chosenNow = ew
     }
     if (!chosenNow) {
       stopped = 'nowhere'
