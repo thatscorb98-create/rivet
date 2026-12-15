@@ -3,6 +3,43 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-15 (his own interests from his real likes, piece 20)
+
+Backup branch `backup/pre-interests-2026-12-15` at
+`994b8bdca073a9370e9c9d45659d3bf6c1155e9d`. Deployed in `1bc4698e`
+(`mind: real likes form his own interests`) and `76b733cf`
+(`mind: an interest pulls the walk it can carry`).
+
+- `shared/interests.ts` is the pure interest book: `addRealLike`,
+  `syncSoulInterests`, `fadeBook`, `currentInterests`, `mentionInterests`,
+  `verifyLikedRecord`, `verifyJudgeLike`, `namedThingIn`, `interestTraceOf`.
+  Real likes only: explicit liked choices, judge likes checked against block
+  facts, and legacy LIKE shelf entries matched to known yard names. Three
+  likes of the same thing form one interest; two do not; placeholder or empty
+  words are refused. Each interest keeps exact words, like count, first/last
+  like dates, last-seen time and like words, under `soul.memory.interests`.
+- Rules: cap 6, a 7th drops fewest real likes then oldest last-seen; fade after
+  14 days with no real like or mention; a faded interest returns only on 3 new
+  likes and starts clean with only the new likes; no score number or rank.
+- Pull: `scripts/mind/pull.ts` (`pullWithInterest`, `pullRecordOf`) lets a
+  current interest pull walk/look/wonder/paint when the chosen act can carry
+  it and there was no pull in the last 4 trace lines. The loop records
+  `interest` and `pull` in decision changes and the trace line; tick syncs
+  interests at block start and after judgement.
+- Mind tab: `interestsDom` in `src/enclosure.ts` renders `#interestBlock` /
+  `#interestList` inside the existing `#thoughtSheet`, newest first, exact
+  words only, hidden when empty; plain list styles in `src/zoo.css`. No new
+  panels, no meters/bars/stars, "what he made" untouched.
+- Live proof: two interests formed at `23:51:31.593Z` from real LIKE shelf
+  entries: `the greenhouse` (5 likes) and `the fire pit` (3 likes). Real pulls
+  followed: `23:51:50.054Z` walk to greenhouse (`interest: the greenhouse`,
+  `pull: walk`), `23:52:27.644Z` wonder the greenhouse, `23:52:51.647Z`
+  wonder the fire pit, `23:53:23.785Z` wonder the fire pit. Exact lines in
+  `docs/RESULTS.md`.
+- Checks 193-199 added: total 199 of 199 pass; `npx tsc --noEmit` exit 0;
+  `npm run build` OK. UI markup/styles are in the build; live screen was not
+  visually reviewed in this pass.
+
 ## 2026-12-15 (phone map sheet and open rooms with benches, piece 19)
 
 Backup branch `backup/pre-phone-rooms-2026-12-15` at `1a6ef021`. Deployed in

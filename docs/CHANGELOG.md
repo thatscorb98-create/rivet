@@ -3,6 +3,38 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-15 (his own interests from his real likes, piece 20)
+
+- `mind: real likes form his own interests` `1bc4698e` and
+  `mind: an interest pulls the walk it can carry` `76b733cf`,
+  `shared/interests.ts` (new), `scripts/mind/interest-sync.ts` (new),
+  `scripts/mind/pull.ts` (new), `shared/soul.ts`, `shared/types.ts`,
+  `scripts/mind/loop.ts`, `scripts/mind/decide.ts`, `scripts/mind/judge.ts`,
+  `scripts/mind/judge-parse.ts`, `scripts/mind/judge-prompt.ts`,
+  `scripts/mind/judge-facts.ts`, `scripts/mind/observe.ts`, `scripts/tick.ts`,
+  `scripts/test-q.ts`, `src/enclosure.ts`, `src/zoo.css`, `index.html`:
+  - Real likes only: explicit `liked` choices and judge likes validated against
+    the block facts, plus legacy LIKE shelf entries matched to known yard names.
+    The same thing liked 3 times forms an interest; 2 likes do not. Empty or
+    placeholder words are refused, and words are kept exactly as he said them.
+  - An interest keeps his exact words, real like count, first/last like dates,
+    last seen time and each like's words; no score number or rank is shown.
+    Stored under `soul.memory.interests`; `state.interests` mirrors it.
+  - Cap is 6: a 7th drops the weakest by fewest real likes, then oldest last
+    seen. An interest fades after 14 days with no real like or mention; after
+    a fade, 3 new likes bring it back clean with only the new likes.
+  - A current interest can pull a real act (walk to its place, look, wonder or
+    paint subject) when that act can carry it and no pull happened in the last
+    4 trace lines. The pull is recorded as `interest` and `pull` in both the
+    decision changes and the trace line.
+  - Mind tab: `#interestBlock`/`#interestList` inside the existing
+    `#thoughtSheet` shows a short plain list, newest first, his own words only,
+    and is hidden when there are no current interests. No new panels, no
+    meters/bars/star counts, and the "what he made" section is untouched.
+  - Checks 193-199 cover 3 likes form / 2 do not, 14-day fade, comeback clean
+    on 3 new likes, cap of 6 dropping the weakest, pull recorded in changes and
+    trace, and no invented words or likes. Total 199 of 199 pass.
+
 ## 2026-12-15 (phone map sheet and open rooms with benches, piece 19)
 
 - `ui: phone map sheet and open rooms with benches` `309e981`,

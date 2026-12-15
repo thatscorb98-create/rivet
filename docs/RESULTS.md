@@ -1,5 +1,63 @@
 # What the loop really did, measured
 
+## His own interests from real likes, 2026-12-15 (piece 20, live loop)
+
+Read from `state/creature.json` and `state/soul.json` on `origin/main` after
+`76b733cf`, tick `2026-12-15T23:53:21.223Z`. Two interests formed at
+`2026-12-15T23:51:31.593Z` from real LIKE shelf entries (`source: shelf`):
+
+- `the greenhouse`, 5 real likes: `22:47:12.606Z` (`the greenhouse`),
+  `23:07:46.890Z` (`the greenhouse`), `23:15:28.840Z` (`greenhouse`),
+  `23:18:19.995Z` (`greenhouse`), `23:27:29.771Z` (`the greenhouse`).
+  Trace lines: `{action: 'like', place: 'workbench', thing: 'the greenhouse',
+  words: 'the greenhouse', source: 'shelf'}` at those five times.
+- `the fire pit`, 3 real likes: `22:47:29.363Z` (`the fire pit`),
+  `23:08:36.673Z` (`the fire pit`), `23:17:02.606Z` (`the fire pit`).
+  Trace lines: `{action: 'like', place: 'workbench', thing: 'the fire pit',
+  words: 'the fire pit', source: 'shelf'}` at those three times.
+
+Trace lines that formed them:
+
+- `{at:'2026-12-15T23:51:31.593Z', action:'interest', place:'workbench',
+  thing:'the greenhouse', words:'the greenhouse',
+  firstLikeAt:'2026-12-15T22:47:12.606Z', lastLikeAt:'2026-12-15T23:27:29.771Z',
+  likeCount:5}` (5 likes in `likes`).
+- `{at:'2026-12-15T23:51:31.593Z', action:'interest', place:'workbench',
+  thing:'the fire pit', words:'the fire pit',
+  firstLikeAt:'2026-12-15T22:47:29.363Z', lastLikeAt:'2026-12-15T23:17:02.606Z',
+  likeCount:3}` (3 likes in `likes`).
+
+Real interest pulls recorded in the trace and decision changes:
+
+- `2026-12-15T23:51:50.054Z` walk, place `greenhouse`, interest
+  `the greenhouse`, pull `walk`; decision changes `{place:'greenhouse',
+  interest:'the greenhouse', pull:'walk'}`.
+- `2026-12-15T23:52:27.644Z` wonder, place `middle`, interest
+  `the greenhouse`, pull `wonder`; decision changes `{wondered:'the
+  greenhouse bench', interest:'the greenhouse', pull:'wonder', place:'middle'}`.
+- `2026-12-15T23:52:51.647Z` wonder, place `pondtree`, interest
+  `the fire pit`, pull `wonder`; decision changes `{wondered:'the fire pit',
+  interest:'the fire pit', pull:'wonder', place:'pondtree'}`.
+- `2026-12-15T23:53:23.785Z` wonder, place `pond`, interest `the fire pit`,
+  pull `wonder`; decision changes `{wondered:'the fire pit',
+  interest:'the fire pit', pull:'wonder', place:'pond'}`.
+
+Tests (checks 193-199, full `npm test` 199 of 199 pass):
+
+- 193: three real likes form one interest in his exact words; two do not;
+  three LIKE shelf entries count the same once each.
+- 194: two real likes / two LIKE shelf entries do not form an interest.
+- 195: an interest stays at 13 days, a real mention keeps it warm through day
+  20, and it fades after 14 days with no like or mention (fade event left).
+- 196: after a fade, two new likes do not return it; a third returns it clean
+  with 3 likes, a new first-like date and no old likes in history.
+- 197: six 3-like interests hold at 6; a 7th drops the oldest last-seen weakest
+  one, keeps a stronger 5-like interest, and leaves what stays unchanged.
+- 198: an interest pulls a real walk and records `interest`/`pull` in both
+  decision changes and the trace line through a real block run.
+- 199: placeholder/empty words and guessed likes are refused; his exact words
+  are kept and real named things are accepted.
+
 ## Phone map sheet and open rooms, 2026-12-15 (piece 19, live loop)
 
 Real trace window read from `state/creature.json` on `origin/main` after
