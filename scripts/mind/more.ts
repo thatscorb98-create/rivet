@@ -4,6 +4,7 @@ import { seenFrom } from '../../shared/yard'
 import { builtOf, buildOf } from '../../shared/mind'
 import { statueOf } from '../../shared/statue'
 import { LANDMARK_JOBS, LANDMARK_JOB_NAMES, runLandmarkJob } from '../../shared/landmarks'
+import { TIDY_JOBS, runTidyAct } from '../../shared/tidy'
 
 /**
  * The wider set of small, real acts.
@@ -420,6 +421,17 @@ for (const job of LANDMARK_JOBS) {
   MORE[job.name] = (args: MoreArgs) => runLandmarkJob(job.name, args.state, args.now, args.place)
 }
 void LANDMARK_JOB_NAMES
+
+// the yard tidy acts: pick up sticks, pick up stones, pull weeds, sweep the path
+// each one removes real items from state.world.tidy and updates its counts
+for (const job of TIDY_JOBS) {
+  ACTIVITY_OF[job.name] = job.activity
+  MORE[job.name] = (args: MoreArgs) => {
+    const out = runTidyAct(job.name, args.state, args.now)
+    if (!out.ok) return out.why
+    return { message: out.message, changes: out.changes, observations: out.observations }
+  }
+}
 
 export const MORES = Object.keys(MORE)
 

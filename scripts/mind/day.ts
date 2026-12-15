@@ -1,6 +1,7 @@
 import type { CreatureState } from '../../shared/types'
 import { goalAction, isWorkPlace, MAKING, WORK_PLACES, type Act } from './rhythm'
 import { LANDMARK_JOB_NAMES } from '../../shared/landmarks'
+import { TIDY_ACTS } from '../../shared/tidy'
 
 /**
  * The rules that keep a day full.
@@ -37,6 +38,7 @@ export function stillRunReason(acts: Act[], action: string): string | null {
 export const MAKES_THINGS = new Set([
   ...MAKING,
   ...LANDMARK_JOB_NAMES,
+  ...TIDY_ACTS,
   'sculpt',
   'scrape',
   'dig',
@@ -85,6 +87,7 @@ export const REAL_WORK = new Set([
   'porch',
   'lakeside',
   ...LANDMARK_JOB_NAMES,
+  ...TIDY_ACTS,
 ])
 
 /**

@@ -43,6 +43,7 @@ import type { DecisionRecord } from '../shared/types'
 import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
 import { LANDMARK_JOBS, LANDMARK_JOBS_AT } from '../shared/landmarks'
+import { TIDY_ACTS, readTidy, tidyClean } from '../shared/tidy'
 
 /**
  * Check 134: a block that opens after a still day still has a real act in it.
@@ -1139,4 +1140,52 @@ check(170, 'the new landmark jobs run from code with no model words, and make a 
   check(171, 'a block after a cooled new landmark has four or more acts', () =>
     out.decisions >= 4 ? null : `the block had ${out.decisions} act(s): ${taken.join(', ')}`,
   )
+}
+
+// Check 172: the yard starts with real sticks, stones and weeds in state, and
+// each tidy act removes real things and changes the stored yard record.
+{
+  const s = blank()
+  s.place = 'path'
+  s.hour = 11
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  syncWorld(s, at)
+  const t0 = readTidy(s)
+  check(172, 'the yard starts with real sticks, stones and weeds in state, and each tidy act removes them', () => {
+    if (!t0) return 'the yard record has no tidy clutter after the world sync'
+    if (t0.before.sticks < 1 || t0.before.stones < 1 || t0.before.weeds < 1) return 'the yard has no sticks, stones or weeds before the tidy acts'
+    if (t0.before.pathSwept) return 'the path starts swept, so sweeping it changes nothing'
+    if (t0.items.length !== t0.before.sticks + t0.before.stones + t0.before.weeds) return 'the item list does not match the counted clutter'
+    for (const i of t0.items) if (!Number.isFinite(i.x) || !Number.isFinite(i.z) || !i.place) return `clutter item ${i.id} has no real position or place`
+    const want: Record<string, { field: 'sticks' | 'stones' | 'weeds' | 'pathSwept'; left: string | number | boolean }> = {
+      picksticks: { field: 'sticks', left: 0 },
+      pickstones: { field: 'stones', left: 0 },
+      pullweeds: { field: 'weeds', left: 0 },
+      sweeppath: { field: 'pathSwept', left: true },
+    }
+    for (const act of TIDY_ACTS) {
+      const before = readTidy(s)!
+      const beforeItems = before.items.length
+      const r = perform({ state: s, soul, action: act, params: {}, now: at, madeDir: made, secs: 35 })
+      if (!r.success) return `${act} did not work: ${r.message}`
+      const after = readTidy(s)!
+      const w = want[act]
+      if (after.after[w.field] !== w.left) return `${act} left ${String(after.after[w.field])} ${w.field}, not ${String(w.left)}`
+      if (before.cleared[w.field as 'sticks'] !== undefined && act !== 'sweeppath') {
+        // cleared count is written after the act; cleared is compared below
+      }
+      if (act !== 'sweeppath' && after.items.length >= beforeItems) return `${act} removed no real items from the list`
+      if (act === 'sweeppath' && !after.pathSwept) return 'sweeppath did not mark the path swept'
+      if (!r.changes || r.changes.tidy !== act) return `${act} reported no tidy change`
+      if (r.message === r.action || r.message.length < 30) return `${act} has no real state line: ${r.message}`
+    }
+    const end = readTidy(s)!
+    if (!tidyClean(end)) return 'the yard is not clean after the four tidy acts'
+    if (end.items.length !== 0) return `${end.items.length} real items are left after the yard is clean`
+    if (end.after.sticks !== 0 || end.after.stones !== 0 || end.after.weeds !== 0) return 'the after counts are not zero'
+    if (end.cleared.sticks !== t0.before.sticks || end.cleared.stones !== t0.before.stones || end.cleared.weeds !== t0.before.weeds) return 'the cleared counts do not match what was there before'
+    const again = perform({ state: s, soul, action: 'picksticks', params: {}, now: at, madeDir: made, secs: 35 })
+    if (again.success) return 'picking up sticks worked again when none were left'
+    return null
+  })
 }

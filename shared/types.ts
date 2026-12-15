@@ -1,3 +1,5 @@
+import type { TidyRecord } from './tidy'
+
 /**
  * The five feelings, in plain words, each with its own colour.
  * They are what he feels now, not how full a battery is.
@@ -312,6 +314,8 @@ export type WorldPowers = {
   pots?: { name: string; seed: string; stage: string; growth: number; wet: number; ripe: boolean; dead: boolean; picked: number }[]
   /** when this record was last written from what really happened */
   at?: string
+  /** the real clutter in the yard: sticks, stones, weeds and the swept path */
+  tidy?: TidyRecord
 }
 
 /**

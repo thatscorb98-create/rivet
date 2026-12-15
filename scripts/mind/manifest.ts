@@ -7,6 +7,7 @@ import { builtOf, buildOf, wishesOf, type PotState } from '../../shared/mind'
 import { STATUE_STAGES, statueOf, statueWords } from '../../shared/statue'
 import { CATALOGUE, type ChangeKind } from '../../shared/changes'
 import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
+import { TIDY_ACTION_SET, TIDY_JOBS, tidyOfferFor } from '../../shared/tidy'
 import { lastRequestAt, waitingRequest } from '../../shared/requests'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 import { isWorkPlace, loopReason, MAKING, needsMaking, placeHeavy, realActs, refuseReason } from './rhythm'
@@ -178,6 +179,11 @@ export type ActionName =
   | 'mendplank'
   | 'gatherkindling'
   | 'sweepash'
+  /** the yard tidy acts: pick up sticks, pick up stones, pull weeds, sweep the path */
+  | 'picksticks'
+  | 'pickstones'
+  | 'pullweeds'
+  | 'sweeppath'
   | 'layfire'
 
 /** One thing he built, as the offer list needs it. */
@@ -419,6 +425,14 @@ export function offersOf(view: WorldView): Offers {
   // A walk must go somewhere with a reason: to a thing he noticed, or to what his
   // mood and his numbers lean to. Corbin's words: 15 of his last 20 acts were
   // walks. A walk to fill time is not offered, and he may simply stand.
+  // the tidy job: while it is active, the next real tidy act is offered on its
+  // own so the yard really gets clean across blocks, with no model words needed
+  const tidyAct = tidyOfferFor(state)
+  if (tidyAct) {
+    const spec = TIDY_JOBS.find((j) => j.name === tidyAct) as (typeof TIDY_JOBS)[number]
+    can.push({ name: tidyAct as ActionName, label: spec.label, line: spec.line, secs: spec.secs, needsParam: false })
+  }
+
   const noticeNow = noticeOf(state)
   const feeling = feelingLean(state)
   const wonder = repeatedWonder(state)
@@ -1075,7 +1089,7 @@ export function offersOf(view: WorldView): Offers {
   // the list before any rule takes one off, so a still act can always be put back
   const shapeStart = [...can]
   const refuseByRhythm = (o: Offer): void => {
-    if (o.name === 'obey') return
+    if (o.name === 'obey' || TIDY_ACTION_SET.has(String(o.name))) return
     // the two loop rules: never the same kind in the same place twice running, and
     // never three of one kind in a row
     const loop = loopReason(acts, o.name, o.name === 'walk' ? (o.param ?? '') : f.place)
@@ -1099,7 +1113,7 @@ export function offersOf(view: WorldView): Offers {
   if (unwanted.size && can.length > floor) {
     for (const o of [...can]) {
       if (can.length <= floor) break
-      if (o.name === 'obey' || !unwanted.has(o.name) || wantedNow.has(o.name)) continue
+      if (o.name === 'obey' || TIDY_ACTION_SET.has(String(o.name)) || !unwanted.has(o.name) || wantedNow.has(o.name)) continue
       // a loud making want is never taken off the list: this is the line the
       // staring day needed, because a tired man's numbers do not want the walk
       // to the easel and so he never arrived at it again
