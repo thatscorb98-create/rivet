@@ -295,6 +295,65 @@ export function stripLineOf(placeLabel: string, actText?: string): string {
   return `Rivet is at ${place}, ${act.replace(/[.\s]+$/, '')}`
 }
 
+/**
+ * The one line at the top: what he is doing right now, short, plain, present.
+ *
+ * It comes from the act the block is playing (or from the activity his file
+ * holds when no block is playing), never from a thought he had once. A first
+ * word that is an order turns into the -ing form, so "water the bean row" is
+ * "watering the bean row", the way a person says what they are doing.
+ */
+const GERUND: Record<string, string> = {
+  walk: 'walking',
+  go: 'going',
+  sit: 'sitting',
+  rest: 'resting',
+  stand: 'standing',
+  paint: 'painting',
+  write: 'writing',
+  plant: 'planting',
+  water: 'watering',
+  weed: 'weeding',
+  dig: 'digging',
+  rake: 'raking',
+  sweep: 'sweeping',
+  pick: 'picking',
+  carry: 'carrying',
+  think: 'thinking',
+  wonder: 'wondering',
+  look: 'looking',
+  watch: 'watching',
+  read: 'reading',
+  turn: 'turning',
+  tidy: 'tidying',
+  sculpt: 'sculpting',
+  pin: 'pinning',
+  ask: 'asking',
+  build: 'building',
+  mend: 'mending',
+  shift: 'shifting',
+  sow: 'sowing',
+}
+
+export function topLineOf(placeLabel: string, actText?: string): string {
+  const place = (placeLabel || 'the yard').replace(/\s+/g, ' ').trim()
+  let act = (actText ?? '').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '')
+  if (!act || act.endsWith('?') || STRIP_COMMAND.test(act)) {
+    // a thought or a question is not a thing he is doing: the place is all there is
+    return `standing at ${place}`
+  }
+  const words = act.split(' ')
+  const first = words[0].toLowerCase()
+  if (GERUND[first]) {
+    // "sitting at the easel" stays "sitting", "sit down" is "sitting down"
+    words[0] = GERUND[first]
+    act = words.join(' ')
+  }
+  // a line that names a place of its own is cut back to the doing, so the top
+  // reads "walking to the art studio" and never two places in one line
+  return act.charAt(0).toLowerCase() + act.slice(1)
+}
+
 /** The doc comment that goes with `isActLabel` lives here with the rule. */
 export function isActLabel(text: string): boolean {
   const line = (text ?? '').replace(/\s+/g, ' ').trim()

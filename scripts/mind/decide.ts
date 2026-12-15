@@ -345,6 +345,29 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
       }
     params.at = thing.name
   }
+  // The acts that change his yard need words of his own. act.ts refuses one with
+  // no reason, and a pick that is refused came back as a walk ("because the other
+  // thing could not be done"), so the same check stands here, before the act:
+  // six of the twenty-one walks in the 02:31 window were these refusals.
+  if (name === 'build' || name === 'dig' || name === 'mend' || name === 'shift' || name === 'sow') {
+    const why = flat(String(params.why ?? params.because ?? ''))
+    if (why.split(' ').filter(Boolean).length < 2)
+      return { decision: null, why: `${name} needs "why": your own reason, two words or more` }
+    params.why = why
+    if (name === 'sow') {
+      params.seed = words(params.seed ?? params.what ?? params.words, 4)
+      if (!params.seed) return { decision: null, why: 'sow needs "seed": what you are putting in the ground, four words or fewer' }
+    } else {
+      params.what = flat(String(params.what ?? ''))
+      if (!params.what) return { decision: null, why: `${name} needs "what": the thing it is about` }
+    }
+  }
+  if (name === 'settle') {
+    const why = flat(String(params.why ?? ''))
+    if (why.split(' ').filter(Boolean).length < 2)
+      return { decision: null, why: 'settle needs "why": your own reason, two words or more' }
+  }
+
   if (name === 'think') {
     params.question = words(params.question, 12)
     if (params.question.split(' ').length < 3) return { decision: null, why: 'think needs "question", something you want to work out' }

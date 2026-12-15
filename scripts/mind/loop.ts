@@ -12,7 +12,7 @@ import type {
 import type { Soul } from '../../shared/soul'
 import { logLine } from '../../shared/soul'
 import { redact } from '../../shared/redact'
-import { offersOf, shortTitle, yardPlaceOf, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
+import { offersOf, shortTitle, type ActionName, type Cannot, type Offer } from './manifest'
 import { fixIntent, localIntent, parseIntent } from './intent'
 import { moodOf } from '../../shared/mood'
 import { thoughtLine } from '../../shared/answers'
@@ -1027,26 +1027,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         why = 'two acts running could not be done at all'
         break
       }
-      // The time is not lost and it is not left empty: he walks somewhere real
-      // for the seconds the failed act was given, and the strip says where. That
-      // is why a block can never be a block of nothing.
-      const to = YARD_PLACES.find((p) => p.key !== state.place)?.key ?? 'middle'
-      // the failed act took no time in the world, so the walk takes its slot on
-      // the block clock: one real act, with a real start and end, and no thought,
-      // because nothing was said about an act that did not run
-      const walkAt = new Date(actStart.getTime() + secs * 1000)
-      const w = perform({ state, soul, action: 'walk', params: { to }, now: walkAt, madeDir: args.madeDir, secs, yard: args.yard })
-      last = w
-      lastAction = 'walk'
-      lastWasWalk = false
-      const fallback = blockActOf('walk', { to }, state.place, `walking to ${yardPlaceOf(to).name}`, secs)
-      plan.acts = [...(plan.acts ?? []), { ...fallback, ...timedOf(fallback, actStart) }]
-      covered += secs
-      if (w.success) {
-        state.activity = `walking to ${yardPlaceOf(to).name}`
-        state.activityAt = w.timestamp
-        event(state, 'act', `walked to ${yardPlaceOf(to).name}, because the other thing could not be done`)
-      }
+      // A failed act is not turned into a walk. The walk that used to stand
+      // here was the top act of the 02:31 window (6 of 39). The block goes on
+      // to the next real act that is offered, and the failed one stays banned.
       continue
     }
     // a lap is one walk with every place in it, so the page plays each leg

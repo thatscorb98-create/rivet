@@ -21,8 +21,11 @@ type Live = {
 }
 
 /** Every value here comes from the file he really wrote. A gap stays a gap. */
-function paint(file: Live): void {
-  sayThought((file.thought ?? '').replace(/\s+/g, ' ').trim())
+function paint(_file: Live): void {
+  // The top line is the act the block is playing, set by the yard every second
+  // (enclosure.ts). A thought from his file is never put up there: it could be
+  // minutes old and read as if it were happening now.
+  void sayThought
 }
 
 /*

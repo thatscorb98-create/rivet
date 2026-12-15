@@ -10,9 +10,10 @@ import { sendSignal } from './signals'
 import { BUILDS, clockAt, hisList, timeAgo } from '../shared/mind'
 import { BUILT_AT, makeBuild } from './built'
 import { onLive } from './mind-view'
+import { sayThought as sayTop } from './thought-strip'
 import { requestRows } from '../shared/requests'
 import type { YardChange } from '../shared/changes'
-import { stripLineOf } from '../shared/words'
+import { stripLineOf, topLineOf } from '../shared/words'
 
 /** The parts of his file that the page reads and older files may not have. */
 type Soul = {
@@ -540,8 +541,12 @@ export async function startEnclosure(): Promise<void> {
     // one plain present-tense line, one place at most: a second half that is an
     // order to the person, a question or a place of its own is refused there
     const said = noise(s.activity) ? '' : s.activity
+    // the line at the top is what he is doing right now, from the act the block
+    // is playing; a thought he had once is never shown there
+    const doing = topLineOf(now.spot.label, now.act?.do || said)
     set('line', stripLineOf(now.spot.label, now.act?.do || said))
     set('lineAge', s.activityAt ? ago(s.activityAt) : ago(s.lastTick))
+    sayTop(doing)
   }
 
   /**
