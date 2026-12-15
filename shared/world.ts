@@ -3,6 +3,8 @@ import { buildOf, builtOf, potLine, POT_GROWTH_PER_HOUR, POT_THIRST_HOURS, POT_W
 import { statueOf, statueParts, statueWords, STATUE_STAGES } from './statue'
 import type { LandmarkState } from './landmarks'
 import { initialTidy, type TidyRecord } from './tidy'
+import { SPOTS } from './zoo'
+import { THINGS } from './yard'
 
 /**
  * The world he has really changed, in one record the page reads.
@@ -96,6 +98,10 @@ export type WorldRecord = {
   landmarks?: LandmarkState
   /** the real clutter in the yard and the tidy job that clears it */
   tidy?: TidyRecord
+  /** the real place list, written from SPOTS so chat and tests read it from state */
+  places?: { key: string; label: string }[]
+  /** the real object names, written from THINGS so chat never invents one */
+  objects?: string[]
 }
 
 const host = (state: CreatureState): { beds?: BedState[]; bedPicks?: number } => state as unknown as { beds?: BedState[] }
@@ -285,6 +291,8 @@ export function syncWorld(state: CreatureState, now: Date, last = ''): WorldReco
     lines: (old as unknown as WorldRecord | undefined)?.lines ?? 0,
     landmarks: (old as unknown as WorldRecord | undefined)?.landmarks ?? {},
     tidy: (old as unknown as WorldRecord | undefined)?.tidy ?? initialTidy(),
+    places: SPOTS.map((s) => ({ key: s.key, label: s.label })),
+    objects: THINGS.map((t) => t.name),
   }
   state.world = record as unknown as CreatureState['world']
   return record

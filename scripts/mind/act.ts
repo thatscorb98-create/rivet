@@ -29,7 +29,8 @@ import {
 } from '../../shared/changes'
 import { addRequest, answerRequest, smallRequest, waitingRequest } from '../../shared/requests'
 import { isActLabel, shortLine } from '../../shared/words'
-import { cannotLineFor, questionAnswer, talkAnswer } from '../../shared/answers'
+import { cannotLineFor, questionAnswer, talkAnswer, varyOpening } from '../../shared/answers'
+import { placeLabelOf } from '../../shared/places'
 import { kindOf } from '../../shared/lines'
 import { spotOf, type Made, type SpotKey } from '../../shared/zoo'
 import { thingNamed as thingInYard } from '../../shared/yard'
@@ -431,7 +432,7 @@ export function freshLine(state: CreatureState, text: string): string {
   if (norm(last) !== norm(line) && !closeTo(line, [last], 2) && !sameThing(line, last)) return line
   const here = spotOf(state.place).label
   const second = `I am still at ${here}.`
-  return sameThing(line, second) ? '' : `${line} ${second}`
+  return sameThing(line, second) ? line : `${line} ${second}`
 }
 
 export const isBareAgreement = (text: string): boolean =>
@@ -704,24 +705,20 @@ export function perform(args: ActArgs): ActionResult {
       if (!line) return
       const host = state as unknown as { chat?: ChatRecord[] }
       const chat = host.chat ?? []
-      const last = [...chat].reverse().find((c) => c.from === 'him')?.text ?? ''
-      // The same sentence already said to him is not a second answer. A question
-      // is answered twice today: once when the line is taken, and once when the
-      // act obeys it, and Corbin saw the same line twice in a row. One writer
-      // keeps it.
-      if (last && sameThing(line, last)) return
-      // and a line that repeats an older one carries a second true sentence, so
-      // the chat never reads as a stuck tape
-      const fresh = freshLine(state, line)
+      // A line that repeats the last one changes its opening first, so the chat
+      // never reads as a stuck tape; freshLine adds a second true sentence when
+      // the words are still too close to what he just said.
+      const opened = varyOpening(state, line)
+      const fresh = freshLine(state, opened)
       if (!fresh) return
-      host.chat = [...chat, { at, from: 'him' as const, text: fresh.slice(0, 200) }].slice(-80)
+      host.chat = [...chat, { at, from: 'him' as const, text: fresh.slice(0, 500) }].slice(-80)
     }
     // The line, read by one cheap model call: what he really asked for. That is
     // what happens, always. The ask never runs while a line is waiting.
     // the model's reading, checked against the words he really wrote: a line
     // that says "water" is not a walk, whatever the answer said
     const intent =
-      (params.intent ? fixIntent(ask.text, parseIntent(String(params.intent))) : null) ?? localIntent(ask.text)
+      (params.intent ? fixIntent(ask.text, parseIntent(String(params.intent)), state) : null) ?? localIntent(ask.text, state)
     // the reading of the line is kept with it, so the page and the record can say
     // what kind of line it was without sending the same words to a model again
     if (intent && !ask.intent) ask.intent = String(params.intent)
@@ -744,6 +741,7 @@ export function perform(args: ActArgs): ActionResult {
     if (intent) {
       const done: string[] = []
       let real = false
+      let satAt = ''
       const fromAct: Record<string, string | number | boolean> = {}
       const sayInChat = sayChat
       const run = (action: string, p: Record<string, string> = {}): ActionResult => {
@@ -768,12 +766,13 @@ export function perform(args: ActArgs): ActionResult {
       // middle" for a question about the tree. A command gets no line here at
       // all: its line is the act's own words, said once the act has really run.
       const lineKind = kindOf(ask.text)
-      const answerLine =
+      const computedLine =
         lineKind === 'question'
           ? questionAnswer(ask.text, state)
           : lineKind === 'talk'
             ? talkAnswer(ask.text, state)
             : ''
+      const answerLine = ask.replied || computedLine
       if (answerLine) {
         // the answer was already given when the line was taken: one question, one
         // answer, never the same sentence twice in a row
@@ -807,12 +806,15 @@ export function perform(args: ActArgs): ActionResult {
         } else if (step.act === 'sit') {
           const to = (step.place ?? 'seat') as SpotKey
           go(to)
-          let r = run('sit')
+          const r = run('sit')
           if (!r.success) {
-            go('seat')
-            r = run('sit')
+            // do not pretend he sat at the seat by the water when he was sent to
+            // a place that has nothing to sit on
+            done.push(r.message)
+            return
           }
-          real = r.success || real
+          real = true
+          satAt = placeLabelOf(state, to)
           done.push(r.message)
         } else if (step.act === 'paint') {
           go('studio')
@@ -872,8 +874,20 @@ export function perform(args: ActArgs): ActionResult {
       // really did, in his own words, and it is said after the act ran: never a
       // promise before it, and never a line when nothing ran.
       if (lineKind === 'command' || lineKind === 'mixed') {
-        const first = done.find((d) => d && !d.startsWith('You answered him'))
-        if (first && real) sayInChat(ownWordsOf(first))
+        const thinkStep = list.some((st) => st.act === 'think')
+        const walkedStep = list.some((st) => st.act === 'walk') || done.some((d) => /\b(walked|feet took)\b/i.test(d))
+        let chatLine = ''
+        if (real && satAt) {
+          chatLine = walkedStep
+            ? `I walked to ${satAt} and sat down${thinkStep ? ' to think' : ''}.`
+            : `I sat down at ${satAt}${thinkStep ? ' and thought about it' : ''}.`
+        } else if (real && list.length === 1 && list[0].act === 'walk') {
+          chatLine = `I walked to ${placeLabelOf(state, state.place)}.`
+        } else {
+          const first = done.find((d) => d && !d.startsWith('You answered him'))
+          if (first && real) chatLine = ownWordsOf(first)
+        }
+        if (chatLine) sayInChat(chatLine)
       }
       const did = done.join(' ').replace(/\s+/g, ' ').trim()
       if (real) {
@@ -888,7 +902,7 @@ export function perform(args: ActArgs): ActionResult {
       return ok(`${did} There was no act in that line, so you said so in one line.`, { request: 'done', intent: intent.act }, [])
     }
 
-    const read = readWork(ask.text)
+    const read = readWork(ask.text, state)
     if (!read) {
       close('couldnot', '')
       // Corbin wrote "Walk to the furthest corner" and got "I heard you." A line the
@@ -956,7 +970,10 @@ export function perform(args: ActArgs): ActionResult {
       )
     }
     close('done', inner.message.replace(/^You /, ''))
-    if (!said) sayChat(ownWordsOf(inner.message))
+    if (!said) {
+      const line = read.action === 'walk' ? `I walked to ${placeLabelOf(state, state.place)}.` : ownWordsOf(inner.message)
+      sayChat(line)
+    }
     state.activity = `doing what he asked: ${read.what}`
     return ok(
       `He asked for "${ask.text}", and you did it: ${inner.message} The request is closed, and the page says so.`,

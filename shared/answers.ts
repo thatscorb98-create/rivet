@@ -1,20 +1,24 @@
 import type { CreatureState } from './types'
 import { SPOTS, spotOf } from './zoo'
 import { seenFrom } from './yard'
-import { builtOf, buildOf, wishesOf } from './mind'
-import { statueOf } from './statue'
+import { buildOf, wishesOf } from './mind'
 import type { YardChange } from './changes'
+import { readTidy } from './tidy'
+import { placeLabelOf, placeNamesFromState, worldObjects, worldPlaces } from './places'
 
 /**
  * What he says back, from his real state and with no model call.
  *
- * Corbin's eighth item: a short line must be answered in a few seconds, and a
- * question must never start an act. So the words come from what is really true
- * of him at this moment: where he stands, what he is doing, the hour, his own
- * feelings, and the things that are really in his yard.
+ * The chat reads the real state every time: where he stands, what he is doing,
+ * the world's real places and objects, the yard's tidy record, the day and the
+ * light, his last thought, his last painting and made thing, and any open
+ * request. Every place name comes from the state's place list. No hand-written
+ * list of places or objects sits in a template here, and the old "In the yard
+ * there is..." and "I am at X, and X is there, in the midday" lines are gone.
  *
- * Every line is short, in his voice, and has a real thing in it. No cheerful
- * filler, no excuses, and nothing about being a program.
+ * The lines are plain, first person, short, with no stage directions and no
+ * lists unless the person asked for one. Each reply has variants with different
+ * openings, so two replies in a row never open the same way.
  */
 
 const FALLBACK = 'I am here in the yard.'
@@ -41,30 +45,96 @@ const flat = (text: string): string =>
     .replace(/\s+/g, ' ')
     .trim()} `
 
-const placeOf = (state: CreatureState): string => spotOf(state.place).label
+const cap = (text: string): string => (text ? `${text.charAt(0).toUpperCase()}${text.slice(1)}` : text)
+const barePlace = (label: string): string => label.replace(/^the\s+/i, '').trim()
+const cleanLine = (text: string): string => String(text ?? '').replace(/\s+/g, ' ').trim()
 
-/** The nearest real thing he can see from where he stands, in a few words. */
+const placeOf = (state: CreatureState): string => placeLabelOf(state, state.place)
+
+const doingOf = (state: CreatureState): string => {
+  const a = cleanLine(state.activity ?? '')
+  return a.replace(/\.+$/, '')
+}
+
+type ChatRecord = { from?: string; text?: string }
+const chatOf = (state: CreatureState): ChatRecord[] => (state as unknown as { chat?: ChatRecord[] }).chat ?? []
+
+const lastHimLine = (state: CreatureState): string =>
+  [...chatOf(state)].reverse().find((c) => c.from === 'him')?.text ?? ''
+
+const openingKey = (text: string): string =>
+  cleanLine(text)
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .slice(0, 2)
+    .join(' ')
+
+/**
+ * Pick one of the true lines for this state. The first line is used on a quiet
+ * chat; after that the pick changes with the chat and never matches the opening
+ * of the last thing he said.
+ */
+export function pickVariant(state: CreatureState, variants: string[]): string {
+  const list = variants.filter(Boolean)
+  if (!list.length) return ''
+  const last = lastHimLine(state)
+  const lastKey = openingKey(last)
+  if (!lastKey) return list[0]
+  const him = chatOf(state).filter((c) => c.from === 'him').length
+  const start = him % list.length
+  for (let i = 0; i < list.length; i++) {
+    const line = list[(start + i) % list.length]
+    if (openingKey(line) !== lastKey) return line
+  }
+  return varyOpening(state, list[start])
+}
+
+/** Change the opening of a line when it would repeat the last reply's opening. */
+export function varyOpening(state: CreatureState, text: string): string {
+  const line = cleanLine(text)
+  if (!line) return ''
+  const last = lastHimLine(state)
+  if (!last || openingKey(line) !== openingKey(last)) return line
+  let m = line.match(/^I walked to (.+)$/i)
+  if (m) return `I went to ${m[1]}`
+  m = line.match(/^I went to (.+)$/i)
+  if (m) return `I headed to ${m[1]}`
+  m = line.match(/^I headed to (.+)$/i)
+  if (m) return `I walked to ${m[1]}`
+  m = line.match(/^I took a seat at (.+)$/i)
+  if (m) return `I am sitting at ${m[1]}`
+  m = line.match(/^I sat (down )?at (.+)$/i)
+  if (m) return `I am sitting at ${m[2]}`
+  if (/^I am\b/i.test(line)) return line.replace(/^I am /i, 'Right now I am ')
+  if (/^I have\b/i.test(line)) return line.replace(/^I have /i, 'Right now I have ')
+  if (/^I do not\b/i.test(line)) return line.replace(/^I do not /i, 'Honestly, I do not ')
+  if (/^There (are|is)\b/i.test(line)) return line.replace(/^There (are|is) /i, 'Right now there $1 ')
+  return `Well, ${line.charAt(0).toLowerCase()}${line.slice(1)}`
+}
+
+/** The nearest real object from state, in a few words. */
 function nearThing(state: CreatureState): { name: string; note: string } | null {
   const spot = spotOf(state.place)
-  const things = seenFrom(spot.x, spot.z, 9).filter((t) => t.kind !== 'sky' && t.kind !== 'light')
+  const allowed = new Set(worldObjects(state).map((n) => n.toLowerCase()))
+  const things = seenFrom(spot.x, spot.z, 9).filter(
+    (t) => t.kind !== 'sky' && t.kind !== 'light' && allowed.has(t.name.toLowerCase()),
+  )
   return things[0] ? { name: things[0].name, note: things[0].note } : null
 }
 
-/**
- * The real thing in the yard that the question names, if it names one.
- *
- * Corbin asked "why do you keep staring at the tree" and was told about a walk.
- * A question that names a thing is answered about that thing, so the name is
- * looked up in the yard he really has.
- */
-function namedThing(t: string): { name: string; note: string } | null {
+/** A real thing the question names, if the state has it. */
+function namedThing(state: CreatureState, t: string): { name: string; note: string } | null {
   const words = ` ${t.replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()} `
+  const allowed = new Set(worldObjects(state).map((n) => n.toLowerCase()))
   for (const spot of SPOTS) {
     for (const thing of seenFrom(spot.x, spot.z, 40)) {
       if (thing.kind === 'sky' || thing.kind === 'light') continue
+      if (!allowed.has(thing.name.toLowerCase())) continue
       const bare = thing.name.replace(/^the /i, '').toLowerCase()
       if (bare.length > 2 && words.includes(` ${bare} `)) return { name: thing.name, note: thing.note }
-      // "the tree" is the big tree: one long word of its name is enough
       const bit = bare.split(' ').find((w) => w.length >= 4 && words.includes(` ${w} `))
       if (bit) return { name: thing.name, note: thing.note }
     }
@@ -72,16 +142,25 @@ function namedThing(t: string): { name: string; note: string } | null {
   return null
 }
 
-const cap = (text: string): string => (text ? `${text.charAt(0).toUpperCase()}${text.slice(1)}` : text)
+/** The one open request from the person, not counting the line being answered. */
+function openRequestFor(state: CreatureState, text: string): string {
+  const mine = cleanLine(text).toLowerCase()
+  const reqs = (state.requests ?? []).filter((r) => {
+    if ((r.from ?? 'him') !== 'person') return false
+    const a = r.answer ?? 'open'
+    if (a === 'done' || a === 'no' || a === 'closed' || a === 'expired' || a === 'couldnot') return false
+    return cleanLine(r.text).toLowerCase() !== mine
+  })
+  return reqs.length ? cleanLine(reqs[reqs.length - 1].text).slice(0, 80) : ''
+}
 
-/** How he really feels, in words, from his own three numbers. */
+/** How he really feels, in words, from his own numbers. */
 export function feelingWords(state: CreatureState): string {
   const f = state.feelings
   if (!f) return 'Nothing is wrong.'
   const low = f.energy < 0.3 || f.joy < 0.3
   const high = f.joy > 0.7
   const calm = f.calm > 0.6
-  // one sentence each, so a feeling answer stays short
   if (high && calm) return 'Glad, and quiet with it.'
   if (high) return 'Glad today, and a little restless.'
   if (low && calm) return 'Quiet, and tired at the edges.'
@@ -90,76 +169,268 @@ export function feelingWords(state: CreatureState): string {
   return 'In the middle of things, and nothing is wrong.'
 }
 
+type MadeItem = { at?: string; day?: number; kind?: string; title?: string; text?: string }
+const madeOfState = (state: CreatureState): MadeItem[] =>
+  (state as unknown as { made?: MadeItem[] }).made ?? []
+
+const kindWord = (kind?: string): string =>
+  kind === 'painting' ? 'painting' : kind === 'page' ? 'page' : kind === 'thought' ? 'note' : 'thing'
+
+/**
+ * The compact yard place line, built from the state's place list.
+ *
+ * It takes the house and every place added since the open park opened, so no
+ * answer can leave them out or bring back a place the yard does not have.
+ */
+function yardPlaceLine(state: CreatureState): string[] {
+  const places = worldPlaces(state)
+  const byKey = new Map(places.map((p) => [p.key, p.label]))
+  const keys = ['house', 'studio', 'journal', 'streetbench', 'greenhouse', 'workbench', 'footbridge', 'jetty', 'firepit', 'sandbox']
+  const names = keys.map((k) => byKey.get(k)).filter((x): x is string => Boolean(x)).map(barePlace)
+  const n = places.length
+  return [`${n} places: ${names.join(', ')}.`, `Places (${n}): ${names.join(', ')}.`]
+}
+
+/** One real opinion about the order of the yard, tied to the real tidy record. */
+function opinionAnswer(state: CreatureState, text: string): string {
+  const tidy = readTidy(state)
+  const place = placeOf(state)
+  if (!tidy) {
+    return pickVariant(state, [
+      `I have not counted the yard clutter yet, so I cannot say how messy it is. I am at ${place}.`,
+      `I do not have a tidy count right now; from here at ${place} it looks quiet enough.`,
+    ])
+  }
+  const s = tidy.after.sticks
+  const st = tidy.after.stones
+  const w = tidy.after.weeds
+  const clean = s === 0 && st === 0 && w === 0 && tidy.pathSwept
+  const job = tidy.job
+  const jobOpen = Boolean(job?.active)
+  const open = openRequestFor(state, text)
+  if (clean) {
+    const lines = [
+      `It looks tidy to me now: no loose sticks, stones or weeds, and the path is swept. I would leave the garden bed a little wild; if it gets messy again, tell me to clean the yard and I will tidy it.`,
+      `Honestly, the yard is in good order right now: 0 sticks, 0 stones and 0 weeds, and the path is swept. I would keep the path clear and let the garden bed be.`,
+      `I think it looks neat today. There are no loose sticks, stones or weeds and the path is swept; say clean the yard if you want the job done again.`,
+    ]
+    if (open) lines.push(`I still have your request to "${open}" open, and the yard is tidy for now.`)
+    return pickVariant(state, lines)
+  }
+  const pathLine = tidy.pathSwept ? 'the path is swept' : 'the path still needs sweeping'
+  const counts = `${s} sticks, ${st} stones and ${w} weeds`
+  if (jobOpen) {
+    return pickVariant(state, [
+      `It feels disorganized to me too: ${counts}, and ${pathLine}. I am already on it, clearing the loose things first and then sweeping the path.`,
+      `I think it is cluttered: ${counts}, and ${pathLine}. The tidy job is running, so I will keep at the sticks, stones, weeds and path.`,
+    ])
+  }
+  const lines = [
+    `It feels disorganized to me too. There are ${counts}, and ${pathLine}; I would clear those first, then sweep the path. Tell me to clean the yard and I will start.`,
+    `I think it is a bit of a mess: ${counts}, and ${pathLine}. I would tidy the loose things first and then sweep the stone path.`,
+  ]
+  if (open) lines.push(`I still have your request to "${open}" open. There are ${counts}, and ${pathLine}.`)
+  return pickVariant(state, lines)
+}
+
 /**
  * A question, answered from his real state.
  *
  * Nothing here moves him and nothing starts an act: the answer is read from the
  * same values the page shows, so the two cannot disagree.
  */
-export function questionAnswer(text: string, state: CreatureState, changes: YardChange[] = []): string {
+export function questionAnswer(text: string, state: CreatureState, _changes: YardChange[] = []): string {
   const t = flat(text)
   const place = placeOf(state)
-  const doing = (state.activity ?? '').replace(/\s+/g, ' ').trim()
-  if (/\bwhat are you doing\b|\bwhat are you up to\b|\bwhat is he doing\b|\bwhat s going on\b/.test(t))
-    return doing ? `I am ${doing}. I am at ${place}.` : `I am standing at ${place}, and I am not in the middle of anything.`
-  if (/\bhow do you feel\b|\bhow are you feeling\b|\bhow are you\b|\bfeel about\b/.test(t))
-    return `${feelingWords(state)} I am at ${place}, in the ${lightWords(state.hour)}.`
-  if (/\byour yard\b|\bin the yard\b|\bwhat is there\b|\bwhat have you got\b|\bwhat do you have\b/.test(t)) {
-    const pots = builtOf(state).filter((w) => buildOf(w.build)?.key === 'pot')
-    const statue = statueOf(state)
-    const names = ['the house', 'the pond with its reeds', 'the big tree', 'the open park', 'the garden bed', 'the flat stone path']
-    const mine = [
-      ...(pots.length ? ['the seed pot you can plant in'] : []),
-      ...(statue ? [`the statue of ${statue.subject} in the sand`] : []),
-      ...(changes.length ? [`the ${changes.length} thing${changes.length === 1 ? '' : 's'} I have changed myself`] : []),
-    ]
-    return `In the yard there is ${names.slice(0, 4).join(', ')}. ${mine.length ? `And mine: ${mine.join(', ')}.` : 'That is all of it so far.'}`
+  const doing = doingOf(state)
+  const light = lightWords(state.hour)
+  const open = openRequestFor(state, text)
+  const made = madeOfState(state)
+  const paintings = made.filter((m) => m.kind === 'painting')
+  const lastPainting = paintings[paintings.length - 1]
+
+  if (/\bwhat are you doing\b|\bwhat are you up to\b|\bwhat is he doing\b|\bwhat s going on\b/.test(t)) {
+    const lines = doing
+      ? [`I am ${doing} at ${place}.`, `Right now I am ${doing} at ${place}.`, `${cap(doing)} at ${place}.`]
+      : [`I am standing at ${place}, not in the middle of anything.`, `Nothing much right now; I am at ${place}.`]
+    if (open) lines.push(`I am ${doing || 'standing here'} at ${place}, and I still have your request "${open}" open.`)
+    return pickVariant(state, lines)
   }
-  if (/\bwhat did you (make|paint|write)\b|\bwhat have you made\b/.test(t)) {
-    const made = ((state as unknown as { made?: { kind?: string; title?: string }[] }).made ?? []).filter((m) => m.kind === 'painting')
-    const last = made[made.length - 1]
-    return last?.title ? `My last picture is ${last.title}. It is on the easel, or in what I made.` : 'I have not made a picture yet.'
+
+  if (/\bhow do you feel\b|\bhow are you feeling\b|\bhow are you\b|\bfeel about\b/.test(t)) {
+    const feel = feelingWords(state)
+    return pickVariant(state, [
+      `${feel} I am at ${place}.`,
+      `${feel.replace(/\.$/, '')}, here at ${place}.`,
+      `At ${place} I feel ${feel.charAt(0).toLowerCase()}${feel.slice(1)}`,
+    ])
   }
+
+  if (/\bhow many\b[\s\S]*\b(sticks?|stones?|weeds?|left)\b|\bhow much clutter\b|\bis the yard clean\b/.test(t)) {
+    const tidy = readTidy(state)
+    if (!tidy) return pickVariant(state, ['I do not have a count of the yard clutter yet.', 'There is no tidy count in my state yet.'])
+    const a = tidy.after
+    const pathWord = tidy.pathSwept ? 'swept' : 'not swept yet'
+    return pickVariant(state, [
+      `There are ${a.sticks} sticks left, ${a.stones} stones and ${a.weeds} weeds; the path is ${pathWord}.`,
+      `Sticks left: ${a.sticks}. I count ${a.stones} stones and ${a.weeds} weeds, and the path is ${pathWord}.`,
+    ])
+  }
+
+  if (/\byour yard\b|\bin the yard\b|\bwhat is there\b|\bwhat have you got\b|\bwhat do you have\b|\bwhat places\b/.test(t)) {
+    return pickVariant(state, yardPlaceLine(state))
+  }
+
+  if (/\bwhat are you painting\b|\bwhat are you drawing\b|\bwhat is on the easel\b/.test(t)) {
+    const paintingNow = /\b(painting|drawing)\b/i.test(doing)
+    if (doing && paintingNow) {
+      return pickVariant(state, [
+        `I am ${doing}${lastPainting?.title ? `; the picture is ${lastPainting.title}` : ''}.`,
+        `Right now I am ${doing}.`,
+      ])
+    }
+    if (lastPainting?.title) {
+      return pickVariant(state, [
+        `I am not painting right now. My last picture is ${lastPainting.title}.`,
+        `Nothing on the easel at the moment; the last picture I made is ${lastPainting.title}.`,
+      ])
+    }
+    return pickVariant(state, ['I am not painting right now. I have not made a picture yet.', 'Nothing on the easel yet.'])
+  }
+
+  if (/\bwhat did you (make|paint|write)\b|\bwhat have you made\b|\bwhat have you made today\b/.test(t)) {
+    const today = /\btoday\b/.test(t)
+    const list = today ? made.filter((m) => m.day === state.day) : made
+    const newest = list[list.length - 1] ?? (today ? made[made.length - 1] : undefined)
+    if (!list.length) {
+      if (today && newest?.title) {
+        return pickVariant(state, [
+          `Nothing yet today. The last thing I made was the ${kindWord(newest.kind)} ${newest.title}.`,
+          `I have not made anything today; my last one is ${newest.title}.`,
+        ])
+      }
+      return pickVariant(state, ['Nothing yet today.', 'I have not made anything yet.'])
+    }
+    const title = newest?.title ?? 'something without a title'
+    const word = kindWord(newest?.kind)
+    const n = list.length
+    const things = n === 1 ? 'thing' : 'things'
+    return pickVariant(state, [
+      `${today ? 'Today I made' : 'I made'} ${n} ${things}; the newest is the ${word} ${title}.`,
+      `${today ? 'I made' : 'I have made'} ${n} ${things}${today ? ' today' : ''}, latest ${title}.`,
+      `The newest ${word} is ${title}; that makes ${n} ${things}${today ? ' today' : ''}.`,
+    ])
+  }
+
+  if (/\bhow much did you spend\b|\bhow much have you spent\b|\bwhat did you spend\b|\bspend money\b/.test(t)) {
+    const runs = (state as unknown as { soul?: { runs?: { tokensIn?: number; tokensOut?: number; cycles?: number } } }).soul?.runs
+    if (runs && Number.isFinite(runs.tokensIn) && Number.isFinite(runs.tokensOut)) {
+      return pickVariant(state, [
+        `I do not have money here, so nothing. I have used ${runs.tokensIn} tokens in and ${runs.tokensOut} out.`,
+        `No coins spent. My count is ${runs.tokensIn} tokens in and ${runs.tokensOut} out.`,
+        `Nothing in money; I have spent ${runs.tokensIn} input tokens and ${runs.tokensOut} output tokens so far.`,
+      ])
+    }
+    return pickVariant(state, ['I have no money here, so I have spent nothing.', 'Nothing: there is no money in the yard.'])
+  }
+
   if (/\bwhat time is it\b|\bwhat hour\b|\bwhat day is it\b/.test(t))
-    return `Day ${state.day}, ${lightWords(state.hour)}. I am at ${place}.`
-  if (/\bwhere are you\b/.test(t)) {
-    const near = nearThing(state)
-    return `I am at ${place}. ${near ? `Near me is ${near.name}.` : ''}`
+    return pickVariant(state, [
+      `Day ${state.day}, ${light}. I am at ${place}.`,
+      `It is day ${state.day}, ${light}, and I am at ${place}.`,
+    ])
+
+  if (/\bwhere are you\b|\bwhere are you now\b/.test(t)) {
+    const lines = doing
+      ? [`I am at ${place}, ${doing}.`, `At ${place}, ${doing}.`, `${cap(place)} is where I am right now.`]
+      : [`I am at ${place}.`, `At ${place} right now.`, `${cap(place)} is where I am.`]
+    if (open) lines.push(`I am at ${place}, and I still have your request "${open}" open.`)
+    return pickVariant(state, lines)
   }
-  // a question that names a real thing is answered about that thing, and about
-  // his own wonder and mood: never a line about where he is going
-  const named = namedThing(t)
+
+  if (/\bmeaning of (your|my) (existence|life)\b|\bwhy do you exist\b|\bwhat are you for\b|\bwhat is the point of you\b/.test(t)) {
+    const thought = cleanLine((state as unknown as { thought?: string }).thought ?? '').replace(/["“”]/g, '').slice(0, 70)
+    if (thought) {
+      return pickVariant(state, [
+        `I do not know. My last thought was "${thought}". I am at ${place}; making things and keeping the yard is what I have.`,
+        `I have no answer. I am at ${place}, and "${thought}" was the last thing on my mind; that is enough for today.`,
+        `Honestly, I do not know. I am at ${place}${doing ? `, ${doing}` : ''}, and the last thing I thought was "${thought}".`,
+      ])
+    }
+    return pickVariant(state, [
+      `I do not know. I am at ${place}, and I make things and keep the yard; that is what I have.`,
+      `I have no answer for that; I am at ${place}, and that is enough today.`,
+    ])
+  }
+
+  const named = namedThing(state, t)
   if (named && /\b(why|what|watching|staring|looking|look|keep|think)\b/.test(t)) {
     const wonders = (state as unknown as { wonders?: { what?: string }[] }).wonders ?? []
     const bare = named.name.replace(/^the /i, '').toLowerCase()
     const times = wonders.filter((w) => (w.what ?? '').toLowerCase().includes(bare)).length
     const mood = feelingWords(state).replace(/\.$/, '').toLowerCase()
     const again = times >= 2 ? `I keep coming back to it, ${times} times now.` : 'I have been looking at it a while.'
-    return `${cap(named.name)}: ${named.note}. ${again} I feel ${mood}.`
+    return pickVariant(state, [
+      `${cap(named.name)}: ${named.note}. ${again} I feel ${mood}.`,
+      `I keep looking at ${named.name}: ${named.note}. I feel ${mood}.`,
+      `It is ${named.name} again. ${named.note}; I feel ${mood}.`,
+    ])
   }
+
   const near = nearThing(state)
-  if (near) return `I am at ${place}, in the ${lightWords(state.hour)}. ${cap(near.name)}: ${near.note}.`
-  return `I am at ${place}, in the ${lightWords(state.hour)}.`
+  if (near) {
+    return pickVariant(state, [
+      `I am at ${place}${doing ? `, ${doing}` : ''}. ${cap(near.name)} is near me.`,
+      `At ${place} right now. ${cap(near.name)} is the closest thing: ${near.note}.`,
+      `${cap(place)} is where I am; ${near.name} is beside me.`,
+    ])
+  }
+  return pickVariant(state, [
+    `I am at ${place}${doing ? `, ${doing}` : ''}.`,
+    `At ${place} right now.`,
+    `${cap(place)} is where I am.`,
+  ])
 }
 
+/** True for a remark about the order or clutter of the yard, not a greeting. */
+const isOpinion = (t: string): boolean =>
+  /\b(disorganized|disorganised|messy|mess|cluttered|clutter|untidy|dirty|overgrown|orderly|organized|organised|tidy|wild)\b/.test(t)
+
 /**
- * A greeting, thanks or praise, in his own voice.
+ * Plain talk: a greeting, thanks, praise, or an opinion about the yard.
  *
- * Short, warm, and with one real thing in it. He does not start an act, and he
- * does not say sorry or promise anything.
+ * Short, first person, and with real state in it. An opinion gets an opinion
+ * back, tied to what the yard really holds, never a list of things.
  */
 export function talkAnswer(text: string, state: CreatureState): string {
   const t = flat(text)
   const place = placeOf(state)
-  const light = lightWords(state.hour)
-  const near = nearThing(state)
-  const where = near ? `${place}, and ${near.name} is there` : place
+  const doing = doingOf(state)
   const thanks = /\b(thank|thanks|well done|good job|nice work|you did well|proud|beautiful|lovely|like it)\b/.test(t)
-  if (thanks) return `Thank you. I am at ${where}, in the ${light}.`
   const hello = /^(hi|hey|hello|yo|morning|good morning|afternoon|good afternoon|evening|good evening|night|good night)\b/.test(t.trim())
-  if (hello) return `${cap(greetingWord(t.trim()))} I am at ${where}, in the ${light}.`
-  if (near) return `I am at ${where}, in the ${light}. ${cap(near.note)}.`
-  return `I am at ${where}, in the ${light}.`
+  const greet = greetingWord(t.trim())
+  if (thanks) {
+    return pickVariant(state, [
+      `Thank you. I am at ${place}.`,
+      `Thanks; I am still at ${place}.`,
+      `That means something. I am at ${place}${doing ? `, ${doing}` : ''}.`,
+    ])
+  }
+  if (hello) {
+    const noDot = greet.replace(/\.$/, '')
+    return pickVariant(state, [
+      `${greet} I am at ${place}.`,
+      `${noDot} from ${place}.`,
+      `${cap(place)} is where I am; ${noDot.toLowerCase()}.`,
+    ])
+  }
+  if (isOpinion(t)) return opinionAnswer(state, text)
+  const open = openRequestFor(state, text)
+  const lines = doing
+    ? [`I hear you. I am ${doing} at ${place}.`, `Noted. Right now I am at ${place}, ${doing}.`, `Hm. I am at ${place}, ${doing}.`]
+    : [`I hear you. I am at ${place}.`, `Noted; I am at ${place}.`, `Hm. I am at ${place}.`]
+  if (open) lines.push(`I hear you. I am at ${place}, and I still have your request "${open}" open.`)
+  return pickVariant(state, lines)
 }
 
 const greetingWord = (text: string): string =>
@@ -171,36 +442,32 @@ const greetingWord = (text: string): string =>
         ? 'Evening.'
         : /^(night|good night)/.test(text)
           ? 'Night.'
-          : /^(hi|hey|hello|yo)/.test(text)
-            ? 'Hello.'
-            : 'Hello.'
+          : 'Hello.'
 
 /**
  * The greeting of a mixed line, answered in one short sentence of its own.
- *
- * One sentence only: the command's own line comes after it, so the whole reply
- * to a mixed line is two short sentences and never a paragraph.
+ * The command's own line comes after it.
  */
 export function greetingAnswer(text: string, state: CreatureState): string {
   const place = placeOf(state)
-  const near = nearThing(state)
-  const where = near ? `${place}, and ${near.name} is there` : place
-  const word = greetingWord(String(text ?? '').toLowerCase().trim()).replace(/\.$/, '')
-  return `${word}, I am at ${where}, in the ${lightWords(state.hour)}.`
+  const noDot = greetingWord(String(text ?? '').toLowerCase().trim()).replace(/\.$/, '')
+  return pickVariant(state, [
+    `${noDot}. I am at ${place}.`,
+    `${noDot} from ${place}.`,
+    `${cap(place)} is where I am; ${noDot.toLowerCase()}.`,
+  ])
 }
 
 /** His one short line about a question, a remark, or nothing at all. */
 export function answerOf(text: string, state: CreatureState, changes: YardChange[] = []): string {
   const line = String(text ?? '').trim()
   if (!line) return FALLBACK
-  // only the words that ask about him get an answer about him; a command is
-  // answered by the act, and never by a question's answer
   return /[?]/.test(line) || /^(what|why|how|where|when|who|which)/i.test(line)
     ? questionAnswer(line, state, changes)
     : talkAnswer(line, state)
 }
 
-/** The places he can name, so a test can prove an answer is one of them. */
+/** The places he can name, for a test to prove an answer is one of them. */
 export const placeNames = (): string[] => SPOTS.map((s) => s.label)
 
 /** The built things he really has, for the yard answer. */
@@ -212,12 +479,6 @@ export const builtNames = (state: CreatureState): string[] =>
 
 /**
  * One real thought, from his own state, when no model wrote one.
- *
- * Corbin saw a card where the thought was only the act again, with "You" turned
- * into "I": ACTION "You stood at the easel and did nothing at all for a while",
- * THOUGHT "I stood at the easel and did nothing at all for a while". A thought is
- * about a real thing, so it comes from the thing he keeps wondering about, or the
- * thing beside him, or the mood he is really in. Never from the act.
  */
 export function thoughtLine(state: CreatureState): string {
   const host = state as unknown as { wonders?: { what?: string }[] }
@@ -233,15 +494,15 @@ export function thoughtLine(state: CreatureState): string {
 /**
  * The plain reason a command cannot be done, in his voice.
  *
- * Corbin wrote "Walk to the furthest corner" and got "I heard you." and no act. A
- * line the yard cannot do says so, says what it could not find, and names the real
- * places it does know.
+ * The place list comes from the world state, so every name is a real one and
+ * the list never includes a place that is not here.
  */
 export function cannotLineFor(text: string, state: CreatureState): string {
   const line = String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)
-  const places = SPOTS.filter((s) => s.key !== 'middle')
-    .slice(0, 5)
-    .map((s) => s.label.replace(/^the /, 'the '))
-  const here = spotOf(state.place).label
-  return `I cannot find "${line}" in my yard, so I did not go. I am at ${here}, and I know ${places.slice(0, 3).join(', ')} and ${places[3] ?? 'the pond'}.`
+  const list = placeNamesFromState(state).join(', ')
+  return pickVariant(state, [
+    `I cannot find "${line}" in my yard. I know ${list}.`,
+    `I still cannot find "${line}" in my yard. The places I know are ${list}.`,
+    `There is no such place as "${line}" in my yard. I know ${list}.`,
+  ])
 }

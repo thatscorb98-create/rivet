@@ -5,6 +5,7 @@ import { SUBJECT_KEYS } from '../../shared/subjects'
 import { kindOf, type LineKind } from '../../shared/lines'
 import { greetingAnswer, questionAnswer, talkAnswer } from '../../shared/answers'
 import { askNvidia } from './model'
+import { placeForSit, placeInText, placeLabelOf } from '../../shared/places'
 
 /**
  * What the person really asked for, read from the way a person talks.
@@ -185,7 +186,10 @@ const flatWords = (text: string): string => ` ${text.toLowerCase().replace(/[^a-
  * the model read it as a walk to the desk: the water is in the line, so the line
  * decides, and the model's answer is not used for that act.
  */
-export function readLine(text: string): { act: IntentAct; place?: SpotKey; subject?: string; what?: string } | null {
+export function readLine(
+  text: string,
+  state?: CreatureState,
+): { act: IntentAct; place?: SpotKey; subject?: string; what?: string } | null {
   const t = flatWords(text)
   if (/\bwater\b|\bwatering\b|\bwet\b|\bdrink\b/.test(t)) return { act: 'water', place: 'house', what: '' }
   if (/\bplant\b|\bseed\b|\bsow\b/.test(t)) return { act: 'plant', place: 'house', what: '' }
@@ -195,12 +199,18 @@ export function readLine(text: string): { act: IntentAct; place?: SpotKey; subje
     return { act: 'paint', place: 'easel', subject, what: subject ? (t.includes(` ${subject} `) ? `a ${subject}` : '') : '' }
   }
   if (/\bsit\b|\brest\b|\bsettle\b/.test(t)) {
-    const key =
-      spotKeys.find((k) => t.includes(` ${k} `)) ??
-      (t.includes(' street bench ') ? 'streetbench' : t.includes(' bench ') ? 'seat' : undefined)
+    const key = placeForSit(text, state) ?? (t.includes(' bench ') ? 'seat' : undefined)
     return { act: 'sit', place: key ?? 'seat' }
   }
   if (/\blap\b|\bcircuit\b|\baround the yard\b|\bround the yard\b/.test(t)) return { act: 'lap' }
+  if (/\b(watch|look|see|check|visit|stand)\b/.test(t)) {
+    const key = placeInText(text, state)
+    if (key) return { act: 'look', place: key, what: '' }
+  }
+  if (/\b(go|goto|walk|move|head|take|come|be)\b/.test(t)) {
+    const key = placeInText(text, state)
+    if (key) return { act: 'walk', place: key, what: '' }
+  }
   return null
 }
 
@@ -219,10 +229,11 @@ function asMixed(text: string, intent: Intent): Intent {
   return intent
 }
 
-export function fixIntent(text: string, intent: Intent | null): Intent | null {
+export function fixIntent(text: string, intent: Intent | null, state?: CreatureState): Intent | null {
   if (!intent) return null
   // a remark or a question names no act. "nice painting" is not a walk and not a paint.
-  if (!givesOrder(text) && !readLine(text)) {
+  const worded = readLine(text, state)
+  if (!givesOrder(text) && !worded) {
     return {
       ...intent,
       kind: asksQuestion(text) ? 'question' : 'talk',
@@ -233,16 +244,40 @@ export function fixIntent(text: string, intent: Intent | null): Intent | null {
     }
   }
   if (intent.act === 'answer') {
-    const real = readLine(text)
+    const real = readLine(text, state)
     if (!real) return intent
     // a line with a real thing in it is a command, however it was read
     const wrongPlace = intent.kind === 'command' || intent.kind === 'mixed'
     if (!wrongPlace && !/\bgo\b|\bcan you\b|\bwould you\b|\bplease\b/i.test(text)) return asMixed(text, intent)
     return asMixed(text, { ...intent, kind: intent.reply ? 'mixed' : 'command', act: real.act, place: real.place, subject: real.subject, steps: [real], reply: intent.reply })
   }
-  const real = readLine(text)
+  const real = readLine(text, state)
   if (!real) return asMixed(text, intent)
-  if (real.act === intent.act) return asMixed(text, intent)
+  if (real.act === intent.act) {
+    // The words decide the place. A model reading that says the seat by the
+    // water for "sit on the street bench" does not win over the street bench.
+    if (real.place && real.place !== intent.place) {
+      const base =
+        intent.steps && intent.steps.length
+          ? intent.steps
+          : [{ act: intent.act, place: intent.place, subject: intent.subject, what: intent.what }]
+      const steps = base.map((st) =>
+        st.act === 'walk' || st.act === 'sit' || st.act === 'look' ? { ...st, place: real.place } : st,
+      )
+      const reply =
+        intent.reply && SPOTS.some((s) => s.key !== real.place && flatWords(intent.reply ?? '').includes(` ${s.key} `))
+          ? undefined
+          : intent.reply
+      const doing =
+        real.act === 'sit'
+          ? `sitting down at ${spotListOf(real.place)}`
+          : real.act === 'walk'
+            ? `walking to ${spotListOf(real.place)}`
+            : intent.doing
+      return asMixed(text, { ...intent, place: real.place, steps, reply, doing })
+    }
+    return asMixed(text, intent)
+  }
   // the acts a wrong reading lands on: a walk or a stand where a real thing is
   // asked for. The words win, and the steps are rebuilt from them.
   const loose = intent.act === 'walk' || intent.act === 'look' || intent.act === 'pots'
@@ -302,14 +337,15 @@ export function localIntent(text: string, state?: CreatureState): Intent | null 
       doing: 'answering him in the chat',
     }
 
-  const real = readLine(raw)
+  const real = readLine(raw, state)
   const doingOf: Record<string, string> = {
     water: 'watering the seed pot',
     plant: 'planting a seed in the pot',
     pots: 'checking the seed pot',
     paint: `painting ${real?.subject ?? 'a picture'} at the easel`,
-    sit: 'sitting down',
-    look: 'looking at something closely',
+    sit: real?.place ? `sitting down at ${placeLabelOf(state, real.place)}` : 'sitting down',
+    look: real?.place ? `looking at ${placeLabelOf(state, real.place)}` : 'looking at something closely',
+    walk: real?.place ? `walking to ${placeLabelOf(state, real.place)}` : 'walking out into the yard',
     lap: 'walking one lap of the yard',
   }
   // the mixed line is one greeting and ONE command: it never becomes two acts
@@ -326,13 +362,16 @@ export function localIntent(text: string, state?: CreatureState): Intent | null 
         ],
         doing: 'walking to the house, then sitting on the porch',
       }
+    const steps: IntentStep[] = [real]
+    // "sit at the park bench and think" is a sit and then a think there
+    if (real.act === 'sit' && /\bthink\b/i.test(raw)) steps.push({ act: 'think' })
     return {
       kind,
       act: real.act,
       place: real.place,
       subject: real.subject,
       what: real.what,
-      steps: [real],
+      steps,
       // the greeting of a mixed line is answered in the same reply, and the act
       // is named in it, so one line answers both
       reply: mixed

@@ -1,9 +1,10 @@
 import type { Ask, ChatLine, CreatureState } from '../../shared/types'
-import { SPOTS, spotOf, type SpotKey } from '../../shared/zoo'
+import { spotOf, type SpotKey } from '../../shared/zoo'
 import { SUBJECT_KEYS } from '../../shared/subjects'
 import { localIntent } from './intent'
 import { kindOf } from '../../shared/lines'
 import { cannotLineFor, greetingAnswer, questionAnswer, talkAnswer } from '../../shared/answers'
+import { placeForSit, placeInText, placeLabelOf } from '../../shared/places'
 
 /**
  * The person's words turned into work.
@@ -89,25 +90,16 @@ export const labelOf = (key: SpotKey): string => spotOf(key).label
 /** The length of the lap, in seconds: three minutes or so. */
 export const lapSecs = (): number => lapLegs().reduce((n, leg) => n + leg.secs, 0)
 
-/** The place the person named, by the words he used. Never by an id. */
-export function placeIn(text: string): SpotKey | null {
-  const t = ` ${flat(text)} `
-  // the long names first, so "the seat by the water" is not read as "the water"
-  const byLabel = [...SPOTS].sort((a, b) => b.label.length - a.label.length).find((s) => {
-    const bare = flat(s.label.replace(/^the /, ''))
-    return bare.length > 2 && t.includes(` ${bare} `)
-  })
-  if (byLabel) return byLabel.key
-  const byKey = SPOTS.find((s) => t.includes(` ${s.key} `))
-  if (byKey) return byKey.key
-  return null
+/** The place the person named, by the words he used, from the world state. */
+export function placeIn(text: string, state?: CreatureState): SpotKey | null {
+  return placeInText(text, state)
 }
 
 /**
  * One request, read. The order matters: a lap is a lap before it is a walk, and
  * a name in the words wins over what kind of thing it sounds like.
  */
-export function readWork(text: string): Work | null {
+export function readWork(text: string, state?: CreatureState): Work | null {
   const t = flat(text)
 
   // The yard cleanup command. Corbin wrote "clean the yard" and "clean your
@@ -137,23 +129,25 @@ export function readWork(text: string): Work | null {
     return { action: 'pots', params: {}, what: 'the pots', place: 'house' }
 
   if (/\bsit\b|\brest\b|\bsettle\b/.test(t)) {
-    const place = placeIn(t) ?? 'seat'
-    return { action: 'sit', params: {}, what: `sitting at ${labelOf(place === 'seat' ? 'seat' : place)}`, place }
+    const place = placeForSit(text, state) ?? 'seat'
+    return { action: 'sit', params: {}, what: `sitting at ${placeLabelOf(state, place)}`, place }
   }
 
-  const place = placeIn(t)
+  const place = placeIn(t, state)
   if (/\bwatch\b|\blook\b|\bsee\b|\bcheck\b|\bvisit\b|\bstand\b/.test(t)) {
     const where = place ?? 'pond'
-    const thing = SPOTS.find((s) => s.key === where)
+    const label = placeLabelOf(state, where)
     return {
       action: 'look',
-      params: { at: thing ? thing.label : 'the pond' },
-      what: `looking at ${thing ? thing.label : 'the pond'}`,
+      params: { at: label },
+      what: `looking at ${label}`,
       place: where,
     }
   }
 
-  if (place) return { action: 'walk', params: { to: place }, what: `walking to ${labelOf(place)}` }
+  if (place && /\b(go|goto|walk|move|head|visit|come|take|be)\b/.test(t)) {
+    return { action: 'walk', params: { to: place }, what: `walking to ${placeLabelOf(state, place)}` }
+  }
 
   // a walk that names a place this yard does not have is not a walk to the middle.
   // Corbin wrote "Walk to the furthest corner" and was told "on my way to the
@@ -224,7 +218,7 @@ export function lineReply(text: string, state?: CreatureState): string {
   // question, and a promise line for a command that then did nothing. The line a
   // command gets is the act's own words, said once the act has really run.
   if (kind === 'command') {
-    const w = readWork(text)
+    const w = readWork(text, state)
     if (!w) return state ? cannotLineFor(text, state) : 'I cannot find that in my yard, so I did not go.'
     return ''
   }

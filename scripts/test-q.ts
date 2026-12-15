@@ -27,6 +27,9 @@ import { sameThing } from './mind/act'
 import { freshLine } from './mind/act'
 import { thoughtLine } from '../shared/answers'
 import { lineReply, readWork } from './mind/work'
+import { localIntent } from './mind/intent'
+import { placeNamesFromState, worldObjects } from '../shared/places'
+import { localDateKey } from './mind/apply'
 import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
 import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
 import { MAKES_THINGS, REAL_WORK, blockIsFull, longestRun, narrowedToWork, stillRunReason } from './mind/day'
@@ -1302,5 +1305,220 @@ check(175, 'the drawn yard shows fewer sticks, stones and weeds and a swept path
   if (!manifest.includes('plant a seed in the bed')) return 'the garden bed is no longer offered for planting'
   if (!manifest.includes('plant a seed in the pot')) return 'planting in the pot was removed'
   if (TIDY_ITEMS.some((i) => i.place === 'garden')) return 'yard tidy clutter was put inside the garden bed'
+  return null
+})
+
+
+/** One real chat line through the same local reading and obey path the loop uses. */
+let chatSeq = 0
+const chatReady = (place = 'middle'): CreatureState => {
+  const s = blank()
+  s.place = place
+  s.hour = 10
+  s.day = 9
+  ;(s as unknown as { localDate?: string }).localDate = localDateKey(at)
+  s.activity = 'standing and looking around'
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  ;(s as unknown as { chat?: { at: string; from: string; text: string }[] }).chat = []
+  ;(s as unknown as { made?: unknown[] }).made = []
+  syncWorld(s, at)
+  return s
+}
+const sendChat = (s: CreatureState, line: string, now = new Date(at.getTime() + ++chatSeq * 1500)) => {
+  chatSeq += 1
+  const ask = { id: `chat-${chatSeq}`, at: now.toISOString(), text: line, kind: 'change' as const, answer: 'open' as const, from: 'person' as const }
+  s.requests = [...(s.requests ?? []).filter((r) => r.answer !== 'open'), ask]
+  // takeLines answers a question or remark once, before obey, exactly as the loop does
+  const early = lineReply(line, s)
+  if (early) {
+    ;(s as unknown as { chat?: { at: string; from: string; text: string }[] }).chat = [
+      ...((s as unknown as { chat?: { at: string; from: string; text: string }[] }).chat ?? []),
+      { at: now.toISOString(), from: 'him' as const, text: early },
+    ]
+    ;(ask as { replied?: string }).replied = early
+  }
+  const intent = localIntent(line, s)
+  const r = perform({
+    state: s,
+    soul,
+    action: 'obey',
+    params: intent ? { intent: JSON.stringify(intent), say: intent.reply ?? '' } : {},
+    now,
+    madeDir: made,
+    secs: 60,
+    yard: { changes: [] },
+  })
+  const him = ((s as unknown as { chat?: { from: string; text: string }[] }).chat ?? []).filter((c) => c.from === 'him')
+  return { ok: r.success, reply: him[him.length - 1]?.text ?? '', intent, message: r.message }
+}
+const openKey = (line: string): string =>
+  line
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .slice(0, 2)
+    .join(' ')
+
+// Check 176: every place he can name is in the world state; the place list is
+// built from state (no fence, all new places present), and objects come from state.
+check(176, 'every place name comes from the world state, with no fence and every new place present', () => {
+  const s = chatReady('middle')
+  const stored = (s as unknown as { world?: { places?: { key: string; label: string }[] } }).world?.places ?? []
+  if (!stored.length) return 'syncWorld did not write the real places into the state'
+  const keys = new Set(stored.map((p) => p.key))
+  if (keys.size !== stored.length) return 'the state place list has duplicate keys'
+  if (keys.size !== yardKit.SPOTS.length) return `the state has ${keys.size} places, the world has ${yardKit.SPOTS.length}`
+  for (const spot of yardKit.SPOTS) {
+    if (!stored.some((p) => p.key === spot.key && p.label === spot.label)) return `the state is missing the real place ${spot.key} (${spot.label})`
+  }
+  const labels = placeNamesFromState(s)
+  if (labels.some((l) => /fence/i.test(l))) return 'the chat place list still names a fence'
+  for (const wanted of ['the greenhouse', 'the workbench corner', 'the footbridge', 'the small jetty', 'the fire pit', 'the sandbox', 'the street bench', 'the journaling place', 'the art studio']) {
+    if (!labels.includes(wanted)) return `the place list is missing ${wanted}`
+  }
+  const objects = worldObjects(s)
+  if (!objects.length) return 'the world record has no real objects'
+  if (!((s as unknown as { world?: { objects?: string[] } }).world?.objects ?? []).length) return 'syncWorld did not write the objects into the state'
+  if (objects.some((o) => /fence/i.test(o))) return 'the object list still names a fence'
+  // the yard answer is built from the state's place list, not a template: change a
+  // state label and the reply follows it
+  const copy = chatReady('middle')
+  const w = copy as unknown as { world: { places: { key: string; label: string }[] } }
+  w.world.places = w.world.places.map((p) => (p.key === 'greenhouse' ? { ...p, label: 'the glass house' } : p))
+  const line = lineReply('what is in your yard', copy)
+  if (!line.includes('glass house')) return `the yard answer did not read the state place list: "${line}"`
+  if (line.includes('the greenhouse')) return `the yard answer kept the old template name: "${line}"`
+  if (/In the yard there is/i.test(line)) return `the stale yard template is still there: "${line}"`
+  if (!line.includes('street bench') || !line.includes('journaling place') || !line.includes('art studio')) return `the yard answer leaves out real places: "${line}"`
+  if (!line.includes('sandbox') || !line.includes('small jetty') || !line.includes('workbench corner')) return `the yard answer leaves out the new places: "${line}"`
+  if (line.length > 140) return `the yard answer is too long: ${line.length} chars`
+  return null
+})
+
+// Check 177: commands with a real place walk to that exact place and say its real
+// name; an unknown place is refused plainly and names the real ones.
+check(177, 'a command lands at the exact real place and says its real name; an unknown place says so', () => {
+  const cases: [string, string, string][] = [
+    ['Go and sit on the street bench, between the art studio and the journaling place', 'streetbench', 'the street bench'],
+    ['Sit on the street bench', 'streetbench', 'the street bench'],
+    ['sit at the park bench and think', 'seat', 'the seat by the water'],
+    ['go to the journaling place', 'journal', 'the journaling place'],
+    ['go to the art studio', 'studio', 'the art studio'],
+  ]
+  for (const [line, key, label] of cases) {
+    const s = chatReady('middle')
+    const { reply, ok, message } = sendChat(s, line)
+    if (!ok) return `"${line}" failed: ${message}`
+    if (s.place !== key) return `"${line}" put him at ${s.place}, not ${key}`
+    if (!reply.toLowerCase().includes(label.toLowerCase())) return `"${line}" said "${reply}", not the real place ${label}`
+    if (key === 'streetbench' && /seat by the water/i.test(reply)) return `"${line}" named the wrong place: "${reply}"`
+    for (const other of placeNamesFromState(s)) {
+      if (other !== label && new RegExp(`\\b${other.replace(/^the /, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(reply) && key === 'streetbench' && other === 'the art studio') {
+        return `"${line}" named another place: "${reply}"`
+      }
+    }
+  }
+  // unknown place: no move, plain refusal, real place names only, all the new ones named
+  const s = chatReady('middle')
+  const before = s.place
+  const { reply } = sendChat(s, 'go to the beach')
+  if (s.place !== before) return `an unknown place moved him to ${s.place}`
+  if (!/cannot find/i.test(reply)) return `an unknown place was not refused plainly: "${reply}"`
+  if (/fence/i.test(reply)) return `the refusal names a fence: "${reply}"`
+  for (const label of placeNamesFromState(s)) {
+    if (!reply.includes(label)) return `the refusal leaves out the real place ${label}: "${reply}"`
+  }
+  for (const fake of ['beach', 'hill', 'gate']) if (new RegExp(`\\b${fake}\\b`, 'i').test(reply.replace(/"go to the beach"/i, ''))) return `the refusal invents ${fake}: "${reply}"`
+  return null
+})
+
+// Check 178: an opinion about the yard gets a real opinion tied to the tidy record,
+// not a list and not the old template lines.
+check(178, 'an opinion about the yard gets a real opinion tied to the tidy job', () => {
+  const s = chatReady('path')
+  const { reply } = sendChat(s, 'It is very disorganized here')
+  if (!/disorganized|mess|clutter/i.test(reply)) return `the opinion got no opinion back: "${reply}"`
+  if (!/I (think|feel|would)/i.test(reply)) return `the reply has no point of view: "${reply}"`
+  if (!/6 sticks/.test(reply) || !/6 stones/.test(reply) || !/6 weeds/.test(reply)) return `the reply does not read the real clutter counts: "${reply}"`
+  if (!/path/i.test(reply) || !/sweep/i.test(reply)) return `the reply does not name the real path job: "${reply}"`
+  if (!/clean the yard/i.test(reply)) return `the reply does not connect to the real tidy command: "${reply}"`
+  if (/In the yard there is|is there, in the/i.test(reply)) return `an old canned template came back: "${reply}"`
+  if (/[\n•*]/.test(reply) || /^\s*[-—]/.test(reply)) return `an opinion was answered with a list: "${reply}"`
+  // after the four real tidy acts, the same remark gets the clean-yard opinion
+  const c = chatReady('path')
+  for (const act of TIDY_ACTS) perform({ state: c, soul, action: act, params: {}, now: new Date(at.getTime() + 500), madeDir: made, secs: 30 })
+  if (!tidyClean(readTidy(c))) return 'the tidy acts did not clean the yard for the opinion check'
+  ;(c as unknown as { chat?: unknown[] }).chat = []
+  const clean = sendChat(c, 'It is very disorganized here').reply
+  if (!/tidy/i.test(clean)) return `the clean-yard opinion does not notice the order: "${clean}"`
+  if (!/path is swept/i.test(clean)) return `the clean-yard opinion does not read the swept path: "${clean}"`
+  if (!/garden bed/i.test(clean)) return `the clean-yard opinion does not say what he would leave alone: "${clean}"`
+  if (/In the yard there is|is there, in the/i.test(clean)) return `an old canned template came back: "${clean}"`
+  return null
+})
+
+// Check 179: questions get real numbers and names from state, never a canned line.
+check(179, 'questions answer with real numbers, names and his current state', () => {
+  const s = chatReady('studio')
+  s.activity = 'wondering about the sandbox'
+  ;(s as unknown as { thought?: string }).thought = 'I wondered about the sandbox and left the water band untouched.'
+  ;(s as unknown as { made?: unknown[] }).made = [
+    { id: 'm-1', at: '2026-12-15T18:54:31.311Z', day: 9, kind: 'painting', title: 'from above ladder' },
+    { id: 'm-2', at: '2026-12-15T19:15:07.042Z', day: 9, kind: 'painting', title: 'path 41' },
+  ]
+  ;(s as unknown as { soul?: { runs?: { tokensIn: number; tokensOut: number } } }).soul = { runs: { tokensIn: 1234, tokensOut: 567 } }
+  const where = sendChat(s, 'where are you').reply
+  if (!/the art studio/i.test(where)) return `where-are-you does not name his real place: "${where}"`
+  const painting = sendChat(s, 'what are you painting').reply
+  if (!/path 41/i.test(painting)) return `what-are-you-painting does not name the real last painting: "${painting}"`
+  const sticks = sendChat(s, 'how many sticks are left').reply
+  if (!/6 sticks/i.test(sticks)) return `how-many-sticks does not give the real number: "${sticks}"`
+  if (!/6 stones/i.test(sticks) && !/6 weeds/i.test(sticks)) return `how-many-sticks hides the rest of the yard: "${sticks}"`
+  if (!/not swept yet/i.test(sticks)) return `how-many-sticks does not say the real path state: "${sticks}"`
+  const madeToday = sendChat(s, 'what did you make today').reply
+  if (!/2 things/i.test(madeToday) || !/path 41/i.test(madeToday)) return `what-did-you-make-today does not use the real made list: "${madeToday}"`
+  const spend = sendChat(s, 'how much did you spend').reply
+  if (!/1234/.test(spend) || !/567/.test(spend)) return `how-much-did-you-spend has no real state numbers: "${spend}"`
+  const meaning = sendChat(s, "what's the meaning of your existence").reply
+  if (!/sandbox/i.test(meaning) && !/the art studio/i.test(meaning)) return `the meaning answer does not read his real state: "${meaning}"`
+  if (/In the yard there is|is there, in the/i.test(meaning)) return `the meaning answer is a canned template: "${meaning}"`
+  const hello = sendChat(s, 'hello').reply
+  if (!/the art studio/i.test(hello)) return `a plain hello names no real place: "${hello}"`
+  if (hello.length > 140) return `a plain hello is ${hello.length} characters`
+  for (const r of [where, painting, sticks, madeToday, spend, meaning, hello]) {
+    if (/In the yard there is|is there, in the|the fence/i.test(r)) return `a canned or stale line came back: "${r}"`
+  }
+  return null
+})
+
+// Check 180: no two replies in a row open the same way, and the old shapes are gone.
+check(180, 'no two replies in a row open the same way, and the old canned shapes are gone', () => {
+  const s = chatReady('middle')
+  s.activity = 'painting a pond at the easel'
+  const seq = [
+    'hello',
+    'hello',
+    'where are you',
+    'where are you',
+    'how many sticks are left',
+    'how many sticks are left',
+    'go to the art studio',
+    'go to the art studio',
+    'Go and sit on the street bench',
+    'Sit on the street bench',
+    'It is very disorganized here',
+    'It is very disorganized here',
+  ]
+  let prev = ''
+  for (const line of seq) {
+    const { reply } = sendChat(s, line)
+    if (!reply) return `"${line}" got no reply`
+    if (/In the yard there is|is there, in the|the fence/i.test(reply)) return `"${line}" got a canned line: "${reply}"`
+    if (/!/.test(reply)) return `"${line}" got cheerful filler: "${reply}"`
+    if (prev && openKey(reply) === openKey(prev)) return `"${line}" opened the same way as the line before: "${prev}" then "${reply}"`
+    prev = reply
+  }
   return null
 })

@@ -1140,8 +1140,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // from its own words, its kind is decided first (command, question, talk
       // or mixed), and the answer is built from his real state. That takes the
       // 20-second reading call out of the path of every short line.
-      const stored = waiting.intent ? fixIntent(waiting.text, parseIntent(waiting.intent)) : null
-      const intent = stored ?? fixIntent(waiting.text, localIntent(waiting.text, state)) ?? localIntent(waiting.text, state)
+      const stored = waiting.intent ? fixIntent(waiting.text, parseIntent(waiting.intent), state) : null
+      const intent = stored ?? fixIntent(waiting.text, localIntent(waiting.text, state), state) ?? localIntent(waiting.text, state)
       const seen = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
       eventOnce(state, 'observe', headOf(seen.text))
       chosenNow = {
