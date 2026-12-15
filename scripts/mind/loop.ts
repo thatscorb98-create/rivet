@@ -12,7 +12,7 @@ import type {
 import type { Soul } from '../../shared/soul'
 import { logLine } from '../../shared/soul'
 import { redact } from '../../shared/redact'
-import { offersOf, shortTitle, type ActionName, type Cannot, type Offer } from './manifest'
+import { offersOf, placeJobNames, shortTitle, type ActionName, type Cannot, type Offer } from './manifest'
 import { fixIntent, localIntent, parseIntent } from './intent'
 import { moodOf } from '../../shared/mood'
 import { thoughtLine } from '../../shared/answers'
@@ -214,7 +214,7 @@ const PLAIN_MOVES = new Set<ActionName>([
  * A quiet day is made of these, so they are the block's last resort: a block may
  * never end because his own last five acts were quiet ones.
  */
-const STILL_ACTS = new Set<ActionName>(['stand', 'ponder', 'wonder', 'sit', 'roost', 'sky', 'look', 'examine'])
+const STILL_ACTS = new Set<ActionName>(['stand', 'ponder', 'wonder', 'roost', 'sky', 'look'])
 
 /**
  * A goal title from his own words, or '' when the words name only a move.
@@ -537,7 +537,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // the desk in a note, the board in a line, the pots in a real check. He does
     // not walk to the easel and then sit down.
     if (lastWasWalk) {
-      const mustDo = workAt(state.place)
+      const mustDo = [...new Set([...placeJobNames(state.place), ...workAt(state.place)])]
       const possible = mustDo.length ? can.filter((o) => mustDo.includes(o.name)) : []
       if (possible.length) can = possible
       else if (mustDo.length) goalWhyNot = `there was nothing to do at ${state.place} when he got there`
