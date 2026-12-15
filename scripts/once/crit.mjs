@@ -3,11 +3,11 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 
-const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
+const SB = 'https://rxvholyrcvdwgdtatlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'street29'
-const MSG = "yard: examine once at a place in an hour, the studio pulls, paint and write take his own words"
+const KIND = process.env.KIND || 'street30'
+const MSG = "yard: examine cap reads the trace, the studio pull beats the small jobs, paint takes a real wonder"
 
 const say = async (text) => {
   try {
