@@ -153,7 +153,7 @@
     }
   ],
   "facing": 3.1416,
-  "hour": 14.87,
+  "hour": 14.88,
   "localDate": "2026-12-15",
   "lastAction": "jetty",
   "lastResult": "You hammered the lifting plank back down on the small jetty. 13 planks are flat and the walk is safe.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-15T19:52:59.119Z",
   "ticks": 3043,
   "plan": {
-    "goal": "try coilrope",
-    "steps": [
-      "walk to the small jetty",
-      "bail the jetty",
-      "coil the jetty rope",
-      "nail down a jetty plank"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "jetty",
-    "startedAt": "2026-12-15T19:52:13.617Z",
-    "endsAt": "2026-12-15T19:54:09.617Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-15T19:53:13.752Z",
+    "endsAt": "2026-12-15T19:58:13.752Z",
+    "outcome": "running",
     "after": "",
-    "note": "mixed: the jetty planks are dry, 13 flat and the walk is safe; the rope hangs tidy on the post",
-    "acts": [
-      {
-        "at": "jetty",
-        "do": "walk to the small jetty",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the small jetty",
-        "startedAt": "2026-12-15T19:52:13.617Z",
-        "endedAt": "2026-12-15T19:52:33.617Z"
-      },
-      {
-        "at": "jetty",
-        "do": "bail the jetty",
-        "secs": 32,
-        "anim": "reach",
-        "tool": "",
-        "look": "the planks and rope of the jetty",
-        "startedAt": "2026-12-15T19:52:33.617Z",
-        "endedAt": "2026-12-15T19:53:05.617Z"
-      },
-      {
-        "at": "jetty",
-        "do": "coil the jetty rope",
-        "secs": 27,
-        "anim": "reach",
-        "tool": "",
-        "look": "the planks and rope of the jetty",
-        "startedAt": "2026-12-15T19:53:05.617Z",
-        "endedAt": "2026-12-15T19:53:32.617Z"
-      },
-      {
-        "at": "jetty",
-        "do": "nail down a jetty plank",
-        "secs": 37,
-        "anim": "reach",
-        "tool": "",
-        "look": "the planks and rope of the jetty",
-        "startedAt": "2026-12-15T19:53:32.617Z",
-        "endedAt": "2026-12-15T19:54:09.617Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -676,11 +629,6 @@
       "lastAt": "2026-12-15T19:45:20.789Z",
       "lastText": "walked to the street bench",
       "count": 226
-    },
-    "jetty": {
-      "lastAt": "2026-12-15T19:52:13.955Z",
-      "lastText": "walked to the small jetty",
-      "count": 1
     }
   },
   "feelings": {
@@ -731,7 +679,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-15T09:14:59.592Z",
-        "at": "2026-12-15T19:52:14.782Z",
+        "at": "2026-12-15T19:53:13.549Z",
         "picked": 3,
         "pickedAt": "2026-12-15T15:10:19.355Z"
       },
@@ -743,7 +691,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-15T09:15:53.548Z",
-        "at": "2026-12-15T19:52:14.782Z",
+        "at": "2026-12-15T19:53:13.549Z",
         "picked": 3,
         "pickedAt": "2026-12-15T15:22:52.959Z"
       }
@@ -760,7 +708,7 @@
         "picked": 2
       }
     ],
-    "at": "2026-12-15T19:52:14.782Z",
+    "at": "2026-12-15T19:53:13.549Z",
     "work": [
       {
         "at": "2026-12-15T19:34:14.749Z",
@@ -8423,13 +8371,11 @@
     "The person asked you himself: \"It is very disorganized here\". It is waiting, and your next act does it.",
     "The person asked you himself: \"clean the yard\". It is waiting, and your next act does it."
   ],
-  "worker": null,
+  "worker": {
+    "run": "49632648043",
+    "at": "2026-12-15T19:53:13.892Z"
+  },
   "events": [
-    {
-      "at": "2026-12-15T19:52:13.955Z",
-      "kind": "decide",
-      "text": "walk: no model call, the yard offered it"
-    },
     {
       "at": "2026-12-15T19:52:13.955Z",
       "kind": "decide",
@@ -8628,6 +8574,11 @@
       "at": "2026-12-15T19:52:15.236Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 116 of 300 seconds: walk to the small jetty; bail the jetty; coil the jetty rope; nail down a jetty plank"
+    },
+    {
+      "at": "2026-12-15T19:53:13.892Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -10417,7 +10368,7 @@
         "to": "jetty"
       },
       "because": "",
-      "say": "walk to the small jetty",
+      "say": "",
       "think": "The stone, 5 of five steps done is still on my mind.",
       "next": "",
       "ok": true,
@@ -10623,8 +10574,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 21140,
-  "actionsAt": "2026-12-15T19:51:33.267Z",
+  "actions": 21144,
+  "actionsAt": "2026-12-15T19:52:14.782Z",
   "thoughtLog": [
     {
       "at": "2026-12-14T05:46:30.899Z",
@@ -13169,7 +13120,7 @@
     {
       "at": "2026-12-15T19:52:13.955Z",
       "action": "walk",
-      "what": "walk to the small jetty",
+      "what": "an act",
       "place": "jetty",
       "felt": {
         "fullness": 80,
@@ -13178,7 +13129,7 @@
         "joy": 90,
         "calm": 86
       },
-      "said": "walk to the small jetty"
+      "said": ""
     },
     {
       "at": "2026-12-15T19:52:14.288Z",
@@ -13794,7 +13745,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-15T09:14:59.592Z",
-      "at": "2026-12-15T19:52:14.782Z",
+      "at": "2026-12-15T19:53:13.549Z",
       "picked": 3,
       "pickedAt": "2026-12-15T15:10:19.355Z"
     },
@@ -13806,7 +13757,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-15T09:15:53.548Z",
-      "at": "2026-12-15T19:52:14.782Z",
+      "at": "2026-12-15T19:53:13.549Z",
       "picked": 3,
       "pickedAt": "2026-12-15T15:22:52.959Z"
     }
