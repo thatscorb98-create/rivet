@@ -3,6 +3,36 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-15 (bigger map in code only, piece 15)
+
+- `world: six new landmark places with camera views and drawn meshes` `143d854`,
+  `shared/zoo.ts`, `src/camera.ts`, `src/landmarks.ts`, `src/yard.ts`,
+  `shared/yard.ts`, `scripts/mind/manifest.ts`, `scripts/mind/rhythm.ts`,
+  `scripts/mind/day.ts`, `scripts/test-q.ts`: added `greenhouse`, `workbench`,
+  `footbridge`, `parkboard`, `jetty`, `firepit` with positions, 390 x 844
+  camera views, code-drawn meshes, names, place lines and check 166.
+- `world: benches, lamps, pots, crates, signs and laundry line details` `fc98fbd`,
+  `src/details.ts`, `src/yard.ts`, `shared/yard.ts`, `scripts/test-q.ts`:
+  yard detail props around the map and check 167.
+- `world: eighteen real landmark jobs and their state lines` `a39ca66`,
+  `shared/landmarks.ts`, `shared/world.ts`, `scripts/mind/more.ts`,
+  `scripts/mind/manifest.ts`, `scripts/mind/rhythm.ts`, `scripts/mind/day.ts`,
+  `scripts/mind/loop.ts`, `scripts/test-q.ts`: 3 jobs per new place (18 total)
+  that change `state.world.landmarks`; checks 168-170.
+- `page: hold named camera views until the eye is moved by hand` `52c8695`,
+  `src/camera.ts`: asking for the current mode keeps the held view.
+- `mind: walk fresh-act rules for four-act blocks` `2ef0449`, `346051b`,
+  `2730a7d`, `scripts/mind/loop.ts`, `scripts/test-q.ts`: walks count only
+  fresh real jobs at the destination, late walks need only enough fresh acts to
+  reach four, and check 171 covers a cooled new landmark.
+- `mind: a dry block walks to a fourth real act before it rests` `2a5817b`,
+  `scripts/mind/loop.ts`: when every act is in cool-down and a block has under
+  four acts, a cool-down-safe walk to another place fills the fourth act.
+- Docs and screenshots: `docs/RESULTS.md` piece 15, this entry,
+  `docs/PROGRESS.md`, `docs/shots/new-greenhouse-390.png`,
+  `docs/shots/new-footbridge-390.png`.
+- Backup branch `backup/pre-map-2026-12-15` at `cc92b5d` pushed before Stage A.
+
 ## 2026-12-15 (the page itself, bigger top, piece 14)
 
 - `page: bigger top and clean header` `index.html`, `src/zoo.css`,

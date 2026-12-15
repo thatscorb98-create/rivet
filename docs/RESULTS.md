@@ -1183,3 +1183,124 @@ not clipped, and there is no sideways scroll.
   `what he made` by default, and a pane's `close` folds the sheet back to
   36svh instead of hiding the pane. Live tick output was not re-measured for
   this UI-only change.
+
+
+## 2026-12-15 (bigger map in code only, piece 15)
+
+A backup branch **`backup/pre-map-2026-12-15`** was pushed first at `cc92b5d`
+(the `main` head before this work). Every change below was then landed one
+stage at a time through the crit pipeline, with checks after each stage.
+
+### Six new places and their real jobs
+
+All six places are drawn in code in the existing crayon style. Each has its own
+position, a 390 x 844 camera view, a landmark mesh, yard props and three real
+jobs that change `state.world.landmarks`.
+
+| place | x, z | real jobs (3) | props drawn in code |
+| --- | --- | --- | --- |
+| `greenhouse` | -13.0, -5.2 | `mist`, `pickgreens`, `sowtray` | glass house, bench, potted seedlings, laundry line, stepping stones, lamp |
+| `workbench` | 9.8, -2.4 | `planeboard`, `sawboard`, `tightenvice` | workbench mesh, crates, pots, lamp |
+| `footbridge` | 6.4, 9.4 | `crossbridge`, `sweepbridge`, `mendbridge` | footbridge over the stream, reeds, lamp |
+| `parkboard` | -12.4, 2.8 | `readnotice`, `postnotice`, `sortnotice` | park notice board, signpost, bench, lamp |
+| `jetty` | 1.4, 9.3 | `bailjetty`, `coilrope`, `mendplank` | small jetty over the pond, reeds, lamp |
+| `firepit` | 10.6, 5.2 | `gatherkindling`, `sweepash`, `layfire` | fire pit ring, crates, bench, lamp |
+
+Shared yard details in `src/details.ts`: benches, lamps, pots, crates, stepping
+stones, reeds, signpost and a laundry line.
+
+### Staged commits on `main`
+
+| stage | commit | what landed |
+| --- | --- | --- |
+| A | `143d854` | six new spots, camera views, `src/landmarks.ts` meshes, `makeLandmarks`, names and aliases, check 166 |
+| B | `fc98fbd` | `src/details.ts` props and managers, `THINGS` names, check 167 |
+| C | `a39ca66` | `shared/landmarks.ts`: 18 jobs, landmark state lines, `WorldRecord.landmarks`, manifest/rhythm/day/loop wiring, checks 168-170 |
+| fix | `52c8695` | `setMode` keeps a held named camera view when asked for the current mode; screenshots of all six places then framed correctly |
+| fix | `2ef0449` | every walk buys enough fresh acts for a four-act block; check 171 |
+| fix | `346051b` | a walk counts only the fresh jobs at the place it goes to |
+| fix | `2730a7d` | a late walk needs only enough fresh acts to reach four acts |
+| fix | `2a5817b` | when every act is in cool-down and a block has under four acts, the walk to another place is the fourth real act |
+
+### Checks added (never weakened or removed)
+
+- **166**: the six new places, camera views, names and `placeNamed` aliases exist.
+- **167**: yard detail props exist at the new places.
+- **168**: at least 3 jobs per new place are offered; no model `needsParam` is needed for them.
+- **169**: every new job succeeds, changes `state.world.landmarks`, and has a state line.
+- **170**: the 18 new jobs run in code without a model call and fill a full block.
+- **171**: a block after a cooled new landmark still has at least four acts.
+
+### Model calls: before and after
+
+Same saved state (the backup's `state/creature.json`), same fixed clock, same
+local stand-in model, eight blocks each, run in `.bench/measure.ts`:
+
+| build | calls per block | total calls | decisions per block |
+| --- | --- | --- | --- |
+| before (`cc92b5d`) | 1, 0, 1, 1, 0, 1, 1, 1 | **6 / 8 blocks** | 12, 9, 10, 11, 3, 3, 4, 5 |
+| after (`2a5817b`, all 18 new jobs ran) | 1, 0, 0, 1, 0, 0, 0, 0 | **2 / 8 blocks** | 11, 10, 10, 9, 10, 10, 5, 3 |
+
+The after run visited all six new places and ran all 18 new jobs. The dry weeks
+in the local clock are why the last after block shows 3 decisions; the live
+window below has no such block. HTTP calls matched the loop call counts.
+
+### Live 20-minute window (real tick, `origin/main` state)
+
+Window **18:27:47.900 -> 18:47:48.000 UTC on 2026-12-15**, after `2a5817b`
+landed (first clean tick run `49614768875`):
+
+| measure | result |
+| --- | --- |
+| accepted trace actions | **195** (0 refused) |
+| walk acts | **53** = **27.2 %** (limit under 35 %) |
+| repeats under 10 minutes (non-exempt action + place, existing cool-down rule) | **0** |
+| blocks (trace bursts, gap > 15 s) | **23** |
+| block act counts | 10, 11, 10, 10, 8, 7, 6, 10, 10, 10, 5, 10, 10, 10, 7, 10, 4, 4, 6, 11, 10, 10, 6 |
+| blocks under 4 acts | **0** |
+| worker close events seen | all 23 closed with 4 or more acts (minimum 4, maximum 11) |
+| new-place real acts | **36** |
+| new places with real acts | **all 6**: greenhouse 6, workbench 6, footbridge 6, jetty 6, firepit 6, parkboard 6 |
+| live model calls | **4** (`18:43:15`, `18:44:34`, `18:45:30`, `18:47:31`), so **19 of 23 blocks used 0 calls** |
+
+The worker close events for the first 18 blocks were captured live by the poll
+(10, 11, 10, 10, 8, 7, 6, 10, 10, 10, 5, 10, 10, 10, 7, 10, 4, 4); the close
+events for the remaining blocks (6, 11, 10, 10, 6) are in the state commits
+and current state. The trace shows every new job at a new place in real blocks,
+for example `crossbridge`, `sweepbridge`, `mendbridge` at `footbridge` and
+`gatherkindling`, `sweepash`, `layfire` at `firepit`.
+
+### Screenshots at 390 x 844 (viewed)
+
+![greenhouse at 390 x 844](shots/new-greenhouse-390.png)
+
+`docs/shots/new-greenhouse-390.png`
+
+![footbridge at 390 x 844](shots/new-footbridge-390.png)
+
+`docs/shots/new-footbridge-390.png`
+
+Both are live page captures at 390 x 844. The top still holds the header,
+world view and its camera buttons above the bottom sheet; the four tabs are in
+the same order and `what he made` is unchanged. All six new places were
+captured and viewed; the two above are committed.
+
+### Checks
+
+- `npx tsc --noEmit`: 0 errors.
+- `npm test`: **171 of 171** checks passed.
+- `npm run build`: OK (546 ms).
+- Live window above read from `state/creature.json` on `origin/main`.
+- Not verified on a physical phone or Safari. The model-call before/after table
+  is a local rehearsal with a stand-in model, not a provider billing record; the
+  live window shows 4 real calls across 23 blocks.
+
+### Known limits and risks
+
+- The emergency fourth-act walk is used only when a block has under four acts
+  and no fresh act is left. In a long dry spell it can add walks; the live
+  window stayed at 27.2 % (limit 35 %), but a future dry spell should be watched.
+- New places increase the map area; camera framing was checked at 390 x 844
+  only, not on wider or shorter phone viewports.
+- The local clock in the rehearsal reaches dry weeks that real time does not;
+  one rehearsal block closed at 3 decisions even though it made 0 model calls.

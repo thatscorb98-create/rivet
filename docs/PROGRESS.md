@@ -3,6 +3,27 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-15 (bigger map in code only, piece 15)
+
+Backup branch `backup/pre-map-2026-12-15` is at `cc92b5d`. Six new places are
+live: `greenhouse` (-13.0, -5.2), `workbench` (9.8, -2.4), `footbridge`
+(6.4, 9.4), `parkboard` (-12.4, 2.8), `jetty` (1.4, 9.3) and `firepit`
+(10.6, 5.2), each with a 390 x 844 camera view, a code-drawn mesh, yard props
+and three real jobs in `shared/landmarks.ts` that change
+`state.world.landmarks` (18 jobs total). The map stays code-only: no new model
+calls are needed for the new jobs, and walks now pick a place with fresh acts
+for a full four-act block; a dry block walks to a fourth act instead of closing
+at three (`2a5817b`). See `docs/RESULTS.md` piece 15 for the landed commits
+(`143d854`, `fc98fbd`, `a39ca66`, `52c8695`, `2ef0449`, `346051b`, `2730a7d`,
+`2a5817b`), checks 166-171, the model-call before/after (6 calls/8 blocks ->
+2 calls/8 blocks in the local rehearsal) and the live 20-minute window
+(18:27:47.900 -> 18:47:48.000 UTC: 195 accepted acts, 27.2 % walks, 0
+non-exempt repeats, 23 blocks all 4+ acts, 36 new real acts at all six new
+places, 4 live model calls). Checks: `npx tsc --noEmit` 0, `npm test` 171 of
+171, `npm run build` OK. Screenshots: `docs/shots/new-greenhouse-390.png` and
+`docs/shots/new-footbridge-390.png` (390 x 844, viewed). Limits: no physical
+phone or Safari test; dry spells could add walks, watch the 35 % walk share.
+
 ## Since 12:15 UTC 14 Dec (a run cannot freeze him)
 
 One run held him from 11:10 to 12:11 and the job's 60-minute timeout killed it
