@@ -1335,6 +1335,30 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     state.activityAt = r.timestamp
     covered = Math.max(covered, 30)
     decisions += 1
+    // the stand is a real act and it is written down like any other: the commit
+    // says "act: standing and thinking", so the decisions must hold it too
+    state.decisions = [
+      ...(state.decisions ?? []),
+      {
+        at: r.timestamp,
+        startedAt: r.timestamp,
+        endedAt: r.timestamp,
+        changes: { ...(r.changes ?? {}), place: String(r.changes?.place ?? state.place ?? '') },
+        consider: '',
+        notice: '',
+        interest: '',
+        action: 'ponder',
+        params: {},
+        because: 'nothing real was left to do where he stood, so he stood and thought',
+        say: '',
+        think: '',
+        next: '',
+        ok: r.success,
+        result: r.message.slice(0, 160),
+        secs: 30,
+        model: state.lastCall?.model ?? null,
+      },
+    ].slice(-MAX_DECISIONS)
     event(state, 'act', r.success ? `stood and thought, so the block is not nothing` : 'stood still, so the block is not nothing')
   }
 
