@@ -335,16 +335,33 @@ const GERUND: Record<string, string> = {
   sow: 'sowing',
 }
 
+const PAST: Record<string, string> = {
+  walked: 'walking', went: 'going', sat: 'sitting', rested: 'resting', stood: 'standing',
+  painted: 'painting', wrote: 'writing', planted: 'planting', watered: 'watering', weeded: 'weeding',
+  dug: 'digging', raked: 'raking', swept: 'sweeping', picked: 'picking', carried: 'carrying',
+  thought: 'thinking', wondered: 'wondering', looked: 'looking', watched: 'watching', read: 'reading',
+  turned: 'turning', tidied: 'tidying', made: 'making', built: 'building', mended: 'mending',
+  shifted: 'shifting', sowed: 'sowing', got: 'getting', put: 'putting', took: 'taking', began: 'beginning',
+}
+
 export function topLineOf(placeLabel: string, actText?: string): string {
   const place = (placeLabel || 'the yard').replace(/\s+/g, ' ').trim()
   let act = (actText ?? '').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '')
-  if (!act || act.endsWith('?') || STRIP_COMMAND.test(act)) {
+  // his file writes the line about himself: "I walked to the pond", "I planted
+  // the bean". The top line is the doing itself, with no "I" in front of it
+  act = act.replace(/^I(?:'m| am| was)?\s+/i, '')
+  if (!act || act.endsWith('?')) {
     // a thought or a question is not a thing he is doing: the place is all there is
     return `standing at ${place}`
   }
   const words = act.split(' ')
   const first = words[0].toLowerCase()
-  if (GERUND[first]) {
+  // an order that is not one of the doings above is not a thing he is doing
+  if (!GERUND[first] && !PAST[first] && STRIP_COMMAND.test(act)) return `standing at ${place}`
+  if (PAST[first]) {
+    words[0] = PAST[first]
+    act = words.join(' ')
+  } else if (GERUND[first]) {
     // "sitting at the easel" stays "sitting", "sit down" is "sitting down"
     words[0] = GERUND[first]
     act = words.join(' ')
