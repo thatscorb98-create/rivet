@@ -384,6 +384,8 @@ const memoryOf = (recall: string): string =>
     .find((line) => line && !line.endsWith(':')) ?? 'nothing came to mind'
 
 export async function runBlock(args: LoopArgs): Promise<LoopOut> {
+  // the act names done in this block: one act happens once in a block
+  const doneNames = new Set<string>()
   const { state, soul, now, blockSecs } = args
   const began = Date.now()
 
@@ -501,16 +503,14 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const cannot: Cannot[] = [...offered.cannot]
     // short refusal: an act is refused only if he did it twice in this block, or
     // twice in a row just before. His older record never closes a place.
-    const doneInBlock = (name: string): number =>
-      (plan.acts ?? []).filter((a) => String(a.do ?? '').trim().split(/\s+/)[0] === name).length
-    const lastTwoNames = history.slice(-2).map((a) => a.action)
+    const doneInBlock = (name: string): number => (doneNames.has(name) ? 1 : 0)
+    // NO REPEAT IN A BLOCK: one act happens once in a block, stills included.
+    // If nothing new is left, the block ends rather than repeats.
     let can: Offer[] = offered.can.filter((o) => {
       if (banned.has(o.name)) return false
       if (o.name === 'obey') return true
-      if (!o.needsParam && STILL_ACTS.has(o.name)) return true
-      const twiceRow = lastTwoNames.length === 2 && lastTwoNames[0] === o.name && lastTwoNames[1] === o.name
-      if (doneInBlock(o.name) >= 2 || twiceRow) {
-        cannot.push({ name: o.name, why: 'you did that twice just now. Do something else' })
+      if (doneInBlock(o.name) >= 1) {
+        cannot.push({ name: o.name, why: 'you have done that in this block. Do something new' })
         return false
       }
       return true
@@ -796,7 +796,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const fromPool = quietPool.length ? quietPool : offered.can
       const other = fromPool.filter((o) => STILL_ACTS.has(o.name) && o.name !== 'stand' && !o.needsParam && o.name !== blockLast)
       const standOnly = offered.can.filter((o) => o.name === 'stand' && o.name !== blockLast)
-      pool = jobNow.length ? jobNow : other.length ? other : standOnly.length ? standOnly : offered.can.slice(0, 1)
+      pool = jobNow.length ? jobNow : other.length ? other : standOnly.length ? standOnly : offered.can.filter((o) => !o.needsParam).slice(0, 1)
     }
     const local = chooseLocal(state, soul, pool)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
@@ -1166,6 +1166,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       return out
     })
     plan.acts = [...(plan.acts ?? []), ...timedActs]
+    doneNames.add(chosen.action)
     plan.move = plan.move || timedActs[0].at
     blockLast = chosen.action
     sinceWalk = chosen.action === 'walk' ? 0 : sinceWalk + 1
