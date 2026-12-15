@@ -1,110 +1,7 @@
-## 2026-12-14: his day is real work again
-
-He stared because two numbers could only go one way, and because the tired rules
-took the road to the easel off the list. Charge now comes back with every act
-that passes and the making want now rises while he makes nothing; a loud want
-keeps real work and the walks to it on the list, and the yard's own pick is
-narrowed to work.
-
-- Live window 21:38 to 21:58: charge 0.238 to 0.998, 52 making acts, one
-  painting he chose, worst place share 35 %, longest run 2.
-- Still to do: walking is 58 % of his acts, and he waters the one pot too often.
-- Numbers and the cause: `docs/RESULTS.md`.
-
-## 2026-12-14: the tick cannot hang
-
-The hang was real and repeatable. It was a synchronous git call in the push of
-his own file: it stopped the Node thread, and the watchdog is a timer, so the
-watchdog never fired. Nothing was saved and the chain never started.
-
-- Every external call now has a deadline, and a git that waits is killed and
-  said out loud.
-- Every block is saved when it closes. Every run ends through `endRun`: his file,
-  `RUN_INFO`, then exit 0.
-- The job may run 12 minutes, not 60.
-- 154 of 154 checks, `tsc` 0, build 0.
-- Cause, experiments and the local run numbers: `docs/RESULTS.md`.
-
-## 2026-12-14: a full day, and likes that steer it
-
-Corbin's complaint: Rivet stands and stares, and hours pass with no painting, no
-note and no pots. Pino is always busy. This stage makes his day full.
-
-- The LIKE shelf is real: a line he liked is kept in `state/soul.json` with the
-  act and his own words, and it is read back to him before every act.
-- A like raises the chance of that act, in plain counting: one extra copy in the
-  offer pool per like, two at most. No score is stored and no number is shown.
-- A still act may not run twice in a row, and two still acts in his last ten are
-  enough. A block past two fifths of its time with nothing made owes real work.
-- A block with real time left and no goal gives itself a small goal from the LIKE
-  shelf, then a real thing he has not done lately, and starts it. No empty time.
-- The street and its three places still work: a walk to each, and a paint, a write
-  and a sit (check 154).
-- 153 of 153 checks, `tsc` 0, build 0.
-
 # Where Rivet stands
 
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
-
-## Since 16:50 UTC 14 Dec (the street, stage 1: make room)
-
-Backup before the street: branch `backup-before-street-2026-12-14` at
-`b690058bae017c8cb16a9208b931ea68c67a4139`. If the street goes wrong, roll back
-to it.
-
-The yard keeps its own numbers: every spot, thing and route in `shared/zoo.ts`,
-`shared/yard.ts` and the mind is unchanged. One transform, `toWorld` in
-`shared/zoo.ts`, sets that space on the ground at 0.78 of its size and six units
-to the left, so the right side of the page is open for a small street. His body,
-his label and the things he built stand in the same space, so he is drawn where
-his file says he is. 146 of 146 checks.
-
-## Since 15:45 UTC 14 Dec (his own answer, a real thought, his real place)
-
-A question was answered with the model's reading of the line, so "why do you keep
-staring at the tree" became "on my way to the middle". A question and a remark now
-come from his real state, a command's line is what he really did once it ran, a
-command he cannot do says why, a thought is never the act said again, and the page
-draws him at the place his file says. 143 of 143 checks.
-
-## Since 15:05 UTC 14 Dec (the block accepts the still act)
-
-The yard kept two still acts, and the block's own repeat rules took them out again:
-the yard picked `sky`, the block said "the yard does not offer sky here", and the
-block closed on one act. Fixed in `scripts/mind/loop.ts`; 139 of 139 checks.
-
-## Since 14:40 UTC 14 Dec (a goal is never a line)
-
-A yard-picked act stored the yard's offer line as his next goal, and the next block
-could not do it. A goal now comes only from what he means to do next.
-138 of 138 checks.
-
-## Since 14:25 UTC 14 Dec (the still acts always stay on the list)
-
-The first fix put the still acts in the block's fallback, but the yard's own offer
-list was still stripped of them by the repeat rules, so the block closed on one act
-and said the yard was empty. `scripts/mind/manifest.ts` now keeps two still acts on
-the list whatever his record says. 137 of 137 checks.
-
-## Since 13:30 UTC 14 Dec (a quiet day is not an empty yard)
-
-A block could report "the yard has nothing to do here that does not need a word
-from the model" one second after it ran a stand and a wonder, then cover for it
-with a walk, then store that walk as the next goal and refuse it. All three are
-fixed at their cause in `scripts/mind/loop.ts` and `scripts/mind/rhythm.ts`: the
-no-word pool falls back to the still acts, a walk never fills a block, and a move
-is never a goal. 136 of 136 checks.
-
-## Since 13:05 UTC 14 Dec (no tap info, and feeling drives the choice)
-
-A tap on the yard opens nothing now: the card, its markup and its styles are gone,
-and the camera keeps the drag. His five feelings now move because of what he does
-(`shared/feelings.ts`, `applyEffect` after every act), and the offer list follows
-them: a tired day gets two walks at most, high wonder leans to looking, low joy
-leaves the easel alone. He can `ponder`, `wonder` and `stand`, and a wonder he
-comes back to twice puts the acts that answer it first (`scripts/mind/pondering.ts`).
-`heldMoodOf` keeps one mood line until his numbers cross a band. 132 of 132 checks.
 
 ## Since 12:15 UTC 14 Dec (a run cannot freeze him)
 
@@ -679,3 +576,18 @@ minutes (`src/mind-view.ts`, `src/stream.css`).
   output. Add `FAKE_PACE=deep` (or `short`) to the fake model to see the depth
   change the block.
 - Open the live page after a push and look at it. A green build is not proof.
+
+## Piece 10 — the world is his to change (2026-12-14/15)
+
+- `state/world` is a real record now, written in the act that changes the world
+  (`shared/world.ts` `syncWorld`), and the page draws from it: two garden rows
+  that show green when seeded and bare when not, the pot's plant, the statue's
+  step.
+- The pot went from ripe to picked live at 00:36 UTC: `growth 1, stage "pods
+  with beans filling them", picked 0` -> `seed "", stage "empty pot", growth 0,
+  picked 1`.
+- The two rows hold `beans` and `greens`, watered once at 23:25, at 46 %.
+- Not right yet: walking was 67 % in the 01:32-01:52 window (the rule is under
+  35 %), `world.stat` is `null` (no statue begun live), and the seed -> water ->
+  pick loop has not closed for a row yet. Numbers and screenshots are in
+  `docs/RESULTS.md` and `docs/shots/`.

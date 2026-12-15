@@ -3,308 +3,42 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
-## 2026-12-14 (his day: strength comes back, and the making want pulls)
+## 2026-12-14/15 (his world is stored, visible and kept)
 
-- The cause: charge could only fall (every act carried a cost and a floor sat
-  under it) and the making want could only fall (the one line that moved it was
-  the one in an act that made something). Then the tired rules took `walk` off
-  the list, so the easel was unreachable and he stared at the desk for an hour.
-- `act.ts`: every act gives a little charge back (`REST_PER_ACT` 0.02) and every
-  act that makes nothing raises the making want (`WANT_RISE` 0.03).
-- `day.ts`: `REAL_WORK` and `narrowedToWork`, the single rule a loud want uses.
-- `manifest.ts`: a loud want keeps real work and the roads to it on the list,
-  ranks them first, and puts the nearest work places on the list when nothing
-  here makes a thing. Walks are never removed as filler.
-- `loop.ts`: the want narrows the yard's pool, and two walks in four acts take
-  walking off it, so the pull never becomes a travel loop.
-- Checks 156, 157, 158. 157 of 157 pass, `tsc` 0, build 0.
-- Live, 21:38 to 21:58: charge 0.238 to 0.998, 52 making acts, one painting he
-  chose ("house"), worst place share 35 %, no act three times running.
-
-## 2026-12-14 (the tick cannot hang)
-
-- The cause: `publishNow()` ran git with `execFileSync`. A sync call stops the
-  thread, so the watchdog (a timer) could not save the run and end it. Two live
-  runs sat in step 4 for 50 and 20 minutes.
-- `scripts/deadline.ts` (new): every call has a deadline. `withTimeout`,
-  `runCommand` (off the thread, killed at its deadline), `finishRun`.
-- `scripts/tick.ts`: the publish is async, every git call has 60 s, signals are
-  timed and logged, every block is saved as it closes, and every run ends through
-  `endRun` (write, `RUN_INFO`, exit 0). A crashed run saves and exits too.
-- `.github/workflows/tick.yml`: `timeout-minutes` 12.
-- `scripts/probe-deadline.ts` (new) and check 155.
-- 154 of 154 checks, `tsc` 0, build 0. The numbers are in `docs/RESULTS.md`.
-
-## 2026-12-14 (his day is full, and his likes steer it)
-
-- `shared/soul.ts`: the LIKE shelf. A line he really liked goes to
-  `memory.likes` with the act and his own words. An older file with none is
-  filled once from the lines that already said "liked it".
-- `scripts/mind/likes.ts` (new): the shelf read plainly. One extra copy in the
-  offer pool per like, two at most, and a small goal from what he liked. No score
-  is stored, and no number is shown on the page or to him.
-- `scripts/mind/day.ts` (new): the full-day rules. No two still acts in a row, at
-  most two in his last ten. A block past two fifths of its time with nothing made
-  owes the day real work. A block of looks is not a full block.
-- `scripts/mind/loop.ts`: a still act is dropped while a real act is open where he
-  stands, so a quiet corner is still never empty. A block with time left and no
-  goal gives itself a small goal from his LIKE shelf, then a real thing he has not
-  done lately, and starts it. What he liked is passed to the pick.
-- `scripts/mind/rhythm.ts`: `pickOffer` takes a wieght and a fixed seed, so the
-  same day can be run twice in a test.
-- `scripts/mind/observe.ts`: his LIKE shelf is in what he remembers, in his own
-  words.
-- `scripts/test-q.ts`: check 152 (a fresh block, listed in order, no long runs, a
-  making act, not empty), check 153 (a like raises the chance of its act, fixed
-  seed), check 154 (the street and its three places still work).
-- 153 of 153 checks pass, `tsc` 0, build 0.
-
-## 2026-12-14 (his words for the street bench)
-
-- `scripts/mind/intent.ts`: a line that says "the street bench" now reads as the
-  street bench. Before, any line with the word "bench" in it was read as the
-  seat by the water, so a person's request to sit on the street bench took him
-  to the seat. The line the model reads says the same thing.
-- `scripts/mind/decide.ts`: the world he is told about now names the street and
-  its three places, so he can walk there on his own.
-- 150 of 150 checks pass, `tsc` 0, build 0.
-
-## 2026-12-14 (the street: the bench)
-
-- New place `streetbench`, "the street bench": a plain wooden bench on the paving
-  between the two fronts. It is the sit-and-ponder place on the street.
-- `shared/zoo.ts`: the spot, x 21.4, z 3.7, between the studio and the
-  journaling place.
-- `src/street.ts`: `makeBench()`, the same wood and light as the rest.
-- `src/yard.ts`: the bench stands on the paving, with its back to the fronts.
-- `scripts/mind/manifest.ts`: the place line, sit on offer there, sit, ponder and
-  sky named as what the place is good for, and "the street bench" read back from
-  his own words. `act.ts` sits there and says so. `tidy.ts` keeps it.
-- `scripts/test-q.ts`: check 151 (the place, no forced sit, the walk, the sit,
-  the ponder, and the other two fronts still work).
-- 150 of 150 checks pass, `tsc` 0, build 0.
-
-## 2026-12-14 (the street: the journaling place)
-
-- New place `journal`, "the journaling place": the next front along the street
-  from the studio, the same stone walls, tin roof, one window and one open door.
-  Inside: a writing desk with paper, a pencil and a small lamp, and his newest
-  note drawn on the paper.
-- `shared/zoo.ts`: the spot for it, x 21.4, z 7.4, inside the door.
-- `src/street.ts`: `makeJournal()`, and `setNote()` to show the newest note.
-- `src/yard.ts`, `src/enclosure.ts`: the front stands on the street, and the
-  paper takes his newest journal line from his real file.
-- `scripts/mind/manifest.ts`: the place line, the acts it holds (write,
-  readback), writing on offer there, and "journaling place" read back from his
-  own words. `rhythm.ts` counts it as a work place. `act.ts` writes there and
-  says so. `tidy.ts` keeps it.
-- `scripts/test-q.ts`: check 149 (the place, the walk, the write, the studio
-  still paints) and check 150 (no two places share a point).
-- 149 checks pass, `tsc` 0, build 0.
-
-## 2026-12-14 (the eye on the street, and no unused import)
-
-- `src/camera.ts`: the import of the yard's old place is gone, so `tsc` is clean
-  with the street in the world. The wide look is centred between the yard and the
-  street. 147 of 147 checks, and the build passes.
-
-## 2026-12-14 (the street: the art studio)
-
-- `shared/zoo.ts`: a street place, `studio`, named "the art studio", on open
-  ground to the right of the yard (x 21.4), facing back toward it.
-- `scripts/mind/manifest.ts`: its line for the prompt, the acts it holds (paint,
-  examine, turn, tidy), paint and examine on offer there, and "studio" read back
-  from his own words.
-- `scripts/mind/rhythm.ts`: the studio is a work place, and a visit there ends in
-  a painting.
-- `scripts/mind/act.ts`: painting works at the canvas in the studio, and the act
-  says where it happened.
-- `scripts/mind/tidy.ts`: the tidy pass keeps the new place.
-- `src/street.ts` (new): the paving and the studio front in the house's own
-  materials and light. A stone front, a tin roof, one window, one open door, and
-  a canvas on an easel inside; it shows the newest painting.
-- `src/yard.ts`: the street and the studio stand in the yard group, so stage 1's
-  transform puts them on the ground beside the house.
-- `src/paths.ts`: his feet can walk past the old edge of the yard, onto the street.
-- `src/camera.ts`: the wide look holds the yard and the street together.
-- `check 148`: the studio is on the map and in his offers, a walk there reads "the
-  art studio", and a painting made there really happens. 147 of 147 checks.
-- The journaling place and the bench are not built yet.
-
-## 2026-12-14 (the eye opens on the yard where it stands now)
-
-- `src/camera.ts`: the free look opened on the old middle of the yard, so after the
-  yard was made smaller and moved it looked past him and his body sat out of the
-  frame. The eye now opens on the yard where it really stands, and a finger stays
-  on the ground the yard covers.
-- The same 146 checks.
-
-## 2026-12-14 (the street, stage 1: the yard is a little smaller)
-
-- `shared/zoo.ts`: `YARD_SCALE` (0.78), `YARD_AT` (six units left), `toWorld` and
-  `toYard`. The yard, his body and every place he can name stay in one space; this
-  is the only change of scale and position, and it is read in one place.
-- `src/enclosure.ts`: the yard, his body, his act label and the things he built
-  are added to one group with that transform, so a smaller yard still draws him
-  where his file says he stands. The prop centres are read back into the yard's
-  own space for the way he faces, and the eye follows him on the ground.
-- `src/camera.ts`: the wide look is centred on where the yard stands now.
-- `check 147`: the yard is a little smaller, every place comes back from the
-  ground, no two places share a point, the street side is left clear, and every
-  place he is offered has a spot. 146 of 146 checks.
-- The right side of the page is open ground: no street is drawn yet.
-
-## 2026-12-14 (the answer given when the line is taken is the only answer)
-
-- `chat: one answer per question` `scripts/mind/work.ts` and `scripts/mind/act.ts`:
-  the guard against a repeated sentence was not enough, because the two writers
-  built the same answer from a state that had moved on ("6 times now" then "9
-  times now"), so the sentences differed and both landed. The line now keeps the
-  answer it was given when it was taken (`Ask.replied`), and the act that obeys it
-  says nothing more. One question, one answer, always.
-- `check 146`. 145 of 145 checks.
-
-## 2026-12-14 (one writer answers a question)
-
-- `chat: the same answer is never in the chat twice` `scripts/mind/act.ts`: a
-  question was answered twice over, once when the line was taken and once by the
-  act that obeyed it, so Corbin saw the same sentence twice in a row. One writer
-  keeps the line now, and a line that repeats an older one still carries a second
-  true sentence about where he is.
-- `check 146`. 145 of 145 checks.
-
-## 2026-12-14 (a question is answered about the thing it names)
-
-- `chat: a question about a thing is answered about that thing` `shared/answers.ts`:
-  a question that names a real thing in the yard ("why do you keep staring at the
-  tree") is answered with that thing, how long he has been on it and how he feels,
-  in his own voice. The name is looked up in the yard he really has, so "the tree"
-  finds the big tree and never a line about walking.
-- `check 145`. 144 of 144 checks.
-
-## 2026-12-14 (his own answer, a real thought, his real place)
-
-- `chat: a question is answered about the thing he was asked` `scripts/mind/act.ts`:
-  the line back to the person was `intent.reply`, the model's own reading of the
-  request, so a question could be answered with a movement line. Corbin asked "why
-  do you keep staring at the tree" and got "on my way to the middle", twice. The
-  kind of line now decides where his words come from: a question or a remark is
-  answered from his real state (`shared/answers.ts`), and never from the reading.
-- `chat: a command says what he did, once it is done` `scripts/mind/work.ts` and
-  `act.ts`: a command no longer gets a promise line at the moment it is taken
-  ("on my way to the middle"), and the line he does get is the act's own words,
-  said after the act ran. A command the yard cannot read ("walk to the furthest
-  corner") says plainly what it could not find and names the real places it knows,
-  instead of "I heard you." `readWork` no longer walks him to the middle when the
-  words name a place the yard does not have.
-- `chat: no sentence twice in a row` `freshLine` in `act.ts`: a line that repeats
-  the last one he said gets one more true sentence about where he is, so the chat
-  never reads as a stuck tape.
-- `thought: never the act said again` `sameThing` now reads "You" and "I" as one
-  word, so "You stood at the easel ..." and "I stood at the easel ..." are the same
-  sentence and the thought is refused. When no model wrote a thought, it comes from
-  his real state instead (`thoughtLine`: the thing he keeps wondering about, the
-  thing beside him, or his held mood), never from the act line.
-- `strip: his real place` `src/enclosure.ts`: while no block ran, the page walked
-  him round an invented route (seat, pond, tree, path...), so the strip could say
-  "Rivet is at the seat by the water" while his file had him on the stone path.
-  The page now draws him at the place his file really holds, and the strip reads
-  that same place: one source for the body and the words.
-- `checks` 141 to 144: a question is answered about a real thing and never twice
-  the same way; a command says what he did and says plainly when it cannot; a
-  thought is never the act said again; the page and the strip read one place.
-  143 of 143 checks.
-
-## 2026-12-14 (the block accepts the still act the yard kept)
-
-- `mind: the block never refuses the still act the yard kept` `scripts/mind/loop.ts`:
-  the yard keeps two still acts on its list, but the block ran the repeat rules
-  again over that list and took them out, so the yard picked `sky` and the block
-  answered "the yard does not offer sky here", then closed the whole block on one
-  fallback act. The block no longer refuses a still act that needs no word.
-- `check 140`: the block never answers that the yard does not offer its own pick,
-  and never closes on one fallback act. 139 of 139 checks.
-
-## 2026-12-14 (a goal is never a line)
-
-- `mind: a goal is never the line he says` `scripts/mind/loop.ts`: a goal could be
-  read from the line he says, so a yard-picked wonder stored the yard's own long
-  offer line ("wonder about one real thing near you, in") as his next goal, and
-  that goal could never be done. A goal now comes from what he means to do next,
-  never from the words of the act.
-- `check 139`. 138 of 138 checks.
-
-## 2026-12-14 (the still acts always stay on the list)
-
-- `mind: a still act always stays on the yard's list` `scripts/mind/manifest.ts`:
-  the loop rules ("you just did that", "three of a kind in a row") could take every
-  still act off the offer list after a still day, and the yard then held only acts
-  that need a word from the model. That is why a block reported "the yard has
-  nothing to do here that does not need a word from the model" a second after a
-  block of stand, ponder and wonder, and why ten blocks closed on one act in
-  twenty seconds. Two still acts (`stand`, `ponder`, `wonder`, `sky`, `sit`,
-  `roost`) always stay on the list now, with the one he just did last.
-- `check 138`: after five still acts the list still holds two still acts. 137 of
-  137 checks.
-
-## 2026-12-14 (a quiet day is not an empty yard)
-
-- `mind: a still act is always on offer` `scripts/mind/loop.ts`: the block's pool
-  of acts that need no word from the model fell back to a walk, and when the
-  history window had refused every walk there was nothing left, so the yard
-  reported "nothing to do here that does not need a word from the model" right
-  after a block that ran a stand and a wonder. The pool now falls back to the
-  still acts (`stand`, `ponder`, `wonder`, `sit`, `roost`, `sky`, `look`,
-  `examine`), least recently done first. A quiet day can never empty the yard.
-- `mind: a walk never fills an empty block` the block's last resort was a walk to
-  another place "so the block is not nothing". Corbin read that as a walk that
-  covered for an empty yard. If no act can be taken at all, he stands and thinks
-  where he is and the note says so.
-- `mind: a walk is never a goal` `scripts/mind/rhythm.ts` and `loop.ts`: a goal
-  that named only a move was stored and then refused by the goal check on the next
-  block (`the goal "walking to the easel" cannot be done`). A move is now refused
-  as a goal when it is read, never stored when his own line names one, and his own
-  body lines ("I walked to the writing desk", "I stood still ... and turned") read
-  as moves. When no real goal is left he starts the block free, with no goal.
-- `checks` 134 to 137: a block after five still acts still takes acts and never
-  reports an empty yard, a walk never fills an empty block, his own walk is never
-  stored as the next goal, and a move is refused as a goal while a real one holds.
-  136 of 136 checks.
-
-## 2026-12-14 (no tap info, and feeling drives the choice)
-
-- `page: a tap opens nothing` Corbin's words: "I can tap one of the plants it
-  shows some info ... let's just take the tap for info stuff away". The tap card
-  is gone from every part of the page: `index.html` (its markup), `src/enclosure.ts`
-  (the picker, the raycast, the open/close, the pointers) and `src/stream.css` (its
-  styles). A tap now opens nothing at all, and the camera still takes a drag.
-- `mind: every act carries what it does to him` `shared/feelings.ts` (new): a walk
-  costs energy, a long look lifts wonder, pruning lifts calm, a hard painting costs
-  energy and lifts joy. `applyEffect` writes those into the five feelings after
-  every real act, and `drift` only pulls them a small step towards what his needs
-  want, so his numbers move because of what he did, not because a timer ran.
-- `mind: he can ponder and wonder` `scripts/mind/more.ts`: `ponder` (stand and
-  turn a real thing over, with nothing to show for it), `wonder` (wonder about one
-  real thing, named), and `stand` (do nothing at all). They are offered first when
-  the day is low or thoughtful, and they cost no model call.
-- `mind: a wonder can end in something` `scripts/mind/pondering.ts` (new): after
-  two wonders about the same thing, the acts that answer it come first, and a walk
-  to where it is carries the reason.
-- `mind: the mood holds` `shared/mood.ts`: `heldMoodOf` keeps the line in his file
-  until his numbers cross a real band, so a mood set in the morning holds across
-  many acts and changes because of what happened, never because a clock rolled.
-- `mind: fewer walks, and a walk with a reason` `scripts/mind/manifest.ts`: a walk
-  is only offered to a place that holds a thing he noticed, or the act his numbers
-  lean to, or the thing he keeps wondering about; the place he just walked to is
-  never offered again; a tired day gets two walks at most. What his numbers do not
-  want is taken off the list, down to a floor of five acts, and the quiet acts
-  (`ponder`, `wonder`, `stand`, `sit`, `sky`, `roost`, `look`) are never taken by
-  the "behind on work" rule.
-- `checks` 128 to 133: two feeling states give different lists and an act moves
-  his numbers; ponder and wonder are offered on a low day and a repeated wonder
-  ends in an act; one mood holds across thirty acts and moves past a threshold; a
-  walk names a reason, never repeats a place, and a tired day walks twice at most;
-  a wonder names a real thing; and no tap info is left anywhere. 132 of 132 checks.
+- `world: a real record in state/world` `shared/world.ts` (new): `syncWorld()`
+  writes `stat`, `garden` (two named rows, seed, growth, water, picked),
+  `pots` (stage, water, ripe, picked) and `builds` into `state.world`. It runs in
+  `ok()` in the same act that changes the world, and once at the start of every
+  run in `scripts/tick.ts`. The page reads it: `src/enclosure.ts` calls
+  `yard.setBeds(next.world.garden)` and takes the statue's stage from
+  `next.world.stat`.
+- `world: two named rows that really grow` `shared/world.ts`, `scripts/mind/act.ts`,
+  `scripts/mind/manifest.ts`: `plant` puts a seed in `the bean row` or `the green
+  row`, `water` fills a dry row, and a new `pick` takes a ripe plant off a row or
+  the pot and leaves bare soil. A wet pot (under four hours since the last can)
+  and a green plant are refused, so no act is a no-op.
+- `world: the pot is offered where it stands` The pot's plan named the house and
+  the pot stands at the seat. `scripts/mind/manifest.ts` and `act.ts` now use the
+  place he really built it, so its pick, water and plant offers and acts happen
+  at the seat. `built` facts take the wish's place, not the spec's.
+- `world: the thread to a ripe pot` `scripts/mind/loop.ts`: when the ripe pot, a
+  dry row or a bare row is across the yard, the yard walks there and does it with
+  no model call, and `pick` / `plant` / `water` are never taken off the list by
+  the making-want rule. A ripe pot is picked, not checked: `pots` is refused at a
+  ripe pot.
+- `world: the yard can plant a row with no words` `localChosen` in `loop.ts`
+  builds the row's seed from its own name (`the bean row` -> `beans`).
+- `world: page reads the record` `src/yard.ts`: each row of the garden bed is a
+  group shown only when its row holds a seed, scaled by growth; `setBeds` is new
+  and called from `enclosure.ts`.
+- `world: checks` `scripts/test-q.ts` 159-162 (the record is real, a wet pot
+  refuses a can, a row goes seed -> ripe -> bare, a statue step moves and a
+  finished statue refuses more). `scripts/test-o.ts` 116 and 119 now water at a
+  time the pot is really dry.
+- `world: what did not hold` Walking stayed at 67 % in the 01:32-01:52 window
+  (the cap in `loop.ts` is pushed but the yard still falls back to walks), and
+  no statue has been begun live yet. The proof and the full numbers are in
+  `docs/RESULTS.md`.
 
 ## 2026-12-14 (a run cannot freeze him, and a gap is said out loud)
 
