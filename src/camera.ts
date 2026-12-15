@@ -119,8 +119,9 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
   const limits = () => LIMITS[mode === 'lock' ? 'lock' : 'roam']
 
   const setMode = (next: CamMode): void => {
-    heldView = null
+    // asking for the mode he is already in leaves a named view held
     if (next === mode) return
+    heldView = null
     if (mode === 'roam') roamSaved = { yaw: yawT, pitch: pitchT, dist: distT }
     mode = next
     if (mode === 'roam') {
