@@ -759,10 +759,19 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const jobsHere = offered.can.filter(
       (o) => REAL_HERE.has(o.name) && !o.needsParam && !STILL_ACTS.has(o.name),
     )
-    const freshJobs = jobsHere.filter((o) => o.name !== blockLast)
+    // the block fits its time: prefer an act whose length fits the seconds
+    // left; when none fits, take the shortest, so the block closes on time
+    const fits = (o: Offer): boolean => Number(o.secs ?? 25) <= remaining
+    const fitFirst = (list: Offer[]): Offer[] => {
+      const ok = list.filter(fits)
+      if (ok.length) return ok
+      const sorted = [...list].sort((a, b) => Number(a.secs ?? 25) - Number(b.secs ?? 25))
+      return sorted.slice(0, 1)
+    }
+    const freshJobs = fitFirst(jobsHere.filter((o) => o.name !== blockLast))
     const canLeave = sinceWalk >= 2
     if (freshJobs.length) pool = freshJobs
-    else if (theJobWalk.length && (canLeave || !jobsHere.length)) pool = theJobWalk
+    else if (theJobWalk.length && (canLeave || !jobsHere.length)) pool = fitFirst(theJobWalk)
     else {
       // no job here and none to walk to: the place is done. Still acts take
       // turns, never the same one twice running.

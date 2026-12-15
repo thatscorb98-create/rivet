@@ -505,9 +505,7 @@ export function offersOf(view: WorldView): Offers {
     // A visit to the easel ends in a painting. Reading the last picture is only on
     // offer when the canvas cannot be painted now (it is wet, or too soon after
     // the last one), so a visit never turns into standing and looking.
-    const canPaint = can.some((o) => o.name === 'paint')
-    if (canPaint) cannot.push({ name: 'examine', why: 'the canvas is free. Paint on it instead of standing back from the last one' })
-    else if (!f.painting) cannot.push({ name: 'examine', why: 'there is no finished picture to look at yet' })
+    if (!f.painting) cannot.push({ name: 'examine', why: 'there is no finished picture to look at yet' })
     else if (lastThing('examine')) cannot.push({ name: 'examine', why: 'you have just read the note on it' })
     else
       can.push({
