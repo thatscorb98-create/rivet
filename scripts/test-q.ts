@@ -989,3 +989,37 @@ check(165, 'the page has a bigger top and one rounded, draggable scrolling botto
   if (!enc.includes("openSheet('moreSheet', true)")) return 'the resting sheet does not show what he made'
   return null
 })
+
+check(166, 'six new places each have a real spot, a camera view and a drawn landmark', () => {
+  const wanted: Record<string, string> = {
+    greenhouse: 'the greenhouse',
+    workbench: 'the workbench corner',
+    footbridge: 'the footbridge',
+    parkboard: 'the park notice board',
+    jetty: 'the small jetty',
+    firepit: 'the fire pit',
+  }
+  const cam = readFileSync('src/camera.ts', 'utf8')
+  const lm = readFileSync('src/landmarks.ts', 'utf8')
+  const yard = readFileSync('src/yard.ts', 'utf8')
+  for (const [key, label] of Object.entries(wanted)) {
+    const spot = yardKit.SPOTS.find((s) => s.key === key)
+    if (!spot) return `${key} has no spot on the map`
+    if (spot.label !== label) return `${key} is called ${spot.label}, not ${label}`
+    if (!(spot.x >= -yardKit.YARD.w / 2 && spot.x <= yardKit.YARD.w / 2 && spot.z >= -yardKit.YARD.d / 2 && spot.z <= yardKit.YARD.d / 2))
+      return `${key} stands outside the yard`
+    for (const other of yardKit.SPOTS) {
+      if (other.key === key) continue
+      if (Math.hypot(other.x - spot.x, other.z - spot.z) < 1.5) return `${key} stands on top of ${other.key}`
+    }
+    if (!new RegExp(`\\| '${key}'`).test(cam)) return `${key} has no named camera view`
+    if (!cam.includes(`${key}: { at: v(`)) return `${key} is not framed in the camera views`
+    const fn = 'make' + key.charAt(0).toUpperCase() + key.slice(1)
+    if (!lm.includes(`function ${fn}(`)) return `${key} has no drawn landmark (${fn})`
+    if (!lm.includes(`make${key.charAt(0).toUpperCase()}${key.slice(1)}()`)) return `${key} is not built into the landmarks group`
+  }
+  if (!yard.includes('makeLandmarks()')) return 'the yard does not add the new landmarks'
+  if (placeNamed('the park notice board') !== 'parkboard') return 'the park notice board does not read back as parkboard'
+  if (placeNamed('the notice board') !== 'board') return 'the old notice board is no longer the board'
+  return null
+})

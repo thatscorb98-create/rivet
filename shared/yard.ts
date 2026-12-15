@@ -74,6 +74,14 @@ export const THINGS: YardThing[] = [
   { name: 'the sun', kind: 'sky', x: 12, z: -14, note: 'low, warm, throwing long shadows' },
   { name: 'the birds', kind: 'animal', x: -6.8, z: -7.0, note: 'two of them, on the grass and on the roof' },
   { name: 'the sandbox', kind: 'thing', x: 13.6, z: 9.4, note: 'a wooden frame full of sand, past the old edge of the yard' },
+
+  // the six new landmarks, in the same words as their spots
+  { name: 'the greenhouse', kind: 'build', x: -13.0, z: -5.2, note: 'a glass roof, seed trays and green shoots inside' },
+  { name: 'the workbench corner', kind: 'build', x: 9.8, z: -2.4, note: 'a bench with a vice, a saw and a board of tools' },
+  { name: 'the footbridge', kind: 'build', x: 6.4, z: 9.4, note: 'wooden planks over a small stream, with rails on both sides' },
+  { name: 'the park notice board', kind: 'build', x: -12.4, z: 2.8, note: 'a roofed board with four pinned notices' },
+  { name: 'the small jetty', kind: 'build', x: 1.4, z: 9.3, note: 'a plank walk over the pond with a rope and a tied skiff' },
+  { name: 'the fire pit', kind: 'build', x: 10.6, z: 5.2, note: 'a ring of stones, crossed logs and a small warm fire' },
 ]
 
 /** The things he can see from where he stands: near first. */

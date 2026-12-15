@@ -62,6 +62,12 @@ export type SpotKey =
   | 'studio'
   | 'journal'
   | 'streetbench'
+  | 'greenhouse'
+  | 'workbench'
+  | 'footbridge'
+  | 'parkboard'
+  | 'jetty'
+  | 'firepit'
 
 /** A spot in the yard. His feet go here, and he faces this way when he stops. */
 export type Spot = {
@@ -107,6 +113,14 @@ export const SPOTS: Spot[] = [
   // the street bench: on the paving between the two fronts. He stands on the
   // street side of it, and it looks down the street.
   { key: 'streetbench', label: 'the street bench', x: 21.4, z: 3.7, face: 1.5708 },
+  // the six places added to the park: each has its own ground, its own view on
+  // a phone and its own real jobs in `scripts/mind/manifest.ts`.
+  { key: 'greenhouse', label: 'the greenhouse', x: -13.0, z: -5.2, face: 2.9 },
+  { key: 'workbench', label: 'the workbench corner', x: 9.8, z: -2.4, face: 0.9 },
+  { key: 'footbridge', label: 'the footbridge', x: 6.4, z: 9.4, face: -2.6 },
+  { key: 'parkboard', label: 'the park notice board', x: -12.4, z: 2.8, face: -0.8 },
+  { key: 'jetty', label: 'the small jetty', x: 1.4, z: 9.3, face: 3.1416 },
+  { key: 'firepit', label: 'the fire pit', x: 10.6, z: 5.2, face: 0.6 },
 ]
 
 export const SPOT_KEYS: SpotKey[] = SPOTS.map((s) => s.key)

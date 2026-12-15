@@ -19,6 +19,7 @@ import {
   WOOD2,
 } from './make'
 import { makeProps } from './props'
+import { makeLandmarks } from './landmarks'
 import { makeBench, makeJournal, makePlot, makeStreet, makeStudio } from './street'
 import { STATUE_STAGES, statueParts } from '../shared/statue'
 import type { YardChange } from '../shared/changes'
@@ -683,6 +684,10 @@ export function buildYard(): Yard {
   streetBench.group.position.set(benchSpot.x - 1.2, 0, benchSpot.z)
   streetBench.group.rotation.y = benchSpot.face + Math.PI
   group.add(streetBench.group)
+
+  // the six new landmarks: greenhouse, workbench corner, footbridge, park
+  // notice board, small jetty and fire pit
+  group.add(makeLandmarks())
 
   // The easel and the writing desk live in the studio and the journaling place
   // now. The yard keeps only the notice board and the seat by the water.

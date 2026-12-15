@@ -17,7 +17,21 @@ import { toWorld, YARD } from '../shared/zoo'
 export type CamMode = 'roam' | 'lock' | 'island'
 
 /** The named views a phone screenshot can ask for: `?view=street` or setView. */
-export type ViewName = 'yard' | 'street' | 'studio' | 'journal' | 'house' | 'garden' | 'lake' | 'sandbox'
+export type ViewName =
+  | 'yard'
+  | 'street'
+  | 'studio'
+  | 'journal'
+  | 'house'
+  | 'garden'
+  | 'lake'
+  | 'sandbox'
+  | 'greenhouse'
+  | 'workbench'
+  | 'footbridge'
+  | 'parkboard'
+  | 'jetty'
+  | 'firepit'
 
 export type Rig = {
   camera: THREE.PerspectiveCamera
@@ -90,6 +104,12 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
       garden: { at: v(-7.4, -2.6), yaw: 0.9, pitch: 0.5, dist: 10 },
       lake: { at: v(3.4, 7.2), yaw: 0.3, pitch: 0.5, dist: 12 },
       sandbox: { at: v(13.6, 9.4), yaw: -2.3, pitch: 0.5, dist: 9 },
+      greenhouse: { at: v(-13.0, -5.2), yaw: 0.55, pitch: 0.46, dist: 11.5 },
+      workbench: { at: v(9.8, -2.4), yaw: 0.85, pitch: 0.48, dist: 9.5 },
+      footbridge: { at: v(6.4, 9.4), yaw: 0.45, pitch: 0.5, dist: 10.5 },
+      parkboard: { at: v(-12.4, 2.8), yaw: -0.55, pitch: 0.48, dist: 9.5 },
+      jetty: { at: v(1.4, 9.3), yaw: 0.2, pitch: 0.46, dist: 10.5 },
+      firepit: { at: v(10.6, 5.2), yaw: -0.4, pitch: 0.48, dist: 9.5 },
     }
   })()
   let heldView: ViewName | null = null

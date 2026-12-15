@@ -61,6 +61,12 @@ const PLACE_LINES: Record<string, string> = {
   studio: 'a small studio front on the street, a canvas up inside it',
   journal: 'a small front on the street with a writing desk and paper inside it',
   streetbench: 'a plain wooden bench on the street, between the two fronts',
+  greenhouse: 'a glass greenhouse with a seed tray, a door and green shoots inside',
+  workbench: 'a sturdy workbench with a vice, a saw and a board of tools',
+  footbridge: 'a plank footbridge over a small stream, with rails on both sides',
+  parkboard: 'a roofed park notice board with pinned notices for the park',
+  jetty: 'a small wooden jetty over the pond, with a rope and a tied skiff',
+  firepit: 'a ring of stones with crossed logs and a small warm fire',
 }
 
 export const YARD_PLACES: YardPlace[] = SPOTS.map((spot) => ({
@@ -1214,6 +1220,12 @@ export function placeNamed(name: string): YardPlaceKey | null {
     .find((p) => bare.includes(p.name.toLowerCase().replace(/^the /, '')))
   if (words) return words.key
   if (/street bench|bench on the street|streetbench/.test(bare)) return 'streetbench'
+  if (/greenhouse|glasshouse|potting shed/.test(bare)) return 'greenhouse'
+  if (/workbench|work bench|work corner/.test(bare)) return 'workbench'
+  if (/footbridge|foot bridge/.test(bare)) return 'footbridge'
+  if (/park notice|park board|parkboard/.test(bare)) return 'parkboard'
+  if (/jetty|pier|dock/.test(bare)) return 'jetty'
+  if (/fire pit|firepit/.test(bare)) return 'firepit'
   if (/journal|notebook|note/.test(bare)) return 'journal'
   if (/studio/.test(bare)) return 'studio'
   if (/easel|canvas|crayon/.test(bare)) return 'easel'
