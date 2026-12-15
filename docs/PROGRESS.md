@@ -3,6 +3,38 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-15 (phone map sheet and open rooms with benches, piece 19)
+
+Backup branch `backup/pre-phone-rooms-2026-12-15` at `1a6ef021`. Deployed in
+`309e981` (`ui: phone map sheet and open rooms with benches`).
+
+- `shared/rooms.ts` is the single map for `studio`, `journal` and `house`
+  rooms: wall bounds, one doorway each, floor/sit heights, stand points,
+  benches (`PARK_BENCH`, `STREET_BENCH`, `benchFor`) and wall tests
+  (`roomAt`, `roomInside`, `roomOfPlace`, `roomNameOf`, `floorAt`,
+  `roomStandFor`, `roomWallBlocked`, `inDoorway`). `SPOTS` now point at the
+  real interior stand points for studio/journal/house and street bench.
+- Screen: whole-screen map stage; closed bottom bar only grab handle + four
+  tabs in one row (chat, his mind, what he asks for, what he made); click/drag
+  opens sheet, default 50svh, drag range 42%-78%, pull below 27% closes; state
+  saved at `rivet.sheet.v1`; chat input sticky in sheet above the bottom bar;
+  cams sit above sheet via `--panel-h`; top line wraps; "what he made" section
+  content untouched.
+- Map: street fronts are open-top low-wall rooms with open doors and real
+  easel/desk/stool inside; house walls fade when inside; props/pots/crates/
+  stones/benches/fence posts/signpost/ladders were grouped and aligned to
+  paths/buildings; `src/camera.ts` has a `bench` named view for 390x844 proof.
+- Mind: `state.room`, `state.indoors`, `state.sitting` (chair, place, at,
+  pondering); paint records room/station/indoors; write/page record
+  journaling place/desk/indoors and pose sit; walk into a room records room,
+  station, via door, entered, indoors; sit/ponder record chair/bench and change
+  thought; trace carries room/station/via/chair/bench/thought/pondered/sitting.
+- Live proof from the real ticking loop: trace window 23:05:00.060 ->
+  23:13:39.985 UTC, 124 entries, with studio walk, journal walk, write, paint
+  at easel, sit on park bench with changed thought, ponder while sitting with
+  second changed thought, and house walk by door. New checks 186-192; total
+  192 of 192 pass; tsc 0; build OK. Screenshots a-e at 390x844 viewed.
+
 ## 2026-12-15 (painting subjects come from his inner life, piece 18)
 
 Backup branch `backup/pre-paint-subjects-2026-12-15` at `7e768201`. New

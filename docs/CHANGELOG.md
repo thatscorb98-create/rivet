@@ -3,6 +3,56 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-15 (phone map sheet and open rooms with benches, piece 19)
+
+- `ui: phone map sheet and open rooms with benches` `309e981`,
+  `shared/rooms.ts` (new), `shared/zoo.ts`, `shared/types.ts`, `shared/yard.ts`,
+  `src/paths.ts`, `src/street.ts`, `src/yard.ts`, `src/house.ts`,
+  `src/details.ts`, `src/camera.ts`, `src/enclosure.ts`, `src/zoo.css`,
+  `index.html`, `scripts/mind/act.ts`, `scripts/mind/more.ts`,
+  `scripts/mind/manifest.ts`, `scripts/mind/loop.ts`, `scripts/test-q.ts`:
+  - Part A screen: `#enclosure` is 100svh and `.stage` fills it; the sheet is
+    a fixed bottom panel that starts closed (only the grab handle and the four
+    tab names in one row, body hidden). Tap/drag pulls it up to 50svh, drag
+    fingers move it between 42% and 78% of the screen, and dragging below 27%
+    folds it back to the 86px bar. Open/closed, height and active tab are saved
+    in `localStorage` (`rivet.sheet.v1`). The bar stays at the bottom, the chat
+    input is sticky inside the open sheet directly above the bar, the top line
+    wraps (`white-space: normal; overflow-wrap: break-word`), and the camera
+    buttons move with `--panel-h` so they stay in the map area above the sheet.
+    The "what he made" content is untouched.
+  - Part B map: `shared/rooms.ts` places the studio, journaling place and house
+    rooms; street fronts were rebuilt by `makeShell` as open-top low-wall rooms
+    with open doors, stool/desk/easel inside; `src/details.ts` and
+    `shared/yard.ts` align benches, lamps, pot rows, crates, fence posts,
+    signpost and stepping stones should sit; `src/yard.ts` aligns the house
+    plot/path/flags, moves the old bench, wheelbarrow, can, boards, ladder,
+    clay pot, stones, post box, lantern and street bench, exposes `setInside`
+    for the house wall fade. No place or function was removed.
+  - Part C open rooms: walk grid blocks room walls except doors
+    (`roomWallBlocked`) and stands him inside at the easel, desk or kitchen;
+    the page draws him on the room floor and fades house walls when inside;
+    paint records `room: the art studio`, `station: the easel`, `indoors`;
+    write/page record `room: the journaling place`, `station: the desk`, and
+    write/page use the sitting pose; walking in records `room`, `station`,
+    `via: door`, `entered`, `indoors`. Sitting is real (`state.sitting` with
+    chair/place/pondering): the park bench, street bench and porch record the
+    chair in changes and trace, change `state.thought`, and add a thought-log
+    line; ponder while seated keeps the chair and changes the thought again.
+  - Live proof window 23:05:00.060 -> 23:13:39.985 UTC (124 trace entries):
+    walk into studio via door, walk into journaling place via door, write at
+    desk inside, paint at easel inside (`subject: the weather` and
+    `subject: kindling`, `room: the art studio`, `station: the easel`),
+    sit on the park bench (`chair: the park bench by the water`) with changed
+    thought, and ponder while seated changing it again; house walk via its
+    door also recorded. Details in `docs/RESULTS.md` piece 19.
+  - Checks 186-192 added (sheet closed/four tabs; map full screen/cams above
+    sheet; enter studio/journal/house by door on real grid; paint records
+    studio/easel; journal records room/desk; sit bench records chair and
+    changes thought; no place removed). `npx tsc --noEmit` 0, `npm test` 192
+    of 192, `npm run build` OK. Backup branch
+    `backup/pre-phone-rooms-2026-12-15` at `1a6ef021`.
+
 ## 2026-12-15 (painting subjects come from his inner life, piece 18)
 
 - `mind: painting subjects come from his own inner life` `6a49773`,

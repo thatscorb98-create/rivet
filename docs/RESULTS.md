@@ -1,5 +1,74 @@
 # What the loop really did, measured
 
+## Phone map sheet and open rooms, 2026-12-15 (piece 19, live loop)
+
+Real trace window read from `state/creature.json` on `origin/main` after
+`309e981`: **2026-12-15T23:05:00.060Z -> 2026-12-15T23:13:39.985Z**, 124
+trace entries. The room and bench entries in that window:
+
+- `23:05:21.265Z` obey, place `studio`: walked into the art studio through its
+  door (`room: the art studio`, `station: the easel`, `via: door`,
+  `entered: true`, `indoors: true`).
+- `23:06:12.558Z` walk, place `studio`: natural walk through the door
+  (`room: the art studio`, `station: the easel`, `via: door`, `entered: true`,
+  `indoors: true`).
+- `23:06:37.578Z` walk, place `journal`: walked into the journaling place
+  through its door (`room: the journaling place`, `station: the desk`,
+  `via: door`, `entered: true`, `indoors: true`).
+- `23:06:37.716Z` write, place `journal`: journaled at the desk inside
+  (`room: the journaling place`, `station: the desk`, `indoors: true`).
+- `23:06:38.859Z` walk, place `house`: natural walk into the house by its door
+  (`room: the kitchen`, `station: the table`, `via: door`, `entered: true`,
+  `indoors: true`).
+- `23:10:31.175Z` obey, place `studio`: painted inside at the easel
+  (`subject: the weather`, `source: thought`, `room: the art studio`,
+  `station: the easel`, `via: door`, `entered: true`, `indoors: true`,
+  `imagined: true`).
+- `23:13:03.016Z` obey, place `studio`: painted inside at the easel
+  (`subject: kindling`, `source: like`, `room: the art studio`,
+  `station: the easel`, `via: door`, `entered: true`, `indoors: true`,
+  `imagined: true`).
+- `23:07:14.290Z` sit, place `seat`: sat on the park bench
+  (`chair: the park bench by the water`, `bench: the park bench by the water`,
+  `sitting: true`, `thought: "Sitting on the park bench by the water, I watch
+  the light on the seat by the water."`).
+- `23:07:47.465Z` ponder, place `seat`: stayed seated and thought again
+  (`chair: the park bench by the water`, `pondered: the seat by the water`,
+  `sitting: true`, `thought: "Sitting on the park bench by the water, I turn
+  the seat by the water over and let it be."`).
+- `23:05:49.395Z` sit, place `streetbench`: (`chair: the street bench`,
+  `sitting: true`, thought changed as well).
+
+Chat showing the real walk and paint in the art studio: sent `23:12:59.738Z`
+"paint a picture" -> `23:13:03.016Z` he walked in through the open door and
+painted at the easel. The top line in the screenshots read the real act
+("painting in the art studio", "writing in the journaling place", "sitting on
+the park bench by the water, pondering").
+
+390x844 screenshots viewed (piece 19): (a) closed bar with only chat / his mind
+/ what he asks for / what he made over a full-screen map; (b) sheet open at
+about half screen with cams above it, chat input directly above the bottom bar,
+no clipped top line; (c) him inside the art studio at the canvas with open
+walls, floor, open door, sign and pot; (d) him seated inside the journaling
+place at the desk with notebook, stool, books and open door, street bench
+foreground; (e) him seated on the park bench by the water, top line "sitting
+on the park bench by the water, pondering". House interior also checked at
+390x844.
+
+New checks 186-192 (all pass, 192 of 192 total):
+
+- 186: sheet starts closed and the bar holds only the four tab names.
+- 187: map fills the screen when closed, sheet opens ~half and drags, cams
+  stay above the sheet, chat input is sticky inside the sheet body.
+- 188: studio, journaling place and house are enterable by door on the real
+  walk grid (route samples never touch a wall, both in and out).
+- 189: paint inside studio records room, easel and indoors.
+- 190: journal at desk records room, desk and indoors, and writing uses sit.
+- 191: sit on park bench records bench/chair, sets real sitting state, changes
+  thought, and ponder while seated keeps chair and changes thought again.
+- 192: no place removed: all 22 spots, their names and the three open rooms
+  remain.
+
 ## Painting subjects from his own life, 2026-12-15 (piece 18, live loop)
 
 Seven real paintings from the live ticking loop (`state/creature.json` and
