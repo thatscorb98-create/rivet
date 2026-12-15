@@ -600,7 +600,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // target of two acts running. The yard's pool is what is left after both
     // rules, so a pot is not watered twice and a row is not checked to death.
     const sofarAll = (plan.acts ?? []).map((a) => String(a.do ?? ''))
-    const countOfName = (name: string): number => sofarAll.filter((d) => (goalAction(d) ?? '') === name).length
+    // Count by the act's first word as well as by its goal: the plan's text is
+    // "walk to the house" and goalAction does not read a walk from it, so the
+    // three-tenths rule never saw a walk and four walks filled a block.
+    const firstWord = (d: string): string => String(d).trim().toLowerCase().split(/\s+/)[0]
+    const countOfName = (name: string): number =>
+      sofarAll.filter((d) => firstWord(d) === name || (goalAction(d) ?? '') === name).length
     const share = workPool.filter((o) => !sofarAll.length || countOfName(o.name) / Math.max(1, sofarAll.length) < 0.3)
     if (share.length) workPool = share
     const lastKey = lastAct ? `${lastAct.action}:${(lastAct.key.split(':')[1] ?? '').toLowerCase()}` : ''
