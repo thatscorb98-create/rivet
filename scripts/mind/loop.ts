@@ -1270,6 +1270,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       model: state.lastCall?.model ?? null,
     }
     state.decisions = [...(state.decisions ?? []), record].slice(-MAX_DECISIONS)
+    // a true trace for a 20-minute window: the decisions list caps at 80
+    const tr = state as unknown as { trace?: { at: string; action: string; place: string }[] }
+    tr.trace = [...(tr.trace ?? []), { at: record.at, action: record.action, place: String(doneAt || state.place || '') }].slice(-400)
 
     // what the strip says: his own words for the act, never the name of the act
     // offered to him ("look at his last picture" is not a thing he is doing)
@@ -1360,6 +1363,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         model: state.lastCall?.model ?? null,
       },
     ].slice(-MAX_DECISIONS)
+    const tr2 = state as unknown as { trace?: { at: string; action: string; place: string }[] }
+    tr2.trace = [...(tr2.trace ?? []), { at: r.timestamp, action: 'ponder', place: String(state.place ?? '') }].slice(-400)
     event(state, 'act', r.success ? `stood and thought, so the block is not nothing` : 'stood still, so the block is not nothing')
   }
 
