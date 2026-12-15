@@ -53,8 +53,9 @@ export function pullWithInterest(args: {
       const place = placeForInterest(thing)
       if (!place) continue
       if (String(state.place ?? '') === place.key) continue
-      const offered = can.some((o) => o.name === 'walk' && o.param === place.key)
-      if (!offered) continue
+      // the yard's walk offer is the action he chose; the real place itself is
+      // always walkable, whether the narrowed offer list named it or not
+      if (!can.some((o) => o.name === 'walk')) continue
       return {
         interest: thing,
         pull: 'walk',
