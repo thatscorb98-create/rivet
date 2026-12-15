@@ -1067,15 +1067,21 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // wondered about, in his own words. Nothing is invented.
     if (chosenNow && (chosenNow.action === 'paint' || chosenNow.action === 'write')) {
       const p = { ...(chosenNow.params ?? {}) } as Record<string, string>
-      const lastWonder = [...(state.decisions ?? [])].reverse().find((x) => x.action === 'wonder' && x.ok !== false && x.params?.what)
-      const what = lastWonder ? String(lastWonder.params!.what) : ''
+      const wl = ((state as unknown as { wonders?: { text: string; at: string; place: string }[] }).wonders ?? [])
+      const wi = wl.length - 1
+      const w = wi >= 0 ? wl[wi] : null
+      const what = w ? String(w.text) : ''
       if (chosenNow.action === 'paint' && !p.subject) {
-        const subj = /bed|row|seed|sprout/.test(what) ? 'garden' : /water|pond|reeds|seat/.test(what) ? 'pond' : /tree|leaf|leaves/.test(what) ? 'tree' : 'path'
-        chosenNow = { ...chosenNow, params: { ...p, subject: subj, title: (what || 'what I saw').slice(0, 40) } }
+        if (w && what) {
+          chosenNow = { ...chosenNow, params: { ...p, subject: what.slice(0, 60), title: what.slice(0, 40), wonderIndex: String(wi), wonderAt: w.at, wonderPlace: w.place } }
+        } else {
+          const lastAct = [...(state.decisions ?? [])].reverse().find((x) => x.ok !== false && x.result)
+          const words = lastAct ? String(lastAct.result).slice(0, 120) : ''
+          if (words) chosenNow = { ...chosenNow, action: 'write', params: { ...p, words } }
+        }
       }
-      if (chosenNow.action === 'write' && !p.words) {
-        const line = (what || 'the yard is quiet and the light moves across it').slice(0, 80)
-        chosenNow = { ...chosenNow, params: { ...p, words: `I stood here and I saw this: ${line}`.slice(0, 140) } }
+      if (chosenNow.action === 'write' && !p.words && what) {
+        chosenNow = { ...chosenNow, params: { ...p, words: what.slice(0, 120) } }
       }
     }
     // COOL-DOWN AT THE PICK: filter, pool and model all pass here. A refusal
@@ -1096,6 +1102,25 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const alt = can.find((o) => o.name !== chosenNow!.action && !coolDown(o.name, String(state.place ?? '')))
       chosenNow = alt ? localChosen(alt, state) : null
     }
+    // A QUIET PLACE IS NOT A DEAD PLACE: when nothing fresh is left here (or the
+    // pick was cooled), he walks to another place. A walk has its own short
+    // cool-down: two minutes at the same place, so he cannot ping-pong.
+    if (chosenNow && !can.length) chosenNow = null
+    if (!chosenNow) {
+      const here = String(state.place ?? '')
+      const allPlaces = ['house', 'garden', 'board', 'sandbox', 'studio', 'pond', 'yard']
+      const lastWalkTo = (dest: string): number => {
+        const lw = [...traceOf()].reverse().find((x) => x.action === 'walk' && x.place === dest && !x.refused)
+        return lw ? Date.parse(lw.at) : 0
+      }
+      const dests = allPlaces.filter((d) => d !== here && Date.now() - lastWalkTo(d) >= 2 * 60_000)
+      const dest = dests[0] ?? allPlaces.find((d) => d !== here) ?? ''
+      if (dest) {
+        const why = `nothing fresh is left at ${here}, so he walks to ${dest}`
+        args.log(why)
+        chosenNow = { action: 'walk', params: { to: dest }, because: why, say: why } as unknown as typeof chosenNow
+      }
+    }
     if (!chosenNow) {
       stopped = 'nowhere'
       why = 'every act here is in cool-down'
@@ -1105,7 +1130,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const chosen = chosenNow
     // the act is always one the yard offers, here or in the wider list: a visit
     // that narrows the offers must not leave the chosen act without its seconds
-    const offer = (can.find((o) => o.name === chosen.action) ?? allCan.find((o) => o.name === chosen.action)) as Offer
+    const offer = (can.find((o) => o.name === chosen.action) ?? allCan.find((o) => o.name === chosen.action) ?? (chosen.action === 'walk' ? ({ name: 'walk', secs: 20, needsParam: false } as unknown as Offer) : undefined)) as Offer
     if (!offer) {
       stopped = 'nowhere'
       why = `the yard does not offer ${chosen.action} here`
@@ -1335,6 +1360,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       model: state.lastCall?.model ?? null,
     }
     state.decisions = [...(state.decisions ?? []), record].slice(-MAX_DECISIONS)
+    if (record.action === 'wonder') {
+      const wl = ((state as unknown as { wonders?: { text: string; at: string; place: string }[] }).wonders ?? [])
+      ;(state as unknown as { wonders: { text: string; at: string; place: string }[] }).wonders = [...wl, { text: String(record.result ?? ''), at: record.at, place: String(state.place ?? '') }].slice(-30)
+    }
     // a true trace for a 20-minute window: the decisions list caps at 80
     const tr = state as unknown as { trace?: { at: string; action: string; place: string }[] }
     tr.trace = [...(tr.trace ?? []), { at: record.at, action: record.action, place: String(doneAt || state.place || '') }].slice(-400)
