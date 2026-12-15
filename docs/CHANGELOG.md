@@ -3,6 +3,28 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-15 (the page itself, bigger top, piece 14)
+
+- `page: bigger top and clean header` `index.html`, `src/zoo.css`,
+  `src/thought-strip.ts`: stage (header + world view) is 64svh (540 px, 64.0 %)
+  at 390 x 844 and the sheet is 36svh (304 px); RIVET is 24 px on the left,
+  day/clock 15 px on the right, strip line wraps under the title in up to two
+  lines (15.5 px, no nowrap/ellipsis), camera buttons are one 32 px row 12 px
+  above the sheet.
+- `page: one rounded draggable bottom sheet` `index.html`, `src/zoo.css`,
+  `src/enclosure.ts`: the four tab panes moved inside `#bottomSheet` with a
+  small grab handle, 22 px rounded top edge, one-row tabs, and `#sheetScroll`
+  scrolling inside itself only (`overflow-y: auto`, `overscroll-behavior:
+  contain`, body locked). Pointer drag on the handle moves the sheet between
+  36svh and 40svh (tap/Enter/Space toggles); `ResizeObserver` refits the canvas.
+  Each tab starts at scrollTop 0 with newest content at the top; the resting
+  sheet shows `what he made` with its markup and newest-first order unchanged.
+- `page: test and proof` `scripts/test-q.ts`, `docs/RESULTS.md`,
+  `docs/PROGRESS.md`, `docs/shots/page-top-closed-390.png`,
+  `docs/shots/page-top-open-scrolled-390.png`: check 165; tsc 0, 165/165 tests,
+  build OK; 390 x 844 shots closed (64.0 % top) and open+scrolled (60.0 % top,
+  scrollTop 120, no sideways scroll).
+
 ## 2026-12-15 (open park map, piece 13)
 
 - `park: the fence and the plot rails are gone` `src/yard.ts`, `src/street.ts`:

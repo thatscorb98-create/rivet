@@ -686,3 +686,30 @@ minutes (`src/mind-view.ts`, `src/stream.css`).
 - Checks: tsc 0, npm test 164/164, build OK. Open: no reply/act/paint timing
   run in this window; close shot from a real commit snapshot rather than the
   live tab; later live windows not read.
+
+## The page itself — bigger top, clean header, one bottom sheet (piece 14, 2026-12-15)
+
+- Layout (`index.html`, `src/zoo.css`): stage (header + world view) 64svh
+  (540 px, 64.0 % at 390 x 844), bottom sheet 36svh (304 px, 36.0 %), 22 px
+  rounded top edge, 40 x 4 px grab handle, one-row tabs, internal `#sheetScroll`
+  with `overscroll-behavior: contain` and body locked from scrolling. Header:
+  RIVET 24 px left, day/clock 15 px right, strip 15.5 px left-aligned under it
+  and wrapping (2 lines for the quoted 60-char example, no nowrap/ellipsis).
+  Camera buttons are one row 32 px high, 12 px above the sheet.
+- Behaviour (`src/enclosure.ts`, `src/thought-strip.ts`): four panes moved into
+  the single sheet; tab switches reset scrollTop to 0 for newest-first; resting
+  pane is `what he made` (markup and content unchanged); pointer drag on the
+  handle moves 36svh <-> 40svh (tap/Enter/Space toggles); canvas resizes with
+  ResizeObserver; picture view untouched. No mind, state, world or model-call
+  change.
+- Measured open+scrolled (`his mind`): stage 506 px = 60.0 %, sheet 338 px =
+  40.0 %, sheet scrollTop 120, client 273 px, scroll height 7428 px, page
+  scroll 0, doc width 390. Drag up 80 px gave 304 -> 338 px, stage 60.0 %.
+- Proof: `docs/shots/page-top-closed-390.png` and
+  `docs/shots/page-top-open-scrolled-390.png`, both 390 x 844 and viewed.
+- Checks: tsc 0, npm test 165/165 (new check 165), build OK (505 ms).
+  Code push `3415a3e` landed 16:50:38 UTC on try 1.
+- Open / risks: not tested on a real phone or Safari (pointer drag tested in
+  Chromium at 390 x 844); very long strip lines wrap naturally without a hard
+  two-line clamp; resting sheet now shows `what he made` by default; a pane's
+  close button folds the sheet to 36svh instead of hiding the pane.

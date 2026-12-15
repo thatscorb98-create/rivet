@@ -1101,3 +1101,85 @@ under the studio roof is gone. Old `docs/shots/street-390.png` and
   pool, so call count is not raised by this change; the close shot uses a real
   commit snapshot rather than the live tab at the instant of capture. Later
   live windows were not read.
+
+---
+
+## The page itself: bigger top, clean header and one bottom sheet — piece 14 (2026-12-15)
+
+### What changed
+
+- `index.html`: the header (RIVET and the day/clock) stays over the world view;
+  the camera buttons (free roam, lock on, overview) sit in one row near the
+  bottom of the world view; the four tab contents moved inside one bottom sheet
+  (`#bottomSheet`) with a small grab handle (`#sheetGrab`), the same four tab
+  buttons (chat, his mind, what he asks for, what he made), and one internal
+  scroll area (`#sheetScroll`). The `moreSheet` content (gallery, `made`,
+  `noteList`, `showAll`) is the same markup and order as before.
+- `src/zoo.css`: at 390 x 844 the stage (header + world view) is 64svh = 540 px
+  (64.0 %) and the bottom sheet is 36svh = 304 px (36.0 %). The sheet has a
+  22 px rounded top edge, a soft top shadow and a 40 x 4 px grab handle. Tabs
+  are one row; the sheet body scrolls with `overflow-y: auto` and
+  `overscroll-behavior: contain`, while the page itself does not scroll.
+  RIVET is 24 px, day/clock is 15 px, and the camera buttons are a row 32 px
+  high, 12 px above the sheet.
+- `src/thought-strip.ts`: the strip line under the title is 15.5 px, left
+  aligned, wraps normally (`white-space: normal`, no ellipsis) under the header
+  and never uses `nowrap` or `overflow: hidden`.
+- `src/enclosure.ts`: one inline sheet switcher replaces the four full-screen
+  overlays; each tab opens its pane at scrollTop 0 (newest at the top) and the
+  sheet opens to 40svh = 338 px. The resting page opens `what he made` at
+  36svh. The grab handle accepts pointer drag between 36svh and 40svh, a tap or
+  Enter/Space toggles the two sizes, and a `ResizeObserver` keeps the 3D canvas
+  fitted when the stage changes height. The full-screen painting view is
+  untouched.
+- `scripts/test-q.ts`: new check 165 keeps the bigger top, the single rounded
+  sheet, the drag hook, the four unchanged tab labels and the `what he made`
+  ids.
+- The 3D world, tick, state, crayon art, act loop and mind are not changed;
+  no model call is added. The newest-first reading of every list is the same:
+  made (`sortNewest`), notes (`diaryOf` reverses), chat (`reverse`), thoughts
+  (`reverse`), requests (waiting first, then newest first).
+
+### Measured at 390 x 844 in the browser
+
+| what | measured |
+| --- | --- |
+| closed (resting) top: header + world view | stage 540 px = **64.0 %**; sheet 304 px = 36.0 % |
+| closed header | RIVET 24 px at x 16-103; day/clock 15 px at x 258-372; no overlap: name right 103 < clock left 258 |
+| closed sheet | handle 24 px tall, tabs one row 40 px high (buttons x 13-343), `#sheetScroll` client 239 px, scroll height 2301 px, scrollTop 0 |
+| strip line with the quoted example | `standing at the fence with your hands on the rail and watched` -> 2 lines, height 41 px, top 62 px below header bottom 50 px, width 358 px, scrollWidth 358 = clientWidth 358, no overlap and no cut word |
+| open and scrolled (`his mind`) | stage 506 px = **60.0 %**; sheet 338 px = 40.0 %; `#sheetScroll` scrollTop 120, client 273 px, scroll height 7428 px; page scroll 0; document width 390 = inner width 390 |
+| drag | pointer down on `#sheetGrab` and drag up 80 px: sheet height 304 -> 338 px, `open` true, `aria-expanded="true"`, stage 506 px = 60.0 % |
+| camera buttons | one row 280 x 32 px at y 496-528, 12 px above the sheet; original ids and modes |
+
+![page with the sheet closed](shots/page-top-closed-390.png)
+
+`docs/shots/page-top-closed-390.png` (390 x 844): live page at 390 x 844,
+`?view=street`, with the sheet at rest. Header and world view take 64.0 %,
+the strip is under RIVET, the camera buttons are one row at the bottom of the
+world view, and the rounded sheet shows the newest `what he made` row
+(`ladder at midday`, 21 min ago at capture).
+
+![page with the sheet open and scrolled](shots/page-top-open-scrolled-390.png)
+
+`docs/shots/page-top-open-scrolled-390.png` (390 x 844): the real page after
+tapping `his mind`, with the sheet open (40.0 %) and its body scrolled 120 px.
+The newest THOUGHT row (`The house is still on my mind.`) is at the top of the
+list and the next ACTION rows follow; header, strip, camera row and tabs are
+not clipped, and there is no sideways scroll.
+
+### Checks
+
+- `npx tsc --noEmit`: 0 errors.
+- `npm test`: **165 of 165** checks passed.
+- `npm run build`: OK (built in 505 ms).
+- Code push `3415a3e` landed on `main` at 16:50:38 UTC on try 1.
+- Verified: the two screenshots above viewed; measured 64.0 % closed and 60.0 %
+  open top; one-row tabs and camera buttons; sheet scrolls inside itself only
+  (page scroll 0, body width 390); drag changes height; quoted strip wraps in
+  two lines with no overlap or horizontal overflow.
+- Not verified on a physical phone or Safari; drag was exercised with pointer
+  events in the Chromium browser at 390 x 844. The closed resting state shows
+  `what he made` by default, and a pane's `close` folds the sheet back to
+  36svh instead of hiding the pane. Live tick output was not re-measured for
+  this UI-only change.
