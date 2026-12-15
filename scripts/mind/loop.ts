@@ -513,11 +513,22 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         cannot.push({ name: o.name, why: 'you have done that in this block. Do something new' })
         return false
       }
+      // a short cool-down: an act that just ran at this place is not offered
+      // again for 10 minutes (real clock, from the trace). Care acts keep their
+      // own longer rules.
+      if (!['pots', 'water', 'check'].includes(o.name)) {
+        const trc = ((state as unknown as { trace?: { at: string; action: string; place: string }[] }).trace ?? [])
+        const recent = [...trc].reverse().find((x) => x.action === o.name && x.place === String(state.place ?? ''))
+        if (recent && Date.now() - Date.parse(recent.at) < 10 * 60_000) {
+          cannot.push({ name: o.name, why: 'you just did that here. Wait or go somewhere else' })
+          return false
+        }
+      }
       // examine is real only once: not the same place twice in an hour
-      if (o.name === 'examine' && o.param !== 'studio') {
-        const lastEx = [...(state.decisions ?? [])].reverse().find((x) => x.action === 'examine' && x.ok !== false)
-        const whereEx = lastEx ? String((lastEx.changes as { place?: string } | undefined)?.place ?? '') : ''
-        if (lastEx && whereEx === String(state.place ?? '') && Date.now() - Date.parse(lastEx.at) < 3_600_000) {
+      if (o.name === 'examine') {
+        const trAll = ((state as unknown as { trace?: { at: string; action: string; place: string }[] }).trace ?? [])
+        const lastEx = [...trAll].reverse().find((x) => x.action === 'examine')
+        if (lastEx && lastEx.place === String(state.place ?? '') && Date.now() - Date.parse(lastEx.at) < 3_600_000) {
           cannot.push({ name: 'examine', why: 'you have already looked at this place in the last hour' })
           return false
         }
