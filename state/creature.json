@@ -153,7 +153,7 @@
     }
   ],
   "facing": -1.5708,
-  "hour": 11.12,
+  "hour": 11.13,
   "localDate": "2026-12-15",
   "lastAction": "journal",
   "lastResult": "You looked up. It is a wide blue sky with nothing in it.",
@@ -165,52 +165,16 @@
   "ticks": 2829,
   "plan": {
     "goal": "the next five minutes",
-    "steps": [
-      "walk to the journaling place",
-      "wonder about something",
-      "look at the sky"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "journal",
-    "startedAt": "2026-12-15T16:07:13.070Z",
-    "endsAt": "2026-12-15T16:08:25.070Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-15T16:08:25.214Z",
+    "endsAt": "2026-12-15T16:13:25.214Z",
+    "outcome": "running",
     "after": "",
-    "note": "mixed: no painting made; standing at the journaling place under a wide blue sky with nothing in it did not plant the bean or paint the water band as the rules require",
-    "acts": [
-      {
-        "at": "journal",
-        "do": "walk to the journaling place",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the journaling place",
-        "startedAt": "2026-12-15T16:07:13.070Z",
-        "endedAt": "2026-12-15T16:07:33.070Z"
-      },
-      {
-        "at": "journal",
-        "do": "wonder about something",
-        "secs": 32,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-15T16:07:33.070Z",
-        "endedAt": "2026-12-15T16:08:05.070Z"
-      },
-      {
-        "at": "journal",
-        "do": "look at the sky",
-        "secs": 20,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-15T16:08:05.070Z",
-        "endedAt": "2026-12-15T16:08:25.070Z"
-      }
-    ],
-    "decided": 3,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -348,11 +312,11 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-15T13:05:05.145Z",
         "plantedDay": 9,
-        "growth": 0.4553302083333333,
-        "hoursGrown": 3.035534722222221,
+        "growth": 0.45833620833333333,
+        "hoursGrown": 3.0555747222222207,
         "waterings": 1,
         "lastWateredAt": "2026-12-15T13:05:05.145Z",
-        "at": "2026-12-15T16:07:13.070Z",
+        "at": "2026-12-15T16:08:25.214Z",
         "dead": false
       }
     },
@@ -728,7 +692,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-15T09:14:59.592Z",
-        "at": "2026-12-15T16:07:13.505Z",
+        "at": "2026-12-15T16:08:24.849Z",
         "picked": 3,
         "pickedAt": "2026-12-15T15:10:19.355Z"
       },
@@ -740,7 +704,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-15T09:15:53.548Z",
-        "at": "2026-12-15T16:07:13.505Z",
+        "at": "2026-12-15T16:08:24.849Z",
         "picked": 3,
         "pickedAt": "2026-12-15T15:22:52.959Z"
       }
@@ -757,7 +721,7 @@
         "picked": 1
       }
     ],
-    "at": "2026-12-15T16:07:13.505Z",
+    "at": "2026-12-15T16:08:24.849Z",
     "work": [
       {
         "at": "2026-12-15T15:35:12.380Z",
@@ -8636,13 +8600,11 @@
     "The person asked you himself: \"What would you want me to add to your world\". It is waiting, and your next act does it.",
     "The person asked you himself: \"Your making a mess why don't you organize your yard\". It is waiting, and your next act does it."
   ],
-  "worker": null,
+  "worker": {
+    "run": "49585158281",
+    "at": "2026-12-15T16:08:25.649Z"
+  },
   "events": [
-    {
-      "at": "2026-12-15T16:06:19.080Z",
-      "kind": "observe",
-      "text": "You are at the art studio. A small studio front on the street, a canvas up inside it. — Your body is doing this: I looked up."
-    },
     {
       "at": "2026-12-15T16:06:19.080Z",
       "kind": "decide",
@@ -8841,6 +8803,11 @@
       "at": "2026-12-15T16:07:13.551Z",
       "kind": "worker",
       "text": "the block closed: 3 acts over 72 of 300 seconds: walk to the journaling place; wonder about something; look at the sky"
+    },
+    {
+      "at": "2026-12-15T16:08:25.649Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -10670,7 +10637,7 @@
         "to": "journal"
       },
       "because": "",
-      "say": "walk to the journaling place",
+      "say": "",
       "think": "The watering can is still on my mind.",
       "next": "",
       "ok": true,
@@ -10716,7 +10683,7 @@
       "action": "sky",
       "params": {},
       "because": "",
-      "say": "look at the sky",
+      "say": "",
       "think": "The watering can is still on my mind.",
       "next": "",
       "ok": true,
@@ -10853,8 +10820,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 19628,
-  "actionsAt": "2026-12-15T16:06:19.080Z",
+  "actions": 19631,
+  "actionsAt": "2026-12-15T16:07:13.505Z",
   "thoughtLog": [
     {
       "at": "2026-12-14T05:15:17.874Z",
@@ -13413,7 +13380,7 @@
     {
       "at": "2026-12-15T16:07:13.381Z",
       "action": "walk",
-      "what": "walk to the journaling place",
+      "what": "an act",
       "place": "journal",
       "felt": {
         "fullness": 80,
@@ -13422,7 +13389,7 @@
         "joy": 90,
         "calm": 98
       },
-      "said": "walk to the journaling place"
+      "said": ""
     },
     {
       "at": "2026-12-15T16:07:13.422Z",
@@ -13441,7 +13408,7 @@
     {
       "at": "2026-12-15T16:07:13.505Z",
       "action": "sky",
-      "what": "look at the sky",
+      "what": "an act",
       "place": "journal",
       "felt": {
         "fullness": 81,
@@ -13450,7 +13417,7 @@
         "joy": 90,
         "calm": 98
       },
-      "said": "look at the sky"
+      "said": ""
     }
   ],
   "lastLine": "wonder about something",
@@ -14024,7 +13991,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-15T09:14:59.592Z",
-      "at": "2026-12-15T16:07:13.505Z",
+      "at": "2026-12-15T16:08:24.849Z",
       "picked": 3,
       "pickedAt": "2026-12-15T15:10:19.355Z"
     },
@@ -14036,7 +14003,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-15T09:15:53.548Z",
-      "at": "2026-12-15T16:07:13.505Z",
+      "at": "2026-12-15T16:08:24.849Z",
       "picked": 3,
       "pickedAt": "2026-12-15T15:22:52.959Z"
     }
