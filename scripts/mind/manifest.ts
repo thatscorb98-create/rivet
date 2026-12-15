@@ -517,7 +517,6 @@ export function offersOf(view: WorldView): Offers {
       })
   } else {
     cannot.push({ name: 'paint', why: `the canvas is in the art studio, and you are at ${yardPlaceOf(f.place).name}` })
-    cannot.push({ name: 'examine', why: 'the picture is in the art studio' })
   }
 
   if (at('journal')) {
@@ -587,9 +586,21 @@ export function offersOf(view: WorldView): Offers {
     can.push({ name: 'weed', label: 'weeding the garden bed', line: 'pull the weeds out of the dark soil of the garden bed by hand', secs: 45, needsParam: false })
     can.push({ name: 'rake', label: 'raking the garden bed', line: 'rake the garden bed smooth around the rows', secs: 45, needsParam: false })
     can.push({ name: 'stack', label: 'stacking wood by the garden', line: 'carry wood and stack it neat by the garden', secs: 50, needsParam: false })
+    can.push({ name: 'examine', label: 'looking at the garden bed', line: 'look at the garden bed and its rows, and see how each one stands', secs: 25, needsParam: false })
   }
-  if (at('house'))
+  if (at('house')) {
     can.push({ name: 'porch', label: 'sitting on the porch', line: 'go sit on the porch of the house and rest for a while', secs: 60, needsParam: false })
+    can.push({ name: 'examine', label: 'looking at the porch', line: 'look at the porch and the pot by its door', secs: 25, needsParam: false })
+    can.push({ name: 'tidy', label: 'tidying the porch', line: 'sweep the porch clear and set the mat straight', secs: 30, needsParam: false })
+  }
+  if (at('studio'))
+    can.push({ name: 'tidy', label: 'tidying the brushes', line: 'set the brushes in order by the canvas', secs: 30, needsParam: false })
+  if (at('streetbench')) {
+    can.push({ name: 'examine', label: 'looking at the bench', line: 'look at the street bench and the row it faces', secs: 25, needsParam: false })
+    can.push({ name: 'stack', label: 'stacking wood by the street', line: 'carry wood and stack it neat by the street', secs: 50, needsParam: false })
+  }
+  if (at('sandbox'))
+    can.push({ name: 'examine', label: 'looking at the statue', line: 'look at the stone in the sand and see where it stands', secs: 25, needsParam: false })
   if (at('pond') || at('reeds') || at('seat'))
     can.push({ name: 'lakeside', label: 'thinking by the water', line: 'relax by the water and think over one real thing', secs: 60, needsParam: false })
   if (at('studio') && f.painting)
@@ -894,6 +905,8 @@ export function offersOf(view: WorldView): Offers {
   }
 
   if (at('journal')) {
+    can.push({ name: 'examine', label: 'looking at the notebook', line: 'look at the notebook and read what the last page holds', secs: 25, needsParam: false })
+    can.push({ name: 'tidy', label: 'squaring the notebook', line: 'square the notebook and lay the pencil straight beside it', secs: 30, needsParam: false })
     if (journal.length >= 3) add('readback', 'read an older note back', 'read back a note you wrote days ago, out loud to yourself', 40)
     else cannot.push({ name: 'readback', why: 'there are not enough notes yet to read an older one back' })
     if (journal.some((j) => !j.struck)) add('strike', 'cross a line out', 'draw one line through the last note you wrote, and leave it there', 25)

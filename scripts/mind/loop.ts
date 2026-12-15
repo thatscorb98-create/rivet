@@ -789,7 +789,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // A block that opened on a plain move is a travel block and asks nothing: the
     // yard does its own real acts for the whole five minutes. A block that opened
     // on work, or on a goal, is a real choice and asks once.
-    const plainBlock = Boolean(blockMove) && !goalNow
+    // a walk is a move, and a move never asks the model for words. Even when a
+    // small goal turns up (for example a still act the yard offers from where he
+    // stands), a block that opened on a walk keeps its own words in code.
+    const plainBlock = Boolean(blockMove)
 
     const observation = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
     const ifNull = previousNote ? `\n\nThe block before this one ended like this: ${previousNote}` : ''

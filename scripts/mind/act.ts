@@ -1018,6 +1018,45 @@ export function perform(args: ActArgs): ActionResult {
     )
   }
 
+  if (name === 'examine' && place === 'journal') {
+    const last = [...(state.journal ?? [])].reverse().find((j) => j.text)
+    state.activity = 'looking at the notebook'
+    return ok(last ? `You looked at the notebook. The last line you wrote: "` + String(last.text).slice(0, 120) + `".` : 'You looked at the notebook. It lies open at a clean page, with no line on it yet.', { examined: 'the notebook' })
+  }
+  if (name === 'examine' && place === 'garden') {
+    const beds = bedsOf(state)
+    state.activity = 'looking at the garden bed'
+    return ok(`You looked at the garden bed. ${beds.map((b) => bedLine(b, new Date())).join(' ')}`, { examined: 'the garden bed' })
+  }
+  if (name === 'examine' && place === 'sandbox') {
+    const st = statueOf(state)
+    state.activity = 'looking at the statue'
+    return ok(st ? `You looked at the statue of ${st.subject}. It is at step ${st.stage} of ${STATUE_STAGES}.` : 'You looked at the sandbox. The sand is smooth, and there is no stone in it yet.', { examined: 'the statue' })
+  }
+  if (name === 'examine' && place === 'streetbench') {
+    state.activity = 'looking at the street bench'
+    return ok('You looked at the street bench. The slats are straight and dry, and it faces the row of buildings.', { examined: 'the bench' })
+  }
+  if (name === 'examine' && place === 'house') {
+    const pot = builtOf(state).find((w) => w.build === 'pot' && w.pot && !w.pot.dead)?.pot
+    state.activity = 'looking at the porch and the pot'
+    return ok(pot ? `You looked at the porch and the pot on it. ${pot.seed} grows in it, ${Math.round(pot.growth * 100)} of 100 grown.` : 'You looked at the porch. The boards are swept and bare, and there is no pot on it yet.', { examined: 'the porch' })
+  }
+  if (name === 'tidy' && (place === 'studio' || place === 'house' || place === 'journal')) {
+    const said: Record<string, { note: string; line: string; act: string }> = {
+      studio: { note: 'the brushes stand in order by the canvas', line: 'You set the brushes in order by the canvas, clean and head up.', act: 'tidying the brushes' },
+      house: { note: 'the porch is swept clear', line: 'You swept the porch clear and set the mat straight.', act: 'tidying the porch' },
+      journal: { note: 'the notebook is squared and the pencil laid straight', line: 'You squared the notebook and laid the pencil straight beside it.', act: 'squaring the notebook' },
+    }
+    const w = (state.world ?? {}) as unknown as Record<string, unknown>
+    const list = Array.isArray(w.work) ? (w.work as unknown[]) : []
+    w.work = [...list, { at: now.toISOString(), act: 'tidy', place, note: said[place].note }].slice(-20)
+    w.tidied = Number(w.tidied ?? 0) + 1
+    state.world = w as unknown as CreatureState['world']
+    state.activity = said[place].act
+    drift(state, { quiet: -0.04 }, 0.002)
+    return ok(said[place].line, { tidied: place })
+  }
   if (name === 'examine') {
     if (place !== 'studio') return no('The picture is in the art studio, and you are not standing there.')
     const painting = [...madeOf(state)].reverse().find((m) => m.kind === 'painting')
@@ -1167,7 +1206,8 @@ export function perform(args: ActArgs): ActionResult {
   // ---- real work at the places: no words needed, a real change in the record --
   if (name === 'weed' || name === 'rake' || name === 'stack' || name === 'porch' || name === 'lakeside' || name === 'line') {
     const need: Record<string, string> = { weed: 'garden', rake: 'garden', stack: 'garden', porch: 'house', lakeside: 'pond', line: 'studio' }
-    if (place !== need[name]) return no(`That is not done where you stand.`)
+    const okHere = name === 'stack' ? place === 'garden' || place === 'streetbench' : place === need[name]
+    if (!okHere) return no(`That is not done where you stand.`)
     const w = (state.world ?? {}) as unknown as Record<string, unknown>
     const list = Array.isArray(w.work) ? (w.work as unknown[]) : []
     const said: Record<string, { note: string; line: string }> = {
