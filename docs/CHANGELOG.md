@@ -3,6 +3,24 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-15 (places and the street, stage 2 and 3)
+
+- `street: bigger buildings with plots` `src/street.ts`: the studio and the
+  journaling place are 4.2 x 5.6 x 3.0 with a door, two windows, a pitched roof, a
+  sign board with a shape, a step, a plot path, a rail edge, a lamp and a pot by the
+  door. `src/yard.ts`: the house stands at (20.3, -8.6) on the street row at 1.55
+  scale; the yard easel, desk and flowers are gone; the garden bed is bigger with a
+  trellis, a rain barrel and a tool rack. `src/camera.ts`: `setView` and `?view=`.
+- `street: paint only in the studio, write only in the journaling place`
+  `scripts/mind/manifest.ts`, `scripts/mind/act.ts`, `shared/yard.ts`,
+  `shared/zoo.ts`: the yard's easel and desk props and their places are removed.
+- `street: real work at hand comes before a walk` `scripts/mind/loop.ts`: the
+  walk and small-act lists read the capped pool and the order is real change here,
+  real act here, walk with a reason, still act.
+- `street: still open` the 20-minute walking window had not begun by 03:57 UTC
+  (the live tick still ran the old code), the new acts are not added yet, and the
+  street screenshot at night needs its camera fixed.
+
 ## 2026-12-15 (places and the street, stage 1)
 
 - `street: the top line is what he is doing now` `shared/words.ts` adds

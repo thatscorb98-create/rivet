@@ -749,3 +749,63 @@ the lake, the porch and the garden, so the local pool has real work to choose.
 ### Checks
 
 `npx tsc --noEmit` 0 errors, `npm test` 163 of 163 pass, `npm run build` ✓.
+
+---
+
+## Places and the street — stage 2 and 3 (2026-12-15)
+
+### What changed
+
+**Stage 2, the layout (3D, `src/street.ts`, `src/yard.ts`, `src/camera.ts`):**
+
+- The art studio and the journaling place are bigger real buildings (4.2 x 5.6 x 3.0,
+  roof ridge 4.3): three walls, a framed door (teal studio, blue journaling place),
+  two windows with mullions and sills, a double step, a pitched roof with two slabs,
+  gables, ridge and eaves, a blank sign board with a painted shape (a brush, a quill;
+  no words), shelves, jars, a stool, a bigger canvas and a longer desk inside.
+- Each building stands on its own plot: an earth slab, a flagstone path from the
+  paving to the door, a low post-and-rail edge with a gap for the path, a lamp post
+  by the path and a potted green plant by the door.
+- The house sits on the street row next to the shops: `src/yard.ts` places it at
+  (20.3, -8.6), turned to face the paving, at 1.55 scale, with the same plot around it.
+  Its spot in `shared/zoo.ts` moved from (0.4, -1.2) to (18.8, -8.6).
+- The paving band is at x = 15.6, just right of the yard fence.
+- Yard: the easel and the desk are no longer added to the scene; the flowers are gone
+  (the 14 stems are low green herb clumps, the bloom on his plant is a green pod);
+  the garden bed is bigger with ridges, stakes, a pole-and-twine trellis, a rain barrel
+  and a tool rack.
+- `src/camera.ts` has `setView(name)` with `yard | street | studio | journal | house |
+  garden | lake | sandbox`, and `?view=<name>` in the URL applies at load.
+
+**Stage 3, the moves (`scripts/mind/manifest.ts`, `scripts/mind/act.ts`,
+`scripts/mind/loop.ts`, `shared/yard.ts`, `shared/zoo.ts`):**
+
+- Paint is offered only in the art studio and write/page only in the journaling place;
+  `act.ts` refuses paint anywhere but `studio`, and write/page anywhere but `journal`.
+  The yard's `the easel` and `the writing desk` are removed from `shared/yard.ts`
+  (`the house` moved to (20.3, -8.6)); `the flowers by the path` and the window box
+  are removed; `a clump of flowers` is replaced by `a bundle of bean stakes`.
+- Loop: `needWalk` and `realSmall` now read the capped pool (`workPool`), not the
+  uncapped one, and the order is: a real change here, then a real act here, then a
+  walk with a reason, then a still act. The `needWalk` reason now matches the studio,
+  the journaling place, the porch, the garden, the lake and the pond.
+- The intent path sends a paint request to `studio` (it used to walk to `easel`).
+- Tests: the fixtures that painted at the easel or wrote at the desk now use the
+  studio and the journaling place.
+
+### What is verified and what is not
+
+- `npx tsc --noEmit` 0 errors, `npm test` **163 of 163**, `npm run build` ✓ (run in
+  the same tree that was pushed).
+- Code pushed to `main` at 03:52 UTC (`crit` push `street2`, 19 rows).
+- **The live window has NOT started by 03:57 UTC**: the live tick still ran the old
+  code at 03:54–03:55 (`walk to easel`, `walk to desk`, `shift {}` refused). The
+  20-minute walking proof must be read after the tick picks up the new main.
+- Screenshot `docs/shots/street-390.png` was taken at his night (22:54) with
+  `?view=street`. It shows the row of buildings on their green plots with paths and
+  lamps, but the right half of the frame is dark and the view needs its camera fixed
+  (yaw/dist). It is not yet a good shot of the street.
+- Not done in this stage: the new acts (weed/rake, sweep the porch, sit and rest on
+  the porch, think by the water, stack wood, add a line to a picture, write a new
+  page at the journaling place as its own act); the house plot and studio/journal
+  shots; the walking proof.

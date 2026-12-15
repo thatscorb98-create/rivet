@@ -618,3 +618,17 @@ minutes (`src/mind-view.ts`, `src/stream.css`).
 - Not started: yard easel/notebook/flowers out, street with plots, new acts,
   street screenshots. Next stage: the layout (street + plots), then the moves,
   then the acts, then proof.
+
+## Places and the street — stage 2 and 3 (2026-12-15)
+
+- Layout: bigger studio and journaling place with plots (ground, path, rail edge,
+  lamp, pot), house on the street row at (20.3, -8.6), yard easel/desk/flowers
+  removed, bigger garden bed, camera `setView` with `?view=`.
+- Moves: paint offered only at `studio`, write/page only at `journal`; the yard
+  easel and desk are gone from `shared/yard.ts`; tests use studio/journal.
+- Loop: `needWalk`/`realSmall` read `workPool`; order real change here -> real act
+  here -> walk with a reason -> still act.
+- Checks: tsc 0, 163 of 163, build ✓. Pushed 03:52 UTC.
+- Open: live walking window (tick still on old code at 03:57), new acts (weed, sweep
+  porch, sit porch, think by the water, stack wood, add a line, new page), better
+  street/studio/journal/house shots, house plot check by eye.
