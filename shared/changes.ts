@@ -4,7 +4,7 @@ import { SPOTS, spotOf, YARD, type SpotKey } from './zoo'
  * The changes he makes to his own yard.
  *
  * Corbin's sixth item: the yard is his to change. He moves a stone, builds a
- * wall, plants a seed, mends the fence, digs a hole, and each of those is his own
+ * wall, plants a seed, patches the house, digs a hole, and each of those is his own
  * choice in the loop, made from what he can see and what he wants. Nothing here
  * chooses for him, and nothing invents a reason:
  *
@@ -79,7 +79,6 @@ export const CATALOGUE: Record<ChangeKind, CatalogueEntry[]> = {
     { key: 'seed', name: 'a seed in the ground', line: 'a seed you put in the soil, with its own name in "seed"', secs: 50 },
   ],
   repair: [
-    { key: 'fence', name: 'the loose rail on the fence', line: 'the loose rail on the fence, nailed back', secs: 60 },
     { key: 'house', name: 'a patch on the house', line: 'a board over the worn edge of the house', secs: 70 },
   ],
   work: [

@@ -11,21 +11,20 @@ import { SPOTS, YARD, type Spot } from '../shared/zoo'
  * Nothing here knows about the camera or the page: it gives points in the yard.
  */
 
-/** Where the walls are. He cannot walk through this, and neither can a route. */
-export const HOUSE = { x0: -2.7, x1: 2.7, z0: -7.8, z1: -3.8 }
+/** Where the walls are. One open map, with the house at its real place on the street. */
+export const HOUSE = { x0: 19.2, x1: 23.9, z0: -10.9, z1: -6.3 }
 
 /** His body and the wall, together. The route keeps this far off the walls. */
 const PAD = 0.55
 
 const CELL = 0.5
 
-/** How far right the walkable ground goes: the yard, then the street. */
+/** How far right the walkable ground goes: the park, the street and its plots. */
 const STREET_X1 = 26
 
 const LIMIT = {
   x0: -YARD.w / 2 + 1.0,
-  // the street stands on open ground to the right of the yard, so his feet can
-  // go past the old edge and along it
+  // one open map: his feet go from the park onto the street and into the fronts
   x1: STREET_X1,
   z0: -YARD.d / 2 + 1.0,
   z1: YARD.d / 2 - 1.0,
@@ -62,6 +61,9 @@ const freeAt = (x: number, z: number): boolean => {
 
 /** the point he stands at to work at a spot: a step back, along its face */
 export function standAt(spot: Spot): { x: number; z: number } {
+  // The studio and the journaling place stand on the street row: he works at
+  // their front, on the paving just outside the door, where the page can see him.
+  if (spot.key === 'studio' || spot.key === 'journal') return { x: 16.0, z: spot.z + 0.6 }
   return { x: spot.x - Math.sin(spot.face) * STAND_OFF, z: spot.z - Math.cos(spot.face) * STAND_OFF }
 }
 

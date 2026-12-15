@@ -45,7 +45,6 @@ export const EFFECTS: Record<string, Effect> = {
   // looking: wonder, and almost no cost
   look: { wonder: 0.04 },
   examine: { wonder: 0.04, joy: 0.01 },
-  watch: { wonder: 0.06, calm: 0.02 },
   sky: { wonder: 0.05, calm: 0.02 },
   readboard: { calm: 0.02, wonder: 0.01 },
   readback: { calm: 0.04, joy: 0.01 },
@@ -150,15 +149,15 @@ export function feelingLean(state: CreatureState): { prefer: string[]; avoid: st
   const avoid: string[] = []
   if (f.energy < 0.3) {
     avoid.push('walk', 'lap', 'follow', 'build', 'dig', 'shift', 'carry', 'mend')
-    prefer.push('sit', 'roost', 'ponder', 'stand', 'sky', 'readback', 'watch')
+    prefer.push('sit', 'roost', 'ponder', 'stand', 'sky', 'readback')
   } else if (f.energy > 0.7) {
     prefer.push('build', 'dig', 'lap', 'walk', 'sow', 'shift')
   }
-  if (f.wonder > 0.6) prefer.push('look', 'examine', 'watch', 'sky', 'ponder', 'wonder', 'follow', 'scrape')
-  else if (f.wonder < 0.25) avoid.push('examine', 'look', 'watch', 'sky')
+  if (f.wonder > 0.6) prefer.push('look', 'examine', 'sky', 'ponder', 'wonder', 'follow', 'scrape')
+  else if (f.wonder < 0.25) avoid.push('examine', 'look', 'sky')
   if (f.joy < 0.3) {
     avoid.push('paint', 'pin', 'lap', 'sun', 'build')
-    prefer.push('sit', 'roost', 'ponder', 'write', 'readback', 'watch')
+    prefer.push('sit', 'roost', 'ponder', 'write', 'readback')
   } else if (f.joy > 0.7) prefer.push('paint', 'sun', 'build', 'pin', 'sow')
   if (f.calm > 0.7) prefer.push('prune', 'tidy', 'readback', 'strike', 'insert', 'scrape', 'pots')
   else if (f.calm < 0.3) {

@@ -87,7 +87,7 @@ export function noticeOf(state: CreatureState, now: Date = new Date()): Notice |
   if (lastChange)
     return {
       line: `${lastChange.what ? `The ${lastChange.what} you ${lastChange.kind === 'shift' ? 'carried there' : 'made'} is still where you left it` : 'What you made last is still there'}.`,
-      want: ['look', 'build', 'dig', 'scrape', 'watch'],
+      want: ['look', 'build', 'dig', 'scrape'],
       about: 'yard',
     }
 
@@ -123,7 +123,7 @@ export function noticeOf(state: CreatureState, now: Date = new Date()): Notice |
   if (thing)
     return {
       line: `${thing.name} is close by: ${thing.note}`,
-      want: ['look', 'pickup', 'follow', 'watch'],
+      want: ['look', 'pickup', 'follow'],
       about: 'thing',
     }
   return null

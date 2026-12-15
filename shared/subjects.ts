@@ -24,7 +24,6 @@ export const SUBJECT_KEYS = [
   'ladder',
   'house',
   'bench',
-  'fence',
   'path',
   'rain',
   'pot',
@@ -34,7 +33,6 @@ export const SUBJECT_KEYS = [
   'cat',
   'duck',
   'rabbit',
-  'gate',
 ] as const
 export type SubjectKey = (typeof SUBJECT_KEYS)[number]
 
@@ -153,15 +151,6 @@ const DETAILS: Detail[] = [
     ],
   },
   {
-    word: 'a fence rail',
-    make: () => [
-      line(0.09, 0.83, 0.04, 0.3, 'wood'),
-      line(0.25, 0.83, 0.04, 0.3, 'wood'),
-      line(0.17, 0.76, 0.32, 0.03, 'wood'),
-      line(0.17, 0.9, 0.32, 0.03, 'wood'),
-    ],
-  },
-  {
     word: 'a flower',
     make: (rand) => [
       line(0.84, 0.93, 0.02, 0.11, 'plant'),
@@ -237,16 +226,6 @@ const matter: Record<SubjectKey, (rand: () => number, light: Light) => Shape[]> 
     line(0.3, 0.7, 0.04, 0.2, 'wood'),
     line(0.7, 0.7, 0.04, 0.2, 'wood'),
     rect(0.62, 0.71, 0.1, 0.05, 'cloth'),
-  ],
-  fence: (_rand, light) => [
-    line(0.14, 0.74, 0.05, 0.3, 'wood'),
-    line(0.36, 0.74, 0.05, 0.3, 'wood'),
-    line(0.58, 0.74, 0.05, 0.3, 'wood'),
-    line(0.8, 0.74, 0.05, 0.3, 'wood'),
-    line(0.47, 0.68, 0.86, 0.035, 'wood'),
-    line(0.47, 0.8, 0.86, 0.035, 'wood'),
-    circ(0.22, 0.9, 0.14, 0.07, 'plant'),
-    circ(0.5, 0.9, 0.2, 0.05, light.shade),
   ],
   path: (rand, _light) => {
     const stones: Shape[] = []
@@ -373,18 +352,6 @@ const matter: Record<SubjectKey, (rand: () => number, light: Light) => Shape[]> 
       circ(flip(0.3), 0.79, 0.1, 0.09, 'paper'),
     ]
   },
-  gate: (_rand, light) => [
-    shade(0.5, 0.3, light),
-    line(0.28, 0.69, 0.05, 0.32, 'wood'),
-    line(0.72, 0.69, 0.05, 0.32, 'wood'),
-    line(0.5, 0.6, 0.46, 0.03, 'wood'),
-    line(0.5, 0.76, 0.46, 0.03, 'wood'),
-    line(0.4, 0.68, 0.03, 0.24, 'wood'),
-    line(0.5, 0.68, 0.03, 0.24, 'wood'),
-    line(0.6, 0.68, 0.03, 0.24, 'wood'),
-    circ(0.55, 0.65, 0.05, 0.04, 'iron'),
-    circ(0.16, 0.88, 0.26, 0.12, 'plant'),
-  ],
 }
 
 /* ------------------------------------------------------- the composition --- */
@@ -732,7 +699,6 @@ export const SUBJECT_WORDS: Record<SubjectKey, string> = {
   ladder: 'ladder',
   house: 'house',
   bench: 'bench',
-  fence: 'fence',
   path: 'path',
   rain: 'rain',
   pot: 'pot',
@@ -742,7 +708,6 @@ export const SUBJECT_WORDS: Record<SubjectKey, string> = {
   cat: 'cat',
   duck: 'duck',
   rabbit: 'rabbit',
-  gate: 'gate',
 }
 
 /** The other words a person uses for the same thing, so "water" is a pond. */
@@ -752,7 +717,6 @@ const ALIASES: Record<SubjectKey, string[]> = {
   ladder: ['ladder', 'rungs'],
   house: ['house', 'roof', 'door'],
   bench: ['bench', 'seat'],
-  fence: ['fence', 'rail', 'post'],
   path: ['path', 'flags', 'stone walk'],
   rain: ['rain', 'drops'],
   pot: ['pot', 'seedling'],
@@ -762,7 +726,6 @@ const ALIASES: Record<SubjectKey, string[]> = {
   cat: ['cat'],
   duck: ['duck'],
   rabbit: ['rabbit', 'hare', 'ears'],
-  gate: ['gate', 'latch'],
 }
 
 /** True when a title names the thing he really drew, and names no other thing. */
@@ -802,7 +765,6 @@ export const SUBJECT_NOTES: Record<SubjectKey, string> = {
   ladder: 'two rails and five rungs, leaning on a wall',
   house: 'a wall, a roof, a door, a window and a step',
   bench: 'a seat, a back, four legs, one thing left on it',
-  fence: 'posts and two rails, and a gap between two of them',
   path: 'stepping stones going up the grass, and where they start and end',
   rain: 'slanted drops, a wet ground, a puddle',
   pot: 'a pot on its saucer, soil inside, one thing growing out of it',
@@ -812,5 +774,4 @@ export const SUBJECT_NOTES: Record<SubjectKey, string> = {
   cat: 'a small cat standing on the grass, four legs, a low body, a round head, two pointed ears, a tail',
   duck: 'a duck standing on the grass, a round body, a folded wing, a flat broad bill, a tail, two feet, its shadow',
   rabbit: 'a rabbit sitting on the grass, a round back, a small head, two long ears standing up, a short front leg, a puff of a tail, its shadow',
-  gate: 'two posts, bars between them, a latch, and a bush beside it',
 }

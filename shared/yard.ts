@@ -49,7 +49,6 @@ export const THINGS: YardThing[] = [
   { name: 'the porch step', kind: 'build', x: 0.2, z: -3.9, note: 'worn smooth in the middle' },
 
   { name: 'the garden bed', kind: 'plant', x: -7.4, z: -2.6, note: 'dark soil, beans on sticks, a row of greens' },
-  { name: 'the fence line', kind: 'build', x: -12.2, z: 0, note: 'grey posts, one rail loose at the end' },
   { name: 'the flat stone path', kind: 'stone', x: 0, z: 1.2, note: 'worn flags from the door to the seat' },
   { name: 'the pond', kind: 'water', x: 3.4, z: 7.2, note: 'still water, the sky lying in it' },
   { name: 'the reeds at the pond', kind: 'plant', x: 5.4, z: 7.6, note: 'thin and green, moving when the air moves' },
@@ -73,8 +72,7 @@ export const THINGS: YardThing[] = [
   { name: 'the notice board', kind: 'build', x: 4.6, z: -2.2, note: 'his thoughts, pinned one under the other' },
   { name: 'the clouds', kind: 'sky', x: 0, z: -18, note: 'slow, high, white on blue' },
   { name: 'the sun', kind: 'sky', x: 12, z: -14, note: 'low, warm, throwing long shadows' },
-  { name: 'the birds', kind: 'animal', x: -6.8, z: -7.0, note: 'two of them, on the fence and on the roof' },
-  { name: 'the fence shadow', kind: 'light', x: -8, z: -2, note: 'stripes of shade across the grass' },
+  { name: 'the birds', kind: 'animal', x: -6.8, z: -7.0, note: 'two of them, on the grass and on the roof' },
   { name: 'the sandbox', kind: 'thing', x: 13.6, z: 9.4, note: 'a wooden frame full of sand, past the old edge of the yard' },
 ]
 
@@ -112,7 +110,7 @@ export const movableNamed = (name: string): YardThing | undefined =>
  * The places a small thing can be stood in. A thing needs ground to stand on,
  * and the four work props are not ground.
  */
-export const STAND_PLACES = ['garden', 'path', 'house', 'fence', 'pond', 'stones', 'reeds', 'tree'] as const
+export const STAND_PLACES = ['garden', 'path', 'house', 'park', 'pond', 'stones', 'reeds', 'tree'] as const
 
 export type StandPlace = (typeof STAND_PLACES)[number]
 

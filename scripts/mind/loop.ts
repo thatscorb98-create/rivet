@@ -19,7 +19,7 @@ import { thoughtLine } from '../../shared/answers'
 import { noticeOf } from './notice'
 import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
-import { blockActOf, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
+import { blockActOf, closeTo, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
 import { newestWork, readWork, takeLines, workOf } from './work'
 import { goalAction, goalIsReal, pickOffer, placeFor, realActs, workAt } from './rhythm'
 import { blockIsFull, narrowedToWork, owesMaking, REAL_WORK, stillRunReason, STILL } from './day'
@@ -182,7 +182,7 @@ const PLAIN_MOVES = new Set<ActionName>([
   'lap',
   // the small acts are worded by the world itself, so they cost no call either:
   // a turned picture, a tidied tin, an old note read back, a crossed line, a
-  // pruned plant, a pot in the sun, a word from the fence, a thing picked up,
+  // pruned plant, a pot in the sun, a thing picked up,
   // the stone scraped, the board read, a line taken down, the sun, the sky, a
   // roost. Corbin wanted more of what he can do, not more words about it.
   'turn',
@@ -192,7 +192,6 @@ const PLAIN_MOVES = new Set<ActionName>([
   'strike',
   'prune',
   'potmove',
-  'watch',
   'pickup',
   'carry',
   'scrape',
@@ -206,6 +205,16 @@ const PLAIN_MOVES = new Set<ActionName>([
   'ponder',
   'wonder',
   'stand',
+  // real work whose words the yard can fill from his own record: a painting,
+  // a journal line, garden work, the porch, the lake and a line on the canvas
+  'paint',
+  'write',
+  'weed',
+  'rake',
+  'porch',
+  'lakeside',
+  'line',
+  'stack',
 ])
 
 /**
@@ -291,6 +300,27 @@ export function localChosen(offer: Offer, state: CreatureState): Chosen {
       params.subject = subject
       params.because = said || wrote || 'it is the thing I keep coming back to'
     }
+  }
+  if (offer.name === 'write') {
+    const recent = (state.journal ?? []).slice(-3).map((j) => j.text)
+    const wonders = ((state as unknown as { wonders?: { text?: string; what?: string }[] }).wonders ?? [])
+      .slice()
+      .reverse()
+      .map((w) => String(w.text ?? w.what ?? '').trim())
+      .filter(Boolean)
+    const results = (state.decisions ?? [])
+      .slice()
+      .reverse()
+      .filter((d) => d.ok !== false && d.result)
+      .map((d) => String(d.result).replace(/^You /, 'I ').trim())
+      .filter(Boolean)
+    const tried = (state.thoughtLog ?? [])
+      .slice()
+      .reverse()
+      .map((t) => String(t.text ?? '').trim())
+      .filter(Boolean)
+    const line = [...wonders, ...results, ...tried].find((t) => t && !closeTo(t, recent))
+    if (line) params.words = line.slice(0, 200)
   }
   if (offer.name === 'paint') {
     const madeList = ((state as unknown as { made?: Made[] }).made ?? []) as Made[]
@@ -386,7 +416,7 @@ const memoryOf = (recall: string): string =>
 
 /** ONE LIST: acts that need words or a reason of his own. The pool and the alt
  * fallback never pick them; only the model's own answer can. */
-export const WORD_ACTS = new Set<string>(['page', 'build', 'dig', 'sow', 'plant', 'paint', 'write', 'sculpt'])
+export const WORD_ACTS = new Set<string>(['page', 'build', 'dig', 'sow', 'plant', 'sculpt'])
 
 /** True when he walked to this place inside the last two minutes (real clock). */
 export function walkCooled(trace: { at: string; action: string; place: string; refused?: boolean }[] | undefined, dest: string, now = Date.now()): boolean {
@@ -400,6 +430,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   let stoodBlock = false
   const { state, soul, now, blockSecs } = args
   const began = Date.now()
+  // The old fenced yard had a place called the fence line. Its ground is the
+  // open park now, so an old file standing there stands in the park.
+  if (String(state.place ?? '') === 'fence') {
+    state.place = 'park'
+    const sp = SPOTS.find((q) => q.key === 'park')
+    if (sp) state.spot = { x: sp.x, z: sp.z }
+  }
 
   tickClock(state, now)
   const previousNote = state.plan?.note ?? (state.plan ? `"${state.plan.goal}" ended ${state.plan.outcome}.` : '')
@@ -595,7 +632,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // real act is still open where he stands, so a quiet corner is never a block
     // with nothing at all in it.
     const isStill = (name: string): boolean => (STILL_ACTS as Set<string>).has(name) || STILL.has(name)
-    if (can.some((o) => !isStill(o.name))) {
+    // On arrival at a place whose work is a quiet act (the open park's look or
+    // ponder), that act stays so the visit is a real act there, not a pass-through.
+    const arrivedForWork = lastWasWalk && workAt(String(state.place ?? '')).length > 0
+    if (!arrivedForWork && can.some((o) => !isStill(o.name))) {
       const kept = can.filter((o) => {
         const why = stillRunReason(history, o.name)
         if (why) {
@@ -643,7 +683,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // walk, a painting (the subject is a real thing and the title is its name), a
     // watering of the real pot, and a check of it. Every other worded act waits
     // for his own words, so the yard never puts a word in his mouth.
-    const YARD_WHOLE = new Set(['paint', 'water', 'pick', 'plant', 'sculpt', 'weed', 'rake', 'stack', 'porch', 'lakeside', 'line'])
+    const YARD_WHOLE = new Set(['paint', 'write', 'water', 'pick', 'plant', 'sculpt', 'weed', 'rake', 'stack', 'porch', 'lakeside', 'line'])
     // An offer the yard can do whole is one whose words the yard itself can
     // fill. A plant or a water of the seed pot carries a pot name the yard has
     // no seed or row for, so it stays out of the pool: picked there, it ran
@@ -653,6 +693,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       water: ['where'],
       sculpt: ['subject', 'because'],
       paint: ['subject', 'title'],
+      write: ['words'],
     }
     const yardReady = (o: Offer): boolean => {
       if (!o.needsParam) return true
@@ -829,12 +870,38 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const noPaintLong = !lastPaint || Date.now() - Date.parse(lastPaint.at) > 45 * 60_000
     const hasWish = Boolean((state as unknown as { wish?: unknown; wants?: unknown[]; ask?: unknown }).wish || (state as unknown as { wants?: unknown[] }).wants?.length || (state as unknown as { ask?: unknown }).ask)
     const studioPull = noPaintLong || hasWish ? 14 : 0
-    const walkScore = (key: string): number => distTo(key) - 8 * jobsAt(key).length - (key === 'studio' ? studioPull : 0)
+    // Every real place of work keeps its own last time from his record. The
+    // stalest place pulls hardest, so a morning spreads across the studio, the
+    // journaling place, the garden, the porch, the lake and the open park.
+    const doneActs = (state.decisions ?? []).filter((d) => d.ok !== false && d.action && d.action !== 'walk')
+    const actPlace = (d: DecisionRecord): string => String(d.changes?.place ?? '')
+    const latest = (test: (d: DecisionRecord) => boolean): number => {
+      for (let i = doneActs.length - 1; i >= 0; i--) if (test(doneActs[i])) return Date.parse(doneActs[i].at) || 0
+      return 0
+    }
+    const lastTarget: Record<string, number> = {
+      studio: latest((d) => d.action === 'paint'),
+      journal: latest((d) => d.action === 'write'),
+      garden: latest((d) => ['weed', 'rake', 'plant', 'water', 'pick', 'stack'].includes(d.action) && actPlace(d) === 'garden'),
+      house: latest((d) => d.action === 'porch' && actPlace(d) === 'house'),
+      lake: latest((d) => d.action === 'lakeside' && ['pond', 'reeds', 'seat'].includes(actPlace(d))),
+      park: latest((d) => actPlace(d) === 'park'),
+    }
+    const targetOf = (key: string): string =>
+      key === 'studio' ? 'studio' : key === 'journal' ? 'journal' : key === 'garden' ? 'garden' : key === 'house' ? 'house' : key === 'pond' || key === 'reeds' || key === 'seat' ? 'lake' : key === 'park' ? 'park' : ''
+    const stalePull = (key: string): number => {
+      const t = targetOf(key)
+      if (!t) return 0
+      const at = lastTarget[t]
+      if (!at) return 40
+      return Math.min(40, ((Date.now() - at) / 60_000) * 1.5)
+    }
+    const walkScore = (key: string): number => distTo(key) - 8 * jobsAt(key).length - (key === 'studio' ? studioPull : 0) - stalePull(key) * 6
     const walkTrace = ((state as unknown as { trace?: { at: string; action: string; place: string; refused?: boolean }[] }).trace ?? [])
     const jobWalk = offered.can
-      .filter((o) => o.name === 'walk' && !walkCooled(walkTrace, String(o.param ?? '')) && jobsAt(String(o.param ?? '')).length > 0 && freshAt(String(o.param ?? '')))
+      .filter((o) => o.name === 'walk' && !walkCooled(walkTrace, String(o.param ?? '')) && (jobsAt(String(o.param ?? '')).length > 0 || String(o.param ?? '') === 'park') && freshAt(String(o.param ?? '')))
       .sort((a, b) => walkScore(String(a.param)) - walkScore(String(b.param)))[0]
-    const jobName = jobWalk ? (jobsAt(String(jobWalk.param))[0] ?? '') : ''
+    const jobName = jobWalk ? (jobsAt(String(jobWalk.param))[0] ?? (String(jobWalk.param) === 'park' ? 'walk the open park and look out at the street' : '')) : ''
     const theJobWalk: Offer[] =
       jobWalk && blockLast !== 'walk'
         ? [{ ...jobWalk, line: `${jobWalk.label}: he is going there to ${jobName}` }]
@@ -843,8 +910,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // must be able to give a run of its jobs, not one act and a road
     // only acts the chain list carries here: offered.can may hold an act the
     // yard cannot really start from this place (pickup with nothing in reach)
+    // and the garden's no-param duplicate of a row watering has no row named,
+    // so it is left to the model's row offer.
     const chainNames = new Set([...can, ...allCan].map((o) => o.name))
-    const jobsHere = offered.can.filter((o) => !o.needsParam && isJobName(o.name) && chainNames.has(o.name))
+    void chainNames
     // the block fits its time: prefer an act whose length fits the seconds
     // left; when none fits, take the shortest, so the block closes on time
     const fits = (o: Offer): boolean => Number(o.secs ?? 25) <= remaining
@@ -854,12 +923,36 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const sorted = [...list].sort((a, b) => Number(a.secs ?? 25) - Number(b.secs ?? 25))
       return sorted.slice(0, 1)
     }
+    // while a real job at his place is still in his own list, a walk is refused.
+    // Paint and write are here now: the yard fills their words from his own
+    // record, so a visit to the studio or the journaling place really works.
+    const jobsInCan = can.filter(
+      (o) =>
+        !o.needsParam &&
+        !WORD_ACTS.has(o.name) &&
+        isJobName(o.name) &&
+        !(o.name === 'water' && String(state.place ?? '') === 'garden' && !String(o.param ?? '').trim()),
+    )
     // stay and work: a job he did in his last few acts is not fresh, but every
     // other job here is. He walks only when no fresh job is left at his place.
-    const freshJobs = fitFirst(jobsHere.filter((o) => o.name !== blockLast && !WORD_ACTS.has(o.name)))
+    const freshJobs = fitFirst(jobsInCan.filter((o) => o.name !== blockLast))
     const canLeave = sinceWalk >= 2
-    // while a real job at his place is still in his own list, a walk is refused
-    const jobsInCan = can.filter((o) => !o.needsParam && !WORD_ACTS.has(o.name) && isJobName(o.name))
+    // what each place is for: the real work comes first in the pool there
+    const WORK_FIRST: Record<string, string[]> = {
+      studio: ['paint'],
+      journal: ['write'],
+      garden: ['weed', 'rake', 'plant', 'water', 'pick'],
+      house: ['porch'],
+      seat: ['lakeside'],
+      pond: ['lakeside'],
+      reeds: ['lakeside'],
+      park: ['look', 'ponder', 'wonder', 'sky'],
+    }
+    const firstHere = WORK_FIRST[String(state.place ?? '')] ?? []
+    const firstRank = (o: Offer): number => {
+      const i = firstHere.indexOf(o.name)
+      return i < 0 ? 99 : i
+    }
     if (freshJobs.length) pool = freshJobs
     else if (theJobWalk.length && !jobsInCan.length && canLeave) pool = fitFirst(theJobWalk)
     else {
@@ -871,6 +964,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const other = fromPool.filter((o) => STILL_ACTS.has(o.name) && o.name !== 'stand' && !o.needsParam && !WORD_ACTS.has(o.name) && o.name !== blockLast)
       const standOnly = can.filter((o) => o.name === 'stand' && o.name !== blockLast)
       pool = jobNow.length ? jobNow : other.length ? other : standOnly.length ? standOnly : can.filter((o) => !o.needsParam && !WORD_ACTS.has(o.name)).slice(0, 1)
+    }
+    if (firstHere.length) {
+      const first = pool.filter((o) => firstRank(o) < 99)
+      if (first.length) pool = [...first].sort((a, b) => firstRank(a) - firstRank(b))
     }
     const local = pool.length ? chooseLocal(state, soul, pool) : null
     if (blockMove === null) blockMove = local !== null && !workOf(state).length && PLAIN_MOVES.has(local.name)
@@ -1179,7 +1276,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       }
     }
     const realLeft = can.some((o) => !['ponder', 'stand', 'look', 'sit', 'sky', 'wonder', 'roost'].includes(o.name))
-    if (chosenNow && (chosenNow.action === 'ponder' || chosenNow.action === 'stand') && !realLeft) chosenNow = null
+    if (chosenNow && (chosenNow.action === 'ponder' || chosenNow.action === 'stand') && !realLeft && !arrivedForWork) chosenNow = null
     if (chosenNow && !can.length) chosenNow = null
     if (!chosenNow && !walkCapped && !(capWalk && actsNow >= 3) && (sinceWalk >= 2 || (plan.acts ?? []).length < 3)) {
       const here = String(state.place ?? '')

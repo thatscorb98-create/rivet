@@ -11,7 +11,7 @@ import { goalAction, isWorkPlace, MAKING, WORK_PLACES, type Act } from './rhythm
  */
 
 /** The acts that only look. One is allowed, a run of them is not. */
-export const STILL = new Set(['stand', 'ponder', 'wonder', 'sky', 'think', 'look', 'watch', 'roost', 'rest', 'reflect'])
+export const STILL = new Set(['stand', 'ponder', 'wonder', 'sky', 'think', 'look', 'roost', 'rest', 'reflect'])
 
 /** How many still acts may sit in the last ten. Two, no more. */
 export const STILL_IN_TEN = 2
@@ -33,7 +33,7 @@ export function stillRunReason(acts: Act[], action: string): string | null {
 }
 
 /** True when this act leaves a real thing behind, or is real work on the place. */
-export const MAKES_THINGS = new Set([...MAKING, 'sculpt', 'scrape', 'dig', 'sew', 'prune', 'potmove', 'pots', 'tidy', 'turn'])
+export const MAKES_THINGS = new Set([...MAKING, 'sculpt', 'scrape', 'dig', 'sew', 'prune', 'potmove', 'pots', 'tidy', 'turn', 'weed', 'rake', 'stack', 'porch', 'lakeside'])
 
 /**
  * The acts that leave a thing behind that the person can see: a picture, a note,
@@ -61,6 +61,11 @@ export const REAL_WORK = new Set([
   'plant',
   'water',
   'tidy',
+  'weed',
+  'rake',
+  'stack',
+  'porch',
+  'lakeside',
 ])
 
 /**

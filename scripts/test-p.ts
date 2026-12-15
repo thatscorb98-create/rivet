@@ -38,7 +38,6 @@ const ACTS: { name: ActionName; place: string }[] = [
   { name: 'sky', place: 'yard' },
   { name: 'roost', place: 'house' },
   { name: 'look', place: 'pond' },
-  { name: 'watch', place: 'fence' },
   { name: 'examine', place: 'studio' },
   { name: 'paint', place: 'studio' },
   { name: 'turn', place: 'studio' },

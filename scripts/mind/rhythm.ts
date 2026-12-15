@@ -54,7 +54,7 @@ export const MAKING = new Set([
 export const QUIET = new Set(['sit', 'look'])
 
 /** The places where real work is done. A walk to one of them is how work starts. */
-export const WORK_PLACES = new Set(['easel', 'desk', 'board', 'house', 'studio', 'journal', 'garden', 'sandbox'])
+export const WORK_PLACES = new Set(['easel', 'desk', 'board', 'house', 'studio', 'journal', 'garden', 'sandbox', 'park'])
 
 /** The work that must happen at a work place. A visit there ends in the work. */
 const WORK_AT: Record<string, string[]> = {
@@ -69,7 +69,10 @@ const WORK_AT: Record<string, string[]> = {
   garden: ['plant', 'water', 'pick', 'weed', 'rake', 'stack', 'examine'],
   sandbox: ['sculpt', 'scrape', 'examine'],
   streetbench: ['stack', 'sit', 'examine'],
-  seat: ['sit'],
+  seat: ['sit', 'lakeside'],
+  pond: ['lakeside'],
+  reeds: ['lakeside'],
+  park: ['look', 'ponder', 'wonder', 'sky'],
 }
 
 const paramOf = (d: DecisionRecord): string =>

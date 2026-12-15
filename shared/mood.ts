@@ -139,7 +139,7 @@ export function moodOf(state: CreatureState, now: Date = new Date()): Mood {
     return {
       key: 'curious',
       line: 'Something out there wants a closer look and I have the time.',
-      lean: ['look', 'examine', 'readboard', 'watch', 'pickup', 'sow'],
+      lean: ['look', 'examine', 'readboard', 'pickup', 'sow'],
       avoid: ['roost'],
       pace: 'steady',
       from,
@@ -149,7 +149,7 @@ export function moodOf(state: CreatureState, now: Date = new Date()): Mood {
     return {
       key: 'glad',
       line: 'The light is good and I want to be out in it.',
-      lean: ['sun', 'build', 'sow', 'walk', 'watch', 'paint'],
+      lean: ['sun', 'build', 'sow', 'walk', 'paint'],
       avoid: ['roost'],
       pace: 'quick',
       from,

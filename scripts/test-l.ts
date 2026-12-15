@@ -392,7 +392,7 @@ export async function run(): Promise<void> {
   })
 
   check(105, 'a separate reader reads the thing on the paper, not the title', () => {
-    for (const subject of ['duck', 'dog', 'pond', 'tree', 'rabbit', 'bird', 'cat', 'ladder', 'house', 'bench', 'fence', 'pot']) {
+    for (const subject of ['duck', 'dog', 'pond', 'tree', 'rabbit', 'bird', 'cat', 'ladder', 'house', 'bench', 'pot']) {
       for (const count of [0, 3, 6]) {
         const drawing = compose(subject, 'x', { hour: 12, day: 4, count })
         const read = readingOf(drawing, subject)

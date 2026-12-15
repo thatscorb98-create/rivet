@@ -34,7 +34,7 @@ const PLACE_OF: { test: RegExp; place: string }[] = [
   { test: /\b(board|notice|pin)\b/i, place: 'board' },
   { test: /\b(sky|light|moon|sun)\b/i, place: 'middle' },
   { test: /\b(tree|crown|branch)\b/i, place: 'tree' },
-  { test: /\b(fence|field|far)\b/i, place: 'fence' },
+  { test: /\b(park|field|far)\b/i, place: 'park' },
   { test: /\b(seat|bench|water)\b/i, place: 'seat' },
 ]
 
@@ -46,7 +46,7 @@ function actsFor(what: string): ActionName[] {
   if (/\b(note|journal|paper|pencil|page|insert)\b/i.test(what)) return ['readback', 'write', 'readboard']
   if (/\b(board|notice|pin)\b/i.test(what)) return ['readboard', 'pin', 'unpin']
   if (/\b(sky|light|moon|sun)\b/i.test(what)) return ['sky', 'sun', 'ponder']
-  if (/\b(pond|water|reeds)\b/i.test(what)) return ['look', 'watch', 'ponder']
+  if (/\b(pond|water|reeds)\b/i.test(what)) return ['look', 'ponder', 'wonder']
   return ['look', 'examine', 'ponder']
 }
 

@@ -24,9 +24,10 @@ import { repeatedWonder, thoughtful } from './pondering'
  * is missing is not offered at all. It goes on the `cannot` list with the reason,
  * for the log and for the page, and never into the choices.
  *
- * The places here are the live yard (`shared/zoo.ts`): the four work props, the
- * house, the middle, and the real places round it (the pond, the reeds, the big
- * tree, the fence line, the garden bed, the stone path, the loose stones).
+ * The places here are the live open park and street (`shared/zoo.ts`): the work
+ * props, the house, the middle, and the real places round it (the pond, the
+ * reeds, the big tree, the open park, the garden bed, the stone path, the loose
+ * stones, the street fronts and the street bench).
  */
 
 export type YardPlaceKey = SpotKey
@@ -52,7 +53,7 @@ const PLACE_LINES: Record<string, string> = {
   reeds: 'thin green reeds in the shallow end, moving when the air moves',
   pondtree: 'a tree leaning over the water, its leaves moving on the surface',
   tree: 'a wide crown and a low branch you can stand under',
-  fence: 'grey posts and two rails, one of them loose at the end',
+  park: 'open grass with the pond, the garden and the trees in view',
   garden: 'dark soil, beans on sticks, a row of greens',
   path: 'flat flags worn from the door to the seat',
   stones: 'three grey stones, one split by the cold',
@@ -114,7 +115,7 @@ export type ActionName =
   | 'shift'
   /** change his own yard: put a seed in the ground */
   | 'sow'
-  /** change his own yard: mend the house or the fence */
+  /** change his own yard: mend the house */
   | 'mend'
   /** change his own yard: work the ground */
   | 'dig'
@@ -132,7 +133,6 @@ export type ActionName =
   | 'strike'
   | 'prune'
   | 'potmove'
-  | 'watch'
   | 'pickup'
   | 'carry'
   | 'scrape'
@@ -405,7 +405,7 @@ export function offersOf(view: WorldView): Offers {
     if (key === 'house') return ['pots', 'water', 'prune', 'potmove', 'roost']
     if (key === 'sandbox') return ['sculpt', 'scrape', 'look']
     if (key === 'garden') return ['plant', 'water', 'pick', 'look']
-    if (key === 'fence') return ['watch']
+    if (key === 'park') return ['look', 'ponder', 'wonder', 'sky']
     if (key === 'seat') return ['sit', 'sun', 'sky', 'ponder']
     return ['look', 'ponder', 'wonder', 'sky']
   }
@@ -457,6 +457,7 @@ export function offersOf(view: WorldView): Offers {
     reeds: 'thinking by the water',
     seat: 'thinking by the water',
     house: 'sitting on the porch',
+    park: 'walking the open park and looking out at the street',
     streetbench: 'stacking wood',
   }
   const walkPlaces = YARD_PLACES.filter((p) => p.key !== f.place && p.key !== lastWalkTo && whyWalkTo(p.key))
@@ -619,7 +620,7 @@ export function offersOf(view: WorldView): Offers {
       // The strip and the desk note show this, never the instruction to ask.
       // What he is really doing is writing one question down for the person.
       label: 'writing one question for the person',
-      line: 'ask the person one thing you really want, in ONE short question, 20 words or fewer, ending with a question mark. A real want: a thing to have or a thing to know, like more red crayon or what is past the fence. Never a riddle and nothing about meaning. "words": what you want, 12 words or fewer. "kind": thing or change. "question": the question itself, in your own words',
+      line: 'ask the person one thing you really want, in ONE short question, 20 words or fewer, ending with a question mark. A real want: a thing to have or a thing to know, like more red crayon or what is past the street. Never a riddle and nothing about meaning. "words": what you want, 12 words or fewer. "kind": thing or change. "question": the question itself, in your own words',
       secs: 20,
       needsParam: true,
     })
@@ -817,7 +818,7 @@ export function offersOf(view: WorldView): Offers {
     cannot.push({ name: 'dig', why: 'digging is done on the open ground in the middle of the yard' })
     cannot.push({ name: 'sow', why: 'sowing is done on the open ground in the middle of the yard' })
   }
-  if (at('house') || at('fence'))
+  if (at('house'))
     can.push({
       name: 'mend',
       label: 'mending what is worn',
@@ -825,7 +826,7 @@ export function offersOf(view: WorldView): Offers {
       secs: 60,
       needsParam: true,
     })
-  else cannot.push({ name: 'mend', why: 'the house and the fence are the two things you can mend, and you are at neither' })
+  else cannot.push({ name: 'mend', why: 'the house is the thing you can mend, and you are not at the house' })
   const movable = f.things.filter((t) => /stone|stump|pot|bench/i.test(t.name))
   if (movable.length)
     can.push({
@@ -985,9 +986,6 @@ export function offersOf(view: WorldView): Offers {
   else if (potWish) cannot.push({ name: 'potmove', why: 'the pot already stands by the seat, in the sun' })
   else cannot.push({ name: 'potmove', why: 'you have no pot to move' })
 
-  if (at('fence')) add('watch', 'stand at the fence and watch', 'stand at the fence with your hands on the rail and watch what is really out there', 45)
-  else cannot.push({ name: 'watch', why: 'the long view is from the fence line' })
-
   if (carried) add('carry', 'set down what you carry', `set down ${carried.what} where you stand`, 15)
   else add('pickup', 'pick something up', 'pick up one real thing within reach and hold it', 20)
 
@@ -1088,7 +1086,6 @@ export function offersOf(view: WorldView): Offers {
     'sky',
     'roost',
     'look',
-    'watch',
     'readback',
     'readboard',
     'think',
@@ -1100,7 +1097,7 @@ export function offersOf(view: WorldView): Offers {
       // too, and Corbin's tenth rule made it the work of the day. It never counts
       // as the filler a loud want takes off the list.
       if (o.name === 'obey' || MAKING.has(o.name) || STILL.has(o.name)) continue
-      if (o.name === 'pick' || o.name === 'plant' || o.name === 'water' || o.name === 'sculpt') continue
+      if (['pick', 'plant', 'water', 'sculpt', 'weed', 'rake', 'stack', 'porch', 'lakeside'].includes(o.name)) continue
       // a walk is how he reaches anything at all: it is never the filler that a
       // loud making want takes off the list, or the yard places close to him
       if (o.name === 'walk') continue
@@ -1161,7 +1158,7 @@ export function offersOf(view: WorldView): Offers {
       const potNow = builtOf(state).find((w) => w.build === 'pot' && w.pot && !w.pot.dead)?.pot
       const potRipe = Boolean(potNow && potNow.growth >= 0.9)
       const rowRipe = typeof bedRipe === 'function' && typeof bedsOf === 'function' && bedsOf(state).some((b) => bedRipe(b))
-      if (!potRipe && !rowRipe) continue
+      if (f.place === 'garden' ? !rowRipe : f.place === 'house' ? !potRipe : true) continue
     }
     if (j.name === 'stack' && Number((((state.world ?? {}) as unknown as Record<string, unknown>).wood ?? 0)) < 1) continue
     if (j.name === 'paint' && (lastThing('paint') || (f.lastPaintAt && within(20, f.lastPaintAt)))) continue
@@ -1226,7 +1223,7 @@ export function placeNamed(name: string): YardPlaceKey | null {
   if (/reed|shallow/.test(bare)) return 'reeds'
   if (/seat|bench|sit/.test(bare)) return 'seat'
   if (/tree|branch|crown/.test(bare)) return 'tree'
-  if (/fence|post|rail/.test(bare)) return 'fence'
+  if (/park|grass|lawn|field/.test(bare)) return 'park'
   if (/garden|soil|bean|green/.test(bare)) return 'garden'
   if (/path|flag/.test(bare)) return 'path'
   if (/stone|rock/.test(bare)) return 'stones'

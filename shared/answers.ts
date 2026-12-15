@@ -107,7 +107,7 @@ export function questionAnswer(text: string, state: CreatureState, changes: Yard
   if (/\byour yard\b|\bin the yard\b|\bwhat is there\b|\bwhat have you got\b|\bwhat do you have\b/.test(t)) {
     const pots = builtOf(state).filter((w) => buildOf(w.build)?.key === 'pot')
     const statue = statueOf(state)
-    const names = ['the house', 'the pond with its reeds', 'the big tree', 'the fence', 'the garden bed', 'the flat stone path']
+    const names = ['the house', 'the pond with its reeds', 'the big tree', 'the open park', 'the garden bed', 'the flat stone path']
     const mine = [
       ...(pots.length ? ['the seed pot you can plant in'] : []),
       ...(statue ? [`the statue of ${statue.subject} in the sand`] : []),

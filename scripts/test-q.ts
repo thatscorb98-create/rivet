@@ -92,7 +92,7 @@ check(128, 'two feeling states give different act lists, and an act moves his nu
   if (!t.includes('ponder') && !t.includes('sit') && !t.includes('stand'))
     return 'a tired day offers nothing still to do'
   // high wonder: looking and the sky
-  if (!b.includes('look') && !b.includes('watch') && !b.includes('ponder')) return 'a bright, wondering day offers nothing to look at'
+  if (!b.includes('look') && !b.includes('ponder')) return 'a bright, wondering day offers nothing to look at'
   // and the acts really move him: a walk costs, a sit gives back
   const s = blank()
   s.place = 'house'
@@ -405,7 +405,7 @@ check(143, 'a thought is never the act said again', () => {
   const act = 'You stood at the easel and did nothing at all for a while.'
   const thought = 'I stood at the easel and did nothing at all for a while'
   if (!sameThing(act, thought)) return 'the You/I restatement was not seen as the same sentence'
-  if (sameThing('the reeds stand higher than the fence rail', 'the pond is still water with the sky in it'))
+  if (sameThing('the reeds stand higher than the tall grass', 'the pond is still water with the sky in it'))
     return 'two different thoughts were called the same'
   const s = chatState()
   ;(s as unknown as { wonders?: { at: string; what: string }[] }).wonders = [{ at: at.toISOString(), what: 'the stack of boards' }]

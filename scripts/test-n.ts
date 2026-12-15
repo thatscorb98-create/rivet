@@ -67,12 +67,12 @@ check(110, 'a change keeps his own words, exactly as he said them', () => {
   s.place = 'garden'
   const yard = emptyYard()
   const why = 'the beans fall over when the wind is from the north'
-  const r = change(s, yard, 'mend', { what: 'fence', why }, at)
+  const r = change(s, yard, 'mend', { what: 'house', why }, at)
   if (s.place === 'garden') {
-    // the fence is mended at the fence, so he walks there first
-    s.place = 'fence'
+    // the house is mended at the house, so he walks there first
+    s.place = 'house'
   }
-  const ok = change(s, yard, 'mend', { what: 'fence', why })
+  const ok = change(s, yard, 'mend', { what: 'house', why })
   if (!ok.success) return `the mend was refused: ${ok.message}`
   const got = yard.changes[yard.changes.length - 1]
   if (got.why !== why) return `the reason was changed to "${got.why}"`

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { makeHouse } from './house'
-import { spotOf, YARD, type Made } from '../shared/zoo'
+import { spotOf, type Made } from '../shared/zoo'
 import { lightFor } from '../shared/yard'
 import {
   ball,
@@ -26,8 +26,8 @@ import type { YardChange } from '../shared/changes'
 /**
  * The yard in daylight, built once and kept.
  *
- * One big look: sky with a gradient, a low warm sun with soft shadows, grass,
- * a path, a pond, trees, a fence, a garden bed, and all the small things named
+ * One big look: sky with a gradient, a low warm sun with soft shadows, open
+ * grass, a path, a pond, trees, a garden bed, and all the small things named
  * in `shared/yard.ts` standing where their names say they are. The clock moves
  * the sun and the colour of the light. Night is dark, and the porch light and
  * the lantern are on. Day stays bright enough to watch.
@@ -125,15 +125,8 @@ export function buildYard(): Yard {
   field.receiveShadow = true
   group.add(field)
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(YARD.w, YARD.d), std(0x86985a, 1))
-  ground.rotation.x = -Math.PI / 2
-  ground.receiveShadow = true
-  group.add(ground)
-
-  const edge = box(YARD.w + 0.6, 0.28, YARD.d + 0.6, std(0x8d8b7c, 0.95))
-  edge.position.y = -0.16
-  edge.receiveShadow = true
-  group.add(edge)
+  // The park is the open field itself: no inner box and no raised edge around
+  // it. Grass runs from the pond and the garden straight to the street.
 
   // ---- the house ---------------------------------------------------------
 
@@ -204,38 +197,6 @@ export function buildYard(): Yard {
     reed.rotation.z = 0.07 * (i % 2 ? 1 : -1)
     group.add(shadowy(reed))
   }
-
-  // ---- fence line, back and both sides ------------------------------------
-
-  const fence = new THREE.Group()
-  const post = (x: number, z: number) => {
-    const p = box(0.12, 1.15, 0.12, DARKWOOD())
-    p.position.set(x, 0.55, z)
-    fence.add(shadowy(p))
-  }
-  for (let x = -12; x <= 12; x += 2) {
-    post(x, -8.6)
-    for (const y of [0.4, 0.78]) {
-      const rail = box(2, 0.07, 0.07, WOOD())
-      rail.position.set(x + 1, y, -8.6)
-      fence.add(shadowy(rail))
-    }
-  }
-  for (let z = -8; z <= 8; z += 2) {
-    for (const side of [-1, 1]) {
-      post(side * 12.1, z)
-      for (const y of [0.4, 0.78]) {
-        const rail = box(0.07, 0.07, 2, WOOD())
-        rail.position.set(side * 12.1, y, z + 1)
-        fence.add(shadowy(rail))
-      }
-    }
-  }
-  const loose = box(1.4, 0.07, 0.07, WOOD2())
-  loose.position.set(-11.4, 0.34, -8.5)
-  loose.rotation.z = -0.18
-  fence.add(shadowy(loose))
-  group.add(fence)
 
   // ---- garden bed --------------------------------------------------------
 
@@ -682,8 +643,8 @@ export function buildYard(): Yard {
     birds.push(b)
     group.add(b)
   }
-  bird(-6.8, 1.22, -8.55, 1)
-  bird(-6.3, 1.22, -8.5, 0.9)
+  bird(-6.8, 0.24, -7.0, 1)
+  bird(-6.3, 0.24, -6.6, 0.9)
   bird(1.5, 2.78, -5.9, 1.1)
 
   // ---- the four spots ----------------------------------------------------
@@ -774,9 +735,6 @@ export function buildYard(): Yard {
       skyUniforms.glow.value.setHex(evening ? 0xffb37a : 0xfff0cf)
     }
     skyUniforms.sunDir.value.copy(sun.position).normalize()
-    ;(ground.material as THREE.MeshStandardMaterial).color.setHex(
-      look.lamp ? 0x1a2216 : dayness > 0.9 ? 0x86985a : dayness > 0.75 ? 0x82945a : 0x7d8d58,
-    )
     ;(field.material as THREE.MeshStandardMaterial).color.setHex(
       look.lamp ? 0x10160e : dayness > 0.9 ? 0x7b8b52 : 0x74834e,
     )
@@ -911,13 +869,9 @@ export function buildYard(): Yard {
           pod.position.set(0.1, 0.42 + grown * 0.55, 0)
           put(pod)
         }
-      } else if (c.kind === 'repair' && c.what === 'fence') {
-        const rail = box(1.3, 0.12, 0.1, WOOD())
-        rail.position.y = 0.72
-        put(rail)
-        const post = box(0.13, 0.95, 0.13, WOOD2())
-        post.position.set(-0.62, 0.48, 0)
-        put(post)
+      } else if (c.kind === 'repair' && c.what !== 'house') {
+        // old file records of things no longer in the park draw nothing
+        continue
       } else if (c.kind === 'repair') {
         // a board over the worn edge of the house
         const patch = box(0.95, 0.9, 0.09, WOOD2())

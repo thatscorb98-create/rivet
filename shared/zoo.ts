@@ -54,7 +54,7 @@ export type SpotKey =
   | 'reeds'
   | 'pondtree'
   | 'tree'
-  | 'fence'
+  | 'park'
   | 'garden'
   | 'path'
   | 'stones'
@@ -79,7 +79,7 @@ export type Spot = {
  * are the same in the prompt, in the state file and the page.
  *
  * The last eight are the places that are not a workstation: the pond, the reeds,
- * the tree by the pond, the big tree, the fence line, the garden bed, the flat
+ * the tree by the pond, the big tree, the open park, the garden bed, the flat
  * stone path and the loose stones. Their positions are the ones in
  * `shared/yard.ts`. The spot is where he stands to look at the thing, and `face`
  * is the way he looks when he stops there.
@@ -93,16 +93,16 @@ export const SPOTS: Spot[] = [
   { key: 'reeds', label: 'the reeds at the pond', x: 5.4, z: 6.2, face: 0.08 },
   { key: 'pondtree', label: 'the tree by the pond', x: 8.2, z: 4.2, face: 0.4 },
   { key: 'tree', label: 'the big tree', x: -9.6, z: -6.4, face: -2.5 },
-  { key: 'fence', label: 'the fence line', x: -11.6, z: 0, face: -1.5708 },
+  { key: 'park', label: 'the open park', x: -10.6, z: 0.4, face: 0.5 },
   { key: 'garden', label: 'the garden bed', x: -7.4, z: -2.6, face: -2.2 },
   { key: 'path', label: 'the flat stone path', x: 0, z: 1.2, face: 0.1 },
   { key: 'stones', label: 'the loose stones', x: 5.6, z: -1.4, face: 2.2 },
   { key: 'sandbox', label: 'the sandbox', x: 13.6, z: 9.4, face: -2.2 },
-  // the street: three fronts on open ground to the right of the yard. He stands
-  // inside the studio, in front of the canvas, and the door is behind him.
+  // the street: three fronts on open ground to the right of the park. He works
+  // at the studio front, on the paving by its door.
   { key: 'studio', label: 'the art studio', x: 21.4, z: 0, face: -1.5708 },
-  // the journaling place: the next front along the street, a desk and paper
-  // inside it. He stands at the desk, and the open door is behind him.
+  // the journaling place: the next front along the street. He works at its
+  // front, on the paving by its door.
   { key: 'journal', label: 'the journaling place', x: 21.4, z: 7.4, face: -1.5708 },
   // the street bench: on the paving between the two fronts. He stands on the
   // street side of it, and it looks down the street.

@@ -26,7 +26,6 @@ const VERB_OF: Record<string, string> = {
   grass: 'sitting',
   pot: 'planting',
   seed: 'planting',
-  fence: 'counting',
   flower: 'looking',
   window: 'looking',
   crayon: 'drawing',
@@ -271,7 +270,7 @@ export function nearSame(a: string, b: string): boolean {
  * The one line on the strip: what he is doing right now, and one place at most.
  *
  * The strip used to read like an order to the person, and it named two places at
- * once: "Rivet is at the fence line, look at his last picture". A second half
+ * once: "Rivet is at the park, look at his last picture". A second half
  * that is a command, a question, or a place of its own is refused, and the place
  * he is standing is all the line says. A walk says where he is walking to.
  */

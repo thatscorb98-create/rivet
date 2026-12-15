@@ -238,14 +238,6 @@ const READERS: Reader[] = [
         : null,
   },
   {
-    key: 'fence',
-    holds: (f) =>
-      f.posts >= 3 && f.rails >= 1 && f.legs <= 2
-        ? `${f.posts} posts with ${f.rails} rail across them`
-        : null,
-  },
-
-  {
     key: 'pot',
     holds: (f) =>
       f.wides >= 2 && f.stems >= 1 && f.circles >= 1

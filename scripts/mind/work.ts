@@ -49,7 +49,7 @@ export type Work = {
 /** The whole yard walked in order, as one go. */
 export const LAP_ROUTE: SpotKey[] = [
   'house',
-  'fence',
+  'park',
   'tree',
   'garden',
   'path',

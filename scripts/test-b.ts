@@ -93,20 +93,20 @@ export const run = async (): Promise<void> => {
     const answer = JSON.stringify({
       consider: 'this is not what I wanted to be doing',
       notice: 'the light has moved',
-      interest: 'the fence',
+      interest: 'the pond',
       action: { name: 'walk', params: { to: 'the notice board' } },
       doing: 'leaving the easel',
       because: 'the old thing has gone cold',
       narration: 'I am putting this down for a while.',
       think: 'it went cold two blocks ago',
-      next_intention: 'look at the fence rail',
+      next_intention: 'look at the pond reeds',
       intention: 'change',
-      task: { title: 'the fence rail', step: 1, of: 2 },
+      task: { title: 'the pond reeds', step: 1, of: 2 },
     })
     const seen = validate(answer, can, world)
     if (!seen.decision) return `the change was refused: ${seen.why}`
     if (seen.decision.intention !== 'change') return 'the intention change was dropped'
-    if (seen.decision.task?.title !== 'the fence rail') return 'the new task is missing'
+    if (seen.decision.task?.title !== 'the pond reeds') return 'the new task is missing'
     return null
   })
 

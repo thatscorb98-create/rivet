@@ -4,9 +4,9 @@ import { box, cyl, shadowy, std, WOOD, WOOD2 } from './make'
 import type { Made } from '../shared/zoo'
 
 /**
- * The street: a paved way along the yard's right side, with big buildings on
+ * The street: a paved way along the park's right side, with big buildings on
  * their own plots. Each plot has its own ground, a flagstone path to the door,
- * a low fence, a lamp and a plant by the door.
+ * a lamp and a plant by the door. The plots are open to the park and the street.
  *
  * The look is the house's look: stone walls, a pitched tin roof, the same warm
  * low light. No words on anything: the sign over a door is a painted shape.
@@ -57,7 +57,7 @@ const MAT = {
 /** One front on the street, and the thing it can show. */
 export type Front = { group: THREE.Group; setPicture?: (m?: Made) => void }
 
-/** The paving: a band of flat stones along the yard's right fence. */
+/** The paving: a band of flat stones along the park's edge. */
 export function makeStreet(): THREE.Group {
   const g = new THREE.Group()
   const X = 15.6
@@ -322,8 +322,8 @@ function makeShell(o: ShellOpts): THREE.Group {
 
 /**
  * The plot around one building: its own ground, a flagstone path from the
- * street to the door, a low post-and-rail edge, a lamp by the path and a potted
- * plant by the door. Local origin is the building's centre; the door is on -x.
+ * street to the door, a lamp by the path and a potted plant by the door.
+ * Local origin is the building's centre; the door is on -x.
  */
 export function makePlot(o: {
   front: number
@@ -357,39 +357,6 @@ export function makePlot(o: {
     flag.rotation.y = i % 2 ? 0.06 : -0.05
     g.add(shadowy(flag))
   }
-
-  // a low post-and-rail edge around the lot, open where the path comes in
-  const postAt = (x: number, z: number) => {
-    const p = box(0.12, 0.62, 0.12, WOOD2())
-    p.position.set(x, 0.31, z)
-    g.add(shadowy(p))
-  }
-  const railX = (z: number, a: number, b: number) => {
-    if (Math.abs(b - a) < 0.5) return
-    const r = box(Math.abs(b - a), 0.07, 0.06, WOOD())
-    r.position.set((a + b) / 2, 0.48, z)
-    g.add(shadowy(r))
-  }
-  const railZ = (x: number, a: number, b: number) => {
-    if (Math.abs(b - a) < 0.5) return
-    const r = box(0.06, 0.07, Math.abs(b - a), WOOD())
-    r.position.set(x, 0.48, (a + b) / 2)
-    g.add(shadowy(r))
-  }
-  const gap = 0.8
-  // front edge, with a gap for the path
-  for (let z = -half + 0.1; z <= half - 0.1; z += 1.05) {
-    if (Math.abs(z - pathZ) < gap) continue
-    postAt(x0 + 0.1, z)
-  }
-  railX(-half + 0.02, x0 + 0.1, x1 - 0.1)
-  railX(half - 0.02, x0 + 0.1, x1 - 0.1)
-  for (const x of [x0 + 0.1, x1 - 0.1]) {
-    for (let z = -half + 0.1; z <= half - 0.1; z += 1.05) postAt(x, z)
-  }
-  railZ(x0 + 0.1, -half + 0.02, pathZ - gap)
-  railZ(x0 + 0.1, pathZ + gap, half - 0.02)
-  railZ(x1 - 0.1, -half + 0.02, half - 0.02)
 
   // a lamp post by the path
   const lx = x0 + 0.9

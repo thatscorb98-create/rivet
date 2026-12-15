@@ -10,9 +10,9 @@ import { statueOf } from '../../shared/statue'
  * Corbin's words: he had three places and four acts, and the day read as a loop.
  * Each act here changes something a person can see or read later: a thing turned,
  * a tin of crayons put in order, an old note read back, a line crossed out, a new
- * page started, a plant pruned, a pot carried into the sun, a word from the
- * fence, a thing picked up, the stone scraped, an old pin taken down, a minute in
- * the sun, the sky read, or a roost when his thoughts pile up.
+ * page started, a plant pruned, a pot carried into the sun, a thing picked up,
+ * the stone scraped, an old pin taken down, a minute in the sun, the sky read,
+ * or a roost when his thoughts pile up.
  *
  * Nothing here is decoration: every handler writes a real change into his own
  * file or into the yard, and nothing is done when the change cannot really
@@ -35,7 +35,6 @@ export type MoreResult = {
 
 type Host = CreatureState & Record<string, unknown>
 
-const cap = (t: string): string => `${t.charAt(0).toUpperCase()}${t.slice(1)}`
 const placeLabel = (key: string): string => spotOf((key as SpotKey) ?? 'middle').label
 
 /** The journal lines, newest last. */
@@ -181,22 +180,6 @@ function potmove(args: MoreArgs): MoreResult | string {
   }
 }
 
-/** Stand at the fence and watch what is really there. */
-function watch(args: MoreArgs): MoreResult | string {
-  const { state, now } = args
-  if (args.place !== 'fence') return 'The long view is from the fence line, and you are not there.'
-  const spot = spotOf('fence')
-  const things = seenFrom(spot.x, spot.z, 14).filter((t) => t.kind !== 'sky' && t.kind !== 'light')
-  const seen = things.slice(0, 2).map((t) => `${t.name}, ${t.note}`)
-  if (!seen.length) return 'There is nothing to see from the fence just now.'
-  discovered(state, now.toISOString(), `watched from the fence: ${seen[0]}`, args.place)
-  return {
-    message: `You stood at the fence with your hands on the rail and watched. ${cap(seen.join('; '))}.`,
-    changes: { watched: things[0]?.name ?? '' },
-    observations: seen,
-  }
-}
-
 /** Pick something up and carry it. */
 function pickup(args: MoreArgs): MoreResult | string {
   const { state, now } = args
@@ -327,7 +310,6 @@ export const ACTIVITY_OF: Record<string, string> = {
   strike: 'crossing a line out',
   prune: 'pruning the plant',
   potmove: 'carrying the pot into the sun',
-  watch: 'standing at the fence',
   pickup: 'picking something up',
   carry: 'setting something down',
   scrape: 'scraping the stone',
@@ -418,7 +400,6 @@ export const MORE: Record<string, (args: MoreArgs) => MoreResult | string> = {
   strike,
   prune,
   potmove,
-  watch,
   pickup,
   carry,
   scrape,

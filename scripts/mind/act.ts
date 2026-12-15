@@ -385,8 +385,8 @@ export function paintedWordsOf(title: string, subject: string, place: string): s
 
 /**
  * A paint line with the quotes and the empty subject taken out.
- * `You painted "in the yard a fence": , 16 shapes in 6 colours` becomes
- * `You painted in the yard a fence: 16 shapes in 6 colours`.
+ * `You painted "in the yard a house": , 16 shapes in 6 colours` becomes
+ * `You painted in the yard a house: 16 shapes in 6 colours`.
  */
 export function fixPaintLine(text: string): string {
   const line = (text ?? '').replace(/\s+/g, ' ').trim()
@@ -584,7 +584,7 @@ export function perform(args: ActArgs): ActionResult {
 
   // the wider set of small acts: turning a picture, tidying the crayons, reading
   // an old note back, crossing a line out, a new insert, pruning, carrying the pot
-  // into the sun, a word from the fence, picking something up, scraping the
+  // into the sun, picking something up, scraping the
   // stone, reading the board, taking a line down, the sun, the sky, the roost
   // the three new tidies (studio brushes, house porch, journal paper) are below,
   // each on its own; the crayons tidy stays where it was, at the easel only
@@ -1208,7 +1208,8 @@ export function perform(args: ActArgs): ActionResult {
   // ---- real work at the places: no words needed, a real change in the record --
   if (name === 'weed' || name === 'rake' || name === 'stack' || name === 'porch' || name === 'lakeside' || name === 'line') {
     const need: Record<string, string> = { weed: 'garden', rake: 'garden', stack: 'garden', porch: 'house', lakeside: 'pond', line: 'studio' }
-    const okHere = name === 'stack' ? place === 'garden' || place === 'streetbench' : place === need[name]
+    const lakeHere = place === 'pond' || place === 'reeds' || place === 'seat'
+    const okHere = name === 'stack' ? place === 'garden' || place === 'streetbench' : name === 'lakeside' ? lakeHere : place === need[name]
     if (!okHere) return no(`That is not done where you stand.`)
     const w = (state.world ?? {}) as unknown as Record<string, unknown>
     const list = Array.isArray(w.work) ? (w.work as unknown[]) : []
@@ -1455,8 +1456,8 @@ export function perform(args: ActArgs): ActionResult {
     const why = String(params.why ?? '').replace(/\s+/g, ' ').trim()
     if (why.split(' ').filter(Boolean).length < 2)
       return no('You gave no reason of your own. Say why you are doing it, or leave the yard as it is.')
-    if (changeKind === 'repair' && place !== 'house' && place !== 'fence')
-      return no('The house and the fence are the two things you can mend, and you are at neither.')
+    if (changeKind === 'repair' && place !== 'house')
+      return no('The house is the thing you can mend, and you are not at the house.')
     let what = ''
     let thingName = ''
     if (changeKind === 'plant') {

@@ -92,7 +92,7 @@ export const BUILDS: BuildSpec[] = [
     place: 'middle',
     verb: 'ride the railway',
     line: 'ride the little railway round the yard, in "what": the railway',
-    gives: 'The yard goes past at the speed of walking, and the fence counts itself off in posts.',
+    gives: 'The open park and the street go past at the speed of walking, with the pond and the trees in view.',
     done: 'You rode the railway once round the yard, slowly, and it did not jump the track.',
     secs: 45,
     anim: 'sit',

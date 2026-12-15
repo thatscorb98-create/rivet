@@ -39,7 +39,7 @@ export const REQUEST_WORDS = 18
  * the tab is not a list of demands on the person.
  */
 const THINGS =
-  /\b(wall|path|stone|stump|pot|bench|seed|soil|ground|fence|rail|house|roof|door|step|plank|nail|rope|can|lamp|basket|shelf|stool|box|jug|string|cloth|paper|pencil|crayon|paint|pond|water|tree|branch|reed|sand|shade|flower|bean|leaf|bucket|hook)\b/i
+  /\b(wall|path|stone|stump|pot|bench|seed|soil|ground|house|roof|door|step|plank|nail|rope|can|lamp|basket|shelf|stool|box|jug|string|cloth|paper|pencil|crayon|paint|pond|water|tree|branch|reed|sand|shade|flower|bean|leaf|bucket|hook)\b/i
 
 /** A demand on the person, and not a thing in his yard. */
 const DEMAND =

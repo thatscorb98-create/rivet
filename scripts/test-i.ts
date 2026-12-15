@@ -303,11 +303,11 @@ export const run = async (): Promise<void> => {
   })
 
   /* 40 - every real place in the yard is a place he can stand */
-  check(40, 'he can walk to the pond, the tree, the fence, the garden, the path, the reeds and the stones', () => {
+  check(40, 'he can walk to the pond, the tree, the open park, the garden, the path, the reeds and the stones', () => {
     const soul = defaultSoul()
     const s = blank()
     const now = new Date('2026-12-13T12:00:00.000Z')
-    for (const key of ['pond', 'reeds', 'pondtree', 'tree', 'fence', 'garden', 'path', 'stones'] as const) {
+    for (const key of ['pond', 'reeds', 'pondtree', 'tree', 'park', 'garden', 'path', 'stones'] as const) {
       const r = perform({ state: s, soul, action: 'walk', params: { to: key }, now, madeDir: '/tmp/rivet-test-made', secs: 25 })
       if (!r.success) return `the walk to ${key} failed: ${r.message}`
       if (s.place !== key) return `he is at ${s.place}, not ${key}`
@@ -524,7 +524,7 @@ export const run = async (): Promise<void> => {
 
   /* 52 - the ask is a real want, in one plain sentence */
   check(52, 'the question he asks is a want, never a riddle about meaning', () => {
-    for (const want of ['can I have more red crayon?', 'what is the thing past the fence?', 'where does the water come from?'])
+    for (const want of ['can I have more red crayon?', 'what is the thing past the street?', 'where does the water come from?'])
       if (!isAskQuestion(want)) return `a real want was refused: "${want}"`
     for (const riddle of [
       'what does the pond mean beyond its shape?',
@@ -596,7 +596,7 @@ export const run = async (): Promise<void> => {
       state: a,
       soul: defaultSoul(),
       action: 'paint',
-      params: { subject: 'fence', title: '   ' },
+      params: { subject: 'duck', title: '   ' },
       now: new Date(),
       madeDir: join(root, 'made'),
       secs: 60,
@@ -605,8 +605,8 @@ export const run = async (): Promise<void> => {
     if (r.message.includes('"')) return `the line still has quotes in it: ${r.message}`
     if (/:\s*,|:\s*$|\s{2,}/.test(r.message)) return `the line has a stray colon or a double space: ${r.message}`
     // the line names the real thing first, then what it is in plain words
-    if (!/^You painted a fence( in the art studio)?\. It is posts and two rails, and a gap between two of them\. \d+ shapes in \d+ colours, on the canvas\.$/.test(r.message))
-      return `the fallback did not name the fence: ${r.message}`
+    if (!/^You painted a duck( in the art studio)?\. It is a duck standing on the grass, a round body, a folded wing, a flat broad bill, a tail, two feet, its shadow\. \d+ shapes in \d+ colours, on the canvas\.$/.test(r.message))
+      return `the fallback did not name the duck: ${r.message}`
     // an empty title and an empty subject still name the place he painted at
     if (paintedWordsOf('', '', 'the easel') !== 'the easel')
       return `the place fallback is wrong: ${paintedWordsOf('', '', 'the easel')}`
@@ -615,12 +615,12 @@ export const run = async (): Promise<void> => {
 
   /* 57 - a normal title still reads as plain words, with the counts kept */
   check(57, 'a normal paint title reads as plain words with the counts kept', () => {
-    const fixed = fixPaintLine('I painted "a fence": fence, 16 shapes in 6 colours, on the canvas')
-    if (fixed !== 'I painted a fence: 16 shapes in 6 colours, on the canvas')
+    const fixed = fixPaintLine('I painted "a house": house, 16 shapes in 6 colours, on the canvas')
+    if (fixed !== 'I painted a house: 16 shapes in 6 colours, on the canvas')
       return `a normal title was not written plainly: ${fixed}`
     // the line that reached his log, with the empty subject after the colon
-    const broken = fixPaintLine('I painted "in the yard a fence": , 16 shapes in 6 colours, on the canvas')
-    if (broken !== 'I painted in the yard a fence: 16 shapes in 6 colours, on the canvas')
+    const broken = fixPaintLine('I painted "in the yard a house": , 16 shapes in 6 colours, on the canvas')
+    if (broken !== 'I painted in the yard a house: 16 shapes in 6 colours, on the canvas')
       return `the broken line was not put right: ${broken}`
     if (broken.includes('"') || broken.includes(': ,')) return `the fixed line still has the empty form: ${broken}`
     return null
@@ -728,8 +728,8 @@ export const run = async (): Promise<void> => {
 
   /* 62 - the strip is one plain line, one place, and never an order */
   check(62, 'the strip is one plain line, one place, and never an order to the person', () => {
-    const at = stripLineOf('the fence line', 'look at his last picture')
-    if (at !== 'Rivet is at the fence line') return `an order to the person is still on the strip: ${at}`
+    const at = stripLineOf('the open park', 'look at his last picture')
+    if (at !== 'Rivet is at the open park') return `an order to the person is still on the strip: ${at}`
     const walk = stripLineOf('the tree by the pond', 'walking to the writing desk')
     if (walk !== 'Rivet is walking to the writing desk') return `the walk line names two places: ${walk}`
     if ((walk.match(/\bthe\b/g) ?? []).length > 1) return `two places on one line: ${walk}`
@@ -746,7 +746,7 @@ export const run = async (): Promise<void> => {
 
   /* 63 - the thing he painted is a real shape, inside the paper, and not overdrawn */
   check(63, 'the subject is a real shape, inside the paper, and nothing is drawn over it', () => {
-    for (const subject of ['dog', 'cat', 'tree', 'bench', 'fence'] as const) {
+    for (const subject of ['dog', 'cat', 'tree', 'bench', 'house'] as const) {
       const d = compose(subject, `a ${subject}`, { hour: 15, day: 2, count: 3 })
       const comp = d.composition as Composition
       const thing = comp.colors[comp.colors.length - 1]
@@ -966,7 +966,7 @@ export const run = async (): Promise<void> => {
     const painted = made.find((m) => m.drawing && (m.drawing.shapes ?? []).length)
     if (!painted) return 'no picture was made'
     if (!painted.subject) return 'the picture was filed with no subject'
-    if (!/^(pond|tree|ladder|house|bench|fence|path|rain|pot|railway|bird|dog|cat|gate)$/.test(painted.subject))
+    if (!/^(pond|tree|ladder|house|bench|path|rain|pot|railway|bird|dog|cat)$/.test(painted.subject))
       return `the subject is "${painted.subject}", which is not a thing he can paint`
     return null
   })
