@@ -5,9 +5,9 @@ import { gunzipSync } from 'node:zlib'
 
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'street12'
-const MSG = "yard: the fallback is never a pool of walks, and the temp trace is gone"
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KyCeIv7AyR6KbU'
+const KIND = process.env.KIND || 'street13'
+const MSG = "yard: real jobs at his place first, one walk to a named job elsewhere, still acts take turns"
 
 const say = async (text) => {
   try {
