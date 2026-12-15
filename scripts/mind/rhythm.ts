@@ -59,16 +59,16 @@ export const WORK_PLACES = new Set(['easel', 'desk', 'board', 'house', 'studio',
 /** The work that must happen at a work place. A visit there ends in the work. */
 const WORK_AT: Record<string, string[]> = {
   easel: ['paint', 'examine'],
-  studio: ['paint', 'examine', 'line'],
-  journal: ['write', 'readback', 'page'],
+  studio: ['paint', 'examine', 'line', 'tidy'],
+  journal: ['write', 'readback', 'page', 'examine', 'tidy'],
   desk: ['write', 'page'],
   board: ['pin'],
-  house: ['pots', 'plant', 'water', 'pick', 'porch'],
+  house: ['pots', 'plant', 'water', 'pick', 'porch', 'tidy', 'examine'],
   // the garden bed and the sand are real work too: a row takes a seed, a can or a
   // pick, and the stone in the sand takes one cut at a time
-  garden: ['plant', 'water', 'pick', 'weed', 'rake'],
-  sandbox: ['sculpt', 'scrape'],
-  streetbench: ['stack'],
+  garden: ['plant', 'water', 'pick', 'weed', 'rake', 'stack', 'examine'],
+  sandbox: ['sculpt', 'scrape', 'examine'],
+  streetbench: ['stack', 'sit', 'examine'],
   seat: ['sit'],
 }
 
