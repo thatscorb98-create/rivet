@@ -161,51 +161,20 @@
   "thoughtAt": "2026-12-15T17:16:14.675Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-15T17:16:14.339Z",
-  "ticks": 2896,
+  "lastTick": "2026-12-15T17:16:51.111Z",
+  "ticks": 2897,
   "plan": {
     "goal": "the next five minutes",
     "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-15T17:16:14.386Z",
-    "endsAt": "2026-12-15T17:21:14.386Z",
+    "move": "",
+    "startedAt": "2026-12-15T17:16:51.167Z",
+    "endsAt": "2026-12-15T17:21:51.167Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walk to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-15T17:16:14.386Z",
-        "endedAt": "2026-12-15T17:16:34.386Z"
-      },
-      {
-        "at": "house",
-        "do": "check the pots",
-        "secs": 32,
-        "anim": "reach",
-        "tool": "",
-        "look": "the soil in the pot",
-        "startedAt": "2026-12-15T17:16:34.386Z",
-        "endedAt": "2026-12-15T17:17:06.386Z"
-      },
-      {
-        "at": "house",
-        "do": "looking at the porch",
-        "secs": 20,
-        "anim": "look",
-        "tool": "",
-        "look": "the picture",
-        "startedAt": "2026-12-15T17:17:06.386Z",
-        "endedAt": "2026-12-15T17:17:26.386Z"
-      }
-    ],
-    "decided": 3
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -343,11 +312,11 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-15T13:05:05.145Z",
         "plantedDay": 9,
-        "growth": 0.6278850416666668,
-        "hoursGrown": 4.185900277777777,
+        "growth": 0.6294175833333335,
+        "hoursGrown": 4.196117222222221,
         "waterings": 1,
         "lastWateredAt": "2026-12-15T13:05:05.145Z",
-        "at": "2026-12-15T17:16:14.386Z",
+        "at": "2026-12-15T17:16:51.167Z",
         "dead": false
       }
     },
@@ -378,12 +347,6 @@
     }
   ],
   "journal": [
-    {
-      "at": "2026-12-15T16:50:30.821Z",
-      "day": 9,
-      "block": "the next five minutes",
-      "text": "You wondered about the house: stone walls, a sound roof, a door that shuts. You do not know the answer, and you stayed with it."
-    },
     {
       "at": "2026-12-15T16:51:24.413Z",
       "day": 9,
@@ -541,6 +504,13 @@
       "day": 9,
       "block": "put the crayons in order",
       "text": "At noon I left the yard where I was planting a bean and painting a water band, walked to the small studio front on the street, and saw the canvas already up. I added a single line to the picture, set the brushes tidy beside it, then stood still and turned the house over, waiting, but nothing changed.",
+      "source": "glm"
+    },
+    {
+      "at": "2026-12-15T17:16:51.111Z",
+      "day": 9,
+      "block": "the next five minutes",
+      "text": "Today at noon I walked to my house, stepped past the door and examined the seed pot. The bean stalk shows buds, soil stays dark and wet, and sixty‑three of one hundred have sprouted. I paused by the porch, where the pot now rests, still mixing the water band as I continue planting the bean.",
       "source": "glm"
     }
   ],
@@ -8560,36 +8530,10 @@
     "The person asked you himself: \"Your making a mess why don't you organize your yard\". It is waiting, and your next act does it."
   ],
   "worker": {
-    "run": "49599053842-b5",
-    "at": "2026-12-15T17:16:14.676Z"
+    "run": "49599053842-b6",
+    "at": "2026-12-15T17:16:51.249Z"
   },
   "events": [
-    {
-      "at": "2026-12-15T17:15:32.665Z",
-      "kind": "memory",
-      "text": "kept: You set the brushes in order by the canvas, clean and head up."
-    },
-    {
-      "at": "2026-12-15T17:15:32.708Z",
-      "kind": "observe",
-      "text": "You are at the art studio. A small studio front on the street, a canvas up inside it. — Your body is doing this: tidy the brushes."
-    },
-    {
-      "at": "2026-12-15T17:15:32.709Z",
-      "kind": "decide",
-      "text": "walk: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-15T17:15:32.709Z",
-      "kind": "decide",
-      "text": "ponder: stand and think",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-15T17:15:32.709Z",
-      "kind": "validate",
-      "text": "ponder is allowed now, 37 seconds"
-    },
     {
       "at": "2026-12-15T17:15:32.709Z",
       "kind": "act",
@@ -8767,6 +8711,31 @@
       "at": "2026-12-15T17:16:14.676Z",
       "kind": "memory",
       "text": "kept: You looked at the porch and the pot on it. bean seed grows in it, 63 of 100 grown."
+    },
+    {
+      "at": "2026-12-15T17:16:14.716Z",
+      "kind": "observe",
+      "text": "You are at the house. The door of your house, and the step in front of it. — Your body is doing this: looking at the porch."
+    },
+    {
+      "at": "2026-12-15T17:16:14.716Z",
+      "kind": "decide",
+      "text": "walk: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-15T17:16:14.716Z",
+      "kind": "decide",
+      "text": "every act here is in cool-down"
+    },
+    {
+      "at": "2026-12-15T17:16:14.716Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 72 of 300 seconds: walk to the house; check the pots; looking at the porch"
+    },
+    {
+      "at": "2026-12-15T17:16:51.249Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -10605,7 +10574,7 @@
         "to": "house"
       },
       "because": "",
-      "say": "walk to the house",
+      "say": "",
       "think": "The clay pot is still on my mind.",
       "next": "",
       "ok": true,
@@ -10630,7 +10599,7 @@
       "action": "pots",
       "params": {},
       "because": "",
-      "say": "check the pots",
+      "say": "",
       "think": "The clay pot is still on my mind.",
       "next": "",
       "ok": true,
@@ -10789,8 +10758,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 20017,
-  "actionsAt": "2026-12-15T17:15:32.709Z",
+  "actions": 20020,
+  "actionsAt": "2026-12-15T17:16:14.675Z",
   "thoughtLog": [
     {
       "at": "2026-12-14T05:16:39.874Z",
@@ -13349,7 +13318,7 @@
     {
       "at": "2026-12-15T17:16:14.588Z",
       "action": "walk",
-      "what": "walk to the house",
+      "what": "an act",
       "place": "house",
       "felt": {
         "fullness": 80,
@@ -13358,12 +13327,12 @@
         "joy": 90,
         "calm": 99
       },
-      "said": "walk to the house"
+      "said": ""
     },
     {
       "at": "2026-12-15T17:16:14.635Z",
       "action": "pots",
-      "what": "check the pots",
+      "what": "an act",
       "place": "house",
       "felt": {
         "fullness": 81,
@@ -13372,7 +13341,7 @@
         "joy": 90,
         "calm": 100
       },
-      "said": "check the pots"
+      "said": ""
     },
     {
       "at": "2026-12-15T17:16:14.675Z",
