@@ -30,7 +30,9 @@ const flat = (text: string): string =>
 export const isWork = (ask: Ask): boolean => {
   if ((ask.from ?? 'him') !== 'person') return false
   const answer = ask.answer ?? 'open'
-  return answer !== 'done' && answer !== 'no' && answer !== 'closed' && answer !== 'expired'
+  return (
+    answer !== 'done' && answer !== 'no' && answer !== 'closed' && answer !== 'expired' && answer !== 'couldnot'
+  )
 }
 
 /** The person's requests that are a job for him now, oldest first. */

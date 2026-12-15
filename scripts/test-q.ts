@@ -26,7 +26,7 @@ import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
 import { freshLine } from './mind/act'
 import { thoughtLine } from '../shared/answers'
-import { lineReply, readWork } from './mind/work'
+import { lineReply, readWork, workOf } from './mind/work'
 import { localIntent } from './mind/intent'
 import { placeNamesFromState, worldObjects } from '../shared/places'
 import { localDateKey } from './mind/apply'
@@ -1427,6 +1427,7 @@ check(177, 'a command lands at the exact real place and says its real name; an u
   if (s.place !== before) return `an unknown place moved him to ${s.place}`
   if (!/cannot find/i.test(reply)) return `an unknown place was not refused plainly: "${reply}"`
   if (/fence/i.test(reply)) return `the refusal names a fence: "${reply}"`
+  if (workOf(s).length) return `the refused request is still waiting as work (${workOf(s).length}); it would loop forever`
   for (const label of placeNamesFromState(s)) {
     if (!reply.includes(label)) return `the refusal leaves out the real place ${label}: "${reply}"`
   }
