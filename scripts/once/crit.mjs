@@ -6,8 +6,8 @@ import { gunzipSync } from 'node:zlib'
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'shots10'
-const MSG = 'docs: two 390 px screenshots of the pot before and after the pick'
+const KIND = process.env.KIND || 'gap10b'
+const MSG = 'gap: the caps see the block's own acts, and the stone is real work'
 
 const say = async (text) => {
   try {
@@ -35,9 +35,6 @@ const main = async () => {
   const rows = await res.json()
   await say('rows ' + rows.length)
   if (!rows.length) throw new Error('no rows to land')
-
-  // a .png row is the picture itself, base64, not a text patch: the workspace has
-  // no git credentials, so the picture travels the same road as the code
   const binaries = rows.filter((r) => /\.png$/i.test(r.target))
   const textRows = rows.filter((r) => !/\.png$/i.test(r.target))
   const patches = textRows.map((row) => ({ target: row.target, patch: gunzipSync(Buffer.from(row.text, 'base64')).toString() }))
