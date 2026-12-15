@@ -613,10 +613,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // would really change something, so this list is never a no-op: a ripe pot is
     // picked, a bare row takes a seed, a dry row takes a can. Corbin saw a ripe
     // pot checked five times while the yard walked to the desk and back.
-    const worldFirst = workPool.filter((o) => o.name === 'pick' || o.name === 'plant' || o.name === 'water')
+    // Read from the whole yard list, not from the narrowed one: a loud making want
+    // dropped the road to the ripe pot (the pot stands at the seat, not at a work
+    // place), and he walked to the house and the desk instead, three blocks running.
+    const worldFirst = localPool.filter((o) => o.name === 'pick' || o.name === 'plant' || o.name === 'water')
     // and when the ripe pot or the dry row is across the yard, the walk to it is
     // the one the yard takes, so the loop of plant, water, pick really closes
-    const needWalk = workPool.filter((o) => o.name === 'walk' && /ripe|dry|bare|thirsty|waiting for a seed/.test(String(o.line ?? '')))
+    const needWalk = localPool.filter((o) => o.name === 'walk' && /ripe|dry|bare|thirsty|waiting for a seed/.test(String(o.line ?? '')))
     const pool = worldFirst.length
       ? worldFirst
       : needWalk.length
