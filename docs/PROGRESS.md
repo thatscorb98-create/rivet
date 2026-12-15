@@ -3,6 +3,36 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-15 (real chat from real state, piece 17)
+
+Backup branch `backup/pre-chat-real-2026-12-15` at `3fd11ad8`. Stage code
+`1fd3a42` added `shared/places.ts` and wrote `world.places` (22) and
+`world.objects` (41) from `SPOTS`/`THINGS`. Chat now reads the real place,
+activity, tidy counts/job, day/time, thought, latest painting, latest made
+thing and open request. The place list is built from state, has no fence and
+names every new place. Commands match real place labels/aliases (`streetbench`,
+`seat` for park bench, `journal`, `studio`, `workbench`, ...), walk there and
+say the real label; unknown places are refused and name the real places.
+Opinions answer as an opinion tied to the real tidy state; questions answer
+with real numbers/names; reply openings vary so no two consecutive openings
+match. Checks 176-180 added; all 180 pass, `tsc` 0, build OK.
+
+Live proof: 15 chat sends from the live loop captured with exact replies (see
+`docs/RESULTS.md` piece 17), including opinion, exact street-bench commands,
+park-bench-and-think, art studio, journaling place, where, painting, sticks,
+made today, spend, meaning, hello, and unknown-place refusal. The unknown-place
+send exposed a repeat loop (the `couldnot` request stayed work); `894d373` fixed
+`workOf` and check 177 now asserts the refused request is not work; `aa9d691`
+cleaned the flooded state. Clean 20.29-minute tick window after the fix
+(20:23:36.468 -> 20:43:54.043 UTC): 162 trace entries (155 natural acts, 7
+chat obey), 41 walks (26.5 %), 21 places, 12 chat sends with replies captured
+live, 0 consecutive same reply openings, state 22 places/41 objects, no fence,
+tidy 0/0/0 path swept. 12 same action+place repeats under 10 min were walks to
+house/studio and pots at house; all existing checks pass. Limits: no physical
+phone/Safari test; one fast window reply (20:31 UTC opinion) showed on the live
+card but was overwritten in `state.chat` by a tick save race (same race class
+noted in piece 16); watch for it.
+
 ## 2026-12-15 (clean the yard for real, piece 16)
 
 Backup branch `backup/pre-yard-clean-2026-12-15` at `5f86f150`. The yard now has

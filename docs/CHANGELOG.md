@@ -3,6 +3,33 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-15 (real chat from real state, piece 17)
+
+- `chat: real state answers, first-time commands, varied openings` `1fd3a42`,
+  `shared/places.ts` (new), `shared/world.ts`, `shared/answers.ts`,
+  `scripts/mind/work.ts`, `scripts/mind/intent.ts`, `scripts/mind/act.ts`,
+  `scripts/mind/loop.ts`, `scripts/test-q.ts`: `world.places` and
+  `world.objects` are written from `SPOTS`/`THINGS` by `syncWorld`; chat reads
+  the real place, activity, tidy record, day/time, thought, latest painting,
+  latest made thing and open request; the place list is built from state (no
+  fence, all 22 real places); commands land on the exact place via state label
+  matching (`streetbench`, `seat`, `journal`, `studio`, `workbench`, etc.) and
+  unknown places say so and list real places; opinions get a non-list answer
+  tied to the tidy job/counts; questions answer with real numbers and names;
+  replies vary openings and no canned "I am at X, and X is there" or "In the
+  yard there is..." shape remains; checks 176-180 added.
+- `chat: close a refused line so it cannot repeat` `894d373`,
+  `scripts/mind/work.ts`, `scripts/test-q.ts`: `workOf` now treats `couldnot`
+  as closed; the live "go to the beach" send showed the refused request stayed
+  work and looped; check 177 now asserts the refused request is no longer work.
+- `state: clean the refused-line repeat from the live chat` `aa9d691`: removed
+  the repeated refusal/obey flood from `state/creature.json` and kept the real
+  chat history and trace.
+- Docs: `docs/RESULTS.md` piece 17, this entry, `docs/PROGRESS.md`.
+- Backup branch `backup/pre-chat-real-2026-12-15` at `3fd11ad8` pushed before
+  Stage 1. Checks: `npx tsc --noEmit` 0, `npm test` 180 of 180, `npm run build`
+  OK. No design/panel/meter changes; the "what he made" section is untouched.
+
 ## 2026-12-15 (clean the yard for real, piece 16)
 
 - `world: real yard clutter and four tidy acts` `bbbc79c`,

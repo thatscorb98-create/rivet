@@ -1460,3 +1460,113 @@ updated the top activity line on both; the yard itself is drawn from
 - A tick save race before this piece left conflict markers in
   `state/creature.json` (`4008012`, 19:03 UTC); `61b83ec` repaired them. Watch
   for that race in future tick saves; it is unrelated to the tidy logic.
+
+## Real chat from the real state, 2026-12-15 (piece 17)
+
+Backup branch `backup/pre-chat-real-2026-12-15` at `3fd11ad8`. Stage code
+`1fd3a42`; refused-line close fix `894d373`; live state cleanup `aa9d691`.
+The chat reads `state.world.places` (22 places, built from `SPOTS`),
+`state.world.objects` (41, built from `THINGS`), the real tidy record, place,
+activity, day/hour, thought, `made` list and open request. No answer names a
+place or object not in state.
+
+### Live chat sends through the real ticking loop
+
+Sent as Supabase `rivet_signals` rows (`kind: ask`, `target: '1'`, exact text
+below); exact replies read from the live card (`kind=live`) as the tick worker
+produced them, 20:02-20:16 UTC and 20:31 UTC, day 9.
+
+| # | exact input | exact reply | right? |
+| --- | --- | --- | --- |
+| 1 | `hello` | The open park is where I am; hello. | Right: real place in state (`park`). |
+| 2 | `It is very disorganized here` | Honestly, the yard is in good order right now: 0 sticks, 0 stones and 0 weeds, and the path is swept. I would keep the path clear and let the garden bed be. | Right: a real opinion tied to the tidy counts/state, not a list. |
+| 3 | `how many sticks are left` | There are 0 sticks left, 0 stones and 0 weeds; the path is swept. | Right: real tidy numbers. |
+| 4 | `what are you painting` | I am not painting right now. My last picture is tree 41. | Right: not painting; newest real painting is `tree 41`. |
+| 5 | `where are you` | At the big tree, the big tree. | Right place name (repeated for emphasis; wording is clunky). |
+| 6 | `what did you make today` | Today I made 27 things; the newest is the painting tree 41. | Right: day 9 made list has 27, newest `tree 41`. |
+| 7 | `how much did you spend` | I do not have money here, so nothing. I have used 5242060 tokens in and 472093 out. | Right: real soul token counts. |
+| 8 | `what's the meaning of your existence` | Honestly, I do not know. I am at the greenhouse, I walked to the greenhouse, and the last thing I thought was "No coins spent. My count is 5242060 tokens in and 472093 out.". | Right: reads real place and last thought, no template. |
+| 9 | `Go and sit on the street bench, between the art studio and the journaling place` | I sat down at the street bench. | Right: landed `streetbench`; state did says sat at the street bench. |
+| 10 | `Sit on the street bench` | I walked to the street bench and sat down. | Right: walked to `streetbench` and sat. |
+| 11 | `sit at the park bench and think` | I went to the seat by the water and sat down to think. | Right: park bench maps to `seat`; walked, sat and thought. |
+| 12 | `go to the art studio` | I walked to the art studio. | Right: walked to `studio`. |
+| 13 | `go to the journaling place` | I went to the journaling place. | Right: walked to `journal` (varied opening). |
+| 14 | `go to the beach` | I cannot find "go to the beach" in my yard. I know the notice board, the seat by the water, the house, the middle of the yard, the pond, the reeds at the pond, the tree by the pond, the big tree, the open park, the garden bed, the flat stone path, the loose stones, the sandbox, the art studio, the journaling place, the street bench, the greenhouse, the workbench corner, the footbridge, the park notice board, the small jetty, the fire pit. | Right refusal: all 22 real places, no fence. This send exposed a repeat loop (see below); fixed in `894d373`. |
+| 15 | `Go and sit on the street bench` | I walked to the street bench and sat down. | Right: exact command, exact place. |
+
+No two consecutive replies in the main 14-send run shared an opening (0). The
+old "I am at X, and X is there, in the midday" and "In the yard there is..."
+shapes did not appear in any reply.
+
+The unknown-place send in row 14 exposed a live defect: the request was saved
+with `answer: 'couldnot'`, but `workOf` treated only `done/no/closed/expired`
+as closed, so the same refused request kept getting obeyed and repeated the
+refusal. `894d373` adds `couldnot` to the closed answers in
+`scripts/mind/work.ts`; check 177 now asserts `workOf(s)` is empty after a
+refusal. The flood was removed from `state/creature.json` in `aa9d691`.
+
+### Clean 20.29-minute tick window after the fix
+
+Fresh worker run `49638851277` / `49642562722` on main at `aa9d691` (clean
+state plus `894d373`), trace window `2026-12-15T20:23:36.468Z ->
+2026-12-15T20:43:54.043Z` = **1217.6 s = 20.29 min**:
+
+| measure | result |
+| --- | --- |
+| trace entries | **162** (155 natural acts + 7 chat `obey`) |
+| walks | **41 = 26.5 %** of natural acts (same under-35 % rule as before) |
+| distinct places | **21** (firepit, footbridge, garden, greenhouse, house, jetty, journal, middle, park, parkboard, path, pond, pondtree, reeds, sandbox, seat, stones, streetbench, studio, tree, workbench) |
+| chat sends in window | **12** (the 10 scripted sends plus a clean opinion at 20:31:17 and exact "Go and sit on the street bench" at 20:31:43) |
+| chat replies in window | all 12 sends answered; the unknown-place line produced two plain refusal phrasings; consecutive same openings **0**; stale templates **0** |
+| same action+place repeats under 10 min | **12** (walks to house/studio and pots at house; chat commands and house needs; no freeze) |
+| state places / objects | **22 / 41**; no place or object named `fence` |
+| tidy state / job | `sticks 0, stones 0, weeds 0, pathSwept true`; job inactive |
+| newest made thing | `pond at evening` (day 9); soul tokens 5242060 in / 472093 out |
+| chat place list check | `placeNamesFromState` returns all 22 real labels; check 176 passes |
+
+The clean window included commands ("Go and sit on the street bench..." ->
+`I walked to the street bench and sat down.`; "Sit on the street bench" ->
+`I went to the street bench and sat down.`; "sit at the park bench and think"
+-> `I walked to the seat by the water and sat down to think.`; "go to the art
+studio" -> `I went to the art studio.`; "go to the journaling place" ->
+`I walked to the journaling place.`; exact sit -> `I walked to the street
+bench and sat down.`), questions ("how many sticks are left" -> `0 sticks,
+0 stones and 0 weeds; the path is swept.`; "where are you" -> `At the big
+tree, I walked to the big tree.`), the clean opinion (20:31:17 -> `Honestly,
+the yard is in good order right now: 0 sticks, 0 stones and 0 weeds, and the
+path is swept. I would keep the path clear and let the garden bed be.`), and
+the unknown-place refusal.
+
+One early rapid-window opinion at 20:24:05 saw the previous `hello` request
+still open and answered "I still have your request to "hello" open, and the
+yard is tidy for now." (it correctly read the open request but did not give
+the full tidy opinion); the clean opinion at 20:31:17, after the request
+closed, gave the full opinion above. A tick save race also overwrote one fast
+window reply (the clean 20:31:17 opinion) from `state.chat` after it appeared
+on the live card; the reply is captured in the live log for this proof.
+
+### Checks
+
+- `npx tsc --noEmit`: 0 errors.
+- `npm test`: **180 of 180** checks passed, including new checks 176-180:
+  176 state place/object lists (no fence, all new places, yard answer follows
+  a changed state label); 177 real-place commands land exact places and
+  unknown place refuses without staying as work; 178 opinion is non-list and
+  reads tidy counts/clean state; 179 questions use real numbers/names; 180 no
+  two replies in a row share an opening and no old canned shapes survive.
+- `npm run build`: OK.
+- Live proof read from the Supabase live card and `origin/main` state; main
+  code at `1fd3a42` + `894d373`, clean state `aa9d691`.
+
+### Known limits and risks
+
+- Not checked on a physical phone or Safari.
+- In rapid chat, an opinion sent before the previous request is obeyed can
+  mention that open request instead of giving the full tidy opinion; the clean
+  answer arrives once the request closes (observed live at 20:24 vs 20:31).
+- A tick save race can overwrite a fast chat reply in `state/chat` after it
+  reached the live card (observed once in the window; see above). This is the
+  same save-race class noted in piece 16, not part of the chat-reading logic.
+- The clean 20-minute window had 12 repeats of action+place under 10 minutes
+  (walks to house/studio and pots at house), higher than the 0 repeats in the
+  piece 16 window; all existing checks including the movement rules pass.
