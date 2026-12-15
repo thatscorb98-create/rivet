@@ -6,8 +6,8 @@ import { gunzipSync } from 'node:zlib'
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'street39'
-const MSG = "mind: a walk goes only where two fresh acts wait, and the model is no longer shown walk as its example"
+const KIND = process.env.KIND || 'street40'
+const MSG = "mind: a walk never fills more than a third of a block, the yard stops at a refused line, and a waiting worker pulls before it takes the claim"
 
 const say = async (text) => {
   try {
