@@ -21,7 +21,7 @@ import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
 import { newestWork, readWork, takeLines, workOf } from './work'
-import { goalAction, goalIsReal, pickOffer, placeFor, realActs, refuseReason, workAt } from './rhythm'
+import { goalAction, goalIsReal, pickOffer, placeFor, realActs, workAt } from './rhythm'
 import { blockIsFull, narrowedToWork, owesMaking, REAL_WORK, stillRunReason, STILL } from './day'
 import { statueOf } from '../../shared/statue'
 import { likeLean, likeWeight, nextSmallGoal } from './likes'
@@ -499,17 +499,18 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // block and for the person's line.
     const history = realActs(state)
     const cannot: Cannot[] = [...offered.cannot]
+    // short refusal: an act is refused only if he did it twice in this block, or
+    // twice in a row just before. His older record never closes a place.
+    const doneInBlock = (name: string): number =>
+      (plan.acts ?? []).filter((a) => String(a.do ?? '').trim().split(/\s+/)[0] === name).length
+    const lastTwoNames = history.slice(-2).map((a) => a.action)
     let can: Offer[] = offered.can.filter((o) => {
       if (banned.has(o.name)) return false
       if (o.name === 'obey') return true
-      // the yard keeps two still acts on its list whatever his record says (see
-      // the manifest). The block does not refuse them again: Corbin saw the yard
-      // pick "sky" and the block answer "the yard does not offer sky here", which
-      // closed a whole block on one fallback act.
       if (!o.needsParam && STILL_ACTS.has(o.name)) return true
-      const why = refuseReason(history, o.name, o.param ?? '', offered.can.length === 1)
-      if (why) {
-        cannot.push({ name: o.name, why })
+      const twiceRow = lastTwoNames.length === 2 && lastTwoNames[0] === o.name && lastTwoNames[1] === o.name
+      if (doneInBlock(o.name) >= 2 || twiceRow) {
+        cannot.push({ name: o.name, why: 'you did that twice just now. Do something else' })
         return false
       }
       return true
@@ -809,7 +810,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
 
     const observation = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
     const ifNull = previousNote ? `\n\nThe block before this one ended like this: ${previousNote}` : ''
-    const system = decisionSystem(view, can)
+    // walks are the loop's move, never his choice: the model sees only what he
+    // does where he stands, the jobs and the stills
+    const shownCan = can.filter((o) => o.name !== 'walk' && o.name !== 'lap')
+    const system = decisionSystem(view, shownCan)
     // a line the last one already said is not written again
     eventOnce(state, 'observe', headOf(observation.text))
     eventOnce(state, 'recall', memoryOf(observation.recall))
@@ -900,7 +904,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     } else if (modelCalls === 0 && !plainBlock) {
       // the one call of this block
       modelCalls += 1
-      const pick = await orNull(decide({ system, observation: observation.text + ifNull, can, cannot, view }), 90_000, args.preempt)
+      const pick = await orNull(decide({ system, observation: observation.text + ifNull, can: shownCan, cannot, view }), 90_000, args.preempt)
       if (!pick) {
         const preempted = Boolean((args.preempt as unknown as { aborted?: boolean } | undefined)?.aborted)
         if (preempted) {
