@@ -679,17 +679,28 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // written act by act and a fresh block starts with none, so the cap never saw
     // the walks of the block before it. Two walks in the last five acts is enough:
     // one walk can never follow another, and the still act in front of him wins.
-    // Never the same place twice in a row: the ring house, desk, easel, board was
-    // the same four walks over and over.
+    // The caps read the block's own acts as well as the blocks before it. The
+    // history is read once at the top of the block, so a block of four walks was
+    // invisible to every cap and the ring house, desk, easel, board ran on.
+    const blockActs = (plan.acts ?? []).map((a) => firstWord(String(a.do ?? '')))
+    const recentActs = [...history.map((a) => a.action), ...blockActs].slice(-10)
+    const lastBlockDo = String((plan.acts ?? []).slice(-1)[0]?.do ?? '')
+    // Never the same place twice in a row.
     const lastWalk = [...history].reverse().find((a) => a.action === 'walk')
     const lastPlace = lastWalk ? String(lastWalk.key.split(':')[1] ?? '').toLowerCase() : ''
-    if (lastPlace) {
-      const other = pool.filter((o) => !(o.name === 'walk' && String(o.param ?? '').toLowerCase() === lastPlace))
+    const blockWalkPlace = /^walk to the (.+)$/i.exec(lastBlockDo)?.[1]?.toLowerCase() ?? ''
+    if (lastPlace || blockWalkPlace) {
+      const other = pool.filter((o) => {
+        if (o.name !== 'walk') return true
+        const key = String(o.param ?? '').toLowerCase()
+        if (lastPlace && key === lastPlace) return false
+        if (blockWalkPlace && (blockWalkPlace.includes(key) || key.includes(blockWalkPlace))) return false
+        return true
+      })
       if (other.length) pool = other
     }
     // No walk straight after a walk, and one act at most a fifth of his last ten.
-    const recentActs = history.slice(-10).map((a) => a.action)
-    if (history[history.length - 1]?.action === 'walk') {
+    if (recentActs[recentActs.length - 1] === 'walk') {
       const notWalk = noWalk(pool)
       if (notWalk.length) pool = notWalk
     }

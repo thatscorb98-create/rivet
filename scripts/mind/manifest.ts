@@ -1003,7 +1003,7 @@ export function offersOf(view: WorldView): Offers {
       // too, and Corbin's tenth rule made it the work of the day. It never counts
       // as the filler a loud want takes off the list.
       if (o.name === 'obey' || MAKING.has(o.name) || STILL.has(o.name)) continue
-      if (o.name === 'pick' || o.name === 'plant' || o.name === 'water') continue
+      if (o.name === 'pick' || o.name === 'plant' || o.name === 'water' || o.name === 'sculpt') continue
       // a walk is how he reaches anything at all: it is never the filler that a
       // loud making want takes off the list, or the yard places close to him
       if (o.name === 'walk') continue
