@@ -558,7 +558,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // of all his acts. Fresh means an offer that is not in the 10-minute cool-down
     // at the place he would walk to; stand and ponder count only when they are fresh.
     const traceNow = ((state as unknown as { trace?: { at: string; action: string; place: string; refused?: boolean }[] }).trace ?? [])
-    const freshAt = (dest: string): boolean => {
+    const needFresh = Math.max(1, 3 - (plan.acts ?? []).length)
+    const freshAt = (dest: string, need = needFresh): boolean => {
       // after a walk the yard keeps only the work of the place it walked to, so
       // count those same acts here: a cooled landmark offers only quiet acts and
       // is not worth the crossing until its own jobs are fresh again.
@@ -587,9 +588,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         }
         if (!recent || Date.now() - Date.parse(recent.at) >= 10 * 60_000) fresh++
       }
-      // a walk goes only where at least three fresh acts wait: a walk and the
-      // acts it buys make a full block of four, never a three-act stub.
-      return fresh >= 3
+      // A walk goes only where enough fresh acts wait to carry the block to at
+      // least four acts: three at the start, two after one act, one after two.
+      // A walk that cannot fill the block is not worth the crossing.
+      return fresh >= need
     }
     // short refusal: an act is refused only if he did it twice in this block, or
     // twice in a row just before. His older record never closes a place.
@@ -632,7 +634,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           return false
         }
       }
-      if (o.name === 'walk' && !freshAt(String(o.param ?? ''))) {
+      if (o.name === 'walk' && !freshAt(String(o.param ?? ''), needFresh)) {
         cannot.push({ name: 'walk', why: `nothing fresh waits at ${String(o.param ?? '')}` })
         return false
       }
@@ -934,7 +936,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const walkScore = (key: string): number => distTo(key) - 8 * jobsAt(key).length - (key === 'studio' ? studioPull : 0) - stalePull(key) * 6
     const walkTrace = ((state as unknown as { trace?: { at: string; action: string; place: string; refused?: boolean }[] }).trace ?? [])
     const jobWalk = offered.can
-      .filter((o) => o.name === 'walk' && !walkCooled(walkTrace, String(o.param ?? '')) && (jobsAt(String(o.param ?? '')).length > 0 || String(o.param ?? '') === 'park') && freshAt(String(o.param ?? '')))
+      .filter((o) => o.name === 'walk' && !walkCooled(walkTrace, String(o.param ?? '')) && (jobsAt(String(o.param ?? '')).length > 0 || String(o.param ?? '') === 'park') && freshAt(String(o.param ?? ''), needFresh))
       .sort((a, b) => walkScore(String(a.param)) - walkScore(String(b.param)))[0]
     const jobName = jobWalk ? (jobsAt(String(jobWalk.param))[0] ?? (String(jobWalk.param) === 'park' ? 'walk the open park and look out at the street' : '')) : ''
     const theJobWalk: Offer[] =
@@ -1306,12 +1308,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const walksNow = (plan.acts ?? []).filter((a) => /^walk\b/i.test(String(a.do ?? ''))).length
     const capWalk = actsNow >= 2 && (walksNow + 1) * 100 > 34 * (actsNow + 1)
     let walkCapped = false
-    if (chosenNow && chosenNow.action === 'walk' && capWalk) {
+    if (chosenNow && chosenNow.action === 'walk' && capWalk && actsNow >= 4) {
       const stillHere = can.find((o) => o.name !== 'walk' && STILL_ACTS.has(o.name) && !o.needsParam && !WORD_ACTS.has(o.name))
       if (stillHere) {
         chosenNow = localChosen(stillHere, state)
         walkCapped = true
-      } else if (actsNow >= 3) {
+      } else {
         chosenNow = null
         walkCapped = true
       }
@@ -1319,14 +1321,14 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const realLeft = can.some((o) => !['ponder', 'stand', 'look', 'sit', 'sky', 'wonder', 'roost'].includes(o.name))
     if (chosenNow && (chosenNow.action === 'ponder' || chosenNow.action === 'stand') && !realLeft && !arrivedForWork) chosenNow = null
     if (chosenNow && !can.length) chosenNow = null
-    if (!chosenNow && !walkCapped && !(capWalk && actsNow >= 3) && (sinceWalk >= 2 || (plan.acts ?? []).length < 3)) {
+    if (!chosenNow && !walkCapped && !(capWalk && actsNow >= 4) && (sinceWalk >= 2 || (plan.acts ?? []).length < 3)) {
       const here = String(state.place ?? '')
       const allPlaces = YARD_PLACES.map((p) => p.key)
       const lastWalkTo = (dest: string): number => {
         const lw = [...traceOf()].reverse().find((x) => x.action === 'walk' && x.place === dest && !x.refused)
         return lw ? Date.parse(lw.at) : 0
       }
-      const dests = allPlaces.filter((d) => d !== here && Date.now() - lastWalkTo(d) >= 2 * 60_000 && freshAt(d))
+      const dests = allPlaces.filter((d) => d !== here && Date.now() - lastWalkTo(d) >= 2 * 60_000 && freshAt(d, needFresh))
       const dest = dests[0] ?? ''
       if (dest) {
         const why = `nothing fresh is left at ${here}, so he walks to ${dest}`
