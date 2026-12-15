@@ -735,6 +735,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // the pick leaned to the road.
     const quietPool = noWalk(pool)
     if (quietPool.length) pool = quietPool
+    else {
+      // the pool held walks only: the fallback must never hand him a road with
+      // no reason. He stays and does a real or a still act where he stands.
+      const atPlace = noWalk(localPool)
+      const oneStill = offered.can.filter((o) => STILL_ACTS.has(o.name) && !o.needsParam).slice(0, 1)
+      pool = atPlace.length ? atPlace : oneStill.length ? oneStill : offered.can.slice(0, 1)
+    }
     const local = chooseLocal(state, soul, pool)
     if (blockMove === null) blockMove = !workOf(state).length && PLAIN_MOVES.has(local.name)
     // A block is only a block of pure travel when the yard cannot reach any work
@@ -761,8 +768,6 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const waiting = newestWork(state)
 
     let chosenNow: Chosen | null = null
-    let traceBranch = '?'
-    let tracePool = 0
     // A block with real time left and no goal does not stand about: he gives
     // himself a small goal from his LIKE shelf, or tries a real thing he has not
     // done lately. This is the rule that keeps a day full. It picks from what the
@@ -828,7 +833,6 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       event(state, 'decide', `obey: the person's line is the act (${intent?.act ?? 'the words themselves'})`)
       args.log(`the person's line: "${waiting.text.slice(0, 60)}" -> ${intent?.act ?? 'the words themselves'}`)
     } else if (plan.decided === 0 && (goalOffer || goalWalk)) {
-      traceBranch = 'goal-first'
       chosenNow = localChosen((goalOffer ?? goalWalk) as Offer, state)
       event(state, 'decide', `${chosenNow.action}: the block is for "${goalText}", so this comes first`)
       args.log(`the first act is the block's goal: ${chosenNow.action}`)
@@ -836,8 +840,6 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // A real need in the world is not left to a model call. When the ripe pot
       // or the bare row is across the yard, the yard takes that road with its own
       // words, so the loop of seed, water and pick really closes.
-      traceBranch = 'need-walk'
-      tracePool = needWalk.length
       chosenNow = localChosen(needWalk[0] as Offer, state)
       event(state, 'decide', `${chosenNow.action}: the world needs it, no model call`)
       args.log(`the road to a real change: ${chosenNow.action}`)
@@ -880,7 +882,6 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       state.lastCall = lastCall
       state.calls = [...(state.calls ?? []), lastCall].slice(-KEEP_CALLS)
       chosenNow = pick.chosen
-      traceBranch = chosenNow ? 'model' : 'model-null'
 
       // A request of the person's is never left waiting on a quiet model. When
       // the answer cannot be used and his request is still open, the yard does
@@ -912,8 +913,6 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // acts that need no words, so it takes one of those and the block stays a
       // block of real things. Only when the yard has nothing runs is it a strike.
       if (!chosenNow && localPool.length) {
-        traceBranch = 'model-fallback-localPool'
-        tracePool = localPool.length
         chosenNow = localChosen(chooseLocal(state, soul, localPool), state)
         event(state, 'decide', `${chosenNow.action}: the answer could not be used (${pick.why ?? 'no reason given'}), so the yard took its own act`)
         args.log(`the model's answer was refused (${pick.why ?? 'no reason'}); the act is ${chosenNow.action}`)
@@ -954,8 +953,6 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       }
     } else {
       // no call: the yard's own pick, said in the yard's own words
-      traceBranch = 'local-pool'
-      tracePool = pool.length
       chosenNow = localChosen(local, state)
       event(state, 'decide', `${chosenNow.action}: no model call, the yard offered it`)
     }
@@ -1001,15 +998,6 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // future while the page was still playing the block, so every line in his
     // list read "0 s ago". A thing cannot have happened later than now.
     const realNow = (): Date => new Date()
-    // TEMP TRACE: one line per pick, read from state.events, removed next push
-    state.events = [
-      ...(state.events ?? []),
-      {
-        at: new Date().toISOString(),
-        kind: 'worker' as const,
-        text: `TRACE branch=${traceBranch} pool=${tracePool} act=${chosenNow.action}${chosenNow.params && (chosenNow.params as Record<string, string>).to ? ' to=' + String((chosenNow.params as Record<string, string>).to) : ''}`,
-      },
-    ].slice(-400)
     // his own line about the person's request goes with it, so the page can say
     // what he said when he did it
     const params = chosen.action === 'obey' && chosen.say ? { ...chosen.params, say: chosen.say } : chosen.params
