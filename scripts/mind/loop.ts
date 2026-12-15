@@ -1166,8 +1166,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // three acts before the cap holds.
     const actsNow = (plan.acts ?? []).length
     const walksNow = (plan.acts ?? []).filter((a) => /^walk\b/i.test(String(a.do ?? ''))).length
+    const capWalk = actsNow >= 2 && (walksNow + 1) * 100 > 34 * (actsNow + 1)
     let walkCapped = false
-    if (chosenNow && chosenNow.action === 'walk' && actsNow >= 2 && (walksNow + 1) * 100 > 34 * (actsNow + 1)) {
+    if (chosenNow && chosenNow.action === 'walk' && capWalk) {
       const stillHere = can.find((o) => o.name !== 'walk' && STILL_ACTS.has(o.name) && !o.needsParam && !WORD_ACTS.has(o.name))
       if (stillHere) {
         chosenNow = localChosen(stillHere, state)
@@ -1180,7 +1181,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const realLeft = can.some((o) => !['ponder', 'stand', 'look', 'sit', 'sky', 'wonder', 'roost'].includes(o.name))
     if (chosenNow && (chosenNow.action === 'ponder' || chosenNow.action === 'stand') && !realLeft) chosenNow = null
     if (chosenNow && !can.length) chosenNow = null
-    if (!chosenNow && !walkCapped && (sinceWalk >= 2 || (plan.acts ?? []).length < 3)) {
+    if (!chosenNow && !walkCapped && !(capWalk && actsNow >= 3) && (sinceWalk >= 2 || (plan.acts ?? []).length < 3)) {
       const here = String(state.place ?? '')
       const allPlaces = YARD_PLACES.map((p) => p.key)
       const lastWalkTo = (dest: string): number => {
