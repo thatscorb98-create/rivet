@@ -33,5 +33,50 @@ const main = async () => {
     headers: { apikey: KEY, Authorization: 'Bearer ' + KEY },
   })
   const rows = await res.json()
-  await away('rows ' + rows.length)
+  await say('rows ' + rows.length)
+  if (!rows.length) throw new Error('no rows to land')
+  const binaries = rows.filter((r) => /\.png$/i.test(r.target))
+  const textRows = rows.filter((r) => !/\.png$/i.test(r.target))
+  const patches = textRows.map((row) => ({ target: row.target, patch: gunzipSync(Buffer.from(row.text, 'base64')).toString() }))
+  const fresh = patches.filter((p) => p.patch.includes('new file mode')).map((p) => p.target)
+  const targets = [...patches.map((p) => p.target), ...binaries.map((b) => b.target)]
+
+  for (let n = 1; n <= 12; n++) {
+    run('git fetch -q origin main')
+    run('git reset --hard -q FETCH_HEAD')
+    if (fresh.length) run('rm -f ' + fresh.join(' '))
+    for (const p of patches) {
+      where = 'apply ' + p.target
+      writeFileSync('/tmp/p.patch', p.patch)
+      run('git apply --whitespace=nowarn /tmp/p.patch')
+    }
+    for (const b of binaries) {
+      where = 'write ' + b.target
+      mkdirSync(dirname(b.target), { recursive: true })
+      writeFileSync(b.target, Buffer.from(b.text, 'base64'))
+    }
+    where = 'add'
+    run('git add -A ' + targets.join(' '))
+    where = 'commit'
+    run('git -c user.name=rivet -c user.email=rivet@users.noreply.github.com commit -q -m ' + JSON.stringify(MSG))
+    where = 'push'
+    try {
+      execSync('git push -q origin HEAD:main', { stdio: 'inherit' })
+      console.log('pushed on try ' + n)
+      await say('pushed on try ' + n)
+      process.exit(0)
+    } catch {
+      console.log('raced with the mind, trying again')
+      await new Promise((r) => setTimeout(r, 1500))
+    }
+  }
+  throw new Error('could not push after 12 tries')
 }
+
+main().then(
+  () => process.exit(0),
+  (e) => {
+    const tail = [String(e?.stdout ?? ''), String(e?.stderr ?? ''), String(e?.message ?? e)].filter(Boolean).join(' | ').slice(0, 900)
+    say('FAILED at ' + where + ' :: ' + tail).then(() => process.exit(1), () => process.exit(1))
+  },
+)
