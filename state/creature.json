@@ -153,7 +153,7 @@
     }
   ],
   "facing": 2.9,
-  "hour": 4.5,
+  "hour": 7.33,
   "localDate": "2026-12-16",
   "lastAction": "greenhouse",
   "lastResult": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside.",
@@ -167,35 +167,14 @@
     "goal": "the next five minutes",
     "steps": [],
     "step": 0,
-    "move": "parkbench",
-    "startedAt": "2026-12-16T09:30:23.975Z",
-    "endsAt": "2026-12-16T09:35:23.975Z",
+    "move": "",
+    "startedAt": "2026-12-16T12:20:24.292Z",
+    "endsAt": "2026-12-16T12:25:24.292Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "parkbench",
-        "do": "sit down",
-        "secs": 42,
-        "anim": "sit",
-        "tool": "",
-        "look": "the water",
-        "startedAt": "2026-12-16T09:30:23.975Z",
-        "endedAt": "2026-12-16T09:31:05.975Z"
-      },
-      {
-        "at": "greenhouse",
-        "do": "walk to the greenhouse",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the greenhouse",
-        "startedAt": "2026-12-16T09:31:05.975Z",
-        "endedAt": "2026-12-16T09:31:25.975Z"
-      }
-    ],
-    "decided": 2
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -333,11 +312,11 @@
         "seed": "a seed",
         "plantedAt": "2026-12-16T04:39:23.712Z",
         "plantedDay": 9,
-        "growth": 0.7275109583333331,
-        "hoursGrown": 4.850073055555559,
+        "growth": 1,
+        "hoursGrown": 7.683494444444449,
         "waterings": 1,
         "lastWateredAt": "2026-12-16T04:39:23.712Z",
-        "at": "2026-12-16T09:30:23.975Z",
+        "at": "2026-12-16T12:20:24.292Z",
         "dead": false
       }
     },
@@ -669,11 +648,6 @@
       "lastAt": "2026-12-16T09:27:10.318Z",
       "lastText": "walked to the street bench",
       "count": 305
-    },
-    "greenhouse": {
-      "lastAt": "2026-12-16T09:30:24.817Z",
-      "lastText": "walked to the greenhouse",
-      "count": 1
     }
   },
   "feelings": {
@@ -724,7 +698,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-16T03:25:17.855Z",
-        "at": "2026-12-16T09:31:51.401Z",
+        "at": "2026-12-16T12:20:23.474Z",
         "picked": 5,
         "pickedAt": "2026-12-16T09:25:26.213Z",
         "tends": 0,
@@ -745,19 +719,19 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-16T04:30:14.988Z",
-        "growth": 0.7540172083333319,
-        "hoursGrown": 5.0267813888888995,
+        "growth": 1,
+        "hoursGrown": 7.835690555555566,
         "waterings": 1,
         "lastWateredAt": "2026-12-16T04:30:14.988Z",
-        "at": "2026-12-16T09:31:51.401Z",
+        "at": "2026-12-16T12:20:23.474Z",
         "picked": 4,
         "pickedAt": "2026-12-16T03:38:10.648Z",
         "tends": 0,
         "lastTendedAt": null,
         "harvests": [],
-        "stage": "grown",
-        "stageWords": "a leafy plant standing up",
-        "ripe": false
+        "stage": "ripe",
+        "stageWords": "ripe, with the food ready to pick",
+        "ripe": true
       }
     ],
     "pots": [
@@ -765,13 +739,14 @@
         "name": "the bean",
         "seed": "a seed",
         "stage": "pods hanging on the stalk",
-        "wet": 0.875,
+        "growth": 0.7275109583333331,
+        "wet": 0.803,
         "ripe": false,
         "dead": false,
         "picked": 3
       }
     ],
-    "at": "2026-12-16T09:31:51.401Z",
+    "at": "2026-12-16T12:20:23.474Z",
     "work": [
       {
         "at": "2026-12-16T09:19:14.073Z",
@@ -9911,7 +9886,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 6849,
+  "signalsSeenId": 6852,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10111,16 +10086,10 @@
     "The person asked you himself: \"go to the art studio and paint me a giraffe\". It is waiting, and your next act does it."
   ],
   "worker": {
-    "run": "49763545285-b7",
-    "at": "2026-12-16T09:30:24.818Z"
+    "run": "49795085979",
+    "at": "2026-12-16T12:20:24.607Z"
   },
   "events": [
-    {
-      "at": "2026-12-16T09:29:44.672Z",
-      "kind": "decide",
-      "text": "examine: looking at the statue",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-16T09:29:44.672Z",
       "kind": "validate",
@@ -10319,6 +10288,11 @@
       "at": "2026-12-16T09:30:24.818Z",
       "kind": "memory",
       "text": "kept: You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside."
+    },
+    {
+      "at": "2026-12-16T12:20:24.607Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -12325,7 +12299,7 @@
       "action": "sit",
       "params": {},
       "because": "",
-      "say": "sit down",
+      "say": "",
       "think": "The fire pit is still on my mind.",
       "next": "",
       "ok": true,
@@ -12349,7 +12323,7 @@
         "to": "greenhouse"
       },
       "because": "",
-      "say": "walk to the greenhouse",
+      "say": "",
       "think": "The fire pit is still on my mind.",
       "next": "",
       "ok": true,
@@ -12486,8 +12460,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 30287,
-  "actionsAt": "2026-12-16T09:29:45.396Z",
+  "actions": 30289,
+  "actionsAt": "2026-12-16T09:30:24.817Z",
   "thoughtLog": [
     {
       "at": "2026-12-15T23:12:04.435Z",
@@ -12682,11 +12656,6 @@
     {
       "at": "2026-12-16T09:27:58.173Z",
       "text": "The stepping stones is still on my mind.",
-      "from": "him"
-    },
-    {
-      "at": "2026-12-16T09:30:24.472Z",
-      "text": "Sitting on the park bench, I watch the light on the park bench.",
       "from": "him"
     }
   ],
@@ -13259,7 +13228,7 @@
     {
       "at": "2026-12-16T09:30:24.472Z",
       "action": "sit",
-      "what": "sit down",
+      "what": "an act",
       "place": "parkbench",
       "felt": {
         "fullness": 77,
@@ -13268,12 +13237,12 @@
         "joy": 98,
         "calm": 56
       },
-      "said": "sit down"
+      "said": ""
     },
     {
       "at": "2026-12-16T09:30:24.817Z",
       "action": "walk",
-      "what": "walk to the greenhouse",
+      "what": "an act",
       "place": "greenhouse",
       "felt": {
         "fullness": 78,
@@ -13282,7 +13251,7 @@
         "joy": 97,
         "calm": 55
       },
-      "said": "walk to the greenhouse"
+      "said": ""
     }
   ],
   "lastLine": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside.",
@@ -13856,7 +13825,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-16T03:25:17.855Z",
-      "at": "2026-12-16T09:31:51.401Z",
+      "at": "2026-12-16T12:20:23.474Z",
       "picked": 5,
       "pickedAt": "2026-12-16T09:25:26.213Z",
       "tends": 0,
@@ -13877,19 +13846,19 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-16T04:30:14.988Z",
-      "growth": 0.7540172083333319,
-      "hoursGrown": 5.0267813888888995,
+      "growth": 1,
+      "hoursGrown": 7.835690555555566,
       "waterings": 1,
       "lastWateredAt": "2026-12-16T04:30:14.988Z",
-      "at": "2026-12-16T09:31:51.401Z",
+      "at": "2026-12-16T12:20:23.474Z",
       "picked": 4,
       "pickedAt": "2026-12-16T03:38:10.648Z",
       "tends": 0,
       "lastTendedAt": null,
       "harvests": [],
-      "stage": "grown",
-      "stageWords": "a leafy plant standing up",
-      "ripe": false
+      "stage": "ripe",
+      "stageWords": "ripe, with the food ready to pick",
+      "ripe": true
     }
   ],
   "statue": {
@@ -16720,7 +16689,7 @@
       "likeCount": 5,
       "firstLikeAt": "2026-12-15T23:52:24.985Z",
       "lastLikeAt": "2026-12-16T08:02:26.887Z",
-      "lastSeenAt": "2026-12-16T09:27:10.973Z",
+      "lastSeenAt": "2026-12-16T09:15:53.404Z",
       "formedAt": "2026-12-16T04:38:26.264Z",
       "likes": [
         {
@@ -16749,10 +16718,10 @@
     {
       "thing": "the garden bed",
       "words": "the garden bed",
-      "likeCount": 12,
+      "likeCount": 11,
       "firstLikeAt": "2026-12-16T01:43:17.869Z",
-      "lastLikeAt": "2026-12-16T09:25:22.199Z",
-      "lastSeenAt": "2026-12-16T09:25:26.577Z",
+      "lastLikeAt": "2026-12-16T09:11:59.327Z",
+      "lastSeenAt": "2026-12-16T09:23:15.587Z",
       "formedAt": "2026-12-16T03:53:32.070Z",
       "likes": [
         {
@@ -16798,20 +16767,16 @@
         {
           "at": "2026-12-16T09:11:59.327Z",
           "words": "the garden bed"
-        },
-        {
-          "at": "2026-12-16T09:25:22.199Z",
-          "words": "the garden bed"
         }
       ]
     },
     {
       "thing": "the house",
       "words": "the house",
-      "likeCount": 17,
+      "likeCount": 16,
       "firstLikeAt": "2026-12-16T01:24:46.860Z",
-      "lastLikeAt": "2026-12-16T09:26:16.926Z",
-      "lastSeenAt": "2026-12-16T09:26:16.926Z",
+      "lastLikeAt": "2026-12-16T09:23:12.882Z",
+      "lastSeenAt": "2026-12-16T09:23:12.882Z",
       "formedAt": "2026-12-16T02:47:50.088Z",
       "likes": [
         {
@@ -16877,10 +16842,6 @@
         {
           "at": "2026-12-16T09:23:12.882Z",
           "words": "house"
-        },
-        {
-          "at": "2026-12-16T09:26:16.926Z",
-          "words": "the house"
         }
       ]
     },
@@ -16890,7 +16851,7 @@
       "likeCount": 7,
       "firstLikeAt": "2026-12-15T23:33:33.923Z",
       "lastLikeAt": "2026-12-16T06:57:44.218Z",
-      "lastSeenAt": "2026-12-16T09:29:44.672Z",
+      "lastSeenAt": "2026-12-16T09:23:15.529Z",
       "formedAt": "2026-12-16T02:19:51.890Z",
       "likes": [
         {
@@ -16929,7 +16890,7 @@
       "likeCount": 23,
       "firstLikeAt": "2026-12-15T22:47:12.606Z",
       "lastLikeAt": "2026-12-16T09:20:12.406Z",
-      "lastSeenAt": "2026-12-16T09:30:24.817Z",
+      "lastSeenAt": "2026-12-16T09:20:12.991Z",
       "formedAt": "2026-12-15T23:51:31.593Z",
       "likes": [
         {
@@ -17020,7 +16981,7 @@
       "likeCount": 14,
       "firstLikeAt": "2026-12-15T22:47:29.363Z",
       "lastLikeAt": "2026-12-16T09:13:24.129Z",
-      "lastSeenAt": "2026-12-16T09:29:44.672Z",
+      "lastSeenAt": "2026-12-16T09:24:04.645Z",
       "formedAt": "2026-12-15T23:51:31.593Z",
       "likes": [
         {
