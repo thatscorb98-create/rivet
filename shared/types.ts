@@ -3,6 +3,7 @@ import type { Interest } from './interests'
 import type { Aspiration, Dream, ExistAnswer, Insight } from './inner-life'
 import type { HisAsk } from './asks'
 import type { SandboxWork } from './sandbox'
+import type { KeepsakeState } from './keepsakes'
 
 /**
  * The five feelings, in plain words, each with its own colour.
@@ -326,6 +327,8 @@ export type WorldPowers = {
   tidy?: TidyRecord
   /** the sandbox work: holes, mounds, bucket and wheelbarrow, each with its day */
   sandbox?: SandboxWork
+  /** the small keepsakes he made at the places he visits */
+  keepsakes?: KeepsakeState
 }
 
 /**

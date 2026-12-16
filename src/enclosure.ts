@@ -1004,6 +1004,8 @@ export async function startEnclosure(): Promise<void> {
     yard.setTidy(next.world?.tidy ?? null)
     // the sandbox work: holes, mounds, bucket and wheelbarrow, from his own file
     yard.setSandbox(next.sandbox ?? next.world?.sandbox ?? null)
+    // the small keepsakes he made at the places he visits
+    yard.setKeepsakes(next.world?.keepsakes ?? null)
     yard.setPicture(newest(next, 'painting'))
     yard.setThought(newest(next, 'thought'))
     // his newest note shows on the paper in the journaling place

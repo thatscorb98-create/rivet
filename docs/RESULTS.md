@@ -1,5 +1,66 @@
 # What the loop really did, measured
 
+# More of the map to touch, 2026-12-16 (piece 31, part B)
+
+Part B is the second commit on `main` for this piece. Part A is at `4860012c`.
+
+## 1. What was wrong
+
+- Many real places had only a look, a stand, a sit or a walk: the reeds, the
+  big tree, the tree by the pond, the flat stone path, the loose stones, both
+  notice boards, the jetty and the fire pit had no small thing he could make
+  and keep there.
+- His own marks had no tidy home: anything he made would have nowhere fixed to
+  stand, or would pile up on the grass.
+
+## 2. What changed
+
+- Keepsakes (`shared/keepsakes.ts`, `shared/world.ts`, `shared/types.ts`):
+  a bounded `state.world.keepsakes` record with one fixed spot per place:
+  workbench shelf (3 carvings), loose-stone cairn (5 stones), one mark on the
+  notice board, one mark on the park board, one leaf boat and skipped-stone
+  rings at the jetty, one woven mat at the reeds, one swing or bird feeder on
+  the big tree, fire-pit tending and burning state, ripples under the pond
+  tree, and one leaf pile at the flat stone path. A new piece replaces an old
+  one instead of piling up.
+- New acts (`shared/keepsakes.ts`, `scripts/mind/more.ts`, `manifest.ts`,
+  `loop.ts`, `rhythm.ts`, `day.ts`, `kinds.ts`): `carve` at the workbench,
+  `cairn` at the loose stones, `pinmark` on both notice boards, `floatboat` and
+  `skipstone` at the jetty, `tendfire` at the fire pit, `weave` at the reeds,
+  `hangswing` and `hangfeeder` on the big tree, `touchwater` at the pond tree,
+  and `sweepflags` at the flat stone path. All are offered at their place,
+  run without a model call, count as real work, and change the saved record.
+- Every real place (`scripts/mind/manifest.ts`, `rhythm.ts`): the offered acts
+  at each place now include at least one real act he can choose on his own,
+  not only look, examine, ponder, stand, sky or roost.
+- Chat orders (`scripts/mind/intent.ts`, `shared/lines.ts`, `scripts/mind/act.ts`):
+  plain words ask for each new act at the right place, with no model. Records
+  keep the same rule that a reply may not claim what the state does not show.
+- Page (`src/landmarks.ts`, `src/yard.ts`, `src/enclosure.ts`, `src/camera.ts`):
+  every kept mark is drawn at its fixed spot from the saved record, including
+  the workbench shelf, cairn, board card, park-board pebble, leaf boat and
+  rings, woven mat, tree swing/feeder, fire flames and kindling bundle, pond
+  ripples and path leaf pile. Internal named views added for `board`, `stones`,
+  `reeds`, `tree`, `pondtree` and `path`; controls and modes are unchanged.
+- Checks 269-271: every real place has a real act on offer; every new keepsake
+  act is offered and chosen at its place, changes the record and keeps every
+  slot bounded; plain-word chat orders reach each new act and place.
+
+## 3. Checks
+
+- `npx tsc --noEmit`: 0 errors.
+- `npm test`: **271 of 271** checks passed (new checks 269-271).
+- `npm run build`: exit 0.
+- Local built page opened at 390 x 844 with the keepsake record rendered:
+  `docs/shots/map3-b-{above,workbench,board,stones,reeds,tree,pondtree,path,jetty,lake,firepit,parkbench,yard}-390.png`,
+  plus `map3-b-thoughts-390.png` and `map3-b-thoughts-detail-390.png`.
+
+## 4. Still unverified
+
+- The live GitHub Pages page was not rebuilt for Part B in this window; the
+  local built page was rebuilt and opened at 390 x 844.
+- Not checked on a physical Android phone or Safari.
+
 # The map really organized, 2026-12-16 (piece 31, part A)
 
 Backup branch `backup/pre-map3-2026-12-16` at `40520285` (live `main` before

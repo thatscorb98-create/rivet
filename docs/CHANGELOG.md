@@ -3,6 +3,30 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-16 (more of the map to touch, piece 31 part B)
+
+Part B commit on `main` after Part A `4860012c`.
+
+- Keepsakes (`shared/keepsakes.ts`, `shared/world.ts`, `shared/types.ts`):
+  bounded `state.world.keepsakes` with one fixed spot per place and replace-not-pile
+  slots: workbench shelf (3), cairn (5), one mark per notice board, one leaf boat
+  at the jetty, one woven mat at the reeds, one swing/feeder on the big tree,
+  fire-pit tending, pond-tree ripples and one path leaf pile.
+- Acts (`scripts/mind/more.ts`, `manifest.ts`, `loop.ts`, `rhythm.ts`, `day.ts`,
+  `kinds.ts`): `carve`, `cairn`, `pinmark`, `floatboat`, `skipstone`, `tendfire`,
+  `weave`, `hangswing`, `hangfeeder`, `touchwater`, `sweepflags`; each offered at
+  its place, runs without a model call, counts as real work and changes state.
+- Every real place has at least one real act on offer besides looks/stands.
+- Chat orders (`scripts/mind/intent.ts`, `shared/lines.ts`, `scripts/mind/act.ts`):
+  plain words map to each new act at the right place.
+- Page (`src/landmarks.ts`, `src/yard.ts`, `src/enclosure.ts`, `src/camera.ts`):
+  all kept marks drawn from saved state at fixed spots; internal views added for
+  `board`, `stones`, `reeds`, `tree`, `pondtree`, `path`.
+- Checks 269-271 added. `npx tsc --noEmit` 0, `npm test` **271/271**,
+  `npm run build` 0. Local built page opened at 390 x 844; shots
+  `docs/shots/map3-b-*-390.png`.
+- Unverified: live GitHub Pages rebuild for Part B; physical Android/Safari.
+
 ## 2026-12-16 (map really organized, piece 31 part A)
 
 Backup branch `backup/pre-map3-2026-12-16` at `40520285`. Part A commit on

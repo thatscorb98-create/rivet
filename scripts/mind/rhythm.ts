@@ -2,6 +2,7 @@ import type { CreatureState, DecisionRecord } from '../../shared/types'
 import { buildOf, wishesOf } from '../../shared/mind'
 import { kindOfAct } from './kinds'
 import { LANDMARK_JOB_NAMES } from '../../shared/landmarks'
+import { KEEPSAKE_JOB_NAMES } from '../../shared/keepsakes'
 import { TIDY_JOBS } from '../../shared/tidy'
 
 /**
@@ -56,6 +57,7 @@ export const MAKING = new Set([
   'pushbarrow',
   'smoothsand',
   ...LANDMARK_JOB_NAMES,
+  ...KEEPSAKE_JOB_NAMES,
   ...TIDY_JOBS.map((j) => j.name),
 ])
 
@@ -79,6 +81,11 @@ export const WORK_PLACES = new Set([
   'parkboard',
   'jetty',
   'firepit',
+  'reeds',
+  'tree',
+  'pondtree',
+  'path',
+  'stones',
 ])
 
 /** The work that must happen at a work place. A visit there ends in the work. */
@@ -87,7 +94,7 @@ const WORK_AT: Record<string, string[]> = {
   studio: ['paint', 'examine', 'line', 'tidy'],
   journal: ['write', 'readback', 'page', 'examine', 'tidy'],
   desk: ['write', 'page'],
-  board: ['pin'],
+  board: ['pinmark', 'pin'],
   house: ['pots', 'plant', 'water', 'pick', 'porch', 'tidy', 'examine'],
   // the garden bed and the sand are real work too: a row takes a seed, a can or a
   // pick, and the stone in the sand takes one cut at a time
@@ -96,14 +103,18 @@ const WORK_AT: Record<string, string[]> = {
   streetbench: ['stack', 'sit', 'examine'],
   seat: ['sit', 'lakeside'],
   pond: ['lakeside'],
-  reeds: ['lakeside'],
+  reeds: ['weave', 'lakeside'],
   park: ['look', 'ponder', 'wonder', 'sky'],
   greenhouse: ['sowtray', 'mist', 'pickgreens'],
-  workbench: ['planeboard', 'sawboard', 'tightenvice'],
+  workbench: ['carve', 'planeboard', 'sawboard', 'tightenvice'],
   footbridge: ['crossbridge', 'sweepbridge', 'mendbridge'],
-  parkboard: ['readnotice', 'postnotice', 'sortnotice'],
-  jetty: ['bailjetty', 'coilrope', 'mendplank'],
-  firepit: ['gatherkindling', 'sweepash', 'layfire'],
+  parkboard: ['pinmark', 'readnotice', 'postnotice', 'sortnotice'],
+  jetty: ['floatboat', 'skipstone', 'bailjetty', 'coilrope', 'mendplank'],
+  firepit: ['tendfire', 'gatherkindling', 'sweepash', 'layfire'],
+  stones: ['cairn'],
+  tree: ['hangswing', 'hangfeeder'],
+  pondtree: ['touchwater'],
+  path: ['sweepflags'],
 }
 
 const paramOf = (d: DecisionRecord): string =>

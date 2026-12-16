@@ -56,6 +56,17 @@ export const KIND_OF: Record<string, string> = {
   obey: 'obey',
   readboard: 'read',
   readback: 'read',
+  carve: 'make',
+  cairn: 'make',
+  pinmark: 'make',
+  floatboat: 'make',
+  skipstone: 'make',
+  tendfire: 'make',
+  weave: 'make',
+  hangswing: 'make',
+  hangfeeder: 'make',
+  touchwater: 'make',
+  sweepflags: 'make',
 }
 
 /** The kind of an act, or the action itself when it is not in the table. */

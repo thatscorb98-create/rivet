@@ -36,6 +36,12 @@ export type ViewName =
   | 'bench'
   | 'porch'
   | 'parkbench'
+  | 'board'
+  | 'stones'
+  | 'reeds'
+  | 'tree'
+  | 'pondtree'
+  | 'path'
 
 export type Rig = {
   camera: THREE.PerspectiveCamera
@@ -114,6 +120,12 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
       bench: { at: v(-2.0, 6.2), yaw: 1.2, pitch: 0.38, dist: 8.5 },
       porch: { at: v(18.6, -8.6), yaw: -1.45, pitch: 0.46, dist: 11 },
       parkbench: { at: v(-9.4, 2.4), yaw: 1.8, pitch: 0.5, dist: 10 },
+      board: { at: v(4.6, -1.2), yaw: 0.25, pitch: 0.46, dist: 8.5 },
+      stones: { at: v(6.5, -1.3), yaw: 0.2, pitch: 0.44, dist: 8.5 },
+      reeds: { at: v(3.4, 5.3), yaw: 0.25, pitch: 0.46, dist: 8.5 },
+      tree: { at: v(-9.6, -6.4), yaw: -0.45, pitch: 0.44, dist: 11 },
+      pondtree: { at: v(6.8, 5.2), yaw: 0.5, pitch: 0.45, dist: 10 },
+      path: { at: v(1.4, 1.1), yaw: 0.3, pitch: 0.44, dist: 8.5 },
     }
   })()
   let heldView: ViewName | null = null

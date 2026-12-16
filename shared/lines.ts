@@ -16,7 +16,7 @@ export type LineKind = 'command' | 'question' | 'talk' | 'mixed'
 
 /** The words that ask for a thing to be done. */
 const ORDER =
-  /\b(go|goto|walk|sit|stand|paint|draw|water|plant|seed|sow|check|look|watch|see|lap|stop|halt|rest|think|pin|pick|carry|dig|rake|clear|build|mend|fix|bring|give|put|move|open|close|find|tidy|clean|make|add|buy)\b/i
+  /\b(go|goto|walk|sit|stand|paint|draw|water|plant|seed|sow|check|look|watch|see|lap|stop|halt|rest|think|pin|pick|carry|dig|rake|clear|build|mend|fix|bring|give|put|move|open|close|find|tidy|clean|make|add|buy|whittle|carve|cairn|float|skip|tend|cut|weave|hang|touch|sweep)\b/i
 
 /** The start of a line that asks about his state. */
 const ASK = /^(what|why|how|where|when|who|which|whose|do you|does|are you|is there|was there|did you|have you|will you)\b/i

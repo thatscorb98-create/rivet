@@ -19,6 +19,7 @@ import { pullRecordOf, pullWithInterest } from './pull'
 import { redact } from '../../shared/redact'
 import { offersOf, placeJobNames, shortTitle, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
 import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
+import { KEEPSAKE_JOBS_AT, KEEPSAKE_JOB_NAMES } from '../../shared/keepsakes'
 import { TIDY_ACTION_SET, TIDY_JOBS } from '../../shared/tidy'
 import { fixIntent, localIntent, parseIntent } from './intent'
 import { moodOf } from '../../shared/mood'
@@ -224,6 +225,8 @@ const PLAIN_MOVES = new Set<ActionName>([
   'stack',
   // the six new landmarks: all worded by the yard itself, so they cost no call
   ...LANDMARK_JOB_NAMES,
+  // the small keepsake acts: worded by the yard itself, so they cost no call
+  ...KEEPSAKE_JOB_NAMES,
   // the yard tidy acts: real work worded by the yard itself, no model call
   ...TIDY_JOBS.map((j) => j.name),
   // real sandbox work: every act is worded by the yard itself, so no model call
@@ -758,7 +761,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // walk, a painting (the subject is a real thing and the title is its name), a
     // watering of the real pot, and a check of it. Every other worded act waits
     // for his own words, so the yard never puts a word in his mouth.
-    const YARD_WHOLE = new Set(['paint', 'write', 'water', 'pick', 'plant', 'sculpt', 'weed', 'rake', 'stack', 'porch', 'lakeside', 'line', ...LANDMARK_JOB_NAMES, ...TIDY_JOBS.map((j) => j.name)])
+    const YARD_WHOLE = new Set(['paint', 'write', 'water', 'pick', 'plant', 'sculpt', 'weed', 'rake', 'stack', 'porch', 'lakeside', 'line', ...LANDMARK_JOB_NAMES, ...KEEPSAKE_JOB_NAMES, ...TIDY_JOBS.map((j) => j.name)])
     // An offer the yard can do whole is one whose words the yard itself can
     // fill. A plant or a water of the seed pot carries a pot name the yard has
     // no seed or row for, so it stays out of the pool: picked there, it ran
@@ -981,9 +984,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
                 ? 'lake'
                 : key === 'park'
                   ? 'park'
-                  : LANDMARK_JOB_NAMES.has(
-                        LANDMARK_JOBS_AT[key]?.[0]?.name ?? '',
-                      )
+                  : LANDMARK_JOB_NAMES.has(LANDMARK_JOBS_AT[key]?.[0]?.name ?? '') || KEEPSAKE_JOB_NAMES.has(KEEPSAKE_JOBS_AT[key]?.[0]?.name ?? '')
                     ? key
                     : ''
     const stalePull = (key: string): number => {
@@ -1042,15 +1043,20 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       house: ['porch'],
       seat: ['lakeside'],
       pond: ['lakeside'],
-      reeds: ['lakeside'],
+      reeds: ['weave', 'lakeside'],
       park: ['look', 'ponder', 'wonder', 'sky'],
       greenhouse: ['sowtray', 'mist', 'pickgreens'],
-      workbench: ['planeboard', 'sawboard', 'tightenvice'],
+      workbench: ['carve', 'planeboard', 'sawboard', 'tightenvice'],
       footbridge: ['crossbridge', 'sweepbridge', 'mendbridge'],
-      parkboard: ['readnotice', 'postnotice', 'sortnotice'],
-      jetty: ['bailjetty', 'coilrope', 'mendplank'],
-      firepit: ['gatherkindling', 'sweepash', 'layfire'],
+      parkboard: ['pinmark', 'readnotice', 'postnotice', 'sortnotice'],
+      jetty: ['floatboat', 'skipstone', 'bailjetty', 'coilrope', 'mendplank'],
+      firepit: ['tendfire', 'gatherkindling', 'sweepash', 'layfire'],
       sandbox: ['digsand', 'pilesand', 'bucket', 'pushbarrow', 'smoothsand'],
+      stones: ['cairn'],
+      board: ['pinmark', 'pin', 'readboard'],
+      tree: ['hangswing', 'hangfeeder'],
+      pondtree: ['touchwater'],
+      path: ['sweepflags'],
     }
     const firstHere = WORK_FIRST[String(state.place ?? '')] ?? []
     const firstRank = (o: Offer): number => {

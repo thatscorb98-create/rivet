@@ -19,7 +19,8 @@ import {
   WOOD2,
 } from './make'
 import { makeProps } from './props'
-import { makeLandmarks } from './landmarks'
+import { makeKeepsakes, makeLandmarks } from './landmarks'
+import type { KeepsakeState } from '../shared/keepsakes'
 import { makeDetails } from './details'
 import { makeBench, makeJournal, makePlot, makeStreet, makeStudio } from './street'
 import { STATUE_STAGES, statueParts } from '../shared/statue'
@@ -64,6 +65,8 @@ export type Yard = {
   setTidy: (tidy?: TidyRecord | null) => void
   /** the sandbox work: holes, mounds, bucket and wheelbarrow, from state.sandbox */
   setSandbox: (work?: SandboxWork | null) => void
+  /** the small keepsakes he made at the places he visits */
+  setKeepsakes: (k?: KeepsakeState | null) => void
   /** open the house shell when he is inside it, so he is seen in his room */
   setInside: (place: string | null) => void
   animate: (t: number, dt: number) => void
@@ -757,6 +760,9 @@ export function buildYard(): Yard {
   // the six new landmarks: greenhouse, workbench corner, footbridge, park
   // notice board, small jetty and fire pit
   group.add(makeLandmarks())
+  // the small keepsakes he makes at the places he visits
+  const keepsakes = makeKeepsakes()
+  group.add(keepsakes.group)
   // benches, lamps, pots, crates, a fence post, stepping stones, reeds, a lamp
   // post, a sign and a laundry line
   group.add(makeDetails())
@@ -1024,6 +1030,7 @@ export function buildYard(): Yard {
     props,
     setTidy,
     setSandbox,
+    setKeepsakes: keepsakes.setKeepsakes,
     setInside: (place: string | null) => house.fadeWalls(place === 'house' ? 0.14 : 1),
     setPicture: (m?: Made) => {
       props.easel.setPicture?.(m)

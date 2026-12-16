@@ -69,6 +69,7 @@ import {
   type WishLive,
 } from '../../shared/mind'
 import { ACTIVITY_OF, MORE, runMore } from './more'
+import { KEEPSAKE_JOB_NAMES } from '../../shared/keepsakes'
 import { applyEffect } from '../../shared/feelings'
 import { BED_THIRST_HOURS, bedLine, bedRipe, bedStageKey, bedStageOf, bedsOf, dryBedHours, growBed, pickBed, plantBed, syncWorld, tendBed, waterBed, wetOf } from '../../shared/world'
 import { ensureTidy, startTidyJob, tidyClean, tidyLeftLine } from '../../shared/tidy'
@@ -972,6 +973,14 @@ export function perform(args: ActArgs): ActionResult {
           const r = run('pin', { words: plainBoardLine(line) ? line : '' })
           real = r.success || real
           done.push(r.message)
+        } else if (KEEPSAKE_JOB_NAMES.has(step.act)) {
+          const to = (step.place ?? state.place) as SpotKey
+          go(to)
+          const r = run(step.act, {})
+          real = r.success || real
+          if (r.success) lastActivity = state.activity
+          stepResults.push({ act: step.act, ok: r.success, message: r.message })
+          done.push(r.message)
         }
       }
 
@@ -1018,7 +1027,9 @@ export function perform(args: ActArgs): ActionResult {
                     ? 'pin a line'
                     : a === 'lap'
                       ? 'walk a lap'
-                      : a
+                      : KEEPSAKE_JOB_NAMES.has(a)
+                        ? a
+                        : a
         if (real && satAt) {
           chatLine = walkedStep
             ? `I walked to ${satAt} and sat down${thinkStep ? ' to think' : ''}.`

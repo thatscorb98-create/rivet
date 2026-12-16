@@ -33,8 +33,19 @@ export type IntentAct =
   | 'pots'
   | 'lap'
   | 'stop'
+  | 'carve'
+  | 'cairn'
+  | 'pinmark'
+  | 'floatboat'
+  | 'skipstone'
+  | 'tendfire'
+  | 'weave'
+  | 'hangswing'
+  | 'hangfeeder'
+  | 'touchwater'
+  | 'sweepflags'
 
-const ACTS: IntentAct[] = ['walk', 'sit', 'paint', 'look', 'think', 'answer', 'pin', 'plant', 'water', 'pick', 'write', 'pots', 'lap', 'stop']
+const ACTS: IntentAct[] = ['walk', 'sit', 'paint', 'look', 'think', 'answer', 'pin', 'plant', 'water', 'pick', 'write', 'pots', 'lap', 'stop', 'carve', 'cairn', 'pinmark', 'floatboat', 'skipstone', 'tendfire', 'weave', 'hangswing', 'hangfeeder', 'touchwater', 'sweepflags']
 
 /**
  * What kind of line the person wrote.
@@ -162,6 +173,17 @@ export function parseIntent(raw: string): Intent | null {
     pots: 'checking the pots, one after another',
     lap: 'walking one lap of the yard',
     stop: 'stopping what he was doing',
+    carve: 'whittling a small piece at the workbench',
+    cairn: 'building the cairn at the loose stones',
+    pinmark: 'pinning a card on the notice board',
+    floatboat: 'floating a leaf boat from the jetty',
+    skipstone: 'skipping a stone from the jetty',
+    tendfire: 'tending the fire pit',
+    weave: 'weaving a small mat from the reeds',
+    hangswing: 'hanging a swing on the big tree',
+    hangfeeder: 'hanging a bird feeder on the big tree',
+    touchwater: 'touching the water under the tree',
+    sweepflags: 'sweeping the flat stone path',
   }
 
   return {
@@ -198,6 +220,7 @@ export function readLine(
   const builtPot = ((state as unknown as { wishes?: { status?: string; build?: string }[] } | undefined)?.wishes ?? []).some(
     (w) => w.status === 'built' && w.build === 'pot',
   )
+  if (/\b(touch|dip).*(water|pond)\b/.test(t)) return { act: 'touchwater', place: 'pondtree', what: '' }
   if (/\bwater\b|\bwatering\b|\bwet\b|\bdrink\b/.test(t)) {
     const where = placeInText(text, state)
     return { act: 'water', place: where === 'garden' ? 'garden' : where === 'greenhouse' || builtPot ? 'greenhouse' : 'garden', what: '' }
@@ -212,6 +235,19 @@ export function readLine(
   }
   if (/\bwrite\b|\bnote\b/.test(t)) return { act: 'write', place: 'journal', what: '' }
   if (/\bpot\b|\bpots\b|\bgrow\b/.test(t)) return { act: 'pots', place: 'greenhouse', what: '' }
+  if (/\bwhittle\b|\bcarve\b|\bcarving\b/.test(t)) return { act: 'carve', place: 'workbench', what: '' }
+  if (/\bcairn\b/.test(t)) return { act: 'cairn', place: 'stones', what: '' }
+  if (/\b(pin|paint).*(card|pebble)\b|\b(card|pebble)\b.*\b(board|notice)\b/.test(t)) {
+    const park = /\bpark\b/.test(t)
+    return { act: 'pinmark', place: park ? 'parkboard' : 'board', what: '' }
+  }
+  if (/\b(leaf boat|float.*boat|boat)\b/.test(t)) return { act: 'floatboat', place: 'jetty', what: '' }
+  if (/\bskip.*stone\b/.test(t)) return { act: 'skipstone', place: 'jetty', what: '' }
+  if (/\b(tend|stoke|feed).*(fire|fire pit)\b|\bfire pit\b.*\b(tend|stoke)\b/.test(t)) return { act: 'tendfire', place: 'firepit', what: '' }
+  if (/\bweave\b|\bwoven\b|\bmat\b/.test(t)) return { act: 'weave', place: 'reeds', what: '' }
+  if (/\b(bird feeder|feeder)\b/.test(t)) return { act: 'hangfeeder', place: 'tree', what: '' }
+  if (/\bswing\b/.test(t)) return { act: 'hangswing', place: 'tree', what: '' }
+  if (/\bsweep.*(path|flags|stones)\b/.test(t)) return { act: 'sweepflags', place: 'path', what: '' }
   if (/\bpaint\b|\bdraw\b|\bpicture\b|\bcanvas\b/.test(t)) {
     const subject = SUBJECT_KEYS.find((k) => t.includes(` ${k} `) || t.includes(` ${k}s `))
     return { act: 'paint', place: 'easel', subject, what: subject ? (t.includes(` ${subject} `) ? `a ${subject}` : '') : '' }
@@ -238,7 +274,7 @@ export function readLine(
  * A question still stays a question: only a command is re-read.
  */
 const asksQuestion = (text: string): boolean => /\?|\b(what|why|how|when|where|who)\b/i.test(text)
-const givesOrder = (text: string): boolean => /\b(go|goto|g\s+to|walk|sit|paint|draw|water|plant|check|please)\b/i.test(text)
+const givesOrder = (text: string): boolean => /\b(go|goto|g\s+to|walk|sit|paint|draw|water|plant|check|please|whittle|carve|pin|float|skip|tend|weave|hang|touch|sweep)\b/i.test(text)
 
 /** A command that also asks something is mixed, so the question is not dropped. */
 function asMixed(text: string, intent: Intent): Intent {
@@ -387,6 +423,17 @@ export function localIntent(text: string, state?: CreatureState): Intent | null 
     look: real?.place ? `looking at ${placeLabelOf(state, real.place)}` : 'looking at something closely',
     walk: real?.place ? `walking to ${placeLabelOf(state, real.place)}` : 'walking out into the yard',
     lap: 'walking one lap of the yard',
+    carve: 'whittling a small piece at the workbench',
+    cairn: 'building the cairn at the loose stones',
+    pinmark: 'pinning a card on the notice board',
+    floatboat: 'floating a leaf boat from the jetty',
+    skipstone: 'skipping a stone from the jetty',
+    tendfire: 'tending the fire pit',
+    weave: 'weaving a small mat from the reeds',
+    hangswing: 'hanging a swing on the big tree',
+    hangfeeder: 'hanging a bird feeder on the big tree',
+    touchwater: 'touching the water under the tree',
+    sweepflags: 'sweeping the flat stone path',
   }
   // the mixed line is one greeting and ONE command: it never becomes two acts
   const mixed = kind === 'mixed'

@@ -2,6 +2,7 @@ import type { CreatureState } from './types'
 import { buildOf, builtOf, potLine, POT_GROWTH_PER_HOUR, POT_THIRST_HOURS, POT_WATER_HOURS } from './mind'
 import { statueOf, statueParts, statueWords, STATUE_STAGES } from './statue'
 import type { LandmarkState } from './landmarks'
+import type { KeepsakeState } from './keepsakes'
 import { initialTidy, type TidyRecord } from './tidy'
 import { sandboxCopy, sandboxOf, type SandboxWork } from './sandbox'
 import { SPOTS } from './zoo'
@@ -119,6 +120,8 @@ export type WorldRecord = {
   lines?: number
   /** the six new landmarks: each job changes its own counters and flags here */
   landmarks?: LandmarkState
+  /** the small things he makes and keeps at the places he visits */
+  keepsakes?: KeepsakeState
   /** the real clutter in the yard and the tidy job that clears it */
   tidy?: TidyRecord
   /** the sandbox work, mirrored from state.sandbox with holes, mounds and tools */
@@ -366,6 +369,7 @@ export function syncWorld(state: CreatureState, now: Date, last = ''): WorldReco
     wood: (old as unknown as WorldRecord | undefined)?.wood ?? 0,
     lines: (old as unknown as WorldRecord | undefined)?.lines ?? 0,
     landmarks: (old as unknown as WorldRecord | undefined)?.landmarks ?? {},
+    keepsakes: (old as unknown as WorldRecord | undefined)?.keepsakes ?? {},
     tidy: (old as unknown as WorldRecord | undefined)?.tidy ?? initialTidy(),
     sandbox: sandboxCopy(sandboxOf(state)),
     places: SPOTS.map((s) => ({ key: s.key, label: s.label })),

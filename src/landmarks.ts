@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { spotOf } from '../shared/zoo'
+import type { KeepsakeState } from '../shared/keepsakes'
 import {
   ball,
   box,
@@ -477,19 +478,7 @@ function makeFirepit(): THREE.Group {
     log.position.set(0, 0.18 + (i % 2) * 0.08, 0)
     g.add(shadowy(log))
   }
-  // small crayon flames: orange, yellow, red
-  const flame = (x: number, z: number, h: number, c: number) => {
-    const f = new THREE.Mesh(
-      new THREE.ConeGeometry(0.15, h, 7),
-      new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.45, roughness: 0.85 }),
-    )
-    f.position.set(x, 0.3 + h / 2, z)
-    g.add(f)
-    return f
-  }
-  flame(0, 0, 0.52, 0xf08a3e)
-  flame(-0.17, 0.07, 0.36, 0xe8b447)
-  flame(0.15, -0.06, 0.34, 0xe0613d)
+  // the flames are drawn by makeKeepsakes from the real burning state
   // two small log seats squared up north and south of the pit
   for (const s of [-1, 1]) {
     const seatLog = cyl(0.16, 0.18, 1.15, DARKWOOD(), 8)
@@ -510,4 +499,214 @@ export function makeLandmarks(): THREE.Group {
   g.add(makeJetty())
   g.add(makeFirepit())
   return g
+}
+
+/**
+ * The small keepsakes Rivet makes at the places he visits.
+ *
+ * Every piece sits in one fixed spot and replaces the old one instead of
+ * piling up. The group is rebuilt from the saved keepsake record, so the page
+ * shows exactly what the state holds.
+ */
+export function makeKeepsakes(): { group: THREE.Group; setKeepsakes: (k?: KeepsakeState | null) => void } {
+  const group = new THREE.Group()
+  const flameMat = (c: number) =>
+    new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.55, roughness: 0.85 })
+  const addFlame = (parent: THREE.Group, x: number, y: number, z: number, h: number, c: number) => {
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.15, h, 7), flameMat(c))
+    f.position.set(x, y + h / 2, z)
+    parent.add(f)
+  }
+  const setKeepsakes = (k?: KeepsakeState | null) => {
+    for (const child of [...group.children]) group.remove(child)
+    const state = k ?? {}
+
+    // workbench shelf: at most three carvings, newest last
+    const shelf = state.workbench?.shelf ?? []
+    if (shelf.length) {
+      const g = new THREE.Group()
+      g.position.set(9.8, 0, -2.4)
+      shelf.slice(-3).forEach((_piece, i) => {
+        const body = box(0.16, 0.2, 0.14, std(i % 2 ? 0xc9a46a : 0xa9643f, 0.95))
+        body.position.set(-0.3 + i * 0.3, 2.2, -0.58)
+        g.add(shadowy(body))
+        const head = ball(0.07, std(0xe7dfcc, 1), 6)
+        head.position.set(-0.3 + i * 0.3, 2.34, -0.58)
+        g.add(shadowy(head))
+      })
+      group.add(g)
+    }
+
+    // cairn at the loose stones: one fixed spot, at most five stones
+    const pieces = state.stones?.pieces ?? []
+    if (pieces.length) {
+      const g = new THREE.Group()
+      g.position.set(6.5, 0, -0.75)
+      pieces.slice(-5).forEach((_, i) => {
+        const stone = ball(0.2 - i * 0.018, STONE(), 7)
+        stone.scale.y = 0.62
+        stone.position.y = 0.12 + i * 0.15
+        g.add(shadowy(stone))
+      })
+      group.add(g)
+    }
+
+    // one pinned card or painted pebble on each notice board
+    const boardMark = state.board?.mark
+    if (boardMark) {
+      const g = new THREE.Group()
+      g.position.set(4.6, 1.48, -2.02)
+      if (boardMark.kind === 'pebble') {
+        const pebble = ball(0.11, std(0x7f9fc4, 0.9), 7)
+        pebble.scale.set(1.2, 0.8, 0.5)
+        g.add(shadowy(pebble))
+      } else {
+        const card = box(0.4, 0.48, 0.03, std(0xd9b25e, 1))
+        g.add(shadowy(card))
+        const stripe = box(0.3, 0.07, 0.02, std(0x4f7f8a, 0.95))
+        stripe.position.set(0, 0.12, 0.025)
+        g.add(stripe)
+        const pin = ball(0.045, std(0xb3533d, 0.8), 6)
+        pin.position.set(0, 0.2, 0.035)
+        g.add(pin)
+      }
+      group.add(g)
+    }
+    const parkMark = state.parkboard?.mark
+    if (parkMark) {
+      const g = new THREE.Group()
+      g.position.set(-12.27, 1.42, 2.8)
+      g.rotation.y = Math.PI / 2
+      if (parkMark.kind === 'pebble') {
+        const pebble = ball(0.12, std(0xd9b25e, 0.9), 7)
+        pebble.scale.set(1.2, 0.8, 0.5)
+        g.add(shadowy(pebble))
+      } else {
+        const card = box(0.3, 0.38, 0.03, std(0xf2ecdc, 1))
+        g.add(shadowy(card))
+        const pin = ball(0.035, std(0xb3533d, 0.8), 6)
+        pin.position.set(0, 0.14, 0.03)
+        g.add(pin)
+      }
+      group.add(g)
+    }
+
+    // leaf boat and skipped-stone rings at the jetty
+    const boat = state.jetty?.boat
+    if (boat) {
+      const g = new THREE.Group()
+      g.position.set(4.35, 0.09, 7.85)
+      const hull = box(0.5, 0.08, 0.3, std(0x6f9c3f, 0.9))
+      g.add(shadowy(hull))
+      const sail = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.38, 4), std(0xf2ecdc, 1))
+      sail.position.y = 0.25
+      g.add(shadowy(sail))
+      const mast = cyl(0.02, 0.02, 0.42, WOOD2(), 5)
+      mast.position.y = 0.26
+      g.add(shadowy(mast))
+      group.add(g)
+    }
+    if ((state.jetty?.skips ?? 0) > 0) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.025, 5, 16), std(0xe7f3fa, 0.9))
+      ring.rotation.x = Math.PI / 2
+      ring.position.set(4.35, 0.075, 7.35)
+      group.add(ring)
+    }
+
+    // one woven mat at the reeds
+    if (state.reeds?.woven) {
+      const mat = box(0.55, 0.05, 0.38, std(0xc9a46a, 0.95))
+      mat.position.set(3.4, 0.06, 4.95)
+      group.add(shadowy(mat))
+      for (const dx of [-0.16, 0, 0.16]) {
+        const weave = box(0.04, 0.02, 0.34, std(0x8a623f, 0.95))
+        weave.position.set(3.4 + dx, 0.09, 4.95)
+        group.add(shadowy(weave))
+      }
+    }
+
+    // one swing or bird feeder on the big tree
+    const hang = state.tree?.hang
+    if (hang) {
+      const g = new THREE.Group()
+      g.position.set(-10.1, 0, -5.65)
+      if (hang.kind === 'swing') {
+        for (const dx of [-0.26, 0.26]) {
+          const rope = cyl(0.026, 0.026, 1.55, std(0xcdbf9a, 0.95), 5)
+          rope.position.set(dx, 1.4, 0)
+          g.add(shadowy(rope))
+        }
+        const seat = box(0.72, 0.09, 0.3, std(0xc9a46a, 0.95))
+        seat.position.set(0, 0.62, 0)
+        g.add(shadowy(seat))
+        const bar = box(0.56, 0.06, 0.06, WOOD2())
+        bar.position.set(0, 1.9, 0)
+        g.add(shadowy(bar))
+      } else {
+        const rope = cyl(0.018, 0.018, 0.5, std(0xcdbf9a, 0.95), 5)
+        rope.position.set(0, 1.85, 0)
+        g.add(shadowy(rope))
+        const tray = box(0.42, 0.08, 0.42, WOOD2())
+        tray.position.set(0, 1.56, 0)
+        g.add(shadowy(tray))
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.2, 4), std(0x6b5138, 0.92))
+        roof.position.set(0, 1.82, 0)
+        roof.rotation.y = Math.PI / 4
+        g.add(shadowy(roof))
+      }
+      group.add(g)
+    }
+
+    // fire pit: flames when burning, and one neat kindling bundle when tended
+    const burning = state.firepit?.burning ?? true
+    if (burning) {
+      const g = new THREE.Group()
+      g.position.set(10.6, 0, 5.2)
+      addFlame(g, 0, 0.3, 0, 0.52, 0xf08a3e)
+      addFlame(g, -0.17, 0.3, 0.07, 0.36, 0xe8b447)
+      addFlame(g, 0.15, 0.3, -0.06, 0.34, 0xe0613d)
+      group.add(g)
+    }
+    if ((state.firepit?.tended ?? 0) > 0) {
+      const g = new THREE.Group()
+      g.position.set(9.7, 0, 4.8)
+      for (let i = 0; i < 3; i++) {
+        const log = cyl(0.06, 0.075, 0.72, i % 2 ? DARKWOOD() : std(0x8a623f, 0.92), 6)
+        log.rotation.z = Math.PI / 2
+        log.position.set(0, 0.09 + i * 0.11, 0)
+        g.add(shadowy(log))
+      }
+      group.add(g)
+    }
+
+    // rings touched into the water under the tree by the pond
+    if ((state.pondtree?.ripples ?? 0) > 0) {
+      const g = new THREE.Group()
+      g.position.set(5.2, 0.07, 6.2)
+      for (let i = 0; i < Math.min(3, state.pondtree?.ripples ?? 0); i++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2 + i * 0.16, 0.02, 5, 18), std(0xe7f3fa, 0.9))
+        ring.rotation.x = Math.PI / 2
+        ring.position.y = 0.01
+        g.add(ring)
+      }
+      group.add(g)
+    }
+
+    // one neat leaf pile at the edge of the flat stone path
+    if ((state.path?.swept ?? 0) > 0) {
+      const g = new THREE.Group()
+      g.position.set(1.4, 0, 1.55)
+      const pile = ball(0.26, std(0xa66b32, 1), 7)
+      pile.scale.y = 0.45
+      pile.position.y = 0.12
+      g.add(shadowy(pile))
+      const leaf = box(0.16, 0.02, 0.1, std(0xc98a3f, 1))
+      leaf.position.set(0.08, 0.24, 0.04)
+      leaf.rotation.y = 0.4
+      g.add(shadowy(leaf))
+      group.add(g)
+    }
+  }
+  setKeepsakes(undefined)
+  return { group, setKeepsakes }
 }

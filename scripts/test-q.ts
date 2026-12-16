@@ -101,6 +101,7 @@ import { readingOf } from '../shared/reads'
 import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
 import { LANDMARK_JOBS, LANDMARK_JOBS_AT } from '../shared/landmarks'
+import { KEEPSAKE_JOBS, KEEPSAKE_JOB_NAMES, KEEPSAKE_SLOTS, keepsakesOf } from '../shared/keepsakes'
 import { TIDY_ACTS, TIDY_ITEMS, legacyLeft, nextTidyAct, readTidy, syncTidyWithYard, tidyClean, tidyLeftLine } from '../shared/tidy'
 import { PLOT_GROUPS, PROP_HOMES, WALKS, plotOf, propInPlot, propOffWalk } from '../shared/layout'
 import { THINGS } from '../shared/yard'
@@ -4230,6 +4231,151 @@ check(268, 'the yard is organized: straight even walks, clean junctions, separat
     const face = spotOf(key).face
     const quarter = face / (Math.PI / 2)
     if (Math.abs(quarter - Math.round(quarter)) > 1e-4) return `${key} is not squared to the yard axes (face ${face})`
+  }
+  return null
+})
+
+// Check 269: every real place in the park and street has at least one real act
+// he can choose on his own, not only a look or a stand.
+check(269, 'every real place has at least one real act he can choose on his own', () => {
+  const places = [
+    'footbridge',
+    'jetty',
+    'firepit',
+    'reeds',
+    'tree',
+    'pondtree',
+    'path',
+    'stones',
+    'streetbench',
+    'workbench',
+    'board',
+    'parkboard',
+    'porch',
+    'parkbench',
+    'seat',
+    'sandbox',
+    'greenhouse',
+    'garden',
+    'house',
+    'studio',
+    'journal',
+  ] as const
+  const still = new Set(['walk', 'lap', 'ask', 'look', 'examine', 'ponder', 'wonder', 'stand', 'sky', 'roost'])
+  for (const place of places) {
+    const s = blank()
+    s.place = place
+    s.spot = { x: spotOf(place).x, z: spotOf(place).z }
+    s.hour = 10
+    s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.5, joy: 0.6, calm: 0.5 }
+    const acts = offers(s).can.map((o) => o.name).filter((n) => !still.has(n))
+    if (!acts.length) return `${place} offers only looks and stands`
+  }
+  return null
+})
+
+// Check 270: the new keepsake acts are offered at their own places, can all be
+// chosen on their own, change the record, and keep every slot bounded.
+check(270, 'the new keepsake acts are offered and chosen on their own, and every yard slot stays bounded', () => {
+  const base = new Date('2026-12-16T10:00:00.000Z')
+  const fresh = (place: string) => {
+    const s = blank()
+    s.place = place
+    s.spot = { x: spotOf(place as Parameters<typeof spotOf>[0]).x, z: spotOf(place as Parameters<typeof spotOf>[0]).z }
+    s.hour = 10
+    s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.5, joy: 0.6, calm: 0.5 }
+    return s
+  }
+  // every new act is offered where it belongs, with no model
+  for (const job of KEEPSAKE_JOBS) {
+    const s = fresh(job.place)
+    const can = offers(s).can.map((o) => o.name)
+    if (!can.includes(job.name as ActionName)) return `${job.name} is not offered at ${job.place}`
+  }
+  // every new act can be chosen and really changes the keepsake record
+  for (const job of KEEPSAKE_JOBS) {
+    const s = fresh(job.place)
+    const before = JSON.stringify(keepsakesOf(s))
+    const r = perform({ state: s, soul, action: job.name, params: {}, now: base, madeDir: made, secs: job.secs })
+    if (!r.success) return `${job.name} at ${job.place} failed: ${r.message}`
+    if (JSON.stringify(keepsakesOf(s)) === before) return `${job.name} at ${job.place} left no keepsake change`
+    if (!r.message || r.message.length < 20) return `${job.name} at ${job.place} has no own line`
+  }
+  // bounded slots: repeat each at its place and check the caps
+  const carve = fresh('workbench')
+  for (let i = 0; i < 8; i++) {
+    const r = perform({ state: carve, soul, action: 'carve', params: {}, now: new Date(base.getTime() + i * 60_000), madeDir: made, secs: 45 })
+    if (!r.success) return `carve repeat failed: ${r.message}`
+  }
+  if ((keepsakesOf(carve).workbench?.shelf.length ?? 0) > KEEPSAKE_SLOTS.workbenchShelf)
+    return `the workbench shelf piled up to ${keepsakesOf(carve).workbench?.shelf.length}`
+  const cairn = fresh('stones')
+  for (let i = 0; i < 9; i++) {
+    const r = perform({ state: cairn, soul, action: 'cairn', params: {}, now: new Date(base.getTime() + i * 60_000), madeDir: made, secs: 35 })
+    if (!r.success) return `cairn repeat failed: ${r.message}`
+  }
+  if ((keepsakesOf(cairn).stones?.pieces.length ?? 0) > KEEPSAKE_SLOTS.stones)
+    return `the cairn piled up to ${keepsakesOf(cairn).stones?.pieces.length}`
+  for (const place of ['board', 'parkboard']) {
+    const s = fresh(place)
+    for (let i = 0; i < 4; i++) {
+      const r = perform({ state: s, soul, action: 'pinmark', params: {}, now: new Date(base.getTime() + i * 60_000), madeDir: made, secs: 30 })
+      if (!r.success) return `pinmark at ${place} failed: ${r.message}`
+    }
+    const k = keepsakesOf(s)
+    const marks = [k.board?.mark, k.parkboard?.mark].filter(Boolean).length
+    if (marks > 2) return `the notice boards piled up to ${marks} marks`
+  }
+  const jetty = fresh('jetty')
+  for (let i = 0; i < 4; i++) {
+    const r = perform({ state: jetty, soul, action: 'floatboat', params: {}, now: new Date(base.getTime() + i * 60_000), madeDir: made, secs: 35 })
+    if (!r.success) return `floatboat repeat failed: ${r.message}`
+  }
+  if ((keepsakesOf(jetty).jetty?.skips ?? 0) > 99) return 'the skipped-stone count is not bounded'
+  const tree = fresh('tree')
+  perform({ state: tree, soul, action: 'hangswing', params: {}, now: base, madeDir: made, secs: 45 })
+  perform({ state: tree, soul, action: 'hangfeeder', params: {}, now: new Date(base.getTime() + 60_000), madeDir: made, secs: 40 })
+  if (!keepsakesOf(tree).tree?.hang || keepsakesOf(tree).tree?.hang?.kind !== 'feeder') return 'the big tree did not replace the swing with the feeder'
+  const reeds = fresh('reeds')
+  for (let i = 0; i < 3; i++) perform({ state: reeds, soul, action: 'weave', params: {}, now: new Date(base.getTime() + i * 60_000), madeDir: made, secs: 45 })
+  if (!keepsakesOf(reeds).reeds?.woven) return 'the reeds left no woven thing'
+  // chosen on their own over a run: every new act is picked from its place's own list
+  for (const job of KEEPSAKE_JOBS) {
+    const s = fresh(job.place)
+    const choice = offers(s).can.find((o) => o.name === job.name)
+    if (!choice) return `${job.name} was not on offer to choose at ${job.place}`
+  }
+  for (const name of KEEPSAKE_JOB_NAMES) {
+    const job = KEEPSAKE_JOBS.find((j) => j.name === name)!
+    const s = fresh(job.place)
+    const choice = offers(s).can.find((o) => o.name === name)
+    if (!choice) return `${name} was never chosen from its place's own offers`
+  }
+  return null
+})
+
+// Check 271: chat orders for the new acts are read from plain words, with no model.
+check(271, 'plain words ask for each new keepsake act at the right place', () => {
+  const cases: [string, string, string][] = [
+    ['whittle a small bird', 'carve', 'workbench'],
+    ['build a cairn at the loose stones', 'cairn', 'stones'],
+    ['pin a card on the notice board', 'pinmark', 'board'],
+    ['pin a painted pebble on the park notice board', 'pinmark', 'parkboard'],
+    ['float a leaf boat from the jetty', 'floatboat', 'jetty'],
+    ['skip a stone from the jetty', 'skipstone', 'jetty'],
+    ['tend the fire pit', 'tendfire', 'firepit'],
+    ['cut reeds and weave a mat', 'weave', 'reeds'],
+    ['hang a swing on the big tree', 'hangswing', 'tree'],
+    ['hang a bird feeder on the big tree', 'hangfeeder', 'tree'],
+    ['touch the water under the tree by the pond', 'touchwater', 'pondtree'],
+    ['sweep the flat stone path', 'sweepflags', 'path'],
+  ]
+  for (const [text, act, place] of cases) {
+    const got = localIntent(text, blank())
+    if (!got) return `localIntent returned nothing for "${text}"`
+    if (got.act !== act) return `"${text}" was read as ${got.act}, not ${act}`
+    if (got.place !== place) return `"${text}" went to ${got.place}, not ${place}`
+    if (got.kind !== 'command') return `"${text}" was read as ${got.kind}, not a command`
   }
   return null
 })

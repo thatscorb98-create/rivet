@@ -4,6 +4,7 @@ import { seenFrom } from '../../shared/yard'
 import { builtOf, buildOf } from '../../shared/mind'
 import { statueOf } from '../../shared/statue'
 import { LANDMARK_JOBS, LANDMARK_JOB_NAMES, runLandmarkJob } from '../../shared/landmarks'
+import { KEEPSAKE_JOBS, runKeepsakeJob } from '../../shared/keepsakes'
 import { TIDY_JOBS, runTidyAct } from '../../shared/tidy'
 
 /**
@@ -450,6 +451,13 @@ for (const job of LANDMARK_JOBS) {
   MORE[job.name] = (args: MoreArgs) => runLandmarkJob(job.name, args.state, args.now, args.place)
 }
 void LANDMARK_JOB_NAMES
+
+// the small keepsake acts: whittle, cairn, pin a mark, float a boat, tend the
+// fire, weave reeds, hang a swing or feeder, touch the water, sweep the flags
+for (const job of KEEPSAKE_JOBS) {
+  ACTIVITY_OF[job.name] = job.activity
+  MORE[job.name] = (args: MoreArgs) => runKeepsakeJob(job.name, args.state, args.now, args.place)
+}
 
 // the yard tidy acts: pick up sticks, pick up stones, pull weeds, sweep the path
 // each one removes real items from state.world.tidy and updates its counts

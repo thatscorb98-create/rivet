@@ -1,6 +1,7 @@
 import type { CreatureState } from '../../shared/types'
 import { goalAction, isWorkPlace, MAKING, WORK_PLACES, type Act } from './rhythm'
 import { LANDMARK_JOB_NAMES } from '../../shared/landmarks'
+import { KEEPSAKE_JOB_NAMES } from '../../shared/keepsakes'
 import { TIDY_JOBS } from '../../shared/tidy'
 
 /**
@@ -38,6 +39,7 @@ export function stillRunReason(acts: Act[], action: string): string | null {
 export const MAKES_THINGS = new Set([
   ...MAKING,
   ...LANDMARK_JOB_NAMES,
+  ...KEEPSAKE_JOB_NAMES,
   ...TIDY_JOBS.map((j) => j.name),
   'sculpt',
   'scrape',
@@ -97,6 +99,7 @@ export const REAL_WORK = new Set([
   'porch',
   'lakeside',
   ...LANDMARK_JOB_NAMES,
+  ...KEEPSAKE_JOB_NAMES,
   ...TIDY_JOBS.map((j) => j.name),
 ])
 
