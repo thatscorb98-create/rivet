@@ -3,6 +3,35 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-16 (stop hunting for answers, piece 31 part C)
+
+Part C commit on `main` after Part B `375aac17`.
+
+- Wonder lifecycle (`shared/wonders.ts`, `scripts/mind/more.ts`,
+  `scripts/mind/pondering.ts`): `open`/`tried`/`letgo` status, max 2 open,
+  30-minute let-go, dedupe, oldest let go to make room; wonder stores its real
+  place; repeated-wonder answers no longer push ponder/wonder.
+- Wondering leads to a try (`scripts/mind/loop.ts`): expire at pick, next own
+  act is a real try at the wonder place (walking there if needed), close on the
+  real act with found/thought, let go when nothing is left to try, remove the
+  duplicate wonder append, fallback `stand` instead of another `ponder` at cap.
+- Thinking balance (`shared/dayacts.ts`, `scripts/mind/day.ts`,
+  `scripts/mind/manifest.ts`): `dayBalance` counts ask/ponder/think/wonder
+  against real work today; thought acts come off the list at the cap.
+- Chat and thoughts (`shared/answers.ts`): `thoughtLine` no longer repeats
+  "still on my mind"; meaning and doing answers are built from today's real acts
+  and places, with no "I have no answer" lines.
+- Inner answer (`shared/inner-life.ts`, `scripts/mind/inner-life.ts`): prompt
+  includes today's real acts and places and forbids the no-answer loop;
+  `addAnswer` refuses loop answers.
+- Carving names (`shared/keepsakes.ts`): `ownWord` prefers a real wonder or
+  painting subject and short phrases.
+- Checks 272-275 added. `npx tsc --noEmit` 0, `npm test` **275/275**,
+  `npm run build` 0. Local built page opened at 390 x 844; shots
+  `docs/shots/map3-c-workbench-390.png`, `map3-c-thoughts-topics-390.png`,
+  `map3-c-thoughts-390.png`.
+- Unverified: live GitHub Pages rebuild for Part C; physical Android/Safari.
+
 ## 2026-12-16 (more of the map to touch, piece 31 part B)
 
 Part B commit on `main` after Part A `4860012c`.

@@ -5,6 +5,7 @@ import { buildOf, wishesOf } from './mind'
 import type { YardChange } from './changes'
 import { readTidy } from './tidy'
 import { placeLabelOf, placeNamesFromState, worldObjects, worldPlaces } from './places'
+import { todayDoings, todayPlaces } from './dayacts'
 
 /**
  * What he says back, from his real state and with no model call.
@@ -251,9 +252,13 @@ export function questionAnswer(text: string, state: CreatureState, _changes: Yar
   const lastPainting = paintings[paintings.length - 1]
 
   if (/\bwhat are you doing\b|\bwhat are you up to\b|\bwhat is he doing\b|\bwhat s going on\b/.test(t)) {
+    const done = todayDoings(state).reverse().find((d) => d.action !== 'sit')
+    const did = done
+      ? ` Earlier today I ${done.what.length > 52 ? done.what.slice(0, 52).replace(/\s+\S*$/, '') : done.what}${done.placeLabel ? ` at ${done.placeLabel}` : ''}.`
+      : ''
     const lines = doing
-      ? [`I am ${doing} at ${place}.`, `Right now I am ${doing} at ${place}.`, `${cap(doing)} at ${place}.`]
-      : [`I am standing at ${place}, not in the middle of anything.`, `Nothing much right now; I am at ${place}.`]
+      ? [`I am ${doing} at ${place}.${did}`, `Right now I am ${doing} at ${place}.${did}`, `${cap(doing)} at ${place}.${did}`]
+      : [`I am standing at ${place}, not in the middle of anything.${did}`, `Nothing much right now; I am at ${place}.${did}`]
     if (open) lines.push(`I am ${doing || 'standing here'} at ${place}, and I still have your request "${open}" open.`)
     return pickVariant(state, lines)
   }
@@ -352,17 +357,35 @@ export function questionAnswer(text: string, state: CreatureState, _changes: Yar
   }
 
   if (/\bmeaning of (your|my) (existence|life)\b|\bwhy do you exist\b|\bwhat are you for\b|\bwhat is the point of you\b/.test(t)) {
-    const thought = cleanLine((state as unknown as { thought?: string }).thought ?? '').replace(/["“”]/g, '').slice(0, 70)
-    if (thought) {
+    const tidy = (text: string): string => (text.length > 54 ? text.slice(0, 54).replace(/\s+\S*$/, '') : text)
+    const seen = new Set<string>()
+    const done = todayDoings(state)
+      .reverse()
+      .filter((d) => {
+        if (seen.has(d.action)) return false
+        seen.add(d.action)
+        return true
+      })
+      .slice(0, 2)
+    const placesDone = todayPlaces(state)
+      .slice(-3)
+      .map((k) => placeLabelOf(state, k))
+      .filter(Boolean)
+    const phrase = (d: (typeof done)[number]): string =>
+      `I ${tidy(d.what)}${d.placeLabel ? ` at ${d.placeLabel}` : ''}`
+    if (done.length) {
+      const a = phrase(done[0])
+      const b = done[1] ? `, and ${phrase(done[1])}` : ''
+      const where = placesDone.length ? ` I was at ${placesDone.join(', ')}.` : ''
       return pickVariant(state, [
-        `I do not know. My last thought was "${thought}". I am at ${place}; making things and keeping the yard is what I have.`,
-        `I have no answer. I am at ${place}, and "${thought}" was the last thing on my mind; that is enough for today.`,
-        `Honestly, I do not know. I am at ${place}${doing ? `, ${doing}` : ''}, and the last thing I thought was "${thought}".`,
+        `I do not know what it all means. Today ${a}${b}.${where} That is what I have done so far.`,
+        `What it means is in what I do. Today ${a}${b}.${where}`,
+        `I am still finding out. So far today ${a}${b}.${where}`,
       ])
     }
     return pickVariant(state, [
-      `I do not know. I am at ${place}, and I make things and keep the yard; that is what I have.`,
-      `I have no answer for that; I am at ${place}, and that is enough today.`,
+      `I do not know what it all means. I am at ${place}${doing ? `, ${doing}` : ''}, and that is what today holds so far.`,
+      `I am still finding out, here at ${place}${doing ? `, ${doing}` : ''}.`,
     ])
   }
 
@@ -484,9 +507,8 @@ export const builtNames = (state: CreatureState): string[] =>
  * One real thought, from his own state, when no model wrote one.
  */
 export function thoughtLine(state: CreatureState): string {
-  const host = state as unknown as { wonders?: { what?: string }[] }
-  const wonder = [...(host.wonders ?? [])].reverse().find((w) => (w.what ?? '').trim())
-  if (wonder?.what) return `The ${String(wonder.what).replace(/^the /i, '')} is still on my mind.`
+  // No repeated "still on my mind" line: a real thought comes from what is
+  // really near him now. What a try found is written once, after the try.
   const near = nearThing(state)
   if (near) return `${cap(near.name.replace(/^the /i, 'The '))}: ${near.note}.`
   const mood = (state as unknown as { moodHold?: { line?: string } }).moodHold?.line?.trim()

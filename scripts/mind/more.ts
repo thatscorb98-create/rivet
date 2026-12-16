@@ -6,6 +6,7 @@ import { statueOf } from '../../shared/statue'
 import { LANDMARK_JOBS, LANDMARK_JOB_NAMES, runLandmarkJob } from '../../shared/landmarks'
 import { KEEPSAKE_JOBS, runKeepsakeJob } from '../../shared/keepsakes'
 import { TIDY_JOBS, runTidyAct } from '../../shared/tidy'
+import { addWonder, wonderPlaceOf } from '../../shared/wonders'
 
 /**
  * The wider set of small, real acts.
@@ -402,13 +403,13 @@ function wonder(args: MoreArgs): MoreResult | string {
   const picked =
     (asked ? options.find((o) => o.name.toLowerCase().includes(asked) || asked.includes(o.name.toLowerCase())) : null) ??
     options[(state.decisions ?? []).length % options.length]
-  const host = state as unknown as { wonders?: { at: string; what: string }[] }
-  host.wonders = [...(host.wonders ?? []), { at: now.toISOString(), what: picked.name }].slice(-16)
-  discovered(state, now.toISOString(), `wondered about ${picked.name}`, args.place)
+  const where = wonderPlaceOf(picked.name, args.place)
+  addWonder(state, { what: picked.name, place: where, at: now.toISOString() }, now)
+  discovered(state, now.toISOString(), `wondered about ${picked.name}`, where || args.place)
   return {
-    message: `You wondered about ${picked.name}: ${picked.detail}. You do not know the answer, and you stayed with it.`,
-    changes: { wondered: picked.name },
-    observations: ['It is the same thing you keep coming back to, or it is new today.'],
+    message: `You wondered about ${picked.name}: ${picked.detail}. You will try something about it at ${placeLabel(where || args.place)}.`,
+    changes: { wondered: picked.name, wonderPlace: where || args.place },
+    observations: ['A wondering ends in a try at the place where the thing is.'],
   }
 }
 

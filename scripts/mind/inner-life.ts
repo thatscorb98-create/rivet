@@ -22,6 +22,7 @@ import {
   type RealEvent,
 } from '../../shared/inner-life'
 import { applyInnerEvents, ensureInnerLife, mirrorInnerLife } from './inner-sync'
+import { todayDoings } from '../../shared/dayacts'
 
 /**
  * The inner-life step: he turns real state into his own insights, dreams,
@@ -221,7 +222,7 @@ function piecesPrompt(args: {
   return { system, user }
 }
 
-function answerPrompt(args: { state: CreatureState; soul: Soul; now: Date }): { system: string; user: string } {
+export function answerPrompt(args: { state: CreatureState; soul: Soul; now: Date }): { system: string; user: string } {
   const inner = ensureInnerLife(args.soul)
   const insights = aliveInsights(inner).slice(-4).map((i) => `- ${i.at.slice(0, 10)}: ${i.words} (from ${i.events.length} real events)`).join('\n') || 'none yet'
   const dreams = inner.dreams
@@ -240,14 +241,20 @@ function answerPrompt(args: { state: CreatureState; soul: Soul; now: Date }): { 
     .slice(-3)
     .map((a) => `- ${a.at}: ${a.words}`)
     .join('\n') || 'none yet'
+  const today = todayDoings(args.state)
+    .slice(-6)
+    .map((d) => `- at ${d.placeLabel || 'the yard'}: I ${d.what}`)
+    .join('\n') || 'none yet'
   const system = `${commonSystem()} Return only this shape: {"answer":"your dated answer to what your existence means, 25 to 80 words, in your own words"}. If you have nothing real to say, set "answer" to null.`
   const user = [
     `Day ${args.state.day}, ${args.now.toISOString()}.`,
     `This is your own answer to what your existence means. It can be unsure, sad, or say you do not know. No cheerful filler, no forced meaning, no progress talk, no invented events.`,
+    `Your real acts today, with where you did them:\n${today}`,
     `Your insights:\n${insights}`,
     `Your dreams:\n${dreams}`,
     `What you really liked:\n${likes}`,
     `What you really made:\n${made}`,
+    `Ground the answer in what you actually did today and where you did it. Do not say you have no answer. Do not say you keep walking the same paths, circling the same questions or finding no answers. Do not repeat your last answer in new words.`,
     inner.aspirations.length ? `Your aspirations:\n${inner.aspirations.map((a) => `- ${a.at.slice(0, 10)}: ${a.words}${a.alive === false ? ` (changed ${String(a.replacedAt ?? '').slice(0, 10)}: ${a.whyChanged ?? 'it changed'})` : ''}`).join('\n')}` : '',
     `Your earlier answers, oldest first:\n${answers}`,
     inner.answers.length ? 'Write a new answer for today. It may change or continue the earlier ones, but do not repeat the last answer word for word.' : 'Write your first answer for today.',
@@ -373,6 +380,8 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
       const copiesInsight = aliveInsights(inner).some((i) => keyOf(i.words) === keyOf(answerWords))
       if (copiesInsight) {
         console.log('inner life: answer refused, it copied an insight instead of answering.')
+      } else if (/\bi have no answer\b|\bonly the soil\b|keep walking the same paths|circling the same questions|without finding answers/i.test(answerWords)) {
+        console.log('inner life: answer refused, it repeats the no-answer loop.')
       } else {
         const evs = addAnswer(inner, { words: answerWords, material: materialNow, at: now.toISOString() }, now)
         if (evs.length) {

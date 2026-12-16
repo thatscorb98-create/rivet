@@ -104,21 +104,27 @@ function ownWord(state: CreatureState, fallback: string): string {
     thoughtLog?: { text?: string }[]
   }
   const pool: string[] = []
-  for (const w of host.wonders ?? []) {
-    const s = clean(String(w.what ?? w.text ?? ''), 40)
-    if (s) pool.push(s)
-  }
+  // a real thing he is wondering about or painted is the cleanest name for a piece
+  const namedWondering = [...(host.wonders ?? [])].reverse().find((w) => clean(String(w.what ?? ''), 40))
+  if (namedWondering?.what) return clean(namedWondering.what, 40)
   for (const m of host.made ?? []) {
     if (m.kind !== 'painting') continue
     const s = clean(String(m.subject ?? m.title ?? ''), 40)
     if (s) pool.push(s)
   }
+  // an act line or a long sentence makes an odd carving name; keep short real phrases
+  const short = (text: string | undefined): string => {
+    const s = clean(String(text ?? ''), 40)
+    if (!s) return ''
+    if (/^(walked|walking|standing|stood|sat|sitting|looked|wondered|picked|made|set|swept|cleared|whittled|carved|you)\b/i.test(s)) return ''
+    return s.split(/\s+/).length <= 5 ? s : ''
+  }
   for (const j of host.journal ?? []) {
-    const s = clean(String(j.text ?? ''), 40)
+    const s = short(j.text)
     if (s) pool.push(s)
   }
   for (const t of host.thoughtLog ?? []) {
-    const s = clean(String(t.text ?? ''), 40)
+    const s = short(t.text)
     if (s) pool.push(s)
   }
   if (!pool.length) return fallback

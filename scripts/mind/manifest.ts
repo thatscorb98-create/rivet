@@ -14,12 +14,13 @@ import { askRows } from '../../shared/asks'
 import { sandboxOf } from '../../shared/sandbox'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 import { isWorkPlace, loopReason, MAKING, needsMaking, placeHeavy, realActs, refuseReason } from './rhythm'
-import { REAL_WORK } from './day'
+import { REAL_WORK, dayBalance } from './day'
 import { BED_THIRST_HOURS, bedLine, bedRipe, bedsOf, dryBedHours, wetOf } from '../../shared/world'
 import { heldMoodOf } from '../../shared/mood'
 import { feelingLean } from '../../shared/feelings'
 import { noticeOf } from './notice'
 import { repeatedWonder, thoughtful } from './pondering'
+import { activeWonder, isTryAct, openWonders, wonderPlaceOf, WONDER_MAX_OPEN } from '../../shared/wonders'
 
 /**
  * The world manifest: what is here, and every move that is really possible.
@@ -494,6 +495,8 @@ export function offersOf(view: WorldView): Offers {
   const noticeNow = noticeOf(state)
   const feeling = feelingLean(state)
   const wonder = repeatedWonder(state)
+  const openW = activeWonder(state)
+  const openPlace = openW ? openW.place || wonderPlaceOf(openW.what) : ''
   const wanted = [...(noticeNow?.want ?? []), ...feeling.prefer, ...(wonder?.acts ?? [])]
   const lastWalkTo = (() => {
     const walks = (state.decisions ?? []).filter((d) => d.ok !== false && d.action === 'walk')
@@ -1160,12 +1163,15 @@ export function offersOf(view: WorldView): Offers {
   // he may simply stand, and he may just think. A quiet day of mostly thinking is
   // correct, so these are offered first when he is low or thoughtful.
   add('stand', 'stand where you are', 'stand still where you are and do nothing at all', 30)
+  const canWonder = openWonders(state).length < WONDER_MAX_OPEN
   if (thoughtful(state)) {
     add('ponder', 'stand and think', 'stand still and turn over one real thing, with nothing to show for it', 45)
-    add('wonder', 'wonder about something', 'wonder about one real thing near you, in "what", and stay with it', 40)
+    if (canWonder) add('wonder', 'wonder about something', 'wonder about one real thing near you, in "what", and then try something about it', 40)
+    else cannot.push({ name: 'wonder', why: 'two wonderings are already open. Try something about one of them first' })
   } else {
     add('ponder', 'stand and think', 'stand still and turn over one real thing, with nothing to show for it', 45)
-    if ((state as unknown as { wonders?: unknown[] }).wonders?.length !== 0 && ((state as unknown as { wonders?: unknown[] }).wonders?.length ?? 0) < 2) add('wonder', 'wonder about something', 'wonder about one real thing near you, in "what", and stay with it', 40)
+    if (canWonder) add('wonder', 'wonder about something', 'wonder about one real thing near you, in "what", and then try something about it', 40)
+    else cannot.push({ name: 'wonder', why: 'two wonderings are already open. Try something about one of them first' })
   }
   const piled = (state.thoughtLog ?? []).filter((t) => Date.now() - Date.parse(t.at) < 3_600_000).length
   if (piled >= 6) add('roost', 'go up to the roost', `go up to the roost with your back to the wall and let ${piled} thoughts thin out`, 60)
@@ -1287,6 +1293,9 @@ export function offersOf(view: WorldView): Offers {
   // what the mood leans towards comes first, what it does not want goes last, and
   // a thing he has never done still comes before a thing he has done often
   const lean = (o: Offer): number => {
+    // an open wondering comes first: its try is the next real act there
+    if (openW && f.place === openPlace && isTryAct(o.name)) return -1
+    if (openW && o.name === 'walk' && openPlace && o.param === openPlace) return -1
     // a repeated wonder comes first: that is how a ponder ends in something
     if (wonder?.acts.includes(o.name as ActionName)) return 0
     if (o.name === 'walk' && wonder?.place && o.param === wonder.place) return 0
@@ -1324,6 +1333,18 @@ export function offersOf(view: WorldView): Offers {
       // the yard's pool may pick them; page, plant and sculpt still need his words
       const wordJob = ['page', 'plant', 'sculpt'].includes(j.name)
       can.push({ name: j.name, label: j.label, line: j.line, secs: j.secs, needsParam: wordJob } as Offer)
+    }
+  }
+
+  // Ask/ponder/think/wonder must not outnumber the real work acts he did today.
+  const balance = dayBalance(state)
+  if (balance.capped) {
+    for (let i = can.length - 1; i >= 0; i--) {
+      const name = can[i].name
+      if (!['ask', 'ponder', 'think', 'wonder'].includes(name)) continue
+      if (can.length <= 1) break
+      cannot.push({ name, why: 'you have thought as much as you have worked today. Do a real thing first' })
+      can.splice(i, 1)
     }
   }
 

@@ -394,10 +394,20 @@ export function answerMaterialReady(material: AnswerMaterial): boolean {
   )
 }
 
+/** True when the answer is the old no-answer loop, not a fresh look at today. */
+export function answerRepeatsLoop(words: unknown): boolean {
+  const t = String(words ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
+  if (!t) return false
+  return /\bi have no answer\b|\bonly the soil\b|\bkeep walking the same paths\b|\bwalking the same paths\b|\bcircling the same questions\b|\bwithout finding answers\b|\bcircling these things\b|\bi do not know why i circle\b|\bwhat meaning i have is the making itself\b/.test(
+    t,
+  )
+}
+
 /** Keep every dated answer; a repeat of his last answer is not a new one. */
 export function addAnswer(inner: InnerLife, input: { words?: string; material?: AnswerMaterial; at?: string }, now: Date): InnerEvent[] {
   const words = cleanInnerWords(input.words, 500)
   if (!words) return []
+  if (answerRepeatsLoop(words)) return []
   if (!answerMaterialReady(input.material ?? { insights: 0, dreams: 0, likes: 0, made: 0 })) return []
   const last = currentAnswer(inner)
   if (last && rankWords(last.words) === rankWords(words)) return []

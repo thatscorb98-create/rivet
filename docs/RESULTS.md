@@ -1,5 +1,74 @@
 # What the loop really did, measured
 
+# Stop hunting for answers, do something, 2026-12-16 (piece 31, part C)
+
+Part C is the third commit on `main` for this piece. Part A is `4860012c`, Part
+B is `375aac17`.
+
+## 1. What was wrong
+
+- Live `state/creature.json` had repeated answers built on walking the same
+  paths, having no answer, and circling the clay pot, the pond tree and the flat
+  stone without finding answers.
+- His thought log repeated "The X is still on my mind." from the fallback
+  `thoughtLine`, and the wonder record grew without end with duplicate entries.
+- A wondering did not lead to a try at its place, was not closed by an act, and
+  there was no limit on open wonderings.
+- Ask/ponder/think/wonder could outnumber real work acts in a day, and the inner
+  answer prompt had no list of what he really did that day or where.
+
+## 2. What changed
+
+- Wonder lifecycle (`shared/wonders.ts`, `scripts/mind/more.ts`): a wonder now
+  has `open`, `tried` or `letgo` status, at most 2 stay open, a new one lets the
+  oldest go, and an open one left past 30 minutes is let go with a date. The
+  wonder act stores its real place and says where he will try. Tried and let-go
+  wonders are no longer counted as live weights.
+- Wondering leads to a try (`scripts/mind/loop.ts`): old wonders are expired at
+  the start of a pick; the next own act after a wonder is a real try at that
+  place (walking there first when needed), then the wonder closes on the real
+  successful act with the action, what changed and a short thought line that
+  says what he tried and found. A wonder with nothing left to try there is let
+  go and a real act he can touch takes its place. The duplicate wonder append
+  from the loop was removed.
+- Thinking balance (`scripts/mind/day.ts`, `scripts/mind/manifest.ts`,
+  `shared/dayacts.ts`): `dayBalance` counts ask/ponder/think/wonder against real
+  work today. When thought acts are at the cap they are taken off the offer list
+  with the reason; real work and the quiet acts that remain stay available. If a
+  block has nothing at all, the fallback act is `stand` rather than another
+  `ponder` when the cap is reached.
+- Thoughts and chat (`shared/answers.ts`): `thoughtLine` no longer says any X is
+  still on his mind; it uses what is really near him. Meaning answers are built
+  from the real acts he did today and their places, and doing answers add the
+  earlier real act and place from today. The "I have no answer" lines are gone.
+- Inner answer (`shared/inner-life.ts`, `scripts/mind/inner-life.ts`): the
+  answer prompt includes his real acts today with where he did them and forbids
+  the no-answer / same-paths loop; `addAnswer` refuses answers that repeat that
+  loop, and the refresh logs the refusal.
+- Carving names (`shared/keepsakes.ts`): `ownWord` prefers a real current
+  wonder subject or painting subject and short truthful phrases, so a carving is
+  not named after a walk line.
+- Checks 272-275: bounded open wonderings with expiry; try closes a wonder and
+  writes what changed; the next own act after a wonder is a real try there;
+  ask/ponder/think/wonder do not outnumber work in a day; the old mind/no-answer
+  loop is refused and chat/inner answers come from today real acts and places.
+
+## 3. Checks
+
+- `npx tsc --noEmit`: 0 errors.
+- `npm test`: **275 of 275** checks passed (new checks 272-275).
+- `npm run build`: exit 0.
+- Local built page opened at 390 x 844 with a real local render of a wonder and
+  its workbench try: `docs/shots/map3-c-workbench-390.png`,
+  `map3-c-thoughts-topics-390.png`, `map3-c-thoughts-390.png`. The new thought
+  line is at the top of the list; older real history is kept below it.
+
+## 4. Still unverified
+
+- The live GitHub Pages page was not rebuilt for Part C in this window; the
+  local built page was rebuilt and opened at 390 x 844.
+- Not checked on a physical Android phone or Safari.
+
 # More of the map to touch, 2026-12-16 (piece 31, part B)
 
 Part B is the second commit on `main` for this piece. Part A is at `4860012c`.

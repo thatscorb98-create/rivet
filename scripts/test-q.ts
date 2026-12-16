@@ -39,6 +39,7 @@ import {
   addInsight,
   aliveInsights,
   answerMaterialReady,
+  answerRepeatsLoop,
   cleanInnerWords,
   currentAnswer,
   emptyInnerLife,
@@ -50,11 +51,13 @@ import { offersOf } from './mind/manifest'
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
 import { repeatedWonder, thoughtful } from './mind/pondering'
+import { activeWonder, addWonder, closeWonderWithTry, expireWonders, isTryAct, openWonders, WONDER_LETGO_MS, WONDER_MAX_OPEN } from '../shared/wonders'
+import { answerPrompt } from './mind/inner-life'
 import { goalTitleOf, runBlock } from './mind/loop'
 import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
 import { freshLine } from './mind/act'
-import { thoughtLine } from '../shared/answers'
+import { questionAnswer, thoughtLine } from '../shared/answers'
 import { groupThoughts, MAX_TOPICS, OTHER_TOPIC } from '../shared/thought-topics'
 import {
   askAbout,
@@ -73,7 +76,7 @@ import { placeNamesFromState, worldObjects } from '../shared/places'
 import { localDateKey } from './mind/apply'
 import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
 import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
-import { MAKES_THINGS, REAL_WORK, blockIsFull, longestRun, narrowedToWork, stillRunReason } from './mind/day'
+import { MAKES_THINGS, REAL_WORK, blockIsFull, dayBalance, longestRun, narrowedToWork, stillRunReason } from './mind/day'
 import { BED_THIRST_HOURS, GARDEN_STAGE_HOURS, GARDEN_TEND_BOOST, bedRipe, bedStageKey, bedStageOf, bedsOf, dryBedHours, syncWorld } from '../shared/world'
 import { localChosen } from './mind/loop'
 import { beginStatue, statueOf, STATUE_STAGES } from '../shared/statue'
@@ -4377,5 +4380,191 @@ check(271, 'plain words ask for each new keepsake act at the right place', () =>
     if (got.place !== place) return `"${text}" went to ${got.place}, not ${place}`
     if (got.kind !== 'command') return `"${text}" was read as ${got.kind}, not a command`
   }
+  return null
+})
+
+// Check 272: a wondering has a real end, is capped, and is closed by what he tried.
+check(272, 'wondering is capped, let go after its time, and closed by a real try with what changed', () => {
+  const now = new Date()
+  const s = blank()
+  const t0 = now.getTime()
+  for (const [i, what] of ['the workbench corner', 'the pond', 'the big tree'].entries()) {
+    addWonder(s, { what, place: 'workbench', at: new Date(t0 + i * 1000).toISOString() }, now)
+  }
+  if (openWonders(s, now).length > WONDER_MAX_OPEN) return `he carries ${openWonders(s, now).length} open wonders`
+  if ((s.wonders ?? []).filter((w) => w.status === 'letgo').length < 1) return 'the oldest wonder was not let go to make room'
+  const old = blank()
+  old.wonders = [
+    { at: new Date(t0 - WONDER_LETGO_MS - 1000).toISOString(), what: 'the pond', place: 'pond', status: 'open' },
+  ]
+  expireWonders(old, now)
+  if (activeWonder(old, now)) return 'a wondering left alone past its time stayed open'
+  if (old.wonders[0].status !== 'letgo') return `the old wondering is ${old.wonders[0].status}, not let go`
+  const t = blank()
+  t.place = 'workbench'
+  t.spot = { x: spotOf('workbench').x, z: spotOf('workbench').z }
+  addWonder(t, { what: 'the workbench corner', place: 'workbench', at: now.toISOString() }, now)
+  const r = perform({ state: t, soul, action: 'carve', params: {}, now, madeDir: made, secs: 40 })
+  if (!r.success) return `the try at the workbench failed: ${r.message}`
+  const open = activeWonder(t, now)
+  if (!open) return 'the open wonder vanished before the try closed it'
+  const closed = closeWonderWithTry(t, open, { action: 'carve', place: 'workbench', at: r.timestamp, message: r.message })
+  if (!closed || closed.status !== 'tried') return 'the try did not close the wondering'
+  if (!closed.found || !closed.thought) return 'the try left no line of what it found or changed'
+  if (/still on my mind/i.test(closed.thought)) return `the try thought repeats the old line: "${closed.thought}"`
+  if (!/^I tried the workbench corner\./i.test(closed.thought) || !/carv|whittl/i.test(closed.thought)) return `the try thought says nothing found: "${closed.thought}"`
+  if (closed.thought.split(/\s+/).length > 24) return `the try thought is too long for his log: ${closed.thought.split(/\s+/).length} words`
+  if (activeWonder(t, now)) return 'the tried wondering is still open'
+  return null
+})
+
+// Check 273: the next own act after a wonder is a real try at that place.
+{
+  const s = blank()
+  s.place = 'workbench'
+  s.spot = { x: spotOf('workbench').x, z: spotOf('workbench').z }
+  s.hour = 10
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.5, joy: 0.6, calm: 0.5 }
+  s.wonders = [{ id: 'w-open', at: new Date().toISOString(), what: 'the workbench corner', place: 'workbench', status: 'open' }]
+  writeFileSync(modeFile, 'normal')
+  const before = (s.decisions ?? []).length
+  await runBlock({
+    state: s,
+    soul,
+    now: new Date(),
+    madeDir: made,
+    blockSecs: 180,
+    budgetMs: 25_000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+  writeFileSync(modeFile, 'normal')
+  const fresh = (s.decisions ?? []).slice(before).filter((d) => d.ok !== false)
+  check(273, 'the next own act after a wonder is a real try at that place', () => {
+    if (!fresh.length) return 'the block after a wonder took no real act'
+    if (fresh[0].action === 'walk') return `the first act was a walk, not a try at the place: ${fresh[0].action}`
+    if (!isTryAct(fresh[0].action)) return `the first act after the wonder was ${fresh[0].action}, not a real try`
+    if (String(fresh[0].changes?.place ?? s.place) !== 'workbench') return `the try happened at ${fresh[0].changes?.place}, not the workbench`
+    if (activeWonder(s, new Date())) return 'the wonder stayed open after the real try'
+    const tried = (s.wonders ?? []).find((w) => w.what === 'the workbench corner' && w.status === 'tried')
+    if (!tried) return 'the wonder was not marked tried'
+    if (!tried.found || !tried.thought) return 'the tried wonder has no found line'
+    const logged = (s.thoughtLog ?? []).some((t) => /I tried the workbench corner/i.test(t.text))
+    if (!logged) return 'the thought after the try was not written to his thought log'
+    return null
+  })
+}
+
+// Check 274: ask/ponder/think/wonder cannot outnumber real work in a day.
+check(274, 'ask/ponder/think do not outnumber real work in a day, and a capped day offers real work', () => {
+  const s = blank()
+  s.place = 'house'
+  s.spot = { x: spotOf('house').x, z: spotOf('house').z }
+  s.hour = 10
+  s.localDate = '2026-12-16'
+  s.lastTick = '2026-12-16T10:00:00.000Z'
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.5, joy: 0.6, calm: 0.5 }
+  const rec = (action: string, minute: number, result: string): DecisionRecord =>
+    ({
+      at: `2026-12-16T09:${String(minute).padStart(2, '0')}:00.000Z`,
+      startedAt: `2026-12-16T09:${String(minute).padStart(2, '0')}:00.000Z`,
+      endedAt: `2026-12-16T09:${String(minute).padStart(2, '0')}:00.000Z`,
+      changes: { place: 'house' },
+      params: {},
+      consider: '',
+      notice: '',
+      interest: '',
+      action,
+      doing: action,
+      because: '',
+      say: '',
+      think: '',
+      next: '',
+      ok: true,
+      result,
+      secs: 30,
+      model: null,
+    }) as unknown as DecisionRecord
+  s.decisions = [
+    rec('ponder', 1, 'You stood and thought.'),
+    rec('wonder', 2, 'You wondered about the house.'),
+    rec('ask', 3, 'You asked about the yard.'),
+  ]
+  const capped = dayBalance(s)
+  if (capped.thoughts !== 3 || capped.work !== 0 || !capped.capped) return `day balance read ${JSON.stringify(capped)}`
+  const thoughtNames = ['ask', 'ponder', 'think', 'wonder']
+  const can: string[] = offers(s).can.map((o) => o.name)
+  for (const n of thoughtNames) if (can.includes(n)) return `${n} is still offered when thoughts outnumber real work: ${can.join(', ')}`
+  if (!can.some((n) => REAL_WORK.has(n))) return `a capped day offers no real work: ${can.join(', ')}`
+  s.decisions = [
+    ...s.decisions.filter((d) => d.action !== 'ask'),
+    rec('paint', 4, 'You painted the pond.'),
+    rec('carve', 5, 'You carved a small bird.'),
+    rec('weave', 6, 'You wove a small mat.'),
+    rec('sweepflags', 7, 'You swept the flat stone path.'),
+  ]
+  const clear = dayBalance(s)
+  if (clear.capped) return `real work ${clear.work} still leaves thoughts ${clear.thoughts} capped`
+  if (!offers(s).can.some((o) => o.name === 'ponder' || o.name === 'wonder')) return 'thinking is not offered again once real work leads'
+  return null
+})
+
+// Check 275: the repeated mind line and no-answer loop are gone, and answers
+// come from the real acts and places of today.
+check(275, 'thoughts and answers come from today real acts and places, never the old mind or no-answer loop', () => {
+  const s = blank()
+  s.place = 'studio'
+  s.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+  s.hour = 10
+  s.localDate = '2026-12-16'
+  s.lastTick = '2026-12-16T10:00:00.000Z'
+  s.activity = 'painting the pond'
+  const rec = (action: string, at: string, place: string, result: string): DecisionRecord =>
+    ({
+      at,
+      startedAt: at,
+      endedAt: at,
+      changes: { place },
+      params: {},
+      consider: '',
+      notice: '',
+      interest: '',
+      action,
+      doing: action,
+      because: '',
+      say: '',
+      think: '',
+      next: '',
+      ok: true,
+      result,
+      secs: 30,
+      model: null,
+    }) as unknown as DecisionRecord
+  s.decisions = [
+    rec('paint', '2026-12-16T08:00:00.000Z', 'studio', 'You painted the pond on the canvas.'),
+    rec('carve', '2026-12-16T08:30:00.000Z', 'workbench', 'You whittled a small carving of the pond and set it on the shelf.'),
+  ]
+  s.wonders = [{ at: '2026-12-16T09:00:00.000Z', what: 'the pond', place: 'pond' }]
+  const line = thoughtLine(s)
+  if (!line) return 'his fallback thought is empty'
+  if (/still on my mind/i.test(line)) return `the old still-on-my-mind line came back: "${line}"`
+  const meaning = questionAnswer('what is the meaning of your life', s)
+  if (/\bi have no answer\b|\bno answer\b|still on my mind|walking the same paths|circling/i.test(meaning))
+    return `the meaning answer is the old loop: "${meaning}"`
+  if (!/studio|workbench/i.test(meaning)) return `the meaning answer names no place from today: "${meaning}"`
+  if (!/painted|whittled|carving|pond/i.test(meaning)) return `the meaning answer names nothing he did today: "${meaning}"`
+  const doing = questionAnswer('what are you doing', s)
+  if (/no answer|still on my mind/i.test(doing)) return `the doing answer is the old loop: "${doing}"`
+  if (!/studio/i.test(doing)) return `the doing answer names no real place: "${doing}"`
+  if (doing.length > 140) return `the doing answer is ${doing.length} characters`
+  const inner = emptyInnerLife()
+  const material = { insights: 2, dreams: 2, likes: 9, made: 9 }
+  const bad = addAnswer(inner, { words: 'I have no answer, only the soil and the water.', material, at: s.lastTick }, new Date(s.lastTick))
+  if (bad.length || inner.answers.length) return 'the no-answer loop was kept as a new answer'
+  if (!answerRepeatsLoop('I keep walking the same paths without finding answers.')) return 'the old answer loop was not recognised'
+  const prompt = answerPrompt({ state: s, soul: defaultSoul(), now: new Date(s.lastTick) })
+  if (!/real acts today/i.test(prompt.user)) return 'the inner answer prompt has no line for today real acts'
+  if (!/workbench|art studio/i.test(prompt.user)) return 'the inner answer prompt names no real place from today'
+  if (!/Do not say you have no answer/i.test(prompt.user)) return 'the inner answer prompt still allows the no-answer loop'
   return null
 })

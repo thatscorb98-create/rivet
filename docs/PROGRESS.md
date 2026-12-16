@@ -3,6 +3,32 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-16 (stop hunting for answers, piece 31 part C)
+
+Part C commit on `main` after Part B `375aac17`.
+
+- Wonder lifecycle (`shared/wonders.ts`, `scripts/mind/more.ts`,
+  `scripts/mind/pondering.ts`): bounded status `open`/`tried`/`letgo`, max 2
+  open, 30-minute let-go, dedupe, oldest let go for a new one; store place;
+  repeated-wonder answers no longer push ponder/wonder.
+- Wondering leads to a try (`scripts/mind/loop.ts`): expire at pick, next own
+  act is a walk/try at the wonder place, close on the real act with found and a
+  short thought, let go when nothing is left to try, removed duplicate append,
+  fallback `stand` at the thought cap.
+- Thinking balance (`shared/dayacts.ts`, `scripts/mind/day.ts`,
+  `scripts/mind/manifest.ts`): ask/ponder/think/wonder cannot outnumber real
+  work today; capped thought acts leave the offer list.
+- Chat/thoughts (`shared/answers.ts`): no "still on my mind" fallback; meaning
+  and doing answers built from today's real acts and places; no "no answer".
+- Inner answer (`shared/inner-life.ts`, `scripts/mind/inner-life.ts`): prompt
+  includes today's real acts/places and forbids the loop; `addAnswer` refuses
+  loop answers.
+- Carving names (`shared/keepsakes.ts`): real wonder/painting subject preferred.
+- Checks 272-275 added. `npx tsc --noEmit` 0, `npm test` **275/275**,
+  `npm run build` 0. Local built page opened at 390 x 844; shots
+  `docs/shots/map3-c-*-390.png`.
+- Unverified: live GitHub Pages rebuild for Part C; physical Android/Safari.
+
 ## 2026-12-16 (more of the map to touch, piece 31 part B)
 
 Part B commit on `main` after Part A `4860012c`.

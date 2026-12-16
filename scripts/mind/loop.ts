@@ -25,12 +25,20 @@ import { fixIntent, localIntent, parseIntent } from './intent'
 import { moodOf } from '../../shared/mood'
 import { thoughtLine } from '../../shared/answers'
 import { noticeOf } from './notice'
+import {
+  activeWonder,
+  closeWonderWithTry,
+  expireWonders,
+  isTryAct,
+  letGoWonder,
+  wonderPlaceOf,
+} from '../../shared/wonders'
 import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, closeTo, isActLabel, lapActsOf, orderActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
 import { newestWork, readWork, takeLines, workOf } from './work'
 import { goalAction, goalIsReal, pickOffer, placeFor, realActs, workAt } from './rhythm'
-import { blockIsFull, narrowedToWork, owesMaking, REAL_WORK, stillRunReason, STILL } from './day'
+import { blockIsFull, dayBalance, narrowedToWork, owesMaking, REAL_WORK, stillRunReason, STILL } from './day'
 import { statueOf } from '../../shared/statue'
 import { likeLean, likeWeight, nextSmallGoal } from './likes'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
@@ -559,6 +567,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       break
     }
 
+    // A wondering left alone past its time is let go before the next choice.
+    expireWonders(state, new Date())
     const view = { state, soul }
     const offered = offersOf(view)
     // The shape of what he has really done, not a guess: the yard has already
@@ -1377,6 +1387,51 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const alt = can.find((o) => o.name !== chosenNow!.action && !WORD_ACTS.has(o.name) && !coolDown(o.name, String(state.place ?? '')))
       chosenNow = alt ? localChosen(alt, state, soul) : null
     }
+    // WONDERING LEADS TO A TRY: the next own act after a wonder is something
+    // real at the place the thing is. A wonder with nothing left to try there
+    // is let go, and a real thing he can touch takes its place.
+    const wonderNow = activeWonder(state, new Date())
+    if (wonderNow && chosenNow && chosenNow.action !== 'obey' && !waiting) {
+      const here = String(state.place ?? '')
+      const wPlace = wonderNow.place || wonderPlaceOf(wonderNow.what, here)
+      const valid = YARD_PLACES.some((p) => p.key === wPlace)
+      const chosenName = String(chosenNow.action ?? '')
+      const chosenTo = String(chosenNow.params?.to ?? '')
+      const thisTry = here === wPlace && isTryAct(chosenName)
+      const walkThere = chosenName === 'walk' && chosenTo === wPlace
+      if (!valid) {
+        letGoWonder(state, wonderNow, new Date().toISOString(), 'there is nowhere real to try it')
+      } else if (!thisTry && !walkThere) {
+        if (here === wPlace) {
+          const tryOffer = can.find((o) => isTryAct(o.name) && !o.needsParam) ?? can.find((o) => isTryAct(o.name))
+          if (tryOffer) {
+            chosenNow = localChosen(tryOffer, state, soul)
+            event(state, 'decide', `wonder try: ${chosenNow.action} at ${wPlace}`)
+            args.log(`wonder try: ${chosenNow.action} at ${wPlace}`)
+          } else {
+            letGoWonder(state, wonderNow, new Date().toISOString(), 'nothing left to try there')
+            const realOffer = can.find((o) => isTryAct(o.name) && o.name !== 'walk')
+            if (realOffer) chosenNow = localChosen(realOffer, state, soul)
+            args.log(`wonder let go: nothing left to try at ${wPlace}`)
+          }
+        } else {
+          const walkOffer = can.find((o) => o.name === 'walk' && o.param === wPlace)
+          const go = walkOffer ??
+            ({
+              name: 'walk',
+              label: `walk to ${wPlace}`,
+              line: `walk to ${wPlace} to try something about ${wonderNow.what}`,
+              secs: 20,
+              needsParam: false,
+              param: wPlace,
+            } as Offer)
+          chosenNow = localChosen(go, state, soul)
+          event(state, 'decide', `wonder walk: ${wPlace}`)
+          args.log(`wonder walk: ${wPlace}`)
+        }
+      }
+    }
+
     // A QUIET PLACE IS NOT A DEAD PLACE: when nothing fresh is left here (or the
     // pick was cooled), he walks to another place. A walk has its own short
     // cool-down: two minutes at the same place, so he cannot ping-pong.
@@ -1526,6 +1581,20 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // A failed act is not an act. It does not fill the block, it does not write a
     // thought, and the same offer is not tried again in this block. Without this
     // the mind spins: fourteen "acts" of nothing, all inside one second.
+    let wonderThought = ''
+    if (result.success) {
+      const openNow = activeWonder(state, new Date())
+      const actPlace = String(result.changes?.place ?? state.place ?? '')
+      if (openNow && isTryAct(chosen.action) && actPlace === (openNow.place || wonderPlaceOf(openNow.what, actPlace))) {
+        const closed = closeWonderWithTry(state, openNow, {
+          action: chosen.action,
+          place: actPlace,
+          at: result.timestamp,
+          message: result.message,
+        })
+        if (closed?.thought) wonderThought = closed.thought
+      }
+    }
     if (!result.success) {
       event(state, 'error', result.message)
       logLine(soul, `${chosen.action}: ${result.message}`)
@@ -1676,7 +1745,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // turned into I. So a line that says the act again is not a thought, and a
       // real one comes from his state instead. No new call for the words.
       const fresh = own && plainThought(own) && !sameThing(own, result.message) && !sameThing(own, label)
-      const line = fresh ? own : thoughtLine(state)
+      const line = wonderThought || (fresh ? own : thoughtLine(state))
       if (line) keepThought(state, result.timestamp, line, 'him', plan.startedAt)
     }
 
@@ -1734,7 +1803,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // a thought is kept only for an act that really ran, and it is his own
       // words. An act the yard took without words says what the world answered,
       // so every real act reads as itself in the log and none of them lies.
-      think: chosen.think || (result.success ? thoughtLine(state).slice(0, 120) : ''),
+      think: chosen.think || wonderThought || (result.success ? thoughtLine(state).slice(0, 120) : ''),
       next: chosen.next,
       ok: result.success,
       result: result.message.slice(0, 160),
@@ -1743,10 +1812,6 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       model: state.lastCall?.model ?? null,
     }
     state.decisions = [...(state.decisions ?? []), record].slice(-MAX_DECISIONS)
-    if (record.action === 'wonder') {
-      const wl = ((state as unknown as { wonders?: { text: string; at: string; place: string }[] }).wonders ?? [])
-      ;(state as unknown as { wonders: { text: string; at: string; place: string }[] }).wonders = [...wl, { text: String(record.result ?? ''), at: record.at, place: String(state.place ?? '') }].slice(-30)
-    }
     // a true trace for a 20-minute window: the decisions list caps at 80.
     // A painting line carries the subject, its source shelf and whether it was
     // imagined, so the subject decision is checkable in the trace too.
@@ -1869,9 +1934,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   if (!(plan.acts ?? []).length && !stoodBlock) {
     stoodBlock = true // one stand per block at most
     const at2 = new Date(Date.parse(plan.startedAt) + 30_000)
-    const r = perform({ state, soul, action: 'ponder', params: {}, now: at2, madeDir: args.madeDir, secs: 30, yard: args.yard })
+    const fallbackAction = dayBalance(state).capped ? 'stand' : 'ponder'
+    const r = perform({ state, soul, action: fallbackAction, params: {}, now: at2, madeDir: args.madeDir, secs: 30, yard: args.yard })
     last = r
-    const only = blockActOf('ponder', {}, state.place, 'standing and thinking', 30)
+    const only = blockActOf(fallbackAction, {}, state.place, fallbackAction === 'stand' ? 'standing still' : 'standing and thinking', 30)
     plan.acts = [{ ...only, ...timedOf(only, new Date(plan.startedAt)) }]
     state.activity = r.success ? 'standing and thinking' : 'standing still'
     state.activityAt = r.timestamp
@@ -1889,7 +1955,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         consider: '',
         notice: '',
         interest: '',
-        action: 'ponder',
+        action: fallbackAction,
         params: {},
         because: 'nothing real was left to do where he stood, so he stood and thought',
         say: '',
@@ -1902,7 +1968,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       },
     ].slice(-MAX_DECISIONS)
     const tr2 = state as unknown as { trace?: { at: string; action: string; place: string }[] }
-    tr2.trace = [...(tr2.trace ?? []), { at: r.timestamp, action: 'ponder', place: String(state.place ?? '') }].slice(-400)
+    tr2.trace = [...(tr2.trace ?? []), { at: r.timestamp, action: fallbackAction, place: String(state.place ?? '') }].slice(-400)
     event(state, 'act', r.success ? `stood and thought, so the block is not nothing` : 'stood still, so the block is not nothing')
   }
 

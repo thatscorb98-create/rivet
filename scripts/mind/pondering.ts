@@ -11,7 +11,7 @@ import type { ActionName } from './manifest'
  * only leans on the choice, and a wanderer may leave it alone.
  */
 
-type Wonder = { at: string; what: string }
+type Wonder = { at: string; what: string; place?: string; status?: 'open' | 'tried' | 'letgo' }
 
 export type WonderWant = {
   /** the thing he keeps wondering about, in his own words */
@@ -40,14 +40,14 @@ const PLACE_OF: { test: RegExp; place: string }[] = [
 
 /** The acts that answer a wonder about this kind of thing. */
 function actsFor(what: string): ActionName[] {
-  if (/\b(pot|pots|seed|bean|soil|plant)\b/i.test(what)) return ['pots', 'water', 'prune', 'look']
-  if (/\b(stone|statue|chisel|sand)\b/i.test(what)) return ['sculpt', 'scrape', 'look']
-  if (/\b(picture|painting|canvas|easel|crayon)\b/i.test(what)) return ['examine', 'turn', 'paint', 'tidy']
-  if (/\b(note|journal|paper|pencil|page|insert)\b/i.test(what)) return ['readback', 'write', 'readboard']
-  if (/\b(board|notice|pin)\b/i.test(what)) return ['readboard', 'pin', 'unpin']
-  if (/\b(sky|light|moon|sun)\b/i.test(what)) return ['sky', 'sun', 'ponder']
-  if (/\b(pond|water|reeds)\b/i.test(what)) return ['look', 'ponder', 'wonder']
-  return ['look', 'examine', 'ponder']
+  if (/\b(pot|pots|seed|bean|soil|plant)\b/i.test(what)) return ['pots', 'water', 'prune', 'tidy', 'look']
+  if (/\b(stone|statue|chisel|sand)\b/i.test(what)) return ['sculpt', 'scrape', 'cairn', 'look']
+  if (/\b(picture|painting|canvas|easel|crayon)\b/i.test(what)) return ['paint', 'line', 'tidy', 'turn', 'look']
+  if (/\b(note|journal|paper|pencil|page|insert)\b/i.test(what)) return ['readback', 'write', 'page', 'look']
+  if (/\b(board|notice|pin)\b/i.test(what)) return ['readboard', 'pinmark', 'pin', 'unpin', 'look']
+  if (/\b(sky|light|moon|sun)\b/i.test(what)) return ['sun', 'sky']
+  if (/\b(pond|water|reeds)\b/i.test(what)) return ['touchwater', 'lakeside', 'weave', 'floatboat', 'look']
+  return ['look', 'examine']
 }
 
 /**
@@ -56,7 +56,10 @@ function actsFor(what: string): ActionName[] {
  * Only his own record decides: `state.wonders`, written by the `wonder` act.
  */
 export function repeatedWonder(state: CreatureState, min = 2): WonderWant | null {
-  const wonders = ((state as unknown as { wonders?: Wonder[] }).wonders ?? []).filter((w) => w && w.what)
+  // a wondering that was tried or let go is finished and is not a live weight
+  const wonders = ((state as unknown as { wonders?: Wonder[] }).wonders ?? []).filter(
+    (w) => w && w.what && w.status !== 'tried' && w.status !== 'letgo',
+  )
   if (!wonders.length) return null
   const last = wonders.slice(-6)
   const counts = new Map<string, number>()
@@ -64,7 +67,8 @@ export function repeatedWonder(state: CreatureState, min = 2): WonderWant | null
   const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]
   if (!best || best[1] < min) return null
   const spot = PLACE_OF.find((p) => p.test.test(best[0]))
-  return { what: best[0], times: best[1], acts: actsFor(best[0]), place: spot?.place }
+  const stored = [...last].reverse().find((w) => w.what === best[0])?.place
+  return { what: best[0], times: best[1], acts: actsFor(best[0]), place: stored || spot?.place }
 }
 
 /** True when he is thoughtful or low, which is when pondering belongs. */

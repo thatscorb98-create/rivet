@@ -3,6 +3,7 @@ import { goalAction, isWorkPlace, MAKING, WORK_PLACES, type Act } from './rhythm
 import { LANDMARK_JOB_NAMES } from '../../shared/landmarks'
 import { KEEPSAKE_JOB_NAMES } from '../../shared/keepsakes'
 import { TIDY_JOBS } from '../../shared/tidy'
+import { THOUGHT_ACTS, actsToday, dayKeyOf } from '../../shared/dayacts'
 
 /**
  * The rules that keep a day full.
@@ -102,6 +103,21 @@ export const REAL_WORK = new Set([
   ...KEEPSAKE_JOB_NAMES,
   ...TIDY_JOBS.map((j) => j.name),
 ])
+
+/**
+ * How today balances thinking against real work.
+ * Ask/ponder/think/wonder may not outnumber the real work acts he did today.
+ * An empty day allows one quiet thought; after that a real act comes first.
+ */
+export function dayBalance(
+  state: CreatureState,
+  key: string = dayKeyOf(state),
+): { work: number; thoughts: number; capped: boolean } {
+  const acts = actsToday(state, key)
+  const work = acts.filter((d) => REAL_WORK.has(d.action)).length
+  const thoughts = acts.filter((d) => THOUGHT_ACTS.has(d.action)).length
+  return { work, thoughts, capped: thoughts >= work && (thoughts > 0 || work > 0) }
+}
 
 /**
  * What a loud making want narrows the day to: real work here, or the walk that
