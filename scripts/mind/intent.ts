@@ -271,14 +271,24 @@ export function fixIntent(text: string, intent: Intent | null, state?: CreatureS
   if (real.act === intent.act) {
     // The words decide the place. A model reading that says the seat by the
     // water for "sit on the street bench" does not win over the street bench.
-    if (real.place && real.place !== intent.place && !(real.place === 'porch' && intent.place === 'house' && /\bhouse\b/i.test(text))) {
-      const base =
-        intent.steps && intent.steps.length
-          ? intent.steps
-          : [{ act: intent.act, place: intent.place, subject: intent.subject, what: intent.what }]
-      const steps = base.map((st) =>
-        st.act === 'walk' || st.act === 'sit' || st.act === 'look' ? { ...st, place: real.place } : st,
-      )
+    // "goto the house and sit on the porch" keeps its house step: the sit at
+    // the house ends on the porch chair, and the trace records that seat.
+    const keepHouseSit = real.place === 'porch' && intent.place === 'house' && /\bhouse\b/i.test(text)
+    const base =
+      intent.steps && intent.steps.length
+        ? intent.steps
+        : [{ act: intent.act, place: intent.place, subject: intent.subject, what: intent.what }]
+    // A model can put the right act in a wrong step place (garden walk then
+    // plant at the house). The words decide the step place too.
+    const placeSteps = (list: IntentStep[], place: SpotKey): IntentStep[] =>
+      list.map((st) => {
+        if (st.act === real.act) return { ...st, place }
+        if (st.act === 'walk') return { ...st, place: real.act === 'paint' ? 'studio' : place }
+        if (st.act === 'sit' || st.act === 'look') return { ...st, place }
+        return st
+      })
+    const steps = keepHouseSit ? base : real.place ? placeSteps(base, real.place) : base
+    if (real.place && real.place !== intent.place && !keepHouseSit) {
       const reply =
         intent.reply && SPOTS.some((s) => s.key !== real.place && flatWords(intent.reply ?? '').includes(` ${s.key} `))
           ? undefined
@@ -291,7 +301,7 @@ export function fixIntent(text: string, intent: Intent | null, state?: CreatureS
             : intent.doing
       return asMixed(text, { ...intent, place: real.place, steps, reply, doing })
     }
-    return asMixed(text, intent)
+    return asMixed(text, { ...intent, steps })
   }
   // the acts a wrong reading lands on: a walk or a stand where a real thing is
   // asked for. The words win, and the steps are rebuilt from them.
@@ -385,11 +395,18 @@ export function localIntent(text: string, state?: CreatureState): Intent | null 
       const tail = raw.slice(raw.toLowerCase().lastIndexOf(' and ') + 5)
       const workStep = readLine(tail, state)
       if (place && workStep && workStep.act !== 'walk') {
+        // The place before "and" decides where the work happens when the work
+        // itself has no place in its tail: "go to the garden and plant a seed"
+        // must not fall back to the house pot.
+        let stepPlace: SpotKey = workStep.place ?? place
+        if ((workStep.act === 'plant' || workStep.act === 'water' || workStep.act === 'pick') && (place === 'garden' || place === 'greenhouse')) stepPlace = place
+        if (workStep.act === 'write') stepPlace = 'journal'
+        if (workStep.act === 'sit' && place === 'park' && /\bbench\b/i.test(tail)) stepPlace = 'parkbench'
         return {
           kind: 'command',
           act: workStep.act,
-          place: workStep.place ?? place,
-          steps: [{ act: 'walk', place }, { ...workStep, place: workStep.place ?? place }],
+          place: stepPlace,
+          steps: [{ act: 'walk', place }, { ...workStep, place: stepPlace }],
           what: workStep.what,
           doing: doingOf[workStep.act] ?? 'doing what he asked',
         }

@@ -54,7 +54,7 @@ import { sameThing } from './mind/act'
 import { freshLine } from './mind/act'
 import { thoughtLine } from '../shared/answers'
 import { lineReply, readWork, workOf } from './mind/work'
-import { localIntent } from './mind/intent'
+import { fixIntent, localIntent, parseIntent } from './mind/intent'
 import { placeNamesFromState, worldObjects } from '../shared/places'
 import { localDateKey } from './mind/apply'
 import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
@@ -2795,5 +2795,100 @@ check(213, 'every prop stays anchored and the six real jobs never move or scatte
   walkTo('greenhouse')
   job('sowtray', {})
   if (yard.changes.length !== 0) return `the six real jobs moved or scattered ${yard.changes.length} pieces of scenery`
+  return null
+})
+
+// Check 214: the model's reading of an organic command can put the right act
+// in a wrong step place (garden walk, plant at the house). The words fix the
+// step place, and the work really happens at the station named in the trace.
+check(214, 'organic model command readings plant, write, sit and paint at the real station', () => {
+  const base = new Date('2026-12-16T13:00:00.000Z')
+  const gardenLocal = localIntent('go to the garden and plant a seed')
+  if (!gardenLocal || gardenLocal.act !== 'plant' || gardenLocal.place !== 'garden') return `the local garden command went to ${gardenLocal?.place}`
+  if (gardenLocal.steps?.[1]?.place !== 'garden') return `the local plant step is at ${gardenLocal.steps?.[1]?.place}`
+  const model = (s: CreatureState, line: string, obj: Record<string, unknown>) => {
+    const fixed = fixIntent(line, parseIntent(JSON.stringify(obj)), s)
+    const ask = { id: 'you-214', at: base.toISOString(), text: line, kind: 'change' as const, answer: 'open' as const, from: 'person' as const }
+    s.requests = [ask]
+    const r = perform({ state: s, soul, action: 'obey', params: { intent: JSON.stringify(obj) }, now: base, madeDir: made, secs: 60 })
+    return { r, fixed, ask }
+  }
+  // garden: model says walk garden then plant house; the plant happens in the bed
+  let s = chatReady('middle')
+  const seedsBefore = (s.world?.garden ?? []).map((b) => b.seed).join('|')
+  let out = model(s, 'go to the garden and plant a seed', {
+    kind: 'command',
+    act: 'plant',
+    place: 'garden',
+    steps: [
+      { act: 'walk', place: 'garden' },
+      { act: 'plant', place: 'house' },
+    ],
+  })
+  if (out.fixed?.steps?.[1]?.place !== 'garden') return `the model plant step stayed at ${out.fixed?.steps?.[1]?.place}`
+  if (!out.r.success) return `the garden plant command failed: ${out.r.message}`
+  if (s.place !== 'garden') return `the garden plant ended at ${s.place}`
+  if ((s.world?.garden ?? []).map((b) => b.seed).join('|') === seedsBefore) return 'the garden plant did not plant a real row'
+  if (!(s.world?.garden ?? []).some((b) => b.seed === 'a bean seed')) return 'the garden plant did not put the bean seed in a row'
+  if (out.r.changes?.place !== 'garden' || out.r.changes?.station !== 'the garden bed') return `the garden plant trace is ${JSON.stringify(out.r.changes)}`
+  if ((out.ask.answer as string) !== 'done') return `the garden request is ${out.ask.answer}`
+  // journal: write a real line at the desk
+  s = chatReady('middle')
+  const journalBefore = (s.journal ?? []).length
+  out = model(s, 'go to the journaling place and write a line', {
+    kind: 'command',
+    act: 'write',
+    place: 'journal',
+    steps: [
+      { act: 'walk', place: 'journal' },
+      { act: 'write', place: 'journal' },
+    ],
+  })
+  if (!out.r.success || s.place !== 'journal') return `the journal command failed: ${out.r.message}`
+  if ((s.journal ?? []).length <= journalBefore) return 'the journal command wrote no line'
+  if (out.r.changes?.place !== 'journal' || out.r.changes?.station !== 'the desk') return `the journal trace is ${JSON.stringify(out.r.changes)}`
+  // porch: two-step model line with house steps ends on the real porch chair, outdoors
+  s = chatReady('middle')
+  out = model(s, 'go to the house and sit on the porch', {
+    kind: 'command',
+    act: 'sit',
+    place: 'house',
+    steps: [
+      { act: 'walk', place: 'house' },
+      { act: 'sit', place: 'house' },
+    ],
+  })
+  if (!out.r.success) return `the porch command failed: ${out.r.message}`
+  if (s.place !== 'house') return `the two-step porch command changed its house place to ${s.place}`
+  if (!s.sitting || s.sitting.chair !== PORCH_CHAIR.name || s.sitting.place !== 'porch') return `the porch sit recorded ${JSON.stringify(s.sitting)}`
+  if (s.indoors || s.room) return `the porch sit is still marked inside: ${s.room}`
+  if (out.r.changes?.place !== 'porch' || out.r.changes?.station !== PORCH_CHAIR.name) return `the porch trace is ${JSON.stringify(out.r.changes)}`
+  if ('room' in (out.r.changes ?? {})) return 'the porch trace still carries the kitchen room from the walk'
+  // park bench: model sit lands on the park bench with its own place and station
+  s = chatReady('pond')
+  out = model(s, 'go sit on the bench in the park', {
+    kind: 'command',
+    act: 'sit',
+    place: 'parkbench',
+    steps: [{ act: 'sit', place: 'parkbench' }],
+  })
+  if (!out.r.success || s.place !== 'parkbench') return `the park bench command failed: ${out.r.message}`
+  if (!s.sitting || s.sitting.chair !== PARK_BENCH_PARK.name || s.sitting.place !== 'parkbench') return `the park bench sit recorded ${JSON.stringify(s.sitting)}`
+  if (out.r.changes?.place !== 'parkbench' || out.r.changes?.station !== PARK_BENCH_PARK.name) return `the park bench trace is ${JSON.stringify(out.r.changes)}`
+  // studio: paint a picture ends at the easel with a real painting
+  s = chatReady('middle')
+  const madeBefore = ((s as unknown as { made?: unknown[] }).made ?? []).length
+  out = model(s, 'go to the art studio and paint a picture', {
+    kind: 'command',
+    act: 'paint',
+    place: 'easel',
+    steps: [
+      { act: 'walk', place: 'studio' },
+      { act: 'paint', place: 'easel' },
+    ],
+  })
+  if (!out.r.success || s.place !== 'studio') return `the studio paint command failed: ${out.r.message}`
+  if (((s as unknown as { made?: unknown[] }).made ?? []).length <= madeBefore) return 'the studio command made no painting'
+  if (out.r.changes?.place !== 'studio' || out.r.changes?.station !== 'the easel') return `the studio paint trace is ${JSON.stringify(out.r.changes)}`
   return null
 })

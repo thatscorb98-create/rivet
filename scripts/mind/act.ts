@@ -805,6 +805,11 @@ export function perform(args: ActArgs): ActionResult {
           // the old two-step line "goto the house and sit on the porch" ends with
           // him at the house on its porch chair; the sit keeps the real chair
           go('house')
+          // the walk into the house record is not part of the porch sit trace
+          delete fromAct.room
+          delete fromAct.via
+          delete fromAct.entered
+          delete fromAct.indoors
           const r = run('sit')
           real = r.success || real
           if (r.success) satAt = placeLabelOf(state, 'house')
@@ -889,7 +894,11 @@ export function perform(args: ActArgs): ActionResult {
         } else if (step.act === 'write') {
           go('journal')
           const wonders = ((state as unknown as { wonders?: { text?: string }[] }).wonders ?? []).filter((w) => w?.text)
-          const words = step.what || String(wonders[wonders.length - 1]?.text ?? state.thought ?? 'I sat at the desk and wrote one plain line about the yard today.')
+          const words =
+            step.what ||
+            String(wonders[wonders.length - 1]?.text ?? '').trim() ||
+            String(state.thought ?? '').trim() ||
+            'I sat at the desk and wrote one plain line about the yard today.'
           const r = run('write', { words })
           real = r.success || real
           done.push(r.message)
@@ -1395,7 +1404,15 @@ export function perform(args: ActArgs): ActionResult {
     if (place !== 'seat' && place !== 'house' && place !== 'streetbench' && place !== 'porch' && place !== 'parkbench')
       return no('There is nothing to sit on where you are standing.')
     const chair = benchFor(place)?.name ?? 'the porch of the house'
-    state.sitting = { chair, place, at, pondering: true }
+    // sitting at the house is sitting on its porch chair, outdoors; the old
+    // "go to the house and sit on the porch" line keeps its house place while
+    // the seat and the trace name the real porch.
+    const seatPlace = place === 'house' ? 'porch' : place
+    if (place === 'house') {
+      state.indoors = false
+      state.room = null
+    }
+    state.sitting = { chair, place: seatPlace, at, pondering: true }
     state.activity =
       place === 'seat' || place === 'parkbench'
         ? `sitting on ${chair}, pondering`
@@ -1426,7 +1443,7 @@ export function perform(args: ActArgs): ActionResult {
         `You sat down at ${where} and stayed there through the ${light}.`,
         `You are sitting at ${where} now, in the ${light}, watching the ground in front of you.`,
       ]),
-      { sat: true, chair, bench: chair, place, station: chair, thought, sitting: true },
+      { sat: true, chair, bench: chair, place: seatPlace, station: chair, thought, sitting: true },
       [
         place === 'seat'
           ? 'The water is in front of you and does nothing at all.'
@@ -1434,7 +1451,7 @@ export function perform(args: ActArgs): ActionResult {
             ? 'The street is in front of you, empty, with two fronts along it.'
             : place === 'parkbench'
               ? 'The pond and the open park are in front of you and nobody is in them.'
-              : place === 'porch'
+              : place === 'porch' || place === 'house'
                 ? 'The yard lies out beyond the porch rail and nobody is in it.'
                 : 'The yard is in front of you and nobody is in it.',
       ],
