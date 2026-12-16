@@ -53,6 +53,7 @@ import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
 import { freshLine } from './mind/act'
 import { thoughtLine } from '../shared/answers'
+import { groupThoughts, MAX_TOPICS, OTHER_TOPIC } from '../shared/thought-topics'
 import { lineReply, readWork, workOf } from './mind/work'
 import { fixIntent, localIntent, parseIntent } from './mind/intent'
 import { placeNamesFromState, worldObjects } from '../shared/places'
@@ -3164,5 +3165,163 @@ check(241, 'the pulled-up sheet has four real tabs and each opens its newest lin
   if (!js.includes('const madeList = (s: Live | null): Made[] => sortNewest(')) return 'what he made is not sorted newest at top'
   const req = readFileSync('shared/requests.ts', 'utf8')
   if (!req.includes('if (bt !== at) return bt - at')) return 'the requests list is not sorted newest at top'
+  return null
+})
+
+// Check 242: topics sort by how many thoughts they hold, biggest first; a tie
+// keeps the newer topic above; inside a topic, the newest thought is first.
+check(242, 'topics sort biggest first, ties keep the newer topic above, and thoughts inside them are newest first', () => {
+  const state = { decisions: [] } as unknown as Pick<CreatureState, 'decisions'>
+  const thoughts = [
+    { at: '2026-12-16T10:00:00Z', text: 'the gate is open' },
+    { at: '2026-12-16T11:00:00Z', text: 'the gate swings' },
+    { at: '2026-12-16T12:00:00Z', text: 'the gate waits' },
+    { at: '2026-12-16T13:00:00Z', text: 'the gate creaks' },
+    { at: '2026-12-16T09:00:00Z', text: 'the pond holds the sky' },
+    { at: '2026-12-16T10:10:00Z', text: 'the pond is still' },
+    { at: '2026-12-16T11:10:00Z', text: 'the pond shines' },
+    { at: '2026-12-16T12:10:00Z', text: 'the pond rests' },
+    { at: '2026-12-16T09:30:00Z', text: 'the light moves' },
+    { at: '2026-12-16T10:30:00Z', text: 'the light falls' },
+    { at: '2026-12-16T11:30:00Z', text: 'the light fades' },
+    { at: '2026-12-16T11:20:00Z', text: 'stood still without any clear sight' },
+    { at: '2026-12-16T12:20:00Z', text: 'walked on alone into dusk' },
+  ]
+  const topics = groupThoughts(state, thoughts)
+  const names = topics.map((t) => t.name)
+  const want = ['the gate', 'the pond', 'the light', OTHER_TOPIC]
+  if (names.join('|') !== want.join('|')) return `topics read ${names.join(', ')}`
+  if (topics[0].count !== 4 || topics[1].count !== 4 || topics[2].count !== 3) return 'topic counts are wrong'
+  if (!(topics[0].latestAt > topics[1].latestAt)) return 'a count tie does not put the newer topic above'
+  if (names[names.length - 1] !== OTHER_TOPIC) return 'the fallback topic is not last'
+  for (const t of topics) {
+    if (t.count !== t.thoughts.length) return `${t.name} count does not match its thoughts`
+    for (let i = 1; i < t.thoughts.length; i++) {
+      if (Date.parse(t.thoughts[i - 1].at) < Date.parse(t.thoughts[i].at)) return `${t.name} is not newest first`
+    }
+  }
+  const gates = topics[0].thoughts.map((t) => t.at)
+  if (gates.join('|') !== ['2026-12-16T13:00:00Z', '2026-12-16T12:00:00Z', '2026-12-16T11:00:00Z', '2026-12-16T10:00:00Z'].join('|')) return 'the gate thoughts are not newest first'
+  for (let i = 1; i < 3; i++) if (topics[i].count > topics[i - 1].count) return 'named topics are not sorted biggest first'
+  return null
+})
+
+// Check 243: grouping is stable on every reload and input order, and uses the
+// real place of the nearest successful act to break a topic tie.
+check(243, 'the same thought keeps the same topic on reload, and the real place breaks a tie', () => {
+  const state = {
+    decisions: [
+      { at: '2026-12-16T08:50:00Z', ok: true, changes: { place: 'gate' }, params: {} },
+      { at: '2026-12-16T09:10:00Z', ok: true, changes: { place: 'pond' }, params: {} },
+      { at: '2026-12-16T09:15:00Z', ok: false, changes: { place: 'pond' }, params: {} },
+    ],
+  } as unknown as Pick<CreatureState, 'decisions'>
+  const thoughts = [
+    { at: '2026-12-16T09:00:00Z', text: 'the pond and the gate rest' },
+    { at: '2026-12-16T09:05:00Z', text: 'the pond and the gate wait' },
+    { at: '2026-12-16T08:00:00Z', text: 'the pond is quiet' },
+    { at: '2026-12-16T08:30:00Z', text: 'the gate is shut' },
+  ]
+  const mapOf = (topics: ReturnType<typeof groupThoughts>) => {
+    const out: Record<string, string> = {}
+    for (const t of topics) for (const line of t.thoughts) out[line.text] = t.name
+    return out
+  }
+  const first = groupThoughts(state, thoughts)
+  const once = mapOf(first)
+  if (once['the pond and the gate rest'] !== 'the gate') return `the real place tie-break chose ${once['the pond and the gate rest']}`
+  const reload = mapOf(groupThoughts(JSON.parse(JSON.stringify(state)), JSON.parse(JSON.stringify(thoughts))))
+  const reversed = mapOf(groupThoughts(state, [...thoughts].reverse()))
+  if (JSON.stringify(once) !== JSON.stringify(reload)) return 'a reload changed the topic of a thought'
+  if (JSON.stringify(once) !== JSON.stringify(reversed)) return 'the input order changed the topic of a thought'
+  const grown = mapOf(groupThoughts(state, [...thoughts, { at: '2026-12-16T10:00:00Z', text: 'stood still in dusk' }]))
+  for (const line of thoughts) if (grown[line.text] !== once[line.text]) return 'a new unrelated thought changed an old thought topic'
+  return null
+})
+
+// Check 244: thoughts with no topic word, and topics past the cap, fall under
+// the plain fallback topic "other things"; no generic bucket names are made.
+check(244, 'the fallback topic is other things, the topic cap holds, and names come from his own words', () => {
+  const state = { decisions: [] } as unknown as Pick<CreatureState, 'decisions'>
+  const words = ['pond', 'gate', 'light', 'bean', 'house', 'garden', 'bench', 'crate', 'path', 'stone', 'reed', 'seed', 'porch', 'jetty']
+  const thoughts: { at: string; text: string }[] = []
+  words.forEach((word, i) => {
+    thoughts.push({ at: `2026-12-16T${String(10 + (i % 10)).padStart(2, '0')}:01:00Z`, text: `the ${word} is here` })
+    thoughts.push({ at: `2026-12-16T${String(10 + (i % 10)).padStart(2, '0')}:02:00Z`, text: `the ${word} waits` })
+  })
+  thoughts.push({ at: '2026-12-16T09:00:00Z', text: 'stood still without any clear sight' })
+  thoughts.push({ at: '2026-12-16T09:10:00Z', text: 'walked on alone into dusk' })
+  const topics = groupThoughts(state, thoughts)
+  const named = topics.filter((t) => t.name !== OTHER_TOPIC)
+  const fallback = topics[topics.length - 1]
+  if (OTHER_TOPIC !== 'other things') return `the fallback is named ${OTHER_TOPIC}`
+  if (named.length > MAX_TOPICS) return `${named.length} named topics is over the cap of ${MAX_TOPICS}`
+  if (named.length !== MAX_TOPICS) return `only ${named.length} topics were kept under the cap`
+  if (!fallback || fallback.name !== OTHER_TOPIC) return 'there is no other things fallback at the end'
+  if (named.some((t) => /\b(misc|various|general|stuff|other)\b/i.test(t.name))) return 'a topic is a generic bucket'
+  const real = new Set(thoughts.map((t) => t.text))
+  for (const t of named) {
+    const word = t.name.replace(/^the /, '')
+    if (!words.includes(word)) return `topic ${t.name} is not a word from his thoughts`
+    if (!thoughts.some((line) => line.text.includes(word))) return `topic ${t.name} has no real thought with that word`
+    if (t.thoughts.some((line) => !real.has(line.text))) return `topic ${t.name} holds a line that is not a real thought`
+  }
+  const fbTexts = fallback.thoughts.map((t) => t.text)
+  if (!fbTexts.includes('stood still without any clear sight') || !fbTexts.includes('walked on alone into dusk')) return 'unmatched thoughts are not under other things'
+  if (fallback.count <= 2) return 'topics past the cap did not fall into other things'
+  return null
+})
+
+// Check 245: no hearts, likes, votes, scores, ratings or meters in his mind;
+// topic counts are plain numbers and a topic row is only a way to open it.
+check(245, 'his mind has no voting or rating controls, only plain topic counts', () => {
+  const html = readFileSync('index.html', 'utf8')
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const mind = html.slice(html.indexOf('id="thoughtSheet"'), html.indexOf('id="requestSheet"'))
+  if (/<(?:input|select|progress|meter)\b/i.test(mind)) return 'the mind panel has an input or meter'
+  if (/\b(heart|like|vote|score|rating|poll|slider|meter)\b/i.test(mind)) return 'the mind panel has voting or rating words'
+  const fn = js.slice(js.indexOf('function thoughtsDom'), js.indexOf("document.getElementById('askForm')"))
+  if (/\b(heart|like|vote|score|rating|poll|slider|meter)\b/i.test(fn)) return 'the topic UI has voting or rating words'
+  if (/data-(?:vote|like|heart|score|rating)|aria-(?:pressed|checked)/i.test(fn)) return 'a topic control exposes a vote or pressed state'
+  if (!fn.includes('topicCount"> - ${t.count}')) return 'the topic count is not a plain number next to the name'
+  if (!/button[^>]*data-topic=/.test(fn) || !fn.includes('data-topic-back') || !fn.includes('topicShowMore')) return 'the mind controls are not just open, back and Show more'
+  if (/data-topic="[^"]*"/.test(fn) && /onclick=/i.test(fn)) return 'the mind uses inline click handlers'
+  const mod = readFileSync('shared/thought-topics.ts', 'utf8')
+  if (/export\s+(?:const|function|type)\s+\w*(?:vote|heart|like|score|rating|meter)/i.test(mod)) return 'the topic module exports a voting or rating thing'
+  if (/fetch\s*\(|askModel|callModel|openai|nvidia/i.test(mod)) return 'grouping calls a model or the network'
+  const out = groupThoughts({ decisions: [] } as unknown as Pick<CreatureState, 'decisions'>, [
+    { at: '2026-12-16T10:00:00Z', text: 'the pond is still' },
+    { at: '2026-12-16T11:00:00Z', text: 'the pond rests' },
+  ])
+  if (out.length !== 1) return 'the plain grouping test did not make one topic'
+  const keys = Object.keys(out[0]).sort().join(',')
+  if (keys !== 'count,latestAt,name,thoughts') return `a topic carries extra fields: ${keys}`
+  return null
+})
+
+// Check 246: his mind opens on the topic list at the top, a topic opens with the
+// 3 newest thoughts and Show more adds 3 at a time, and the tab reset returns to
+// the biggest topic first. The fixed sheet and the other tabs are untouched.
+check(246, 'his mind opens on topics, a topic starts with 3 thoughts, and Show more adds 3 at a time', () => {
+  const html = readFileSync('index.html', 'utf8')
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const css = readFileSync('src/zoo.css', 'utf8')
+  const mind = html.slice(html.indexOf('id="thoughtSheet"'), html.indexOf('id="requestSheet"'))
+  if (/sheetName">his thoughts</.test(mind) === false) return 'the mind panel title changed'
+  if (!/biggest topic first/i.test(mind) || !/newest at the top/i.test(mind)) return 'the mind hint does not say topics are biggest first and newest at the top'
+  if (!mind.includes('id="thoughtList"') || !mind.includes('id="mindExtras"')) return 'the topic list or the older mind blocks are missing'
+  if (mind.indexOf('id="thoughtList"') > mind.indexOf('id="mindExtras"')) return 'the topic list is not above the older mind blocks'
+  const fn = js.slice(js.indexOf('function thoughtsDom'), js.indexOf("document.getElementById('askForm')"))
+  if (!fn.includes('hisList(s, 10000)')) return 'the mind list does not read all his real thoughts without actions crowding them out'
+  if (!fn.includes('groupThoughts(s, lines)')) return 'the mind list does not group thoughts into topics'
+  if (!js.includes('let topicLimit = 3')) return 'a topic does not open with 3 thoughts'
+  if (!js.includes('topicLimit = Math.min(active.thoughts.length, topicLimit + 3)')) return 'Show more in a topic does not add 3 thoughts per tap'
+  if (!fn.includes('id="topicShowMore"')) return 'the topic view has no Show more button'
+  const show = js.slice(js.indexOf('const showPane'), js.indexOf('const openSheet'))
+  if (!show.includes("openTopic = ''") || !show.includes('topicLimit = 3')) return 'switching back to his mind does not reset to the topic list'
+  if (!show.includes('sheetBody.scrollTop = 0')) return 'his mind no longer opens at the top'
+  if (!css.includes('#thoughtSheet.topic-open #mindExtras')) return 'the older mind blocks are not hidden while a topic is open'
+  if (!js.includes('const OPEN_FRAC = 0.5')) return 'the one fixed sheet height changed'
+  if (!js.includes('const galleryOf = (s: Live)') || !js.includes('let madeLimit = 3')) return 'what he made was touched'
   return null
 })

@@ -3,6 +3,44 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-16 (thought topics in his mind, piece 26)
+
+Backup branch `backup/pre-thought-topics-2026-12-16` at `1fa5f877`. Code, shots
+and docs are gated locally; landing commit and live rebuild are recorded in the
+final piece 26 report (the crit patch runner owns the push).
+
+- Grouping (`shared/thought-topics.ts`): pure code, no model/network, no fixed
+topic label list. Topic = `the <word>` from words he used after `the`/`a`/`an`
+in at least 2 real thoughts. Each thought joins the candidate word from its
+text with the highest count across thoughts; ties use the real place of the
+nearest successful decision within 15 min, then first mention, then name. Sort
+by count desc, count ties newer latest thought above; thoughts inside a topic
+newest first. Named topics need 2+ thoughts, cap 12; overflow and unmatched go
+to `other things` last.
+- Mind tab (`index.html`, `src/enclosure.ts`, `src/zoo.css`): reads
+`hisList(s, 10000)` real thoughts so actions cannot crowd thoughts out; topic
+list at top above `#mindExtras`; plain count next to each topic; topic row opens
+a sticky-bar view with `all topics`, title, 3 newest thoughts and `Show more`
+adding 3 at a time (hidden when all shown); returning to `his mind` resets to
+the topic list at scrollTop 0. No vote/heart/score controls. Fixed sheet 50%,
+drag guards, real tabs, what he made, top line, chat and camera untouched.
+- Live build check at 390 x 844 (63 real thoughts): 11 rows; `the house` 18,
+`the water` 8, `the porch` 3, seven 2s, `other things` 20 last. House opened 3
+thoughts then 6 on one Show more; fallback taps 3,6,9,12,15,18,20 then button
+hidden; keyboard ArrowRight/ArrowLeft switches tabs; drag 422->302 px, 0 text
+mutations during drag, 0.61 ms/frame average handler+layout (p95 0.8, max 1.3),
+rest 422 px.
+- Checks: 242 sort order, 243 stable reload + real place tie-break, 244
+fallback + cap + own words, 245 no-vote rule, 246 mind tab topics + Show more.
+Total **246/246**; `npx tsc --noEmit` 0; `npm run build` 0.
+- Shots at 390 x 844: `docs/shots/thought-topics-list-390.png`,
+`thought-topic-open-390.png`, `thought-topic-more-390.png`.
+- Unverified: physical Android touch, real phone scroll feel and frame rate.
+Grouping is deterministic for a given file; live state changes can shift counts
+and a multi-topic thought's chosen topic on a later reload. Fallback is pinned
+last even if its count is bigger than the top named topic. Topic names are
+single words with `the`; single-thought topics stay in `other things`.
+
 ## 2026-12-16 (phone UI fixes: pure thoughts, Show more, steady sheet, real tabs, piece 25)
 
 Backup branch `backup/pre-ui-quick-2026-12-16` at `f65084df`. Code, shots and

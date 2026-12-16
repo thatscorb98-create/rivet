@@ -3,6 +3,45 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-16 (thought topics in his mind, piece 26)
+
+Backup branch `backup/pre-thought-topics-2026-12-16` at `1fa5f877` (live `main`
+before this piece). Landed through the crit patch runner; see `docs/PROGRESS.md`
+and the final report for the landed commit and live rebuild.
+
+- New `shared/thought-topics.ts`: pure deterministic `groupThoughts(state,
+  thoughts, max=12)`. Topic names are `the <word>` from words he used after
+  `the`/`a`/`an` in at least 2 real thoughts; no fixed label list, no model or
+  network call. One topic per thought: most common candidate word in his
+  thoughts; ties use the nearest successful decision's real place within 15
+  minutes, then first mention, then name. Sort by count desc, tie newer latest
+  thought first; thoughts inside a topic newest first. Named topics need 2+
+  thoughts and cap at 12; leftovers and unmatched lines go to `other things`
+  last.
+- `src/enclosure.ts`: `thoughtsDom` reads `hisList(s, 10000)` filtered to real
+  thoughts (actions no longer crowd thoughts out of the cap), groups them, and
+  renders topic rows with a plain count. A topic opens with the 3 newest
+  thoughts, `Show more` adds 3 per tap, `all topics` returns to the list, and
+  `showPane('thoughtSheet')` resets to the topic list at scrollTop 0. Sticky
+  topic bar; older mind blocks hidden while a topic is open. Fixed sheet, drag
+  guards, real tabs, what he made, top line, chat and camera untouched.
+- `index.html`: hint updated; `#thoughtList` moved above `#mindExtras` wrapping
+  interests/inner life. `src/zoo.css`: topic row, plain count, sticky bar, and
+  `#thoughtSheet.topic-open #mindExtras` styles only.
+- Checks in `scripts/test-q.ts`: 242 sort order + tie newer, 243 reload/order
+  stability + real place tie-break, 244 fallback `other things` + cap + names
+  from his words, 245 no hearts/likes/votes/scores/ratings/meters and plain
+  counts, 246 mind tab topics and 3-at-a-time Show more. Total **246/246**;
+  `npx tsc --noEmit` 0; `npm run build` 0.
+- Live build check at 390 x 844 (63 real thoughts): 11 rows, `the house` 18,
+  `the water` 8, `the porch` 3, seven 2s, `other things` 20 last; house topic
+  showed 3 then 6 thoughts, newest first; fallback sequence 3,6,9,12,15,18,20
+  then button hidden. Drag during topics check: 422 down to 302 px in 2 px
+  steps, 0 text mutations while dragging, 0.61 ms/frame average handler+layout
+  read (p95 0.8, max 1.3), 422 px rest height.
+- Shots at 390 x 844: `docs/shots/thought-topics-list-390.png`,
+  `thought-topic-open-390.png`, `thought-topic-more-390.png`.
+
 ## 2026-12-16 (phone UI fixes: pure thoughts, Show more, steady sheet, real tabs, piece 25)
 
 Backup branch `backup/pre-ui-quick-2026-12-16` at `f65084df` (live `main` before

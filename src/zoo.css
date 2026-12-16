@@ -619,6 +619,77 @@ body.showing .stage, body.showing .panel { visibility: hidden; }
   margin-top: 2px;
 }
 
+/* his mind: real thoughts grouped under topics from his own words */
+.sheet .chat.topicList {
+  gap: 6px;
+}
+.sheet .chat li.topicRow {
+  display: block;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.sheet .chat li.topicRow .topicBtn {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #10171a;
+  color: #dfe6e9;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: left;
+}
+.sheet .chat li.topicRow .topicBtn:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+.sheet .chat li.topicRow .topicName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sheet .chat li.topicRow .topicCount {
+  flex: 0 0 auto;
+  color: #8b979e;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sheet .chat li.topicBar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 4px 0 8px;
+  background: #0c1216;
+  border: 0;
+  border-radius: 0;
+}
+.sheet .chat li.topicBar .topicTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #efe4cd;
+  overflow-wrap: anywhere;
+}
+.sheet .chat li.topicBar .topicBack,
+.sheet .chat li.topicBar .topicMore {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  font-size: 11px;
+  border-radius: 999px;
+}
+#thoughtSheet.topic-open #mindExtras {
+  display: none;
+}
+
 /* ---------------------------------------------------- the bigger top --- */
 
 /* The header and the world view are the main thing on the phone. The bottom

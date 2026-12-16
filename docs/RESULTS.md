@@ -1,5 +1,116 @@
 # What the loop really did, measured
 
+# Thought topics in his mind: real thoughts under his own words, 2026-12-16 (piece 26)
+
+Backup branch `backup/pre-thought-topics-2026-12-16` at `1fa5f877` (live `main`
+before this piece; created before any edit). Work stayed local until gates were
+green; the published `main` commit and live rebuild are recorded in
+`docs/PROGRESS.md` and the final report.
+
+## 1. The grouping rule
+
+- New pure module `shared/thought-topics.ts` (`groupThoughts`). No model call, no
+  network call, no fixed topic label list. Tests check the module for fetch and
+  model calls (check 245).
+- Input: his real thoughts only, `hisList(s, 10000)` filtered to
+  `kind === 'thought'` and not `noise(...)`. The tab previously read
+  `hisList(s, 60)`, which merged actions into the 60 entries and left only 6
+  thoughts visible; the mind tab now reads his whole real thought log so actions
+  cannot crowd thoughts out. No thought line is added or invented. At check time
+  that was 63 real thoughts.
+- Topic names: a topic is `the <word>` where `<word>` is a word he really used
+  after `the`, `a` or `an` in a thought, length 3 to 24, skipping small filler
+  and adjective words (for example `the big tree` -> `the tree`) and skipping
+  very general words (`mind`, `thing`, `way`, `answer`, and similar). Words
+  ending in `-ing` or `-ed`, words with digits or hyphens, and stop words are
+  ignored. A word becomes a named topic when it appears that way in at least 2
+  thoughts. There is no hard-coded list of topic names.
+- One topic per thought: each thought joins the candidate word in its text that
+  appears in the most thoughts. A tie goes to the candidate matching the real
+  place of the nearest successful act at or before the thought (within 15
+  minutes, read from `decisions[].changes.place`, else `params.to` or
+  `params.place`); failed decisions are ignored. A remaining tie goes to the
+  word he said first, then alphabetical order. If no candidate word qualifies,
+  the thought goes to `other things`.
+- Sort: topics by count, biggest first; a count tie keeps the topic with the
+  newer thought above (then name for full determinism). Inside a topic, newest
+  thought first, then text as a stable tie-break. At most 12 topics are named
+  (`MAX_TOPICS = 12`); named topics need at least 2 thoughts. Everything past
+  the cap, single-thought topics, and thoughts with no topic word go under the
+  plain fallback topic `other things`, always shown last. No generic bucket
+  names such as `misc` or `various` exist.
+- Stability: the function sorts its own output and depends only on the thought
+  lines and real decisions given to it. Checks 243 and the live check confirm
+  same state, reload copy, reversed input order, and a new unrelated thought
+  leave existing thoughts in the same topics.
+
+## 2. The mind tab
+
+- `#thoughtList` is now at the top of the mind tab, right under the hint and
+  above the older `#mindExtras` blocks (interests and inner life). The hint says
+  the thoughts are grouped by what he keeps thinking about, biggest topic first,
+  and newest at the top. The top action line is untouched.
+- The list view shows one row per topic: his topic name on the left and a plain
+  count on the right (`the house - 18`). Each row is one button that opens the
+  topic. There are no hearts, likes, votes, scores, ratings, meters, sliders,
+  inputs, or pressed states (check 245).
+- Opening a topic hides the older mind blocks while inside it, shows a sticky
+  bar with `all topics`, the topic name and count, and `Show more` while more
+  thoughts remain. It starts with the 3 newest thoughts, and each tap adds 3
+  more (`Math.min(active.thoughts.length, topicLimit + 3)`); the button hides
+  when all thoughts in that topic are shown. `all topics` returns to the list at
+  the top; tapping `his mind` always resets to the topic list at the top,
+  biggest first, scrollTop 0.
+- Kept from piece 25: one fixed sheet open height (`OPEN_FRAC = 0.5`, 422 px at
+  390 x 844), the drag code and guards (no text repaint while dragging), real
+  tab roles, roving tabIndex, and Arrow/Home/End switching. `what he made`, the
+  top action line, chat, and camera were not touched.
+
+## 3. Live build check at 390 x 844
+
+- Local production build (`vite preview`, port 3001) read the live fetched
+  state at the time of the check: 63 real thoughts.
+- Topic list opened at scrollTop 0, sheet height 422 px, 11 rows in this order:
+  `the house` 18, `the water` 8, `the porch` 3, `the greenhouse` 2, `the jetty`
+  2, `the wood` 2, `the grass` 2, `the stones` 2, `the seedlings` 2, `the reeds`
+  2, `other things` 20. Named counts were non-increasing, tie order followed the
+  newer latest thought, and the fallback was last.
+- Opened `the house`: title `the house - 18`, 3 thoughts shown, newest first,
+  `Show more` visible, older mind blocks hidden, height 422 px. One tap made 6
+  thoughts, newest first, still 422 px.
+- Opened `other things`: 3 thoughts at first; taps gave 3, 6, 9, 12, 15, 18, 20;
+  `Show more` disappeared at 20; thoughts were newest first.
+- Tabs: after opening a topic, switching to `chat` and back to `his mind` reset
+  to the 11-topic list, 0 thought rows, scrollTop 0, height 422 px, selected
+  `his mind`. ArrowRight from `his mind` focused `what he asks for` and opened
+  `requestSheet`; ArrowLeft returned to `his mind` and scrolled to the top.
+- Drag check with topics behind the sheet: starting at 422 px, a 60-step
+  synthetic finger drag down 120 px gave heights 420 down to 302 px in 2 px
+  steps, 0 text mutations in `.sheetBody` while dragging, and the sheet stayed
+  open and settled back to the 422 px rest height. The drag handler plus layout
+  read cost this run: **0.61 ms per frame on average** (p95 0.8 ms, max 1.3 ms);
+  piece 25 measured 1.27 ms average on the older state, so no regression was
+  seen. This is a cloud headless browser with software WebGL, not a phone.
+
+## 4. Gates, shots, limits
+
+- `npx tsc --noEmit` exit 0; `npm test` **246 of 246 checks passed** (checks
+  242 sort order, 243 stable topic + real place tie-break, 244 fallback + cap +
+  his own words, 245 no-vote rule, 246 mind tab topics + 3 at a time; old checks
+  kept); `npm run build` exit 0.
+- Shots at exactly 390 x 844: `docs/shots/thought-topics-list-390.png`,
+  `docs/shots/thought-topic-open-390.png`,
+  `docs/shots/thought-topic-more-390.png` (topics list, `the house` opened with
+  Show more, and the sticky bar with Show more after adding rows).
+- Could not verify: physical Android touch, real phone scroll feel, and real
+  phone frame rate. Grouping is deterministic for a given file; if live state
+  changes between reloads, counts and a multi-topic thought's chosen topic can
+  change because the rule reads the current thought log. The fallback topic is
+  pinned last even when its count is larger than the biggest named topic, since
+  it is leftover lines and not a named topic. Topic names are single words with
+  `the`; longer compound names were not generated. Single-thought topics stay
+  in `other things`.
+
 # Phone UI fixes: pure thoughts, Show more, steady sheet, real tabs, 2026-12-16 (piece 25)
 
 Backup branch `backup/pre-ui-quick-2026-12-16` at `f65084df` (the live `main`

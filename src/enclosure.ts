@@ -17,6 +17,7 @@ import { stripLineOf, topLineOf } from '../shared/words'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
 import { cleanInterestWords } from '../shared/interests'
 import { cleanInnerWords, type Aspiration, type Dream, type ExistAnswer, type Insight } from '../shared/inner-life'
+import { groupThoughts, type ThoughtTopic } from '../shared/thought-topics'
 
 /** The parts of his file that the page reads and older files may not have. */
 type Soul = {
@@ -417,6 +418,10 @@ export async function startEnclosure(): Promise<void> {
   }
   const saved = readSheet()
   let activePane = saved.pane
+  // his mind opens as a topic list; a topic opens newest first, 3 thoughts at a time
+  let openTopic = ''
+  let topicLimit = 3
+  let currentTopics: ThoughtTopic[] = []
   const viewH = (): number => window.innerHeight || 844
   const restHeight = (): number => Math.round(viewH() * OPEN_FRAC)
   // the closed bar's real height, including any safe area
@@ -462,6 +467,14 @@ export async function startEnclosure(): Promise<void> {
       button?.classList.toggle('on', on)
       button?.setAttribute('aria-selected', on ? 'true' : 'false')
       button?.setAttribute('tabindex', on ? '0' : '-1')
+    }
+    // opening his mind always starts at the top of the topic list, biggest first
+    if (id === 'thoughtSheet') {
+      openTopic = ''
+      topicLimit = 3
+      const list = document.getElementById('thoughtList')
+      if (list) delete list.dataset.sig
+      if (state) thoughtsDom(state)
     }
     // every tab starts at its newest line
     if (sheetBody) sheetBody.scrollTop = 0
@@ -756,24 +769,82 @@ export async function startEnclosure(): Promise<void> {
   function thoughtsDom(s: Live) {
     const list = document.getElementById('thoughtList')
     if (!list) return
-    // hisList is oldest first; the page shows the newest thought at the top.
-    // Actions are not listed here: his current action is on the top line.
-    const lines = hisList(s, 60)
+    const sheet = document.getElementById('thoughtSheet')
+    // His real thoughts only, read from his whole thought log so the actions
+    // list cannot crowd them out. hisList is oldest first; the page shows the
+    // newest thought at the top and his current action stays on the top line.
+    const lines = hisList(s, 10000)
       .filter((e) => e.kind === 'thought' && !noise(e.text))
       .reverse()
-    const sig = lines.map((e) => `${e.at}:${e.text}`).join('|')
+    const topics = groupThoughts(s, lines)
+    currentTopics = topics
+    if (openTopic && !topics.some((t) => t.name === openTopic)) {
+      openTopic = ''
+      topicLimit = 3
+    }
+    const active = topics.find((t) => t.name === openTopic)
+    const sig = active
+      ? `topic|${active.name}|${topicLimit}|${active.thoughts.map((t) => `${t.at}:${t.text}`).join('|')}`
+      : `list|${topics.map((t) => `${t.name}=${t.count}@${t.latestAt}`).join('|')}`
     if (list.dataset.sig === sig) return
     list.dataset.sig = sig
-    const esc = (v = '') => String(v).replace(/</g, '&lt;')
-    list.innerHTML = lines.length
-      ? lines
-          .map(
-            (e) =>
-              `<li class="mind thought"><span class="tag">THOUGHT</span><span class="what">${esc(e.text)}</span><em data-at="${e.at}">${ago(e.at)}</em></li>`,
-          )
-          .join('')
-      : '<li class="none">no thought yet</li>'
+    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    const attr = (v = '') => esc(v).replace(/"/g, '&quot;')
+    sheet?.classList.toggle('topic-open', Boolean(active))
+    if (!active) {
+      list.className = 'chat topicList'
+      list.innerHTML = topics.length
+        ? topics
+            .map(
+              (t) =>
+                `<li class="topicRow"><button class="topicBtn" type="button" data-topic="${attr(t.name)}"><span class="topicName">${esc(t.name)}</span><span class="topicCount"> - ${t.count}</span></button></li>`,
+            )
+            .join('')
+        : '<li class="none">no thought yet</li>'
+      return
+    }
+    const shown = active.thoughts.slice(0, Math.min(topicLimit, active.thoughts.length))
+    const more = active.thoughts.length > shown.length
+    list.className = 'chat topicDetail'
+    list.innerHTML =
+      `<li class="topicBar"><button class="tiny topicBack" type="button" data-topic-back="1">all topics</button><span class="topicTitle">${esc(active.name)} - ${active.count}</span>${more ? '<button class="tiny topicMore" id="topicShowMore" type="button">Show more</button>' : ''}</li>` +
+      shown
+        .map(
+          (e) =>
+            `<li class="mind thought"><span class="tag">THOUGHT</span><span class="what">${esc(e.text)}</span><em data-at="${attr(e.at)}">${ago(e.at)}</em></li>`,
+        )
+        .join('')
   }
+
+  document.getElementById('thoughtList')?.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement | null)?.closest('button')
+    if (!button) return
+    const list = document.getElementById('thoughtList')
+    const redraw = () => {
+      if (list) delete list.dataset.sig
+      if (state) thoughtsDom(state)
+    }
+    if (button.dataset.topic) {
+      openTopic = button.dataset.topic
+      topicLimit = 3
+      redraw()
+      if (sheetBody) sheetBody.scrollTop = 0
+      return
+    }
+    if (button.dataset.topicBack) {
+      openTopic = ''
+      topicLimit = 3
+      redraw()
+      if (sheetBody) sheetBody.scrollTop = 0
+      return
+    }
+    if (button.id === 'topicShowMore') {
+      const active = currentTopics.find((t) => t.name === openTopic)
+      if (!active || topicLimit >= active.thoughts.length) return
+      topicLimit = Math.min(active.thoughts.length, topicLimit + 3)
+      redraw()
+    }
+  })
 
   document.getElementById('askForm')?.addEventListener('submit', async (e) => {
     e.preventDefault()

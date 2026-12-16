@@ -64,30 +64,32 @@
               <span class="sheetName">his thoughts</span>
               <button class="sheetClose" type="button" data-close="thoughtSheet">close</button>
             </div>
-            <p class="sheetHint">His thoughts, newest at the top, oldest at the bottom. What he is doing now is on the line above.</p>
-            <div id="interestBlock" class="interestBlock" hidden>
-              <span class="label">his interests</span>
-              <ul id="interestList" class="chat"></ul>
+            <p class="sheetHint">His thoughts grouped by what he keeps thinking about, biggest topic first. Tap a topic to read the thoughts in it; newest at the top. What he is doing now is on the line above.</p>
+            <ul id="thoughtList" class="chat topicList"><li class="none">no thought yet</li></ul>
+            <div id="mindExtras">
+              <div id="interestBlock" class="interestBlock" hidden>
+                <span class="label">his interests</span>
+                <ul id="interestList" class="chat"></ul>
+              </div>
+              <div id="innerBlock" class="innerBlock">
+                <div class="innerSection">
+                  <span class="label">his insights</span>
+                  <ul id="insightList" class="chat innerList"></ul>
+                </div>
+                <div class="innerSection">
+                  <span class="label">his dreams</span>
+                  <ul id="dreamList" class="chat innerList"></ul>
+                </div>
+                <div class="innerSection">
+                  <span class="label">his aspirations</span>
+                  <ul id="aspirationList" class="chat innerList"></ul>
+                </div>
+                <div class="innerSection">
+                  <span class="label">his answer</span>
+                  <ul id="answerList" class="chat innerList"></ul>
+                </div>
+              </div>
             </div>
-            <div id="innerBlock" class="innerBlock">
-              <div class="innerSection">
-                <span class="label">his insights</span>
-                <ul id="insightList" class="chat innerList"></ul>
-              </div>
-              <div class="innerSection">
-                <span class="label">his dreams</span>
-                <ul id="dreamList" class="chat innerList"></ul>
-              </div>
-              <div class="innerSection">
-                <span class="label">his aspirations</span>
-                <ul id="aspirationList" class="chat innerList"></ul>
-              </div>
-              <div class="innerSection">
-                <span class="label">his answer</span>
-                <ul id="answerList" class="chat innerList"></ul>
-              </div>
-            </div>
-            <ul id="thoughtList" class="chat"><li class="none">no thought yet</li></ul>
           </div>
 
           <div class="sheet" id="requestSheet" role="tabpanel" aria-labelledby="requestsBtn" aria-hidden="true">
