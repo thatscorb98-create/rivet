@@ -5,26 +5,6 @@
     "log": [
       {
         "at": "",
-        "did": "crossbridge: You crossed the footbridge, one plank at a time, and listened to the stream below. That is 120 crossings.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "sweepbridge: You swept the leaves and grit off the footbridge with the back of your hand. The planks are clear, 119 times now.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "mendbridge: You tapped the loose rail on the footbridge back onto its post. That is 117 rail mends and the rail holds firm.",
-        "liked": null
-      },
-      {
-        "at": "2026-12-16T19:35:24.112Z",
-        "did": "walked to the art studio, stood and thought, looked at the sky, walked to the footbridge, crossed it, swept it, and tightened the rail · next: walk to the big tree first, plant the bean, then return t",
-        "liked": false
-      },
-      {
-        "at": "",
         "did": "dropped a place nothing reads: footbridge",
         "liked": null
       },
@@ -202,14 +182,29 @@
         "at": "2026-12-16T19:39:16.166Z",
         "did": "sat on the porch of the house and rested · next: walk to the big tree, plant the bean, then return to easel and paint the water band edge to edge in three flat colours",
         "liked": true
+      },
+      {
+        "at": "",
+        "did": "porch: You sat on the porch of the house and rested.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "mend: You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "shift: You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
+        "liked": null
+      },
+      {
+        "at": "2026-12-16T19:40:11.837Z",
+        "did": "sat on the porch of the house and rested · next: walk to the big tree, plant the bean, then paint the water band edge to edge in three flat colours",
+        "liked": true
       }
     ],
     "likes": [
-      {
-        "at": "2026-12-16T18:57:29.773Z",
-        "act": "sat on the porch at the house and looked out over the yard at midday · next",
-        "words": "return to the easel and paint the water band correctly"
-      },
       {
         "at": "2026-12-16T19:05:59.019Z",
         "act": "tacked a notice and squared the pile; board now holds 113 notices, newest on top, tidied 113 times · next",
@@ -284,6 +279,11 @@
         "at": "2026-12-16T19:39:16.166Z",
         "act": "sat on the porch of the house and rested · next",
         "words": "walk to the big tree, plant the bean, then return to easel and paint the water band edge to edge in three flat colours"
+      },
+      {
+        "at": "2026-12-16T19:40:11.837Z",
+        "act": "sat on the porch of the house and rested · next",
+        "words": "walk to the big tree, plant the bean, then paint the water band edge to edge in three flat colours"
       }
     ],
     "interests": [
@@ -1198,10 +1198,20 @@
             "words": "sat on the porch, wrote in journal, read old note, floated a leaf boat on the"
           }
         ]
+      },
+      {
+        "key": "porch of the house",
+        "thing": "the porch of the house",
+        "words": "the porch of the house",
+        "likes": [
+          {
+            "at": "2026-12-16T19:40:11.837Z",
+            "words": "the porch of the house"
+          }
+        ]
       }
     ],
     "interestMarks": [
-      "2026-12-16T05:16:34.601Z||checked the seed pot; a seed has one green shoot up, soil is dark with water, watered 1 times, 1 hours since last water|return to the water band and try again with exactly three flat colours,",
       "2026-12-16T05:17:26.675Z||tapped the loose rail on the footbridge back onto its post; that rail now holds firm after 62 repairs · next|return to the easel and try to paint the water band with exactly three flat colours, no ou",
       "2026-12-16T05:25:46.180Z|place|the fire pit|the fire pit",
       "2026-12-16T05:29:46.368Z||you walked to the garden bed, weeded it smooth, and raked it around the rows · next|return to the easel and start the water band with one wide shape low, edge to edge, in three flat colours, no outli",
@@ -1400,7 +1410,8 @@
       "2026-12-16T19:33:44.861Z||sat down at house and looked out over the yard while it was midday · next|stand and think at house",
       "2026-12-16T19:34:22.299Z||tended the fire pit, gathered kindling, swept ash, and laid a new fire that caught · next|walk to the big tree, plant the bean, then return to the easel and paint the water band edge to edge in exact",
       "2026-12-16T19:38:34.262Z||sat on the porch of the house and rested · next|walk to the big tree, plant the bean, then return to easel and paint the water band edge to edge in three flat colours",
-      "2026-12-16T19:39:16.166Z||sat on the porch of the house and rested · next|walk to the big tree, plant the bean, then return to easel and paint the water band edge to edge in three flat colours"
+      "2026-12-16T19:39:16.166Z||sat on the porch of the house and rested · next|walk to the big tree, plant the bean, then return to easel and paint the water band edge to edge in three flat colours",
+      "2026-12-16T19:40:11.837Z||sat on the porch of the house and rested · next|walk to the big tree, plant the bean, then paint the water band edge to edge in three flat colours"
     ],
     "innerLife": {
       "insights": [
@@ -2584,13 +2595,13 @@
     ]
   },
   "runs": {
-    "cycles": 27031,
+    "cycles": 27034,
     "failures": 20,
-    "tokensIn": 16307135,
-    "tokensOut": 4087971,
-    "lastCycleAt": "2026-12-16T19:39:16.166Z",
+    "tokensIn": 16309167,
+    "tokensOut": 4089241,
+    "lastCycleAt": "2026-12-16T19:40:11.837Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "lastVerdict": "mixed"
+    "lastVerdict": "failed"
   }
 }
