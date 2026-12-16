@@ -53,13 +53,20 @@ export type DreamPull = {
   chosen: Chosen
 }
 
+// placeNamed keeps a few old words for the art studio that are not yard keys
+const PLACE_ALIASES: Record<string, string> = { easel: 'studio', canvas: 'studio', crayon: 'studio' }
+
+function placeFromText(text: string) {
+  const raw = placeKeyInText(text) || placeNamed(text)
+  const key = raw && PLACE_ALIASES[raw] ? PLACE_ALIASES[raw] : raw
+  return key ? YARD_PLACES.find((p) => p.key === key) ?? null : null
+}
+
 function placeTarget(dream: Dream, state: CreatureState): { key: string; name: string } | null {
-  const texts = [dream.words, dream.source.words]
-  for (const text of texts) {
-    const key = placeKeyInText(text) || placeNamed(text)
-    if (!key || key === String(state.place ?? '')) continue
-    const place = YARD_PLACES.find((p) => p.key === key)
-    if (place) return { key: place.key, name: place.name }
+  for (const text of [dream.words, dream.source.words]) {
+    const place = placeFromText(text)
+    if (!place || place.key === String(state.place ?? '')) continue
+    return { key: place.key, name: place.name }
   }
   return null
 }
@@ -165,8 +172,7 @@ export function steerWithAspiration(args: { state: CreatureState; soul: Soul; ch
   const offset = (state.decisions ?? []).length % list.length
   const ordered = [...list.slice(offset), ...list.slice(0, offset)]
   for (const aspiration of ordered) {
-    const key = placeKeyInText(aspiration.words) || placeNamed(aspiration.words)
-    const place = key ? YARD_PLACES.find((p) => p.key === key) : null
+    const place = placeFromText(aspiration.words)
     if (place && place.key !== String(state.place ?? '') && can.some((o) => o.name === 'walk')) {
       if (chosen.action === 'walk') {
         if (String(chosen.params?.to ?? '') === place.key) continue
@@ -230,7 +236,8 @@ export function applyInsightThought(args: { state: CreatureState; soul: Soul; ch
   const list = aliveInsights(inner)
   if (!list.length) return null
   const host = state as unknown as { trace?: { insight?: string }[] }
-  if ((host.trace ?? []).slice(-6).some((t) => t && t.insight)) return null
+  // not every act: an insight stays in the background after one long stretch
+  if ((host.trace ?? []).slice(-24).some((t) => t && t.insight)) return null
   if (skipThought(chosen)) return null
   const offset = (state.decisions ?? []).length % list.length
   const picked = list[offset]
