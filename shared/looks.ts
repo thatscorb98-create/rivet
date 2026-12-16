@@ -256,7 +256,6 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
         line(0.28, 0.72, 0.24, 0.025, 'paper'),
         line(0.66, 0.82, 0.26, 0.025, 'paper'),
         line(0.44, 0.88, 0.16, 0.02, 'paper'),
-        circ(0.72, 0.58, 0.10, 0.07, 'glow'),
       ]
     case 'boat':
       return [

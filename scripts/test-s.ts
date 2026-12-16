@@ -504,4 +504,27 @@ export function run(): void {
     if (order?.rule === 'three colours') return 'an old three-colour note still flattens the next picture'
     return null
   })
+
+  /* 226 - his own yard subjects map to the thing they name, not a generic figure */
+  check(226, 'his real yard words paint their real thing: reeds are a pond, jetty is a bridge, garden is a sprout', () => {
+    const want: [string, string][] = [
+      ['the new reeds', 'pond'],
+      ['the water', 'sea'],
+      ['the small jetty', 'bridge'],
+      ['the garden bed', 'seed'],
+      ['the seed pot', 'pot'],
+      ['the big tree', 'tree'],
+      ['the house', 'house'],
+    ]
+    for (const [subject, look] of want) {
+      const got = lookForSubject(subject)
+      if (got !== look) return `"${subject}" picks the ${got} shape, not ${look}`
+    }
+    const d = compose('the new reeds', 'the new reeds', { hour: 12, day: 4, count: 7 })
+    const water = maskOf(d, sea)
+    const greenAbove = maskOf(d, green).pixels.filter((p) => p.y < water.y0)
+    if (water.n < 4000) return `reeds: only ${water.n} water pixels on the rendered canvas`
+    if (greenAbove.length < 400) return `reeds: only ${greenAbove.length} green reed pixels above the water`
+    return null
+  })
 }
