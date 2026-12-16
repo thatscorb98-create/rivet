@@ -1,5 +1,6 @@
 import type { Composition, Drawing, LightPlace, PaletteKey, Shape } from './types'
 import { wholeTitle } from './words'
+import { fitFrame, paintFrame, paintMatter } from './looks'
 
 /**
  * The parts of a picture, laid out by hand.
@@ -129,7 +130,7 @@ const tri = (x: number, y: number, w: number, h: number, color: PaletteKey): Sha
 const line = (x: number, y: number, w: number, h: number, color: PaletteKey): Shape => ({ k: 'line', x, y, w, h, color })
 
 /** The light of one part of the day. The hour is his own world hour. */
-type Light = {
+export type Light = {
   name: string
   word: string
   /** the sky, high up */
@@ -233,370 +234,7 @@ const DETAILS: Detail[] = [
       circ(0.13, 0.75, 0.11, 0.07, 'plant'),
     ],
   },
-  {
-    word: 'a lit window',
-    make: () => [rect(0.8, 0.6, 0.17, 0.16, 'dark'), rect(0.8, 0.6, 0.11, 0.1, 'glow')],
-  },
 ]
-
-/** A shadow on the ground: short at midday, long at dawn and dusk. */
-const shade = (x: number, w: number, light: Light): Shape => circ(x + 0.05 * light.shadow, 0.86, w * (0.9 + light.shadow * 0.2), 0.07 * light.shadow, light.shade)
-
-/** What each subject is made of. The ground line is at 0.78, across the frame. */
-const matter: Record<SubjectKey, (rand: () => number, light: Light) => Shape[]> = {
-  pond: (rand, light) => {
-    const left = rand() < 0.5
-    return [
-      line(left ? 0.1 : 0.9, 0.62, 0.03, 0.26, 'plant'),
-      line(left ? 0.15 : 0.85, 0.6, 0.03, 0.2, 'plant'),
-      line(left ? 0.2 : 0.8, 0.65, 0.03, 0.24, 'plant'),
-      circ(0.44 + rand() * 0.16, 0.8, 0.15, 0.06, 'wood'),
-      circ(0.66 + rand() * 0.1, 0.55, 0.09, 0.05, 'cloth'),
-      rect(0.5, 0.9, 0.5, 0.05, light.water),
-    ]
-  },
-  tree: (rand, light) => [
-    shade(0.5, 0.6, light),
-    rect(0.5, 0.64, 0.1, 0.3, 'wood'),
-    line(0.5, 0.5, 0.26, 0.035, 'wood'),
-    circ(0.5, 0.36, 0.44, 0.36, 'plant'),
-    circ(0.35, 0.44, 0.26, 0.24, 'plant'),
-    circ(0.65, 0.42, 0.28, 0.26, 'plant'),
-    circ(0.5 + (rand() - 0.5) * 0.1, 0.28, 0.2, 0.16, rand() < 0.5 ? 'cloth' : 'plant'),
-  ],
-  ladder: (_rand, light) => [
-    shade(0.5, 0.34, light),
-    rect(0.92, 0.5, 0.28, 0.94, 'wall'),
-    line(0.4, 0.5, 0.035, 0.82, 'wood'),
-    line(0.6, 0.5, 0.035, 0.82, 'wood'),
-    line(0.5, 0.24, 0.2, 0.03, 'wood'),
-    line(0.5, 0.38, 0.2, 0.03, 'wood'),
-    line(0.5, 0.52, 0.2, 0.03, 'wood'),
-    line(0.5, 0.66, 0.2, 0.03, 'wood'),
-    line(0.5, 0.8, 0.2, 0.03, 'wood'),
-  ],
-  house: (_rand, light) => [
-    shade(0.5, 0.72, light),
-    rect(0.5, 0.64, 0.68, 0.3, 'wall'),
-    tri(0.5, 0.42, 0.82, 0.26, 'wood'),
-    rect(0.42, 0.73, 0.13, 0.12, 'dark'),
-    rect(0.63, 0.63, 0.15, 0.12, light.sun),
-    rect(0.5, 0.8, 0.72, 0.03, 'cloth'),
-    line(0.74, 0.33, 0.03, 0.16, 'iron'),
-  ],
-  bench: (_rand, light) => [
-    shade(0.5, 0.46, light),
-    line(0.36, 0.83, 0.04, 0.14, 'dark'),
-    line(0.64, 0.83, 0.04, 0.14, 'dark'),
-    rect(0.5, 0.75, 0.46, 0.07, 'wood'),
-    rect(0.5, 0.62, 0.46, 0.05, 'wood'),
-    line(0.3, 0.7, 0.04, 0.2, 'wood'),
-    line(0.7, 0.7, 0.04, 0.2, 'wood'),
-    rect(0.62, 0.71, 0.1, 0.05, 'cloth'),
-  ],
-  path: (rand, _light) => {
-    const stones: Shape[] = []
-    for (let i = 0; i < 5; i++) {
-      stones.push(circ(0.42 + Math.sin(i * 1.1) * 0.16, 0.95 - i * 0.13, 0.26 - i * 0.02, 0.1, 'cloth'))
-    }
-    return [...stones, line(0.84, 0.44, 0.24, 0.02, 'wood'), circ(0.2, 0.86, 0.1, 0.05, rand() < 0.5 ? 'plant' : 'wall')]
-  },
-  rain: (rand, light) => {
-    const drops: Shape[] = []
-    for (let i = 0; i < 7; i++) {
-      drops.push(line(0.1 + i * 0.13, 0.3 + (rand() - 0.5) * 0.16, 0.02, 0.16, light.dark ? 'iron' : 'sky'))
-    }
-    return [...drops, rect(0.5, 0.9, 0.56, 0.08, light.water), line(0.3, 0.4, 0.06, 0.03, light.sun)]
-  },
-  pot: (rand, light) => {
-    const lean = (rand() - 0.5) * 0.06
-    return [
-      circ(0.5, 0.88, 0.5, 0.08, light.shade),
-      rect(0.5, 0.86, 0.44, 0.05, 'cloth'),
-      rect(0.5, 0.78, 0.32, 0.13, 'wood'),
-      rect(0.5, 0.7, 0.42, 0.06, 'wood'),
-      rect(0.5, 0.68, 0.36, 0.04, 'dark'),
-      line(0.5 + lean, 0.56, 0.025, 0.22, 'plant'),
-      circ(0.43 + lean, 0.5, 0.17, 0.1, 'plant'),
-      circ(0.57 + lean, 0.46, 0.16, 0.09, 'plant'),
-      circ(0.5 + lean, 0.4, 0.11, 0.13, light.sun),
-    ]
-  },
-  railway: (_rand, _light) => [
-    rect(0.5, 0.84, 1.02, 0.14, 'cloth'),
-    line(0.18, 0.84, 0.05, 0.12, 'dark'),
-    line(0.4, 0.84, 0.05, 0.12, 'dark'),
-    line(0.62, 0.84, 0.05, 0.12, 'dark'),
-    line(0.84, 0.84, 0.05, 0.12, 'dark'),
-    line(0.5, 0.79, 1.02, 0.03, 'iron'),
-    line(0.5, 0.88, 1.02, 0.03, 'iron'),
-    line(0.9, 0.62, 0.04, 0.3, 'iron'),
-    circ(0.9, 0.44, 0.09, 0.09, 'glow'),
-  ],
-  bird: (rand, light) => {
-    const face = rand() < 0.5
-    return [
-      circ(0.5, 0.9, 0.38, 0.07, light.shade),
-      line(0.46, 0.83, 0.02, 0.1, 'iron'),
-      line(0.54, 0.83, 0.02, 0.1, 'iron'),
-      tri(face ? 0.27 : 0.73, 0.7, 0.22, 0.1, 'dark'),
-      circ(0.5, 0.73, 0.34, 0.24, 'cloth'),
-      circ(face ? 0.65 : 0.35, 0.62, 0.16, 0.16, 'cloth'),
-      tri(face ? 0.74 : 0.26, 0.63, 0.09, 0.07, 'wood'),
-      circ(face ? 0.68 : 0.32, 0.59, 0.03, 0.03, 'dark'),
-      line(0.5, 0.76, 0.14, 0.02, light.sun),
-    ]
-  },
-  dog: (rand, _light) => {
-    const face = rand() < 0.5
-    const flip = (x: number): number => (face ? x : 1 - x)
-    return [
-      // four thick legs, a wide body, a head on a neck, two ears and a tail
-      rect(flip(0.34), 0.83, 0.06, 0.16, 'cloth'),
-      rect(flip(0.44), 0.84, 0.06, 0.15, 'cloth'),
-      rect(flip(0.56), 0.84, 0.06, 0.15, 'cloth'),
-      rect(flip(0.66), 0.83, 0.06, 0.16, 'cloth'),
-      circ(0.5, 0.72, 0.44, 0.22, 'cloth'),
-      rect(flip(0.68), 0.66, 0.1, 0.12, 'cloth'),
-      circ(flip(0.74), 0.6, 0.22, 0.2, 'cloth'),
-      tri(flip(0.66), 0.51, 0.1, 0.11, 'dark'),
-      tri(flip(0.81), 0.5, 0.09, 0.1, 'dark'),
-      circ(flip(0.82), 0.63, 0.06, 0.05, 'dark'),
-      line(flip(0.27), 0.62, 0.06, 0.12, 'cloth'),
-    ]
-  },
-  cat: (rand, _light) => {
-    const face = rand() < 0.5
-    const flip = (x: number): number => (face ? x : 1 - x)
-    return [
-      // four slim legs, a low body, a round head with two tall pointed ears, a tail
-      rect(flip(0.36), 0.84, 0.045, 0.14, 'cloth'),
-      rect(flip(0.45), 0.85, 0.045, 0.13, 'cloth'),
-      rect(flip(0.57), 0.85, 0.045, 0.13, 'cloth'),
-      rect(flip(0.66), 0.84, 0.045, 0.14, 'cloth'),
-      circ(0.5, 0.75, 0.38, 0.16, 'cloth'),
-      circ(flip(0.71), 0.65, 0.2, 0.18, 'cloth'),
-      tri(flip(0.64), 0.56, 0.09, 0.1, 'cloth'),
-      tri(flip(0.8), 0.55, 0.09, 0.1, 'cloth'),
-      circ(flip(0.79), 0.67, 0.035, 0.03, 'dark'),
-      line(flip(0.2), 0.66, 0.06, 0.2, 'cloth'),
-    ]
-  },
-  duck: (rand, light) => {
-    const face = rand() < 0.5
-    const flip = (x: number): number => (face ? x : 1 - x)
-    return [
-      // a duck standing on the grass: the head is up and forward of the body on
-      // a short neck, the bill juts out in front of it, the tail lifts at the
-      // back. Nothing overlaps the head, so it reads as a bird at phone size.
-      circ(0.54, 0.92, 0.46, 0.05, light.shade),
-      rect(flip(0.48), 0.87, 0.05, 0.1, 'wood'),
-      rect(flip(0.62), 0.87, 0.05, 0.1, 'wood'),
-      tri(flip(0.76), 0.7, 0.24, 0.2, 'cloth'),
-      circ(0.58, 0.74, 0.46, 0.24, 'cloth'),
-      circ(0.6, 0.76, 0.26, 0.12, 'iron'),
-      circ(flip(0.34), 0.6, 0.14, 0.14, 'cloth'),
-      circ(flip(0.29), 0.5, 0.22, 0.2, 'cloth'),
-      rect(flip(0.13), 0.52, 0.17, 0.07, 'wood'),
-      circ(flip(0.28), 0.47, 0.035, 0.035, 'dark'),
-    ]
-  },
-  rabbit: (rand, light) => {
-    const face = rand() < 0.5
-    const flip = (x: number): number => (face ? x : 1 - x)
-    return [
-      // a rabbit on the grass: two long ears above a small head, a round back,
-      // a short front leg and a puff of a tail. The ears are twice as tall as
-      // they are wide, which is the whole of what makes a rabbit a rabbit.
-      circ(0.52, 0.9, 0.34, 0.06, light.shade),
-      rect(flip(0.42), 0.86, 0.05, 0.08, 'cloth'),
-      circ(0.5, 0.78, 0.42, 0.26, 'cloth'),
-      circ(flip(0.7), 0.68, 0.2, 0.18, 'cloth'),
-      tri(flip(0.66), 0.51, 0.07, 0.24, 'cloth'),
-      tri(flip(0.75), 0.5, 0.07, 0.26, 'cloth'),
-      circ(flip(0.68), 0.47, 0.03, 0.05, 'dark'),
-      circ(flip(0.7), 0.7, 0.035, 0.03, 'dark'),
-      circ(flip(0.3), 0.79, 0.1, 0.09, 'paper'),
-    ]
-  },
-}
-
-/** The shapes for things he imagines, drawn the same flat crayon way. */
-function imaginedMatter(look: ImaginedLook, rand: () => number, light: Light): Shape[] {
-  switch (look) {
-    case 'sea':
-      return [
-        rect(0.5, 0.88, 0.88, 0.09, light.water),
-        line(0.28, 0.84, 0.34, 0.025, 'paper'),
-        line(0.66, 0.89, 0.38, 0.025, 'paper'),
-        line(0.45, 0.8, 0.22, 0.02, 'cloth'),
-        circ(0.8, 0.55, 0.1, 0.07, light.sun),
-      ]
-    case 'boat':
-      return [
-        rect(0.5, 0.9, 0.66, 0.08, light.water),
-        rect(0.5, 0.79, 0.54, 0.11, 'wood'),
-        tri(0.8, 0.78, 0.16, 0.12, 'wood'),
-        line(0.48, 0.55, 0.025, 0.38, 'wood'),
-        tri(0.58, 0.52, 0.28, 0.3, 'cloth'),
-        line(0.48, 0.36, 0.2, 0.02, 'wood'),
-      ]
-    case 'moon':
-      return [
-        circ(0.5, 0.46, 0.44, 0.44, light.sun),
-        circ(0.34 + rand() * 0.06, 0.38, 0.16, 0.14, 'paper'),
-        circ(0.64, 0.6, 0.07, 0.06, light.sun),
-        circ(0.2, 0.28, 0.05, 0.05, 'paper'),
-        circ(0.78, 0.24, 0.05, 0.05, 'paper'),
-        line(0.5, 0.82, 0.52, 0.03, light.water),
-      ]
-    case 'star':
-      return [
-        tri(0.5, 0.36, 0.36, 0.4, light.sun),
-        tri(0.5, 0.7, 0.44, 0.24, light.sun),
-        circ(0.5, 0.5, 0.18, 0.18, 'paper'),
-        circ(0.18, 0.3, 0.07, 0.07, 'paper'),
-        circ(0.8, 0.62, 0.06, 0.06, 'paper'),
-        circ(0.72, 0.22, 0.04, 0.04, 'paper'),
-      ]
-    case 'sun':
-      return [
-        circ(0.5, 0.46, 0.34, 0.34, light.sun),
-        line(0.5, 0.2, 0.03, 0.14, light.sun),
-        line(0.5, 0.72, 0.03, 0.14, light.sun),
-        line(0.23, 0.46, 0.14, 0.03, light.sun),
-        line(0.77, 0.46, 0.14, 0.03, light.sun),
-        line(0.3, 0.26, 0.03, 0.1, light.sun),
-        line(0.7, 0.65, 0.03, 0.1, light.sun),
-      ]
-    case 'board':
-      return [
-        line(0.42, 0.75, 0.05, 0.36, 'wood'),
-        line(0.58, 0.75, 0.05, 0.36, 'wood'),
-        rect(0.5, 0.42, 0.58, 0.34, 'wood'),
-        rect(0.5, 0.42, 0.44, 0.22, 'paper'),
-        circ(0.5, 0.32, 0.045, 0.045, 'dark'),
-        line(0.38, 0.46, 0.16, 0.018, 'iron'),
-        line(0.34, 0.4, 0.1, 0.018, 'iron'),
-      ]
-    case 'mountain':
-      return [
-        tri(0.26, 0.64, 0.4, 0.32, 'cloth'),
-        tri(0.76, 0.66, 0.34, 0.28, 'plant'),
-        tri(0.48, 0.5, 0.48, 0.5, 'wall'),
-        tri(0.48, 0.33, 0.16, 0.12, 'paper'),
-        rect(0.5, 0.82, 0.86, 0.07, 'plant'),
-      ]
-    case 'flower':
-      return [
-        line(0.5, 0.72, 0.035, 0.32, 'plant'),
-        tri(0.4, 0.74, 0.16, 0.09, 'plant'),
-        tri(0.6, 0.66, 0.16, 0.09, 'plant'),
-        circ(0.5, 0.46, 0.3, 0.28, 'glow'),
-        circ(0.5, 0.46, 0.14, 0.13, 'wood'),
-        circ(0.34, 0.46, 0.16, 0.16, 'glow'),
-        circ(0.66, 0.46, 0.16, 0.16, 'glow'),
-      ]
-    case 'seed':
-      return [
-        circ(0.5, 0.7, 0.28, 0.28, 'wood'),
-        rect(0.5, 0.83, 0.56, 0.11, 'plant'),
-        line(0.5, 0.56, 0.025, 0.2, 'plant'),
-        tri(0.6, 0.48, 0.16, 0.1, 'plant'),
-        tri(0.4, 0.52, 0.12, 0.08, 'plant'),
-        line(0.5, 0.72, 0.09, 0.03, 'paper'),
-      ]
-    case 'fire':
-      return [
-        circ(0.3, 0.87, 0.14, 0.08, 'iron'),
-        circ(0.5, 0.88, 0.14, 0.08, 'iron'),
-        circ(0.7, 0.87, 0.14, 0.08, 'iron'),
-        line(0.5, 0.8, 0.48, 0.04, 'wood'),
-        tri(0.4, 0.66, 0.24, 0.34, 'glow'),
-        tri(0.6, 0.68, 0.22, 0.3, 'glow'),
-        tri(0.5, 0.55, 0.2, 0.38, 'glow'),
-        tri(0.5, 0.68, 0.1, 0.18, 'paper'),
-      ]
-    case 'book':
-      return [
-        rect(0.5, 0.62, 0.56, 0.34, 'wood'),
-        rect(0.36, 0.6, 0.26, 0.28, 'paper'),
-        rect(0.64, 0.6, 0.26, 0.28, 'paper'),
-        line(0.5, 0.62, 0.02, 0.3, 'dark'),
-        line(0.35, 0.53, 0.16, 0.014, 'iron'),
-        line(0.67, 0.56, 0.06, 0.012, 'iron'),
-        line(0.86, 0.54, 0.13, 0.02, 'glow'),
-      ]
-    case 'lamp':
-      return [
-        rect(0.5, 0.88, 0.28, 0.06, 'iron'),
-        line(0.5, 0.72, 0.045, 0.32, 'iron'),
-        rect(0.5, 0.48, 0.32, 0.26, 'wood'),
-        circ(0.5, 0.47, 0.22, 0.2, light.sun),
-        line(0.36, 0.34, 0.02, 0.12, 'wood'),
-        line(0.64, 0.34, 0.02, 0.12, 'wood'),
-      ]
-    case 'bridge':
-      return [
-        rect(0.5, 0.9, 0.76, 0.07, light.water),
-        rect(0.5, 0.7, 0.76, 0.09, 'wood'),
-        line(0.5, 0.5, 0.68, 0.025, 'wood'),
-        line(0.26, 0.64, 0.04, 0.22, 'wood'),
-        line(0.74, 0.64, 0.04, 0.22, 'wood'),
-        line(0.5, 0.6, 0.028, 0.14, 'wood'),
-      ]
-    case 'fish':
-      return [
-        rect(0.5, 0.9, 0.64, 0.07, light.water),
-        circ(0.54, 0.58, 0.4, 0.3, 'cloth'),
-        tri(0.82, 0.58, 0.18, 0.18, 'cloth'),
-        tri(0.52, 0.46, 0.12, 0.12, 'wood'),
-        circ(0.4, 0.54, 0.05, 0.05, 'dark'),
-        line(0.32, 0.58, 0.04, 0.03, 'cloth'),
-        line(0.42, 0.82, 0.12, 0.02, 'paper'),
-      ]
-    case 'friend':
-      return [
-        circ(0.5, 0.32, 0.24, 0.24, 'cloth'),
-        rect(0.5, 0.58, 0.26, 0.28, 'glow'),
-        line(0.42, 0.78, 0.055, 0.2, 'iron'),
-        line(0.58, 0.78, 0.055, 0.2, 'iron'),
-        line(0.3, 0.52, 0.13, 0.045, 'cloth'),
-        line(0.7, 0.52, 0.13, 0.045, 'cloth'),
-        circ(0.44, 0.32, 0.035, 0.035, 'dark'),
-        circ(0.56, 0.32, 0.035, 0.035, 'dark'),
-      ]
-    case 'stone':
-      return [
-        circ(0.32, 0.78, 0.26, 0.14, 'wall'),
-        circ(0.52, 0.82, 0.3, 0.16, 'cloth'),
-        circ(0.7, 0.78, 0.2, 0.12, 'wall'),
-        rect(0.48, 0.56, 0.22, 0.34, 'cloth'),
-        circ(0.48, 0.36, 0.18, 0.14, 'wall'),
-        line(0.24, 0.88, 0.56, 0.025, light.shade),
-      ]
-    case 'cloud':
-      return [
-        circ(0.36, 0.5, 0.3, 0.2, 'paper'),
-        circ(0.54, 0.42, 0.32, 0.24, 'paper'),
-        circ(0.68, 0.52, 0.24, 0.16, 'paper'),
-        line(0.36, 0.68, 0.02, 0.18, light.far),
-        line(0.52, 0.7, 0.02, 0.16, light.far),
-        line(0.68, 0.68, 0.02, 0.18, light.far),
-      ]
-    default:
-      return [
-        circ(0.5, 0.48, 0.34, 0.34, 'glow'),
-        rect(0.5, 0.76, 0.32, 0.22, 'cloth'),
-        tri(0.5, 0.28, 0.16, 0.16, 'wood'),
-        line(0.28, 0.46, 0.2, 0.04, 'cloth'),
-        line(0.72, 0.46, 0.2, 0.04, 'cloth'),
-        circ(0.5, 0.48, 0.12, 0.12, 'paper'),
-        circ(0.26, 0.82, 0.12, 0.06, 'plant'),
-        circ(0.74, 0.84, 0.12, 0.06, 'plant'),
-      ]
-  }
-}
 
 /* ------------------------------------------------------- the composition --- */
 
@@ -632,24 +270,6 @@ const LUM: Record<PaletteKey, number> = {
 /** The ground line as a fraction of the picture: a low one leaves more sky. */
 export const horizonOf = (h: Composition['horizon']): number =>
   h === 'low' ? 0.34 : h === 'middle' ? 0.5 : 0.66
-
-/** The light never sits in the middle of the sky: a corner, high, or low. */
-const lightAt = (place: LightPlace, horizon: number): { x: number; y: number } => {
-  switch (place) {
-    case 'top-left':
-      return { x: 0.17, y: horizon * 0.26 }
-    case 'top-right':
-      return { x: 0.83, y: horizon * 0.24 }
-    case 'bottom-left':
-      return { x: 0.13, y: horizon * 0.78 }
-    case 'bottom-right':
-      return { x: 0.87, y: horizon * 0.8 }
-    case 'high':
-      return { x: 0.63, y: horizon * 0.1 }
-    default:
-      return { x: 0.36, y: horizon * 0.88 }
-  }
-}
 
 const keyOf = (c: Composition): string =>
   [c.light, c.horizon, c.sky, c.ground, [...c.colors].sort().join('+')].join('|')
@@ -714,38 +334,6 @@ export function pickComposition(
   return { ...all[start], colors: [...all[start].colors].reverse() }
 }
 
-/** His colours, mapped onto the colour the thing he painted is made of. */
-const tint = (color: PaletteKey, colors: PaletteKey[]): PaletteKey => {
-  if (color === 'dark' || color === 'paper') return color
-  return colors[colors.length - 1]
-}
-
-/** The sky, the light and the ground of one composition. They are drawn first. */
-const frameFor = (comp: Composition, rand: () => number): Shape[] => {
-  const horizon = horizonOf(comp.horizon)
-  const [skyC, groundC, farC = skyC] = comp.colors
-  const out: Shape[] = [rect(0.5, horizon / 2, 1.06, horizon + 0.04, skyC)]
-  // a band of colour at the top of the sky. Nothing is drawn as a band across
-  // the bottom of the picture: that was the line of words, and it is gone
-  if (comp.sky === 'band') out.push(rect(0.5, horizon * 0.1, 1.06, horizon * 0.16, farC))
-  if (comp.sky === 'clouds') {
-    out.push(circ(0.3 + rand() * 0.1, horizon * 0.34, 0.34, 0.1, 'paper'))
-    out.push(circ(0.56 + rand() * 0.1, horizon * 0.26, 0.26, 0.08, 'paper'))
-  }
-  const sun = lightAt(comp.light, horizon)
-  out.push(circ(sun.x, sun.y, 0.13, 0.15, 'glow'))
-  out.push(rect(0.5, (1 + horizon) / 2, 1.06, 1 - horizon + 0.04, groundC))
-  if (comp.ground === 'hatched') {
-    for (let i = 0; i < 5; i++)
-      out.push(line(0.12 + i * 0.19, (1 + horizon) / 2 + 0.12 + (i % 2) * 0.06, 0.12, 0.018, 'dark'))
-  }
-  if (comp.ground === 'stones') {
-    out.push(circ(0.24, (1 + horizon) / 2 + 0.16, 0.12, 0.05, 'cloth'))
-    out.push(circ(0.66, (1 + horizon) / 2 + 0.22, 0.09, 0.04, 'cloth'))
-  }
-  return out
-}
-
 /**
  * The thing he painted, big enough to see, and standing on the ground.
  *
@@ -800,7 +388,7 @@ const placeSubject = (shapes: Shape[], side: 0 | 1, order?: PaintOrder | null): 
   // squeeze it into a thin strip of ground, and its head rises into the sky
   // a bigger thing when his own note asked for one, and a thing off the middle
   // when his note said it sat there like a target
-  const scale = Math.min(0.62 / wide, 0.58 / tall, 9) * (order?.bigger ? 1.15 : 1)
+  const scale = Math.min(0.64 / wide, 0.60 / tall, 9) * (order?.bigger ? 1.15 : 1)
   const baseline = 0.93
   const cx = order?.offCentre ? (side ? 0.74 : 0.26) : side ? 0.65 : 0.35
   const midX = (minX + maxX) / 2
@@ -859,30 +447,38 @@ export function compose(
   // shape takes one of the picture's own three, by the job it does. The sky
   // keeps the sky colour, the ground the ground colour, and the thing he painted
   // the third, so the count on the paper is exactly three.
-  const [skyC, groundC, thingC] = choice.colors
   const horizon = horizonOf(choice.horizon)
-  const three = (shapes: Shape[], band: PaletteKey): Shape[] =>
-    order?.three ? shapes.map((s) => ({ ...s, color: band })) : shapes
-  const frame0 = frameFor(choice, rand)
-  const frame = order?.three ? frame0.map((s) => ({ ...s, color: s.y < horizon ? skyC : groundC })) : frame0
-  const madeShapes = core ? matter[key as SubjectKey](rand, light) : imaginedMatter(key as ImaginedLook, rand, light)
+  // Every subject keeps its own part colours. Sky and ground are chosen so
+  // they do not use any of those colours, and the subject's main colour is the
+  // third colour of the composition.
+  const madeShapes = paintMatter(key, rand, light)
+  const fitted = fitFrame(choice, madeShapes, key)
+  const chosen = fitted.comp
+  const [skyC2, groundC2, thingC2] = chosen.colors
+  const frame0 = paintFrame(chosen, rand, fitted.farC)
+  const frame = order?.three
+    ? frame0.map((s) => ({ ...s, color: s.color === 'dark' || s.y < horizon ? skyC2 : groundC2 }))
+    : frame0
+  const side = (count % 2) as 0 | 1
   const thing = placeSubject(
-    madeShapes.map((s) => ({ ...s, color: order?.three ? thingC : tint(s.color, choice.colors) })),
-    (count % 2) as 0 | 1,
+    madeShapes.map((s) => ({ ...s, color: order?.three ? thingC2 : s.color })),
+    side,
     order,
   )
-  // the thing he painted is drawn strongly: its shapes are named here, so the
-  // wax is laid thick on them and thin on the sky behind them
-  const hero = { from: frame.length, to: frame.length + Math.max(0, thing.length - 1) }
-  const shapes: Shape[] = [
-    ...frame,
-    ...thing,
-    ...three(
-      detail.make(rand, light).map((s) => ({ ...s, color: tint(s.color, choice.colors) })),
-      thingC,
-    ),
-  ]
-  return { title, shapes, composition: choice, sign: choice.sign, hero }
+  const guard = new Set<PaletteKey>([skyC2, groundC2, thingC2])
+  // the small detail belongs in the corner away from the subject, never on it
+  const detailShapes: Shape[] = detail.make(rand, light).map((s): Shape => {
+    const placed = side === 1 ? { ...s, x: 1 - s.x } : s
+    if (order?.three) return { ...placed, color: thingC2 }
+    if (placed.color === 'dark' || placed.color === 'paper') return placed
+    if (!guard.has(placed.color)) return placed
+    const mapped: PaletteKey = thingC2 !== 'dark' ? 'dark' : 'paper'
+    return { ...placed, color: mapped }
+  })
+  const shapes: Shape[] = [...frame, ...detailShapes, ...thing]
+  const heroFrom = frame.length + detailShapes.length
+  const realHero = { from: heroFrom, to: heroFrom + Math.max(0, thing.length - 1) }
+  return { title, shapes, composition: chosen, sign: chosen.sign, hero: realHero }
 }
 
 /* ------------------------------------------------------------------ titles */

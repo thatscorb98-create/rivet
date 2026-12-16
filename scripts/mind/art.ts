@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib'
 import type { Drawing } from '../../shared/types'
-import { crayonPicture } from '../../shared/crayon'
+import { rasterize } from '../../shared/raster'
 import { ENDPOINT, MODEL_VISION } from './model'
 import type { Verdict } from '../../shared/soul'
 
@@ -14,21 +14,9 @@ import type { Verdict } from '../../shared/soul'
  * a picture nobody looked at would be a lie.
  */
 
+// 4:3, the same shape as the opened canvas on the page
 const W = 480
 const H = 360
-
-const PAL: Record<string, [number, number, number]> = {
-  wall: [141, 148, 136],
-  wood: [169, 121, 79],
-  dark: [58, 51, 44],
-  iron: [111, 123, 130],
-  glow: [232, 167, 101],
-  plant: [111, 156, 95],
-  cloth: [185, 178, 162],
-  sky: [169, 207, 224],
-  sea: [111, 168, 196],
-  paper: [236, 231, 219],
-}
 
 const crcTable = (() => {
   const t = new Int32Array(256)
@@ -57,45 +45,8 @@ const chunk = (type: string, data: Buffer): Buffer => {
 
 /** The same crayon picture the page draws, pressed into pixels. */
 export function toPng(drawing: Drawing): Buffer {
-  const px = Buffer.alloc(W * H * 4)
-  const mix = (x: number, y: number, rgb: [number, number, number], a: number) => {
-    const xi = Math.round(x)
-    const yi = Math.round(y)
-    if (xi < 0 || yi < 0 || xi >= W || yi >= H) return
-    const i = (yi * W + xi) * 4
-    const t = Math.max(0, Math.min(1, a))
-    px[i] = Math.round(px[i] + (rgb[0] - px[i]) * t)
-    px[i + 1] = Math.round(px[i + 1] + (rgb[1] - px[i + 1]) * t)
-    px[i + 2] = Math.round(px[i + 2] + (rgb[2] - px[i + 2]) * t)
-    px[i + 3] = 255
-  }
-
-  const art = crayonPicture(drawing, W, H)
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4
-      px[i] = art.paper[0]
-      px[i + 1] = art.paper[1]
-      px[i + 2] = art.paper[2]
-      px[i + 3] = 255
-    }
-  }
-
-  // a dab of wax is a small disc, fainter at the rim, like crayon on paper
-  for (const d of art.dabs) {
-    const rgb = PAL[d.color] ?? PAL.wall
-    const r = Math.max(0.6, d.r)
-    const span = Math.ceil(r)
-    for (let yy = -span; yy <= span; yy++) {
-      for (let xx = -span; xx <= span; xx++) {
-        const dist = Math.hypot(xx, yy)
-        if (dist > r) continue
-        const edge = 1 - Math.max(0, (dist - (r - 0.7)) / 0.7)
-        mix(d.x + xx, d.y + yy, rgb, d.a * Math.min(1, edge))
-      }
-    }
-  }
-
+  const raster = rasterize(drawing, W, H)
+  const px = Buffer.from(raster.data)
   const raw = Buffer.alloc((W * 4 + 1) * H)
   for (let y = 0; y < H; y++) {
     raw[y * (W * 4 + 1)] = 0
@@ -111,6 +62,8 @@ export function toPng(drawing: Drawing): Buffer {
   return Buffer.concat([sig, chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))])
 }
 
+export type ReadVerdict = 'yes' | 'partly' | 'no'
+
 export type Critique = {
   works: string
   weak: string
@@ -118,6 +71,8 @@ export type Critique = {
   verdict: Verdict
   feeling: string
   subject: string
+  /** does the real canvas read as the thing, to a stranger with no caption */
+  reads: ReadVerdict
   /** the concrete things the judge named as wrong, one per item */
   fixes: string[]
 }
@@ -137,10 +92,54 @@ const str = (v: unknown, fallback = ''): string =>
   typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 220) : fallback
 
 const VERDICT: Verdict[] = ['good', 'mixed', 'failed']
+const READS: ReadVerdict[] = ['yes', 'partly', 'no']
+
+/**
+ * Make the judge's answer honest before it is written down.
+ *
+ * A picture that does not read may never be called good, and an answer with no
+ * "reads" field is read from its verdict: only a clear yes can be good.
+ */
+export function honestNote(json: Record<string, unknown>, subject: string): Critique | null {
+  const worksRaw = str(json.works)
+  const weak = str(json.weak)
+  const next = str(json.next)
+  const feeling = str(json.feeling)
+  const verdictRaw = VERDICT.includes(json.verdict as Verdict) ? (json.verdict as Verdict) : null
+  if (!worksRaw || !weak || !next || !verdictRaw) return null
+  const rawWrong = json.wrong ?? json.fixes
+  const fixes: string[] = Array.isArray(rawWrong)
+    ? rawWrong.map((x) => str(x)).filter(Boolean).slice(0, 5)
+    : typeof rawWrong === 'string'
+      ? rawWrong
+          .split(/\s*;\s*|\n+/)
+          .map((x) => str(x))
+          .filter(Boolean)
+          .slice(0, 5)
+      : [weak]
+  const readRaw = str(json.reads).toLowerCase()
+  let reads: ReadVerdict = READS.includes(readRaw as ReadVerdict)
+    ? (readRaw as ReadVerdict)
+    : verdictRaw === 'good'
+      ? 'yes'
+      : verdictRaw === 'mixed'
+        ? 'partly'
+        : 'no'
+  // If his own words say the picture does not read, it does not read, whatever
+  // word sat in the reads field.
+  if (reads === 'yes' && /\b(does not|doesn't|can't|cannot|hard to tell|unreadable|looks like (?:shapes|blobs|nothing)|not readable)\b/i.test(`${weak} ${fixes.join(' ')}`))
+    reads = 'no'
+  let verdict: Verdict = verdictRaw
+  if (reads !== 'yes' && verdict === 'good') verdict = reads === 'no' ? 'failed' : 'mixed'
+  let works = worksRaw
+  if (reads !== 'yes' && /\b(looks (?:good|great|lovely|beautiful)|good picture|great picture|reads (?:well|clearly)|perfect)\b/i.test(works))
+    works = 'The wax marks are on the paper, but the picture does not read as the thing.'
+  return { works, weak, next, verdict, feeling, subject, fixes, reads }
+}
 
 /**
  * Send the picture to the eyes model and take its honest look back.
- * One call, no fallback model: only this one can read a picture.
+ * One call no fallback for the same look: only this model can read a picture.
  */
 export async function critique(
   png: Buffer,
@@ -155,21 +154,21 @@ export async function critique(
   if (!key) return { note: null, error: 'no key', tokens: { in: 0, out: 0 }, ms: 0 }
 
   const system = [
-    'You are a painter with forty years in a studio, looking at a picture by a friend who is learning.',
+    'You are a painter with forty years in a studio, looking at a childlike crayon picture made by a friend who is learning.',
     'Be honest and concrete, never kind for the sake of it, never cruel. Use plain words, no art school talk.',
-    'He paints with a few flat shapes in a browser. Judge the shapes, the colour, the spacing and what he chose to put in.',
-    'Check the drawing against its own words: the title, the subject he says he painted (real or imagined) and his own drawing rules.',
-    'Count what the picture got wrong: put each concrete wrong thing as one item in "wrong". Do not pad the list; an empty list is honest when nothing is wrong.',
+    'Judge the real canvas in the image, not the title or the subject label. A stranger who is told nothing must be able to recognise what it is from the drawing alone. If you have to guess, it does not read.',
+    'First decide whether the canvas reads as the thing he says he painted: "yes" (a stranger sees it at once), "partly" (some parts show, but it is not clear), or "no" (it looks like shapes or something else).',
+    'Never call a picture good when it does not read. "works" may name one small thing that is really on the paper, never praise the whole picture; put every concrete wrong thing as one item in "wrong"; "next" is one concrete change for the next picture.',
     'Answer with JSON only:',
-    '{"works":"one thing that works, in one sentence","weak":"the weakest thing, in one sentence","wrong":["one concrete thing the picture got wrong against its own words or rules","another concrete wrong thing"],"next":"one concrete change for the next picture, in one sentence","verdict":"good|mixed|failed","feeling":"one short line on how the picture makes you feel"}. Keep each value under 30 words and answer in JSON only.',
+    '{"reads":"yes|partly|no","works":"one real thing on the paper, in one sentence","weak":"the weakest thing, in one sentence","wrong":["one concrete thing wrong on the canvas","another concrete wrong thing"],"next":"one concrete change for the next picture, in one sentence","verdict":"good|mixed|failed","feeling":"one short line on how the picture makes you feel"}. Keep each value under 30 words and answer in JSON only.',
   ].join(' ')
 
   const user = [
-    `The picture is called "${title}".`,
     `He says he painted: ${subject}.`,
+    `The picture is called "${title}"; the title is not evidence, judge only the drawn canvas.`,
     moment ? `He painted it ${moment}. Judge the light and the angle as part of the picture.` : '',
     rules.length ? `His own drawing rules: ${rules.map((r) => `- ${r}`).join(' ')}` : '',
-    'Does the drawing show what he says he painted, in his own words? List every concrete wrong thing in "wrong". What works here, what is weak, and what should he change next time?',
+    'Would a stranger with no caption recognise what he says he painted? Put yes, partly or no in "reads". List what is really on the paper and every concrete thing wrong in "wrong". What is the one fix for next time?',
   ]
     .filter(Boolean)
     .join('\n')
@@ -232,35 +231,14 @@ export async function critique(
         lastError = 'not json'
         continue
       }
-      // Every line of the note is the eyes model's own. A missing line is not
-      // filled in: nobody said it, so there is no note to show as his.
-      const works = str(json.works)
-      const weak = str(json.weak)
-      const next = str(json.next)
-      const feeling = str(json.feeling)
-      const verdict = VERDICT.includes(json.verdict as Verdict) ? (json.verdict as Verdict) : null
-      if (!works || !weak || !next || !verdict) {
-        console.log(
-          `::warning::the eyes model left a field empty (works ${works ? 'yes' : 'no'}, weak ${weak ? 'yes' : 'no'}, next ${next ? 'yes' : 'no'}, verdict ${verdict ?? 'no'}). No note is written.`,
-        )
+      // Every line of the note is the eyes model's own, made honest: a picture
+      // that does not read can never be called good.
+      const note = honestNote(json, subject)
+      if (!note) {
+        console.log('::warning::the eyes model left a field empty. No note is written.')
         lastError = 'incomplete'
         continue
       }
-      // what the picture got wrong, each a real item named by the judge. An older
-      // answer with no wrong list still names its one weak thing, never a made-up fix.
-      const rawWrong = json.wrong ?? json.fixes
-      const fixes: string[] = Array.isArray(rawWrong)
-        ? rawWrong.map((x) => str(x)).filter(Boolean).slice(0, 5)
-        : typeof rawWrong === 'string'
-          ? rawWrong
-              .split(/\s*;\s*|\n+/)
-              .map((x) => str(x))
-              .filter(Boolean)
-              .slice(0, 5)
-          : weak
-            ? [weak]
-            : []
-      const note: Critique = { works, weak, next, verdict, feeling, subject, fixes }
       return { note, error: null, tokens, ms: Date.now() - started }
     } catch (err) {
       const why = err instanceof Error ? err.message : String(err)

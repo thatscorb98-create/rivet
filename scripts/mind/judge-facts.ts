@@ -42,6 +42,8 @@ export type CycleFacts = {
   subject: string
   art: Critique | null
   artError: string | null
+  /** true when the crayon only had its simple generic shape for the named thing */
+  simple?: boolean
   hour: number
   felt: Record<string, number>
   /** what he is on for days, in his words, with the date it fades */

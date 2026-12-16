@@ -70,40 +70,48 @@ const corners = (s: Shape, w: number, h: number): Pt[] => {
   const cy = s.y * h
   const sw = Math.max(4, s.w * w)
   const sh = Math.max(4, s.h * h)
+  let pts: Pt[]
   if (s.k === 'circ') {
-    const pts: Pt[] = []
-    const steps = 22
+    pts = []
+    const steps = 24
     for (let i = 0; i < steps; i++) {
       const t = (i / steps) * Math.PI * 2
       pts.push({ x: cx + Math.cos(t) * (sw / 2), y: cy + Math.sin(t) * (sh / 2) })
     }
-    return pts
-  }
-  if (s.k === 'tri') {
-    return [
+  } else if (s.k === 'tri') {
+    pts = [
       { x: cx, y: cy - sh / 2 },
       { x: cx + sw / 2, y: cy + sh / 2 },
       { x: cx - sw / 2, y: cy + sh / 2 },
     ]
-  }
-  // a rect, and a line drawn as a thin one along its longer side: a bench leg
-  // and a reed are tall, so their line runs up the picture, not across it
-  if (s.k === 'line' && sh > sw) {
-    const ww = Math.max(3, sw * 0.18)
-    return [
+  } else if (s.k === 'line' && sh > sw) {
+    // a reed, a leg or a rail: the stated width is the thickness of the mark,
+    // not a box to shrink again. A child's crayon line has real weight.
+    const ww = Math.max(4, sw)
+    pts = [
       { x: cx - ww / 2, y: cy - sh / 2 },
       { x: cx + ww / 2, y: cy - sh / 2 },
       { x: cx + ww / 2, y: cy + sh / 2 },
       { x: cx - ww / 2, y: cy + sh / 2 },
     ]
+  } else {
+    const hh = s.k === 'line' ? Math.max(4, sh) : sh
+    pts = [
+      { x: cx - sw / 2, y: cy - hh / 2 },
+      { x: cx + sw / 2, y: cy - hh / 2 },
+      { x: cx + sw / 2, y: cy + hh / 2 },
+      { x: cx - sw / 2, y: cy + hh / 2 },
+    ]
   }
-  const hh = s.k === 'line' ? Math.max(3, sh * 0.18) : sh
-  return [
-    { x: cx - sw / 2, y: cy - hh / 2 },
-    { x: cx + sw / 2, y: cy - hh / 2 },
-    { x: cx + sw / 2, y: cy + hh / 2 },
-    { x: cx - sw / 2, y: cy + hh / 2 },
-  ]
+  if (!s.rot) return pts
+  const a = (s.rot * Math.PI) / 180
+  const cos = Math.cos(a)
+  const sin = Math.sin(a)
+  return pts.map((p) => {
+    const dx = p.x - cx
+    const dy = p.y - cy
+    return { x: cx + dx * cos - dy * sin, y: cy + dx * sin + dy * cos }
+  })
 }
 
 const inside = (poly: Pt[], x: number, y: number): boolean => {
@@ -396,22 +404,23 @@ export function crayonPicture(drawing: Drawing, w: number, h: number): CrayonPic
   // the colour of every shape, in its own three passes. Each shape gets wax in
   // proportion to the paper it covers, so a big sky cannot take the marks that
   // a small head still needs
+  // Each shape is coloured and then edged, in the order it was drawn: a head
+  // drawn over a body covers the body's hidden line instead of every outline
+  // being stamped on top of every fill like a pile of separate blocks.
   drawing.shapes.forEach((s, i) => {
     const hero = drawing.hero ? i >= drawing.hero.from && i <= drawing.hero.to : false
     // the thing he painted gets a floor of wax of its own, so a big sky can
     // never leave it thin, and its passes are the strong ones
-    const share = Math.max(hero ? 1_600 : 500, Math.round((fillRoom * areas[i]) / all))
+    const share = Math.max(hero ? 1_400 : 500, Math.round((fillRoom * areas[i]) / all))
     const passes = hero ? HERO_PASSES[i % HERO_PASSES.length] : PASSES[i % PASSES.length]
     scribble(polys[i], s.color, fills, { left: share }, rand, passes)
-  })
-
-  // the wax edge, laid down after the colour so the line is the last thing on
-  for (const poly of polys) {
-    const line = 1.9 + rand() * 0.8
+    if (s.outline === false) return
+    const poly = polys[i]
+    const line = 2.2 + rand() * 0.9
     for (let k = 0; k < poly.length; k++) {
       edge(poly[k], poly[(k + 1) % poly.length], line, marks, spendMarks, 'dark', rand)
     }
-  }
+  })
 
   // the words are rare now: a picture is signed only when its composition says
   // so, and then in one corner

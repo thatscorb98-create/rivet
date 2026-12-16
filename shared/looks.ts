@@ -1,0 +1,527 @@
+import type { Composition, PaletteKey, Shape } from './types'
+import { horizonOf } from './subjects'
+
+/**
+ * What every subject is made of, in the flat colours of a child's crayon box.
+ *
+ * Each part keeps its own palette colour: a tree has a brown trunk and a green
+ * crown, a house a wall, a wooden roof and a dark door, a pond blue water and
+ * green reeds. Sky and ground are chosen so they do not use any colour the
+ * subject needs, which is what lets a small picture read at phone size without
+ * a caption.
+ */
+
+type Light = { sun: PaletteKey; water: PaletteKey; shade: PaletteKey; far: PaletteKey }
+
+export type PaintLook = string
+
+const rect = (x: number, y: number, w: number, h: number, color: PaletteKey): Shape => ({ k: 'rect', x, y, w, h, color })
+const circ = (x: number, y: number, w: number, h: number, color: PaletteKey): Shape => ({ k: 'circ', x, y, w, h, color })
+const tri = (x: number, y: number, w: number, h: number, color: PaletteKey, rot = 0): Shape => ({
+  k: 'tri',
+  x,
+  y,
+  w,
+  h,
+  color,
+  ...(rot ? { rot } : {}),
+})
+const line = (x: number, y: number, w: number, h: number, color: PaletteKey, rot = 0): Shape => ({
+  k: 'line',
+  x,
+  y,
+  w,
+  h,
+  color,
+  ...(rot ? { rot } : {}),
+})
+
+const MAIN: Record<string, PaletteKey> = {
+  pond: 'sea',
+  tree: 'plant',
+  ladder: 'wood',
+  house: 'cloth',
+  bench: 'wood',
+  path: 'cloth',
+  rain: 'iron',
+  pot: 'wood',
+  railway: 'wall',
+  bird: 'glow',
+  dog: 'cloth',
+  cat: 'wood',
+  duck: 'cloth',
+  rabbit: 'cloth',
+  sea: 'sea',
+  boat: 'wood',
+  moon: 'glow',
+  star: 'glow',
+  sun: 'glow',
+  board: 'wood',
+  mountain: 'wall',
+  flower: 'glow',
+  seed: 'plant',
+  fire: 'glow',
+  book: 'paper',
+  lamp: 'wood',
+  bridge: 'wood',
+  fish: 'glow',
+  friend: 'glow',
+  stone: 'cloth',
+  cloud: 'paper',
+  generic: 'glow',
+}
+
+export function paintMatter(look: PaintLook, rand: () => number, _light: Light): Shape[] {
+  switch (look) {
+    case 'pond':
+      return [
+        circ(0.50, 0.80, 0.70, 0.22, 'sea'),
+        circ(0.66, 0.78, 0.14, 0.06, 'plant'),
+        line(0.16, 0.62, 0.035, 0.34, 'plant'),
+        line(0.22, 0.60, 0.035, 0.30, 'plant'),
+        line(0.10, 0.66, 0.035, 0.28, 'plant'),
+        circ(0.16, 0.47, 0.055, 0.09, 'wood'),
+        circ(0.22, 0.46, 0.055, 0.09, 'wood'),
+        circ(0.10, 0.53, 0.05, 0.08, 'wood'),
+        line(0.44, 0.74, 0.24, 0.02, 'paper'),
+        line(0.62, 0.86, 0.20, 0.02, 'paper'),
+      ]
+    case 'tree':
+      return [
+        rect(0.50, 0.68, 0.13, 0.38, 'wood'),
+        circ(0.50, 0.38, 0.48, 0.36, 'plant'),
+        circ(0.30, 0.47, 0.34, 0.28, 'plant'),
+        circ(0.70, 0.46, 0.34, 0.28, 'plant'),
+        circ(0.50, 0.26, 0.30, 0.22, 'plant'),
+      ]
+    case 'ladder':
+      return [
+        rect(0.80, 0.52, 0.28, 0.82, 'wall'),
+        line(0.36, 0.50, 0.05, 0.84, 'wood'),
+        line(0.56, 0.50, 0.05, 0.84, 'wood'),
+        line(0.46, 0.20, 0.24, 0.035, 'wood'),
+        line(0.46, 0.35, 0.24, 0.035, 'wood'),
+        line(0.46, 0.50, 0.24, 0.035, 'wood'),
+        line(0.46, 0.65, 0.24, 0.035, 'wood'),
+        line(0.46, 0.80, 0.24, 0.035, 'wood'),
+      ]
+    case 'house':
+      return [
+        rect(0.50, 0.68, 0.66, 0.34, 'cloth'),
+        rect(0.72, 0.31, 0.10, 0.24, 'wood'),
+        tri(0.50, 0.38, 0.84, 0.32, 'wood'),
+        rect(0.36, 0.73, 0.18, 0.22, 'dark'),
+        rect(0.66, 0.64, 0.18, 0.15, 'glow'),
+        rect(0.50, 0.86, 0.82, 0.05, 'wall'),
+      ]
+    case 'bench':
+      return [
+        rect(0.50, 0.46, 0.64, 0.14, 'wood'),
+        rect(0.50, 0.65, 0.66, 0.10, 'wood'),
+        rect(0.30, 0.79, 0.07, 0.22, 'dark'),
+        rect(0.70, 0.79, 0.07, 0.22, 'dark'),
+        rect(0.62, 0.575, 0.14, 0.05, 'paper'),
+      ]
+    case 'path': {
+      const stones: Shape[] = []
+      const rows = [
+        [0.50, 0.86, 0.34, 0.11],
+        [0.48, 0.73, 0.29, 0.10],
+        [0.52, 0.61, 0.25, 0.09],
+        [0.49, 0.50, 0.21, 0.08],
+        [0.51, 0.41, 0.17, 0.07],
+      ]
+      for (const [x, y, w, h] of rows) stones.push(circ(x, y, w, h, 'cloth'))
+      stones.push(line(0.23, 0.79, 0.035, 0.16, 'plant', -12))
+      stones.push(line(0.77, 0.77, 0.035, 0.16, 'plant', 12))
+      return stones
+    }
+    case 'rain':
+      return [
+        circ(0.38, 0.26, 0.34, 0.24, 'iron'),
+        circ(0.52, 0.21, 0.36, 0.26, 'iron'),
+        circ(0.66, 0.27, 0.30, 0.22, 'iron'),
+        line(0.30, 0.54, 0.03, 0.14, 'sea', 18),
+        line(0.42, 0.60, 0.03, 0.14, 'sea', 18),
+        line(0.54, 0.54, 0.03, 0.14, 'sea', 18),
+        line(0.66, 0.60, 0.03, 0.14, 'sea', 18),
+        line(0.36, 0.70, 0.03, 0.12, 'sea', 18),
+        line(0.60, 0.70, 0.03, 0.12, 'sea', 18),
+        circ(0.50, 0.86, 0.56, 0.12, 'sea'),
+      ]
+    case 'pot':
+      return [
+        circ(0.50, 0.875, 0.36, 0.055, 'wall'),
+        rect(0.50, 0.78, 0.30, 0.16, 'wood'),
+        rect(0.50, 0.675, 0.38, 0.06, 'wood'),
+        rect(0.50, 0.65, 0.32, 0.03, 'dark'),
+        line(0.50, 0.52, 0.018, 0.24, 'plant'),
+        circ(0.42, 0.52, 0.15, 0.09, 'plant'),
+        circ(0.58, 0.48, 0.15, 0.09, 'plant'),
+        circ(0.50, 0.36, 0.16, 0.14, 'glow'),
+        circ(0.50, 0.36, 0.07, 0.06, 'wood'),
+      ]
+    case 'railway':
+      return [
+        rect(0.50, 0.82, 1.00, 0.16, 'wall'),
+        line(0.20, 0.82, 0.06, 0.15, 'dark'),
+        line(0.40, 0.82, 0.06, 0.15, 'dark'),
+        line(0.60, 0.82, 0.06, 0.15, 'dark'),
+        line(0.80, 0.82, 0.06, 0.15, 'dark'),
+        line(0.50, 0.78, 0.98, 0.035, 'iron'),
+        line(0.50, 0.87, 0.98, 0.035, 'iron'),
+        line(0.88, 0.58, 0.035, 0.32, 'wood'),
+        line(0.88, 0.44, 0.12, 0.035, 'wood'),
+        circ(0.88, 0.38, 0.09, 0.09, 'glow'),
+      ]
+    case 'bird':
+      return [
+        rect(0.44, 0.83, 0.035, 0.16, 'dark'),
+        rect(0.56, 0.83, 0.035, 0.16, 'dark'),
+        tri(0.25, 0.66, 0.16, 0.26, 'wood', -90),
+        circ(0.48, 0.68, 0.44, 0.30, 'glow'),
+        circ(0.45, 0.68, 0.22, 0.14, 'cloth'),
+        circ(0.66, 0.52, 0.22, 0.20, 'glow'),
+        tri(0.80, 0.54, 0.10, 0.09, 'wood', 90),
+        circ(0.70, 0.50, 0.04, 0.04, 'dark'),
+      ]
+    case 'dog': {
+      const face = rand() < 0.5
+      const flip = (x: number): number => (face ? x : 1 - x)
+      return [
+        rect(flip(0.36), 0.81, 0.075, 0.18, 'cloth'),
+        rect(flip(0.47), 0.81, 0.075, 0.18, 'cloth'),
+        rect(flip(0.57), 0.81, 0.075, 0.18, 'cloth'),
+        rect(flip(0.68), 0.81, 0.075, 0.18, 'cloth'),
+        line(flip(0.24), 0.61, 0.14, 0.04, 'cloth', face ? -25 : 25),
+        circ(0.50, 0.66, 0.46, 0.24, 'cloth'),
+        rect(flip(0.64), 0.58, 0.16, 0.16, 'cloth'),
+        circ(flip(0.72), 0.46, 0.22, 0.20, 'cloth'),
+        tri(flip(0.66), 0.37, 0.10, 0.12, 'wood'),
+        tri(flip(0.79), 0.37, 0.10, 0.12, 'wood'),
+        circ(flip(0.80), 0.50, 0.055, 0.05, 'dark'),
+        circ(flip(0.76), 0.44, 0.035, 0.035, 'dark'),
+      ]
+    }
+    case 'cat': {
+      const face = rand() < 0.5
+      const flip = (x: number): number => (face ? x : 1 - x)
+      return [
+        rect(flip(0.36), 0.82, 0.055, 0.16, 'wood'),
+        rect(flip(0.47), 0.83, 0.055, 0.15, 'wood'),
+        rect(flip(0.58), 0.83, 0.055, 0.15, 'wood'),
+        rect(flip(0.69), 0.82, 0.055, 0.16, 'wood'),
+        line(flip(0.25), 0.65, 0.045, 0.24, 'wood', face ? -35 : 35),
+        circ(0.50, 0.73, 0.40, 0.17, 'wood'),
+        circ(flip(0.69), 0.61, 0.21, 0.18, 'wood'),
+        tri(flip(0.62), 0.51, 0.09, 0.11, 'wood'),
+        tri(flip(0.77), 0.50, 0.09, 0.11, 'wood'),
+        circ(flip(0.74), 0.63, 0.035, 0.03, 'dark'),
+        circ(flip(0.78), 0.64, 0.025, 0.025, 'dark'),
+      ]
+    }
+    case 'duck': {
+      const face = rand() < 0.5
+      const flip = (x: number): number => (face ? x : 1 - x)
+      return [
+        rect(flip(0.44), 0.84, 0.05, 0.14, 'wood'),
+        rect(flip(0.62), 0.84, 0.05, 0.14, 'wood'),
+        tri(flip(0.80), 0.68, 0.18, 0.16, 'cloth', face ? 90 : -90),
+        circ(flip(0.56), 0.72, 0.48, 0.28, 'cloth'),
+        circ(flip(0.58), 0.73, 0.24, 0.14, 'wood'),
+        circ(flip(0.31), 0.56, 0.21, 0.19, 'cloth'),
+        rect(flip(0.16), 0.57, 0.18, 0.065, 'wood'),
+        circ(flip(0.28), 0.52, 0.035, 0.035, 'dark'),
+      ]
+    }
+    case 'rabbit': {
+      const face = rand() < 0.5
+      const flip = (x: number): number => (face ? x : 1 - x)
+      return [
+        rect(flip(0.43), 0.85, 0.055, 0.10, 'cloth'),
+        rect(flip(0.58), 0.85, 0.06, 0.10, 'cloth'),
+        circ(0.27 + (face ? 0 : 0.46), 0.76, 0.10, 0.09, 'paper'),
+        circ(0.50, 0.74, 0.44, 0.28, 'cloth'),
+        circ(flip(0.70), 0.59, 0.20, 0.18, 'cloth'),
+        tri(flip(0.65), 0.45, 0.075, 0.25, 'cloth'),
+        tri(flip(0.75), 0.44, 0.075, 0.25, 'cloth'),
+        circ(flip(0.69), 0.395, 0.035, 0.055, 'paper'),
+        circ(flip(0.72), 0.58, 0.035, 0.03, 'dark'),
+        circ(flip(0.78), 0.61, 0.025, 0.025, 'dark'),
+      ]
+    }
+    case 'sea':
+      return [
+        rect(0.50, 0.78, 0.86, 0.30, 'sea'),
+        line(0.28, 0.72, 0.24, 0.025, 'paper'),
+        line(0.66, 0.82, 0.26, 0.025, 'paper'),
+        line(0.44, 0.88, 0.16, 0.02, 'paper'),
+        circ(0.72, 0.58, 0.10, 0.07, 'glow'),
+      ]
+    case 'boat':
+      return [
+        rect(0.50, 0.86, 0.78, 0.10, 'sea'),
+        rect(0.50, 0.76, 0.56, 0.13, 'wood'),
+        line(0.46, 0.50, 0.035, 0.50, 'wood'),
+        tri(0.60, 0.48, 0.32, 0.38, 'cloth'),
+        line(0.46, 0.30, 0.20, 0.025, 'wood'),
+      ]
+    case 'moon':
+      return [
+        circ(0.50, 0.44, 0.44, 0.44, 'glow'),
+        circ(0.34, 0.36, 0.16, 0.14, 'paper'),
+        circ(0.64, 0.56, 0.08, 0.07, 'paper'),
+        circ(0.20, 0.28, 0.055, 0.055, 'paper'),
+        circ(0.80, 0.24, 0.05, 0.05, 'paper'),
+        line(0.50, 0.84, 0.56, 0.03, 'sea'),
+      ]
+    case 'star':
+      return [
+        tri(0.50, 0.36, 0.36, 0.40, 'glow'),
+        tri(0.50, 0.70, 0.44, 0.24, 'glow'),
+        circ(0.50, 0.50, 0.18, 0.18, 'paper'),
+        circ(0.18, 0.30, 0.07, 0.07, 'paper'),
+        circ(0.80, 0.62, 0.06, 0.06, 'paper'),
+        circ(0.72, 0.22, 0.04, 0.04, 'paper'),
+      ]
+    case 'sun':
+      return [
+        circ(0.50, 0.48, 0.32, 0.32, 'glow'),
+        line(0.50, 0.20, 0.035, 0.13, 'glow'),
+        line(0.50, 0.76, 0.035, 0.13, 'glow'),
+        line(0.23, 0.48, 0.13, 0.035, 'glow'),
+        line(0.77, 0.48, 0.13, 0.035, 'glow'),
+        line(0.31, 0.29, 0.12, 0.035, 'glow', 45),
+        line(0.69, 0.29, 0.12, 0.035, 'glow', -45),
+        line(0.31, 0.67, 0.12, 0.035, 'glow', -45),
+        line(0.69, 0.67, 0.12, 0.035, 'glow', 45),
+      ]
+    case 'board':
+      return [
+        line(0.50, 0.75, 0.06, 0.36, 'wood'),
+        rect(0.50, 0.42, 0.58, 0.34, 'wood'),
+        rect(0.50, 0.42, 0.44, 0.22, 'paper'),
+        circ(0.50, 0.32, 0.045, 0.045, 'dark'),
+        line(0.38, 0.46, 0.16, 0.018, 'iron'),
+        line(0.34, 0.40, 0.10, 0.018, 'iron'),
+      ]
+    case 'mountain':
+      return [
+        tri(0.68, 0.62, 0.40, 0.34, 'cloth'),
+        tri(0.42, 0.48, 0.56, 0.56, 'wall'),
+        tri(0.42, 0.31, 0.16, 0.14, 'paper'),
+        rect(0.50, 0.84, 0.86, 0.08, 'plant'),
+      ]
+    case 'flower':
+      return [
+        line(0.50, 0.70, 0.035, 0.36, 'plant'),
+        circ(0.38, 0.68, 0.16, 0.09, 'plant'),
+        circ(0.62, 0.62, 0.16, 0.09, 'plant'),
+        circ(0.50, 0.42, 0.28, 0.26, 'glow'),
+        circ(0.34, 0.42, 0.16, 0.14, 'glow'),
+        circ(0.66, 0.42, 0.16, 0.14, 'glow'),
+        circ(0.50, 0.30, 0.16, 0.14, 'glow'),
+        circ(0.50, 0.42, 0.13, 0.12, 'wood'),
+      ]
+    case 'seed':
+      return [
+        line(0.50, 0.56, 0.03, 0.22, 'plant'),
+        circ(0.58, 0.44, 0.16, 0.09, 'plant'),
+        circ(0.42, 0.49, 0.14, 0.08, 'plant'),
+        circ(0.50, 0.72, 0.22, 0.15, 'cloth'),
+        line(0.50, 0.72, 0.09, 0.03, 'paper'),
+        rect(0.50, 0.86, 0.62, 0.12, 'wood'),
+      ]
+    case 'fire':
+      return [
+        circ(0.32, 0.86, 0.18, 0.10, 'iron'),
+        circ(0.50, 0.87, 0.18, 0.10, 'iron'),
+        circ(0.68, 0.86, 0.18, 0.10, 'iron'),
+        line(0.50, 0.82, 0.50, 0.06, 'wood'),
+        tri(0.38, 0.63, 0.26, 0.38, 'glow'),
+        tri(0.62, 0.65, 0.24, 0.34, 'glow'),
+        tri(0.50, 0.52, 0.22, 0.44, 'glow'),
+        tri(0.50, 0.64, 0.11, 0.22, 'paper'),
+      ]
+    case 'book':
+      return [
+        rect(0.50, 0.60, 0.62, 0.38, 'wood'),
+        rect(0.36, 0.58, 0.29, 0.32, 'paper'),
+        rect(0.64, 0.58, 0.29, 0.32, 'paper'),
+        line(0.50, 0.60, 0.03, 0.36, 'dark'),
+        line(0.35, 0.50, 0.16, 0.02, 'iron'),
+        line(0.65, 0.54, 0.10, 0.02, 'iron'),
+        line(0.86, 0.55, 0.14, 0.035, 'glow', -25),
+      ]
+    case 'lamp':
+      return [
+        rect(0.50, 0.89, 0.30, 0.06, 'iron'),
+        line(0.50, 0.72, 0.045, 0.34, 'iron'),
+        rect(0.50, 0.47, 0.34, 0.26, 'wood'),
+        circ(0.50, 0.46, 0.24, 0.20, 'glow'),
+      ]
+    case 'bridge':
+      return [
+        rect(0.50, 0.88, 0.82, 0.12, 'sea'),
+        rect(0.50, 0.72, 0.82, 0.10, 'wood'),
+        line(0.50, 0.52, 0.74, 0.03, 'wood'),
+        line(0.22, 0.64, 0.045, 0.22, 'wood'),
+        line(0.78, 0.64, 0.045, 0.22, 'wood'),
+        line(0.50, 0.60, 0.035, 0.14, 'wood'),
+      ]
+    case 'fish':
+      return [
+        rect(0.50, 0.86, 0.74, 0.14, 'sea'),
+        circ(0.52, 0.58, 0.42, 0.28, 'glow'),
+        tri(0.80, 0.58, 0.18, 0.18, 'wood', 90),
+        tri(0.52, 0.44, 0.14, 0.12, 'wood'),
+        circ(0.38, 0.54, 0.06, 0.06, 'dark'),
+        line(0.36, 0.61, 0.07, 0.025, 'dark'),
+      ]
+    case 'friend':
+      return [
+        rect(0.42, 0.82, 0.06, 0.22, 'iron'),
+        rect(0.58, 0.82, 0.06, 0.22, 'iron'),
+        rect(0.50, 0.56, 0.26, 0.32, 'glow'),
+        line(0.29, 0.52, 0.18, 0.05, 'cloth'),
+        line(0.71, 0.52, 0.18, 0.05, 'cloth'),
+        circ(0.50, 0.26, 0.24, 0.24, 'cloth'),
+        circ(0.43, 0.24, 0.04, 0.04, 'dark'),
+        circ(0.57, 0.24, 0.04, 0.04, 'dark'),
+        line(0.50, 0.31, 0.09, 0.02, 'dark'),
+      ]
+    case 'stone':
+      return [
+        circ(0.32, 0.78, 0.26, 0.16, 'wall'),
+        circ(0.52, 0.82, 0.30, 0.18, 'cloth'),
+        circ(0.70, 0.78, 0.22, 0.14, 'wall'),
+        rect(0.48, 0.56, 0.22, 0.34, 'cloth'),
+        circ(0.48, 0.34, 0.18, 0.14, 'wall'),
+      ]
+    case 'cloud':
+      return [
+        circ(0.36, 0.44, 0.30, 0.22, 'paper'),
+        circ(0.54, 0.36, 0.34, 0.26, 'paper'),
+        circ(0.68, 0.46, 0.26, 0.18, 'paper'),
+        line(0.36, 0.64, 0.03, 0.18, 'sea'),
+        line(0.52, 0.66, 0.03, 0.16, 'sea'),
+        line(0.68, 0.64, 0.03, 0.18, 'sea'),
+      ]
+    default:
+      return [
+        rect(0.38, 0.80, 0.06, 0.20, 'iron'),
+        rect(0.62, 0.80, 0.06, 0.20, 'iron'),
+        line(0.24, 0.60, 0.16, 0.055, 'cloth'),
+        line(0.76, 0.60, 0.16, 0.055, 'cloth'),
+        circ(0.50, 0.64, 0.42, 0.34, 'glow'),
+        circ(0.50, 0.36, 0.24, 0.22, 'cloth'),
+        circ(0.44, 0.34, 0.04, 0.04, 'dark'),
+        circ(0.56, 0.34, 0.04, 0.04, 'dark'),
+        line(0.50, 0.42, 0.07, 0.02, 'dark'),
+      ]
+  }
+}
+
+/** The main colour of each subject, the one the rest of its parts stand against. */
+export function mainColourOf(look: PaintLook): PaletteKey {
+  return MAIN[look] ?? 'glow'
+}
+
+const SKY_ALL: PaletteKey[] = ['sky', 'cloth', 'paper', 'glow', 'sea']
+const GROUND_ALL: PaletteKey[] = ['plant', 'wall', 'iron', 'cloth', 'wood']
+
+const lightAt = (place: Composition['light'], horizon: number): { x: number; y: number } => {
+  switch (place) {
+    case 'top-left':
+      return { x: 0.17, y: horizon * 0.26 }
+    case 'top-right':
+      return { x: 0.83, y: horizon * 0.24 }
+    case 'bottom-left':
+      return { x: 0.13, y: horizon * 0.78 }
+    case 'bottom-right':
+      return { x: 0.87, y: horizon * 0.8 }
+    case 'high':
+      return { x: 0.63, y: horizon * 0.1 }
+    default:
+      return { x: 0.36, y: horizon * 0.88 }
+  }
+}
+
+export type Fitted = { comp: Composition; farC: PaletteKey }
+
+/**
+ * Keep the picture's real composition choices (light, horizon, sky style,
+ * ground style) but pick sky and ground colours that no part of the subject
+ * uses. The main colour stays the third colour, so the old three-colour rule
+ * still means what it says.
+ */
+export function fitFrame(choice: Composition, made: Shape[], look: PaintLook): Fitted {
+  const counts = new Map<PaletteKey, number>()
+  for (const s of made) counts.set(s.color, (counts.get(s.color) ?? 0) + 1)
+  let main = mainColourOf(look)
+  if (!main || !counts.has(main)) {
+    const ranked = [...counts.entries()]
+      .filter(([c]) => c !== 'dark' && c !== 'paper')
+      .sort((a, b) => b[1] - a[1])
+    main = ranked[0]?.[0] ?? 'glow'
+  }
+  const used = new Set<PaletteKey>(['glow'])
+  for (const s of made) if (s.color !== 'dark') used.add(s.color)
+  const safeSky = SKY_ALL.filter((c) => !used.has(c))
+  const safeGround = GROUND_ALL.filter((c) => !used.has(c))
+  const preferSky = choice.colors[0] ?? 'sky'
+  const preferGround = choice.colors[1] ?? 'plant'
+  const pick = (prefer: PaletteKey, safe: PaletteKey[], all: PaletteKey[]): PaletteKey => {
+    if (safe.includes(prefer)) return prefer
+    if (!safe.length) return prefer
+    const at = all.indexOf(prefer)
+    return safe[(Math.max(0, at) + all.length) % safe.length]
+  }
+  let skyC = pick(preferSky, safeSky, SKY_ALL)
+  let groundC = pick(preferGround, safeGround, GROUND_ALL)
+  if (skyC === groundC) {
+    const altGround = safeGround.find((c) => c !== skyC)
+    if (altGround) groundC = altGround
+    else {
+      const altSky = safeSky.find((c) => c !== skyC && c !== groundC)
+      if (altSky) skyC = altSky
+    }
+  }
+  if (skyC === groundC) {
+    /* very rare: fall back to a pair that cannot be the same */
+    skyC = 'sky'
+    groundC = main === 'plant' ? 'wall' : 'plant'
+  }
+  const farPool = safeSky.filter((c) => c !== skyC && c !== groundC)
+  const preferFar = choice.colors[2] ?? 'cloth'
+  const farC =
+    farPool.includes(preferFar) ? preferFar : (farPool.find((c) => c !== main) ?? farPool[0] ?? skyC)
+  return { comp: { ...choice, colors: [skyC, groundC, main] }, farC }
+}
+
+/** The frame: flat sky, one clean horizon, the sun, and the ground. */
+export function paintFrame(comp: Composition, rand: () => number, farC: PaletteKey): Shape[] {
+  const horizon = horizonOf(comp.horizon)
+  const [skyC, groundC] = comp.colors
+  const flat = (s: Shape): Shape => ({ ...s, outline: false })
+  const out: Shape[] = [flat(rect(0.5, horizon / 2, 1.06, horizon + 0.04, skyC))]
+  if (comp.sky === 'band') out.push(flat(rect(0.5, horizon * 0.1, 1.06, horizon * 0.16, farC)))
+  if (comp.sky === 'clouds') {
+    out.push(flat(circ(0.3 + rand() * 0.1, horizon * 0.34, 0.34, 0.1, 'paper')))
+    out.push(flat(circ(0.56 + rand() * 0.1, horizon * 0.26, 0.26, 0.08, 'paper')))
+  }
+  const sun = lightAt(comp.light, horizon)
+  out.push(circ(sun.x, sun.y, 0.13, 0.15, 'glow'))
+  out.push(flat(rect(0.5, (1 + horizon) / 2, 1.06, 1 - horizon + 0.04, groundC)))
+  // one plain horizon line, the way a child puts the sky and the grass together
+  out.push(flat(line(0.5, horizon, 1.08, 0.014, 'dark')))
+  if (comp.ground === 'hatched') {
+    for (let i = 0; i < 5; i++)
+      out.push(flat(line(0.12 + i * 0.19, (1 + horizon) / 2 + 0.12 + (i % 2) * 0.06, 0.12, 0.018, 'dark')))
+  }
+  if (comp.ground === 'stones') {
+    out.push(flat(circ(0.24, (1 + horizon) / 2 + 0.16, 0.08, 0.035, 'dark')))
+    out.push(flat(circ(0.66, (1 + horizon) / 2 + 0.22, 0.06, 0.03, 'dark')))
+  }
+  return out
+}

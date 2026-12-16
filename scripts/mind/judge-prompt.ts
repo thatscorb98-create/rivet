@@ -14,6 +14,7 @@ export function judgePrompt(soul: Soul, facts: CycleFacts): { system: string; us
     'You are allowed to say a picture failed, and to be unhappy about it. You are not allowed to invent an experience.',
     'Use only the facts below. If the cycle produced nothing, say nothing happened.',
     'No progress words like "improving" unless the facts show it.',
+    'Never call a picture good when the painter says it does not read. When it came out simple, say so plainly in your own words.',
     'Never make a verb out of a thing: a pond is not something you pond. Write "thinking", "looking", "sitting", "painting".',
     'Answer with JSON only, no prose round it:',
     '{"mood":"one word","goal":"what I meant to do, from the facts","made":"what I actually did, one short line","look":"what I see now, honestly",',
@@ -27,7 +28,7 @@ export function judgePrompt(soul: Soul, facts: CycleFacts): { system: string; us
   const rules = soul.art.rules.map((r) => `${r.key}: ${r.text}`).join(' | ')
   const notes = soul.art.notes
     .slice(-3)
-    .map((n) => `- ${n.subject}: works "${n.works}"; weak "${n.weak}"; wrong things named (${n.fixes?.length ?? 0}): ${(n.fixes ?? []).join(' | ') || 'none'}; next "${n.next}" (${n.verdict})`)
+    .map((n) => `- ${n.subject}: reads ${n.reads ?? 'not recorded'}; works "${n.works}"; weak "${n.weak}"; wrong things named (${n.fixes?.length ?? 0}): ${(n.fixes ?? []).join(' | ') || 'none'}; next "${n.next}" (${n.verdict})`)
     .join('\n')
   const memory = soul.memory.log
     .slice(-6)
@@ -39,8 +40,12 @@ export function judgePrompt(soul: Soul, facts: CycleFacts): { system: string; us
     `Acts: ${facts.acts.map((a) => `${a.do} at ${a.at}`).join('; ') || 'none'}.`,
     `He made a ${facts.madeKind}: "${facts.madeTitle}". Subject he painted: ${facts.subject || 'not a painting'}.`,
     facts.art
-      ? `An older painter looked at the picture: works "${facts.art.works}"; weak "${facts.art.weak}"; wrong things named (${facts.art.fixes.length}): ${facts.art.fixes.join(' | ') || 'none'}; next "${facts.art.next}"; his verdict ${facts.art.verdict}; his feeling "${facts.art.feeling}".`
+      ? `An older painter looked at the real canvas: does it read as the thing? ${facts.art.reads}; works "${facts.art.works}"; weak "${facts.art.weak}"; wrong things named (${facts.art.fixes.length}): ${facts.art.fixes.join(' | ') || 'none'}; next "${facts.art.next}"; his verdict ${facts.art.verdict}; his feeling "${facts.art.feeling}".`
       : `Nobody looked at a picture this cycle (${facts.artError ?? 'no picture'}).`,
+    facts.simple ? 'The crayon only had a simple generic shape for the thing he named, so the picture came out simple. Say plainly in your own words that it is simple.' : '',
+    facts.art && (facts.art.reads !== 'yes' || facts.art.verdict !== 'good')
+      ? 'The picture does not clearly read or was judged weak. Your look and say must say so plainly; never call it good.'
+      : '',
     `What he felt: ${Object.entries(facts.felt).map(([k, v]) => `${k} ${Math.round(v * 100)}`).join(', ')}.`,
     `Hour in his yard: ${facts.hour.toFixed(1)}.`,
     `His drawing rules: ${rules}`,

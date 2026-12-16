@@ -121,6 +121,7 @@ export function applyJudgement(
         weak: art.weak,
         next: art.next,
         verdict: art.verdict,
+        reads: art.reads,
         fixes: art.fixes ?? [],
       },
     ].slice(-6)

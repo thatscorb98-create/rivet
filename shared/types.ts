@@ -148,6 +148,10 @@ export type Shape = {
   w: number
   h: number
   color: PaletteKey
+  /** degrees clockwise around the shape's middle, for a slanted mark or a beak */
+  rot?: number
+  /** false for the sky, the ground and other back layers that need no dark edge */
+  outline?: boolean
 }
 
 /** Where the light sits in a picture. A corner, or high, or low. Never the middle. */

@@ -1097,7 +1097,15 @@ export function perform(args: ActArgs): ActionResult {
     const comp = pickComposition(when.count, lastComp, { avoidCentre })
     if (sameComposition(comp, lastComp))
       return no('That would be the same picture as the last one, the same light, the same ground and the same colours. Change one of them and paint it again.')
-    const drawing = compose(subject, title, when, comp, order, { look, imagined: source.imagined })
+    let drawing = compose(subject, title, when, comp, order, { look, imagined: source.imagined })
+    // a fitted palette can land on the same colours as the last picture: move
+    // the pick on until the real painted composition is different
+    for (let tries = 1; tries < 6 && sameComposition(drawing.composition, lastComp); tries++) {
+      const other = pickComposition(when.count + tries, lastComp, { avoidCentre })
+      drawing = compose(subject, title, when, other, order, { look, imagined: source.imagined })
+    }
+    if (sameComposition(drawing.composition, lastComp))
+      return no('That would be the same picture as the last one, the same light, the same ground and the same colours. Change one of them and paint it again.')
     // what a reader makes of the picture, from the picture alone
     const seen = lookCore ? readingOf(drawing, lookCore) : { key: null, ok: false, why: 'imagined', read: false }
     const after = measure(drawing)
@@ -1142,8 +1150,10 @@ export function perform(args: ActArgs): ActionResult {
       ? SUBJECT_NOTES[lookCore]
       : (LOOK_NOTES[look as keyof typeof LOOK_NOTES] ?? 'a thing drawn as you imagine it')
     const drew = source.imagined && !core ? `${drewShape}, drawn as you imagine it` : drewShape
+    const simple = !lookCore && look === 'generic'
+    const simpleLine = simple ? ` The crayon only has a simple shape for ${subject}, so it came out simple.` : ''
     return ok(
-      `You painted ${words}${where}. It is ${drew}. ${drawing.shapes.length} shapes in ${colours.size} colours, on the canvas.`,
+      `You painted ${words}${where}. It is ${drew}. ${drawing.shapes.length} shapes in ${colours.size} colours, on the canvas.${simpleLine}`,
       {
         painting: title,
         place: 'studio',
@@ -1153,6 +1163,7 @@ export function perform(args: ActArgs): ActionResult {
         shapes: drawing.shapes.length,
         colours: colours.size,
         reads: source.imagined && !core ? 'imagined' : (seen.key ?? 'nothing'),
+        simple,
         room: roomNameOf('studio') ?? 'the art studio',
         station: roomOfPlace('studio')?.station ?? 'the easel',
         indoors: true,

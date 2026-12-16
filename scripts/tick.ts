@@ -509,7 +509,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       soul.runs.tokensOut += seen.tokens.out
       if (art) {
         console.log(
-          `critic: ${art.verdict}. works "${art.works}" weak "${art.weak}" wrong ${art.fixes.length} (${art.fixes.join(' | ')}) next "${art.next}"`,
+          `critic: reads ${art.reads}, ${art.verdict}. works "${art.works}" weak "${art.weak}" wrong ${art.fixes.length} (${art.fixes.join(' | ')}) next "${art.next}"`,
         )
         const entry = (next as StateWithMade).made?.find((m) => m.id === made.id)
         if (entry) {
@@ -539,6 +539,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       : (art?.subject ?? (made ? (made.subject ?? 'what he saw') : '')),
     art,
     artError,
+    simple: made?.source?.look === 'generic',
     hour: next.hour,
     felt: (next.feelings ?? {}) as Record<string, number>,
     obsessions: liveObsessions(next, now).map((o) => `"${o.what}" (until ${o.until.slice(0, 10)})`),

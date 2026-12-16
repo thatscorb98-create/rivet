@@ -32,6 +32,7 @@ import { run as o } from './test-o'
 import { run as p } from './test-p'
 import { run as q } from './test-q'
 import { run as r } from './test-r'
+import { run as s } from './test-s'
 
 await a()
 await b()
@@ -51,4 +52,5 @@ await o()
 p()
 await q()
 r()
+s()
 summary()

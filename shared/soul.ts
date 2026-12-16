@@ -25,6 +25,8 @@ export type ArtNote = {
   weak: string
   next: string
   verdict: Verdict
+  /** does the real canvas read as the thing, to a stranger with no caption */
+  reads?: 'yes' | 'partly' | 'no'
   /** the concrete wrong things the judge named, counted for next time */
   fixes?: string[]
 }

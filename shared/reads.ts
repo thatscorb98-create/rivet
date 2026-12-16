@@ -115,7 +115,8 @@ export function featuresOf(drawing: Drawing): Features {
   const reedSpread = reedShapes.length
     ? Math.max(...reedShapes.map((s) => s.x)) - Math.min(...reedShapes.map((s) => s.x))
     : 0
-  const water = rects.filter((s) => s.w >= 0.36 && s.h <= 0.1 && s.y >= 0.8).length
+  // a pond is a wide low shape near the bottom: a flat band or a broad oval
+  const water = [...rects, ...circles].filter((s) => s.w >= 0.36 && s.h <= 0.24 && s.h <= s.w * 0.5 && s.y >= 0.75).length
   const bills = rects.filter(
     (s) =>
       s.w >= 0.08 &&
