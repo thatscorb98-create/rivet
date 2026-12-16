@@ -132,7 +132,13 @@ export function cleanInnerWords(raw: unknown, max = 280): string {
   if (words.length > max) {
     const head = words.slice(0, max)
     const cut = head.lastIndexOf(' ')
-    words = (cut > 24 ? head.slice(0, cut) : head).trim()
+    let trimmed = (cut > 24 ? head.slice(0, cut) : head).trim()
+    // a cut at the limit can leave a bare article or joining word at the end
+    trimmed = trimmed
+      .replace(/[\s,;:.\-]+$/g, '')
+      .replace(/\s+(?:the|a|an|and|or|of|to|in|on|at|by|for|with|from|as|but|so|that|this|my|your|his|her|its|our|their|is|are|was|were|be|been|being)\s*$/i, '')
+      .replace(/[\s,;:.\-]+$/g, '')
+    words = trimmed.trim()
   }
   return words
 }
