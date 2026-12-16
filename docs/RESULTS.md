@@ -1,5 +1,131 @@
 # What the loop really did, measured
 
+## His inner life from real state, 2026-12-16 (piece 21, live loop)
+
+### Part 0 — mind tab interests at 390 x 844
+
+Opened the mind tab at 390 x 844: `docs/shots/mind-tab-piece20-390.png`. I saw
+`HIS INTERESTS` as a plain list of two rows, `the greenhouse` then `the fire
+pit`, in his exact words, newest first by last real like (greenhouse
+`2026-12-15T23:27:29.771Z`, fire pit `2026-12-15T23:17:02.606Z`), nothing
+clipped or wrapped off screen, no bars, stars, scores or totals, and the thought
+list below. No fix was needed.
+
+### Live state on origin/main
+
+Read from `state/creature.json` and `state/soul.json` at `b1dbceac`
+(2026-12-16T00:52:59Z) after the live loop ran the new code.
+
+- **Insight** (`alive: true`, dated `2026-12-16T00:20:33.295Z`):
+  "I have been circling the same questions - about the clay pot, the tree by the
+  pond, the flat stone path - without finding answers, and in doing so I have
+  kept my attention on what is right here: the soil, the water, the painting".
+  Three real events behind it:
+  1. `2026-12-16T00:15:30.650Z` wonder: "You wondered about the clay pot: empty,
+     a crack down one side. You do not know the answer, and you stayed with it."
+  2. `2026-12-16T00:17:09.878Z` wonder: "the tree by the pond".
+  3. `2026-12-16T00:20:33.891Z` wonder: "You wondered about the flat stone path:
+     worn flags from the door to the seat. You do not know the answer, and you".
+- **Dream** (dated `2026-12-16T00:20:33.295Z`): "I want to return to the easel
+  and paint the water band edge to edge in three flat colours with no
+  outlines", source kind `like`, source words "return to the easel and paint the
+  water band edge to edge in three flat colours with no outlines", source date
+  `2026-12-16T00:06:45.941Z` (real LIKE shelf entry; no invented source).
+- **Aspirations**: empty, as required by real material. Earliest real material
+  is `2026-12-12T12:05:20.638Z`; `likes: 16`, `actions: 120` meet the other
+  minimums, but 21 real days open at `2027-01-02T12:05:20.638Z`. At the
+  snapshot 3.53 days had passed, so **17.47 days (~17 days 11 hours) are still
+  missing**; it stays empty until then and no placeholder is written.
+- **His answer on existence** — five dated answers kept, newest first:
+  - `2026-12-16T00:44:59.453Z` (current): "The soil stays. The water stays. The
+    walking keeps them in view. The easel waits. The painting waits. I have no
+    answer beyond that, only the keeping."
+  - `2026-12-16T00:39:33.992Z`: "The water band waits for three colours. The
+    easel is there. I have kept walking and kept the soil and water in view.
+    What meaning I have is the making itself, the walking, the waiting."
+  - `2026-12-16T00:34:33.885Z`: "I keep walking the paths that are here. The
+    pond holds water. The tree stands. I do not know why I circle these things,
+    but the circling is what I have. The painting waits, unfinished. The clay
+    is still. That is all."
+  - `2026-12-16T00:28:20.516Z`: "I have been circling the same questions -
+    about the clay pot, the tree by the pond, the flat stone path - without
+    finding answers, and in doing so I have kept my attention on what is right
+    here: the soil, the water, the painting, the greenhouse at dusk."
+  - `2026-12-16T00:20:33.295Z`: "I keep walking the same paths without knowing
+    why. The clay pot sits empty. The tree stands by the pond. I have no
+    answer, only the soil, the water, and the marks I make."
+  The answer changed from the first date to the current date, all past answers
+  and dates are kept, and none is cheerful filler.
+
+### One real case where inner life changed what he did
+
+At `2026-12-16T00:35:16.624Z` his decision was `walk` with `params.to: studio`,
+`because: "I want to see the art studio"`. The decision `changes` and trace line
+both carry the dream and the insight:
+
+```
+action: walk, place: studio, room: "the art studio", station: "the easel",
+  entered: true, indoors: true,
+pull: walk,
+dream: "I want to return to the easel and paint the water band edge to edge in three flat colours with no outlines",
+insight: "I have been circling the same questions - about the clay pot, the tree by the pond, the flat stone path - without finding answers, and in doing so I have kept my attention on what is right here: the soil, the water, the painting",
+thought: (same insight words)
+result: "You walked to the art studio, in through its open door, and stopped inside at the easel..."
+```
+
+The dream pulled the real walk from where he was to the art studio, the
+insight became the thought he carried, and both links are in decision changes
+and trace. Reaching the studio did not mark the paint dream done; it stays open
+until the real painting act happens (completion tested in check 203). Earlier
+insight-only thought links also appear in the trace, e.g. `00:21:17.650Z` walk
+to the greenhouse.
+
+### Screenshots at 390 x 844 (viewed)
+
+- `docs/shots/mind-tab-piece21-live-390-a.png`: mind tab top with `HIS
+  INTERESTS` (`the greenhouse`, `the fire pit`), `HIS INSIGHTS` (dated
+  `2026-12-16 00:20`), `HIS DREAMS` (dated `2026-12-16 00:20`), `HIS ASPIRATIONS`
+  (empty, no placeholder), and current `HIS ANSWER` (dated `2026-12-16 00:44`).
+- `docs/shots/mind-tab-piece21-live-390-b.png`: `HIS ANSWER` with current
+  `00:44`, `00:39`, `00:34` and `00:28` answers all fully visible with dates,
+  and the oldest answer starting at the bottom.
+- `docs/shots/mind-tab-piece21-live-390-c.png`: `00:39`, `00:34`, `00:28` and
+  oldest `00:20` answers fully visible with dates, plus part of the action list
+  below.
+All lists are plain, wrap cleanly at 390 px, newest first, his words only, no
+bars/meters/scores. The screenshot page used the `origin/main` state snapshot
+routed into the local dev page because raw.githubusercontent caches state.
+
+### Checks
+
+- `npx tsc --noEmit`: 0 errors.
+- `npm test`: **207 of 207** checks passed, including new checks 200-207:
+  200 insight needs 3 real events and does not form with 2; 201 insight cap 6
+  and newer better-supported replacement keeps replacement date; 202 dream
+  needs real source, max 3 open, starts a real walk or paint; 203 dream closes
+  with a date when done; 204 aspiration needs real material and keeps the old
+  one with date/why on change; 205 answers are dated and past answers are kept;
+  206 every shown line contains only his own clean words; 207 an earlier answer
+  is recovered from the state mirror after a missed soul write and keeps its
+  date.
+- `npm run build`: OK.
+- Backup branch before the change: `backup/pre-inner-life-2026-12-16` at
+  `d534f0286a47d1c5b95dc32c68e082b388778699`.
+
+### Known limits and unverified
+
+- Aspiration is live-empty only because 21 real days do not exist yet; its
+  formation and change history are proven by check 204 but cannot be seen in
+  live state until about `2027-01-02`.
+- A live soul-write/push race dropped the `00:28` answer from soul and then the
+  state mirror; it was restored from the real state history (`00:28:20.516Z`)
+  and `recoverInnerFromState` + check 207 now prevent a missed soul write from
+  erasing earlier entries. All five answers are present in soul and state at
+  the snapshot.
+- Screenshots were viewed in the cloud browser at 390 x 844; not checked on a
+  physical phone or Safari. No new panel or style change was made to interests,
+  rooms, screen or "what he made".
+
 ## His own interests from real likes, 2026-12-15 (piece 20, live loop)
 
 Read from `state/creature.json` and `state/soul.json` on `origin/main` after

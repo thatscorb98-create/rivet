@@ -3,6 +3,54 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-16 (his inner life from real state, piece 21)
+
+- `mind: real insights, dreams, aspiration and dated answer` `9c0e43e3`,
+  `a5f7b813`, `af3ed326`, `48502db2`, `e4d9f1e6`,
+  `shared/inner-life.ts` (new), `scripts/mind/inner-sync.ts` (new),
+  `scripts/mind/inner-pull.ts` (new), `scripts/mind/inner-life.ts` (new),
+  `shared/soul.ts`, `shared/types.ts`, `scripts/mind/decide.ts`,
+  `scripts/mind/loop.ts`, `scripts/mind/observe.ts`, `scripts/tick.ts`,
+  `scripts/test-q.ts`, `src/enclosure.ts`, `src/zoo.css`, `index.html`:
+  - Pure inner-life book: an insight needs at least 3 distinct real events
+    (did, saw, liked or wondered), keeps his words, those events and its date;
+    at most 6 alive; a 7th replaces the weakest by support/age and keeps
+    `replacedAt`/`replacedBy` with an `insight-drop` event. A dream needs a
+    real source (`like`, `want` or `wish`) with exact words/date; max 3 open;
+    when really done it gets `doneAt` and stays; a walk to the studio does not
+    close a painting dream. An aspiration needs at least 21 real days since
+    earliest real material, 3 real likes and 10 actions; max 2 active; a change
+    keeps the old one with date and `whyChanged`. His answer needs at least 1
+    alive insight, 1 dream, 3 likes and 1 made thing; every past answer stays
+    dated; exact repeats and copies of an insight are refused.
+  - Stored in `soul.memory.innerLife` and mirrored to `state.insights` /
+    `dreams` / `aspirations` / `answers` (newest first). `mirrorInnerLife`
+    recovers any entry still in the state mirror if a soul write was missed.
+  - Inner life changes real acts: a dream starts a walk to its real place or
+    paints its real subject; an aspiration steers a day to its named place; an
+    insight can become the thought he carries, spaced out rather than every
+    act. Links are written to decision `changes` and trace (`insight`,
+    `thought`, `dream`, `pull`, `aspiration`), and done dreams are matched to
+    the real act.
+  - The model step after the journal receives only numbered real events, real
+    dream sources and real material; empty, placeholder, unsupported or
+    invalid answers are refused and nothing is invented. Live state formed an
+    insight (3 wonders), a dream (from a real like) and dated answers in the
+    first block; a real walk to the studio carried the dream and the insight.
+  - Mind tab: `#innerBlock` inside the existing `#thoughtSheet` adds plain
+    lists `his insights`, `his dreams`, `his aspirations`, `his answer`,
+    newest first, his exact words and date; no bars, meters, scores or new
+    panels; the interests, screen, rooms and "what he made" are unchanged.
+  - Part 0 check: mind-tab interests at 390 x 844 viewed in
+    `docs/shots/mind-tab-piece20-390.png`; both interests in his words, newest
+    first, nothing clipped, no bars/stars.
+  - Checks 200-207 added (insight 3 vs 2 events, cap 6 and replacement, dream
+    source/action/cap, dream done date, aspiration material/change history,
+    answer dates and past answers, clean own words only, recovery of a missed
+    soul write). Total **207 of 207** pass; `npx tsc --noEmit` 0; `npm run
+    build` OK. Live proof in `docs/RESULTS.md`; aspiration stays empty until
+    21 real days exist (about 17.5 days missing at proof time).
+
 ## 2026-12-15 (his own interests from his real likes, piece 20)
 
 - `mind: real likes form his own interests` `1bc4698e` and

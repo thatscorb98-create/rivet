@@ -3,6 +3,59 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-16 (his inner life from real state, piece 21)
+
+Backup branch `backup/pre-inner-life-2026-12-16` at
+`d534f0286a47d1c5b95dc32c68e082b388778699` (created before the change).
+Deployed code: `9c0e43e3` (inner life), `a5f7b813` (clean word cuts),
+`af3ed326` (dream pull to studio + insight spacing), `48502db2` (fresh answer
+words / clean cuts), `e4d9f1e6` (recover missed soul writes and keep answers).
+
+- Pure book `shared/inner-life.ts`: insights need >=3 distinct real events, max
+  6 alive, 7th replaces weakest with `replacedAt`/`replacedBy`; dreams need a
+  real source kind `like|want|wish`, max 3 open, done keeps `doneAt`; aspirations
+  need >=21 real days since earliest real material, >=3 likes, >=10 actions, max
+  2 active, change keeps old with date and why; answers need >=1 alive insight,
+  >=1 dream, >=3 likes, >=1 made; all past answers kept dated; placeholders and
+  empty words refused; copies of an insight refused as answers.
+- Storage/sync: `soul.memory.innerLife`; state mirrors `insights`, `dreams`,
+  `aspirations`, `answers` newest first. `scripts/mind/inner-sync.ts` mirrors,
+  records trace events, closes done dreams, and `recoverInnerFromState` keeps
+  any earlier answer/entry still in the state mirror if a soul write was missed.
+- Action links: `scripts/mind/inner-pull.ts` (`pullWithDream`,
+  `steerWithAspiration`, `applyInsightThought`); loop records `insight`,
+  `thought`, `dream`, `pull`, `aspiration` in decision changes and trace.
+  Insights affect thought with spacing (not every act); dream `easel`/`canvas`
+  maps to the art studio. Model refresh in `scripts/mind/inner-life.ts` runs
+  after the journal in `scripts/tick.ts`; observe/decide carry current inner
+  life. Mind tab `#innerBlock` in `index.html` + `innerDom` in
+  `src/enclosure.ts` + plain styles in `src/zoo.css`; interests, screen, rooms
+  and "what he made" untouched. No new panels, no bars/stars/scores.
+- Live proof at `origin/main` state snapshot `b1dbceac` (2026-12-16T00:52:59Z):
+  insight dated 00:20:33.295Z from 3 real wonders (clay pot, tree by the pond,
+  flat stone path); dream dated 00:20:33.295Z with real `like` source at
+  00:06:45.941Z; five dated answers kept (`00:20`, `00:28`, `00:34`, `00:39`,
+  current `00:44:59.453Z`). Real link: `00:35:16.624Z` walk to studio carried
+  the dream (`pull: walk`, `dream: ...`) and the insight as thought, recorded
+  in decision changes and trace. A later walk in the studio did not close the
+  paint dream. Full lines in `docs/RESULTS.md`.
+- Aspiration stays empty by rule: earliest real material
+  `2026-12-12T12:05:20.638Z`, 21-day gate opens `2027-01-02T12:05:20.638Z`
+  (17.47 days missing at proof time; likes 16 / actions 120 already exceed the
+  other minimums).
+- Part 0: mind-tab interests at 390 x 844 viewed in
+  `docs/shots/mind-tab-piece20-390.png`: `the greenhouse`, `the fire pit`, exact
+  words, newest first, nothing clipped, no bars/stars; no fix needed.
+- Live mind tab at 390 x 844 viewed: `docs/shots/mind-tab-piece21-live-390-a.png`
+  (interests, insight, dream, empty aspirations heading, current answer),
+  `-b.png` and `-c.png` (all five dated answers, newest first).
+- Checks 200-207 added; **207 of 207** pass; `npx tsc --noEmit` exit 0;
+  `npm run build` OK. Note: a soul-write/push race dropped the 00:28 answer
+  once; it was restored from real state history and the recovery guard + check
+  207 added. Not checked on a physical phone or Safari; the screenshots used
+  the live `origin/main` state routed into the local dev page because
+  raw.githubusercontent serves cached files.
+
 ## 2026-12-15 (his own interests from his real likes, piece 20)
 
 Backup branch `backup/pre-interests-2026-12-15` at
