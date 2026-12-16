@@ -273,7 +273,7 @@ function makeShell(o: ShellOpts): THREE.Group {
 
 /**
  * The plot around one building: its own ground, a flagstone path from the
- * street to the door, a lamp by the path and a potted plant by the door.
+ * street to the door and a lamp by the path. Door pots come once from details.
  * Local origin is the building's centre; the door is on -x.
  */
 export function makePlot(o: {
@@ -322,21 +322,8 @@ export function makePlot(o: {
   lampCap.position.set(lx, 2.42, lz)
   g.add(lampCap)
 
-  // a potted plant by the door, the other side of the step
-  const px = stopX - 0.35
-  const pz = pathZ - 1.05
-  const pot = cyl(0.26, 0.19, 0.36, std(C.pot, 0.94), 10)
-  pot.position.set(px, 0.22, pz)
-  g.add(shadowy(pot))
-  const rim = cyl(0.29, 0.27, 0.08, std(C.pot, 0.94), 10)
-  rim.position.set(px, 0.41, pz)
-  g.add(shadowy(rim))
-  for (let i = 0; i < 5; i++) {
-    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.15, 7, 5), std(i % 2 ? 0x4f6b36 : 0x5d7a3f, 0.95))
-    leaf.position.set(px + Math.sin(i * 1.3) * 0.14, 0.56 + (i % 3) * 0.1, pz + Math.cos(i * 1.7) * 0.14)
-    leaf.scale.set(1, 0.75, 1)
-    g.add(shadowy(leaf))
-  }
+  // the door pots themselves stand once, from PROP_HOMES in details.ts, so the
+  // plot does not add a second pot to the apron
   return g
 }
 

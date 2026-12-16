@@ -55,6 +55,8 @@ export const IMAGINED_LOOKS = [
   'fish',
   'friend',
   'stone',
+  'wheelbarrow',
+  'statue',
   'cloud',
   'generic',
 ] as const
@@ -74,6 +76,8 @@ export function lookForSubject(raw: string): PaintLook {
   if (has('star', 'planet')) return 'star'
   if (has('sun', 'sunrise', 'sunset')) return 'sun'
   if (has('cloud', 'sky')) return 'cloud'
+  if (has('wheelbarrow', 'barrow', 'handcart', 'cart')) return 'wheelbarrow'
+  if (has('statue', 'monument', 'sculpture', 'carving')) return 'statue'
   if (has('boat', 'ship', 'ark', 'canoe', 'sailboat', 'vessel')) return 'boat'
   if (has('fish', 'whale', 'dolphin')) return 'fish'
   if (has('mountain', 'hill', 'peak', 'volcano')) return 'mountain'
@@ -665,13 +669,15 @@ export const LOOK_NOTES: Record<ImaginedLook, string> = {
   mountain: 'a wide pointed mountain with a lower ridge beside it',
   flower: 'a stem, two leaves and a round flower head with petals',
   seed: 'a seed lying in soil with one small green shoot',
-  fire: 'a fire on a low ring of stones, with three flames',
+  fire: 'a fire pit: a full ring of dark stones, two crossed logs inside, and three low rounded flames',
   book: 'an open book with two pages and a pencil beside it',
   lamp: 'a lamp on a post with a bright top and a low base',
   bridge: 'a flat span over water with a rail and two posts',
   fish: 'a fish with a tail and a fin in a band of water',
   friend: 'a small figure standing on the ground: a head, a body, two legs and two arms',
-  stone: 'a low pile of stones with one tall stone standing on it',
+  stone: 'one rounded boulder sitting on the ground, with a small crack line',
+  wheelbarrow: 'a wheelbarrow in profile: one wheel at the front, a wide loaded wooden tray, two long handles and a stand leg',
+  statue: 'a pale standing figure with a round head and two arms on a stepped stone plinth with a plaque',
   cloud: 'three round cloud masses high in the sky with three drops below',
   generic: 'one big imagined shape in the middle, with smaller shapes beside it',
 }

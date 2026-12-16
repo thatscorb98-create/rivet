@@ -16,7 +16,7 @@ export const BUILT_AT: Record<string, [number, number, number]> = {
   radio: [0.45, 0, 0.72],
   telescope: [-1.9, 0.5, 0],
   monument: [-2.5, -2.2, 0],
-  pot: [-1.5, -1.3, 0],
+  pot: [1.5, -1.4, 0],
 }
 
 const stone = (color: number): THREE.MeshStandardMaterial =>

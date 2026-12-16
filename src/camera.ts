@@ -2,11 +2,11 @@ import * as THREE from 'three'
 import { toWorld, YARD } from '../shared/zoo'
 
 /**
- * The camera on a phone, with three modes.
+ * The camera on a phone, with two modes.
  *
  *   roam   (the default)  one finger turns the yard, two fingers pinch and pan
- *   lock                  the eye stays on him, high enough to hold the roof
- *   island                one wide look at the whole yard, from the water
+ *   lock                  the eye stays on him at eye level, set back to hold
+ *                         his whole body and the thing he is doing
  *
  * The finger changes a target, never the eye itself. The eye eases toward the
  * target every frame, so a turn is smooth and nothing snaps. When the finger
@@ -14,7 +14,7 @@ import { toWorld, YARD } from '../shared/zoo'
  * a tenth of a second and then stays still: no coasting, no drift, no fight.
  */
 
-export type CamMode = 'roam' | 'lock' | 'island'
+export type CamMode = 'roam' | 'lock'
 
 /** The named views a phone screenshot can ask for: `?view=street` or setView. */
 export type ViewName =
@@ -49,19 +49,14 @@ export type Rig = {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
 
-/** The wide look: high, from the west side, looking east across the long map.
- *  The map is long east to west, so on a tall phone screen it fills the height,
- *  with the house and street at the top and the park and greenhouse at the foot.
- *  The whole place fits inside 390 x 844 with a margin on every edge. */
-const ISLAND_EYE = new THREE.Vector3(-28.88, 41.86, 0.2)
-const ISLAND_AT = new THREE.Vector3(-3.4, 1.0, 0.2)
-
 const ROAM = { yaw: 0.5, pitch: 0.44, dist: 12.5 }
-const LOCK = { yaw: -1.8, pitch: 0.5, dist: 15 }
+// eye level, set back far enough that his whole body and the thing he is doing
+// stay in the frame at 390 x 844
+const LOCK = { yaw: 0.2, pitch: 0.18, dist: 11 }
 
 const LIMITS = {
   roam: { minDist: 7.5, maxDist: 32, minPitch: 0.16, maxPitch: 1.28 },
-  lock: { minDist: 9.5, maxDist: 19, minPitch: 0.42, maxPitch: 1.1 },
+  lock: { minDist: 8.5, maxDist: 18, minPitch: 0.08, maxPitch: 0.7 },
 }
 
 export function makeRig(canvas: HTMLCanvasElement): Rig {
@@ -109,7 +104,7 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
       sandbox: { at: v(13.6, 9.4), yaw: -2.3, pitch: 0.5, dist: 9 },
       greenhouse: { at: v(-8.5, -3.5), yaw: 0.5, pitch: 0.68, dist: 19 },
       workbench: { at: v(9.8, -2.4), yaw: 0.85, pitch: 0.48, dist: 9.5 },
-      footbridge: { at: v(6.4, 9.4), yaw: 0.45, pitch: 0.5, dist: 10.5 },
+      footbridge: { at: v(7.0, 9.0), yaw: 0.2, pitch: 0.46, dist: 10.5 },
       parkboard: { at: v(-12.4, 2.8), yaw: -0.55, pitch: 0.48, dist: 9.5 },
       jetty: { at: v(1.4, 9.3), yaw: 0.2, pitch: 0.46, dist: 10.5 },
       firepit: { at: v(10.6, 5.2), yaw: -0.4, pitch: 0.48, dist: 9.5 },
@@ -234,9 +229,6 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
     point.x = e.clientX
     point.y = e.clientY
 
-    // island is one fixed wide look. Nothing moves it but the island button.
-    if (mode === 'island') return
-
     if (held.size === 1) {
       yawT -= dx * 0.0068
       pitchT = clamp(pitchT + dy * 0.0052, limits().minPitch, limits().maxPitch)
@@ -274,7 +266,6 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
   canvas.addEventListener(
     'wheel',
     (e) => {
-      if (mode === 'island') return
       e.preventDefault()
       distT = clamp(distT * Math.exp(e.deltaY * 0.0012), limits().minDist, limits().maxDist)
     },
@@ -302,16 +293,13 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
     }
     focus.lerp(focusT, 1 - Math.exp(-7 * step))
 
-    if (mode === 'island') {
-      wantEye.copy(ISLAND_EYE)
-      wantAt.copy(ISLAND_AT)
-    } else if (mode === 'lock') {
-      // the eye looks a little above his head, so the house roof stays in frame
-      // instead of sitting on the top edge
-      wantAt.set(him.x, 1.7, him.z)
+    if (mode === 'lock') {
+      // his feet and the work in front of him sit low in the frame, with the
+      // eye at about head height and set back to show his whole body
+      wantAt.set(him.x, 1.0, him.z)
       wantEye.set(
         him.x + Math.sin(yaw) * dist * Math.cos(pitch),
-        1.7 + Math.sin(pitch) * dist,
+        1.0 + Math.sin(pitch) * dist,
         him.z + Math.cos(yaw) * dist * Math.cos(pitch),
       )
     } else {
@@ -323,7 +311,7 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
       )
     }
 
-    const glide = 1 - Math.exp(-(mode === 'island' ? 3.4 : 8) * step)
+    const glide = 1 - Math.exp(-8 * step)
     eye.lerp(wantEye, glide)
     at.lerp(wantAt, glide)
 

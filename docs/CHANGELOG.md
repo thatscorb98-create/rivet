@@ -3,6 +3,52 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-16 (clean map pass 2, real bridge, two cameras, no house growing, real garden, piece 24)
+
+Backup branch `backup/pre-map2-2026-12-16` at `3e5ed938` (live `main` before
+this piece). Code and docs landed together through the crit patch runner; see
+`docs/PROGRESS.md` for the landed commit hash and live-proof status.
+
+- Map pass 2 (`src/yard.ts`, `src/details.ts`, `src/street.ts`, `src/house.ts`,
+  `src/landmarks.ts`): removed 70 random grass tufts, loose yard reeds loop,
+  garden tool rack, post box, extra stepping-stone line, duplicate plot door pot
+  and all 3 house potted plants; reduced loose reeds/pots, garden pots 4->2 and
+  greenhouse seedlings 3->2; moved lake lamp from (7.7,10.55) to (5.0,10.9) in
+  details and shared yard. Props remain grouped in `PROP_HOMES` plots. Check 231.
+- Bridge (`shared/zoo.ts`, `src/landmarks.ts`, `src/paths.ts`): footbridge at
+  (7.0,9.0), face -3.4416; new short stream from pond (4.8,8.32) to (9.77,9.86)
+  with banks, pebbles, two stone abutments and caps, raised arched deck at y .52,
+  rails and south landing (7.55,7.45); pond/stream obstacles and `bridgePath()`
+  force a real north-centre-south crossing. Check 234.
+- Camera (`index.html`, `src/camera.ts`, `src/enclosure.ts`): OVERVIEW removed
+  from page, code and tests; exactly `roamBtn` FREE ROAM and `lockBtn` LOCK ON.
+  LOCK `{yaw:0.2,pitch:0.18,dist:11}`, target y 1.0, frames whole body, garden
+  bed and action. Checks 209 and 230; no OVERVIEW/island camera code remains.
+- No house growing (`shared/mind.ts`, `scripts/mind/manifest.ts`, `act.ts`,
+  `intent.ts`, `src/built.ts`, `src/house.ts`): house jobs only porch/tidy/
+  examine; house plant/water/pick/tend/prune/potmove removed/refused; `tend`
+  added; pot spec at greenhouse, garden spec at garden, built pot offset
+  (1.5,-1.4); `builtPlaceOf()` normalises saved house pot wishes to greenhouse;
+  house pot props removed. Check 232; old test-e/l/o place expectations updated.
+- Real garden (`shared/world.ts`, `src/yard.ts`, `scripts/mind/act.ts`, `intent.ts`):
+  bed records seed, plantedAt, growth, hoursGrown, waterings, lastWateredAt,
+  tends, lastTendedAt, picked, pickedAt and harvests `{what,at,bed,grown}`;
+  stages seeded 1 wet hour, sprout 2, grown 3, ripe at 6 wet hours and holds;
+  tend adds 0.075 growth (0.5 h) with 1 h cool-down; dry >34 h stalls, >96 h
+  loses growth, water resumes. `pickBed()` records food and returns bed to bare;
+  `syncWorld()` persists through restart in `state.world.garden`. Four real
+  stage groups drawn per bed (`stageGroupsFor`/`setBeds`). Check 233.
+- Crayon tail (`shared/looks.ts`, `shared/subjects.ts`): fire pit redrawn as a
+  nine-stone dark ring with crossed logs and three rounded flame tongues (no
+  triangles/tents); new `wheelbarrow` look (wheel, loaded tray, two handles,
+  stand leg) and `statue` look (stepped plinth with plaque, pale robed figure,
+  head, arms), mapped before stone. Stone stays one boulder. Checks 235-237.
+- Proof shots in `docs/shots/`: `map2-before-390.png`, `map2-after-390.png`,
+  `map2-bridge-390.png`, `map2-garden-seeded-390.png`, `-sprout-`, `-grown-`,
+  `-ripe-`, `-picked-` (all 390x844), and `map2-art-firepit-390.png`,
+  `map2-art-wheelbarrow-390.png`, `map2-art-statue-390.png` (390x292).
+- Gates: `npx tsc --noEmit` 0, `npm test` 237/237, `npm run build` 0.
+
 ## 2026-12-16 (real art: pictures read on their own, piece 23)
 
 Backup branch `backup/pre-art-real-2026-12-16` at `68befe7c`. Deployed on

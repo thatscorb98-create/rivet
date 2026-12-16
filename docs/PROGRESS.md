@@ -3,6 +3,43 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-16 (clean map pass 2, real bridge, two cameras, no house growing, real garden, piece 24)
+
+Backup branch `backup/pre-map2-2026-12-16` at `3e5ed938`. Code and docs are
+ready and gated locally; the landing commit on `main` is recorded in the final
+piece 24 report (the crit patch runner owns the push).
+
+- Map pass 2: removed 70 random grass tufts, loose yard reeds, garden tool rack,
+  post box, extra stepping stones, duplicate plot door pot and all 3 house
+  potted plants; reduced loose reeds/pots, garden pots to 2 and greenhouse
+  seedlings to 2; lake lamp moved to (5.0,10.9). Before/after 390x844 shots
+  `docs/shots/map2-before-390.png` and `map2-after-390.png`. Check 231.
+- Bridge: footbridge at (7.0,9.0), face -3.4416; stream from pond edge to
+  (9.77,9.86), two stone abutments, raised deck at y .52, south landing
+  (7.55,7.45), forced bridge crossing in `src/paths.ts`. Shot
+  `docs/shots/map2-bridge-390.png`; check 234 walks it.
+- Cameras: exactly FREE ROAM and LOCK ON in page/code/tests; OVERVIEW gone.
+  LOCK yaw 0.2, pitch 0.18, dist 11, target y 1.0. Checks 209, 230.
+- House: no plant/water/pick/tend/prune/potmove offers or accepts at house;
+  pot lives at greenhouse, garden build at garden; legacy house pot wishes
+  normalise to greenhouse; house plant props removed. Check 232.
+- Garden: `shared/world.ts` records plant/what/when, stage (`bedStageKey`),
+  tend count/time/boost, water, stall, pick, harvests `{what,at,bed,grown}` and
+  persists via `syncWorld`. Stage durations: seeded 1 wet hour, sprout 2, grown
+  3, ripe at 6 wet hours and holds; tend = 0.5 h boost, 1 h cooldown; dry >34 h
+  stalls, >96 h loses growth. `src/yard.ts` draws four stage groups
+  (`stageGroupsFor`/`setBeds`). Check 233; 390x844 shots seeded/sprout/grown/
+  ripe/picked are in `docs/shots/`.
+- Crayon tail: fire pit is a ringed fire with crossed logs and rounded flames
+  (no tent triangles); new wheelbarrow and statue recipes/looks with mappings.
+  Checks 235-237; renders `docs/shots/map2-art-*-390.png` (390x292) viewed.
+- Gates: `npx tsc --noEmit` 0, `npm test` 237/237, `npm run build` 0.
+- Unverified: real multi-hour growth in the live production tick (proved by
+  clock advance in check 233 and advanced saved-state page shots); the three
+  new art pictures have not yet been through the live vision judge; live walk
+  across the bridge is proved by the simulated walker check 234, not by a
+  production tick trace.
+
 ## 2026-12-16 (real art: pictures read on their own, piece 23)
 
 Backup branch `backup/pre-art-real-2026-12-16` at `68befe7c`. Final art

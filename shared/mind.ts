@@ -50,7 +50,7 @@ export type BuildSpec = {
   /** what it is, in his words */
   name: string
   /** where it stands, from the yard's own places */
-  place: 'easel' | 'desk' | 'board' | 'seat' | 'house' | 'middle'
+  place: 'easel' | 'desk' | 'board' | 'seat' | 'house' | 'middle' | 'garden' | 'greenhouse'
   /** the verb, for the log and the page */
   verb: string
   /** what the model reads when it is on offer */
@@ -76,9 +76,9 @@ export const BUILDS: BuildSpec[] = [
   {
     key: 'pot',
     name: 'a seed pot you can plant in',
-    place: 'house',
+    place: 'greenhouse',
     verb: 'tend the seed pot',
-    line: 'tend the seed pot by the house: plant a seed in it with "seed", or water it',
+    line: 'tend the seed pot in the greenhouse: plant a seed in it with "seed", or water it',
     gives: 'The soil is dark from the can and the stem stands a little taller than it did.',
     done: 'You tended the seed pot and set it back in the light.',
     secs: 30,
@@ -102,9 +102,9 @@ export const BUILDS: BuildSpec[] = [
   {
     key: 'garden',
     name: 'a garden bed you can water',
-    place: 'house',
+    place: 'garden',
     verb: 'tend the garden',
-    line: 'tend the garden by the house, in "what": the garden',
+    line: 'tend the garden bed at the garden, in "what": the garden',
     gives: 'The soil is dark where the water went, and one stem that was flat is standing up.',
     done: 'You watered the garden bed until the can was empty.',
     secs: 40,
@@ -191,6 +191,18 @@ export const wishesOf = (state: CreatureState): WishLive[] => (state.wishes ?? [
 
 /** The things he has built and can use now. */
 export const builtOf = (state: CreatureState): WishLive[] => wishesOf(state).filter((w) => w.status === 'built')
+
+/**
+ * Where a built thing really belongs. Old files still carry the pot's first plan
+ * at the house; growing happens only at the garden and the greenhouse, so a pot
+ * always reads at the greenhouse and a built garden bed at the garden.
+ */
+export const builtPlaceOf = (w: WishLive): string => {
+  const spec = buildOf(w.build)
+  if (spec?.key === 'pot') return 'greenhouse'
+  if (spec?.key === 'garden') return 'garden'
+  return spec?.place ?? w.place ?? 'middle'
+}
 
 /* ------------------------------------------------------------ obsessions -- */
 

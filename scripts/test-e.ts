@@ -13,7 +13,7 @@ export const run = (): void => {
   /* 19 — the pot grows from the hours that passed, and dies when it dries */
   check(19, 'the seed pot grows from real time and dies when it dries', () => {
     const a = blank()
-    a.place = 'house'
+    a.place = 'greenhouse'
     const s = defaultSoul()
     const now = new Date()
     a.requests = [{ id: 'r-pot', at: now.toISOString(), text: 'the dark blue pot', kind: 'thing', answer: 'yes', from: 'him' }]

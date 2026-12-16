@@ -89,7 +89,7 @@ export const THINGS: YardThing[] = [
   { name: 'the greenhouse bench', kind: 'build', x: -10.95, z: -2.7, note: 'three planks and a back, facing the glass house' },
   { name: 'the fireside bench', kind: 'build', x: 12.25, z: 6.85, note: 'a low bench with the fire in front of it' },
   { name: 'the park lamp post', kind: 'light', x: -9.0, z: -0.15, note: 'a tall post with a glass lantern beside the main walk' },
-  { name: 'the lake lamp post', kind: 'light', x: 7.7, z: 10.55, note: 'a tall post with a glass lantern by the footbridge' },
+  { name: 'the lake lamp post', kind: 'light', x: 5.0, z: 10.9, note: 'a tall post with a glass lantern by the footbridge' },
   { name: 'the laundry line', kind: 'build', x: 20.45, z: -11.25, note: 'two posts, a rope and four cloths pegged along the back margin of the house plot' },
   { name: 'the signpost', kind: 'build', x: 0.85, z: 4.15, note: 'two painted arrow boards beside the pond walk, one to the pond and one to the park' },
   { name: 'the wood crates', kind: 'tool', x: 8.45, z: -2.6, note: 'two slatted crates squared up together at the workbench corner' },

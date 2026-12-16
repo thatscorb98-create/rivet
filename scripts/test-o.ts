@@ -28,8 +28,9 @@ function ready(text: string): ReturnType<typeof blank> {
   const s = blank()
   s.requests = [{ id: 'r-one', at: at.toISOString(), text: 'a seed pot', kind: 'thing', answer: 'yes', from: 'him' }]
   buildWishes(s, soul, at)
-  // the pot only holds water once there is a seed in it: the world's own rule
-  s.place = 'house'
+  // the pot only holds water once there is a seed in it: the world's own rule.
+  // Growing happens in the greenhouse, never in the house.
+  s.place = 'greenhouse'
   perform({ state: s, soul, action: 'plant', params: { seed: 'a bean' }, now: at, madeDir: '/tmp/rivet-test-made', secs: 30 })
   s.requests = [
     { id: 'you-1', at: at.toISOString(), text, kind: 'change', answer: 'open', from: 'person' } as Ask,

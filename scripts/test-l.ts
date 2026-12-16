@@ -136,7 +136,7 @@ export async function run(): Promise<void> {
     const misread = parseIntent(JSON.stringify({ kind: 'command', act: 'walk', place: 'journal', reply: 'on my way to the studio' }))
     const fixed = fixIntent('go water your plant', misread)
     if (fixed?.act !== 'water') return `"go water your plant" came back as ${fixed?.act}`
-    if (fixed?.place !== 'house') return `the water is at ${fixed?.place}`
+    if (fixed?.place !== 'garden') return `the water is at ${fixed?.place}`
     if (fixed?.reply) return `the wrong line back was kept: "${fixed.reply}"`
     const painted = fixIntent('go draw a bird', parseIntent(JSON.stringify({ kind: 'command', act: 'walk', place: 'house' })))
     if (painted?.act !== 'paint' || painted?.subject !== 'bird') return `"go draw a bird" came back as ${painted?.act} ${painted?.subject ?? ''}`
@@ -211,7 +211,7 @@ export async function run(): Promise<void> {
     if (house.steps?.[0].act !== 'walk' || house.steps?.[0].place !== 'house') return 'the first step is not a walk to the house'
     if (house.steps?.[1].act !== 'sit') return 'the second step is not a sit'
     const water = localIntent('go water your plant')
-    if (water?.act !== 'water' || water.place !== 'house' || water.kind !== 'command') return `water was ${water?.kind} ${water?.act}`
+    if (water?.act !== 'water' || water.place !== 'garden' || water.kind !== 'command') return `water was ${water?.kind} ${water?.act}`
     const bird = localIntent('go draw a bird')
     if (bird?.act !== 'paint' || bird.subject !== 'bird') return `a bird was ${bird?.act} ${bird?.subject ?? ''}`
     const pond = localIntent('what do you think of the pond')
@@ -296,7 +296,7 @@ export async function run(): Promise<void> {
 
   check(95, 'a second seed is refused while one is already growing', () => {
     const s = blank()
-    s.place = 'house'
+    s.place = 'greenhouse'
     const now = new Date()
     s.requests = [{ id: 'r-one', at: now.toISOString(), text: 'a seed pot', kind: 'thing', answer: 'yes', from: 'him' }]
     buildWishes(s, defaultSoul(), now)

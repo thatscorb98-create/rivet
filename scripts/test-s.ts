@@ -641,4 +641,70 @@ export function run(): void {
     }
     return null
   })
+
+  /* 235 - the fire pit reads as a ringed fire, not as tents */
+  check(235, 'the fire pit paints as a ringed fire with crossed logs, not tall tent triangles', () => {
+    if (lookForSubject('the fire pit') !== 'fire') return `the fire pit picks ${lookForSubject('the fire pit')}, not fire`
+    for (const count of counts) {
+      const d = compose('the fire pit', 'the fire pit', { hour: 12, day: 4, count })
+      const hero = onlySubject(d).shapes
+      if (hero.some((s) => s.k === 'tri')) return `fire pit ${count}: tall triangles are back and read as tents`
+      const ring = hero.filter((s) => s.k === 'circ' && (s.color === 'iron' || s.color === 'cloth')).length
+      if (ring < 8) return `fire pit ${count}: only ${ring} ring stones, not a full ring`
+      const logs = hero.filter((s) => s.k === 'line' && s.color === 'wood').length
+      if (logs < 2) return `fire pit ${count}: only ${logs} crossed logs under the flame`
+      const flame = maskOf(d, orange)
+      if (flame.n < 2500) return `fire pit ${count}: only ${flame.n} orange flame pixels on the canvas`
+      const ringPixels = maskOf(d, dark)
+      if (ringPixels.n < 1200) return `fire pit ${count}: only ${ringPixels.n} dark log and stone pixels on the canvas`
+    }
+    return null
+  })
+
+  /* 236 - the wheelbarrow reads as a wheelbarrow: wheel, tray, load, handles */
+  check(236, 'the wheelbarrow paints with one wheel below a loaded tray and two handles', () => {
+    if (lookForSubject('the wheelbarrow') !== 'wheelbarrow') return `the wheelbarrow picks ${lookForSubject('the wheelbarrow')}, not wheelbarrow`
+    for (const count of counts) {
+      const d = compose('the wheelbarrow', 'the wheelbarrow', { hour: 12, day: 4, count })
+      const hero = onlySubject(d).shapes
+      const wheel = hero.filter((s) => s.k === 'circ' && s.color === 'iron')
+      if (wheel.length !== 1) return `wheelbarrow ${count}: ${wheel.length} wheels, expected one`
+      if (wheel[0].y < 0.6) return `wheelbarrow ${count}: the wheel sits at ${wheel[0].y}, not at the ground`
+      const tray = hero.filter((s) => s.k === 'rect' && s.color === 'wood')
+      if (tray.length !== 1) return `wheelbarrow ${count}: ${tray.length} wooden trays, expected one`
+      if (wheel[0].x >= tray[0].x) return `wheelbarrow ${count}: the wheel is not at the front of the tray`
+      const handles = hero.filter((s) => s.k === 'line' && s.color === 'wood' && s.rot)
+      if (handles.length < 2) return `wheelbarrow ${count}: only ${handles.length} sloping handles`
+      const woodPixels = maskOf(d, wood)
+      if (woodPixels.n < 2500) return `wheelbarrow ${count}: only ${woodPixels.n} wooden pixels on the canvas`
+      const darkPixels = maskOf(d, dark)
+      if (darkPixels.n < 900) return `wheelbarrow ${count}: only ${darkPixels.n} iron wheel and stand pixels`
+      const greenPixels = maskOf(d, green)
+      if (greenPixels.n < 250) return `wheelbarrow ${count}: only ${greenPixels.n} green load pixels in the tray`
+    }
+    return null
+  })
+
+  /* 237 - the statue reads as a figure on a plinth, not as a boulder */
+  check(237, 'the statue paints as a standing figure on a stepped plinth, not a boulder', () => {
+    if (lookForSubject('the statue') !== 'statue') return `the statue picks ${lookForSubject('the statue')}, not statue`
+    for (const count of counts) {
+      const d = compose('the statue', 'the statue', { hour: 12, day: 4, count })
+      const hero = onlySubject(d).shapes
+      if (hero.some((s) => s.k === 'circ' && s.color === 'wall' && s.w > 0.4)) return `statue ${count}: a single wide boulder is back`
+      const pale = hero.filter((s) => s.color === 'paper')
+      if (pale.length < 5) return `statue ${count}: only ${pale.length} pale figure parts`
+      const head = pale.find((s) => s.k === 'circ')
+      if (!head) return `statue ${count}: the figure has no round head`
+      if (head.y > 0.5) return `statue ${count}: the head sits at ${head.y}, not above the body`
+      const plinth = hero.filter((s) => s.k === 'rect' && (s.color === 'wall' || s.color === 'cloth'))
+      if (plinth.length < 2) return `statue ${count}: only ${plinth.length} plinth blocks below the figure`
+      if (!plinth.some((s) => s.y > 0.78)) return `statue ${count}: no plinth block sits on the ground`
+      const figure = maskOf(d, (r, g, b) => nearestColour(r, g, b) === 'paper')
+      if (figure.n < 1500) return `statue ${count}: only ${figure.n} pale figure pixels on the canvas`
+      const tall = figure.pixels.filter((p) => p.y < figure.y1 - 30)
+      if (tall.length < 500) return `statue ${count}: the pale figure is not tall above the plinth`
+    }
+    return null
+  })
 }

@@ -67,6 +67,8 @@ const MAIN: Record<string, PaletteKey> = {
   fish: 'glow',
   friend: 'glow',
   stone: 'cloth',
+  wheelbarrow: 'wood',
+  statue: 'paper',
   cloud: 'paper',
   generic: 'glow',
 }
@@ -333,15 +335,34 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
         line(0.68, 0.62, 0.035, 0.13, 'sea', 10),
       ]
     case 'fire':
+      // a fire pit: a full ring of stones on the ground, crossed logs inside the
+      // ring, and low rounded flames over the logs. No tall triangles: those
+      // read as tents.
       return [
-        circ(0.32, 0.86, 0.18, 0.10, 'iron'),
-        circ(0.50, 0.87, 0.18, 0.10, 'iron'),
-        circ(0.68, 0.86, 0.18, 0.10, 'iron'),
-        line(0.50, 0.82, 0.50, 0.06, 'wood'),
-        tri(0.38, 0.63, 0.26, 0.38, 'glow'),
-        tri(0.62, 0.65, 0.24, 0.34, 'glow'),
-        tri(0.50, 0.52, 0.22, 0.44, 'glow'),
-        tri(0.50, 0.64, 0.11, 0.22, 'paper'),
+        // the stone ring, nine dark stones all the way round the fire
+        circ(0.50, 0.89, 0.22, 0.10, 'iron'),
+        circ(0.32, 0.87, 0.20, 0.10, 'iron'),
+        circ(0.68, 0.87, 0.20, 0.10, 'iron'),
+        circ(0.20, 0.82, 0.17, 0.09, 'iron'),
+        circ(0.80, 0.82, 0.17, 0.09, 'iron'),
+        circ(0.50, 0.94, 0.21, 0.075, 'cloth'),
+        circ(0.35, 0.94, 0.17, 0.07, 'cloth'),
+        circ(0.65, 0.94, 0.17, 0.07, 'cloth'),
+        circ(0.26, 0.90, 0.13, 0.065, 'iron'),
+        // two logs crossed inside the ring
+        line(0.50, 0.79, 0.52, 0.07, 'wood', 13),
+        line(0.50, 0.79, 0.52, 0.07, 'wood', -13),
+        line(0.50, 0.85, 0.28, 0.06, 'dark', 5),
+        // three flame tongues: rounded orange tongues, each with a pale heart
+        circ(0.50, 0.68, 0.30, 0.34, 'glow'),
+        circ(0.39, 0.64, 0.17, 0.28, 'glow'),
+        circ(0.61, 0.64, 0.17, 0.28, 'glow'),
+        circ(0.45, 0.55, 0.12, 0.28, 'glow'),
+        circ(0.56, 0.54, 0.13, 0.32, 'glow'),
+        circ(0.50, 0.48, 0.12, 0.36, 'glow'),
+        circ(0.50, 0.67, 0.13, 0.21, 'paper'),
+        circ(0.42, 0.68, 0.085, 0.14, 'paper'),
+        circ(0.58, 0.68, 0.085, 0.14, 'paper'),
       ]
     case 'book':
       return [
@@ -395,6 +416,40 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
       return [
         circ(0.50, 0.74, 0.56, 0.34, 'wall'),
         line(0.46, 0.66, 0.09, 0.018, 'dark', 20),
+      ]
+    case 'wheelbarrow':
+      // a wheelbarrow in profile: one wheel at the left, a wide tray with soil
+      // and a green load, two long handles to the right, and a stand leg
+      return [
+        circ(0.27, 0.76, 0.22, 0.22, 'iron'),
+        circ(0.27, 0.76, 0.08, 0.08, 'paper'),
+        rect(0.57, 0.55, 0.56, 0.26, 'wood'),
+        line(0.57, 0.40, 0.60, 0.055, 'wood'),
+        line(0.57, 0.68, 0.54, 0.05, 'dark'),
+        line(0.82, 0.47, 0.55, 0.055, 'wood', -17),
+        line(0.82, 0.55, 0.55, 0.055, 'wood', -17),
+        line(0.70, 0.70, 0.055, 0.28, 'iron', 6),
+        circ(0.47, 0.48, 0.24, 0.10, 'dark'),
+        circ(0.44, 0.42, 0.17, 0.16, 'plant'),
+        circ(0.57, 0.41, 0.20, 0.17, 'plant'),
+        circ(0.51, 0.35, 0.14, 0.12, 'glow'),
+      ]
+    case 'statue':
+      // a figure standing on a stone plinth: stepped base, plinth with a dark
+      // plaque, a pale robed body, two arms and a round head. Not a boulder.
+      return [
+        rect(0.50, 0.92, 0.66, 0.075, 'wall'),
+        rect(0.50, 0.83, 0.48, 0.12, 'cloth'),
+        rect(0.50, 0.79, 0.36, 0.055, 'wall'),
+        line(0.50, 0.82, 0.20, 0.022, 'dark'),
+        rect(0.50, 0.57, 0.25, 0.34, 'paper'),
+        rect(0.50, 0.70, 0.31, 0.07, 'paper'),
+        line(0.34, 0.55, 0.065, 0.30, 'paper', 14),
+        line(0.66, 0.52, 0.065, 0.38, 'paper', -22),
+        circ(0.50, 0.26, 0.21, 0.21, 'paper'),
+        circ(0.50, 0.31, 0.13, 0.11, 'cloth'),
+        line(0.43, 0.25, 0.035, 0.035, 'dark'),
+        line(0.57, 0.25, 0.035, 0.035, 'dark'),
       ]
     case 'cloud':
       // clouds live in the sky: no stems, and compose keeps them above the horizon

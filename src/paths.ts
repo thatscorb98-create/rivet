@@ -49,10 +49,61 @@ const STAND_OFF = 1.05
 /** the prop he is walking to now. He may come close to that one and no other */
 let headingFor = ''
 
+/**
+ * The pond and the stream that feeds it, in yard coordinates. The footbridge
+ * deck is the only dry way across the stream; its two landings sit on the banks.
+ */
+export const BRIDGE = {
+  x: 7.0,
+  z: 9.0,
+  // u runs along the stream, v along the deck (from south landing to north)
+  ux: 0.9553,
+  uz: 0.2955,
+  vx: -0.2955,
+  vz: 0.9553,
+  north: { x: 6.53, z: 10.53 },
+  south: { x: 7.55, z: 7.45 },
+}
+
+const POND = { x: 3.4, z: 7.2, rx: 2.7, rz: 1.82 }
+const STREAM = {
+  ax: 4.8,
+  az: 8.32,
+  bx: 9.77,
+  bz: 9.86,
+  half: 0.56,
+}
+
+const inPond = (x: number, z: number): boolean => {
+  const dx = (x - POND.x) / POND.rx
+  const dz = (z - POND.z) / POND.rz
+  return dx * dx + dz * dz < 1
+}
+
+const streamDist = (x: number, z: number): number => {
+  const dx = STREAM.bx - STREAM.ax
+  const dz = STREAM.bz - STREAM.az
+  const len = dx * dx + dz * dz
+  const t = Math.max(0, Math.min(1, ((x - STREAM.ax) * dx + (z - STREAM.az) * dz) / len))
+  return Math.hypot(x - (STREAM.ax + dx * t), z - (STREAM.az + dz * t))
+}
+
+/** True while his feet are on the plank deck over the stream. */
+export const onBridge = (x: number, z: number): boolean => {
+  const dx = x - BRIDGE.x
+  const dz = z - BRIDGE.z
+  const across = dx * BRIDGE.ux + dz * BRIDGE.uz
+  const along = dx * BRIDGE.vx + dz * BRIDGE.vz
+  return Math.abs(across) <= 0.8 && Math.abs(along) <= 2.15
+}
+
 /** true when his middle can stand there */
 const freeAt = (x: number, z: number): boolean => {
   // the real walls, with only the open doorway cut through them
   if (roomWallBlocked(x, z)) return false
+  // he cannot walk into the pond, or into the stream except over the bridge deck
+  if (inPond(x, z)) return false
+  if (streamDist(x, z) < STREAM.half && !onBridge(x, z)) return false
   for (const p of PROPS) {
     if (p.key === headingFor) continue
     if (Math.hypot(x - p.x, z - p.z) < PROP_PAD) return false
@@ -72,6 +123,8 @@ export function standAt(spot: Spot): { x: number; z: number } {
   // two real seats need their feet on the near side of the chair or bed
   if (spot.key === 'garden') return { x: -7.4, z: -0.55 }
   if (spot.key === 'porch') return { x: 19.05, z: -9.45 }
+  // the bridge landing on the far bank: walking there crosses the whole deck
+  if (spot.key === 'footbridge') return { x: BRIDGE.south.x, z: BRIDGE.south.z }
   return { x: spot.x - Math.sin(spot.face) * STAND_OFF, z: spot.z - Math.cos(spot.face) * STAND_OFF }
 }
 
@@ -229,6 +282,20 @@ export type Walker = {
   next: (px: number, pz: number, spot: Spot) => { x: number; z: number }
 }
 
+/** A path to the footbridge that always crosses the deck from one bank to the other. */
+const bridgePath = (from: { x: number; z: number }, goal: { x: number; z: number }): { x: number; z: number }[] => {
+  const out = route(from, BRIDGE.north)
+  const push = (p: { x: number; z: number }): void => {
+    const last = out[out.length - 1]
+    if (!last || Math.hypot(last.x - p.x, last.z - p.z) > 0.2) out.push(p)
+  }
+  push(BRIDGE.north)
+  push({ x: BRIDGE.x, z: BRIDGE.z })
+  push(BRIDGE.south)
+  push(goal)
+  return out
+}
+
 /**
  * One walk at a time. When the block sends him to a new place, the route is
  * found from where he stands, so he never jumps and never walks the long way
@@ -248,14 +315,14 @@ export function makeWalker(): Walker {
         key = nextKey
         still = 0
         headingFor = spot.key
-        path = route({ x: px, z: pz }, goal)
+        path = spot.key === 'footbridge' ? bridgePath({ x: px, z: pz }, goal) : route({ x: px, z: pz }, goal)
         i = 0
       }
       if (Math.hypot(px - goal.x, pz - goal.z) < 0.22) {
         still++
         // if he cannot get to the last step, take the route again rather than grind
         if (still > 120) {
-          path = route({ x: px, z: pz }, goal)
+          path = spot.key === 'footbridge' ? bridgePath({ x: px, z: pz }, goal) : route({ x: px, z: pz }, goal)
           i = 0
           still = 0
         }

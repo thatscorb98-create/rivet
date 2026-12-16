@@ -379,7 +379,7 @@ export function makeDetails(): THREE.Group {
 
   // lamps: post lights beside the main walk, a wall lamp and a lantern
   g.add(lampPost(-9.0, -0.15, 2.15))
-  g.add(lampPost(7.7, 10.55, 2.25))
+  g.add(lampPost(5.0, 10.9, 2.25))
   g.add(shortLamp(-11.9, 3.2, Math.PI / 2))
   g.add(greenhouseLamp())
   g.add(benchLantern())
@@ -390,21 +390,18 @@ export function makeDetails(): THREE.Group {
   const journalPot = home('the journal door pot')
   g.add(plantPot(journalPot.x, journalPot.z, 0.86, false))
 
-  // pots: a neat row along the garden bed, clear of the walk and the rows
+  // two pots in one neat row at the garden bed, clear of the walk and rows
   const gardenPots = home('the garden pots')
   for (const [dx, s, seeded] of [
-    [-1.05, 0.95, true],
-    [-0.45, 0.76, false],
-    [0.15, 0.86, true],
-    [0.75, 0.7, false],
+    [-0.35, 0.9, true],
+    [0.35, 0.78, false],
   ] as [number, number, boolean][])
     g.add(plantPot(gardenPots.x + dx, gardenPots.z, s, seeded))
-  // the potted seedlings line the east wall of the greenhouse
+  // two potted seedlings together against the greenhouse wall
   const pots = home('the potted seedlings')
   for (const [dz, s, seeded] of [
-    [-0.62, 0.98, true],
-    [0, 0.82, false],
-    [0.62, 0.9, true],
+    [-0.3, 0.95, true],
+    [0.3, 0.82, false],
   ] as [number, number, boolean][]) {
     g.add(plantPot(pots.x, pots.z + dz, s, seeded))
   }
@@ -417,26 +414,19 @@ export function makeDetails(): THREE.Group {
   // the signpost stands beside the pond path, pointing both ways
   g.add(signpost(0.85, 4.15, Math.PI / 2))
 
-  // stepping stones: the pondside row and short links to the seats
+  // stepping stones: only the pondside row is kept; the loose links to the
+  // seats were removed so the grass stays open
   for (const walk of WALKS.filter((w) => w.key === 'pondside')) {
     for (const p of walk.points) g.add(steppingStone(p.x, p.z, 0.28, 0.15))
   }
-  for (const [x, z] of [
-    [-1.15, 5.15],
-    [-2.1, 5.2],
-    [-9.25, 1.1],
-    [-9.65, 1.55],
-  ] as [number, number][]) {
-    g.add(steppingStone(x, z, 0.26, 0.12))
-  }
 
-  // reeds at the pond edge, kept clear of the jetty and the bridge planks
+  // reeds at the pond edge, kept clear of the jetty, the stream and the bridge
   for (const [x, z, n, s] of [
     [5.1, 7.0, 5, 1.0],
     [5.65, 6.9, 4, 0.85],
     [0.15, 8.15, 4, 0.95],
-    [4.65, 8.7, 4, 0.9],
-    [7.2, 8.25, 4, 1.0],
+    [3.0, 8.65, 4, 0.9],
+    [0.75, 6.3, 3, 0.85],
   ] as [number, number, number, number][])
     g.add(reedClump(x, z, n, s))
 

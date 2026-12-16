@@ -17,6 +17,9 @@ import { THINGS } from './yard'
  * block: it is written into his file by the save that follows every act.
  */
 
+/** One ripe thing he took off a row: what it was and when, kept with the row. */
+export type BedHarvest = { what: string; at: string; bed: string; grown: number }
+
 /** One row of the garden. It holds one plant at a time and it really grows. */
 export type BedState = {
   /** the row's own name, so a line about it names it */
@@ -28,11 +31,16 @@ export type BedState = {
   hoursGrown: number
   waterings: number
   lastWateredAt: string | null
+  /** how many times he has tended the row and when the last tend was */
+  tends: number
+  lastTendedAt: string | null
   /** when the growth was last brought up to date */
   at: string
   /** how many times he has taken a ripe plant off this row */
   picked: number
   pickedAt: string | null
+  /** every picked thing from this row: what was taken and when */
+  harvests: BedHarvest[]
 }
 
 /** The two rows that stand at the garden bed, in the yard's own words. */
@@ -44,6 +52,18 @@ export const BED_THIRST_HOURS = POT_THIRST_HOURS
 export const BED_LOSE_HOURS = 96
 /** Growth this far means the plant is ripe and may be picked. */
 export const RIPE_AT = 0.9
+/**
+ * The real stages of a garden row, in wet growing hours. Seeded lasts one wet
+ * hour, sprout lasts two, grown lasts three, and at six wet hours the plant is
+ * ripe. A ripe plant holds on the row until he picks it.
+ */
+export const GARDEN_STAGE_HOURS = { seeded: 1, sprout: 2, grown: 3 } as const
+/** One tend loosens the soil and moves the plant about half an hour along. */
+export const GARDEN_TEND_HOURS = 0.5
+/** Growth added by one real tend. */
+export const GARDEN_TEND_BOOST = Math.round(POT_GROWTH_PER_HOUR * GARDEN_TEND_HOURS * 1000) / 1000
+/** The stage a row is in: bare, seeded, sprout, grown or ripe. */
+export type BedStageKey = 'bare' | 'seeded' | 'sprout' | 'grown' | 'ripe'
 
 export type WorldPot = {
   name: string
@@ -73,6 +93,8 @@ export type WorldStatue = {
   doneAt: string | null
 }
 
+export type WorldBed = BedState & { stage: BedStageKey; stageWords: string; ripe: boolean }
+
 export type WorldRecord = {
   weather: string
   light: number
@@ -82,8 +104,8 @@ export type WorldRecord = {
   last: string
   /** the statue in the sand: its step, its shape and whether it is finished */
   stat: WorldStatue | null
-  /** the rows of the garden bed, each with what is in it and how far it has grown */
-  garden: BedState[]
+  /** the rows of the garden bed, each with its stage, its growth and its harvests */
+  garden: WorldBed[]
   /** the seed pots, each with its plant, its water and whether it is ripe */
   pots: WorldPot[]
   /** when this record was last written from what really happened */
@@ -118,10 +140,19 @@ export function bedsOf(state: CreatureState): BedState[] {
       hoursGrown: 0,
       waterings: 0,
       lastWateredAt: null,
+      tends: 0,
+      lastTendedAt: null,
       at: new Date(0).toISOString(),
       picked: 0,
       pickedAt: null,
+      harvests: [],
     }))
+  }
+  // an older saved row has no tend count or harvest record yet
+  for (const bed of h.beds) {
+    if (typeof bed.tends !== 'number') bed.tends = 0
+    if (bed.lastTendedAt === undefined) bed.lastTendedAt = null
+    if (!Array.isArray(bed.harvests)) bed.harvests = []
   }
   return h.beds
 }
@@ -173,16 +204,29 @@ export function bedLine(bed: BedState, now: Date): string {
   return `${bed.name}: ${bed.seed}, grown ${grown} of 100, and ${thirst}.`
 }
 
+/** The stage of a row, as a key the page and the record can both read. */
+export function bedStageKey(bed: BedState): BedStageKey {
+  if (!bed.seed) return 'bare'
+  if (bed.growth >= RIPE_AT) return 'ripe'
+  if (bed.growth >= 0.45) return 'grown'
+  if (bed.growth >= 0.15) return 'sprout'
+  return 'seeded'
+}
+
 /** The stage of a row's plant, in words: the page and the record name the same thing. */
 export function bedStageOf(bed: BedState): string {
-  if (!bed.seed) return 'bare soil'
-  const g = bed.growth
-  if (g >= 0.9) return 'ripe, with the pods filled out'
-  if (g >= 0.7) return 'a stalk with pods hanging on it'
-  if (g >= 0.45) return 'a stalk with buds'
-  if (g >= 0.2) return 'two leaves open'
-  if (g > 0.02) return 'one green shoot'
-  return 'a seed under the soil'
+  switch (bedStageKey(bed)) {
+    case 'bare':
+      return 'bare soil'
+    case 'ripe':
+      return 'ripe, with the food ready to pick'
+    case 'grown':
+      return 'a leafy plant standing up'
+    case 'sprout':
+      return 'a sprout with two leaves open'
+    default:
+      return 'a seed under the soil'
+  }
 }
 
 /** Put one seed in a named row. */
@@ -193,6 +237,8 @@ export function plantBed(bed: BedState, seed: string, now: Date): BedState {
   bed.hoursGrown = 0
   bed.waterings = 1
   bed.lastWateredAt = now.toISOString()
+  bed.tends = 0
+  bed.lastTendedAt = null
   bed.at = now.toISOString()
   return bed
 }
@@ -205,14 +251,34 @@ export function waterBed(bed: BedState, now: Date): BedState {
   return bed
 }
 
+/** Tending loosens the soil and moves a growing plant a little along. */
+export function tendBed(bed: BedState, now: Date): BedState {
+  growBed(bed, now)
+  bed.tends += 1
+  bed.lastTendedAt = now.toISOString()
+  const dry = dryBedHours(bed, now)
+  if (bed.seed && bed.growth < RIPE_AT && dry <= BED_THIRST_HOURS) {
+    bed.growth = Math.min(1, Math.round((bed.growth + GARDEN_TEND_BOOST) * 1000) / 1000)
+    bed.hoursGrown += GARDEN_TEND_HOURS
+  }
+  bed.at = now.toISOString()
+  return bed
+}
+
 /** Take the ripe plant off a row and leave the soil bare and ready again. */
 export function pickBed(bed: BedState, now: Date): BedState {
+  if (bed.seed) {
+    bed.harvests = bed.harvests ?? []
+    bed.harvests.push({ what: bed.seed, at: now.toISOString(), bed: bed.name, grown: bed.growth })
+  }
   bed.picked += 1
   bed.pickedAt = now.toISOString()
   bed.seed = ''
   bed.growth = 0
   bed.hoursGrown = 0
   bed.plantedAt = null
+  bed.tends = 0
+  bed.lastTendedAt = null
   bed.at = now.toISOString()
   return bed
 }
@@ -258,7 +324,14 @@ export function statueRecord(state: CreatureState): WorldStatue | null {
  */
 export function syncWorld(state: CreatureState, now: Date, last = ''): WorldRecord {
   const beds = bedsOf(state)
-  for (const bed of beds) growBed(bed, now)
+  for (const bed of beds) {
+    growBed(bed, now)
+    const wb = bed as WorldBed
+    wb.stage = bedStageKey(bed)
+    wb.stageWords = bedStageOf(bed)
+    wb.ripe = bedRipe(bed)
+  }
+  const garden: WorldBed[] = beds as WorldBed[]
   const pots: WorldPot[] = builtOf(state)
     .filter((w) => buildOf(w.build)?.key === 'pot')
     .map((w) => ({
@@ -279,11 +352,11 @@ export function syncWorld(state: CreatureState, now: Date, last = ''): WorldReco
     plants: old?.plants ?? [],
     builds: builtOf(state).map((w) => {
       const spec = buildOf(w.build)
-      return { key: w.build ?? '', name: spec?.name ?? '', place: w.place ?? spec?.place ?? '' }
+      return { key: w.build ?? '', name: spec?.name ?? '', place: spec?.place ?? w.place ?? '' }
     }),
     last: last || old?.last || '',
     stat: statueRecord(state),
-    garden: beds,
+    garden,
     pots,
     at: now.toISOString(),
     work: (old as unknown as WorldRecord | undefined)?.work ?? [],

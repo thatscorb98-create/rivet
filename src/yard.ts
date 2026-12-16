@@ -25,7 +25,7 @@ import { makeBench, makeJournal, makePlot, makeStreet, makeStudio } from './stre
 import { STATUE_STAGES, statueParts } from '../shared/statue'
 import type { YardChange } from '../shared/changes'
 import { initialTidy, type TidyItem, type TidyRecord } from '../shared/tidy'
-import { PROP_HOMES, WALKS, walkDistance } from '../shared/layout'
+import { PROP_HOMES, WALKS } from '../shared/layout'
 
 /**
  * The yard in daylight, built once and kept.
@@ -222,13 +222,6 @@ export function buildYard(): Yard {
   pond.position.set(3.4, 0, 7.2)
   group.add(pond)
 
-  for (let i = 0; i < 7; i++) {
-    const reed = cyl(0.02, 0.03, 0.7 + (i % 3) * 0.18, std(0x6c8a46, 0.9), 5)
-    reed.position.set(5.2 + (i % 3) * 0.22, 0.38, 6.9 + i * 0.19)
-    reed.rotation.z = 0.07 * (i % 2 ? 1 : -1)
-    group.add(shadowy(reed))
-  }
-
   // ---- garden bed --------------------------------------------------------
 
   const bed = new THREE.Group()
@@ -273,64 +266,106 @@ export function buildYard(): Yard {
     hoop.position.set(3.0, y, 0.8)
     bed.add(hoop)
   }
-  // the tool rack: a rake and a hoe on a rail by the bed
-  const rackRail = box(1.4, 0.1, 0.1, WOOD2())
-  rackRail.position.set(-3.2, 1.15, -1.2)
-  bed.add(shadowy(rackRail))
-  for (const x of [-3.8, -2.6]) {
-    const leg = box(0.1, 1.2, 0.1, WOOD2())
-    leg.position.set(x, 0.6, -1.2)
-    bed.add(shadowy(leg))
+  // The two rows of the garden bed. Every stage is its own group, drawn only
+  // when the row's real stage in `state.world.garden` is that stage: bare soil,
+  // a seed, a sprout, a leafy plant, or ripe food ready to pick. Nothing here
+  // pretends to grow: the page switches groups from the saved record.
+  type StageKey = 'bare' | 'seeded' | 'sprout' | 'grown' | 'ripe'
+  const stageOf = (seed: string, growth: number): StageKey => {
+    if (!seed) return 'bare'
+    if (growth >= 0.9) return 'ripe'
+    if (growth >= 0.45) return 'grown'
+    if (growth >= 0.15) return 'sprout'
+    return 'seeded'
   }
-  for (let i = 0; i < 2; i++) {
-    const shaft = cyl(0.03, 0.03, 1.7, WOOD(), 5)
-    shaft.position.set(-3.55 + i * 0.7, 0.86, -1.12)
-    shaft.rotation.z = 0.12 - i * 0.2
-    bed.add(shadowy(shaft))
-    const head = box(0.34, 0.07, 0.16, METAL())
-    head.position.set(-3.55 + i * 0.7 + (0.12 - i * 0.2) * 0.8, 0.08, -1.12)
-    bed.add(shadowy(head))
-  }
-  // The two rows of the garden bed. Each row is a group, and the page grows it
-  // from the row's own number in his world record: a bare row shows dark soil, a
-  // new plant shows one shoot, and a grown one stands up over the boards. The
-  // picked row goes back to bare soil, so the change reads at phone width.
-  const rowOf = (z: number): THREE.Group => {
-    const row = new THREE.Group()
-    row.position.z = z
-    for (let i = 0; i < 7; i++) {
-      const stake = cyl(0.03, 0.035, 1.35, WOOD2(), 5)
-      stake.position.set(-1.8 + i * 0.6, 0.72, 0)
-      row.add(shadowy(stake))
-      for (let j = 0; j < 4; j++) {
-        const leaf = ball(0.19, j % 2 ? LEAF2() : LEAF(), 7)
-        leaf.position.set(-1.8 + i * 0.6 + (j % 2 ? 0.16 : -0.16), 0.34 + j * 0.32, 0)
-        leaf.scale.set(1, 0.7, 1)
-        row.add(shadowy(leaf))
+  const stageGroupsFor = (z: number): Record<StageKey, THREE.Group> => {
+    const make = (key: StageKey): THREE.Group => {
+      const g = new THREE.Group()
+      g.name = key
+      g.position.z = z
+      return g
+    }
+    const bare = make('bare')
+    // a few furrows in the bare soil, so an empty row still reads as a row
+    for (let i = 0; i < 5; i++) {
+      const furrow = box(0.5, 0.025, 0.09, std(0x3b2a1c, 1))
+      furrow.position.set(-1.7 + i * 0.85, 0.225, z * 0.3)
+      bare.add(furrow)
+    }
+    const seeded = make('seeded')
+    for (let i = 0; i < 6; i++) {
+      const mound = ball(0.12, std(0x3b2a1c, 1), 6)
+      mound.scale.y = 0.45
+      mound.position.set(-1.8 + i * 0.72, 0.25, 0)
+      seeded.add(shadowy(mound))
+      const seed = ball(0.045, std(0xd9c68e, 0.9), 6)
+      seed.position.set(-1.8 + i * 0.72, 0.33, 0)
+      seeded.add(seed)
+    }
+    const sprout = make('sprout')
+    for (let i = 0; i < 6; i++) {
+      const x = -1.8 + i * 0.72
+      const stem = cyl(0.018, 0.03, 0.2, LEAF(), 5)
+      stem.position.set(x, 0.32, 0)
+      sprout.add(shadowy(stem))
+      for (const s of [-1, 1]) {
+        const leaf = ball(0.1, s < 0 ? LEAF() : LEAF2(), 6)
+        leaf.scale.set(1, 0.35, 0.65)
+        leaf.position.set(x + s * 0.1, 0.44, 0)
+        leaf.rotation.z = s * 0.45
+        sprout.add(shadowy(leaf))
       }
     }
-    for (let i = 0; i < 8; i++) {
-      const green = ball(0.24, GRASS(), 7)
-      green.position.set(-1.85 + i * 0.53, 0.24, 0)
-      green.scale.set(1, 0.6, 1)
-      row.add(shadowy(green))
+    const grown = make('grown')
+    for (let i = 0; i < 6; i++) {
+      const x = -1.8 + i * 0.72
+      const stem = cyl(0.035, 0.045, 0.72, LEAF(), 5)
+      stem.position.set(x, 0.62, 0)
+      grown.add(shadowy(stem))
+      for (let j = 0; j < 4; j++) {
+        const leaf = ball(0.16, j % 2 ? LEAF2() : LEAF(), 7)
+        leaf.scale.set(1, 0.62, 0.85)
+        leaf.position.set(x + (j % 2 ? 0.17 : -0.17), 0.44 + j * 0.16, j < 2 ? 0.04 : -0.04)
+        leaf.rotation.z = j % 2 ? 0.4 : -0.4
+        grown.add(shadowy(leaf))
+      }
     }
-    bed.add(row)
-    return row
+    const ripe = make('ripe')
+    for (let i = 0; i < 6; i++) {
+      const x = -1.8 + i * 0.72
+      const stem = cyl(0.045, 0.055, 1.02, LEAF(), 5)
+      stem.position.set(x, 0.77, 0)
+      ripe.add(shadowy(stem))
+      for (let j = 0; j < 4; j++) {
+        const leaf = ball(0.18, j % 2 ? LEAF2() : LEAF(), 7)
+        leaf.scale.set(1, 0.6, 0.85)
+        leaf.position.set(x + (j % 2 ? 0.2 : -0.2), 0.54 + j * 0.18, j < 2 ? 0.05 : -0.05)
+        leaf.rotation.z = j % 2 ? 0.45 : -0.45
+        ripe.add(shadowy(leaf))
+      }
+      // the food itself: bright pods and two red fruits on every ripe plant
+      for (const s of [-1, 1]) {
+        const pod = cyl(0.055, 0.065, 0.3, std(0xa8c94f, 0.85), 6)
+        pod.position.set(x + s * 0.16, 0.72 + (s > 0 ? 0.12 : 0), 0.06)
+        pod.rotation.z = s * 0.35
+        ripe.add(shadowy(pod))
+      }
+      for (const s of [-1, 1]) {
+        const fruit = ball(0.1, std(0xd94b36, 0.82), 8)
+        fruit.position.set(x + s * 0.1, 0.92 + (s > 0 ? 0.08 : 0), 0.02)
+        ripe.add(shadowy(fruit))
+      }
+    }
+    return { bare, seeded, sprout, grown, ripe }
   }
-  const rows = [rowOf(-0.7), rowOf(0.7)]
-  rows.forEach((r) => {
-    r.visible = false
-  })
-  /** What each row really holds, from `state.world.garden`. */
-  const setBeds = (garden?: { seed?: string; growth?: number }[]) => {
+  const rows = [stageGroupsFor(-0.7), stageGroupsFor(0.7)]
+  for (const row of rows) for (const grp of Object.values(row)) bed.add(grp)
+  /** What each row really holds, from `state.world.garden`: one stage shows. */
+  const setBeds = (garden?: { seed?: string; growth?: number; stage?: string }[]) => {
     rows.forEach((row, i) => {
       const b = garden?.[i]
-      const growth = Math.max(0, Math.min(1, Number(b?.growth ?? 0)))
-      const has = Boolean(b?.seed)
-      row.visible = has
-      // a shoot is 0.15 of the full plant, and a ripe row stands at full height
-      row.scale.set(1, Math.max(0.15, growth), 1)
+      const key = (b?.stage as StageKey | undefined) ?? stageOf(String(b?.seed ?? ''), Number(b?.growth ?? 0))
+      for (const [stage, grp] of Object.entries(row)) grp.visible = stage === key
     })
   }
   bed.position.set(-7.4, 0, -2.6)
@@ -364,39 +399,6 @@ export function buildYard(): Yard {
   tree(-9.6, -6.4, 1.25, true)
   tree(9.4, -6.6, 0.85, false)
   tree(8.2, 4.2, 0.95, true)
-
-  // ---- grass, stones ------------------------------------------------------
-
-  let seed = 7
-  const rnd = () => {
-    seed = (seed * 9301 + 49297) % 233280
-    return seed / 233280
-  }
-  const clear = (x: number, z: number) =>
-    Math.abs(x) < 13 && Math.abs(z) < 9 &&
-    walkDistance(x, z) > 0.8 &&
-    !(x > -3.4 && x < 3.4 && z > -8.2 && z < -3) &&
-    Math.hypot(x - 3.4, (z - 7.2) * 1.6) > 3.2 &&
-    Math.hypot(x - 3.4, z - 1.4) > 1.6 &&
-    Math.hypot(x + 3.4, z - 1.6) > 1.5 &&
-    Math.hypot(x - 4.6, z + 2.2) > 1.3 &&
-    Math.hypot(x + 2.0, z - 6.2) > 1.7 &&
-    Math.hypot(x + 7.4, z + 2.6) > 2.4
-
-  for (let i = 0; i < 70; i++) {
-    const x = -12 + rnd() * 24
-    const z = -8 + rnd() * 16
-    if (!clear(x, z)) continue
-    const tuft = new THREE.Group()
-    for (let b = 0; b < 3; b++) {
-      const blade = cyl(0.005, 0.03, 0.26 + rnd() * 0.16, GRASS(), 4)
-      blade.position.set((b - 1) * 0.05, 0.12, rnd() * 0.05)
-      blade.rotation.z = (b - 1) * 0.28
-      tuft.add(blade)
-    }
-    tuft.position.set(x, 0, z)
-    group.add(tuft)
-  }
 
   // the loose yard weeds and stones are not random decoration any more: they
   // are the real clutter in state.world.tidy and are drawn below from that record
@@ -546,17 +548,6 @@ export function buildYard(): Yard {
     }
   }
 
-  const postBox = new THREE.Group()
-  const stick = box(0.08, 1.1, 0.08, WOOD2())
-  stick.position.y = 0.55
-  postBox.add(shadowy(stick))
-  const tin = box(0.34, 0.26, 0.24, METAL())
-  tin.position.y = 1.2
-  postBox.add(shadowy(tin))
-  // the post box stands square at the top of the flat stone path
-  postBox.position.set(-0.9, 0, -3.6)
-  group.add(postBox)
-
   const lantern = new THREE.Group()
   const lampPost = cyl(0.06, 0.08, 1.9, METAL(), 8)
   lampPost.position.y = 0.95
@@ -661,6 +652,11 @@ export function buildYard(): Yard {
 
   // ---- clouds and birds --------------------------------------------------
 
+  let seed = 7
+  const rnd = () => {
+    seed = (seed * 9301 + 49297) % 233280
+    return seed / 233280
+  }
   const clouds: THREE.Object3D[] = []
   for (let i = 0; i < 6; i++) {
     const cloud = new THREE.Group()

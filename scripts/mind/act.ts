@@ -56,6 +56,7 @@ import {
   BUILDS,
   buildOf,
   builtOf,
+  builtPlaceOf,
   dryHours,
   plantPot,
   potLine,
@@ -67,7 +68,7 @@ import {
 } from '../../shared/mind'
 import { ACTIVITY_OF, MORE, runMore } from './more'
 import { applyEffect } from '../../shared/feelings'
-import { bedLine, bedRipe, bedStageOf, bedsOf, dryBedHours, pickBed, plantBed, syncWorld, waterBed, wetOf } from '../../shared/world'
+import { BED_THIRST_HOURS, bedLine, bedRipe, bedStageKey, bedStageOf, bedsOf, dryBedHours, growBed, pickBed, plantBed, syncWorld, tendBed, waterBed, wetOf } from '../../shared/world'
 import { ensureTidy, startTidyJob, tidyClean, tidyLeftLine } from '../../shared/tidy'
 import { PORCH_CHAIR, benchFor, roomNameOf, roomOfPlace } from '../../shared/rooms'
 
@@ -558,9 +559,7 @@ export function perform(args: ActArgs): ActionResult {
     // the place he really built the pot, not the place the plan first named: the
     // pot's plan said the house and the pot stands at the seat, so every pot act
     // was refused here with "there is no seed pot here" while he stood at it
-    const pots = builtOf(state).filter(
-      (w) => buildOf(w.build)?.key === 'pot' && (w.place ?? buildOf(w.build)?.place) === place,
-    )
+    const pots = builtOf(state).filter((w) => buildOf(w.build)?.key === 'pot' && builtPlaceOf(w) === place)
     if (!pots.length) return null
     if (forPlanting) return pots.find((w) => !w.pot || w.pot.dead) ?? null
     const planted = pots.filter((w) => w.pot && !w.pot.dead)
@@ -874,13 +873,13 @@ export function perform(args: ActArgs): ActionResult {
           real = r.success || real
           done.push(r.message)
         } else if (step.act === 'plant') {
-          const to = step.place === 'garden' || step.place === 'greenhouse' ? step.place : 'house'
+          const to = step.place === 'greenhouse' ? 'greenhouse' : 'garden'
           go(to)
           const r = run('plant', { seed: step.what || 'a bean seed' })
           real = r.success || real
           done.push(r.message)
         } else if (step.act === 'water') {
-          const to = step.place === 'garden' || step.place === 'greenhouse' ? step.place : 'house'
+          const to = step.place === 'greenhouse' ? 'greenhouse' : 'garden'
           go(to)
           const r = run('water')
           real = r.success || real
@@ -1521,7 +1520,9 @@ export function perform(args: ActArgs): ActionResult {
   }
 
   if (name === 'plant') {
-    const potsHere = builtOf(state).filter((w) => buildOf(w.build)?.key === 'pot' && buildOf(w.build)?.place === place)
+    if (place === 'house' || place === 'porch')
+      return no('Nothing grows in the house. Growing happens at the garden bed and in the greenhouse.')
+    const potsHere = builtOf(state).filter((w) => buildOf(w.build)?.key === 'pot' && builtPlaceOf(w) === place)
     if (potsHere.some((w) => w.pot && !w.pot.dead))
       return no('The seed pot already has a seed in it. One pot, one seed.')
     const wish = potHere(true)
@@ -1570,7 +1571,37 @@ export function perform(args: ActArgs): ActionResult {
     )
   }
 
+  if (name === 'tend') {
+    if (place !== 'garden') return no('Tending is done at the garden bed.')
+    const beds = bedsOf(state)
+    const named = String(params.where ?? params.bed ?? '').toLowerCase().trim()
+    const growing = beds
+      .filter((b) => b.seed && !bedRipe(b))
+      .filter((b) => !named || b.name.toLowerCase().includes(named))
+    const bed = growing[0]
+    if (!bed) return no(`Nothing in the garden bed is growing now. ${beds.map((b) => bedLine(b, now)).join(' ')}`)
+    growBed(bed, now)
+    if (dryBedHours(bed, now) > BED_THIRST_HOURS)
+      return no(`${bed.name} is too dry to tend. Water it first, then loosen the soil.`)
+    if (bed.lastTendedAt && now.getTime() - Date.parse(bed.lastTendedAt) < 3_600_000)
+      return no(`${bed.name} was tended a moment ago. Give it an hour to settle before tending again.`)
+    const before = bedStageKey(bed)
+    tendBed(bed, now)
+    const stage = bedStageKey(bed)
+    state.activity = `tending ${bed.name}`
+    drift(state, { curiosity: -0.03, making: -0.03, quiet: -0.03 }, -0.003)
+    state.mood = clamp01(state.mood + 0.015)
+    const grown = Math.round(bed.growth * 100)
+    return ok(
+      `You loosened the soil around ${bed.seed} in ${bed.name} and set the plant steady. Tended ${bed.tends} times, ${grown} of 100 grown, and it is ${bedStageOf(bed)}.`,
+      { tended: bed.name, tends: bed.tends, grown, stage, stageKey: stage, was: before, place: 'garden', station: 'the garden bed' },
+      [bedLine(bed, now)],
+    )
+  }
+
   if (name === 'water') {
+    if (place === 'house' || place === 'porch')
+      return no('Nothing grows in the house. Growing happens at the garden bed and in the greenhouse.')
     const wish = potHere(false)
     const dryPot = wish?.pot ? (now.getTime() - Date.parse(wish.pot.lastWateredAt ?? wish.pot.plantedAt)) / 3_600_000 : 0
     if (wish?.pot && dryPot < 4)
@@ -1598,6 +1629,8 @@ export function perform(args: ActArgs): ActionResult {
     // The ripe thing comes off and the ground is left bare and ready. There is no
     // picking of a green plant: that would change nothing, so it is refused here
     // and it is never offered.
+    if (place === 'house' || place === 'porch')
+      return no('Nothing grows in the house. Growing happens at the garden bed and in the greenhouse.')
     if (place === 'garden') {
       const beds = bedsOf(state)
       const ripe = beds.filter(bedRipe)
@@ -1606,13 +1639,14 @@ export function perform(args: ActArgs): ActionResult {
       const bed = ripe[0]
       const what = bed.seed
       const grown = Math.round(bed.growth * 100)
+      growBed(bed, now)
       pickBed(bed, now)
       state.activity = `picking ${what} from ${bed.name}`
       drift(state, { making: -0.05, quiet: -0.02 }, -0.003)
       state.mood = clamp01(state.mood + 0.02)
       return ok(
         `You picked ${what} from ${bed.name}. It came off in your hand, ${grown} of 100 grown, and the row is bare soil again, ready for the next seed.`,
-        { picked: what, bed: bed.name, grown, left: 'bare soil', place: 'garden', station: 'the garden bed' },
+        { picked: what, at: now.toISOString(), bed: bed.name, grown, left: 'bare soil', place: 'garden', station: 'the garden bed' },
         [bedLine(bed, now)],
       )
     }

@@ -60,7 +60,7 @@ import { localDateKey } from './mind/apply'
 import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
 import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
 import { MAKES_THINGS, REAL_WORK, blockIsFull, longestRun, narrowedToWork, stillRunReason } from './mind/day'
-import { bedsOf, bedRipe, syncWorld, dryBedHours } from '../shared/world'
+import { BED_THIRST_HOURS, GARDEN_STAGE_HOURS, GARDEN_TEND_BOOST, bedRipe, bedStageKey, bedStageOf, bedsOf, dryBedHours, syncWorld } from '../shared/world'
 import { localChosen } from './mind/loop'
 import { beginStatue, statueOf, STATUE_STAGES } from '../shared/statue'
 import { finishRun } from './deadline'
@@ -81,7 +81,7 @@ import * as THREE from 'three'
 import { chooseSubject, readPaintSource, subjectInWorld } from '../shared/painting'
 import { nextOrder } from '../shared/subjects'
 import { critique, toPng } from './mind/art'
-import { makeWalker, route, standAt, walkableAt } from '../src/paths'
+import { BRIDGE, makeWalker, onBridge, route, standAt, walkableAt } from '../src/paths'
 import { PARK_BENCH, ROOMS, STREET_BENCH, benchFor, roomOfPlace, roomWallBlocked } from '../shared/rooms'
 import { bodyFor } from './mind/manifest'
 
@@ -862,8 +862,8 @@ check(158, 'a loud making want puts the road to real work in front of him, not a
 check(159, 'the world record is real: the statue, the two rows and the pot are in state.world, not an empty object', () => {
   const s = blank()
   const soul = defaultSoul()
-  s.place = 'house'
-  const wish = { id: 'w-pot', at: '', day: 3, text: 'a seed pot', why: 'to plant in', done: true, status: 'built' as const, build: 'pot', place: 'house', action: 'use' }
+  s.place = 'greenhouse'
+  const wish = { id: 'w-pot', at: '', day: 3, text: 'a seed pot', why: 'to plant in', done: true, status: 'built' as const, build: 'pot', place: 'greenhouse', action: 'use' }
   ;(s as unknown as { wishes: unknown[] }).wishes = [wish]
   const planted = perform({ state: s, soul, action: 'plant', params: { seed: 'a bean' }, now: new Date(), madeDir: made, secs: 30 })
   if (!planted.success) return `planting in the pot failed: ${planted.message}`
@@ -881,8 +881,8 @@ check(159, 'the world record is real: the statue, the two rows and the pot are i
 check(160, 'a pot that is already wet is not watered again, and a dry one is', () => {
   const s = blank()
   const soul = defaultSoul()
-  s.place = 'house'
-  ;(s as unknown as { wishes: unknown[] }).wishes = [{ id: 'w-pot', at: '', day: 3, text: 'a seed pot', why: 'to plant in', done: true, status: 'built', build: 'pot', place: 'house', action: 'use' }]
+  s.place = 'greenhouse'
+  ;(s as unknown as { wishes: unknown[] }).wishes = [{ id: 'w-pot', at: '', day: 3, text: 'a seed pot', why: 'to plant in', done: true, status: 'built', build: 'pot', place: 'greenhouse', action: 'use' }]
   const now = new Date()
   if (!perform({ state: s, soul, action: 'plant', params: { seed: 'a bean' }, now, madeDir: made, secs: 30 }).success) return 'the seed did not go in the pot'
   const first = perform({ state: s, soul, action: 'water', params: {}, now, madeDir: made, secs: 20 })
@@ -2494,9 +2494,9 @@ check(208, 'the map has clear walks, a plot with margin for every building, ever
   return null
 })
 
-// Check 209: at 390 x 844 the whole organised map fits with a margin, nothing
-// is cut off, and the greenhouse and the named views frame their buildings.
-check(209, 'no building, tree or prop is cut off at 390 x 844 in overview and the named views', () => {
+// Check 209: at 390 x 844 the named views frame their buildings, and LOCK ON
+// frames Rivet's whole body and the work in front of him at eye level.
+check(209, 'nothing is cut off at 390 x 844 in the named views, and lock on frames Rivet whole', () => {
   const camSrc = readFileSync('src/camera.ts', 'utf8')
   type Box = { x0: number; x1: number; z0: number; z1: number; h: number }
   const box = (x: number, z: number, rx: number, rz: number, h: number): Box => ({ x0: x - rx, x1: x + rx, z0: z - rz, z1: z + rz, h })
@@ -2510,38 +2510,6 @@ check(209, 'no building, tree or prop is cut off at 390 x 844 in overview and th
     }
     return { x0, x1, y0, y1 }
   }
-  const eye = camSrc.match(/const ISLAND_EYE = new THREE\.Vector3\(([-\d.]+), ([-\d.]+), ([-\d.]+)\)/)!
-  const at = camSrc.match(/const ISLAND_AT = new THREE\.Vector3\(([-\d.]+), ([-\d.]+), ([-\d.]+)\)/)!
-  const overview = new THREE.PerspectiveCamera(52, 390 / 844, 0.1, 400)
-  overview.position.set(Number(eye[1]), Number(eye[2]), Number(eye[3]))
-  overview.lookAt(Number(at[1]), Number(at[2]), Number(at[3]))
-  overview.updateMatrixWorld()
-  const scene: Box[] = [
-    { x0: 19.3, x1: 23.63, z0: -10.69, z1: -6.51, h: 3.2 },
-    { x0: 19.3, x1: 23.5, z0: -2.8, z1: 2.8, h: 2.7 },
-    { x0: 19.3, x1: 23.5, z0: 4.6, z1: 10.2, h: 2.7 },
-    { x0: 15.6, x1: 26, z0: -13.5, z1: 13.5, h: 0 },
-    { x0: -14.65, x1: -11.35, z0: -6.45, z1: -3.95, h: 2.5 },
-    { x0: -9.8, x1: -5.0, z0: -3.9, z1: -1.3, h: 1.9 },
-    { x0: 8.0, x1: 11.6, z0: -3.8, z1: -1.0, h: 2.2 },
-    { x0: 12.4, x1: 14.8, z0: 8.4, z1: 10.4, h: 0.6 },
-    { x0: -11.2, x1: -8.0, z0: -8.0, z1: -4.8, h: 4.2 },
-    { x0: 6.6, x1: 9.8, z0: 2.6, z1: 5.8, h: 3.8 },
-    { x0: -0.5, x1: 7.3, z0: 3.0, z1: 11.2, h: 0.2 },
-    { x0: 18.2, x1: 20.2, z0: -1.0, z1: 0.5, h: 1.1 },
-    { x0: -13.6, x1: -11.2, z0: 2.2, z1: 3.4, h: 2.4 },
-    box(-8.8, 2.1, 0.95, 0.85, 1.0),
-    { x0: 0.0, x1: 2.8, z0: 8.5, z1: 10.1, h: 0.8 },
-    { x0: 4.4, x1: 8.2, z0: 7.8, z1: 10.6, h: 1.3 },
-    { x0: 9.6, x1: 11.6, z0: 4.2, z1: 6.2, h: 1.0 },
-  ]
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
-  for (const b of scene) {
-    const e = extent(overview, b)
-    if (e.x0 < 20 || e.x1 > 370 || e.y0 < 110 || e.y1 > 724) return `the overview cuts off a building or prop at 390 x 844 (${e.x0.toFixed(0)}..${e.x1.toFixed(0)}, ${e.y0.toFixed(0)}..${e.y1.toFixed(0)})`
-    minX = Math.min(minX, e.x0); maxX = Math.max(maxX, e.x1); minY = Math.min(minY, e.y0); maxY = Math.max(maxY, e.y1)
-  }
-  if (maxX - minX < 280 || maxY - minY < 420) return 'the overview map is too small on the phone screen'
   const viewCam = (name: string): THREE.PerspectiveCamera | null => {
     const mm = camSrc.match(new RegExp(`${name}: \\{ at: v\\(([-\\d.]+), ([-\\d.]+)\\), yaw: ([-\\d.]+), pitch: ([-\\d.]+), dist: ([\\d.]+) \\}`))
     if (!mm) return null
@@ -2573,18 +2541,25 @@ check(209, 'no building, tree or prop is cut off at 390 x 844 in overview and th
       if (e.x0 < 8 || e.x1 > 382 || e.y0 < 60 || e.y1 > 724) return `the ${name} view cuts off the greenhouse, building or prop at 390 x 844 (${e.x0.toFixed(0)}..${e.x1.toFixed(0)}, ${e.y0.toFixed(0)}..${e.y1.toFixed(0)})`
     }
   }
-  // lock-on round the porch: the locked camera keeps the whole house, the
-  // laundry and the clay pot in frame at 390 x 844
+  // LOCK ON at the garden: camera at about head height, set back far enough to
+  // hold all of Rivet and the bed he is working on at 390 x 844
   const lock = camSrc.match(/const LOCK = \{ yaw: ([-\d.]+), pitch: ([-\d.]+), dist: ([\d.]+) \}/)!
-  const chair = yardKit.toWorld(PORCH_CHAIR.x, PORCH_CHAIR.z)
+  const lockYaw = Number(lock[1]), lockPitch = Number(lock[2]), lockDist = Number(lock[3])
+  const stand = standAt(spotOf('garden'))
+  const himW = yardKit.toWorld(stand.x, stand.z)
   const locked = new THREE.PerspectiveCamera(52, 390 / 844, 0.1, 400)
-  locked.position.set(chair.x + Math.sin(Number(lock[1])) * Number(lock[3]) * Math.cos(Number(lock[2])), 1.7 + Math.sin(Number(lock[2])) * Number(lock[3]), chair.z + Math.cos(Number(lock[1])) * Number(lock[3]) * Math.cos(Number(lock[2])))
-  locked.lookAt(chair.x, 1.7, chair.z)
+  locked.position.set(himW.x + Math.sin(lockYaw) * lockDist * Math.cos(lockPitch), 1.0 + Math.sin(lockPitch) * lockDist, himW.z + Math.cos(lockYaw) * lockDist * Math.cos(lockPitch))
+  locked.lookAt(himW.x, 1.0, himW.z)
   locked.updateMatrixWorld()
-  for (const b of [{ x0: 19.28, x1: 23.63, z0: -10.69, z1: -6.51, h: 3.2 }, { x0: 18.9, x1: 22.0, z0: -11.6, z1: -10.9, h: 2.4 }, box(18.3, -10.35, 0.35, 0.35, 0.8)]) {
-    const e = extent(locked, b)
-    if (e.x0 < 8 || e.x1 > 382 || e.y0 < 60 || e.y1 > 724) return `the lock-on view cuts off the house or a porch prop at 390 x 844 (${e.x0.toFixed(0)}..${e.x1.toFixed(0)}, ${e.y0.toFixed(0)}..${e.y1.toFixed(0)})`
-  }
+  const eyeY = locked.position.y
+  if (!(eyeY >= 1.8 && eyeY <= 3.8)) return `lock on is not near eye level: camera height ${eyeY.toFixed(2)}`
+  if (lockDist < 8) return `lock on is too close to show his whole body: ${lockDist}`
+  const body: Box = { x0: stand.x - 0.55, x1: stand.x + 0.55, z0: stand.z - 0.45, z1: stand.z + 0.45, h: 2.3 }
+  const eb = extent(locked, body)
+  if (eb.x0 < 8 || eb.x1 > 382 || eb.y0 < 60 || eb.y1 > 780) return `the lock-on view cuts off Rivet's body at 390 x 844 (${eb.x0.toFixed(0)}..${eb.x1.toFixed(0)}, ${eb.y0.toFixed(0)}..${eb.y1.toFixed(0)})`
+  const bedBox: Box = { x0: -9.8, x1: -5.0, z0: -3.9, z1: -1.3, h: 1.0 }
+  const ebed = extent(locked, bedBox)
+  if (ebed.x0 < 8 || ebed.x1 > 382 || ebed.y0 < 60 || ebed.y1 > 780) return `the lock-on view loses the garden bed he is tending (${ebed.x0.toFixed(0)}..${ebed.x1.toFixed(0)}, ${ebed.y0.toFixed(0)}..${ebed.y1.toFixed(0)})`
   return null
 })
 
@@ -2890,5 +2865,214 @@ check(214, 'organic model command readings plant, write, sit and paint at the re
   if (!out.r.success || s.place !== 'studio') return `the studio paint command failed: ${out.r.message}`
   if (((s as unknown as { made?: unknown[] }).made ?? []).length <= madeBefore) return 'the studio command made no painting'
   if (out.r.changes?.place !== 'studio' || out.r.changes?.station !== 'the easel') return `the studio paint trace is ${JSON.stringify(out.r.changes)}`
+  return null
+})
+
+// Check 230: the camera controls are exactly two: FREE ROAM and LOCK ON.
+check(230, 'the camera controls are exactly free roam and lock on, with no third mode', () => {
+  const html = readFileSync('index.html', 'utf8')
+  const cams = html.match(/<div class="cams">([\s\S]*?)<\/div>/)?.[1] ?? ''
+  const ids = [...cams.matchAll(/id="([A-Za-z]+)"/g)].map((m) => m[1])
+  if (ids.join(',') !== 'roamBtn,lockBtn') return `the camera buttons are ${ids.join(', ')}`
+  const labels = [...cams.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
+  if (labels.join('|') !== 'free roam|lock on') return `the camera labels are ${labels.join(', ')}`
+  const cam = readFileSync('src/camera.ts', 'utf8')
+  if (!/export type CamMode = 'roam' \| 'lock'/.test(cam)) return 'the camera type still has another mode'
+  if (/island|ISLAND/.test(cam)) return 'the removed third camera is still in the camera code'
+  const enc = readFileSync('src/enclosure.ts', 'utf8')
+  if (!/camButtons[^=]*=\s*\[\s*\{\s*id:\s*'roamBtn',\s*mode:\s*'roam'\s*\},\s*\{\s*id:\s*'lockBtn',\s*mode:\s*'lock'\s*\},?\s*\]/.test(enc))
+    return 'the page camera controls are not exactly free roam and lock on'
+  return null
+})
+
+// Check 231: map pass 2 removed the loose grass, old tool rack, post box, extra
+// stepping stones and duplicate door pots, and the garden rows are stage groups.
+check(231, 'map pass 2 removed the loose clutter and the garden bed draws real stage groups', () => {
+  const y = readFileSync('src/yard.ts', 'utf8')
+  const d = readFileSync('src/details.ts', 'utf8')
+  const st = readFileSync('src/street.ts', 'utf8')
+  if (/postBox/.test(y)) return 'the post box is still standing on the grass'
+  if (/tool rack/.test(y)) return 'the loose garden tool rack is still on the map'
+  if (/i < 70/.test(y)) return 'the random grass tufts are still drawn on the map'
+  if (/const reed = cyl\(0\.02/.test(y)) return 'the loose reeds are still drawn outside the reed clumps'
+  if (/-1\.15,\s*5\.15/.test(d)) return 'the extra stepping stones across the grass are still drawn'
+  if (/potted plant by the door/.test(st)) return 'the duplicate plot door plant is still built by makePlot'
+  if (/row\.scale\.set/.test(y)) return 'the garden rows still fake growth by scaling one fixed plant'
+  if (!y.includes('stageGroupsFor')) return 'the garden rows have no stage groups'
+  for (const key of ['seeded', 'sprout', 'grown', 'ripe']) {
+    if (!y.includes(`make('${key}')`)) return `the garden bed has no ${key} stage group`
+  }
+  if (!/const setBeds = \(garden\?: \{ seed\?: string; growth\?: number; stage\?: string \}\[\]\)/.test(y))
+    return 'setBeds no longer reads the saved stage of each row'
+  for (const p of PROP_HOMES) {
+    const group = plotOf(p.group)
+    if (!group || !propInPlot(p, group) || !propOffWalk(p.x, p.z, p.r)) return `${p.name} is loose on the map again`
+  }
+  return null
+})
+
+// Check 232: nothing grows in the house; growing is only at the garden and greenhouse.
+check(232, 'no house act plants or tends, and no plant prop stands inside the house', () => {
+  const houseNames = PLACE_JOBS.house.map((j) => j.name)
+  for (const bad of ['pots', 'plant', 'water', 'pick', 'tend', 'prune', 'potmove']) {
+    if (houseNames.includes(bad as ActionName)) return `the house still offers ${bad}`
+  }
+  for (const need of ['plant', 'water', 'tend', 'pick']) {
+    if (!PLACE_JOBS.garden.some((j) => j.name === need)) return `the garden no longer offers ${need}`
+  }
+  const mindSrc = readFileSync('shared/mind.ts', 'utf8')
+  const potBlock = mindSrc.slice(mindSrc.indexOf("key: 'pot'"), mindSrc.indexOf("key: 'railway'"))
+  if (!potBlock.includes("place: 'greenhouse'")) return 'the seed pot is still built at the house'
+  const gardenBlock = mindSrc.slice(mindSrc.indexOf("key: 'garden'"), mindSrc.indexOf("key: 'swing'"))
+  if (!gardenBlock.includes("place: 'garden'")) return 'the built garden is still placed at the house'
+  const houseSrc = readFileSync('src/house.ts', 'utf8')
+  if (/plant in a pot/.test(houseSrc) || /plant\(-/.test(houseSrc)) return 'a potted plant is still built inside the house or on its porch'
+  const s = blank()
+  s.place = 'house'
+  s.hour = 11
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  ;(s as unknown as { wishes: unknown[] }).wishes = [
+    { id: 'w-pot', at: '', day: 3, text: 'a seed pot', why: 'to plant in', done: true, status: 'built', build: 'pot', place: 'house', action: 'use' },
+  ]
+  const atHouse = offers(s).can.map((o) => o.name)
+  for (const bad of ['pots', 'plant', 'water', 'pick', 'tend', 'prune', 'potmove'] as ActionName[]) {
+    if (atHouse.includes(bad)) return `a house act can still ${bad}`
+  }
+  for (const act of ['plant', 'water', 'pick'] as ActionName[]) {
+    const r = perform({ state: s, soul, action: act, params: { seed: 'a bean' }, now: at, madeDir: made, secs: 30 })
+    if (r.success) return `the house still allowed a planting act: ${act}`
+  }
+  s.place = 'greenhouse'
+  const atGh = offers(s).can.map((o) => o.name)
+  if (!atGh.includes('plant')) return `the greenhouse pot offers no plant: ${atGh.join(', ')}`
+  return null
+})
+
+// Check 233: the garden grows real food in real hours, with tend, stall, pick record
+// and the same state after a restart.
+const gardenFresh = (): CreatureState => {
+  const s = blank()
+  s.place = 'garden'
+  s.hour = 10
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  return s
+}
+const gardenHours = (base: Date, h: number): Date => new Date(base.getTime() + h * 3_600_000)
+check(233, 'the garden stages last real hours, tend moves the plant, neglect stalls, pick records the food, and state survives restart', () => {
+  if (GARDEN_STAGE_HOURS.seeded !== 1 || GARDEN_STAGE_HOURS.sprout !== 2 || GARDEN_STAGE_HOURS.grown !== 3)
+    return `the stage hours are ${JSON.stringify(GARDEN_STAGE_HOURS)}`
+  const base = new Date('2026-12-16T08:00:00.000Z')
+  const s = gardenFresh()
+  const planted = perform({ state: s, soul, action: 'plant', params: { seed: 'the beans', where: 'the bean row' }, now: base, madeDir: made, secs: 50 })
+  if (!planted.success) return `planting failed: ${planted.message}`
+  const bed = bedsOf(s)[0]
+  if (bed.plantedAt !== base.toISOString()) return `the row did not record when it was planted: ${bed.plantedAt}`
+  const steps: [number, string][] = [[0.9, 'seeded'], [1.2, 'sprout'], [3.2, 'grown'], [6.2, 'ripe']]
+  for (const [h, want] of steps) {
+    syncWorld(s, gardenHours(base, h))
+    const got = bedStageKey(bed)
+    if (got !== want) return `at ${h} wet hours the row is ${got} (growth ${bed.growth.toFixed(3)}), not ${want}`
+    const rec = (s.world as unknown as { garden?: { stage?: string; stageWords?: string }[] }).garden?.[0]
+    if (rec?.stage !== want) return `the world record stage at ${h} hours is ${rec?.stage}, not ${want}`
+  }
+  if (!bedRipe(bed)) return 'after six wet hours the row is not ripe'
+  if (bedStageOf(bed) === bedStageOf({ ...bed, seed: '', growth: 0, harvests: [] })) return 'ripe and bare read the same'
+  // tending is real, is recorded, moves growth, and cannot be spammed in one hour
+  const t = gardenFresh()
+  perform({ state: t, soul, action: 'plant', params: { seed: 'the beans', where: 'the bean row' }, now: base, madeDir: made, secs: 50 })
+  syncWorld(t, gardenHours(base, 2))
+  const tbed = bedsOf(t)[0]
+  const before = tbed.growth
+  const t1 = perform({ state: t, soul, action: 'tend', params: {}, now: gardenHours(base, 2), madeDir: made, secs: 35 })
+  if (!t1.success) return `tending failed: ${t1.message}`
+  if (tbed.tends !== 1 || tbed.lastTendedAt !== gardenHours(base, 2).toISOString()) return 'the tend and its time were not recorded'
+  if (!(tbed.growth > before)) return `tending did not move the plant along: ${before} to ${tbed.growth}`
+  if (Math.abs(tbed.growth - (before + GARDEN_TEND_BOOST)) > 1e-6) return `tending added ${tbed.growth - before}, not ${GARDEN_TEND_BOOST}`
+  const t2 = perform({ state: t, soul, action: 'tend', params: {}, now: gardenHours(base, 2.1), madeDir: made, secs: 35 })
+  if (t2.success) return 'the same row was tended twice inside one hour'
+  // a neglected row stalls while dry, then grows again after water
+  const n = gardenFresh()
+  perform({ state: n, soul, action: 'plant', params: { seed: 'the greens', where: 'the green row' }, now: base, madeDir: made, secs: 50 })
+  syncWorld(n, gardenHours(base, 35))
+  const nbed = bedsOf(n)[1]
+  const stalled = nbed.growth
+  if (dryBedHours(nbed, gardenHours(base, 35)) <= BED_THIRST_HOURS) return 'the neglected row did not reach the dry stall'
+  syncWorld(n, gardenHours(base, 40))
+  if (nbed.growth !== stalled) return `the neglected row kept growing: ${stalled} to ${nbed.growth}`
+  const watered = perform({ state: n, soul, action: 'water', params: { where: 'the green row' }, now: gardenHours(base, 40), madeDir: made, secs: 40 })
+  if (!watered.success) return `the stalled row refused water: ${watered.message}`
+  syncWorld(n, gardenHours(base, 41))
+  if (!(nbed.growth > stalled)) return 'the row did not start growing again after water'
+  // pick records what and when, the row goes bare, and a restart keeps it
+  const p = gardenFresh()
+  perform({ state: p, soul, action: 'plant', params: { seed: 'the beans', where: 'the bean row' }, now: base, madeDir: made, secs: 50 })
+  const ripeAt = gardenHours(base, 7)
+  syncWorld(p, ripeAt)
+  const pbed = bedsOf(p)[0]
+  if (!bedRipe(pbed)) return 'the bean row is not ripe at seven wet hours'
+  const picked = perform({ state: p, soul, action: 'pick', params: { where: 'the bean row' }, now: ripeAt, madeDir: made, secs: 40 })
+  if (!picked.success) return `picking failed: ${picked.message}`
+  if (pbed.seed || pbed.growth !== 0) return 'the picked row did not go back to bare soil'
+  if (pbed.picked !== 1 || pbed.pickedAt !== ripeAt.toISOString()) return 'the pick count or time was not recorded'
+  if (!pbed.harvests?.length) return 'the picked food was not recorded'
+  const h = pbed.harvests[pbed.harvests.length - 1]
+  if (h.what !== 'the beans' || h.at !== ripeAt.toISOString() || h.bed !== 'the bean row') return `the picked record is wrong: ${JSON.stringify(h)}`
+  const restarted = JSON.parse(JSON.stringify(p)) as CreatureState
+  const rbed = bedsOf(restarted)[0]
+  if (rbed.seed || rbed.picked !== 1 || rbed.pickedAt !== ripeAt.toISOString()) return 'the picked state did not survive a restart'
+  if (rbed.harvests?.[0]?.what !== 'the beans' || rbed.harvests?.[0]?.at !== ripeAt.toISOString()) return 'the picked record did not survive a restart'
+  syncWorld(restarted, gardenHours(base, 8))
+  const rec = (restarted.world as unknown as { garden?: { stage?: string }[] }).garden?.[0]
+  if (rec?.stage !== 'bare') return `the restarted row reads ${rec?.stage}, not bare`
+  return null
+})
+
+// Check 234: the footbridge crosses a stream outside the pond on two abutments and
+// Rivet's live walk to it really goes over the deck, never into the pond.
+check(234, 'the footbridge crosses a stream by the bank on two abutments, and the walk to it crosses the deck', () => {
+  const spot = spotOf('footbridge')
+  if (Math.abs(spot.x - 7.0) > 1e-6 || Math.abs(spot.z - 9.0) > 1e-6) return `the footbridge spot is ${spot.x}, ${spot.z}`
+  const lm = readFileSync('src/landmarks.ts', 'utf8')
+  const bridgeSrc = lm.slice(lm.indexOf('function makeFootbridge'), lm.indexOf('function makeParkboard'))
+  if (!bridgeSrc.includes('const stream = box(')) return 'the footbridge has no stream under it'
+  if (!bridgeSrc.includes('abutment')) return 'the footbridge has no stone abutments'
+  if (!/plank\.position\.set\(0, 0\.52/.test(bridgeSrc)) return 'the footbridge deck is not raised above the water'
+  const goal = standAt(spot)
+  if (!walkableAt(goal.x, goal.z)) return 'the footbridge landing is not walkable'
+  const inPond = (x: number, z: number): boolean => {
+    const dx = (x - 3.4) / 2.7
+    const dz = (z - 7.2) / 1.82
+    return dx * dx + dz * dz < 1
+  }
+  const streamDist = (x: number, z: number): number => {
+    const ax = 4.8, az = 8.32, bx = 9.77, bz = 9.86
+    const dx = bx - ax, dz = bz - az
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)))
+    return Math.hypot(x - (ax + dx * t), z - (az + dz * t))
+  }
+  if (inPond(goal.x, goal.z)) return 'the landing is still in the pond'
+  const start = standAt(spotOf('middle'))
+  const walker = makeWalker()
+  let px = start.x, pz = start.z
+  let north = false, south = false, wet = false, offDeck = false, steps = 0
+  while (Math.hypot(px - goal.x, pz - goal.z) > 0.2 && steps < 1500) {
+    const next = walker.next(px, pz, spot)
+    const d = Math.hypot(next.x - px, next.z - pz)
+    if (d < 1e-6) break
+    const move = Math.min(0.22, d)
+    px += ((next.x - px) / d) * move
+    pz += ((next.z - pz) / d) * move
+    steps++
+    const along = (px - BRIDGE.x) * BRIDGE.vx + (pz - BRIDGE.z) * BRIDGE.vz
+    if (along > 0.8) north = true
+    if (along < -0.8) south = true
+    if (inPond(px, pz)) wet = true
+    if (streamDist(px, pz) < 0.56 && !onBridge(px, pz)) offDeck = true
+  }
+  if (steps >= 1500) return 'the walk to the footbridge never arrived'
+  if (Math.hypot(px - goal.x, pz - goal.z) > 0.25) return 'the walk to the footbridge stopped short of the landing'
+  if (wet) return 'the walk to the footbridge went into the pond'
+  if (offDeck) return 'the walk to the footbridge went into the stream beside the deck'
+  if (!north || !south) return `the walk did not cross the deck from one bank to the other (north ${north}, south ${south})`
   return null
 })

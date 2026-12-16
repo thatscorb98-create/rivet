@@ -258,58 +258,72 @@ function makeWorkbench(): THREE.Group {
   return g
 }
 
-/** The footbridge: planks over a small stream, with rails on both sides. */
+/**
+ * The footbridge: a short stream feeds the pond from the bank, and a plank
+ * deck crosses that stream on two stone abutments. Local x runs along the
+ * stream and local z along the deck, so the water passes under the middle.
+ */
 function makeFootbridge(): THREE.Group {
   const g = new THREE.Group()
-  // the stream running under the bridge
-  const stream = box(5.0, 0.045, 1.18, waterMat())
-  stream.position.set(0, 0.031, 0)
+  // the stream runs from inside the pond (local x -2.3) out to the bank (x 2.9)
+  const stream = box(5.2, 0.045, 1.06, waterMat())
+  stream.position.set(0.3, 0.028, 0)
   g.add(stream)
+  // narrow dark banks along the stream, open where the bridge lands
   for (const s of [-1, 1]) {
-    const bank = box(5.0, 0.08, 0.14, STONE())
-    bank.position.set(0, 0.04, s * 0.64)
+    const bank = box(4.0, 0.08, 0.14, STONE())
+    bank.position.set(0.85, 0.04, s * 0.6)
     g.add(shadowy(bank))
   }
   for (let i = 0; i < 6; i++) {
-    const pebble = ball(0.11 + (i % 3) * 0.03, STONE(), 6)
-    pebble.scale.y = 0.5
-    pebble.position.set(-1.8 + i * 0.72, 0.08, i % 2 ? 0.28 : -0.26)
+    const pebble = ball(0.1 + (i % 3) * 0.025, STONE(), 6)
+    pebble.scale.y = 0.45
+    pebble.position.set(-0.9 + i * 0.62, 0.07, i % 2 ? 0.38 : -0.36)
     g.add(shadowy(pebble))
   }
-  // deck: nine planks in a small arch
+  // two stone abutments on the banks carry the joists above the water line
+  for (const z of [-0.72, 0.72]) {
+    const abutment = box(1.5, 0.46, 0.5, STONE())
+    abutment.position.set(0, 0.21, z)
+    g.add(shadowy(abutment))
+    const cap = box(1.6, 0.08, 0.58, std(0x9f9a88, 0.95))
+    cap.position.set(0, 0.45, z)
+    g.add(shadowy(cap))
+  }
+  // deck: nine planks in a small arch, clear of the water below
   for (let i = 0; i < 9; i++) {
     const t = i / 8
     const z = -1.72 + i * 0.43
-    const arch = Math.sin(t * Math.PI) * 0.2
-    const plank = box(1.22, 0.075, 0.36, i % 2 ? WOOD() : WOOD2())
-    plank.position.set(0, 0.38 + arch, z)
-    plank.rotation.x = Math.cos(t * Math.PI) * 0.11
+    const arch = Math.sin(t * Math.PI) * 0.14
+    const plank = box(1.26, 0.075, 0.36, i % 2 ? WOOD() : WOOD2())
+    plank.position.set(0, 0.52 + arch, z)
+    plank.rotation.x = Math.cos(t * Math.PI) * 0.1
     g.add(shadowy(plank))
   }
   for (const x of [-0.48, 0.48]) {
     const joist = box(0.1, 0.12, 3.5, DARKWOOD())
-    joist.position.set(x, 0.29, 0)
+    joist.position.set(x, 0.43, 0)
     g.add(shadowy(joist))
   }
   // rails and posts on both sides
-  for (const x of [-0.61, 0.61]) {
+  for (const x of [-0.64, 0.64]) {
     for (const z of [-1.55, -0.5, 0.5, 1.55]) {
       const t = (z + 1.72) / 3.44
-      const arch = Math.sin(Math.max(0, Math.min(1, t)) * Math.PI) * 0.2
+      const arch = Math.sin(Math.max(0, Math.min(1, t)) * Math.PI) * 0.14
       const post = box(0.09, 0.82, 0.09, WOOD())
-      post.position.set(x, 0.68 + arch, z)
+      post.position.set(x, 0.82 + arch, z)
       g.add(shadowy(post))
     }
     const rail = box(0.08, 0.08, 3.35, WOOD2())
-    rail.position.set(x, 1.14, 0)
+    rail.position.set(x, 1.28, 0)
     g.add(shadowy(rail))
     const lowRail = box(0.06, 0.06, 3.35, WOOD2())
-    lowRail.position.set(x, 0.78, 0)
+    lowRail.position.set(x, 0.92, 0)
     g.add(shadowy(lowRail))
   }
-  // two stone ends that meet the grass
+  // two stone landings that meet the grass at each end
   for (const z of [-1.92, 1.92]) {
-    const step = box(1.38, 0.18, 0.38, STONE())
+    const step = box(1.42, 0.18, 0.4, STONE())
     step.position.set(0, 0.12, z)
     g.add(shadowy(step))
   }

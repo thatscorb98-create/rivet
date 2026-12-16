@@ -3,7 +3,7 @@ import type { Soul } from '../../shared/soul'
 import { SPOTS, type Spot, type SpotKey } from '../../shared/zoo'
 import { SUBJECT_KEYS, SUBJECT_NOTES, type SubjectKey } from '../../shared/subjects'
 import { seenFrom, type YardThing } from '../../shared/yard'
-import { builtOf, buildOf, wishesOf, type PotState } from '../../shared/mind'
+import { builtOf, buildOf, builtPlaceOf, wishesOf, type PotState } from '../../shared/mind'
 import { STATUE_STAGES, statueOf, statueWords } from '../../shared/statue'
 import { CATALOGUE, type ChangeKind } from '../../shared/changes'
 import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
@@ -12,7 +12,7 @@ import { lastRequestAt, waitingRequest } from '../../shared/requests'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 import { isWorkPlace, loopReason, MAKING, needsMaking, placeHeavy, realActs, refuseReason } from './rhythm'
 import { REAL_WORK } from './day'
-import { bedLine, bedRipe, bedsOf, dryBedHours, wetOf } from '../../shared/world'
+import { BED_THIRST_HOURS, bedLine, bedRipe, bedsOf, dryBedHours, wetOf } from '../../shared/world'
 import { heldMoodOf } from '../../shared/mood'
 import { feelingLean } from '../../shared/feelings'
 import { noticeOf } from './notice'
@@ -58,7 +58,7 @@ const PLACE_LINES: Record<string, string> = {
   pondtree: 'a tree leaning over the water, its leaves moving on the surface',
   tree: 'a wide crown and a low branch you can stand under',
   park: 'open grass with the pond, the garden and the trees in view',
-  garden: 'dark soil, beans on sticks, a row of greens',
+  garden: 'dark soil with two named rows, a seed and a can by the bed',
   path: 'flat flags worn from the door to the seat',
   stones: 'a worn patch of gravel at the edge of the open park',
   sandbox: 'a wooden frame full of sand, past the old edge of the yard',
@@ -102,6 +102,8 @@ export type ActionName =
   | 'water'
   /** take a ripe plant off the pot or the row, and leave the ground bare */
   | 'pick'
+  /** loosen the soil around a growing row of the garden bed */
+  | 'tend'
   /** the whole yard, walked in order, as one long walk */
   | 'lap'
   /** go to a thing he noticed and stand where it is */
@@ -322,7 +324,7 @@ export function factsOf({ state }: WorldView): Facts {
           // the place he really built it, not the place the plan first named: the
           // pot's plan said the house and the pot stands at the seat, so its
           // offers were made at a place he could never be
-          place: (w.place ?? spec.place) as typeof spec.place,
+          place: builtPlaceOf(w) as typeof spec.place,
           verb: spec.verb,
           line: spec.line,
           secs: spec.secs,
@@ -370,17 +372,14 @@ export const PLACE_JOBS: Record<string, { name: ActionName; label: string; line:
     { name: 'tidy', label: 'square the notebook', line: 'square the notebook and lay the pencil straight beside it', secs: 30 },
   ],
   house: [
-    { name: 'pots', label: 'check the pots', line: 'look at the pots and see how each one stands', secs: 40 },
-    { name: 'plant', label: 'plant a seed in the pot', line: 'put a seed in the pot, in "seed"', secs: 40 },
-    { name: 'water', label: 'water the pot', line: 'water the pot until the soil is dark', secs: 35 },
-    { name: 'pick', label: 'pick what is ripe', line: 'pick what is ripe from the pot', secs: 35 },
     { name: 'porch', label: 'sit on the porch', line: 'go sit on the porch of the house and rest for a while', secs: 60 },
     { name: 'tidy', label: 'tidy the porch', line: 'sweep the porch clear and set the mat straight', secs: 30 },
-    { name: 'examine', label: 'look at the porch and pot', line: 'look at the porch and the pot by its door', secs: 25 },
+    { name: 'examine', label: 'look at the porch', line: 'look at the porch and the yard beyond it', secs: 25 },
   ],
   garden: [
     { name: 'plant', label: 'plant a seed in the bed', line: 'plant a seed in a bare row of the garden bed', secs: 40 },
     { name: 'water', label: 'water the bed', line: 'water a dry row of the garden bed', secs: 35 },
+    { name: 'tend', label: 'tend the growing row', line: 'loosen the soil around a growing row of the garden bed', secs: 35 },
     { name: 'pick', label: 'pick what is ripe', line: 'pick what is ripe from the garden bed', secs: 35 },
     { name: 'weed', label: 'weed the garden bed', line: 'pull the weeds from the garden bed', secs: 40 },
     { name: 'rake', label: 'rake the garden bed', line: 'rake the garden bed smooth around the rows', secs: 40 },
@@ -477,11 +476,12 @@ export function offersOf(view: WorldView): Offers {
     if (key === 'journal') return ['write', 'page', 'readback', 'strike', 'insert']
     if (key === 'streetbench') return ['sit', 'ponder', 'sky']
     if (key === 'board') return ['pin', 'readboard', 'unpin']
-    if (key === 'house') return ['pots', 'water', 'prune', 'potmove', 'roost']
+    if (key === 'house') return ['porch', 'tidy', 'examine', 'roost']
     if (key === 'porch') return ['sit', 'ponder', 'porch', 'look']
     if (key === 'parkbench') return ['sit', 'ponder', 'look']
     if (key === 'sandbox') return ['sculpt', 'scrape', 'look']
-    if (key === 'garden') return ['plant', 'water', 'pick', 'look']
+    if (key === 'garden') return ['plant', 'water', 'tend', 'pick', 'look']
+    if (key === 'greenhouse') return ['pots', 'plant', 'water', 'pick', 'sowtray', 'mist', 'pickgreens', 'prune']
     if (key === 'park') return ['look', 'ponder', 'wonder', 'sky']
     if (key === 'seat') return ['sit', 'sun', 'sky', 'ponder']
     if (LANDMARK_JOBS_AT[key]) return [...LANDMARK_JOBS_AT[key].map((j) => j.name), 'look']
@@ -496,7 +496,7 @@ export function offersOf(view: WorldView): Offers {
     // at the seat, so the reason and the offers pointed at two different places.
     const potWish = builtOf(state).find((w) => w.build === 'pot' && w.pot && !w.pot.dead)
     const pot = potWish?.pot
-    if (pot && !pot.dead && (potWish?.place ?? 'house') === key) {
+    if (pot && !pot.dead && potWish && builtPlaceOf(potWish) === key) {
       const seed = String(pot.seed ?? '').replace(/^the /, '')
       if (pot.growth >= 0.9) return `the ${seed} in the seed pot is ripe and ready to pick`
       if (wetOf(pot.lastWateredAt, new Date()) < 0.9) return `the seed pot is dry and the ${seed} is thirsty`
@@ -530,7 +530,7 @@ export function offersOf(view: WorldView): Offers {
   const JOB_AT: Record<string, string> = {
     studio: 'painting, or adding a line to the picture',
     journal: 'writing a new page',
-    garden: 'weeding, raking or stacking wood',
+    garden: 'planting, watering, tending or picking the garden bed',
     pond: 'thinking by the water',
     reeds: 'thinking by the water',
     seat: 'thinking by the water',
@@ -724,7 +724,7 @@ export function offersOf(view: WorldView): Offers {
   }
   if (at('house') || at('porch')) {
     can.push({ name: 'porch', label: 'sitting on the porch', line: 'go sit on the porch of the house and rest for a while', secs: 60, needsParam: false })
-    can.push({ name: 'examine', label: 'looking at the porch', line: 'look at the porch and the pot by its door', secs: 25, needsParam: false })
+    can.push({ name: 'examine', label: 'looking at the porch', line: 'look at the porch and the yard beyond it', secs: 25, needsParam: false })
     can.push({ name: 'tidy', label: 'tidying the porch', line: 'sweep the porch clear and set the mat straight', secs: 30, needsParam: false })
   }
   if (at('parkbench')) {
@@ -777,7 +777,7 @@ export function offersOf(view: WorldView): Offers {
   // the pots he built, and what is really in them
   const pots = builtOf(state).filter((w) => buildOf(w.build)?.key === 'pot')
   if (pots.length) {
-    const potAt = (pots[0].place ?? buildOf(pots[0].build)?.place ?? 'house') as YardPlaceKey
+    const potAt = builtPlaceOf(pots[0]) as YardPlaceKey
     // A check of a ripe pot changes nothing, and Corbin saw it done instead of the
     // pick. When the plant is ripe the real act is the pick, so the check is not
     // offered at all.
@@ -804,6 +804,10 @@ export function offersOf(view: WorldView): Offers {
     const bare = beds.find((b) => !b.seed)
     const ripe = beds.find(bedRipe)
     const dry = beds.filter((b) => b.seed && dryBedHours(b, new Date()) >= 6)[0]
+    const growing = beds.find(
+      (b) => b.seed && !bedRipe(b) && dryBedHours(b, new Date()) <= BED_THIRST_HOURS &&
+        !(b.lastTendedAt && within(60, b.lastTendedAt)),
+    )
     const lines = beds.map((b) => bedLine(b, new Date())).join(' ')
     if (bare)
       can.push({
@@ -835,8 +839,19 @@ export function offersOf(view: WorldView): Offers {
         param: ripe.name,
       })
     else cannot.push({ name: 'pick', why: `nothing in the garden bed is ripe yet. ${lines}` })
+    if (growing)
+      can.push({
+        name: 'tend',
+        label: `tending ${growing.name}`,
+        line: `${bedLine(growing, new Date())} Loosen the soil around it and set the plant steady, in \"where\": ${growing.name}`,
+        secs: 35,
+        needsParam: false,
+        param: growing.name,
+      })
+    else cannot.push({ name: 'tend', why: `no growing row needs tending right now. ${lines}` })
   } else {
     cannot.push({ name: 'plant', why: 'the garden bed is across the yard, and you are not there' })
+    cannot.push({ name: 'tend', why: 'the garden bed is across the yard, and you are not there' })
   }
 
   // the statue in the sand. He names the thing himself, from his own memory,
@@ -1064,16 +1079,13 @@ export function offersOf(view: WorldView): Offers {
     cannot.push({ name: 'insert', why: 'the notebook is in the journaling place' })
   }
 
-  const potHere = potWish && (potWish.place ?? buildOf(potWish.build)?.place ?? 'house') === f.place
+  const potHere = potWish && f.place === 'greenhouse'
   if (potHere && potLive) {
     const hours = potLive.lastPrunedAt ? (Date.now() - Date.parse(potLive.lastPrunedAt)) / 3_600_000 : 99
     if (hours < 8) cannot.push({ name: 'prune', why: 'you pruned it less than eight hours ago. It needs to grow back first' })
     else add('prune', 'prune the plant', `pinch the dry leaves off ${potLive.seed}`, 35)
-  } else cannot.push({ name: 'prune', why: 'the plant is in its pot, and you are not there' })
-  if (potWish && (potWish.place ?? buildOf(potWish.build)?.place ?? 'house') !== 'seat')
-    add('potmove', 'carry the pot into the sun', 'carry the pot to the seat, where the light stays longest', 45)
-  else if (potWish) cannot.push({ name: 'potmove', why: 'the pot already stands by the seat, in the sun' })
-  else cannot.push({ name: 'potmove', why: 'you have no pot to move' })
+  } else cannot.push({ name: 'prune', why: 'the plant is in its pot in the greenhouse, and you are not there' })
+  cannot.push({ name: 'potmove', why: 'the pot stays in the greenhouse where it grows' })
 
   if (carried) add('carry', 'set down what you carry', `set down ${carried.what} where you stand`, 15)
   else add('pickup', 'pick something up', 'pick up one real thing within reach and hold it', 20)
@@ -1242,13 +1254,13 @@ export function offersOf(view: WorldView): Offers {
   for (const j of mine) {
     // a thing that is not there is not offered: paint after paint, water on a
     // wet row, sculpt on a finished statue
-    if (['paint', 'water', 'sculpt', 'pick', 'plant', 'stack', 'weed', 'rake'].includes(j.name) && cannot.some((c) => c.name === j.name)) continue
+    if (['paint', 'water', 'sculpt', 'pick', 'plant', 'tend', 'stack', 'weed', 'rake'].includes(j.name) && cannot.some((c) => c.name === j.name)) continue
     // nothing to pick or stack: not offered
     if (j.name === 'pick') {
       const potNow = builtOf(state).find((w) => w.build === 'pot' && w.pot && !w.pot.dead)?.pot
       const potRipe = Boolean(potNow && potNow.growth >= 0.9)
       const rowRipe = typeof bedRipe === 'function' && typeof bedsOf === 'function' && bedsOf(state).some((b) => bedRipe(b))
-      if (f.place === 'garden' ? !rowRipe : f.place === 'house' ? !potRipe : true) continue
+      if (f.place === 'garden' ? !rowRipe : f.place === 'greenhouse' ? !potRipe : true) continue
     }
     if (j.name === 'stack' && Number((((state.world ?? {}) as unknown as Record<string, unknown>).wood ?? 0)) < 1) continue
     if (j.name === 'paint' && (lastThing('paint') || (f.lastPaintAt && within(20, f.lastPaintAt)))) continue
@@ -1341,8 +1353,9 @@ export function bodyFor(name: ActionName, place: YardPlaceKey): { anim: string; 
   if (name === 'look') return { anim: 'look', tool: '', look: 'the thing in front of you' }
   if (name === 'think') return { anim: 'think', tool: '', look: 'nothing in particular' }
   if (name === 'use') return { anim: 'look', tool: '', look: 'the thing you built' }
-  if (name === 'plant') return { anim: 'reach', tool: 'a seed', look: 'the soil in the pot' }
-  if (name === 'water') return { anim: 'reach', tool: 'a watering can', look: 'the soil in the pot' }
+  if (name === 'plant') return { anim: 'reach', tool: 'a seed', look: 'the dark soil' }
+  if (name === 'water') return { anim: 'reach', tool: 'a watering can', look: 'the soil' }
+  if (name === 'tend') return { anim: 'reach', tool: '', look: 'the growing plant' }
   if (name === 'pick') return { anim: 'reach', tool: '', look: 'the ripe plant' }
   if (name === 'lap') return { anim: 'walk', tool: '', look: 'the next place on the loop' }
   if (name === 'follow') return { anim: 'walk', tool: '', look: 'the thing you noticed' }

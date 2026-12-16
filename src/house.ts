@@ -809,28 +809,8 @@ export function makeHouse(): House {
       group.add(curtain)
     }
 
-    // a plant in a pot, in three places
-    const plant = (x: number, z: number, y: number, s: number) => {
-      const pot = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.07 * s, 0.055 * s, 0.1 * s, 8),
-        cloth(0x8a6b53),
-      )
-      pot.position.set(x, y + 0.05 * s, z)
-      group.add(pot)
-      for (let i = 0; i < 5; i++) {
-        const leaf = box(0.02 * s, 0.16 * s, 0.05 * s, cloth(i % 2 ? 0x5f7d5c : 0x6f8f68))
-        leaf.position.set(
-          x + (i - 2) * 0.025 * s,
-          y + (0.13 + i * 0.006) * s,
-          z + (i % 2 ? 0.02 : -0.02) * s,
-        )
-        leaf.rotation.z = (i - 2) * 0.16
-        group.add(leaf)
-      }
-    }
-    plant(-0.95, HOUSE.porchZ - 0.16, HOUSE.porchY, 1.2)
-    plant(-1.14, -0.62, HOUSE.floor, 1)
-    plant(0.5, -1.92, HOUSE.floor, 0.9)
+    // no plant pots stand in the house or on its porch: growing belongs at the
+    // garden bed and in the greenhouse
 
     // a kettle and a mug on the kitchen counter
     const kettle = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), MAT.iron)

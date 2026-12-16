@@ -155,7 +155,6 @@ export async function startEnclosure(): Promise<void> {
   const camButtons: { id: string; mode: CamMode }[] = [
     { id: 'roamBtn', mode: 'roam' },
     { id: 'lockBtn', mode: 'lock' },
-    { id: 'overviewBtn', mode: 'island' },
   ]
   const paintMode = (mode: CamMode) => {
     for (const b of camButtons) document.getElementById(b.id)?.classList.toggle('on', b.mode === mode)

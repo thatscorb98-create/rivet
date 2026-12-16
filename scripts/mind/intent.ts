@@ -195,20 +195,23 @@ export function readLine(
   state?: CreatureState,
 ): { act: IntentAct; place?: SpotKey; subject?: string; what?: string } | null {
   const t = flatWords(text)
+  const builtPot = ((state as unknown as { wishes?: { status?: string; build?: string }[] } | undefined)?.wishes ?? []).some(
+    (w) => w.status === 'built' && w.build === 'pot',
+  )
   if (/\bwater\b|\bwatering\b|\bwet\b|\bdrink\b/.test(t)) {
     const where = placeInText(text, state)
-    return { act: 'water', place: where === 'garden' || where === 'greenhouse' ? where : 'house', what: '' }
+    return { act: 'water', place: where === 'garden' ? 'garden' : where === 'greenhouse' || builtPot ? 'greenhouse' : 'garden', what: '' }
   }
   if (/\bplant\b|\bseed\b|\bsow\b/.test(t)) {
     const where = placeInText(text, state)
-    return { act: 'plant', place: where === 'garden' || where === 'greenhouse' ? where : 'house', what: '' }
+    return { act: 'plant', place: where === 'garden' ? 'garden' : where === 'greenhouse' || builtPot ? 'greenhouse' : 'garden', what: '' }
   }
   if (/\bpick\b|\bharvest\b|\bpull\b.*\b(ripe|bean|tomato|green|greens)\b/.test(t)) {
     const where = placeInText(text, state)
     return { act: 'pick', place: where === 'garden' || where === 'greenhouse' ? where : 'garden', what: '' }
   }
   if (/\bwrite\b|\bnote\b/.test(t)) return { act: 'write', place: 'journal', what: '' }
-  if (/\bpot\b|\bpots\b|\bgrow\b/.test(t)) return { act: 'pots', place: 'house', what: '' }
+  if (/\bpot\b|\bpots\b|\bgrow\b/.test(t)) return { act: 'pots', place: 'greenhouse', what: '' }
   if (/\bpaint\b|\bdraw\b|\bpicture\b|\bcanvas\b/.test(t)) {
     const subject = SUBJECT_KEYS.find((k) => t.includes(` ${k} `) || t.includes(` ${k}s `))
     return { act: 'paint', place: 'easel', subject, what: subject ? (t.includes(` ${subject} `) ? `a ${subject}` : '') : '' }
