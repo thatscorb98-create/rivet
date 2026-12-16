@@ -3171,3 +3171,118 @@ on the live card; the reply is captured in the live log for this proof.
 - The clean 20-minute window had 12 repeats of action+place under 10 minutes
   (walks to house/studio and pots at house), higher than the 0 repeats in the
   piece 16 window; all existing checks including the movement rules pass.
+
+## Park board, full-screen menu, real asks, cat/porch truth, self portrait, paint subjects and internet cafe, 2026-12-16 (piece 28)
+
+Backup branch `backup/pre-board-menu-2026-12-16` at `24c6d3a6`. One commit per
+item on `rivet-p13`:
+
+| item | commit | subject |
+| --- | --- | --- |
+| 1 | `d5beb545` | park board: Corbin can pin a notice, Rivet reads the newest one |
+| 2 | `286e71cc` | menu: open sheet is full screen with no half state |
+| 3 | `d44c490c` | asks: one plain open ask rule, tied to what he is doing |
+| 4 | `8b738943` | cat orders: walk to the studio, paint there, record the real place |
+| 5 | `b185efaf` | porch: sitting moves him to the real porch and the line says the truth |
+| 6 | `cf90ad80` | self portrait: keep every self picture, paint himself on purpose, judge note says self |
+| 7 | `e525e94e` | paint subjects: thoughts, memories, Corbin, read things, questions, sky and himself |
+| 8 | `ba646a4b` | internet cafe: storefront on its own plot and read-only lookups with real address and lines |
+| — | `5c691b26` | follow-up: older checks kept true after the porch, self and open ask changes |
+
+### Step 0 live proof (read 15:18-15:23 UTC)
+
+The live page and live state on `origin/main` were checked before item work:
+live asset `index-CQUS-F4l.js`, new acts `cairn@stones` and `pinmark@board` in
+`state.decisions`, new wonders carrying `status`, no new loop lines, and the
+tidy/organized yard record. The old "still on my mind" and "no answer" wording
+did not appear in the live state or page.
+
+### Item results and causes
+
+- **1 Park notice board.** `state.parkboard` stores Corbin's saved notice.
+  `park_board` signals (target `corbin`) go through `scripts/signals.ts`; the
+  wonder reads the newest notice as `the newest notice on the park notice
+  board` at `parkboard`. The menu has the `parkBoardForm` row with the input,
+  `pin it` button and saved line. Shots: `docs/shots/board-edit-390.png` (typed
+  input) and `docs/shots/board-saved-390.png` (saved line). The live page also
+  shows the saved board row in `docs/shots/live-board-menu-390.png`.
+- **2 Full-screen menu.** `OPEN_FRAC = 1`; CSS uses `100svh` with a fallback,
+  no top radius or border, safe-area padding. Measured at 390 x 844: drag from
+  the closed bar up half way and release snaps to 844 px at top 0; drag from
+  open down to 114 px and release folds to the 86 px bar at top 728
+  (`open=false`). Shot: `docs/shots/menu-full-390.png`.
+- **3 Real asks.** `isAskQuestion` now delegates to `plainAsk`; the yes/no
+  answer shape was removed; the manifest ask offer is tied to the current
+  activity and place; `recordAsk` keeps only real single open questions. Cause
+  of the old defect: the ask filter accepted lines the plain-open-question rule
+  did not, so refused asks were still kept or reworded; tests cover refused and
+  accepted asks in state, chat and the requests panel. The live `hisAsks` was
+  still empty at 16:48 UTC and the live requests panel showed "he has not asked
+  for anything yet"; no live tick-created ask has been observed yet.
+- **4 Cat orders.** Before the fix a cat order painted at the studio while the
+  recorded place did not follow the walk; the chat line could claim the walk
+  and act without the real walk first. Now painting records `place:'studio'`,
+  the walk happens first, and the chat line reports walked and acted once.
+- **5 Porch sit truth.** Cause: sitting at the house left `state.place` as the
+  house and the message/thought used the wrong place. Now sit/porch at the
+  house sets `state.place='porch'`, outdoors, `sitting.place='porch'`, and the
+  sit line/thought use `seatPlace`, so they say porch, not house.
+- **6 Self portrait.** Cause: `put()` could prune the oldest picture even if
+  it was the self portrait, and the judge/tidy path did not mark self pictures.
+  Now `SELF_PICTURE_ID='painting-1797411867361'` and `isSelfPicture(m)` keep
+  the self portrait, `put()` prunes only the oldest non-self picture, the
+  enclosure gallery keeps the self picture, self is on the shelf
+  (`SHELF_BASE.self=40`, rank 2, look friend), and the judge prompt/facts mark
+  the self portrait. Tidy skips self titles.
+- **7 Paint what he thinks about.** Added the `memory` paint shelf from
+  `state.memory`; subject hints include self, memory, Corbin, learned things,
+  questions and sky; learned extraction reads `read:` / `read that` lines;
+  the paint offer says he can paint anything. Painting titles are non-map work.
+- **8 Internet cafe.** New storefront `makeNetCafe()` on its own squared plot
+  (`YARD.d` 38), sign, computer desk, monitor, keyboard, mouse, tower and
+  computer chair. New spot `netcafe {x:21.72, z:14.6}` label `the internet
+  cafe`, aliases, room `netcafe`, layout/walk row, world/wonders and camera
+  view `netcafe`. New pure `shared/lookup.ts`: `LOOKUP_HOSTS`
+  (`wikipedia.org`, `html.duckduckgo.com`, `duckduckgo.com`,
+  `lite.duckduckgo.com`), `safeLookupUrl`, `cleanLookupQuery`, `lookupPlan`,
+  `lookupFromHtml`, `fallbackLookup`; direct Wikipedia is the only direct
+  allowlist target, other searches go through DuckDuckGo HTML, http/evil/login/
+  edit/upload/file extensions are blocked, 4 lines max/180 chars. `lookup` is
+  an act only at `netcafe`: spawns curl with `--proto =https -L --max-time 6
+  --max-filesize 240000 --max-redirs 2`, strips HTML to plain text, records
+  `state.lookups` and a learned discovery with the real address and lines, sets
+  thought/log, sits in the computer chair and says the real look-up. Chat
+  handles "look up example.com" and "go to the internet cafe and look up X";
+  a failed/empty page returns the honest fallback line and never invents text.
+  Shot: `docs/shots/netcafe-390.png` (`?view=netcafe`, 390 x 844).
+
+### Checks
+
+- `npx tsc --noEmit`: 0 errors.
+- `npm test`: **283 of 283** checks passed (exit 0, `not ok` count 0); includes
+  item checks 276-283 and the older checks updated for the porch/self/open-ask
+  truth.
+- `npm run build`: OK (`dist/assets/index-JmM76Qrr.js`).
+- 390 x 844 screenshots viewed: `docs/shots/menu-full-390.png`,
+  `docs/shots/board-edit-390.png`, `docs/shots/board-saved-390.png`,
+  `docs/shots/netcafe-390.png`, `docs/shots/live-board-menu-390.png`.
+- Live page (390 x 844, 16:48 UTC): full-screen sheet open at 844 px, line
+  `Rivet is at the art studio, tidy the brushes`, board row
+  `on the board now: "Corbin: the park board is yours."`.
+
+### Push status and limits
+
+- Items 1-3 are on `origin/main` (`d44c490c` onward, with tick commits after
+  it); the live page proves the board row and the full-screen menu.
+- Items 4-8 and the follow-up test commit (`8b738943`, `b185efaf`, `cf90ad80`,
+  `e525e94e`, `ba646a4b`, `5c691b26`) are committed locally but **not pushed**:
+  the push-token attachment became unavailable after the runner restarted and
+  no token is in the workspace or secrets. No live proof exists yet for items
+  4-8; push and then re-read `origin/main`, the live page and the live state
+  when the token is attached again.
+- One local board-edit test POST reached the live signals table at 16:43:50 UTC
+  and saved `Corbin: the park board is yours.` into `state.parkboard`; this was
+  not a notice Corbin asked to pin. It is the one live write made by the test.
+- No physical phone or Safari check; browser checks used Chromium at 390 x 844.
+- Live ask proof for item 3 is pending a tick that actually creates an ask
+  (`hisAsks` empty at 16:48 UTC; the requests panel said none yet).

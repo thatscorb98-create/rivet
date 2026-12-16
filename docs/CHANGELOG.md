@@ -2213,3 +2213,22 @@ loop. `shared/statue.ts`, `scripts/mind/manifest.ts`, `src/yard.ts`, checks 98â€
   entry is `own` only because the prose just repeated his own line, which is the
   fallback working as intended.
 - Live page loads (200) at 06:35 ET.
+
+## 2026-12-16 (piece 28, board/menu/asks and truth fixes)
+- `park board: Corbin can pin a notice and Rivet reads it` (`d5beb545`)
+  `state.parkboard`, `park_board` signal to `corbin`, wonder reading the newest
+  notice at `parkboard`, and the menu row with input, `pin it` and saved line.
+- `menu: full-screen open sheet` (`286e71cc`) `OPEN_FRAC = 1`, `100svh` with
+  safe-area padding and no half resting state.
+- `asks: plain open ask rule tied to activity/place` (`d44c490c`) one truthful
+  ask filter, no yes/no answers, refused asks not kept.
+- `cat orders` (`8b738943`), `porch sit truth` (`b185efaf`), `self portrait
+  kept and judged as self` (`cf90ad80`) and `paint subjects from thoughts,
+  memories, Corbin, read things, questions and sky` (`e525e94e`).
+- `internet cafe` (`ba646a4b`): storefront plot, `netcafe` place/camera,
+  computer sit/look-up act, allowlisted read-only `shared/lookup.ts` with
+  DuckDuckGo/Wikipedia, real address + lines in state, honest fallback.
+- Checks: tsc 0, npm test 283/283, build OK. Screenshots at 390 x 844 in
+  `docs/shots/` (`menu-full-390`, `board-edit-390`, `board-saved-390`,
+  `netcafe-390`, `live-board-menu-390`). Items 1-3 pushed; items 4-8 and
+  test fix (`5c691b26`) wait for push token re-attach.

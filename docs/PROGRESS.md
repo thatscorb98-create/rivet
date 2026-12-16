@@ -1395,3 +1395,15 @@ minutes (`src/mind-view.ts`, `src/stream.css`).
   Chromium at 390 x 844); very long strip lines wrap naturally without a hard
   two-line clamp; resting sheet now shows `what he made` by default; a pane's
   close button folds the sheet to 36svh instead of hiding the pane.
+
+## Piece 28 (2026-12-16): board, menu, asks, cat, porch, self, paint subjects, internet cafe
+
+- Local commits `d5beb545`..`805b94d6` on `rivet-p13` (backup
+  `backup/pre-board-menu-2026-12-16`). Items 1-3 pushed to `origin/main`;
+  items 4-8 and the test follow-up are committed locally.
+- Checks: tsc 0, full `npm test` 283/283 (exit 0), build OK. 390 x 844 shots:
+  menu full screen, board edit/saved, netcafe view, live board/menu.
+- Live read 16:48 UTC: live page shows the board notice and full-screen menu;
+  live `hisAsks` is still empty. Push token attachment disappeared after the
+  runner restart; push/live proof for items 4-8 and the live ask await a fresh
+  token attachment.
