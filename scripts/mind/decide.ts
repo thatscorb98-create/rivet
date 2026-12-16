@@ -5,6 +5,7 @@ import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, ty
 import { realActs, refuseReason } from './rhythm'
 import type { LikeKind } from '../../shared/interests'
 import { LIKE_KINDS } from '../../shared/interests'
+import { plainAsk } from '../../shared/asks'
 
 /**
  * One short decision, made after a fresh observation.
@@ -103,17 +104,7 @@ export function shares(a: string, b: string): boolean {
  * statement, a second sentence or a yes or no question is not it.
  */
 export function isOpenQuestion(text: string): boolean {
-  const line = text.replace(/^["'“”\s]+/, '').replace(/\s+/g, ' ').trim()
-  if (!line) return false
-  if (!line.endsWith('?')) return false
-  if ((line.match(/\?/g) ?? []).length > 1) return false
-  // a full stop, a question mark or an exclamation mark in the middle is a
-  // second sentence, and two sentences are not one question
-  if (/[.!?]\s+\S/.test(line.slice(0, -1))) return false
-  if (line.split(' ').filter(Boolean).length > 20) return false
-  if (/^(can|could|would|will|do|does|did|is|are|was|were|am|should|shall|may|might|have|has|won't|can't|don't|isn't|aren't)\b/i.test(line))
-    return false
-  return /^(how|what|why|where|which|who|when)\b/i.test(line)
+  return plainAsk(text)
 }
 
 /** One line per action, with its destinations together, so the list stays short. */

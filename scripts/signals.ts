@@ -11,6 +11,7 @@
  */
 
 import type { CreatureState } from '../shared/types'
+import { answerOpenAsk, openAskRows, reconcileAsks } from '../shared/asks'
 
 const URL = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
@@ -43,6 +44,7 @@ export async function writeLive(state: CreatureState): Promise<void> {
       plan: state.plan ?? null,
       chat: (state.chat ?? []).slice(-12),
       ask: state.ask ?? null,
+      hisAsks: (state.hisAsks ?? []).slice(-60),
       board: (state.board ?? []).slice(-12),
       thoughtLog: (state.thoughtLog ?? []).slice(-40),
       worker: state.worker ?? null,
@@ -116,16 +118,17 @@ export function applySignals(state: CreatureState, signals: Signal[]): string[] 
         heard.push(`The person read your line "${line.text}" (day ${dayOf(line.at)}). He saw it.`)
       }
     } else if (s.kind === 'answer') {
-      // His question, answered in the person's own words. An empty answer is not
-      // an answer: the question stays open, and his note says so.
-      const ask = state.ask ?? null
+      // His ask, answered in the person's own words. An empty answer is not
+      // an answer: the ask stays open, and his note says so.
+      const open = openAskRows(state)[0] ?? null
       if (!said) {
         heard.push('The person sent an empty answer. Your question is still open, and no answer came.')
-      } else if (ask && !ask.answer) {
-        ask.answer = said
-        ask.answeredAt = s.at
-        chat = chat.map((c) => (c.from === 'him' && c.open && c.text === ask.text ? { ...c, open: false, answer: said, answeredAt: s.at } : c))
-        heard.push(`The person answered your question "${ask.text}" in his own words: "${said}"`)
+      } else if (open) {
+        const closed = answerOpenAsk(state, said, s.at)
+        // answerOpenAsk updates state.chat; keep the local thread in step.
+        chat = state.chat ?? chat
+        heard.push(`The person answered your question "${open.text}" in his own words: "${said}"`)
+        if (!closed) heard.push(`The person wrote to you: "${said}"`)
       } else {
         heard.push(`The person wrote to you: "${said}"`)
       }
@@ -143,6 +146,7 @@ export function applySignals(state: CreatureState, signals: Signal[]): string[] 
   state.board = board
   state.chat = chat.slice(-80)
   state.requests = requests.slice(-40)
+  reconcileAsks(state)
   state.heard = [...(state.heard ?? []), ...heard].slice(-8)
   return heard
 }

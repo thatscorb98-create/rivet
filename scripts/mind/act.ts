@@ -31,6 +31,7 @@ import {
   type YardFile,
 } from '../../shared/changes'
 import { addRequest, answerRequest, smallRequest, waitingRequest } from '../../shared/requests'
+import { hasOpenAsk, recordAsk } from '../../shared/asks'
 import { isActLabel, shortLine } from '../../shared/words'
 import { cannotLineFor, questionAnswer, talkAnswer, varyOpening } from '../../shared/answers'
 import { placeLabelOf } from '../../shared/places'
@@ -77,8 +78,6 @@ const HARD_ACTIONS = new Set(['paint', 'build', 'dig', 'lap', 'mend', 'shift', '
 /** His one open question, and the chat thread, as the page and the person read them. */
 type AskRecord = { at: string; text: string; answer?: string; answeredAt?: string }
 type ChatRecord = { at: string; from: 'person' | 'him'; text: string; open?: boolean; answer?: string; answeredAt?: string }
-const askOf = (state: CreatureState): AskRecord | null =>
-  (state as unknown as { ask?: AskRecord | null }).ask ?? null
 
 /**
  * The world's answer.
@@ -152,7 +151,7 @@ export function twoSentences(text: string, max = 200): string {
  * the shape of a real want — a thing, a change, a permission — or a question
  * about a real thing in the yard.
  */
-const ABSTRACT = /\b(meaning|means|beyond|purpose|point of|philosophy|really|shape fades|feel about|think about|opinion|matter)\b/i
+const ABSTRACT = /\b(meaning|means|mean|meant|beyond|purpose|point of|philosophy|really|shape fades|feel about|think about|opinion|matter)\b/i
 
 export function isAskQuestion(text: string): boolean {
   const line = text.replace(/^["'“”\s]+/, '').trim()
@@ -1363,10 +1362,12 @@ export function perform(args: ActArgs): ActionResult {
     const lastPerson = [...thread].reverse().find((c) => c.from === 'person')?.text ?? ''
     if (lastPerson && sharesWords(question, lastPerson))
       return no('That is the person\'s own sentence handed back. Ask for something you want, in your own words, or ask about a thing in the yard.')
-    const open = askOf(state)
-    if (open && !open.answer) return no('You already have a question open with the person. One at a time, until he answers it.')
+    if (hasOpenAsk(state))
+      return no('You already have a question open with the person. One at a time, until he answers it.')
     const host = state as unknown as { ask?: AskRecord; chat?: ChatRecord[] }
-    host.ask = { at, text: question }
+    // keep every real ask in state, so an answered ask stays listed and never
+    // reads as open again. Old direct calls keep the plain state.ask fallback.
+    if (!recordAsk(state, question, now)) host.ask = { at, text: question }
     host.chat = [...(host.chat ?? []), { at, from: 'him' as const, text: question, open: true }].slice(-80)
     state.activity = 'writing one question for the person'
     drift(state, { company: -0.04 }, -0.001)

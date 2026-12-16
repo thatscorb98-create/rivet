@@ -54,6 +54,17 @@ import { sameThing } from './mind/act'
 import { freshLine } from './mind/act'
 import { thoughtLine } from '../shared/answers'
 import { groupThoughts, MAX_TOPICS, OTHER_TOPIC } from '../shared/thought-topics'
+import {
+  askAbout,
+  askRows,
+  ASK_ABOUT_LABEL,
+  answerOpenAsk,
+  openAskRows,
+  plainAsk,
+  reconcileAsks,
+  recordAsk,
+} from '../shared/asks'
+import { applySignals } from './signals'
 import { lineReply, readWork, workOf } from './mind/work'
 import { fixIntent, localIntent, parseIntent } from './mind/intent'
 import { placeNamesFromState, worldObjects } from '../shared/places'
@@ -3323,5 +3334,236 @@ check(246, 'his mind opens on topics, a topic starts with 3 thoughts, and Show m
   if (!css.includes('#thoughtSheet.topic-open #mindExtras')) return 'the older mind blocks are not hidden while a topic is open'
   if (!js.includes('const OPEN_FRAC = 0.5')) return 'the one fixed sheet height changed'
   if (!js.includes('const galleryOf = (s: Live)') || !js.includes('let madeLimit = 3')) return 'what he made was touched'
+  return null
+})
+
+// Check 247: only real asks are listed, in his words, and an empty list shows
+// one plain honest line with no placeholder or example row.
+check(247, 'only real asks are listed, in his own words, and an empty list stays honestly empty', () => {
+  const s = blank()
+  const host = s as unknown as { hisAsks?: { id: string; text: string; answer?: string }[]; ask?: unknown; chat?: unknown[] }
+  const bad = [
+    'what does the pond mean to you?',
+    'can I have a new activity?',
+    'ask the person one thing',
+    'What would you do about the pond? Would you dig it deeper?',
+    'I want a new game',
+    'What new activity could I try? I would like a swing.',
+  ]
+  for (const line of bad) if (plainAsk(line)) return `"${line}" was taken as one plain ask`
+  const refused = recordAsk(s, bad[0], new Date('2026-12-16T09:00:00.000Z'))
+  if (refused) return 'a riddle was written as an ask'
+  if ((host.hisAsks ?? []).length) return 'a refused ask was kept in state'
+  if (askRows(s).length) return 'an empty state made a placeholder row'
+
+  // an old stray state.ask that is not in the chat or history is not a row
+  const stale = blank() as unknown as { ask?: unknown; chat?: unknown[] }
+  stale.ask = { at: '2026-12-13T23:10:02.173Z', text: 'What features would you like me to code in to help me think deeper?' }
+  stale.chat = [{ at: '2026-12-16T06:00:00.000Z', from: 'him', text: 'I walked to the pond.' }]
+  if (askRows(stale).length) return 'a stale ask with no real record was listed'
+
+  const asked = 'What new activity could I try in the yard?'
+  const rec = recordAsk(s, asked, new Date('2026-12-16T10:00:00.000Z'))
+  if (!rec) return `a real ask was refused: ${asked}`
+  if ((host.hisAsks ?? []).length !== 1) return 'the real ask was not kept in state'
+  if (host.hisAsks?.[0]?.text !== asked) return 'his ask was reworded in state'
+  const rows = askRows(s)
+  if (rows.length !== 1 || rows[0].text !== asked) return 'the real ask was not listed exactly as he asked'
+  if (rows[0].status !== 'open') return `a fresh ask reads as ${rows[0].status}`
+
+  const html = readFileSync('index.html', 'utf8')
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  if (!html.includes('he has not asked for anything yet')) return 'the empty tab has no plain honest line'
+  if (!js.includes("list.innerHTML = '<li class=\"none\">he has not asked for anything yet</li>'") &&
+      !js.includes('<li class="none">he has not asked for anything yet</li>'))
+    return 'the rendered empty tab does not show the honest line'
+  if (/example row|placeholder row/i.test(html)) return 'the tab mentions placeholder rows'
+  return null
+})
+
+// Check 248: one plain ask is one short sentence in his own words, the same
+// rule the chat already uses, and the chat still retries a broken ask once.
+check(248, 'an ask is one plain sentence in his own words, and the chat rule and one retry are kept', () => {
+  const good = [
+    'What new activity could I try in the yard?',
+    'How could you change your code to let me climb the tree?',
+    'How could we talk to each other more clearly?',
+    'Where in my yard is there a thing I have not noticed?',
+  ]
+  for (const line of good) if (!plainAsk(line)) return `a real one-sentence ask was refused: "${line}"`
+  if (askAbout(good[0]) !== 'activity') return 'an ask about a new activity was tagged wrong'
+  if (askAbout(good[1]) !== 'code') return 'an ask about his code was tagged wrong'
+  if (askAbout(good[2]) !== 'talk') return 'an ask about talking was tagged wrong'
+  if (askAbout(good[3]) !== 'world') return 'an ask about his world was tagged wrong'
+  const bad = [
+    'What does the pond mean to you?',
+    'What does the pond say to you?',
+    'ask the person one thing',
+    'How could you add a swing to my yard? I would like it near the tree.',
+    'What new activity could I do? Would it be a game?',
+    'What ' + Array.from({ length: 21 }, () => 'word').join(' ') + '?',
+    'I want a new activity in the yard',
+  ]
+  for (const line of bad) if (plainAsk(line)) return `"${line}" was taken as one plain ask`
+  const decide = readFileSync('scripts/mind/decide.ts', 'utf8')
+  if (!decide.includes('for (let attempt = 1; attempt <= 2; attempt++)'))
+    return 'the chat no longer refuses and retries a broken ask once'
+  if (!decide.includes('only a broken question is worth a second call'))
+    return 'the retry is not limited to a broken ask'
+  const asks = readFileSync('shared/asks.ts', 'utf8')
+  if (/fetch\s*\(|askModel|callModel|openai|nvidia/i.test(asks)) return 'the asks helper calls a model or the network'
+  return null
+})
+
+// Check 249: open asks stand above closed ones, newest first in both groups,
+// each open ask tagged with its day and what it is about.
+check(249, 'open asks come before closed, newest first in both groups, with day and subject tags', () => {
+  const s = blank()
+  const host = s as unknown as { hisAsks?: unknown[] }
+  host.hisAsks = [
+    {
+      id: 'a-old-closed',
+      text: 'What new activity could I try in the yard?',
+      at: '2026-12-14T10:00:00.000Z',
+      about: 'activity',
+      answer: 'You could try flying a kite.',
+      answeredAt: '2026-12-15T09:00:00.000Z',
+    },
+    { id: 'a-mid-open', text: 'How could you change your code to let me climb the tree?', at: '2026-12-16T08:00:00.000Z', about: 'code' },
+    {
+      id: 'a-new-closed',
+      text: 'How could we talk to each other more clearly?',
+      at: '2026-12-16T11:00:00.000Z',
+      about: 'talk',
+      answer: 'I will use shorter lines.',
+      answeredAt: '2026-12-16T12:00:00.000Z',
+    },
+    { id: 'a-old-open', text: 'Where in my yard is there a thing I have not noticed?', at: '2026-12-15T07:00:00.000Z', about: 'world' },
+    { id: 'a-new-open', text: 'What new game could I play by the pond?', at: '2026-12-16T12:00:00.000Z', about: 'activity' },
+  ]
+  const rows = askRows(s)
+  if (rows.length !== 5) return `${rows.length} rows, not 5`
+  const open = rows.filter((r) => r.status === 'open').map((r) => r.id)
+  const closed = rows.filter((r) => r.status === 'answered').map((r) => r.id)
+  if (open.join(',') !== 'a-new-open,a-mid-open,a-old-open') return `open order is ${open.join(',')}`
+  if (closed.join(',') !== 'a-new-closed,a-old-closed') return `closed order is ${closed.join(',')}`
+  const firstClosed = rows.findIndex((r) => r.status === 'answered')
+  if (firstClosed < 0 || rows.slice(0, firstClosed).some((r) => r.status !== 'open'))
+    return 'an answered ask stands above an open one'
+  if (rows.some((r) => r.status !== 'open' && r.status !== 'answered')) return 'a third ask state appeared'
+  const codeOpen = rows.find((r) => r.id === 'a-mid-open')!
+  if (codeOpen.day !== '2026-12-16' || codeOpen.aboutLabel !== 'a change to his code')
+    return `the open ask tags read "${codeOpen.day}" and "${codeOpen.aboutLabel}"`
+  const talkClosed = rows.find((r) => r.id === 'a-new-closed')!
+  if (talkClosed.answer !== 'I will use shorter lines.' || talkClosed.answeredDay !== '2026-12-16')
+    return 'the answered ask lost its answer or day'
+  if (ASK_ABOUT_LABEL.activity !== 'a new activity' || ASK_ABOUT_LABEL.talk !== 'how he talks to Corbin')
+    return 'the subject tags are not the plain four'
+  return null
+})
+
+// Check 250: an answered ask shows Corbin's answer and the day, closes once,
+// stays in the closed group and is never reopened by a later ask.
+check(250, 'an answered ask shows Corbin\'s answer and day, stays closed, and never reopens as open', () => {
+  const s = blank()
+  const host = s as unknown as { hisAsks?: { id: string; status?: string; answer?: string }[]; ask?: { answer?: string }; chat?: unknown[] }
+  const text = 'How could you change your code to let me climb the tree?'
+  const rec = recordAsk(s, text, new Date('2026-12-15T09:00:00.000Z'))
+  if (!rec) return 'the code ask was refused'
+  host.chat = [{ at: rec.at, from: 'him', text, open: true }]
+  const said = 'I can add a low branch you can climb next block.'
+  const heard = applySignals(s, [{ id: 7001, at: '2026-12-16T08:30:00.000Z', kind: 'answer', target: '', text: said }])
+  if (!heard.some((l) => l.includes(said))) return 'the answer was not heard by him'
+  const rows = askRows(s)
+  if (rows.length !== 1) return `${rows.length} rows after the answer, not 1`
+  if (rows[0].status !== 'answered') return `the answered ask reads as ${rows[0].status}`
+  if (rows[0].answer !== said) return `the answer reads "${rows[0].answer}"`
+  if (rows[0].answeredDay !== '2026-12-16') return `the answer day is "${rows[0].answeredDay}"`
+  if (rows[0].day !== '2026-12-15') return `the asked day is "${rows[0].day}"`
+  if (rows[0].text !== text) return 'his ask was rewritten'
+  if (!host.chat?.some((c) => (c as { from?: string; answer?: string }).from === 'person' && (c as { text?: string }).text === said))
+    return 'the answer is not in the chat in his words'
+
+  // a newer ask may be open, but the answered one stays closed with its answer
+  const second = 'What new activity could I try in the yard?'
+  if (!recordAsk(s, second, new Date('2026-12-16T10:00:00.000Z'))) return 'the second ask was refused'
+  const after = askRows(s)
+  if (after.length !== 2) return `${after.length} rows after a new ask, not 2`
+  if (after[0].text !== second || after[0].status !== 'open') return 'the newer ask is not the open row at the top'
+  const old = after.find((r) => r.text === text)
+  if (!old || old.status !== 'answered' || old.answer !== said) return 'the answered ask reopened or lost its answer'
+  if (answerOpenAsk(s, '   ', '2026-12-16T11:00:00.000Z')) return 'an empty answer was accepted as a closure'
+
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const html = readFileSync('index.html', 'utf8')
+  if (!js.includes('Corbin said: ${esc(r.answer)}')) return 'the tab does not show Corbin\'s answer'
+  if (!js.includes('<li class="askGroup">closed</li>')) return 'there is no closed group heading'
+  if (!html.includes('answered ones are under closed')) return 'the tab hint does not name the closed group'
+  return null
+})
+
+// Check 251: an empty answer never closes an ask in state, chat, or the tab.
+check(251, 'an empty answer does not close an ask and leaves it open in state and chat', () => {
+  const s = blank()
+  const host = s as unknown as { hisAsks?: { id: string; answer?: string; answeredAt?: string }[]; ask?: { answer?: string }; chat: { at?: string; from?: string; text?: string; open?: boolean; answer?: string }[] }
+  const text = 'What new activity could I try in the yard?'
+  const rec = recordAsk(s, text, new Date('2026-12-16T10:00:00.000Z'))
+  if (!rec) return 'the ask was refused'
+  host.chat = [{ at: rec.at, from: 'him', text, open: true }]
+  const heard = applySignals(s, [{ id: 7002, at: '2026-12-16T10:05:00.000Z', kind: 'answer', target: '', text: '   ' }])
+  if (!heard.some((l) => /empty answer/i.test(l))) return 'no note says the answer was empty'
+  const rows = askRows(s)
+  if (rows.length !== 1 || rows[0].status !== 'open') return 'the empty answer closed the ask'
+  if (rows[0].answer) return 'the empty answer was saved as an answer'
+  if (host.hisAsks?.[0]?.answer || host.hisAsks?.[0]?.answeredAt) return 'the saved ask took an empty answer'
+  if (host.ask?.answer) return 'state.ask took an empty answer'
+  const line = host.chat.find((c) => c.from === 'him')
+  if (!line || line.open !== true || line.answer) return 'the chat ask line was closed by an empty answer'
+  if (host.chat.some((c) => c.from === 'person' && String(c.text ?? '').trim()))
+    return 'an empty answer was added as a person line'
+  return null
+})
+
+// Check 252: an ask already answered in the chat is fixed from state, never
+// duplicated; the tab has 3-at-a-time Show more and no votes, forms or scores.
+check(252, 'an ask answered in chat is fixed from state once, and Show more adds 3 with no voting controls', () => {
+  const s = blank()
+  const host = s as unknown as { hisAsks?: { id: string; answer?: string; answeredAt?: string }[]; ask?: { answer?: string; answeredAt?: string }; chat?: unknown[] }
+  const text = 'How could we talk to each other more clearly?'
+  const rec = recordAsk(s, text, new Date('2026-12-16T09:00:00.000Z'))
+  if (!rec) return 'the talk ask was refused'
+  const reply = 'I will write shorter lines and wait for your answer.'
+  host.chat = [
+    { at: rec.at, from: 'him', text, open: true },
+    { at: '2026-12-16T09:30:00.000Z', from: 'person', text: reply },
+  ]
+  const before = askRows(s)
+  if (before.length !== 1) return `${before.length} rows for one ask answered in chat`
+  if (before[0].status !== 'answered') return 'the ask answered in chat still reads open'
+  if (before[0].answer !== reply) return `the chat answer reads "${before[0].answer}"`
+  if (before[0].answeredDay !== '2026-12-16') return `the chat answer day is "${before[0].answeredDay}"`
+  if (openAskRows(s).length) return 'the ask answered in chat is still counted as open'
+  reconcileAsks(s)
+  if ((host.hisAsks ?? []).length !== 1) return 'fixing the stale ask duplicated the row in state'
+  if (host.hisAsks?.[0]?.answer !== reply || host.hisAsks?.[0]?.answeredAt !== '2026-12-16T09:30:00.000Z')
+    return 'the stale saved ask was not fixed from the chat answer'
+  if (host.ask?.answer !== reply) return 'state.ask was not fixed from the chat answer'
+  const after = askRows(s)
+  if (after.length !== 1 || after[0].status !== 'answered' || after[0].answer !== reply)
+    return 'fixing the answer from state changed or duplicated the row'
+
+  const html = readFileSync('index.html', 'utf8')
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const pane = html.slice(html.indexOf('id="requestSheet"'), html.indexOf('id="moreSheet"'))
+  if (/heart|vote|rating|score|meter|progress|<form|<input/i.test(pane)) return 'the ask tab has a form or voting control'
+  if (/<button[^>]*data-(yes|no|vote)/i.test(pane)) return 'the ask tab has a voting button'
+  if (!js.includes('let askLimit = 3')) return 'the ask tab does not start with 3 rows'
+  if (!js.includes('askLimit = Math.min(total, askLimit + 3)')) return 'Show more does not add 3 rows at a time'
+  if (!js.includes('id="requestShowMore"')) return 'the ask tab has no Show more button'
+  if (!js.includes('rows.length > shown.length')) return 'Show more is not hidden when every ask is shown'
+  if (!js.includes("if (id === 'requestSheet')") || !js.includes('askLimit = 3'))
+    return 'opening the ask tab does not reset to the newest three'
+  if (!js.includes("sendSignal(state && hasOpenAsk(state) ? 'answer' : 'ask'"))
+    return 'Corbin cannot answer an open ask in the chat'
   return null
 })

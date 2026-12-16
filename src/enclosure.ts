@@ -11,7 +11,7 @@ import { BUILDS, clockAt, hisList, timeAgo } from '../shared/mind'
 import { BUILT_AT, makeBuild } from './built'
 import { onLive } from './mind-view'
 import { sayThought as sayTop } from './thought-strip'
-import { requestRows } from '../shared/requests'
+import { askRows, hasOpenAsk, type HisAsk } from '../shared/asks'
 import type { YardChange } from '../shared/changes'
 import { stripLineOf, topLineOf } from '../shared/words'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
@@ -82,8 +82,8 @@ type Live = CreatureState & {
   statue?: { subject?: string; reason?: string; stage?: number } | null
   /** the changes he made to his own yard, from its own file */
   yard?: { changes?: YardChange[] }
-  /** the requests he made of his world, in his own words */
-  hisRequests?: { id: string; text: string; at: string; status: string; answer?: string }[]
+  /** every real ask he put to Corbin, open and answered, in his own words */
+  hisAsks?: HisAsk[]
   /** his inner life, mirrored from his soul: real words only */
   insights?: Insight[]
   dreams?: Dream[]
@@ -114,6 +114,8 @@ function sortNewest<T extends { at?: string; id?: string }>(items: T[]): T[] {
   const madeList = (s: Live | null): Made[] => sortNewest((s?.made ?? []).slice(-40))
   /** how many rows of what he made are on screen: 3 to start, 3 more per tap */
   let madeLimit = 3
+/** how many ask rows are on screen: 3 to start, 3 more per tap */
+let askLimit = 3
   const newest = (s: Live | null, kind: Made['kind']): Made | undefined =>
     madeList(s).find((m) => m.kind === kind)
 
@@ -476,6 +478,13 @@ export async function startEnclosure(): Promise<void> {
       if (list) delete list.dataset.sig
       if (state) thoughtsDom(state)
     }
+    // what he asks for starts at its newest three rows each time it opens
+    if (id === 'requestSheet') {
+      askLimit = 3
+      const list = document.getElementById('requestList')
+      if (list) delete list.dataset.sig
+      if (state) requestsDom(state)
+    }
     // every tab starts at its newest line
     if (sheetBody) sheetBody.scrollTop = 0
   }
@@ -677,31 +686,41 @@ export async function startEnclosure(): Promise<void> {
   }
 
   /**
-   * What he asks his world for, in his own words.
+   * What he asks Corbin for that is not in his world yet, in his own words.
    *
-   * Corbin's seventh item: the one request still waiting stands at the top with
-   * the time he asked, and under it the older ones newest first, each marked
-   * with what he decided. No other list, and nothing reworded.
+   * Two plain groups: open first, then closed. Newest at the top of each. An
+   * open ask shows the day he asked and what it is about; an answered ask keeps
+   * Corbin's answer and the day he answered. Three rows at a time; Show more
+   * adds three. No cards, forms, votes or scores.
    */
   function requestsDom(s: Live) {
     const list = document.getElementById('requestList')
     if (!list) return
-    const rows = requestRows(s)
-    const sig = rows.map((r) => `${r.id}:${r.status}:${r.answer}`).join('|')
+    const rows = askRows(s)
+    const shown = rows.slice(0, Math.min(askLimit, rows.length))
+    const sig = `${askLimit}|${rows.map((r) => `${r.id}:${r.status}:${r.answer}:${r.answeredAt}:${r.about}`).join('|')}`
     if (list.dataset.sig === sig) return
     list.dataset.sig = sig
     const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
     if (!rows.length) {
-      list.innerHTML = '<li class="none">Nothing asked yet. When he wants a thing from his world, his own words show here.</li>'
+      list.innerHTML = '<li class="none">he has not asked for anything yet</li>'
       return
     }
-    list.innerHTML = rows
-      .map((r) => {
-        const mark = r.status === 'agreed' ? 'AGREED' : r.status === 'refused' ? 'REFUSED' : 'WAITING'
-        const answer = r.answer ? `<span class="what">in his words: ${esc(r.answer)}</span>` : ''
-        return `<li class="mind ${r.status === 'waiting' ? 'thought' : 'action'}"><span class="tag">${mark}</span><span class="what">${esc(r.text)}</span>${answer}<em data-at="${r.at}">${ago(r.at)}</em></li>`
-      })
-      .join('')
+    const rowHtml = (r: (typeof rows)[number]): string => {
+      const open = r.status === 'open'
+      const answer = open
+        ? ''
+        : `<span class="askAnswer">Corbin said: ${esc(r.answer)}</span><em>answered ${esc(r.answeredDay)}</em>`
+      return `<li class="mind ${open ? 'thought' : 'action'}" data-status="${r.status}"><span class="tag">${open ? 'OPEN' : 'ANSWERED'}</span><span class="what">${esc(r.text)}</span><em>asked ${esc(r.day)} · ${esc(r.aboutLabel)}</em>${answer}</li>`
+    }
+    const openRows = shown.filter((r) => r.status === 'open')
+    const closedRows = shown.filter((r) => r.status === 'answered')
+    let html = ''
+    if (openRows.length) html += `<li class="askGroup">open</li>${openRows.map(rowHtml).join('')}`
+    if (closedRows.length) html += `<li class="askGroup">closed</li>${closedRows.map(rowHtml).join('')}`
+    if (rows.length > shown.length)
+      html += '<li class="askMore"><button class="tiny" id="requestShowMore" type="button">Show more</button></li>'
+    list.innerHTML = html
   }
 
   /** His current interests: a short plain list, newest first, his own words only. */
@@ -846,13 +865,25 @@ export async function startEnclosure(): Promise<void> {
     }
   })
 
+  document.getElementById('requestList')?.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement | null)?.closest('button')
+    if (!button || button.id !== 'requestShowMore') return
+    const total = state ? askRows(state).length : 0
+    if (askLimit >= total) return
+    askLimit = Math.min(total, askLimit + 3)
+    const list = document.getElementById('requestList')
+    if (list) delete list.dataset.sig
+    if (state) requestsDom(state)
+  })
+
   document.getElementById('askForm')?.addEventListener('submit', async (e) => {
     e.preventDefault()
     const input = document.getElementById('askText') as HTMLInputElement | null
     const words = (input?.value ?? '').trim()
     if (!words) return
     if (input) input.value = ''
-    await sendSignal('ask', '', words.slice(0, 200))
+    // while one of his asks is open, the words typed in the chat are the answer
+    await sendSignal(state && hasOpenAsk(state) ? 'answer' : 'ask', '', words.slice(0, 200))
     const list = document.getElementById('chatList')
     if (list) {
       // the line that just left the phone goes to the top with the rest

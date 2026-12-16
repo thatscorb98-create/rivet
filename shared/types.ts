@@ -1,6 +1,7 @@
 import type { TidyRecord } from './tidy'
 import type { Interest } from './interests'
 import type { Aspiration, Dream, ExistAnswer, Insight } from './inner-life'
+import type { HisAsk } from './asks'
 
 /**
  * The five feelings, in plain words, each with its own colour.
@@ -569,6 +570,8 @@ export type CreatureState = {
   chat?: ChatLine[]
   /** his one open question to the person, if he has one */
   ask?: AskLine | null
+  /** every real ask he put to Corbin, in his own words, oldest first */
+  hisAsks?: HisAsk[]
   /**
    * The last line he said out loud, so the next one is never the same words.
    * It is his own sentence, kept exactly as it was written.

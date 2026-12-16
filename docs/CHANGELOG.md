@@ -3,6 +3,43 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-16 (what he asks for, piece 27)
+
+Backup branch `backup/pre-requests-2026-12-16` at `fa4fea8e` (live `main`
+before this piece). Landed through the crit patch runner; see `docs/PROGRESS.md`
+and the final report for the landed commit and live rebuild.
+
+- New `shared/asks.ts`: real asks kept in `state.hisAsks`, in his exact words,
+  with `about` (`a new activity`, `a change to his code`, `how he talks to
+  Corbin`, `a thing in his world`). `plainAsk` is the chat's one-sentence/open
+  question rule; `askRows` merges saved asks, real chat ask lines, `state.ask`
+  and answers already in chat, closes once, never duplicates, sorts open then
+  closed newest first. `recordAsk`, `answerOpenAsk`, `reconcileAsks`,
+  `openAskRows`, `hasOpenAsk`. Pure code, no model/network.
+- `scripts/mind/act.ts`, `scripts/mind/manifest.ts`, `scripts/mind/decide.ts`:
+  ask action saves the real ask in history; ask offer names new activities, code
+  changes, better talk and world things; one-open-ask/cooldown read the real
+  history; `isOpenQuestion` uses `plainAsk` so the existing one retry for a
+  broken ask stays the same with no extra model call.
+- `scripts/signals.ts`, `shared/types.ts`: answer signal closes the open ask
+  once with Corbin's words and day; empty answer closes nothing; live card
+  carries `hisAsks`; state list typed.
+- `src/enclosure.ts`, `index.html`, `src/zoo.css`: the same tab shows open
+  first, then closed, both newest first; open rows show day asked and subject;
+  answered rows show `Corbin said:` and day; empty line `he has not asked for
+  anything yet`; 3 rows at a time with `Show more` +3 and reset on open. While
+  an ask is open, the existing chat input sends kind `answer`; chat tab markup
+  was not changed. No cards, forms, votes, scores or new panel; what he made,
+  top line, camera and his mind topics untouched.
+- `src/mind-view.ts`: pulse includes ask answer changes. `scripts/test-q.ts`
+  checks 247 only real asks + empty line; 248 one-sentence rule + one retry;
+  249 open before closed, newest first, day/subject tags; 250 answered ask shows
+  answer/day and stays closed; 251 empty answer closes nothing; 252 answered in
+  chat fixed from state without duplicate + Show more/no voting controls. Total
+  **252/252**; `tsc` 0; `build` 0. Shots: `docs/shots/asks-open-390.png`,
+  `asks-closed-390.png`, `asks-empty-live-390.png` (390 x 844; live list was
+  empty, open/closed shot states were local browser fixtures).
+
 ## 2026-12-16 (thought topics in his mind, piece 26)
 
 Backup branch `backup/pre-thought-topics-2026-12-16` at `1fa5f877` (live `main`

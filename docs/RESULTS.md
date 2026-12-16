@@ -1,5 +1,98 @@
 # What the loop really did, measured
 
+# What he asks for: real asks, open and answered, 2026-12-16 (piece 27)
+
+Backup branch `backup/pre-requests-2026-12-16` at `fa4fea8e` (live `main`
+before this piece; created before any edit). Work stayed local until gates were
+green; the published `main` commit and live rebuild are recorded in
+`docs/PROGRESS.md` and the final report.
+
+## 1. Real asks in state, in his own words
+
+- New pure module `shared/asks.ts` (`plainAsk`, `askAbout`, `askRows`,
+  `recordAsk`, `answerOpenAsk`, `reconcileAsks`, `openAskRows`, `hasOpenAsk`).
+  No model call, no network call (checked in 248).
+- `plainAsk` is the chat's existing one-plain-question rule: one sentence ending
+  with `?`, twenty words or less, starting with how/what/why/where/which/who/
+  when, no riddle or meaning talk, no `what does X mean`, no paragraph, and no
+  "ask the person one thing". `scripts/mind/decide.ts` `isOpenQuestion` now
+  calls it, so the one retry for a broken ask still works the same way and no
+  extra model call was added. `scripts/mind/act.ts` `ask` keeps refusing the
+  same bad lines and saves a real ask with `recordAsk`.
+- `state.hisAsks` stores each real ask `{id,text,at,about}` plus optional
+  `answer`/`answeredAt` (last 60). `state.ask` and the open chat line are still
+  written for the existing chat and answer signal. Old stray `state.ask` with
+  no chat line or history is not shown as a row (the live file had one such
+  stale question from 2026-12-13).
+- `askAbout` tags each ask from his own words: `a new activity`, `a change to
+  his code`, `how he talks to Corbin`, `a thing in his world`. The ask offer
+  in `scripts/mind/manifest.ts` now names those four kinds of ask and the open
+  question shape; no new action or model call.
+- `scripts/mind/manifest.ts` reads open asks and `askedAt` from `askRows`, so
+  the existing one-open-ask rule and cooldown use the real history.
+
+## 2. Answers close once, in Corbin's words
+
+- Corbin answers in the chat: `src/enclosure.ts` `askForm` sends kind `answer`
+  while `hasOpenAsk(state)` is true (otherwise it still sends kind `ask`). The
+  chat tab markup and look were not changed.
+- `scripts/signals.ts` closes the open ask with `answerOpenAsk`: the answer is
+  stored once in his saved ask, on `state.ask`, and on the matching chat line;
+  the person line is appended as before. An empty/whitespace answer returns
+  early, closes nothing, saves no answer, and adds no person line.
+- `askRows` merges saved asks, real chat ask lines, `state.ask`, and an answer
+  that already exists in the chat (a person line after the ask line). One ask
+  gives one row; a stale open ask answered in chat is fixed from state by
+  `reconcileAsks` and stays closed, never reopened by a later ask.
+- `writeLive` includes `hisAsks`, and `mind-view.ts` pulses on answer changes so
+  the page repaints when an answer arrives.
+
+## 3. The tab
+
+- `#requestList` in `index.html` is the same tab and panel. Hint: open asks
+  first, newest first, with the day he asked; answered ones under closed, with
+  Corbin's answer and the day. Empty list is one line: `he has not asked for
+  anything yet`.
+- `requestsDom` renders plain `open` then `closed` groups; each group newest
+  first. Open rows show tag `OPEN`, his exact ask, `asked YYYY-MM-DD · subject`.
+  Answered rows show tag `ANSWERED`, his exact ask, the asked line, `Corbin said:
+  <answer>`, and `answered YYYY-MM-DD`. No cards, forms, votes, hearts, scores,
+  meters or ratings.
+- `askLimit` starts at 3. Initial view shows the newest 3 rows across open then
+  closed; `Show more` adds 3 per tap and hides when all rows are shown. Opening
+  the tab resets to the newest 3 and scrollTop 0. Fixed sheet height stays 422
+  px at 390 x 844. What he made, top action line, chat markup, camera, and his
+  mind topics were not touched.
+
+## 4. Checks, live read back, shots
+
+- `npx tsc --noEmit` exit 0; `npm test` **252 of 252 checks passed** (247 only
+  real asks + empty line, 248 one-sentence rule + chat retry once + no
+  model/network in helper, 249 open before closed and newest first + day/subject
+  tags, 250 answered ask shows Corbin's answer and day and stays closed, 251
+  empty answer closes nothing, 252 answered-in-chat fixed from state without a
+  duplicate + Show more 3 at a time + no voting controls); `npm run build` exit 0.
+- Live state at read back (`2026-12-16T07:28:51.529Z`): no `hisAsks`, one stale
+  `state.ask` from 2026-12-13 with no chat line. Built page at 390 x 844 read
+  the live state and showed exactly `he has not asked for anything yet`, 0 row
+  elements, sheet open and 422 px, scrollTop 0, selected `what he asks for`.
+- Runtime fixture check in the built page at 390 x 844: 5 asks gave 3 rows and
+  `Show more`; one tap gave 5 rows and hid the button; switching to chat and
+  back gave 3 rows and showed `Show more` again; height stayed 422 px. With an
+  open ask, submitting the chat form posted `{kind:"answer"}` for the typed
+  words; no vote or form control exists in the ask panel.
+- Shots at 390 x 844: `docs/shots/asks-empty-live-390.png` (real live state,
+  empty), `docs/shots/asks-open-390.png` and `docs/shots/asks-closed-390.png`
+  (local browser route fixtures only, to show the open and answered layouts
+  while the live list was empty; no fixture row was written to state or live).
+
+## 5. Unverified
+
+- Physical phone touch and live production answer round trip: live had no real
+  ask at read back, so the next real ask and Corbin's answer in the deployed
+  page were not observed on production yet. The path is covered by checks 247
+  to 252 and the local built-page fixture check.
+
 # Thought topics in his mind: real thoughts under his own words, 2026-12-16 (piece 26)
 
 Backup branch `backup/pre-thought-topics-2026-12-16` at `1fa5f877` (live `main`

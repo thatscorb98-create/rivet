@@ -68,6 +68,9 @@ const pulse = (s: Live): string =>
     ((s as unknown as { hisRequests?: { id?: string; status?: string }[] }).hisRequests ?? [])
       .map((r) => `${r.id}:${r.status}`)
       .join(','),
+    ((s as unknown as { hisAsks?: { id?: string; answer?: string; answeredAt?: string }[] }).hisAsks ?? [])
+      .map((a) => `${a.id}:${a.answer ?? ''}:${a.answeredAt ?? ''}`)
+      .join(','),
   ].join('|')
 
 let lastPulse = ''

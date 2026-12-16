@@ -3,6 +3,53 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-16 (what he asks for, piece 27)
+
+Backup branch `backup/pre-requests-2026-12-16` at `fa4fea8e` (live `main`
+before this piece). Code, shots and docs are gated locally; landing commit and
+live rebuild are recorded in the final piece 27 report (the crit patch runner
+owns the push).
+
+- Real asks (`shared/asks.ts`, `shared/types.ts`): `plainAsk` is the chat's one
+  plain question rule (one sentence, ends `?`, <=20 words, question-word start,
+  no riddle/meaning/paragraph/`ask the person one thing`); `askAbout` tags four
+  plain subjects; `recordAsk` writes `state.hisAsks` + `state.ask`; `askRows`
+  merges saved asks, chat ask lines, `state.ask` and answers already in chat,
+  closes once from any non-empty answer, ignores empty answers, dedupes, and
+  orders open then closed newest first; `answerOpenAsk` + `reconcileAsks` fix
+  stale open asks from state without a second row. No model or network call.
+- Ask flow (`scripts/mind/act.ts`, `manifest.ts`, `decide.ts`, `signals.ts`):
+  ask action keeps his exact words and writes history; manifest offer mentions
+  new activity / code change / better talk / world thing; open-ask check and
+  cooldown read `askRows`; `isOpenQuestion` delegates to `plainAsk` so the
+  existing one retry is kept; signals answer closes one saved ask once, updates
+  chat and `state.ask`, empty answer leaves it open; live card/pulse include
+  `hisAsks` answer changes.
+- Tab (`index.html`, `src/enclosure.ts`, `src/zoo.css`): same panel; hint says
+  open first newest first, answered under closed with answer/day; empty line
+  `he has not asked for anything yet`; plain `open`/`closed` group headings;
+  rows show `OPEN`/`ANSWERED`, his ask, asked day + subject, and for answered
+  `Corbin said: <answer>` + answered day; 3 rows at a time, `Show more` +3,
+  reset to 3 on tab open; sheet height 422 at 390 x 844. Chat form sends kind
+  `answer` while an open ask waits, else kind `ask`; chat markup untouched, as
+  are what he made, top line, camera and his mind topics. No votes/forms/scores.
+- Live check at 390 x 844: live state had no `hisAsks` and one stale 2026-12-13
+  `state.ask` ignored (not real); tab showed the honest empty line, 0 rows,
+  height 422, scrollTop 0. Local built-page fixture with 5 asks: 3 rows + Show
+  more; tap -> 5 and hidden; tab away/back -> 3 and shown again; height 422.
+  With an open ask, chat submit posted kind `answer` for Corbin's words.
+- Checks: 247 only real asks + empty line; 248 one-sentence + chat retry;
+  249 open before closed/newest first/day and subject tags; 250 answered shows
+  answer/day and stays closed; 251 empty answer closes nothing; 252 answered in
+  chat fixed from state once + Show more/no voting. Total **252/252**; `npx tsc
+  --noEmit` 0; `npm run build` 0.
+- Shots at 390 x 844: `docs/shots/asks-open-390.png`,
+  `asks-closed-390.png`, `asks-empty-live-390.png`. Open/closed shots used local
+  browser route fixtures because the live list was empty; no fixture row was
+  written to state or live.
+- Unverified: physical Android touch, and the next real ask answered in the live
+  production page (no live ask existed at read back).
+
 ## 2026-12-16 (thought topics in his mind, piece 26)
 
 Backup branch `backup/pre-thought-topics-2026-12-16` at `1fa5f877`. Code, shots

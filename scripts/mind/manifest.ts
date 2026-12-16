@@ -9,6 +9,7 @@ import { CATALOGUE, type ChangeKind } from '../../shared/changes'
 import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
 import { TIDY_ACTION_SET, TIDY_JOBS, tidyOfferFor } from '../../shared/tidy'
 import { lastRequestAt, waitingRequest } from '../../shared/requests'
+import { askRows } from '../../shared/asks'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 import { isWorkPlace, loopReason, MAKING, needsMaking, placeHeavy, realActs, refuseReason } from './rhythm'
 import { REAL_WORK } from './day'
@@ -289,10 +290,9 @@ export function factsOf({ state }: WorldView): Facts {
   const place = yardPlaceOf(state.place)
   const recent = (state.decisions ?? []).slice(-4).map((d) => `${d.action}:${d.params?.at ?? d.params?.subject ?? ''}`)
   const board = (state.board ?? []).slice(-1)[0]
-  // his own question lives in `state.ask`; `requests` holds only jobs the
-  // person gave him, and a job is not a question of his
-  const one = (state as unknown as { ask?: { at: string; text: string; answer?: string } | null }).ask ?? null
-  const asks = one ? [one] : []
+  // his own asks live in `hisAsks` (and the older `state.ask` / chat line);
+  // `requests` holds only jobs the person gave him, and a job is not an ask
+  const asks = askRows(state)
   return {
     place: place.key,
     paintedSubjects: paintings
@@ -301,9 +301,9 @@ export function factsOf({ state }: WorldView): Facts {
       .filter(Boolean),
     recent,
     boardAt: board?.at ?? null,
-    openAsks: asks.filter((a) => !a.answer).map((a) => a.text.toLowerCase()),
+    openAsks: asks.filter((a) => a.status === 'open').map((a) => a.text.toLowerCase()),
     refusedAsks: [],
-    askedAt: asks[0]?.at ?? null,
+    askedAt: asks.map((a) => a.at).filter(Boolean).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null,
     lastPaintAt: [...paintings].reverse()[0]?.at ?? null,
     painting: lastPaint
       ? {
@@ -706,7 +706,7 @@ export function offersOf(view: WorldView): Offers {
       // The strip and the desk note show this, never the instruction to ask.
       // What he is really doing is writing one question down for the person.
       label: 'writing one question for the person',
-      line: 'ask the person one thing you really want, in ONE short question, 20 words or fewer, ending with a question mark. A real want: a thing to have or a thing to know, like more red crayon or what is past the street. Never a riddle and nothing about meaning. "words": what you want, 12 words or fewer. "kind": thing or change. "question": the question itself, in your own words',
+      line: 'ask Corbin for one thing you really want that is not in your world yet, in ONE short question, 20 words or fewer, ending with a question mark, starting with how, what, why or where. It can be a new activity, a change to your code, a better way to talk with him, or a thing in your world. Never a riddle and nothing about meaning. "words": what you want, 12 words or fewer. "kind": thing or change. "question": the question itself, in your own words',
       secs: 20,
       needsParam: true,
     })

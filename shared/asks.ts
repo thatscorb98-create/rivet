@@ -1,0 +1,419 @@
+/**
+ * The things Rivet asks Corbin for that are not in his world yet.
+ *
+ * These are the real asks he put to Corbin in the chat, in his own words:
+ * a new activity, a change to his code, a better way to talk with Corbin, or
+ * a thing in his world. Corbin answers them in the chat, in his own words.
+ *
+ * Rules:
+ * - only a real ask is kept: one plain question, one short sentence, in his
+ *   own words, the same rule the chat already uses;
+ * - two states only: open and answered;
+ * - an answer is kept exactly as Corbin wrote it and closes the ask once;
+ * - an empty answer never closes an ask;
+ * - a stale open copy is repaired from the answer that already exists in
+ *   state, and one ask is never listed twice.
+ *
+ * Pure code: no model call and no network call.
+ */
+
+export type AskAbout = 'activity' | 'code' | 'talk' | 'world'
+export type AskStatus = 'open' | 'answered'
+
+export type HisAsk = {
+  id: string
+  /** his ask exactly as he wrote it */
+  text: string
+  /** when he asked */
+  at: string
+  /** what the ask is about, read from his own words */
+  about: AskAbout
+  /** Corbin's answer, in Corbin's words */
+  answer?: string
+  answeredAt?: string
+}
+
+export type AskRow = {
+  id: string
+  text: string
+  at: string
+  about: AskAbout
+  aboutLabel: string
+  status: AskStatus
+  answer: string
+  answeredAt: string
+  /** the day he asked, YYYY-MM-DD */
+  day: string
+  /** the day Corbin answered, YYYY-MM-DD, empty while open */
+  answeredDay: string
+}
+
+export const ASK_ABOUT_LABEL: Record<AskAbout, string> = {
+  activity: 'a new activity',
+  code: 'a change to his code',
+  talk: 'how he talks to Corbin',
+  world: 'a thing in his world',
+}
+
+const ASK_WORDS = 20
+
+const clean = (value: unknown): string => String(value ?? '').replace(/\s+/g, ' ').trim()
+
+const norm = (value: string): string => clean(value).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+
+const dayOf = (iso: string): string => {
+  const at = clean(iso)
+  return /^\d{4}-\d{2}-\d{2}/.test(at) ? at.slice(0, 10) : ''
+}
+
+const ASK_ABSTRACT =
+  /\b(meaning|means|mean|beyond|purpose|point of|philosophy|really|shape fades|feel about|think about|opinion|matter)\b/i
+
+/**
+ * One plain ask, in his own words: the same rule the chat already uses.
+ *
+ * One sentence, a question mark at the end, twenty words at most, starting
+ * with how, what, why, where, which, who or when. No paragraph, no second
+ * sentence, no riddle, no "what does X mean", and never the instruction to
+ * ask the person one thing.
+ */
+export function plainAsk(text: string): boolean {
+  const line = clean(text)
+  if (!line) return false
+  if (!line.endsWith('?')) return false
+  if ((line.match(/\?/g) ?? []).length !== 1) return false
+  if (/[.!?]\s+\S/.test(line.slice(0, -1))) return false
+  if (line.split(' ').filter(Boolean).length > ASK_WORDS) return false
+  if (!/^(how|what|why|where|which|who|when)\b/i.test(line)) return false
+  if (ASK_ABSTRACT.test(line)) return false
+  if (/\bwhat (does|do|did) .+ (mean|say to you|mean to you)\b/i.test(line)) return false
+  if (/\bask (the person|him|her|them|corbin) (one|a) (thing|question)\b/i.test(line)) return false
+  if (!/[a-z]{2}/i.test(line)) return false
+  return true
+}
+
+/** What his ask is about, read from the words he used. No model call. */
+export function askAbout(text: string): AskAbout {
+  const line = clean(text)
+  if (
+    /\b(code|coding|program|programme|software|feature|features|website|site|app|server|script|bug|function|loop)\b/i.test(
+      line,
+    )
+  )
+    return 'code'
+  if (
+    /\b(talk|talks|talking|speak|speaks|speaking|chat|chats|chatting|word|words|language|sentence|sentences|reply|replies|answer|answers|message|messages|voice|listen|understand|explain|tell|say|says)\b/i.test(
+      line,
+    )
+  )
+    return 'talk'
+  if (
+    /\b(activity|activities|game|games|play|climb|swim|swing|slide|dance|sing|singing|explore|exploring|fish|fishing|ride|jump|run|sail|kite|ball|hike|puzzle|something to do|thing to do)\b/i.test(
+      line,
+    )
+  )
+    return 'activity'
+  return 'world'
+}
+
+type ChatLine = {
+  at?: string
+  from?: string
+  text?: string
+  open?: boolean
+  answer?: string
+  answeredAt?: string
+}
+
+type Host = {
+  hisAsks?: HisAsk[]
+  ask?: { at?: string; text?: string; answer?: string; answeredAt?: string } | null
+  chat?: ChatLine[]
+}
+
+type Work = {
+  id: string
+  text: string
+  at: string
+  about: AskAbout
+  answer: string
+  answeredAt: string
+  chatAsk: boolean
+}
+
+const isAbout = (value: unknown): value is AskAbout =>
+  value === 'activity' || value === 'code' || value === 'talk' || value === 'world'
+
+const timeOf = (iso: string): number => Date.parse(iso)
+
+/**
+ * Every real ask as rows, open group first then closed group.
+ *
+ * Both groups are newest first. An answer that exists in state (in his saved
+ * asks, in his current ask, in the chat ask line, or in the person's reply
+ * after the ask in the chat) closes the ask once; an empty answer does not.
+ * One ask always gives one row, never two.
+ */
+export function askRows(state: object): AskRow[] {
+  const host = (state ?? {}) as Host
+  const chat = Array.isArray(host.chat) ? host.chat : []
+  const rows: Work[] = []
+  let serial = 0
+
+  const sameAsk = (a: Work, text: string, at: string): boolean => {
+    if (norm(a.text) !== norm(text)) return false
+    if (a.at === at) return true
+    const aMs = timeOf(a.at)
+    const bMs = timeOf(at)
+    return Number.isFinite(aMs) && Number.isFinite(bMs) && Math.abs(aMs - bMs) <= 120_000
+  }
+
+  const upsert = (
+    raw: { id?: string; text?: string; at?: string; about?: unknown; answer?: string; answeredAt?: string },
+    opts: { chatAsk?: boolean } = {},
+  ): Work | null => {
+    const text = clean(raw.text)
+    if (!plainAsk(text)) return null
+    const at = clean(raw.at)
+    let found = rows.find((r) => sameAsk(r, text, at))
+    if (!found) {
+      const id = clean(raw.id) || `ask-${at || ++serial}`
+      found = {
+        id,
+        text,
+        at,
+        about: isAbout(raw.about) ? raw.about : askAbout(text),
+        answer: '',
+        answeredAt: '',
+        chatAsk: Boolean(opts.chatAsk),
+      }
+      rows.push(found)
+    } else {
+      if (opts.chatAsk) found.chatAsk = true
+      if (!isAbout(found.about)) found.about = askAbout(text)
+    }
+    const answer = clean(raw.answer)
+    if (answer && !found.answer) {
+      found.answer = answer
+      found.answeredAt = clean(raw.answeredAt)
+    }
+    return found
+  }
+
+  // 1. The asks saved in state, in his own words.
+  for (const a of Array.isArray(host.hisAsks) ? host.hisAsks : []) {
+    if (!a) continue
+    upsert(a)
+  }
+
+  // 2. Real ask lines that exist in the chat (including older ones before his
+  //    asks were saved in a list), with Corbin's answer when it is there.
+  for (const c of chat) {
+    if (!c || c.from !== 'him') continue
+    const askLine = typeof c.open === 'boolean' || typeof c.answer === 'string' || typeof c.answeredAt === 'string'
+    if (!askLine) continue
+    const text = clean(c.text)
+    if (!plainAsk(text)) continue
+    upsert(
+      { id: `chat-${clean(c.at)}`, text, at: c.at, answer: c.answer, answeredAt: c.answeredAt },
+      { chatAsk: true },
+    )
+  }
+
+  // 3. His current ask (state.ask). It is used only when it is the same real
+  //    ask already in his history or chat, or when it already has an answer.
+  const one = host.ask ?? null
+  if (one && typeof one.text === 'string') {
+    const text = clean(one.text)
+    const at = clean(one.at)
+    if (plainAsk(text)) {
+      const existing = rows.find((r) => sameAsk(r, text, at))
+      const answer = clean(one.answer)
+      if (existing) {
+        if (answer && !existing.answer) {
+          existing.answer = answer
+          existing.answeredAt = clean(one.answeredAt)
+        }
+      } else if (answer) {
+        upsert({ id: `ask-${at}`, text, at, answer, answeredAt: one.answeredAt })
+      }
+    }
+  }
+
+  // 4. If an ask is still open but Corbin already answered it in the chat
+  //    (a person line after the ask line), close that same row from state.
+  for (const r of rows) {
+    if (r.answer || !r.chatAsk) continue
+    const askedMs = timeOf(r.at)
+    if (!Number.isFinite(askedMs)) continue
+    let nextAskMs = Infinity
+    for (const c of chat) {
+      if (!c || c.from !== 'him') continue
+      const askLine = typeof c.open === 'boolean' || typeof c.answer === 'string' || typeof c.answeredAt === 'string'
+      if (!askLine || !plainAsk(clean(c.text))) continue
+      const ms = timeOf(clean(c.at))
+      if (Number.isFinite(ms) && ms > askedMs) nextAskMs = Math.min(nextAskMs, ms)
+    }
+    const reply = chat
+      .filter((c) => {
+        if (!c || c.from !== 'person' || !clean(c.text)) return false
+        const ms = timeOf(clean(c.at))
+        return Number.isFinite(ms) && ms > askedMs && ms < nextAskMs
+      })
+      .sort((a, b) => timeOf(clean(a.at)) - timeOf(clean(b.at)))[0]
+    if (reply) {
+      r.answer = clean(reply.text)
+      r.answeredAt = clean(reply.at)
+    }
+  }
+
+  const byNewest = (a: AskRow, b: AskRow): number => {
+    const at = timeOf(a.at)
+    const bt = timeOf(b.at)
+    const byTime = (Number.isFinite(bt) ? bt : 0) - (Number.isFinite(at) ? at : 0)
+    if (byTime !== 0) return byTime
+    return b.id.localeCompare(a.id)
+  }
+
+  const out: AskRow[] = rows.map((r) => {
+    const answered = Boolean(r.answer)
+    return {
+      id: r.id,
+      text: r.text,
+      at: r.at,
+      about: r.about,
+      aboutLabel: ASK_ABOUT_LABEL[r.about],
+      status: answered ? 'answered' : 'open',
+      answer: answered ? r.answer : '',
+      answeredAt: answered ? r.answeredAt || r.at : '',
+      day: dayOf(r.at),
+      answeredDay: answered ? dayOf(r.answeredAt || r.at) : '',
+    }
+  })
+  const open = out.filter((r) => r.status === 'open').sort(byNewest)
+  const answered = out.filter((r) => r.status === 'answered').sort(byNewest)
+  return [...open, ...answered]
+}
+
+/** True while he has a real ask waiting on Corbin. */
+export const hasOpenAsk = (state: object): boolean => askRows(state).some((r) => r.status === 'open')
+
+/** The open asks, newest first. */
+export const openAskRows = (state: object): AskRow[] => askRows(state).filter((r) => r.status === 'open')
+
+/**
+ * Save one real ask he just put to Corbin, exactly as he wrote it.
+ *
+ * Returns null when the words are not one plain ask; nothing is invented and
+ * no placeholder row is ever written.
+ */
+export function recordAsk(state: object, text: string, now: Date): HisAsk | null {
+  const line = clean(text)
+  if (!plainAsk(line)) return null
+  const host = state as Host
+  const list = Array.isArray(host.hisAsks) ? host.hisAsks.slice() : []
+  const at = now.toISOString()
+  let id = `a-${now.getTime()}`
+  let n = 1
+  while (list.some((a) => a && a.id === id)) id = `a-${now.getTime()}-${++n}`
+  const ask: HisAsk = { id, text: line, at, about: askAbout(line) }
+  host.hisAsks = [...list.filter((a) => a && plainAsk(clean(a.text))), ask].slice(-60)
+  host.ask = { at, text: line }
+  return ask
+}
+
+/**
+ * Close the open ask with Corbin's answer, in his own words.
+ *
+ * The answer is required: an empty answer does not close an ask. The answer is
+ * stored on the ask once, in state, and on the matching chat line; it is never
+ * reopened by a later ask.
+ */
+export function answerOpenAsk(state: object, answer: string, answeredAt: string): HisAsk | null {
+  const said = clean(answer)
+  if (!said) return null
+  const open = openAskRows(state)[0]
+  if (!open) return null
+  const host = state as Host
+  const when = clean(answeredAt) || open.at
+  const list = Array.isArray(host.hisAsks) ? host.hisAsks.slice() : []
+  let rec = list.find((a) => a && a.id === open.id)
+  if (!rec) rec = list.find((a) => a && plainAsk(clean(a.text)) && norm(a.text) === norm(open.text) && !clean(a.answer))
+  if (!rec) {
+    rec = {
+      id: open.id.startsWith('a-') ? open.id : `a-${open.at}`,
+      text: open.text,
+      at: open.at,
+      about: open.about,
+    }
+    list.push(rec)
+  }
+  rec.answer = said.slice(0, 500)
+  rec.answeredAt = when
+  host.hisAsks = list.slice(-60)
+  if (host.ask && norm(host.ask.text ?? '') === norm(open.text) && !clean(host.ask.answer)) {
+    host.ask.answer = rec.answer
+    host.ask.answeredAt = when
+  }
+  if (Array.isArray(host.chat)) {
+    host.chat = host.chat.map((c) =>
+      c &&
+      c.from === 'him' &&
+      c.open === true &&
+      !clean(c.answer) &&
+      norm(c.text ?? '') === norm(open.text)
+        ? { ...c, open: false, answer: rec!.answer, answeredAt: when }
+        : c,
+    )
+  }
+  return rec
+}
+
+/**
+ * Repair the saved list from answers that already exist in state.
+ *
+ * If Corbin already answered an ask in the chat and the saved ask still reads
+ * open, the same record is closed once with his words. No second row is made.
+ */
+export function reconcileAsks(state: object): void {
+  const host = state as Host
+  const answered = askRows(state).filter((r) => r.status === 'answered')
+  if (!answered.length) return
+  const list = Array.isArray(host.hisAsks) ? host.hisAsks.slice() : []
+  for (const row of answered) {
+    let rec = list.find((a) => a && a.id === row.id)
+    if (!rec) {
+      rec = list.find(
+        (a) => a && plainAsk(clean(a.text)) && norm(a.text) === norm(row.text) && (a.at === row.at || sameMinute(a.at, row.at)),
+      )
+    }
+    if (!rec) {
+      rec = {
+        id: row.id.startsWith('a-') ? row.id : `a-${row.at}`,
+        text: row.text,
+        at: row.at,
+        about: row.about,
+        answer: row.answer,
+        answeredAt: row.answeredAt,
+      }
+      list.push(rec)
+    } else if (!clean(rec.answer)) {
+      rec.answer = row.answer
+      rec.answeredAt = row.answeredAt
+    }
+  }
+  host.hisAsks = list.slice(-60)
+  if (host.ask && plainAsk(clean(host.ask.text)) && !clean(host.ask.answer)) {
+    const row = answered.find((r) => norm(r.text) === norm(host.ask?.text ?? ''))
+    if (row) {
+      host.ask.answer = row.answer
+      host.ask.answeredAt = row.answeredAt
+    }
+  }
+}
+
+function sameMinute(a: unknown, b: unknown): boolean {
+  const am = Date.parse(clean(a))
+  const bm = Date.parse(clean(b))
+  return Number.isFinite(am) && Number.isFinite(bm) && Math.abs(am - bm) <= 120_000
+}
