@@ -5,26 +5,6 @@
     "log": [
       {
         "at": "",
-        "did": "examine: The picture is in the art studio, and you are not standing there.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "wonder: You wondered about the wood crates: two slatted crates squared up together at the workbench corner. You will try something about it at the workbench corner.",
-        "liked": null
-      },
-      {
-        "at": "2026-12-16T23:10:42.109Z",
-        "did": "thinking by the water at reeds; walking to the house at house; sitting on the porch at house; walk to porch at porch; wonder about something at porch · next: return to the easel and start the water ba",
-        "liked": false
-      },
-      {
-        "at": "",
-        "did": "dropped a place nothing reads: porch",
-        "liked": null
-      },
-      {
-        "at": "",
         "did": "walk: You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools.",
         "liked": null
       },
@@ -202,14 +182,29 @@
         "at": "2026-12-16T23:16:39.331Z",
         "did": "sat on the porch of the house and rested · next: walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly three flat colours",
         "liked": true
+      },
+      {
+        "at": "",
+        "did": "porch: You sat on the porch of the house and rested.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "mend: You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "shift: You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
+        "liked": null
+      },
+      {
+        "at": "2026-12-16T23:17:20.534Z",
+        "did": "sat on the porch of the house and rested · next: walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly three flat colours",
+        "liked": true
       }
     ],
     "likes": [
-      {
-        "at": "2026-12-16T22:49:11.428Z",
-        "act": "hung a swing and a bird feeder on the big tree, then sat and stood thinking by the water · next",
-        "words": "paint the water band edge to edge in exactly three flat colours"
-      },
       {
         "at": "2026-12-16T22:49:53.889Z",
         "act": "sat at the house and looked out over the yard while it is late afternoon · next",
@@ -282,6 +277,11 @@
       },
       {
         "at": "2026-12-16T23:16:39.331Z",
+        "act": "sat on the porch of the house and rested · next",
+        "words": "walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly"
+      },
+      {
+        "at": "2026-12-16T23:17:20.534Z",
         "act": "sat on the porch of the house and rested · next",
         "words": "walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly"
       }
@@ -1225,25 +1225,9 @@
             "words": "workbench corner"
           }
         ]
-      },
-      {
-        "key": "porch of the house",
-        "thing": "the porch of the house",
-        "words": "the porch of the house",
-        "likes": [
-          {
-            "at": "2026-12-16T23:15:58.182Z",
-            "words": "the porch of the house"
-          },
-          {
-            "at": "2026-12-16T23:16:39.331Z",
-            "words": "the porch of the house"
-          }
-        ]
       }
     ],
     "interestMarks": [
-      "2026-12-16T08:56:43.367Z||walked to the tree by the pond, stood and thought, looked at the sky, walked to the reeds, sat by the water and|try to paint the water band with three flat colours",
       "2026-12-16T08:57:30.242Z||looked at the sky, walked to the journaling place, wrote in the journal, squared the notebook · next|paint the water band edge to edge in three flat colours with no outlines and proper spacing",
       "2026-12-16T09:11:59.327Z||raked the garden bed smooth around the rows · next|return to the easel and paint the water band with three flat colours, no outlines, proper spacing",
       "2026-12-16T09:13:24.129Z||i gathered a dry bundle of kindling for the fire pit and laid it by the ring. 85 bundles wait there now. · next|lay the fire in the pit",
@@ -1442,7 +1426,8 @@
       "2026-12-16T23:14:25.706Z||sat on the porch of the house and rested · next|walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly",
       "2026-12-16T23:15:08.611Z||sat on the porch of the house and rested · next|walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly",
       "2026-12-16T23:15:58.182Z||sat on the porch of the house and rested · next|walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly",
-      "2026-12-16T23:16:39.331Z||sat on the porch of the house and rested · next|walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly"
+      "2026-12-16T23:16:39.331Z||sat on the porch of the house and rested · next|walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly",
+      "2026-12-16T23:17:20.534Z||sat on the porch of the house and rested · next|walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly"
     ],
     "innerLife": {
       "insights": [
@@ -2799,11 +2784,11 @@
     ]
   },
   "runs": {
-    "cycles": 28613,
+    "cycles": 28616,
     "failures": 20,
-    "tokensIn": 16874372,
-    "tokensOut": 4384781,
-    "lastCycleAt": "2026-12-16T23:16:39.331Z",
+    "tokensIn": 16876305,
+    "tokensOut": 4386677,
+    "lastCycleAt": "2026-12-16T23:17:20.534Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "mixed"
