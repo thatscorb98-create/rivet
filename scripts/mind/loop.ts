@@ -13,6 +13,8 @@ import type { Soul } from '../../shared/soul'
 import { addLike, defaultSoul, logLine } from '../../shared/soul'
 import { mentionInterests, verifyLikedRecord } from '../../shared/interests'
 import { mirrorInterests, syncStateInterests } from './interest-sync'
+import { mirrorInnerLife, completeDreamsForAct } from './inner-sync'
+import { applyInsightThought, innerRecordOf, pullWithDream, steerWithAspiration } from './inner-pull'
 import { pullRecordOf, pullWithInterest } from './pull'
 import { redact } from '../../shared/redact'
 import { offersOf, placeJobNames, shortTitle, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
@@ -444,6 +446,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
 
   tickClock(state, now)
   syncStateInterests(state, soul, now)
+  mirrorInnerLife(state, soul)
   const previousNote = state.plan?.note ?? (state.plan ? `"${state.plan.goal}" ended ${state.plan.outcome}.` : '')
 
   let intention: Intention | null = state.intention ?? null
@@ -1421,6 +1424,30 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         args.log(`interest pull: ${pulled.interest} -> ${pulled.pull}`)
       }
     }
+    if (chosenNow && !chosenNow.pulledInterest) {
+      const dream = pullWithDream({ state, soul, chosen: chosenNow, can })
+      if (dream) {
+        chosenNow = dream.chosen
+        event(state, 'decide', `dream pull: ${dream.dream} -> ${dream.pull}`)
+        args.log(`dream pull: ${dream.dream} -> ${dream.pull}`)
+      }
+    }
+    if (chosenNow && !chosenNow.pulledInterest && !chosenNow.pulledDream) {
+      const steer = steerWithAspiration({ state, soul, chosen: chosenNow, can })
+      if (steer) {
+        chosenNow = steer.chosen
+        event(state, 'decide', `aspiration steer: ${steer.aspiration} -> ${steer.pull}`)
+        args.log(`aspiration steer: ${steer.aspiration} -> ${steer.pull}`)
+      }
+    }
+    if (chosenNow) {
+      const inside = applyInsightThought({ state, soul, chosen: chosenNow })
+      if (inside) {
+        chosenNow = inside.chosen
+        event(state, 'decide', `insight thought: ${inside.insight}`)
+        args.log(`insight thought: ${inside.insight.slice(0, 80)}`)
+      }
+    }
     const chosen = chosenNow
     // the act is always one the yard offers, here or in the wider list: a visit
     // that narrows the offers must not leave the chosen act without its seconds
@@ -1535,6 +1562,18 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       .join(' ')
     mentionInterests(soul, ownWords, new Date(result.timestamp))
     mirrorInterests(state, soul)
+    const doneDreams = completeDreamsForAct(
+      state,
+      soul,
+      {
+        action: chosen.action,
+        place: String(result.changes?.place ?? state.place ?? ''),
+        subject: String(result.changes?.subject ?? chosen.params?.subject ?? ''),
+        message: result.message,
+      },
+      result.timestamp,
+    )
+    if (doneDreams.length) args.log(`dream done: ${doneDreams.filter((e) => e.type === 'dream-done').map((e) => (e.type === 'dream-done' ? e.dream.words : '')).join(' | ')}`)
     // a real like he named in this decision is kept only when the world's own
     // answer holds that place, thing, sight or subject
     const hereSpot = SPOTS.find((p) => p.key === state.place)
@@ -1561,6 +1600,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     const pullNow = pullRecordOf(chosen)
     if (pullNow) result.changes = { ...(result.changes ?? {}), interest: pullNow.interest, pull: pullNow.pull }
+    const innerNow = innerRecordOf(chosen)
+    if (innerNow) result.changes = { ...(result.changes ?? {}), ...innerNow }
     // a lap is one walk with every place in it, so the page plays each leg
     const walked = chosen.action === 'lap' || (chosen.action === 'obey' && Boolean(result.changes.lap))
     const fresh = walked
@@ -1710,6 +1751,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       pondered?: string
       interest?: string
       pull?: string
+      insight?: string
+      dream?: string
+      aspiration?: string
       refused?: boolean
       why?: string
     }
@@ -1727,6 +1771,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       'pondered',
       'interest',
       'pull',
+      'insight',
+      'dream',
+      'aspiration',
     ] as const) {
       if (typeof result.changes?.[key] === 'string') (extra as Record<string, unknown>)[key] = result.changes[key]
     }

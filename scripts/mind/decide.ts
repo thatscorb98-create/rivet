@@ -40,6 +40,14 @@ export type Chosen = {
   /** the interest that pulled this act, when one did */
   pulledInterest?: string
   pull?: string
+  /** an insight that changed the thought he carried through this act */
+  insightThought?: string
+  /** the dream that pulled this act, and how */
+  pulledDream?: string
+  dreamPull?: 'walk' | 'paint'
+  /** the aspiration that steered this act, and how */
+  steeredAspiration?: string
+  aspirationPull?: 'walk' | 'paint'
 }
 
 export type Validated = { decision: Chosen; why: null } | { decision: null; why: string }

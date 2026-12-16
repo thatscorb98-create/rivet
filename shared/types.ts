@@ -1,5 +1,6 @@
 import type { TidyRecord } from './tidy'
 import type { Interest } from './interests'
+import type { Aspiration, Dream, ExistAnswer, Insight } from './inner-life'
 
 /**
  * The five feelings, in plain words, each with its own colour.
@@ -547,6 +548,14 @@ export type CreatureState = {
   last?: ActionResult | null
   /** his current interests, in his own words, newest first; empty until real likes form them */
   interests?: Interest[]
+  /** his live insights, newest first; empty until three real events support one */
+  insights?: Insight[]
+  /** his dreams, newest first, including done ones with the date they were done */
+  dreams?: Dream[]
+  /** his aspirations, newest first; old changed ones stay in the list with why */
+  aspirations?: Aspiration[]
+  /** every dated answer he wrote to what his existence means, newest first */
+  answers?: ExistAnswer[]
   /** things he has looked at and found, newest last */
   discoveries?: { at: string; text: string; place: string }[]
   /** what he has tried and how it felt, from what he really did */

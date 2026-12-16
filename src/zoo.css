@@ -530,6 +530,44 @@ body.showing .stage, body.showing .panel { visibility: hidden; }
   font-size: 13px;
 }
 
+/* his inner life: short plain lists inside his mind tab, his own words only */
+.innerBlock {
+  margin: 10px 0 0;
+  display: grid;
+  gap: 10px;
+}
+.innerSection .label {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #7d8b93;
+}
+.innerBlock .chat {
+  margin-top: 6px;
+  gap: 6px;
+  max-height: none;
+}
+.innerBlock .chat:empty {
+  display: none;
+}
+.innerBlock .chat li {
+  padding: 7px 10px;
+  background: #10171a;
+}
+.innerBlock .chat li .what {
+  font-size: 13px;
+  line-height: 1.35;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.innerBlock .chat li em.innerWhen {
+  flex-basis: 100%;
+  font-style: normal;
+  font-size: 10.5px;
+  color: #7d8b93;
+}
+
 /* his mind: one list, thoughts and actions in the same order as the day */
 .sheet .chat li.mind {
   flex-direction: row;

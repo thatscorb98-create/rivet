@@ -13,6 +13,7 @@
  */
 
 import type { Interest, InterestSeed, LikeKind } from './interests'
+import { emptyInnerLife, mergeInnerLife, type InnerLife } from './inner-life'
 
 export type Verdict = 'good' | 'mixed' | 'failed'
 
@@ -68,6 +69,8 @@ export type Memory = {
   interestSeeds?: InterestSeed[]
   /** LIKE shelf entries already counted once, so no like is counted twice */
   interestMarks?: string[]
+  /** his own inner life: insights, dreams, aspirations and dated answers */
+  innerLife?: InnerLife
 }
 
 export type Runs = {
@@ -115,7 +118,7 @@ export const START_RULES: ArtRule[] = [
 
 export const defaultSoul = (): Soul => ({
   version: 1,
-  memory: { ongoing: '', log: [], likes: [], interests: [], interestSeeds: [], interestMarks: [] },
+  memory: { ongoing: '', log: [], likes: [], interests: [], interestSeeds: [], interestMarks: [], innerLife: emptyInnerLife() },
   art: { rules: START_RULES.map((r) => ({ ...r })), notes: [], noticed: [], painted: [] },
   runs: {
     cycles: 0,
@@ -164,6 +167,7 @@ export function mergeSoul(raw: unknown): Soul {
       interests?: unknown
       interestSeeds?: unknown
       interestMarks?: unknown
+      innerLife?: unknown
     }
     art?: Partial<Soul['art']>
     runs?: Partial<Runs>
@@ -219,6 +223,7 @@ export function mergeSoul(raw: unknown): Soul {
       interests,
       interestSeeds: seeds,
       interestMarks: marks,
+      innerLife: mergeInnerLife(r.memory?.innerLife),
     },
     art: {
       rules: (r.art?.rules ?? base.art.rules).length ? r.art!.rules! : base.art.rules,

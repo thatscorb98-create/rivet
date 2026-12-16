@@ -41,6 +41,8 @@ import { readYardFile, saveYardFile } from './mind/yard-file'
 import { runTiming } from './mind/timing'
 import { noteGap } from './mind/gap'
 import { syncStateInterests } from './mind/interest-sync'
+import { mirrorInnerLife } from './mind/inner-sync'
+import { refreshInnerLife } from './mind/inner-life'
 
 const arg = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(`--${name}`)
@@ -237,6 +239,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   state.worker = { run: runId, at: now.toISOString() }
   const interestEvents = syncStateInterests(state, soul, now)
   if (interestEvents.length) console.log(`interests: ${interestEvents.map((e) => `${e.type} ${'thing' in e ? e.thing : e.interest.thing}`).join(' | ')}`)
+  mirrorInnerLife(state, soul)
 
   // what Corbin did on the page since the last block: read a line, said yes or
   // no, or asked for something himself. It reaches him in the first observation.
@@ -590,6 +593,13 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       console.log(`journal (${entry.source}): ${entry.text.slice(0, 140)}${entry.note ? ` [${entry.note}]` : ''}`)
     } else console.log('journal: no prose and no words of his, so nothing is written.')
   }
+
+  // ---- his inner life: insights, dreams, aspiration, dated answer --------
+  clearStopForLine()
+  const refreshed = await refreshInnerLife(next, soul, now)
+  if (refreshed.notes.length) console.log(`inner life: ${refreshed.notes.join(' | ')}`)
+  if (lineStopped()) return await closeForPerson('inner life')
+  mirrorInnerLife(next, soul)
 
   // a dire need: one email a day at most, and only when he marks it dire
   const dire = (next.requests ?? []).filter(

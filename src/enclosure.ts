@@ -16,6 +16,7 @@ import type { YardChange } from '../shared/changes'
 import { stripLineOf, topLineOf } from '../shared/words'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
 import { cleanInterestWords } from '../shared/interests'
+import type { Aspiration, Dream, ExistAnswer, Insight } from '../shared/inner-life'
 
 /** The parts of his file that the page reads and older files may not have. */
 type Soul = {
@@ -82,6 +83,11 @@ type Live = CreatureState & {
   yard?: { changes?: YardChange[] }
   /** the requests he made of his world, in his own words */
   hisRequests?: { id: string; text: string; at: string; status: string; answer?: string }[]
+  /** his inner life, mirrored from his soul: real words only */
+  insights?: Insight[]
+  dreams?: Dream[]
+  aspirations?: Aspiration[]
+  answers?: ExistAnswer[]
 }
 
 /**
@@ -653,6 +659,44 @@ export async function startEnclosure(): Promise<void> {
     list.innerHTML = rows.map((r) => `<li class="mind interest"><span class="what">${esc(r.thing)}</span></li>`).join('')
   }
 
+  /** His inner life: short plain lists, newest first, his own words and the date. */
+  function innerDom(s: Live) {
+    const when = (iso?: string): string => {
+      const at = String(iso ?? '')
+      return at.length >= 16 ? `${at.slice(0, 10)} ${at.slice(11, 16)}` : at.slice(0, 10)
+    }
+    const newest = <T extends { at?: string }>(items: T[]): T[] =>
+      [...items].sort((a, b) => Date.parse(b.at ?? '') - Date.parse(a.at ?? ''))
+    const insights = newest((s.insights ?? []).filter((i) => i && i.alive !== false && cleanInterestWords(i.words, 240) && (i.events?.length ?? 0) >= 3))
+    const dreams = newest((s.dreams ?? []).filter((d) => d && cleanInterestWords(d.words, 200)))
+    const aspirations = newest((s.aspirations ?? []).filter((a) => a && a.alive !== false && cleanInterestWords(a.words, 200)))
+    const answers = newest((s.answers ?? []).filter((a) => a && cleanInterestWords(a.words, 500)))
+    const sig = JSON.stringify([
+      insights.map((i) => [i.words, i.at]),
+      dreams.map((d) => [d.words, d.at, d.doneAt ?? '']),
+      aspirations.map((a) => [a.words, a.at]),
+      answers.map((a) => [a.words, a.at]),
+    ])
+    const host = document.getElementById('innerBlock')
+    if (!host || host.dataset.sig === sig) return
+    host.dataset.sig = sig
+    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    const paint = (id: string, rows: { words: string; note: string }[]): void => {
+      const list = document.getElementById(id)
+      if (!list) return
+      list.innerHTML = rows
+        .map((r) => `<li class="mind inner"><span class="what">${esc(r.words)}</span><em class="innerWhen">${esc(r.note)}</em></li>`)
+        .join('')
+    }
+    paint('insightList', insights.map((i) => ({ words: cleanInterestWords(i.words, 240), note: when(i.at) })))
+    paint('dreamList', dreams.map((d) => ({
+      words: cleanInterestWords(d.words, 200),
+      note: d.doneAt ? `${when(d.at)} · done ${when(d.doneAt)}` : when(d.at),
+    })))
+    paint('aspirationList', aspirations.map((a) => ({ words: cleanInterestWords(a.words, 200), note: when(a.at) })))
+    paint('answerList', answers.map((a) => ({ words: cleanInterestWords(a.words, 500), note: when(a.at) })))
+  }
+
   function thoughtsDom(s: Live) {
     const list = document.getElementById('thoughtList')
     if (!list) return
@@ -752,6 +796,7 @@ export async function startEnclosure(): Promise<void> {
     notesDom(s)
     chatDom(s)
     interestsDom(s)
+    innerDom(s)
     thoughtsDom(s)
     requestsDom(s)
     yard.setHour(liveHour)

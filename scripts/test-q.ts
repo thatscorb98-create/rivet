@@ -27,6 +27,22 @@ import {
   verifyLikedRecord,
 } from '../shared/interests'
 import { pullRecordOf, pullWithInterest } from './mind/pull'
+import { pullWithDream, innerRecordOf } from './mind/inner-pull'
+import { completeDreamsForAct, mirrorInnerLife } from './mind/inner-sync'
+import {
+  activeAspirations,
+  addAnswer,
+  addAspiration,
+  addDream,
+  addInsight,
+  aliveInsights,
+  answerMaterialReady,
+  cleanInnerWords,
+  currentAnswer,
+  emptyInnerLife,
+  mergeInnerLife,
+  openDreams,
+} from '../shared/inner-life'
 import { perform } from './mind/act'
 import { offersOf } from './mind/manifest'
 import { heldMoodOf, moodOf } from '../shared/mood'
@@ -2185,5 +2201,209 @@ check(199, 'no interest shows words he did not say or a guessed like', () => {
   if (judgeBad) return 'the judge guessed a thing that was not in the block facts'
   const judgeGood = verifyJudgeLike('the seed pot', 'thing', { madeTitle: 'planted the bean', acts: [{ do: 'watered the seed pot' }] })
   if (!judgeGood || judgeGood.thing !== 'the seed pot') return 'a real thing in the block facts was refused'
+  return null
+})
+
+// Check 200: an insight needs three real events and does not form with two.
+check(200, 'an insight needs 3 real events and does not form with 2', () => {
+  const now = new Date('2026-12-15T10:00:00.000Z')
+  const inner = emptyInnerLife()
+  const event = (n: number) => ({
+    at: new Date(now.getTime() - (3 - n) * 60_000).toISOString(),
+    action: n === 1 ? 'walk' : n === 2 ? 'like' : 'wonder',
+    words: `real event ${n}`,
+  })
+  const two = addInsight(inner, { words: 'the yard keeps its own time', events: [event(1), event(2)] }, now)
+  if (two.length || aliveInsights(inner).length) return 'two real events formed an insight'
+  const events = [event(1), event(2), event(3)]
+  const out = addInsight(inner, { words: 'the yard keeps its own time', events }, now)
+  const got = aliveInsights(inner)
+  if (out.length !== 1 || got.length !== 1) return 'three real events did not form one insight'
+  const i = got[0]
+  if (i.words !== 'the yard keeps its own time') return `the insight did not keep his exact words: ${i.words}`
+  if (i.events.length !== 3) return `the insight kept ${i.events.length} events, not 3`
+  if (i.at !== now.toISOString()) return `the insight date is ${i.at}`
+  return null
+})
+
+// Check 201: the insight cap holds at 6 and a better-supported new one replaces one.
+check(201, 'the insight cap holds at 6 and a better-supported one replaces the weakest', () => {
+  const now = new Date('2026-12-15T10:00:00.000Z')
+  const inner = emptyInnerLife()
+  const makeEvents = (base: number, count: number) =>
+    Array.from({ length: count }, (_, n) => ({
+      at: new Date(now.getTime() - (base + count - n) * 60_000).toISOString(),
+      action: 'look',
+      words: `thing ${base}-${n}`,
+    }))
+  for (let n = 0; n < 6; n++) addInsight(inner, { words: `insight number ${n}`, events: makeEvents(n + 1, 3), at: new Date(now.getTime() + n * 1000).toISOString() }, now)
+  if (aliveInsights(inner).length !== 6) return `the insight cap did not hold at 6: ${aliveInsights(inner).length}`
+  const late = new Date(now.getTime() + 60_000)
+  const out = addInsight(inner, { words: 'a newer conclusion with more behind it', events: makeEvents(20, 4), at: late.toISOString() }, late)
+  const alive = aliveInsights(inner)
+  if (out.length < 1 || alive.length !== 6) return `a 7th insight left ${alive.length} alive, not 6`
+  if (!alive.some((i) => i.words === 'a newer conclusion with more behind it')) return 'the better-supported new insight did not stay'
+  const dead = inner.insights.filter((i) => i.alive === false)
+  if (!dead.length) return 'no old insight was replaced'
+  if (!dead[0].replacedAt || !dead[0].replacedBy) return 'the replaced insight has no replacement date'
+  if (!out.some((e) => e.type === 'insight-drop')) return 'the replacement left no insight-drop event'
+  return null
+})
+
+// Check 202: a dream needs a real source and can start a real walk or painting.
+check(202, 'a dream needs a real source, holds at 3 and starts a real action', () => {
+  const now = new Date('2026-12-15T10:00:00.000Z')
+  const inner = emptyInnerLife()
+  if (addDream(inner, { words: 'I want to see the sea', source: null }, now).length) return 'a dream with no source was accepted'
+  if (addDream(inner, { words: 'I want to see the sea', source: { kind: 'like', words: '' } }, now).length) return 'a dream with empty source words was accepted'
+  const made = addDream(inner, { words: 'I want to walk to the pond', source: { kind: 'like', words: 'the pond', at: now.toISOString() } }, now)
+  if (made.length !== 1 || openDreams(inner).length !== 1) return 'a dream from a real like did not form'
+  const d = inner.dreams[0]
+  if (d.source.kind !== 'like' || d.source.words !== 'the pond') return 'the dream lost its real source'
+  // at most three open dreams
+  addDream(inner, { words: 'I want to paint the greenhouse', source: { kind: 'wish', words: 'the greenhouse' } }, now)
+  addDream(inner, { words: 'I want to stand by the fire pit', source: { kind: 'want', words: 'the fire pit' } }, now)
+  if (addDream(inner, { words: 'I want to see the moon', source: { kind: 'like', words: 'the moon' } }, now).length) return 'a fourth open dream was kept'
+  if (openDreams(inner).length !== 3) return `open dreams did not hold at 3: ${openDreams(inner).length}`
+  // the pond dream starts a real walk from a still act at the middle
+  const soul = defaultSoul()
+  soul.memory.innerLife = inner
+  const s = blank()
+  s.place = 'middle'
+  s.spot = { x: spotOf('middle').x, z: spotOf('middle').z }
+  const chosen = {
+    consider: '',
+    notice: '',
+    interest: '',
+    action: 'ponder',
+    params: {},
+    doing: 'standing and thinking',
+    because: '',
+    say: '',
+    think: 'The path is dry.',
+    next: '',
+    intention: 'keep',
+    task: null,
+    pace: null,
+  } as unknown as Parameters<typeof pullWithDream>[0]['chosen']
+  const pulled = pullWithDream({ state: s, soul, chosen, can: offersOf({ state: s, soul }).can })
+  if (!pulled) return 'the pond dream did not start a walk'
+  if (pulled.pull !== 'walk' || pulled.chosen.action !== 'walk' || pulled.chosen.params.to !== 'pond')
+    return `the dream pull did not start a walk to the pond: ${pulled.chosen.action} -> ${pulled.chosen.params.to}`
+  const rec = innerRecordOf(pulled.chosen)
+  if (!rec || rec.dream !== 'I want to walk to the pond' || rec.pull !== 'walk') return 'the dream pull was not recorded on the act'
+  return null
+})
+
+// Check 203: a dream closes with a real date when he does it, and is kept.
+check(203, 'a dream closes with a date when done and stays in the list', () => {
+  const now = new Date('2026-12-15T10:00:00.000Z')
+  const soul = defaultSoul()
+  const s = blank()
+  const inner = emptyInnerLife()
+  soul.memory.innerLife = inner
+  addDream(inner, { words: 'I want to walk to the pond', source: { kind: 'like', words: 'the pond' } }, now)
+  const doneAt = '2026-12-15T10:05:00.000Z'
+  const done = completeDreamsForAct(s, soul, { action: 'walk', place: 'pond', message: 'You walked to the pond.' }, doneAt)
+  if (done.length !== 1) return 'the pond dream did not close when he walked to the pond'
+  const d = inner.dreams[0]
+  if (d.doneAt !== doneAt) return `the done dream has date ${d.doneAt}, not ${doneAt}`
+  if (inner.dreams.length !== 1) return 'the done dream was dropped instead of kept'
+  if (openDreams(inner).length !== 0) return 'the done dream is still open'
+  if (completeDreamsForAct(s, soul, { action: 'walk', place: 'pond' }, '2026-12-15T10:06:00.000Z').length) return 'a dream closed twice'
+  if (!(s.dreams ?? []).some((x) => x.doneAt === doneAt)) return 'the state mirror did not keep the done dream with its date'
+  return null
+})
+
+// Check 204: an aspiration needs real material and keeps the old one on change.
+check(204, 'an aspiration needs real material and keeps the old one with why on change', () => {
+  const t0 = new Date('2026-12-01T00:00:00.000Z')
+  const tooEarly = new Date('2026-12-14T00:00:00.000Z')
+  const readyAt = new Date('2026-12-22T00:00:00.000Z')
+  const material = { earliestAt: t0.toISOString(), likes: 3, actions: 10 }
+  const inner = emptyInnerLife()
+  if (addAspiration(inner, { words: 'I am here to keep small things working', material }, tooEarly).length)
+    return 'an aspiration formed before several real weeks'
+  if (addAspiration(inner, { words: 'I am here to keep small things working', material: { ...material, likes: 2 } }, readyAt).length)
+    return 'an aspiration formed with only two real likes'
+  const first = addAspiration(inner, { words: 'I am here to keep small things working', material }, readyAt)
+  if (!first.length || activeAspirations(inner).length !== 1) return 'real weeks of likes and actions did not form an aspiration'
+  const changeAt = new Date('2026-12-25T00:00:00.000Z')
+  addAspiration(inner, { words: 'I am here to watch the water change', material, replace: true, whyChanged: 'the water is what I keep going back to' }, changeAt)
+  const all = inner.aspirations
+  if (all.length !== 2) return `changing the aspiration did not keep the old one: ${all.length}`
+  const old = all.find((a) => a.words === 'I am here to keep small things working')
+  if (!old || old.alive !== false) return 'the old aspiration is still alive or missing'
+  if (old.replacedAt !== changeAt.toISOString()) return `the old aspiration has no date of change: ${old.replacedAt}`
+  if (!old.whyChanged || old.whyChanged !== 'the water is what I keep going back to') return 'the old aspiration has no short line why it changed'
+  if (!activeAspirations(inner).some((a) => a.words === 'I am here to watch the water change')) return 'the new aspiration is not alive'
+  if (activeAspirations(inner).length > 2) return 'more than two aspirations are alive'
+  return null
+})
+
+// Check 205: his answer is dated, past answers are kept, and it needs real material.
+check(205, 'his answer is dated, past answers are kept and it needs real material', () => {
+  const now = new Date('2026-12-15T10:00:00.000Z')
+  const inner = emptyInnerLife()
+  if (addAnswer(inner, { words: 'I do not know what I am for yet.', material: { insights: 0, dreams: 1, likes: 3, made: 1 } }, now).length)
+    return 'an answer formed with no insight behind it'
+  if (answerMaterialReady({ insights: 1, dreams: 1, likes: 2, made: 1 })) return 'an answer was ready with only two real likes'
+  const material = { insights: 1, dreams: 1, likes: 3, made: 1 }
+  const firstAt = '2026-12-15T10:00:00.000Z'
+  const a = addAnswer(inner, { words: 'I do not know what I am for yet, but I keep looking at the water.', material, at: firstAt }, now)
+  if (!a.length || inner.answers.length !== 1) return 'his first answer with real material did not form'
+  if (inner.answers[0].at !== firstAt) return `the first answer date is ${inner.answers[0].at}`
+  const later = new Date('2026-12-16T10:00:00.000Z')
+  const same = addAnswer(inner, { words: 'I do not know what I am for yet, but I keep looking at the water.', material, at: later.toISOString() }, later)
+  if (same.length || inner.answers.length !== 1) return 'the same answer was kept twice'
+  const b = addAnswer(inner, { words: 'I think I am here to notice small things, and I still do not know why.', material, at: later.toISOString() }, later)
+  const afterB: number = inner.answers.length
+  if (!b.length || afterB !== 2) return 'a later answer was not added beside the old one'
+  if (inner.answers[0].words !== 'I do not know what I am for yet, but I keep looking at the water.') return 'the older answer was lost or changed'
+  if (inner.answers[0].at !== firstAt) return 'the older answer lost its date'
+  if (currentAnswer(inner)?.at !== later.toISOString()) return 'the current answer does not have the newer date'
+  if (currentAnswer(inner)?.words !== 'I think I am here to notice small things, and I still do not know why.')
+    return 'the current answer is not his newer words'
+  return null
+})
+
+// Check 206: every line shown keeps only his own real words, never a placeholder.
+check(206, 'every inner-life line shown contains only his own real words', () => {
+  for (const bad of ['', '   ', 'placeholder', '<thing>', '{{words}}', 'TODO: insight', 'example answer']) {
+    if (cleanInnerWords(bad) !== '') return `placeholder text was accepted: ${bad}`
+  }
+  const now = new Date('2026-12-15T10:00:00.000Z')
+  const words = {
+    insight: 'the pond is the one place that stays the same',
+    dream: 'I want to sit by the pond with nothing to fix',
+    aspiration: 'I want to keep one small place honest',
+    answer: 'I do not know what I am for. I know the water is cold and I go back.',
+  }
+  const soul = defaultSoul()
+  const inner = emptyInnerLife()
+  soul.memory.innerLife = inner
+  addInsight(inner, { words: words.insight, events: [1, 2, 3].map((n) => ({ at: new Date(now.getTime() - n * 60_000).toISOString(), action: 'look', words: `pond look ${n}` })) }, now)
+  addDream(inner, { words: words.dream, source: { kind: 'like', words: 'the pond' } }, now)
+  addAspiration(inner, { words: words.aspiration, material: { earliestAt: '2026-11-20T00:00:00.000Z', likes: 3, actions: 10 } }, now)
+  addAnswer(inner, { words: words.answer, material: { insights: 1, dreams: 1, likes: 3, made: 1 } }, now)
+  const s = blank()
+  mirrorInnerLife(s, soul)
+  const shown = [
+    ...(s.insights ?? []).map((i) => i.words),
+    ...(s.dreams ?? []).map((d) => d.words),
+    ...(s.aspirations ?? []).map((a) => a.words),
+    ...(s.answers ?? []).map((a) => a.words),
+  ]
+  if (shown.length !== 4) return `the state did not mirror four inner-life lines: ${shown.length}`
+  for (const line of shown) {
+    if (!Object.values(words).includes(line)) return `a line was rewritten or invented: ${line}`
+    if (cleanInnerWords(line) !== line) return `a shown line is not clean real words: ${line}`
+  }
+  const dirty = mergeInnerLife({
+    insights: [{ id: 'x', at: now.toISOString(), words: 'placeholder', events: [], alive: true }],
+    dreams: [{ id: 'y', at: now.toISOString(), words: '<thing>', source: { kind: 'like', words: 'the pond' } }],
+    answers: [{ id: 'z', at: now.toISOString(), words: 'TODO: answer' }],
+  })
+  if (dirty.insights.length || dirty.dreams.length || dirty.answers.length) return 'placeholder entries survived the soul merge'
   return null
 })

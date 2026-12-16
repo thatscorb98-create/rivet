@@ -1,0 +1,522 @@
+import { SPOTS } from './zoo'
+import { cleanInterestWords } from './interests'
+
+/**
+ * His inner life, built only from real state.
+ *
+ * An insight is a conclusion he reaches after at least three real events.
+ * A dream is something he wants and has not done, from a real like, want or
+ * wish. An aspiration is a longer want about what he is for, formed only after
+ * several real weeks of his own likes and actions. His answer on existence is
+ * his own dated answer, written only when there is enough real material.
+ *
+ * Nothing here invents words. Every function keeps the words it is given and
+ * refuses empty or placeholder text, and every source is a real item passed in.
+ */
+
+export type InnerEventKind =
+  | 'insight'
+  | 'insight-drop'
+  | 'dream'
+  | 'dream-done'
+  | 'aspiration'
+  | 'aspiration-change'
+  | 'answer'
+
+export type RealEvent = {
+  at: string
+  action: string
+  words: string
+}
+
+export type Insight = {
+  id: string
+  at: string
+  words: string
+  events: RealEvent[]
+  alive: boolean
+  replacedAt?: string
+  replacedBy?: string
+}
+
+export type DreamSource = {
+  kind: 'like' | 'want' | 'wish'
+  words: string
+  at?: string
+}
+
+export type Dream = {
+  id: string
+  at: string
+  words: string
+  source: DreamSource
+  doneAt?: string
+}
+
+export type Aspiration = {
+  id: string
+  at: string
+  words: string
+  alive: boolean
+  replacedAt?: string
+  whyChanged?: string
+}
+
+export type ExistAnswer = {
+  id: string
+  at: string
+  words: string
+}
+
+export type InnerLife = {
+  insights: Insight[]
+  dreams: Dream[]
+  aspirations: Aspiration[]
+  answers: ExistAnswer[]
+}
+
+export type AspirationMaterial = {
+  earliestAt?: string
+  likes?: number
+  actions?: number
+}
+
+export type AnswerMaterial = {
+  insights: number
+  dreams: number
+  likes: number
+  made: number
+}
+
+export type InnerEvent =
+  | { type: 'insight'; at: string; insight: Insight }
+  | { type: 'insight-drop'; at: string; words: string; by: string }
+  | { type: 'dream'; at: string; dream: Dream }
+  | { type: 'dream-done'; at: string; dream: Dream }
+  | { type: 'aspiration'; at: string; aspiration: Aspiration }
+  | { type: 'aspiration-change'; at: string; old: Aspiration; by: string }
+  | { type: 'answer'; at: string; answer: ExistAnswer }
+
+export const INSIGHT_MIN_EVENTS = 3
+export const INSIGHT_MAX = 6
+export const DREAM_MAX_OPEN = 3
+export const ASPIRATION_MAX = 2
+export const ASPIRATION_MIN_DAYS = 21
+export const ASPIRATION_MIN_LIKES = 3
+export const ASPIRATION_MIN_ACTIONS = 10
+export const ANSWER_MIN_LIKES = 3
+export const ANSWER_MIN_MADE = 1
+export const REAL_EVENT_MAX = 120
+
+export const emptyInnerLife = (): InnerLife => ({
+  insights: [],
+  dreams: [],
+  aspirations: [],
+  answers: [],
+})
+
+const flat = (raw: unknown): string =>
+  String(raw ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+/** Plain words only: keep his exact words, refuse empty or placeholder text. */
+export function cleanInnerWords(raw: unknown, max = 280): string {
+  let words = flat(raw)
+  if (!words) return ''
+  const low = words.toLowerCase()
+  if (/^(none|nothing|null|undefined|n\/a|na|tbd|placeholder|example|sample|untitled)(?:\b|[.!?]?$)/i.test(low) && words.split(' ').length <= 3) return ''
+  if (/^(placeholder|example|sample|untitled|tbd)\b/i.test(low)) return ''
+  if (/<[^>]+>|\{\{|\bTODO\b/i.test(words)) return ''
+  words = words.replace(/\s+/g, ' ').trim()
+  if (words.length > max) {
+    const head = words.slice(0, max)
+    const cut = head.lastIndexOf(' ')
+    words = (cut > 24 ? head.slice(0, cut) : head).trim()
+  }
+  return words
+}
+
+const rankWords = (raw: unknown): string =>
+  flat(raw)
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+const timeOf = (raw: unknown): number => {
+  const t = Date.parse(String(raw ?? ''))
+  return Number.isFinite(t) ? t : 0
+}
+
+const idOf = (prefix: string, at: string, n: number): string => `${prefix}-${timeOf(at) || 0}-${n}`
+
+const eventKey = (e: RealEvent): string => `${e.at}|${e.action}|${rankWords(e.words)}`
+
+export function normalizeRealEvent(raw: unknown): RealEvent | null {
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Partial<RealEvent>
+  const at = typeof r.at === 'string' && timeOf(r.at) > 0 ? r.at : ''
+  const action = flat(r.action).toLowerCase().slice(0, 40)
+  const words = cleanInnerWords(r.words, REAL_EVENT_MAX)
+  if (!at || !action || !words) return null
+  return { at, action, words }
+}
+
+/** At least three real, dated events, each once, oldest first. */
+export function realEvents(raw: unknown): RealEvent[] {
+  if (!Array.isArray(raw)) return []
+  const out: RealEvent[] = []
+  const seen = new Set<string>()
+  for (const item of raw) {
+    const e = normalizeRealEvent(item)
+    if (!e) continue
+    const k = eventKey(e)
+    if (seen.has(k)) continue
+    seen.add(k)
+    out.push(e)
+  }
+  return out.sort((a, b) => timeOf(a.at) - timeOf(b.at)).slice(-20)
+}
+
+export function aliveInsights(inner: InnerLife | undefined): Insight[] {
+  return (inner?.insights ?? []).filter((i) => i && i.alive !== false && i.events.length >= INSIGHT_MIN_EVENTS)
+}
+
+export function openDreams(inner: InnerLife | undefined): Dream[] {
+  return (inner?.dreams ?? []).filter((d) => d && !d.doneAt)
+}
+
+export function activeAspirations(inner: InnerLife | undefined): Aspiration[] {
+  return (inner?.aspirations ?? []).filter((a) => a && a.alive !== false)
+}
+
+export function currentAnswer(inner: InnerLife | undefined): ExistAnswer | null {
+  const list = inner?.answers ?? []
+  return list.length ? list[list.length - 1] : null
+}
+
+/**
+ * Add one insight. It needs his own words and at least three real events.
+ * At most six stay alive. A new one can replace the weakest (fewest events,
+ * then oldest) only when it has at least as much real support.
+ */
+export function addInsight(inner: InnerLife, input: { words?: string; events?: unknown; at?: string }, now: Date): InnerEvent[] {
+  const words = cleanInnerWords(input.words, 240)
+  const events = realEvents(input.events)
+  if (!words || events.length < INSIGHT_MIN_EVENTS) return []
+  const at = input.at && timeOf(input.at) > 0 ? input.at : now.toISOString()
+  const key = rankWords(words)
+  if (inner.insights.some((i) => i.alive !== false && rankWords(i.words) === key)) return []
+  const made: Insight = { id: idOf('i', at, inner.insights.length + 1), at, words, events, alive: true }
+  const out: InnerEvent[] = []
+  const alive = aliveInsights(inner)
+  if (alive.length >= INSIGHT_MAX) {
+    const weakest = [...alive].sort((a, b) => {
+      if (a.events.length !== b.events.length) return a.events.length - b.events.length
+      const ta = timeOf(a.at)
+      const tb = timeOf(b.at)
+      if (ta !== tb) return ta - tb
+      return a.id.localeCompare(b.id)
+    })[0]
+    const better = events.length > weakest.events.length || (events.length === weakest.events.length && timeOf(at) > timeOf(weakest.at))
+    if (!better) return []
+    weakest.alive = false
+    weakest.replacedAt = at
+    weakest.replacedBy = made.id
+    out.push({ type: 'insight-drop', at, words: weakest.words, by: words })
+  }
+  inner.insights.push(made)
+  // dead insights are kept only as a short history
+  const dead = inner.insights.filter((i) => i.alive === false)
+  if (dead.length > 18) {
+    const drop = new Set(dead.slice(0, dead.length - 18).map((i) => i.id))
+    inner.insights = inner.insights.filter((i) => !drop.has(i.id))
+  }
+  out.unshift({ type: 'insight', at, insight: made })
+  return out
+}
+
+/** Add a dream from a real like, want or wish. At most three stay open. */
+export function addDream(
+  inner: InnerLife,
+  input: { words?: string; source?: Partial<DreamSource> | null; at?: string },
+  now: Date,
+): InnerEvent[] {
+  const words = cleanInnerWords(input.words, 200)
+  const kind = input.source?.kind
+  const sourceWords = cleanInnerWords(input.source?.words, 120)
+  if (!words || !sourceWords || !kind || !['like', 'want', 'wish'].includes(kind)) return []
+  if (openDreams(inner).length >= DREAM_MAX_OPEN) return []
+  const key = rankWords(words)
+  if (inner.dreams.some((d) => !d.doneAt && rankWords(d.words) === key)) return []
+  const at = input.at && timeOf(input.at) > 0 ? input.at : now.toISOString()
+  const dream: Dream = {
+    id: idOf('d', at, inner.dreams.length + 1),
+    at,
+    words,
+    source: {
+      kind: kind as DreamSource['kind'],
+      words: sourceWords,
+      ...(input.source?.at && timeOf(input.source.at) > 0 ? { at: input.source.at } : {}),
+    },
+  }
+  inner.dreams.push(dream)
+  return [{ type: 'dream', at, dream }]
+}
+
+/** The real yard place a dream or an aspiration names, if it names one. */
+export function placeKeyInText(text: string): string {
+  const line = flat(text)
+  if (!line) return ''
+  const spots = [...SPOTS].sort((a, b) => b.label.length - a.label.length)
+  for (const spot of spots) {
+    const bare = spot.label.replace(/^the\s+/i, '').trim()
+    if (!bare) continue
+    const escaped = bare.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    if (new RegExp(`\\b${escaped}\\b`, 'i').test(line)) return spot.key
+  }
+  return ''
+}
+
+const includesKey = (text: string, target: string): boolean => {
+  const a = rankWords(text)
+  const b = rankWords(target)
+  if (!a || !b) return false
+  if (a === b) return true
+  if (b.length < 4) return false
+  return new RegExp(`\\b${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(a)
+}
+
+/** True when a real act is the thing the dream wanted. */
+export function dreamDoneBy(
+  dream: Dream,
+  act: { action?: string; place?: string; subject?: string; message?: string },
+): boolean {
+  const action = flat(act.action).toLowerCase()
+  const place = flat(act.place).toLowerCase()
+  const subject = flat(act.subject)
+  const message = flat(act.message)
+  const wantsPaint = /\b(paint|draw|picture)\b/i.test(dream.words)
+  const wantsWalk = /\b(walk|go to|visit|sit (?:by|at|near)|stand (?:by|at|near)|see)\b/i.test(dream.words)
+  if (action === 'walk' && place && !wantsPaint) {
+    const dreamPlace = placeKeyInText(dream.words) || placeKeyInText(dream.source.words)
+    if (dreamPlace && dreamPlace === place) return true
+  }
+  if (action === 'paint' && subject) {
+    if (includesKey(subject, dream.source.words) || includesKey(dream.source.words, subject)) return true
+    if (includesKey(subject, dream.words)) return true
+  }
+  if (message && !wantsPaint && !wantsWalk && includesKey(message, dream.source.words)) return true
+  return false
+}
+
+/** Mark the dreams this real act has done, with the date, and keep them. */
+export function completeDreamsFor(
+  inner: InnerLife,
+  act: { action?: string; place?: string; subject?: string; message?: string },
+  at: string,
+): InnerEvent[] {
+  const when = timeOf(at) > 0 ? at : new Date().toISOString()
+  const out: InnerEvent[] = []
+  for (const dream of inner.dreams) {
+    if (dream.doneAt) continue
+    if (!dreamDoneBy(dream, act)) continue
+    dream.doneAt = when
+    out.push({ type: 'dream-done', at: when, dream })
+  }
+  return out
+}
+
+/** Several real weeks of his likes and actions are the floor for an aspiration. */
+export function aspirationMaterialReady(material: AspirationMaterial, now: Date): boolean {
+  const first = timeOf(material.earliestAt)
+  if (!first) return false
+  const days = (now.getTime() - first) / 86_400_000
+  return days >= ASPIRATION_MIN_DAYS && Number(material.likes ?? 0) >= ASPIRATION_MIN_LIKES && Number(material.actions ?? 0) >= ASPIRATION_MIN_ACTIONS
+}
+
+/**
+ * Add an aspiration once there is real material behind it. At most two are
+ * alive. When it changes, the old one is kept with the date and a short line
+ * on why; a third one always replaces the oldest alive one.
+ */
+export function addAspiration(
+  inner: InnerLife,
+  input: {
+    words?: string
+    material?: AspirationMaterial
+    replace?: boolean
+    whyChanged?: string
+    at?: string
+  },
+  now: Date,
+): InnerEvent[] {
+  const words = cleanInnerWords(input.words, 200)
+  if (!words) return []
+  if (!aspirationMaterialReady(input.material ?? {}, now)) return []
+  const at = input.at && timeOf(input.at) > 0 ? input.at : now.toISOString()
+  const key = rankWords(words)
+  if (activeAspirations(inner).some((a) => rankWords(a.words) === key)) return []
+  const why = cleanInnerWords(input.whyChanged, 120)
+  const alive = activeAspirations(inner)
+  const mustReplace = alive.length >= ASPIRATION_MAX
+  if (mustReplace && !why) return []
+  const out: InnerEvent[] = []
+  if ((mustReplace || input.replace) && alive.length) {
+    const old = [...alive].sort((a, b) => timeOf(a.at) - timeOf(b.at))[0]
+    old.alive = false
+    old.replacedAt = at
+    old.whyChanged = why || 'it changed'
+    out.push({ type: 'aspiration-change', at, old, by: words })
+  }
+  const made: Aspiration = { id: idOf('a', at, inner.aspirations.length + 1), at, words, alive: true }
+  inner.aspirations.push(made)
+  out.push({ type: 'aspiration', at, aspiration: made })
+  return out
+}
+
+export function answerMaterialReady(material: AnswerMaterial): boolean {
+  return (
+    Number(material.insights) >= 1 &&
+    Number(material.dreams) >= 1 &&
+    Number(material.likes) >= ANSWER_MIN_LIKES &&
+    Number(material.made) >= ANSWER_MIN_MADE
+  )
+}
+
+/** Keep every dated answer; a repeat of his last answer is not a new one. */
+export function addAnswer(inner: InnerLife, input: { words?: string; material?: AnswerMaterial; at?: string }, now: Date): InnerEvent[] {
+  const words = cleanInnerWords(input.words, 500)
+  if (!words) return []
+  if (!answerMaterialReady(input.material ?? { insights: 0, dreams: 0, likes: 0, made: 0 })) return []
+  const last = currentAnswer(inner)
+  if (last && rankWords(last.words) === rankWords(words)) return []
+  const at = input.at && timeOf(input.at) > 0 ? input.at : now.toISOString()
+  const answer: ExistAnswer = { id: idOf('ans', at, inner.answers.length + 1), at, words }
+  inner.answers.push(answer)
+  return [{ type: 'answer', at, answer }]
+}
+
+/** Normalize an inner-life object from an older soul file, keeping only real entries. */
+export function mergeInnerLife(raw: unknown): InnerLife {
+  const base = emptyInnerLife()
+  if (!raw || typeof raw !== 'object') return base
+  const r = raw as Partial<InnerLife>
+  const insights = Array.isArray(r.insights)
+    ? (r.insights as Partial<Insight>[])
+        .filter((i) => i && cleanInnerWords(i.words) && Array.isArray(i.events))
+        .map((i) => ({
+          id: typeof i.id === 'string' && i.id ? i.id : idOf('i', String(i.at ?? ''), 1),
+          at: typeof i.at === 'string' && timeOf(i.at) > 0 ? i.at : '',
+          words: cleanInnerWords(i.words, 240),
+          events: realEvents(i.events),
+          alive: i.alive !== false && realEvents(i.events).length >= INSIGHT_MIN_EVENTS,
+          ...(typeof i.replacedAt === 'string' ? { replacedAt: i.replacedAt } : {}),
+          ...(typeof i.replacedBy === 'string' ? { replacedBy: i.replacedBy } : {}),
+        }))
+        .filter((i) => i.at && i.words)
+    : []
+  const dreams = Array.isArray(r.dreams)
+    ? (r.dreams as Partial<Dream>[])
+        .filter((d) => d && cleanInnerWords(d.words) && d.source && typeof d.source === 'object')
+        .map((d) => {
+          const kind = d.source?.kind
+          const sourceWords = cleanInnerWords(d.source?.words, 120)
+          if (!sourceWords || !kind || !['like', 'want', 'wish'].includes(kind)) return null
+          return {
+            id: typeof d.id === 'string' && d.id ? d.id : idOf('d', String(d.at ?? ''), 1),
+            at: typeof d.at === 'string' && timeOf(d.at) > 0 ? d.at : '',
+            words: cleanInnerWords(d.words, 200),
+            source: {
+              kind: kind as DreamSource['kind'],
+              words: sourceWords,
+              ...(typeof d.source?.at === 'string' && timeOf(d.source.at) > 0 ? { at: d.source.at } : {}),
+            },
+            ...(typeof d.doneAt === 'string' && timeOf(d.doneAt) > 0 ? { doneAt: d.doneAt } : {}),
+          } as Dream
+        })
+        .filter((d): d is Dream => Boolean(d && d.at))
+    : []
+  const aspirations = Array.isArray(r.aspirations)
+    ? (r.aspirations as Partial<Aspiration>[])
+        .filter((a) => a && cleanInnerWords(a.words))
+        .map((a) => ({
+          id: typeof a.id === 'string' && a.id ? a.id : idOf('a', String(a.at ?? ''), 1),
+          at: typeof a.at === 'string' && timeOf(a.at) > 0 ? a.at : '',
+          words: cleanInnerWords(a.words, 200),
+          alive: a.alive !== false,
+          ...(typeof a.replacedAt === 'string' ? { replacedAt: a.replacedAt } : {}),
+          ...(typeof a.whyChanged === 'string' ? { whyChanged: cleanInnerWords(a.whyChanged, 120) } : {}),
+        }))
+        .filter((a) => a.at && a.words)
+    : []
+  const answers = Array.isArray(r.answers)
+    ? (r.answers as Partial<ExistAnswer>[])
+        .filter((a) => a && cleanInnerWords(a.words))
+        .map((a) => ({
+          id: typeof a.id === 'string' && a.id ? a.id : idOf('ans', String(a.at ?? ''), 1),
+          at: typeof a.at === 'string' && timeOf(a.at) > 0 ? a.at : '',
+          words: cleanInnerWords(a.words, 500),
+        }))
+        .filter((a) => a.at && a.words)
+    : []
+  return {
+    insights: insights.slice(-24),
+    dreams: dreams.slice(-24),
+    aspirations: aspirations.slice(-12),
+    answers,
+  }
+}
+
+/** One trace line for each inner-life event. */
+export function innerTraceOf(event: InnerEvent, place: string): Record<string, unknown> {
+  if (event.type === 'insight') {
+    const i = event.insight
+    return {
+      at: event.at,
+      action: 'insight',
+      place,
+      words: i.words,
+      events: i.events,
+      formedAt: i.at,
+    }
+  }
+  if (event.type === 'insight-drop') {
+    return { at: event.at, action: 'insight-drop', place, words: event.words, by: event.by }
+  }
+  if (event.type === 'dream') {
+    const d = event.dream
+    return {
+      at: event.at,
+      action: 'dream',
+      place,
+      words: d.words,
+      source: d.source.words,
+      sourceKind: d.source.kind,
+      formedAt: d.at,
+    }
+  }
+  if (event.type === 'dream-done') {
+    const d = event.dream
+    return { at: event.at, action: 'dream-done', place, words: d.words, doneAt: d.doneAt }
+  }
+  if (event.type === 'aspiration') {
+    const a = event.aspiration
+    return { at: event.at, action: 'aspiration', place, words: a.words, formedAt: a.at }
+  }
+  if (event.type === 'aspiration-change') {
+    return {
+      at: event.at,
+      action: 'aspiration-change',
+      place,
+      words: event.old.words,
+      by: event.by,
+      why: event.old.whyChanged,
+    }
+  }
+  return { at: event.at, action: 'answer', place, words: event.answer.words, datedAt: event.answer.at }
+}
+
+/** Re-export the shared word cleaner used for names and dates. */
+export const cleanInnerName = (raw: unknown, max = 80): string => cleanInterestWords(raw, max)

@@ -3,6 +3,7 @@ import { type Soul } from '../../shared/soul'
 import { yardPlaceOf, factsOf, type Cannot, type Offer, type WorldView } from './manifest'
 import { subjectHints } from '../../shared/painting'
 import { currentInterests } from '../../shared/interests'
+import { activeAspirations, aliveInsights, currentAnswer, openDreams } from '../../shared/inner-life'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, potLine } from '../../shared/mind'
 import { readWork, workOf } from './work'
 import { heldMoodOf } from '../../shared/mood'
@@ -223,6 +224,21 @@ export function observeOf(args: {
       const live = currentInterests(soul)
       if (!live.length) return ''
       return `Your current interests, in your own words: ${live.map((i) => `"${i.thing}"`).join(', ')}. They can pull a walk, a look, a wonder or a painting when it fits, not every act.`
+    })(),
+
+    (() => {
+      const inner = soul.memory.innerLife
+      if (!inner) return ''
+      const lines: string[] = []
+      const insights = aliveInsights(inner)
+      if (insights.length) lines.push(`Your own insights, in your own words: ${insights.slice(-3).map((i) => `"${i.words}"`).join(' | ')}. One may become the thought you carry through an act, not every act.`)
+      const dreams = openDreams(inner)
+      if (dreams.length) lines.push(`What you want and have not done yet (your dreams): ${dreams.map((d) => `"${d.words}" from your ${d.source.kind}: "${d.source.words}"`).join(' | ')}. A dream can start a walk or a painting when it fits, not every act.`)
+      const aspirations = activeAspirations(inner)
+      if (aspirations.length) lines.push(`What you are for (your aspirations, not a rule): ${aspirations.map((a) => `"${a.words}"`).join(' | ')}. They can steer a day when it fits, not every act.`)
+      const answer = currentAnswer(inner)
+      if (answer) lines.push(`Your last dated answer to what your existence means: "${answer.words}" (${answer.at.slice(0, 10)}).`)
+      return lines.join(' ')
     })(),
 
     `There are ${secs(blockLeft)} left of this five-minute block.`,
