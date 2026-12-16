@@ -5,26 +5,6 @@
     "log": [
       {
         "at": "",
-        "did": "sowtray: You pressed a row of bean seeds into a warm tray in the greenhouse. 129 trays are sown and waiting under the glass.",
-        "liked": null
-      },
-      {
-        "at": "2026-12-16T23:09:06.747Z",
-        "did": "Pressed a row of bean seeds into a warm tray in the greenhouse. 129 trays are sown and waiting under the glass. · next: Walk back to the easel and paint the water band edge to edge in exactly three fl",
-        "liked": false
-      },
-      {
-        "at": "",
-        "did": "dropped a place nothing reads: parkboard",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "dropped a place nothing reads: greenhouse",
-        "liked": null
-      },
-      {
-        "at": "",
         "did": "mist: You watered the seed trays in the greenhouse until the soil went dark. The can is empty and the trays have had a can 128 times.",
         "liked": null
       },
@@ -202,14 +182,29 @@
         "at": "2026-12-16T23:12:44.616Z",
         "did": "sat at the house and looked out over the yard while it is dusk · next: walk to the big tree first, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly th",
         "liked": false
+      },
+      {
+        "at": "",
+        "did": "porch: You sat on the porch of the house and rested.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "mend: You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "shift: You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
+        "liked": null
+      },
+      {
+        "at": "2026-12-16T23:13:42.551Z",
+        "did": "sat on the porch of the house and rested · next: walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly three flat colours",
+        "liked": true
       }
     ],
     "likes": [
-      {
-        "at": "2026-12-16T22:23:38.656Z",
-        "act": "pressed a row of bean seeds into a warm tray in the greenhouse · next",
-        "words": "return to the easel and paint the water band edge to edge in exactly three flat colours"
-      },
       {
         "at": "2026-12-16T22:29:04.441Z",
         "act": "walked to firepit, stood and thought, looked at sky, walked to garden bed, weeded, raked, stacked wood, looked at garden bed, walked to big tree, hung a swing · next",
@@ -286,6 +281,11 @@
         "at": "2026-12-16T23:02:30.152Z",
         "act": "walked to the fire pit and laid a small fire that caught and is burning · next",
         "words": "walk to the jetty, bail it, then return to the easel and paint the water band edge to edge in exactly three flat colours"
+      },
+      {
+        "at": "2026-12-16T23:13:42.551Z",
+        "act": "sat on the porch of the house and rested · next",
+        "words": "walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly"
       }
     ],
     "interests": [
@@ -1227,10 +1227,20 @@
             "words": "workbench corner"
           }
         ]
+      },
+      {
+        "key": "porch of the house",
+        "thing": "the porch of the house",
+        "words": "the porch of the house",
+        "likes": [
+          {
+            "at": "2026-12-16T23:13:42.551Z",
+            "words": "the porch of the house"
+          }
+        ]
       }
     ],
     "interestMarks": [
-      "2026-12-16T08:41:02.243Z||walked to the house, sat on the porch, stood and thought, walked to the fire pit, gathered kindling, swept ash, laid|walk to the big t",
       "2026-12-16T08:48:05.356Z||sat by the water, relaxed, and turned one thing over in my head · next|try to sit again and stay with the thought",
       "2026-12-16T08:51:01.051Z||swept the leaves and grit off the footbridge with the back of your hand. the planks are clear, 82 times now. · next|cross the footbridge and look at the stream, then return to the easel",
       "2026-12-16T08:51:37.528Z||walked to the garden bed; dark soil with two named rows, a seed and a can by the bed · next|walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to ed",
@@ -1429,7 +1439,8 @@
       "2026-12-16T22:58:21.391Z||walked to park, stood at big tree, wondered about its wide crown and low branch, then returned to easel and painted the|walk",
       "2026-12-16T22:59:48.277Z||walked the yard, hung a swing and feeder, touched the pond water, watched the sky turn orange, scraped marks into the|walk to the big tree, plant the bean in dark soil, then retu",
       "2026-12-16T23:01:48.302Z||sat on the porch, then walked to the big tree and wondered about it · next|plant the bean in dark soil at the big tree, then return to easel and paint the water band edge to edge in exactly three",
-      "2026-12-16T23:02:30.152Z||walked to the fire pit and laid a small fire that caught and is burning · next|walk to the jetty, bail it, then return to the easel and paint the water band edge to edge in exactly three flat colours"
+      "2026-12-16T23:02:30.152Z||walked to the fire pit and laid a small fire that caught and is burning · next|walk to the jetty, bail it, then return to the easel and paint the water band edge to edge in exactly three flat colours",
+      "2026-12-16T23:13:42.551Z||sat on the porch of the house and rested · next|walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly"
     ],
     "innerLife": {
       "insights": [
@@ -2781,11 +2792,11 @@
     ]
   },
   "runs": {
-    "cycles": 28598,
+    "cycles": 28601,
     "failures": 20,
-    "tokensIn": 16860713,
-    "tokensOut": 4377521,
-    "lastCycleAt": "2026-12-16T23:12:44.616Z",
+    "tokensIn": 16863966,
+    "tokensOut": 4379050,
+    "lastCycleAt": "2026-12-16T23:13:42.551Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "mixed"
