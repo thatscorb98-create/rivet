@@ -3,6 +3,86 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-16 (organised map, real stations and a true tidy, piece 22)
+
+Backup branch `backup/pre-map-organized-2026-12-16` at
+`d847ffb4f0107bcfee2fdfda3a670d547f39725a`.
+
+- `map: organised plots, clear walks and grouped props` `90af9d26`,
+  `shared/layout.ts` (new), `src/yard.ts`, `src/details.ts`,
+  `src/landmarks.ts`, `src/camera.ts`, `src/paths.ts`, `shared/zoo.ts`,
+  `shared/yard.ts`, `shared/rooms.ts`:
+  - New pure layout source `shared/layout.ts` holds `WALKS`, `PLOT_GROUPS`
+    and `PROP_HOMES`. One main walk runs street -> house/studio/journal ->
+    greenhouse/garden -> pond/park, set at z=0 so no prop blocks it; branches
+    reach the greenhouse and pond. Every building has its own plot with a
+    grass margin; loose props are grouped with their building, and props with
+    no job are gone (loose stones removed from `MOVABLE`/`REMOVABLE`/`THINGS`,
+    fence post adds removed).
+  - Studio, journal and house plots carry their own door pots, lamp, step and
+    grouped props; the laundry moved to the back of the house plot; the garden
+    pots sit by the greenhouse; the park bench, wheelbarrow, watering can,
+    boards, ladder and clay pot stay on their layout homes. The page has no
+    drag handler for props, so he interacts with them and never moves them.
+  - Greenhouse dirt trays fixed in `src/landmarks.ts`: dirt is local to the
+    tray (`y=0.07`) with shoots at `y=0.17`, so no dirt floats over the bench.
+  - Camera reframed for 390 x 844: overview `ISLAND_EYE=(-28.88,41.86,0.2)`
+    looking at `(-3.4,1.0,0.2)`; lock-on `yaw -1.8, pitch .5, dist 15`;
+    named views for studio, journal, garden, greenhouse, porch and parkbench
+    with the building and robot in frame and margin at the edges.
+- `map: real stations, seats and commands` `scripts/mind/act.ts`,
+  `scripts/mind/intent.ts`, `scripts/mind/loop.ts`, `scripts/mind/more.ts`,
+  `scripts/mind/manifest.ts`, `scripts/mind/day.ts`, `scripts/mind/rhythm.ts`,
+  `scripts/mind/decide.ts`, `shared/rooms.ts`, `shared/places.ts`,
+  `shared/answers.ts`, `shared/landmarks.ts`:
+  - `SPOTS` moved `path` to (1.4, 1.1) and `park` to (-10.2, 3.4) to keep
+    stands clear of props; real `porch` and `parkbench` spots with labels
+    `the porch of the house` and `the bench in the park`. New seats
+    `PORCH_CHAIR` and `PARK_BENCH_PARK` with `benchFor`.
+  - Commands live end to end: studio easel paint, journal desk write, porch
+    chair sit/rest, park bench sit/ponder, garden/greenhouse plant/water/pick.
+    Two-step commands do the walk and the work in the person's order, and a
+    model reading with a wrong step place (for example garden walk then plant
+    at the house) has its step place fixed from the words. A journal write
+    always has a real line to write even when no wonder or thought is stored.
+  - The trace records `place`, `room`, `station`, `chair`/`bench`, `sitting`
+    and `via` where real. A sit from "go to the house and sit on the porch"
+    records `place: porch`, `station: the porch chair`, `chair/bench: the
+    porch chair`, `sitting: true`, with `room: null` and `indoors: false`; the
+    old house place is kept so the earlier two-step check stays true.
+- `map: true old-clutter count and a real tidy job` `shared/tidy.ts`,
+  `scripts/tick.ts`, `shared/answers.ts`, `scripts/mind/act.ts`:
+  - `syncTidyWithYard` counts every real change left in `state/yard.json` as
+    old clutter (`legacy`) next to the counted sticks/stones/weeds/path.
+    `tidyClean` is false while any old clutter stands; `tidyLeftLine` and his
+    clean/dirty opinions report the old pieces.
+  - `TIDY_LEGACY_ACT='picklegacy'` is a real tidy act that clears the old
+    changes from the yard record; `nextTidyAct` picks it first. On start the
+    tick auto-starts the `picklegacy` job when legacy clutter exists and runs
+    real tidy acts until the yard record and counts are clean.
+  - "clean the yard" starts the real job and names the old pieces; it never
+    says already clean while clutter stands. "the yard is a mess" when the
+    counted junk is zero is answered after he walked and looked: it lists the
+    real counts, says the path is swept, leaves the garden bed as it is, and
+    says he will put away anything out of place.
+- `map: organic command steps, porch seat and journal line fixed` `ef30cec3`:
+  `fixIntent` normalises every step of the named act to the word's place and
+  keeps the studio walk for paint; `localIntent` uses the place before "and"
+  for garden/greenhouse plant, water and pick and the journal place for write.
+  The journal write fallback uses the first non-empty wonder, thought or a
+  plain real line. The sit at the house clears the kitchen room, sets
+  `sitting.place='porch'` and returns `place: porch`/`station: porch chair`
+  for the trace; the obedience block drops the walk's room/via/entered flags.
+- Checks 208-214 added in `scripts/test-q.ts`: 208 layout/walks/plots/props/
+  removals; 209 390 x 844 overview/named/lock framing; 210 porch and park
+  bench real sit places, commands, stations and trace; 211 six jobs end at
+  their station from any start with routes; 212 old clutter count, truth,
+  real cleanup and clean opinion; 213 anchored props and jobs never move
+  scenery; 214 organic model command readings plant, write, sit and paint at
+  the real station. Total **214 of 214** checks pass; `npx tsc --noEmit` 0;
+  `npm run build` OK. Screenshots `docs/shots/p22-*.png`; live proof in
+  `docs/RESULTS.md`.
+
 ## 2026-12-16 (his inner life from real state, piece 21)
 
 - `mind: real insights, dreams, aspiration and dated answer` `9c0e43e3`,

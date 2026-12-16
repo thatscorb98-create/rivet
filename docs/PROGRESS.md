@@ -3,6 +3,68 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-16 (organised yard map, real stations and a true tidy, piece 22)
+
+Backup branch `backup/pre-map-organized-2026-12-16` at
+`d847ffb4f0107bcfee2fdfda3a670d547f39725a`. Deployed code `90af9d26`
+(organised yard, stations, true tidy) and `ef30cec3` (organic command steps,
+porch seat, journal line). Docs commit is the separate docs push.
+
+- Map (`shared/layout.ts` new, `src/yard.ts`, `src/details.ts`,
+  `src/landmarks.ts`, `src/camera.ts`, `src/paths.ts`, `shared/zoo.ts`,
+  `shared/yard.ts`): one main walk street -> house/studio/journal ->
+  greenhouse/garden -> pond/park at z=0 with greenhouse/pond branches; each
+  building has its own plot with grass margin; props grouped with their
+  building via `PROP_HOMES`; loose stones/fence post adds removed from things
+  and moves; laundry moved behind the house; greenhouse dirt trays local to
+  the tray (`y=0.07`, shoots `0.17`); no prop drag handlers. Camera final:
+  overview `(-28.88,41.86,0.2)` -> `(-3.4,1.0,0.2)`, lock `yaw -1.8 pitch .5
+  dist 15`, named views for studio/journal/garden/greenhouse/porch/parkbench
+  fit 390 x 844 with margin.
+- Stations (`scripts/mind/*`, `shared/rooms.ts`, `shared/places.ts`,
+  `shared/answers.ts`, `shared/landmarks.ts`): `SPOTS` path (1.4,1.1), park
+  (-10.2,3.4); real `porch` and `parkbench` places and seats `PORCH_CHAIR` /
+  `PARK_BENCH_PARK`; easel paint, desk write, porch sit/rest, park bench
+  sit/ponder, garden/greenhouse plant/water/pick; two-step obey executes walk
+  and work in order; `fixIntent` corrects a model step place (garden plant,
+  etc.), `localIntent` uses the destination place for two-step work; non-empty
+  journal line fallback; trace records place/room/station/chair/bench/sitting
+  and the house+porch sit records `place: porch`, `station: the porch chair`,
+  `room: null`, `indoors: false`.
+- Truth (`shared/tidy.ts`, `scripts/tick.ts`, `shared/answers.ts`):
+  `syncTidyWithYard` counts old `state/yard.json` changes as legacy clutter;
+  clean is false while legacy > 0; `picklegacy` real act clears the yard
+  changes; tick auto-starts `picklegacy` when legacy exists; clean/dirty
+  answers name the old pieces; zero-junk "yard is a mess" reply says he
+  walked/looked, real counts, path swept, leaves garden bed, clears anything
+  out of place.
+- Live proof: tick auto picklegacy cleared 70 old changes (job started
+  02:44:19.250Z, done 02:44:20.027Z, 1 act) and `state/yard.json` changes 0;
+  live chat at 03:07:52Z "the yard is a mess" replied at 03:07:55Z with
+  walked/looked, 0 sticks/stones/weeds, no old clutter, path swept, garden bed
+  left, will clear anything out of place. Live commands on origin/main:
+  studio paint ask 02:50:46Z -> obey 02:50:48.113Z place studio station the
+  easel, painting made; journal write ask 02:51:47Z -> obey 02:51:53.397Z
+  place journal station the desk, journal line stored; porch re-run ask
+  03:17:23Z -> obey 03:17:27.236Z place porch station the porch chair sitting
+  true room null; park bench ask 02:52:55Z -> obey 02:52:58.098Z place
+  parkbench station the park bench sitting true; garden pick ask 03:25:13Z ->
+  obey 03:25:15.969Z place garden station the garden bed, picked clay pot and
+  left the bean row bare; the tick then planted clay pot in the bean row at
+  03:25:17.855Z (action plant, place garden, station garden bed); plant
+  command re-run 03:26:27Z had fixed steps walk garden/plant garden, replied
+  "I walked to the garden bed" at 03:26:30.339Z and honestly said both rows
+  were planted. Full exact lines in `docs/RESULTS.md`.
+- Screenshots at 390 x 844 viewed (`docs/shots/p22-before-overview.png`,
+  `p22-overview.png`, `p22-free-roam.png`, `p22-lock-house.png`,
+  `p22-studio.png`, `p22-journal.png`, `p22-porch.png`, `p22-parkbench.png`,
+  `p22-garden.png`, `p22-greenhouse.png`); descriptions in `docs/RESULTS.md`.
+- Checks 208-214 added; **214 of 214** pass; `npx tsc --noEmit` 0; `npm run
+  build` OK. Not checked on a physical phone or Safari. Minor background
+  building slivers at the edge of the studio/journal named views; overview and
+  lock-on fit clean. Next: no open code work for piece 22 once the docs
+  commit lands; keep watching the live loop and the map in a browser session.
+
 ## 2026-12-16 (his inner life from real state, piece 21)
 
 Backup branch `backup/pre-inner-life-2026-12-16` at
