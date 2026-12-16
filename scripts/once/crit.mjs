@@ -6,8 +6,8 @@ import { gunzipSync } from 'node:zlib'
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'giraffe29'
-const MSG = 'order: walk first in state, reply from the real act, giraffe drawn, honest unknown order'
+const KIND = process.env.KIND || 'giraffe29docs'
+const MSG = 'docs: giraffe order live proof, walk before act and honest unknown order'
 
 const say = async (text) => {
   try {
