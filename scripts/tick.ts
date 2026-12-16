@@ -517,7 +517,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
           // the subject is the thing the drawing record really holds, never what
           // the eyes model guessed from the wax
           entry.subject = made.source?.subject || made.subject || art.subject || ''
-          entry.note = { works: art.works, weak: art.weak, next: art.next, verdict: art.verdict, fixes: art.fixes }
+          entry.note = { works: art.works, weak: art.weak, next: art.next, verdict: art.verdict, reads: art.reads, fixes: art.fixes }
         }
       }
     } catch (err) {

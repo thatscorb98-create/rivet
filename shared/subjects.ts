@@ -358,7 +358,9 @@ export type NextOrder = PaintOrder & { rule: string; because: string }
 export function nextOrder(note?: { works?: string; weak?: string; next?: string; fixes?: string[] } | null): NextOrder | null {
   const text = `${(note?.fixes ?? []).join(' ')} ${note?.weak ?? ''} ${note?.next ?? ''}`.toLowerCase()
   if (!text.trim()) return null
-  if (/colou?r|palette|shade/.test(text))
+  // only a real complaint about too many colours asks for three next time; a
+  // passing mention of colours in an old note must not flatten the picture
+  if (/too many colou?rs|more (?:than )?(?:three |3 )?(?:flat )?colou?rs|colou?rs than|fewer colou?rs|use three colou?rs|only three colou?rs/.test(text))
     return { three: true, rule: 'three colours', because: 'his note said the picture used more colours than it needed' }
   if (/middle|centre|center|dead cent|target/.test(text))
     return { offCentre: true, rule: 'off the middle', because: 'his note said the thing sat in the middle like a target' }
@@ -460,11 +462,9 @@ export function compose(
     ? frame0.map((s) => ({ ...s, color: s.color === 'dark' || s.y < horizon ? skyC2 : groundC2 }))
     : frame0
   const side = (count % 2) as 0 | 1
-  const thing = placeSubject(
-    madeShapes.map((s) => ({ ...s, color: order?.three ? thingC2 : s.color })),
-    side,
-    order,
-  )
+  const recoloured = madeShapes.map((s) => ({ ...s, color: order?.three ? thingC2 : s.color }))
+  // a cloud is not a thing standing on the grass: it stays high in the sky
+  const thing = key === 'cloud' ? recoloured : placeSubject(recoloured, side, order)
   const guard = new Set<PaletteKey>([skyC2, groundC2, thingC2])
   // the small detail belongs in the corner away from the subject, never on it
   const detailShapes: Shape[] = detail.make(rand, light).map((s): Shape => {

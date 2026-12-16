@@ -10,7 +10,7 @@
 
 import { join } from 'node:path'
 import { blank, check, root } from './testkit'
-import { compose, horizonOf, IMAGINED_LOOKS, lookForSubject, SUBJECT_KEYS } from '../shared/subjects'
+import { compose, horizonOf, IMAGINED_LOOKS, lookForSubject, nextOrder, SUBJECT_KEYS } from '../shared/subjects'
 import type { Composition, Drawing } from '../shared/types'
 import { PAL_RGB, rasterize, nearestColour } from '../shared/raster'
 import { honestNote } from './mind/art'
@@ -107,8 +107,9 @@ export function run(): void {
         const hero = onlySubject(d).shapes
         const colours = new Set(hero.map((s) => s.color))
         if (!hero.some((s) => s.color === main)) return `${look}: nothing is drawn in the main colour ${main}`
-        // a sun is a disc and its rays, and one warm colour is the whole of it
-        if (look !== 'sun' && colours.size < 2) return `${look}: every part of the subject is one colour (${main})`
+        // a sun is a disc and its rays, a cloud is white puffs: one colour is the whole of them
+        if (look !== 'sun' && look !== 'cloud' && colours.size < 2)
+          return `${look}: every part of the subject is one colour (${main})`
         for (const bg of [comp.colors[0], comp.colors[1]]) {
           if (colours.has(bg)) return `${look}: the background colour ${bg} is also used on the subject`
         }
@@ -455,6 +456,52 @@ export function run(): void {
     if (!prompt.user.includes('came out simple')) return 'his judge was not told the thing came out simple'
     if (!prompt.user.includes('reads') && !prompt.user.includes('read')) return 'his judge was not told whether it reads'
     if (!/never call it good/i.test(prompt.user)) return 'his judge was not told not to call a weak picture good'
+    return null
+  })
+
+  /* 225 - a cloud picture keeps its clouds in the sky above the horizon */
+  check(225, 'a cloud or sky picture paints its clouds high in the sky above the horizon', () => {
+    for (const count of counts) {
+      for (const look of ['cloud', 'the sky'] as const) {
+        const d = drawingAt(look === 'cloud' ? 'cloud' : 'the sky', count)
+        const r = rasterize(d, W, H)
+        const horizon01 = horizonOf((d.composition as Composition).horizon)
+        const hy = planPoint(0.5, horizon01).y
+        // the cloud puffs themselves must sit wholly above the horizon
+        const puffs = onlySubject(d).shapes.filter((s) => s.color === 'paper')
+        if (puffs.length < 3) return `${look} ${count}: only ${puffs.length} paper cloud shapes`
+        for (const s of puffs) {
+          if (s.k !== 'circ') return `${look} ${count}: a cloud part is ${s.k}, not a round puff`
+          if (s.y + s.h / 2 > horizon01 - 0.02) return `${look} ${count}: a cloud puff reaches below the horizon`
+        }
+        let above = 0
+        let x0 = W
+        let x1 = -1
+        let y0 = H
+        let y1 = -1
+        for (let y = 0; y <= hy - 2; y++) {
+          for (let x = 0; x < W; x++) {
+            const i = (y * r.w + x) * 4
+            if (nearestColour(r.data[i], r.data[i + 1], r.data[i + 2]) !== 'paper') continue
+            above += 1
+            x0 = Math.min(x0, x)
+            x1 = Math.max(x1, x)
+            y0 = Math.min(y0, y)
+            y1 = Math.max(y1, y)
+          }
+        }
+        if (above < 1200) return `${look} ${count}: only ${above} white cloud pixels in the sky`
+        if (x1 - x0 < 110 || y1 - y0 < 36) return `${look} ${count}: the cloud is only ${x1 - x0}x${y1 - y0} px`
+      }
+    }
+    // an old note that only mentions three colours in passing must not flatten the next picture
+    const skyNote = {
+      weak: 'It does not look like a sky with a moon; it reads as ground and floating shapes.',
+      next: 'Paint one wide band across the bottom in three flat colours with gaps and no outlines before adding anything else.',
+      fixes: ['The top band is not laid low edge-to-edge as the first wide shape.'],
+    }
+    const order = nextOrder(skyNote)
+    if (order?.rule === 'three colours') return 'an old three-colour note still flattens the next picture'
     return null
   })
 }

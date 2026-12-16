@@ -167,7 +167,9 @@ export async function critique(
     `He says he painted: ${subject}.`,
     `The picture is called "${title}"; the title is not evidence, judge only the drawn canvas.`,
     moment ? `He painted it ${moment}. Judge the light and the angle as part of the picture.` : '',
-    rules.length ? `His own drawing rules: ${rules.map((r) => `- ${r}`).join(' ')}` : '',
+    rules.length
+      ? 'His older drawing rules are from earlier attempts; do not judge by them. Judge only whether the drawn canvas reads as the thing, what is wrong on the paper, and one fix for next time.'
+      : '',
     'Would a stranger with no caption recognise what he says he painted? Put yes, partly or no in "reads". List what is really on the paper and every concrete thing wrong in "wrong". What is the one fix for next time?',
   ]
     .filter(Boolean)

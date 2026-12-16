@@ -399,13 +399,13 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
         circ(0.48, 0.34, 0.18, 0.14, 'wall'),
       ]
     case 'cloud':
+      // clouds live in the sky: no stems, and compose keeps them above the horizon
       return [
-        circ(0.36, 0.44, 0.30, 0.22, 'paper'),
-        circ(0.54, 0.36, 0.34, 0.26, 'paper'),
-        circ(0.68, 0.46, 0.26, 0.18, 'paper'),
-        line(0.36, 0.64, 0.03, 0.18, 'sea'),
-        line(0.52, 0.66, 0.03, 0.16, 'sea'),
-        line(0.68, 0.64, 0.03, 0.18, 'sea'),
+        circ(0.34, 0.15, 0.22, 0.14, 'paper'),
+        circ(0.46, 0.11, 0.24, 0.15, 'paper'),
+        circ(0.58, 0.15, 0.20, 0.13, 'paper'),
+        circ(0.33, 0.25, 0.20, 0.12, 'paper'),
+        circ(0.47, 0.23, 0.22, 0.13, 'paper'),
       ]
     default:
       return [
