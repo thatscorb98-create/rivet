@@ -112,7 +112,7 @@ import { PLOT_GROUPS, PROP_HOMES, WALKS, plotOf, propInPlot, propOffWalk } from 
 import { THINGS } from '../shared/yard'
 import { PARK_BENCH_PARK, PORCH_CHAIR } from '../shared/rooms'
 import * as THREE from 'three'
-import { chooseSubject, readPaintSource, subjectInWorld } from '../shared/painting'
+import { chooseSubject, readPaintSource, sourceForSubject, subjectHints, subjectInWorld } from '../shared/painting'
 import { nextOrder } from '../shared/subjects'
 import { critique, toPng } from './mind/art'
 import { BRIDGE, makeWalker, onBridge, route, standAt, walkableAt } from '../src/paths'
@@ -4891,5 +4891,77 @@ check(281, 'the self portrait is kept for ever, he can paint himself on purpose,
   // the gallery keeps self pictures even past the 40-item cut
   const enclosureSrc = readFileSync('src/enclosure.ts', 'utf8')
   if (!enclosureSrc.includes('isSelfPicture(m)')) return 'the page gallery still cuts self pictures out at 40'
+  return null
+})
+
+// Check 282: painting subjects are not limited to the map. His thoughts,
+// memories, Corbin's words, what he read, a question, the sky and himself can
+// all become a subject, and a non-map subject is offered and painted for real.
+check(282, 'a painting subject can come from a thought, a memory, Corbin, what he read, a question, the sky or himself, not only the map', () => {
+  const one = (setup: (s: CreatureState, sl: ReturnType<typeof defaultSoul>) => void) => {
+    const s = blank()
+    s.place = 'studio'
+    const sl = defaultSoul()
+    setup(s, sl)
+    return chooseSubject(s, sl, at)
+  }
+  const thought = one((s) => { s.thought = 'I keep thinking about a tin boat with a red sail' })
+  if (thought.shelf !== 'thought' || !/boat/.test(thought.subject)) return `a thought gave ${thought.shelf}: ${thought.subject}`
+  if (thought.imagined !== true) return 'a tin boat that is not in the yard was not marked imagined'
+  const memory = one((s) => { s.memory = [{ at: at.toISOString(), kind: 'act', text: 'You carried a warm blue cup to the bench' } as never] })
+  if (memory.shelf !== 'memory' || !/cup/.test(memory.subject)) return `a memory gave ${memory.shelf}: ${memory.subject}`
+  const person = one((s) => { s.heard = ['Corbin said: "I saw a silver kite over the hill"'] })
+  if (person.shelf !== 'person' || !/kite/.test(person.subject)) return `Corbin's words gave ${person.shelf}: ${person.subject}`
+  if (!/kite/.test(person.words)) return `Corbin's own words were not kept: ${person.words}`
+  const read = one((s) => {
+    ;(s as unknown as { discoveries?: { at: string; text: string; place: string }[] }).discoveries = [
+      { at: at.toISOString(), text: 'I read that a giant squid has three hearts', place: 'pond' },
+    ]
+  })
+  if (read.shelf !== 'learned' || !/squid/.test(read.subject)) return `what he read gave ${read.shelf}: ${read.subject}`
+  const question = one((s) => { s.thought = 'how can a paper boat hold a candle?' })
+  if (question.shelf !== 'thought' || !/boat/.test(question.subject)) return `a question gave ${question.shelf}: ${question.subject}`
+  const sky = one((s) => { s.thought = 'the sky is pink tonight' })
+  if (sky.shelf !== 'thought' || !/sky/.test(sky.subject)) return `the sky gave ${sky.shelf}: ${sky.subject}`
+  const self = chooseSubject(blank(), defaultSoul(), at)
+  if (self.shelf !== 'self' || !/myself/.test(self.subject) || self.self !== true) return `himself gave ${self.shelf}: ${self.subject}`
+  // the list of subjects he could paint right now includes non-yard shelves
+  const s = blank()
+  s.place = 'studio'
+  s.thought = 'I keep thinking about a tin boat with a red sail'
+  s.wonders = [{ at: at.toISOString(), what: 'how far the sky goes' }]
+  const sl = defaultSoul()
+  sl.memory.likes = [{ at: at.toISOString(), act: 'sat and watched the sky', words: 'the sky was pink and gold' }]
+  const hints = subjectHints(s, sl, at)
+  if (!hints.length) return 'the painting list offered nothing from inside'
+  if (hints.some((h) => h.shelf === 'yard')) return 'the inside painting list offered a yard subject'
+  if (!hints.some((h) => h.shelf === 'thought' && /boat/.test(h.subject))) return `the thought subject is not offered: ${hints.map((h) => h.shelf + ':' + h.subject).join('; ')}`
+  // a direct non-map subject is painted and recorded as real and imagined as named
+  const s2 = blank()
+  s2.place = 'studio'
+  s2.hour = 10
+  const sl2 = defaultSoul()
+  const src = sourceForSubject(s2, sl2, 'a purple comet', 'paint a purple comet')
+  if (!/comet/.test(src.subject) || src.imagined !== true) return `a direct non-map subject gave ${JSON.stringify(src)}`
+  const r = perform({
+    state: s2,
+    soul: sl2,
+    action: 'paint',
+    params: { subject: src.subject, title: 'a purple comet over the roof', paintSource: JSON.stringify(src) },
+    now: at,
+    madeDir: made,
+    secs: 60,
+  })
+  if (!r.success) return `painting a purple comet failed: ${r.message}`
+  const painting = (s2 as unknown as { made?: { subject?: string; title?: string; subjectKey?: string; source?: { shelf?: string; imagined?: boolean }; drawing?: { shapes?: unknown[] } }[] }).made?.[0]
+  if (!painting?.drawing?.shapes?.length) return 'the non-map painting drew no shapes'
+  if (!/comet/.test(String(painting.subject))) return `the painting subject is ${painting.subject}`
+  if (!/purple comet/i.test(String(painting.title))) return `the title is ${painting.title}`
+  if (painting.source?.imagined !== true) return 'the non-map painting is not marked imagined'
+  if (subjectInWorld(s2, String(painting.subject))) return 'the non-map subject was recorded as in the world'
+  // the paint offer names non-map shelves, not only the yard list
+  const offer = offers(s2).can.find((o) => o.name === 'paint')
+  if (!offer) return 'paint is not offered at the studio'
+  if (!/memory|memories/i.test(offer.line) || !/yourself/i.test(offer.line)) return `the paint offer still lists only the map: ${offer.line}`
   return null
 })

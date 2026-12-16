@@ -38,7 +38,7 @@ import type { Made } from './zoo'
  * the last three is left alone.
  */
 
-export type PaintShelf = 'thought' | 'self' | 'wonder' | 'like' | 'learned' | 'want' | 'person' | 'art' | 'yard' | 'own'
+export type PaintShelf = 'thought' | 'self' | 'wonder' | 'memory' | 'like' | 'learned' | 'want' | 'person' | 'art' | 'yard' | 'own'
 
 export type PaintSource = {
   shelf: PaintShelf
@@ -66,14 +66,15 @@ export type SubjectChoice = PaintSource & {
   felt: Record<string, number>
 }
 
-export const PAINT_SHELVES: PaintShelf[] = ['thought', 'self', 'wonder', 'like', 'learned', 'want', 'person', 'art', 'yard', 'own']
+export const PAINT_SHELVES: PaintShelf[] = ['thought', 'self', 'wonder', 'memory', 'like', 'learned', 'want', 'person', 'art', 'yard', 'own']
 
-const SHELF_ORDER: PaintShelf[] = ['thought', 'self', 'wonder', 'like', 'learned', 'want', 'person', 'art', 'yard']
+const SHELF_ORDER: PaintShelf[] = ['thought', 'self', 'wonder', 'memory', 'like', 'learned', 'want', 'person', 'art', 'yard']
 
 const SHELF_BASE: Record<PaintShelf, number> = {
   thought: 95,
-  self: 86,
+  self: 40,
   wonder: 90,
+  memory: 84,
   like: 84,
   learned: 80,
   want: 76,
@@ -404,7 +405,7 @@ function candidatesFromSelf(state: CreatureState): Raw[] {
     look: 'friend',
     imagined: false,
     self: true,
-    rank: 18,
+    rank: 2,
   }
   void state
   return [raw]
@@ -428,6 +429,22 @@ function candidatesFromThought(state: CreatureState): Raw[] {
     if (!subject || seen.has(flatWords(subject))) return
     seen.add(flatWords(subject))
     const raw = makeRaw(state, 'thought', subject, t.text, 'it was on my mind', { at: t.at, rank: 30 - i })
+    if (raw) out.push(raw)
+  })
+  return out
+}
+
+function candidatesFromMemory(state: CreatureState): Raw[] {
+  const out: Raw[] = []
+  const seen = new Set<string>()
+  const list = [...(state.memory ?? [])].reverse().slice(0, 8)
+  list.forEach((m, i) => {
+    const text = cleanLine(m.text)
+    if (!text || isActLabel(text)) return
+    const subject = extractThing(text, state, { preferWorld: true, verbs: true })
+    if (!subject || seen.has(flatWords(subject))) return
+    seen.add(flatWords(subject))
+    const raw = makeRaw(state, 'memory', subject, text, 'I remember it from what I really did', { at: m.at, rank: 18 - i })
     if (raw) out.push(raw)
   })
   return out
@@ -639,6 +656,7 @@ function collectCandidates(state: CreatureState, soul: Soul, avoid: Set<string>)
     ...candidatesFromThought(state),
     ...candidatesFromSelf(state),
     ...candidatesFromWonder(state),
+    ...candidatesFromMemory(state),
     ...candidatesFromLike(soul, state),
     ...candidatesFromLearned(soul, state),
     ...candidatesFromWant(state),
@@ -837,7 +855,7 @@ export function subjectHints(state: CreatureState, soul: Soul, now: Date = new D
   const out: SubjectChoice[] = []
   const mood = moodOf(state, now)
   const feeling = strongestFeeling((state.feelings ?? {}) as Record<string, number>)
-  for (const shelf of ['thought', 'self', 'wonder', 'like', 'learned', 'want', 'person', 'art'] as PaintShelf[]) {
+  for (const shelf of ['thought', 'self', 'wonder', 'memory', 'like', 'learned', 'want', 'person', 'art'] as PaintShelf[]) {
     const c = candidates.find((x) => x.shelf === shelf && !seen.has(flatWords(x.subject)))
     if (!c) continue
     seen.add(flatWords(c.subject))
