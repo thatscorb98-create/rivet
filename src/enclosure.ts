@@ -401,8 +401,8 @@ export async function startEnclosure(): Promise<void> {
   const sheetBody = document.getElementById('sheetScroll')
   const grab = document.getElementById('sheetGrab') as HTMLElement | null
   const SHEET_KEY = 'rivet.sheet.v1'
-  /** One open resting height for every tab and every drag: half the screen. */
-  const OPEN_FRAC = 0.5
+  /** One open resting height for every tab and every drag: the whole screen. */
+  const OPEN_FRAC = 1
   /** Dragging below this part of the screen folds the sheet back to the bar. */
   const CLOSE_FRAC = 0.27
   type SheetMemory = { open: boolean; frac?: number; pane: string }

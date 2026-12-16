@@ -1824,20 +1824,20 @@ check(186, 'the sheet starts closed and the bar holds only the four tabs', () =>
 })
 
 // Check 187: the map fills the phone screen when the sheet is closed, the sheet
-// opens over it at half screen and can be dragged higher or back to the bar,
-// and the camera buttons stay clear above the sheet.
+// opens over it at full screen and can be dragged back to the bar, and the
+// camera buttons stay clear above the sheet.
 check(187, 'the map fills the screen when closed, and the sheet and buttons sit above it', () => {
   const css = readFileSync('src/zoo.css', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
   if (!/#enclosure\s*\{[^}]*height:\s*100svh;/.test(css)) return 'the enclosure is not the full phone height'
   if (!/\.stage\s*\{[^}]*position:\s*absolute;\s*inset:\s*0;/.test(css)) return 'the map stage does not cover the whole enclosure'
   if (!/\.panel\s*\{[^}]*position:\s*fixed;\s*left:\s*0;\s*right:\s*0;\s*bottom:\s*0;/.test(css)) return 'the sheet is not fixed to the bottom edge over the map'
-  if (!/\.panel\.open\s*\{[^}]*height:\s*50svh;/.test(css)) return 'the sheet does not open to about half the screen'
+  if (!/\.panel\.open\s*\{[^}]*height:\s*100svh;/.test(css)) return 'the sheet does not open to the whole screen'
   if (!/\.cams\s*\{[^}]*bottom:\s*calc\(var\(--panel-h\) \+ 10px\);/.test(css)) return 'the camera buttons are not kept above the sheet'
   if (!/\.sheetBody \.ask\s*\{[^}]*position:\s*sticky;[^}]*bottom:\s*0;/.test(css)) return 'the chat input is not sticky inside the sheet body'
   if (/position:\s*fixed/.test(css.match(/\.sheetBody \.ask\s*\{[^}]*\}/)?.[0] ?? '')) return 'the chat input floats fixed over the map'
   if (!/\.panel \.quick\s*\{[^}]*order:\s*3;/.test(css) || !/\.panel \.sheetBody\s*\{[^}]*order:\s*2;/.test(css)) return 'the tab bar is not kept at the bottom under the open sheet'
-  for (const bit of ['pointerdown', 'pointermove', 'pointerup', 'OPEN_FRAC', 'CLOSE_FRAC', '0.5', '0.27']) {
+  for (const bit of ['pointerdown', 'pointermove', 'pointerup', 'OPEN_FRAC', 'CLOSE_FRAC', '1', '0.27']) {
     if (!js.includes(bit)) return `the sheet drag is missing ${bit}`
   }
   if (/0\.78|0\.42|sheetFrac/.test(js)) return 'the sheet still has variable resting heights'
@@ -3152,7 +3152,7 @@ check(239, 'what he made starts with the 3 newest rows and Show more adds 3 more
 check(240, 'the bottom sheet rests at one height, drags steadily without jumps and redraws no text while dragging', () => {
   const js = readFileSync('src/enclosure.ts', 'utf8')
   const css = readFileSync('src/zoo.css', 'utf8')
-  if (!/const OPEN_FRAC = 0\.5/.test(js) || !/const CLOSE_FRAC = 0\.27/.test(js)) return 'the sheet rest and close fractions changed'
+  if (!/const OPEN_FRAC = 1/.test(js) || !/const CLOSE_FRAC = 0\.27/.test(js)) return 'the sheet rest and close fractions changed'
   if (/sheetFrac|0\.78|0\.42/.test(js)) return 'the sheet still stores or uses uneven resting heights'
   if (!/const restHeight = \(\): number => Math\.round\(viewH\(\) \* OPEN_FRAC\)/.test(js)) return 'the sheet has no single open rest height'
   const drag = js.slice(js.indexOf("grab.addEventListener('pointermove'"), js.indexOf('const endDrag'))
@@ -3352,7 +3352,7 @@ check(246, 'his mind opens on topics, a topic starts with 3 thoughts, and Show m
   if (!show.includes("openTopic = ''") || !show.includes('topicLimit = 3')) return 'switching back to his mind does not reset to the topic list'
   if (!show.includes('sheetBody.scrollTop = 0')) return 'his mind no longer opens at the top'
   if (!css.includes('#thoughtSheet.topic-open #mindExtras')) return 'the older mind blocks are not hidden while a topic is open'
-  if (!js.includes('const OPEN_FRAC = 0.5')) return 'the one fixed sheet height changed'
+  if (!js.includes('const OPEN_FRAC = 1')) return 'the one fixed sheet height changed'
   if (!js.includes('const galleryOf = (s: Live)') || !js.includes('let madeLimit = 3')) return 'what he made was touched'
   return null
 })
@@ -4613,5 +4613,29 @@ check(276, 'Corbin edits the park notice board, Rivet hears it and reads it, and
   if (!read.message.includes(text)) return `readnotice did not read Corbin's top notice: ${read.message}`
   const live = readFileSync('scripts/signals.ts', 'utf8')
   if (!live.includes('parkboard: state.parkboard ?? null')) return 'the live card does not carry the park board line'
+  return null
+})
+
+// Check 277: the menu has only two states: the full world or the full menu.
+// Dragging up follows the finger smoothly; letting go snaps to the full menu,
+// and pulling down snaps back to the world. No half resting state exists.
+check(277, 'the menu is only full world or full menu, and a drag snaps to one of the two', () => {
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const css = readFileSync('src/zoo.css', 'utf8')
+  if (!/const OPEN_FRAC = 1\b/.test(js)) return 'the open menu is not the whole screen'
+  if (!/const restHeight = \(\): number => Math\.round\(viewH\(\) \* OPEN_FRAC\)/.test(js)) return 'the menu has no single full-screen rest height'
+  const drag = js.slice(js.indexOf("grab.addEventListener('pointermove'"), js.indexOf('grab.addEventListener(\'pointerup\', endDrag)'))
+  if (!drag.includes('Math.min(restHeight(), Math.max(barH, dragHeight + dy))')) return 'the menu does not follow the finger smoothly'
+  if (/classList\.(toggle|add|remove)\('open'/.test(drag)) return 'the menu changes state mid-drag instead of at release'
+  const end = js.slice(js.indexOf('const endDrag'), js.indexOf('grab.addEventListener(\'pointerup\', endDrag)'))
+  if (!end.includes('if (h < closeBelow() || h <= barH + 8) setSheetOpen(false)')) return 'a drag that is not pulled up snaps to nothing rather than the world'
+  if (!end.includes('else setSheetOpen(true)')) return 'a release past the close line does not snap to the full menu'
+  if (!/\.panel\.open\s*\{[^}]*height:\s*100svh;/.test(css)) return 'the open menu does not fill the screen'
+  if (/\.panel\.open\s*\{[^}]*50svh/.test(css)) return 'the old half-screen height is still in the open menu'
+  if (!/\.panel\.open \.sheetBody\s*\{[^}]*env\(safe-area-inset-top\)/.test(css)) return 'the full-screen menu top line can be cut off by the notch'
+  const html = readFileSync('index.html', 'utf8')
+  const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
+  const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
+  if (tabs.join('|') !== ['chat', 'his mind', 'what he asks for', 'what he made'].join('|')) return `the menu tabs changed: ${tabs.join(', ')}`
   return null
 })

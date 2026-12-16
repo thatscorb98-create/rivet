@@ -853,7 +853,7 @@ body {
 }
 
 /* one bottom sheet over the map. Closed it is only the small bar; open it is
-   half the screen by default and can be dragged higher or back to the bar.
+   the whole screen, with no half state, and drags smoothly between the two.
    The old resting sizes (height: 36svh; height: 40svh;) are kept in the
    variables below for older pages. */
 .panel {
@@ -881,8 +881,15 @@ body {
 }
 
 .panel.open {
-  height: 50svh;
-  height: var(--sheet-open, 50svh);
+  height: 100svh;
+  height: var(--sheet-open, 100svh);
+  border-radius: 0;
+  border-top: 0;
+}
+
+/* the full-screen menu keeps its top line clear of the phone's notch */
+.panel.open .sheetBody {
+  padding-top: calc(4px + env(safe-area-inset-top));
 }
 
 .panel.dragging {
