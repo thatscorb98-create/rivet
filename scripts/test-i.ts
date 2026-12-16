@@ -524,7 +524,7 @@ export const run = async (): Promise<void> => {
 
   /* 52 - the ask is a real want, in one plain sentence */
   check(52, 'the question he asks is a want, never a riddle about meaning', () => {
-    for (const want of ['can I have more red crayon?', 'what is the thing past the street?', 'where does the water come from?'])
+    for (const want of ['how could I get more red crayon?', 'what is the thing past the street?', 'where does the water come from?'])
       if (!isAskQuestion(want)) return `a real want was refused: "${want}"`
     for (const riddle of [
       'what does the pond mean beyond its shape?',

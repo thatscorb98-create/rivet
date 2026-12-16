@@ -755,7 +755,7 @@ export function offersOf(view: WorldView): Offers {
       // The strip and the desk note show this, never the instruction to ask.
       // What he is really doing is writing one question down for the person.
       label: 'writing one question for the person',
-      line: 'ask Corbin for one thing you really want that is not in your world yet, in ONE short question, 20 words or fewer, ending with a question mark, starting with how, what, why or where. It can be a new activity, a change to your code, a better way to talk with him, or a thing in your world. Never a riddle and nothing about meaning. "words": what you want, 12 words or fewer. "kind": thing or change. "question": the question itself, in your own words',
+      line: `ask Corbin for one thing you really want that is not in your world yet, in ONE plain open question, 20 words or fewer, ending with a question mark, starting with how, what, why, where, which, who or when. Tie it to what you are doing right now (${(state.activity || 'standing in the yard').replace(/\s+/g, ' ').trim()} at ${f.place}): ask for a tool, a change, a new activity or a thing in your world that would really help with that. It can be a change to your code, a better way to talk with him, or a thing in your world. Never a riddle and nothing about meaning. "words": what you want, 12 words or fewer. "kind": thing or change. "question": the question itself, in your own words`,
       secs: 20,
       needsParam: true,
     })

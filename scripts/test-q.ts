@@ -46,7 +46,7 @@ import {
   mergeInnerLife,
   openDreams,
 } from '../shared/inner-life'
-import { orderActsOf, perform } from './mind/act'
+import { isAskQuestion, orderActsOf, perform } from './mind/act'
 import { offersOf } from './mind/manifest'
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
@@ -4637,5 +4637,61 @@ check(277, 'the menu is only full world or full menu, and a drag snaps to one of
   const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
   const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
   if (tabs.join('|') !== ['chat', 'his mind', 'what he asks for', 'what he made'].join('|')) return `the menu tabs changed: ${tabs.join(', ')}`
+  return null
+})
+
+// Check 278: the ask act and the asks list share one plain open rule, so a real
+// ask is kept in what he asks for and in chat, and the offer is tied to what he
+// is doing now.
+check(278, 'Rivet asks a real open plain question tied to what he is doing, and it shows in what he asks for and chat', () => {
+  const soul = defaultSoul()
+  const s = blank()
+  s.place = 'garden'
+  s.spot = { x: spotOf('garden').x, z: spotOf('garden').z }
+  s.hour = 10
+  s.activity = 'weeding the garden bed'
+  s.day = 241
+  const question = 'How could I get a longer hoe for the garden rows?'
+  if (!plainAsk(question)) return 'the plain open question was refused by the ask rule'
+  const offer = offers(s).can.find((o) => o.name === 'ask')
+  if (!offer) return 'the ask is not offered when no ask is open'
+  if (!/weeding the garden bed/.test(offer.line) || !/garden/.test(offer.line))
+    return `the ask offer is not tied to what he is doing now: ${offer.line}`
+  if (/starting with how, what, why or where\./.test(offer.line)) return 'the ask offer still uses the old open-question rule'
+  const r = perform({
+    state: s,
+    soul,
+    action: 'ask',
+    params: { words: 'a longer hoe for the garden rows', kind: 'thing', question },
+    now: new Date('2026-12-16T10:00:00.000Z'),
+    madeDir: mkdtempSync(join(tmpdir(), 'rivet-ask-')),
+    secs: 20,
+  })
+  if (!r.success) return `the real ask failed: ${r.message}`
+  const host = s as unknown as { hisAsks?: { text: string; answer?: string }[]; chat?: { at: string; from: string; text: string; open?: boolean }[] }
+  if (host.hisAsks?.length !== 1 || host.hisAsks[0].text !== question)
+    return `the real ask was not kept in state.hisAsks: ${JSON.stringify(host.hisAsks)}`
+  if (!host.chat?.some((c) => c.from === 'him' && c.text === question && c.open === true))
+    return 'the real ask did not appear open in chat'
+  const rows = askRows(s)
+  if (rows.length !== 1 || rows[0].status !== 'open' || rows[0].text !== question)
+    return `what he asks for does not list the real open ask: ${JSON.stringify(rows)}`
+  // the old mismatch is gone: the act refuses a yes or no question the list would refuse
+  if (isAskQuestion('can I have a longer hoe?')) return 'the act still accepts a yes or no question the list will not show'
+  const fromAct = perform({
+    state: (() => {
+      const t = blank()
+      t.place = 'garden'
+      t.activity = 'weeding the garden bed'
+      return t
+    })(),
+    soul,
+    action: 'ask',
+    params: { words: 'a longer hoe', kind: 'thing', question: 'Can I have a longer hoe?' },
+    now: new Date('2026-12-16T10:05:00.000Z'),
+    madeDir: mkdtempSync(join(tmpdir(), 'rivet-ask-')),
+    secs: 20,
+  })
+  if (fromAct.success) return 'the ask act accepted a yes or no question that never appears in what he asks for'
   return null
 })

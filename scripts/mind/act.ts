@@ -32,7 +32,7 @@ import {
   type YardFile,
 } from '../../shared/changes'
 import { addRequest, answerRequest, smallRequest, waitingRequest } from '../../shared/requests'
-import { hasOpenAsk, recordAsk } from '../../shared/asks'
+import { hasOpenAsk, plainAsk, recordAsk } from '../../shared/asks'
 import { isActLabel, shortLine } from '../../shared/words'
 import { cannotLineFor, questionAnswer, talkAnswer, varyOpening } from '../../shared/answers'
 import { placeLabelOf } from '../../shared/places'
@@ -156,16 +156,11 @@ export function twoSentences(text: string, max = 200): string {
 const ABSTRACT = /\b(meaning|means|mean|meant|beyond|purpose|point of|philosophy|really|shape fades|feel about|think about|opinion|matter)\b/i
 
 export function isAskQuestion(text: string): boolean {
-  const line = text.replace(/^["'“”\s]+/, '').trim()
-  if (!line.endsWith('?')) return false
-  if (line.split(/\s+/).filter(Boolean).length > 20) return false
-  // a full stop or a question mark in the middle means more than one sentence
-  if (/[.!?]\s+\S/.test(line.slice(0, -1))) return false
-  if ((line.match(/\?/g) ?? []).length > 1) return false
-  if (ABSTRACT.test(line)) return false
-  const want = /^(can|could|may|might|would|will)\s+(i|we)\b/i.test(line)
-  const real = /^(what|where|which|who|when)\b/i.test(line)
-  return want || real
+  // The act and the list must agree: an ask accepted here has to pass the same
+  // open-question rule the "what he asks for" list uses, or it is refused here
+  // and the tab stays empty. One rule, in shared/asks.ts.
+  void ABSTRACT
+  return plainAsk(text)
 }
 const clamp01 = (n: number): number => Math.max(0, Math.min(1, round3(n)))
 const lightWords = (hour: number): string =>
