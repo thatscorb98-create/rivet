@@ -72,7 +72,7 @@ import {
 import { applySignals } from './signals'
 import { lineReply, readWork, workOf } from './mind/work'
 import { fixIntent, localIntent, parseIntent } from './mind/intent'
-import { placeNamesFromState, worldObjects } from '../shared/places'
+import { placeLabelOf, placeNamesFromState, worldObjects } from '../shared/places'
 import { localDateKey } from './mind/apply'
 import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
 import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
@@ -90,7 +90,7 @@ import {
   sandboxLine,
   sandboxOf,
 } from '../shared/sandbox'
-import { topLineOf } from '../shared/words'
+import { stripLineOf, topLineOf } from '../shared/words'
 import { finishRun } from './deadline'
 import { SaveQueue, publishStateGit, stateProblem, stateText, writeStateJson, writeStateText } from './mind/save'
 import { execFile, spawnSync } from 'node:child_process'
@@ -2869,7 +2869,7 @@ check(214, 'organic model command readings plant, write, sit and paint at the re
     ],
   })
   if (!out.r.success) return `the porch command failed: ${out.r.message}`
-  if (s.place !== 'house') return `the two-step porch command changed its house place to ${s.place}`
+  if (s.place !== 'porch') return `the two-step porch command left him at ${s.place}, not the porch`
   if (!s.sitting || s.sitting.chair !== PORCH_CHAIR.name || s.sitting.place !== 'porch') return `the porch sit recorded ${JSON.stringify(s.sitting)}`
   if (s.indoors || s.room) return `the porch sit is still marked inside: ${s.room}`
   if (out.r.changes?.place !== 'porch' || out.r.changes?.station !== PORCH_CHAIR.name) return `the porch trace is ${JSON.stringify(out.r.changes)}`
@@ -4740,5 +4740,50 @@ check(279, 'a cat order walks to the studio, paints there, records the place and
   if (!/walked to the art studio/i.test(reply) || !/painted/i.test(reply))
     return `the reply does not tell the real walk and paint: "${reply}"`
   if (!s.requests?.every((q) => q.answer === 'done' || q.id !== 'you-1')) return 'the cat order was not closed'
+  return null
+})
+
+// Check 280: sitting on the porch is really being at the porch, outdoors. The
+// place, spot, room flag, line and header agree, and the porch line appears only
+// while he is really seated there.
+check(280, 'the porch line and header say the porch only while he is really sitting on the porch', () => {
+  const soul = defaultSoul()
+  const s = blank()
+  s.place = 'house'
+  s.spot = { x: spotOf('house').x, z: spotOf('house').z }
+  s.indoors = true
+  s.room = 'the kitchen'
+  s.activity = 'standing in the kitchen'
+  s.hour = 10
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  if (/sitting on the porch/i.test(topLineOf(placeLabelOf(s, s.place), s.activity))) return 'standing inside the house already says sitting on the porch'
+  const sat = perform({ state: s, soul, action: 'sit', params: {}, now: new Date('2026-12-16T10:00:00.000Z'), madeDir: mkdtempSync(join(tmpdir(), 'rivet-porch-')), secs: 50 })
+  if (!sat.success) return `sitting at the house failed: ${sat.message}`
+  const porch = spotOf('porch')
+  if (s.place !== 'porch') return `after sitting he is at ${s.place}, not the porch`
+  if (s.sitting?.place !== 'porch' || s.sitting.chair !== PORCH_CHAIR.name) return `his sitting record is ${JSON.stringify(s.sitting)}`
+  if (s.indoors || s.room) return `sitting on the porch still reads indoors (${s.room})`
+  if (Math.hypot(s.spot.x - porch.x, s.spot.z - porch.z) > 1e-6) return `his spot after sitting is ${JSON.stringify(s.spot)}, not the porch`
+  if (!/sitting on the porch/i.test(s.activity)) return `the activity does not say sitting on the porch: ${s.activity}`
+  const top = topLineOf(placeLabelOf(s, s.place), s.activity)
+  if (!/sitting on the porch/i.test(top)) return `the top line does not say sitting on the porch: ${top}`
+  const strip = stripLineOf(placeLabelOf(s, s.place), s.activity)
+  if (!/porch/i.test(strip)) return `the strip line names the wrong place: ${strip}`
+  if (/\bhouse\b/.test(strip) && !/porch of the house/.test(strip)) return `the strip line still says the house: ${strip}`
+  // a later act gets him up: the porch sitting line is gone
+  const after = perform({ state: s, soul, action: 'sky', params: {}, now: new Date('2026-12-16T10:05:00.000Z'), madeDir: mkdtempSync(join(tmpdir(), 'rivet-porch-')), secs: 20 })
+  if (!after.success) return `the act after sitting failed: ${after.message}`
+  if (s.sitting) return 'he is still marked sitting after another act'
+  const topAfter = topLineOf(placeLabelOf(s, s.place), s.activity)
+  if (/sitting on the porch/i.test(topAfter)) return `the porch sitting line stayed after he got up: ${topAfter}`
+  // the porch work itself also leaves the house room for the real porch
+  const p = blank()
+  p.place = 'house'
+  p.indoors = true
+  p.room = 'the kitchen'
+  p.hour = 10
+  const pr = perform({ state: p, soul, action: 'porch', params: {}, now: new Date('2026-12-16T10:10:00.000Z'), madeDir: mkdtempSync(join(tmpdir(), 'rivet-porch-')), secs: 40 })
+  if (!pr.success) return `the porch act failed: ${pr.message}`
+  if (p.place !== 'porch' || p.indoors || p.room) return `the porch act left him at ${p.place} indoors=${p.indoors} room=${p.room}`
   return null
 })

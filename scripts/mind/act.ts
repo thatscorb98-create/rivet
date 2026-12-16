@@ -1568,7 +1568,17 @@ export function perform(args: ActArgs): ActionResult {
     if (name === 'line') w.lines = Number(w.lines ?? 0) + 1
     state.world = w as unknown as CreatureState['world']
     state.activity = name === 'weed' ? 'weeding the garden bed' : name === 'rake' ? 'raking the garden bed' : name === 'stack' ? 'stacking wood by the garden' : name === 'porch' ? 'sitting on the porch' : name === 'lakeside' ? 'thinking by the water' : 'adding a line to the picture'
-    if (name === 'porch') state.sitting = { chair: PORCH_CHAIR.name, place: 'porch', at, pondering: true }
+    if (name === 'porch') {
+      // Sitting on the porch is being at the porch, outdoors, not still inside
+      // the house room. The header, the line and his file all say the porch.
+      const porchSpot = spotOf('porch')
+      state.place = 'porch'
+      state.spot = { x: porchSpot.x, z: porchSpot.z }
+      state.facing = porchSpot.face
+      state.indoors = false
+      state.room = null
+      state.sitting = { chair: PORCH_CHAIR.name, place: 'porch', at, pondering: true }
+    }
     drift(state, { quiet: -0.06, rest: name === 'porch' || name === 'lakeside' ? -0.1 : -0.03 }, 0.004)
     state.mood = clamp01(state.mood + 0.01)
     return ok(
@@ -1595,11 +1605,14 @@ export function perform(args: ActArgs): ActionResult {
     if (place !== 'seat' && place !== 'house' && place !== 'streetbench' && place !== 'porch' && place !== 'parkbench')
       return no('There is nothing to sit on where you are standing.')
     const chair = benchFor(place)?.name ?? 'the porch of the house'
-    // sitting at the house is sitting on its porch chair, outdoors; the old
-    // "go to the house and sit on the porch" line keeps its house place while
-    // the seat and the trace name the real porch.
+    // sitting at the house is sitting on its porch chair, outdoors. He really
+    // moves to the porch place, so the header, the line and his spot agree.
     const seatPlace = place === 'house' ? 'porch' : place
-    if (place === 'house') {
+    if (place === 'house' || place === 'porch') {
+      const porchSpot = spotOf('porch')
+      state.place = 'porch'
+      state.spot = { x: porchSpot.x, z: porchSpot.z }
+      state.facing = porchSpot.face
       state.indoors = false
       state.room = null
     }
