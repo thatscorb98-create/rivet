@@ -64,6 +64,7 @@ jobs:
 
       - name: save the creature, his soul, his log and his feed
         run: |
+          node scripts/check-state.mjs state/creature.json
           git config user.name "rivet"
           git config user.email "rivet@users.noreply.github.com"
           mkdir -p world/feed state public/made public/made/png
