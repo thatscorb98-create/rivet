@@ -527,4 +527,92 @@ export function run(): void {
     if (greenAbove.length < 400) return `reeds: only ${greenAbove.length} green reed pixels above the water`
     return null
   })
+
+  /* 227 - night pictures have a dark sky and a pale moon, day pictures a blue sky and warm sun */
+  check(227, 'a night picture paints a dark sky and a pale moon, a day picture a blue sky and warm sun', () => {
+    const lightAt: Record<Composition['light'], [number, number]> = {
+      'top-left': [0.17, 0.26],
+      'top-right': [0.83, 0.24],
+      'bottom-left': [0.13, 0.78],
+      'bottom-right': [0.87, 0.8],
+      high: [0.63, 0.1],
+      low: [0.36, 0.88],
+    }
+    const lumOf = (r: ReturnType<typeof rasterize>): number => {
+      let sum = 0
+      let n = 0
+      for (let y = 0; y < Math.round(H * 0.22); y++) {
+        for (let x = 0; x < W; x++) {
+          const i = (y * r.w + x) * 4
+          sum += 0.299 * r.data[i] + 0.587 * r.data[i + 1] + 0.114 * r.data[i + 2]
+          n += 1
+        }
+      }
+      return sum / n
+    }
+    for (const count of counts) {
+      const night = compose('tree', 'the tree', { hour: 23, day: 4, count })
+      const day = compose('tree', 'the tree', { hour: 12, day: 4, count })
+      const nc = night.composition as Composition
+      const dc = day.composition as Composition
+      if (nc.colors[0] !== 'iron') return `night tree ${count}: sky colour is ${nc.colors[0]}, not dark iron`
+      if (dc.colors[0] === 'iron') return `day tree ${count}: the day sky is dark iron`
+      const nr = rasterize(night, W, H)
+      const dr = rasterize(day, W, H)
+      const nl = lumOf(nr)
+      const dl = lumOf(dr)
+      if (!(nl < dl - 8)) return `night tree ${count}: the night sky is not darker than the day sky (${Math.round(nl)} vs ${Math.round(dl)})`
+      const [lx, ly] = lightAt[nc.light]
+      const sun = planPoint(lx, ly * horizonOf(nc.horizon))
+      const around = (r: ReturnType<typeof rasterize>, want: string): number => {
+        let n = 0
+        for (let y = Math.max(0, sun.y - 28); y <= Math.min(H - 1, sun.y + 28); y++) {
+          for (let x = Math.max(0, sun.x - 28); x <= Math.min(W - 1, sun.x + 28); x++) {
+            const i = (y * r.w + x) * 4
+            if (nearestColour(r.data[i], r.data[i + 1], r.data[i + 2]) === want) n += 1
+          }
+        }
+        return n
+      }
+      const moon = around(nr, 'paper')
+      const glow = around(nr, 'glow')
+      const dayGlow = around(dr, 'glow')
+      if (moon < 900) return `night tree ${count}: only ${moon} pale moon pixels where the light sits`
+      if (glow > 100) return `night tree ${count}: ${glow} warm orange sun pixels at night, not a pale moon`
+      if (dayGlow < 250) return `day tree ${count}: only ${dayGlow} warm sun pixels where the light sits`
+    }
+    return null
+  })
+
+  /* 228 - his stone look is a pile of rounded rocks, not a tall post */
+  check(228, 'a stone paints as a pile of rounded rocks, not a tall post', () => {
+    for (const count of counts) {
+      const d = compose('stone', 'stone', { hour: 12, day: 4, count })
+      const hero = onlySubject(d).shapes
+      if (hero.some((s) => s.k === 'rect' && s.h > s.w)) return `stone ${count}: a tall rectangle stands in the stone pile`
+      const rocks = hero.filter((s) => s.k === 'circ')
+      if (rocks.length < 3) return `stone ${count}: only ${rocks.length} rocks in the pile`
+      const r = rasterize(onlySubject(d), W, H)
+      let n = 0
+      let x0 = W
+      let y0 = H
+      let x1 = -1
+      let y1 = -1
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = (y * r.w + x) * 4
+          const c = nearestColour(r.data[i], r.data[i + 1], r.data[i + 2])
+          if (c !== 'wall' && c !== 'cloth') continue
+          n += 1
+          x0 = Math.min(x0, x)
+          x1 = Math.max(x1, x)
+          y0 = Math.min(y0, y)
+          y1 = Math.max(y1, y)
+        }
+      }
+      if (n < 4000) return `stone ${count}: only ${n} rock pixels on the canvas`
+      if (!((x1 - x0) > (y1 - y0) * 1.05)) return `stone ${count}: the rocks are ${x1 - x0}x${y1 - y0} px, taller than a pile`
+    }
+    return null
+  })
 }

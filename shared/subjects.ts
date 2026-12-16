@@ -456,10 +456,11 @@ export function compose(
   // they do not use any of those colours, and the subject's main colour is the
   // third colour of the composition.
   const madeShapes = paintMatter(key, rand, light)
-  const fitted = fitFrame(choice, madeShapes, key)
+  const fitted = fitFrame(choice, madeShapes, key, { dark: light.dark })
   const chosen = fitted.comp
   const [skyC2, groundC2, thingC2] = chosen.colors
-  const frame0 = paintFrame(chosen, rand, fitted.farC)
+  // a dark hour gets a pale paper moon; a day picture keeps the warm sun
+  const frame0 = paintFrame(chosen, rand, fitted.farC, light.dark ? 'paper' : 'glow')
   const frame = order?.three
     ? frame0.map((s) => ({ ...s, color: s.color === 'dark' || s.y < horizon ? skyC2 : groundC2 }))
     : frame0

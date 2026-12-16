@@ -391,11 +391,12 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
       ]
     case 'stone':
       return [
-        circ(0.32, 0.78, 0.26, 0.16, 'wall'),
-        circ(0.52, 0.82, 0.30, 0.18, 'cloth'),
-        circ(0.70, 0.78, 0.22, 0.14, 'wall'),
-        rect(0.48, 0.56, 0.22, 0.34, 'cloth'),
-        circ(0.48, 0.34, 0.18, 0.14, 'wall'),
+        circ(0.34, 0.80, 0.34, 0.20, 'wall'),
+        circ(0.58, 0.82, 0.40, 0.22, 'cloth'),
+        circ(0.45, 0.59, 0.30, 0.20, 'wall'),
+        line(0.30, 0.76, 0.10, 0.018, 'dark', 20),
+        line(0.60, 0.78, 0.12, 0.018, 'dark', -15),
+        line(0.44, 0.57, 0.08, 0.016, 'dark', 10),
       ]
     case 'cloud':
       // clouds live in the sky: no stems, and compose keeps them above the horizon
@@ -454,7 +455,7 @@ export type Fitted = { comp: Composition; farC: PaletteKey }
  * uses. The main colour stays the third colour, so the old three-colour rule
  * still means what it says.
  */
-export function fitFrame(choice: Composition, made: Shape[], look: PaintLook): Fitted {
+export function fitFrame(choice: Composition, made: Shape[], look: PaintLook, light?: { dark?: boolean }): Fitted {
   const counts = new Map<PaletteKey, number>()
   for (const s of made) counts.set(s.color, (counts.get(s.color) ?? 0) + 1)
   let main = mainColourOf(look)
@@ -466,9 +467,11 @@ export function fitFrame(choice: Composition, made: Shape[], look: PaintLook): F
   }
   const used = new Set<PaletteKey>(['glow'])
   for (const s of made) if (s.color !== 'dark') used.add(s.color)
-  const safeSky = SKY_ALL.filter((c) => !used.has(c))
+  // at night the sky itself is dark iron, so the title "at night" is true
+  const skyPool: PaletteKey[] = light?.dark ? ['iron', ...SKY_ALL] : [...SKY_ALL]
+  const safeSky = [...new Set(skyPool)].filter((c) => !used.has(c))
   const safeGround = GROUND_ALL.filter((c) => !used.has(c))
-  const preferSky = choice.colors[0] ?? 'sky'
+  const preferSky = light?.dark ? 'iron' : (choice.colors[0] ?? 'sky')
   const preferGround = choice.colors[1] ?? 'plant'
   const pick = (prefer: PaletteKey, safe: PaletteKey[], all: PaletteKey[]): PaletteKey => {
     if (safe.includes(prefer)) return prefer
@@ -499,7 +502,7 @@ export function fitFrame(choice: Composition, made: Shape[], look: PaintLook): F
 }
 
 /** The frame: flat sky, one clean horizon, the sun, and the ground. */
-export function paintFrame(comp: Composition, rand: () => number, farC: PaletteKey): Shape[] {
+export function paintFrame(comp: Composition, rand: () => number, farC: PaletteKey, sunC: PaletteKey = 'glow'): Shape[] {
   const horizon = horizonOf(comp.horizon)
   const [skyC, groundC] = comp.colors
   const flat = (s: Shape): Shape => ({ ...s, outline: false })
@@ -510,7 +513,7 @@ export function paintFrame(comp: Composition, rand: () => number, farC: PaletteK
     out.push(flat(circ(0.56 + rand() * 0.1, horizon * 0.26, 0.26, 0.08, 'paper')))
   }
   const sun = lightAt(comp.light, horizon)
-  out.push(circ(sun.x, sun.y, 0.13, 0.15, 'glow'))
+  out.push(circ(sun.x, sun.y, 0.13, 0.15, sunC))
   out.push(flat(rect(0.5, (1 + horizon) / 2, 1.06, 1 - horizon + 0.04, groundC)))
   // one plain horizon line, the way a child puts the sky and the grass together
   out.push(flat(line(0.5, horizon, 1.08, 0.014, 'dark')))
