@@ -62,6 +62,7 @@ const pulse = (s: Live): string =>
     (s.chat ?? []).map((c) => `${c.at}:${c.open ? 1 : 0}:${c.answer ?? ''}`).join(','),
     s.ask?.text ?? '',
     s.ask?.answer ?? '',
+    s.parkboard ? `${s.parkboard.at}:${s.parkboard.text}` : '',
     // a wall, a planted seed or a settled request is a new thing to draw
     ((s as unknown as { yard?: { changes?: unknown[] } }).yard?.changes ?? []).length,
     // fewer sticks, stones and weeds, a swept path, or a tidy job moving

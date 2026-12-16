@@ -892,6 +892,42 @@ export async function startEnclosure(): Promise<void> {
     if (state) requestsDom(state)
   })
 
+  /** The park notice board line Corbin saved, shown above what he made. */
+  function boardDom(s: Live) {
+    const host = document.getElementById('parkBoardSaved')
+    const input = document.getElementById('parkBoardText') as HTMLInputElement | null
+    const saved = s.parkboard?.text ?? ''
+    if (host) host.textContent = saved ? `on the board now: "${saved}"` : 'nothing pinned by you yet'
+    if (input && saved && !input.value) input.placeholder = saved.slice(0, 80)
+  }
+
+  let boardSending = false
+  document.getElementById('parkBoardForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    // one save at a time, and only a clean short line goes to the board
+    if (boardSending) return
+    const input = document.getElementById('parkBoardText') as HTMLInputElement | null
+    const button = e.currentTarget instanceof HTMLFormElement ? e.currentTarget.querySelector('button') : null
+    const text = (input?.value ?? '').replace(/\s+/g, ' ').replace(/[<>]/g, '').trim().slice(0, 160)
+    if (!text) return
+    boardSending = true
+    if (button) button.disabled = true
+    try {
+      const ok = await sendSignal('park_board', 'corbin', text)
+      if (ok) {
+        if (input) input.value = ''
+        const host = document.getElementById('parkBoardSaved')
+        if (host) host.textContent = `saving on the board: "${text}"`
+      } else {
+        const host = document.getElementById('parkBoardSaved')
+        if (host) host.textContent = 'did not save just now. Try again.'
+      }
+    } finally {
+      boardSending = false
+      if (button) button.disabled = false
+    }
+  })
+
   document.getElementById('askForm')?.addEventListener('submit', async (e) => {
     e.preventDefault()
     const input = document.getElementById('askText') as HTMLInputElement | null
@@ -967,6 +1003,7 @@ export async function startEnclosure(): Promise<void> {
     if (!s || sheetDragging) return
     paintClock()
     galleryOf(s)
+    boardDom(s)
     notesDom(s)
     chatDom(s)
     interestsDom(s)

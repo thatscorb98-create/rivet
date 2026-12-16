@@ -4568,3 +4568,50 @@ check(275, 'thoughts and answers come from today real acts and places, never the
   if (!/Do not say you have no answer/i.test(prompt.user)) return 'the inner answer prompt still allows the no-answer loop'
   return null
 })
+
+// Check 276: Corbin edits the park notice board from the menu. Only his signal
+// writes `parkboard`; it is kept apart from Rivet's own board lines, Rivet hears
+// it and wonders about it, his readnotice reads it, and it survives a save.
+check(276, 'Corbin edits the park notice board, Rivet hears it and reads it, and it survives a tick', () => {
+  const html = readFileSync('index.html', 'utf8')
+  for (const id of ['parkBoardForm', 'parkBoardText', 'parkBoardSaved'])
+    if (!html.includes(`id="${id}"`)) return `the page is missing the park board row ${id}`
+  const enc = readFileSync('src/enclosure.ts', 'utf8')
+  if (!enc.includes("sendSignal('park_board', 'corbin'")) return 'the park board row does not save through the corbin park_board signal'
+  if (!enc.includes('boardDom(s)')) return 'the saved park board line is not drawn on the page'
+  const sig = readFileSync('src/signals.ts', 'utf8')
+  if (!sig.includes("'park_board'")) return 'the page signal kind has no park_board'
+  const soul = defaultSoul()
+  const s = blank()
+  s.place = 'parkboard'
+  s.spot = { x: spotOf('parkboard').x, z: spotOf('parkboard').z }
+  s.hour = 10
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  s.board = [{ at: '2026-12-16T09:00:00.000Z', text: 'The bean row is wet this morning.' }]
+  const ownNotices = (s.world as unknown as { landmarks?: { parkboard?: { notices?: string[] } } })?.landmarks?.parkboard?.notices
+  void ownNotices
+  // another target cannot write the park board
+  applySignals(s, [{ id: 8001, at: '2026-12-16T10:00:00.000Z', kind: 'park_board', target: 'rivet', text: 'not allowed' }])
+  if (s.parkboard) return 'a signal that was not from Corbin wrote on the park board'
+  const text = 'The maple by the gate needs a stake before the wind.'
+  const heard = applySignals(s, [{ id: 8002, at: '2026-12-16T10:01:00.000Z', kind: 'park_board', target: 'corbin', text }])
+  const kept = (s as unknown as { parkboard?: { text?: string; by?: string } }).parkboard
+  if (kept?.text !== text || kept.by !== 'corbin') return `Corbin's park board line was not kept: ${JSON.stringify(kept)}`
+  if (s.board.length !== 1 || s.board[0].text !== 'The bean row is wet this morning.')
+    return 'the park board line was mixed into Rivet own board lines'
+  if (!heard.some((h) => h.includes(text))) return 'Rivet did not hear the new park board notice'
+  const open = openWonders(s, new Date('2026-12-16T10:02:00.000Z'))
+  if (!open.some((w) => w.place === 'parkboard')) return `no open wonder points at the park board: ${JSON.stringify(open)}`
+  // the park board line survives a real act and a written save
+  const drew = perform({ state: s, soul, action: 'sky', params: {}, now: new Date('2026-12-16T10:03:00.000Z'), madeDir: mkdtempSync(join(tmpdir(), 'rivet-board-')), secs: 20 })
+  if (!drew.success) return `the next act failed: ${drew.message}`
+  const raw = JSON.stringify(s)
+  const back = JSON.parse(raw) as typeof s
+  if (back.parkboard?.text !== text) return 'the park board line did not survive the saved state'
+  const read = perform({ state: back, soul, action: 'readnotice', params: {}, now: new Date('2026-12-16T10:04:00.000Z'), madeDir: mkdtempSync(join(tmpdir(), 'rivet-board-')), secs: 25 })
+  if (!read.success) return `Rivet could not read the park board notice: ${read.message}`
+  if (!read.message.includes(text)) return `readnotice did not read Corbin's top notice: ${read.message}`
+  const live = readFileSync('scripts/signals.ts', 'utf8')
+  if (!live.includes('parkboard: state.parkboard ?? null')) return 'the live card does not carry the park board line'
+  return null
+})

@@ -369,6 +369,9 @@ export type Review = { at: string; outcome: PlanOutcome; text: string }
 /** One line on his board. `read` is set when Corbin taps it. */
 export type BoardLine = { at: string; text: string; read?: boolean }
 
+/** The park notice board line Corbin writes himself. Only a person's signal sets it. */
+export type ParkBoardLine = { at: string; text: string; by: 'corbin' }
+
 /**
  * One thought he had, in his own words, with the time it happened.
  *
@@ -519,6 +522,8 @@ export type CreatureState = {
   mail?: MailLog[]
   /** what he pins to the board, newest last. He knows when Corbin reads it */
   board?: BoardLine[]
+  /** the newest line Corbin pinned on the park notice board, separate from his own notices */
+  parkboard?: ParkBoardLine | null
   /** what he asks Corbin for, and what Corbin asked of him */
   requests?: Ask[]
   /** what Corbin did, in one line each, for the next block to read */

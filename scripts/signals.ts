@@ -12,6 +12,7 @@
 
 import type { CreatureState } from '../shared/types'
 import { answerOpenAsk, openAskRows, reconcileAsks } from '../shared/asks'
+import { addWonder } from '../shared/wonders'
 
 const URL = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
@@ -47,6 +48,7 @@ export async function writeLive(state: CreatureState): Promise<void> {
       hisAsks: (state.hisAsks ?? []).slice(-60),
       sandbox: state.sandbox ?? (state.world as unknown as { sandbox?: unknown } | undefined)?.sandbox ?? null,
       board: (state.board ?? []).slice(-12),
+      parkboard: state.parkboard ?? null,
       thoughtLog: (state.thoughtLog ?? []).slice(-40),
       worker: state.worker ?? null,
     }
@@ -117,6 +119,23 @@ export function applySignals(state: CreatureState, signals: Signal[]): string[] 
       if (line && !line.read) {
         line.read = true
         heard.push(`The person read your line "${line.text}" (day ${dayOf(line.at)}). He saw it.`)
+      }
+    } else if (s.kind === 'park_board') {
+      // only Corbin writes on the park notice board, and his line is kept apart
+      // from the notices Rivet pins himself. He hears it and wonders about it.
+      if (target === 'corbin' && said) {
+        const text = said.replace(/[<>]/g, '').slice(0, 160)
+        state.parkboard = { at: s.at, text, by: 'corbin' }
+        heard.push(`The person pinned a new notice on the park notice board: "${text}". Go and read it, or answer it your own way.`)
+        addWonder(
+          state,
+          {
+            what: 'the newest notice on the park notice board',
+            place: 'parkboard',
+            text: `The person pinned this notice on the park board: "${text}"`,
+          },
+          new Date(),
+        )
       }
     } else if (s.kind === 'answer') {
       // His ask, answered in the person's own words. An empty answer is not

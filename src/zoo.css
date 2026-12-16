@@ -1083,6 +1083,56 @@ body {
   margin: 2px 0 6px;
 }
 
+/* the small row where Corbin edits the park notice board inside the open menu */
+.boardRow {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.boardRow .label {
+  display: block;
+  margin-bottom: 5px;
+}
+.boardLine {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.boardLine input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink);
+  background: #10171c;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 7px 11px;
+}
+.boardLine button {
+  flex: none;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: #10171c;
+  background: #e8b37a;
+  border: 1px solid #e8b37a;
+  border-radius: 999px;
+  padding: 7px 11px;
+  cursor: pointer;
+}
+.boardLine button:disabled {
+  opacity: 0.55;
+}
+.boardSaved {
+  margin: 5px 0 0;
+  font-size: 11px;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
 .sheetBody #made {
   margin-top: 4px;
 }

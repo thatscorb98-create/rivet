@@ -223,12 +223,17 @@ export function runLandmarkJob(name: string, state: CreatureState, now: Date, pl
       const cur = marks.parkboard ?? { read: 0, posted: 0, tidied: 0, notice: DEFAULT_NOTICES[0], notices: [...DEFAULT_NOTICES], lastAt: null }
       const notices = cur.notices.length ? cur.notices : [...DEFAULT_NOTICES]
       const read = cur.read + 1
-      const notice = notices[(read - 1) % notices.length]
+      // Corbin's own notice is on top while it is there; Rivet's notices stay
+      // his own and are read again after it.
+      const person = state.parkboard?.text
+      const notice = person || notices[(read - 1) % notices.length]
       marks.parkboard = { ...cur, notices, read, notice, lastAt: at }
       return done(
         `You stopped at the park notice board and read the top notice: "${notice}"`,
-        { read, notice },
-        'The paper is fixed with a red pin and the ink has not run.',
+        { read, notice, ...(person ? { from: 'corbin' } : {}) },
+        person
+          ? 'The ink is fresh and the paper is pinned square under the little roof.'
+          : 'The paper is fixed with a red pin and the ink has not run.',
       )
     }
     case 'postnotice': {
