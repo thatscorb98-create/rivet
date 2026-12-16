@@ -341,6 +341,7 @@ function extractThing(raw: string, state: CreatureState, opts: { preferWorld?: b
       /\b(?:wondered|wonders?|wondering)\s+about\s+([^:.!?]+)/i,
       /\b(?:paint(?:ed|ing)?|draw(?:ing|n)?|imagin(?:e|ed|ing))\s+(?:me\s+|us\s+|a\s+)?([^,.;!?]+)/i,
       /\b(?:make|made|making|build|built|building|carve|carved)\s+([^,.;!?]+)/i,
+      /\b(?:read|learned|found out)\s*(?:that|:)\s*["']?([^"'.;!?]+)/i,
       /\b(?:looked at|look at|watching|watched|see|saw|think about|thinking about|thought about|dream(?:ed|ing)? (?:of|about)|remember(?:ed|ing)?)\s+([^,.;!?]+)/i,
       /\b(?:gathered|laid|watered|swept|checked|pressed|picked|planted|carried|turned|moved)\s+([^,.;!?]+)/i,
     ]

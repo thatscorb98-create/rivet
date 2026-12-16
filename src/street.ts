@@ -26,6 +26,7 @@ const C = {
   door: 0x7a4a30,
   doorTeal: 0x3f6b62,
   doorBlue: 0x3f5578,
+  doorPlum: 0x6a4a78,
   pot: 0xa9603f,
 }
 
@@ -61,7 +62,7 @@ export type Front = { group: THREE.Group; setPicture?: (m?: Made) => void }
 export function makeStreet(): THREE.Group {
   const g = new THREE.Group()
   const X = 15.6
-  const L = 27
+  const L = 36
   const bed = box(2.5, 0.05, L, MAT.paving)
   bed.position.set(X, 0.005, 0)
   g.add(shadowy(bed))
@@ -70,9 +71,9 @@ export function makeStreet(): THREE.Group {
     kerb.position.set(X + side * 1.3, 0.03, 0)
     g.add(shadowy(kerb))
   }
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 24; i++) {
     const slab = box(1.3, 0.02, 1.0, MAT.pavingDark)
-    slab.position.set(X + (i % 2 ? 0.35 : -0.35), 0.035, -12.4 + i * 1.5)
+    slab.position.set(X + (i % 2 ? 0.35 : -0.35), 0.035, -16.4 + i * 1.5)
     g.add(shadowy(slab))
   }
   return g
@@ -80,7 +81,7 @@ export function makeStreet(): THREE.Group {
 
 /** A flat board with a painted shape on it: a brush for the studio, a quill for
  *  the journaling place, a simple roof mark for the house. No words. */
-function signBoard(kind: 'brush' | 'quill' | 'home'): THREE.Mesh {
+function signBoard(kind: 'brush' | 'quill' | 'home' | 'screen'): THREE.Mesh {
   const c = document.createElement('canvas')
   c.width = 256
   c.height = 96
@@ -124,6 +125,20 @@ function signBoard(kind: 'brush' | 'quill' | 'home'): THREE.Mesh {
     ctx.beginPath()
     ctx.arc(80, 80, 9, 0, Math.PI * 2)
     ctx.fill()
+  } else if (kind === 'screen') {
+    // a computer screen: a glowing rectangle on a short stand, with a blinking
+    // cursor bar, no words
+    ctx.fillStyle = '#3a3f42'
+    ctx.fillRect(78, 30, 100, 46)
+    ctx.fillStyle = '#8fd0e8'
+    ctx.fillRect(86, 37, 84, 32)
+    ctx.fillStyle = '#3f5578'
+    ctx.fillRect(122, 76, 12, 8)
+    ctx.fillRect(102, 82, 52, 5)
+    ctx.fillStyle = '#f6f1e2'
+    ctx.fillRect(96, 47, 22, 5)
+    ctx.fillRect(96, 57, 40, 5)
+    ctx.fillRect(142, 47, 20, 5)
   } else {
     // a small house: roof line over a door
     ctx.strokeStyle = '#3a3f42'
@@ -155,7 +170,7 @@ type ShellOpts = {
   doorW: number
   doorColor: number
   winZ: [number, number]
-  sign: 'brush' | 'quill' | 'home'
+  sign: 'brush' | 'quill' | 'home' | 'screen'
   floorMat?: THREE.Material
 }
 
@@ -572,5 +587,95 @@ export function makeBench(): { group: THREE.Group } {
   const rail = box(0.07, 0.07, 1.8, WOOD2())
   rail.position.set(0.07, 0.32, 0)
   g.add(shadowy(rail))
+  return { group: g }
+}
+
+/**
+ * The internet cafe: the last front along the street, with a plum door, a
+ * screen on its sign, and inside a computer desk, a monitor, a keyboard, a
+ * tower and a chair. He sits at the computer to look one thing up. No words
+ * are painted on anything.
+ */
+export function makeNetCafe(): Front {
+  const W = 5.6
+  const D = 4.2
+  const H = 3.0
+  const g = makeShell({
+    W,
+    D,
+    H,
+    doorZ: 0.6,
+    doorW: 1.15,
+    doorColor: C.doorPlum,
+    winZ: [-1.65, 2.0],
+    sign: 'screen',
+  })
+  const hd = D / 2
+
+  // the computer desk against the back wall
+  const top = box(0.95, 0.08, 2.1, WOOD())
+  top.position.set(hd - 0.75, 0.9, 0)
+  g.add(shadowy(top))
+  for (const z of [-0.95, 0.95]) {
+    for (const x of [hd - 1.1, hd - 0.4]) {
+      const leg = box(0.09, 0.88, 0.09, WOOD2())
+      leg.position.set(x, 0.44, z)
+      g.add(shadowy(leg))
+    }
+  }
+  // the monitor, with a soft glowing screen facing into the room
+  const bezel = box(0.12, 0.64, 1.08, MAT.beam)
+  bezel.position.set(hd - 0.98, 1.32, 0)
+  g.add(shadowy(bezel))
+  const glow = new THREE.MeshStandardMaterial({
+    color: 0xbfe6ff,
+    emissive: 0x4f9fcf,
+    emissiveIntensity: 0.35,
+    roughness: 0.3,
+  })
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.52), glow)
+  screen.position.set(hd - 1.045, 1.32, 0)
+  screen.rotation.y = -Math.PI / 2
+  g.add(screen)
+  const neck = box(0.12, 0.18, 0.16, MAT.beam)
+  neck.position.set(hd - 0.98, 1.0, 0)
+  g.add(shadowy(neck))
+  const foot = box(0.34, 0.04, 0.42, MAT.beam)
+  foot.position.set(hd - 0.98, 0.96, 0)
+  g.add(shadowy(foot))
+  // the keyboard and the mouse on the desk
+  const keyboard = box(0.32, 0.045, 0.86, MAT.kerb)
+  keyboard.position.set(hd - 1.12, 0.965, 0)
+  g.add(shadowy(keyboard))
+  for (let i = 0; i < 4; i++) {
+    const keyRow = box(0.02, 0.02, 0.72, MAT.beam)
+    keyRow.position.set(hd - 1.13, 0.995, 0)
+    keyRow.position.z = -0.27 + i * 0.18
+    g.add(shadowy(keyRow))
+  }
+  const mouse = box(0.14, 0.04, 0.1, MAT.kerb)
+  mouse.position.set(hd - 1.14, 0.965, 0.62)
+  g.add(shadowy(mouse))
+  // the tower under the desk
+  const tower = box(0.48, 0.86, 0.36, MAT.wallDark)
+  tower.position.set(hd - 0.55, 0.51, -1.18)
+  g.add(shadowy(tower))
+  const towerSlot = box(0.02, 0.08, 0.2, MAT.kerb)
+  towerSlot.position.set(hd - 0.8, 0.78, -1.18)
+  g.add(shadowy(towerSlot))
+  // the chair he sits on, facing the desk
+  const seat = box(0.5, 0.09, 0.5, WOOD2())
+  seat.position.set(hd - 1.65, 0.39, 0)
+  g.add(shadowy(seat))
+  const backRest = box(0.09, 0.6, 0.5, WOOD2())
+  backRest.position.set(hd - 1.9, 0.72, 0)
+  g.add(shadowy(backRest))
+  for (const x of [hd - 1.86, hd - 1.44]) {
+    for (const z of [-0.19, 0.19]) {
+      const leg = box(0.07, 0.38, 0.07, WOOD2())
+      leg.position.set(x, 0.19, z)
+      g.add(shadowy(leg))
+    }
+  }
   return { group: g }
 }

@@ -51,7 +51,7 @@ import { offersOf } from './mind/manifest'
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
 import { repeatedWonder, thoughtful } from './mind/pondering'
-import { activeWonder, addWonder, closeWonderWithTry, expireWonders, isTryAct, openWonders, WONDER_LETGO_MS, WONDER_MAX_OPEN } from '../shared/wonders'
+import { activeWonder, addWonder, closeWonderWithTry, expireWonders, isTryAct, openWonders, wonderPlaceOf, WONDER_LETGO_MS, WONDER_MAX_OPEN } from '../shared/wonders'
 import { answerPrompt } from './mind/inner-life'
 import { goalTitleOf, runBlock } from './mind/loop'
 import { goalIsReal } from './mind/rhythm'
@@ -72,8 +72,9 @@ import {
 import { applySignals } from './signals'
 import { lineReply, readWork, workOf } from './mind/work'
 import { fixIntent, localIntent, parseIntent } from './mind/intent'
-import { placeLabelOf, placeNamesFromState, worldObjects } from '../shared/places'
+import { placeInText, placeLabelOf, placeNamesFromState, worldObjects } from '../shared/places'
 import { isSelfPicture, type Made } from '../shared/zoo'
+import { cleanLookupQuery, lookupFromHtml, lookupPlan, safeLookupUrl } from '../shared/lookup'
 import { applyJudgement, judgePrompt } from './mind/judge'
 import { localDateKey } from './mind/apply'
 import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
@@ -1979,7 +1980,7 @@ check(191, 'sit on a park bench records the bench and changes his thought', () =
 check(192, 'no place was removed: every spot and room is still on the map', () => {
   const want = [
     'board', 'seat', 'house', 'middle', 'pond', 'reeds', 'pondtree', 'tree', 'park', 'garden', 'path',
-    'stones', 'sandbox', 'studio', 'journal', 'streetbench', 'greenhouse', 'workbench', 'footbridge',
+    'stones', 'sandbox', 'studio', 'journal', 'netcafe', 'streetbench', 'greenhouse', 'workbench', 'footbridge',
     'parkboard', 'jetty', 'firepit',
   ]
   const keys = new Set(SPOT_KEYS)
@@ -1988,7 +1989,7 @@ check(192, 'no place was removed: every spot and room is still on the map', () =
     if (!YARD_PLACES.some((p) => p.key === k)) return `the place ${k} has no real place in his mind`
     if (!spotOf(k as (typeof SPOT_KEYS)[number])?.label) return `the place ${k} has lost its name`
   }
-  for (const key of ['studio', 'journal', 'house'] as const) {
+  for (const key of ['studio', 'journal', 'netcafe', 'house'] as const) {
     const room = roomOfPlace(key)
     if (!room) return `the open room for ${key} is missing`
     if (room.place !== key) return `the room for ${key} points at ${room.place}`
@@ -2483,7 +2484,7 @@ check(208, 'the map has clear walks, a plot with margin for every building, ever
   for (const walk of WALKS) {
     if (walk.points.length < 2) return `${walk.key} walk has fewer than two flags`
     for (const p of walk.points) {
-      if (p.x < -16 || p.x > 26 || p.z < -12 || p.z > 12) return `${walk.key} walk leaves the map at ${p.x},${p.z}`
+      if (p.x < -16 || p.x > 26 || p.z < -yardKit.YARD.d / 2 || p.z > yardKit.YARD.d / 2) return `${walk.key} walk leaves the map at ${p.x},${p.z}`
       if (!walkableAt(p.x, p.z)) return `${walk.key} walk has a flag blocked at ${p.x},${p.z}`
     }
   }
@@ -2495,10 +2496,10 @@ check(208, 'the map has clear walks, a plot with margin for every building, ever
   const nearMain = (p: { x: number; z: number }, r = 0.85) => main.points.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < r)
   if (!nearMain(ghWalk.points[0]) || ghWalk.points[ghWalk.points.length - 1].z > -3.5) return 'the greenhouse walk does not join the main walk and reach the greenhouse'
   if (!nearMain(pondWalk.points[0]) || pondWalk.points[pondWalk.points.length - 1].z < 4.8) return 'the pond walk does not join the main walk and reach the pond'
-  for (const key of ['house', 'studio', 'journal', 'garden', 'greenhouse', 'workbench', 'park', 'firepit', 'pond', 'sandbox']) {
+  for (const key of ['house', 'studio', 'journal', 'netcafe', 'garden', 'greenhouse', 'workbench', 'park', 'firepit', 'pond', 'sandbox']) {
     if (!plotOf(key)) return `${key} has no plot`
   }
-  for (const key of ['studio', 'journal', 'house'] as const) {
+  for (const key of ['studio', 'journal', 'netcafe', 'house'] as const) {
     const r = ROOMS[key]
     const g = plotOf(key)!
     const m = 0.4
@@ -4963,5 +4964,313 @@ check(282, 'a painting subject can come from a thought, a memory, Corbin, what h
   const offer = offers(s2).can.find((o) => o.name === 'paint')
   if (!offer) return 'paint is not offered at the studio'
   if (!/memory|memories/i.test(offer.line) || !/yourself/i.test(offer.line)) return `the paint offer still lists only the map: ${offer.line}`
+  return null
+})
+// Check 283: the internet cafe is a real storefront on its own squared plot,
+// with a computer desk and chair. He sits there, reads one safe read-only page
+// from Wikipedia or DuckDuckGo, keeps the real address and a few plain lines,
+// writes a learned note and a thought, and can paint from what he learned.
+check(283, 'the internet cafe is a real storefront with a computer, and a lookup reads one safe page and keeps the real address, lines and learned note', () => {
+  // --- the place, the plot, the room, the walk and the view ---------------
+  const place = YARD_PLACES.find((p) => p.key === 'netcafe')
+  if (!place) return 'the internet cafe is not in his real places'
+  if (place.name !== 'the internet cafe') return `the place is called "${place.name}"`
+  if (placeNamed('the internet cafe') !== 'netcafe' || placeNamed('internet cafe') !== 'netcafe') return 'his own words for the internet cafe do not read back as it'
+  if (placeInText('go to the internet cafe and look up cats') !== 'netcafe') return 'the words internet cafe do not point at the netcafe'
+  const spot = spotOf('netcafe')
+  if (spot.x < -17 || spot.x > 26 || spot.z < -yardKit.YARD.d / 2 || spot.z > yardKit.YARD.d / 2)
+    return `the internet cafe is outside the street and yard: ${spot.x},${spot.z}`
+  if (spot.label !== 'the internet cafe') return `the spot label is ${spot.label}`
+  const plot = plotOf('netcafe')
+  if (!plot) return 'the internet cafe has no plot of its own'
+  const pw = plot.bounds.x1 - plot.bounds.x0
+  const pd = plot.bounds.z1 - plot.bounds.z0
+  if (pw < 6 || pd < 6 || Math.abs(pw - pd) > 2) return `the internet cafe plot is not a squared plot: ${pw} by ${pd}`
+  const room = ROOMS.netcafe
+  if (!room) return 'the internet cafe is not a real open room'
+  if (roomOfPlace('netcafe') !== room) return 'roomOfPlace does not find the internet cafe'
+  if (room.room !== 'the internet cafe' || room.station !== 'the computer desk') return `the room is ${room.room} at ${room.station}`
+  const m = 0.4
+  if (room.x0 < plot.bounds.x0 + m || room.x1 > plot.bounds.x1 - m || room.z0 < plot.bounds.z0 + m || room.z1 > plot.bounds.z1 - m)
+    return 'the internet cafe room does not stand on its own plot with a grass margin'
+  const walk = WALKS.find((w) => w.key === 'netcafe')
+  if (!walk) return 'there is no walk to the internet cafe'
+  for (const p of walk.points) {
+    if (!walkableAt(p.x, p.z)) return `the internet cafe walk is blocked at ${p.x},${p.z}`
+    if (p.z < -yardKit.YARD.d / 2 || p.z > yardKit.YARD.d / 2) return 'the internet cafe walk leaves the yard'
+  }
+  const streetSrc = readFileSync('src/street.ts', 'utf8')
+  const yardSrc = readFileSync('src/yard.ts', 'utf8')
+  for (const bit of ['makeNetCafe', 'keyboard', 'mouse', 'tower', 'backRest', "sign: 'screen'"]) {
+    if (!streetSrc.includes(bit)) return `the street does not build the internet cafe's ${bit}`
+  }
+  if (!/export function makeNetCafe/.test(streetSrc)) return 'the internet cafe building is not built'
+  if (!/makeNetCafe\(\)/.test(yardSrc) || !/spotOf\('netcafe'\)/.test(yardSrc)) return 'the yard does not stand the internet cafe on its spot'
+  if (!/plot\.position\.set\(netcafeSpot\.x, 0, netcafeSpot\.z\)/.test(yardSrc)) return 'the internet cafe does not stand on its own plot'
+  const camSrc = readFileSync('src/camera.ts', 'utf8')
+  const vm = camSrc.match(/netcafe: \{ at: v\(([-\d.]+), ([-\d.]+)\), yaw: ([-\d.]+), pitch: ([-\d.]+), dist: ([\d.]+) \}/)
+  if (!vm) return 'there is no netcafe camera view'
+  const focus = yardKit.toWorld(Number(vm[1]), Number(vm[2]))
+  const cam = new THREE.PerspectiveCamera(52, 390 / 844, 0.1, 400)
+  cam.position.set(
+    focus.x + Math.sin(Number(vm[3])) * Number(vm[5]) * Math.cos(Number(vm[4])),
+    0.55 + Math.sin(Number(vm[4])) * Number(vm[5]),
+    focus.z + Math.cos(Number(vm[3])) * Number(vm[5]) * Math.cos(Number(vm[4])),
+  )
+  cam.lookAt(focus.x, 0.55, focus.z)
+  cam.updateMatrixWorld()
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
+  for (const x of [room.x0, room.x1]) for (const z of [room.z0, room.z1]) for (const y of [0, 2.7]) {
+    const w = yardKit.toWorld(x, z)
+    const v = new THREE.Vector3(w.x, y, w.z).project(cam)
+    const px = (v.x * 0.5 + 0.5) * 390
+    const py = (-v.y * 0.5 + 0.5) * 844
+    x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py)
+  }
+  if (x0 < 8 || x1 > 382 || y0 < 60 || y1 > 724)
+    return `the netcafe view cuts off the storefront at 390 x 844 (${x0.toFixed(0)}..${x1.toFixed(0)}, ${y0.toFixed(0)}..${y1.toFixed(0)})`
+  if (wonderPlaceOf('the computer at the internet cafe') !== 'netcafe') return 'a wonder about the internet cafe computer does not lead to the netcafe'
+
+  // --- the safe read-only lookup helpers ----------------------------------
+  if (cleanLookupQuery('look up example.com') !== 'example.com') return `look up example.com cleaned to "${cleanLookupQuery('look up example.com')}"`
+  if (cleanLookupQuery('go to the internet cafe and look up the moon') !== 'the moon')
+    return `the cafe-and-look-up line cleaned to "${cleanLookupQuery('go to the internet cafe and look up the moon')}"`
+  if (cleanLookupQuery('go to the internet cafe and search for red foxes') !== 'red foxes')
+    return `the cafe-and-search line cleaned to "${cleanLookupQuery('go to the internet cafe and search for red foxes')}"`
+  const okWiki = safeLookupUrl('https://en.wikipedia.org/wiki/Cat')
+  const okSearch = safeLookupUrl('https://html.duckduckgo.com/html/?q=cats')
+  if (!okWiki || !okSearch) return 'a safe Wikipedia or DuckDuckGo address was refused'
+  for (const bad of [
+    'http://en.wikipedia.org/wiki/Cat',
+    'https://evil.example.com/page',
+    'https://en.wikipedia.org/wiki/Special:UserLogin',
+    'https://en.wikipedia.org/w/index.php?title=Special:CreateAccount',
+    'https://en.wikipedia.org/w/index.php?title=Cat&action=edit',
+    'https://en.wikipedia.org/wiki/File:Cat.pdf',
+    'javascript:alert(1)',
+    'https://user:pass@en.wikipedia.org/wiki/Cat',
+  ]) {
+    if (safeLookupUrl(bad) !== null) return `the safe list allowed ${bad}`
+  }
+  const planSearch = lookupPlan('look up example.com')
+  if (!planSearch || planSearch.kind !== 'search' || planSearch.url !== 'https://html.duckduckgo.com/html/?q=example.com')
+    return `example.com did not plan a safe search: ${JSON.stringify(planSearch)}`
+  const planWiki = lookupPlan('https://en.wikipedia.org/wiki/Cat')
+  if (!planWiki || planWiki.kind !== 'wiki' || planWiki.url !== 'https://en.wikipedia.org/wiki/Cat')
+    return `a wikipedia address did not plan a direct safe read: ${JSON.stringify(planWiki)}`
+  const planEvil = lookupPlan('look up https://evil.example.com/login')
+  if (!planEvil || !planEvil.url.startsWith('https://html.duckduckgo.com/')) return 'an outside address was opened directly instead of searched safely'
+  // a page strips scripts, styles and login nav, keeps a few plain lines
+  const wikiHtml =
+    '<html><head><title>Cat - Wikipedia</title><script>window.evil = "SCRIPT NOISE";</script><style>.x{color:red}</style></head><body><nav>Jump to content Create account Log in</nav><p>The cat is a small animal with soft fur and quick paws.</p><p>Cats live with people in many homes around the world.</p><p>A third plain line about cats and their kittens.</p><p>A fourth plain line about how cats sleep.</p><p>A fifth plain line that should be cut by the page limit.</p></body></html>'
+  const wiki = lookupFromHtml({ at: at.toISOString(), text: 'https://en.wikipedia.org/wiki/Cat', html: wikiHtml, finalUrl: 'https://en.wikipedia.org/wiki/Cat' })
+  if (wiki.url !== 'https://en.wikipedia.org/wiki/Cat') return `the wiki record address is ${wiki.url}`
+  if (wiki.title !== 'Cat') return `the wiki title is ${wiki.title}`
+  if (!wiki.lines.length || wiki.lines.length > 4) return `the wiki kept ${wiki.lines.length} lines, not a few`
+  if (wiki.lines.some((l) => /script|window\.evil|color:red|create account|log in|jump to/i.test(l))) return `the wiki lines kept page chrome: ${JSON.stringify(wiki.lines)}`
+  if (!/cat is a small animal/i.test(wiki.learned) || !/looked up/i.test(wiki.learned)) return `the learned note is not his own line from the page: ${wiki.learned}`
+  if (wiki.fallback) return 'a readable page was marked fallback'
+  const searchHtml =
+    '<html><body><div class="result"><a rel="nofollow" class="result__a" href="https://example.com">Example Domain</a><a class="result__snippet">This domain is for use in illustrative examples in documents.</a></div><div class="result"><a class="result__a">Example help</a><a class="result__snippet">A second plain snippet about the example domain.</a></div><script>var bad = 1;</script></body></html>'
+  const search = lookupFromHtml({ at: at.toISOString(), text: 'look up example.com', html: searchHtml })
+  if (!search.lines.length || search.lines.length > 4) return `the search kept ${search.lines.length} lines`
+  if (search.lines.some((l) => /<|var bad|result__/i.test(l))) return `the search lines still hold html: ${JSON.stringify(search.lines)}`
+  if (!/Example Domain/.test(search.lines[0])) return `the search lines do not hold the real result: ${JSON.stringify(search.lines)}`
+  const fallback = lookupFromHtml({ at: at.toISOString(), text: 'look up example.com', html: null })
+  if (!fallback.fallback || fallback.lines.length) return 'an empty page was not marked fallback with no lines'
+  if (!/tried to look up example\.com/i.test(fallback.learned) || !/nothing/i.test(fallback.learned)) return `the fallback line is not honest: ${fallback.learned}`
+  if (fallback.url !== 'https://html.duckduckgo.com/html/?q=example.com') return `the fallback lost the real address: ${fallback.url}`
+
+  // --- walk there, sit, read, keep the real record -------------------------
+  const s = blank()
+  s.place = 'middle'
+  s.hour = 10
+  s.day = 240
+  syncWorld(s, at)
+  const missed = perform({ state: s, soul, action: 'lookup', params: { query: 'cats' }, now: at, madeDir: made, secs: 30 })
+  if (missed.success) return 'a lookup worked away from the internet cafe'
+  if (!/internet cafe/i.test(missed.message)) return `the refusal does not say where the computer is: ${missed.message}`
+  const walked = perform({ state: s, soul, action: 'walk', params: { to: 'netcafe' }, now: at, madeDir: made, secs: 25 })
+  if (!walked.success) return `the walk to the internet cafe failed: ${walked.message}`
+  if (s.place !== 'netcafe' || !s.indoors || s.room !== 'the internet cafe') return `walking to the internet cafe left him at ${s.place}/${s.room}`
+  if (!(s.spot.x > room.x0 && s.spot.x < room.x1 && s.spot.z > room.z0 && s.spot.z < room.z1)) return 'he is not standing inside the internet cafe walls'
+  if (spotOf(s.place as string).label !== 'the internet cafe') return 'the page would not name the internet cafe'
+  const calls: string[] = []
+  const read = perform({
+    state: s,
+    soul,
+    action: 'lookup',
+    params: { query: 'cats' },
+    now: new Date(at.getTime() + 60_000),
+    madeDir: made,
+    secs: 40,
+    lookupText: (url) => {
+      calls.push(url)
+      return '<html><head><title>Cat - Wikipedia</title></head><body><p>Cats are small animals with soft fur and quick paws.</p><p>Cats live with people all over the world.</p></body></html>'
+    },
+  })
+  if (!read.success) return `the lookup at the computer failed: ${read.message}`
+  if (calls.length !== 1) return `one lookup fetched ${calls.length} pages, not one`
+  if (calls[0] !== 'https://html.duckduckgo.com/html/?q=cats') return `the lookup fetched ${calls[0]}`
+  const recs = (s as unknown as { lookups?: { at: string; url: string; address: string; title: string; lines: string[]; learned: string; fallback?: boolean }[] }).lookups ?? []
+  if (recs.length !== 1) return `the state holds ${recs.length} lookups, not one`
+  const rec = recs[0]
+  if (rec.address !== 'https://html.duckduckgo.com/html/?q=cats' || rec.url !== rec.address) return `the lookup address is ${rec.address}`
+  if (!rec.lines.length || !/small animals/i.test(rec.lines[0])) return `the lookup lines are ${JSON.stringify(rec.lines)}`
+  if (!/looked up cats/i.test(rec.learned) || !/small animals/i.test(rec.learned)) return `the learned note is ${rec.learned}`
+  if (s.thought !== rec.learned && !/small animals/i.test(String(s.thought))) return `the thought is not the learned note: ${s.thought}`
+  if (!(s.thoughtLog ?? []).some((t) => t.text === rec.learned)) return 'the learned note is not in his thought log'
+  if (!s.sitting || s.sitting.place !== 'netcafe' || s.sitting.chair !== 'the computer chair') return `he is not seated at the computer: ${JSON.stringify(s.sitting)}`
+  if (!/internet cafe/i.test(String(s.activity)) || !/computer/i.test(String(s.activity))) return `the activity does not say he is at the computer in the internet cafe: ${s.activity}`
+  const ch = read.changes as Record<string, unknown>
+  if (ch.address !== rec.address || ch.fallback === true) return `the action result does not carry the real address: ${JSON.stringify(ch)}`
+  const worldLookups = ((s.world ?? {}) as unknown as { lookups?: { address?: string }[] }).lookups ?? []
+  if (!worldLookups.some((l) => l.address === rec.address)) return 'the world record does not show the lookup address'
+  // a wikipedia address is read directly
+  const wikiCall: string[] = []
+  const direct = perform({
+    state: s,
+    soul,
+    action: 'lookup',
+    params: { query: 'https://en.wikipedia.org/wiki/Cat' },
+    now: new Date(at.getTime() + 120_000),
+    madeDir: made,
+    secs: 40,
+    lookupText: (url) => {
+      wikiCall.push(url)
+      return wikiHtml
+    },
+  })
+  if (!direct.success) return `the direct wikipedia lookup failed: ${direct.message}`
+  if (wikiCall.length !== 1 || wikiCall[0] !== 'https://en.wikipedia.org/wiki/Cat') return `the wikipedia lookup fetched ${wikiCall.join(', ')}`
+  const wikiRec = ((s as unknown as { lookups?: { url?: string; title?: string; lines?: string[]; learned?: string }[] }).lookups ?? []).slice(-1)[0]
+  if (wikiRec.url !== 'https://en.wikipedia.org/wiki/Cat' || wikiRec.title !== 'Cat') return `the wikipedia record is ${JSON.stringify(wikiRec)}`
+  if (!wikiRec.lines?.length || !/cat is a small animal/i.test(wikiRec.learned ?? '')) return `the wikipedia learned note is ${wikiRec.learned}`
+  // the learned note is a real painting subject now, before the next lookup
+  const pick = chooseSubject(s, soul, new Date(at.getTime() + 130_000))
+  if ((pick.shelf !== 'learned' && pick.shelf !== 'thought') || !/cat/i.test(pick.subject)) return `the lookup did not feed a painting subject: ${pick.shelf}: ${pick.subject}`
+  // a falling page gives the honest fallback line and stores it
+  const fail = perform({
+    state: s,
+    soul,
+    action: 'lookup',
+    params: { query: 'the moon' },
+    now: new Date(at.getTime() + 180_000),
+    madeDir: made,
+    secs: 40,
+    lookupText: () => null,
+  })
+  if (!fail.success) return `the fallback lookup failed instead of saying it learned nothing: ${fail.message}`
+  const failRec = ((s as unknown as { lookups?: { fallback?: boolean; lines?: string[]; address?: string; learned?: string }[] }).lookups ?? []).slice(-1)[0]
+  if (!failRec.fallback || failRec.lines?.length) return `the fallback lookup is not marked fallback: ${JSON.stringify(failRec)}`
+  if (!/tried to look up the moon/i.test(failRec.learned ?? '')) return `the fallback line is ${failRec.learned}`
+  if (failRec.address !== 'https://html.duckduckgo.com/html/?q=the%20moon') return `the fallback address is ${failRec.address}`
+
+  // --- the learned note becomes a thought and a painting subject -----------
+  s.place = 'studio'
+  s.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+  s.hour = 11
+  const painted = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: pick.subject, title: pick.subject, paintSource: JSON.stringify(pick) },
+    now: new Date(at.getTime() + 240_000),
+    madeDir: made,
+    secs: 60,
+  })
+  if (!painted.success) return `painting what he learned failed: ${painted.message}`
+  const painting = ((s as unknown as { made?: { source?: { shelf?: string }; drawing?: { shapes?: unknown[] }; title?: string }[] }).made ?? []).slice(-1)[0]
+  if (painting?.source?.shelf !== pick.shelf) return `the painting source is ${painting?.source?.shelf}, not ${pick.shelf}`
+  if (!painting?.drawing?.shapes?.length) return 'the painting from the learned note drew no shapes'
+  if (!painting?.title) return 'the painting from the learned note has no title'
+
+  // --- chat: "look up example.com" and "go to the internet cafe and look up X"
+  const chatState = (): CreatureState => {
+    const c = blank()
+    c.place = 'middle'
+    c.hour = 10
+    c.day = 240
+    ;(c as unknown as { chat?: unknown[] }).chat = []
+    ;(c as unknown as { made?: unknown[] }).made = []
+    syncWorld(c, at)
+    return c
+  }
+  const cs = chatState()
+  const early1 = lineReply('look up example.com', cs)
+  if (early1 !== '') return `a command got a promise line before it ran: "${early1}"`
+  const int1 = localIntent('look up example.com', cs)
+  if (!int1 || int1.act !== 'lookup' || int1.place !== 'netcafe' || int1.what !== 'example.com') return `look up example.com read as ${JSON.stringify(int1)}`
+  const rw1 = readWork('look up example.com', cs)
+  if (!rw1 || rw1.action !== 'lookup' || rw1.place !== 'netcafe' || rw1.params.query !== 'example.com') return `look up example.com work read as ${JSON.stringify(rw1)}`
+  ;(cs as unknown as { requests?: unknown[] }).requests = [{ id: 'you-283-1', at: at.toISOString(), text: 'look up example.com', kind: 'change', answer: 'open', from: 'person' }]
+  const o1 = perform({
+    state: cs,
+    soul,
+    action: 'obey',
+    params: { intent: JSON.stringify(int1), say: '' },
+    now: new Date(at.getTime() + 300_000),
+    madeDir: made,
+    secs: 60,
+    lookupText: () => searchHtml,
+  })
+  if (!o1.success) return `the chat order look up example.com failed: ${o1.message}`
+  const chat1 = ((cs as unknown as { chat?: { from?: string; text?: string }[] }).chat ?? [])
+  if (chat1.length !== 1) return `look up example.com got ${chat1.length} replies, not one: ${JSON.stringify(chat1)}`
+  if (cs.place !== 'netcafe') return `look up example.com did not walk him to the internet cafe: ${cs.place}`
+  if (!/internet cafe/i.test(chat1[0].text ?? '') || !/looked up/i.test(chat1[0].text ?? '')) return `the reply does not say what really happened: ${chat1[0].text}`
+  const tr1 = ((cs as unknown as { trace?: { action?: string; place?: string }[] }).trace ?? [])
+  if (!tr1.some((t) => t.action === 'walk' && t.place === 'netcafe')) return 'the chat order did not record the walk to the internet cafe'
+  if (!tr1.some((t) => t.action === 'lookup')) return 'the chat order did not record the lookup'
+  const lookups1 = ((cs as unknown as { lookups?: { address?: string; lines?: string[]; title?: string }[] }).lookups ?? [])
+  if (lookups1.length !== 1 || lookups1[0].address !== 'https://html.duckduckgo.com/html/?q=example.com') return `the chat lookup record is ${JSON.stringify(lookups1)}`
+  if (!lookups1[0].lines?.length) return 'the chat lookup kept no lines'
+  if (!cs.sitting || cs.sitting.place !== 'netcafe') return 'the chat lookup did not leave him seated at the computer'
+  const ask1 = ((cs.requests ?? [])[0]) as { answer?: string; did?: string }
+  if (ask1.answer !== 'done') return `the chat order was not closed: ${ask1.answer}`
+  const cs2 = chatState()
+  const int2 = localIntent('go to the internet cafe and look up red foxes', cs2)
+  const steps2 = int2?.steps ?? []
+  if (!int2 || int2.act !== 'lookup' || steps2.length !== 2 || steps2[0].act !== 'walk' || steps2[0].place !== 'netcafe' || steps2[1].act !== 'lookup' || steps2[1].place !== 'netcafe' || !/red foxes/.test(String(steps2[1].what)))
+    return `go to the internet cafe and look up red foxes read as ${JSON.stringify(int2)}`
+  if (lineReply('go to the internet cafe and look up red foxes', cs2) !== '') return 'the cafe order got a promise line before it ran'
+  ;(cs2 as unknown as { requests?: unknown[] }).requests = [{ id: 'you-283-2', at: at.toISOString(), text: 'go to the internet cafe and look up red foxes', kind: 'change', answer: 'open', from: 'person' }]
+  const o2 = perform({
+    state: cs2,
+    soul,
+    action: 'obey',
+    params: { intent: JSON.stringify(int2), say: '' },
+    now: new Date(at.getTime() + 360_000),
+    madeDir: made,
+    secs: 70,
+    lookupText: () => searchHtml,
+  })
+  if (!o2.success) return `the cafe order failed: ${o2.message}`
+  const chat2 = ((cs2 as unknown as { chat?: { from?: string; text?: string }[] }).chat ?? [])
+  if (chat2.length !== 1) return `the cafe order got ${chat2.length} replies, not one: ${JSON.stringify(chat2)}`
+  if (!/internet cafe/i.test(chat2[0].text ?? '') || !/looked up/i.test(chat2[0].text ?? '')) return `the cafe reply does not say what really happened: ${chat2[0].text}`
+  if (cs2.place !== 'netcafe') return `the cafe order left him at ${cs2.place}`
+  const lookups2 = ((cs2 as unknown as { lookups?: { address?: string }[] }).lookups ?? [])
+  if (lookups2.length !== 1 || lookups2[0].address !== 'https://html.duckduckgo.com/html/?q=red%20foxes') return `the cafe lookup address is ${JSON.stringify(lookups2)}`
+
+  // --- the computer is offered and the walk to it has a reason --------------
+  const sOff = blank()
+  sOff.place = 'netcafe'
+  sOff.hour = 10
+  sOff.day = 240
+  syncWorld(sOff, at)
+  const atCafe = offers(sOff)
+  const lookupOffer = atCafe.can.find((o) => o.name === 'lookup')
+  if (!lookupOffer) return `the computer lookup is not offered at the internet cafe: ${atCafe.cannot?.find((c) => c.name === 'lookup')?.why ?? 'no reason'}`
+  if (!lookupOffer.needsParam) return 'the lookup is offered without asking what to look up'
+  if (!/query|address/i.test(lookupOffer.line)) return `the lookup offer does not say what to type: ${lookupOffer.line}`
+  const sMid = blank()
+  sMid.place = 'middle'
+  sMid.hour = 10
+  sMid.day = 240
+  syncWorld(sMid, at)
+  const mid = offers(sMid)
+  if (!mid.can.some((o) => o.name === 'walk' && o.param === 'netcafe')) return 'no walk to the internet cafe is offered from the middle'
+  if (mid.can.some((o) => o.name === 'lookup')) return 'the computer lookup is offered away from the internet cafe'
   return null
 })

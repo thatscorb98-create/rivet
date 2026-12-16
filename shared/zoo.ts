@@ -73,6 +73,7 @@ export type SpotKey =
   | 'sandbox'
   | 'studio'
   | 'journal'
+  | 'netcafe'
   | 'streetbench'
   | 'greenhouse'
   | 'workbench'
@@ -124,6 +125,9 @@ export const SPOTS: Spot[] = [
   // the journaling place: the next open room along the street, inside at the
   // desk.
   { key: 'journal', label: 'the journaling place', x: 21.72, z: 7.2, face: 1.5708 },
+  // the internet cafe: the last front along the street, inside at the computer
+  // desk, with its own squared plot.
+  { key: 'netcafe', label: 'the internet cafe', x: 21.72, z: 14.6, face: 1.5708 },
   // the street bench: on the paving between the two fronts, facing the park.
   { key: 'streetbench', label: 'the street bench', x: 16.45, z: 3.7, face: 1.5708 },
   // the six places added to the park: each has its own ground, its own view on
@@ -157,7 +161,7 @@ export function isSelfPicture(m: Made | null | undefined): boolean {
 
 /** Where the yard ends, so the page and the mind agree on the size.
  *  It used to be 26 by 18. The sandbox stands outside that old edge. */
-export const YARD = { w: 32, d: 24 }
+export const YARD = { w: 32, d: 38 }
 
 /**
  * How the yard is set on the ground: a little smaller, moved to one side.

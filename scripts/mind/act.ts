@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { ActionResult, BlockAct, CreatureState, DecisionRecord, Need } from '../../shared/types'
@@ -74,6 +75,7 @@ import { applyEffect } from '../../shared/feelings'
 import { BED_THIRST_HOURS, bedLine, bedRipe, bedStageKey, bedStageOf, bedsOf, dryBedHours, growBed, pickBed, plantBed, syncWorld, tendBed, waterBed, wetOf } from '../../shared/world'
 import { ensureTidy, startTidyJob, tidyClean, tidyLeftLine } from '../../shared/tidy'
 import { PORCH_CHAIR, benchFor, roomNameOf, roomOfPlace } from '../../shared/rooms'
+import { lookupFromHtml, lookupPlan, safeLookupUrl, type LookupRecord } from '../../shared/lookup'
 
 /** The acts that take something out of him, so their cost is not one small step. */
 const HARD_ACTIONS = new Set(['paint', 'build', 'dig', 'lap', 'mend', 'shift', 'sculpt'])
@@ -108,6 +110,25 @@ export type ActArgs = {
    * so the tick that writes his file cannot fight a build.
    */
   yard?: YardFile
+  /** test hook: replace the read-only page fetch for one safe address */
+  lookupText?: (url: string) => string | null
+}
+
+/** One read-only page fetch for the internet cafe computer. Six seconds at most. */
+function curlLookup(url: string): string | null {
+  const safe = safeLookupUrl(url)
+  if (!safe) return null
+  try {
+    const out = spawnSync(
+      'curl',
+      ['-sS', '-L', '--max-time', '6', '--max-filesize', '240000', '--proto', '=https', '--max-redirs', '2', '-A', 'RivetLookup/1.0 (read only)', safe],
+      { encoding: 'utf8', timeout: 8000, maxBuffer: 300000 },
+    )
+    if (out.status !== 0 || typeof out.stdout !== 'string' || !out.stdout.trim()) return null
+    return out.stdout
+  } catch {
+    return null
+  }
 }
 
 const round3 = (n: number): number => Math.round(n * 1000) / 1000
@@ -540,8 +561,8 @@ export function perform(args: ActArgs): ActionResult {
   const at = now.toISOString()
   tickClock(state, now)
   const place: YardPlaceKey = yardPlaceOf(state.place).key
-  // sitting is a real state: any act but a sit or a ponder gets him up again
-  if (name !== 'sit' && name !== 'ponder') state.sitting = null
+  // sitting is a real state: any act but a sit, a ponder or the computer gets him up again
+  if (name !== 'sit' && name !== 'ponder' && name !== 'lookup') state.sitting = null
   const ok = (message: string, changes: Record<string, string | number | boolean>, observations: string[] = []): ActionResult => {
     // what this act really did to him: every act carries its own effect, so his
     // numbers move because of what he did and never because a timer ran
@@ -614,6 +635,46 @@ export function perform(args: ActArgs): ActionResult {
       : (ACTIVITY_OF[name] ?? `doing something at the ${place}`)
     drift(state, { curiosity: -0.01 }, -0.001)
     return ok(out.result.message, out.result.changes, out.result.observations ?? [])
+  }
+
+  if (name === 'lookup') {
+    // the internet cafe computer: one read-only page, a few plain lines, and a
+    // note in his own words. Nothing is invented when the page gives nothing.
+    if (place !== 'netcafe') return no('The computer is in the internet cafe, and you are not there.')
+    const asked = String(params.query ?? params.address ?? params.what ?? params.subject ?? '')
+    const plan = lookupPlan(asked)
+    if (!plan) return no('You did not say what to look up at the computer.')
+    const safe = safeLookupUrl(plan.url)
+    if (!safe) return no('That address is not on the read-only safe list, so the computer will not open it.')
+    const html = args.lookupText ? args.lookupText(safe) : curlLookup(safe)
+    const rec: LookupRecord = lookupFromHtml({ at, text: asked, html, finalUrl: safe })
+    const host = state as unknown as { lookups?: LookupRecord[] }
+    host.lookups = [...(host.lookups ?? []), rec].slice(-40)
+    const took = rec.fallback
+      ? `tried to look up ${rec.title} at the internet cafe but could not read the page`
+      : `looked up ${plan.topic} on the computer and read: ${rec.lines[0].slice(0, 120)}`
+    state.discoveries = [...(state.discoveries ?? []), { at, text: took, place: 'netcafe' }].slice(-20)
+    state.thought = rec.learned
+    state.thoughtAt = at
+    state.thoughtLog = [...(state.thoughtLog ?? []), { at, text: rec.learned, from: 'him' as const }].slice(-80)
+    state.sitting = { chair: 'the computer chair', place: 'netcafe', at, pondering: false }
+    state.activity = rec.fallback
+      ? `sitting at the computer in the internet cafe, after trying to look up ${rec.title}`
+      : `sitting at the computer in the internet cafe, looking up ${plan.topic}`
+    drift(state, { curiosity: -0.04 }, -0.004)
+    return ok(
+      rec.learned,
+      {
+        address: rec.address,
+        url: rec.url,
+        lookedUp: rec.title,
+        lines: rec.lines.length,
+        learned: rec.learned,
+        fallback: Boolean(rec.fallback),
+        chair: 'the computer chair',
+      },
+      rec.lines.map((line) => `On the screen: ${line}`).concat(rec.fallback ? ['The page gave nothing readable on the screen.'] : []),
+    )
   }
 
   if (name === 'walk') {
@@ -975,6 +1036,15 @@ export function perform(args: ActArgs): ActionResult {
           const r = run('pin', { words: plainBoardLine(line) ? line : '' })
           real = r.success || real
           done.push(r.message)
+        } else if (step.act === 'lookup') {
+          // one read-only look up at the internet cafe computer: walk there first,
+          // sit at the computer, read one page and keep a few real lines
+          go('netcafe')
+          const r = run('lookup', { query: step.what || intent.what || ask.text })
+          real = r.success || real
+          if (r.success) lastActivity = state.activity
+          stepResults.push({ act: 'lookup', ok: r.success, message: r.message })
+          done.push(r.message)
         } else if (KEEPSAKE_JOB_NAMES.has(step.act)) {
           const to = (step.place ?? state.place) as SpotKey
           go(to)
@@ -1021,6 +1091,8 @@ export function perform(args: ActArgs): ActionResult {
             ? 'paint'
             : a === 'sit'
               ? 'sit down'
+              : a === 'lookup'
+                ? 'look up'
               : a === 'look'
                 ? 'look around'
                 : a === 'write'

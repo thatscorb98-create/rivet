@@ -98,6 +98,12 @@ export const WALKS: Walk[] = [
     points: row(16.75, 7.8, 18.62, 7.8, 0.62),
   },
   {
+    key: 'netcafe',
+    label: 'the internet cafe walk',
+    width: 0.5,
+    points: row(16.75, 15.2, 18.62, 15.2, 0.62),
+  },
+  {
     key: 'sandbox',
     label: 'the sandbox walk',
     width: 0.6,
@@ -124,6 +130,12 @@ export const PLOT_GROUPS: PlotGroup[] = [
     label: 'the journaling place plot',
     with: 'journal',
     bounds: { x0: 16.6, x1: 24.2, z0: 4.0, z1: 10.8 },
+  },
+  {
+    key: 'netcafe',
+    label: 'the internet cafe plot',
+    with: 'netcafe',
+    bounds: { x0: 16.6, x1: 24.2, z0: 11.0, z1: 18.2 },
   },
   {
     key: 'greenhouse',

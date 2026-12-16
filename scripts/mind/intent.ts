@@ -6,6 +6,7 @@ import { kindOf, type LineKind } from '../../shared/lines'
 import { greetingAnswer, questionAnswer, talkAnswer } from '../../shared/answers'
 import { askNvidia } from './model'
 import { placeForSit, placeInText, placeLabelOf } from '../../shared/places'
+import { cleanLookupQuery } from '../../shared/lookup'
 
 /**
  * What the person really asked for, read from the way a person talks.
@@ -22,6 +23,7 @@ export type IntentAct =
   | 'walk'
   | 'sit'
   | 'paint'
+  | 'lookup'
   | 'look'
   | 'think'
   | 'answer'
@@ -45,7 +47,7 @@ export type IntentAct =
   | 'touchwater'
   | 'sweepflags'
 
-const ACTS: IntentAct[] = ['walk', 'sit', 'paint', 'look', 'think', 'answer', 'pin', 'plant', 'water', 'pick', 'write', 'pots', 'lap', 'stop', 'carve', 'cairn', 'pinmark', 'floatboat', 'skipstone', 'tendfire', 'weave', 'hangswing', 'hangfeeder', 'touchwater', 'sweepflags']
+const ACTS: IntentAct[] = ['walk', 'sit', 'paint', 'lookup', 'look', 'think', 'answer', 'pin', 'plant', 'water', 'pick', 'write', 'pots', 'lap', 'stop', 'carve', 'cairn', 'pinmark', 'floatboat', 'skipstone', 'tendfire', 'weave', 'hangswing', 'hangfeeder', 'touchwater', 'sweepflags']
 
 /**
  * What kind of line the person wrote.
@@ -111,9 +113,13 @@ export function parseIntent(raw: string): Intent | null {
   if (!ACTS.includes(act)) return null
 
   const placeRaw = clean(body.place, 30).toLowerCase()
-  const place = spotKeys.find((k) => k === placeRaw) ?? (placeRaw ? spotKeys.find((k) => placeRaw.includes(k)) : undefined)
+  const place =
+    act === 'lookup'
+      ? ('netcafe' as SpotKey)
+      : (spotKeys.find((k) => k === placeRaw) ?? (placeRaw ? spotKeys.find((k) => placeRaw.includes(k)) : undefined))
   const subjectRaw = clean(body.subject, 30).toLowerCase()
   const subject = SUBJECT_KEYS.find((k) => k === subjectRaw) ?? SUBJECT_KEYS.find((k) => subjectRaw.includes(k))
+  const lookupQuery = cleanLookupQuery(clean(body.what, 160) || clean(body.subject, 160) || clean((body as Record<string, unknown>).query, 160))
   const reply = sentenceEnd(clean(body.reply, 200))
   const thought = sentenceEnd(clean(body.thought, 180))
   const note = sentenceEnd(clean(body.note, 120))
@@ -148,6 +154,10 @@ export function parseIntent(raw: string): Intent | null {
     .slice(0, 3)
     .map((st) => {
       const a = clean(st?.act, 20).toLowerCase() as IntentAct
+      if (a === 'lookup') {
+        const q = cleanLookupQuery(clean(st?.what, 160) || clean(st?.query, 160) || clean(st?.subject, 160))
+        return { act: 'lookup' as IntentAct, place: 'netcafe' as SpotKey, what: q }
+      }
       const pRaw = clean(st?.place, 30).toLowerCase()
       const p = spotKeys.find((k) => k === pRaw) ?? (pRaw ? spotKeys.find((k) => pRaw.includes(k)) : undefined)
       const sRaw = clean(st?.subject, 30).toLowerCase()
@@ -156,12 +166,14 @@ export function parseIntent(raw: string): Intent | null {
     })
     .filter((st) => ACTS.includes(st.act) && st.act !== 'answer')
   // With no steps given, a command is one step: the act it named.
-  const allSteps: IntentStep[] = steps.length ? steps : kind === 'command' || kind === 'mixed' ? [{ act, place, subject, what: clean(body.what, 40) }] : []
+  const whatNow = act === 'lookup' ? lookupQuery : clean(body.what, 40)
+  const allSteps: IntentStep[] = steps.length ? steps : kind === 'command' || kind === 'mixed' ? [{ act, place, subject, what: whatNow }] : []
 
   const doingOf: Record<IntentAct, string> = {
     walk: place ? `walking to ${spotListOf(place)}` : 'walking out into the yard',
     sit: place ? `sitting at ${spotListOf(place)}` : 'sitting down',
     paint: `painting ${subject ?? 'a picture'} at the easel`,
+    lookup: lookupQuery ? `looking up ${lookupQuery} on the computer at the internet cafe` : 'looking something up on the computer at the internet cafe',
     look: place ? `looking around ${spotListOf(place)}` : 'looking at something closely',
     think: 'standing still, turning it over',
     answer: 'answering him in the chat',
@@ -192,7 +204,7 @@ export function parseIntent(raw: string): Intent | null {
     act,
     place,
     subject,
-    what: clean(body.what, 40),
+    what: whatNow,
     reply: reply || undefined,
     thought: thought || undefined,
     note: note || undefined,
@@ -248,6 +260,11 @@ export function readLine(
   if (/\b(bird feeder|feeder)\b/.test(t)) return { act: 'hangfeeder', place: 'tree', what: '' }
   if (/\bswing\b/.test(t)) return { act: 'hangswing', place: 'tree', what: '' }
   if (/\bsweep.*(path|flags|stones)\b/.test(t)) return { act: 'sweepflags', place: 'path', what: '' }
+  // looking one thing up on the computer at the internet cafe
+  if (/\b(look up|lookup|search for|search|read about|find out about|google|read)\b/.test(t)) {
+    const query = cleanLookupQuery(text)
+    if (query) return { act: 'lookup', place: 'netcafe', what: query }
+  }
   if (/\bpaint\b|\bdraw\b|\bpicture\b|\bcanvas\b/.test(t)) {
     const subject = SUBJECT_KEYS.find((k) => t.includes(` ${k} `) || t.includes(` ${k}s `))
     return { act: 'paint', place: 'studio', subject, what: subject ? (t.includes(` ${subject} `) ? `a ${subject}` : '') : '' }
@@ -321,8 +338,8 @@ export function fixIntent(text: string, intent: Intent | null, state?: CreatureS
     // plant at the house). The words decide the step place too.
     const placeSteps = (list: IntentStep[], place: SpotKey): IntentStep[] =>
       list.map((st) => {
-        if (st.act === real.act) return { ...st, place }
-        if (st.act === 'walk') return { ...st, place: real.act === 'paint' ? 'studio' : place }
+        if (st.act === real.act) return { ...st, place, ...(real.what ? { what: real.what } : {}) }
+        if (st.act === 'walk') return { ...st, place: real.act === 'paint' ? 'studio' : real.act === 'lookup' ? 'netcafe' : place }
         if (st.act === 'sit' || st.act === 'look') return { ...st, place }
         return st
       })
@@ -350,7 +367,7 @@ export function fixIntent(text: string, intent: Intent | null, state?: CreatureS
   }
   // the acts a wrong reading lands on: a walk or a stand where a real thing is
   // asked for. The words win, and the steps are rebuilt from them.
-  const loose = intent.act === 'walk' || intent.act === 'look' || intent.act === 'pots'
+  const loose = intent.act === 'walk' || intent.act === 'look' || intent.act === 'pots' || intent.act === 'lookup'
   const strong = real.act === 'water' || real.act === 'plant' || real.act === 'paint'
   if (!loose && !strong) return intent
   // "goto the house and sit on the porch" keeps both steps: a walk and a sit
@@ -359,7 +376,9 @@ export function fixIntent(text: string, intent: Intent | null, state?: CreatureS
   const steps =
     real.act === 'paint' && !built.some((st) => st.act === 'walk') && state?.place !== 'studio'
       ? [{ act: 'walk' as IntentAct, place: 'studio' as SpotKey }, ...built]
-      : built
+      : real.act === 'lookup' && !built.some((st) => st.act === 'walk') && state?.place !== 'netcafe'
+        ? [{ act: 'walk' as IntentAct, place: 'netcafe' as SpotKey }, ...built]
+        : built
   // a line that names the wrong place back is not his line about it
   const reply = intent.reply && real.place && SPOTS.some((s) => s.key !== real.place && flatWords(intent.reply ?? '').includes(` ${s.key} `)) ? undefined : intent.reply
   return asMixed(text, { ...intent, act: real.act, place: real.place, subject: real.subject ?? intent.subject, steps, reply })
@@ -419,6 +438,7 @@ export function localIntent(text: string, state?: CreatureState): Intent | null 
     write: 'writing in his journal at the desk',
     pots: 'checking the seed pot',
     paint: `painting ${real?.subject ?? 'a picture'} at the easel`,
+    lookup: real?.what ? `looking up ${real.what} at the internet cafe computer` : 'using the computer at the internet cafe',
     sit: real?.place ? `sitting down at ${placeLabelOf(state, real.place)}` : 'sitting down',
     look: real?.place ? `looking at ${placeLabelOf(state, real.place)}` : 'looking at something closely',
     walk: real?.place ? `walking to ${placeLabelOf(state, real.place)}` : 'walking out into the yard',
@@ -533,8 +553,9 @@ export async function readIntent(text: string, where: string, when: string): Pro
     'First decide what kind of line it is. "command": a thing to do, like "go water your plant" or "go draw a bird". "question": nothing to do, a thing he asks you, like "what do you think of the pond". "talk": nothing to do, a remark, like "nice painting". "mixed": a thing to do and a thing he asks in the same line, like "go water the plant, how is it doing".',
     'A command can name two places: "goto the house and sit on the porch" is a step at the house (walk there) and then a step on the porch (sit). Put each real step in "steps", in his order.',
     'Read the thing he names before you pick the act. "go water your plant" is act water at the house, never a walk and never the desk. "go draw a bird" is act paint with subject bird, at the easel. "go water the plant, how is it doing" is act water with one line back about the plant. "check the pots" is act pots. "go sit down" is act sit.',
+    '"look up example.com" is act lookup at the internet cafe with "what": "example.com". "go to the internet cafe and look up cats" is a walk step to netcafe and then a lookup step with "what": "cats".',
     'Answer with JSON only, no other words:',
-    '{"kind":"command|question|talk|mixed","act":"walk|sit|paint|look|think|answer|pin|plant|water|pots|lap","steps":[{"act":"walk","place":"house"},{"act":"sit","place":"house"}],"place":"a place key","subject":"a subject","what":"a thing","reply":"one plain line in your own words","thought":"one plain thought you really have","note":"one plain sentence for the board","doing":"what you are doing, four words at most"}',
+    '{"kind":"command|question|talk|mixed","act":"walk|sit|paint|lookup|look|think|answer|pin|plant|water|pots|lap","steps":[{"act":"walk","place":"house"},{"act":"sit","place":"house"}],"place":"a place key","subject":"a subject","what":"a thing","reply":"one plain line in your own words","thought":"one plain thought you really have","note":"one plain sentence for the board","doing":"what you are doing, four words at most"}',
     'Give "reply" for a question, talk and mixed line: one plain sentence, in your voice. For a plain command the reply may be one short line like "on my way to the house".',
     'A line with nothing to do gets "answer" and one plain "reply", and no act at all.',
     `Places you can walk to: ${spotList}.`,

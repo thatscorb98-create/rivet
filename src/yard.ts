@@ -22,7 +22,7 @@ import { makeProps } from './props'
 import { makeKeepsakes, makeLandmarks } from './landmarks'
 import type { KeepsakeState } from '../shared/keepsakes'
 import { makeDetails } from './details'
-import { makeBench, makeJournal, makePlot, makeStreet, makeStudio } from './street'
+import { makeBench, makeJournal, makeNetCafe, makePlot, makeStreet, makeStudio } from './street'
 import { STATUE_STAGES, statueParts } from '../shared/statue'
 import { SANDBOX, type SandboxWork } from '../shared/sandbox'
 import { makeSandbox } from './sandbox'
@@ -747,6 +747,19 @@ export function buildYard(): Yard {
     (() => {
       const plot = makePlot({ front: 5.12, back: 2.48, half: 3.6, pathZ: 0.6, stopX: -3.1 })
       plot.position.set(journalSpot.x, 0, journalSpot.z)
+      return plot
+    })(),
+  )
+  // the internet cafe: the last front along the street, with its own squared
+  // plot, a computer desk and chair inside, and a sign over the door
+  const netcafe = makeNetCafe()
+  const netcafeSpot = spotOf('netcafe')
+  netcafe.group.position.set(netcafeSpot.x, 0, netcafeSpot.z)
+  group.add(netcafe.group)
+  group.add(
+    (() => {
+      const plot = makePlot({ front: 4.85, back: 2.75, half: 3.6, pathZ: 0.6, stopX: -3.1 })
+      plot.position.set(netcafeSpot.x, 0, netcafeSpot.z)
       return plot
     })(),
   )

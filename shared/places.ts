@@ -51,6 +51,7 @@ const ALIASES: Record<string, string[]> = {
   parkbench: ['bench in the park', 'park bench in the park'],
   journal: ['journal', 'journaling desk', 'writing desk'],
   studio: ['studio', 'art studio'],
+  netcafe: ['internet cafe', 'net cafe', 'netcafe', 'cyber cafe', 'computer desk', 'computer'],
   streetbench: ['street bench'],
   workbench: ['workbench'],
   parkboard: ['park board'],

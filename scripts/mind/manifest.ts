@@ -68,6 +68,7 @@ const PLACE_LINES: Record<string, string> = {
   sandbox: 'a wooden frame full of sand, past the old edge of the yard',
   studio: 'an open room on the street with an easel and canvas inside it and an open door',
   journal: 'an open room on the street with a desk, a stool, a notebook and an open door',
+  netcafe: 'an open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there',
   streetbench: 'a plain wooden bench on the paving, between the two fronts',
   greenhouse: 'a glass greenhouse with a seed tray, a door and green shoots inside',
   workbench: 'a sturdy workbench with a vice, a saw and a board of tools',
@@ -90,6 +91,7 @@ export const yardPlaceOf = (key: string): YardPlace =>
 export type ActionName =
   | 'walk'
   | 'paint'
+  | 'lookup'
   | 'look'
   | 'examine'
   | 'write'
@@ -385,6 +387,15 @@ export const PLACE_JOBS: Record<string, { name: ActionName; label: string; line:
     { name: 'tidy', label: 'tidy the brushes', line: 'set the brushes in order by the canvas', secs: 30 },
     { name: 'line', label: 'add a line to the picture', line: 'add one more line to the picture on the canvas', secs: 40 },
   ],
+  netcafe: [
+    {
+      name: 'lookup',
+      label: 'use the computer to look something up',
+      line: 'sit at the computer and look up one thing, in "query": a web address or a few words. One read-only page from Wikipedia or DuckDuckGo is read, a few plain lines are kept, and you learn one real line from it',
+      secs: 40,
+    },
+    { name: 'look', label: 'look at the computer', line: 'look at the computer on the desk and the screen', secs: 25 },
+  ],
   journal: [
     { name: 'write', label: 'write in his journal', line: 'write one line in your journal, in "words", 12 to 40 words, only what you saw or did', secs: 40 },
     { name: 'readback', label: 'read an older note back', line: 'read back a note you wrote days ago, out loud to yourself', secs: 40 },
@@ -507,6 +518,7 @@ export function offersOf(view: WorldView): Offers {
   const actsAtPlace = (key: string): string[] => {
     if (key === 'studio') return ['paint', 'examine', 'turn', 'tidy']
     if (key === 'journal') return ['write', 'page', 'readback', 'strike', 'insert']
+    if (key === 'netcafe') return ['lookup', 'look', 'ponder', 'wonder']
     if (key === 'streetbench') return ['sit', 'ponder', 'sky']
     if (key === 'board') return ['pin', 'readboard', 'unpin']
     if (key === 'house') return ['porch', 'tidy', 'examine', 'roost']
@@ -573,6 +585,7 @@ export function offersOf(view: WorldView): Offers {
   const JOB_AT: Record<string, string> = {
     studio: 'painting, or adding a line to the picture',
     journal: 'writing a new page',
+    netcafe: 'using the computer at the internet cafe to look something up',
     garden: 'planting, watering, tending or picking the garden bed',
     pond: 'thinking by the water',
     reeds: 'cutting reeds and weaving one small thing',
@@ -1331,7 +1344,7 @@ export function offersOf(view: WorldView): Offers {
       // yard's own no-word pool never does
       // paint and write take their words from his own record (loop fills them), so
       // the yard's pool may pick them; page, plant and sculpt still need his words
-      const wordJob = ['page', 'plant', 'sculpt'].includes(j.name)
+      const wordJob = ['page', 'plant', 'sculpt', 'lookup'].includes(j.name)
       can.push({ name: j.name, label: j.label, line: j.line, secs: j.secs, needsParam: wordJob } as Offer)
     }
   }
@@ -1394,6 +1407,7 @@ export function placeNamed(name: string): YardPlaceKey | null {
   if (/jetty|pier|dock/.test(bare)) return 'jetty'
   if (/fire pit|firepit/.test(bare)) return 'firepit'
   if (/journal|notebook|note/.test(bare)) return 'journal'
+  if (/internet cafe|net cafe|netcafe|cyber cafe|computer/.test(bare)) return 'netcafe'
   if (/studio/.test(bare)) return 'studio'
   if (/easel|canvas|crayon/.test(bare)) return 'easel'
   if (/desk|paper|pencil|write/.test(bare)) return 'journal'

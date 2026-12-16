@@ -23,6 +23,7 @@ export type ViewName =
   | 'street'
   | 'studio'
   | 'journal'
+  | 'netcafe'
   | 'house'
   | 'garden'
   | 'lake'
@@ -107,6 +108,7 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
       street: { at: v(20.6, -0.6), yaw: -Math.PI / 2, pitch: 0.5, dist: 26 },
       studio: { at: v(22.0, 0), yaw: -1.7, pitch: 0.46, dist: 14 },
       journal: { at: v(22.0, 7.0), yaw: -1.2, pitch: 0.46, dist: 14 },
+      netcafe: { at: v(22.0, 14.4), yaw: -1.2, pitch: 0.46, dist: 16.5 },
       house: { at: v(20.3, -8.6), yaw: -Math.PI / 2, pitch: 0.42, dist: 11 },
       garden: { at: v(-7.0, -3.4), yaw: 1.25, pitch: 0.45, dist: 15 },
       lake: { at: v(3.4, 7.2), yaw: 0.3, pitch: 0.5, dist: 12 },

@@ -2,6 +2,7 @@ import type { CreatureState } from './types'
 import { buildOf, builtOf, potLine, POT_GROWTH_PER_HOUR, POT_THIRST_HOURS, POT_WATER_HOURS } from './mind'
 import { statueOf, statueParts, statueWords, STATUE_STAGES } from './statue'
 import type { LandmarkState } from './landmarks'
+import type { LookupRecord } from './lookup'
 import type { KeepsakeState } from './keepsakes'
 import { initialTidy, type TidyRecord } from './tidy'
 import { sandboxCopy, sandboxOf, type SandboxWork } from './sandbox'
@@ -130,6 +131,8 @@ export type WorldRecord = {
   places?: { key: string; label: string }[]
   /** the real object names, written from THINGS so chat never invents one */
   objects?: string[]
+  /** what he looked up at the internet cafe, newest last */
+  lookups?: LookupRecord[]
 }
 
 const host = (state: CreatureState): { beds?: BedState[]; bedPicks?: number } => state as unknown as { beds?: BedState[] }
@@ -374,6 +377,7 @@ export function syncWorld(state: CreatureState, now: Date, last = ''): WorldReco
     sandbox: sandboxCopy(sandboxOf(state)),
     places: SPOTS.map((s) => ({ key: s.key, label: s.label })),
     objects: THINGS.map((t) => t.name),
+    lookups: state.lookups ?? (old as unknown as WorldRecord | undefined)?.lookups ?? [],
   }
   state.world = record as unknown as CreatureState['world']
   return record

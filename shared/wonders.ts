@@ -45,6 +45,7 @@ export function wonderPlaceOf(what: string, fallback = ''): string {
   const has = (re: RegExp): boolean => re.test(t)
   if (has(/\b(footbridge|foot bridge|bridge|stream)\b/)) return 'footbridge'
   if (has(/\b(park notice|park board|parkboard)\b/)) return 'parkboard'
+  if (has(/\b(internet cafe|internet|net cafe|netcafe|computer|screen|keyboard|website|web page|look ?up|online)\b/)) return 'netcafe'
   if (has(/\b(jetty|skiff|pier|dock)\b/)) return 'jetty'
   if (has(/\b(fire ?pit|fire|flames|kindling|ashes)\b/)) return 'firepit'
   if (has(/\b(reeds?|woven|weaving|mat)\b/)) return 'reeds'

@@ -5,6 +5,7 @@ import { localIntent } from './intent'
 import { kindOf } from '../../shared/lines'
 import { cannotLineFor, greetingAnswer, questionAnswer, talkAnswer } from '../../shared/answers'
 import { placeForSit, placeInText, placeLabelOf } from '../../shared/places'
+import { cleanLookupQuery } from '../../shared/lookup'
 
 /**
  * The person's words turned into work.
@@ -41,7 +42,7 @@ export const workOf = (state: CreatureState): Ask[] =>
 
 /** One job for him, read out of the person's words. */
 export type Work = {
-  action: 'lap' | 'walk' | 'sit' | 'look' | 'paint' | 'pots' | 'water' | 'plant' | 'cleanyard'
+  action: 'lap' | 'walk' | 'sit' | 'look' | 'lookup' | 'paint' | 'pots' | 'water' | 'plant' | 'cleanyard'
   params: Record<string, string>
   /** what it is, in a few words, for the log and the page */
   what: string
@@ -113,6 +114,13 @@ export function readWork(text: string, state?: CreatureState): Work | null {
 
   if (/\blap\b|\bcircuit\b|\bwalk the yard\b|\bwalk round\b|\bwalk around\b|\baround the yard\b|\bround the yard\b|\ball the way round\b/.test(t))
     return { action: 'lap', params: {}, what: 'a lap round the yard' }
+
+  // looking one thing up at the internet cafe computer: "look up example.com",
+  // "go to the internet cafe and search for cats". Read-only, one page.
+  if (/\b(look up|lookup|search for|search|read about|find out about|google)\b/.test(t)) {
+    const query = cleanLookupQuery(text)
+    if (query) return { action: 'lookup', params: { query }, what: `looking up ${query}`, place: 'netcafe' }
+  }
 
   if (/\bwater\b|\bwatering\b/.test(t))
     return { action: 'water', params: {}, what: 'watering the seed pot', place: 'house' }

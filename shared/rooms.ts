@@ -9,7 +9,7 @@ import type { SpotKey } from './zoo'
  * stands to work. The doorway is the only way through a wall.
  */
 
-export type RoomKey = 'studio' | 'journal' | 'house'
+export type RoomKey = 'studio' | 'journal' | 'netcafe' | 'house'
 
 export type Doorway = {
   /** the point in the middle of the open doorway, on the wall line */
@@ -81,6 +81,21 @@ export const ROOMS: Record<RoomKey, RoomDef> = {
     stand: { x: 21.72, z: 7.2, face: Math.PI / 2 },
     sit: { x: 21.78, z: 7.2, y: 0.38, face: Math.PI / 2 },
   },
+  netcafe: {
+    key: 'netcafe',
+    place: 'netcafe',
+    room: 'the internet cafe',
+    station: 'the computer desk',
+    x0: 19.3,
+    x1: 23.5,
+    z0: 11.8,
+    z1: 17.4,
+    door: { x: 19.3, z: 15.2, half: 0.64, side: 'front' },
+    floorY: 0.08,
+    sitY: 0.36,
+    stand: { x: 21.72, z: 14.6, face: Math.PI / 2 },
+    sit: { x: 21.78, z: 14.6, y: 0.38, face: Math.PI / 2 },
+  },
   house: {
     key: 'house',
     place: 'house',
@@ -139,6 +154,7 @@ export const STREET_BENCH = {
 
 /** The real chair or bench a sit uses at a place, or null when there is none. */
 export function benchFor(place: string): { key: string; name: string; x: number; z: number; y: number; face: number } | null {
+  if (place === 'netcafe') return { key: 'netcafe', name: 'the computer chair', x: 21.78, z: 14.6, y: 0.38, face: Math.PI / 2 }
   if (place === 'seat') return PARK_BENCH
   if (place === 'streetbench') return STREET_BENCH
   if (place === 'porch' || place === 'house') return PORCH_CHAIR
@@ -147,7 +163,7 @@ export function benchFor(place: string): { key: string; name: string; x: number;
 }
 
 export const roomOfPlace = (place: string): RoomDef | null =>
-  place === 'studio' || place === 'journal' || place === 'house' ? ROOMS[place] : null
+  place === 'studio' || place === 'journal' || place === 'netcafe' || place === 'house' ? ROOMS[place] : null
 
 /** True when a point lies inside the clear floor of a room. */
 export function roomInside(x: number, z: number, inset = 0.08): RoomDef | null {

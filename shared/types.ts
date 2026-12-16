@@ -4,6 +4,7 @@ import type { Aspiration, Dream, ExistAnswer, Insight } from './inner-life'
 import type { HisAsk } from './asks'
 import type { SandboxWork } from './sandbox'
 import type { KeepsakeState } from './keepsakes'
+import type { LookupRecord } from './lookup'
 
 /**
  * The five feelings, in plain words, each with its own colour.
@@ -524,6 +525,8 @@ export type CreatureState = {
   board?: BoardLine[]
   /** the newest line Corbin pinned on the park notice board, separate from his own notices */
   parkboard?: ParkBoardLine | null
+  /** what he looked up at the internet cafe: the real address and the few lines he took */
+  lookups?: LookupRecord[]
   /** what he asks Corbin for, and what Corbin asked of him */
   requests?: Ask[]
   /** what Corbin did, in one line each, for the next block to read */

@@ -49,6 +49,7 @@ export async function writeLive(state: CreatureState): Promise<void> {
       sandbox: state.sandbox ?? (state.world as unknown as { sandbox?: unknown } | undefined)?.sandbox ?? null,
       board: (state.board ?? []).slice(-12),
       parkboard: state.parkboard ?? null,
+      lookups: (state.lookups ?? []).slice(-6),
       thoughtLog: (state.thoughtLog ?? []).slice(-40),
       worker: state.worker ?? null,
     }
