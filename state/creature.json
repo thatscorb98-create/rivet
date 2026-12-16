@@ -153,7 +153,7 @@
     }
   ],
   "facing": 3.141592653589793,
-  "hour": 1.08,
+  "hour": 1.12,
   "localDate": "2026-12-16",
   "lastAction": "garden",
   "lastResult": "You looked at the garden bed. the bean row: clay pot, grown 40 of 100, and the soil is still dark. the green row: greens, grown 23 of 100, and the soil is still dark.",
@@ -168,8 +168,8 @@
     "steps": [],
     "step": 0,
     "move": "",
-    "startedAt": "2026-12-16T06:05:18.284Z",
-    "endsAt": "2026-12-16T06:10:18.284Z",
+    "startedAt": "2026-12-16T06:07:50.089Z",
+    "endsAt": "2026-12-16T06:12:50.089Z",
     "outcome": "running",
     "after": "",
     "note": "",
@@ -312,11 +312,11 @@
         "seed": "a seed",
         "plantedAt": "2026-12-16T04:39:23.712Z",
         "plantedDay": 9,
-        "growth": 0.21477383333333336,
-        "hoursGrown": 1.4318255555555557,
+        "growth": 0.2210990416666667,
+        "hoursGrown": 1.4739936111111112,
         "waterings": 1,
         "lastWateredAt": "2026-12-16T04:39:23.712Z",
-        "at": "2026-12-16T06:05:18.284Z",
+        "at": "2026-12-16T06:07:50.089Z",
         "dead": false
       }
     },
@@ -662,7 +662,7 @@
       {
         "key": "pot",
         "name": "a seed pot you can plant in",
-        "place": "seat"
+        "place": "greenhouse"
       },
       {
         "key": "monument",
@@ -688,25 +688,37 @@
         "name": "the bean row",
         "seed": "clay pot",
         "plantedAt": "2026-12-16T03:25:17.855Z",
-        "growth": 0.3965294583333336,
-        "hoursGrown": 2.643529722222225,
+        "growth": 0.4024592083333336,
+        "hoursGrown": 2.6830613888888917,
         "waterings": 1,
         "lastWateredAt": "2026-12-16T03:25:17.855Z",
-        "at": "2026-12-16T06:03:54.562Z",
+        "at": "2026-12-16T06:06:16.876Z",
         "picked": 4,
-        "pickedAt": "2026-12-16T03:25:15.969Z"
+        "pickedAt": "2026-12-16T03:25:15.969Z",
+        "tends": 0,
+        "lastTendedAt": null,
+        "harvests": [],
+        "stage": "sprout",
+        "stageWords": "a sprout with two leaves open",
+        "ripe": false
       },
       {
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-16T04:30:14.988Z",
-        "growth": 0.2341489166666666,
-        "hoursGrown": 1.5609927777777768,
+        "growth": 0.2400786666666666,
+        "hoursGrown": 1.6005244444444435,
         "waterings": 1,
         "lastWateredAt": "2026-12-16T04:30:14.988Z",
-        "at": "2026-12-16T06:03:54.562Z",
+        "at": "2026-12-16T06:06:16.876Z",
         "picked": 4,
-        "pickedAt": "2026-12-16T03:38:10.648Z"
+        "pickedAt": "2026-12-16T03:38:10.648Z",
+        "tends": 0,
+        "lastTendedAt": null,
+        "harvests": [],
+        "stage": "sprout",
+        "stageWords": "a sprout with two leaves open",
+        "ripe": false
       }
     ],
     "pots": [
@@ -714,14 +726,14 @@
         "name": "the bean",
         "seed": "a seed",
         "stage": "two leaves open",
-        "growth": 0.21114062500000003,
-        "wet": 0.964,
+        "growth": 0.21477383333333336,
+        "wet": 0.963,
         "ripe": false,
         "dead": false,
         "picked": 3
       }
     ],
-    "at": "2026-12-16T06:03:54.562Z",
+    "at": "2026-12-16T06:06:16.876Z",
     "work": [
       {
         "at": "2026-12-16T05:53:43.948Z",
@@ -9164,7 +9176,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 6512,
+  "signalsSeenId": 6513,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9364,15 +9376,10 @@
     "The person asked you himself: \"go to the art studio and paint a picture\". It is waiting, and your next act does it."
   ],
   "worker": {
-    "run": "49730978486-b7",
-    "at": "2026-12-16T06:05:18.367Z"
+    "run": "49731873097",
+    "at": "2026-12-16T06:07:50.475Z"
   },
   "events": [
-    {
-      "at": "2026-12-16T06:03:54.338Z",
-      "kind": "act",
-      "text": "check the pots (32 s)"
-    },
     {
       "at": "2026-12-16T06:03:54.338Z",
       "kind": "result",
@@ -9569,6 +9576,11 @@
     },
     {
       "at": "2026-12-16T06:05:18.367Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
+    },
+    {
+      "at": "2026-12-16T06:07:50.474Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds"
     }
@@ -13076,25 +13088,37 @@
       "name": "the bean row",
       "seed": "clay pot",
       "plantedAt": "2026-12-16T03:25:17.855Z",
-      "growth": 0.3965294583333336,
-      "hoursGrown": 2.643529722222225,
+      "growth": 0.4024592083333336,
+      "hoursGrown": 2.6830613888888917,
       "waterings": 1,
       "lastWateredAt": "2026-12-16T03:25:17.855Z",
-      "at": "2026-12-16T06:03:54.562Z",
+      "at": "2026-12-16T06:06:16.876Z",
       "picked": 4,
-      "pickedAt": "2026-12-16T03:25:15.969Z"
+      "pickedAt": "2026-12-16T03:25:15.969Z",
+      "tends": 0,
+      "lastTendedAt": null,
+      "harvests": [],
+      "stage": "sprout",
+      "stageWords": "a sprout with two leaves open",
+      "ripe": false
     },
     {
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-16T04:30:14.988Z",
-      "growth": 0.2341489166666666,
-      "hoursGrown": 1.5609927777777768,
+      "growth": 0.2400786666666666,
+      "hoursGrown": 1.6005244444444435,
       "waterings": 1,
       "lastWateredAt": "2026-12-16T04:30:14.988Z",
-      "at": "2026-12-16T06:03:54.562Z",
+      "at": "2026-12-16T06:06:16.876Z",
       "picked": 4,
-      "pickedAt": "2026-12-16T03:38:10.648Z"
+      "pickedAt": "2026-12-16T03:38:10.648Z",
+      "tends": 0,
+      "lastTendedAt": null,
+      "harvests": [],
+      "stage": "sprout",
+      "stageWords": "a sprout with two leaves open",
+      "ripe": false
     }
   ],
   "statue": {
@@ -15964,7 +15988,7 @@
       "likeCount": 5,
       "firstLikeAt": "2026-12-16T01:43:17.869Z",
       "lastLikeAt": "2026-12-16T05:29:46.368Z",
-      "lastSeenAt": "2026-12-16T06:03:54.562Z",
+      "lastSeenAt": "2026-12-16T05:55:52.747Z",
       "formedAt": "2026-12-16T03:53:32.070Z",
       "likes": [
         {
