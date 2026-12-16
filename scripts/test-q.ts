@@ -2407,3 +2407,28 @@ check(206, 'every inner-life line shown contains only his own real words', () =>
   if (dirty.insights.length || dirty.dreams.length || dirty.answers.length) return 'placeholder entries survived the soul merge'
   return null
 })
+
+// Check 207: an earlier answer still in the state mirror is kept when a soul write is missed.
+check(207, 'an earlier answer survives a missed soul write and keeps its date', () => {
+  const now = new Date('2026-12-15T10:00:00.000Z')
+  const soul = defaultSoul()
+  const inner = emptyInnerLife()
+  soul.memory.innerLife = inner
+  addAnswer(inner, { words: 'I do not know what I am for yet, but I keep looking at the water.', material: { insights: 1, dreams: 1, likes: 3, made: 1 }, at: '2026-12-15T09:00:00.000Z' }, now)
+  const s = blank()
+  mirrorInnerLife(s, soul)
+  const newer = {
+    id: 'ans-later',
+    at: '2026-12-15T10:00:00.000Z',
+    words: 'I think the water is enough for today, even if I still do not know why.',
+  }
+  s.answers = [newer, ...(s.answers ?? [])]
+  // the soul misses the newer answer, as if its write was lost
+  inner.answers = inner.answers.filter((a) => a.at !== newer.at)
+  mirrorInnerLife(s, soul)
+  if (inner.answers.length !== 2) return `the missed answer was not recovered: ${inner.answers.length} in the soul`
+  if (inner.answers[0].at !== '2026-12-15T09:00:00.000Z') return 'the older answer did not keep its date'
+  if (inner.answers[1].words !== newer.words) return 'the recovered answer did not keep his exact words'
+  if (s.answers.length !== 2 || s.answers[0].words !== newer.words) return 'the state mirror lost an answer after recovery'
+  return null
+})
