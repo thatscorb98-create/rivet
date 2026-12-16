@@ -6,8 +6,8 @@ import { gunzipSync } from 'node:zlib'
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'map22docs'
-const MSG = 'map: docs for the organised yard, real seats and true tidy'
+const KIND = process.env.KIND || 'artreal'
+const MSG = 'art: pictures that read as real child crayon drawings'
 
 const say = async (text) => {
   try {
