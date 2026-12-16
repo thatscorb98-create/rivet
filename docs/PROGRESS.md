@@ -3,6 +3,38 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-16 (phone UI fixes: pure thoughts, Show more, steady sheet, real tabs, piece 25)
+
+Backup branch `backup/pre-ui-quick-2026-12-16` at `f65084df`. Code, shots and
+docs are gated locally; landing commit and live rebuild are recorded in the
+final piece 25 report (the crit patch runner owns the push).
+
+- Mind tab (`index.html`, `src/enclosure.ts`): heading `his thoughts`; only
+  thoughts listed, newest at top; no actions feed in the list; current action
+  stays on `#line` at the top of the sheet. Check 238.
+- What he made (`index.html`, `src/enclosure.ts`): `#showAll` removed; `#showMore`
+  `Show more`; starts with 3 newest rows, adds 3 per tap, appends without
+  redrawing old rows, hides at 40. Check 239.
+- Bottom sheet (`src/enclosure.ts`, `src/zoo.css`): fixed open height 50% of
+  view (422 px at 390 x 844, closed bar 86 px), no saved variable fraction; drag
+  clamps barH to restHeight, no open-class toggle mid-drag, text paints paused
+  during drag, CSS keeps body laid out and disables cams transition while
+  dragging. Measured drag: handler 1.27 ms/frame mean (p95 2.1, max 7.1), page
+  frame script cost 6.39 ms during drag, 0 px height deviation, 0 text
+  mutations, rest 422 px. Check 240; old check 187 updated.
+- Tabs (`index.html`, `src/enclosure.ts`): real tab/tabpanel ARIA, roving
+  tabIndex, Arrow/Home/End keys, scrollTop 0 on switch; names unchanged. Check
+  241. Live check: one open pane at a time, every tab scrollTop 0, height 422.
+- Camera: FREE ROAM and LOCK ON unchanged; checks 209 and 230 pass. LOCK yaw 0.2,
+  pitch 0.18, dist 11, target y 1.0 frames whole body and garden bed.
+- Shots: `docs/shots/ui-quick-sheet-closed-390.png`,
+  `ui-quick-mind-390.png`, `ui-quick-made-390.png` (all 390 x 844).
+- Gates: `npx tsc --noEmit` 0, `npm test` 241/241, `npm run build` 0.
+- Unverified: physical Android touch drag and phone frame rate; cloud headless
+  browser rAF was ~90 ms because of software WebGL (handler and script costs are
+  the meaningful numbers). Risk: live poll arriving mid-drag is painted at
+  release; tab switch always resets to the newest line.
+
 ## 2026-12-16 (clean map pass 2, real bridge, two cameras, no house growing, real garden, piece 24)
 
 Backup branch `backup/pre-map2-2026-12-16` at `3e5ed938`. Code and docs are

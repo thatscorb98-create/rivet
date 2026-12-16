@@ -3,6 +3,37 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-16 (phone UI fixes: pure thoughts, Show more, steady sheet, real tabs, piece 25)
+
+Backup branch `backup/pre-ui-quick-2026-12-16` at `f65084df` (live `main` before
+this piece). Landed through the crit patch runner; see `docs/PROGRESS.md` and the
+final report for the landed commit and live rebuild.
+
+- Thoughts (`index.html`, `src/enclosure.ts`, `scripts/test-q.ts` check 238):
+  mind tab renamed `his thoughts`; `thoughtsDom` shows only `kind === 'thought'`
+  rows newest first and no ACTION rows; current action remains on `#line` via
+  `topLineOf`/`stripLineOf`. Shared `hisList` untouched.
+- What he made (`index.html`, `src/enclosure.ts`, check 239): removed `#showAll`
+  / `show all`; added `#showMore` `Show more`; `madeLimit` starts at 3 and
+  adds 3 rows per tap by appending only new rows (`insertAdjacentHTML`), hides
+  when all 40 are shown. Live sequence 3,6,9,...,39,40 verified at 390 x 844.
+- Bottom sheet (`src/enclosure.ts`, `src/zoo.css`, check 240, old check 187
+  updated): one fixed open rest height `OPEN_FRAC = 0.5` (422 px at 390 x 844;
+  closed 86 px), removed saved variable `sheetFrac` and 0.42-0.78 range; drag
+  follows finger with a single clamp, no `.open` toggle mid-drag, body stays laid
+  out, grab height constant, cams transition off while dragging, text paints
+  paused while `sheetDragging`. Measured 100-frame drag: handler 1.27 ms/frame
+  mean (p95 2.1 ms, max 7.1 ms), page frame script cost 6.39 ms during drag
+  (4.3-4.5 ms before), 0 px height deviation, 0 text mutations, rest 422 px.
+- Real tabs (`index.html`, `src/enclosure.ts`, check 241): `role=tab`,
+  `aria-selected`, `aria-controls`, `role=tabpanel`, `aria-labelledby`, roving
+  tabIndex, Arrow/Home/End keys, `scrollTop=0` on every tab switch; names kept
+  (chat, his mind, what he asks for, what he made).
+- Camera unchanged: FREE ROAM and LOCK ON only; checks 209 and 230 still pass.
+- Shots at 390 x 844: `docs/shots/ui-quick-sheet-closed-390.png`,
+  `ui-quick-mind-390.png`, `ui-quick-made-390.png`.
+- Gates: `npx tsc --noEmit` 0, `npm test` 241/241, `npm run build` 0.
+
 ## 2026-12-16 (clean map pass 2, real bridge, two cameras, no house growing, real garden, piece 24)
 
 Backup branch `backup/pre-map2-2026-12-16` at `3e5ed938` (live `main` before

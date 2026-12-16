@@ -110,9 +110,11 @@ function sortNewest<T extends { at?: string; id?: string }>(items: T[]): T[] {
 }
 
 /** what he made, newest first: the top row is the last thing he made */
-const madeList = (s: Live | null): Made[] => sortNewest((s?.made ?? []).slice(-40))
-const newest = (s: Live | null, kind: Made['kind']): Made | undefined =>
-  madeList(s).find((m) => m.kind === kind)
+  const madeList = (s: Live | null): Made[] => sortNewest((s?.made ?? []).slice(-40))
+  /** how many rows of what he made are on screen: 3 to start, 3 more per tap */
+  let madeLimit = 3
+  const newest = (s: Live | null, kind: Made['kind']): Made | undefined =>
+    madeList(s).find((m) => m.kind === kind)
 
 /**
  * How long ago it really happened. One reading for the whole page.
@@ -125,7 +127,12 @@ const newest = (s: Live | null, kind: Made['kind']): Made | undefined =>
 const ago = (iso?: string | null): string => timeAgo(iso)
 
 /** Every age on the page, read again from its own time. Nothing else is redrawn. */
+/** True while a finger is dragging the bottom sheet: the text stays still. */
+let sheetDragging = false
+
+/** Every age on the page, read again from its own time. Nothing else is redrawn. */
 function paintAges(): void {
+  if (sheetDragging) return
   for (const el of Array.from(document.querySelectorAll('[data-at]'))) {
     const node = el as HTMLElement
     const text = ago(node.dataset.at)
@@ -327,33 +334,50 @@ export async function startEnclosure(): Promise<void> {
   const galleryOf = (s: Live) => {
     const gallery = document.getElementById('made')
     if (!gallery) return
-    // newest first: the row the person reads at the top is what he made last
-    const items = madeList(s).slice(0, showAll ? 40 : 3)
-    // the signature is the order that is drawn, so an unchanged file draws nothing
-    const sig = items.map((i) => `${i.id}@${i.at ?? ''}`).join(',')
-    if (gallery.dataset.sig === sig) return
-    gallery.dataset.sig = sig
     const esc = (v = '') => String(v).replace(/</g, '&lt;')
-    gallery.innerHTML = items.length
-      ? items
-          .map((item) => {
-            const when = `<span class="madeWhen" data-at="${item.at ?? ''}">${ago(item.at)}</span>`
-            if (item.kind === 'page' && item.href)
-              return `<li class="made page"><a href="./${item.href}">${esc(item.title || 'a page he made')}</a>${when}</li>`
-            if (item.kind === 'painting' && item.drawing)
-              return `<li class="made painting" data-pic="${item.id}"><canvas class="thumb" width="96" height="72" data-paint="${item.id}"></canvas><span class="madeTitle">${esc(item.title || 'a painting')}</span>${when}</li>`
-            return `<li class="made thought"><span class="madeTitle">${esc(item.text || item.title || 'a thought')}</span>${when}</li>`
-          })
-          .join('')
-      : '<li class="none">nothing made yet</li>'
-    for (const item of items) {
+    const rowOf = (item: Made): string => {
+      const when = `<span class="madeWhen" data-at="${item.at ?? ''}">${ago(item.at)}</span>`
+      if (item.kind === 'page' && item.href)
+        return `<li class="made page"><a href="./${item.href}">${esc(item.title || 'a page he made')}</a>${when}</li>`
+      if (item.kind === 'painting' && item.drawing)
+        return `<li class="made painting" data-pic="${item.id}"><canvas class="thumb" width="96" height="72" data-paint="${item.id}"></canvas><span class="madeTitle">${esc(item.title || 'a painting')}</span>${when}</li>`
+      return `<li class="made thought"><span class="madeTitle">${esc(item.text || item.title || 'a thought')}</span>${when}</li>`
+    }
+    // newest first: the top row is what he made last. The panel starts with the
+    // 3 newest; each tap on Show more adds the next 3, and nothing older is
+    // drawn until it is asked for.
+    const all = madeList(s)
+    const items = all.slice(0, Math.min(madeLimit, all.length))
+    const sig = items.map((i) => `${i.id}@${i.at ?? ''}`).join(',')
+    const more = document.getElementById('showMore') as HTMLButtonElement | null
+    if (more) {
+      more.textContent = 'Show more'
+      more.hidden = all.length <= items.length
+    }
+    if (gallery.dataset.sig === sig) return
+    const prevSig = gallery.dataset.sig ?? ''
+    const append = Boolean(prevSig) && sig.startsWith(`${prevSig},`) && Boolean(gallery.querySelector('li.made'))
+    const fresh = append ? items.slice(prevSig.split(',').length) : items
+    if (append) {
+      gallery.insertAdjacentHTML('beforeend', fresh.map(rowOf).join(''))
+    } else {
+      gallery.innerHTML = items.length ? items.map(rowOf).join('') : '<li class="none">nothing made yet</li>'
+    }
+    gallery.dataset.sig = sig
+    for (const item of fresh) {
       if (item.kind !== 'painting' || !item.drawing) continue
       const c = gallery.querySelector(`[data-paint="${item.id}"]`) as HTMLCanvasElement | null
       if (c) drawPicture(c.getContext('2d')!, item.drawing)
     }
+    // one listener for each row that was just added (all rows after a full redraw)
+    const addedIds = new Set(fresh.map((i) => i.id))
     for (const li of Array.from(gallery.querySelectorAll('[data-pic]'))) {
-      li.addEventListener('click', () => {
-        const found = items.find((i) => i.id === (li as HTMLElement).dataset.pic)
+      const node = li as HTMLElement
+      if (node.dataset.wired) continue
+      node.dataset.wired = '1'
+      if (!addedIds.has(node.dataset.pic ?? '')) continue
+      node.addEventListener('click', () => {
+        const found = items.find((i) => i.id === node.dataset.pic)
         if (found) openPic(found)
       })
     }
@@ -371,7 +395,11 @@ export async function startEnclosure(): Promise<void> {
   const sheetBody = document.getElementById('sheetScroll')
   const grab = document.getElementById('sheetGrab') as HTMLElement | null
   const SHEET_KEY = 'rivet.sheet.v1'
-  type SheetMemory = { open: boolean; frac: number; pane: string }
+  /** One open resting height for every tab and every drag: half the screen. */
+  const OPEN_FRAC = 0.5
+  /** Dragging below this part of the screen folds the sheet back to the bar. */
+  const CLOSE_FRAC = 0.27
+  type SheetMemory = { open: boolean; frac?: number; pane: string }
   const readSheet = (): SheetMemory => {
     try {
       const raw = window.localStorage.getItem(SHEET_KEY)
@@ -379,25 +407,24 @@ export async function startEnclosure(): Promise<void> {
         const got = JSON.parse(raw) as Partial<SheetMemory>
         return {
           open: got.open === true,
-          frac: Math.min(0.78, Math.max(0.42, Number(got.frac) || 0.5)),
           pane: typeof got.pane === 'string' && panes.some(([, p]) => p === got.pane) ? got.pane : 'moreSheet',
         }
       }
     } catch {
       // no storage in a made-up browser: the sheet simply starts closed
     }
-    return { open: false, frac: 0.5, pane: 'moreSheet' }
+    return { open: false, pane: 'moreSheet' }
   }
   const saved = readSheet()
-  let sheetFrac = saved.frac
   let activePane = saved.pane
   const viewH = (): number => window.innerHeight || 844
+  const restHeight = (): number => Math.round(viewH() * OPEN_FRAC)
   // the closed bar's real height, including any safe area
   let barH = sheetEl ? sheetEl.getBoundingClientRect().height : 0
   if (!barH || barH > viewH() * 0.3) barH = 86
   const rememberSheet = (openNow: boolean) => {
     try {
-      window.localStorage.setItem(SHEET_KEY, JSON.stringify({ open: openNow, frac: sheetFrac, pane: activePane }))
+      window.localStorage.setItem(SHEET_KEY, JSON.stringify({ open: openNow, frac: OPEN_FRAC, pane: activePane }))
     } catch {
       // storage may be off; the sheet still works for this visit
     }
@@ -405,12 +432,11 @@ export async function startEnclosure(): Promise<void> {
   const setPanelHeight = (h: number) => {
     document.documentElement.style.setProperty('--panel-h', `${Math.round(h)}px`)
   }
-  const setSheetOpen = (open: boolean, frac?: number) => {
+  const setSheetOpen = (open: boolean) => {
     if (!sheetEl) return
-    if (typeof frac === 'number') sheetFrac = Math.min(0.78, Math.max(0.42, frac))
     sheetEl.classList.toggle('open', open)
     if (open) {
-      const h = Math.round(viewH() * sheetFrac)
+      const h = restHeight()
       sheetEl.style.height = `${h}px`
       setPanelHeight(h)
     } else {
@@ -431,10 +457,13 @@ export async function startEnclosure(): Promise<void> {
       const on = pane === id
       node.classList.toggle('open', on)
       node.setAttribute('aria-hidden', on ? 'false' : 'true')
+      node.tabIndex = on ? 0 : -1
       const button = document.getElementById(btn)
       button?.classList.toggle('on', on)
       button?.setAttribute('aria-selected', on ? 'true' : 'false')
+      button?.setAttribute('tabindex', on ? '0' : '-1')
     }
+    // every tab starts at its newest line
     if (sheetBody) sheetBody.scrollTop = 0
   }
   const openSheet = (id: string, open: boolean) => {
@@ -449,6 +478,20 @@ export async function startEnclosure(): Promise<void> {
   for (const [btn, pane] of panes) {
     document.getElementById(btn)?.addEventListener('click', () => openSheet(pane, true))
   }
+  // real tabs: arrow keys, Home and End move between the four tabs
+  panes.forEach(([btn], index) => {
+    document.getElementById(btn)?.addEventListener('keydown', (e) => {
+      let next = -1
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (index + 1) % panes.length
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (index - 1 + panes.length) % panes.length
+      else if (e.key === 'Home') next = 0
+      else if (e.key === 'End') next = panes.length - 1
+      if (next < 0) return
+      e.preventDefault()
+      document.getElementById(panes[next][0])?.focus()
+      openSheet(panes[next][1], true)
+    })
+  })
   for (const b of Array.from(document.querySelectorAll('[data-close]'))) {
     b.addEventListener('click', () => openSheet((b as HTMLElement).dataset.close ?? '', false))
   }
@@ -456,33 +499,47 @@ export async function startEnclosure(): Promise<void> {
   // closing call keeps it folded to the bar until a tap or a drag opens it
   openSheet('moreSheet', true)
   setSheetOpen(false)
-  // then put back exactly how he left it: closed, or open at its saved height
+  // then put back exactly how he left it: closed, or open at the one rest size
   if (saved.open) {
     showPane(saved.pane)
-    setSheetOpen(true, saved.frac)
+    setSheetOpen(true)
   } else {
     showPane(saved.pane)
     setSheetOpen(false)
   }
 
-  // drag the handle (or tap it) to open the sheet, pull it higher or fold it
-  // back down to the small bar
+  // drag the handle (or tap it) to open the sheet, pull it up with the finger,
+  // or fold it back down to the small bar. The sheet follows the finger exactly
+  // while dragging, does not switch its content on and off, then rests at the
+  // one open height.
   if (sheetEl && grab) {
     let dragId: number | null = null
     let dragFrom = 0
     let dragHeight = 0
+    let dragNow = 0
     let dragMoved = false
     let wasOpen = false
-    const hi = (): number => viewH() * 0.78
-    const closeBelow = (): number => viewH() * 0.27
+    const closeBelow = (): number => viewH() * CLOSE_FRAC
+    const writeDragHeight = (h: number) => {
+      if (h === dragNow) return
+      dragNow = h
+      sheetEl.style.height = `${h}px`
+      setPanelHeight(h)
+    }
     grab.addEventListener('pointerdown', (e) => {
       if (e.button !== undefined && e.button !== 0) return
       dragId = e.pointerId
       dragFrom = e.clientY
       wasOpen = sheetEl.classList.contains('open')
       dragHeight = sheetEl.getBoundingClientRect().height
+      dragNow = Math.round(dragHeight)
       dragMoved = false
+      sheetDragging = true
+      // hold the visual height at once, so a half-finished open or close does
+      // not jump when the drag starts
+      sheetEl.style.height = `${dragNow}px`
       sheetEl.classList.add('dragging')
+      document.getElementById('enclosure')?.classList.add('dragging-sheet')
       try {
         grab.setPointerCapture(e.pointerId)
       } catch {
@@ -494,32 +551,35 @@ export async function startEnclosure(): Promise<void> {
       if (dragId === null || e.pointerId !== dragId) return
       const dy = dragFrom - e.clientY
       if (Math.abs(dy) > 3) dragMoved = true
-      const next = Math.min(hi(), Math.max(barH, dragHeight + dy))
-      sheetEl.style.height = `${Math.round(next)}px`
-      sheetEl.classList.toggle('open', next > barH + 12)
-      setPanelHeight(next)
+      // one steady line with the finger, clamped between the bar and the rest size
+      const next = Math.min(restHeight(), Math.max(barH, dragHeight + dy))
+      writeDragHeight(Math.round(next))
     })
     const endDrag = (e: PointerEvent) => {
       if (dragId === null || e.pointerId !== dragId) return
       dragId = null
+      sheetDragging = false
       sheetEl.classList.remove('dragging')
+      document.getElementById('enclosure')?.classList.remove('dragging-sheet')
       try {
         grab.releasePointerCapture(e.pointerId)
       } catch {
         // no capture to release
       }
       if (!dragMoved) {
-        // a tap toggles between the bar and the remembered open height
+        // a tap toggles between the bar and the one open height
         if (wasOpen) setSheetOpen(false)
         else {
           showPane(activePane)
-          setSheetOpen(true, sheetFrac)
+          setSheetOpen(true)
         }
-        return
+      } else {
+        const h = dragNow
+        if (h < closeBelow() || h <= barH + 8) setSheetOpen(false)
+        else setSheetOpen(true)
       }
-      const h = sheetEl.getBoundingClientRect().height
-      if (h < closeBelow() || h <= barH + 8) setSheetOpen(false)
-      else setSheetOpen(true, h / viewH())
+      paintDom()
+      paintAges()
     }
     grab.addEventListener('pointerup', endDrag)
     grab.addEventListener('pointercancel', endDrag)
@@ -531,22 +591,19 @@ export async function startEnclosure(): Promise<void> {
       if (sheetEl.classList.contains('open')) setSheetOpen(false)
       else {
         showPane(activePane)
-        setSheetOpen(true, sheetFrac)
+        setSheetOpen(true)
       }
     })
     window.addEventListener('resize', () => {
-      if (sheetEl.classList.contains('open')) setPanelHeight(viewH() * sheetFrac)
+      if (sheetEl.classList.contains('open')) setPanelHeight(restHeight())
       else setPanelHeight(barH)
     })
   }
 
-  let showAll = false
-  document.getElementById('showAll')?.addEventListener('click', () => {
-    showAll = !showAll
-    const btn = document.getElementById('showAll')
-    if (btn) btn.textContent = showAll ? 'show less' : 'show all'
-    const made = document.getElementById('made')
-    if (made) delete made.dataset.sig
+  document.getElementById('showMore')?.addEventListener('click', () => {
+    const total = state ? madeList(state).length : 0
+    if (madeLimit >= total) return
+    madeLimit = Math.min(total, madeLimit + 3)
     paintDom()
   })
 
@@ -585,9 +642,9 @@ export async function startEnclosure(): Promise<void> {
   }
 
   /**
-   * His mind, one list: every thought he had and every thing he did, merged by
-   * their own timestamps, newest first. Each line says which it is at the start,
-   * so a thought and an action read apart at a glance. Nothing is rewritten.
+   * His mind: only his thoughts, newest first. What he is doing right now stays
+   * on the top line of the sheet; the actions feed is not in this list.
+   * Nothing is rewritten.
    */
   /**
    * The same notes as the desk, in his work: one entry each, day and time, newest first.
@@ -699,12 +756,12 @@ export async function startEnclosure(): Promise<void> {
   function thoughtsDom(s: Live) {
     const list = document.getElementById('thoughtList')
     if (!list) return
-    // hisList is oldest first; the page shows the newest line at the top, so
-    // the head of the panel is always the last thing he thought or did
+    // hisList is oldest first; the page shows the newest thought at the top.
+    // Actions are not listed here: his current action is on the top line.
     const lines = hisList(s, 60)
-      .filter((e) => !noise(e.text))
+      .filter((e) => e.kind === 'thought' && !noise(e.text))
       .reverse()
-    const sig = lines.map((e) => `${e.at}:${e.kind}:${e.text}`).join('|')
+    const sig = lines.map((e) => `${e.at}:${e.text}`).join('|')
     if (list.dataset.sig === sig) return
     list.dataset.sig = sig
     const esc = (v = '') => String(v).replace(/</g, '&lt;')
@@ -712,10 +769,10 @@ export async function startEnclosure(): Promise<void> {
       ? lines
           .map(
             (e) =>
-              `<li class="mind ${e.kind}"><span class="tag">${e.kind === 'thought' ? 'THOUGHT' : 'ACTION'}</span><span class="what">${esc(e.text)}</span><em data-at="${e.at}">${ago(e.at)}</em></li>`,
+              `<li class="mind thought"><span class="tag">THOUGHT</span><span class="what">${esc(e.text)}</span><em data-at="${e.at}">${ago(e.at)}</em></li>`,
           )
           .join('')
-      : '<li class="none">nothing yet</li>'
+      : '<li class="none">no thought yet</li>'
   }
 
   document.getElementById('askForm')?.addEventListener('submit', async (e) => {
@@ -750,7 +807,7 @@ export async function startEnclosure(): Promise<void> {
    */
   function paintClock() {
     const s = state
-    if (!s) return
+    if (!s || sheetDragging) return
     // the clock runs in real time. His file is written every five minutes, so
     // the hour is the hour of that write plus everything since, and the day
     // rolls over at local midnight even when no block has run.
@@ -789,7 +846,7 @@ export async function startEnclosure(): Promise<void> {
    */
   function paintDom() {
     const s = state
-    if (!s) return
+    if (!s || sheetDragging) return
     paintClock()
     galleryOf(s)
     notesDom(s)

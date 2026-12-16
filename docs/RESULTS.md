@@ -1,5 +1,121 @@
 # What the loop really did, measured
 
+# Phone UI fixes: pure thoughts, Show more, steady sheet, real tabs, 2026-12-16 (piece 25)
+
+Backup branch `backup/pre-ui-quick-2026-12-16` at `f65084df` (the live `main`
+before this piece; created before any edit). Work stayed local until gates were
+green; the published `main` commit and live rebuild are recorded in
+`docs/PROGRESS.md` and the final report.
+
+## 1. Actions feed removed from the mind panel
+
+- The `his mind` tab heading is now `his thoughts` and its hint says his thoughts
+  are newest at the top and what he is doing now is on the line above.
+- `src/enclosure.ts` `thoughtsDom` filters `hisList(s, 60)` to
+  `e.kind === 'thought'` and renders only THOUGHT rows; no ACTION row is built or
+  shown. The shared `hisList()` helper still returns thoughts and actions for
+  the older checks and other callers (check 71); only the menu list changed.
+- His current action stays on the top line: `paintClock` sets `#line` with
+  `stripLineOf(now.spot.label, now.act?.do || said)` and the map top line with
+  `topLineOf(...)`. The line sits in `.sheetStatus` above the tab panes.
+- Live check at 390 x 844: the mind panel showed 7 rows, 0 `.action` rows and 7
+  `.thought` rows, timestamps descending from `2026-12-16T06:30:17.167Z` to
+  `2026-12-16T06:25:29.174Z` (newest first). Top line read `Rivet is at the porch
+  of the house, wonder about something`. Check 238.
+
+## 2. What he made: Show more, 3 at a time
+
+- Removed `#showAll` and its `show all` label from `index.html` and
+  `src/enclosure.ts`. The button is now `#showMore` with the label `Show more`.
+- `madeLimit` starts at 3. The opened panel draws the 3 newest rows first
+  (`from low down the house`, `the big tree 41`, `the garden bed` on the live
+  file). Each tap adds `Math.min(total, madeLimit + 3)` rows. The new rows are
+  appended with `insertAdjacentHTML('beforeend')` and only their thumbnails and
+  click handlers are wired; older rows are not rebuilt. The button hides once
+  every row is shown.
+- Live check at 390 x 844: initial 3 rows, then taps gave 6, 9, 12, 15, 18, 21,
+  24, 27, 30, 33, 36, 39, 40; at 40 the button was hidden. The live state has
+  40 made records, all paintings. Art records and reply text were not touched.
+  Check 239.
+
+## 3. Bottom sheet: one rest size, steady drag, no text redraw
+
+- One open rest height: `OPEN_FRAC = 0.5` (`restHeight = round(innerHeight * 0.5)`),
+  which is 422 px at 390 x 844. Closed bar is 86 px. The saved variable fraction
+  (`sheetFrac`, 0.42 to 0.78) and the 0.78 drag ceiling were removed from the
+  code and old check 187 was updated for the new fixed-height contract; the
+  0.27 close threshold is kept.
+- During a drag the height follows the finger in one clamp between `barH` and
+  `restHeight`; no `.open` class toggle happens in `pointermove`; `.panel.dragging
+  .sheetBody` keeps the body laid out so its text is not rebuilt; the grab
+  handle no longer changes height when open; camera buttons drop their trailing
+  transition while `#enclosure.dragging-sheet` is set. Text paints (`paintDom`,
+  `paintClock`, `paintAges`) are paused while `sheetDragging` is true and catch
+  up once at release.
+- Live browser measurement at 390 x 844, one 100-frame drag from the closed bar
+to the open rest height (360 px up): height moved from 90 px to 422 px, with
+  0.0 px maximum deviation from the finger-follow line; the `.open` class stayed
+  unchanged during every move; `.sheetBody` text mutations during the drag: 0;
+  the sheet's own pointermove handler plus layout read cost **1.27 ms per frame
+  on average** (p95 2.1 ms, max 7.1 ms); the page's own smoothed frame script
+  cost (`window.__rivet.cost`) was **6.39 ms** during the drag against 4.3 to
+  4.5 ms before it. Rest height after release was 422 px, the same as tapping a
+  tab from closed (422 px) and after each of the four tab switches. The cloud
+  headless browser's rAF interval was about 90 ms there because it renders WebGL
+  in software; that frame-rate number is not a phone measurement.
+- Check 240 locks the fixed rest height, single clamp, no mid-drag open toggle,
+  paused text paints, and CSS drag rules.
+
+## 4. Real tabs on the pulled-up sheet
+
+- Tab buttons keep Corbin's names: `chat`, `his mind`, `what he asks for`,
+  `what he made`. Markup now has `role="tab"`, `aria-controls` and
+  `aria-selected` on each button, and `role="tabpanel"` and `aria-labelledby`
+  on each pane.
+- `showPane` sets `aria-selected`, `aria-hidden`, `tabIndex` (0 for the active
+  pane, -1 for the others), and resets `sheetScroll.scrollTop = 0` so every tab
+  starts at its newest line. Arrow Left/Right/Up/Down, Home and End move between
+  tabs from the keyboard.
+- Newest-first order in each tab: chat reverses the last 16 lines; his mind
+  filters thoughts and reverses `hisList`; what he asks for puts the waiting
+  request on top and older requests newest first via `requestRows`; what he
+  made uses `sortNewest`. Notes and inner lists also sort newest first.
+- Live check at 390 x 844: clicking each tab left exactly 1 open pane, the
+  matching `aria-selected="true"`, `role="tabpanel"`, matching labelledby, and
+  `scrollTop` 0; panel height stayed 422 px for all four. Pressing ArrowLeft
+  from `what he made` focused `what he asks for` and opened its pane. Check 241.
+  Screenshot: `docs/shots/ui-quick-mind-390.png`.
+
+## 5. Camera FREE ROAM and LOCK ON
+
+- Already done in piece 24; no camera change in this piece. Exactly two
+  buttons/modes (check 230), and LOCK `{ yaw: 0.2, pitch: 0.18, dist: 11 }`
+  with target y 1.0 still frames his whole body and the garden bed at 390 x 844
+  (check 209). The live page showed exactly `free roam` and `lock on`.
+
+## Proof screenshots at 390 x 844
+
+- `docs/shots/ui-quick-sheet-closed-390.png`: sheet closed, top line shows his
+  current action (`wondering about something`), two camera buttons, four tabs.
+- `docs/shots/ui-quick-mind-390.png`: sheet pulled up on `his mind`, top line
+  shows the current action, heading `HIS THOUGHTS`, hint that the newest is at
+  the top, tabs at the bottom.
+- `docs/shots/ui-quick-made-390.png`: `what he made` with the first rows and the
+  visible `Show more` button.
+
+## Gates and limits for piece 25
+
+- `npx tsc --noEmit` exit 0; `npm test` 241 of 241 checks passed (old checks
+  kept, old sheet test 187 updated for the fixed height, checks 238 to 241
+  added); `npm run build` exit 0.
+- Unverified on a physical Android phone: touch drag feel and real phone frame
+  rate. The cloud headless browser used software WebGL, so only handler cost
+  (1.27 ms mean) and the page's script frame cost (6.39 ms) are meaningful
+  numbers; the ~90 ms headless rAF interval is not a phone result.
+- Risk: a live poll that lands mid-drag is deferred until release (state and yard
+  still update, only DOM text waits), so text catches up at release; a tab
+  switch always resets the scroll to the newest line by design.
+
 # Clean map pass 2, real bridge, two cameras, no house growing, real garden, 2026-12-16 (piece 24)
 
 Backup branch `backup/pre-map2-2026-12-16` at `3e5ed938` (the live `main` before

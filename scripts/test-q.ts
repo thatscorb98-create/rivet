@@ -1007,8 +1007,10 @@ check(165, 'the page has a bigger top and one rounded, draggable scrolling botto
   for (const label of tabs) {
     if (!new RegExp(`<button[^>]*>${label}</button>`).test(html)) return `the tab "${label}" is gone or renamed`
   }
-  for (const id of ['made', 'noteList', 'showAll'])
+  for (const id of ['made', 'noteList', 'showMore'])
     if (!html.includes(`id="${id}"`)) return `what he made is missing ${id}`
+  if (html.includes('showAll') || /show all/i.test(html)) return 'the old show all button is still in what he made'
+  if (!/<button id="showMore"[^>]*>Show more<\/button>/.test(html)) return 'what he made has no Show more button'
   if (!html.includes('class="gallery"')) return 'what he made is missing its gallery'
   const sheets = html.match(/class="sheet open"/g) ?? []
   if (sheets.length > 1) return 'more than one sheet opens at once'
@@ -1803,9 +1805,10 @@ check(187, 'the map fills the screen when closed, and the sheet and buttons sit 
   if (!/\.sheetBody \.ask\s*\{[^}]*position:\s*sticky;[^}]*bottom:\s*0;/.test(css)) return 'the chat input is not sticky inside the sheet body'
   if (/position:\s*fixed/.test(css.match(/\.sheetBody \.ask\s*\{[^}]*\}/)?.[0] ?? '')) return 'the chat input floats fixed over the map'
   if (!/\.panel \.quick\s*\{[^}]*order:\s*3;/.test(css) || !/\.panel \.sheetBody\s*\{[^}]*order:\s*2;/.test(css)) return 'the tab bar is not kept at the bottom under the open sheet'
-  for (const bit of ['pointerdown', 'pointermove', 'pointerup', '0.78', '0.27', '0.5']) {
+  for (const bit of ['pointerdown', 'pointermove', 'pointerup', 'OPEN_FRAC', 'CLOSE_FRAC', '0.5', '0.27']) {
     if (!js.includes(bit)) return `the sheet drag is missing ${bit}`
   }
+  if (/0\.78|0\.42|sheetFrac/.test(js)) return 'the sheet still has variable resting heights'
   if (!/setPanelHeight\(/.test(js)) return 'the camera buttons are never moved with the sheet height'
   return null
 })
@@ -3074,5 +3077,92 @@ check(234, 'the footbridge crosses a stream by the bank on two abutments, and th
   if (wet) return 'the walk to the footbridge went into the pond'
   if (offDeck) return 'the walk to the footbridge went into the stream beside the deck'
   if (!north || !south) return `the walk did not cross the deck from one bank to the other (north ${north}, south ${south})`
+  return null
+})
+
+// Check 238: the mind panel lists only his thoughts, newest at top, and his
+// current action stays on the top line.
+check(238, 'the mind panel lists only his thoughts newest at top, and the top line keeps his current action', () => {
+  const html = readFileSync('index.html', 'utf8')
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const block = html.slice(html.indexOf('id="thoughtSheet"'), html.indexOf('id="requestSheet"'))
+  if (!/sheetName">his thoughts</.test(block)) return 'the mind panel is not titled his thoughts'
+  if (/his thoughts and his actions|ACTION/.test(block)) return 'the mind panel still mentions the actions feed'
+  if (!/newest at the top/i.test(block)) return 'the mind panel does not say newest at top'
+  const fn = js.slice(js.indexOf('function thoughtsDom'), js.indexOf("document.getElementById('askForm')"))
+  if (!/e\.kind === 'thought'/.test(fn)) return 'the mind list does not filter to thoughts only'
+  if (/ACTION/.test(fn)) return 'the mind list still draws an action label'
+  if (!fn.includes('.reverse()')) return 'the mind list is not newest at top'
+  if (!/<p id="line">/.test(html)) return 'the current action line is gone from the sheet'
+  if (!/const doing = topLineOf\(now\.spot\.label, now\.act\?\.do \|\| said\)/.test(js)) return 'the top line does not read his current action'
+  if (!/set\('line', stripLineOf\(now\.spot\.label, now\.act\?\.do \|\| said\)\)/.test(js)) return 'the line above the tabs lost his current action'
+  return null
+})
+
+// Check 239: what he made opens with the 3 newest rows and Show more adds 3
+// more rows each tap without redrawing the old rows.
+check(239, 'what he made starts with the 3 newest rows and Show more adds 3 more each tap', () => {
+  const html = readFileSync('index.html', 'utf8')
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  if (/showAll|show all/i.test(`${html}\n${js}`)) return 'the old show all button is still in the page or code'
+  const btn = html.match(/<button id="showMore"[^>]*>([^<]+)<\/button>/)
+  if (!btn || btn[1].trim() !== 'Show more') return `the Show more button reads ${btn ? btn[1] : 'nothing'}`
+  if (!/let madeLimit = 3/.test(js)) return 'what he made does not start with 3 rows'
+  if (!/madeLimit = Math\.min\(total, madeLimit \+ 3\)/.test(js)) return 'Show more does not add 3 rows per tap'
+  if (!/all\.slice\(0, Math\.min\(madeLimit, all\.length\)\)/.test(js)) return 'the gallery does not stop at the rows asked for'
+  if (!/insertAdjacentHTML\('beforeend'/.test(js)) return 'Show more redraws every old row instead of adding the next 3'
+  if (!/more\.hidden = all\.length <= items\.length/.test(js)) return 'Show more is not hidden when every row is shown'
+  return null
+})
+
+// Check 240: the bottom sheet has one open resting height, drags steadily and
+// paints no text while a finger is dragging it.
+check(240, 'the bottom sheet rests at one height, drags steadily without jumps and redraws no text while dragging', () => {
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const css = readFileSync('src/zoo.css', 'utf8')
+  if (!/const OPEN_FRAC = 0\.5/.test(js) || !/const CLOSE_FRAC = 0\.27/.test(js)) return 'the sheet rest and close fractions changed'
+  if (/sheetFrac|0\.78|0\.42/.test(js)) return 'the sheet still stores or uses uneven resting heights'
+  if (!/const restHeight = \(\): number => Math\.round\(viewH\(\) \* OPEN_FRAC\)/.test(js)) return 'the sheet has no single open rest height'
+  const drag = js.slice(js.indexOf("grab.addEventListener('pointermove'"), js.indexOf('const endDrag'))
+  if (!drag.includes('Math.min(restHeight(), Math.max(barH, dragHeight + dy))')) return 'the drag does not follow the finger in one steady clamp'
+  if (/classList\.toggle\('open'/.test(drag)) return 'the drag still switches the open class on and off mid-drag'
+  if (!js.includes('sheetDragging = true') || !/if \(!s \|\| sheetDragging\) return/.test(js)) return 'text paints are not paused while dragging'
+  if (!css.includes('.panel.dragging .sheetBody')) return 'the sheet body is not kept laid out while dragging'
+  if (!css.includes('#enclosure.dragging-sheet .cams')) return 'the camera buttons still chase the drag with a transition'
+  if (!/\.panel\.dragging\s*\{\s*transition:\s*none;/.test(css)) return 'the sheet still transitions its height while dragging'
+  if (css.includes('.panel.open .grab')) return 'the handle still changes height when the sheet opens'
+  return null
+})
+
+// Check 241: the pulled-up sheet has four real tabs and each opens at its newest
+// line at the top.
+check(241, 'the pulled-up sheet has four real tabs and each opens its newest line at the top', () => {
+  const html = readFileSync('index.html', 'utf8')
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
+  const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
+  const want = ['chat', 'his mind', 'what he asks for', 'what he made']
+  if (tabs.join('|') !== want.join('|')) return `the sheet tabs read ${tabs.join(', ')}`
+  const pairs: [string, string][] = [
+    ['chatBtn', 'chatSheet'],
+    ['thoughtBtn', 'thoughtSheet'],
+    ['requestsBtn', 'requestSheet'],
+    ['moreBtn', 'moreSheet'],
+  ]
+  for (const [btn, pane] of pairs) {
+    const button = html.match(new RegExp(`<button id="${btn}"[^>]*>`))?.[0] ?? ''
+    if (!/role="tab"/.test(button) || !button.includes(`aria-controls="${pane}"`)) return `${btn} is not a real tab for ${pane}`
+    const panel = html.match(new RegExp(`<div class="sheet" id="${pane}"[^>]*>`))?.[0] ?? ''
+    if (!/role="tabpanel"/.test(panel) || !panel.includes(`aria-labelledby="${btn}"`)) return `${pane} is not a real tab panel for ${btn}`
+  }
+  const show = js.slice(js.indexOf('const showPane'), js.indexOf('const openSheet'))
+  if (!show.includes("setAttribute('aria-selected', on ? 'true' : 'false')")) return 'tab selection is not exposed to the phone'
+  if (!show.includes('node.tabIndex = on ? 0 : -1')) return 'inactive tab panels are still in the tab order'
+  if (!show.includes('sheetBody.scrollTop = 0')) return 'a tab does not start at its newest line'
+  for (const bit of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) if (!js.includes(bit)) return `the tabs take no ${bit} key`
+  if (!js.includes("slice(-16)\n      .reverse()")) return 'the chat list is not newest at top'
+  if (!js.includes('const madeList = (s: Live | null): Made[] => sortNewest(')) return 'what he made is not sorted newest at top'
+  const req = readFileSync('shared/requests.ts', 'utf8')
+  if (!req.includes('if (bt !== at) return bt - at')) return 'the requests list is not sorted newest at top'
   return null
 })

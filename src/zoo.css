@@ -793,6 +793,16 @@ body {
   display: none;
 }
 
+/* while a finger drags, the body stays laid out so its text is not rebuilt */
+.panel.dragging .sheetBody {
+  display: block;
+}
+
+/* the camera buttons follow the drag without a trailing transition */
+#enclosure.dragging-sheet .cams {
+  transition: none;
+}
+
 .panel .quick button {
   flex: 0 1 auto;
   min-width: 0;
@@ -819,9 +829,6 @@ body {
   order: 3;
 }
 
-.panel.open .grab {
-  height: 22px;
-}
 
 .panel .quick button.on {
   color: #f0c79b;
