@@ -502,6 +502,19 @@ export function thoughtLine(state: CreatureState): string {
  */
 export function cannotLineFor(text: string, state: CreatureState): string {
   const line = String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)
+  const t = line.toLowerCase()
+  // A whole-yard job is not one of his acts. Say plainly what he can really do
+  // near him, and offer the closest real acts; never invent an act or claim one.
+  if (
+    /\b(clean|tidy|clear|wash|scrub|fix|mow|sweep)\b/.test(t) &&
+    /\b(whole|entire|all|map|everything|world|yard|park)\b/.test(t) &&
+    !/\b(go|goto|walk|to the|towards? the|beach|hill|gate|corner)\b/.test(t)
+  ) {
+    return pickVariant(state, [
+      `I cannot clean the whole map at once; that is not one act I can do. Near me I can pick up the litter, tidy the yard, or smooth the sand. Tell me which one and I will start there.`,
+      `Cleaning the whole map is not something I can do in one go. Near me I can pick up the litter, tidy the yard, or smooth the sand. Which one should I do?`,
+    ])
+  }
   const list = placeNamesFromState(state).join(', ')
   return pickVariant(state, [
     `I cannot find "${line}" in my yard. I know ${list}.`,

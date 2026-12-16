@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import type { ActionResult, BlockAct, CreatureState, Need } from '../../shared/types'
+import type { ActionResult, BlockAct, CreatureState, DecisionRecord, Need } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
 import {
   compose,
@@ -757,10 +757,44 @@ export function perform(args: ActArgs): ActionResult {
 
     if (intent) {
       const done: string[] = []
+      const stepResults: { act: string; ok: boolean; message: string }[] = []
       let real = false
       let satAt = ''
+      let walkedNow = false
+      let walkedTo: SpotKey | '' = ''
+      let lastActivity = ''
       const fromAct: Record<string, string | number | boolean> = {}
       const sayInChat = sayChat
+      // A walk that really happened is written into the state before the act:
+      // its own trace line and its own decision, so the page and the record
+      // never show an arrival without the walk that put him there.
+      const markWalk = (key: SpotKey, message: string): void => {
+        walkedNow = true
+        walkedTo = key
+        lastActivity = state.activity
+        const tr = state as unknown as { trace?: { at: string; action: string; place: string }[] }
+        tr.trace = [...(tr.trace ?? []), { at: now.toISOString(), action: 'walk', place: key }].slice(-400)
+        const rec: DecisionRecord = {
+          at: now.toISOString(),
+          startedAt: now.toISOString(),
+          endedAt: now.toISOString(),
+          consider: '',
+          notice: '',
+          interest: '',
+          action: 'walk',
+          params: { to: key },
+          because: 'the person asked me to go there',
+          say: '',
+          think: '',
+          next: '',
+          ok: true,
+          result: message.slice(0, 160),
+          changes: { ...fromAct, place: key },
+          secs: 20,
+          model: state.lastCall?.model ?? null,
+        }
+        state.decisions = [...(state.decisions ?? []), rec].slice(-80)
+      }
       const run = (action: string, p: Record<string, string> = {}): ActionResult => {
         const result = perform({ ...args, action, params: p })
         Object.assign(fromAct, result.changes)
@@ -773,7 +807,9 @@ export function perform(args: ActArgs): ActionResult {
         const walked = run('walk', { to: key })
         if (walked.success) {
           real = true
+          lastActivity = state.activity
           done.push(walked.message)
+          markWalk(key, walked.message)
         }
       }
 
@@ -812,10 +848,14 @@ export function perform(args: ActArgs): ActionResult {
           const r = run('sit')
           real = r.success || real
           if (r.success) satAt = placeLabelOf(state, 'house')
+          if (r.success) lastActivity = state.activity
+          stepResults.push({ act: 'sit', ok: r.success, message: r.message })
           done.push(r.message)
         } else if (step.act === 'think') {
           const r = run('think', { question: intent.thought || ask.text })
           real = r.success || real
+          if (r.success) lastActivity = state.activity
+          stepResults.push({ act: 'think', ok: r.success, message: r.message })
           done.push(r.message)
           // one plain thought about it goes on the board, because he asked him to think
           if (intent.note && plainBoardLine(intent.note)) {
@@ -825,18 +865,28 @@ export function perform(args: ActArgs): ActionResult {
           }
         } else if (step.act === 'walk') {
           const to = (step.place ?? 'middle') as SpotKey
-          const r = run('walk', { to })
-          real = r.success || real
-          done.push(r.message)
+          if (state.place !== to) {
+            const r = run('walk', { to })
+            real = r.success || real
+            stepResults.push({ act: 'walk', ok: r.success, message: r.message })
+            done.push(r.message)
+            if (r.success) markWalk(to, r.message)
+          }
           // a seat is for sitting on: he does not stop at the bench and leave
           if (to === 'seat') {
             const sat = run('sit')
-            if (sat.success) done.push(sat.message)
+            if (sat.success) {
+              lastActivity = state.activity
+              satAt = placeLabelOf(state, 'seat')
+              stepResults.push({ act: 'sit', ok: true, message: sat.message })
+              done.push(sat.message)
+            }
           }
         } else if (step.act === 'sit') {
           const to = (step.place ?? 'seat') as SpotKey
           go(to)
           const r = run('sit')
+          stepResults.push({ act: 'sit', ok: r.success, message: r.message })
           if (!r.success) {
             // do not pretend he sat at the seat by the water when he was sent to
             // a place that has nothing to sit on
@@ -844,6 +894,7 @@ export function perform(args: ActArgs): ActionResult {
             return
           }
           real = true
+          lastActivity = state.activity
           satAt = placeLabelOf(state, to)
           done.push(r.message)
         } else if (step.act === 'paint') {
@@ -855,11 +906,15 @@ export function perform(args: ActArgs): ActionResult {
             const named = step.what || askedThing || explicit
             const r = run('paint', { subject: explicit, title: named, askText: ask.text })
             real = r.success || real
+            if (r.success) lastActivity = state.activity
+            stepResults.push({ act: 'paint', ok: r.success, message: r.message })
             done.push(r.message)
           } else {
             const choice = chooseSubject(state, soul, now)
             const r = run('paint', { subject: choice.subject, title: choice.subject, paintSource: JSON.stringify(choice) })
             real = r.success || real
+            if (r.success) lastActivity = state.activity
+            stepResults.push({ act: 'paint', ok: r.success, message: r.message })
             done.push(r.message)
           }
         } else if (step.act === 'look') {
@@ -867,28 +922,38 @@ export function perform(args: ActArgs): ActionResult {
           go(to)
           const look = run('look', { at: yardPlaceOf(to).name })
           real = look.success || real
+          if (look.success) lastActivity = state.activity
+          stepResults.push({ act: 'look', ok: look.success, message: look.message })
           done.push(look.message)
         } else if (step.act === 'lap') {
           const r = run('lap')
           real = r.success || real
+          if (r.success) lastActivity = state.activity
+          stepResults.push({ act: 'lap', ok: r.success, message: r.message })
           done.push(r.message)
         } else if (step.act === 'plant') {
           const to = step.place === 'greenhouse' ? 'greenhouse' : 'garden'
           go(to)
           const r = run('plant', { seed: step.what || 'a bean seed' })
           real = r.success || real
+          if (r.success) lastActivity = state.activity
+          stepResults.push({ act: 'plant', ok: r.success, message: r.message })
           done.push(r.message)
         } else if (step.act === 'water') {
           const to = step.place === 'greenhouse' ? 'greenhouse' : 'garden'
           go(to)
           const r = run('water')
           real = r.success || real
+          if (r.success) lastActivity = state.activity
+          stepResults.push({ act: 'water', ok: r.success, message: r.message })
           done.push(r.message)
         } else if (step.act === 'pick') {
           const to = step.place === 'greenhouse' ? 'greenhouse' : 'garden'
           go(to)
           const r = run('pick', {})
           real = r.success || real
+          if (r.success) lastActivity = state.activity
+          stepResults.push({ act: 'pick', ok: r.success, message: r.message })
           done.push(r.message)
         } else if (step.act === 'write') {
           go('journal')
@@ -917,57 +982,103 @@ export function perform(args: ActArgs): ActionResult {
           : [{ act: intent.act, place: intent.place, subject: intent.subject, what: intent.what }]
       for (const step of list) stepDo(step)
 
-      // A command that really could not be done is never left as nothing: he
-      // walks somewhere real, and the strip says where. A question or a remark
-      // asks for no act, so its one plain line is the whole answer.
-      if (!real && (intent.kind === 'command' || intent.kind === 'mixed')) {
+      // A failed act is never covered by a made-up walk: if he tried the act
+      // and it failed, the reply says so and why. Only a command with no step
+      // at all falls back to a real walk.
+      if (!real && !stepResults.length && (intent.kind === 'command' || intent.kind === 'mixed')) {
         const r = run('walk', { to: intent.place ?? 'pond' })
         if (r.success) {
           real = true
+          lastActivity = state.activity
           done.push(r.message)
         }
       }
 
-      // every line of the person's gets a line back. A command's line is what he
-      // really did, in his own words, and it is said after the act ran: never a
-      // promise before it, and never a line when nothing ran.
+      // every line of the person's gets a line back. A command's line is built
+      // from the real steps that ran, in order: the walk and then the act, or
+      // the failure and its reason. Never the first message alone.
+      let chatLine = ''
       if (lineKind === 'command' || lineKind === 'mixed') {
         const thinkStep = list.some((st) => st.act === 'think')
-        const walkedStep = list.some((st) => st.act === 'walk') || done.some((d) => /\b(walked|feet took)\b/i.test(d))
-        let chatLine = ''
+        const walkedStep = walkedNow || list.some((st) => st.act === 'walk')
+        const acts = stepResults.filter((s) => s.act !== 'walk' && s.act !== 'answer')
+        const lastAct = acts[acts.length - 1]
+        const here = placeLabelOf(state, state.place)
+        const blankText = (s: string): string => s.replace(/\s+/g, ' ').trim().replace(/\.+$/, '')
+        const actWord = (a: string): string =>
+          a === 'paint'
+            ? 'paint'
+            : a === 'sit'
+              ? 'sit down'
+              : a === 'look'
+                ? 'look around'
+                : a === 'write'
+                  ? 'write'
+                  : a === 'pin'
+                    ? 'pin a line'
+                    : a === 'lap'
+                      ? 'walk a lap'
+                      : a
         if (real && satAt) {
           chatLine = walkedStep
             ? `I walked to ${satAt} and sat down${thinkStep ? ' to think' : ''}.`
             : `I sat down at ${satAt}${thinkStep ? ' and thought about it' : ''}.`
+        } else if (lastAct && !lastAct.ok) {
+          const why = blankText(lastAct.message)
+          chatLine = walkedNow
+            ? `I walked to ${here}, but I did not ${actWord(lastAct.act)}: ${why}`
+            : `I did not ${actWord(lastAct.act)}: ${why}`
+        } else if (walkedNow && lastAct && lastAct.ok) {
+          let what = ownWordsOf(lastAct.message).replace(/^I\s+/i, '')
+          const suffix = ` in ${here}`
+          if (what.endsWith(suffix)) what = what.slice(0, -suffix.length)
+          chatLine = `I walked to ${here} and ${what}.`
+          if (/came out simple/i.test(lastAct.message)) chatLine += ' It came out simple.'
+        } else if (real && walkedNow && !acts.length) {
+          chatLine = `I walked to ${here}.`
         } else if (real && list.length === 1 && list[0].act === 'walk') {
-          chatLine = `I walked to ${placeLabelOf(state, state.place)}.`
-        } else {
+          chatLine = `I walked to ${here}.`
+        } else if (real) {
           const first = done.find((d) => d && !d.startsWith('You answered him'))
-          if (first && real) chatLine = ownWordsOf(first)
+          if (first) chatLine = ownWordsOf(first)
         }
         if (chatLine) sayInChat(chatLine)
       }
       const did = done.join(' ').replace(/\s+/g, ' ').trim()
+      const didShort = chatLine ? chatLine.replace(/^I /, 'You ') : did
+      const lastStep = stepResults[stepResults.length - 1]
       if (real) {
-        close('done', did)
-        state.activity = intent.doing
+        if (lastActivity) state.activity = lastActivity
+        if (lastStep && !lastStep.ok) state.activity = `standing in ${placeLabelOf(state, state.place)}`
+        fromAct.activity = state.activity
+        if (walkedNow && walkedTo) fromAct.walkedTo = walkedTo
+        if (intent.act !== 'walk') {
+          const tr = state as unknown as { trace?: { at: string; action: string; place: string }[] }
+          tr.trace = [...(tr.trace ?? []), { at: now.toISOString(), action: intent.act, place: state.place }].slice(-400)
+        }
+        close('done', didShort)
         return ok(`${did} The request is closed, and the page says so.`, { request: 'done', intent: intent.act, ...fromAct }, [
           `On your page it now reads: he asked "${ask.text}", and you ${ask.did ?? ''}.`,
         ])
       }
-      close('done', did)
-      state.activity = intent.place === 'seat' && intent.act === 'walk' ? 'sitting at the seat by the water' : intent.doing
-      return ok(`${did} There was no act in that line, so you said so in one line.`, { request: 'done', intent: intent.act }, [])
+      close('done', didShort)
+      state.activity =
+        lastStep && !lastStep.ok
+          ? `standing in ${placeLabelOf(state, state.place)}`
+          : lastActivity ||
+            (intent.place === 'seat' && intent.act === 'walk' ? 'sitting at the seat by the water' : intent.doing)
+      return ok(`${did} There was no act in that line, so you said so in one line.`, { request: 'done', intent: intent.act, ...fromAct }, [])
     }
 
     const read = readWork(ask.text, state)
     if (!read) {
+      // One honest line, said once: when the line was already answered while it
+      // was taken, obey does not say the same refusal again.
+      const refused = ask.replied || said || cannotLineFor(ask.text, state)
       close('couldnot', '')
-      // Corbin wrote "Walk to the furthest corner" and got "I heard you." A line the
-      // yard cannot do says what it could not find and names the real places.
-      ask.said = said || cannotLineFor(ask.text, state)
-      sayChat(ask.said)
-      state.activity = 'telling him the yard cannot do that'
+      ask.said = refused
+      if (!ask.replied) sayChat(refused)
+      state.activity = 'telling him what I can really do nearby'
       return ok(
         `He asked for "${ask.text}". The yard has no action for that, so you did nothing and told him so. The request is closed.`,
         { request: 'could not' },
@@ -1881,6 +1992,52 @@ export function blockActOf(action: string, params: Record<string, string>, place
     tool: body.tool,
     look: body.look,
   }
+}
+
+/**
+ * The page acts of an order that really walks first and then does the work:
+ * one walk leg to the place, then the act at that place. The block's seconds are
+ * split across the steps so the page plays the walk before the paint, and the
+ * state carries both. A single-step order is left to blockActOf.
+ */
+export function orderActsOf(
+  params: Record<string, string>,
+  place: string,
+  doing: string,
+  secs: number,
+): BlockAct[] | null {
+  if (!params?.intent) return null
+  let intent: { steps?: { act?: string; place?: string }[] } | null = null
+  try {
+    intent = JSON.parse(String(params.intent)) as { steps?: { act?: string; place?: string }[] }
+  } catch {
+    return null
+  }
+  const steps = (intent?.steps ?? []).filter((st) => st && typeof st.act === 'string')
+  if (steps.length < 2 || steps[0].act !== 'walk') return null
+  const n = steps.length
+  const total = Math.max(1, Math.round(secs))
+  const weights = steps.map((st) => (st.act === 'walk' ? 0.35 : 1))
+  const sumW = weights.reduce((a, b) => a + b, 0) || 1
+  // blockActOf rounds every act up to at least 20 seconds; split the block so the
+  // walk and the act both keep a real share and the total still adds up to secs
+  const each = total >= 20 * n ? 20 : 1
+  let extra = total - each * n
+  let remainW = sumW
+  const out: BlockAct[] = []
+  for (let i = 0; i < n; i++) {
+    const st = steps[i]
+    const add = i === n - 1 ? extra : Math.floor((extra * weights[i]) / remainW)
+    const share = each + add
+    remainW -= weights[i]
+    extra -= add
+    const act = String(st.act ?? '')
+    const dest = (st.place ?? (act === 'walk' ? 'middle' : place)) as SpotKey
+    const at = act === 'walk' ? dest : (place as SpotKey)
+    const doLine = act === 'walk' ? `walking to ${yardPlaceOf(dest).name}` : doing
+    out.push(blockActOf(act, act === 'walk' ? { to: dest } : {}, at, doLine, share))
+  }
+  return out
 }
 
 /** The build a spoken name points at. */

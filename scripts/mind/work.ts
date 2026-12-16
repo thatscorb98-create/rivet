@@ -290,9 +290,10 @@ export function takeLines(state: CreatureState, at: string): { taken: Ask | null
   if (!newest.takenAt) {
     newest.takenAt = at
     taken = newest
-    const reply = lineReply(newest.text, state)
-    // a command says nothing here: the act's own words are its line, and they come
-    // when the act has really run
+    // A command says nothing here, even when the yard has no act for it: the
+    // honest line is written by obey after it checks the yard, so one order gets
+    // exactly one reply and never a refusal twice.
+    const reply = kindOf(newest.text) === 'command' ? '' : lineReply(newest.text, state)
     if (reply) {
       chat.push({ at, from: 'him', text: reply })
       // The answer is marked on the line itself, so the act that obeys it does not

@@ -290,7 +290,13 @@ export function fixIntent(text: string, intent: Intent | null, state?: CreatureS
         if (st.act === 'sit' || st.act === 'look') return { ...st, place }
         return st
       })
-    const steps = keepHouseSit ? base : real.place ? placeSteps(base, real.place) : base
+    const placed = keepHouseSit ? base : real.place ? placeSteps(base, real.place) : base
+    // a paint order from an older reading may carry only the paint step: the
+    // real walk to the studio comes first, always, when he is not there yet
+    const steps =
+      real.act === 'paint' && !placed.some((st) => st.act === 'walk') && state?.place !== 'studio'
+        ? [{ act: 'walk' as IntentAct, place: 'studio' as SpotKey }, ...placed]
+        : placed
     if (real.place && real.place !== intent.place && !keepHouseSit) {
       const reply =
         intent.reply && SPOTS.some((s) => s.key !== real.place && flatWords(intent.reply ?? '').includes(` ${s.key} `))
@@ -313,7 +319,11 @@ export function fixIntent(text: string, intent: Intent | null, state?: CreatureS
   if (!loose && !strong) return intent
   // "goto the house and sit on the porch" keeps both steps: a walk and a sit
   const twoPlaces = /\b(got?o?|walk)\b[^.]*\band\b[^.]*\bsit\b/i.test(text) || /\bsit\b[^.]*\band\b/i.test(text)
-  const steps = twoPlaces ? [{ act: 'walk' as IntentAct, place: real.place }, real] : [real]
+  const built = twoPlaces ? [{ act: 'walk' as IntentAct, place: real.place }, real] : [real]
+  const steps =
+    real.act === 'paint' && !built.some((st) => st.act === 'walk') && state?.place !== 'studio'
+      ? [{ act: 'walk' as IntentAct, place: 'studio' as SpotKey }, ...built]
+      : built
   // a line that names the wrong place back is not his line about it
   const reply = intent.reply && real.place && SPOTS.some((s) => s.key !== real.place && flatWords(intent.reply ?? '').includes(` ${s.key} `)) ? undefined : intent.reply
   return asMixed(text, { ...intent, act: real.act, place: real.place, subject: real.subject ?? intent.subject, steps, reply })
@@ -405,13 +415,18 @@ export function localIntent(text: string, state?: CreatureState): Intent | null 
         if ((workStep.act === 'plant' || workStep.act === 'water' || workStep.act === 'pick') && (place === 'garden' || place === 'greenhouse')) stepPlace = place
         if (workStep.act === 'write') stepPlace = 'journal'
         if (workStep.act === 'sit' && place === 'park' && /\bbench\b/i.test(tail)) stepPlace = 'parkbench'
+        const paintWhat =
+          workStep.act === 'paint' ? workStep.what || (workStep.subject ? `a ${workStep.subject}` : 'a picture') : ''
         return {
           kind: 'command',
           act: workStep.act,
           place: stepPlace,
           steps: [{ act: 'walk', place }, { ...workStep, place: stepPlace }],
           what: workStep.what,
-          doing: doingOf[workStep.act] ?? 'doing what he asked',
+          doing:
+            workStep.act === 'paint'
+              ? `painting ${paintWhat} at the easel`
+              : (doingOf[workStep.act] ?? 'doing what he asked'),
         }
       }
     }

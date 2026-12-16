@@ -34,6 +34,7 @@ export const SUBJECT_KEYS = [
   'cat',
   'duck',
   'rabbit',
+  'giraffe',
 ] as const
 export type SubjectKey = (typeof SUBJECT_KEYS)[number]
 
@@ -72,6 +73,7 @@ export function lookForSubject(raw: string): PaintLook {
   const text = ` ${String(raw ?? '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()} `
   const has = (...words: string[]): boolean =>
     words.some((w) => text.includes(` ${w} `) || text.includes(` ${w}s `) || text.includes(` ${w}es `))
+  if (has('giraffe')) return 'giraffe'
   if (has('moon')) return 'moon'
   if (has('star', 'planet')) return 'star'
   if (has('sun', 'sunrise', 'sunset')) return 'sun'
@@ -560,6 +562,7 @@ export const SUBJECT_WORDS: Record<SubjectKey, string> = {
   cat: 'cat',
   duck: 'duck',
   rabbit: 'rabbit',
+  giraffe: 'giraffe',
 }
 
 /** The other words a person uses for the same thing, so "water" is a pond. */
@@ -578,6 +581,7 @@ const ALIASES: Record<SubjectKey, string[]> = {
   cat: ['cat'],
   duck: ['duck'],
   rabbit: ['rabbit', 'hare', 'ears'],
+  giraffe: ['giraffe'],
 }
 
 /** True when a title names the thing he really drew, and names no other thing. */
@@ -656,6 +660,7 @@ export const SUBJECT_NOTES: Record<SubjectKey, string> = {
   cat: 'a small cat standing on the grass, four legs, a low body, a round head, two pointed ears, a tail',
   duck: 'a duck standing on the grass, a round body, a folded wing, a flat broad bill, a tail, two feet, its shadow',
   rabbit: 'a rabbit sitting on the grass, a round back, a small head, two long ears standing up, a short front leg, a puff of a tail, its shadow',
+  giraffe: 'a giraffe standing on the grass, four long legs, a tall neck, a small head with two short horns, a spotted coat, a thin tail and its shadow',
 }
 
 /** What an imagined thing looks like, for the record and the words shown. */

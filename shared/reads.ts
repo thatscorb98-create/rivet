@@ -246,6 +246,13 @@ const READERS: Reader[] = [
         : null,
   },
   {
+    key: 'giraffe',
+    holds: (f) =>
+      f.legs >= 4 && f.body !== null && f.head !== null && f.box.h >= 0.5 && f.body.y - f.head.y >= f.box.h * 0.4
+        ? `${f.legs} legs under a long neck, the head ${r2(f.body.y - f.head.y)} high over the body`
+        : null,
+  },
+  {
     key: 'dog',
     holds: (f) =>
       f.legs >= 4 && f.ears >= 2 && f.tail && f.headOffset >= 0.04

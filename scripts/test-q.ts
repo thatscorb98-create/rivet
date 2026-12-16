@@ -43,7 +43,7 @@ import {
   mergeInnerLife,
   openDreams,
 } from '../shared/inner-life'
-import { perform } from './mind/act'
+import { orderActsOf, perform } from './mind/act'
 import { offersOf } from './mind/manifest'
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
@@ -93,6 +93,8 @@ import { SPOT_KEYS, spotOf } from '../shared/zoo'
 import * as yardKit from '../shared/zoo'
 import { YARD_SCALE } from '../shared/zoo'
 import type { DecisionRecord } from '../shared/types'
+import { compose, lookForSubject } from '../shared/subjects'
+import { readingOf } from '../shared/reads'
 import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
 import { LANDMARK_JOBS, LANDMARK_JOBS_AT } from '../shared/landmarks'
@@ -3769,5 +3771,142 @@ check(257, 'the bucket and wheelbarrow move for real, and each move is recorded 
   const loopSrc = readFileSync('scripts/mind/loop.ts', 'utf8')
   for (const name of ['bucket', 'digsand', 'pilesand', 'pushbarrow', 'smoothsand'])
     if (!loopSrc.includes(`'${name}'`)) return `${name} is not in the loop rules`
+  return null
+})
+
+// Check 258: Corbin's giraffe order really walks to the art studio first, and
+// the state shows the walk before the paint act; the page plays a walk leg and
+// then a paint leg.
+check(258, 'a far place order produces a walk in state before the act', () => {
+  const s = chatReady('middle')
+  const beforeMade = ((s as unknown as { made?: unknown[] }).made ?? []).length
+  const { reply, ok, intent, message } = sendChat(s, 'Goto the art studio and paint me a giraffe')
+  if (!ok) return `the giraffe order failed: ${message}`
+  if (s.place !== 'studio') return `he ended at ${s.place}, not the art studio`
+  const log = s.places?.studio
+  if (!log || !/walked/i.test(String(log.lastText ?? ''))) return `the studio place log has no walk: ${JSON.stringify(log)}`
+  const trace = ((s as unknown as { trace?: { action: string; place: string }[] }).trace ?? [])
+  const walkIdx = trace.findIndex((t) => t.action === 'walk' && t.place === 'studio')
+  const actIdx = trace.findIndex((t, i) => i > walkIdx && t.place === 'studio' && (t.action === 'paint' || t.action === 'obey'))
+  if (walkIdx < 0) return `no walk to the studio is in the state trace: ${JSON.stringify(trace.slice(-4))}`
+  if (actIdx < 0) return `no act at the studio follows the walk in the state trace: ${JSON.stringify(trace.slice(-4))}`
+  const decisions = ((s as unknown as { decisions?: { action: string; changes?: { place?: string } }[] }).decisions ?? [])
+  if (!decisions.some((d) => d.action === 'walk' && d.changes?.place === 'studio'))
+    return 'the walk is not recorded as its own decision before the act'
+  if (((s as unknown as { made?: unknown[] }).made ?? []).length <= beforeMade) return 'no painting was made after the walk'
+  if (!intent) return 'the order had no local intent'
+  const acts = orderActsOf({ intent: JSON.stringify(intent) }, s.place, intent.doing, 60)
+  if (!acts || acts.length < 2) return `the page has no separate walk and act legs: ${JSON.stringify(acts)}`
+  if (acts[0].anim !== 'walk' || acts[0].at !== 'studio') return `the first page act is not a walk to the studio: ${JSON.stringify(acts[0])}`
+  if (acts[1].anim !== 'paint' || acts[1].at !== 'studio') return `the act after the walk is not a paint at the studio: ${JSON.stringify(acts[1])}`
+  if (acts.reduce((n, a) => n + a.secs, 0) !== 60) return `the walk and act legs add up to ${acts.reduce((n, a) => n + a.secs, 0)}s, not 60s`
+  if (!/walked/i.test(reply) || !/painted/i.test(reply)) return `the reply does not name the walk and the act: "${reply}"`
+  return null
+})
+
+// Check 259: his reply is built from what really happened. It names the studio
+// and the giraffe when the state shows them, and says plainly when a paint did
+// not happen and why.
+check(259, 'a reply may not name a place or act that the state does not show', () => {
+  const s = chatReady('middle')
+  const { reply } = sendChat(s, 'Goto the art studio and paint me a giraffe')
+  if (!/art studio/i.test(reply)) return `the successful reply leaves out the real place: "${reply}"`
+  if (!/painted a giraffe/i.test(reply)) return `the successful reply leaves out the real act: "${reply}"`
+  if (s.place !== 'studio') return `the reply says the studio, but the state place is ${s.place}`
+  const made = ((s as unknown as { made?: { subject?: string }[] }).made ?? []).filter((m) => m.subject)
+  if (!made.length) return 'the reply says he painted, but there is no painting record'
+  if (!String(s.activity ?? '').includes('giraffe') || !String(s.activity ?? '').includes('art studio'))
+    return `the state activity does not show the real painting: ${s.activity}`
+  const otherPlace = /\b(pond|reeds|big tree|garden bed|street bench|sandbox|greenhouse|workbench corner|footbridge|small jetty|fire pit|journaling place)\b/i
+  if (otherPlace.test(reply)) return `the reply names a place the act did not visit: "${reply}"`
+  // a paint that really fails says it did not happen and why, never claims success
+  const seed = chatReady('studio')
+  const pondDraw = compose('pond', 'a pond', { hour: 12, day: 10, count: 0 })
+  ;(seed as unknown as { made: unknown[] }).made = Array.from({ length: 4 }, (_, i) => ({
+    id: `old-${i}`,
+    at: at.toISOString(),
+    kind: 'painting',
+    title: `old ${i}`,
+    subject: 'pond',
+    subjectKey: 'pond',
+    drawing: pondDraw,
+  }))
+  sendChat(seed, 'paint me a giraffe')
+  const all = ((seed as unknown as { made?: Record<string, unknown>[] }).made ?? [])
+  const freshGiraffe = all.slice(-1)[0]
+  const dummy = all[all.length - 2]
+  if (!freshGiraffe?.drawing || !dummy?.drawing) return 'the setup did not paint a giraffe to clone'
+  const blocked = chatReady('studio')
+  ;(blocked as unknown as { made: unknown[] }).made = [
+    { ...freshGiraffe, id: 'dup-0', title: 'old 0' },
+    { ...freshGiraffe, id: 'dup-1', title: 'old 1' },
+    { ...freshGiraffe, id: 'dup-2', title: 'old 2' },
+    { ...dummy, id: 'dummy-3', title: 'old 3' },
+  ]
+  const out = sendChat(blocked, 'paint me a giraffe')
+  if (!/did not paint/i.test(out.reply)) return `a failed paint still claimed an act: "${out.reply}"`
+  if (!/same picture|same blocks|already/i.test(out.reply)) return `a failed paint gives no reason: "${out.reply}"`
+  if (/\bI painted\b/i.test(out.reply)) return `a failed paint claims success: "${out.reply}"`
+  if (!/standing in the art studio/i.test(String(blocked.activity ?? '')))
+    return `a failed paint leaves a false activity line: ${blocked.activity}`
+  return null
+})
+
+// Check 260: the subject Corbin asked for is the subject on the canvas, readable
+// as a giraffe, with its own title that never repeats an earlier one.
+check(260, 'the asked subject is the painted subject and reads as a giraffe', () => {
+  if (lookForSubject('a giraffe') !== 'giraffe') return `a giraffe picks the ${lookForSubject('a giraffe')} look`
+  const s = chatReady('middle')
+  sendChat(s, 'Goto the art studio and paint me a giraffe')
+  const last = ((s as unknown as { made?: { title?: string; subject?: string; subjectKey?: string; drawing?: Parameters<typeof readingOf>[0] }[] }).made ?? []).slice(-1)[0]
+  if (!last?.drawing) return 'no painting record was made for the giraffe order'
+  if (!/giraffe/i.test(String(last.subject ?? ''))) return `the painting subject is ${last.subject}`
+  if (!/giraffe/i.test(String(last.title ?? ''))) return `the painting title is ${last.title}`
+  if (last.subjectKey !== 'giraffe') return `the painting drew the ${last.subjectKey} look, not a giraffe`
+  const read = readingOf(last.drawing, 'giraffe')
+  if (!read.ok || read.key !== 'giraffe') return `the drawing does not read as a giraffe: ${read.why}`
+  // a title already in the gallery is never reused for the new giraffe
+  const u = chatReady('middle')
+  ;(u as unknown as { made: unknown[] }).made = [
+    {
+      id: 'old-giraffe-title',
+      at: at.toISOString(),
+      kind: 'painting',
+      title: 'a giraffe',
+      subject: 'giraffe',
+      subjectKey: 'giraffe',
+      drawing: compose('pond', 'a pond', { hour: 12, day: 10, count: 0 }),
+    },
+  ]
+  sendChat(u, 'Goto the art studio and paint me a giraffe')
+  const fresh = ((u as unknown as { made?: { title?: string }[] }).made ?? []).slice(-1)[0]
+  if (!fresh?.title || fresh.title === 'a giraffe') return `the new giraffe reused the title "${fresh?.title}"`
+  if (!/giraffe/i.test(fresh.title)) return `the unique giraffe title lost the subject: "${fresh.title}"`
+  return null
+})
+
+// Check 261: an order the yard cannot do is said plainly, in his own words,
+// with the closest real acts offered and no invented act or fake success.
+check(261, 'an unknown order gets one honest answer, offers real acts, and does nothing fake', () => {
+  const s = chatReady('middle')
+  const beforePlace = s.place
+  const beforeMade = ((s as unknown as { made?: unknown[] }).made ?? []).length
+  const { reply, ok, message } = sendChat(s, 'Clean the whole map')
+  if (!ok) return `the unknown order failed: ${message}`
+  const chat = ((s as unknown as { chat?: { from: string; text: string }[] }).chat ?? []).filter((c) => c.from === 'him')
+  if (chat.length !== 1) return `the unknown order got ${chat.length} replies, not one: ${JSON.stringify(chat.map((c) => c.text))}`
+  if (/cannot find/i.test(reply)) return `the unknown order still gets the old place-list refusal: "${reply}"`
+  if (!/whole map/i.test(reply)) return `the reply does not say what he cannot do: "${reply}"`
+  for (const offer of ['pick up the litter', 'tidy the yard', 'smooth the sand'])
+    if (!reply.toLowerCase().includes(offer)) return `the reply leaves out the real offer "${offer}": "${reply}"`
+  if (/\b(I cleaned|I tidied|I smoothed|I painted|all clean|cleaned it|done)\b/i.test(reply))
+    return `the reply claims a fake success: "${reply}"`
+  if (s.place !== beforePlace) return `the unknown order moved him to ${s.place}`
+  if (((s as unknown as { made?: unknown[] }).made ?? []).length !== beforeMade) return 'the unknown order made something'
+  const ask = (s.requests ?? []).slice(-1)[0]
+  if (!ask || ask.answer !== 'couldnot') return `the unknown order was closed as ${ask?.answer}`
+  if (ask.did) return `the unknown order stored a fake did line: ${ask.did}`
+  if (!/telling him what I can really do/i.test(String(s.activity ?? '')))
+    return `the state activity claims an act: ${s.activity}`
   return null
 })

@@ -26,7 +26,7 @@ import { thoughtLine } from '../../shared/answers'
 import { noticeOf } from './notice'
 import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
-import { blockActOf, closeTo, isActLabel, lapActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
+import { blockActOf, closeTo, isActLabel, lapActsOf, orderActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
 import { newestWork, readWork, takeLines, workOf } from './work'
 import { goalAction, goalIsReal, pickOffer, placeFor, realActs, workAt } from './rhythm'
 import { blockIsFull, narrowedToWork, owesMaking, REAL_WORK, stillRunReason, STILL } from './day'
@@ -1611,9 +1611,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (innerNow) result.changes = { ...(result.changes ?? {}), ...innerNow }
     // a lap is one walk with every place in it, so the page plays each leg
     const walked = chosen.action === 'lap' || (chosen.action === 'obey' && Boolean(result.changes.lap))
+    const orderActs =
+      chosen.action === 'obey' && !walked ? orderActsOf(chosen.params, state.place, chosen.doing, secs) : null
     const fresh = walked
       ? lapActsOf(chosen.doing, secs)
-      : [blockActOf(chosen.action, chosen.params, state.place, chosen.doing, secs)]
+      : (orderActs ?? [blockActOf(chosen.action, chosen.params, state.place, chosen.doing, secs)])
     // a lap is cut into whole-second legs: their rounding must not add a second
     // the block does not have, or the block closes past its five minutes
     if (fresh.length > 1) {
@@ -1801,6 +1803,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     } else if (result.success && typeof result.changes?.room === 'string') {
       // a walk into a room or work inside it: the strip keeps the real thing done
       state.activity = ownWordsOf(result.message).slice(0, 120)
+    }
+    // the act itself reported what it really did; the strip keeps that, not the
+    // old instruction's words (so a giraffe order says it is painting a giraffe)
+    if (typeof result.changes?.activity === 'string' && result.changes.activity.trim()) {
+      state.activity = result.changes.activity.replace(/\s+/g, ' ').trim().slice(0, 120)
     }
     state.activityAt = result.timestamp
     event(state, 'act', `${chosen.doing || offer.label} (${secs} s)`)

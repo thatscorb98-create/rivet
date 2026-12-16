@@ -51,6 +51,7 @@ const MAIN: Record<string, PaletteKey> = {
   cat: 'wood',
   duck: 'cloth',
   rabbit: 'cloth',
+  giraffe: 'cloth',
   sea: 'sea',
   boat: 'wood',
   moon: 'glow',
@@ -187,6 +188,28 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
         tri(0.80, 0.54, 0.10, 0.09, 'wood', 90),
         circ(0.70, 0.50, 0.04, 0.04, 'dark'),
       ]
+    case 'giraffe': {
+      const face = rand() < 0.5
+      const flip = (x: number): number => (face ? x : 1 - x)
+      return [
+        rect(flip(0.36), 0.86, 0.06, 0.22, 'cloth'),
+        rect(flip(0.45), 0.86, 0.06, 0.22, 'cloth'),
+        rect(flip(0.58), 0.86, 0.06, 0.22, 'cloth'),
+        rect(flip(0.67), 0.86, 0.06, 0.22, 'cloth'),
+        line(flip(0.28), 0.68, 0.12, 0.035, 'wood', face ? -20 : 20),
+        circ(0.49, 0.68, 0.36, 0.23, 'cloth'),
+        circ(0.49, 0.63, 0.06, 0.05, 'wood'),
+        circ(0.58, 0.71, 0.065, 0.055, 'wood'),
+        circ(0.43, 0.73, 0.055, 0.045, 'wood'),
+        rect(flip(0.58), 0.45, 0.085, 0.40, 'cloth'),
+        circ(flip(0.57), 0.43, 0.05, 0.045, 'wood'),
+        circ(flip(0.60), 0.52, 0.045, 0.04, 'wood'),
+        circ(flip(0.58), 0.26, 0.18, 0.14, 'cloth'),
+        tri(flip(0.52), 0.17, 0.045, 0.09, 'wood'),
+        tri(flip(0.62), 0.17, 0.045, 0.09, 'wood'),
+        circ(flip(0.58), 0.24, 0.045, 0.035, 'dark'),
+      ]
+    }
     case 'dog': {
       const face = rand() < 0.5
       const flip = (x: number): number => (face ? x : 1 - x)
