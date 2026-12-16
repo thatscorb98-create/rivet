@@ -3,6 +3,52 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-16 (broken live state, save race, menus and yard, piece 30)
+
+Backup branch `backup/pre-live-fix-2026-12-16` at `7578d906`. State repaired on
+`main` at `67a0cf08`; code landed at `f2f24f6c`; workflow guards at `06309100`
+and `1f87d3cb`. Live page rebuilt by hand and serves `index-C44wDH1-.js`.
+
+- Root cause: `state/creature.json` on `main` had nested git conflict markers
+  around line 721 (`house.garden[0]`), so the page could not parse it and fell
+  back to empty day 1. Concurrent `void publishNow` calls in `scripts/tick.ts`
+  ran overlapping `git add/commit/pull --rebase --autostash/push`; the workflow
+  save steps did not validate state and the REST fallback could overwrite a
+  changed remote.
+- Live state (`state/creature.json` at `67a0cf08`): resolved 12 conflict blocks
+  to the newest value, checked for markers and duplicate keys, kept real
+  history (`chat 80`, `made 40`, `journal 24`, newest garden value
+  `2026-12-16T09:31:51.401Z`). Tick resumed and kept state valid (`day 10`,
+  `chat 80`, `made 40`, `answers 98`).
+- Save race (`scripts/mind/save.ts`, `scripts/tick.ts`): `stateProblem` /
+  `stateFileProblem` refuse empty, marker, broken and non-object JSON; atomic
+  validate-before-write; `SaveQueue` serializes local saves and pushes;
+  `publishStateGit` validates before commit and after pulls, aborts rebases,
+  restores state on conflict and retries pushes; REST fallback validates and
+  checks the remote base sha before writing. `scripts/check-state.mjs` runs
+  before the tick and talk workflow saves.
+- Menus (`index.html`, `src/enclosure.ts`, `src/zoo.css`): four inner-life
+  headings are real buttons with `aria-expanded` / `aria-controls`; tap opens
+  and closes each list, and an empty list shows `nothing yet`. Tabs, topics,
+  Show more and toggles checked live at 390 wide.
+- Yard (`shared/layout.ts`, `shared/yard.ts`, `shared/zoo.ts`, `src/details.ts`,
+  `src/yard.ts`, `src/landmarks.ts`): lamps, signpost, lantern and watering can
+  moved onto their plots and off walks/barrel/board; five reed clumps moved to
+  the shore outside water and clear of jetty, stones and footbridge; third bird
+  perched on the park lamp cap; workbench crates, boards and ladder squared up
+  without overlap and tool board turned to face its camera.
+- Checks 262-267: validator refusal and untouched file; real-git refusal of
+  broken state; three concurrent queued saves all valid with all commits kept;
+  changed-remote conflict aborts cleanly without overwrite; menu contracts;
+  yard geometry on plot/off walk/outside water/no overlap/bird perch.
+- Checks: `npx tsc --noEmit` 0, `npm test` **267/267**, `npm run build` 0.
+  Live: header `day 10 · 07:49:49`, all four tabs open, all 10 topics open,
+  Show more 3 -> 6, all four inner toggles open/close; screenshots
+  `docs/shots/live-mind-open-390.png` and
+  `docs/shots/live-yard-{yard,lake,workbench,parkbench,garden,greenhouse,firepit,sandbox,footbridge,jetty,street,parkboard}-390.png`.
+- Unverified: physical Android/Safari not tested; no live induced three-way
+  save collision; raw GitHub cache can still show a slightly older tick.
+
 ## 2026-12-16 (giraffe order and honest unknown order, piece 29)
 
 Backup branch `backup/pre-giraffe-fix-2026-12-16` at `7b388660` (live `main`

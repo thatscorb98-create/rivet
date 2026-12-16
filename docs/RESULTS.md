@@ -1,5 +1,106 @@
 # What the loop really did, measured
 
+# The broken live state, the save race, the menus and the yard, 2026-12-16 (piece 30)
+
+Backup branch `backup/pre-live-fix-2026-12-16` at `7578d906` (live `main` before
+this piece). The live state was repaired first on `main` at `67a0cf08`. Code
+landed at `f2f24f6c` through the crit patch runner; workflow checks landed at
+`06309100` and `1f87d3cb`. The live page was rebuilt by hand (`page.yml`) and now
+serves `index-C44wDH1-.js`.
+
+## 1. What caused it
+
+- `state/creature.json` on `main` was invalid JSON with nested conflict markers
+  around line 721, inside `house.garden[0]`, with two `at` values:
+  `2026-12-16T09:30:24.817Z` and `2026-12-16T09:31:51.401Z`. The page could not
+  parse it, fell back to an empty day 1, and every tab looked empty. Tick saves
+  had stopped after `7578d906` at 09:32Z, so the live creature stayed frozen.
+- Root cause: several `void publishNow(...)` calls in `scripts/tick.ts` could
+  run at the same time on one checkout. Each ran `git add`, `commit`,
+  `pull --rebase --autostash` and `push`; overlapping rebases and autostashes
+  left conflict markers that were committed and saved. The workflow save steps
+  did not check the state file, and the REST fallback could overwrite a changed
+  remote state.
+- The four inner-life headings (`HIS INSIGHTS`, `HIS DREAMS`,
+  `HIS ASPIRATIONS`, `HIS ANSWER`) were plain `<span class="label">` text, not
+  controls, so tapping them did nothing even with valid state.
+- Yard overlaps and loose pieces: park lamp post stood on the main walk, lake
+  lamp post sat off its plot by the footbridge, reeds clumps stood in pond water
+  and on stepping stones, the watering can overlapped the rain barrel, the short
+  park lamp sat on the park notice board, the third bird floated in midair at
+  `(1.5, 2.78, -5.9)`, and the workbench tool board faced away while its ladder
+  and boards overlapped.
+
+## 2. What changed
+
+- Live state repair (`67a0cf08`): resolved 12 conflict blocks to the newest
+  value, checked the whole file for markers and duplicate keys, kept real
+  history (`chat 80`, `made 40`, `journal 24`, garden beds newest at
+  `2026-12-16T09:31:51.401Z`), and committed valid JSON on `main`. Tick runs
+  resumed after the repair and have kept state valid (`day 10`, `chat 80`,
+  `made 40`, `answers 98` at the last check).
+- Save race (`scripts/mind/save.ts`, `scripts/tick.ts`): new `stateProblem` and
+  `stateFileProblem` refuse empty files, conflict markers, invalid JSON and
+  non-object JSON; `writeStateText` / `writeStateJson` validate before an atomic
+  rename; `SaveQueue` serializes every local save and git push in one run with a
+  single writer; `publishStateGit` validates before commit and after pulls,
+  aborts rebases, restores tracked state on conflict, retries rejected pushes,
+  and never commits markers. The REST fallback validates the file and only
+  writes when the remote blob sha equals the commit base, so it cannot replace a
+  changed remote state. `scripts/check-state.mjs` is now run before the workflow
+  save steps in `tick.yml` and `talk.yml`.
+- Menus (`index.html`, `src/enclosure.ts`, `src/zoo.css`): the four inner-life
+  headings are real `<button>` toggles with `aria-expanded` / `aria-controls`;
+  one tap opens or closes the list, and an empty list says `nothing yet`
+  instead of looking dead. Tabs, topics, Show more and the new toggles were
+  checked on the live page at 390 wide.
+- Yard (`shared/layout.ts`, `shared/yard.ts`, `shared/zoo.ts`, `src/details.ts`,
+  `src/yard.ts`, `src/landmarks.ts`): park lamp moved to `(-9.6, 0.85)` off the
+  main walk, lake lamp to `(8.6, 6.85)` on the east pond bank, signpost to
+  `(1.35, 5.0)` beside the pond walk, short park lamp to `(-14.2, 1.1)` clear of
+  the notice board. Reeds moved to five shore clumps outside the water and
+  clear of the jetty, stones and footbridge; `SPOTS.reeds` follows them.
+  Watering can moved to `(-4.25, -2.85)` beside the garden bed, clear of the rain
+  barrel. The third bird now perches on the park lamp cap. Workbench crates,
+  boards and ladder were squared up inside the workbench plot with no overlap,
+  and the tool board was turned to face the workbench camera. Lamp posts,
+  signpost and props now live in `PROP_HOMES` and `THINGS` with matching
+  coordinates.
+
+## 3. Checks
+
+- `npx tsc --noEmit`: 0 errors.
+- `npm test`: **267 of 267** checks passed. New checks 262-267: state validator
+  refuses markers/broken/non-object JSON and refused writes leave the file
+  untouched; a real-git saver refuses to commit markers or broken JSON; three
+  concurrent queued saves all land with valid JSON, every commit kept and the
+  last value kept; a save against a changed remote aborts its rebase, keeps
+  clean state and never overwrites the remote; menu contracts exist for four
+  tabs, four inner toggles, hidden lists and Show more; yard geometry places
+  lamps, signpost, watering can, reeds, lantern, birds and workbench props on
+  their plots and clear of walks, water, each other and the camera.
+- `npm run build`: exit 0.
+- Live page at 390 x 844 on `index-C44wDH1-.js`: header showed
+  `day 10 · 07:49:49` and a real place; all four bottom tabs opened; all 10
+  thought topics opened with rows and a back button; Show more in what he made
+  grew the list from 3 to 6; all four inner-life toggles opened and closed
+  (insights 6 rows, dreams 1, aspirations empty with `nothing yet`, answers 99),
+  with `aria-expanded` changing and lists showing/hiding. The repaired state
+  stayed valid while tick continued to run.
+- Live 390 screenshots: `docs/shots/live-mind-open-390.png` and
+  `docs/shots/live-yard-{yard,lake,workbench,parkbench,garden,greenhouse,firepit,sandbox,footbridge,jetty,street,parkboard}-390.png`.
+
+## 4. Still unverified
+
+- Not checked on a physical Android phone or Safari; live checks ran in
+  Chromium at 390 x 844.
+- The save race was proven with real-git concurrent tests and serialized code;
+  a live simultaneous chat + act + workflow save collision was not induced in
+  this window.
+- The live page still reads `state/creature.json` through raw GitHub, so a
+  browser can show a slightly older tick for a few minutes even though the file
+  on `main` is valid.
+
 # The giraffe order and the honest unknown order, 2026-12-16 (piece 29)
 
 Backup branch `backup/pre-giraffe-fix-2026-12-16` at `7b388660` (live `main`

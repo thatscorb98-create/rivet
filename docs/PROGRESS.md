@@ -3,6 +3,46 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-16 (broken live state, save race, menus and yard, piece 30)
+
+Backup branch `backup/pre-live-fix-2026-12-16` at `7578d906`. State repaired on
+`main` at `67a0cf08`; code landed at `f2f24f6c`; workflow guards at `06309100`
+and `1f87d3cb`. Live page rebuilt by hand (`page.yml`) and serves
+`index-C44wDH1-.js`.
+
+- Root cause: live `state/creature.json` had nested conflict markers around
+  line 721 (`house.garden[0]`); page fell back to empty day 1. Concurrent
+  `void publishNow` calls in `scripts/tick.ts` ran overlapping git save steps,
+  workflows did not validate state, and the REST fallback could overwrite a
+  changed remote.
+- State repaired (`state/creature.json` at `67a0cf08`): 12 conflicts resolved
+  to newest values, markers and duplicate keys checked, real history preserved
+  (`chat 80`, `made 40`, `journal 24`, newest garden
+  `2026-12-16T09:31:51.401Z`). Tick resumed valid (`day 10`, `chat 80`,
+  `made 40`, `answers 98`).
+- Save race (`scripts/mind/save.ts`, `scripts/tick.ts`,
+  `scripts/check-state.mjs`, workflows): marker/JSON validator, atomic
+  validate-before-write, single-writer `SaveQueue`, clean pull/rebase retry and
+  conflict restore, base-sha-guarded REST fallback; tick and talk check state
+  before saving.
+- Menus (`index.html`, `src/enclosure.ts`, `src/zoo.css`): inner-life headings
+  are real buttons with `aria-expanded` / `aria-controls`, open/close on tap,
+  empty lists show `nothing yet`; tabs, topics, Show more and toggles checked
+  live at 390 wide.
+- Yard (`shared/layout.ts`, `shared/yard.ts`, `shared/zoo.ts`, `src/details.ts`,
+  `src/yard.ts`, `src/landmarks.ts`): park/lake lamps, signpost, short lamp,
+  lantern and watering can on plots and off walks/board/barrel; five reed clumps
+  on the shore outside water and clear of jetty/stones/footbridge; third bird
+  on the park lamp cap; workbench crates/boards/ladder squared up without
+  overlap and tool board facing its camera.
+- Checks 262-267 added for validator, refusal, concurrent saves, changed-remote
+  conflict, menus and yard geometry. Total **267/267**; `npx tsc --noEmit` 0;
+  `npm run build` 0. Live: `day 10 · 07:49:49`, all 4 tabs, all 10 topics,
+  Show more 3 -> 6, all 4 inner toggles open/close. Shots:
+  `docs/shots/live-mind-open-390.png` and `docs/shots/live-yard-*-390.png`.
+- Unverified: physical Android/Safari; no live induced three-way save
+  collision; raw GitHub cache can show an older tick.
+
 ## 2026-12-16 (giraffe order and honest unknown order, piece 29)
 
 Backup branch `backup/pre-giraffe-fix-2026-12-16` at `7b388660` (live `main`
