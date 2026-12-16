@@ -1,5 +1,66 @@
 # What the loop really did, measured
 
+# The map really organized, 2026-12-16 (piece 31, part A)
+
+Backup branch `backup/pre-map3-2026-12-16` at `40520285` (live `main` before
+this piece). Part A is the first commit on `main` for this piece.
+
+## 1. What was wrong
+
+- The pondside stones bent and did not meet the pond walk; the sandbox walk ran
+  on the street paving instead of the sandbox plot; the house/studio/journal
+  walks did not match their door paths; the plot flag paths zigzagged.
+- The footbridge and stream were diagonal, the jetty sat on the shore instead
+  of over the water, and the fire pit, workbench, greenhouse, park board, park
+  bench, water seat and fireside bench were turned at odd angles.
+- Workbench crates, boards and ladder were scattered and leaning; the garden
+  watering can was off the pots row; the park board, lamp and bench were not in
+  a row; reeds were scattered around the pond; the park plots overlapped.
+
+## 2. What changed
+
+- Walks (`shared/layout.ts`, `src/yard.ts`, `src/details.ts`, `src/street.ts`):
+  every walk is one straight line with even spacing. The pond walk runs to the
+  south shore, the pondside stones run straight east to the jetty stand, the
+  sandbox walk runs from the main walk to the centre of the sandbox plot edge,
+  and the house/studio/journal walks start on the street paving and meet their
+  door paths. Plot flag paths are straight and even with no alternating offset
+  or rotation. Flagstones and stepping stones are not rotated.
+- Plots (`shared/layout.ts`, `src/yard.ts`): plot bounds no longer overlap; the
+  greenhouse/garden, pond/firepit, firepit/sandbox and sandbox/journal gaps are
+  clean; the notice board has its own plot. Each park plot has a quiet ground
+  pad so the open grass reads as plots with margins. The house, studio and
+  journal plot grounds match their bounds and paths.
+- Squared features and props (`shared/zoo.ts`, `shared/rooms.ts`,
+  `shared/yard.ts`, `src/landmarks.ts`, `src/details.ts`, `src/yard.ts`):
+  greenhouse, workbench, park board, park bench, water seat, fireside bench,
+  fire pit, jetty, footbridge and stream are squared to the yard axes. The
+  footbridge crosses a straight east-west stream; the jetty extends over the
+  pond with its skiff in the water. Workbench crates, boards and ladder stand
+  in one row with the bench; garden pots and watering can share one row; park
+  board, lamp and bench share one row facing the pond; reeds are one row on the
+  north shore. Tools, notices, laundry and door details are squared.
+- Camera (`src/camera.ts`): added the internal `above` plan view for layout
+  checks; adjusted the greenhouse, parkboard, jetty and bench views to frame
+  the organized layout. Camera controls and modes are unchanged.
+- Check 268: every walk is straight and evenly spaced, junctions meet the main
+  walk, pond walk, pondside stones and street paving, plots do not overlap, and
+  every built feature is squared to the yard axes.
+
+## 3. Checks
+
+- `npx tsc --noEmit`: 0 errors.
+- `npm test`: **268 of 268** checks passed (new check 268).
+- `npm run build`: exit 0.
+- Local built page opened at 390 x 844 for `above` and every named view. Shots:
+  `docs/shots/map3-a-{above,yard,street,studio,journal,house,garden,lake,sandbox,greenhouse,workbench,footbridge,parkboard,jetty,firepit,bench,porch,parkbench}-390.png`.
+
+## 4. Still unverified
+
+- The live GitHub Pages page was not rebuilt for Part A in this window; the
+  local built page was rebuilt and opened at 390 x 844.
+- Not checked on a physical Android phone or Safari.
+
 # The broken live state, the save race, the menus and the yard, 2026-12-16 (piece 30)
 
 Backup branch `backup/pre-live-fix-2026-12-16` at `7578d906` (live `main` before

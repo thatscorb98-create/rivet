@@ -282,6 +282,7 @@ export function makePlot(o: {
   half: number
   pathZ: number
   stopX: number
+  pathFrom?: number
   lampSide?: 1 | -1
 }): THREE.Group {
   const g = new THREE.Group()
@@ -298,14 +299,13 @@ export function makePlot(o: {
   g.add(shadowy(ground))
 
   // the flagstone path from the street edge to the step
-  const from = x0 + 0.15
+  const from = o.pathFrom ?? x0 + 0.15
   const to = stopX
-  const n = Math.max(3, Math.round((to - from) / 0.76))
+  const n = Math.max(3, Math.round((to - from) / 0.72) + 1)
   for (let i = 0; i < n; i++) {
-    const t = n === 1 ? 0.5 : i / (n - 1)
+    const t = i / (n - 1)
     const flag = box(0.62, 0.05, 0.52, i % 2 ? MAT.kerb : MAT.pavingDark)
-    flag.position.set(from + (to - from) * t, 0.075, pathZ + (i % 2 ? 0.08 : -0.08))
-    flag.rotation.y = i % 2 ? 0.06 : -0.05
+    flag.position.set(from + (to - from) * t, 0.075, pathZ)
     g.add(shadowy(flag))
   }
 

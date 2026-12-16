@@ -102,7 +102,7 @@ import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
 import { LANDMARK_JOBS, LANDMARK_JOBS_AT } from '../shared/landmarks'
 import { TIDY_ACTS, TIDY_ITEMS, legacyLeft, nextTidyAct, readTidy, syncTidyWithYard, tidyClean, tidyLeftLine } from '../shared/tidy'
-import { PROP_HOMES, WALKS, plotOf, propInPlot, propOffWalk } from '../shared/layout'
+import { PLOT_GROUPS, PROP_HOMES, WALKS, plotOf, propInPlot, propOffWalk } from '../shared/layout'
 import { THINGS } from '../shared/yard'
 import { PARK_BENCH_PARK, PORCH_CHAIR } from '../shared/rooms'
 import * as THREE from 'three'
@@ -2554,15 +2554,15 @@ check(209, 'nothing is cut off at 390 x 844 in the named views, and lock on fram
   }
   const gh: Box = { x0: -14.65, x1: -11.35, z0: -6.45, z1: -3.95, h: 2.5 }
   const gb: Box = { x0: -9.8, x1: -5.0, z0: -3.9, z1: -1.3, h: 1.9 }
-  const pbench = box(-8.8, 2.1, 0.95, 0.85, 1.0)
+  const pbench = box(-8.8, 2.8, 0.95, 0.85, 1.0)
   const bigtree: Box = { x0: -11.2, x1: -8.0, z0: -8.0, z1: -4.8, h: 4.2 }
   const views: [string, Box[]][] = [
     ['studio', [{ x0: 19.3, x1: 23.5, z0: -2.8, z1: 2.8, h: 2.7 }]],
     ['journal', [{ x0: 19.3, x1: 23.5, z0: 4.6, z1: 10.2, h: 2.7 }]],
-    ['garden', [gb, box(-7.1, -4.25, 1.05, 0.35, 1.0), box(-4.2, -2.7, 0.62, 0.62, 1.0), gh, bigtree]],
-    ['greenhouse', [gh, gb, pbench, box(-7.1, -4.25, 1.05, 0.35, 1.0), box(-4.2, -2.7, 0.62, 0.62, 1.0), bigtree]],
+    ['garden', [gb, box(-7.1, -4.25, 1.05, 0.35, 1.0), box(-4.8, -4.25, 0.62, 0.62, 1.0), gh, bigtree]],
+    ['greenhouse', [gh, gb, pbench, box(-7.1, -4.25, 1.05, 0.35, 1.0), box(-4.8, -4.25, 0.62, 0.62, 1.0), bigtree]],
     ['porch', [{ x0: 19.28, x1: 21.5, z0: -10.69, z1: -6.51, h: 3.2 }, { x0: 18.9, x1: 22.0, z0: -11.6, z1: -10.9, h: 2.4 }, box(18.3, -10.35, 0.35, 0.35, 0.8)]],
-    ['parkbench', [pbench, { x0: -13.6, x1: -11.2, z0: 2.2, z1: 3.4, h: 2.4 }]],
+    ['parkbench', [pbench, { x0: -13.6, x1: -11.2, z0: 1.7, z1: 3.9, h: 2.4 }]],
   ]
   for (const [name, boxes] of views) {
     const camera = viewCam(name)
@@ -3076,7 +3076,7 @@ check(234, 'the footbridge crosses a stream by the bank on two abutments, and th
     return dx * dx + dz * dz < 1
   }
   const streamDist = (x: number, z: number): number => {
-    const ax = 4.8, az = 8.32, bx = 9.77, bz = 9.86
+    const ax = 4.8, az = 9.0, bx = 9.0, bz = 9.0
     const dx = bx - ax, dz = bz - az
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)))
     return Math.hypot(x - (ax + dx * t), z - (az + dz * t))
@@ -4145,8 +4145,8 @@ check(267, 'the cleaned yard keeps lamps, signpost, reeds, birds and workbench p
     if (water < 1.1) return `reeds at ${x},${z} are in the pond water (${water.toFixed(2)})`
     const shore = ((x - 3.4) / 2.9) ** 2 + ((z - 7.2) / 2.05) ** 2
     if (shore > 1.02) return `reeds at ${x},${z} are off the pond shore (${shore.toFixed(2)})`
-    if (Math.hypot(x - 1.4, z - 9.3) < 1.1) return `reeds at ${x},${z} block the jetty`
-    if (Math.hypot(x - 6.4, z - 9.4) < 1.2) return `reeds at ${x},${z} block the footbridge`
+    if (Math.hypot(x - 3.4, z - 8.6) < 1.1) return `reeds at ${x},${z} block the jetty`
+    if (Math.hypot(x - 7.0, z - 9.0) < 1.2) return `reeds at ${x},${z} block the footbridge`
   }
   for (let i = 0; i < clumps.length; i++)
     for (let j = i + 1; j < clumps.length; j++)
@@ -4180,7 +4180,56 @@ check(267, 'the cleaned yard keeps lamps, signpost, reeds, birds and workbench p
         return `${a.name} and ${b.name} overlap`
     }
   if (!yard.includes("PROP_HOMES.find((p) => p.name === 'the stack of boards')")) return 'the boards are not placed from their home'
-  if (!yard.includes('bird(-9.6, 2.89, 0.85, 1.1)')) return 'the third bird is not placed on the moved park lamp'
-  if (!landmarks.includes('g.rotation.y += Math.PI')) return 'the workbench tool board still faces away from the camera'
+  if (!yard.includes('bird(-10.6, 2.89, 2.8, 1.1)')) return 'the third bird is not placed on the moved park lamp'
+  if (Math.abs(Math.sin(spotOf('workbench').face)) > 1e-6) return 'the workbench is not squared to the yard axes'
+  if (landmarks.includes('g.rotation.y += Math.PI')) return 'the workbench tool board is still turned away from the yard'
+  return null
+})
+
+// Check 268: the yard reads as a planned garden: every walk is one straight
+// even line, junctions meet cleanly, plots do not overlap, and every built
+// feature is squared to the yard axes.
+check(268, 'the yard is organized: straight even walks, clean junctions, separate plots and squared features', () => {
+  for (const walk of WALKS) {
+    if (walk.points.length < 2) return `${walk.key} walk has fewer than two stones`
+    const xs = walk.points.map((p) => p.x)
+    const zs = walk.points.map((p) => p.z)
+    const straightX = Math.max(...xs) - Math.min(...xs) < 1e-6
+    const straightZ = Math.max(...zs) - Math.min(...zs) < 1e-6
+    if (!straightX && !straightZ) return `${walk.key} walk bends instead of running in one straight line`
+    const gaps: number[] = []
+    for (let i = 1; i < walk.points.length; i++)
+      gaps.push(Math.hypot(walk.points[i].x - walk.points[i - 1].x, walk.points[i].z - walk.points[i - 1].z))
+    if (Math.max(...gaps) - Math.min(...gaps) > 0.02) return `${walk.key} walk stones are not evenly spaced (${Math.min(...gaps).toFixed(2)}..${Math.max(...gaps).toFixed(2)})`
+  }
+  const main = WALKS.find((w) => w.key === 'main')!
+  const nearMain = (p: { x: number; z: number }) => main.points.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < 0.85)
+  for (const key of ['greenhouse', 'pond', 'sandbox']) {
+    const walk = WALKS.find((w) => w.key === key)!
+    if (!nearMain(walk.points[0])) return `${key} walk does not meet the main walk cleanly`
+  }
+  const pond = WALKS.find((w) => w.key === 'pond')!
+  const pondside = WALKS.find((w) => w.key === 'pondside')!
+  const pondEnd = pond.points[pond.points.length - 1]
+  if (Math.hypot(pondside.points[0].x - pondEnd.x, pondside.points[0].z - pondEnd.z) > 0.85)
+    return 'the pondside stones do not meet the pond walk cleanly'
+  for (const key of ['house', 'studio', 'journal']) {
+    const walk = WALKS.find((w) => w.key === key)!
+    if (walk.points[0].x < 14.35 || walk.points[0].x > 16.85) return `${key} walk does not start on the street paving`
+  }
+  for (let i = 0; i < PLOT_GROUPS.length; i++)
+    for (let j = i + 1; j < PLOT_GROUPS.length; j++) {
+      const a = PLOT_GROUPS[i].bounds
+      const b = PLOT_GROUPS[j].bounds
+      const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)
+      const oz = Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0)
+      if (ox > 0.01 && oz > 0.01) return `${PLOT_GROUPS[i].key} and ${PLOT_GROUPS[j].key} plots overlap`
+    }
+  const squared = ['board', 'seat', 'porch', 'parkbench', 'garden', 'pond', 'reeds', 'pondtree', 'path', 'stones', 'park', 'streetbench', 'studio', 'journal', 'greenhouse', 'workbench', 'footbridge', 'parkboard', 'jetty', 'firepit'] as const
+  for (const key of squared) {
+    const face = spotOf(key).face
+    const quarter = face / (Math.PI / 2)
+    if (Math.abs(quarter - Math.round(quarter)) > 1e-4) return `${key} is not squared to the yard axes (face ${face})`
+  }
   return null
 })

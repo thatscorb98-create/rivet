@@ -102,7 +102,7 @@ export const PARK_BENCH = {
   x: -2.0,
   z: 6.2,
   y: 0.35,
-  face: 0.75,
+  face: Math.PI / 2,
   name: 'the park bench by the water',
   key: 'seat',
 }
@@ -120,9 +120,9 @@ export const PORCH_CHAIR = {
 /** The real bench in the park, under the tree, facing the pond. */
 export const PARK_BENCH_PARK = {
   x: -8.8,
-  z: 2.1,
+  z: 2.8,
   y: 0.35,
-  face: 1.175,
+  face: Math.PI / 2,
   name: 'the park bench',
   key: 'parkbench',
 }

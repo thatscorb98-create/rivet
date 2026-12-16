@@ -99,20 +99,20 @@ export type Spot = {
  * is the way he looks when he stops there.
  */
 export const SPOTS: Spot[] = [
-  { key: 'board', label: 'the notice board', x: 4.6, z: -2.2, face: 2.9 },
-  { key: 'seat', label: 'the seat by the water', x: -2.0, z: 6.2, face: 0.75 },
+  { key: 'board', label: 'the notice board', x: 4.6, z: -2.2, face: Math.PI },
+  { key: 'seat', label: 'the seat by the water', x: -2.0, z: 6.2, face: -Math.PI / 2 },
   { key: 'porch', label: 'the porch of the house', x: 19.82, z: -9.45, face: -1.5708 },
-  { key: 'parkbench', label: 'the bench in the park', x: -8.8, z: 2.1, face: 1.175 },
+  { key: 'parkbench', label: 'the bench in the park', x: -8.8, z: 2.8, face: -Math.PI / 2 },
   { key: 'house', label: 'the house', x: 21.3, z: -9.65, face: -1.9 },
   { key: 'middle', label: 'the middle of the yard', x: 0.4, z: 2.6, face: 0.5 },
   { key: 'pond', label: 'the pond', x: 3.4, z: 5.6, face: 0 },
-  { key: 'reeds', label: 'the reeds at the pond', x: 6.1, z: 6.0, face: 0.08 },
-  { key: 'pondtree', label: 'the tree by the pond', x: 8.2, z: 4.2, face: 0.4 },
+  { key: 'reeds', label: 'the reeds at the pond', x: 3.4, z: 5.3, face: 0 },
+  { key: 'pondtree', label: 'the tree by the pond', x: 8.2, z: 4.2, face: 0 },
   { key: 'tree', label: 'the big tree', x: -9.6, z: -6.4, face: -2.5 },
-  { key: 'park', label: 'the open park', x: -10.2, z: 3.4, face: 0.5 },
+  { key: 'park', label: 'the open park', x: -10.2, z: 1.4, face: 0 },
   { key: 'garden', label: 'the garden bed', x: -7.4, z: -2.6, face: Math.PI },
-  { key: 'path', label: 'the flat stone path', x: 1.4, z: 1.1, face: 0.1 },
-  { key: 'stones', label: 'the loose stones', x: 5.6, z: -1.4, face: 2.2 },
+  { key: 'path', label: 'the flat stone path', x: 1.4, z: 1.1, face: 0 },
+  { key: 'stones', label: 'the loose stones', x: 6.5, z: -1.3, face: 0 },
   { key: 'sandbox', label: 'the sandbox', x: 13.55, z: 9.55, face: -2.2 },
   // the street: three open rooms on the right of the park. He stands inside
   // the studio at the easel, and inside the journaling place at the desk.
@@ -124,12 +124,12 @@ export const SPOTS: Spot[] = [
   { key: 'streetbench', label: 'the street bench', x: 16.45, z: 3.7, face: 1.5708 },
   // the six places added to the park: each has its own ground, its own view on
   // a phone and its own real jobs in `scripts/mind/manifest.ts`.
-  { key: 'greenhouse', label: 'the greenhouse', x: -13.0, z: -5.2, face: 2.9 },
-  { key: 'workbench', label: 'the workbench corner', x: 9.8, z: -2.4, face: 0.9 },
-  { key: 'footbridge', label: 'the footbridge', x: 7.0, z: 9.0, face: -3.4416 },
-  { key: 'parkboard', label: 'the park notice board', x: -12.4, z: 2.8, face: -0.8 },
-  { key: 'jetty', label: 'the small jetty', x: 1.4, z: 9.3, face: 3.1416 },
-  { key: 'firepit', label: 'the fire pit', x: 10.6, z: 5.2, face: 0.6 },
+  { key: 'greenhouse', label: 'the greenhouse', x: -13.0, z: -5.2, face: Math.PI },
+  { key: 'workbench', label: 'the workbench corner', x: 9.8, z: -2.4, face: Math.PI },
+  { key: 'footbridge', label: 'the footbridge', x: 7.0, z: 9.0, face: Math.PI },
+  { key: 'parkboard', label: 'the park notice board', x: -12.4, z: 2.8, face: -Math.PI / 2 },
+  { key: 'jetty', label: 'the small jetty', x: 3.4, z: 8.6, face: Math.PI },
+  { key: 'firepit', label: 'the fire pit', x: 10.6, z: 5.2, face: Math.PI },
 ]
 
 export const SPOT_KEYS: SpotKey[] = SPOTS.map((s) => s.key)

@@ -71,37 +71,37 @@ export const WALKS: Walk[] = [
     key: 'pond',
     label: 'the pond walk',
     width: 0.62,
-    points: row(0, 0.0, 0, 4.9, 0.78),
+    points: row(0, 0.0, 0, 9.65, 0.74),
   },
   {
     key: 'pondside',
     label: 'the pondside stones',
     width: 0.56,
-    points: row(-0.35, 5.5, -0.35, 8.9, 0.68).concat([{ x: 0.3, z: 9.25 }]),
+    points: row(0.68, 9.65, 3.4, 9.65, 0.68),
   },
   {
     key: 'house',
     label: 'the house walk',
     width: 0.5,
-    points: row(16.8, -7.75, 18.85, -7.75, 0.75),
+    points: row(16.75, -7.75, 20.15, -7.75, 0.68),
   },
   {
     key: 'studio',
     label: 'the studio walk',
     width: 0.5,
-    points: row(16.8, 0.0, 18.85, 0.0, 0.75),
+    points: row(16.75, 0.6, 18.35, 0.6, 0.8),
   },
   {
     key: 'journal',
     label: 'the journaling walk',
     width: 0.5,
-    points: row(16.8, 7.8, 18.85, 7.8, 0.75),
+    points: row(16.75, 7.8, 18.62, 7.8, 0.62),
   },
   {
     key: 'sandbox',
     label: 'the sandbox walk',
     width: 0.6,
-    points: row(15.0, 0.0, 15.0, 7.85, 0.74),
+    points: row(13.55, 0.0, 13.55, 7.95, 0.72),
   },
 ]
 
@@ -111,13 +111,13 @@ export const PLOT_GROUPS: PlotGroup[] = [
     key: 'house',
     label: 'the house plot',
     with: 'house',
-    bounds: { x0: 17.6, x1: 24.3, z0: -11.9, z1: -5.1 },
+    bounds: { x0: 17.6, x1: 24.3, z0: -12.0, z1: -5.2 },
   },
   {
     key: 'studio',
     label: 'the art studio plot',
     with: 'studio',
-    bounds: { x0: 16.6, x1: 24.2, z0: -3.4, z1: 3.6 },
+    bounds: { x0: 16.6, x1: 24.2, z0: -3.6, z1: 3.6 },
   },
   {
     key: 'journal',
@@ -129,13 +129,19 @@ export const PLOT_GROUPS: PlotGroup[] = [
     key: 'greenhouse',
     label: 'the greenhouse plot',
     with: 'greenhouse',
-    bounds: { x0: -15.3, x1: -9.9, z0: -7.1, z1: -1.5 },
+    bounds: { x0: -15.3, x1: -10.4, z0: -7.1, z1: -1.5 },
   },
   {
     key: 'garden',
     label: 'the garden plot',
     with: 'garden',
-    bounds: { x0: -10.3, x1: -3.4, z0: -4.9, z1: -0.8 },
+    bounds: { x0: -10.25, x1: -3.4, z0: -4.9, z1: -0.8 },
+  },
+  {
+    key: 'board',
+    label: 'the notice board plot',
+    with: 'board',
+    bounds: { x0: 2.8, x1: 5.8, z0: -3.6, z1: -0.8 },
   },
   {
     key: 'workbench',
@@ -147,7 +153,7 @@ export const PLOT_GROUPS: PlotGroup[] = [
     key: 'pond',
     label: 'the pond plot',
     with: 'pond',
-    bounds: { x0: -3.4, x1: 9.2, z0: 4.0, z1: 10.8 },
+    bounds: { x0: -3.4, x1: 9.0, z0: 4.0, z1: 11.2 },
   },
   {
     key: 'park',
@@ -159,7 +165,7 @@ export const PLOT_GROUPS: PlotGroup[] = [
     key: 'firepit',
     label: 'the fire pit plot',
     with: 'firepit',
-    bounds: { x0: 9.1, x1: 13.8, z0: 3.6, z1: 8.8 },
+    bounds: { x0: 9.1, x1: 13.0, z0: 3.6, z1: 7.6 },
   },
   {
     key: 'sandbox',
@@ -177,27 +183,27 @@ export const PROP_HOMES: PropHome[] = [
   { name: 'the studio door pot', group: 'studio', x: 18.45, z: 1.75, rx: 0.32, rz: 0.32, r: 0.32 },
   // the journaling place: one pot by its step
   { name: 'the journal door pot', group: 'journal', x: 18.45, z: 8.95, rx: 0.32, rz: 0.32, r: 0.32 },
-  // the workbench corner: tools and timber squared up together
-  { name: 'the wood crates', group: 'workbench', x: 8.05, z: -3.15, rx: 0.4, rz: 0.65, r: 0.78 },
-  { name: 'the stack of boards', group: 'workbench', x: 11.45, z: -2.45, rx: 0.25, rz: 1.3, r: 1.25 },
-  { name: 'the leaning ladder', group: 'workbench', x: 12.25, z: -3.55, rx: 0.45, rz: 0.45, r: 0.45 },
+  // the workbench corner: tools and timber squared up in one row with the bench
+  { name: 'the wood crates', group: 'workbench', x: 7.9, z: -2.4, rx: 0.4, rz: 0.65, r: 0.78 },
+  { name: 'the stack of boards', group: 'workbench', x: 11.5, z: -2.4, rx: 0.25, rz: 1.3, r: 1.25 },
+  { name: 'the leaning ladder', group: 'workbench', x: 12.3, z: -2.4, rx: 0.45, rz: 0.45, r: 0.45 },
   // the sandbox plot: the wheelbarrow sits beside the sandbox box
   { name: 'the wheelbarrow', group: 'sandbox', x: BARROW_HOME.x, z: BARROW_HOME.z, rx: 0.35, rz: 0.78, r: 0.82 },
-  // the garden: the can and pots kept in a row beside the bed
-  { name: 'the watering can', group: 'garden', x: -4.25, z: -2.85, rx: 0.32, rz: 0.32, r: 0.32 },
+  // the garden: the can and pots kept in one row along the north side of the bed
+  { name: 'the watering can', group: 'garden', x: -4.8, z: -4.25, rx: 0.32, rz: 0.32, r: 0.32 },
   { name: 'the garden pots', group: 'garden', x: -7.1, z: -4.25, rx: 1.05, rz: 0.35, r: 1.05 },
   // greenhouse: the seedlings and bench sit clear of the door walk
-  { name: 'the greenhouse bench', group: 'greenhouse', x: -10.95, z: -2.7, rx: 0.85, rz: 0.85, r: 0.85 },
-  { name: 'the potted seedlings', group: 'greenhouse', x: -10.65, z: -5.1, rx: 0.4, rz: 0.95, r: 0.95 },
-  // park: the park bench in the open park, facing the pond, with the lamp at the walk
-  { name: 'the park bench', group: 'park', x: -8.8, z: 2.1, rx: 0.95, rz: 0.85, r: 0.95 },
-  { name: 'the park lamp post', group: 'park', x: -9.6, z: 0.85, rx: 0.25, rz: 0.25, r: 0.25 },
+  { name: 'the greenhouse bench', group: 'greenhouse', x: -11.4, z: -2.7, rx: 0.85, rz: 0.85, r: 0.85 },
+  { name: 'the potted seedlings', group: 'greenhouse', x: -11.0, z: -5.1, rx: 0.4, rz: 0.95, r: 0.95 },
+  // park: the board, lamp and bench stand in one row facing the pond
+  { name: 'the park bench', group: 'park', x: -8.8, z: 2.8, rx: 0.95, rz: 0.85, r: 0.95 },
+  { name: 'the park lamp post', group: 'park', x: -10.6, z: 2.8, rx: 0.25, rz: 0.25, r: 0.25 },
   // pond: the signpost and lamp stand on the pond plot, clear of the water and walks
   { name: 'the signpost', group: 'pond', x: 1.35, z: 5.0, rx: 0.35, rz: 0.85, r: 0.85 },
   { name: 'the lake lamp post', group: 'pond', x: 8.6, z: 6.85, rx: 0.25, rz: 0.25, r: 0.25 },
   // pond and fireside benches stay with their place
   { name: 'the seat by the water', group: 'pond', x: -2.0, z: 6.2, rx: 1.05, rz: 0.95, r: 1.05 },
-  { name: 'the fireside bench', group: 'firepit', x: 12.25, z: 6.85, rx: 0.85, rz: 0.8, r: 0.82 },
+  { name: 'the fireside bench', group: 'firepit', x: 12.3, z: 5.2, rx: 0.35, rz: 0.8, r: 0.82 },
 ]
 
 const segDist = (px: number, pz: number, a: { x: number; z: number }, b: { x: number; z: number }): number => {

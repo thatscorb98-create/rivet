@@ -3,6 +3,29 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-16 (map really organized, piece 31 part A)
+
+Backup branch `backup/pre-map3-2026-12-16` at `40520285`. Part A commit on
+`main`.
+
+- Walks: all straight and evenly spaced; pond walk to south shore; pondside
+  stones straight east to jetty stand; sandbox walk centred on its plot;
+  house/studio/journal walks start on street paving and meet straight door
+  paths; no rotated stones or zigzag plot flags.
+- Plots: non-overlapping bounds, notice-board plot, quiet ground pads for park
+  plots, street plot grounds matching bounds.
+- Squared layout: greenhouse, workbench, park board, park bench, water seat,
+  fireside bench, fire pit, jetty, footbridge and stream squared; jetty over
+  water with skiff in water; workbench crates/boards/ladder in one row; garden
+  pots/can in one row; park board/lamp/bench in one row; reeds in one
+  north-shore row; tools, notices, laundry and door details squared.
+- Camera: internal `above` plan view; greenhouse, parkboard, jetty and bench
+  views reframed; controls and modes unchanged.
+- Check 268 added. `npx tsc --noEmit` 0, `npm test` **268/268**, `npm run build`
+  0. Local built page opened at 390 x 844; shots
+  `docs/shots/map3-a-*-390.png` (above and every view).
+- Unverified: live GitHub Pages rebuild for Part A; physical Android/Safari.
+
 ## 2026-12-16 (broken live state, save race, menus and yard, piece 30)
 
 Backup branch `backup/pre-live-fix-2026-12-16` at `7578d906`. State repaired on

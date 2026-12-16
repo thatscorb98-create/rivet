@@ -18,6 +18,7 @@ export type CamMode = 'roam' | 'lock'
 
 /** The named views a phone screenshot can ask for: `?view=street` or setView. */
 export type ViewName =
+  | 'above'
   | 'yard'
   | 'street'
   | 'studio'
@@ -94,6 +95,8 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
       return [w.x, w.z] as [number, number]
     }
     return {
+      // a straight-down plan of the whole yard, for checking the layout on a phone
+      above: { at: v(4.5, 0), yaw: 0, pitch: 1.32, dist: 95 },
       yard: { at: v(0, 0.6), yaw: 0.5, pitch: 0.44, dist: 14 },
       street: { at: v(20.6, -0.6), yaw: -Math.PI / 2, pitch: 0.5, dist: 26 },
       studio: { at: v(22.0, 0), yaw: -1.7, pitch: 0.46, dist: 14 },
@@ -102,13 +105,13 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
       garden: { at: v(-7.0, -3.4), yaw: 1.25, pitch: 0.45, dist: 15 },
       lake: { at: v(3.4, 7.2), yaw: 0.3, pitch: 0.5, dist: 12 },
       sandbox: { at: v(13.6, 9.4), yaw: -2.3, pitch: 0.5, dist: 9 },
-      greenhouse: { at: v(-8.5, -3.5), yaw: 0.5, pitch: 0.68, dist: 19 },
+      greenhouse: { at: v(-8.8, -2.6), yaw: 0.5, pitch: 0.68, dist: 20.5 },
       workbench: { at: v(9.8, -2.4), yaw: 0.85, pitch: 0.48, dist: 9.5 },
       footbridge: { at: v(7.0, 9.0), yaw: 0.2, pitch: 0.46, dist: 10.5 },
-      parkboard: { at: v(-12.4, 2.8), yaw: -0.55, pitch: 0.48, dist: 9.5 },
-      jetty: { at: v(1.4, 9.3), yaw: 0.2, pitch: 0.46, dist: 10.5 },
+      parkboard: { at: v(-11.8, 2.8), yaw: -0.55, pitch: 0.48, dist: 11.5 },
+      jetty: { at: v(3.4, 8.6), yaw: 0.2, pitch: 0.46, dist: 10.5 },
       firepit: { at: v(10.6, 5.2), yaw: -0.4, pitch: 0.48, dist: 9.5 },
-      bench: { at: v(-2.0, 6.2), yaw: 0.35, pitch: 0.38, dist: 8.5 },
+      bench: { at: v(-2.0, 6.2), yaw: 1.2, pitch: 0.38, dist: 8.5 },
       porch: { at: v(18.6, -8.6), yaw: -1.45, pitch: 0.46, dist: 11 },
       parkbench: { at: v(-9.4, 2.4), yaw: 1.8, pitch: 0.5, dist: 10 },
     }

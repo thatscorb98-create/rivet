@@ -56,21 +56,21 @@ let headingFor = ''
 export const BRIDGE = {
   x: 7.0,
   z: 9.0,
-  // u runs along the stream, v along the deck (from south landing to north)
-  ux: 0.9553,
-  uz: 0.2955,
-  vx: -0.2955,
-  vz: 0.9553,
-  north: { x: 6.53, z: 10.53 },
-  south: { x: 7.55, z: 7.45 },
+  // u runs along the stream (east-west), v along the deck (south to north)
+  ux: 1,
+  uz: 0,
+  vx: 0,
+  vz: 1,
+  north: { x: 7.0, z: 10.6 },
+  south: { x: 7.0, z: 7.4 },
 }
 
 const POND = { x: 3.4, z: 7.2, rx: 2.7, rz: 1.82 }
 const STREAM = {
   ax: 4.8,
-  az: 8.32,
-  bx: 9.77,
-  bz: 9.86,
+  az: 9.0,
+  bx: 9.0,
+  bz: 9.0,
   half: 0.56,
 }
 
@@ -124,7 +124,7 @@ export function standAt(spot: Spot): { x: number; z: number } {
   if (spot.key === 'garden') return { x: -7.4, z: -0.55 }
   if (spot.key === 'porch') return { x: 19.05, z: -9.45 }
   // the bridge landing on the far bank: walking there crosses the whole deck
-  if (spot.key === 'footbridge') return { x: BRIDGE.south.x, z: BRIDGE.south.z }
+  if (spot.key === 'footbridge') return { x: BRIDGE.north.x, z: BRIDGE.north.z }
   return { x: spot.x - Math.sin(spot.face) * STAND_OFF, z: spot.z - Math.cos(spot.face) * STAND_OFF }
 }
 
@@ -284,14 +284,14 @@ export type Walker = {
 
 /** A path to the footbridge that always crosses the deck from one bank to the other. */
 const bridgePath = (from: { x: number; z: number }, goal: { x: number; z: number }): { x: number; z: number }[] => {
-  const out = route(from, BRIDGE.north)
+  const out = route(from, BRIDGE.south)
   const push = (p: { x: number; z: number }): void => {
     const last = out[out.length - 1]
     if (!last || Math.hypot(last.x - p.x, last.z - p.z) > 0.2) out.push(p)
   }
-  push(BRIDGE.north)
-  push({ x: BRIDGE.x, z: BRIDGE.z })
   push(BRIDGE.south)
+  push({ x: BRIDGE.x, z: BRIDGE.z })
+  push(BRIDGE.north)
   push(goal)
   return out
 }

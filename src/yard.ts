@@ -27,7 +27,7 @@ import { SANDBOX, type SandboxWork } from '../shared/sandbox'
 import { makeSandbox } from './sandbox'
 import type { YardChange } from '../shared/changes'
 import { initialTidy, type TidyItem, type TidyRecord } from '../shared/tidy'
-import { PROP_HOMES, WALKS } from '../shared/layout'
+import { PLOT_GROUPS, PROP_HOMES, WALKS } from '../shared/layout'
 
 /**
  * The yard in daylight, built once and kept.
@@ -138,7 +138,18 @@ export function buildYard(): Yard {
   group.add(field)
 
   // The park is the open field itself: no inner box and no raised edge around
-  // it. Grass runs from the pond and the garden straight to the street.
+  // it. Grass runs from the pond and the garden straight to the street. Each
+  // park feature has its own quiet plot pad, so the green reads as plots.
+  for (const key of ['greenhouse', 'garden', 'workbench', 'pond', 'park', 'firepit', 'board']) {
+    const plot = PLOT_GROUPS.find((p) => p.key === key)
+    if (!plot) continue
+    const w = plot.bounds.x1 - plot.bounds.x0
+    const d = plot.bounds.z1 - plot.bounds.z0
+    const pad = box(w, 0.02, d, std(0x74844e, 1))
+    pad.position.set((plot.bounds.x0 + plot.bounds.x1) / 2, 0.001, (plot.bounds.z0 + plot.bounds.z1) / 2)
+    pad.receiveShadow = true
+    group.add(pad)
+  }
 
   // ---- the house ---------------------------------------------------------
 
@@ -153,7 +164,7 @@ export function buildYard(): Yard {
   group.add(
     (() => {
       // the path runs straight to the house door (door world z is -7.75)
-      const plot = makePlot({ front: 4.2, back: 4.0, half: 3.4, pathZ: 0.85, stopX: -0.15 })
+      const plot = makePlot({ front: 2.7, back: 4.0, half: 3.4, pathZ: 0.85, stopX: -0.15, pathFrom: -3.55 })
       plot.position.set(20.3, 0, -8.6)
       return plot
     })(),
@@ -169,16 +180,13 @@ export function buildYard(): Yard {
   // one organised walk: the main flagstone row from the street across to the
   // greenhouse, the branch to the greenhouse door and the branch to the pond
   const flagWalks = WALKS.filter((w) => w.key === 'main' || w.key === 'greenhouse' || w.key === 'pond' || w.key === 'sandbox')
-  let flagN = 0
   for (const walk of flagWalks) {
     for (const p of walk.points) {
       const flat = cyl(0.31, 0.35, 0.06, STONE(), 11)
       flat.position.set(p.x, 0.03, p.z)
-      flat.rotation.y = flagN % 2 ? 0.08 : -0.06
       flat.scale.z = 0.82
       group.add(shadowy(flat))
       pathFlags.push(flat)
-      flagN += 1
     }
   }
   // the dirt and loose leaves on the walks: drawn only while it is not swept
@@ -424,7 +432,7 @@ export function buildYard(): Yard {
   // the park bench stands clean in the open park, facing the pond
   const parkBenchHome = PROP_HOMES.find((p) => p.name === 'the park bench')!
   bench.position.set(parkBenchHome.x, 0, parkBenchHome.z)
-  bench.rotation.y = spotOf('parkbench').face
+  bench.rotation.y = spotOf('parkbench').face + Math.PI
   group.add(bench)
 
   const barrow = new THREE.Group()
@@ -488,14 +496,12 @@ export function buildYard(): Yard {
   // the watering can stands in a neat row with the garden tools
   const canHome = PROP_HOMES.find((p) => p.name === 'the watering can')!
   can.position.set(canHome.x, 0, canHome.z)
-  can.rotation.y = -0.25
   group.add(can)
 
   const boards = new THREE.Group()
   for (let i = 0; i < 4; i++) {
     const board = box(2.2, 0.07, 0.34, i % 2 ? WOOD() : WOOD2())
-    board.position.set(i * 0.02, 0.06 + i * 0.075, i * 0.02)
-    board.rotation.y = i * 0.02
+    board.position.set(0, 0.06 + i * 0.075, 0)
     boards.add(shadowy(board))
   }
   // the stack is squared up along the side of the workbench corner
@@ -518,7 +524,6 @@ export function buildYard(): Yard {
   }
   const ladderHome = PROP_HOMES.find((p) => p.name === 'the leaning ladder')!
   ladder.position.set(ladderHome.x, 0, ladderHome.z)
-  ladder.rotation.set(0, Math.PI / 2, 0.05)
   group.add(ladder)
 
   const clayPot = new THREE.Group()
@@ -710,7 +715,7 @@ export function buildYard(): Yard {
   bird(-6.8, 0.24, -7.0, 1)
   bird(-6.3, 0.24, -6.6, 0.9)
   // the third bird rests on the cap of the park lamp post
-  bird(-9.6, 2.89, 0.85, 1.1)
+  bird(-10.6, 2.89, 2.8, 1.1)
 
   // ---- the four spots ----------------------------------------------------
 
@@ -724,7 +729,7 @@ export function buildYard(): Yard {
   group.add(
     (() => {
       // the plot's path runs at the door's own z (local door z 0.6)
-      const plot = makePlot({ front: 4.8, back: 2.0, half: 3.6, pathZ: 0.6, stopX: -3.1 })
+      const plot = makePlot({ front: 4.85, back: 2.75, half: 3.6, pathZ: 0.6, stopX: -3.1 })
       plot.position.set(studioSpot.x, 0, studioSpot.z)
       return plot
     })(),
@@ -737,7 +742,7 @@ export function buildYard(): Yard {
   group.add(journal.group)
   group.add(
     (() => {
-      const plot = makePlot({ front: 4.8, back: 2.0, half: 3.6, pathZ: 0.6, stopX: -3.1 })
+      const plot = makePlot({ front: 5.12, back: 2.48, half: 3.6, pathZ: 0.6, stopX: -3.1 })
       plot.position.set(journalSpot.x, 0, journalSpot.z)
       return plot
     })(),

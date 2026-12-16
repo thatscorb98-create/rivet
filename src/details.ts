@@ -293,7 +293,6 @@ function laundryLine(): THREE.Group {
     const cloth = box(w, h, 0.035, clothMat(colour))
     cloth.position.set(x, top - h / 2 + 0.02, z + 0.03)
     cloth.rotation.y = -Math.atan2(dz, dx)
-    cloth.rotation.z = 0.035
     g.add(shadowy(cloth))
     const peg = box(0.045, 0.1, 0.05, WOOD2())
     peg.position.set(x, top + 0.035, z + 0.045)
@@ -372,9 +371,9 @@ export function makeDetails(): THREE.Group {
 
   // benches: the greenhouse bench faces the glass house, the fireside bench the fire
   const gb = home('the greenhouse bench')
-  g.add(bench(gb.x, gb.z, -2.4))
+  g.add(bench(gb.x, gb.z, -Math.PI / 2))
   const fb = home('the fireside bench')
-  g.add(bench(fb.x, fb.z, -2.36, 1.4))
+  g.add(bench(fb.x, fb.z, -Math.PI / 2, 1.4))
   g.add(porchChair())
 
   // lamps: post lights on their own plots, a short lamp at the park edge, a wall lamp and a lantern
@@ -410,8 +409,8 @@ export function makeDetails(): THREE.Group {
 
   // two crates squared up together on the workbench side
   const crates = home('the wood crates')
-  g.add(crate(crates.x, crates.z - 0.36, 0.04, 0.64, 0.46, 0.5))
-  g.add(crate(crates.x, crates.z + 0.28, -0.03, 0.56, 0.4, 0.46))
+  g.add(crate(crates.x, crates.z - 0.36, 0, 0.64, 0.46, 0.5))
+  g.add(crate(crates.x, crates.z + 0.28, 0, 0.56, 0.4, 0.46))
 
   // the signpost stands on the pond plot beside the path, pointing both ways
   const sign = home('the signpost')
@@ -420,16 +419,15 @@ export function makeDetails(): THREE.Group {
   // stepping stones: only the pondside row is kept; the loose links to the
   // seats were removed so the grass stays open
   for (const walk of WALKS.filter((w) => w.key === 'pondside')) {
-    for (const p of walk.points) g.add(steppingStone(p.x, p.z, 0.28, 0.15))
+    for (const p of walk.points) g.add(steppingStone(p.x, p.z, 0.28, 0))
   }
 
-  // reeds at the pond edge, kept clear of the jetty, the stream and the bridge
+  // reeds at the pond edge, in one row along the north shore, clear of the jetty, the stream and the bridge
   for (const [x, z, n, s] of [
-    [5.0, 5.72, 5, 1.0],
-    [5.98, 6.58, 4, 0.85],
-    [2.46, 5.49, 4, 0.95],
-    [1.29, 6.03, 4, 0.9],
-    [6.15, 7.3, 3, 0.85],
+    [2.3, 5.3, 4, 0.95],
+    [3.0, 5.3, 4, 0.9],
+    [3.7, 5.3, 4, 0.95],
+    [4.4, 5.3, 4, 0.85],
   ] as [number, number, number, number][])
     g.add(reedClump(x, z, n, s))
 

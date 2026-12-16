@@ -96,7 +96,6 @@ function makeGreenhouse(): THREE.Group {
   g.add(shadowy(lintel))
   const door = box(0.72, 1.3, 0.045, glass())
   door.position.set(0, 1.08, 1.16)
-  door.rotation.z = 0.06
   g.add(door)
   const handle = ball(0.035, METAL(), 6)
   handle.position.set(0.27, 1.05, 1.2)
@@ -149,11 +148,9 @@ function makeGreenhouse(): THREE.Group {
   g.add(shadowy(pot))
   const spade = cyl(0.025, 0.025, 1.2, WOOD2(), 6)
   spade.position.set(1.32, 0.8, 1.0)
-  spade.rotation.z = -0.2
   g.add(shadowy(spade))
   const blade = box(0.2, 0.3, 0.04, METAL())
-  blade.position.set(1.44, 0.22, 1.0)
-  blade.rotation.z = -0.2
+  blade.position.set(1.32, 0.22, 1.0)
   g.add(shadowy(blade))
   // a small painted name board over the door
   const sign = box(1.05, 0.24, 0.06, std(0xd9cba8, 1))
@@ -196,11 +193,9 @@ function makeWorkbench(): THREE.Group {
   g.add(shadowy(planeHandle))
   const saw = box(0.62, 0.035, 0.17, std(0xb9c0bc, 0.45, 0.6))
   saw.position.set(0.3, 1.01, -0.22)
-  saw.rotation.y = 0.3
   g.add(shadowy(saw))
   const sawGrip = box(0.16, 0.14, 0.08, WOOD())
-  sawGrip.position.set(0.62, 1.03, -0.13)
-  sawGrip.rotation.y = 0.3
+  sawGrip.position.set(0.62, 1.03, -0.22)
   g.add(shadowy(sawGrip))
   // a vice bolted to the front corner, and a clamp on the other side
   const vice = box(0.28, 0.2, 0.24, METAL())
@@ -224,25 +219,21 @@ function makeWorkbench(): THREE.Group {
   g.add(shadowy(boardBack))
   const sawBlade = box(0.07, 0.72, 0.03, std(0xb9c0bc, 0.45, 0.6))
   sawBlade.position.set(-0.72, 1.34, -0.42)
-  sawBlade.rotation.z = 0.16
   g.add(shadowy(sawBlade))
   const sawHandle = box(0.24, 0.14, 0.05, WOOD())
-  sawHandle.position.set(-0.78, 1.76, -0.41)
+  sawHandle.position.set(-0.72, 1.76, -0.41)
   g.add(shadowy(sawHandle))
   const hammerShaft = cyl(0.035, 0.035, 0.62, WOOD(), 6)
   hammerShaft.position.set(-0.18, 1.4, -0.42)
-  hammerShaft.rotation.z = -0.2
   g.add(shadowy(hammerShaft))
   const hammerHead = box(0.3, 0.13, 0.1, METAL())
-  hammerHead.position.set(-0.24, 1.7, -0.42)
+  hammerHead.position.set(-0.18, 1.7, -0.42)
   g.add(shadowy(hammerHead))
   const wrench = box(0.11, 0.48, 0.035, METAL())
   wrench.position.set(0.42, 1.42, -0.42)
-  wrench.rotation.z = 0.25
   g.add(shadowy(wrench))
   const clamp = box(0.08, 0.42, 0.04, std(0xa25c3f, 0.85))
   clamp.position.set(0.86, 1.44, -0.42)
-  clamp.rotation.z = -0.18
   g.add(shadowy(clamp))
   // a short shelf above the tools with a jar of nails
   const shelf = box(2.2, 0.07, 0.24, WOOD())
@@ -255,8 +246,6 @@ function makeWorkbench(): THREE.Group {
   jarLid.position.set(-0.72, 2.34, -0.58)
   g.add(shadowy(jarLid))
   putAt(g, 'workbench')
-  // turn the tool board toward the workbench camera so its tools face the yard
-  g.rotation.y += Math.PI
   return g
 }
 
@@ -267,9 +256,9 @@ function makeWorkbench(): THREE.Group {
  */
 function makeFootbridge(): THREE.Group {
   const g = new THREE.Group()
-  // the stream runs from inside the pond (local x -2.3) out to the bank (x 2.9)
-  const stream = box(5.2, 0.045, 1.06, waterMat())
-  stream.position.set(0.3, 0.028, 0)
+  // the stream runs from inside the pond (local x -2.2) out to the bank (x 2.0)
+  const stream = box(4.2, 0.045, 1.06, waterMat())
+  stream.position.set(-0.1, 0.028, 0)
   g.add(stream)
   // narrow dark banks along the stream, open where the bridge lands
   for (const s of [-1, 1]) {
@@ -358,7 +347,6 @@ function makeParkboard(): THREE.Group {
     const [x, y, w, h] = cards[i]
     const card = box(w, h, 0.025, paper())
     card.position.set(x, 1.42 + y, 0.115)
-    card.rotation.z = (i % 2 ? -1 : 1) * 0.035
     g.add(shadowy(card))
     const heading = box(w * 0.72, 0.07, 0.02, std([0xb3533d, 0x4f7f8a, 0x9a7a3f, 0x5d7a3f][i], 0.9))
     heading.position.set(x, 1.42 + y + h * 0.25, 0.132)
@@ -461,8 +449,7 @@ function makeJetty(): THREE.Group {
   rope.rotation.z = 0.9
   rope.position.set(-0.42, 0.5, 0.72)
   boat.add(shadowy(rope))
-  boat.position.set(-1.0, 0.04, -0.45)
-  boat.rotation.y = 0.14
+  boat.position.set(-1.0, 0.04, -0.65)
   g.add(boat)
   putAt(g, 'jetty')
   return g
@@ -486,7 +473,7 @@ function makeFirepit(): THREE.Group {
   for (let i = 0; i < 4; i++) {
     const log = cyl(0.07, 0.085, 0.86, i % 2 ? DARKWOOD() : std(0x8a623f, 0.92), 7)
     log.rotation.z = Math.PI / 2
-    log.rotation.y = (i / 4) * Math.PI + 0.35
+    log.rotation.y = (i / 4) * Math.PI
     log.position.set(0, 0.18 + (i % 2) * 0.08, 0)
     g.add(shadowy(log))
   }
@@ -503,12 +490,11 @@ function makeFirepit(): THREE.Group {
   flame(0, 0, 0.52, 0xf08a3e)
   flame(-0.17, 0.07, 0.36, 0xe8b447)
   flame(0.15, -0.06, 0.34, 0xe0613d)
-  // two small log seats beside the pit
+  // two small log seats squared up north and south of the pit
   for (const s of [-1, 1]) {
     const seatLog = cyl(0.16, 0.18, 1.15, DARKWOOD(), 8)
     seatLog.rotation.z = Math.PI / 2
-    seatLog.position.set(s * 1.25, 0.22, s * 0.32)
-    seatLog.rotation.y = 0.35
+    seatLog.position.set(0, 0.22, s * 1.25)
     g.add(shadowy(seatLog))
   }
   putAt(g, 'firepit')
