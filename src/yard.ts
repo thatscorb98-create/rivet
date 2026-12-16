@@ -598,7 +598,7 @@ export function buildYard(): Yard {
   lanternLight.position.y = 2
   lantern.add(lanternLight)
   // the path lantern stands at the edge of the path, not in the open grass
-  lantern.position.set(0.9, 0, 3.1)
+  lantern.position.set(-1.15, 0, 4.9)
   group.add(lantern)
 
   // the sandbox on its own plot: ground, edge, house-sized wooden box, sand,
@@ -709,7 +709,8 @@ export function buildYard(): Yard {
   }
   bird(-6.8, 0.24, -7.0, 1)
   bird(-6.3, 0.24, -6.6, 0.9)
-  bird(1.5, 2.78, -5.9, 1.1)
+  // the third bird rests on the cap of the park lamp post
+  bird(-9.6, 2.89, 0.85, 1.1)
 
   // ---- the four spots ----------------------------------------------------
 

@@ -44,6 +44,7 @@ import { noteGap } from './mind/gap'
 import { syncStateInterests } from './mind/interest-sync'
 import { mirrorInnerLife } from './mind/inner-sync'
 import { refreshInnerLife } from './mind/inner-life'
+import { SaveQueue, gitFileSha, publishStateGit, stateFileProblem, writeStateJson } from './mind/save'
 
 const arg = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(`--${name}`)
@@ -111,6 +112,8 @@ const PUBLISH_EVERY_MS = Number(process.env.PUBLISH_EVERY_MS ?? 10_000)
  */
 let live: CreatureState | null = null
 let listening = false
+/** One writer for every local save and git push in this run. */
+const saveQueue = new SaveQueue()
 /**
  * How many lines of the person's have arrived since the block last stopped for
  * one. The critic, the verdict and the journal watch it, so a line of the
@@ -143,8 +146,7 @@ async function readSignalsTimed(after: number) {
   return rows.value
 }
 const write = (state: CreatureState): void => {
-  mkdirSync(dirname(statePath), { recursive: true })
-  writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`, 'utf8')
+  writeStateJson(statePath, state)
 }
 
 /** One line per run, so a restart leaves a trace and the night can be counted. */
@@ -713,32 +715,26 @@ const fail = (e: unknown): string => {
  * thread, is killed at its deadline, and the run carries on and still saves.
  */
 async function publishNow(why: string): Promise<void> {
-  const add = await runCommand('git', ['add', '-A', 'state'])
-  if (!add.ok) return publishFallback(why, add.why)
-  await runCommand('git', [
-    '-c',
-    'user.name=rivet',
-    '-c',
-    'user.email=rivet@users.noreply.github.com',
-    'commit',
-    '-m',
-    why.slice(0, 60),
-  ])
-  const pull = await runCommand('git', ['pull', '--rebase', '--autostash'])
-  if (!pull.ok) {
-    runLine(`publish: the pull said ${pull.why}`)
-    await runCommand('git', ['rebase', '--abort'], 20_000)
-  }
-  const push = await runCommand('git', ['push', 'origin', 'HEAD:main'])
-  if (!push.ok) return publishFallback(why, push.why)
-  console.log(`pushed at once: ${why}`)
+  return saveQueue.run(() => publishOnce(why))
 }
 
-/** The file still reaches the page: the token the run already holds, over the api. */
-function publishFallback(why: string, said: string): void {
-  runLine(`publish: git said ${said}. Trying the api.`)
-  console.log(`::warning::could not push at once (${why}): ${said}`)
-  void publishRest(why)
+/** One save at a time: check, commit, pull with retry, push, then maybe the api. */
+async function publishOnce(why: string): Promise<void> {
+  const sent = await publishStateGit({ run: runCommand, statePath, message: why })
+  if (sent.ok) {
+    console.log(`pushed at once: ${why}`)
+    return
+  }
+  if (!sent.stateOk) {
+    console.log(`::error::the state file was not saved: ${sent.why}`)
+    runLine(`publish: refused the state (${sent.why.slice(0, 160)})`)
+    return
+  }
+  runLine(`publish: git said ${sent.why}. Trying the api.`)
+  console.log(`::warning::could not push at once (${why}): ${sent.why}`)
+  // the api may only replace the exact remote state this commit was built on
+  const baseSha = await gitFileSha(process.cwd(), 'HEAD~1:state/creature.json')
+  await publishRest(why, baseSha)
 }
 
 /**
@@ -746,11 +742,21 @@ function publishFallback(why: string, said: string): void {
  *
  * A push can fail for ten reasons in a checkout that other steps also touch.
  * This path has the token the run already holds and nothing else, so an act of
- * his lands on the page even when the working tree is in the middle of a rebase.
+ * his lands on the page even when git is busy. It refuses a broken file, and
+ * it refuses to replace a remote state that changed since this commit was made.
  */
-async function publishRest(why: string): Promise<void> {
+async function publishRest(why: string, baseSha: string): Promise<void> {
   const token = process.env.GITHUB_TOKEN?.trim()
   if (!token) return
+  if (!baseSha) {
+    runLine('publish: the api was skipped because the remote base is unknown')
+    return
+  }
+  const problem = stateFileProblem(statePath)
+  if (problem) {
+    runLine(`publish: the api refused the state (${problem.slice(0, 160)})`)
+    return
+  }
   const repo = process.env.GITHUB_REPOSITORY ?? 'thatscorb98-create/rivet'
   const headers = {
     Authorization: `Bearer ${token}`,
@@ -761,7 +767,20 @@ async function publishRest(why: string): Promise<void> {
     const body = readFileSync(statePath)
     const url = `https://api.github.com/repos/${repo}/contents/state/creature.json`
     const head = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) })
-    const sha = head.ok ? ((await head.json()) as { sha?: string }).sha : undefined
+    if (!head.ok) {
+      runLine(`publish: the api could not read the remote state (${head.status})`)
+      return
+    }
+    const remote = (await head.json()) as { sha?: string }
+    const sha = remote.sha
+    if (!sha) {
+      runLine('publish: the api could not read the remote state sha')
+      return
+    }
+    if (sha !== baseSha) {
+      runLine(`publish: the api skipped an overwrite (remote ${sha.slice(0, 8)} is not base ${baseSha.slice(0, 8)})`)
+      return
+    }
     const put = await fetch(url, {
       method: 'PUT',
       headers,

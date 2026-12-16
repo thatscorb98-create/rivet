@@ -377,10 +377,12 @@ export function makeDetails(): THREE.Group {
   g.add(bench(fb.x, fb.z, -2.36, 1.4))
   g.add(porchChair())
 
-  // lamps: post lights beside the main walk, a wall lamp and a lantern
-  g.add(lampPost(-9.0, -0.15, 2.15))
-  g.add(lampPost(5.0, 10.9, 2.25))
-  g.add(shortLamp(-11.9, 3.2, Math.PI / 2))
+  // lamps: post lights on their own plots, a short lamp at the park edge, a wall lamp and a lantern
+  const parkLamp = home('the park lamp post')
+  g.add(lampPost(parkLamp.x, parkLamp.z, 2.15))
+  const lakeLamp = home('the lake lamp post')
+  g.add(lampPost(lakeLamp.x, lakeLamp.z, 2.25))
+  g.add(shortLamp(-14.2, 1.1, Math.PI / 2))
   g.add(greenhouseLamp())
   g.add(benchLantern())
 
@@ -411,8 +413,9 @@ export function makeDetails(): THREE.Group {
   g.add(crate(crates.x, crates.z - 0.36, 0.04, 0.64, 0.46, 0.5))
   g.add(crate(crates.x, crates.z + 0.28, -0.03, 0.56, 0.4, 0.46))
 
-  // the signpost stands beside the pond path, pointing both ways
-  g.add(signpost(0.85, 4.15, Math.PI / 2))
+  // the signpost stands on the pond plot beside the path, pointing both ways
+  const sign = home('the signpost')
+  g.add(signpost(sign.x, sign.z, Math.PI / 2))
 
   // stepping stones: only the pondside row is kept; the loose links to the
   // seats were removed so the grass stays open
@@ -422,11 +425,11 @@ export function makeDetails(): THREE.Group {
 
   // reeds at the pond edge, kept clear of the jetty, the stream and the bridge
   for (const [x, z, n, s] of [
-    [5.1, 7.0, 5, 1.0],
-    [5.65, 6.9, 4, 0.85],
-    [0.15, 8.15, 4, 0.95],
-    [3.0, 8.65, 4, 0.9],
-    [0.75, 6.3, 3, 0.85],
+    [5.0, 5.72, 5, 1.0],
+    [5.98, 6.58, 4, 0.85],
+    [2.46, 5.49, 4, 0.95],
+    [1.29, 6.03, 4, 0.9],
+    [6.15, 7.3, 3, 0.85],
   ] as [number, number, number, number][])
     g.add(reedClump(x, z, n, s))
 

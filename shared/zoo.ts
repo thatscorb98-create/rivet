@@ -106,7 +106,7 @@ export const SPOTS: Spot[] = [
   { key: 'house', label: 'the house', x: 21.3, z: -9.65, face: -1.9 },
   { key: 'middle', label: 'the middle of the yard', x: 0.4, z: 2.6, face: 0.5 },
   { key: 'pond', label: 'the pond', x: 3.4, z: 5.6, face: 0 },
-  { key: 'reeds', label: 'the reeds at the pond', x: 5.4, z: 6.2, face: 0.08 },
+  { key: 'reeds', label: 'the reeds at the pond', x: 6.1, z: 6.0, face: 0.08 },
   { key: 'pondtree', label: 'the tree by the pond', x: 8.2, z: 4.2, face: 0.4 },
   { key: 'tree', label: 'the big tree', x: -9.6, z: -6.4, face: -2.5 },
   { key: 'park', label: 'the open park', x: -10.2, z: 3.4, face: 0.5 },

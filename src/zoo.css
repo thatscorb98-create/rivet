@@ -543,6 +543,45 @@ body.showing .stage, body.showing .panel { visibility: hidden; }
   text-transform: uppercase;
   color: #7d8b93;
 }
+.innerSection .innerToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  padding: 8px 2px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 0;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9aa8ae;
+  text-align: left;
+  cursor: pointer;
+}
+.innerSection .innerToggle::after {
+  content: '+';
+  font-size: 16px;
+  line-height: 1;
+  color: #c9b38a;
+}
+.innerSection .innerToggle[aria-expanded="true"] {
+  color: #efe4cd;
+}
+.innerSection .innerToggle[aria-expanded="true"]::after {
+  content: '\2212';
+}
+.innerSection .innerToggle:focus-visible {
+  outline: 2px solid #e8a765;
+  outline-offset: 2px;
+}
+.innerBlock .chat[hidden] {
+  display: none;
+}
 .innerBlock .chat {
   margin-top: 6px;
   gap: 6px;

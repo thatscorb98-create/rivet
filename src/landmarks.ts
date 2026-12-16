@@ -255,6 +255,8 @@ function makeWorkbench(): THREE.Group {
   jarLid.position.set(-0.72, 2.34, -0.58)
   g.add(shadowy(jarLid))
   putAt(g, 'workbench')
+  // turn the tool board toward the workbench camera so its tools face the yard
+  g.rotation.y += Math.PI
   return g
 }
 

@@ -53,7 +53,7 @@ export const THINGS: YardThing[] = [
   { name: 'the garden bed', kind: 'plant', x: -7.4, z: -2.6, note: 'dark soil, beans on sticks, a row of greens' },
   { name: 'the flat stone path', kind: 'stone', x: 1.4, z: 1.1, note: 'one clear flagstone walk from the street to the greenhouse and the pond' },
   { name: 'the pond', kind: 'water', x: 3.4, z: 7.2, note: 'still water, the sky lying in it' },
-  { name: 'the reeds at the pond', kind: 'plant', x: 5.4, z: 7.6, note: 'thin and green, moving when the air moves' },
+  { name: 'the reeds at the pond', kind: 'plant', x: 6.15, z: 7.3, note: 'thin and green, moving when the air moves' },
   { name: 'the seat by the water', kind: 'build', x: -2.0, z: 6.2, note: 'three planks and a back, facing the pond' },
   { name: 'the park bench', kind: 'build', x: -8.8, z: 2.1, note: 'three planks and a back in the open park, facing the pond' },
   { name: 'the big tree', kind: 'plant', x: -9.6, z: -6.4, note: 'wide crown, a low branch to stand under' },
@@ -62,21 +62,21 @@ export const THINGS: YardThing[] = [
   { name: 'the grass tufts', kind: 'plant', x: -4, z: 0, note: 'coarse clumps, green gone pale at the tips' },
 
   { name: 'the wheelbarrow', kind: 'tool', x: BARROW_HOME.x, z: BARROW_HOME.z, note: 'on the sandbox plot beside the sandbox, one wheel and a wide tray' },
-  { name: 'the watering can', kind: 'tool', x: -4.25, z: -1.35, note: 'in a row by the garden bed, dented spout, still holds water' },
-  { name: 'the stack of boards', kind: 'tool', x: 11.35, z: -2.5, note: 'four boards squared up along the workbench corner' },
-  { name: 'the leaning ladder', kind: 'tool', x: 11.0, z: -3.65, note: 'two rails against the workbench corner, rungs mended once' },
+  { name: 'the watering can', kind: 'tool', x: -4.25, z: -2.85, note: 'in a row by the garden bed, dented spout, still holds water' },
+  { name: 'the stack of boards', kind: 'tool', x: 11.45, z: -2.45, note: 'four boards squared up along the workbench corner' },
+  { name: 'the leaning ladder', kind: 'tool', x: 12.25, z: -3.55, note: 'two rails against the workbench corner, rungs mended once' },
   { name: 'the clay pot', kind: 'tool', x: 18.3, z: -10.35, note: 'squared up on the house plot, empty, a crack down one side' },
   { name: 'the studio door pot', kind: 'tool', x: 18.45, z: 1.75, note: 'one clay pot beside the studio step' },
   { name: 'the journal door pot', kind: 'tool', x: 18.45, z: 8.95, note: 'one clay pot beside the journaling place step' },
   { name: 'the garden pots', kind: 'plant', x: -7.1, z: -4.25, note: 'four clay pots in a row on the garden plot' },
-  { name: 'the lantern on the post', kind: 'light', x: 0.9, z: 3.1, note: 'glass and a warm filament, off in the day' },
+  { name: 'the lantern on the post', kind: 'light', x: -1.15, z: 4.9, note: 'glass and a warm filament, off in the day' },
   { name: 'the post box', kind: 'build', x: -0.9, z: -3.6, note: 'a tin box on a stick, screw loose' },
 
 
   { name: 'the notice board', kind: 'build', x: 4.6, z: -2.2, note: 'his thoughts, pinned one under the other' },
   { name: 'the clouds', kind: 'sky', x: 0, z: -18, note: 'slow, high, white on blue' },
   { name: 'the sun', kind: 'sky', x: 12, z: -14, note: 'low, warm, throwing long shadows' },
-  { name: 'the birds', kind: 'animal', x: -6.8, z: -7.0, note: 'two of them, on the grass and on the roof' },
+  { name: 'the birds', kind: 'animal', x: -6.8, z: -7.0, note: 'two on the grass and one on the park lamp cap' },
   { name: 'the sandbox', kind: 'thing', x: SANDBOX.cx, z: SANDBOX.cz, note: 'a house-sized wooden box full of sand on its own plot, with a path to it' },
   { name: 'the bucket', kind: 'tool', x: BUCKET_HOME.x, z: BUCKET_HOME.z, note: 'a metal bucket sitting on the wooden edge of the sandbox' },
 
@@ -91,14 +91,14 @@ export const THINGS: YardThing[] = [
   // the small things added around the park and the landmarks
   { name: 'the greenhouse bench', kind: 'build', x: -10.95, z: -2.7, note: 'three planks and a back, facing the glass house' },
   { name: 'the fireside bench', kind: 'build', x: 12.25, z: 6.85, note: 'a low bench with the fire in front of it' },
-  { name: 'the park lamp post', kind: 'light', x: -9.0, z: -0.15, note: 'a tall post with a glass lantern beside the main walk' },
-  { name: 'the lake lamp post', kind: 'light', x: 5.0, z: 10.9, note: 'a tall post with a glass lantern by the footbridge' },
+  { name: 'the park lamp post', kind: 'light', x: -9.6, z: 0.85, note: 'a tall post with a glass lantern beside the main walk' },
+  { name: 'the lake lamp post', kind: 'light', x: 8.6, z: 6.85, note: 'a tall post with a glass lantern on the east bank of the pond' },
   { name: 'the laundry line', kind: 'build', x: 20.45, z: -11.25, note: 'two posts, a rope and four cloths pegged along the back margin of the house plot' },
-  { name: 'the signpost', kind: 'build', x: 0.85, z: 4.15, note: 'two painted arrow boards beside the pond walk, one to the pond and one to the park' },
-  { name: 'the wood crates', kind: 'tool', x: 8.45, z: -2.6, note: 'two slatted crates squared up together at the workbench corner' },
+  { name: 'the signpost', kind: 'build', x: 1.35, z: 5.0, note: 'two painted arrow boards beside the pond walk, one to the pond and one to the park' },
+  { name: 'the wood crates', kind: 'tool', x: 8.05, z: -3.15, note: 'two slatted crates squared up together at the workbench corner' },
   { name: 'the potted seedlings', kind: 'plant', x: -10.65, z: -5.1, note: 'three clay pots with new shoots along the greenhouse wall' },
   { name: 'the stepping stones', kind: 'stone', x: -0.35, z: 7.2, note: 'flat stones laid from the path to the jetty and the bridge' },
-  { name: 'the new reeds', kind: 'plant', x: 5.4, z: 6.95, note: 'tall green reeds with brown seed heads at the pond edge' },
+  { name: 'the new reeds', kind: 'plant', x: 5.0, z: 5.72, note: 'tall green reeds with brown seed heads at the pond edge' },
 ]
 
 /** The things he can see from where he stands: near first. */

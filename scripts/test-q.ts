@@ -13,7 +13,9 @@
  * where his numbers came from a timer and every place was a walk away.
  */
 
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { blank, check, checkAsync, modeFile } from './testkit'
 import { defaultSoul } from '../shared/soul'
 import {
@@ -87,7 +89,8 @@ import {
 } from '../shared/sandbox'
 import { topLineOf } from '../shared/words'
 import { finishRun } from './deadline'
-import { spawnSync } from 'node:child_process'
+import { SaveQueue, publishStateGit, stateProblem, stateText, writeStateJson, writeStateText } from './mind/save'
+import { execFile, spawnSync } from 'node:child_process'
 import { likeWeight, nextSmallGoal } from './mind/likes'
 import { SPOT_KEYS, spotOf } from '../shared/zoo'
 import * as yardKit from '../shared/zoo'
@@ -3908,5 +3911,276 @@ check(261, 'an unknown order gets one honest answer, offers real acts, and does 
   if (ask.did) return `the unknown order stored a fake did line: ${ask.did}`
   if (!/telling him what I can really do/i.test(String(s.activity ?? '')))
     return `the state activity claims an act: ${s.activity}`
+  return null
+})
+// Check 262: the state saver refuses conflict markers and any non-object JSON.
+check(262, 'the state check refuses conflict markers, broken JSON and non-object JSON', () => {
+  const good = stateText(blank())
+  if (stateProblem(good) !== null) return `a clean state was refused: ${stateProblem(good)}`
+  for (const bad of [
+    '<<<<<<< Updated upstream\n{}\n=======\n{}\n>>>>>>> Stashed changes\n',
+    '{"day": 9,\n<<<<<<< HEAD\n"hour": 1\n=======\n"hour": 2\n>>>>>>> branch\n}\n',
+    '{"day": 9,',
+    '',
+    '[]',
+    'null',
+    '"words"',
+  ]) {
+    if (!stateProblem(bad)) return `a broken state was accepted: ${JSON.stringify(bad.slice(0, 60))}`
+  }
+  const path = join(mkdtempSync(join(tmpdir(), 'rivet-check-')), 'state.json')
+  writeStateJson(path, blank())
+  const before = readFileSync(path, 'utf8')
+  let threw = false
+  try {
+    writeStateText(path, '<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> other\n')
+  } catch {
+    threw = true
+  }
+  if (!threw) return 'the writer accepted a conflict marker'
+  if (readFileSync(path, 'utf8') !== before) return 'a refused write changed the file on disk'
+  rmSync(join(path, '..'), { recursive: true, force: true })
+  return null
+})
+
+const gitFixture = () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rivet-save-'))
+  const bare = join(dir, 'remote.git')
+  const work = join(dir, 'work')
+  const statePath = join(work, 'state', 'creature.json')
+  const sync = (cwd: string, args: string[]) => spawnSync('git', args, { cwd, encoding: 'utf8' })
+  sync(dir, ['init', '--bare', '-q', bare])
+  sync(dir, ['clone', '-q', bare, work])
+  sync(work, ['checkout', '-q', '-b', 'main'])
+  mkdirSync(join(work, 'state'), { recursive: true })
+  writeFileSync(statePath, stateText(blank()))
+  sync(work, ['add', 'state/creature.json'])
+  sync(work, ['-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '-q', '-m', 'first'])
+  sync(work, ['push', '-q', '-u', 'origin', 'main'])
+  const run = (bin: string, args: string[], ms = 20_000) =>
+    new Promise<{ ok: boolean; why: string }>((resolve) => {
+      execFile(
+        bin,
+        args,
+        {
+          cwd: work,
+          timeout: ms,
+          env: { ...process.env, GIT_AUTHOR_NAME: 'test', GIT_AUTHOR_EMAIL: 'test@example.com', GIT_COMMITTER_NAME: 'test', GIT_COMMITTER_EMAIL: 'test@example.com' },
+        },
+        (err) => resolve({ ok: !err, why: err ? String(err.message).slice(0, 200) : '' }),
+      )
+    })
+  const remoteState = () => {
+    const out = sync(dir, ['--git-dir', bare, 'show', 'main:state/creature.json'])
+    return out.status === 0 ? String(out.stdout) : ''
+  }
+  const log = () => String(sync(dir, ['--git-dir', bare, 'log', '--format=%s', 'main']).stdout)
+  return { dir, bare, work, statePath, run, remoteState, log, sync }
+}
+
+await checkAsync(263, 'the saver refuses to commit a state file with conflict markers or broken JSON', async () => {
+  const fx = gitFixture()
+  try {
+    const clean = fx.remoteState()
+    if (stateProblem(clean)) return 'the test remote did not start with clean state'
+    for (const bad of [
+      '{"day": 12,\n<<<<<<< HEAD\n"hour": 1\n=======\n"hour": 2\n>>>>>>> other\n}\n',
+      '{"day": 12, "hour": 3,,}',
+    ]) {
+      writeFileSync(fx.statePath, bad)
+      const res = await publishStateGit({ run: fx.run, statePath: fx.statePath, message: 'save: broken state', attempts: 2 })
+      if (res.ok) return 'a broken state was pushed'
+      if (res.stateOk) return 'a broken state was reported as valid'
+      if (fx.remoteState() !== clean) return 'the remote state changed after a refused save'
+    }
+    if (fx.log().trim().split('\n').length !== 1) return `a refused save made a commit: ${fx.log().trim()}`
+    return null
+  } finally {
+    rmSync(fx.dir, { recursive: true, force: true })
+  }
+})
+
+await checkAsync(264, 'concurrent saves through the queue all land, stay valid and keep every commit', async () => {
+  const fx = gitFixture()
+  try {
+    const queue = new SaveQueue()
+    const order: string[] = []
+    const save = (label: string, activity: string) =>
+      queue.run(async () => {
+        const s = blank()
+        s.day = 11
+        s.activity = activity
+        writeStateJson(fx.statePath, s)
+        order.push(`start ${label}`)
+        await new Promise((r) => setTimeout(r, 25))
+        const res = await publishStateGit({
+          run: fx.run,
+          statePath: fx.statePath,
+          message: `save: ${label}`,
+          attempts: 3,
+          pause: (ms) => new Promise((r) => setTimeout(r, ms)),
+        })
+        order.push(`end ${label}`)
+        return res
+      })
+    const results = await Promise.all([save('one', 'first save'), save('two', 'second save'), save('three', 'third save')])
+    for (const r of results) if (!r.ok) return `a queued save failed: ${r.why}`
+    if (order.join('|') !== 'start one|end one|start two|end two|start three|end three')
+      return `saves overlapped instead of running one at a time: ${order.join('|')}`
+    const remote = fx.remoteState()
+    const problem = stateProblem(remote)
+    if (problem) return `the remote state is broken: ${problem}`
+    const parsed = JSON.parse(remote) as { activity?: string; day?: number }
+    if (parsed.day !== 11) return `the remote day is ${parsed.day}`
+    if (parsed.activity !== 'third save') return `the remote state kept ${parsed.activity}`
+    const subjects = fx.log()
+    for (const label of ['one', 'two', 'three']) {
+      if (!subjects.includes(`save: ${label}`)) return `the ${label} save is missing from git: ${subjects}`
+    }
+    if (subjects.trim().split('\n').length !== 4) return `expected 4 commits, got ${subjects.trim().split('\n').length}`
+    const local = readFileSync(fx.statePath, 'utf8')
+    if (stateProblem(local)) return 'the local state is broken after the concurrent saves'
+    return null
+  } finally {
+    rmSync(fx.dir, { recursive: true, force: true })
+  }
+})
+
+await checkAsync(265, 'a save on a changed remote aborts the rebase, keeps clean state and never overwrites the remote', async () => {
+  const fx = gitFixture()
+  try {
+    const other = join(fx.dir, 'other')
+    fx.sync(fx.dir, ['clone', '-q', '-b', 'main', fx.bare, other])
+    const otherState = join(other, 'state', 'creature.json')
+    const remoteState = blank()
+    remoteState.day = 14
+    remoteState.activity = 'remote save'
+    writeFileSync(otherState, stateText(remoteState))
+    fx.sync(other, ['add', 'state/creature.json'])
+    fx.sync(other, ['-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '-q', '-m', 'other save'])
+    fx.sync(other, ['push', '-q'])
+    const localState = blank()
+    localState.day = 14
+    localState.activity = 'local save'
+    writeStateJson(fx.statePath, localState)
+    const before = fx.remoteState()
+    const res = await publishStateGit({ run: fx.run, statePath: fx.statePath, message: 'save: local', attempts: 2 })
+    if (res.ok) return 'a conflicting save was reported as pushed'
+    if (!res.stateOk) return 'the local state was left broken after a conflict'
+    if (fx.remoteState() !== before) return 'the remote state was overwritten during a conflict'
+    const local = readFileSync(fx.statePath, 'utf8')
+    if (stateProblem(local)) return 'the local state has markers after a conflict'
+    const status = fx.sync(fx.work, ['status', '--porcelain'])
+    if (String(status.stdout).includes('UU') || String(status.stdout).includes('rebase')) return `a conflict was left in progress: ${status.stdout}`
+    return null
+  } finally {
+    rmSync(fx.dir, { recursive: true, force: true })
+  }
+})
+
+// Check 266: every bottom tab and every heading inside his mind is a real control.
+check(266, 'the menus are real controls: four tabs, four inner-life toggles and Show more', () => {
+  const html = readFileSync('index.html', 'utf8')
+  const enc = readFileSync('src/enclosure.ts', 'utf8')
+  const css = readFileSync('src/zoo.css', 'utf8')
+  for (const btn of ['chatBtn', 'thoughtBtn', 'requestsBtn', 'moreBtn']) {
+    if (!html.includes(`id="${btn}"`)) return `the ${btn} tab is missing`
+  }
+  if (!html.includes('id="showMore"')) return 'the Show more button is missing'
+  if (!enc.includes("getElementById('showMore')?.addEventListener('click'")) return 'Show more has no click handler'
+  const sections: [string, string][] = [
+    ['insightToggle', 'insightList'],
+    ['dreamToggle', 'dreamList'],
+    ['aspirationToggle', 'aspirationList'],
+    ['answerToggle', 'answerList'],
+  ]
+  for (const [id, list] of sections) {
+    const button = new RegExp(`<button class="label innerToggle"[^>]*id="${id}"[^>]*aria-controls="${list}"[^>]*>`)
+    if (!button.test(html)) return `${id} is not a button that controls ${list}`
+    if (!html.includes(`aria-controls="${list}"`) || !html.includes('aria-expanded="false"')) return `${id} does not start closed with aria-expanded`
+    if (!html.includes(`<ul id="${list}" class="chat innerList" hidden>`)) return `${list} is not a hidden list`
+  }
+  if ((html.match(/class="label innerToggle"/g) ?? []).length !== 4) return 'there are not four inner-life toggles'
+  if (!enc.includes("closest('button.innerToggle')")) return 'the inner-life toggles have no click handler'
+  if (!enc.includes('list.hidden = !open')) return 'the inner-life click handler does not open and close the list'
+  if (!enc.includes("'<li class=\"none\">nothing yet</li>'")) return 'an empty inner-life list has no readable state'
+  if (!css.includes('.innerBlock .chat[hidden]')) return 'the hidden inner-life list is not hidden by CSS'
+  return null
+})
+
+// Check 267: fixed scenery sits on its plot, clear of walks, water and other props.
+check(267, 'the cleaned yard keeps lamps, signpost, reeds, birds and workbench props on their plots and clear', () => {
+  const layout = readFileSync('shared/layout.ts', 'utf8')
+  const details = readFileSync('src/details.ts', 'utf8')
+  const yard = readFileSync('src/yard.ts', 'utf8')
+  const landmarks = readFileSync('src/landmarks.ts', 'utf8')
+  const things = THINGS
+  const prop = (name: string) => PROP_HOMES.find((p) => p.name === name)
+  for (const [name, group] of [
+    ['the park lamp post', 'park'],
+    ['the lake lamp post', 'pond'],
+    ['the signpost', 'pond'],
+    ['the watering can', 'garden'],
+  ] as [string, string][]) {
+    const p = prop(name)
+    if (!p) return `${name} has no layout home`
+    if (p.group !== group) return `${name} is in ${p.group}, not ${group}`
+    const g = plotOf(group)
+    if (!g) return `${group} has no plot`
+    if (!propInPlot(p, g)) return `${name} sticks out of its plot`
+    if (!propOffWalk(p.x, p.z, p.r)) return `${name} is on a walk`
+    const t = things.find((x) => x.name === name)
+    if (!t) return `${name} has no thing entry`
+    if (Math.hypot(t.x - p.x, t.z - p.z) > 0.05) return `${name} thing and home disagree`
+  }
+  if (!layout.includes("home('the park lamp post')") && !details.includes("home('the park lamp post')")) return 'the park lamp is not placed from its home'
+  if (!details.includes("home('the signpost')")) return 'the signpost is not placed from its home'
+  if (!details.includes("home('the park lamp post')") || !details.includes("home('the lake lamp post')")) return 'a lamp post is not placed from its home'
+  const reedBlock = details.match(/for \(const \[x, z, n, s\] of \[([\s\S]*?)\] as \[number/) 
+  if (!reedBlock) return 'the reed clumps are not a coordinate list'
+  const clumps = [...reedBlock[1].matchAll(/\[(-?[\d.]+),\s*(-?[\d.]+),\s*\d+,\s*[\d.]+\]/g)].map((m) => [Number(m[1]), Number(m[2])])
+  if (clumps.length < 4) return `only ${clumps.length} reed clumps found`
+  for (const [x, z] of clumps) {
+    const water = ((x - 3.4) / 2.5) ** 2 + ((z - 7.2) / 1.65) ** 2
+    if (water < 1.1) return `reeds at ${x},${z} are in the pond water (${water.toFixed(2)})`
+    const shore = ((x - 3.4) / 2.9) ** 2 + ((z - 7.2) / 2.05) ** 2
+    if (shore > 1.02) return `reeds at ${x},${z} are off the pond shore (${shore.toFixed(2)})`
+    if (Math.hypot(x - 1.4, z - 9.3) < 1.1) return `reeds at ${x},${z} block the jetty`
+    if (Math.hypot(x - 6.4, z - 9.4) < 1.2) return `reeds at ${x},${z} block the footbridge`
+  }
+  for (let i = 0; i < clumps.length; i++)
+    for (let j = i + 1; j < clumps.length; j++)
+      if (Math.hypot(clumps[i][0] - clumps[j][0], clumps[i][1] - clumps[j][1]) < 0.7)
+        return `two reed clumps overlap at ${clumps[i]} and ${clumps[j]}`
+  const lantern = things.find((t) => t.name === 'the lantern on the post')
+  if (!lantern) return 'the lantern has no thing entry'
+  if (!yard.includes(`lantern.position.set(${lantern.x}, 0, ${lantern.z})`)) return 'the lantern mesh is not at its thing position'
+  const birds = [...yard.matchAll(/bird\((-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+),\s*([\d.]+)\)/g)].map((m) => [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])])
+  if (birds.length !== 3) return `expected 3 birds, got ${birds.length}`
+  for (const [i, b] of birds.entries()) {
+    if (i < 2 && b[1] > 0.5) return `ground bird ${i + 1} floats at y=${b[1]}`
+    if (i === 2) {
+      const lamp = prop('the park lamp post')!
+      if (b[1] < 2.8 || Math.hypot(b[0] - lamp.x, b[2] - lamp.z) > 0.05) return 'the third bird is not on the park lamp cap'
+    }
+  }
+  for (const name of ['the wood crates', 'the stack of boards', 'the leaning ladder']) {
+    const p = prop(name)
+    if (!p) return `${name} has no layout home`
+    const g = plotOf('workbench')!
+    if (!propInPlot(p, g)) return `${name} sticks out of the workbench plot`
+    if (!propOffWalk(p.x, p.z, p.r)) return `${name} is on a walk`
+  }
+  const cluster = ['the wood crates', 'the stack of boards', 'the leaning ladder'].map((n) => prop(n)!)
+  for (let i = 0; i < cluster.length; i++)
+    for (let j = i + 1; j < cluster.length; j++) {
+      const a = cluster[i]
+      const b = cluster[j]
+      if (Math.abs(a.x - b.x) < a.rx + b.rx && Math.abs(a.z - b.z) < a.rz + b.rz)
+        return `${a.name} and ${b.name} overlap`
+    }
+  if (!yard.includes("PROP_HOMES.find((p) => p.name === 'the stack of boards')")) return 'the boards are not placed from their home'
+  if (!yard.includes('bird(-9.6, 2.89, 0.85, 1.1)')) return 'the third bird is not placed on the moved park lamp'
+  if (!landmarks.includes('g.rotation.y += Math.PI')) return 'the workbench tool board still faces away from the camera'
   return null
 })

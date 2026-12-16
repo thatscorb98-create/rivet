@@ -775,9 +775,11 @@ export async function startEnclosure(): Promise<void> {
     const paint = (id: string, rows: { words: string; note: string }[]): void => {
       const list = document.getElementById(id)
       if (!list) return
-      list.innerHTML = rows
-        .map((r) => `<li class="mind inner"><span class="what">${esc(r.words)}</span><em class="innerWhen">${esc(r.note)}</em></li>`)
-        .join('')
+      list.innerHTML = rows.length
+        ? rows
+            .map((r) => `<li class="mind inner"><span class="what">${esc(r.words)}</span><em class="innerWhen">${esc(r.note)}</em></li>`)
+            .join('')
+        : '<li class="none">nothing yet</li>'
     }
     paint('insightList', insights.map((i) => ({ words: cleanInnerWords(i.words, 240), note: when(i.at) })))
     paint('dreamList', dreams.map((d) => ({
@@ -866,6 +868,17 @@ export async function startEnclosure(): Promise<void> {
       topicLimit = Math.min(active.thoughts.length, topicLimit + 3)
       redraw()
     }
+  })
+
+  // each inner-life heading is a real button: one tap opens or closes its list
+  document.getElementById('innerBlock')?.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement | null)?.closest('button.innerToggle') as HTMLButtonElement | null
+    if (!button) return
+    const list = document.getElementById(button.getAttribute('aria-controls') ?? '')
+    if (!list) return
+    const open = button.getAttribute('aria-expanded') !== 'true'
+    button.setAttribute('aria-expanded', open ? 'true' : 'false')
+    list.hidden = !open
   })
 
   document.getElementById('requestList')?.addEventListener('click', (event) => {
