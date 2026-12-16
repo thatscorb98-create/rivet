@@ -62,6 +62,7 @@ jobs:
 
       - name: save the answer
         run: |-
+          node scripts/check-state.mjs state/creature.json
           git config user.name "rivet"
           git config user.email "rivet@users.noreply.github.com"
           if git diff --quiet -- state/creature.json; then
