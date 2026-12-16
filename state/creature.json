@@ -153,7 +153,7 @@
     }
   ],
   "facing": -1.9,
-  "hour": 17.28,
+  "hour": 17.3,
   "localDate": "2026-12-16",
   "lastAction": "house",
   "lastResult": "You sat on the porch of the house and rested.",
@@ -165,63 +165,16 @@
   "ticks": 4802,
   "plan": {
     "goal": "the next five minutes",
-    "steps": [
-      "stand and think",
-      "look at the sky",
-      "walking to the house",
-      "sitting on the porch"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "jetty",
-    "startedAt": "2026-12-16T22:17:41.543Z",
-    "endsAt": "2026-12-16T22:19:50.543Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-16T22:18:39.242Z",
+    "endsAt": "2026-12-16T22:23:39.242Z",
+    "outcome": "running",
     "after": "",
-    "note": "mixed: sky going orange at one edge, house door and step, porch chair, pond from the jetty did not paint the water band as the rules require",
-    "acts": [
-      {
-        "at": "jetty",
-        "do": "stand and think",
-        "secs": 37,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-16T22:17:41.543Z",
-        "endedAt": "2026-12-16T22:18:18.543Z"
-      },
-      {
-        "at": "jetty",
-        "do": "look at the sky",
-        "secs": 20,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-16T22:18:18.543Z",
-        "endedAt": "2026-12-16T22:18:38.543Z"
-      },
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-16T22:18:38.543Z",
-        "endedAt": "2026-12-16T22:18:58.543Z"
-      },
-      {
-        "at": "house",
-        "do": "sitting on the porch",
-        "secs": 52,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-16T22:18:58.543Z",
-        "endedAt": "2026-12-16T22:19:50.543Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -724,7 +677,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-16T13:49:25.583Z",
-        "at": "2026-12-16T22:17:41.943Z",
+        "at": "2026-12-16T22:18:38.739Z",
         "picked": 6,
         "pickedAt": "2026-12-16T19:50:00.925Z",
         "tends": 0,
@@ -755,7 +708,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-16T14:59:01.490Z",
-        "at": "2026-12-16T22:17:41.943Z",
+        "at": "2026-12-16T22:18:38.739Z",
         "picked": 6,
         "pickedAt": "2026-12-16T21:00:14.774Z",
         "tends": 0,
@@ -791,7 +744,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-16T22:17:41.943Z",
+    "at": "2026-12-16T22:18:38.739Z",
     "work": [
       {
         "at": "2026-12-16T22:08:31.271Z",
@@ -10916,13 +10869,11 @@
     "The person pinned a new notice on the park notice board: \"Corbin: the park board is yours.\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "49919097889",
+    "at": "2026-12-16T22:18:39.661Z"
+  },
   "events": [
-    {
-      "at": "2026-12-16T22:17:41.648Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
     {
       "at": "2026-12-16T22:17:41.758Z",
       "kind": "observe",
@@ -11121,6 +11072,11 @@
       "at": "2026-12-16T22:17:42.041Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 129 of 300 seconds: stand and think; look at the sky; walking to the house; sitting on the porch"
+    },
+    {
+      "at": "2026-12-16T22:18:39.661Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13063,7 +13019,7 @@
       "action": "ponder",
       "params": {},
       "because": "",
-      "say": "stand and think",
+      "say": "",
       "think": "The small jetty: a plank walk over the pond with a rope and a tied skiff.",
       "next": "",
       "ok": true,
@@ -13086,7 +13042,7 @@
       "action": "sky",
       "params": {},
       "because": "",
-      "say": "look at the sky",
+      "say": "",
       "think": "The small jetty: a plank walk over the pond with a rope and a tied skiff.",
       "next": "",
       "ok": true,
@@ -13117,7 +13073,7 @@
         "to": "house"
       },
       "because": "",
-      "say": "walk to the art studio",
+      "say": "",
       "think": "The house: stone walls, a sound roof, a door that shuts.",
       "next": "",
       "ok": true,
@@ -13267,8 +13223,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 34731,
-  "actionsAt": "2026-12-16T22:17:07.848Z",
+  "actions": 34735,
+  "actionsAt": "2026-12-16T22:17:41.943Z",
   "thoughtLog": [
     {
       "at": "2026-12-16T17:38:27.981Z",
@@ -14008,7 +13964,7 @@
     {
       "at": "2026-12-16T22:17:41.758Z",
       "action": "ponder",
-      "what": "stand and think",
+      "what": "an act",
       "place": "jetty",
       "felt": {
         "fullness": 81,
@@ -14017,12 +13973,12 @@
         "joy": 90,
         "calm": 50
       },
-      "said": "stand and think"
+      "said": ""
     },
     {
       "at": "2026-12-16T22:17:41.820Z",
       "action": "sky",
-      "what": "look at the sky",
+      "what": "an act",
       "place": "jetty",
       "felt": {
         "fullness": 81,
@@ -14031,7 +13987,7 @@
         "joy": 90,
         "calm": 51
       },
-      "said": "look at the sky"
+      "said": ""
     },
     {
       "at": "2026-12-16T22:17:41.888Z",
@@ -14045,7 +14001,7 @@
         "joy": 90,
         "calm": 50
       },
-      "said": "walk to the art studio"
+      "said": ""
     },
     {
       "at": "2026-12-16T22:17:41.943Z",
@@ -15001,7 +14957,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-16T13:49:25.583Z",
-      "at": "2026-12-16T22:17:41.943Z",
+      "at": "2026-12-16T22:18:38.739Z",
       "picked": 6,
       "pickedAt": "2026-12-16T19:50:00.925Z",
       "tends": 0,
@@ -15032,7 +14988,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-16T14:59:01.490Z",
-      "at": "2026-12-16T22:17:41.943Z",
+      "at": "2026-12-16T22:18:38.739Z",
       "picked": 6,
       "pickedAt": "2026-12-16T21:00:14.774Z",
       "tends": 0,
