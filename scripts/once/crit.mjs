@@ -4,9 +4,10 @@ import { dirname } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
-const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'inner21docs'
-const MSG = 'docs: his inner life, checks and live proof'
+const KEY =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
+const KIND = process.env.KIND || 'map22'
+const MSG = 'map: organised yard plots, real seats and a true tidy'
 
 const say = async (text) => {
   try {
@@ -15,7 +16,9 @@ const say = async (text) => {
       headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify({ kind: KIND + '-log', target: 'crit', text: String(text).slice(0, 3000) }),
     })
-  } catch {}
+  } catch {
+    // the log is a help, not the work
+  }
 }
 
 let where = 'start'
@@ -37,6 +40,7 @@ const main = async () => {
   const patches = textRows.map((row) => ({ target: row.target, patch: gunzipSync(Buffer.from(row.text, 'base64')).toString() }))
   const fresh = patches.filter((p) => p.patch.includes('new file mode')).map((p) => p.target)
   const targets = [...patches.map((p) => p.target), ...binaries.map((b) => b.target)]
+
   for (let n = 1; n <= 12; n++) {
     run('git fetch -q origin main')
     run('git reset --hard -q FETCH_HEAD')
