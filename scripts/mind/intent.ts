@@ -250,7 +250,7 @@ export function readLine(
   if (/\bsweep.*(path|flags|stones)\b/.test(t)) return { act: 'sweepflags', place: 'path', what: '' }
   if (/\bpaint\b|\bdraw\b|\bpicture\b|\bcanvas\b/.test(t)) {
     const subject = SUBJECT_KEYS.find((k) => t.includes(` ${k} `) || t.includes(` ${k}s `))
-    return { act: 'paint', place: 'easel', subject, what: subject ? (t.includes(` ${subject} `) ? `a ${subject}` : '') : '' }
+    return { act: 'paint', place: 'studio', subject, what: subject ? (t.includes(` ${subject} `) ? `a ${subject}` : '') : '' }
   }
   if (/\bsit\b|\brest\b|\bsettle\b/.test(t)) {
     const key = placeForSit(text, state) ?? (t.includes(' bench ') ? 'seat' : undefined)

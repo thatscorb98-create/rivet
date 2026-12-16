@@ -4695,3 +4695,50 @@ check(278, 'Rivet asks a real open plain question tied to what he is doing, and 
   if (fromAct.success) return 'the ask act accepted a yes or no question that never appears in what he asks for'
   return null
 })
+
+// Check 279: a cat order is a real walk to the studio and then a painting made
+// there. The trace, decisions, painting place and the one chat reply all tell
+// the same true story, and there is only one reply for one order.
+check(279, 'a cat order walks to the studio, paints there, records the place and sends one true reply', () => {
+  const soul = defaultSoul()
+  const s = blank()
+  s.place = 'house'
+  s.spot = { x: spotOf('house').x, z: spotOf('house').z }
+  s.hour = 10
+  s.activity = 'standing in the kitchen'
+  s.feelings = { fullness: 0.6, energy: 0.7, wonder: 0.5, joy: 0.6, calm: 0.5 }
+  s.chat = [{ at: '2026-12-16T09:58:00.000Z', from: 'person', text: 'Paint me a cat' }]
+  s.requests = [{ id: 'you-1', at: '2026-12-16T09:58:00.000Z', text: 'Paint me a cat', kind: 'change', answer: 'open', from: 'person' }]
+  const beforeHim = (s.chat ?? []).filter((c) => c.from === 'him').length
+  const r = perform({
+    state: s,
+    soul,
+    action: 'obey',
+    params: {},
+    now: new Date('2026-12-16T10:00:00.000Z'),
+    madeDir: mkdtempSync(join(tmpdir(), 'rivet-cat-')),
+    secs: 60,
+  })
+  if (!r.success) return `the cat order failed: ${r.message}`
+  const trace = (s as unknown as { trace?: { at: string; action: string; place: string }[] }).trace ?? []
+  const walkAt = trace.findIndex((t) => t.action === 'walk' && t.place === 'studio')
+  const paintAt = trace.findIndex((t, i) => i > walkAt && t.action === 'paint' && t.place === 'studio')
+  if (walkAt < 0) return `no walk to the studio was recorded before painting: ${JSON.stringify(trace)}`
+  if (paintAt < 0) return `no paint at the studio followed the walk: ${JSON.stringify(trace)}`
+  if (s.place !== 'studio') return `he ended at ${s.place}, not the studio`
+  const madeList = ((s as unknown as { made?: { kind?: string; place?: string; title?: string; subject?: string }[] }).made ?? [])
+  const cat = madeList[madeList.length - 1]
+  if (!cat || cat.kind !== 'painting') return 'no cat painting was made'
+  if (cat.place !== 'studio') return `the painting record is at ${cat.place}, not the studio`
+  if (!/cat/i.test(`${cat.title} ${cat.subject}`)) return `the painting is not a cat: ${cat.title}`
+  const decisions = s.decisions ?? []
+  if (!decisions.some((d) => d.action === 'walk' && d.changes?.place === 'studio'))
+    return 'the walk decision is missing from state.decisions'
+  const him = (s.chat ?? []).filter((c) => c.from === 'him')
+  if (him.length - beforeHim !== 1) return `one cat order gave ${him.length - beforeHim} replies`
+  const reply = him[him.length - 1]?.text ?? ''
+  if (!/walked to the art studio/i.test(reply) || !/painted/i.test(reply))
+    return `the reply does not tell the real walk and paint: "${reply}"`
+  if (!s.requests?.every((q) => q.answer === 'done' || q.id !== 'you-1')) return 'the cat order was not closed'
+  return null
+})

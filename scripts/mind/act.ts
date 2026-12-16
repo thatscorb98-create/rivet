@@ -1004,7 +1004,7 @@ export function perform(args: ActArgs): ActionResult {
       let chatLine = ''
       if (lineKind === 'command' || lineKind === 'mixed') {
         const thinkStep = list.some((st) => st.act === 'think')
-        const walkedStep = walkedNow || list.some((st) => st.act === 'walk')
+        const walkedStep = walkedNow
         const acts = stepResults.filter((s) => s.act !== 'walk' && s.act !== 'answer')
         const lastAct = acts[acts.length - 1]
         const here = placeLabelOf(state, state.place)
@@ -1142,8 +1142,46 @@ export function perform(args: ActArgs): ActionResult {
         innerParams.paintSource = JSON.stringify(choice)
       }
     }
-    if (read.place && read.action !== 'lap' && read.place !== state.place)
-      standAtPlace(read.place, `walked to ${labelOf(read.place)} for him`)
+    let walkedForWork = false
+    if (read.place && read.action !== 'lap' && read.place !== state.place) {
+      // A real walk first, with its own trace line and decision, so a picture
+      // never appears at the studio without the walk that took him there.
+      const walked = perform({ ...args, action: 'walk', params: { to: read.place } })
+      if (!walked.success) {
+        close('couldnot', walked.message)
+        if (!said) ask.said = 'I could not walk there just now.'
+        sayChat(ask.said ?? '')
+        state.activity = 'telling him why that could not be done'
+        return ok(
+          `He asked for "${ask.text}". You tried to walk there, and the world said no: ${walked.message} The request is closed with that reason.`,
+          { request: 'could not' },
+          [`What he asked for is closed. Your line about it: "${ask.said ?? ''}".`],
+        )
+      }
+      walkedForWork = true
+      const tr = state as unknown as { trace?: { at: string; action: string; place: string }[] }
+      tr.trace = [...(tr.trace ?? []), { at: now.toISOString(), action: 'walk', place: read.place }].slice(-400)
+      const rec: DecisionRecord = {
+        at: now.toISOString(),
+        startedAt: now.toISOString(),
+        endedAt: now.toISOString(),
+        consider: '',
+        notice: '',
+        interest: '',
+        action: 'walk',
+        params: { to: read.place },
+        because: 'the person asked me to go there',
+        say: '',
+        think: '',
+        next: '',
+        ok: true,
+        result: walked.message.slice(0, 160),
+        changes: { place: read.place },
+        secs: 20,
+        model: state.lastCall?.model ?? null,
+      }
+      state.decisions = [...(state.decisions ?? []), rec].slice(-80)
+    }
     const inner = perform({ ...args, action: read.action, params: innerParams })
     if (!inner.success) {
       close('couldnot', inner.message)
@@ -1158,7 +1196,13 @@ export function perform(args: ActArgs): ActionResult {
     }
     close('done', inner.message.replace(/^You /, ''))
     if (!said) {
-      const line = read.action === 'walk' ? `I walked to ${placeLabelOf(state, state.place)}.` : ownWordsOf(inner.message)
+      const doneWords = ownWordsOf(inner.message).replace(/^I\s+/i, '')
+      const line =
+        read.action === 'walk'
+          ? `I walked to ${placeLabelOf(state, state.place)}.`
+          : walkedForWork
+            ? `I walked to ${placeLabelOf(state, read.place!)} and ${doneWords}.`
+            : ownWordsOf(inner.message)
       sayChat(line)
     }
     state.activity = `doing what he asked: ${read.what}`
@@ -1249,6 +1293,7 @@ export function perform(args: ActArgs): ActionResult {
       drawing,
       subject,
       subjectKey: look,
+      place: 'studio',
       source: stored,
       day: state.day,
       ...(order ? { followed: { rule: order.rule, because: order.because, before: was, after } } : {}),

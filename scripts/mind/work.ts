@@ -123,7 +123,7 @@ export function readWork(text: string, state?: CreatureState): Work | null {
       action: 'paint',
       params: subject ? { subject } : {},
       what: subject ? `a picture of ${subject}` : 'a picture',
-      place: 'easel',
+      place: 'studio',
     }
   }
 
