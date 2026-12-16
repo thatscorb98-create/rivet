@@ -1,5 +1,106 @@
 # What the loop really did, measured
 
+# The house-sized sandbox: its own plot, bucket and wheelbarrow, 2026-12-16 (piece 28)
+
+Backup branch `backup/pre-sandbox-2026-12-16` at `4abbb57a` (live `main`
+before this piece; created before any edit). Work stayed local until gates were
+green; the published `main` commit and live rebuild are recorded in the final
+report.
+
+## 1. Its own plot and a walked route
+
+- New pure module `shared/sandbox.ts` holds the plot and box constants:
+  `SANDBOX = { cx: 13.55, cz: 9.55, plot: { x0: 10.72, x1: 16.42, z0: 7.95,
+  z1: 11.95 }, outerW: 3.6, outerD: 2.5, wallT: 0.24, wallH: 0.72,
+  innerW: 3.12, innerD: 2.02, baseY: 0.06, wallTop: 0.78, sandY: 0.46,
+  floorY: 0.08, maxHoleDepth: 0.34, statue: { x: 13.55, z: 11.33 } }`.
+- `shared/layout.ts`: the sandbox plot bounds are the real plot; a new `sandbox`
+  walk runs from the main walk at `(15.0, 0.0)` to `(15.0, 7.85)` (width 0.6),
+  ending at the plot's north edge opening. The wheelbarrow home moved from the
+  garden to the sandbox plot at `(11.24, 10.15)`; the bucket is a real yard
+  thing on the sandbox edge. `shared/zoo.ts` moves the sandbox stand point to
+  `(13.55, 9.55)` face `-2.2`; the statue stands on the plot at
+  `SANDBOX.statue`.
+- `src/yard.ts` draws the sandbox walk as a flag walk, so the path and dirt
+  render like the other walks. The walking rule is unchanged: the sandbox is
+  offered with a real reason, never twice running, and the same tired-day cap
+  applies.
+
+## 2. The house-sized box, sand, bucket and wheelbarrow
+
+- New `src/sandbox.ts` (`makeSandbox`): its own plot ground, timber edge with a
+  gap for the path, corner posts, a planked wooden box with dark caps and
+  seams, a dark sand floor, and a real sand surface built as a `ShapeGeometry`
+  with one opening cut for every hole. Holes are real cylinders below the
+  surface with a dark bottom and pale rim; mounds are domes above the sand;
+  sand grains are deterministic crayon dabs kept clear of holes and mounds;
+  pale sand lips line the inside walls. The bucket sits on the wooden edge and
+  shows its sand load when full.
+- `src/yard.ts`: the wheelbarrow is moved to the sandbox plot, turned with its
+  wheel toward the open plot, and given a visible wheel, hub, handles, back
+  legs and frame rails; a sand load group shows only when the state says the
+  barrow is loaded. `setSandbox` moves the bucket and wheelbarrow from the
+  stored record. `src/enclosure.ts` feeds `next.sandbox ?? next.world?.sandbox`
+  to the yard; `src/mind-view.ts` pulses on `sandboxSignature`; `scripts/signals.ts`
+  includes `sandbox` in the live card.
+
+## 3. Five real acts, each with its own top line and world result
+
+- `shared/sandbox.ts` `runSandboxAct` implements `bucket`, `digsand`,
+  `pilesand`, `pushbarrow`, `smoothsand`. Every act is local, takes no model
+  words, and writes `state.sandbox` (mirrored to `state.world.sandbox` by
+  `syncWorld`):
+  - `digsand`: adds a real hole at the next clear `DIG_SPOTS` cell (or deepens
+    the newest when all six are taken).
+  - `pilesand`: adds a real mound at the next clear `PILE_SPOTS` cell (or
+    raises the newest).
+  - `bucket`: alternates filling from the sand (new/deeper hole) and tipping
+    the full bucket onto a mound (new/higher mound), moving among four
+    `BUCKET_SPOTS` on the edge.
+  - `pushbarrow`: moves the wheelbarrow among four `BARROW_SPOTS` on the plot,
+    loads it, and moves the newest mound to the matching spot on the sand (it
+    skips a spot whose mound is already there so the mound really moves).
+  - `smoothsand`: clears only `holes` and `piles`, keeping the bucket, the
+    wheelbarrow, the statue and the yard; refuses when the sand is already
+    flat.
+- Every hole, mound, bucket and barrow record carries `day`, `date` and `at`;
+  every act appends a log line with `act`, `day`, `at`, `from`/`to` and the
+  hole or mound id where it applies. `sandboxLine` gives one plain line about
+  the sand and tools; `sandboxSignature` fingerprints the record for the page.
+- `scripts/mind/manifest.ts`: five new `ActionName`s and five `PLACE_JOBS.sandbox`
+  jobs with their own labels/lines (`filling the bucket and carrying it`,
+  `digging a hole in the sand`, `piling the sand up`, `loading the wheelbarrow
+  and pushing it`, `smoothing the sand flat`), all `needsParam: false`;
+  `smoothsand` is refused when there is nothing to smooth. `scripts/mind/act.ts`
+  runs the act only at the sandbox and sets the activity; `rhythm.ts`, `day.ts`,
+  `kinds.ts`, `feelings.ts` and `loop.ts` count the acts as making/real work
+  and add them to `PLAIN_MOVES` and `WORK_FIRST.sandbox`, so they use no model
+  call and keep the same act cap and no-same-place rule.
+
+## 4. Checks and shots
+
+- New checks 253-257: (253) plot and walked route exist, walk joins the main
+  walk, ends at the plot, is walkable, offered once and not twice running;
+  (254) digging adds a real hole to `state.sandbox` and `state.world.sandbox`
+  with day/time, refused away from the sandbox, five offers with distinct top
+  lines and no model words, drawing cuts real holes and mounds; (255) JSON
+  reload keeps holes, mounds, bucket/barrow positions and days, and the page
+  feeds the state to the yard; (256) smoothing clears only his holes and
+  mounds, keeps bucket/barrow/statue/yard, records the day, and refuses flat
+  sand; (257) bucket and wheelbarrow move for real, each move is recorded with
+  its day and from/to, the mound moves with the barrow, and the loop rules
+  include all five acts.
+- Total **257/257**; `npx tsc --noEmit` exit 0; `npm run build` exit 0.
+- Shots at 390 x 844: `docs/shots/sandbox-plot-390.png` (whole plot with
+  bucket and wheelbarrow), `docs/shots/sandbox-hole-pile-390.png` (hole dug
+  with the mound beside it), `docs/shots/sandbox-smoothed-390.png` (smoothed
+  flat with the moved bucket and loaded wheelbarrow). Shots used local browser
+  route fixtures built from the live state; no fixture was written to state or
+  live.
+- Unverified: physical Android touch, and the first live sandbox acts after
+  deploy (the live state had no `sandbox` record at read back; the page draws
+  the default clean plot until the worker writes one).
+
 # What he asks for: real asks, open and answered, 2026-12-16 (piece 27)
 
 Backup branch `backup/pre-requests-2026-12-16` at `fa4fea8e` (live `main`

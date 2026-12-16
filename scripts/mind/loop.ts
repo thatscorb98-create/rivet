@@ -226,6 +226,12 @@ const PLAIN_MOVES = new Set<ActionName>([
   ...LANDMARK_JOB_NAMES,
   // the yard tidy acts: real work worded by the yard itself, no model call
   ...TIDY_JOBS.map((j) => j.name),
+  // real sandbox work: every act is worded by the yard itself, so no model call
+  'bucket',
+  'digsand',
+  'pilesand',
+  'pushbarrow',
+  'smoothsand',
 ] as ActionName[])
 
 /**
@@ -1044,6 +1050,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       parkboard: ['readnotice', 'postnotice', 'sortnotice'],
       jetty: ['bailjetty', 'coilrope', 'mendplank'],
       firepit: ['gatherkindling', 'sweepash', 'layfire'],
+      sandbox: ['digsand', 'pilesand', 'bucket', 'pushbarrow', 'smoothsand'],
     }
     const firstHere = WORK_FIRST[String(state.place ?? '')] ?? []
     const firstRank = (o: Offer): number => {

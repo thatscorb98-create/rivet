@@ -3,6 +3,51 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-16 (house-sized sandbox, piece 28)
+
+Backup branch `backup/pre-sandbox-2026-12-16` at `4abbb57a` (live `main`
+before this piece). Landed through the crit patch runner; see `docs/PROGRESS.md`
+and the final report for the landed commit and live rebuild.
+
+- New `shared/sandbox.ts`: `SANDBOX` plot/box constants, `BUCKET_SPOTS`,
+  `BARROW_SPOTS`, `DIG_SPOTS`, `PILE_SPOTS`, `BUCKET_HOME`, `BARROW_HOME`,
+  `onSand`, `defaultSandbox`, `sandboxOf`, `sandboxCopy`, `sandboxLine`,
+  `sandboxSignature`, `runSandboxAct`. Five no-param acts: `bucket` (fill/carry
+  then tip, moving on the edge and making/deepening a hole or growing a mound),
+  `digsand` (real hole), `pilesand` (real mound), `pushbarrow` (moves barrow and
+  newest mound to a plot spot, loads it), `smoothsand` (clears only holes and
+  mounds, keeps tools/statue/yard). Every hole, mound, bucket and barrow has
+  `day`, `date`, `at`; every act logs `act`, `day`, `at`, `from`/`to` and ids.
+  `state.sandbox` is mirrored to `state.world.sandbox` by `syncWorld`.
+- `shared/layout.ts`, `shared/yard.ts`, `shared/zoo.ts`: sandbox plot bounds,
+  new `sandbox` walk from the main walk to the plot edge, wheelbarrow home on
+  the sandbox plot, bucket as a real yard thing, sandbox stand point at
+  `(13.55, 9.55)`, statue on the plot at `SANDBOX.statue`.
+- `scripts/mind/manifest.ts`, `act.ts`, `rhythm.ts`, `day.ts`, `kinds.ts`,
+  `feelings.ts`, `loop.ts`: five sandbox jobs with their own labels/lines and
+  `needsParam: false`; `smoothsand` refused when flat; act handler only at the
+  sandbox; acts counted as making/real work and added to `PLAIN_MOVES` and
+  `WORK_FIRST.sandbox`; same act cap and no-same-place rule; no extra model
+  call. `scripts/signals.ts` live card includes `sandbox`; `src/mind-view.ts`
+  pulses on `sandboxSignature`.
+- `src/sandbox.ts`, `src/yard.ts`, `src/enclosure.ts`: real plot ground, timber
+  edge with path gap, planked wooden box with posts/caps/seams, sand surface as
+  `ShapeGeometry` with real cut holes, hole walls/bottom/rim, dome mounds, sand
+  grains, bucket on the edge with load; wheelbarrow moved to the plot with
+  wheel, hub, handles, legs, rails and load; `yard.setSandbox` moves bucket and
+  barrow from state. What he made, top line format, chat, camera, his mind
+  topics and what he asks for tab were not changed.
+- `scripts/test-q.ts` checks 253-257: plot/walk route; digging adds real hole;
+  reload keeps holes/mounds/barrow; smoothing clears only his holes/mounds;
+  bucket and barrow move and moves are recorded. Total **257/257**; `npx tsc
+  --noEmit` 0; `npm run build` 0.
+- Shots at 390 x 844: `docs/shots/sandbox-plot-390.png`,
+  `sandbox-hole-pile-390.png`, `sandbox-smoothed-390.png` (local route fixtures
+  from live state; no fixture written to state or live).
+- Unverified: physical Android touch, and the first live sandbox acts after
+  deploy (live state had no `sandbox` record at read back; the page draws the
+  default clean plot until the worker writes one).
+
 ## 2026-12-16 (what he asks for, piece 27)
 
 Backup branch `backup/pre-requests-2026-12-16` at `fa4fea8e` (live `main`

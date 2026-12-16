@@ -12,6 +12,7 @@ import { BUILT_AT, makeBuild } from './built'
 import { onLive } from './mind-view'
 import { sayThought as sayTop } from './thought-strip'
 import { askRows, hasOpenAsk, type HisAsk } from '../shared/asks'
+import type { SandboxWork } from '../shared/sandbox'
 import type { YardChange } from '../shared/changes'
 import { stripLineOf, topLineOf } from '../shared/words'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
@@ -84,6 +85,8 @@ type Live = CreatureState & {
   yard?: { changes?: YardChange[] }
   /** every real ask he put to Corbin, open and answered, in his own words */
   hisAsks?: HisAsk[]
+  /** his sandbox work: holes, mounds, bucket and wheelbarrow */
+  sandbox?: SandboxWork
   /** his inner life, mirrored from his soul: real words only */
   insights?: Insight[]
   dreams?: Dream[]
@@ -986,6 +989,8 @@ export async function startEnclosure(): Promise<void> {
     yard.setChanges(next.yard?.changes ?? [])
     // the real yard clutter and swept path, drawn from the stored tidy record
     yard.setTidy(next.world?.tidy ?? null)
+    // the sandbox work: holes, mounds, bucket and wheelbarrow, from his own file
+    yard.setSandbox(next.sandbox ?? next.world?.sandbox ?? null)
     yard.setPicture(newest(next, 'painting'))
     yard.setThought(newest(next, 'thought'))
     // his newest note shows on the paper in the journaling place

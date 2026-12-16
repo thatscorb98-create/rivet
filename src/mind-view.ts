@@ -1,6 +1,7 @@
 import type { CreatureState } from '../shared/types'
 import { readLiveCard } from './signals'
 import { parseYard } from '../shared/changes'
+import { sandboxSignature } from '../shared/sandbox'
 
 /**
  * The worker line, and the one place his file is read.
@@ -71,6 +72,8 @@ const pulse = (s: Live): string =>
     ((s as unknown as { hisAsks?: { id?: string; answer?: string; answeredAt?: string }[] }).hisAsks ?? [])
       .map((a) => `${a.id}:${a.answer ?? ''}:${a.answeredAt ?? ''}`)
       .join(','),
+    // a hole, a mound, the bucket or the wheelbarrow moving is a new thing to draw
+    sandboxSignature(s.sandbox ?? s.world?.sandbox),
   ].join('|')
 
 let lastPulse = ''

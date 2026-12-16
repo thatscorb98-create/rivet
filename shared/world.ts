@@ -3,6 +3,7 @@ import { buildOf, builtOf, potLine, POT_GROWTH_PER_HOUR, POT_THIRST_HOURS, POT_W
 import { statueOf, statueParts, statueWords, STATUE_STAGES } from './statue'
 import type { LandmarkState } from './landmarks'
 import { initialTidy, type TidyRecord } from './tidy'
+import { sandboxCopy, sandboxOf, type SandboxWork } from './sandbox'
 import { SPOTS } from './zoo'
 import { THINGS } from './yard'
 
@@ -120,6 +121,8 @@ export type WorldRecord = {
   landmarks?: LandmarkState
   /** the real clutter in the yard and the tidy job that clears it */
   tidy?: TidyRecord
+  /** the sandbox work, mirrored from state.sandbox with holes, mounds and tools */
+  sandbox?: SandboxWork
   /** the real place list, written from SPOTS so chat and tests read it from state */
   places?: { key: string; label: string }[]
   /** the real object names, written from THINGS so chat never invents one */
@@ -364,6 +367,7 @@ export function syncWorld(state: CreatureState, now: Date, last = ''): WorldReco
     lines: (old as unknown as WorldRecord | undefined)?.lines ?? 0,
     landmarks: (old as unknown as WorldRecord | undefined)?.landmarks ?? {},
     tidy: (old as unknown as WorldRecord | undefined)?.tidy ?? initialTidy(),
+    sandbox: sandboxCopy(sandboxOf(state)),
     places: SPOTS.map((s) => ({ key: s.key, label: s.label })),
     objects: THINGS.map((t) => t.name),
   }

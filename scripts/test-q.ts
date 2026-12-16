@@ -75,6 +75,17 @@ import { MAKES_THINGS, REAL_WORK, blockIsFull, longestRun, narrowedToWork, still
 import { BED_THIRST_HOURS, GARDEN_STAGE_HOURS, GARDEN_TEND_BOOST, bedRipe, bedStageKey, bedStageOf, bedsOf, dryBedHours, syncWorld } from '../shared/world'
 import { localChosen } from './mind/loop'
 import { beginStatue, statueOf, STATUE_STAGES } from '../shared/statue'
+import {
+  BARROW_HOME,
+  BARROW_SPOTS,
+  BUCKET_SPOTS,
+  SANDBOX,
+  defaultSandbox,
+  onSand,
+  sandboxLine,
+  sandboxOf,
+} from '../shared/sandbox'
+import { topLineOf } from '../shared/words'
 import { finishRun } from './deadline'
 import { spawnSync } from 'node:child_process'
 import { likeWeight, nextSmallGoal } from './mind/likes'
@@ -3565,5 +3576,198 @@ check(252, 'an ask answered in chat is fixed from state once, and Show more adds
     return 'opening the ask tab does not reset to the newest three'
   if (!js.includes("sendSignal(state && hasOpenAsk(state) ? 'answer' : 'ask'"))
     return 'Corbin cannot answer an open ask in the chat'
+  return null
+})
+
+check(253, 'the sandbox has its own plot and a walked route from the main walk', () => {
+  const g = plotOf('sandbox')
+  if (!g) return 'the sandbox has no plot'
+  if (Math.abs(g.bounds.x0 - SANDBOX.plot.x0) > 0.01 || Math.abs(g.bounds.x1 - SANDBOX.plot.x1) > 0.01 || Math.abs(g.bounds.z0 - SANDBOX.plot.z0) > 0.01 || Math.abs(g.bounds.z1 - SANDBOX.plot.z1) > 0.01)
+    return 'the sandbox plot bounds do not match the sandbox plot'
+  if (SANDBOX.cx - SANDBOX.outerW / 2 < g.bounds.x0 + 0.2 || SANDBOX.cx + SANDBOX.outerW / 2 > g.bounds.x1 - 0.2 || SANDBOX.cz - SANDBOX.outerD / 2 < g.bounds.z0 + 0.2 || SANDBOX.cz + SANDBOX.outerD / 2 > g.bounds.z1 - 0.2)
+    return 'the sandbox box does not stand inside its own plot with a margin'
+  const walk = WALKS.find((w) => w.key === 'sandbox')
+  if (!walk) return 'there is no walk to the sandbox'
+  const main = WALKS.find((w) => w.key === 'main')
+  if (!main) return 'the main walk is missing'
+  const nearMain = (p: { x: number; z: number }) => main.points.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < 0.85)
+  if (!nearMain(walk.points[0])) return 'the sandbox walk does not join the main walk'
+  const end = walk.points[walk.points.length - 1]
+  if (end.z < g.bounds.z0 - 0.5 || end.z > g.bounds.z0 + 0.6) return 'the sandbox walk does not end at the plot edge'
+  for (const p of walk.points) if (!walkableAt(p.x, p.z)) return `the sandbox walk has a blocked flag at ${p.x},${p.z}`
+  const stand = standAt(spotOf('sandbox'))
+  if (!walkableAt(stand.x, stand.z)) return 'the sandbox stand point is not walkable'
+  const path = route(standAt(spotOf('middle')), stand)
+  const last = path[path.length - 1]
+  if (!last || Math.hypot(last.x - stand.x, last.z - stand.z) > 0.9) return 'there is no walked route from the main walk to the sandbox'
+  const s = blank()
+  s.place = 'middle'
+  if (!walkOffers(s).some((w) => w.param === 'sandbox')) return 'the sandbox is not offered as a walk'
+  s.place = 'house'
+  s.decisions = [
+    { at: at.toISOString(), action: 'walk', params: { to: 'sandbox' }, ok: true, result: '', changes: { place: 'sandbox' } } as unknown as NonNullable<
+      CreatureState['decisions']
+    >[number],
+  ]
+  if (walkOffers(s).some((w) => w.param === 'sandbox')) return 'the sandbox came up again straight after a walk there'
+  const base = defaultSandbox()
+  if (base.holes.length || base.piles.length) return 'the default sandbox starts with holes or mounds'
+  if (Math.hypot(base.bucket.x - BUCKET_SPOTS[0].x, base.bucket.z - BUCKET_SPOTS[0].z) > 0.05) return 'the default bucket is not on the sandbox edge'
+  if (!isWorkPlace('sandbox')) return 'the sandbox is not a work place'
+  for (const name of ['bucket', 'digsand', 'pilesand', 'pushbarrow', 'smoothsand'])
+    if (!workAt('sandbox').includes(name)) return `${name} is not in workAt(sandbox)`
+  const yardSrc = readFileSync('src/yard.ts', 'utf8')
+  if (!yardSrc.includes("w.key === 'sandbox'")) return 'the sandbox path is not drawn as a flag walk'
+  if (!yardSrc.includes('makeSandbox()')) return 'the yard does not draw the sandbox plot'
+  return null
+})
+
+check(254, 'digging the sand adds a real hole to state and the world record', () => {
+  const s = blank()
+  s.place = 'sandbox'
+  const now = new Date('2026-12-16T12:00:00.000Z')
+  const r = perform({ state: s, soul, action: 'digsand', params: {}, now, madeDir: made, secs: 45 })
+  if (!r.success) return `digging the sand failed: ${r.message}`
+  const sb = sandboxOf(s)
+  if (sb.holes.length !== 1) return `digging left ${sb.holes.length} holes in state.sandbox`
+  const h = sb.holes[0]
+  if (!onSand(h.x, h.z)) return 'the hole is not in the sand'
+  if (!(h.radius > 0.1) || !(h.depth > 0.05)) return 'the hole has no real size'
+  if (h.day !== s.day || !h.at || !h.date) return 'the hole has no day or time'
+  if (!s.world?.sandbox || s.world.sandbox.holes.length !== 1) return 'the hole is not mirrored into state.world.sandbox'
+  if (!/hole/i.test(r.message)) return `the result does not say a hole was dug: ${r.message}`
+  if (!sandboxLine(sb).includes('1 hole')) return `the sandbox line does not read the hole: ${sandboxLine(sb)}`
+  if (!/digging a hole/i.test(s.activity ?? '')) return `the top line does not name the digging: ${s.activity}`
+  const away = blank()
+  away.place = 'middle'
+  const no = perform({ state: away, soul, action: 'digsand', params: {}, now, madeDir: made, secs: 45 })
+  if (no.success) return 'digging the sand worked away from the sandbox'
+  const can = offers(s).can
+  for (const name of ['bucket', 'digsand', 'pilesand', 'pushbarrow', 'smoothsand']) {
+    const o = can.find((c) => c.name === name)
+    if (!o) return `${name} is not offered at the sandbox`
+    if (o.needsParam) return `${name} asks for a model word`
+    if (!o.label || topLineOf('the sandbox', o.label) !== o.label) return `${name} does not have its own top line`
+  }
+  const labels = new Set(can.filter((c) => ['bucket', 'digsand', 'pilesand', 'pushbarrow', 'smoothsand'].includes(c.name)).map((c) => c.label))
+  if (labels.size !== 5) return 'the five sandbox acts do not have five different top lines'
+  const src = readFileSync('src/sandbox.ts', 'utf8')
+  if (!src.includes('shape.holes.push') || !src.includes('CylinderGeometry') || !src.includes('SphereGeometry'))
+    return 'the sandbox drawing does not cut real holes and draw mounds'
+  return null
+})
+
+check(255, 'a reload keeps the holes, the mounds and the wheelbarrow position', () => {
+  const s = blank()
+  s.place = 'sandbox'
+  const t0 = new Date('2026-12-16T12:00:00.000Z')
+  for (const [i, action] of (['digsand', 'pilesand', 'pushbarrow'] as const).entries()) {
+    const r = perform({ state: s, soul, action, params: {}, now: new Date(t0.getTime() + i * 60_000), madeDir: made, secs: 45 })
+    if (!r.success) return `${action} failed before reload: ${r.message}`
+  }
+  const before = sandboxOf(s)
+  if (!before.holes.length || !before.piles.length) return 'no holes or mounds were made before reload'
+  const reloaded = JSON.parse(JSON.stringify(s)) as CreatureState
+  const after = sandboxOf(reloaded)
+  if (JSON.stringify(after.holes) !== JSON.stringify(before.holes)) return 'the holes changed across reload'
+  if (JSON.stringify(after.piles) !== JSON.stringify(before.piles)) return 'the mounds changed across reload'
+  if (after.barrow.x !== before.barrow.x || after.barrow.z !== before.barrow.z) return 'the wheelbarrow position changed across reload'
+  if (after.bucket.x !== before.bucket.x || after.bucket.z !== before.bucket.z) return 'the bucket position changed across reload'
+  if (after.barrow.day !== before.barrow.day || after.bucket.day !== before.bucket.day) return 'the tool day was lost across reload'
+  syncWorld(reloaded, new Date(t0.getTime() + 5 * 60_000))
+  if (!reloaded.world?.sandbox || reloaded.world.sandbox.barrow.x !== before.barrow.x || reloaded.world.sandbox.holes.length !== before.holes.length)
+    return 'the world record lost the sandbox work after reload'
+  const enc = readFileSync('src/enclosure.ts', 'utf8')
+  if (!enc.includes('yard.setSandbox(next.sandbox ?? next.world?.sandbox ?? null)')) return 'the page does not feed the sandbox state to the yard'
+  const yard = readFileSync('src/yard.ts', 'utf8')
+  if (!yard.includes('barrow.position.x = shown.barrow.x') || !yard.includes('barrow.position.z = shown.barrow.z'))
+    return 'the wheelbarrow is not moved from the stored sandbox state'
+  return null
+})
+
+check(256, 'smoothing clears only his own holes and mounds, keeping the tools, statue and yard', () => {
+  const s = blank()
+  s.place = 'sandbox'
+  const t0 = new Date('2026-12-16T12:00:00.000Z')
+  for (const [i, action] of (['bucket', 'bucket', 'pushbarrow'] as const).entries()) {
+    const r = perform({ state: s, soul, action, params: {}, now: new Date(t0.getTime() + i * 60_000), madeDir: made, secs: 45 })
+    if (!r.success) return `${action} failed before smoothing: ${r.message}`
+  }
+  beginStatue(s, 'the pond', 'it holds the light', new Date(t0.getTime() + 4 * 60_000))
+  syncWorld(s, new Date(t0.getTime() + 4 * 60_000))
+  const yard = {
+    changes: [
+      { id: 'c-keep', kind: 'build', what: 'wall', name: 'a wall', why: 'to keep the wind off', x: 1, z: 1, place: 'middle', at: t0.toISOString(), day: s.day },
+    ],
+  }
+  const before = sandboxOf(s)
+  if (!before.holes.length || !before.piles.length) return 'the setup made no holes or mounds to smooth'
+  const bucketBefore = { x: before.bucket.x, z: before.bucket.z, full: before.bucket.full }
+  const barrowBefore = { x: before.barrow.x, z: before.barrow.z, loaded: before.barrow.loaded }
+  const statueBefore = JSON.stringify(statueOf(s))
+  const r = perform({ state: s, soul, action: 'smoothsand', params: {}, now: new Date(t0.getTime() + 5 * 60_000), madeDir: made, secs: 50, yard: yard as never })
+  if (!r.success) return `smoothing failed: ${r.message}`
+  const after = sandboxOf(s)
+  if (after.holes.length !== 0) return `smoothing left ${after.holes.length} holes`
+  if (after.piles.length !== 0) return `smoothing left ${after.piles.length} mounds`
+  if (after.bucket.x !== bucketBefore.x || after.bucket.z !== bucketBefore.z || after.bucket.full !== bucketBefore.full)
+    return 'smoothing moved or emptied the bucket'
+  if (after.barrow.x !== barrowBefore.x || after.barrow.z !== barrowBefore.z || after.barrow.loaded !== barrowBefore.loaded)
+    return 'smoothing moved or unloaded the wheelbarrow'
+  if (JSON.stringify(statueOf(s)) !== statueBefore) return 'smoothing touched the statue'
+  if (yard.changes.length !== 1 || yard.changes[0].id !== 'c-keep') return 'smoothing touched the yard changes'
+  if (s.world?.sandbox?.holes.length !== 0 || s.world?.sandbox?.piles.length !== 0) return 'the world record still has holes or mounds after smoothing'
+  if (after.smoothedDay !== s.day || !after.smoothedAt) return 'the smoothing has no day or time'
+  if (after.work[after.work.length - 1]?.act !== 'smoothsand') return 'the smoothing is not recorded in the sandbox work log'
+  const again = perform({ state: s, soul, action: 'smoothsand', params: {}, now: new Date(t0.getTime() + 6 * 60_000), madeDir: made, secs: 50 })
+  if (again.success) return 'smoothing worked on already flat sand'
+  if (!offers(s).cannot.some((c) => c.name === 'smoothsand')) return 'flat sand does not refuse smoothing'
+  return null
+})
+
+check(257, 'the bucket and wheelbarrow move for real, and each move is recorded with its day', () => {
+  const s = blank()
+  s.place = 'sandbox'
+  const t0 = new Date('2026-12-16T12:00:00.000Z')
+  const start = sandboxOf(s)
+  const bucket0 = { x: start.bucket.x, z: start.bucket.z }
+  const barrow0 = { x: start.barrow.x, z: start.barrow.z }
+  if (Math.hypot(bucket0.x - BUCKET_SPOTS[0].x, bucket0.z - BUCKET_SPOTS[0].z) > 0.05) return 'the bucket does not start on the sandbox edge'
+  if (Math.hypot(barrow0.x - BARROW_HOME.x, barrow0.z - BARROW_HOME.z) > 0.05) return 'the wheelbarrow does not start on the sandbox plot'
+  const fill = perform({ state: s, soul, action: 'bucket', params: {}, now: new Date(t0.getTime()), madeDir: made, secs: 45 })
+  if (!fill.success) return `filling the bucket failed: ${fill.message}`
+  const one = sandboxOf(s)
+  if (Math.hypot(one.bucket.x - bucket0.x, one.bucket.z - bucket0.z) < 0.05) return 'the bucket did not move when filled and carried'
+  if (!one.bucket.full || one.bucket.carries !== 1) return 'the bucket is not recorded full after carrying sand'
+  if (one.holes.length !== 1) return 'filling the bucket did not make a real hole'
+  const fillLog = one.work[one.work.length - 1]
+  if (!fillLog || fillLog.act !== 'bucket' || fillLog.day !== s.day || !fillLog.at) return 'the bucket move is not recorded with its day'
+  if (!fillLog.from || !fillLog.to) return 'the bucket move does not record where it went from and to'
+  const bucket1 = { x: one.bucket.x, z: one.bucket.z }
+  const dump = perform({ state: s, soul, action: 'bucket', params: {}, now: new Date(t0.getTime() + 60_000), madeDir: made, secs: 45 })
+  if (!dump.success) return `dumping the bucket failed: ${dump.message}`
+  const two = sandboxOf(s)
+  if (Math.hypot(two.bucket.x - bucket1.x, two.bucket.z - bucket1.z) < 0.05) return 'the bucket did not move on the second carry'
+  if (two.bucket.full || two.bucket.carries !== 2) return 'the bucket is not recorded empty after dumping'
+  if (two.piles.length !== 1) return 'dumping the bucket did not make a real mound'
+  const pileBefore = { x: two.piles[0].x, z: two.piles[0].z }
+  const push = perform({ state: s, soul, action: 'pushbarrow', params: {}, now: new Date(t0.getTime() + 120_000), madeDir: made, secs: 50 })
+  if (!push.success) return `pushing the wheelbarrow failed: ${push.message}`
+  const three = sandboxOf(s)
+  if (Math.hypot(three.barrow.x - barrow0.x, three.barrow.z - barrow0.z) < 0.05) return 'the wheelbarrow did not move from its home'
+  if (!three.barrow.loaded || three.barrow.pushes !== 1 || three.barrow.loads !== 1) return 'the wheelbarrow push is not recorded loaded'
+  if (!BARROW_SPOTS.some((p) => Math.hypot(p.x - three.barrow.x, p.z - three.barrow.z) < 0.05)) return 'the wheelbarrow did not stop on a real plot spot'
+  if (three.barrow.day !== s.day) return 'the wheelbarrow move has no day'
+  if (three.piles.length !== 1) return 'pushing the wheelbarrow changed the number of mounds'
+  if (Math.hypot(three.piles[0].x - pileBefore.x, three.piles[0].z - pileBefore.z) < 0.05) return 'the mound did not move with the wheelbarrow'
+  const pushLog = three.work[three.work.length - 1]
+  if (!pushLog || pushLog.act !== 'pushbarrow' || pushLog.day !== s.day || !pushLog.at) return 'the wheelbarrow move is not recorded with its day'
+  if (!pushLog.from || !pushLog.to || !pushLog.pileId) return 'the wheelbarrow move does not record its route and mound'
+  if (!onSand(three.piles[0].x, three.piles[0].z)) return 'the moved mound is not on the sand'
+  if (!s.world?.sandbox || s.world.sandbox.barrow.x !== three.barrow.x || s.world.sandbox.bucket.x !== three.bucket.x)
+    return 'the world record does not show the moved tools'
+  const loopSrc = readFileSync('scripts/mind/loop.ts', 'utf8')
+  for (const name of ['bucket', 'digsand', 'pilesand', 'pushbarrow', 'smoothsand'])
+    if (!loopSrc.includes(`'${name}'`)) return `${name} is not in the loop rules`
   return null
 })

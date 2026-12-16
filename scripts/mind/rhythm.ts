@@ -50,6 +50,11 @@ export const MAKING = new Set([
   'sow',
   'mend',
   'dig',
+  'bucket',
+  'digsand',
+  'pilesand',
+  'pushbarrow',
+  'smoothsand',
   ...LANDMARK_JOB_NAMES,
   ...TIDY_JOBS.map((j) => j.name),
 ])
@@ -87,7 +92,7 @@ const WORK_AT: Record<string, string[]> = {
   // the garden bed and the sand are real work too: a row takes a seed, a can or a
   // pick, and the stone in the sand takes one cut at a time
   garden: ['plant', 'water', 'pick', 'weed', 'rake', 'stack', 'examine'],
-  sandbox: ['sculpt', 'scrape', 'examine'],
+  sandbox: ['bucket', 'digsand', 'pilesand', 'pushbarrow', 'smoothsand', 'sculpt', 'scrape', 'examine'],
   streetbench: ['stack', 'sit', 'examine'],
   seat: ['sit', 'lakeside'],
   pond: ['lakeside'],

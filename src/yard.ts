@@ -23,6 +23,8 @@ import { makeLandmarks } from './landmarks'
 import { makeDetails } from './details'
 import { makeBench, makeJournal, makePlot, makeStreet, makeStudio } from './street'
 import { STATUE_STAGES, statueParts } from '../shared/statue'
+import { SANDBOX, type SandboxWork } from '../shared/sandbox'
+import { makeSandbox } from './sandbox'
 import type { YardChange } from '../shared/changes'
 import { initialTidy, type TidyItem, type TidyRecord } from '../shared/tidy'
 import { PROP_HOMES, WALKS } from '../shared/layout'
@@ -60,6 +62,8 @@ export type Yard = {
   setChanges: (list: YardChange[]) => void
   /** the real clutter and swept path, from state.world.tidy */
   setTidy: (tidy?: TidyRecord | null) => void
+  /** the sandbox work: holes, mounds, bucket and wheelbarrow, from state.sandbox */
+  setSandbox: (work?: SandboxWork | null) => void
   /** open the house shell when he is inside it, so he is seen in his room */
   setInside: (place: string | null) => void
   animate: (t: number, dt: number) => void
@@ -164,7 +168,7 @@ export function buildYard(): Yard {
   const pathFlags: THREE.Mesh[] = []
   // one organised walk: the main flagstone row from the street across to the
   // greenhouse, the branch to the greenhouse door and the branch to the pond
-  const flagWalks = WALKS.filter((w) => w.key === 'main' || w.key === 'greenhouse' || w.key === 'pond')
+  const flagWalks = WALKS.filter((w) => w.key === 'main' || w.key === 'greenhouse' || w.key === 'pond' || w.key === 'sandbox')
   let flagN = 0
   for (const walk of flagWalks) {
     for (const p of walk.points) {
@@ -427,20 +431,46 @@ export function buildYard(): Yard {
   const tub = box(1.1, 0.34, 0.66, METAL())
   tub.position.y = 0.5
   barrow.add(shadowy(tub))
-  const wheel = cyl(0.22, 0.22, 0.09, std(0x3f4340, 0.8, 0.3), 12)
+  const wheel = cyl(0.28, 0.28, 0.12, std(0x3f4340, 0.8, 0.3), 12)
   wheel.rotation.x = Math.PI / 2
-  wheel.position.set(0.34, 0.2, 0)
+  wheel.position.set(0.64, 0.28, 0)
   barrow.add(shadowy(wheel))
+  const hub = cyl(0.08, 0.08, 0.16, std(0x8a8f88, 0.6, 0.4), 8)
+  hub.rotation.x = Math.PI / 2
+  hub.position.set(0.64, 0.28, 0)
+  barrow.add(shadowy(hub))
   for (const s of [-1, 1]) {
-    const handle = cyl(0.03, 0.03, 0.8, WOOD2(), 6)
+    const handle = cyl(0.035, 0.035, 0.86, WOOD2(), 6)
     handle.rotation.z = 1.25
-    handle.position.set(-0.72, 0.42, s * 0.2)
+    handle.position.set(-0.74, 0.62, s * 0.22)
     barrow.add(shadowy(handle))
+    // the two back legs that hold the tray level when it is parked
+    const leg = cyl(0.04, 0.04, 0.36, WOOD2(), 6)
+    leg.position.set(-0.32, 0.18, s * 0.24)
+    barrow.add(shadowy(leg))
+    // the frame rails run from the handles out to the wheel axle
+    const rail = cyl(0.03, 0.03, 1.35, WOOD2(), 6)
+    rail.rotation.z = Math.PI / 2
+    rail.position.set(-0.05, 0.34, s * 0.22)
+    barrow.add(shadowy(rail))
   }
-  // the wheelbarrow stands level in the garden plot, squared up beside the bed
+  // the load of sand in the tray: shown only while state.sandbox.barrow.loaded
+  const barrowLoad = new THREE.Group()
+  const loadMain = ball(0.34, std(0xcda86c, 1), 10)
+  loadMain.scale.set(1.25, 0.42, 0.78)
+  loadMain.position.set(0, 0.68, 0)
+  barrowLoad.add(shadowy(loadMain))
+  const loadTop = ball(0.2, std(0xd8b377, 1), 8)
+  loadTop.scale.set(1.2, 0.45, 0.8)
+  loadTop.position.set(0.1, 0.74, 0)
+  barrowLoad.add(shadowy(loadTop))
+  barrowLoad.visible = false
+  barrow.add(barrowLoad)
+  // the wheelbarrow stands on the sandbox plot beside the box, long side along z,
+  // with its wheel toward the open plot and its handles back toward the walk
   const barrowHome = PROP_HOMES.find((p) => p.name === 'the wheelbarrow')!
   barrow.position.set(barrowHome.x, 0, barrowHome.z)
-  barrow.rotation.set(0, 0.12, 0)
+  barrow.rotation.set(0, Math.PI / 2, 0)
   group.add(barrow)
 
   const can = new THREE.Group()
@@ -571,23 +601,10 @@ export function buildYard(): Yard {
   lantern.position.set(0.9, 0, 3.1)
   group.add(lantern)
 
-  const sandbox = new THREE.Group()
-  const sandMat = std(0xc4a46a, 1)
-  const sand = box(1.5, 0.14, 1.15, sandMat)
-  sand.position.y = 0.16
-  sandbox.add(shadowy(sand))
-  for (const [x, z, w, d] of [
-    [0, -0.66, 1.7, 0.08],
-    [0, 0.66, 1.7, 0.08],
-    [-0.81, 0, 0.08, 1.24],
-    [0.81, 0, 0.08, 1.24],
-  ] as [number, number, number, number][]) {
-    const plank = box(w, 0.28, d, WOOD())
-    plank.position.set(x, 0.2, z)
-    sandbox.add(shadowy(plank))
-  }
-  sandbox.position.set(13.6, 0, 9.4)
-  group.add(sandbox)
+  // the sandbox on its own plot: ground, edge, house-sized wooden box, sand,
+  // bucket and the real holes and mounds he makes
+  const sandboxBox = makeSandbox()
+  group.add(sandboxBox.group)
 
   // ---- the statue in the sand --------------------------------------------
   //
@@ -596,7 +613,7 @@ export function buildYard(): Yard {
   // different from each other. The numbers of every piece come from
   // `statueParts`, so the page and the check read the same steps.
   const statue = new THREE.Group()
-  statue.position.set(13.6, 0, 10.75)
+  statue.position.set(SANDBOX.statue.x, 0, SANDBOX.statue.z)
   const stoneMat = () => std(0xb9b3a6, 1)
   const plinth = box(1.05, 0.2, 1.05, stoneMat())
   plinth.position.y = 0.1
@@ -970,6 +987,14 @@ export function buildYard(): Yard {
     }
   }
 
+  // the sandbox record moves the bucket and the wheelbarrow for real
+  const setSandbox = (work?: SandboxWork | null) => {
+    const shown = sandboxBox.setWork(work)
+    barrow.position.x = shown.barrow.x
+    barrow.position.z = shown.barrow.z
+    barrowLoad.visible = Boolean(shown.barrow.loaded)
+  }
+
   const animate = (t: number, _dt: number) => {
     for (let i = 0; i < clouds.length; i++) {
       clouds[i].position.x += 0.06 * (i % 2 ? 1 : 0.7)
@@ -987,10 +1012,12 @@ export function buildYard(): Yard {
   }
 
   setTidy(undefined)
+  setSandbox(undefined)
   return {
     group,
     props,
     setTidy,
+    setSandbox,
     setInside: (place: string | null) => house.fadeWalls(place === 'house' ? 0.14 : 1),
     setPicture: (m?: Made) => {
       props.easel.setPicture?.(m)

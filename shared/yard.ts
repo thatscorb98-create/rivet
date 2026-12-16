@@ -1,3 +1,5 @@
+import { BARROW_HOME, BUCKET_HOME, SANDBOX } from './sandbox'
+
 /**
  * The yard, in the words the page and the mind both use.
  *
@@ -59,7 +61,7 @@ export const THINGS: YardThing[] = [
   { name: 'the tree by the pond', kind: 'plant', x: 8.2, z: 4.2, note: 'leaves that move above the water' },
   { name: 'the grass tufts', kind: 'plant', x: -4, z: 0, note: 'coarse clumps, green gone pale at the tips' },
 
-  { name: 'the wheelbarrow', kind: 'tool', x: -4.2, z: -2.7, note: 'level on the garden plot beside the bed, a little soil left in it' },
+  { name: 'the wheelbarrow', kind: 'tool', x: BARROW_HOME.x, z: BARROW_HOME.z, note: 'on the sandbox plot beside the sandbox, one wheel and a wide tray' },
   { name: 'the watering can', kind: 'tool', x: -4.25, z: -1.35, note: 'in a row by the garden bed, dented spout, still holds water' },
   { name: 'the stack of boards', kind: 'tool', x: 11.35, z: -2.5, note: 'four boards squared up along the workbench corner' },
   { name: 'the leaning ladder', kind: 'tool', x: 11.0, z: -3.65, note: 'two rails against the workbench corner, rungs mended once' },
@@ -75,7 +77,8 @@ export const THINGS: YardThing[] = [
   { name: 'the clouds', kind: 'sky', x: 0, z: -18, note: 'slow, high, white on blue' },
   { name: 'the sun', kind: 'sky', x: 12, z: -14, note: 'low, warm, throwing long shadows' },
   { name: 'the birds', kind: 'animal', x: -6.8, z: -7.0, note: 'two of them, on the grass and on the roof' },
-  { name: 'the sandbox', kind: 'thing', x: 13.6, z: 9.4, note: 'a wooden frame full of sand, past the old edge of the yard' },
+  { name: 'the sandbox', kind: 'thing', x: SANDBOX.cx, z: SANDBOX.cz, note: 'a house-sized wooden box full of sand on its own plot, with a path to it' },
+  { name: 'the bucket', kind: 'tool', x: BUCKET_HOME.x, z: BUCKET_HOME.z, note: 'a metal bucket sitting on the wooden edge of the sandbox' },
 
   // the six new landmarks, in the same words as their spots
   { name: 'the greenhouse', kind: 'build', x: -13.0, z: -5.2, note: 'a glass roof, seed trays and green shoots inside' },

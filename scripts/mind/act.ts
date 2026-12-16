@@ -20,6 +20,7 @@ import {
 import { chooseSubject, readPaintSource, sourceForSubject, type PaintSource, type SubjectChoice } from '../../shared/painting'
 import { measure, readingOf } from '../../shared/reads'
 import { beginStatue, statueOf, statueWords, STATUE_STAGES, workStatue } from '../../shared/statue'
+import { isSandAction, runSandboxAct, sandboxLine, sandboxOf } from '../../shared/sandbox'
 import {
   addChange,
   changeLine,
@@ -1186,8 +1187,14 @@ export function perform(args: ActArgs): ActionResult {
   }
   if (name === 'examine' && place === 'sandbox') {
     const st = statueOf(state)
-    state.activity = 'looking at the statue'
-    return ok(st ? `You looked at the statue of ${st.subject}. It is at step ${st.stage} of ${STATUE_STAGES}.` : 'You looked at the sandbox. The sand is smooth, and there is no stone in it yet.', { examined: 'the statue' })
+    const sand = sandboxLine(sandboxOf(state))
+    state.activity = st ? 'looking at the statue' : 'looking at the sandbox'
+    return ok(
+      st
+        ? `You looked at the statue of ${st.subject}. It is at step ${st.stage} of ${STATUE_STAGES}. ${sand}`
+        : `You looked at the sandbox. ${sand} There is no stone in it yet.`,
+      { examined: st ? 'the statue' : 'the sandbox' },
+    )
   }
   if (name === 'examine' && place === 'streetbench') {
     state.activity = 'looking at the street bench'
@@ -1409,6 +1416,17 @@ export function perform(args: ActArgs): ActionResult {
         : { done: name, place },
       [said[name].note],
     )
+  }
+
+  // ---- real work in the sandbox: holes, mounds, the bucket and the barrow --
+  if (isSandAction(name)) {
+    if (place !== 'sandbox') return no('The sandbox is on its own plot, and you are not standing there.')
+    const r = runSandboxAct(state, name, now)
+    if (!r.ok) return no(r.why)
+    state.activity = r.activity
+    drift(state, { quiet: -0.05, making: -0.02 }, 0.003)
+    state.mood = clamp01(state.mood + 0.01)
+    return ok(r.message, r.changes, r.observations)
   }
 
   if (name === 'sit') {

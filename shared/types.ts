@@ -2,6 +2,7 @@ import type { TidyRecord } from './tidy'
 import type { Interest } from './interests'
 import type { Aspiration, Dream, ExistAnswer, Insight } from './inner-life'
 import type { HisAsk } from './asks'
+import type { SandboxWork } from './sandbox'
 
 /**
  * The five feelings, in plain words, each with its own colour.
@@ -323,6 +324,8 @@ export type WorldPowers = {
   at?: string
   /** the real clutter in the yard: sticks, stones, weeds and the swept path */
   tidy?: TidyRecord
+  /** the sandbox work: holes, mounds, bucket and wheelbarrow, each with its day */
+  sandbox?: SandboxWork
 }
 
 /**
@@ -572,6 +575,8 @@ export type CreatureState = {
   ask?: AskLine | null
   /** every real ask he put to Corbin, in his own words, oldest first */
   hisAsks?: HisAsk[]
+  /** his sandbox work, kept in his own file: holes, mounds, bucket and wheelbarrow */
+  sandbox?: SandboxWork
   /**
    * The last line he said out loud, so the next one is never the same words.
    * It is his own sentence, kept exactly as it was written.

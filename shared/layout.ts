@@ -6,6 +6,8 @@
  * here; the old loose stones and floating fence posts are gone.
  */
 
+import { BARROW_HOME, SANDBOX } from './sandbox'
+
 export type PlotBox = { x0: number; x1: number; z0: number; z1: number }
 
 export type PropHome = {
@@ -95,6 +97,12 @@ export const WALKS: Walk[] = [
     width: 0.5,
     points: row(16.8, 7.8, 18.85, 7.8, 0.75),
   },
+  {
+    key: 'sandbox',
+    label: 'the sandbox walk',
+    width: 0.6,
+    points: row(15.0, 0.0, 15.0, 7.85, 0.74),
+  },
 ]
 
 /** The plot around each place: a building or feature with grass all round. */
@@ -157,7 +165,7 @@ export const PLOT_GROUPS: PlotGroup[] = [
     key: 'sandbox',
     label: 'the sandbox plot',
     with: 'sandbox',
-    bounds: { x0: 12.2, x1: 15.0, z0: 8.2, z1: 10.6 },
+    bounds: { ...SANDBOX.plot },
   },
 ]
 
@@ -173,8 +181,9 @@ export const PROP_HOMES: PropHome[] = [
   { name: 'the wood crates', group: 'workbench', x: 8.45, z: -2.6, rx: 0.4, rz: 0.65, r: 0.78 },
   { name: 'the stack of boards', group: 'workbench', x: 11.35, z: -2.5, rx: 0.5, rz: 1.3, r: 1.25 },
   { name: 'the leaning ladder', group: 'workbench', x: 11.0, z: -3.65, rx: 0.45, rz: 0.45, r: 0.45 },
-  // the garden: tools and pots kept in a row beside the bed
-  { name: 'the wheelbarrow', group: 'garden', x: -4.2, z: -2.7, rx: 0.62, rz: 0.62, r: 0.62 },
+  // the sandbox plot: the wheelbarrow sits beside the sandbox box
+  { name: 'the wheelbarrow', group: 'sandbox', x: BARROW_HOME.x, z: BARROW_HOME.z, rx: 0.35, rz: 0.78, r: 0.82 },
+  // the garden: the can and pots kept in a row beside the bed
   { name: 'the watering can', group: 'garden', x: -4.25, z: -1.35, rx: 0.32, rz: 0.32, r: 0.32 },
   { name: 'the garden pots', group: 'garden', x: -7.1, z: -4.25, rx: 1.05, rz: 0.35, r: 1.05 },
   // greenhouse: the seedlings and bench sit clear of the door walk

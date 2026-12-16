@@ -10,6 +10,7 @@ import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
 import { TIDY_ACTION_SET, TIDY_JOBS, tidyOfferFor } from '../../shared/tidy'
 import { lastRequestAt, waitingRequest } from '../../shared/requests'
 import { askRows } from '../../shared/asks'
+import { sandboxOf } from '../../shared/sandbox'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 import { isWorkPlace, loopReason, MAKING, needsMaking, placeHeavy, realActs, refuseReason } from './rhythm'
 import { REAL_WORK } from './day'
@@ -122,6 +123,12 @@ export type ActionName =
   | 'pots'
   /** work the statue in the sand, one step at a time */
   | 'sculpt'
+  /** real work in the sandbox: carry the bucket, dig, pile, push the barrow, smooth */
+  | 'bucket'
+  | 'digsand'
+  | 'pilesand'
+  | 'pushbarrow'
+  | 'smoothsand'
   /** change his own yard: build something there */
   | 'build'
   /** change his own yard: carry a thing to a new place */
@@ -387,6 +394,11 @@ export const PLACE_JOBS: Record<string, { name: ActionName; label: string; line:
     { name: 'examine', label: 'look at the garden bed', line: 'look at the garden bed and its rows, and see how each one stands', secs: 25 },
   ],
   sandbox: [
+    { name: 'bucket', label: 'filling the bucket and carrying it', line: 'fill the bucket with sand from the sandbox and carry it along the wooden edge', secs: 45 },
+    { name: 'digsand', label: 'digging a hole in the sand', line: 'dig one real hole in the sand and leave the hole in the sandbox', secs: 45 },
+    { name: 'pilesand', label: 'piling the sand up', line: 'pile the sand into a mound and leave the mound standing in the sandbox', secs: 45 },
+    { name: 'pushbarrow', label: 'loading the wheelbarrow and pushing it', line: 'load the wheelbarrow and push it to a new spot on the sandbox plot, with the mound moving too', secs: 50 },
+    { name: 'smoothsand', label: 'smoothing the sand flat', line: 'smooth the sand flat again and clear the holes and mounds you made', secs: 50 },
     { name: 'sculpt', label: 'work the statue', line: 'cut the stone in the sand one step further', secs: 50 },
     { name: 'scrape', label: 'scrape the stone', line: 'scrape the chisel along the side of the stone', secs: 40 },
     { name: 'examine', label: 'look at the statue', line: 'look at the stone in the sand and see where it stands', secs: 25 },
@@ -479,7 +491,7 @@ export function offersOf(view: WorldView): Offers {
     if (key === 'house') return ['porch', 'tidy', 'examine', 'roost']
     if (key === 'porch') return ['sit', 'ponder', 'porch', 'look']
     if (key === 'parkbench') return ['sit', 'ponder', 'look']
-    if (key === 'sandbox') return ['sculpt', 'scrape', 'look']
+    if (key === 'sandbox') return ['bucket', 'digsand', 'pilesand', 'pushbarrow', 'smoothsand', 'sculpt', 'scrape', 'look']
     if (key === 'garden') return ['plant', 'water', 'tend', 'pick', 'look']
     if (key === 'greenhouse') return ['pots', 'plant', 'water', 'pick', 'sowtray', 'mist', 'pickgreens', 'prune']
     if (key === 'park') return ['look', 'ponder', 'wonder', 'sky']
@@ -545,6 +557,7 @@ export function offersOf(view: WorldView): Offers {
     parkboard: 'reading, posting or straightening the park notices',
     jetty: 'bailing the planks, coiling the rope or mending a plank',
     firepit: 'gathering kindling, sweeping the ash or laying the fire',
+    sandbox: 'digging, piling, carrying the bucket, pushing the wheelbarrow or smoothing the sand',
   }
   const walkPlaces = YARD_PLACES.filter((p) => p.key !== f.place && p.key !== lastWalkTo && whyWalkTo(p.key))
   // a tired day walks once or twice, and only to the nearest place
@@ -736,8 +749,12 @@ export function offersOf(view: WorldView): Offers {
     can.push({ name: 'examine', label: 'looking at the bench', line: 'look at the street bench and the row it faces', secs: 25, needsParam: false })
     can.push({ name: 'stack', label: 'stacking wood by the street', line: 'carry wood and stack it neat by the street', secs: 50, needsParam: false })
   }
-  if (at('sandbox'))
+  if (at('sandbox')) {
     can.push({ name: 'examine', label: 'looking at the statue', line: 'look at the stone in the sand and see where it stands', secs: 25, needsParam: false })
+    const sand = sandboxOf(state)
+    if (!sand.holes.length && !sand.piles.length)
+      cannot.push({ name: 'smoothsand', why: 'the sand is already flat, with no holes or mounds to smooth' })
+  }
   if (at('pond') || at('reeds') || at('seat'))
     can.push({ name: 'lakeside', label: 'thinking by the water', line: 'relax by the water and think over one real thing', secs: 60, needsParam: false })
   if (at('studio') && f.painting)
@@ -1254,7 +1271,7 @@ export function offersOf(view: WorldView): Offers {
   for (const j of mine) {
     // a thing that is not there is not offered: paint after paint, water on a
     // wet row, sculpt on a finished statue
-    if (['paint', 'water', 'sculpt', 'pick', 'plant', 'tend', 'stack', 'weed', 'rake'].includes(j.name) && cannot.some((c) => c.name === j.name)) continue
+    if (['paint', 'water', 'sculpt', 'pick', 'plant', 'tend', 'stack', 'weed', 'rake', 'smoothsand'].includes(j.name) && cannot.some((c) => c.name === j.name)) continue
     // nothing to pick or stack: not offered
     if (j.name === 'pick') {
       const potNow = builtOf(state).find((w) => w.build === 'pot' && w.pot && !w.pot.dead)?.pot
@@ -1362,6 +1379,11 @@ export function bodyFor(name: ActionName, place: YardPlaceKey): { anim: string; 
   if (name === 'ask') return { anim: 'write', tool: 'a pencil', look: 'the paper' }
   if (name === 'pots') return { anim: 'reach', tool: '', look: 'the soil in the pot' }
   if (name === 'sculpt') return { anim: 'reach', tool: 'a chisel', look: 'the statue in the sand' }
+  if (name === 'bucket') return { anim: 'reach', tool: 'a bucket', look: 'the bucket and the sand' }
+  if (name === 'digsand') return { anim: 'reach', tool: 'a spade', look: 'the sand in the sandbox' }
+  if (name === 'pilesand') return { anim: 'reach', tool: 'a spade', look: 'the mound of sand' }
+  if (name === 'pushbarrow') return { anim: 'walk', tool: 'the wheelbarrow', look: 'the wheelbarrow on the plot' }
+  if (name === 'smoothsand') return { anim: 'reach', tool: 'a board', look: 'the flat sand' }
   if (name === 'build' || name === 'mend') return { anim: 'reach', tool: 'a hammer', look: 'the work in front of you' }
   if (name === 'shift') return { anim: 'reach', tool: '', look: 'the thing you are moving' }
   if (name === 'sow') return { anim: 'reach', tool: 'a seed', look: 'the soil' }

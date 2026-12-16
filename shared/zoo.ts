@@ -113,7 +113,7 @@ export const SPOTS: Spot[] = [
   { key: 'garden', label: 'the garden bed', x: -7.4, z: -2.6, face: Math.PI },
   { key: 'path', label: 'the flat stone path', x: 1.4, z: 1.1, face: 0.1 },
   { key: 'stones', label: 'the loose stones', x: 5.6, z: -1.4, face: 2.2 },
-  { key: 'sandbox', label: 'the sandbox', x: 13.6, z: 9.4, face: -2.2 },
+  { key: 'sandbox', label: 'the sandbox', x: 13.55, z: 9.55, face: -2.2 },
   // the street: three open rooms on the right of the park. He stands inside
   // the studio at the easel, and inside the journaling place at the desk.
   { key: 'studio', label: 'the art studio', x: 21.45, z: 0, face: 1.5708 },
