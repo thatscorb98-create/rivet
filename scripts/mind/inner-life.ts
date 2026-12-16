@@ -251,6 +251,7 @@ function answerPrompt(args: { state: CreatureState; soul: Soul; now: Date }): { 
     inner.aspirations.length ? `Your aspirations:\n${inner.aspirations.map((a) => `- ${a.at.slice(0, 10)}: ${a.words}${a.alive === false ? ` (changed ${String(a.replacedAt ?? '').slice(0, 10)}: ${a.whyChanged ?? 'it changed'})` : ''}`).join('\n')}` : '',
     `Your earlier answers, oldest first:\n${answers}`,
     inner.answers.length ? 'Write a new answer for today. It may change or continue the earlier ones, but do not repeat the last answer word for word.' : 'Write your first answer for today.',
+    'Do not copy or quote one of your insights as the answer. Say plainly what you think your existence means now, in fresh words of your own.',
     'Use only these facts. Write it as your own honest words, not a summary of this list.',
   ]
     .filter(Boolean)
@@ -368,12 +369,18 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
     }
     const got = jsonOf(call.text)
     if (got && typeof got.answer === 'string') {
-      const evs = addAnswer(inner, { words: flat(got.answer), material: materialNow, at: now.toISOString() }, now)
-      if (evs.length) {
-        applyEvents(evs)
-        console.log(`answer: ${inner.answers[inner.answers.length - 1]?.words}`)
+      const answerWords = cleanInnerWords(got.answer, 500)
+      const copiesInsight = aliveInsights(inner).some((i) => keyOf(i.words) === keyOf(answerWords))
+      if (copiesInsight) {
+        console.log('inner life: answer refused, it copied an insight instead of answering.')
       } else {
-        console.log('inner life: answer refused as a repeat or empty.')
+        const evs = addAnswer(inner, { words: answerWords, material: materialNow, at: now.toISOString() }, now)
+        if (evs.length) {
+          applyEvents(evs)
+          console.log(`answer: ${inner.answers[inner.answers.length - 1]?.words}`)
+        } else {
+          console.log('inner life: answer refused as a repeat or empty.')
+        }
       }
     } else if (call.text) console.log('::warning::inner life: answer was not the expected JSON. Nothing was kept.')
   }

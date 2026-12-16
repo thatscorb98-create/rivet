@@ -129,16 +129,19 @@ export function cleanInnerWords(raw: unknown, max = 280): string {
   if (/^(placeholder|example|sample|untitled|tbd)\b/i.test(low)) return ''
   if (/<[^>]+>|\{\{|\bTODO\b/i.test(words)) return ''
   words = words.replace(/\s+/g, ' ').trim()
+  // a cut at the limit can leave a bare article or joining word at the end
+  const trimCut = (text: string): string =>
+    text
+      .replace(/[\s,;:\-]+$/g, '')
+      .replace(/\s+(?:the|a|an|and|or|of|to|in|on|at|by|for|with|from|as|but|so|that|this|my|your|his|her|its|our|their|is|are|was|were|be|been|being)\s*$/i, '')
+      .replace(/[\s,;:\-]+$/g, '')
+      .trim()
   if (words.length > max) {
     const head = words.slice(0, max)
     const cut = head.lastIndexOf(' ')
-    let trimmed = (cut > 24 ? head.slice(0, cut) : head).trim()
-    // a cut at the limit can leave a bare article or joining word at the end
-    trimmed = trimmed
-      .replace(/[\s,;:.\-]+$/g, '')
-      .replace(/\s+(?:the|a|an|and|or|of|to|in|on|at|by|for|with|from|as|but|so|that|this|my|your|his|her|its|our|their|is|are|was|were|be|been|being)\s*$/i, '')
-      .replace(/[\s,;:.\-]+$/g, '')
-    words = trimmed.trim()
+    words = trimCut((cut > 24 ? head.slice(0, cut) : head).trim())
+  } else if (words.length >= max - 24) {
+    words = trimCut(words)
   }
   return words
 }
