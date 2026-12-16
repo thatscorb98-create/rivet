@@ -214,10 +214,10 @@ const DETAILS: Detail[] = [
     make: (rand) => [circ(0.16 + rand() * 0.1, 0.93, 0.13, 0.07, 'cloth'), circ(0.3, 0.96, 0.07, 0.04, 'wall')],
   },
   {
-    word: 'a cloud',
+    word: 'a bush',
     make: (rand) => [
-      circ(0.2 + rand() * 0.2, 0.12, 0.24, 0.09, 'paper'),
-      circ(0.33 + rand() * 0.2, 0.1, 0.16, 0.07, 'paper'),
+      circ(0.16 + rand() * 0.08, 0.91, 0.20, 0.11, 'plant'),
+      circ(0.27 + rand() * 0.04, 0.89, 0.14, 0.09, 'plant'),
     ],
   },
   {

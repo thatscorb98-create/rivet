@@ -323,13 +323,14 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
         circ(0.50, 0.42, 0.13, 0.12, 'wood'),
       ]
     case 'seed':
+      // a seed still under wet dark soil: the soil band, the buried seed, and rain
       return [
-        line(0.50, 0.56, 0.03, 0.22, 'plant'),
-        circ(0.58, 0.44, 0.16, 0.09, 'plant'),
-        circ(0.42, 0.49, 0.14, 0.08, 'plant'),
-        circ(0.50, 0.72, 0.22, 0.15, 'cloth'),
-        line(0.50, 0.72, 0.09, 0.03, 'paper'),
-        rect(0.50, 0.86, 0.62, 0.12, 'wood'),
+        rect(0.50, 0.88, 0.64, 0.24, 'wood'),
+        circ(0.50, 0.88, 0.20, 0.11, 'cloth'),
+        line(0.50, 0.88, 0.08, 0.024, 'paper'),
+        line(0.32, 0.62, 0.035, 0.13, 'sea', 15),
+        line(0.50, 0.58, 0.035, 0.13, 'sea', -10),
+        line(0.68, 0.62, 0.035, 0.13, 'sea', 10),
       ]
     case 'fire':
       return [
@@ -390,13 +391,10 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
         line(0.50, 0.31, 0.09, 0.02, 'dark'),
       ]
     case 'stone':
+      // one rounded boulder sitting on the ground, with one small crack
       return [
-        circ(0.34, 0.80, 0.34, 0.20, 'wall'),
-        circ(0.58, 0.82, 0.40, 0.22, 'cloth'),
-        circ(0.45, 0.59, 0.30, 0.20, 'wall'),
-        line(0.30, 0.76, 0.10, 0.018, 'dark', 20),
-        line(0.60, 0.78, 0.12, 0.018, 'dark', -15),
-        line(0.44, 0.57, 0.08, 0.016, 'dark', 10),
+        circ(0.50, 0.74, 0.56, 0.34, 'wall'),
+        line(0.46, 0.66, 0.09, 0.018, 'dark', 20),
       ]
     case 'cloud':
       // clouds live in the sky: no stems, and compose keeps them above the horizon

@@ -506,7 +506,7 @@ export function run(): void {
   })
 
   /* 226 - his own yard subjects map to the thing they name, not a generic figure */
-  check(226, 'his real yard words paint their real thing: reeds are a pond, jetty is a bridge, garden is a sprout', () => {
+  check(226, 'his real yard words paint their real thing: reeds are a pond, jetty is a bridge, garden is seed in soil', () => {
     const want: [string, string][] = [
       ['the new reeds', 'pond'],
       ['the water', 'sea'],
@@ -584,14 +584,15 @@ export function run(): void {
     return null
   })
 
-  /* 228 - his stone look is a pile of rounded rocks, not a tall post */
-  check(228, 'a stone paints as a pile of rounded rocks, not a tall post', () => {
+  /* 228 - his stone look is one rounded boulder, not a tall post or a row of ovals */
+  check(228, 'a stone paints as one rounded boulder, not a tall post or a row of ovals', () => {
     for (const count of counts) {
       const d = compose('stone', 'stone', { hour: 12, day: 4, count })
       const hero = onlySubject(d).shapes
       if (hero.some((s) => s.k === 'rect' && s.h > s.w)) return `stone ${count}: a tall rectangle stands in the stone pile`
       const rocks = hero.filter((s) => s.k === 'circ')
-      if (rocks.length < 3) return `stone ${count}: only ${rocks.length} rocks in the pile`
+      if (rocks.length !== 1) return `stone ${count}: ${rocks.length} circles, not one boulder`
+      if (!hero.some((s) => s.k === 'line')) return `stone ${count}: the boulder has no crack line`
       const r = rasterize(onlySubject(d), W, H)
       let n = 0
       let x0 = W
@@ -611,7 +612,32 @@ export function run(): void {
         }
       }
       if (n < 4000) return `stone ${count}: only ${n} rock pixels on the canvas`
-      if (!((x1 - x0) > (y1 - y0) * 1.05)) return `stone ${count}: the rocks are ${x1 - x0}x${y1 - y0} px, taller than a pile`
+      if (!((x1 - x0) > (y1 - y0) * 1.2)) return `stone ${count}: the boulder is ${x1 - x0}x${y1 - y0} px, not a rounded boulder shape`
+    }
+    return null
+  })
+
+  /* 229 - a seed is drawn buried in dark wet soil, with nothing up yet */
+  check(229, 'a seed is drawn buried in dark wet soil, with nothing up yet', () => {
+    for (const count of counts) {
+      const d = compose('a seed', 'a seed', { hour: 12, day: 4, count })
+      const hero = onlySubject(d).shapes
+      if (hero.some((s) => s.color === 'plant')) return `seed ${count}: a green stem or leaf is up above the soil`
+      const soil = maskOf(d, (r, g, b) => nearestColour(r, g, b) === 'wood')
+      if (soil.n < 3500) return `seed ${count}: only ${soil.n} soil pixels on the canvas`
+      const pale = maskOf(d, (r, g, b) => nearestColour(r, g, b) === 'cloth')
+      // the buried seed is the pale oval inside the soil band, below the soil top
+      const seed = pale.pixels.filter((p) => p.y >= soil.y0 + 10)
+      if (seed.length < 1200) return `seed ${count}: only ${seed.length} seed pixels inside the soil band`
+      const sy0 = Math.min(...seed.map((p) => p.y))
+      const sx0 = Math.min(...seed.map((p) => p.x))
+      const sx1 = Math.max(...seed.map((p) => p.x))
+      const sy1 = Math.max(...seed.map((p) => p.y))
+      if (sy0 < soil.y0 + 8) return `seed ${count}: the seed sits at the top of the soil band, not buried in it`
+      if (!((sx1 - sx0) > (sy1 - sy0) * 1.05)) return `seed ${count}: the buried seed is ${sx1 - sx0}x${sy1 - sy0} px, not a rounded seed shape`
+      const drops = maskOf(d, (r, g, b) => nearestColour(r, g, b) === 'sea')
+      if (drops.n < 150) return `seed ${count}: only ${drops.n} wet-water pixels on the canvas`
+      if (drops.y1 > soil.y0 + 4) return `seed ${count}: the water is below the top of the soil, not falling on it`
     }
     return null
   })
