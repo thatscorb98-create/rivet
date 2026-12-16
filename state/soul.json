@@ -5,26 +5,6 @@
     "log": [
       {
         "at": "",
-        "did": "porch: You sat on the porch of the house and rested.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "examine: You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "tidy: You swept the porch clear and set the mat straight.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "sit: You sat at the house and looked out over the yard while it is dusk.",
-        "liked": null
-      },
-      {
-        "at": "",
         "did": "walk: You walked to the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves.",
         "liked": null
       },
@@ -202,14 +182,29 @@
         "at": "2026-12-16T23:14:25.706Z",
         "did": "sat on the porch of the house and rested · next: walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly three flat colours",
         "liked": true
+      },
+      {
+        "at": "",
+        "did": "porch: You sat on the porch of the house and rested.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "mend: You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "shift: You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
+        "liked": null
+      },
+      {
+        "at": "2026-12-16T23:15:08.611Z",
+        "did": "sat on the porch of the house and rested · next: walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly three flat colours",
+        "liked": true
       }
     ],
     "likes": [
-      {
-        "at": "2026-12-16T22:29:43.162Z",
-        "act": "sat at the house and looked out over the yard while it is late afternoon · next",
-        "words": "walk to the house first, draw the house with a door that has a frame and a small gap or handle so it clearly shuts, the"
-      },
       {
         "at": "2026-12-16T22:37:03.585Z",
         "act": "sat on the porch at house · next",
@@ -284,6 +279,11 @@
       },
       {
         "at": "2026-12-16T23:14:25.706Z",
+        "act": "sat on the porch of the house and rested · next",
+        "words": "walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly"
+      },
+      {
+        "at": "2026-12-16T23:15:08.611Z",
         "act": "sat on the porch of the house and rested · next",
         "words": "walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly"
       }
@@ -1227,25 +1227,9 @@
             "words": "workbench corner"
           }
         ]
-      },
-      {
-        "key": "porch of the house",
-        "thing": "the porch of the house",
-        "words": "the porch of the house",
-        "likes": [
-          {
-            "at": "2026-12-16T23:13:42.551Z",
-            "words": "the porch of the house"
-          },
-          {
-            "at": "2026-12-16T23:14:25.706Z",
-            "words": "the porch of the house"
-          }
-        ]
       }
     ],
     "interestMarks": [
-      "2026-12-16T08:51:01.051Z||swept the leaves and grit off the footbridge with the back of your hand. the planks are clear, 82 times now. · next|cross the footbridge and look at the stream, then return to the easel",
       "2026-12-16T08:51:37.528Z||walked to the garden bed; dark soil with two named rows, a seed and a can by the bed · next|walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to ed",
       "2026-12-16T08:56:02.154Z||bailed rainwater off the jetty planks with a tin can 83 times; coiled the mooring rope on the post; walked to the open|return to the easel and paint the wa",
       "2026-12-16T08:56:43.367Z||walked to the tree by the pond, stood and thought, looked at the sky, walked to the reeds, sat by the water and|try to paint the water band with three flat colours",
@@ -1444,7 +1428,8 @@
       "2026-12-16T23:01:48.302Z||sat on the porch, then walked to the big tree and wondered about it · next|plant the bean in dark soil at the big tree, then return to easel and paint the water band edge to edge in exactly three",
       "2026-12-16T23:02:30.152Z||walked to the fire pit and laid a small fire that caught and is burning · next|walk to the jetty, bail it, then return to the easel and paint the water band edge to edge in exactly three flat colours",
       "2026-12-16T23:13:42.551Z||sat on the porch of the house and rested · next|walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly",
-      "2026-12-16T23:14:25.706Z||sat on the porch of the house and rested · next|walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly"
+      "2026-12-16T23:14:25.706Z||sat on the porch of the house and rested · next|walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly",
+      "2026-12-16T23:15:08.611Z||sat on the porch of the house and rested · next|walk to the big tree, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly"
     ],
     "innerLife": {
       "insights": [
@@ -2801,11 +2786,11 @@
     ]
   },
   "runs": {
-    "cycles": 28604,
+    "cycles": 28607,
     "failures": 20,
-    "tokensIn": 16868562,
-    "tokensOut": 4380448,
-    "lastCycleAt": "2026-12-16T23:14:25.706Z",
+    "tokensIn": 16870505,
+    "tokensOut": 4381933,
+    "lastCycleAt": "2026-12-16T23:15:08.611Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "mixed"
