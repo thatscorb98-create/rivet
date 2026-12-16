@@ -1,5 +1,92 @@
 # What the loop really did, measured
 
+# The giraffe order and the honest unknown order, 2026-12-16 (piece 29)
+
+Backup branch `backup/pre-giraffe-fix-2026-12-16` at `7b388660` (live `main`
+before this piece). Code landed on `main` at `1ffe051b` through the crit patch
+runner; the live page was rebuilt (`index-BoNf51mC.js`). Docs and shots land in
+the follow-up docs commit recorded in the final report.
+
+## 1. What caused it, from the repro and state
+
+- The old reply took only the first `done` line (the walk) and dropped the paint
+  line. A stored paint intent could also hold only the paint step, so the walk
+  was skipped; `obey` was collapsed by the loop into one plan act `{anim:'walk'}`
+  at the final place; and `state.activity` was overwritten by `intent.doing`
+  ("painting a picture at the easel"). That is how he could say he walked and
+  stopped while the state showed him still in the middle of the yard.
+- `giraffe` was not a core subject or look. "paint me a giraffe" fell through
+  to the `generic` look and shapes that did not read as a giraffe.
+- "clean the whole map" matched no act, fell into the place-list refusal
+  (`I cannot find ... in his yard`), and both `takeLines` and `obey` could write
+  an early line. It now gets one plain answer in his own words, offering the
+  closest real acts: pick up the litter, tidy the yard, or smooth the sand.
+
+## 2. What changed
+
+- `shared/subjects.ts`, `shared/looks.ts`, `shared/reads.ts`: giraffe is a core
+  subject with its own crayon look (long neck, four legs, spots, head, ears,
+  horns, tail) and its own reader; the live drawing reads `giraffe` with 26
+  shapes and the judge says `reads yes`.
+- `scripts/mind/intent.ts`: paint `doing` names the asked subject, and a legacy
+  stored paint intent gets the studio walk step before paint when he is not
+  already there.
+- `scripts/mind/act.ts`: `obey` tracks each real step result, marks the walk as
+  its own trace line and its own `DecisionRecord` (`changes.place=studio`), adds
+  the act trace, records `fromAct.activity` / `walkedTo`, never invents a walk
+  when a step failed, and writes the reply from the real steps (walk + act, or
+  the real failure reason; a failed act leaves `standing in <place>`). It also
+  exports `orderActsOf` to split a walk + act order into separate page plan legs
+  summing to the block seconds.
+- `scripts/mind/loop.ts`: uses `orderActsOf` for an obey order and prefers the
+  activity the act really reported. `scripts/mind/work.ts`: `takeLines` writes no
+  early command refusal, so a command gets one reply. `shared/answers.ts`: the
+  whole-map order gets one honest reply and no invented act. No model calls
+  were added; "what he made", top line format, camera, tabs and the sandbox
+  were not touched.
+
+## 3. Checks
+
+- New checks 258-261: (258) a far place order from the middle walks to the art
+  studio first, with walk trace and walk decision before the paint act, a real
+  painting record, and separate walk then paint page legs that add to 60 s;
+  (259) the reply names only the real studio and giraffe, while a failed paint
+  says it did not paint, why, and leaves a truthful activity; (260) the asked
+  giraffe is the painted subject/key, `readingOf` returns giraffe, and the new
+  title is unique and still names giraffe; (261) "clean the whole map" gets one
+  reply, offers the three real acts, moves him nowhere, makes nothing, stores
+  `answer: couldnot`, no fake `did`, and a truthful activity line.
+- Total **261/261** (`npm test` exit 0); `npx tsc --noEmit` 0; `npm run build` 0.
+
+## 4. Live proof at 390 x 844
+
+- First live send at 09:06:03 UTC reached him while the state already had him at
+  the art studio, so he painted without a walk; reply: `I painted a giraffe in
+  the art studio.` Painting record: `a giraffe at night`, subject `giraffe`.
+- Second live send at 09:12:33 UTC from the greenhouse (to prove the far-place
+  path): state `main` at `bd8acdb5` activity around the order shows `walk ->
+  studio` then `paint -> studio`, with a walk decision `place=studio`,
+  `room=the art studio`, `station=the easel`, `via=door`, `entered=true`. The
+  reply is `I walked to the art studio and painted a giraffe. I am still at the
+  art studio.` The request did is `You walked to the art studio and painted a
+  giraffe`; the painting record is `from low down a giraffe`, subject `giraffe`,
+  `subjectKey` `giraffe`, 26 shapes, judge `reads yes`, verdict `mixed` (weak:
+  head looks like a cat).
+- Shots at 390 x 844: `docs/shots/giraffe-live-answer-390.png` (live chat with
+  the order and his reply), `docs/shots/giraffe-state-390.png` (the live state
+  field read back: walk before act, decision records, request did and painting
+  record), and `docs/shots/giraffe-picture-390.png` (the giraffe picture from
+  the live page's "what he made" opened over a local route fixture of the live
+  state because raw.githubusercontent lagged behind the new commit; no fixture
+  was written to state or live).
+
+## 5. Still unverified
+
+- Physical Android touch and a fresh live rebuild from the docs-only follow-up
+  commit were not checked. The live page cache for the newest painting was
+  behind at screenshot time, so the picture shot used the live state fixture
+  described above.
+
 # The house-sized sandbox: its own plot, bucket and wheelbarrow, 2026-12-16 (piece 28)
 
 Backup branch `backup/pre-sandbox-2026-12-16` at `4abbb57a` (live `main`

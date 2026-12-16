@@ -3,6 +3,47 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-16 (giraffe order and honest unknown order, piece 29)
+
+Backup branch `backup/pre-giraffe-fix-2026-12-16` at `7b388660` (live `main`
+before this piece). Code landed on `main` at `1ffe051b`; docs and shots follow in
+the docs landing commit. The live page was rebuilt (`index-BoNf51mC.js`).
+
+- Root cause: the old reply kept only the first `done` line (the walk) and
+dropped the paint; a stored paint intent could lack the walk step; the loop
+collapsed `obey` into one walk plan act; `state.activity` was overwritten by
+`intent.doing`; `giraffe` was missing from the subject keys and looks; and
+"clean the whole map" fell into the generic place-list refusal.
+- Giraffe subject (`shared/subjects.ts`, `shared/looks.ts`, `shared/reads.ts`):
+giraffe is a core subject with its own crayon drawing (long neck, four legs,
+spots, head, ears, horns, tail) and its own reader; the live painting reads
+`giraffe` with 26 shapes.
+- Real walk and truthful state (`scripts/mind/intent.ts`, `act.ts`, `loop.ts`):
+paint `doing` names the asked subject; a missing studio walk step is added for
+legacy paint intents; `obey` records the walk trace and its own decision
+(`changes.place=studio`), then the act trace; it never invents a walk on a
+failed step, builds the reply from the real step results, reports
+`fromAct.activity` / `walkedTo`, leaves `standing in <place>` when the act
+fails, and exports `orderActsOf` for separate walk and act page legs that sum
+to the block seconds. The loop uses `orderActsOf` and prefers the reported
+activity.
+- One honest answer for an unknown order (`scripts/mind/work.ts`,
+`shared/answers.ts`): `takeLines` writes no early command refusal; whole-map
+cleanup gets one plain reply offering pick up the litter, tidy the yard, or
+smooth the sand, with no fake act or success. No model calls were added; "what
+he made", top line format, camera, tabs and the sandbox were not touched.
+- Checks 258-261: far place order walks in state before the act; reply may not
+name a place or act state does not show (failed paint says it did not paint and
+why); asked giraffe is the painted subject and unique title and reads as
+giraffe; unknown order gets one honest answer and no fake act. Total
+**261/261**; `npx tsc --noEmit` 0; `npm run build` 0.
+- Live proof at 390 x 844: second live send from the greenhouse walked
+`walk -> studio` then `paint -> studio` and replied `I walked to the art studio
+and painted a giraffe. I am still at the art studio.`; painting `from low down
+a giraffe`, subject `giraffe`. Shots: `docs/shots/giraffe-live-answer-390.png`,
+`giraffe-state-390.png`, `giraffe-picture-390.png` (picture shot over a local
+route fixture of live state; no fixture written to state or live).
+
 ## 2026-12-16 (house-sized sandbox, piece 28)
 
 Backup branch `backup/pre-sandbox-2026-12-16` at `4abbb57a` (live `main`

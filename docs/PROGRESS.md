@@ -3,6 +3,48 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-16 (giraffe order and honest unknown order, piece 29)
+
+Backup branch `backup/pre-giraffe-fix-2026-12-16` at `7b388660` (live `main`
+before this piece). Code landed on `main` at `1ffe051b` through the crit patch
+runner; docs and shots follow in the docs landing commit. Live page rebuilt
+(`index-BoNf51mC.js`).
+
+- Root cause: the reply kept only the first `done` line (walk) and dropped the
+  paint; a stored paint intent could lack the walk step; the loop collapsed
+  `obey` into one walk plan act; `state.activity` was overwritten by
+  `intent.doing`; `giraffe` was absent from subject keys and looks; "clean the
+  whole map" fell into the generic place-list refusal.
+- Giraffe (`shared/subjects.ts`, `looks.ts`, `reads.ts`): new core subject,
+  crayon look (long neck, four legs, spots, head, ears, horns, tail) and reader;
+  live drawing reads `giraffe` with 26 shapes; ask title is unique.
+- Walk before act, reply after (`scripts/mind/intent.ts`, `act.ts`, `loop.ts`):
+  paint `doing` names the subject; legacy paint intent gets the studio walk
+  step; `obey` records walk trace and walk decision (`changes.place=studio`)
+  before the act trace, builds the reply from real step results, never invents
+  a walk on failure, reports `fromAct.activity` / `walkedTo`, leaves
+  `standing in <place>` on a failed act, and exports `orderActsOf` for separate
+  walk and act page legs summing to block seconds; loop prefers reported
+  activity.
+- Honest unknown order (`scripts/mind/work.ts`, `shared/answers.ts`): no early
+  command refusal; whole-map cleanup gets one reply offering pick up the
+  litter, tidy the yard, or smooth the sand, with no fake act or success.
+- Checks 258-261: far place order walks before act; reply cannot name unsupported
+  place/act; asked giraffe is painted subject and reads as giraffe; unknown
+  order is honest and does nothing fake. Total **261/261**; `npx tsc --noEmit`
+  0; `npm run build` 0.
+- Live proof at 390 x 844: live order from the greenhouse at 09:12:33 UTC walked
+  `walk -> studio` then `paint -> studio` and replied `I walked to the art studio
+  and painted a giraffe. I am still at the art studio.`; painting `from low down
+  a giraffe`, subject `giraffe`, judge reads yes (verdict mixed: head looks like
+  a cat). Shots: `docs/shots/giraffe-live-answer-390.png`,
+  `docs/shots/giraffe-state-390.png`, `docs/shots/giraffe-picture-390.png`
+  (picture shot over a local route fixture of live state; no fixture written to
+  state or live).
+- Unverified: physical Android touch and the raw.githubusercontent cache for the
+  newest painting at screenshot time; the live page now points at the rebuilt
+  bundle but the picture shot used the live state fixture.
+
 ## 2026-12-16 (house-sized sandbox, piece 28)
 
 Backup branch `backup/pre-sandbox-2026-12-16` at `4abbb57a` (live `main`
