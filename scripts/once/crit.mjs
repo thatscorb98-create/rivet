@@ -36,7 +36,7 @@ const main = async () => {
   await say('rows ' + rows.length)
   if (!rows.length) throw new Error('no rows to land')
   const binaries = rows.filter((r) => /\.png$/i.test(r.target))
-  const textRows = rows.filter((r) => !/\.png$/i.test(r.target))
+  const textRows = rows.filter((r) => !/\.png$/i.test(r.target) && !/^\.github\/workflows\//.test(r.target))
   const patches = textRows.map((row) => ({ target: row.target, patch: gunzipSync(Buffer.from(row.text, 'base64')).toString() }))
   const fresh = patches.filter((p) => p.patch.includes('new file mode')).map((p) => p.target)
   const targets = [...patches.map((p) => p.target), ...binaries.map((b) => b.target)]
