@@ -911,7 +911,7 @@ export function perform(args: ActArgs): ActionResult {
           delete fromAct.indoors
           const r = run('sit')
           real = r.success || real
-          if (r.success) satAt = placeLabelOf(state, 'house')
+          if (r.success) satAt = placeLabelOf(state, state.place)
           if (r.success) lastActivity = state.activity
           stepResults.push({ act: 'sit', ok: r.success, message: r.message })
           done.push(r.message)
@@ -1710,10 +1710,11 @@ export function perform(args: ActArgs): ActionResult {
     state.mood = clamp01(state.mood + 0.01)
     // sitting is real: while he sits he ponders, and his thought changes to what
     // he sees from the bench. The chair is recorded with him.
-    const where = yardPlaceOf(place).name
+    const where = yardPlaceOf(seatPlace).name
     const light = lightWords(state.hour)
-    const near = seenFrom(spotOf(place).x, spotOf(place).z, 12).filter((t) => t.kind !== 'sky' && t.kind !== 'light')[0]
-    const thing = near?.name ?? yardPlaceOf(place).name
+    const seatSpot = spotOf(seatPlace)
+    const near = seenFrom(seatSpot.x, seatSpot.z, 12).filter((t) => t.kind !== 'sky' && t.kind !== 'light')[0]
+    const thing = near?.name ?? where
     const options = [
       `Sitting on ${chair}, I watch the light on ${thing}.`,
       `From ${chair} the yard is quiet in the ${light}. I turn ${thing} over.`,

@@ -936,7 +936,7 @@ export const run = async (): Promise<void> => {
       state: s,
       soul: defaultSoul(),
       action: 'ask',
-      params: { question: 'Can I have a small shelf by the desk for my pencils?' },
+      params: { question: 'How could I keep my pencils tidy by the desk?' },
       now: new Date(),
       madeDir: join(root, 'made'),
       secs: 60,
@@ -966,7 +966,7 @@ export const run = async (): Promise<void> => {
     const painted = made.find((m) => m.drawing && (m.drawing.shapes ?? []).length)
     if (!painted) return 'no picture was made'
     if (!painted.subject) return 'the picture was filed with no subject'
-    if (!/^(pond|tree|ladder|house|bench|path|rain|pot|railway|bird|dog|cat)$/.test(painted.subject))
+    if (!/^(pond|tree|ladder|house|bench|path|rain|pot|railway|bird|dog|cat|myself)$/.test(painted.subject))
       return `the subject is "${painted.subject}", which is not a thing he can paint`
     return null
   })

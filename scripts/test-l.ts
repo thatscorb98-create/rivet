@@ -155,11 +155,11 @@ export async function run(): Promise<void> {
       steps: [{ act: 'walk', place: 'house' }, { act: 'sit', place: 'house' }],
     })
     if (!r.success) return `the two-step command failed: ${r.message}`
-    if (s.place !== 'house') return `he ended at ${s.place}, not the house`
+    if (s.place !== 'porch') return `he ended at ${s.place}, not on the porch`
     const said = r.message.toLowerCase()
     if (!said.includes('walked')) return `the walk is not in what he did: ${r.message.slice(0, 120)}`
     if (!said.includes('sat')) return `the sit is not in what he did: ${r.message.slice(0, 120)}`
-    if (!/at the house|in the house/i.test(r.message)) return `the sit does not say where: ${r.message.slice(0, 140)}`
+    if (!/at the porch|on the porch/i.test(r.message)) return `the sit does not say where: ${r.message.slice(0, 140)}`
     const ask = (s.requests ?? [])[0]
     if (ask.answer !== 'done') return `the line is ${ask.answer}, not done`
     if (!ask.did || !/walked/i.test(ask.did) || !/sat/i.test(ask.did)) return `the page says "${ask.did ?? ''}"`
@@ -244,7 +244,7 @@ export async function run(): Promise<void> {
     const s = personLine('goto the house and sit on the porch')
     s.place = 'pond'
     const r = obey(s, {})
-    if (s.place !== 'house') return `with no model he ended at ${s.place}`
+    if (s.place !== 'porch') return `with no model he ended at ${s.place}`
     if (!/walked/i.test(r.message) || !/sat/i.test(r.message)) return r.message.slice(0, 140)
     return null
   })
