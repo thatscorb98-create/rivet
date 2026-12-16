@@ -3,6 +3,40 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-16 (real art: pictures read on their own, piece 23)
+
+Backup branch `backup/pre-art-real-2026-12-16` at `68befe7c`. Deployed on
+`origin/main`: `f729a352`, `1d38fc78`, final art commit `2a0ec215`
+(`art: seed buried in wet soil, one boulder stone, bush detail`).
+
+- `shared/crayon.ts` rewritten so every shape has its own semantic colour and
+  fill+edge order, frame layers draw without outlines, line width is fixed, and
+  optional `rot`/`outline` exist on `Shape`; old large shadow ellipses are gone;
+  crayon texture and palette kept, no shading pass.
+- `shared/raster.ts` new: shared real rasterizer at the page plan so PNG, judge
+  and tests see the same marks; `scripts/mind/art.ts` uses it.
+- `shared/looks.ts` new: readable recipes for tree, house, pond/reeds, bridge,
+  bird, dog/cat/duck/rabbit, seed (buried in dark wet soil with rain), stone (one
+  boulder with a crack), pot, fire, sea and cloud high in the sky; night frames
+  paint dark iron sky and pale paper moon via `fitFrame(..., light)` and
+  `paintFrame(..., sunC)`.
+- `shared/subjects.ts`: semantic placement, narrower `nextOrder` colour rule,
+  yard aliases (`reeds`->pond, `jetty/dock/pier`->bridge,
+  `garden/soil/dirt/earth/bed`->seed, pot before seed), cloud detail replaced by
+  a bush, generic unknown stays `simple`.
+- Judge: `scripts/mind/judge.ts`, `judge-facts.ts`, `judge-prompt.ts`, `art.ts`
+  pass the real canvas, store `reads` yes/partly/no, forbid calling a bad
+  picture good, and no longer pass the obsolete drawing rules to the vision
+  judge; `scripts/mind/act.ts` and `scripts/tick.ts` log `reads`/`simple`;
+  `shared/zoo.ts` painting note type includes `reads`.
+- Tests: `scripts/test-s.ts` checks 215-229 (15 named checks) render a real
+  390-wide canvas and assert drawn forms (tree trunk+crown, house roof+door,
+  pond water+reeds, bird/animal bodies, horizon+sun, no shadow, honest judge,
+  generic simple, cloud high, yard aliases, night sky/moon, boulder stone,
+  buried seed in wet soil). `npm test`: 229/229 pass; `npx tsc --noEmit` exit 0;
+  `npm run build` exit 0. Proof table, 390-wide screenshots, verbatim judge
+  notes and the tree improvement are in `docs/RESULTS.md`.
+
 ## 2026-12-16 (organised map, real stations and a true tidy, piece 22)
 
 Backup branch `backup/pre-map-organized-2026-12-16` at

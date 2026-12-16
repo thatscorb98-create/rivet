@@ -1,5 +1,157 @@
 # What the loop really did, measured
 
+# Real art: a picture reads on its own, 2026-12-16 (piece 23, live loop)
+
+Backup branch `backup/pre-art-real-2026-12-16` at `68befe7c` (before the
+renderer edits). The renderer rewrite reached `origin/main` in layers:
+`f729a352` (first real renderer, real yard words, cloud stays sky), then
+`1d38fc78` (night sky and pale moon, stone rock pile), then the final art
+commit `2a0ec215` (`art: seed buried in wet soil, one boulder stone, bush
+detail`). Live state commits follow it; newest is at the top everywhere.
+
+## Why the old canvases read as random shapes (inspection, before edits)
+
+- `shared/subjects.ts` tinted every shape in a subject to the composition's one
+  `thing` colour, so a tree trunk, crown, bird beak and legs all became one
+  flat orange or green tint.
+- `shared/crayon.ts` laid every fill down first and every dark outline after,
+  so a later fill hid the edges of earlier shapes and the forms collapsed into
+  intersecting polygons.
+- Sky and ground in the frame were outlined shapes too, so the horizon and
+  outer edges read as fence lines around a diagram.
+- `line` shapes were 18% thick, large dark shadow ellipses sat under subjects,
+  and shape-only `readingOf` passed a canvas as readable whatever it looked
+  like.
+- There was no shared raster path for PNG, judge and tests, so the picture the
+  judge saw, the PNG saved and the canvas on the page were not one picture.
+
+## What changed
+
+- `shared/crayon.ts`: each shape is filled then edged in its own semantic
+  colour, frame layers draw without outlines, line width is fixed, optional
+  `rot` and `outline` on `Shape`; the crayon texture and palette are kept. No
+  shading pass, no shadows.
+- `shared/raster.ts` (new): a real rasterizer shared by `toPng`, the judge and
+  the tests, at the page's own 900 x 700 plan and 390-wide test canvas.
+- `shared/looks.ts` (new): a subject's parts are drawn in separate palette
+  colours in a readable order: tree trunk and crown, house roof, chimney, wall,
+  door and window, pond water and reeds, bridge, bird body/head/beak/legs,
+  dog/cat/duck/rabbit silhouettes, seed buried in dark wet soil with rain, one
+  boulder stone, potted plant, fire, sea band, cloud high in the sky. Night
+  frames paint a dark iron sky and a pale paper moon; day frames keep blue sky
+  and warm sun.
+- `shared/subjects.ts`: semantic subject placement, `nextOrder` only applies
+  the judge's real next fix, new yard aliases (`reeds` to pond, `jetty`/`dock`/
+  `pier` to bridge, `garden`/`soil`/`dirt`/`earth`/`bed` to seed, `pot` tested
+  before `seed`), a bush corner detail replaces the cloud ovals, unknown things
+  stay generic and `simple`.
+- `scripts/mind/art.ts`, `judge.ts`, `judge-facts.ts`, `judge-prompt.ts`: the
+  judge receives the real canvas, answers `reads` yes/partly/no and is never
+  allowed to say it reads well when it does not; the old drawing rules that
+  biased critique were removed from the vision prompt.
+- `scripts/mind/act.ts`, `scripts/tick.ts`, `shared/zoo.ts`: compose retry,
+  `simple` wording when the crayon has no special shape, `reads` stored on the
+  painting note and in the tick log.
+- `scripts/test-s.ts`: named checks 215-229 render a real 390-wide canvas and
+  assert the drawn form (colour separation, trunk+crown, roof+door, water+reeds,
+  bird and animals, horizon+sun, no shadow, judge honesty, generic simple,
+  cloud stays high, yard aliases, night sky/moon, one-boulder stone, buried
+  seed in wet soil). No check compares to one stored golden image only.
+
+## Real paintings after the change (live loop, not staged)
+
+The table is his own open-ended subjects from his real shelves. All rows below
+were made by the live tick and judged by the live vision judge on the real
+sheet; `final` means commit `2a0ec215`, otherwise `f729a352`.
+
+| painting / UTC time | subject he chose | source of the subject | what the real canvas shows at 390 wide | reads |
+| --- | --- | --- | --- | --- |
+| `from low down the big` 05:06 `final` | the big tree | wonder shelf: "You wondered about the big tree: wide crown, a low branch to stand under. You do not know the answer, and you stayed with it." | A brown trunk under a wide green crown, dark sky band with a pale moon, horizon line. | yes (verdict mixed) |
+| `the house at night` 04:37 `f729a352` | the house | learned shelf: "stood and thought about the house" | A brown pitched roof with chimney over a grey wall, dark door, orange window, ground line. | yes (verdict mixed) |
+| `the pots` 04:35 `f729a352` | the pots | like shelf: "walked to the house, sat on the porch, checked the pots, walked to the journaling place..." | One potted plant: orange flower, two green leaves, brown pot on a base under sky. | yes (verdict failed: one pot, not several) |
+| `the door pot` 05:05 `final` | the door pot | learned shelf: read back "I stood in the studio and turned the door pot, seeing the black sky and moon..." | Potted plant with orange flower on a base under sky; no door is drawn. | partly (verdict failed) |
+| `the water band task` 05:04 `final` | the water band task | thought shelf: "maybe he wrote something about the water band task" | A blue band with three white dashes low on green ground, pale moon upper right. | partly (verdict failed) |
+| `from low down the water` 05:07 `final` | the water | like shelf: "sat by the water, relaxed, and turned one thing over in my head..." | A blue band with three white dashes low on green ground, pale moon upper right. | partly (verdict failed) |
+| `the statue` 05:08 `final` | the statue | thought shelf: "looking at the statue" | One grey-tan boulder oval with a dark crack on green ground. | no (verdict failed: boulder, not a statue) |
+| `the fire pit at night` 05:10 `final` | the fire pit | wonder shelf: "You wondered about the fire pit: a ring of stones, crossed logs and a small warm fire..." | Three iron stones low, three orange triangles and a white triangle in the middle. | no (verdict failed: reads as tents) |
+
+## 390-wide screenshots
+
+The live page was opened in Chromium at 390 x 844 CSS pixels, `show all`
+clicked in "what he made", each painting opened, and the viewport screenshot
+resized to 390 px wide. All five were viewed.
+
+| file | what I saw |
+| --- | --- |
+| `docs/shots/art-real-tree-390.png` | Tree row at 390: green crown on brown trunk, dark grey sky with pale moon, horizon, title "from low down the big" and the real judge note beneath. Also visible: a small stick-and-round detail at the right the judge calls a lollipop. |
+| `docs/shots/art-real-house-390.png` | House at 390: brown roof and chimney, grey wall, black door, orange window, ground line, title "the house at night" and judge note. |
+| `docs/shots/art-real-pots-390.png` | Pots at 390: orange flower, two green leaves, green stem and brown pot on a base, title "the pots" and judge note. |
+| `docs/shots/art-real-door-pot-390.png` | Door pot at 390: potted flower reads clearly; title and judge note say no door is drawn. |
+| `docs/shots/art-real-water-band-390.png` | Water band at 390: blue band with three white dashes low on green ground, moon upper right; judge note says the band reads as water but not a task. |
+
+## The judge's real notes (verbatim from the live loop)
+
+`from low down the big` (`painting-1797397573616`, reads yes, verdict mixed):
+
+> Works: "A green crown sits on a brown trunk, so the drawing reads as a tree at once."
+> Still weak: "The low branch is missing; the trunk is just a tall block with nothing to stand under."
+> Next time: "Draw a thick low branch growing from the trunk so someone can stand under it."
+> Fixes: "No low branch extends from the trunk to stand under." / "The trunk is a plain brown rectangle with no bark or taper." / "The crown is made of flat ovals with no leaf texture or depth." / "The small black ovals near the base look like random marks, not roots or shadows." / "A stick with a round top on the right reads as a post or lollipop, not part of the tree."
+
+`the fire pit at night` (`painting-1797397820232`, reads no, verdict failed):
+
+> Works: "Three stacked circles at the bottom sit flat like stones."
+> Still weak: "The whole image reads as tents, not a fire pit."
+> Next time: "Draw a ring of stones, crossed logs, and orange flames in the center on a dark night sky."
+> Fixes: "Three orange triangles look like tents, not crossed logs." / "A white triangle between them looks like a tent opening, not fire." / "Three blue circles under the logs look like wheels or stones, not a stone ring." / "A stick with a round head on the right looks like a lollipop or sign, not part of a fire pit." / "The blue hatched sky with a circle reads as day, not night."
+
+## One painting improved on his own earlier attempt
+
+Pre-change `the big tree` (`painting-1797387830308`, 02:23:50, learned shelf
+"walk: You walked to the big tree. A wide crown and a low branch you can stand
+under.") drew one flat orange trunk, one orange crown blob and a flat orange
+ground ellipse on a tan/grey field; see
+`docs/shots/art-real-tree-before-390.png`. Post-change `from low down the big`
+(`painting-1797397573616`, 05:06:13, wonder shelf about the same big tree)
+draws a brown trunk under a wide green crown, dark sky, pale moon and horizon;
+the judge answers `reads: yes` and "reads as a tree at once"; see
+`docs/shots/art-real-tree-390.png`.
+
+## Checks
+
+- `npx tsc --noEmit`: exit 0.
+- `npm test`: 229 of 229 checks passed, including 15 new named checks 215-229 on
+  top of the previous 214.
+- `npm run build`: exit 0 (only the existing chunk-size warning).
+- Backup branch `backup/pre-art-real-2026-12-16` at `68befe7c`; final art commit
+  on `origin/main` `2a0ec215`; no new image generation or paid API, same or fewer
+  model calls; "what he made", the map and layout, and newest-at-top lists were
+  not changed.
+
+## Still unverified and risks
+
+- Composite or abstract subjects from his own shelves ("the door pot", "the
+  water band task", "the statue", "the fire pit") only get the nearest core
+  shape family. The canvas reads as a potted plant, a water band, a boulder or
+  tent-like triangles, not the whole named phrase, and the judge says partly/no.
+  The fire look needs to be redrawn (ring of stones, crossed logs, central
+  flames); `the wheelbarrow` has only the generic simple figure (judge: no).
+- Corner detail props can collide with scene colours and be remapped to dark or
+  paper. That leaves a small stick-and-circle "lollipop" or black smudges the
+  judge calls unexplained (tree, door pot, water band, fire pit). Removing or
+  recolouring those detail parts is the next fix.
+- The vision judge is one model with a fallback and can be harsh or
+  inconsistent; `reads: yes` is strong evidence but not a human guarantee. Only
+  15 live post-change paintings were sampled; nothing is compared to a stored
+  golden image.
+- Night frames now paint dark sky and pale moon and check 227 covers it, but
+  most final-run paintings came out with day or neutral titles; a live night
+  painting titled "at night" with the final recipe was not sampled.
+- The local Chromium lacked system GLib libraries in this session, so the
+  live-page screenshots were taken with the preview browser at CSS 390 x 844
+  and resized to 390 px wide; the live tick, judge and GitHub Actions ran
+  remotely.
+
 # Organised yard map, real stations and a true tidy, 2026-12-16 (piece 22, live loop)
 
 Backup branch `backup/pre-map-organized-2026-12-16` at

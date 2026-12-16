@@ -3,6 +3,38 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-16 (real art: pictures read on their own, piece 23)
+
+Backup branch `backup/pre-art-real-2026-12-16` at `68befe7c`. Final art
+commit `2a0ec215` on `origin/main`, after `f729a352` and `1d38fc78`.
+
+- Renderer (`shared/crayon.ts`, `shared/raster.ts` new, `shared/looks.ts` new,
+  `shared/subjects.ts`, `shared/types.ts`, `shared/reads.ts`, `shared/soul.ts`,
+  `shared/zoo.ts`): semantic per-shape colours with fill+edge order, no outlined
+  frame, fixed line width, no shadow blobs; readable recipes for tree, house,
+  pond/reeds, bridge, bird, dog/cat/duck/rabbit, buried seed in wet soil, one
+  boulder stone, pot, fire, sea and high cloud; night frames dark iron sky and
+  paper moon; bush corner detail replaces cloud ovals; yard aliases; generic
+  unknown stays simple. The shared rasterizer is used by PNG, judge and tests.
+- Judge/act/tick (`scripts/mind/art.ts`, `act.ts`, `judge.ts`, `judge-facts.ts`,
+  `judge-prompt.ts`, `scripts/tick.ts`): judge sees the real canvas, answers
+  `reads` yes/partly/no, must give what is weak and one next fix, never calls a
+  failing picture good; obsolete drawing rules removed from the vision prompt;
+  `reads` and `simple` stored on painting notes and tick logs.
+- Tests (`scripts/test-s.ts`): checks 215-229 (15 new, total 229/229) render a
+  real 390-wide canvas and assert structure, not one golden image. `npx tsc
+  --noEmit` 0, `npm run build` 0.
+- Proof (`docs/RESULTS.md`, `docs/shots/art-real-*-390.png`): 8 live paintings
+  after the change with his own subject and source shelf, canvas description,
+  honest reads yes/partly/no; 390-wide live-page screenshots of five; verbatim
+  judge notes on tree and fire pit; pre-change `the big tree` vs post-change
+  `from low down the big` improvement.
+- Open risks: composite shelf phrases only get the nearest core shape (door pot,
+  water band task, statue, fire pit partly/no); fire recipe reads as tents;
+  generic wheelbarrow simple and judge says no; corner detail colours can remap
+  to dark/paper and leave a lollipop-like stick or smudges the judge flags;
+  only 15 live post-change paintings sampled.
+
 ## 2026-12-16 (organised yard map, real stations and a true tidy, piece 22)
 
 Backup branch `backup/pre-map-organized-2026-12-16` at
