@@ -46,7 +46,9 @@ export const objectNamesFromState = (state: CreatureState): string[] => worldObj
 /** Words a person uses for a place that are not its label. Keyed by real key. */
 const ALIASES: Record<string, string[]> = {
   seat: ['park bench', 'old bench', 'bench', 'by the water'],
-  house: ['porch', 'porch step', 'front step', 'home'],
+  house: ['porch step', 'front step', 'home'],
+  porch: ['porch', 'porch chair', 'front porch'],
+  parkbench: ['bench in the park', 'park bench in the park'],
   journal: ['journal', 'journaling desk', 'writing desk'],
   studio: ['studio', 'art studio'],
   streetbench: ['street bench'],

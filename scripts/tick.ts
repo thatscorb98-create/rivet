@@ -38,6 +38,7 @@ import { lineReply, takeLines, workOf } from './mind/work'
 import { liveObsessions, readLowDay, setLowDay, thoughtLimitOf } from '../shared/mind'
 import { mailReady, sendMail } from './mail'
 import { readYardFile, saveYardFile } from './mind/yard-file'
+import { nextTidyAct, startTidyJob, syncTidyWithYard } from '../shared/tidy'
 import { runTiming } from './mind/timing'
 import { noteGap } from './mind/gap'
 import { syncStateInterests } from './mind/interest-sync'
@@ -237,6 +238,12 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     return 'skipped'
   }
   state.worker = { run: runId, at: now.toISOString() }
+  // the real yard record is the clutter count: old changes still on the map are
+  // counted here and cleared by real tidy work, so words and screen agree
+  const tidyNow = syncTidyWithYard(state, yard)
+  if (!tidyNow.job?.active && nextTidyAct(tidyNow) === 'picklegacy' && (tidyNow.legacy?.length ?? 0) > 0) {
+    startTidyJob(state, 'clear the old clutter from the organised yard', now, 'him')
+  }
   const interestEvents = syncStateInterests(state, soul, now)
   if (interestEvents.length) console.log(`interests: ${interestEvents.map((e) => `${e.type} ${'thing' in e ? e.thing : e.interest.thing}`).join(' | ')}`)
   mirrorInnerLife(state, soul)

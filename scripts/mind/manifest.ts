@@ -50,6 +50,8 @@ const PLACE_LINES: Record<string, string> = {
   board: 'a notice board where you pin a line for the person',
   seat: 'a wooden seat facing the water',
   house: 'the door of your house, and the step in front of it',
+  porch: 'the porch of the house, with a real chair that faces out over the yard',
+  parkbench: 'the bench in the open park, facing the pond',
   middle: 'open ground in the middle of the yard',
   pond: 'still water with the sky lying in it, a stone shore, reeds at one end',
   reeds: 'thin green reeds in the shallow end, moving when the air moves',
@@ -58,7 +60,7 @@ const PLACE_LINES: Record<string, string> = {
   park: 'open grass with the pond, the garden and the trees in view',
   garden: 'dark soil, beans on sticks, a row of greens',
   path: 'flat flags worn from the door to the seat',
-  stones: 'three grey stones, one split by the cold',
+  stones: 'a worn patch of gravel at the edge of the open park',
   sandbox: 'a wooden frame full of sand, past the old edge of the yard',
   studio: 'an open room on the street with an easel and canvas inside it and an open door',
   journal: 'an open room on the street with a desk, a stool, a notebook and an open door',
@@ -395,6 +397,15 @@ export const PLACE_JOBS: Record<string, { name: ActionName; label: string; line:
     { name: 'sit', label: 'sit on the street bench', line: 'sit on the street bench and rest for a while', secs: 45 },
     { name: 'examine', label: 'look at the bench', line: 'look at the street bench and the row it faces', secs: 25 },
   ],
+  porch: [
+    { name: 'sit', label: 'sit on the porch chair', line: 'sit on the porch chair and rest for a while', secs: 50 },
+    { name: 'porch', label: 'sit on the porch', line: 'go sit on the porch of the house and rest for a while', secs: 60 },
+    { name: 'examine', label: 'look out from the porch', line: 'look out from the porch over the organised yard', secs: 25 },
+  ],
+  parkbench: [
+    { name: 'sit', label: 'sit on the park bench', line: 'sit on the park bench in the park and ponder', secs: 50 },
+    { name: 'examine', label: 'look at the park bench', line: 'look at the park bench under the tree and the pond it faces', secs: 25 },
+  ],
   ...Object.fromEntries(
     Object.entries(LANDMARK_JOBS_AT).map(([place, jobs]) => [
       place,
@@ -467,6 +478,8 @@ export function offersOf(view: WorldView): Offers {
     if (key === 'streetbench') return ['sit', 'ponder', 'sky']
     if (key === 'board') return ['pin', 'readboard', 'unpin']
     if (key === 'house') return ['pots', 'water', 'prune', 'potmove', 'roost']
+    if (key === 'porch') return ['sit', 'ponder', 'porch', 'look']
+    if (key === 'parkbench') return ['sit', 'ponder', 'look']
     if (key === 'sandbox') return ['sculpt', 'scrape', 'look']
     if (key === 'garden') return ['plant', 'water', 'pick', 'look']
     if (key === 'park') return ['look', 'ponder', 'wonder', 'sky']
@@ -522,6 +535,8 @@ export function offersOf(view: WorldView): Offers {
     reeds: 'thinking by the water',
     seat: 'thinking by the water',
     house: 'sitting on the porch',
+    porch: 'sitting on the porch chair and resting',
+    parkbench: 'sitting on the park bench in the park and pondering',
     park: 'walking the open park and looking out at the street',
     streetbench: 'stacking wood',
     greenhouse: 'sowing a tray, watering the seedlings or picking greens',
@@ -696,7 +711,7 @@ export function offersOf(view: WorldView): Offers {
       needsParam: true,
     })
 
-  if (at('seat') || at('house') || at('streetbench'))
+  if (at('seat') || at('house') || at('streetbench') || at('porch') || at('parkbench'))
     can.push({ name: 'sit', label: 'sit down', line: 'sit where you are and stay still for a while', secs: 50, needsParam: false })
   else cannot.push({ name: 'sit', why: 'there is nothing to sit on here' })
 
@@ -707,10 +722,13 @@ export function offersOf(view: WorldView): Offers {
     can.push({ name: 'stack', label: 'stacking wood by the garden', line: 'carry wood and stack it neat by the garden', secs: 50, needsParam: false })
     can.push({ name: 'examine', label: 'looking at the garden bed', line: 'look at the garden bed and its rows, and see how each one stands', secs: 25, needsParam: false })
   }
-  if (at('house')) {
+  if (at('house') || at('porch')) {
     can.push({ name: 'porch', label: 'sitting on the porch', line: 'go sit on the porch of the house and rest for a while', secs: 60, needsParam: false })
     can.push({ name: 'examine', label: 'looking at the porch', line: 'look at the porch and the pot by its door', secs: 25, needsParam: false })
     can.push({ name: 'tidy', label: 'tidying the porch', line: 'sweep the porch clear and set the mat straight', secs: 30, needsParam: false })
+  }
+  if (at('parkbench')) {
+    can.push({ name: 'examine', label: 'looking at the park bench', line: 'look at the park bench under the tree and the pond it faces', secs: 25, needsParam: false })
   }
   if (at('studio'))
     can.push({ name: 'tidy', label: 'tidying the brushes', line: 'set the brushes in order by the canvas', secs: 30, needsParam: false })

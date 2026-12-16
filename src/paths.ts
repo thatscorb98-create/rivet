@@ -69,6 +69,9 @@ export function standAt(spot: Spot): { x: number; z: number } {
   // the easel and at the desk. The house stands him in its front room.
   const inside = roomStandFor(spot.key)
   if (inside) return { x: inside.x, z: inside.z }
+  // two real seats need their feet on the near side of the chair or bed
+  if (spot.key === 'garden') return { x: -7.4, z: -0.55 }
+  if (spot.key === 'porch') return { x: 19.05, z: -9.45 }
   return { x: spot.x - Math.sin(spot.face) * STAND_OFF, z: spot.z - Math.cos(spot.face) * STAND_OFF }
 }
 

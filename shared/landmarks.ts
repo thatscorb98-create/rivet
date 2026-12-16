@@ -114,9 +114,17 @@ export function runLandmarkJob(name: string, state: CreatureState, now: Date, pl
   if (job.place !== place) return `That job is at ${job.place}, and you are standing at ${place}.`
   const at = now.toISOString()
   const marks = landmarksOf(state)
+  const stationOf: Record<string, string> = {
+    greenhouse: 'the seed trays',
+    workbench: 'the workbench',
+    footbridge: 'the footbridge',
+    parkboard: 'the notice board',
+    jetty: 'the small jetty',
+    firepit: 'the fire pit',
+  }
   const done = (message: string, changes: Record<string, string | number | boolean>, observation: string): LandmarkResult => ({
     message,
-    changes,
+    changes: { ...changes, place: job.place, station: stationOf[job.place] ?? job.place },
     observations: [observation],
   })
 

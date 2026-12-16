@@ -1,4 +1,5 @@
 import type { SpotKey } from './zoo'
+import type { YardFile } from './changes'
 
 /**
  * The yard's real clutter, and the tidy job that clears it.
@@ -45,6 +46,16 @@ export type TidyJob = {
   block: string
 }
 
+/** One old yard change still standing on the map as clutter. */
+export type TidyLegacy = {
+  id: string
+  kind: string
+  what: string
+  label: string
+  x: number
+  z: number
+}
+
 export type TidyRecord = {
   /** what the yard held before the first tidy act */
   before: TidyCounts
@@ -57,11 +68,18 @@ export type TidyRecord = {
   sweptAt: string | null
   lastAt: string | null
   job: TidyJob | null
+  /** old yard changes still drawn on the map, from state/yard.json */
+  legacy?: TidyLegacy[]
+  /** how many old pieces stood when the clutter was first counted */
+  legacyBefore?: number
+  /** how many old pieces have been cleared with real jobs */
+  legacyCleared?: number
 }
 
 export const TIDY_ACTS = ['picksticks', 'pickstones', 'pullweeds', 'sweeppath'] as const
-export type TidyActName = (typeof TIDY_ACTS)[number]
-export const TIDY_ACTION_SET = new Set<string>(TIDY_ACTS)
+export const TIDY_LEGACY_ACT = 'picklegacy' as const
+export type TidyActName = (typeof TIDY_ACTS)[number] | typeof TIDY_LEGACY_ACT
+export const TIDY_ACTION_SET = new Set<string>([...TIDY_ACTS, TIDY_LEGACY_ACT])
 
 export const TIDY_JOBS: { name: TidyActName; label: string; line: string; secs: number; activity: string }[] = [
   {
@@ -91,6 +109,13 @@ export const TIDY_JOBS: { name: TidyActName; label: string; line: string; secs: 
     line: 'sweep the flat stone path clean from the porch step to the seat by the water',
     secs: 40,
     activity: 'sweeping the flat stone path',
+  },
+  {
+    name: 'picklegacy',
+    label: 'clear the old yard clutter',
+    line: 'clear every old moved thing, loose board, pot and planted patch that stands out of place, and put the yard record right',
+    secs: 45,
+    activity: 'clearing the old clutter from the yard',
   },
 ]
 
@@ -158,17 +183,44 @@ export function ensureTidy(state: unknown): TidyRecord {
   return host.world.tidy
 }
 
-/** True when every stick, stone and weed is gone and the path is swept. */
-export const tidyClean = (t: TidyRecord | null | undefined): boolean =>
-  Boolean(t && t.after.sticks === 0 && t.after.stones === 0 && t.after.weeds === 0 && t.pathSwept)
+export const legacyLeft = (t: TidyRecord | null | undefined): number => t?.legacy?.length ?? 0
 
-/** The next real tidy act for the yard: sticks, then stones, then weeds, then the path. */
+/** True when every stick, stone and weed is gone, the path is swept and no old clutter stands. */
+export const tidyClean = (t: TidyRecord | null | undefined): boolean =>
+  Boolean(t && t.after.sticks === 0 && t.after.stones === 0 && t.after.weeds === 0 && t.pathSwept && legacyLeft(t) === 0)
+
+/** The old yard changes as counted clutter, with real positions. */
+export function legacyFromYard(changes: YardFile['changes'] | undefined): TidyLegacy[] {
+  return (changes ?? [])
+    .filter((c) => c && typeof c === 'object')
+    .map((c) => ({
+      id: String(c.id ?? ''),
+      kind: String(c.kind ?? 'change'),
+      what: String(c.what ?? ''),
+      label: String(c.name ?? 'an old change'),
+      x: Number.isFinite(Number(c.x)) ? Number(c.x) : 0,
+      z: Number.isFinite(Number(c.z)) ? Number(c.z) : 0,
+    }))
+}
+
+/** Bring the tidy record in line with the real yard file: every old change is counted. */
+export function syncTidyWithYard(state: unknown, yard: YardFile | null | undefined): TidyRecord {
+  const t = ensureTidy(state)
+  const cur = legacyFromYard(yard?.changes)
+  t.legacy = cur
+  if (t.legacyBefore == null) t.legacyBefore = cur.length
+  t.legacyCleared = Math.max(0, t.legacyBefore - cur.length)
+  return t
+}
+
+/** The next real tidy act for the yard: sticks, stones, weeds, the path, then old clutter. */
 export function nextTidyAct(t: TidyRecord | null | undefined): TidyActName | null {
   if (!t) return null
   if (t.after.sticks > 0) return 'picksticks'
   if (t.after.stones > 0) return 'pickstones'
   if (t.after.weeds > 0) return 'pullweeds'
   if (!t.pathSwept) return 'sweeppath'
+  if (legacyLeft(t) > 0) return 'picklegacy'
   return null
 }
 
@@ -188,12 +240,12 @@ export function tidyOfferFor(state: unknown): TidyActName | null {
   return nextTidyAct(t)
 }
 
-/** Start the real tidy job from Corbin's chat line. */
-export function startTidyJob(state: unknown, text: string, now: Date): TidyJob {
+/** Start the real tidy job from Corbin's chat line, or from his own work on the yard. */
+export function startTidyJob(state: unknown, text: string, now: Date, by = 'person'): TidyJob {
   const t = ensureTidy(state)
   const job: TidyJob = {
     active: true,
-    by: 'person',
+    by,
     text: String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 120) || 'clean the yard',
     startedAt: now.toISOString(),
     doneAt: null,
@@ -232,7 +284,7 @@ const placesIn = (items: TidyItem[]): string => {
 }
 
 /** One real tidy act: it removes the real things from the yard record. */
-export function runTidyAct(name: TidyActName, state: unknown, now: Date): TidyOutcome {
+export function runTidyAct(name: TidyActName, state: unknown, now: Date, yard?: YardFile | null): TidyOutcome {
   const t = ensureTidy(state)
   const at = now.toISOString()
   let message = ''
@@ -271,6 +323,28 @@ export function runTidyAct(name: TidyActName, state: unknown, now: Date): TidyOu
     removed = 1
     message = 'You swept the flat stone path clean from the porch step to the seat by the water. The flags show pale and clear, with no grit or leaves left on them.'
     observation = 'The flat stone path is swept clean and lighter underfoot.'
+  } else if (name === 'picklegacy') {
+    if (!Array.isArray(t.legacy) && yard) syncTidyWithYard(state, yard)
+    const legacy = t.legacy ?? []
+    if (!legacy.length) return { ok: false, why: 'There is no old clutter left standing out of place in the yard.' }
+    removed = legacy.length
+    if (t.legacyBefore == null) t.legacyBefore = legacy.length
+    const ids = new Set(legacy.map((l) => l.id))
+    const host = state as { world?: { tidy?: TidyRecord } }
+    // remove the same real entries from the yard file, so the record and the map clear together
+    if (yard && Array.isArray(yard.changes)) {
+      const beforeLen = yard.changes.length
+      yard.changes = yard.changes.filter((c) => !ids.has(String(c.id)))
+      if (host.world?.tidy) host.world.tidy.legacy = legacyFromYard(yard.changes)
+      if (yard.changes.length === beforeLen && Array.isArray(yard.changes)) yard.changes = []
+    }
+    const left = Array.isArray(yard?.changes) ? yard.changes.length : 0
+    if (!yard) t.legacy = []
+    else t.legacy = legacyFromYard(yard.changes)
+    t.legacyCleared = Math.max(0, (t.legacyBefore ?? removed) - t.legacy.length)
+    const kinds = [...new Set(legacy.map((l) => l.kind))].join(', ')
+    message = `You cleared ${plural(removed, 'old piece', 'old pieces')} of yard clutter (${kinds}) from the paths and the open grass and put them away. The yard record was updated. ${plural(left, 'old piece', 'old pieces')} remain out of place.`
+    observation = `The paths and open grass are clear of the old moved things, loose boards and stray patches. ${left} old pieces are still out of place.`
   } else {
     return { ok: false, why: `"${String(name)}" is not a tidy act.` }
   }
@@ -288,8 +362,8 @@ export function runTidyAct(name: TidyActName, state: unknown, now: Date): TidyOu
     if (!nextTidyAct(t)) {
       job.active = false
       job.doneAt = at
-      message += ` The yard is clean: ${t.after.sticks} sticks, ${t.after.stones} stones, ${t.after.weeds} weeds, and the path is swept.`
-      observation = 'The yard is clean, and the path is swept from the porch to the seat.'
+      message += ` The yard is clean: ${t.after.sticks} sticks, ${t.after.stones} stones, ${t.after.weeds} weeds, the path is swept, and no old clutter is left.`
+      observation = 'The yard is clean, the path is swept, and nothing old stands out of place.'
     }
   }
   return {
@@ -305,6 +379,8 @@ export function runTidyAct(name: TidyActName, state: unknown, now: Date): TidyOu
       clearedSticks: t.cleared.sticks,
       clearedStones: t.cleared.stones,
       clearedWeeds: t.cleared.weeds,
+      legacyLeft: legacyLeft(t),
+      legacyCleared: t.legacyCleared ?? 0,
     },
     observations: [observation],
   }
@@ -317,6 +393,7 @@ export function tidyLeftLine(t: TidyRecord): string {
   if (t.after.stones) bits.push(plural(t.after.stones, 'stone', 'stones'))
   if (t.after.weeds) bits.push(plural(t.after.weeds, 'weed', 'weeds'))
   if (!t.pathSwept) bits.push('the path to sweep')
+  if (legacyLeft(t)) bits.push(plural(legacyLeft(t), 'old piece', 'old pieces') + ' of clutter')
   return bits.length ? bits.join(', ') : 'nothing left to clean'
 }
 

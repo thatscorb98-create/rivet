@@ -25,6 +25,7 @@ import { makeBench, makeJournal, makePlot, makeStreet, makeStudio } from './stre
 import { STATUE_STAGES, statueParts } from '../shared/statue'
 import type { YardChange } from '../shared/changes'
 import { initialTidy, type TidyItem, type TidyRecord } from '../shared/tidy'
+import { PROP_HOMES, WALKS, walkDistance } from '../shared/layout'
 
 /**
  * The yard in daylight, built once and kept.
@@ -161,29 +162,36 @@ export function buildYard(): Yard {
   // ---- flat stone path, from the door to the seat -------------------------
 
   const pathFlags: THREE.Mesh[] = []
-  for (let i = 0; i < 10; i++) {
-    const flat = cyl(0.42, 0.48, 0.06, STONE(), 11)
-    // one straight row from the middle path to the seat; no flag sticks out
-    flat.position.set(0, 0.03, -3.4 + i * 0.92)
-    flat.rotation.y = 0.08
-    flat.scale.z = 0.8
-    group.add(shadowy(flat))
-    pathFlags.push(flat)
-  }
-  // the dirt and loose leaves on the path: drawn only while it is not swept
-  const pathDirt = new THREE.Group()
-  for (let i = 0; i < 10; i++) {
-    const z = -3.25 + i * 0.92
-    const patch = cyl(0.23, 0.27, 0.016, std(0x5a4733, 1), 8)
-    patch.position.set(0, 0.066, z)
-    patch.rotation.y = 0.2
-    pathDirt.add(patch)
-    if (i % 2 === 0) {
-      const leaf = box(0.14, 0.015, 0.085, std(0xa66b32, 1))
-      leaf.position.set(0.2, 0.076, z + 0.1)
-      leaf.rotation.y = 0.4
-      pathDirt.add(leaf)
+  // one organised walk: the main flagstone row from the street across to the
+  // greenhouse, the branch to the greenhouse door and the branch to the pond
+  const flagWalks = WALKS.filter((w) => w.key === 'main' || w.key === 'greenhouse' || w.key === 'pond')
+  let flagN = 0
+  for (const walk of flagWalks) {
+    for (const p of walk.points) {
+      const flat = cyl(0.31, 0.35, 0.06, STONE(), 11)
+      flat.position.set(p.x, 0.03, p.z)
+      flat.rotation.y = flagN % 2 ? 0.08 : -0.06
+      flat.scale.z = 0.82
+      group.add(shadowy(flat))
+      pathFlags.push(flat)
+      flagN += 1
     }
+  }
+  // the dirt and loose leaves on the walks: drawn only while it is not swept
+  const pathDirt = new THREE.Group()
+  for (const walk of flagWalks) {
+    walk.points.forEach((p, i) => {
+      const patch = cyl(0.16, 0.19, 0.016, std(0x5a4733, 1), 8)
+      patch.position.set(p.x, 0.066, p.z)
+      patch.rotation.y = 0.2
+      pathDirt.add(patch)
+      if (i % 3 === 0) {
+        const leaf = box(0.12, 0.015, 0.075, std(0xa66b32, 1))
+        leaf.position.set(p.x + 0.16, 0.076, p.z + 0.08)
+        leaf.rotation.y = 0.4
+        pathDirt.add(leaf)
+      }
+    })
   }
   group.add(pathDirt)
 
@@ -366,12 +374,13 @@ export function buildYard(): Yard {
   }
   const clear = (x: number, z: number) =>
     Math.abs(x) < 13 && Math.abs(z) < 9 &&
+    walkDistance(x, z) > 0.8 &&
     !(x > -3.4 && x < 3.4 && z > -8.2 && z < -3) &&
     Math.hypot(x - 3.4, (z - 7.2) * 1.6) > 3.2 &&
     Math.hypot(x - 3.4, z - 1.4) > 1.6 &&
     Math.hypot(x + 3.4, z - 1.6) > 1.5 &&
     Math.hypot(x - 4.6, z + 2.2) > 1.3 &&
-    Math.hypot(x + 1.2, z - 6.2) > 1.4 &&
+    Math.hypot(x + 2.0, z - 6.2) > 1.7 &&
     Math.hypot(x + 7.4, z + 2.6) > 2.4
 
   for (let i = 0; i < 70; i++) {
@@ -406,14 +415,10 @@ export function buildYard(): Yard {
     leg.position.set(s * 0.8, 0.22, 0)
     bench.add(shadowy(leg))
   }
-  for (let i = 0; i < 3; i++) {
-    const moss = box(0.5, 0.02, 0.3, std(0x5c7a45, 1))
-    moss.position.set(-0.6 + i * 0.62, 0.49, 0.04)
-    bench.add(moss)
-  }
-  // the old bench stands square beside the garden, facing the path
-  bench.position.set(-4.6, 0, -0.4)
-  bench.rotation.y = 0
+  // the park bench stands clean in the open park, facing the pond
+  const parkBenchHome = PROP_HOMES.find((p) => p.name === 'the park bench')!
+  bench.position.set(parkBenchHome.x, 0, parkBenchHome.z)
+  bench.rotation.y = spotOf('parkbench').face
   group.add(bench)
 
   const barrow = new THREE.Group()
@@ -430,9 +435,10 @@ export function buildYard(): Yard {
     handle.position.set(-0.72, 0.42, s * 0.2)
     barrow.add(shadowy(handle))
   }
-  // the wheelbarrow stands level beside the garden bed, wheel on the ground
-  barrow.position.set(-4.5, 0, 0.7)
-  barrow.rotation.set(0, 0, 0)
+  // the wheelbarrow stands level in the garden plot, squared up beside the bed
+  const barrowHome = PROP_HOMES.find((p) => p.name === 'the wheelbarrow')!
+  barrow.position.set(barrowHome.x, 0, barrowHome.z)
+  barrow.rotation.set(0, 0.12, 0)
   group.add(barrow)
 
   const can = new THREE.Group()
@@ -447,8 +453,10 @@ export function buildYard(): Yard {
   hoop.position.set(-0.04, 0.4, 0)
   hoop.rotation.y = Math.PI / 2
   can.add(hoop)
-  // tools stand together by the workbench corner
-  can.position.set(7.9, 0, -1.55)
+  // the watering can stands in a neat row with the garden tools
+  const canHome = PROP_HOMES.find((p) => p.name === 'the watering can')!
+  can.position.set(canHome.x, 0, canHome.z)
+  can.rotation.y = -0.25
   group.add(can)
 
   const boards = new THREE.Group()
@@ -458,8 +466,10 @@ export function buildYard(): Yard {
     board.rotation.y = i * 0.02
     boards.add(shadowy(board))
   }
-  boards.position.set(11.45, 0, -1.9)
-  boards.rotation.y = 0.04
+  // the stack is squared up along the side of the workbench corner
+  const boardsHome = PROP_HOMES.find((p) => p.name === 'the stack of boards')!
+  boards.position.set(boardsHome.x, 0, boardsHome.z)
+  boards.rotation.y = Math.PI / 2
   group.add(boards)
 
   const ladder = new THREE.Group()
@@ -474,33 +484,21 @@ export function buildYard(): Yard {
     rung.position.y = 0.35 + i * 0.4
     ladder.add(shadowy(rung))
   }
-  ladder.position.set(11.42, 0, -2.72)
-  ladder.rotation.set(0, -0.32, 0.06)
+  const ladderHome = PROP_HOMES.find((p) => p.name === 'the leaning ladder')!
+  ladder.position.set(ladderHome.x, 0, ladderHome.z)
+  ladder.rotation.set(0, Math.PI / 2, 0.05)
   group.add(ladder)
 
   const clayPot = new THREE.Group()
   const potMesh = cyl(0.3, 0.22, 0.4, std(0xa9643f, 0.95), 12)
   potMesh.position.y = 0.2
   clayPot.add(shadowy(potMesh))
-  // clay pots stand together by the house porch, out of the door path
-  clayPot.position.set(19.02, 0, -9.25)
+  // the clay pot stands square on the house plot, clear of the porch step
+  const clayHome = PROP_HOMES.find((p) => p.name === 'the clay pot')!
+  clayPot.position.set(clayHome.x, 0, clayHome.z)
   group.add(clayPot)
 
-  // the loose stones: three grey stones, one split by the cold
-  const looseStones = new THREE.Group()
-  for (const [dx, dz, r] of [
-    [0, 0, 0.26],
-    [-0.42, 0.18, 0.2],
-    [0.4, 0.22, 0.17],
-  ] as [number, number, number][]) {
-    const stone = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), STONE())
-    stone.position.set(dx, r * 0.65, dz)
-    stone.rotation.set(dx * 2, dz * 3, r * 4)
-    stone.scale.y = 0.65
-    looseStones.add(shadowy(stone))
-  }
-  looseStones.position.set(5.6, 0, -1.4)
-  group.add(looseStones)
+  // the old loose stones had no job, so they are no longer on the map
 
   // ---- the real yard clutter: sticks, stones and weeds from state.world.tidy ----
   const clutter = new THREE.Group()
@@ -811,8 +809,7 @@ export function buildYard(): Yard {
     'the stack of boards': boards,
     'the wheelbarrow': barrow,
     'the clay pot': clayPot,
-    'the old bench': bench,
-    'the loose stones': looseStones,
+    'the park bench': bench,
   }
   const base = new Map<THREE.Object3D, { x: number; z: number }>()
   for (const g of Object.values(movable)) base.set(g, { x: g.position.x, z: g.position.z })

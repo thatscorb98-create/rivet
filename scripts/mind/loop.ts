@@ -19,7 +19,7 @@ import { pullRecordOf, pullWithInterest } from './pull'
 import { redact } from '../../shared/redact'
 import { offersOf, placeJobNames, shortTitle, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
 import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
-import { TIDY_ACTS, TIDY_ACTION_SET } from '../../shared/tidy'
+import { TIDY_ACTION_SET, TIDY_JOBS } from '../../shared/tidy'
 import { fixIntent, localIntent, parseIntent } from './intent'
 import { moodOf } from '../../shared/mood'
 import { thoughtLine } from '../../shared/answers'
@@ -225,7 +225,7 @@ const PLAIN_MOVES = new Set<ActionName>([
   // the six new landmarks: all worded by the yard itself, so they cost no call
   ...LANDMARK_JOB_NAMES,
   // the yard tidy acts: real work worded by the yard itself, no model call
-  ...TIDY_ACTS,
+  ...TIDY_JOBS.map((j) => j.name),
 ] as ActionName[])
 
 /**
@@ -752,7 +752,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // walk, a painting (the subject is a real thing and the title is its name), a
     // watering of the real pot, and a check of it. Every other worded act waits
     // for his own words, so the yard never puts a word in his mouth.
-    const YARD_WHOLE = new Set(['paint', 'write', 'water', 'pick', 'plant', 'sculpt', 'weed', 'rake', 'stack', 'porch', 'lakeside', 'line', ...LANDMARK_JOB_NAMES, ...TIDY_ACTS])
+    const YARD_WHOLE = new Set(['paint', 'write', 'water', 'pick', 'plant', 'sculpt', 'weed', 'rake', 'stack', 'porch', 'lakeside', 'line', ...LANDMARK_JOB_NAMES, ...TIDY_JOBS.map((j) => j.name)])
     // An offer the yard can do whole is one whose words the yard itself can
     // fill. A plant or a water of the seed pot carries a pot name the yard has
     // no seed or row for, so it stays out of the pool: picked there, it ran

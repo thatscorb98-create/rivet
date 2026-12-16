@@ -28,11 +28,13 @@ export type IntentAct =
   | 'pin'
   | 'plant'
   | 'water'
+  | 'pick'
+  | 'write'
   | 'pots'
   | 'lap'
   | 'stop'
 
-const ACTS: IntentAct[] = ['walk', 'sit', 'paint', 'look', 'think', 'answer', 'pin', 'plant', 'water', 'pots', 'lap', 'stop']
+const ACTS: IntentAct[] = ['walk', 'sit', 'paint', 'look', 'think', 'answer', 'pin', 'plant', 'water', 'pick', 'write', 'pots', 'lap', 'stop']
 
 /**
  * What kind of line the person wrote.
@@ -153,8 +155,10 @@ export function parseIntent(raw: string): Intent | null {
     think: 'standing still, turning it over',
     answer: 'answering him in the chat',
     pin: 'pinning a line on the board',
-    plant: 'planting a seed in the pot',
-    water: 'watering the seed pot',
+    plant: 'planting a seed',
+    water: 'watering the plants',
+    pick: 'picking what is ripe',
+    write: 'writing in his journal at the desk',
     pots: 'checking the pots, one after another',
     lap: 'walking one lap of the yard',
     stop: 'stopping what he was doing',
@@ -191,8 +195,19 @@ export function readLine(
   state?: CreatureState,
 ): { act: IntentAct; place?: SpotKey; subject?: string; what?: string } | null {
   const t = flatWords(text)
-  if (/\bwater\b|\bwatering\b|\bwet\b|\bdrink\b/.test(t)) return { act: 'water', place: 'house', what: '' }
-  if (/\bplant\b|\bseed\b|\bsow\b/.test(t)) return { act: 'plant', place: 'house', what: '' }
+  if (/\bwater\b|\bwatering\b|\bwet\b|\bdrink\b/.test(t)) {
+    const where = placeInText(text, state)
+    return { act: 'water', place: where === 'garden' || where === 'greenhouse' ? where : 'house', what: '' }
+  }
+  if (/\bplant\b|\bseed\b|\bsow\b/.test(t)) {
+    const where = placeInText(text, state)
+    return { act: 'plant', place: where === 'garden' || where === 'greenhouse' ? where : 'house', what: '' }
+  }
+  if (/\bpick\b|\bharvest\b|\bpull\b.*\b(ripe|bean|tomato|green|greens)\b/.test(t)) {
+    const where = placeInText(text, state)
+    return { act: 'pick', place: where === 'garden' || where === 'greenhouse' ? where : 'garden', what: '' }
+  }
+  if (/\bwrite\b|\bnote\b/.test(t)) return { act: 'write', place: 'journal', what: '' }
   if (/\bpot\b|\bpots\b|\bgrow\b/.test(t)) return { act: 'pots', place: 'house', what: '' }
   if (/\bpaint\b|\bdraw\b|\bpicture\b|\bcanvas\b/.test(t)) {
     const subject = SUBJECT_KEYS.find((k) => t.includes(` ${k} `) || t.includes(` ${k}s `))
@@ -256,7 +271,7 @@ export function fixIntent(text: string, intent: Intent | null, state?: CreatureS
   if (real.act === intent.act) {
     // The words decide the place. A model reading that says the seat by the
     // water for "sit on the street bench" does not win over the street bench.
-    if (real.place && real.place !== intent.place) {
+    if (real.place && real.place !== intent.place && !(real.place === 'porch' && intent.place === 'house' && /\bhouse\b/i.test(text))) {
       const base =
         intent.steps && intent.steps.length
           ? intent.steps
@@ -339,8 +354,10 @@ export function localIntent(text: string, state?: CreatureState): Intent | null 
 
   const real = readLine(raw, state)
   const doingOf: Record<string, string> = {
-    water: 'watering the seed pot',
-    plant: 'planting a seed in the pot',
+    water: 'watering the plants',
+    plant: 'planting a seed',
+    pick: 'picking what is ripe',
+    write: 'writing in his journal at the desk',
     pots: 'checking the seed pot',
     paint: `painting ${real?.subject ?? 'a picture'} at the easel`,
     sit: real?.place ? `sitting down at ${placeLabelOf(state, real.place)}` : 'sitting down',
@@ -351,7 +368,7 @@ export function localIntent(text: string, state?: CreatureState): Intent | null 
   // the mixed line is one greeting and ONE command: it never becomes two acts
   const mixed = kind === 'mixed'
   if (real) {
-    if (/\b(got?o?|go to|walk)\b/i.test(raw) && /\bsit\b/i.test(raw) && /\b(house|porch)\b/i.test(raw))
+    if (/\b(got?o?|go to|walk)\b/i.test(raw) && /\bsit\b/i.test(raw) && /\bhouse\b/i.test(raw))
       return {
         kind: 'command',
         act: 'sit',
@@ -362,6 +379,22 @@ export function localIntent(text: string, state?: CreatureState): Intent | null 
         ],
         doing: 'walking to the house, then sitting on the porch',
       }
+    // go to a place and do the thing there: walk first, then the work
+    if (/\b(got?o?|go to|walk)\b/i.test(raw) && /\band\b/i.test(raw)) {
+      const place = placeInText(raw, state) ?? real.place
+      const tail = raw.slice(raw.toLowerCase().lastIndexOf(' and ') + 5)
+      const workStep = readLine(tail, state)
+      if (place && workStep && workStep.act !== 'walk') {
+        return {
+          kind: 'command',
+          act: workStep.act,
+          place: workStep.place ?? place,
+          steps: [{ act: 'walk', place }, { ...workStep, place: workStep.place ?? place }],
+          what: workStep.what,
+          doing: doingOf[workStep.act] ?? 'doing what he asked',
+        }
+      }
+    }
     const steps: IntentStep[] = [real]
     // "sit at the park bench and think" is a sit and then a think there
     if (real.act === 'sit' && /\bthink\b/i.test(raw)) steps.push({ act: 'think' })

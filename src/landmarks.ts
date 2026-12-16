@@ -133,12 +133,12 @@ function makeGreenhouse(): THREE.Group {
       tray.position.set(-1.0 + i * 0.66, y + 0.09, -0.65)
       g.add(shadowy(tray))
       const dirt = box(0.43, 0.04, 0.31, SOIL())
-      dirt.position.set(-1.0 + i * 0.66, y + 0.15, -0.65)
+      dirt.position.set(0, 0.07, 0)
       tray.add(dirt)
       for (let k = 0; k < 3; k++) {
         const shoot = ball(0.055, k % 2 ? LEAF() : LEAF2(), 6)
         shoot.scale.set(1, 1.35, 1)
-        shoot.position.set(-0.14 + k * 0.14, 0.2, -0.08 + (k % 2) * 0.13)
+        shoot.position.set(-0.14 + k * 0.14, 0.17, -0.08 + (k % 2) * 0.13)
         tray.add(shoot)
       }
     }

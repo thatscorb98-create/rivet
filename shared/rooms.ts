@@ -99,12 +99,32 @@ export const ROOMS: Record<RoomKey, RoomDef> = {
 
 /** The park bench by the water: the seat he sits on to ponder. */
 export const PARK_BENCH = {
-  x: -1.2,
+  x: -2.0,
   z: 6.2,
   y: 0.35,
-  face: 0.1,
+  face: 0.75,
   name: 'the park bench by the water',
   key: 'seat',
+}
+
+/** The porch chair on the house deck, facing west out over the yard. */
+export const PORCH_CHAIR = {
+  x: 19.82,
+  z: -9.45,
+  y: 0.93,
+  face: -Math.PI / 2,
+  name: 'the porch chair',
+  key: 'porch',
+}
+
+/** The real bench in the park, under the tree, facing the pond. */
+export const PARK_BENCH_PARK = {
+  x: -8.8,
+  z: 2.1,
+  y: 0.35,
+  face: 1.175,
+  name: 'the park bench',
+  key: 'parkbench',
 }
 
 /** The street bench on the paving between the two fronts. */
@@ -121,6 +141,8 @@ export const STREET_BENCH = {
 export function benchFor(place: string): { key: string; name: string; x: number; z: number; y: number; face: number } | null {
   if (place === 'seat') return PARK_BENCH
   if (place === 'streetbench') return STREET_BENCH
+  if (place === 'porch' || place === 'house') return PORCH_CHAIR
+  if (place === 'parkbench' || place === 'park') return PARK_BENCH_PARK
   return null
 }
 

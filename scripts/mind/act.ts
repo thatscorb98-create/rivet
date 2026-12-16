@@ -69,7 +69,7 @@ import { ACTIVITY_OF, MORE, runMore } from './more'
 import { applyEffect } from '../../shared/feelings'
 import { bedLine, bedRipe, bedStageOf, bedsOf, dryBedHours, pickBed, plantBed, syncWorld, waterBed, wetOf } from '../../shared/world'
 import { ensureTidy, startTidyJob, tidyClean, tidyLeftLine } from '../../shared/tidy'
-import { benchFor, roomNameOf, roomOfPlace } from '../../shared/rooms'
+import { PORCH_CHAIR, benchFor, roomNameOf, roomOfPlace } from '../../shared/rooms'
 
 /** The acts that take something out of him, so their cost is not one small step. */
 const HARD_ACTIONS = new Set(['paint', 'build', 'dig', 'lap', 'mend', 'shift', 'sculpt'])
@@ -601,7 +601,7 @@ export function perform(args: ActArgs): ActionResult {
   // the three new tidies (studio brushes, house porch, journal paper) are below,
   // each on its own; the crayons tidy stays where it was, at the easel only
   if (MORE[name] && !(name === 'tidy' && (place === 'studio' || place === 'house' || place === 'journal'))) {
-    const out = runMore(name, { state, place, params: params as Record<string, string>, now })
+    const out = runMore(name, { state, place, params: params as Record<string, string>, now, yard: args.yard })
     if (!out.ok) {
       state.activity = 'finding that it cannot be done just now'
       return no(out.why)
@@ -801,7 +801,15 @@ export function perform(args: ActArgs): ActionResult {
       // One real step of the line. A line that names two places has two steps,
       // and each one is done and written down the same way a single act is.
       const stepDo = (step: { act: string; place?: SpotKey; subject?: string; what?: string }): void => {
-        if (step.act === 'think') {
+        if (step.act === 'sit' && step.place === 'house') {
+          // the old two-step line "goto the house and sit on the porch" ends with
+          // him at the house on its porch chair; the sit keeps the real chair
+          go('house')
+          const r = run('sit')
+          real = r.success || real
+          if (r.success) satAt = placeLabelOf(state, 'house')
+          done.push(r.message)
+        } else if (step.act === 'think') {
           const r = run('think', { question: intent.thought || ask.text })
           real = r.success || real
           done.push(r.message)
@@ -861,13 +869,28 @@ export function perform(args: ActArgs): ActionResult {
           real = r.success || real
           done.push(r.message)
         } else if (step.act === 'plant') {
-          go('house')
-          const r = run('plant', { seed: step.what || 'a seed from the jar' })
+          const to = step.place === 'garden' || step.place === 'greenhouse' ? step.place : 'house'
+          go(to)
+          const r = run('plant', { seed: step.what || 'a bean seed' })
           real = r.success || real
           done.push(r.message)
         } else if (step.act === 'water') {
-          go('house')
+          const to = step.place === 'garden' || step.place === 'greenhouse' ? step.place : 'house'
+          go(to)
           const r = run('water')
+          real = r.success || real
+          done.push(r.message)
+        } else if (step.act === 'pick') {
+          const to = step.place === 'greenhouse' ? 'greenhouse' : 'garden'
+          go(to)
+          const r = run('pick', {})
+          real = r.success || real
+          done.push(r.message)
+        } else if (step.act === 'write') {
+          go('journal')
+          const wonders = ((state as unknown as { wonders?: { text?: string }[] }).wonders ?? []).filter((w) => w?.text)
+          const words = step.what || String(wonders[wonders.length - 1]?.text ?? state.thought ?? 'I sat at the desk and wrote one plain line about the yard today.')
+          const r = run('write', { words })
           real = r.success || real
           done.push(r.message)
         } else if (step.act === 'pin') {
@@ -948,12 +971,13 @@ export function perform(args: ActArgs): ActionResult {
     // until the yard is clean. It never runs one act and stops.
     if (read.action === 'cleanyard') {
       const tidy = ensureTidy(state)
+      const oldLeft = tidy.legacy?.length ?? 0
       if (tidyClean(tidy)) {
         close('done', 'the yard is already clean')
-        sayChat('The yard is already clean: no sticks, stones or weeds left, and the path is swept.')
+        sayChat('The yard is clean: no sticks, stones, weeds or old clutter left, and the path is swept. I walked the yard and checked; everything sits with its building and the paths are clear.')
         state.activity = 'standing in the clean yard'
         return ok(
-          'The yard is already clean: no sticks, stones or weeds are left, and the path is swept.',
+          'The yard is clean: no sticks, stones, weeds or old clutter are left, and the path is swept. Nothing stands out of place.',
           { request: 'done', intent: 'cleanyard', tidy: 'clean' },
           ['There is nothing left to clean in the yard.'],
         )
@@ -961,11 +985,15 @@ export function perform(args: ActArgs): ActionResult {
       if (!tidy.job?.active) startTidyJob(state, ask.text, now)
       const left = tidyLeftLine(tidy)
       close('done', `started cleaning the yard; still to clean: ${left}`)
-      sayChat(`I started cleaning the yard. I will pick up the sticks, stones and weeds, then sweep the path. Still to clean: ${left}.`)
+      sayChat(
+        oldLeft
+          ? `I looked over the yard: there are ${oldLeft} old pieces of clutter still out of place, and I will clear them and put them away with the real tidy work. Still to clean: ${left}.`
+          : `I started cleaning the yard. I will pick up the sticks, stones and weeds, then sweep the path. Still to clean: ${left}.`,
+      )
       state.activity = 'cleaning up the yard'
       return ok(
         `He asked for "${ask.text}". You started cleaning the yard: still to clean are ${left}. You will keep at it across the next blocks until the yard is clean.`,
-        { request: 'done', intent: 'cleanyard', tidy: 'started', sticks: tidy.after.sticks, stones: tidy.after.stones, weeds: tidy.after.weeds, pathSwept: tidy.pathSwept },
+        { request: 'done', intent: 'cleanyard', tidy: 'started', sticks: tidy.after.sticks, stones: tidy.after.stones, weeds: tidy.after.weeds, pathSwept: tidy.pathSwept, legacy: oldLeft },
         [`The tidy job is open with ${left}. One real tidy act happens in each block until the yard is clean.`],
       )
     }
@@ -1109,6 +1137,7 @@ export function perform(args: ActArgs): ActionResult {
       `You painted ${words}${where}. It is ${drew}. ${drawing.shapes.length} shapes in ${colours.size} colours, on the canvas.`,
       {
         painting: title,
+        place: 'studio',
         subject,
         source: source.shelf,
         imagined: source.imagined,
@@ -1241,6 +1270,7 @@ export function perform(args: ActArgs): ActionResult {
     drift(state, { making: -0.05, quiet: -0.03 }, -0.004)
     return ok(`You wrote this in your journal: "${text}"`, {
       journal: text.slice(0, 80),
+      place: 'journal',
       room: roomNameOf('journal') ?? 'the journaling place',
       station: roomOfPlace('journal')?.station ?? 'the desk',
       indoors: true,
@@ -1332,7 +1362,7 @@ export function perform(args: ActArgs): ActionResult {
   if (name === 'weed' || name === 'rake' || name === 'stack' || name === 'porch' || name === 'lakeside' || name === 'line') {
     const need: Record<string, string> = { weed: 'garden', rake: 'garden', stack: 'garden', porch: 'house', lakeside: 'pond', line: 'studio' }
     const lakeHere = place === 'pond' || place === 'reeds' || place === 'seat'
-    const okHere = name === 'stack' ? place === 'garden' || place === 'streetbench' : name === 'lakeside' ? lakeHere : place === need[name]
+    const okHere = name === 'porch' ? place === 'house' || place === 'porch' : name === 'stack' ? place === 'garden' || place === 'streetbench' : name === 'lakeside' ? lakeHere : place === need[name]
     if (!okHere) return no(`That is not done where you stand.`)
     const w = (state.world ?? {}) as unknown as Record<string, unknown>
     const list = Array.isArray(w.work) ? (w.work as unknown[]) : []
@@ -1349,18 +1379,25 @@ export function perform(args: ActArgs): ActionResult {
     if (name === 'line') w.lines = Number(w.lines ?? 0) + 1
     state.world = w as unknown as CreatureState['world']
     state.activity = name === 'weed' ? 'weeding the garden bed' : name === 'rake' ? 'raking the garden bed' : name === 'stack' ? 'stacking wood by the garden' : name === 'porch' ? 'sitting on the porch' : name === 'lakeside' ? 'thinking by the water' : 'adding a line to the picture'
+    if (name === 'porch') state.sitting = { chair: PORCH_CHAIR.name, place: 'porch', at, pondering: true }
     drift(state, { quiet: -0.06, rest: name === 'porch' || name === 'lakeside' ? -0.1 : -0.03 }, 0.004)
     state.mood = clamp01(state.mood + 0.01)
-    return ok(said[name].line, { done: name }, [said[name].note])
+    return ok(
+      said[name].line,
+      name === 'porch'
+        ? { done: name, place: 'porch', station: PORCH_CHAIR.name, chair: PORCH_CHAIR.name, bench: PORCH_CHAIR.name, sitting: true }
+        : { done: name, place },
+      [said[name].note],
+    )
   }
 
   if (name === 'sit') {
-    if (place !== 'seat' && place !== 'house' && place !== 'streetbench')
+    if (place !== 'seat' && place !== 'house' && place !== 'streetbench' && place !== 'porch' && place !== 'parkbench')
       return no('There is nothing to sit on where you are standing.')
     const chair = benchFor(place)?.name ?? 'the porch of the house'
     state.sitting = { chair, place, at, pondering: true }
     state.activity =
-      place === 'seat'
+      place === 'seat' || place === 'parkbench'
         ? `sitting on ${chair}, pondering`
         : place === 'streetbench'
           ? 'sitting on the street bench, pondering'
@@ -1389,13 +1426,17 @@ export function perform(args: ActArgs): ActionResult {
         `You sat down at ${where} and stayed there through the ${light}.`,
         `You are sitting at ${where} now, in the ${light}, watching the ground in front of you.`,
       ]),
-      { sat: true, chair, bench: chair, place, thought, sitting: true },
+      { sat: true, chair, bench: chair, place, station: chair, thought, sitting: true },
       [
         place === 'seat'
           ? 'The water is in front of you and does nothing at all.'
           : place === 'streetbench'
             ? 'The street is in front of you, empty, with two fronts along it.'
-            : 'The yard is in front of you and nobody is in it.',
+            : place === 'parkbench'
+              ? 'The pond and the open park are in front of you and nobody is in them.'
+              : place === 'porch'
+                ? 'The yard lies out beyond the porch rail and nobody is in it.'
+                : 'The yard is in front of you and nobody is in it.',
       ],
     )
   }
@@ -1446,7 +1487,7 @@ export function perform(args: ActArgs): ActionResult {
     state.mood = clamp01(state.mood + 0.02)
     return ok(
       `You planted ${seed} in ${bed.name} and watered it in. The ground is dark and the seed is under it, 0 of 100 grown.`,
-      { planted: seed, bed: bed.name, grown: 0, stage: bedStageOf(bed) },
+      { planted: seed, bed: bed.name, grown: 0, stage: bedStageOf(bed), place: 'garden', station: 'the garden bed' },
       [bedLine(bed, now)],
     )
   }
@@ -1473,7 +1514,7 @@ export function perform(args: ActArgs): ActionResult {
     const stage = potStageOf(wish, now, false)
     return ok(
       `You planted ${seed} in the seed pot and watered it in. ${stage.charAt(0).toUpperCase()}${stage.slice(1)}. It is 0 of 100 grown, and it will need water again.`,
-      { planted: seed, grown: 0, stage },
+      { planted: seed, grown: 0, stage, place, station: place === 'greenhouse' ? 'the seed trays' : 'the seed pot' },
       [potLine(wish, now)],
     )
   }
@@ -1496,7 +1537,7 @@ export function perform(args: ActArgs): ActionResult {
     const grown = Math.round(bed.growth * 100)
     return ok(
       `You watered ${bed.name} until the can was empty. The soil is dark now, and ${bed.seed} is ${bedStageOf(bed)}, ${grown} of 100 grown.`,
-      { watered: bed.name, wet: Math.round(wetOf(bed.lastWateredAt, now) * 100), grown, stage: bedStageOf(bed) },
+      { watered: bed.name, wet: Math.round(wetOf(bed.lastWateredAt, now) * 100), grown, stage: bedStageOf(bed), place: 'garden', station: 'the garden bed' },
       [bedLine(bed, now)],
     )
   }
@@ -1520,7 +1561,7 @@ export function perform(args: ActArgs): ActionResult {
     const stage = potStageOf(wish, now)
     return ok(
       `You watered the seed pot until the can was empty. ${stage.charAt(0).toUpperCase()}${stage.slice(1)}. It has been watered ${pot.waterings} times and is ${grown} of 100 grown.`,
-      { watered: pot.waterings, grown, stage },
+      { watered: pot.waterings, grown, stage, place, station: place === 'greenhouse' ? 'the seed trays' : 'the seed pot' },
       [potLine(wish, now)],
     )
   }
@@ -1543,7 +1584,7 @@ export function perform(args: ActArgs): ActionResult {
       state.mood = clamp01(state.mood + 0.02)
       return ok(
         `You picked ${what} from ${bed.name}. It came off in your hand, ${grown} of 100 grown, and the row is bare soil again, ready for the next seed.`,
-        { picked: what, bed: bed.name, grown, left: 'bare soil' },
+        { picked: what, bed: bed.name, grown, left: 'bare soil', place: 'garden', station: 'the garden bed' },
         [bedLine(bed, now)],
       )
     }
@@ -1560,7 +1601,7 @@ export function perform(args: ActArgs): ActionResult {
     state.mood = clamp01(state.mood + 0.02)
     return ok(
       `You picked ${what} from the seed pot. It came off in your hand, ${grown} of 100 grown, and the pot is empty soil again, ready for a seed.`,
-      { picked: what, grown, left: 'an empty pot' },
+      { picked: what, grown, left: 'an empty pot', place, station: place === 'greenhouse' ? 'the seed trays' : 'the seed pot' },
       ['The pot is empty and the soil is ready for the next seed.'],
     )
   }

@@ -204,30 +204,31 @@ function opinionAnswer(state: CreatureState, text: string): string {
   const s = tidy.after.sticks
   const st = tidy.after.stones
   const w = tidy.after.weeds
-  const clean = s === 0 && st === 0 && w === 0 && tidy.pathSwept
+  const old = tidy.legacy?.length ?? 0
+  const clean = s === 0 && st === 0 && w === 0 && tidy.pathSwept && old === 0
   const job = tidy.job
   const jobOpen = Boolean(job?.active)
   const open = openRequestFor(state, text)
   if (clean) {
     const lines = [
-      `It looks tidy to me now: no loose sticks, stones or weeds, and the path is swept. I would leave the garden bed a little wild; if it gets messy again, tell me to clean the yard and I will tidy it.`,
-      `Honestly, the yard is in good order right now: 0 sticks, 0 stones and 0 weeds, and the path is swept. I would keep the path clear and let the garden bed be.`,
-      `I think it looks neat today. There are no loose sticks, stones or weeds and the path is swept; say clean the yard if you want the job done again.`,
+      `I walked the yard and looked it over before answering: it looks tidy now. There are no loose sticks, stones or weeds, no old clutter out of place, and the path is swept. I would leave the garden bed a little wild; if anything gets out of place, tell me to clean the yard and I will go tidy it.`,
+      `I walked the yard and looked around first. Honestly, it is in good order right now: 0 sticks, 0 stones and 0 weeds, no old clutter out of place, and the path is swept. I would keep the path clear, leave the garden bed as it is, and put away anything I find out of place.`,
+      `I looked over the whole yard before I answered: it looks neat today. Every tool sits with its building, there are no loose sticks, stones or weeds, and the path is swept; say clean the yard if you want the job done again.`,
     ]
     if (open) lines.push(`I still have your request to "${open}" open, and the yard is tidy for now.`)
     return pickVariant(state, lines)
   }
   const pathLine = tidy.pathSwept ? 'the path is swept' : 'the path still needs sweeping'
-  const counts = `${s} sticks, ${st} stones and ${w} weeds`
+  const counts = `${s} sticks, ${st} stones and ${w} weeds${old ? `, and ${old} old pieces of clutter out of place` : ''}`
   if (jobOpen) {
     return pickVariant(state, [
-      `It feels disorganized to me too: ${counts}, and ${pathLine}. I am already on it, clearing the loose things first and then sweeping the path.`,
-      `I think it is cluttered: ${counts}, and ${pathLine}. The tidy job is running, so I will keep at the sticks, stones, weeds and path.`,
+      `It feels disorganized to me too: ${counts}, and ${pathLine}. I am already on it, clearing the loose things first, clearing the old clutter and then sweeping the path.`,
+      `I think it is cluttered: ${counts}, and ${pathLine}. The tidy job is running, so I will keep at the sticks, stones, weeds, old clutter and path.`,
     ])
   }
   const lines = [
     `It feels disorganized to me too. There are ${counts}, and ${pathLine}; I would clear those first, then sweep the path. Tell me to clean the yard and I will start.`,
-    `I think it is a bit of a mess: ${counts}, and ${pathLine}. I would tidy the loose things first and then sweep the stone path.`,
+    `I think it is a bit of a mess: ${counts}, and ${pathLine}. I would tidy the loose things first, clear the old clutter, and then sweep the stone path.`,
   ]
   if (open) lines.push(`I still have your request to "${open}" open. There are ${counts}, and ${pathLine}.`)
   return pickVariant(state, lines)
@@ -270,10 +271,12 @@ export function questionAnswer(text: string, state: CreatureState, _changes: Yar
     const tidy = readTidy(state)
     if (!tidy) return pickVariant(state, ['I do not have a count of the yard clutter yet.', 'There is no tidy count in my state yet.'])
     const a = tidy.after
+    const oldLeft = tidy.legacy?.length ?? 0
     const pathWord = tidy.pathSwept ? 'swept' : 'not swept yet'
+    const clutterWord = oldLeft ? `, plus ${oldLeft} old pieces of clutter out of place` : ''
     return pickVariant(state, [
-      `There are ${a.sticks} sticks left, ${a.stones} stones and ${a.weeds} weeds; the path is ${pathWord}.`,
-      `Sticks left: ${a.sticks}. I count ${a.stones} stones and ${a.weeds} weeds, and the path is ${pathWord}.`,
+      `There are ${a.sticks} sticks left, ${a.stones} stones and ${a.weeds} weeds${clutterWord}; the path is ${pathWord}.`,
+      `Sticks left: ${a.sticks}. I count ${a.stones} stones and ${a.weeds} weeds${clutterWord}, and the path is ${pathWord}.`,
     ])
   }
 
@@ -502,7 +505,7 @@ export function cannotLineFor(text: string, state: CreatureState): string {
   const list = placeNamesFromState(state).join(', ')
   return pickVariant(state, [
     `I cannot find "${line}" in my yard. I know ${list}.`,
-    `I still cannot find "${line}" in my yard. The places I know are ${list}.`,
-    `There is no such place as "${line}" in my yard. I know ${list}.`,
+    `Still cannot find "${line}" here. I know ${list}.`,
+    `There is no place "${line}" here. I know ${list}.`,
   ])
 }

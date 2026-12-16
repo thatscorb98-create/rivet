@@ -73,12 +73,16 @@ import type { DecisionRecord } from '../shared/types'
 import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
 import { LANDMARK_JOBS, LANDMARK_JOBS_AT } from '../shared/landmarks'
-import { TIDY_ACTS, TIDY_ITEMS, readTidy, tidyClean } from '../shared/tidy'
+import { TIDY_ACTS, TIDY_ITEMS, legacyLeft, nextTidyAct, readTidy, syncTidyWithYard, tidyClean, tidyLeftLine } from '../shared/tidy'
+import { PROP_HOMES, WALKS, plotOf, propInPlot, propOffWalk } from '../shared/layout'
+import { THINGS } from '../shared/yard'
+import { PARK_BENCH_PARK, PORCH_CHAIR } from '../shared/rooms'
+import * as THREE from 'three'
 import { chooseSubject, readPaintSource, subjectInWorld } from '../shared/painting'
 import { nextOrder } from '../shared/subjects'
 import { critique, toPng } from './mind/art'
-import { route, standAt, walkableAt } from '../src/paths'
-import { ROOMS, benchFor, roomOfPlace, roomWallBlocked } from '../shared/rooms'
+import { makeWalker, route, standAt, walkableAt } from '../src/paths'
+import { PARK_BENCH, ROOMS, STREET_BENCH, benchFor, roomOfPlace, roomWallBlocked } from '../shared/rooms'
 import { bodyFor } from './mind/manifest'
 
 /**
@@ -2430,5 +2434,366 @@ check(207, 'an earlier answer survives a missed soul write and keeps its date', 
   if (inner.answers[0].at !== '2026-12-15T09:00:00.000Z') return 'the older answer did not keep its date'
   if (inner.answers[1].words !== newer.words) return 'the recovered answer did not keep his exact words'
   if (s.answers.length !== 2 || s.answers[0].words !== newer.words) return 'the state mirror lost an answer after recovery'
+  return null
+})
+
+// Check 208: the organised map. One clear walk network, a grass plot round every
+// building, every loose prop grouped with its place and off the walkway, and the
+// stray no-job props gone.
+check(208, 'the map has clear walks, a plot with margin for every building, every prop grouped off the path and no stray clutter', () => {
+  const yardSrc = readFileSync('src/yard.ts', 'utf8')
+  const detailSrc = readFileSync('src/details.ts', 'utf8')
+  for (const walk of WALKS) {
+    if (walk.points.length < 2) return `${walk.key} walk has fewer than two flags`
+    for (const p of walk.points) {
+      if (p.x < -16 || p.x > 26 || p.z < -12 || p.z > 12) return `${walk.key} walk leaves the map at ${p.x},${p.z}`
+      if (!walkableAt(p.x, p.z)) return `${walk.key} walk has a flag blocked at ${p.x},${p.z}`
+    }
+  }
+  const main = WALKS.find((w) => w.key === 'main')
+  const ghWalk = WALKS.find((w) => w.key === 'greenhouse')
+  const pondWalk = WALKS.find((w) => w.key === 'pond')
+  if (!main || !ghWalk || !pondWalk) return 'a main, greenhouse or pond walk is missing'
+  if (!main.points.some((p) => p.x <= -13) || !main.points.some((p) => p.x >= 16.5)) return 'the main walk does not run from the street to the greenhouse side'
+  const nearMain = (p: { x: number; z: number }, r = 0.85) => main.points.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < r)
+  if (!nearMain(ghWalk.points[0]) || ghWalk.points[ghWalk.points.length - 1].z > -3.5) return 'the greenhouse walk does not join the main walk and reach the greenhouse'
+  if (!nearMain(pondWalk.points[0]) || pondWalk.points[pondWalk.points.length - 1].z < 4.8) return 'the pond walk does not join the main walk and reach the pond'
+  for (const key of ['house', 'studio', 'journal', 'garden', 'greenhouse', 'workbench', 'park', 'firepit', 'pond', 'sandbox']) {
+    if (!plotOf(key)) return `${key} has no plot`
+  }
+  for (const key of ['studio', 'journal', 'house'] as const) {
+    const r = ROOMS[key]
+    const g = plotOf(key)!
+    const m = 0.4
+    if (r.x0 < g.bounds.x0 + m || r.x1 > g.bounds.x1 - m || r.z0 < g.bounds.z0 + m || r.z1 > g.bounds.z1 - m)
+      return `${key} does not stand on its own plot with a grass margin`
+  }
+  for (const [key, hx, hz] of [
+    ['greenhouse', 1.65, 1.25],
+    ['garden', 2.4, 1.3],
+    ['workbench', 1.8, 1.3],
+    ['firepit', 1.0, 1.0],
+  ] as [string, number, number][]) {
+    const spot = spotOf(key as Parameters<typeof spotOf>[0])
+    const g = plotOf(key)!
+    const m = 0.4
+    if (spot.x - hx < g.bounds.x0 + m || spot.x + hx > g.bounds.x1 - m || spot.z - hz < g.bounds.z0 + m || spot.z + hz > g.bounds.z1 - m)
+      return `${key} footprint does not sit inside its plot with a grass margin`
+  }
+  const names = new Set(THINGS.map((t) => t.name))
+  if (names.has('the loose stones')) return 'the old loose stones are still named on the map'
+  if (/looseStones/.test(yardSrc)) return 'the old loose stones are still built into the yard'
+  if (/g\.add\(fencePost/.test(detailSrc)) return 'a loose fence post still stands on the map'
+  for (const p of PROP_HOMES) {
+    if (!names.has(p.name)) return `${p.name} is not a real thing in the yard`
+    const group = plotOf(p.group)
+    if (!group) return `${p.name} is not grouped with a real plot (${p.group})`
+    if (!propInPlot(p, group)) return `${p.name} sits outside ${group.label} or on its margin`
+    if (!propOffWalk(p.x, p.z, p.r)) return `${p.name} stands in a walkway`
+  }
+  return null
+})
+
+// Check 209: at 390 x 844 the whole organised map fits with a margin, nothing
+// is cut off, and the greenhouse and the named views frame their buildings.
+check(209, 'no building, tree or prop is cut off at 390 x 844 in overview and the named views', () => {
+  const camSrc = readFileSync('src/camera.ts', 'utf8')
+  type Box = { x0: number; x1: number; z0: number; z1: number; h: number }
+  const box = (x: number, z: number, rx: number, rz: number, h: number): Box => ({ x0: x - rx, x1: x + rx, z0: z - rz, z1: z + rz, h })
+  const extent = (camera: THREE.PerspectiveCamera, b: Box): { x0: number; x1: number; y0: number; y1: number } => {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
+    for (const x of [b.x0, b.x1]) for (const z of [b.z0, b.z1]) for (const y of [0, b.h]) {
+      const w = yardKit.toWorld(x, z)
+      const v = new THREE.Vector3(w.x, y, w.z).project(camera)
+      const px = (v.x * 0.5 + 0.5) * 390, py = (-v.y * 0.5 + 0.5) * 844
+      x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py)
+    }
+    return { x0, x1, y0, y1 }
+  }
+  const eye = camSrc.match(/const ISLAND_EYE = new THREE\.Vector3\(([-\d.]+), ([-\d.]+), ([-\d.]+)\)/)!
+  const at = camSrc.match(/const ISLAND_AT = new THREE\.Vector3\(([-\d.]+), ([-\d.]+), ([-\d.]+)\)/)!
+  const overview = new THREE.PerspectiveCamera(52, 390 / 844, 0.1, 400)
+  overview.position.set(Number(eye[1]), Number(eye[2]), Number(eye[3]))
+  overview.lookAt(Number(at[1]), Number(at[2]), Number(at[3]))
+  overview.updateMatrixWorld()
+  const scene: Box[] = [
+    { x0: 19.3, x1: 23.63, z0: -10.69, z1: -6.51, h: 3.2 },
+    { x0: 19.3, x1: 23.5, z0: -2.8, z1: 2.8, h: 2.7 },
+    { x0: 19.3, x1: 23.5, z0: 4.6, z1: 10.2, h: 2.7 },
+    { x0: 15.6, x1: 26, z0: -13.5, z1: 13.5, h: 0 },
+    { x0: -14.65, x1: -11.35, z0: -6.45, z1: -3.95, h: 2.5 },
+    { x0: -9.8, x1: -5.0, z0: -3.9, z1: -1.3, h: 1.9 },
+    { x0: 8.0, x1: 11.6, z0: -3.8, z1: -1.0, h: 2.2 },
+    { x0: 12.4, x1: 14.8, z0: 8.4, z1: 10.4, h: 0.6 },
+    { x0: -11.2, x1: -8.0, z0: -8.0, z1: -4.8, h: 4.2 },
+    { x0: 6.6, x1: 9.8, z0: 2.6, z1: 5.8, h: 3.8 },
+    { x0: -0.5, x1: 7.3, z0: 3.0, z1: 11.2, h: 0.2 },
+    { x0: 18.2, x1: 20.2, z0: -1.0, z1: 0.5, h: 1.1 },
+    { x0: -13.6, x1: -11.2, z0: 2.2, z1: 3.4, h: 2.4 },
+    box(-8.8, 2.1, 0.95, 0.85, 1.0),
+    { x0: 0.0, x1: 2.8, z0: 8.5, z1: 10.1, h: 0.8 },
+    { x0: 4.4, x1: 8.2, z0: 7.8, z1: 10.6, h: 1.3 },
+    { x0: 9.6, x1: 11.6, z0: 4.2, z1: 6.2, h: 1.0 },
+  ]
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+  for (const b of scene) {
+    const e = extent(overview, b)
+    if (e.x0 < 20 || e.x1 > 370 || e.y0 < 110 || e.y1 > 724) return `the overview cuts off a building or prop at 390 x 844 (${e.x0.toFixed(0)}..${e.x1.toFixed(0)}, ${e.y0.toFixed(0)}..${e.y1.toFixed(0)})`
+    minX = Math.min(minX, e.x0); maxX = Math.max(maxX, e.x1); minY = Math.min(minY, e.y0); maxY = Math.max(maxY, e.y1)
+  }
+  if (maxX - minX < 280 || maxY - minY < 420) return 'the overview map is too small on the phone screen'
+  const viewCam = (name: string): THREE.PerspectiveCamera | null => {
+    const mm = camSrc.match(new RegExp(`${name}: \\{ at: v\\(([-\\d.]+), ([-\\d.]+)\\), yaw: ([-\\d.]+), pitch: ([-\\d.]+), dist: ([\\d.]+) \\}`))
+    if (!mm) return null
+    const focus = yardKit.toWorld(Number(mm[1]), Number(mm[2]))
+    const yaw = Number(mm[3]), pitch = Number(mm[4]), dist = Number(mm[5])
+    const c = new THREE.PerspectiveCamera(52, 390 / 844, 0.1, 400)
+    c.position.set(focus.x + Math.sin(yaw) * dist * Math.cos(pitch), 0.55 + Math.sin(pitch) * dist, focus.z + Math.cos(yaw) * dist * Math.cos(pitch))
+    c.lookAt(focus.x, 0.55, focus.z)
+    c.updateMatrixWorld()
+    return c
+  }
+  const gh: Box = { x0: -14.65, x1: -11.35, z0: -6.45, z1: -3.95, h: 2.5 }
+  const gb: Box = { x0: -9.8, x1: -5.0, z0: -3.9, z1: -1.3, h: 1.9 }
+  const pbench = box(-8.8, 2.1, 0.95, 0.85, 1.0)
+  const bigtree: Box = { x0: -11.2, x1: -8.0, z0: -8.0, z1: -4.8, h: 4.2 }
+  const views: [string, Box[]][] = [
+    ['studio', [{ x0: 19.3, x1: 23.5, z0: -2.8, z1: 2.8, h: 2.7 }]],
+    ['journal', [{ x0: 19.3, x1: 23.5, z0: 4.6, z1: 10.2, h: 2.7 }]],
+    ['garden', [gb, box(-7.1, -4.25, 1.05, 0.35, 1.0), box(-4.2, -2.7, 0.62, 0.62, 1.0), gh, bigtree]],
+    ['greenhouse', [gh, gb, pbench, box(-7.1, -4.25, 1.05, 0.35, 1.0), box(-4.2, -2.7, 0.62, 0.62, 1.0), bigtree]],
+    ['porch', [{ x0: 19.28, x1: 21.5, z0: -10.69, z1: -6.51, h: 3.2 }, { x0: 18.9, x1: 22.0, z0: -11.6, z1: -10.9, h: 2.4 }, box(18.3, -10.35, 0.35, 0.35, 0.8)]],
+    ['parkbench', [pbench, { x0: -13.6, x1: -11.2, z0: 2.2, z1: 3.4, h: 2.4 }]],
+  ]
+  for (const [name, boxes] of views) {
+    const camera = viewCam(name)
+    if (!camera) return `the ${name} camera view is missing`
+    for (const b of boxes) {
+      const e = extent(camera, b)
+      if (e.x0 < 8 || e.x1 > 382 || e.y0 < 60 || e.y1 > 724) return `the ${name} view cuts off the greenhouse, building or prop at 390 x 844 (${e.x0.toFixed(0)}..${e.x1.toFixed(0)}, ${e.y0.toFixed(0)}..${e.y1.toFixed(0)})`
+    }
+  }
+  // lock-on round the porch: the locked camera keeps the whole house, the
+  // laundry and the clay pot in frame at 390 x 844
+  const lock = camSrc.match(/const LOCK = \{ yaw: ([-\d.]+), pitch: ([-\d.]+), dist: ([\d.]+) \}/)!
+  const chair = yardKit.toWorld(PORCH_CHAIR.x, PORCH_CHAIR.z)
+  const locked = new THREE.PerspectiveCamera(52, 390 / 844, 0.1, 400)
+  locked.position.set(chair.x + Math.sin(Number(lock[1])) * Number(lock[3]) * Math.cos(Number(lock[2])), 1.7 + Math.sin(Number(lock[2])) * Number(lock[3]), chair.z + Math.cos(Number(lock[1])) * Number(lock[3]) * Math.cos(Number(lock[2])))
+  locked.lookAt(chair.x, 1.7, chair.z)
+  locked.updateMatrixWorld()
+  for (const b of [{ x0: 19.28, x1: 23.63, z0: -10.69, z1: -6.51, h: 3.2 }, { x0: 18.9, x1: 22.0, z0: -11.6, z1: -10.9, h: 2.4 }, box(18.3, -10.35, 0.35, 0.35, 0.8)]) {
+    const e = extent(locked, b)
+    if (e.x0 < 8 || e.x1 > 382 || e.y0 < 60 || e.y1 > 724) return `the lock-on view cuts off the house or a porch prop at 390 x 844 (${e.x0.toFixed(0)}..${e.x1.toFixed(0)}, ${e.y0.toFixed(0)}..${e.y1.toFixed(0)})`
+  }
+  return null
+})
+
+// Check 210: the porch chair and the park bench are real sit spots with real
+// places, their own sit commands and their own station recorded for the trace.
+check(210, 'the porch and the park bench are real sit spots with their own place and station', () => {
+  if (!spotOf('porch') || spotOf('porch').label !== 'the porch of the house') return 'the porch has no real place'
+  if (!spotOf('parkbench') || spotOf('parkbench').label !== 'the bench in the park') return 'the park bench has no real place'
+  if (benchFor('porch') !== PORCH_CHAIR || benchFor('house') !== PORCH_CHAIR) return 'the porch chair is not the seat for the porch and the house'
+  if (benchFor('parkbench') !== PARK_BENCH_PARK) return 'the park bench is not the seat for the bench in the park'
+  if (benchFor('seat') !== PARK_BENCH || benchFor('streetbench') !== STREET_BENCH) return 'the water seat or the street bench lost its seat'
+  if (PORCH_CHAIR.name === PARK_BENCH_PARK.name || PARK_BENCH.name === PARK_BENCH_PARK.name) return 'two real seats share a name'
+  const deck = PORCH_CHAIR.x >= 19.28 && PORCH_CHAIR.x <= 20.38 && PORCH_CHAIR.z >= -10.69 && PORCH_CHAIR.z <= -6.51
+  if (!deck || PORCH_CHAIR.y < 0.8) return 'the porch chair does not stand on the house porch deck'
+  const benchHome = PROP_HOMES.find((p) => p.name === 'the park bench')!
+  if (!propOffWalk(benchHome.x, benchHome.z, benchHome.r)) return 'the park bench stands in a walkway'
+  if (!propInPlot(benchHome, plotOf('park')!)) return 'the park bench is not grouped in the park'
+  for (const key of ['porch', 'parkbench'] as const) {
+    const spot = spotOf(key)
+    const stand = standAt(spot)
+    const walker = makeWalker()
+    walker.next(0, 0, spot)
+    if (!walkableAt(stand.x, stand.z)) return `${key} cannot be reached on the walk grid`
+    const mainStand = standAt(spotOf('middle'))
+    const p = route(mainStand, stand)
+    const last = p[p.length - 1]
+    if (!last || Math.hypot(last.x - stand.x, last.z - stand.z) > 0.9) return `there is no walk across the yard to ${key}`
+  }
+  const porch = chatReady('middle')
+  const pr = sendChat(porch, 'go sit on the porch')
+  if (!pr.ok) return `the porch sit command failed: ${pr.message}`
+  if (porch.place !== 'porch') return `the porch sit put him at ${porch.place}`
+  if (!porch.sitting || porch.sitting.chair !== PORCH_CHAIR.name || porch.sitting.place !== 'porch') return 'the porch sit did not record the porch chair'
+  if (porch.last?.changes?.station !== PORCH_CHAIR.name || porch.last?.changes?.place !== 'porch') return 'the porch sit has no station for the trace'
+  const park = chatReady('studio')
+  const br = sendChat(park, 'go sit on the bench in the park')
+  if (!br.ok) return `the park bench sit command failed: ${br.message}`
+  if (park.place !== 'parkbench') return `the park bench sit put him at ${park.place}`
+  if (!park.sitting || park.sitting.chair !== PARK_BENCH_PARK.name || park.sitting.place !== 'parkbench') return 'the park bench sit did not record the park bench'
+  if (park.last?.changes?.station !== PARK_BENCH_PARK.name || park.last?.changes?.place !== 'parkbench') return 'the park bench sit has no station for the trace'
+  const loopSrc = readFileSync('scripts/mind/loop.ts', 'utf8')
+  for (const bit of ["'station'", "'chair'", "'bench'", 'place: String(doneAt']) {
+    if (!loopSrc.includes(bit)) return `the trace line no longer records ${bit}`
+  }
+  return null
+})
+
+// Check 211: the six real jobs each end at their own station from any start.
+check(211, 'each of the six jobs ends at its own station from any start', () => {
+  const starts = ['middle', 'pond', 'greenhouse', 'studio', 'journal', 'house'] as const
+  const dests = ['studio', 'journal', 'porch', 'parkbench', 'garden', 'greenhouse'] as const
+  for (const start of starts) {
+    for (const dest of dests) {
+      const from = standAt(spotOf(start))
+      const to = standAt(spotOf(dest))
+      const walker = makeWalker()
+      walker.next(from.x, from.z, spotOf(dest))
+      const p = route(from, to)
+      const last = p[p.length - 1]
+      if (!last || Math.hypot(last.x - to.x, last.z - to.z) > 0.9) return `no route from ${start} to ${dest}`
+    }
+  }
+  const base = new Date('2026-12-16T10:00:00.000Z')
+  for (const start of starts) {
+    const fresh = (): CreatureState => {
+      const s = blank()
+      s.place = start
+      s.hour = 14
+      s.day = 9
+      s.sitting = null
+      s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+      return s
+    }
+    const walk = (s: CreatureState, to: string) => perform({ state: s, soul, action: 'walk', params: { to }, now: base, madeDir: made, secs: 20 })
+    // 1 art studio: walk in the door, stand at the easel and paint
+    let s = fresh()
+    if (!walk(s, 'studio').success) return `walk to studio failed from ${start}`
+    let r = perform({ state: s, soul, action: 'paint', params: { subject: 'pond', title: `a pond from ${start}` }, now: base, madeDir: made, secs: 60 })
+    if (!r.success || r.changes?.station !== 'the easel' || r.changes?.place !== 'studio') return `painting from ${start} did not end at the easel: ${r.message}`
+    // 2 journaling place: sit at the desk and write
+    s = fresh()
+    if (!walk(s, 'journal').success) return `walk to journal failed from ${start}`
+    r = perform({ state: s, soul, action: 'write', params: { words: `The desk is steady and the yard is orderly from here, ${start}.` }, now: base, madeDir: made, secs: 40 })
+    if (!r.success || r.changes?.station !== 'the desk' || r.changes?.place !== 'journal') return `writing from ${start} did not end at the desk: ${r.message}`
+    // 3 house porch: sit on the porch chair and rest
+    s = fresh()
+    if (!walk(s, 'porch').success) return `walk to porch failed from ${start}`
+    r = perform({ state: s, soul, action: 'sit', params: {}, now: base, madeDir: made, secs: 50 })
+    if (!r.success || r.changes?.station !== 'the porch chair' || r.changes?.place !== 'porch' || !s.sitting) return `porch sit from ${start} did not end on the porch chair: ${r.message}`
+    // 4 park bench: sit on the real bench and ponder
+    s = fresh()
+    if (!walk(s, 'parkbench').success) return `walk to park bench failed from ${start}`
+    r = perform({ state: s, soul, action: 'sit', params: {}, now: base, madeDir: made, secs: 50 })
+    if (!r.success || r.changes?.station !== 'the park bench' || r.changes?.place !== 'parkbench' || !s.sitting) return `park bench sit from ${start} did not end on the bench: ${r.message}`
+    // 5 garden: plant, water and pick, each at the garden bed
+    s = fresh()
+    if (!walk(s, 'garden').success) return `walk to garden failed from ${start}`
+    r = perform({ state: s, soul, action: 'plant', params: { seed: 'a bean seed' }, now: base, madeDir: made, secs: 40 })
+    if (!r.success || r.changes?.station !== 'the garden bed' || r.changes?.place !== 'garden') return `garden plant from ${start} did not end at the bed: ${r.message}`
+    const later = new Date(base.getTime() + 7 * 3_600_000)
+    r = perform({ state: s, soul, action: 'water', params: {}, now: later, madeDir: made, secs: 35 })
+    if (!r.success || r.changes?.station !== 'the garden bed' || r.changes?.place !== 'garden') return `garden water from ${start} did not end at the bed: ${r.message}`
+    const beds = bedsOf(s)
+    if (beds[0]) {
+      beds[0].growth = 1
+      beds[0].lastWateredAt = later.toISOString()
+    }
+    r = perform({ state: s, soul, action: 'pick', params: {}, now: new Date(later.getTime() + 60_000), madeDir: made, secs: 35 })
+    if (!r.success || r.changes?.station !== 'the garden bed' || r.changes?.place !== 'garden') return `garden pick from ${start} did not end at the bed: ${r.message}`
+    // 6 greenhouse: sow, mist and pick greens, each at the seed trays
+    s = fresh()
+    if (!walk(s, 'greenhouse').success) return `walk to greenhouse failed from ${start}`
+    for (const job of ['sowtray', 'mist', 'pickgreens']) {
+      r = perform({ state: s, soul, action: job, params: {}, now: base, madeDir: made, secs: 40 })
+      if (!r.success || r.changes?.station !== 'the seed trays' || r.changes?.place !== 'greenhouse') return `greenhouse ${job} from ${start} did not end at the seed trays: ${r.message}`
+    }
+  }
+  return null
+})
+
+// Check 212: he must count the real old clutter, clear it with a real job that
+// changes the yard record, and never call the yard clean while clutter stands.
+check(212, 'he counts the old yard clutter, clears it from the yard record, and never says clean while clutter stands', () => {
+  const s = chatReady('path')
+  const base = new Date('2026-12-16T11:00:00.000Z')
+  const yard = {
+    changes: [
+      { id: 'old-1', kind: 'plant' as const, what: 'the bean', name: 'the bean in the ground', why: 'a stray seed', x: -2.2, z: 1.4, place: 'park', at: '2026-12-14T10:00:00.000Z', day: 8 },
+      { id: 'old-2', kind: 'move' as const, what: 'stone', name: 'a stone', why: 'moved', x: 3.2, z: -1.2, place: 'park', at: '2026-12-14T10:05:00.000Z', day: 8 },
+      { id: 'old-3', kind: 'build' as const, what: 'path', name: 'a line of flat flags', why: 'to walk on', x: 4.1, z: 2.8, place: 'park', at: '2026-12-14T10:10:00.000Z', day: 8 },
+    ],
+  }
+  syncTidyWithYard(s, yard)
+  const tidy0 = readTidy(s)!
+  if ((tidy0.legacy?.length ?? 0) !== 3) return `the old yard clutter was not counted: ${tidy0.legacy?.length ?? 0}`
+  let t = base
+  for (const act of TIDY_ACTS) {
+    const r = perform({ state: s, soul, action: act, params: {}, now: t, madeDir: made, secs: 35 })
+    if (!r.success) return `the tidy act ${act} failed: ${r.message}`
+    t = new Date(t.getTime() + 60_000)
+  }
+  const tidyMid = readTidy(s)!
+  if (tidyClean(tidyMid)) return 'the yard is called clean while old clutter still stands on the map'
+  if (legacyLeft(tidyMid) !== 3) return 'the old clutter count changed without a real job'
+  if (nextTidyAct(tidyMid) !== 'picklegacy') return `the next tidy job is ${nextTidyAct(tidyMid)}, not the old clutter job`
+  if (!/3 old pieces/i.test(tidyLeftLine(tidyMid))) return `the tidy line hides the old clutter: ${tidyLeftLine(tidyMid)}`
+  const dirty = sendChat(s, 'It is very disorganized here').reply
+  if (!/disorganized|mess|clutter/i.test(dirty)) return `the opinion ignores the old clutter: "${dirty}"`
+  if (!/3 old pieces/i.test(dirty)) return `the opinion does not count the old clutter: "${dirty}"`
+  if (/already clean/i.test(dirty)) return `the opinion says already clean while clutter stands: "${dirty}"`
+  const started = sendChat(s, 'clean the yard')
+  const startChat = [...((s as unknown as { chat?: { from: string; text: string }[] }).chat ?? [])].reverse().find((c) => c.from === 'him')?.text ?? ''
+  if (!started.ok) return `the cleanup command failed: ${started.message}`
+  if (!/3 old pieces/i.test(startChat) || /already clean/i.test(startChat)) return `the cleanup reply hides the clutter: "${startChat}"`
+  const tidyJob = readTidy(s)!
+  if (!tidyJob.job?.active) return 'the cleanup command did not start a real job for the old clutter'
+  const cleared = perform({ state: s, soul, action: 'picklegacy', params: {}, now: new Date(t.getTime() + 60_000), madeDir: made, secs: 45, yard })
+  if (!cleared.success) return `the old clutter job failed: ${cleared.message}`
+  if (yard.changes.length !== 0) return `${yard.changes.length} old changes are still in the yard record`
+  if (!tidyClean(readTidy(s)!)) return 'the yard is not clean after the old clutter job changed the yard record'
+  if ((readTidy(s)!.legacyCleared ?? 0) !== 3) return 'the cleared old clutter count is wrong'
+  const clean = sendChat(s, 'the yard is a mess').reply
+  if (/already clean/i.test(clean)) return `he says already clean after looking: "${clean}"`
+  if (!/walked the yard|looked/i.test(clean)) return `he did not say he looked at the yard: "${clean}"`
+  if (!/tidy/i.test(clean) || !/path is swept/i.test(clean) || !/garden bed/i.test(clean)) return `the clean reply misses what he sees and will do: "${clean}"`
+  const page = readFileSync('src/enclosure.ts', 'utf8')
+  if (!page.includes('yard.setChanges(next.yard?.changes')) return 'the page no longer draws the real yard record'
+  return null
+})
+
+// Check 213: every prop stays anchored, the jobs never move scenery, and the
+// scene places the props from the layout homes.
+check(213, 'every prop stays anchored and the six real jobs never move or scatter scenery', () => {
+  const y = readFileSync('src/yard.ts', 'utf8')
+  const d = readFileSync('src/details.ts', 'utf8')
+  const enc = readFileSync('src/enclosure.ts', 'utf8')
+  for (const name of ['the park bench', 'the wheelbarrow', 'the watering can', 'the stack of boards', 'the leaning ladder', 'the clay pot']) {
+    if (!y.includes(`PROP_HOMES.find((p) => p.name === '${name}')`)) return `${name} is not placed by its layout home`
+  }
+  for (const call of ["home('the greenhouse bench')", "home('the fireside bench')", "home('the wood crates')", "home('the potted seedlings')", "home('the garden pots')", "home('the studio door pot')", "home('the journal door pot')"]) {
+    if (!d.includes(call)) return `${call} is not grouped by its layout home`
+  }
+  if (/barrow\.position\.set\([^)]*\)[\s\S]*barrow\.position\.set\(/.test(y)) return 'the wheelbarrow is placed more than once'
+  if (/drag.*(bench|pot|board|crate|prop)/i.test(enc)) return 'the page has a drag handler for a prop'
+  for (const p of PROP_HOMES) {
+    const t = THINGS.find((x) => x.name === p.name)
+    if (!t) return `${p.name} has no real thing entry`
+    if (Math.hypot(t.x - p.x, t.z - p.z) > 0.05) return `${p.name} name and home disagree (${t.x},${t.z} vs ${p.x},${p.z})`
+  }
+  const base = new Date('2026-12-16T12:00:00.000Z')
+  const yard = { changes: [] as unknown[] }
+  const s = blank()
+  s.place = 'studio'
+  s.hour = 14
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  const walkTo = (to: string) => perform({ state: s, soul, action: 'walk', params: { to }, now: base, madeDir: made, secs: 20, yard: yard as never })
+  const job = (action: string, params: Record<string, string>) => perform({ state: s, soul, action: action as never, params, now: base, madeDir: made, secs: 40, yard: yard as never })
+  walkTo('studio')
+  job('paint', { subject: 'pond', title: 'the pond from the easel' })
+  walkTo('journal')
+  job('write', { words: 'The path is straight and the tools sit with their own building.' })
+  walkTo('porch')
+  job('sit', {})
+  walkTo('parkbench')
+  job('sit', {})
+  walkTo('garden')
+  job('plant', { seed: 'a bean seed' })
+  walkTo('greenhouse')
+  job('sowtray', {})
+  if (yard.changes.length !== 0) return `the six real jobs moved or scattered ${yard.changes.length} pieces of scenery`
   return null
 })

@@ -33,6 +33,8 @@ export type ViewName =
   | 'jetty'
   | 'firepit'
   | 'bench'
+  | 'porch'
+  | 'parkbench'
 
 export type Rig = {
   camera: THREE.PerspectiveCamera
@@ -47,15 +49,15 @@ export type Rig = {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
 
-/** The wide look: high, from the water side, so the yard, its roof and the street
- *  beside it all fit. It is centred between the yard and the street, so one look
- *  holds the whole place he can walk. */
-const MID = toWorld(6, 0)
-const ISLAND_EYE = new THREE.Vector3(MID.x, 29, 37)
-const ISLAND_AT = new THREE.Vector3(MID.x, 0.4, -1.4)
+/** The wide look: high, from the west side, looking east across the long map.
+ *  The map is long east to west, so on a tall phone screen it fills the height,
+ *  with the house and street at the top and the park and greenhouse at the foot.
+ *  The whole place fits inside 390 x 844 with a margin on every edge. */
+const ISLAND_EYE = new THREE.Vector3(-28.88, 41.86, 0.2)
+const ISLAND_AT = new THREE.Vector3(-3.4, 1.0, 0.2)
 
 const ROAM = { yaw: 0.5, pitch: 0.44, dist: 12.5 }
-const LOCK = { yaw: 0.02, pitch: 0.52, dist: 13 }
+const LOCK = { yaw: -1.8, pitch: 0.5, dist: 15 }
 
 const LIMITS = {
   roam: { minDist: 7.5, maxDist: 32, minPitch: 0.16, maxPitch: 1.28 },
@@ -99,19 +101,21 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
     return {
       yard: { at: v(0, 0.6), yaw: 0.5, pitch: 0.44, dist: 14 },
       street: { at: v(20.6, -0.6), yaw: -Math.PI / 2, pitch: 0.5, dist: 26 },
-      studio: { at: v(21.4, 0), yaw: -2.25, pitch: 0.46, dist: 13 },
-      journal: { at: v(21.4, 7.4), yaw: -2.25, pitch: 0.46, dist: 13 },
+      studio: { at: v(22.0, 0), yaw: -1.7, pitch: 0.46, dist: 14 },
+      journal: { at: v(22.0, 7.0), yaw: -1.2, pitch: 0.46, dist: 14 },
       house: { at: v(20.3, -8.6), yaw: -Math.PI / 2, pitch: 0.42, dist: 11 },
-      garden: { at: v(-7.4, -2.6), yaw: 0.9, pitch: 0.5, dist: 10 },
+      garden: { at: v(-7.0, -3.4), yaw: 1.25, pitch: 0.45, dist: 15 },
       lake: { at: v(3.4, 7.2), yaw: 0.3, pitch: 0.5, dist: 12 },
       sandbox: { at: v(13.6, 9.4), yaw: -2.3, pitch: 0.5, dist: 9 },
-      greenhouse: { at: v(-13.0, -5.2), yaw: 0.55, pitch: 0.46, dist: 11.5 },
+      greenhouse: { at: v(-8.5, -3.5), yaw: 0.5, pitch: 0.68, dist: 19 },
       workbench: { at: v(9.8, -2.4), yaw: 0.85, pitch: 0.48, dist: 9.5 },
       footbridge: { at: v(6.4, 9.4), yaw: 0.45, pitch: 0.5, dist: 10.5 },
       parkboard: { at: v(-12.4, 2.8), yaw: -0.55, pitch: 0.48, dist: 9.5 },
       jetty: { at: v(1.4, 9.3), yaw: 0.2, pitch: 0.46, dist: 10.5 },
       firepit: { at: v(10.6, 5.2), yaw: -0.4, pitch: 0.48, dist: 9.5 },
-      bench: { at: v(-1.2, 6.2), yaw: 0.35, pitch: 0.38, dist: 8.5 },
+      bench: { at: v(-2.0, 6.2), yaw: 0.35, pitch: 0.38, dist: 8.5 },
+      porch: { at: v(18.6, -8.6), yaw: -1.45, pitch: 0.46, dist: 11 },
+      parkbench: { at: v(-9.4, 2.4), yaw: 1.8, pitch: 0.5, dist: 10 },
     }
   })()
   let heldView: ViewName | null = null

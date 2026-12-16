@@ -27,6 +27,8 @@ export type MoreArgs = {
   place: SpotKey
   params: Record<string, string>
   now: Date
+  /** the real yard file, so old clutter jobs change the yard record */
+  yard?: import('../../shared/changes').YardFile
 }
 
 export type MoreResult = {
@@ -362,14 +364,14 @@ function ponder(args: MoreArgs): MoreResult | string {
     discovered(state, at, `sat on ${chair} and pondered ${what}`, args.place)
     return {
       message: `You stayed sitting on ${chair} and turned ${what} over until it settled. ${line}`,
-      changes: { pondered: what, sitting: true, chair, bench: chair, thought: line },
+      changes: { pondered: what, sitting: true, chair, bench: chair, thought: line, place: args.place, station: chair },
       observations: ['There is nothing to show for this, and nothing is needed.'],
     }
   }
   discovered(state, at, `stood and thought about ${what}`, args.place)
   return {
     message: `You stood still at ${placeLabel(args.place)} and turned ${what} over. Nothing came of it, and that was the point.`,
-    changes: { pondered: what },
+    changes: { pondered: what, place: args.place },
     observations: ['There is nothing to show for this, and nothing is needed.'],
   }
 }
@@ -454,7 +456,7 @@ void LANDMARK_JOB_NAMES
 for (const job of TIDY_JOBS) {
   ACTIVITY_OF[job.name] = job.activity
   MORE[job.name] = (args: MoreArgs) => {
-    const out = runTidyAct(job.name, args.state, args.now)
+    const out = runTidyAct(job.name, args.state, args.now, args.yard)
     if (!out.ok) return out.why
     return { message: out.message, changes: out.changes, observations: out.observations }
   }

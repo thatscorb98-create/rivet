@@ -55,6 +55,8 @@ export type SpotKey =
   | 'board'
   | 'seat'
   | 'house'
+  | 'porch'
+  | 'parkbench'
   | 'middle'
   | 'pond'
   | 'reeds'
@@ -98,16 +100,18 @@ export type Spot = {
  */
 export const SPOTS: Spot[] = [
   { key: 'board', label: 'the notice board', x: 4.6, z: -2.2, face: 2.9 },
-  { key: 'seat', label: 'the seat by the water', x: -1.2, z: 6.2, face: 0.1 },
+  { key: 'seat', label: 'the seat by the water', x: -2.0, z: 6.2, face: 0.75 },
+  { key: 'porch', label: 'the porch of the house', x: 19.82, z: -9.45, face: -1.5708 },
+  { key: 'parkbench', label: 'the bench in the park', x: -8.8, z: 2.1, face: 1.175 },
   { key: 'house', label: 'the house', x: 21.3, z: -9.65, face: -1.9 },
   { key: 'middle', label: 'the middle of the yard', x: 0.4, z: 2.6, face: 0.5 },
   { key: 'pond', label: 'the pond', x: 3.4, z: 5.6, face: 0 },
   { key: 'reeds', label: 'the reeds at the pond', x: 5.4, z: 6.2, face: 0.08 },
   { key: 'pondtree', label: 'the tree by the pond', x: 8.2, z: 4.2, face: 0.4 },
   { key: 'tree', label: 'the big tree', x: -9.6, z: -6.4, face: -2.5 },
-  { key: 'park', label: 'the open park', x: -10.6, z: 0.4, face: 0.5 },
-  { key: 'garden', label: 'the garden bed', x: -7.4, z: -2.6, face: -2.2 },
-  { key: 'path', label: 'the flat stone path', x: 0, z: 1.2, face: 0.1 },
+  { key: 'park', label: 'the open park', x: -10.2, z: 3.4, face: 0.5 },
+  { key: 'garden', label: 'the garden bed', x: -7.4, z: -2.6, face: Math.PI },
+  { key: 'path', label: 'the flat stone path', x: 1.4, z: 1.1, face: 0.1 },
   { key: 'stones', label: 'the loose stones', x: 5.6, z: -1.4, face: 2.2 },
   { key: 'sandbox', label: 'the sandbox', x: 13.6, z: 9.4, face: -2.2 },
   // the street: three open rooms on the right of the park. He stands inside

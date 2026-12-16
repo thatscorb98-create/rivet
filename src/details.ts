@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { spotOf } from '../shared/zoo'
+import { PORCH_CHAIR } from '../shared/rooms'
+import { PROP_HOMES, WALKS } from '../shared/layout'
 import {
   ball,
   box,
@@ -155,7 +157,7 @@ function crate(x: number, z: number, rot: number, w = 0.68, h = 0.48, d = 0.54):
 }
 
 /** A single fence post with a brace and a coil of rope: a marker, not a fence. */
-function fencePost(x: number, z: number, rot: number): THREE.Group {
+export function fencePost(x: number, z: number, rot: number): THREE.Group {
   const g = new THREE.Group()
   const post = box(0.16, 1.15, 0.16, WOOD2())
   post.position.y = 0.575
@@ -248,10 +250,12 @@ function signpost(x: number, z: number, rot: number): THREE.Group {
 /** A laundry line between two posts, with four cloths pegged along it. */
 function laundryLine(): THREE.Group {
   const g = new THREE.Group()
-  const x1 = -14.5
-  const z1 = -2.9
-  const x2 = -11.1
-  const z2 = -2.0
+  // the line stands on the back margin of the house plot, behind the house
+  // and clear of the porch view and every walk
+  const x1 = 18.9
+  const z1 = -11.25
+  const x2 = 22.0
+  const z2 = -11.25
   const top = 1.92
   for (const [x, z] of [
     [x1, z1],
@@ -337,87 +341,106 @@ function greenhouseLamp(): THREE.Group {
   return g
 }
 
+/** The porch chair on the house deck: a real seat with a back and arms. */
+function porchChair(): THREE.Group {
+  const g = new THREE.Group()
+  const seat = box(0.74, 0.08, 0.64, WOOD())
+  seat.position.set(0, 0.36, 0.02)
+  g.add(shadowy(seat))
+  const back = box(0.74, 0.62, 0.08, WOOD())
+  back.position.set(0, 0.69, -0.31)
+  g.add(shadowy(back))
+  for (const s of [-1, 1]) {
+    const leg = box(0.08, 0.36, 0.58, WOOD2())
+    leg.position.set(s * 0.3, 0.18, 0)
+    g.add(shadowy(leg))
+    const arm = box(0.08, 0.08, 0.62, WOOD2())
+    arm.position.set(s * 0.4, 0.62, 0.02)
+    g.add(shadowy(arm))
+    const post = box(0.07, 0.3, 0.07, WOOD2())
+    post.position.set(s * 0.4, 0.48, 0.31)
+    g.add(shadowy(post))
+  }
+  g.position.set(PORCH_CHAIR.x, 0.575, PORCH_CHAIR.z)
+  g.rotation.y = PORCH_CHAIR.face
+  return g
+}
+
 export function makeDetails(): THREE.Group {
   const g = new THREE.Group()
+  const home = (name: string) => PROP_HOMES.find((p) => p.name === name)!
 
-  // benches: one square in front of the greenhouse and one by the fire pit
-  g.add(bench(-13.0, -2.75, Math.PI))
-  g.add(bench(12.25, 6.85, -0.8, 1.4))
+  // benches: the greenhouse bench faces the glass house, the fireside bench the fire
+  const gb = home('the greenhouse bench')
+  g.add(bench(gb.x, gb.z, -2.4))
+  const fb = home('the fireside bench')
+  g.add(bench(fb.x, fb.z, -2.36, 1.4))
+  g.add(porchChair())
 
-  // lamps: two post lights aligned with the paths, a wall lamp and a lantern
-  g.add(lampPost(-10.9, -1.6, 2.15))
+  // lamps: post lights beside the main walk, a wall lamp and a lantern
+  g.add(lampPost(-9.0, -0.15, 2.15))
   g.add(lampPost(7.7, 10.55, 2.25))
   g.add(shortLamp(-11.9, 3.2, Math.PI / 2))
   g.add(greenhouseLamp())
   g.add(benchLantern())
 
-  // pots: a neat row by the house porch, and one by the workbench
-  for (const [x, z, s, seeded] of [
-    [19.0, -9.55, 1.0, true],
-    [19.35, -9.8, 0.8, false],
-    [19.68, -9.55, 0.72, true],
-    [19.2, -8.85, 0.62, false],
-    [8.0, -1.85, 0.95, true],
-  ] as [number, number, number, boolean][])
-    g.add(plantPot(x, z, s, seeded))
+  // one pot squares up beside the studio step and one beside the journal step
+  const studioPot = home('the studio door pot')
+  g.add(plantPot(studioPot.x, studioPot.z, 0.86, true))
+  const journalPot = home('the journal door pot')
+  g.add(plantPot(journalPot.x, journalPot.z, 0.86, false))
 
-  // crates stand together on the workbench side, and one by the greenhouse
-  g.add(crate(8.15, -2.3, 0.05))
-  g.add(crate(8.15, -2.95, -0.04, 0.56, 0.4, 0.46))
-  g.add(crate(-11.65, -4.4, 0.1, 0.62, 0.42, 0.5))
+  // pots: a neat row along the garden bed, clear of the walk and the rows
+  const gardenPots = home('the garden pots')
+  for (const [dx, s, seeded] of [
+    [-1.05, 0.95, true],
+    [-0.45, 0.76, false],
+    [0.15, 0.86, true],
+    [0.75, 0.7, false],
+  ] as [number, number, boolean][])
+    g.add(plantPot(gardenPots.x + dx, gardenPots.z, s, seeded))
+  // the potted seedlings line the east wall of the greenhouse
+  const pots = home('the potted seedlings')
+  for (const [dz, s, seeded] of [
+    [-0.62, 0.98, true],
+    [0, 0.82, false],
+    [0.62, 0.9, true],
+  ] as [number, number, boolean][]) {
+    g.add(plantPot(pots.x, pots.z + dz, s, seeded))
+  }
 
-  // one fence post at each path foot, and the signpost beside the path
-  g.add(fencePost(5.0, 10.35, 0.15))
-  g.add(fencePost(-14.3, 1.1, Math.PI / 2))
-  g.add(signpost(-1.6, 4.2, Math.PI / 2))
+  // two crates squared up together on the workbench side
+  const crates = home('the wood crates')
+  g.add(crate(crates.x, crates.z - 0.36, 0.04, 0.64, 0.46, 0.5))
+  g.add(crate(crates.x, crates.z + 0.28, -0.03, 0.56, 0.4, 0.46))
 
-  // stepping stones: straight rows from the main path to each place, same gap
-  const paths: [number, number, number][] = [
-    // down the path to the seat and the jetty (on the west bank)
-    [-0.35, 5.55, 0.15],
-    [-0.35, 6.35, 0.15],
-    [-0.35, 7.15, 0.15],
-    [-0.35, 7.95, 0.15],
-    [-0.35, 8.75, 0.15],
-    [0.35, 9.15, 0.15],
-    // to the footbridge
-    [4.85, 8.1, 0.15],
-    [5.3, 8.55, 0.15],
-    [5.75, 9.0, 0.15],
-    // to the greenhouse door
-    [-8.9, -1.6, 0.15],
-    [-9.55, -2.05, 0.15],
-    [-10.2, -2.5, 0.15],
-    [-10.85, -2.95, 0.15],
-    [-11.5, -3.4, 0.15],
-    [-12.15, -3.85, 0.15],
-    // from the main path out to the workbench corner
-    [1.1, -1.75, 0.15],
-    [1.9, -1.9, 0.15],
-    [2.7, -2.05, 0.15],
-    [3.5, -2.2, 0.15],
-    [4.3, -2.35, 0.15],
-    [5.1, -2.5, 0.15],
-    [5.9, -2.65, 0.15],
-    [6.7, -2.8, 0.15],
-    [7.5, -2.95, 0.15],
-    [8.2, -3.05, 0.15],
-  ]
-  for (const [x, z, rot] of paths) g.add(steppingStone(x, z, 0.3, rot))
+  // the signpost stands beside the pond path, pointing both ways
+  g.add(signpost(0.85, 4.15, Math.PI / 2))
 
-  // reeds at the pond: the old clump plus new ones by the jetty and the bridge
+  // stepping stones: the pondside row and short links to the seats
+  for (const walk of WALKS.filter((w) => w.key === 'pondside')) {
+    for (const p of walk.points) g.add(steppingStone(p.x, p.z, 0.28, 0.15))
+  }
+  for (const [x, z] of [
+    [-1.15, 5.15],
+    [-2.1, 5.2],
+    [-9.25, 1.1],
+    [-9.65, 1.55],
+  ] as [number, number][]) {
+    g.add(steppingStone(x, z, 0.26, 0.12))
+  }
+
+  // reeds at the pond edge, kept clear of the jetty and the bridge planks
   for (const [x, z, n, s] of [
     [5.1, 7.0, 5, 1.0],
     [5.65, 6.9, 4, 0.85],
     [0.15, 8.15, 4, 0.95],
-    [-0.15, 7.5, 3, 0.75],
     [4.65, 8.7, 4, 0.9],
     [7.2, 8.25, 4, 1.0],
-    [2.35, 8.75, 3, 0.8],
   ] as [number, number, number, number][])
     g.add(reedClump(x, z, n, s))
 
-  // the laundry line beside the greenhouse
+  // the laundry line stands on the south margin of the house plot
   g.add(laundryLine())
 
   return g

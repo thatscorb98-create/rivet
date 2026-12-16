@@ -2,7 +2,7 @@ import type { CreatureState, DecisionRecord } from '../../shared/types'
 import { buildOf, wishesOf } from '../../shared/mind'
 import { kindOfAct } from './kinds'
 import { LANDMARK_JOB_NAMES } from '../../shared/landmarks'
-import { TIDY_ACTS } from '../../shared/tidy'
+import { TIDY_JOBS } from '../../shared/tidy'
 
 /**
  * The shape of what he really did, so a block is not the same act over and over.
@@ -51,7 +51,7 @@ export const MAKING = new Set([
   'mend',
   'dig',
   ...LANDMARK_JOB_NAMES,
-  ...TIDY_ACTS,
+  ...TIDY_JOBS.map((j) => j.name),
 ])
 
 /** The acts that may not be more than twice in thirty. */
