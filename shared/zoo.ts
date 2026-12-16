@@ -27,9 +27,11 @@ export type Made = {
   /** the day he made it, for the full screen view */
   day?: number
   /** what he saw in it when he looked, in his own words */
-  note?: { works: string; weak: string; next: string; verdict?: string; reads?: 'yes' | 'partly' | 'no'; fixes?: string[] }
+  note?: { works: string; weak: string; next: string; verdict?: string; reads?: 'yes' | 'partly' | 'no'; fixes?: string[]; self?: boolean }
   /** what he painted, in his own words: a thing in the yard or a thing he imagined */
   subject?: string
+  /** true when the picture is a picture of himself */
+  self?: boolean
   /** the real place key where the thing was made, e.g. 'studio' for a painting */
   place?: string
   /** the shape family the crayon drew it as (one of SUBJECT_KEYS or an imagined look) */
@@ -135,6 +137,20 @@ export const SPOTS: Spot[] = [
 ]
 
 export const SPOT_KEYS: SpotKey[] = SPOTS.map((s) => s.key)
+
+/** The self portrait Corbin asked to keep. It is never pruned or renamed. */
+export const SELF_PICTURE_ID = 'painting-1797411867361'
+
+/**
+ * True for any picture of himself: the kept one, one marked self, or one whose
+ * own words name himself. The gallery and the 40-item cut always keep these.
+ */
+export function isSelfPicture(m: Made | null | undefined): boolean {
+  if (!m || m.kind !== 'painting') return false
+  if (m.self === true || m.id === SELF_PICTURE_ID) return true
+  const words = `${m.title ?? ''} ${m.subject ?? ''} ${m.source?.subject ?? ''} ${m.source?.words ?? ''}`.toLowerCase()
+  return /\b(self[- ]?portrait|portrait of myself|myself|my own face|my face)\b/.test(words)
+}
 
 /** Where he stands for a place. A key the yard does not have is the middle. */export const spotOf = (key: string): Spot =>
   SPOTS.find((s) => s.key === key) ?? (SPOTS.find((s) => s.key === 'middle') as Spot)

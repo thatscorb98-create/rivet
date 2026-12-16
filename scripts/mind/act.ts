@@ -37,7 +37,7 @@ import { isActLabel, shortLine } from '../../shared/words'
 import { cannotLineFor, questionAnswer, talkAnswer, varyOpening } from '../../shared/answers'
 import { placeLabelOf } from '../../shared/places'
 import { kindOf } from '../../shared/lines'
-import { spotOf, type Made, type SpotKey } from '../../shared/zoo'
+import { isSelfPicture, spotOf, type Made, type SpotKey } from '../../shared/zoo'
 import { seenFrom, thingNamed as thingInYard } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
 import { pageHtml, slugOf } from './brief'
@@ -245,9 +245,16 @@ function remember(state: CreatureState, text: string, now: Date): void {
 const madeOf = (state: CreatureState): Made[] => ((state as unknown as { made?: Made[] }).made ?? []) as Made[]
 
 function put(state: CreatureState, item: Made): void {
-  const made = madeOf(state)
+  const list = [...madeOf(state), item]
+  // the 40-item cut drops the oldest ordinary piece. A picture of himself is
+  // never dropped, so the kept self portrait and every self picture stay.
+  while (list.length > 40) {
+    const oldest = list.findIndex((m) => !isSelfPicture(m))
+    if (oldest < 0) break
+    list.splice(oldest, 1)
+  }
   const host = state as unknown as { made?: Made[] }
-  host.made = [...made, item].slice(-40)
+  host.made = list
 }
 
 const esc = (s: string): string => s.replace(/[<>]/g, '')
@@ -1274,6 +1281,7 @@ export function perform(args: ActArgs): ActionResult {
     if (earlier.slice(-4).some((m) => m.drawing && figureKey(m.drawing) === key))
       return no(`That would be the picture you already have of ${subject}, the same blocks in the same place. Change the view or the light and paint it again.`)
     const id = `painting-${now.getTime()}`
+    const self = source.self === true || /\b(self[- ]?portrait|myself|my own face|my face)\b/i.test(`${title} ${subject} ${source.words}`)
     const stored: PaintSource = {
       shelf: source.shelf,
       words: source.words,
@@ -1281,6 +1289,7 @@ export function perform(args: ActArgs): ActionResult {
       imagined: source.imagined,
       subject,
       look,
+      ...(self ? { self: true } : {}),
       ...(source.at ? { at: source.at } : {}),
       ...(source.mood ? { mood: source.mood } : {}),
       ...(source.feeling ? { feeling: source.feeling } : {}),
@@ -1294,6 +1303,7 @@ export function perform(args: ActArgs): ActionResult {
       subject,
       subjectKey: look,
       place: 'studio',
+      ...(self ? { self: true } : {}),
       source: stored,
       day: state.day,
       ...(order ? { followed: { rule: order.rule, because: order.because, before: was, after } } : {}),
@@ -1321,6 +1331,7 @@ export function perform(args: ActArgs): ActionResult {
         subject,
         source: source.shelf,
         imagined: source.imagined,
+        self,
         shapes: drawing.shapes.length,
         colours: colours.size,
         reads: source.imagined && !core ? 'imagined' : (seen.key ?? 'nothing'),

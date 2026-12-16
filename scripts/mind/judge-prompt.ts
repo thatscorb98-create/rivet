@@ -39,6 +39,7 @@ export function judgePrompt(soul: Soul, facts: CycleFacts): { system: string; us
     `The cycle just ran. Goal: ${facts.goal}.`,
     `Acts: ${facts.acts.map((a) => `${a.do} at ${a.at}`).join('; ') || 'none'}.`,
     `He made a ${facts.madeKind}: "${facts.madeTitle}". Subject he painted: ${facts.subject || 'not a painting'}.`,
+    facts.self ? 'This is a self portrait: he painted himself on purpose, so say in your note that it is a picture of himself.' : '',
     facts.art
       ? `An older painter looked at the real canvas: does it read as the thing? ${facts.art.reads}; works "${facts.art.works}"; weak "${facts.art.weak}"; wrong things named (${facts.art.fixes.length}): ${facts.art.fixes.join(' | ') || 'none'}; next "${facts.art.next}"; his verdict ${facts.art.verdict}; his feeling "${facts.art.feeling}".`
       : `Nobody looked at a picture this cycle (${facts.artError ?? 'no picture'}).`,

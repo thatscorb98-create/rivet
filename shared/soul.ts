@@ -29,6 +29,8 @@ export type ArtNote = {
   reads?: 'yes' | 'partly' | 'no'
   /** the concrete wrong things the judge named, counted for next time */
   fixes?: string[]
+  /** true when the note is about a picture of himself */
+  self?: boolean
 }
 
 export type ArtRule = { key: string; text: string }

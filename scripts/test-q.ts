@@ -73,6 +73,8 @@ import { applySignals } from './signals'
 import { lineReply, readWork, workOf } from './mind/work'
 import { fixIntent, localIntent, parseIntent } from './mind/intent'
 import { placeLabelOf, placeNamesFromState, worldObjects } from '../shared/places'
+import { isSelfPicture, type Made } from '../shared/zoo'
+import { applyJudgement, judgePrompt } from './mind/judge'
 import { localDateKey } from './mind/apply'
 import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
 import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
@@ -3193,7 +3195,7 @@ check(241, 'the pulled-up sheet has four real tabs and each opens its newest lin
   if (!show.includes('sheetBody.scrollTop = 0')) return 'a tab does not start at its newest line'
   for (const bit of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) if (!js.includes(bit)) return `the tabs take no ${bit} key`
   if (!js.includes("slice(-16)\n      .reverse()")) return 'the chat list is not newest at top'
-  if (!js.includes('const madeList = (s: Live | null): Made[] => sortNewest(')) return 'what he made is not sorted newest at top'
+  if (!js.includes('const madeList = (s: Live | null): Made[] =>') || !js.includes('return sortNewest(list)')) return 'what he made is not sorted newest at top'
   const req = readFileSync('shared/requests.ts', 'utf8')
   if (!req.includes('if (bt !== at) return bt - at')) return 'the requests list is not sorted newest at top'
   return null
@@ -4785,5 +4787,109 @@ check(280, 'the porch line and header say the porch only while he is really sitt
   const pr = perform({ state: p, soul, action: 'porch', params: {}, now: new Date('2026-12-16T10:10:00.000Z'), madeDir: mkdtempSync(join(tmpdir(), 'rivet-porch-')), secs: 40 })
   if (!pr.success) return `the porch act failed: ${pr.message}`
   if (p.place !== 'porch' || p.indoors || p.room) return `the porch act left him at ${p.place} indoors=${p.indoors} room=${p.room}`
+  return null
+})
+
+// Check 281: the kept self portrait is never pruned or retitled, every self
+// picture is kept, and he can paint himself on purpose with a self note.
+check(281, 'the self portrait is kept for ever, he can paint himself on purpose, and the judge note says self', () => {
+  const soul = defaultSoul()
+  const kept: Made = {
+    id: 'painting-1797411867361',
+    at: '2026-12-16T09:04:27.361Z',
+    kind: 'painting',
+    title: 'from low down the workbench',
+    subject: 'the workbench corner',
+    subjectKey: 'generic',
+    source: { shelf: 'wonder', words: 'the workbench corner', why: 'it was on my mind', imagined: false, subject: 'the workbench corner', look: 'generic' },
+  }
+  if (!isSelfPicture(kept)) return 'the kept self portrait was not recognised as a self picture'
+  const s = blank()
+  s.place = 'studio'
+  s.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+  s.hour = 10
+  s.day = 241
+  s.feelings = { fullness: 0.6, energy: 0.7, wonder: 0.5, joy: 0.6, calm: 0.5 }
+  const madeList: Made[] = [kept]
+  for (let i = 0; i < 39; i++) {
+    madeList.push({ id: `thought-${i}`, at: `2026-12-16T08:${String(i).padStart(2, '0')}:00.000Z`, kind: 'thought', title: `a thought ${i}`, text: 'a real thought' })
+  }
+  ;(s as unknown as { made?: Made[] }).made = madeList
+  const r = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: 'pond', title: 'a pond after work' },
+    now: new Date('2026-12-16T10:00:00.000Z'),
+    madeDir: mkdtempSync(join(tmpdir(), 'rivet-self-')),
+    secs: 60,
+  })
+  if (!r.success) return `the ordinary painting failed: ${r.message}`
+  const after = (s as unknown as { made?: Made[] }).made ?? []
+  if (after.length !== 40) return `the made list grew to ${after.length}, not 40`
+  const still = after.find((m) => m.id === kept.id)
+  if (!still) return 'the 40-item cut dropped the kept self portrait'
+  if (still.title !== 'from low down the workbench' || still.subject !== 'the workbench corner' || still.subjectKey !== 'generic')
+    return `the kept self portrait was changed: ${JSON.stringify(still)}`
+  if (after.some((m) => m.id === 'thought-0')) return 'the oldest ordinary piece was not the one dropped'
+  // a second self picture is not pruned either: add one at the cap
+  ;(s as unknown as { made?: Made[] }).made = [
+    { id: 'painting-self-2', at: '2026-12-16T09:30:00.000Z', kind: 'painting', title: 'me at the easel', subject: 'the easel corner', self: true },
+    ...after.slice(0, 39),
+  ]
+  const s2 = blank()
+  s2.place = 'studio'
+  s2.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+  s2.hour = 11
+  s2.day = 241
+  s2.feelings = { fullness: 0.6, energy: 0.7, wonder: 0.5, joy: 0.6, calm: 0.5 }
+  s2.picture = 'painting-self-2'
+  const r2 = perform({
+    state: s2,
+    soul,
+    action: 'paint',
+    params: { subject: 'myself', title: 'a picture of myself' },
+    now: new Date('2026-12-16T11:00:00.000Z'),
+    madeDir: mkdtempSync(join(tmpdir(), 'rivet-self-')),
+    secs: 60,
+  })
+  if (!r2.success) return `painting himself failed: ${r2.message}`
+  const selfMade = ((s2 as unknown as { made?: Made[] }).made ?? []).find((m) => m.id === s2.picture)
+  if (!selfMade) return 'the self picture was not kept'
+  if (selfMade.self !== true || selfMade.source?.self !== true) return `the self picture is not marked self: ${JSON.stringify(selfMade)}`
+  if (selfMade.source?.shelf !== 'self' || selfMade.subjectKey !== 'friend') return `the self picture source is ${JSON.stringify(selfMade.source)} look ${selfMade.subjectKey}`
+  if (!isSelfPicture(selfMade)) return 'the new self picture does not read as a self picture'
+  if (r2.changes?.self !== true) return 'the paint result does not report self'
+  // the judge is told it is a self portrait, and the note keeps that fact
+  const prompt = judgePrompt(soul, {
+    goal: 'paint',
+    acts: [],
+    madeKind: 'painting',
+    madeTitle: 'a picture of myself',
+    subject: 'himself, a self portrait',
+    art: null,
+    artError: null,
+    simple: false,
+    self: true,
+    hour: 11,
+    felt: s2.feelings ?? {},
+  })
+  if (!/self portrait/i.test(prompt.user)) return 'the judge prompt does not say the picture is a self portrait'
+  s2.picture = selfMade.id
+  applyJudgement(s2, soul, {} as never, new Date('2026-12-16T11:05:00.000Z'), {
+    subject: 'himself',
+    works: 'the head and body read as a small figure',
+    weak: 'the arms are short',
+    next: 'give the arms one more joint',
+    verdict: 'good',
+    reads: 'yes',
+    fixes: [],
+    feeling: '',
+  }, { self: true })
+  const note = soul.art.notes[soul.art.notes.length - 1]
+  if (note?.self !== true) return 'the note on the self picture does not say self'
+  // the gallery keeps self pictures even past the 40-item cut
+  const enclosureSrc = readFileSync('src/enclosure.ts', 'utf8')
+  if (!enclosureSrc.includes('isSelfPicture(m)')) return 'the page gallery still cuts self pictures out at 40'
   return null
 })

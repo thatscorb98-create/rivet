@@ -18,7 +18,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileS
 import { finishRun, runCommand, withTimeout } from './deadline'
 import { dirname, resolve } from 'node:path'
 import type { CreatureState } from '../shared/types'
-import type { Made } from '../shared/zoo'
+import { isSelfPicture, type Made } from '../shared/zoo'
 import { logLine, type Soul } from '../shared/soul'
 import { askNvidia, clearStopForLine, lineStopped, stopForLine } from './mind/model'
 import { applyRest } from './mind/step'
@@ -496,9 +496,12 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       console.log(`picture saved: public/made/png/${made.id}.png (${png.length} bytes)`)
       // the judge sees what he chose and where it came from, real or imagined
       const src = made.source
-      const subject = src
-        ? `${src.subject} (from his ${src.shelf} shelf, in his own words: "${src.words}"${src.imagined ? ', imagined' : ''})`
-        : (made.subject ?? state.intention?.title ?? 'the yard')
+      const selfPicture = isSelfPicture(made)
+      const subject = selfPicture
+        ? `himself, a self portrait${src ? ` (from his ${src.shelf} shelf, in his own words: "${src.words}")` : ''}`
+        : src
+          ? `${src.subject} (from his ${src.shelf} shelf, in his own words: "${src.words}"${src.imagined ? ', imagined' : ''})`
+          : (made.subject ?? state.intention?.title ?? 'the yard')
       clearStopForLine()
       const seen = await critique(png, made.title, subject, soul.art.rules.map((r) => r.text))
       if (lineStopped() || seen.error === 'dropped for a line') {
@@ -519,7 +522,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
           // the subject is the thing the drawing record really holds, never what
           // the eyes model guessed from the wax
           entry.subject = made.source?.subject || made.subject || art.subject || ''
-          entry.note = { works: art.works, weak: art.weak, next: art.next, verdict: art.verdict, reads: art.reads, fixes: art.fixes }
+          entry.note = { works: art.works, weak: art.weak, next: art.next, verdict: art.verdict, reads: art.reads, fixes: art.fixes, ...(selfPicture ? { self: true } : {}) }
         }
       }
     } catch (err) {
@@ -536,12 +539,15 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     acts: (plan?.acts ?? []).map((a) => ({ at: a.at, do: a.do })),
     madeKind: made ? 'painting' : (next.decisions ?? []).some((d) => d.action === 'page') ? 'page' : 'a few acts',
     madeTitle: made?.title ?? results[results.length - 1] ?? 'nothing finished',
-    subject: made?.source
-      ? `${made.source.subject} (from his ${made.source.shelf} shelf, in his own words: "${made.source.words}"${made.source.imagined ? ', imagined' : ''})`
-      : (art?.subject ?? (made ? (made.subject ?? 'what he saw') : '')),
+    subject: made && isSelfPicture(made)
+      ? `himself, a self portrait${made.source ? ` (from his ${made.source.shelf} shelf, in his own words: "${made.source.words}")` : ''}`
+      : made?.source
+        ? `${made.source.subject} (from his ${made.source.shelf} shelf, in his own words: "${made.source.words}"${made.source.imagined ? ', imagined' : ''})`
+        : (art?.subject ?? (made ? (made.subject ?? 'what he saw') : '')),
     art,
     artError,
     simple: made?.source?.look === 'generic',
+    self: made ? isSelfPicture(made) : false,
     hour: next.hour,
     felt: (next.feelings ?? {}) as Record<string, number>,
     obsessions: liveObsessions(next, now).map((o) => `"${o.what}" (until ${o.until.slice(0, 10)})`),

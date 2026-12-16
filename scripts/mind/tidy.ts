@@ -3,7 +3,7 @@ import { realWords, wholeTitle } from '../../shared/words'
 import { POT_NAME, wishesOf } from '../../shared/mind'
 import { SUBJECT_KEYS, subjectTitle, titleFits, titleFitsPaint, isCoreSubject, uniqueTitle, type SubjectKey } from '../../shared/subjects'
 import { readingOf } from '../../shared/reads'
-import type { Made } from '../../shared/zoo'
+import { isSelfPicture, type Made } from '../../shared/zoo'
 
 /**
  * The six places the yard really has. The old house had more, and its keys are
@@ -54,6 +54,8 @@ export function tidyTitles(state: CreatureState): string[] {
   const list = (state as unknown as { made?: { title?: string }[] }).made ?? []
   for (const item of list) {
     if (typeof item.title !== 'string') continue
+    // a picture of himself keeps its own title, never renamed by the tidy
+    if (isSelfPicture(item as Made)) continue
     const fixed = wholeTitle(item.title, 4)
     if (fixed && fixed !== item.title) {
       item.title = fixed
@@ -102,6 +104,11 @@ export function tidyGallery(state: CreatureState): string[] {
     const used = seen.some((t) => t.toLowerCase() === title.toLowerCase())
     let fits = true
     let key: SubjectKey | null = null
+    if (isSelfPicture(item)) {
+      // a picture of himself is never renamed or retitled
+      seen.push(String(item.title ?? ''))
+      continue
+    }
     if (item.source) {
       // a new painting keeps the subject it really chose, real or imagined
       const subjectText = item.source.subject || item.subject || title

@@ -38,7 +38,7 @@ import type { Made } from './zoo'
  * the last three is left alone.
  */
 
-export type PaintShelf = 'thought' | 'wonder' | 'like' | 'learned' | 'want' | 'person' | 'art' | 'yard' | 'own'
+export type PaintShelf = 'thought' | 'self' | 'wonder' | 'like' | 'learned' | 'want' | 'person' | 'art' | 'yard' | 'own'
 
 export type PaintSource = {
   shelf: PaintShelf
@@ -52,6 +52,8 @@ export type PaintSource = {
   subject: string
   /** the shape family the crayon draws it as */
   look: PaintLook
+  /** true when the subject is himself */
+  self?: boolean
   at?: string
   mood?: string
   feeling?: string
@@ -64,12 +66,13 @@ export type SubjectChoice = PaintSource & {
   felt: Record<string, number>
 }
 
-export const PAINT_SHELVES: PaintShelf[] = ['thought', 'wonder', 'like', 'learned', 'want', 'person', 'art', 'yard', 'own']
+export const PAINT_SHELVES: PaintShelf[] = ['thought', 'self', 'wonder', 'like', 'learned', 'want', 'person', 'art', 'yard', 'own']
 
-const SHELF_ORDER: PaintShelf[] = ['thought', 'wonder', 'like', 'learned', 'want', 'person', 'art', 'yard']
+const SHELF_ORDER: PaintShelf[] = ['thought', 'self', 'wonder', 'like', 'learned', 'want', 'person', 'art', 'yard']
 
 const SHELF_BASE: Record<PaintShelf, number> = {
   thought: 95,
+  self: 86,
   wonder: 90,
   like: 84,
   learned: 80,
@@ -88,6 +91,7 @@ type Raw = {
   at?: string
   look?: PaintLook
   imagined?: boolean
+  self?: boolean
   rank?: number
 }
 
@@ -384,8 +388,26 @@ function makeRaw(state: CreatureState, shelf: PaintShelf, subjectRaw: string, wo
     at: extra.at,
     look,
     imagined,
+    ...(extra.self ? { self: true } : {}),
     rank: extra.rank ?? 0,
   }
+}
+
+function candidatesFromSelf(state: CreatureState): Raw[] {
+  // He may paint himself on purpose. The subject is a real one, drawn as a
+  // small figure, and the record says it is a picture of himself.
+  const raw: Raw = {
+    shelf: 'self',
+    subject: 'myself',
+    words: 'myself, from where I stand',
+    why: 'I want to paint myself on purpose',
+    look: 'friend',
+    imagined: false,
+    self: true,
+    rank: 18,
+  }
+  void state
+  return [raw]
 }
 
 function candidatesFromThought(state: CreatureState): Raw[] {
@@ -615,6 +637,7 @@ function candidatesFromYard(state: CreatureState): Raw[] {
 function collectCandidates(state: CreatureState, soul: Soul, avoid: Set<string>): Raw[] {
   const all = [
     ...candidatesFromThought(state),
+    ...candidatesFromSelf(state),
     ...candidatesFromWonder(state),
     ...candidatesFromLike(soul, state),
     ...candidatesFromLearned(soul, state),
@@ -676,6 +699,7 @@ function toChoice(raw: Raw, state: CreatureState, mood: string, moodLine: string
     imagined: raw.imagined ?? !subjectInWorld(state, raw.subject),
     subject: raw.subject,
     look,
+    ...(raw.self ? { self: true } : {}),
     at: raw.at,
     mood,
     moodLine,
@@ -813,7 +837,7 @@ export function subjectHints(state: CreatureState, soul: Soul, now: Date = new D
   const out: SubjectChoice[] = []
   const mood = moodOf(state, now)
   const feeling = strongestFeeling((state.feelings ?? {}) as Record<string, number>)
-  for (const shelf of ['thought', 'wonder', 'like', 'learned', 'want', 'person', 'art'] as PaintShelf[]) {
+  for (const shelf of ['thought', 'self', 'wonder', 'like', 'learned', 'want', 'person', 'art'] as PaintShelf[]) {
     const c = candidates.find((x) => x.shelf === shelf && !seen.has(flatWords(x.subject)))
     if (!c) continue
     seen.add(flatWords(c.subject))
@@ -842,6 +866,7 @@ export function readPaintSource(raw: unknown): SubjectChoice | null {
       why: cleanLine(value.why),
       imagined: value.imagined,
       look,
+      ...(value.self === true ? { self: true } : {}),
       at: typeof value.at === 'string' ? value.at : undefined,
       mood: typeof value.mood === 'string' ? value.mood : '',
       moodLine: typeof value.moodLine === 'string' ? value.moodLine : '',
@@ -873,6 +898,23 @@ export function sourceForSubject(
   const subject = isCoreSubject(subjectKey) ? subjectKey : tidySubject(subjectRaw, 5) || cleanLine(subjectRaw)
   const look: PaintLook = isCoreSubject(subject) ? subject : lookForSubject(subject)
   const imagined = !subjectInWorld(state, subject)
+  const selfAsk = /\b(self[- ]?portrait|yourself|himself|myself|my own face|your own face)\b/i.test(`${asked} ${subjectRaw}`)
+
+  if (selfAsk) {
+    return {
+      shelf: 'self',
+      words: asked || subject,
+      why: 'I want to paint myself on purpose',
+      imagined: false,
+      subject: subject || 'myself',
+      look: 'friend',
+      self: true,
+      mood: mood.key,
+      moodLine: mood.line,
+      feeling,
+      felt: { ...felt },
+    }
+  }
 
   if (asked) {
     return {

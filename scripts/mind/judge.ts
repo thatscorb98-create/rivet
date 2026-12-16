@@ -123,6 +123,7 @@ export function applyJudgement(
         verdict: art.verdict,
         reads: art.reads,
         fixes: art.fixes ?? [],
+        ...(facts && typeof facts === 'object' && (facts as { self?: boolean }).self ? { self: true } : {}),
       },
     ].slice(-6)
     soul.art.painted = [...soul.art.painted, art.subject].filter(Boolean).slice(-20)

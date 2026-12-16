@@ -91,6 +91,7 @@ export function lookForSubject(raw: string): PaintLook {
   if (has('book', 'journal', 'notebook', 'letter', 'page', 'paper', 'story', 'poem')) return 'book'
   if (has('lamp', 'lantern', 'light', 'candle')) return 'lamp'
   if (has('bridge', 'footbridge', 'jetty', 'dock', 'pier')) return 'bridge'
+  if (has('self', 'myself', 'yourself', 'himself', 'selfportrait', 'portrait', 'my own face')) return 'friend'
   if (has('friend', 'person', 'robot', 'child', 'man', 'woman', 'boy', 'girl', 'corbin')) return 'friend'
   if (has('board', 'notice', 'sign', 'signpost')) return 'board'
   if (has('pond', 'reed', 'reeds', 'cattail', 'cattails', 'lily', 'lilies')) return 'pond'

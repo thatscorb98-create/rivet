@@ -5,7 +5,7 @@ import { makeRig, type CamMode } from './camera'
 import { makeWalker, standAt } from './paths'
 import { buildYard } from './yard'
 import type { CreatureState } from '../shared/types'
-import { paintedNote, spotOf, toWorld, YARD_AT, YARD_SCALE, type Made, type Spot } from '../shared/zoo'
+import { isSelfPicture, paintedNote, spotOf, toWorld, YARD_AT, YARD_SCALE, type Made, type Spot } from '../shared/zoo'
 import { sendSignal } from './signals'
 import { BUILDS, clockAt, hisList, timeAgo } from '../shared/mind'
 import { BUILT_AT, makeBuild } from './built'
@@ -114,7 +114,17 @@ function sortNewest<T extends { at?: string; id?: string }>(items: T[]): T[] {
 }
 
 /** what he made, newest first: the top row is the last thing he made */
-  const madeList = (s: Live | null): Made[] => sortNewest((s?.made ?? []).slice(-40))
+  const madeList = (s: Live | null): Made[] => {
+    // the newest 40 ordinary things, plus every picture of himself, kept
+    const all = s?.made ?? []
+    const list = [...all]
+    while (list.length > 40) {
+      const oldest = list.findIndex((m) => !isSelfPicture(m))
+      if (oldest < 0) break
+      list.splice(oldest, 1)
+    }
+    return sortNewest(list)
+  }
   /** how many rows of what he made are on screen: 3 to start, 3 more per tap */
   let madeLimit = 3
 /** how many ask rows are on screen: 3 to start, 3 more per tap */
