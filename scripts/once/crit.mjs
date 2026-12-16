@@ -6,8 +6,8 @@ import { gunzipSync } from 'node:zlib'
 const SB = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmhvbHlyY3Zkd2dhdGR0bGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTI2ODEsImV4cCI6MjExMTQ2ODY4MX0.oYyeKUV6_XPHMvrRBrVXpNgOs28e9KuCeIv7AyR6KbU'
-const KIND = process.env.KIND || 'artreal3'
-const MSG = 'art: clouds stay in the sky, judge the canvas not old rules, reads on every note'
+const KIND = process.env.KIND || 'artreal4'
+const MSG = 'art: real yard words pick their real shapes and water stays a band'
 
 const say = async (text) => {
   try {
