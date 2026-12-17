@@ -22,6 +22,7 @@ import { noticeOf } from './notice'
 import { repeatedWonder, stallOf, thoughtful } from './pondering'
 import { activeWonder, isTryAct, openWonders, wonderPlaceOf, WONDER_MAX_OPEN } from '../../shared/wonders'
 import { LOOKUP_CAP_WHY, lookupCapReached } from '../../shared/questions'
+import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreDoneTwiceToday } from '../../shared/dayacts'
 
 /**
  * The world manifest: what is here, and every move that is really possible.
@@ -1358,6 +1359,21 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
     }
   }
 
+  // A chore done twice today stops being fresh: it is not offered again and the
+  // plain reason is kept in cannot. Creative and inner acts stay on the list.
+  for (let i = can.length - 1; i >= 0; i--) {
+    const name = String(can[i].name)
+    if (!CHORE_ACTIONS.has(name) || !choreDoneTwiceToday(state, name, now)) continue
+    can.splice(i, 1)
+  }
+  for (const name of CHORE_ACTIONS) {
+    if (!choreDoneTwiceToday(state, name, now)) continue
+    if (!cannot.some((c) => c.name === name && c.why === CHORE_COOLDOWN_WHY)) {
+      for (let i = cannot.length - 1; i >= 0; i--) if (cannot[i].name === name) cannot.splice(i, 1)
+      cannot.push({ name: name as ActionName, why: CHORE_COOLDOWN_WHY })
+    }
+  }
+
   // Ask/ponder/think/wonder must not outnumber the real work acts he did today.
   const balance = dayBalance(state)
   if (balance.capped) {
@@ -1382,8 +1398,22 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
     can.splice(i, 1)
   }
 
-  const ordered = can.map((o, i) => ({ o, i, n: count(o.name), l: lean(o) }))
-  ordered.sort((a, b) => a.l - b.l || Number(heavy(a.o)) - Number(heavy(b.o)) || a.n - b.n || a.i - b.i)
+  // Creative and inner acts lead at the places that hold them. A chore may be
+  // offered there, but it never sits above a fresh subject or a quiet thought.
+  const LEAD_AT: Record<string, Set<string>> = {
+    studio: new Set(['paint', 'examine', 'line']),
+    journal: new Set(['write', 'readback', 'page']),
+    netcafe: new Set(['lookup']),
+    parkbench: new Set(['ponder', 'sit', 'look', 'sky', 'wonder']),
+    seat: new Set(['ponder', 'sit', 'look', 'sky', 'wonder']),
+    porch: new Set(['ponder', 'sit', 'look', 'sky', 'wonder']),
+    house: new Set(['ponder', 'sit', 'look', 'sky', 'wonder']),
+    sandbox: new Set(['ponder', 'sit', 'look', 'sky', 'wonder']),
+    streetbench: new Set(['ponder', 'sit', 'look', 'sky', 'wonder']),
+  }
+  const lead = (o: Offer): number => (LEAD_AT[f.place]?.has(String(o.name)) ? 0 : 1)
+  const ordered = can.map((o, i) => ({ o, i, n: count(o.name), l: lean(o), p: lead(o) }))
+  ordered.sort((a, b) => a.p - b.p || a.l - b.l || Number(heavy(a.o)) - Number(heavy(b.o)) || a.n - b.n || a.i - b.i)
   return { can: ordered.map((e) => e.o), cannot }
 }
 

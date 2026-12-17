@@ -79,6 +79,7 @@ import {
   type WishLive,
 } from '../../shared/mind'
 import { ACTIVITY_OF, MORE, runMore } from './more'
+import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreDoneTwiceToday } from '../../shared/dayacts'
 import { KEEPSAKE_JOBS, KEEPSAKE_JOB_NAMES, keepsakesOf } from '../../shared/keepsakes'
 import { applyEffect } from '../../shared/feelings'
 import { BED_THIRST_HOURS, bedLine, bedRipe, bedStageKey, bedStageOf, bedsOf, dryBedHours, growBed, pickBed, plantBed, syncWorld, tendBed, waterBed, wetOf } from '../../shared/world'
@@ -648,6 +649,13 @@ export function perform(args: ActArgs): ActionResult {
     state.lastResult = message
     remember(state, message, now)
     return result
+  }
+
+  // A chore done twice today is not fresh: refuse the third try plainly, before
+  // any model words or side effect, and never change the real counter.
+  if (CHORE_ACTIONS.has(name) && choreDoneTwiceToday(state, name, now)) {
+    state.activity = 'finding that it cannot be done just now'
+    return no(CHORE_COOLDOWN_WHY)
   }
 
   /** His feet at a place, and the walk that put them there, in his own file. */
@@ -1504,8 +1512,11 @@ export function perform(args: ActArgs): ActionResult {
     // thing a person named, or the direct choice of a test/direct call. Never a
     // silent fallback to a pond.
     const asked = String(params.subject ?? '').trim()
-    const askedTitle = String(params.title ?? '').trim()
+    let titleAsk = String(params.title ?? '').trim()
     const retryNo = Math.max(0, Math.floor(Number(params.retry ?? 0)))
+    // a subject a person asked for keeps their words; a repeat chosen by Rivet
+    // falls through to a fresh subject below instead of ending at a refusal
+    const personAsked = Boolean(String(params.askText ?? '').trim())
     const passed = readPaintSource(params.paintSource)
     let source: SubjectChoice
     if (passed) {
@@ -1532,9 +1543,30 @@ export function perform(args: ActArgs): ActionResult {
       subject = alt.subject
       look = alt.look
     }
+    // A paint that repeats a subject from his last eight paintings moves to the
+    // next fresh subject from his shelves, with chooseSubject and its map rules,
+    // so the attempt ends in a picture rather than a refusal and a walk away.
+    const recentSubjectKeys = new Set(
+      earlier
+        .slice(-8)
+        .map((m) => paintSubjectKey(String(m.source?.subject ?? m.subject ?? m.title ?? '')))
+        .filter(Boolean),
+    )
+    if (retryNo === 0 && !personAsked && recentSubjectKeys.has(paintSubjectKey(subject))) {
+      const alt = chooseSubject(state, soul, now)
+      const altKey = paintSubjectKey(alt.subject)
+      const altBlocked = !alt.subject || !altKey || recentSubjectKeys.has(altKey) || paintBlockedToday(state, alt.subject, alt.look, now)
+      const altMap = alt.look === 'generic' && isMapSceneSubject(alt.subject)
+      if (!altBlocked && !altMap) {
+        source = alt
+        subject = alt.subject
+        look = alt.look
+        titleAsk = ''
+      }
+    }
     const core = isCoreSubject(subject)
     const lookCore = isCoreSubject(look) ? look : null
-    const named = askedTitle || (core ? paintedWordsOf('', subject, labelOf(spotOf(state.place).key)) : subject).slice(0, 40)
+    const named = titleAsk || (core ? paintedWordsOf('', subject, labelOf(spotOf(state.place).key)) : subject).slice(0, 40)
     // a title has to name the thing that is really on the paper, real or imagined
     const fits = titleFitsPaint(named, subject, look, source.imagined)
     const words = (fits && named ? named : subjectTitle(subject, when)).slice(0, 40)

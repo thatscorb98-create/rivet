@@ -144,6 +144,7 @@ import * as yardKit from '../shared/zoo'
 import { YARD_SCALE } from '../shared/zoo'
 import type { DecisionRecord } from '../shared/types'
 import { compose, figureKey, isGenericMapSubject, lookForSubject } from '../shared/subjects'
+import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreCountToday } from '../shared/dayacts'
 import { readingOf } from '../shared/reads'
 import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
@@ -7857,5 +7858,151 @@ check(303, 'wonders get clean names, unrelated tries do not answer them, looked-
   if (!stored || wonderKey(stored.what) === 'house') return `the repeated house was stored again: ${stored?.what}`
   if (chosenParams.what !== stored.what) return `the decision params say "${chosenParams.what}" and the wonder says "${stored.what}"`
   if (repeatOut.changes?.wondered !== stored.what) return `the wonder result says "${repeatOut.changes?.wondered}" and the state says "${stored.what}"`
+  return null
+})
+
+// Check 304: a chore done twice today is not offered a third time and is refused
+// with the plain reason; creative and inner acts still lead at their places; a
+// duplicate paint falls back to the next fresh subject and paints it; and the
+// chore count is read from the real state counters, never invented.
+check(304, 'a chore done twice today is refused and not offered third, creative acts lead when chores are blocked, duplicate paint falls back and paints, and real counters are read', () => {
+  const now = new Date('2026-12-17T20:00:00.000Z')
+  const withWorld = (s: CreatureState, w: Record<string, unknown>): void => {
+    ;(s as unknown as { world?: Record<string, unknown> }).world = w
+  }
+  const standAtKey = (s: CreatureState, key: Parameters<typeof spotOf>[0]): void => {
+    s.place = key
+    s.spot = { x: spotOf(key).x, z: spotOf(key).z }
+    s.localDate = '2026-12-17'
+    s.lastTick = now.toISOString()
+    s.hour = 12
+    s.day = 11
+    s.feelings = { fullness: 0.6, energy: 0.7, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  }
+
+  // 1. a real chore performed twice today is refused the third time and gone from offers
+  const jetty = blank()
+  standAtKey(jetty, 'jetty')
+  for (let i = 0; i < 2; i++) {
+    const r = perform({ state: jetty, soul, action: 'coilrope', params: {}, now, madeDir: made, secs: 35 })
+    if (!r.success) return `coilrope ${i + 1} failed: ${r.message}`
+  }
+  const marks = (jetty as unknown as { world?: { landmarks?: { jetty?: { coiled?: number } } } }).world?.landmarks?.jetty
+  if (marks?.coiled !== 2) return `the real coilrope counter is ${marks?.coiled}, not 2 after two acts`
+  if (choreCountToday(jetty, 'coilrope', now) !== 2) return `choreCountToday read ${choreCountToday(jetty, 'coilrope', now)}, not the real count 2`
+  const jettyOff = offersOf({ state: jetty, soul }, now)
+  if (jettyOff.can.some((o) => o.name === 'coilrope')) return 'coilrope is still offered after it was done twice today'
+  const why = jettyOff.cannot.find((c) => c.name === 'coilrope')?.why ?? ''
+  if (why !== CHORE_COOLDOWN_WHY || !/twice today/i.test(why)) return `the blocked coilrope reason is unclear: "${why}"`
+  const third = perform({ state: jetty, soul, action: 'coilrope', params: {}, now, madeDir: made, secs: 35 })
+  if (third.success) return 'coilrope ran a third time today'
+  if (!/already did this twice today/i.test(third.message)) return `the third coilrope refusal is unclear: ${third.message}`
+  if (marks?.coiled !== 2) return `a refused chore changed the real counter to ${marks?.coiled}`
+
+  // real counters in state are read directly, not replaced with a made-up count
+  const counted = blank()
+  standAtKey(counted, 'jetty')
+  withWorld(counted, { landmarks: { jetty: { bailed: 201, coiled: 0, mended: 0 } } })
+  if (choreCountToday(counted, 'bailjetty', now) !== 201) return `choreCountToday invented ${choreCountToday(counted, 'bailjetty', now)} instead of reading 201`
+  const countedOff = offersOf({ state: counted, soul }, now)
+  if (countedOff.can.some((o) => o.name === 'bailjetty')) return 'bailjetty with a real counter of 201 is still offered'
+  if (countedOff.cannot.find((c) => c.name === 'bailjetty')?.why !== CHORE_COOLDOWN_WHY) return 'bailjetty with a real counter of 201 has no twice-today reason'
+  const countedTry = perform({ state: counted, soul, action: 'bailjetty', params: {}, now, madeDir: made, secs: 40 })
+  if (countedTry.success || !/already did this twice today/i.test(countedTry.message)) return `bailjetty with real count 201 was not refused plainly: ${countedTry.message}`
+  const realAfter = (counted as unknown as { world?: { landmarks?: { jetty?: { bailed?: number } } } }).world?.landmarks?.jetty?.bailed
+  if (realAfter !== 201) return `a refused bailjetty changed the real counter to ${realAfter}`
+
+  // 2. creative and inner acts still lead at their places while chores are blocked
+  const studio = blank()
+  standAtKey(studio, 'studio')
+  const prior = {
+    id: 'test-304-prior',
+    at: '2026-12-17T18:00:00.000Z',
+    kind: 'painting' as const,
+    title: 'the pond',
+    subject: 'pond',
+    subjectKey: 'pond',
+    drawing: compose('pond', 'the pond', { hour: 9, day: 11, count: 0 }),
+    source: { shelf: 'wonder', subject: 'the pond', look: 'pond', words: 'the pond', why: 'it was there', imagined: false },
+    day: 11,
+  }
+  ;(studio as unknown as { made?: unknown[] }).made = [prior]
+  withWorld(studio, { tidied: 5 })
+  const studioOff = offersOf({ state: studio, soul }, now)
+  if (CHORE_ACTIONS.has('paint') || !CHORE_ACTIONS.has('tidy')) return 'the chore set does not separate tidy from paint'
+  if (studioOff.can.some((o) => o.name === 'tidy')) return 'tidy is still offered at the studio with a real count of 5'
+  if (studioOff.cannot.find((c) => c.name === 'tidy')?.why !== CHORE_COOLDOWN_WHY) return 'the blocked tidy at the studio has no twice-today reason'
+  for (const name of ['paint', 'examine', 'line'] as const) {
+    if (!studioOff.can.some((o) => o.name === name)) return `${name} is not offered at the studio when chores are blocked`
+  }
+  const studioLead = new Set(['paint', 'examine', 'line'])
+  if (!studioOff.can.slice(0, 3).every((o) => studioLead.has(o.name)))
+    return `the studio creative acts do not lead: ${studioOff.can.slice(0, 6).map((o) => o.name).join(', ')}`
+
+  const journal = blank()
+  standAtKey(journal, 'journal')
+  ;(journal as unknown as { journal?: { at: string; text: string }[] }).journal = [
+    { at: '2026-12-15T10:00:00.000Z', text: 'The first note.' },
+    { at: '2026-12-16T10:00:00.000Z', text: 'The second note.' },
+    { at: '2026-12-17T10:00:00.000Z', text: 'The third note.' },
+  ]
+  withWorld(journal, { tidied: 5 })
+  const journalOff = offersOf({ state: journal, soul }, now)
+  for (const name of ['write', 'readback'] as const) {
+    if (!journalOff.can.some((o) => o.name === name)) return `${name} is not offered at the journal when chores are blocked`
+  }
+  if (journalOff.can.some((o) => o.name === 'tidy')) return 'tidy is still offered at the journal with a real count of 5'
+  if (!['write', 'readback'].includes(journalOff.can[0]?.name ?? '')) return `the journal creative act does not lead: ${journalOff.can.slice(0, 5).map((o) => o.name).join(', ')}`
+
+  const park = blank()
+  standAtKey(park, 'parkbench')
+  const parkOff = offersOf({ state: park, soul }, now)
+  const innerLead = new Set(['ponder', 'sit', 'look', 'sky', 'wonder'])
+  if (!parkOff.can.length || !innerLead.has(parkOff.can[0].name)) return `the park bench inner act does not lead: ${parkOff.can.slice(0, 5).map((o) => o.name).join(', ')}`
+  if (!parkOff.can.some((o) => o.name === 'sit') || !parkOff.can.some((o) => o.name === 'ponder')) return 'the park bench lost sit or ponder'
+
+  const cafe = blank()
+  standAtKey(cafe, 'netcafe')
+  const cafeOff = offersOf({ state: cafe, soul }, now)
+  if (!cafeOff.can.some((o) => o.name === 'lookup')) return 'the cafe lookup is not offered while chores are blocked'
+  if (cafeOff.can[0]?.name !== 'lookup') return `the cafe lookup does not lead: ${cafeOff.can.slice(0, 5).map((o) => o.name).join(', ')}`
+
+  // 3. a paint that repeats an already-painted subject picks a fresh one and paints it
+  const paintState = blank()
+  standAtKey(paintState, 'studio')
+  paintState.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+  paintState.thought = 'I keep thinking about a tin boat with a red sail'
+  const houseDrawing = compose('house', 'the house', { hour: 9, day: 11, count: 0 })
+  ;(paintState as unknown as { made?: Made[] }).made = [
+    {
+      id: 'test-304-house',
+      at: '2026-12-17T18:00:00.000Z',
+      kind: 'painting',
+      title: 'the house',
+      subject: 'the house',
+      subjectKey: 'house',
+      drawing: houseDrawing,
+      source: { shelf: 'wonder', subject: 'the house', look: 'house', words: 'the house', why: 'it was home', imagined: false },
+      day: 11,
+    },
+  ]
+  const painted = perform({
+    state: paintState,
+    soul,
+    action: 'paint',
+    params: { subject: 'the house', title: 'the house 2' },
+    now,
+    madeDir: made,
+    secs: 60,
+  })
+  if (!painted.success) return `the duplicate paint was refused instead of falling back: ${painted.message}`
+  const paintedList = ((paintState as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')
+  const newest = paintedList[paintedList.length - 1]
+  if (!newest || paintedList.length !== 2) return 'the fallback paint did not add exactly one new picture'
+  if (/\bhouse\b/i.test(String(newest.subject ?? '')) || /\bhouse\b/i.test(String(newest.title ?? '')))
+    return `the duplicate house was painted again: ${newest.title} / ${newest.subject}`
+  if (!newest.drawing || !newest.subject) return 'the fallback picture has no real subject or drawing'
+  if (String(newest.subject).toLowerCase() === 'the house') return 'the fallback kept the repeated subject'
+  if (!painted.changes?.subject || /\bhouse\b/i.test(String(painted.changes.subject))) return `the paint result names the repeated subject: ${String(painted.changes.subject)}`
   return null
 })
