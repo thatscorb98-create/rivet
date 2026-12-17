@@ -403,6 +403,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     now,
     madeDir: madePath,
     yard,
+    judge: critique,
     blockSecs: BLOCK_SECS,
     budgetMs: BLOCK_BUDGET_MS,
     checkpoint,

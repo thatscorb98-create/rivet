@@ -53,7 +53,7 @@ import { feelingLean, applyEffect } from '../shared/feelings'
 import { repeatedWonder, thoughtful } from './mind/pondering'
 import { activeWonder, addWonder, closeWonderWithTry, expireWonders, isTryAct, openWonders, wonderPlaceOf, WONDER_LETGO_MS, WONDER_MAX_OPEN } from '../shared/wonders'
 import { answerPrompt } from './mind/inner-life'
-import { goalTitleOf, runBlock } from './mind/loop'
+import { goalTitleOf, runBlock, settleLoopPaint } from './mind/loop'
 import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
 import { freshLine } from './mind/act'
@@ -5517,5 +5517,76 @@ await checkAsync(289, 'when the judge gives no honest note the drawing is record
   if (s.paintPending) return 'a drawing with no judge note stayed pending'
   if (s.activity !== 'standing at the easel') return `the activity after a judge error says "${s.activity}"`
   if (!/not added/i.test(s.lastResult)) return `the judge error line does not say it was not added: ${s.lastResult}`
+  return null
+})
+
+
+await checkAsync(290, 'a live paint settles with the judge at the easel before the block moves on, and a rejection is an honest failed act', async () => {
+  // the judge must run at the easel, inside the block, right after perform
+  const loopSrc = readFileSync('scripts/mind/loop.ts', 'utf8')
+  if (!/let result = perform\(\{[\s\S]{0,900}?if \(result\.success && result\.changes\?\.pending === true[\s\S]{0,200}?await settleLoopPaint\(/.test(loopSrc))
+    return 'the loop does not settle the staged painting right after perform, at the easel'
+  if (loopSrc.indexOf('await settleLoopPaint(') > loopSrc.indexOf('if (chosen.action === \'paint\') painting = false'))
+    return 'the loop settles the painting after it has already left the painting state'
+  const tickSrc = readFileSync('scripts/tick.ts', 'utf8')
+  if (!/judge:\s*critique/.test(tickSrc)) return 'tick does not pass the vision judge into runBlock'
+
+  // a pass on the third try: the result is the made painting and the strip says painting
+  const s = easelAtStudio()
+  const soul = defaultSoul()
+  const staged = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: 'the mooring rope', title: 'the mooring rope' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success || staged.changes?.pending !== true) return 'the staged paint did not wait for the judge'
+  let calls = 0
+  const judge = async () => {
+    calls += 1
+    if (calls === 1) return { note: critiqueOf('no', 'failed', 'Wax on paper.', 'No rope or jetty.', 'Draw the coil on a wooden jetty with a post and water band.'), error: null, tokens: { in: 1, out: 1 } }
+    if (calls === 2) return { note: critiqueOf('partly', 'mixed', 'A coil is there.', 'Still no post.', 'Draw the post and keep the coil thick.'), error: null, tokens: { in: 1, out: 1 } }
+    return { note: critiqueOf('yes', 'good', 'A thick coil lies on the jetty with water and a post.', 'The tail is short.', 'Keep the coil clear.'), error: null, tokens: { in: 1, out: 1 } }
+  }
+  const settled = await settleLoopPaint(staged, { state: s, soul, now: at, madeDir: made, judge })
+  if (calls !== 3) return `the judge was asked ${calls} times, not 3`
+  if ((s.paintTries ?? []).length !== 3) return `only ${(s.paintTries ?? []).length} tries were recorded`
+  if (!settled.success) return `the accepted loop paint says it failed: ${settled.message}`
+  if (!/painted/i.test(settled.message) || settled.message !== s.lastResult) return `the loop result line is not the accepted painter line: ${settled.message}`
+  if (settled.changes?.accepted !== true || settled.changes?.settledPaint !== true || settled.changes?.pending !== false)
+    return `the settled act changes are wrong: ${JSON.stringify(settled.changes)}`
+  if (settled.changes?.activity !== s.activity || !/^painting /i.test(s.activity)) return `the settled activity is wrong: ${settled.changes?.activity} / ${s.activity}`
+  const madePaintings = ((s as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')
+  if (madePaintings.length !== 1) return 'the accepted painting is not the only painting in made'
+
+  // a rejection: not in made, honest failed act, still standing at the easel
+  const r = easelAtStudio()
+  const staged2 = perform({
+    state: r,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the mooring rope', title: 'the mooring rope' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged2.success) return 'the second staged paint failed'
+  const rejected = await settleLoopPaint(staged2, {
+    state: r,
+    soul: defaultSoul(),
+    now: at,
+    madeDir: made,
+    judge: async () => ({ note: critiqueOf('no', 'failed', 'Wax on paper.', 'No rope or jetty anywhere.', 'Draw a coiled rope on a jetty.'), error: null, tokens: { in: 1, out: 1 } }),
+  })
+  if (rejected.success) return 'a rejected drawing is reported as a successful act'
+  if (rejected.changes?.rejected !== true || rejected.changes?.settledPaint !== true) return 'the rejected act changes are wrong'
+  if (!/not added/i.test(rejected.message) || rejected.message !== r.lastResult) return `the rejected line is not honest: ${rejected.message}`
+  if (((r as unknown as { made?: Made[] }).made ?? []).some((m) => m.kind === 'painting')) return 'a rejected drawing was added to made'
+  if (r.activity !== 'standing at the easel') return `after a rejection the activity says \"${r.activity}\"`
   return null
 })

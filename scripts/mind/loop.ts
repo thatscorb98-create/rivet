@@ -36,6 +36,7 @@ import {
 import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, closeTo, isActLabel, lapActsOf, orderActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
+import { settlePendingPainting, type JudgeFn } from './easel'
 import { newestWork, readWork, takeLines, workOf } from './work'
 import { goalAction, goalIsReal, pickOffer, placeFor, realActs, workAt } from './rhythm'
 import { blockIsFull, dayBalance, narrowedToWork, owesMaking, REAL_WORK, stillRunReason, STILL } from './day'
@@ -125,6 +126,8 @@ export type LoopArgs = {
   /** write the state and the soul to disk, so a restart keeps the block */
   checkpoint: () => void
   log: (line: string) => void
+  /** the vision judge for a staged drawing at the easel */
+  judge?: JudgeFn
   /** read the chat and apply anything new. Called before every act */
   check?: () => Promise<void>
   /**
@@ -445,6 +448,58 @@ export const WORD_ACTS = new Set<string>(['page', 'build', 'dig', 'sow', 'plant'
 export function walkCooled(trace: { at: string; action: string; place: string; refused?: boolean }[] | undefined, dest: string, now = Date.now()): boolean {
   const lw = [...(trace ?? [])].reverse().find((x) => !x.refused && x.action === 'walk' && x.place === dest)
   return Boolean(lw && now - Date.parse(lw.at) < 2 * 60_000)
+}
+
+/**
+ * Settle a staged painting right where it was drawn, before the block can walk
+ * away from the easel. The judge's honest result becomes the act's result: a
+ * pass is the made painting, and a rejection is an honest failed act that is
+ * not in made.
+ */
+export async function settleLoopPaint(
+  staged: ActionResult,
+  args: {
+    state: CreatureState
+    soul: Soul
+    now: Date
+    madeDir: string
+    judge: JudgeFn
+    log?: (line: string) => void
+  },
+): Promise<ActionResult> {
+  const { state, soul, now, madeDir, judge, log } = args
+  const settled = await settlePendingPainting({ state, soul, now, madeDir, judge, log })
+  soul.runs.tokensIn += settled.tokens.in
+  soul.runs.tokensOut += settled.tokens.out
+  const message = state.lastResult || staged.message
+  const observations = state.last?.observations ?? []
+  const common = {
+    ...(staged.changes ?? {}),
+    pending: false,
+    settledPaint: true,
+    attempts: settled.attempts,
+    activity: state.activity,
+    place: 'studio',
+    station: 'the easel',
+  }
+  if (settled.passed && settled.painting) {
+    return {
+      ...staged,
+      success: true,
+      message,
+      timestamp: settled.painting.at,
+      changes: { ...common, accepted: true, painting: settled.painting.title },
+      observations,
+    }
+  }
+  return {
+    ...staged,
+    success: false,
+    message,
+    timestamp: state.last?.timestamp ?? staged.timestamp,
+    changes: { ...common, rejected: true },
+    observations,
+  }
 }
 
 export async function runBlock(args: LoopArgs): Promise<LoopOut> {
@@ -1561,7 +1616,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const params = chosen.action === 'obey' && chosen.say ? { ...chosen.params, say: chosen.say } : chosen.params
     const beforeActivity = state.activity
     if (chosen.action === 'paint') painting = true
-    const result = perform({
+    let result = perform({
       state,
       soul,
       action: chosen.action,
@@ -1573,6 +1628,19 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // live drawings wait on the easel for the judge; they are not made yet
       stagePaint: true,
     })
+    // The judge and both retries happen now, while he still stands at the easel.
+    // Settling after the whole block let the block walk away first, so a retry
+    // was refused at the wrong place and never drawn.
+    if (result.success && result.changes?.pending === true && state.paintPending?.drawing && args.judge) {
+      result = await settleLoopPaint(result, {
+        state,
+        soul,
+        now: realNow(),
+        madeDir: args.madeDir,
+        judge: args.judge,
+        log: args.log,
+      })
+    }
     if (chosen.action === 'paint') painting = false
     last = result
     lastAction = chosen.action
@@ -1887,9 +1955,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     event(state, 'memory', `kept: ${result.message.slice(0, 120)}`)
     logLine(soul, `${chosen.action}: ${result.message}`)
 
-    // his own words in his own file, so the page and the journal agree. A staged
-    // drawing is finished only when the judge accepts it after the block.
-    if (result.success && result.changes?.pending !== true && (chosen.action === 'paint' || chosen.action === 'page' || chosen.action === 'pin')) {
+    // his own words in his own file, so the page and the journal agree. A settled
+    // drawing is already recorded by the judge loop, so it is not added twice.
+    if (result.success && result.changes?.pending !== true && result.changes?.settledPaint !== true && (chosen.action === 'paint' || chosen.action === 'page' || chosen.action === 'pin')) {
       state.finished = [...(state.finished ?? []), { at: result.timestamp, text: result.message.slice(0, 120) }].slice(-24)
     }
 
