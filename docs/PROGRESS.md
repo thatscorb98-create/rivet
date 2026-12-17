@@ -3,6 +3,39 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-17 (real drawings, closed easel judge, true acts, piece 32)
+
+Backup branch `backup/pre-real-drawings-2026-12-17` at `71152de5`.
+
+- Drawings (`shared/looks.ts`, `shared/subjects.ts`): real subject code for
+  mooring rope (water band, plank jetty, wooden post, thick coil and tail),
+  porch, crates, workbench, greenhouse, plus better cat/tree/house/friend/self;
+  the generic fallback is loose studies, not a person-blob. Retry guide accepted
+  by `compose`. Commits `8095922b`, checks 284-285.
+- Judge loop (`shared/zoo.ts`, `shared/types.ts`, `scripts/mind/easel.ts`,
+  `scripts/mind/act.ts`, `scripts/mind/loop.ts`, `scripts/tick.ts`): live paint
+  stages in `paintPending`; judge sees the PNG; up to 2 redraws use the judge
+  note; all tries recorded in `paintTries`; only `reads: yes` and not failed
+  passes into `made`/`picture`/`finished`/PNG. Settles immediately inside the
+  loop at the easel (`settleLoopPaint`), not after the block. Commit `c1bcac07`,
+  follow-ups `ac45caf6`, `439b2a0b`, `59d07bf3`; checks 286-287, 289-290.
+- True acts (`act.ts`, `loop.ts`, `src/enclosure.ts`, `shared/words.ts`):
+  paint requires the easel spot; pinmark verifies the mark; place-specific job
+  activity; loop activity comes only from recorded changes; page top line and
+  strip use recorded `state.place`/`state.activity` only. Commit `6744dc25`,
+  check 288.
+- Checks: `npx tsc --noEmit` 0, `npm test` **290/290**, `npm run build` 0.
+- Live: `painting-1797478472372-r2` ("the house a flower") accepted at
+  03:34:32Z after try 1 read `no` and try 2 read `yes`, at studio, note kept
+  honest, PNG in `public/made/png/`; rejected sittings recorded 3 tries each and
+  were not added. 390 x 844 screenshots:
+  `docs/shots/live-p29-drawing-top-390.png` (top line
+  "Rivet is at the workbench corner", activity "tightening the vice at the
+  workbench") and `docs/shots/live-p29-drawing-open-390.png` (house drawing).
+- Unverified: physical phone/Safari; pass for every subject; live paint after
+  `59d07bf3`; the one pre-fix decision entry at 03:33:40Z remains overwritten.
+- Next piece: the map redesign (not started).
+
 ## 2026-12-16 (stop hunting for answers, piece 31 part C)
 
 Part C commit on `main` after Part B `375aac17`.

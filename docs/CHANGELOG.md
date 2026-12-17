@@ -3,6 +3,51 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-17 (real drawings, closed easel judge, true acts, piece 32)
+
+Backup branch `backup/pre-real-drawings-2026-12-17` at `71152de5` was pushed
+before edits. Part A `8095922b`, Part B `c1bcac07`, Part C `6744dc25`; judge-loop
+follow-ups `ac45caf6` (settle at the easel before the block moves), `439b2a0b`
+(pass when the judge says it reads) and `59d07bf3` (do not rewrite an older
+decision when the easel settles).
+
+- Drawings (`shared/looks.ts`, `shared/subjects.ts`): each subject has real
+drawing code: mooring rope on a plank jetty with a blue water band, wooden post,
+thick cloth/dark coil and tail; porch, crates, workbench, greenhouse; better
+cat, tree branches, house, friend and self portrait; the old person-blob fallback
+is gone (unknown things get a plain study sheet). `compose` takes retry and the
+judge guide. Checks 284-285.
+- Judge loop (`shared/zoo.ts`, `shared/types.ts`, new `scripts/mind/easel.ts`,
+`scripts/mind/act.ts`, `scripts/mind/loop.ts`, `scripts/tick.ts`): live paint is
+staged, not in `made`; the judge sees the PNG; a missing/partly/read-failed
+drawing is recorded in `state.paintTries` and redrawn up to twice with the
+judge's note; only a `reads: yes` (and not failed) pass enters `made`, `picture`,
+`finished` and `public/made/png`; a judge error stops without saving. The loop
+settles inside the block, while he still stands at the easel. Checks 286-287,
+289-290.
+- True acts (`scripts/mind/act.ts`, `scripts/mind/loop.ts`,
+`src/enclosure.ts`, `shared/words.ts`): paint requires the easel spot in the
+studio; pinning a card requires the real mark in the keepsake record; keepsake
+activity comes from the place-specific job; the loop writes only the activity
+the act really recorded and never the planned `lastDo`; the page top line and
+strip read `state.place` and `state.activity` only. Check 288.
+- Live fixes found during proof: settling after the whole block let the block
+walk away, so redraws failed with "The canvas is in the art studio, and you are
+not there" (`ac45caf6`); the live judge gave `reads: yes, verdict: mixed` for
+plain-crayon houses, so a pass is `reads: yes` and not failed (`439b2a0b`);
+in-loop settlement must not rewrite an older paint decision's result
+(`59d07bf3`).
+- Checks: `npx tsc --noEmit` 0, `npm test` **290/290**, `npm run build` 0.
+- Live: at 03:34:28Z the house try 1 read `no`; try 2 at 03:34:32Z read `yes`
+and passed, saved as `painting-1797478472372-r2` ("the house a flower", studio,
+honest note kept). Earlier sittings recorded 3 tries each for workbench corner
+and bean row with none added to `made`. Screenshots at 390 x 844:
+`docs/shots/live-p29-drawing-top-390.png`,
+`docs/shots/live-p29-drawing-open-390.png`.
+- Unverified: physical phone/Safari; a pass for every subject; a live paint after
+`59d07bf3`; the single pre-fix live decision entry at 03:33:40Z that was
+overwritten was not repaired. No map redesign started.
+
 ## 2026-12-16 (stop hunting for answers, piece 31 part C)
 
 Part C commit on `main` after Part B `375aac17`.

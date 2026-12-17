@@ -3350,3 +3350,101 @@ Live item checks (raw `state/creature.json` and live page):
   and saved `Corbin: the park board is yours.` into `state.parkboard`; this was
   not a notice Corbin asked to pin. It is the one live write made by the test;
   later live state shows a real notice from `corbin`.
+
+### Real drawings, closed easel judge and true acts (2026-12-17, 02:55-03:45 UTC)
+
+**Backup and commits.** Backup branch
+`backup/pre-real-drawings-2026-12-17` was confirmed on `origin` at `71152de5`.
+Part A `8095922b` (drawings), Part B `c1bcac07` (judge loop), Part C
+`6744dc25` (true acts); follow-ups `ac45caf6`, `439b2a0b`, `59d07bf3`. No
+`.github/workflows` file changed.
+
+**Checks.** `npx tsc --noEmit` 0, `npm test` **290/290**, `npm run build` 0.
+Part A adds checks 284-285; Part B adds 286, 287, 289, 290; Part C adds 288.
+Pages run 49969956719 completed `success` on `59d07bf3` at 03:43:27 UTC, and
+earlier build 49967558976 succeeded on `439b2a0b` at 03:25:48 UTC.
+
+**A. What changed in the drawings.** The old fallback in `shared/looks.ts`
+built one geometric person-blob for every unknown subject, which is why the
+mooring rope and roost looked the same. Now `rope` draws a blue water band, a
+brown plank jetty, a wooden post with dark cap and rope wraps, and thick
+cloth/dark nested coil loops with a tail; `porch`, `crate`, `workbench` and
+`greenhouse` have their own drawing code; tree branches connect to the trunk,
+the cat has inner ears, nose, whiskers and a curved tail, the house has
+roof/chimney/window/door/step, and the generic fallback is a plain study sheet
+with loose marks, never a person-blob. `compose` accepts `retry` and `guide` so a
+redraw follows the judge note. The rope, cat, tree and house were rendered and
+viewed at 390 wide; check 284 checks rope pixels (water, deck, post, cloth coil
+above the water) and 285 checks cat/tree/house readers and that unknown subjects
+are not a person-blob.
+
+**B. Closed judge loop and live evidence.** A live paint stages into
+`state.paintPending`, not `made`; `scripts/mind/easel.ts` sends the PNG to the
+vision judge, records every try in `state.paintTries`, redraws up to twice with
+the previous honest note, and only adds a pass to `made`, `picture`, `finished`
+and `public/made/png`; a rejection is an honest failed act with no made entry,
+and a judge error stops without inventing a note. The judge's text is stored
+unchanged.
+
+- **First live bug found.** At 03:03:17Z the first staged house drew at the
+studio and try 1 read `yes/mixed`; the redraw failed with `The canvas is in the
+art studio, and you are not there` because the tick settled only after the
+whole block had walked away. `ac45caf6` moved settlement into `runBlock` right
+after `perform`, while the spot is still the easel.
+- **Retries recorded live after the fix.** At 03:18:43Z-03:18:50Z "the workbench
+corner at night" recorded 3 tries (`partly/failed`, `partly/mixed`,
+`partly/failed`) with both judge guides on tries 2 and 3; `made` did not change
+and activity was `standing at the easel`. At 03:23 and 03:24 "the house a
+flower" recorded 3 tries each with `reads: yes` but `verdict: mixed`; under the
+first strict pass rule those were rejected. At 03:27 and 03:33 "a row of bean"
+recorded 3 tries each with `reads: no/partly` and stayed out of `made`.
+- **Pass rule corrected from the live judge.** The live judge called plain
+crayon houses recognizable (`reads: yes`) while giving `verdict: mixed` for
+style details such as scribbled grass or a plain door. `439b2a0b` makes a pass
+`reads: yes` with verdict not `failed`; `partly`, `no`, missing subject and a
+failed verdict remain rejects.
+- **Accepted live painting.** At 03:34:28.768Z "the house a flower" try 1 read
+`no/mixed` and was rejected. The redraw at 03:34:32.372Z read `yes/mixed` with
+judge guide from try 1 and passed: `painting-1797478472372-r2`, title "the house
+a flower", subject "the house", `place: "studio"`, source `wonder`, day 10. Its
+note is the judge's honest text (`works`: house-shaped block with roof, chimney,
+door, window; `weak`: ground looks like scribbled grass; `next`: draw a straight
+ground line), and the PNG is live at
+`public/made/png/painting-1797478472372-r2.png`. By 03:40 UTC `state.paintTries`
+held 18 tries across these sittings; only the one passing house entered `made`.
+- **Decision log side effect fixed.** Because in-loop settlement happens before
+the loop writes its own decision, `markDecision` rewrote the earlier rejected
+bean decision at 03:33:40Z with the later house pass. `59d07bf3` disables
+`markDecision` for in-loop settlement and check 290 guards an older decision
+result. The single pre-fix entry in live state was not repaired.
+
+**C. True acts, top line and live proof.** Paint now refuses a state not at the
+easel spot, `pinmark` succeeds only when the keepsake record holds the mark at
+that timestamp, keepsake activity comes from the job at that place (the old
+shared `ACTIVITY_OF['pinmark']` made the park board claim a notice-board card),
+the loop writes only recorded activity and never planned `lastDo`, and
+`src/enclosure.ts` top line/strip read `state.place` and `state.activity` only.
+Live state examples: 03:19:38Z walk to the jetty then `coilrope` with place
+`jetty`, 03:20:21Z activity `coiling the jetty rope`; 03:36:12Z at `board` with
+activity `pinning a card on the notice board`; latest state read 03:43:26Z
+place `park`, activity `standing and thinking`.
+
+**Live screenshots (390 x 844, both verified and viewed).**
+`docs/shots/live-p29-drawing-top-390.png` shows the live page gallery with the
+fresh row `the house a flower` (3 min ago), the drawing thumbnail, top line
+`Rivet is at the workbench corner` and activity `tightening the vice at the
+workbench` from state `1009ba8e` at 03:36:54 UTC (place `workbench`, activity
+`tightening the vice at the workbench`). `docs/shots/live-p29-drawing-open-390.png`
+shows the opened painting at 390 x 844: brown roof, chimney, grey walls, dark
+door, orange window, sun, sky and green ground, with the honest judge note
+underneath. Both were taken on the live site using its existing `?state=` option
+with the commit-pinned live raw file because the cloud browser's branch cache
+was still serving the 03:28 snapshot at 03:37; at 03:44 the browser's plain
+`main` raw fetch returned the fresh state (`park`, `standing and thinking`,
+house in `made`), so the default page shows the same painting once its cache
+refreshes.
+
+**Unverified / limits.** No physical phone or Safari check. No live pass yet for
+rope, cat, tree or workbench; only the house has passed live. No live paint has
+run after the decision-log fix `59d07bf3` was deployed. The earlier overwritten
+decision at 03:33:40Z remains in live history. The map redesign was not started.
