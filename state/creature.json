@@ -153,26 +153,31 @@
     }
   ],
   "facing": 1.5708,
-  "hour": 2.62,
+  "hour": 2.6,
   "localDate": "2026-12-17",
   "lastAction": "easel",
   "lastResult": "You drew seedlings at the easel 3 times, but it did not pass the judge (the judge said: Nothing in the drawing looks like seedlings.). It is not added to what you made.",
-  "thought": "sitting on the porch",
-  "thoughtAt": "2026-12-17T07:36:50.758Z",
+  "thought": "nothing reads",
+  "thoughtAt": "2026-12-17T07:36:49.974Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-17T07:36:49.620Z",
-  "ticks": 5302,
+  "lastTick": "2026-12-17T07:37:43.881Z",
+  "ticks": 5303,
   "plan": {
     "goal": "try examine",
-    "steps": [],
+    "steps": [
+      "walking to the house",
+      "sitting on the porch",
+      "stand and think",
+      "walk to the art studio"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-17T07:36:49.974Z",
-    "endsAt": "2026-12-17T07:41:49.974Z",
-    "outcome": "running",
+    "endsAt": "2026-12-17T07:38:58.974Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: three rejected seedling drawings on the easel, nothing that reads as seedlings, the water band still unpainted drew seedlings three times and none of them looked like seedlings",
     "acts": [
       {
         "at": "house",
@@ -215,7 +220,8 @@
         "endedAt": "2026-12-17T07:38:58.974Z"
       }
     ],
-    "decided": 6
+    "decided": 6,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -378,13 +384,6 @@
   ],
   "journal": [
     {
-      "at": "2026-12-17T07:00:42.579Z",
-      "day": 11,
-      "block": "try examine",
-      "text": "After entering the house I rested on the porch, then went to the workbench corner where I carved the crates, planed a plank, squared a board, tightened the vice many times, and remembered I was still planting a bean and starting the water band. The shelf now holds the new carving. I walked to the footbridge, noting its solid rails.",
-      "source": "glm"
-    },
-    {
       "at": "2026-12-17T07:01:58.987Z",
       "day": 11,
       "block": "try mendbridge",
@@ -541,6 +540,13 @@
       "day": 11,
       "block": "try sowtray",
       "text": "I walked from the house to the greenhouse, pressed the beans, watered the trays, and gathered greens. At the jetty I made a leaf boat, skipped a stone, coiled the rope, and hammered the plank. All tasks are finished and the island rests.",
+      "source": "glm"
+    },
+    {
+      "at": "2026-12-17T07:37:43.859Z",
+      "day": 11,
+      "block": "try examine",
+      "text": "I walked into the house, rested on the porch, then turned the structure over with no result. Later I entered the studio, set the easel, and tried three times to draw seedlings, each time the judge said the image did not look like seedlings. The water band remains unfinished.",
       "source": "glm"
     }
   ],
@@ -10735,7 +10741,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 8339,
+  "signalsSeenId": 8340,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10934,21 +10940,8 @@
     "The person pinned a new notice on the park notice board: \"Corbin: the park board is yours.\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50001513359-b6",
-    "at": "2026-12-17T07:37:03.029Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-17T07:36:50.361Z",
-      "kind": "memory",
-      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
-    },
-    {
-      "at": "2026-12-17T07:36:50.720Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: tidy, porch"
-    },
     {
       "at": "2026-12-17T07:36:50.757Z",
       "kind": "observe",
@@ -11143,6 +11136,16 @@
       "at": "2026-12-17T07:37:03.029Z",
       "kind": "error",
       "text": "You drew seedlings at the easel 3 times, but it did not pass the judge (the judge said: Nothing in the drawing looks like seedlings.). It is not added to what you made."
+    },
+    {
+      "at": "2026-12-17T07:37:03.041Z",
+      "kind": "intention",
+      "text": "the goal \"try examine\" was not done, so the next block takes up nothing it cannot do"
+    },
+    {
+      "at": "2026-12-17T07:37:03.041Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 129 of 300 seconds: walking to the house; sitting on the porch; stand and think; walk to the art studio"
     }
   ],
   "lastCall": {
