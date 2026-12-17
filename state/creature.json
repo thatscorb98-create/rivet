@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 12.58,
+  "hour": 12.6,
   "localDate": "2026-12-17",
   "lastAction": "house",
   "lastResult": "You sat at the porch of the house and looked out over the yard while it is midday.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-17T17:35:58.389Z",
   "ticks": 5872,
   "plan": {
-    "goal": "try examine",
-    "steps": [
-      "sitting on the porch",
-      "walk to house",
-      "looking at the porch",
-      "sit down"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "porch",
-    "startedAt": "2026-12-17T17:35:14.019Z",
-    "endsAt": "2026-12-17T17:37:28.019Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-17T17:36:24.972Z",
+    "endsAt": "2026-12-17T17:41:24.972Z",
+    "outcome": "running",
     "after": "",
-    "note": "mixed: midday yard, swept boards, no pot on porch, house shape visible, water band unpainted",
-    "acts": [
-      {
-        "at": "porch",
-        "do": "sitting on the porch",
-        "secs": 52,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-17T17:35:14.019Z",
-        "endedAt": "2026-12-17T17:36:06.019Z"
-      },
-      {
-        "at": "house",
-        "do": "walk to house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-17T17:36:06.019Z",
-        "endedAt": "2026-12-17T17:36:26.019Z"
-      },
-      {
-        "at": "house",
-        "do": "looking at the porch",
-        "secs": 20,
-        "anim": "look",
-        "tool": "",
-        "look": "the picture",
-        "startedAt": "2026-12-17T17:36:26.019Z",
-        "endedAt": "2026-12-17T17:36:46.019Z"
-      },
-      {
-        "at": "porch",
-        "do": "sit down",
-        "secs": 42,
-        "anim": "sit",
-        "tool": "",
-        "look": "the water",
-        "startedAt": "2026-12-17T17:36:46.019Z",
-        "endedAt": "2026-12-17T17:37:28.019Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -724,11 +677,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-17T11:38:16.762Z",
-        "growth": 0.8980661666666673,
-        "hoursGrown": 5.987107777777778,
+        "growth": 0.900908958333334,
+        "hoursGrown": 6.006059722222223,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T11:38:16.762Z",
-        "at": "2026-12-17T17:35:16.405Z",
+        "at": "2026-12-17T17:36:24.632Z",
         "picked": 7,
         "pickedAt": "2026-12-17T09:12:29.636Z",
         "tends": 0,
@@ -753,9 +706,9 @@
             "grown": 0.9003678749999996
           }
         ],
-        "stage": "grown",
-        "stageWords": "a leafy plant standing up",
-        "ripe": false
+        "stage": "ripe",
+        "stageWords": "ripe, with the food ready to pick",
+        "ripe": true
       },
       {
         "name": "the green row",
@@ -765,7 +718,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-16T14:59:01.490Z",
-        "at": "2026-12-17T17:35:16.405Z",
+        "at": "2026-12-17T17:36:24.632Z",
         "picked": 6,
         "pickedAt": "2026-12-16T21:00:14.774Z",
         "tends": 0,
@@ -801,7 +754,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-17T17:35:16.405Z",
+    "at": "2026-12-17T17:36:24.632Z",
     "work": [
       {
         "at": "2026-12-17T17:20:17.156Z",
@@ -11182,18 +11135,11 @@
     "The person pinned a new notice on the park notice board: \"Corbin: the park board is yours.\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50115713636",
+    "at": "2026-12-17T17:36:26.151Z"
+  },
   "events": [
-    {
-      "at": "2026-12-17T17:35:15.825Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: porch"
-    },
-    {
-      "at": "2026-12-17T17:35:15.854Z",
-      "kind": "observe",
-      "text": "Your body is doing this: I walked to the house, in through its open door, and stopped inside at the table. — You have not done anything yet this block."
-    },
     {
       "at": "2026-12-17T17:35:15.854Z",
       "kind": "recall",
@@ -11387,6 +11333,16 @@
       "at": "2026-12-17T17:35:16.816Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 134 of 300 seconds: sitting on the porch; walk to house; looking at the porch; sit down"
+    },
+    {
+      "at": "2026-12-17T17:36:24.972Z",
+      "kind": "memory",
+      "text": "reflection on color of water (top, own): I keep coming back to color of water. Lately I wrote: \"what colour starts the water band edge.\""
+    },
+    {
+      "at": "2026-12-17T17:36:26.151Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13352,7 +13308,7 @@
         "to": "house"
       },
       "because": "",
-      "say": "walk to house",
+      "say": "",
       "think": "The light is good and I want to be out in it.",
       "next": "",
       "ok": true,
@@ -13402,7 +13358,7 @@
       "action": "sit",
       "params": {},
       "because": "",
-      "say": "sit down",
+      "say": "",
       "think": "The light is good and I want to be out in it.",
       "next": "",
       "ok": true,
@@ -13525,8 +13481,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 41768,
-  "actionsAt": "2026-12-17T17:34:26.000Z",
+  "actions": 41772,
+  "actionsAt": "2026-12-17T17:35:16.405Z",
   "thoughtLog": [
     {
       "at": "2026-12-17T03:17:06.064Z",
@@ -13677,11 +13633,6 @@
       "from": "him",
       "topic": "color of water",
       "source": "wonder"
-    },
-    {
-      "at": "2026-12-17T17:35:16.405Z",
-      "text": "Sitting on the porch chair, I watch the light on the house.",
-      "from": "him"
     }
   ],
   "calls": [
@@ -14240,7 +14191,7 @@
     {
       "at": "2026-12-17T17:35:16.036Z",
       "action": "walk",
-      "what": "walk to house",
+      "what": "an act",
       "place": "house",
       "felt": {
         "fullness": 81,
@@ -14249,7 +14200,7 @@
         "joy": 90,
         "calm": 49
       },
-      "said": "walk to house"
+      "said": ""
     },
     {
       "at": "2026-12-17T17:35:16.218Z",
@@ -14268,7 +14219,7 @@
     {
       "at": "2026-12-17T17:35:16.405Z",
       "action": "sit",
-      "what": "sit down",
+      "what": "an act",
       "place": "porch",
       "felt": {
         "fullness": 80,
@@ -14277,7 +14228,7 @@
         "joy": 90,
         "calm": 53
       },
-      "said": "sit down"
+      "said": ""
     }
   ],
   "lastLine": "You sat at the porch of the house and looked out over the yard while it is midday.",
@@ -15222,11 +15173,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-17T11:38:16.762Z",
-      "growth": 0.8980661666666673,
-      "hoursGrown": 5.987107777777778,
+      "growth": 0.900908958333334,
+      "hoursGrown": 6.006059722222223,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T11:38:16.762Z",
-      "at": "2026-12-17T17:35:16.405Z",
+      "at": "2026-12-17T17:36:24.632Z",
       "picked": 7,
       "pickedAt": "2026-12-17T09:12:29.636Z",
       "tends": 0,
@@ -15251,9 +15202,9 @@
           "grown": 0.9003678749999996
         }
       ],
-      "stage": "grown",
-      "stageWords": "a leafy plant standing up",
-      "ripe": false
+      "stage": "ripe",
+      "stageWords": "ripe, with the food ready to pick",
+      "ripe": true
     },
     {
       "name": "the green row",
@@ -15263,7 +15214,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-16T14:59:01.490Z",
-      "at": "2026-12-17T17:35:16.405Z",
+      "at": "2026-12-17T17:36:24.632Z",
       "picked": 6,
       "pickedAt": "2026-12-16T21:00:14.774Z",
       "tends": 0,
@@ -23062,9 +23013,9 @@
   "topics": [
     {
       "name": "color of water",
-      "lastAt": "2026-12-17T17:35:14.019Z",
+      "lastAt": "2026-12-17T17:36:24.972Z",
       "reflection": "I keep coming back to color of water. Lately I wrote: \"what colour starts the water band edge.",
-      "reflectionAt": "2026-12-17T17:35:14.019Z",
+      "reflectionAt": "2026-12-17T17:36:24.972Z",
       "reflectedCount": 5
     },
     {
