@@ -5403,7 +5403,8 @@ await checkAsync(287, 'a drawing whose subject stays weak is recorded on every t
   if ((s.finished ?? []).some((f) => /painted/i.test(f.text))) return 'a rejected drawing was listed in finished'
   if (critiquePasses(critiqueOf('no', 'failed', 'x', 'y', 'z'))) return 'a failed judge note passed'
   if (critiquePasses(critiqueOf('partly', 'mixed', 'x', 'y', 'z'))) return 'a partly-reading note passed'
-  if (critiquePasses(critiqueOf('yes', 'mixed', 'x', 'y', 'z'))) return 'a mixed note passed'
+  if (critiquePasses(critiqueOf('yes', 'failed', 'x', 'y', 'z'))) return 'a note the judge failed passed'
+  if (!critiquePasses(critiqueOf('yes', 'mixed', 'x', 'y', 'z'))) return 'a recognizable plain-crayon note did not pass'
   if (!critiquePasses(critiqueOf('yes', 'good', 'x', 'y', 'z'))) return 'a clear good note did not pass'
   return null
 })

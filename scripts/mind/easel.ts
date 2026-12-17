@@ -35,9 +35,14 @@ export type SettleResult = {
   tokens: { in: number; out: number }
 }
 
-/** A picture passes only when the honest judge says it reads as the thing and is good. */
+/**
+ * A picture passes when the honest judge says it reads as the thing at once
+ * (`reads: yes`) and did not fail it outright. Plain crayon drawing can get a
+ * mixed verdict for style details and still be recognizable; a partly or
+ * missing subject is never a pass.
+ */
 export const critiquePasses = (note: Critique | null): boolean =>
-  Boolean(note && note.reads === 'yes' && note.verdict === 'good')
+  Boolean(note && note.reads === 'yes' && note.verdict !== 'failed')
 
 /** The subject as the judge hears it, from the drawing record, never from the title. */
 export function subjectForJudge(made: Made): string {
