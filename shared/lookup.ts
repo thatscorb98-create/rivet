@@ -8,8 +8,8 @@
  * real lines; when the page gives nothing, the fallback line says so.
  */
 
-import type { Feeling } from './types'
-import { plainTopicName, topicFromLookup, READ_TOPIC } from './thought-topics'
+import type { CreatureState, Feeling } from './types'
+import { plainTopicName, topicFromLookup, READ_TOPIC, isLookupFailureNote } from './thought-topics'
 
 export type LookupRecord = {
   at: string
@@ -261,28 +261,70 @@ function wikiTitle(html: string): string {
   return tidyLine(m[1]).replace(/\s+-\s+Wikipedia.*$/i, '').trim()
 }
 
-/** A lookup that gave no readable line: honest fallback, no invented text. */
+/** A lookup that gave no useful line: an honest failure in the reading log only, no feeling, no topic, no invented text. */
 export function fallbackLookup(at: string, text: string, url = '', reason = '', ctx: LookupContext = {}): LookupRecord {
   const plan = lookupPlan(text)
   const query = plan?.query ?? (cleanLookupQuery(text) || 'that')
   const address = url || plan?.url || ''
   const why = reason ? ` (${reason})` : ''
-  const topic = plainTopicName(ctx.topic ?? '') || (plan ? topicFromLookup(plan.topic) : READ_TOPIC)
-  const feeling = ctx.feeling ?? 'wonder'
   return {
     at,
     url: address,
     address,
     title: query,
     lines: [],
-    learned: `I tried to look up ${query} on the computer, but the page gave me nothing I could read${why}. ${feelingLine(feeling)} I did not make up an answer.`,
-    topic,
-    feeling,
+    learned: `I tried to look up ${query} on the computer, but I found nothing useful to read${why}. I did not make up an answer.`,
     ...(ctx.question ? { question: ctx.question } : {}),
     ...(ctx.fromWonder ? { fromWonder: ctx.fromWonder } : {}),
     ...(ctx.fromTopic ? { fromTopic: ctx.fromTopic } : {}),
     fallback: true,
   }
+}
+
+/**
+ * Clean old failed or bot-check reads out of his history.
+ *
+ * A failed read belongs in the reading log (lookups) only. It must not stay in
+ * thoughtLog, as a thought, or carry a feeling or topic. Real reads are left
+ * alone. Returns true when anything changed.
+ */
+export function cleanLookupFailures(state: CreatureState): boolean {
+  let changed = false
+  const thoughts = state.thoughtLog ?? []
+  const kept = thoughts.filter((t) => {
+    if (t && t.source === 'lookup' && isLookupFailureNote(t.text ?? '')) {
+      changed = true
+      return false
+    }
+    return true
+  })
+  if (kept.length !== thoughts.length) state.thoughtLog = kept
+  if (isLookupFailureNote(state.thought ?? '')) {
+    state.thought = ''
+    state.thoughtAt = null
+    changed = true
+  }
+  const discoveries = state.discoveries ?? []
+  const keptDisc = discoveries.filter((d) => !isLookupFailureNote(d?.text ?? ''))
+  if (keptDisc.length !== discoveries.length) {
+    state.discoveries = keptDisc
+    changed = true
+  }
+  const fix = (list: LookupRecord[]): void => {
+    for (const rec of list) {
+      if (!rec || rec.fallback || !isLookupFailureNote(rec.learned ?? '')) continue
+      rec.fallback = true
+      delete rec.topic
+      delete rec.feeling
+      rec.lines = []
+      rec.learned = `I tried to look up ${rec.title || rec.address || 'that'} on the computer, but the page asked for a human check. I did not make up an answer.`
+      changed = true
+    }
+  }
+  fix((state.lookups ?? []) as LookupRecord[])
+  const worldLookups = (state.world as unknown as { lookups?: LookupRecord[] } | undefined)?.lookups
+  if (worldLookups) fix(worldLookups)
+  return changed
 }
 
 /** Turn one fetched page of html into the record he keeps. */

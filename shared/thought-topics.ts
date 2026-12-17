@@ -490,11 +490,19 @@ export function sourceTopicFor(
   return {}
 }
 
+/** True for the words of a failed read or bot check, never a real learned fact. */
+export function isLookupFailureNote(text: string): boolean {
+  return /unfortunately,? bots use duckduckgo too|confirm this search was made by a human|select all squares containing|complete the following challenge|gave me nothing i could read|found nothing useful to read|found nothing useful|did not make up an answer/i.test(
+    String(text ?? ''),
+  )
+}
+
 /** The 14-day thought lines that groupThoughts reads, with their real topics. */
 export function liveThoughtsOf(state: CreatureState, now: Date = new Date()): TopicThought[] {
   const out: { at: string; text: string; topic?: string; source?: string }[] = []
   for (const t of state.thoughtLog ?? []) {
     if (!t || t.from === 'person' || typeof t.text !== 'string' || !t.text.trim()) continue
+    if (t.source === 'lookup' && isLookupFailureNote(t.text)) continue
     out.push({
       at: t.at,
       text: t.text,

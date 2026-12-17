@@ -707,9 +707,30 @@ export function perform(args: ActArgs): ActionResult {
     host.lookups = [...(host.lookups ?? []), rec].slice(-40)
     // The question he carried is now answered or honestly tried: it is let go.
     state.questionCarry = null
-    const took = rec.fallback
-      ? `tried to look up ${rec.title} at the internet cafe but could not read the page`
-      : `looked up ${plan.topic} on the computer and read: ${rec.lines[0].slice(0, 120)}`
+    state.sitting = { chair: 'the computer chair', place: 'netcafe', at, pondering: false }
+    drift(state, { curiosity: -0.04 }, -0.004)
+    // A failed read is recorded in the reading log only: no thought, no topic,
+    // no feeling, no learned line.
+    if (rec.fallback) {
+      state.activity = `sitting at the computer in the internet cafe, after finding nothing useful for ${rec.title}`
+      return ok(
+        rec.learned,
+        {
+          address: rec.address,
+          url: rec.url,
+          lookedUp: rec.title,
+          lines: 0,
+          learned: rec.learned,
+          fallback: true,
+          chair: 'the computer chair',
+          ...(rec.question ? { question: rec.question } : {}),
+          ...(rec.fromWonder?.what ? { fromWonder: rec.fromWonder.what } : {}),
+          ...(rec.fromTopic ? { fromTopic: rec.fromTopic } : {}),
+        },
+        ['The page gave nothing useful to read.'],
+      )
+    }
+    const took = `looked up ${plan.topic} on the computer and read: ${rec.lines[0].slice(0, 120)}`
     state.discoveries = [...(state.discoveries ?? []), { at, text: took, place: 'netcafe' }].slice(-20)
     state.thought = rec.learned
     state.thoughtAt = at
@@ -717,11 +738,7 @@ export function perform(args: ActArgs): ActionResult {
       ...(state.thoughtLog ?? []),
       { at, text: rec.learned, from: 'him' as const, ...(rec.topic ? { topic: rec.topic } : {}), source: 'lookup' as const },
     ].slice(-400)
-    state.sitting = { chair: 'the computer chair', place: 'netcafe', at, pondering: false }
-    state.activity = rec.fallback
-      ? `sitting at the computer in the internet cafe, after trying to look up ${rec.title}`
-      : `sitting at the computer in the internet cafe, looking up ${plan.topic}`
-    drift(state, { curiosity: -0.04 }, -0.004)
+    state.activity = `sitting at the computer in the internet cafe, looking up ${plan.topic}`
     return ok(
       rec.learned,
       {
@@ -730,7 +747,7 @@ export function perform(args: ActArgs): ActionResult {
         lookedUp: rec.title,
         lines: rec.lines.length,
         learned: rec.learned,
-        fallback: Boolean(rec.fallback),
+        fallback: false,
         chair: 'the computer chair',
         ...(rec.topic ? { topic: rec.topic } : {}),
         ...(rec.feeling ? { feeling: rec.feeling } : {}),
@@ -738,7 +755,7 @@ export function perform(args: ActArgs): ActionResult {
         ...(rec.fromWonder?.what ? { fromWonder: rec.fromWonder.what } : {}),
         ...(rec.fromTopic ? { fromTopic: rec.fromTopic } : {}),
       },
-      rec.lines.map((line) => `On the screen: ${line}`).concat(rec.fallback ? ['The page gave nothing readable on the screen.'] : []),
+      rec.lines.map((line) => `On the screen: ${line}`),
     )
   }
 

@@ -27,6 +27,8 @@ import { applyReply } from './mind/apply'
 import { cleanReply, replyPrompt } from './mind/prompt'
 import { parseIntent } from './mind/intent'
 import { fixPaintLine, isActLabel, plainLastLine, plainNotes, plainThought, sameThing } from './mind/act'
+import { cleanLookupFailures } from '../shared/lookup'
+import { isLookupFailureNote } from '../shared/thought-topics'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
 import { settlePendingPainting, type SettleResult } from './mind/easel'
@@ -302,6 +304,14 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     console.log(`bulletin: ${state.board.length} lines of his own are left`)
   }
 
+  // A bot check or failed read belongs in the reading log only. Clean any old
+  // failure note out of thoughtLog and turn an old success-shaped failure record
+  // into a plain failure with no feeling or topic.
+  if (cleanLookupFailures(state)) {
+    write(state)
+    console.log('lookups: old failed reads moved out of thoughts and into failure records only')
+  }
+
   // His thought log holds the same junk: the riddle template and the repeat of a
   // line already there. Strike those once, at the start of a run, so what stays
   // is a plain line for each real act, and the counter on his page is real.
@@ -314,8 +324,9 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       // place, with no model call: the real thing he painted and the counts stay
       const fixed = fixPaintLine(t.text ?? '')
       const line = fixed.trim()
-      // a real question about the world and a cafe lookup note are thoughts of
-      // his own; the plain riddle filter is not for them
+      // a failed or bot-check read is never a thought, even when it has the
+      // lookup source; a real lookup note and a real question are his own
+      if (t.source === 'lookup' && isLookupFailureNote(line)) continue
       const cafeNote = t.source === 'lookup'
       if (!cafeNote && !isQuestionThought(line) && !plainThought(line)) continue
       // two cafe notes share the same plain shape ("I kept wondering ..."), so

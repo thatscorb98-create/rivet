@@ -47,7 +47,7 @@ import {
   mergeInnerLife,
   openDreams,
 } from '../shared/inner-life'
-import { isAskQuestion, orderActsOf, perform } from './mind/act'
+import { isAskQuestion, orderActsOf, perform, plainThought } from './mind/act'
 import { offersOf } from './mind/manifest'
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
@@ -91,7 +91,7 @@ import { lineReply, readWork, workOf } from './mind/work'
 import { fixIntent, localIntent, parseIntent } from './mind/intent'
 import { placeInText, placeLabelOf, placeNamesFromState, worldObjects } from '../shared/places'
 import { isSelfPicture, type Made } from '../shared/zoo'
-import { cleanLookupQuery, lookupFromHtml, lookupNoteOk, lookupPlan, LOOKUP_FEELINGS, safeLookupUrl } from '../shared/lookup'
+import { cleanLookupFailures, cleanLookupQuery, lookupFromHtml, lookupNoteOk, lookupPlan, LOOKUP_FEELINGS, safeLookupUrl } from '../shared/lookup'
 import { applyJudgement, judgePrompt } from './mind/judge'
 import { localDateKey } from './mind/apply'
 import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
@@ -5946,12 +5946,11 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   if (!fail.success) return `the failed lookup did not record an honest try: ${fail.message}`
   const frec = (fs.lookups ?? []).slice(-1)[0] as { learned?: string; fallback?: boolean; lines?: string[]; topic?: string; feeling?: string } | undefined
   if (!frec?.fallback || frec.lines?.length) return `the failed lookup is not marked fallback: ${JSON.stringify(frec)}`
-  if (!/tried to look up the moon/i.test(frec.learned ?? '') || !/did not make up an answer/i.test(frec.learned ?? ''))
+  if (!/tried to look up/i.test(frec.learned ?? '') || !/found nothing useful/i.test(frec.learned ?? '') || !/did not make up an answer/i.test(frec.learned ?? ''))
     return `the failed lookup is not honest: ${frec.learned}`
-  if (!lookupNoteOk(frec.learned ?? '')) return `the failed note is not 2-3 sentences with a feeling: ${frec.learned}`
-  if (frec.topic !== 'the moon') return `the failed lookup lost its topic: ${frec.topic}`
-  const ft = (fs.thoughtLog ?? []).slice(-1)[0] as { source?: string; topic?: string; text?: string } | undefined
-  if (!ft || ft.source !== 'lookup' || ft.topic !== 'the moon') return 'the failed lookup note is not in thoughtLog with its topic'
+  if (frec.feeling || frec.topic) return `the failed lookup got a feeling or topic: ${JSON.stringify(frec)}`
+  if ((fs.thoughtLog ?? []).length) return 'the failed lookup entered thoughtLog'
+  if (fs.thought) return 'the failed lookup became his current thought'
 
   // a search page that answers with a bot check is an honest failure, not a fact
   const cs = withWonder('the big tree')
@@ -5969,15 +5968,14 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
       '<html><body><p>Unfortunately, bots use DuckDuckGo too.</p><p>Please complete the following challenge to confirm this search was made by a human.</p><p>Select all squares containing a duck:</p></body></html>',
   })
   if (!blocked.success) return `the bot-check lookup did not record an honest try: ${blocked.message}`
-  const crec = (cs.lookups ?? []).slice(-1)[0] as { learned?: string; fallback?: boolean; lines?: string[]; fromWonder?: { what?: string }; topic?: string } | undefined
+  const crec = (cs.lookups ?? []).slice(-1)[0] as { learned?: string; fallback?: boolean; lines?: string[]; fromWonder?: { what?: string }; topic?: string; feeling?: string } | undefined
   if (!crec?.fallback || crec.lines?.length) return `the bot check was kept as a readable page: ${JSON.stringify(crec)}`
-  if (!/tried to look up big tree/i.test(crec.learned ?? '') || !/human check/i.test(crec.learned ?? '') || !/did not make up an answer/i.test(crec.learned ?? ''))
+  if (!/tried to look up/i.test(crec.learned ?? '') || !/human check/i.test(crec.learned ?? '') || !/did not make up an answer/i.test(crec.learned ?? ''))
     return `the bot check note is not honest: ${crec.learned}`
   if (/bots use duckduckgo|select all squares/i.test(crec.learned ?? '')) return `the challenge words reached his note: ${crec.learned}`
-  if (!lookupNoteOk(crec.learned ?? '')) return `the bot check note is not 2-3 sentences with a feeling: ${crec.learned}`
-  if (crec.topic !== 'the tree' || crec.fromWonder?.what !== 'the big tree') return `the bot check lost the wondering or topic: ${JSON.stringify(crec)}`
-  const ct = (cs.thoughtLog ?? []).slice(-1)[0] as { source?: string; topic?: string; text?: string } | undefined
-  if (!ct || ct.source !== 'lookup' || ct.topic !== 'the tree' || ct.text !== crec.learned) return 'the bot check note is not in thoughtLog with its topic'
+  if (crec.feeling || crec.topic) return `the bot check got a feeling or topic: ${JSON.stringify(crec)}`
+  if ((cs.thoughtLog ?? []).length) return 'the bot check entered thoughtLog'
+  if (cs.thought) return 'the bot check became his current thought'
 
   // the loop really picks it: a free block at the cafe performs the lookup from the wonder
   const liveNow = new Date()
@@ -6144,5 +6142,76 @@ check(289, 'cafe questions come only from a real question in his own words, neve
   const q3 = nextQuestion(w2, now)
   if (!q3 || q3.question !== 'what lives in a pond?' || !['thought', 'wonder'].includes(q3.origin))
     return `the wonder question did not become the cafe question: ${JSON.stringify(q3)}`
+  return null
+})
+
+// Check 290: a failed read or bot check stays in the reading log only, with no
+// feeling, topic or thought; old bad 04:48 entries are cleaned out while real
+// reads stay.
+check(290, 'failed reads and bot checks stay in lookups only, with no thought, topic or feeling, and old bad entries are cleaned', () => {
+  const at = '2026-12-17T04:48:28.692Z'
+  const goodAt = '2026-12-17T04:54:59.526Z'
+  const badText =
+    'I kept wondering "what is there to know about the porch?", so I went to the computer and looked it up. I read that unfortunately, bots use DuckDuckGo too. It left me feeling energy.'
+  const goodText =
+    'I kept wondering "what lives in a pond?", so I went to the computer and looked it up. I read that a pond is a small, still, land-based body of water. It left me feeling energy.'
+  const s = blank()
+  s.thoughtLog = [
+    { at: '2026-12-17T04:30:00.000Z', text: 'I swept the porch and stacked the dry kindling.', from: 'him' },
+    { at, text: badText, from: 'him', topic: 'the porch', source: 'lookup' },
+    { at: goodAt, text: goodText, from: 'him', topic: 'the pond', source: 'lookup' },
+  ]
+  s.thought = goodText
+  s.thoughtAt = goodAt
+  s.lookups = [
+    {
+      at,
+      url: 'https://html.duckduckgo.com/html/?q=porch',
+      address: 'https://html.duckduckgo.com/html/?q=porch',
+      title: 'porch',
+      lines: ['Unfortunately, bots use DuckDuckGo too.'],
+      learned: badText,
+      topic: 'the porch',
+      feeling: 'energy',
+      question: 'what is there to know about the porch?',
+    },
+    {
+      at: goodAt,
+      url: 'https://html.duckduckgo.com/html/?q=pond',
+      address: 'https://html.duckduckgo.com/html/?q=pond',
+      title: 'pond',
+      lines: ['A pond is a small, still, land-based body of water.'],
+      learned: goodText,
+      topic: 'the pond',
+      feeling: 'energy',
+      question: 'what lives in a pond?',
+    },
+  ]
+  ;(s as unknown as { world?: { lookups?: unknown[] } }).world = {
+    ...((s.world ?? {}) as unknown as Record<string, unknown>),
+    lookups: s.lookups.map((l) => ({ ...l })),
+  }
+
+  const changed = cleanLookupFailures(s)
+  if (!changed) return 'old bad lookup entries were not cleaned'
+  const texts = (s.thoughtLog ?? []).map((t) => t.text)
+  if (texts.includes(badText)) return 'the bad 04:48 bot-check entry is still in thoughtLog'
+  if (!texts.includes(goodText)) return 'the real 04:54 lookup note was removed'
+  if (!texts.some((t) => /swept the porch/.test(t))) return 'a real ordinary thought was removed'
+  const bad = (s.lookups ?? []).find((l) => l.at === at)
+  if (!bad?.fallback) return 'the bad 04:48 lookup is not marked as a failure'
+  if (bad.feeling || bad.topic) return `the old bot check still has a feeling or topic: ${JSON.stringify(bad)}`
+  if (bad.lines?.length) return 'the old bot check still has challenge lines'
+  if (!/human check/i.test(bad.learned ?? '') || !/did not make up an answer/i.test(bad.learned ?? ''))
+    return `the old bot check record is not honest: ${bad.learned}`
+  if (/bots use duckduckgo/i.test(bad.learned ?? '')) return 'the old challenge words still sit in the lookup record'
+  const good = (s.lookups ?? []).find((l) => l.at === goodAt)
+  if (good?.fallback || good?.topic !== 'the pond' || good?.feeling !== 'energy') return 'the real 04:54 lookup record was changed'
+  const worldLookups = (s as unknown as { world?: { lookups?: { at?: string; fallback?: boolean; feeling?: string; topic?: string }[] } }).world?.lookups ?? []
+  if (!worldLookups.some((l) => l.at === at && l.fallback && !l.feeling && !l.topic))
+    return 'the world copy of the old lookup was not cleaned'
+  if (!plainThought('I swept the porch and stacked the dry kindling.')) return 'a real thought was refused'
+  if ((s.thoughtLog ?? []).some((t) => t.source === 'lookup' && /unfortunately, bots use duckduckgo/i.test(t.text)))
+    return 'a bot-check line is still in thoughtLog'
   return null
 })
