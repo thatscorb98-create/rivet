@@ -105,6 +105,7 @@ import { isSelfPicture, type Made } from '../shared/zoo'
 import {
   cleanLookupFailures,
   cleanLookupQuery,
+  isShopResult,
   lookupFromHtml,
   lookupNoteOk,
   lookupPlan,
@@ -5105,7 +5106,7 @@ check(283, 'the internet cafe is a real storefront with a computer, and a lookup
   if (!/cat is a small animal/i.test(wiki.learned) || !/looked up/i.test(wiki.learned)) return `the learned note is not his own line from the page: ${wiki.learned}`
   if (wiki.fallback) return 'a readable page was marked fallback'
   const searchHtml =
-    '<html><body><div class="result"><a rel="nofollow" class="result__a" href="https://example.com">Example Domain</a><a class="result__snippet">This domain is for use in illustrative examples in documents.</a></div><div class="result"><a class="result__a">Example help</a><a class="result__snippet">A second plain snippet about the example domain.</a></div><script>var bad = 1;</script></body></html>'
+    '<html><body><div class="result"><a rel="nofollow" class="result__a" href="https://example.com">Example Domain</a><a class="result__snippet">This domain is for use in illustrative examples in documents.</a></div><div class="result"><a class="result__a">Example help</a><a class="result__snippet">A second plain snippet about the example domain.</a></div><div class="result"><a class="result__a" href="https://en.wikipedia.org/wiki/Red_fox">Red fox - Wikipedia</a><a class="result__snippet">The red fox is a small omnivorous mammal found across the northern hemisphere.</a></div><script>var bad = 1;</script></body></html>'
   const search = lookupFromHtml({ at: at.toISOString(), text: 'look up example.com', html: searchHtml })
   if (!search.lines.length || search.lines.length > 4) return `the search kept ${search.lines.length} lines`
   if (search.lines.some((l) => /<|var bad|result__/i.test(l))) return `the search lines still hold html: ${JSON.stringify(search.lines)}`
@@ -6772,7 +6773,10 @@ check(297, 'the internet cafe allows at most three lookups in any rolling hour, 
   const t0 = new Date('2026-12-17T10:50:00.000Z')
   const at = (mins: number): Date => new Date(t0.getTime() + mins * 60_000)
   const searchHtml =
-    '<div class="result"><a class="result__a" href="https://en.wikipedia.org/wiki/Cat">Cat - Wikipedia</a><a class="result__snippet">Cats are small animals with soft fur and quick paws.</a></div>'
+    '<div class="result"><a class="result__a" href="https://en.wikipedia.org/wiki/Cat">Cat - Wikipedia</a><a class="result__snippet">Cats are small animals with soft fur and quick paws.</a></div>' +
+    '<div class="result"><a class="result__a" href="https://en.wikipedia.org/wiki/Dog">Dog - Wikipedia</a><a class="result__snippet">Dogs are domestic animals kept by people for company and work.</a></div>' +
+    '<div class="result"><a class="result__a" href="https://en.wikipedia.org/wiki/Bird">Bird - Wikipedia</a><a class="result__snippet">Birds are feathered animals that lay eggs and most of them fly.</a></div>' +
+    '<div class="result"><a class="result__a" href="https://en.wikipedia.org/wiki/Fish">Fish - Wikipedia</a><a class="result__snippet">Fish are gill-bearing animals that live in water and swim with fins.</a></div>'
   const madeDir = mkdtempSync(join(tmpdir(), 'rivet-cap-'))
   const cafeState = (): CreatureState => {
     const s = blank()
@@ -6978,5 +6982,111 @@ check(297, 'the internet cafe allows at most three lookups in any rolling hour, 
     const ask = (cs.requests ?? [])[0] as { answer?: string }
     if (ask.answer !== 'done') return `the capped chat order was not closed: ${ask.answer}`
   }
+  return null
+})
+
+// Check 298: a search result must fit the question's subject. An off-topic
+// result is rejected and the next one is tried; buying guides and
+// disambiguation pages are skipped; if nothing fits, the lookup is an honest
+// failed try in lookups only, with no reading thought, feeling or topic.
+check(298, 'off-topic results are rejected, skipped guides and disambiguation pages are not stored, and an all-off-topic lookup is an honest failed try with no thought or topic', () => {
+  const now = new Date('2026-12-17T18:00:00.000Z')
+  const at = now.toISOString()
+  const row = (title: string, href: string, snippet: string): string =>
+    `<div class="result"><a class="result__a" href="${href}">${title}</a><a class="result__snippet">${snippet}</a></div>`
+
+  // the live deep-sand lookup: Sha Wujing does not fit a question about a bean
+  // in deep sand; the next fitting result is used instead
+  const beanQ = 'what would a bean know from deep sand'
+  const beanHtml =
+    row('Sha Wujing - Wikipedia', 'https://en.wikipedia.org/wiki/Sha_Wujing', 'the "Flowing Sands" desert and the Spirit of the Deep Sands') +
+    row('Sand - Wikipedia', 'https://en.wikipedia.org/wiki/Sand', 'Sand is a granular material composed of finely divided rock and mineral particles.')
+  const beanRec = lookupFromHtml({ at, text: beanQ, html: beanHtml, question: beanQ, topic: 'deep sands', feeling: 'wonder' })
+  if (beanRec.fallback) return `an off-topic first result blocked the fitting next result: ${beanRec.learned}`
+  if (!/^Sand - Wikipedia/.test(beanRec.title ?? '')) return `the off-topic result was kept instead of the next fit: ${beanRec.title}`
+  if (/Sha Wujing|Flowing Sands/i.test(beanRec.learned ?? '')) return `off-topic page text reached his note: ${beanRec.learned}`
+  if (!/granular material/i.test(beanRec.learned ?? '')) return `the fitting result text is missing: ${beanRec.learned}`
+
+  // the live Cyan lookup: Cyan does not fit a question about honesty and water
+  // colours; the next fitting page, Color of water, is picked
+  const honestyQ =
+    "why does answering Corbin's question on the board require a different kind of honesty than painting three water colors without outlines?"
+  const waterHtml =
+    row('Cyan - Wikipedia', 'https://en.wikipedia.org/wiki/Cyan', 'association with water, such as the appearance of the water at a tropical beach. The web colors are more vivid than the cyan used in the CMYK color system, and') +
+    row('Color of water - Wikipedia', 'https://en.wikipedia.org/wiki/Color_of_water', 'The color of water varies with the ambient conditions in which that water is present.')
+  const waterRec = lookupFromHtml({ at, text: honestyQ, html: waterHtml, question: honestyQ, topic: 'color of water', feeling: 'joy' })
+  if (waterRec.fallback) return `an off-topic Cyan result blocked the fitting Color of water page: ${waterRec.learned}`
+  if (!/^Color of water - Wikipedia/.test(waterRec.title ?? '')) return `Cyan was kept instead of Color of water: ${waterRec.title}`
+  if (!/color of water varies/i.test(waterRec.learned ?? '')) return `the Color of water note has no real fact: ${waterRec.learned}`
+
+  // a buying guide is skipped like a shop, even when its title names the subject
+  const guideTitle = 'The Complete Guide to Choosing an Easel - Bromleys Art Supplies'
+  if (!isShopResult(guideTitle, 'Here we talk about the various different types of easel, from studio easels to wooden easels. Our guide will help you choose the best one for you.', 'https://bromleys.com/easel-guide'))
+    return 'a buying guide was not skipped as a shop result'
+  const easelQ = 'what would the easel choose for me today?'
+  const easelHtml =
+    row(guideTitle, 'https://bromleys.com/easel-guide', 'Here we talk about the various different types of easel, from studio easels to wooden easels. Our guide will help you choose the best one for you.') +
+    row('Easel - Wikipedia', 'https://en.wikipedia.org/wiki/Easel', 'An easel is an upright support used in painting to hold a canvas or board.')
+  const easelRec = lookupFromHtml({ at, text: easelQ, html: easelHtml, question: easelQ, topic: 'easels' })
+  if (easelRec.fallback) return `the buying guide blocked the fitting Wikipedia page: ${easelRec.learned}`
+  if (!/^Easel - Wikipedia/.test(easelRec.title ?? '')) return `the buying guide was picked over the reference page: ${easelRec.title}`
+  if (/Complete Guide|Bromleys|choose the best/i.test(easelRec.learned ?? '')) return `buying guide copy reached his note: ${easelRec.learned}`
+
+  // a disambiguation page is skipped; the next fitting page is used
+  const tonesQ = 'How do water tones blend naturally without hard edges in real scenes?'
+  const waters = row('Waters - Wikipedia', 'https://en.wikipedia.org/wiki/Waters', 'Look up waters, watered, or watering in Wiktionary, the free dictionary. Waters may refer to: A body of water Territorial waters Waters, a Scots term')
+  const tonesHtml =
+    waters +
+    row('Water - Wikipedia', 'https://en.wikipedia.org/wiki/Water', 'Water is an inorganic compound with the chemical formula H2O. It is a transparent, tasteless, odorless liquid.')
+  const toneRec = lookupFromHtml({ at, text: tonesQ, html: tonesHtml, question: tonesQ, topic: 'how waters work' })
+  if (toneRec.fallback) return `the disambiguation page blocked the fitting Water page: ${toneRec.learned}`
+  if (!/^Water - Wikipedia/.test(toneRec.title ?? '')) return `the disambiguation page was picked over Water: ${toneRec.title}`
+  if (/may refer to|Wiktionary/i.test(toneRec.learned ?? '')) return `disambiguation text reached his note: ${toneRec.learned}`
+  const onlyWaters = lookupFromHtml({ at, text: tonesQ, html: waters, question: tonesQ, topic: 'how waters work' })
+  if (!onlyWaters.fallback || onlyWaters.topic || onlyWaters.feeling || onlyWaters.lines.length)
+    return `a disambiguation-only page was stored as a reading: ${JSON.stringify(onlyWaters)}`
+
+  // a fitting Wikipedia page still passes, both direct and as a search result
+  const pondQ = 'what lives in a pond?'
+  const pondHtml =
+    '<html><head><title>Pond - Wikipedia</title></head><body><p>A pond is a small, still, land-based body of water formed by pooling inside a depression.</p><p>Ponds contain many kinds of plants and animals.</p></body></html>'
+  const pondRec = lookupFromHtml({ at, text: 'https://en.wikipedia.org/wiki/Pond', html: pondHtml, finalUrl: 'https://en.wikipedia.org/wiki/Pond', question: pondQ })
+  if (pondRec.fallback) return `a fitting Wikipedia page was rejected: ${pondRec.learned}`
+  if (pondRec.title !== 'Pond') return `the fitting Wikipedia title is ${pondRec.title}`
+  if (!/a pond is a small/i.test(pondRec.learned ?? '')) return `the fitting Wikipedia note lost its fact: ${pondRec.learned}`
+
+  // every result off-topic: a failed try that counts, with no thought, feeling
+  // or topic created from it
+  const s = blank()
+  s.place = 'netcafe'
+  s.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+  s.feelings = { fullness: 0.5, energy: 0.55, wonder: 0.65, joy: 0.9, calm: 0.5 }
+  s.lookups = []
+  s.thoughtLog = []
+  s.thought = ''
+  s.topics = []
+  const offTopic =
+    row('Sha Wujing - Wikipedia', 'https://en.wikipedia.org/wiki/Sha_Wujing', 'the "Flowing Sands" desert and the Spirit of the Deep Sands') +
+    row('Cyan - Wikipedia', 'https://en.wikipedia.org/wiki/Cyan', 'association with water, such as the appearance of the water at a tropical beach.')
+  const failed = perform({
+    state: s,
+    soul: defaultSoul(),
+    action: 'lookup',
+    params: { query: beanQ, question: beanQ, topic: 'deep sands' },
+    now,
+    madeDir: mkdtempSync(join(tmpdir(), 'rivet-fit-')),
+    secs: 40,
+    lookupText: () => offTopic,
+  })
+  if (!failed.success) return `the all-off-topic lookup did not record an honest failed try: ${failed.message}`
+  const rec = (s.lookups ?? []).slice(-1)[0]
+  if (!rec?.fallback) return `an all-off-topic page was kept as a reading: ${JSON.stringify(rec)}`
+  if (rec.lines?.length || rec.topic || rec.feeling) return `an all-off-topic failed try kept lines, a topic or a feeling: ${JSON.stringify(rec)}`
+  if (!/found nothing useful/i.test(rec.learned ?? '') || !/did not make up an answer/i.test(rec.learned ?? ''))
+    return `the all-off-topic failure line is not honest: ${rec.learned}`
+  if ((s.thoughtLog ?? []).length || s.thought) return 'an all-off-topic failed try entered his thoughts'
+  if ((s.topics ?? []).length) return 'an all-off-topic failed try created a topic'
+  const changes = failed.changes as Record<string, unknown>
+  if (changes.fallback !== true || changes.topic || changes.feeling) return `the all-off-topic result looks like a real reading: ${JSON.stringify(changes)}`
   return null
 })

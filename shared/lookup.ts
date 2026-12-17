@@ -296,7 +296,7 @@ function hostOf(href: string): string {
   }
 }
 
-/** True for a store listing, an advert, or a price/shipping line, not an answer. */
+/** True for a store listing, an advert, a buying guide, or a price/shipping line, not an answer. */
 export function isShopResult(title: string, snippet: string, href = ''): boolean {
   const host = hostOf(href)
   if (host && SHOP_HOSTS.some((h) => host === h || host.endsWith(`.${h}`) || (h.endsWith('.') && host.includes(h)) || (h.includes('.') && host.endsWith(h))))
@@ -304,10 +304,138 @@ export function isShopResult(title: string, snippet: string, href = ''): boolean
   const text = `${title ?? ''} ${snippet ?? ''}`.toLowerCase()
   if (!text.trim()) return false
   if (/\bfor sale\b|\bhobby supply\b|\bto furnish\b|\bthe perfect\b[^.]{0,50}\bto furnish\b/.test(text)) return true
-  if (/\b(?:free shipping|shipping|delivery|in stock|add to cart|buy now|shop now|coupon|discount|clearance|for rent)\b/.test(text)) return true
+  if (/\b(?:free shipping|shipping|delivery|in stock|add to cart|add to basket|buy now|buy online|shop now|shop online|order now|checkout|coupon|discount|clearance|for rent)\b/.test(text)) return true
   if (/[$£€]\s?\d|\b(?:usd|eur|gbp)\s?\d/.test(text)) return true
   if (/\b(?:zillow|etsy|amazon|ebay|walmart|home depot|lowe'?s|wayfair|aliexpress|temu|shein)\b/.test(text)) return true
+  // Buying guides and shop pages often use keywords without a price or cart.
+  if (/\b(?:buying guide|complete guide to choosing|guide to choosing|how to choose|what to buy|which to buy|best [^.]{0,45} to buy|product review|review of)\b/.test(text)) return true
+  if (/\b(?:art supplies|office supplies|craft supplies|hobby supplies|art supply store|supplies store)\b/.test(text)) return true
   return false
+}
+
+/** Question-like lookups should get an encyclopedia page, not a shop, name or prop page. */
+function isWonderLookup(question: string, query: string): boolean {
+  const line = String(question || query || '').replace(/\s+/g, ' ').trim()
+  return /^(?:what|how|why|who|where|when|which)\b/i.test(line)
+}
+
+function isDisambiguationPage(title: string, body: string): boolean {
+  const text = `${title ?? ''} ${body ?? ''}`
+  return /\(disambiguation\)/i.test(title ?? '') || /\bmay refer to\b/i.test(text) || /\bdisambiguation\b/i.test(text) || /\blook up\b[^.]{0,90}\bin wiktionary\b/i.test(text)
+}
+
+function isSurnamePage(title: string, body: string): boolean {
+  return /\(surname\)/i.test(title ?? '') || /\bis (?:an?|the) [a-z'-]*(?:\s+[a-z'-]+){0,2}\s+(?:surname|family name)\b/i.test(body ?? '') || /\bis a (?:surname|family name)\b/i.test(body ?? '')
+}
+
+function isFictionCharacterPage(title: string, body: string): boolean {
+  return /\(character\)/i.test(title ?? '') || /\bfictional character\b|\bis a character in\b|\bcharacter (?:in|from) (?:the )?(?:novel|film|movie|series|game|anime|manga|book)\b/i.test(body ?? '')
+}
+
+function isSkippedPage(title: string, body: string, question: string, query: string): boolean {
+  if (isDisambiguationPage(title, body)) return true
+  if (!isWonderLookup(question, query)) return false
+  const wanted = `${question ?? ''} ${query ?? ''}`.toLowerCase()
+  if (!/\b(?:surname|family name)\b/.test(wanted) && isSurnamePage(title, body)) return true
+  if (!/\b(?:character|fictional|fiction|novel|film|movie|series|game|anime|manga|book|story)\b/.test(wanted) && isFictionCharacterPage(title, body)) return true
+  return false
+}
+
+const FIT_STOP = new Set(
+  (
+    'a an the and or but if then than so as of in on at to from by with without into onto about for over under near up down out off through across after before during while ' +
+    'is are was were be been being am do does did doing done have has had having will would shall should can could may might must ' +
+    'what which who whom whose why how when where this that these those it its he she they them we us you your my our their his her me him i ' +
+    'not no yes just only also very more most some any all each every other another such own same new old one two three four five six seven eight nine ten first second third fourth few many much again once now today tonight yesterday tomorrow ' +
+    'know knows knew known think thinks thought feel feels felt seem seems seemed look looks looked like really actually naturally simply maybe perhaps still even ever never always ' +
+    'http https www com org net html wiki wikipedia'
+  ).split(/\s+/),
+)
+
+const IRREGULAR_STEMS: Record<string, string> = {
+  leaves: 'leaf',
+  lives: 'life',
+  wolves: 'wolf',
+  knives: 'knife',
+  colour: 'color',
+  colours: 'color',
+  grey: 'gray',
+}
+
+function fitStem(word: string): string {
+  let s = String(word ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  if (!s) return ''
+  if (IRREGULAR_STEMS[s]) return IRREGULAR_STEMS[s]
+  if (s.endsWith('ies') && s.length > 4) s = `${s.slice(0, -3)}y`
+  else if (/(?:ches|shes|xes|zes)$/.test(s) && s.length > 4) s = s.slice(0, -2)
+  else if (s.endsWith('sses') && s.length > 5) s = s.slice(0, -2)
+  else if (s.endsWith('s') && !s.endsWith('ss') && s.length > 3) s = s.slice(0, -1)
+  if (s.endsWith('ing') && s.length > 5) {
+    s = s.slice(0, -3)
+    if (/([^aeiou])\1$/.test(s)) s = s.slice(0, -1)
+  } else if (s.endsWith('ed') && s.length > 4) {
+    s = s.slice(0, -2)
+    if (/([^aeiou])\1$/.test(s)) s = s.slice(0, -1)
+  }
+  return s
+}
+
+function fitTerms(text: string): string[] {
+  const out: string[] = []
+  const raw = String(text ?? '')
+    .toLowerCase()
+    .replace(/[\u2019']s\b/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+  for (const word of raw.split(/\s+/)) {
+    if (!word || word.length < 3 || FIT_STOP.has(word)) continue
+    const stem = fitStem(word)
+    if (!stem || stem.length < 3 || FIT_STOP.has(stem)) continue
+    if (!out.includes(stem)) out.push(stem)
+  }
+  return out
+}
+
+function fitTermMatches(a: string, b: string): boolean {
+  if (a === b) return true
+  return a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a))
+}
+
+function fitOverlap(a: string[], b: string[]): boolean {
+  return a.some((x) => b.some((y) => fitTermMatches(x, y)))
+}
+
+function subjectOfQuery(query: string): string {
+  const raw = String(query ?? '').trim()
+  if (!raw) return ''
+  if (/^https?:\/\//i.test(raw) || ADDRESS.test(raw)) {
+    try {
+      const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`)
+      const seg = u.pathname.split('/').filter(Boolean).pop() ?? ''
+      const param = u.searchParams.get('srsearch') ?? u.searchParams.get('q') ?? ''
+      return `${decodeURIComponent(seg).replace(/[_+]/g, ' ')} ${param}`.trim()
+    } catch {
+      // fall through to the raw words
+    }
+  }
+  return raw
+}
+
+/**
+ * True when the page title and first lines are about the same subject as the
+ * question and can inform it. A page that shares no subject word with the
+ * question is not a fit, even when a search engine matched one stray word.
+ */
+export function lookupPageFits(title: string, firstLines: string, question: string, query: string): boolean {
+  const cleanTitle = String(title ?? '').replace(/\s*(?:[-|\u2013])\s*Wikipedia.*$/i, '').trim()
+  if (isSkippedPage(title, firstLines, question, query)) return false
+  const targetText = String(question ?? '').trim() || subjectOfQuery(query)
+  const target = fitTerms(targetText)
+  if (!target.length) return true
+  const titleTerms = fitTerms(cleanTitle)
+  const bodyTerms = fitTerms(`${firstLines ?? ''}`)
+  if (!titleTerms.length || !bodyTerms.length) return false
+  return fitOverlap(target, titleTerms) && fitOverlap(target, bodyTerms)
 }
 
 function looksLikeAdHref(href: string): boolean {
@@ -363,31 +491,35 @@ function queryWords(query: string): string[] {
     .filter((w) => w.length >= 3 && !['the', 'and', 'for', 'with', 'what', 'why', 'how', 'does', 'are', 'from', 'into', 'that', 'this', 'about', 'when', 'where', 'who', 'which'].includes(w))
 }
 
-/** Pick the result that best answers the question, skipping ads and shops. */
-function pickSearchAnswer(results: SearchResult[], query: string): SearchResult | null {
+/** Pick the best result that fits the question, skipping ads, shops and misfits. */
+function pickSearchAnswer(results: SearchResult[], query: string, question = ''): SearchResult | null {
   const words = queryWords(query)
-  const useful = results.filter((r) => !r.ad && !r.shop && (r.snippet || r.title) && !isShopResult(r.title, r.snippet, r.href))
+  const wondering = isWonderLookup(question, query)
+  const useful = results
+    .filter((r) => !r.ad && !r.shop && (r.snippet || r.title) && !isShopResult(r.title, r.snippet, r.href))
+    .filter((r) => !isSkippedPage(r.title, r.snippet || r.title, question || query, query))
   if (!useful.length) return null
-  let best: SearchResult | null = null
-  let bestScore = -Infinity
-  for (const r of useful) {
+  const scored = useful.map((r, index) => {
     let score = 0
     const host = r.host
     const text = `${r.title} ${r.snippet}`.toLowerCase()
-    if (host && REFERENCE_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))) score += 6
+    const referenceHost = Boolean(host && REFERENCE_HOSTS.some((h) => host === h || host.endsWith(`.${h}`)))
+    if (referenceHost) score += 6
     else if (host && (host.endsWith('.gov') || host.endsWith('.edu') || host.includes('.gov.') || host.includes('.edu.'))) score += 4
     else if (host && NEWS_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))) score += 3
     if (/\bwikipedia\b|\bencyclopedia\b|\bbritannica\b/i.test(r.title)) score += 3
+    if (wondering && (referenceHost || /\bwikipedia\b|\bencyclopedia\b|\bbritannica\b/i.test(r.title))) score += 3
     if (r.snippet.length >= 50) score += 1
     if (r.snippet.length >= 100) score += 1
     if (!r.snippet) score -= 2
     for (const w of words) if (text.includes(w)) score += 1
-    if (score > bestScore) {
-      best = r
-      bestScore = score
-    }
+    return { r, index, score }
+  })
+  scored.sort((a, b) => b.score - a.score || a.index - b.index)
+  for (const { r } of scored) {
+    if (lookupPageFits(r.title, r.snippet || r.title, question || query, query)) return r
   }
-  return best
+  return null
 }
 
 function wikiTitle(html: string): string {
@@ -559,11 +691,23 @@ export function lookupFromHtml(
   let lines: string[] = []
   let first = ''
   let title = plan.topic
+  const question = String(args.question ?? '').replace(/\s+/g, ' ').trim()
   if (plan.kind === 'search') {
     const results = searchResults(html)
     if (!results.length) return fallbackLookup(args.at, args.text, address, 'the page had no readable results', args)
-    const picked = pickSearchAnswer(results, plan.query)
-    if (!picked) return fallbackLookup(args.at, args.text, address, 'the results were only shops or ads', args)
+    const picked = pickSearchAnswer(results, plan.query, question)
+    if (!picked) {
+      const onlyShopsOrAds = results.every((r) => r.ad || r.shop)
+      return fallbackLookup(
+        args.at,
+        args.text,
+        address,
+        onlyShopsOrAds ? 'the results were only shops or ads' : 'none of the results fit the question',
+        args,
+      )
+    }
+    if (!lookupPageFits(picked.title, picked.snippet || picked.title, question || plan.query, plan.query))
+      return fallbackLookup(args.at, args.text, address, 'none of the results fit the question', args)
     lines = [picked.title, picked.snippet].filter(Boolean).slice(0, MAX_LINES)
     first = picked.snippet || picked.title
     title = picked.title || plan.topic
@@ -572,8 +716,9 @@ export function lookupFromHtml(
     if (!lines.length) return fallbackLookup(args.at, args.text, address, 'the page had no readable lines', args)
     title = wikiTitle(html) || plan.topic
     first = lines.find((l) => l.replace(/\s+/g, ' ').trim().length >= 28) || lines[0]
+    if (!lookupPageFits(title, lines.slice(0, 2).join(' ') || first, question || plan.query, plan.query))
+      return fallbackLookup(args.at, args.text, address, 'the page did not fit the question', args)
   }
-  const question = String(args.question ?? '').replace(/\s+/g, ' ').trim()
   const topic = plainTopicName(args.topic ?? '') || topicFromNote(question, first, plan.topic, title) || READ_TOPIC
   const feeling = args.feeling ?? 'wonder'
   const learned = noteForLearned(plan.topic, first, question, feeling)
