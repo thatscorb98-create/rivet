@@ -10,7 +10,8 @@ import type { Soul } from '../../shared/soul'
 import { moodOf } from '../../shared/mood'
 import { activeAspirations, openDreams } from '../../shared/inner-life'
 import { extractThing, tidySubject } from '../../shared/painting'
-import { addWonder, recentWonderOf, wonderKey, wonderPlaceOf } from '../../shared/wonders'
+import { addWonder, cleanWonderWhat, placeAllDone, recentWonderOf, wonderKey, wonderPlaceOf } from '../../shared/wonders'
+import { lookupMatchesThought, lookupRepeatsWonder } from '../../shared/questions'
 import { isWorthwhileQuestion, topicFromQuestion } from '../../shared/thought-topics'
 import { ponderedKey, recentPonders, PONDER_REPEAT_MS } from './pondering'
 
@@ -408,7 +409,8 @@ const wonderThing = (raw: string, state: CreatureState, preferWorld = true): str
   const text = String(raw ?? '').replace(/\s+/g, ' ').trim()
   if (!text) return ''
   const found = extractThing(text, state, { preferWorld, verbs: true })
-  return found && !WONDER_GENERIC.test(found) ? found : ''
+  const name = cleanWonderWhat(found)
+  return name && !WONDER_GENERIC.test(name) ? name : ''
 }
 
 /**
@@ -421,21 +423,24 @@ function buildWonderOptions(state: CreatureState, soul: Soul | undefined, place:
   const out: WonderOption[] = []
   const seen = new Set<string>()
   const add = (raw: string, detail: string, source: WonderSource, forcedPlace?: string): void => {
-    const name = tidySubject(raw, 5)
+    const name = cleanWonderWhat(raw)
     if (!name || WONDER_GENERIC.test(name)) return
     const key = wonderKey(name)
     if (!key || key.length < 3 || seen.has(key)) return
+    const where = forcedPlace || wonderPlaceOf(name, place)
+    if (placeAllDone(state, where, now)) return
+    if (source !== 'reading' && lookupRepeatsWonder(state, name, detail, now)) return
     seen.add(key)
     out.push({
       name,
       detail: String(detail || name).replace(/\s+/g, ' ').trim().slice(0, 120),
       source,
-      place: forcedPlace || wonderPlaceOf(name, place),
+      place: where,
     })
   }
   const host = state as unknown as {
     chat?: { at?: string; from?: string; text?: string }[]
-    lookups?: { at?: string; title?: string; lines?: string[]; learned?: string; topic?: string; question?: string; fallback?: boolean }[]
+    lookups?: { at?: string; title?: string; lines?: string[]; learned?: string; topic?: string; question?: string; fallback?: boolean; fromWonder?: { what?: string } }[]
   }
 
   // 1. His own thoughts, newest first. A lookup note is read as a reading below.
@@ -459,6 +464,7 @@ function buildWonderOptions(state: CreatureState, soul: Soul | undefined, place:
   // 2. What he read at the internet cafe.
   for (const l of [...(host.lookups ?? [])].reverse().slice(0, 8)) {
     if (!l || l.fallback) continue
+    if (lookupMatchesThought(state, l, now)) continue
     const title = String(l.title ?? '')
       .replace(/\s*[-–—|]\s*(?:Wikipedia|DuckDuckGo).*$/i, '')
       .trim()
@@ -571,7 +577,16 @@ function wonder(args: MoreArgs): MoreResult | string {
   const options = buildWonderOptions(state, soul, args.place, now)
   if (!options.length) return 'There is nothing near enough to wonder about.'
   const askedRaw = String(args.params.what ?? '').replace(/\s+/g, ' ').trim()
-  const asked = tidySubject(askedRaw, 5) || askedRaw.slice(0, 60)
+  const askedQ = String(args.params.question ?? '').replace(/\s+/g, ' ').trim()
+  const asked = cleanWonderWhat(askedRaw)
+  if (askedRaw && !asked) return `"${askedRaw}" is not a clean thing to wonder about. Name one real thing in a few plain words.`
+  if (asked) {
+    if (lookupRepeatsWonder(state, asked, askedQ || askedRaw, now, true))
+      return `You already looked up "${asked}" in the last six hours. Choose a different thing to wonder about.`
+    const askedPlace = wonderPlaceOf(asked, args.place)
+    if (placeAllDone(state, askedPlace, now))
+      return `You have just done everything to try at ${placeLabel(askedPlace)}, so there is nothing left to try for "${asked}". Choose a different thing to wonder about.`
+  }
   const askedKey = wonderKey(asked)
   const askedBlocked = Boolean(askedKey && recentWonderOf(state, asked, now))
   const fresh = options.filter((o) => !recentWonderOf(state, o.name, now))
@@ -605,18 +620,23 @@ function wonder(args: MoreArgs): MoreResult | string {
   }
   if (!picked) return 'You have already wondered about everything on your mind and nearby in the last six hours. Let one of them rest.'
   const where = picked.place || wonderPlaceOf(picked.name, args.place)
+  if (placeAllDone(state, where, now))
+    return `You have just done everything to try at ${placeLabel(where)}, so there is nothing left to try for "${picked.name}". Let it rest.`
   // A wondering can carry one real question in his own words. A bare thing
   // name is not a question, and no template question is built from it. If the
   // asked thing was a repeat and another subject took its place, a question
   // about the old thing is not kept.
-  const askedQ = String(args.params.question ?? '').replace(/\s+/g, ' ').trim()
   const questionFits =
     !askedKey ||
     wonderKey(picked.name) === askedKey ||
     wonderKey(askedQ).includes(wonderKey(picked.name))
   const question = isWorthwhileQuestion(askedQ) && questionFits ? askedQ : ''
+  if (question && lookupRepeatsWonder(state, picked.name, question, now))
+    return `You already looked up that question in the last six hours. Choose a different thing to wonder about.`
   const rec = addWonder(state, { what: picked.name, place: where, at: now.toISOString(), ...(question ? { question } : {}) }, now)
   if (!rec) return `You have already wondered about ${picked.name} in the last six hours. Let it rest for now.`
+  // the stored wonder and the decision params say the same thing
+  args.params.what = picked.name
   if (question) {
     const topic = topicFromQuestion(question)
     const log = state.thoughtLog ?? []

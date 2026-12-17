@@ -61,7 +61,7 @@ import { observeOf } from './mind/observe'
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
 import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from './mind/pondering'
-import { activeWonder, addWonder, closeWonderWithTry, expireWonders, isTryAct, openWonders, recentWonderOf, wonderKey, wonderPlaceOf, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
+import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, recentWonderOf, wonderKey, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { answerPrompt } from './mind/inner-life'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
 import { goalTitleOf, keepThought, runBlock, settleLoopPaint } from './mind/loop'
@@ -7688,5 +7688,174 @@ await checkAsync(302, 'dangling subject words are cut, memory map scenes go last
   })
   const againPending = (stop as unknown as { paintPending?: { subject?: string } }).paintPending
   if (again.success && againPending?.subject === 'the house') return 'the stopped house was staged again today'
+  return null
+})
+
+// Check 303: a wonder name is a clean noun phrase; an unrelated chore does not
+// close a wonder as answered; a question already looked up in the last six hours
+// is refused; a wonder at a place with every recent try done is not created; and
+// the stored wonder name matches the decision params.
+check(303, 'wonders get clean names, unrelated tries do not answer them, looked-up questions and exhausted places block them, and params match the stored name', () => {
+  const now = new Date('2026-12-17T20:25:00.000Z')
+  const beanLine = 'what would a bean know from deep sand'
+  const cleaned = cleanWonderWhat(beanLine)
+  if (cleaned !== 'the bean' && cleaned !== 'deep sand') return `the bean line cleaned to "${cleaned}"`
+
+  const named = blank()
+  named.place = 'studio'
+  named.lastTick = now.toISOString()
+  named.thought = beanLine
+  named.thoughtAt = now.toISOString()
+  const namedOut = perform({ state: named, soul: defaultSoul(), action: 'wonder', params: {}, now, madeDir: made, secs: 40 })
+  if (!namedOut.success) return `the bean thought did not start a wonder: ${namedOut.message}`
+  const beanWonder = (named.wonders ?? []).slice(-1)[0]
+  if (!beanWonder || !/^(the bean|deep sand)$/i.test(beanWonder.what)) return `the bean wonder was named "${beanWonder?.what}"`
+  if (namedOut.changes?.wondered !== beanWonder.what) return `the wonder result names "${namedOut.changes?.wondered}" and state holds "${beanWonder.what}"`
+
+  const weedState = blank()
+  const weedWonder = { id: 'w-bean', at: now.toISOString(), what: 'the bean', question: beanLine, place: 'garden', status: 'open' as const }
+  ;(weedState as unknown as { wonders?: unknown[] }).wonders = [{ ...weedWonder }]
+  if (wonderTryFits(weedWonder, { action: 'weed', message: 'You weeded the garden bed. The dark soil is clean around the rows.' }))
+    return 'weeding fitted a bean wonder'
+  const weedClose = closeWonderWithTry(weedState, weedWonder, {
+    action: 'weed',
+    place: 'garden',
+    at: now.toISOString(),
+    message: 'You weeded the garden bed. The dark soil is clean around the rows.',
+  })
+  if (weedClose) return 'weeding closed a bean wonder as answered'
+  if ((weedState.wonders ?? [])[0]?.status !== 'open') return 'weeding changed the bean wonder status'
+
+  const tidyState = blank()
+  const houseWonder = { id: 'w-house', at: now.toISOString(), what: 'the house', question: 'why does the house stay warm at night?', place: 'house', status: 'open' as const }
+  ;(tidyState as unknown as { wonders?: unknown[] }).wonders = [{ ...houseWonder }]
+  const tidyClose = closeWonderWithTry(tidyState, houseWonder, {
+    action: 'tidy',
+    place: 'house',
+    at: now.toISOString(),
+    message: 'You swept the porch clear and set the mat straight.',
+  })
+  if (tidyClose) return 'tidying the porch closed a house wonder as answered'
+  if ((tidyState.wonders ?? [])[0]?.status !== 'open') return 'tidying changed the house wonder status'
+
+  const plantState = blank()
+  const plantWonder = { id: 'w-plant', at: now.toISOString(), what: 'the bean', question: beanLine, place: 'garden', status: 'open' as const }
+  ;(plantState as unknown as { wonders?: unknown[] }).wonders = [{ ...plantWonder }]
+  const planted = closeWonderWithTry(plantState, plantWonder, {
+    action: 'plant',
+    place: 'garden',
+    at: now.toISOString(),
+    message: 'You planted bean in the green row and watered it in.',
+  })
+  if (!planted || (plantState.wonders ?? [])[0]?.status !== 'tried') return 'planting a bean did not close the bean wonder as tried'
+
+  const lookupState = blank()
+  lookupState.place = 'studio'
+  lookupState.lastTick = now.toISOString()
+  ;(lookupState as unknown as { lookups?: unknown[] }).lookups = [
+    {
+      at: new Date(now.getTime() - 2 * 3_600_000).toISOString(),
+      url: 'https://en.wikipedia.org/wiki/Flowing_Sands',
+      address: 'https://en.wikipedia.org/wiki/Flowing_Sands',
+      title: 'Flowing Sands - Wikipedia',
+      lines: ['Flowing Sands is a desert.'],
+      learned: 'I read about the desert.',
+      topic: 'deep sands',
+      question: beanLine,
+      feeling: 'wonder',
+    },
+  ]
+  lookupState.thoughtLog = [
+    { at: new Date(now.getTime() - 150 * 60_000).toISOString(), text: beanLine, from: 'him', topic: 'deep sands', source: 'wonder' },
+  ]
+  const lookupOut = perform({
+    state: lookupState,
+    soul: defaultSoul(),
+    action: 'wonder',
+    params: { what: 'the bean', question: 'what would a bean know from deep sand?' },
+    now,
+    madeDir: made,
+    secs: 40,
+  })
+  if (lookupOut.success) return 'a wonder repeating a looked-up question was accepted'
+  if (!/already looked up|different thing/i.test(lookupOut.message)) return `the looked-up refusal was unclear: ${lookupOut.message}`
+  if ((lookupState.wonders ?? []).some((w) => /bean|deep/i.test(w.what))) return 'the looked-up bean wonder was stored'
+
+  const parkState = blank()
+  parkState.place = 'park'
+  parkState.lastTick = now.toISOString()
+  parkState.tries = (['pinmark', 'readnotice', 'postnotice', 'sortnotice'] as const).map((action, i) => ({
+    at: new Date(now.getTime() - 60_000 + i * 1000).toISOString(),
+    action,
+    what: action,
+    place: 'parkboard',
+    felt: { fullness: 80, energy: 80, wonder: 20, joy: 80, calm: 60 },
+  })) as unknown as NonNullable<CreatureState['tries']>
+  if (wonderPlaceOf('the park notices') !== 'parkboard') return `the park notices place is ${wonderPlaceOf('the park notices')}`
+  if (!placeAllDone(parkState, 'parkboard', now)) return 'the parkboard was not seen as all done'
+  const parkOut = perform({
+    state: parkState,
+    soul: defaultSoul(),
+    action: 'wonder',
+    params: { what: 'the park notices', question: 'what do the park notices say?' },
+    now,
+    madeDir: made,
+    secs: 40,
+  })
+  if (parkOut.success) return 'a wonder at the exhausted parkboard was created'
+  if (!/nothing left|just done|every action|different thing/i.test(parkOut.message)) return `the parkboard refusal was unclear: ${parkOut.message}`
+  if ((parkState.wonders ?? []).some((w) => /park notice/i.test(w.what))) return 'the park notices wonder was stored'
+
+  const porchState = blank()
+  porchState.place = 'porch'
+  porchState.lastTick = now.toISOString()
+  porchState.tries = (['porch', 'sit'] as const).map((action, i) => ({
+    at: new Date(now.getTime() - 45_000 + i * 1000).toISOString(),
+    action,
+    what: action,
+    place: 'porch',
+    felt: { fullness: 80, energy: 80, wonder: 20, joy: 80, calm: 60 },
+  })) as unknown as NonNullable<CreatureState['tries']>
+  const porchOut = perform({
+    state: porchState,
+    soul: defaultSoul(),
+    action: 'wonder',
+    params: { what: 'the porch', question: 'why does the porch stay cool?' },
+    now,
+    madeDir: made,
+    secs: 40,
+  })
+  if (porchOut.success) return 'a wonder at the exhausted porch was created'
+  if ((porchState.wonders ?? []).some((w) => /porch/i.test(w.what))) return 'the porch wonder was stored'
+
+  const repeatState = blank()
+  repeatState.place = 'house'
+  repeatState.lastTick = now.toISOString()
+  ;(repeatState as unknown as { wonders?: unknown[] }).wonders = [
+    {
+      id: 'w-old-house',
+      at: new Date(now.getTime() - 3_600_000).toISOString(),
+      what: 'the house',
+      place: 'house',
+      status: 'letgo',
+      closedAt: new Date(now.getTime() - 3_500_000).toISOString(),
+      closedWhy: 'nothing left to try there',
+    },
+  ]
+  const chosenParams = { what: 'the house', question: 'why does the house stay warm at night?' }
+  const repeatOut = perform({
+    state: repeatState,
+    soul: defaultSoul(),
+    action: 'wonder',
+    params: chosenParams,
+    now,
+    madeDir: made,
+    secs: 40,
+  })
+  if (!repeatOut.success) return `the repeated house wonder did not choose another: ${repeatOut.message}`
+  const stored = (repeatState.wonders ?? []).slice(-1)[0]
+  if (!stored || wonderKey(stored.what) === 'house') return `the repeated house was stored again: ${stored?.what}`
+  if (chosenParams.what !== stored.what) return `the decision params say "${chosenParams.what}" and the wonder says "${stored.what}"`
+  if (repeatOut.changes?.wondered !== stored.what) return `the wonder result says "${repeatOut.changes?.wondered}" and the state says "${stored.what}"`
   return null
 })

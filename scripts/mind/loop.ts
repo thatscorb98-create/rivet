@@ -34,6 +34,7 @@ import {
   letGoWonder,
   wonderPlaceOf,
   wonderTryBlocked,
+  wonderTryFits,
 } from '../../shared/wonders'
 import { observeOf } from './observe'
 import { stallOf } from './pondering'
@@ -1487,12 +1488,21 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const valid = YARD_PLACES.some((p) => p.key === wPlace)
       const chosenName = String(chosenNow.action ?? '')
       const chosenTo = String(chosenNow.params?.to ?? '')
-      const thisTry = here === wPlace && isTryAct(chosenName)
+      const thisTry =
+        here === wPlace &&
+        isTryAct(chosenName) &&
+        wonderTryFits(wonderNow, {
+          action: chosenName,
+          params: chosenNow.params,
+          words: chosenNow.doing,
+          message: chosenNow.say,
+        })
       const walkThere = chosenName === 'walk' && chosenTo === wPlace
       // A try already used on this thing in the last six hours is not used again.
       const tryBlocked = (actionName: string): boolean => wonderTryBlocked(state, wonderNow.what, actionName, new Date())
       const safeTry = (o: Offer, skip?: string): boolean =>
         isTryAct(o.name) &&
+        wonderTryFits(wonderNow, { action: o.name, params: {}, label: o.label, line: o.line, words: o.param }) &&
         o.name !== skip &&
         !tryBlocked(o.name) &&
         !stallOf(state, o.name, here) &&
@@ -1734,7 +1744,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (result.success) {
       const openNow = activeWonder(state, new Date())
       const actPlace = String(result.changes?.place ?? state.place ?? '')
-      if (openNow && isTryAct(chosen.action) && actPlace === (openNow.place || wonderPlaceOf(openNow.what, actPlace))) {
+      if (
+        openNow &&
+        isTryAct(chosen.action) &&
+        actPlace === (openNow.place || wonderPlaceOf(openNow.what, actPlace)) &&
+        wonderTryFits(openNow, { action: chosen.action, params: chosen.params, changes: result.changes, message: result.message })
+      ) {
         const closed = closeWonderWithTry(state, openNow, {
           action: chosen.action,
           place: actPlace,
@@ -1742,6 +1757,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           message: result.message,
         })
         if (closed?.thought) wonderThought = closed.thought
+      }
+      if (chosen.action === 'wonder' && typeof result.changes?.wondered === 'string' && result.changes.wondered) {
+        chosen.params.what = result.changes.wondered
       }
     }
     if (!result.success) {

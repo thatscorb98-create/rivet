@@ -1,5 +1,5 @@
 import type { CreatureState, QuestionCarry } from './types'
-import { wondersOf, type WonderRecord } from './wonders'
+import { wondersOf, WONDER_REPEAT_MS, type WonderRecord } from './wonders'
 import { isWorthwhileQuestion, plainTopicName, topicFromQuestion } from './thought-topics'
 
 /**
@@ -61,6 +61,76 @@ export function lookupCapReached(state: CreatureState, now: Date = new Date()): 
 }
 
 const clean = (text: unknown): string => String(text ?? '').replace(/\s+/g, ' ').trim()
+
+const KEY_STOP = new Set([
+  'the', 'a', 'an', 'of', 'in', 'on', 'at', 'to', 'with', 'for', 'from', 'into', 'by', 'and', 'or', 'but', 'that', 'this', 'it', 'its',
+  'what', 'why', 'how', 'where', 'when', 'who', 'which', 'would', 'could', 'should', 'do', 'does', 'did', 'is', 'are', 'was', 'were',
+  'be', 'been', 'being', 'has', 'have', 'had', 'as', 'about', 'know', 'knows', 'knew', 'think', 'thinks', 'thought', 'deep',
+])
+
+const keyWords = (raw: unknown): string[] =>
+  clean(raw)
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 3 && !KEY_STOP.has(w))
+    .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
+
+const sharesKey = (a: unknown, b: unknown): boolean => {
+  const left = keyWords(a)
+  if (!left.length) return false
+  const right = new Set(keyWords(b))
+  return left.some((w) => right.has(w))
+}
+
+const normQuestion = (raw: unknown): string =>
+  clean(raw).toLowerCase().replace(/[?!.]+$/g, '').replace(/\s+/g, ' ').trim()
+
+const thoughtLines = (state: CreatureState): string[] =>
+  [
+    clean(state.thought),
+    ...(state.thoughtLog ?? []).filter((t) => t && t.source !== 'lookup').map((t) => clean(t.text)),
+  ].filter(Boolean)
+
+/** True when a wonder repeats a thought or question looked up in the last six hours. */
+export function lookupRepeatsWonder(
+  state: CreatureState,
+  what: string,
+  question = '',
+  now: Date = new Date(),
+  matchKey = false,
+): boolean {
+  const words = `${clean(what)} ${clean(question)}`.trim()
+  if (!keyWords(words).length) return false
+  const cutoff = now.getTime() - WONDER_REPEAT_MS
+  const recent = (state.lookups ?? []).filter((l) => l && ms(l.at) > cutoff)
+  if (!recent.length) return false
+  const q = normQuestion(question)
+  const thoughts = thoughtLines(state)
+  for (const l of recent) {
+    const lq = clean(l.question)
+    const lw = clean(l.fromWonder?.what ?? '')
+    if (q && ((lq && normQuestion(lq) === q) || (lw && normQuestion(lw) === q))) return true
+    const asked = [lq, lw].filter(Boolean).join(' ')
+    const all = [asked, clean(l.topic ?? ''), clean(l.title ?? '')].join(' ')
+    if (!asked || !sharesKey(words, all)) continue
+    if (matchKey) return true
+    if (thoughts.some((t) => sharesKey(t, asked))) return true
+  }
+  return false
+}
+
+/** True when a recent lookup's question was already a thought of his. */
+export function lookupMatchesThought(
+  state: CreatureState,
+  lookup: { at?: string; question?: string; fromWonder?: { what?: string } },
+  now: Date = new Date(),
+): boolean {
+  if (!lookup || ms(lookup.at) <= now.getTime() - WONDER_REPEAT_MS) return false
+  const asked = [clean(lookup.question), clean(lookup.fromWonder?.what ?? '')].filter(Boolean).join(' ')
+  if (!asked) return false
+  return thoughtLines(state).some((t) => sharesKey(t, asked))
+}
 
 /** One real, worthwhile question from a line of his or Corbin's words. */
 function questionInText(text: unknown): string {

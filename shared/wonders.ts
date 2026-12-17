@@ -1,4 +1,5 @@
 import type { CreatureState } from './types'
+import { tidySubject } from './painting'
 
 /**
  * One thing he is wondering about, with a real end.
@@ -53,6 +54,40 @@ export function wonderKey(raw: string): string {
   return words.join(' ').trim()
 }
 
+const WONDER_STOP = new Set([
+  'the', 'a', 'an', 'of', 'in', 'on', 'at', 'to', 'with', 'for', 'from', 'into', 'by', 'and', 'or', 'but', 'that', 'this', 'it', 'its',
+  'what', 'why', 'how', 'where', 'when', 'who', 'which', 'would', 'could', 'should', 'do', 'does', 'did', 'is', 'are', 'was', 'were',
+  'be', 'been', 'being', 'has', 'have', 'had', 'as', 'about', 'from', 'would', 'might', 'may', 'must',
+])
+
+const WONDER_VERB_TAIL = new Set([
+  'know', 'knows', 'knew', 'think', 'thinks', 'thought', 'feel', 'feels', 'felt', 'want', 'wants', 'need', 'needs',
+  'grow', 'grows', 'grew', 'live', 'lives', 'lived', 'happen', 'happens', 'happened', 'do', 'does', 'did', 'is', 'are',
+  'was', 'were', 'be', 'been', 'has', 'have', 'had', 'make', 'makes', 'made', 'go', 'goes', 'went', 'see', 'sees', 'saw',
+  'look', 'looks', 'looked', 'say', 'says', 'said', 'become', 'becomes', 'became', 'stay', 'stays', 'stayed',
+])
+
+/** A clean noun phrase for a wonder, never a dangling verb or stop word. */
+export function cleanWonderWhat(raw: string): string {
+  let text = String(raw ?? '').replace(/\s+/g, ' ').trim()
+  if (!text) return ''
+  text = text.replace(
+    /^(?:what|why|how|where|when|who|which)\s+(?:(?:would|could|should|do|does|did|can|will|is|are|was|were|might|may|must|has|have|had)\s+)?/i,
+    '',
+  )
+  let name = tidySubject(text, 5)
+  let words = name.split(' ').filter(Boolean)
+  while (words.length > 1 && WONDER_VERB_TAIL.has(words[words.length - 1])) words.pop()
+  while (words.length > 1 && WONDER_STOP.has(words[0]) && !['the', 'a', 'an'].includes(words[0])) words.shift()
+  while (words.length > 1 && WONDER_STOP.has(words[words.length - 1])) words.pop()
+  name = words.join(' ').trim()
+  if (!name) return ''
+  if (/^(?:a|an)\s+/i.test(name)) name = name.replace(/^(?:a|an)\s+/i, 'the ')
+  if (/^(?:the|a|an)$/i.test(name)) return ''
+  if (name.split(' ').every((w) => WONDER_STOP.has(w))) return ''
+  return name
+}
+
 /** True when two wonder names mean the same thing, including a short name inside a longer one. */
 export function sameWonderThing(a: string, b: string): boolean {
   const x = wonderKey(a)
@@ -77,7 +112,7 @@ export function wonderPlaceOf(what: string, fallback = ''): string {
   const t = ` ${String(what ?? '').toLowerCase().replace(/^the\s+/, '')} `
   const has = (re: RegExp): boolean => re.test(t)
   if (has(/\b(footbridge|foot bridge|bridge|stream)\b/)) return 'footbridge'
-  if (has(/\b(park notice|park board|parkboard)\b/)) return 'parkboard'
+  if (has(/\b(park notices?|park board|parkboard)\b/)) return 'parkboard'
   if (has(/\b(internet cafe|internet|net cafe|netcafe|computer|screen|keyboard|website|web page|look ?up|online)\b/)) return 'netcafe'
   if (has(/\b(jetty|skiff|pier|dock)\b/)) return 'jetty'
   if (has(/\b(fire ?pit|fire|flames|kindling|ashes)\b/)) return 'firepit'
@@ -254,13 +289,15 @@ export function addWonder(
   const host = state as unknown as { wonders?: WonderRecord[] }
   expireWonders(state, now)
   const at = args.at ?? now.toISOString()
-  const what = args.what.trim()
+  const what = cleanWonderWhat(args.what)
+  if (!what) return null
   const place = args.place || wonderPlaceOf(what)
   const list = host.wonders ?? []
   // The same thing is left alone while it is open or for six hours after it
   // closed. A wonder already tried or let go is done for this stretch.
   const repeat = recentWonderOf(state, what, now)
   if (repeat) return null
+  if (placeAllDone(state, place, now)) return null
   const open = list.filter((w) => w?.status === 'open')
   while (open.length >= WONDER_MAX_OPEN) {
     const oldest = open.shift()!
@@ -288,6 +325,90 @@ export function ownWordsOfResult(message: string): string {
   return line.replace(/^You\b/, 'I').replace(/^you\b/, 'i')
 }
 
+const TRY_STOP = new Set([
+  'the', 'a', 'an', 'of', 'in', 'on', 'at', 'to', 'with', 'for', 'from', 'into', 'by', 'and', 'or', 'but', 'that', 'this', 'it', 'its',
+  'what', 'why', 'how', 'where', 'when', 'who', 'which', 'would', 'could', 'should', 'do', 'does', 'did', 'is', 'are', 'was', 'were',
+  'be', 'been', 'being', 'has', 'have', 'had', 'about', 'know', 'knows', 'knew', 'think', 'thinks', 'thought', 'deep',
+])
+
+const tryKeys = (raw: unknown): string[] =>
+  String(raw ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 3 && !TRY_STOP.has(w))
+    .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
+
+/** True when a real try action shares a real thing word with the wonder. */
+export function wonderTryFits(
+  wonder: { what?: string; question?: string; text?: string },
+  info: {
+    action?: string
+    params?: Record<string, unknown>
+    changes?: Record<string, unknown>
+    message?: string
+    words?: string
+    label?: string
+    line?: string
+  },
+): boolean {
+  const action = String(info.action ?? '').toLowerCase().trim()
+  // chores alone do not answer a wonder: the words or the thing acted on must fit
+  if (['weed', 'water', 'tidy', 'sweep', 'clean'].includes(action)) return false
+  const target = tryKeys([wonder.what, wonder.question, wonder.text].filter(Boolean).join(' '))
+  if (!target.length) return false
+  const parts: string[] = [action, info.message ?? '', info.words ?? '', info.label ?? '', info.line ?? '']
+  for (const key of ['seed', 'what', 'where', 'bed', 'subject', 'thing', 'title', 'words']) {
+    const v = info.params?.[key]
+    if (typeof v === 'string' || typeof v === 'number') parts.push(String(v))
+  }
+  for (const [key, v] of Object.entries(info.changes ?? {})) {
+    if (['place', 'station', 'done', 'tidied', 'activity'].includes(key)) continue
+    if (typeof v === 'string' || typeof v === 'number') parts.push(String(v))
+  }
+  const seen = new Set(tryKeys(parts.join(' ')))
+  return target.some((w) => seen.has(w))
+}
+
+/** Real recent tries at one place, inside the recent window. */
+export function recentTriesAt(
+  state: CreatureState,
+  place: string,
+  now: Date = new Date(),
+  windowMs: number = WONDER_LETGO_MS,
+): string[] {
+  const cutoff = now.getTime() - windowMs
+  return [...new Set(
+    (state.tries ?? [])
+      .filter((t) => t && t.place === place && ms(t.at) > cutoff)
+      .map((t) => String(t.action ?? '')),
+  )]
+}
+
+const PLACE_TRY_ACTS: Record<string, string[]> = {
+  parkboard: ['pinmark', 'readnotice', 'postnotice', 'sortnotice'],
+  porch: ['porch', 'sit'],
+  house: ['porch', 'tidy', 'pots', 'plant', 'water', 'pick'],
+  garden: ['plant', 'water', 'tend', 'pick', 'weed', 'rake', 'stack'],
+  studio: ['paint', 'turn', 'tidy'],
+  journal: ['write', 'page', 'readback', 'strike', 'insert'],
+  board: ['pinmark', 'pin', 'readboard', 'unpin'],
+  workbench: ['carve', 'planeboard', 'sawboard', 'tightenvice'],
+  footbridge: ['crossbridge', 'sweepbridge', 'mendbridge'],
+  jetty: ['floatboat', 'skipstone', 'bailjetty', 'coilrope', 'mendplank'],
+  firepit: ['tendfire', 'gatherkindling', 'sweepash', 'layfire'],
+  sandbox: ['digsand', 'pilesand', 'bucket', 'pushbarrow', 'smoothsand', 'sculpt'],
+  greenhouse: ['sowtray', 'mist', 'pickgreens', 'prune'],
+}
+
+/** True when every real try action at the place was just done, from recent tries. */
+export function placeAllDone(state: CreatureState, place: string, now: Date = new Date()): boolean {
+  const needed = (PLACE_TRY_ACTS[place] ?? []).filter((a) => isTryAct(a))
+  if (!needed.length) return false
+  const done = new Set(recentTriesAt(state, place, now))
+  return needed.every((a) => done.has(a))
+}
+
 /**
  * Close one open wondering with the real act he tried there. The thought he
  * keeps says what he wondered about and what the try found or changed.
@@ -297,6 +418,7 @@ export function closeWonderWithTry(
   wonder: WonderRecord,
   args: { action: string; place: string; at: string; message: string },
 ): WonderRecord | null {
+  if (!wonderTryFits(wonder, { action: args.action, message: args.message })) return null
   const host = state as unknown as { wonders?: WonderRecord[] }
   const list = host.wonders ?? []
   const found = ownWordsOfResult(args.message).slice(0, 180)

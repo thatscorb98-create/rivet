@@ -7,7 +7,8 @@ import type { LikeKind } from '../../shared/interests'
 import { LIKE_KINDS } from '../../shared/interests'
 import { plainAsk } from '../../shared/asks'
 import { isWorthwhileQuestion } from '../../shared/thought-topics'
-import { recentWonderOf } from '../../shared/wonders'
+import { cleanWonderWhat, placeAllDone, recentWonderOf, wonderPlaceOf } from '../../shared/wonders'
+import { lookupRepeatsWonder } from '../../shared/questions'
 import { stallOf } from './pondering'
 
 /**
@@ -342,7 +343,7 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
     if (!params.seed) return { decision: null, why: 'plant needs "seed", what you are putting in the pot, four words or fewer' }
   }
   if (name === 'wonder') {
-    params.what = words(params.what ?? params.subject ?? params.thing, 6)
+    params.what = cleanWonderWhat(words(params.what ?? params.subject ?? params.thing, 6))
     params.question = words(params.question ?? '', 22)
     if (!isWorthwhileQuestion(params.question))
       return {
@@ -358,6 +359,17 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
       return {
         decision: null,
         why: `the wonder is about "${params.what}", and you already wondered about it in the last six hours. Choose a different thing to wonder about, and ask one real question about that thing`,
+      }
+    if (lookupRepeatsWonder(view.state, params.what, params.question, now, true))
+      return {
+        decision: null,
+        why: `the wonder repeats "${params.what}", a question you already looked up in the last six hours. Choose a different thing to wonder about`,
+      }
+    const wPlace = wonderPlaceOf(params.what)
+    if (placeAllDone(view.state, wPlace, now))
+      return {
+        decision: null,
+        why: `the wonder is about "${params.what}", and you have just done every action at ${wPlace}. Choose a different thing to wonder about`,
       }
   }
   if (name === 'water') {
@@ -518,8 +530,8 @@ export async function decide(args: {
     const ask =
       attempt === 1
         ? args.observation
-        : /^the (?:wonder needs|wonder is about)/.test(why ?? '')
-          ? `${args.observation}\n\nOne thing was wrong with your answer: ${/^the wonder (?:is about|needs "what")/.test(why ?? '') ? `${why}. ` : ''}if you choose wonder, name one real thing in params.what and put one real question about that thing in params.question, in your own words, and do not use a thing you already wondered about in the last six hours. Use why, how, what lives or what happens when, 22 words or fewer, ending with a question mark. Never "what is the <thing>?". Answer the same way again.`
+        : /^the (?:wonder needs|wonder is about|wonder repeats)/.test(why ?? '')
+          ? `${args.observation}\n\nOne thing was wrong with your answer: ${/^the wonder (?:is about|needs "what"|repeats)/.test(why ?? '') ? `${why}. ` : ''}if you choose wonder, name one real thing in params.what and put one real question about that thing in params.question, in your own words, and do not use a thing you already wondered about or looked up in the last six hours. Use why, how, what lives or what happens when, 22 words or fewer, ending with a question mark. Never "what is the <thing>?". Answer the same way again.`
           : `${args.observation}\n\nOne thing was wrong with your answer, and it was the question: it must be ONE plain question, one sentence, twenty words at most, ending with a question mark, starting with how, what, why or where. Answer the same way again, with that question right.`
     const call = await askNvidia(args.system, ask, 'decision')
     calls.push(call)
@@ -535,7 +547,7 @@ export async function decide(args: {
     console.log(`::warning::decision refused: ${why}`)
     // only a broken question is worth a second call, and one broken wonder question
     // (or a repeated wonder about the same thing)
-    if (!/^the (?:ask|wonder) needs|^the wonder is about/.test(why)) break
+    if (!/^the (?:ask|wonder) needs|^the wonder (?:is about|repeats)/.test(why)) break
   }
 
   return { chosen: null, why: why ?? 'no usable answer', calls, raw }
