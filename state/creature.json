@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 9.92,
+  "hour": 9.93,
   "localDate": "2026-12-17",
   "lastAction": "house",
   "lastResult": "The picture is in the art studio, and you are not standing there.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-17T14:56:28.706Z",
   "ticks": 5748,
   "plan": {
-    "goal": "paint the next picture",
-    "steps": [
-      "tidy the brushes",
-      "add a line to the picture",
-      "walking to the house",
-      "sitting on the porch"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "studio",
-    "startedAt": "2026-12-17T14:55:46.803Z",
-    "endsAt": "2026-12-17T14:57:52.803Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-17T14:56:48.728Z",
+    "endsAt": "2026-12-17T15:01:48.728Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: the picture has a house shape with floating chimney, black post on right, flat door and window, jagged roof overhang, and grey-hatched sky; no water band or bean is painted I tried to add a line but the picture does not read as a ho",
-    "acts": [
-      {
-        "at": "studio",
-        "do": "tidy the brushes",
-        "secs": 22,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-17T14:55:46.803Z",
-        "endedAt": "2026-12-17T14:56:08.803Z"
-      },
-      {
-        "at": "studio",
-        "do": "add a line to the picture",
-        "secs": 32,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-17T14:56:08.803Z",
-        "endedAt": "2026-12-17T14:56:40.803Z"
-      },
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-17T14:56:40.803Z",
-        "endedAt": "2026-12-17T14:57:00.803Z"
-      },
-      {
-        "at": "porch",
-        "do": "sitting on the porch",
-        "secs": 52,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-17T14:57:00.803Z",
-        "endedAt": "2026-12-17T14:57:52.803Z"
-      }
-    ],
-    "decided": 6,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -722,11 +675,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-17T11:38:16.762Z",
-        "growth": 0.4967540416666667,
-        "hoursGrown": 3.31169361111111,
+        "growth": 0.4991306666666667,
+        "hoursGrown": 3.327537777777777,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T11:38:16.762Z",
-        "at": "2026-12-17T14:55:51.225Z",
+        "at": "2026-12-17T14:56:48.264Z",
         "picked": 7,
         "pickedAt": "2026-12-17T09:12:29.636Z",
         "tends": 0,
@@ -763,7 +716,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-16T14:59:01.490Z",
-        "at": "2026-12-17T14:55:51.225Z",
+        "at": "2026-12-17T14:56:48.264Z",
         "picked": 6,
         "pickedAt": "2026-12-16T21:00:14.774Z",
         "tends": 0,
@@ -799,7 +752,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-17T14:55:51.225Z",
+    "at": "2026-12-17T14:56:48.264Z",
     "work": [
       {
         "at": "2026-12-17T14:44:03.181Z",
@@ -10985,18 +10938,11 @@
     "The person pinned a new notice on the park notice board: \"Corbin: the park board is yours.\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50081815036",
+    "at": "2026-12-17T14:56:50.235Z"
+  },
   "events": [
-    {
-      "at": "2026-12-17T14:55:50.915Z",
-      "kind": "validate",
-      "text": "line is allowed now, 32 seconds"
-    },
-    {
-      "at": "2026-12-17T14:55:50.915Z",
-      "kind": "act",
-      "text": "add a line to the picture (32 s)"
-    },
     {
       "at": "2026-12-17T14:55:50.915Z",
       "kind": "result",
@@ -11190,6 +11136,16 @@
       "at": "2026-12-17T14:55:51.322Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 126 of 300 seconds: tidy the brushes; add a line to the picture; walking to the house; sitting on the porch"
+    },
+    {
+      "at": "2026-12-17T14:56:48.728Z",
+      "kind": "memory",
+      "text": "reflection on sky and sea (top, model): I kept wondering what the board lines might say about the sky and the sea, so I went to the computer and looked it up."
+    },
+    {
+      "at": "2026-12-17T14:56:50.235Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13175,7 +13131,7 @@
         "to": "house"
       },
       "because": "",
-      "say": "walk to the journaling place",
+      "say": "",
       "think": "The light is good and I want to be out in it.",
       "next": "",
       "ok": true,
@@ -13343,8 +13299,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 40980,
-  "actionsAt": "2026-12-17T14:54:54.200Z",
+  "actions": 40984,
+  "actionsAt": "2026-12-17T14:55:51.225Z",
   "thoughtLog": [
     {
       "at": "2026-12-17T03:17:06.064Z",
@@ -14034,7 +13990,7 @@
         "joy": 90,
         "calm": 49
       },
-      "said": "walk to the journaling place"
+      "said": ""
     },
     {
       "at": "2026-12-17T14:55:51.225Z",
@@ -14985,11 +14941,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-17T11:38:16.762Z",
-      "growth": 0.4967540416666667,
-      "hoursGrown": 3.31169361111111,
+      "growth": 0.4991306666666667,
+      "hoursGrown": 3.327537777777777,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T11:38:16.762Z",
-      "at": "2026-12-17T14:55:51.225Z",
+      "at": "2026-12-17T14:56:48.264Z",
       "picked": 7,
       "pickedAt": "2026-12-17T09:12:29.636Z",
       "tends": 0,
@@ -15026,7 +14982,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-16T14:59:01.490Z",
-      "at": "2026-12-17T14:55:51.225Z",
+      "at": "2026-12-17T14:56:48.264Z",
       "picked": 6,
       "pickedAt": "2026-12-16T21:00:14.774Z",
       "tends": 0,
@@ -22492,9 +22448,9 @@
   "topics": [
     {
       "name": "sky and sea",
-      "lastAt": "2026-12-17T14:55:46.803Z",
+      "lastAt": "2026-12-17T14:56:48.728Z",
       "reflection": "I kept wondering what the board lines might say about the sky and the sea, so I went to the computer and looked it up.",
-      "reflectionAt": "2026-12-17T14:55:46.803Z",
+      "reflectionAt": "2026-12-17T14:56:48.728Z",
       "reflectedCount": 4
     },
     {
