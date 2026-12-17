@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.24,
-  "hour": 11.28,
+  "hour": 11.33,
   "localDate": "2026-12-17",
   "lastAction": "house",
   "lastResult": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
@@ -165,74 +165,16 @@
   "ticks": 5810,
   "plan": {
     "goal": "the next five minutes",
-    "steps": [
-      "look at his last picture",
-      "walking to the house",
-      "sitting on the porch",
-      "wonder about something",
-      "walk to house"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "studio",
-    "startedAt": "2026-12-17T16:17:50.408Z",
-    "endsAt": "2026-12-17T16:20:14.408Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-17T16:20:53.696Z",
+    "endsAt": "2026-12-17T16:25:53.696Z",
+    "outcome": "running",
     "after": "",
-    "note": "5 acts over 144 of 300 seconds: look at his last picture; walking to the house; sitting on the porch; wonder about something; walk to house. It stopped because two acts running could not be done at all.",
-    "acts": [
-      {
-        "at": "studio",
-        "do": "look at his last picture",
-        "secs": 20,
-        "anim": "look",
-        "tool": "",
-        "look": "the picture",
-        "startedAt": "2026-12-17T16:17:50.408Z",
-        "endedAt": "2026-12-17T16:18:10.408Z"
-      },
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-17T16:18:10.408Z",
-        "endedAt": "2026-12-17T16:18:30.408Z"
-      },
-      {
-        "at": "porch",
-        "do": "sitting on the porch",
-        "secs": 52,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-17T16:18:30.408Z",
-        "endedAt": "2026-12-17T16:19:22.408Z"
-      },
-      {
-        "at": "porch",
-        "do": "wonder about something",
-        "secs": 32,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-17T16:19:22.408Z",
-        "endedAt": "2026-12-17T16:19:54.408Z"
-      },
-      {
-        "at": "house",
-        "do": "walk to house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-17T16:19:54.408Z",
-        "endedAt": "2026-12-17T16:20:14.408Z"
-      }
-    ],
-    "decided": 7,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -733,11 +675,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-17T11:38:16.762Z",
-        "growth": 0.7069296250000007,
-        "hoursGrown": 4.712864166666669,
+        "growth": 0.7118648333333341,
+        "hoursGrown": 4.745765555555558,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T11:38:16.762Z",
-        "at": "2026-12-17T16:18:54.915Z",
+        "at": "2026-12-17T16:20:53.360Z",
         "picked": 7,
         "pickedAt": "2026-12-17T09:12:29.636Z",
         "tends": 0,
@@ -774,7 +716,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-16T14:59:01.490Z",
-        "at": "2026-12-17T16:18:54.915Z",
+        "at": "2026-12-17T16:20:53.360Z",
         "picked": 6,
         "pickedAt": "2026-12-16T21:00:14.774Z",
         "tends": 0,
@@ -810,7 +752,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-17T16:18:54.915Z",
+    "at": "2026-12-17T16:20:53.360Z",
     "work": [
       {
         "at": "2026-12-17T16:03:02.063Z",
@@ -11010,19 +10952,11 @@
     "The person pinned a new notice on the park notice board: \"Corbin: the park board is yours.\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50099572398",
+    "at": "2026-12-17T16:20:57.020Z"
+  },
   "events": [
-    {
-      "at": "2026-12-17T16:18:54.559Z",
-      "kind": "decide",
-      "text": "walk: walk to the garden bed",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T16:18:54.559Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
     {
       "at": "2026-12-17T16:18:54.560Z",
       "kind": "act",
@@ -11216,6 +11150,16 @@
       "at": "2026-12-17T16:18:55.068Z",
       "kind": "worker",
       "text": "the block closed: 5 acts over 144 of 300 seconds: look at his last picture; walking to the house; sitting on the porch; wonder about something; walk to house"
+    },
+    {
+      "at": "2026-12-17T16:20:53.696Z",
+      "kind": "memory",
+      "text": "reflection on sky and sea (top, model): I kept wondering what the board lines might say about the sky and the sea, so I went to the computer and looked it up."
+    },
+    {
+      "at": "2026-12-17T16:20:57.020Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13066,7 +13010,7 @@
       "action": "examine",
       "params": {},
       "because": "",
-      "say": "look at his last picture",
+      "say": "",
       "think": "The light is good and I want to be out in it.",
       "next": "",
       "ok": true,
@@ -13117,7 +13061,7 @@
         "to": "house"
       },
       "because": "",
-      "say": "walk to the garden bed",
+      "say": "",
       "think": "The light is good and I want to be out in it.",
       "next": "",
       "ok": true,
@@ -13197,7 +13141,7 @@
         "to": "house"
       },
       "because": "",
-      "say": "walk to house",
+      "say": "",
       "think": "The light is good and I want to be out in it.",
       "next": "",
       "ok": true,
@@ -13338,8 +13282,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 41368,
-  "actionsAt": "2026-12-17T16:17:07.358Z",
+  "actions": 41373,
+  "actionsAt": "2026-12-17T16:18:54.915Z",
   "thoughtLog": [
     {
       "at": "2026-12-17T03:17:06.064Z",
@@ -13999,7 +13943,7 @@
     {
       "at": "2026-12-17T16:18:54.082Z",
       "action": "examine",
-      "what": "look at his last picture",
+      "what": "an act",
       "place": "studio",
       "felt": {
         "fullness": 80,
@@ -14008,7 +13952,7 @@
         "joy": 91,
         "calm": 64
       },
-      "said": "look at his last picture"
+      "said": ""
     },
     {
       "at": "2026-12-17T16:18:54.559Z",
@@ -14022,7 +13966,7 @@
         "joy": 90,
         "calm": 63
       },
-      "said": "walk to the garden bed"
+      "said": ""
     },
     {
       "at": "2026-12-17T16:18:54.685Z",
@@ -14055,7 +13999,7 @@
     {
       "at": "2026-12-17T16:18:54.915Z",
       "action": "walk",
-      "what": "walk to house",
+      "what": "an act",
       "place": "house",
       "felt": {
         "fullness": 81,
@@ -14064,7 +14008,7 @@
         "joy": 90,
         "calm": 60
       },
-      "said": "walk to house"
+      "said": ""
     }
   ],
   "lastLine": "wonder about something",
@@ -15011,11 +14955,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-17T11:38:16.762Z",
-      "growth": 0.7069296250000007,
-      "hoursGrown": 4.712864166666669,
+      "growth": 0.7118648333333341,
+      "hoursGrown": 4.745765555555558,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T11:38:16.762Z",
-      "at": "2026-12-17T16:18:54.915Z",
+      "at": "2026-12-17T16:20:53.360Z",
       "picked": 7,
       "pickedAt": "2026-12-17T09:12:29.636Z",
       "tends": 0,
@@ -15052,7 +14996,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-16T14:59:01.490Z",
-      "at": "2026-12-17T16:18:54.915Z",
+      "at": "2026-12-17T16:20:53.360Z",
       "picked": 6,
       "pickedAt": "2026-12-16T21:00:14.774Z",
       "tends": 0,
@@ -22826,9 +22770,9 @@
   "topics": [
     {
       "name": "sky and sea",
-      "lastAt": "2026-12-17T16:17:50.408Z",
-      "reflection": "I keep wondering what the board lines might say about the sky and the sea.",
-      "reflectionAt": "2026-12-17T16:17:50.408Z",
+      "lastAt": "2026-12-17T16:20:53.696Z",
+      "reflection": "I kept wondering what the board lines might say about the sky and the sea, so I went to the computer and looked it up.",
+      "reflectionAt": "2026-12-17T16:20:53.696Z",
       "reflectedCount": 4
     },
     {
@@ -22840,7 +22784,7 @@
     },
     {
       "name": "a question about the world",
-      "lastAt": "2026-12-17T16:15:54.102Z"
+      "lastAt": "2026-12-17T16:18:54.081Z"
     },
     {
       "name": "how waters work",
