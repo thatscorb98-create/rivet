@@ -5546,6 +5546,8 @@ await checkAsync(290, 'a live paint settles with the judge at the easel before t
     stagePaint: true,
   })
   if (!staged.success || staged.changes?.pending !== true) return 'the staged paint did not wait for the judge'
+  const older = { at: '2026-12-17T02:00:00.000Z', result: 'You drew a row of bean at the easel 3 times, but it did not pass the judge. It is not added.', action: 'paint', ok: false, secs: 60 } as unknown as DecisionRecord
+  s.decisions = [older]
   let calls = 0
   const judge = async () => {
     calls += 1
@@ -5554,6 +5556,7 @@ await checkAsync(290, 'a live paint settles with the judge at the easel before t
     return { note: critiqueOf('yes', 'good', 'A thick coil lies on the jetty with water and a post.', 'The tail is short.', 'Keep the coil clear.'), error: null, tokens: { in: 1, out: 1 } }
   }
   const settled = await settleLoopPaint(staged, { state: s, soul, now: at, madeDir: made, judge })
+  if (s.decisions?.[0]?.result !== older.result) return 'settling the new drawing rewrote an older decision result in the log'
   if (calls !== 3) return `the judge was asked ${calls} times, not 3`
   if ((s.paintTries ?? []).length !== 3) return `only ${(s.paintTries ?? []).length} tries were recorded`
   if (!settled.success) return `the accepted loop paint says it failed: ${settled.message}`

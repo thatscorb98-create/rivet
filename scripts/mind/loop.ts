@@ -468,7 +468,9 @@ export async function settleLoopPaint(
   },
 ): Promise<ActionResult> {
   const { state, soul, now, madeDir, judge, log } = args
-  const settled = await settlePendingPainting({ state, soul, now, madeDir, judge, log })
+  // the loop writes this act's own decision after the result returns; never
+  // rewrite an older decision's result here
+  const settled = await settlePendingPainting({ state, soul, now, madeDir, judge, log, markDecision: false })
   soul.runs.tokensIn += settled.tokens.in
   soul.runs.tokensOut += settled.tokens.out
   const message = state.lastResult || staged.message

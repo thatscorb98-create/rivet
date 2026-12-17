@@ -79,6 +79,8 @@ export async function settlePendingPainting(args: {
   judge?: JudgeFn
   maxRetries?: number
   log?: (line: string) => void
+  /** older caller: replace the last "You drew" decision result in the log */
+  markDecision?: boolean
 }): Promise<SettleResult> {
   const { state, soul, madeDir } = args
   const now = args.now ?? new Date()
@@ -186,7 +188,7 @@ export async function settlePendingPainting(args: {
         timestamp: accepted.at,
         secs: 60,
       }
-      markDecision(state, 'You drew ', message)
+      if (args.markDecision !== false) markDecision(state, 'You drew ', message)
       syncWorld(state, now, message)
       return { passed: true, painting: accepted, attempts: attempt, note, error: null, tries, tokens }
     }
@@ -249,7 +251,7 @@ export async function settlePendingPainting(args: {
     timestamp: pending?.at ?? now.toISOString(),
     secs: 60,
   }
-  markDecision(state, 'You drew ', message)
+  if (args.markDecision !== false) markDecision(state, 'You drew ', message)
   syncWorld(state, now, message)
   log(`easel rejected ${failedSubject} after ${tries.length} tries; not added to made`)
   return { passed: false, painting: null, attempts: tries.length, note: lastNote, error: lastError, tries, tokens }
