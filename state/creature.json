@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 11,
   "mood": 1,
-  "energy": 0.894,
+  "energy": 0.952,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0.156,
-    "making": 0.72,
-    "quiet": 0.02
+    "making": 0.84,
+    "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "standing at the easel",
-  "place": "studio",
+  "activity": "whittling a small piece at the workbench",
+  "place": "workbench",
   "spot": {
-    "x": 5.8,
-    "z": -14.5
+    "x": 4.5,
+    "z": 3.95
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,27 +152,35 @@
       "text": "You painted the house 3 in the art studio. The judge said it reads."
     }
   ],
-  "facing": 1.5708,
-  "hour": 16.85,
+  "facing": 3.141592653589793,
+  "hour": 16.83,
   "localDate": "2026-12-17",
-  "lastAction": "easel",
-  "lastResult": "You drew watercolor painting at the easel 2 times, but it did not pass the judge (the judge said: The whole image is just scattered shapes with no watercolor or painting.). It is not added to what you made.",
-  "thought": "nothing fresh is left at garden, so he walks to studio",
-  "thoughtAt": "2026-12-17T21:51:02.076Z",
+  "lastAction": "workbench",
+  "lastResult": "You whittled a carving of watercolor painting at the workbench and set it on the shelf. The shelf holds 3 of 3 pieces, newest last.",
+  "thought": "The whole image is just scattered shapes with no watercolor or painting.",
+  "thoughtAt": "2026-12-17T21:50:59.230Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-17T21:50:58.998Z",
-  "ticks": 6125,
+  "lastTick": "2026-12-17T21:51:51.757Z",
+  "ticks": 6126,
   "plan": {
     "goal": "paint the next picture",
-    "steps": [],
+    "steps": [
+      "the garden bed",
+      "look at the sky",
+      "the art studio",
+      "look at his last picture",
+      "add a line to the picture",
+      "walk to the workbench corner",
+      "whittle a small piece"
+    ],
     "step": 0,
     "move": "garden",
     "startedAt": "2026-12-17T21:50:59.230Z",
-    "endsAt": "2026-12-17T21:55:59.230Z",
-    "outcome": "running",
+    "endsAt": "2026-12-17T21:53:48.230Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: I see scattered shapes with no watercolor or painting, the picture did not pass the judge The whole image is just scattered shapes with no watercolor or painting.",
     "acts": [
       {
         "at": "garden",
@@ -203,9 +211,50 @@
         "look": "the art studio",
         "startedAt": "2026-12-17T21:51:39.230Z",
         "endedAt": "2026-12-17T21:51:59.230Z"
+      },
+      {
+        "at": "studio",
+        "do": "look at his last picture",
+        "secs": 20,
+        "anim": "look",
+        "tool": "",
+        "look": "the picture",
+        "startedAt": "2026-12-17T21:51:59.230Z",
+        "endedAt": "2026-12-17T21:52:19.230Z"
+      },
+      {
+        "at": "studio",
+        "do": "add a line to the picture",
+        "secs": 32,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-17T21:52:19.230Z",
+        "endedAt": "2026-12-17T21:52:51.230Z"
+      },
+      {
+        "at": "workbench",
+        "do": "walk to the workbench corner",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the workbench corner",
+        "startedAt": "2026-12-17T21:52:51.230Z",
+        "endedAt": "2026-12-17T21:53:11.230Z"
+      },
+      {
+        "at": "workbench",
+        "do": "whittle a small piece",
+        "secs": 37,
+        "anim": "reach",
+        "tool": "a knife",
+        "look": "the small piece in your hand",
+        "startedAt": "2026-12-17T21:53:11.230Z",
+        "endedAt": "2026-12-17T21:53:48.230Z"
       }
     ],
-    "decided": 4
+    "decided": 8,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -213,26 +262,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-17T21:48:55.413Z",
-      "kind": "act",
-      "text": "You scraped the chisel along the side of the stone. The marks are small and they stay."
-    },
-    {
-      "at": "2026-12-17T21:48:55.578Z",
-      "kind": "act",
-      "text": "You walked to the loose stones. A worn patch of gravel at the edge of the open park."
-    },
-    {
-      "at": "2026-12-17T21:49:35.036Z",
-      "kind": "act",
-      "text": "You set one stone on the cairn at the loose stones. The cairn is 5 of 5 stones high, all in the one fixed spot."
-    },
-    {
-      "at": "2026-12-17T21:49:35.206Z",
-      "kind": "act",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
     {
       "at": "2026-12-17T21:49:35.375Z",
       "kind": "act",
@@ -292,6 +321,26 @@
       "at": "2026-12-17T21:51:05.398Z",
       "kind": "act",
       "text": "You drew watercolor painting at the easel in the art studio. It is on the canvas, waiting for the judge. 14 shapes in 9 colours. The crayon only has a simple shape for watercolor painting, so it came out simple."
+    },
+    {
+      "at": "2026-12-17T21:51:10.943Z",
+      "kind": "act",
+      "text": "You stood back from \"the house 3\". You painted the house: a wall, a roof, a door, a window and a step. The older painter said: works \"A house with a roof, chimney, and window sits under a sun.\", weak \"The porch chair is missing.\", next \"Draw a simple chair on a porch in front of the house.\"."
+    },
+    {
+      "at": "2026-12-17T21:51:11.090Z",
+      "kind": "act",
+      "text": "You added one line to the picture on the canvas."
+    },
+    {
+      "at": "2026-12-17T21:51:11.250Z",
+      "kind": "act",
+      "text": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
+    },
+    {
+      "at": "2026-12-17T21:51:11.403Z",
+      "kind": "act",
+      "text": "You whittled a carving of watercolor painting at the workbench and set it on the shelf. The shelf holds 3 of 3 pieces, newest last."
     }
   ],
   "letters": [
@@ -367,13 +416,6 @@
     }
   ],
   "journal": [
-    {
-      "at": "2026-12-17T21:34:11.332Z",
-      "day": 11,
-      "block": "the next five minutes",
-      "text": "I sat by the water and let one thought turn over, slow. Then the house, the table, the porch, the middle of the yard. Rest kept stretching into more rest. The water band is still bare. I stood on open ground with nothing to show and knew the rules had already counted the day a miss.",
-      "source": "glm"
-    },
     {
       "at": "2026-12-17T21:34:51.738Z",
       "day": 11,
@@ -533,6 +575,13 @@
       "block": "the next five minutes",
       "text": "Standing where grass meets water, I remembered the tree's leaves brushing the pond. Fifty‑five circles formed as my hand slipped beneath the surface, then I moved to the open field. Turning the notice board yielded no result, reminding me that motion alone does not create a picture.",
       "source": "glm"
+    },
+    {
+      "at": "2026-12-17T21:51:51.732Z",
+      "day": 11,
+      "block": "paint the next picture",
+      "text": "I walked from the garden bed, where dark soil held two rows and a seed beside a can, up to the orange sky, then entered the studio and stood at the easel. After two attempts the judge dismissed the work as scattered shapes, so I stepped back from the house and added a line. Later I carved a watercolor figure at the bench and placed it on the shelf.",
+      "source": "glm"
     }
   ],
   "mail": [],
@@ -544,18 +593,6 @@
     "at": "2026-12-12T12:05:20.638Z"
   },
   "thoughts": [
-    {
-      "at": "2026-12-17T21:48:54.970Z",
-      "day": 11,
-      "kind": "thought",
-      "text": "loading the wheelbarrow and pushing it"
-    },
-    {
-      "at": "2026-12-17T21:48:55.127Z",
-      "day": 11,
-      "kind": "thought",
-      "text": "smoothing the sand flat"
-    },
     {
       "at": "2026-12-17T21:48:55.270Z",
       "day": 11,
@@ -615,6 +652,18 @@
       "day": 11,
       "kind": "thought",
       "text": "nothing fresh is left at garden, so he walks to studio"
+    },
+    {
+      "at": "2026-12-17T21:51:11.090Z",
+      "day": 11,
+      "kind": "thought",
+      "text": "add a line to the picture"
+    },
+    {
+      "at": "2026-12-17T21:51:11.403Z",
+      "day": 11,
+      "kind": "thought",
+      "text": "whittle a small piece"
     }
   ],
   "places": {
@@ -667,14 +716,19 @@
       "lastAt": "2026-12-17T21:51:01.684Z",
       "lastText": "walked to the garden bed",
       "count": 1
+    },
+    "workbench": {
+      "lastAt": "2026-12-17T21:51:11.250Z",
+      "lastText": "walked to the workbench corner",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.791,
-    "energy": 0.894,
-    "wonder": 0.826,
-    "joy": 1,
-    "calm": 0.461
+    "fullness": 0.808,
+    "energy": 0.952,
+    "wonder": 0.831,
+    "joy": 0.97,
+    "calm": 0.45
   },
   "frustration": 1,
   "project": null,
@@ -695,7 +749,7 @@
         "place": "middle"
       }
     ],
-    "last": "You drew watercolor painting at the easel 2 times, but it did not pass the judge (the judge said: The whole image is just scattered shapes with no watercolor or painting.). It is not added to what you made.",
+    "last": "You whittled a carving of watercolor painting at the workbench and set it on the shelf. The shelf holds 3 of 3 pieces, newest last.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -713,11 +767,11 @@
         "name": "the bean row",
         "seed": "bean",
         "plantedAt": "2026-12-17T17:47:59.865Z",
-        "growth": 0.6097722499999998,
-        "hoursGrown": 4.065148333333332,
+        "growth": 0.6100224583333331,
+        "hoursGrown": 4.066816388888888,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T17:47:59.865Z",
-        "at": "2026-12-17T21:51:05.398Z",
+        "at": "2026-12-17T21:51:11.403Z",
         "picked": 8,
         "pickedAt": "2026-12-17T17:36:29.158Z",
         "tends": 0,
@@ -756,11 +810,11 @@
         "name": "the green row",
         "seed": "bean",
         "plantedAt": "2026-12-17T20:22:01.058Z",
-        "growth": 0.22268083333333327,
-        "hoursGrown": 1.4845388888888904,
+        "growth": 0.22293104166666658,
+        "hoursGrown": 1.486206944444446,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T20:22:01.058Z",
-        "at": "2026-12-17T21:51:05.398Z",
+        "at": "2026-12-17T21:51:11.403Z",
         "picked": 6,
         "pickedAt": "2026-12-16T21:00:14.774Z",
         "tends": 0,
@@ -796,14 +850,8 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-17T21:51:05.398Z",
+    "at": "2026-12-17T21:51:11.403Z",
     "work": [
-      {
-        "at": "2026-12-17T21:34:13.488Z",
-        "act": "porch",
-        "place": "house",
-        "note": "sat on the porch of the house and rested"
-      },
       {
         "at": "2026-12-17T21:34:14.424Z",
         "act": "lakeside",
@@ -917,10 +965,16 @@
         "act": "porch",
         "place": "house",
         "note": "sat on the porch of the house and rested"
+      },
+      {
+        "at": "2026-12-17T21:51:11.090Z",
+        "act": "line",
+        "place": "studio",
+        "note": "added one line to the picture on the canvas"
       }
     ],
     "wood": 309,
-    "lines": 257,
+    "lines": 258,
     "landmarks": {
       "workbench": {
         "planed": 210,
@@ -998,11 +1052,6 @@
         "shelf": [
           {
             "kind": "carving",
-            "name": "a carving of the pond",
-            "at": "2026-12-17T21:14:51.865Z"
-          },
-          {
-            "kind": "carving",
             "name": "a carving of the greenhouse",
             "at": "2026-12-17T21:29:42.867Z"
           },
@@ -1010,6 +1059,11 @@
             "kind": "carving",
             "name": "a carving of the older note back",
             "at": "2026-12-17T21:40:41.551Z"
+          },
+          {
+            "kind": "carving",
+            "name": "a carving of watercolor painting",
+            "at": "2026-12-17T21:51:11.403Z"
           }
         ]
       },
@@ -11003,7 +11057,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 9328,
+  "signalsSeenId": 9329,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11202,217 +11256,211 @@
     "The person pinned a new notice on the park notice board: \"Corbin: the park board is yours.\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50165164331-b8",
-    "at": "2026-12-17T21:51:10.759Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-17T21:50:17.673Z",
-      "kind": "result",
-      "text": "You stood still at the open park and turned the park notice board over. Nothing came of it, and that was the point."
-    },
-    {
-      "at": "2026-12-17T21:50:17.673Z",
-      "kind": "observe",
-      "text": "There is nothing to show for this, and nothing is needed."
-    },
-    {
-      "at": "2026-12-17T21:50:17.673Z",
-      "kind": "memory",
-      "text": "kept: You stood still at the open park and turned the park notice board over. Nothing came of it, and that was the point."
-    },
-    {
-      "at": "2026-12-17T21:50:17.851Z",
-      "kind": "observe",
-      "text": "It is day 11, 16:49. The light is afternoon light, going gold. clear, the sea doing its one colour. — Your body is doing this: standing and thinking."
-    },
-    {
-      "at": "2026-12-17T21:50:17.851Z",
-      "kind": "recall",
-      "text": "sat by the water, relaxed, and turned one thing over in my head · next: try to paint the water band in three flat colours as the rules say"
-    },
-    {
-      "at": "2026-12-17T21:50:17.851Z",
-      "kind": "decide",
-      "text": "every act here is in cool-down"
-    },
-    {
-      "at": "2026-12-17T21:50:17.851Z",
-      "kind": "worker",
-      "text": "the block closed: 4 acts over 99 of 300 seconds: the tree by the pond; touch the water under the tree; the open park; stand and think"
-    },
-    {
-      "at": "2026-12-17T21:50:59.635Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
-    {
-      "at": "2026-12-17T21:50:59.856Z",
-      "kind": "observe",
-      "text": "You are at the open park. Open grass with the pond, the garden and the trees in view. — You have not done anything yet this block."
-    },
-    {
-      "at": "2026-12-17T21:51:01.665Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (1807 ms, 4481 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 1807,
-      "tokens": 4481
-    },
-    {
-      "at": "2026-12-17T21:51:01.666Z",
-      "kind": "decide",
-      "text": "stand: the answer could not be used (\"walk\" is not one of the actions you can do now. You can do: shift), so the yard took its own act"
-    },
-    {
-      "at": "2026-12-17T21:51:01.684Z",
-      "kind": "decide",
-      "text": "walk: nothing fresh is left at park, so he walks to garden",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T21:51:01.684Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-17T21:51:01.685Z",
-      "kind": "act",
-      "text": "walk to garden (20 s)"
-    },
-    {
-      "at": "2026-12-17T21:51:01.685Z",
-      "kind": "result",
-      "text": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed."
-    },
-    {
-      "at": "2026-12-17T21:51:01.685Z",
-      "kind": "observe",
-      "text": "Close by: the garden bed, dark soil, beans on sticks, a row of greens; the garden pots, four clay pots in a row on the garden plot."
-    },
-    {
-      "at": "2026-12-17T21:51:01.685Z",
-      "kind": "memory",
-      "text": "kept: You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed."
-    },
-    {
-      "at": "2026-12-17T21:51:01.843Z",
-      "kind": "observe",
-      "text": "It is day 11, 16:51. The light is afternoon light, going gold. clear, the sea doing its one colour. — You are at the garden bed. Dark soil with two named rows, a seed and a can by the bed."
-    },
-    {
-      "at": "2026-12-17T21:51:01.843Z",
-      "kind": "decide",
-      "text": "sky: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-17T21:51:01.844Z",
-      "kind": "decide",
-      "text": "sky: look at the sky",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T21:51:01.844Z",
-      "kind": "validate",
-      "text": "sky is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-17T21:51:01.845Z",
-      "kind": "act",
-      "text": "look at the sky (20 s)"
-    },
-    {
-      "at": "2026-12-17T21:51:01.845Z",
-      "kind": "result",
-      "text": "You looked up. It is a sky going orange at one edge."
-    },
-    {
-      "at": "2026-12-17T21:51:01.845Z",
-      "kind": "observe",
-      "text": "You did nothing else for a minute."
-    },
-    {
-      "at": "2026-12-17T21:51:01.845Z",
-      "kind": "memory",
-      "text": "kept: You looked up. It is a sky going orange at one edge."
-    },
-    {
-      "at": "2026-12-17T21:51:02.070Z",
-      "kind": "observe",
-      "text": "Your body is doing this: looking at the sky. — The last thing you did: You looked up. It is a sky going orange at one edge."
-    },
-    {
-      "at": "2026-12-17T21:51:02.076Z",
-      "kind": "decide",
-      "text": "walk: nothing fresh is left at garden, so he walks to studio",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T21:51:02.076Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-17T21:51:02.077Z",
-      "kind": "act",
-      "text": "walk to studio (20 s)"
-    },
-    {
-      "at": "2026-12-17T21:51:02.077Z",
-      "kind": "result",
-      "text": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door."
-    },
-    {
-      "at": "2026-12-17T21:51:02.077Z",
-      "kind": "observe",
-      "text": "Close by: the studio door pot, one clay pot beside the studio step; the sun, low, warm, throwing long shadows."
-    },
-    {
-      "at": "2026-12-17T21:51:02.077Z",
-      "kind": "memory",
-      "text": "kept: You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with"
-    },
-    {
-      "at": "2026-12-17T21:51:02.254Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: paint, paint"
-    },
-    {
-      "at": "2026-12-17T21:51:02.275Z",
-      "kind": "observe",
-      "text": "It is day 11, 16:51. The light is afternoon light, going gold. clear, the sea doing its one colour. — You are at the art studio. An open room on the street with an easel and canvas inside it and an open door."
-    },
-    {
-      "at": "2026-12-17T21:51:02.276Z",
-      "kind": "intention",
-      "text": "the block has 240 seconds left and no goal, so he takes up \"paint the next picture\""
-    },
-    {
-      "at": "2026-12-17T21:51:02.328Z",
-      "kind": "decide",
-      "text": "paint: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-17T21:51:02.329Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> paint"
-    },
-    {
-      "at": "2026-12-17T21:51:02.330Z",
-      "kind": "decide",
-      "text": "paint: paint a picture",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T21:51:02.330Z",
-      "kind": "validate",
-      "text": "paint is allowed now, 52 seconds"
-    },
     {
       "at": "2026-12-17T21:51:10.759Z",
       "kind": "error",
       "text": "You drew watercolor painting at the easel 2 times, but it did not pass the judge (the judge said: The whole image is just scattered shapes with no watercolor or painting.). It is not added to what you made."
+    },
+    {
+      "at": "2026-12-17T21:51:10.942Z",
+      "kind": "observe",
+      "text": "Your body is doing this: standing at the easel. — The last thing you tried did not work: You drew watercolor painting at the easel 2 times, but it did not pass the judge (the judge said: The whole image is just scattered shapes with no wate"
+    },
+    {
+      "at": "2026-12-17T21:51:10.942Z",
+      "kind": "decide",
+      "text": "examine: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-17T21:51:10.943Z",
+      "kind": "decide",
+      "text": "examine: look at his last picture",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T21:51:10.943Z",
+      "kind": "validate",
+      "text": "examine is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-17T21:51:10.944Z",
+      "kind": "act",
+      "text": "look at his last picture (20 s)"
+    },
+    {
+      "at": "2026-12-17T21:51:10.944Z",
+      "kind": "result",
+      "text": "You stood back from \"the house 3\". You painted the house: a wall, a roof, a door, a window and a step. The older painter said: works \"A house with a roof, chimney, and window sits under a sun.\", weak \"The porch chair is missing.\", next \"Dra"
+    },
+    {
+      "at": "2026-12-17T21:51:10.944Z",
+      "kind": "observe",
+      "text": "The note is about the picture in front of you, not about any other."
+    },
+    {
+      "at": "2026-12-17T21:51:10.944Z",
+      "kind": "memory",
+      "text": "kept: You stood back from \"the house 3\". You painted the house: a wall, a roof, a door, a window and a step. The older painter"
+    },
+    {
+      "at": "2026-12-17T21:51:11.089Z",
+      "kind": "observe",
+      "text": "It is day 11, 16:51. The light is afternoon light, going gold. clear, the sea doing its one colour. — You are at the art studio. An open room on the street with an easel and canvas inside it and an open door."
+    },
+    {
+      "at": "2026-12-17T21:51:11.089Z",
+      "kind": "recall",
+      "text": "sat by the water, relaxed, and turned one thing over in my head · next: try to paint the water band in three flat colours as the rules say"
+    },
+    {
+      "at": "2026-12-17T21:51:11.089Z",
+      "kind": "decide",
+      "text": "line: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-17T21:51:11.090Z",
+      "kind": "decide",
+      "text": "line: add a line to the picture",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T21:51:11.090Z",
+      "kind": "validate",
+      "text": "line is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-17T21:51:11.091Z",
+      "kind": "act",
+      "text": "add a line to the picture (32 s)"
+    },
+    {
+      "at": "2026-12-17T21:51:11.091Z",
+      "kind": "result",
+      "text": "You added one line to the picture on the canvas."
+    },
+    {
+      "at": "2026-12-17T21:51:11.091Z",
+      "kind": "observe",
+      "text": "added one line to the picture on the canvas"
+    },
+    {
+      "at": "2026-12-17T21:51:11.091Z",
+      "kind": "memory",
+      "text": "kept: You added one line to the picture on the canvas."
+    },
+    {
+      "at": "2026-12-17T21:51:11.249Z",
+      "kind": "observe",
+      "text": "Your body is doing this: adding a line to the picture. — The last thing you did: You added one line to the picture on the canvas."
+    },
+    {
+      "at": "2026-12-17T21:51:11.249Z",
+      "kind": "decide",
+      "text": "walk: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-17T21:51:11.250Z",
+      "kind": "decide",
+      "text": "walk: walk to the workbench corner",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T21:51:11.250Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-17T21:51:11.251Z",
+      "kind": "act",
+      "text": "walk to the workbench corner (20 s)"
+    },
+    {
+      "at": "2026-12-17T21:51:11.251Z",
+      "kind": "result",
+      "text": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
+    },
+    {
+      "at": "2026-12-17T21:51:11.251Z",
+      "kind": "observe",
+      "text": "Close by: the workbench corner, a bench with a vice, a saw and a board of tools; the stack of boards, four boards squared up along the workbench corner."
+    },
+    {
+      "at": "2026-12-17T21:51:11.251Z",
+      "kind": "memory",
+      "text": "kept: You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
+    },
+    {
+      "at": "2026-12-17T21:51:11.374Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: carve"
+    },
+    {
+      "at": "2026-12-17T21:51:11.401Z",
+      "kind": "observe",
+      "text": "It is day 11, 16:51. The light is afternoon light, going gold. clear, the sea doing its one colour. — You are at the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
+    },
+    {
+      "at": "2026-12-17T21:51:11.402Z",
+      "kind": "decide",
+      "text": "carve: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-17T21:51:11.403Z",
+      "kind": "decide",
+      "text": "carve: whittle a small piece",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T21:51:11.403Z",
+      "kind": "validate",
+      "text": "carve is allowed now, 37 seconds"
+    },
+    {
+      "at": "2026-12-17T21:51:11.403Z",
+      "kind": "act",
+      "text": "whittle a small piece (37 s)"
+    },
+    {
+      "at": "2026-12-17T21:51:11.403Z",
+      "kind": "result",
+      "text": "You whittled a carving of watercolor painting at the workbench and set it on the shelf. The shelf holds 3 of 3 pieces, newest last."
+    },
+    {
+      "at": "2026-12-17T21:51:11.403Z",
+      "kind": "observe",
+      "text": "The shavings are swept into one small pile and the shelf stays tidy."
+    },
+    {
+      "at": "2026-12-17T21:51:11.403Z",
+      "kind": "memory",
+      "text": "kept: You whittled a carving of watercolor painting at the workbench and set it on the shelf. The shelf holds 3 of 3 pieces, n"
+    },
+    {
+      "at": "2026-12-17T21:51:11.573Z",
+      "kind": "observe",
+      "text": "Your body is doing this: whittling a small piece at the workbench. — The last thing you did: You whittled a carving of watercolor painting at the workbench and set it on the shelf. The shelf holds 3 of 3 pieces, newest last."
+    },
+    {
+      "at": "2026-12-17T21:51:11.573Z",
+      "kind": "decide",
+      "text": "ponder: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-17T21:51:11.573Z",
+      "kind": "decide",
+      "text": "every act here is in cool-down"
+    },
+    {
+      "at": "2026-12-17T21:51:11.573Z",
+      "kind": "intention",
+      "text": "the goal \"paint the next picture\" was not done, so the next block takes up nothing it cannot do"
+    },
+    {
+      "at": "2026-12-17T21:51:11.573Z",
+      "kind": "worker",
+      "text": "the block closed: 7 acts over 169 of 300 seconds: the garden bed; look at the sky; the art studio; look at his last picture; add a line to the picture; walk to the workbench corner; whittle a small piece"
     }
   ],
   "lastCall": {
@@ -11424,128 +11472,23 @@
     "response": "{\"consider\":\"the water band edge I have been chasing all week, how it fades and bleeds into the sky\",\"notice\":\"the open park with grass pond trees and the workbench at the yard's edge\",\"interest\":\"the way the orange sky meets the water edge and holds its colour\",\"action\":{\"name\":\"walk\",\"params\":{\"where\":\"the easel\"}},\"doing\":\"steps toward the easel in the open park\",\"because\":\"I need to see what the easel has waiting before I paint\",\"narration\":\"I am walking to the easel to see what it holds\",\"think\":\"the water band I have been trying to paint all week, how it fades into the orange sky\",\"next_intention\":\"stay at the easel and see what subject it offers\",\"intention\":\"keep\",\"task\":{\"title\":\"water band edge\",\"step\":1,\"of\":3},\"liked\":{\"kind\":\"place\",\"words\":\"the easel in the open park\",\"words\":\"8 words or fewer\"} }"
   },
   "last": {
-    "success": false,
-    "action": "paint",
-    "message": "You drew watercolor painting at the easel 2 times, but it did not pass the judge (the judge said: The whole image is just scattered shapes with no watercolor or painting.). It is not added to what you made.",
+    "success": true,
+    "action": "carve",
+    "message": "You whittled a carving of watercolor painting at the workbench and set it on the shelf. The shelf holds 3 of 3 pieces, newest last.",
     "changes": {
-      "place": "studio",
-      "station": "the easel",
-      "rejected": true,
-      "attempts": 2
+      "carved": "a carving of watercolor painting",
+      "shelf": 3,
+      "place": "workbench",
+      "station": "whittle a small piece"
     },
     "observations": [
-      "The judge said: The whole image is just scattered shapes with no watercolor or painting.",
-      "Next time: Draw a clear sheet of paper with a brush and wet color washes so a stranger can see watercolor painting."
+      "The shavings are swept into one small pile and the shelf stays tidy."
     ],
-    "timestamp": "2026-12-17T21:51:05.398Z",
-    "secs": 60
+    "timestamp": "2026-12-17T21:51:11.403Z",
+    "secs": 37
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-17T21:41:32.363Z",
-      "startedAt": "2026-12-17T21:41:32.363Z",
-      "endedAt": "2026-12-17T21:41:32.363Z",
-      "changes": {
-        "hang": "swing",
-        "slot": 1,
-        "place": "tree",
-        "station": "hang a swing on the big tree"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "hangswing",
-      "params": {},
-      "because": "",
-      "say": "hang a swing on the big tree",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You hung a small rope swing from the low branch of the big tree. It hangs straight over the grass and replaces anything that was there before.",
-      "learned": "The rope is knotted tight and the seat hangs level.",
-      "secs": 37,
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-17T21:41:32.527Z",
-      "startedAt": "2026-12-17T21:41:32.527Z",
-      "endedAt": "2026-12-17T21:41:32.527Z",
-      "changes": {
-        "hang": "feeder",
-        "slot": 1,
-        "place": "tree",
-        "station": "hang a bird feeder on the big tree"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "hangfeeder",
-      "params": {},
-      "because": "",
-      "say": "hang a bird feeder on the big tree",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You hung a small bird feeder from the low branch of the big tree. It hangs straight and replaces anything that was there before.",
-      "learned": "The feeder sways a little and the seed sits in its tray.",
-      "secs": 50,
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-17T21:42:10.488Z",
-      "startedAt": "2026-12-17T21:42:10.488Z",
-      "endedAt": "2026-12-17T21:42:10.488Z",
-      "changes": {
-        "place": "house",
-        "room": "the kitchen",
-        "station": "the table",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "interest": "the house",
-        "pull": "walk"
-      },
-      "action": "walk",
-      "params": {
-        "to": "house"
-      },
-      "because": "nothing fresh is left at tree, so he walks to middle",
-      "say": "nothing fresh is left at tree, so he walks to middle",
-      "think": "Something out there wants a closer look and I have the time.",
-      "ok": true,
-      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-17T21:42:10.637Z",
-      "startedAt": "2026-12-17T21:42:10.637Z",
-      "endedAt": "2026-12-17T21:42:10.637Z",
-      "changes": {
-        "done": "porch",
-        "place": "porch",
-        "station": "the porch chair",
-        "chair": "the porch chair",
-        "bench": "the porch chair",
-        "sitting": true
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "porch",
-      "params": {},
-      "because": "",
-      "say": "sitting on the porch",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You sat on the porch of the house and rested.",
-      "learned": "sat on the porch of the house and rested",
-      "secs": 52,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-17T21:42:10.805Z",
       "startedAt": "2026-12-17T21:42:10.805Z",
@@ -13467,6 +13410,101 @@
       "result": "You drew watercolor painting at the easel 2 times, but it did not pass the judge (the judge said: The whole image is just scattered shapes with no watercolor or",
       "secs": 52,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T21:51:10.943Z",
+      "startedAt": "2026-12-17T21:51:10.943Z",
+      "endedAt": "2026-12-17T21:51:10.943Z",
+      "changes": {
+        "examined": "the house 3",
+        "place": "studio"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "examine",
+      "params": {},
+      "because": "",
+      "say": "look at his last picture",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You stood back from \"the house 3\". You painted the house: a wall, a roof, a door, a window and a step. The older painter said: works \"A house with a roof, chimn",
+      "learned": "The note is about the picture in front of you, not about any other.",
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T21:51:11.090Z",
+      "startedAt": "2026-12-17T21:51:11.090Z",
+      "endedAt": "2026-12-17T21:51:11.090Z",
+      "changes": {
+        "done": "line",
+        "place": "studio"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "line",
+      "params": {},
+      "because": "",
+      "say": "add a line to the picture",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You added one line to the picture on the canvas.",
+      "learned": "added one line to the picture on the canvas",
+      "secs": 32,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T21:51:11.250Z",
+      "startedAt": "2026-12-17T21:51:11.250Z",
+      "endedAt": "2026-12-17T21:51:11.250Z",
+      "changes": {
+        "place": "workbench"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "workbench"
+      },
+      "because": "",
+      "say": "walk to the workbench corner",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools.",
+      "learned": "Close by: the workbench corner, a bench with a vice, a saw and a board of tools; the stack of boards, four boards squared up along the workbench corner.",
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T21:51:11.403Z",
+      "startedAt": "2026-12-17T21:51:11.403Z",
+      "endedAt": "2026-12-17T21:51:11.403Z",
+      "changes": {
+        "carved": "a carving of watercolor painting",
+        "shelf": 3,
+        "place": "workbench",
+        "station": "whittle a small piece"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "carve",
+      "params": {},
+      "because": "",
+      "say": "whittle a small piece",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You whittled a carving of watercolor painting at the workbench and set it on the shelf. The shelf holds 3 of 3 pieces, newest last.",
+      "learned": "The shavings are swept into one small pile and the shelf stays tidy.",
+      "secs": 37,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -13835,62 +13873,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-17T21:45:57.261Z",
-      "action": "stand",
-      "what": "an act",
-      "place": "garden",
-      "felt": {
-        "fullness": 80,
-        "energy": 100,
-        "wonder": 74,
-        "joy": 90,
-        "calm": 51
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-17T21:46:51.928Z",
-      "action": "rake",
-      "what": "raking the garden bed",
-      "place": "garden",
-      "felt": {
-        "fullness": 81,
-        "energy": 100,
-        "wonder": 73,
-        "joy": 90,
-        "calm": 50
-      },
-      "said": "raking the garden bed"
-    },
-    {
-      "at": "2026-12-17T21:46:52.159Z",
-      "action": "examine",
-      "what": "looking at the garden bed",
-      "place": "garden",
-      "felt": {
-        "fullness": 81,
-        "energy": 100,
-        "wonder": 77,
-        "joy": 91,
-        "calm": 50
-      },
-      "said": "looking at the garden bed"
-    },
-    {
-      "at": "2026-12-17T21:46:52.381Z",
-      "action": "walk",
-      "what": "walking to the house",
-      "place": "house",
-      "felt": {
-        "fullness": 81,
-        "energy": 98,
-        "wonder": 77,
-        "joy": 90,
-        "calm": 49
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-17T21:46:52.581Z",
       "action": "porch",
@@ -14394,9 +14376,65 @@
         "calm": 48
       },
       "said": "nothing fresh is left at garden, so he walks to studio"
+    },
+    {
+      "at": "2026-12-17T21:51:10.943Z",
+      "action": "examine",
+      "what": "look at his last picture",
+      "place": "studio",
+      "felt": {
+        "fullness": 80,
+        "energy": 91,
+        "wonder": 86,
+        "joy": 100,
+        "calm": 45
+      },
+      "said": "look at his last picture"
+    },
+    {
+      "at": "2026-12-17T21:51:11.090Z",
+      "action": "line",
+      "what": "add a line to the picture",
+      "place": "studio",
+      "felt": {
+        "fullness": 81,
+        "energy": 94,
+        "wonder": 85,
+        "joy": 99,
+        "calm": 45
+      },
+      "said": "add a line to the picture"
+    },
+    {
+      "at": "2026-12-17T21:51:11.250Z",
+      "action": "walk",
+      "what": "walk to the workbench corner",
+      "place": "workbench",
+      "felt": {
+        "fullness": 82,
+        "energy": 93,
+        "wonder": 84,
+        "joy": 98,
+        "calm": 45
+      },
+      "said": "walk to the workbench corner"
+    },
+    {
+      "at": "2026-12-17T21:51:11.403Z",
+      "action": "carve",
+      "what": "whittle a small piece",
+      "place": "workbench",
+      "felt": {
+        "fullness": 81,
+        "energy": 95,
+        "wonder": 83,
+        "joy": 97,
+        "calm": 45
+      },
+      "said": "whittle a small piece"
     }
   ],
-  "lastLine": "nothing fresh is left at garden, so he walks to studio",
+  "lastLine": "whittle a small piece",
   "chat": [
     {
       "at": "2026-12-16T00:43:59.675813+00:00",
@@ -14800,7 +14838,7 @@
       "open": true
     }
   ],
-  "activityAt": "2026-12-17T21:51:05.398Z",
+  "activityAt": "2026-12-17T21:51:11.403Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?"
@@ -15279,11 +15317,11 @@
       "name": "the bean row",
       "seed": "bean",
       "plantedAt": "2026-12-17T17:47:59.865Z",
-      "growth": 0.6097722499999998,
-      "hoursGrown": 4.065148333333332,
+      "growth": 0.6100224583333331,
+      "hoursGrown": 4.066816388888888,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T17:47:59.865Z",
-      "at": "2026-12-17T21:51:05.398Z",
+      "at": "2026-12-17T21:51:11.403Z",
       "picked": 8,
       "pickedAt": "2026-12-17T17:36:29.158Z",
       "tends": 0,
@@ -15322,11 +15360,11 @@
       "name": "the green row",
       "seed": "bean",
       "plantedAt": "2026-12-17T20:22:01.058Z",
-      "growth": 0.22268083333333327,
-      "hoursGrown": 1.4845388888888904,
+      "growth": 0.22293104166666658,
+      "hoursGrown": 1.486206944444446,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T20:22:01.058Z",
-      "at": "2026-12-17T21:51:05.398Z",
+      "at": "2026-12-17T21:51:11.403Z",
       "picked": 6,
       "pickedAt": "2026-12-16T21:00:14.774Z",
       "tends": 0,
@@ -15423,38 +15461,6 @@
     "scrapes": 148
   },
   "trace": [
-    {
-      "at": "2026-12-17T20:56:42.201Z",
-      "action": "skipstone",
-      "place": "jetty",
-      "station": "skip a stone from the jetty"
-    },
-    {
-      "at": "2026-12-17T20:56:42.319Z",
-      "action": "bailjetty",
-      "place": "jetty",
-      "station": "the small jetty"
-    },
-    {
-      "at": "2026-12-17T20:56:41.479Z",
-      "action": "like",
-      "place": "jetty",
-      "thing": "bailed rainwater off the jetty planks with a tin can, 202 times until boards",
-      "words": "bailed rainwater off the jetty planks with a tin can, 202 times until boards",
-      "source": "shelf"
-    },
-    {
-      "at": "2026-12-17T20:57:25.559Z",
-      "action": "walk",
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "via": "door",
-      "interest": "the house",
-      "pull": "walk",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2026-12-17T20:57:25.666Z",
       "action": "porch",
@@ -18235,10 +18241,31 @@
       "place": "studio",
       "refused": true,
       "why": "You drew watercolor painting at the easel 2 times, but it did not pass the judge (the judge said: The whole image is just scattered shapes with no watercolor or"
+    },
+    {
+      "at": "2026-12-17T21:51:10.943Z",
+      "action": "examine",
+      "place": "studio"
+    },
+    {
+      "at": "2026-12-17T21:51:11.090Z",
+      "action": "line",
+      "place": "studio"
+    },
+    {
+      "at": "2026-12-17T21:51:11.250Z",
+      "action": "walk",
+      "place": "workbench"
+    },
+    {
+      "at": "2026-12-17T21:51:11.403Z",
+      "action": "carve",
+      "place": "workbench",
+      "station": "whittle a small piece"
     }
   ],
   "sitting": null,
-  "room": "the art studio",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
