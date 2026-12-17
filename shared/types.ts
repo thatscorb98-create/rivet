@@ -380,7 +380,36 @@ export type ParkBoardLine = { at: string; text: string; by: 'corbin' }
  * `from` is `person` only when the words are Corbin's, kept exactly as he wrote
  * them, so a line of his can sit in the same thread without changing voice.
  */
-export type ThoughtLine = { at: string; text: string; from?: 'him' | 'person' }
+export type ThoughtLine = {
+  at: string
+  text: string
+  from?: 'him' | 'person'
+  /** plain real-life topic, when it came from a question, a read or a message */
+  topic?: string
+  /** where the thought came from: his own thought, a question, or a cafe read */
+  source?: 'thought' | 'wonder' | 'lookup'
+}
+
+export type TopicRecord = {
+  name: string
+  /** the newest thought in this topic */
+  lastAt: string
+  /** one short line in his own words about why it keeps coming back */
+  reflection?: string
+  reflectionAt?: string
+  /** how many thoughts the topic held when he reflected */
+  reflectedCount?: number
+}
+
+/** A real question about the world he is carrying to the cafe computer. */
+export type QuestionCarry = {
+  at: string
+  question: string
+  query: string
+  topic: string
+  fromWonder?: { id?: string; at?: string; what?: string }
+  fromTopic?: string
+}
 
 /** One thing he wants, or one thing Corbin asked of him. */
 export type Ask = {
@@ -565,6 +594,12 @@ export type CreatureState = {
   thoughts?: Thought[]
   /** every thought he had, in his own words, with the time. The next block reads it back */
   thoughtLog?: ThoughtLine[]
+  /** the real-life topics he keeps, with the short reflection on each */
+  topics?: TopicRecord[]
+  /** the topic at the top of his list when he last reflected */
+  topTopic?: string
+  /** a real question he is walking to the internet cafe to look up */
+  questionCarry?: QuestionCarry | null
   /** what he last did at each place, for the tap card */
   places?: Record<string, PlaceLog>
   /** the sky, the light, the ground and what stands on it */

@@ -486,7 +486,7 @@ export const lowDayLine = (low: LowDay): string =>
 
 /* ------------------------------------------------- thoughts and actions --- */
 
-export type HisEntry = { at: string; kind: 'thought' | 'action'; text: string }
+export type HisEntry = { at: string; kind: 'thought' | 'action'; text: string; topic?: string; source?: string }
 
 const msAt = (iso: string): number => {
   const t = Date.parse(iso)
@@ -516,7 +516,13 @@ export function hisList(state: CreatureState, max = 60): HisEntry[] {
     if (!text || t.from === 'person') continue
     // the name of an act is not a thought, and it is never shown as one
     if (isActLabel(text)) continue
-    push({ at: t.at, kind: 'thought', text })
+    push({
+      at: t.at,
+      kind: 'thought',
+      text,
+      ...(t.topic ? { topic: t.topic } : {}),
+      ...(t.source ? { source: t.source } : {}),
+    })
   }
   // A note is his thought, written down at the desk. It is read from the note
   // itself, so the list shows the same words at the same time the notepad shows

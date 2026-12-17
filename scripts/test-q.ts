@@ -58,7 +58,20 @@ import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
 import { freshLine } from './mind/act'
 import { questionAnswer, thoughtLine } from '../shared/answers'
-import { groupThoughts, MAX_TOPICS, OTHER_TOPIC } from '../shared/thought-topics'
+import {
+  groupThoughts,
+  isQuestionThought,
+  topicFromQuestion,
+  topicFromLookup,
+  plainTopicName,
+  sourceTopicFor,
+  MAX_TOPICS,
+  OTHER_TOPIC,
+  TOPIC_FADE_MS,
+  WORLD_QUESTION_TOPIC,
+  READ_TOPIC,
+  type TopicThought,
+} from '../shared/thought-topics'
 import {
   askAbout,
   askRows,
@@ -5592,5 +5605,83 @@ await checkAsync(290, 'a live paint settles with the judge at the easel before t
   if (!/not added/i.test(rejected.message) || rejected.message !== r.lastResult) return `the rejected line is not honest: ${rejected.message}`
   if (((r as unknown as { made?: Made[] }).made ?? []).some((m) => m.kind === 'painting')) return 'a rejected drawing was added to made'
   if (r.activity !== 'standing at the easel') return `after a rejection the activity says \"${r.activity}\"`
+  return null
+})
+
+// Check 286: topics are plain real-life things, furniture is not a topic by
+// itself, questions get a plain topic, cafe reads and Corbin's words seed a
+// topic, and topics with no new thought for 14 days fade.
+check(286, 'thought topics are real-life things with plain question and read topics, no furniture, and a 14-day fade', () => {
+  if (!isQuestionThought('why does the sky turn red at night?')) return 'a real question about the sky was not read as a question'
+  if (!isQuestionThought('why does the sky turn red at night')) return 'a real question without a question mark was not read as one'
+  if (!isQuestionThought('where does the rain go?')) return 'a question about rain was not read as a question'
+  if (isQuestionThought('the sky is red tonight')) return 'a plain statement was read as a question'
+  if (isQuestionThought('can I have a new pencil?')) return 'an ask for a thing was read as a question about the world'
+  if (topicFromQuestion('why does the sky turn red at night') !== 'the sky') return `the sky question got ${topicFromQuestion('why does the sky turn red at night')}`
+  if (topicFromQuestion('where does the rain go?') !== 'the rain') return `the rain question got ${topicFromQuestion('where does the rain go?')}`
+  if (topicFromQuestion('why does anything exist at all?') !== WORLD_QUESTION_TOPIC)
+    return `a question with no named thing got ${topicFromQuestion('why does anything exist at all?')}`
+  if (topicFromLookup('red foxes') !== 'the fox') return `a read about red foxes got ${topicFromLookup('red foxes')}`
+  if (topicFromLookup('example.com') !== READ_TOPIC) return `an unnamed read got ${topicFromLookup('example.com')}`
+  if (plainTopicName('the workbench') !== '' || plainTopicName('the studio') !== '' || plainTopicName('the notice board') !== '' || plainTopicName('the journal desk') !== '')
+    return 'furniture was accepted as a topic name'
+
+  const now = '2026-12-17T12:00:00.000Z'
+  const thought = (text: string, at: string, extra: Partial<TopicThought> = {}): TopicThought => ({ text, at, ...extra })
+  const thoughts: TopicThought[] = [
+    thought('the lake is low this morning', '2026-12-17T09:00:00Z'),
+    thought('the lake holds the pale sky', '2026-12-17T10:00:00Z'),
+    thought('the lake was frozen over', '2026-12-01T10:00:00Z'),
+    thought('the garden is dark and wet', '2026-12-17T08:00:00Z'),
+    thought('the garden needs water', '2026-12-17T09:10:00Z'),
+    thought('the workbench is cleared', '2026-12-17T09:20:00Z'),
+    thought('the workbench holds the saw', '2026-12-17T09:25:00Z'),
+    thought('the workbench is dusty', '2026-12-17T09:30:00Z'),
+    thought('the studio is quiet', '2026-12-17T09:35:00Z'),
+    thought('the studio door is open', '2026-12-17T09:40:00Z'),
+    thought('the notice board is full', '2026-12-17T09:45:00Z'),
+    thought('the notice board needs a new pin', '2026-12-17T09:50:00Z'),
+    thought('the journal desk is tidy', '2026-12-17T09:55:00Z'),
+    thought('the journal desk has paper', '2026-12-17T09:57:00Z'),
+    thought('why does the sky turn red at night?', '2026-12-17T10:10:00Z'),
+    thought('where does the rain go?', '2026-12-17T10:20:00Z'),
+    thought('why does anything exist at all?', '2026-12-17T10:30:00Z'),
+    thought('The red fox is a small wild animal.', '2026-12-17T10:40:00Z', { topic: 'the fox', source: 'lookup' }),
+  ]
+  const st = blank()
+  const topics = groupThoughts(st, thoughts, MAX_TOPICS, now)
+  const names = topics.map((t) => t.name)
+  for (const want of ['the lake', 'the garden', 'the sky', 'the rain', 'the fox', WORLD_QUESTION_TOPIC]) {
+    if (!names.includes(want)) return `the topic ${want} is missing from ${names.join(', ')}`
+  }
+  for (const bad of ['the workbench', 'the studio', 'the notice', 'the notice board', 'the journal', 'the journal desk', 'the desk']) {
+    if (names.includes(bad)) return `furniture became a topic by itself: ${bad}`
+  }
+  if (topics.some((t) => /\b(workbench|studio|notice|journal desk|desk|chair|computer|shelf)\b/.test(t.name)))
+    return 'a furniture topic crept into the list'
+  const lake = topics.find((t) => t.name === 'the lake')
+  if (!lake || lake.count !== 2 || lake.thoughts.length !== 2) return `the lake kept ${lake?.count} thoughts, not the 2 within 14 days`
+  if (lake.thoughts.some((t) => /frozen/.test(t.text))) return 'a thought older than 14 days stayed in its topic'
+  if (lake.thoughts[0].text !== 'the lake holds the pale sky') return 'the lake thoughts are not newest first'
+  const fox = topics.find((t) => t.name === 'the fox')
+  if (!fox || fox.count !== 1) return 'a single cafe read did not keep its own topic'
+  if (names[names.length - 1] !== OTHER_TOPIC) return 'other things is not last'
+  for (const t of topics) {
+    if (t.count !== t.thoughts.length) return `${t.name} count does not match its thoughts`
+    for (let i = 1; i < t.thoughts.length; i++) {
+      if (Date.parse(t.thoughts[i - 1].at) < Date.parse(t.thoughts[i].at)) return `${t.name} is not newest first`
+    }
+  }
+  const faded = groupThoughts(st, [thought('the lake is low', '2026-11-01T10:00:00Z'), thought('the lake is calm', '2026-11-02T10:00:00Z')], MAX_TOPICS, now)
+  if (faded.some((t) => t.name === 'the lake')) return 'a topic with no new thought for 14 days did not fade'
+
+  // Corbin's recent words seed a plain topic when his thought picks the same thing up
+  const src = blank()
+  ;(src as unknown as { chat?: unknown[] }).chat = [{ at: '2026-12-17T11:50:00.000Z', from: 'person', text: 'Paint me a cat' }]
+  const tagged = sourceTopicFor(src, 'I saw the cat sitting by the fence', '2026-12-17T12:00:00.000Z')
+  if (tagged.topic !== 'the cat') return `Corbin's cat message did not give the thought its topic: ${JSON.stringify(tagged)}`
+  const grouped = groupThoughts(src, [{ at: '2026-12-17T12:00:00.000Z', text: 'I saw the cat sitting by the fence', ...tagged }], MAX_TOPICS, now)
+  if (grouped[0]?.name !== 'the cat') return `the Corbin topic did not appear: ${grouped.map((t) => t.name).join(', ')}`
+  if (TOPIC_FADE_MS !== 14 * 24 * 60 * 60 * 1000) return 'the topic fade is not 14 days'
   return null
 })

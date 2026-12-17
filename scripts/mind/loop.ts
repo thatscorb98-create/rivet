@@ -36,6 +36,7 @@ import {
 import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, closeTo, isActLabel, lapActsOf, orderActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
+import { isQuestionThought, sourceTopicFor } from '../../shared/thought-topics'
 import { settlePendingPainting, type JudgeFn } from './easel'
 import { newestWork, readWork, takeLines, workOf } from './work'
 import { goalAction, goalIsReal, pickOffer, placeFor, realActs, workAt } from './rhythm'
@@ -401,6 +402,9 @@ export function keepThought(
   if (!plainThought(line)) return
   // the act's own line is not a thought about a thing: it has its own card
   if (sameThing(line, state.activity ?? '')) return
+  // a real question about the world is a thought too: keep it with its plain topic
+  const question = isQuestionThought(line)
+  if (!question && !plainThought(line)) return
   // the same thought in other words is the same thought: it stays out of the log
   if ((state.thoughtLog ?? []).slice(-24).some((t) => sameThing(t.text ?? '', line))) return
   // the same words again in one block are not a new thought: they are dropped,
@@ -414,7 +418,15 @@ export function keepThought(
   // a line that echoes the shape of the answer is not a thought: a key and a
   // colon in it means the model wrote the form, not his words
   if (/"[a-z_]+\s*"\s*:/i.test(line) || /\b(words|because|kind|question)"\s*:/i.test(line)) return
-  state.thoughtLog = [...(state.thoughtLog ?? []), { at, text: line, from }].slice(-MAX_THOUGHTS)
+  const tagged = from === 'him' ? sourceTopicFor(state, line, at) : {}
+  const entry = {
+    at,
+    text: line,
+    from,
+    ...(tagged.topic ? { topic: tagged.topic } : {}),
+    ...(tagged.source ? { source: tagged.source } : {}),
+  }
+  state.thoughtLog = [...(state.thoughtLog ?? []), entry].slice(-MAX_THOUGHTS)
   // the same words at the same time go in the notepad, so a thought is a note
   if (from === 'him') {
     const journal = state.journal ?? []
@@ -1817,7 +1829,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // easel and did nothing at all for a while": the act's own line, with You
       // turned into I. So a line that says the act again is not a thought, and a
       // real one comes from his state instead. No new call for the words.
-      const fresh = own && plainThought(own) && !sameThing(own, result.message) && !sameThing(own, label)
+      const fresh = own && (plainThought(own) || isQuestionThought(own)) && !sameThing(own, result.message) && !sameThing(own, label)
       const line = wonderThought || (fresh ? own : thoughtLine(state))
       if (line) keepThought(state, result.timestamp, line, 'him', plan.startedAt)
     }

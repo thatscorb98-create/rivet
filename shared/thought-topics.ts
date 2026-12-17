@@ -1,16 +1,24 @@
-import type { CreatureState } from './types'
+import type { CreatureState, TopicRecord } from './types'
 
 /**
- * Group his real thoughts under topics taken from his own words.
+ * Group his real thoughts under plain topics from his own life and words.
  *
  * The rule is fixed and runs in code, with no model call:
- * - A topic name is "the" plus a word he really used after "the", "a" or "an"
- *   in a thought (for example "the pond", "the light", "the bean"). A word
- *   becomes a named topic only when it appears that way in at least two
- *   thoughts.
- * - Each thought joins the topic word from its text that appears in the most
+ * - A topic name is a plain real-life thing: the lake, the garden, the pond,
+ *   the sky, the weather, the house, the tree, a question about the world, or
+ *   what he read. Furniture is not a topic by itself: the workbench, studio,
+ *   notice board, journal desk, desk, chair, computer and shelves are skipped.
+ * - A thought that asks a real question about the world gets its plain topic
+ *   from the thing it asks about ("why does the sky turn red at night" -> "the
+ *   sky", "where does the rain go" -> "the rain"). A question with no named
+ *   thing falls under "a question about the world".
+ * - Topics also come from what he reads at the internet cafe, his wonderings,
+ *   and Corbin's messages and letters. Those are stored as `topic` on the
+ *   thought line when the thought is written; no category is invented.
+ * - A statement joins the topic word from its text that appears in the most
  *   thoughts. A tie goes to the topic that matches the real place of the
  *   nearest successful act before the thought, then to the word he said first.
+ * - Topics with no new thought for 14 days fade, the same as interests.
  * - Topics sort by how many thoughts they hold, biggest first. A tie keeps the
  *   topic with the newer thought above. Inside a topic, the newest thought is
  *   first.
@@ -19,11 +27,14 @@ import type { CreatureState } from './types'
  */
 
 export const OTHER_TOPIC = 'other things'
+export const WORLD_QUESTION_TOPIC = 'a question about the world'
+export const READ_TOPIC = 'what he read'
 export const MAX_TOPICS = 12
+export const TOPIC_FADE_MS = 14 * 24 * 60 * 60 * 1000
 const MIN_TOPIC_THOUGHTS = 2
 const PLACE_WINDOW_MS = 15 * 60 * 1000
 
-export type TopicThought = { at: string; text: string; kind?: string }
+export type TopicThought = { at: string; text: string; kind?: string; topic?: string; source?: string }
 
 export type ThoughtTopic = {
   name: string
@@ -49,7 +60,8 @@ const STOP = new Set(
 const ADJ = new Set(
   (
     'big small little open flat empty quiet dark deep dim low high wide neat wooden bare wet dry full good better best ' +
-    'first last next single whole real new old plain smooth uneven leaning black orange scribbled slatted second third'
+    'first last next single whole real new old plain smooth uneven leaning black orange scribbled slatted second third ' +
+    'red blue green white small large tiny warm cold hot bright'
   ).split(/\s+/),
 )
 
@@ -63,6 +75,71 @@ const GENERIC = new Set(
   ).split(/\s+/),
 )
 
+/**
+ * Furniture and tools that are not a topic by themselves. Real-life things on
+ * the map (the lake, the garden, the pond, the house, the tree) stay.
+ */
+const FURNITURE = new Set(
+  (
+    'workbench workbench-corner studio notice noticeboard board journal journal-desk desk easel computer screen ' +
+    'keyboard chair shelf shelves wood pot pots tool tools vice saw table door'
+  ).split(/\s+/),
+)
+
+/** Fixed fallback topics that are allowed even though they are phrases. */
+const FIXED_TOPICS = new Set([WORLD_QUESTION_TOPIC, READ_TOPIC])
+
+/** Plain real-life things, longest and most specific first. */
+const WORLD_THINGS: { re: RegExp; topic: string }[] = [
+  { re: /\b(sky|sunset|sunrise|twilight|dawn|dusk)\b/i, topic: 'the sky' },
+  { re: /\b(weather|climate)\b/i, topic: 'the weather' },
+  { re: /\b(rain|raining|raindrop|raindrops|shower)\b/i, topic: 'the rain' },
+  { re: /\b(snow|snowing|snowflake|snowflakes)\b/i, topic: 'the snow' },
+  { re: /\b(wind|winds|breeze|gale)\b/i, topic: 'the wind' },
+  { re: /\b(cloud|clouds|cloudy)\b/i, topic: 'the clouds' },
+  { re: /\b(storm|storms|thunder|lightning)\b/i, topic: 'the weather' },
+  { re: /\b(sun|sunlight|sunshine)\b/i, topic: 'the sun' },
+  { re: /\b(moon|moonlight)\b/i, topic: 'the moon' },
+  { re: /\b(stars?|constellations?)\b/i, topic: 'the stars' },
+  { re: /\b(night|nights|nighttime)\b/i, topic: 'the night' },
+  { re: /\b(lake|lakes)\b/i, topic: 'the lake' },
+  { re: /\b(pond|ponds)\b/i, topic: 'the pond' },
+  { re: /\b(sea|ocean|tide|waves?)\b/i, topic: 'the sea' },
+  { re: /\b(river|rivers|stream|streams|creek)\b/i, topic: 'the river' },
+  { re: /\b(water|rainwater)\b/i, topic: 'the water' },
+  { re: /\b(trees?|branch|branches|leaves|leaf|crown)\b/i, topic: 'the tree' },
+  { re: /\b(garden|gardens|growing things)\b/i, topic: 'the garden' },
+  { re: /\b(flowers?|blossom|blooms?)\b/i, topic: 'the flowers' },
+  { re: /\b(plants?|seedlings?|shoots?)\b/i, topic: 'the plants' },
+  { re: /\b(seeds?|beans?)\b/i, topic: 'the seeds' },
+  { re: /\b(soil|earth|dirt|ground)\b/i, topic: 'the soil' },
+  { re: /\b(birds?|sparrows?|gulls?|robin)\b/i, topic: 'the birds' },
+  { re: /\b(animals?|creatures?)\b/i, topic: 'the animals' },
+  { re: /\b(insects?|bugs?|bees?|ants?|butterflies|butterfly|moths?)\b/i, topic: 'the insects' },
+  { re: /\b(fish|fishes|eels?)\b/i, topic: 'the fish' },
+  { re: /\b(fox|foxes)\b/i, topic: 'the fox' },
+  { re: /\b(cats?|kittens?)\b/i, topic: 'the cat' },
+  { re: /\b(dogs?|puppies|puppy)\b/i, topic: 'the dog' },
+  { re: /\b(house|houses|home|homes)\b/i, topic: 'the house' },
+  { re: /\b(fire|fires|flames|smoke|ash)\b/i, topic: 'the fire' },
+  { re: /\b(people|person|neighbours?|neighbors?|strangers?)\b/i, topic: 'the people' },
+  { re: /\b(town|towns|village|city|cities)\b/i, topic: 'the town' },
+  { re: /\b(street|streets|road|roads)\b/i, topic: 'the street' },
+  { re: /\b(world|earth|planet)\b/i, topic: 'the world' },
+  { re: /\b(seasons?|spring|summer|autumn|winter)\b/i, topic: 'the seasons' },
+  { re: /\b(mountains?|hills?)\b/i, topic: 'the mountains' },
+  { re: /\b(forest|forests|woods|woodland)\b/i, topic: 'the forest' },
+  { re: /\b(grass|meadow|field|fields)\b/i, topic: 'the grass' },
+  { re: /\b(reeds?|lily|lilies)\b/i, topic: 'the reeds' },
+  { re: /\b(rocks?|stones?|pebbles?)\b/i, topic: 'the stones' },
+  { re: /\b(bread|food|cooking|soup|tea)\b/i, topic: 'the food' },
+  { re: /\b(music|songs?|singing)\b/i, topic: 'the music' },
+  { re: /\b(books?|stories|story|poems?)\b/i, topic: 'the books' },
+  { re: /\b(letter|letters|mail)\b/i, topic: 'the letters' },
+  { re: /\b(maps?|map of|countries|country)\b/i, topic: 'the world' },
+  { re: /\b(clocks?|time|hours?|days?)\b/i, topic: 'time' },
+]
+
 type PlaceDecision = {
   at?: string
   ok?: boolean
@@ -75,16 +152,101 @@ const msAt = (iso?: string): number => {
   return Number.isFinite(t) ? t : 0
 }
 
-const wordsOf = (text: string): string[] =>
+const cleanText = (text: string): string =>
   String(text ?? '')
-    .toLowerCase()
     .replace(/[’‘]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+
+const wordsOf = (text: string): string[] =>
+  cleanText(text)
+    .toLowerCase()
     .replace(/'s\b/g, '')
     .replace(/[^a-z0-9'\- ]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .split(' ')
     .filter(Boolean)
+
+/** True for a real question about the world, in one plain line. */
+export function isQuestionThought(text: string): boolean {
+  const line = cleanText(text)
+  if (!line) return false
+  const words = line.split(/\s+/).filter(Boolean)
+  if (words.length < 3 || words.length > 22) return false
+  if (/^(can|could|may|will|would)\s+(i|we)\b/i.test(line)) return false
+  if (/\b(meaning of life|my purpose|who am i|what am i|do i exist)\b/i.test(line)) return false
+  const opens = /^(why|how|where|what|when|which|who|does|do|did|is|are|can|could|will|would|should)\b/i.test(line)
+  if (!opens) return false
+  if (/^(does|do|did|is|are|can|could|will|would|should)\b/i.test(line) && !/\?\s*$/.test(line)) return false
+  if (!/\?\s*$/.test(line)) {
+    // a plain wondering like "why does the sky turn red at night" has a real
+    // question word and a real thing; a line that only says "what a day" is not
+    if (!/^(why|how|where|what|when|which|who)\b/i.test(line)) return false
+    if (!WORLD_THINGS.some((w) => w.re.test(line))) return false
+  }
+  return true
+}
+
+/** A plain, real-life topic name, or '' when the words are not one. */
+export function plainTopicName(raw: string): string {
+  let t = cleanText(raw)
+    .toLowerCase()
+    .replace(/^["'`]+|["'`]+$/g, '')
+    .replace(/[.!?,;:]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!t) return ''
+  if (t === 'question about the world' || t === 'questions about the world' || t === 'a question about the world')
+    return WORLD_QUESTION_TOPIC
+  if (t === 'what he read' || t === 'a thing he read' || t === 'a thing he read about') return READ_TOPIC
+  t = t.replace(/^(?:a topic|topic about|about)\s+/i, '').trim()
+  if (!t) return ''
+  if (!t.startsWith('the ')) t = `the ${t}`
+  if (FIXED_TOPICS.has(t)) return t
+  const words = t.split(/\s+/).filter(Boolean)
+  if (words.length < 2 || words.length > 4) return ''
+  const nouns = words.slice(1)
+  if (nouns.some((w) => STOP.has(w) || GENERIC.has(w) || FURNITURE.has(w))) return ''
+  if (nouns.some((w) => w.length < 3 || w.length > 24 || /[0-9]/.test(w))) return ''
+  if (nouns.some((w) => w.endsWith('ing') || w.endsWith('ed'))) return ''
+  return `the ${nouns.join(' ')}`
+}
+
+/** The plain topic a real-world question is about. */
+export function topicFromQuestion(text: string): string {
+  const line = cleanText(text)
+  for (const thing of WORLD_THINGS) {
+    if (thing.re.test(line)) {
+      const named = plainTopicName(thing.topic)
+      if (named) return named
+    }
+  }
+  return WORLD_QUESTION_TOPIC
+}
+
+/**
+ * The topic for something he read at the cafe, in plain words. A real-world
+ * subject in the query gives its plain name; anything else falls under the
+ * plain topic "what he read".
+ */
+export function topicFromLookup(text: string): string {
+  const line = cleanText(text)
+  for (const thing of WORLD_THINGS) {
+    if (thing.re.test(line)) {
+      const named = plainTopicName(thing.topic)
+      if (named) return named
+    }
+  }
+  // a web address or a file name is not a plain topic name
+  if (/[./]|^https?:/i.test(line)) return READ_TOPIC
+  const words = wordsOf(line).filter((w) => w.length > 2 && !STOP.has(w) && !GENERIC.has(w))
+  if (words.length && words.length <= 3 && !words.some((w) => /[0-9]/.test(w) || w.includes('.'))) {
+    const named = plainTopicName(words.join(' '))
+    if (named && !FURNITURE.has(words[0])) return named
+  }
+  return READ_TOPIC
+}
 
 /** The words he put after "the", "a" or "an" in one thought, with their place in the line. */
 function nounsOf(text: string): { noun: string; pos: number }[] {
@@ -107,7 +269,7 @@ function nounsOf(text: string): { noun: string; pos: number }[] {
       break
     }
     if (!noun || noun.length < 3 || noun.length > 24) continue
-    if (STOP.has(noun) || GENERIC.has(noun)) continue
+    if (STOP.has(noun) || GENERIC.has(noun) || FURNITURE.has(noun)) continue
     if (noun.endsWith('ing') || noun.endsWith('ed')) continue
     if (/[0-9-]/.test(noun)) continue
     out.push({ noun, pos: j })
@@ -134,18 +296,43 @@ const newestFirst = (a: { at: string; text: string }, b: { at: string; text: str
   return a.text.localeCompare(b.text)
 }
 
+/** The time the topic list is read at: the real now, or his file's last tick. */
+function clockOf(state: Pick<CreatureState, 'decisions'> & { lastTick?: string }, clean: TopicThought[], now?: Date | string): number {
+  const given = now ? msAt(typeof now === 'string' ? now : now.toISOString()) : 0
+  if (given) return given
+  const tick = msAt((state as { lastTick?: string }).lastTick)
+  if (tick) return tick
+  const latest = clean.reduce((max, t) => Math.max(max, msAt(t.at)), 0)
+  return latest || Date.now()
+}
+
 /**
  * Group real thoughts by topic. The same thoughts and decisions always give the
  * same topics, in the same order, with the same thoughts in each.
  */
 export function groupThoughts(
-  state: Pick<CreatureState, 'decisions'>,
+  state: Pick<CreatureState, 'decisions'> & { lastTick?: string },
   thoughts: TopicThought[],
   maxTopics: number = MAX_TOPICS,
+  now?: Date | string,
 ): ThoughtTopic[] {
-  const clean = thoughts
+  const all = thoughts
     .filter((t) => t && typeof t.text === 'string' && t.text.trim())
-    .map((t) => ({ at: String(t.at ?? ''), text: t.text.replace(/\s+/g, ' ').trim() }))
+    .map((t) => ({
+      at: String(t.at ?? ''),
+      text: t.text.replace(/\s+/g, ' ').trim(),
+      topic: typeof t.topic === 'string' ? t.topic : '',
+      source: typeof t.source === 'string' ? t.source : '',
+    }))
+  if (!all.length) return []
+  const nowMs = clockOf(state, all, now)
+  // Topics with no new thought for 14 days fade, the same as interests. A
+  // thought with no time is kept; a dated thought older than the window fades.
+  const cutoff = nowMs - TOPIC_FADE_MS
+  const clean = all.filter((t) => {
+    const at = msAt(t.at)
+    return !at || at > cutoff
+  })
   if (!clean.length) return []
 
   // Count in how many different thoughts each real word of his appears.
@@ -165,8 +352,20 @@ export function groupThoughts(
     })
     .sort((a, b) => a.t - b.t)
 
-  const assigned: { name: string; thought: { at: string; text: string } }[] = []
+  const assigned: { name: string; explicit: boolean; thought: { at: string; text: string } }[] = []
   for (const thought of clean) {
+    const explicit = plainTopicName(thought.topic)
+    // A real question gets its plain topic from what it asks about, even when
+    // it is the only thought with that topic.
+    if (explicit) {
+      assigned.push({ name: explicit, explicit: true, thought: { at: thought.at, text: thought.text } })
+      continue
+    }
+    if (isQuestionThought(thought.text)) {
+      const qTopic = topicFromQuestion(thought.text)
+      assigned.push({ name: qTopic, explicit: true, thought: { at: thought.at, text: thought.text } })
+      continue
+    }
     const place = placeOf(decisions, thought.at)
     const hits = nounsOf(thought.text)
       .filter((h) => (freq.get(h.noun) ?? 0) >= MIN_TOPIC_THOUGHTS)
@@ -183,20 +382,26 @@ export function groupThoughts(
           a.noun.localeCompare(b.noun),
       )
     const name = hits.length ? `the ${hits[0].noun}` : OTHER_TOPIC
-    assigned.push({ name, thought: { at: thought.at, text: thought.text } })
+    assigned.push({ name, explicit: false, thought: { at: thought.at, text: thought.text } })
   }
 
-  type Bucket = { name: string; thoughts: { at: string; text: string }[]; latestAt: string }
+  type Bucket = {
+    name: string
+    explicit: boolean
+    thoughts: { at: string; text: string }[]
+    latestAt: string
+  }
   const buckets = new Map<string, Bucket>()
   for (const row of assigned) {
     if (row.name === OTHER_TOPIC) continue
-    const b = buckets.get(row.name) ?? { name: row.name, thoughts: [], latestAt: '' }
+    const b = buckets.get(row.name) ?? { name: row.name, explicit: false, thoughts: [], latestAt: '' }
+    b.explicit = b.explicit || row.explicit
     b.thoughts.push(row.thought)
     if (msAt(row.thought.at) > msAt(b.latestAt)) b.latestAt = row.thought.at
     buckets.set(row.name, b)
   }
   const named = [...buckets.values()]
-    .filter((b) => b.thoughts.length >= MIN_TOPIC_THOUGHTS)
+    .filter((b) => b.explicit || b.thoughts.length >= MIN_TOPIC_THOUGHTS)
     .sort((a, b) => {
       const byCount = b.thoughts.length - a.thoughts.length
       if (byCount) return byCount
@@ -225,4 +430,108 @@ export function groupThoughts(
     })
   }
   return out
+}
+
+/**
+ * The topic a thought carries from where he got it: a question of his own, a
+ * real-life thing in a recent message or letter from Corbin, or nothing.
+ * Only the real source text is read; nothing is guessed.
+ */
+export function sourceTopicFor(
+  state: CreatureState,
+  text: string,
+  at: string,
+): { topic?: string; source?: 'thought' | 'wonder' } {
+  const line = cleanText(text)
+  if (!line) return {}
+  if (isQuestionThought(line)) return { topic: topicFromQuestion(line), source: 'wonder' }
+
+  const now = msAt(at) || Date.now()
+  const recentWindow = 24 * 60 * 60 * 1000
+  const sources: string[] = []
+  for (const c of ((state as unknown as { chat?: { at?: string; from?: string; text?: string }[] }).chat ?? []).slice(-12)) {
+    if (c?.from !== 'person' || !c.text || !c.at) continue
+    const t = msAt(c.at)
+    if (t && now - t <= recentWindow) sources.push(cleanText(c.text))
+  }
+  for (const l of (state.letters ?? []).slice(-8)) {
+    if (!l?.text || !l.at) continue
+    const t = msAt(l.at)
+    if (t && now - t <= recentWindow) sources.push(cleanText(l.text))
+  }
+  for (const src of sources.reverse()) {
+    const topic = topicFromLookup(src)
+    if (!topic || topic === READ_TOPIC) continue
+    const nouns = wordsOf(topic.replace(/^the /, '')).filter((w) => w.length > 2)
+    if (!nouns.length) continue
+    if (nouns.some((w) => wordsOf(line).includes(w))) return { topic, source: 'thought' }
+  }
+  return {}
+}
+
+/** The 14-day thought lines that groupThoughts reads, with their real topics. */
+export function liveThoughtsOf(state: CreatureState, now: Date = new Date()): TopicThought[] {
+  const out: { at: string; text: string; topic?: string; source?: string }[] = []
+  for (const t of state.thoughtLog ?? []) {
+    if (!t || t.from === 'person' || typeof t.text !== 'string' || !t.text.trim()) continue
+    out.push({
+      at: t.at,
+      text: t.text,
+      ...(t.topic ? { topic: t.topic } : {}),
+      ...(t.source ? { source: t.source } : {}),
+    })
+  }
+  for (const j of state.journal ?? []) {
+    if (!j || typeof j.text !== 'string' || !j.text.trim()) continue
+    out.push({ at: j.at, text: j.text })
+  }
+  const cutoff = now.getTime() - TOPIC_FADE_MS
+  const seen = new Set<string>()
+  return out
+    .filter((t) => {
+      const ms = msAt(t.at)
+      if (!ms || ms <= cutoff) return false
+      const k = `${t.at}|${t.text}`
+      if (seen.has(k)) return false
+      seen.add(k)
+      return true
+    })
+    .sort((a, b) => msAt(a.at) - msAt(b.at))
+}
+
+/** The stored record for one topic, if there is one. */
+export function topicRecordOf(state: CreatureState, name: string): TopicRecord | null {
+  return (state.topics ?? []).find((t) => t && t.name === name) ?? null
+}
+
+/** Store or update a topic's last thought time, keeping its reflection. */
+export function touchTopic(state: CreatureState, name: string, lastAt: string): TopicRecord | null {
+  if (!plainTopicName(name) && name !== OTHER_TOPIC) return null
+  const list = [...(state.topics ?? [])]
+  const found = list.find((t) => t.name === name)
+  if (found) {
+    if (msAt(lastAt) > msAt(found.lastAt)) found.lastAt = lastAt
+    return found
+  }
+  const made: TopicRecord = { name, lastAt }
+  state.topics = [...list, made].slice(-40)
+  return made
+}
+
+/** Save one short reflection on its own topic. */
+export function setTopicReflection(
+  state: CreatureState,
+  name: string,
+  text: string,
+  at: string,
+  count?: number,
+): TopicRecord | null {
+  const line = cleanText(text).replace(/^["'`]+|["'`]+$/g, '').trim()
+  if (!line) return null
+  const rec = touchTopic(state, name, at)
+  if (!rec) return null
+  rec.reflection = line.slice(0, 220)
+  rec.reflectionAt = at
+  if (typeof count === 'number') rec.reflectedCount = count
+  return rec
 }
