@@ -327,6 +327,7 @@ const GERUND: Record<string, string> = {
   tidy: 'tidying',
   sculpt: 'sculpting',
   pin: 'pinning',
+  draw: 'drawing',
   ask: 'asking',
   build: 'building',
   mend: 'mending',
@@ -341,6 +342,8 @@ const PAST: Record<string, string> = {
   thought: 'thinking', wondered: 'wondering', looked: 'looking', watched: 'watching', read: 'reading',
   turned: 'turning', tidied: 'tidying', made: 'making', built: 'building', mended: 'mending',
   shifted: 'shifting', sowed: 'sowing', got: 'getting', put: 'putting', took: 'taking', began: 'beginning',
+  drew: 'drawing', pinned: 'pinning', hung: 'hanging', wove: 'weaving', floated: 'floating',
+  skipped: 'skipping', tended: 'tending', carved: 'carving', whittled: 'whittling',
 }
 
 export function topLineOf(placeLabel: string, actText?: string): string {

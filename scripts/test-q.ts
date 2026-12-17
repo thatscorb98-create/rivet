@@ -498,8 +498,8 @@ check(144, 'the page draws him where his file says he is, and the strip says the
   const src = readFileSync('src/enclosure.ts', 'utf8')
   if (/IDLE_ROUTE|idleNow/.test(src)) return 'the page still walks him round an invented route'
   if (!/state\?\.place/.test(src)) return 'the page no longer reads his real place'
-  if (!/set\('where', now\.spot\.label\)/.test(src)) return 'the strip no longer reads the place the body reads'
-  if (!/set\('line', stripLineOf\(now\.spot\.label/.test(src)) return 'the strip line no longer reads the same place'
+  if (!/set\('where', recordedPlace\.label\)/.test(src)) return 'the strip no longer reads the place the body reads'
+  if (!/set\('line', stripLineOf\(recordedPlace\.label, said\)/.test(src)) return 'the strip line no longer reads the same recorded place'
   return null
 })
 
@@ -3130,8 +3130,8 @@ check(238, 'the mind panel lists only his thoughts newest at top, and the top li
   if (/ACTION/.test(fn)) return 'the mind list still draws an action label'
   if (!fn.includes('.reverse()')) return 'the mind list is not newest at top'
   if (!/<p id="line">/.test(html)) return 'the current action line is gone from the sheet'
-  if (!/const doing = topLineOf\(now\.spot\.label, now\.act\?\.do \|\| said\)/.test(js)) return 'the top line does not read his current action'
-  if (!/set\('line', stripLineOf\(now\.spot\.label, now\.act\?\.do \|\| said\)\)/.test(js)) return 'the line above the tabs lost his current action'
+  if (!/const doing = topLineOf\(recordedPlace\.label, said\)/.test(js)) return 'the top line does not read his recorded action'
+  if (!/set\('line', stripLineOf\(recordedPlace\.label, said\)\)/.test(js)) return 'the line above the tabs lost his recorded action'
   return null
 })
 
@@ -5405,6 +5405,87 @@ await checkAsync(287, 'a drawing whose subject stays weak is recorded on every t
   if (critiquePasses(critiqueOf('partly', 'mixed', 'x', 'y', 'z'))) return 'a partly-reading note passed'
   if (critiquePasses(critiqueOf('yes', 'mixed', 'x', 'y', 'z'))) return 'a mixed note passed'
   if (!critiquePasses(critiqueOf('yes', 'good', 'x', 'y', 'z'))) return 'a clear good note did not pass'
+  return null
+})
+
+await checkAsync(288, 'an act is true only when the state holds it: easel spot, walk wording, pinned card and recorded top line', async () => {
+  // paint off the easel spot is refused
+  const off = blank()
+  off.place = 'studio'
+  off.spot = { x: spotOf('middle').x, z: spotOf('middle').z }
+  off.hour = 12
+  const bad = perform({
+    state: off,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the mooring rope', title: 'the mooring rope' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (bad.success) return 'a live paint away from the easel spot was allowed'
+  if (off.paintPending || ((off as unknown as { made?: Made[] }).made ?? []).length) return 'a refused paint left a pending or made picture'
+
+  // he walks to the studio; while walking his words say he is walking there
+  const s = blank()
+  s.place = 'middle'
+  s.spot = { x: spotOf('middle').x, z: spotOf('middle').z }
+  s.hour = 12
+  s.feelings = { fullness: 0.6, energy: 0.7, wonder: 0.5, joy: 0.6, calm: 0.5 }
+  const walked = perform({ state: s, soul: defaultSoul(), action: 'walk', params: { to: 'studio' }, now: at, madeDir: made, secs: 25 })
+  if (!walked.success) return `the walk to the studio failed: ${walked.message}`
+  if (s.place !== 'studio' || Math.hypot(s.spot.x - spotOf('studio').x, s.spot.z - spotOf('studio').z) > 0.01)
+    return 'the walk to the studio did not put him at the studio spot'
+  if (s.activity !== 'walking to the art studio') return `the walk activity says "${s.activity}"`
+  if (stripLineOf(spotOf(s.place as string).label, s.activity) !== 'Rivet is walking to the art studio')
+    return `the strip during a walk says "${stripLineOf(spotOf(s.place as string).label, s.activity)}"`
+  if (topLineOf(spotOf(s.place as string).label, s.activity) !== 'walking to the art studio')
+    return `the top line during a walk says "${topLineOf(spotOf(s.place as string).label, s.activity)}"`
+
+  // then the staged paint at the easel records studio and the easel
+  const painted = perform({
+    state: s,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the mooring rope', title: 'the mooring rope' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!painted.success) return `the paint at the easel failed after the walk: ${painted.message}`
+  if (painted.changes?.place !== 'studio' || painted.changes?.station !== 'the easel' || painted.changes?.easel !== true)
+    return 'the paint act did not record place studio and the easel'
+  if (s.place !== 'studio' || !s.paintPending?.drawing) return 'the staged paint did not stay at the studio easel'
+
+  // pinning a card is only real when the keepsake record holds the mark
+  const wrong = blank()
+  wrong.place = 'middle'
+  const refusedPin = perform({ state: wrong, soul: defaultSoul(), action: 'pinmark', params: {}, now: at, madeDir: made, secs: 30 })
+  if (refusedPin.success) return 'pinning a card away from the notice board was allowed'
+  if (keepsakesOf(wrong).board?.mark) return 'a refused pinmark wrote a card mark'
+  const board = blank()
+  board.place = 'board'
+  board.spot = { x: spotOf('board').x, z: spotOf('board').z }
+  const pinned = perform({ state: board, soul: defaultSoul(), action: 'pinmark', params: {}, now: at, madeDir: made, secs: 30 })
+  if (!pinned.success) return `pinning a card at the notice board failed: ${pinned.message}`
+  const mark = keepsakesOf(board).board?.mark
+  if (!mark || mark.at !== at.toISOString()) return 'the pinmark succeeded without a real card mark in the keepsake record'
+  if (board.activity !== 'pinning a card on the notice board') return `the pinmark activity says "${board.activity}"`
+  if (topLineOf(spotOf(board.place as string).label, board.activity) !== 'pinning a card on the notice board')
+    return `the pinned card top line says "${topLineOf(spotOf(board.place as string).label, board.activity)}"`
+  if (stripLineOf(spotOf(board.place as string).label, board.activity) !== 'Rivet is at the notice board')
+    return `the pinned card strip says "${stripLineOf(spotOf(board.place as string).label, board.activity)}"`
+
+  // the page and the loop never put a planned/model line back on the top line
+  const enc = readFileSync('src/enclosure.ts', 'utf8')
+  if (/now\.act\?\.do \|\| said/.test(enc)) return 'the page top line still reads the planned act from the block clock'
+  if (!/recordedPlace\.label/.test(enc)) return 'the page strip no longer reads the recorded place'
+  const loopSrc = readFileSync('scripts/mind/loop.ts', 'utf8')
+  if (/state\.activity = isActLabel\(doing\)/.test(loopSrc)) return 'the loop still writes the model doing line into state activity'
+  if (/if \(lastDo && !isActLabel\(lastDo\)\) state\.activity = lastDo/.test(loopSrc))
+    return 'the loop still overwrites the top line with the last planned act'
   return null
 })
 

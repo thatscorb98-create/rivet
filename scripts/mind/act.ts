@@ -70,7 +70,7 @@ import {
   type WishLive,
 } from '../../shared/mind'
 import { ACTIVITY_OF, MORE, runMore } from './more'
-import { KEEPSAKE_JOB_NAMES } from '../../shared/keepsakes'
+import { KEEPSAKE_JOBS, KEEPSAKE_JOB_NAMES, keepsakesOf } from '../../shared/keepsakes'
 import { applyEffect } from '../../shared/feelings'
 import { BED_THIRST_HOURS, bedLine, bedRipe, bedStageKey, bedStageOf, bedsOf, dryBedHours, growBed, pickBed, plantBed, syncWorld, tendBed, waterBed, wetOf } from '../../shared/world'
 import { ensureTidy, startTidyJob, tidyClean, tidyLeftLine } from '../../shared/tidy'
@@ -636,10 +636,23 @@ export function perform(args: ActArgs): ActionResult {
       state.activity = 'finding that it cannot be done just now'
       return no(out.why)
     }
+    // no pinned card is announced unless the keepsake record really holds the
+    // mark this act just put there
+    if (name === 'pinmark') {
+      const k = keepsakesOf(state)
+      const mark = place === 'parkboard' ? k.parkboard?.mark : k.board?.mark
+      if (!mark || mark.at !== at) {
+        state.activity = 'finding that it cannot be done just now'
+        return no('Nothing was pinned on the notice board just now.')
+      }
+    }
     const seated = name === 'ponder' && state.sitting && state.sitting.place === place
+    // some job names exist at two places (pinmark is a card on the notice board
+    // and a pebble on the park board); the activity comes from the place he is at
+    const keepsakeJob = KEEPSAKE_JOB_NAMES.has(name) ? KEEPSAKE_JOBS.find((j) => j.name === name && j.place === place) : undefined
     state.activity = seated
       ? `sitting on ${state.sitting!.chair}, pondering`
-      : (ACTIVITY_OF[name] ?? `doing something at the ${place}`)
+      : (keepsakeJob?.activity ?? ACTIVITY_OF[name] ?? `doing something at the ${place}`)
     drift(state, { curiosity: -0.01 }, -0.001)
     return ok(out.result.message, out.result.changes, out.result.observations ?? [])
   }
@@ -1301,6 +1314,10 @@ export function perform(args: ActArgs): ActionResult {
 
   if (name === 'paint') {
     if (place !== 'studio') return no('The canvas is in the art studio, and you are not there.')
+    // the live rule: he must stand at the easel spot itself, not just be in the room
+    const easelSpot = spotOf('studio')
+    if (args.stagePaint && Math.hypot((state.spot?.x ?? 0) - easelSpot.x, (state.spot?.z ?? 0) - easelSpot.z) > 0.5)
+      return no('You are not standing at the easel in the art studio.')
     const earlier = madeOf(state).filter((m) => m.kind === 'painting')
     // every title in the gallery, not the last three: two pictures may not carry
     // the same title

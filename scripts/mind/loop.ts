@@ -1559,6 +1559,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // his own line about the person's request goes with it, so the page can say
     // what he said when he did it
     const params = chosen.action === 'obey' && chosen.say ? { ...chosen.params, say: chosen.say } : chosen.params
+    const beforeActivity = state.activity
     if (chosen.action === 'paint') painting = true
     const result = perform({
       state,
@@ -1867,20 +1868,17 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       { at: record.at, action: record.action, place: String(doneAt || state.place || ''), ...extra },
     ].slice(-400)
 
-    // what the strip says: his own words for the act, never the name of the act
-    // offered to him ("look at his last picture" is not a thing he is doing)
-    const doing = (chosen.doing || offer.label).replace(/\s+/g, ' ').slice(0, 120)
-    state.activity = isActLabel(doing) ? ownWordsOf(result.message).slice(0, 120) : doing
+    // What the strip says comes only from what the act really recorded. The
+    // model's own "doing" line is never the strip: it could announce a card or
+    // a painting that the world record does not hold.
+    const reported = typeof result.changes?.activity === 'string' ? result.changes.activity.replace(/\s+/g, ' ').trim().slice(0, 120) : ''
     if ((chosen.action === 'sit' || chosen.action === 'ponder' || chosen.action === 'obey') && state.sitting) {
       state.activity = `sitting on ${state.sitting.chair}, pondering`
-    } else if (result.success && typeof result.changes?.room === 'string') {
-      // a walk into a room or work inside it: the strip keeps the real thing done
+    } else if (reported) {
+      state.activity = reported
+    } else if (!state.activity || state.activity === beforeActivity || typeof result.changes?.room === 'string') {
+      // the act did not write an activity of its own: its real answer is the line
       state.activity = ownWordsOf(result.message).slice(0, 120)
-    }
-    // the act itself reported what it really did; the strip keeps that, not the
-    // old instruction's words (so a giraffe order says it is painting a giraffe)
-    if (typeof result.changes?.activity === 'string' && result.changes.activity.trim()) {
-      state.activity = result.changes.activity.replace(/\s+/g, ' ').trim().slice(0, 120)
     }
     state.activityAt = result.timestamp
     event(state, 'act', `${chosen.doing || offer.label} (${secs} s)`)
@@ -2012,10 +2010,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     )
   }
   if (lastAction && goalNow && !goalDone) args.log(`the goal was not done; the last real act was ${lastAction}`)
-  // the strip keeps his own words: the name of the last act offered to him is
-  // never the line that is left on the page
-  const lastDo = acts.length ? acts[acts.length - 1].do : ''
-  if (lastDo && !isActLabel(lastDo)) state.activity = lastDo
+  // The strip keeps the activity written by the last real act. The block's
+  // planned line is only a plan and never overwrites what really happened.
   state.ticks = (state.ticks ?? 0) + 1
   tickClock(state, now)
   state.lastTick = new Date().toISOString()

@@ -298,28 +298,21 @@ export async function startEnclosure(): Promise<void> {
    * on the stone path, and the robot stood somewhere else again. Now the words and
    * the body read the same place: the one his file really holds.
    */
-  const restNow = () => ({
-    act: undefined,
-    spot: spotOf((state?.place ?? 'middle') as Parameters<typeof spotOf>[0]),
-    started: 0,
-    index: -2,
-  })
-
-  const actNow = (now: number) => {
-    const plan = state?.plan
-    const acts = plan?.acts ?? []
-    if (!plan || !acts.length) return restNow()
-    const t0 = Date.parse(plan.startedAt) || now
-    let at = t0
-    for (let i = 0; i < acts.length; i++) {
-      const end = at + Math.max(15, acts[i].secs) * 1000
-      if (now < end) return { act: acts[i], spot: spotOf(acts[i].at), started: at, index: i }
-      at = end
-    }
-    // the block is over and the next one has not come: he stays where his file
-    // says he is, and the strip says the same place
-    return restNow()
+  const restNow = () => {
+    const placeKey = String(state?.place ?? 'middle')
+    const spot = spotOf(placeKey as Parameters<typeof spotOf>[0])
+    // the last real act is kept for the body's pose only when it happened at
+    // the place the state really records; the words always come from activity
+    const acts = state?.plan?.acts ?? []
+    const lastAct = acts.length ? acts[acts.length - 1] : null
+    const act = lastAct && lastAct.at === placeKey ? { ...lastAct, do: state?.activity || lastAct.do } : undefined
+    return { act, spot, started: 0, index: -2 }
   }
+
+  // The page used to play the block's planned clock, so the strip could announce
+  // an act that had not happened yet or a place he was not at. Now every frame
+  // and every line reads the recorded state: his place, his activity, his spot.
+  const actNow = (_now: number) => restNow()
 
   const set = (id: string, text: string) => {
     const node = document.getElementById(id)
@@ -987,17 +980,13 @@ export async function startEnclosure(): Promise<void> {
       'when',
       `day ${at.day} · ${String(at.hh).padStart(2, '0')}:${String(at.mm).padStart(2, '0')}:${String(at.ss).padStart(2, '0')}`,
     )
-    const now = actNow(Date.now())
-    set('where', now.spot.label)
-    // the strip says only what he is really doing, and how long ago it really
-    // happened, so a stale line cannot read as if it just happened
-    // one plain present-tense line, one place at most: a second half that is an
-    // order to the person, a question or a place of its own is refused there
+    const recordedPlace = spotOf(String(s.place ?? 'middle') as Parameters<typeof spotOf>[0])
+    set('where', recordedPlace.label)
+    // the strip says only what the recorded state holds: his real place and the
+    // activity the act itself wrote, never the block's planned line
     const said = noise(s.activity) ? '' : s.activity
-    // the line at the top is what he is doing right now, from the act the block
-    // is playing; a thought he had once is never shown there
-    const doing = topLineOf(now.spot.label, now.act?.do || said)
-    set('line', stripLineOf(now.spot.label, now.act?.do || said))
+    const doing = topLineOf(recordedPlace.label, said)
+    set('line', stripLineOf(recordedPlace.label, said))
     set('lineAge', s.activityAt ? ago(s.activityAt) : ago(s.lastTick))
     sayTop(doing)
   }
@@ -1068,8 +1057,9 @@ export async function startEnclosure(): Promise<void> {
   let lastIndex = -2
   let popAt = 0
   let popKey = ''
-  // the angle he faces is worked out once for each act, and held
+  // the angle he faces is worked out once for each act and place, and held
   let faceIndex = -2
+  let faceSpot = ''
   let faceHeld = 0
   let frames = 0
   const walker = makeWalker()
@@ -1194,8 +1184,9 @@ export async function startEnclosure(): Promise<void> {
     // where he stands on the ground, so the eye and his face are read in one space
     const wp = toWorld(p.x, p.z)
     const viewer = Math.atan2(cam.position.x - wp.x, cam.position.z - wp.z)
-    if (current.index !== faceIndex) {
+    if (current.index !== faceIndex || spot.key !== faceSpot) {
       faceIndex = current.index
+      faceSpot = spot.key
       faceHeld = seated ? seated.face : faceFor(current)
     }
     bot.setWorking(Boolean(current.act))
