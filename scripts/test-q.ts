@@ -55,7 +55,7 @@ import { repeatedWonder, thoughtful } from './mind/pondering'
 import { activeWonder, addWonder, closeWonderWithTry, expireWonders, isTryAct, openWonders, wonderPlaceOf, WONDER_LETGO_MS, WONDER_MAX_OPEN } from '../shared/wonders'
 import { answerPrompt } from './mind/inner-life'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
-import { goalTitleOf, runBlock, settleLoopPaint } from './mind/loop'
+import { goalTitleOf, keepThought, runBlock, settleLoopPaint } from './mind/loop'
 import { hisList } from '../shared/mind'
 import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
@@ -65,6 +65,7 @@ import {
   groupThoughts,
   isQuestionThought,
   isWorthwhileQuestion,
+  liveThoughtsOf,
   topicFromQuestion,
   topicFromLookup,
   plainTopicName,
@@ -6288,5 +6289,115 @@ check(291, 'search skips ads and shop listings, picks a real answer, and says pl
   const last = (s.lookups ?? []).slice(-1)[0]
   if (!last?.fallback || last.feeling || last.topic) return `the all-shop lookup record is wrong: ${JSON.stringify(last)}`
   if ((s.thoughtLog ?? []).length || s.thought) return 'an all-shop failure entered his thoughts'
+  return null
+})
+
+// Check 292: object-description captions are not thoughts; cafe notes and
+// wonderings make plain real-world topics like pond life, old trees and how
+// fires work; generic recaps do not pile onto the porch topic.
+check(292, 'object captions stay out of thoughts, cafe notes and wonderings get real-world topics, and generic recaps do not pile onto the porch', () => {
+  if (topicFromQuestion('what lives in a pond?') !== 'pond life') return `pond question got ${topicFromQuestion('what lives in a pond?')}`
+  if (topicFromQuestion('how does a fire keep burning?') !== 'how fires work') return `fire question got ${topicFromQuestion('how does a fire keep burning?')}`
+  if (topicFromQuestion('why do old trees lose their leaves?') !== 'old trees') return `old trees question got ${topicFromQuestion('why do old trees lose their leaves?')}`
+  for (const name of ['pond life', 'old trees', 'how fires work']) {
+    if (plainTopicName(name) !== name) return `natural topic ${name} got ${plainTopicName(name)}`
+  }
+
+  const captions = [
+    'The greenhouse: a glass roof, seed trays and green shoots inside.',
+    'The sandbox: a house-sized wooden box full of sand on its own plot, with a path to it.',
+    'The wood crates: two slatted crates squared up together at the workbench corner.',
+    'The house: stone walls, a sound roof, a door that shuts.',
+  ]
+  for (const c of captions) if (plainThought(c)) return `an object caption was kept as a thought: ${c}`
+  for (const b of [
+    'nothing fresh is left at netcafe, so he walks to seat',
+    'the block needs a fourth act before it can rest, so he walks to porch',
+    'the wheelbarrow',
+  ]) {
+    if (plainThought(b)) return `an internal or label line was kept as a thought: ${b}`
+  }
+  if (!plainThought('I painted the greenhouse door and cleaned the glass.')) return 'a real thought was refused'
+
+  const at = '2026-12-17T05:00:00.000Z'
+  const capState = blank()
+  capState.place = 'greenhouse'
+  capState.spot = { x: spotOf('greenhouse').x, z: spotOf('greenhouse').z }
+  const fallback = thoughtLine(capState)
+  if (/^The .*: /.test(fallback)) return `thoughtLine still writes an object caption: ${fallback}`
+  const ks = blank()
+  ks.thoughtLog = []
+  keepThought(ks, at, captions[0])
+  if ((ks.thoughtLog ?? []).length) return 'keepThought still logs an object caption'
+  const shown = liveThoughtsOf(
+    { thoughtLog: [{ at, text: captions[0], from: 'him' }, { at, text: 'I watered the seedlings in the greenhouse.', from: 'him' }] } as unknown as CreatureState,
+    new Date(at),
+  )
+  if (shown.some((t) => /^The .*: /.test(t.text))) return 'the live topics still show an object caption'
+
+  // a cafe note from a real pond question gets the plain topic "pond life"
+  const pondHtml =
+    '<div class="result"><a class="result__a" href="https://en.wikipedia.org/wiki/Pond">Pond - Wikipedia</a>' +
+    '<a class="result__snippet">A pond is a small, still, land-based body of water formed by pooling inside a depression, either naturally or artificially.</a></div>'
+  const lk = lookupFromHtml({
+    at,
+    text: 'what lives in a pond?',
+    html: pondHtml,
+    question: 'what lives in a pond?',
+    feeling: 'wonder',
+  })
+  if (lk.fallback || lk.topic !== 'pond life') return `the pond note got topic ${lk.topic}`
+  if (!/a pond is a small, still, land-based body of water/i.test(lk.learned ?? '')) return `the pond note has no real answer: ${lk.learned}`
+
+  const now = new Date(at)
+  const ws = blank()
+  ws.lastTick = at
+  ;(ws as unknown as { wonders?: unknown[] }).wonders = [
+    { id: 'w-pond', at: new Date(now.getTime() - 60 * 60_000).toISOString(), what: 'the pond', question: 'what lives in a pond?', place: 'pond', status: 'open' },
+  ]
+  const wq = nextQuestion(ws, now)
+  if (!wq || wq.question !== 'what lives in a pond?' || wq.topic !== 'pond life') return `the pond wondering got ${JSON.stringify(wq)}`
+
+  const ps = blank()
+  ps.place = 'netcafe'
+  ps.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+  ps.feelings = { fullness: 0.5, energy: 0.55, wonder: 0.65, joy: 0.5, calm: 0.5 }
+  ps.thoughtLog = []
+  const made = mkdtempSync(join(tmpdir(), 'rivet-pond-'))
+  const r = perform({
+    state: ps,
+    soul: defaultSoul(),
+    action: 'lookup',
+    params: { query: 'what lives in a pond?', question: 'what lives in a pond?' },
+    now,
+    madeDir: made,
+    secs: 40,
+    lookupText: () => pondHtml,
+  })
+  if (!r.success) return `the pond lookup failed: ${r.message}`
+  const prec = (ps.lookups ?? []).slice(-1)[0]
+  if (!prec || prec.fallback || prec.topic !== 'pond life') return `the pond lookup record got ${JSON.stringify(prec)}`
+  const pthought = (ps.thoughtLog ?? []).slice(-1)[0] as { topic?: string; source?: string } | undefined
+  if (!pthought || pthought.topic !== 'pond life' || pthought.source !== 'lookup') return `the pond note thought got ${JSON.stringify(pthought)}`
+  const ptopic = groupThoughts(ps, liveThoughtsOf(ps, now), MAX_TOPICS, now).find((t) => t.name === 'pond life')
+  if (!ptopic || ptopic.count !== 1) return 'the pond note did not make the pond life topic'
+
+  // generic recaps that mention the porch late in the line do not join the porch
+  const realPorch = [
+    'Sitting on the porch chair, I watch the light on the house.',
+    'Sitting on the porch chair, I turn the porch step over and let it be.',
+  ]
+  const recaps = [
+    'Tonight the yard is quiet after I cleared the ash and stacked the dry kindling. I rested on the porch and watched the sky.',
+    'Back from the garden I painted the wall, roof, door and window. I entered and rested on the porch before night.',
+  ]
+  const lines: TopicThought[] = [...realPorch, ...recaps].map((text, i) => ({
+    at: new Date(now.getTime() - (10 - i) * 60_000).toISOString(),
+    text,
+  }))
+  const grouped = groupThoughts(blank(), lines, MAX_TOPICS, now)
+  const porch = grouped.find((t) => t.name === 'the porch')
+  if (!porch || porch.count !== 2 || porch.thoughts.some((t) => recaps.includes(t.text)))
+    return `the porch topic swallowed generic recaps: ${JSON.stringify(porch?.thoughts.map((t) => t.text))}`
   return null
 })

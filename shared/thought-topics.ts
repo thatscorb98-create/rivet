@@ -209,6 +209,10 @@ export function isWorthwhileQuestion(text: string): boolean {
   return true
 }
 
+/** True for a plain real-world phrase like "pond life", "old trees", "how fires work". */
+const NATURAL_TOPIC =
+  /^(?:how\s+[a-z]{3,12}(?:\s+[a-z]{3,12}){1,2}|[a-z]{3,12}\s+life|(?:old|ancient|young|wild|tall|deep|dark|bright|small|big)\s+[a-z]{3,12}s)$/
+
 /** A plain, real-life topic name, or '' when the words are not one. */
 export function plainTopicName(raw: string): string {
   let t = cleanText(raw)
@@ -223,6 +227,8 @@ export function plainTopicName(raw: string): string {
   if (t === 'what he read' || t === 'a thing he read' || t === 'a thing he read about') return READ_TOPIC
   t = t.replace(/^(?:a topic|topic about|about)\s+/i, '').trim()
   if (!t) return ''
+  // real-world phrases he learned or wondered about keep their plain shape
+  if (NATURAL_TOPIC.test(t)) return t
   if (!t.startsWith('the ')) t = `the ${t}`
   if (FIXED_TOPICS.has(t)) return t
   const words = t.split(/\s+/).filter(Boolean)
@@ -234,9 +240,98 @@ export function plainTopicName(raw: string): string {
   return `the ${nouns.join(' ')}`
 }
 
+const NATURAL_SUBJECTS: Record<string, string> = {
+  fire: 'fire',
+  fires: 'fire',
+  flame: 'fire',
+  flames: 'fire',
+  tree: 'tree',
+  trees: 'tree',
+  bird: 'bird',
+  birds: 'bird',
+  bee: 'bee',
+  bees: 'bee',
+  plant: 'plant',
+  plants: 'plant',
+  seed: 'seed',
+  seeds: 'seed',
+  frog: 'frog',
+  frogs: 'frog',
+  fish: 'fish',
+  fishes: 'fish',
+  fox: 'fox',
+  foxes: 'fox',
+  leaf: 'leaf',
+  leaves: 'leaf',
+  flower: 'flower',
+  flowers: 'flower',
+  river: 'river',
+  rivers: 'river',
+  lake: 'lake',
+  lakes: 'lake',
+  pond: 'pond',
+  ponds: 'pond',
+  moon: 'moon',
+  moons: 'moon',
+  star: 'star',
+  stars: 'star',
+  cloud: 'cloud',
+  clouds: 'cloud',
+  stone: 'stone',
+  stones: 'stone',
+  foxglove: 'foxglove',
+  riverbank: 'riverbank',
+  water: 'water',
+  soil: 'soil',
+  sky: 'sky',
+  sun: 'sun',
+}
+
+function pluralOf(base: string): string {
+  if (base === 'fish') return 'fish'
+  if (base === 'leaf') return 'leaves'
+  if (/(?:s|x|z|ch|sh)$/.test(base)) return `${base}es`
+  if (/[^aeiou]y$/.test(base)) return `${base.slice(0, -1)}ies`
+  return `${base}s`
+}
+
+/** A plain real-world question topic like "pond life", "old trees", "how fires work". */
+function naturalTopicFromQuestion(line: string): string {
+  const low = line.toLowerCase()
+  // what lives in a pond -> pond life
+  if (/\bwhat\s+(?:lives?|grows?|hides?|swims?|flies?)\b/i.test(low)) {
+    const habitat = low.match(
+      /\b(ponds?|lakes?|rivers?|streams?|forests?|woodlands?|woods|gardens?|fields?|meadows?|seas?|oceans?|soil|puddles?|hedges?|trees?|grass|water)\b/i,
+    )?.[1]
+    if (habitat) {
+      const base = NATURAL_SUBJECTS[habitat.toLowerCase()] ?? habitat.toLowerCase().replace(/s$/, '')
+      return `${base} life`
+    }
+  }
+  // how does a fire keep burning -> how fires work; how do trees grow -> how trees grow
+  const how = low.match(/^how\s+(?:does|do|did|can|could|will|would)\s+(?:(?:a|an|the)\s+)?([a-z]{3,12})\b(.*)$/i)
+  if (how) {
+    const raw = how[1].toLowerCase()
+    const base = NATURAL_SUBJECTS[raw] ?? (raw.endsWith('s') ? raw.replace(/s$/, '') : raw)
+    const rest = how[2] ?? ''
+    if (/\b(?:burn|burns|burning|work|works|working|do|does)\b/.test(rest)) return `how ${pluralOf(base)} work`
+    if (/\bgrow|grows|growing\b/.test(rest)) return `how ${pluralOf(base)} grow`
+    return `how ${pluralOf(base)} work`
+  }
+  // why do old trees lose their leaves -> old trees
+  const old = low.match(/\b(old|ancient|young|wild|tall|deep|dark|bright|small|big)\s+([a-z]{3,12})s\b/i)
+  if (old && /^(why|how|what|when|where)\b/i.test(low)) {
+    const base = NATURAL_SUBJECTS[old[2].toLowerCase() + 's'] ?? old[2].toLowerCase()
+    return `${old[1].toLowerCase()} ${pluralOf(base)}`
+  }
+  return ''
+}
+
 /** The plain topic a real-world question is about. */
 export function topicFromQuestion(text: string): string {
   const line = cleanText(text)
+  const natural = naturalTopicFromQuestion(line)
+  if (natural && plainTopicName(natural)) return plainTopicName(natural)
   for (const thing of WORLD_THINGS) {
     if (thing.re.test(line)) {
       const named = plainTopicName(thing.topic)
@@ -244,6 +339,30 @@ export function topicFromQuestion(text: string): string {
     }
   }
   return WORLD_QUESTION_TOPIC
+}
+
+/** The topic for a cafe note, from the real question and what the note is about. */
+export function topicFromNote(question: string, fact: string, query = ''): string {
+  const q = cleanText(question)
+  if (q) {
+    const fromQ = topicFromQuestion(q)
+    if (fromQ && fromQ !== WORLD_QUESTION_TOPIC && fromQ !== READ_TOPIC) return fromQ
+  }
+  const fromFact = topicFromLookup(`${query} ${fact}`)
+  if (fromFact && fromFact !== READ_TOPIC) return fromFact
+  return READ_TOPIC
+}
+
+/** True for an object-description caption, not a thought of his own. */
+export function isObjectCaption(text: string): boolean {
+  return /^The\s+[^.!?]{1,60}:\s+\S/.test(cleanText(text))
+}
+
+/** True for an internal walk/yard note, not a thought of his own. */
+export function isInternalThoughtLine(text: string): boolean {
+  return /\b(?:nothing fresh is left at|the block needs a (?:fourth|second|third) act before it can rest|so he walks to)\b/i.test(
+    String(text ?? ''),
+  )
 }
 
 /**
@@ -388,8 +507,20 @@ export function groupThoughts(
       continue
     }
     const place = placeOf(decisions, thought.at)
+    // A generic recap is not about a thing just because it names it late in the
+    // line. Only a noun in the opening sentence counts, and then only when it is
+    // repeated there or comes in the first few words. This stops every long
+    // "then I rested on the porch" recap from piling onto the porch topic.
+    const firstSentence = thought.text.split(/(?<=[.!?])\s+/)[0] || thought.text
+    const firstWords = wordsOf(firstSentence)
     const hits = nounsOf(thought.text)
       .filter((h) => (freq.get(h.noun) ?? 0) >= MIN_TOPIC_THOUGHTS)
+      .filter((h) => {
+        const re = new RegExp(`\\b${h.noun}\\b`, 'gi')
+        const inFirst = (firstSentence.match(re) ?? []).length
+        const posFirst = firstWords.indexOf(h.noun)
+        return inFirst >= 2 || (inFirst === 1 && posFirst >= 0 && posFirst <= 6)
+      })
       .map((h) => ({
         ...h,
         f: freq.get(h.noun) ?? 0,
@@ -503,6 +634,7 @@ export function liveThoughtsOf(state: CreatureState, now: Date = new Date()): To
   for (const t of state.thoughtLog ?? []) {
     if (!t || t.from === 'person' || typeof t.text !== 'string' || !t.text.trim()) continue
     if (t.source === 'lookup' && isLookupFailureNote(t.text)) continue
+    if (isObjectCaption(t.text) || isInternalThoughtLine(t.text)) continue
     out.push({
       at: t.at,
       text: t.text,
@@ -512,6 +644,7 @@ export function liveThoughtsOf(state: CreatureState, now: Date = new Date()): To
   }
   for (const j of state.journal ?? []) {
     if (!j || typeof j.text !== 'string' || !j.text.trim()) continue
+    if (isObjectCaption(j.text) || isInternalThoughtLine(j.text)) continue
     out.push({ at: j.at, text: j.text })
   }
   const cutoff = now.getTime() - TOPIC_FADE_MS

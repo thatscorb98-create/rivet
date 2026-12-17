@@ -76,7 +76,7 @@ import { BED_THIRST_HOURS, bedLine, bedRipe, bedStageKey, bedStageOf, bedsOf, dr
 import { ensureTidy, startTidyJob, tidyClean, tidyLeftLine } from '../../shared/tidy'
 import { PORCH_CHAIR, benchFor, roomNameOf, roomOfPlace } from '../../shared/rooms'
 import { LOOKUP_FEELINGS, lookupFromHtml, lookupPlan, safeLookupUrl, type LookupRecord } from '../../shared/lookup'
-import { plainTopicName, topicFromLookup, topicFromQuestion } from '../../shared/thought-topics'
+import { isInternalThoughtLine, isObjectCaption, plainTopicName, topicFromLookup, topicFromQuestion } from '../../shared/thought-topics'
 import type { Feeling } from '../../shared/types'
 
 /** The acts that take something out of him, so their cost is not one small step. */
@@ -362,6 +362,18 @@ export function plainThought(text: string): boolean {
   const line = text.replace(/\s+/g, ' ').trim()
   if (!line) return false
   if (line.endsWith('?')) return false
+  // an object-description caption and an internal walk/yard note are not his thoughts
+  if (isObjectCaption(line) || isInternalThoughtLine(line)) return false
+  // a bare thing name ("the wheelbarrow") is a label, not a thought; a short
+  // line with a real verb ("the pond is low today") still is one
+  if (/^the\s+[a-z][a-z '-]{1,28}$/i.test(line)) {
+    const verbs = new Set(
+      'is are was were has have had needs need holds hold sits sit stands stand grows grow moves move shines shine rests rest waits wait falls fall fades fade creaks creak swings swing opens open closes close turns turn watches watch feels feel looks look stays stay lives live works work keeps keep runs run flows flow blows blow'.split(
+        ' ',
+      ),
+    )
+    if (!line.toLowerCase().split(/\s+/).slice(1).some((w) => verbs.has(w))) return false
+  }
   if (RIDDLE_THOUGHT.test(line)) return false
   // "what the beans mean to the pond": a question about meaning in other words
   if (/\bwhat\b[^.]{0,40}\bmeans?\b/i.test(line)) return false

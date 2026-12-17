@@ -9,7 +9,7 @@
  */
 
 import type { CreatureState, Feeling } from './types'
-import { plainTopicName, topicFromLookup, READ_TOPIC, isLookupFailureNote } from './thought-topics'
+import { plainTopicName, topicFromNote, READ_TOPIC, isLookupFailureNote } from './thought-topics'
 
 export type LookupRecord = {
   at: string
@@ -510,9 +510,9 @@ export function lookupFromHtml(
     title = wikiTitle(html) || plan.topic
     first = lines.find((l) => l.replace(/\s+/g, ' ').trim().length >= 28) || lines[0]
   }
-  const topic = plainTopicName(args.topic ?? '') || topicFromLookup(plan.topic) || READ_TOPIC
-  const feeling = args.feeling ?? 'wonder'
   const question = String(args.question ?? '').replace(/\s+/g, ' ').trim()
+  const topic = plainTopicName(args.topic ?? '') || topicFromNote(question, first, plan.topic) || READ_TOPIC
+  const feeling = args.feeling ?? 'wonder'
   const learned = noteForLearned(plan.topic, first, question, feeling)
   return {
     at: args.at,

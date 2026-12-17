@@ -507,12 +507,15 @@ export const builtNames = (state: CreatureState): string[] =>
  * One real thought, from his own state, when no model wrote one.
  */
 export function thoughtLine(state: CreatureState): string {
-  // No repeated "still on my mind" line: a real thought comes from what is
-  // really near him now. What a try found is written once, after the try.
-  const near = nearThing(state)
-  if (near) return `${cap(near.name.replace(/^the /i, 'The '))}: ${near.note}.`
+  // No object-description caption and no repeated "still on my mind" line. A
+  // real fallback thought comes from what he wondered or the mood he holds.
   const mood = (state as unknown as { moodHold?: { line?: string } }).moodHold?.line?.trim()
   if (mood) return mood
+  const wonders = (state as unknown as { wonders?: { what?: string; thought?: string; question?: string; status?: string }[] }).wonders ?? []
+  const w = [...wonders].reverse().find((x) => x && (x.thought?.trim() || x.question?.trim() || x.what?.trim()))
+  if (w?.thought?.trim()) return w.thought.trim()
+  if (w?.question?.trim()) return w.question.trim()
+  if (w?.what?.trim()) return `I want to know more about ${w.what.trim()}.`
   return ''
 }
 
