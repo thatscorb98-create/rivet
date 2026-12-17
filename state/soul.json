@@ -5,11 +5,6 @@
     "log": [
       {
         "at": "",
-        "did": "walk: You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door.",
-        "liked": null
-      },
-      {
-        "at": "",
         "did": "paint: You drew the small jetty at the easel 3 times, but it did not pass the judge (the judge said: The water has no ripples or rings from a skipped stone.). It is not added to what you made.",
         "liked": null
       },
@@ -202,14 +197,14 @@
         "at": "",
         "did": "paint: You painted the small jetty in the art studio. The judge read it as the small jetty and passed it.",
         "liked": null
+      },
+      {
+        "at": "2026-12-17T07:59:41.678Z",
+        "did": "tended the fire pit, gathered kindling, swept ash, laid the fire, walked to the house, sat on the porch, walked to the studio, painted the small jetty · next: check the pot",
+        "liked": true
       }
     ],
     "likes": [
-      {
-        "at": "2026-12-17T06:49:36.521Z",
-        "act": "plane a board at workbench · next",
-        "words": "walk to the garden bed and check the soil and seed"
-      },
       {
         "at": "2026-12-17T06:51:09.192Z",
         "act": "walked to the house and sat on the porch · next",
@@ -288,6 +283,13 @@
         "at": "2026-12-17T07:49:16.108Z",
         "act": "walked to the small jetty and skipped a flat stone across the pond; it jumped 2 times and left rings on the water · next",
         "words": "return to the easel and start the water band with exactly three flat colours,"
+      },
+      {
+        "at": "2026-12-17T07:59:41.678Z",
+        "act": "tended the fire pit, gathered kindling, swept ash, laid the fire, walked to the house, sat on the porch, walked to the studio, painted the small jetty · next",
+        "words": "the small jetty",
+        "thing": "the small jetty",
+        "kind": "subject"
       }
     ],
     "interests": [
@@ -1185,21 +1187,6 @@
         ]
       },
       {
-        "key": "small jetty",
-        "thing": "the small jetty",
-        "words": "the small jetty",
-        "likes": [
-          {
-            "at": "2026-12-17T06:39:35.197Z",
-            "words": "the small jetty"
-          },
-          {
-            "at": "2026-12-17T07:49:16.108Z",
-            "words": "the small jetty"
-          }
-        ]
-      },
-      {
         "key": "sitting on the porch",
         "thing": "sitting on the porch",
         "words": "sitting on the porch",
@@ -1258,7 +1245,6 @@
       }
     ],
     "interestMarks": [
-      "2026-12-16T18:49:09.448Z||walked to the small jetty at jetty · next|walk back to the house and sit on the porch",
       "2026-12-16T18:49:57.604Z||you walked to the workbench corner. a sturdy workbench with a vice, a saw and a board of tools. you tightened the vice|",
       "2026-12-16T18:54:49.732Z||sat on the porch of the house and rested · next|return to the easel and paint the water band in exactly three flat colours with no outlines",
       "2026-12-16T18:55:42.887Z||stacked wood by the garden square and neat · next|walk to the big tree, plant the bean, then return to easel and paint the water band edge to edge in exactly three flat c",
@@ -1457,7 +1443,8 @@
       "2026-12-17T07:35:53.100Z||walked to greenhouse, sowed a seed tray, watered seedlings, picked greens, checked pots, walked to jetty, floated leaf|paint w",
       "2026-12-17T07:45:58.491Z||walked to park board, read notice, posted new notice, sorted notices, walked to big tree, hung swing, hung bird feeder|return to the water band and finish painting it with exactly three flat c",
       "2026-12-17T07:47:24.651Z||crossed the footbridge, swept it, tightened the rail, walked to the house, sat on the porch, stood and thought, walked|walk to",
-      "2026-12-17T07:49:16.108Z||walked to the small jetty and skipped a flat stone across the pond; it jumped 2 times and left rings on the water · next|return to the easel and start the water band with exactly three flat colours,"
+      "2026-12-17T07:49:16.108Z||walked to the small jetty and skipped a flat stone across the pond; it jumped 2 times and left rings on the water · next|return to the easel and start the water band with exactly three flat colours,",
+      "2026-12-17T07:59:41.678Z|subject|the small jetty|the small jetty"
     ],
     "innerLife": {
       "insights": [
@@ -3225,11 +3212,11 @@
   "runs": {
     "cycles": 32159,
     "failures": 20,
-    "tokensIn": 18271899,
-    "tokensOut": 4939423,
-    "lastCycleAt": "2026-12-17T07:58:51.036Z",
+    "tokensIn": 18274267,
+    "tokensOut": 4940109,
+    "lastCycleAt": "2026-12-17T07:59:41.678Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "lastVerdict": "failed"
+    "lastVerdict": "good"
   }
 }
