@@ -1,5 +1,34 @@
 # What the loop really did, measured
 
+# Real-life topics, clean thoughts, retried lookups with live Wikipedia fallback, 2026-12-17 (piece 35)
+
+## 1. What was wrong
+
+- Live topics were still bare map objects: `the water`, `the house`, `the yard`, `the fire`, `the porch`, `the sky`, `the pond`, `the tree`. The 06:32 real wonder got topic `the water`, and the stored `the house` reflection still described stone walls, a roof and a door.
+- A prop caption, `the studio door pot`, still appeared in `other things`.
+- Activity recaps filled the thoughts tab: the page read `hisList`, which includes the journal and action results, so `At 1:42 I entered the house...` and journal prose appeared as thoughts.
+- Failed real questions 06:06 and 06:30 were skipped for 48 hours because `lookedUp` included `fallback: true` records. The Wikipedia fallback only ran for an empty or bot-checked search page, not for a search that returned only shops or no readable result.
+
+## 2. What changed
+
+- Topics (`shared/thought-topics.ts`, `scripts/tick.ts`): `plainTopicName` accepts only short subject phrases such as `pond life`, `old trees`, `how fires work`, `color of water`, `sky and sea`; a bare place or prop name (`the house`, `the porch`, `the yard`, `the water`, `the pond`, `the tree`, `the fire`, `the studio door pot`) is refused. Questions and readings get their topic from the real subject (`why does the water band need three colours...` -> `color of water`; `what lives in a pond?` -> `pond life`; `Color of water - Wikipedia` -> `color of water`). Plain statements no longer create `the <noun>` topics. `cleanThoughtsAndTopics` runs at tick start, cleans stored thoughts and rebuilds `state.topics`, dropping old map-object records and furniture reflections so the normal reflection pass writes a real-subject line. Commit `c70cc918`.
+- Thoughts tab (`src/enclosure.ts`, `shared/thought-topics.ts`): the page now reads `liveThoughtsOf` (thoughtLog only, never the journal or action list) and filters object captions, bare prop labels, internal lines, activity recaps and generated action lines. The journal stays the activity log. Commit `cdb4f75a`.
+- Failed questions (`shared/questions.ts`, `scripts/mind/act.ts`, `shared/thought-topics.ts`): `lookedUp` ignores `fallback: true` records, with a 10-minute recent-failure gap so another failed question gets its turn. Every failed search page (empty, bot check, shops only or no readable result) gets one Wikipedia reference search; the query uses the plain subject word when the topic phrase would return the wrong article. Commit `c70cc918`.
+- Checks: `npx tsc --noEmit` 0, `npm test` **301/301** (checks 295 and 296 added; 238, 242, 243, 244, 246, 286, 287, 288, 289, 292 updated), `npm run build` 0.
+
+## 3. Live proof
+
+- Live state at 07:14:19Z has topics `sky and sea`, `painting water bands`, `color of water`, `pond life`, `big trees`; no bare map-object topics remain. The old `the house` furniture reflection is gone; the top topic `painting water bands` has a reflection about its real subject.
+- Live `thoughtLog` has 10 clean entries: real questions, cafe notes and two own lines. No prop caption, no failed read and no activity recap remains. The journal still holds the activity prose.
+- Both failed real questions retried and got live Wikipedia fallback readings: 06:30 `what the board lines might say about the sky and the sea` -> 07:07:31Z `Sky - Wikipedia` from `en.wikipedia.org/w/api.php` (topic `sky and sea`); 06:06 `why would Corbin give the park board to someone who paints water bands?` -> 07:13:20Z `Watercolor painting - Wikipedia` from `en.wikipedia.org/w/api.php` (topic `painting water bands`). Both notes are in `lookups` and `thoughtLog` with their topics.
+- Live page at 390 x 844 shows the topics list `painting water bands - 2`, `sky and sea - 2`, `color of water - 2`, `pond life - 1`, `big trees - 1`, `other things - 2`. Opening `painting water bands` shows the reflection and the Wikipedia note; opening `other things` shows only `It is late and the yard is holding its breath.` and `a small thing planted while the light fades` — no `the studio door pot` and no `At 1:42...` recap.
+- Shots at 390 x 844: `docs/shots/live-p35-topics-390.png`, `docs/shots/live-p35-painting-390.png`, `docs/shots/live-p35-other-390.png`.
+
+## 4. Still unverified
+
+- Physical Android phone/Safari was not checked; live checks used Chromium at 390 x 844.
+- The map redesign was not started.
+
 # Real questions, clean lookups, real-world topics, 2026-12-17 (piece 34)
 
 ## 1. What was wrong

@@ -3,6 +3,30 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-17 (real-life topics, clean thoughts, retried lookups, piece 35)
+
+- Topics (`shared/thought-topics.ts`, `scripts/tick.ts`): real-life subject
+  phrases from the question or reading only; bare place/prop names refused;
+  stored thoughts cleaned and topics rebuilt at tick start, old map-object
+  topics and furniture reflections dropped. Commit `c70cc918`, check 295.
+- Thoughts tab (`src/enclosure.ts`, `shared/thought-topics.ts`): page reads
+  `liveThoughtsOf` (thoughtLog only, not journal/actions); captions, bare
+  labels, recaps and generated action lines filtered. Commit `cdb4f75a`,
+  checks 238, 246, 292.
+- Failed questions (`shared/questions.ts`, `scripts/mind/act.ts`): failed
+  lookups no longer block retry; every failed search page gets one Wikipedia
+  reference search. Commit `c70cc918`, check 296.
+- Checks: `npx tsc --noEmit` 0, `npm test` **301/301**, `npm run build` 0.
+- Live: 07:14:19Z topics `sky and sea`, `painting water bands`, `color of
+  water`, `pond life`, `big trees`; no bare map topics or furniture reflection;
+  `thoughtLog` 10 clean entries. Failed 06:30 and 06:06 questions retried and
+  got live Wikipedia fallback readings (`Sky - Wikipedia` 07:07:31Z,
+  `Watercolor painting - Wikipedia` 07:13:20Z) with notes in `lookups` and
+  `thoughtLog`. Live page at 390 x 844 shows the topics and `other things - 2`
+  with only his two own lines. Shots: `docs/shots/live-p35-topics-390.png`,
+  `docs/shots/live-p35-painting-390.png`, `docs/shots/live-p35-other-390.png`.
+- Unverified: physical phone/Safari; map redesign not started.
+
 ## 2026-12-17 (real questions, clean lookups, real-world topics, piece 34)
 
 - Questions (`shared/questions.ts`, `scripts/mind/{decide,manifest,loop}.ts`,

@@ -3,6 +3,29 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-17 (real-life topics, clean thoughts, retried lookups, piece 35)
+
+- Topics (`c70cc918`): topics are real-life subject phrases from the question or
+  reading (`color of water`, `pond life`, `sky and sea`, `painting water bands`,
+  `big trees`), never a bare place or prop name; stored thoughts and topics are
+  cleaned and rebuilt at tick start, dropping old map-object topics and
+  furniture reflections. Check 295.
+- Thoughts tab (`cdb4f75a`): the page reads `liveThoughtsOf` only (thoughtLog,
+  never the journal or action list), and filters object captions, bare prop
+  labels, activity recaps and generated action lines. Checks 238, 246, 292.
+- Failed questions (`c70cc918`): failed lookups no longer block a retry; every
+  failed search page gets one Wikipedia reference search. Checks 296.
+- Checks: `npx tsc --noEmit` 0, `npm test` **301/301**, `npm run build` 0.
+- Live: 07:14:19Z topics are `sky and sea`, `painting water bands`,
+  `color of water`, `pond life`, `big trees`; no bare map topics or furniture
+  reflection. Failed 06:30 and 06:06 questions retried and got live Wikipedia
+  fallback readings (`Sky - Wikipedia` at 07:07:31Z, `Watercolor painting -
+  Wikipedia` at 07:13:20Z) with notes in `lookups` and `thoughtLog`. Live page
+  at 390 x 844 shows those topics and `other things - 2` with only his two own
+  lines. Shots: `docs/shots/live-p35-topics-390.png`,
+  `docs/shots/live-p35-painting-390.png`, `docs/shots/live-p35-other-390.png`.
+- Unverified: physical phone/Safari; map redesign not started.
+
 ## 2026-12-17 (real questions, clean lookups, real-world topics, piece 34)
 
 - Questions only from his own words (`fad5a5c4`, `337ad450`, `37619883`,
