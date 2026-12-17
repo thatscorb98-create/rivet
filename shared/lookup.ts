@@ -486,6 +486,15 @@ export function cleanLookupFailures(state: CreatureState): boolean {
   return changed
 }
 
+/** True when a live search page is empty or asks for a human check, so it gave no result. */
+export function searchNeedsReference(html: string | null): boolean {
+  const page = String(html ?? '')
+  if (!page.trim()) return true
+  return /unfortunately,? bots use duckduckgo too|confirm this search was made by a human|select all squares containing|complete the following challenge/i.test(
+    page,
+  )
+}
+
 /** A one-page read-only Wikipedia search for a plain topic, on the allowlist. */
 export function wikiSearchUrl(query: string): string {
   const q = cleanLookupQuery(query) || String(query ?? '').replace(/\s+/g, ' ').trim()

@@ -80,6 +80,7 @@ import {
   lookupFromHtml,
   lookupPlan,
   safeLookupUrl,
+  searchNeedsReference,
   wikiSearchHtmlFromJson,
   wikiSearchUrl,
   type LookupRecord,
@@ -721,16 +722,10 @@ export function perform(args: ActArgs): ActionResult {
     }
     let html = args.lookupText ? args.lookupText(safe) : curlLookup(safe)
     let fetchedUrl = safe
-    // A live search page that answers with a bot check is not a result. Try one
-    // reference search on Wikipedia for the plain topic instead; if that gives
-    // nothing, the honest failure is recorded as before.
-    if (
-      !args.lookupText &&
-      plan.kind === 'search' &&
-      /unfortunately,? bots use duckduckgo too|confirm this search was made by a human|select all squares containing|complete the following challenge/i.test(
-        String(html ?? ''),
-      )
-    ) {
+    // A live search page that gives nothing or asks for a human check is not a
+    // result. Try one reference search on Wikipedia for the plain topic
+    // instead; if that gives nothing, the honest failure is recorded as before.
+    if (!args.lookupText && plan.kind === 'search' && searchNeedsReference(html)) {
       const q = topic && topic !== WORLD_QUESTION_TOPIC && topic !== READ_TOPIC ? topic.replace(/^the /, '') : asked
       const wurl = safeLookupUrl(wikiSearchUrl(q))
       if (wurl) {

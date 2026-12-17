@@ -101,6 +101,7 @@ import {
   lookupPlan,
   LOOKUP_FEELINGS,
   safeLookupUrl,
+  searchNeedsReference,
   wikiSearchHtmlFromJson,
   wikiSearchUrl,
 } from '../shared/lookup'
@@ -6546,6 +6547,10 @@ check(294, 'a bot-checked live search falls back to one Wikipedia reference sear
   const at = '2026-12-17T06:30:00.000Z'
   const url = wikiSearchUrl('sand life')
   if (!safeLookupUrl(url)) return `the Wikipedia search address is not on the safe list: ${url}`
+  if (!searchNeedsReference(null) || !searchNeedsReference('')) return 'an empty search page did not ask for the reference fallback'
+  if (!searchNeedsReference('Unfortunately, bots use DuckDuckGo too.')) return 'a bot check did not ask for the reference fallback'
+  if (searchNeedsReference('<div class="result"><a class="result__a">A real result</a></div>'))
+    return 'a real search result triggered the reference fallback'
   const json = JSON.stringify({
     query: {
       search: [
