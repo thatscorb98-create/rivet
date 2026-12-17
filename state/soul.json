@@ -5,81 +5,6 @@
     "log": [
       {
         "at": "",
-        "did": "sky: You looked up. It is a dark sky with a few stars left in it.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "ponder: You stood still at the big tree and turned the big tree over. Nothing came of it, and that was the point.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "walk: You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "examine: You stood back from \"the house at dawn\". You painted the house: a wall, a roof, a door, a window and a step. The older painter said: works \"A house-shaped block sits under a roof with a chimn",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "tidy: You set the brushes in order by the canvas, clean and head up.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "line: You added one line to the picture on the canvas.",
-        "liked": null
-      },
-      {
-        "at": "2026-12-17T09:50:08.242Z",
-        "did": "added one line to the picture on the canvas · next: walk to the big tree, plant the bean, then return and paint the water band edge to edge in exactly three flat colours with clear gaps",
-        "liked": false
-      },
-      {
-        "at": "",
-        "did": "dropped a place nothing reads: tree",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "walk: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "porch: You sat on the porch of the house and rested.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "examine: The picture is in the art studio, and you are not standing there.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "wonder: You wondered about the house: stone walls, a sound roof, a door that shuts. You will try something about it at the house.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "walk: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "tidy: You swept the porch clear and set the mat straight.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "sit: You sat at the porch of the house and looked out over the yard while it is deep night.",
-        "liked": null
-      },
-      {
-        "at": "",
         "did": "walk: You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools.",
         "liked": null
       },
@@ -201,6 +126,81 @@
       {
         "at": "",
         "did": "dropped a place nothing reads: greenhouse",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "sowtray: You pressed a row of bean seeds into a warm tray in the greenhouse. 167 trays are sown and waiting under the glass.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "mist: You watered the seed trays in the greenhouse until the soil went dark. The can is empty and the trays have had a can 165 times.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "pots: You checked the seed pot. The pot is empty and there is nothing planted in it.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "walk: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "porch: You sat on the porch of the house and rested.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "examine: The picture is in the art studio, and you are not standing there.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "ponder: You stood still at the porch of the house and turned the house over. Nothing came of it, and that was the point.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "walk: You walked to the open park. Open grass with the pond, the garden and the trees in view.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "sky: You looked up. It is a dark sky with a few stars left in it.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "wonder: You wondered about the big tree: wide crown, a low branch to stand under. You will try something about it at the big tree.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "walk: You walked to the big tree. A wide crown and a low branch you can stand under.",
+        "liked": null
+      },
+      {
+        "at": "2026-12-17T09:53:01.230Z",
+        "did": "changed one drawing rule: plantBean",
+        "liked": null
+      },
+      {
+        "at": "2026-12-17T09:53:01.230Z",
+        "did": "walked to the big tree and planted a bean in dark soil, returned to easel but did not paint the water band · next: return to the easel and paint the water band edge to edge in exactly three flat colou",
+        "liked": false
+      },
+      {
+        "at": "",
+        "did": "dropped a place nothing reads: park",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "dropped a place nothing reads: tree",
         "liked": null
       }
     ],
@@ -3184,7 +3184,7 @@
       },
       {
         "key": "plantBean",
-        "text": "if no subject from today, walk to the big tree first, plant the bean in dark soil, then return to easel and paint the water band edge to edge in exactly three"
+        "text": "after every act, verify: did I paint the water band? If not, stop and paint it before walking away."
       },
       {
         "key": "askPerson",
@@ -3325,13 +3325,13 @@
     ]
   },
   "runs": {
-    "cycles": 32889,
+    "cycles": 32900,
     "failures": 20,
-    "tokensIn": 18625589,
-    "tokensOut": 5090359,
-    "lastCycleAt": "2026-12-17T09:52:15.187Z",
+    "tokensIn": 18627931,
+    "tokensOut": 5091800,
+    "lastCycleAt": "2026-12-17T09:53:01.230Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "lastVerdict": "mixed"
+    "lastVerdict": "failed"
   }
 }
