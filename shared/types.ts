@@ -575,6 +575,9 @@ export type CreatureState = {
     at: string
     what: string
     text?: string
+    /** a real question about the world, when the wondering is one */
+    question?: string
+    topic?: string
     place?: string
     status?: 'open' | 'tried' | 'letgo'
     triedAt?: string

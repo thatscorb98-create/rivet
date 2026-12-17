@@ -3,6 +3,7 @@ import { type Soul } from '../../shared/soul'
 import { yardPlaceOf, factsOf, type Cannot, type Offer, type WorldView } from './manifest'
 import { subjectHints } from '../../shared/painting'
 import { currentInterests } from '../../shared/interests'
+import { nextQuestion } from '../../shared/questions'
 import { activeAspirations, aliveInsights, currentAnswer, openDreams } from '../../shared/inner-life'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, potLine } from '../../shared/mind'
 import { readWork, workOf } from './work'
@@ -224,6 +225,12 @@ export function observeOf(args: {
       const live = currentInterests(soul)
       if (!live.length) return ''
       return `Your current interests, in your own words: ${live.map((i) => `"${i.thing}"`).join(', ')}. They can pull a walk, a look, a wonder or a painting when it fits, not every act.`
+    })(),
+
+    (() => {
+      const q = nextQuestion(state, args.now)
+      if (!q) return ''
+      return `A real question you keep wondering: "${q.question}" (topic: ${q.topic}). When you are free, you can walk to the internet cafe and look it up at the computer; the computer reads one safe page.`
     })(),
 
     (() => {

@@ -75,7 +75,9 @@ import { applyEffect } from '../../shared/feelings'
 import { BED_THIRST_HOURS, bedLine, bedRipe, bedStageKey, bedStageOf, bedsOf, dryBedHours, growBed, pickBed, plantBed, syncWorld, tendBed, waterBed, wetOf } from '../../shared/world'
 import { ensureTidy, startTidyJob, tidyClean, tidyLeftLine } from '../../shared/tidy'
 import { PORCH_CHAIR, benchFor, roomNameOf, roomOfPlace } from '../../shared/rooms'
-import { lookupFromHtml, lookupPlan, safeLookupUrl, type LookupRecord } from '../../shared/lookup'
+import { LOOKUP_FEELINGS, lookupFromHtml, lookupPlan, safeLookupUrl, type LookupRecord } from '../../shared/lookup'
+import { plainTopicName, topicFromLookup, topicFromQuestion } from '../../shared/thought-topics'
+import type { Feeling } from '../../shared/types'
 
 /** The acts that take something out of him, so their cost is not one small step. */
 const HARD_ACTIONS = new Set(['paint', 'build', 'dig', 'lap', 'mend', 'shift', 'sculpt'])
@@ -666,17 +668,55 @@ export function perform(args: ActArgs): ActionResult {
     if (!plan) return no('You did not say what to look up at the computer.')
     const safe = safeLookupUrl(plan.url)
     if (!safe) return no('That address is not on the read-only safe list, so the computer will not open it.')
+    const question = esc(String(params.question ?? '').replace(/\s+/g, ' ').trim()).slice(0, 160)
+    const fromWonderWhat = String(params.fromWonder ?? '').replace(/\s+/g, ' ').trim().slice(0, 120)
+    const fromWonder = fromWonderWhat
+      ? {
+          what: fromWonderWhat,
+          ...(params.fromWonderAt ? { at: String(params.fromWonderAt) } : {}),
+          ...(params.fromWonderId ? { id: String(params.fromWonderId) } : {}),
+        }
+      : undefined
+    const topic =
+      plainTopicName(params.topic ?? '') ||
+      (question ? topicFromQuestion(question) : topicFromLookup(plan.topic))
+    // One of the five plain feelings he really has now; the read says how it left him.
+    const feelings = state.feelings
+    let feeling: Feeling = 'wonder'
+    let bestVal = -1
+    for (const name of LOOKUP_FEELINGS) {
+      const v = feelings?.[name] ?? 0
+      if (v > bestVal) {
+        bestVal = v
+        feeling = name
+      }
+    }
     const html = args.lookupText ? args.lookupText(safe) : curlLookup(safe)
-    const rec: LookupRecord = lookupFromHtml({ at, text: asked, html, finalUrl: safe })
+    const rec: LookupRecord = lookupFromHtml({
+      at,
+      text: asked,
+      html,
+      finalUrl: safe,
+      ...(question ? { question } : {}),
+      topic,
+      feeling,
+      ...(fromWonder ? { fromWonder } : {}),
+      ...(params.fromTopic ? { fromTopic: String(params.fromTopic) } : {}),
+    })
     const host = state as unknown as { lookups?: LookupRecord[] }
     host.lookups = [...(host.lookups ?? []), rec].slice(-40)
+    // The question he carried is now answered or honestly tried: it is let go.
+    state.questionCarry = null
     const took = rec.fallback
       ? `tried to look up ${rec.title} at the internet cafe but could not read the page`
       : `looked up ${plan.topic} on the computer and read: ${rec.lines[0].slice(0, 120)}`
     state.discoveries = [...(state.discoveries ?? []), { at, text: took, place: 'netcafe' }].slice(-20)
     state.thought = rec.learned
     state.thoughtAt = at
-    state.thoughtLog = [...(state.thoughtLog ?? []), { at, text: rec.learned, from: 'him' as const }].slice(-80)
+    state.thoughtLog = [
+      ...(state.thoughtLog ?? []),
+      { at, text: rec.learned, from: 'him' as const, ...(rec.topic ? { topic: rec.topic } : {}), source: 'lookup' as const },
+    ].slice(-400)
     state.sitting = { chair: 'the computer chair', place: 'netcafe', at, pondering: false }
     state.activity = rec.fallback
       ? `sitting at the computer in the internet cafe, after trying to look up ${rec.title}`
@@ -692,6 +732,11 @@ export function perform(args: ActArgs): ActionResult {
         learned: rec.learned,
         fallback: Boolean(rec.fallback),
         chair: 'the computer chair',
+        ...(rec.topic ? { topic: rec.topic } : {}),
+        ...(rec.feeling ? { feeling: rec.feeling } : {}),
+        ...(rec.question ? { question: rec.question } : {}),
+        ...(rec.fromWonder?.what ? { fromWonder: rec.fromWonder.what } : {}),
+        ...(rec.fromTopic ? { fromTopic: rec.fromTopic } : {}),
       },
       rec.lines.map((line) => `On the screen: ${line}`).concat(rec.fallback ? ['The page gave nothing readable on the screen.'] : []),
     )

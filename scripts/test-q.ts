@@ -28,7 +28,8 @@ import {
   verifyJudgeLike,
   verifyLikedRecord,
 } from '../shared/interests'
-import { pullRecordOf, pullWithInterest } from './mind/pull'
+import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf } from './mind/pull'
+import { nextQuestion, questionOfTopic } from '../shared/questions'
 import { pullWithDream, innerRecordOf } from './mind/inner-pull'
 import { completeDreamsForAct, mirrorInnerLife } from './mind/inner-sync'
 import {
@@ -55,6 +56,7 @@ import { activeWonder, addWonder, closeWonderWithTry, expireWonders, isTryAct, o
 import { answerPrompt } from './mind/inner-life'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
 import { goalTitleOf, runBlock, settleLoopPaint } from './mind/loop'
+import { hisList } from '../shared/mind'
 import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
 import { freshLine } from './mind/act'
@@ -88,7 +90,7 @@ import { lineReply, readWork, workOf } from './mind/work'
 import { fixIntent, localIntent, parseIntent } from './mind/intent'
 import { placeInText, placeLabelOf, placeNamesFromState, worldObjects } from '../shared/places'
 import { isSelfPicture, type Made } from '../shared/zoo'
-import { cleanLookupQuery, lookupFromHtml, lookupPlan, safeLookupUrl } from '../shared/lookup'
+import { cleanLookupQuery, lookupFromHtml, lookupNoteOk, lookupPlan, LOOKUP_FEELINGS, safeLookupUrl } from '../shared/lookup'
 import { applyJudgement, judgePrompt } from './mind/judge'
 import { localDateKey } from './mind/apply'
 import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
@@ -5781,5 +5783,195 @@ await checkAsync(287, 'a topic reflection is written from real thoughts, stored 
   if (!fn.includes('s.topics') || !fn.includes('topicReflection') || !fn.includes('WHY IT KEEPS COMING BACK'))
     return 'the mind detail does not show the stored reflection inside the topic'
   if (!/topicReflection/.test(readFileSync('src/zoo.css', 'utf8'))) return 'the reflection has no style on the phone'
+  return null
+})
+
+// Check 288: a real question from his wondering or top topic pulls him to the
+// internet cafe, sits him at the computer and looks it up; his note is 2 to 3
+// sentences with one of the five feelings, stored in the reading log and in
+// thoughtLog with its topic. A failed page is honest and invents no answer.
+await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and keeps his own note with feeling and topic in the reading log and thoughtLog', async () => {
+  const now = new Date()
+  const older = (mins: number): string => new Date(now.getTime() - mins * 60_000).toISOString()
+  const withWonder = (what: string): CreatureState => {
+    const s = blank()
+    s.place = 'park'
+    s.spot = { x: spotOf('park').x, z: spotOf('park').z }
+    s.hour = 10
+    s.localDate = '2026-12-17'
+    s.lastTick = now.toISOString()
+    s.feelings = { fullness: 0.5, energy: 0.55, wonder: 0.7, joy: 0.5, calm: 0.5 }
+    ;(s as unknown as { wonders?: unknown[] }).wonders = [
+      { id: 'w-tree', at: older(60), what, place: 'tree', status: 'open' },
+    ]
+    s.lookups = []
+    s.thoughtLog = []
+    return s
+  }
+
+  // a real wonder about a real thing becomes a plain question and topic
+  const s = withWonder('the big tree')
+  const cand = nextQuestion(s, now)
+  if (!cand || cand.question !== 'what is the big tree?' || cand.topic !== 'the tree' || cand.fromWonder?.what !== 'the big tree')
+    return `the wondering did not become a real question: ${JSON.stringify(cand)}`
+  if (questionOfTopic('the sky') !== 'why does the sky change color?') return 'the sky topic has no plain question'
+
+  // a furniture wondering is never a question about the world; his own question thought comes first
+  const qs = blank()
+  qs.lastTick = now.toISOString()
+  qs.thoughtLog = [{ at: older(10), text: 'where does the rain go?', from: 'him' }]
+  ;(qs as unknown as { wonders?: unknown[] }).wonders = [
+    { id: 'w-crates', at: older(5), what: 'the wood crates', place: 'workbench', status: 'open' },
+  ]
+  const qc = nextQuestion(qs, now)
+  if (!qc || qc.question !== 'where does the rain go?' || qc.topic !== 'the rain')
+    return `his question thought did not beat furniture: ${JSON.stringify(qc)}`
+  const furniture = withWonder('the wood crates')
+  const noWonderQ = nextQuestion(furniture, now)
+  if (noWonderQ && noWonderQ.fromWonder) return `a furniture wonder became a question: ${JSON.stringify(noWonderQ)}`
+
+  const soul = defaultSoul()
+  const dummy = (action = 'ponder'): Parameters<typeof pullWithQuestion>[0]['chosen'] =>
+    ({
+      consider: '',
+      notice: '',
+      interest: '',
+      action,
+      params: {},
+      doing: 'thinking',
+      because: '',
+      say: '',
+      think: '',
+      next: '',
+      intention: 'keep',
+      task: null,
+      pace: null,
+    }) as unknown as Parameters<typeof pullWithQuestion>[0]['chosen']
+
+  // pull 1: from the park the question pulls him to walk to the internet cafe
+  const canPark = offersOf({ state: s, soul }).can
+  const walkPull = pullWithQuestion({ state: s, chosen: dummy(), can: canPark, now })
+  if (!walkPull || walkPull.pull !== 'walk' || walkPull.chosen.action !== 'walk' || walkPull.chosen.params.to !== 'netcafe')
+    return `the wondering did not pull a walk to the cafe: ${JSON.stringify(walkPull)}`
+  if (walkPull.chosen.pulledQuestion !== 'what is the big tree?' || walkPull.chosen.questionTopic !== 'the tree' || walkPull.chosen.fromWonder !== 'the big tree')
+    return `the walk pull lost the wondering: ${JSON.stringify(walkPull.chosen)}`
+  if (!s.questionCarry || s.questionCarry.question !== 'what is the big tree?' || s.questionCarry.topic !== 'the tree')
+    return `the carried question was not kept for the cafe: ${JSON.stringify(s.questionCarry)}`
+
+  // pull 2: at the cafe it becomes the lookup at the computer, with the question
+  s.place = 'netcafe'
+  s.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+  const canCafe = offersOf({ state: s, soul }).can
+  if (!canCafe.some((o) => o.name === 'lookup')) return 'the cafe does not offer the lookup at its computer'
+  const lookPull = pullWithQuestion({ state: s, chosen: dummy(), can: canCafe, now })
+  if (!lookPull || lookPull.pull !== 'lookup' || lookPull.chosen.action !== 'lookup')
+    return `the carried question did not become a lookup: ${JSON.stringify(lookPull)}`
+  if (lookPull.chosen.params.query !== 'big tree' || lookPull.chosen.params.question !== 'what is the big tree?' || lookPull.chosen.params.fromWonder !== 'the big tree')
+    return `the lookup does not carry the real question: ${JSON.stringify(lookPull.chosen.params)}`
+  const qrec = questionPullRecordOf(lookPull.chosen)
+  if (!qrec || qrec.pull !== 'lookup' || qrec.fromWonder !== 'the big tree') return 'the question pull was not recorded on the act'
+
+  // the lookup reads a safe page and writes his own 2-3 sentence note with a feeling
+  const made = mkdtempSync(join(tmpdir(), 'rivet-cafe-'))
+  const html =
+    '<div class="result"><a class="result__a" href="#">Big tree</a>' +
+    '<a class="result__snippet">A big tree has a wide crown and deep roots in the ground.</a></div>'
+  const res = perform({
+    state: s,
+    soul,
+    action: lookPull.chosen.action,
+    params: lookPull.chosen.params,
+    now,
+    madeDir: made,
+    secs: 40,
+    lookupText: () => html,
+  })
+  if (!res.success) return `the cafe lookup failed: ${res.message}`
+  if (s.place !== 'netcafe' || s.sitting?.chair !== 'the computer chair') return 'the lookup did not leave him sitting at the computer'
+  const rec = (s.lookups ?? []).slice(-1)[0] as
+    | { learned?: string; topic?: string; feeling?: string; question?: string; fromWonder?: { what?: string }; fallback?: boolean; address?: string; lines?: string[] }
+    | undefined
+  if (!rec) return 'the lookup was not kept in the reading log'
+  if (rec.topic !== 'the tree' || rec.fromWonder?.what !== 'the big tree' || rec.question !== 'what is the big tree?')
+    return `the reading log lost the wondering or topic: ${JSON.stringify(rec)}`
+  if (!rec.feeling || !LOOKUP_FEELINGS.includes(rec.feeling as (typeof LOOKUP_FEELINGS)[number]))
+    return `the lookup note names no plain feeling: ${rec.feeling}`
+  if (!rec.learned || !/A big tree has a wide crown and deep roots/i.test(rec.learned))
+    return `the note does not say what he really read: ${rec.learned}`
+  if (!lookupNoteOk(rec.learned)) return `the note is not 2 to 3 sentences with a feeling: ${rec.learned}`
+  const sentences = rec.learned.split(/(?<=[.!?])\s+/).filter(Boolean)
+  if (sentences.length < 2 || sentences.length > 3) return `the lookup note has ${sentences.length} sentences, not 2 or 3`
+  if (!new RegExp(`feeling\\s+${rec.feeling}\\b`, 'i').test(rec.learned)) return `the note does not say how it made him feel: ${rec.learned}`
+  if (!/^I kept wondering/i.test(rec.learned)) return `the note does not start from his wondering: ${rec.learned}`
+  if (s.questionCarry) return 'the carried question stayed after the lookup'
+  const lastThought = (s.thoughtLog ?? []).slice(-1)[0] as { text?: string; topic?: string; source?: string; from?: string } | undefined
+  if (!lastThought || lastThought.source !== 'lookup' || lastThought.topic !== 'the tree' || lastThought.from !== 'him')
+    return `the lookup note is not a thought with its topic: ${JSON.stringify(lastThought)}`
+  if (lastThought.text !== rec.learned) return 'the thought is not the same note as the reading log'
+  const lines = hisList(s, 1000).filter((e) => e.kind === 'thought')
+  const topic = groupThoughts(s, lines, 12, now).find((t) => t.name === 'the tree')
+  if (!topic || !topic.thoughts.some((t) => t.text === rec.learned))
+    return 'the lookup note did not become a thought under the tree topic'
+  if (!rec.address || !/duckduckgo\.com/.test(rec.address)) return `the lookup kept no real read-only address: ${rec.address}`
+
+  // a failed lookup is honest: it says it could not read the page and invents no answer
+  const fs = withWonder('the moon')
+  fs.place = 'netcafe'
+  fs.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+  fs.lookups = []
+  fs.thoughtLog = []
+  const fail = perform({
+    state: fs,
+    soul,
+    action: 'lookup',
+    params: { query: 'the moon', question: 'where does the moon go?', topic: 'the moon', fromWonder: 'the moon' },
+    now,
+    madeDir: made,
+    secs: 40,
+    lookupText: () => null,
+  })
+  if (!fail.success) return `the failed lookup did not record an honest try: ${fail.message}`
+  const frec = (fs.lookups ?? []).slice(-1)[0] as { learned?: string; fallback?: boolean; lines?: string[]; topic?: string; feeling?: string } | undefined
+  if (!frec?.fallback || frec.lines?.length) return `the failed lookup is not marked fallback: ${JSON.stringify(frec)}`
+  if (!/tried to look up the moon/i.test(frec.learned ?? '') || !/did not make up an answer/i.test(frec.learned ?? ''))
+    return `the failed lookup is not honest: ${frec.learned}`
+  if (!lookupNoteOk(frec.learned ?? '')) return `the failed note is not 2-3 sentences with a feeling: ${frec.learned}`
+  if (frec.topic !== 'the moon') return `the failed lookup lost its topic: ${frec.topic}`
+  const ft = (fs.thoughtLog ?? []).slice(-1)[0] as { source?: string; topic?: string; text?: string } | undefined
+  if (!ft || ft.source !== 'lookup' || ft.topic !== 'the moon') return 'the failed lookup note is not in thoughtLog with its topic'
+
+  // the loop really picks it: a free block at the cafe performs the lookup from the wonder
+  const liveNow = new Date()
+  const ls = blank()
+  ls.place = 'netcafe'
+  ls.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+  ls.hour = 12
+  ls.lastTick = new Date(liveNow.getTime() - 60_000).toISOString()
+  ls.feelings = { fullness: 0.5, energy: 0.55, wonder: 0.65, joy: 0.5, calm: 0.5 }
+  ls.lookups = []
+  ls.thoughtLog = []
+  ;(ls as unknown as { wonders?: unknown[] }).wonders = [
+    { id: 'w-loop', at: new Date(liveNow.getTime() - 3_600_000).toISOString(), what: 'the big tree', place: 'tree', status: 'open' },
+  ]
+  await runBlock({
+    state: ls,
+    soul: defaultSoul(),
+    now: liveNow,
+    madeDir: made,
+    blockSecs: 120,
+    budgetMs: 25_000,
+    checkpoint: () => {},
+    log: () => {},
+    lookupText: () => html,
+  })
+  const lrec = (ls.lookups ?? []).slice(-1)[0] as { fromWonder?: { what?: string }; topic?: string; learned?: string } | undefined
+  if (!ls.lookups?.length) return 'the loop did not use the computer for the carried question'
+  if (lrec?.fromWonder?.what !== 'the big tree' || lrec?.topic !== 'the tree') return `the loop lookup did not start from the wondering: ${JSON.stringify(lrec)}`
+  if (!lookupNoteOk(lrec.learned ?? '')) return `the loop lookup note is not a real 2-3 sentence note: ${lrec.learned}`
+  if (!(ls.decisions ?? []).some((d) => d.action === 'lookup')) return 'the loop did not record a lookup decision'
+  if (!(ls.decisions ?? []).some((d) => d.action === 'lookup' && d.changes?.questionPull === 'lookup'))
+    return 'the loop lookup did not record the question pull'
+  if (!(ls.thoughtLog ?? []).some((t) => t.source === 'lookup' && t.topic === 'the tree'))
+    return 'the loop lookup did not add its note to thoughtLog with its topic'
   return null
 })

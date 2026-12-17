@@ -15,7 +15,7 @@ import { mentionInterests, verifyLikedRecord } from '../../shared/interests'
 import { mirrorInterests, syncStateInterests } from './interest-sync'
 import { mirrorInnerLife, completeDreamsForAct } from './inner-sync'
 import { applyInsightThought, innerRecordOf, pullWithDream, steerWithAspiration } from './inner-pull'
-import { pullRecordOf, pullWithInterest } from './pull'
+import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf } from './pull'
 import { redact } from '../../shared/redact'
 import { offersOf, placeJobNames, shortTitle, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
 import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
@@ -129,6 +129,8 @@ export type LoopArgs = {
   log: (line: string) => void
   /** the vision judge for a staged drawing at the easel */
   judge?: JudgeFn
+  /** test hook: replace the read-only page fetch for one safe address */
+  lookupText?: (url: string) => string | null
   /** read the chat and apply anything new. Called before every act */
   check?: () => Promise<void>
   /**
@@ -1512,7 +1514,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const walksNow = (plan.acts ?? []).filter((a) => /^walk\b/i.test(String(a.do ?? ''))).length
     const capWalk = actsNow >= 2 && (walksNow + 1) * 100 > 34 * (actsNow + 1)
     let walkCapped = false
-    if (chosenNow && chosenNow.action === 'walk' && capWalk && actsNow >= 4) {
+    if (chosenNow && chosenNow.action === 'walk' && capWalk && actsNow >= 4 && !chosenNow.pulledQuestion) {
       const stillHere = can.find((o) => o.name !== 'walk' && STILL_ACTS.has(o.name) && !o.needsParam && !WORD_ACTS.has(o.name))
       if (stillHere) {
         chosenNow = localChosen(stillHere, state, soul)
@@ -1585,6 +1587,17 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         args.log(`insight thought: ${inside.insight.slice(0, 80)}`)
       }
     }
+    // a real question he keeps wondering pulls him to the internet cafe, then
+    // to the lookup at the computer. It never replaces the person's line or an
+    // ask, and it is recorded on the act in both the changes and the trace.
+    if (chosenNow) {
+      const qp = pullWithQuestion({ state, chosen: chosenNow, can, now: new Date() })
+      if (qp) {
+        chosenNow = qp.chosen
+        event(state, 'decide', `question pull: ${qp.question} -> ${qp.pull}`)
+        args.log(`question pull: ${qp.topic} -> ${qp.pull}`)
+      }
+    }
     const chosen = chosenNow
     // the act is always one the yard offers, here or in the wider list: a visit
     // that narrows the offers must not leave the chosen act without its seconds
@@ -1639,6 +1652,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       madeDir: args.madeDir,
       secs,
       yard: args.yard,
+      ...(args.lookupText ? { lookupText: args.lookupText } : {}),
       // live drawings wait on the easel for the judge; they are not made yet
       stagePaint: true,
     })
@@ -1767,6 +1781,17 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     const pullNow = pullRecordOf(chosen)
     if (pullNow) result.changes = { ...(result.changes ?? {}), interest: pullNow.interest, pull: pullNow.pull }
+    const questionNow = questionPullRecordOf(chosen)
+    if (questionNow) {
+      result.changes = {
+        ...(result.changes ?? {}),
+        question: questionNow.question,
+        questionTopic: questionNow.topic,
+        questionPull: questionNow.pull,
+        ...(questionNow.fromWonder ? { fromWonder: questionNow.fromWonder } : {}),
+        ...(questionNow.fromTopic ? { fromTopic: questionNow.fromTopic } : {}),
+      }
+    }
     const innerNow = innerRecordOf(chosen)
     if (innerNow) result.changes = { ...(result.changes ?? {}), ...innerNow }
     // a lap is one walk with every place in it, so the page plays each leg
@@ -1821,7 +1846,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // and the thought itself, in his own words, in the log the next block reads.
     // The ask is not an act: it writes nothing there. A real act writes one line,
     // never the same words twice in one block.
-    if (chosen.action !== 'ask') {
+    if (chosen.action !== 'ask' && chosen.action !== 'lookup') {
       const label = chosen.doing || offer.label || chosen.action
       const own = chosen.think?.trim() || (say && say !== label ? say : '')
       // A thought never restates the act. Corbin saw ACTION "You stood at the
@@ -1916,6 +1941,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       pondered?: string
       interest?: string
       pull?: string
+      question?: string
+      questionTopic?: string
+      questionFrom?: string
+      questionPull?: string
       insight?: string
       dream?: string
       aspiration?: string
@@ -1936,6 +1965,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       'pondered',
       'interest',
       'pull',
+      'question',
+      'questionTopic',
+      'questionPull',
+      'fromWonder',
+      'fromTopic',
       'insight',
       'dream',
       'aspiration',

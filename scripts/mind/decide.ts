@@ -41,6 +41,15 @@ export type Chosen = {
   /** the interest that pulled this act, when one did */
   pulledInterest?: string
   pull?: string
+  /** the real question that pulled this act toward the cafe computer */
+  pulledQuestion?: string
+  questionTopic?: string
+  questionQuery?: string
+  questionPull?: 'walk' | 'lookup'
+  fromWonder?: string
+  fromWonderAt?: string
+  fromWonderId?: string
+  fromTopic?: string
   /** an insight that changed the thought he carried through this act */
   insightThought?: string
   /** the dream that pulled this act, and how */

@@ -8,6 +8,9 @@
  * real lines; when the page gives nothing, the fallback line says so.
  */
 
+import type { Feeling } from './types'
+import { plainTopicName, topicFromLookup, READ_TOPIC } from './thought-topics'
+
 export type LookupRecord = {
   at: string
   /** the real address that was fetched */
@@ -20,8 +23,53 @@ export type LookupRecord = {
   lines: string[]
   /** his own plain note of what he learned, never made up page text */
   learned: string
+  /** the plain real-life topic the read belongs to */
+  topic?: string
+  /** one of the five plain feelings the read left him with */
+  feeling?: Feeling
+  /** the real question he carried to the computer, when there was one */
+  question?: string
+  /** the real wondering that started this look up, if one did */
+  fromWonder?: { id?: string; at?: string; what?: string }
+  /** the top topic that started this look up, when no wondering did */
+  fromTopic?: string
   /** true when the page gave nothing readable */
   fallback?: boolean
+}
+
+export type LookupContext = {
+  question?: string
+  topic?: string
+  feeling?: Feeling
+  fromWonder?: { id?: string; at?: string; what?: string }
+  fromTopic?: string
+}
+
+export const LOOKUP_FEELINGS: Feeling[] = ['fullness', 'energy', 'wonder', 'joy', 'calm']
+
+const feelingLine = (feeling: Feeling): string => `It left me feeling ${feeling}.`
+
+function noteForLearned(planTopic: string, factLine: string, question: string, feeling: Feeling): string {
+  const fact = String(factLine ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.!?]+$/g, '')
+    .slice(0, 170)
+  if (!fact) return `I looked up ${planTopic} at the internet cafe, but the page gave me nothing I could read. ${feelingLine(feeling)}`
+  const ask = String(question ?? '').replace(/\s+/g, ' ').trim().slice(0, 110)
+  if (ask) {
+    return `I kept wondering "${ask}", so I went to the computer and looked it up. I read that ${fact}. ${feelingLine(feeling)}`
+  }
+  return `I looked up ${planTopic} on the computer and read that ${fact}. ${feelingLine(feeling)}`
+}
+
+/** True when a lookup note is 2 to 3 plain sentences and names one of the five feelings. */
+export function lookupNoteOk(text: string): boolean {
+  const line = String(text ?? '').replace(/\s+/g, ' ').trim()
+  if (!line) return false
+  const parts = line.split(/(?<=[.!?])\s+/).filter(Boolean)
+  if (parts.length < 2 || parts.length > 3) return false
+  return LOOKUP_FEELINGS.some((f) => new RegExp(`\\bfeeling\\s+${f}\\b|\\b${f}\\b`, 'i').test(line))
 }
 
 export type LookupPlan = {
@@ -203,24 +251,33 @@ function wikiTitle(html: string): string {
 }
 
 /** A lookup that gave no readable line: honest fallback, no invented text. */
-export function fallbackLookup(at: string, text: string, url = '', reason = ''): LookupRecord {
+export function fallbackLookup(at: string, text: string, url = '', reason = '', ctx: LookupContext = {}): LookupRecord {
   const plan = lookupPlan(text)
   const query = plan?.query ?? (cleanLookupQuery(text) || 'that')
   const address = url || plan?.url || ''
   const why = reason ? ` (${reason})` : ''
+  const topic = plainTopicName(ctx.topic ?? '') || (plan ? topicFromLookup(plan.topic) : READ_TOPIC)
+  const feeling = ctx.feeling ?? 'wonder'
   return {
     at,
     url: address,
     address,
     title: query,
     lines: [],
-    learned: `I tried to look up ${query} at the internet cafe, but the page gave me nothing I could read${why}.`,
+    learned: `I tried to look up ${query} on the computer, but the page gave me nothing I could read${why}. ${feelingLine(feeling)} I did not make up an answer.`,
+    topic,
+    feeling,
+    ...(ctx.question ? { question: ctx.question } : {}),
+    ...(ctx.fromWonder ? { fromWonder: ctx.fromWonder } : {}),
+    ...(ctx.fromTopic ? { fromTopic: ctx.fromTopic } : {}),
     fallback: true,
   }
 }
 
 /** Turn one fetched page of html into the record he keeps. */
-export function lookupFromHtml(args: { at: string; text: string; html: string | null; finalUrl?: string }): LookupRecord {
+export function lookupFromHtml(
+  args: { at: string; text: string; html: string | null; finalUrl?: string } & LookupContext,
+): LookupRecord {
   const plan = lookupPlan(args.text)
   if (!plan) {
     return {
@@ -236,14 +293,19 @@ export function lookupFromHtml(args: { at: string; text: string; html: string | 
   const finalSafe = args.finalUrl ? safeLookupUrl(args.finalUrl) : null
   const address = finalSafe || plan.url
   if (args.html == null || !String(args.html).trim()) {
-    return fallbackLookup(args.at, args.text, address, 'the page did not answer')
+    return fallbackLookup(args.at, args.text, address, 'the page did not answer', args)
   }
   const html = String(args.html).slice(0, MAX_HTML_CHARS)
   const lines = plan.kind === 'search' ? searchLines(html) : plainLines(html)
-  if (!lines.length) return fallbackLookup(args.at, args.text, address, 'the page had no readable lines')
+  if (!lines.length) return fallbackLookup(args.at, args.text, address, 'the page had no readable lines', args)
   const title = (plan.kind === 'wiki' ? wikiTitle(html) : '') || plan.topic
-  const first = lines[0]
-  const learned = `I looked up ${plan.topic} on the computer and read: "${first}"`
+  // For a search page the first line is only the result title; the snippet is
+  // what the page actually says, so use the first real sentence when there is one.
+  const first = lines.find((l) => l.replace(/\s+/g, ' ').trim().length >= 28) ?? lines[0]
+  const topic = plainTopicName(args.topic ?? '') || topicFromLookup(plan.topic) || READ_TOPIC
+  const feeling = args.feeling ?? 'wonder'
+  const question = String(args.question ?? '').replace(/\s+/g, ' ').trim()
+  const learned = noteForLearned(plan.topic, first, question, feeling)
   return {
     at: args.at,
     url: address,
@@ -251,5 +313,10 @@ export function lookupFromHtml(args: { at: string; text: string; html: string | 
     title,
     lines,
     learned,
+    topic,
+    feeling,
+    ...(question ? { question } : {}),
+    ...(args.fromWonder ? { fromWonder: args.fromWonder } : {}),
+    ...(args.fromTopic ? { fromTopic: args.fromTopic } : {}),
   }
 }
