@@ -13,6 +13,7 @@ import { blank, check, root } from './testkit'
 import { compose, horizonOf, IMAGINED_LOOKS, lookForSubject, nextOrder, SUBJECT_KEYS } from '../shared/subjects'
 import type { Composition, Drawing } from '../shared/types'
 import { PAL_RGB, rasterize, nearestColour } from '../shared/raster'
+import { readingOf } from '../shared/reads'
 import { honestNote } from './mind/art'
 import { perform } from './mind/act'
 import { judgePrompt } from './mind/judge-prompt'
@@ -705,6 +706,58 @@ export function run(): void {
       const tall = figure.pixels.filter((p) => p.y < figure.y1 - 30)
       if (tall.length < 500) return `statue ${count}: the pale figure is not tall above the plinth`
     }
+    return null
+  })
+
+  /* 238 - a mooring rope is a thick coiled rope on a wooden jetty with water and a post */
+  check(284, 'the mooring rope paints a thick coil on a wooden jetty with a water band and a post at 390 wide', () => {
+    if (lookForSubject('the mooring rope') !== 'rope') return `the mooring rope picks ${lookForSubject('the mooring rope')}, not rope`
+    for (const count of counts) {
+      const d = drawingAt('the mooring rope', count)
+      const hero = onlySubject(d).shapes
+      const water = hero.filter((s) => s.k === 'rect' && s.color === 'sea' && s.w >= 0.5)
+      const deck = hero.filter((s) => s.k === 'rect' && s.color === 'wood' && s.w >= 0.45)
+      const post = hero.filter((s) => s.k === 'rect' && s.color === 'wood' && s.h >= 0.25)
+      const coil = hero.filter((s) => s.k === 'circ' && s.color === 'cloth')
+      const rope = hero.filter((s) => s.color === 'cloth')
+      if (!water.length) return `rope ${count}: no water band on the paper`
+      if (!deck.length) return `rope ${count}: no wooden jetty deck`
+      if (!post.length) return `rope ${count}: no wooden post`
+      if (coil.length < 2 || rope.length < 3) return `rope ${count}: the rope is not a thick coil (${coil.length} coil rings)`
+      const seaMask = maskOf(d, sea)
+      if (seaMask.n < 2500) return `rope ${count}: only ${seaMask.n} water pixels on the canvas`
+      const woodMask = maskOf(d, wood)
+      if (woodMask.n < 2500) return `rope ${count}: only ${woodMask.n} jetty and post pixels`
+      const clothMask = maskOf(d, cloth)
+      if (clothMask.n < 2000 || clothMask.w < 120)
+        return `rope ${count}: the coiled rope is only ${clothMask.n} pixels wide ${clothMask.w}px`
+      const coilBottom = Math.max(...coil.map((c) => c.y + c.h / 2))
+      const waterTop = Math.min(...water.map((w) => w.y - w.h / 2))
+      if (!(coilBottom <= waterTop + 0.03))
+        return `rope ${count}: the coil does not sit on the jetty above the water band (coil bottom ${coilBottom.toFixed(2)}, water top ${waterTop.toFixed(2)})`
+    }
+    return null
+  })
+
+  /* 239 - real yard subjects have real drawings, and the unknown fallback is not a person */
+  check(285, 'a cat reads as a cat, a tree has branches, a house reads as a house, and unknown things are not a person-blob', () => {
+    if (!readingOf(drawingAt('cat', 7), 'cat').ok) return 'the cat drawing no longer reads as a cat'
+    const tree = drawingAt('tree', 7)
+    const branches = onlySubject(tree).shapes.filter((s) => s.k === 'line' && s.color === 'wood')
+    if (branches.length < 3) return `the tree has only ${branches.length} branch strokes`
+    if (!readingOf(tree, 'tree').ok) return 'the tree drawing no longer reads as a tree'
+    if (!readingOf(drawingAt('house', 7), 'house').ok) return 'the house drawing no longer reads as a house'
+    const why = (s: string): string | null => (lookForSubject(s) === (s.includes('porch') ? 'porch' : s.includes('crate') ? 'crate' : s.includes('workbench') ? 'workbench' : 'greenhouse') ? null : `${s} picks ${lookForSubject(s)}`)
+    for (const s of ['the porch', 'wood crates', 'the workbench corner', 'the greenhouse']) {
+      const bad = why(s)
+      if (bad) return bad
+      const d = drawingAt(s, 7)
+      if (!onlySubject(d).shapes.length) return `${s} has no drawing`
+    }
+    const generic = compose('a purple wobble', 'a purple wobble', { hour: 12, day: 4, count: 7 }, undefined, null, { look: 'generic' })
+    const shapes = onlySubject(generic).shapes
+    if (shapes.some((s) => s.color === 'iron')) return 'the unknown fallback still draws iron legs like the old person-blob'
+    if (shapes.filter((s) => s.k === 'circ' && s.color === 'dark').length >= 2) return 'the unknown fallback still draws a face'
     return null
   })
 }

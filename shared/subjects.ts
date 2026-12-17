@@ -59,6 +59,11 @@ export const IMAGINED_LOOKS = [
   'wheelbarrow',
   'statue',
   'cloud',
+  'rope',
+  'porch',
+  'crate',
+  'workbench',
+  'greenhouse',
   'generic',
 ] as const
 export type ImaginedLook = (typeof IMAGINED_LOOKS)[number]
@@ -78,6 +83,12 @@ export function lookForSubject(raw: string): PaintLook {
   if (has('star', 'planet')) return 'star'
   if (has('sun', 'sunrise', 'sunset')) return 'sun'
   if (has('cloud', 'sky')) return 'cloud'
+  // a rope is the thing itself, not the jetty it lies on: it must show the coil
+  if (has('mooring rope', 'rope', 'mooring', 'coil', 'coiled', 'hawser')) return 'rope'
+  if (has('greenhouse', 'glasshouse', 'glass house')) return 'greenhouse'
+  if (has('workbench', 'work bench', 'toolbench', 'tool bench')) return 'workbench'
+  if (has('wood crates', 'crate', 'crates', 'boxes', 'box')) return 'crate'
+  if (has('porch')) return 'porch'
   if (has('wheelbarrow', 'barrow', 'handcart', 'cart')) return 'wheelbarrow'
   if (has('statue', 'monument', 'sculpture', 'carving')) return 'statue'
   if (has('boat', 'ship', 'ark', 'canoe', 'sailboat', 'vessel')) return 'boat'
@@ -441,17 +452,23 @@ export function compose(
   /** one concrete change his own note on the last picture asked for */
   order?: PaintOrder | null,
   /** the shape family to draw, when the subject is his own imagined thing */
-  opts?: { look?: PaintLook; imagined?: boolean },
+  opts?: { look?: PaintLook; imagined?: boolean; retry?: number; guide?: string },
 ): Drawing {
   const key: PaintLook =
     opts?.look && isPaintLook(opts.look) ? opts.look : isCoreSubject(subject) ? subject : lookForSubject(subject)
   const core = isCoreSubject(key)
   const count = Math.max(0, Math.floor(when.count ?? 0))
+  const retry = Math.max(0, Math.floor(Number(opts?.retry ?? 0)))
+  const guide = String(opts?.guide ?? '').replace(/\s+/g, ' ').trim().slice(0, 180)
   const hour = Number.isFinite(when.hour) ? (when.hour as number) : 12
-  const rand = seedOf(`${title}|${core ? key : `${key}|${subject}`}|${count}`)
+  // a redraw is a new view guided by the judge's note: the seed and the side
+  // move on, so the second try is never the same blocks in the same places.
+  // The first try keeps the old seed exactly, so one title still gives one picture.
+  const retryTag = retry > 0 || guide ? `|${retry}|${guide}` : ''
+  const rand = seedOf(`${title}|${core ? key : `${key}|${subject}`}|${count}${retryTag}`)
   const light = lightOfHour(hour)
-  const choice = comp ?? pickComposition(count)
-  const detail = DETAILS[(count * 3 + Math.max(1, Math.floor(when.day ?? 1))) % DETAILS.length]
+  const choice = comp ?? pickComposition(count + retry * 3)
+  const detail = DETAILS[((count + retry) * 3 + Math.max(1, Math.floor(when.day ?? 1))) % DETAILS.length]
   // the order is the picture: sky and ground first, the thing he painted on top
   // of them, and the small detail last. Nothing is drawn over the subject.
   // three colours, when his own note said the picture carried too many: every
@@ -471,7 +488,7 @@ export function compose(
   const frame = order?.three
     ? frame0.map((s) => ({ ...s, color: s.color === 'dark' || s.y < horizon ? skyC2 : groundC2 }))
     : frame0
-  const side = (count % 2) as 0 | 1
+  const side = ((count + retry) % 2) as 0 | 1
   const recoloured = madeShapes.map((s) => ({ ...s, color: order?.three ? thingC2 : s.color }))
   // a cloud is not a thing standing on the grass: it stays high in the sky
   const thing = key === 'cloud' ? recoloured : placeSubject(recoloured, side, order)
@@ -685,5 +702,10 @@ export const LOOK_NOTES: Record<ImaginedLook, string> = {
   wheelbarrow: 'a wheelbarrow in profile: one wheel at the front, a wide loaded wooden tray, two long handles and a stand leg',
   statue: 'a pale standing figure with a round head and two arms on a stepped stone plinth with a plaque',
   cloud: 'three round cloud masses high in the sky with three drops below',
-  generic: 'one big imagined shape in the middle, with smaller shapes beside it',
+  rope: 'a thick coiled mooring rope lying on a wooden jetty, with a blue water band behind it and a wooden post tied with rope',
+  porch: 'the porch of a house: a roof over a wall, two posts, a door and window, a step and a railing',
+  crate: 'three wooden crates stacked together, slatted with dark gaps and crossed braces',
+  workbench: 'a wooden workbench with two legs, a shelf, a vice and tools lying on the top',
+  greenhouse: 'a glass greenhouse with a wooden frame and pitched roof, plants growing in trays inside',
+  generic: 'a sheet of paper with a few loose crayon studies on it, not a person',
 }

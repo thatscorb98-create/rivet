@@ -71,7 +71,12 @@ const MAIN: Record<string, PaletteKey> = {
   wheelbarrow: 'wood',
   statue: 'paper',
   cloud: 'paper',
-  generic: 'glow',
+  rope: 'cloth',
+  porch: 'cloth',
+  crate: 'wood',
+  workbench: 'wood',
+  greenhouse: 'wall',
+  generic: 'paper',
 }
 
 export function paintMatter(look: PaintLook, rand: () => number, _light: Light): Shape[] {
@@ -96,6 +101,12 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
         circ(0.30, 0.47, 0.34, 0.28, 'plant'),
         circ(0.70, 0.46, 0.34, 0.28, 'plant'),
         circ(0.50, 0.26, 0.30, 0.22, 'plant'),
+        // real branches forking up through the crown, above the lower trunk
+        line(0.39, 0.27, 0.24, 0.04, 'wood', -42),
+        line(0.61, 0.27, 0.24, 0.04, 'wood', 42),
+        line(0.35, 0.19, 0.14, 0.03, 'wood', -52),
+        line(0.65, 0.19, 0.14, 0.03, 'wood', 52),
+        line(0.50, 0.41, 0.045, 0.28, 'wood'),
       ]
     case 'ladder':
       return [
@@ -243,6 +254,13 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
         tri(flip(0.77), 0.50, 0.09, 0.11, 'wood'),
         circ(flip(0.74), 0.63, 0.035, 0.03, 'dark'),
         circ(flip(0.78), 0.64, 0.025, 0.025, 'dark'),
+        // inner ears, nose, whiskers and a curved tail: a cat, not a low blob
+        tri(flip(0.635), 0.535, 0.045, 0.055, 'dark'),
+        tri(flip(0.755), 0.525, 0.045, 0.055, 'dark'),
+        tri(flip(0.72), 0.665, 0.04, 0.032, 'dark'),
+        line(flip(0.62), 0.64, 0.13, 0.016, 'dark', -8),
+        line(flip(0.62), 0.675, 0.13, 0.016, 'dark', 8),
+        line(flip(0.25), 0.79, 0.045, 0.17, 'wood', face ? 20 : -20),
       ]
     }
     case 'duck': {
@@ -423,16 +441,27 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
         line(0.36, 0.61, 0.07, 0.025, 'dark'),
       ]
     case 'friend':
+      // Rivet himself: round head with a scarf and antenna, body, arms and legs
       return [
-        rect(0.42, 0.82, 0.06, 0.22, 'iron'),
-        rect(0.58, 0.82, 0.06, 0.22, 'iron'),
-        rect(0.50, 0.56, 0.26, 0.32, 'glow'),
-        line(0.29, 0.52, 0.18, 0.05, 'cloth'),
-        line(0.71, 0.52, 0.18, 0.05, 'cloth'),
-        circ(0.50, 0.26, 0.24, 0.24, 'cloth'),
-        circ(0.43, 0.24, 0.04, 0.04, 'dark'),
-        circ(0.57, 0.24, 0.04, 0.04, 'dark'),
-        line(0.50, 0.31, 0.09, 0.02, 'dark'),
+        rect(0.42, 0.84, 0.07, 0.20, 'iron'),
+        rect(0.58, 0.84, 0.07, 0.20, 'iron'),
+        rect(0.42, 0.93, 0.11, 0.05, 'dark'),
+        rect(0.58, 0.93, 0.11, 0.05, 'dark'),
+        rect(0.50, 0.58, 0.28, 0.32, 'glow'),
+        line(0.30, 0.54, 0.18, 0.05, 'cloth'),
+        line(0.70, 0.54, 0.18, 0.05, 'cloth'),
+        circ(0.29, 0.63, 0.08, 0.08, 'paper'),
+        circ(0.71, 0.63, 0.08, 0.08, 'paper'),
+        rect(0.50, 0.44, 0.30, 0.06, 'plant'),
+        rect(0.60, 0.50, 0.09, 0.14, 'plant'),
+        circ(0.50, 0.26, 0.26, 0.25, 'cloth'),
+        line(0.50, 0.10, 0.035, 0.10, 'iron'),
+        circ(0.50, 0.055, 0.055, 0.055, 'glow'),
+        circ(0.42, 0.25, 0.055, 0.055, 'paper'),
+        circ(0.58, 0.25, 0.055, 0.055, 'paper'),
+        circ(0.42, 0.25, 0.032, 0.032, 'dark'),
+        circ(0.58, 0.25, 0.032, 0.032, 'dark'),
+        line(0.50, 0.32, 0.08, 0.02, 'dark'),
       ]
     case 'stone':
       // one rounded boulder sitting on the ground, with one small crack
@@ -483,17 +512,104 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
         circ(0.33, 0.25, 0.20, 0.12, 'paper'),
         circ(0.47, 0.23, 0.22, 0.13, 'paper'),
       ]
-    default:
+    case 'rope': {
+      // a thick coiled mooring rope on a wooden jetty, a post tied with rope,
+      // and a blue water band behind the planks
+      const flip = rand() < 0.5
+      const fx = (x: number): number => (flip ? 1 - x : x)
       return [
-        rect(0.38, 0.80, 0.06, 0.20, 'iron'),
-        rect(0.62, 0.80, 0.06, 0.20, 'iron'),
-        line(0.24, 0.60, 0.16, 0.055, 'cloth'),
-        line(0.76, 0.60, 0.16, 0.055, 'cloth'),
-        circ(0.50, 0.64, 0.42, 0.34, 'glow'),
-        circ(0.50, 0.36, 0.24, 0.22, 'cloth'),
-        circ(0.44, 0.34, 0.04, 0.04, 'dark'),
-        circ(0.56, 0.34, 0.04, 0.04, 'dark'),
-        line(0.50, 0.42, 0.07, 0.02, 'dark'),
+        rect(0.50, 0.88, 0.98, 0.24, 'sea'),
+        line(fx(0.28), 0.84, 0.20, 0.022, 'paper'),
+        line(fx(0.68), 0.94, 0.22, 0.022, 'paper'),
+        rect(0.50, 0.70, 0.82, 0.08, 'wood'),
+        rect(0.30, 0.65, 0.22, 0.055, 'wood'),
+        rect(0.50, 0.65, 0.22, 0.055, 'wood'),
+        rect(0.70, 0.65, 0.22, 0.055, 'wood'),
+        line(0.38, 0.70, 0.015, 0.10, 'dark'),
+        line(0.62, 0.70, 0.015, 0.10, 'dark'),
+        rect(fx(0.84), 0.54, 0.11, 0.42, 'wood'),
+        rect(fx(0.84), 0.32, 0.15, 0.07, 'dark'),
+        rect(fx(0.84), 0.59, 0.12, 0.09, 'cloth'),
+        rect(fx(0.84), 0.69, 0.12, 0.07, 'cloth'),
+        rect(fx(0.13), 0.62, 0.075, 0.28, 'wood'),
+        circ(fx(0.44), 0.58, 0.50, 0.28, 'cloth'),
+        circ(fx(0.44), 0.58, 0.37, 0.19, 'dark'),
+        circ(fx(0.44), 0.58, 0.27, 0.13, 'cloth'),
+        circ(fx(0.44), 0.58, 0.15, 0.07, 'dark'),
+        line(fx(0.64), 0.57, 0.22, 0.055, 'cloth', flip ? -18 : 18),
+        line(fx(0.75), 0.52, 0.14, 0.045, 'cloth', flip ? 8 : -8),
+      ]
+    }
+    case 'porch':
+      return [
+        rect(0.48, 0.62, 0.58, 0.44, 'cloth'),
+        tri(0.48, 0.28, 0.82, 0.30, 'wood'),
+        rect(0.48, 0.49, 0.72, 0.07, 'wood'),
+        rect(0.20, 0.68, 0.065, 0.36, 'wood'),
+        rect(0.76, 0.68, 0.065, 0.36, 'wood'),
+        rect(0.48, 0.86, 0.70, 0.06, 'wall'),
+        rect(0.48, 0.905, 0.80, 0.055, 'cloth'),
+        rect(0.46, 0.73, 0.16, 0.28, 'dark'),
+        circ(0.52, 0.86, 0.035, 0.035, 'glow'),
+        rect(0.64, 0.70, 0.14, 0.13, 'glow'),
+        line(0.30, 0.76, 0.035, 0.22, 'wood'),
+        line(0.50, 0.76, 0.40, 0.035, 'wood'),
+        line(0.66, 0.76, 0.035, 0.22, 'wood'),
+      ]
+    case 'crate':
+      return [
+        rect(0.32, 0.78, 0.40, 0.30, 'wood'),
+        rect(0.68, 0.78, 0.40, 0.30, 'wood'),
+        rect(0.50, 0.48, 0.42, 0.30, 'wood'),
+        line(0.32, 0.70, 0.38, 0.04, 'dark'),
+        line(0.32, 0.86, 0.38, 0.04, 'dark'),
+        line(0.68, 0.70, 0.38, 0.04, 'dark'),
+        line(0.68, 0.86, 0.38, 0.04, 'dark'),
+        line(0.32, 0.78, 0.36, 0.04, 'dark', -38),
+        line(0.32, 0.78, 0.36, 0.04, 'dark', 38),
+        line(0.68, 0.78, 0.36, 0.04, 'dark', -38),
+        line(0.68, 0.78, 0.36, 0.04, 'dark', 38),
+        line(0.50, 0.40, 0.40, 0.04, 'dark'),
+        line(0.50, 0.56, 0.40, 0.04, 'dark'),
+        line(0.42, 0.48, 0.035, 0.28, 'wood'),
+        line(0.58, 0.48, 0.035, 0.28, 'wood'),
+      ]
+    case 'workbench':
+      return [
+        rect(0.50, 0.62, 0.88, 0.13, 'wood'),
+        rect(0.22, 0.80, 0.075, 0.28, 'dark'),
+        rect(0.78, 0.80, 0.075, 0.28, 'dark'),
+        rect(0.50, 0.81, 0.66, 0.07, 'wood'),
+        rect(0.26, 0.54, 0.20, 0.16, 'iron'),
+        line(0.17, 0.54, 0.09, 0.045, 'iron'),
+        rect(0.63, 0.53, 0.17, 0.10, 'wood'),
+        line(0.46, 0.44, 0.035, 0.30, 'wood', 22),
+        rect(0.39, 0.29, 0.18, 0.075, 'iron'),
+        line(0.68, 0.38, 0.24, 0.05, 'paper', -20),
+      ]
+    case 'greenhouse':
+      return [
+        rect(0.50, 0.64, 0.78, 0.44, 'wall'),
+        rect(0.50, 0.64, 0.68, 0.36, 'paper'),
+        tri(0.50, 0.28, 0.86, 0.28, 'wood'),
+        line(0.50, 0.30, 0.68, 0.04, 'wood'),
+        line(0.50, 0.50, 0.62, 0.03, 'wood'),
+        rect(0.50, 0.77, 0.10, 0.36, 'wood'),
+        rect(0.50, 0.79, 0.07, 0.30, 'sea'),
+        rect(0.50, 0.88, 0.34, 0.06, 'wood'),
+        circ(0.38, 0.73, 0.15, 0.13, 'plant'),
+        circ(0.62, 0.73, 0.15, 0.13, 'plant'),
+        circ(0.60, 0.56, 0.14, 0.11, 'plant'),
+      ]
+    default:
+      // no special shape for this subject: a plain sheet with a few loose
+      // crayon studies, never a person-blob pretending to be the thing
+      return [
+        rect(0.50, 0.52, 0.72, 0.64, 'paper'),
+        line(0.36, 0.34, 0.26, 0.055, 'sea', -15),
+        circ(0.40, 0.56, 0.22, 0.18, 'plant'),
+        tri(0.62, 0.58, 0.24, 0.22, 'glow'),
+        line(0.50, 0.76, 0.38, 0.045, 'wood'),
       ]
   }
 }
