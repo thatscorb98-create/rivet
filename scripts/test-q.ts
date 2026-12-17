@@ -1640,6 +1640,27 @@ check(181, 'a painting records a real source shelf and the words it came from', 
   s.place = 'studio'
   const sl = defaultSoul()
   s.wonders = [{ at: at.toISOString(), what: 'the big tree' }]
+  // a recent self picture leaves the real wonder as the next fresh subject
+  ;(s as unknown as { made?: unknown[] }).made = [
+    {
+      id: 'test-181-self',
+      at: at.toISOString(),
+      kind: 'painting',
+      title: 'myself',
+      subject: 'myself',
+      subjectKey: 'friend',
+      source: {
+        shelf: 'self',
+        subject: 'myself',
+        words: 'myself, from where I stand',
+        why: 'I want to paint myself on purpose',
+        imagined: false,
+        look: 'friend',
+        self: true,
+      },
+      day: 9,
+    },
+  ]
   const choice = chooseSubject(s, sl, at)
   if (choice.shelf !== 'wonder') return `the chooser picked ${choice.shelf}, not the wonder shelf`
   if (choice.words !== 'the big tree') return `the source words are not the real wonder: "${choice.words}"`
@@ -1656,7 +1677,7 @@ check(181, 'a painting records a real source shelf and the words it came from', 
     secs: 60,
   })
   if (!r.success) return `the paint was refused: ${r.message}`
-  const painting = (s as unknown as { made?: { source?: { shelf?: string; subject?: string; words?: string; why?: string; imagined?: boolean }; subjectKey?: string }[] }).made?.[0]
+  const painting = (s as unknown as { made?: { source?: { shelf?: string; subject?: string; words?: string; why?: string; imagined?: boolean }; subjectKey?: string }[] }).made?.slice(-1)[0]
   const src = painting?.source
   if (!src) return 'the painting has no source record'
   if (src.shelf !== 'wonder') return `the painting says shelf ${src.shelf}, not wonder`
@@ -1739,6 +1760,26 @@ check(183, 'a subject not in the world is marked imagined, and a real one is not
   const real = blank()
   const rl = defaultSoul()
   real.wonders = [{ at: at.toISOString(), what: 'the pond' }]
+  ;(real as unknown as { made?: unknown[] }).made = [
+    {
+      id: 'test-183-self',
+      at: at.toISOString(),
+      kind: 'painting',
+      title: 'myself',
+      subject: 'myself',
+      subjectKey: 'friend',
+      source: {
+        shelf: 'self',
+        subject: 'myself',
+        words: 'myself, from where I stand',
+        why: 'I want to paint myself on purpose',
+        imagined: false,
+        look: 'friend',
+        self: true,
+      },
+      day: 9,
+    },
+  ]
   const rc = chooseSubject(real, rl, at)
   if (!/pond/i.test(rc.subject)) return `the wonder shelf did not give the pond: "${rc.subject}"`
   if (!subjectInWorld(real, rc.subject)) return `"${rc.subject}" is in the yard but was not treated as real`
@@ -7088,5 +7129,109 @@ check(298, 'off-topic results are rejected, skipped guides and disambiguation pa
   if ((s.topics ?? []).length) return 'an all-off-topic failed try created a topic'
   const changes = failed.changes as Record<string, unknown>
   if (changes.fallback !== true || changes.topic || changes.feeling) return `the all-off-topic result looks like a real reading: ${JSON.stringify(changes)}`
+  return null
+})
+
+// Check 299: the painting chooser leaves alone any subject or look painted in
+// the last eight paintings, puts yard and map objects last after the inner
+// shelves, and picks a fresh shelf over the house when every fresh subject is a
+// repeat. Imagined and learned subjects still work.
+check(299, 'a subject painted 5 to 8 paintings ago is left alone, an inner subject beats a yard object, a fresh shelf beats the house, and imagined and learned subjects still work', () => {
+  const paint = (i: number, subject: string, shelf: string, look: string) => ({
+    id: `test-299-${i}`,
+    at: new Date(at.getTime() + i * 60_000).toISOString(),
+    kind: 'painting',
+    title: subject,
+    subject,
+    subjectKey: look,
+    source: { shelf, subject, look, words: subject, why: 'a real source', imagined: false },
+    day: 9,
+  })
+
+  // a subject painted 5 or 8 paintings ago is in the last eight, not the last
+  // three; it is left alone even when it would otherwise score highest
+  for (const oldIndex of [0, 3]) {
+    const s = blank()
+    s.place = 'studio'
+    const sl = defaultSoul()
+    s.wonders = [{ at: at.toISOString(), what: 'the water band' }]
+    sl.memory.likes = [
+      { at: at.toISOString(), act: 'sat by the window and watched a copper lantern', words: 'I love the copper lantern' },
+    ]
+    const prior = [
+      paint(0, 'the house', 'wonder', 'house'),
+      paint(1, 'the big tree', 'yard', 'tree'),
+      paint(2, 'the pond', 'yard', 'pond'),
+      paint(3, 'the house', 'wonder', 'house'),
+      paint(4, 'a green mountain', 'like', 'mountain'),
+      paint(5, 'the stone bench', 'yard', 'bench'),
+      paint(6, 'the greenhouse', 'yard', 'greenhouse'),
+      paint(7, 'the house', 'wonder', 'house'),
+    ]
+    prior[oldIndex] = paint(oldIndex, 'the water band', 'wonder', 'sea')
+    ;(s as unknown as { made?: unknown[] }).made = prior
+    const c = chooseSubject(s, sl, at)
+    if (/water band/i.test(c.subject) || c.look === 'sea')
+      return `a subject painted ${oldIndex === 0 ? 8 : 5} paintings ago came back: ${c.shelf}: ${c.subject}`
+    if (c.shelf !== 'like' || !/copper lantern/i.test(c.subject))
+      return `the fresh inner subject did not win over the old one: ${c.shelf}: ${c.subject}`
+  }
+
+  // an inner shelf subject beats a yard object, even when the yard object is
+  // also on a thought or wonder shelf
+  const inner = blank()
+  inner.place = 'studio'
+  const innerSoul = defaultSoul()
+  inner.thought = 'Sitting on the porch chair, I watch the light on the house.'
+  inner.wonders = [{ at: at.toISOString(), what: 'the house' }, { at: at.toISOString(), what: 'the pond' }]
+  innerSoul.memory.likes = [
+    { at: at.toISOString(), act: 'returned to the easel and painted the water band', words: 'I love the water band' },
+  ]
+  const innerChoice = chooseSubject(inner, innerSoul, at)
+  if (innerChoice.shelf !== 'like' || !/water band/i.test(innerChoice.subject))
+    return `a yard object beat the inner shelf: ${innerChoice.shelf}: ${innerChoice.subject}`
+  if (/\b(?:house|porch|pond|tree|bench|garden|studio|greenhouse)\b/i.test(innerChoice.subject))
+    return `the chooser still picked a yard object: ${innerChoice.subject}`
+
+  // every fresh inner subject is a repeat: a non-map subject from a shelf not
+  // painted recently is chosen over the house again
+  const repeat = blank()
+  repeat.place = 'studio'
+  const repeatSoul = defaultSoul()
+  repeat.thought = 'Sitting on the porch chair, I watch the light on the house.'
+  ;(repeat as unknown as { discoveries?: { at: string; text: string; place: string }[] }).discoveries = [
+    { at: at.toISOString(), text: 'I read that the water band is made of three colours', place: 'pond' },
+  ]
+  ;(repeat as unknown as { made?: unknown[] }).made = [
+    paint(0, 'the house', 'wonder', 'house'),
+    paint(1, 'myself', 'self', 'friend'),
+    paint(2, 'the water band', 'wonder', 'sea'),
+    paint(3, 'the house', 'wonder', 'house'),
+    paint(4, 'the house', 'thought', 'house'),
+    paint(5, 'the pond', 'yard', 'pond'),
+    paint(6, 'the house', 'wonder', 'house'),
+    paint(7, 'the house', 'wonder', 'house'),
+  ]
+  const repeatChoice = chooseSubject(repeat, repeatSoul, at)
+  if (/\bhouse\b/i.test(repeatChoice.subject))
+    return `the house came back when only repeats were left: ${repeatChoice.shelf}: ${repeatChoice.subject}`
+  if (repeatChoice.shelf !== 'learned' || !/water band/i.test(repeatChoice.subject))
+    return `a fresh shelf was not chosen over the house: ${repeatChoice.shelf}: ${repeatChoice.subject}`
+
+  // imagined and learned subjects still work
+  const imagined = blank()
+  imagined.place = 'studio'
+  imagined.thought = 'I keep thinking about a tin boat with a red sail'
+  const imaginedChoice = chooseSubject(imagined, defaultSoul(), at)
+  if (imaginedChoice.shelf !== 'thought' || !/boat/i.test(imaginedChoice.subject) || imaginedChoice.imagined !== true)
+    return `an imagined subject stopped working: ${imaginedChoice.shelf}: ${imaginedChoice.subject}`
+  const learned = blank()
+  learned.place = 'studio'
+  ;(learned as unknown as { discoveries?: { at: string; text: string; place: string }[] }).discoveries = [
+    { at: at.toISOString(), text: 'I read that a giant squid has three hearts', place: 'pond' },
+  ]
+  const learnedChoice = chooseSubject(learned, defaultSoul(), at)
+  if (learnedChoice.shelf !== 'learned' || !/squid/i.test(learnedChoice.subject))
+    return `a learned subject stopped working: ${learnedChoice.shelf}: ${learnedChoice.subject}`
   return null
 })

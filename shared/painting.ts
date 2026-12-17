@@ -33,9 +33,10 @@ import type { Made } from './zoo'
  * Nothing here is random or invented. Every candidate is a real line from the
  * state or the soul, cut to a short subject in his words. A thing that is not
  * in the yard state is marked `imagined: true`, and the crayon draws it as he
- * imagines it. The last three paintings rule is here: if the last three came
- * from the same shelf, that shelf is blocked, and a subject already painted in
- * the last three is left alone.
+ * imagines it. The repeat rule is here: if the last three came from the same
+ * shelf, that shelf is blocked, and any subject or look already painted in the
+ * last eight paintings is left alone when a fresh subject exists. Yard and map
+ * objects are the last choice, after the inner shelves.
  */
 
 export type PaintShelf = 'thought' | 'self' | 'wonder' | 'memory' | 'like' | 'learned' | 'want' | 'person' | 'art' | 'yard' | 'own'
@@ -120,6 +121,46 @@ const sameWords = (a: string, b: string): boolean => {
   const x = wordTokens(a).join(' ')
   const y = wordTokens(b).join(' ')
   return Boolean(x && y && x === y)
+}
+
+const subjectKeyOf = (raw: string): string => wordTokens(raw).join(' ') || flatWords(raw)
+
+/** Yard and map things: real, but the last choice for a painting subject. */
+const YARD_MAP_WORDS = new Set([
+  'house',
+  'porch',
+  'board',
+  'noticeboard',
+  'jetty',
+  'seat',
+  'bench',
+  'workbench',
+  'pond',
+  'tree',
+  'garden',
+  'studio',
+  'greenhouse',
+  'fire',
+  'pit',
+  'crate',
+  'roost',
+  'rope',
+  'mooring',
+  'path',
+  'footbridge',
+  'bridge',
+  'street',
+  'park',
+  'sandbox',
+  'reed',
+  'stone',
+  'pot',
+  'ladder',
+])
+
+function isYardMapSubject(raw: string, _look?: string): boolean {
+  const tokens = wordTokens(raw)
+  return tokens.some((word) => YARD_MAP_WORDS.has(word))
 }
 
 const GENERIC = new Set([
@@ -731,9 +772,11 @@ function toChoice(raw: Raw, state: CreatureState, mood: string, moodLine: string
  * Choose the subject for the next painting from his inner life, deterministically.
  *
  * A subject from a shelf whose last three paintings all came from that same
- * shelf is refused. A subject painted in the last three is refused too. The
- * map is the last resort. Mood and the five plain feelings steer which shelf is
- * strongest now, and nothing is random: the same state gives the same subject.
+ * shelf is refused. A subject or look painted in the last eight paintings is
+ * left alone when a fresh subject exists. Yard and map objects are the last
+ * choice, after the inner shelves. Mood and the five plain feelings steer which
+ * shelf is strongest now, and nothing is random: the same state gives the same
+ * subject.
  */
 export function chooseSubject(state: CreatureState, soul: Soul, now: Date = new Date()): SubjectChoice {
   const mood = moodOf(state, now)
@@ -742,49 +785,67 @@ export function chooseSubject(state: CreatureState, soul: Soul, now: Date = new 
   const avoid = new Set<string>()
   const prior = priorPaintings(state)
   const last3 = prior.slice(-3)
+  const last8 = prior.slice(-8)
   const last = prior[prior.length - 1]
   const blockedShelf =
     last3.length >= 3 && last3[0].shelf !== 'unknown' && last3.every((p) => p.shelf === last3[0].shelf) ? last3[0].shelf : null
-  const recentSubjects = new Set(last3.map((p) => flatWords(p.subject)).filter(Boolean))
-  const recentLooks = new Set(last3.map((p) => p.look).filter(Boolean) as string[])
+  const recentSubjects = new Set(last8.map((p) => subjectKeyOf(p.subject)).filter(Boolean))
+  const recentLooks = new Set(last8.map((p) => p.look).filter(Boolean) as string[])
+  const recentShelves = new Set(last8.map((p) => p.shelf).filter((s) => s !== 'unknown') as string[])
   const candidates = collectCandidates(state, soul, avoid)
   // failed or mixed paintings: leave those subjects alone when something else exists
-  const avoidWords = new Set<string>([...avoid])
+  const avoidWords = new Set<string>()
+  const addAvoid = (raw: string): void => {
+    if (!raw) return
+    avoidWords.add(flatWords(raw))
+    avoidWords.add(subjectKeyOf(raw))
+  }
+  for (const raw of avoid) addAvoid(raw)
   for (const note of [...(soul.art?.notes ?? [])].slice(-4)) {
     if (note.verdict === 'failed' || note.verdict === 'mixed') {
-      if (note.subject) avoidWords.add(flatWords(note.subject))
+      if (note.subject) addAvoid(note.subject)
       const item = ((state as unknown as { made?: Made[] }).made ?? []).find((m) => m.id === note.id)
-      if (item?.source?.subject) avoidWords.add(flatWords(item.source.subject))
+      if (item?.source?.subject) addAvoid(item.source.subject)
     }
   }
 
+  const yardMap = (c: Raw): boolean => c.shelf === 'yard' || isYardMapSubject(c.subject, c.look)
+
   const tangible = (c: Raw): boolean => {
+    const key = subjectKeyOf(c.subject)
     const subj = flatWords(c.subject)
     const look = c.look ?? ''
-    if (!subj) return false
+    if (!key || !subj) return false
     if (blockedShelf && c.shelf === blockedShelf) return false
-    if (recentSubjects.has(subj)) return false
-    if (avoidWords.has(subj) && c.shelf !== 'art') return false
-    // do not let a failed/mixed subject come straight back through the same look
-    if (look && recentLooks.has(look) && last3.length >= 3 && last3.every((p) => p.look === look)) return false
+    if (recentSubjects.has(key) || recentSubjects.has(subj)) return false
+    if ((avoidWords.has(subj) || avoidWords.has(key)) && c.shelf !== 'art') return false
+    if (look && recentLooks.has(look)) return false
     return true
   }
 
-  const pool = candidates.filter(tangible)
+  const fresh = candidates.filter(tangible)
+  const freshInner = fresh.filter((c) => c.shelf !== 'yard' && c.shelf !== 'self' && !yardMap(c))
+  const freshSelf = fresh.filter((c) => c.shelf === 'self' && !yardMap(c))
+  const freshYard = fresh.filter(yardMap)
   const fallbackPool = candidates.filter((c) => {
-    const subj = flatWords(c.subject)
-    if (!subj) return false
+    const key = subjectKeyOf(c.subject)
+    if (!key) return false
     if (blockedShelf && c.shelf === blockedShelf) return false
-    if (recentSubjects.has(subj)) return false
     return true
   })
+  // every fresh subject is a repeat: prefer a non-map subject from a shelf that
+  // has not been painted recently, rather than the same house again
+  const freshShelfPool = fallbackPool.filter(
+    (c) => c.shelf !== 'yard' && !yardMap(c) && !recentShelves.has(c.shelf),
+  )
 
   const rotation = prior.length % SHELF_ORDER.length
   const scoreOf = (c: Raw): number => {
     let score = (SHELF_BASE[c.shelf] ?? 0) + (c.rank ?? 0)
-    const usedLast3 = last3.some((p) => p.shelf === c.shelf)
-    if (!usedLast3) score += 24
+    const usedRecent = last8.some((p) => p.shelf === c.shelf)
+    if (!usedRecent) score += 24
     if (last && last.shelf === c.shelf) score -= 45
+    if (yardMap(c)) score -= 40
     const imagined = c.imagined === true
     if (mood.key === 'curious' || (felt.wonder ?? 0) > 0.7) {
       if (c.shelf === 'wonder' || c.shelf === 'learned' || c.shelf === 'thought') score += 8
@@ -822,7 +883,12 @@ export function chooseSubject(state: CreatureState, soul: Soul, now: Date = new 
     return best
   }
 
-  let picked = pickFrom(pool) ?? pickFrom(fallbackPool)
+  let picked =
+    pickFrom(freshInner) ??
+    pickFrom(freshSelf) ??
+    pickFrom(freshShelfPool) ??
+    pickFrom(freshYard) ??
+    pickFrom(fallbackPool)
   // still nothing (for example only the yard had anything and it is blocked):
   // take a real inner shelf line even if it is the same subject, never the blocked shelf
   if (!picked) {
@@ -851,7 +917,15 @@ export function chooseSubject(state: CreatureState, soul: Soul, now: Date = new 
 /** Up to four real candidates from his inside, for the observation prompt. */
 export function subjectHints(state: CreatureState, soul: Soul, now: Date = new Date()): SubjectChoice[] {
   const avoid = new Set<string>()
-  const candidates = collectCandidates(state, soul, avoid).filter((c) => c.shelf !== 'yard')
+  const prior = priorPaintings(state)
+  const recent = prior.slice(-8)
+  const recentSubjects = new Set(recent.map((p) => subjectKeyOf(p.subject)).filter(Boolean))
+  const recentLooks = new Set(recent.map((p) => p.look).filter(Boolean) as string[])
+  const all = collectCandidates(state, soul, avoid).filter((c) => c.shelf !== 'yard')
+  const fresh = all.filter((c) => !recentSubjects.has(subjectKeyOf(c.subject)) && !(c.look && recentLooks.has(c.look)))
+  const pool = fresh.length ? fresh : all
+  const nonMap = pool.filter((c) => !isYardMapSubject(c.subject, c.look))
+  const candidates = nonMap.length ? nonMap : pool
   const seen = new Set<string>()
   const out: SubjectChoice[] = []
   const mood = moodOf(state, now)
