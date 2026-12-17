@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 11,
   "mood": 1,
-  "energy": 1,
+  "energy": 0.851,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0.196,
-    "making": 1,
-    "quiet": 0
+    "making": 0.58,
+    "quiet": 0.03
   },
   "wearing": "scarf",
-  "activity": "straightening the park notice board",
-  "place": "parkboard",
+  "activity": "standing at the easel",
+  "place": "studio",
   "spot": {
-    "x": -12.4,
-    "z": 2.8
+    "x": 21.45,
+    "z": 0
   },
-  "indoors": false,
+  "indoors": true,
   "house": {
     "repairs": [
       {
@@ -152,13 +152,13 @@
       "text": "You painted the house in the art studio. The judge said it reads."
     }
   ],
-  "facing": -1.5707963267948966,
+  "facing": 1.5708,
   "hour": 2.2,
   "localDate": "2026-12-17",
-  "lastAction": "parkboard",
-  "lastResult": "You squared the notices on the park board and pinned the curled corner flat. The board holds 6 notices, newest on top, tidied 163 times.",
-  "thought": "board is tidy",
-  "thoughtAt": "2026-12-17T07:11:11.056Z",
+  "lastAction": "easel",
+  "lastResult": "You drew the cold ash clean at the easel 3 times, but it did not pass the judge (the judge said: The centre does not look like swept cold ash; it reads as a flame or a blob.). It is not added to what you made.",
+  "thought": "sitting on the porch",
+  "thoughtAt": "2026-12-17T07:12:13.759Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-17T07:12:11.137Z",
@@ -167,20 +167,71 @@
     "goal": "straightening the park notice board",
     "steps": [],
     "step": 0,
-    "move": "",
+    "move": "parkboard",
     "startedAt": "2026-12-17T07:12:11.326Z",
     "endsAt": "2026-12-17T07:17:11.326Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
+    "acts": [
+      {
+        "at": "parkboard",
+        "do": "pin a painted pebble on the park board",
+        "secs": 22,
+        "anim": "reach",
+        "tool": "a pin",
+        "look": "the notice board",
+        "startedAt": "2026-12-17T07:12:11.326Z",
+        "endedAt": "2026-12-17T07:12:33.326Z"
+      },
+      {
+        "at": "house",
+        "do": "walking to the house",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the house",
+        "startedAt": "2026-12-17T07:12:33.326Z",
+        "endedAt": "2026-12-17T07:12:53.326Z"
+      },
+      {
+        "at": "porch",
+        "do": "sitting on the porch",
+        "secs": 52,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-17T07:12:53.326Z",
+        "endedAt": "2026-12-17T07:13:45.326Z"
+      },
+      {
+        "at": "porch",
+        "do": "stand and think",
+        "secs": 37,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-17T07:13:45.326Z",
+        "endedAt": "2026-12-17T07:14:22.326Z"
+      },
+      {
+        "at": "studio",
+        "do": "walk to the art studio",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the art studio",
+        "startedAt": "2026-12-17T07:14:22.326Z",
+        "endedAt": "2026-12-17T07:14:42.326Z"
+      }
+    ],
     "task": {
       "title": "straightening the park notice board",
       "minutes": 5,
       "step": 1,
       "of": 1
     },
-    "decided": 0
+    "decided": 7
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -188,51 +239,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-17T07:10:13.075Z",
-      "kind": "act",
-      "text": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire."
-    },
-    {
-      "at": "2026-12-17T07:10:13.467Z",
-      "kind": "act",
-      "text": "You tended the fire pit: you set the logs straight and coaxed the small flame up. The fire is burning, tended 66 times."
-    },
-    {
-      "at": "2026-12-17T07:10:13.816Z",
-      "kind": "act",
-      "text": "You gathered a dry bundle of kindling for the fire pit and laid it by the ring. 167 bundles wait there now."
-    },
-    {
-      "at": "2026-12-17T07:10:14.189Z",
-      "kind": "act",
-      "text": "You swept the cold ash out of the fire pit and left the ring of stones clean. The ash is gone, 169 times swept, and the pit is cold."
-    },
-    {
-      "at": "2026-12-17T07:11:12.551Z",
-      "kind": "act",
-      "text": "You laid a small fire in the fire pit and watched the first flame catch. The pit is burning, lit 164 times."
-    },
-    {
-      "at": "2026-12-17T07:11:13.043Z",
-      "kind": "act",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-17T07:11:13.490Z",
-      "kind": "act",
-      "text": "You sat on the porch of the house and rested."
-    },
-    {
-      "at": "2026-12-17T07:11:13.869Z",
-      "kind": "act",
-      "text": "The picture is in the art studio, and you are not standing there."
-    },
-    {
-      "at": "2026-12-17T07:11:14.228Z",
-      "kind": "act",
-      "text": "You looked up. It is a dark sky with a few stars left in it."
-    },
     {
       "at": "2026-12-17T07:11:14.673Z",
       "kind": "act",
@@ -267,6 +273,51 @@
       "at": "2026-12-17T07:11:16.544Z",
       "kind": "act",
       "text": "You squared the notices on the park board and pinned the curled corner flat. The board holds 6 notices, newest on top, tidied 163 times."
+    },
+    {
+      "at": "2026-12-17T07:12:12.880Z",
+      "kind": "act",
+      "text": "You pinned a painted pebble with the post box on the park notice board, in its one slot. The old one came down first."
+    },
+    {
+      "at": "2026-12-17T07:12:13.397Z",
+      "kind": "act",
+      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-17T07:12:13.759Z",
+      "kind": "act",
+      "text": "You sat on the porch of the house and rested."
+    },
+    {
+      "at": "2026-12-17T07:12:14.157Z",
+      "kind": "act",
+      "text": "The picture is in the art studio, and you are not standing there."
+    },
+    {
+      "at": "2026-12-17T07:12:14.520Z",
+      "kind": "act",
+      "text": "You stood still at the porch of the house and turned the house over. Nothing came of it, and that was the point."
+    },
+    {
+      "at": "2026-12-17T07:12:14.929Z",
+      "kind": "act",
+      "text": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door."
+    },
+    {
+      "at": "2026-12-17T07:12:15.322Z",
+      "kind": "act",
+      "text": "You drew the cold ash clean at the easel in the art studio. It is on the canvas, waiting for the judge. 32 shapes in 10 colours."
+    },
+    {
+      "at": "2026-12-17T07:12:19.175Z",
+      "kind": "act",
+      "text": "You drew the cold ash clean at the easel in the art studio. It is on the canvas, waiting for the judge. 30 shapes in 9 colours."
+    },
+    {
+      "at": "2026-12-17T07:12:21.697Z",
+      "kind": "act",
+      "text": "You drew the cold ash clean at the easel in the art studio. It is on the canvas, waiting for the judge. 32 shapes in 10 colours."
     }
   ],
   "letters": [
@@ -521,12 +572,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-17T07:09:31.595Z",
-      "day": 11,
-      "kind": "thought",
-      "text": "nail down a jetty plank"
-    },
-    {
       "at": "2026-12-17T07:10:10.556Z",
       "day": 11,
       "kind": "thought",
@@ -591,6 +636,12 @@
       "day": 11,
       "kind": "thought",
       "text": "straighten the park notices"
+    },
+    {
+      "at": "2026-12-17T07:12:13.759Z",
+      "day": 11,
+      "kind": "thought",
+      "text": "sitting on the porch"
     }
   ],
   "places": {
@@ -615,9 +666,9 @@
       "count": 1715
     },
     "house": {
-      "lastAt": "2026-12-17T07:11:13.043Z",
+      "lastAt": "2026-12-17T07:12:13.397Z",
       "lastText": "walked to the house",
-      "count": 3239
+      "count": 3240
     },
     "board": {
       "lastAt": "2026-12-17T07:11:14.673Z",
@@ -625,9 +676,9 @@
       "count": 1910
     },
     "studio": {
-      "lastAt": "2026-12-17T07:09:31.732Z",
+      "lastAt": "2026-12-17T07:12:14.929Z",
       "lastText": "walked to the art studio",
-      "count": 700
+      "count": 701
     },
     "journal": {
       "lastAt": "2026-12-17T07:07:33.132Z",
@@ -641,11 +692,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.809,
-    "energy": 1,
-    "wonder": 0.15,
-    "joy": 0.9,
-    "calm": 0.45
+    "fullness": 0.782,
+    "energy": 0.851,
+    "wonder": 0.237,
+    "joy": 1,
+    "calm": 0.467
   },
   "frustration": 1,
   "project": null,
@@ -666,7 +717,7 @@
         "place": "middle"
       }
     ],
-    "last": "You squared the notices on the park board and pinned the curled corner flat. The board holds 6 notices, newest on top, tidied 163 times.",
+    "last": "You drew the cold ash clean at the easel 3 times, but it did not pass the judge (the judge said: The centre does not look like swept cold ash; it reads as a flame or a blob.). It is not added to what you made.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -684,11 +735,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-17T03:17:06.064Z",
-        "growth": 0.5929707083333328,
-        "hoursGrown": 3.95313805555555,
+        "growth": 0.5956854166666662,
+        "hoursGrown": 3.9712361111111054,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T03:17:06.064Z",
-        "at": "2026-12-17T07:11:16.544Z",
+        "at": "2026-12-17T07:12:15.326Z",
         "picked": 6,
         "pickedAt": "2026-12-16T19:50:00.925Z",
         "tends": 0,
@@ -719,7 +770,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-16T14:59:01.490Z",
-        "at": "2026-12-17T07:11:16.544Z",
+        "at": "2026-12-17T07:12:15.326Z",
         "picked": 6,
         "pickedAt": "2026-12-16T21:00:14.774Z",
         "tends": 0,
@@ -755,14 +806,8 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-17T07:11:16.544Z",
+    "at": "2026-12-17T07:12:15.326Z",
     "work": [
-      {
-        "at": "2026-12-17T06:52:52.610Z",
-        "act": "porch",
-        "place": "house",
-        "note": "sat on the porch of the house and rested"
-      },
       {
         "at": "2026-12-17T06:53:01.571Z",
         "act": "line",
@@ -873,6 +918,12 @@
       },
       {
         "at": "2026-12-17T07:11:13.490Z",
+        "act": "porch",
+        "place": "house",
+        "note": "sat on the porch of the house and rested"
+      },
+      {
+        "at": "2026-12-17T07:12:13.759Z",
         "act": "porch",
         "place": "house",
         "note": "sat on the porch of the house and rested"
@@ -1000,8 +1051,8 @@
       "parkboard": {
         "mark": {
           "kind": "pebble",
-          "name": "a painted pebble with the studio door pot",
-          "at": "2026-12-17T06:43:01.245Z"
+          "name": "a painted pebble with the post box",
+          "at": "2026-12-17T07:12:12.880Z"
         }
       },
       "pondtree": {
@@ -10688,7 +10739,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 8307,
+  "signalsSeenId": 8308,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10889,212 +10940,213 @@
   ],
   "worker": {
     "run": "49997832002-b6",
-    "at": "2026-12-17T07:12:12.453Z"
+    "at": "2026-12-17T07:12:25.018Z"
   },
   "events": [
     {
-      "at": "2026-12-17T07:11:15.608Z",
-      "kind": "observe",
-      "text": "You are at the notice board. A notice board where you pin a line for the person. — Your body is doing this: reading the board."
+      "at": "2026-12-17T07:12:13.397Z",
+      "kind": "result",
+      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
     },
     {
-      "at": "2026-12-17T07:11:15.608Z",
+      "at": "2026-12-17T07:12:13.397Z",
+      "kind": "observe",
+      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the laundry line, two posts, a rope and four cloths pegged along the back margin of the house plot."
+    },
+    {
+      "at": "2026-12-17T07:12:13.397Z",
+      "kind": "memory",
+      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
+    },
+    {
+      "at": "2026-12-17T07:12:13.734Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: tidy, porch"
+    },
+    {
+      "at": "2026-12-17T07:12:13.759Z",
+      "kind": "observe",
+      "text": "It is day 11, 02:12. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-17T07:12:13.759Z",
+      "kind": "decide",
+      "text": "porch: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-17T07:12:13.759Z",
+      "kind": "decide",
+      "text": "porch: sitting on the porch",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:12:13.759Z",
+      "kind": "validate",
+      "text": "porch is allowed now, 52 seconds"
+    },
+    {
+      "at": "2026-12-17T07:12:13.760Z",
+      "kind": "act",
+      "text": "sitting on the porch (52 s)"
+    },
+    {
+      "at": "2026-12-17T07:12:13.760Z",
+      "kind": "result",
+      "text": "You sat on the porch of the house and rested."
+    },
+    {
+      "at": "2026-12-17T07:12:13.760Z",
+      "kind": "observe",
+      "text": "sat on the porch of the house and rested"
+    },
+    {
+      "at": "2026-12-17T07:12:13.760Z",
+      "kind": "memory",
+      "text": "kept: You sat on the porch of the house and rested."
+    },
+    {
+      "at": "2026-12-17T07:12:14.157Z",
+      "kind": "observe",
+      "text": "You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard. — Your body is doing this: sitting on the porch."
+    },
+    {
+      "at": "2026-12-17T07:12:14.157Z",
+      "kind": "decide",
+      "text": "examine: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-17T07:12:14.157Z",
+      "kind": "decide",
+      "text": "examine: looking at the porch",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:12:14.157Z",
+      "kind": "validate",
+      "text": "examine is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-17T07:12:14.157Z",
+      "kind": "error",
+      "text": "The picture is in the art studio, and you are not standing there."
+    },
+    {
+      "at": "2026-12-17T07:12:14.520Z",
+      "kind": "observe",
+      "text": "It is day 11, 02:12. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — The last thing you tried did not work: The picture is in the art studio, and you are not standing there."
+    },
+    {
+      "at": "2026-12-17T07:12:14.520Z",
+      "kind": "decide",
+      "text": "ponder: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-17T07:12:14.520Z",
+      "kind": "decide",
+      "text": "ponder: stand and think",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:12:14.520Z",
+      "kind": "validate",
+      "text": "ponder is allowed now, 37 seconds"
+    },
+    {
+      "at": "2026-12-17T07:12:14.521Z",
+      "kind": "act",
+      "text": "stand and think (37 s)"
+    },
+    {
+      "at": "2026-12-17T07:12:14.521Z",
+      "kind": "result",
+      "text": "You stood still at the porch of the house and turned the house over. Nothing came of it, and that was the point."
+    },
+    {
+      "at": "2026-12-17T07:12:14.521Z",
+      "kind": "observe",
+      "text": "There is nothing to show for this, and nothing is needed."
+    },
+    {
+      "at": "2026-12-17T07:12:14.521Z",
+      "kind": "memory",
+      "text": "kept: You stood still at the porch of the house and turned the house over. Nothing came of it, and that was the point."
+    },
+    {
+      "at": "2026-12-17T07:12:14.929Z",
+      "kind": "observe",
+      "text": "You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard. — Your body is doing this: standing and thinking."
+    },
+    {
+      "at": "2026-12-17T07:12:14.929Z",
+      "kind": "recall",
+      "text": "walked to the pond, sat by the water, turned one thing over in my head · next: try something about the post box at the pond"
+    },
+    {
+      "at": "2026-12-17T07:12:14.929Z",
       "kind": "decide",
       "text": "walk: no model call, the yard offered it"
     },
     {
-      "at": "2026-12-17T07:11:15.608Z",
+      "at": "2026-12-17T07:12:14.929Z",
       "kind": "decide",
-      "text": "walk: walk to the park notice board",
+      "text": "walk: walk to the art studio",
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     },
     {
-      "at": "2026-12-17T07:11:15.608Z",
+      "at": "2026-12-17T07:12:14.929Z",
       "kind": "validate",
       "text": "walk is allowed now, 20 seconds"
     },
     {
-      "at": "2026-12-17T07:11:15.609Z",
+      "at": "2026-12-17T07:12:14.930Z",
       "kind": "act",
-      "text": "walk to the park notice board (20 s)"
+      "text": "walk to the art studio (20 s)"
     },
     {
-      "at": "2026-12-17T07:11:15.609Z",
+      "at": "2026-12-17T07:12:14.930Z",
       "kind": "result",
-      "text": "You walked to the park notice board. A roofed park notice board with pinned notices for the park."
+      "text": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door."
     },
     {
-      "at": "2026-12-17T07:11:15.609Z",
+      "at": "2026-12-17T07:12:14.930Z",
       "kind": "observe",
-      "text": "Close by: the park notice board, a roofed board with four pinned notices; the park lamp post, a tall post with a glass lantern beside the park bench."
+      "text": "Close by: the studio door pot, one clay pot beside the studio step; the porch step, worn smooth in the middle."
     },
     {
-      "at": "2026-12-17T07:11:15.609Z",
+      "at": "2026-12-17T07:12:14.930Z",
       "kind": "memory",
-      "text": "kept: You walked to the park notice board. A roofed park notice board with pinned notices for the park."
+      "text": "kept: You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with"
     },
     {
-      "at": "2026-12-17T07:11:15.981Z",
+      "at": "2026-12-17T07:12:15.285Z",
       "kind": "intention",
-      "text": "the making want is loud, so he goes to work: readnotice, postnotice, sortnotice"
+      "text": "the making want is loud, so he goes to work: paint, paint"
     },
     {
-      "at": "2026-12-17T07:11:16.006Z",
+      "at": "2026-12-17T07:12:15.307Z",
       "kind": "observe",
-      "text": "It is day 11, 02:10. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the park notice board. A roofed park notice board with pinned notices for the park."
+      "text": "It is day 11, 02:12. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the art studio. An open room on the street with an easel and canvas inside it and an open door."
     },
     {
-      "at": "2026-12-17T07:11:16.006Z",
+      "at": "2026-12-17T07:12:15.322Z",
       "kind": "decide",
-      "text": "readnotice: no model call, the yard offered it"
+      "text": "paint: no model call, the yard offered it"
     },
     {
-      "at": "2026-12-17T07:11:16.006Z",
+      "at": "2026-12-17T07:12:15.322Z",
       "kind": "decide",
-      "text": "readnotice: read the park notice",
+      "text": "paint: paint a picture",
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     },
     {
-      "at": "2026-12-17T07:11:16.006Z",
+      "at": "2026-12-17T07:12:15.322Z",
       "kind": "validate",
-      "text": "readnotice is allowed now, 20 seconds"
+      "text": "paint is allowed now, 52 seconds"
     },
     {
-      "at": "2026-12-17T07:11:16.007Z",
-      "kind": "act",
-      "text": "read the park notice (20 s)"
-    },
-    {
-      "at": "2026-12-17T07:11:16.007Z",
-      "kind": "result",
-      "text": "You stopped at the park notice board and read the top notice: \"What is life's purpose?\""
-    },
-    {
-      "at": "2026-12-17T07:11:16.007Z",
-      "kind": "observe",
-      "text": "The ink is fresh and the paper is pinned square under the little roof."
-    },
-    {
-      "at": "2026-12-17T07:11:16.007Z",
-      "kind": "memory",
-      "text": "kept: You stopped at the park notice board and read the top notice: \"What is life's purpose?\""
-    },
-    {
-      "at": "2026-12-17T07:11:16.376Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: postnotice, sortnotice"
-    },
-    {
-      "at": "2026-12-17T07:11:16.398Z",
-      "kind": "observe",
-      "text": "Your body is doing this: reading the park notice board. — The last thing you did: You stopped at the park notice board and read the top notice: \"What is life's purpose?\""
-    },
-    {
-      "at": "2026-12-17T07:11:16.398Z",
-      "kind": "recall",
-      "text": "walked to footbridge, sat, wondered, walked to workbench, whittled, planed, sawed, tightened vice · next: plant a bean at the big tree, then paint the water band in exactly three flat colours"
-    },
-    {
-      "at": "2026-12-17T07:11:16.398Z",
-      "kind": "decide",
-      "text": "postnotice: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-17T07:11:16.399Z",
-      "kind": "decide",
-      "text": "postnotice: pin a park notice",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T07:11:16.399Z",
-      "kind": "validate",
-      "text": "postnotice is allowed now, 32 seconds"
-    },
-    {
-      "at": "2026-12-17T07:11:16.400Z",
-      "kind": "act",
-      "text": "pin a park notice (32 s)"
-    },
-    {
-      "at": "2026-12-17T07:11:16.400Z",
-      "kind": "result",
-      "text": "You pinned a new notice on the park board: \"read the park notice\" That is 163 notices you have posted."
-    },
-    {
-      "at": "2026-12-17T07:11:16.400Z",
-      "kind": "observe",
-      "text": "The pin goes through the corner and the paper hangs straight."
-    },
-    {
-      "at": "2026-12-17T07:11:16.400Z",
-      "kind": "memory",
-      "text": "kept: You pinned a new notice on the park board: \"read the park notice\" That is 163 notices you have posted."
-    },
-    {
-      "at": "2026-12-17T07:11:16.522Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: sortnotice"
-    },
-    {
-      "at": "2026-12-17T07:11:16.544Z",
-      "kind": "observe",
-      "text": "It is day 11, 02:10. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the park notice board. A roofed park notice board with pinned notices for the park."
-    },
-    {
-      "at": "2026-12-17T07:11:16.544Z",
-      "kind": "decide",
-      "text": "sortnotice: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-17T07:11:16.544Z",
-      "kind": "decide",
-      "text": "sortnotice: straighten the park notices",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T07:11:16.544Z",
-      "kind": "validate",
-      "text": "sortnotice is allowed now, 35 seconds"
-    },
-    {
-      "at": "2026-12-17T07:11:16.545Z",
-      "kind": "act",
-      "text": "straighten the park notices (35 s)"
-    },
-    {
-      "at": "2026-12-17T07:11:16.545Z",
-      "kind": "result",
-      "text": "You squared the notices on the park board and pinned the curled corner flat. The board holds 6 notices, newest on top, tidied 163 times."
-    },
-    {
-      "at": "2026-12-17T07:11:16.545Z",
-      "kind": "observe",
-      "text": "Every card is straight under the little roof."
-    },
-    {
-      "at": "2026-12-17T07:11:16.545Z",
-      "kind": "memory",
-      "text": "kept: You squared the notices on the park board and pinned the curled corner flat. The board holds 6 notices, newest on top, t"
-    },
-    {
-      "at": "2026-12-17T07:11:16.558Z",
-      "kind": "intention",
-      "text": "the goal \"put the crayons in order\" was not done, so the next block takes up \"straightening the park notice board\""
-    },
-    {
-      "at": "2026-12-17T07:11:16.558Z",
-      "kind": "worker",
-      "text": "the block closed: 11 acts over 300 of 300 seconds: lay the fire; walking to the house; sitting on the porch; look at the sky; walk to the notice board; pin a card on the notice board; read the board; walk to the park notice board; read the "
-    },
-    {
-      "at": "2026-12-17T07:12:11.326Z",
-      "kind": "memory",
-      "text": "reflection on sky and sea (top, model): I kept wondering what the board lines might say about the sky and the sea, so I looked it up and felt energy."
-    },
-    {
-      "at": "2026-12-17T07:12:12.453Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
+      "at": "2026-12-17T07:12:25.018Z",
+      "kind": "error",
+      "text": "You drew the cold ash clean at the easel 3 times, but it did not pass the judge (the judge said: The centre does not look like swept cold ash; it reads as a flame or a blob.). It is not added to what you made."
     }
   ],
   "lastCall": {
@@ -11106,20 +11158,21 @@
     "response": "{\"consider\":\"the board lines about sky and sea I read earlier\",\"notice\":\"the yard light over the open park and the pond reeds\",\"interest\":\"why the water band needs three colours and no outlines to be honest\",\"action\":{\"name\":\"walk\",\"params\":{\"to\":\"the art studio\"}},\"doing\":\"walking across the yard to the studio door\",\"because\":\"I need the easel to start the water band\",\"narration\":\"I am going to the studio to paint the water band\",\"think\":\"the three colours might be sky blue, sea green, and the pond's own colour\",\"next_intention\":\"stand before the easel and pick up the brush\",\"intention\":\"keep\",\"task\":{\"title\":\"water band\",\"step\":1,\"of\":3},\"liked\":{\"kind\":\"place\",\"words\":\"the studio light on the easel\",\"words\":\"8 words or fewer\"}}"
   },
   "last": {
-    "success": true,
-    "action": "sortnotice",
-    "message": "You squared the notices on the park board and pinned the curled corner flat. The board holds 6 notices, newest on top, tidied 163 times.",
+    "success": false,
+    "action": "paint",
+    "message": "You drew the cold ash clean at the easel 3 times, but it did not pass the judge (the judge said: The centre does not look like swept cold ash; it reads as a flame or a blob.). It is not added to what you made.",
     "changes": {
-      "tidied": 163,
-      "count": 6,
-      "place": "parkboard",
-      "station": "the notice board"
+      "place": "studio",
+      "station": "the easel",
+      "rejected": true,
+      "attempts": 3
     },
     "observations": [
-      "Every card is straight under the little roof."
+      "The judge said: The centre does not look like swept cold ash; it reads as a flame or a blob.",
+      "Next time: Draw a grey hearth with a flat pile of light ash and a swept clear space in front of it."
     ],
-    "timestamp": "2026-12-17T07:11:16.544Z",
-    "secs": 35
+    "timestamp": "2026-12-17T07:12:21.697Z",
+    "secs": 60
   },
   "intention": {
     "title": "straightening the park notice board",
@@ -11128,184 +11181,6 @@
     "at": "2026-12-17T07:11:16.558Z"
   },
   "decisions": [
-    {
-      "at": "2026-12-17T06:59:00.697Z",
-      "startedAt": "2026-12-17T06:59:00.697Z",
-      "endedAt": "2026-12-17T06:59:00.697Z",
-      "changes": {
-        "done": "lakeside",
-        "place": "seat",
-        "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-        "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "lakeside",
-      "params": {},
-      "because": "",
-      "say": "thinking by the water",
-      "think": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-      "next": "",
-      "ok": true,
-      "result": "You sat by the water, relaxed, and turned one thing over in your head.",
-      "learned": "sat by the water and thought",
-      "secs": 52,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T06:59:00.769Z",
-      "startedAt": "2026-12-17T06:59:00.769Z",
-      "endedAt": "2026-12-17T06:59:00.769Z",
-      "changes": {
-        "sat": true,
-        "chair": "the park bench by the water",
-        "bench": "the park bench by the water",
-        "place": "seat",
-        "station": "the park bench by the water",
-        "thought": "Sitting on the park bench by the water, I watch the light on the seat by the water.",
-        "sitting": true
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "sit",
-      "params": {},
-      "because": "",
-      "say": "",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You sat at the seat by the water and looked out over the yard while it is deep night.",
-      "learned": "The water is in front of you and does nothing at all.",
-      "secs": 42,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T06:59:00.835Z",
-      "startedAt": "2026-12-17T06:59:00.835Z",
-      "endedAt": "2026-12-17T06:59:00.835Z",
-      "changes": {
-        "place": "studio",
-        "room": "the art studio",
-        "station": "the easel",
-        "indoors": true,
-        "entered": true,
-        "via": "door"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "studio"
-      },
-      "because": "",
-      "say": "",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an op",
-      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the porch step, worn smooth in the middle.",
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T06:59:01.060Z",
-      "startedAt": "2026-12-17T06:59:01.060Z",
-      "endedAt": "2026-12-17T06:59:01.060Z",
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "paint",
-      "params": {
-        "subject": "the house"
-      },
-      "because": "",
-      "say": "",
-      "think": "",
-      "next": "",
-      "ok": false,
-      "result": "That would be the picture you already have of the house, the same blocks in the same place. Change the view or the light and paint it again.",
-      "secs": 60,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T06:59:56.298Z",
-      "startedAt": "2026-12-17T06:59:56.298Z",
-      "endedAt": "2026-12-17T06:59:56.298Z",
-      "changes": {
-        "place": "house",
-        "room": "the kitchen",
-        "station": "the table",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "interest": "the house",
-        "pull": "walk"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "house"
-      },
-      "because": "",
-      "say": "",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the laundry line, two posts, a rope and four cloths pegged along the back margin of the house",
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T06:59:56.417Z",
-      "startedAt": "2026-12-17T06:59:56.417Z",
-      "endedAt": "2026-12-17T06:59:56.417Z",
-      "changes": {
-        "done": "porch",
-        "place": "porch",
-        "station": "the porch chair",
-        "chair": "the porch chair",
-        "bench": "the porch chair",
-        "sitting": true
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "porch",
-      "params": {},
-      "because": "",
-      "say": "sitting on the porch",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You sat on the porch of the house and rested.",
-      "learned": "sat on the porch of the house and rested",
-      "secs": 52,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T06:59:56.505Z",
-      "startedAt": "2026-12-17T06:59:56.505Z",
-      "endedAt": "2026-12-17T06:59:56.505Z",
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "",
-      "say": "",
-      "think": "",
-      "next": "",
-      "ok": false,
-      "result": "The picture is in the art studio, and you are not standing there.",
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-17T06:59:56.566Z",
       "startedAt": "2026-12-17T06:59:56.566Z",
@@ -13105,14 +12980,186 @@
       "learned": "Every card is straight under the little roof.",
       "secs": 35,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:12:12.880Z",
+      "startedAt": "2026-12-17T07:12:12.880Z",
+      "endedAt": "2026-12-17T07:12:12.880Z",
+      "changes": {
+        "pinned": "a painted pebble with the post box",
+        "slot": 1,
+        "place": "parkboard",
+        "station": "pin a painted pebble on the park board",
+        "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+        "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "pinmark",
+      "params": {},
+      "because": "",
+      "say": "pin a painted pebble on the park board",
+      "think": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+      "next": "",
+      "ok": true,
+      "result": "You pinned a painted pebble with the post box on the park notice board, in its one slot. The old one came down first.",
+      "learned": "It hangs straight under the pin and nothing else is added to the board.",
+      "secs": 22,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:12:13.397Z",
+      "startedAt": "2026-12-17T07:12:13.397Z",
+      "endedAt": "2026-12-17T07:12:13.397Z",
+      "changes": {
+        "place": "house",
+        "room": "the kitchen",
+        "station": "the table",
+        "indoors": true,
+        "entered": true,
+        "via": "door",
+        "interest": "the house",
+        "pull": "walk"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "house"
+      },
+      "because": "",
+      "say": "walk to the big tree",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the laundry line, two posts, a rope and four cloths pegged along the back margin of the house",
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:12:13.759Z",
+      "startedAt": "2026-12-17T07:12:13.759Z",
+      "endedAt": "2026-12-17T07:12:13.759Z",
+      "changes": {
+        "done": "porch",
+        "place": "porch",
+        "station": "the porch chair",
+        "chair": "the porch chair",
+        "bench": "the porch chair",
+        "sitting": true
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "porch",
+      "params": {},
+      "because": "",
+      "say": "sitting on the porch",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You sat on the porch of the house and rested.",
+      "learned": "sat on the porch of the house and rested",
+      "secs": 52,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:12:14.157Z",
+      "startedAt": "2026-12-17T07:12:14.157Z",
+      "endedAt": "2026-12-17T07:12:14.157Z",
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "examine",
+      "params": {},
+      "because": "",
+      "say": "",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "The picture is in the art studio, and you are not standing there.",
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:12:14.520Z",
+      "startedAt": "2026-12-17T07:12:14.520Z",
+      "endedAt": "2026-12-17T07:12:14.520Z",
+      "changes": {
+        "pondered": "the house",
+        "place": "porch"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "ponder",
+      "params": {},
+      "because": "",
+      "say": "stand and think",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You stood still at the porch of the house and turned the house over. Nothing came of it, and that was the point.",
+      "learned": "There is nothing to show for this, and nothing is needed.",
+      "secs": 37,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:12:14.929Z",
+      "startedAt": "2026-12-17T07:12:14.929Z",
+      "endedAt": "2026-12-17T07:12:14.929Z",
+      "changes": {
+        "place": "studio",
+        "room": "the art studio",
+        "station": "the easel",
+        "indoors": true,
+        "entered": true,
+        "via": "door"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "studio"
+      },
+      "because": "",
+      "say": "walk to the art studio",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an op",
+      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the porch step, worn smooth in the middle.",
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:12:21.697Z",
+      "startedAt": "2026-12-17T07:12:21.697Z",
+      "endedAt": "2026-12-17T07:12:21.697Z",
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "paint",
+      "params": {
+        "subject": "the cold ash clean",
+        "title": "the cold ash clean",
+        "paintSource": "{\"shelf\":\"like\",\"words\":\"walked to the fire pit and swept the cold ash clean · next · walk to the big tree, plant the bean, then return to the easel and paint the water band edge to edge in exactly three fl\",\"why\":\"walk to the big tree, plant the bean, then return to the easel and paint the water band edge to edge in exactly three fl\",\"imagined\":true,\"subject\":\"the cold ash clean\",\"look\":\"fire\",\"at\":\"2026-12-17T07:10:09.017Z\",\"mood\":\"quiet\",\"moodLine\":\"It is late and the yard is holding its breath.\",\"feeling\":\"energy\",\"felt\":{\"fullness\":0.803,\"energy\":0.98,\"wonder\":0.165,\"joy\":0.9,\"calm\":0.48}}"
+      },
+      "because": "",
+      "say": "",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "You drew the cold ash clean at the easel 3 times, but it did not pass the judge (the judge said: The centre does not look like swept cold ash; it reads as a fla",
+      "secs": 52,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-17T06:43:46.064Z",
-      "text": "stood and thought about the house",
-      "place": "porch"
-    },
     {
       "at": "2026-12-17T06:48:52.864Z",
       "text": "the pot is empty and there is nothing planted in it",
@@ -13207,6 +13254,11 @@
       "at": "2026-12-17T07:11:15.226Z",
       "text": "read the board: \"the sky goes gold at the edges, the sea is one colour, I have the time to look\"",
       "place": "board"
+    },
+    {
+      "at": "2026-12-17T07:12:14.520Z",
+      "text": "stood and thought about the house",
+      "place": "porch"
     }
   ],
   "lowDay": null,
@@ -13318,76 +13370,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-17T07:07:31.796Z",
-      "action": "lookup",
-      "what": "looking up sky and sea at the computer",
-      "place": "netcafe",
-      "felt": {
-        "fullness": 83,
-        "energy": 100,
-        "wonder": 21,
-        "joy": 90,
-        "calm": 46
-      },
-      "said": "looking up what the board lines might say about the sky and the sea"
-    },
-    {
-      "at": "2026-12-17T07:07:32.574Z",
-      "action": "ponder",
-      "what": "an act",
-      "place": "netcafe",
-      "felt": {
-        "fullness": 83,
-        "energy": 99,
-        "wonder": 22,
-        "joy": 90,
-        "calm": 49
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-17T07:07:33.132Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "journal",
-      "felt": {
-        "fullness": 82,
-        "energy": 98,
-        "wonder": 22,
-        "joy": 90,
-        "calm": 48
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-17T07:07:33.579Z",
-      "action": "write",
-      "what": "an act",
-      "place": "journal",
-      "felt": {
-        "fullness": 82,
-        "energy": 100,
-        "wonder": 21,
-        "joy": 92,
-        "calm": 50
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-17T07:07:34.088Z",
-      "action": "readback",
-      "what": "read an older note back",
-      "place": "journal",
-      "felt": {
-        "fullness": 82,
-        "energy": 100,
-        "wonder": 20,
-        "joy": 92,
-        "calm": 53
-      },
-      "said": "read an older note back"
-    },
     {
       "at": "2026-12-17T07:07:34.269Z",
       "action": "tidy",
@@ -13876,9 +13858,79 @@
         "calm": 45
       },
       "said": "straighten the park notices"
+    },
+    {
+      "at": "2026-12-17T07:12:12.880Z",
+      "action": "pinmark",
+      "what": "pin a painted pebble on the park board",
+      "place": "parkboard",
+      "felt": {
+        "fullness": 81,
+        "energy": 100,
+        "wonder": 15,
+        "joy": 90,
+        "calm": 45
+      },
+      "said": "pin a painted pebble on the park board"
+    },
+    {
+      "at": "2026-12-17T07:12:13.397Z",
+      "action": "walk",
+      "what": "walking to the house",
+      "place": "house",
+      "felt": {
+        "fullness": 81,
+        "energy": 98,
+        "wonder": 16,
+        "joy": 90,
+        "calm": 45
+      },
+      "said": "walk to the big tree"
+    },
+    {
+      "at": "2026-12-17T07:12:13.759Z",
+      "action": "porch",
+      "what": "sitting on the porch",
+      "place": "porch",
+      "felt": {
+        "fullness": 80,
+        "energy": 100,
+        "wonder": 15,
+        "joy": 90,
+        "calm": 45
+      },
+      "said": "sitting on the porch"
+    },
+    {
+      "at": "2026-12-17T07:12:14.520Z",
+      "action": "ponder",
+      "what": "stand and think",
+      "place": "porch",
+      "felt": {
+        "fullness": 81,
+        "energy": 99,
+        "wonder": 17,
+        "joy": 90,
+        "calm": 49
+      },
+      "said": "stand and think"
+    },
+    {
+      "at": "2026-12-17T07:12:14.929Z",
+      "action": "walk",
+      "what": "walk to the art studio",
+      "place": "studio",
+      "felt": {
+        "fullness": 80,
+        "energy": 98,
+        "wonder": 17,
+        "joy": 90,
+        "calm": 48
+      },
+      "said": "walk to the art studio"
     }
   ],
-  "lastLine": "straighten the park notices",
+  "lastLine": "sitting on the porch",
   "chat": [
     {
       "at": "2026-12-16T00:42:29.000Z",
@@ -14281,7 +14333,7 @@
       "text": "I walked to the art studio and painted a cat. I am still at the art studio."
     }
   ],
-  "activityAt": "2026-12-17T07:11:16.544Z",
+  "activityAt": "2026-12-17T07:12:15.326Z",
   "ask": {
     "at": "2026-12-13T23:10:02.173Z",
     "text": "What features would you like me to code in to help me think deeper?"
@@ -14312,10 +14364,6 @@
   },
   "moodBand": "high|high|low|mid|night|free",
   "ponders": [
-    {
-      "at": "2026-12-17T05:59:36.320Z",
-      "what": "the park bench"
-    },
     {
       "at": "2026-12-17T06:01:45.375Z",
       "what": "the reeds at the pond"
@@ -14359,6 +14407,10 @@
     {
       "at": "2026-12-17T07:07:32.574Z",
       "what": "the journal door pot"
+    },
+    {
+      "at": "2026-12-17T07:12:14.520Z",
+      "what": "the house"
     }
   ],
   "wonders": [
@@ -14832,11 +14884,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-17T03:17:06.064Z",
-      "growth": 0.5929707083333328,
-      "hoursGrown": 3.95313805555555,
+      "growth": 0.5956854166666662,
+      "hoursGrown": 3.9712361111111054,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T03:17:06.064Z",
-      "at": "2026-12-17T07:11:16.544Z",
+      "at": "2026-12-17T07:12:15.326Z",
       "picked": 6,
       "pickedAt": "2026-12-16T19:50:00.925Z",
       "tends": 0,
@@ -14867,7 +14919,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-16T14:59:01.490Z",
-      "at": "2026-12-17T07:11:16.544Z",
+      "at": "2026-12-17T07:12:15.326Z",
       "picked": 6,
       "pickedAt": "2026-12-16T21:00:14.774Z",
       "tends": 0,
@@ -14964,48 +15016,6 @@
     "scrapes": 131
   },
   "trace": [
-    {
-      "at": "2026-12-17T06:07:08.499Z",
-      "action": "walk",
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "via": "door",
-      "interest": "the house",
-      "pull": "walk",
-      "entered": true,
-      "indoors": true
-    },
-    {
-      "at": "2026-12-17T06:07:08.645Z",
-      "action": "porch",
-      "place": "porch",
-      "station": "the porch chair",
-      "chair": "the porch chair",
-      "bench": "the porch chair",
-      "sitting": true
-    },
-    {
-      "at": "2026-12-17T06:07:09.018Z",
-      "action": "ponder",
-      "place": "porch",
-      "station": "the porch chair",
-      "chair": "the porch chair",
-      "bench": "the porch chair",
-      "thought": "Sitting on the porch chair, I turn the house over and let it be.",
-      "pondered": "the house",
-      "sitting": true
-    },
-    {
-      "at": "2026-12-17T06:07:09.385Z",
-      "action": "walk",
-      "place": "garden"
-    },
-    {
-      "at": "2026-12-17T06:07:09.773Z",
-      "action": "weed",
-      "place": "garden"
-    },
     {
       "at": "2026-12-17T06:07:10.198Z",
       "action": "rake",
@@ -17834,10 +17844,55 @@
       "thing": "walked between boards and straightened the park notices",
       "words": "walked between boards and straightened the park notices",
       "source": "shelf"
+    },
+    {
+      "at": "2026-12-17T07:12:12.880Z",
+      "action": "pinmark",
+      "place": "parkboard",
+      "station": "pin a painted pebble on the park board",
+      "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+      "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
+    },
+    {
+      "at": "2026-12-17T07:12:13.397Z",
+      "action": "walk",
+      "place": "house",
+      "room": "the kitchen",
+      "station": "the table",
+      "via": "door",
+      "interest": "the house",
+      "pull": "walk",
+      "entered": true,
+      "indoors": true
+    },
+    {
+      "at": "2026-12-17T07:12:13.759Z",
+      "action": "porch",
+      "place": "porch",
+      "station": "the porch chair",
+      "chair": "the porch chair",
+      "bench": "the porch chair",
+      "sitting": true
+    },
+    {
+      "at": "2026-12-17T07:12:14.520Z",
+      "action": "ponder",
+      "place": "porch",
+      "pondered": "the house"
+    },
+    {
+      "at": "2026-12-17T07:12:14.929Z",
+      "action": "walk",
+      "place": "studio",
+      "room": "the art studio",
+      "station": "the easel",
+      "via": "door",
+      "entered": true,
+      "indoors": true
     }
   ],
   "sitting": null,
-  "room": null,
+  "room": "the art studio",
   "interests": [
     {
       "thing": "the street bench",
@@ -18067,7 +18122,7 @@
       "likeCount": 32,
       "firstLikeAt": "2026-12-15T23:33:33.923Z",
       "lastLikeAt": "2026-12-17T01:57:13.409Z",
-      "lastSeenAt": "2026-12-17T07:11:13.043Z",
+      "lastSeenAt": "2026-12-17T07:12:13.397Z",
       "formedAt": "2026-12-16T02:19:51.890Z",
       "likes": [
         {
@@ -18249,7 +18304,7 @@
       "likeCount": 30,
       "firstLikeAt": "2026-12-15T22:47:29.363Z",
       "lastLikeAt": "2026-12-17T07:10:09.017Z",
-      "lastSeenAt": "2026-12-17T07:10:14.189Z",
+      "lastSeenAt": "2026-12-17T07:12:12.880Z",
       "formedAt": "2026-12-15T23:51:31.593Z",
       "likes": [
         {
@@ -20608,75 +20663,6 @@
   "paintPending": null,
   "paintTries": [
     {
-      "at": "2026-12-17T03:18:50.864Z",
-      "try": 3,
-      "id": "painting-1797477530864-r3",
-      "title": "the workbench corner at night",
-      "subject": "the workbench corner",
-      "look": "workbench",
-      "guide": "Paint the sky dark blue or black and add a vice, a board, and a plane on the bench top. No vice is visible anywhere on the bench No board or plane is shown on the bench The blue sk",
-      "shapes": 16,
-      "works": "A long brown table sits on two black legs.",
-      "weak": "Nothing on the page says it is a workbench corner at night.",
-      "next": "Draw a vice clamped to the bench edge with a board and plane on top, and make the upper area dark for night.",
-      "reads": "partly",
-      "verdict": "failed",
-      "fixes": [
-        "No vice is drawn anywhere.",
-        "No board or plane is shown.",
-        "No night sky, moon, or darkness appears.",
-        "A round green stick stands at the side with no clear use.",
-        "The top half is sky, leaving no sense of a corner or shelf."
-      ],
-      "passed": false
-    },
-    {
-      "at": "2026-12-17T03:23:16.321Z",
-      "try": 1,
-      "id": "painting-1797477796321",
-      "title": "the house a flower",
-      "subject": "the house",
-      "look": "house",
-      "guide": "",
-      "shapes": 16,
-      "works": "A house shape with roof, walls, door, window, and chimney sits on green ground under a sky.",
-      "weak": "The drawing is flat and has no depth or detail.",
-      "next": "Draw the chimney starting from the roof so it looks attached.",
-      "reads": "yes",
-      "verdict": "mixed",
-      "fixes": [
-        "The chimney floats above the roof instead of rising from it.",
-        "The door and window are plain blocks with no frames or panes.",
-        "The sun is an empty ring with no rays or fill.",
-        "The ground line is uneven and wobbly.",
-        "The roof color is scribbled and patchy."
-      ],
-      "passed": false
-    },
-    {
-      "at": "2026-12-17T03:23:19.098Z",
-      "try": 2,
-      "id": "painting-1797477799098-r2",
-      "title": "the house a flower",
-      "subject": "the house",
-      "look": "house",
-      "guide": "Draw the chimney starting from the roof so it looks attached. The chimney floats above the roof instead of rising from it. The door and window are plain blocks with no frames or pa",
-      "shapes": 16,
-      "works": "A house with a roof, walls, door, window, and chimney sits on green ground under a sky.",
-      "weak": "The sky is scribbled with messy, uneven strokes.",
-      "next": "Draw a straight horizon line and add simple details like a door handle and chimney top.",
-      "reads": "yes",
-      "verdict": "mixed",
-      "fixes": [
-        "The door is a black rectangle with no handle or frame detail.",
-        "The chimney is a plain brown block with no top opening.",
-        "A black circle floats beside the chimney with no clear purpose.",
-        "The ground is flat green scribble with no horizon variation.",
-        "The window is a plain orange square with no glass or sill."
-      ],
-      "passed": false
-    },
-    {
       "at": "2026-12-17T03:23:21.677Z",
       "try": 3,
       "id": "painting-1797477801677-r3",
@@ -21952,6 +21938,74 @@
         "The blue bar is tilted, not straight horizontal or vertical.",
         "The image contains ovals, a triangle, a lollipop shape, and a pot instead of a pencil.",
         "A dashed box surrounds unrelated objects rather than framing a pencil."
+      ],
+      "passed": false
+    },
+    {
+      "at": "2026-12-17T07:12:15.322Z",
+      "try": 1,
+      "id": "painting-1797491535322",
+      "title": "the cold ash clean",
+      "subject": "the cold ash clean",
+      "look": "fire",
+      "guide": "",
+      "shapes": 32,
+      "works": "The fire pit sits low on the page with orange flame and white core.",
+      "weak": "Nothing on the page shows cold ash, a swept space, a tree, a bean, or a water band.",
+      "next": "Draw a wide flat band of grey ash across the bottom with a cleared strip, no flame, and add a tree trunk and a small bean mound beside it.",
+      "reads": "no",
+      "verdict": "failed",
+      "fixes": [
+        "A bright orange fire burns in the centre, not cold ash.",
+        "A white circle in the sky reads as sun or moon, not part of a fire pit.",
+        "Grey hatched ground has no swept clean patch or edge to edge water band.",
+        "No tree, bean, or easel appears anywhere on the paper.",
+        "The title describes an action and a place, but the image shows a fire."
+      ],
+      "passed": false
+    },
+    {
+      "at": "2026-12-17T07:12:19.175Z",
+      "try": 2,
+      "id": "painting-1797491539175-r2",
+      "title": "the cold ash clean",
+      "subject": "the cold ash clean",
+      "look": "fire",
+      "guide": "Draw a wide flat band of grey ash across the bottom with a cleared strip, no flame, and add a tree trunk and a small bean mound beside it. A bright orange fire burns in the centre,",
+      "shapes": 30,
+      "works": "A fire pit sits on grey ground beneath a blue sky.",
+      "weak": "It reads as a fire, not cold ash swept clean.",
+      "next": "Paint grey ash across the bottom with no flame and add a thin blue water strip at the edge.",
+      "reads": "partly",
+      "verdict": "failed",
+      "fixes": [
+        "The title says cold ash but the picture shows a bright flame.",
+        "No bean, tree, easel, or water band appears.",
+        "The sky is filled with diagonal marks instead of flat colour.",
+        "The ground has no clear edge or horizon line."
+      ],
+      "passed": false
+    },
+    {
+      "at": "2026-12-17T07:12:21.697Z",
+      "try": 3,
+      "id": "painting-1797491541697-r3",
+      "title": "the cold ash clean",
+      "subject": "the cold ash clean",
+      "look": "fire",
+      "guide": "Paint grey ash across the bottom with no flame and add a thin blue water strip at the edge. The title says cold ash but the picture shows a bright flame. No bean, tree, easel, or w",
+      "shapes": 32,
+      "works": "The blue background shows sky with visible crayon strokes across the top half.",
+      "weak": "The centre does not look like swept cold ash; it reads as a flame or a blob.",
+      "next": "Draw a grey hearth with a flat pile of light ash and a swept clear space in front of it.",
+      "reads": "no",
+      "verdict": "failed",
+      "fixes": [
+        "The central orange shape reads as fire, not cold ash.",
+        "A black ring floats inside the orange shape with no clear object.",
+        "White patches inside the shape look like flame, not ash.",
+        "The bottom grey band reads as ground or water, not a swept clean surface.",
+        "The title describes an action, but nothing in the drawing shows sweeping or ash."
       ],
       "passed": false
     }
