@@ -5900,7 +5900,7 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   qs.lastTick = now.toISOString()
   qs.thoughtLog = [{ at: older(10), text: 'where does the rain go?', from: 'him' }]
   ;(qs as unknown as { wonders?: unknown[] }).wonders = [
-    { id: 'w-crates', at: older(5), what: 'the wood crates', place: 'workbench', status: 'open' },
+    { id: 'w-crates', at: older(5), what: 'the wood crates', place: 'pond', status: 'open' },
   ]
   const qc = nextQuestion(qs, now)
   if (!qc || qc.question !== 'where does the rain go?' || qc.topic !== 'where rain goes')
@@ -6175,7 +6175,7 @@ check(289, 'cafe questions come only from a real question in his own words, neve
   ownQ.lastTick = now.toISOString()
   ownQ.thoughtLog = [{ at: old, text: 'why does the sky turn red at night?', from: 'him' }]
   ;(ownQ as unknown as { wonders?: unknown[] }).wonders = [
-    { id: 'w-2', at: old, what: 'the wood crates', place: 'workbench', status: 'open' },
+    { id: 'w-2', at: old, what: 'the wood crates', place: 'pond', status: 'open' },
   ]
   const q1 = nextQuestion(ownQ, now)
   if (!q1 || q1.question !== 'why does the sky turn red at night?' || q1.origin !== 'thought' || q1.topic !== 'color of sky')
@@ -7565,7 +7565,7 @@ await checkAsync(301, 'the stall loop stops: repeated ponders and no-reason refu
     const took = (mv.decisions ?? []).slice(before)
     const moved = took.find((d) => d.action === 'walk' && d.ok !== false)
     if (!moved) return `with nothing fresh at workbench he did not walk to a fresh place: ${took.map((d) => d.action).join(', ')}`
-    if (String(moved.changes?.place ?? '') === 'workbench') return 'the walk did not leave the stale place'
+    if (String(moved.changes?.place ?? '') === 'pond') return 'the walk did not leave the stale place'
 
     // 4. the same thing is not pondered again inside half an hour
     const th = blank()
@@ -8320,5 +8320,155 @@ await checkAsync(306, 'sky paints a whole page, water reads as water, blank judg
   if (new Date(sameTries[1].at).getTime() - new Date(sameTries[0].at).getTime() < PAINT_RETRY_PAUSE_MS)
     return `the same-weak tries share one second: ${sameTries[0].at} and ${sameTries[1].at}`
   if (!/not added/i.test(same.lastResult)) return `the same-weak stop line is not honest: ${same.lastResult}`
+  return null
+})
+
+// Check 307: a wonder about an exhausted place is refused at creation, a wonder
+// with no fitting try stays open, a wonder is not let go before its own place is
+// searched, and a fitting try at its own place happens before any closing.
+await checkAsync(307, 'wonders about exhausted places are refused, no-fitting-try wonders stay open, and the own place is walked and tried before closing', async () => {
+  const now = new Date('2026-12-17T18:00:00.000Z')
+  const triesAt = (place: string, actions: string[]) =>
+    actions.map((action, i) => ({
+      at: new Date(now.getTime() - 2 * 3_600_000 + i * 1000).toISOString(),
+      action,
+      what: action,
+      place,
+      felt: { fullness: 80, energy: 80, wonder: 20, joy: 80, calm: 60 },
+    })) as unknown as NonNullable<CreatureState['tries']>
+
+  // 1. a wonder about a place where every action was already done today is refused
+  const gh = blank()
+  gh.place = 'porch'
+  gh.lastTick = now.toISOString()
+  gh.tries = triesAt('greenhouse', ['sowtray', 'mist', 'pickgreens'])
+  const ghOut = perform({
+    state: gh,
+    soul: defaultSoul(),
+    action: 'wonder',
+    params: { what: 'the greenhouse', question: 'what grows in the greenhouse?' },
+    now,
+    madeDir: made,
+    secs: 40,
+  })
+  if (ghOut.success) return 'a wonder about the exhausted greenhouse was created'
+  if (!/nothing left|just done|every action|different thing/i.test(ghOut.message))
+    return `the greenhouse refusal was unclear: ${ghOut.message}`
+  if ((gh.wonders ?? []).some((w) => /greenhouse/i.test(w.what))) return 'the greenhouse wonder was stored'
+  if (addWonder(gh, { what: 'the greenhouse', place: 'greenhouse', at: now.toISOString() }, now))
+    return 'addWonder made a wonder about the exhausted greenhouse'
+
+  const pond = blank()
+  pond.place = 'park'
+  pond.lastTick = now.toISOString()
+  pond.tries = triesAt('pond', ['lakeside'])
+  const pondOut = perform({
+    state: pond,
+    soul: defaultSoul(),
+    action: 'wonder',
+    params: { what: 'the pond', question: 'what holds the pond still?' },
+    now,
+    madeDir: made,
+    secs: 40,
+  })
+  if (pondOut.success) return 'a wonder about the exhausted pond was created'
+  if (!/nothing left|just done|every action|different thing/i.test(pondOut.message))
+    return `the pond refusal was unclear: ${pondOut.message}`
+  if ((pond.wonders ?? []).some((w) => /pond/i.test(w.what))) return 'the pond wonder was stored'
+  if (addWonder(pond, { what: 'the pond', place: 'pond', at: now.toISOString() }, now))
+    return 'addWonder made a wonder about the exhausted pond'
+
+  writeFileSync(modeFile, 'normal')
+
+  // 2. a wonder with no fitting try anywhere stays open and is not let go at once
+  const noFit = blank()
+  noFit.place = 'porch'
+  noFit.spot = { x: spotOf('porch').x, z: spotOf('porch').z }
+  noFit.hour = 10
+  noFit.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.5, joy: 0.6, calm: 0.5 }
+  noFit.wonders = [
+    { id: 'w-silver', at: new Date().toISOString(), what: 'the blue zipper', place: 'porch', status: 'open' },
+  ]
+  const nfBefore = (noFit.decisions ?? []).length
+  await runBlock({
+    state: noFit,
+    soul: defaultSoul(),
+    now: new Date(),
+    madeDir: made,
+    blockSecs: 180,
+    budgetMs: 25_000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+  const nfDecisions = (noFit.decisions ?? []).slice(nfBefore).filter((d) => d.ok !== false)
+  const nfWonder = (noFit.wonders ?? []).find((w) => w.what === 'the blue zipper')
+  if (!nfWonder || nfWonder.status !== 'open' || nfWonder.closedAt)
+    return `a wonder with no fitting try did not stay open: ${JSON.stringify(nfWonder)}`
+  if (nfDecisions.some((d) => /nothing left to try/i.test(String(d.result ?? ''))))
+    return 'a wonder with no fitting try was closed as nothing left to try'
+
+  // 3. the exhausted/no-fit search happens at the wonder's own place: he walks
+  //    there first and does not let it go at the place he was standing
+  const own = blank()
+  own.place = 'porch'
+  own.spot = { x: spotOf('porch').x, z: spotOf('porch').z }
+  own.hour = 10
+  own.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.5, joy: 0.6, calm: 0.5 }
+  own.wonders = [
+    { id: 'w-own', at: new Date().toISOString(), what: 'the blue zipper', place: 'pond', status: 'open' },
+  ]
+  const ownBefore = (own.decisions ?? []).length
+  await runBlock({
+    state: own,
+    soul: defaultSoul(),
+    now: new Date(),
+    madeDir: made,
+    blockSecs: 180,
+    budgetMs: 25_000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+  const ownDecisions = (own.decisions ?? []).slice(ownBefore).filter((d) => d.ok !== false)
+  if (!ownDecisions.some((d) => d.action === 'walk' && String(d.changes?.place ?? '') === 'pond'))
+    return `he did not walk to the wonder's own place: ${ownDecisions.map((d) => `${d.action}@${d.changes?.place}`).join(', ')}`
+  if (ownDecisions.some((d) => String(d.changes?.place ?? '') === 'porch' && /nothing left to try/i.test(String(d.result ?? ''))))
+    return 'the wonder was let go at the porch instead of its own place'
+  const ownWonder = (own.wonders ?? []).find((w) => w.what === 'the blue zipper')
+  if (!ownWonder || ownWonder.status !== 'open') return 'the no-fit wonder was closed before its own place had a fitting try'
+
+  // 4. a fitting try at the wonder's own place happens before any closing
+  const green = blank()
+  green.place = 'porch'
+  green.spot = { x: spotOf('porch').x, z: spotOf('porch').z }
+  green.hour = 10
+  green.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.5, joy: 0.6, calm: 0.5 }
+  green.wonders = [
+    { id: 'w-green', at: new Date().toISOString(), what: 'the greenhouse', place: 'greenhouse', status: 'open' },
+  ]
+  const gBefore = (green.decisions ?? []).length
+  await runBlock({
+    state: green,
+    soul: defaultSoul(),
+    now: new Date(),
+    madeDir: made,
+    blockSecs: 180,
+    budgetMs: 25_000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+  const gDecisions = (green.decisions ?? []).slice(gBefore).filter((d) => d.ok !== false)
+  const walkGreen = gDecisions.findIndex((d) => d.action === 'walk' && String(d.changes?.place ?? '') === 'greenhouse')
+  const tryGreen = gDecisions.findIndex(
+    (d) => isTryAct(String(d.action ?? '')) && String(d.changes?.place ?? '') === 'greenhouse',
+  )
+  if (walkGreen < 0) return `he did not walk to the greenhouse own place: ${gDecisions.map((d) => `${d.action}@${d.changes?.place}`).join(', ')}`
+  if (tryGreen < 0) return `no fitting try happened at the greenhouse: ${gDecisions.map((d) => `${d.action}@${d.changes?.place}`).join(', ')}`
+  if (tryGreen < walkGreen) return 'the try happened before the walk to the own place'
+  if (gDecisions.some((d) => /nothing left to try/i.test(String(d.result ?? '')) && d.action !== 'walk'))
+    return 'the greenhouse wonder was let go instead of tried'
+  const gWonder = (green.wonders ?? []).find((w) => w.what === 'the greenhouse')
+  if (!gWonder || gWonder.status !== 'tried') return `the greenhouse wonder was not marked tried: ${JSON.stringify(gWonder)}`
+  if (!isTryAct(String(gWonder.triedAction ?? ''))) return `the greenhouse wonder has no real tried action: ${gWonder.triedAction}`
+  writeFileSync(modeFile, 'normal')
   return null
 })

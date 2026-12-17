@@ -32,7 +32,8 @@ import {
   expireWonders,
   isTryAct,
   letGoWonder,
-  wonderIsHereThing,
+  markWonderLooked,
+  markWonderWalked,
   wonderPlaceOf,
   wonderTryBlocked,
   wonderTryFits,
@@ -526,6 +527,9 @@ export async function settleLoopPaint(
 export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   // the act names done in this block: one act happens once in a block
   const doneNames = new Set<string>()
+  // wonders made during this block are never let go in this same block
+  const bornWonders = new Set<string>()
+  const wonderBornKey = (w: { id?: string; what?: string }): string => String(w?.id ?? w?.what ?? '')
   let stoodBlock = false
   const { state, soul, now, blockSecs } = args
   const began = Date.now()
@@ -1480,18 +1484,28 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       chosenNow = alt ? localChosen(alt, state, soul) : null
     }
     // WONDERING LEADS TO A TRY: the next own act after a wonder is something
-    // real at the place the thing is. A wonder with nothing left to try there
-    // is let go, and a real thing he can touch takes its place.
-    let wonderNow = activeWonder(state, new Date())
-    if (wonderNow && wonderIsHereThing(state, wonderNow.what, String(state.place ?? ''))) {
-      letGoWonder(state, wonderNow, new Date().toISOString(), 'the thing is the place you are standing at')
-      args.log(`wonder let go: the thing is the place he is standing at (${wonderNow.what})`)
-      wonderNow = null
-    }
+    // real at the wonder's own place. A wonder made this block stays open, and
+    // one with no fitting try yet stays open for a lookup or a later try.
+    const wonderNow = activeWonder(state, new Date())
     if (wonderNow && chosenNow && chosenNow.action !== 'obey' && !waiting) {
       const here = String(state.place ?? '')
       const wPlace = wonderNow.place || wonderPlaceOf(wonderNow.what, here)
       const valid = YARD_PLACES.some((p) => p.key === wPlace)
+      const bornNow = bornWonders.has(wonderBornKey(wonderNow))
+      const storedNow = ((state as unknown as { wonders?: { id?: string; what?: string; walkedAt?: string }[] }).wonders ?? []).find(
+        (w) => w && wonderBornKey(w) === wonderBornKey(wonderNow),
+      )
+      const madeMs = Date.parse(String(wonderNow.at ?? ''))
+      const progressed =
+        Boolean(storedNow?.walkedAt) ||
+        (state.tries ?? []).some(
+          (t) =>
+            t &&
+            t.place === wPlace &&
+            Date.parse(String(t.at ?? '')) >= madeMs &&
+            (t.action === 'walk' || isTryAct(String(t.action ?? ''))),
+        )
+      const allowLetGo = !bornNow && progressed
       const chosenName = String(chosenNow.action ?? '')
       const chosenTo = String(chosenNow.params?.to ?? '')
       const thisTry =
@@ -1511,24 +1525,43 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         wonderTryFits(wonderNow, { action: o.name, params: {}, label: o.label, line: o.line, words: o.param }) &&
         o.name !== skip &&
         !tryBlocked(o.name) &&
-        !stallOf(state, o.name, here) &&
+        !stallOf(state, o.name, wPlace) &&
         !WORD_ACTS.has(o.name) &&
         !o.needsParam &&
         yardReady(o)
+      const fittingRaw = (o: Offer): boolean =>
+        isTryAct(o.name) &&
+        wonderTryFits(wonderNow, { action: o.name, params: {}, label: o.label, line: o.line, words: o.param }) &&
+        !WORD_ACTS.has(o.name) &&
+        !o.needsParam &&
+        yardReady(o)
+      const rawFitsAt = (dest: string): Offer[] =>
+        offersOf({ state: { ...state, place: dest }, soul }).can.filter(fittingRaw)
+      // The fitting-try search only counts at the wonder's own place, never at
+      // the place he happened to stand when the wonder started.
+      if (here === wPlace) markWonderLooked(state, wonderNow, new Date().toISOString(), wPlace)
       if (!valid) {
-        letGoWonder(state, wonderNow, new Date().toISOString(), 'there is nowhere real to try it')
+        if (allowLetGo) {
+          letGoWonder(state, wonderNow, new Date().toISOString(), 'there is nowhere real to try it')
+          args.log(`wonder let go: there is nowhere real to try ${wonderNow.what}`)
+        }
       } else if (thisTry && tryBlocked(chosenName)) {
-        const altTry =
-          can.find((o) => safeTry(o, chosenName))
+        const altTry = can.find((o) => safeTry(o, chosenName))
         if (altTry) {
           chosenNow = localChosen(altTry, state, soul)
           event(state, 'decide', `wonder try: ${chosenNow.action} at ${wPlace}`)
           args.log(`wonder try: ${chosenNow.action} at ${wPlace}`)
-        } else {
+        } else if (allowLetGo) {
           letGoWonder(state, wonderNow, new Date().toISOString(), 'the same tries have already been used there')
-          const realOffer = can.find((o) => safeTry(o))
+          const realOffer = can.find((o) => !o.needsParam && !WORD_ACTS.has(o.name) && o.name !== chosenName)
           if (realOffer) chosenNow = localChosen(realOffer, state, soul)
           args.log(`wonder let go: no fresh try left at ${wPlace}`)
+        } else {
+          const otherOffer = can.find(
+            (o) => o.name !== chosenName && !o.needsParam && !WORD_ACTS.has(o.name) && isTryAct(o.name),
+          )
+          if (otherOffer) chosenNow = localChosen(otherOffer, state, soul)
+          args.log(`wonder stays open: no walk or try there yet (${wonderNow.what})`)
         }
       } else if (!thisTry && !walkThere) {
         if (here === wPlace) {
@@ -1538,10 +1571,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
             event(state, 'decide', `wonder try: ${chosenNow.action} at ${wPlace}`)
             args.log(`wonder try: ${chosenNow.action} at ${wPlace}`)
           } else {
-            letGoWonder(state, wonderNow, new Date().toISOString(), 'nothing left to try there')
-            const realOffer = can.find((o) => safeTry(o))
-            if (realOffer) chosenNow = localChosen(realOffer, state, soul)
-            args.log(`wonder let go: nothing left to try at ${wPlace}`)
+            const fittingHere = rawFitsAt(wPlace)
+            if (allowLetGo && fittingHere.length > 0) {
+              letGoWonder(state, wonderNow, new Date().toISOString(), 'nothing left to try there')
+              args.log(`wonder let go: nothing left to try at ${wPlace}`)
+            } else {
+              args.log(`wonder stays open: no fitting try ready at ${wPlace} (${wonderNow.what})`)
+            }
           }
         } else {
           const walkOffer = can.find((o) => o.name === 'walk' && o.param === wPlace)
@@ -1750,6 +1786,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (result.success) {
       const openNow = activeWonder(state, new Date())
       const actPlace = String(result.changes?.place ?? state.place ?? '')
+      if (openNow && chosen.action === 'walk' && actPlace === (openNow.place || wonderPlaceOf(openNow.what, actPlace))) {
+        markWonderWalked(state, openNow, result.timestamp)
+      }
       if (
         openNow &&
         isTryAct(chosen.action) &&
@@ -1766,6 +1805,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       }
       if (chosen.action === 'wonder' && typeof result.changes?.wondered === 'string' && result.changes.wondered) {
         chosen.params.what = result.changes.wondered
+        const newborn = [...((state as unknown as { wonders?: { id?: string; what?: string; status?: string }[] }).wonders ?? [])]
+          .reverse()
+          .find((w) => w && w.status === 'open' && w.what === result.changes?.wondered)
+        if (newborn) bornWonders.add(wonderBornKey(newborn))
       }
     }
     if (!result.success) {

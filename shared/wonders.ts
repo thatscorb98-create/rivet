@@ -1,5 +1,6 @@
 import type { CreatureState } from './types'
 import { tidySubject } from './painting'
+import { choreDoneTwiceToday } from './dayacts'
 
 /**
  * One thing he is wondering about, with a real end.
@@ -20,6 +21,11 @@ export type WonderRecord = {
   question?: string
   /** where the thing really is, and where he will try */
   place?: string
+  /** when he walked to the wonder's own place after it opened */
+  walkedAt?: string
+  /** when the loop really looked for a fitting try at the wonder's own place */
+  lookedAt?: string
+  lookedPlace?: string
   status?: WonderStatus
   triedAt?: string
   triedAction?: string
@@ -333,6 +339,12 @@ export function wonderPlaceOf(what: string, fallback = ''): string {
   return fallback
 }
 
+/** True when the wonder names the place itself ("the greenhouse", "the pond"). */
+export function wonderIsPlaceThing(what: string, place = ''): boolean {
+  const pk = wonderKey(place)
+  return Boolean(pk && wonderKey(what) === pk)
+}
+
 const HERE_ALIASES: Record<string, string[]> = {
   seat: ['seat by the water', 'water seat', 'seat'],
   porch: ['porch of the house', 'porch chair', 'porch'],
@@ -519,6 +531,7 @@ export function addWonder(
   const repeat = recentWonderOf(state, what, now)
   if (repeat) return null
   if (placeAllDone(state, place, now)) return null
+  if (wonderIsPlaceThing(what, place) && placeAllDoneToday(state, place, now)) return null
   const open = list.filter((w) => w?.status === 'open')
   while (open.length >= WONDER_MAX_OPEN) {
     const oldest = open.shift()!
@@ -620,6 +633,7 @@ const PLACE_TRY_ACTS: Record<string, string[]> = {
   firepit: ['tendfire', 'gatherkindling', 'sweepash', 'layfire'],
   sandbox: ['digsand', 'pilesand', 'bucket', 'pushbarrow', 'smoothsand', 'sculpt'],
   greenhouse: ['sowtray', 'mist', 'pickgreens', 'prune'],
+  pond: ['lakeside'],
 }
 
 /** True when every real try action at the place was just done, from recent tries. */
@@ -628,6 +642,30 @@ export function placeAllDone(state: CreatureState, place: string, now: Date = ne
   if (!needed.length) return false
   const done = new Set(recentTriesAt(state, place, now))
   return needed.every((a) => done.has(a))
+}
+
+const PLACE_TODAY_ACTS: Record<string, string[]> = {
+  greenhouse: ['sowtray', 'mist', 'pickgreens'],
+  pond: ['lakeside'],
+}
+
+/** True when every real try action at the place was already done today. */
+export function placeAllDoneToday(state: CreatureState, place: string, now: Date = new Date()): boolean {
+  const needed = (PLACE_TODAY_ACTS[place] ?? PLACE_TRY_ACTS[place] ?? []).filter((a) => isTryAct(a))
+  if (!needed.length) return false
+  const day = now.toISOString().slice(0, 10)
+  const done = new Set<string>()
+  for (const t of state.tries ?? []) {
+    if (!t || t.place !== place || String(t.at ?? '').slice(0, 10) !== day) continue
+    done.add(String(t.action ?? ''))
+  }
+  for (const d of state.decisions ?? []) {
+    if (!d || d.ok === false) continue
+    const atPlace = String(d.changes?.place ?? d.params?.to ?? '')
+    if (atPlace !== place || String(d.at ?? '').slice(0, 10) !== day) continue
+    done.add(String(d.action ?? ''))
+  }
+  return needed.every((a) => done.has(a) || choreDoneTwiceToday(state, a, now))
 }
 
 /**
@@ -661,6 +699,38 @@ export function closeWonderWithTry(
   rec.closedAt = args.at
   rec.closedWhy = 'answered by what he tried'
   if (args.place && !rec.place) rec.place = args.place
+  return rec
+}
+
+/** Mark the real walk to the wonder's own place, on the stored record. */
+export function markWonderWalked(state: CreatureState, wonder: WonderRecord, at: string): WonderRecord | null {
+  const host = state as unknown as { wonders?: WonderRecord[] }
+  const rec = (host.wonders ?? []).find(
+    (w) =>
+      w &&
+      ((wonder.id && w.id === wonder.id) || (w.status === 'open' && wonderWhat(w) === wonder.what)),
+  )
+  if (!rec) return null
+  rec.walkedAt = at
+  return rec
+}
+
+/** Mark that the loop looked for a fitting try at the wonder's own place. */
+export function markWonderLooked(
+  state: CreatureState,
+  wonder: WonderRecord,
+  at: string,
+  place = '',
+): WonderRecord | null {
+  const host = state as unknown as { wonders?: WonderRecord[] }
+  const rec = (host.wonders ?? []).find(
+    (w) =>
+      w &&
+      ((wonder.id && w.id === wonder.id) || (w.status === 'open' && wonderWhat(w) === wonder.what)),
+  )
+  if (!rec) return null
+  rec.lookedAt = at
+  if (place) rec.lookedPlace = place
   return rec
 }
 
