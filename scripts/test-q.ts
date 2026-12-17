@@ -93,7 +93,17 @@ import { lineReply, readWork, workOf } from './mind/work'
 import { fixIntent, localIntent, parseIntent } from './mind/intent'
 import { placeInText, placeLabelOf, placeNamesFromState, worldObjects } from '../shared/places'
 import { isSelfPicture, type Made } from '../shared/zoo'
-import { cleanLookupFailures, cleanLookupQuery, lookupFromHtml, lookupNoteOk, lookupPlan, LOOKUP_FEELINGS, safeLookupUrl } from '../shared/lookup'
+import {
+  cleanLookupFailures,
+  cleanLookupQuery,
+  lookupFromHtml,
+  lookupNoteOk,
+  lookupPlan,
+  LOOKUP_FEELINGS,
+  safeLookupUrl,
+  wikiSearchHtmlFromJson,
+  wikiSearchUrl,
+} from '../shared/lookup'
 import { applyJudgement, judgePrompt } from './mind/judge'
 import { localDateKey } from './mind/apply'
 import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
@@ -6513,5 +6523,41 @@ check(293, 'a real question line is kept in the thought log and starts the cafe 
   const q5 = nextQuestion(s5, new Date('2026-12-17T06:01:00.000Z'))
   if (!q5 || q5.question !== 'what lives in the sand under my feet' || q5.topic !== 'sand life')
     return `the rescued question did not start the cafe visit: ${JSON.stringify(q5)}`
+  return null
+})
+
+// Check 294: when the live search page asks for a human check, one Wikipedia
+// reference search on the same plain topic can still give a real answer.
+check(294, 'a bot-checked live search falls back to one Wikipedia reference search', () => {
+  const at = '2026-12-17T06:30:00.000Z'
+  const url = wikiSearchUrl('sand life')
+  if (!safeLookupUrl(url)) return `the Wikipedia search address is not on the safe list: ${url}`
+  const json = JSON.stringify({
+    query: {
+      search: [
+        { pageid: 18994037, title: 'Sand', snippet: 'Sand is a <span class="searchmatch">granular</span> material occurring in many places.' },
+        { pageid: 1, title: 'Second', snippet: 'A second real reference line about sand and the life in it.' },
+      ],
+    },
+  })
+  const html = wikiSearchHtmlFromJson(json)
+  if (!html || !/result__a/.test(html) || !/result__snippet/.test(html)) return `the Wikipedia JSON gave no result markup: ${html}`
+  if (/<span|searchmatch/.test(html)) return 'a Wikipedia snippet kept raw search-match markup'
+  if (wikiSearchHtmlFromJson('not json') !== '' || wikiSearchHtmlFromJson(null) !== '') return 'bad Wikipedia JSON was treated as results'
+  const rec = lookupFromHtml({
+    at,
+    text: 'what lives in the sand under my feet?',
+    html,
+    finalUrl: url,
+    question: 'what lives in the sand under my feet?',
+    feeling: 'wonder',
+    topic: 'sand life',
+  })
+  if (rec.fallback) return `the Wikipedia fallback was marked failed: ${JSON.stringify(rec)}`
+  if (rec.address !== url || rec.url !== url) return `the fallback lost its real Wikipedia address: ${rec.address}`
+  if (rec.topic !== 'sand life') return `the fallback note got topic ${rec.topic}`
+  if (rec.title !== 'Sand - Wikipedia') return `the fallback picked a different result: ${rec.title}`
+  if (!/granular material occurring in many places/i.test(rec.learned ?? '')) return `the fallback note has no real snippet: ${rec.learned}`
+  if (!(rec.learned ?? '').includes('kept wondering "what lives in the sand under my feet?"')) return `the fallback note lost the real question: ${rec.learned}`
   return null
 })

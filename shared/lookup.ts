@@ -486,6 +486,36 @@ export function cleanLookupFailures(state: CreatureState): boolean {
   return changed
 }
 
+/** A one-page read-only Wikipedia search for a plain topic, on the allowlist. */
+export function wikiSearchUrl(query: string): string {
+  const q = cleanLookupQuery(query) || String(query ?? '').replace(/\s+/g, ' ').trim()
+  return `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&format=json&srlimit=5`
+}
+
+/** Turn Wikipedia's search JSON into the same plain result shape the search parser reads. */
+export function wikiSearchHtmlFromJson(body: string | null): string {
+  try {
+    const j = JSON.parse(String(body ?? ''))
+    const rows = j?.query?.search
+    if (!Array.isArray(rows)) return ''
+    const esc = (s: string): string =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    const out: string[] = []
+    for (const r of rows.slice(0, 5)) {
+      const title = tidyLine(String(r?.title ?? ''))
+      const snippet = tidyLine(String(r?.snippet ?? ''))
+      if (!title || !snippet) continue
+      const href = `https://en.wikipedia.org/?curid=${encodeURIComponent(String(r?.pageid ?? ''))}`
+      out.push(
+        `<div class="result"><a class="result__a" href="${esc(href)}">${esc(title)} - Wikipedia</a><a class="result__snippet">${esc(snippet)}</a></div>`,
+      )
+    }
+    return out.join('')
+  } catch {
+    return ''
+  }
+}
+
 /** Turn one fetched page of html into the record he keeps. */
 export function lookupFromHtml(
   args: { at: string; text: string; html: string | null; finalUrl?: string } & LookupContext,

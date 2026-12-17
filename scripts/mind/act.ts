@@ -75,8 +75,24 @@ import { applyEffect } from '../../shared/feelings'
 import { BED_THIRST_HOURS, bedLine, bedRipe, bedStageKey, bedStageOf, bedsOf, dryBedHours, growBed, pickBed, plantBed, syncWorld, tendBed, waterBed, wetOf } from '../../shared/world'
 import { ensureTidy, startTidyJob, tidyClean, tidyLeftLine } from '../../shared/tidy'
 import { PORCH_CHAIR, benchFor, roomNameOf, roomOfPlace } from '../../shared/rooms'
-import { LOOKUP_FEELINGS, lookupFromHtml, lookupPlan, safeLookupUrl, type LookupRecord } from '../../shared/lookup'
-import { isInternalThoughtLine, isObjectCaption, plainTopicName, topicFromLookup, topicFromQuestion } from '../../shared/thought-topics'
+import {
+  LOOKUP_FEELINGS,
+  lookupFromHtml,
+  lookupPlan,
+  safeLookupUrl,
+  wikiSearchHtmlFromJson,
+  wikiSearchUrl,
+  type LookupRecord,
+} from '../../shared/lookup'
+import {
+  isInternalThoughtLine,
+  isObjectCaption,
+  plainTopicName,
+  READ_TOPIC,
+  topicFromLookup,
+  topicFromQuestion,
+  WORLD_QUESTION_TOPIC,
+} from '../../shared/thought-topics'
 import type { Feeling } from '../../shared/types'
 
 /** The acts that take something out of him, so their cost is not one small step. */
@@ -703,12 +719,33 @@ export function perform(args: ActArgs): ActionResult {
         feeling = name
       }
     }
-    const html = args.lookupText ? args.lookupText(safe) : curlLookup(safe)
+    let html = args.lookupText ? args.lookupText(safe) : curlLookup(safe)
+    let fetchedUrl = safe
+    // A live search page that answers with a bot check is not a result. Try one
+    // reference search on Wikipedia for the plain topic instead; if that gives
+    // nothing, the honest failure is recorded as before.
+    if (
+      !args.lookupText &&
+      plan.kind === 'search' &&
+      /unfortunately,? bots use duckduckgo too|confirm this search was made by a human|select all squares containing|complete the following challenge/i.test(
+        String(html ?? ''),
+      )
+    ) {
+      const q = topic && topic !== WORLD_QUESTION_TOPIC && topic !== READ_TOPIC ? topic.replace(/^the /, '') : asked
+      const wurl = safeLookupUrl(wikiSearchUrl(q))
+      if (wurl) {
+        const whtml = wikiSearchHtmlFromJson(curlLookup(wurl))
+        if (whtml) {
+          html = whtml
+          fetchedUrl = wurl
+        }
+      }
+    }
     const rec: LookupRecord = lookupFromHtml({
       at,
       text: asked,
       html,
-      finalUrl: safe,
+      finalUrl: fetchedUrl,
       ...(question ? { question } : {}),
       topic,
       feeling,
