@@ -2214,7 +2214,7 @@ loop. `shared/statue.ts`, `scripts/mind/manifest.ts`, `src/yard.ts`, checks 98â€
   fallback working as intended.
 - Live page loads (200) at 06:35 ET.
 
-## 2026-12-16 (piece 28, board/menu/asks and truth fixes)
+## 2026-12-17 (piece 28 pushed: board/menu/asks and truth fixes)
 - `park board: Corbin can pin a notice and Rivet reads it` (`d5beb545`)
   `state.parkboard`, `park_board` signal to `corbin`, wonder reading the newest
   notice at `parkboard`, and the menu row with input, `pin it` and saved line.
@@ -2222,13 +2222,25 @@ loop. `shared/statue.ts`, `scripts/mind/manifest.ts`, `src/yard.ts`, checks 98â€
   safe-area padding and no half resting state.
 - `asks: plain open ask rule tied to activity/place` (`d44c490c`) one truthful
   ask filter, no yes/no answers, refused asks not kept.
-- `cat orders` (`8b738943`), `porch sit truth` (`b185efaf`), `self portrait
-  kept and judged as self` (`cf90ad80`) and `paint subjects from thoughts,
-  memories, Corbin, read things, questions and sky` (`e525e94e`).
-- `internet cafe` (`ba646a4b`): storefront plot, `netcafe` place/camera,
+- `cat orders` (`96bb0a56`), `porch sit truth` (`2e119135`), `self portrait
+  kept and self judgment in the note` (`9bc17d5b`) and `paint subjects from
+  thoughts, memories, Corbin, read things, questions, sky and self`
+  (`f94f2f2a`).
+- `internet cafe` (`f9d7e75b`): storefront plot, `netcafe` place/camera,
   computer sit/look-up act, allowlisted read-only `shared/lookup.ts` with
   DuckDuckGo/Wikipedia, real address + lines in state, honest fallback.
+- Follow-up checks `8631d6f6`, docs `09f85341`. Push to `origin/main` succeeded
+  on try 1 at 01:57 UTC; Pages run 547 `success` on `09f85341` at 01:58:21 UTC;
+  ticks 1226/1228/1230 on the new code succeeded through 02:18:59 UTC.
+- Live proof read 02:18-02:22 UTC: paint at `place: studio` after a studio walk
+  (`the porch`, source shelf `thought`); porch `sit` entries with
+  `place: porch`, `chair: the porch chair`, `sitting: true`; the self portrait
+  `from low down the workbench` kept as oldest of 40 and visible in the live
+  gallery; netcafe storefront visible at 390 x 844. Not yet seen live: a new
+  person order, self-portrait judgment, every paint shelf, a lookup/summary, or
+  a real ask.
 - Checks: tsc 0, npm test 283/283, build OK. Screenshots at 390 x 844 in
-  `docs/shots/` (`menu-full-390`, `board-edit-390`, `board-saved-390`,
-  `netcafe-390`, `live-board-menu-390`). Items 1-3 pushed; items 4-8 and
-  test fix (`5c691b26`) wait for push token re-attach.
+  `docs/shots/`: `menu-full-390`, `board-edit-390`, `board-saved-390`,
+  `netcafe-390`, `live-board-menu-390`, and new live `live-p28-top-390`,
+  `live-p28-netcafe-390`, `live-p28-made-390`, `live-p28-self-390`,
+  `live-p28-self-note-390`.

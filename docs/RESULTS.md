@@ -3182,12 +3182,13 @@ item on `rivet-p13`:
 | 1 | `d5beb545` | park board: Corbin can pin a notice, Rivet reads the newest one |
 | 2 | `286e71cc` | menu: open sheet is full screen with no half state |
 | 3 | `d44c490c` | asks: one plain open ask rule, tied to what he is doing |
-| 4 | `8b738943` | cat orders: walk to the studio, paint there, record the real place |
-| 5 | `b185efaf` | porch: sitting moves him to the real porch and the line says the truth |
-| 6 | `cf90ad80` | self portrait: keep every self picture, paint himself on purpose, judge note says self |
-| 7 | `e525e94e` | paint subjects: thoughts, memories, Corbin, read things, questions, sky and himself |
-| 8 | `ba646a4b` | internet cafe: storefront on its own plot and read-only lookups with real address and lines |
-| — | `5c691b26` | follow-up: older checks kept true after the porch, self and open ask changes |
+| 4 | `96bb0a56` | cat orders: walk to the studio, paint there, record the real place |
+| 5 | `2e119135` | porch: sitting moves him to the real porch and the line says the truth |
+| 6 | `9bc17d5b` | self portrait: keep every self picture, paint himself on purpose, judge note says self |
+| 7 | `f94f2f2a` | paint subjects: thoughts, memories, Corbin, read things, questions, sky and himself |
+| 8 | `f9d7e75b` | internet cafe: storefront on its own plot and read-only lookups with real address and lines |
+| — | `8631d6f6` | follow-up: older checks kept true after the porch, self and open ask changes |
+| — | `09f85341` | docs: record board, menu, asks and truth fix results and 390 screenshots |
 
 ### Step 0 live proof (read 15:18-15:23 UTC)
 
@@ -3270,19 +3271,82 @@ did not appear in the live state or page.
   `Rivet is at the art studio, tidy the brushes`, board row
   `on the board now: "Corbin: the park board is yours."`.
 
-### Push status and limits
+### Push and live proof (2026-12-17, 01:57-02:22 UTC)
 
-- Items 1-3 are on `origin/main` (`d44c490c` onward, with tick commits after
-  it); the live page proves the board row and the full-screen menu.
-- Items 4-8 and the follow-up test commit (`8b738943`, `b185efaf`, `cf90ad80`,
-  `e525e94e`, `ba646a4b`, `5c691b26`) are committed locally but **not pushed**:
-  the push-token attachment became unavailable after the runner restarted and
-  no token is in the workspace or secrets. No live proof exists yet for items
-  4-8; push and then re-read `origin/main`, the live page and the live state
-  when the token is attached again.
+- Push succeeded on try 1 at 01:57 UTC after a clean rebase on `origin/main`;
+  no `.github/workflows` files changed. Item commits now on `origin/main`:
+  `96bb0a56` (4), `2e119135` (5), `9bc17d5b` (6), `f94f2f2a` (7),
+  `f9d7e75b` (8), `8631d6f6` (test follow-up), `09f85341` (docs); items 1-3
+  are earlier on `main`.
+- Pages run 547 completed `success` on `09f85341` at 01:58:21 UTC. The live
+  page at https://thatscorb98-create.github.io/rivet/ serves
+  `assets/index-JmM76Qrr.js` (the same file as the local build), 390 px wide
+  with no sideways scroll.
+- Ticks on the new code: run 1226 `success` 02:06:53 UTC (`09f85341`), run 1228
+  `success` 02:12:45 UTC (`b6e9623a`), run 1230 `success` 02:18:59 UTC
+  (`df5b0c4a`). Latest raw state read 02:18-02:22 UTC:
+  `lastTick 2026-12-17T02:18:07.841Z`, `ticks 5075`, place `workbench`.
+- 390 x 844 live screenshots taken and viewed (all verified 390 x 844):
+  `docs/shots/live-p28-top-390.png`, `live-p28-netcafe-390.png`,
+  `live-p28-made-390.png`, `live-p28-self-390.png`,
+  `live-p28-self-note-390.png`.
+
+Live item checks (raw `state/creature.json` and live page):
+
+- **4 Cat orders / studio place.** Live state trace has walk `place: studio`
+  at 02:00:53.032Z then paint `place: studio`, `subject: "the porch"` at
+  02:00:53.270Z; the new `made` record `painting-1797472853270` has
+  `place: "studio"`. No new person order arrived in the live state after the
+  push, so the order path itself is covered by the checks; this live paint shows
+  the real studio place.
+- **5 Porch sit truth.** Live state trace has action `sit` at 02:02:50.518Z
+  (also 02:04:18.044Z, 02:05:08.309Z, 02:08:07.804Z) with `place: "porch"`,
+  `station: "the porch chair"`, `chair: "the porch chair"`, `sitting: true`,
+  and thought `"Sitting on the porch chair, I watch the light on the house."`;
+  `porch` entries at 02:00:51.472Z and 02:16:41.569Z have the same porch place
+  and chair, and `ponder` at 02:16:41.696Z stays at the porch chair. Snapshots
+  at block end show `sitting: null` because he moved on later in the block; the
+  recorded sit entries are at the real porch seat.
+- **6 Self portrait.** Live state still has `painting-1797411867361` title
+  `"from low down the workbench"` as the oldest of 40 `made` items after a new
+  painting arrived; the live page gallery shows it as the 40th row (17 h ago)
+  and its note opens `"He painted from low down the workbench. No note on this
+  one yet."`. Preserved: yes, live. Judged as self: not yet seen live; the
+  existing record has no `self` flag or judge note, and no new self painting
+  was judged after the push (the self judge prompt and tidy skip are covered by
+  the checks).
+- **7 Paint subjects.** Live painting `painting-1797472853270`
+  (`"the porch"`, 02:00:53.270Z) has `source.shelf: "thought"`,
+  `source.words: "sitting on the porch"`, `source.why: "it was on my mind"`,
+  and `place: "studio"`. That proves painting a thought live. The other
+  shelves (memory, Corbin/person, read things/learned, questions/sky/self) are
+  in the deployed code and covered by the checks, but no new live painting from
+  each of them was observed in this window.
+- **8 Internet cafe.** Live page at `?view=netcafe` at 390 x 844 shows the
+  storefront sign with the computer screen and the new plot; live state
+  `places` includes `{key:"netcafe", label:"the internet cafe"}`. Live state
+  has no `lookups` and `world.lookups: []`; no tick has used the computer yet,
+  so the read-only fetch and his own-words summary are not yet seen live. The
+  allowlist, plain-text strip, own-words note and honest fallback are covered by
+  the 283 checks.
+- **3 Live ask.** Still not observed: `state.requests` has no open ask and the
+  live requests panel at 390 x 844 says "he has not asked for anything yet".
+  The open-ask rule and refused-ask checks pass; live proof waits for a tick
+  that records a real ask.
+- **1 Park board.** The live page's board row read
+  `on the board now: "What is life's purpose?"`; the earlier accidental test
+  write was replaced by a later real `park_board` signal (`by: "corbin"`,
+  2026-12-16T20:19:04Z).
+
+### Remaining limits
+
+- No new live person order, self-portrait judgment, every paint shelf, live
+  lookup/summary, or live ask was seen after the push; those paths are verified
+  by checks only.
+- The netcafe live shot is at night, so the storefront is dim; the sign, screen
+  glow and plot are visible.
+- No physical phone or Safari check; browser checks used Chromium at 390 x 844.
 - One local board-edit test POST reached the live signals table at 16:43:50 UTC
   and saved `Corbin: the park board is yours.` into `state.parkboard`; this was
-  not a notice Corbin asked to pin. It is the one live write made by the test.
-- No physical phone or Safari check; browser checks used Chromium at 390 x 844.
-- Live ask proof for item 3 is pending a tick that actually creates an ask
-  (`hisAsks` empty at 16:48 UTC; the requests panel said none yet).
+  not a notice Corbin asked to pin. It is the one live write made by the test;
+  later live state shows a real notice from `corbin`.

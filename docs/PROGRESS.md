@@ -1396,14 +1396,27 @@ minutes (`src/mind-view.ts`, `src/stream.css`).
   two-line clamp; resting sheet now shows `what he made` by default; a pane's
   close button folds the sheet to 36svh instead of hiding the pane.
 
-## Piece 28 (2026-12-16): board, menu, asks, cat, porch, self, paint subjects, internet cafe
+## Piece 28 (2026-12-16, pushed 2026-12-17): board, menu, asks, cat, porch, self, paint subjects, internet cafe
 
-- Local commits `d5beb545`..`805b94d6` on `rivet-p13` (backup
-  `backup/pre-board-menu-2026-12-16`). Items 1-3 pushed to `origin/main`;
-  items 4-8 and the test follow-up are committed locally.
+- Backup `backup/pre-board-menu-2026-12-16`. Pushed to `origin/main` on try 1
+  at 01:57 UTC after a clean rebase: items 1-3 `d5beb545`, `286e71cc`,
+  `d44c490c`; items 4-8 `96bb0a56`, `2e119135`, `9bc17d5b`, `f94f2f2a`,
+  `f9d7e75b`; tests `8631d6f6`; docs `09f85341`. No `.github/workflows` touched.
 - Checks: tsc 0, full `npm test` 283/283 (exit 0), build OK. 390 x 844 shots:
-  menu full screen, board edit/saved, netcafe view, live board/menu.
-- Live read 16:48 UTC: live page shows the board notice and full-screen menu;
-  live `hisAsks` is still empty. Push token attachment disappeared after the
-  runner restart; push/live proof for items 4-8 and the live ask await a fresh
-  token attachment.
+  menu full screen, board edit/saved, netcafe view, live board/menu, plus live
+  `live-p28-top-390`, `live-p28-netcafe-390`, `live-p28-made-390`,
+  `live-p28-self-390`, `live-p28-self-note-390` (all viewed).
+- Pages run 547 `success` on `09f85341` at 01:58:21 UTC; live asset
+  `assets/index-JmM76Qrr.js`. Ticks 1226, 1228 and 1230 on the new code
+  succeeded through 02:18:59 UTC; latest state read 02:18-02:22 UTC is tick
+  5075 at the workbench.
+- Live proof: paint `the porch` at `place: studio` after a walk to the studio,
+  source shelf `thought`; porch `sit` entries with `place: porch`,
+  `chair: the porch chair`, `sitting: true` and the porch thought; self portrait
+  `from low down the workbench` kept as oldest of 40 and in the live gallery;
+  netcafe storefront sign and plot visible at `?view=netcafe` and `netcafe` in
+  live places.
+- Still not seen live after the push: a new person cat order, self-portrait
+  judgment (`No note on this one yet`), every paint shelf, a live lookup and
+  own-words summary (`lookups` empty), and a real live ask (requests panel says
+  none yet). Those paths pass the checks only.
