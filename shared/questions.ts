@@ -24,7 +24,7 @@ import {
 
 const HOUR = 60 * 60 * 1000
 const QUESTION_FRESH_MS = 48 * HOUR
-const LOOKUP_QUIET_MS = 2 * HOUR
+const LOOKUP_QUIET_MS = 5 * 60 * 1000
 
 const ms = (iso?: string): number => {
   const t = Date.parse(String(iso ?? ''))
@@ -140,7 +140,9 @@ export function nextQuestion(state: CreatureState, now: Date = new Date()): Ques
     return { ...carry, origin: carry.fromWonder ? 'wonder' : carry.fromTopic ? 'topic' : 'thought' }
   }
 
-  // A question he just looked up is left alone for a while.
+  // Leave a short gap after a lookup so one visit is enough for a block, then
+  // let a new real question pull him again; the same question stays skipped
+  // below for two days.
   const lastLookupAt = ms(state.lookups?.slice(-1)[0]?.at)
   if (lastLookupAt && nowMs - lastLookupAt < LOOKUP_QUIET_MS) return null
   const lookedUp = new Set(

@@ -50,11 +50,11 @@ export const LOOKUP_FEELINGS: Feeling[] = ['fullness', 'energy', 'wonder', 'joy'
 const feelingLine = (feeling: Feeling): string => `It left me feeling ${feeling}.`
 
 function noteForLearned(planTopic: string, factLine: string, question: string, feeling: Feeling): string {
-  const fact = String(factLine ?? '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[.!?]+$/g, '')
-    .slice(0, 170)
+  const raw = String(factLine ?? '').replace(/\s+/g, ' ').trim()
+  // Keep one real sentence of what the page said, not a half-cut line.
+  const sentence = raw.match(/^(.{30,170}?[.!?])(?:\s|$)/)?.[1] ?? raw.slice(0, 170)
+  const trimmed = sentence.replace(/[.!?]+$/g, '').trim()
+  const fact = trimmed ? trimmed[0].toLowerCase() + trimmed.slice(1) : ''
   if (!fact) return `I looked up ${planTopic} at the internet cafe, but the page gave me nothing I could read. ${feelingLine(feeling)}`
   const ask = String(question ?? '').replace(/\s+/g, ' ').trim().slice(0, 110)
   if (ask) {
@@ -299,9 +299,12 @@ export function lookupFromHtml(
   const lines = plan.kind === 'search' ? searchLines(html) : plainLines(html)
   if (!lines.length) return fallbackLookup(args.at, args.text, address, 'the page had no readable lines', args)
   const title = (plan.kind === 'wiki' ? wikiTitle(html) : '') || plan.topic
-  // For a search page the first line is only the result title; the snippet is
-  // what the page actually says, so use the first real sentence when there is one.
-  const first = lines.find((l) => l.replace(/\s+/g, ' ').trim().length >= 28) ?? lines[0]
+  // For a search page lines alternate result title and snippet; the snippet is
+  // what the page actually says, so prefer it over the title.
+  const searchHasSnippet = plan.kind === 'search' && /class="[^"]*result__snippet/i.test(html) && Boolean(lines[1])
+  const first = searchHasSnippet
+    ? lines[1]
+    : lines.find((l) => l.replace(/\s+/g, ' ').trim().length >= 28) ?? lines[0]
   const topic = plainTopicName(args.topic ?? '') || topicFromLookup(plan.topic) || READ_TOPIC
   const feeling = args.feeling ?? 'wonder'
   const question = String(args.question ?? '').replace(/\s+/g, ' ').trim()

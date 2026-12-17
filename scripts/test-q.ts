@@ -5874,8 +5874,8 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   // the lookup reads a safe page and writes his own 2-3 sentence note with a feeling
   const made = mkdtempSync(join(tmpdir(), 'rivet-cafe-'))
   const html =
-    '<div class="result"><a class="result__a" href="#">Big tree</a>' +
-    '<a class="result__snippet">A big tree has a wide crown and deep roots in the ground.</a></div>'
+    '<div class="result"><a class="result__a" href="#">List of superlative trees - Wikipedia</a>' +
+    '<a class="result__snippet">A big tree has a wide crown and deep roots in the ground. It grows slowly for many years.</a></div>'
   const res = perform({
     state: s,
     soul,
@@ -5896,8 +5896,11 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
     return `the reading log lost the wondering or topic: ${JSON.stringify(rec)}`
   if (!rec.feeling || !LOOKUP_FEELINGS.includes(rec.feeling as (typeof LOOKUP_FEELINGS)[number]))
     return `the lookup note names no plain feeling: ${rec.feeling}`
-  if (!rec.learned || !/A big tree has a wide crown and deep roots/i.test(rec.learned))
+  if (!rec.learned || !/a big tree has a wide crown and deep roots/i.test(rec.learned))
     return `the note does not say what he really read: ${rec.learned}`
+  if (/List of superlative trees/i.test(rec.learned)) return `the note kept the result title instead of the snippet: ${rec.learned}`
+  if (!/^I kept wondering "what is the big tree\?", so I went to the computer and looked it up\. I read that a big tree has a wide crown and deep roots in the ground\. It left me feeling /i.test(rec.learned))
+    return `the note is not his own plain reading of the snippet: ${rec.learned}`
   if (!lookupNoteOk(rec.learned)) return `the note is not 2 to 3 sentences with a feeling: ${rec.learned}`
   const sentences = rec.learned.split(/(?<=[.!?])\s+/).filter(Boolean)
   if (sentences.length < 2 || sentences.length > 3) return `the lookup note has ${sentences.length} sentences, not 2 or 3`
@@ -5913,6 +5916,13 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   if (!topic || !topic.thoughts.some((t) => t.text === rec.learned))
     return 'the lookup note did not become a thought under the tree topic'
   if (!rec.address || !/duckduckgo\.com/.test(rec.address)) return `the lookup kept no real read-only address: ${rec.address}`
+
+  // after a lookup a block gap passes before a new question pulls him; the same
+  // question and its topic stay skipped for two days
+  if (nextQuestion(s, new Date(now.getTime() + 60_000))) return 'a lookup pulled again inside the short block gap'
+  const laterQ = nextQuestion(s, new Date(now.getTime() + 6 * 60_000))
+  if (laterQ && (laterQ.question === 'what is the big tree?' || laterQ.topic === 'the tree'))
+    return `the same looked-up question pulled again: ${JSON.stringify(laterQ)}`
 
   // a failed lookup is honest: it says it could not read the page and invents no answer
   const fs = withWonder('the moon')
