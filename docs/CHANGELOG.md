@@ -3,6 +3,59 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-17 (real-life thought topics, reflections, cafe lookups, piece 33)
+
+Backup branch `backup/pre-world-thoughts-2026-12-17` at `d9530538` was pushed
+before edits. Parts: `9a6aa3f9` topics, `b4ac3542` reflections, `4c3fbe5e` cafe
+lookups; follow-ups `2f9c5ba3`, `cfbaab1c`, `51977606`, `2ccda247`, `c872ac45`.
+
+- Thought topics (`shared/thought-topics.ts`, `shared/types.ts`, `shared/mind.ts`,
+  `scripts/mind/loop.ts`, `scripts/tick.ts`): plain real-life names; furniture
+  (notice board, workbench, studio, journal desk) cannot be a topic; real map
+  things stay; topics come from his wonderings/questions, cafe reads and
+  Corbin's messages/letters; 14-day fade; no fake categories or vote buttons.
+  Check 286.
+- Reflections (`scripts/mind/reflections.ts`, `scripts/tick.ts`,
+  `src/enclosure.ts`, `src/zoo.css`): one short line in his own words when a
+  topic reaches the top or once a day, grounded in his real thoughts with a
+  verbatim own-thought fallback; stored on `state.topics` and shown inside the
+  opened topic. Check 287.
+- Cafe lookups (`shared/lookup.ts`, `shared/questions.ts`, `scripts/mind/pull.ts`,
+  `scripts/mind/act.ts`, `scripts/mind/loop.ts`, `scripts/mind/observe.ts`): a
+  real wondering/question/top topic pulls him to walk to the internet cafe and
+  look it up with the existing read-only one-page path. Note is 2-3 sentences
+  with one of the five feelings, stored in `lookups` and in `thoughtLog` with its
+  topic; failures are honest and invent no answer; short gap between reads and
+  the same question skipped for two days. Check 288.
+- Live-found fixes: search notes now use the real snippet instead of the result
+  title and pair each snippet with its own result (`2f9c5ba3`, `cfbaab1c`); a
+  ready question is not hidden by the generic 10-minute act cool-down
+  (`51977606`); tick cleanup no longer treats later cafe notes as repeats
+  because they share the same sentence shape (`2ccda247`); a DuckDuckGo bot-check
+  page is an honest failure, not a learned fact (`c872ac45`).
+- Checks: `npx tsc --noEmit` 0, `npm test` **293/293**, `npm run build` 0.
+- Live: topics on the live page are plain (porch 18, pond 6, house 3, fire 3,
+  garden 2, greenhouse 2, tree 2, water 2, park 2, light 2, other things 17; no
+  workbench/studio/notice board/journal desk). Reflections stored live for the
+  house and porch and shown inside the opened porch topic. Six live lookups by
+  04:55Z: 04:17:20Z from wondering "the big tree" -> question "what is the big
+  tree?", topic `the tree`, feeling energy, in `thoughtLog` and shown in `the
+  tree`; 04:27:47Z house; 04:35:52Z grass tufts; 04:40:57Z fire pit; 04:48:28Z
+  from top topic `the porch` (hit a DuckDuckGo bot check; recorded before the
+  honest-failure fix); 04:54:59Z from top topic `the pond` -> question "what
+  lives in a pond?", snippet note, feeling energy, stored in `lookups` and
+  `thoughtLog` under `the pond` and shown on the live page.
+- Live cat: `a cat at morning` (`painting-1797428604090`, 2026-12-16T13:43:24Z,
+  verdict mixed, `reads: yes`) reads right at 390 wide (brown cat with ears,
+  eyes, body, tail, four legs, sun, signature). The mooring rope entry is a
+  failed try (`reads: no`), so the cat is the confirmed non-house painting.
+  Screenshots: `docs/shots/live-p30-thoughts-390.png`,
+  `live-p30-thoughts-pond-390.png`, `live-p30-thoughts-tree-390.png`,
+  `live-p30-thoughts-topic-390.png`, `live-p30-cat-painting-390.png`.
+- Unverified: physical phone/Safari; no live lookup has hit a bot check after
+  `c872ac45`; the earlier title-only and pre-fix bot-check notes remain in live
+  history and were not rewritten. No map redesign started.
+
 ## 2026-12-17 (real drawings, closed easel judge, true acts, piece 32)
 
 Backup branch `backup/pre-real-drawings-2026-12-17` at `71152de5` was pushed

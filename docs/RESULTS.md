@@ -3448,3 +3448,105 @@ refreshes.
 rope, cat, tree or workbench; only the house has passed live. No live paint has
 run after the decision-log fix `59d07bf3` was deployed. The earlier overwritten
 decision at 03:33:40Z remains in live history. The map redesign was not started.
+
+---
+
+## Real-life thought topics, reflections and internet cafe lookups (piece 33, 2026-12-17)
+
+### What changed
+
+Backup branch `backup/pre-world-thoughts-2026-12-17` was pushed at `d9530538`.
+Part 1 (`9a6aa3f9`) reworked thought topics: plain real-life names, furniture
+(the notice board, workbench, studio, journal desk) cannot be a topic by
+itself, real map things stay, topics come only from his own wonderings and
+questions, cafe reads and Corbin's messages/letters, and a topic with no new
+thought for 14 days fades. The tab and biggest-first order stay; there are no
+fake categories or vote buttons.
+
+Part 2 (`b4ac3542`) added reflections. When a topic reaches the top or once a
+day, Rivet writes one short line about why it keeps coming back. Every real
+word is checked against his own thoughts on the topic; an invented line is
+refused and his newest real thought is quoted instead. The line is stored on
+`state.topics` and shown inside the opened topic on the page (`WHY IT KEEPS
+COMING BACK`).
+
+Part 3 (`4c3fbe5e`) connected lookups to his own questions. `shared/questions.ts`
+selects a real question from a carried question, a question in his thought log,
+a recent real-world wondering (within 48 hours), or a real-life top topic.
+`pullWithQuestion` in `scripts/mind/pull.ts` walks him to the internet cafe and
+then turns the visit into the existing read-only, one-page lookup. The note is
+2-3 sentences in his voice with what he read and one of the five plain feelings
+(`fullness, energy, wonder, joy, calm`), saved in `lookups` and as a thought in
+`thoughtLog` with its plain topic. A failed or empty page is recorded honestly
+with no invented answer. A 5-minute gap separates reads and the same question
+is skipped for two days.
+
+### Live-found fixes and checks
+
+- `2f9c5ba3` and `cfbaab1c`: the note used the first search result title instead
+  of its snippet, then paired titles and snippets from separate lists; search
+  results are now parsed in page order with each snippet paired to its result,
+  and a bot-check page is never read as a fact.
+- `51977606`: the generic 10-minute act cool-down hid the computer and made him
+  walk to the cafe then leave without looking up; a question pull now bypasses
+  that cool-down while the question rules still pace reads.
+- `2ccda247`: tick cleanup treated later cafe notes as repeats because every
+  note shares the shape "I kept wondering ..."; lookup notes are now exempt
+  from the repeat check.
+- `c872ac45`: a DuckDuckGo bot-check page is now an honest fallback note ("the
+  page asked for a human check") with no invented answer.
+- Checks: `npx tsc --noEmit` 0, `npm test` **293/293** (check 286 topics, 287
+  reflection, 288 cafe lookup path and live-loop path), `npm run build` 0.
+
+### Live proof (2026-12-17, 04:05-04:56 UTC)
+
+Live topic tab at 04:56 UTC: `the porch 18, the pond 6, the house 3, the fire 3,
+the garden 2, the greenhouse 2, the tree 2, the water 2, the park 2, the light
+2, other things 17`. No workbench, studio, notice board or journal desk topic.
+The stored reflections live on `the house` ("The house keeps coming back because
+it is stone walls, a sound roof, a door that shuts.") and `the porch` ("The
+porch holds all my returning thoughts, where the day ends with quiet rust and
+the yard stays quiet even as eight thoughts drift through the hour."); the
+porch reflection is visible inside the opened porch topic in the live screenshot.
+
+Live cafe lookups in `state.lookups`: 04:17:20Z started from the wondering "the
+big tree" (wonder id `w-2026-12-17T03:42:33.986Z-41`), question "what is the big
+tree?", topic `the tree`, feeling energy; its note and topic are in `thoughtLog`
+and shown inside `the tree` on the live page. 04:27:47Z from wondering "the
+house" (`the house`, calm); 04:35:52Z from "the grass tufts" (`the grass`,
+energy); 04:40:57Z from "the fire pit" (`the fire`, joy) — these three were
+recorded before the note-cleanup fix and their notes were removed from
+`thoughtLog` by the old repeat check. 04:48:28Z started from top topic `the porch`
+(question "what is there to know about the porch?"): DuckDuckGo returned a bot
+check before `c872ac45`, so the saved note repeats the challenge sentence; the
+cleanup fix kept it in `thoughtLog`. 04:54:59Z started from top topic `the pond`,
+question "what lives in a pond?", read a real DuckDuckGo snippet ("A pond is a
+small, still, land-based body of water formed by pooling inside a depression,
+either naturally or artificially."), feeling energy; the 2-3 sentence note is in
+`lookups`, in `thoughtLog` with topic `the pond`, and shown on the live page
+under `the pond`.
+
+### Cat painting at 390 wide
+
+`a cat at morning` (`painting-1797428604090`, 2026-12-16T13:43:24Z, in `made`,
+judge note verdict `mixed`, `reads: yes`) reads right at 390 x 844: a brown cat
+with pointed ears, dark eyes, body, four legs and a tail, an orange sun, a
+signature and green plant in the corner, with the honest judge note underneath.
+The live `the mooring rope` entry (`painting-1797471473512`) has verdict
+`failed`, `reads: no` ("There is no rope...") so it did not pass; the cat is
+the confirmed non-house painting.
+
+### Screenshots and limits
+
+Viewed 390 x 844 live screenshots: `docs/shots/live-p30-thoughts-390.png`
+(plain topics list), `live-p30-thoughts-pond-390.png` (the pond with the
+04:54:59 lookup note), `live-p30-thoughts-tree-390.png` (the tree with the
+04:17:20 lookup note from the big-tree wondering), `live-p30-thoughts-topic-390.png`
+(the porch with its reflection and thoughts), and `live-p30-cat-painting-390.png`
+(the accepted cat painting and judge note).
+
+Unverified / limits: no physical phone or Safari check. No live lookup has hit
+a bot check after `c872ac45`, so that fallback is proven by check 288 only. The
+first two and the pre-fix 04:48 bot-check note remain in live history without
+rewriting; later lookups use the snippet and honest-failure paths. The map
+redesign was not started.

@@ -3,6 +3,41 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-17 (real-life thought topics, reflections, cafe lookups, piece 33)
+
+Backup `backup/pre-world-thoughts-2026-12-17` at `d9530538`.
+
+- Thought topics (`shared/thought-topics.ts`, `shared/types.ts`,
+  `shared/mind.ts`, `scripts/tick.ts`): plain real-life topic names; notice
+  board, workbench, studio and journal desk are furniture, not topics; real map
+  things stay; sources are his wonderings/questions, cafe reads and Corbin's
+  messages/letters; 14-day fade; no fake categories/votes. Commit `9a6aa3f9`,
+  check 286.
+- Reflections (`scripts/mind/reflections.ts`, `scripts/tick.ts`,
+  `src/enclosure.ts`, `src/zoo.css`): one short grounded line when a topic is
+  new top or once a day, stored on `state.topics`, shown inside the topic;
+  verbatim own-thought fallback. Commit `b4ac3542`, check 287.
+- Cafe lookups (`shared/lookup.ts`, `shared/questions.ts`,
+  `scripts/mind/{pull,act,loop,observe}.ts`): question pull walks him to the
+  internet cafe and looks up a real wondering/question/top topic through the
+  read-only path; 2-3 sentence note with one of the five feelings, stored in
+  `lookups` and `thoughtLog` with topic; honest failures; 5-minute gap and
+  two-day per-question skip. Commit `4c3fbe5e`, check 288.
+- Live fixes committed: `2f9c5ba3` + `cfbaab1c` real snippet pairing;
+  `51977606` question lookup not blocked by the generic 10-minute cool-down;
+  `2ccda247` tick cleanup keeps later cafe notes (the repeat check matched their
+  shared shape); `c872ac45` DuckDuckGo bot check is an honest failure.
+- Checks: tsc 0, npm test **293/293**, build 0.
+- Live: plain topic list and open-topic reflection on the live page at 390 x
+  844; six lookups by 04:55Z, including 04:17:20Z from wondering "the big
+  tree" (`the tree`, in `thoughtLog`) and 04:54:59Z from top topic `the pond`
+  (question "what lives in a pond?", snippet note, feeling energy, in
+  `lookups` and `thoughtLog` and on the live page). Cat painting `a cat at
+  morning` reads right at 390 (note `reads: yes`); the mooring rope live entry
+  failed.
+- Unverified: physical phone/Safari; no post-`c872ac45` live bot check; old
+  live notes were not rewritten. Next piece: map redesign (not started).
+
 ## 2026-12-17 (real drawings, closed easel judge, true acts, piece 32)
 
 Backup branch `backup/pre-real-drawings-2026-12-17` at `71152de5`.
