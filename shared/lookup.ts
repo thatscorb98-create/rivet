@@ -574,7 +574,7 @@ export function lookupFromHtml(
     first = lines.find((l) => l.replace(/\s+/g, ' ').trim().length >= 28) || lines[0]
   }
   const question = String(args.question ?? '').replace(/\s+/g, ' ').trim()
-  const topic = plainTopicName(args.topic ?? '') || topicFromNote(question, first, plan.topic) || READ_TOPIC
+  const topic = plainTopicName(args.topic ?? '') || topicFromNote(question, first, plan.topic, title) || READ_TOPIC
   const feeling = args.feeling ?? 'wonder'
   const learned = noteForLearned(plan.topic, first, question, feeling)
   return {

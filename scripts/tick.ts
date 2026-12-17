@@ -29,7 +29,7 @@ import { parseIntent } from './mind/intent'
 import { fixPaintLine, isActLabel, plainLastLine, plainNotes, plainThought, sameThing } from './mind/act'
 import { cleanLookupFailures } from '../shared/lookup'
 import { rescueThoughtQuestions } from '../shared/questions'
-import { isLookupFailureNote } from '../shared/thought-topics'
+import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-topics'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
 import { settlePendingPainting, type SettleResult } from './mind/easel'
@@ -317,6 +317,13 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (rescueThoughtQuestions(state)) {
     write(state)
     console.log('thoughts: kept a real question from his recent decision')
+  }
+  // Real-life topics only: clean prop labels, activity recaps and map-object
+  // topics out of stored thoughts, and rebuild the stored topic records with
+  // their reflections from the real question or reading subject.
+  if (cleanThoughtsAndTopics(state, now)) {
+    write(state)
+    console.log('thoughts: cleaned labels and recaps, and rebuilt topics as real-life subjects')
   }
 
   // His thought log holds the same junk: the riddle template and the repeat of a

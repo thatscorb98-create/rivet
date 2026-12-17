@@ -32,7 +32,6 @@ export const READ_TOPIC = 'what he read'
 export const MAX_TOPICS = 12
 export const TOPIC_FADE_MS = 14 * 24 * 60 * 60 * 1000
 const MIN_TOPIC_THOUGHTS = 2
-const PLACE_WINDOW_MS = 15 * 60 * 1000
 
 export type TopicThought = { at: string; text: string; kind?: string; topic?: string; source?: string }
 
@@ -89,6 +88,16 @@ const FURNITURE = new Set(
 /** Fixed fallback topics that are allowed even though they are phrases. */
 const FIXED_TOPICS = new Set([WORLD_QUESTION_TOPIC, READ_TOPIC])
 
+/** Bare place and object words that are never a topic on their own. */
+const BARE_PLACE_WORDS = new Set(
+  (
+    'house porch yard water fire sky pond tree garden greenhouse sandbox park path footbridge stream lake sea ocean ' +
+    'river road street town world night light sun moon star cloud rain snow wind weather grass reed stone sand soil ' +
+    'seed plant flower bird fish fox cat dog insect animal people wood plank bench door window roof wall floor room ' +
+    'cafe netcafe studio workbench easel shelf shelves board notice desk computer screen table pot tool vice saw'
+  ).split(/\s+/),
+)
+
 /** Plain real-life things, longest and most specific first. */
 const WORLD_THINGS: { re: RegExp; topic: string }[] = [
   { re: /\b(sky|sunset|sunrise|twilight|dawn|dusk)\b/i, topic: 'the sky' },
@@ -140,13 +149,6 @@ const WORLD_THINGS: { re: RegExp; topic: string }[] = [
   { re: /\b(maps?|map of|countries|country)\b/i, topic: 'the world' },
   { re: /\b(clocks?|time|hours?|days?)\b/i, topic: 'time' },
 ]
-
-type PlaceDecision = {
-  at?: string
-  ok?: boolean
-  changes?: Record<string, string | number | boolean>
-  params?: Record<string, string>
-}
 
 const msAt = (iso?: string): number => {
   const t = Date.parse(String(iso ?? ''))
@@ -213,11 +215,15 @@ export function isWorthwhileQuestion(text: string): boolean {
   return true
 }
 
-/** True for a plain real-world phrase like "pond life", "old trees", "how fires work". */
-const NATURAL_TOPIC =
-  /^(?:how\s+[a-z]{3,12}(?:\s+[a-z]{3,12}){1,2}|[a-z]{3,12}\s+life|(?:old|ancient|young|wild|tall|deep|dark|bright|small|big)\s+[a-z]{3,12}s)$/
-
-/** A plain, real-life topic name, or '' when the words are not one. */
+/**
+ * A plain, real-life topic name, or '' when the words are not one.
+ *
+ * A topic is the subject of a real question or reading, in a short phrase:
+ * "pond life", "old trees", "how fires work", "color of water", "sky and sea".
+ * A bare thing name such as "the house", "the porch", "the yard", "the water",
+ * "the pond", "the tree" or "the fire" is never a topic; a bare prop label is
+ * never one either.
+ */
 export function plainTopicName(raw: string): string {
   let t = cleanText(raw)
     .toLowerCase()
@@ -230,18 +236,20 @@ export function plainTopicName(raw: string): string {
     return WORLD_QUESTION_TOPIC
   if (t === 'what he read' || t === 'a thing he read' || t === 'a thing he read about') return READ_TOPIC
   t = t.replace(/^(?:a topic|topic about|about)\s+/i, '').trim()
+  t = t.replace(/^(?:the|a|an)\s+/i, '').trim()
   if (!t) return ''
-  // real-world phrases he learned or wondered about keep their plain shape
-  if (NATURAL_TOPIC.test(t)) return t
-  if (!t.startsWith('the ')) t = `the ${t}`
   if (FIXED_TOPICS.has(t)) return t
   const words = t.split(/\s+/).filter(Boolean)
-  if (words.length < 2 || words.length > 4) return ''
-  const nouns = words.slice(1)
-  if (nouns.some((w) => STOP.has(w) || GENERIC.has(w) || FURNITURE.has(w))) return ''
-  if (nouns.some((w) => w.length < 3 || w.length > 24 || /[0-9]/.test(w))) return ''
-  if (nouns.some((w) => w.endsWith('ing') || w.endsWith('ed'))) return ''
-  return `the ${nouns.join(' ')}`
+  if (words.length < 2 || words.length > 5) return ''
+  if (words.some((w) => !/^[a-z][a-z'-]*$/.test(w))) return ''
+  if (words.some((w) => FURNITURE.has(w))) return ''
+  if (words.every((w) => STOP.has(w) || GENERIC.has(w) || ADJ.has(w))) return ''
+  const content = words.filter((w) => !STOP.has(w) && !GENERIC.has(w) && !ADJ.has(w))
+  if (!content.length) return ''
+  // "the water" was stripped to one word and is already refused above;
+  // "big fire" and "old tree" are still just a label for one map thing.
+  if (content.length === 1 && BARE_PLACE_WORDS.has(content[0]) && !words.includes('life')) return ''
+  return words.join(' ')
 }
 
 const NATURAL_SUBJECTS: Record<string, string> = {
@@ -329,6 +337,33 @@ function naturalTopicFromQuestion(line: string): string {
     const base = NATURAL_SUBJECTS[old[2].toLowerCase() + 's'] ?? old[2].toLowerCase()
     return `${old[1].toLowerCase()} ${pluralOf(base)}`
   }
+  // why does the big tree keep its leaves -> big trees
+  const oldOne = low.match(/\b(old|ancient|young|wild|tall|deep|dark|bright|small|big)\s+([a-z]{3,12})\b/i)
+  if (oldOne && /^(why|how|what|when|where)\b/i.test(low)) {
+    const base = NATURAL_SUBJECTS[oldOne[2].toLowerCase()] ?? oldOne[2].toLowerCase()
+    return `${oldOne[1].toLowerCase()} ${pluralOf(base)}`
+  }
+  // why does the moon shine at night -> how the moon shines
+  if (/\bmoon\b/i.test(low) && /\b(?:shine|shines|shining|glow|glows|glowing|light|lights)\b/i.test(low)) return 'how the moon shines'
+  // why does the water band need three colours -> color of water
+  if (/\bcolou?rs?\b/i.test(low) || /\b(red|blue|green|white|black|yellow|orange|grey|gray|pink|purple)\b/i.test(low)) {
+    const thing = low.match(/\b(sky|water|sea|pond|lake|leaves?|trees?|flowers?|rain|light|sunset|grass|sand)\b/i)?.[1]
+    if (thing && (/\bcolou?rs?\b/i.test(low) || /\b(?:turn|turns|look|looks|go|goes|get|gets)\b/i.test(low))) {
+      return `color of ${thing.toLowerCase().replace(/s$/, '')}`
+    }
+  }
+  // what the board lines might say about the sky and the sea -> sky and sea
+  const about = low.match(/\babout\s+(?:the\s+)?([a-z]{3,12})\s+and\s+(?:the\s+)?([a-z]{3,12})\b/)
+  if (about) return `${about[1]} and ${about[2]}`
+  // someone who paints water bands -> painting water bands
+  const paints = low.match(/\bpaint(?:s|ed|ing)?\s+(?:the\s+)?([a-z]{3,12})\s+([a-z]{3,12}s)\b/)
+  if (paints) return `painting ${paints[1]} ${paints[2]}`
+  // where does the rain go -> where rain goes
+  const goes = low.match(/\bwhere\s+(?:does|do|did|can|could|will|would)\s+(?:the\s+|a\s+|an\s+)?([a-z]{3,12})\s+(go|goes|come|comes)\b/)
+  if (goes) {
+    const verb = /^come/i.test(goes[2]) ? 'comes' : 'goes'
+    return `where ${goes[1]} ${verb}`
+  }
   return ''
 }
 
@@ -337,25 +372,47 @@ export function topicFromQuestion(text: string): string {
   const line = cleanText(text)
   const natural = naturalTopicFromQuestion(line)
   if (natural && plainTopicName(natural)) return plainTopicName(natural)
-  for (const thing of WORLD_THINGS) {
-    if (thing.re.test(line)) {
-      const named = plainTopicName(thing.topic)
-      if (named) return named
-    }
-  }
   return WORLD_QUESTION_TOPIC
 }
 
+/** The plain topic from a reading title, when the title names a real subject. */
+export function topicFromReading(raw: string): string {
+  let t = cleanText(raw)
+    .replace(/\s*[-|–]\s*Wikipedia.*$/i, '')
+    .replace(/\s*\([^)]*\)\s*$/g, '')
+    .trim()
+  t = t.replace(/^list of\s+/i, '')
+  if (!t || /[./]|https?:/i.test(t)) return ''
+  return plainTopicName(t)
+}
+
 /** The topic for a cafe note, from the real question and what the note is about. */
-export function topicFromNote(question: string, fact: string, query = ''): string {
+export function topicFromNote(question: string, fact: string, query = '', title = ''): string {
   const q = cleanText(question)
-  if (q) {
-    const fromQ = topicFromQuestion(q)
-    if (fromQ && fromQ !== WORLD_QUESTION_TOPIC && fromQ !== READ_TOPIC) return fromQ
-  }
+  const fromQ = q ? topicFromQuestion(q) : ''
+  if (fromQ && fromQ !== WORLD_QUESTION_TOPIC && fromQ !== READ_TOPIC) return fromQ
+  const fromTitle = topicFromReading(title)
+  if (fromTitle) return fromTitle
   const fromFact = topicFromLookup(`${query} ${fact}`)
   if (fromFact && fromFact !== READ_TOPIC) return fromFact
   return READ_TOPIC
+}
+
+/** A short, plain search query for a reference fallback from a real question. */
+export function referenceQueryFor(question: string, topic = ''): string {
+  const t = plainTopicName(topic)
+  if (t && t !== WORLD_QUESTION_TOPIC && t !== READ_TOPIC) {
+    // "sky and sea" or "painting water bands" are good topic names, but a
+    // literal Wikipedia search for the whole phrase picks the wrong article.
+    // Search its plain first subject word instead.
+    if (/\band\b|^painting\s+|\bwork\b|^where\b/i.test(t)) {
+      const main = wordsOf(t).filter((w) => w.length > 2 && !STOP.has(w) && !GENERIC.has(w))
+      if (main.length) return main[0]
+    }
+    return t
+  }
+  const words = wordsOf(question).filter((w) => w.length > 2 && !STOP.has(w) && !GENERIC.has(w) && !ADJ.has(w))
+  return words.slice(0, 5).join(' ') || cleanText(question).replace(/\?/g, ' ').trim()
 }
 
 /** True for an object-description caption, not a thought of his own. */
@@ -377,62 +434,14 @@ export function isInternalThoughtLine(text: string): boolean {
  */
 export function topicFromLookup(text: string): string {
   const line = cleanText(text)
-  for (const thing of WORLD_THINGS) {
-    if (thing.re.test(line)) {
-      const named = plainTopicName(thing.topic)
-      if (named) return named
-    }
-  }
   // a web address or a file name is not a plain topic name
-  if (/[./]|^https?:/i.test(line)) return READ_TOPIC
+  if (!line || /[./]|^https?:/i.test(line)) return READ_TOPIC
   const words = wordsOf(line).filter((w) => w.length > 2 && !STOP.has(w) && !GENERIC.has(w))
-  if (words.length && words.length <= 3 && !words.some((w) => /[0-9]/.test(w) || w.includes('.'))) {
+  if (words.length >= 2 && words.length <= 4) {
     const named = plainTopicName(words.join(' '))
-    if (named && !FURNITURE.has(words[0])) return named
+    if (named) return named
   }
   return READ_TOPIC
-}
-
-/** The words he put after "the", "a" or "an" in one thought, with their place in the line. */
-function nounsOf(text: string): { noun: string; pos: number }[] {
-  const words = wordsOf(text)
-  const out: { noun: string; pos: number }[] = []
-  for (let j = 0; j < words.length; j++) {
-    if (!DET.has(words[j])) continue
-    let k = j + 1
-    let skipped = 0
-    let noun = ''
-    while (k < words.length && skipped < 2) {
-      const next = words[k]
-      if (STOP.has(next)) break
-      if (ADJ.has(next) && skipped < 2 && k + 1 < words.length && !STOP.has(words[k + 1])) {
-        k++
-        skipped++
-        continue
-      }
-      noun = next
-      break
-    }
-    if (!noun || noun.length < 3 || noun.length > 24) continue
-    if (STOP.has(noun) || GENERIC.has(noun) || FURNITURE.has(noun)) continue
-    if (noun.endsWith('ing') || noun.endsWith('ed')) continue
-    if (/[0-9-]/.test(noun)) continue
-    out.push({ noun, pos: j })
-  }
-  return out
-}
-
-/** The real place of the nearest successful act at or before the thought, within one block plus a little. */
-function placeOf(decisions: { t: number; place: string }[], at: string): string {
-  const t = msAt(at)
-  if (!t) return ''
-  let place = ''
-  for (const d of decisions) {
-    if (d.t > t) break
-    if (t - d.t > PLACE_WINDOW_MS) continue
-    if (d.place) place = d.place
-  }
-  return place
 }
 
 const newestFirst = (a: { at: string; text: string }, b: { at: string; text: string }): number => {
@@ -480,28 +489,11 @@ export function groupThoughts(
   })
   if (!clean.length) return []
 
-  // Count in how many different thoughts each real word of his appears.
-  const freq = new Map<string, number>()
-  for (const thought of clean) {
-    const seen = new Set(nounsOf(thought.text).map((h) => h.noun))
-    for (const noun of seen) freq.set(noun, (freq.get(noun) ?? 0) + 1)
-  }
-
-  const decisions = ((state.decisions ?? []) as PlaceDecision[])
-    .filter((d) => d && d.ok !== false && d.at)
-    .map((d) => {
-      const fromChanges = typeof d.changes?.place === 'string' ? d.changes.place : ''
-      const fromParams =
-        typeof d.params?.to === 'string' ? d.params.to : typeof d.params?.place === 'string' ? d.params.place : ''
-      return { t: msAt(d.at), place: String(fromChanges || fromParams || '').toLowerCase() }
-    })
-    .sort((a, b) => a.t - b.t)
-
   const assigned: { name: string; explicit: boolean; thought: { at: string; text: string } }[] = []
   for (const thought of clean) {
-    const explicit = plainTopicName(thought.topic)
-    // A real question gets its plain topic from what it asks about, even when
-    // it is the only thought with that topic.
+    // A stored topic is used only when it is a real subject phrase, never a
+    // bare place or prop name such as "the yard" or "the house".
+    const explicit = plainTopicName(thought.topic ?? '')
     if (explicit) {
       assigned.push({ name: explicit, explicit: true, thought: { at: thought.at, text: thought.text } })
       continue
@@ -511,35 +503,9 @@ export function groupThoughts(
       assigned.push({ name: qTopic, explicit: true, thought: { at: thought.at, text: thought.text } })
       continue
     }
-    const place = placeOf(decisions, thought.at)
-    // A generic recap is not about a thing just because it names it late in the
-    // line. Only a noun in the opening sentence counts, and then only when it is
-    // repeated there or comes in the first few words. This stops every long
-    // "then I rested on the porch" recap from piling onto the porch topic.
-    const firstSentence = thought.text.split(/(?<=[.!?])\s+/)[0] || thought.text
-    const firstWords = wordsOf(firstSentence)
-    const hits = nounsOf(thought.text)
-      .filter((h) => (freq.get(h.noun) ?? 0) >= MIN_TOPIC_THOUGHTS)
-      .filter((h) => {
-        const re = new RegExp(`\\b${h.noun}\\b`, 'gi')
-        const inFirst = (firstSentence.match(re) ?? []).length
-        const posFirst = firstWords.indexOf(h.noun)
-        return inFirst >= 2 || (inFirst === 1 && posFirst >= 0 && posFirst <= 6)
-      })
-      .map((h) => ({
-        ...h,
-        f: freq.get(h.noun) ?? 0,
-        place: Boolean(place && (place.includes(h.noun) || h.noun === place)),
-      }))
-      .sort(
-        (a, b) =>
-          b.f - a.f ||
-          Number(b.place) - Number(a.place) ||
-          a.pos - b.pos ||
-          a.noun.localeCompare(b.noun),
-      )
-    const name = hits.length ? `the ${hits[0].noun}` : OTHER_TOPIC
-    assigned.push({ name, explicit: false, thought: { at: thought.at, text: thought.text } })
+    // A plain statement with no topic of its own does not turn a map place or
+    // prop into a topic. It stays in other things until its subject is clear.
+    assigned.push({ name: OTHER_TOPIC, explicit: false, thought: { at: thought.at, text: thought.text } })
   }
 
   type Bucket = {
@@ -633,24 +599,59 @@ export function isLookupFailureNote(text: string): boolean {
   )
 }
 
+/** True for a bare prop or place label such as "the studio door pot" or "the wood crates". */
+export function isBareThingLabel(text: string): boolean {
+  const line = cleanText(text).replace(/^["'`]+|["'`]+$/g, '')
+  if (!line || line.length > 64) return false
+  // a real sentence has an end mark or a verb; a bare label does not
+  if (/[.!?]/.test(line)) return false
+  const words = line.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length < 2 || words.length > 6) return false
+  if (!DET.has(words[0])) return false
+  if (words.some((w) => /^(?:i|me|my|we|our|you|your|he|she|they|them|their|it|its)$/.test(w))) return false
+  if (words.some((w) => /^(?:is|are|was|were|be|been|has|have|had|does|do|did|keeps?|feels?|waits?|rests?|sits?|stands?|looks?|moves?|turns?|goes?|walks?|runs?|holds?|finds?|gives?|makes?|needs?|wants?|says?|thinks?|watches?|shines?|falls?|fades?|opens?|closes?)$/.test(w))) return false
+  return true
+}
+
+/** True for a log of moves or generated act lines, never one of his own thoughts. */
+export function isActivityRecap(text: string): boolean {
+  const line = cleanText(text)
+  if (!line) return false
+  // a time-stamped journal line such as "At 1:42 I entered the house, sat..."
+  if (/^at\s+\d{1,2}[:.]\d{2}\b/i.test(line)) return true
+  // a walk through several acts in one line
+  if (/^(?:this morning|this afternoon|this evening|today|tonight|later|after|then|from the|back from|entered|went to|walked to|i walked to|i went|i have been|i had been|i spent)\b/i.test(line)) {
+    const acts = line.match(/\b(?:entered|sat|watched|crossed|swept|fixed|went|placed|walked|rested|painted|cleared|stacked|tended|looked|stood|checked|tried|took|put|made|dug|filled|carried|opened|closed|read|wrote|drew|ate|drank|wiped|picked|pinned|watered|planted|cut|carved|wove|built|packed|moved|turned|left|returned|climbed|leaned|stretched)\b/gi)
+    if ((acts ?? []).length >= 3) return true
+  }
+  return false
+}
+
+/** True for a generated action log line (try, sit or one act), never his own thought. */
+export function isActionLogLine(text: string): boolean {
+  if (isActivityRecap(text)) return true
+  const line = cleanText(text)
+  if (/^i\s+tried\s+the\s+[^.!?]{1,50}\./i.test(line)) return true
+  if (/^(?:sitting on|from the [a-z]+ chair|i am sitting on)\b/i.test(line)) return true
+  if (/^i\s+(?:checked|swept|fixed|cleared|planted|watered|picked|pinned|carved|wove|dug|filled|painted|tended|rested|watched|walked|entered|sat|stood)\b/i.test(line)) return true
+  return false
+}
+
 /** The 14-day thought lines that groupThoughts reads, with their real topics. */
 export function liveThoughtsOf(state: CreatureState, now: Date = new Date()): TopicThought[] {
   const out: { at: string; text: string; topic?: string; source?: string }[] = []
+  // His thoughts come from thoughtLog only. The journal is the activity log and
+  // never feeds the thoughts tab, so its recaps and prop labels stay out.
   for (const t of state.thoughtLog ?? []) {
     if (!t || t.from === 'person' || typeof t.text !== 'string' || !t.text.trim()) continue
     if (t.source === 'lookup' && isLookupFailureNote(t.text)) continue
-    if (isObjectCaption(t.text) || isInternalThoughtLine(t.text)) continue
+    if (isObjectCaption(t.text) || isBareThingLabel(t.text) || isInternalThoughtLine(t.text) || isActionLogLine(t.text)) continue
     out.push({
       at: t.at,
       text: t.text,
       ...(t.topic ? { topic: t.topic } : {}),
       ...(t.source ? { source: t.source } : {}),
     })
-  }
-  for (const j of state.journal ?? []) {
-    if (!j || typeof j.text !== 'string' || !j.text.trim()) continue
-    if (isObjectCaption(j.text) || isInternalThoughtLine(j.text)) continue
-    out.push({ at: j.at, text: j.text })
   }
   const cutoff = now.getTime() - TOPIC_FADE_MS
   const seen = new Set<string>()
@@ -701,4 +702,116 @@ export function setTopicReflection(
   rec.reflectionAt = at
   if (typeof count === 'number') rec.reflectedCount = count
   return rec
+}
+
+/** Reflection text that still describes a map object or a prop, not a real subject. */
+const OBJECT_REFLECTION =
+  /\b(?:the house|the porch|the yard|the water|the fire|the sky|the pond|the tree|stone walls|sound roof|a door that shuts|workbench|studio door pot|wood crates|notice board|journal desk)\b/i
+
+/**
+ * Clean stored thoughts and rebuild the stored topic records once, in place:
+ * - drop object captions, bare prop labels, failed reads and activity recaps
+ *   from thoughtLog (the journal stays the activity log);
+ * - give each thought its topic from the real question or reading subject,
+ *   never a bare place name like "the house" or "the water";
+ * - rebuild state.topics to the real current topics, so old map-object topics
+ *   and their furniture reflections are gone.
+ */
+export function cleanThoughtsAndTopics(state: CreatureState, now: Date = new Date()): boolean {
+  let changed = false
+  type OldLookup = { at?: string; question?: string; title?: string; lines?: string[]; learned?: string; fallback?: boolean }
+  const lookupByAt = new Map<string, OldLookup>()
+  for (const l of (state.lookups ?? []) as unknown as OldLookup[]) {
+    if (l && !l.fallback && l.at) lookupByAt.set(String(l.at), l)
+  }
+  const log = state.thoughtLog ?? []
+  const keptLog: typeof log = []
+  let logChanged = false
+  for (const t of log) {
+    if (!t || typeof t.text !== 'string') {
+      changed = true
+      continue
+    }
+    const line = t.text.replace(/\s+/g, ' ').trim()
+    if (!line) {
+      changed = true
+      continue
+    }
+    if (t.source === 'lookup' && isLookupFailureNote(line)) {
+      logChanged = true
+      continue
+    }
+    if (isObjectCaption(line) || isBareThingLabel(line) || isInternalThoughtLine(line) || isActionLogLine(line)) {
+      logChanged = true
+      continue
+    }
+    let topic = plainTopicName(t.topic ?? '')
+    if (t.source === 'lookup') {
+      const rec = lookupByAt.get(String(t.at))
+      if (rec) {
+        const title = String(rec.title ?? '')
+        const fact = (rec.lines ?? []).slice(1).join(' ') || String(rec.learned ?? '')
+        topic = topicFromNote(String(rec.question ?? ''), fact, title, title)
+      }
+    } else if (isQuestionThought(line)) {
+      topic = topicFromQuestion(line)
+    }
+    const next = { ...t }
+    if (topic) next.topic = topic
+    else delete next.topic
+    if (next.topic !== t.topic) logChanged = true
+    keptLog.push(next)
+  }
+  if (logChanged) {
+    state.thoughtLog = keptLog
+    changed = true
+  }
+
+  // The small thoughts array and the journal are not a place for a bare prop
+  // label. Journal prose stays as the activity log.
+  const small = state.thoughts ?? []
+  const keptSmall = small.filter((t) => {
+    const line = typeof t?.text === 'string' ? t.text : ''
+    return !(isBareThingLabel(line) || isObjectCaption(line))
+  })
+  if (keptSmall.length !== small.length) {
+    state.thoughts = keptSmall
+    changed = true
+  }
+  const journal = state.journal ?? []
+  const keptJournal = journal.filter((j) => {
+    const line = typeof j?.text === 'string' ? j.text : ''
+    return !(isBareThingLabel(line) || isObjectCaption(line))
+  })
+  if (keptJournal.length !== journal.length) {
+    state.journal = keptJournal
+    changed = true
+  }
+
+  // Rebuild topic records from the real thoughts. A record for an old map
+  // object name is not carried across; the new subject topic starts clean and
+  // its reflection is written from its real thoughts in the normal pass.
+  const grouped = groupThoughts(state, liveThoughtsOf(state, now), MAX_TOPICS, now).filter((t) => t.name !== OTHER_TOPIC)
+  const oldRecords = new Map((state.topics ?? []).map((r) => [r.name, r]))
+  const nextTopics: TopicRecord[] = grouped.map((g) => {
+    const old = oldRecords.get(g.name)
+    if (!old) return { name: g.name, lastAt: g.latestAt }
+    const rec: TopicRecord = { ...old, lastAt: g.latestAt }
+    if (rec.reflection && OBJECT_REFLECTION.test(rec.reflection)) {
+      delete rec.reflection
+      delete rec.reflectionAt
+      delete rec.reflectedCount
+      changed = true
+    }
+    return rec
+  })
+  if (JSON.stringify(nextTopics) !== JSON.stringify(state.topics ?? [])) {
+    state.topics = nextTopics
+    changed = true
+  }
+  if (state.topTopic && !nextTopics.some((t) => t.name === state.topTopic)) {
+    delete state.topTopic
+    changed = true
+  }
+  return changed
 }

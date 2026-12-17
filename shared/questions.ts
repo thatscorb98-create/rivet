@@ -16,6 +16,7 @@ import { isWorthwhileQuestion, plainTopicName, topicFromQuestion } from './thoug
 const HOUR = 60 * 60 * 1000
 const QUESTION_FRESH_MS = 48 * HOUR
 const LOOKUP_QUIET_MS = 5 * 60 * 1000
+const FAILED_RETRY_GAP_MS = 10 * 60 * 1000
 
 const ms = (iso?: string): number => {
   const t = Date.parse(String(iso ?? ''))
@@ -80,12 +81,26 @@ export function nextQuestion(state: CreatureState, now: Date = new Date()): Ques
   // below for two days.
   const lastLookupAt = ms(state.lookups?.slice(-1)[0]?.at)
   if (lastLookupAt && nowMs - lastLookupAt < LOOKUP_QUIET_MS) return null
+  // A failed read (fallback) is not an answer: the same real question stays
+  // open and can be tried again, including with the Wikipedia fallback.
   const lookedUp = new Set(
     (state.lookups ?? [])
-      .filter((l) => l && nowMs - ms(l.at) < QUESTION_FRESH_MS)
+      .filter((l) => l && !l.fallback && nowMs - ms(l.at) < QUESTION_FRESH_MS)
       .flatMap((l) => [clean(l.question).toLowerCase(), clean(l.fromWonder?.what ?? '').toLowerCase(), clean(l.topic ?? '').toLowerCase()])
       .filter(Boolean),
   )
+  // A recent failed try is left alone for a few minutes, then it is open
+  // again; meanwhile another failed real question can get its try.
+  const recentFailed = new Set(
+    (state.lookups ?? [])
+      .filter((l) => l && l.fallback && nowMs - ms(l.at) < FAILED_RETRY_GAP_MS)
+      .flatMap((l) => [clean(l.question).toLowerCase(), clean(l.fromWonder?.what ?? '').toLowerCase(), clean(l.topic ?? '').toLowerCase()])
+      .filter(Boolean),
+  )
+  const blocked = (value: string): boolean => {
+    const key = clean(value).toLowerCase()
+    return Boolean(key) && (lookedUp.has(key) || recentFailed.has(key))
+  }
 
   // 1. A real question in his own thought log (his line or Corbin's), newest first.
   const thoughtLog = [...(state.thoughtLog ?? [])].reverse()
@@ -95,9 +110,9 @@ export function nextQuestion(state: CreatureState, now: Date = new Date()): Ques
     if (!question) continue
     const at = ms(t.at)
     if (!at || nowMs - at > QUESTION_FRESH_MS) continue
-    if (lookedUp.has(question.toLowerCase())) continue
+    if (blocked(question)) continue
     const topic = plainTopicName(t.topic ?? '') || topicFromQuestion(question)
-    if (lookedUp.has(topic.toLowerCase())) continue
+    if (blocked(topic)) continue
     return {
       at: t.at,
       question,
@@ -114,9 +129,8 @@ export function nextQuestion(state: CreatureState, now: Date = new Date()): Ques
   for (const w of wonders) {
     const cand = fromWonder(w, nowMs)
     if (!cand) continue
-    if (lookedUp.has(cand.question.toLowerCase())) continue
-    if (lookedUp.has(cand.topic.toLowerCase())) continue
-    if (state.lookups?.some((l) => l.fromWonder?.what && clean(l.fromWonder.what).toLowerCase() === clean(w.what).toLowerCase())) continue
+    if (blocked(cand.question) || blocked(cand.topic) || blocked(w.what ?? '')) continue
+    if (lookedUp.has(clean(w.what).toLowerCase())) continue
     return cand
   }
 
@@ -134,9 +148,9 @@ export function nextQuestion(state: CreatureState, now: Date = new Date()): Ques
     if (!at || nowMs - at > QUESTION_FRESH_MS) continue
     const question = questionInText(m.text)
     if (!question) continue
-    if (lookedUp.has(question.toLowerCase())) continue
+    if (blocked(question)) continue
     const topic = topicFromQuestion(question)
-    if (lookedUp.has(topic.toLowerCase())) continue
+    if (blocked(topic)) continue
     return {
       at: new Date(at).toISOString(),
       question,

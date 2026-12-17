@@ -63,6 +63,7 @@ import { validate } from './mind/decide'
 import { freshLine } from './mind/act'
 import { questionAnswer, thoughtLine } from '../shared/answers'
 import {
+  cleanThoughtsAndTopics,
   groupThoughts,
   isQuestionThought,
   isWorthwhileQuestion,
@@ -3238,26 +3239,26 @@ check(241, 'the pulled-up sheet has four real tabs and each opens its newest lin
 check(242, 'topics sort biggest first, ties keep the newer topic above, and thoughts inside them are newest first', () => {
   const state = { decisions: [] } as unknown as Pick<CreatureState, 'decisions'>
   const thoughts = [
-    { at: '2026-12-16T10:00:00Z', text: 'the gate is open' },
-    { at: '2026-12-16T11:00:00Z', text: 'the gate swings' },
-    { at: '2026-12-16T12:00:00Z', text: 'the gate waits' },
-    { at: '2026-12-16T13:00:00Z', text: 'the gate creaks' },
-    { at: '2026-12-16T09:00:00Z', text: 'the pond holds the sky' },
-    { at: '2026-12-16T10:10:00Z', text: 'the pond is still' },
-    { at: '2026-12-16T11:10:00Z', text: 'the pond shines' },
-    { at: '2026-12-16T12:10:00Z', text: 'the pond rests' },
-    { at: '2026-12-16T09:30:00Z', text: 'the light moves' },
-    { at: '2026-12-16T10:30:00Z', text: 'the light falls' },
-    { at: '2026-12-16T11:30:00Z', text: 'the light fades' },
+    { at: '2026-12-16T10:00:00Z', text: 'why do old trees lose their leaves?', topic: 'old trees' },
+    { at: '2026-12-16T11:00:00Z', text: 'why do old trees lose their leaves?', topic: 'old trees' },
+    { at: '2026-12-16T12:00:00Z', text: 'why do old trees lose their leaves?', topic: 'old trees' },
+    { at: '2026-12-16T13:00:00Z', text: 'why do old trees lose their leaves?', topic: 'old trees' },
+    { at: '2026-12-16T09:00:00Z', text: 'what lives in a pond?', topic: 'pond life' },
+    { at: '2026-12-16T10:10:00Z', text: 'what lives in a pond?', topic: 'pond life' },
+    { at: '2026-12-16T11:10:00Z', text: 'what lives in a pond?', topic: 'pond life' },
+    { at: '2026-12-16T12:10:00Z', text: 'what lives in a pond?', topic: 'pond life' },
+    { at: '2026-12-16T09:30:00Z', text: 'how does a fire keep burning?', topic: 'how fires work' },
+    { at: '2026-12-16T10:30:00Z', text: 'how does a fire keep burning?', topic: 'how fires work' },
+    { at: '2026-12-16T11:30:00Z', text: 'how does a fire keep burning?', topic: 'how fires work' },
     { at: '2026-12-16T11:20:00Z', text: 'stood still without any clear sight' },
     { at: '2026-12-16T12:20:00Z', text: 'walked on alone into dusk' },
   ]
   const topics = groupThoughts(state, thoughts)
   const names = topics.map((t) => t.name)
-  const want = ['the gate', 'the pond', 'the light', OTHER_TOPIC]
+  const want = ['old trees', 'pond life', 'how fires work', OTHER_TOPIC]
   if (names.join('|') !== want.join('|')) return `topics read ${names.join(', ')}`
   if (topics[0].count !== 4 || topics[1].count !== 4 || topics[2].count !== 3) return 'topic counts are wrong'
-  if (!(topics[0].latestAt > topics[1].latestAt)) return 'a count tie does not put the newer topic above'
+  if (!(Date.parse(topics[0].latestAt) > Date.parse(topics[1].latestAt))) return 'a count tie does not put the newer topic above'
   if (names[names.length - 1] !== OTHER_TOPIC) return 'the fallback topic is not last'
   for (const t of topics) {
     if (t.count !== t.thoughts.length) return `${t.name} count does not match its thoughts`
@@ -3265,27 +3266,21 @@ check(242, 'topics sort biggest first, ties keep the newer topic above, and thou
       if (Date.parse(t.thoughts[i - 1].at) < Date.parse(t.thoughts[i].at)) return `${t.name} is not newest first`
     }
   }
-  const gates = topics[0].thoughts.map((t) => t.at)
-  if (gates.join('|') !== ['2026-12-16T13:00:00Z', '2026-12-16T12:00:00Z', '2026-12-16T11:00:00Z', '2026-12-16T10:00:00Z'].join('|')) return 'the gate thoughts are not newest first'
+  const trees = topics[0].thoughts.map((t) => t.at)
+  if (trees.join('|') !== ['2026-12-16T13:00:00Z', '2026-12-16T12:00:00Z', '2026-12-16T11:00:00Z', '2026-12-16T10:00:00Z'].join('|')) return 'the old trees thoughts are not newest first'
   for (let i = 1; i < 3; i++) if (topics[i].count > topics[i - 1].count) return 'named topics are not sorted biggest first'
   return null
 })
 
-// Check 243: grouping is stable on every reload and input order, and uses the
-// real place of the nearest successful act to break a topic tie.
-check(243, 'the same thought keeps the same topic on reload, and the real place breaks a tie', () => {
-  const state = {
-    decisions: [
-      { at: '2026-12-16T08:50:00Z', ok: true, changes: { place: 'gate' }, params: {} },
-      { at: '2026-12-16T09:10:00Z', ok: true, changes: { place: 'pond' }, params: {} },
-      { at: '2026-12-16T09:15:00Z', ok: false, changes: { place: 'pond' }, params: {} },
-    ],
-  } as unknown as Pick<CreatureState, 'decisions'>
+// Check 243: grouping is stable on every reload and input order, and a real
+// subject phrase keeps its own topic without piling onto a map place.
+check(243, 'the same thought keeps the same real-life topic on reload and in any input order', () => {
+  const state = { decisions: [] } as unknown as Pick<CreatureState, 'decisions'>
   const thoughts = [
-    { at: '2026-12-16T09:00:00Z', text: 'the pond and the gate rest' },
-    { at: '2026-12-16T09:05:00Z', text: 'the pond and the gate wait' },
-    { at: '2026-12-16T08:00:00Z', text: 'the pond is quiet' },
-    { at: '2026-12-16T08:30:00Z', text: 'the gate is shut' },
+    { at: '2026-12-16T09:00:00Z', text: 'what lives in a pond?', topic: 'pond life' },
+    { at: '2026-12-16T09:05:00Z', text: 'what lives in a pond?', topic: 'pond life' },
+    { at: '2026-12-16T08:00:00Z', text: 'why do old trees lose their leaves?', topic: 'old trees' },
+    { at: '2026-12-16T08:30:00Z', text: 'how does a fire keep burning?', topic: 'how fires work' },
   ]
   const mapOf = (topics: ReturnType<typeof groupThoughts>) => {
     const out: Record<string, string> = {}
@@ -3294,25 +3289,32 @@ check(243, 'the same thought keeps the same topic on reload, and the real place 
   }
   const first = groupThoughts(state, thoughts)
   const once = mapOf(first)
-  if (once['the pond and the gate rest'] !== 'the gate') return `the real place tie-break chose ${once['the pond and the gate rest']}`
+  if (once['what lives in a pond?'] !== 'pond life') return `the pond thoughts chose ${once['what lives in a pond?']}`
   const reload = mapOf(groupThoughts(JSON.parse(JSON.stringify(state)), JSON.parse(JSON.stringify(thoughts))))
   const reversed = mapOf(groupThoughts(state, [...thoughts].reverse()))
   if (JSON.stringify(once) !== JSON.stringify(reload)) return 'a reload changed the topic of a thought'
   if (JSON.stringify(once) !== JSON.stringify(reversed)) return 'the input order changed the topic of a thought'
   const grown = mapOf(groupThoughts(state, [...thoughts, { at: '2026-12-16T10:00:00Z', text: 'stood still in dusk' }]))
   for (const line of thoughts) if (grown[line.text] !== once[line.text]) return 'a new unrelated thought changed an old thought topic'
+  for (const name of Object.values(once)) {
+    if (/^the (?:house|porch|yard|water|fire|sky|pond|tree|gate)$/.test(name)) return `a bare map place became a topic: ${name}`
+  }
   return null
 })
 
-// Check 244: thoughts with no topic word, and topics past the cap, fall under
-// the plain fallback topic "other things"; no generic bucket names are made.
-check(244, 'the fallback topic is other things, the topic cap holds, and names come from his own words', () => {
+// Check 244: thoughts with no topic, and topics past the cap, fall under the
+// plain fallback topic "other things"; no generic bucket names are made.
+check(244, 'the fallback topic is other things, the topic cap holds, and names are real subjects', () => {
   const state = { decisions: [] } as unknown as Pick<CreatureState, 'decisions'>
-  const words = ['pond', 'gate', 'light', 'bean', 'house', 'garden', 'bench', 'crate', 'path', 'stone', 'reed', 'seed', 'porch', 'jetty']
-  const thoughts: { at: string; text: string }[] = []
-  words.forEach((word, i) => {
-    thoughts.push({ at: `2026-12-16T${String(10 + (i % 10)).padStart(2, '0')}:01:00Z`, text: `the ${word} is here` })
-    thoughts.push({ at: `2026-12-16T${String(10 + (i % 10)).padStart(2, '0')}:02:00Z`, text: `the ${word} waits` })
+  const realTopics = [
+    'pond life', 'old trees', 'how fires work', 'color of water', 'sky and sea', 'moonlight',
+    'where rain goes', 'sand life', 'superlative trees', 'red foxes', 'seed growth', 'bird song',
+    'plant roots', 'river flow',
+  ]
+  const thoughts: { at: string; text: string; topic?: string }[] = []
+  realTopics.forEach((topic, i) => {
+    thoughts.push({ at: `2026-12-16T${String(10 + (i % 10)).padStart(2, '0')}:01:00Z`, text: `I wondered about ${topic}.`, topic })
+    thoughts.push({ at: `2026-12-16T${String(10 + (i % 10)).padStart(2, '0')}:02:00Z`, text: `I wondered about ${topic}.`, topic })
   })
   thoughts.push({ at: '2026-12-16T09:00:00Z', text: 'stood still without any clear sight' })
   thoughts.push({ at: '2026-12-16T09:10:00Z', text: 'walked on alone into dusk' })
@@ -3326,9 +3328,7 @@ check(244, 'the fallback topic is other things, the topic cap holds, and names c
   if (named.some((t) => /\b(misc|various|general|stuff|other)\b/i.test(t.name))) return 'a topic is a generic bucket'
   const real = new Set(thoughts.map((t) => t.text))
   for (const t of named) {
-    const word = t.name.replace(/^the /, '')
-    if (!words.includes(word)) return `topic ${t.name} is not a word from his thoughts`
-    if (!thoughts.some((line) => line.text.includes(word))) return `topic ${t.name} has no real thought with that word`
+    if (!realTopics.includes(t.name)) return `topic ${t.name} is not one of his real subjects`
     if (t.thoughts.some((line) => !real.has(line.text))) return `topic ${t.name} holds a line that is not a real thought`
   }
   const fbTexts = fallback.thoughts.map((t) => t.text)
@@ -5634,53 +5634,60 @@ check(286, 'thought topics are real-life things with plain question and read top
   if (!isQuestionThought('where does the rain go?')) return 'a question about rain was not read as a question'
   if (isQuestionThought('the sky is red tonight')) return 'a plain statement was read as a question'
   if (isQuestionThought('can I have a new pencil?')) return 'an ask for a thing was read as a question about the world'
-  if (topicFromQuestion('why does the sky turn red at night') !== 'the sky') return `the sky question got ${topicFromQuestion('why does the sky turn red at night')}`
-  if (topicFromQuestion('where does the rain go?') !== 'the rain') return `the rain question got ${topicFromQuestion('where does the rain go?')}`
+  if (topicFromQuestion('why does the sky turn red at night') !== 'color of sky')
+    return `the sky question got ${topicFromQuestion('why does the sky turn red at night')}`
+  if (topicFromQuestion('where does the rain go?') !== 'where rain goes')
+    return `the rain question got ${topicFromQuestion('where does the rain go?')}`
   if (topicFromQuestion('why does anything exist at all?') !== WORLD_QUESTION_TOPIC)
     return `a question with no named thing got ${topicFromQuestion('why does anything exist at all?')}`
-  if (topicFromLookup('red foxes') !== 'the fox') return `a read about red foxes got ${topicFromLookup('red foxes')}`
+  if (topicFromLookup('red foxes') !== 'red foxes') return `a read about red foxes got ${topicFromLookup('red foxes')}`
   if (topicFromLookup('example.com') !== READ_TOPIC) return `an unnamed read got ${topicFromLookup('example.com')}`
-  if (plainTopicName('the workbench') !== '' || plainTopicName('the studio') !== '' || plainTopicName('the notice board') !== '' || plainTopicName('the journal desk') !== '')
-    return 'furniture was accepted as a topic name'
+  for (const bad of [
+    'the house', 'the porch', 'the yard', 'the water', 'the pond', 'the sky', 'the tree', 'the fire',
+    'the workbench', 'the studio', 'the notice board', 'the journal desk',
+  ]) {
+    if (plainTopicName(bad) !== '') return `a bare place or prop was accepted as a topic name: ${bad} -> ${plainTopicName(bad)}`
+  }
+  for (const good of ['pond life', 'old trees', 'how fires work', 'color of water', 'sky and sea']) {
+    if (plainTopicName(good) !== good) return `a real-life topic ${good} was refused: ${plainTopicName(good)}`
+  }
 
   const now = '2026-12-17T12:00:00.000Z'
   const thought = (text: string, at: string, extra: Partial<TopicThought> = {}): TopicThought => ({ text, at, ...extra })
   const thoughts: TopicThought[] = [
-    thought('the lake is low this morning', '2026-12-17T09:00:00Z'),
-    thought('the lake holds the pale sky', '2026-12-17T10:00:00Z'),
-    thought('the lake was frozen over', '2026-12-01T10:00:00Z'),
-    thought('the garden is dark and wet', '2026-12-17T08:00:00Z'),
-    thought('the garden needs water', '2026-12-17T09:10:00Z'),
+    thought('why do old trees lose their leaves?', '2026-12-17T09:00:00Z', { topic: 'old trees' }),
+    thought('why do old trees lose their leaves?', '2026-12-17T10:00:00Z', { topic: 'old trees' }),
+    thought('why do old trees lose their leaves?', '2026-12-01T10:00:00Z', { topic: 'old trees' }),
+    thought('what lives in a pond?', '2026-12-17T08:00:00Z'),
+    thought('what lives in a pond?', '2026-12-16T09:10:00Z'),
     thought('the workbench is cleared', '2026-12-17T09:20:00Z'),
     thought('the workbench holds the saw', '2026-12-17T09:25:00Z'),
     thought('the workbench is dusty', '2026-12-17T09:30:00Z'),
     thought('the studio is quiet', '2026-12-17T09:35:00Z'),
     thought('the studio door is open', '2026-12-17T09:40:00Z'),
     thought('the notice board is full', '2026-12-17T09:45:00Z'),
-    thought('the notice board needs a new pin', '2026-12-17T09:50:00Z'),
     thought('the journal desk is tidy', '2026-12-17T09:55:00Z'),
-    thought('the journal desk has paper', '2026-12-17T09:57:00Z'),
     thought('why does the sky turn red at night?', '2026-12-17T10:10:00Z'),
     thought('where does the rain go?', '2026-12-17T10:20:00Z'),
     thought('why does anything exist at all?', '2026-12-17T10:30:00Z'),
-    thought('The red fox is a small wild animal.', '2026-12-17T10:40:00Z', { topic: 'the fox', source: 'lookup' }),
+    thought('The red fox is a small wild animal.', '2026-12-17T10:40:00Z', { topic: 'red foxes', source: 'lookup' }),
   ]
   const st = blank()
   const topics = groupThoughts(st, thoughts, MAX_TOPICS, now)
   const names = topics.map((t) => t.name)
-  for (const want of ['the lake', 'the garden', 'the sky', 'the rain', 'the fox', WORLD_QUESTION_TOPIC]) {
+  for (const want of ['old trees', 'pond life', 'color of sky', 'where rain goes', 'red foxes', WORLD_QUESTION_TOPIC]) {
     if (!names.includes(want)) return `the topic ${want} is missing from ${names.join(', ')}`
   }
-  for (const bad of ['the workbench', 'the studio', 'the notice', 'the notice board', 'the journal', 'the journal desk', 'the desk']) {
-    if (names.includes(bad)) return `furniture became a topic by itself: ${bad}`
+  for (const bad of names) {
+    if (/^the\s+[a-z]+$/.test(bad)) return `a bare place topic is still in the list: ${bad}`
+    if (/\b(workbench|studio|notice|journal|desk|chair|computer|shelf|house|porch|yard)\b/.test(bad))
+      return `a map object or furniture topic crept into the list: ${bad}`
   }
-  if (topics.some((t) => /\b(workbench|studio|notice|journal desk|desk|chair|computer|shelf)\b/.test(t.name)))
-    return 'a furniture topic crept into the list'
-  const lake = topics.find((t) => t.name === 'the lake')
-  if (!lake || lake.count !== 2 || lake.thoughts.length !== 2) return `the lake kept ${lake?.count} thoughts, not the 2 within 14 days`
-  if (lake.thoughts.some((t) => /frozen/.test(t.text))) return 'a thought older than 14 days stayed in its topic'
-  if (lake.thoughts[0].text !== 'the lake holds the pale sky') return 'the lake thoughts are not newest first'
-  const fox = topics.find((t) => t.name === 'the fox')
+  const trees = topics.find((t) => t.name === 'old trees')
+  if (!trees || trees.count !== 2 || trees.thoughts.length !== 2) return `old trees kept ${trees?.count} thoughts, not the 2 within 14 days`
+  if (trees.thoughts.some((t) => Date.parse(t.at) < Date.parse('2026-12-03T00:00:00Z'))) return 'a thought older than 14 days stayed in its topic'
+  if (trees.thoughts[0].at !== '2026-12-17T10:00:00Z') return 'the old trees thoughts are not newest first'
+  const fox = topics.find((t) => t.name === 'red foxes')
   if (!fox || fox.count !== 1) return 'a single cafe read did not keep its own topic'
   if (names[names.length - 1] !== OTHER_TOPIC) return 'other things is not last'
   for (const t of topics) {
@@ -5689,16 +5696,16 @@ check(286, 'thought topics are real-life things with plain question and read top
       if (Date.parse(t.thoughts[i - 1].at) < Date.parse(t.thoughts[i].at)) return `${t.name} is not newest first`
     }
   }
-  const faded = groupThoughts(st, [thought('the lake is low', '2026-11-01T10:00:00Z'), thought('the lake is calm', '2026-11-02T10:00:00Z')], MAX_TOPICS, now)
-  if (faded.some((t) => t.name === 'the lake')) return 'a topic with no new thought for 14 days did not fade'
+  const faded = groupThoughts(st, [thought('why do old trees lose their leaves?', '2026-11-01T10:00:00Z', { topic: 'old trees' }), thought('why do old trees lose their leaves?', '2026-11-02T10:00:00Z', { topic: 'old trees' })], MAX_TOPICS, now)
+  if (faded.some((t) => t.name === 'old trees')) return 'a topic with no new thought for 14 days did not fade'
 
   // Corbin's recent words seed a plain topic when his thought picks the same thing up
   const src = blank()
   ;(src as unknown as { chat?: unknown[] }).chat = [{ at: '2026-12-17T11:50:00.000Z', from: 'person', text: 'Paint me a cat' }]
   const tagged = sourceTopicFor(src, 'I saw the cat sitting by the fence', '2026-12-17T12:00:00.000Z')
-  if (tagged.topic !== 'the cat') return `Corbin's cat message did not give the thought its topic: ${JSON.stringify(tagged)}`
+  if (!tagged.topic || plainTopicName(tagged.topic) !== tagged.topic) return `Corbin's cat message did not give the thought a real topic: ${JSON.stringify(tagged)}`
   const grouped = groupThoughts(src, [{ at: '2026-12-17T12:00:00.000Z', text: 'I saw the cat sitting by the fence', ...tagged }], MAX_TOPICS, now)
-  if (grouped[0]?.name !== 'the cat') return `the Corbin topic did not appear: ${grouped.map((t) => t.name).join(', ')}`
+  if (!grouped.some((t) => t.name === tagged.topic)) return `the Corbin topic did not appear: ${grouped.map((t) => t.name).join(', ')}`
   if (TOPIC_FADE_MS !== 14 * 24 * 60 * 60 * 1000) return 'the topic fade is not 14 days'
   return null
 })
@@ -5711,24 +5718,24 @@ await checkAsync(287, 'a topic reflection is written from real thoughts, stored 
   const mk = (): CreatureState => {
     const s = blank()
     s.thoughtLog = [
-      { at: '2026-12-17T08:00:00.000Z', text: 'the water is low and cold', from: 'him' },
-      { at: '2026-12-17T09:00:00.000Z', text: 'the water is low and cold', from: 'him' },
-      { at: '2026-12-17T10:00:00.000Z', text: 'the water is low and cold', from: 'him' },
-      { at: '2026-12-17T10:30:00.000Z', text: 'the sky is pale this morning', from: 'him' },
-      { at: '2026-12-17T10:40:00.000Z', text: 'the sky is pale this morning', from: 'him' },
+      { at: '2026-12-17T08:00:00.000Z', text: 'the pond is low and cold', from: 'him', topic: 'pond life' },
+      { at: '2026-12-17T09:00:00.000Z', text: 'the pond is low and cold', from: 'him', topic: 'pond life' },
+      { at: '2026-12-17T10:00:00.000Z', text: 'the pond is low and cold', from: 'him', topic: 'pond life' },
+      { at: '2026-12-17T10:30:00.000Z', text: 'old trees lose their leaves', from: 'him', topic: 'old trees' },
+      { at: '2026-12-17T10:40:00.000Z', text: 'old trees lose their leaves', from: 'him', topic: 'old trees' },
     ]
     s.lastTick = now.toISOString()
     return s
   }
-  const realThoughts = [{ text: 'the water is low and cold' }]
-  if (!reflectionIsGrounded('I keep coming back to the water because I notice it is low and cold.', 'the water', realThoughts))
+  const realThoughts = [{ text: 'the pond is low and cold' }]
+  if (!reflectionIsGrounded('I keep coming back to pond life because I notice it is low and cold.', 'pond life', realThoughts))
     return 'a grounded reflection in his own words was refused'
-  if (reflectionIsGrounded('I keep coming back to the water because it is always full of silver fish.', 'the water', realThoughts))
+  if (reflectionIsGrounded('I keep coming back to pond life because it is always full of silver fish.', 'pond life', realThoughts))
     return 'a reflection that invented silver fish was accepted'
-  if (reflectionIsGrounded('As an AI, I find the water fascinating.', 'the water', realThoughts))
+  if (reflectionIsGrounded('As an AI, I find pond life fascinating.', 'pond life', realThoughts))
     return 'an assistant line was accepted as his reflection'
-  const fb = reflectionFallback('the water', [{ text: 'the water is low and cold' }])
-  if (!/^I keep coming back to the water\./.test(fb) || !fb.includes('the water is low and cold'))
+  const fb = reflectionFallback('pond life', [{ text: 'the pond is low and cold' }])
+  if (!/^I keep coming back to pond life\./.test(fb) || !fb.includes('the pond is low and cold'))
     return `the fallback reflection is not his own line: ${fb}`
 
   const s = mk()
@@ -5738,22 +5745,22 @@ await checkAsync(287, 'a topic reflection is written from real thoughts, stored 
   const stub = async (_system: string, user: string) => {
     calls += 1
     asked.push(user)
-    if (user.includes('Topic: the garden'))
-      return { text: JSON.stringify({ reflection: 'I keep coming back to the garden because I notice it is dark and wet.' }), error: null, tokens: { in: 10, out: 4 }, model: 'stub' }
+    if (user.includes('Topic: old trees'))
+      return { text: JSON.stringify({ reflection: 'I keep coming back to old trees because I notice they lose their leaves.' }), error: null, tokens: { in: 10, out: 4 }, model: 'stub' }
     return {
-      text: JSON.stringify({ reflection: 'I keep coming back to the water because I notice it is low and cold.' }),
+      text: JSON.stringify({ reflection: 'I keep coming back to pond life because I notice it is low and cold.' }),
       error: null,
       tokens: { in: 10, out: 4 },
       model: 'stub',
     }
   }
   const first = await refreshTopicReflections(s, soul, now, { ask: stub })
-  if (!first || first.topic !== 'the water' || first.source !== 'model') return `the first reflection did not run: ${JSON.stringify(first)}`
-  if (calls !== 1 || !asked[0].includes('the water is low and cold')) return 'the reflection model did not receive his real thoughts'
-  const rec = (s.topics ?? []).find((t) => t.name === 'the water')
+  if (!first || first.topic !== 'pond life' || first.source !== 'model') return `the first reflection did not run: ${JSON.stringify(first)}`
+  if (calls !== 1 || !asked[0].includes('the pond is low and cold')) return 'the reflection model did not receive his real thoughts'
+  const rec = (s.topics ?? []).find((t) => t.name === 'pond life')
   if (!rec?.reflection || rec.reflection !== first.reflection) return 'the reflection was not stored on its topic'
   if (!rec.reflectionAt || !rec.reflectedCount) return 'the reflection lost its time or thought count'
-  if (s.topTopic !== 'the water') return `the top topic was not recorded: ${s.topTopic}`
+  if (s.topTopic !== 'pond life') return `the top topic was not recorded: ${s.topTopic}`
   if ((s as unknown as { thoughtLog?: unknown[] }).thoughtLog?.some((t) => (t as { text?: string }).text === first.reflection))
     return 'the reflection was shoved into the thought log as a thought'
   const second = await refreshTopicReflections(s, soul, now, { ask: stub })
@@ -5762,33 +5769,33 @@ await checkAsync(287, 'a topic reflection is written from real thoughts, stored 
   // once a day: the same top reflects again after a day
   const nextDay = new Date(now.getTime() + 25 * 60 * 60 * 1000)
   const daily = await refreshTopicReflections(s, soul, nextDay, { ask: stub })
-  if (!daily || daily.topic !== 'the water' || Number(calls) !== 2) return 'the daily reflection did not run after a day'
+  if (!daily || daily.topic !== 'pond life' || Number(calls) !== 2) return 'the daily reflection did not run after a day'
 
   // a new top topic reflects at once when it reaches the top
   s.thoughtLog = [
     ...(s.thoughtLog ?? []),
-    { at: new Date(nextDay.getTime() + 60_000).toISOString(), text: 'the garden is dark and wet', from: 'him' },
-    { at: new Date(nextDay.getTime() + 120_000).toISOString(), text: 'the garden is dark and wet', from: 'him' },
-    { at: new Date(nextDay.getTime() + 180_000).toISOString(), text: 'the garden is dark and wet', from: 'him' },
-    { at: new Date(nextDay.getTime() + 240_000).toISOString(), text: 'the garden is dark and wet', from: 'him' },
+    { at: new Date(nextDay.getTime() + 60_000).toISOString(), text: 'old trees lose their leaves', from: 'him', topic: 'old trees' },
+    { at: new Date(nextDay.getTime() + 120_000).toISOString(), text: 'old trees lose their leaves', from: 'him', topic: 'old trees' },
+    { at: new Date(nextDay.getTime() + 180_000).toISOString(), text: 'old trees lose their leaves', from: 'him', topic: 'old trees' },
+    { at: new Date(nextDay.getTime() + 240_000).toISOString(), text: 'old trees lose their leaves', from: 'him', topic: 'old trees' },
   ] as CreatureState['thoughtLog']
   const later = new Date(nextDay.getTime() + 300_000)
   s.lastTick = later.toISOString()
   const switched = await refreshTopicReflections(s, soul, later, { ask: stub })
-  if (!switched || switched.topic !== 'the garden' || Number(calls) !== 3)
+  if (!switched || switched.topic !== 'old trees' || Number(calls) !== 3)
     return `a new top topic did not get its reflection: ${JSON.stringify(switched)} calls ${calls}`
-  const garden = (s.topics ?? []).find((t) => t.name === 'the garden')
-  if (!garden?.reflection || !/garden/.test(garden.reflection)) return 'the new top reflection was not stored on the garden topic'
+  const trees = (s.topics ?? []).find((t) => t.name === 'old trees')
+  if (!trees?.reflection || !/old trees/.test(trees.reflection)) return 'the new top reflection was not stored on the old trees topic'
 
   // an invented model line is refused and his own real thought is quoted instead
   const bad = mk()
   const badSoul = defaultSoul()
   const invented = await refreshTopicReflections(bad, badSoul, now, {
-    ask: async () => ({ text: JSON.stringify({ reflection: 'I keep coming back to the water because silver fish live in it.' }), error: null, tokens: { in: 5, out: 4 }, model: 'stub' }),
+    ask: async () => ({ text: JSON.stringify({ reflection: 'I keep coming back to pond life because silver fish live in it.' }), error: null, tokens: { in: 5, out: 4 }, model: 'stub' }),
   })
   if (!invented || invented.source !== 'own') return 'an invented reflection was accepted instead of falling back'
-  const badRec = (bad.topics ?? []).find((t) => t.name === 'the water')
-  if (!badRec?.reflection?.includes('the water is low and cold')) return `the fallback did not quote his real thought: ${badRec?.reflection}`
+  const badRec = (bad.topics ?? []).find((t) => t.name === 'pond life')
+  if (!badRec?.reflection?.includes('the pond is low and cold')) return `the fallback did not quote his real thought: ${badRec?.reflection}`
   if (/silver fish/i.test(badRec.reflection)) return 'the invented fish reached the stored reflection'
 
   // the page shows the reflection inside the opened topic
@@ -5827,7 +5834,7 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   const qBig = 'why does the big tree keep its leaves?'
   const s = withWonder('the big tree', qBig)
   const cand = nextQuestion(s, now)
-  if (!cand || cand.question !== qBig || cand.topic !== 'the tree' || cand.fromWonder?.what !== 'the big tree')
+  if (!cand || cand.question !== qBig || cand.topic !== 'big trees' || cand.fromWonder?.what !== 'the big tree')
     return `the wondering question did not become a real question: ${JSON.stringify(cand)}`
   if (isWorthwhileQuestion('what is the big tree?')) return 'a bare "what is the <thing>?" passed as a worthwhile question'
 
@@ -5839,7 +5846,7 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
     { id: 'w-crates', at: older(5), what: 'the wood crates', place: 'workbench', status: 'open' },
   ]
   const qc = nextQuestion(qs, now)
-  if (!qc || qc.question !== 'where does the rain go?' || qc.topic !== 'the rain')
+  if (!qc || qc.question !== 'where does the rain go?' || qc.topic !== 'where rain goes')
     return `his question thought did not beat furniture: ${JSON.stringify(qc)}`
   const furniture = withWonder('the wood crates')
   const noWonderQ = nextQuestion(furniture, now)
@@ -5868,9 +5875,9 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   const walkPull = pullWithQuestion({ state: s, chosen: dummy(), can: canPark, now })
   if (!walkPull || walkPull.pull !== 'walk' || walkPull.chosen.action !== 'walk' || walkPull.chosen.params.to !== 'netcafe')
     return `the wondering did not pull a walk to the cafe: ${JSON.stringify(walkPull)}`
-  if (walkPull.chosen.pulledQuestion !== qBig || walkPull.chosen.questionTopic !== 'the tree' || walkPull.chosen.fromWonder !== 'the big tree')
+  if (walkPull.chosen.pulledQuestion !== qBig || walkPull.chosen.questionTopic !== 'big trees' || walkPull.chosen.fromWonder !== 'the big tree')
     return `the walk pull lost the wondering: ${JSON.stringify(walkPull.chosen)}`
-  if (!s.questionCarry || s.questionCarry.question !== qBig || s.questionCarry.topic !== 'the tree')
+  if (!s.questionCarry || s.questionCarry.question !== qBig || s.questionCarry.topic !== 'big trees')
     return `the carried question was not kept for the cafe: ${JSON.stringify(s.questionCarry)}`
 
   // pull 2: at the cafe it becomes the lookup at the computer, with the question
@@ -5908,7 +5915,7 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
     | { learned?: string; topic?: string; feeling?: string; question?: string; fromWonder?: { what?: string }; fallback?: boolean; address?: string; lines?: string[] }
     | undefined
   if (!rec) return 'the lookup was not kept in the reading log'
-  if (rec.topic !== 'the tree' || rec.fromWonder?.what !== 'the big tree' || rec.question !== qBig)
+  if (rec.topic !== 'big trees' || rec.fromWonder?.what !== 'the big tree' || rec.question !== qBig)
     return `the reading log lost the wondering or topic: ${JSON.stringify(rec)}`
   if (!rec.feeling || !LOOKUP_FEELINGS.includes(rec.feeling as (typeof LOOKUP_FEELINGS)[number]))
     return `the lookup note names no plain feeling: ${rec.feeling}`
@@ -5924,11 +5931,11 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   if (!/^I kept wondering/i.test(rec.learned)) return `the note does not start from his wondering: ${rec.learned}`
   if (s.questionCarry) return 'the carried question stayed after the lookup'
   const lastThought = (s.thoughtLog ?? []).slice(-1)[0] as { text?: string; topic?: string; source?: string; from?: string } | undefined
-  if (!lastThought || lastThought.source !== 'lookup' || lastThought.topic !== 'the tree' || lastThought.from !== 'him')
+  if (!lastThought || lastThought.source !== 'lookup' || lastThought.topic !== 'big trees' || lastThought.from !== 'him')
     return `the lookup note is not a thought with its topic: ${JSON.stringify(lastThought)}`
   if (lastThought.text !== rec.learned) return 'the thought is not the same note as the reading log'
   const lines = hisList(s, 1000).filter((e) => e.kind === 'thought')
-  const topic = groupThoughts(s, lines, 12, now).find((t) => t.name === 'the tree')
+  const topic = groupThoughts(s, lines, 12, now).find((t) => t.name === 'big trees')
   if (!topic || !topic.thoughts.some((t) => t.text === rec.learned))
     return 'the lookup note did not become a thought under the tree topic'
   if (!rec.address || !/duckduckgo\.com/.test(rec.address)) return `the lookup kept no real read-only address: ${rec.address}`
@@ -5937,7 +5944,7 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   // question and its topic stay skipped for two days
   if (nextQuestion(s, new Date(now.getTime() + 60_000))) return 'a lookup pulled again inside the short block gap'
   const laterQ = nextQuestion(s, new Date(now.getTime() + 6 * 60_000))
-  if (laterQ && (laterQ.question === qBig || laterQ.topic === 'the tree'))
+  if (laterQ && (laterQ.question === qBig || laterQ.topic === 'big trees'))
     return `the same looked-up question pulled again: ${JSON.stringify(laterQ)}`
 
   // a failed lookup is honest: it says it could not read the page and invents no answer
@@ -6016,12 +6023,12 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   })
   const lrec = (ls.lookups ?? []).slice(-1)[0] as { fromWonder?: { what?: string }; topic?: string; learned?: string } | undefined
   if (!ls.lookups?.length) return 'the loop did not use the computer for the carried question'
-  if (lrec?.fromWonder?.what !== 'the big tree' || lrec?.topic !== 'the tree') return `the loop lookup did not start from the wondering: ${JSON.stringify(lrec)}`
+  if (lrec?.fromWonder?.what !== 'the big tree' || lrec?.topic !== 'big trees') return `the loop lookup did not start from the wondering: ${JSON.stringify(lrec)}`
   if (!lookupNoteOk(lrec.learned ?? '')) return `the loop lookup note is not a real 2-3 sentence note: ${lrec.learned}`
   if (!(ls.decisions ?? []).some((d) => d.action === 'lookup')) return 'the loop did not record a lookup decision'
   if (!(ls.decisions ?? []).some((d) => d.action === 'lookup' && d.changes?.questionPull === 'lookup'))
     return 'the loop lookup did not record the question pull'
-  if (!(ls.thoughtLog ?? []).some((t) => t.source === 'lookup' && t.topic === 'the tree'))
+  if (!(ls.thoughtLog ?? []).some((t) => t.source === 'lookup' && t.topic === 'big trees'))
     return 'the loop lookup did not add its note to thoughtLog with its topic'
 
   // a second real question six minutes after a lookup still pulls him to the
@@ -6040,7 +6047,7 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
       title: 'big tree',
       lines: ['trees are tall plants'],
       learned: 'I looked up big tree on the computer and read that trees are tall plants. It left me feeling wonder.',
-      topic: 'the tree',
+      topic: 'big trees',
       question: 'what is the big tree?',
       fromWonder: { what: 'the big tree' },
     },
@@ -6064,7 +6071,7 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
     lookupText: () => moonHtml,
   })
   const mrec = (ms2.lookups ?? []).find((l) => l.fromWonder?.what === 'the moon') as { learned?: string; topic?: string } | undefined
-  if (!mrec || mrec.topic !== 'the moon') return `a second real question was blocked by the lookup cool-down: ${JSON.stringify(ms2.lookups?.map((l) => l.topic))}`
+  if (!mrec || mrec.topic !== 'how the moon shines') return `a second real question was blocked by the lookup cool-down: ${JSON.stringify(ms2.lookups?.map((l) => l.topic))}`
   if (!/moon is earth's only natural satellite/i.test(mrec.learned ?? '')) return `the second live question note did not use the snippet: ${mrec.learned}`
   // the repeat check must not strike a later cafe note that shares the same shape
   const tickSrc = readFileSync('scripts/tick.ts', 'utf8')
@@ -6114,7 +6121,7 @@ check(289, 'cafe questions come only from a real question in his own words, neve
     { id: 'w-2', at: old, what: 'the wood crates', place: 'workbench', status: 'open' },
   ]
   const q1 = nextQuestion(ownQ, now)
-  if (!q1 || q1.question !== 'why does the sky turn red at night?' || q1.origin !== 'thought' || q1.topic !== 'the sky')
+  if (!q1 || q1.question !== 'why does the sky turn red at night?' || q1.origin !== 'thought' || q1.topic !== 'color of sky')
     return `his real question thought was not picked: ${JSON.stringify(q1)}`
 
   // Corbin's real question in chat or a letter is a real question too
@@ -6442,23 +6449,40 @@ check(292, 'object captions stay out of thoughts, cafe notes and wonderings get 
   const ptopic = groupThoughts(ps, liveThoughtsOf(ps, now), MAX_TOPICS, now).find((t) => t.name === 'pond life')
   if (!ptopic || ptopic.count !== 1) return 'the pond note did not make the pond life topic'
 
-  // generic recaps that mention the porch late in the line do not join the porch
-  const realPorch = [
-    'Sitting on the porch chair, I watch the light on the house.',
-    'Sitting on the porch chair, I turn the porch step over and let it be.',
-  ]
+  // activity recaps and bare prop labels stay out of thoughts; the journal
+  // never feeds the thoughts tab; a real question keeps its real-life topic
   const recaps = [
+    'At 1:42 I entered the house, sat on the porch, watched the dark yard, then crossed the footbridge many times, swept the planks, fixed a rail, and went to the notice board where I placed a painted pebble.',
     'Tonight the yard is quiet after I cleared the ash and stacked the dry kindling. I rested on the porch and watched the sky.',
     'Back from the garden I painted the wall, roof, door and window. I entered and rested on the porch before night.',
   ]
-  const lines: TopicThought[] = [...realPorch, ...recaps].map((text, i) => ({
-    at: new Date(now.getTime() - (10 - i) * 60_000).toISOString(),
-    text,
-  }))
-  const grouped = groupThoughts(blank(), lines, MAX_TOPICS, now)
-  const porch = grouped.find((t) => t.name === 'the porch')
-  if (!porch || porch.count !== 2 || porch.thoughts.some((t) => recaps.includes(t.text)))
-    return `the porch topic swallowed generic recaps: ${JSON.stringify(porch?.thoughts.map((t) => t.text))}`
+  const realQuestion = 'why does the water band need three colours and no outlines to be honest'
+  const recapState = blank()
+  recapState.thoughtLog = [
+    { at: new Date(now.getTime() - 9 * 60_000).toISOString(), text: 'the studio door pot', from: 'him' },
+    { at: new Date(now.getTime() - 8 * 60_000).toISOString(), text: 'the wood crates', from: 'him' },
+    { at: new Date(now.getTime() - 7 * 60_000).toISOString(), text: 'Sitting on the porch chair, I watch the light on the house.', from: 'him' },
+    ...recaps.map((text, i) => ({ at: new Date(now.getTime() - (6 - i) * 60_000).toISOString(), text, from: 'him' as const })),
+    { at: new Date(now.getTime() - 2 * 60_000).toISOString(), text: realQuestion, from: 'him' },
+  ]
+  recapState.journal = [
+    { at: now.toISOString(), day: 1, block: 'a block', text: 'the studio door pot' },
+    { at: now.toISOString(), day: 1, block: 'a block', text: recaps[0] },
+  ]
+  const lkLine = liveThoughtsOf(recapState, now)
+  if (lkLine.some((t) => t.text === 'the studio door pot' || t.text === 'the wood crates'))
+    return `a bare prop label is still in thoughts: ${JSON.stringify(lkLine.map((t) => t.text))}`
+  if (lkLine.some((t) => recaps.includes(t.text) || /^At 1:42/.test(t.text)))
+    return `an activity recap is still in thoughts: ${JSON.stringify(lkLine.map((t) => t.text))}`
+  if (lkLine.some((t) => /Sitting on the porch chair/.test(t.text))) return 'a generated sit line is still in thoughts'
+  if (!lkLine.some((t) => t.text === realQuestion)) return 'the real question was filtered out of thoughts'
+  for (const bad of ['the studio door pot', 'the wood crates', 'the house', 'the porch', 'the yard', 'the water']) {
+    if (plainThought(bad)) return `a prop label was accepted as a thought: ${bad}`
+  }
+  const grouped = groupThoughts(blank(), lkLine, MAX_TOPICS, now)
+  if (grouped.some((t) => /^the\s+[a-z]+$/.test(t.name))) return `a bare place topic appeared: ${grouped.map((t) => t.name).join(', ')}`
+  const water = grouped.find((t) => t.name === 'color of water')
+  if (!water || water.count !== 1) return `the water-band question did not get the color of water topic: ${grouped.map((t) => t.name).join(', ')}`
   return null
 })
 
@@ -6578,5 +6602,159 @@ check(294, 'a bot-checked live search falls back to one Wikipedia reference sear
   if (rec.title !== 'Sand - Wikipedia') return `the fallback picked a different result: ${rec.title}`
   if (!/granular material occurring in many places/i.test(rec.learned ?? '')) return `the fallback note has no real snippet: ${rec.learned}`
   if (!(rec.learned ?? '').includes('kept wondering "what lives in the sand under my feet?"')) return `the fallback note lost the real question: ${rec.learned}`
+  return null
+})
+
+// Check 295: stored prop labels, captions, failed reads and activity recaps are
+// cleaned out of thoughtLog; topics are rebuilt as real-life subjects, never a
+// bare place name, and a reflection that described furniture is gone.
+check(295, 'stored thoughts are cleaned and old map-object topics and furniture reflections are rebuilt as real-life subjects', () => {
+  const now = new Date('2026-12-17T06:50:00Z')
+  const s = blank()
+  s.topics = [
+    { name: 'the house', lastAt: '2026-12-17T06:00:00Z', reflection: 'The house keeps coming back because it is stone walls, a sound roof, a door that shuts.' },
+    { name: 'the porch', lastAt: '2026-12-17T06:10:00Z', reflection: 'The porch keeps coming back because I rest there after a long walk.' },
+    { name: 'the water', lastAt: '2026-12-17T06:36:00Z', reflection: 'The water band needs three colours and no outlines to be honest, and I keep wondering why.' },
+  ]
+  s.topTopic = 'the house'
+  s.lookups = [
+    {
+      at: '2026-12-17T04:54:00.000Z',
+      url: 'https://en.wikipedia.org/wiki/Pond',
+      address: 'https://en.wikipedia.org/wiki/Pond',
+      title: 'Pond - Wikipedia',
+      lines: ['Pond - Wikipedia', 'A pond is a small body of water.'],
+      learned: 'I read that a pond is a small body of water. It left me feeling wonder.',
+      topic: 'the pond',
+      feeling: 'wonder',
+      question: 'what lives in a pond?',
+    },
+    {
+      at: '2026-12-17T06:36:34.580Z',
+      url: 'https://en.wikipedia.org/wiki/Color_of_water',
+      address: 'https://en.wikipedia.org/wiki/Color_of_water',
+      title: 'Color of water - Wikipedia',
+      lines: ['Color of water - Wikipedia', 'Water has a blue colour because it absorbs red light.'],
+      learned: 'I read that water has a blue colour because it absorbs red light. It left me feeling wonder.',
+      topic: 'the water',
+      feeling: 'wonder',
+      question: 'why does the water band need three colours and no outlines to be honest',
+    },
+  ]
+  s.thoughtLog = [
+    { at: '2026-12-17T04:54:00.000Z', text: 'I read that a pond is a small body of water. It left me feeling wonder.', from: 'him', topic: 'the pond', source: 'lookup' },
+    { at: '2026-12-17T06:32:00.000Z', text: 'why does the water band need three colours and no outlines to be honest', from: 'him', topic: 'the water', source: 'wonder' },
+    { at: '2026-12-17T06:36:34.580Z', text: 'I read that water has a blue colour because it absorbs red light. It left me feeling wonder.', from: 'him', topic: 'the water', source: 'lookup' },
+    { at: '2026-12-17T06:39:00.000Z', text: 'the studio door pot', from: 'him' },
+    { at: '2026-12-17T06:40:00.000Z', text: 'I tried the wood crates. I checked the wood crates and found nothing.', from: 'him' },
+    { at: '2026-12-17T06:43:00.000Z', text: 'At 1:42 I entered the house, sat on the porch, watched the dark yard, then crossed the footbridge many times, swept the planks, fixed a rail, and went to the notice board where I placed a painted pebble.', from: 'him' },
+    { at: '2026-12-17T06:44:00.000Z', text: 'I tried to look up that on the computer, but I found nothing useful to read. I did not make up an answer.', from: 'him', source: 'lookup' },
+    { at: '2026-12-17T06:45:00.000Z', text: 'It is late and the yard is holding its breath.', from: 'him' },
+  ]
+  s.journal = [
+    { at: '2026-12-17T06:39:00.000Z', day: 1, block: 'a block', text: 'the studio door pot' },
+    { at: '2026-12-17T06:43:00.000Z', day: 1, block: 'a block', text: 'At 1:42 I entered the house, sat on the porch, watched the dark yard, then crossed the footbridge many times, swept the planks, fixed a rail, and went to the notice board where I placed a painted pebble.' },
+  ]
+  const changed = cleanThoughtsAndTopics(s, now)
+  if (!changed) return 'the old labels and topics were not cleaned'
+  const texts = (s.thoughtLog ?? []).map((t) => t.text)
+  if (texts.some((t) => /studio door pot|At 1:42|I tried the wood crates|found nothing useful/i.test(t)))
+    return `junk stayed in thoughtLog: ${JSON.stringify(texts)}`
+  if (!texts.some((t) => /It is late and the yard/.test(t))) return 'a real own thought was dropped'
+  const q = s.thoughtLog?.find((t) => /water band need three colours/.test(t.text))
+  if (q?.topic !== 'color of water') return `the water question got topic ${q?.topic}`
+  const note = s.thoughtLog?.find((t) => t.source === 'lookup' && /absorbs red light/.test(t.text))
+  if (note?.topic !== 'color of water') return `the water note got topic ${note?.topic}`
+  const pondNote = s.thoughtLog?.find((t) => t.source === 'lookup' && /small body of water/.test(t.text))
+  if (pondNote?.topic !== 'pond life') return `the pond note got topic ${pondNote?.topic}`
+  const names = (s.topics ?? []).map((t) => t.name)
+  if (names.some((n) => /^the\s+/.test(n))) return `an old map topic stayed: ${names.join(', ')}`
+  if (!names.includes('color of water') || !names.includes('pond life')) return `the new topics are missing: ${names.join(', ')}`
+  if ((s.topics ?? []).some((t) => /stone walls|sound roof|door that shuts|rest there after a long walk/i.test(t.reflection ?? '')))
+    return 'an old furniture or recap reflection stayed in topics'
+  if (s.topTopic === 'the house') return 'the old top topic stayed'
+  const journal = (s.journal ?? []).map((j) => j.text)
+  if (journal.includes('the studio door pot')) return 'the bare prop label stayed in the journal'
+  if (!journal.some((t) => /^At 1:42/.test(t))) return 'the activity recap was removed from the activity log'
+  if (cleanThoughtsAndTopics(s, now)) return 'the cleanup was not stable on a second run'
+  return null
+})
+
+// Check 296: failed real questions retry; when a search gives only shops or
+// nothing useful, the same lookup act runs the Wikipedia reference fallback
+// and keeps a real reading.
+check(296, 'failed real questions retry, and a shops-only search runs the Wikipedia fallback for a real reading', () => {
+  const q1 = 'why would Corbin give the park board to someone who paints water bands?'
+  const q2 = 'what the board lines might say about the sky and the sea'
+  if (topicFromQuestion(q1) !== 'painting water bands') return `q1 topic got ${topicFromQuestion(q1)}`
+  if (topicFromQuestion(q2) !== 'sky and sea') return `q2 topic got ${topicFromQuestion(q2)}`
+  const s = blank()
+  s.lastTick = '2026-12-17T06:30:00.000Z'
+  s.thoughtLog = [
+    { at: '2026-12-17T06:06:00.000Z', text: q1, from: 'him', topic: 'the water' },
+    { at: '2026-12-17T06:30:00.000Z', text: q2, from: 'him', topic: 'the sky' },
+  ]
+  s.lookups = [
+    {
+      at: '2026-12-17T06:06:00.000Z', url: 'https://html.duckduckgo.com/html/?q=water+bands',
+      address: 'https://html.duckduckgo.com/html/?q=water+bands', title: q1, lines: [],
+      learned: 'I tried to look up it on the computer, but I found nothing useful to read. I did not make up an answer.',
+      fallback: true, question: q1,
+    },
+    {
+      at: '2026-12-17T06:30:00.000Z', url: 'https://html.duckduckgo.com/html/?q=sky+sea',
+      address: 'https://html.duckduckgo.com/html/?q=sky+sea', title: q2, lines: [],
+      learned: 'I tried to look up it on the computer, but I found nothing useful to read. I did not make up an answer.',
+      fallback: true, question: q2,
+    },
+  ]
+  const first = nextQuestion(s, new Date('2026-12-17T06:45:00.000Z'))
+  if (!first || first.question !== q2 || first.topic !== 'sky and sea')
+    return `the failed question did not retry: ${JSON.stringify(first)}`
+  s.lookups = [...(s.lookups ?? []), { ...(s.lookups ?? [])[1], at: '2026-12-17T06:48:00.000Z' }]
+  const next = nextQuestion(s, new Date('2026-12-17T06:53:00.000Z'))
+  if (!next || next.question !== q1 || next.topic !== 'painting water bands')
+    return `the second failed question did not get its turn: ${JSON.stringify(next)}`
+
+  const cafe = blank()
+  cafe.place = 'netcafe'
+  cafe.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+  cafe.feelings = { fullness: 0.5, energy: 0.55, wonder: 0.65, joy: 0.5, calm: 0.5 }
+  const wikiJson = JSON.stringify({
+    query: {
+      search: [
+        { pageid: 1, title: 'Watercolor painting', snippet: 'Watercolor painting is a painting method using water-based colours.' },
+      ],
+    },
+  })
+  const urls: string[] = []
+  const made = mkdtempSync(join(tmpdir(), 'rivet-fallback-'))
+  const r = perform({
+    state: cafe,
+    soul: defaultSoul(),
+    action: 'lookup',
+    params: { query: q1, question: q1 },
+    now: new Date('2026-12-17T06:54:00.000Z'),
+    madeDir: made,
+    secs: 40,
+    lookupText: (u) => {
+      urls.push(u)
+      if (/wikipedia\.org\/w\/api\.php/.test(u)) return wikiJson
+      return '<div class="result"><a class="result__a" href="#">Buy painting water bands</a><a class="result__snippet">Shop now for painting supplies at the best price.</a></div>'
+    },
+  })
+  if (!r.success) return `the fallback lookup failed: ${r.message}`
+  const rec = (cafe.lookups ?? []).slice(-1)[0]
+  if (!rec || rec.fallback) return `the failed search did not get a Wikipedia reading: ${JSON.stringify(rec)}`
+  if (!/wikipedia\.org\/w\/api\.php/.test(rec.address ?? rec.url ?? ''))
+    return `the fallback reading is not from Wikipedia: ${rec.address}`
+  if (rec.topic !== 'painting water bands') return `the fallback reading got topic ${rec.topic}`
+  if (!/watercolor painting is a painting method/i.test(rec.learned ?? ''))
+    return `the fallback note lost the snippet: ${rec.learned}`
+  if (urls.length < 2 || !urls.some((u) => /wikipedia\.org\/w\/api\.php/.test(u)))
+    return `the fallback did not make its reference search: ${JSON.stringify(urls)}`
+  const last = cafe.thoughtLog?.slice(-1)[0]
+  if (!last || last.source !== 'lookup' || last.topic !== 'painting water bands')
+    return `the fallback reading was not kept as a note: ${JSON.stringify(last)}`
   return null
 })

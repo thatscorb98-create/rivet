@@ -86,13 +86,14 @@ import {
   type LookupRecord,
 } from '../../shared/lookup'
 import {
+  isActivityRecap,
+  isBareThingLabel,
   isInternalThoughtLine,
   isObjectCaption,
   plainTopicName,
-  READ_TOPIC,
+  referenceQueryFor,
   topicFromLookup,
   topicFromQuestion,
-  WORLD_QUESTION_TOPIC,
 } from '../../shared/thought-topics'
 import type { Feeling } from '../../shared/types'
 
@@ -379,8 +380,9 @@ export function plainThought(text: string): boolean {
   const line = text.replace(/\s+/g, ' ').trim()
   if (!line) return false
   if (line.endsWith('?')) return false
-  // an object-description caption and an internal walk/yard note are not his thoughts
-  if (isObjectCaption(line) || isInternalThoughtLine(line)) return false
+  // an object-description caption, a bare prop label, an activity recap and an
+  // internal walk/yard note are not his thoughts
+  if (isObjectCaption(line) || isBareThingLabel(line) || isActivityRecap(line) || isInternalThoughtLine(line)) return false
   // a bare thing name ("the wheelbarrow") is a label, not a thought; a short
   // line with a real verb ("the pond is low today") still is one
   if (/^the\s+[a-z][a-z '-]{1,28}$/i.test(line)) {
@@ -720,33 +722,49 @@ export function perform(args: ActArgs): ActionResult {
         feeling = name
       }
     }
-    let html = args.lookupText ? args.lookupText(safe) : curlLookup(safe)
+    const pageFor = (u: string): string | null => (args.lookupText ? args.lookupText(u) : curlLookup(u))
+    const q = referenceQueryFor(question || asked, topic)
+    const wikiUrl = safeLookupUrl(wikiSearchUrl(q))
+    const makeRec = (page: string | null, address: string): LookupRecord =>
+      lookupFromHtml({
+        at,
+        text: asked,
+        html: page,
+        finalUrl: address,
+        ...(question ? { question } : {}),
+        topic,
+        feeling,
+        ...(fromWonder ? { fromWonder } : {}),
+        ...(params.fromTopic ? { fromTopic: String(params.fromTopic) } : {}),
+      })
+    let html = pageFor(safe)
     let fetchedUrl = safe
+    let triedReference = false
     // A live search page that gives nothing or asks for a human check is not a
     // result. Try one reference search on Wikipedia for the plain topic
     // instead; if that gives nothing, the honest failure is recorded as before.
-    if (!args.lookupText && plan.kind === 'search' && searchNeedsReference(html)) {
-      const q = topic && topic !== WORLD_QUESTION_TOPIC && topic !== READ_TOPIC ? topic.replace(/^the /, '') : asked
-      const wurl = safeLookupUrl(wikiSearchUrl(q))
-      if (wurl) {
-        const whtml = wikiSearchHtmlFromJson(curlLookup(wurl))
+    if (plan.kind === 'search' && searchNeedsReference(html)) {
+      if (wikiUrl) {
+        triedReference = true
+        const whtml = wikiSearchHtmlFromJson(pageFor(wikiUrl))
         if (whtml) {
           html = whtml
-          fetchedUrl = wurl
+          fetchedUrl = wikiUrl
         }
       }
     }
-    const rec: LookupRecord = lookupFromHtml({
-      at,
-      text: asked,
-      html,
-      finalUrl: fetchedUrl,
-      ...(question ? { question } : {}),
-      topic,
-      feeling,
-      ...(fromWonder ? { fromWonder } : {}),
-      ...(params.fromTopic ? { fromTopic: String(params.fromTopic) } : {}),
-    })
+    let rec = makeRec(html, fetchedUrl)
+    // Every failed real question gets one reference try: if the search page
+    // had no readable result (empty, ads, shops or a human check), run the
+    // Wikipedia search fallback now so a real wondering still gets a reading.
+    if (rec.fallback && plan.kind === 'search' && !triedReference && wikiUrl) {
+      triedReference = true
+      const whtml = wikiSearchHtmlFromJson(pageFor(wikiUrl))
+      if (whtml) {
+        const wikiRec = makeRec(whtml, wikiUrl)
+        if (!wikiRec.fallback) rec = wikiRec
+      }
+    }
     const host = state as unknown as { lookups?: LookupRecord[] }
     host.lookups = [...(host.lookups ?? []), rec].slice(-40)
     // The question he carried is now answered or honestly tried: it is let go.
