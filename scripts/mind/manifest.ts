@@ -19,7 +19,7 @@ import { BED_THIRST_HOURS, bedLine, bedRipe, bedsOf, dryBedHours, wetOf } from '
 import { heldMoodOf } from '../../shared/mood'
 import { feelingLean } from '../../shared/feelings'
 import { noticeOf } from './notice'
-import { repeatedWonder, thoughtful } from './pondering'
+import { repeatedWonder, stallOf, thoughtful } from './pondering'
 import { activeWonder, isTryAct, openWonders, wonderPlaceOf, WONDER_MAX_OPEN } from '../../shared/wonders'
 import { LOOKUP_CAP_WHY, lookupCapReached } from '../../shared/questions'
 
@@ -459,7 +459,7 @@ export const PLACE_JOBS: Record<string, { name: ActionName; label: string; line:
 /** The names of the real jobs the place's table holds. */
 export const placeJobNames = (place: string): string[] => (PLACE_JOBS[place] ?? []).map((j) => j.name)
 
-export function offersOf(view: WorldView): Offers {
+export function offersOf(view: WorldView, now: Date = new Date()): Offers {
   const { state } = view
   const f = factsOf(view)
   const can: Offer[] = []
@@ -1368,6 +1368,18 @@ export function offersOf(view: WorldView): Offers {
       cannot.push({ name, why: 'you have thought as much as you have worked today. Do a real thing first' })
       can.splice(i, 1)
     }
+  }
+
+  // A stalled act is taken off the list for half an hour: two empty ponders on
+  // the same thing, two refusals for the same reason, or a refusal for having
+  // no reason of his own. It is named in cannot so the next decision sees why.
+  for (let i = can.length - 1; i >= 0; i--) {
+    const o = can[i]
+    const where = o.name === 'walk' ? String(o.param ?? f.place) : f.place
+    const block = stallOf(state, o.name, where, now)
+    if (!block) continue
+    if (!cannot.some((c) => c.name === o.name && c.why === block.why)) cannot.push({ name: o.name, why: block.why })
+    can.splice(i, 1)
   }
 
   const ordered = can.map((o, i) => ({ o, i, n: count(o.name), l: lean(o) }))

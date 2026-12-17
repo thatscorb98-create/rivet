@@ -36,13 +36,14 @@ import {
   wonderTryBlocked,
 } from '../../shared/wonders'
 import { observeOf } from './observe'
+import { stallOf } from './pondering'
 import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, closeTo, isActLabel, lapActsOf, orderActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
 import { isQuestionThought, sourceTopicFor } from '../../shared/thought-topics'
 import { settlePendingPainting, type JudgeFn } from './easel'
 import { newestWork, readWork, takeLines, workOf } from './work'
 import { goalAction, goalIsReal, pickOffer, placeFor, realActs, workAt } from './rhythm'
-import { blockIsFull, dayBalance, narrowedToWork, owesMaking, REAL_WORK, stillRunReason, STILL } from './day'
+import { blockIsFull, narrowedToWork, owesMaking, REAL_WORK, stillRunReason, STILL } from './day'
 import { statueOf } from '../../shared/statue'
 import { likeLean, likeWeight, nextSmallGoal } from './likes'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
@@ -698,6 +699,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     let can: Offer[] = offered.can.filter((o) => {
       if (banned.has(o.name)) return false
       if (o.name === 'obey') return true
+      // A stalled action is not offered again until its half hour is over.
+      const stalledHere = stallOf(state, o.name, o.name === 'walk' ? String(o.param ?? '') : String(state.place ?? ''))
+      if (stalledHere) {
+        cannot.push({ name: o.name, why: stalledHere.why })
+        return false
+      }
       // ONE WALK RULE, IN THE PICK: a place walked to inside 2 minutes is not in
       // the list at all, so the pick can never offer a refused walk.
       if (o.name === 'walk') {
@@ -783,7 +790,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const lastDest = walks.length ? walks[walks.length - 1].place : ''
       const dests = YARD_PLACES.map((p) => p.key).filter((d) => d !== here && d !== lastDest && !walkCooled(tr, d))
       if (!dests.length) return null
-      const dest = dests.find((d) => freshAt(d, 1)) ?? dests[0]
+      const dest = dests.find((d) => freshAt(d, 1))
+      if (!dest) return null
       const why = `the block needs a fourth act before it can rest, so he walks to ${dest}`
       args.log(why)
       event(state, 'decide', why)
@@ -1483,34 +1491,39 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const walkThere = chosenName === 'walk' && chosenTo === wPlace
       // A try already used on this thing in the last six hours is not used again.
       const tryBlocked = (actionName: string): boolean => wonderTryBlocked(state, wonderNow.what, actionName, new Date())
+      const safeTry = (o: Offer, skip?: string): boolean =>
+        isTryAct(o.name) &&
+        o.name !== skip &&
+        !tryBlocked(o.name) &&
+        !stallOf(state, o.name, here) &&
+        !WORD_ACTS.has(o.name) &&
+        !o.needsParam &&
+        yardReady(o)
       if (!valid) {
         letGoWonder(state, wonderNow, new Date().toISOString(), 'there is nowhere real to try it')
       } else if (thisTry && tryBlocked(chosenName)) {
         const altTry =
-          can.find((o) => isTryAct(o.name) && o.name !== chosenName && !tryBlocked(o.name) && !o.needsParam) ??
-          can.find((o) => isTryAct(o.name) && o.name !== chosenName && !tryBlocked(o.name))
+          can.find((o) => safeTry(o, chosenName))
         if (altTry) {
           chosenNow = localChosen(altTry, state, soul)
           event(state, 'decide', `wonder try: ${chosenNow.action} at ${wPlace}`)
           args.log(`wonder try: ${chosenNow.action} at ${wPlace}`)
         } else {
           letGoWonder(state, wonderNow, new Date().toISOString(), 'the same tries have already been used there')
-          const realOffer = can.find((o) => isTryAct(o.name) && o.name !== 'walk')
+          const realOffer = can.find((o) => safeTry(o))
           if (realOffer) chosenNow = localChosen(realOffer, state, soul)
           args.log(`wonder let go: no fresh try left at ${wPlace}`)
         }
       } else if (!thisTry && !walkThere) {
         if (here === wPlace) {
-          const tryOffer =
-            can.find((o) => isTryAct(o.name) && !tryBlocked(o.name) && !o.needsParam) ??
-            can.find((o) => isTryAct(o.name) && !tryBlocked(o.name))
+          const tryOffer = can.find((o) => safeTry(o))
           if (tryOffer) {
             chosenNow = localChosen(tryOffer, state, soul)
             event(state, 'decide', `wonder try: ${chosenNow.action} at ${wPlace}`)
             args.log(`wonder try: ${chosenNow.action} at ${wPlace}`)
           } else {
             letGoWonder(state, wonderNow, new Date().toISOString(), 'nothing left to try there')
-            const realOffer = can.find((o) => isTryAct(o.name) && o.name !== 'walk')
+            const realOffer = can.find((o) => safeTry(o))
             if (realOffer) chosenNow = localChosen(realOffer, state, soul)
             args.log(`wonder let go: nothing left to try at ${wPlace}`)
           }
@@ -1553,7 +1566,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         walkCapped = true
       }
     }
-    const realLeft = can.some((o) => !['ponder', 'stand', 'look', 'sit', 'sky', 'wonder', 'roost'].includes(o.name))
+    // Only a real act the yard can do without missing words counts as something
+    // left here. A worded offer that needs the model does not keep him pondering
+    // in place when the local pool has no fresh real act.
+    const realLeft = can.some(
+      (o) =>
+        !['ponder', 'stand', 'look', 'sit', 'sky', 'wonder', 'roost', 'walk', 'lap'].includes(o.name) &&
+        !o.needsParam &&
+        !WORD_ACTS.has(o.name),
+    )
     if (chosenNow && (chosenNow.action === 'ponder' || chosenNow.action === 'stand') && !realLeft && !arrivedForWork) chosenNow = null
     if (chosenNow && !can.length) chosenNow = null
     if (!chosenNow && !walkCapped && !(capWalk && actsNow >= 4) && (sinceWalk >= 2 || (plan.acts ?? []).length < 3)) {
@@ -1563,8 +1584,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         const lw = [...traceOf()].reverse().find((x) => x.action === 'walk' && x.place === dest && !x.refused)
         return lw ? Date.parse(lw.at) : 0
       }
-      const dests = allPlaces.filter((d) => d !== here && Date.now() - lastWalkTo(d) >= 2 * 60_000 && freshAt(d, needFresh))
-      const dest = dests[0] ?? ''
+      const openDests = allPlaces.filter((d) => d !== here && Date.now() - lastWalkTo(d) >= 2 * 60_000)
+      const dest = openDests.find((d) => freshAt(d, needFresh)) ?? openDests.find((d) => freshAt(d, 1)) ?? ''
       if (dest) {
         const why = `nothing fresh is left at ${here}, so he walks to ${dest}`
         args.log(why)
@@ -1726,12 +1747,14 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (!result.success) {
       event(state, 'error', result.message)
       logLine(soul, `${chosen.action}: ${result.message}`)
+      const failedPlace = String(result.changes?.place ?? state.place ?? '')
       state.decisions = [
         ...(state.decisions ?? []),
         {
           at: result.timestamp,
           startedAt: result.timestamp,
           endedAt: result.timestamp,
+          changes: { ...(result.changes ?? {}), place: failedPlace },
           consider: chosen.consider,
           notice: chosen.notice,
           interest: chosen.interest,
@@ -1747,6 +1770,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           model: state.lastCall?.model ?? null,
         },
       ].slice(-MAX_DECISIONS)
+      const failedTrace = state as unknown as { trace?: { at: string; action: string; place: string; refused?: boolean; why?: string }[] }
+      failedTrace.trace = [
+        ...(failedTrace.trace ?? []),
+        { at: result.timestamp, action: chosen.action, place: failedPlace, refused: true, why: result.message.slice(0, 160) },
+      ].slice(-400)
       soul.runs.cycles += 1
       soul.runs.lastError = result.message.slice(0, 120)
       args.log(`${decisions}. ${chosen.action} -> FAILED: ${result.message.slice(0, 140)}`)
@@ -2079,18 +2107,22 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   // is not what fills a block, and a still block is the honest answer.
   if (!(plan.acts ?? []).length && !stoodBlock) {
     stoodBlock = true // one stand per block at most
-    const at2 = new Date(Date.parse(plan.startedAt) + 30_000)
-    const fallbackAction = dayBalance(state).capped ? 'stand' : 'ponder'
-    const r = perform({ state, soul, action: fallbackAction, params: {}, now: at2, madeDir: args.madeDir, secs: 30, yard: args.yard })
+    // Nothing fresh was left anywhere: he does not ponder in place again. He
+    // stands quietly for the rest of the block, a longer wait than a decision
+    // every forty-five seconds.
+    const fallbackAction = 'stand'
+    const fallbackSecs = Math.max(60, blockSecs)
+    const at2 = new Date(Date.parse(plan.startedAt) + fallbackSecs * 1000)
+    const r = perform({ state, soul, action: fallbackAction, params: {}, now: at2, madeDir: args.madeDir, secs: fallbackSecs, yard: args.yard })
     last = r
-    const only = blockActOf(fallbackAction, {}, state.place, fallbackAction === 'stand' ? 'standing still' : 'standing and thinking', 30)
+    const only = blockActOf(fallbackAction, {}, state.place, 'standing quietly', fallbackSecs)
     plan.acts = [{ ...only, ...timedOf(only, new Date(plan.startedAt)) }]
-    state.activity = r.success ? 'standing and thinking' : 'standing still'
+    state.activity = 'standing still'
     state.activityAt = r.timestamp
-    covered = Math.max(covered, 30)
+    covered = Math.max(covered, fallbackSecs)
     decisions += 1
     // the stand is a real act and it is written down like any other: the commit
-    // says "act: standing and thinking", so the decisions must hold it too
+    // says what he did, so the decisions must hold it too
     state.decisions = [
       ...(state.decisions ?? []),
       {
@@ -2103,19 +2135,19 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         interest: '',
         action: fallbackAction,
         params: {},
-        because: 'nothing real was left to do where he stood, so he stood and thought',
+        because: 'nothing fresh was left anywhere, so he stood quietly for a while',
         say: '',
         think: '',
         next: '',
         ok: r.success,
         result: r.message.slice(0, 160),
-        secs: 30,
+        secs: fallbackSecs,
         model: state.lastCall?.model ?? null,
       },
     ].slice(-MAX_DECISIONS)
     const tr2 = state as unknown as { trace?: { at: string; action: string; place: string }[] }
     tr2.trace = [...(tr2.trace ?? []), { at: r.timestamp, action: fallbackAction, place: String(state.place ?? '') }].slice(-400)
-    event(state, 'act', r.success ? `stood and thought, so the block is not nothing` : 'stood still, so the block is not nothing')
+    event(state, 'act', r.success ? `stood quietly for a while, so the block is not nothing` : 'stood still, so the block is not nothing')
   }
 
   // close the block on what really happened

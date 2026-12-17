@@ -12,6 +12,7 @@ import { activeAspirations, openDreams } from '../../shared/inner-life'
 import { extractThing, tidySubject } from '../../shared/painting'
 import { addWonder, recentWonderOf, wonderKey, wonderPlaceOf } from '../../shared/wonders'
 import { isWorthwhileQuestion, topicFromQuestion } from '../../shared/thought-topics'
+import { ponderedKey, recentPonders, PONDER_REPEAT_MS } from './pondering'
 
 /**
  * The wider set of small, real acts.
@@ -352,8 +353,20 @@ function ponder(args: MoreArgs): MoreResult | string {
   const prior = String(state.thought ?? '')
   // while he sits the thing he turns over is one he is not already looking at,
   // so the thought really changes from the one before
-  const thing = (sitting ? near.find((t) => !prior.includes(t.name)) : null) ?? near[0]
-  const what = thing?.name ?? spotOf(args.place).label
+  // Do not turn the same thing over again inside half an hour: choose another
+  // real thing nearby, or refuse when there is nothing fresh left to ponder.
+  const recent = recentPonders(state, now, PONDER_REPEAT_MS)
+  const recentKeys = new Set(recent.map((p) => ponderedKey(p.what)))
+  const freshNear = near.filter((t) => !recentKeys.has(ponderedKey(t.name)))
+  const thing =
+    (sitting ? freshNear.find((t) => !prior.includes(t.name)) : null) ??
+    freshNear.find((t) => !prior.includes(t.name)) ??
+    freshNear[0]
+  const what = thing?.name ?? ''
+  if (!what) {
+    const last = recent[recent.length - 1]?.what
+    return `You have already turned ${last || 'that thing'} over here in the last half hour. Choose something else to do, or go somewhere else.`
+  }
   const at = now.toISOString()
   host.ponders = [...(host.ponders ?? []), { at, what }].slice(-12)
   if (sitting) {

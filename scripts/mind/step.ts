@@ -10,6 +10,14 @@ import { localDateKey, localHour } from './apply'
  * in his file, and never marks a block as running when it is not.
  */
 
+/**
+ * How long a quiet stand lasts when nothing fresh is left anywhere.
+ *
+ * A block that cannot take a real or still act stands quietly for its whole
+ * length instead of writing a new decision every forty-five seconds.
+ */
+export const quietWaitSecs = (blockSecs: number): number => Math.max(60, blockSecs)
+
 export function applyRest(stateIn: CreatureState, now: Date, why: string): CreatureState {
   const state = structuredClone(stateIn)
   const at = now.toISOString()

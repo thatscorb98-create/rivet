@@ -77,3 +77,169 @@ export function thoughtful(state: CreatureState): boolean {
   if (!f) return false
   return f.energy < 0.4 || f.joy < 0.4 || f.wonder > 0.5 || f.calm > 0.6
 }
+
+/** A repeated action or ponder rests this long before it can be offered again. */
+export const STALL_MS = 30 * 60_000
+/** The same thing is not turned over again inside this stretch. */
+export const PONDER_REPEAT_MS = 30 * 60_000
+
+/** The words of a refusal that means he gave no reason of his own. */
+export function noReasonRefusal(text: unknown): boolean {
+  return /you gave no reason of your own/i.test(String(text ?? ''))
+}
+
+const ponderedKey = (raw: unknown): string =>
+  String(raw ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^(?:the|a|an)\s+/, '')
+    .trim()
+
+export { ponderedKey }
+
+type DecisionLike = {
+  at?: string
+  action?: string
+  ok?: boolean
+  result?: string
+  params?: Record<string, string>
+  changes?: Record<string, unknown>
+}
+
+type PonderRow = { at: string; what: string; place: string }
+
+export type StallBlock = { action: string; place: string; why: string; until: string }
+
+const flatReason = (raw: unknown): string =>
+  String(raw ?? '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+
+const ponderedWhatOf = (d: DecisionLike): string => {
+  const change = d.changes?.pondered
+  if (typeof change === 'string' && change.trim()) return change.trim()
+  const param = d.params?.what
+  if (typeof param === 'string' && param.trim()) return param.trim()
+  const m = /turned\s+(.+?)\s+over/i.exec(String(d.result ?? ''))
+  return m?.[1]?.trim() ?? ''
+}
+
+const decisionPlaceOf = (state: CreatureState, d: DecisionLike): string => {
+  const change = d.changes?.place
+  if (typeof change === 'string' && change) return change
+  if (d.action === 'walk' && d.params?.to) return String(d.params.to)
+  return String(state.place ?? '')
+}
+
+/** Real ponders from his record, newest last, inside the requested window. */
+export function recentPonders(state: CreatureState, now: Date = new Date(), windowMs = PONDER_REPEAT_MS): PonderRow[] {
+  const since = now.getTime() - windowMs
+  const out: PonderRow[] = []
+  const seen = new Set<string>()
+  for (const d of (state.decisions ?? []) as unknown as DecisionLike[]) {
+    if (!d || d.action !== 'ponder' || d.ok === false) continue
+    const at = String(d.at ?? '')
+    const t = Date.parse(at)
+    if (!Number.isFinite(t) || t < since) continue
+    const what = ponderedWhatOf(d)
+    if (!what) continue
+    const key = `${at}|${ponderedKey(what)}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({ at, what, place: decisionPlaceOf(state, d) })
+  }
+  const host = state as unknown as { ponders?: { at?: string; what?: string }[] }
+  for (const p of host.ponders ?? []) {
+    if (!p || !p.at || !p.what) continue
+    const t = Date.parse(p.at)
+    if (!Number.isFinite(t) || t < since) continue
+    const key = `${p.at}|${ponderedKey(p.what)}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({ at: p.at, what: p.what, place: String(state.place ?? '') })
+  }
+  return out.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+}
+
+/** The most recent ponder of this same thing, when it is inside the window. */
+export function recentPonderOf(state: CreatureState, what: string, now: Date = new Date(), windowMs = PONDER_REPEAT_MS): PonderRow | null {
+  const key = ponderedKey(what)
+  if (!key) return null
+  const rows = recentPonders(state, now, windowMs)
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (ponderedKey(rows[i].what) === key) return rows[i]
+  }
+  return null
+}
+
+/**
+ * The action that is stalled at this place, or null.
+ *
+ * Two empty ponders on the same thing in one place, two failures for the same
+ * reason in one place, or one refusal for having no reason of his own: that act
+ * is not offered there again for half an hour.
+ */
+export function stallOf(state: CreatureState, action: string, place: string, now: Date = new Date()): StallBlock | null {
+  const name = String(action ?? '')
+  const atPlace = String(place ?? '')
+  if (!name) return null
+  const nowMs = now.getTime()
+  const cutoff = nowMs - STALL_MS
+  const rows: { d: DecisionLike; at: number }[] = []
+  for (const d of [...((state.decisions ?? []) as unknown as DecisionLike[])].reverse()) {
+    if (!d || d.action !== name) continue
+    if (decisionPlaceOf(state, d) !== atPlace) continue
+    const t = Date.parse(String(d.at ?? ''))
+    if (!Number.isFinite(t)) continue
+    if (t < cutoff || t > nowMs + 60_000) continue
+    rows.push({ d, at: t })
+    if (rows.length >= 2) break
+  }
+  const latest = rows[0]
+  if (latest && latest.d.ok === false && noReasonRefusal(latest.d.result)) {
+    return {
+      action: name,
+      place: atPlace,
+      why: `${name} was refused at ${atPlace} because you gave no reason of your own. It is not offered again for half an hour`,
+      until: new Date(latest.at + STALL_MS).toISOString(),
+    }
+  }
+  const second = rows[1]
+  if (
+    latest &&
+    second &&
+    latest.d.ok === false &&
+    second.d.ok === false &&
+    flatReason(latest.d.result) === flatReason(second.d.result)
+  ) {
+    return {
+      action: name,
+      place: atPlace,
+      why: `${name} was refused twice in a row at ${atPlace} for the same reason. It is not offered again for half an hour`,
+      until: new Date(latest.at + STALL_MS).toISOString(),
+    }
+  }
+  if (name === 'ponder') {
+    const ponders = recentPonders(state, now).filter((p) => p.place === atPlace)
+    if (ponders.length >= 2) {
+      const last = ponders[ponders.length - 1]
+      const before = ponders[ponders.length - 2]
+      if (ponderedKey(last.what) === ponderedKey(before.what)) {
+        return {
+          action: name,
+          place: atPlace,
+          why: `you already turned ${last.what} over at ${atPlace} twice in a row for nothing new. Ponder is not offered there again for half an hour`,
+          until: new Date(Date.parse(last.at) + STALL_MS).toISOString(),
+        }
+      }
+    }
+  }
+  return null
+}
+
+export function stallBlocked(state: CreatureState, action: string, place: string, now: Date = new Date()): boolean {
+  return Boolean(stallOf(state, action, place, now))
+}

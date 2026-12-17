@@ -57,9 +57,10 @@ import {
 } from '../shared/inner-life'
 import { isAskQuestion, orderActsOf, perform, plainThought } from './mind/act'
 import { offersOf } from './mind/manifest'
+import { observeOf } from './mind/observe'
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
-import { repeatedWonder, thoughtful } from './mind/pondering'
+import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from './mind/pondering'
 import { activeWonder, addWonder, closeWonderWithTry, expireWonders, isTryAct, openWonders, recentWonderOf, wonderKey, wonderPlaceOf, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { answerPrompt } from './mind/inner-life'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
@@ -7449,4 +7450,131 @@ check(300, 'a wonder repeats nothing for six hours, a different subject is chose
   if (cappedLookup.success) return 'the lookup ran for a wonder despite the hourly cap'
   if (!/three lookups/i.test(cappedLookup.message)) return `the cap refusal is unclear: ${cappedLookup.message}`
   return null
+})
+
+// Check 301: the stall loop stops. Two empty ponders on the same thing in one
+// place, or two refusals for the same reason, block that action for half an
+// hour. A refusal for having no reason of his own takes the action off the
+// next offers and goes back into the next observation. With nothing fresh at
+// his spot he walks to a place with fresh options, and the same thing is not
+// pondered again inside half an hour.
+await checkAsync(301, 'the stall loop stops: repeated ponders and no-reason refusals are blocked, he moves to a fresh place, and the same ponder thing is refused within half an hour', async () => {
+  const now = new Date()
+  const dir = mkdtempSync(join(tmpdir(), 'rivet-stall-'))
+  try {
+    // 1. two empty ponders on the same thing in the same place block ponder there
+    const p = blank()
+    p.place = 'middle'
+    p.spot = { x: spotOf('middle').x, z: spotOf('middle').z }
+    p.decisions = [
+      {
+        at: new Date(now.getTime() - 120_000).toISOString(),
+        action: 'ponder',
+        params: {},
+        ok: true,
+        result: 'You stood still at the middle of the yard and turned the bucket over. Nothing came of it, and that was the point.',
+        changes: { pondered: 'the bucket', place: 'middle' },
+      },
+      {
+        at: new Date(now.getTime() - 60_000).toISOString(),
+        action: 'ponder',
+        params: {},
+        ok: true,
+        result: 'You stood still at the middle of the yard and turned the bucket over. Nothing came of it, and that was the point.',
+        changes: { pondered: 'the bucket', place: 'middle' },
+      },
+    ] as unknown as NonNullable<CreatureState['decisions']>
+    if (!stallOf(p, 'ponder', 'middle', now)) return 'two empty ponders on the same thing in the same place did not stall ponder'
+    if (offersOf({ state: p, soul: defaultSoul() }, now).can.some((o) => o.name === 'ponder'))
+      return 'ponder is still offered after two empty ponders in the same place'
+
+    // 2. build and dig refused for no reason are not offered again straight away
+    const nr = blank()
+    nr.place = 'middle'
+    nr.spot = { x: spotOf('middle').x, z: spotOf('middle').z }
+    nr.decisions = [
+      {
+        at: new Date(now.getTime() - 20_000).toISOString(),
+        action: 'build',
+        params: {},
+        ok: false,
+        result: 'You gave no reason of your own. Say why you are doing it, or leave the yard as it is.',
+        changes: { place: 'middle' },
+      },
+      {
+        at: new Date(now.getTime() - 10_000).toISOString(),
+        action: 'dig',
+        params: {},
+        ok: false,
+        result: 'You gave no reason of your own. Say why you are doing it, or leave the yard as it is.',
+        changes: { place: 'middle' },
+      },
+    ] as unknown as NonNullable<CreatureState['decisions']>
+    const off = offersOf({ state: nr, soul: defaultSoul() }, now)
+    for (const name of ['build', 'dig']) {
+      if (off.can.some((o) => o.name === name)) return `${name} is still offered after a no-reason refusal`
+      if (!off.cannot.some((c) => c.name === name && /no reason of your own/i.test(c.why)))
+        return `${name} was not refused in the cannot list after a no-reason refusal`
+    }
+    const obs = observeOf({ view: { state: nr, soul: defaultSoul() }, can: off.can, cannot: off.cannot, now, blockLeft: 120, last: null })
+    if (!/You gave no reason of your own/i.test(obs.text)) return 'the no-reason refusal was not passed into the next observation'
+    const blockedValidate = validate(
+      JSON.stringify({ action: { name: 'build', params: {} }, narration: 'I build it now', think: 'why not' }),
+      [{ name: 'build', label: 'building', line: 'build it', secs: 60, needsParam: true }] as unknown as Parameters<typeof validate>[1],
+      { state: nr, soul: defaultSoul() },
+      now,
+    )
+    if (blockedValidate.decision) return 'validate accepted a build that was refused for having no reason'
+
+    // 3. when nothing fresh is left at his spot, he walks to a fresh place
+    const mv = blank()
+    mv.place = 'workbench'
+    mv.spot = { x: spotOf('workbench').x, z: spotOf('workbench').z }
+    mv.hour = 10
+    mv.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.5, joy: 0.6, calm: 0.5 }
+    const atSpot = offersOf({ state: mv, soul: defaultSoul() }, now).can.filter(
+      (o) => o.name !== 'walk' && o.name !== 'lap' && !['ponder', 'stand', 'wonder', 'sky', 'roost', 'ask', 'sit'].includes(o.name),
+    )
+    ;(mv as unknown as { trace: unknown[] }).trace = [...new Set(atSpot.map((o) => o.name))].map((action) => ({
+      at: new Date(now.getTime() - 30_000).toISOString(),
+      action,
+      place: 'workbench',
+    }))
+    const before = (mv.decisions ?? []).length
+    await runBlock({
+      state: mv,
+      soul: defaultSoul(),
+      now,
+      madeDir: dir,
+      blockSecs: 80,
+      budgetMs: 15_000,
+      checkpoint: () => {},
+      log: () => {},
+    })
+    const took = (mv.decisions ?? []).slice(before)
+    const moved = took.find((d) => d.action === 'walk' && d.ok !== false)
+    if (!moved) return `with nothing fresh at workbench he did not walk to a fresh place: ${took.map((d) => d.action).join(', ')}`
+    if (String(moved.changes?.place ?? '') === 'workbench') return 'the walk did not leave the stale place'
+
+    // 4. the same thing is not pondered again inside half an hour
+    const th = blank()
+    th.place = 'middle'
+    th.spot = { x: spotOf('middle').x, z: spotOf('middle').z }
+    th.hour = 12
+    th.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.5, joy: 0.6, calm: 0.5 }
+    const first = perform({ state: th, soul: defaultSoul(), action: 'ponder', params: {}, now, madeDir: dir, secs: 30 })
+    if (!first.success) return `the first ponder failed: ${first.message}`
+    const firstWhat = (th as unknown as { ponders?: { what?: string }[] }).ponders?.slice(-1)[0]?.what ?? ''
+    if (!recentPonderOf(th, firstWhat, new Date(now.getTime() + 60_000))) return 'the first ponder was not remembered'
+    const second = perform({ state: th, soul: defaultSoul(), action: 'ponder', params: {}, now: new Date(now.getTime() + 60_000), madeDir: dir, secs: 30 })
+    if (second.success) {
+      const secondWhat = (th as unknown as { ponders?: { what?: string }[] }).ponders?.slice(-1)[0]?.what ?? ''
+      if (ponderedKey(secondWhat) === ponderedKey(firstWhat)) return `the same thing was pondered again inside half an hour: ${secondWhat}`
+    } else if (!/already turned|half hour|somewhere else/i.test(second.message)) {
+      return `the repeated ponder refusal was unclear: ${second.message}`
+    }
+    return null
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

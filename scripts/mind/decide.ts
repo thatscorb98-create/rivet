@@ -8,6 +8,7 @@ import { LIKE_KINDS } from '../../shared/interests'
 import { plainAsk } from '../../shared/asks'
 import { isWorthwhileQuestion } from '../../shared/thought-topics'
 import { recentWonderOf } from '../../shared/wonders'
+import { stallOf } from './pondering'
 
 /**
  * One short decision, made after a fresh observation.
@@ -174,6 +175,7 @@ THE RULES OF THE ANSWER
 - "liked" is one real thing from this act that you liked — a place, a thing, a sight or the painting subject — in the exact words you would use. Put null when nothing was really liked. Never fill it to please; a like becomes part of your interests only when you really said it three times.
 - Vary your sentences. Do not open two answers the same way.
 - Do not do the same thing twice running. If you have just looked at something, do something else with it. If you have just had a thought, let it sit and do something else.
+- If an action was refused for having no reason of your own, it is not offered now. Do not choose it again; choose another action, or give a real reason in params.why when it is offered again.
 - \"pace\" is yours: send \"short\" to think less and stay longer in one thing, \"deep\" to think more and move in shorter steps, or leave it \"keep\" to stay as you are. It stays that way after this block.
 
 THE PERSON
@@ -237,6 +239,8 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
   if (fromSentence && !params.to && !params.at && !params.place) params.to = fromSentence
 
   const f = factsOf(view)
+  const stalledHere = name === 'walk' ? null : stallOf(view.state, name, f.place, now)
+  if (stalledHere) return { decision: null, why: stalledHere.why }
   const recent = view.state.decisions ?? []
   // parameters, per action, checked against the real world
   if (name === 'walk') {

@@ -160,6 +160,13 @@ export function observeOf(args: {
       ? `What has gone wrong lately: ${failed.map((d) => `${d.action}: ${d.result}`).join(' | ')}. Do not do that again just as it was.`
       : '',
 
+    (() => {
+      const noReason = [...failed].reverse().find((d) => /you gave no reason of your own/i.test(String(d.result ?? '')))
+      return noReason
+        ? `Your last try at ${noReason.action} was refused: "${noReason.result}" You gave no reason of your own for it, so it is not offered now. Choose another action, or give a real reason in params.why when it is offered again.`
+        : ''
+    })(),
+
     `How you feel, out of 100: ${
       feelings
         ? `fullness ${Math.round(feelings.fullness * 100)}, energy ${Math.round(feelings.energy * 100)}, wonder ${Math.round(
