@@ -810,8 +810,9 @@ export async function startEnclosure(): Promise<void> {
       topicLimit = 3
     }
     const active = topics.find((t) => t.name === openTopic)
+    const reflection = active ? ((s.topics ?? []).find((t) => t.name === active.name)?.reflection ?? '') : ''
     const sig = active
-      ? `topic|${active.name}|${topicLimit}|${active.thoughts.map((t) => `${t.at}:${t.text}`).join('|')}`
+      ? `topic|${active.name}|${topicLimit}|${reflection}|${active.thoughts.map((t) => `${t.at}:${t.text}`).join('|')}`
       : `list|${topics.map((t) => `${t.name}=${t.count}@${t.latestAt}`).join('|')}`
     if (list.dataset.sig === sig) return
     list.dataset.sig = sig
@@ -835,6 +836,9 @@ export async function startEnclosure(): Promise<void> {
     list.className = 'chat topicDetail'
     list.innerHTML =
       `<li class="topicBar"><button class="tiny topicBack" type="button" data-topic-back="1">all topics</button><span class="topicTitle">${esc(active.name)} - ${active.count}</span>${more ? '<button class="tiny topicMore" id="topicShowMore" type="button">Show more</button>' : ''}</li>` +
+      (reflection
+        ? `<li class="topicReflection"><span class="tag">WHY IT KEEPS COMING BACK</span><p>${esc(reflection)}</p></li>`
+        : '') +
       shown
         .map(
           (e) =>

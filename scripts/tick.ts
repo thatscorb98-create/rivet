@@ -44,6 +44,7 @@ import { runTiming } from './mind/timing'
 import { noteGap } from './mind/gap'
 import { syncStateInterests } from './mind/interest-sync'
 import { isQuestionThought } from '../shared/thought-topics'
+import { refreshTopicReflections } from './mind/reflections'
 import { mirrorInnerLife } from './mind/inner-sync'
 import { refreshInnerLife } from './mind/inner-life'
 import { SaveQueue, gitFileSha, publishStateGit, stateFileProblem, writeStateJson } from './mind/save'
@@ -397,6 +398,18 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       // and the same act goes to the table the page reads without a cache, so
       // the strip is seconds behind him, not five minutes behind
       void writeLive(state)
+    }
+  }
+
+  // A new top topic, or a topic he has not reflected on in a day: one short
+  // line in his own words, from his real thoughts. Never while the person waits.
+  if (!workOf(state).length) {
+    clearStopForLine()
+    const reflected = await refreshTopicReflections(state, soul, now)
+    if (reflected) {
+      console.log(`reflection (${reflected.source}): ${reflected.topic} — ${reflected.reflection}`)
+      write(state)
+      saveSoul(soul)
     }
   }
 

@@ -53,6 +53,7 @@ import { feelingLean, applyEffect } from '../shared/feelings'
 import { repeatedWonder, thoughtful } from './mind/pondering'
 import { activeWonder, addWonder, closeWonderWithTry, expireWonders, isTryAct, openWonders, wonderPlaceOf, WONDER_LETGO_MS, WONDER_MAX_OPEN } from '../shared/wonders'
 import { answerPrompt } from './mind/inner-life'
+import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
 import { goalTitleOf, runBlock, settleLoopPaint } from './mind/loop'
 import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
@@ -5683,5 +5684,102 @@ check(286, 'thought topics are real-life things with plain question and read top
   const grouped = groupThoughts(src, [{ at: '2026-12-17T12:00:00.000Z', text: 'I saw the cat sitting by the fence', ...tagged }], MAX_TOPICS, now)
   if (grouped[0]?.name !== 'the cat') return `the Corbin topic did not appear: ${grouped.map((t) => t.name).join(', ')}`
   if (TOPIC_FADE_MS !== 14 * 24 * 60 * 60 * 1000) return 'the topic fade is not 14 days'
+  return null
+})
+
+// Check 287: the top topic gets one short reflection in his own words, grounded
+// in his real thoughts; an invented line is refused; it is stored on the topic
+// and shown inside an opened topic. It runs on a new top or once a day.
+await checkAsync(287, 'a topic reflection is written from real thoughts, stored on the topic, shown in its detail, and refreshed on a new top or once a day', async () => {
+  const now = new Date('2026-12-17T12:00:00.000Z')
+  const mk = (): CreatureState => {
+    const s = blank()
+    s.thoughtLog = [
+      { at: '2026-12-17T08:00:00.000Z', text: 'the water is low and cold', from: 'him' },
+      { at: '2026-12-17T09:00:00.000Z', text: 'the water is low and cold', from: 'him' },
+      { at: '2026-12-17T10:00:00.000Z', text: 'the water is low and cold', from: 'him' },
+      { at: '2026-12-17T10:30:00.000Z', text: 'the sky is pale this morning', from: 'him' },
+      { at: '2026-12-17T10:40:00.000Z', text: 'the sky is pale this morning', from: 'him' },
+    ]
+    s.lastTick = now.toISOString()
+    return s
+  }
+  const realThoughts = [{ text: 'the water is low and cold' }]
+  if (!reflectionIsGrounded('I keep coming back to the water because I notice it is low and cold.', 'the water', realThoughts))
+    return 'a grounded reflection in his own words was refused'
+  if (reflectionIsGrounded('I keep coming back to the water because it is always full of silver fish.', 'the water', realThoughts))
+    return 'a reflection that invented silver fish was accepted'
+  if (reflectionIsGrounded('As an AI, I find the water fascinating.', 'the water', realThoughts))
+    return 'an assistant line was accepted as his reflection'
+  const fb = reflectionFallback('the water', [{ text: 'the water is low and cold' }])
+  if (!/^I keep coming back to the water\./.test(fb) || !fb.includes('the water is low and cold'))
+    return `the fallback reflection is not his own line: ${fb}`
+
+  const s = mk()
+  const soul = defaultSoul()
+  let calls = 0
+  const asked: string[] = []
+  const stub = async (_system: string, user: string) => {
+    calls += 1
+    asked.push(user)
+    if (user.includes('Topic: the garden'))
+      return { text: JSON.stringify({ reflection: 'I keep coming back to the garden because I notice it is dark and wet.' }), error: null, tokens: { in: 10, out: 4 }, model: 'stub' }
+    return {
+      text: JSON.stringify({ reflection: 'I keep coming back to the water because I notice it is low and cold.' }),
+      error: null,
+      tokens: { in: 10, out: 4 },
+      model: 'stub',
+    }
+  }
+  const first = await refreshTopicReflections(s, soul, now, { ask: stub })
+  if (!first || first.topic !== 'the water' || first.source !== 'model') return `the first reflection did not run: ${JSON.stringify(first)}`
+  if (calls !== 1 || !asked[0].includes('the water is low and cold')) return 'the reflection model did not receive his real thoughts'
+  const rec = (s.topics ?? []).find((t) => t.name === 'the water')
+  if (!rec?.reflection || rec.reflection !== first.reflection) return 'the reflection was not stored on its topic'
+  if (!rec.reflectionAt || !rec.reflectedCount) return 'the reflection lost its time or thought count'
+  if (s.topTopic !== 'the water') return `the top topic was not recorded: ${s.topTopic}`
+  if ((s as unknown as { thoughtLog?: unknown[] }).thoughtLog?.some((t) => (t as { text?: string }).text === first.reflection))
+    return 'the reflection was shoved into the thought log as a thought'
+  const second = await refreshTopicReflections(s, soul, now, { ask: stub })
+  if (second || calls !== 1) return 'the same top topic reflected twice on the same day'
+
+  // once a day: the same top reflects again after a day
+  const nextDay = new Date(now.getTime() + 25 * 60 * 60 * 1000)
+  const daily = await refreshTopicReflections(s, soul, nextDay, { ask: stub })
+  if (!daily || daily.topic !== 'the water' || Number(calls) !== 2) return 'the daily reflection did not run after a day'
+
+  // a new top topic reflects at once when it reaches the top
+  s.thoughtLog = [
+    ...(s.thoughtLog ?? []),
+    { at: new Date(nextDay.getTime() + 60_000).toISOString(), text: 'the garden is dark and wet', from: 'him' },
+    { at: new Date(nextDay.getTime() + 120_000).toISOString(), text: 'the garden is dark and wet', from: 'him' },
+    { at: new Date(nextDay.getTime() + 180_000).toISOString(), text: 'the garden is dark and wet', from: 'him' },
+    { at: new Date(nextDay.getTime() + 240_000).toISOString(), text: 'the garden is dark and wet', from: 'him' },
+  ] as CreatureState['thoughtLog']
+  const later = new Date(nextDay.getTime() + 300_000)
+  s.lastTick = later.toISOString()
+  const switched = await refreshTopicReflections(s, soul, later, { ask: stub })
+  if (!switched || switched.topic !== 'the garden' || Number(calls) !== 3)
+    return `a new top topic did not get its reflection: ${JSON.stringify(switched)} calls ${calls}`
+  const garden = (s.topics ?? []).find((t) => t.name === 'the garden')
+  if (!garden?.reflection || !/garden/.test(garden.reflection)) return 'the new top reflection was not stored on the garden topic'
+
+  // an invented model line is refused and his own real thought is quoted instead
+  const bad = mk()
+  const badSoul = defaultSoul()
+  const invented = await refreshTopicReflections(bad, badSoul, now, {
+    ask: async () => ({ text: JSON.stringify({ reflection: 'I keep coming back to the water because silver fish live in it.' }), error: null, tokens: { in: 5, out: 4 }, model: 'stub' }),
+  })
+  if (!invented || invented.source !== 'own') return 'an invented reflection was accepted instead of falling back'
+  const badRec = (bad.topics ?? []).find((t) => t.name === 'the water')
+  if (!badRec?.reflection?.includes('the water is low and cold')) return `the fallback did not quote his real thought: ${badRec?.reflection}`
+  if (/silver fish/i.test(badRec.reflection)) return 'the invented fish reached the stored reflection'
+
+  // the page shows the reflection inside the opened topic
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const fn = js.slice(js.indexOf('function thoughtsDom'), js.indexOf("document.getElementById('askForm')"))
+  if (!fn.includes('s.topics') || !fn.includes('topicReflection') || !fn.includes('WHY IT KEEPS COMING BACK'))
+    return 'the mind detail does not show the stored reflection inside the topic'
+  if (!/topicReflection/.test(readFileSync('src/zoo.css', 'utf8'))) return 'the reflection has no style on the phone'
   return null
 })
