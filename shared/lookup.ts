@@ -447,13 +447,37 @@ export function cleanLookupFailures(state: CreatureState): boolean {
   }
   const fix = (list: LookupRecord[]): void => {
     for (const rec of list) {
-      if (!rec || rec.fallback || !isLookupFailureNote(rec.learned ?? '')) continue
-      rec.fallback = true
-      delete rec.topic
-      delete rec.feeling
-      rec.lines = []
-      rec.learned = `I tried to look up ${rec.title || rec.address || 'that'} on the computer, but the page asked for a human check. I did not make up an answer.`
-      changed = true
+      if (!rec) continue
+      const failed = Boolean(rec.fallback) || isLookupFailureNote(rec.learned ?? '')
+      if (!failed) continue
+      let recChanged = false
+      if (!rec.fallback) {
+        rec.fallback = true
+        recChanged = true
+      }
+      if (rec.topic) {
+        delete rec.topic
+        recChanged = true
+      }
+      if (rec.feeling) {
+        delete rec.feeling
+        recChanged = true
+      }
+      if (rec.lines?.length) {
+        rec.lines = []
+        recChanged = true
+      }
+      // old failed lines bolted a feeling onto the failure and used wording
+      // that reads like a learned fact; keep one plain honest failure line
+      const old = rec.learned ?? ''
+      if (/it left me feeling/i.test(old) || /gave me nothing i could read/i.test(old)) {
+        const why = /unfortunately,? bots use duckduckgo too|confirm this search|select all squares|human check/i.test(old)
+          ? ' (the page asked for a human check)'
+          : ''
+        rec.learned = `I tried to look up ${rec.title || rec.address || 'that'} on the computer, but I found nothing useful to read${why}. I did not make up an answer.`
+        recChanged = true
+      }
+      if (recChanged) changed = true
     }
   }
   fix((state.lookups ?? []) as LookupRecord[])

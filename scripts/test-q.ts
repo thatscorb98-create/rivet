@@ -6212,6 +6212,31 @@ check(290, 'failed reads and bot checks stay in lookups only, with no thought, t
   if (!worldLookups.some((l) => l.at === at && l.fallback && !l.feeling && !l.topic))
     return 'the world copy of the old lookup was not cleaned'
   if (!plainThought('I swept the porch and stacked the dry kindling.')) return 'a real thought was refused'
+
+  // an old fallback record that still carried a feeling and topic is cleaned too
+  const oldFallbackAt = '2026-12-17T05:01:29.203Z'
+  const s2 = blank()
+  s2.lookups = [
+    {
+      at: oldFallbackAt,
+      url: 'https://html.duckduckgo.com/html/?q=wheelbarrow',
+      address: 'https://html.duckduckgo.com/html/?q=wheelbarrow',
+      title: 'wheelbarrow',
+      lines: ['Unfortunately, bots use DuckDuckGo too.'],
+      learned:
+        'I tried to look up wheelbarrow on the computer, but the page gave me nothing I could read (the page asked for a human check). It left me feeling energy. I did not make up an answer.',
+      topic: 'the wheelbarrow',
+      feeling: 'energy',
+      fallback: true,
+      question: 'what is the wheelbarrow?',
+    },
+  ]
+  cleanLookupFailures(s2)
+  const fb = (s2.lookups ?? [])[0]
+  if (fb?.feeling || fb?.topic || fb?.lines?.length) return `an old fallback still has feeling, topic or lines: ${JSON.stringify(fb)}`
+  if (/it left me feeling|gave me nothing i could read/i.test(fb?.learned ?? '')) return `an old fallback still reads like a learned note: ${fb?.learned}`
+  if (!/found nothing useful/i.test(fb?.learned ?? '') || !/did not make up an answer/i.test(fb?.learned ?? ''))
+    return `the old fallback is not a plain failure: ${fb?.learned}`
   if ((s.thoughtLog ?? []).some((t) => t.source === 'lookup' && /unfortunately, bots use duckduckgo/i.test(t.text)))
     return 'a bot-check line is still in thoughtLog'
   return null
