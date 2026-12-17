@@ -7,6 +7,7 @@ import type { LikeKind } from '../../shared/interests'
 import { LIKE_KINDS } from '../../shared/interests'
 import { plainAsk } from '../../shared/asks'
 import { isWorthwhileQuestion } from '../../shared/thought-topics'
+import { recentWonderOf } from '../../shared/wonders'
 
 /**
  * One short decision, made after a fresh observation.
@@ -165,7 +166,7 @@ Answer with JSON only. No code block, no greeting, no note. Exactly this shape:
 THE RULES OF THE ANSWER
 - "action.name" must be one of the actions you are offered, and it must be the exact name, never a sentence: "paint", not "paint the pond". Use "params" for the rest: {"subject":"pond"}, {"at":"the pond"}, {"what":"wall"}, {"words":"..."}.
 - "doing" is the body: what you pick up, where you step, what you put down. It is not a thought.
-- A real question about the world is welcome in your "think" line, and in "question" when you choose wonder: why does..., how does..., what lives..., what happens when... Never "what is the <thing>?"; that only names it and is not a question. Ask about what you really saw, what you read from Corbin, or what you wondered, in your own words.
+- A real question about the world is welcome in your "think" line, and in "question" when you choose wonder: why does..., how does..., what lives..., what happens when... Never "what is the <thing>?"; that only names it and is not a question. A wonder may start from your thoughts, what you read at the internet cafe, Corbin's words, your mood or feelings, the sky and time of day, a memory, something you liked or imagined, or a nearby thing. Do not wonder about the same thing again within six hours. Ask in your own words.
 - "narration" is spoken out loud. "think" is inside your head. They must never be the same sentence, and never the same idea in other words.
 - "intention" is "keep" while you are in the middle of something, and "change" when you drop it or start something else. When you change it, give "task" with the new title and its step out of the total.
 - Say only what happened or what you are doing now. Never invent a thing you have not seen, a feeling you do not have, or work you have not done.
@@ -190,7 +191,7 @@ When you paint, the subject is yours: leave "subject" out and the easel chooses 
 }
 
 /** Read and check one answer. Nothing is executed here. */
-export function validate(raw: string | null, can: Offer[], view: WorldView): Validated {
+export function validate(raw: string | null, can: Offer[], view: WorldView, now: Date = new Date()): Validated {
   if (!raw) return { decision: null, why: 'no answer came back' }
   const start = raw.indexOf('{')
   const end = raw.lastIndexOf('}')
@@ -337,11 +338,22 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
     if (!params.seed) return { decision: null, why: 'plant needs "seed", what you are putting in the pot, four words or fewer' }
   }
   if (name === 'wonder') {
+    params.what = words(params.what ?? params.subject ?? params.thing, 6)
     params.question = words(params.question ?? '', 22)
     if (!isWorthwhileQuestion(params.question))
       return {
         decision: null,
         why: 'the wonder needs "question": one real question about the thing in your own words (why, how, what lives, what happens when), 22 words or fewer, ending with a question mark. Never "what is the <thing>?"',
+      }
+    if (!params.what)
+      return {
+        decision: null,
+        why: 'the wonder needs "what": one real thing from your thoughts, what you read, Corbin\'s words, a memory, something you liked or imagined, your mood, the sky and time of day, or something near you',
+      }
+    if (recentWonderOf(view.state, params.what, now))
+      return {
+        decision: null,
+        why: `the wonder is about "${params.what}", and you already wondered about it in the last six hours. Choose a different thing to wonder about, and ask one real question about that thing`,
       }
   }
   if (name === 'water') {
@@ -502,8 +514,8 @@ export async function decide(args: {
     const ask =
       attempt === 1
         ? args.observation
-        : /^the wonder needs/.test(why ?? '')
-          ? `${args.observation}\n\nOne thing was wrong with your answer: if you choose wonder, put one real question about that thing in params.question, in your own words. Use why, how, what lives or what happens when, 22 words or fewer, ending with a question mark. Never "what is the <thing>?". Answer the same way again.`
+        : /^the (?:wonder needs|wonder is about)/.test(why ?? '')
+          ? `${args.observation}\n\nOne thing was wrong with your answer: ${/^the wonder (?:is about|needs "what")/.test(why ?? '') ? `${why}. ` : ''}if you choose wonder, name one real thing in params.what and put one real question about that thing in params.question, in your own words, and do not use a thing you already wondered about in the last six hours. Use why, how, what lives or what happens when, 22 words or fewer, ending with a question mark. Never "what is the <thing>?". Answer the same way again.`
           : `${args.observation}\n\nOne thing was wrong with your answer, and it was the question: it must be ONE plain question, one sentence, twenty words at most, ending with a question mark, starting with how, what, why or where. Answer the same way again, with that question right.`
     const call = await askNvidia(args.system, ask, 'decision')
     calls.push(call)
@@ -518,7 +530,8 @@ export async function decide(args: {
     why = seen.why
     console.log(`::warning::decision refused: ${why}`)
     // only a broken question is worth a second call, and one broken wonder question
-    if (!/^the (?:ask|wonder) needs/.test(why)) break
+    // (or a repeated wonder about the same thing)
+    if (!/^the (?:ask|wonder) needs|^the wonder is about/.test(why)) break
   }
 
   return { chosen: null, why: why ?? 'no usable answer', calls, raw }

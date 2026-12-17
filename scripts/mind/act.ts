@@ -96,6 +96,7 @@ import {
   topicFromQuestion,
 } from '../../shared/thought-topics'
 import { LOOKUP_CAP_LINE, lookupCapReached } from '../../shared/questions'
+import { isTryAct, openWonders, recentWonderTryAt, wonderPlaceOf, wonderTryBlocked } from '../../shared/wonders'
 import type { Feeling } from '../../shared/types'
 
 /** The acts that take something out of him, so their cost is not one small step. */
@@ -641,6 +642,21 @@ export function perform(args: ActArgs): ActionResult {
   }
 
   /** His feet at a place, and the walk that put them there, in his own file. */
+  // A try is not repeated: if the same action on the same thing was already
+  // tried and closed in the last six hours, refuse it honestly.
+  if (isTryAct(name)) {
+    const openHere = openWonders(state, now).find((w) => (w.place || wonderPlaceOf(w.what)) === place)
+    const blocked = openHere
+      ? wonderTryBlocked(state, openHere.what, name, now)
+        ? openHere
+        : null
+      : recentWonderTryAt(state, place, name, now)
+    if (blocked) {
+      state.activity = 'finding that it cannot be done just now'
+      return no(`You already tried ${name} for ${blocked.what} in the last six hours. Try something else there.`)
+    }
+  }
+
   const standAtPlace = (key: SpotKey, text: string): void => {
     const spot = yardPlaceOf(key).spot
     state.place = key
@@ -665,7 +681,7 @@ export function perform(args: ActArgs): ActionResult {
   // the three new tidies (studio brushes, house porch, journal paper) are below,
   // each on its own; the crayons tidy stays where it was, at the easel only
   if (MORE[name] && !(name === 'tidy' && (place === 'studio' || place === 'house' || place === 'journal'))) {
-    const out = runMore(name, { state, place, params: params as Record<string, string>, now, yard: args.yard })
+    const out = runMore(name, { state, soul, place, params: params as Record<string, string>, now, yard: args.yard })
     if (!out.ok) {
       state.activity = 'finding that it cannot be done just now'
       return no(out.why)

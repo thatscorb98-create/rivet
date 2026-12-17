@@ -32,6 +32,37 @@ export type WonderRecord = {
 
 export const WONDER_MAX_OPEN = 2
 export const WONDER_LETGO_MS = 30 * 60_000
+/** A wonder about one thing rests this long after it opens or closes. */
+export const WONDER_REPEAT_MS = 6 * 60 * 60_000
+
+/** The normalized thing a wonder names, so "The house." and "the house" match. */
+export function wonderKey(raw: string): string {
+  const words = String(raw ?? '')
+    .toLowerCase()
+    .replace(/[’']/g, "'")
+    .replace(/[^a-z0-9'\s-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^(?:the|a|an)\s+/, '')
+    .split(' ')
+    .filter(Boolean)
+  if (words.length) {
+    const last = words[words.length - 1]
+    if (last.length > 3 && /[^s]s$/.test(last) && !/ss$/.test(last)) words[words.length - 1] = last.slice(0, -1)
+  }
+  return words.join(' ').trim()
+}
+
+/** True when two wonder names mean the same thing, including a short name inside a longer one. */
+export function sameWonderThing(a: string, b: string): boolean {
+  const x = wonderKey(a)
+  const y = wonderKey(b)
+  if (!x || !y) return false
+  if (x === y) return true
+  const long = x.length >= y.length ? x : y
+  const short = x.length >= y.length ? y : x
+  return short.length >= 4 && ` ${long} `.includes(` ${short} `)
+}
 
 /** The thing a wonder names, read from its own words when `what` is missing. */
 export function wonderWhat(w: { what?: string; text?: string }): string {
@@ -108,6 +139,85 @@ export function activeWonder(state: CreatureState, now: Date = new Date()): Wond
 }
 
 /**
+ * The recent wonder about the same thing, if there is one: still open, or
+ * closed in the last six hours. A thing already wondered about is done for
+ * this stretch, whether it was tried or let go.
+ */
+export function recentWonderOf(
+  state: CreatureState,
+  what: string,
+  now: Date = new Date(),
+  windowMs: number = WONDER_REPEAT_MS,
+): WonderRecord | null {
+  const key = wonderKey(what)
+  if (!key) return null
+  const cutoff = now.getTime() - windowMs
+  const list = [...wondersOf(state)].reverse()
+  for (const w of list) {
+    if (!sameWonderThing(w.what, what)) continue
+    if (w.status === 'open' || wonderIsOpen(w, now)) return w
+    const closed = ms(w.closedAt ?? w.triedAt ?? w.at)
+    if (closed > cutoff) return w
+  }
+  return null
+}
+
+export function wonderBlocked(state: CreatureState, what: string, now: Date = new Date()): boolean {
+  return Boolean(recentWonderOf(state, what, now))
+}
+
+/**
+ * The recent closed try of the same action on the same thing, within six hours.
+ * A tried and closed wondering does not use the same try again in that stretch.
+ */
+export function recentWonderTryOf(
+  state: CreatureState,
+  what: string,
+  action: string,
+  now: Date = new Date(),
+  windowMs: number = WONDER_REPEAT_MS,
+): WonderRecord | null {
+  const key = wonderKey(what)
+  const act = String(action ?? '').toLowerCase().trim()
+  if (!key || !act) return null
+  const cutoff = now.getTime() - windowMs
+  const list = [...wondersOf(state)].reverse()
+  for (const w of list) {
+    if (!sameWonderThing(w.what, what)) continue
+    if (String(w.triedAction ?? '').toLowerCase().trim() !== act) continue
+    const when = ms(w.triedAt ?? w.closedAt ?? w.at)
+    if (when > cutoff) return w
+  }
+  return null
+}
+
+export function wonderTryBlocked(state: CreatureState, what: string, action: string, now: Date = new Date()): boolean {
+  return Boolean(recentWonderTryOf(state, what, action, now))
+}
+
+/** The recent closed try of an action at a place, for a direct act guard. */
+export function recentWonderTryAt(
+  state: CreatureState,
+  place: string,
+  action: string,
+  now: Date = new Date(),
+  windowMs: number = WONDER_REPEAT_MS,
+): WonderRecord | null {
+  const act = String(action ?? '').toLowerCase().trim()
+  if (!act || !place) return null
+  const cutoff = now.getTime() - windowMs
+  const list = [...wondersOf(state)].reverse()
+  for (const w of list) {
+    if (String(w.triedAction ?? '').toLowerCase().trim() !== act) continue
+    const where = w.place || wonderPlaceOf(w.what)
+    if (where !== place) continue
+    const when = ms(w.triedAt ?? w.closedAt ?? w.at)
+    if (when > cutoff) return w
+  }
+  return null
+}
+
+/**
  * Close old wonderings: an old record without a status is history, and an open
  * wondering left alone past the set time is let go.
  */
@@ -140,19 +250,17 @@ export function addWonder(
   state: CreatureState,
   args: { what: string; place?: string; at?: string; text?: string; question?: string },
   now: Date = new Date(),
-): WonderRecord {
+): WonderRecord | null {
   const host = state as unknown as { wonders?: WonderRecord[] }
   expireWonders(state, now)
   const at = args.at ?? now.toISOString()
   const what = args.what.trim()
   const place = args.place || wonderPlaceOf(what)
   const list = host.wonders ?? []
-  const same = [...list].reverse().find((w) => w?.status === 'open' && wonderWhat(w).toLowerCase() === what.toLowerCase())
-  if (same) {
-    if (place) same.place = place
-    if (args.question) same.question = args.question
-    return same
-  }
+  // The same thing is left alone while it is open or for six hours after it
+  // closed. A wonder already tried or let go is done for this stretch.
+  const repeat = recentWonderOf(state, what, now)
+  if (repeat) return null
   const open = list.filter((w) => w?.status === 'open')
   while (open.length >= WONDER_MAX_OPEN) {
     const oldest = open.shift()!

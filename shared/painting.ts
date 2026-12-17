@@ -370,7 +370,7 @@ export function subjectInWorld(state: CreatureState, subject: string): boolean {
 
 const bareOf = (raw: string): string => wordTokens(raw).join(' ')
 
-function extractThing(raw: string, state: CreatureState, opts: { preferWorld?: boolean; verbs?: boolean } = {}): string {
+export function extractThing(raw: string, state: CreatureState, opts: { preferWorld?: boolean; verbs?: boolean } = {}): string {
   const text = cleanLine(raw)
   if (!text) return ''
   if (opts.preferWorld !== false) {

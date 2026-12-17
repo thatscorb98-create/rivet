@@ -1183,11 +1183,11 @@ export function offersOf(view: WorldView): Offers {
   const canWonder = openWonders(state).length < WONDER_MAX_OPEN
   if (thoughtful(state)) {
     add('ponder', 'stand and think', 'stand still and turn over one real thing, with nothing to show for it', 45)
-    if (canWonder) add('wonder', 'wonder about something', 'wonder about one real thing near you; params: {"what":"the thing","question":"one real question in your own words, why / how / what lives / what happens when?". Never "what is the <thing>?"} and then try something about it', 40)
+    if (canWonder) add('wonder', 'wonder about something', 'wonder about one real thing from your thoughts, what you read at the internet cafe, Corbin\'s words, a memory, something you liked or imagined, your mood, the sky and time of day, or something near you; do not wonder about the same thing again within six hours; params: {"what":"the thing","question":"one real question in your own words, why / how / what lives / what happens when?"}. Never "what is the <thing>?" and then try something about it', 40)
     else cannot.push({ name: 'wonder', why: 'two wonderings are already open. Try something about one of them first' })
   } else {
     add('ponder', 'stand and think', 'stand still and turn over one real thing, with nothing to show for it', 45)
-    if (canWonder) add('wonder', 'wonder about something', 'wonder about one real thing near you; params: {"what":"the thing","question":"one real question in your own words, why / how / what lives / what happens when?". Never "what is the <thing>?"} and then try something about it', 40)
+    if (canWonder) add('wonder', 'wonder about something', 'wonder about one real thing from your thoughts, what you read at the internet cafe, Corbin\'s words, a memory, something you liked or imagined, your mood, the sky and time of day, or something near you; do not wonder about the same thing again within six hours; params: {"what":"the thing","question":"one real question in your own words, why / how / what lives / what happens when?"}. Never "what is the <thing>?" and then try something about it', 40)
     else cannot.push({ name: 'wonder', why: 'two wonderings are already open. Try something about one of them first' })
   }
   const piled = (state.thoughtLog ?? []).filter((t) => Date.now() - Date.parse(t.at) < 3_600_000).length

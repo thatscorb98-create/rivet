@@ -60,7 +60,7 @@ import { offersOf } from './mind/manifest'
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
 import { repeatedWonder, thoughtful } from './mind/pondering'
-import { activeWonder, addWonder, closeWonderWithTry, expireWonders, isTryAct, openWonders, wonderPlaceOf, WONDER_LETGO_MS, WONDER_MAX_OPEN } from '../shared/wonders'
+import { activeWonder, addWonder, closeWonderWithTry, expireWonders, isTryAct, openWonders, recentWonderOf, wonderKey, wonderPlaceOf, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { answerPrompt } from './mind/inner-life'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
 import { goalTitleOf, keepThought, runBlock, settleLoopPaint } from './mind/loop'
@@ -7233,5 +7233,220 @@ check(299, 'a subject painted 5 to 8 paintings ago is left alone, an inner subje
   const learnedChoice = chooseSubject(learned, defaultSoul(), at)
   if (learnedChoice.shelf !== 'learned' || !/squid/i.test(learnedChoice.subject))
     return `a learned subject stopped working: ${learnedChoice.shelf}: ${learnedChoice.subject}`
+  return null
+})
+
+// Check 300: wonders stop looping. The same thing is left alone while open
+// and for six hours after it closes, a different subject is chosen instead,
+// the same try action on the same thing is refused in that stretch, and a
+// wonder can start from a thought, a reading or Corbin's words, not only a
+// nearby object. The cafe lookup cap still holds for a wonder question.
+check(300, 'a wonder repeats nothing for six hours, a different subject is chosen, the same try is refused, inner sources start wonders, and the lookup cap holds', () => {
+  const now = new Date('2026-12-17T20:00:00.000Z')
+  const dir = mkdtempSync(join(tmpdir(), 'rivet-wonder-'))
+  if (wonderKey('House.') !== wonderKey('the house')) return 'the same thing does not normalize the same way'
+
+  // a second wonder on the same thing is refused while open and after close
+  const s = blank()
+  s.place = 'house'
+  s.spot = { x: spotOf('house').x, z: spotOf('house').z }
+  s.lastTick = now.toISOString()
+  const first = addWonder(s, { what: 'the house', place: 'house', at: new Date(now.getTime() - 60_000).toISOString() }, now)
+  if (!first) return 'the first wonder was refused'
+  if (!recentWonderOf(s, 'house', now)) return 'an open wonder was not remembered'
+  const second = addWonder(s, { what: 'House.', place: 'house', at: now.toISOString() }, now)
+  if (second) return 'a second wonder about the same open thing was accepted'
+  if ((s.wonders ?? []).length !== 1) return `the open repeat added a wonder: ${(s.wonders ?? []).length}`
+  first.status = 'tried'
+  first.triedAt = now.toISOString()
+  first.triedAction = 'tidy'
+  first.closedAt = now.toISOString()
+  first.closedWhy = 'answered by what he tried'
+  const within = new Date(now.getTime() + 2 * 3_600_000)
+  const third = addWonder(s, { what: 'the house', place: 'house', at: within.toISOString() }, within)
+  if (third) return 'a closed wonder about the same thing was accepted inside six hours'
+  if (!recentWonderOf(s, 'the house', within)) return 'a recently closed wonder was not remembered'
+  const letgo = blank()
+  letgo.wonders = [
+    {
+      id: 'w-letgo',
+      at: new Date(now.getTime() - 3 * 3_600_000).toISOString(),
+      what: 'the big tree',
+      place: 'tree',
+      status: 'letgo',
+      closedAt: new Date(now.getTime() - 2 * 3_600_000).toISOString(),
+      closedWhy: 'nothing left to try there',
+    },
+  ]
+  if (addWonder(letgo, { what: 'the big tree', place: 'tree', at: now.toISOString() }, now))
+    return 'a let-go wonder about the same thing was accepted inside six hours'
+
+  // when the asked thing is a repeat, a different subject is chosen instead
+  const diff = blank()
+  diff.place = 'house'
+  diff.spot = { x: spotOf('house').x, z: spotOf('house').z }
+  diff.lastTick = now.toISOString()
+  ;(diff as unknown as { wonders?: unknown[] }).wonders = [
+    {
+      id: 'w-old-house',
+      at: new Date(now.getTime() - 3_600_000).toISOString(),
+      what: 'the house',
+      place: 'house',
+      status: 'letgo',
+      closedAt: new Date(now.getTime() - 3_500_000).toISOString(),
+      closedWhy: 'nothing left to try there',
+    },
+  ]
+  const out = perform({
+    state: diff,
+    soul: defaultSoul(),
+    action: 'wonder',
+    params: { what: 'the house', question: 'why does the house stay warm at night?' },
+    now,
+    madeDir: dir,
+    secs: 40,
+  })
+  if (!out.success) return `the wonder with a repeated subject did not choose another: ${out.message}`
+  const picked = (diff.wonders ?? []).slice(-1)[0]
+  if (!picked || wonderKey(picked.what) === 'house') return `the same thing was chosen again: ${picked?.what}`
+  if ((diff.wonders ?? []).length !== 2) return `the repeated subject still added a second house wonder: ${(diff.wonders ?? []).length}`
+
+  // the same try action on the same thing is refused within six hours
+  const tried = blank()
+  tried.place = 'house'
+  tried.spot = { x: spotOf('house').x, z: spotOf('house').z }
+  tried.lastTick = now.toISOString()
+  ;(tried as unknown as { wonders?: unknown[] }).wonders = [
+    {
+      id: 'w-try-house',
+      at: new Date(now.getTime() - 2 * 3_600_000).toISOString(),
+      what: 'the house',
+      place: 'house',
+      status: 'tried',
+      triedAt: new Date(now.getTime() - 3_600_000).toISOString(),
+      triedAction: 'tidy',
+      closedAt: new Date(now.getTime() - 3_600_000).toISOString(),
+      closedWhy: 'answered by what he tried',
+    },
+  ]
+  const repeatTry = perform({ state: tried, soul: defaultSoul(), action: 'tidy', params: {}, now, madeDir: dir, secs: 30 })
+  if (repeatTry.success) return 'the same try action on the same thing was accepted again'
+  if (!/already tried tidy for the house/i.test(repeatTry.message)) return `the repeated try refusal is unclear: ${repeatTry.message}`
+  const later = new Date(now.getTime() + WONDER_REPEAT_MS + 60_000)
+  const afterRest = perform({ state: tried, soul: defaultSoul(), action: 'tidy', params: {}, now: later, madeDir: dir, secs: 30 })
+  if (!afterRest.success) return `the same try was still refused after six hours: ${afterRest.message}`
+
+  // a wonder can start from a thought, a reading or Corbin's words
+  const fromThought = blank()
+  fromThought.place = 'house'
+  fromThought.spot = { x: spotOf('house').x, z: spotOf('house').z }
+  fromThought.lastTick = now.toISOString()
+  fromThought.thought = 'I keep thinking about the old lighthouse by the sea.'
+  fromThought.thoughtAt = now.toISOString()
+  const thoughtOut = perform({
+    state: fromThought,
+    soul: defaultSoul(),
+    action: 'wonder',
+    params: { question: 'why does the old lighthouse flash at night?' },
+    now,
+    madeDir: dir,
+    secs: 40,
+  })
+  if (!thoughtOut.success) return `a wonder from a thought failed: ${thoughtOut.message}`
+  const thoughtW = (fromThought.wonders ?? []).slice(-1)[0]
+  if (!thoughtW || !/lighthouse/i.test(thoughtW.what)) return `the thought did not start the wonder: ${thoughtW?.what}`
+
+  const fromReading = blank()
+  fromReading.place = 'house'
+  fromReading.spot = { x: spotOf('house').x, z: spotOf('house').z }
+  fromReading.lastTick = now.toISOString()
+  ;(fromReading as unknown as { lookups?: unknown[] }).lookups = [
+    {
+      at: new Date(now.getTime() - 30 * 60_000).toISOString(),
+      url: 'https://en.wikipedia.org/wiki/Moon',
+      address: 'https://en.wikipedia.org/wiki/Moon',
+      title: 'The Moon - Wikipedia',
+      lines: ["The Moon is Earth's only natural satellite."],
+      learned: 'I read that the moon pulls the tide. It left me feeling wonder.',
+      topic: 'moon',
+      question: 'why does the moon pull the tide?',
+      feeling: 'wonder',
+    },
+  ]
+  const readingOut = perform({
+    state: fromReading,
+    soul: defaultSoul(),
+    action: 'wonder',
+    params: { question: 'how does the moon pull the tide?' },
+    now,
+    madeDir: dir,
+    secs: 40,
+  })
+  if (!readingOut.success) return `a wonder from a reading failed: ${readingOut.message}`
+  const readingW = (fromReading.wonders ?? []).slice(-1)[0]
+  if (!readingW || !/moon/i.test(readingW.what)) return `the reading did not start the wonder: ${readingW?.what}`
+
+  const fromPerson = blank()
+  fromPerson.place = 'house'
+  fromPerson.spot = { x: spotOf('house').x, z: spotOf('house').z }
+  fromPerson.lastTick = now.toISOString()
+  ;(fromPerson as unknown as { chat?: unknown[] }).chat = [
+    {
+      at: new Date(now.getTime() - 20 * 60_000).toISOString(),
+      from: 'person',
+      text: 'I have been thinking about the old lighthouse by the sea.',
+    },
+    { at: new Date(now.getTime() - 19 * 60_000).toISOString(), from: 'him', text: 'I painted the house.' },
+  ]
+  const personOut = perform({
+    state: fromPerson,
+    soul: defaultSoul(),
+    action: 'wonder',
+    params: { question: 'how does a lighthouse flash at night?' },
+    now,
+    madeDir: dir,
+    secs: 40,
+  })
+  if (!personOut.success) return `a wonder from Corbin's words failed: ${personOut.message}`
+  const personW = (fromPerson.wonders ?? []).slice(-1)[0]
+  if (!personW || !/lighthouse/i.test(personW.what)) return `Corbin's words did not start the wonder: ${personW?.what}`
+
+  // the cafe lookup cap still holds for a wonder question
+  const capped = blank()
+  capped.place = 'netcafe'
+  capped.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+  capped.lastTick = now.toISOString()
+  ;(capped as unknown as { wonders?: unknown[] }).wonders = [
+    {
+      id: 'w-cap',
+      at: new Date(now.getTime() - 10 * 60_000).toISOString(),
+      what: 'the moon',
+      place: 'middle',
+      question: 'why does the moon pull the tide?',
+      status: 'open',
+    },
+  ]
+  const wonderQ = nextQuestion(capped, now)
+  if (!wonderQ || !/moon/i.test(wonderQ.question)) return `a wonder question did not reach the cafe flow: ${JSON.stringify(wonderQ)}`
+  capped.lookups = [
+    { at: new Date(now.getTime() - 30 * 60_000).toISOString(), url: 'https://example.org/a', address: 'https://example.org/a', title: 'a', lines: [], learned: 'a', topic: 'a topic' },
+    { at: new Date(now.getTime() - 20 * 60_000).toISOString(), url: 'https://example.org/b', address: 'https://example.org/b', title: 'b', lines: [], learned: 'b', topic: 'b topic' },
+    { at: new Date(now.getTime() - 10 * 60_000).toISOString(), url: 'https://example.org/c', address: 'https://example.org/c', title: 'c', lines: [], learned: 'c', topic: 'c topic' },
+  ]
+  if (lookupCapReached(capped, now)) {
+    // expected: three lookups in the past hour
+  } else return 'the three lookups in the past hour did not reach the cap'
+  if (nextQuestion(capped, now)) return 'the hourly lookup cap was not kept for a wonder flow'
+  const cappedLookup = perform({
+    state: capped,
+    soul: defaultSoul(),
+    action: 'lookup',
+    params: { query: 'moon', question: 'why does the moon pull the tide?' },
+    now,
+    madeDir: dir,
+    secs: 40,
+  })
+  if (cappedLookup.success) return 'the lookup ran for a wonder despite the hourly cap'
+  if (!/three lookups/i.test(cappedLookup.message)) return `the cap refusal is unclear: ${cappedLookup.message}`
   return null
 })

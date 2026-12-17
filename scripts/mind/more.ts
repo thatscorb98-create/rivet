@@ -6,7 +6,11 @@ import { statueOf } from '../../shared/statue'
 import { LANDMARK_JOBS, LANDMARK_JOB_NAMES, runLandmarkJob } from '../../shared/landmarks'
 import { KEEPSAKE_JOBS, runKeepsakeJob } from '../../shared/keepsakes'
 import { TIDY_JOBS, runTidyAct } from '../../shared/tidy'
-import { addWonder, wonderPlaceOf } from '../../shared/wonders'
+import type { Soul } from '../../shared/soul'
+import { moodOf } from '../../shared/mood'
+import { activeAspirations, openDreams } from '../../shared/inner-life'
+import { extractThing, tidySubject } from '../../shared/painting'
+import { addWonder, recentWonderOf, wonderKey, wonderPlaceOf } from '../../shared/wonders'
 import { isWorthwhileQuestion, topicFromQuestion } from '../../shared/thought-topics'
 
 /**
@@ -26,6 +30,8 @@ import { isWorthwhileQuestion, topicFromQuestion } from '../../shared/thought-to
 
 export type MoreArgs = {
   state: CreatureState
+  /** his memory, soul and likes, for a wonder that starts from his inner life */
+  soul?: Soul
   /** where he really stands */
   place: SpotKey
   params: Record<string, string>
@@ -379,37 +385,225 @@ function ponder(args: MoreArgs): MoreResult | string {
   }
 }
 
+/** What a wonder may start from, in order: inner life first, nearby things last. */
+type WonderSource = 'thought' | 'reading' | 'person' | 'memory' | 'like' | 'imagined' | 'mood' | 'sky' | 'made' | 'note' | 'statue' | 'near'
+type WonderOption = { name: string; detail: string; source: WonderSource; place: string }
+
+const WONDER_GENERIC = /^(?:the\s+)?(?:picture|painting|drawing|image|photo|story|song|poem|something|anything|nothing|everything)\b/i
+
+const wonderThing = (raw: string, state: CreatureState, preferWorld = true): string => {
+  const text = String(raw ?? '').replace(/\s+/g, ' ').trim()
+  if (!text) return ''
+  const found = extractThing(text, state, { preferWorld, verbs: true })
+  return found && !WONDER_GENERIC.test(found) ? found : ''
+}
+
+/**
+ * Build the real things he may wonder about from his own record. Nothing is
+ * invented: every name comes from a thought, read, Corbin line, memory, like,
+ * dream, mood, sky, or a thing in the yard. Inner life comes first; yard and
+ * map objects are allowed but are last.
+ */
+function buildWonderOptions(state: CreatureState, soul: Soul | undefined, place: SpotKey, now: Date): WonderOption[] {
+  const out: WonderOption[] = []
+  const seen = new Set<string>()
+  const add = (raw: string, detail: string, source: WonderSource, forcedPlace?: string): void => {
+    const name = tidySubject(raw, 5)
+    if (!name || WONDER_GENERIC.test(name)) return
+    const key = wonderKey(name)
+    if (!key || key.length < 3 || seen.has(key)) return
+    seen.add(key)
+    out.push({
+      name,
+      detail: String(detail || name).replace(/\s+/g, ' ').trim().slice(0, 120),
+      source,
+      place: forcedPlace || wonderPlaceOf(name, place),
+    })
+  }
+  const host = state as unknown as {
+    chat?: { at?: string; from?: string; text?: string }[]
+    lookups?: { at?: string; title?: string; lines?: string[]; learned?: string; topic?: string; question?: string; fallback?: boolean }[]
+  }
+
+  // 1. His own thoughts, newest first. A lookup note is read as a reading below.
+  const thoughts: { at?: string; text?: string; from?: string; source?: string }[] = []
+  if (state.thought) thoughts.push({ at: state.thoughtAt ?? undefined, text: state.thought, from: 'him' })
+  for (const t of [...(state.thoughtLog ?? [])].reverse()) {
+    if (!t?.text || t.source === 'lookup') continue
+    thoughts.push(t)
+  }
+  for (const t of thoughts.slice(0, 14)) {
+    const fromPerson = t.from === 'person'
+    const subject = wonderThing(String(t.text ?? ''), state, !fromPerson)
+    if (!subject) continue
+    add(
+      subject,
+      fromPerson ? `Corbin said: "${String(t.text).slice(0, 80)}"` : `you were thinking: "${String(t.text).slice(0, 80)}"`,
+      fromPerson ? 'person' : 'thought',
+    )
+  }
+
+  // 2. What he read at the internet cafe.
+  for (const l of [...(host.lookups ?? [])].reverse().slice(0, 8)) {
+    if (!l || l.fallback) continue
+    const title = String(l.title ?? '')
+      .replace(/\s*[-–—|]\s*(?:Wikipedia|DuckDuckGo).*$/i, '')
+      .trim()
+    const topic = String(l.topic ?? '').trim()
+    const rawList = [
+      /^(?:what he read|a thing he read|question about the world)$/i.test(topic) ? '' : topic,
+      title,
+      String(l.question ?? ''),
+      String(l.learned ?? ''),
+      ...(l.lines ?? []).slice(0, 2).map(String),
+    ]
+    let subject = ''
+    for (let i = 0; i < rawList.length; i++) {
+      const raw = rawList[i]
+      if (!raw) continue
+      const found = i <= 1 ? tidySubject(raw, 4) || wonderThing(raw, state, false) : wonderThing(raw, state, false)
+      if (found && !WONDER_GENERIC.test(found)) {
+        subject = found
+        break
+      }
+    }
+    if (!subject) continue
+    add(subject, `you read about it at the computer: "${String(l.learned || l.title || l.question || '').slice(0, 80)}"`, 'reading')
+  }
+
+  // 3. Things Corbin said to him: chat, letters, park notices, his lines in the log.
+  const personLines: { at?: string; text?: string }[] = []
+  for (const c of host.chat ?? []) if (c?.from === 'person' && c.text) personLines.push({ at: c.at, text: c.text })
+  for (const l of (state.letters ?? []) as unknown as { at?: string; text?: string }[]) if (l?.text) personLines.push({ at: l.at, text: l.text })
+  if (state.parkboard?.by === 'corbin' && state.parkboard.text)
+    personLines.push({ at: state.parkboard.at, text: state.parkboard.text })
+  for (const t of state.thoughtLog ?? []) if (t?.from === 'person' && t.text) personLines.push({ at: t.at, text: t.text })
+  for (const line of [...personLines].reverse().slice(0, 12)) {
+    const text = String(line.text ?? '').trim()
+    const subject = wonderThing(text, state, true)
+    if (!subject) continue
+    add(subject, `Corbin said: "${text.slice(0, 80)}"`, 'person')
+  }
+
+  // 4. Memories.
+  for (const m of [...(state.memory ?? [])].reverse().slice(0, 10)) {
+    const text = String(m?.text ?? '').trim()
+    const subject = wonderThing(text, state, true)
+    if (!subject) continue
+    add(subject, `you remember it: "${text.slice(0, 80)}"`, 'memory')
+  }
+
+  // 5. Things he liked.
+  for (const like of [...(soul?.memory?.likes ?? [])].reverse().slice(0, 8)) {
+    const subject =
+      tidySubject(like.thing ?? '', 5) ||
+      wonderThing(like.words || '', state, false) ||
+      wonderThing(like.act || '', state, false)
+    if (!subject) continue
+    add(subject, `you liked it: "${String(like.words || like.thing || like.act || '').slice(0, 80)}"`, 'like')
+  }
+
+  // 6. Things he imagined: his open dreams and aspirations, in his own words.
+  const inner = soul?.memory?.innerLife
+  for (const d of [...openDreams(inner)].reverse().slice(0, 5)) {
+    const subject = wonderThing(d.words, state, false) || tidySubject(d.words, 4)
+    if (!subject) continue
+    add(subject, `you dream of it: "${d.words.slice(0, 80)}"`, 'imagined')
+  }
+  for (const a of [...activeAspirations(inner)].reverse().slice(0, 3)) {
+    const subject = wonderThing(a.words, state, false) || tidySubject(a.words, 4)
+    if (!subject) continue
+    add(subject, `you want it: "${a.words.slice(0, 80)}"`, 'imagined')
+  }
+
+  // 7. His mood and his feelings.
+  const mood = moodOf(state, now)
+  add(`my ${mood.key} mood`, mood.line, 'mood')
+
+  // 8. The sky and the time of day.
+  const hour = Number.isFinite(state.hour) ? state.hour : now.getUTCHours()
+  const part = hour < 5 ? 'night' : hour < 8 ? 'dawn' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : hour < 21 ? 'evening' : 'night'
+  const weather = String(state.world?.weather ?? '').toLowerCase()
+  const skyWord =
+    weather === 'rain' ? 'rainy' : weather === 'storm' ? 'stormy' : weather === 'mist' ? 'misty' : weather === 'cloud' ? 'cloudy' : weather === 'clear' ? 'clear' : ''
+  const skyName = skyWord ? `the ${skyWord} ${part} sky` : `the ${part} sky`
+  add(skyName, `the sky is ${weather || 'open'} in the ${part}`, 'sky', 'middle')
+
+  // 9. His own work: the last picture, a note, the stone.
+  const painting = [...madeOf(state)].reverse().find((m) => m.kind === 'painting')
+  if (painting) add(painting.title ?? 'the last picture', 'it is still wet in one corner', 'made')
+  const note = [...journalOf(state)].reverse().find((j) => !j.struck)
+  if (note) add('my own note', `it says: ${note.text.slice(0, 60)}`, 'note')
+  const statue = statueOf(state)
+  if (statue) add(`the stone, ${statue.stage} of five steps done`, 'the dust in the chisel groove', 'statue')
+
+  // 10. Nearby yard objects: allowed, but the last choice.
+  const spot = spotOf(place)
+  const near = seenFrom(spot.x, spot.z, 16).filter((t) => t.kind !== 'light')
+  for (const t of near) add(t.name, t.note, 'near')
+  return out
+}
+
 /**
  * Wondering about one real thing.
  *
- * A wonder must name something that is really there: a thing in the yard, one of
- * his own pictures, his notes, the stone, or the person. Nothing is invented, and
- * the wonder is remembered so that two or three of them can become one act.
+ * A wonder starts from his own thoughts, what he read, Corbin's words, a
+ * memory, a like, a dream, his mood, the sky or time of day; nearby yard
+ * objects are allowed but last. A thing already open or closed in the last six
+ * hours is left alone, and a different fresh subject is chosen. Every wonder
+ * keeps one real question in his own words, never a bare "what is the thing?".
  */
 function wonder(args: MoreArgs): MoreResult | string {
-  const { state, now } = args
-  const spot = spotOf(args.place)
-  const near = seenFrom(spot.x, spot.z, 16).filter((t) => t.kind !== 'light')
-  const painting = [...madeOf(state)].reverse().find((m) => m.kind === 'painting')
-  const note = [...journalOf(state)].reverse().find((j) => !j.struck)
-  const statue = statueOf(state)
-  const asked = (args.params.what ?? '').toLowerCase().trim()
-  const options: { name: string; detail: string }[] = [
-    ...near.map((t) => ({ name: t.name, detail: t.note })),
-    ...(painting ? [{ name: painting.title ?? 'the last picture', detail: 'it is still wet in one corner' }] : []),
-    ...(note ? [{ name: 'my own note', detail: `it says: ${note.text.slice(0, 60)}` }] : []),
-    ...(statue ? [{ name: `the stone, ${statue.stage} of five steps done`, detail: 'the dust in the chisel groove' }] : []),
-  ]
+  const { state, now, soul } = args
+  const options = buildWonderOptions(state, soul, args.place, now)
   if (!options.length) return 'There is nothing near enough to wonder about.'
-  const picked =
-    (asked ? options.find((o) => o.name.toLowerCase().includes(asked) || asked.includes(o.name.toLowerCase())) : null) ??
-    options[(state.decisions ?? []).length % options.length]
-  const where = wonderPlaceOf(picked.name, args.place)
+  const askedRaw = String(args.params.what ?? '').replace(/\s+/g, ' ').trim()
+  const asked = tidySubject(askedRaw, 5) || askedRaw.slice(0, 60)
+  const askedKey = wonderKey(asked)
+  const askedBlocked = Boolean(askedKey && recentWonderOf(state, asked, now))
+  const fresh = options.filter((o) => !recentWonderOf(state, o.name, now))
+  const matches = (o: WonderOption): boolean =>
+    Boolean(askedKey) && (wonderKey(o.name) === askedKey || askedKey.includes(wonderKey(o.name)) || wonderKey(o.name).includes(askedKey))
+  let picked: WonderOption | undefined = askedKey ? fresh.find(matches) : undefined
+  if (!picked && askedKey && !askedBlocked) {
+    // a real asked thing he named in his own record, even when the short form missed
+    const host = state as unknown as { chat?: { from?: string; text?: string }[]; lookups?: { title?: string; learned?: string; question?: string }[] }
+    const lines = [
+      state.thought,
+      ...(state.thoughtLog ?? []).map((t) => t.text),
+      ...(host.chat ?? []).filter((c) => c.from === 'person').map((c) => c.text ?? ''),
+      ...(host.lookups ?? []).map((l) => [l.title, l.learned, l.question].filter(Boolean).join(' ')),
+      ...(state.memory ?? []).map((m) => m.text),
+      ...(state.letters ?? []).map((l) => l.text ?? ''),
+      ...(soul?.memory?.likes ?? []).map((l) => [l.thing, l.words, l.act].filter(Boolean).join(' ')),
+    ]
+      .filter(Boolean)
+      .join(' \n ')
+      .toLowerCase()
+    const bare = wonderKey(asked)
+    if (bare && lines.includes(bare)) {
+      picked = { name: asked, detail: 'it was on your mind', source: 'thought', place: wonderPlaceOf(asked, args.place) }
+    }
+  }
+  if (!picked) {
+    const innerSources = new Set<WonderSource>(['thought', 'reading', 'person', 'memory', 'like', 'imagined', 'mood', 'sky'])
+    const innerFresh = fresh.filter((o) => innerSources.has(o.source))
+    picked = (innerFresh.length ? innerFresh : fresh)[0]
+  }
+  if (!picked) return 'You have already wondered about everything on your mind and nearby in the last six hours. Let one of them rest.'
+  const where = picked.place || wonderPlaceOf(picked.name, args.place)
   // A wondering can carry one real question in his own words. A bare thing
-  // name is not a question, and no template question is built from it.
+  // name is not a question, and no template question is built from it. If the
+  // asked thing was a repeat and another subject took its place, a question
+  // about the old thing is not kept.
   const askedQ = String(args.params.question ?? '').replace(/\s+/g, ' ').trim()
-  const question = isWorthwhileQuestion(askedQ) ? askedQ : ''
-  addWonder(state, { what: picked.name, place: where, at: now.toISOString(), ...(question ? { question } : {}) }, now)
+  const questionFits =
+    !askedKey ||
+    wonderKey(picked.name) === askedKey ||
+    wonderKey(askedQ).includes(wonderKey(picked.name))
+  const question = isWorthwhileQuestion(askedQ) && questionFits ? askedQ : ''
+  const rec = addWonder(state, { what: picked.name, place: where, at: now.toISOString(), ...(question ? { question } : {}) }, now)
+  if (!rec) return `You have already wondered about ${picked.name} in the last six hours. Let it rest for now.`
   if (question) {
     const topic = topicFromQuestion(question)
     const log = state.thoughtLog ?? []

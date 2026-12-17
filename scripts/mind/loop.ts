@@ -33,6 +33,7 @@ import {
   isTryAct,
   letGoWonder,
   wonderPlaceOf,
+  wonderTryBlocked,
 } from '../../shared/wonders'
 import { observeOf } from './observe'
 import { decide, decisionSystem, type Chosen } from './decide'
@@ -1480,11 +1481,29 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const chosenTo = String(chosenNow.params?.to ?? '')
       const thisTry = here === wPlace && isTryAct(chosenName)
       const walkThere = chosenName === 'walk' && chosenTo === wPlace
+      // A try already used on this thing in the last six hours is not used again.
+      const tryBlocked = (actionName: string): boolean => wonderTryBlocked(state, wonderNow.what, actionName, new Date())
       if (!valid) {
         letGoWonder(state, wonderNow, new Date().toISOString(), 'there is nowhere real to try it')
+      } else if (thisTry && tryBlocked(chosenName)) {
+        const altTry =
+          can.find((o) => isTryAct(o.name) && o.name !== chosenName && !tryBlocked(o.name) && !o.needsParam) ??
+          can.find((o) => isTryAct(o.name) && o.name !== chosenName && !tryBlocked(o.name))
+        if (altTry) {
+          chosenNow = localChosen(altTry, state, soul)
+          event(state, 'decide', `wonder try: ${chosenNow.action} at ${wPlace}`)
+          args.log(`wonder try: ${chosenNow.action} at ${wPlace}`)
+        } else {
+          letGoWonder(state, wonderNow, new Date().toISOString(), 'the same tries have already been used there')
+          const realOffer = can.find((o) => isTryAct(o.name) && o.name !== 'walk')
+          if (realOffer) chosenNow = localChosen(realOffer, state, soul)
+          args.log(`wonder let go: no fresh try left at ${wPlace}`)
+        }
       } else if (!thisTry && !walkThere) {
         if (here === wPlace) {
-          const tryOffer = can.find((o) => isTryAct(o.name) && !o.needsParam) ?? can.find((o) => isTryAct(o.name))
+          const tryOffer =
+            can.find((o) => isTryAct(o.name) && !tryBlocked(o.name) && !o.needsParam) ??
+            can.find((o) => isTryAct(o.name) && !tryBlocked(o.name))
           if (tryOffer) {
             chosenNow = localChosen(tryOffer, state, soul)
             event(state, 'decide', `wonder try: ${chosenNow.action} at ${wPlace}`)
