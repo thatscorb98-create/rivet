@@ -400,14 +400,14 @@ export function keepThought(
 ): void {
   const line = text.replace(/\s+/g, ' ').trim()
   if (!line) return
+  // a real question about the world is a thought too, even when it is only a
+  // wondering and not a statement; keep it with its plain topic
+  const question = isQuestionThought(line)
   // a riddle about meaning is not a thought: it says nothing about what he did
   // or saw, and the person cannot check it
-  if (!plainThought(line)) return
+  if (!question && !plainThought(line)) return
   // the act's own line is not a thought about a thing: it has its own card
   if (sameThing(line, state.activity ?? '')) return
-  // a real question about the world is a thought too: keep it with its plain topic
-  const question = isQuestionThought(line)
-  if (!question && !plainThought(line)) return
   // the same thought in other words is the same thought: it stays out of the log
   if ((state.thoughtLog ?? []).slice(-24).some((t) => sameThing(t.text ?? '', line))) return
   // the same words again in one block are not a new thought: they are dropped,

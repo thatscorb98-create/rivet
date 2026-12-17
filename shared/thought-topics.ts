@@ -176,6 +176,9 @@ export function isQuestionThought(text: string): boolean {
   if (words.length < 3 || words.length > 22) return false
   if (/^(can|could|may|will|would)\s+(i|we)\b/i.test(line)) return false
   if (/\b(meaning of life|my purpose|who am i|what am i|do i exist)\b/i.test(line)) return false
+  // a riddle about what a thing means is not a real question about the world
+  if (/\bwhat\b[^.!?]{0,40}\bmeans?\b/i.test(line) || /\bmeans? to\b/i.test(line)) return false
+  if (/^what\s+(?:does|do|did|would|will)\b[^.!?]{1,40}\bmean\b/i.test(line)) return false
   // "what is the <thing>?" only names a thing; it is not a real question.
   // A real "what is ... made of / used for?" still gets through.
   const definition = line.match(/^what(?:'s| is| are)\s+(?:the|a|an)\s+(.+?)\??$/i)

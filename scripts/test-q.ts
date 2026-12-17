@@ -6450,3 +6450,39 @@ check(292, 'object captions stay out of thoughts, cafe notes and wonderings get 
     return `the porch topic swallowed generic recaps: ${JSON.stringify(porch?.thoughts.map((t) => t.text))}`
   return null
 })
+
+// Check 293: a real question in his own words is kept as a thought even when it
+// is only a wondering, gets its plain topic, and starts the cafe visit.
+check(293, 'a real question line is kept in the thought log and starts the cafe visit', () => {
+  const at = '2026-12-17T05:50:00.000Z'
+  const s = blank()
+  s.thoughtLog = []
+  s.lookups = []
+  s.activity = ''
+  keepThought(s, at, 'what the seed pots might hold, what I will do with them')
+  const kept = s.thoughtLog ?? []
+  if (kept.length !== 1) return `the real question line was dropped from the thought log (${kept.length})`
+  if (!isWorthwhileQuestion(kept[0].text)) return `the kept line is not a worthwhile question: ${kept[0].text}`
+  if (!kept[0].topic || kept[0].source !== 'wonder') return `the kept question has no wonder topic: ${JSON.stringify(kept[0])}`
+  const q = nextQuestion(s, new Date('2026-12-17T05:51:00.000Z'))
+  if (!q || q.question !== kept[0].text || q.origin !== 'thought')
+    return `the kept question did not start the cafe visit: ${JSON.stringify(q)}`
+
+  const s2 = blank()
+  s2.thoughtLog = []
+  s2.lookups = []
+  s2.activity = ''
+  keepThought(s2, at, 'what lives in a pond')
+  if ((s2.thoughtLog ?? []).length !== 1) return 'a plain wondering question was dropped from the thought log'
+  const q2 = nextQuestion(s2, new Date('2026-12-17T05:51:00.000Z'))
+  if (!q2 || q2.question !== 'what lives in a pond' || q2.topic !== 'pond life')
+    return `the plain wondering did not get the pond life question: ${JSON.stringify(q2)}`
+
+  const s3 = blank()
+  s3.thoughtLog = []
+  s3.activity = ''
+  keepThought(s3, at, 'The greenhouse: warm glass and green leaves.')
+  keepThought(s3, at, 'nothing fresh is left at netcafe, so he walks to seat')
+  if ((s3.thoughtLog ?? []).length) return 'captions or internal lines joined the thought log with the question fix'
+  return null
+})
