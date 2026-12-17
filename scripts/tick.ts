@@ -28,6 +28,7 @@ import { cleanReply, replyPrompt } from './mind/prompt'
 import { parseIntent } from './mind/intent'
 import { fixPaintLine, isActLabel, plainLastLine, plainNotes, plainThought, sameThing } from './mind/act'
 import { cleanLookupFailures } from '../shared/lookup'
+import { rescueThoughtQuestions } from '../shared/questions'
 import { isLookupFailureNote } from '../shared/thought-topics'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
@@ -310,6 +311,12 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (cleanLookupFailures(state)) {
     write(state)
     console.log('lookups: old failed reads moved out of thoughts and into failure records only')
+  }
+  // A real question he thought in a recent decision but which was not copied
+  // into the thought log is kept there, so it can pull him to the cafe.
+  if (rescueThoughtQuestions(state)) {
+    write(state)
+    console.log('thoughts: kept a real question from his recent decision')
   }
 
   // His thought log holds the same junk: the riddle template and the repeat of a

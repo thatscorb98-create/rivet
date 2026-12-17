@@ -148,6 +148,42 @@ export function nextQuestion(state: CreatureState, now: Date = new Date()): Ques
   return null
 }
 
+/**
+ * Keep a real question he already thought in a recent decision but which was
+ * not copied into the thought log. Only his exact words count, and only a
+ * worthwhile question about the world.
+ */
+export function rescueThoughtQuestions(state: CreatureState, now: Date = new Date()): number {
+  const decisions = (state.decisions ?? []) as { at?: string; think?: string; ok?: boolean }[]
+  const log = [...(state.thoughtLog ?? [])]
+  const seen = new Set(log.map((t) => clean(t?.text).toLowerCase()))
+  const cutoff = now.getTime() - QUESTION_FRESH_MS
+  let added = 0
+  for (const d of decisions) {
+    if (!d || d.ok === false || !d.at) continue
+    const at = ms(d.at)
+    if (!at || at < cutoff) continue
+    const question = clean(d.think)
+    if (!isWorthwhileQuestion(question)) continue
+    const key = question.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    log.push({
+      at: new Date(at).toISOString(),
+      text: question,
+      from: 'him',
+      topic: topicFromQuestion(question),
+      source: 'wonder',
+    })
+    added += 1
+  }
+  if (added) {
+    log.sort((a, b) => ms(a.at) - ms(b.at))
+    state.thoughtLog = log.slice(-400)
+  }
+  return added
+}
+
 export function carryQuestion(state: CreatureState, q: QuestionCarry): QuestionCarry {
   state.questionCarry = {
     at: q.at,

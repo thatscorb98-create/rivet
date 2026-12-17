@@ -29,7 +29,7 @@ import {
   verifyLikedRecord,
 } from '../shared/interests'
 import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf } from './mind/pull'
-import { nextQuestion } from '../shared/questions'
+import { nextQuestion, rescueThoughtQuestions } from '../shared/questions'
 import { pullWithDream, innerRecordOf } from './mind/inner-pull'
 import { completeDreamsForAct, mirrorInnerLife } from './mind/inner-sync'
 import {
@@ -6495,5 +6495,23 @@ check(293, 'a real question line is kept in the thought log and starts the cafe 
   keepThought(s3, at, 'The greenhouse: warm glass and green leaves.')
   keepThought(s3, at, 'nothing fresh is left at netcafe, so he walks to seat')
   if ((s3.thoughtLog ?? []).length) return 'captions or internal lines joined the thought log with the question fix'
+
+  // a real question already in a recent decision, which missed the log, is rescued;
+  // riddles and old template questions stay out
+  const s5 = blank()
+  s5.thoughtLog = []
+  s5.lookups = []
+  s5.decisions = [
+    { at: '2026-12-17T05:58:00.000Z', think: 'what lives in the sand under my feet', action: 'walk', ok: true },
+    { at: '2026-12-17T05:58:30.000Z', think: 'what does life mean when the day holds its breath', action: 'walk', ok: true },
+    { at: '2026-12-17T05:59:00.000Z', think: 'what is the big tree?', action: 'walk', ok: true },
+  ] as unknown as typeof s5.decisions
+  const rescued = rescueThoughtQuestions(s5, new Date('2026-12-17T06:00:00.000Z'))
+  if (rescued !== 1) return `the rescue kept ${rescued} questions instead of 1`
+  if (s5.thoughtLog?.length !== 1 || s5.thoughtLog[0].text !== 'what lives in the sand under my feet')
+    return `the rescued thought log reads ${JSON.stringify(s5.thoughtLog)}`
+  const q5 = nextQuestion(s5, new Date('2026-12-17T06:01:00.000Z'))
+  if (!q5 || q5.question !== 'what lives in the sand under my feet' || q5.topic !== 'sand life')
+    return `the rescued question did not start the cafe visit: ${JSON.stringify(q5)}`
   return null
 })
