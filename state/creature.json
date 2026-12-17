@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 11,
   "mood": 1,
-  "energy": 0.894,
+  "energy": 0.9,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0.196,
-    "making": 0.72,
+    "making": 0.78,
     "quiet": 0.02
   },
   "wearing": "scarf",
-  "activity": "painting the house in the art studio",
-  "place": "studio",
+  "activity": "walking to the fire pit",
+  "place": "firepit",
   "spot": {
-    "x": 5.8,
-    "z": -14.5
+    "x": 13.55,
+    "z": 4
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,27 +152,37 @@
       "text": "You painted the house 14 in the art studio. The judge said it reads."
     }
   ],
-  "facing": 1.5708,
+  "facing": 3.141592653589793,
   "hour": 12.37,
   "localDate": "2026-12-17",
-  "lastAction": "easel",
-  "lastResult": "You painted the house 14 in the art studio. The judge read it as the house and passed it.",
-  "thought": "tighten the vice",
-  "thoughtAt": "2026-12-17T17:22:48.318Z",
+  "lastAction": "firepit",
+  "lastResult": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire.",
+  "thought": "the house 14 reads as a house but the chimney does not touch the roof",
+  "thoughtAt": "2026-12-17T17:22:43.847Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-17T17:22:43.704Z",
-  "ticks": 5859,
+  "lastTick": "2026-12-17T17:23:40.802Z",
+  "ticks": 5860,
   "plan": {
     "goal": "try planeboard",
-    "steps": [],
+    "steps": [
+      "walk to the workbench corner",
+      "whittle a small piece",
+      "plane a board",
+      "saw a board",
+      "tighten the vice",
+      "walk to the art studio",
+      "painting the house",
+      "stand and think",
+      "walk to the fire pit"
+    ],
     "step": 0,
     "move": "workbench",
     "startedAt": "2026-12-17T17:22:43.847Z",
     "endsAt": "2026-12-17T17:27:43.847Z",
-    "outcome": "running",
+    "outcome": "done",
     "after": "",
-    "note": "",
+    "note": "mixed: painting of the house 14 with chimney floating above roof, door and window as flat blocks, black post on right unexplained, roof overhang jagged, sky hatched grey the chimney floats above the roof instead of rising from it, and the d",
     "acts": [
       {
         "at": "workbench",
@@ -243,9 +253,29 @@
         "look": "the canvas",
         "startedAt": "2026-12-17T17:25:41.847Z",
         "endedAt": "2026-12-17T17:26:33.847Z"
+      },
+      {
+        "at": "studio",
+        "do": "stand and think",
+        "secs": 37,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-17T17:26:33.847Z",
+        "endedAt": "2026-12-17T17:27:10.847Z"
+      },
+      {
+        "at": "firepit",
+        "do": "walk to the fire pit",
+        "secs": 33,
+        "anim": "walk",
+        "tool": "",
+        "look": "the fire pit",
+        "startedAt": "2026-12-17T17:27:10.847Z",
+        "endedAt": "2026-12-17T17:27:43.847Z"
       }
     ],
-    "decided": 8
+    "decided": 10
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -253,16 +283,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-17T17:20:18.488Z",
-      "kind": "act",
-      "text": "You skipped a flat stone across the pond from the small jetty. It jumped 2 times and left rings on the water. That is 96 skips from the jetty."
-    },
-    {
-      "at": "2026-12-17T17:21:36.054Z",
-      "kind": "act",
-      "text": "You bailed the rainwater off the jetty planks with a tin can. 193 times the boards are dry enough to walk."
-    },
     {
       "at": "2026-12-17T17:21:36.251Z",
       "kind": "act",
@@ -332,6 +352,16 @@
       "at": "2026-12-17T17:22:54.428Z",
       "kind": "act",
       "text": "You drew the house 14 at the easel in the art studio. It is on the canvas, waiting for the judge. 15 shapes in 8 colours."
+    },
+    {
+      "at": "2026-12-17T17:22:58.693Z",
+      "kind": "act",
+      "text": "You stood still at the art studio and turned the studio door pot over. Nothing came of it, and that was the point."
+    },
+    {
+      "at": "2026-12-17T17:22:58.863Z",
+      "kind": "act",
+      "text": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire."
     }
   ],
   "letters": [
@@ -407,13 +437,6 @@
     }
   ],
   "journal": [
-    {
-      "at": "2026-12-17T16:55:53.233Z",
-      "day": 11,
-      "block": "the next five minutes",
-      "text": "I rested on the porch, then moved inside through the open door and sat at the table. The step and doorway mark the threshold I crossed. No reason was given for the shift; I simply continued what I was already doing, staying within the walls of the house.",
-      "source": "glm"
-    },
     {
       "at": "2026-12-17T16:56:51.539Z",
       "day": 11,
@@ -572,6 +595,13 @@
       "block": "try mendplank",
       "text": "I returned to the yard after the chores and saw the water band still missing its brushwork. The repeated bailing and coiling did not bring progress, and despite the safe walk, the painting remained incomplete. I understand the rules were broken and the cycle ended without any finished strokes.",
       "source": "glm"
+    },
+    {
+      "at": "2026-12-17T17:23:40.768Z",
+      "day": 11,
+      "block": "try planeboard",
+      "text": "Back at the fire pit I watched the flames lick the stones while the house I painted still hung in my mind. The floating chimney felt wrong, a gap between roof and smoke that the judge accepted. I wonder if the water band I was finishing will ever match the house’s shape, or if the jagged roof will ever settle.",
+      "source": "glm"
     }
   ],
   "mail": [],
@@ -706,14 +736,19 @@
       "lastAt": "2026-12-17T17:22:47.616Z",
       "lastText": "walked to the workbench corner",
       "count": 1
+    },
+    "firepit": {
+      "lastAt": "2026-12-17T17:22:58.863Z",
+      "lastText": "walked to the fire pit",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.795,
-    "energy": 0.894,
-    "wonder": 0.208,
-    "joy": 1,
-    "calm": 0.461
+    "fullness": 0.804,
+    "energy": 0.9,
+    "wonder": 0.213,
+    "joy": 0.98,
+    "calm": 0.491
   },
   "frustration": 1,
   "project": null,
@@ -734,7 +769,7 @@
         "place": "middle"
       }
     ],
-    "last": "You painted the house 14 in the art studio. The judge read it as the house and passed it.",
+    "last": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -752,11 +787,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-17T11:38:16.762Z",
-        "growth": 0.8669093333333345,
-        "hoursGrown": 5.779395555555555,
+        "growth": 0.8673352500000012,
+        "hoursGrown": 5.782235,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T11:38:16.762Z",
-        "at": "2026-12-17T17:22:48.641Z",
+        "at": "2026-12-17T17:22:58.863Z",
         "picked": 7,
         "pickedAt": "2026-12-17T09:12:29.636Z",
         "tends": 0,
@@ -793,7 +828,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-16T14:59:01.490Z",
-        "at": "2026-12-17T17:22:48.641Z",
+        "at": "2026-12-17T17:22:58.863Z",
         "picked": 6,
         "pickedAt": "2026-12-16T21:00:14.774Z",
         "tends": 0,
@@ -829,7 +864,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-17T17:22:48.641Z",
+    "at": "2026-12-17T17:22:58.863Z",
     "work": [
       {
         "at": "2026-12-17T17:07:03.428Z",
@@ -11011,7 +11046,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 9006,
+  "signalsSeenId": 9007,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11210,98 +11245,8 @@
     "The person pinned a new notice on the park notice board: \"Corbin: the park board is yours.\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50111831307-b4",
-    "at": "2026-12-17T17:22:58.521Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-17T17:22:47.872Z",
-      "kind": "memory",
-      "text": "kept: You ran the plane along the plank clamped on the workbench until the shavings curled. 202 boards are smoother at the cor"
-    },
-    {
-      "at": "2026-12-17T17:22:48.152Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: sawboard, tightenvice"
-    },
-    {
-      "at": "2026-12-17T17:22:48.177Z",
-      "kind": "observe",
-      "text": "It is day 11, 12:22. The light is flat midday light. clear, the sea doing its one colour. — You are at the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
-    },
-    {
-      "at": "2026-12-17T17:22:48.177Z",
-      "kind": "decide",
-      "text": "sawboard: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-17T17:22:48.179Z",
-      "kind": "decide",
-      "text": "sawboard: saw a board",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T17:22:48.179Z",
-      "kind": "validate",
-      "text": "sawboard is allowed now, 42 seconds"
-    },
-    {
-      "at": "2026-12-17T17:22:48.180Z",
-      "kind": "act",
-      "text": "saw a board (42 s)"
-    },
-    {
-      "at": "2026-12-17T17:22:48.180Z",
-      "kind": "result",
-      "text": "You sawed one board to length in the workbench corner. 201 cuts are squared on the bench."
-    },
-    {
-      "at": "2026-12-17T17:22:48.180Z",
-      "kind": "observe",
-      "text": "Sawdust is on the bench top and the cut end sits square."
-    },
-    {
-      "at": "2026-12-17T17:22:48.180Z",
-      "kind": "memory",
-      "text": "kept: You sawed one board to length in the workbench corner. 201 cuts are squared on the bench."
-    },
-    {
-      "at": "2026-12-17T17:22:48.293Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: tightenvice"
-    },
-    {
-      "at": "2026-12-17T17:22:48.317Z",
-      "kind": "observe",
-      "text": "Your body is doing this: sawing a board at the workbench. — The last thing you did: You sawed one board to length in the workbench corner. 201 cuts are squared on the bench."
-    },
-    {
-      "at": "2026-12-17T17:22:48.317Z",
-      "kind": "decide",
-      "text": "tightenvice: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-17T17:22:48.318Z",
-      "kind": "decide",
-      "text": "tightenvice: tighten the vice",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T17:22:48.318Z",
-      "kind": "validate",
-      "text": "tightenvice is allowed now, 22 seconds"
-    },
-    {
-      "at": "2026-12-17T17:22:48.319Z",
-      "kind": "act",
-      "text": "tighten the vice (22 s)"
-    },
-    {
-      "at": "2026-12-17T17:22:48.319Z",
-      "kind": "result",
-      "text": "You tightened the vice on the workbench until the jaw held the wood. The vice has been tightened 200 times."
-    },
     {
       "at": "2026-12-17T17:22:48.319Z",
       "kind": "observe",
@@ -11418,6 +11363,93 @@
       "at": "2026-12-17T17:22:58.521Z",
       "kind": "memory",
       "text": "kept: You painted the house 14 in the art studio. The judge read it as the house and passed it."
+    },
+    {
+      "at": "2026-12-17T17:22:58.692Z",
+      "kind": "observe",
+      "text": "It is day 11, 12:22. The light is flat midday light. clear, the sea doing its one colour. — You are at the art studio. An open room on the street with an easel and canvas inside it and an open door."
+    },
+    {
+      "at": "2026-12-17T17:22:58.692Z",
+      "kind": "decide",
+      "text": "ponder: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-17T17:22:58.693Z",
+      "kind": "decide",
+      "text": "ponder: stand and think",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T17:22:58.693Z",
+      "kind": "validate",
+      "text": "ponder is allowed now, 37 seconds"
+    },
+    {
+      "at": "2026-12-17T17:22:58.694Z",
+      "kind": "act",
+      "text": "stand and think (37 s)"
+    },
+    {
+      "at": "2026-12-17T17:22:58.694Z",
+      "kind": "result",
+      "text": "You stood still at the art studio and turned the studio door pot over. Nothing came of it, and that was the point."
+    },
+    {
+      "at": "2026-12-17T17:22:58.694Z",
+      "kind": "observe",
+      "text": "There is nothing to show for this, and nothing is needed."
+    },
+    {
+      "at": "2026-12-17T17:22:58.694Z",
+      "kind": "memory",
+      "text": "kept: You stood still at the art studio and turned the studio door pot over. Nothing came of it, and that was the point."
+    },
+    {
+      "at": "2026-12-17T17:22:58.862Z",
+      "kind": "observe",
+      "text": "Your body is doing this: standing and thinking. — The last thing you did: You stood still at the art studio and turned the studio door pot over. Nothing came of it, and that was the point."
+    },
+    {
+      "at": "2026-12-17T17:22:58.862Z",
+      "kind": "decide",
+      "text": "walk: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-17T17:22:58.863Z",
+      "kind": "decide",
+      "text": "walk: walk to the fire pit",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T17:22:58.863Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 33 seconds"
+    },
+    {
+      "at": "2026-12-17T17:22:58.864Z",
+      "kind": "act",
+      "text": "walk to the fire pit (33 s)"
+    },
+    {
+      "at": "2026-12-17T17:22:58.864Z",
+      "kind": "result",
+      "text": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire."
+    },
+    {
+      "at": "2026-12-17T17:22:58.864Z",
+      "kind": "observe",
+      "text": "Close by: the fire pit, a ring of stones, crossed logs and a small warm fire; the fireside bench, a low bench with the fire in front of it."
+    },
+    {
+      "at": "2026-12-17T17:22:58.864Z",
+      "kind": "memory",
+      "text": "kept: You walked to the fire pit. A ring of stones with crossed logs and a small warm fire."
+    },
+    {
+      "at": "2026-12-17T17:22:58.875Z",
+      "kind": "worker",
+      "text": "the block closed: 9 acts over 300 of 300 seconds: walk to the workbench corner; whittle a small piece; plane a board; saw a board; tighten the vice; walk to the art studio; painting the house; stand and think; walk to the fire pit"
     }
   ],
   "lastCall": {
@@ -11430,71 +11462,19 @@
   },
   "last": {
     "success": true,
-    "action": "paint",
-    "message": "You painted the house 14 in the art studio. The judge read it as the house and passed it.",
+    "action": "walk",
+    "message": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire.",
     "changes": {
-      "painting": "the house 14",
-      "place": "studio",
-      "station": "the easel",
-      "accepted": true,
-      "reads": "yes",
-      "subject": "the house",
-      "attempts": 2
+      "place": "firepit"
     },
     "observations": [
-      "The judge saw the drawing: A house-shaped block sits on the page with a roof, walls, door, and chimney.",
-      "The judge named this weak point: The roof looks like a flat brown lid with no sense of walls holding it up."
+      "Close by: the fire pit, a ring of stones, crossed logs and a small warm fire; the fireside bench, a low bench with the fire in front of it."
     ],
-    "timestamp": "2026-12-17T17:22:54.428Z",
-    "secs": 60
+    "timestamp": "2026-12-17T17:22:58.863Z",
+    "secs": 33
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-17T17:12:21.820Z",
-      "startedAt": "2026-12-17T17:12:21.820Z",
-      "endedAt": "2026-12-17T17:12:21.820Z",
-      "changes": {
-        "done": "porch",
-        "place": "porch",
-        "station": "the porch chair",
-        "chair": "the porch chair",
-        "bench": "the porch chair",
-        "sitting": true
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "porch",
-      "params": {},
-      "because": "",
-      "say": "sitting on the porch",
-      "think": "The light is good and I want to be out in it.",
-      "next": "",
-      "ok": true,
-      "result": "You sat on the porch of the house and rested.",
-      "learned": "sat on the porch of the house and rested",
-      "secs": 52,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T17:12:21.950Z",
-      "startedAt": "2026-12-17T17:12:21.950Z",
-      "endedAt": "2026-12-17T17:12:21.950Z",
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "",
-      "say": "",
-      "think": "",
-      "next": "",
-      "ok": false,
-      "result": "The picture is in the art studio, and you are not standing there.",
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-17T17:12:22.092Z",
       "startedAt": "2026-12-17T17:12:22.092Z",
@@ -13477,14 +13457,56 @@
       "learned": "The judge saw the drawing: A house-shaped block sits on the page with a roof, walls, door, and chimney.",
       "secs": 52,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T17:22:58.693Z",
+      "startedAt": "2026-12-17T17:22:58.693Z",
+      "endedAt": "2026-12-17T17:22:58.693Z",
+      "changes": {
+        "pondered": "the studio door pot",
+        "place": "studio"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "ponder",
+      "params": {},
+      "because": "",
+      "say": "stand and think",
+      "think": "The light is good and I want to be out in it.",
+      "next": "",
+      "ok": true,
+      "result": "You stood still at the art studio and turned the studio door pot over. Nothing came of it, and that was the point.",
+      "learned": "There is nothing to show for this, and nothing is needed.",
+      "secs": 37,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T17:22:58.863Z",
+      "startedAt": "2026-12-17T17:22:58.863Z",
+      "endedAt": "2026-12-17T17:22:58.863Z",
+      "changes": {
+        "place": "firepit"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "firepit"
+      },
+      "because": "",
+      "say": "walk to the fire pit",
+      "think": "The light is good and I want to be out in it.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire.",
+      "learned": "Close by: the fire pit, a ring of stones, crossed logs and a small warm fire; the fireside bench, a low bench with the fire in front of it.",
+      "secs": 33,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-17T16:32:51.834Z",
-      "text": "wondered about the house",
-      "place": "house"
-    },
     {
       "at": "2026-12-17T16:39:38.429Z",
       "text": "stood and thought about the house",
@@ -13579,6 +13601,11 @@
       "at": "2026-12-17T17:20:17.645Z",
       "text": "stood and thought about the seat by the water",
       "place": "seat"
+    },
+    {
+      "at": "2026-12-17T17:22:58.693Z",
+      "text": "stood and thought about the studio door pot",
+      "place": "studio"
     }
   ],
   "lowDay": null,
@@ -13774,34 +13801,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-17T17:15:53.655Z",
-      "action": "readnotice",
-      "what": "read the park notice",
-      "place": "parkboard",
-      "felt": {
-        "fullness": 80,
-        "energy": 100,
-        "wonder": 15,
-        "joy": 90,
-        "calm": 45
-      },
-      "said": "read the park notice"
-    },
-    {
-      "at": "2026-12-17T17:15:53.789Z",
-      "action": "postnotice",
-      "what": "an act",
-      "place": "parkboard",
-      "felt": {
-        "fullness": 81,
-        "energy": 100,
-        "wonder": 15,
-        "joy": 90,
-        "calm": 45
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-17T17:15:53.927Z",
       "action": "sortnotice",
@@ -14333,9 +14332,37 @@
         "calm": 46
       },
       "said": "paint a picture"
+    },
+    {
+      "at": "2026-12-17T17:22:58.693Z",
+      "action": "ponder",
+      "what": "stand and think",
+      "place": "studio",
+      "felt": {
+        "fullness": 81,
+        "energy": 90,
+        "wonder": 22,
+        "joy": 99,
+        "calm": 50
+      },
+      "said": "stand and think"
+    },
+    {
+      "at": "2026-12-17T17:22:58.863Z",
+      "action": "walk",
+      "what": "walk to the fire pit",
+      "place": "firepit",
+      "felt": {
+        "fullness": 80,
+        "energy": 90,
+        "wonder": 21,
+        "joy": 98,
+        "calm": 49
+      },
+      "said": "walk to the fire pit"
     }
   ],
-  "lastLine": "tighten the vice",
+  "lastLine": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire.",
   "chat": [
     {
       "at": "2026-12-16T00:42:29.000Z",
@@ -14738,7 +14765,7 @@
       "text": "I walked to the art studio and painted a cat. I am still at the art studio."
     }
   ],
-  "activityAt": "2026-12-17T17:22:54.428Z",
+  "activityAt": "2026-12-17T17:22:58.863Z",
   "ask": {
     "at": "2026-12-13T23:10:02.173Z",
     "text": "What features would you like me to code in to help me think deeper?"
@@ -14769,10 +14796,6 @@
   },
   "moodBand": "high|high|low|mid|day|free",
   "ponders": [
-    {
-      "at": "2026-12-17T16:04:02.751Z",
-      "what": "the house"
-    },
     {
       "at": "2026-12-17T16:13:03.921Z",
       "what": "the big tree"
@@ -14816,6 +14839,10 @@
     {
       "at": "2026-12-17T17:20:17.645Z",
       "what": "the seat by the water"
+    },
+    {
+      "at": "2026-12-17T17:22:58.693Z",
+      "what": "the studio door pot"
     }
   ],
   "wonders": [
@@ -15281,11 +15308,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-17T11:38:16.762Z",
-      "growth": 0.8669093333333345,
-      "hoursGrown": 5.779395555555555,
+      "growth": 0.8673352500000012,
+      "hoursGrown": 5.782235,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T11:38:16.762Z",
-      "at": "2026-12-17T17:22:48.641Z",
+      "at": "2026-12-17T17:22:58.863Z",
       "picked": 7,
       "pickedAt": "2026-12-17T09:12:29.636Z",
       "tends": 0,
@@ -15322,7 +15349,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-16T14:59:01.490Z",
-      "at": "2026-12-17T17:22:48.641Z",
+      "at": "2026-12-17T17:22:58.863Z",
       "picked": 6,
       "pickedAt": "2026-12-16T21:00:14.774Z",
       "tends": 0,
@@ -15419,16 +15446,6 @@
     "scrapes": 139
   },
   "trace": [
-    {
-      "at": "2026-12-17T16:06:43.244Z",
-      "action": "examine",
-      "place": "house"
-    },
-    {
-      "at": "2026-12-17T16:06:43.750Z",
-      "action": "sky",
-      "place": "house"
-    },
     {
       "at": "2026-12-17T16:06:44.177Z",
       "action": "walk",
@@ -18539,10 +18556,21 @@
       "pull": "paint",
       "imagined": false,
       "indoors": true
+    },
+    {
+      "at": "2026-12-17T17:22:58.693Z",
+      "action": "ponder",
+      "place": "studio",
+      "pondered": "the studio door pot"
+    },
+    {
+      "at": "2026-12-17T17:22:58.863Z",
+      "action": "walk",
+      "place": "firepit"
     }
   ],
   "sitting": null,
-  "room": "the art studio",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -18954,7 +18982,7 @@
       "likeCount": 36,
       "firstLikeAt": "2026-12-15T22:47:29.363Z",
       "lastLikeAt": "2026-12-17T17:11:27.837Z",
-      "lastSeenAt": "2026-12-17T17:22:48.457Z",
+      "lastSeenAt": "2026-12-17T17:22:58.863Z",
       "formedAt": "2026-12-15T23:51:31.593Z",
       "likes": [
         {
