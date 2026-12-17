@@ -5124,7 +5124,7 @@ check(283, 'the internet cafe is a real storefront with a computer, and a lookup
     secs: 40,
     lookupText: (url) => {
       calls.push(url)
-      return '<html><head><title>Cat - Wikipedia</title></head><body><p>Cats are small animals with soft fur and quick paws.</p><p>Cats live with people all over the world.</p></body></html>'
+      return '<html><body><div class="result"><a class="result__a" href="https://en.wikipedia.org/wiki/Cat">Cat - Wikipedia</a><a class="result__snippet">Cats are small animals with soft fur and quick paws. Cats live with people all over the world.</a></div></body></html>'
     },
   })
   if (!read.success) return `the lookup at the computer failed: ${read.message}`
@@ -5134,7 +5134,7 @@ check(283, 'the internet cafe is a real storefront with a computer, and a lookup
   if (recs.length !== 1) return `the state holds ${recs.length} lookups, not one`
   const rec = recs[0]
   if (rec.address !== 'https://html.duckduckgo.com/html/?q=cats' || rec.url !== rec.address) return `the lookup address is ${rec.address}`
-  if (!rec.lines.length || !/small animals/i.test(rec.lines[0])) return `the lookup lines are ${JSON.stringify(rec.lines)}`
+  if (!rec.lines.length || !rec.lines.some((l) => /small animals/i.test(l))) return `the lookup lines are ${JSON.stringify(rec.lines)}`
   if (!/looked up cats/i.test(rec.learned) || !/small animals/i.test(rec.learned)) return `the learned note is ${rec.learned}`
   if (s.thought !== rec.learned && !/small animals/i.test(String(s.thought))) return `the thought is not the learned note: ${s.thought}`
   if (!(s.thoughtLog ?? []).some((t) => t.text === rec.learned)) return 'the learned note is not in his thought log'
@@ -6213,5 +6213,80 @@ check(290, 'failed reads and bot checks stay in lookups only, with no thought, t
   if (!plainThought('I swept the porch and stacked the dry kindling.')) return 'a real thought was refused'
   if ((s.thoughtLog ?? []).some((t) => t.source === 'lookup' && /unfortunately, bots use duckduckgo/i.test(t.text)))
     return 'a bot-check line is still in thoughtLog'
+  return null
+})
+
+// Check 291: search skips ad and shop results (price, shipping, For Sale,
+// Hobby supply, Etsy/Zillow) and picks a reference or news snippet that answers
+// the question; when every result is a shop, he says he found nothing useful
+// and writes no learned note, feeling, topic or thought.
+check(291, 'search skips ads and shop listings, picks a real answer, and says plainly when only shops were found', () => {
+  const now = new Date('2026-12-17T12:00:00.000Z')
+  const shops =
+    '<div class="result result--ad"><a class="result__a" href="https://duckduckgo.com/y.js?ad_domain=etsy.com">etsy Has The Perfect Fire Pits To Furnish Your Home</a>' +
+    '<a class="result__snippet">$129.99 with free shipping. Add to cart today.</a></div>' +
+    '<div class="result"><a class="result__a" href="https://www.zillow.com/homes/chantilly-va/">chantilly VA Single Family Homes For Sale - 34 Homes | Zillow</a>' +
+    '<a class="result__snippet">See 34 homes for sale in Chantilly VA. Prices from $450,000.</a></div>' +
+    '<div class="result"><a class="result__a" href="https://example.com/grass">grass Tufts, Laser Plants, Basing Bits, Resin and Battle Ready Tufts | Hobby supply</a>' +
+    '<a class="result__snippet">Hobby supply for model grass tufts. Fast delivery and free shipping.</a></div>'
+  const withRef =
+    shops +
+    '<div class="result"><a class="result__a" href="https://en.wikipedia.org/wiki/Pond">Pond - Wikipedia</a>' +
+    '<a class="result__snippet">A pond is a small, still, land-based body of water formed by pooling inside a depression, either naturally or artificially.</a></div>'
+  const rec = lookupFromHtml({
+    at: now.toISOString(),
+    text: 'what lives in a pond?',
+    html: withRef,
+    question: 'what lives in a pond?',
+    topic: 'the pond',
+    feeling: 'wonder',
+  })
+  if (rec.fallback) return `a real reference result was rejected: ${rec.learned}`
+  if (!/a pond is a small, still, land-based body of water/i.test(rec.learned ?? ''))
+    return `the picked result is not the Wikipedia answer: ${rec.learned}`
+  if (/etsy|zillow|hobby supply|for sale|\$\d|shipping|add to cart|to furnish/i.test(rec.learned ?? ''))
+    return `shop or ad copy reached his note: ${rec.learned}`
+  if (!/^Pond - Wikipedia/.test(rec.title ?? '')) return `the picked title is not the reference: ${rec.title}`
+  if (rec.lines?.some((l) => /etsy|zillow|hobby supply|for sale/i.test(l))) return 'shop lines stayed in the read lines'
+
+  // every result is an ad or a shop: honest failure only, no learned line
+  const allShops = lookupFromHtml({
+    at: now.toISOString(),
+    text: 'what is the fire pit?',
+    html: shops,
+    question: 'how does a fire keep burning?',
+    topic: 'the fire',
+    feeling: 'joy',
+  })
+  if (!allShops.fallback) return `a page of only shops was kept as an answer: ${allShops.learned}`
+  if (allShops.lines?.length) return 'a page of only shops kept read lines'
+  if (!/found nothing useful/i.test(allShops.learned ?? '') || !/did not make up an answer/i.test(allShops.learned ?? ''))
+    return `the all-shop failure is not plain: ${allShops.learned}`
+  if (!/shops or ads/i.test(allShops.learned ?? '')) return `the all-shop failure does not say why: ${allShops.learned}`
+  if (allShops.feeling || allShops.topic) return 'an all-shop failure got a feeling or topic'
+  if (/etsy|zillow|hobby supply|for sale|shipping|feeling/i.test(allShops.learned ?? ''))
+    return `shop copy or a feeling reached the failure line: ${allShops.learned}`
+
+  // perform adds no thought, topic or feeling for an all-shop page
+  const s = blank()
+  s.place = 'netcafe'
+  s.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+  s.feelings = { fullness: 0.5, energy: 0.55, wonder: 0.65, joy: 0.9, calm: 0.5 }
+  s.thoughtLog = []
+  s.thought = ''
+  const r = perform({
+    state: s,
+    soul: defaultSoul(),
+    action: 'lookup',
+    params: { query: 'fire pit', question: 'how does a fire keep burning?', topic: 'the fire' },
+    now,
+    madeDir: mkdtempSync(join(tmpdir(), 'rivet-shop-')),
+    secs: 40,
+    lookupText: () => shops,
+  })
+  if (!r.success) return `the all-shop lookup act failed: ${r.message}`
+  const last = (s.lookups ?? []).slice(-1)[0]
+  if (!last?.fallback || last.feeling || last.topic) return `the all-shop lookup record is wrong: ${JSON.stringify(last)}`
+  if ((s.thoughtLog ?? []).length || s.thought) return 'an all-shop failure entered his thoughts'
   return null
 })

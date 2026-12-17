@@ -220,39 +220,174 @@ function plainLines(html: string): string[] {
   return out
 }
 
-/** Search results in the order they appear: a title, then its snippet. */
-function searchParts(html: string): { lines: string[]; snippets: string[] } {
-  const src = String(html ?? '')
-  const out: string[] = []
-  const snippets: string[] = []
-  const seen = new Set<string>()
-  const push = (line: string): boolean => {
-    if (!line || line.length < 8) return false
-    const key = line.toLowerCase()
-    if (seen.has(key) || SKIP.test(line)) return false
-    seen.add(key)
-    out.push(line)
-    return true
+/** One search result in page order, with its own title, link and snippet. */
+type SearchResult = {
+  title: string
+  snippet: string
+  href: string
+  host: string
+  ad: boolean
+  shop: boolean
+}
+
+const SHOP_HOSTS = [
+  'zillow.com',
+  'etsy.com',
+  'amazon.',
+  'ebay.',
+  'walmart.',
+  'homedepot.com',
+  'lowes.com',
+  'target.com',
+  'wayfair.com',
+  'aliexpress.com',
+  'temu.com',
+  'shein.com',
+  'shopify.com',
+]
+
+const REFERENCE_HOSTS = [
+  'wikipedia.org',
+  'wikimedia.org',
+  'britannica.com',
+  'nationalgeographic.com',
+  'smithsonianmag.com',
+  'loc.gov',
+  'nasa.gov',
+  'noaa.gov',
+  'usgs.gov',
+  'nps.gov',
+]
+
+const NEWS_HOSTS = [
+  'bbc.co.uk',
+  'bbc.com',
+  'npr.org',
+  'reuters.com',
+  'apnews.com',
+  'theguardian.com',
+  'nytimes.com',
+  'sciencenews.org',
+  'nature.com',
+  'science.org',
+]
+
+function destinationOf(href: string): string {
+  const raw = String(href ?? '').trim()
+  if (!raw || raw === '#') return ''
+  try {
+    const withScheme = raw.startsWith('//') ? `https:${raw}` : raw
+    const u = new URL(withScheme, 'https://duckduckgo.com')
+    const uddg = u.searchParams.get('uddg')
+    if (uddg) return uddg
+    return /^https?:/i.test(u.protocol) ? u.toString() : ''
+  } catch {
+    return ''
   }
-  let afterTitle = false
-  const anchors = /<a[^>]*class="[^"]*(result__a|result__snippet)[^"]*"[^>]*>([\s\S]*?)<\/a>/gi
-  for (const m of src.matchAll(anchors)) {
-    if (out.length >= MAX_LINES) break
-    const kind = m[1].toLowerCase()
-    const line = tidyLine(m[2])
-    if (kind === 'result__a') {
-      if (push(line)) afterTitle = true
-    } else if (afterTitle && line && !seen.has(line.toLowerCase()) && !SKIP.test(line)) {
-      // a snippet that sits before any result title is an orphan ad; leave it
-      // out of the read lines and use titles with their own snippets
-      if (push(line)) snippets.push(line)
+}
+
+function hostOf(href: string): string {
+  const dest = destinationOf(href)
+  if (!dest) return ''
+  try {
+    return new URL(dest).hostname.toLowerCase().replace(/^www\./, '')
+  } catch {
+    return ''
+  }
+}
+
+/** True for a store listing, an advert, or a price/shipping line, not an answer. */
+export function isShopResult(title: string, snippet: string, href = ''): boolean {
+  const host = hostOf(href)
+  if (host && SHOP_HOSTS.some((h) => host === h || host.endsWith(`.${h}`) || (h.endsWith('.') && host.includes(h)) || (h.includes('.') && host.endsWith(h))))
+    return true
+  const text = `${title ?? ''} ${snippet ?? ''}`.toLowerCase()
+  if (!text.trim()) return false
+  if (/\bfor sale\b|\bhobby supply\b|\bto furnish\b|\bthe perfect\b[^.]{0,50}\bto furnish\b/.test(text)) return true
+  if (/\b(?:free shipping|shipping|delivery|in stock|add to cart|buy now|shop now|coupon|discount|clearance|for rent)\b/.test(text)) return true
+  if (/[$£€]\s?\d|\b(?:usd|eur|gbp)\s?\d/.test(text)) return true
+  if (/\b(?:zillow|etsy|amazon|ebay|walmart|home depot|lowe'?s|wayfair|aliexpress|temu|shein)\b/.test(text)) return true
+  return false
+}
+
+function looksLikeAdHref(href: string): boolean {
+  return /\/y\.js\?|ad_domain=|ad_provider=/i.test(String(href ?? ''))
+}
+
+/** Search results in page order: each title paired with its own snippet and link. */
+function searchResults(html: string): SearchResult[] {
+  const src = String(html ?? '')
+  const results: SearchResult[] = []
+  let current: SearchResult | null = null
+  let blockAd = false
+  const token =
+    /<div[^>]*class="([^"]*)"[^>]*>|<a[^>]*class="([^"]*(?:result__a|result__snippet)[^"]*)"[^>]*>([\s\S]*?)<\/a>/gi
+  for (const m of src.matchAll(token)) {
+    if (m[1] !== undefined) {
+      const cls = m[1]
+      if (/\bresults?_links\b|\bresult\b/i.test(cls) && !/result__/.test(cls)) {
+        blockAd = /result--ad|result-ad|results_links--ad/i.test(cls)
+      }
+      continue
+    }
+    const cls = String(m[2] ?? '').toLowerCase()
+    const text = tidyLine(m[3])
+    const hrefMatch = m[0].match(/href="([^"]*)"/i) || m[0].match(/href='([^']*)'/i)
+    const href = hrefMatch ? hrefMatch[1].replace(/&amp;/g, '&') : ''
+    if (cls.includes('result__a')) {
+      if (!text || text.length < 8) continue
+      const host = hostOf(href)
+      const ad = blockAd || looksLikeAdHref(href) || /\b(?:ad|sponsored)\b/i.test(cls)
+      current = {
+        title: text,
+        snippet: '',
+        href,
+        host,
+        ad,
+        shop: isShopResult(text, '', href),
+      }
+      results.push(current)
+    } else if (cls.includes('result__snippet') && current && !current.snippet && text && !SKIP.test(text)) {
+      current.snippet = text
+      if (isShopResult(current.title, text, current.href)) current.shop = true
     }
   }
-  if (!out.length) {
-    afterTitle = false
-    for (const line of plainLines(src)) if (out.length < MAX_LINES) push(line)
+  return results
+}
+
+function queryWords(query: string): string[] {
+  return String(query ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 3 && !['the', 'and', 'for', 'with', 'what', 'why', 'how', 'does', 'are', 'from', 'into', 'that', 'this', 'about', 'when', 'where', 'who', 'which'].includes(w))
+}
+
+/** Pick the result that best answers the question, skipping ads and shops. */
+function pickSearchAnswer(results: SearchResult[], query: string): SearchResult | null {
+  const words = queryWords(query)
+  const useful = results.filter((r) => !r.ad && !r.shop && (r.snippet || r.title) && !isShopResult(r.title, r.snippet, r.href))
+  if (!useful.length) return null
+  let best: SearchResult | null = null
+  let bestScore = -Infinity
+  for (const r of useful) {
+    let score = 0
+    const host = r.host
+    const text = `${r.title} ${r.snippet}`.toLowerCase()
+    if (host && REFERENCE_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))) score += 6
+    else if (host && (host.endsWith('.gov') || host.endsWith('.edu') || host.includes('.gov.') || host.includes('.edu.'))) score += 4
+    else if (host && NEWS_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))) score += 3
+    if (/\bwikipedia\b|\bencyclopedia\b|\bbritannica\b/i.test(r.title)) score += 3
+    if (r.snippet.length >= 50) score += 1
+    if (r.snippet.length >= 100) score += 1
+    if (!r.snippet) score -= 2
+    for (const w of words) if (text.includes(w)) score += 1
+    if (score > bestScore) {
+      best = r
+      bestScore = score
+    }
   }
-  return { lines: out.slice(0, MAX_LINES), snippets }
+  return best
 }
 
 function wikiTitle(html: string): string {
@@ -358,16 +493,23 @@ export function lookupFromHtml(
   ) {
     return fallbackLookup(args.at, args.text, address, 'the page asked for a human check', args)
   }
-  const parts = plan.kind === 'search' ? searchParts(html) : { lines: plainLines(html), snippets: [] as string[] }
-  const lines = parts.lines
-  if (!lines.length) return fallbackLookup(args.at, args.text, address, 'the page had no readable lines', args)
-  const title = (plan.kind === 'wiki' ? wikiTitle(html) : '') || plan.topic
-  // For a search page the snippet is what the page actually says, so prefer it
-  // over the result title.
-  const first =
-    (plan.kind === 'search' ? parts.snippets[0] : '') ||
-    lines.find((l) => l.replace(/\s+/g, ' ').trim().length >= 28) ||
-    lines[0]
+  let lines: string[] = []
+  let first = ''
+  let title = plan.topic
+  if (plan.kind === 'search') {
+    const results = searchResults(html)
+    if (!results.length) return fallbackLookup(args.at, args.text, address, 'the page had no readable results', args)
+    const picked = pickSearchAnswer(results, plan.query)
+    if (!picked) return fallbackLookup(args.at, args.text, address, 'the results were only shops or ads', args)
+    lines = [picked.title, picked.snippet].filter(Boolean).slice(0, MAX_LINES)
+    first = picked.snippet || picked.title
+    title = picked.title || plan.topic
+  } else {
+    lines = plainLines(html).slice(0, MAX_LINES)
+    if (!lines.length) return fallbackLookup(args.at, args.text, address, 'the page had no readable lines', args)
+    title = wikiTitle(html) || plan.topic
+    first = lines.find((l) => l.replace(/\s+/g, ' ').trim().length >= 28) || lines[0]
+  }
   const topic = plainTopicName(args.topic ?? '') || topicFromLookup(plan.topic) || READ_TOPIC
   const feeling = args.feeling ?? 'wonder'
   const question = String(args.question ?? '').replace(/\s+/g, ' ').trim()
