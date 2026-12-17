@@ -5874,6 +5874,7 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   // the lookup reads a safe page and writes his own 2-3 sentence note with a feeling
   const made = mkdtempSync(join(tmpdir(), 'rivet-cafe-'))
   const html =
+    '<div class="result"><a class="result__snippet">An orphan ad snippet with no result title here.</a></div>' +
     '<div class="result"><a class="result__a" href="#">List of superlative trees - Wikipedia</a>' +
     '<a class="result__snippet">A big tree has a wide crown and deep roots in the ground. It grows slowly for many years.</a></div>'
   const res = perform({

@@ -220,28 +220,39 @@ function plainLines(html: string): string[] {
   return out
 }
 
-function searchLines(html: string): string[] {
+/** Search results in the order they appear: a title, then its snippet. */
+function searchParts(html: string): { lines: string[]; snippets: string[] } {
   const src = String(html ?? '')
-  const titles = [...src.matchAll(/<a[^>]*class="[^"]*result__a[^"]*"[^>]*>([\s\S]*?)<\/a>/gi)].map((m) => tidyLine(m[1]))
-  const snippets = [...src.matchAll(/<a[^>]*class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>/gi)].map((m) => tidyLine(m[1]))
   const out: string[] = []
+  const snippets: string[] = []
   const seen = new Set<string>()
-  const push = (line: string): void => {
-    if (!line || line.length < 8) return
+  const push = (line: string): boolean => {
+    if (!line || line.length < 8) return false
     const key = line.toLowerCase()
-    if (seen.has(key) || SKIP.test(line)) return
+    if (seen.has(key) || SKIP.test(line)) return false
     seen.add(key)
     out.push(line)
+    return true
   }
-  for (let i = 0; i < Math.max(titles.length, snippets.length) && out.length < MAX_LINES; i++) {
-    if (titles[i]) push(titles[i])
-    if (snippets[i] && out.length < MAX_LINES) push(snippets[i])
+  let afterTitle = false
+  const anchors = /<a[^>]*class="[^"]*(result__a|result__snippet)[^"]*"[^>]*>([\s\S]*?)<\/a>/gi
+  for (const m of src.matchAll(anchors)) {
+    if (out.length >= MAX_LINES) break
+    const kind = m[1].toLowerCase()
+    const line = tidyLine(m[2])
+    if (kind === 'result__a') {
+      if (push(line)) afterTitle = true
+    } else if (afterTitle && line && !seen.has(line.toLowerCase()) && !SKIP.test(line)) {
+      // a snippet that sits before any result title is an orphan ad; leave it
+      // out of the read lines and use titles with their own snippets
+      if (push(line)) snippets.push(line)
+    }
   }
   if (!out.length) {
-    const plain = plainLines(src)
-    for (const line of plain) if (out.length < MAX_LINES) push(line)
+    afterTitle = false
+    for (const line of plainLines(src)) if (out.length < MAX_LINES) push(line)
   }
-  return out.slice(0, MAX_LINES)
+  return { lines: out.slice(0, MAX_LINES), snippets }
 }
 
 function wikiTitle(html: string): string {
@@ -296,15 +307,16 @@ export function lookupFromHtml(
     return fallbackLookup(args.at, args.text, address, 'the page did not answer', args)
   }
   const html = String(args.html).slice(0, MAX_HTML_CHARS)
-  const lines = plan.kind === 'search' ? searchLines(html) : plainLines(html)
+  const parts = plan.kind === 'search' ? searchParts(html) : { lines: plainLines(html), snippets: [] as string[] }
+  const lines = parts.lines
   if (!lines.length) return fallbackLookup(args.at, args.text, address, 'the page had no readable lines', args)
   const title = (plan.kind === 'wiki' ? wikiTitle(html) : '') || plan.topic
-  // For a search page lines alternate result title and snippet; the snippet is
-  // what the page actually says, so prefer it over the title.
-  const searchHasSnippet = plan.kind === 'search' && /class="[^"]*result__snippet/i.test(html) && Boolean(lines[1])
-  const first = searchHasSnippet
-    ? lines[1]
-    : lines.find((l) => l.replace(/\s+/g, ' ').trim().length >= 28) ?? lines[0]
+  // For a search page the snippet is what the page actually says, so prefer it
+  // over the result title.
+  const first =
+    (plan.kind === 'search' ? parts.snippets[0] : '') ||
+    lines.find((l) => l.replace(/\s+/g, ' ').trim().length >= 28) ||
+    lines[0]
   const topic = plainTopicName(args.topic ?? '') || topicFromLookup(plan.topic) || READ_TOPIC
   const feeling = args.feeling ?? 'wonder'
   const question = String(args.question ?? '').replace(/\s+/g, ' ').trim()
