@@ -6,7 +6,7 @@ import { factsOf } from './manifest'
 import { spotOf } from '../../shared/zoo'
 import { seenFrom } from '../../shared/yard'
 import { currentInterests, interestKey, placeForInterest, sameThingName } from '../../shared/interests'
-import { carryQuestion, nextQuestion } from '../../shared/questions'
+import { carryQuestion, lookupCapReached, nextQuestion } from '../../shared/questions'
 
 /**
  * A current interest can pull one real act toward it.
@@ -168,6 +168,9 @@ export function pullWithQuestion(args: {
 }): QuestionPull | null {
   const { state, chosen, can } = args
   const now = args.now ?? new Date()
+  // While three lookups already sit in the past hour, no question pull starts:
+  // he does not walk to the cafe and does not sit down for a refused lookup.
+  if (lookupCapReached(state, now)) return null
   if (chosen.action === 'obey' || chosen.action === 'ask') return null
   const host = state as unknown as {
     trace?: { question?: string; questionTopic?: string; questionPull?: string }[]

@@ -95,6 +95,7 @@ import {
   topicFromLookup,
   topicFromQuestion,
 } from '../../shared/thought-topics'
+import { LOOKUP_CAP_LINE, lookupCapReached } from '../../shared/questions'
 import type { Feeling } from '../../shared/types'
 
 /** The acts that take something out of him, so their cost is not one small step. */
@@ -693,6 +694,12 @@ export function perform(args: ActArgs): ActionResult {
   if (name === 'lookup') {
     // the internet cafe computer: one read-only page, a few plain lines, and a
     // note in his own words. Nothing is invented when the page gives nothing.
+    // At most three lookups in any rolling hour: a cap hit is refused honestly,
+    // with no fetch and no fake try written to the reading log.
+    if (lookupCapReached(state, now)) {
+      state.activity = 'finding that it cannot be done just now'
+      return no(LOOKUP_CAP_LINE)
+    }
     if (place !== 'netcafe') return no('The computer is in the internet cafe, and you are not there.')
     const asked = String(params.query ?? params.address ?? params.what ?? params.subject ?? '')
     const plan = lookupPlan(asked)
@@ -1181,9 +1188,10 @@ export function perform(args: ActArgs): ActionResult {
           real = r.success || real
           done.push(r.message)
         } else if (step.act === 'lookup') {
-          // one read-only look up at the internet cafe computer: walk there first,
-          // sit at the computer, read one page and keep a few real lines
-          go('netcafe')
+          // one read-only look up at the internet cafe computer: walk there first
+          // when the cap allows a try, sit at the computer, read one page and
+          // keep a few real lines
+          if (!lookupCapReached(state, now)) go('netcafe')
           const r = run('lookup', { query: step.what || intent.what || ask.text })
           real = r.success || real
           if (r.success) lastActivity = state.activity
@@ -1201,10 +1209,18 @@ export function perform(args: ActArgs): ActionResult {
       }
 
       // the steps in his order: a two-place line really walks and then sits
-      const list =
+      const wantedSteps =
         intent.steps && intent.steps.length
           ? intent.steps
           : [{ act: intent.act, place: intent.place, subject: intent.subject, what: intent.what }]
+      // A lookup refused by the rolling-hour cap must not drag him to the cafe
+      // first: drop a walk to the cafe that only leads into that lookup.
+      const list = lookupCapReached(state, now)
+        ? wantedSteps.filter(
+            (st, i) =>
+              !(st.act === 'walk' && st.place === 'netcafe' && wantedSteps.slice(i + 1).some((x) => x.act === 'lookup')),
+          )
+        : wantedSteps
       for (const step of list) stepDo(step)
 
       // A failed act is never covered by a made-up walk: if he tried the act
@@ -1366,7 +1382,12 @@ export function perform(args: ActArgs): ActionResult {
       }
     }
     let walkedForWork = false
-    if (read.place && read.action !== 'lap' && read.place !== state.place) {
+    if (
+      read.place &&
+      read.action !== 'lap' &&
+      read.place !== state.place &&
+      !(read.action === 'lookup' && lookupCapReached(state, now))
+    ) {
       // A real walk first, with its own trace line and decision, so a picture
       // never appears at the studio without the walk that took him there.
       const walked = perform({ ...args, action: 'walk', params: { to: read.place } })
@@ -1408,7 +1429,11 @@ export function perform(args: ActArgs): ActionResult {
     const inner = perform({ ...args, action: read.action, params: innerParams })
     if (!inner.success) {
       close('couldnot', inner.message)
-      if (!said) ask.said = 'I cannot do that right now. I will try again when I can.'
+      if (!said)
+        ask.said =
+          read.action === 'lookup' && lookupCapReached(state, now)
+            ? `I did not look up: ${inner.message}`
+            : 'I cannot do that right now. I will try again when I can.'
       sayChat(ask.said ?? '')
       state.activity = 'telling him why that could not be done'
       return ok(

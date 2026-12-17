@@ -29,7 +29,15 @@ import {
   verifyLikedRecord,
 } from '../shared/interests'
 import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf } from './mind/pull'
-import { nextQuestion, rescueThoughtQuestions } from '../shared/questions'
+import {
+  LOOKUP_CAP_LINE,
+  LOOKUP_HOURLY_CAP,
+  lookupCapReached,
+  lookupCapWaitMs,
+  lookupsInLastHour,
+  nextQuestion,
+  rescueThoughtQuestions,
+} from '../shared/questions'
 import { pullWithDream, innerRecordOf } from './mind/inner-pull'
 import { completeDreamsForAct, mirrorInnerLife } from './mind/inner-sync'
 import {
@@ -6691,7 +6699,7 @@ check(296, 'failed real questions retry, and a shops-only search runs the Wikipe
   ]
   s.lookups = [
     {
-      at: '2026-12-17T06:06:00.000Z', url: 'https://html.duckduckgo.com/html/?q=water+bands',
+      at: '2026-12-17T05:00:00.000Z', url: 'https://html.duckduckgo.com/html/?q=water+bands',
       address: 'https://html.duckduckgo.com/html/?q=water+bands', title: q1, lines: [],
       learned: 'I tried to look up it on the computer, but I found nothing useful to read. I did not make up an answer.',
       fallback: true, question: q1,
@@ -6751,5 +6759,224 @@ check(296, 'failed real questions retry, and a shops-only search runs the Wikipe
   const last = cafe.thoughtLog?.slice(-1)[0]
   if (!last || last.source !== 'lookup' || last.topic !== 'painting water bands')
     return `the fallback reading was not kept as a note: ${JSON.stringify(last)}`
+  return null
+})
+
+// Check 297: the internet cafe computer allows at most three lookups in any
+// rolling 60 minutes. Every recorded try counts, including a failed one. The
+// fourth is refused honestly with no fetch and no fake record. No question pull
+// starts a cafe walk while the cap holds, and a chat lookup is refused without
+// walking him to the cafe.
+check(297, 'the internet cafe allows at most three lookups in any rolling hour, failed tries count, and no cafe pull starts while capped', () => {
+  if (LOOKUP_HOURLY_CAP !== 3) return `the hourly cap is ${LOOKUP_HOURLY_CAP}, not 3`
+  const t0 = new Date('2026-12-17T10:50:00.000Z')
+  const at = (mins: number): Date => new Date(t0.getTime() + mins * 60_000)
+  const searchHtml =
+    '<div class="result"><a class="result__a" href="https://en.wikipedia.org/wiki/Cat">Cat - Wikipedia</a><a class="result__snippet">Cats are small animals with soft fur and quick paws.</a></div>'
+  const madeDir = mkdtempSync(join(tmpdir(), 'rivet-cap-'))
+  const cafeState = (): CreatureState => {
+    const s = blank()
+    s.place = 'netcafe'
+    s.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+    s.hour = 10
+    s.day = 240
+    s.lookups = []
+    s.thoughtLog = []
+    s.thought = ''
+    s.feelings = { fullness: 0.5, energy: 0.55, wonder: 0.65, joy: 0.5, calm: 0.5 }
+    return s
+  }
+  const s = cafeState()
+  let fetched = 0
+  const doLookup = (
+    when: Date,
+    query: string,
+    page: () => string | null = () => {
+      fetched += 1
+      return searchHtml
+    },
+  ) =>
+    perform({
+      state: s,
+      soul: defaultSoul(),
+      action: 'lookup',
+      params: { query },
+      now: when,
+      madeDir,
+      secs: 40,
+      lookupText: page,
+    })
+  // three real lookups inside one rolling hour, across a calendar hour line
+  for (const [mins, query] of [[0, 'cats'], [5, 'dogs'], [15, 'birds']] as [number, string][]) {
+    const r = doLookup(at(mins), query)
+    if (!r.success) return `lookup ${query} inside the cap was refused: ${r.message}`
+  }
+  if ((s.lookups ?? []).length !== 3) return `the state holds ${(s.lookups ?? []).length} lookups after three tries, not three`
+  if (lookupsInLastHour(s, at(20)) !== 3) return `the rolling hour counted ${lookupsInLastHour(s, at(20))} lookups, not three`
+  if (!lookupCapReached(s, at(20))) return 'the cap is not reached after three lookups in twenty minutes'
+  // the fourth is refused honestly: no fetch and no fake try in the reading log
+  const beforeFourth = fetched
+  const fourth = doLookup(at(30), 'fish')
+  if (fourth.success) return 'a fourth lookup inside the rolling hour was allowed'
+  if (fourth.message !== LOOKUP_CAP_LINE) return `the refusal line is not honest: ${fourth.message}`
+  if (!/three lookups in the past hour/i.test(fourth.message) || !/wait/i.test(fourth.message))
+    return `the refusal does not say why: ${fourth.message}`
+  if (fetched !== beforeFourth) return 'the refused fourth lookup still fetched a page'
+  if ((s.lookups ?? []).length !== 3) return 'the refused fourth lookup was kept as a fake try'
+  if ((s.thoughtLog ?? []).length !== 3) return 'the refused fourth lookup wrote a thought'
+  // one millisecond before the oldest is 60 minutes old it is still refused
+  const almost = new Date(at(60).getTime() - 1)
+  if (!lookupCapReached(s, almost)) return 'the cap lifted before the oldest lookup was 60 minutes old'
+  if (lookupCapWaitMs(s, almost) !== 1) return `the wait before the oldest drops out is ${lookupCapWaitMs(s, almost)} ms, not 1`
+  if (doLookup(almost, 'fish').success) return 'a fourth lookup was allowed one millisecond early'
+  // at 11:50Z the 10:50Z lookup is 60 minutes old and drops out: allowed again
+  const fifth = doLookup(at(60), 'fish')
+  if (!fifth.success) return `the lookup was not allowed once the oldest dropped out: ${fifth.message}`
+  if ((s.lookups ?? []).length !== 4) return `the state holds ${(s.lookups ?? []).length} lookups after the fourth allowed one, not four`
+  // the rolling hour still holds 10:55, 11:05 and 11:50: capped until 11:55Z
+  if (!lookupCapReached(s, at(64))) return 'the cap dropped early after the fourth lookup'
+  if (doLookup(at(64), 'fish').success) return 'a fifth lookup was allowed inside the rolling hour'
+  if (!doLookup(at(65), 'fish').success) return 'the next lookup was not allowed when 10:55Z dropped out at 11:55Z'
+
+  // failed tries count the same as real reads: three fallbacks fill the cap
+  const fs = cafeState()
+  const doFail = (when: Date, query: string) =>
+    perform({
+      state: fs,
+      soul: defaultSoul(),
+      action: 'lookup',
+      params: { query },
+      now: when,
+      madeDir,
+      secs: 40,
+      lookupText: () => null,
+    })
+  for (const [mins, query] of [[0, 'the moon'], [10, 'the sun'], [20, 'the tide']] as [number, string][]) {
+    const r = doFail(at(mins), query)
+    if (!r.success) return `failed try ${query} was refused inside the cap: ${r.message}`
+  }
+  if ((fs.lookups ?? []).length !== 3 || !(fs.lookups ?? []).every((l) => l.fallback))
+    return `three failed tries were not kept as three fallback records: ${JSON.stringify(fs.lookups?.map((l) => l.fallback))}`
+  if (!lookupCapReached(fs, at(25))) return 'failed tries did not count toward the hourly cap'
+  if (lookupCapWaitMs(fs, at(25)) !== 35 * 60_000)
+    return `the failed tries leave a ${lookupCapWaitMs(fs, at(25))} ms wait, not 35 minutes`
+  if (doFail(at(25), 'the stars').success) return 'a fourth try was allowed after three failed tries'
+  if ((fs.lookups ?? []).length !== 3) return 'the refused fourth failed try was recorded'
+
+  // no question pull to the cafe while capped: no next question, no walk pull,
+  // no lookup offer at the computer, and the cannot reason says why
+  const liveNow = new Date()
+  const ago = (mins: number): string => new Date(liveNow.getTime() - mins * 60_000).toISOString()
+  const recentLookup = (when: string, title: string) => ({
+    at: when,
+    url: `https://html.duckduckgo.com/html/?q=${encodeURIComponent(title)}`,
+    address: `https://html.duckduckgo.com/html/?q=${encodeURIComponent(title)}`,
+    title,
+    lines: ['a real line from the page'],
+    learned: `I looked up ${title} on the computer and read that a real line from the page. It left me feeling wonder.`,
+  })
+  const capped = blank()
+  capped.place = 'park'
+  capped.spot = { x: spotOf('park').x, z: spotOf('park').z }
+  capped.hour = 10
+  capped.day = 240
+  capped.lastTick = liveNow.toISOString()
+  capped.feelings = { fullness: 0.5, energy: 0.55, wonder: 0.7, joy: 0.5, calm: 0.5 }
+  capped.lookups = [recentLookup(ago(30), 'cats'), recentLookup(ago(25), 'dogs'), recentLookup(ago(15), 'birds')]
+  const qSky = 'why does the sky turn red at night?'
+  capped.thoughtLog = [{ at: ago(10), text: qSky, from: 'him' }]
+  if (nextQuestion(capped, liveNow)) return 'a question still pulled to the cafe while the hourly cap was reached'
+  const soul = defaultSoul()
+  const dummy = (action = 'ponder'): Parameters<typeof pullWithQuestion>[0]['chosen'] =>
+    ({
+      consider: '',
+      notice: '',
+      interest: '',
+      action,
+      params: {},
+      doing: 'thinking',
+      because: '',
+      say: '',
+      think: '',
+      next: '',
+      intention: 'keep',
+      task: null,
+      pace: null,
+    }) as unknown as Parameters<typeof pullWithQuestion>[0]['chosen']
+  const cappedOffers = offersOf({ state: capped, soul })
+  if (cappedOffers.can.some((o) => o.name === 'walk' && o.param === 'netcafe'))
+    return 'a walk to the internet cafe was offered while capped'
+  if (pullWithQuestion({ state: capped, chosen: dummy(), can: cappedOffers.can, now: liveNow }))
+    return 'a question pull started a cafe walk while capped'
+  const cappedAtCafe = {
+    ...capped,
+    place: 'netcafe',
+    spot: { x: spotOf('netcafe').x, z: spotOf('netcafe').z },
+  } as CreatureState
+  const cafeOffers = offersOf({ state: cappedAtCafe, soul })
+  if (cafeOffers.can.some((o) => o.name === 'lookup')) return 'the computer lookup was offered while capped'
+  if (!cafeOffers.cannot?.some((c) => c.name === 'lookup' && /three lookups in the past hour/i.test(c.why ?? '')))
+    return `the capped lookup has no honest cannot reason: ${JSON.stringify(cafeOffers.cannot)}`
+  const carried = {
+    ...cappedAtCafe,
+    questionCarry: { at: liveNow.toISOString(), question: qSky, query: 'why does the sky turn red at night', topic: 'color of sky' },
+  } as CreatureState
+  if (nextQuestion(carried, liveNow)) return 'a carried question still pulled while capped'
+  if (pullWithQuestion({ state: carried, chosen: dummy(), can: cafeOffers.can, now: liveNow }))
+    return 'a carried question pulled a lookup at the computer while capped'
+  // once the oldest leaves the rolling hour, the real question pulls again
+  const later = new Date(liveNow.getTime() + 31 * 60_000)
+  const back = nextQuestion(capped, later)
+  if (!back || back.question !== qSky) return `the question did not come back after the cap lifted: ${JSON.stringify(back)}`
+  const backPull = pullWithQuestion({ state: capped, chosen: dummy(), can: cappedOffers.can, now: later })
+  if (!backPull || backPull.pull !== 'walk' || backPull.chosen.params.to !== 'netcafe')
+    return `the question did not pull a walk to the cafe after the cap lifted: ${JSON.stringify(backPull)}`
+
+  // a lookup asked for in chat is refused honestly, makes no fetch, adds no
+  // record, and does not walk him to the cafe first
+  const chatCapped = (): CreatureState => {
+    const c = blank()
+    c.place = 'park'
+    c.spot = { x: spotOf('park').x, z: spotOf('park').z }
+    c.hour = 10
+    c.day = 240
+    c.lastTick = liveNow.toISOString()
+    c.feelings = { fullness: 0.5, energy: 0.55, wonder: 0.7, joy: 0.5, calm: 0.5 }
+    c.lookups = [recentLookup(ago(30), 'cats'), recentLookup(ago(25), 'dogs'), recentLookup(ago(15), 'birds')]
+    c.thoughtLog = []
+    ;(c as unknown as { chat?: unknown[] }).chat = []
+    return c
+  }
+  for (const [idx, line] of ['look up example.com', 'go to the internet cafe and look up red foxes'].entries()) {
+    const cs = chatCapped()
+    ;(cs as unknown as { requests?: unknown[] }).requests = [
+      { id: `you-cap-${idx}`, at: liveNow.toISOString(), text: line, kind: 'change', answer: 'open', from: 'person' },
+    ]
+    let chatFetched = 0
+    const sent = perform({
+      state: cs,
+      soul,
+      action: 'obey',
+      params: {},
+      now: liveNow,
+      madeDir,
+      secs: 60,
+      lookupText: () => {
+        chatFetched += 1
+        return searchHtml
+      },
+    })
+    if (!sent.success) return `the capped chat order failed the whole request: ${sent.message}`
+    if (cs.place !== 'park') return `the capped chat order walked him to ${cs.place}`
+    if ((cs.lookups ?? []).length !== 3) return `the capped chat order kept a new lookup: ${cs.lookups?.length}`
+    if (chatFetched !== 0) return 'the capped chat order still fetched a page'
+    const chat = ((cs as unknown as { chat?: { from?: string; text?: string }[] }).chat ?? []).slice(-1)[0]
+    if (!chat || chat.from !== 'him' || !/three lookups in the past hour/i.test(chat.text ?? '') || !/did not look up/i.test(chat.text ?? ''))
+      return `the capped chat reply is not honest: ${JSON.stringify(chat)}`
+    const trace = ((cs as unknown as { trace?: { action?: string; place?: string }[] }).trace ?? [])
+    if (trace.some((t) => t.action === 'walk' && t.place === 'netcafe')) return 'the capped chat order recorded a walk to the cafe'
+    const ask = (cs.requests ?? [])[0] as { answer?: string }
+    if (ask.answer !== 'done') return `the capped chat order was not closed: ${ask.answer}`
+  }
   return null
 })

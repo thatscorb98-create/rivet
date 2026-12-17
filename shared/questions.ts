@@ -18,9 +18,46 @@ const QUESTION_FRESH_MS = 48 * HOUR
 const LOOKUP_QUIET_MS = 5 * 60 * 1000
 const FAILED_RETRY_GAP_MS = 10 * 60 * 1000
 
+/** The computer allows at most this many lookups in any rolling 60 minutes. */
+export const LOOKUP_HOURLY_CAP = 3
+const LOOKUP_WINDOW_MS = HOUR
+/** The honest refusal when the rolling-hour cap is already reached. */
+export const LOOKUP_CAP_WHY = 'three lookups in the past hour already, so the computer can wait'
+export const LOOKUP_CAP_LINE = `${LOOKUP_CAP_WHY.charAt(0).toUpperCase()}${LOOKUP_CAP_WHY.slice(1)}.`
+
 const ms = (iso?: string): number => {
   const t = Date.parse(String(iso ?? ''))
   return Number.isFinite(t) ? t : 0
+}
+
+const lookupTimes = (state: CreatureState): number[] =>
+  (state.lookups ?? [])
+    .map((l) => ms(l?.at))
+    .filter((t) => t > 0)
+    .sort((a, b) => a - b)
+
+/** How many recorded lookups fall inside the rolling 60 minutes ending at `now`. */
+export function lookupsInLastHour(state: CreatureState, now: Date = new Date()): number {
+  const cutoff = now.getTime() - LOOKUP_WINDOW_MS
+  return lookupTimes(state).filter((t) => t > cutoff).length
+}
+
+/**
+ * How long until a lookup can start again: zero when fewer than three recorded
+ * lookups sit inside the rolling hour, otherwise the time until the third
+ * newest record is 60 minutes old and drops out of the window. Every recorded
+ * try counts, including a failed or fallback try.
+ */
+export function lookupCapWaitMs(state: CreatureState, now: Date = new Date()): number {
+  const times = lookupTimes(state)
+  if (times.length < LOOKUP_HOURLY_CAP) return 0
+  const unlockAt = times[times.length - LOOKUP_HOURLY_CAP] + LOOKUP_WINDOW_MS
+  return Math.max(0, unlockAt - now.getTime())
+}
+
+/** True when three lookups already sit inside the rolling hour. */
+export function lookupCapReached(state: CreatureState, now: Date = new Date()): boolean {
+  return lookupCapWaitMs(state, now) > 0
 }
 
 const clean = (text: unknown): string => String(text ?? '').replace(/\s+/g, ' ').trim()
@@ -66,6 +103,10 @@ function fromWonder(w: WonderRecord, now: number): QuestionCandidate | null {
  */
 export function nextQuestion(state: CreatureState, now: Date = new Date()): QuestionCandidate | null {
   const nowMs = now.getTime()
+  // The rolling-hour cap comes first, even before a carried question: while
+  // three lookups already sit in the past hour he does not walk to the cafe for
+  // a lookup that would be refused.
+  if (lookupCapReached(state, now)) return null
   const carry = state.questionCarry
   if (
     carry?.question &&

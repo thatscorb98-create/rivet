@@ -21,6 +21,7 @@ import { feelingLean } from '../../shared/feelings'
 import { noticeOf } from './notice'
 import { repeatedWonder, thoughtful } from './pondering'
 import { activeWonder, isTryAct, openWonders, wonderPlaceOf, WONDER_MAX_OPEN } from '../../shared/wonders'
+import { LOOKUP_CAP_WHY, lookupCapReached } from '../../shared/questions'
 
 /**
  * The world manifest: what is here, and every move that is really possible.
@@ -543,6 +544,9 @@ export function offersOf(view: WorldView): Offers {
     return ['look', 'ponder', 'wonder', 'sky']
   }
   const whyWalkTo = (key: string): string => {
+    // While three lookups already sit in the past hour, no walk to the cafe is
+    // offered for a lookup that would be refused.
+    if (key === 'netcafe' && lookupCapReached(state)) return ''
     // The pot and the rows are the two things in the yard that really change, so
     // a ripe plant or a dry row is a reason to cross the yard. Without this the
     // yard walked to the easel and the desk and never to the thing that was ripe.
@@ -1324,6 +1328,11 @@ export function offersOf(view: WorldView): Offers {
   // sections did. A job is offered only when its handler can run there.
   const mine = PLACE_JOBS[f.place] ?? []
   for (const j of mine) {
+    // the computer allows at most three lookups in any rolling hour
+    if (j.name === 'lookup' && lookupCapReached(state)) {
+      cannot.push({ name: 'lookup', why: LOOKUP_CAP_WHY })
+      continue
+    }
     // a thing that is not there is not offered: paint after paint, water on a
     // wet row, sculpt on a finished statue
     if (['paint', 'water', 'sculpt', 'pick', 'plant', 'tend', 'stack', 'weed', 'rake', 'smoothsand'].includes(j.name) && cannot.some((c) => c.name === j.name)) continue
