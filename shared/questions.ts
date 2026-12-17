@@ -155,18 +155,18 @@ export function nextQuestion(state: CreatureState, now: Date = new Date()): Ques
  */
 export function rescueThoughtQuestions(state: CreatureState, now: Date = new Date()): number {
   const decisions = (state.decisions ?? []) as { at?: string; think?: string; ok?: boolean }[]
+  const calls = ((state as unknown as { calls?: { at?: string; response?: string }[] }).calls ?? []).slice(-6)
   const log = [...(state.thoughtLog ?? [])]
   const seen = new Set(log.map((t) => clean(t?.text).toLowerCase()))
   const cutoff = now.getTime() - QUESTION_FRESH_MS
   let added = 0
-  for (const d of decisions) {
-    if (!d || d.ok === false || !d.at) continue
-    const at = ms(d.at)
-    if (!at || at < cutoff) continue
-    const question = clean(d.think)
-    if (!isWorthwhileQuestion(question)) continue
+  const add = (raw: unknown, when: unknown): void => {
+    const at = ms(String(when ?? ''))
+    if (!at || at < cutoff) return
+    const question = clean(raw)
+    if (!isWorthwhileQuestion(question)) return
     const key = question.toLowerCase()
-    if (seen.has(key)) continue
+    if (seen.has(key)) return
     seen.add(key)
     log.push({
       at: new Date(at).toISOString(),
@@ -176,6 +176,21 @@ export function rescueThoughtQuestions(state: CreatureState, now: Date = new Dat
       source: 'wonder',
     })
     added += 1
+  }
+  for (const d of decisions) {
+    if (!d || d.ok === false) continue
+    add(d.think, d.at)
+  }
+  // A question the model wrote in its thought line is his own even when the
+  // chosen action was refused and the yard took another act.
+  for (const c of calls) {
+    if (!c || !c.at) continue
+    try {
+      const parsed = JSON.parse(String(c.response ?? '')) as { think?: unknown }
+      add(parsed?.think, c.at)
+    } catch {
+      // not a JSON answer: nothing to keep
+    }
   }
   if (added) {
     log.sort((a, b) => ms(a.at) - ms(b.at))

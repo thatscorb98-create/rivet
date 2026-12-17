@@ -6523,6 +6523,20 @@ check(293, 'a real question line is kept in the thought log and starts the cafe 
   const q5 = nextQuestion(s5, new Date('2026-12-17T06:01:00.000Z'))
   if (!q5 || q5.question !== 'what lives in the sand under my feet' || q5.topic !== 'sand life')
     return `the rescued question did not start the cafe visit: ${JSON.stringify(q5)}`
+
+  // a real question in a recent model call is rescued even when its act was refused
+  const s6 = blank()
+  s6.thoughtLog = []
+  s6.lookups = []
+  ;(s6 as unknown as { calls?: unknown[] }).calls = [
+    { at: '2026-12-17T06:17:00.000Z', response: JSON.stringify({ action: { name: 'walk' }, think: 'what lives in the sand under my feet' }) },
+    { at: '2026-12-17T06:17:30.000Z', response: JSON.stringify({ action: { name: 'walk' }, think: 'what does life mean when the day holds its breath' }) },
+  ]
+  const rescuedCall = rescueThoughtQuestions(s6, new Date('2026-12-17T06:18:00.000Z'))
+  if (rescuedCall !== 1) return `the call rescue kept ${rescuedCall} questions instead of 1`
+  const q6 = nextQuestion(s6, new Date('2026-12-17T06:19:00.000Z'))
+  if (!q6 || q6.question !== 'what lives in the sand under my feet' || q6.topic !== 'sand life')
+    return `the rescued call question did not start the cafe visit: ${JSON.stringify(q6)}`
   return null
 })
 
