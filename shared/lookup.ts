@@ -307,6 +307,15 @@ export function lookupFromHtml(
     return fallbackLookup(args.at, args.text, address, 'the page did not answer', args)
   }
   const html = String(args.html).slice(0, MAX_HTML_CHARS)
+  // A search page that answers with a bot check is not a result: say honestly
+  // that the page could not be read and never turn its challenge words into
+  // something he learned.
+  if (
+    plan.kind === 'search' &&
+    /unfortunately,? bots use duckduckgo too|confirm this search was made by a human|select all squares containing|complete the following challenge/i.test(html)
+  ) {
+    return fallbackLookup(args.at, args.text, address, 'the page asked for a human check', args)
+  }
   const parts = plan.kind === 'search' ? searchParts(html) : { lines: plainLines(html), snippets: [] as string[] }
   const lines = parts.lines
   if (!lines.length) return fallbackLookup(args.at, args.text, address, 'the page had no readable lines', args)

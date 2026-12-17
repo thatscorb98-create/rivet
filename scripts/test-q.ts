@@ -5951,6 +5951,32 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   const ft = (fs.thoughtLog ?? []).slice(-1)[0] as { source?: string; topic?: string; text?: string } | undefined
   if (!ft || ft.source !== 'lookup' || ft.topic !== 'the moon') return 'the failed lookup note is not in thoughtLog with its topic'
 
+  // a search page that answers with a bot check is an honest failure, not a fact
+  const cs = withWonder('the big tree')
+  cs.place = 'netcafe'
+  cs.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+  const blocked = perform({
+    state: cs,
+    soul,
+    action: 'lookup',
+    params: { query: 'big tree', question: 'what is the big tree?', topic: 'the tree', fromWonder: 'the big tree' },
+    now,
+    madeDir: made,
+    secs: 40,
+    lookupText: () =>
+      '<html><body><p>Unfortunately, bots use DuckDuckGo too.</p><p>Please complete the following challenge to confirm this search was made by a human.</p><p>Select all squares containing a duck:</p></body></html>',
+  })
+  if (!blocked.success) return `the bot-check lookup did not record an honest try: ${blocked.message}`
+  const crec = (cs.lookups ?? []).slice(-1)[0] as { learned?: string; fallback?: boolean; lines?: string[]; fromWonder?: { what?: string }; topic?: string } | undefined
+  if (!crec?.fallback || crec.lines?.length) return `the bot check was kept as a readable page: ${JSON.stringify(crec)}`
+  if (!/tried to look up big tree/i.test(crec.learned ?? '') || !/human check/i.test(crec.learned ?? '') || !/did not make up an answer/i.test(crec.learned ?? ''))
+    return `the bot check note is not honest: ${crec.learned}`
+  if (/bots use duckduckgo|select all squares/i.test(crec.learned ?? '')) return `the challenge words reached his note: ${crec.learned}`
+  if (!lookupNoteOk(crec.learned ?? '')) return `the bot check note is not 2-3 sentences with a feeling: ${crec.learned}`
+  if (crec.topic !== 'the tree' || crec.fromWonder?.what !== 'the big tree') return `the bot check lost the wondering or topic: ${JSON.stringify(crec)}`
+  const ct = (cs.thoughtLog ?? []).slice(-1)[0] as { source?: string; topic?: string; text?: string } | undefined
+  if (!ct || ct.source !== 'lookup' || ct.topic !== 'the tree' || ct.text !== crec.learned) return 'the bot check note is not in thoughtLog with its topic'
+
   // the loop really picks it: a free block at the cafe performs the lookup from the wonder
   const liveNow = new Date()
   const ls = blank()
