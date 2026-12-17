@@ -1,53 +1,8 @@
 {
   "version": 1,
   "memory": {
-    "ongoing": "verifying the water band and planting the bean",
+    "ongoing": "painting the water band correctly",
     "log": [
-      {
-        "at": "",
-        "did": "walk: You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door.",
-        "liked": null
-      },
-      {
-        "at": "2026-12-17T14:52:15.564Z",
-        "did": "walked to art studio and stopped at easel · next: paint the water band edge to edge in exactly three flat colours with clear gaps, no outlines, no ovals",
-        "liked": false
-      },
-      {
-        "at": "",
-        "did": "dropped a place nothing reads: garden",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "dropped a place nothing reads: parkboard",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "paint: That would be the picture you already have of the house, the same blocks in the same place. Change the view or the light and paint it again.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "examine: You stood back from \"the house 13\". You painted the house: a wall, a roof, a door, a window and a step. The older painter said: works \"A house with a roof, chimney, door, and window sits on g",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "walk: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "porch: You sat on the porch of the house and rested.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "walk: You walked to the bench in the park. The bench in the open park, facing the pond.",
-        "liked": null
-      },
       {
         "at": "",
         "did": "sit: You sat at the bench in the park and looked out over the yard while it is morning.",
@@ -202,6 +157,51 @@
         "at": "",
         "did": "examine: The picture is in the art studio, and you are not standing there.",
         "liked": null
+      },
+      {
+        "at": "",
+        "did": "walk: You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "write: You wrote this in your journal: \"the big tree\"",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "readback: You read back an older note of yours: \"The light is good and I want to be out in it.\"",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "tidy: You squared the notebook and laid the pencil straight beside it.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "stand: You stood at the journaling place and did nothing at all for a while.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "walk: You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "paint: That would be the picture you already have of the house, the same blocks in the same place. Change the view or the light and paint it again.",
+        "liked": null
+      },
+      {
+        "at": "2026-12-17T14:56:48.728Z",
+        "did": "changed one drawing rule: plantBean",
+        "liked": null
+      },
+      {
+        "at": "2026-12-17T14:56:48.728Z",
+        "did": "walked to the art studio, opened the door, stopped inside at the easel · next: paint the water band edge to edge in exactly three flat colours, then plant the bean in dark soil at the big tree",
+        "liked": false
       }
     ],
     "likes": [
@@ -384,7 +384,7 @@
         "likeCount": 34,
         "firstLikeAt": "2026-12-15T22:47:29.363Z",
         "lastLikeAt": "2026-12-17T10:21:13.159Z",
-        "lastSeenAt": "2026-12-17T14:53:10.834Z",
+        "lastSeenAt": "2026-12-17T14:57:32.569Z",
         "formedAt": "2026-12-15T23:51:31.593Z",
         "likes": [
           {
@@ -476,7 +476,7 @@
         "likeCount": 33,
         "firstLikeAt": "2026-12-15T23:33:33.923Z",
         "lastLikeAt": "2026-12-17T08:09:21.388Z",
-        "lastSeenAt": "2026-12-17T14:53:10.834Z",
+        "lastSeenAt": "2026-12-17T14:57:32.569Z",
         "formedAt": "2026-12-16T02:19:51.890Z",
         "likes": [
           {
@@ -3427,7 +3427,7 @@
       },
       {
         "key": "plantBean",
-        "text": "After every act, if the water band is not painted, STOP and paint it NOW before walking away, verify completion before leaving any location"
+        "text": "After every act, if the water band is not painted, STOP and paint it NOW before walking away; verify completion before leaving any location"
       },
       {
         "key": "askPerson",
@@ -3568,13 +3568,13 @@
     ]
   },
   "runs": {
-    "cycles": 34579,
+    "cycles": 34586,
     "failures": 20,
-    "tokensIn": 19752836,
-    "tokensOut": 5504643,
-    "lastCycleAt": "2026-12-17T14:55:46.803Z",
-    "lastError": "The picture is in the art studio, and you are not standing there.",
-    "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "lastVerdict": "failed"
+    "tokensIn": 19755583,
+    "tokensOut": 5506121,
+    "lastCycleAt": "2026-12-17T14:56:48.728Z",
+    "lastError": null,
+    "lastModel": "poolside/laguna-xs-2.1",
+    "lastVerdict": "mixed"
   }
 }
