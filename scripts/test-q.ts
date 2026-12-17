@@ -6027,5 +6027,9 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   const mrec = (ms2.lookups ?? []).find((l) => l.fromWonder?.what === 'the moon') as { learned?: string; topic?: string } | undefined
   if (!mrec || mrec.topic !== 'the moon') return `a second real question was blocked by the lookup cool-down: ${JSON.stringify(ms2.lookups?.map((l) => l.topic))}`
   if (!/moon is earth's only natural satellite/i.test(mrec.learned ?? '')) return `the second live question note did not use the snippet: ${mrec.learned}`
+  // the repeat check must not strike a later cafe note that shares the same shape
+  const tickSrc = readFileSync('scripts/tick.ts', 'utf8')
+  if (!tickSrc.includes("const cafeNote = t.source === 'lookup'") || !tickSrc.includes('if (!cafeNote && kept.slice(-24)'))
+    return 'the tick cleanup can strike a second real cafe lookup note as a repeat'
   return null
 })

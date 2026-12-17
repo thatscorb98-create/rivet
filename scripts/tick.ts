@@ -316,8 +316,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       const line = fixed.trim()
       // a real question about the world and a cafe lookup note are thoughts of
       // his own; the plain riddle filter is not for them
-      if (t.source !== 'lookup' && !isQuestionThought(line) && !plainThought(line)) continue
-      if (kept.slice(-24).some((k) => sameThing(k.text ?? '', line))) continue
+      const cafeNote = t.source === 'lookup'
+      if (!cafeNote && !isQuestionThought(line) && !plainThought(line)) continue
+      // two cafe notes share the same plain shape ("I kept wondering ..."), so
+      // the repeat check would strike the second real lookup; keep each one
+      if (!cafeNote && kept.slice(-24).some((k) => sameThing(k.text ?? '', line))) continue
       const was = t.text ?? ''
       if (fixed !== was) changed = true
       kept.push(fixed !== was ? { ...t, text: fixed } : t)
