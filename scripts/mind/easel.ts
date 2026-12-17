@@ -37,6 +37,9 @@ export type SettleResult = {
   tokens: { in: number; out: number }
 }
 
+/** A real short pause between judge tries, so retries never share one second. */
+export const PAINT_RETRY_PAUSE_MS = 3000
+
 /**
  * A picture passes when the honest judge says it reads as the thing at once
  * (`reads: yes`) and did not fail it outright. Plain crayon drawing can get a
@@ -81,11 +84,15 @@ export async function settlePendingPainting(args: {
   judge?: JudgeFn
   maxRetries?: number
   log?: (line: string) => void
+  /** test hook: wait between tries; the default is a real short pause */
+  pause?: (ms: number) => Promise<void>
   /** older caller: replace the last "You drew" decision result in the log */
   markDecision?: boolean
 }): Promise<SettleResult> {
   const { state, soul, madeDir } = args
   const now = args.now ?? new Date()
+  let currentNow = now
+  const pause = args.pause ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
   const judge = args.judge ?? critique
   const maxTries = 1 + Math.max(0, Math.floor(args.maxRetries ?? 2))
   const log = args.log ?? (() => {})
@@ -118,8 +125,9 @@ export async function settlePendingPainting(args: {
     } catch (err) {
       error = err instanceof Error ? err.message : String(err)
     }
+    const blankReply = !note || (!note.works.trim() && !note.weak.trim() && !note.next.trim())
     lastNote = note
-    lastError = error
+    lastError = blankReply ? (error ?? 'blank reply') : error
     const passed = critiquePasses(note)
     const tryRecord: PaintTry = {
       at: pending.at,
@@ -137,13 +145,13 @@ export async function settlePendingPainting(args: {
       verdict: note?.verdict ?? 'failed',
       fixes: note?.fixes ?? [],
       passed,
-      ...(error ? { error } : {}),
+      ...(error || blankReply ? { error: error ?? 'blank reply' } : {}),
     }
     tries.push(tryRecord)
     state.paintTries = [...(state.paintTries ?? []), tryRecord].slice(-60)
     log(
       `easel try ${attempt} of ${maxTries} for ${tryRecord.subject || tryRecord.title}: ${
-        note ? `reads ${note.reads}, ${note.verdict}` : `judge error: ${error ?? 'none'}`
+        note && !blankReply ? `reads ${note.reads}, ${note.verdict}` : `judge gave no usable answer${error ? ` (${error})` : ''}`
       }${passed ? ' - passed' : ''}`,
     )
 
@@ -167,7 +175,7 @@ export async function settlePendingPainting(args: {
       state.paintPending = null
       const message = `You painted ${accepted.title} in the art studio. The judge read it as ${accepted.subject ?? accepted.title} and passed it.`
       state.activity = `painting ${accepted.subject ?? accepted.title} in the art studio`
-      state.activityAt = now.toISOString()
+      state.activityAt = (accepted.at ?? currentNow.toISOString())
       state.finished = [
         ...(state.finished ?? []),
         { at: accepted.at, text: `You painted ${accepted.title} in the art studio. The judge said it reads.`.slice(0, 120) },
@@ -191,28 +199,46 @@ export async function settlePendingPainting(args: {
         secs: 60,
       }
       if (args.markDecision !== false) markDecision(state, 'You drew ', message)
-      syncWorld(state, now, message)
+      syncWorld(state, currentNow, message)
       return { passed: true, painting: accepted, attempts: attempt, note, error: null, tries, tokens }
     }
 
-    // no note means the judge did not see the picture: never invent a retry note
-    if (!note) break
+    // no key means the judge cannot be asked at all; every other blank reply is
+    // retried with a clear reason instead of ending the sitting silently
+    if (!note && error === 'no key') break
     // a generic or map-scene subject that failed twice today is not tried a
     // third time: stop it for the rest of the day and let the next pick move on
     const failedSubjectNow = tryRecord.subject || pending.title
     const failedLookNow = tryRecord.look
     if (
-      paintFailuresToday(state, failedSubjectNow, failedLookNow, now) >= 2 &&
+      paintFailuresToday(state, failedSubjectNow, failedLookNow, currentNow) >= 2 &&
       (failedLookNow === 'generic' || isMapSceneSubject(failedSubjectNow))
     ) {
       log(`easel: ${failedSubjectNow} failed twice today with look ${failedLookNow}; stop trying it today`)
       break
     }
+    // two tries with the same weak point mean one more identical try will not help
+    const weakKey = (s: string | undefined): string =>
+      String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    const prevTry = tries.length >= 2 ? tries[tries.length - 2] : null
+    if (
+      prevTry &&
+      !prevTry.passed &&
+      weakKey(tryRecord.weak) &&
+      weakKey(prevTry.weak) === weakKey(tryRecord.weak)
+    ) {
+      log(`easel: ${failedSubjectNow} failed twice on the same weak point; stop trying it today`)
+      break
+    }
     if (attempt >= maxTries) break
-    const guide =
-      [note.next, ...(note.fixes ?? []), note.weak].map((s) => s.trim()).filter(Boolean).join(' ') ||
-      error ||
-      'draw it so a stranger can name the thing at once'
+    const guide = blankReply
+      ? `The judge gave no usable answer${error ? ` (${error})` : ''}. Draw ${pending.subject ?? pending.title} clearly over the whole paper so a stranger can name it at once.`
+      : [note?.next, ...(note?.fixes ?? []), note?.weak].map((s) => (s ?? '').trim()).filter(Boolean).join(' ') ||
+        error ||
+        'draw it so a stranger can name the thing at once'
+    // a real short pause between tries: never three judge tries in one second
+    await pause(PAINT_RETRY_PAUSE_MS)
+    currentNow = new Date(currentNow.getTime() + PAINT_RETRY_PAUSE_MS)
     // the same sitting, the same easel: redraw following the judge's note
     const redraw = perform({
       state,
@@ -225,7 +251,7 @@ export async function settlePendingPainting(args: {
         retry: String(attempt),
         paintGuide: guide,
       },
-      now,
+      now: currentNow,
       madeDir,
       secs: 60,
       stagePaint: true,
@@ -240,15 +266,16 @@ export async function settlePendingPainting(args: {
 
   // none of the tries passed: the drawing is not added to made, and the line
   // says what really happened and why
-  const reason = lastNote
-    ? `the judge said: ${lastNote.weak || lastNote.next || 'it does not read as the thing'}`
-    : `the judge could not look at it: ${lastError ?? 'no note'}`
+  const noteLine = lastNote ? (lastNote.weak.trim() || lastNote.next.trim() || lastNote.works.trim()) : ''
+  const reason = noteLine
+    ? `the judge said: ${noteLine}`
+    : `the judge gave no usable answer${lastError ? ` (${lastError})` : ''}`
   const message = `You drew ${failedSubject} at the easel ${tries.length} ${
     tries.length === 1 ? 'time' : 'times'
   }, but it did not pass the judge (${reason}). It is not added to what you made.`
   state.paintPending = null
   state.activity = 'standing at the easel'
-  state.activityAt = now.toISOString()
+  state.activityAt = currentNow.toISOString()
   state.lastResult = message
   state.last = {
     success: false,
@@ -261,11 +288,11 @@ export async function settlePendingPainting(args: {
       attempts: tries.length,
     },
     observations: lastNote ? [`The judge said: ${lastNote.weak}`, `Next time: ${lastNote.next}`] : [],
-    timestamp: pending?.at ?? now.toISOString(),
+    timestamp: pending?.at ?? currentNow.toISOString(),
     secs: 60,
   }
   if (args.markDecision !== false) markDecision(state, 'You drew ', message)
-  syncWorld(state, now, message)
+  syncWorld(state, currentNow, message)
   log(`easel rejected ${failedSubject} after ${tries.length} tries; not added to made`)
   return { passed: false, painting: null, attempts: tries.length, note: lastNote, error: lastError, tries, tokens }
 }

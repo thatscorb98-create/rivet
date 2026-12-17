@@ -158,6 +158,7 @@ import * as THREE from 'three'
 import {
   chooseSubject,
   extractThing,
+  paintBlockedToday,
   readPaintSource,
   sourceForSubject,
   subjectHints,
@@ -165,8 +166,9 @@ import {
   tidySubject,
 } from '../shared/painting'
 import { nextOrder } from '../shared/subjects'
+import { rasterize, nearestColour } from '../shared/raster'
 import { critique, toPng, type Critique } from './mind/art'
-import { critiquePasses, settlePendingPainting } from './mind/easel'
+import { PAINT_RETRY_PAUSE_MS, critiquePasses, settlePendingPainting } from './mind/easel'
 import { BRIDGE, makeWalker, onBridge, route, standAt, walkableAt } from '../src/paths'
 import { PARK_BENCH, ROOMS, STREET_BENCH, benchFor, roomOfPlace, roomWallBlocked } from '../shared/rooms'
 import { bodyFor } from './mind/manifest'
@@ -8107,5 +8109,216 @@ check(305, 'questions give a clean object phrase, verb and -ing/-ed names are re
   if (cleanWonderWhat('what the block needs') !== 'the block') return `the earlier block case changed: "${cleanWonderWhat('what the block needs')}"`
   if (cleanWonderWhat('the park notices') !== 'the park notices') return `the earlier park notices case changed: "${cleanWonderWhat('the park notices')}"`
   if (wonderPlaceOf('the park notices') !== 'parkboard') return 'the park notices place changed'
+  return null
+})
+
+// Check 306: sky subjects get a whole-page sky look; water subjects with the
+// sea look paint readable water or are refused; a blank judge reply retries with
+// a clear reason; retries are spaced and stop after the same weak point twice.
+await checkAsync(306, 'sky paints a whole page, water reads as water, blank judge replies retry with a reason, and retries are spaced and stop on the same weak point twice', async () => {
+  const W = 390
+  const H = 292
+  const pageCounts = (shape: ReturnType<typeof compose>): Record<string, number> => {
+    const r = rasterize(shape, W, H)
+    const counts: Record<string, number> = {}
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = (y * r.w + x) * 4
+        const c = nearestColour(r.data[i], r.data[i + 1], r.data[i + 2])
+        counts[c] = (counts[c] ?? 0) + 1
+      }
+    }
+    return counts
+  }
+
+  // sky and weather subjects with no other thing in them use the sky look
+  for (const subject of ['the sky', 'a sky going orange', 'a sky going gold', 'the clouds', 'sunrise', 'sunset', 'dawn']) {
+    if (lookForSubject(subject) !== 'sky') return `"${subject}" picked ${lookForSubject(subject)}, not the sky look`
+  }
+  if (lookForSubject('the sky with a bird') === 'sky') return 'a sky with another thing in it was flattened to the sky look'
+  const sky = compose('a sky going orange', 'a sky going orange', { hour: 12, day: 4, count: 7 })
+  const skyHero = sky.hero ? sky.shapes.slice(sky.hero.from, sky.hero.to + 1) : sky.shapes
+  const fill = skyHero.find((s) => s.k === 'rect' && s.color === 'sky' && s.w >= 1 && s.h >= 1)
+  if (!fill) return 'the sky look has no sky rectangle that fills the whole page'
+  if (fill.outline !== false) return 'the whole-page sky rectangle has a dark outline'
+  const band = skyHero.find((s) => s.k === 'rect' && s.color === 'glow' && s.w >= 1 && s.y < 0.25 && s.h >= 0.12)
+  if (!band) return 'the sky look has no wide orange-gold band at the top edge'
+  const skyPixels = pageCounts(sky)
+  const total = W * H
+  const skyFill = (skyPixels.sky ?? 0) + (skyPixels.glow ?? 0)
+  if (skyFill < total * 0.72) return `the sky look only fills ${Math.round((skyFill / total) * 100)}% of the page`
+  const greyGround = (skyPixels.wall ?? 0) + (skyPixels.cloth ?? 0) + (skyPixels.plant ?? 0) + (skyPixels.wood ?? 0) + (skyPixels.iron ?? 0)
+  if (greyGround > total * 0.06) return `the sky look has ${greyGround} grey ground pixels below the sky`
+  if ((skyPixels.glow ?? 0) < total * 0.08) return 'the orange-gold band is too small to read on the page'
+  if (skyHero.some((s) => s.color === 'wall' || s.color === 'plant')) return 'the sky look still draws a ground shape'
+
+  // a water subject with the sea look paints water over the page (or is refused)
+  if (lookForSubject('the water') !== 'sea' || lookForSubject('the sea') !== 'sea')
+    return 'a water subject no longer uses the sea look'
+  const waterState = easelAtStudio()
+  const waterFirst = perform({
+    state: waterState,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the water', title: 'the water' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!waterFirst.success) {
+    if (!/water|real scene|fresh subject|choose another/i.test(waterFirst.message))
+      return `the water was refused without a clear reason: ${waterFirst.message}`
+  } else {
+    const pending = waterState.paintPending
+    if (!pending?.drawing) return 'the water paint staged no drawing'
+    if (pending.subjectKey !== 'sea') return `the water was drawn with the ${pending.subjectKey} look, not sea`
+    const waterHero = pending.drawing.hero
+      ? pending.drawing.shapes.slice(pending.drawing.hero.from, pending.drawing.hero.to + 1)
+      : pending.drawing.shapes
+    if (!waterHero.some((s) => s.k === 'rect' && s.color === 'sea' && s.w >= 1 && s.h >= 1))
+      return 'the sea look does not cover the whole page with water'
+    if (waterHero.some((s) => s.color === 'wall' || s.color === 'plant' || s.color === 'iron'))
+      return 'the sea look still draws grey ground or a plant'
+    const waterPixels = pageCounts(pending.drawing)
+    const waterFill = (waterPixels.sea ?? 0) + (waterPixels.sky ?? 0) + (waterPixels.paper ?? 0)
+    if (waterFill < total * 0.78) return `the water look only fills ${Math.round((waterFill / total) * 100)}% of the page`
+    const waterGrey = (waterPixels.wall ?? 0) + (waterPixels.cloth ?? 0) + (waterPixels.plant ?? 0) + (waterPixels.wood ?? 0) + (waterPixels.iron ?? 0)
+    if (waterGrey > total * 0.06) return `the water look has ${waterGrey} grey ground pixels`
+    if ((waterPixels.sea ?? 0) + (waterPixels.sky ?? 0) < total * 0.6)
+      return 'the water look is not mostly blue water on the rendered page'
+  }
+
+  // an empty judge reply is retried with a clear reason and a short pause
+  const blank = easelAtStudio()
+  const staged = perform({
+    state: blank,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the mooring rope', title: 'the mooring rope' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success) return `staging the blank-judge paint failed: ${staged.message}`
+  let blankCalls = 0
+  const blankPauses: number[] = []
+  const blankResult = await settlePendingPainting({
+    state: blank,
+    soul: defaultSoul(),
+    now: at,
+    madeDir: made,
+    pause: async (ms) => {
+      blankPauses.push(ms)
+    },
+    judge: async () => {
+      blankCalls += 1
+      if (blankCalls === 1) return { note: null, error: 'http 410', tokens: { in: 0, out: 0 } }
+      return {
+        note: critiqueOf('yes', 'good', 'A thick coiled rope lies on a wooden jetty.', 'The tail is short.', 'Keep the coil clear.'),
+        error: null,
+        tokens: { in: 1, out: 1 },
+      }
+    },
+  })
+  if (!blankResult.passed || blankCalls !== 2) return `an empty judge reply was not retried: calls ${blankCalls}, passed ${blankResult.passed}`
+  const blankTries = blank.paintTries ?? []
+  if (blankTries.length !== 2 || blankTries[0].error !== 'http 410') return 'the empty judge reply was not recorded honestly'
+  if (!/no usable answer/i.test(blankTries[1].guide) || !/http 410/i.test(blankTries[1].guide))
+    return `the blank-reply retry has no clear reason in its guide: "${blankTries[1].guide}"`
+  if (blankPauses.length !== 1 || blankPauses[0] !== PAINT_RETRY_PAUSE_MS)
+    return `the blank-reply retry did not pause: ${JSON.stringify(blankPauses)}`
+  if (new Date(blankTries[1].at).getTime() - new Date(blankTries[0].at).getTime() < PAINT_RETRY_PAUSE_MS)
+    return `the blank-reply tries share one second: ${blankTries[0].at} and ${blankTries[1].at}`
+
+  // blank fields with no error also retry with a clear reason
+  const blankFields = easelAtStudio()
+  const staged2 = perform({
+    state: blankFields,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the mooring rope', title: 'the mooring rope' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged2.success) return 'staging the blank-fields paint failed'
+  let fieldCalls = 0
+  const fieldPauses: number[] = []
+  const fieldResult = await settlePendingPainting({
+    state: blankFields,
+    soul: defaultSoul(),
+    now: at,
+    madeDir: made,
+    pause: async (ms) => {
+      fieldPauses.push(ms)
+    },
+    judge: async () => {
+      fieldCalls += 1
+      if (fieldCalls === 1) {
+        return {
+          note: { ...critiqueOf('no', 'failed', '', '', ''), reads: 'no', verdict: 'failed' },
+          error: null,
+          tokens: { in: 0, out: 0 },
+        }
+      }
+      return {
+        note: critiqueOf('yes', 'good', 'A thick coiled rope lies on a wooden jetty.', 'The tail is short.', 'Keep the coil clear.'),
+        error: null,
+        tokens: { in: 1, out: 1 },
+      }
+    },
+  })
+  if (!fieldResult.passed || fieldCalls !== 2) return `a judge reply with blank fields was not retried: calls ${fieldCalls}`
+  const fieldGuide = (blankFields.paintTries ?? [])[1]?.guide ?? ''
+  if (!/no usable answer/i.test(fieldGuide)) return `the blank-fields retry has no clear reason: "${fieldGuide}"`
+  if (!fieldPauses.length) return 'the blank-fields retry did not pause'
+
+  // two tries with the same weak point stop without a third identical try
+  const same = easelAtStudio()
+  const staged3 = perform({
+    state: same,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the mooring rope', title: 'the mooring rope' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged3.success) return 'staging the same-weak paint failed'
+  let sameCalls = 0
+  const samePauses: number[] = []
+  const sameResult = await settlePendingPainting({
+    state: same,
+    soul: defaultSoul(),
+    now: at,
+    madeDir: made,
+    pause: async (ms) => {
+      samePauses.push(ms)
+    },
+    judge: async () => {
+      sameCalls += 1
+      return {
+        note: critiqueOf('no', 'failed', 'Some wax is on the paper.', 'The rope still does not read on the jetty.', 'Draw a thick coil on the jetty.'),
+        error: null,
+        tokens: { in: 1, out: 1 },
+      }
+    },
+  })
+  if (sameResult.passed) return 'the same-weak rope passed'
+  if (sameResult.attempts !== 2 || sameCalls !== 2)
+    return `two tries with the same weak point took ${sameResult.attempts} tries and ${sameCalls} calls, not 2`
+  const sameTries = same.paintTries ?? []
+  if (sameTries.length !== 2 || sameTries.some((t) => t.passed)) return 'the same-weak tries were not recorded honestly'
+  if (!paintBlockedToday(same, 'the mooring rope', 'rope', at))
+    return 'the subject was not stopped for the rest of the day after two same-weak tries'
+  if (samePauses.length !== 1 || samePauses[0] !== PAINT_RETRY_PAUSE_MS)
+    return `the same-weak retry was not spaced once: ${JSON.stringify(samePauses)}`
+  if (new Date(sameTries[1].at).getTime() - new Date(sameTries[0].at).getTime() < PAINT_RETRY_PAUSE_MS)
+    return `the same-weak tries share one second: ${sameTries[0].at} and ${sameTries[1].at}`
+  if (!/not added/i.test(same.lastResult)) return `the same-weak stop line is not honest: ${same.lastResult}`
   return null
 })

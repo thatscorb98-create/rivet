@@ -71,6 +71,7 @@ const MAIN: Record<string, PaletteKey> = {
   wheelbarrow: 'wood',
   statue: 'paper',
   cloud: 'paper',
+  sky: 'sky',
   rope: 'cloth',
   porch: 'cloth',
   crate: 'wood',
@@ -294,11 +295,15 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
       ]
     }
     case 'sea':
+      // water over the whole page: a blue field with white wave marks, no ground
       return [
-        rect(0.50, 0.78, 0.86, 0.30, 'sea'),
-        line(0.28, 0.72, 0.24, 0.025, 'paper'),
-        line(0.66, 0.82, 0.26, 0.025, 'paper'),
-        line(0.44, 0.88, 0.16, 0.02, 'paper'),
+        { ...rect(0.50, 0.50, 1.06, 1.06, 'sea'), outline: false },
+        { ...line(0.27, 0.26, 0.38, 0.028, 'paper', -4), outline: false },
+        { ...line(0.69, 0.38, 0.34, 0.026, 'paper', 4), outline: false },
+        { ...line(0.35, 0.52, 0.40, 0.028, 'paper', -3), outline: false },
+        { ...line(0.72, 0.66, 0.32, 0.026, 'paper', 3), outline: false },
+        { ...line(0.31, 0.80, 0.36, 0.028, 'paper', -4), outline: false },
+        { ...line(0.68, 0.90, 0.34, 0.026, 'paper', 4), outline: false },
       ]
     case 'boat':
       return [
@@ -511,6 +516,12 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
         circ(0.58, 0.15, 0.20, 0.13, 'paper'),
         circ(0.33, 0.25, 0.20, 0.12, 'paper'),
         circ(0.47, 0.23, 0.22, 0.13, 'paper'),
+      ]
+    case 'sky':
+      // the whole page is sky, with a wide warm band at the top edge and no ground
+      return [
+        { ...rect(0.50, 0.50, 1.06, 1.06, 'sky'), outline: false },
+        { ...rect(0.50, 0.10, 1.06, 0.22, 'glow'), outline: false },
       ]
     case 'rope': {
       // a thick coiled mooring rope on a wooden jetty, a post tied with rope,

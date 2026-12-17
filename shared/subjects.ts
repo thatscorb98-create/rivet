@@ -59,6 +59,7 @@ export const IMAGINED_LOOKS = [
   'wheelbarrow',
   'statue',
   'cloud',
+  'sky',
   'rope',
   'porch',
   'crate',
@@ -113,6 +114,17 @@ export function lookForSubject(raw: string): PaintLook {
   const has = (...words: string[]): boolean =>
     words.some((w) => text.includes(` ${w} `) || text.includes(` ${w}s `) || text.includes(` ${w}es `))
   if (has('giraffe')) return 'giraffe'
+  // A subject that only names the sky, sunrise, sunset, dawn or clouds fills the
+  // page with sky; a subject with another real thing in it keeps that thing.
+  const words = text.trim().split(/\s+/).filter(Boolean)
+  const skyNames = new Set(['sky', 'skies', 'sunrise', 'sunset', 'dawn', 'cloud', 'clouds'])
+  const skyMods = new Set([
+    'a', 'an', 'the', 'going', 'turning', 'getting', 'at', 'in', 'with', 'on', 'one', 'edge', 'top', 'side',
+    'orange', 'gold', 'golden', 'red', 'pink', 'purple', 'blue', 'grey', 'gray', 'dark', 'pale', 'light', 'bright',
+    'warm', 'soft', 'glow', 'glowing', 'lit', 'sunny', 'morning', 'evening', 'night', 'day', 'noon', 'early', 'late',
+    'low', 'high', 'deep', 'full', 'wide', 'open',
+  ])
+  if (words.some((w) => skyNames.has(w)) && words.every((w) => skyNames.has(w) || skyMods.has(w))) return 'sky'
   if (has('moon')) return 'moon'
   if (has('star', 'planet')) return 'star'
   if (has('sun', 'sunrise', 'sunset')) return 'sun'
@@ -517,25 +529,29 @@ export function compose(
   const fitted = fitFrame(choice, madeShapes, key, { dark: light.dark })
   const chosen = fitted.comp
   const [skyC2, groundC2, thingC2] = chosen.colors
+  // sky and water fill the whole paper: no horizon frame, ground or corner detail
+  const wholePage = key === 'sky' || key === 'sea'
   // a dark hour gets a pale paper moon; a day picture keeps the warm sun
-  const frame0 = paintFrame(chosen, rand, fitted.farC, light.dark ? 'paper' : 'glow')
+  const frame0 = wholePage ? [] : paintFrame(chosen, rand, fitted.farC, light.dark ? 'paper' : 'glow')
   const frame = order?.three
     ? frame0.map((s) => ({ ...s, color: s.color === 'dark' || s.y < horizon ? skyC2 : groundC2 }))
     : frame0
   const side = ((count + retry) % 2) as 0 | 1
-  const recoloured = madeShapes.map((s) => ({ ...s, color: order?.three ? thingC2 : s.color }))
-  // a cloud is not a thing standing on the grass: it stays high in the sky
-  const thing = key === 'cloud' ? recoloured : placeSubject(recoloured, side, order)
+  const recoloured = madeShapes.map((s) => ({ ...s, color: order?.three && !wholePage ? thingC2 : s.color }))
+  // a cloud stays high in the sky; a whole-page sky or sea is never moved or scaled
+  const thing = key === 'cloud' || wholePage ? recoloured : placeSubject(recoloured, side, order)
   const guard = new Set<PaletteKey>([skyC2, groundC2, thingC2])
   // the small detail belongs in the corner away from the subject, never on it
-  const detailShapes: Shape[] = detail.make(rand, light).map((s): Shape => {
-    const placed = side === 1 ? { ...s, x: 1 - s.x } : s
-    if (order?.three) return { ...placed, color: thingC2 }
-    if (placed.color === 'dark' || placed.color === 'paper') return placed
-    if (!guard.has(placed.color)) return placed
-    const mapped: PaletteKey = thingC2 !== 'dark' ? 'dark' : 'paper'
-    return { ...placed, color: mapped }
-  })
+  const detailShapes: Shape[] = wholePage
+    ? []
+    : detail.make(rand, light).map((s): Shape => {
+        const placed = side === 1 ? { ...s, x: 1 - s.x } : s
+        if (order?.three) return { ...placed, color: thingC2 }
+        if (placed.color === 'dark' || placed.color === 'paper') return placed
+        if (!guard.has(placed.color)) return placed
+        const mapped: PaletteKey = thingC2 !== 'dark' ? 'dark' : 'paper'
+        return { ...placed, color: mapped }
+      })
   const shapes: Shape[] = [...frame, ...detailShapes, ...thing]
   const heroFrom = frame.length + detailShapes.length
   const realHero = { from: heroFrom, to: heroFrom + Math.max(0, thing.length - 1) }
@@ -736,6 +752,7 @@ export const LOOK_NOTES: Record<ImaginedLook, string> = {
   wheelbarrow: 'a wheelbarrow in profile: one wheel at the front, a wide loaded wooden tray, two long handles and a stand leg',
   statue: 'a pale standing figure with a round head and two arms on a stepped stone plinth with a plaque',
   cloud: 'three round cloud masses high in the sky with three drops below',
+  sky: 'a whole page of sky colour with a wide orange-gold band along the top edge and no ground below',
   rope: 'a thick coiled mooring rope lying on a wooden jetty, with a blue water band behind it and a wooden post tied with rope',
   porch: 'the porch of a house: a roof over a wall, two posts, a door and window, a step and a railing',
   crate: 'three wooden crates stacked together, slatted with dark gaps and crossed braces',

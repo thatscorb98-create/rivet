@@ -460,11 +460,18 @@ export function run(): void {
     return null
   })
 
-  /* 225 - a cloud picture keeps its clouds in the sky above the horizon */
-  check(225, 'a cloud or sky picture paints its clouds high in the sky above the horizon', () => {
+  /* 225 - the cloud look keeps its clouds in the sky above the horizon */
+  check(225, 'the cloud look paints its clouds high in the sky above the horizon', () => {
     for (const count of counts) {
-      for (const look of ['cloud', 'the sky'] as const) {
-        const d = drawingAt(look === 'cloud' ? 'cloud' : 'the sky', count)
+      for (const look of ['cloud', 'the clouds'] as const) {
+        const d = compose(
+          look,
+          `${look} ${count}`,
+          { hour: 12, day: 4, count },
+          undefined,
+          null,
+          { look: 'cloud' },
+        )
         const r = rasterize(d, W, H)
         const horizon01 = horizonOf((d.composition as Composition).horizon)
         const hy = planPoint(0.5, horizon01).y

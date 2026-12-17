@@ -392,10 +392,15 @@ export function crayonPicture(drawing: Drawing, w: number, h: number): CrayonPic
   const marks: Dab[] = []
   const text: Dab[] = []
 
-  // edges and words get their room first, so a big shape cannot push them out
-  const spendMarks: Spend = { left: EDGE_SHARE }
+  // edges and words get their room first, so a big shape cannot push them out.
+  // A whole-page drawing (sky or water) has no ground edges, so its fill may
+  // use the mark budget that edges would otherwise keep.
+  const fullBleed = drawing.shapes.length > 0 && drawing.shapes.every((s) => s.outline === false)
+  const edgeRoom = fullBleed ? 200 : EDGE_SHARE
+  const spendMarks: Spend = { left: edgeRoom }
   const spendText: Spend = { left: WORD_SHARE }
-  const fillRoom = Math.max(2_000, MAX_DABS - EDGE_SHARE - WORD_SHARE)
+  const wordRoom = fullBleed ? (drawing.sign ? WORD_SHARE : 0) : WORD_SHARE
+  const fillRoom = Math.max(2_000, MAX_DABS - edgeRoom - wordRoom)
 
   const polys = drawing.shapes.map((s) => corners(s, w, h))
   const areas = polys.map(area)
