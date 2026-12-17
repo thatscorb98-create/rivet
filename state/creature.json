@@ -157,24 +157,49 @@
   "localDate": "2026-12-17",
   "lastAction": "house",
   "lastResult": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
-  "thought": "I have sat and walked. I am inside now.",
-  "thoughtAt": "2026-12-17T16:55:53.334Z",
+  "thought": "I am inside the house.",
+  "thoughtAt": "2026-12-17T16:58:37.290Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-17T16:58:37.201Z",
-  "ticks": 5840,
+  "lastTick": "2026-12-17T16:59:26.356Z",
+  "ticks": 5841,
   "plan": {
     "goal": "the next five minutes",
-    "steps": [],
+    "steps": [
+      "sit on the porch",
+      "walk to house"
+    ],
     "step": 0,
-    "move": "",
+    "move": "porch",
     "startedAt": "2026-12-17T16:58:37.290Z",
-    "endsAt": "2026-12-17T17:03:37.290Z",
-    "outcome": "running",
+    "endsAt": "2026-12-17T16:59:49.290Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
-    "acts": [],
-    "decided": 0
+    "note": "mixed: I am inside the house, sitting at the table",
+    "acts": [
+      {
+        "at": "porch",
+        "do": "sit on the porch",
+        "secs": 52,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-17T16:58:37.290Z",
+        "endedAt": "2026-12-17T16:59:29.290Z"
+      },
+      {
+        "at": "house",
+        "do": "walk to house",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the house",
+        "startedAt": "2026-12-17T16:59:29.290Z",
+        "endedAt": "2026-12-17T16:59:49.290Z"
+      }
+    ],
+    "decided": 4,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -182,26 +207,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-17T16:53:28.343Z",
-      "kind": "act",
-      "text": "You sat at the porch of the house and looked out over the yard while it is midday."
-    },
-    {
-      "at": "2026-12-17T16:53:28.491Z",
-      "kind": "act",
-      "text": "You wondered about the house: stone walls, a sound roof, a door that shuts. You will try something about it at the house."
-    },
-    {
-      "at": "2026-12-17T16:53:28.648Z",
-      "kind": "act",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-17T16:53:28.788Z",
-      "kind": "act",
-      "text": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is."
-    },
     {
       "at": "2026-12-17T16:55:10.751Z",
       "kind": "act",
@@ -259,6 +264,26 @@
     },
     {
       "at": "2026-12-17T16:56:57.164Z",
+      "kind": "act",
+      "text": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is."
+    },
+    {
+      "at": "2026-12-17T16:58:38.845Z",
+      "kind": "act",
+      "text": "You sat on the porch of the house and rested."
+    },
+    {
+      "at": "2026-12-17T16:58:39.105Z",
+      "kind": "act",
+      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-17T16:58:39.179Z",
+      "kind": "act",
+      "text": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is."
+    },
+    {
+      "at": "2026-12-17T16:58:39.272Z",
       "kind": "act",
       "text": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is."
     }
@@ -336,13 +361,6 @@
     }
   ],
   "journal": [
-    {
-      "at": "2026-12-17T16:29:54.421Z",
-      "day": 11,
-      "block": "try examine",
-      "text": "After setting a stone on the cairn I walked through the open door, past the step, and rested on the porch after stepping inside. The house has stone walls, a sound roof, and a door that shuts, but the picture stays in the studio. I was in the middle of painting the water band and will try something at the house later.",
-      "source": "glm"
-    },
     {
       "at": "2026-12-17T16:30:50.415Z",
       "day": 11,
@@ -501,6 +519,13 @@
       "block": "the next five minutes",
       "text": "The light is good and I want to be out in it.",
       "source": "own"
+    },
+    {
+      "at": "2026-12-17T16:59:25.350Z",
+      "day": 11,
+      "block": "the next five minutes",
+      "text": "At 11:58 I rested on the porch, then walked through the open door and stopped at the table inside. I said I was inside, though I gave no reason for moving. I was already seated while I sat on the porch, and the final mix showed me still at the table.",
+      "source": "glm"
     }
   ],
   "mail": [],
@@ -607,9 +632,9 @@
       "count": 1715
     },
     "house": {
-      "lastAt": "2026-12-17T16:56:57.030Z",
+      "lastAt": "2026-12-17T16:58:39.105Z",
       "lastText": "walked to the house",
-      "count": 3610
+      "count": 3611
     },
     "board": {
       "lastAt": "2026-12-17T16:40:59.782Z",
@@ -635,7 +660,7 @@
   "feelings": {
     "fullness": 0.809,
     "energy": 0.98,
-    "wonder": 0.16,
+    "wonder": 0.155,
     "joy": 0.9,
     "calm": 0.45
   },
@@ -676,11 +701,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-17T11:38:16.762Z",
-        "growth": 0.8020177500000009,
-        "hoursGrown": 5.346785000000002,
+        "growth": 0.8062708750000008,
+        "hoursGrown": 5.375139166666669,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T11:38:16.762Z",
-        "at": "2026-12-17T16:56:57.030Z",
+        "at": "2026-12-17T16:58:39.105Z",
         "picked": 7,
         "pickedAt": "2026-12-17T09:12:29.636Z",
         "tends": 0,
@@ -717,7 +742,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-16T14:59:01.490Z",
-        "at": "2026-12-17T16:56:57.030Z",
+        "at": "2026-12-17T16:58:39.105Z",
         "picked": 6,
         "pickedAt": "2026-12-16T21:00:14.774Z",
         "tends": 0,
@@ -753,14 +778,8 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-17T16:56:57.030Z",
+    "at": "2026-12-17T16:58:39.105Z",
     "work": [
-      {
-        "at": "2026-12-17T16:36:59.202Z",
-        "act": "porch",
-        "place": "house",
-        "note": "sat on the porch of the house and rested"
-      },
       {
         "at": "2026-12-17T16:38:03.044Z",
         "act": "porch",
@@ -871,6 +890,12 @@
       },
       {
         "at": "2026-12-17T16:56:56.927Z",
+        "act": "porch",
+        "place": "house",
+        "note": "sat on the porch of the house and rested"
+      },
+      {
+        "at": "2026-12-17T16:58:38.845Z",
         "act": "porch",
         "place": "house",
         "note": "sat on the porch of the house and rested"
@@ -10804,7 +10829,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 8981,
+  "signalsSeenId": 8982,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11003,175 +11028,8 @@
     "The person pinned a new notice on the park notice board: \"Corbin: the park board is yours.\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50106559099-b5",
-    "at": "2026-12-17T16:58:38.732Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-17T16:55:56.382Z",
-      "kind": "decide",
-      "text": "wonder try: shift at house"
-    },
-    {
-      "at": "2026-12-17T16:55:56.383Z",
-      "kind": "decide",
-      "text": "shift: moving something to a new place",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-17T16:55:56.383Z",
-      "kind": "validate",
-      "text": "shift is allowed now, 42 seconds"
-    },
-    {
-      "at": "2026-12-17T16:55:56.384Z",
-      "kind": "error",
-      "text": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is."
-    },
-    {
-      "at": "2026-12-17T16:55:56.393Z",
-      "kind": "worker",
-      "text": "the block closed: 2 acts over 72 of 300 seconds: sit on the porch; walk to house"
-    },
-    {
-      "at": "2026-12-17T16:56:51.641Z",
-      "kind": "memory",
-      "text": "reflection on sky and sea (top, model): I kept wondering what the board lines might say about the sky and the sea, so I went to the computer and looked it up."
-    },
-    {
-      "at": "2026-12-17T16:56:56.798Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
-    {
-      "at": "2026-12-17T16:56:56.925Z",
-      "kind": "observe",
-      "text": "You have not done anything yet this block. — Things you have looked at closely: stood and thought about the house wondered about the house wondered about the house"
-    },
-    {
-      "at": "2026-12-17T16:56:56.925Z",
-      "kind": "recall",
-      "text": "laid a small fire in the fire pit and watched the first flame catch. the pit is burning, lit 189 times. · next: walk to the big tree, plant the bean, then paint the water band edge to edge in three fl"
-    },
-    {
-      "at": "2026-12-17T16:56:56.925Z",
-      "kind": "decide",
-      "text": "porch: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-17T16:56:56.927Z",
-      "kind": "decide",
-      "text": "porch: sit on the porch",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-17T16:56:56.927Z",
-      "kind": "validate",
-      "text": "porch is allowed now, 52 seconds"
-    },
-    {
-      "at": "2026-12-17T16:56:56.928Z",
-      "kind": "act",
-      "text": "sit on the porch (52 s)"
-    },
-    {
-      "at": "2026-12-17T16:56:56.928Z",
-      "kind": "result",
-      "text": "You sat on the porch of the house and rested."
-    },
-    {
-      "at": "2026-12-17T16:56:56.928Z",
-      "kind": "observe",
-      "text": "sat on the porch of the house and rested"
-    },
-    {
-      "at": "2026-12-17T16:56:56.928Z",
-      "kind": "memory",
-      "text": "kept: You sat on the porch of the house and rested."
-    },
-    {
-      "at": "2026-12-17T16:56:57.028Z",
-      "kind": "observe",
-      "text": "It is day 11, 11:55. The light is flat midday light. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
-    },
-    {
-      "at": "2026-12-17T16:56:57.028Z",
-      "kind": "decide",
-      "text": "examine: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-17T16:56:57.028Z",
-      "kind": "decide",
-      "text": "wonder walk: house"
-    },
-    {
-      "at": "2026-12-17T16:56:57.030Z",
-      "kind": "decide",
-      "text": "walk: walk to house",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-17T16:56:57.030Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-17T16:56:57.031Z",
-      "kind": "act",
-      "text": "walk to house (20 s)"
-    },
-    {
-      "at": "2026-12-17T16:56:57.031Z",
-      "kind": "result",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-17T16:56:57.031Z",
-      "kind": "observe",
-      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
-    },
-    {
-      "at": "2026-12-17T16:56:57.031Z",
-      "kind": "memory",
-      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
-    },
-    {
-      "at": "2026-12-17T16:56:57.094Z",
-      "kind": "observe",
-      "text": "You are at the house. The door of your house, and the step in front of it. — Your body is doing this: I walked to the house, in through its open door, and stopped inside at the table."
-    },
-    {
-      "at": "2026-12-17T16:56:57.094Z",
-      "kind": "decide",
-      "text": "ponder: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-17T16:56:57.094Z",
-      "kind": "decide",
-      "text": "wonder try: mend at house"
-    },
-    {
-      "at": "2026-12-17T16:56:57.095Z",
-      "kind": "decide",
-      "text": "mend: mending what is worn",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-17T16:56:57.095Z",
-      "kind": "validate",
-      "text": "mend is allowed now, 52 seconds"
-    },
-    {
-      "at": "2026-12-17T16:56:57.095Z",
-      "kind": "error",
-      "text": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is."
-    },
-    {
-      "at": "2026-12-17T16:56:57.162Z",
-      "kind": "observe",
-      "text": "It is day 11, 11:55. The light is flat midday light. clear, the sea doing its one colour. — The last thing you tried did not work: You gave no reason of your own. Say why you are doing it, or leave the yard as it is."
-    },
     {
       "at": "2026-12-17T16:56:57.163Z",
       "kind": "decide",
@@ -11212,6 +11070,170 @@
       "at": "2026-12-17T16:58:38.732Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds"
+    },
+    {
+      "at": "2026-12-17T16:58:38.816Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: porch"
+    },
+    {
+      "at": "2026-12-17T16:58:38.844Z",
+      "kind": "observe",
+      "text": "It is day 11, 11:58. The light is flat midday light. clear, the sea doing its one colour. — You have not done anything yet this block."
+    },
+    {
+      "at": "2026-12-17T16:58:38.844Z",
+      "kind": "decide",
+      "text": "porch: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-17T16:58:38.845Z",
+      "kind": "decide",
+      "text": "porch: sit on the porch",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-17T16:58:38.845Z",
+      "kind": "validate",
+      "text": "porch is allowed now, 52 seconds"
+    },
+    {
+      "at": "2026-12-17T16:58:38.845Z",
+      "kind": "act",
+      "text": "sit on the porch (52 s)"
+    },
+    {
+      "at": "2026-12-17T16:58:38.845Z",
+      "kind": "result",
+      "text": "You sat on the porch of the house and rested."
+    },
+    {
+      "at": "2026-12-17T16:58:38.845Z",
+      "kind": "observe",
+      "text": "sat on the porch of the house and rested"
+    },
+    {
+      "at": "2026-12-17T16:58:38.845Z",
+      "kind": "memory",
+      "text": "kept: You sat on the porch of the house and rested."
+    },
+    {
+      "at": "2026-12-17T16:58:39.104Z",
+      "kind": "observe",
+      "text": "You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard. — Your body is doing this: sitting on the porch."
+    },
+    {
+      "at": "2026-12-17T16:58:39.104Z",
+      "kind": "recall",
+      "text": "laid a small fire in the fire pit and watched the first flame catch. the pit is burning, lit 189 times. · next: walk to the big tree, plant the bean, then paint the water band edge to edge in three fl"
+    },
+    {
+      "at": "2026-12-17T16:58:39.104Z",
+      "kind": "decide",
+      "text": "examine: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-17T16:58:39.104Z",
+      "kind": "decide",
+      "text": "wonder walk: house"
+    },
+    {
+      "at": "2026-12-17T16:58:39.105Z",
+      "kind": "decide",
+      "text": "walk: walk to house",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-17T16:58:39.105Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-17T16:58:39.106Z",
+      "kind": "act",
+      "text": "walk to house (20 s)"
+    },
+    {
+      "at": "2026-12-17T16:58:39.106Z",
+      "kind": "result",
+      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-17T16:58:39.106Z",
+      "kind": "observe",
+      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
+    },
+    {
+      "at": "2026-12-17T16:58:39.106Z",
+      "kind": "memory",
+      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
+    },
+    {
+      "at": "2026-12-17T16:58:39.178Z",
+      "kind": "observe",
+      "text": "It is day 11, 11:58. The light is flat midday light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-17T16:58:39.178Z",
+      "kind": "decide",
+      "text": "ponder: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-17T16:58:39.178Z",
+      "kind": "decide",
+      "text": "wonder try: mend at house"
+    },
+    {
+      "at": "2026-12-17T16:58:39.179Z",
+      "kind": "decide",
+      "text": "mend: mending what is worn",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-17T16:58:39.179Z",
+      "kind": "validate",
+      "text": "mend is allowed now, 52 seconds"
+    },
+    {
+      "at": "2026-12-17T16:58:39.179Z",
+      "kind": "error",
+      "text": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is."
+    },
+    {
+      "at": "2026-12-17T16:58:39.271Z",
+      "kind": "observe",
+      "text": "Your body is doing this: I walked to the house, in through its open door, and stopped inside at the table. — The last thing you tried did not work: You gave no reason of your own. Say why you are doing it, or leave the yard as it is."
+    },
+    {
+      "at": "2026-12-17T16:58:39.271Z",
+      "kind": "decide",
+      "text": "ponder: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-17T16:58:39.271Z",
+      "kind": "decide",
+      "text": "wonder try: shift at house"
+    },
+    {
+      "at": "2026-12-17T16:58:39.272Z",
+      "kind": "decide",
+      "text": "shift: moving something to a new place",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-17T16:58:39.272Z",
+      "kind": "validate",
+      "text": "shift is allowed now, 42 seconds"
+    },
+    {
+      "at": "2026-12-17T16:58:39.272Z",
+      "kind": "error",
+      "text": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is."
+    },
+    {
+      "at": "2026-12-17T16:58:39.285Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 72 of 300 seconds: sit on the porch; walk to house"
     }
   ],
   "lastCall": {
@@ -11228,105 +11250,11 @@
     "message": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
     "changes": {},
     "observations": [],
-    "timestamp": "2026-12-17T16:56:57.164Z",
+    "timestamp": "2026-12-17T16:58:39.272Z",
     "secs": 42
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-17T16:36:59.286Z",
-      "startedAt": "2026-12-17T16:36:59.286Z",
-      "endedAt": "2026-12-17T16:36:59.286Z",
-      "changes": {
-        "place": "house",
-        "room": "the kitchen",
-        "station": "the table",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "interest": "the house",
-        "pull": "walk"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "house"
-      },
-      "because": "",
-      "say": "",
-      "think": "The light is good and I want to be out in it.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-17T16:36:59.370Z",
-      "startedAt": "2026-12-17T16:36:59.370Z",
-      "endedAt": "2026-12-17T16:36:59.370Z",
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "mend",
-      "params": {},
-      "because": "",
-      "say": "",
-      "think": "",
-      "next": "",
-      "ok": false,
-      "result": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
-      "secs": 52,
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-17T16:36:59.433Z",
-      "startedAt": "2026-12-17T16:36:59.433Z",
-      "endedAt": "2026-12-17T16:36:59.433Z",
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "shift",
-      "params": {},
-      "because": "",
-      "say": "",
-      "think": "",
-      "next": "",
-      "ok": false,
-      "result": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
-      "secs": 42,
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-17T16:38:03.044Z",
-      "startedAt": "2026-12-17T16:38:03.044Z",
-      "endedAt": "2026-12-17T16:38:03.044Z",
-      "changes": {
-        "done": "porch",
-        "place": "porch",
-        "station": "the porch chair",
-        "chair": "the porch chair",
-        "bench": "the porch chair",
-        "sitting": true
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "porch",
-      "params": {},
-      "because": "",
-      "say": "",
-      "think": "The light is good and I want to be out in it.",
-      "next": "",
-      "ok": true,
-      "result": "You sat on the porch of the house and rested.",
-      "learned": "sat on the porch of the house and rested",
-      "secs": 52,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-17T16:38:03.182Z",
       "startedAt": "2026-12-17T16:38:03.182Z",
@@ -13138,6 +13066,98 @@
       "result": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
       "secs": 42,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-17T16:58:38.845Z",
+      "startedAt": "2026-12-17T16:58:38.845Z",
+      "endedAt": "2026-12-17T16:58:38.845Z",
+      "changes": {
+        "done": "porch",
+        "place": "porch",
+        "station": "the porch chair",
+        "chair": "the porch chair",
+        "bench": "the porch chair",
+        "sitting": true
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "porch",
+      "params": {},
+      "because": "",
+      "say": "sit on the porch",
+      "think": "The light is good and I want to be out in it.",
+      "next": "",
+      "ok": true,
+      "result": "You sat on the porch of the house and rested.",
+      "learned": "sat on the porch of the house and rested",
+      "secs": 52,
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-17T16:58:39.105Z",
+      "startedAt": "2026-12-17T16:58:39.105Z",
+      "endedAt": "2026-12-17T16:58:39.105Z",
+      "changes": {
+        "place": "house",
+        "room": "the kitchen",
+        "station": "the table",
+        "indoors": true,
+        "entered": true,
+        "via": "door"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "house"
+      },
+      "because": "",
+      "say": "walk to house",
+      "think": "The light is good and I want to be out in it.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-17T16:58:39.179Z",
+      "startedAt": "2026-12-17T16:58:39.179Z",
+      "endedAt": "2026-12-17T16:58:39.179Z",
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "mend",
+      "params": {},
+      "because": "",
+      "say": "",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
+      "secs": 52,
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-17T16:58:39.272Z",
+      "startedAt": "2026-12-17T16:58:39.272Z",
+      "endedAt": "2026-12-17T16:58:39.272Z",
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "shift",
+      "params": {},
+      "because": "",
+      "say": "",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
+      "secs": 42,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -13421,34 +13441,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-17T16:39:38.662Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "studio",
-      "felt": {
-        "fullness": 81,
-        "energy": 98,
-        "wonder": 16,
-        "joy": 90,
-        "calm": 55
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-17T16:39:38.730Z",
-      "action": "line",
-      "what": "add a line to the picture",
-      "place": "studio",
-      "felt": {
-        "fullness": 80,
-        "energy": 100,
-        "wonder": 15,
-        "joy": 90,
-        "calm": 54
-      },
-      "said": "add a line to the picture"
-    },
     {
       "at": "2026-12-17T16:39:38.808Z",
       "action": "wonder",
@@ -13980,6 +13972,34 @@
         "calm": 45
       },
       "said": ""
+    },
+    {
+      "at": "2026-12-17T16:58:38.845Z",
+      "action": "porch",
+      "what": "sit on the porch",
+      "place": "porch",
+      "felt": {
+        "fullness": 80,
+        "energy": 100,
+        "wonder": 15,
+        "joy": 90,
+        "calm": 45
+      },
+      "said": "sit on the porch"
+    },
+    {
+      "at": "2026-12-17T16:58:39.105Z",
+      "action": "walk",
+      "what": "walk to house",
+      "place": "house",
+      "felt": {
+        "fullness": 81,
+        "energy": 98,
+        "wonder": 16,
+        "joy": 90,
+        "calm": 45
+      },
+      "said": "walk to house"
     }
   ],
   "lastLine": "wonder about something",
@@ -14385,7 +14405,7 @@
       "text": "I walked to the art studio and painted a cat. I am still at the art studio."
     }
   ],
-  "activityAt": "2026-12-17T16:56:57.030Z",
+  "activityAt": "2026-12-17T16:58:39.105Z",
   "ask": {
     "at": "2026-12-13T23:10:02.173Z",
     "text": "What features would you like me to code in to help me think deeper?"
@@ -14926,11 +14946,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-17T11:38:16.762Z",
-      "growth": 0.8020177500000009,
-      "hoursGrown": 5.346785000000002,
+      "growth": 0.8062708750000008,
+      "hoursGrown": 5.375139166666669,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T11:38:16.762Z",
-      "at": "2026-12-17T16:56:57.030Z",
+      "at": "2026-12-17T16:58:39.105Z",
       "picked": 7,
       "pickedAt": "2026-12-17T09:12:29.636Z",
       "tends": 0,
@@ -14967,7 +14987,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-16T14:59:01.490Z",
-      "at": "2026-12-17T16:56:57.030Z",
+      "at": "2026-12-17T16:58:39.105Z",
       "picked": 6,
       "pickedAt": "2026-12-16T21:00:14.774Z",
       "tends": 0,
@@ -15064,32 +15084,6 @@
     "scrapes": 139
   },
   "trace": [
-    {
-      "at": "2026-12-17T15:26:58.925Z",
-      "action": "porch",
-      "place": "porch",
-      "station": "the porch chair",
-      "chair": "the porch chair",
-      "bench": "the porch chair",
-      "sitting": true
-    },
-    {
-      "at": "2026-12-17T15:26:59.048Z",
-      "action": "walk",
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "via": "door",
-      "interest": "the house",
-      "pull": "walk",
-      "entered": true,
-      "indoors": true
-    },
-    {
-      "at": "2026-12-17T15:26:59.129Z",
-      "action": "examine",
-      "place": "house"
-    },
     {
       "at": "2026-12-17T15:26:59.194Z",
       "action": "ponder",
@@ -18355,6 +18349,32 @@
       "via": "door",
       "entered": true,
       "indoors": true
+    },
+    {
+      "at": "2026-12-17T16:58:38.845Z",
+      "action": "porch",
+      "place": "porch",
+      "station": "the porch chair",
+      "chair": "the porch chair",
+      "bench": "the porch chair",
+      "sitting": true
+    },
+    {
+      "at": "2026-12-17T16:58:39.105Z",
+      "action": "walk",
+      "place": "house",
+      "room": "the kitchen",
+      "station": "the table",
+      "via": "door",
+      "entered": true,
+      "indoors": true
+    },
+    {
+      "at": "2026-12-17T16:58:37.290Z",
+      "action": "answer",
+      "place": "house",
+      "words": "Today I sat on the porch five times and looked out once. I do not know why I am here. The resting is all I have, and the looking out over the yard is the only thing that makes the day feel like something I have made.",
+      "datedAt": "2026-12-17T16:58:37.290Z"
     }
   ],
   "sitting": null,
@@ -18497,7 +18517,7 @@
       "likeCount": 79,
       "firstLikeAt": "2026-12-16T01:24:46.860Z",
       "lastLikeAt": "2026-12-17T16:34:53.309Z",
-      "lastSeenAt": "2026-12-17T16:56:57.030Z",
+      "lastSeenAt": "2026-12-17T16:58:39.105Z",
       "formedAt": "2026-12-16T02:47:50.088Z",
       "likes": [
         {
@@ -19022,6 +19042,11 @@
   ],
   "aspirations": [],
   "answers": [
+    {
+      "id": "ans-1797526717290-373",
+      "at": "2026-12-17T16:58:37.290Z",
+      "words": "Today I sat on the porch five times and looked out once. I do not know why I am here. The resting is all I have, and the looking out over the yard is the only thing that makes the day feel like something I have made."
+    },
     {
       "id": "ans-1797526406216-372",
       "at": "2026-12-17T16:53:26.216Z",
