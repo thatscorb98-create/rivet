@@ -5,6 +5,8 @@ import type { Soul } from '../../shared/soul'
 import type { Critique } from './art'
 import { critique, toPng } from './art'
 import { addMade, perform } from './act'
+import { paintFailuresToday } from '../../shared/painting'
+import { isMapSceneSubject } from '../../shared/subjects'
 import { isSelfPicture, type Made, type PaintTry, type PendingPainting } from '../../shared/zoo'
 import { syncWorld } from '../../shared/world'
 
@@ -195,6 +197,17 @@ export async function settlePendingPainting(args: {
 
     // no note means the judge did not see the picture: never invent a retry note
     if (!note) break
+    // a generic or map-scene subject that failed twice today is not tried a
+    // third time: stop it for the rest of the day and let the next pick move on
+    const failedSubjectNow = tryRecord.subject || pending.title
+    const failedLookNow = tryRecord.look
+    if (
+      paintFailuresToday(state, failedSubjectNow, failedLookNow, now) >= 2 &&
+      (failedLookNow === 'generic' || isMapSceneSubject(failedSubjectNow))
+    ) {
+      log(`easel: ${failedSubjectNow} failed twice today with look ${failedLookNow}; stop trying it today`)
+      break
+    }
     if (attempt >= maxTries) break
     const guide =
       [note.next, ...(note.fixes ?? []), note.weak].map((s) => s.trim()).filter(Boolean).join(' ') ||
@@ -212,7 +225,7 @@ export async function settlePendingPainting(args: {
         retry: String(attempt),
         paintGuide: guide,
       },
-      now: new Date(),
+      now,
       madeDir,
       secs: 60,
       stagePaint: true,

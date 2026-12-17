@@ -15,10 +15,19 @@ import {
   LOOK_NOTES,
   uniqueTitle,
   SUBJECT_NOTES,
+  isMapSceneSubject,
   type SubjectKey,
   type PaintLook,
 } from '../../shared/subjects'
-import { chooseSubject, readPaintSource, sourceForSubject, type PaintSource, type SubjectChoice } from '../../shared/painting'
+import {
+  chooseSubject,
+  paintBlockedToday,
+  paintSubjectKey,
+  readPaintSource,
+  sourceForSubject,
+  type PaintSource,
+  type SubjectChoice,
+} from '../../shared/painting'
 import { measure, readingOf } from '../../shared/reads'
 import { beginStatue, statueOf, statueWords, STATUE_STAGES, workStatue } from '../../shared/statue'
 import { isSandAction, runSandboxAct, sandboxLine, sandboxOf } from '../../shared/sandbox'
@@ -1496,6 +1505,7 @@ export function perform(args: ActArgs): ActionResult {
     // silent fallback to a pond.
     const asked = String(params.subject ?? '').trim()
     const askedTitle = String(params.title ?? '').trim()
+    const retryNo = Math.max(0, Math.floor(Number(params.retry ?? 0)))
     const passed = readPaintSource(params.paintSource)
     let source: SubjectChoice
     if (passed) {
@@ -1505,8 +1515,23 @@ export function perform(args: ActArgs): ActionResult {
     } else {
       source = chooseSubject(state, soul, now)
     }
-    const subject = source.subject
-    const look: PaintLook = source.look
+    let subject = source.subject
+    let look: PaintLook = source.look
+    // A place or scene has no scattered generic layout. Refuse that choice and
+    // take another fresh subject instead; a subject that already failed twice
+    // today with the same look is also left alone.
+    const genericMap = look === 'generic' && isMapSceneSubject(subject)
+    const failedToday = paintBlockedToday(state, subject, look, now)
+    if (!subject || genericMap || (failedToday && (retryNo === 0 || look === 'generic' || isMapSceneSubject(subject)))) {
+      const alt = chooseSubject(state, soul, now)
+      const same = paintSubjectKey(alt.subject) === paintSubjectKey(subject) && alt.look === look
+      const altGenericMap = alt.look === 'generic' && isMapSceneSubject(alt.subject)
+      if (!alt.subject || same || altGenericMap)
+        return no(`The crayon has no real scene layout for ${subject || 'that subject'}, and no other fresh subject is ready today. Choose another subject.`)
+      source = alt
+      subject = alt.subject
+      look = alt.look
+    }
     const core = isCoreSubject(subject)
     const lookCore = isCoreSubject(look) ? look : null
     const named = askedTitle || (core ? paintedWordsOf('', subject, labelOf(spotOf(state.place).key)) : subject).slice(0, 40)
@@ -1520,7 +1545,6 @@ export function perform(args: ActArgs): ActionResult {
     // said it did not read. The numbers either side are kept with the picture.
     const before = earlier[earlier.length - 1]
     // a redraw in the same sitting follows the judge's note for this subject
-    const retryNo = Math.max(0, Math.floor(Number(params.retry ?? 0)))
     const guide = String(params.paintGuide ?? '').replace(/\s+/g, ' ').trim().slice(0, 180)
     const redraw = retryNo > 0
     const order = redraw

@@ -70,6 +70,40 @@ export type ImaginedLook = (typeof IMAGINED_LOOKS)[number]
 export type PaintLook = SubjectKey | ImaginedLook
 
 export const isCoreSubject = (value: string): value is SubjectKey => (SUBJECT_KEYS as readonly string[]).includes(value)
+
+/** Places and scenes on the map: they are map subjects whatever shelf their words came from. */
+const MAP_SCENE_WORDS = new Set([
+  'yard',
+  'garden',
+  'house',
+  'studio',
+  'park',
+  'pond',
+  'street',
+  'porch',
+  'sandbox',
+  'greenhouse',
+  'journal',
+  'journaling',
+  'netcafe',
+  'cafe',
+  'internet',
+])
+
+export function isMapSceneSubject(raw: string): boolean {
+  const tokens = String(raw ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+  return tokens.some((word) => MAP_SCENE_WORDS.has(word))
+}
+
+/** A place or scene with only the scattered generic layout: never paint it that way. */
+export function isGenericMapSubject(subject: string, look?: string): boolean {
+  const realLook = look && isPaintLook(look) ? look : lookForSubject(subject)
+  return realLook === 'generic' && isMapSceneSubject(subject)
+}
 export const isImaginedLook = (value: string): value is ImaginedLook => (IMAGINED_LOOKS as readonly string[]).includes(value)
 export const isPaintLook = (value: string): value is PaintLook => isCoreSubject(value) || isImaginedLook(value)
 

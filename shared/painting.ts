@@ -9,9 +9,13 @@ import {
   isCoreSubject,
   isPaintLook,
   lookForSubject,
+  isMapSceneSubject,
+  isGenericMapSubject,
   type PaintLook,
 } from './subjects'
 import type { Made } from './zoo'
+
+export { isMapSceneSubject, isGenericMapSubject } from './subjects'
 
 /**
  * What he paints, and where the subject came from.
@@ -127,6 +131,12 @@ const subjectKeyOf = (raw: string): string => wordTokens(raw).join(' ') || flatW
 
 /** Yard and map things: real, but the last choice for a painting subject. */
 const YARD_MAP_WORDS = new Set([
+  'yard',
+  'journal',
+  'journaling',
+  'netcafe',
+  'cafe',
+  'internet',
   'house',
   'porch',
   'board',
@@ -158,7 +168,41 @@ const YARD_MAP_WORDS = new Set([
   'ladder',
 ])
 
+/** A failed subject+look is stopped for the rest of the day after two failed tries. */
+export function paintSubjectKey(raw: string): string {
+  const tidy = tidySubject(raw, 5)
+  return subjectKeyOf(tidy || raw)
+}
+
+export function paintFailuresToday(
+  state: CreatureState,
+  subject: string,
+  look: string,
+  now: Date = new Date(),
+): number {
+  const day = now.toISOString().slice(0, 10)
+  const key = paintSubjectKey(subject)
+  return (state.paintTries ?? []).filter(
+    (t) =>
+      t &&
+      !t.passed &&
+      String(t.at ?? '').slice(0, 10) === day &&
+      paintSubjectKey(t.subject ?? '') === key &&
+      String(t.look ?? '') === String(look ?? ''),
+  ).length
+}
+
+export function paintBlockedToday(
+  state: CreatureState,
+  subject: string,
+  look: string,
+  now: Date = new Date(),
+): boolean {
+  return paintFailuresToday(state, subject, look, now) >= 2
+}
+
 function isYardMapSubject(raw: string, _look?: string): boolean {
+  if (isMapSceneSubject(raw)) return true
   const tokens = wordTokens(raw)
   return tokens.some((word) => YARD_MAP_WORDS.has(word))
 }
@@ -231,6 +275,13 @@ export function tidySubject(raw: unknown, maxWords = 4): string {
   if (!line) return ''
   line = line.replace(/[.!?,;:]+$/g, '')
   line = line.split(/[,.;:!?·|]/)[0]
+  // "the yard as the sun went down" cuts at the joining word "as" too
+  line = line.split(/\s+as\b\s+.*$/i)[0]
+  // "I walked the yard" keeps only the noun phrase, never the telling verb
+  if (/^(?:i|we|he|she|they|you)\s+\S+\b/i.test(line)) {
+    const phrase = line.match(/\b((?:a|an|the)\s+[a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,3})/)
+    if (phrase) line = phrase[1]
+  }
   // a clause after a verb or a joining word is not the thing itself
   line = line.split(
     /\s+(?:in|into|on|at|with|for|from|to|until|by|and|but|that|which|where|while|when|because|out|under|over|behind|beside|across|past|through|before|after|again|around|round)\b\s+.*$/i,
@@ -253,6 +304,7 @@ export function tidySubject(raw: unknown, maxWords = 4): string {
     'the',
     'my',
     'of',
+    'as',
     'in',
     'on',
     'at',
@@ -277,9 +329,14 @@ export function tidySubject(raw: unknown, maxWords = 4): string {
   let words = line.split(' ').filter(Boolean)
   if (maxWords > 0) words = words.slice(0, maxWords)
   while (words.length > 1 && filler.has(words[words.length - 1])) words.pop()
+  // a leading joining word or preposition left by the cut is not the subject
+  const leading = new Set(['as', 'at', 'of', 'and', 'in', 'to', 'with', 'on', 'for', 'from', 'into', 'by', 'but', 'or', 'that', 'this'])
+  while (words.length > 1 && leading.has(words[0])) words.shift()
+  while (words.length > 1 && filler.has(words[words.length - 1])) words.pop()
   // trailing time and manner words are not part of the thing
   const tail = new Set(['today', 'tonight', 'tomorrow', 'yesterday', 'now', 'next', 'then', 'again', 'too', 'only', 'still', 'just', 'very', 'quite', 'really', 'some', 'any', 'more', 'most', 'here', 'there', 'soon', 'later', 'once', 'twice'])
   while (words.length > 1 && tail.has(words[words.length - 1])) words.pop()
+  if (words.length && words.every((w) => filler.has(w) || ['as', 'today', 'tonight', 'tomorrow', 'yesterday', 'now', 'here', 'there'].includes(w))) return ''
   let out = words.join(' ').trim()
   if (!out) return ''
   if (isGenericSubject(out)) return ''
@@ -371,8 +428,10 @@ export function subjectInWorld(state: CreatureState, subject: string): boolean {
 const bareOf = (raw: string): string => wordTokens(raw).join(' ')
 
 export function extractThing(raw: string, state: CreatureState, opts: { preferWorld?: boolean; verbs?: boolean } = {}): string {
-  const text = cleanLine(raw)
-  if (!text) return ''
+  const full = cleanLine(raw)
+  if (!full) return ''
+  // a clause after "as" is not the thing itself: "walked the yard as the sun went down"
+  const text = full.split(/\s+as\b\s+.*$/i)[0].trim() || full
   if (opts.preferWorld !== false) {
     const world = findWorldThing(text, state)
     if (world) return tidySubject(world, 5)
@@ -810,12 +869,16 @@ export function chooseSubject(state: CreatureState, soul: Soul, now: Date = new 
   }
 
   const yardMap = (c: Raw): boolean => c.shelf === 'yard' || isYardMapSubject(c.subject, c.look)
+  const genericMap = (c: Raw): boolean => isGenericMapSubject(c.subject, c.look ?? lookForSubject(c.subject))
+  const blockedToday = (c: Raw): boolean =>
+    paintBlockedToday(state, c.subject, c.look ?? lookForSubject(c.subject), now)
 
   const tangible = (c: Raw): boolean => {
     const key = subjectKeyOf(c.subject)
     const subj = flatWords(c.subject)
     const look = c.look ?? ''
     if (!key || !subj) return false
+    if (genericMap(c) || blockedToday(c)) return false
     if (blockedShelf && c.shelf === blockedShelf) return false
     if (recentSubjects.has(key) || recentSubjects.has(subj)) return false
     if ((avoidWords.has(subj) || avoidWords.has(key)) && c.shelf !== 'art') return false
@@ -830,6 +893,7 @@ export function chooseSubject(state: CreatureState, soul: Soul, now: Date = new 
   const fallbackPool = candidates.filter((c) => {
     const key = subjectKeyOf(c.subject)
     if (!key) return false
+    if (genericMap(c) || blockedToday(c)) return false
     if (blockedShelf && c.shelf === blockedShelf) return false
     return true
   })
@@ -892,9 +956,7 @@ export function chooseSubject(state: CreatureState, soul: Soul, now: Date = new 
   // still nothing (for example only the yard had anything and it is blocked):
   // take a real inner shelf line even if it is the same subject, never the blocked shelf
   if (!picked) {
-    picked =
-      candidates.find((c) => c.shelf !== blockedShelf) ??
-      (candidates.length ? candidates[0] : null)
+    picked = candidates.find((c) => c.shelf !== blockedShelf && !genericMap(c) && !blockedToday(c)) ?? null
   }
   if (!picked) {
     // an empty draft still has the world: take a real thing from the yard
@@ -948,13 +1010,14 @@ export function readPaintSource(raw: unknown): SubjectChoice | null {
     if (!value || typeof value !== 'object') return null
     if (typeof value.shelf !== 'string' || !PAINT_SHELVES.includes(value.shelf as PaintShelf)) return null
     if (typeof value.subject !== 'string' || !value.subject.trim()) return null
+    if (!tidySubject(value.subject, 5)) return null
     if (typeof value.words !== 'string' || !value.words.trim()) return null
     if (typeof value.why !== 'string') return null
     if (typeof value.imagined !== 'boolean') return null
     const look = typeof value.look === 'string' && isPaintLook(value.look) ? value.look : lookForSubject(value.subject)
     return {
       shelf: value.shelf as PaintShelf,
-      subject: tidySubject(value.subject, 5) || value.subject.trim(),
+      subject: tidySubject(value.subject, 5),
       words: cleanLine(value.words),
       why: cleanLine(value.why),
       imagined: value.imagined,
@@ -988,7 +1051,7 @@ export function sourceForSubject(
   const feeling = strongestFeeling(felt)
   const asked = cleanLine(askText)
   const subjectKey = cleanLine(subjectRaw).toLowerCase()
-  const subject = isCoreSubject(subjectKey) ? subjectKey : tidySubject(subjectRaw, 5) || cleanLine(subjectRaw)
+  const subject = isCoreSubject(subjectKey) ? subjectKey : tidySubject(subjectRaw, 5)
   const look: PaintLook = isCoreSubject(subject) ? subject : lookForSubject(subject)
   const imagined = !subjectInWorld(state, subject)
   const selfAsk = /\b(self[- ]?portrait|yourself|himself|myself|my own face|your own face)\b/i.test(`${asked} ${subjectRaw}`)

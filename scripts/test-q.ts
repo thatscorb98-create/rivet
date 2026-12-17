@@ -143,7 +143,7 @@ import { SPOT_KEYS, spotOf } from '../shared/zoo'
 import * as yardKit from '../shared/zoo'
 import { YARD_SCALE } from '../shared/zoo'
 import type { DecisionRecord } from '../shared/types'
-import { compose, figureKey, lookForSubject } from '../shared/subjects'
+import { compose, figureKey, isGenericMapSubject, lookForSubject } from '../shared/subjects'
 import { readingOf } from '../shared/reads'
 import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
@@ -154,7 +154,15 @@ import { PLOT_GROUPS, PROP_HOMES, WALKS, plotOf, propInPlot, propOffWalk } from 
 import { THINGS } from '../shared/yard'
 import { PARK_BENCH_PARK, PORCH_CHAIR } from '../shared/rooms'
 import * as THREE from 'three'
-import { chooseSubject, readPaintSource, sourceForSubject, subjectHints, subjectInWorld } from '../shared/painting'
+import {
+  chooseSubject,
+  extractThing,
+  readPaintSource,
+  sourceForSubject,
+  subjectHints,
+  subjectInWorld,
+  tidySubject,
+} from '../shared/painting'
 import { nextOrder } from '../shared/subjects'
 import { critique, toPng, type Critique } from './mind/art'
 import { critiquePasses, settlePendingPainting } from './mind/easel'
@@ -7577,4 +7585,108 @@ await checkAsync(301, 'the stall loop stops: repeated ponders and no-reason refu
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+// Check 302: a subject cut from his own words never keeps a dangling stop word;
+// map scenes from any shelf go last; a generic map-scene layout is refused and
+// another fresh subject is chosen; two failed tries on the same subject and look
+// stop that subject for the day.
+await checkAsync(302, 'dangling subject words are cut, memory map scenes go last, generic place paint is refused, and two failed tries stop that subject today', async () => {
+  if (tidySubject('the yard as') !== 'the yard') return `the yard as cut to "${tidySubject('the yard as')}"`
+  if (tidySubject('as the yard') !== 'the yard') return `as the yard cut to "${tidySubject('as the yard')}"`
+  if (tidySubject('the yard of') !== 'the yard') return `the yard of cut to "${tidySubject('the yard of')}"`
+  for (const word of ['as', 'at', 'of', 'the', 'and', 'in', 'to', 'with', 'on']) {
+    const cut = tidySubject(`the yard ${word}`)
+    if (cut && cut.split(' ').pop() === word) return `the subject kept a dangling ${word}: "${cut}"`
+    if (word !== 'the' && cut && cut.split(' ')[0] === word) return `the subject started with a dangling ${word}: "${cut}"`
+  }
+  const tidyLine = tidySubject('I walked the yard as the sun went down')
+  if (tidyLine && tidyLine !== 'the yard') return `the walked yard line tidied to "${tidyLine}"`
+  const lineCut = extractThing('I walked the yard as the sun went down', blank())
+  if (lineCut !== 'the yard') return `the walked yard line cut to "${lineCut}"`
+  const liveCut = extractThing('You gave no reason of your own. Say why you are doing it, or leave the yard as it is.', blank())
+  if (liveCut !== 'the yard') return `the live yard line cut to "${liveCut}"`
+
+  const mapState = blank()
+  mapState.place = 'studio'
+  mapState.thought = 'I keep thinking about a tin boat with a red sail'
+  ;(mapState as unknown as { memory?: { at: string; text: string }[] }).memory = [
+    { at: at.toISOString(), text: 'You gave no reason of your own. Say why you are doing it, or leave the yard as it is.' },
+    { at: at.toISOString(), text: 'I sat on the porch and watched the house' },
+  ]
+  const mapChoice = chooseSubject(mapState, defaultSoul(), at)
+  if (mapChoice.shelf !== 'thought' || !/boat/i.test(mapChoice.subject))
+    return `a memory map scene beat an inner subject: ${mapChoice.shelf}: ${mapChoice.subject}`
+  const yardOnly = blank()
+  yardOnly.place = 'studio'
+  ;(yardOnly as unknown as { memory?: { at: string; text: string }[] }).memory = [
+    { at: at.toISOString(), text: 'Say why you are doing it, or leave the yard as it is.' },
+  ]
+  const yardChoice = chooseSubject(yardOnly, defaultSoul(), at)
+  if (isGenericMapSubject(yardChoice.subject, yardChoice.look))
+    return `a memory yard subject was chosen for a generic layout: ${yardChoice.subject}`
+
+  const gs = easelAtStudio()
+  const gr = perform({
+    state: gs,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the yard', title: 'the yard' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (gr.success) {
+    const p = gs.paintPending
+    const sub = p?.subject ?? ''
+    const look = p?.subjectKey ?? p?.source?.look ?? ''
+    if (sub === 'the yard' || isGenericMapSubject(sub, look))
+      return `a generic place subject was painted with a scattered layout: ${sub} (${look})`
+  } else if (!/real scene|fresh subject|choose another/i.test(gr.message)) {
+    return `the generic place refusal was unclear: ${gr.message}`
+  }
+
+  const stop = easelAtStudio()
+  const stopSoul = defaultSoul()
+  const staged = perform({
+    state: stop,
+    soul: stopSoul,
+    action: 'paint',
+    params: { subject: 'the house', title: 'the house' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success) return `staging the house for the stop test failed: ${staged.message}`
+  let calls = 0
+  const judge = async () => {
+    calls += 1
+    return {
+      note: critiqueOf('no', 'failed', 'Some wax is on the paper.', `Try ${calls} still has no house.`, 'Draw the house with a roof and a door.'),
+      error: null,
+      tokens: { in: 1, out: 1 },
+    }
+  }
+  const result = await settlePendingPainting({ state: stop, soul: stopSoul, now: at, madeDir: made, judge })
+  if (result.passed) return 'the failed house passed'
+  if (result.attempts !== 2 || calls !== 2) return `the failed house took ${result.attempts} tries and ${calls} calls, not 2`
+  if ((stop.paintTries ?? []).length !== 2) return `the failed house recorded ${(stop.paintTries ?? []).length} tries, not 2`
+  if (stop.paintPending) return 'the stopped house stayed pending on the easel'
+  const next = chooseSubject(stop, stopSoul, at)
+  if (/house/i.test(next.subject) || next.look === 'house') return `the stopped house was picked again today: ${next.subject}`
+  const again = perform({
+    state: stop,
+    soul: stopSoul,
+    action: 'paint',
+    params: { subject: 'the house', title: 'the house' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  const againPending = (stop as unknown as { paintPending?: { subject?: string } }).paintPending
+  if (again.success && againPending?.subject === 'the house') return 'the stopped house was staged again today'
+  return null
 })
