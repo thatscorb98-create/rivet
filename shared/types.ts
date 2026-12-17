@@ -5,6 +5,7 @@ import type { HisAsk } from './asks'
 import type { SandboxWork } from './sandbox'
 import type { KeepsakeState } from './keepsakes'
 import type { LookupRecord } from './lookup'
+import type { PaintTry, PendingPainting } from './zoo'
 
 /**
  * The five feelings, in plain words, each with its own colour.
@@ -570,6 +571,10 @@ export type CreatureState = {
   world?: WorldPowers
   /** the id of the post on his wall, the last picture he hung up */
   picture?: string
+  /** a drawing on the easel waiting for the vision judge; never in made until it passes */
+  paintPending?: PendingPainting | null
+  /** every try the judge has seen, pass or fail, newest last */
+  paintTries?: PaintTry[]
   /** the real steps of the last few decisions, for the page */
   events?: CognitiveEvent[]
   /** one record per decision, newest last, kept short */

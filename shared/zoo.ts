@@ -51,6 +51,35 @@ export type Made = {
   }
 }
 
+/** One judge look at one try at the easel: pass or fail, with the honest note. */
+export type PaintTry = {
+  at: string
+  /** 1 for the first drawing, 2 and 3 for the redraws in the same sitting */
+  try: number
+  id: string
+  title: string
+  subject: string
+  look: string
+  /** the judge note the redraw followed, empty on the first try */
+  guide: string
+  shapes: number
+  works: string
+  weak: string
+  next: string
+  reads: 'yes' | 'partly' | 'no' | 'unknown'
+  verdict: string
+  fixes: string[]
+  passed: boolean
+  error?: string
+}
+
+/** A drawing on the easel, not yet a made work until the vision judge passes it. */
+export type PendingPainting = Made & {
+  try: number
+  guide: string
+  station: string
+}
+
 /** Every place his feet can go. The four work props, the house, the middle,
  *  and the real places round the yard he can walk to and look at. */
 export type SpotKey =

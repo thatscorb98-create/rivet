@@ -38,7 +38,7 @@ import { isActLabel, shortLine } from '../../shared/words'
 import { cannotLineFor, questionAnswer, talkAnswer, varyOpening } from '../../shared/answers'
 import { placeLabelOf } from '../../shared/places'
 import { kindOf } from '../../shared/lines'
-import { isSelfPicture, spotOf, type Made, type SpotKey } from '../../shared/zoo'
+import { isSelfPicture, spotOf, type Made, type PendingPainting, type SpotKey } from '../../shared/zoo'
 import { seenFrom, thingNamed as thingInYard } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
 import { pageHtml, slugOf } from './brief'
@@ -112,6 +112,8 @@ export type ActArgs = {
   yard?: YardFile
   /** test hook: replace the read-only page fetch for one safe address */
   lookupText?: (url: string) => string | null
+  /** true for the live loop: a painting waits on the easel for the vision judge */
+  stagePaint?: boolean
 }
 
 /** One read-only page fetch for the internet cafe computer. Six seconds at most. */
@@ -276,6 +278,11 @@ function put(state: CreatureState, item: Made): void {
   }
   const host = state as unknown as { made?: Made[] }
   host.made = list
+}
+
+/** Add one accepted made work, with the same 40-item cut. Used by the easel judge. */
+export function addMade(state: CreatureState, item: Made): void {
+  put(state, item)
 }
 
 const esc = (s: string): string => s.replace(/[<>]/g, '')
@@ -1330,29 +1337,37 @@ export function perform(args: ActArgs): ActionResult {
     // the thing off the middle when he said it sat there, a bigger thing when he
     // said it did not read. The numbers either side are kept with the picture.
     const before = earlier[earlier.length - 1]
-    const order = nextOrder(before?.note)
+    // a redraw in the same sitting follows the judge's note for this subject
+    const retryNo = Math.max(0, Math.floor(Number(params.retry ?? 0)))
+    const guide = String(params.paintGuide ?? '').replace(/\s+/g, ' ').trim().slice(0, 180)
+    const redraw = retryNo > 0
+    const order = redraw
+      ? nextOrder({ next: guide, weak: guide, fixes: [] })
+      : nextOrder(before?.note)
     const lastComp = before?.drawing?.composition ?? null
+    const lastPick = redraw ? null : lastComp
     const avoidCentre = order?.rule === 'light in a corner'
-    const comp = pickComposition(when.count, lastComp, { avoidCentre })
-    if (sameComposition(comp, lastComp))
+    const compCount = when.count + retryNo * 3
+    const comp = pickComposition(compCount, lastPick, { avoidCentre })
+    if (!redraw && sameComposition(comp, lastComp))
       return no('That would be the same picture as the last one, the same light, the same ground and the same colours. Change one of them and paint it again.')
-    let drawing = compose(subject, title, when, comp, order, { look, imagined: source.imagined })
+    let drawing = compose(subject, title, when, comp, order, { look, imagined: source.imagined, retry: retryNo, guide })
     // a fitted palette can land on the same colours as the last picture: move
     // the pick on until the real painted composition is different
-    for (let tries = 1; tries < 6 && sameComposition(drawing.composition, lastComp); tries++) {
-      const other = pickComposition(when.count + tries, lastComp, { avoidCentre })
-      drawing = compose(subject, title, when, other, order, { look, imagined: source.imagined })
+    for (let tries = 1; tries < 6 && !redraw && sameComposition(drawing.composition, lastComp); tries++) {
+      const other = pickComposition(compCount + tries, lastPick, { avoidCentre })
+      drawing = compose(subject, title, when, other, order, { look, imagined: source.imagined, retry: retryNo, guide })
     }
-    if (sameComposition(drawing.composition, lastComp))
+    if (!redraw && sameComposition(drawing.composition, lastComp))
       return no('That would be the same picture as the last one, the same light, the same ground and the same colours. Change one of them and paint it again.')
     // what a reader makes of the picture, from the picture alone
     const seen = lookCore ? readingOf(drawing, lookCore) : { key: null, ok: false, why: 'imagined', read: false }
     const after = measure(drawing)
     const was = before?.drawing ? measure(before.drawing) : null
     const key = figureKey(drawing)
-    if (earlier.slice(-4).some((m) => m.drawing && figureKey(m.drawing) === key))
+    if (!redraw && earlier.slice(-4).some((m) => m.drawing && figureKey(m.drawing) === key))
       return no(`That would be the picture you already have of ${subject}, the same blocks in the same place. Change the view or the light and paint it again.`)
-    const id = `painting-${now.getTime()}`
+    const id = `painting-${now.getTime()}${redraw ? `-r${retryNo + 1}` : ''}`
     const self = source.self === true || /\b(self[- ]?portrait|myself|my own face|my face)\b/i.test(`${title} ${subject} ${source.words}`)
     const stored: PaintSource = {
       shelf: source.shelf,
@@ -1366,7 +1381,7 @@ export function perform(args: ActArgs): ActionResult {
       ...(source.mood ? { mood: source.mood } : {}),
       ...(source.feeling ? { feeling: source.feeling } : {}),
     }
-    put(state, {
+    const madeItem: Made = {
       id,
       at,
       kind: 'painting',
@@ -1379,13 +1394,7 @@ export function perform(args: ActArgs): ActionResult {
       source: stored,
       day: state.day,
       ...(order ? { followed: { rule: order.rule, because: order.because, before: was, after } } : {}),
-    })
-    state.picture = id
-    // where he really painted: inside the art studio at the easel
-    const where = place === 'studio' ? ' in the art studio' : ''
-    state.activity = place === 'studio' ? `painting ${subject} in the art studio` : `painting ${subject} at the easel`
-    state.room = roomNameOf('studio')
-    state.lastAction = 'easel'
+    }
     const colours = new Set(drawing.shapes.map((s) => s.color))
     drift(state, { making: -0.14, curiosity: -0.03, quiet: 0.01 }, -0.012)
     state.mood = clamp01(state.mood + 0.02)
@@ -1395,6 +1404,52 @@ export function perform(args: ActArgs): ActionResult {
     const drew = source.imagined && !core ? `${drewShape}, drawn as you imagine it` : drewShape
     const simple = !lookCore && look === 'generic'
     const simpleLine = simple ? ` The crayon only has a simple shape for ${subject}, so it came out simple.` : ''
+    state.room = roomNameOf('studio')
+    state.lastAction = 'easel'
+    if (args.stagePaint) {
+      // The drawing waits on the easel. It is not in made, not the new picture,
+      // and not called painted until the vision judge passes it in this sitting.
+      const pending: PendingPainting = {
+        ...madeItem,
+        try: retryNo + 1,
+        guide,
+        station: 'the easel',
+      }
+      state.paintPending = pending
+      state.activity = `drawing ${subject} at the easel`
+      return ok(
+        `You drew ${words} at the easel in the art studio. It is on the canvas, waiting for the judge. ${drawing.shapes.length} shapes in ${colours.size} colours.${simpleLine}`,
+        {
+          pending: true,
+          drawing: title,
+          attempt: retryNo + 1,
+          place: 'studio',
+          station: roomOfPlace('studio')?.station ?? 'the easel',
+          easel: true,
+          subject,
+          source: source.shelf,
+          imagined: source.imagined,
+          self,
+          shapes: drawing.shapes.length,
+          colours: colours.size,
+          reads: source.imagined && !core ? 'imagined' : (seen.key ?? 'nothing'),
+          simple,
+          room: roomNameOf('studio') ?? 'the art studio',
+          indoors: true,
+          activity: `drawing ${subject} at the easel`,
+          ...(order ? { change: `${order.rule}, ${order.because}` } : {}),
+        },
+        [
+          `The subject came from your ${source.shelf} shelf: "${source.words.slice(0, 120)}".${source.imagined ? ' You drew it as you imagined it.' : ''}`,
+          'The drawing waits on the easel for the judge. It is not in what you made until it passes.',
+        ],
+      )
+    }
+    put(state, madeItem)
+    state.picture = id
+    // where he really painted: inside the art studio at the easel
+    const where = place === 'studio' ? ' in the art studio' : ''
+    state.activity = place === 'studio' ? `painting ${subject} in the art studio` : `painting ${subject} at the easel`
     return ok(
       `You painted ${words}${where}. It is ${drew}. ${drawing.shapes.length} shapes in ${colours.size} colours, on the canvas.${simpleLine}`,
       {

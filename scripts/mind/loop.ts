@@ -1569,6 +1569,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       madeDir: args.madeDir,
       secs,
       yard: args.yard,
+      // live drawings wait on the easel for the judge; they are not made yet
+      stagePaint: true,
     })
     if (chosen.action === 'paint') painting = false
     last = result
@@ -1887,8 +1889,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     event(state, 'memory', `kept: ${result.message.slice(0, 120)}`)
     logLine(soul, `${chosen.action}: ${result.message}`)
 
-    // his own words in his own file, so the page and the journal agree
-    if (result.success && (chosen.action === 'paint' || chosen.action === 'page' || chosen.action === 'pin')) {
+    // his own words in his own file, so the page and the journal agree. A staged
+    // drawing is finished only when the judge accepts it after the block.
+    if (result.success && result.changes?.pending !== true && (chosen.action === 'paint' || chosen.action === 'page' || chosen.action === 'pin')) {
       state.finished = [...(state.finished ?? []), { at: result.timestamp, text: result.message.slice(0, 120) }].slice(-24)
     }
 

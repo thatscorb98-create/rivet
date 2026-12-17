@@ -29,6 +29,7 @@ import { parseIntent } from './mind/intent'
 import { fixPaintLine, isActLabel, plainLastLine, plainNotes, plainThought, sameThing } from './mind/act'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
+import { settlePendingPainting, type SettleResult } from './mind/easel'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, paintRunning, runBlock } from './mind/loop'
 import { entryFor } from './mind/journal'
@@ -479,15 +480,42 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     return 'ran'
   }
 
+  // ---- settle a drawing waiting on the easel -------------------------------
+  // A staged drawing is not in made yet. The judge looks at each try; a weak
+  // drawing is recorded and redrawn up to 2 times in this sitting, and only a
+  // painting that reads as the thing is added to made.
+  let art: Critique | null = null
+  let artError: string | null = null
+  let settled: SettleResult | null = null
+  if (next.paintPending?.drawing) {
+    console.log(`easel: judging "${next.paintPending.title ?? 'a drawing'}" with up to 2 retries`)
+    clearStopForLine()
+    settled = await settlePendingPainting({
+      state: next,
+      soul,
+      now,
+      madeDir: madePath,
+      judge: critique,
+      log: (line) => console.log(`  ${line}`),
+    })
+    soul.runs.tokensIn += settled.tokens.in
+    soul.runs.tokensOut += settled.tokens.out
+    if (settled.passed && settled.note) {
+      art = settled.note
+      artError = null
+    } else {
+      art = null
+      artError = settled.error ?? `the drawing did not pass the judge: ${settled.note?.weak ?? 'it does not read as the thing'}`
+    }
+  }
+
   // If the person wrote while this block ran, his line is the next act.
   if (workOf(next).length) return await closeForPerson('close of the block')
 
   // ---- look at the picture -----------------------------------------------
-  let art: Critique | null = null
-  let artError: string | null = null
   const paintings = paintingsSince(next, plan?.startedAt ?? now.toISOString())
   const made = paintings[paintings.length - 1]
-  if (made?.drawing) {
+  if (made?.drawing && !settled && !made.note) {
     try {
       const png = toPng(made.drawing)
       const pngPath = resolve(madePath, 'png', `${made.id}.png`)
