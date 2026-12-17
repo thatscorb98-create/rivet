@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 11,
   "mood": 1,
-  "energy": 0.851,
+  "energy": 1,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0.196,
-    "making": 0.58,
-    "quiet": 0.03
+    "making": 0.88,
+    "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "standing at the easel",
-  "place": "studio",
+  "activity": "checking the seed pot",
+  "place": "greenhouse",
   "spot": {
-    "x": 21.45,
-    "z": 0
+    "x": -13,
+    "z": -5.2
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,29 +152,152 @@
       "text": "You painted the house in the art studio. The judge said it reads."
     }
   ],
-  "facing": 1.5708,
+  "facing": 3.141592653589793,
   "hour": 2.4,
   "localDate": "2026-12-17",
-  "lastAction": "easel",
-  "lastResult": "You drew sky at the easel 3 times, but it did not pass the judge (the judge said: The ground and post do not read as a house, porch, reeds, tree, or anything from the story.). It is not added to what you made.",
-  "thought": "I stood at the easel and drew sky three times, but the ground and post confuse the judge",
-  "thoughtAt": "2026-12-17T07:23:39.767Z",
+  "lastAction": "greenhouse",
+  "lastResult": "You checked the seed pot. The pot is empty and there is nothing planted in it.",
+  "thought": "the fire catches, the seed sinks in dark soil",
+  "thoughtAt": "2026-12-17T07:24:32.664Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-17T07:24:32.503Z",
-  "ticks": 5294,
+  "lastTick": "2026-12-17T07:25:27.915Z",
+  "ticks": 5295,
   "plan": {
-    "goal": "the next five minutes",
-    "steps": [],
+    "goal": "try gatherkindling",
+    "steps": [
+      "walk to the fire pit",
+      "tend the fire pit",
+      "gather kindling for the fire pit",
+      "sweep the fire pit ash",
+      "lay the fire",
+      "walk to the notice board",
+      "pin a card on the notice board",
+      "read the board",
+      "walk to the greenhouse",
+      "sow a seed tray",
+      "check the pots"
+    ],
     "step": 0,
-    "move": "",
+    "move": "firepit",
     "startedAt": "2026-12-17T07:24:32.664Z",
     "endsAt": "2026-12-17T07:29:32.664Z",
-    "outcome": "running",
+    "outcome": "done",
     "after": "",
-    "note": "",
-    "acts": [],
-    "decided": 0
+    "note": "mixed: sown 159th tray, firepit lit with kindling, board has card pinned, pot empty tray sown but pot still empty, fire lit but no warmth felt yet",
+    "acts": [
+      {
+        "at": "firepit",
+        "do": "walk to the fire pit",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the fire pit",
+        "startedAt": "2026-12-17T07:24:32.664Z",
+        "endedAt": "2026-12-17T07:24:52.664Z"
+      },
+      {
+        "at": "firepit",
+        "do": "tend the fire pit",
+        "secs": 32,
+        "anim": "reach",
+        "tool": "",
+        "look": "the ring and logs of the fire pit",
+        "startedAt": "2026-12-17T07:24:52.664Z",
+        "endedAt": "2026-12-17T07:25:24.664Z"
+      },
+      {
+        "at": "firepit",
+        "do": "gather kindling for the fire pit",
+        "secs": 32,
+        "anim": "reach",
+        "tool": "",
+        "look": "the ring and logs of the fire pit",
+        "startedAt": "2026-12-17T07:25:24.664Z",
+        "endedAt": "2026-12-17T07:25:56.664Z"
+      },
+      {
+        "at": "firepit",
+        "do": "sweep the fire pit ash",
+        "secs": 27,
+        "anim": "reach",
+        "tool": "",
+        "look": "the ring and logs of the fire pit",
+        "startedAt": "2026-12-17T07:25:56.664Z",
+        "endedAt": "2026-12-17T07:26:23.664Z"
+      },
+      {
+        "at": "firepit",
+        "do": "lay the fire",
+        "secs": 37,
+        "anim": "reach",
+        "tool": "",
+        "look": "the ring and logs of the fire pit",
+        "startedAt": "2026-12-17T07:26:23.664Z",
+        "endedAt": "2026-12-17T07:27:00.664Z"
+      },
+      {
+        "at": "board",
+        "do": "walk to the notice board",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the notice board",
+        "startedAt": "2026-12-17T07:27:00.664Z",
+        "endedAt": "2026-12-17T07:27:20.664Z"
+      },
+      {
+        "at": "board",
+        "do": "pin a card on the notice board",
+        "secs": 22,
+        "anim": "reach",
+        "tool": "a pin",
+        "look": "the notice board",
+        "startedAt": "2026-12-17T07:27:20.664Z",
+        "endedAt": "2026-12-17T07:27:42.664Z"
+      },
+      {
+        "at": "board",
+        "do": "read the board",
+        "secs": 22,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-17T07:27:42.664Z",
+        "endedAt": "2026-12-17T07:28:04.664Z"
+      },
+      {
+        "at": "greenhouse",
+        "do": "walk to the greenhouse",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the greenhouse",
+        "startedAt": "2026-12-17T07:28:04.664Z",
+        "endedAt": "2026-12-17T07:28:24.664Z"
+      },
+      {
+        "at": "greenhouse",
+        "do": "sow a seed tray",
+        "secs": 37,
+        "anim": "reach",
+        "tool": "a watering can",
+        "look": "the seed trays in the greenhouse",
+        "startedAt": "2026-12-17T07:28:24.664Z",
+        "endedAt": "2026-12-17T07:29:01.664Z"
+      },
+      {
+        "at": "greenhouse",
+        "do": "check the pots",
+        "secs": 31,
+        "anim": "reach",
+        "tool": "",
+        "look": "the soil in the pot",
+        "startedAt": "2026-12-17T07:29:01.664Z",
+        "endedAt": "2026-12-17T07:29:32.664Z"
+      }
+    ],
+    "decided": 11
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -182,61 +305,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-17T07:22:46.056Z",
-      "kind": "act",
-      "text": "The picture is in the art studio, and you are not standing there."
-    },
-    {
-      "at": "2026-12-17T07:22:46.203Z",
-      "kind": "act",
-      "text": "You stood still at the porch of the house and turned the house over. Nothing came of it, and that was the point."
-    },
-    {
-      "at": "2026-12-17T07:22:46.347Z",
-      "kind": "act",
-      "text": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
-    },
-    {
-      "at": "2026-12-17T07:22:46.463Z",
-      "kind": "act",
-      "text": "You folded a leaf boat folded from the wood crates and floated it on the pond from the small jetty. It sits on the water by the end of the planks."
-    },
-    {
-      "at": "2026-12-17T07:22:46.611Z",
-      "kind": "act",
-      "text": "You skipped a flat stone across the pond from the small jetty. It jumped 3 times and left rings on the water. That is 70 skips from the jetty."
-    },
-    {
-      "at": "2026-12-17T07:22:46.774Z",
-      "kind": "act",
-      "text": "You bailed the rainwater off the jetty planks with a tin can. 167 times the boards are dry enough to walk."
-    },
-    {
-      "at": "2026-12-17T07:22:46.949Z",
-      "kind": "act",
-      "text": "You coiled the mooring rope at the end of the jetty and hung it on the post. The rope is tidy for the 170th time."
-    },
-    {
-      "at": "2026-12-17T07:23:40.152Z",
-      "kind": "act",
-      "text": "You hammered the lifting plank back down on the small jetty. 165 planks are flat and the walk is safe."
-    },
-    {
-      "at": "2026-12-17T07:23:40.310Z",
-      "kind": "act",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-17T07:23:40.431Z",
-      "kind": "act",
-      "text": "You sat on the porch of the house and rested."
-    },
-    {
-      "at": "2026-12-17T07:23:40.552Z",
-      "kind": "act",
-      "text": "The picture is in the art studio, and you are not standing there."
-    },
     {
       "at": "2026-12-17T07:23:40.677Z",
       "kind": "act",
@@ -261,6 +329,61 @@
       "at": "2026-12-17T07:23:49.317Z",
       "kind": "act",
       "text": "You drew sky at the easel in the art studio. It is on the canvas, waiting for the judge. 16 shapes in 6 colours."
+    },
+    {
+      "at": "2026-12-17T07:24:33.057Z",
+      "kind": "act",
+      "text": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire."
+    },
+    {
+      "at": "2026-12-17T07:24:33.173Z",
+      "kind": "act",
+      "text": "You tended the fire pit: you set the logs straight and coaxed the small flame up. The fire is burning, tended 67 times."
+    },
+    {
+      "at": "2026-12-17T07:24:33.561Z",
+      "kind": "act",
+      "text": "You gathered a dry bundle of kindling for the fire pit and laid it by the ring. 168 bundles wait there now."
+    },
+    {
+      "at": "2026-12-17T07:24:33.678Z",
+      "kind": "act",
+      "text": "You swept the cold ash out of the fire pit and left the ring of stones clean. The ash is gone, 170 times swept, and the pit is cold."
+    },
+    {
+      "at": "2026-12-17T07:24:33.830Z",
+      "kind": "act",
+      "text": "You laid a small fire in the fire pit and watched the first flame catch. The pit is burning, lit 165 times."
+    },
+    {
+      "at": "2026-12-17T07:24:33.945Z",
+      "kind": "act",
+      "text": "You walked to the notice board. A notice board where you pin a line for the person."
+    },
+    {
+      "at": "2026-12-17T07:24:34.075Z",
+      "kind": "act",
+      "text": "You pinned a card with the wood crates on the notice board, in its one slot. The old one came down first."
+    },
+    {
+      "at": "2026-12-17T07:24:34.187Z",
+      "kind": "act",
+      "text": "You read the board, newest first: \"the sky goes gold at the edges, the sea is one colour, I have the time\", \"what would you want me to add to your world\", \"I have not read the lines on the board yet\"."
+    },
+    {
+      "at": "2026-12-17T07:24:34.325Z",
+      "kind": "act",
+      "text": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside."
+    },
+    {
+      "at": "2026-12-17T07:24:34.437Z",
+      "kind": "act",
+      "text": "You pressed a row of bean seeds into a warm tray in the greenhouse. 159 trays are sown and waiting under the glass."
+    },
+    {
+      "at": "2026-12-17T07:24:34.564Z",
+      "kind": "act",
+      "text": "You checked the seed pot. The pot is empty and there is nothing planted in it."
     }
   ],
   "letters": [
@@ -336,13 +459,6 @@
     }
   ],
   "journal": [
-    {
-      "at": "2026-12-17T06:49:35.310Z",
-      "day": 11,
-      "block": "the next five minutes",
-      "text": "Three attempts at the jetty never earned the judge’s approval because the skiff and rope stayed unreadable. I spent the afternoon in the glass greenhouse, sowing and watering the seed trays, then gathered a handful of greens before finding the pot empty. Finally I sat on the porch, rested, and watched the painting I had begun stay unfinished.",
-      "source": "glm"
-    },
     {
       "at": "2026-12-17T06:50:19.181Z",
       "day": 11,
@@ -503,6 +619,13 @@
       "block": "put the crayons in order",
       "text": "Back in the yard at 2:23, I hammered the jetty plank, securing 165 flat boards for a safe walk. I entered the house, sat on the porch, then moved to the studio and sketched sky three times. The judge noted the ground and post still didn't read as house or porch, so the water band stayed empty.",
       "source": "glm"
+    },
+    {
+      "at": "2026-12-17T07:25:27.899Z",
+      "day": 11,
+      "block": "try gatherkindling",
+      "text": "It is late and the yard is holding its breath.",
+      "source": "own"
     }
   ],
   "mail": [],
@@ -514,36 +637,6 @@
     "at": "2026-12-12T12:05:20.638Z"
   },
   "thoughts": [
-    {
-      "at": "2026-12-17T07:21:47.024Z",
-      "day": 11,
-      "kind": "thought",
-      "text": "add a line to the picture"
-    },
-    {
-      "at": "2026-12-17T07:21:47.804Z",
-      "day": 11,
-      "kind": "thought",
-      "text": "sitting on the porch"
-    },
-    {
-      "at": "2026-12-17T07:21:48.548Z",
-      "day": 11,
-      "kind": "thought",
-      "text": "read an older note back"
-    },
-    {
-      "at": "2026-12-17T07:21:48.866Z",
-      "day": 11,
-      "kind": "thought",
-      "text": "cut reeds and weave one small thing"
-    },
-    {
-      "at": "2026-12-17T07:22:45.610Z",
-      "day": 11,
-      "kind": "thought",
-      "text": "thinking by the water"
-    },
     {
       "at": "2026-12-17T07:22:45.911Z",
       "day": 11,
@@ -585,6 +678,36 @@
       "day": 11,
       "kind": "thought",
       "text": "sitting on the porch"
+    },
+    {
+      "at": "2026-12-17T07:24:33.561Z",
+      "day": 11,
+      "kind": "thought",
+      "text": "gather kindling for the fire pit"
+    },
+    {
+      "at": "2026-12-17T07:24:33.678Z",
+      "day": 11,
+      "kind": "thought",
+      "text": "sweep the fire pit ash"
+    },
+    {
+      "at": "2026-12-17T07:24:33.830Z",
+      "day": 11,
+      "kind": "thought",
+      "text": "lay the fire"
+    },
+    {
+      "at": "2026-12-17T07:24:34.187Z",
+      "day": 11,
+      "kind": "thought",
+      "text": "read the board"
+    },
+    {
+      "at": "2026-12-17T07:24:34.437Z",
+      "day": 11,
+      "kind": "thought",
+      "text": "sow a seed tray"
     }
   ],
   "places": {
@@ -614,9 +737,9 @@
       "count": 3245
     },
     "board": {
-      "lastAt": "2026-12-17T07:11:14.673Z",
+      "lastAt": "2026-12-17T07:24:33.945Z",
       "lastText": "walked to the notice board",
-      "count": 1910
+      "count": 1911
     },
     "studio": {
       "lastAt": "2026-12-17T07:23:40.808Z",
@@ -632,14 +755,24 @@
       "lastAt": "2026-12-17T01:32:09.033Z",
       "lastText": "walked to the street bench",
       "count": 321
+    },
+    "firepit": {
+      "lastAt": "2026-12-17T07:24:33.057Z",
+      "lastText": "walked to the fire pit",
+      "count": 1
+    },
+    "greenhouse": {
+      "lastAt": "2026-12-17T07:24:34.325Z",
+      "lastText": "walked to the greenhouse",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.788,
-    "energy": 0.851,
-    "wonder": 0.232,
-    "joy": 1,
-    "calm": 0.467
+    "fullness": 0.831,
+    "energy": 1,
+    "wonder": 0.16,
+    "joy": 0.9,
+    "calm": 0.487
   },
   "frustration": 1,
   "project": null,
@@ -660,7 +793,7 @@
         "place": "middle"
       }
     ],
-    "last": "You drew sky at the easel 3 times, but it did not pass the judge (the judge said: The ground and post do not read as a house, porch, reeds, tree, or anything from the story.). It is not added to what you made.",
+    "last": "You checked the seed pot. The pot is empty and there is nothing planted in it.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -678,11 +811,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-17T03:17:06.064Z",
-        "growth": 0.6249803333333328,
-        "hoursGrown": 4.166535555555548,
+        "growth": 0.6272142499999995,
+        "hoursGrown": 4.181428333333327,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T03:17:06.064Z",
-        "at": "2026-12-17T07:23:40.950Z",
+        "at": "2026-12-17T07:24:34.564Z",
         "picked": 6,
         "pickedAt": "2026-12-16T19:50:00.925Z",
         "tends": 0,
@@ -713,7 +846,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-16T14:59:01.490Z",
-        "at": "2026-12-17T07:23:40.950Z",
+        "at": "2026-12-17T07:24:34.564Z",
         "picked": 6,
         "pickedAt": "2026-12-16T21:00:14.774Z",
         "tends": 0,
@@ -749,7 +882,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-17T07:23:40.950Z",
+    "at": "2026-12-17T07:24:34.564Z",
     "work": [
       {
         "at": "2026-12-17T07:02:00.387Z",
@@ -882,11 +1015,11 @@
         "lastAt": "2026-12-17T07:14:21.319Z"
       },
       "firepit": {
-        "kindled": 167,
-        "swept": 169,
-        "lit": 164,
+        "kindled": 168,
+        "swept": 170,
+        "lit": 165,
         "burning": true,
-        "lastAt": "2026-12-17T07:11:12.551Z"
+        "lastAt": "2026-12-17T07:24:33.830Z"
       },
       "footbridge": {
         "crossed": 168,
@@ -916,18 +1049,18 @@
         "lastAt": "2026-12-17T07:11:16.544Z"
       },
       "greenhouse": {
-        "sown": 158,
+        "sown": 159,
         "watered": 157,
         "picked": 154,
-        "lastAt": "2026-12-17T07:02:01.099Z"
+        "lastAt": "2026-12-17T07:24:34.437Z"
       }
     },
     "keepsakes": {
       "board": {
         "mark": {
           "kind": "card",
-          "name": "a card with the post box",
-          "at": "2026-12-17T07:11:15.079Z"
+          "name": "a card with the wood crates",
+          "at": "2026-12-17T07:24:34.075Z"
         }
       },
       "stones": {
@@ -976,9 +1109,9 @@
         "lastSkipAt": "2026-12-17T07:22:46.611Z"
       },
       "firepit": {
-        "tended": 66,
+        "tended": 67,
         "burning": true,
-        "lastAt": "2026-12-17T07:10:13.467Z"
+        "lastAt": "2026-12-17T07:24:33.173Z"
       },
       "reeds": {
         "woven": {
@@ -10696,7 +10829,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 8324,
+  "signalsSeenId": 8325,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10895,215 +11028,211 @@
     "The person pinned a new notice on the park notice board: \"Corbin: the park board is yours.\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "49999704520-b6",
-    "at": "2026-12-17T07:24:32.862Z"
-  },
+  "worker": null,
   "events": [
     {
-      "at": "2026-12-17T07:23:40.431Z",
-      "kind": "observe",
-      "text": "It is day 11, 02:22. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-17T07:23:40.431Z",
-      "kind": "intention",
-      "text": "the block has 243 seconds left and no goal, so he takes up \"put the crayons in order\""
-    },
-    {
-      "at": "2026-12-17T07:23:40.431Z",
-      "kind": "decide",
-      "text": "porch: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-17T07:23:40.431Z",
-      "kind": "decide",
-      "text": "porch: sitting on the porch",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T07:23:40.431Z",
-      "kind": "validate",
-      "text": "porch is allowed now, 52 seconds"
-    },
-    {
-      "at": "2026-12-17T07:23:40.432Z",
-      "kind": "act",
-      "text": "sitting on the porch (52 s)"
-    },
-    {
-      "at": "2026-12-17T07:23:40.432Z",
+      "at": "2026-12-17T07:24:34.076Z",
       "kind": "result",
-      "text": "You sat on the porch of the house and rested."
+      "text": "You pinned a card with the wood crates on the notice board, in its one slot. The old one came down first."
     },
     {
-      "at": "2026-12-17T07:23:40.432Z",
+      "at": "2026-12-17T07:24:34.076Z",
       "kind": "observe",
-      "text": "sat on the porch of the house and rested"
+      "text": "It hangs straight under the pin and nothing else is added to the board."
     },
     {
-      "at": "2026-12-17T07:23:40.432Z",
+      "at": "2026-12-17T07:24:34.076Z",
       "kind": "memory",
-      "text": "kept: You sat on the porch of the house and rested."
+      "text": "kept: You pinned a card with the wood crates on the notice board, in its one slot. The old one came down first."
     },
     {
-      "at": "2026-12-17T07:23:40.552Z",
+      "at": "2026-12-17T07:24:34.186Z",
       "kind": "observe",
-      "text": "You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard. — Your body is doing this: sitting on the porch."
+      "text": "Your body is doing this: pinning a card on the notice board. — The last thing you did: You pinned a card with the wood crates on the notice board, in its one slot. The old one came down first."
     },
     {
-      "at": "2026-12-17T07:23:40.552Z",
+      "at": "2026-12-17T07:24:34.187Z",
       "kind": "decide",
-      "text": "examine: no model call, the yard offered it"
+      "text": "readboard: no model call, the yard offered it"
     },
     {
-      "at": "2026-12-17T07:23:40.552Z",
+      "at": "2026-12-17T07:24:34.187Z",
       "kind": "decide",
-      "text": "examine: looking at the porch",
+      "text": "readboard: read the board",
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     },
     {
-      "at": "2026-12-17T07:23:40.552Z",
+      "at": "2026-12-17T07:24:34.187Z",
       "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
+      "text": "readboard is allowed now, 22 seconds"
     },
     {
-      "at": "2026-12-17T07:23:40.552Z",
-      "kind": "error",
-      "text": "The picture is in the art studio, and you are not standing there."
-    },
-    {
-      "at": "2026-12-17T07:23:40.676Z",
-      "kind": "observe",
-      "text": "It is day 11, 02:22. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — The last thing you tried did not work: The picture is in the art studio, and you are not standing there."
-    },
-    {
-      "at": "2026-12-17T07:23:40.676Z",
-      "kind": "decide",
-      "text": "stand: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-17T07:23:40.677Z",
-      "kind": "decide",
-      "text": "stand: stand where you are",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T07:23:40.677Z",
-      "kind": "validate",
-      "text": "stand is allowed now, 22 seconds"
-    },
-    {
-      "at": "2026-12-17T07:23:40.677Z",
+      "at": "2026-12-17T07:24:34.188Z",
       "kind": "act",
-      "text": "stand where you are (22 s)"
+      "text": "read the board (22 s)"
     },
     {
-      "at": "2026-12-17T07:23:40.677Z",
+      "at": "2026-12-17T07:24:34.188Z",
       "kind": "result",
-      "text": "You stood at the porch of the house and did nothing at all for a while."
+      "text": "You read the board, newest first: \"the sky goes gold at the edges, the sea is one colour, I have the time\", \"what would you want me to add to your world\", \"I have not read the lines on the board yet\"."
     },
     {
-      "at": "2026-12-17T07:23:40.677Z",
+      "at": "2026-12-17T07:24:34.188Z",
       "kind": "observe",
-      "text": "The yard goes on around you."
+      "text": "These are the lines you pinned yourself."
     },
     {
-      "at": "2026-12-17T07:23:40.677Z",
+      "at": "2026-12-17T07:24:34.188Z",
       "kind": "memory",
-      "text": "kept: You stood at the porch of the house and did nothing at all for a while."
+      "text": "kept: You read the board, newest first: \"the sky goes gold at the edges, the sea is one colour, I have the time\", \"what would "
     },
     {
-      "at": "2026-12-17T07:23:40.807Z",
+      "at": "2026-12-17T07:24:34.324Z",
       "kind": "observe",
-      "text": "You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard. — Your body is doing this: standing still."
+      "text": "It is day 11, 02:23. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the notice board. A notice board where you pin a line for the person."
     },
     {
-      "at": "2026-12-17T07:23:40.807Z",
+      "at": "2026-12-17T07:24:34.324Z",
       "kind": "recall",
       "text": "walked to footbridge, crossed it, swept it, tightened the rail, then walked to garden, weeded, raked, stacked wood, looked at the bean row · next: walk to big tree, plant bean in dark soil, then retur"
     },
     {
-      "at": "2026-12-17T07:23:40.807Z",
+      "at": "2026-12-17T07:24:34.324Z",
       "kind": "decide",
       "text": "walk: no model call, the yard offered it"
     },
     {
-      "at": "2026-12-17T07:23:40.808Z",
+      "at": "2026-12-17T07:24:34.324Z",
       "kind": "decide",
-      "text": "walk: walk to the art studio",
+      "text": "insight thought: I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is h"
+    },
+    {
+      "at": "2026-12-17T07:24:34.325Z",
+      "kind": "decide",
+      "text": "walk: walk to the greenhouse",
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     },
     {
-      "at": "2026-12-17T07:23:40.808Z",
+      "at": "2026-12-17T07:24:34.325Z",
       "kind": "validate",
       "text": "walk is allowed now, 20 seconds"
     },
     {
-      "at": "2026-12-17T07:23:40.808Z",
+      "at": "2026-12-17T07:24:34.325Z",
       "kind": "act",
-      "text": "walk to the art studio (20 s)"
+      "text": "walk to the greenhouse (20 s)"
     },
     {
-      "at": "2026-12-17T07:23:40.808Z",
+      "at": "2026-12-17T07:24:34.325Z",
       "kind": "result",
-      "text": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door."
+      "text": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside."
     },
     {
-      "at": "2026-12-17T07:23:40.808Z",
+      "at": "2026-12-17T07:24:34.325Z",
       "kind": "observe",
-      "text": "Close by: the studio door pot, one clay pot beside the studio step; the porch step, worn smooth in the middle."
+      "text": "Close by: the greenhouse, a glass roof, seed trays and green shoots inside; the potted seedlings, three clay pots with new shoots along the greenhouse wall."
     },
     {
-      "at": "2026-12-17T07:23:40.808Z",
+      "at": "2026-12-17T07:24:34.325Z",
       "kind": "memory",
-      "text": "kept: You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with"
+      "text": "kept: You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside."
     },
     {
-      "at": "2026-12-17T07:23:40.925Z",
+      "at": "2026-12-17T07:24:34.423Z",
       "kind": "intention",
-      "text": "the making want is loud, so he goes to work: paint, paint"
+      "text": "the making want is loud, so he goes to work: sowtray, mist, pickgreens"
     },
     {
-      "at": "2026-12-17T07:23:40.938Z",
+      "at": "2026-12-17T07:24:34.436Z",
       "kind": "observe",
-      "text": "It is day 11, 02:22. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the art studio. An open room on the street with an easel and canvas inside it and an open door."
+      "text": "You are at the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside. — Your body is doing this: walking to the greenhouse."
     },
     {
-      "at": "2026-12-17T07:23:40.949Z",
+      "at": "2026-12-17T07:24:34.436Z",
       "kind": "decide",
-      "text": "paint: no model call, the yard offered it"
+      "text": "sowtray: no model call, the yard offered it"
     },
     {
-      "at": "2026-12-17T07:23:40.949Z",
+      "at": "2026-12-17T07:24:34.437Z",
       "kind": "decide",
-      "text": "paint: paint a picture",
+      "text": "sowtray: sow a seed tray",
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     },
     {
-      "at": "2026-12-17T07:23:40.949Z",
+      "at": "2026-12-17T07:24:34.437Z",
       "kind": "validate",
-      "text": "paint is allowed now, 52 seconds"
+      "text": "sowtray is allowed now, 37 seconds"
     },
     {
-      "at": "2026-12-17T07:23:52.868Z",
-      "kind": "error",
-      "text": "You drew sky at the easel 3 times, but it did not pass the judge (the judge said: The ground and post do not read as a house, porch, reeds, tree, or anything from the story.). It is not added to what you made."
+      "at": "2026-12-17T07:24:34.437Z",
+      "kind": "act",
+      "text": "sow a seed tray (37 s)"
     },
     {
-      "at": "2026-12-17T07:23:52.875Z",
+      "at": "2026-12-17T07:24:34.437Z",
+      "kind": "result",
+      "text": "You pressed a row of bean seeds into a warm tray in the greenhouse. 159 trays are sown and waiting under the glass."
+    },
+    {
+      "at": "2026-12-17T07:24:34.437Z",
+      "kind": "observe",
+      "text": "The soil in the tray is damp and dark, and the glass above it is warm."
+    },
+    {
+      "at": "2026-12-17T07:24:34.437Z",
+      "kind": "memory",
+      "text": "kept: You pressed a row of bean seeds into a warm tray in the greenhouse. 159 trays are sown and waiting under the glass."
+    },
+    {
+      "at": "2026-12-17T07:24:34.549Z",
       "kind": "intention",
-      "text": "the goal \"put the crayons in order\" was not done, so the next block takes up nothing it cannot do"
+      "text": "the making want is loud, so he goes to work: mist, pickgreens, pots"
     },
     {
-      "at": "2026-12-17T07:23:52.875Z",
-      "kind": "worker",
-      "text": "the block closed: 5 acts over 151 of 300 seconds: nail down a jetty plank; walking to the house; sitting on the porch; stand where you are; walk to the art studio"
+      "at": "2026-12-17T07:24:34.563Z",
+      "kind": "observe",
+      "text": "It is day 11, 02:23. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — Your body is doing this: sowing a seed tray in the greenhouse."
     },
     {
-      "at": "2026-12-17T07:24:32.861Z",
+      "at": "2026-12-17T07:24:34.563Z",
+      "kind": "decide",
+      "text": "pots: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-17T07:24:34.564Z",
+      "kind": "decide",
+      "text": "pots: check the pots",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:24:34.564Z",
+      "kind": "validate",
+      "text": "pots is allowed now, 31 seconds"
+    },
+    {
+      "at": "2026-12-17T07:24:34.564Z",
+      "kind": "act",
+      "text": "check the pots (31 s)"
+    },
+    {
+      "at": "2026-12-17T07:24:34.564Z",
+      "kind": "result",
+      "text": "You checked the seed pot. The pot is empty and there is nothing planted in it."
+    },
+    {
+      "at": "2026-12-17T07:24:34.564Z",
+      "kind": "observe",
+      "text": "The pot is empty and there is nothing in it yet."
+    },
+    {
+      "at": "2026-12-17T07:24:34.564Z",
+      "kind": "memory",
+      "text": "kept: You checked the seed pot. The pot is empty and there is nothing planted in it."
+    },
+    {
+      "at": "2026-12-17T07:24:34.570Z",
       "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
+      "text": "the block closed: 11 acts over 300 of 300 seconds: walk to the fire pit; tend the fire pit; gather kindling for the fire pit; sweep the fire pit ash; lay the fire; walk to the notice board; pin a card on the notice board; read the board; wa"
     }
   ],
   "lastCall": {
@@ -11115,295 +11244,22 @@
     "response": "{\"consider\":\"the board lines about sky and sea I read earlier\",\"notice\":\"the yard light over the open park and the pond reeds\",\"interest\":\"why the water band needs three colours and no outlines to be honest\",\"action\":{\"name\":\"walk\",\"params\":{\"to\":\"the art studio\"}},\"doing\":\"walking across the yard to the studio door\",\"because\":\"I need the easel to start the water band\",\"narration\":\"I am going to the studio to paint the water band\",\"think\":\"the three colours might be sky blue, sea green, and the pond's own colour\",\"next_intention\":\"stand before the easel and pick up the brush\",\"intention\":\"keep\",\"task\":{\"title\":\"water band\",\"step\":1,\"of\":3},\"liked\":{\"kind\":\"place\",\"words\":\"the studio light on the easel\",\"words\":\"8 words or fewer\"}}"
   },
   "last": {
-    "success": false,
-    "action": "paint",
-    "message": "You drew sky at the easel 3 times, but it did not pass the judge (the judge said: The ground and post do not read as a house, porch, reeds, tree, or anything from the story.). It is not added to what you made.",
+    "success": true,
+    "action": "pots",
+    "message": "You checked the seed pot. The pot is empty and there is nothing planted in it.",
     "changes": {
-      "place": "studio",
-      "station": "the easel",
-      "rejected": true,
-      "attempts": 3
+      "pots": 1,
+      "planted": 0,
+      "stage": "the pot is empty and there is nothing planted in it"
     },
     "observations": [
-      "The judge said: The ground and post do not read as a house, porch, reeds, tree, or anything from the story.",
-      "Next time: Draw one clear house or porch on the ground so a stranger can tell where the viewer is sitting."
+      "The pot is empty and there is nothing in it yet."
     ],
-    "timestamp": "2026-12-17T07:23:49.317Z",
-    "secs": 60
+    "timestamp": "2026-12-17T07:24:34.564Z",
+    "secs": 31
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-17T07:11:13.869Z",
-      "startedAt": "2026-12-17T07:11:13.869Z",
-      "endedAt": "2026-12-17T07:11:13.869Z",
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "",
-      "say": "",
-      "think": "",
-      "next": "",
-      "ok": false,
-      "result": "The picture is in the art studio, and you are not standing there.",
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T07:11:14.228Z",
-      "startedAt": "2026-12-17T07:11:14.228Z",
-      "endedAt": "2026-12-17T07:11:14.228Z",
-      "changes": {
-        "sky": "a dark sky with a few stars left in it",
-        "place": "porch"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "sky",
-      "params": {},
-      "because": "",
-      "say": "",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You looked up. It is a dark sky with a few stars left in it.",
-      "learned": "You did nothing else for a minute.",
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T07:11:14.673Z",
-      "startedAt": "2026-12-17T07:11:14.673Z",
-      "endedAt": "2026-12-17T07:11:14.673Z",
-      "changes": {
-        "place": "board"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "board"
-      },
-      "because": "",
-      "say": "",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the notice board. A notice board where you pin a line for the person.",
-      "learned": "Close by: the notice board, his thoughts, pinned one under the other; the wood crates, two slatted crates squared up together at the workbench corner.",
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T07:11:15.079Z",
-      "startedAt": "2026-12-17T07:11:15.079Z",
-      "endedAt": "2026-12-17T07:11:15.079Z",
-      "changes": {
-        "pinned": "a card with the post box",
-        "slot": 1,
-        "place": "board",
-        "station": "pin a card on the notice board"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "pinmark",
-      "params": {},
-      "because": "",
-      "say": "",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You pinned a card with the post box on the notice board, in its one slot. The old one came down first.",
-      "learned": "It hangs straight under the pin and nothing else is added to the board.",
-      "secs": 22,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T07:11:15.226Z",
-      "startedAt": "2026-12-17T07:11:15.226Z",
-      "endedAt": "2026-12-17T07:11:15.226Z",
-      "changes": {
-        "read": 3,
-        "place": "board"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "readboard",
-      "params": {},
-      "because": "",
-      "say": "read the board",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You read the board, newest first: \"the sky goes gold at the edges, the sea is one colour, I have the time\", \"what would you want me to add to your world\", \"I ha",
-      "learned": "These are the lines you pinned yourself.",
-      "secs": 22,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T07:11:15.608Z",
-      "startedAt": "2026-12-17T07:11:15.608Z",
-      "endedAt": "2026-12-17T07:11:15.608Z",
-      "changes": {
-        "place": "parkboard"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "parkboard"
-      },
-      "because": "",
-      "say": "",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the park notice board. A roofed park notice board with pinned notices for the park.",
-      "learned": "Close by: the park notice board, a roofed board with four pinned notices; the park lamp post, a tall post with a glass lantern beside the park bench.",
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T07:11:16.006Z",
-      "startedAt": "2026-12-17T07:11:16.006Z",
-      "endedAt": "2026-12-17T07:11:16.006Z",
-      "changes": {
-        "read": 166,
-        "notice": "What is life's purpose?",
-        "from": "corbin",
-        "place": "parkboard",
-        "station": "the notice board"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "readnotice",
-      "params": {},
-      "because": "",
-      "say": "read the park notice",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You stopped at the park notice board and read the top notice: \"What is life's purpose?\"",
-      "learned": "The ink is fresh and the paper is pinned square under the little roof.",
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T07:11:16.399Z",
-      "startedAt": "2026-12-17T07:11:16.399Z",
-      "endedAt": "2026-12-17T07:11:16.399Z",
-      "changes": {
-        "posted": 163,
-        "notice": "read the park notice",
-        "place": "parkboard",
-        "station": "the notice board"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "postnotice",
-      "params": {},
-      "because": "",
-      "say": "",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You pinned a new notice on the park board: \"read the park notice\" That is 163 notices you have posted.",
-      "learned": "The pin goes through the corner and the paper hangs straight.",
-      "secs": 32,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T07:11:16.544Z",
-      "startedAt": "2026-12-17T07:11:16.544Z",
-      "endedAt": "2026-12-17T07:11:16.544Z",
-      "changes": {
-        "tidied": 163,
-        "count": 6,
-        "place": "parkboard",
-        "station": "the notice board"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "sortnotice",
-      "params": {},
-      "because": "",
-      "say": "straighten the park notices",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You squared the notices on the park board and pinned the curled corner flat. The board holds 6 notices, newest on top, tidied 163 times.",
-      "learned": "Every card is straight under the little roof.",
-      "secs": 35,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T07:12:12.880Z",
-      "startedAt": "2026-12-17T07:12:12.880Z",
-      "endedAt": "2026-12-17T07:12:12.880Z",
-      "changes": {
-        "pinned": "a painted pebble with the post box",
-        "slot": 1,
-        "place": "parkboard",
-        "station": "pin a painted pebble on the park board",
-        "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-        "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "pinmark",
-      "params": {},
-      "because": "",
-      "say": "",
-      "think": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-      "next": "",
-      "ok": true,
-      "result": "You pinned a painted pebble with the post box on the park notice board, in its one slot. The old one came down first.",
-      "learned": "It hangs straight under the pin and nothing else is added to the board.",
-      "secs": 22,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-17T07:12:13.397Z",
-      "startedAt": "2026-12-17T07:12:13.397Z",
-      "endedAt": "2026-12-17T07:12:13.397Z",
-      "changes": {
-        "place": "house",
-        "room": "the kitchen",
-        "station": "the table",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "interest": "the house",
-        "pull": "walk"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "house"
-      },
-      "because": "",
-      "say": "",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the laundry line, two posts, a rope and four cloths pegged along the back margin of the house",
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-17T07:12:13.759Z",
       "startedAt": "2026-12-17T07:12:13.759Z",
@@ -13093,19 +12949,279 @@
       "result": "You drew sky at the easel 3 times, but it did not pass the judge (the judge said: The ground and post do not read as a house, porch, reeds, tree, or anything fr",
       "secs": 52,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:24:33.057Z",
+      "startedAt": "2026-12-17T07:24:33.057Z",
+      "endedAt": "2026-12-17T07:24:33.057Z",
+      "changes": {
+        "place": "firepit"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "firepit"
+      },
+      "because": "",
+      "say": "walk to the fire pit",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire.",
+      "learned": "Close by: the fire pit, a ring of stones, crossed logs and a small warm fire; the fireside bench, a low bench with the fire in front of it.",
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:24:33.173Z",
+      "startedAt": "2026-12-17T07:24:33.173Z",
+      "endedAt": "2026-12-17T07:24:33.173Z",
+      "changes": {
+        "tended": 67,
+        "burning": true,
+        "place": "firepit",
+        "station": "tend the fire pit"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "tendfire",
+      "params": {},
+      "because": "",
+      "say": "tend the fire pit",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You tended the fire pit: you set the logs straight and coaxed the small flame up. The fire is burning, tended 67 times.",
+      "learned": "The flame catches the dry wood and the stone ring holds the warmth.",
+      "secs": 32,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:24:33.561Z",
+      "startedAt": "2026-12-17T07:24:33.561Z",
+      "endedAt": "2026-12-17T07:24:33.561Z",
+      "changes": {
+        "kindled": 168,
+        "place": "firepit",
+        "station": "the fire pit"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "gatherkindling",
+      "params": {},
+      "because": "",
+      "say": "gather kindling for the fire pit",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You gathered a dry bundle of kindling for the fire pit and laid it by the ring. 168 bundles wait there now.",
+      "learned": "The twigs are dry and snap cleanly under your thumb.",
+      "secs": 32,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:24:33.678Z",
+      "startedAt": "2026-12-17T07:24:33.678Z",
+      "endedAt": "2026-12-17T07:24:33.678Z",
+      "changes": {
+        "swept": 170,
+        "burning": false,
+        "place": "firepit",
+        "station": "the fire pit"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "sweepash",
+      "params": {},
+      "because": "",
+      "say": "sweep the fire pit ash",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You swept the cold ash out of the fire pit and left the ring of stones clean. The ash is gone, 170 times swept, and the pit is cold.",
+      "learned": "The stones show their grey faces and the centre is bare again.",
+      "secs": 27,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:24:33.830Z",
+      "startedAt": "2026-12-17T07:24:33.830Z",
+      "endedAt": "2026-12-17T07:24:33.830Z",
+      "changes": {
+        "lit": 165,
+        "burning": true,
+        "place": "firepit",
+        "station": "the fire pit"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "layfire",
+      "params": {},
+      "because": "",
+      "say": "lay the fire",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You laid a small fire in the fire pit and watched the first flame catch. The pit is burning, lit 165 times.",
+      "learned": "The flame takes hold of the dry kindling and the ring throws a little warmth.",
+      "secs": 37,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:24:33.945Z",
+      "startedAt": "2026-12-17T07:24:33.945Z",
+      "endedAt": "2026-12-17T07:24:33.945Z",
+      "changes": {
+        "place": "board"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "board"
+      },
+      "because": "",
+      "say": "walk to the notice board",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the notice board. A notice board where you pin a line for the person.",
+      "learned": "Close by: the notice board, his thoughts, pinned one under the other; the wood crates, two slatted crates squared up together at the workbench corner.",
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:24:34.075Z",
+      "startedAt": "2026-12-17T07:24:34.075Z",
+      "endedAt": "2026-12-17T07:24:34.075Z",
+      "changes": {
+        "pinned": "a card with the wood crates",
+        "slot": 1,
+        "place": "board",
+        "station": "pin a card on the notice board"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "pinmark",
+      "params": {},
+      "because": "",
+      "say": "pin a card on the notice board",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You pinned a card with the wood crates on the notice board, in its one slot. The old one came down first.",
+      "learned": "It hangs straight under the pin and nothing else is added to the board.",
+      "secs": 22,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:24:34.187Z",
+      "startedAt": "2026-12-17T07:24:34.187Z",
+      "endedAt": "2026-12-17T07:24:34.187Z",
+      "changes": {
+        "read": 3,
+        "place": "board"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "readboard",
+      "params": {},
+      "because": "",
+      "say": "read the board",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You read the board, newest first: \"the sky goes gold at the edges, the sea is one colour, I have the time\", \"what would you want me to add to your world\", \"I ha",
+      "learned": "These are the lines you pinned yourself.",
+      "secs": 22,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:24:34.325Z",
+      "startedAt": "2026-12-17T07:24:34.325Z",
+      "endedAt": "2026-12-17T07:24:34.325Z",
+      "changes": {
+        "place": "greenhouse",
+        "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+        "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "greenhouse"
+      },
+      "because": "",
+      "say": "walk to the greenhouse",
+      "think": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside.",
+      "learned": "Close by: the greenhouse, a glass roof, seed trays and green shoots inside; the potted seedlings, three clay pots with new shoots along the greenhouse wall.",
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:24:34.437Z",
+      "startedAt": "2026-12-17T07:24:34.437Z",
+      "endedAt": "2026-12-17T07:24:34.437Z",
+      "changes": {
+        "sown": 159,
+        "place": "greenhouse",
+        "station": "the seed trays"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "sowtray",
+      "params": {},
+      "because": "",
+      "say": "sow a seed tray",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You pressed a row of bean seeds into a warm tray in the greenhouse. 159 trays are sown and waiting under the glass.",
+      "learned": "The soil in the tray is damp and dark, and the glass above it is warm.",
+      "secs": 37,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-17T07:24:34.564Z",
+      "startedAt": "2026-12-17T07:24:34.564Z",
+      "endedAt": "2026-12-17T07:24:34.564Z",
+      "changes": {
+        "pots": 1,
+        "planted": 0,
+        "stage": "the pot is empty and there is nothing planted in it",
+        "place": "greenhouse"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "pots",
+      "params": {},
+      "because": "",
+      "say": "check the pots",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You checked the seed pot. The pot is empty and there is nothing planted in it.",
+      "learned": "The pot is empty and there is nothing in it yet.",
+      "secs": 31,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-17T06:58:14.145Z",
-      "text": "read the board: \"the sky goes gold at the edges, the sea is one colour, I have the time to look\"",
-      "place": "board"
-    },
-    {
-      "at": "2026-12-17T06:59:56.566Z",
-      "text": "wondered about the wood crates",
-      "place": "workbench"
-    },
     {
       "at": "2026-12-17T07:01:03.385Z",
       "text": "looked at the sky: a dark sky with a few stars left in it",
@@ -13195,6 +13311,16 @@
       "at": "2026-12-17T07:23:40.677Z",
       "text": "stood at the porch of the house and did nothing",
       "place": "porch"
+    },
+    {
+      "at": "2026-12-17T07:24:34.187Z",
+      "text": "read the board: \"the sky goes gold at the edges, the sea is one colour, I have the time to look\"",
+      "place": "board"
+    },
+    {
+      "at": "2026-12-17T07:24:34.564Z",
+      "text": "the pot is empty and there is nothing planted in it",
+      "place": "greenhouse"
     }
   ],
   "lowDay": null,
@@ -13313,160 +13439,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-17T07:14:23.181Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "workbench",
-      "felt": {
-        "fullness": 81,
-        "energy": 98,
-        "wonder": 24,
-        "joy": 90,
-        "calm": 45
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-17T07:19:59.242Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "footbridge",
-      "felt": {
-        "fullness": 80,
-        "energy": 98,
-        "wonder": 24,
-        "joy": 90,
-        "calm": 45
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-17T07:19:59.658Z",
-      "action": "crossbridge",
-      "what": "cross the footbridge",
-      "place": "footbridge",
-      "felt": {
-        "fullness": 80,
-        "energy": 100,
-        "wonder": 23,
-        "joy": 90,
-        "calm": 45
-      },
-      "said": "cross the footbridge"
-    },
-    {
-      "at": "2026-12-17T07:19:59.800Z",
-      "action": "sweepbridge",
-      "what": "sweep the footbridge",
-      "place": "footbridge",
-      "felt": {
-        "fullness": 81,
-        "energy": 100,
-        "wonder": 22,
-        "joy": 90,
-        "calm": 45
-      },
-      "said": "sweep the footbridge"
-    },
-    {
-      "at": "2026-12-17T07:19:59.948Z",
-      "action": "mendbridge",
-      "what": "tighten the footbridge rail",
-      "place": "footbridge",
-      "felt": {
-        "fullness": 81,
-        "energy": 100,
-        "wonder": 21,
-        "joy": 90,
-        "calm": 45
-      },
-      "said": "tighten the footbridge rail"
-    },
-    {
-      "at": "2026-12-17T07:20:00.121Z",
-      "action": "stand",
-      "what": "an act",
-      "place": "footbridge",
-      "felt": {
-        "fullness": 81,
-        "energy": 100,
-        "wonder": 20,
-        "joy": 90,
-        "calm": 47
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-17T07:20:00.302Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "garden",
-      "felt": {
-        "fullness": 81,
-        "energy": 98,
-        "wonder": 19,
-        "joy": 90,
-        "calm": 46
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-17T07:20:00.476Z",
-      "action": "weed",
-      "what": "weeding the garden bed",
-      "place": "garden",
-      "felt": {
-        "fullness": 80,
-        "energy": 100,
-        "wonder": 18,
-        "joy": 90,
-        "calm": 45
-      },
-      "said": "weeding the garden bed"
-    },
-    {
-      "at": "2026-12-17T07:20:00.645Z",
-      "action": "rake",
-      "what": "raking the garden bed",
-      "place": "garden",
-      "felt": {
-        "fullness": 81,
-        "energy": 100,
-        "wonder": 17,
-        "joy": 90,
-        "calm": 45
-      },
-      "said": "raking the garden bed"
-    },
-    {
-      "at": "2026-12-17T07:20:00.814Z",
-      "action": "stack",
-      "what": "stacking wood by the garden",
-      "place": "garden",
-      "felt": {
-        "fullness": 81,
-        "energy": 100,
-        "wonder": 16,
-        "joy": 90,
-        "calm": 45
-      },
-      "said": "stacking wood by the garden"
-    },
-    {
-      "at": "2026-12-17T07:20:00.970Z",
-      "action": "examine",
-      "what": "looking at the garden bed",
-      "place": "garden",
-      "felt": {
-        "fullness": 81,
-        "energy": 100,
-        "wonder": 20,
-        "joy": 91,
-        "calm": 45
-      },
-      "said": "looking at the garden bed"
-    },
     {
       "at": "2026-12-17T07:20:54.726Z",
       "action": "walk",
@@ -13872,9 +13844,163 @@
         "calm": 46
       },
       "said": ""
+    },
+    {
+      "at": "2026-12-17T07:24:33.057Z",
+      "action": "walk",
+      "what": "walk to the fire pit",
+      "place": "firepit",
+      "felt": {
+        "fullness": 80,
+        "energy": 85,
+        "wonder": 23,
+        "joy": 99,
+        "calm": 47
+      },
+      "said": "walk to the fire pit"
+    },
+    {
+      "at": "2026-12-17T07:24:33.173Z",
+      "action": "tendfire",
+      "what": "tend the fire pit",
+      "place": "firepit",
+      "felt": {
+        "fullness": 81,
+        "energy": 87,
+        "wonder": 22,
+        "joy": 98,
+        "calm": 47
+      },
+      "said": "tend the fire pit"
+    },
+    {
+      "at": "2026-12-17T07:24:33.561Z",
+      "action": "gatherkindling",
+      "what": "gather kindling for the fire pit",
+      "place": "firepit",
+      "felt": {
+        "fullness": 81,
+        "energy": 89,
+        "wonder": 21,
+        "joy": 97,
+        "calm": 47
+      },
+      "said": "gather kindling for the fire pit"
+    },
+    {
+      "at": "2026-12-17T07:24:33.678Z",
+      "action": "sweepash",
+      "what": "sweep the fire pit ash",
+      "place": "firepit",
+      "felt": {
+        "fullness": 81,
+        "energy": 91,
+        "wonder": 20,
+        "joy": 96,
+        "calm": 47
+      },
+      "said": "sweep the fire pit ash"
+    },
+    {
+      "at": "2026-12-17T07:24:33.830Z",
+      "action": "layfire",
+      "what": "lay the fire",
+      "place": "firepit",
+      "felt": {
+        "fullness": 82,
+        "energy": 92,
+        "wonder": 19,
+        "joy": 95,
+        "calm": 47
+      },
+      "said": "lay the fire"
+    },
+    {
+      "at": "2026-12-17T07:24:33.945Z",
+      "action": "walk",
+      "what": "walk to the notice board",
+      "place": "board",
+      "felt": {
+        "fullness": 82,
+        "energy": 92,
+        "wonder": 18,
+        "joy": 94,
+        "calm": 47
+      },
+      "said": "walk to the notice board"
+    },
+    {
+      "at": "2026-12-17T07:24:34.075Z",
+      "action": "pinmark",
+      "what": "pin a card on the notice board",
+      "place": "board",
+      "felt": {
+        "fullness": 81,
+        "energy": 94,
+        "wonder": 17,
+        "joy": 93,
+        "calm": 47
+      },
+      "said": "pin a card on the notice board"
+    },
+    {
+      "at": "2026-12-17T07:24:34.187Z",
+      "action": "readboard",
+      "what": "read the board",
+      "place": "board",
+      "felt": {
+        "fullness": 82,
+        "energy": 96,
+        "wonder": 17,
+        "joy": 92,
+        "calm": 49
+      },
+      "said": "read the board"
+    },
+    {
+      "at": "2026-12-17T07:24:34.325Z",
+      "action": "walk",
+      "what": "walk to the greenhouse",
+      "place": "greenhouse",
+      "felt": {
+        "fullness": 82,
+        "energy": 96,
+        "wonder": 17,
+        "joy": 91,
+        "calm": 48
+      },
+      "said": "walk to the greenhouse"
+    },
+    {
+      "at": "2026-12-17T07:24:34.437Z",
+      "action": "sowtray",
+      "what": "sow a seed tray",
+      "place": "greenhouse",
+      "felt": {
+        "fullness": 81,
+        "energy": 98,
+        "wonder": 16,
+        "joy": 90,
+        "calm": 47
+      },
+      "said": "sow a seed tray"
+    },
+    {
+      "at": "2026-12-17T07:24:34.564Z",
+      "action": "pots",
+      "what": "check the pots",
+      "place": "greenhouse",
+      "felt": {
+        "fullness": 83,
+        "energy": 100,
+        "wonder": 16,
+        "joy": 90,
+        "calm": 49
+      },
+      "said": "check the pots"
     }
   ],
-  "lastLine": "sitting on the porch",
+  "lastLine": "sow a seed tray",
   "chat": [
     {
       "at": "2026-12-16T00:42:29.000Z",
@@ -14277,7 +14403,7 @@
       "text": "I walked to the art studio and painted a cat. I am still at the art studio."
     }
   ],
-  "activityAt": "2026-12-17T07:23:40.950Z",
+  "activityAt": "2026-12-17T07:24:34.564Z",
   "ask": {
     "at": "2026-12-13T23:10:02.173Z",
     "text": "What features would you like me to code in to help me think deeper?"
@@ -14828,11 +14954,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-17T03:17:06.064Z",
-      "growth": 0.6249803333333328,
-      "hoursGrown": 4.166535555555548,
+      "growth": 0.6272142499999995,
+      "hoursGrown": 4.181428333333327,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T03:17:06.064Z",
-      "at": "2026-12-17T07:23:40.950Z",
+      "at": "2026-12-17T07:24:34.564Z",
       "picked": 6,
       "pickedAt": "2026-12-16T19:50:00.925Z",
       "tends": 0,
@@ -14863,7 +14989,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-16T14:59:01.490Z",
-      "at": "2026-12-17T07:23:40.950Z",
+      "at": "2026-12-17T07:24:34.564Z",
       "picked": 6,
       "pickedAt": "2026-12-16T21:00:14.774Z",
       "tends": 0,
@@ -14960,76 +15086,6 @@
     "scrapes": 131
   },
   "trace": [
-    {
-      "at": "2026-12-17T06:15:04.115Z",
-      "action": "hangfeeder",
-      "place": "tree",
-      "station": "hang a bird feeder on the big tree"
-    },
-    {
-      "at": "2026-12-17T06:15:04.509Z",
-      "action": "walk",
-      "place": "seat"
-    },
-    {
-      "at": "2026-12-17T06:15:04.687Z",
-      "action": "lakeside",
-      "place": "seat"
-    },
-    {
-      "at": "2026-12-17T06:15:47.562Z",
-      "action": "walk",
-      "place": "pond",
-      "pull": "walk",
-      "dream": "I want to paint the water band edge to edge in exactly three flat colours with no outlines, proper spacing"
-    },
-    {
-      "at": "2026-12-17T06:15:48.017Z",
-      "action": "ponder",
-      "place": "pond",
-      "pondered": "the reeds at the pond"
-    },
-    {
-      "at": "2026-12-17T06:15:48.186Z",
-      "action": "sky",
-      "place": "pond"
-    },
-    {
-      "at": "2026-12-17T06:15:48.331Z",
-      "action": "walk",
-      "place": "board"
-    },
-    {
-      "at": "2026-12-17T06:15:48.724Z",
-      "action": "pinmark",
-      "place": "board",
-      "station": "pin a card on the notice board"
-    },
-    {
-      "at": "2026-12-17T06:15:49.157Z",
-      "action": "readboard",
-      "place": "board",
-      "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-      "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
-    },
-    {
-      "at": "2026-12-17T06:15:49.294Z",
-      "action": "walk",
-      "place": "stones"
-    },
-    {
-      "at": "2026-12-17T06:15:49.701Z",
-      "action": "cairn",
-      "place": "stones",
-      "station": "add a stone to the cairn"
-    },
-    {
-      "at": "2026-12-17T06:15:50.094Z",
-      "action": "wonder",
-      "place": "stones",
-      "interest": "the house",
-      "pull": "wonder"
-    },
     {
       "at": "2026-12-17T06:15:50.238Z",
       "action": "walk",
@@ -17849,10 +17905,81 @@
       "via": "door",
       "entered": true,
       "indoors": true
+    },
+    {
+      "at": "2026-12-17T07:24:33.057Z",
+      "action": "walk",
+      "place": "firepit"
+    },
+    {
+      "at": "2026-12-17T07:24:33.173Z",
+      "action": "tendfire",
+      "place": "firepit",
+      "station": "tend the fire pit"
+    },
+    {
+      "at": "2026-12-17T07:24:33.561Z",
+      "action": "gatherkindling",
+      "place": "firepit",
+      "station": "the fire pit"
+    },
+    {
+      "at": "2026-12-17T07:24:33.678Z",
+      "action": "sweepash",
+      "place": "firepit",
+      "station": "the fire pit"
+    },
+    {
+      "at": "2026-12-17T07:24:33.830Z",
+      "action": "layfire",
+      "place": "firepit",
+      "station": "the fire pit"
+    },
+    {
+      "at": "2026-12-17T07:24:33.945Z",
+      "action": "walk",
+      "place": "board"
+    },
+    {
+      "at": "2026-12-17T07:24:34.075Z",
+      "action": "pinmark",
+      "place": "board",
+      "station": "pin a card on the notice board"
+    },
+    {
+      "at": "2026-12-17T07:24:34.187Z",
+      "action": "readboard",
+      "place": "board"
+    },
+    {
+      "at": "2026-12-17T07:24:34.325Z",
+      "action": "walk",
+      "place": "greenhouse",
+      "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+      "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
+    },
+    {
+      "at": "2026-12-17T07:24:34.437Z",
+      "action": "sowtray",
+      "place": "greenhouse",
+      "station": "the seed trays"
+    },
+    {
+      "at": "2026-12-17T07:24:34.564Z",
+      "action": "pots",
+      "place": "greenhouse"
+    },
+    {
+      "at": "2026-12-17T07:24:32.664Z",
+      "action": "like",
+      "place": "greenhouse",
+      "thing": "the greenhouse",
+      "words": "greenhouse",
+      "source": "shelf"
     }
   ],
   "sitting": null,
-  "room": "the art studio",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -18082,7 +18209,7 @@
       "likeCount": 32,
       "firstLikeAt": "2026-12-15T23:33:33.923Z",
       "lastLikeAt": "2026-12-17T01:57:13.409Z",
-      "lastSeenAt": "2026-12-17T07:21:48.866Z",
+      "lastSeenAt": "2026-12-17T07:24:34.325Z",
       "formedAt": "2026-12-16T02:19:51.890Z",
       "likes": [
         {
@@ -18170,16 +18297,12 @@
     {
       "thing": "the greenhouse",
       "words": "the greenhouse",
-      "likeCount": 42,
+      "likeCount": 43,
       "firstLikeAt": "2026-12-15T22:47:12.606Z",
-      "lastLikeAt": "2026-12-17T04:18:03.857Z",
-      "lastSeenAt": "2026-12-17T07:23:40.310Z",
+      "lastLikeAt": "2026-12-17T07:24:32.664Z",
+      "lastSeenAt": "2026-12-17T07:24:34.325Z",
       "formedAt": "2026-12-15T23:51:31.593Z",
       "likes": [
-        {
-          "at": "2026-12-16T09:20:12.406Z",
-          "words": "the greenhouse"
-        },
         {
           "at": "2026-12-16T12:30:33.720Z",
           "words": "the greenhouse"
@@ -18255,6 +18378,10 @@
         {
           "at": "2026-12-17T04:18:03.857Z",
           "words": "greenhouse"
+        },
+        {
+          "at": "2026-12-17T07:24:32.664Z",
+          "words": "greenhouse"
         }
       ]
     },
@@ -18264,7 +18391,7 @@
       "likeCount": 30,
       "firstLikeAt": "2026-12-15T22:47:29.363Z",
       "lastLikeAt": "2026-12-17T07:10:09.017Z",
-      "lastSeenAt": "2026-12-17T07:21:48.866Z",
+      "lastSeenAt": "2026-12-17T07:24:34.325Z",
       "formedAt": "2026-12-15T23:51:31.593Z",
       "likes": [
         {
