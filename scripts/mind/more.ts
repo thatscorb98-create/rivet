@@ -10,7 +10,7 @@ import type { Soul } from '../../shared/soul'
 import { moodOf } from '../../shared/mood'
 import { activeAspirations, openDreams } from '../../shared/inner-life'
 import { extractThing, tidySubject } from '../../shared/painting'
-import { addWonder, cleanWonderWhat, placeAllDone, recentWonderOf, wonderKey, wonderPlaceOf } from '../../shared/wonders'
+import { addWonder, cleanWonderWhat, isWonderQuestionLine, placeAllDone, recentWonderOf, wonderIsHereThing, wonderKey, wonderNameOk, wonderPlaceOf } from '../../shared/wonders'
 import { lookupMatchesThought, lookupRepeatsWonder } from '../../shared/questions'
 import { isWorthwhileQuestion, topicFromQuestion } from '../../shared/thought-topics'
 import { ponderedKey, recentPonders, PONDER_REPEAT_MS } from './pondering'
@@ -408,9 +408,15 @@ const WONDER_GENERIC = /^(?:the\s+)?(?:picture|painting|drawing|image|photo|stor
 const wonderThing = (raw: string, state: CreatureState, preferWorld = true): string => {
   const text = String(raw ?? '').replace(/\s+/g, ' ').trim()
   if (!text) return ''
+  // A question keeps its own object phrase before extractThing can cut a
+  // subject+verb fragment such as "the person write" out of it.
+  if (isWonderQuestionLine(text)) {
+    const direct = cleanWonderWhat(text)
+    if (direct && !WONDER_GENERIC.test(direct) && wonderNameOk(direct)) return direct
+  }
   const found = extractThing(text, state, { preferWorld, verbs: true })
   const name = cleanWonderWhat(found)
-  return name && !WONDER_GENERIC.test(name) ? name : ''
+  return name && !WONDER_GENERIC.test(name) && wonderNameOk(name) ? name : ''
 }
 
 /**
@@ -427,6 +433,7 @@ function buildWonderOptions(state: CreatureState, soul: Soul | undefined, place:
     if (!name || WONDER_GENERIC.test(name)) return
     const key = wonderKey(name)
     if (!key || key.length < 3 || seen.has(key)) return
+    if (!wonderNameOk(name) || wonderIsHereThing(state, name, place)) return
     const where = forcedPlace || wonderPlaceOf(name, place)
     if (placeAllDone(state, where, now)) return
     if (source !== 'reading' && lookupRepeatsWonder(state, name, detail, now)) return
@@ -580,14 +587,15 @@ function wonder(args: MoreArgs): MoreResult | string {
   const askedQ = String(args.params.question ?? '').replace(/\s+/g, ' ').trim()
   const asked = cleanWonderWhat(askedRaw)
   if (askedRaw && !asked) return `"${askedRaw}" is not a clean thing to wonder about. Name one real thing in a few plain words.`
+  const askedHere = Boolean(asked && wonderIsHereThing(state, asked, args.place))
   if (asked) {
-    if (lookupRepeatsWonder(state, asked, askedQ || askedRaw, now, true))
-      return `You already looked up "${asked}" in the last six hours. Choose a different thing to wonder about.`
     const askedPlace = wonderPlaceOf(asked, args.place)
     if (placeAllDone(state, askedPlace, now))
       return `You have just done everything to try at ${placeLabel(askedPlace)}, so there is nothing left to try for "${asked}". Choose a different thing to wonder about.`
+    if (!askedHere && lookupRepeatsWonder(state, asked, askedQ || askedRaw, now, true))
+      return `You already looked up "${asked}" in the last six hours. Choose a different thing to wonder about.`
   }
-  const askedKey = wonderKey(asked)
+  const askedKey = askedHere ? '' : wonderKey(asked)
   const askedBlocked = Boolean(askedKey && recentWonderOf(state, asked, now))
   const fresh = options.filter((o) => !recentWonderOf(state, o.name, now))
   const matches = (o: WonderOption): boolean =>
@@ -618,7 +626,13 @@ function wonder(args: MoreArgs): MoreResult | string {
     const innerFresh = fresh.filter((o) => innerSources.has(o.source))
     picked = (innerFresh.length ? innerFresh : fresh)[0]
   }
-  if (!picked) return 'You have already wondered about everything on your mind and nearby in the last six hours. Let one of them rest.'
+  if (!picked) {
+    return askedHere
+      ? `You are standing at ${placeLabel(args.place)}; a wonder about that place or the thing under you cannot be tried there. Choose another thing to wonder about.`
+      : 'You have already wondered about everything on your mind and nearby in the last six hours. Let one of them rest.'
+  }
+  if (wonderIsHereThing(state, picked.name, args.place))
+    return `You are standing at ${placeLabel(args.place)}; you cannot wonder about the place you stand at or the thing under you. Choose another thing to wonder about.`
   const where = picked.place || wonderPlaceOf(picked.name, args.place)
   if (placeAllDone(state, where, now))
     return `You have just done everything to try at ${placeLabel(where)}, so there is nothing left to try for "${picked.name}". Let it rest.`

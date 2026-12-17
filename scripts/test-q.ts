@@ -61,7 +61,7 @@ import { observeOf } from './mind/observe'
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
 import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from './mind/pondering'
-import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, recentWonderOf, wonderKey, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
+import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, recentWonderOf, wonderIsHereThing, wonderKey, wonderNameOk, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { answerPrompt } from './mind/inner-life'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
 import { goalTitleOf, keepThought, runBlock, settleLoopPaint } from './mind/loop'
@@ -8004,5 +8004,108 @@ check(304, 'a chore done twice today is refused and not offered third, creative 
   if (!newest.drawing || !newest.subject) return 'the fallback picture has no real subject or drawing'
   if (String(newest.subject).toLowerCase() === 'the house') return 'the fallback kept the repeated subject'
   if (!painted.changes?.subject || /\bhouse\b/i.test(String(painted.changes.subject))) return `the paint result names the repeated subject: ${String(painted.changes.subject)}`
+  return null
+})
+
+// Check 305: a question never leaves a subject+verb fragment as a wonder name;
+// verb and made-up -ing/-ed names are rejected unless they are known nouns; a
+// wonder about the place he stands at is refused; and the earlier bean, block
+// and park notices cases still pass.
+check(305, 'questions give a clean object phrase, verb and -ing/-ed names are rejected except known nouns, and a wonder about the place he stands at is refused', () => {
+  const now = new Date('2026-12-17T21:00:00.000Z')
+
+  // the two real live lines
+  const noticeLine = 'what did the person write on the new notice'
+  const noticeName = cleanWonderWhat(noticeLine)
+  if (noticeName !== 'the new notice') return `the notice question cleaned to "${noticeName}", not "the new notice"`
+  if (/\b(write|writes|wrote|person write)\b/i.test(noticeName) || !wonderNameOk(noticeName)) return `the notice name still carries a verb: "${noticeName}"`
+  const noticeState = blank()
+  noticeState.place = 'stones'
+  noticeState.spot = { x: spotOf('stones').x, z: spotOf('stones').z }
+  noticeState.lastTick = now.toISOString()
+  noticeState.thoughtLog = [
+    { at: new Date(now.getTime() - 130_000).toISOString(), text: noticeLine, from: 'him', source: 'wonder' },
+  ]
+  const noticeOut = perform({ state: noticeState, soul: defaultSoul(), action: 'wonder', params: {}, now, madeDir: made, secs: 40 })
+  if (!noticeOut.success) return `the notice wonder failed: ${noticeOut.message}`
+  const noticeWonder = (noticeState.wonders ?? []).slice(-1)[0]
+  if (!noticeWonder || /\b(write|writes|wrote)\b/i.test(noticeWonder.what) || /person write/i.test(noticeWonder.what))
+    return `the notice wonder stored a broken name: "${noticeWonder?.what}"`
+  if (noticeWonder.what !== 'the new notice') return `the notice wonder is "${noticeWonder.what}", not "the new notice"`
+
+  const benchLine = 'Sitting on the park bench, I watch the light on the park bench.'
+  if (/\b(watch|watches|watching)\b/i.test(cleanWonderWhat(benchLine))) return 'the bench sentence kept a verb in its clean name'
+  const benchState = blank()
+  benchState.place = 'parkbench'
+  benchState.spot = { x: spotOf('parkbench').x, z: spotOf('parkbench').z }
+  benchState.lastTick = now.toISOString()
+  benchState.thought = benchLine
+  benchState.thoughtAt = now.toISOString()
+  benchState.thoughtLog = [{ at: new Date(now.getTime() - 20_000).toISOString(), text: benchLine, from: 'him' }]
+  const benchOut = perform({ state: benchState, soul: defaultSoul(), action: 'wonder', params: {}, now, madeDir: made, secs: 40 })
+  if (!benchOut.success) return `the park bench thought did not choose another source: ${benchOut.message}`
+  const benchWonder = (benchState.wonders ?? []).slice(-1)[0]
+  if (!benchWonder || /park bench/i.test(benchWonder.what) || !wonderNameOk(benchWonder.what))
+    return `the park bench place was stored as a wonder: "${benchWonder?.what}"`
+  if (benchWonder.place === 'parkbench' && wonderIsHereThing(benchState, benchWonder.what, 'parkbench'))
+    return `the chosen bench wonder is still about the place under him: "${benchWonder.what}"`
+
+  // a verb word anywhere in a name is rejected
+  for (const bad of ['the person write', 'a bean go', 'the block needs', 'the pinned notice', 'the watched bird']) {
+    if (wonderNameOk(bad)) return `a verb name passed the name check: "${bad}"`
+    const cut = cleanWonderWhat(bad)
+    if (cut && !wonderNameOk(cut)) return `the name cut kept a verb: "${bad}" -> "${cut}"`
+  }
+  if (cleanWonderWhat('the person write') !== '') return `the broken live name was accepted: "${cleanWonderWhat('the person write')}"`
+
+  // -ing and -ed words are rejected unless they are known nouns or known noun phrases
+  for (const bad of ['the walking path', 'the planted pot', 'the watered row', 'the painted fence', 'the sitting man']) {
+    if (wonderNameOk(bad)) return `an -ing/-ed doing word passed: "${bad}"`
+    const cut = cleanWonderWhat(bad)
+    if (cut && cut !== '') return `the -ing/-ed name was cleaned instead of refused: "${bad}" -> "${cut}"`
+  }
+  for (const good of ['the watering can', 'the mooring rope', 'the seed pod', 'the park notices']) {
+    if (!wonderNameOk(good)) return `a real noun was rejected: "${good}"`
+    const cut = cleanWonderWhat(good)
+    if (cut !== good && !(good === 'the seed pod' && /seed/i.test(cut))) return `the known noun was cut badly: "${good}" -> "${cut}"`
+  }
+  if (cleanWonderWhat('the watering can') !== 'the watering can') return 'the watering can name was cut'
+  if (cleanWonderWhat('the mooring rope') !== 'the mooring rope') return 'the mooring rope name was cut'
+
+  // a wonder about the place he stands at is refused and another source is chosen
+  for (const [place, what] of [
+    ['parkbench', 'the park bench'],
+    ['porch', 'the porch'],
+    ['seat', 'the seat by the water'],
+    ['middle', 'the middle of the yard'],
+  ] as const) {
+    const atPlace = blank()
+    atPlace.place = place
+    atPlace.spot = { x: spotOf(place).x, z: spotOf(place).z }
+    atPlace.lastTick = now.toISOString()
+    if (!wonderIsHereThing(atPlace, what, place)) return `the place under him was not recognized: ${what} at ${place}`
+    const out = perform({
+      state: atPlace,
+      soul: defaultSoul(),
+      action: 'wonder',
+      params: { what, question: `why does ${what} look that way?` },
+      now,
+      madeDir: made,
+      secs: 40,
+    })
+    if (out.success && (atPlace.wonders ?? []).some((w) => /^(?:the )?(?:park bench|porch|seat|middle)/i.test(w.what) && wonderIsHereThing(atPlace, w.what, place)))
+      return `a wonder about the place he stands at was stored at ${place}: "${(atPlace.wonders ?? []).slice(-1)[0]?.what}"`
+    if (out.success) {
+      const picked = (atPlace.wonders ?? []).slice(-1)[0]
+      if (!picked || !wonderNameOk(picked.what)) return `the replacement wonder at ${place} has a bad name: "${picked?.what}"`
+    }
+  }
+
+  // earlier bean, block and park notices cases still pass
+  if (cleanWonderWhat('what would a bean know from deep sand') !== 'the bean') return `the earlier bean case changed: "${cleanWonderWhat('what would a bean know from deep sand')}"`
+  if (cleanWonderWhat('how deep does a bean go before it knows the light') !== 'the bean') return `the earlier bean go case changed: "${cleanWonderWhat('how deep does a bean go before it knows the light')}"`
+  if (cleanWonderWhat('what the block needs') !== 'the block') return `the earlier block case changed: "${cleanWonderWhat('what the block needs')}"`
+  if (cleanWonderWhat('the park notices') !== 'the park notices') return `the earlier park notices case changed: "${cleanWonderWhat('the park notices')}"`
+  if (wonderPlaceOf('the park notices') !== 'parkboard') return 'the park notices place changed'
   return null
 })

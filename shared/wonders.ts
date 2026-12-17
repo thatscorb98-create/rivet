@@ -67,15 +67,136 @@ const WONDER_VERB_TAIL = new Set([
   'look', 'looks', 'looked', 'say', 'says', 'said', 'become', 'becomes', 'became', 'stay', 'stays', 'stayed',
 ])
 
-/** A clean noun phrase for a wonder, never a dangling verb or stop word. */
-export function cleanWonderWhat(raw: string): string {
-  let text = String(raw ?? '').replace(/\s+/g, ' ').trim()
-  if (!text) return ''
-  text = text.replace(
-    /^(?:what|why|how|where|when|who|which)\s+(?:(?:would|could|should|do|does|did|can|will|is|are|was|were|might|may|must|has|have|had)\s+)?/i,
-    '',
-  )
-  let name = tidySubject(text, 5)
+/** Auxiliary and doing words that must never sit in a wonder name. */
+const WONDER_AUX = new Set([
+  'do', 'does', 'did', 'would', 'could', 'should', 'can', 'will', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
+  'has', 'have', 'had', 'might', 'may', 'must',
+])
+
+const WONDER_VERB_WORDS = new Set([
+  'write', 'writes', 'wrote', 'written',
+  'go', 'goes', 'went', 'gone',
+  'know', 'knows', 'knew', 'known',
+  'need', 'needs',
+  'pin', 'pins', 'pinned',
+  'read', 'reads',
+  'make', 'makes', 'made',
+  'say', 'says', 'said',
+  'see', 'sees', 'saw', 'seen',
+  'watch', 'watches', 'watched',
+  'look', 'looks', 'looked',
+  'sit', 'sits', 'sat',
+  'stand', 'stands', 'stood',
+  'walk', 'walks', 'walked',
+  'do', 'does', 'did', 'done',
+  'be', 'is', 'are', 'was', 'were', 'been', 'being',
+  'have', 'has', 'had',
+  'might', 'should', 'would', 'could',
+  'think', 'thinks', 'thought',
+  'feel', 'feels', 'felt',
+  'want', 'wants',
+  'grow', 'grows', 'grew', 'grown',
+  'live', 'lives', 'lived',
+  'happen', 'happens', 'happened',
+  'stay', 'stays', 'stayed',
+  'become', 'becomes', 'became',
+  'keep', 'keeps', 'kept',
+  'help', 'helps', 'helped',
+  'settle', 'settles', 'settled',
+  'hold', 'holds', 'held',
+  'turn', 'turns', 'turned',
+  'flash', 'flashes', 'flashed',
+  'pull', 'pulls', 'pulled',
+  'seem', 'seems', 'seemed',
+  'show', 'shows', 'showed', 'shown',
+  'tell', 'tells', 'told',
+  'ask', 'asks', 'asked',
+  'use', 'uses', 'used',
+  'find', 'finds', 'found',
+])
+
+/** Real nouns ending in -ing or -ed that are allowed in a wonder name. */
+const WONDER_ING_ED_NOUNS = new Set([
+  'seed', 'seeds', 'reed', 'reeds', 'bed', 'beds', 'shed', 'sheds', 'weed', 'weeds', 'feed', 'speed',
+  'red', 'hundred', 'hundreds', 'ring', 'rings', 'wing', 'wings', 'king', 'kings', 'string', 'strings',
+  'spring', 'springs', 'swing', 'swings', 'thing', 'things', 'morning', 'mornings', 'evening', 'evenings',
+  'painting', 'paintings', 'drawing', 'drawings', 'writing', 'writings', 'reading', 'readings',
+  'building', 'buildings', 'meeting', 'meetings', 'ceiling', 'ceilings', 'wedding', 'weddings',
+  'bedding', 'clothing', 'cooking', 'pudding', 'puddings', 'kindling', 'landing', 'landings',
+  'mooring', 'moorings', 'watering', 'railing', 'railings', 'awning', 'awnings', 'feeling', 'feelings',
+  'opening', 'openings', 'covering', 'coverings', 'setting', 'settings', 'topping', 'toppings',
+  'dressing', 'dressings', 'paving', 'roofing',
+])
+
+const WONDER_ING_ED_PHRASES: string[][] = [
+  ['watering', 'can'],
+  ['mooring', 'rope'],
+  ['walking', 'stick'],
+  ['sitting', 'room'],
+  ['reading', 'room'],
+  ['waiting', 'room'],
+  ['dining', 'room'],
+  ['meeting', 'place'],
+  ['sewing', 'kit'],
+  ['cooking', 'pot'],
+  ['kindling', 'wood'],
+  ['drawing', 'board'],
+  ['painting', 'room'],
+  ['writing', 'desk'],
+  ['landing', 'stage'],
+]
+
+const wonderWordsOf = (raw: string): string[] =>
+  String(raw ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9'\s-]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+
+const knownPhraseIndices = (words: string[]): Set<number> => {
+  const out = new Set<number>()
+  for (const phrase of WONDER_ING_ED_PHRASES) {
+    for (let i = 0; i + phrase.length <= words.length; i++) {
+      if (phrase.every((p, j) => words[i + j] === p)) {
+        for (let j = 0; j < phrase.length; j++) out.add(i + j)
+      }
+    }
+  }
+  return out
+}
+
+/** A wonder name must be a short noun phrase with no verb or made-up doing word. */
+export function wonderNameOk(raw: string): boolean {
+  const words = wonderWordsOf(raw)
+  if (!words.length || words.length > 6) return false
+  if (words.every((w) => WONDER_STOP.has(w))) return false
+  const known = knownPhraseIndices(words)
+  for (let i = 0; i < words.length; i++) {
+    if (known.has(i)) continue
+    const w = words[i]
+    if (WONDER_VERB_WORDS.has(w)) return false
+    if (/(?:ing|ed)$/.test(w) && !WONDER_ING_ED_NOUNS.has(w)) return false
+  }
+  return true
+}
+
+/** True when this line is a question rather than a plain name. */
+export const isWonderQuestionLine = (raw: string): boolean => {
+  const text = String(raw ?? '').trim()
+  return /^(?:what|why|how|where|when|who|which)\b/i.test(text) || /\?\s*$/.test(text)
+}
+
+const wonderTokens = (text: string): { word: string; start: number; end: number }[] => {
+  const out: { word: string; start: number; end: number }[] = []
+  for (const m of text.matchAll(/[a-z]+(?:'[a-z]+)?/gi)) {
+    const start = m.index ?? 0
+    out.push({ word: m[0].toLowerCase(), start, end: start + m[0].length })
+  }
+  return out
+}
+
+const tidyWonderName = (raw: string): string => {
+  let name = tidySubject(raw, 5)
   let words = name.split(' ').filter(Boolean)
   while (words.length > 1 && WONDER_VERB_TAIL.has(words[words.length - 1])) words.pop()
   while (words.length > 1 && WONDER_STOP.has(words[0]) && !['the', 'a', 'an'].includes(words[0])) words.shift()
@@ -84,8 +205,81 @@ export function cleanWonderWhat(raw: string): string {
   if (!name) return ''
   if (/^(?:a|an)\s+/i.test(name)) name = name.replace(/^(?:a|an)\s+/i, 'the ')
   if (/^(?:the|a|an)$/i.test(name)) return ''
-  if (name.split(' ').every((w) => WONDER_STOP.has(w))) return ''
+  if (!wonderNameOk(name)) return ''
   return name
+}
+
+const wonderVerbTokens = (text: string): { word: string; start: number; end: number }[] => {
+  const known = knownPhraseIndices(wonderWordsOf(text))
+  const tokens = wonderTokens(text)
+  const out: { word: string; start: number; end: number }[] = []
+  let pos = 0
+  for (const t of tokens) {
+    const isKnown = known.has(pos)
+    pos += 1
+    if (WONDER_AUX.has(t.word)) continue
+    if (WONDER_VERB_WORDS.has(t.word)) {
+      out.push(t)
+      continue
+    }
+    if (!isKnown && /(?:ing|ed)$/.test(t.word) && !WONDER_ING_ED_NOUNS.has(t.word)) out.push(t)
+  }
+  return out
+}
+
+const wonderObjectAfter = (text: string, verb: { end: number }): string => {
+  const rest = text.slice(verb.end)
+  const m = rest.match(
+    /^\s+(?:(?:on|in|at|of|for|from|with|about|into|onto|inside|under|over|near|by|to)\s+)?((?:the|a|an|my|our|this|that)\s+[a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,4})/i,
+  )
+  if (!m) return ''
+  return tidyWonderName(m[1])
+}
+
+const wonderSubjectBefore = (text: string, verbStart: number): string => {
+  const before = text.slice(0, verbStart)
+  const matches = [...before.matchAll(/\b((?:the|a|an|my|our|this|that)\s+[a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,4})/gi)]
+  for (const m of matches.reverse()) {
+    const name = tidyWonderName(m[1])
+    if (name) return name
+  }
+  return ''
+}
+
+/** A clean noun phrase for a wonder, never a dangling verb or stop word. */
+export function cleanWonderWhat(raw: string): string {
+  const text = String(raw ?? '').replace(/\s+/g, ' ').trim()
+  if (!text) return ''
+  const question = isWonderQuestionLine(text)
+  const stripped = text.replace(
+    /^(?:what|why|how|where|when|who|which)\s+(?:(?:would|could|should|do|does|did|can|will|is|are|was|were|might|may|must|has|have|had)\s+)?/i,
+    '',
+  )
+  // "how deep does a bean go" cuts at "does" to a bare adjective, not a thing;
+  // let the question fallback below read the real noun phrase instead.
+  const howDegreeQuestion =
+    /^how\s+[a-z-]+\s+(?:do|does|did|is|are|was|were|can|will|would|could|should|might|may|must)\b/i.test(text)
+  const cut = howDegreeQuestion ? '' : tidyWonderName(stripped)
+  if (cut) return cut
+  if (!question) return ''
+  // A question never keeps a subject+verb cut such as "the person write".
+  // Use the object phrase after its main verb, or another clean noun phrase.
+  const verbs = wonderVerbTokens(text)
+  if (!verbs.length) return ''
+  const first = verbs[0]
+  const obj = wonderObjectAfter(text, first)
+  if (obj) return obj
+  const subj = wonderSubjectBefore(text, first.start)
+  if (subj) return subj
+  for (const verb of verbs.slice(1)) {
+    const later = wonderObjectAfter(text, verb)
+    if (later) return later
+  }
+  for (const verb of verbs.slice(1)) {
+    const earlier = wonderSubjectBefore(text, verb.start)
+    if (earlier) return earlier
+  }
+  return ''
 }
 
 /** True when two wonder names mean the same thing, including a short name inside a longer one. */
@@ -112,7 +306,7 @@ export function wonderPlaceOf(what: string, fallback = ''): string {
   const t = ` ${String(what ?? '').toLowerCase().replace(/^the\s+/, '')} `
   const has = (re: RegExp): boolean => re.test(t)
   if (has(/\b(footbridge|foot bridge|bridge|stream)\b/)) return 'footbridge'
-  if (has(/\b(park notices?|park board|parkboard)\b/)) return 'parkboard'
+  if (has(/\b(park notices?|park board|parkboard|new notice)\b/)) return 'parkboard'
   if (has(/\b(internet cafe|internet|net cafe|netcafe|computer|screen|keyboard|website|web page|look ?up|online)\b/)) return 'netcafe'
   if (has(/\b(jetty|skiff|pier|dock)\b/)) return 'jetty'
   if (has(/\b(fire ?pit|fire|flames|kindling|ashes)\b/)) return 'firepit'
@@ -137,6 +331,33 @@ export function wonderPlaceOf(what: string, fallback = ''): string {
   if (has(/\b(grass|field|open park|park)\b/)) return 'park'
   if (has(/\b(sky|moon|sun|light|clouds?)\b/)) return 'middle'
   return fallback
+}
+
+const HERE_ALIASES: Record<string, string[]> = {
+  seat: ['seat by the water', 'water seat', 'seat'],
+  porch: ['porch of the house', 'porch chair', 'porch'],
+  parkbench: ['park bench', 'bench in the park', 'bench'],
+  streetbench: ['street bench', 'bench on the street', 'streetbench'],
+  middle: ['middle of the yard', 'yard middle', 'middle'],
+  house: ['house', 'home'],
+}
+
+/**
+ * True when the thing is the place he stands at or the seat or item under him.
+ * A wonder about that is closed at once, so it must never be made.
+ */
+export function wonderIsHereThing(
+  state: CreatureState,
+  what: string,
+  place: string = String(state.place ?? ''),
+): boolean {
+  const key = wonderKey(what)
+  const here = String(place ?? '').trim()
+  if (!key || !here) return false
+  if ((HERE_ALIASES[here] ?? []).some((n) => wonderKey(n) === key)) return true
+  const sitting = (state as unknown as { sitting?: { chair?: string } | null }).sitting
+  if (sitting?.chair && wonderKey(sitting.chair) === key) return true
+  return false
 }
 
 const ms = (iso: string | undefined): number => {
@@ -290,7 +511,7 @@ export function addWonder(
   expireWonders(state, now)
   const at = args.at ?? now.toISOString()
   const what = cleanWonderWhat(args.what)
-  if (!what) return null
+  if (!what || !wonderNameOk(what)) return null
   const place = args.place || wonderPlaceOf(what)
   const list = host.wonders ?? []
   // The same thing is left alone while it is open or for six hours after it

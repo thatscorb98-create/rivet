@@ -7,7 +7,7 @@ import type { LikeKind } from '../../shared/interests'
 import { LIKE_KINDS } from '../../shared/interests'
 import { plainAsk } from '../../shared/asks'
 import { isWorthwhileQuestion } from '../../shared/thought-topics'
-import { cleanWonderWhat, placeAllDone, recentWonderOf, wonderPlaceOf } from '../../shared/wonders'
+import { cleanWonderWhat, placeAllDone, recentWonderOf, wonderIsHereThing, wonderPlaceOf } from '../../shared/wonders'
 import { lookupRepeatsWonder } from '../../shared/questions'
 import { stallOf } from './pondering'
 
@@ -364,6 +364,11 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
       return {
         decision: null,
         why: `the wonder repeats "${params.what}", a question you already looked up in the last six hours. Choose a different thing to wonder about`,
+      }
+    if (wonderIsHereThing(view.state, params.what, view.state.place))
+      return {
+        decision: null,
+        why: `the wonder is about "${params.what}", the place you are standing at or the thing under you. Choose a different thing to wonder about`,
       }
     const wPlace = wonderPlaceOf(params.what)
     if (placeAllDone(view.state, wPlace, now))

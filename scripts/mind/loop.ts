@@ -32,6 +32,7 @@ import {
   expireWonders,
   isTryAct,
   letGoWonder,
+  wonderIsHereThing,
   wonderPlaceOf,
   wonderTryBlocked,
   wonderTryFits,
@@ -1481,7 +1482,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // WONDERING LEADS TO A TRY: the next own act after a wonder is something
     // real at the place the thing is. A wonder with nothing left to try there
     // is let go, and a real thing he can touch takes its place.
-    const wonderNow = activeWonder(state, new Date())
+    let wonderNow = activeWonder(state, new Date())
+    if (wonderNow && wonderIsHereThing(state, wonderNow.what, String(state.place ?? ''))) {
+      letGoWonder(state, wonderNow, new Date().toISOString(), 'the thing is the place you are standing at')
+      args.log(`wonder let go: the thing is the place he is standing at (${wonderNow.what})`)
+      wonderNow = null
+    }
     if (wonderNow && chosenNow && chosenNow.action !== 'obey' && !waiting) {
       const here = String(state.place ?? '')
       const wPlace = wonderNow.place || wonderPlaceOf(wonderNow.what, here)
