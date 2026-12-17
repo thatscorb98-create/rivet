@@ -54,15 +54,15 @@ export function makeSandbox(): { group: THREE.Group; setWork: (work?: SandboxWor
     group.add(line)
   }
   addEdge(pw + edgeT, edgeT, pcx, plot.z1)
+  addEdge(pw + edgeT, edgeT, pcx, plot.z0)
   addEdge(edgeT, pd, plot.x0, pcz)
-  addEdge(edgeT, pd, plot.x1, pcz)
-  // the north edge opens where the sandbox walk comes in
-  const gapX = 15.0
+  // the east edge opens where the sandbox walk comes in from the street
+  const gapZ = cz
   const gapHalf = 0.44
-  const n1 = gapX - gapHalf - plot.x0
-  const n2 = plot.x1 - (gapX + gapHalf)
-  if (n1 > 0.1) addEdge(n1, edgeT, plot.x0 + n1 / 2, plot.z0)
-  if (n2 > 0.1) addEdge(n2, edgeT, gapX + gapHalf + n2 / 2, plot.z0)
+  const e1 = gapZ - gapHalf - plot.z0
+  const e2 = plot.z1 - (gapZ + gapHalf)
+  if (e1 > 0.1) addEdge(edgeT, e1, plot.x1, plot.z0 + e1 / 2)
+  if (e2 > 0.1) addEdge(edgeT, e2, plot.x1, gapZ + gapHalf + e2 / 2)
   for (const [x, z] of [
     [plot.x0, plot.z0],
     [plot.x1, plot.z0],

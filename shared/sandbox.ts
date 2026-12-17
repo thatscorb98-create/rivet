@@ -14,10 +14,10 @@ import type { CreatureState } from './types'
  */
 
 export const SANDBOX = {
-  cx: 13.55,
-  cz: 9.55,
-  /** the plot's own ground and edge, clear of the fire pit and the journal plot */
-  plot: { x0: 10.72, x1: 16.42, z0: 7.95, z1: 11.95 },
+  cx: -7.15,
+  cz: 9.1,
+  /** the plot's own ground and edge, clear of the park and the garden plot */
+  plot: { x0: -10.0, x1: -4.3, z0: 7.5, z1: 11.5 },
   /** the wooden box: outer edge, wall thickness, inner sand and heights */
   outerW: 3.6,
   outerD: 2.5,
@@ -31,7 +31,7 @@ export const SANDBOX = {
   floorY: 0.08,
   maxHoleDepth: 0.34,
   /** the statue stands on the plot just south of the box, as it always has */
-  statue: { x: 13.55, z: 11.33 },
+  statue: { x: -7.15, z: 10.88 },
 } as const
 
 export type SandSpot = { x: number; z: number }
@@ -124,37 +124,37 @@ export const isSandAction = (name: string): name is SandAction => (SAND_ACTIONS 
 
 /** The four places on the wooden edge where the bucket can sit. */
 export const BUCKET_SPOTS: SandSpot[] = [
-  { x: 14.55, z: SANDBOX.cz - SANDBOX.outerD / 2 },
-  { x: SANDBOX.cx + SANDBOX.outerW / 2, z: 9.25 },
-  { x: 12.55, z: SANDBOX.cz + SANDBOX.outerD / 2 },
-  { x: SANDBOX.cx - SANDBOX.outerW / 2, z: 9.95 },
+  { x: -6.15, z: SANDBOX.cz - SANDBOX.outerD / 2 },
+  { x: SANDBOX.cx + SANDBOX.outerW / 2, z: 8.8 },
+  { x: -8.15, z: SANDBOX.cz + SANDBOX.outerD / 2 },
+  { x: SANDBOX.cx - SANDBOX.outerW / 2, z: 9.5 },
 ]
 
 /** Six places on the plot beside the box where the wheelbarrow can stand. */
 export const BARROW_SPOTS: (SandSpot & { pile: SandSpot })[] = [
-  { x: 11.24, z: 10.15, pile: { x: 12.36, z: 9.55 } },
-  { x: 11.24, z: 8.95, pile: { x: 13.15, z: 8.9 } },
-  { x: 15.92, z: 8.95, pile: { x: 14.74, z: 8.9 } },
-  { x: 15.92, z: 10.15, pile: { x: 14.74, z: 10.2 } },
+  { x: -9.46, z: 9.7, pile: { x: -8.34, z: 9.1 } },
+  { x: -9.46, z: 8.5, pile: { x: -7.55, z: 8.45 } },
+  { x: -4.78, z: 8.5, pile: { x: -5.96, z: 8.45 } },
+  { x: -4.78, z: 9.7, pile: { x: -5.96, z: 9.75 } },
 ]
 
 /** The clear cells in the sand for holes and mounds, in a checkerboard. */
 export const DIG_SPOTS: SandSpot[] = [
-  { x: 12.36, z: 8.9 },
-  { x: 13.95, z: 8.9 },
-  { x: 13.15, z: 9.55 },
-  { x: 14.74, z: 9.55 },
-  { x: 12.36, z: 10.2 },
-  { x: 13.95, z: 10.2 },
+  { x: -8.34, z: 8.45 },
+  { x: -6.75, z: 8.45 },
+  { x: -7.55, z: 9.1 },
+  { x: -5.96, z: 9.1 },
+  { x: -8.34, z: 9.75 },
+  { x: -6.75, z: 9.75 },
 ]
 
 export const PILE_SPOTS: SandSpot[] = [
-  { x: 13.15, z: 8.9 },
-  { x: 14.74, z: 8.9 },
-  { x: 12.36, z: 9.55 },
-  { x: 13.95, z: 9.55 },
-  { x: 13.15, z: 10.2 },
-  { x: 14.74, z: 10.2 },
+  { x: -7.55, z: 8.45 },
+  { x: -5.96, z: 8.45 },
+  { x: -8.34, z: 9.1 },
+  { x: -6.75, z: 9.1 },
+  { x: -7.55, z: 9.75 },
+  { x: -5.96, z: 9.75 },
 ]
 
 export const BUCKET_HOME: SandSpot = BUCKET_SPOTS[0]

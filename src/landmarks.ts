@@ -525,7 +525,7 @@ export function makeKeepsakes(): { group: THREE.Group; setKeepsakes: (k?: Keepsa
     const shelf = state.workbench?.shelf ?? []
     if (shelf.length) {
       const g = new THREE.Group()
-      g.position.set(9.8, 0, -2.4)
+      g.position.set(4.5, 0, 3.95)
       shelf.slice(-3).forEach((_piece, i) => {
         const body = box(0.16, 0.2, 0.14, std(i % 2 ? 0xc9a46a : 0xa9643f, 0.95))
         body.position.set(-0.3 + i * 0.3, 2.2, -0.58)
@@ -541,7 +541,7 @@ export function makeKeepsakes(): { group: THREE.Group; setKeepsakes: (k?: Keepsa
     const pieces = state.stones?.pieces ?? []
     if (pieces.length) {
       const g = new THREE.Group()
-      g.position.set(6.5, 0, -0.75)
+      g.position.set(-4.0, 0, 7.0)
       pieces.slice(-5).forEach((_, i) => {
         const stone = ball(0.2 - i * 0.018, STONE(), 7)
         stone.scale.y = 0.62
@@ -555,7 +555,7 @@ export function makeKeepsakes(): { group: THREE.Group; setKeepsakes: (k?: Keepsa
     const boardMark = state.board?.mark
     if (boardMark) {
       const g = new THREE.Group()
-      g.position.set(4.6, 1.48, -2.02)
+      g.position.set(9.6, 1.48, 3.58)
       if (boardMark.kind === 'pebble') {
         const pebble = ball(0.11, std(0x7f9fc4, 0.9), 7)
         pebble.scale.set(1.2, 0.8, 0.5)
@@ -575,7 +575,7 @@ export function makeKeepsakes(): { group: THREE.Group; setKeepsakes: (k?: Keepsa
     const parkMark = state.parkboard?.mark
     if (parkMark) {
       const g = new THREE.Group()
-      g.position.set(-12.27, 1.42, 2.8)
+      g.position.set(-11.07, 1.42, 4.9)
       g.rotation.y = Math.PI / 2
       if (parkMark.kind === 'pebble') {
         const pebble = ball(0.12, std(0xd9b25e, 0.9), 7)
@@ -595,7 +595,7 @@ export function makeKeepsakes(): { group: THREE.Group; setKeepsakes: (k?: Keepsa
     const boat = state.jetty?.boat
     if (boat) {
       const g = new THREE.Group()
-      g.position.set(4.35, 0.09, 7.85)
+      g.position.set(9.45, 0.09, 14.85)
       const hull = box(0.5, 0.08, 0.3, std(0x6f9c3f, 0.9))
       g.add(shadowy(hull))
       const sail = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.38, 4), std(0xf2ecdc, 1))
@@ -609,18 +609,18 @@ export function makeKeepsakes(): { group: THREE.Group; setKeepsakes: (k?: Keepsa
     if ((state.jetty?.skips ?? 0) > 0) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.025, 5, 16), std(0xe7f3fa, 0.9))
       ring.rotation.x = Math.PI / 2
-      ring.position.set(4.35, 0.075, 7.35)
+      ring.position.set(9.45, 0.075, 14.35)
       group.add(ring)
     }
 
     // one woven mat at the reeds
     if (state.reeds?.woven) {
       const mat = box(0.55, 0.05, 0.38, std(0xc9a46a, 0.95))
-      mat.position.set(3.4, 0.06, 4.95)
+      mat.position.set(8.5, 0.06, 11.85)
       group.add(shadowy(mat))
       for (const dx of [-0.16, 0, 0.16]) {
         const weave = box(0.04, 0.02, 0.34, std(0x8a623f, 0.95))
-        weave.position.set(3.4 + dx, 0.09, 4.95)
+        weave.position.set(8.5 + dx, 0.09, 11.85)
         group.add(shadowy(weave))
       }
     }
@@ -629,7 +629,7 @@ export function makeKeepsakes(): { group: THREE.Group; setKeepsakes: (k?: Keepsa
     const hang = state.tree?.hang
     if (hang) {
       const g = new THREE.Group()
-      g.position.set(-10.1, 0, -5.65)
+      g.position.set(-14.3, 0, 4.15)
       if (hang.kind === 'swing') {
         for (const dx of [-0.26, 0.26]) {
           const rope = cyl(0.026, 0.026, 1.55, std(0xcdbf9a, 0.95), 5)
@@ -661,7 +661,7 @@ export function makeKeepsakes(): { group: THREE.Group; setKeepsakes: (k?: Keepsa
     const burning = state.firepit?.burning ?? true
     if (burning) {
       const g = new THREE.Group()
-      g.position.set(10.6, 0, 5.2)
+      g.position.set(13.55, 0, 4.0)
       addFlame(g, 0, 0.3, 0, 0.52, 0xf08a3e)
       addFlame(g, -0.17, 0.3, 0.07, 0.36, 0xe8b447)
       addFlame(g, 0.15, 0.3, -0.06, 0.34, 0xe0613d)
@@ -669,7 +669,7 @@ export function makeKeepsakes(): { group: THREE.Group; setKeepsakes: (k?: Keepsa
     }
     if ((state.firepit?.tended ?? 0) > 0) {
       const g = new THREE.Group()
-      g.position.set(9.7, 0, 4.8)
+      g.position.set(12.65, 0, 3.6)
       for (let i = 0; i < 3; i++) {
         const log = cyl(0.06, 0.075, 0.72, i % 2 ? DARKWOOD() : std(0x8a623f, 0.92), 6)
         log.rotation.z = Math.PI / 2
@@ -682,7 +682,7 @@ export function makeKeepsakes(): { group: THREE.Group; setKeepsakes: (k?: Keepsa
     // rings touched into the water under the tree by the pond
     if ((state.pondtree?.ripples ?? 0) > 0) {
       const g = new THREE.Group()
-      g.position.set(5.2, 0.07, 6.2)
+      g.position.set(10.3, 0.07, 13.2)
       for (let i = 0; i < Math.min(3, state.pondtree?.ripples ?? 0); i++) {
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2 + i * 0.16, 0.02, 5, 18), std(0xe7f3fa, 0.9))
         ring.rotation.x = Math.PI / 2
@@ -695,7 +695,7 @@ export function makeKeepsakes(): { group: THREE.Group; setKeepsakes: (k?: Keepsa
     // one neat leaf pile at the edge of the flat stone path
     if ((state.path?.swept ?? 0) > 0) {
       const g = new THREE.Group()
-      g.position.set(1.4, 0, 1.55)
+      g.position.set(-6.0, 0, 1.65)
       const pile = ball(0.26, std(0xa66b32, 1), 7)
       pile.scale.y = 0.45
       pile.position.y = 0.12

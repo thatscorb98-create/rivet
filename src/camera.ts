@@ -57,13 +57,13 @@ export type Rig = {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
 
-const ROAM = { yaw: 0.5, pitch: 0.44, dist: 12.5 }
+const ROAM = { yaw: 0, pitch: 1.05, dist: 65 }
 // eye level, set back far enough that his whole body and the thing he is doing
 // stay in the frame at 390 x 844
 const LOCK = { yaw: 0.2, pitch: 0.18, dist: 11 }
 
 const LIMITS = {
-  roam: { minDist: 7.5, maxDist: 32, minPitch: 0.16, maxPitch: 1.28 },
+  roam: { minDist: 7.5, maxDist: 80, minPitch: 0.16, maxPitch: 1.28 },
   lock: { minDist: 8.5, maxDist: 18, minPitch: 0.08, maxPitch: 0.7 },
 }
 
@@ -76,7 +76,7 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
   let distT = ROAM.dist
   // the middle of the yard, where it really stands now: a smaller yard set to
   // one side is still what the eye opens on
-  const home = toWorld(0, 0.6)
+  const home = toWorld(0, 0)
   const focusT = new THREE.Vector3(home.x, 0, home.z)
   const him = new THREE.Vector3(home.x, 0, home.z)
 
@@ -103,31 +103,31 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
     }
     return {
       // a straight-down plan of the whole yard, for checking the layout on a phone
-      above: { at: v(4.5, 0), yaw: 0, pitch: 1.32, dist: 95 },
-      yard: { at: v(0, 0.6), yaw: 0.5, pitch: 0.44, dist: 14 },
-      street: { at: v(20.6, -0.6), yaw: -Math.PI / 2, pitch: 0.5, dist: 26 },
-      studio: { at: v(22.0, 0), yaw: -1.7, pitch: 0.46, dist: 14 },
-      journal: { at: v(22.0, 7.0), yaw: -1.2, pitch: 0.46, dist: 14 },
-      netcafe: { at: v(22.0, 14.4), yaw: -1.2, pitch: 0.46, dist: 16.5 },
-      house: { at: v(20.3, -8.6), yaw: -Math.PI / 2, pitch: 0.42, dist: 11 },
-      garden: { at: v(-7.0, -3.4), yaw: 1.25, pitch: 0.45, dist: 15 },
-      lake: { at: v(3.4, 7.2), yaw: 0.3, pitch: 0.5, dist: 12 },
-      sandbox: { at: v(13.6, 9.4), yaw: -2.3, pitch: 0.5, dist: 9 },
-      greenhouse: { at: v(-8.8, -2.6), yaw: 0.5, pitch: 0.68, dist: 20.5 },
-      workbench: { at: v(9.8, -2.4), yaw: 0.85, pitch: 0.48, dist: 9.5 },
-      footbridge: { at: v(7.0, 9.0), yaw: 0.2, pitch: 0.46, dist: 10.5 },
-      parkboard: { at: v(-11.8, 2.8), yaw: -0.55, pitch: 0.48, dist: 11.5 },
-      jetty: { at: v(3.4, 8.6), yaw: 0.2, pitch: 0.46, dist: 10.5 },
-      firepit: { at: v(10.6, 5.2), yaw: -0.4, pitch: 0.48, dist: 9.5 },
-      bench: { at: v(-2.0, 6.2), yaw: 1.2, pitch: 0.38, dist: 8.5 },
-      porch: { at: v(18.6, -8.6), yaw: -1.45, pitch: 0.46, dist: 11 },
-      parkbench: { at: v(-9.4, 2.4), yaw: 1.8, pitch: 0.5, dist: 10 },
-      board: { at: v(4.6, -1.2), yaw: 0.25, pitch: 0.46, dist: 8.5 },
-      stones: { at: v(6.5, -1.3), yaw: 0.2, pitch: 0.44, dist: 8.5 },
-      reeds: { at: v(3.4, 5.3), yaw: 0.25, pitch: 0.46, dist: 8.5 },
-      tree: { at: v(-9.6, -6.4), yaw: -0.45, pitch: 0.44, dist: 11 },
-      pondtree: { at: v(6.8, 5.2), yaw: 0.5, pitch: 0.45, dist: 10 },
-      path: { at: v(1.4, 1.1), yaw: 0.3, pitch: 0.44, dist: 8.5 },
+      above: { at: v(0, 0), yaw: 0, pitch: 1.32, dist: 95 },
+      yard: { at: v(0, 0), yaw: 0, pitch: 1.05, dist: 65 },
+      street: { at: v(0, 0), yaw: 0, pitch: 0.5, dist: 26 },
+      studio: { at: v(5.8, -14.5), yaw: -1.7, pitch: 0.46, dist: 14 },
+      journal: { at: v(-6.25, -6.4), yaw: 1.57, pitch: 0.46, dist: 14 },
+      netcafe: { at: v(5.8, -6.4), yaw: -1.57, pitch: 0.46, dist: 14.5 },
+      house: { at: v(-8.5, -14.5), yaw: 1.57, pitch: 0.42, dist: 14 },
+      garden: { at: v(-12.1, 14.0), yaw: 0.3, pitch: 0.5, dist: 13 },
+      lake: { at: v(8.5, 14.2), yaw: 0.3, pitch: 0.5, dist: 16 },
+      sandbox: { at: v(-7.15, 9.1), yaw: 0.4, pitch: 0.5, dist: 11 },
+      greenhouse: { at: v(-13.05, -6.4), yaw: 0.5, pitch: 0.6, dist: 14 },
+      workbench: { at: v(4.5, 3.95), yaw: 0.85, pitch: 0.48, dist: 10 },
+      footbridge: { at: v(12.1, 16.0), yaw: 0.2, pitch: 0.46, dist: 11 },
+      parkboard: { at: v(-11.2, 4.9), yaw: -0.55, pitch: 0.48, dist: 11.5 },
+      jetty: { at: v(8.5, 15.6), yaw: 0.2, pitch: 0.46, dist: 10.5 },
+      firepit: { at: v(13.55, 4.0), yaw: -0.4, pitch: 0.48, dist: 10 },
+      bench: { at: v(4.5, 14.5), yaw: 1.2, pitch: 0.38, dist: 9 },
+      porch: { at: v(-8.0, -13.65), yaw: 1.45, pitch: 0.46, dist: 14.5 },
+      parkbench: { at: v(-8.2, 4.9), yaw: 1.2, pitch: 0.5, dist: 10 },
+      board: { at: v(9.6, 3.4), yaw: 0.25, pitch: 0.46, dist: 9 },
+      stones: { at: v(-4.0, 7.0), yaw: 0.2, pitch: 0.44, dist: 9 },
+      reeds: { at: v(7.4, 12.3), yaw: 0.25, pitch: 0.46, dist: 9 },
+      tree: { at: v(-13.8, 3.4), yaw: -0.45, pitch: 0.44, dist: 11 },
+      pondtree: { at: v(13.2, 12.4), yaw: 0.5, pitch: 0.45, dist: 10 },
+      path: { at: v(-6.0, 1.2), yaw: 0.3, pitch: 0.44, dist: 9 },
     }
   })()
   let heldView: ViewName | null = null
@@ -304,7 +304,7 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
     } else if (mode === 'roam' && !heldView) {
       // it keeps him in the picture without taking the yard out of his hands:
       // the eye only walks over when he has gone well out of the middle
-      if (Math.hypot(focusT.x - him.x, focusT.z - him.z) > 9) {
+      if (Math.hypot(focusT.x - him.x, focusT.z - him.z) > Math.max(9, distT * 0.8)) {
         focusT.lerp(him, 1 - Math.exp(-1.4 * step))
       }
     }

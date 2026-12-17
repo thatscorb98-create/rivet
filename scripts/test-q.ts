@@ -594,7 +594,7 @@ check(148, 'the art studio is a real place, a walk ends there, and a painting wo
   const place = YARD_PLACES.find((p) => p.key === 'studio')
   if (!place) return 'the art studio is not in his places at all'
   if (place.name !== 'the art studio') return `the place is called "${place.name}"`
-  if (!(place.spot.x > 16)) return `the studio stands inside the yard, at x ${place.spot.x}`
+  if (!(place.spot.x > 1.25 && place.spot.z < -10)) return `the studio is not on the top-right plot, at ${place.spot.x},${place.spot.z}`
   if (placeNamed('the art studio') !== 'studio') return 'his own words for the place do not read back as it'
   if (placeNamed('studio') !== 'studio') return 'the word "studio" does not name the place'
   if (!workAt('studio').includes('paint')) return 'a visit to the studio is not a visit to paint'
@@ -631,9 +631,7 @@ check(149, 'the journaling place is a real place, a walk ends there, and a write
   const place = YARD_PLACES.find((p) => p.key === 'journal')
   if (!place) return 'the journaling place is not in his places at all'
   if (place.name !== 'the journaling place') return `the place is called "${place.name}"`
-  if (!(place.spot.x > 16)) return `it stands inside the yard, at x ${place.spot.x}`
-  const studio = YARD_PLACES.find((p) => p.key === 'studio')
-  if (studio && !(place.spot.z > studio.spot.z + 2)) return 'it does not stand further along the street than the studio'
+  if (!(place.spot.x < -1.25 && place.spot.z > -10 && place.spot.z < -2.8)) return `it is not on the middle-left plot, at ${place.spot.x},${place.spot.z}`
   if (placeNamed('the journaling place') !== 'journal') return 'his own words for the place do not read back as it'
   if (placeNamed('journaling place') !== 'journal') return 'the name without "the" does not read back as it'
 
@@ -701,11 +699,8 @@ check(151, 'the street bench is a real place, a walk ends there, and a sit and a
   const place = YARD_PLACES.find((p) => p.key === 'streetbench')
   if (!place) return 'the street bench is not in his places at all'
   if (place.name !== 'the street bench') return `the place is called "${place.name}"`
-  if (!(place.spot.x > 16)) return `it does not stand on the street, at x ${place.spot.x}`
-  const studio = YARD_PLACES.find((p) => p.key === 'studio')
-  const journal = YARD_PLACES.find((p) => p.key === 'journal')
-  if (studio && journal && !(place.spot.z > studio.spot.z && place.spot.z < journal.spot.z))
-    return 'it does not stand between the two fronts on the street'
+  if (!(place.spot.x < -1.25 && place.spot.x > -4.5 && place.spot.z > 2 && place.spot.z < 4.8))
+    return `it does not stand on its own plot beside the street, at ${place.spot.x},${place.spot.z}`
   if (placeNamed('the street bench') !== 'streetbench') return 'his own words for the place do not read back as it'
   if (placeNamed('street bench') !== 'streetbench') return 'the name without "the" does not read back as it'
 
@@ -1895,7 +1890,8 @@ check(188, 'he can enter the studio, the journaling place and the house by the d
         const x = prev.x + ((next.x - prev.x) * k) / steps
         const z = prev.z + ((next.z - prev.z) * k) / steps
         if (roomWallBlocked(x, z)) return false
-        if (!inside && x >= room.x0) {
+        const crossed = room.door.side === 'front' ? x >= room.x0 : x <= room.x1
+        if (!inside && crossed) {
           inside = true
           if (Math.abs(z - room.door.z) <= room.door.half + 0.02) through = true
         }
@@ -2522,13 +2518,13 @@ check(208, 'the map has clear walks, a plot with margin for every building, ever
   }
   const main = WALKS.find((w) => w.key === 'main')
   const ghWalk = WALKS.find((w) => w.key === 'greenhouse')
-  const pondWalk = WALKS.find((w) => w.key === 'pond')
-  if (!main || !ghWalk || !pondWalk) return 'a main, greenhouse or pond walk is missing'
-  if (!main.points.some((p) => p.x <= -13) || !main.points.some((p) => p.x >= 16.5)) return 'the main walk does not run from the street to the greenhouse side'
+  const sandWalk = WALKS.find((w) => w.key === 'sandbox')
+  if (!main || !ghWalk || !sandWalk) return 'a main, greenhouse or sandbox walk is missing'
+  if (!main.points.some((p) => p.x <= -13) || !main.points.some((p) => p.x >= -1.25)) return 'the main walk does not run from the greenhouse side to the centre street'
   const nearMain = (p: { x: number; z: number }, r = 0.85) => main.points.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < r)
-  if (!nearMain(ghWalk.points[0]) || ghWalk.points[ghWalk.points.length - 1].z > -3.5) return 'the greenhouse walk does not join the main walk and reach the greenhouse'
-  if (!nearMain(pondWalk.points[0]) || pondWalk.points[pondWalk.points.length - 1].z < 4.8) return 'the pond walk does not join the main walk and reach the pond'
-  for (const key of ['house', 'studio', 'journal', 'netcafe', 'garden', 'greenhouse', 'workbench', 'park', 'firepit', 'pond', 'sandbox']) {
+  if (!nearMain(ghWalk.points[0]) || ghWalk.points[ghWalk.points.length - 1].z > -5.15) return 'the greenhouse walk does not join the main walk and reach the greenhouse'
+  if (!(sandWalk.points[0].x > -1.5 && sandWalk.points[0].x < -1.0)) return 'the sandbox walk does not join the centre street'
+  for (const key of ['house', 'studio', 'journal', 'netcafe', 'garden', 'greenhouse', 'workbench', 'park', 'firepit', 'pond', 'sandbox', 'board', 'streetbench']) {
     if (!plotOf(key)) return `${key} has no plot`
   }
   for (const key of ['studio', 'journal', 'netcafe', 'house'] as const) {
@@ -2591,17 +2587,16 @@ check(209, 'nothing is cut off at 390 x 844 in the named views, and lock on fram
     c.updateMatrixWorld()
     return c
   }
-  const gh: Box = { x0: -14.65, x1: -11.35, z0: -6.45, z1: -3.95, h: 2.5 }
-  const gb: Box = { x0: -9.8, x1: -5.0, z0: -3.9, z1: -1.3, h: 1.9 }
-  const pbench = box(-8.8, 2.8, 0.95, 0.85, 1.0)
-  const bigtree: Box = { x0: -11.2, x1: -8.0, z0: -8.0, z1: -4.8, h: 4.2 }
+  const gh: Box = { x0: -14.7, x1: -11.4, z0: -7.65, z1: -5.15, h: 2.5 }
+  const gb: Box = { x0: -14.5, x1: -9.7, z0: 12.7, z1: 15.3, h: 1.9 }
+  const pbench = box(-8.2, 4.9, 0.95, 0.85, 1.0)
   const views: [string, Box[]][] = [
-    ['studio', [{ x0: 19.3, x1: 23.5, z0: -2.8, z1: 2.8, h: 2.7 }]],
-    ['journal', [{ x0: 19.3, x1: 23.5, z0: 4.6, z1: 10.2, h: 2.7 }]],
-    ['garden', [gb, box(-7.1, -4.25, 1.05, 0.35, 1.0), box(-4.8, -4.25, 0.62, 0.62, 1.0), gh, bigtree]],
-    ['greenhouse', [gh, gb, pbench, box(-7.1, -4.25, 1.05, 0.35, 1.0), box(-4.8, -4.25, 0.62, 0.62, 1.0), bigtree]],
-    ['porch', [{ x0: 19.28, x1: 21.5, z0: -10.69, z1: -6.51, h: 3.2 }, { x0: 18.9, x1: 22.0, z0: -11.6, z1: -10.9, h: 2.4 }, box(18.3, -10.35, 0.35, 0.35, 0.8)]],
-    ['parkbench', [pbench, { x0: -13.6, x1: -11.2, z0: 1.7, z1: 3.9, h: 2.4 }]],
+    ['studio', [{ x0: 3.7, x1: 7.9, z0: -17.3, z1: -11.7, h: 2.7 }]],
+    ['journal', [{ x0: -8.35, x1: -4.15, z0: -9.2, z1: -3.6, h: 2.7 }]],
+    ['garden', [gb, box(-11.8, 12.5, 1.05, 0.35, 1.0), box(-9.5, 12.5, 0.32, 0.32, 1.0)]],
+    ['greenhouse', [gh, box(-11.8, -3.9, 0.85, 0.85, 1.0), box(-11.4, -6.3, 0.4, 0.95, 1.0)]],
+    ['porch', [{ x0: -11.83, x1: -8.58, z0: -16.59, z1: -12.41, h: 3.2 }, { x0: -8.61, x1: -7.32, z0: -16.75, z1: -12.25, h: 2.4 }, box(-8.02, -13.65, 0.35, 0.35, 0.8)]],
+    ['parkbench', [pbench, box(-9.7, 4.9, 0.25, 0.25, 2.4), box(-11.2, 4.9, 0.85, 0.85, 2.4)]],
   ]
   for (const [name, boxes] of views) {
     const camera = viewCam(name)
@@ -2627,7 +2622,7 @@ check(209, 'nothing is cut off at 390 x 844 in the named views, and lock on fram
   const body: Box = { x0: stand.x - 0.55, x1: stand.x + 0.55, z0: stand.z - 0.45, z1: stand.z + 0.45, h: 2.3 }
   const eb = extent(locked, body)
   if (eb.x0 < 8 || eb.x1 > 382 || eb.y0 < 60 || eb.y1 > 780) return `the lock-on view cuts off Rivet's body at 390 x 844 (${eb.x0.toFixed(0)}..${eb.x1.toFixed(0)}, ${eb.y0.toFixed(0)}..${eb.y1.toFixed(0)})`
-  const bedBox: Box = { x0: -9.8, x1: -5.0, z0: -3.9, z1: -1.3, h: 1.0 }
+  const bedBox: Box = { x0: -14.5, x1: -9.7, z0: 12.7, z1: 15.3, h: 1.0 }
   const ebed = extent(locked, bedBox)
   if (ebed.x0 < 8 || ebed.x1 > 382 || ebed.y0 < 60 || ebed.y1 > 780) return `the lock-on view loses the garden bed he is tending (${ebed.x0.toFixed(0)}..${ebed.x1.toFixed(0)}, ${ebed.y0.toFixed(0)}..${ebed.y1.toFixed(0)})`
   return null
@@ -2642,7 +2637,7 @@ check(210, 'the porch and the park bench are real sit spots with their own place
   if (benchFor('parkbench') !== PARK_BENCH_PARK) return 'the park bench is not the seat for the bench in the park'
   if (benchFor('seat') !== PARK_BENCH || benchFor('streetbench') !== STREET_BENCH) return 'the water seat or the street bench lost its seat'
   if (PORCH_CHAIR.name === PARK_BENCH_PARK.name || PARK_BENCH.name === PARK_BENCH_PARK.name) return 'two real seats share a name'
-  const deck = PORCH_CHAIR.x >= 19.28 && PORCH_CHAIR.x <= 20.38 && PORCH_CHAIR.z >= -10.69 && PORCH_CHAIR.z <= -6.51
+  const deck = PORCH_CHAIR.x >= -8.61 && PORCH_CHAIR.x <= -7.32 && PORCH_CHAIR.z >= -16.75 && PORCH_CHAIR.z <= -12.25
   if (!deck || PORCH_CHAIR.y < 0.8) return 'the porch chair does not stand on the house porch deck'
   const benchHome = PROP_HOMES.find((p) => p.name === 'the park bench')!
   if (!propOffWalk(benchHome.x, benchHome.z, benchHome.r)) return 'the park bench stands in a walkway'
@@ -3101,7 +3096,7 @@ check(233, 'the garden stages last real hours, tend moves the plant, neglect sta
 // Rivet's live walk to it really goes over the deck, never into the pond.
 check(234, 'the footbridge crosses a stream by the bank on two abutments, and the walk to it crosses the deck', () => {
   const spot = spotOf('footbridge')
-  if (Math.abs(spot.x - 7.0) > 1e-6 || Math.abs(spot.z - 9.0) > 1e-6) return `the footbridge spot is ${spot.x}, ${spot.z}`
+  if (Math.abs(spot.x - 12.1) > 1e-6 || Math.abs(spot.z - 16.0) > 1e-6) return `the footbridge spot is ${spot.x}, ${spot.z}`
   const lm = readFileSync('src/landmarks.ts', 'utf8')
   const bridgeSrc = lm.slice(lm.indexOf('function makeFootbridge'), lm.indexOf('function makeParkboard'))
   if (!bridgeSrc.includes('const stream = box(')) return 'the footbridge has no stream under it'
@@ -3110,12 +3105,12 @@ check(234, 'the footbridge crosses a stream by the bank on two abutments, and th
   const goal = standAt(spot)
   if (!walkableAt(goal.x, goal.z)) return 'the footbridge landing is not walkable'
   const inPond = (x: number, z: number): boolean => {
-    const dx = (x - 3.4) / 2.7
-    const dz = (z - 7.2) / 1.82
+    const dx = (x - 8.5) / 2.7
+    const dz = (z - 14.2) / 1.82
     return dx * dx + dz * dz < 1
   }
   const streamDist = (x: number, z: number): number => {
-    const ax = 4.8, az = 9.0, bx = 9.0, bz = 9.0
+    const ax = 9.9, az = 16.0, bx = 14.1, bz = 16.0
     const dx = bx - ax, dz = bz - az
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)))
     return Math.hypot(x - (ax + dx * t), z - (az + dz * t))
@@ -3632,12 +3627,9 @@ check(253, 'the sandbox has its own plot and a walked route from the main walk',
     return 'the sandbox box does not stand inside its own plot with a margin'
   const walk = WALKS.find((w) => w.key === 'sandbox')
   if (!walk) return 'there is no walk to the sandbox'
-  const main = WALKS.find((w) => w.key === 'main')
-  if (!main) return 'the main walk is missing'
-  const nearMain = (p: { x: number; z: number }) => main.points.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < 0.85)
-  if (!nearMain(walk.points[0])) return 'the sandbox walk does not join the main walk'
+  if (!(walk.points[0].x > -1.5 && walk.points[0].x < -1.0)) return 'the sandbox walk does not join the centre street'
   const end = walk.points[walk.points.length - 1]
-  if (end.z < g.bounds.z0 - 0.5 || end.z > g.bounds.z0 + 0.6) return 'the sandbox walk does not end at the plot edge'
+  if (end.x < g.bounds.x1 - 0.6 || end.x > g.bounds.x1 + 0.5) return 'the sandbox walk does not end at the plot edge'
   for (const p of walk.points) if (!walkableAt(p.x, p.z)) return `the sandbox walk has a blocked flag at ${p.x},${p.z}`
   const stand = standAt(spotOf('sandbox'))
   if (!walkableAt(stand.x, stand.z)) return 'the sandbox stand point is not walkable'
@@ -4180,12 +4172,12 @@ check(267, 'the cleaned yard keeps lamps, signpost, reeds, birds and workbench p
   const clumps = [...reedBlock[1].matchAll(/\[(-?[\d.]+),\s*(-?[\d.]+),\s*\d+,\s*[\d.]+\]/g)].map((m) => [Number(m[1]), Number(m[2])])
   if (clumps.length < 4) return `only ${clumps.length} reed clumps found`
   for (const [x, z] of clumps) {
-    const water = ((x - 3.4) / 2.5) ** 2 + ((z - 7.2) / 1.65) ** 2
+    const water = ((x - 8.5) / 2.7) ** 2 + ((z - 14.2) / 1.82) ** 2
     if (water < 1.1) return `reeds at ${x},${z} are in the pond water (${water.toFixed(2)})`
-    const shore = ((x - 3.4) / 2.9) ** 2 + ((z - 7.2) / 2.05) ** 2
+    const shore = ((x - 8.5) / 3.13) ** 2 + ((z - 14.2) / 2.11) ** 2
     if (shore > 1.02) return `reeds at ${x},${z} are off the pond shore (${shore.toFixed(2)})`
-    if (Math.hypot(x - 3.4, z - 8.6) < 1.1) return `reeds at ${x},${z} block the jetty`
-    if (Math.hypot(x - 7.0, z - 9.0) < 1.2) return `reeds at ${x},${z} block the footbridge`
+    if (Math.hypot(x - 8.5, z - 15.6) < 1.1) return `reeds at ${x},${z} block the jetty`
+    if (Math.hypot(x - 12.1, z - 16.0) < 1.2) return `reeds at ${x},${z} block the footbridge`
   }
   for (let i = 0; i < clumps.length; i++)
     for (let j = i + 1; j < clumps.length; j++)
@@ -4219,7 +4211,7 @@ check(267, 'the cleaned yard keeps lamps, signpost, reeds, birds and workbench p
         return `${a.name} and ${b.name} overlap`
     }
   if (!yard.includes("PROP_HOMES.find((p) => p.name === 'the stack of boards')")) return 'the boards are not placed from their home'
-  if (!yard.includes('bird(-10.6, 2.89, 2.8, 1.1)')) return 'the third bird is not placed on the moved park lamp'
+  if (!yard.includes('bird(-9.7, 2.89, 4.9, 1.1)')) return 'the third bird is not placed on the moved park lamp'
   if (Math.abs(Math.sin(spotOf('workbench').face)) > 1e-6) return 'the workbench is not squared to the yard axes'
   if (landmarks.includes('g.rotation.y += Math.PI')) return 'the workbench tool board is still turned away from the yard'
   return null
@@ -4243,19 +4235,21 @@ check(268, 'the yard is organized: straight even walks, clean junctions, separat
   }
   const main = WALKS.find((w) => w.key === 'main')!
   const nearMain = (p: { x: number; z: number }) => main.points.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < 0.85)
-  for (const key of ['greenhouse', 'pond', 'sandbox']) {
+  for (const key of ['greenhouse']) {
     const walk = WALKS.find((w) => w.key === key)!
     if (!nearMain(walk.points[0])) return `${key} walk does not meet the main walk cleanly`
   }
-  const pond = WALKS.find((w) => w.key === 'pond')!
-  const pondside = WALKS.find((w) => w.key === 'pondside')!
-  const pondEnd = pond.points[pond.points.length - 1]
-  if (Math.hypot(pondside.points[0].x - pondEnd.x, pondside.points[0].z - pondEnd.z) > 0.85)
-    return 'the pondside stones do not meet the pond walk cleanly'
-  for (const key of ['house', 'studio', 'journal']) {
+  for (const key of ['house', 'studio', 'journal', 'netcafe', 'park', 'streetbench', 'sandbox', 'garden', 'right', 'workbench', 'seat']) {
     const walk = WALKS.find((w) => w.key === key)!
-    if (walk.points[0].x < 14.35 || walk.points[0].x > 16.85) return `${key} walk does not start on the street paving`
+    const x = walk.points[0].x
+    if (Math.abs(Math.abs(x) - 1.25) > 0.01) return `${key} walk does not start on the centre street edge (${x})`
   }
+  for (const key of ['board', 'firepit']) {
+    const walk = WALKS.find((w) => w.key === key)!
+    if (Math.abs(walk.points[0].z - 7.0) > 0.01) return `${key} walk does not start on the right walk`
+  }
+  const seatWalk = WALKS.find((w) => w.key === 'seat')!
+  if (seatWalk.points[seatWalk.points.length - 1].x < 2.5) return 'the lakeside walk does not reach the seat by the water'
   for (let i = 0; i < PLOT_GROUPS.length; i++)
     for (let j = i + 1; j < PLOT_GROUPS.length; j++) {
       const a = PLOT_GROUPS[i].bounds

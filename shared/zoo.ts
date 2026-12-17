@@ -133,40 +133,37 @@ export type Spot = {
  * is the way he looks when he stops there.
  */
 export const SPOTS: Spot[] = [
-  { key: 'board', label: 'the notice board', x: 4.6, z: -2.2, face: Math.PI },
-  { key: 'seat', label: 'the seat by the water', x: -2.0, z: 6.2, face: -Math.PI / 2 },
-  { key: 'porch', label: 'the porch of the house', x: 19.82, z: -9.45, face: -1.5708 },
-  { key: 'parkbench', label: 'the bench in the park', x: -8.8, z: 2.8, face: -Math.PI / 2 },
-  { key: 'house', label: 'the house', x: 21.3, z: -9.65, face: -1.9 },
-  { key: 'middle', label: 'the middle of the yard', x: 0.4, z: 2.6, face: 0.5 },
-  { key: 'pond', label: 'the pond', x: 3.4, z: 5.6, face: 0 },
-  { key: 'reeds', label: 'the reeds at the pond', x: 3.4, z: 5.3, face: 0 },
-  { key: 'pondtree', label: 'the tree by the pond', x: 8.2, z: 4.2, face: 0 },
-  { key: 'tree', label: 'the big tree', x: -9.6, z: -6.4, face: -2.5 },
-  { key: 'park', label: 'the open park', x: -10.2, z: 1.4, face: 0 },
-  { key: 'garden', label: 'the garden bed', x: -7.4, z: -2.6, face: Math.PI },
-  { key: 'path', label: 'the flat stone path', x: 1.4, z: 1.1, face: 0 },
-  { key: 'stones', label: 'the loose stones', x: 6.5, z: -1.3, face: 0 },
-  { key: 'sandbox', label: 'the sandbox', x: 13.55, z: 9.55, face: -2.2 },
-  // the street: three open rooms on the right of the park. He stands inside
-  // the studio at the easel, and inside the journaling place at the desk.
-  { key: 'studio', label: 'the art studio', x: 21.45, z: 0, face: 1.5708 },
-  // the journaling place: the next open room along the street, inside at the
-  // desk.
-  { key: 'journal', label: 'the journaling place', x: 21.72, z: 7.2, face: 1.5708 },
-  // the internet cafe: the last front along the street, inside at the computer
-  // desk, with its own squared plot.
-  { key: 'netcafe', label: 'the internet cafe', x: 21.72, z: 14.6, face: 1.5708 },
-  // the street bench: on the paving between the two fronts, facing the park.
-  { key: 'streetbench', label: 'the street bench', x: 16.45, z: 3.7, face: 1.5708 },
+  { key: 'board', label: 'the notice board', x: 9.6, z: 3.4, face: Math.PI },
+  { key: 'seat', label: 'the seat by the water', x: 4.5, z: 14.5, face: -Math.PI / 2 },
+  { key: 'porch', label: 'the porch of the house', x: -8.02, z: -13.65, face: Math.PI / 2 },
+  { key: 'parkbench', label: 'the bench in the park', x: -8.2, z: 4.9, face: -Math.PI / 2 },
+  { key: 'house', label: 'the house', x: -9.5, z: -13.45, face: 1.24 },
+  { key: 'middle', label: 'the middle of the yard', x: -2.0, z: 6.0, face: 0.5 },
+  { key: 'pond', label: 'the pond', x: 8.5, z: 12.6, face: 0 },
+  { key: 'reeds', label: 'the reeds at the pond', x: 7.4, z: 12.3, face: 0 },
+  { key: 'pondtree', label: 'the tree by the pond', x: 13.2, z: 12.4, face: 0 },
+  { key: 'tree', label: 'the big tree', x: -13.8, z: 3.4, face: -2.5 },
+  { key: 'park', label: 'the open park', x: -10.2, z: 3.0, face: 0 },
+  { key: 'garden', label: 'the garden bed', x: -12.1, z: 14.0, face: Math.PI },
+  { key: 'path', label: 'the flat stone path', x: -6.0, z: 1.2, face: 0 },
+  { key: 'stones', label: 'the loose stones', x: -4.0, z: 7.0, face: 0 },
+  { key: 'sandbox', label: 'the sandbox', x: -7.15, z: 9.1, face: -2.2 },
+  // the street: the art studio and the internet cafe face west onto the centre
+  // street from the top-right, and the journaling place faces east from the
+  // middle-left. He stands inside each room at its work station.
+  { key: 'studio', label: 'the art studio', x: 5.8, z: -14.5, face: 1.5708 },
+  { key: 'journal', label: 'the journaling place', x: -6.25, z: -6.4, face: -1.5708 },
+  { key: 'netcafe', label: 'the internet cafe', x: 5.8, z: -6.4, face: 1.5708 },
+  // the street bench: on its own small plot beside the centre street, facing it.
+  { key: 'streetbench', label: 'the street bench', x: -3.25, z: 3.4, face: -1.5708 },
   // the six places added to the park: each has its own ground, its own view on
   // a phone and its own real jobs in `scripts/mind/manifest.ts`.
-  { key: 'greenhouse', label: 'the greenhouse', x: -13.0, z: -5.2, face: Math.PI },
-  { key: 'workbench', label: 'the workbench corner', x: 9.8, z: -2.4, face: Math.PI },
-  { key: 'footbridge', label: 'the footbridge', x: 7.0, z: 9.0, face: Math.PI },
-  { key: 'parkboard', label: 'the park notice board', x: -12.4, z: 2.8, face: -Math.PI / 2 },
-  { key: 'jetty', label: 'the small jetty', x: 3.4, z: 8.6, face: Math.PI },
-  { key: 'firepit', label: 'the fire pit', x: 10.6, z: 5.2, face: Math.PI },
+  { key: 'greenhouse', label: 'the greenhouse', x: -13.05, z: -6.4, face: Math.PI },
+  { key: 'workbench', label: 'the workbench corner', x: 4.5, z: 3.95, face: Math.PI },
+  { key: 'footbridge', label: 'the footbridge', x: 12.1, z: 16.0, face: Math.PI },
+  { key: 'parkboard', label: 'the park notice board', x: -11.2, z: 4.9, face: -Math.PI / 2 },
+  { key: 'jetty', label: 'the small jetty', x: 8.5, z: 15.6, face: Math.PI },
+  { key: 'firepit', label: 'the fire pit', x: 13.55, z: 4.0, face: Math.PI },
 ]
 
 export const SPOT_KEYS: SpotKey[] = SPOTS.map((s) => s.key)

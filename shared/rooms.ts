@@ -1,8 +1,9 @@
 import type { SpotKey } from './zoo'
 
 /**
- * The open rooms he can really walk into: the art studio, the journaling place
- * and the house. One map for the page, the walk grid and his file.
+ * The open rooms he can really walk into: the art studio, the journaling place,
+ * the internet cafe and the house. One map for the page, the walk grid and his
+ * file.
  *
  * Every number is in the yard's own coordinates, the same space as `SPOTS`.
  * A room has walls, one doorway, a floor height and a real point where he
@@ -17,7 +18,7 @@ export type Doorway = {
   z: number
   /** half the clear width of the doorway */
   half: number
-  /** which wall the doorway cuts: the front wall is at x = x0 */
+  /** which wall the doorway cuts: the front wall is at x = x0, the right wall at x = x1 */
   side: 'front' | 'left' | 'right'
 }
 
@@ -49,7 +50,9 @@ export const WALL_T = 0.34
 
 /**
  * The house is drawn turned a quarter and scaled in `src/house.ts`; its walls
- * are kept here as the same world rectangle.
+ * are kept here as the same world rectangle. The studio and the internet cafe
+ * face west onto the centre street; the journaling place and the house face
+ * east onto it.
  */
 export const ROOMS: Record<RoomKey, RoomDef> = {
   studio: {
@@ -57,95 +60,95 @@ export const ROOMS: Record<RoomKey, RoomDef> = {
     place: 'studio',
     room: 'the art studio',
     station: 'the easel',
-    x0: 19.3,
-    x1: 23.5,
-    z0: -2.8,
-    z1: 2.8,
-    door: { x: 19.3, z: 0.6, half: 0.64, side: 'front' },
+    x0: 3.7,
+    x1: 7.9,
+    z0: -17.3,
+    z1: -11.7,
+    door: { x: 3.7, z: -13.9, half: 0.64, side: 'front' },
     floorY: 0.08,
     sitY: 0.32,
-    stand: { x: 21.45, z: 0, face: Math.PI / 2 },
+    stand: { x: 5.8, z: -14.5, face: Math.PI / 2 },
   },
   journal: {
     key: 'journal',
     place: 'journal',
     room: 'the journaling place',
     station: 'the desk',
-    x0: 19.3,
-    x1: 23.5,
-    z0: 4.6,
-    z1: 10.2,
-    door: { x: 19.3, z: 8.0, half: 0.64, side: 'front' },
+    x0: -8.35,
+    x1: -4.15,
+    z0: -9.2,
+    z1: -3.6,
+    door: { x: -4.15, z: -7.0, half: 0.64, side: 'right' },
     floorY: 0.08,
     sitY: 0.36,
-    stand: { x: 21.72, z: 7.2, face: Math.PI / 2 },
-    sit: { x: 21.78, z: 7.2, y: 0.38, face: Math.PI / 2 },
+    stand: { x: -6.25, z: -6.4, face: -Math.PI / 2 },
+    sit: { x: -6.31, z: -6.4, y: 0.38, face: -Math.PI / 2 },
   },
   netcafe: {
     key: 'netcafe',
     place: 'netcafe',
     room: 'the internet cafe',
     station: 'the computer desk',
-    x0: 19.3,
-    x1: 23.5,
-    z0: 11.8,
-    z1: 17.4,
-    door: { x: 19.3, z: 15.2, half: 0.64, side: 'front' },
+    x0: 3.7,
+    x1: 7.9,
+    z0: -9.2,
+    z1: -3.6,
+    door: { x: 3.7, z: -5.8, half: 0.64, side: 'front' },
     floorY: 0.08,
     sitY: 0.36,
-    stand: { x: 21.72, z: 14.6, face: Math.PI / 2 },
-    sit: { x: 21.78, z: 14.6, y: 0.38, face: Math.PI / 2 },
+    stand: { x: 5.8, z: -6.4, face: Math.PI / 2 },
+    sit: { x: 5.86, z: -6.4, y: 0.38, face: Math.PI / 2 },
   },
   house: {
     key: 'house',
     place: 'house',
     room: 'the kitchen',
     station: 'the table',
-    x0: 20.38,
-    x1: 23.63,
-    z0: -10.69,
-    z1: -6.51,
-    door: { x: 20.38, z: -7.7475, half: 0.5, side: 'front' },
+    x0: -11.83,
+    x1: -8.58,
+    z0: -16.59,
+    z1: -12.41,
+    door: { x: -8.58, z: -15.35, half: 0.5, side: 'right' },
     floorY: 0.53,
     sitY: 0.42,
-    stand: { x: 21.3, z: -9.65, face: -1.9 },
+    stand: { x: -9.5, z: -13.45, face: 1.24 },
   },
 }
 
 /** The park bench by the water: the seat he sits on to ponder. */
 export const PARK_BENCH = {
-  x: -2.0,
-  z: 6.2,
+  x: 4.5,
+  z: 14.5,
   y: 0.35,
   face: Math.PI / 2,
   name: 'the park bench by the water',
   key: 'seat',
 }
 
-/** The porch chair on the house deck, facing west out over the yard. */
+/** The porch chair on the house deck, facing east out over the yard. */
 export const PORCH_CHAIR = {
-  x: 19.82,
-  z: -9.45,
+  x: -8.02,
+  z: -13.65,
   y: 0.93,
-  face: -Math.PI / 2,
+  face: Math.PI / 2,
   name: 'the porch chair',
   key: 'porch',
 }
 
 /** The real bench in the park, under the tree, facing the pond. */
 export const PARK_BENCH_PARK = {
-  x: -8.8,
-  z: 2.8,
+  x: -8.2,
+  z: 4.9,
   y: 0.35,
   face: Math.PI / 2,
   name: 'the park bench',
   key: 'parkbench',
 }
 
-/** The street bench on the paving between the two fronts. */
+/** The street bench on its small plot beside the centre street. */
 export const STREET_BENCH = {
-  x: 16.45,
-  z: 3.7,
+  x: -3.25,
+  z: 3.4,
   y: 0.33,
   face: Math.PI / 2,
   name: 'the street bench',
@@ -154,7 +157,7 @@ export const STREET_BENCH = {
 
 /** The real chair or bench a sit uses at a place, or null when there is none. */
 export function benchFor(place: string): { key: string; name: string; x: number; z: number; y: number; face: number } | null {
-  if (place === 'netcafe') return { key: 'netcafe', name: 'the computer chair', x: 21.78, z: 14.6, y: 0.38, face: Math.PI / 2 }
+  if (place === 'netcafe') return { key: 'netcafe', name: 'the computer chair', x: 5.86, z: -6.4, y: 0.38, face: Math.PI / 2 }
   if (place === 'seat') return PARK_BENCH
   if (place === 'streetbench') return STREET_BENCH
   if (place === 'porch' || place === 'house') return PORCH_CHAIR
@@ -199,22 +202,26 @@ export function roomWallBlocked(x: number, z: number): boolean {
   for (const room of Object.values(ROOMS)) {
     const { x0, x1, z0, z1, door } = room
     if (x < x0 - WALL_T || x > x1 + WALL_T || z < z0 - WALL_T || z > z1 + WALL_T) continue
-    // the front wall, with its doorway cut clear
+    // the front wall at x0, with its doorway cut clear
     if (Math.abs(x - x0) <= WALL_T) {
-      if (Math.abs(z - door.z) > door.half) return true
-      continue
+      if (door.side === 'front' && Math.abs(z - door.z) <= door.half) continue
+      return true
+    }
+    // the right wall at x1, with its doorway cut clear
+    if (Math.abs(x - x1) <= WALL_T) {
+      if (door.side === 'right' && Math.abs(z - door.z) <= door.half) continue
+      return true
     }
     // the back wall and the two side walls
-    if (Math.abs(x - x1) <= WALL_T) return true
     if (Math.abs(z - z0) <= WALL_T || Math.abs(z - z1) <= WALL_T) return true
   }
   // inside the house, the wall between the kitchen and the workshop, with its
-  // open way through near the front door (world x < 21.15 is open)
-  if (Math.abs(z - -8.52) <= 0.24 && x > 21.0 && x < 23.63) return true
+  // open way through near the front door
+  if (Math.abs(z - -14.58) <= 0.24 && x > -11.83 && x < -9.2) return true
   // the wall between the front rooms and the bunk room, with its two ways
   const house = ROOMS.house
-  if (Math.abs(x - 21.93) <= 0.24) {
-    const openGap = (z > -10.07 && z < -9.19) || (z > -7.825 && z < -6.864)
+  if (Math.abs(x - -10.13) <= 0.24) {
+    const openGap = (z > -13.91 && z < -13.03) || (z > -16.24 && z < -15.28)
     if (!openGap && z > house.z0 && z < house.z1) return true
   }
   return false

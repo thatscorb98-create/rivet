@@ -58,22 +58,48 @@ const MAT = {
 /** One front on the street, and the thing it can show. */
 export type Front = { group: THREE.Group; setPicture?: (m?: Made) => void }
 
-/** The paving: a band of flat stones along the park's edge. */
+/** The paving: a straight street down the centre with a branch to the right. */
 export function makeStreet(): THREE.Group {
   const g = new THREE.Group()
-  const X = 15.6
-  const L = 36
-  const bed = box(2.5, 0.05, L, MAT.paving)
-  bed.position.set(X, 0.005, 0)
+  const L = 38
+  const W = 2.5
+  const BRANCH = 16
+  // the centre street runs the whole length of the yard
+  const bed = box(W, 0.05, L, MAT.paving)
+  bed.position.set(0, 0.005, 0)
   g.add(shadowy(bed))
+  // the right branch leaves the centre at mid-height and runs to the east edge
+  const branchLen = BRANCH - W / 2
+  const branch = box(branchLen, 0.05, W, MAT.paving)
+  branch.position.set(W / 2 + branchLen / 2, 0.005, 0)
+  g.add(shadowy(branch))
+  // kerbs along the centre street, split where the branch joins
   for (const side of [-1, 1]) {
-    const kerb = box(0.22, 0.1, L, MAT.kerb)
-    kerb.position.set(X + side * 1.3, 0.03, 0)
+    for (const [z0, z1] of [
+      [-L / 2, -W / 2],
+      [W / 2, L / 2],
+    ] as [number, number][]) {
+      const kerb = box(0.22, 0.1, z1 - z0, MAT.kerb)
+      kerb.position.set(side * 1.3, 0.03, (z0 + z1) / 2)
+      g.add(shadowy(kerb))
+    }
+  }
+  // kerbs along the branch, north and south sides
+  for (const side of [-1, 1]) {
+    const kerb = box(branchLen, 0.1, 0.22, MAT.kerb)
+    kerb.position.set(W / 2 + branchLen / 2, 0.03, side * 1.3)
     g.add(shadowy(kerb))
   }
-  for (let i = 0; i < 24; i++) {
+  // flat slabs down the centre street
+  for (let i = 0; i < 25; i++) {
     const slab = box(1.3, 0.02, 1.0, MAT.pavingDark)
-    slab.position.set(X + (i % 2 ? 0.35 : -0.35), 0.035, -16.4 + i * 1.5)
+    slab.position.set(i % 2 ? 0.35 : -0.35, 0.035, -17.4 + i * 1.45)
+    g.add(shadowy(slab))
+  }
+  // flat slabs along the branch
+  for (let i = 0; i < 10; i++) {
+    const slab = box(1.0, 0.02, 1.3, MAT.pavingDark)
+    slab.position.set(2.4 + i * 1.45, 0.035, i % 2 ? 0.35 : -0.35)
     g.add(shadowy(slab))
   }
   return g
@@ -316,7 +342,7 @@ export function makePlot(o: {
   // the flagstone path from the street edge to the step
   const from = o.pathFrom ?? x0 + 0.15
   const to = stopX
-  const n = Math.max(3, Math.round((to - from) / 0.72) + 1)
+  const n = Math.max(3, Math.round(Math.abs(to - from) / 0.72) + 1)
   for (let i = 0; i < n; i++) {
     const t = i / (n - 1)
     const flag = box(0.62, 0.05, 0.52, i % 2 ? MAT.kerb : MAT.pavingDark)

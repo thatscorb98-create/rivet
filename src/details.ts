@@ -252,10 +252,10 @@ function laundryLine(): THREE.Group {
   const g = new THREE.Group()
   // the line stands on the back margin of the house plot, behind the house
   // and clear of the porch view and every walk
-  const x1 = 18.9
-  const z1 = -11.25
-  const x2 = 22.0
-  const z2 = -11.25
+  const x1 = -13.5
+  const z1 = -17.7
+  const x2 = -10.5
+  const z2 = -17.7
   const top = 1.92
   for (const [x, z] of [
     [x1, z1],
@@ -381,7 +381,7 @@ export function makeDetails(): THREE.Group {
   g.add(lampPost(parkLamp.x, parkLamp.z, 2.15))
   const lakeLamp = home('the lake lamp post')
   g.add(lampPost(lakeLamp.x, lakeLamp.z, 2.25))
-  g.add(shortLamp(-14.2, 1.1, Math.PI / 2))
+  g.add(shortLamp(-5.9, 2.6, Math.PI / 2))
   g.add(greenhouseLamp())
   g.add(benchLantern())
 
@@ -416,18 +416,17 @@ export function makeDetails(): THREE.Group {
   const sign = home('the signpost')
   g.add(signpost(sign.x, sign.z, Math.PI / 2))
 
-  // stepping stones: only the pondside row is kept; the loose links to the
-  // seats were removed so the grass stays open
-  for (const walk of WALKS.filter((w) => w.key === 'pondside')) {
+  // stepping stones: the clear path from the street to the seat by the water
+  for (const walk of WALKS.filter((w) => w.key === 'seat')) {
     for (const p of walk.points) g.add(steppingStone(p.x, p.z, 0.28, 0))
   }
 
   // reeds at the pond edge, in one row along the north shore, clear of the jetty, the stream and the bridge
   for (const [x, z, n, s] of [
-    [2.3, 5.3, 4, 0.95],
-    [3.0, 5.3, 4, 0.9],
-    [3.7, 5.3, 4, 0.95],
-    [4.4, 5.3, 4, 0.85],
+    [7.3, 12.3, 4, 0.95],
+    [8.05, 12.3, 4, 0.9],
+    [8.8, 12.3, 4, 0.95],
+    [9.55, 12.3, 4, 0.85],
   ] as [number, number, number, number][])
     g.add(reedClump(x, z, n, s))
 

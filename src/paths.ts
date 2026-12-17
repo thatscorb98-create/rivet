@@ -18,7 +18,7 @@ export const HOUSE = { x0: ROOMS.house.x0, x1: ROOMS.house.x1, z0: ROOMS.house.z
 const CELL = 0.5
 
 /** How far right the walkable ground goes: the park, the street and its plots. */
-const STREET_X1 = 26
+const STREET_X1 = 16
 
 const LIMIT = {
   x0: -YARD.w / 2 + 1.0,
@@ -54,23 +54,23 @@ let headingFor = ''
  * deck is the only dry way across the stream; its two landings sit on the banks.
  */
 export const BRIDGE = {
-  x: 7.0,
-  z: 9.0,
+  x: 12.1,
+  z: 16.0,
   // u runs along the stream (east-west), v along the deck (south to north)
   ux: 1,
   uz: 0,
   vx: 0,
   vz: 1,
-  north: { x: 7.0, z: 10.6 },
-  south: { x: 7.0, z: 7.4 },
+  north: { x: 12.1, z: 17.6 },
+  south: { x: 12.1, z: 14.4 },
 }
 
-const POND = { x: 3.4, z: 7.2, rx: 2.7, rz: 1.82 }
+const POND = { x: 8.5, z: 14.2, rx: 2.7, rz: 1.82 }
 const STREAM = {
-  ax: 4.8,
-  az: 9.0,
-  bx: 9.0,
-  bz: 9.0,
+  ax: 9.9,
+  az: 16.0,
+  bx: 14.1,
+  bz: 16.0,
   half: 0.56,
 }
 
@@ -121,8 +121,8 @@ export function standAt(spot: Spot): { x: number; z: number } {
   const inside = roomStandFor(spot.key)
   if (inside) return { x: inside.x, z: inside.z }
   // two real seats need their feet on the near side of the chair or bed
-  if (spot.key === 'garden') return { x: -7.4, z: -0.55 }
-  if (spot.key === 'porch') return { x: 19.05, z: -9.45 }
+  if (spot.key === 'garden') return { x: -12.1, z: 16.0 }
+  if (spot.key === 'porch') return { x: -7.0, z: -13.65 }
   // the bridge landing on the far bank: walking there crosses the whole deck
   if (spot.key === 'footbridge') return { x: BRIDGE.north.x, z: BRIDGE.north.z }
   return { x: spot.x - Math.sin(spot.face) * STAND_OFF, z: spot.z - Math.cos(spot.face) * STAND_OFF }
@@ -160,7 +160,7 @@ function snap(x: number, z: number): { ix: number; iz: number } {
 /** A straight line between two points that keeps him off the walls. */
 function lineClear(ax: number, az: number, bx: number, bz: number): boolean {
   const d = Math.hypot(bx - ax, bz - az)
-  const n = Math.max(2, Math.ceil(d / 0.2))
+  const n = Math.max(2, Math.ceil(d / 0.05))
   for (let i = 1; i < n; i++) {
     const k = i / n
     if (!freeAt(ax + (bx - ax) * k, az + (bz - az) * k)) return false
