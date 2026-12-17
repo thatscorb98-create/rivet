@@ -16,6 +16,7 @@ import { mirrorInterests, syncStateInterests } from './interest-sync'
 import { mirrorInnerLife, completeDreamsForAct } from './inner-sync'
 import { applyInsightThought, innerRecordOf, pullWithDream, steerWithAspiration } from './inner-pull'
 import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf } from './pull'
+import { nextQuestion } from '../../shared/questions'
 import { redact } from '../../shared/redact'
 import { offersOf, placeJobNames, shortTitle, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
 import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
@@ -712,7 +713,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // a short cool-down: an act that just ran at this place is not offered
       // again for 10 minutes (real clock, from the trace). Care acts keep their
       // own longer rules.
-      if (!['pots', 'water', 'check', 'walk'].includes(o.name)) {
+      // A question pull paces the lookup with its own rules (a short gap after
+      // each read, and the same question skipped for two days), so the generic
+      // ten-minute act cool-down must not hide the computer when a new real
+      // question is ready.
+      const questionLookup = o.name === 'lookup' && Boolean(nextQuestion(state, new Date()))
+      if (!questionLookup && !['pots', 'water', 'check', 'walk'].includes(o.name)) {
         const trc = ((state as unknown as { trace?: { at: string; action: string; place: string }[] }).trace ?? [])
         const recent = [...trc].reverse().find((x) => x.action === o.name && x.place === String(state.place ?? ''))
         if (recent && Date.now() - Date.parse(recent.at) < 10 * 60_000) {
@@ -1449,7 +1455,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const recent = [...traceOf()].reverse().find((x) => !x.refused && x.action === name && x.place === place)
       return recent && Date.now() - Date.parse(recent.at) < 10 * 60_000 ? recent : null
     }
-    if (chosenNow && coolDown(chosenNow.action, String(state.place ?? ''))) {
+    // A question pull uses the computer even inside the generic 10-minute act
+    // cool-down: nextQuestion already leaves a gap after each lookup and skips
+    // the same question for two days, so he does not walk to the cafe for a
+    // lookup the cooldown then refuses.
+    if (chosenNow && !chosenNow.pulledQuestion && coolDown(chosenNow.action, String(state.place ?? ''))) {
       const recent = coolDown(chosenNow!.action, String(state.place ?? ''))!
       const why = `cool-down: ${chosenNow.action} at ${String(state.place ?? '')} under 10 minutes (last ${recent.at.slice(11, 19)})`
       const tr = traceOf()

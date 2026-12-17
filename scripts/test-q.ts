@@ -5984,5 +5984,48 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
     return 'the loop lookup did not record the question pull'
   if (!(ls.thoughtLog ?? []).some((t) => t.source === 'lookup' && t.topic === 'the tree'))
     return 'the loop lookup did not add its note to thoughtLog with its topic'
+
+  // a second real question six minutes after a lookup still pulls him to the
+  // computer; the generic 10-minute act cool-down must not turn him back
+  const ms2 = blank()
+  ms2.place = 'netcafe'
+  ms2.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+  ms2.hour = 12
+  ms2.lastTick = new Date(liveNow.getTime() - 60_000).toISOString()
+  ms2.feelings = { fullness: 0.5, energy: 0.55, wonder: 0.65, joy: 0.5, calm: 0.5 }
+  ms2.lookups = [
+    {
+      at: new Date(liveNow.getTime() - 6 * 60_000).toISOString(),
+      url: 'https://html.duckduckgo.com/html/?q=big%20tree',
+      address: 'https://html.duckduckgo.com/html/?q=big%20tree',
+      title: 'big tree',
+      lines: ['trees are tall plants'],
+      learned: 'I looked up big tree on the computer and read that trees are tall plants. It left me feeling wonder.',
+      topic: 'the tree',
+      question: 'what is the big tree?',
+      fromWonder: { what: 'the big tree' },
+    },
+  ]
+  ;(ms2 as unknown as { trace?: unknown[] }).trace = [{ at: new Date(liveNow.getTime() - 6 * 60_000).toISOString(), action: 'lookup', place: 'netcafe' }]
+  const moonHtml =
+    '<div class="result"><a class="result__a" href="#">Moon - Wikipedia</a>' +
+    '<a class="result__snippet">The moon is Earth\'s only natural satellite and shines at night.</a></div>'
+  ;(ms2 as unknown as { wonders?: unknown[] }).wonders = [
+    { id: 'w-moon', at: new Date(liveNow.getTime() - 3_600_000).toISOString(), what: 'the moon', place: 'pond', status: 'open' },
+  ]
+  await runBlock({
+    state: ms2,
+    soul: defaultSoul(),
+    now: liveNow,
+    madeDir: made,
+    blockSecs: 120,
+    budgetMs: 25_000,
+    checkpoint: () => {},
+    log: () => {},
+    lookupText: () => moonHtml,
+  })
+  const mrec = (ms2.lookups ?? []).find((l) => l.fromWonder?.what === 'the moon') as { learned?: string; topic?: string } | undefined
+  if (!mrec || mrec.topic !== 'the moon') return `a second real question was blocked by the lookup cool-down: ${JSON.stringify(ms2.lookups?.map((l) => l.topic))}`
+  if (!/moon is earth's only natural satellite/i.test(mrec.learned ?? '')) return `the second live question note did not use the snippet: ${mrec.learned}`
   return null
 })
