@@ -3,6 +3,38 @@
 Written for the next agent that opens this repo cold. Read this, then
 `docs/CHANGELOG.md`, then `docs/RESULTS.md`, then `NOTES.md`, then work.
 
+## 2026-12-17 (real questions, clean lookups, real-world topics, piece 34)
+
+- Questions (`shared/questions.ts`, `scripts/mind/{decide,manifest,loop}.ts`,
+  `shared/thought-topics.ts`, `shared/wonders.ts`): only real questions in his
+  own words start cafe visits; no template from a thing or topic name; model
+  wonders require a worthwhile `question`; real question lines are kept and
+  recent missed decision/call questions are rescued. Commits `fad5a5c4`,
+  `337ad450`, `37619883`, `86bebdf6`, `908a6656`, `4caa97d2`; checks 289, 293.
+- Failures (`shared/lookup.ts`, `shared/questions.ts`, `scripts/mind/{act,loop}.ts`,
+  `scripts/tick.ts`): failed reads and bot checks live only in `lookups`, with no
+  feeling, topic or thought; old failures are cleaned; empty or bot-checked live
+  searches can use one Wikipedia reference search. Commits `88dee0c1`,
+  `f18bdc76`, `0d47c759`, `4427b164`; checks 290, 294.
+- Results (`shared/lookup.ts`): ads and shop listings are skipped and reference
+  results preferred. Commit `e9851d3e`, check 291.
+- Thoughts/topics (`shared/thought-topics.ts`, `shared/answers.ts`,
+  `scripts/mind/act.ts`, `scripts/tick.ts`): object captions/internal lines stay
+  out; plain real-world topics (`pond life`, `old trees`, `how fires work`,
+  `sand life`) work; generic recaps no longer pile onto `the porch`. Commit
+  `7862bb86` (with `86bebdf6`), check 292.
+- Checks: `npx tsc --noEmit` 0, `npm test` **299/299**, `npm run build` 0.
+- Live: at 06:36:34Z the real question "why does the water band need three
+  colours and no outlines to be honest" produced the Wikipedia result "Color of
+  water - Wikipedia", a real snippet and note, feeling `energy`, topic `the
+  water`, stored in `lookups` and `thoughtLog`, and topic record `the water`.
+  Live page at 390 x 844 shows the topics list and `the water - 5` with the note
+  on top. Bad 04:48 entry is gone from `thoughtLog` and page; only the clean
+  fallback record remains in `lookups`. Shots: `docs/shots/live-p34-topics-390.png`,
+  `docs/shots/live-p34-water-390.png`.
+- Unverified: physical phone/Safari; Wikipedia fallback not seen in a live tick;
+  old successful pre-fix lookups kept. Next: map redesign (not started).
+
 ## 2026-12-17 (real-life thought topics, reflections, cafe lookups, piece 33)
 
 Backup `backup/pre-world-thoughts-2026-12-17` at `d9530538`.

@@ -3,6 +3,39 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-17 (real questions, clean lookups, real-world topics, piece 34)
+
+- Questions only from his own words (`fad5a5c4`, `337ad450`, `37619883`,
+  `86bebdf6`, `908a6656`, `4caa97d2`): no question template from a thing or
+  topic name; a model-chosen wonder must carry a worthwhile `question` or it is
+  refused once; real question lines are kept in `thoughtLog` and recent decision
+  or call question lines missed by the old code are rescued. Checks 289, 293.
+- Failures only in `lookups` (`88dee0c1`, `f18bdc76`, `0d47c759`, `4427b164`):
+  failed reads and bot checks have `fallback: true` and no feeling, topic or
+  note; old failed records and failure thoughts are cleaned at tick start. One
+  Wikipedia reference search can stand in for a live search that gives nothing
+  or asks for a human check. Checks 290, 294.
+- Search results (`e9851d3e`): ads and shop listings are skipped, references,
+  Wikipedia and news are preferred, and all-shop pages are an honest failure
+  with no note. Check 291.
+- Thoughts and topics (`7862bb86`, `86bebdf6`): object captions and internal
+  lines stay out of thoughts; plain real-world topics include `pond life`,
+  `old trees`, `how fires work`, `sand life`; cafe notes and wonderings get
+  their topic from the question and note; generic recaps no longer pile onto
+  `the porch`. Check 292.
+- Checks: `npx tsc --noEmit` 0, `npm test` **299/299**, `npm run build` 0.
+- Live: 06:36:34Z lookup from real question "why does the water band need three
+  colours and no outlines to be honest" -> `Color of water - Wikipedia`, real
+  snippet, note with feeling energy, topic `the water`, in `thoughtLog` and on
+  the live page at 390 x 844; live topic `the water` record stored; topics list
+  yard 11, water 5, house 4, porch 3, fire 3, sky 1, pond 1, tree 1, other 12.
+  The bad 04:48 entry is gone from `thoughtLog` and the page; it remains only as
+  a clean `fallback: true` lookup failure. 05:01 and 05:06 failures cleaned too.
+  Shots: `docs/shots/live-p34-topics-390.png`, `docs/shots/live-p34-water-390.png`.
+- Unverified: physical phone/Safari; the Wikipedia fallback was tested but not
+  observed in a live tick; old successful pre-fix lookup history was kept. No
+  map redesign started.
+
 ## 2026-12-17 (real-life thought topics, reflections, cafe lookups, piece 33)
 
 Backup branch `backup/pre-world-thoughts-2026-12-17` at `d9530538` was pushed

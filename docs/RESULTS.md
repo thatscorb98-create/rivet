@@ -1,5 +1,36 @@
 # What the loop really did, measured
 
+# Real questions, clean lookups, real-world topics, 2026-12-17 (piece 34)
+
+## 1. What was wrong
+
+- Cafe questions could be built from a thing or topic name: "what is the <thing>?" and "what is there to know about the <thing>?" were used as wondering.
+- A failed read or DuckDuckGo bot check was written into thoughts and topics as if it were something learned. Live `thoughtLog` held the 04:48 porch bot-check note and old object captions.
+- Search picked ad and shop listings (Etsy, Zillow, hobby supply) instead of a reference answer.
+- Object-description captions ("The greenhouse: ...") and internal walk notes were kept as his thoughts; generic recaps piled onto `the porch`; topics were not plain real-world names.
+
+## 2. What changed
+
+- Questions (`fad5a5c4`, `337ad450`, `37619883`, `86bebdf6`, `908a6656`, `4caa97d2`): only a real question in his own words can pull him to the cafe. The question comes from a real question thought, an explicit `wonder.question`, or a real world question in Corbin's recent chat or letters. The template helpers from a thing/topic name are gone. A wonder chosen by the model must include a worthwhile `question`; any other wonder is refused and retried once. A real question line the model thought is kept in `thoughtLog` even when `plainThought` would reject it, and recent decision or call question lines missed by the old code are rescued.
+- Failures (`88dee0c1`, `f18bdc76`, `0d47c759`, `4427b164`): a failed read or bot check is recorded in `lookups` only, as `fallback: true` with no feeling, topic or note. Old failure records and failure thoughts are cleaned at tick start. When a live DuckDuckGo search gives nothing or a human check, one read-only Wikipedia search on the plain topic can supply a reference result; if that also gives nothing, the honest failure stays.
+- Search results (`e9851d3e`): ads and shop listings are skipped. Reference, Wikipedia and news results are preferred, and when every result is a shop or ad the record is an honest failure with no learned note.
+- Thoughts and topics (`7862bb86`, `86bebdf6`): object captions and internal lines are never thoughts. Plain real-world topics such as `pond life`, `old trees`, `how fires work`, `sand life` are accepted; cafe notes and wonderings get their topic from the question and what the note is about. Generic recap thoughts no longer join `the porch` just because they mention it late in the line.
+- Checks: `npx tsc --noEmit` 0, `npm test` **299/299** (checks 289-294 added/updated), `npm run build` 0.
+
+## 3. Live proof
+
+- The live state at 06:36:34Z has a new successful lookup from the real question `why does the water band need three colours and no outlines to be honest`: title `Color of water - Wikipedia`, real snippet line, note `I kept wondering "why does the water band need three colours and no outlines to be honest", so I went to the computer and looked it up. I read that the color of water varies with the ambient conditions in which that water is present. It left me feeling energy.`, feeling `energy`, topic `the water`, and the note is in `thoughtLog` with `source: lookup`.
+- Live state has the topic record `the water`; the live page at 390 x 844 shows `the water - 5` opened with the cafe note at the top, and the topics list reads `the yard - 11`, `the water - 5`, `the house - 4`, `the porch - 3`, `the fire - 3`, `the sky - 1`, `the pond - 1`, `the tree - 1`, `other things - 12`.
+- The bad 04:48 entry is gone from `thoughtLog` and the page (`human check` / DuckDuckGo text absent from the live page). The 04:48 record remains only in `lookups` as an honest `fallback: true` failure with no thought, topic or feeling, and the 05:01 and 05:06 failures were cleaned the same way.
+- Bot-check refusal is covered by check 290 (a bot check stays in `lookups` only with no thought/topic/feeling, including cleanup of old 04:48 and old fallback records) and check 294 (one Wikipedia reference fallback for a bot-checked live search). Live 06:06 and 06:30 failures were recorded without a thought or topic.
+- Shots at 390 x 844: `docs/shots/live-p34-topics-390.png` and `docs/shots/live-p34-water-390.png`.
+
+## 4. Still unverified
+
+- Physical Android phone/Safari was not checked; live checks used Chromium at 390 x 844.
+- The Wikipedia live fallback was exercised by tests and direct read-only requests, not by a live tick; the 06:36 live success came from the regular search page.
+- The earlier successful pre-fix lookups (04:17-04:54) remain in live `lookups` history; they were not rewritten. The map redesign was not started.
+
 # Stop hunting for answers, do something, 2026-12-16 (piece 31, part C)
 
 Part C is the third commit on `main` for this piece. Part A is `4860012c`, Part
