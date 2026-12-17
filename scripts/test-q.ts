@@ -6478,6 +6478,17 @@ check(293, 'a real question line is kept in the thought log and starts the cafe 
   if (!q2 || q2.question !== 'what lives in a pond' || q2.topic !== 'pond life')
     return `the plain wondering did not get the pond life question: ${JSON.stringify(q2)}`
 
+  if (topicFromQuestion('what lives in the sand under my feet') !== 'sand life')
+    return `the sand question got ${topicFromQuestion('what lives in the sand under my feet')}`
+  const s4 = blank()
+  s4.thoughtLog = []
+  s4.lookups = []
+  s4.activity = ''
+  keepThought(s4, at, 'what lives in the sand under my feet')
+  const q4 = nextQuestion(s4, new Date('2026-12-17T05:51:00.000Z'))
+  if (!q4 || q4.question !== 'what lives in the sand under my feet' || q4.topic !== 'sand life')
+    return `the sand question did not start the cafe visit: ${JSON.stringify(q4)}`
+
   const s3 = blank()
   s3.thoughtLog = []
   s3.activity = ''

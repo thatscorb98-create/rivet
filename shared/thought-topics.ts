@@ -113,6 +113,7 @@ const WORLD_THINGS: { re: RegExp; topic: string }[] = [
   { re: /\b(plants?|seedlings?|shoots?)\b/i, topic: 'the plants' },
   { re: /\b(seeds?|beans?)\b/i, topic: 'the seeds' },
   { re: /\b(soil|earth|dirt|ground)\b/i, topic: 'the soil' },
+  { re: /\b(sand|sandy|gravel)\b/i, topic: 'the sand' },
   { re: /\b(birds?|sparrows?|gulls?|robin)\b/i, topic: 'the birds' },
   { re: /\b(animals?|creatures?)\b/i, topic: 'the animals' },
   { re: /\b(insects?|bugs?|bees?|ants?|butterflies|butterfly|moths?)\b/i, topic: 'the insects' },
@@ -286,6 +287,7 @@ const NATURAL_SUBJECTS: Record<string, string> = {
   riverbank: 'riverbank',
   water: 'water',
   soil: 'soil',
+  sand: 'sand',
   sky: 'sky',
   sun: 'sun',
 }
@@ -304,7 +306,7 @@ function naturalTopicFromQuestion(line: string): string {
   // what lives in a pond -> pond life
   if (/\bwhat\s+(?:lives?|grows?|hides?|swims?|flies?)\b/i.test(low)) {
     const habitat = low.match(
-      /\b(ponds?|lakes?|rivers?|streams?|forests?|woodlands?|woods|gardens?|fields?|meadows?|seas?|oceans?|soil|puddles?|hedges?|trees?|grass|water)\b/i,
+      /\b(ponds?|lakes?|rivers?|streams?|forests?|woodlands?|woods|gardens?|fields?|meadows?|seas?|oceans?|soil|sand|puddles?|hedges?|trees?|grass|water)\b/i,
     )?.[1]
     if (habitat) {
       const base = NATURAL_SUBJECTS[habitat.toLowerCase()] ?? habitat.toLowerCase().replace(/s$/, '')
