@@ -6,6 +6,7 @@ import { realActs, refuseReason } from './rhythm'
 import type { LikeKind } from '../../shared/interests'
 import { LIKE_KINDS } from '../../shared/interests'
 import { plainAsk } from '../../shared/asks'
+import { isWorthwhileQuestion } from '../../shared/thought-topics'
 
 /**
  * One short decision, made after a fresh observation.
@@ -335,6 +336,14 @@ export function validate(raw: string | null, can: Offer[], view: WorldView): Val
     params.seed = words(params.seed ?? params.words ?? params.what, 4)
     if (!params.seed) return { decision: null, why: 'plant needs "seed", what you are putting in the pot, four words or fewer' }
   }
+  if (name === 'wonder') {
+    params.question = words(params.question ?? '', 22)
+    if (!isWorthwhileQuestion(params.question))
+      return {
+        decision: null,
+        why: 'the wonder needs "question": one real question about the thing in your own words (why, how, what lives, what happens when), 22 words or fewer, ending with a question mark. Never "what is the <thing>?"',
+      }
+  }
   if (name === 'water') {
     // nothing to choose: the pot is the only thing here to water
   }
@@ -493,7 +502,9 @@ export async function decide(args: {
     const ask =
       attempt === 1
         ? args.observation
-        : `${args.observation}\n\nOne thing was wrong with your answer, and it was the question: it must be ONE plain question, one sentence, twenty words at most, ending with a question mark, starting with how, what, why or where. Answer the same way again, with that question right.`
+        : /^the wonder needs/.test(why ?? '')
+          ? `${args.observation}\n\nOne thing was wrong with your answer: if you choose wonder, put one real question about that thing in params.question, in your own words. Use why, how, what lives or what happens when, 22 words or fewer, ending with a question mark. Never "what is the <thing>?". Answer the same way again.`
+          : `${args.observation}\n\nOne thing was wrong with your answer, and it was the question: it must be ONE plain question, one sentence, twenty words at most, ending with a question mark, starting with how, what, why or where. Answer the same way again, with that question right.`
     const call = await askNvidia(args.system, ask, 'decision')
     calls.push(call)
     logCall(call, attempt)
@@ -506,8 +517,8 @@ export async function decide(args: {
     if (seen.decision) return { chosen: seen.decision, why: null, calls, raw }
     why = seen.why
     console.log(`::warning::decision refused: ${why}`)
-    // only a broken question is worth a second call
-    if (!/^the ask needs/.test(why)) break
+    // only a broken question is worth a second call, and one broken wonder question
+    if (!/^the (?:ask|wonder) needs/.test(why)) break
   }
 
   return { chosen: null, why: why ?? 'no usable answer', calls, raw }

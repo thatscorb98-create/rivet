@@ -59,6 +59,7 @@ import { goalTitleOf, keepThought, runBlock, settleLoopPaint } from './mind/loop
 import { hisList } from '../shared/mind'
 import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
+import { validate } from './mind/decide'
 import { freshLine } from './mind/act'
 import { questionAnswer, thoughtLine } from '../shared/answers'
 import {
@@ -6143,6 +6144,29 @@ check(289, 'cafe questions come only from a real question in his own words, neve
   const q3 = nextQuestion(w2, now)
   if (!q3 || q3.question !== 'what lives in a pond?' || !['thought', 'wonder'].includes(q3.origin))
     return `the wonder question did not become the cafe question: ${JSON.stringify(q3)}`
+
+  // a model-chosen wonder must carry a real question; a template or missing one is refused
+  const offer = { name: 'wonder', label: 'wonder about something', line: '', secs: 40, needsParam: false } as unknown as Parameters<typeof validate>[1][number]
+  const view = { state: blank(), soul: defaultSoul() }
+  const noQ = validate(JSON.stringify({ action: { name: 'wonder', params: { what: 'the pond' } } }), [offer], view)
+  if (noQ.decision) return 'a wonder with no real question was accepted from the model'
+  if (!/wonder needs "question"/.test(noQ.why ?? '')) return `the refused wonder has no clear reason: ${noQ.why}`
+  const badQ = validate(JSON.stringify({ action: { name: 'wonder', params: { what: 'the pond', question: 'what is the pond?' } } }), [offer], view)
+  if (badQ.decision) return 'a template question was accepted on a wonder'
+  const wonderDecision = {
+    consider: 'what lives in a pond',
+    notice: 'the still water',
+    action: { name: 'wonder', params: { what: 'the pond', question: 'what lives in a pond?' } },
+    doing: 'wondering about the pond',
+    because: 'I want to know',
+    narration: 'I am looking at the pond.',
+    think: 'I want to know what lives there.',
+    next_intention: 'try something by the pond',
+    intention: 'keep',
+  }
+  const goodQ = validate(JSON.stringify(wonderDecision), [offer], view)
+  if (!goodQ.decision || goodQ.decision.params.question !== 'what lives in a pond?')
+    return `a real wonder question was refused: ${JSON.stringify(goodQ)}`
   return null
 })
 
