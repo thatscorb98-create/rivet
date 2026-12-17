@@ -3157,7 +3157,7 @@ check(238, 'the mind panel lists only his thoughts newest at top, and the top li
   if (/his thoughts and his actions|ACTION/.test(block)) return 'the mind panel still mentions the actions feed'
   if (!/newest at the top/i.test(block)) return 'the mind panel does not say newest at top'
   const fn = js.slice(js.indexOf('function thoughtsDom'), js.indexOf("document.getElementById('askForm')"))
-  if (!/e\.kind === 'thought'/.test(fn)) return 'the mind list does not filter to thoughts only'
+  if (!/liveThoughtsOf\(/.test(fn)) return 'the mind list does not filter to his own thoughts only'
   if (/ACTION/.test(fn)) return 'the mind list still draws an action label'
   if (!fn.includes('.reverse()')) return 'the mind list is not newest at top'
   if (!/<p id="line">/.test(html)) return 'the current action line is gone from the sheet'
@@ -3377,8 +3377,9 @@ check(246, 'his mind opens on topics, a topic starts with 3 thoughts, and Show m
   if (!mind.includes('id="thoughtList"') || !mind.includes('id="mindExtras"')) return 'the topic list or the older mind blocks are missing'
   if (mind.indexOf('id="thoughtList"') > mind.indexOf('id="mindExtras"')) return 'the topic list is not above the older mind blocks'
   const fn = js.slice(js.indexOf('function thoughtsDom'), js.indexOf("document.getElementById('askForm')"))
-  if (!fn.includes('hisList(s, 10000)')) return 'the mind list does not read all his real thoughts without actions crowding them out'
-  if (!fn.includes('groupThoughts(s, lines)')) return 'the mind list does not group thoughts into topics'
+  if (!fn.includes('liveThoughtsOf(s as unknown as CreatureState)')) return 'the mind list does not read his own thoughts through liveThoughtsOf'
+  if (/hisList\(/.test(fn)) return 'the mind list still reads the journal and action list through hisList'
+  if (!fn.includes('groupThoughts(s as unknown as CreatureState, lines)')) return 'the mind list does not group thoughts into topics'
   if (!js.includes('let topicLimit = 3')) return 'a topic does not open with 3 thoughts'
   if (!js.includes('topicLimit = Math.min(active.thoughts.length, topicLimit + 3)')) return 'Show more in a topic does not add 3 thoughts per tap'
   if (!fn.includes('id="topicShowMore"')) return 'the topic view has no Show more button'

@@ -7,7 +7,7 @@ import { buildYard } from './yard'
 import type { CreatureState } from '../shared/types'
 import { isSelfPicture, paintedNote, spotOf, toWorld, YARD_AT, YARD_SCALE, type Made, type Spot } from '../shared/zoo'
 import { sendSignal } from './signals'
-import { BUILDS, clockAt, hisList, timeAgo } from '../shared/mind'
+import { BUILDS, clockAt, timeAgo } from '../shared/mind'
 import { BUILT_AT, makeBuild } from './built'
 import { onLive } from './mind-view'
 import { sayThought as sayTop } from './thought-strip'
@@ -18,7 +18,7 @@ import { stripLineOf, topLineOf } from '../shared/words'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
 import { cleanInterestWords } from '../shared/interests'
 import { cleanInnerWords, type Aspiration, type Dream, type ExistAnswer, type Insight } from '../shared/inner-life'
-import { groupThoughts, type ThoughtTopic } from '../shared/thought-topics'
+import { groupThoughts, liveThoughtsOf, type ThoughtTopic } from '../shared/thought-topics'
 
 /** The parts of his file that the page reads and older files may not have. */
 type Soul = {
@@ -797,13 +797,14 @@ export async function startEnclosure(): Promise<void> {
     const list = document.getElementById('thoughtList')
     if (!list) return
     const sheet = document.getElementById('thoughtSheet')
-    // His real thoughts only, read from his whole thought log so the actions
-    // list cannot crowd them out. hisList is oldest first; the page shows the
-    // newest thought at the top and his current action stays on the top line.
-    const lines = hisList(s, 10000)
-      .filter((e) => e.kind === 'thought' && !noise(e.text))
+    // His own thoughts only, read from thoughtLog with the same filters as his
+    // mind: object captions, bare prop labels, activity recaps and the journal
+    // (the activity log) never feed the thoughts tab. liveThoughtsOf is oldest
+    // first; the page shows the newest thought at the top.
+    const lines = liveThoughtsOf(s as unknown as CreatureState)
+      .filter((e) => !noise(e.text))
       .reverse()
-    const topics = groupThoughts(s, lines)
+    const topics = groupThoughts(s as unknown as CreatureState, lines)
     currentTopics = topics
     if (openTopic && !topics.some((t) => t.name === openTopic)) {
       openTopic = ''
