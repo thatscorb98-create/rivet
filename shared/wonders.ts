@@ -15,6 +15,8 @@ export type WonderRecord = {
   at: string
   what: string
   text?: string
+  /** a real question about it in his own words, when he asked one */
+  question?: string
   /** where the thing really is, and where he will try */
   place?: string
   status?: WonderStatus
@@ -136,7 +138,7 @@ export function expireWonders(state: CreatureState, now: Date = new Date()): Won
  */
 export function addWonder(
   state: CreatureState,
-  args: { what: string; place?: string; at?: string; text?: string },
+  args: { what: string; place?: string; at?: string; text?: string; question?: string },
   now: Date = new Date(),
 ): WonderRecord {
   const host = state as unknown as { wonders?: WonderRecord[] }
@@ -148,6 +150,7 @@ export function addWonder(
   const same = [...list].reverse().find((w) => w?.status === 'open' && wonderWhat(w).toLowerCase() === what.toLowerCase())
   if (same) {
     if (place) same.place = place
+    if (args.question) same.question = args.question
     return same
   }
   const open = list.filter((w) => w?.status === 'open')
@@ -163,6 +166,7 @@ export function addWonder(
     what,
     ...(place ? { place } : {}),
     ...(args.text ? { text: args.text } : {}),
+    ...(args.question ? { question: args.question } : {}),
     status: 'open',
   }
   host.wonders = [...list, made].slice(-40)

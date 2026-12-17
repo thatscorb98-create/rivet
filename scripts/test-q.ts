@@ -29,7 +29,7 @@ import {
   verifyLikedRecord,
 } from '../shared/interests'
 import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf } from './mind/pull'
-import { nextQuestion, questionOfTopic } from '../shared/questions'
+import { nextQuestion } from '../shared/questions'
 import { pullWithDream, innerRecordOf } from './mind/inner-pull'
 import { completeDreamsForAct, mirrorInnerLife } from './mind/inner-sync'
 import {
@@ -64,6 +64,7 @@ import { questionAnswer, thoughtLine } from '../shared/answers'
 import {
   groupThoughts,
   isQuestionThought,
+  isWorthwhileQuestion,
   topicFromQuestion,
   topicFromLookup,
   plainTopicName,
@@ -5793,7 +5794,7 @@ await checkAsync(287, 'a topic reflection is written from real thoughts, stored 
 await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and keeps his own note with feeling and topic in the reading log and thoughtLog', async () => {
   const now = new Date()
   const older = (mins: number): string => new Date(now.getTime() - mins * 60_000).toISOString()
-  const withWonder = (what: string): CreatureState => {
+  const withWonder = (what: string, question?: string): CreatureState => {
     const s = blank()
     s.place = 'park'
     s.spot = { x: spotOf('park').x, z: spotOf('park').z }
@@ -5802,19 +5803,20 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
     s.lastTick = now.toISOString()
     s.feelings = { fullness: 0.5, energy: 0.55, wonder: 0.7, joy: 0.5, calm: 0.5 }
     ;(s as unknown as { wonders?: unknown[] }).wonders = [
-      { id: 'w-tree', at: older(60), what, place: 'tree', status: 'open' },
+      { id: 'w-tree', at: older(60), what, ...(question ? { question } : {}), place: 'tree', status: 'open' },
     ]
     s.lookups = []
     s.thoughtLog = []
     return s
   }
 
-  // a real wonder about a real thing becomes a plain question and topic
-  const s = withWonder('the big tree')
+  // only a real question in his own words becomes a question for the cafe
+  const qBig = 'why does the big tree keep its leaves?'
+  const s = withWonder('the big tree', qBig)
   const cand = nextQuestion(s, now)
-  if (!cand || cand.question !== 'what is the big tree?' || cand.topic !== 'the tree' || cand.fromWonder?.what !== 'the big tree')
-    return `the wondering did not become a real question: ${JSON.stringify(cand)}`
-  if (questionOfTopic('the sky') !== 'why does the sky change color?') return 'the sky topic has no plain question'
+  if (!cand || cand.question !== qBig || cand.topic !== 'the tree' || cand.fromWonder?.what !== 'the big tree')
+    return `the wondering question did not become a real question: ${JSON.stringify(cand)}`
+  if (isWorthwhileQuestion('what is the big tree?')) return 'a bare "what is the <thing>?" passed as a worthwhile question'
 
   // a furniture wondering is never a question about the world; his own question thought comes first
   const qs = blank()
@@ -5828,7 +5830,7 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
     return `his question thought did not beat furniture: ${JSON.stringify(qc)}`
   const furniture = withWonder('the wood crates')
   const noWonderQ = nextQuestion(furniture, now)
-  if (noWonderQ && noWonderQ.fromWonder) return `a furniture wonder became a question: ${JSON.stringify(noWonderQ)}`
+  if (noWonderQ) return `a thing-only wonder became a question: ${JSON.stringify(noWonderQ)}`
 
   const soul = defaultSoul()
   const dummy = (action = 'ponder'): Parameters<typeof pullWithQuestion>[0]['chosen'] =>
@@ -5853,9 +5855,9 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   const walkPull = pullWithQuestion({ state: s, chosen: dummy(), can: canPark, now })
   if (!walkPull || walkPull.pull !== 'walk' || walkPull.chosen.action !== 'walk' || walkPull.chosen.params.to !== 'netcafe')
     return `the wondering did not pull a walk to the cafe: ${JSON.stringify(walkPull)}`
-  if (walkPull.chosen.pulledQuestion !== 'what is the big tree?' || walkPull.chosen.questionTopic !== 'the tree' || walkPull.chosen.fromWonder !== 'the big tree')
+  if (walkPull.chosen.pulledQuestion !== qBig || walkPull.chosen.questionTopic !== 'the tree' || walkPull.chosen.fromWonder !== 'the big tree')
     return `the walk pull lost the wondering: ${JSON.stringify(walkPull.chosen)}`
-  if (!s.questionCarry || s.questionCarry.question !== 'what is the big tree?' || s.questionCarry.topic !== 'the tree')
+  if (!s.questionCarry || s.questionCarry.question !== qBig || s.questionCarry.topic !== 'the tree')
     return `the carried question was not kept for the cafe: ${JSON.stringify(s.questionCarry)}`
 
   // pull 2: at the cafe it becomes the lookup at the computer, with the question
@@ -5866,7 +5868,7 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   const lookPull = pullWithQuestion({ state: s, chosen: dummy(), can: canCafe, now })
   if (!lookPull || lookPull.pull !== 'lookup' || lookPull.chosen.action !== 'lookup')
     return `the carried question did not become a lookup: ${JSON.stringify(lookPull)}`
-  if (lookPull.chosen.params.query !== 'big tree' || lookPull.chosen.params.question !== 'what is the big tree?' || lookPull.chosen.params.fromWonder !== 'the big tree')
+  if (lookPull.chosen.params.query !== 'why does the big tree keep its leaves' || lookPull.chosen.params.question !== qBig || lookPull.chosen.params.fromWonder !== 'the big tree')
     return `the lookup does not carry the real question: ${JSON.stringify(lookPull.chosen.params)}`
   const qrec = questionPullRecordOf(lookPull.chosen)
   if (!qrec || qrec.pull !== 'lookup' || qrec.fromWonder !== 'the big tree') return 'the question pull was not recorded on the act'
@@ -5893,14 +5895,14 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
     | { learned?: string; topic?: string; feeling?: string; question?: string; fromWonder?: { what?: string }; fallback?: boolean; address?: string; lines?: string[] }
     | undefined
   if (!rec) return 'the lookup was not kept in the reading log'
-  if (rec.topic !== 'the tree' || rec.fromWonder?.what !== 'the big tree' || rec.question !== 'what is the big tree?')
+  if (rec.topic !== 'the tree' || rec.fromWonder?.what !== 'the big tree' || rec.question !== qBig)
     return `the reading log lost the wondering or topic: ${JSON.stringify(rec)}`
   if (!rec.feeling || !LOOKUP_FEELINGS.includes(rec.feeling as (typeof LOOKUP_FEELINGS)[number]))
     return `the lookup note names no plain feeling: ${rec.feeling}`
   if (!rec.learned || !/a big tree has a wide crown and deep roots/i.test(rec.learned))
     return `the note does not say what he really read: ${rec.learned}`
   if (/List of superlative trees/i.test(rec.learned)) return `the note kept the result title instead of the snippet: ${rec.learned}`
-  if (!/^I kept wondering "what is the big tree\?", so I went to the computer and looked it up\. I read that a big tree has a wide crown and deep roots in the ground\. It left me feeling /i.test(rec.learned))
+  if (!/^I kept wondering "why does the big tree keep its leaves\?", so I went to the computer and looked it up\. I read that a big tree has a wide crown and deep roots in the ground\. It left me feeling /i.test(rec.learned))
     return `the note is not his own plain reading of the snippet: ${rec.learned}`
   if (!lookupNoteOk(rec.learned)) return `the note is not 2 to 3 sentences with a feeling: ${rec.learned}`
   const sentences = rec.learned.split(/(?<=[.!?])\s+/).filter(Boolean)
@@ -5922,7 +5924,7 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   // question and its topic stay skipped for two days
   if (nextQuestion(s, new Date(now.getTime() + 60_000))) return 'a lookup pulled again inside the short block gap'
   const laterQ = nextQuestion(s, new Date(now.getTime() + 6 * 60_000))
-  if (laterQ && (laterQ.question === 'what is the big tree?' || laterQ.topic === 'the tree'))
+  if (laterQ && (laterQ.question === qBig || laterQ.topic === 'the tree'))
     return `the same looked-up question pulled again: ${JSON.stringify(laterQ)}`
 
   // a failed lookup is honest: it says it could not read the page and invents no answer
@@ -5988,7 +5990,7 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   ls.lookups = []
   ls.thoughtLog = []
   ;(ls as unknown as { wonders?: unknown[] }).wonders = [
-    { id: 'w-loop', at: new Date(liveNow.getTime() - 3_600_000).toISOString(), what: 'the big tree', place: 'tree', status: 'open' },
+    { id: 'w-loop', at: new Date(liveNow.getTime() - 3_600_000).toISOString(), what: 'the big tree', question: qBig, place: 'tree', status: 'open' },
   ]
   await runBlock({
     state: ls,
@@ -6037,7 +6039,7 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
     '<div class="result"><a class="result__a" href="#">Moon - Wikipedia</a>' +
     '<a class="result__snippet">The moon is Earth\'s only natural satellite and shines at night.</a></div>'
   ;(ms2 as unknown as { wonders?: unknown[] }).wonders = [
-    { id: 'w-moon', at: new Date(liveNow.getTime() - 3_600_000).toISOString(), what: 'the moon', place: 'pond', status: 'open' },
+    { id: 'w-moon', at: new Date(liveNow.getTime() - 3_600_000).toISOString(), what: 'the moon', question: 'why does the moon shine at night?', place: 'pond', status: 'open' },
   ]
   await runBlock({
     state: ms2,
@@ -6057,5 +6059,90 @@ await checkAsync(288, 'a real wondering pulls him to the cafe, looks it up, and 
   const tickSrc = readFileSync('scripts/tick.ts', 'utf8')
   if (!tickSrc.includes("const cafeNote = t.source === 'lookup'") || !tickSrc.includes('if (!cafeNote && kept.slice(-24)'))
     return 'the tick cleanup can strike a second real cafe lookup note as a repeat'
+  return null
+})
+
+// Check 289: no template question from a thing name; the cafe only starts from
+// a real question in his own words — his wondering question, a question in his
+// thought log, or Corbin's words. A top topic with no real question does not
+// send him to the cafe, and a wonder act can keep a real question.
+check(289, 'cafe questions come only from a real question in his own words, never a template from a thing name', () => {
+  if (!isWorthwhileQuestion('why does the sky turn red at night?')) return 'a why question was refused'
+  if (!isWorthwhileQuestion('what lives in a pond?')) return 'a what-lives question was refused'
+  if (!isWorthwhileQuestion('how does a fire keep burning?')) return 'a how question was refused'
+  if (isWorthwhileQuestion('what is the big tree?')) return 'a template \"what is the <thing>?\" was accepted'
+  if (isWorthwhileQuestion('what is there to know about the porch?')) return 'a template \"what is there to know about <thing>?\" was accepted'
+  if (isQuestionThought('what is the big tree?')) return 'a template question still counts as a question thought'
+  if (isWorthwhileQuestion('can I have a new pencil?')) return 'an ask for a thing passed as a world question'
+
+  const now = new Date('2026-12-17T12:00:00.000Z')
+  const old = new Date(now.getTime() - 60 * 60_000).toISOString()
+
+  // a thing-only wondering has no question: he stays home
+  const thingOnly = blank()
+  thingOnly.lastTick = now.toISOString()
+  ;(thingOnly as unknown as { wonders?: unknown[] }).wonders = [
+    { id: 'w-1', at: old, what: 'the big tree', place: 'tree', status: 'open' },
+  ]
+  if (nextQuestion(thingOnly, now)) return 'a thing-only wondering still made a template question'
+
+  // a real-life top topic with no real question does not send him to the cafe
+  const topOnly = blank()
+  topOnly.lastTick = now.toISOString()
+  topOnly.thoughtLog = [
+    { at: old, text: 'the pond is low and still today', from: 'him' },
+    { at: old, text: 'the pond holds the pale sky this morning', from: 'him' },
+  ]
+  if (nextQuestion(topOnly, now)) return 'a top topic with no real question still made a template question'
+
+  // his own question thought wins over a thing-only wonder
+  const ownQ = blank()
+  ownQ.lastTick = now.toISOString()
+  ownQ.thoughtLog = [{ at: old, text: 'why does the sky turn red at night?', from: 'him' }]
+  ;(ownQ as unknown as { wonders?: unknown[] }).wonders = [
+    { id: 'w-2', at: old, what: 'the wood crates', place: 'workbench', status: 'open' },
+  ]
+  const q1 = nextQuestion(ownQ, now)
+  if (!q1 || q1.question !== 'why does the sky turn red at night?' || q1.origin !== 'thought' || q1.topic !== 'the sky')
+    return `his real question thought was not picked: ${JSON.stringify(q1)}`
+
+  // Corbin's real question in chat or a letter is a real question too
+  const chatQ = blank()
+  chatQ.lastTick = now.toISOString()
+  ;(chatQ as unknown as { chat?: unknown[] }).chat = [
+    { at: old, from: 'person', text: 'why does the sky turn red at night?' },
+  ]
+  const q2 = nextQuestion(chatQ, now)
+  if (!q2 || q2.question !== 'why does the sky turn red at night?' || q2.origin !== 'person')
+    return `Corbin's real question was not picked: ${JSON.stringify(q2)}`
+
+  // a template question in an old thought log is never picked
+  const templateOnly = blank()
+  templateOnly.lastTick = now.toISOString()
+  templateOnly.thoughtLog = [{ at: old, text: 'what is the big tree?', from: 'him' }]
+  if (nextQuestion(templateOnly, now)) return 'an old template question was still picked'
+
+  // a wonder act keeps a real question in his own words, and refuses a template
+  const w = blank()
+  w.place = 'pond'
+  w.spot = { x: spotOf('pond').x, z: spotOf('pond').z }
+  w.lastTick = now.toISOString()
+  const bad = perform({ state: w, soul: defaultSoul(), action: 'wonder', params: { what: 'the pond', question: 'what is the pond?' }, now, madeDir: mkdtempSync(join(tmpdir(), 'rivet-wq-')), secs: 30 })
+  if (!bad.success) return `the wonder act failed: ${bad.message}`
+  const badW = (w as unknown as { wonders?: { question?: string }[] }).wonders?.slice(-1)[0]
+  if (badW?.question) return 'a template question was stored on the wonder'
+  const w2 = blank()
+  w2.place = 'pond'
+  w2.spot = { x: spotOf('pond').x, z: spotOf('pond').z }
+  w2.lastTick = now.toISOString()
+  const good = perform({ state: w2, soul: defaultSoul(), action: 'wonder', params: { what: 'the pond', question: 'what lives in a pond?' }, now, madeDir: mkdtempSync(join(tmpdir(), 'rivet-wq2-')), secs: 30 })
+  if (!good.success) return `the wonder act with a real question failed: ${good.message}`
+  const goodW = (w2 as unknown as { wonders?: { question?: string }[] }).wonders?.slice(-1)[0]
+  if (goodW?.question !== 'what lives in a pond?') return `the wonder did not keep his real question: ${JSON.stringify(goodW)}`
+  if (!(w2.thoughtLog ?? []).some((t) => t.text === 'what lives in a pond?' && t.source === 'wonder'))
+    return 'the wonder question did not enter his thought log'
+  const q3 = nextQuestion(w2, now)
+  if (!q3 || q3.question !== 'what lives in a pond?' || !['thought', 'wonder'].includes(q3.origin))
+    return `the wonder question did not become the cafe question: ${JSON.stringify(q3)}`
   return null
 })

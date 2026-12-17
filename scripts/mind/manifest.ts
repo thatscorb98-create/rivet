@@ -1179,11 +1179,11 @@ export function offersOf(view: WorldView): Offers {
   const canWonder = openWonders(state).length < WONDER_MAX_OPEN
   if (thoughtful(state)) {
     add('ponder', 'stand and think', 'stand still and turn over one real thing, with nothing to show for it', 45)
-    if (canWonder) add('wonder', 'wonder about something', 'wonder about one real thing near you, in "what", and then try something about it', 40)
+    if (canWonder) add('wonder', 'wonder about something', 'wonder about one real thing near you, in "what"; put a real question about it in "question" in your own words (why, how, what lives, what happens when), never "what is the <thing>?", and then try something about it', 40)
     else cannot.push({ name: 'wonder', why: 'two wonderings are already open. Try something about one of them first' })
   } else {
     add('ponder', 'stand and think', 'stand still and turn over one real thing, with nothing to show for it', 45)
-    if (canWonder) add('wonder', 'wonder about something', 'wonder about one real thing near you, in "what", and then try something about it', 40)
+    if (canWonder) add('wonder', 'wonder about something', 'wonder about one real thing near you, in "what"; put a real question about it in "question" in your own words (why, how, what lives, what happens when), never "what is the <thing>?", and then try something about it', 40)
     else cannot.push({ name: 'wonder', why: 'two wonderings are already open. Try something about one of them first' })
   }
   const piled = (state.thoughtLog ?? []).filter((t) => Date.now() - Date.parse(t.at) < 3_600_000).length

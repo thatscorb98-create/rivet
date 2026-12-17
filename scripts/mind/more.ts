@@ -7,6 +7,7 @@ import { LANDMARK_JOBS, LANDMARK_JOB_NAMES, runLandmarkJob } from '../../shared/
 import { KEEPSAKE_JOBS, runKeepsakeJob } from '../../shared/keepsakes'
 import { TIDY_JOBS, runTidyAct } from '../../shared/tidy'
 import { addWonder, wonderPlaceOf } from '../../shared/wonders'
+import { isWorthwhileQuestion, topicFromQuestion } from '../../shared/thought-topics'
 
 /**
  * The wider set of small, real acts.
@@ -404,11 +405,22 @@ function wonder(args: MoreArgs): MoreResult | string {
     (asked ? options.find((o) => o.name.toLowerCase().includes(asked) || asked.includes(o.name.toLowerCase())) : null) ??
     options[(state.decisions ?? []).length % options.length]
   const where = wonderPlaceOf(picked.name, args.place)
-  addWonder(state, { what: picked.name, place: where, at: now.toISOString() }, now)
+  // A wondering can carry one real question in his own words. A bare thing
+  // name is not a question, and no template question is built from it.
+  const askedQ = String(args.params.question ?? '').replace(/\s+/g, ' ').trim()
+  const question = isWorthwhileQuestion(askedQ) ? askedQ : ''
+  addWonder(state, { what: picked.name, place: where, at: now.toISOString(), ...(question ? { question } : {}) }, now)
+  if (question) {
+    const topic = topicFromQuestion(question)
+    const log = state.thoughtLog ?? []
+    if (!log.slice(-3).some((t) => t.text.trim().toLowerCase() === question.toLowerCase())) {
+      state.thoughtLog = [...log, { at: now.toISOString(), text: question, from: 'him' as const, topic, source: 'wonder' as const }].slice(-400)
+    }
+  }
   discovered(state, now.toISOString(), `wondered about ${picked.name}`, where || args.place)
   return {
-    message: `You wondered about ${picked.name}: ${picked.detail}. You will try something about it at ${placeLabel(where || args.place)}.`,
-    changes: { wondered: picked.name, wonderPlace: where || args.place },
+    message: `You wondered about ${picked.name}: ${picked.detail}.${question ? ` The question you keep: "${question}"` : ''} You will try something about it at ${placeLabel(where || args.place)}.`,
+    changes: { wondered: picked.name, wonderPlace: where || args.place, ...(question ? { wonderQuestion: question } : {}) },
     observations: ['A wondering ends in a try at the place where the thing is.'],
   }
 }

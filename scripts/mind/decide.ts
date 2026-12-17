@@ -164,6 +164,7 @@ Answer with JSON only. No code block, no greeting, no note. Exactly this shape:
 THE RULES OF THE ANSWER
 - "action.name" must be one of the actions you are offered, and it must be the exact name, never a sentence: "paint", not "paint the pond". Use "params" for the rest: {"subject":"pond"}, {"at":"the pond"}, {"what":"wall"}, {"words":"..."}.
 - "doing" is the body: what you pick up, where you step, what you put down. It is not a thought.
+- A real question about the world is welcome in your "think" line, and in "question" when you choose wonder: why does..., how does..., what lives..., what happens when... Never "what is the <thing>?"; that only names it and is not a question. Ask about what you really saw, what you read from Corbin, or what you wondered, in your own words.
 - "narration" is spoken out loud. "think" is inside your head. They must never be the same sentence, and never the same idea in other words.
 - "intention" is "keep" while you are in the middle of something, and "change" when you drop it or start something else. When you change it, give "task" with the new title and its step out of the total.
 - Say only what happened or what you are doing now. Never invent a thing you have not seen, a feeling you do not have, or work you have not done.

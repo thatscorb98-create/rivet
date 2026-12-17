@@ -176,6 +176,13 @@ export function isQuestionThought(text: string): boolean {
   if (words.length < 3 || words.length > 22) return false
   if (/^(can|could|may|will|would)\s+(i|we)\b/i.test(line)) return false
   if (/\b(meaning of life|my purpose|who am i|what am i|do i exist)\b/i.test(line)) return false
+  // "what is the <thing>?" only names a thing; it is not a real question.
+  // A real "what is ... made of / used for?" still gets through.
+  const definition = line.match(/^what(?:'s| is| are)\s+(?:the|a|an)\s+(.+?)\??$/i)
+  if (definition && !/\b(made|make|need|mean|happen|live|grow|work|move|change|come|go|eat|drink|breathe|do|does)\b/i.test(definition[1]))
+    return false
+  if (/^what is there to (?:know|learn|say) about\b/i.test(line)) return false
+  if (/^what (?:is|are) (?:the )?[a-z'-]+(?:\s+[a-z'-]+)?\??$/i.test(line)) return false
   const opens = /^(why|how|where|what|when|which|who|does|do|did|is|are|can|could|will|would|should)\b/i.test(line)
   if (!opens) return false
   if (/^(does|do|did|is|are|can|could|will|would|should)\b/i.test(line) && !/\?\s*$/.test(line)) return false
@@ -185,6 +192,20 @@ export function isQuestionThought(text: string): boolean {
     if (!/^(why|how|where|what|when|which|who)\b/i.test(line)) return false
     if (!WORLD_THINGS.some((w) => w.re.test(line))) return false
   }
+  return true
+}
+
+/**
+ * True only for a question worth asking about the world, in his own words:
+ * why, how, what lives, what happens when, and the like. A bare "what is the
+ * <thing>?", a yes/no question about himself, or an ask for a thing is not it.
+ */
+export function isWorthwhileQuestion(text: string): boolean {
+  const line = cleanText(text)
+  if (!isQuestionThought(line)) return false
+  if (line.split(/\s+/).filter(Boolean).length < 4) return false
+  if (/^(do|does|did|can|could|will|would|should|are|is|am)\s+(you|i|we|he|she|they)\b/i.test(line)) return false
+  if (/^what is there to (?:know|learn|say) about\b/i.test(line)) return false
   return true
 }
 
