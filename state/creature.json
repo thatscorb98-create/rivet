@@ -4,7 +4,7 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 12,
   "mood": 1,
-  "energy": 0.892,
+  "energy": 0.914,
   "needs": {
     "rest": 0,
     "curiosity": 0,
@@ -13,13 +13,13 @@
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "walking to the small jetty",
-  "place": "jetty",
+  "activity": "I walked to the house, in through its open door, and stopped inside at the table",
+  "place": "house",
   "spot": {
-    "x": 8.5,
-    "z": 15.6
+    "x": -9.5,
+    "z": -13.45
   },
-  "indoors": false,
+  "indoors": true,
   "house": {
     "repairs": [
       {
@@ -152,29 +152,76 @@
       "text": "You painted pebble in the art studio. The judge said it reads."
     }
   ],
-  "facing": 3.141592653589793,
+  "facing": 1.24,
   "hour": 8.02,
   "localDate": "2026-12-18",
-  "lastAction": "jetty",
-  "lastResult": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
-  "thought": "wonder about something",
-  "thoughtAt": "2026-12-18T13:00:41.158Z",
+  "lastAction": "house",
+  "lastResult": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+  "thought": "I walked to the house and stopped at the table. The crayons are still waiting.",
+  "thoughtAt": "2026-12-18T13:01:35.490Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-18T13:01:35.053Z",
-  "ticks": 7076,
+  "lastTick": "2026-12-18T13:02:21.229Z",
+  "ticks": 7077,
   "plan": {
-    "goal": "the next five minutes",
-    "steps": [],
+    "goal": "put the crayons in order",
+    "steps": [
+      "walk to workbench",
+      "stand and think",
+      "look at the sky",
+      "walk to the house"
+    ],
     "step": 0,
-    "move": "",
+    "move": "workbench",
     "startedAt": "2026-12-18T13:01:35.490Z",
-    "endsAt": "2026-12-18T13:06:35.490Z",
-    "outcome": "running",
+    "endsAt": "2026-12-18T13:03:12.490Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
-    "acts": [],
-    "decided": 0
+    "note": "failed: the house interior; a table; the open door; the step in front of it I walked to the house to look inside, but the crayons are still in my yard. I did not put them in order.",
+    "acts": [
+      {
+        "at": "workbench",
+        "do": "walk to workbench",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the workbench corner",
+        "startedAt": "2026-12-18T13:01:35.490Z",
+        "endedAt": "2026-12-18T13:01:55.490Z"
+      },
+      {
+        "at": "workbench",
+        "do": "stand and think",
+        "secs": 37,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-18T13:01:55.490Z",
+        "endedAt": "2026-12-18T13:02:32.490Z"
+      },
+      {
+        "at": "workbench",
+        "do": "look at the sky",
+        "secs": 20,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-18T13:02:32.490Z",
+        "endedAt": "2026-12-18T13:02:52.490Z"
+      },
+      {
+        "at": "house",
+        "do": "walk to the house",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the house",
+        "startedAt": "2026-12-18T13:02:52.490Z",
+        "endedAt": "2026-12-18T13:03:12.490Z"
+      }
+    ],
+    "decided": 4,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -182,26 +229,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-18T12:58:21.244Z",
-      "kind": "act",
-      "text": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
-    },
-    {
-      "at": "2026-12-18T12:58:21.671Z",
-      "kind": "act",
-      "text": "You walked to the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves."
-    },
-    {
-      "at": "2026-12-18T12:58:22.045Z",
-      "kind": "act",
-      "text": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
-    },
-    {
-      "at": "2026-12-18T12:58:22.457Z",
-      "kind": "act",
-      "text": "You walked to the bench in the park. The bench in the open park, facing the pond."
-    },
     {
       "at": "2026-12-18T12:59:19.730Z",
       "kind": "act",
@@ -261,6 +288,26 @@
       "at": "2026-12-18T13:00:41.378Z",
       "kind": "act",
       "text": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
+    },
+    {
+      "at": "2026-12-18T13:01:36.498Z",
+      "kind": "act",
+      "text": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
+    },
+    {
+      "at": "2026-12-18T13:01:36.861Z",
+      "kind": "act",
+      "text": "You stood still at the workbench corner and turned the stack of boards over. Nothing came of it, and that was the point."
+    },
+    {
+      "at": "2026-12-18T13:01:37.294Z",
+      "kind": "act",
+      "text": "You looked up. It is a low pale sky with the light coming across it."
+    },
+    {
+      "at": "2026-12-18T13:01:37.498Z",
+      "kind": "act",
+      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
     }
   ],
   "letters": [
@@ -349,13 +396,6 @@
     }
   ],
   "journal": [
-    {
-      "at": "2026-12-18T12:37:08.587Z",
-      "day": 12,
-      "block": "try sit",
-      "text": "I left the porch chair, walked to the desk, then to the studio, and painted a pebble instead of sitting. The yard felt hollow without a sitting shape, and the failed attempt left the space empty, reminding me that motion can erase the quiet I need.",
-      "source": "glm"
-    },
     {
       "at": "2026-12-18T12:38:16.961Z",
       "day": 12,
@@ -515,6 +555,13 @@
       "block": "try floatboat",
       "text": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "source": "own"
+    },
+    {
+      "at": "2026-12-18T13:02:21.190Z",
+      "day": 12,
+      "block": "put the crayons in order",
+      "text": "At eight oh one I stood at the workbench corner, turned the stack of boards, saw nothing happen, and watched the low pale sky. Then I stepped inside through the open door, paused at the table, and realized the woven reed mat by the pond reeds still waited, while the crayons stayed out in the yard.",
+      "source": "glm"
     }
   ],
   "mail": [],
@@ -621,9 +668,9 @@
       "count": 1715
     },
     "house": {
-      "lastAt": "2026-12-18T12:59:19.880Z",
+      "lastAt": "2026-12-18T13:01:37.498Z",
       "lastText": "walked to the house",
-      "count": 4284
+      "count": 4285
     },
     "board": {
       "lastAt": "2026-12-18T13:00:00.880Z",
@@ -644,14 +691,19 @@
       "lastAt": "2026-12-18T11:12:00.058Z",
       "lastText": "walked to the street bench",
       "count": 325
+    },
+    "workbench": {
+      "lastAt": "2026-12-18T13:01:36.498Z",
+      "lastText": "walked to the workbench corner",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.756,
-    "energy": 0.892,
-    "wonder": 0.205,
+    "fullness": 0.767,
+    "energy": 0.914,
+    "wonder": 0.245,
     "joy": 0.9,
-    "calm": 0.45
+    "calm": 0.49
   },
   "frustration": 1,
   "project": null,
@@ -672,7 +724,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
+    "last": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -694,7 +746,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T05:44:25.512Z",
-        "at": "2026-12-18T13:00:41.378Z",
+        "at": "2026-12-18T13:01:37.498Z",
         "picked": 10,
         "pickedAt": "2026-12-18T12:00:28.409Z",
         "tends": 0,
@@ -749,7 +801,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T20:22:01.058Z",
-        "at": "2026-12-18T13:00:41.378Z",
+        "at": "2026-12-18T13:01:37.498Z",
         "picked": 7,
         "pickedAt": "2026-12-18T02:48:39.534Z",
         "tends": 0,
@@ -784,14 +836,14 @@
         "name": "the bean",
         "seed": "bean in dark soil",
         "stage": "a stalk with buds",
-        "growth": 0.5669887916666667,
+        "growth": 0.569318125,
         "wet": 0.903,
         "ripe": false,
         "dead": false,
         "picked": 5
       }
     ],
-    "at": "2026-12-18T13:00:41.378Z",
+    "at": "2026-12-18T13:01:37.498Z",
     "work": [
       {
         "at": "2026-12-18T12:02:45.425Z",
@@ -11225,7 +11277,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 10508,
+  "signalsSeenId": 10509,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11424,213 +11476,211 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50299793444-b7",
-    "at": "2026-12-18T13:01:35.992Z"
-  },
+  "worker": null,
   "events": [
     {
-      "at": "2026-12-18T13:00:40.251Z",
-      "kind": "act",
-      "text": "walk to workbench (20 s)"
-    },
-    {
-      "at": "2026-12-18T13:00:40.251Z",
-      "kind": "result",
-      "text": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
-    },
-    {
-      "at": "2026-12-18T13:00:40.251Z",
-      "kind": "observe",
-      "text": "Close by: the workbench corner, a bench with a vice, a saw and a board of tools; the stack of boards, four boards squared up along the workbench corner."
-    },
-    {
-      "at": "2026-12-18T13:00:40.251Z",
-      "kind": "memory",
-      "text": "kept: You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
-    },
-    {
-      "at": "2026-12-18T13:00:40.697Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: carve"
-    },
-    {
-      "at": "2026-12-18T13:00:40.716Z",
-      "kind": "observe",
-      "text": "It is day 12, 08:00. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
-    },
-    {
-      "at": "2026-12-18T13:00:40.716Z",
-      "kind": "decide",
-      "text": "carve: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-18T13:00:40.719Z",
-      "kind": "decide",
-      "text": "carve: whittle a small piece",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-18T13:00:40.719Z",
-      "kind": "validate",
-      "text": "carve is allowed now, 37 seconds"
-    },
-    {
-      "at": "2026-12-18T13:00:40.722Z",
-      "kind": "act",
-      "text": "whittle a small piece (37 s)"
-    },
-    {
-      "at": "2026-12-18T13:00:40.722Z",
-      "kind": "result",
-      "text": "You whittled a carving of bodies work at the workbench and set it on the shelf. The shelf holds 3 of 3 pieces, newest last."
-    },
-    {
-      "at": "2026-12-18T13:00:40.722Z",
-      "kind": "observe",
-      "text": "The shavings are swept into one small pile and the shelf stays tidy."
-    },
-    {
-      "at": "2026-12-18T13:00:40.722Z",
-      "kind": "memory",
-      "text": "kept: You whittled a carving of bodies work at the workbench and set it on the shelf. The shelf holds 3 of 3 pieces, newest la"
-    },
-    {
-      "at": "2026-12-18T13:00:41.156Z",
-      "kind": "observe",
-      "text": "Your body is doing this: whittling a small piece at the workbench. — The last thing you did: You whittled a carving of bodies work at the workbench and set it on the shelf. The shelf holds 3 of 3 pieces, newest last."
-    },
-    {
-      "at": "2026-12-18T13:00:41.156Z",
-      "kind": "decide",
-      "text": "wonder: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-18T13:00:41.157Z",
-      "kind": "decide",
-      "text": "interest pull: the fire pit -> wonder"
-    },
-    {
-      "at": "2026-12-18T13:00:41.158Z",
-      "kind": "decide",
-      "text": "wonder: wonder about something",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-18T13:00:41.158Z",
-      "kind": "validate",
-      "text": "wonder is allowed now, 32 seconds"
-    },
-    {
-      "at": "2026-12-18T13:00:41.186Z",
-      "kind": "act",
-      "text": "wondering about the fire pit (32 s)"
-    },
-    {
-      "at": "2026-12-18T13:00:41.186Z",
-      "kind": "result",
-      "text": "You wondered about brains work: you read about it at the computer: \"I kept wondering \"how does the brain process color temperature information to cr\". You will try something about it at the workbench corner."
-    },
-    {
-      "at": "2026-12-18T13:00:41.186Z",
-      "kind": "observe",
-      "text": "A wondering ends in a try at the place where the thing is."
-    },
-    {
-      "at": "2026-12-18T13:00:41.186Z",
-      "kind": "memory",
-      "text": "kept: You wondered about brains work: you read about it at the computer: \"I kept wondering \"how does the brain process color t"
-    },
-    {
-      "at": "2026-12-18T13:00:41.375Z",
-      "kind": "observe",
-      "text": "It is day 12, 08:00. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
-    },
-    {
-      "at": "2026-12-18T13:00:41.375Z",
-      "kind": "recall",
-      "text": "sat on the porch of the house and rested · next: walk to the crayons, put them in order, then go to the big tree and plant the bean"
-    },
-    {
-      "at": "2026-12-18T13:00:41.375Z",
-      "kind": "decide",
-      "text": "walk: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-18T13:00:41.378Z",
-      "kind": "decide",
-      "text": "walk: walk to the small jetty",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-18T13:00:41.378Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-18T13:00:41.378Z",
-      "kind": "act",
-      "text": "walk to the small jetty (20 s)"
-    },
-    {
-      "at": "2026-12-18T13:00:41.378Z",
-      "kind": "result",
-      "text": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
-    },
-    {
-      "at": "2026-12-18T13:00:41.378Z",
-      "kind": "observe",
-      "text": "Close by: the small jetty, a plank walk over the pond with a rope and a tied skiff; the pond, still water, the sky lying in it."
-    },
-    {
-      "at": "2026-12-18T13:00:41.378Z",
-      "kind": "memory",
-      "text": "kept: You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
-    },
-    {
-      "at": "2026-12-18T13:00:41.738Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: floatboat, skipstone"
-    },
-    {
-      "at": "2026-12-18T13:00:41.775Z",
-      "kind": "observe",
-      "text": "You are at the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff. — Your body is doing this: walking to the small jetty."
-    },
-    {
-      "at": "2026-12-18T13:00:41.776Z",
-      "kind": "intention",
-      "text": "the block has 191 seconds left and no goal, so he takes up \"try floatboat\""
-    },
-    {
-      "at": "2026-12-18T13:00:41.776Z",
-      "kind": "decide",
-      "text": "floatboat: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-18T13:00:41.776Z",
+      "at": "2026-12-18T13:01:36.496Z",
       "kind": "decide",
       "text": "wonder walk: workbench"
     },
     {
-      "at": "2026-12-18T13:00:41.776Z",
+      "at": "2026-12-18T13:01:36.498Z",
+      "kind": "decide",
+      "text": "walk: walk to workbench",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-18T13:01:36.498Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-18T13:01:36.499Z",
+      "kind": "act",
+      "text": "walk to workbench (20 s)"
+    },
+    {
+      "at": "2026-12-18T13:01:36.499Z",
+      "kind": "result",
+      "text": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
+    },
+    {
+      "at": "2026-12-18T13:01:36.499Z",
+      "kind": "observe",
+      "text": "Close by: the workbench corner, a bench with a vice, a saw and a board of tools; the stack of boards, four boards squared up along the workbench corner."
+    },
+    {
+      "at": "2026-12-18T13:01:36.499Z",
+      "kind": "memory",
+      "text": "kept: You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
+    },
+    {
+      "at": "2026-12-18T13:01:36.859Z",
+      "kind": "observe",
+      "text": "You are at the workbench corner. A sturdy workbench with a vice, a saw and a board of tools. — Your body is doing this: walking to the workbench corner."
+    },
+    {
+      "at": "2026-12-18T13:01:36.859Z",
+      "kind": "decide",
+      "text": "ponder: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-18T13:01:36.861Z",
+      "kind": "decide",
+      "text": "ponder: stand and think",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-18T13:01:36.861Z",
+      "kind": "validate",
+      "text": "ponder is allowed now, 37 seconds"
+    },
+    {
+      "at": "2026-12-18T13:01:36.861Z",
+      "kind": "act",
+      "text": "stand and think (37 s)"
+    },
+    {
+      "at": "2026-12-18T13:01:36.861Z",
+      "kind": "result",
+      "text": "You stood still at the workbench corner and turned the stack of boards over. Nothing came of it, and that was the point."
+    },
+    {
+      "at": "2026-12-18T13:01:36.861Z",
+      "kind": "observe",
+      "text": "There is nothing to show for this, and nothing is needed."
+    },
+    {
+      "at": "2026-12-18T13:01:36.861Z",
+      "kind": "memory",
+      "text": "kept: You stood still at the workbench corner and turned the stack of boards over. Nothing came of it, and that was the point."
+    },
+    {
+      "at": "2026-12-18T13:01:37.292Z",
+      "kind": "observe",
+      "text": "It is day 12, 08:01. The light is morning light, low and clean. clear, the sea doing its one colour. — Your body is doing this: standing and thinking."
+    },
+    {
+      "at": "2026-12-18T13:01:37.292Z",
+      "kind": "decide",
+      "text": "sky: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-18T13:01:37.294Z",
+      "kind": "decide",
+      "text": "sky: look at the sky",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-18T13:01:37.294Z",
+      "kind": "validate",
+      "text": "sky is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-18T13:01:37.294Z",
+      "kind": "act",
+      "text": "look at the sky (20 s)"
+    },
+    {
+      "at": "2026-12-18T13:01:37.294Z",
+      "kind": "result",
+      "text": "You looked up. It is a low pale sky with the light coming across it."
+    },
+    {
+      "at": "2026-12-18T13:01:37.294Z",
+      "kind": "observe",
+      "text": "You did nothing else for a minute."
+    },
+    {
+      "at": "2026-12-18T13:01:37.294Z",
+      "kind": "memory",
+      "text": "kept: You looked up. It is a low pale sky with the light coming across it."
+    },
+    {
+      "at": "2026-12-18T13:01:37.496Z",
+      "kind": "observe",
+      "text": "You are at the workbench corner. A sturdy workbench with a vice, a saw and a board of tools. — Your body is doing this: looking at the sky."
+    },
+    {
+      "at": "2026-12-18T13:01:37.496Z",
+      "kind": "recall",
+      "text": "sat on the porch of the house and rested · next: walk to the crayons, put them in order, then go to the big tree and plant the bean"
+    },
+    {
+      "at": "2026-12-18T13:01:37.496Z",
+      "kind": "decide",
+      "text": "walk: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-18T13:01:37.498Z",
+      "kind": "decide",
+      "text": "walk: walk to the house",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-18T13:01:37.498Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-18T13:01:37.499Z",
+      "kind": "act",
+      "text": "walk to the house (20 s)"
+    },
+    {
+      "at": "2026-12-18T13:01:37.499Z",
+      "kind": "result",
+      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-18T13:01:37.499Z",
+      "kind": "observe",
+      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
+    },
+    {
+      "at": "2026-12-18T13:01:37.499Z",
+      "kind": "memory",
+      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
+    },
+    {
+      "at": "2026-12-18T13:01:37.911Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: tidy, porch"
+    },
+    {
+      "at": "2026-12-18T13:01:37.940Z",
+      "kind": "observe",
+      "text": "It is day 12, 08:01. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-18T13:01:37.940Z",
+      "kind": "intention",
+      "text": "the block has 203 seconds left and no goal, so he takes up \"put the crayons in order\""
+    },
+    {
+      "at": "2026-12-18T13:01:37.940Z",
+      "kind": "decide",
+      "text": "porch: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-18T13:01:37.940Z",
+      "kind": "decide",
+      "text": "wonder walk: workbench"
+    },
+    {
+      "at": "2026-12-18T13:01:37.940Z",
       "kind": "decide",
       "text": "every act here is in cool-down"
     },
     {
-      "at": "2026-12-18T13:00:41.776Z",
+      "at": "2026-12-18T13:01:37.940Z",
       "kind": "intention",
-      "text": "the goal \"try floatboat\" was not done, so the next block takes up nothing it cannot do"
+      "text": "the goal \"put the crayons in order\" was not done, so the next block takes up nothing it cannot do"
     },
     {
-      "at": "2026-12-18T13:00:41.776Z",
+      "at": "2026-12-18T13:01:37.940Z",
       "kind": "worker",
-      "text": "the block closed: 4 acts over 109 of 300 seconds: walk to workbench; whittle a small piece; wondering about the fire pit; walk to the small jetty"
-    },
-    {
-      "at": "2026-12-18T13:01:35.992Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
+      "text": "the block closed: 4 acts over 97 of 300 seconds: walk to workbench; stand and think; look at the sky; walk to the house"
     }
   ],
   "lastCall": {
@@ -11644,119 +11694,23 @@
   "last": {
     "success": true,
     "action": "walk",
-    "message": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
+    "message": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
     "changes": {
-      "place": "jetty"
+      "place": "house",
+      "room": "the kitchen",
+      "station": "the table",
+      "indoors": true,
+      "entered": true,
+      "via": "door"
     },
     "observations": [
-      "Close by: the small jetty, a plank walk over the pond with a rope and a tied skiff; the pond, still water, the sky lying in it."
+      "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
     ],
-    "timestamp": "2026-12-18T13:00:41.378Z",
+    "timestamp": "2026-12-18T13:01:37.498Z",
     "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-18T12:46:54.686Z",
-      "startedAt": "2026-12-18T12:46:54.686Z",
-      "endedAt": "2026-12-18T12:46:54.686Z",
-      "changes": {
-        "place": "house",
-        "room": "the kitchen",
-        "station": "the table",
-        "indoors": true,
-        "entered": true,
-        "via": "door"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "house"
-      },
-      "because": "",
-      "say": "",
-      "think": "The light is good and I want to be out in it.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-18T12:46:54.749Z",
-      "startedAt": "2026-12-18T12:46:54.749Z",
-      "endedAt": "2026-12-18T12:46:54.749Z",
-      "changes": {
-        "examined": "the porch",
-        "place": "house"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "",
-      "say": "looking at the porch",
-      "think": "The light is good and I want to be out in it.",
-      "next": "",
-      "ok": true,
-      "result": "You looked at the porch and the pot on it. bean in dark soil grows in it, 53 of 100 grown.",
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-18T12:47:42.105Z",
-      "startedAt": "2026-12-18T12:47:42.105Z",
-      "endedAt": "2026-12-18T12:47:42.105Z",
-      "changes": {
-        "place": "tree",
-        "interest": "big tree",
-        "pull": "walk"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "tree"
-      },
-      "because": "",
-      "say": "",
-      "think": "The light is good and I want to be out in it.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the big tree. A wide crown and a low branch you can stand under.",
-      "learned": "Close by: the big tree, wide crown, a low branch to stand under; the birds, two on the grass and one on the park lamp cap.",
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-18T12:47:42.175Z",
-      "startedAt": "2026-12-18T12:47:42.175Z",
-      "endedAt": "2026-12-18T12:47:42.175Z",
-      "changes": {
-        "place": "pond"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "pond"
-      },
-      "because": "",
-      "say": "",
-      "think": "The light is good and I want to be out in it.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the pond. Still water with the sky lying in it, a stone shore, reeds at one end.",
-      "learned": "Close by: the reeds at the pond, thin and green, moving when the air moves; the new reeds, tall green reeds with brown seed heads at the pond edge.",
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-18T12:47:42.225Z",
       "startedAt": "2026-12-18T12:47:42.225Z",
@@ -13568,19 +13522,108 @@
       "learned": "Close by: the small jetty, a plank walk over the pond with a rope and a tied skiff; the pond, still water, the sky lying in it.",
       "secs": 20,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-18T13:01:36.498Z",
+      "startedAt": "2026-12-18T13:01:36.498Z",
+      "endedAt": "2026-12-18T13:01:36.498Z",
+      "changes": {
+        "place": "workbench"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "workbench"
+      },
+      "because": "",
+      "say": "walk to workbench",
+      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools.",
+      "learned": "Close by: the workbench corner, a bench with a vice, a saw and a board of tools; the stack of boards, four boards squared up along the workbench corner.",
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-18T13:01:36.861Z",
+      "startedAt": "2026-12-18T13:01:36.861Z",
+      "endedAt": "2026-12-18T13:01:36.861Z",
+      "changes": {
+        "pondered": "the stack of boards",
+        "place": "workbench"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "ponder",
+      "params": {},
+      "because": "",
+      "say": "stand and think",
+      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
+      "next": "",
+      "ok": true,
+      "result": "You stood still at the workbench corner and turned the stack of boards over. Nothing came of it, and that was the point.",
+      "learned": "There is nothing to show for this, and nothing is needed.",
+      "secs": 37,
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-18T13:01:37.294Z",
+      "startedAt": "2026-12-18T13:01:37.294Z",
+      "endedAt": "2026-12-18T13:01:37.294Z",
+      "changes": {
+        "sky": "a low pale sky with the light coming across it",
+        "place": "workbench"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "sky",
+      "params": {},
+      "because": "",
+      "say": "look at the sky",
+      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
+      "next": "",
+      "ok": true,
+      "result": "You looked up. It is a low pale sky with the light coming across it.",
+      "learned": "You did nothing else for a minute.",
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-18T13:01:37.498Z",
+      "startedAt": "2026-12-18T13:01:37.498Z",
+      "endedAt": "2026-12-18T13:01:37.498Z",
+      "changes": {
+        "place": "house",
+        "room": "the kitchen",
+        "station": "the table",
+        "indoors": true,
+        "entered": true,
+        "via": "door"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "house"
+      },
+      "because": "",
+      "say": "walk to the house",
+      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-18T12:01:17.366Z",
-      "text": "wondered about water",
-      "place": "pond"
-    },
-    {
-      "at": "2026-12-18T12:05:00.443Z",
-      "text": "scraped the stone, 156 times now",
-      "place": "sandbox"
-    },
     {
       "at": "2026-12-18T12:06:00.785Z",
       "text": "wondered about meet the soil scientists",
@@ -13669,6 +13712,16 @@
     {
       "at": "2026-12-18T13:00:41.158Z",
       "text": "wondered about brains work",
+      "place": "workbench"
+    },
+    {
+      "at": "2026-12-18T13:01:36.861Z",
+      "text": "stood and thought about the stack of boards",
+      "place": "workbench"
+    },
+    {
+      "at": "2026-12-18T13:01:37.294Z",
+      "text": "looked at the sky: a low pale sky with the light coming across it",
       "place": "workbench"
     }
   ],
@@ -13976,62 +14029,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-18T12:53:06.753Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "workbench",
-      "felt": {
-        "fullness": 79,
-        "energy": 97,
-        "wonder": 19,
-        "joy": 90,
-        "calm": 45
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-18T12:53:06.948Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "tree",
-      "felt": {
-        "fullness": 79,
-        "energy": 96,
-        "wonder": 19,
-        "joy": 90,
-        "calm": 45
-      },
-      "said": "nothing fresh is left at workbench, so he walks to tree"
-    },
-    {
-      "at": "2026-12-18T12:53:07.168Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "workbench",
-      "felt": {
-        "fullness": 79,
-        "energy": 96,
-        "wonder": 18,
-        "joy": 90,
-        "calm": 45
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-18T12:53:07.352Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "pondtree",
-      "felt": {
-        "fullness": 79,
-        "energy": 96,
-        "wonder": 18,
-        "joy": 90,
-        "calm": 45
-      },
-      "said": "the block needs a fourth act before it can rest, so he walks to pondtree"
-    },
     {
       "at": "2026-12-18T12:54:00.311Z",
       "action": "walk",
@@ -14535,9 +14532,65 @@
         "calm": 45
       },
       "said": ""
+    },
+    {
+      "at": "2026-12-18T13:01:36.498Z",
+      "action": "walk",
+      "what": "walk to workbench",
+      "place": "workbench",
+      "felt": {
+        "fullness": 76,
+        "energy": 89,
+        "wonder": 20,
+        "joy": 90,
+        "calm": 45
+      },
+      "said": "walk to workbench"
+    },
+    {
+      "at": "2026-12-18T13:01:36.861Z",
+      "action": "ponder",
+      "what": "stand and think",
+      "place": "workbench",
+      "felt": {
+        "fullness": 75,
+        "energy": 90,
+        "wonder": 21,
+        "joy": 90,
+        "calm": 49
+      },
+      "said": "stand and think"
+    },
+    {
+      "at": "2026-12-18T13:01:37.294Z",
+      "action": "sky",
+      "what": "look at the sky",
+      "place": "workbench",
+      "felt": {
+        "fullness": 76,
+        "energy": 92,
+        "wonder": 25,
+        "joy": 90,
+        "calm": 50
+      },
+      "said": "look at the sky"
+    },
+    {
+      "at": "2026-12-18T13:01:37.498Z",
+      "action": "walk",
+      "what": "walk to the house",
+      "place": "house",
+      "felt": {
+        "fullness": 77,
+        "energy": 91,
+        "wonder": 25,
+        "joy": 90,
+        "calm": 49
+      },
+      "said": "walk to the house"
     }
   ],
-  "lastLine": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
+  "lastLine": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools.",
   "chat": [
     {
       "at": "2026-12-16T00:43:59.675813+00:00",
@@ -14941,7 +14994,7 @@
       "open": true
     }
   ],
-  "activityAt": "2026-12-18T13:00:41.378Z",
+  "activityAt": "2026-12-18T13:01:37.498Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?"
@@ -14968,14 +15021,10 @@
   "moodHold": {
     "key": "restless",
     "line": "I keep doing the same thing and it is not settling me. I want my hands in something.",
-    "at": "2026-12-18T12:52:26.163Z"
+    "at": "2026-12-18T13:01:37.910Z"
   },
   "moodBand": "high|high|low|mid|day|rut",
   "ponders": [
-    {
-      "at": "2026-12-18T10:14:48.526Z",
-      "what": "the fire pit"
-    },
     {
       "at": "2026-12-18T10:25:48.884Z",
       "what": "the fireside bench"
@@ -15019,6 +15068,10 @@
     {
       "at": "2026-12-18T12:51:06.326Z",
       "what": "the workbench corner"
+    },
+    {
+      "at": "2026-12-18T13:01:36.861Z",
+      "what": "the stack of boards"
     }
   ],
   "wonders": [
@@ -15544,8 +15597,9 @@
       "what": "brains work",
       "place": "workbench",
       "status": "open",
-      "lookedAt": "2026-12-18T13:00:41.375Z",
-      "lookedPlace": "workbench"
+      "lookedAt": "2026-12-18T13:01:37.496Z",
+      "lookedPlace": "workbench",
+      "walkedAt": "2026-12-18T13:01:36.498Z"
     }
   ],
   "beds": [
@@ -15557,7 +15611,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-18T05:44:25.512Z",
-      "at": "2026-12-18T13:00:41.378Z",
+      "at": "2026-12-18T13:01:37.498Z",
       "picked": 10,
       "pickedAt": "2026-12-18T12:00:28.409Z",
       "tends": 0,
@@ -15612,7 +15666,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T20:22:01.058Z",
-      "at": "2026-12-18T13:00:41.378Z",
+      "at": "2026-12-18T13:01:37.498Z",
       "picked": 7,
       "pickedAt": "2026-12-18T02:48:39.534Z",
       "tends": 0,
@@ -15715,31 +15769,6 @@
     "scrapes": 156
   },
   "trace": [
-    {
-      "at": "2026-12-18T11:42:11.736Z",
-      "action": "walk",
-      "place": "seat"
-    },
-    {
-      "at": "2026-12-18T11:42:46.516Z",
-      "action": "walk",
-      "place": "middle"
-    },
-    {
-      "at": "2026-12-18T11:42:46.602Z",
-      "action": "walk",
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "via": "door",
-      "entered": true,
-      "indoors": true
-    },
-    {
-      "at": "2026-12-18T11:42:46.677Z",
-      "action": "walk",
-      "place": "middle"
-    },
     {
       "at": "2026-12-18T11:42:46.746Z",
       "action": "walk",
@@ -18205,10 +18234,36 @@
       "place": "jetty",
       "words": "Today I pinned a painted pebble, whittled a house carving, cleared yard clutter, and read a notice that says run away from home. My existence means staying with these placed actions—pin, carve, clear, read—right here, with what I did.",
       "datedAt": "2026-12-18T13:00:39.586Z"
+    },
+    {
+      "at": "2026-12-18T13:01:36.498Z",
+      "action": "walk",
+      "place": "workbench"
+    },
+    {
+      "at": "2026-12-18T13:01:36.861Z",
+      "action": "ponder",
+      "place": "workbench",
+      "pondered": "the stack of boards"
+    },
+    {
+      "at": "2026-12-18T13:01:37.294Z",
+      "action": "sky",
+      "place": "workbench"
+    },
+    {
+      "at": "2026-12-18T13:01:37.498Z",
+      "action": "walk",
+      "place": "house",
+      "room": "the kitchen",
+      "station": "the table",
+      "via": "door",
+      "entered": true,
+      "indoors": true
     }
   ],
   "sitting": null,
-  "room": null,
+  "room": "the kitchen",
   "interests": [
     {
       "thing": "the street bench",
@@ -18347,7 +18402,7 @@
       "likeCount": 100,
       "firstLikeAt": "2026-12-16T01:24:46.860Z",
       "lastLikeAt": "2026-12-18T12:46:02.257Z",
-      "lastSeenAt": "2026-12-18T12:59:19.880Z",
+      "lastSeenAt": "2026-12-18T13:01:37.498Z",
       "formedAt": "2026-12-16T02:47:50.088Z",
       "likes": [
         {
