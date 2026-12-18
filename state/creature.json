@@ -153,7 +153,7 @@
     }
   ],
   "facing": 0,
-  "hour": 1.68,
+  "hour": 1.7,
   "localDate": "2026-12-18",
   "lastAction": "park",
   "lastResult": "You walked to the open park. Open grass with the pond, the garden and the trees in view.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-18T06:42:07.644Z",
   "ticks": 6695,
   "plan": {
-    "goal": "try sit",
-    "steps": [
-      "the porch of the house",
-      "walk to park",
-      "the bench in the park",
-      "walk to park"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "porch",
-    "startedAt": "2026-12-18T06:41:19.217Z",
-    "endsAt": "2026-12-18T06:42:39.217Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-18T06:42:51.682Z",
+    "endsAt": "2026-12-18T06:47:51.682Z",
+    "outcome": "running",
     "after": "",
-    "note": "mixed: bench in open park, pond in view, grass under me",
-    "acts": [
-      {
-        "at": "porch",
-        "do": "the porch of the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the porch of the house",
-        "startedAt": "2026-12-18T06:41:19.217Z",
-        "endedAt": "2026-12-18T06:41:39.217Z"
-      },
-      {
-        "at": "park",
-        "do": "walk to park",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the open park",
-        "startedAt": "2026-12-18T06:41:39.217Z",
-        "endedAt": "2026-12-18T06:41:59.217Z"
-      },
-      {
-        "at": "parkbench",
-        "do": "the bench in the park",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the bench in the park",
-        "startedAt": "2026-12-18T06:41:59.217Z",
-        "endedAt": "2026-12-18T06:42:19.217Z"
-      },
-      {
-        "at": "park",
-        "do": "walk to park",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the open park",
-        "startedAt": "2026-12-18T06:42:19.217Z",
-        "endedAt": "2026-12-18T06:42:39.217Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -678,21 +631,6 @@
       "lastAt": "2026-12-18T00:39:11.240Z",
       "lastText": "walked to the street bench",
       "count": 324
-    },
-    "porch": {
-      "lastAt": "2026-12-18T06:41:19.550Z",
-      "lastText": "walked to the porch of the house",
-      "count": 1
-    },
-    "park": {
-      "lastAt": "2026-12-18T06:41:22.227Z",
-      "lastText": "walked to the open park",
-      "count": 2
-    },
-    "parkbench": {
-      "lastAt": "2026-12-18T06:41:22.134Z",
-      "lastText": "walked to the bench in the park",
-      "count": 1
     }
   },
   "feelings": {
@@ -739,11 +677,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-18T05:44:25.512Z",
-        "growth": 0.1423631249999999,
-        "hoursGrown": 0.9490875000000013,
+        "growth": 0.14608141666666657,
+        "hoursGrown": 0.9738761111111124,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T05:44:25.512Z",
-        "at": "2026-12-18T06:41:22.227Z",
+        "at": "2026-12-18T06:42:51.466Z",
         "picked": 9,
         "pickedAt": "2026-12-18T00:30:42.386Z",
         "tends": 0,
@@ -792,7 +730,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T20:22:01.058Z",
-        "at": "2026-12-18T06:41:22.227Z",
+        "at": "2026-12-18T06:42:51.466Z",
         "picked": 7,
         "pickedAt": "2026-12-18T02:48:39.534Z",
         "tends": 0,
@@ -834,7 +772,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-18T06:41:22.227Z",
+    "at": "2026-12-18T06:42:51.466Z",
     "work": [
       {
         "at": "2026-12-18T05:49:20.678Z",
@@ -11518,13 +11456,11 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50242089008",
+    "at": "2026-12-18T06:42:51.874Z"
+  },
   "events": [
-    {
-      "at": "2026-12-18T06:41:19.367Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
     {
       "at": "2026-12-18T06:41:19.531Z",
       "kind": "observe",
@@ -11723,6 +11659,11 @@
       "at": "2026-12-18T06:41:22.319Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 300 seconds: the porch of the house; walk to park; the bench in the park; walk to park"
+    },
+    {
+      "at": "2026-12-18T06:42:51.874Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13637,7 +13578,7 @@
         "to": "park"
       },
       "because": "",
-      "say": "walk to park",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13681,7 +13622,7 @@
         "to": "park"
       },
       "because": "",
-      "say": "walk to park",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13804,8 +13745,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 45682,
-  "actionsAt": "2026-12-18T06:40:42.260Z",
+  "actions": 45686,
+  "actionsAt": "2026-12-18T06:41:22.227Z",
   "thoughtLog": [
     {
       "at": "2026-12-17T21:14:09.785Z",
@@ -14599,7 +14540,7 @@
     {
       "at": "2026-12-18T06:41:19.550Z",
       "action": "walk",
-      "what": "walk to porch",
+      "what": "an act",
       "place": "porch",
       "felt": {
         "fullness": 77,
@@ -14613,7 +14554,7 @@
     {
       "at": "2026-12-18T06:41:22.000Z",
       "action": "walk",
-      "what": "walk to park",
+      "what": "an act",
       "place": "park",
       "felt": {
         "fullness": 77,
@@ -14622,12 +14563,12 @@
         "joy": 90,
         "calm": 78
       },
-      "said": "walk to park"
+      "said": ""
     },
     {
       "at": "2026-12-18T06:41:22.134Z",
       "action": "walk",
-      "what": "walk to parkbench",
+      "what": "an act",
       "place": "parkbench",
       "felt": {
         "fullness": 77,
@@ -14641,7 +14582,7 @@
     {
       "at": "2026-12-18T06:41:22.227Z",
       "action": "walk",
-      "what": "walk to park",
+      "what": "an act",
       "place": "park",
       "felt": {
         "fullness": 77,
@@ -14650,7 +14591,7 @@
         "joy": 90,
         "calm": 76
       },
-      "said": "walk to park"
+      "said": ""
     }
   ],
   "lastLine": "You walked to the open park. Open grass with the pond, the garden and the trees in view.",
@@ -15677,11 +15618,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-18T05:44:25.512Z",
-      "growth": 0.1423631249999999,
-      "hoursGrown": 0.9490875000000013,
+      "growth": 0.14608141666666657,
+      "hoursGrown": 0.9738761111111124,
       "waterings": 1,
       "lastWateredAt": "2026-12-18T05:44:25.512Z",
-      "at": "2026-12-18T06:41:22.227Z",
+      "at": "2026-12-18T06:42:51.466Z",
       "picked": 9,
       "pickedAt": "2026-12-18T00:30:42.386Z",
       "tends": 0,
@@ -15730,7 +15671,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T20:22:01.058Z",
-      "at": "2026-12-18T06:41:22.227Z",
+      "at": "2026-12-18T06:42:51.466Z",
       "picked": 7,
       "pickedAt": "2026-12-18T02:48:39.534Z",
       "tends": 0,
