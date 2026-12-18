@@ -5,56 +5,6 @@
     "log": [
       {
         "at": "",
-        "did": "walk: You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "pick: You picked bean seed from the bean row. It came off in your hand, 94 of 100 grown, and the row is bare soil again, ready for the next seed.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "examine: You looked at the garden bed. the bean row is bare soil, ready for a seed. the green row is bare soil, ready for a seed.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "walk: You walked to the park notice board. A roofed park notice board with pinned notices for the park.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "pinmark: You pinned a painted pebble with the blank shape on the park notice board, in its one slot. The old one came down first.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "readnotice: You stopped at the park notice board and read the top notice: \"Run away from home\"",
-        "liked": null
-      },
-      {
-        "at": "2026-12-18T12:00:25.316Z",
-        "did": "changed one drawing rule: plantBean",
-        "liked": null
-      },
-      {
-        "at": "2026-12-18T12:00:25.316Z",
-        "did": "walked to park board, read top notice \"Run away from home\", pinned painted pebble in one slot · next: return to garden, plant a bean seed in dark soil",
-        "liked": true
-      },
-      {
-        "at": "",
-        "did": "dropped a place nothing reads: garden",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "dropped a place nothing reads: parkboard",
-        "liked": null
-      },
-      {
-        "at": "",
         "did": "walk: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
         "liked": null
       },
@@ -201,6 +151,56 @@
       {
         "at": "",
         "did": "dropped a place nothing reads: workbench",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "carve: You whittled a carving of water at the workbench and set it on the shelf. The shelf holds 3 of 3 pieces, newest last.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "walk: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "porch: You sat on the porch of the house and rested.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "examine: The picture is in the art studio, and you are not standing there.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "sit: You sat at the porch of the house and looked out over the yard while it is morning.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "walk: You walked to the big tree. A wide crown and a low branch you can stand under.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "hangswing: You already tried hangswing for the small tree in the last six hours. Try something else there.",
+        "liked": null
+      },
+      {
+        "at": "2026-12-18T12:03:27.064Z",
+        "did": "changed one drawing rule: spacing",
+        "liked": null
+      },
+      {
+        "at": "2026-12-18T12:03:27.064Z",
+        "did": "whittled at the workbench, walked to the house, sat on the porch, then walked to the big tree · next: walk to the art studio and run examine there",
+        "liked": false
+      },
+      {
+        "at": "",
+        "did": "dropped a place nothing reads: tree",
         "liked": null
       }
     ],
@@ -398,7 +398,7 @@
         "likeCount": 37,
         "firstLikeAt": "2026-12-15T22:47:29.363Z",
         "lastLikeAt": "2026-12-17T17:47:55.574Z",
-        "lastSeenAt": "2026-12-18T12:01:16.833Z",
+        "lastSeenAt": "2026-12-18T12:03:29.020Z",
         "formedAt": "2026-12-15T23:51:31.593Z",
         "likes": [
           {
@@ -490,7 +490,7 @@
         "likeCount": 42,
         "firstLikeAt": "2026-12-15T23:33:33.923Z",
         "lastLikeAt": "2026-12-18T06:43:45.914Z",
-        "lastSeenAt": "2026-12-18T12:01:16.833Z",
+        "lastSeenAt": "2026-12-18T12:03:29.020Z",
         "formedAt": "2026-12-16T02:19:51.890Z",
         "likes": [
           {
@@ -4447,7 +4447,7 @@
       },
       {
         "key": "spacing",
-        "text": "if I sit at the workbench, I will paint the water band before I pick up any tool. The easel comes first."
+        "text": "if I sit at the workbench, I will paint the water band before I pick up any tool. The easel comes first. Do not whittle before painting."
       },
       {
         "key": "seen",
@@ -4608,11 +4608,11 @@
     ]
   },
   "runs": {
-    "cycles": 40894,
+    "cycles": 40901,
     "failures": 28,
-    "tokensIn": 24103920,
-    "tokensOut": 7179662,
-    "lastCycleAt": "2026-12-18T12:02:44.599Z",
+    "tokensIn": 24106053,
+    "tokensOut": 7181072,
+    "lastCycleAt": "2026-12-18T12:03:27.064Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "failed"
