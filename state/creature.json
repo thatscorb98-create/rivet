@@ -153,7 +153,7 @@
     }
   ],
   "facing": -1.5707963267948966,
-  "hour": 22.87,
+  "hour": 22.88,
   "localDate": "2026-12-17",
   "lastAction": "seat",
   "lastResult": "You walked to the seat by the water. A wooden seat facing the water.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-18T03:53:20.551Z",
   "ticks": 6511,
   "plan": {
-    "goal": "do shift again",
-    "steps": [
-      "walking to the house",
-      "walk to seat",
-      "walk to porch",
-      "walk to seat"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-18T03:52:41.903Z",
-    "endsAt": "2026-12-18T03:54:01.903Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-18T03:53:36.953Z",
+    "endsAt": "2026-12-18T03:58:36.953Z",
+    "outcome": "running",
     "after": "",
-    "note": "mixed: the water band has exactly three flat colours with clear gaps; no outlines or ovals on the water band",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-18T03:52:41.903Z",
-        "endedAt": "2026-12-18T03:53:01.903Z"
-      },
-      {
-        "at": "seat",
-        "do": "walk to seat",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the seat by the water",
-        "startedAt": "2026-12-18T03:53:01.903Z",
-        "endedAt": "2026-12-18T03:53:21.903Z"
-      },
-      {
-        "at": "porch",
-        "do": "walk to porch",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the porch of the house",
-        "startedAt": "2026-12-18T03:53:21.903Z",
-        "endedAt": "2026-12-18T03:53:41.903Z"
-      },
-      {
-        "at": "seat",
-        "do": "walk to seat",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the seat by the water",
-        "startedAt": "2026-12-18T03:53:41.903Z",
-        "endedAt": "2026-12-18T03:54:01.903Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -677,11 +630,6 @@
       "lastAt": "2026-12-18T00:39:11.240Z",
       "lastText": "walked to the street bench",
       "count": 324
-    },
-    "porch": {
-      "lastAt": "2026-12-18T03:52:42.547Z",
-      "lastText": "walked to the porch of the house",
-      "count": 1
     }
   },
   "feelings": {
@@ -732,7 +680,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T17:47:59.865Z",
-        "at": "2026-12-18T03:52:42.666Z",
+        "at": "2026-12-18T03:53:36.576Z",
         "picked": 9,
         "pickedAt": "2026-12-18T00:30:42.386Z",
         "tends": 0,
@@ -781,7 +729,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T20:22:01.058Z",
-        "at": "2026-12-18T03:52:42.666Z",
+        "at": "2026-12-18T03:53:36.576Z",
         "picked": 7,
         "pickedAt": "2026-12-18T02:48:39.534Z",
         "tends": 0,
@@ -823,7 +771,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-18T03:52:42.666Z",
+    "at": "2026-12-18T03:53:36.576Z",
     "work": [
       {
         "at": "2026-12-18T02:38:41.675Z",
@@ -11530,14 +11478,11 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50220521264",
+    "at": "2026-12-18T03:53:37.200Z"
+  },
   "events": [
-    {
-      "at": "2026-12-18T03:52:42.289Z",
-      "kind": "decide",
-      "text": "walk: walk to porch",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-18T03:52:42.289Z",
       "kind": "validate",
@@ -11735,6 +11680,11 @@
       "at": "2026-12-18T03:52:42.777Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 300 seconds: walking to the house; walk to seat; walk to porch; walk to seat"
+    },
+    {
+      "at": "2026-12-18T03:53:37.200Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13647,7 +13597,7 @@
         "to": "house"
       },
       "because": "",
-      "say": "walk to porch",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13671,7 +13621,7 @@
         "to": "seat"
       },
       "because": "",
-      "say": "walk to seat",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13695,7 +13645,7 @@
         "to": "porch"
       },
       "because": "",
-      "say": "walk to porch",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13719,7 +13669,7 @@
         "to": "seat"
       },
       "because": "",
-      "say": "walk to seat",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13842,8 +13792,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 44807,
-  "actionsAt": "2026-12-18T03:51:57.761Z",
+  "actions": 44811,
+  "actionsAt": "2026-12-18T03:52:42.666Z",
   "thoughtLog": [
     {
       "at": "2026-12-17T14:49:16.745Z",
@@ -14652,12 +14602,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to porch"
+      "said": ""
     },
     {
       "at": "2026-12-18T03:52:42.409Z",
       "action": "walk",
-      "what": "walk to seat",
+      "what": "an act",
       "place": "seat",
       "felt": {
         "fullness": 78,
@@ -14666,12 +14616,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to seat"
+      "said": ""
     },
     {
       "at": "2026-12-18T03:52:42.547Z",
       "action": "walk",
-      "what": "walk to porch",
+      "what": "an act",
       "place": "porch",
       "felt": {
         "fullness": 78,
@@ -14680,12 +14630,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to porch"
+      "said": ""
     },
     {
       "at": "2026-12-18T03:52:42.666Z",
       "action": "walk",
-      "what": "walk to seat",
+      "what": "an act",
       "place": "seat",
       "felt": {
         "fullness": 78,
@@ -14694,7 +14644,7 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to seat"
+      "said": ""
     }
   ],
   "lastLine": "You walked to the seat by the water. A wooden seat facing the water.",
@@ -15701,7 +15651,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T17:47:59.865Z",
-      "at": "2026-12-18T03:52:42.666Z",
+      "at": "2026-12-18T03:53:36.576Z",
       "picked": 9,
       "pickedAt": "2026-12-18T00:30:42.386Z",
       "tends": 0,
@@ -15750,7 +15700,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T20:22:01.058Z",
-      "at": "2026-12-18T03:52:42.666Z",
+      "at": "2026-12-18T03:53:36.576Z",
       "picked": 7,
       "pickedAt": "2026-12-18T02:48:39.534Z",
       "tends": 0,
