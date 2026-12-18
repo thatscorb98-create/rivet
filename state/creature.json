@@ -153,7 +153,7 @@
     }
   ],
   "facing": 0.5,
-  "hour": 16.18,
+  "hour": 16.2,
   "localDate": "2026-12-18",
   "lastAction": "middle",
   "lastResult": "You walked to the middle of the yard. Open ground in the middle of the yard.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-18T21:12:34.488Z",
   "ticks": 7542,
   "plan": {
-    "goal": "try sit",
-    "steps": [
-      "the art studio",
-      "walk to middle",
-      "the porch of the house",
-      "walk to middle"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "studio",
-    "startedAt": "2026-12-18T21:11:49.996Z",
-    "endsAt": "2026-12-18T21:13:09.996Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-18T21:12:56.603Z",
+    "endsAt": "2026-12-18T21:17:56.603Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: canvas blank, easel present, no shape laid I tried to sit but the band did not come out. The canvas is still empty.",
-    "acts": [
-      {
-        "at": "studio",
-        "do": "the art studio",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the art studio",
-        "startedAt": "2026-12-18T21:11:49.996Z",
-        "endedAt": "2026-12-18T21:12:09.996Z"
-      },
-      {
-        "at": "middle",
-        "do": "walk to middle",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the middle of the yard",
-        "startedAt": "2026-12-18T21:12:09.996Z",
-        "endedAt": "2026-12-18T21:12:29.996Z"
-      },
-      {
-        "at": "porch",
-        "do": "the porch of the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the porch of the house",
-        "startedAt": "2026-12-18T21:12:29.996Z",
-        "endedAt": "2026-12-18T21:12:49.996Z"
-      },
-      {
-        "at": "middle",
-        "do": "walk to middle",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the middle of the yard",
-        "startedAt": "2026-12-18T21:12:49.996Z",
-        "endedAt": "2026-12-18T21:13:09.996Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -360,11 +313,11 @@
         "seed": "a bean in dark",
         "plantedAt": "2026-12-18T19:32:10.158Z",
         "plantedDay": 12,
-        "growth": 0.2491599166666667,
-        "hoursGrown": 1.6610661111111114,
+        "growth": 0.2519352083333334,
+        "hoursGrown": 1.6795680555555559,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T19:32:10.158Z",
-        "at": "2026-12-18T21:11:49.996Z",
+        "at": "2026-12-18T21:12:56.603Z",
         "dead": false
       }
     },
@@ -692,11 +645,6 @@
       "lastAt": "2026-12-18T19:20:28.335Z",
       "lastText": "walked to the street bench",
       "count": 331
-    },
-    "porch": {
-      "lastAt": "2026-12-18T21:11:51.331Z",
-      "lastText": "walked to the porch of the house",
-      "count": 1
     }
   },
   "feelings": {
@@ -747,7 +695,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T14:04:06.177Z",
-        "at": "2026-12-18T21:11:51.704Z",
+        "at": "2026-12-18T21:12:56.073Z",
         "picked": 11,
         "pickedAt": "2026-12-18T20:37:23.430Z",
         "tends": 0,
@@ -804,11 +752,11 @@
         "name": "the green row",
         "seed": "madagascar bean",
         "plantedAt": "2026-12-18T18:17:30.860Z",
-        "growth": 0.4358685000000005,
-        "hoursGrown": 2.905790000000001,
+        "growth": 0.4385505416666672,
+        "hoursGrown": 2.9236702777777785,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T18:17:30.860Z",
-        "at": "2026-12-18T21:11:51.704Z",
+        "at": "2026-12-18T21:12:56.073Z",
         "picked": 7,
         "pickedAt": "2026-12-18T02:48:39.534Z",
         "tends": 0,
@@ -850,7 +798,7 @@
         "picked": 6
       }
     ],
-    "at": "2026-12-18T21:11:51.704Z",
+    "at": "2026-12-18T21:12:56.073Z",
     "work": [
       {
         "at": "2026-12-18T19:54:05.052Z",
@@ -11468,14 +11416,11 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50389464497",
+    "at": "2026-12-18T21:12:57.168Z"
+  },
   "events": [
-    {
-      "at": "2026-12-18T21:11:50.630Z",
-      "kind": "decide",
-      "text": "walk: nothing fresh is left at middle, so he walks to studio",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-18T21:11:50.630Z",
       "kind": "validate",
@@ -11673,6 +11618,11 @@
       "at": "2026-12-18T21:11:51.835Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 300 seconds: the art studio; walk to middle; the porch of the house; walk to middle"
+    },
+    {
+      "at": "2026-12-18T21:12:57.168Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13471,7 +13421,7 @@
         "to": "middle"
       },
       "because": "",
-      "say": "walk to middle",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13515,7 +13465,7 @@
         "to": "middle"
       },
       "because": "",
-      "say": "walk to middle",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13638,8 +13588,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 49685,
-  "actionsAt": "2026-12-18T21:11:10.136Z",
+  "actions": 49689,
+  "actionsAt": "2026-12-18T21:11:51.704Z",
   "thoughtLog": [
     {
       "at": "2026-12-18T06:14:39.518Z",
@@ -14439,7 +14389,7 @@
     {
       "at": "2026-12-18T21:11:50.630Z",
       "action": "walk",
-      "what": "walk to studio",
+      "what": "an act",
       "place": "studio",
       "felt": {
         "fullness": 65,
@@ -14453,7 +14403,7 @@
     {
       "at": "2026-12-18T21:11:50.872Z",
       "action": "walk",
-      "what": "walk to middle",
+      "what": "an act",
       "place": "middle",
       "felt": {
         "fullness": 65,
@@ -14462,12 +14412,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to middle"
+      "said": ""
     },
     {
       "at": "2026-12-18T21:11:51.331Z",
       "action": "walk",
-      "what": "walk to porch",
+      "what": "an act",
       "place": "porch",
       "felt": {
         "fullness": 65,
@@ -14481,7 +14431,7 @@
     {
       "at": "2026-12-18T21:11:51.704Z",
       "action": "walk",
-      "what": "walk to middle",
+      "what": "an act",
       "place": "middle",
       "felt": {
         "fullness": 65,
@@ -14490,7 +14440,7 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to middle"
+      "said": ""
     }
   ],
   "lastLine": "You walked to the middle of the yard. Open ground in the middle of the yard.",
@@ -15526,7 +15476,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-18T14:04:06.177Z",
-      "at": "2026-12-18T21:11:51.704Z",
+      "at": "2026-12-18T21:12:56.073Z",
       "picked": 11,
       "pickedAt": "2026-12-18T20:37:23.430Z",
       "tends": 0,
@@ -15583,11 +15533,11 @@
       "name": "the green row",
       "seed": "madagascar bean",
       "plantedAt": "2026-12-18T18:17:30.860Z",
-      "growth": 0.4358685000000005,
-      "hoursGrown": 2.905790000000001,
+      "growth": 0.4385505416666672,
+      "hoursGrown": 2.9236702777777785,
       "waterings": 1,
       "lastWateredAt": "2026-12-18T18:17:30.860Z",
-      "at": "2026-12-18T21:11:51.704Z",
+      "at": "2026-12-18T21:12:56.073Z",
       "picked": 7,
       "pickedAt": "2026-12-18T02:48:39.534Z",
       "tends": 0,
