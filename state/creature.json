@@ -153,7 +153,7 @@
     }
   ],
   "facing": 3.141592653589793,
-  "hour": 0.75,
+  "hour": 0.77,
   "localDate": "2026-12-18",
   "lastAction": "garden",
   "lastResult": "You stood at the garden bed and did nothing at all for a while.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-18T05:45:57.545Z",
   "ticks": 6642,
   "plan": {
-    "goal": "try sit",
-    "steps": [
-      "walk to garden",
-      "go up to the roost",
-      "walk to garden",
-      "stand where you are"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "garden",
-    "startedAt": "2026-12-18T05:45:04.309Z",
-    "endsAt": "2026-12-18T05:46:58.309Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-18T05:46:17.826Z",
+    "endsAt": "2026-12-18T05:51:17.826Z",
+    "outcome": "running",
     "after": "",
-    "note": "mixed: garden bed with dark soil, two named rows, a seed and a can by the bed",
-    "acts": [
-      {
-        "at": "garden",
-        "do": "walk to garden",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the garden bed",
-        "startedAt": "2026-12-18T05:45:04.309Z",
-        "endedAt": "2026-12-18T05:45:24.309Z"
-      },
-      {
-        "at": "house",
-        "do": "go up to the roost",
-        "secs": 52,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-18T05:45:24.309Z",
-        "endedAt": "2026-12-18T05:46:16.309Z"
-      },
-      {
-        "at": "garden",
-        "do": "walk to garden",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the garden bed",
-        "startedAt": "2026-12-18T05:46:16.309Z",
-        "endedAt": "2026-12-18T05:46:36.309Z"
-      },
-      {
-        "at": "garden",
-        "do": "stand where you are",
-        "secs": 22,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-18T05:46:36.309Z",
-        "endedAt": "2026-12-18T05:46:58.309Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -674,11 +627,6 @@
       "lastAt": "2026-12-18T00:39:11.240Z",
       "lastText": "walked to the street bench",
       "count": 324
-    },
-    "garden": {
-      "lastAt": "2026-12-18T05:45:05.708Z",
-      "lastText": "walked to the garden bed",
-      "count": 2
     }
   },
   "feelings": {
@@ -725,11 +673,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-18T05:44:25.512Z",
-        "growth": 0.0016816249999999997,
-        "hoursGrown": 0.011210833333333333,
+        "growth": 0.0046632083333333334,
+        "hoursGrown": 0.031088055555555556,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T05:44:25.512Z",
-        "at": "2026-12-18T05:45:05.871Z",
+        "at": "2026-12-18T05:46:17.429Z",
         "picked": 9,
         "pickedAt": "2026-12-18T00:30:42.386Z",
         "tends": 0,
@@ -778,7 +726,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T20:22:01.058Z",
-        "at": "2026-12-18T05:45:05.871Z",
+        "at": "2026-12-18T05:46:17.429Z",
         "picked": 7,
         "pickedAt": "2026-12-18T02:48:39.534Z",
         "tends": 0,
@@ -820,7 +768,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-18T05:45:05.871Z",
+    "at": "2026-12-18T05:46:17.429Z",
     "work": [
       {
         "at": "2026-12-18T05:05:02.515Z",
@@ -11690,13 +11638,11 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50234720515",
+    "at": "2026-12-18T05:46:18.051Z"
+  },
   "events": [
-    {
-      "at": "2026-12-18T05:45:05.163Z",
-      "kind": "decide",
-      "text": "floatboat: no model call, the yard offered it"
-    },
     {
       "at": "2026-12-18T05:45:05.163Z",
       "kind": "decide",
@@ -11895,6 +11841,11 @@
       "at": "2026-12-18T05:45:06.060Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 114 of 300 seconds: walk to garden; go up to the roost; walk to garden; stand where you are"
+    },
+    {
+      "at": "2026-12-18T05:46:18.051Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13878,7 +13829,7 @@
         "to": "garden"
       },
       "because": "",
-      "say": "walk to garden",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13901,7 +13852,7 @@
       "action": "roost",
       "params": {},
       "because": "",
-      "say": "go up to the roost",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13925,7 +13876,7 @@
         "to": "garden"
       },
       "because": "",
-      "say": "walk to garden",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13948,7 +13899,7 @@
       "action": "stand",
       "params": {},
       "because": "",
-      "say": "stand where you are",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -14071,8 +14022,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 45418,
-  "actionsAt": "2026-12-18T05:44:26.765Z",
+  "actions": 45422,
+  "actionsAt": "2026-12-18T05:45:05.871Z",
   "thoughtLog": [
     {
       "at": "2026-12-17T20:22:01.058Z",
@@ -14873,7 +14824,7 @@
     {
       "at": "2026-12-18T05:45:05.163Z",
       "action": "walk",
-      "what": "walk to garden",
+      "what": "an act",
       "place": "garden",
       "felt": {
         "fullness": 80,
@@ -14882,12 +14833,12 @@
         "joy": 90,
         "calm": 89
       },
-      "said": "walk to garden"
+      "said": ""
     },
     {
       "at": "2026-12-18T05:45:05.549Z",
       "action": "roost",
-      "what": "go up to the roost",
+      "what": "an act",
       "place": "house",
       "felt": {
         "fullness": 80,
@@ -14896,12 +14847,12 @@
         "joy": 90,
         "calm": 100
       },
-      "said": "go up to the roost"
+      "said": ""
     },
     {
       "at": "2026-12-18T05:45:05.708Z",
       "action": "walk",
-      "what": "walk to garden",
+      "what": "an act",
       "place": "garden",
       "felt": {
         "fullness": 81,
@@ -14910,12 +14861,12 @@
         "joy": 90,
         "calm": 99
       },
-      "said": "walk to garden"
+      "said": ""
     },
     {
       "at": "2026-12-18T05:45:05.871Z",
       "action": "stand",
-      "what": "stand where you are",
+      "what": "an act",
       "place": "garden",
       "felt": {
         "fullness": 80,
@@ -14924,7 +14875,7 @@
         "joy": 90,
         "calm": 100
       },
-      "said": "stand where you are"
+      "said": ""
     }
   ],
   "lastLine": "Your feet took you across the yard to the garden bed, and you stopped there.",
@@ -15967,11 +15918,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-18T05:44:25.512Z",
-      "growth": 0.0016816249999999997,
-      "hoursGrown": 0.011210833333333333,
+      "growth": 0.0046632083333333334,
+      "hoursGrown": 0.031088055555555556,
       "waterings": 1,
       "lastWateredAt": "2026-12-18T05:44:25.512Z",
-      "at": "2026-12-18T05:45:05.871Z",
+      "at": "2026-12-18T05:46:17.429Z",
       "picked": 9,
       "pickedAt": "2026-12-18T00:30:42.386Z",
       "tends": 0,
@@ -16020,7 +15971,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T20:22:01.058Z",
-      "at": "2026-12-18T05:45:05.871Z",
+      "at": "2026-12-18T05:46:17.429Z",
       "picked": 7,
       "pickedAt": "2026-12-18T02:48:39.534Z",
       "tends": 0,
