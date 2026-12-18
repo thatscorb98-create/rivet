@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.24,
-  "hour": 21.1,
+  "hour": 21.12,
   "localDate": "2026-12-17",
   "lastAction": "house",
   "lastResult": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-18T02:07:07.907Z",
   "ticks": 6383,
   "plan": {
-    "goal": "try sit",
-    "steps": [
-      "walk to seat",
-      "the porch of the house",
-      "walk to seat",
-      "walk to house"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "seat",
-    "startedAt": "2026-12-18T02:06:24.707Z",
-    "endsAt": "2026-12-18T02:07:44.707Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-18T02:07:36.354Z",
+    "endsAt": "2026-12-18T02:12:36.354Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: stopped inside at the table, no painting made no painting was made this cycle; only movement happened",
-    "acts": [
-      {
-        "at": "seat",
-        "do": "walk to seat",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the seat by the water",
-        "startedAt": "2026-12-18T02:06:24.707Z",
-        "endedAt": "2026-12-18T02:06:44.707Z"
-      },
-      {
-        "at": "porch",
-        "do": "the porch of the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the porch of the house",
-        "startedAt": "2026-12-18T02:06:44.707Z",
-        "endedAt": "2026-12-18T02:07:04.707Z"
-      },
-      {
-        "at": "seat",
-        "do": "walk to seat",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the seat by the water",
-        "startedAt": "2026-12-18T02:07:04.707Z",
-        "endedAt": "2026-12-18T02:07:24.707Z"
-      },
-      {
-        "at": "house",
-        "do": "walk to house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-18T02:07:24.707Z",
-        "endedAt": "2026-12-18T02:07:44.707Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -678,11 +631,6 @@
       "lastAt": "2026-12-18T00:39:11.240Z",
       "lastText": "walked to the street bench",
       "count": 324
-    },
-    "porch": {
-      "lastAt": "2026-12-18T02:06:25.969Z",
-      "lastText": "walked to the porch of the house",
-      "count": 1
     }
   },
   "feelings": {
@@ -733,7 +681,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T17:47:59.865Z",
-        "at": "2026-12-18T02:06:26.794Z",
+        "at": "2026-12-18T02:07:35.786Z",
         "picked": 9,
         "pickedAt": "2026-12-18T00:30:42.386Z",
         "tends": 0,
@@ -778,11 +726,11 @@
         "name": "the green row",
         "seed": "bean",
         "plantedAt": "2026-12-17T20:22:01.058Z",
-        "growth": 0.8610723333333326,
-        "hoursGrown": 5.740482222222228,
+        "growth": 0.8639469999999992,
+        "hoursGrown": 5.759646666666673,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T20:22:01.058Z",
-        "at": "2026-12-18T02:06:26.794Z",
+        "at": "2026-12-18T02:07:35.786Z",
         "picked": 6,
         "pickedAt": "2026-12-16T21:00:14.774Z",
         "tends": 0,
@@ -818,7 +766,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-18T02:06:26.794Z",
+    "at": "2026-12-18T02:07:35.786Z",
     "work": [
       {
         "at": "2026-12-18T00:37:01.894Z",
@@ -11525,13 +11473,11 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50206761010",
+    "at": "2026-12-18T02:07:36.613Z"
+  },
   "events": [
-    {
-      "at": "2026-12-18T02:06:25.571Z",
-      "kind": "decide",
-      "text": "wonder walk: seat"
-    },
     {
       "at": "2026-12-18T02:06:25.573Z",
       "kind": "decide",
@@ -11730,6 +11676,11 @@
       "at": "2026-12-18T02:06:26.934Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 300 seconds: walk to seat; the porch of the house; walk to seat; walk to house"
+    },
+    {
+      "at": "2026-12-18T02:07:36.613Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13630,7 +13581,7 @@
         "to": "seat"
       },
       "because": "",
-      "say": "walk to seat",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13674,7 +13625,7 @@
         "to": "seat"
       },
       "because": "",
-      "say": "walk to seat",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13826,8 +13777,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 44245,
-  "actionsAt": "2026-12-18T02:05:47.278Z",
+  "actions": 44249,
+  "actionsAt": "2026-12-18T02:06:26.794Z",
   "thoughtLog": [
     {
       "at": "2026-12-17T04:54:59.526Z",
@@ -14640,7 +14591,7 @@
     {
       "at": "2026-12-18T02:06:25.573Z",
       "action": "walk",
-      "what": "walk to seat",
+      "what": "an act",
       "place": "seat",
       "felt": {
         "fullness": 77,
@@ -14649,12 +14600,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to seat"
+      "said": ""
     },
     {
       "at": "2026-12-18T02:06:25.969Z",
       "action": "walk",
-      "what": "walk to porch",
+      "what": "an act",
       "place": "porch",
       "felt": {
         "fullness": 76,
@@ -14668,7 +14619,7 @@
     {
       "at": "2026-12-18T02:06:26.408Z",
       "action": "walk",
-      "what": "walk to seat",
+      "what": "an act",
       "place": "seat",
       "felt": {
         "fullness": 76,
@@ -14677,12 +14628,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to seat"
+      "said": ""
     },
     {
       "at": "2026-12-18T02:06:26.794Z",
       "action": "walk",
-      "what": "walk to house",
+      "what": "an act",
       "place": "house",
       "felt": {
         "fullness": 76,
@@ -15646,7 +15597,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T17:47:59.865Z",
-      "at": "2026-12-18T02:06:26.794Z",
+      "at": "2026-12-18T02:07:35.786Z",
       "picked": 9,
       "pickedAt": "2026-12-18T00:30:42.386Z",
       "tends": 0,
@@ -15691,11 +15642,11 @@
       "name": "the green row",
       "seed": "bean",
       "plantedAt": "2026-12-17T20:22:01.058Z",
-      "growth": 0.8610723333333326,
-      "hoursGrown": 5.740482222222228,
+      "growth": 0.8639469999999992,
+      "hoursGrown": 5.759646666666673,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T20:22:01.058Z",
-      "at": "2026-12-18T02:06:26.794Z",
+      "at": "2026-12-18T02:07:35.786Z",
       "picked": 6,
       "pickedAt": "2026-12-16T21:00:14.774Z",
       "tends": 0,
