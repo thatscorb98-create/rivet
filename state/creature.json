@@ -153,7 +153,7 @@
     }
   ],
   "facing": 3.141592653589793,
-  "hour": 11.58,
+  "hour": 11.6,
   "localDate": "2026-12-18",
   "lastAction": "board",
   "lastResult": "You walked to the notice board. A notice board where you pin a line for the person.",
@@ -165,63 +165,16 @@
   "ticks": 7285,
   "plan": {
     "goal": "the next five minutes",
-    "steps": [
-      "walking to the house",
-      "walk to workbench",
-      "stand where you are",
-      "walk to board"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-18T16:35:10.403Z",
-    "endsAt": "2026-12-18T16:36:32.403Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-18T16:36:25.842Z",
+    "endsAt": "2026-12-18T16:41:25.842Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: I am at the notice board, a line is pinned on it for a person. No painting happened. I stood at the board but did not paint the water band, and the day passed without a picture.",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-18T16:35:10.403Z",
-        "endedAt": "2026-12-18T16:35:30.403Z"
-      },
-      {
-        "at": "workbench",
-        "do": "walk to workbench",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the workbench corner",
-        "startedAt": "2026-12-18T16:35:30.403Z",
-        "endedAt": "2026-12-18T16:35:50.403Z"
-      },
-      {
-        "at": "workbench",
-        "do": "stand where you are",
-        "secs": 22,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-18T16:35:50.403Z",
-        "endedAt": "2026-12-18T16:36:12.403Z"
-      },
-      {
-        "at": "board",
-        "do": "walk to board",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the notice board",
-        "startedAt": "2026-12-18T16:36:12.403Z",
-        "endedAt": "2026-12-18T16:36:32.403Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -360,10 +313,10 @@
         "plantedAt": "2026-12-18T09:13:51.855Z",
         "plantedDay": 12,
         "growth": 1,
-        "hoursGrown": 7.355152222222222,
+        "hoursGrown": 7.3761075,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T09:13:51.855Z",
-        "at": "2026-12-18T16:35:10.403Z",
+        "at": "2026-12-18T16:36:25.842Z",
         "dead": false
       },
       "usedAt": "2026-12-18T09:36:28.503Z"
@@ -692,11 +645,6 @@
       "lastAt": "2026-12-18T14:32:45.909Z",
       "lastText": "walked to the street bench",
       "count": 329
-    },
-    "workbench": {
-      "lastAt": "2026-12-18T16:35:11.315Z",
-      "lastText": "walked to the workbench corner",
-      "count": 1
     }
   },
   "feelings": {
@@ -743,11 +691,11 @@
         "name": "the bean row",
         "seed": "madagascar bean seed",
         "plantedAt": "2026-12-18T14:04:06.177Z",
-        "growth": 0.37772870833333383,
-        "hoursGrown": 2.518191388888886,
+        "growth": 0.38080216666666716,
+        "hoursGrown": 2.538681111111108,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T14:04:06.177Z",
-        "at": "2026-12-18T16:35:11.666Z",
+        "at": "2026-12-18T16:36:25.429Z",
         "picked": 10,
         "pickedAt": "2026-12-18T12:00:28.409Z",
         "tends": 0,
@@ -802,7 +750,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T20:22:01.058Z",
-        "at": "2026-12-18T16:35:11.666Z",
+        "at": "2026-12-18T16:36:25.429Z",
         "picked": 7,
         "pickedAt": "2026-12-18T02:48:39.534Z",
         "tends": 0,
@@ -844,7 +792,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-18T16:35:11.666Z",
+    "at": "2026-12-18T16:36:25.429Z",
     "work": [
       {
         "at": "2026-12-18T15:05:56.967Z",
@@ -11434,13 +11382,11 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50339811693",
+    "at": "2026-12-18T16:36:26.149Z"
+  },
   "events": [
-    {
-      "at": "2026-12-18T16:35:11.157Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
     {
       "at": "2026-12-18T16:35:11.157Z",
       "kind": "decide",
@@ -11639,6 +11585,11 @@
       "at": "2026-12-18T16:35:12.102Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 82 of 300 seconds: walking to the house; walk to workbench; stand where you are; walk to board"
+    },
+    {
+      "at": "2026-12-18T16:36:26.149Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13566,7 +13517,7 @@
         "to": "house"
       },
       "because": "",
-      "say": "walk to workbench",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13590,7 +13541,7 @@
         "to": "workbench"
       },
       "because": "",
-      "say": "walk to workbench",
+      "say": "",
       "think": "The light is good and I want to be out in it.",
       "next": "",
       "ok": true,
@@ -13613,7 +13564,7 @@
       "action": "stand",
       "params": {},
       "because": "",
-      "say": "stand where you are",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13760,8 +13711,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 48433,
-  "actionsAt": "2026-12-18T16:34:16.268Z",
+  "actions": 48437,
+  "actionsAt": "2026-12-18T16:35:11.666Z",
   "thoughtLog": [
     {
       "at": "2026-12-18T04:52:14.658Z",
@@ -14589,12 +14540,12 @@
         "joy": 90,
         "calm": 48
       },
-      "said": "walk to workbench"
+      "said": ""
     },
     {
       "at": "2026-12-18T16:35:11.315Z",
       "action": "walk",
-      "what": "walk to workbench",
+      "what": "an act",
       "place": "workbench",
       "felt": {
         "fullness": 80,
@@ -14603,12 +14554,12 @@
         "joy": 90,
         "calm": 47
       },
-      "said": "walk to workbench"
+      "said": ""
     },
     {
       "at": "2026-12-18T16:35:11.471Z",
       "action": "stand",
-      "what": "stand where you are",
+      "what": "an act",
       "place": "workbench",
       "felt": {
         "fullness": 79,
@@ -14617,12 +14568,12 @@
         "joy": 90,
         "calm": 48
       },
-      "said": "stand where you are"
+      "said": ""
     },
     {
       "at": "2026-12-18T16:35:11.666Z",
       "action": "walk",
-      "what": "walk to board",
+      "what": "an act",
       "place": "board",
       "felt": {
         "fullness": 80,
@@ -15655,11 +15606,11 @@
       "name": "the bean row",
       "seed": "madagascar bean seed",
       "plantedAt": "2026-12-18T14:04:06.177Z",
-      "growth": 0.37772870833333383,
-      "hoursGrown": 2.518191388888886,
+      "growth": 0.38080216666666716,
+      "hoursGrown": 2.538681111111108,
       "waterings": 1,
       "lastWateredAt": "2026-12-18T14:04:06.177Z",
-      "at": "2026-12-18T16:35:11.666Z",
+      "at": "2026-12-18T16:36:25.429Z",
       "picked": 10,
       "pickedAt": "2026-12-18T12:00:28.409Z",
       "tends": 0,
@@ -15714,7 +15665,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T20:22:01.058Z",
-      "at": "2026-12-18T16:35:11.666Z",
+      "at": "2026-12-18T16:36:25.429Z",
       "picked": 7,
       "pickedAt": "2026-12-18T02:48:39.534Z",
       "tends": 0,
