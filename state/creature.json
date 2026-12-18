@@ -153,7 +153,7 @@
     }
   ],
   "facing": 3.141592653589793,
-  "hour": 19.85,
+  "hour": 19.87,
   "localDate": "2026-12-17",
   "lastAction": "garden",
   "lastResult": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-18T00:52:03.310Z",
   "ticks": 6318,
   "plan": {
-    "goal": "try sit",
-    "steps": [
-      "the journaling place",
-      "walk to garden",
-      "the porch of the house",
-      "walk to garden"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "journal",
-    "startedAt": "2026-12-18T00:51:18.349Z",
-    "endsAt": "2026-12-18T00:52:38.349Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-18T00:52:17.993Z",
+    "endsAt": "2026-12-18T00:57:17.993Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: no picture exists this cycle; the yard has a journaling room, a garden bed with named rows, a porch with a chair, and dark soil I meant to sit and I only walked in circles",
-    "acts": [
-      {
-        "at": "journal",
-        "do": "the journaling place",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the journaling place",
-        "startedAt": "2026-12-18T00:51:18.349Z",
-        "endedAt": "2026-12-18T00:51:38.349Z"
-      },
-      {
-        "at": "garden",
-        "do": "walk to garden",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the garden bed",
-        "startedAt": "2026-12-18T00:51:38.349Z",
-        "endedAt": "2026-12-18T00:51:58.349Z"
-      },
-      {
-        "at": "porch",
-        "do": "the porch of the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the porch of the house",
-        "startedAt": "2026-12-18T00:51:58.349Z",
-        "endedAt": "2026-12-18T00:52:18.349Z"
-      },
-      {
-        "at": "garden",
-        "do": "walk to garden",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the garden bed",
-        "startedAt": "2026-12-18T00:52:18.349Z",
-        "endedAt": "2026-12-18T00:52:38.349Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -679,16 +632,6 @@
       "lastAt": "2026-12-18T00:39:11.240Z",
       "lastText": "walked to the street bench",
       "count": 324
-    },
-    "garden": {
-      "lastAt": "2026-12-18T00:51:19.611Z",
-      "lastText": "walked to the garden bed",
-      "count": 2
-    },
-    "porch": {
-      "lastAt": "2026-12-18T00:51:19.458Z",
-      "lastText": "walked to the porch of the house",
-      "count": 1
     }
   },
   "feelings": {
@@ -739,7 +682,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T17:47:59.865Z",
-        "at": "2026-12-18T00:51:19.611Z",
+        "at": "2026-12-18T00:52:17.557Z",
         "picked": 9,
         "pickedAt": "2026-12-18T00:30:42.386Z",
         "tends": 0,
@@ -784,11 +727,11 @@
         "name": "the green row",
         "seed": "bean",
         "plantedAt": "2026-12-17T20:22:01.058Z",
-        "growth": 0.6732730416666663,
-        "hoursGrown": 4.488486944444445,
+        "growth": 0.675687458333333,
+        "hoursGrown": 4.504583055555557,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T20:22:01.058Z",
-        "at": "2026-12-18T00:51:19.611Z",
+        "at": "2026-12-18T00:52:17.557Z",
         "picked": 6,
         "pickedAt": "2026-12-16T21:00:14.774Z",
         "tends": 0,
@@ -824,7 +767,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-18T00:51:19.611Z",
+    "at": "2026-12-18T00:52:17.557Z",
     "work": [
       {
         "at": "2026-12-18T00:22:27.319Z",
@@ -11534,14 +11477,11 @@
     "The person pinned a new notice on the park notice board: \"Corbin: the park board is yours.\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50196199685",
+    "at": "2026-12-18T00:52:18.519Z"
+  },
   "events": [
-    {
-      "at": "2026-12-18T00:51:18.941Z",
-      "kind": "decide",
-      "text": "walk: nothing fresh is left at garden, so he walks to journal",
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-18T00:51:18.941Z",
       "kind": "validate",
@@ -11739,6 +11679,11 @@
       "at": "2026-12-18T00:51:19.956Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 300 seconds: the journaling place; walk to garden; the porch of the house; walk to garden"
+    },
+    {
+      "at": "2026-12-18T00:52:18.518Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13573,7 +13518,7 @@
         "to": "garden"
       },
       "because": "",
-      "say": "walk to garden",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13617,7 +13562,7 @@
         "to": "garden"
       },
       "because": "",
-      "say": "walk to garden",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13740,8 +13685,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 43938,
-  "actionsAt": "2026-12-18T00:50:42.395Z",
+  "actions": 43942,
+  "actionsAt": "2026-12-18T00:51:19.611Z",
   "thoughtLog": [
     {
       "at": "2026-12-17T03:17:06.064Z",
@@ -14540,7 +14485,7 @@
     {
       "at": "2026-12-18T00:51:18.941Z",
       "action": "walk",
-      "what": "walk to journal",
+      "what": "an act",
       "place": "journal",
       "felt": {
         "fullness": 78,
@@ -14554,7 +14499,7 @@
     {
       "at": "2026-12-18T00:51:19.083Z",
       "action": "walk",
-      "what": "walk to garden",
+      "what": "an act",
       "place": "garden",
       "felt": {
         "fullness": 78,
@@ -14563,12 +14508,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to garden"
+      "said": ""
     },
     {
       "at": "2026-12-18T00:51:19.458Z",
       "action": "walk",
-      "what": "walk to porch",
+      "what": "an act",
       "place": "porch",
       "felt": {
         "fullness": 78,
@@ -14582,7 +14527,7 @@
     {
       "at": "2026-12-18T00:51:19.611Z",
       "action": "walk",
-      "what": "walk to garden",
+      "what": "an act",
       "place": "garden",
       "felt": {
         "fullness": 78,
@@ -14591,7 +14536,7 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to garden"
+      "said": ""
     }
   ],
   "lastLine": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed.",
@@ -15529,7 +15474,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T17:47:59.865Z",
-      "at": "2026-12-18T00:51:19.611Z",
+      "at": "2026-12-18T00:52:17.557Z",
       "picked": 9,
       "pickedAt": "2026-12-18T00:30:42.386Z",
       "tends": 0,
@@ -15574,11 +15519,11 @@
       "name": "the green row",
       "seed": "bean",
       "plantedAt": "2026-12-17T20:22:01.058Z",
-      "growth": 0.6732730416666663,
-      "hoursGrown": 4.488486944444445,
+      "growth": 0.675687458333333,
+      "hoursGrown": 4.504583055555557,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T20:22:01.058Z",
-      "at": "2026-12-18T00:51:19.611Z",
+      "at": "2026-12-18T00:52:17.557Z",
       "picked": 6,
       "pickedAt": "2026-12-16T21:00:14.774Z",
       "tends": 0,
