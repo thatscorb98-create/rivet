@@ -153,7 +153,7 @@
     }
   ],
   "facing": -1.5707963267948966,
-  "hour": 19.75,
+  "hour": 19.77,
   "localDate": "2026-12-17",
   "lastAction": "seat",
   "lastResult": "You walked to the seat by the water. A wooden seat facing the water.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-18T00:45:47.675Z",
   "ticks": 6310,
   "plan": {
-    "goal": "try examine",
-    "steps": [
-      "walk to firepit",
-      "the garden bed",
-      "walk to firepit",
-      "walk to seat"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "firepit",
-    "startedAt": "2026-12-18T00:45:12.216Z",
-    "endsAt": "2026-12-18T00:46:32.216Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-18T00:46:03.809Z",
+    "endsAt": "2026-12-18T00:51:03.809Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: no picture was made; only acts of walking no picture came of the examine cycle",
-    "acts": [
-      {
-        "at": "firepit",
-        "do": "walk to firepit",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the fire pit",
-        "startedAt": "2026-12-18T00:45:12.216Z",
-        "endedAt": "2026-12-18T00:45:32.216Z"
-      },
-      {
-        "at": "garden",
-        "do": "the garden bed",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the garden bed",
-        "startedAt": "2026-12-18T00:45:32.216Z",
-        "endedAt": "2026-12-18T00:45:52.216Z"
-      },
-      {
-        "at": "firepit",
-        "do": "walk to firepit",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the fire pit",
-        "startedAt": "2026-12-18T00:45:52.216Z",
-        "endedAt": "2026-12-18T00:46:12.216Z"
-      },
-      {
-        "at": "seat",
-        "do": "walk to seat",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the seat by the water",
-        "startedAt": "2026-12-18T00:46:12.216Z",
-        "endedAt": "2026-12-18T00:46:32.216Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -678,16 +631,6 @@
       "lastAt": "2026-12-18T00:39:11.240Z",
       "lastText": "walked to the street bench",
       "count": 324
-    },
-    "firepit": {
-      "lastAt": "2026-12-18T00:45:13.141Z",
-      "lastText": "walked to the fire pit",
-      "count": 2
-    },
-    "garden": {
-      "lastAt": "2026-12-18T00:45:12.997Z",
-      "lastText": "walked to the garden bed",
-      "count": 1
     }
   },
   "feelings": {
@@ -738,7 +681,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T17:47:59.865Z",
-        "at": "2026-12-18T00:45:13.267Z",
+        "at": "2026-12-18T00:46:03.242Z",
         "picked": 9,
         "pickedAt": "2026-12-18T00:30:42.386Z",
         "tends": 0,
@@ -783,11 +726,11 @@
         "name": "the green row",
         "seed": "bean",
         "plantedAt": "2026-12-17T20:22:01.058Z",
-        "growth": 0.6580087083333329,
-        "hoursGrown": 4.386724722222225,
+        "growth": 0.6600909999999995,
+        "hoursGrown": 4.400606666666669,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T20:22:01.058Z",
-        "at": "2026-12-18T00:45:13.267Z",
+        "at": "2026-12-18T00:46:03.242Z",
         "picked": 6,
         "pickedAt": "2026-12-16T21:00:14.774Z",
         "tends": 0,
@@ -823,7 +766,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-18T00:45:13.267Z",
+    "at": "2026-12-18T00:46:03.242Z",
     "work": [
       {
         "at": "2026-12-18T00:19:52.633Z",
@@ -11533,14 +11476,11 @@
     "The person pinned a new notice on the park notice board: \"Corbin: the park board is yours.\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50195272731",
+    "at": "2026-12-18T00:46:04.381Z"
+  },
   "events": [
-    {
-      "at": "2026-12-18T00:45:12.834Z",
-      "kind": "decide",
-      "text": "walk: walk to firepit",
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-18T00:45:12.834Z",
       "kind": "validate",
@@ -11738,6 +11678,11 @@
       "at": "2026-12-18T00:45:13.375Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 300 seconds: walk to firepit; the garden bed; walk to firepit; walk to seat"
+    },
+    {
+      "at": "2026-12-18T00:46:04.381Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13570,7 +13515,7 @@
         "to": "firepit"
       },
       "because": "",
-      "say": "walk to firepit",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13614,7 +13559,7 @@
         "to": "firepit"
       },
       "because": "",
-      "say": "walk to firepit",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13761,8 +13706,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 43904,
-  "actionsAt": "2026-12-18T00:44:17.705Z",
+  "actions": 43908,
+  "actionsAt": "2026-12-18T00:45:13.267Z",
   "thoughtLog": [
     {
       "at": "2026-12-17T03:17:06.064Z",
@@ -14561,7 +14506,7 @@
     {
       "at": "2026-12-18T00:45:12.834Z",
       "action": "walk",
-      "what": "walk to firepit",
+      "what": "an act",
       "place": "firepit",
       "felt": {
         "fullness": 78,
@@ -14570,12 +14515,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to firepit"
+      "said": ""
     },
     {
       "at": "2026-12-18T00:45:12.997Z",
       "action": "walk",
-      "what": "walk to garden",
+      "what": "an act",
       "place": "garden",
       "felt": {
         "fullness": 78,
@@ -14589,7 +14534,7 @@
     {
       "at": "2026-12-18T00:45:13.141Z",
       "action": "walk",
-      "what": "walk to firepit",
+      "what": "an act",
       "place": "firepit",
       "felt": {
         "fullness": 78,
@@ -14598,12 +14543,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to firepit"
+      "said": ""
     },
     {
       "at": "2026-12-18T00:45:13.267Z",
       "action": "walk",
-      "what": "walk to seat",
+      "what": "an act",
       "place": "seat",
       "felt": {
         "fullness": 78,
@@ -15549,7 +15494,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T17:47:59.865Z",
-      "at": "2026-12-18T00:45:13.267Z",
+      "at": "2026-12-18T00:46:03.242Z",
       "picked": 9,
       "pickedAt": "2026-12-18T00:30:42.386Z",
       "tends": 0,
@@ -15594,11 +15539,11 @@
       "name": "the green row",
       "seed": "bean",
       "plantedAt": "2026-12-17T20:22:01.058Z",
-      "growth": 0.6580087083333329,
-      "hoursGrown": 4.386724722222225,
+      "growth": 0.6600909999999995,
+      "hoursGrown": 4.400606666666669,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T20:22:01.058Z",
-      "at": "2026-12-18T00:45:13.267Z",
+      "at": "2026-12-18T00:46:03.242Z",
       "picked": 6,
       "pickedAt": "2026-12-16T21:00:14.774Z",
       "tends": 0,
