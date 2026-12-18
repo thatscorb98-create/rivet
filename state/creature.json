@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.5708,
-  "hour": 0.22,
+  "hour": 0.25,
   "localDate": "2026-12-18",
   "lastAction": "studio",
   "lastResult": "You went up to the roost over the porch and sat with your back to the wall until the thoughts thinned out. 7 of them in an hour.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-18T05:14:45.708Z",
   "ticks": 6605,
   "plan": {
-    "goal": "try hangswing",
-    "steps": [
-      "walk to studio",
-      "the big tree",
-      "walk to studio",
-      "go up to the roost"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "studio",
-    "startedAt": "2026-12-18T05:13:54.367Z",
-    "endsAt": "2026-12-18T05:15:46.367Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-18T05:15:07.316Z",
+    "endsAt": "2026-12-18T05:20:07.316Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: the water band is empty, no paint applied. the roost is a place I sat, but no picture came of it. I tried to hangswing but no painting happened. the water band remains blank.",
-    "acts": [
-      {
-        "at": "studio",
-        "do": "walk to studio",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the art studio",
-        "startedAt": "2026-12-18T05:13:54.367Z",
-        "endedAt": "2026-12-18T05:14:14.367Z"
-      },
-      {
-        "at": "tree",
-        "do": "the big tree",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the big tree",
-        "startedAt": "2026-12-18T05:14:14.367Z",
-        "endedAt": "2026-12-18T05:14:34.367Z"
-      },
-      {
-        "at": "studio",
-        "do": "walk to studio",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the art studio",
-        "startedAt": "2026-12-18T05:14:34.367Z",
-        "endedAt": "2026-12-18T05:14:54.367Z"
-      },
-      {
-        "at": "house",
-        "do": "go up to the roost",
-        "secs": 52,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-18T05:14:54.367Z",
-        "endedAt": "2026-12-18T05:15:46.367Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -678,11 +631,6 @@
       "lastAt": "2026-12-18T00:39:11.240Z",
       "lastText": "walked to the street bench",
       "count": 324
-    },
-    "tree": {
-      "lastAt": "2026-12-18T05:13:58.738Z",
-      "lastText": "walked to the big tree",
-      "count": 1
     }
   },
   "feelings": {
@@ -733,7 +681,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T17:47:59.865Z",
-        "at": "2026-12-18T05:13:59.044Z",
+        "at": "2026-12-18T05:15:06.886Z",
         "picked": 9,
         "pickedAt": "2026-12-18T00:30:42.386Z",
         "tends": 0,
@@ -782,7 +730,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T20:22:01.058Z",
-        "at": "2026-12-18T05:13:59.044Z",
+        "at": "2026-12-18T05:15:06.886Z",
         "picked": 7,
         "pickedAt": "2026-12-18T02:48:39.534Z",
         "tends": 0,
@@ -824,7 +772,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-18T05:13:59.044Z",
+    "at": "2026-12-18T05:15:06.886Z",
     "work": [
       {
         "at": "2026-12-18T04:09:23.208Z",
@@ -11573,14 +11521,11 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50230740546",
+    "at": "2026-12-18T05:15:07.666Z"
+  },
   "events": [
-    {
-      "at": "2026-12-18T05:13:58.588Z",
-      "kind": "decide",
-      "text": "walk: walk to studio",
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-18T05:13:58.588Z",
       "kind": "validate",
@@ -11778,6 +11723,11 @@
       "at": "2026-12-18T05:13:59.198Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 112 of 300 seconds: walk to studio; the big tree; walk to studio; go up to the roost"
+    },
+    {
+      "at": "2026-12-18T05:15:07.666Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13773,7 +13723,7 @@
         "to": "studio"
       },
       "because": "",
-      "say": "walk to studio",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13822,7 +13772,7 @@
         "to": "studio"
       },
       "because": "",
-      "say": "walk to studio",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13845,7 +13795,7 @@
       "action": "roost",
       "params": {},
       "because": "",
-      "say": "go up to the roost",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13968,8 +13918,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 45245,
-  "actionsAt": "2026-12-18T05:13:17.789Z",
+  "actions": 45249,
+  "actionsAt": "2026-12-18T05:13:59.044Z",
   "thoughtLog": [
     {
       "at": "2026-12-17T17:32:56.208Z",
@@ -14772,7 +14722,7 @@
     {
       "at": "2026-12-18T05:13:58.588Z",
       "action": "walk",
-      "what": "walk to studio",
+      "what": "an act",
       "place": "studio",
       "felt": {
         "fullness": 80,
@@ -14781,12 +14731,12 @@
         "joy": 90,
         "calm": 92
       },
-      "said": "walk to studio"
+      "said": ""
     },
     {
       "at": "2026-12-18T05:13:58.738Z",
       "action": "walk",
-      "what": "walk to tree",
+      "what": "an act",
       "place": "tree",
       "felt": {
         "fullness": 80,
@@ -14800,7 +14750,7 @@
     {
       "at": "2026-12-18T05:13:58.919Z",
       "action": "walk",
-      "what": "walk to studio",
+      "what": "an act",
       "place": "studio",
       "felt": {
         "fullness": 79,
@@ -14809,12 +14759,12 @@
         "joy": 90,
         "calm": 90
       },
-      "said": "walk to studio"
+      "said": ""
     },
     {
       "at": "2026-12-18T05:13:59.044Z",
       "action": "roost",
-      "what": "go up to the roost",
+      "what": "an act",
       "place": "house",
       "felt": {
         "fullness": 79,
@@ -14823,7 +14773,7 @@
         "joy": 90,
         "calm": 100
       },
-      "said": "go up to the roost"
+      "said": ""
     }
   ],
   "lastLine": "nothing fresh is left at studio, so he walks to tree",
@@ -15870,7 +15820,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T17:47:59.865Z",
-      "at": "2026-12-18T05:13:59.044Z",
+      "at": "2026-12-18T05:15:06.886Z",
       "picked": 9,
       "pickedAt": "2026-12-18T00:30:42.386Z",
       "tends": 0,
@@ -15919,7 +15869,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T20:22:01.058Z",
-      "at": "2026-12-18T05:13:59.044Z",
+      "at": "2026-12-18T05:15:06.886Z",
       "picked": 7,
       "pickedAt": "2026-12-18T02:48:39.534Z",
       "tends": 0,
