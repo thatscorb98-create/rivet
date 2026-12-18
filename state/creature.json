@@ -153,7 +153,7 @@
     }
   ],
   "facing": -1.5707963267948966,
-  "hour": 0,
+  "hour": 0.02,
   "localDate": "2026-12-18",
   "lastAction": "parkbench",
   "lastResult": "You walked to the bench in the park. The bench in the open park, facing the pond.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-18T05:01:41.764Z",
   "ticks": 6588,
   "plan": {
-    "goal": "try sit",
-    "steps": [
-      "walk to middle",
-      "the porch of the house",
-      "walk to middle",
-      "walk to parkbench"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "middle",
-    "startedAt": "2026-12-18T05:00:56.817Z",
-    "endsAt": "2026-12-18T05:02:16.817Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-18T05:01:56.410Z",
+    "endsAt": "2026-12-18T05:06:56.410Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: bench in open park facing pond, no painting made I wanted to sit but the cycle ended with walking only. No picture was made.",
-    "acts": [
-      {
-        "at": "middle",
-        "do": "walk to middle",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the middle of the yard",
-        "startedAt": "2026-12-18T05:00:56.817Z",
-        "endedAt": "2026-12-18T05:01:16.817Z"
-      },
-      {
-        "at": "porch",
-        "do": "the porch of the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the porch of the house",
-        "startedAt": "2026-12-18T05:01:16.817Z",
-        "endedAt": "2026-12-18T05:01:36.817Z"
-      },
-      {
-        "at": "middle",
-        "do": "walk to middle",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the middle of the yard",
-        "startedAt": "2026-12-18T05:01:36.817Z",
-        "endedAt": "2026-12-18T05:01:56.817Z"
-      },
-      {
-        "at": "parkbench",
-        "do": "walk to parkbench",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the bench in the park",
-        "startedAt": "2026-12-18T05:01:56.817Z",
-        "endedAt": "2026-12-18T05:02:16.817Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -679,16 +632,6 @@
       "lastAt": "2026-12-18T00:39:11.240Z",
       "lastText": "walked to the street bench",
       "count": 324
-    },
-    "porch": {
-      "lastAt": "2026-12-18T05:00:57.275Z",
-      "lastText": "walked to the porch of the house",
-      "count": 1
-    },
-    "parkbench": {
-      "lastAt": "2026-12-18T05:00:57.463Z",
-      "lastText": "walked to the bench in the park",
-      "count": 1
     }
   },
   "feelings": {
@@ -739,7 +682,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T17:47:59.865Z",
-        "at": "2026-12-18T05:00:57.463Z",
+        "at": "2026-12-18T05:01:55.829Z",
         "picked": 9,
         "pickedAt": "2026-12-18T00:30:42.386Z",
         "tends": 0,
@@ -788,7 +731,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T20:22:01.058Z",
-        "at": "2026-12-18T05:00:57.463Z",
+        "at": "2026-12-18T05:01:55.829Z",
         "picked": 7,
         "pickedAt": "2026-12-18T02:48:39.534Z",
         "tends": 0,
@@ -830,7 +773,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-18T05:00:57.463Z",
+    "at": "2026-12-18T05:01:55.829Z",
     "work": [
       {
         "at": "2026-12-18T04:00:02.799Z",
@@ -11579,14 +11522,11 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50229034637",
+    "at": "2026-12-18T05:01:56.894Z"
+  },
   "events": [
-    {
-      "at": "2026-12-18T05:00:57.172Z",
-      "kind": "decide",
-      "text": "walk: walk to middle",
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-18T05:00:57.172Z",
       "kind": "validate",
@@ -11784,6 +11724,11 @@
       "at": "2026-12-18T05:00:57.559Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 300 seconds: walk to middle; the porch of the house; walk to middle; walk to parkbench"
+    },
+    {
+      "at": "2026-12-18T05:01:56.893Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13640,7 +13585,7 @@
         "to": "middle"
       },
       "because": "",
-      "say": "walk to middle",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13684,7 +13629,7 @@
         "to": "middle"
       },
       "because": "",
-      "say": "walk to middle",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13831,8 +13776,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 45161,
-  "actionsAt": "2026-12-18T05:00:16.106Z",
+  "actions": 45165,
+  "actionsAt": "2026-12-18T05:00:57.463Z",
   "thoughtLog": [
     {
       "at": "2026-12-17T14:54:53.467Z",
@@ -14672,7 +14617,7 @@
     {
       "at": "2026-12-18T05:00:57.172Z",
       "action": "walk",
-      "what": "walk to middle",
+      "what": "an act",
       "place": "middle",
       "felt": {
         "fullness": 65,
@@ -14681,12 +14626,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to middle"
+      "said": ""
     },
     {
       "at": "2026-12-18T05:00:57.275Z",
       "action": "walk",
-      "what": "walk to porch",
+      "what": "an act",
       "place": "porch",
       "felt": {
         "fullness": 64,
@@ -14700,7 +14645,7 @@
     {
       "at": "2026-12-18T05:00:57.375Z",
       "action": "walk",
-      "what": "walk to middle",
+      "what": "an act",
       "place": "middle",
       "felt": {
         "fullness": 64,
@@ -14709,12 +14654,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to middle"
+      "said": ""
     },
     {
       "at": "2026-12-18T05:00:57.463Z",
       "action": "walk",
-      "what": "walk to parkbench",
+      "what": "an act",
       "place": "parkbench",
       "felt": {
         "fullness": 64,
@@ -15758,7 +15703,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T17:47:59.865Z",
-      "at": "2026-12-18T05:00:57.463Z",
+      "at": "2026-12-18T05:01:55.829Z",
       "picked": 9,
       "pickedAt": "2026-12-18T00:30:42.386Z",
       "tends": 0,
@@ -15807,7 +15752,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T20:22:01.058Z",
-      "at": "2026-12-18T05:00:57.463Z",
+      "at": "2026-12-18T05:01:55.829Z",
       "picked": 7,
       "pickedAt": "2026-12-18T02:48:39.534Z",
       "tends": 0,
