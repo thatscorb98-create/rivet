@@ -153,7 +153,7 @@
     }
   ],
   "facing": -1.5707963267948966,
-  "hour": 12.57,
+  "hour": 12.6,
   "localDate": "2026-12-18",
   "lastAction": "parkbench",
   "lastResult": "The picture is in the art studio, and you are not standing there.",
@@ -164,53 +164,17 @@
   "lastTick": "2026-12-18T17:35:58.797Z",
   "ticks": 7329,
   "plan": {
-    "goal": "try sit",
-    "steps": [
-      "walking to the house",
-      "sitting on the porch",
-      "the bench in the park"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-18T17:34:30.321Z",
-    "endsAt": "2026-12-18T17:36:02.321Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-18T17:36:18.984Z",
+    "endsAt": "2026-12-18T17:41:18.984Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: sat on porch, but painting shows house in field not porch; sat on bench but no connection to pond reeds mat I'm obsessed with The porch painting reads as a house in a field, not a porch to sit on - there's no floor, railing, steps, ",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-18T17:34:30.321Z",
-        "endedAt": "2026-12-18T17:34:50.321Z"
-      },
-      {
-        "at": "porch",
-        "do": "sitting on the porch",
-        "secs": 52,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-18T17:34:50.321Z",
-        "endedAt": "2026-12-18T17:35:42.321Z"
-      },
-      {
-        "at": "parkbench",
-        "do": "the bench in the park",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the bench in the park",
-        "startedAt": "2026-12-18T17:35:42.321Z",
-        "endedAt": "2026-12-18T17:36:02.321Z"
-      }
-    ],
-    "decided": 5,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -668,11 +632,6 @@
       "lastAt": "2026-12-18T16:58:24.219Z",
       "lastText": "walked to the street bench",
       "count": 330
-    },
-    "parkbench": {
-      "lastAt": "2026-12-18T17:34:31.330Z",
-      "lastText": "walked to the bench in the park",
-      "count": 1
     }
   },
   "feelings": {
@@ -719,11 +678,11 @@
         "name": "the bean row",
         "seed": "madagascar bean seed",
         "plantedAt": "2026-12-18T14:04:06.177Z",
-        "growth": 0.526048041666667,
-        "hoursGrown": 3.5069869444444417,
+        "growth": 0.5305260000000003,
+        "hoursGrown": 3.536839999999997,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T14:04:06.177Z",
-        "at": "2026-12-18T17:34:31.330Z",
+        "at": "2026-12-18T17:36:18.801Z",
         "picked": 10,
         "pickedAt": "2026-12-18T12:00:28.409Z",
         "tends": 0,
@@ -778,7 +737,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T20:22:01.058Z",
-        "at": "2026-12-18T17:34:31.330Z",
+        "at": "2026-12-18T17:36:18.801Z",
         "picked": 7,
         "pickedAt": "2026-12-18T02:48:39.534Z",
         "tends": 0,
@@ -820,7 +779,7 @@
         "picked": 6
       }
     ],
-    "at": "2026-12-18T17:34:31.330Z",
+    "at": "2026-12-18T17:36:18.801Z",
     "work": [
       {
         "at": "2026-12-18T16:51:23.737Z",
@@ -11410,13 +11369,11 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50351143551",
+    "at": "2026-12-18T17:36:19.156Z"
+  },
   "events": [
-    {
-      "at": "2026-12-18T17:34:30.818Z",
-      "kind": "recall",
-      "text": "weeded the garden bed, raked it smooth, examined the bean row at 42 of 100 and the bare green row, walked to the house, sat on the porch and rested · next: plant the bean in the green row, then return"
-    },
     {
       "at": "2026-12-18T17:34:30.818Z",
       "kind": "decide",
@@ -11616,6 +11573,11 @@
       "at": "2026-12-18T17:34:31.491Z",
       "kind": "worker",
       "text": "the block closed: 3 acts over 92 of 300 seconds: walking to the house; sitting on the porch; the bench in the park"
+    },
+    {
+      "at": "2026-12-18T17:36:19.155Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13631,7 +13593,7 @@
         "to": "house"
       },
       "because": "",
-      "say": "walk to the sandbox",
+      "say": "",
       "think": "The light is good and I want to be out in it.",
       "next": "",
       "ok": true,
@@ -13822,8 +13784,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 48648,
-  "actionsAt": "2026-12-18T17:33:42.599Z",
+  "actions": 48651,
+  "actionsAt": "2026-12-18T17:34:31.330Z",
   "thoughtLog": [
     {
       "at": "2026-12-18T05:06:29.292Z",
@@ -14646,7 +14608,7 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to the sandbox"
+      "said": ""
     },
     {
       "at": "2026-12-18T17:34:31.169Z",
@@ -14665,7 +14627,7 @@
     {
       "at": "2026-12-18T17:34:31.330Z",
       "action": "walk",
-      "what": "walk to parkbench",
+      "what": "an act",
       "place": "parkbench",
       "felt": {
         "fullness": 81,
@@ -15700,11 +15662,11 @@
       "name": "the bean row",
       "seed": "madagascar bean seed",
       "plantedAt": "2026-12-18T14:04:06.177Z",
-      "growth": 0.526048041666667,
-      "hoursGrown": 3.5069869444444417,
+      "growth": 0.5305260000000003,
+      "hoursGrown": 3.536839999999997,
       "waterings": 1,
       "lastWateredAt": "2026-12-18T14:04:06.177Z",
-      "at": "2026-12-18T17:34:31.330Z",
+      "at": "2026-12-18T17:36:18.801Z",
       "picked": 10,
       "pickedAt": "2026-12-18T12:00:28.409Z",
       "tends": 0,
@@ -15759,7 +15721,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T20:22:01.058Z",
-      "at": "2026-12-18T17:34:31.330Z",
+      "at": "2026-12-18T17:36:18.801Z",
       "picked": 7,
       "pickedAt": "2026-12-18T02:48:39.534Z",
       "tends": 0,
