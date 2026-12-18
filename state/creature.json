@@ -157,22 +157,27 @@
   "localDate": "2026-12-17",
   "lastAction": "easel",
   "lastResult": "You drew the open room at the easel 2 times, but it did not pass the judge (the judge said: The shapes inside do not suggest a desk, room, or yard.). It is not added to what you made.",
-  "thought": "Sitting on the porch chair, I watch the light on the house.",
-  "thoughtAt": "2026-12-18T03:22:04.147Z",
+  "thought": "The open room does not read as a room.",
+  "thoughtAt": "2026-12-18T03:22:02.241Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-18T03:22:02.083Z",
-  "ticks": 6470,
+  "lastTick": "2026-12-18T03:23:04.542Z",
+  "ticks": 6471,
   "plan": {
     "goal": "try sit",
-    "steps": [],
+    "steps": [
+      "walking to the house",
+      "sitting on the porch",
+      "sit on the porch chair",
+      "walk to the art studio"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-18T03:22:02.241Z",
-    "endsAt": "2026-12-18T03:27:02.241Z",
-    "outcome": "running",
+    "endsAt": "2026-12-18T03:24:16.241Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: shapes inside do not suggest desk, room, or yard - just floating blocks and unclear forms The judge said the shapes inside do not suggest a desk, room, or yard. It is not a room.",
     "acts": [
       {
         "at": "house",
@@ -215,7 +220,8 @@
         "endedAt": "2026-12-18T03:24:16.241Z"
       }
     ],
-    "decided": 6
+    "decided": 6,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -378,13 +384,6 @@
   ],
   "journal": [
     {
-      "at": "2026-12-18T03:01:21.477Z",
-      "day": 11,
-      "block": "the next five minutes",
-      "text": "At 22:00 I was in my yard and walked into the house, stopping at the table. I then went to the open journaling room, sat at the desk, and later stood at the notice board. While planting a bean and trying to paint the water band, I failed; the black sky with the moon hung above as I only walked and looked up.",
-      "source": "glm"
-    },
-    {
       "at": "2026-12-18T03:02:10.134Z",
       "day": 11,
       "block": "the next five minutes",
@@ -541,6 +540,13 @@
       "block": "the next five minutes",
       "text": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "source": "own"
+    },
+    {
+      "at": "2026-12-18T03:23:04.505Z",
+      "day": 11,
+      "block": "try sit",
+      "text": "After planting the bean and painting the water band I entered the house, sat on the porch and watched the night yard. I walked to the studio, drew the open room twice at the easel, and heard the judge say the shapes did not form a room. I noted that the open room did not read as a room.",
+      "source": "glm"
     }
   ],
   "mail": [],
@@ -11319,7 +11325,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 9766,
+  "signalsSeenId": 9767,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11518,16 +11524,8 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50215931305-b7",
-    "at": "2026-12-18T03:22:22.919Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-18T03:22:03.503Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: porch"
-    },
     {
       "at": "2026-12-18T03:22:03.533Z",
       "kind": "observe",
@@ -11727,6 +11725,11 @@
       "at": "2026-12-18T03:22:22.919Z",
       "kind": "error",
       "text": "You drew the open room at the easel 2 times, but it did not pass the judge (the judge said: The shapes inside do not suggest a desk, room, or yard.). It is not added to what you made."
+    },
+    {
+      "at": "2026-12-18T03:22:22.935Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 134 of 300 seconds: walking to the house; sitting on the porch; sit on the porch chair; walk to the art studio"
     }
   ],
   "lastCall": {
