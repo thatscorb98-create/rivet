@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.24,
-  "hour": 12.32,
+  "hour": 12.35,
   "localDate": "2026-12-18",
   "lastAction": "house",
   "lastResult": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-18T17:21:27.766Z",
   "ticks": 7323,
   "plan": {
-    "goal": "try examine",
-    "steps": [
-      "walk to studio",
-      "add a line to the picture",
-      "look at the sky",
-      "walk to the house"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "studio",
-    "startedAt": "2026-12-18T17:19:11.675Z",
-    "endsAt": "2026-12-18T17:20:43.675Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-18T17:21:49.676Z",
+    "endsAt": "2026-12-18T17:26:49.676Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: stopped inside at the table in the house; the room was empty of a painting I walked to the house but there was no picture to examine. The cycle produced no painting, only walking inside an empty room.",
-    "acts": [
-      {
-        "at": "studio",
-        "do": "walk to studio",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the art studio",
-        "startedAt": "2026-12-18T17:19:11.675Z",
-        "endedAt": "2026-12-18T17:19:31.675Z"
-      },
-      {
-        "at": "studio",
-        "do": "add a line to the picture",
-        "secs": 32,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-18T17:19:31.675Z",
-        "endedAt": "2026-12-18T17:20:03.675Z"
-      },
-      {
-        "at": "studio",
-        "do": "look at the sky",
-        "secs": 20,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-18T17:20:03.675Z",
-        "endedAt": "2026-12-18T17:20:23.675Z"
-      },
-      {
-        "at": "house",
-        "do": "walk to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-18T17:20:23.675Z",
-        "endedAt": "2026-12-18T17:20:43.675Z"
-      }
-    ],
-    "decided": 5,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -725,11 +678,11 @@
         "name": "the bean row",
         "seed": "madagascar bean seed",
         "plantedAt": "2026-12-18T14:04:06.177Z",
-        "growth": 0.4917925833333337,
-        "hoursGrown": 3.278617222222219,
+        "growth": 0.49430037500000035,
+        "hoursGrown": 3.29533583333333,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T14:04:06.177Z",
-        "at": "2026-12-18T17:20:49.199Z",
+        "at": "2026-12-18T17:21:49.386Z",
         "picked": 10,
         "pickedAt": "2026-12-18T12:00:28.409Z",
         "tends": 0,
@@ -784,7 +737,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T20:22:01.058Z",
-        "at": "2026-12-18T17:20:49.199Z",
+        "at": "2026-12-18T17:21:49.386Z",
         "picked": 7,
         "pickedAt": "2026-12-18T02:48:39.534Z",
         "tends": 0,
@@ -826,7 +779,7 @@
         "picked": 6
       }
     ],
-    "at": "2026-12-18T17:20:49.199Z",
+    "at": "2026-12-18T17:21:49.386Z",
     "work": [
       {
         "at": "2026-12-18T16:18:52.435Z",
@@ -11416,13 +11369,11 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50348403497",
+    "at": "2026-12-18T17:21:49.885Z"
+  },
   "events": [
-    {
-      "at": "2026-12-18T17:20:42.346Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: paint, paint"
-    },
     {
       "at": "2026-12-18T17:20:42.367Z",
       "kind": "observe",
@@ -11621,6 +11572,11 @@
       "at": "2026-12-18T17:20:49.364Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 92 of 300 seconds: walk to studio; add a line to the picture; look at the sky; walk to the house"
+    },
+    {
+      "at": "2026-12-18T17:21:49.885Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13641,7 +13597,7 @@
         "to": "studio"
       },
       "because": "",
-      "say": "walk to studio",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13730,7 +13686,7 @@
       "action": "sky",
       "params": {},
       "because": "",
-      "say": "look at the sky",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13759,7 +13715,7 @@
         "to": "house"
       },
       "because": "",
-      "say": "walk to the house",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13882,8 +13838,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 48608,
-  "actionsAt": "2026-12-18T17:18:16.249Z",
+  "actions": 48612,
+  "actionsAt": "2026-12-18T17:20:49.199Z",
   "thoughtLog": [
     {
       "at": "2026-12-18T05:00:15.191Z",
@@ -14684,7 +14640,7 @@
     {
       "at": "2026-12-18T17:20:42.129Z",
       "action": "walk",
-      "what": "walk to studio",
+      "what": "an act",
       "place": "studio",
       "felt": {
         "fullness": 74,
@@ -14693,7 +14649,7 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to studio"
+      "said": ""
     },
     {
       "at": "2026-12-18T17:20:48.783Z",
@@ -14712,7 +14668,7 @@
     {
       "at": "2026-12-18T17:20:49.022Z",
       "action": "sky",
-      "what": "look at the sky",
+      "what": "an act",
       "place": "studio",
       "felt": {
         "fullness": 74,
@@ -14721,12 +14677,12 @@
         "joy": 98,
         "calm": 47
       },
-      "said": "look at the sky"
+      "said": ""
     },
     {
       "at": "2026-12-18T17:20:49.199Z",
       "action": "walk",
-      "what": "walk to the house",
+      "what": "an act",
       "place": "house",
       "felt": {
         "fullness": 75,
@@ -14735,7 +14691,7 @@
         "joy": 97,
         "calm": 46
       },
-      "said": "walk to the house"
+      "said": ""
     }
   ],
   "lastLine": "add a line to the picture",
@@ -15759,11 +15715,11 @@
       "name": "the bean row",
       "seed": "madagascar bean seed",
       "plantedAt": "2026-12-18T14:04:06.177Z",
-      "growth": 0.4917925833333337,
-      "hoursGrown": 3.278617222222219,
+      "growth": 0.49430037500000035,
+      "hoursGrown": 3.29533583333333,
       "waterings": 1,
       "lastWateredAt": "2026-12-18T14:04:06.177Z",
-      "at": "2026-12-18T17:20:49.199Z",
+      "at": "2026-12-18T17:21:49.386Z",
       "picked": 10,
       "pickedAt": "2026-12-18T12:00:28.409Z",
       "tends": 0,
@@ -15818,7 +15774,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T20:22:01.058Z",
-      "at": "2026-12-18T17:20:49.199Z",
+      "at": "2026-12-18T17:21:49.386Z",
       "picked": 7,
       "pickedAt": "2026-12-18T02:48:39.534Z",
       "tends": 0,
