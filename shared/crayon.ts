@@ -171,6 +171,7 @@ const scribble = (
   spend: Spend,
   rand: () => number,
   passes: { angle: number; gap: number; alpha: number }[],
+  solid = false,
 ): void => {
   const b = bounds(poly)
   const span = Math.hypot(b.maxX - b.minX, b.maxY - b.minY) / 2 + 2
@@ -195,20 +196,21 @@ const scribble = (
       const ox = b.cx + nx * off
       const oy = b.cy + ny * off
       const jitter = (rand() - 0.5) * gap * 0.35
-      let lifting = rand() < 0.18
+      let lifting = !solid && rand() < 0.18
       let liftFor = 3 + Math.floor(rand() * 9)
       for (let t = -span; t <= span; t += along) {
         const x = ox + dx * t + nx * jitter
         const y = oy + dy * t + ny * jitter
         if (liftFor <= 0) {
-          lifting = rand() < 0.14
+          lifting = !solid && rand() < 0.14
           liftFor = 3 + Math.floor(rand() * 9)
         } else {
           liftFor -= 1
         }
         if (lifting) continue
         if (!inside(poly, x, y)) continue
-        dab(out, spend, x, y, (1.5 + rand() * 1.9) * (1 + (widen - 1) * 0.45), color, pass.alpha * (0.7 + rand() * 0.45))
+        const strength = solid ? Math.min(1, pass.alpha * 1.7) : pass.alpha
+        dab(out, spend, x, y, (1.5 + rand() * 1.9) * (1 + (widen - 1) * 0.45), color, strength * (0.7 + rand() * 0.45))
       }
     }
   }
@@ -400,7 +402,8 @@ export function crayonPicture(drawing: Drawing, w: number, h: number): CrayonPic
   const spendMarks: Spend = { left: edgeRoom }
   const spendText: Spend = { left: WORD_SHARE }
   const wordRoom = fullBleed ? (drawing.sign ? WORD_SHARE : 0) : WORD_SHARE
-  const fillRoom = Math.max(2_000, MAX_DABS - edgeRoom - wordRoom)
+  const maxDabs = fullBleed ? 32_000 : MAX_DABS
+  const fillRoom = Math.max(2_000, maxDabs - edgeRoom - wordRoom)
 
   const polys = drawing.shapes.map((s) => corners(s, w, h))
   const areas = polys.map(area)
@@ -418,7 +421,7 @@ export function crayonPicture(drawing: Drawing, w: number, h: number): CrayonPic
     // never leave it thin, and its passes are the strong ones
     const share = Math.max(hero ? 1_400 : 500, Math.round((fillRoom * areas[i]) / all))
     const passes = hero ? HERO_PASSES[i % HERO_PASSES.length] : PASSES[i % PASSES.length]
-    scribble(polys[i], s.color, fills, { left: share }, rand, passes)
+    scribble(polys[i], s.color, fills, { left: share }, rand, passes, fullBleed)
     if (s.outline === false) return
     const poly = polys[i]
     const line = 2.2 + rand() * 0.9

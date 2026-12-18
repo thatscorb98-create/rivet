@@ -258,6 +258,101 @@ const GENERIC = new Set([
   'something from',
 ])
 
+/** Verb and doing words never belong in a paint subject, the same as a wonder name. */
+const PAINT_VERB_WORDS = new Set([
+  'write', 'writes', 'wrote', 'written',
+  'go', 'goes', 'went', 'gone', 'going',
+  'know', 'knows', 'knew', 'known',
+  'need', 'needs',
+  'pin', 'pins', 'pinned',
+  'read', 'reads',
+  'make', 'makes', 'made',
+  'say', 'says', 'said',
+  'see', 'sees', 'saw', 'seen',
+  'watch', 'watches', 'watched',
+  'look', 'looks', 'looked',
+  'sit', 'sits', 'sat',
+  'stand', 'stands', 'stood',
+  'walk', 'walks', 'walked',
+  'do', 'does', 'did', 'done',
+  'be', 'is', 'are', 'was', 'were', 'been', 'being',
+  'have', 'has', 'had',
+  'might', 'should', 'would', 'could',
+  'think', 'thinks', 'thought',
+  'feel', 'feels', 'felt',
+  'want', 'wants',
+  'grow', 'grows', 'grew', 'grown',
+  'live', 'lives', 'lived',
+  'happen', 'happens', 'happened',
+  'stay', 'stays', 'stayed',
+  'become', 'becomes', 'became',
+  'keep', 'keeps', 'kept',
+  'help', 'helps', 'helped',
+  'settle', 'settles', 'settled',
+  'hold', 'holds', 'held',
+  'turn', 'turns', 'turned',
+  'flash', 'flashes', 'flashed',
+  'pull', 'pulls', 'pulled',
+  'seem', 'seems', 'seemed',
+  'show', 'shows', 'showed', 'shown',
+  'tell', 'tells', 'told',
+  'ask', 'asks', 'asked',
+  'use', 'uses', 'used',
+  'find', 'finds', 'found',
+  'back', 'backs', 'backed',
+])
+
+/** Real nouns ending in -ing or -ed that are allowed in a paint subject. */
+const PAINT_ING_ED_NOUNS = new Set([
+  'seed', 'seeds', 'reed', 'reeds', 'bed', 'beds', 'shed', 'sheds', 'weed', 'weeds', 'feed', 'speed',
+  'red', 'hundred', 'hundreds', 'ring', 'rings', 'wing', 'wings', 'king', 'kings', 'string', 'strings',
+  'spring', 'springs', 'swing', 'swings', 'thing', 'things', 'morning', 'mornings', 'evening', 'evenings',
+  'painting', 'paintings', 'drawing', 'drawings', 'writing', 'writings', 'reading', 'readings',
+  'building', 'buildings', 'meeting', 'meetings', 'ceiling', 'ceilings', 'wedding', 'weddings',
+  'bedding', 'clothing', 'cooking', 'pudding', 'puddings', 'kindling', 'landing', 'landings',
+  'mooring', 'moorings', 'watering', 'railing', 'railings', 'awning', 'awnings', 'feeling', 'feelings',
+  'opening', 'openings', 'covering', 'coverings', 'setting', 'settings', 'topping', 'toppings',
+  'dressing', 'dressings', 'paving', 'roofing',
+])
+
+const PAINT_ING_ED_PHRASES: string[][] = [
+  ['watering', 'can'],
+  ['mooring', 'rope'],
+  ['walking', 'stick'],
+  ['sitting', 'room'],
+  ['reading', 'room'],
+  ['waiting', 'room'],
+  ['dining', 'room'],
+  ['meeting', 'place'],
+  ['sewing', 'kit'],
+  ['cooking', 'pot'],
+  ['kindling', 'wood'],
+  ['drawing', 'board'],
+  ['painting', 'room'],
+  ['writing', 'desk'],
+  ['landing', 'stage'],
+]
+
+const paintKnownIndices = (words: string[]): Set<number> => {
+  const out = new Set<number>()
+  for (const phrase of PAINT_ING_ED_PHRASES) {
+    for (let i = 0; i + phrase.length <= words.length; i++) {
+      if (phrase.every((p, j) => words[i + j] === p)) {
+        for (let j = 0; j < phrase.length; j++) out.add(i + j)
+      }
+    }
+  }
+  return out
+}
+
+/** Things that are only a medium, a look, a gesture or a place, never a thing to draw. */
+const PAINT_NOT_A_THING = new Set([
+  'place', 'time', 'way', 'part', 'thing', 'things', 'lot', 'bit', 'row', 'pile', 'stack', 'lap', 'turn',
+  'moment', 'day', 'morning', 'evening', 'night', 'picture', 'pictures', 'painting', 'paintings',
+  'drawing', 'drawings', 'image', 'images', 'photo', 'photos', 'canvas', 'look', 'looks', 'watercolor',
+  'watercolour', 'colour', 'color', 'paint', 'art', 'artwork',
+])
+
 const isGenericSubject = (raw: string): boolean => {
   const words = stripArticle(flatWords(raw)).split(' ').filter(Boolean)
   if (!words.length) return true
@@ -327,7 +422,6 @@ export function tidySubject(raw: unknown, maxWords = 4): string {
     'its',
   ])
   let words = line.split(' ').filter(Boolean)
-  if (maxWords > 0) words = words.slice(0, maxWords)
   while (words.length > 1 && filler.has(words[words.length - 1])) words.pop()
   // a leading joining word or preposition left by the cut is not the subject
   const leading = new Set(['as', 'at', 'of', 'and', 'in', 'to', 'with', 'on', 'for', 'from', 'into', 'by', 'but', 'or', 'that', 'this'])
@@ -337,13 +431,36 @@ export function tidySubject(raw: unknown, maxWords = 4): string {
   const tail = new Set(['today', 'tonight', 'tomorrow', 'yesterday', 'now', 'next', 'then', 'again', 'too', 'only', 'still', 'just', 'very', 'quite', 'really', 'some', 'any', 'more', 'most', 'here', 'there', 'soon', 'later', 'once', 'twice'])
   while (words.length > 1 && tail.has(words[words.length - 1])) words.pop()
   if (words.length && words.every((w) => filler.has(w) || ['as', 'today', 'tonight', 'tomorrow', 'yesterday', 'now', 'here', 'there'].includes(w))) return ''
+  // a trailing doing word that only describes the thing ("the reeds swaying")
+  // is dropped so the thing itself stays; a doing word inside the phrase is
+  // refused, the same way a wonder name refuses a verb
+  const known = paintKnownIndices(words)
+  while (words.length > 1) {
+    const last = words[words.length - 1]
+    if (/(?:ing|ed)$/.test(last) && !PAINT_ING_ED_NOUNS.has(last) && !known.has(words.length - 1)) words.pop()
+    else break
+  }
+  // a verb word ends the noun phrase: a clause after it is cut off when a real
+  // thing still follows ("a paper boat hold a candle" keeps "a paper boat").
+  // A phrase that ends on a verb ("the block needs", "a closer look") is refused.
+  for (let i = 0; i < words.length; i++) {
+    if (known.has(i)) continue
+    const w = words[i]
+    if (!PAINT_VERB_WORDS.has(w) && !(/(?:ing|ed)$/.test(w) && !PAINT_ING_ED_NOUNS.has(w))) continue
+    const rest = words.slice(i + 1).filter((x) => !filler.has(x) && !['as', 'today', 'tonight', 'tomorrow', 'yesterday', 'now', 'here', 'there'].includes(x))
+    if (!rest.length) return ''
+    words = words.slice(0, i)
+    break
+  }
+  if (maxWords > 0) words = words.slice(0, maxWords)
+  while (words.length > 1 && filler.has(words[words.length - 1])) words.pop()
   let out = words.join(' ').trim()
   if (!out) return ''
   if (isGenericSubject(out)) return ''
   // a head word like "place", "time" or "thing" is not a thing to paint
   const bareHead = stripArticle(out).split(' ').filter(Boolean)
   const head = bareHead[bareHead.length - 1] ?? ''
-  if (['place', 'time', 'way', 'part', 'thing', 'things', 'lot', 'bit', 'row', 'pile', 'stack', 'lap', 'turn', 'moment', 'day', 'morning', 'evening', 'night'].includes(head)) return ''
+  if (PAINT_NOT_A_THING.has(head)) return ''
   // a phrase that starts with a bare noun is kept as it is; the record is his words
   const bare = stripArticle(out)
   if (!bare || bare.length < 2) return ''
@@ -459,7 +576,7 @@ export function extractThing(raw: string, state: CreatureState, opts: { preferWo
     if (world) return tidySubject(world, 5)
   }
   // a plain article phrase near the front: "the dark blue pot", "a proper stone bench"
-  const m = text.match(/\b((?:a|an|the)\s+[a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,3})/i)
+  const m = text.match(/\b((?:a|an|the)\s+[a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,8})/i)
   if (m) {
     const thing = tidySubject(m[1])
     if (thing && !isGenericSubject(thing)) return thing

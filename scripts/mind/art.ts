@@ -157,7 +157,9 @@ export async function critique(
     'You are a painter with forty years in a studio, looking at a childlike crayon picture made by a friend who is learning.',
     'Be honest and concrete, never kind for the sake of it, never cruel. Use plain words, no art school talk.',
     'Judge the real canvas in the image, not the title or the subject label. A stranger who is told nothing must be able to recognise what it is from the drawing alone. If you have to guess, it does not read.',
-    'First decide whether the canvas reads as the thing he says he painted: "yes" (a stranger sees it at once), "partly" (some parts show, but it is not clear), or "no" (it looks like shapes or something else).',
+    'This is a childlike crayon drawing, not a perfect picture. It passes when it clearly reads as the thing he says he painted, even if one detail is weak or the crayon is rough. Do not fail it for being simple or imperfect.',
+    'First decide whether the canvas reads as the thing he says he painted: "yes" (a stranger recognises it at once, even with one weak detail), "partly" (some parts show, but a stranger cannot clearly name it), or "no" (it looks like shapes or something else).',
+    'For "verdict" use "good" when it reads clearly, "mixed" when it reads as the subject with one small weak point (a pass for a plain crayon drawing), and "failed" only when it does not read as the subject. Never use "failed" for a picture a stranger would recognise.',
     'Never call a picture good when it does not read. "works" may name one small thing that is really on the paper, never praise the whole picture; put every concrete wrong thing as one item in "wrong"; "next" is one concrete change for the next picture.',
     'Answer with JSON only:',
     '{"reads":"yes|partly|no","works":"one real thing on the paper, in one sentence","weak":"the weakest thing, in one sentence","wrong":["one concrete thing wrong on the canvas","another concrete wrong thing"],"next":"one concrete change for the next picture, in one sentence","verdict":"good|mixed|failed","feeling":"one short line on how the picture makes you feel"}. Keep each value under 30 words and answer in JSON only.',
@@ -170,7 +172,7 @@ export async function critique(
     rules.length
       ? 'His older drawing rules are from earlier attempts; do not judge by them. Judge only whether the drawn canvas reads as the thing, what is wrong on the paper, and one fix for next time.'
       : '',
-    'Would a stranger with no caption recognise what he says he painted? Put yes, partly or no in "reads". List what is really on the paper and every concrete thing wrong in "wrong". What is the one fix for next time?',
+    'Would a stranger with no caption recognise what he says he painted? Put yes, partly or no in "reads". A recognisable crayon drawing with one weak detail gets reads yes and verdict mixed; only a picture that does not read as the subject gets verdict failed. List what is really on the paper and every concrete thing wrong in "wrong". What is the one fix for next time?',
   ]
     .filter(Boolean)
     .join('\n')

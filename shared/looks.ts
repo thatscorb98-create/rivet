@@ -36,6 +36,26 @@ const line = (x: number, y: number, w: number, h: number, color: PaletteKey, rot
   ...(rot ? { rot } : {}),
 })
 
+/** A wavy white crest on the water, built from short strokes along a sine curve. */
+const waveMark = (cx: number, cy: number, width: number, amp: number, thick: number, color: PaletteKey = 'paper'): Shape[] => {
+  const segs = 6
+  const out: Shape[] = []
+  for (let i = 0; i < segs; i++) {
+    const t0 = i / segs
+    const t1 = (i + 1) / segs
+    const x0 = cx - width / 2 + width * t0
+    const x1 = cx - width / 2 + width * t1
+    const y0 = cy + amp * Math.sin(t0 * Math.PI * 2)
+    const y1 = cy + amp * Math.sin(t1 * Math.PI * 2)
+    const dx = x1 - x0
+    const dy = y1 - y0
+    const len = Math.hypot(dx * 900, dy * 700)
+    const rot = (Math.atan2(dy * 700, dx * 900) * 180) / Math.PI
+    out.push({ ...line((x0 + x1) / 2, (y0 + y1) / 2, (len / 900) * 1.14, thick, color, rot), outline: false })
+  }
+  return out
+}
+
 const MAIN: Record<string, PaletteKey> = {
   pond: 'sea',
   tree: 'plant',
@@ -295,15 +315,16 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
       ]
     }
     case 'sea':
-      // water over the whole page: a blue field with white wave marks, no ground
+      // water over the whole page: a blue field with white wave crests, no ground
       return [
         { ...rect(0.50, 0.50, 1.06, 1.06, 'sea'), outline: false },
-        { ...line(0.27, 0.26, 0.38, 0.028, 'paper', -4), outline: false },
-        { ...line(0.69, 0.38, 0.34, 0.026, 'paper', 4), outline: false },
-        { ...line(0.35, 0.52, 0.40, 0.028, 'paper', -3), outline: false },
-        { ...line(0.72, 0.66, 0.32, 0.026, 'paper', 3), outline: false },
-        { ...line(0.31, 0.80, 0.36, 0.028, 'paper', -4), outline: false },
-        { ...line(0.68, 0.90, 0.34, 0.026, 'paper', 4), outline: false },
+        ...waveMark(0.28, 0.19, 0.34, 0.030, 0.034),
+        ...waveMark(0.68, 0.29, 0.32, 0.030, 0.034),
+        ...waveMark(0.34, 0.41, 0.36, 0.030, 0.034),
+        ...waveMark(0.72, 0.52, 0.32, 0.030, 0.034),
+        ...waveMark(0.30, 0.64, 0.34, 0.030, 0.034),
+        ...waveMark(0.70, 0.75, 0.32, 0.030, 0.034),
+        ...waveMark(0.33, 0.87, 0.34, 0.030, 0.034),
       ]
     case 'boat':
       return [

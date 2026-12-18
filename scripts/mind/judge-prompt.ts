@@ -44,8 +44,8 @@ export function judgePrompt(soul: Soul, facts: CycleFacts): { system: string; us
       ? `An older painter looked at the real canvas: does it read as the thing? ${facts.art.reads}; works "${facts.art.works}"; weak "${facts.art.weak}"; wrong things named (${facts.art.fixes.length}): ${facts.art.fixes.join(' | ') || 'none'}; next "${facts.art.next}"; his verdict ${facts.art.verdict}; his feeling "${facts.art.feeling}".`
       : `Nobody looked at a picture this cycle (${facts.artError ?? 'no picture'}).`,
     facts.simple ? 'The crayon only had a simple generic shape for the thing he named, so the picture came out simple. Say plainly in your own words that it is simple.' : '',
-    facts.art && (facts.art.reads !== 'yes' || facts.art.verdict !== 'good')
-      ? 'The picture does not clearly read or was judged weak. Your look and say must say so plainly; never call it good.'
+    facts.art && (facts.art.reads !== 'yes' || facts.art.verdict === 'failed')
+      ? 'The picture does not clearly read as the thing. Your look and say must say so plainly; never call it good.'
       : '',
     `What he felt: ${Object.entries(facts.felt).map(([k, v]) => `${k} ${Math.round(v * 100)}`).join(', ')}.`,
     `Hour in his yard: ${facts.hour.toFixed(1)}.`,

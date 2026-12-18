@@ -207,23 +207,29 @@ export async function settlePendingPainting(args: {
     // retried with a clear reason instead of ending the sitting silently
     if (!note && error === 'no key') break
     // a generic or map-scene subject that failed twice today is not tried a
-    // third time: stop it for the rest of the day and let the next pick move on
+    // third time: stop it for the rest of the day and let the next pick move on.
+    // A 'mixed' verdict is a recognizable crayon drawing with one small weak
+    // point, so two mixed tries still get the third try.
     const failedSubjectNow = tryRecord.subject || pending.title
     const failedLookNow = tryRecord.look
+    const weakKey = (s: string | undefined): string =>
+      String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    const prevTry = tries.length >= 2 ? tries[tries.length - 2] : null
+    const bothMixed = Boolean(prevTry && prevTry.verdict === 'mixed' && tryRecord.verdict === 'mixed')
     if (
       paintFailuresToday(state, failedSubjectNow, failedLookNow, currentNow) >= 2 &&
+      !bothMixed &&
       (failedLookNow === 'generic' || isMapSceneSubject(failedSubjectNow))
     ) {
       log(`easel: ${failedSubjectNow} failed twice today with look ${failedLookNow}; stop trying it today`)
       break
     }
-    // two tries with the same weak point mean one more identical try will not help
-    const weakKey = (s: string | undefined): string =>
-      String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
-    const prevTry = tries.length >= 2 ? tries[tries.length - 2] : null
+    // two tries with the same weak point mean one more identical try will not help,
+    // unless both were mixed for that small weak point: let the third pass if it reads
     if (
       prevTry &&
       !prevTry.passed &&
+      !bothMixed &&
       weakKey(tryRecord.weak) &&
       weakKey(prevTry.weak) === weakKey(tryRecord.weak)
     ) {

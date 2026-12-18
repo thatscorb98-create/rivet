@@ -8472,3 +8472,174 @@ await checkAsync(307, 'wonders about exhausted places are refused, no-fitting-tr
   writeFileSync(modeFile, 'normal')
   return null
 })
+
+// Check 308: a recognizable crayon drawing judged mixed passes, only a picture
+// that does not read fails, two mixed tries on one small weak point get the third
+// try, the sky has no white streaks and an orange-to-blue edge, the sea marks
+// are waves, and broken phrase subjects are refused.
+await checkAsync(308, 'recognizable mixed drawings pass, non-reading drawings fail, the sky is clean orange-to-blue, sea marks are waves, and broken phrase subjects are refused', async () => {
+  // 1. a recognizable drawing with one weak detail judged mixed passes
+  if (!critiquePasses(critiqueOf('yes', 'mixed', 'A house with a red roof stands on green grass.', 'The door is a little small.', 'Make the door taller.')))
+    return 'a recognizable drawing judged mixed did not pass'
+  if (critiquePasses(critiqueOf('no', 'failed', 'Some wax is on the paper.', 'It does not look like a house.', 'Draw a house with a roof and a door.')))
+    return 'a drawing that does not read as the subject passed'
+  if (critiquePasses(critiqueOf('partly', 'mixed', 'Some walls show.', 'It is not clear what it is.', 'Draw one clear house.')))
+    return 'a drawing that only partly reads passed as mixed'
+  const mixedState = easelAtStudio()
+  const stagedMixed = perform({
+    state: mixedState,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the mooring rope', title: 'the mooring rope' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!stagedMixed.success) return `staging the mixed pass paint failed: ${stagedMixed.message}`
+  const mixedResult = await settlePendingPainting({
+    state: mixedState,
+    soul: defaultSoul(),
+    now: at,
+    madeDir: made,
+    pause: async () => {},
+    judge: async () => ({
+      note: critiqueOf('yes', 'mixed', 'A thick coiled rope lies on the wooden jetty.', 'The loose tail is short.', 'Keep the coil clear.'),
+      error: null,
+      tokens: { in: 1, out: 1 },
+    }),
+  })
+  if (!mixedResult.passed || mixedResult.attempts !== 1) return `a recognizable mixed drawing did not pass on try 1: passed ${mixedResult.passed}, tries ${mixedResult.attempts}`
+
+  // 2. two mixed tries for the same small weak point let the third pass if it reads
+  const thirdState = easelAtStudio()
+  const stagedThird = perform({
+    state: thirdState,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the mooring rope', title: 'the mooring rope' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!stagedThird.success) return 'staging the third-try paint failed'
+  let thirdCalls = 0
+  const thirdResult = await settlePendingPainting({
+    state: thirdState,
+    soul: defaultSoul(),
+    now: at,
+    madeDir: made,
+    pause: async () => {},
+    judge: async () => {
+      thirdCalls += 1
+      if (thirdCalls < 3) {
+        return {
+          note: critiqueOf('partly', 'mixed', 'A coil sits on the jetty.', 'The rope tail is still short.', 'Draw the coil a little thicker.'),
+          error: null,
+          tokens: { in: 1, out: 1 },
+        }
+      }
+      return {
+        note: critiqueOf('yes', 'mixed', 'A thick coiled rope lies on the jetty.', 'The rope tail is still short.', 'Draw the tail a little longer.'),
+        error: null,
+        tokens: { in: 1, out: 1 },
+      }
+    },
+  })
+  if (!thirdResult.passed || thirdResult.attempts !== 3 || thirdCalls !== 3)
+    return `two mixed tries on the same weak point did not get the third pass: passed ${thirdResult.passed}, tries ${thirdResult.attempts}, calls ${thirdCalls}`
+
+  // 3. the sky look has no white streaks and an orange-to-blue edge
+  const W = 480
+  const H = 360
+  const sky = compose('a sky going orange', 'a sky going orange', { hour: 12, day: 4, count: 7 })
+  const skyBytes = rasterize(sky, W, H)
+  let skyPaper = 0
+  let skyGlow = 0
+  let skyBlue = 0
+  let topGlow = 0
+  let midBlue = 0
+  let bottomBlue = 0
+  let edgeRow = -1
+  for (let y = 0; y < H; y++) {
+    let rowGlow = 0
+    let rowBlue = 0
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4
+      const c = nearestColour(skyBytes.data[i], skyBytes.data[i + 1], skyBytes.data[i + 2])
+      if (c === 'paper' || c === 'cloth') skyPaper += 1
+      if (c === 'glow') {
+        skyGlow += 1
+        rowGlow += 1
+      }
+      if (c === 'sky') {
+        skyBlue += 1
+        rowBlue += 1
+      }
+    }
+    if (edgeRow < 0 && y > H * 0.05 && y < H * 0.45 && rowBlue > rowGlow) edgeRow = y
+  }
+  for (let x = 0; x < W; x++) {
+    const read = (y: number) => {
+      const i = (y * W + x) * 4
+      return nearestColour(skyBytes.data[i], skyBytes.data[i + 1], skyBytes.data[i + 2])
+    }
+    if (read(Math.floor(H * 0.06)) === 'glow') topGlow += 1
+    if (read(Math.floor(H * 0.5)) === 'sky') midBlue += 1
+    if (read(Math.floor(H * 0.92)) === 'sky') bottomBlue += 1
+  }
+  const total = W * H
+  if (skyPaper > total * 0.04) return `the sky still has white streaks: ${((skyPaper / total) * 100).toFixed(1)}% paper pixels`
+  if (skyGlow < total * 0.1) return 'the orange top edge of the sky is too small to read'
+  if (skyBlue < total * 0.5) return 'the blue part of the sky is too small to read'
+  if (topGlow < W * 0.75) return `the sky top edge is not orange across the page: ${topGlow}/${W}`
+  if (midBlue < W * 0.75 || bottomBlue < W * 0.75) return 'the sky below the edge is not blue across the page'
+  if (edgeRow < H * 0.08 || edgeRow > H * 0.42) return `the sky has no clean orange-to-blue edge: row ${edgeRow}`
+
+  // 4. the sea marks are wavy white crests on blue water, not straight streaks
+  const sea = compose('the water', 'the water', { hour: 12, day: 4, count: 7 }, undefined, undefined, { look: 'sea', imagined: false })
+  const seaLines = sea.shapes.filter((s) => s.k === 'line' && s.color === 'paper')
+  if (seaLines.length < 30) return `the sea look has only ${seaLines.length} wave strokes, not curved waves`
+  const rots = seaLines.map((s) => Number(s.rot ?? 0))
+  if (!rots.some((r) => r > 12) || !rots.some((r) => r < -12) || !rots.some((r) => Math.abs(r) < 2))
+    return `the sea marks are not curved wave strokes: rotations ${[...new Set(rots.map((r) => Math.round(r)))].join(',')}`
+  const seaBytes = rasterize(sea, W, H)
+  let seaBlue = 0
+  let seaPaper = 0
+  for (let i = 0; i < W * H; i++) {
+    const c = nearestColour(seaBytes.data[i * 4], seaBytes.data[i * 4 + 1], seaBytes.data[i * 4 + 2])
+    if (c === 'sea' || c === 'sky') seaBlue += 1
+    if (c === 'paper') seaPaper += 1
+  }
+  if (seaBlue < total * 0.7) return `the water is not mostly blue: ${((seaBlue / total) * 100).toFixed(1)}%`
+  if (seaPaper < total * 0.03 || seaPaper > total * 0.25)
+    return `the white wave crests on the water are not clear: ${((seaPaper / total) * 100).toFixed(1)}% white pixels`
+
+  // 5. broken phrase subjects are refused; "the reeds swaying" is kept as reeds
+  for (const bad of ['a closer look', 'the older note back', 'the block needs', 'watercolor painting']) {
+    if (tidySubject(bad, 5) !== '') return `the broken phrase subject was not refused: "${bad}" -> "${tidySubject(bad, 5)}"`
+  }
+  if (tidySubject('the reeds swaying', 5) !== 'the reeds') return `"the reeds swaying" tidied to "${tidySubject('the reeds swaying', 5)}", not "the reeds"`
+  if (tidySubject('the water', 5) !== 'the water' || tidySubject('the mooring rope', 5) !== 'the mooring rope')
+    return 'a real subject was refused by the new subject check'
+  const brokenPaint = easelAtStudio()
+  const brokenResult = perform({
+    state: brokenPaint,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the block needs', title: 'the block needs' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (brokenResult.success) {
+    const p = brokenPaint.paintPending
+    if (!p?.subject || !tidySubject(p.subject, 5) || /block needs/i.test(p.subject))
+      return `a broken phrase subject was staged: "${p?.subject}"`
+  } else if (!/real scene|fresh subject|choose another/i.test(brokenResult.message)) {
+    return `the broken subject refusal was unclear: ${brokenResult.message}`
+  }
+  return null
+})
