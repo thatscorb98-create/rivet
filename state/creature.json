@@ -153,7 +153,7 @@
     }
   ],
   "facing": 3.141592653589793,
-  "hour": 3.28,
+  "hour": 3.3,
   "localDate": "2026-12-18",
   "lastAction": "board",
   "lastResult": "You walked to the notice board. A notice board where you pin a line for the person.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-18T08:17:44.215Z",
   "ticks": 6793,
   "plan": {
-    "goal": "try sit",
-    "steps": [
-      "walk to middle",
-      "the porch of the house",
-      "walk to middle",
-      "walk to board"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "middle",
-    "startedAt": "2026-12-18T08:17:03.651Z",
-    "endsAt": "2026-12-18T08:18:23.651Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-18T08:18:04.566Z",
+    "endsAt": "2026-12-18T08:23:04.566Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: stood at the notice board reading a pinned line; the water band is still unpainted and the bean unplanted did not sit, did not paint, did not start the water band",
-    "acts": [
-      {
-        "at": "middle",
-        "do": "walk to middle",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the middle of the yard",
-        "startedAt": "2026-12-18T08:17:03.651Z",
-        "endedAt": "2026-12-18T08:17:23.651Z"
-      },
-      {
-        "at": "porch",
-        "do": "the porch of the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the porch of the house",
-        "startedAt": "2026-12-18T08:17:23.651Z",
-        "endedAt": "2026-12-18T08:17:43.651Z"
-      },
-      {
-        "at": "middle",
-        "do": "walk to middle",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the middle of the yard",
-        "startedAt": "2026-12-18T08:17:43.651Z",
-        "endedAt": "2026-12-18T08:18:03.651Z"
-      },
-      {
-        "at": "board",
-        "do": "walk to board",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the notice board",
-        "startedAt": "2026-12-18T08:18:03.651Z",
-        "endedAt": "2026-12-18T08:18:23.651Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -679,11 +632,6 @@
       "lastAt": "2026-12-18T00:39:11.240Z",
       "lastText": "walked to the street bench",
       "count": 324
-    },
-    "porch": {
-      "lastAt": "2026-12-18T08:17:06.003Z",
-      "lastText": "walked to the porch of the house",
-      "count": 1
     }
   },
   "feelings": {
@@ -730,11 +678,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-18T05:44:25.512Z",
-        "growth": 0.38169870833333286,
-        "hoursGrown": 2.5446580555555567,
+        "growth": 0.3841194583333329,
+        "hoursGrown": 2.56079638888889,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T05:44:25.512Z",
-        "at": "2026-12-18T08:17:06.281Z",
+        "at": "2026-12-18T08:18:04.379Z",
         "picked": 9,
         "pickedAt": "2026-12-18T00:30:42.386Z",
         "tends": 0,
@@ -783,7 +731,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T20:22:01.058Z",
-        "at": "2026-12-18T08:17:06.281Z",
+        "at": "2026-12-18T08:18:04.379Z",
         "picked": 7,
         "pickedAt": "2026-12-18T02:48:39.534Z",
         "tends": 0,
@@ -825,7 +773,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-18T08:17:06.281Z",
+    "at": "2026-12-18T08:18:04.379Z",
     "work": [
       {
         "at": "2026-12-18T07:07:55.128Z",
@@ -11509,13 +11457,11 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50255459215",
+    "at": "2026-12-18T08:18:04.850Z"
+  },
   "events": [
-    {
-      "at": "2026-12-18T08:17:05.883Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
     {
       "at": "2026-12-18T08:17:05.883Z",
       "kind": "act",
@@ -11713,6 +11659,11 @@
       "at": "2026-12-18T08:17:06.386Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 300 seconds: walk to middle; the porch of the house; walk to middle; walk to board"
+    },
+    {
+      "at": "2026-12-18T08:18:04.850Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13542,7 +13493,7 @@
         "to": "middle"
       },
       "because": "",
-      "say": "walk to middle",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13586,7 +13537,7 @@
         "to": "middle"
       },
       "because": "",
-      "say": "walk to middle",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13733,8 +13684,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 46132,
-  "actionsAt": "2026-12-18T08:16:20.546Z",
+  "actions": 46136,
+  "actionsAt": "2026-12-18T08:17:06.281Z",
   "thoughtLog": [
     {
       "at": "2026-12-17T21:29:09.425Z",
@@ -13983,6 +13934,13 @@
     {
       "at": "2026-12-18T07:30:49.440Z",
       "text": "why does water hold its shape in the pond and not on the canvas",
+      "from": "him",
+      "topic": "a question about the world",
+      "source": "wonder"
+    },
+    {
+      "at": "2026-12-18T08:17:05.881Z",
+      "text": "what makes a bench feel empty or full when the day ends",
       "from": "him",
       "topic": "a question about the world",
       "source": "wonder"
@@ -14530,7 +14488,7 @@
     {
       "at": "2026-12-18T08:17:05.883Z",
       "action": "walk",
-      "what": "walk to middle",
+      "what": "an act",
       "place": "middle",
       "felt": {
         "fullness": 59,
@@ -14539,12 +14497,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to middle"
+      "said": ""
     },
     {
       "at": "2026-12-18T08:17:06.003Z",
       "action": "walk",
-      "what": "walk to porch",
+      "what": "an act",
       "place": "porch",
       "felt": {
         "fullness": 59,
@@ -14558,7 +14516,7 @@
     {
       "at": "2026-12-18T08:17:06.176Z",
       "action": "walk",
-      "what": "walk to middle",
+      "what": "an act",
       "place": "middle",
       "felt": {
         "fullness": 59,
@@ -14567,12 +14525,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to middle"
+      "said": ""
     },
     {
       "at": "2026-12-18T08:17:06.281Z",
       "action": "walk",
-      "what": "walk to board",
+      "what": "an act",
       "place": "board",
       "felt": {
         "fullness": 59,
@@ -15622,11 +15580,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-18T05:44:25.512Z",
-      "growth": 0.38169870833333286,
-      "hoursGrown": 2.5446580555555567,
+      "growth": 0.3841194583333329,
+      "hoursGrown": 2.56079638888889,
       "waterings": 1,
       "lastWateredAt": "2026-12-18T05:44:25.512Z",
-      "at": "2026-12-18T08:17:06.281Z",
+      "at": "2026-12-18T08:18:04.379Z",
       "picked": 9,
       "pickedAt": "2026-12-18T00:30:42.386Z",
       "tends": 0,
@@ -15675,7 +15633,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T20:22:01.058Z",
-      "at": "2026-12-18T08:17:06.281Z",
+      "at": "2026-12-18T08:18:04.379Z",
       "picked": 7,
       "pickedAt": "2026-12-18T02:48:39.534Z",
       "tends": 0,
@@ -23716,7 +23674,7 @@
   "topics": [
     {
       "name": "a question about the world",
-      "lastAt": "2026-12-18T07:30:49.440Z",
+      "lastAt": "2026-12-18T08:17:05.881Z",
       "reflection": "what would the easel choose for me today",
       "reflectionAt": "2026-12-17T17:49:19.026Z",
       "reflectedCount": 5
