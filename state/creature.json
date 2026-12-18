@@ -153,7 +153,7 @@
     }
   ],
   "facing": -1.5707963267948966,
-  "hour": 6.65,
+  "hour": 6.67,
   "localDate": "2026-12-18",
   "lastAction": "seat",
   "lastResult": "You walked to the seat by the water. A wooden seat facing the water.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-18T11:40:15.255Z",
   "ticks": 6997,
   "plan": {
-    "goal": "try sit",
-    "steps": [
-      "walk to middle",
-      "the bench in the park",
-      "walk to middle",
-      "walk to seat"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "middle",
-    "startedAt": "2026-12-18T11:39:36.917Z",
-    "endsAt": "2026-12-18T11:40:56.917Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-18T11:40:34.029Z",
+    "endsAt": "2026-12-18T11:45:34.029Z",
+    "outcome": "running",
     "after": "",
-    "note": "mixed: a wooden seat facing the water, open yard around it",
-    "acts": [
-      {
-        "at": "middle",
-        "do": "walk to middle",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the middle of the yard",
-        "startedAt": "2026-12-18T11:39:36.917Z",
-        "endedAt": "2026-12-18T11:39:56.917Z"
-      },
-      {
-        "at": "parkbench",
-        "do": "the bench in the park",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the bench in the park",
-        "startedAt": "2026-12-18T11:39:56.917Z",
-        "endedAt": "2026-12-18T11:40:16.917Z"
-      },
-      {
-        "at": "middle",
-        "do": "walk to middle",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the middle of the yard",
-        "startedAt": "2026-12-18T11:40:16.917Z",
-        "endedAt": "2026-12-18T11:40:36.917Z"
-      },
-      {
-        "at": "seat",
-        "do": "walk to seat",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the seat by the water",
-        "startedAt": "2026-12-18T11:40:36.917Z",
-        "endedAt": "2026-12-18T11:40:56.917Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -359,11 +312,11 @@
         "seed": "bean in dark soil",
         "plantedAt": "2026-12-18T09:13:51.855Z",
         "plantedDay": 12,
-        "growth": 0.36437758333333353,
-        "hoursGrown": 2.4291838888888897,
+        "growth": 0.3667572500000002,
+        "hoursGrown": 2.445048333333334,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T09:13:51.855Z",
-        "at": "2026-12-18T11:39:36.917Z",
+        "at": "2026-12-18T11:40:34.029Z",
         "dead": false
       },
       "usedAt": "2026-12-18T09:36:28.503Z"
@@ -692,11 +645,6 @@
       "lastAt": "2026-12-18T11:12:00.058Z",
       "lastText": "walked to the street bench",
       "count": 325
-    },
-    "parkbench": {
-      "lastAt": "2026-12-18T11:39:37.930Z",
-      "lastText": "walked to the bench in the park",
-      "count": 1
     }
   },
   "feelings": {
@@ -743,11 +691,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-18T05:44:25.512Z",
-        "growth": 0.8880416249999987,
-        "hoursGrown": 5.920277500000008,
+        "growth": 0.890344208333332,
+        "hoursGrown": 5.935628055555564,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T05:44:25.512Z",
-        "at": "2026-12-18T11:39:38.511Z",
+        "at": "2026-12-18T11:40:33.773Z",
         "picked": 9,
         "pickedAt": "2026-12-18T00:30:42.386Z",
         "tends": 0,
@@ -796,7 +744,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T20:22:01.058Z",
-        "at": "2026-12-18T11:39:38.511Z",
+        "at": "2026-12-18T11:40:33.773Z",
         "picked": 7,
         "pickedAt": "2026-12-18T02:48:39.534Z",
         "tends": 0,
@@ -832,13 +780,13 @@
         "seed": "bean in dark soil",
         "stage": "two leaves open",
         "growth": 0.36437758333333353,
-        "wet": 0.938,
+        "wet": 0.937,
         "ripe": false,
         "dead": false,
         "picked": 5
       }
     ],
-    "at": "2026-12-18T11:39:38.511Z",
+    "at": "2026-12-18T11:40:33.773Z",
     "work": [
       {
         "at": "2026-12-18T09:04:39.191Z",
@@ -11586,14 +11534,11 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50287733982",
+    "at": "2026-12-18T11:40:34.256Z"
+  },
   "events": [
-    {
-      "at": "2026-12-18T11:39:37.559Z",
-      "kind": "decide",
-      "text": "walk: walk to middle",
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-18T11:39:37.559Z",
       "kind": "validate",
@@ -11791,6 +11736,11 @@
       "at": "2026-12-18T11:39:38.664Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 300 seconds: walk to middle; the bench in the park; walk to middle; walk to seat"
+    },
+    {
+      "at": "2026-12-18T11:40:34.256Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13640,7 +13590,7 @@
         "to": "middle"
       },
       "because": "",
-      "say": "walk to middle",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13684,7 +13634,7 @@
         "to": "middle"
       },
       "because": "",
-      "say": "walk to middle",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13831,8 +13781,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 47064,
-  "actionsAt": "2026-12-18T11:38:59.920Z",
+  "actions": 47068,
+  "actionsAt": "2026-12-18T11:39:38.511Z",
   "thoughtLog": [
     {
       "at": "2026-12-18T02:02:32.802Z",
@@ -14638,7 +14588,7 @@
     {
       "at": "2026-12-18T11:39:37.559Z",
       "action": "walk",
-      "what": "walk to middle",
+      "what": "an act",
       "place": "middle",
       "felt": {
         "fullness": 64,
@@ -14647,12 +14597,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to middle"
+      "said": ""
     },
     {
       "at": "2026-12-18T11:39:37.930Z",
       "action": "walk",
-      "what": "walk to parkbench",
+      "what": "an act",
       "place": "parkbench",
       "felt": {
         "fullness": 63,
@@ -14666,7 +14616,7 @@
     {
       "at": "2026-12-18T11:39:38.066Z",
       "action": "walk",
-      "what": "walk to middle",
+      "what": "an act",
       "place": "middle",
       "felt": {
         "fullness": 63,
@@ -14675,12 +14625,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to middle"
+      "said": ""
     },
     {
       "at": "2026-12-18T11:39:38.511Z",
       "action": "walk",
-      "what": "walk to seat",
+      "what": "an act",
       "place": "seat",
       "felt": {
         "fullness": 63,
@@ -15715,11 +15665,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-18T05:44:25.512Z",
-      "growth": 0.8880416249999987,
-      "hoursGrown": 5.920277500000008,
+      "growth": 0.890344208333332,
+      "hoursGrown": 5.935628055555564,
       "waterings": 1,
       "lastWateredAt": "2026-12-18T05:44:25.512Z",
-      "at": "2026-12-18T11:39:38.511Z",
+      "at": "2026-12-18T11:40:33.773Z",
       "picked": 9,
       "pickedAt": "2026-12-18T00:30:42.386Z",
       "tends": 0,
@@ -15768,7 +15718,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T20:22:01.058Z",
-      "at": "2026-12-18T11:39:38.511Z",
+      "at": "2026-12-18T11:40:33.773Z",
       "picked": 7,
       "pickedAt": "2026-12-18T02:48:39.534Z",
       "tends": 0,
