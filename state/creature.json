@@ -153,7 +153,7 @@
     }
   ],
   "facing": 0,
-  "hour": 1.9,
+  "hour": 1.92,
   "localDate": "2026-12-18",
   "lastAction": "park",
   "lastResult": "You walked to the open park. Open grass with the pond, the garden and the trees in view.",
@@ -165,63 +165,16 @@
   "ticks": 6710,
   "plan": {
     "goal": "the next five minutes",
-    "steps": [
-      "the sandbox",
-      "walk to park",
-      "the seat by the water",
-      "walk to park"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "sandbox",
-    "startedAt": "2026-12-18T06:54:19.703Z",
-    "endsAt": "2026-12-18T06:55:39.703Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-18T06:55:35.188Z",
+    "endsAt": "2026-12-18T07:00:35.188Z",
+    "outcome": "running",
     "after": "",
-    "note": "mixed: open grass, pond, garden, trees, wooden seat facing water",
-    "acts": [
-      {
-        "at": "sandbox",
-        "do": "the sandbox",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the sandbox",
-        "startedAt": "2026-12-18T06:54:19.703Z",
-        "endedAt": "2026-12-18T06:54:39.703Z"
-      },
-      {
-        "at": "park",
-        "do": "walk to park",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the open park",
-        "startedAt": "2026-12-18T06:54:39.703Z",
-        "endedAt": "2026-12-18T06:54:59.703Z"
-      },
-      {
-        "at": "seat",
-        "do": "the seat by the water",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the seat by the water",
-        "startedAt": "2026-12-18T06:54:59.703Z",
-        "endedAt": "2026-12-18T06:55:19.703Z"
-      },
-      {
-        "at": "park",
-        "do": "walk to park",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the open park",
-        "startedAt": "2026-12-18T06:55:19.703Z",
-        "endedAt": "2026-12-18T06:55:39.703Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -679,16 +632,6 @@
       "lastAt": "2026-12-18T00:39:11.240Z",
       "lastText": "walked to the street bench",
       "count": 324
-    },
-    "sandbox": {
-      "lastAt": "2026-12-18T06:54:20.417Z",
-      "lastText": "walked to the sandbox",
-      "count": 1
-    },
-    "park": {
-      "lastAt": "2026-12-18T06:54:21.361Z",
-      "lastText": "walked to the open park",
-      "count": 2
     }
   },
   "feelings": {
@@ -735,11 +678,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-18T05:44:25.512Z",
-        "growth": 0.17482704166666652,
-        "hoursGrown": 1.1655136111111128,
+        "growth": 0.1778784166666665,
+        "hoursGrown": 1.1858561111111128,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T05:44:25.512Z",
-        "at": "2026-12-18T06:54:21.361Z",
+        "at": "2026-12-18T06:55:34.594Z",
         "picked": 9,
         "pickedAt": "2026-12-18T00:30:42.386Z",
         "tends": 0,
@@ -788,7 +731,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-17T20:22:01.058Z",
-        "at": "2026-12-18T06:54:21.361Z",
+        "at": "2026-12-18T06:55:34.594Z",
         "picked": 7,
         "pickedAt": "2026-12-18T02:48:39.534Z",
         "tends": 0,
@@ -830,7 +773,7 @@
         "picked": 5
       }
     ],
-    "at": "2026-12-18T06:54:21.361Z",
+    "at": "2026-12-18T06:55:34.594Z",
     "work": [
       {
         "at": "2026-12-18T05:49:20.678Z",
@@ -11514,13 +11457,11 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50243815818",
+    "at": "2026-12-18T06:55:35.459Z"
+  },
   "events": [
-    {
-      "at": "2026-12-18T06:54:20.199Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
     {
       "at": "2026-12-18T06:54:20.405Z",
       "kind": "observe",
@@ -11719,6 +11660,11 @@
       "at": "2026-12-18T06:54:21.772Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 300 seconds: the sandbox; walk to park; the seat by the water; walk to park"
+    },
+    {
+      "at": "2026-12-18T06:55:35.459Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13537,7 +13483,7 @@
         "to": "park"
       },
       "because": "",
-      "say": "walk to park",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13581,7 +13527,7 @@
         "to": "park"
       },
       "because": "",
-      "say": "walk to park",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13704,8 +13650,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 45742,
-  "actionsAt": "2026-12-18T06:53:37.046Z",
+  "actions": 45746,
+  "actionsAt": "2026-12-18T06:54:21.361Z",
   "thoughtLog": [
     {
       "at": "2026-12-17T21:14:09.785Z",
@@ -14499,7 +14445,7 @@
     {
       "at": "2026-12-18T06:54:20.417Z",
       "action": "walk",
-      "what": "walk to sandbox",
+      "what": "an act",
       "place": "sandbox",
       "felt": {
         "fullness": 70,
@@ -14513,7 +14459,7 @@
     {
       "at": "2026-12-18T06:54:20.800Z",
       "action": "walk",
-      "what": "walk to park",
+      "what": "an act",
       "place": "park",
       "felt": {
         "fullness": 70,
@@ -14522,12 +14468,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to park"
+      "said": ""
     },
     {
       "at": "2026-12-18T06:54:21.202Z",
       "action": "walk",
-      "what": "walk to seat",
+      "what": "an act",
       "place": "seat",
       "felt": {
         "fullness": 70,
@@ -14541,7 +14487,7 @@
     {
       "at": "2026-12-18T06:54:21.361Z",
       "action": "walk",
-      "what": "walk to park",
+      "what": "an act",
       "place": "park",
       "felt": {
         "fullness": 70,
@@ -14550,7 +14496,7 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to park"
+      "said": ""
     }
   ],
   "lastLine": "You walked to the open park. Open grass with the pond, the garden and the trees in view.",
@@ -15577,11 +15523,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-18T05:44:25.512Z",
-      "growth": 0.17482704166666652,
-      "hoursGrown": 1.1655136111111128,
+      "growth": 0.1778784166666665,
+      "hoursGrown": 1.1858561111111128,
       "waterings": 1,
       "lastWateredAt": "2026-12-18T05:44:25.512Z",
-      "at": "2026-12-18T06:54:21.361Z",
+      "at": "2026-12-18T06:55:34.594Z",
       "picked": 9,
       "pickedAt": "2026-12-18T00:30:42.386Z",
       "tends": 0,
@@ -15630,7 +15576,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-17T20:22:01.058Z",
-      "at": "2026-12-18T06:54:21.361Z",
+      "at": "2026-12-18T06:55:34.594Z",
       "picked": 7,
       "pickedAt": "2026-12-18T02:48:39.534Z",
       "tends": 0,
