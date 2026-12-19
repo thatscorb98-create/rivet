@@ -153,7 +153,7 @@
     }
   ],
   "facing": -1.5707963267948966,
-  "hour": 1.25,
+  "hour": 1.27,
   "localDate": "2026-12-19",
   "lastAction": "seat",
   "lastResult": "You walked to the seat by the water. A wooden seat facing the water.",
@@ -165,63 +165,16 @@
   "ticks": 8201,
   "plan": {
     "goal": "the next five minutes",
-    "steps": [
-      "walking to the house",
-      "walk to seat",
-      "walk to board",
-      "walk to seat"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-19T06:15:57.906Z",
-    "endsAt": "2026-12-19T06:17:17.906Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-19T06:16:46.538Z",
+    "endsAt": "2026-12-19T06:21:46.538Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: I am at the seat by the water. The yard is daylight. There is a wooden seat facing the water. There are reeds. There is a big tree nearby. The hour is 1.3. I sat and waited, but no subject arrived. I walked away to the tree and back",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-19T06:15:57.906Z",
-        "endedAt": "2026-12-19T06:16:17.906Z"
-      },
-      {
-        "at": "seat",
-        "do": "walk to seat",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the seat by the water",
-        "startedAt": "2026-12-19T06:16:17.906Z",
-        "endedAt": "2026-12-19T06:16:37.906Z"
-      },
-      {
-        "at": "board",
-        "do": "walk to board",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the notice board",
-        "startedAt": "2026-12-19T06:16:37.906Z",
-        "endedAt": "2026-12-19T06:16:57.906Z"
-      },
-      {
-        "at": "seat",
-        "do": "walk to seat",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the seat by the water",
-        "startedAt": "2026-12-19T06:16:57.906Z",
-        "endedAt": "2026-12-19T06:17:17.906Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -361,10 +314,10 @@
         "plantedAt": "2026-12-18T19:32:10.158Z",
         "plantedDay": 12,
         "growth": 1,
-        "hoursGrown": 10.729930000000007,
+        "hoursGrown": 10.743438888888896,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T19:32:10.158Z",
-        "at": "2026-12-19T06:15:57.906Z",
+        "at": "2026-12-19T06:16:46.538Z",
         "dead": false
       }
     },
@@ -742,7 +695,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T22:41:44.486Z",
-        "at": "2026-12-19T06:15:58.739Z",
+        "at": "2026-12-19T06:16:45.870Z",
         "picked": 12,
         "pickedAt": "2026-12-19T05:22:12.399Z",
         "tends": 0,
@@ -805,11 +758,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-19T05:15:04.097Z",
-        "growth": 0.15227675000000002,
-        "hoursGrown": 1.015178333333333,
+        "growth": 0.15424054166666668,
+        "hoursGrown": 1.0282702777777775,
         "waterings": 1,
         "lastWateredAt": "2026-12-19T05:15:04.097Z",
-        "at": "2026-12-19T06:15:58.739Z",
+        "at": "2026-12-19T06:16:45.870Z",
         "picked": 8,
         "pickedAt": "2026-12-19T00:20:46.387Z",
         "tends": 0,
@@ -857,7 +810,7 @@
         "picked": 6
       }
     ],
-    "at": "2026-12-19T06:15:58.739Z",
+    "at": "2026-12-19T06:16:45.870Z",
     "work": [
       {
         "at": "2026-12-19T05:24:32.880Z",
@@ -11001,13 +10954,11 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50453362110",
+    "at": "2026-12-19T06:16:47.067Z"
+  },
   "events": [
-    {
-      "at": "2026-12-19T06:15:58.274Z",
-      "kind": "decide",
-      "text": "walk: no model call, the yard offered it"
-    },
     {
       "at": "2026-12-19T06:15:58.275Z",
       "kind": "decide",
@@ -11206,6 +11157,11 @@
       "at": "2026-12-19T06:15:58.853Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 300 seconds: walking to the house; walk to seat; walk to board; walk to seat"
+    },
+    {
+      "at": "2026-12-19T06:16:47.067Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13094,7 +13050,7 @@
         "to": "house"
       },
       "because": "",
-      "say": "walk to board",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13118,7 +13074,7 @@
         "to": "seat"
       },
       "because": "",
-      "say": "walk to seat",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13142,7 +13098,7 @@
         "to": "board"
       },
       "because": "",
-      "say": "walk to board",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13166,7 +13122,7 @@
         "to": "seat"
       },
       "because": "",
-      "say": "walk to seat",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13289,8 +13245,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 52626,
-  "actionsAt": "2026-12-19T06:15:34.905Z",
+  "actions": 52630,
+  "actionsAt": "2026-12-19T06:15:58.739Z",
   "thoughtLog": [
     {
       "at": "2026-12-18T18:25:26.470Z",
@@ -14091,12 +14047,12 @@
         "joy": 90,
         "calm": 50
       },
-      "said": "walk to board"
+      "said": ""
     },
     {
       "at": "2026-12-19T06:15:58.440Z",
       "action": "walk",
-      "what": "walk to seat",
+      "what": "an act",
       "place": "seat",
       "felt": {
         "fullness": 74,
@@ -14105,12 +14061,12 @@
         "joy": 90,
         "calm": 49
       },
-      "said": "walk to seat"
+      "said": ""
     },
     {
       "at": "2026-12-19T06:15:58.588Z",
       "action": "walk",
-      "what": "walk to board",
+      "what": "an act",
       "place": "board",
       "felt": {
         "fullness": 74,
@@ -14119,12 +14075,12 @@
         "joy": 90,
         "calm": 48
       },
-      "said": "walk to board"
+      "said": ""
     },
     {
       "at": "2026-12-19T06:15:58.739Z",
       "action": "walk",
-      "what": "walk to seat",
+      "what": "an act",
       "place": "seat",
       "felt": {
         "fullness": 74,
@@ -14133,7 +14089,7 @@
         "joy": 90,
         "calm": 47
       },
-      "said": "walk to seat"
+      "said": ""
     }
   ],
   "lastLine": "You walked to the seat by the water. A wooden seat facing the water.",
@@ -15164,7 +15120,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-18T22:41:44.486Z",
-      "at": "2026-12-19T06:15:58.739Z",
+      "at": "2026-12-19T06:16:45.870Z",
       "picked": 12,
       "pickedAt": "2026-12-19T05:22:12.399Z",
       "tends": 0,
@@ -15227,11 +15183,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-19T05:15:04.097Z",
-      "growth": 0.15227675000000002,
-      "hoursGrown": 1.015178333333333,
+      "growth": 0.15424054166666668,
+      "hoursGrown": 1.0282702777777775,
       "waterings": 1,
       "lastWateredAt": "2026-12-19T05:15:04.097Z",
-      "at": "2026-12-19T06:15:58.739Z",
+      "at": "2026-12-19T06:16:45.870Z",
       "picked": 8,
       "pickedAt": "2026-12-19T00:20:46.387Z",
       "tends": 0,
