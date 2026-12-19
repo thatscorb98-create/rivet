@@ -8808,6 +8808,10 @@ check(310, 'real-world science wonders are refused or rerouted to lookup, world 
       { at: new Date(at - 3000).toISOString(), text: 'what does the bean wait for in dark soil', from: 'him', topic: 'dark soils', source: 'wonder' },
       { at: new Date(at - 4000).toISOString(), text: 'what makes the water stay one colour', from: 'him', topic: 'color of water', source: 'wonder' },
       { at: new Date(at - 5000).toISOString(), text: 'what would the first shoot look like breaking through', from: 'him', topic: 'a question about the world', source: 'wonder' },
+      { at: new Date(at - 6000).toISOString(), text: 'I kept wondering "what would the first shoot look like breaking through", so I went to the computer and looked it up. I read that cinematographer for Breaking Bad beginning with the second season. It left me feeling joy.', from: 'him', topic: 'breaking bad', source: 'lookup' },
+    ]
+    s.lookups = [
+      { at: new Date(at - 6000).toISOString(), url: 'https://en.wikipedia.org/wiki/Breaking_Bad', address: 'https://en.wikipedia.org/wiki/Breaking_Bad', title: 'Breaking Bad - Wikipedia', lines: ['Breaking Bad - Wikipedia', 'Breaking Bad is an American crime drama.'], learned: 'I read that Breaking Bad is an American crime drama. It left me feeling joy.', topic: 'breaking bad', question: 'what would the first shoot look like breaking through' },
     ]
     s.topics = [
       { name: 'a question about the world', lastAt: new Date(at - 1000).toISOString(), reflection: 'I keep coming back to a question about the world. Lately I wrote: "what chemical signals tell a seedling when water touches its surface."', reflectionAt: new Date(at - 2000).toISOString(), reflectedCount: 9 },
@@ -8818,7 +8822,7 @@ check(310, 'real-world science wonders are refused or rerouted to lookup, world 
     const cleaned = cleanThoughtsAndTopics(s, now)
     if (!cleaned) return 'the stored science topics were not cleaned'
     const names = (s.topics ?? []).map((t) => t.name)
-    for (const bad of ['a question about the world', 'how seeds work', 'how trees work', 'how lamps work', 'water life', 'soil life', 'dark soils', 'color of water', 'color of leave']) {
+    for (const bad of ['a question about the world', 'how seeds work', 'how trees work', 'how lamps work', 'water life', 'soil life', 'dark soils', 'color of water', 'color of leave', 'breaking bad']) {
       if (names.includes(bad)) return `the bad topic stayed in state: ${bad}`
     }
     if (names.some((n) => isWorldScienceTopicName(n))) return `a science topic name survived: ${names.join(', ')}`

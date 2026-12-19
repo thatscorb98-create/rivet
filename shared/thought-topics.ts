@@ -458,7 +458,11 @@ export function topicFromReading(raw: string): string {
 export function topicFromNote(question: string, fact: string, query = '', title = ''): string {
   const q = cleanText(question)
   const fromQ = q ? topicFromQuestion(q) : ''
-  if (fromQ && fromQ !== WORLD_QUESTION_TOPIC && fromQ !== READ_TOPIC) return fromQ
+  // A generic own-world question looked up in the cafe is a read note, filed
+  // under what he read; a stray article title ("Breaking Bad") must not become
+  // one of his own topics.
+  if (fromQ === WORLD_QUESTION_TOPIC) return READ_TOPIC
+  if (fromQ && fromQ !== READ_TOPIC) return fromQ
   const fromTitle = topicFromReading(title)
   if (fromTitle) return fromTitle
   const fromFact = topicFromLookup(`${query} ${fact}`)
