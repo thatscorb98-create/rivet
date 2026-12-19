@@ -11,8 +11,8 @@ import { moodOf } from '../../shared/mood'
 import { activeAspirations, openDreams } from '../../shared/inner-life'
 import { extractThing, tidySubject } from '../../shared/painting'
 import { addWonder, cleanWonderWhat, isWonderQuestionLine, placeAllDone, placeAllDoneToday, recentWonderOf, wonderIsHereThing, wonderIsPlaceThing, wonderKey, wonderNameOk, wonderPlaceOf } from '../../shared/wonders'
-import { lookupMatchesThought, lookupRepeatsWonder } from '../../shared/questions'
-import { isWorthwhileQuestion, topicFromQuestion } from '../../shared/thought-topics'
+import { carryQuestion, lookupMatchesThought, lookupRepeatsWonder } from '../../shared/questions'
+import { isOutsideWorldScienceQuestion, isWorthwhileQuestion, isWorldScienceTopicName, READ_TOPIC, topicFromQuestion } from '../../shared/thought-topics'
 import { ponderedKey, recentPonders, PONDER_REPEAT_MS } from './pondering'
 
 /**
@@ -404,6 +404,7 @@ type WonderSource = 'thought' | 'reading' | 'person' | 'memory' | 'like' | 'imag
 type WonderOption = { name: string; detail: string; source: WonderSource; place: string }
 
 const WONDER_GENERIC = /^(?:the\s+)?(?:picture|painting|drawing|image|photo|story|song|poem|something|anything|nothing|everything)\b/i
+const IN_WORLD_WONDER_ART = /\b(?:water band|paint(?:ing|ed|s)?|canvas|brush(?:es)?|easel|drawing|picture|sky and sea)\b/i
 
 const wonderThing = (raw: string, state: CreatureState, preferWorld = true): string => {
   const text = String(raw ?? '').replace(/\s+/g, ' ').trim()
@@ -431,6 +432,7 @@ function buildWonderOptions(state: CreatureState, soul: Soul | undefined, place:
   const add = (raw: string, detail: string, source: WonderSource, forcedPlace?: string): void => {
     const name = cleanWonderWhat(raw)
     if (!name || WONDER_GENERIC.test(name)) return
+    if (isWorldScienceTopicName(name) || isOutsideWorldScienceQuestion(name) || isOutsideWorldScienceQuestion(detail)) return
     const key = wonderKey(name)
     if (!key || key.length < 3 || seen.has(key)) return
     if (!wonderNameOk(name) || wonderIsHereThing(state, name, place)) return
@@ -460,6 +462,7 @@ function buildWonderOptions(state: CreatureState, soul: Soul | undefined, place:
   }
   for (const t of thoughts.slice(0, 14)) {
     const fromPerson = t.from === 'person'
+    if (isOutsideWorldScienceQuestion(String(t.text ?? '')) && !IN_WORLD_WONDER_ART.test(String(t.text ?? ''))) continue
     const subject = wonderThing(String(t.text ?? ''), state, !fromPerson)
     if (!subject) continue
     add(
@@ -586,7 +589,23 @@ function wonder(args: MoreArgs): MoreResult | string {
   const askedRaw = String(args.params.what ?? '').replace(/\s+/g, ' ').trim()
   const askedQ = String(args.params.question ?? '').replace(/\s+/g, ' ').trim()
   const asked = cleanWonderWhat(askedRaw)
+  // A real-world science question is not a wonder in his small computer world.
+  // Save it for the internet cafe computer so it can be looked up there, even
+  // when its thing name would not pass the plain wonder-name check.
+  if (askedQ && isOutsideWorldScienceQuestion(askedQ) && !IN_WORLD_WONDER_ART.test(askedQ)) {
+    if (isWorthwhileQuestion(askedQ)) {
+      carryQuestion(state, {
+        at: now.toISOString(),
+        question: askedQ,
+        query: askedQ.replace(/\?/g, '').trim(),
+        topic: READ_TOPIC,
+      })
+    }
+    return 'That is a real-world fact, not a wonder in your yard or your world. Take it to the internet cafe computer and look it up there.'
+  }
   if (askedRaw && !asked) return `"${askedRaw}" is not a clean thing to wonder about. Name one real thing in a few plain words.`
+  if (asked && isWorldScienceTopicName(asked))
+    return 'That is a real-world science topic, not a thing in your yard or your world. Take a real question to the internet cafe computer and look it up there.'
   const askedHere = Boolean(asked && wonderIsHereThing(state, asked, args.place))
   if (asked) {
     const askedPlace = wonderPlaceOf(asked, args.place)
@@ -645,7 +664,8 @@ function wonder(args: MoreArgs): MoreResult | string {
     !askedKey ||
     wonderKey(picked.name) === askedKey ||
     wonderKey(askedQ).includes(wonderKey(picked.name))
-  const question = isWorthwhileQuestion(askedQ) && questionFits ? askedQ : ''
+  const question =
+    isWorthwhileQuestion(askedQ) && questionFits && !isOutsideWorldScienceQuestion(askedQ) ? askedQ : ''
   if (question && lookupRepeatsWonder(state, picked.name, question, now))
     return `You already looked up that question in the last six hours. Choose a different thing to wonder about.`
   const rec = addWonder(state, { what: picked.name, place: where, at: now.toISOString(), ...(question ? { question } : {}) }, now)

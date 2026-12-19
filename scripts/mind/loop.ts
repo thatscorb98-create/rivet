@@ -16,7 +16,7 @@ import { mirrorInterests, syncStateInterests } from './interest-sync'
 import { mirrorInnerLife, completeDreamsForAct } from './inner-sync'
 import { applyInsightThought, innerRecordOf, pullWithDream, steerWithAspiration } from './inner-pull'
 import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf } from './pull'
-import { nextQuestion } from '../../shared/questions'
+import { carryQuestion, nextQuestion } from '../../shared/questions'
 import { redact } from '../../shared/redact'
 import { offersOf, placeJobNames, shortTitle, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
 import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
@@ -42,7 +42,7 @@ import { observeOf } from './observe'
 import { stallOf } from './pondering'
 import { decide, decisionSystem, type Chosen } from './decide'
 import { blockActOf, closeTo, isActLabel, lapActsOf, orderActsOf, ownWordsOf, perform, plainThought, sameThing, tickClock } from './act'
-import { isQuestionThought, sourceTopicFor } from '../../shared/thought-topics'
+import { isOutsideWorldScienceQuestion, isQuestionThought, isWorthwhileQuestion, READ_TOPIC, sourceTopicFor } from '../../shared/thought-topics'
 import { settlePendingPainting, type JudgeFn } from './easel'
 import { newestWork, readWork, takeLines, workOf } from './work'
 import { goalAction, goalIsReal, pickOffer, placeFor, realActs, workAt } from './rhythm'
@@ -408,6 +408,14 @@ export function keepThought(
   // a real question about the world is a thought too, even when it is only a
   // wondering and not a statement; keep it with its plain topic
   const question = isQuestionThought(line)
+  // A real-world science question is not a thought about his own life. Keep it
+  // for the internet cafe computer instead, where real facts are looked up.
+  if (from === 'him' && question && isOutsideWorldScienceQuestion(line)) {
+    if (isWorthwhileQuestion(line) && !state.questionCarry) {
+      carryQuestion(state, { at, question: line, query: line.replace(/\?/g, '').trim(), topic: READ_TOPIC })
+    }
+    return
+  }
   // a riddle about meaning is not a thought: it says nothing about what he did
   // or saw, and the person cannot check it
   if (!question && !plainThought(line)) return

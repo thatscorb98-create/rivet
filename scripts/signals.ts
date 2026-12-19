@@ -11,7 +11,7 @@
  */
 
 import type { CreatureState } from '../shared/types'
-import { answerOpenAsk, openAskRows, reconcileAsks } from '../shared/asks'
+import { answerFitsAsk, answerOpenAsk, openAskRows, reconcileAsks } from '../shared/asks'
 import { addWonder } from '../shared/wonders'
 
 const URL = 'https://rxvholyrcvdwgatdtlec.supabase.co'
@@ -144,6 +144,10 @@ export function applySignals(state: CreatureState, signals: Signal[]): string[] 
       const open = openAskRows(state)[0] ?? null
       if (!said) {
         heard.push('The person sent an empty answer. Your question is still open, and no answer came.')
+      } else if (open && !answerFitsAsk(open.text, said)) {
+        // A line that does not answer the ask (a question sent back, say) is a
+        // message of its own: the ask stays open until a real answer comes.
+        heard.push(`The person wrote to you: "${said}". Your question "${open.text}" is still open; that line does not answer it.`)
       } else if (open) {
         const closed = answerOpenAsk(state, said, s.at)
         // answerOpenAsk updates state.chat; keep the local thread in step.

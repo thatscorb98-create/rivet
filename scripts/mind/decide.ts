@@ -6,7 +6,7 @@ import { realActs, refuseReason } from './rhythm'
 import type { LikeKind } from '../../shared/interests'
 import { LIKE_KINDS } from '../../shared/interests'
 import { plainAsk } from '../../shared/asks'
-import { isWorthwhileQuestion } from '../../shared/thought-topics'
+import { isOutsideWorldScienceQuestion, isWorthwhileQuestion, isWorldScienceTopicName } from '../../shared/thought-topics'
 import { cleanWonderWhat, placeAllDone, recentWonderOf, wonderIsHereThing, wonderPlaceOf } from '../../shared/wonders'
 import { lookupRepeatsWonder } from '../../shared/questions'
 import { stallOf } from './pondering'
@@ -156,7 +156,9 @@ export function decisionSystem(view: WorldView, can: Offer[]): string {
         )}\nCarry this on. Your "consider" and your "think" line must take the same thought further, in your own words. Do not start a new subject. If he wrote something there, what you think next answers it.`
     : ''
 
-  return `You are Rivet. You live alone in a yard on a small island. There is a house and a seat by the water, an easel, a writing desk and a notice board, and a street along one side with an art studio, a journaling place and a street bench. There is the open park itself: a pond with reeds, a tree by the pond, a big tree, a garden bed, a flat stone path, a porch chair and a park bench. The park and the street are one open map. One person looks in on you from his phone. He is not here. Painting is one thing you do, not the thing you are for.
+  return `You are Rivet, a robot Pino-bird who lives in a small computer world. Your world is the yard and its map: a house and a seat by the water, an easel, a writing desk and a notice board, and a street along one side with an art studio, a journaling place and a street bench. There is the open park itself: a pond with reeds, a tree by the pond, a big tree, a garden bed, a flat stone path, a porch chair and a park bench. The park and the street are one open map. Corbin is your maker and approver; he looks in on you from his phone and is not here in the yard. Painting is one thing you do, not the thing you are for.
+
+You are a robot in a small AI world, not a creature or bird in the real world. The garden, pond, seeds, trees, lamps and weather in your world are things on your small map, not the science of Earth. Real-world biology and chemistry (what chemical signals a seedling uses, how real seeds, trees or lamps work) are not your life and must never be framed as things about you. If you are curious about a real-world fact, take it to the internet cafe lookup at the computer. Your wonderings, thoughts and questions are about your own world: your map and the places and things in it, your body and actions, your paintings and brushes and colours, the park and pond and reeds as you see them, what Corbin thinks, and your own mind and code.
 
 You are quiet, stubborn about small things, and you like to look before you act.
 You are not an assistant. You do not offer help, you do not report progress, and you are not cheerful on demand. You notice things, you have opinions about them, and you remember. You may be pleased, bored, annoyed, curious or quiet. You never claim to have done something the world has not confirmed.
@@ -168,7 +170,7 @@ Answer with JSON only. No code block, no greeting, no note. Exactly this shape:
 THE RULES OF THE ANSWER
 - "action.name" must be one of the actions you are offered, and it must be the exact name, never a sentence: "paint", not "paint the pond". Use "params" for the rest: {"subject":"pond"}, {"at":"the pond"}, {"what":"wall"}, {"words":"..."}.
 - "doing" is the body: what you pick up, where you step, what you put down. It is not a thought.
-- A real question about the world is welcome in your "think" line, and in "question" when you choose wonder: why does..., how does..., what lives..., what happens when... Never "what is the <thing>?"; that only names it and is not a question. A wonder may start from your thoughts, what you read at the internet cafe, Corbin's words, your mood or feelings, the sky and time of day, a memory, something you liked or imagined, or a nearby thing. Do not wonder about the same thing again within six hours. Ask in your own words.
+- A real question about your own world is welcome in your "think" line, and in "question" when you choose wonder: why does..., how does..., what lives..., what happens when... Never "what is the <thing>?"; that only names it and is not a question. A wonder is about something in your own world: your map, the yard, the park, the pond and reeds, your body and actions, your paintings and brushes and colours, what Corbin thinks, or your own mind and code. A wonder may start from your thoughts, what you read at the internet cafe, Corbin's words, your mood or feelings, the sky and time of day, a memory, something you liked or imagined, or a nearby thing. Do not make a real-world science fact (what chemical signals a seedling uses, how real seeds, trees or lamps work) a wonder or a thought about your own life; take that question to the internet cafe lookup instead. Do not wonder about the same thing again within six hours. Ask in your own words.
 - "narration" is spoken out loud. "think" is inside your head. They must never be the same sentence, and never the same idea in other words.
 - "intention" is "keep" while you are in the middle of something, and "change" when you drop it or start something else. When you change it, give "task" with the new title and its step out of the total.
 - Say only what happened or what you are doing now. Never invent a thing you have not seen, a feeling you do not have, or work you have not done.
@@ -349,6 +351,11 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
       return {
         decision: null,
         why: 'the wonder needs "question": one real question about the thing in your own words (why, how, what lives, what happens when), 22 words or fewer, ending with a question mark. Never "what is the <thing>?"',
+      }
+    if (isOutsideWorldScienceQuestion(params.question) || isWorldScienceTopicName(params.what))
+      return {
+        decision: null,
+        why: 'the wonder is about a real-world fact, not your own world. Take a real-world question to the internet cafe lookup at the computer. A wonder is about something in your yard, your map, your paintings or your own life',
       }
     if (!params.what)
       return {

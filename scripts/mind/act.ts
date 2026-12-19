@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { ActionResult, BlockAct, CreatureState, DecisionRecord, Need } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
@@ -1854,8 +1854,11 @@ export function perform(args: ActArgs): ActionResult {
     } catch (err) {
       return no(`The page could not be written to the site: ${err instanceof Error ? err.message : String(err)}`)
     }
+    // A made entry is a link the person can tap. If the file is not really on
+    // disk, the entry is saved as words only, with no dead href.
+    const saved = existsSync(file)
     const id = `page-${now.getTime()}`
-    put(state, { id, at, kind: 'page', title, text, href: `made/${slug}/index.html`, day: state.day })
+    put(state, { id, at, kind: 'page', title, text, ...(saved ? { href: `made/${slug}/index.html` } : {}), day: state.day })
     state.activity = 'writing a new page at the desk in the journaling place'
     state.room = roomNameOf('journal')
     drift(state, { making: -0.12, quiet: -0.02 }, -0.01)

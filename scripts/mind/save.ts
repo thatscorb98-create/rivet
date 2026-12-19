@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { promisify } from 'node:util'
 
@@ -101,6 +101,8 @@ export async function publishStateGit(opts: {
   attempts?: number
   pause?: (ms: number) => Promise<void>
   gitPath?: string
+  /** repo paths committed together with the state, so a made page is never a dead link */
+  paths?: string[]
 }): Promise<PublishResult> {
   const attempts = Math.max(1, opts.attempts ?? 4)
   const pause = opts.pause ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
@@ -113,7 +115,9 @@ export async function publishStateGit(opts: {
   let problem = check()
   if (problem) return { ok: false, why: problem, stateOk: false, committed: false }
 
-  const add = await opts.run('git', ['add', '-A', 'state'])
+  const stage = (opts.paths ?? ['state']).filter((p) => p && existsSync(p))
+  if (!stage.length) stage.push('state')
+  const add = await opts.run('git', ['add', '-A', '--', ...stage])
   if (!add.ok) return { ok: false, why: add.why, stateOk: check() === null, committed: false }
 
   const commit = await opts.run('git', [

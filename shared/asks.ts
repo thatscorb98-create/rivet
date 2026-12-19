@@ -69,6 +69,43 @@ const dayOf = (iso: string): string => {
 const ASK_ABSTRACT =
   /\b(meaning|means|mean|beyond|purpose|point of|philosophy|really|shape fades|feel about|think about|opinion|matter)\b/i
 
+const ANSWER_STOP = new Set(
+  (
+    'the a an and or but so for of in on at to from by with as that this these those it its is are was were be been ' +
+    'being has have had do does did will would can could may might must shall should still not no i me my we our you ' +
+    'your he she they them his her their there here when where what who how why if then than while after before over ' +
+    'under near up down out off into onto about through across like just only also very more most some any all each every ' +
+    'other another such own same new old one two get got make made try trying want wants need needs'
+  ).split(/\s+/),
+)
+
+const answerWords = (text: string): string[] =>
+  norm(text)
+    .split(' ')
+    .filter((w) => w.length >= 3 && !ANSWER_STOP.has(w))
+    .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
+
+/**
+ * True when a line from Corbin really answers this ask.
+ *
+ * An empty line is never an answer. A question sent back, or a line that opens
+ * with a question word and shares nothing with the ask ("What would you like to
+ * paint" put to a question about brushes that streak), is a message of its own,
+ * not an answer, and it leaves the ask open.
+ */
+export function answerFitsAsk(askText: string, reply: string): boolean {
+  const ask = clean(askText)
+  const said = clean(reply)
+  if (!ask || !said) return false
+  if (/\?\s*$/.test(said)) return false
+  if (/^(?:what|which|why|where|when|who|how|do|does|did|can|could|would|should|will|are|is|am)\b/i.test(said)) {
+    const asked = new Set(answerWords(ask))
+    const shared = answerWords(said).some((w) => asked.has(w))
+    if (!shared) return false
+  }
+  return true
+}
+
 /**
  * One plain ask, in his own words: the same rule the chat already uses.
  *
@@ -193,7 +230,7 @@ export function askRows(state: object): AskRow[] {
       if (!isAbout(found.about)) found.about = askAbout(text)
     }
     const answer = clean(raw.answer)
-    if (answer && !found.answer) {
+    if (answer && answerFitsAsk(text, answer) && !found.answer) {
       found.answer = answer
       found.answeredAt = clean(raw.answeredAt)
     }
@@ -230,7 +267,7 @@ export function askRows(state: object): AskRow[] {
       const existing = rows.find((r) => sameAsk(r, text, at))
       const answer = clean(one.answer)
       if (existing) {
-        if (answer && !existing.answer) {
+        if (answer && answerFitsAsk(text, answer) && !existing.answer) {
           existing.answer = answer
           existing.answeredAt = clean(one.answeredAt)
         }
@@ -258,7 +295,7 @@ export function askRows(state: object): AskRow[] {
       .filter((c) => {
         if (!c || c.from !== 'person' || !clean(c.text)) return false
         const ms = timeOf(clean(c.at))
-        return Number.isFinite(ms) && ms > askedMs && ms < nextAskMs
+        return Number.isFinite(ms) && ms > askedMs && ms < nextAskMs && answerFitsAsk(r.text, clean(c.text))
       })
       .sort((a, b) => timeOf(clean(a.at)) - timeOf(clean(b.at)))[0]
     if (reply) {
@@ -334,6 +371,7 @@ export function answerOpenAsk(state: object, answer: string, answeredAt: string)
   if (!said) return null
   const open = openAskRows(state)[0]
   if (!open) return null
+  if (!answerFitsAsk(open.text, said)) return null
   const host = state as Host
   const when = clean(answeredAt) || open.at
   const list = Array.isArray(host.hisAsks) ? host.hisAsks.slice() : []
@@ -375,10 +413,36 @@ export function answerOpenAsk(state: object, answer: string, answeredAt: string)
  * If Corbin already answered an ask in the chat and the saved ask still reads
  * open, the same record is closed once with his words. No second row is made.
  */
-export function reconcileAsks(state: object): void {
+export function reconcileAsks(state: object): number {
   const host = state as Host
+  let changed = 0
+  // A stored answer that does not answer its ask is not an answer: reopen it.
+  if (Array.isArray(host.hisAsks)) {
+    for (const a of host.hisAsks) {
+      if (a && clean(a.answer) && !answerFitsAsk(clean(a.text), clean(a.answer))) {
+        delete a.answer
+        delete a.answeredAt
+        changed += 1
+      }
+    }
+  }
+  if (host.ask && clean(host.ask.answer) && !answerFitsAsk(clean(host.ask.text), clean(host.ask.answer))) {
+    delete host.ask.answer
+    delete host.ask.answeredAt
+    changed += 1
+  }
+  if (Array.isArray(host.chat)) {
+    for (const c of host.chat) {
+      if (c && c.from === 'him' && typeof c.open === 'boolean' && clean(c.answer) && !answerFitsAsk(clean(c.text), clean(c.answer))) {
+        c.open = true
+        delete c.answer
+        delete c.answeredAt
+        changed += 1
+      }
+    }
+  }
   const answered = askRows(state).filter((r) => r.status === 'answered')
-  if (!answered.length) return
+  if (!answered.length) return changed
   const list = Array.isArray(host.hisAsks) ? host.hisAsks.slice() : []
   for (const row of answered) {
     let rec = list.find((a) => a && a.id === row.id)
@@ -397,9 +461,11 @@ export function reconcileAsks(state: object): void {
         answeredAt: row.answeredAt,
       }
       list.push(rec)
+      changed += 1
     } else if (!clean(rec.answer)) {
       rec.answer = row.answer
       rec.answeredAt = row.answeredAt
+      changed += 1
     }
   }
   host.hisAsks = list.slice(-60)
@@ -408,8 +474,10 @@ export function reconcileAsks(state: object): void {
     if (row) {
       host.ask.answer = row.answer
       host.ask.answeredAt = row.answeredAt
+      changed += 1
     }
   }
+  return changed
 }
 
 function sameMinute(a: unknown, b: unknown): boolean {

@@ -27,7 +27,8 @@ import type { CreatureState, TopicRecord } from './types'
  */
 
 export const OTHER_TOPIC = 'other things'
-export const WORLD_QUESTION_TOPIC = 'a question about the world'
+/** Any real question he keeps about his own world, not the science of Earth. */
+export const WORLD_QUESTION_TOPIC = 'questions about his own world'
 export const READ_TOPIC = 'what he read'
 export const MAX_TOPICS = 12
 export const TOPIC_FADE_MS = 14 * 24 * 60 * 60 * 1000
@@ -87,6 +88,67 @@ const FURNITURE = new Set(
 
 /** Fixed fallback topics that are allowed even though they are phrases. */
 const FIXED_TOPICS = new Set([WORLD_QUESTION_TOPIC, READ_TOPIC])
+
+/**
+ * Real-world science is not his world.
+ *
+ * Rivet is a robot Pino-bird in a small computer world: a yard, a park, a
+ * pond, a studio, a journal, an easel and the map between them. The biology and
+ * chemistry of the real Earth (what chemical signals a seedling uses, how real
+ * seeds, trees or lamps work) are not things about his life. When he is curious
+ * about a real-world fact, that question belongs at the internet cafe computer,
+ * not in his own wonderings or thoughts about himself.
+ */
+const HARD_SCIENCE_RE =
+  /\b(?:chemical signals?|chemicals?|photosynthesis|chlorophyll|molecules?|atoms?|oxygen|carbon dioxide|nutrients?|cells?|dna|genes?|biolog(?:y|ical)?|chemistr(?:y|ical)?|seedlings?|bacteria|microbes?|organisms?|species)\b/i
+const SCIENCE_QUESTION_RE = [
+  /\bhow\s+(?:does|do|can|did)\s+(?:a\s+|an\s+|the\s+)?(?:seeds?|seedlings?|plants?|trees?|flowers?|lamps?)\b/i,
+  /\blamp'?s?\s+light\b[^?]*\b(?:work|works|differ|differs|mark|marks|tell|tells|time)\b/i,
+  /\bsunlight\b[^?]*\b(?:work|works|differ|differs|mark|marks|tell|tells|time)\b/i,
+  /\bwhat\s+lives\s+in\s+(?:the\s+)?(?:dark\s+)?(?:soil|water)\b/i,
+  /\bwhat\s+makes\b[^?]*\b(?:water|colou?rs?)\b/i,
+]
+const IN_WORLD_ART_ANCHOR =
+  /\b(?:water band|paint(?:ing|ed|s)?|canvas|easel|drawing|picture|sky and sea|colours on|colors on)\b/i
+const BAD_SCIENCE_TOPICS = new Set([
+  'how seeds work',
+  'how trees work',
+  'how lamps work',
+  'how darks work',
+  'how plants work',
+  'how seedlings work',
+  'water life',
+  'soil life',
+  'dark soils',
+  'color of water',
+  'color of leave',
+  'color of leaves',
+])
+
+/** True when the words name real-world science, not his own small world. */
+export function isHardScienceText(text: string): boolean {
+  return HARD_SCIENCE_RE.test(cleanText(text))
+}
+
+/** True for a real-world science question or topic that belongs at the cafe lookup. */
+export function isOutsideWorldScienceQuestion(text: string): boolean {
+  const line = cleanText(text)
+  if (!line) return false
+  if (IN_WORLD_ART_ANCHOR.test(line)) return false
+  if (HARD_SCIENCE_RE.test(line)) return true
+  return SCIENCE_QUESTION_RE.some((re) => re.test(line))
+}
+
+/** True for a stored topic name that came from real-world science. */
+export function isWorldScienceTopicName(name: string): boolean {
+  const t = cleanText(name)
+    .toLowerCase()
+    .replace(/^["'`]+|["'`]+$/g, '')
+    .replace(/[.!?,;:]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return BAD_SCIENCE_TOPICS.has(t)
+}
 
 /** Bare place and object words that are never a topic on their own. */
 const BARE_PLACE_WORDS = new Set(
@@ -321,7 +383,9 @@ function naturalTopicFromQuestion(line: string): string {
       return `${base} life`
     }
   }
-  // how does a fire keep burning -> how fires work; how do trees grow -> how trees grow
+  // how does a fire keep burning -> how fires work; how do trees grow -> how trees grow.
+  // A generic "how does a thing ..." question is not turned into a science topic
+  // such as "how trees work": it falls to his own world topic instead.
   const how = low.match(/^how\s+(?:does|do|did|can|could|will|would)\s+(?:(?:a|an|the)\s+)?([a-z]{3,12})\b(.*)$/i)
   if (how) {
     const raw = how[1].toLowerCase()
@@ -329,7 +393,7 @@ function naturalTopicFromQuestion(line: string): string {
     const rest = how[2] ?? ''
     if (/\b(?:burn|burns|burning|work|works|working|do|does)\b/.test(rest)) return `how ${pluralOf(base)} work`
     if (/\bgrow|grows|growing\b/.test(rest)) return `how ${pluralOf(base)} grow`
-    return `how ${pluralOf(base)} work`
+    return ''
   }
   // why do old trees lose their leaves -> old trees
   const old = low.match(/\b(old|ancient|young|wild|tall|deep|dark|bright|small|big)\s+([a-z]{3,12})s\b/i)
@@ -347,8 +411,9 @@ function naturalTopicFromQuestion(line: string): string {
   if (/\bmoon\b/i.test(low) && /\b(?:shine|shines|shining|glow|glows|glowing|light|lights)\b/i.test(low)) return 'how the moon shines'
   // why does the water band need three colours -> color of water
   if (/\bcolou?rs?\b/i.test(low) || /\b(red|blue|green|white|black|yellow|orange|grey|gray|pink|purple)\b/i.test(low)) {
-    const thing = low.match(/\b(sky|water|sea|pond|lake|leaves?|trees?|flowers?|rain|light|sunset|grass|sand)\b/i)?.[1]
-    if (thing && (/\bcolou?rs?\b/i.test(low) || /\b(?:turn|turns|look|looks|go|goes|get|gets)\b/i.test(low))) {
+    const thing = low.match(/\b(sky|water|sea|pond|lake|leaves|leaf|trees?|flowers?|rain|light|sunset|grass|sand)\b/i)?.[1]
+    const paintingTool = /\b(?:brush(?:es)?|streaks?|paint(?:ing|s)?|canvas|easel)\b/i.test(low)
+    if (thing && !paintingTool && (/\bcolou?rs?\b/i.test(low) || /\b(?:turn|turns|look|looks|go|goes|get|gets)\b/i.test(low))) {
       return `color of ${thing.toLowerCase().replace(/s$/, '')}`
     }
   }
@@ -370,6 +435,9 @@ function naturalTopicFromQuestion(line: string): string {
 /** The plain topic a real-world question is about. */
 export function topicFromQuestion(text: string): string {
   const line = cleanText(text)
+  // A real-world science question is not one of his own-world topics; it is a
+  // thing to read at the internet cafe computer.
+  if (isOutsideWorldScienceQuestion(line)) return READ_TOPIC
   const natural = naturalTopicFromQuestion(line)
   if (natural && plainTopicName(natural)) return plainTopicName(natural)
   return WORLD_QUESTION_TOPIC
@@ -436,6 +504,7 @@ export function topicFromLookup(text: string): string {
   const line = cleanText(text)
   // a web address or a file name is not a plain topic name
   if (!line || /[./]|^https?:/i.test(line)) return READ_TOPIC
+  if (isOutsideWorldScienceQuestion(line)) return READ_TOPIC
   const words = wordsOf(line).filter((w) => w.length > 2 && !STOP.has(w) && !GENERIC.has(w))
   if (words.length >= 2 && words.length <= 4) {
     const named = plainTopicName(words.join(' '))
@@ -491,6 +560,13 @@ export function groupThoughts(
 
   const assigned: { name: string; explicit: boolean; thought: { at: string; text: string } }[] = []
   for (const thought of clean) {
+    // Real-world science is not his world: a read stays in his reading, and an
+    // old wondering about real science goes to other things, never his topics.
+    if (isHardScienceText(thought.text)) {
+      const name = thought.source === 'lookup' ? READ_TOPIC : OTHER_TOPIC
+      assigned.push({ name, explicit: name !== OTHER_TOPIC, thought: { at: thought.at, text: thought.text } })
+      continue
+    }
     // A stored topic is used only when it is a real subject phrase, never a
     // bare place or prop name such as "the yard" or "the house".
     const explicit = plainTopicName(thought.topic ?? '')
@@ -708,6 +784,9 @@ export function setTopicReflection(
 const OBJECT_REFLECTION =
   /\b(?:the house|the porch|the yard|the water|the fire|the sky|the pond|the tree|stone walls|sound roof|a door that shuts|workbench|studio door pot|wood crates|notice board|journal desk)\b/i
 
+const SCIENCE_REFLECTION =
+  /\b(?:chemical signals?|seedlings?|photosynthesis|chlorophyll|molecules?|oxygen|dna|how seeds work|how trees work|how lamps work)\b/i
+
 /**
  * Clean stored thoughts and rebuild the stored topic records once, in place:
  * - drop object captions, bare prop labels, failed reads and activity recaps
@@ -746,15 +825,29 @@ export function cleanThoughtsAndTopics(state: CreatureState, now: Date = new Dat
       continue
     }
     let topic = plainTopicName(t.topic ?? '')
-    if (t.source === 'lookup') {
-      const rec = lookupByAt.get(String(t.at))
-      if (rec) {
-        const title = String(rec.title ?? '')
-        const fact = (rec.lines ?? []).slice(1).join(' ') || String(rec.learned ?? '')
-        topic = topicFromNote(String(rec.question ?? ''), fact, title, title)
+    const rec = t.source === 'lookup' ? lookupByAt.get(String(t.at)) : undefined
+    if (rec && topic !== READ_TOPIC) {
+      const title = String(rec.title ?? '')
+      const fact = (rec.lines ?? []).slice(1).join(' ') || String(rec.learned ?? '')
+      topic = topicFromNote(String(rec.question ?? ''), fact, title, title)
+    } else if (!rec && isQuestionThought(line)) {
+      const qTopic = topicFromQuestion(line)
+      // A question he wondered about is never filed as a reading unless it was
+      // actually looked up; his own-world questions keep the own-world topic.
+      topic = t.source === 'lookup' ? qTopic : qTopic === READ_TOPIC ? WORLD_QUESTION_TOPIC : qTopic
+    }
+    // Real-world science topics are reframed honestly: a looked-up note stays
+    // in what he read, a hard science wondering goes to other things, and an
+    // old science-sounding name on his own world question becomes his own
+    // world topic. His own painting questions (and the read that answered one)
+    // keep their real topic.
+    const artAnchor = IN_WORLD_ART_ANCHOR.test(line) || IN_WORLD_ART_ANCHOR.test(String(rec?.question ?? ''))
+    if (!artAnchor) {
+      if (isHardScienceText(line)) {
+        topic = t.source === 'lookup' ? READ_TOPIC : ''
+      } else if (isWorldScienceTopicName(topic ?? '') || isWorldScienceTopicName(t.topic ?? '')) {
+        topic = t.source === 'lookup' ? READ_TOPIC : WORLD_QUESTION_TOPIC
       }
-    } else if (isQuestionThought(line)) {
-      topic = topicFromQuestion(line)
     }
     const next = { ...t }
     if (topic) next.topic = topic
@@ -797,7 +890,7 @@ export function cleanThoughtsAndTopics(state: CreatureState, now: Date = new Dat
     const old = oldRecords.get(g.name)
     if (!old) return { name: g.name, lastAt: g.latestAt }
     const rec: TopicRecord = { ...old, lastAt: g.latestAt }
-    if (rec.reflection && OBJECT_REFLECTION.test(rec.reflection)) {
+    if (rec.reflection && (OBJECT_REFLECTION.test(rec.reflection) || SCIENCE_REFLECTION.test(rec.reflection))) {
       delete rec.reflection
       delete rec.reflectionAt
       delete rec.reflectedCount

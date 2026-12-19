@@ -1,3 +1,6 @@
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+
 /**
  * His own page, as one real file the person can open on a phone.
  *
@@ -53,4 +56,58 @@ ${paras}
   </body>
 </html>
 `
+}
+
+const PAGE_HREF = /^made\/[a-z0-9-]+\/index\.html$/
+
+/** True only for a page address under made/ that cannot leave the site folder. */
+export function madePageHrefOk(href: string): boolean {
+  return PAGE_HREF.test(String(href ?? '').trim())
+}
+
+/**
+ * Write any missing made page file from the words already stored in his state.
+ *
+ * A made page entry is a link the person can tap, so the file must exist in
+ * the repo. This repairs a page whose file was never committed, from the exact
+ * text in state. A link whose text is missing or cannot be written is removed
+ * rather than left to a 404. Returns the number of changes made.
+ */
+export function repairMadePages(
+  state: { made?: { kind?: string; title?: string; text?: string; href?: string; day?: number; at?: string }[] },
+  madeDir: string,
+): number {
+  const list = Array.isArray(state.made) ? state.made : []
+  let changed = 0
+  for (const m of list) {
+    if (!m || m.kind !== 'page' || typeof m.href !== 'string' || !m.href) continue
+    if (!madePageHrefOk(m.href)) {
+      delete m.href
+      changed += 1
+      continue
+    }
+    const file = resolve(madeDir, m.href.replace(/^made\//, ''))
+    if (existsSync(file)) continue
+    const text = String(m.text ?? '').trim()
+    const title = String(m.title ?? '').trim()
+    if (!text || !title) {
+      delete m.href
+      changed += 1
+      continue
+    }
+    const at = Date.parse(String(m.at ?? ''))
+    const local = Number.isFinite(at) ? new Date(at - 5 * 60 * 60_000) : null
+    const when = local
+      ? `day ${m.day ?? 0}, ${local.getUTCHours()}:${String(local.getUTCMinutes()).padStart(2, '0')}`
+      : `day ${m.day ?? 0}`
+    try {
+      mkdirSync(dirname(file), { recursive: true })
+      writeFileSync(file, pageHtml(title, text, when), 'utf8')
+      changed += 1
+    } catch {
+      delete m.href
+      changed += 1
+    }
+  }
+  return changed
 }

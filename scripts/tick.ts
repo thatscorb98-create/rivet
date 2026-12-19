@@ -14,9 +14,9 @@
  *       npx tsx scripts/tick.ts --mode reply --message "morning"
  */
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { finishRun, runCommand, withTimeout } from './deadline'
-import { dirname, resolve } from 'node:path'
+import { dirname, relative, resolve } from 'node:path'
 import type { CreatureState } from '../shared/types'
 import { isSelfPicture, type Made } from '../shared/zoo'
 import { logLine, type Soul } from '../shared/soul'
@@ -29,6 +29,8 @@ import { parseIntent } from './mind/intent'
 import { fixPaintLine, isActLabel, plainLastLine, plainNotes, plainThought, sameThing } from './mind/act'
 import { cleanLookupFailures } from '../shared/lookup'
 import { rescueThoughtQuestions } from '../shared/questions'
+import { reconcileAsks } from '../shared/asks'
+import { repairMadePages } from './mind/brief'
 import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-topics'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
@@ -60,6 +62,27 @@ const arg = (name: string, fallback: string): string => {
 const mode = arg('mode', process.env.MODE ?? 'tick')
 const statePath = resolve(arg('state', process.env.STATE_PATH ?? 'state/creature.json'))
 const madePath = resolve(arg('made', process.env.MADE_PATH ?? 'public/made'))
+/** A cheap picture of the made folder so the deploy runs when its files change. */
+function madeStamp(): string {
+  if (!existsSync(madePath)) return ''
+  const files: string[] = []
+  const walk = (dir: string): void => {
+    for (const name of readdirSync(dir)) {
+      const full = resolve(dir, name)
+      const info = statSync(full)
+      if (info.isDirectory()) walk(full)
+      else files.push(`${relative(madePath, full)}:${info.size}:${Math.round(info.mtimeMs)}`)
+    }
+  }
+  try {
+    walk(madePath)
+    files.sort()
+  } catch {
+    return ''
+  }
+  return files.join('|')
+}
+const madeAtStart = madeStamp()
 const logPath = resolve(process.env.RUN_LOG ?? 'state/runs.log')
 /**
  * The yard he has changed, in its own file.
@@ -176,7 +199,8 @@ const paintingsSince = (state: CreatureState, since: string): Made[] =>
 /** One paragraph of his own, from the facts of this block, in prose. */
 async function journalWords(state: CreatureState, soul: Soul, results: string[]): Promise<string | null> {
   const system = [
-    'You are Rivet, a small robot alone in a yard on a small island, writing one entry in your own journal.',
+    'You are Rivet, a robot Pino-bird in a small computer world, writing one entry in your own journal.',
+    'Your world is your yard and its map. Do not write real-world science as if it were your life.',
     'Write in the first person, in your own voice. 40 to 70 words. Plain words. No lists, no headings, no emoji, no status report.',
     'Use only the facts below. Do not invent a thing you did not do, a place you did not go, or a feeling that is not in the facts.',
     'Do not repeat your own spoken line word for word. Let it be what you thought about afterwards, not a summary.',
@@ -246,6 +270,17 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     return 'skipped'
   }
   state.worker = { run: runId, at: now.toISOString() }
+  // A made page entry is a real link. Write any missing page file from its
+  // stored words, and remove a link that cannot be saved. Also reopen an ask
+  // whose stored reply does not really answer it.
+  if (repairMadePages(state as StateWithMade, madePath)) {
+    write(state)
+    console.log('made pages: missing page files repaired from state')
+  }
+  if (reconcileAsks(state)) {
+    write(state)
+    console.log('asks: reopened a question that its stored line did not answer')
+  }
   // the real yard record is the clutter count: old changes still on the map are
   // counted here and cleared by real tidy work, so words and screen agree
   const tidyNow = syncTidyWithYard(state, yard)
@@ -798,8 +833,12 @@ async function publishNow(why: string): Promise<void> {
 }
 
 /** One save at a time: check, commit, pull with retry, push, then maybe the api. */
+const stagePaths = [relative(process.cwd(), statePath), relative(process.cwd(), madePath)].filter(
+  (p) => p && !p.startsWith('..'),
+)
+
 async function publishOnce(why: string): Promise<void> {
-  const sent = await publishStateGit({ run: runCommand, statePath, message: why })
+  const sent = await publishStateGit({ run: runCommand, statePath, message: why, paths: stagePaths })
   if (sent.ok) {
     console.log(`pushed at once: ${why}`)
     return
@@ -843,6 +882,27 @@ async function publishRest(why: string, baseSha: string): Promise<void> {
     'Content-Type': 'application/json',
   }
   try {
+    // Put every referenced made page in the repo before the state that links it.
+    const made = (read() as StateWithMade).made ?? []
+    for (const m of made) {
+      if (!m || m.kind !== 'page' || typeof m.href !== 'string' || !/^made\/[a-z0-9-]+\/index\.html$/.test(m.href)) continue
+      const local = resolve(madePath, m.href.replace(/^made\//, ''))
+      if (!existsSync(local)) continue
+      const pageUrl = `https://api.github.com/repos/${repo}/contents/public/${m.href}`
+      const pageHead = await fetch(pageUrl, { headers, signal: AbortSignal.timeout(10_000) })
+      if (pageHead.ok) continue
+      const pagePut = await fetch(pageUrl, {
+        method: 'PUT',
+        headers,
+        signal: AbortSignal.timeout(15_000),
+        body: JSON.stringify({
+          message: `page: ${m.title ?? 'a page'}`.slice(0, 60),
+          content: readFileSync(local).toString('base64'),
+          branch: 'main',
+        }),
+      })
+      if (!pagePut.ok) runLine(`publish: the api could not save ${m.href} (${pagePut.status})`)
+    }
     const body = readFileSync(statePath)
     const url = `https://api.github.com/repos/${repo}/contents/state/creature.json`
     const head = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) })
@@ -1041,6 +1101,40 @@ async function runMany(): Promise<void> {
 }
 
 /**
+ * Ask GitHub Pages to rebuild after a made page or painting changed.
+ *
+ * A tick commits with GITHUB_TOKEN, and pushes made with that token do not
+ * start other workflows (the page deploy's push trigger never fired for a tick
+ * commit). The page workflow has workflow_dispatch, which is the one event the
+ * token may start, so the tick asks for the rebuild itself.
+ */
+async function dispatchPageDeploy(): Promise<void> {
+  const token = process.env.GITHUB_TOKEN
+  if (!token) return
+  const repo = process.env.GITHUB_REPOSITORY || 'thatscorb98-create/rivet'
+  const call = await withTimeout(
+    fetch(`https://api.github.com/repos/${repo}/actions/workflows/page.yml/dispatches`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ref: 'main' }),
+    }),
+    15_000,
+    'the page deploy dispatch',
+  )
+  if (!call.ok) {
+    console.log(`page deploy dispatch: ${call.why}`)
+    return
+  }
+  if (!call.value.ok) console.log(`page deploy dispatch: HTTP ${call.value.status}`)
+  void call.value.body?.cancel()
+}
+
+/**
  * The end of every run, by budget, by error or by watchdog.
  *
  * Three things happen, always, in this order: his file is written, `RUN_INFO`
@@ -1063,6 +1157,9 @@ async function endRun(blocks: number, why: string): Promise<never> {
   const lastPushMs = Number(process.env.LAST_PUSH_MS ?? 25_000)
   const pushed = await withTimeout(publishNow(`run: ${why}`.slice(0, 60)), lastPushMs, 'the last push')
   if (!pushed.ok) console.log(`run: ${pushed.why}. The file is on disk and the next run pushes it.`)
+  // The page workflow is not triggered by a GITHUB_TOKEN push, so ask for the
+  // rebuild here after the made page or painting has reached main.
+  if (pushed.ok && madeStamp() !== madeAtStart) await dispatchPageDeploy()
   // end on purpose: no open handle may keep node alive after the loop
   process.exit(0)
 }

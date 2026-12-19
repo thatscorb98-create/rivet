@@ -13,7 +13,7 @@
  * where his numbers came from a timer and every place was a walk away.
  */
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { blank, check, checkAsync, modeFile } from './testkit'
@@ -74,7 +74,9 @@ import { questionAnswer, thoughtLine } from '../shared/answers'
 import {
   cleanThoughtsAndTopics,
   groupThoughts,
+  isOutsideWorldScienceQuestion,
   isQuestionThought,
+  isWorldScienceTopicName,
   isWorthwhileQuestion,
   liveThoughtsOf,
   topicFromQuestion,
@@ -92,12 +94,14 @@ import {
   askAbout,
   askRows,
   ASK_ABOUT_LABEL,
+  answerFitsAsk,
   answerOpenAsk,
   openAskRows,
   plainAsk,
   reconcileAsks,
   recordAsk,
 } from '../shared/asks'
+import { madePageHrefOk, repairMadePages } from './mind/brief'
 import { applySignals } from './signals'
 import { lineReply, readWork, workOf } from './mind/work'
 import { fixIntent, localIntent, parseIntent } from './mind/intent'
@@ -8641,5 +8645,248 @@ await checkAsync(308, 'recognizable mixed drawings pass, non-reading drawings fa
   } else if (!/real scene|fresh subject|choose another/i.test(brokenResult.message)) {
     return `the broken subject refusal was unclear: ${brokenResult.message}`
   }
+  return null
+})
+
+// Check 309: a made page is a real file in the repo, the tick workflow and
+// checkpoint push stage public/made with state, the deploy workflow builds when
+// a made page changes, missing pages are repaired from stored text, and a page
+// with no saveable file is never listed as a link.
+check(309, 'made pages are real repo files, staged with state, repaired from text, and never dead links', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rivet-made-'))
+  try {
+    const state = {
+      made: [
+        {
+          kind: 'page',
+          title: 'seed through night',
+          text: 'The soil holds the seed like water holds a stone.',
+          href: 'made/seed-through-night-2612190529/index.html',
+          day: 13,
+          at: '2026-12-19T05:29:53.538Z',
+        },
+        { kind: 'page', title: 'no words', href: 'made/no-words/index.html', day: 1, at: '2026-12-19T00:00:00Z' },
+        { kind: 'page', title: 'bad path', text: 'this is a real page of words', href: 'made/../evil/index.html', day: 1 },
+        {
+          kind: 'page',
+          title: 'kept',
+          text: 'A real page already on disk with enough words.',
+          href: 'made/kept/index.html',
+          day: 1,
+          at: '2026-12-19T00:00:00Z',
+        },
+      ],
+    }
+    mkdirSync(join(dir, 'kept'), { recursive: true })
+    writeFileSync(join(dir, 'kept', 'index.html'), '<html>kept</html>', 'utf8')
+    const changed = repairMadePages(state, dir)
+    if (changed < 1) return 'a missing made page was not repaired'
+    const seedFile = join(dir, 'seed-through-night-2612190529', 'index.html')
+    if (!existsSync(seedFile)) return 'the missing made page file was not written from its text'
+    if (!readFileSync(seedFile, 'utf8').includes('The soil holds the seed like water holds a stone')) return 'the repaired page has the wrong words'
+    if (state.made[0].href !== 'made/seed-through-night-2612190529/index.html') return 'the repaired page lost its link'
+    if (state.made[1].href) return 'a page with no text kept a dead link'
+    if (state.made[2].href) return 'an unsafe page path kept a link'
+    if (madePageHrefOk('made/../evil/index.html') || !madePageHrefOk('made/a-real-page-2612190000/index.html')) return 'the made page address check is wrong'
+
+    // the page act writes the file before the made link exists
+    const journal = blank()
+    journal.place = 'journal'
+    journal.spot = { x: spotOf('journal').x, z: spotOf('journal').z }
+    journal.day = 4
+    journal.hour = 10
+    const pageOut = perform({
+      state: journal,
+      soul: defaultSoul(),
+      action: 'page',
+      params: {
+        title: 'a page about the yard',
+        words: 'The yard is quiet today and the bean in the garden bed is still waiting for light to reach its first green leaves.',
+      },
+      now: new Date('2026-12-19T10:00:00Z'),
+      madeDir: dir,
+      secs: 30,
+    })
+    if (!pageOut.success) return `the page act failed: ${pageOut.message}`
+    const page = ((journal as unknown as { made?: Made[] }).made ?? []).find((m) => m.kind === 'page')
+    if (!page || !page.href) return 'a saved page was not listed with its link'
+    if (!madePageHrefOk(page.href)) return `the page link is not a safe made path: ${page.href}`
+    if (!existsSync(join(dir, page.href.replace(/^made\//, '')))) return 'a made page link points to a file that is not there'
+
+    const tickYml = readFileSync('.github/workflows/tick.yml', 'utf8')
+    if (!tickYml.includes('git add -A state world/feed public/made')) return 'the tick workflow does not stage public/made'
+    const pageYml = readFileSync('.github/workflows/page.yml', 'utf8')
+    if (!pageYml.includes('workflow_dispatch:'))
+      return 'the page workflow cannot be dispatched after a tick makes a page'
+    const saveSrc = readFileSync('scripts/mind/save.ts', 'utf8')
+    if (!saveSrc.includes('paths?: string[]') || !saveSrc.includes("'add', '-A', '--', ...stage"))
+      return 'the checkpoint push does not stage made pages together with state'
+    const tickSrc = readFileSync('scripts/tick.ts', 'utf8')
+    if (!tickSrc.includes('actions/workflows/page.yml/dispatches') || !tickSrc.includes('madeAtStart'))
+      return 'the tick does not ask for a page rebuild when his made pages change'
+    if (!tickSrc.includes('paths: stagePaths')) return 'the tick does not pass made page paths to the push'
+    return null
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// Check 310: real-world science is refused or sent to the internet cafe lookup,
+// a world wonder still works, and old science topics are reframed honestly.
+check(310, 'real-world science wonders are refused or rerouted to lookup, world wonders work, and science topics are reframed', () => {
+  const now = new Date('2026-12-19T16:00:00Z')
+  const dir = mkdtempSync(join(tmpdir(), 'rivet-world-'))
+  try {
+    for (const q of [
+      'what chemical signals tell a seedling when water touches its surface',
+      'how does a seed know which way is up',
+      'how does the lamp\'s light differ from sunlight in marking passage of time',
+      'what lives in the dark soil beneath the sand',
+    ]) {
+      if (!isOutsideWorldScienceQuestion(q)) return `a real-world science question was not recognized: ${q}`
+    }
+    for (const q of [
+      'why does the water band need three colours and no outlines to be honest',
+      'why does the old lighthouse flash at night?',
+      'why does the sky turn red at night?',
+      'what lives in a pond?',
+    ]) {
+      if (isOutsideWorldScienceQuestion(q)) return `a world question was treated as real-world science: ${q}`
+    }
+    if (topicFromQuestion('how does a seed know which way is up') !== READ_TOPIC)
+      return `a seed science question got topic ${topicFromQuestion('how does a seed know which way is up')}`
+    if (topicFromQuestion('why does the water band need three colours and no outlines to be honest') !== 'color of water')
+      return 'the water band painting question lost its real topic'
+
+    const sci = blank()
+    sci.place = 'studio'
+    sci.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+    sci.lastTick = now.toISOString()
+    const sciOut = perform({
+      state: sci,
+      soul: defaultSoul(),
+      action: 'wonder',
+      params: { what: 'the seedling', question: 'what chemical signals tell a seedling when water touches its surface?' },
+      now,
+      madeDir: dir,
+      secs: 40,
+    })
+    if (sciOut.success) return 'a real-world science wonder was accepted as his own'
+    if ((sci.wonders ?? []).length) return 'a real-world science wonder was stored'
+    if (!/internet cafe|look it up/i.test(sciOut.message)) return `the refusal did not send him to the computer: ${sciOut.message}`
+    if (!sci.questionCarry || !/chemical signals/i.test(sci.questionCarry.question))
+      return 'the real-world science question was not kept for the internet cafe lookup'
+    if (!nextQuestion(sci, now)) return 'the rerouted science question does not pull him to the cafe'
+
+    const world = blank()
+    world.place = 'studio'
+    world.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+    world.lastTick = now.toISOString()
+    world.thought = 'I keep thinking about the old lighthouse by the sea.'
+    world.thoughtAt = now.toISOString()
+    const worldOut = perform({
+      state: world,
+      soul: defaultSoul(),
+      action: 'wonder',
+      params: { question: 'why does the old lighthouse flash at night?' },
+      now,
+      madeDir: dir,
+      secs: 40,
+    })
+    if (!worldOut.success) return `a world wonder was refused: ${worldOut.message}`
+    const worldWonder = (world.wonders ?? []).slice(-1)[0]
+    if (!worldWonder || !/lighthouse/i.test(worldWonder.what)) return `the world wonder did not open: ${worldWonder?.what}`
+    if (!/robot Pino-bird|small computer world/.test(readFileSync('scripts/mind/decide.ts', 'utf8')))
+      return 'the decision prompt does not tell him what he is and where he lives'
+
+    // bad topics already stored are reframed, and the chemical reflection is gone
+    const s = blank()
+    const at = now.getTime()
+    s.thoughtLog = [
+      { at: new Date(at - 1000).toISOString(), text: 'what chemical signals tell a seedling when water touches its surface', from: 'him', topic: 'a question about the world', source: 'wonder' },
+      { at: new Date(at - 2000).toISOString(), text: 'I kept wondering "how does a seed know which way is up", so I went to the computer and looked it up. I read that seeds grow.', from: 'him', topic: 'how seeds work', source: 'lookup' },
+      { at: new Date(at - 3000).toISOString(), text: 'what does the bean wait for in dark soil', from: 'him', topic: 'dark soils', source: 'wonder' },
+      { at: new Date(at - 4000).toISOString(), text: 'what makes the water stay one colour', from: 'him', topic: 'color of water', source: 'wonder' },
+      { at: new Date(at - 5000).toISOString(), text: 'what would the first shoot look like breaking through', from: 'him', topic: 'a question about the world', source: 'wonder' },
+    ]
+    s.topics = [
+      { name: 'a question about the world', lastAt: new Date(at - 1000).toISOString(), reflection: 'I keep coming back to a question about the world. Lately I wrote: "what chemical signals tell a seedling when water touches its surface."', reflectionAt: new Date(at - 2000).toISOString(), reflectedCount: 9 },
+      { name: 'how seeds work', lastAt: new Date(at - 2000).toISOString() },
+      { name: 'dark soils', lastAt: new Date(at - 3000).toISOString() },
+      { name: 'color of water', lastAt: new Date(at - 4000).toISOString() },
+    ]
+    const cleaned = cleanThoughtsAndTopics(s, now)
+    if (!cleaned) return 'the stored science topics were not cleaned'
+    const names = (s.topics ?? []).map((t) => t.name)
+    for (const bad of ['a question about the world', 'how seeds work', 'how trees work', 'how lamps work', 'water life', 'soil life', 'dark soils', 'color of water', 'color of leave']) {
+      if (names.includes(bad)) return `the bad topic stayed in state: ${bad}`
+    }
+    if (names.some((n) => isWorldScienceTopicName(n))) return `a science topic name survived: ${names.join(', ')}`
+    if (!names.includes(WORLD_QUESTION_TOPIC)) return `his own world questions lost their topic: ${names.join(', ')}`
+    if (!names.includes(READ_TOPIC)) return `a science lookup note lost its reading topic: ${names.join(', ')}`
+    if ((s.topics ?? []).some((t) => /chemical signals|seedling/i.test(t.reflection ?? '')))
+      return 'the old chemical reflection is still stored'
+    if (!(s.thoughtLog ?? []).some((t) => /chemical signals/.test(t.text)))
+      return 'the stored thought was deleted instead of reframed'
+    if (names.includes('dark soils')) return 'the dark soils topic stayed instead of being reframed'
+    if (cleanThoughtsAndTopics(s, now)) return 'the science topic cleanup was not stable on a second run'
+    return null
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// Check 311: an ask closes only when Corbin's line really answers it. A
+// question sent back leaves it open, and the live brush ask returns to OPEN.
+check(311, 'an ask stays open until Corbin really answers it, and the brush ask is open again', () => {
+  const brush = "how do I get brushes that don't leave streaks on flat water colors?"
+  if (answerFitsAsk(brush, 'What would you like to paint'))
+    return 'a question sent back was accepted as an answer'
+  if (!answerFitsAsk(brush, 'Try a dry flat brush and less water.'))
+    return 'a real answer was refused'
+
+  const s = blank()
+  const host = s as unknown as {
+    hisAsks?: { id: string; text: string; at?: string; answer?: string; answeredAt?: string }[]
+    ask?: { at?: string; text?: string; answer?: string; answeredAt?: string }
+    chat?: { at?: string; from?: string; text?: string; open?: boolean; answer?: string; answeredAt?: string }[]
+  }
+  const askedAt = '2026-12-17T18:16:40.321Z'
+  const bad = 'What would you like to paint'
+  const badAt = '2026-12-19T15:09:34.397425+00:00'
+  host.hisAsks = [{ id: 'a-1797531400321', at: askedAt, text: brush, answer: bad, answeredAt: badAt }]
+  host.ask = { at: askedAt, text: brush, answer: bad, answeredAt: badAt }
+  host.chat = [
+    { at: askedAt, from: 'him', text: brush, open: false, answer: bad, answeredAt: badAt },
+    { at: badAt, from: 'person', text: bad },
+  ]
+  const rows = askRows(s)
+  if (rows.length !== 1) return `${rows.length} rows for the brush ask, not 1`
+  if (rows[0].status !== 'open' || rows[0].answer) return `the brush ask reads ${rows[0].status} with answer "${rows[0].answer}"`
+  if (reconcileAsks(s) < 1) return 'the stale bad answer was not repaired in state'
+  if (host.hisAsks?.[0]?.answer || host.hisAsks?.[0]?.answeredAt) return 'the stored ask kept the bad answer'
+  if (host.ask?.answer || host.ask?.answeredAt) return 'state.ask kept the bad answer'
+  const askLine = (host.chat ?? []).find((c) => c.from === 'him' && c.text === brush)
+  if (!askLine || askLine.open !== true || askLine.answer) return 'the chat ask line did not reopen'
+  if (askRows(s)[0]?.status !== 'open') return 'the brush ask is not open after repair'
+  if (answerOpenAsk(s, bad, '2026-12-19T15:10:00.000Z')) return 'answerOpenAsk closed the ask with a question back'
+  if (askRows(s)[0]?.status !== 'open') return 'the brush ask closed on a question back'
+
+  // a fresh open ask: a question back is heard as a message and stays open;
+  // a real answer closes it in Corbin's words.
+  const t = blank()
+  const rec = recordAsk(t, brush, new Date(askedAt))
+  if (!rec) return 'the brush ask was refused'
+  ;(t as unknown as { chat?: unknown[] }).chat = [{ at: rec.at, from: 'him', text: brush, open: true }]
+  const badHeard = applySignals(t, [{ id: 9101, at: badAt, kind: 'answer', target: '', text: bad }])
+  if (!badHeard.some((l) => /still open|does not answer/i.test(l))) return 'the question back was not heard as a message, not an answer'
+  if (askRows(t)[0]?.status !== 'open') return 'the ask closed on a question sent back'
+  if (!(t as unknown as { chat?: { text?: string }[] }).chat?.some((c) => c.text === bad))
+    return 'the question back was not kept in the chat as a message'
+  const real = 'Try a flat brush with a little water.'
+  applySignals(t, [{ id: 9102, at: '2026-12-19T15:20:00.000Z', kind: 'answer', target: '', text: real }])
+  const after = askRows(t)[0]
+  if (!after || after.status !== 'answered' || after.answer !== real)
+    return `a real answer did not close the ask: ${JSON.stringify(after)}`
   return null
 })
