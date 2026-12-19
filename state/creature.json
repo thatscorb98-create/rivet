@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 13.25,
+  "hour": 13.28,
   "localDate": "2026-12-19",
   "lastAction": "house",
   "lastResult": "You sat on the porch of the house and rested.",
@@ -165,63 +165,16 @@
   "ticks": 9155,
   "plan": {
     "goal": "the next five minutes",
-    "steps": [
-      "looking at the notebook",
-      "square the notebook",
-      "walking to the house",
-      "sitting on the porch"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "journal",
-    "startedAt": "2026-12-19T18:15:44.518Z",
-    "endsAt": "2026-12-19T18:17:38.518Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-19T18:17:02.296Z",
+    "endsAt": "2026-12-19T18:22:02.296Z",
+    "outcome": "running",
     "after": "",
-    "note": "mixed: porch with house, no painting started",
-    "acts": [
-      {
-        "at": "journal",
-        "do": "looking at the notebook",
-        "secs": 20,
-        "anim": "look",
-        "tool": "",
-        "look": "the picture",
-        "startedAt": "2026-12-19T18:15:44.518Z",
-        "endedAt": "2026-12-19T18:16:04.518Z"
-      },
-      {
-        "at": "journal",
-        "do": "square the notebook",
-        "secs": 22,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-19T18:16:04.518Z",
-        "endedAt": "2026-12-19T18:16:26.518Z"
-      },
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-19T18:16:26.518Z",
-        "endedAt": "2026-12-19T18:16:46.518Z"
-      },
-      {
-        "at": "porch",
-        "do": "sitting on the porch",
-        "secs": 52,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-19T18:16:46.518Z",
-        "endedAt": "2026-12-19T18:17:38.518Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -360,11 +313,11 @@
         "seed": "bean seeds waiting in",
         "plantedAt": "2026-12-19T13:23:11.632Z",
         "plantedDay": 13,
-        "growth": 0.73137025,
-        "hoursGrown": 4.875801666666667,
+        "growth": 0.734611,
+        "hoursGrown": 4.897406666666667,
         "waterings": 1,
         "lastWateredAt": "2026-12-19T13:23:11.632Z",
-        "at": "2026-12-19T18:15:44.518Z",
+        "at": "2026-12-19T18:17:02.296Z",
         "dead": false
       }
     },
@@ -738,11 +691,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-19T17:23:21.443Z",
-        "growth": 0.13167183333333327,
-        "hoursGrown": 0.8778122222222222,
+        "growth": 0.13418383333333325,
+        "hoursGrown": 0.8945588888888889,
         "waterings": 1,
         "lastWateredAt": "2026-12-19T17:23:21.443Z",
-        "at": "2026-12-19T18:16:01.567Z",
+        "at": "2026-12-19T18:17:01.855Z",
         "picked": 13,
         "pickedAt": "2026-12-19T14:38:39.912Z",
         "tends": 0,
@@ -815,7 +768,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-19T05:15:04.097Z",
-        "at": "2026-12-19T18:16:01.567Z",
+        "at": "2026-12-19T18:17:01.855Z",
         "picked": 9,
         "pickedAt": "2026-12-19T11:41:30.868Z",
         "tends": 0,
@@ -863,13 +816,13 @@
         "seed": "bean seeds waiting in",
         "stage": "pods hanging on the stalk",
         "growth": 0.73137025,
-        "wet": 0.875,
+        "wet": 0.874,
         "ripe": false,
         "dead": false,
         "picked": 7
       }
     ],
-    "at": "2026-12-19T18:16:01.567Z",
+    "at": "2026-12-19T18:17:01.855Z",
     "work": [
       {
         "at": "2026-12-19T17:23:21.951Z",
@@ -10786,13 +10739,11 @@
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way.",
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\""
   ],
-  "worker": null,
+  "worker": {
+    "run": "50522450577",
+    "at": "2026-12-19T18:17:02.808Z"
+  },
   "events": [
-    {
-      "at": "2026-12-19T18:15:45.055Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
     {
       "at": "2026-12-19T18:15:45.575Z",
       "kind": "observe",
@@ -10994,6 +10945,11 @@
       "at": "2026-12-19T18:16:01.719Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 114 of 300 seconds: looking at the notebook; square the notebook; walking to the house; sitting on the porch"
+    },
+    {
+      "at": "2026-12-19T18:17:02.808Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -12873,7 +12829,7 @@
         "to": "house"
       },
       "because": "",
-      "say": "walk to the art studio",
+      "say": "",
       "think": "The light is good and I want to be out in it.",
       "next": "",
       "ok": true,
@@ -13030,8 +12986,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 56983,
-  "actionsAt": "2026-12-19T18:14:07.868Z",
+  "actions": 56987,
+  "actionsAt": "2026-12-19T18:16:01.567Z",
   "thoughtLog": [
     {
       "at": "2026-12-19T05:15:04.092Z",
@@ -13275,6 +13231,13 @@
       "at": "2026-12-19T17:23:21.443Z",
       "text": "the seed is in the ground, I will watch for it",
       "from": "him"
+    },
+    {
+      "at": "2026-12-19T18:16:00.789Z",
+      "text": "what would I paint, with the light and the sea, and the note I read back",
+      "from": "him",
+      "topic": "questions about his own world",
+      "source": "wonder"
     }
   ],
   "calls": [
@@ -13856,7 +13819,7 @@
         "joy": 94,
         "calm": 56
       },
-      "said": "walk to the art studio"
+      "said": ""
     },
     {
       "at": "2026-12-19T18:16:01.567Z",
@@ -14893,11 +14856,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-19T17:23:21.443Z",
-      "growth": 0.13167183333333327,
-      "hoursGrown": 0.8778122222222222,
+      "growth": 0.13418383333333325,
+      "hoursGrown": 0.8945588888888889,
       "waterings": 1,
       "lastWateredAt": "2026-12-19T17:23:21.443Z",
-      "at": "2026-12-19T18:16:01.567Z",
+      "at": "2026-12-19T18:17:01.855Z",
       "picked": 13,
       "pickedAt": "2026-12-19T14:38:39.912Z",
       "tends": 0,
@@ -14970,7 +14933,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-19T05:15:04.097Z",
-      "at": "2026-12-19T18:16:01.567Z",
+      "at": "2026-12-19T18:17:01.855Z",
       "picked": 9,
       "pickedAt": "2026-12-19T11:41:30.868Z",
       "tends": 0,
@@ -24375,7 +24338,7 @@
   "topics": [
     {
       "name": "questions about his own world",
-      "lastAt": "2026-12-19T15:29:45.465Z",
+      "lastAt": "2026-12-19T18:16:00.789Z",
       "reflection": "I keep coming back to questions about his own world. Lately I wrote: \"why do some days feel like they're moving through mud instead of air.",
       "reflectionAt": "2026-12-19T15:50:32.468Z",
       "reflectedCount": 19
