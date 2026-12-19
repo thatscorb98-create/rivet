@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.24,
-  "hour": 21.15,
+  "hour": 21.17,
   "localDate": "2026-12-18",
   "lastAction": "house",
   "lastResult": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-19T02:10:13.939Z",
   "ticks": 7856,
   "plan": {
-    "goal": "try hangswing",
-    "steps": [
-      "walk to seat",
-      "the big tree",
-      "walk to seat",
-      "walk to house"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "seat",
-    "startedAt": "2026-12-19T02:09:32.133Z",
-    "endsAt": "2026-12-19T02:10:52.133Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-19T02:10:56.400Z",
+    "endsAt": "2026-12-19T02:15:56.400Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: inside the house, at the table I went inside the house instead of painting or hanging; no picture was made",
-    "acts": [
-      {
-        "at": "seat",
-        "do": "walk to seat",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the seat by the water",
-        "startedAt": "2026-12-19T02:09:32.133Z",
-        "endedAt": "2026-12-19T02:09:52.133Z"
-      },
-      {
-        "at": "tree",
-        "do": "the big tree",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the big tree",
-        "startedAt": "2026-12-19T02:09:52.133Z",
-        "endedAt": "2026-12-19T02:10:12.133Z"
-      },
-      {
-        "at": "seat",
-        "do": "walk to seat",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the seat by the water",
-        "startedAt": "2026-12-19T02:10:12.133Z",
-        "endedAt": "2026-12-19T02:10:32.133Z"
-      },
-      {
-        "at": "house",
-        "do": "walk to house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-19T02:10:32.133Z",
-        "endedAt": "2026-12-19T02:10:52.133Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -360,11 +313,11 @@
         "seed": "a bean in dark",
         "plantedAt": "2026-12-18T19:32:10.158Z",
         "plantedDay": 12,
-        "growth": 0.9934156250000006,
-        "hoursGrown": 6.62277083333333,
+        "growth": 0.9969267500000005,
+        "hoursGrown": 6.646178333333331,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T19:32:10.158Z",
-        "at": "2026-12-19T02:09:32.133Z",
+        "at": "2026-12-19T02:10:56.400Z",
         "dead": false
       }
     },
@@ -690,11 +643,6 @@
       "lastAt": "2026-12-18T19:20:28.335Z",
       "lastText": "walked to the street bench",
       "count": 331
-    },
-    "tree": {
-      "lastAt": "2026-12-19T02:09:33.128Z",
-      "lastText": "walked to the big tree",
-      "count": 1
     }
   },
   "feelings": {
@@ -741,11 +689,11 @@
         "name": "the bean row",
         "seed": "bean",
         "plantedAt": "2026-12-18T22:41:44.486Z",
-        "growth": 0.5195398333333339,
-        "hoursGrown": 3.4635988888888907,
+        "growth": 0.5229821250000005,
+        "hoursGrown": 3.4865475000000017,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T22:41:44.486Z",
-        "at": "2026-12-19T02:09:33.442Z",
+        "at": "2026-12-19T02:10:56.057Z",
         "picked": 11,
         "pickedAt": "2026-12-18T20:37:23.430Z",
         "tends": 0,
@@ -806,7 +754,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-18T18:17:30.860Z",
-        "at": "2026-12-19T02:09:33.442Z",
+        "at": "2026-12-19T02:10:56.057Z",
         "picked": 8,
         "pickedAt": "2026-12-19T00:20:46.387Z",
         "tends": 0,
@@ -854,7 +802,7 @@
         "picked": 6
       }
     ],
-    "at": "2026-12-19T02:09:33.442Z",
+    "at": "2026-12-19T02:10:56.057Z",
     "work": [
       {
         "at": "2026-12-19T01:15:27.576Z",
@@ -11094,14 +11042,11 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50429890338",
+    "at": "2026-12-19T02:10:56.585Z"
+  },
   "events": [
-    {
-      "at": "2026-12-19T02:09:32.670Z",
-      "kind": "decide",
-      "text": "walk: walk to seat",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-19T02:09:32.670Z",
       "kind": "validate",
@@ -11299,6 +11244,11 @@
       "at": "2026-12-19T02:09:33.598Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 300 seconds: walk to seat; the big tree; walk to seat; walk to house"
+    },
+    {
+      "at": "2026-12-19T02:10:56.585Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13265,7 +13215,7 @@
         "to": "seat"
       },
       "because": "",
-      "say": "walk to seat",
+      "say": "",
       "think": "It is late and the yard is holding its breath.",
       "next": "",
       "ok": true,
@@ -13309,7 +13259,7 @@
         "to": "seat"
       },
       "because": "",
-      "say": "walk to seat",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13461,8 +13411,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 51104,
-  "actionsAt": "2026-12-19T02:08:55.229Z",
+  "actions": 51108,
+  "actionsAt": "2026-12-19T02:09:33.442Z",
   "thoughtLog": [
     {
       "at": "2026-12-18T10:02:00.268Z",
@@ -14256,7 +14206,7 @@
     {
       "at": "2026-12-19T02:09:32.670Z",
       "action": "walk",
-      "what": "walk to seat",
+      "what": "an act",
       "place": "seat",
       "felt": {
         "fullness": 80,
@@ -14265,12 +14215,12 @@
         "joy": 90,
         "calm": 47
       },
-      "said": "walk to seat"
+      "said": ""
     },
     {
       "at": "2026-12-19T02:09:33.128Z",
       "action": "walk",
-      "what": "walk to tree",
+      "what": "an act",
       "place": "tree",
       "felt": {
         "fullness": 80,
@@ -14284,7 +14234,7 @@
     {
       "at": "2026-12-19T02:09:33.286Z",
       "action": "walk",
-      "what": "walk to seat",
+      "what": "an act",
       "place": "seat",
       "felt": {
         "fullness": 80,
@@ -14293,12 +14243,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to seat"
+      "said": ""
     },
     {
       "at": "2026-12-19T02:09:33.442Z",
       "action": "walk",
-      "what": "walk to house",
+      "what": "an act",
       "place": "house",
       "felt": {
         "fullness": 79,
@@ -15335,11 +15285,11 @@
       "name": "the bean row",
       "seed": "bean",
       "plantedAt": "2026-12-18T22:41:44.486Z",
-      "growth": 0.5195398333333339,
-      "hoursGrown": 3.4635988888888907,
+      "growth": 0.5229821250000005,
+      "hoursGrown": 3.4865475000000017,
       "waterings": 1,
       "lastWateredAt": "2026-12-18T22:41:44.486Z",
-      "at": "2026-12-19T02:09:33.442Z",
+      "at": "2026-12-19T02:10:56.057Z",
       "picked": 11,
       "pickedAt": "2026-12-18T20:37:23.430Z",
       "tends": 0,
@@ -15400,7 +15350,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-18T18:17:30.860Z",
-      "at": "2026-12-19T02:09:33.442Z",
+      "at": "2026-12-19T02:10:56.057Z",
       "picked": 8,
       "pickedAt": "2026-12-19T00:20:46.387Z",
       "tends": 0,
