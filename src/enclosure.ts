@@ -19,6 +19,7 @@ import { benchFor, floorAt, roomAt } from '../shared/rooms'
 import { cleanInterestWords } from '../shared/interests'
 import { cleanInnerWords, type Aspiration, type Dream, type ExistAnswer, type Insight } from '../shared/inner-life'
 import { groupThoughts, liveThoughtsOf, type ThoughtTopic } from '../shared/thought-topics'
+import { moodOf } from '../shared/mood'
 
 /** The parts of his file that the page reads and older files may not have. */
 type Soul = {
@@ -392,13 +393,14 @@ export async function startEnclosure(): Promise<void> {
     }
   }
 
-  // ---- one bottom sheet: the four tabs live inside it -----------------------
+  // ---- one bottom sheet: the five tabs live inside it -----------------------
 
   const panes: [string, string][] = [
-    ['chatBtn', 'chatSheet'],
     ['thoughtBtn', 'thoughtSheet'],
     ['requestsBtn', 'requestSheet'],
+    ['chatBtn', 'chatSheet'],
     ['moreBtn', 'moreSheet'],
+    ['diaryBtn', 'diarySheet'],
   ]
   const sheetEl = document.getElementById('bottomSheet') as HTMLElement | null
   const sheetBody = document.getElementById('sheetScroll')
@@ -445,6 +447,16 @@ export async function startEnclosure(): Promise<void> {
   const setPanelHeight = (h: number) => {
     document.documentElement.style.setProperty('--panel-h', `${Math.round(h)}px`)
   }
+  /** The closed card can grow when its real text or its font settles. */
+  const measureClosedBar = () => {
+    if (!sheetEl || sheetEl.classList.contains('open') || sheetDragging) return
+    const h = Math.round(sheetEl.getBoundingClientRect().height)
+    if (h > 0 && Math.abs(h - barH) > 1) {
+      barH = h
+      setPanelHeight(barH)
+    }
+  }
+  if (sheetEl && typeof ResizeObserver !== 'undefined') new ResizeObserver(measureClosedBar).observe(sheetEl)
   const setSheetOpen = (open: boolean) => {
     if (!sheetEl) return
     sheetEl.classList.toggle('open', open)
@@ -464,6 +476,7 @@ export async function startEnclosure(): Promise<void> {
   }
   const showPane = (id: string) => {
     activePane = id
+    if (sheetEl) sheetEl.dataset.pane = id
     for (const [btn, pane] of panes) {
       const node = document.getElementById(pane)
       if (!node) continue
@@ -476,6 +489,11 @@ export async function startEnclosure(): Promise<void> {
       button?.setAttribute('aria-selected', on ? 'true' : 'false')
       button?.setAttribute('tabindex', on ? '0' : '-1')
     }
+    const titleNode = document.getElementById('sheetTitle')
+    if (titleNode) titleNode.textContent = document.getElementById(id)?.dataset.title ?? ''
+    const countNode = document.getElementById('sheetCount')
+    if (countNode) countNode.textContent = ''
+    if (state) sheetHeadDom(state)
     // opening his mind always starts at the top of the topic list, biggest first
     if (id === 'thoughtSheet') {
       openTopic = ''
@@ -491,6 +509,8 @@ export async function startEnclosure(): Promise<void> {
       if (list) delete list.dataset.sig
       if (state) requestsDom(state)
     }
+    // the diary reads his real records again each time it opens
+    if (id === 'diarySheet' && state) diaryDom(state)
     // every tab starts at its newest line
     if (sheetBody) sheetBody.scrollTop = 0
   }
@@ -506,7 +526,9 @@ export async function startEnclosure(): Promise<void> {
   for (const [btn, pane] of panes) {
     document.getElementById(btn)?.addEventListener('click', () => openSheet(pane, true))
   }
-  // real tabs: arrow keys, Home and End move between the four tabs
+  document.getElementById('namePill')?.addEventListener('click', () => openSheet('diarySheet', true))
+  document.getElementById('sheetClose')?.addEventListener('click', () => openSheet(activePane, false))
+  // real tabs: arrow keys, Home and End move between the five tabs
   panes.forEach(([btn], index) => {
     document.getElementById(btn)?.addEventListener('keydown', (e) => {
       let next = -1
@@ -624,7 +646,11 @@ export async function startEnclosure(): Promise<void> {
     })
     window.addEventListener('resize', () => {
       if (sheetEl.classList.contains('open')) setPanelHeight(restHeight())
-      else setPanelHeight(barH)
+      else {
+        const h = Math.round(sheetEl.getBoundingClientRect().height)
+        if (h > 0) barH = h
+        setPanelHeight(barH)
+      }
     })
   }
 
@@ -714,19 +740,136 @@ export async function startEnclosure(): Promise<void> {
     }
     const rowHtml = (r: (typeof rows)[number]): string => {
       const open = r.status === 'open'
-      const answer = open
+      const status = open ? 'waiting' : 'done'
+      const told = open
         ? ''
-        : `<span class="askAnswer">Corbin said: ${esc(r.answer)}</span><em>answered ${esc(r.answeredDay)}</em>`
-      return `<li class="mind ${open ? 'thought' : 'action'}" data-status="${r.status}"><span class="tag">${open ? 'OPEN' : 'ANSWERED'}</span><span class="what">${esc(r.text)}</span><em>asked ${esc(r.day)} · ${esc(r.aboutLabel)}</em>${answer}</li>`
+        : `<p class="wantTold"><b>he was told:</b> ${esc(r.answer)}</p><p class="wantMeta">answered ${esc(r.answeredDay)}</p>`
+      return `<li class="wantCard" data-status="${r.status}"><div class="wantTop"><span class="wantTitle">${esc(r.text)}</span><span class="pill ${status}">${status}</span></div><p class="wantWhy">He asked about ${esc(r.aboutLabel)} on ${esc(r.day)}.</p>${told}</li>`
     }
     const openRows = shown.filter((r) => r.status === 'open')
     const closedRows = shown.filter((r) => r.status === 'answered')
     let html = ''
-    if (openRows.length) html += `<li class="askGroup">open</li>${openRows.map(rowHtml).join('')}`
-    if (closedRows.length) html += `<li class="askGroup">closed</li>${closedRows.map(rowHtml).join('')}`
+    if (openRows.length) html += `<li class="askGroup">waiting</li>${openRows.map(rowHtml).join('')}`
+    if (closedRows.length) html += `<li class="askGroup">done</li>${closedRows.map(rowHtml).join('')}`
     if (rows.length > shown.length)
       html += '<li class="askMore"><button class="tiny" id="requestShowMore" type="button">Show more</button></li>'
     list.innerHTML = html
+  }
+
+  /** One real sentence, with the person's "You" taken off the front. */
+  const oneLine = (value: unknown): string => {
+    const clean = String(value ?? '').replace(/\s+/g, ' ').trim().replace(/^You\s+/i, '')
+    const first = clean.split(/(?<=[.!?])\s+/)[0] ?? clean
+    return first.replace(/[\s.]+$/, '')
+  }
+
+  /** The card on the map: his real place, act, wondering and reason. */
+  function mapDom(s: Live) {
+    const place = spotOf(String(s.place ?? 'middle') as Parameters<typeof spotOf>[0])
+    set('mapPlace', place.label)
+    const held = (s as Live & { moodHold?: { key?: string } }).moodHold?.key
+    set('nameState', ` · ${held || moodOf(s).key}`)
+    document.getElementById('namePill')?.setAttribute('aria-label', `Rivet · ${held || moodOf(s).key}. Open his diary`)
+    const thoughtNode = document.getElementById('mapThought')
+    const thought = String(s.thought ?? '').trim()
+    if (thoughtNode) {
+      thoughtNode.hidden = !thought
+      if (thought) thoughtNode.textContent = thought
+    }
+    const badge = document.getElementById('mapBadge')
+    if (badge) badge.dataset.at = String(s.activityAt ?? s.lastTick ?? s.thoughtAt ?? '')
+
+    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    const recentHost = document.getElementById('recentActs')
+    const recentRule = document.getElementById('recentRule')
+    const acts = (s.memory ?? [])
+      .filter((m) => m && m.kind === 'act' && String(m.text ?? '').trim())
+      .slice(-2)
+      .reverse()
+    if (recentHost && recentRule) {
+      if (acts.length) {
+        recentHost.hidden = false
+        recentRule.hidden = false
+        const sig = acts.map((a) => `${a.at}:${a.text}`).join('|')
+        if (recentHost.dataset.sig !== sig) {
+          recentHost.dataset.sig = sig
+          recentHost.innerHTML = `<span class="miniLabel">recently</span><ul class="recentList">${acts.map((a) => `<li>${esc(oneLine(a.text))}</li>`).join('')}</ul>`
+        }
+      } else {
+        recentHost.hidden = true
+        recentRule.hidden = true
+        recentHost.innerHTML = ''
+      }
+    }
+
+    const becauseBlock = document.getElementById('becauseBlock')
+    const becauseRule = document.getElementById('becauseRule')
+    const becauseLine = document.getElementById('becauseLine')
+    const becauseAge = document.getElementById('becauseAge')
+    const becauseNext = document.getElementById('becauseNext')
+    const why = [...(s.decisions ?? [])]
+      .reverse()
+      .find((d) => String(d.because ?? '').trim() || String(d.think ?? '').trim())
+    if (becauseBlock && becauseRule && becauseLine && becauseAge && becauseNext) {
+      if (why) {
+        const reason = String(why.because ?? '').trim() || String(why.think ?? '').trim()
+        becauseBlock.hidden = false
+        becauseRule.hidden = false
+        becauseLine.textContent = `Because of ${reason.replace(/[\s.]+$/, '')}`
+        becauseAge.dataset.at = String(why.at ?? '')
+        const under = oneLine(why.result)
+        becauseNext.hidden = !under
+        becauseNext.textContent = under
+      } else {
+        becauseBlock.hidden = true
+        becauseRule.hidden = true
+      }
+    }
+  }
+
+  /** The diary sheet: only the real records that exist, in the stories card. */
+  function diaryDom(s: Live) {
+    const host = document.getElementById('diaryStory')
+    if (!host) return
+    const rows: [string, string][] = []
+    const place = spotOf(String(s.place ?? 'middle') as Parameters<typeof spotOf>[0])
+    const said = noise(s.activity) ? '' : s.activity
+    const now = topLineOf(place.label, said)
+    if (now) rows.push(['Right now', now])
+    const why = [...(s.decisions ?? [])].reverse().find((d) => String(d.because ?? '').trim())
+    if (why) rows.push(['Why he is going there', String(why.because).trim().replace(/[\s.]+$/, '')])
+    const ongoing = String(s.soul?.memory?.ongoing ?? '').trim()
+    if (ongoing) rows.push(['The story so far', ongoing])
+    const wish = [...(s.wishes ?? [])].reverse().find((w) => w && !w.done && w.status !== 'built' && String(w.text ?? '').trim())
+    if (wish) rows.push(['What he wants to do', String(wish.text).trim().replace(/[\s.]+$/, '')])
+    const openAsk = askRows(s).find((r) => r.status === 'open')
+    if (openAsk) rows.push(['A question he keeps asking', openAsk.text])
+    const lastJournal = [...(s.journal ?? [])].reverse().find((j) => j && String(j.text ?? '').trim() && !noise(j.text))
+    if (lastJournal) rows.push(['The latest change', String(lastJournal.text).trim().replace(/[\s.]+$/, '')])
+    const sig = rows.map(([label, text]) => `${label}|${text}`).join('\n')
+    if (host.dataset.sig === sig) return
+    host.dataset.sig = sig
+    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    host.innerHTML = rows.length
+      ? rows.map(([label, text]) => `<section class="storyBlock"><h3>${esc(label)}</h3><p>${esc(text)}</p></section>`).join('')
+      : '<p class="none">nothing written yet</p>'
+  }
+
+  /** The sheet header count, read from the real list the open tab shows. */
+  function sheetHeadDom(s: Live) {
+    if (sheetEl) sheetEl.dataset.pane = activePane
+    const title = document.getElementById(activePane)?.dataset.title ?? ''
+    set('sheetTitle', title)
+    let count = 0
+    if (activePane === 'chatSheet') count = (s.chat ?? []).length
+    else if (activePane === 'thoughtSheet') count = liveThoughtsOf(s as unknown as CreatureState).length
+    else if (activePane === 'requestSheet') count = askRows(s).length
+    else if (activePane === 'moreSheet') count = (s.made ?? []).length
+    else if (activePane === 'diarySheet') count = (s.journal ?? []).length
+    set('sheetCount', String(count))
+    for (const dot of Array.from(document.querySelectorAll('[data-ask-dot]'))) {
+      ;(dot as HTMLElement).hidden = !hasOpenAsk(s)
+    }
   }
 
   /** His current interests: a short plain list, newest first, his own words only. */
@@ -1006,14 +1149,25 @@ export async function startEnclosure(): Promise<void> {
     const s = state
     if (!s || sheetDragging) return
     paintClock()
+    mapDom(s)
     galleryOf(s)
     boardDom(s)
     notesDom(s)
+    diaryDom(s)
     chatDom(s)
     interestsDom(s)
     innerDom(s)
     thoughtsDom(s)
     requestsDom(s)
+    sheetHeadDom(s)
+    // the closed card can grow with real text: keep the camera buttons clear above it
+    if (sheetEl && !sheetEl.classList.contains('open')) {
+      const h = Math.round(sheetEl.getBoundingClientRect().height)
+      if (h > 0 && Math.abs(h - barH) > 1) {
+        barH = h
+        setPanelHeight(barH)
+      }
+    }
     yard.setHour(liveHour)
   }
 
