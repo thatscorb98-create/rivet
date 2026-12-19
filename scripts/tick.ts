@@ -29,7 +29,7 @@ import { parseIntent } from './mind/intent'
 import { fixPaintLine, isActLabel, plainLastLine, plainNotes, plainThought, sameThing } from './mind/act'
 import { cleanLookupFailures } from '../shared/lookup'
 import { rescueThoughtQuestions } from '../shared/questions'
-import { reconcileAsks } from '../shared/asks'
+import { mergeOpenAsks, reconcileAsks } from '../shared/asks'
 import { repairMadePages } from './mind/brief'
 import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-topics'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
@@ -280,6 +280,10 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (reconcileAsks(state)) {
     write(state)
     console.log('asks: reopened a question that its stored line did not answer')
+  }
+  if (mergeOpenAsks(state)) {
+    write(state)
+    console.log('asks: merged a repeated open question into the older ask')
   }
   // the real yard record is the clutter count: old changes still on the map are
   // counted here and cleared by real tidy work, so words and screen agree

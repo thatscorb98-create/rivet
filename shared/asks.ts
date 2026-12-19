@@ -31,6 +31,10 @@ export type HisAsk = {
   /** Corbin's answer, in Corbin's words */
   answer?: string
   answeredAt?: string
+  /** how many times he asked this same open question again */
+  seen?: number
+  /** the last time he asked it again, while it stayed open */
+  lastSeenAt?: string
 }
 
 export type AskRow = {
@@ -104,6 +108,37 @@ export function answerFitsAsk(askText: string, reply: string): boolean {
     if (!shared) return false
   }
   return true
+}
+
+const askStem = (word: string): string => {
+  const w = word.replace(/\bcolours?\b/g, 'color')
+  if (w.length > 4 && w.endsWith('ies')) return `${w.slice(0, -3)}y`
+  if (/(?:ch|sh|ss|x|z)es$/.test(w)) return w.slice(0, -2)
+  if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) return w.slice(0, -1)
+  return w
+}
+
+const askSubjectWords = (text: string): Set<string> =>
+  new Set(answerWords(text).map(askStem).filter((w) => w.length >= 3))
+
+/**
+ * True when two asks are about the same thing in different words.
+ *
+ * The brush example: "how do I get brushes that don't leave streaks on flat
+ * water colors?" and "What brushes would work best for flat water colors
+ * without streaks?" share brush, flat, water and colour, so they are one ask.
+ */
+export function sameAskSubject(aText: string, bText: string): boolean {
+  const a = clean(aText)
+  const b = clean(bText)
+  if (!a || !b) return false
+  if (norm(a) === norm(b)) return true
+  const aw = askSubjectWords(a)
+  const bw = askSubjectWords(b)
+  if (aw.size < 2 || bw.size < 2) return false
+  let shared = 0
+  for (const w of aw) if (bw.has(w)) shared += 1
+  return shared >= 2 && shared / Math.min(aw.size, bw.size) >= 0.6
 }
 
 /**
@@ -348,8 +383,33 @@ export function recordAsk(state: object, text: string, now: Date): HisAsk | null
   const line = clean(text)
   if (!plainAsk(line)) return null
   const host = state as Host
-  const list = Array.isArray(host.hisAsks) ? host.hisAsks.slice() : []
   const at = now.toISOString()
+  // The same question in other words while it is still open: bump the open
+  // ask instead of adding a second row.
+  const open = openAskRows(state)
+  const duplicate = open.find((r) => sameAskSubject(r.text, line))
+  if (duplicate) {
+    const list = Array.isArray(host.hisAsks) ? host.hisAsks.slice() : []
+    const valid = list.filter((a) => a && plainAsk(clean(a.text)))
+    let rec =
+      valid.find((a) => a.id === duplicate.id) ??
+      valid.find((a) => !clean(a.answer) && norm(a.text) === norm(duplicate.text) && sameMinute(a.at, duplicate.at))
+    if (!rec) {
+      rec = {
+        id: duplicate.id.startsWith('a-') ? duplicate.id : `a-${duplicate.at}`,
+        text: duplicate.text,
+        at: duplicate.at,
+        about: duplicate.about,
+      }
+      valid.push(rec)
+    }
+    rec.seen = (Number(rec.seen) || 0) + 1
+    rec.lastSeenAt = at
+    host.hisAsks = valid.slice(-60)
+    host.ask = { at: rec.at, text: rec.text }
+    return rec
+  }
+  const list = Array.isArray(host.hisAsks) ? host.hisAsks.slice() : []
   let id = `a-${now.getTime()}`
   let n = 1
   while (list.some((a) => a && a.id === id)) id = `a-${now.getTime()}-${++n}`
@@ -413,6 +473,81 @@ export function answerOpenAsk(state: object, answer: string, answeredAt: string)
  * If Corbin already answered an ask in the chat and the saved ask still reads
  * open, the same record is closed once with his words. No second row is made.
  */
+/**
+ * Merge open asks that are clearly the same question in different words.
+ *
+ * The oldest open ask keeps its id and original date; the duplicate is dropped,
+ * and the kept ask gets a seen bump so the repeat is not lost. Answered asks are
+ * left exactly as they are. Adds the same check for duplicate chat ask lines and
+ * the current state.ask.
+ */
+export function mergeOpenAsks(state: object): number {
+  const host = state as Host
+  let changed = 0
+  const list = Array.isArray(host.hisAsks) ? host.hisAsks.slice() : []
+  const allRows = askRows(state)
+  const answeredIds = new Set(allRows.filter((r) => r.status === 'answered').map((r) => r.id))
+  const isOpen = (a: HisAsk): boolean =>
+    Boolean(a) &&
+    plainAsk(clean(a.text)) &&
+    !answeredIds.has(a.id) &&
+    !(clean(a.answer) && answerFitsAsk(clean(a.text), clean(a.answer)))
+
+  const bump = (keep: HisAsk, at: string): void => {
+    keep.seen = (Number(keep.seen) || 0) + 1
+    const when = clean(at) || keep.lastSeenAt || keep.at
+    const prev = Date.parse(clean(keep.lastSeenAt))
+    const next = Date.parse(when)
+    if (!keep.lastSeenAt || !Number.isFinite(prev) || (Number.isFinite(next) && next >= prev)) keep.lastSeenAt = when
+  }
+
+  const openRecs = list
+    .filter((a) => a && isOpen(a))
+    .sort((a, b) => (Date.parse(clean(a.at)) || 0) - (Date.parse(clean(b.at)) || 0) || clean(a.id).localeCompare(clean(b.id)))
+  const keptRecs: HisAsk[] = []
+  const mergedAway = new Set<HisAsk>()
+  for (const rec of openRecs) {
+    const keep = keptRecs.find((k) => sameAskSubject(k.text, rec.text))
+    if (keep) {
+      mergedAway.add(rec)
+      bump(keep, rec.at)
+      changed += 1
+    } else {
+      keptRecs.push(rec)
+    }
+  }
+  const nextList = list.filter((a) => a && !mergedAway.has(a))
+
+  if (Array.isArray(host.chat)) {
+    const drop = new Set<number>()
+    host.chat.forEach((c, index) => {
+      if (!c || c.from !== 'him' || !plainAsk(clean(c.text))) return
+      const askLine = typeof c.open === 'boolean' || typeof c.answer === 'string' || typeof c.answeredAt === 'string'
+      if (!askLine) return
+      if (clean(c.answer) && answerFitsAsk(clean(c.text), clean(c.answer))) return
+      const keep = keptRecs.find((k) => sameAskSubject(k.text, clean(c.text)))
+      if (!keep) return
+      if (norm(keep.text) === norm(clean(c.text)) && sameMinute(keep.at, c.at)) return
+      drop.add(index)
+      const already = [...mergedAway].some((a) => norm(a.text) === norm(clean(c.text)) && sameMinute(a.at, c.at))
+      if (!already) bump(keep, clean(c.at))
+      changed += 1
+    })
+    if (drop.size) host.chat = host.chat.filter((_, index) => !drop.has(index))
+  }
+
+  if (host.ask && plainAsk(clean(host.ask.text)) && !clean(host.ask.answer)) {
+    const keep = keptRecs.find((k) => sameAskSubject(k.text, clean(host.ask?.text)))
+    if (keep && (host.ask.text !== keep.text || host.ask.at !== keep.at)) {
+      host.ask = { at: keep.at, text: keep.text }
+      changed += 1
+    }
+  }
+
+  if (changed) host.hisAsks = nextList.slice(-60)
+  return changed
+}
+
 export function reconcileAsks(state: object): number {
   const host = state as Host
   let changed = 0

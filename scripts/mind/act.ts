@@ -1915,8 +1915,12 @@ export function perform(args: ActArgs): ActionResult {
     const host = state as unknown as { ask?: AskRecord; chat?: ChatRecord[] }
     // keep every real ask in state, so an answered ask stays listed and never
     // reads as open again. Old direct calls keep the plain state.ask fallback.
-    if (!recordAsk(state, question, now)) host.ask = { at, text: question }
-    host.chat = [...(host.chat ?? []), { at, from: 'him' as const, text: question, open: true }].slice(-80)
+    const rec = recordAsk(state, question, now)
+    if (!rec) host.ask = { at, text: question }
+    // A repeat of an open ask bumps that ask instead of adding a second chat line.
+    if (!rec || rec.at === at) {
+      host.chat = [...(host.chat ?? []), { at, from: 'him' as const, text: question, open: true }].slice(-80)
+    }
     state.activity = 'writing one question for the person'
     drift(state, { company: -0.04 }, -0.001)
     return ok(

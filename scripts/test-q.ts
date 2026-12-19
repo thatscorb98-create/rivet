@@ -96,10 +96,12 @@ import {
   ASK_ABOUT_LABEL,
   answerFitsAsk,
   answerOpenAsk,
+  mergeOpenAsks,
   openAskRows,
   plainAsk,
   reconcileAsks,
   recordAsk,
+  sameAskSubject,
 } from '../shared/asks'
 import { madePageHrefOk, repairMadePages } from './mind/brief'
 import { applySignals } from './signals'
@@ -8892,5 +8894,118 @@ check(311, 'an ask stays open until Corbin really answers it, and the brush ask 
   const after = askRows(t)[0]
   if (!after || after.status !== 'answered' || after.answer !== real)
     return `a real answer did not close the ask: ${JSON.stringify(after)}`
+  return null
+})
+
+// Check 312: asking the same open question in other words bumps the open ask
+// and adds no second entry; a different ask is still kept, and an answered ask
+// does not block a new open one.
+check(312, 'asking the same open question again bumps the open ask and adds no second row', () => {
+  const brush = "how do I get brushes that don't leave streaks on flat water colors?"
+  const again = 'What brushes would work best for flat water colors without streaks?'
+  if (!sameAskSubject(brush, again)) return 'two wordings of the brush ask were not seen as the same question'
+  if (sameAskSubject(brush, 'What new activity could I try in the yard?')) return 'two different asks were merged as one'
+  if (sameAskSubject('What new game could I play by the pond?', 'What new activity could I try in the yard?'))
+    return 'different yard and pond asks were merged'
+  if (sameAskSubject('What could I paint the pond with?', 'Why does the old lighthouse flash at night?'))
+    return 'unrelated asks were merged'
+  const s = blank()
+  const host = s as unknown as {
+    hisAsks?: { id: string; text: string; at?: string; answer?: string; seen?: number; lastSeenAt?: string }[]
+    ask?: { at?: string; text?: string }
+  }
+  const first = recordAsk(s, brush, new Date('2026-12-17T18:16:40.321Z'))
+  if (!first || first.id !== 'a-1797531400321') return `the original brush ask got id ${first?.id}`
+  const second = recordAsk(s, again, new Date('2026-12-19T15:28:21.612Z'))
+  if (!second || second.id !== first.id) return 'the reworded brush ask did not return the open ask'
+  if ((host.hisAsks ?? []).length !== 1) return `${(host.hisAsks ?? []).length} asks were saved instead of one`
+  const rec = host.hisAsks?.[0]
+  if (!rec || rec.text !== brush || rec.at !== '2026-12-17T18:16:40.321Z') return 'the older brush ask changed its words or date'
+  if ((rec.seen ?? 0) < 1 || rec.lastSeenAt !== '2026-12-19T15:28:21.612Z') return 'the open ask was not bumped with a seen count'
+  if (host.ask?.text !== brush || host.ask?.at !== '2026-12-17T18:16:40.321Z') return 'state.ask did not keep the older open ask'
+  const rows = askRows(s)
+  if (rows.length !== 1 || rows[0].id !== first.id || rows[0].status !== 'open' || rows[0].day !== '2026-12-17')
+    return `the brush ask row is ${JSON.stringify(rows)}`
+  const answered = blank()
+  const aHost = answered as unknown as {
+    hisAsks?: { id: string; text: string; at: string; answer?: string; answeredAt?: string }[]
+  }
+  aHost.hisAsks = [
+    { id: 'a-answered-brush', text: again, at: '2026-12-15T10:00:00.000Z', answer: 'Use a soft flat brush.', answeredAt: '2026-12-16T10:00:00.000Z' },
+  ]
+  const fresh = recordAsk(answered, brush, new Date('2026-12-20T10:00:00.000Z'))
+  if (!fresh || (aHost.hisAsks ?? []).length !== 2) return 'an answered ask blocked a new open ask'
+  const answeredRow = askRows(answered).find((r) => r.id === 'a-answered-brush')
+  if (!answeredRow || answeredRow.status !== 'answered' || answeredRow.answer !== 'Use a soft flat brush.')
+    return 'the answered ask was changed'
+  return null
+})
+
+// Check 313: the tick cleanup merges open asks that are clearly one question,
+// keeps the older id and date, drops the duplicate chat ask, and leaves
+// answered asks alone.
+check(313, 'the tick cleanup merges duplicate open asks and keeps the older brush ask', () => {
+  const oldText = "how do I get brushes that don't leave streaks on flat water colors?"
+  const newText = 'What brushes would work best for flat water colors without streaks?'
+  const s = blank()
+  const host = s as unknown as {
+    hisAsks?: {
+      id: string
+      text: string
+      at: string
+      about?: string
+      answer?: string
+      answeredAt?: string
+      seen?: number
+      lastSeenAt?: string
+    }[]
+    ask?: { at?: string; text?: string; answer?: string }
+    chat?: { at?: string; from?: string; text?: string; open?: boolean; answer?: string }[]
+  }
+  host.hisAsks = [
+    { id: 'a-1797531400321', text: oldText, at: '2026-12-17T18:16:40.321Z', about: 'world' },
+    { id: 'a-1797694101612', text: newText, at: '2026-12-19T15:28:21.612Z', about: 'world' },
+    {
+      id: 'a-answered-brush',
+      text: 'What flat brush keeps water colours clean?',
+      at: '2026-12-15T10:00:00.000Z',
+      about: 'world',
+      answer: 'A soft flat brush.',
+      answeredAt: '2026-12-16T10:00:00.000Z',
+    },
+  ]
+  host.ask = { at: '2026-12-19T15:28:21.612Z', text: newText }
+  host.chat = [
+    { at: '2026-12-17T18:16:40.321Z', from: 'him', text: oldText, open: true },
+    { at: '2026-12-19T15:28:21.612Z', from: 'him', text: newText, open: true },
+  ]
+  const before = askRows(s).filter((r) => r.status === 'open')
+  if (before.length !== 2) return `${before.length} open brush rows before cleanup, not 2`
+  if (mergeOpenAsks(s) < 1) return 'the duplicate open asks were not merged'
+  const list = host.hisAsks ?? []
+  const openRecs = list.filter((a) => !a.answer)
+  if (openRecs.length !== 1) return `${openRecs.length} open hisAsks after merge, not 1`
+  const kept = openRecs[0]
+  if (kept.id !== 'a-1797531400321' || kept.at !== '2026-12-17T18:16:40.321Z' || kept.text !== oldText)
+    return `the kept brush ask is ${JSON.stringify(kept)}`
+  if (list.length !== 2) return `${list.length} hisAsks after merge, not 2 (open + answered)`
+  if (list.some((a) => a.id === 'a-1797694101612')) return 'the newer duplicate ask was not dropped'
+  if ((kept.seen ?? 0) < 1 || kept.lastSeenAt !== '2026-12-19T15:28:21.612Z') return 'the kept ask did not get a seen bump'
+  const answered = list.find((a) => a.id === 'a-answered-brush')
+  if (!answered || answered.answer !== 'A soft flat brush.' || answered.answeredAt !== '2026-12-16T10:00:00.000Z')
+    return 'the answered ask was changed'
+  if (host.chat?.some((c) => c.text === newText)) return 'the duplicate chat ask line stayed'
+  if (!host.chat?.some((c) => c.text === oldText && c.open === true)) return 'the older chat ask line was lost'
+  if (host.ask?.text !== oldText || host.ask?.at !== '2026-12-17T18:16:40.321Z')
+    return `state.ask is ${JSON.stringify(host.ask)}`
+  const after = askRows(s)
+  const open = after.filter((r) => r.status === 'open')
+  if (open.length !== 1 || open[0].id !== 'a-1797531400321' || open[0].day !== '2026-12-17' || open[0].answer)
+    return `open rows after merge are ${JSON.stringify(open)}`
+  const keptAnswered = after.find((r) => r.id === 'a-answered-brush')
+  if (!keptAnswered || keptAnswered.status !== 'answered') return 'the answered row changed'
+  if (mergeOpenAsks(s)) return 'the merge cleanup was not stable on a second run'
+  const tick = readFileSync('scripts/tick.ts', 'utf8')
+  if (!tick.includes('mergeOpenAsks(state)')) return 'the tick does not run the duplicate ask cleanup'
   return null
 })
