@@ -153,7 +153,7 @@
     }
   ],
   "facing": -1.5707963267948966,
-  "hour": 18.47,
+  "hour": 18.5,
   "localDate": "2026-12-19",
   "lastAction": "parkbench",
   "lastResult": "You walked to the bench in the park. The bench in the open park, facing the pond.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-19T23:29:34.338Z",
   "ticks": 9447,
   "plan": {
-    "goal": "try sit",
-    "steps": [
-      "walk to netcafe",
-      "the middle of the yard",
-      "walk to netcafe",
-      "walk to parkbench"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "netcafe",
-    "startedAt": "2026-12-19T23:28:50.749Z",
-    "endsAt": "2026-12-19T23:30:10.749Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-19T23:30:08.475Z",
+    "endsAt": "2026-12-19T23:35:08.475Z",
+    "outcome": "running",
     "after": "",
-    "note": "mixed: sitting at water seat in the yard",
-    "acts": [
-      {
-        "at": "netcafe",
-        "do": "walk to netcafe",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the internet cafe",
-        "startedAt": "2026-12-19T23:28:50.749Z",
-        "endedAt": "2026-12-19T23:29:10.749Z"
-      },
-      {
-        "at": "middle",
-        "do": "the middle of the yard",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the middle of the yard",
-        "startedAt": "2026-12-19T23:29:10.749Z",
-        "endedAt": "2026-12-19T23:29:30.749Z"
-      },
-      {
-        "at": "netcafe",
-        "do": "walk to netcafe",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the internet cafe",
-        "startedAt": "2026-12-19T23:29:30.749Z",
-        "endedAt": "2026-12-19T23:29:50.749Z"
-      },
-      {
-        "at": "parkbench",
-        "do": "walk to parkbench",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the bench in the park",
-        "startedAt": "2026-12-19T23:29:50.749Z",
-        "endedAt": "2026-12-19T23:30:10.749Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -680,16 +633,6 @@
       "lastAt": "2026-12-19T22:05:22.008Z",
       "lastText": "walked to the street bench",
       "count": 347
-    },
-    "netcafe": {
-      "lastAt": "2026-12-19T23:28:51.751Z",
-      "lastText": "walked to the internet cafe",
-      "count": 2
-    },
-    "parkbench": {
-      "lastAt": "2026-12-19T23:28:51.894Z",
-      "lastText": "walked to the bench in the park",
-      "count": 1
     }
   },
   "feelings": {
@@ -736,11 +679,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-19T17:23:21.443Z",
-        "growth": 0.9220924166666676,
-        "hoursGrown": 6.147282777777763,
+        "growth": 0.9252694166666676,
+        "hoursGrown": 6.168462777777763,
         "waterings": 1,
         "lastWateredAt": "2026-12-19T17:23:21.443Z",
-        "at": "2026-12-19T23:28:51.894Z",
+        "at": "2026-12-19T23:30:08.142Z",
         "picked": 13,
         "pickedAt": "2026-12-19T14:38:39.912Z",
         "tends": 0,
@@ -813,7 +756,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-19T05:15:04.097Z",
-        "at": "2026-12-19T23:28:51.894Z",
+        "at": "2026-12-19T23:30:08.142Z",
         "picked": 9,
         "pickedAt": "2026-12-19T11:41:30.868Z",
         "tends": 0,
@@ -867,7 +810,7 @@
         "picked": 8
       }
     ],
-    "at": "2026-12-19T23:28:51.894Z",
+    "at": "2026-12-19T23:30:08.142Z",
     "work": [
       {
         "at": "2026-12-19T22:15:58.296Z",
@@ -10776,14 +10719,11 @@
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way.",
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\""
   ],
-  "worker": null,
+  "worker": {
+    "run": "50553928242",
+    "at": "2026-12-19T23:30:08.669Z"
+  },
   "events": [
-    {
-      "at": "2026-12-19T23:28:51.470Z",
-      "kind": "decide",
-      "text": "walk: walk to netcafe",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-19T23:28:51.470Z",
       "kind": "validate",
@@ -10981,6 +10921,11 @@
       "at": "2026-12-19T23:28:52.068Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 300 seconds: walk to netcafe; the middle of the yard; walk to netcafe; walk to parkbench"
+    },
+    {
+      "at": "2026-12-19T23:30:08.669Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -12964,7 +12909,7 @@
         "to": "netcafe"
       },
       "because": "",
-      "say": "walk to netcafe",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13013,7 +12958,7 @@
         "to": "netcafe"
       },
       "because": "",
-      "say": "walk to netcafe",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13176,8 +13121,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 58424,
-  "actionsAt": "2026-12-19T23:28:16.508Z",
+  "actions": 58428,
+  "actionsAt": "2026-12-19T23:28:51.894Z",
   "thoughtLog": [
     {
       "at": "2026-12-19T07:05:15.391Z",
@@ -13977,7 +13922,7 @@
     {
       "at": "2026-12-19T23:28:51.470Z",
       "action": "walk",
-      "what": "walk to netcafe",
+      "what": "an act",
       "place": "netcafe",
       "felt": {
         "fullness": 62,
@@ -13986,12 +13931,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to netcafe"
+      "said": ""
     },
     {
       "at": "2026-12-19T23:28:51.617Z",
       "action": "walk",
-      "what": "walk to middle",
+      "what": "an act",
       "place": "middle",
       "felt": {
         "fullness": 62,
@@ -14005,7 +13950,7 @@
     {
       "at": "2026-12-19T23:28:51.751Z",
       "action": "walk",
-      "what": "walk to netcafe",
+      "what": "an act",
       "place": "netcafe",
       "felt": {
         "fullness": 62,
@@ -14014,12 +13959,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to netcafe"
+      "said": ""
     },
     {
       "at": "2026-12-19T23:28:51.894Z",
       "action": "walk",
-      "what": "walk to parkbench",
+      "what": "an act",
       "place": "parkbench",
       "felt": {
         "fullness": 61,
@@ -15049,11 +14994,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-19T17:23:21.443Z",
-      "growth": 0.9220924166666676,
-      "hoursGrown": 6.147282777777763,
+      "growth": 0.9252694166666676,
+      "hoursGrown": 6.168462777777763,
       "waterings": 1,
       "lastWateredAt": "2026-12-19T17:23:21.443Z",
-      "at": "2026-12-19T23:28:51.894Z",
+      "at": "2026-12-19T23:30:08.142Z",
       "picked": 13,
       "pickedAt": "2026-12-19T14:38:39.912Z",
       "tends": 0,
@@ -15126,7 +15071,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-19T05:15:04.097Z",
-      "at": "2026-12-19T23:28:51.894Z",
+      "at": "2026-12-19T23:30:08.142Z",
       "picked": 9,
       "pickedAt": "2026-12-19T11:41:30.868Z",
       "tends": 0,
