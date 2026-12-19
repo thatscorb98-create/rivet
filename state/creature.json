@@ -153,7 +153,7 @@
     }
   ],
   "facing": -1.5707963267948966,
-  "hour": 15.03,
+  "hour": 15.05,
   "localDate": "2026-12-19",
   "lastAction": "seat",
   "lastResult": "You walked to the seat by the water. A wooden seat facing the water.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-19T20:02:53.113Z",
   "ticks": 9244,
   "plan": {
-    "goal": "try examine",
-    "steps": [
-      "walk to studio",
-      "the house",
-      "walk to studio",
-      "walk to seat"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "studio",
-    "startedAt": "2026-12-19T20:02:14.860Z",
-    "endsAt": "2026-12-19T20:03:34.860Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-19T20:03:14.922Z",
+    "endsAt": "2026-12-19T20:08:14.922Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: the wooden seat faces the water; no subject arrived within the five minutes I sat five minutes and nothing came; the cycle ended with no painting",
-    "acts": [
-      {
-        "at": "studio",
-        "do": "walk to studio",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the art studio",
-        "startedAt": "2026-12-19T20:02:14.860Z",
-        "endedAt": "2026-12-19T20:02:34.860Z"
-      },
-      {
-        "at": "house",
-        "do": "the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-19T20:02:34.860Z",
-        "endedAt": "2026-12-19T20:02:54.860Z"
-      },
-      {
-        "at": "studio",
-        "do": "walk to studio",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the art studio",
-        "startedAt": "2026-12-19T20:02:54.860Z",
-        "endedAt": "2026-12-19T20:03:14.860Z"
-      },
-      {
-        "at": "seat",
-        "do": "walk to seat",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the seat by the water",
-        "startedAt": "2026-12-19T20:03:14.860Z",
-        "endedAt": "2026-12-19T20:03:34.860Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -360,11 +313,11 @@
         "seed": "bean seeds waiting in",
         "plantedAt": "2026-12-19T13:23:11.632Z",
         "plantedDay": 13,
-        "growth": 0.9976345000000004,
-        "hoursGrown": 6.650896666666667,
+        "growth": 1,
+        "hoursGrown": 6.667580555555556,
         "waterings": 1,
         "lastWateredAt": "2026-12-19T13:23:11.632Z",
-        "at": "2026-12-19T20:02:14.860Z",
+        "at": "2026-12-19T20:03:14.922Z",
         "dead": false
       }
     },
@@ -737,11 +690,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-19T17:23:21.443Z",
-        "growth": 0.4055817500000004,
-        "hoursGrown": 2.703878333333333,
+        "growth": 0.40803716666666706,
+        "hoursGrown": 2.7202477777777774,
         "waterings": 1,
         "lastWateredAt": "2026-12-19T17:23:21.443Z",
-        "at": "2026-12-19T20:02:15.638Z",
+        "at": "2026-12-19T20:03:14.568Z",
         "picked": 13,
         "pickedAt": "2026-12-19T14:38:39.912Z",
         "tends": 0,
@@ -814,7 +767,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-19T05:15:04.097Z",
-        "at": "2026-12-19T20:02:15.638Z",
+        "at": "2026-12-19T20:03:14.568Z",
         "picked": 9,
         "pickedAt": "2026-12-19T11:41:30.868Z",
         "tends": 0,
@@ -868,7 +821,7 @@
         "picked": 7
       }
     ],
-    "at": "2026-12-19T20:02:15.638Z",
+    "at": "2026-12-19T20:03:14.568Z",
     "work": [
       {
         "at": "2026-12-19T18:59:58.015Z",
@@ -10781,14 +10734,11 @@
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way.",
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\""
   ],
-  "worker": null,
+  "worker": {
+    "run": "50533336922",
+    "at": "2026-12-19T20:03:15.218Z"
+  },
   "events": [
-    {
-      "at": "2026-12-19T20:02:15.219Z",
-      "kind": "decide",
-      "text": "walk: walk to studio",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-19T20:02:15.219Z",
       "kind": "validate",
@@ -10986,6 +10936,11 @@
       "at": "2026-12-19T20:02:15.783Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 300 seconds: walk to studio; the house; walk to studio; walk to seat"
+    },
+    {
+      "at": "2026-12-19T20:03:15.218Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13053,7 +13008,7 @@
         "to": "studio"
       },
       "because": "",
-      "say": "walk to studio",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -13107,7 +13062,7 @@
         "to": "studio"
       },
       "because": "",
-      "say": "walk to studio",
+      "say": "",
       "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
       "next": "",
       "ok": true,
@@ -14055,7 +14010,7 @@
     {
       "at": "2026-12-19T20:02:15.219Z",
       "action": "walk",
-      "what": "walk to studio",
+      "what": "an act",
       "place": "studio",
       "felt": {
         "fullness": 73,
@@ -14064,12 +14019,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to studio"
+      "said": ""
     },
     {
       "at": "2026-12-19T20:02:15.395Z",
       "action": "walk",
-      "what": "walk to house",
+      "what": "an act",
       "place": "house",
       "felt": {
         "fullness": 72,
@@ -14083,7 +14038,7 @@
     {
       "at": "2026-12-19T20:02:15.520Z",
       "action": "walk",
-      "what": "walk to studio",
+      "what": "an act",
       "place": "studio",
       "felt": {
         "fullness": 72,
@@ -14092,12 +14047,12 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to studio"
+      "said": ""
     },
     {
       "at": "2026-12-19T20:02:15.638Z",
       "action": "walk",
-      "what": "walk to seat",
+      "what": "an act",
       "place": "seat",
       "felt": {
         "fullness": 72,
@@ -15117,11 +15072,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-19T17:23:21.443Z",
-      "growth": 0.4055817500000004,
-      "hoursGrown": 2.703878333333333,
+      "growth": 0.40803716666666706,
+      "hoursGrown": 2.7202477777777774,
       "waterings": 1,
       "lastWateredAt": "2026-12-19T17:23:21.443Z",
-      "at": "2026-12-19T20:02:15.638Z",
+      "at": "2026-12-19T20:03:14.568Z",
       "picked": 13,
       "pickedAt": "2026-12-19T14:38:39.912Z",
       "tends": 0,
@@ -15194,7 +15149,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-19T05:15:04.097Z",
-      "at": "2026-12-19T20:02:15.638Z",
+      "at": "2026-12-19T20:03:14.568Z",
       "picked": 9,
       "pickedAt": "2026-12-19T11:41:30.868Z",
       "tends": 0,
