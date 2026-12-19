@@ -153,7 +153,7 @@
     }
   ],
   "facing": -1.5707963267948966,
-  "hour": 18.58,
+  "hour": 18.6,
   "localDate": "2026-12-19",
   "lastAction": "parkbench",
   "lastResult": "You sat at the bench in the park and looked out over the yard while it is dusk.",
@@ -164,64 +164,17 @@
   "lastTick": "2026-12-19T23:35:46.333Z",
   "ticks": 9455,
   "plan": {
-    "goal": "try sit",
-    "steps": [
-      "walking to the house",
-      "sitting on the porch",
-      "the bench in the park",
-      "sit down"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-19T23:35:05.408Z",
-    "endsAt": "2026-12-19T23:37:19.408Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-19T23:36:05.852Z",
+    "endsAt": "2026-12-19T23:41:05.852Z",
+    "outcome": "running",
     "after": "",
-    "note": "mixed: completed the water band edge and dark line, added partial shore shape but no subject materialized, bean planted in dark soil under tree the subject failed to arrive despite following all the rules for the five-minute sit, bean plant",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-19T23:35:05.408Z",
-        "endedAt": "2026-12-19T23:35:25.408Z"
-      },
-      {
-        "at": "porch",
-        "do": "sitting on the porch",
-        "secs": 52,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-19T23:35:25.408Z",
-        "endedAt": "2026-12-19T23:36:17.408Z"
-      },
-      {
-        "at": "parkbench",
-        "do": "the bench in the park",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the bench in the park",
-        "startedAt": "2026-12-19T23:36:17.408Z",
-        "endedAt": "2026-12-19T23:36:37.408Z"
-      },
-      {
-        "at": "parkbench",
-        "do": "sit down",
-        "secs": 42,
-        "anim": "sit",
-        "tool": "",
-        "look": "the water",
-        "startedAt": "2026-12-19T23:36:37.408Z",
-        "endedAt": "2026-12-19T23:37:19.408Z"
-      }
-    ],
-    "decided": 5,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -680,11 +633,6 @@
       "lastAt": "2026-12-19T22:05:22.008Z",
       "lastText": "walked to the street bench",
       "count": 347
-    },
-    "parkbench": {
-      "lastAt": "2026-12-19T23:35:06.124Z",
-      "lastText": "walked to the bench in the park",
-      "count": 1
     }
   },
   "feelings": {
@@ -735,7 +683,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-19T17:23:21.443Z",
-        "at": "2026-12-19T23:35:06.271Z",
+        "at": "2026-12-19T23:36:05.626Z",
         "picked": 14,
         "pickedAt": "2026-12-19T23:34:27.005Z",
         "tends": 0,
@@ -814,7 +762,7 @@
         "hoursGrown": 0,
         "waterings": 1,
         "lastWateredAt": "2026-12-19T05:15:04.097Z",
-        "at": "2026-12-19T23:35:06.271Z",
+        "at": "2026-12-19T23:36:05.626Z",
         "picked": 9,
         "pickedAt": "2026-12-19T11:41:30.868Z",
         "tends": 0,
@@ -868,7 +816,7 @@
         "picked": 8
       }
     ],
-    "at": "2026-12-19T23:35:06.271Z",
+    "at": "2026-12-19T23:36:05.626Z",
     "work": [
       {
         "at": "2026-12-19T22:50:39.467Z",
@@ -10777,13 +10725,11 @@
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way.",
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\""
   ],
-  "worker": null,
+  "worker": {
+    "run": "50554547658",
+    "at": "2026-12-19T23:36:06.140Z"
+  },
   "events": [
-    {
-      "at": "2026-12-19T23:35:05.967Z",
-      "kind": "act",
-      "text": "walking to the house (20 s)"
-    },
     {
       "at": "2026-12-19T23:35:05.967Z",
       "kind": "result",
@@ -10982,6 +10928,11 @@
       "at": "2026-12-19T23:35:06.383Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 134 of 300 seconds: walking to the house; sitting on the porch; the bench in the park; sit down"
+    },
+    {
+      "at": "2026-12-19T23:36:06.140Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -12945,7 +12896,7 @@
         "to": "house"
       },
       "because": "",
-      "say": "walk to the journaling place",
+      "say": "",
       "think": "The light is good and I want to be out in it.",
       "next": "",
       "ok": true,
@@ -13041,7 +12992,7 @@
       "action": "sit",
       "params": {},
       "because": "",
-      "say": "sit down",
+      "say": "",
       "think": "The light is good and I want to be out in it.",
       "next": "",
       "ok": true,
@@ -13178,8 +13129,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 58460,
-  "actionsAt": "2026-12-19T23:34:27.225Z",
+  "actions": 58464,
+  "actionsAt": "2026-12-19T23:35:06.271Z",
   "thoughtLog": [
     {
       "at": "2026-12-19T07:12:39.014Z",
@@ -13425,11 +13376,6 @@
       "from": "him",
       "topic": "sand life",
       "source": "lookup"
-    },
-    {
-      "at": "2026-12-19T23:35:06.271Z",
-      "text": "Sitting on the park bench, I watch the light on the park bench.",
-      "from": "him"
     }
   ],
   "calls": [
@@ -13983,7 +13929,7 @@
         "joy": 90,
         "calm": 45
       },
-      "said": "walk to the journaling place"
+      "said": ""
     },
     {
       "at": "2026-12-19T23:35:06.052Z",
@@ -14002,7 +13948,7 @@
     {
       "at": "2026-12-19T23:35:06.124Z",
       "action": "walk",
-      "what": "walk to parkbench",
+      "what": "an act",
       "place": "parkbench",
       "felt": {
         "fullness": 71,
@@ -14016,7 +13962,7 @@
     {
       "at": "2026-12-19T23:35:06.271Z",
       "action": "sit",
-      "what": "sit down",
+      "what": "an act",
       "place": "parkbench",
       "felt": {
         "fullness": 71,
@@ -14025,7 +13971,7 @@
         "joy": 90,
         "calm": 50
       },
-      "said": "sit down"
+      "said": ""
     }
   ],
   "lastLine": "You sat at the bench in the park and looked out over the yard while it is dusk.",
@@ -15052,7 +14998,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-19T17:23:21.443Z",
-      "at": "2026-12-19T23:35:06.271Z",
+      "at": "2026-12-19T23:36:05.626Z",
       "picked": 14,
       "pickedAt": "2026-12-19T23:34:27.005Z",
       "tends": 0,
@@ -15131,7 +15077,7 @@
       "hoursGrown": 0,
       "waterings": 1,
       "lastWateredAt": "2026-12-19T05:15:04.097Z",
-      "at": "2026-12-19T23:35:06.271Z",
+      "at": "2026-12-19T23:36:05.626Z",
       "picked": 9,
       "pickedAt": "2026-12-19T11:41:30.868Z",
       "tends": 0,
