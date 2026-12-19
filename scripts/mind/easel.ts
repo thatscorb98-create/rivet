@@ -5,7 +5,7 @@ import type { Soul } from '../../shared/soul'
 import type { Critique } from './art'
 import { critique, toPng } from './art'
 import { addMade, perform } from './act'
-import { paintFailuresToday } from '../../shared/painting'
+import { PAINT_EYES_COOLDOWN_MS, paintEyesPaused, paintFailuresToday } from '../../shared/painting'
 import { isMapSceneSubject } from '../../shared/subjects'
 import { isSelfPicture, type Made, type PaintTry, type PendingPainting } from '../../shared/zoo'
 import { syncWorld } from '../../shared/world'
@@ -35,6 +35,10 @@ export type SettleResult = {
   error: string | null
   tries: PaintTry[]
   tokens: { in: number; out: number }
+  /** true when the eyes did not answer: no try was judged and the picture stays on the easel */
+  unjudged: boolean
+  /** the end of the wait for the eyes, when the judge service failed */
+  waitUntil: string | null
 }
 
 /** A real short pause between judge tries, so retries never share one second. */
@@ -102,7 +106,32 @@ export async function settlePendingPainting(args: {
   let lastError: string | null = null
   let pending: PendingPainting | null = state.paintPending ?? null
   if (!pending?.drawing) {
-    return { passed: false, painting: null, attempts: 0, note: null, error: 'no drawing on the easel', tries, tokens }
+    return {
+      passed: false,
+      painting: null,
+      attempts: 0,
+      note: null,
+      error: 'no drawing on the easel',
+      tries,
+      tokens,
+      unjudged: false,
+      waitUntil: null,
+    }
+  }
+  // The eyes are down: the same picture stays on the easel and is looked at
+  // when the wait ends. Nothing is logged here, so a tick does not repeat it.
+  if (paintEyesPaused(state, now)) {
+    return {
+      passed: false,
+      painting: null,
+      attempts: 0,
+      note: null,
+      error: 'waiting for the eyes',
+      tries,
+      tokens,
+      unjudged: true,
+      waitUntil: state.paintWaitUntil ?? null,
+    }
   }
   const failedSubject = pending.subject ?? pending.source?.subject ?? pending.title
 
@@ -125,9 +154,48 @@ export async function settlePendingPainting(args: {
     } catch (err) {
       error = err instanceof Error ? err.message : String(err)
     }
-    const blankReply = !note || (!note.works.trim() && !note.weak.trim() && !note.next.trim())
+    // No usable note is a failure of the judge service (http error, timeout,
+    // network error or bad JSON), not a verdict on the picture. Leave the
+    // drawing pending, add no failed try, no rule and no subject block, and
+    // wait 35 minutes before asking the eyes again or starting another picture.
+    if (!note || (!note.works.trim() && !note.weak.trim() && !note.next.trim())) {
+      const why = error ?? 'no usable answer'
+      const subjectNow = pending.subject ?? pending.source?.subject ?? pending.title
+      const untilIso = new Date(currentNow.getTime() + PAINT_EYES_COOLDOWN_MS).toISOString()
+      lastNote = null
+      lastError = why
+      state.paintPending = pending
+      state.paintWaitUntil = untilIso
+      state.activity = 'standing at the easel, waiting for the eyes'
+      state.activityAt = currentNow.toISOString()
+      const message = `You drew ${subjectNow} at the easel. It waits for the eyes to see it (${why}). It is not judged yet.`
+      state.lastResult = message
+      state.last = {
+        success: true,
+        action: 'paint',
+        message,
+        changes: { place: 'studio', station: 'the easel', pending: true, waiting: true, unjudged: true, attempts: 0 },
+        observations: [`The eyes did not answer (${why}). The picture stays on the easel.`],
+        timestamp: pending.at,
+        secs: 60,
+      }
+      if (args.markDecision !== false) markDecision(state, 'You drew ', message)
+      syncWorld(state, currentNow, message)
+      log(`easel: waiting for the eyes (${why}); ${subjectNow} stays on the easel, no new paint try until ${untilIso}`)
+      return {
+        passed: false,
+        painting: null,
+        attempts: 0,
+        note: null,
+        error: why,
+        tries,
+        tokens,
+        unjudged: true,
+        waitUntil: untilIso,
+      }
+    }
     lastNote = note
-    lastError = blankReply ? (error ?? 'blank reply') : error
+    lastError = error
     const passed = critiquePasses(note)
     const tryRecord: PaintTry = {
       at: pending.at,
@@ -138,21 +206,21 @@ export async function settlePendingPainting(args: {
       look: pending.subjectKey ?? pending.source?.look ?? '',
       guide: pending.guide ?? '',
       shapes,
-      works: note?.works ?? '',
-      weak: note?.weak ?? '',
-      next: note?.next ?? '',
-      reads: note?.reads ?? 'unknown',
-      verdict: note?.verdict ?? 'failed',
-      fixes: note?.fixes ?? [],
+      works: note.works,
+      weak: note.weak,
+      next: note.next,
+      reads: note.reads,
+      verdict: note.verdict,
+      fixes: note.fixes ?? [],
       passed,
-      ...(error || blankReply ? { error: error ?? 'blank reply' } : {}),
+      ...(error ? { error } : {}),
     }
     tries.push(tryRecord)
     state.paintTries = [...(state.paintTries ?? []), tryRecord].slice(-60)
     log(
-      `easel try ${attempt} of ${maxTries} for ${tryRecord.subject || tryRecord.title}: ${
-        note && !blankReply ? `reads ${note.reads}, ${note.verdict}` : `judge gave no usable answer${error ? ` (${error})` : ''}`
-      }${passed ? ' - passed' : ''}`,
+      `easel try ${attempt} of ${maxTries} for ${tryRecord.subject || tryRecord.title}: reads ${note.reads}, ${note.verdict}${
+        passed ? ' - passed' : ''
+      }`,
     )
 
     if (passed && note) {
@@ -173,6 +241,7 @@ export async function settlePendingPainting(args: {
       addMade(state, accepted)
       state.picture = accepted.id
       state.paintPending = null
+      state.paintWaitUntil = null
       const message = `You painted ${accepted.title} in the art studio. The judge read it as ${accepted.subject ?? accepted.title} and passed it.`
       state.activity = `painting ${accepted.subject ?? accepted.title} in the art studio`
       state.activityAt = (accepted.at ?? currentNow.toISOString())
@@ -200,12 +269,21 @@ export async function settlePendingPainting(args: {
       }
       if (args.markDecision !== false) markDecision(state, 'You drew ', message)
       syncWorld(state, currentNow, message)
-      return { passed: true, painting: accepted, attempts: attempt, note, error: null, tries, tokens }
+      return {
+        passed: true,
+        painting: accepted,
+        attempts: attempt,
+        note,
+        error: null,
+        tries,
+        tokens,
+        unjudged: false,
+        waitUntil: null,
+      }
     }
 
-    // no key means the judge cannot be asked at all; every other blank reply is
-    // retried with a clear reason instead of ending the sitting silently
-    if (!note && error === 'no key') break
+    // a real verdict that did not pass: the try above counts, and the retries
+    // follow the judge's own note exactly as before.
     // a generic or map-scene subject that failed twice today is not tried a
     // third time: stop it for the rest of the day and let the next pick move on.
     // A 'mixed' verdict is a recognizable crayon drawing with one small weak
@@ -237,11 +315,9 @@ export async function settlePendingPainting(args: {
       break
     }
     if (attempt >= maxTries) break
-    const guide = blankReply
-      ? `The judge gave no usable answer${error ? ` (${error})` : ''}. Draw ${pending.subject ?? pending.title} clearly over the whole paper so a stranger can name it at once.`
-      : [note?.next, ...(note?.fixes ?? []), note?.weak].map((s) => (s ?? '').trim()).filter(Boolean).join(' ') ||
-        error ||
-        'draw it so a stranger can name the thing at once'
+    const guide =
+      [note.next, ...(note.fixes ?? []), note.weak].map((s) => (s ?? '').trim()).filter(Boolean).join(' ') ||
+      'draw it so a stranger can name the thing at once'
     // a real short pause between tries: never three judge tries in one second
     await pause(PAINT_RETRY_PAUSE_MS)
     currentNow = new Date(currentNow.getTime() + PAINT_RETRY_PAUSE_MS)
@@ -280,6 +356,7 @@ export async function settlePendingPainting(args: {
     tries.length === 1 ? 'time' : 'times'
   }, but it did not pass the judge (${reason}). It is not added to what you made.`
   state.paintPending = null
+  state.paintWaitUntil = null
   state.activity = 'standing at the easel'
   state.activityAt = currentNow.toISOString()
   state.lastResult = message
@@ -300,5 +377,15 @@ export async function settlePendingPainting(args: {
   if (args.markDecision !== false) markDecision(state, 'You drew ', message)
   syncWorld(state, currentNow, message)
   log(`easel rejected ${failedSubject} after ${tries.length} tries; not added to made`)
-  return { passed: false, painting: null, attempts: tries.length, note: lastNote, error: lastError, tries, tokens }
+  return {
+    passed: false,
+    painting: null,
+    attempts: tries.length,
+    note: lastNote,
+    error: lastError,
+    tries,
+    tokens,
+    unjudged: false,
+    waitUntil: null,
+  }
 }

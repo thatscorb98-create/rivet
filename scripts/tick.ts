@@ -35,6 +35,7 @@ import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-t
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
 import { settlePendingPainting, type SettleResult } from './mind/easel'
+import { paintEyesPaused } from '../shared/painting'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, paintRunning, runBlock } from './mind/loop'
 import { entryFor } from './mind/journal'
@@ -571,25 +572,37 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   let art: Critique | null = null
   let artError: string | null = null
   let settled: SettleResult | null = null
+  let eyesDown = false
   if (next.paintPending?.drawing) {
-    console.log(`easel: judging "${next.paintPending.title ?? 'a drawing'}" with up to 2 retries`)
-    clearStopForLine()
-    settled = await settlePendingPainting({
-      state: next,
-      soul,
-      now,
-      madeDir: madePath,
-      judge: critique,
-      log: (line) => console.log(`  ${line}`),
-    })
-    soul.runs.tokensIn += settled.tokens.in
-    soul.runs.tokensOut += settled.tokens.out
-    if (settled.passed && settled.note) {
-      art = settled.note
-      artError = null
+    // The eyes are down: the picture stays pending and the wait is already
+    // logged once. Nothing is said or asked again on this tick.
+    if (paintEyesPaused(next, now)) {
+      eyesDown = true
+      artError = 'the picture waits on the easel for the eyes'
     } else {
-      art = null
-      artError = settled.error ?? `the drawing did not pass the judge: ${settled.note?.weak ?? 'it does not read as the thing'}`
+      console.log(`easel: judging "${next.paintPending.title ?? 'a drawing'}" with up to 2 retries`)
+      clearStopForLine()
+      settled = await settlePendingPainting({
+        state: next,
+        soul,
+        now,
+        madeDir: madePath,
+        judge: critique,
+        log: (line) => console.log(`  ${line}`),
+      })
+      soul.runs.tokensIn += settled.tokens.in
+      soul.runs.tokensOut += settled.tokens.out
+      if (settled.unjudged) {
+        eyesDown = true
+        art = null
+        artError = `the picture waits on the easel for the eyes${settled.error ? ` (${settled.error})` : ''}`
+      } else if (settled.passed && settled.note) {
+        art = settled.note
+        artError = null
+      } else {
+        art = null
+        artError = settled.error ?? `the drawing did not pass the judge: ${settled.note?.weak ?? 'it does not read as the thing'}`
+      }
     }
   }
 
@@ -681,6 +694,8 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   const judgement = parseJudgement(verdictCall.text)
 
   if (judgement) {
+    // While the eyes are down no drawing rule is changed from this cycle.
+    if (eyesDown) judgement.ruleEdit = null
     applyJudgement(next, soul, judgement, now, art, facts)
     syncStateInterests(next, soul, now)
     console.log(`judged: ${judgement.verdict} (${deep ? 'ultra' : (verdictCall.model ?? 'a model')}). ${judgement.look}`)

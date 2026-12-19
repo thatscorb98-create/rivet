@@ -613,6 +613,8 @@ export type CreatureState = {
   paintPending?: PendingPainting | null
   /** every try the judge has seen, pass or fail, newest last */
   paintTries?: PaintTry[]
+  /** the eyes did not answer: the picture waits and no new paint try runs before this time */
+  paintWaitUntil?: string | null
   /** the real steps of the last few decisions, for the page */
   events?: CognitiveEvent[]
   /** one record per decision, newest last, kept short */

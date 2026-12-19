@@ -164,7 +164,10 @@ import * as THREE from 'three'
 import {
   chooseSubject,
   extractThing,
+  PAINT_EYES_COOLDOWN_MS,
   paintBlockedToday,
+  paintEyesPaused,
+  paintFailuresToday,
   readPaintSource,
   sourceForSubject,
   subjectHints,
@@ -175,6 +178,7 @@ import { nextOrder } from '../shared/subjects'
 import { rasterize, nearestColour } from '../shared/raster'
 import { critique, toPng, type Critique } from './mind/art'
 import { PAINT_RETRY_PAUSE_MS, critiquePasses, settlePendingPainting } from './mind/easel'
+import { MODEL_VISION, MODEL_VISION_FALLBACK } from './mind/model'
 import { BRIDGE, makeWalker, onBridge, route, standAt, walkableAt } from '../src/paths'
 import { PARK_BENCH, ROOMS, STREET_BENCH, benchFor, roomOfPlace, roomWallBlocked } from '../shared/rooms'
 import { bodyFor } from './mind/manifest'
@@ -5585,11 +5589,12 @@ await checkAsync(288, 'an act is true only when the state holds it: easel spot, 
   return null
 })
 
-await checkAsync(289, 'when the judge gives no honest note the drawing is recorded and not added to made', async () => {
+await checkAsync(289, 'when the judge gives no honest note the drawing stays unjudged on the easel and waits for the eyes', async () => {
   const s = easelAtStudio()
+  const soul = defaultSoul()
   const staged = perform({
     state: s,
-    soul: defaultSoul(),
+    soul,
     action: 'paint',
     params: { subject: 'the mooring rope', title: 'the mooring rope' },
     now: at,
@@ -5598,21 +5603,33 @@ await checkAsync(289, 'when the judge gives no honest note the drawing is record
     stagePaint: true,
   })
   if (!staged.success) return `the staged paint failed: ${staged.message}`
+  const pendingId = s.paintPending?.id
+  const pendingKey = s.paintPending?.drawing ? figureKey(s.paintPending.drawing) : ''
+  const rulesBefore = JSON.stringify(soul.art.rules)
+  const notesBefore = JSON.stringify(soul.art.notes)
+  const logs: string[] = []
   const result = await settlePendingPainting({
     state: s,
-    soul: defaultSoul(),
+    soul,
     now: at,
     madeDir: made,
     judge: async () => ({ note: null, error: 'no key', tokens: { in: 0, out: 0 } }),
+    log: (line) => logs.push(line),
   })
   if (result.passed) return 'a drawing with no judge note passed'
-  if (result.attempts !== 1) return `a judge error caused ${result.attempts} tries instead of stopping`
-  const tries = s.paintTries ?? []
-  if (tries.length !== 1 || tries[0].passed || tries[0].error !== 'no key') return 'the judge error try was not recorded honestly'
+  if (!result.unjudged) return 'a judge error was not marked as unjudged'
+  if (result.attempts !== 0) return `a judge error caused ${result.attempts} tries instead of pausing`
+  if ((s.paintTries ?? []).length !== 0) return 'a judge error added a failed paint try'
+  if (JSON.stringify(soul.art.rules) !== rulesBefore) return 'a judge error added a drawing rule'
+  if (JSON.stringify(soul.art.notes) !== notesBefore) return 'a judge error added a painting note'
   if (((s as unknown as { made?: Made[] }).made ?? []).length !== 0) return 'a drawing with no judge note was added to made'
-  if (s.paintPending) return 'a drawing with no judge note stayed pending'
-  if (s.activity !== 'standing at the easel') return `the activity after a judge error says "${s.activity}"`
-  if (!/not added/i.test(s.lastResult)) return `the judge error line does not say it was not added: ${s.lastResult}`
+  if (!s.paintPending || s.paintPending.id !== pendingId || !s.paintPending.drawing || figureKey(s.paintPending.drawing) !== pendingKey)
+    return 'a drawing with no judge note was not kept pending on the easel'
+  if (s.activity !== 'standing at the easel, waiting for the eyes') return `the activity after a judge error says "${s.activity}"`
+  if (!/waits for the eyes/i.test(s.lastResult) || /not added/i.test(s.lastResult))
+    return `the judge error line treats the picture as failed: ${s.lastResult}`
+  if (!paintEyesPaused(s, at)) return 'a judge error did not pause new paint tries'
+  if (logs.length !== 1 || !/waiting for the eyes/i.test(logs[0])) return `a judge error did not log one waiting line: ${JSON.stringify(logs)}`
   return null
 })
 
@@ -8121,9 +8138,10 @@ check(305, 'questions give a clean object phrase, verb and -ing/-ed names are re
 })
 
 // Check 306: sky subjects get a whole-page sky look; water subjects with the
-// sea look paint readable water or are refused; a blank judge reply retries with
-// a clear reason; retries are spaced and stop after the same weak point twice.
-await checkAsync(306, 'sky paints a whole page, water reads as water, blank judge replies retry with a reason, and retries are spaced and stop on the same weak point twice', async () => {
+// sea look paint readable water or are refused; a blank judge reply leaves the
+// picture pending and unjudged; real retries are spaced and stop after the same
+// weak point twice.
+await checkAsync(306, 'sky paints a whole page, water reads as water, blank judge replies wait unjudged, and real retries are spaced and stop on the same weak point twice', async () => {
   const W = 390
   const H = 292
   const pageCounts = (shape: ReturnType<typeof compose>): Record<string, number> => {
@@ -8197,7 +8215,8 @@ await checkAsync(306, 'sky paints a whole page, water reads as water, blank judg
       return 'the water look is not mostly blue water on the rendered page'
   }
 
-  // an empty judge reply is retried with a clear reason and a short pause
+  // an empty judge reply (http 410) is no judgment yet: the picture stays
+  // pending, no failed try is written, and the next call waits for the eyes
   const blank = easelAtStudio()
   const staged = perform({
     state: blank,
@@ -8210,13 +8229,16 @@ await checkAsync(306, 'sky paints a whole page, water reads as water, blank judg
     stagePaint: true,
   })
   if (!staged.success) return `staging the blank-judge paint failed: ${staged.message}`
+  const blankId = blank.paintPending?.id
   let blankCalls = 0
   const blankPauses: number[] = []
+  const blankLogs: string[] = []
   const blankResult = await settlePendingPainting({
     state: blank,
     soul: defaultSoul(),
     now: at,
     madeDir: made,
+    log: (line) => blankLogs.push(line),
     pause: async (ms) => {
       blankPauses.push(ms)
     },
@@ -8230,17 +8252,16 @@ await checkAsync(306, 'sky paints a whole page, water reads as water, blank judg
       }
     },
   })
-  if (!blankResult.passed || blankCalls !== 2) return `an empty judge reply was not retried: calls ${blankCalls}, passed ${blankResult.passed}`
-  const blankTries = blank.paintTries ?? []
-  if (blankTries.length !== 2 || blankTries[0].error !== 'http 410') return 'the empty judge reply was not recorded honestly'
-  if (!/no usable answer/i.test(blankTries[1].guide) || !/http 410/i.test(blankTries[1].guide))
-    return `the blank-reply retry has no clear reason in its guide: "${blankTries[1].guide}"`
-  if (blankPauses.length !== 1 || blankPauses[0] !== PAINT_RETRY_PAUSE_MS)
-    return `the blank-reply retry did not pause: ${JSON.stringify(blankPauses)}`
-  if (new Date(blankTries[1].at).getTime() - new Date(blankTries[0].at).getTime() < PAINT_RETRY_PAUSE_MS)
-    return `the blank-reply tries share one second: ${blankTries[0].at} and ${blankTries[1].at}`
+  if (blankResult.passed || !blankResult.unjudged) return 'an empty judge reply was treated as a judgment'
+  if (blankCalls !== 1) return `an empty judge reply was retried ${blankCalls - 1} time(s)`
+  if ((blank.paintTries ?? []).length !== 0) return 'an empty judge reply wrote a failed try'
+  if (blank.paintPending?.id !== blankId) return 'an empty judge reply cleared the pending picture'
+  if (blankPauses.length !== 0) return 'an empty judge reply redrew during the same sitting'
+  if (blankLogs.length !== 1 || !/waiting for the eyes/i.test(blankLogs[0]))
+    return `the blank reply did not log one waiting line: ${JSON.stringify(blankLogs)}`
+  if (!paintEyesPaused(blank, at)) return 'an empty judge reply did not pause the next paint try'
 
-  // blank fields with no error also retry with a clear reason
+  // blank fields with no error are not usable JSON either: still wait unjudged
   const blankFields = easelAtStudio()
   const staged2 = perform({
     state: blankFields,
@@ -8254,35 +8275,23 @@ await checkAsync(306, 'sky paints a whole page, water reads as water, blank judg
   })
   if (!staged2.success) return 'staging the blank-fields paint failed'
   let fieldCalls = 0
-  const fieldPauses: number[] = []
   const fieldResult = await settlePendingPainting({
     state: blankFields,
     soul: defaultSoul(),
     now: at,
     madeDir: made,
-    pause: async (ms) => {
-      fieldPauses.push(ms)
-    },
     judge: async () => {
       fieldCalls += 1
-      if (fieldCalls === 1) {
-        return {
-          note: { ...critiqueOf('no', 'failed', '', '', ''), reads: 'no', verdict: 'failed' },
-          error: null,
-          tokens: { in: 0, out: 0 },
-        }
-      }
       return {
-        note: critiqueOf('yes', 'good', 'A thick coiled rope lies on a wooden jetty.', 'The tail is short.', 'Keep the coil clear.'),
+        note: { ...critiqueOf('no', 'failed', '', '', ''), reads: 'no', verdict: 'failed' },
         error: null,
-        tokens: { in: 1, out: 1 },
+        tokens: { in: 0, out: 0 },
       }
     },
   })
-  if (!fieldResult.passed || fieldCalls !== 2) return `a judge reply with blank fields was not retried: calls ${fieldCalls}`
-  const fieldGuide = (blankFields.paintTries ?? [])[1]?.guide ?? ''
-  if (!/no usable answer/i.test(fieldGuide)) return `the blank-fields retry has no clear reason: "${fieldGuide}"`
-  if (!fieldPauses.length) return 'the blank-fields retry did not pause'
+  if (fieldResult.passed || !fieldResult.unjudged || fieldCalls !== 1) return 'a judge reply with blank fields was treated as a judgment'
+  if ((blankFields.paintTries ?? []).length !== 0) return 'a judge reply with blank fields wrote a failed try'
+  if (!blankFields.paintPending?.drawing || !paintEyesPaused(blankFields, at)) return 'a judge reply with blank fields did not leave the picture waiting'
 
   // two tries with the same weak point stop without a third identical try
   const same = easelAtStudio()
@@ -9118,5 +9127,255 @@ check(318, 'the top thought wraps and is not clipped, and the map card keeps eve
     if (!new RegExp(`${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^{]*\\{[^}]*overflow-wrap:\\s*anywhere`).test(css))
       return `${sel} can cut off long real words`
   if (!/\.panel:not\(\.open\)\s*\{[^}]*height:\s*auto;/.test(css)) return 'the closed map card can cut off its own content'
+  return null
+})
+
+// Check 319: the picture judge chain uses only live model ids, keeps MODEL_VISION
+// first, and picks its fallback from the live /v1/models list (the omni model).
+await checkAsync(319, 'the picture judge chain is primary then the live omni fallback, with no retired model id', async () => {
+  const modelSrc = readFileSync('scripts/mind/model.ts', 'utf8')
+  const artSrc = readFileSync('scripts/mind/art.ts', 'utf8')
+  const retired = ['nemotron-nano', '12b-v2-vl'].join('-')
+  if (modelSrc.includes(retired) || artSrc.includes(retired)) return 'the retired vision fallback id is still in the picture judge code'
+  if (!modelSrc.includes("'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning'")) return 'the live omni fallback is not the default in model.ts'
+  if (!artSrc.includes('MODEL_VISION_FALLBACK')) return 'the picture judge does not use MODEL_VISION_FALLBACK'
+  if (MODEL_VISION !== 'nvidia/nemotron-3.5-super-vl-120b-a12b') return `MODEL_VISION is ${MODEL_VISION}`
+  if (MODEL_VISION_FALLBACK !== 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning') return `the vision fallback is ${MODEL_VISION_FALLBACK}`
+  const oldKey = process.env.NVIDIA_API_KEY
+  const oldFetch = globalThis.fetch
+  const called: string[] = []
+  process.env.NVIDIA_API_KEY = 'test-key'
+  globalThis.fetch = (async (_url: unknown, init?: { body?: unknown }) => {
+    const body = JSON.parse(String(init?.body ?? '{}')) as { model?: string }
+    if (body.model) called.push(String(body.model))
+    return new Response(JSON.stringify({ error: { message: 'image safety screening is temporarily unavailable' } }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }) as typeof fetch
+  try {
+    const out = await critique(Buffer.from('png'), 'the mooring rope', 'the mooring rope', [])
+    if (out.note) return 'a 503 image reply produced a painting note'
+    if (called.length !== 2) return `the picture judge called ${called.length} model(s), not primary then fallback`
+    if (called[0] !== MODEL_VISION) return `the first picture judge call was ${called[0]}, not MODEL_VISION`
+    if (called[1] !== MODEL_VISION_FALLBACK) return `the fallback picture judge call was ${called[1]}`
+    if (called.some((id) => id.includes(retired))) return 'the picture judge called a retired model id'
+    return null
+  } finally {
+    globalThis.fetch = oldFetch
+    if (oldKey === undefined) delete process.env.NVIDIA_API_KEY
+    else process.env.NVIDIA_API_KEY = oldKey
+  }
+})
+
+// Check 320: a judge service failure (http 410, http 503, timeout, network or
+// unusable JSON) is no judgment yet: the picture stays pending, no failed try,
+// no rule, no block, one waiting log line, and every paint try pauses. The
+// pending picture is judged normally when the wait ends.
+await checkAsync(320, 'a 410, 503, timeout, network error or bad JSON leaves the picture unjudged, adds no failed try or rule or block, logs once and pauses paint until the eyes recover', async () => {
+  const cases: { name: string; judge: () => Promise<{ note: Critique | null; error: string | null; tokens?: { in: number; out: number } }> }[] = [
+    { name: 'http 410', judge: async () => ({ note: null, error: 'http 410', tokens: { in: 0, out: 0 } }) },
+    { name: 'http 503', judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }) },
+    { name: 'timeout', judge: async () => { throw new Error('The operation was aborted due to timeout') } },
+    { name: 'network error', judge: async () => { throw new Error('fetch failed') } },
+    { name: 'bad JSON', judge: async () => ({ note: null, error: 'not json', tokens: { in: 0, out: 0 } }) },
+  ]
+  for (const c of cases) {
+    const s = easelAtStudio()
+    const soul = defaultSoul()
+    const staged = perform({
+      state: s,
+      soul,
+      action: 'paint',
+      params: { subject: 'the mooring rope', title: 'the mooring rope' },
+      now: at,
+      madeDir: made,
+      secs: 60,
+      stagePaint: true,
+    })
+    if (!staged.success) return `${c.name}: staging failed: ${staged.message}`
+    const pendingId = s.paintPending?.id
+    const pendingKey = s.paintPending?.drawing ? figureKey(s.paintPending.drawing) : ''
+    const subject = s.paintPending?.subject ?? ''
+    const look = s.paintPending?.subjectKey ?? ''
+    const rulesBefore = JSON.stringify(soul.art.rules)
+    const notesBefore = JSON.stringify(soul.art.notes)
+    const logs: string[] = []
+    const pauses: number[] = []
+    const result = await settlePendingPainting({
+      state: s,
+      soul,
+      now: at,
+      madeDir: made,
+      judge: c.judge,
+      log: (line) => logs.push(line),
+      pause: async (ms) => {
+        pauses.push(ms)
+      },
+    })
+    if (result.passed) return `${c.name}: a service failure passed the picture`
+    if (!result.unjudged) return `${c.name}: a service failure was not marked unjudged`
+    if (result.attempts !== 0 || result.tries.length !== 0) return `${c.name}: a service failure redrew or judged ${result.attempts} try(s)`
+    if ((s.paintTries ?? []).length !== 0) return `${c.name}: a service failure added a paint try`
+    if (pauses.length !== 0) return `${c.name}: a service failure redrew in the same sitting`
+    if (!s.paintPending || s.paintPending.id !== pendingId || !s.paintPending.drawing || figureKey(s.paintPending.drawing) !== pendingKey)
+      return `${c.name}: the picture did not stay pending on the easel`
+    if (JSON.stringify(soul.art.rules) !== rulesBefore) return `${c.name}: a service failure added a drawing rule`
+    if (JSON.stringify(soul.art.notes) !== notesBefore) return `${c.name}: a service failure added a painting note`
+    if (((s as unknown as { made?: Made[] }).made ?? []).length !== 0) return `${c.name}: a service failure added a painting to made`
+    if (paintFailuresToday(s, subject, look, at) !== 0) return `${c.name}: a service failure counted as a failed try today`
+    if (paintBlockedToday(s, subject, look, at)) return `${c.name}: a service failure blocked the subject today`
+    if (!s.paintWaitUntil || result.waitUntil !== s.paintWaitUntil) return `${c.name}: a service failure set no paint wait`
+    const waitMs = Date.parse(s.paintWaitUntil) - at.getTime()
+    if (!Number.isFinite(waitMs) || waitMs < 30 * 60_000 || waitMs > 45 * 60_000)
+      return `${c.name}: the paint wait is ${waitMs} ms, not 30 to 45 minutes`
+    if (waitMs !== PAINT_EYES_COOLDOWN_MS) return `${c.name}: the paint wait does not use the shared cooldown`
+    if (logs.length !== 1 || !/waiting for the eyes/i.test(logs[0])) return `${c.name}: expected one waiting line, got ${JSON.stringify(logs)}`
+
+    // During the wait, no new paint try is offered or allowed, and no repeat judge call or log runs.
+    const next = new Date(at.getTime() + 60_000)
+    const offers = offersOf({ state: s, soul }, next)
+    if (offers.can.some((o) => o.name === 'paint')) return `${c.name}: paint is still offered during the wait`
+    if (!offers.cannot.some((o) => o.name === 'paint' && /waiting for the eyes/i.test(o.why)))
+      return `${c.name}: no reason says paint waits for the eyes`
+    const again = perform({
+      state: s,
+      soul,
+      action: 'paint',
+      params: { subject: 'the reeds', title: 'the reeds' },
+      now: next,
+      madeDir: made,
+      secs: 60,
+      stagePaint: true,
+    })
+    if (again.success) return `${c.name}: a new paint try ran during the wait`
+    if (s.paintPending?.id !== pendingId) return `${c.name}: a refused paint try replaced the pending picture`
+    let callsDuringWait = 0
+    const logsDuringWait: string[] = []
+    const skipped = await settlePendingPainting({
+      state: s,
+      soul,
+      now: next,
+      madeDir: made,
+      judge: async () => {
+        callsDuringWait += 1
+        return { note: critiqueOf('yes', 'good', 'A thick coiled rope lies on a wooden jetty.', 'The tail is short.', 'Keep the coil clear.'), error: null, tokens: { in: 1, out: 1 } }
+      },
+      log: (line) => logsDuringWait.push(line),
+    })
+    if (!skipped.unjudged || callsDuringWait !== 0) return `${c.name}: the eyes were asked again during the wait`
+    if (logsDuringWait.length !== 0) return `${c.name}: the waiting line was logged again during the wait`
+
+    // When the wait ends and the eyes work, the pending picture is judged normally.
+    const afterWait = new Date(Date.parse(s.paintWaitUntil) + 1000)
+    let recoveredCalls = 0
+    const recovered = await settlePendingPainting({
+      state: s,
+      soul,
+      now: afterWait,
+      madeDir: made,
+      judge: async () => {
+        recoveredCalls += 1
+        return {
+          note: critiqueOf('yes', 'good', 'A thick coiled rope lies on a wooden jetty with a post.', 'The tail is short.', 'Keep the coil clear.'),
+          error: null,
+          tokens: { in: 1, out: 1 },
+        }
+      },
+      pause: async () => {},
+    })
+    if (!recovered.passed || recovered.unjudged || recoveredCalls !== 1)
+      return `${c.name}: the pending picture was not judged after the wait`
+    if ((s.paintTries ?? []).length !== 1 || !s.paintTries?.[0]?.passed) return `${c.name}: the recovered pass was not recorded as one pass`
+    if (s.paintPending) return `${c.name}: the pending picture stayed after passing`
+    if (s.paintWaitUntil) return `${c.name}: the paint wait was not cleared after the eyes recovered`
+    if (((s as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting').length !== 1)
+      return `${c.name}: the recovered painting was not added to made`
+  }
+  const tickSrc = readFileSync('scripts/tick.ts', 'utf8')
+  if (!/let eyesDown = false/.test(tickSrc) || !/if \(eyesDown\) judgement\.ruleEdit = null/.test(tickSrc))
+    return 'the tick could still change a drawing rule while the eyes are down'
+  return null
+})
+
+// Check 321: the live loop treats an outage as waiting, not a failed paint act.
+await checkAsync(321, 'the live paint loop keeps an unjudged picture pending and does not count the outage as a failed act', async () => {
+  const s = easelAtStudio()
+  const soul = defaultSoul()
+  const staged = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: 'the mooring rope', title: 'the mooring rope' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success || staged.changes?.pending !== true) return 'the staged paint did not wait for the judge'
+  const pendingId = s.paintPending?.id
+  const settled = await settleLoopPaint(staged, {
+    state: s,
+    soul,
+    now: at,
+    madeDir: made,
+    judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }),
+    log: () => {},
+  })
+  if (!settled.success) return `the outage was treated as a failed act: ${settled.message}`
+  if (settled.changes?.unjudged !== true || settled.changes?.waiting !== true || settled.changes?.pending !== true)
+    return `the outage act changes are wrong: ${JSON.stringify(settled.changes)}`
+  if (settled.changes?.rejected === true) return 'the outage act was marked rejected'
+  if (s.paintPending?.id !== pendingId) return 'the outage did not leave the picture pending'
+  if ((s.paintTries ?? []).length !== 0) return 'the outage added a paint try in the loop'
+  if (((s as unknown as { made?: Made[] }).made ?? []).length !== 0) return 'the outage added a painting to made'
+  if (!paintEyesPaused(s, at)) return 'the outage did not pause the next paint try in the loop'
+  return null
+})
+
+// Check 322: a real judge 'failed' verdict still counts exactly as before.
+await checkAsync(322, 'a real failed verdict still records failed tries, blocks the subject today and adds nothing to made', async () => {
+  const s = easelAtStudio()
+  const soul = defaultSoul()
+  const staged = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: 'the mooring rope', title: 'the mooring rope' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success) return `the staged paint failed: ${staged.message}`
+  const log: string[] = []
+  let calls = 0
+  const result = await settlePendingPainting({
+    state: s,
+    soul,
+    now: at,
+    madeDir: made,
+    log: (line) => log.push(line),
+    pause: async () => {},
+    judge: async () => {
+      calls += 1
+      return {
+        note: critiqueOf('no', 'failed', 'Some wax is on the paper.', `Try ${calls} still has no rope.`, 'Draw a thick coiled rope on a wooden jetty.'),
+        error: null,
+        tokens: { in: 1, out: 1 },
+      }
+    },
+  })
+  if (result.passed) return 'a real failed verdict passed the picture'
+  if (result.unjudged) return 'a real failed verdict was treated as unjudged'
+  if (result.attempts !== 3 || calls !== 3) return `a real failure took ${result.attempts} tries and ${calls} calls, not 3`
+  const tries = s.paintTries ?? []
+  if (tries.length !== 3 || tries.some((t) => t.passed)) return 'a real failure did not record its failed tries'
+  if (!paintBlockedToday(s, 'the mooring rope', 'rope', at)) return 'a real failure did not block the subject today'
+  if (s.paintPending) return 'a real failure left the picture pending'
+  if (s.paintWaitUntil) return 'a real failure set a judge outage wait'
+  if (((s as unknown as { made?: Made[] }).made ?? []).length !== 0) return 'a real failure added a painting to made'
+  if (log.filter((line) => /^easel try /.test(line)).length !== 3) return `a real failure did not log its 3 try lines: ${JSON.stringify(log)}`
+  if (!log.some((line) => /easel rejected .* after 3 tries/.test(line))) return 'a real failure did not log the rejection'
   return null
 })

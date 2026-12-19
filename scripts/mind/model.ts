@@ -9,7 +9,7 @@
  *   plan fallback               : laguna-xs-2.1, then nano-omni-reasoning
  *   deep reflection only        : nemotron-3-ultra-550b-a55b
  *   words on the page           : glm-5.3-flash, then nano-omni
- *   pictures                    : nemotron-3.5-super-vl-120b-a12b
+ *   pictures                    : nemotron-3.5-super-vl-120b-a12b, then nano-omni
  *
  * Lightning is a reasoning model and its thinking trace is on by default. The
  * trace ate the whole token budget and left an empty answer, so the switch is
@@ -28,6 +28,8 @@ export const MODEL_BACKUP = process.env.NVIDIA_BACKUP_MODEL ?? 'nvidia/nemotron-
 export const MODEL_PROSE = process.env.NVIDIA_PROSE_MODEL ?? 'z-ai/glm-5.3-flash'
 /** Reads a picture. Only for calls that send an image. */
 export const MODEL_VISION = process.env.NVIDIA_VISION_MODEL ?? 'nvidia/nemotron-3.5-super-vl-120b-a12b'
+/** The fallback for a picture, taken from the live /v1/models list. */
+export const MODEL_VISION_FALLBACK = process.env.NVIDIA_VISION_FALLBACK ?? 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning'
 /** Deep reflection and long-term decisions only. Not every cycle. */
 export const MODEL_DEEP = process.env.NVIDIA_DEEP_MODEL ?? 'nvidia/nemotron-3-ultra-550b-a55b'
 

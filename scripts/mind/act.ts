@@ -22,6 +22,7 @@ import {
 import {
   chooseSubject,
   paintBlockedToday,
+  paintEyesPaused,
   paintSubjectKey,
   readPaintSource,
   sourceForSubject,
@@ -1514,6 +1515,10 @@ export function perform(args: ActArgs): ActionResult {
     const asked = String(params.subject ?? '').trim()
     let titleAsk = String(params.title ?? '').trim()
     const retryNo = Math.max(0, Math.floor(Number(params.retry ?? 0)))
+    // A drawing that waits for the eyes is not replaced or added to during the wait.
+    // A redraw from the judge in the same sitting is the one allowed retry.
+    if (retryNo === 0 && (state.paintPending?.drawing || paintEyesPaused(state, now)))
+      return no('The picture on the easel is still waiting for the eyes. Do not paint another one yet.')
     // a subject a person asked for keeps their words; a repeat chosen by Rivet
     // falls through to a fresh subject below instead of ending at a refusal
     const personAsked = Boolean(String(params.askText ?? '').trim())

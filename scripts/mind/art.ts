@@ -1,7 +1,7 @@
 import { deflateSync } from 'node:zlib'
 import type { Drawing } from '../../shared/types'
 import { rasterize } from '../../shared/raster'
-import { ENDPOINT, MODEL_VISION } from './model'
+import { ENDPOINT, MODEL_VISION, MODEL_VISION_FALLBACK } from './model'
 import type { Verdict } from '../../shared/soul'
 
 /**
@@ -179,8 +179,9 @@ export async function critique(
 
   // The eyes model reasons on the picture by default and a long think used to
   // run past the call timeout, so no note was written. Thinking is switched off
-  // for the look, and a smaller vision model is the one fallback.
-  const models = [MODEL_VISION, process.env.NVIDIA_VISION_FALLBACK ?? 'nvidia/nemotron-nano-12b-v2-vl']
+  // for the look, and one live vision model is the fallback. Both ids are on
+  // the live /v1/models list; a retired model id is never in this chain.
+  const models = [...new Set([MODEL_VISION, MODEL_VISION_FALLBACK].filter(Boolean))]
   let lastError = 'no call'
   for (const model of models) {
     const body = {

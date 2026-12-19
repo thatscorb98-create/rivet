@@ -201,6 +201,15 @@ export function paintBlockedToday(
   return paintFailuresToday(state, subject, look, now) >= 2
 }
 
+/** After the eyes do not answer, no new paint try starts during this wait. */
+export const PAINT_EYES_COOLDOWN_MS = 35 * 60_000
+
+/** True while the eyes are down and the wait for them has not ended yet. */
+export function paintEyesPaused(state: CreatureState, now: Date = new Date()): boolean {
+  const until = Date.parse(String(state.paintWaitUntil ?? ''))
+  return Number.isFinite(until) && until > now.getTime()
+}
+
 function isYardMapSubject(raw: string, _look?: string): boolean {
   if (isMapSceneSubject(raw)) return true
   const tokens = wordTokens(raw)
