@@ -11504,3 +11504,35 @@ check(359, 'the lookup cap is respected at the cafe and on fairness walks, with 
     return 'a fairness walk to the cafe was offered while the cap was reached'
   return null
 })
+
+// Check 360: the model may write action as a plain name with params at the top
+// level; a real offered walk is read with its destination, not dropped.
+check(360, 'a model answer with a named action and top-level params keeps its walk destination', () => {
+  const s = blank()
+  s.place = 'sandbox'
+  s.hour = 12
+  s.day = 20
+  s.energy = 0.8
+  s.feelings = { fullness: 0.6, energy: 0.8, wonder: 0.5, joy: 0.5, calm: 0.5 }
+  const world = { state: s, soul }
+  const can = offersOf(world).can
+  if (!can.some((o) => o.name === 'walk' && o.param === 'tree')) return 'the fixture does not offer a walk to the tree'
+  const answer = JSON.stringify({
+    consider: 'the light is moving across the yard',
+    notice: 'the sand and the tree beyond it',
+    interest: 'the big tree',
+    action: 'walk',
+    params: { to: 'the big tree' },
+    doing: 'walking toward the tree',
+    because: 'I want to be under it just now',
+    narration: 'I am going to the big tree.',
+    think: 'the low branch is where I want to stand',
+    next_intention: 'stand under the tree',
+    intention: 'keep',
+  })
+  const seen = validate(answer, can, world)
+  if (!seen.decision) return `the named walk with top-level params was refused: ${seen.why}`
+  if (seen.decision.action !== 'walk') return `the action changed to ${seen.decision.action}`
+  if (seen.decision.params.to !== 'tree') return `the walk destination was lost: ${JSON.stringify(seen.decision.params)}`
+  return null
+})

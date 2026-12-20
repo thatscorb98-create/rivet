@@ -234,7 +234,13 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
     return { decision: null, why: `"${said || 'nothing'}" is not one of the actions you can do now. You can do: ${names}` }
   }
 
-  const rawParams = (actionRaw.params && typeof actionRaw.params === 'object' ? actionRaw.params : {}) as Record<string, unknown>
+  const rawParams = (
+    actionRaw.params && typeof actionRaw.params === 'object'
+      ? actionRaw.params
+      : r.params && typeof r.params === 'object'
+        ? r.params
+        : {}
+  ) as Record<string, unknown>
   const params: Record<string, string> = {}
   for (const [k, v] of Object.entries(rawParams)) {
     if (typeof v === 'string' || typeof v === 'number') params[k.toLowerCase()] = String(v)
