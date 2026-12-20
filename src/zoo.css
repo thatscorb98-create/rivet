@@ -1498,3 +1498,14 @@ body {
   color: #dfe6e9;
   overflow-wrap: anywhere;
 }
+
+/* phone fix: the tab header, with its close button, stays pinned at the top
+   while a long tab scrolls (diary notes, chat history, his answer list) */
+.sheetBody .sheet.open .sheetTop {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0 -14px 6px;
+  padding: 6px 14px;
+  background: #0c1216;
+}

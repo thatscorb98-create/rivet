@@ -10219,3 +10219,29 @@ check(334, 'every sheet scrolls and no kept card or tab is clipped or unreachabl
   if (!js.includes('setPanelHeight(barH)')) return 'the sheet height is not passed to the camera buttons'
   return null
 })
+
+// Check 335: on a long tab the close button used to scroll thousands of pixels
+// off the top (diary close was at y=-3013 after scrolling to the last note), so
+// the sheet could not be closed while reading. The header stays pinned.
+check(335, 'the sheet header and its close button stay pinned while a long tab scrolls', () => {
+  const css = readFileSync('src/zoo.css', 'utf8')
+  const html = readFileSync('index.html', 'utf8')
+  const header = /\.sheetBody \.sheet\.open \.sheetTop\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
+  if (!/position:\s*sticky/.test(header)) return 'the open sheet header scrolls away with the long content'
+  if (!/top:\s*0\b/.test(header)) return 'the pinned sheet header does not stick to the top of the scroll area'
+  if (!/z-index:\s*[1-9]/.test(header)) return 'the pinned sheet header can be covered by scrolled rows'
+  if (!/background:\s*#0c1216/.test(header)) return 'the pinned sheet header lets scrolled text show through it'
+  if (!/margin:\s*0 -14px/.test(header) || !/padding:\s*[^;]*14px/.test(header))
+    return 'the pinned sheet header does not cover the full sheet width'
+  for (const pane of ['chatSheet', 'thoughtSheet', 'requestSheet', 'moreSheet', 'diarySheet']) {
+    const start = html.indexOf(`id="${pane}"`)
+    if (start < 0) return `${pane} is missing`
+    const rest = html.slice(start)
+    const top = rest.indexOf('class="sheetTop"')
+    if (top < 0) return `${pane} has no old sheet header`
+    const chunk = rest.slice(top, top + 400)
+    if (!chunk.includes('class="sheetClose"') || !chunk.includes('aria-label="close the sheet"'))
+      return `${pane} does not keep a labelled close button in its header`
+  }
+  return null
+})
