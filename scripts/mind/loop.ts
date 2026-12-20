@@ -213,7 +213,7 @@ function eventOnce(state: CreatureState, kind: EventKind, text: string): void {
  * the whole block runs without asking a model at all. Walking across your own
  * yard does not cost a call.
  */
-const PLAIN_MOVES = new Set<ActionName>([
+export const PLAIN_MOVES = new Set<ActionName>([
   'walk',
   'follow',
   'sit',
@@ -728,11 +728,6 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   let sinceWalk = 2
   /** how many model calls this block has used. The rule is one, at the most */
   let modelCalls = 0
-  /**
-   * True when this block opened as a plain move. Such a block never asks a
-   * model, not even for the act after the walk: the whole block is travel.
-   */
-  let blockMove: boolean | null = null
   let last: ActionResult | null = null
   let stopped: LoopOut['stopped'] = 'budget'
   let why = 'the wall-clock budget ran out'
@@ -1352,25 +1347,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     void quietPool
     const local = pool.length ? chooseLocal(state, soul, pool) : null
-    if (blockMove === null) blockMove = local !== null && !workOf(state).length && PLAIN_MOVES.has(local.name)
-    // A block is only a block of pure travel when the yard cannot reach any work
-    // from here. Corbin saw blocks that were a walk and a look and a walk again,
-    // because the first pick was a walk and the block never asked. If painting,
-    // writing or the pots are a walk away, the block asks.
-    // A block that opened on a plain move is a travel block and asks nothing: the
-    // yard does its own real acts for the whole five minutes. A block that opened
-    // on work, or on a goal, is a real choice and asks once.
-    // a walk is a move, and a move never asks the model for words. Even when a
-    // small goal turns up (for example a still act the yard offers from where he
-    // stands), a block that opened on a walk keeps its own words in code.
-    const plainBlock = Boolean(blockMove)
-
+    // The block is a real choice whatever the yard would have picked first:
+    // he chooses from every offered act, including walks, rest and thinking.
     const observation = observeOf({ view, can, cannot, now: clockNow(), blockLeft: remaining, last })
     const ifNull = previousNote ? `\n\nThe block before this one ended like this: ${previousNote}` : ''
-    // walks are the loop's move, never his choice: the model sees only what he
-    // does where he stands, the jobs and the stills. Word-less acts stay in the
-    // yard's own list: they must not reach the model's choice list at a place.
-    const shownCan = can.filter((o) => o.name !== 'walk' && o.name !== 'lap' && o.needsParam)
+    // Every act the yard offers here is on his list, walks, rest and thinking
+    // included. Word-less acts are his too, not only the ones that need a word.
+    const shownCan = can.filter((o) => o.name !== 'lap')
     const system = decisionSystem(view, shownCan)
     // a line the last one already said is not written again
     eventOnce(state, 'observe', headOf(observation.text))
@@ -1472,7 +1455,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       chosenNow = localChosen(needWalk[0] as Offer, state, soul)
       event(state, 'decide', `${chosenNow.action}: the world needs it, no model call`)
       args.log(`the road to a real change: ${chosenNow.action}`)
-    } else if (modelCalls === 0 && !plainBlock) {
+    } else if (modelCalls === 0) {
       // the one call of this block
       modelCalls += 1
       const pick = await orNull(decide({ system, observation: observation.text + ifNull, can: shownCan, cannot, view }), 90_000, args.preempt)

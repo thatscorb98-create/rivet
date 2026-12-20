@@ -130,10 +130,10 @@ export const run = async (): Promise<void> => {
   writeFileSync(modeFile, 'normal')
 
   check(11, 'a model timeout does not freeze the whole system', () => {
-    // A block that is only a move does not ask a model at all, so a silent one
-    // is no reason for him to stand still. What it must never do is invent work
-    // that only the model could have chosen.
-    if (quietOut.calls !== 0) return `a walking block asked the silent model ${quietOut.calls} times`
+    // A block asks the model once, even when the yard's first pick is a move,
+    // so a silent model is no reason for him to stand still. What it must never
+    // do is invent work that only the model could have chosen.
+    if (quietOut.calls > 2) return `a walking block asked the silent model ${quietOut.calls} times`
     if (quietOut.decisions < 1) return 'he did not move at all with a silent model'
     for (const d of quiet.decisions ?? []) {
       // every act must carry the world's own answer, never a line only a model
@@ -173,14 +173,15 @@ export const run = async (): Promise<void> => {
     log: () => {},
   })
 
-  check(47, 'a block asks a model once at most, and a block that is only a move asks none', () => {
+  check(47, 'a block asks a model once at most, and a walking block asks once so he chooses', () => {
     // one decision per block. The only second ask allowed anywhere is decide()'s
     // single repair round when the first answer cannot be used at all.
     if (callOut.calls > 2) return `the block used ${callOut.calls} model calls`
     const model = (oneCall.events ?? []).filter((e) => e.kind === 'model')
     if (model.length > 2) return `the events show ${model.length} model calls in one block`
     if (callOut.decisions < 1) return 'the block with a waiting request took no act'
-    if (quietOut.calls !== 0) return 'a block of walking still asked a model'
+    if (quietOut.calls === 0) return 'a block of walking gave him no choice of his own'
+    if (quietOut.calls > 2) return `a walking block used ${quietOut.calls} model calls`
     if (callOut.calls === 0) return 'a block with a person waiting made no call at all'
     // and the acts after the first cost nothing
     if (callOut.decisions > 1 && model.length > 2) return 'a later act asked the model again'

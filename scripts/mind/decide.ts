@@ -255,6 +255,11 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
       }
     if (to === f.place) return { decision: null, why: `you are already at ${String(params.to ?? params.at)}` }
     params.to = to
+    if (!can.some((o) => o.name === 'walk' && (!o.param || o.param === to)))
+      return {
+        decision: null,
+        why: `a walk to ${YARD_PLACES.find((p) => p.key === to)?.name ?? to} is not offered now. Choose a place on the list`,
+      }
     // walking back and forth is not work either
     const last = recent.slice(-2)
     if (last.length === 2 && last.every((d) => d.action === 'walk' && d.params?.to === to))
