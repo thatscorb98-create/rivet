@@ -1,6 +1,6 @@
 import type { ModelCall } from './model'
 import { askNvidia } from './model'
-import { placeNamed, thingNamed, factsOf, YARD_PLACES, type Cannot, type Offer, type WorldView } from './manifest'
+import { chooseBecause, placeNamed, thingNamed, factsOf, YARD_PLACES, type Cannot, type Offer, type WorldView } from './manifest'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, type ThoughtLimit } from '../../shared/mind'
 import { realActs, refuseReason } from './rhythm'
 import type { LikeKind } from '../../shared/interests'
@@ -127,9 +127,11 @@ export function isOpenQuestion(text: string): boolean {
 export function offersLine(can: Offer[]): string {
   const grouped: { name: string; lines: string[] }[] = []
   for (const c of can) {
+    const facts = c.facts?.length ? ` Facts: ${c.facts.join('; ')}` : ''
+    const entry = `${c.line}${facts}`
     const found = grouped.find((g) => g.name === c.name)
-    if (found) found.lines.push(c.line)
-    else grouped.push({ name: c.name, lines: [c.line] })
+    if (found) found.lines.push(entry)
+    else grouped.push({ name: c.name, lines: [entry] })
   }
   return grouped.map((g) => `- ${g.name}: ${g.lines.join(' | ')}`).join('\n')
 }
@@ -181,6 +183,8 @@ THE RULES OF THE ANSWER
 - A real question about your own world is welcome in your "think" line, and in "question" when you choose wonder: why does..., how does..., what lives..., what happens when... Never "what is the <thing>?"; that only names it and is not a question. A wonder is about something in your own world: your map, the yard, the park, the pond and reeds, your body and actions, your paintings and brushes and colours, what Corbin thinks, or your own mind and code. A wonder may start from your thoughts, what you read at the internet cafe, Corbin's words, your mood or feelings, the sky and time of day, a memory, something you liked or imagined, or a nearby thing. Do not make a real-world science fact (what chemical signals a seedling uses, how real seeds, trees or lamps work) a wonder or a thought about your own life; take that question to the internet cafe lookup instead. Do not wonder about the same thing again within six hours. Ask in your own words.
 - "narration" is spoken out loud. "think" is inside your head. They must never be the same sentence, and never the same idea in other words.
 - "intention" is "keep" while you are in the middle of something, and "change" when you drop it or start something else. When you change it, give "task" with the new title and its step out of the total. To drop it with no new thing, set "intention": "change" and say why in "because".
+- Each offered act has real facts beside it. Read them before you choose: if a row is full, the easel waits for the eyes, the feeder is already hung, or the last try failed, do not choose that act or write it as your next intention.
+- Do not reuse one because line for different acts. Say what in your state asks for this act now: a need, a wonder, a mood or a feeling.
 - Say only what happened or what you are doing now. Never invent a thing you have not seen, a feeling you do not have, or work you have not done.
 - Plain words that a person would say. No jargon, no emoji, no lists inside a sentence, no "as an AI".
 - "liked" is one real thing from this act that you liked — a place, a thing, a sight or the painting subject — in the exact words you would use. Put null when nothing was really liked. Never fill it to please; a like becomes part of your interests only when you really said it three times.
@@ -511,6 +515,7 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
   const likeWords = words(likeRaw?.words, 8)
   const likeKind = LIKE_KINDS.includes(likeRaw?.kind as LikeKind) ? (likeRaw?.kind as LikeKind) : null
   const liked = likeKind && likeWords ? { kind: likeKind, words: likeWords } : null
+  const settledBecause = chooseBecause(view.state, name, offer, words(r.because, 14), now)
   const decision: Chosen = {
     consider: words(r.consider, 16),
     notice: words(r.notice, 16),
@@ -518,7 +523,7 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
     action: name,
     params,
     doing: words(r.doing, 10) || offer.label,
-    because: words(r.because, 14),
+    because: settledBecause.because,
     say,
     think,
     next: words(r.next_intention, 12),

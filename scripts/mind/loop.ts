@@ -19,6 +19,7 @@ import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf 
 import { carryQuestion, lookupIdeaOf, nextQuestion } from '../../shared/questions'
 import { redact } from '../../shared/redact'
 import {
+  chooseBecause,
   fillerOfferOf,
   offersOf,
   placeJobNames,
@@ -441,6 +442,13 @@ export function newIntentionFromChoice(args: {
       : action === 'stand' || action === 'sit' || action === 'look'
         ? (YARD_PLACES.find((p) => p.key === place)?.name ?? raw)
         : undefined
+  // An intention the world cannot do where it must be done is not carried. The
+  // real offers at that place decide: both rows full means no plant, the easel
+  // waiting for eyes means no paint, and so on.
+  if (place) {
+    const targetOffers = offersOf({ state: { ...state, place }, soul: defaultSoul() }, now)
+    if (!targetOffers.can.some((o) => o.name === action)) return null
+  }
   const step = Math.max(1, chosen.task?.step ?? 1)
   const of = Math.max(step, chosen.task?.of ?? 1)
   return {
@@ -2235,6 +2243,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       break
     }
     if (!chosen.because) chosen.because = stateBecauseOf(state, offer, clockNow()) || quietBecauseOf(state)
+    if (!carriedAct) {
+      const fresh = chooseBecause(state, chosen.action, offer, chosen.because, clockNow())
+      if (fresh.repeated && fresh.because !== chosen.because)
+        event(state, 'decide', `because repeated another act's line, so his state gives: ${fresh.because}`)
+      chosen.because = fresh.because
+    }
     blockPrev = chosen
     // the depth he chose: it is his, and it lasts past this block
     if (chosen.pace && chosen.pace !== limitRuleOf(state).word) {

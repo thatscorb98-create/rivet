@@ -258,7 +258,7 @@ export function observeOf(args: {
 
     `There are ${secs(blockLeft)} left of this five-minute block.`,
 
-    `YOU CAN, right now:\n${can.map((c) => `- ${c.name}: ${c.line}`).join('\n')}`,
+    `YOU CAN, right now:\n${can.map((c) => `- ${c.name}: ${c.line}${c.facts?.length ? ` Facts: ${c.facts.join('; ')}` : ''}`).join('\n')}`,
     hints.length
       ? `What you could paint from your own inside (not a list of the yard; the easel decides from all your shelves): ${hints
           .map((h) => `${h.subject} (from your ${h.shelf}${h.imagined ? ', imagined' : ''}: "${h.words.slice(0, 70)}")`)

@@ -7,7 +7,7 @@ import { builtOf, buildOf, builtPlaceOf, wishesOf, type PotState } from '../../s
 import { STATUE_STAGES, statueOf, statueWords } from '../../shared/statue'
 import { CATALOGUE, type ChangeKind } from '../../shared/changes'
 import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
-import { KEEPSAKE_JOBS_AT } from '../../shared/keepsakes'
+import { KEEPSAKE_JOBS_AT, keepsakesOf } from '../../shared/keepsakes'
 import { TIDY_ACTION_SET, TIDY_JOBS, tidyOfferFor } from '../../shared/tidy'
 import { lastRequestAt, waitingRequest } from '../../shared/requests'
 import { askRows } from '../../shared/asks'
@@ -20,7 +20,7 @@ import { heldMoodOf } from '../../shared/mood'
 import { feelingLean } from '../../shared/feelings'
 import { noticeOf } from './notice'
 import { repeatedWonder, stallOf, thoughtful } from './pondering'
-import { activeWonder, isTryAct, openWonders, wonderPlaceOf, WONDER_MAX_OPEN } from '../../shared/wonders'
+import { activeWonder, isTryAct, openWonders, recentWonderTryAt, wonderPlaceOf, wonderTryBlocked, WONDER_MAX_OPEN } from '../../shared/wonders'
 import { LOOKUP_CAP_WHY, lookupCapReached, lookupIdeaOf } from '../../shared/questions'
 import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreDoneTwiceToday } from '../../shared/dayacts'
 import { paintPendingBlocks } from '../../shared/painting'
@@ -248,6 +248,8 @@ export type Offer = {
   fairAbsentMs?: number
   /** the real reason from his own state for this act */
   because?: string
+  /** short real facts about this act and its place right now */
+  facts?: string[]
 }
 
 export type Cannot = { name: ActionName; why: string }
@@ -370,6 +372,113 @@ export function factsOf({ state }: WorldView): Facts {
 
 const within = (mins: number, iso: string | null): boolean =>
   Boolean(iso) && Date.now() - Date.parse(iso as string) < mins * 60_000
+
+const withinAt = (now: Date, mins: number, iso: string | null): boolean =>
+  Boolean(iso) && now.getTime() - Date.parse(iso as string) < mins * 60_000
+
+const decisionPlace = (d: { action?: string; changes?: Record<string, unknown>; params?: Record<string, string> }): string => {
+  const own = String(d.changes?.place ?? '')
+  if (own) return own
+  if (d.action === 'walk' || d.action === 'follow' || d.action === 'obey') return String(d.params?.to ?? '')
+  return ''
+}
+
+/** The real reason the act guard would refuse this try here now, or ''. */
+export function tryBlockedAt(state: CreatureState, place: string, action: string, now: Date = new Date()): string {
+  if (!isTryAct(action)) return ''
+  const openHere = openWonders(state, now).find((w) => (w.place || wonderPlaceOf(w.what)) === place)
+  if (openHere && wonderTryBlocked(state, openHere.what, action, now))
+    return `You already tried ${action} for ${openHere.what} in the last six hours. Try something else there.`
+  const prior = recentWonderTryAt(state, place, action, now)
+  if (prior) return `You already tried ${action} for ${prior.what} in the last six hours. Try something else there.`
+  return ''
+}
+
+/** The same keepsake is already hanging there, so hanging it again changes nothing. */
+function hungBlockAt(state: CreatureState, action: string): string {
+  if (action !== 'hangswing' && action !== 'hangfeeder') return ''
+  const hang = keepsakesOf(state).tree?.hang
+  if (action === 'hangswing' && hang?.kind === 'swing') return 'a small rope swing is already hung on the big tree.'
+  if (action === 'hangfeeder' && hang?.kind === 'feeder') return 'a small bird feeder is already hung on the big tree.'
+  return ''
+}
+
+/** The plain facts of a place that matter to what can be done there now. */
+export function placeFactsOf(state: CreatureState, place: string, now: Date = new Date()): string[] {
+  const facts: string[] = []
+  if (place === 'garden') {
+    const beds = bedsOf(state)
+    if (beds.length) {
+      const bare = beds.filter((b) => !b.seed)
+      if (bare.length) facts.push(`${bare[0].name} is bare soil, ready for a seed.`)
+      else facts.push(`both rows are planted. ${beds.map((b) => bedLine(b, now)).join(' ')}`)
+      const ripe = beds.find(bedRipe)
+      facts.push(ripe ? `${ripe.name} is ripe and ready to pick.` : 'nothing in the garden bed is ripe yet.')
+      const dry = beds.find((b) => b.seed && dryBedHours(b, now) >= 6)
+      facts.push(dry ? `${dry.name} is dry and needs a can.` : 'no row in the garden bed is dry.')
+    }
+  }
+  if (place === 'studio') {
+    if (paintPendingBlocks(state, now)) facts.push('the easel is waiting for the eyes; a new painting is not possible yet.')
+    else {
+      const paints = (state.decisions ?? []).filter((d) => d.ok !== false && d.action === 'paint')
+      const last = paints[paints.length - 1]
+      if (last && withinAt(now, 20, String(last.at ?? ''))) facts.push('you painted less than twenty minutes ago.')
+      const painted = [...((state as unknown as { made?: { kind?: string; title?: string }[] }).made ?? [])].reverse().find((m) => m.kind === 'painting')
+      if (painted) facts.push(`a finished painting is on the easel: "${clip(String(painted.title ?? 'a painting'), 6)}".`)
+      else facts.push('no finished painting is on the easel yet.')
+    }
+  }
+  if (place === 'tree') {
+    const hang = keepsakesOf(state).tree?.hang
+    if (hang?.kind === 'feeder') facts.push('a bird feeder is already hung on the big tree.')
+    else if (hang?.kind === 'swing') facts.push('a swing is already hung on the big tree.')
+    else facts.push('no swing or feeder is hung on the big tree yet.')
+    const swingWhy = tryBlockedAt(state, 'tree', 'hangswing', now)
+    if (swingWhy) facts.push(`hangswing is blocked: ${swingWhy}`)
+    const feederWhy = tryBlockedAt(state, 'tree', 'hangfeeder', now)
+    if (feederWhy) facts.push(`hangfeeder is blocked: ${feederWhy}`)
+  }
+  for (const w of builtOf(state)) {
+    if (buildOf(w.build)?.key !== 'pot' || builtPlaceOf(w) !== place) continue
+    const pot = w.pot ?? null
+    if (pot && !pot.dead && pot.seed) {
+      const seed = String(pot.seed).replace(/^the /, '')
+      facts.push(`the ${seed} is already planted in the seed pot (${Math.round((pot.growth ?? 0) * 100)} of 100 grown).`)
+    } else if (pot?.dead) facts.push('the plant in the seed pot is dead.')
+    else facts.push('the seed pot is empty soil, ready for a seed.')
+  }
+  return facts
+}
+
+/** The last failed act at a place (or for one action there) in the last six hours. */
+function failedFactOf(state: CreatureState, place: string, now: Date, action?: string): string {
+  const cutoff = now.getTime() - 6 * 3_600_000
+  const list = [...(state.decisions ?? [])].reverse()
+  for (const d of list) {
+    if (!d || d.ok !== false || !String(d.result ?? '').trim()) continue
+    if (action && d.action !== action) continue
+    if (decisionPlace(d) !== place) continue
+    const at = Date.parse(String(d.at ?? ''))
+    if (Number.isFinite(at) && at < cutoff) continue
+    return `the last ${d.action} failed there: ${clip(String(d.result), 18)}`
+  }
+  return ''
+}
+
+/** One short list of real facts for this offer now, from the state only. */
+export function offerFactsOf(view: WorldView, offer: Offer, now: Date = new Date()): string[] {
+  const { state } = view
+  const f = factsOf(view)
+  const place = offer.name === 'walk' && offer.param ? String(offer.param) : String(f.place)
+  const out: string[] = []
+  for (const fact of placeFactsOf(state, place, now)) if (!out.includes(fact)) out.push(fact)
+  const failed = failedFactOf(state, place, now, offer.name) || failedFactOf(state, place, now)
+  if (failed && !out.includes(failed)) out.push(failed)
+  if (offer.name === 'paint' && out.length === 0) out.push('the easel is at the art studio.')
+  if (!out.length) out.push(`${offer.label} is possible at ${yardPlaceOf(place).name} now.`)
+  return out.slice(0, 4)
+}
 
 /**
  * How long between one question of his and the next.
@@ -580,15 +689,33 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
       if (ripe) return `${ripe.seed} in ${ripe.name} is ripe and ready to pick`
       const bare = beds.find((b) => !b.seed)
       if (bare) return `${bare.name} is bare soil, waiting for a seed`
-      const dry = beds.find((b) => b.seed && dryBedHours(b, new Date()) >= 6)
+      const dry = beds.find((b) => b.seed && dryBedHours(b, now) >= 6)
       if (dry) return `${dry.name} is dry and needs a can`
+      const growing = beds.find(
+        (b) => b.seed && !bedRipe(b) && dryBedHours(b, now) <= BED_THIRST_HOURS &&
+          !(b.lastTendedAt && withinAt(now, 60, b.lastTendedAt)),
+      )
+      if (growing) return `${growing.name} can be tended now`
+    }
+    if (key === 'tree') {
+      const hang = keepsakesOf(state).tree?.hang
+      const opts: string[] = []
+      if (!tryBlockedAt(state, 'tree', 'hangswing', now) && hang?.kind !== 'swing') opts.push('hang a swing')
+      if (!tryBlockedAt(state, 'tree', 'hangfeeder', now) && hang?.kind !== 'feeder') opts.push('hang a bird feeder')
+      if (opts.length) return `${opts.join(' or ')} on the big tree`
+    }
+    if (key === 'studio') {
+      const opts: string[] = []
+      if (!paintPendingBlocks(state, now) && !lastThing('paint') && !(f.lastPaintAt && withinAt(now, 20, f.lastPaintAt))) opts.push('painting')
+      if (f.painting) opts.push('adding a line or looking at the picture')
+      if (opts.length) return `${opts.join(' or ')} in the art studio`
     }
     if (wonder?.place === key) return `the thing you keep wondering about is there: ${wonder.what}`
     const thing = actsAtPlace(key).find((a) => wanted.includes(a))
     if (thing) return `that is where you would ${thing}, and it is what you lean to now`
     // a place with a real job is always a reason to cross the yard, and the
     // walk names the job that waits there
-    const job = JOB_AT[key]
+    const job = key === 'garden' || key === 'tree' || key === 'studio' ? '' : JOB_AT[key]
     if (job) return `a real job waits there: ${job}`
     return ''
   }
@@ -1473,6 +1600,18 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
     can.splice(i, 1)
   }
 
+  // An act the world would refuse now is not offered: a repeat blocked by the
+  // six-hour wonder guard, or a keepsake that is already hanging there. The real
+  // reason goes on cannot so the model reads it and does not pick it.
+  for (let i = can.length - 1; i >= 0; i--) {
+    const o = can[i]
+    if (o.name === 'walk' || o.name === 'obey') continue
+    const block = hungBlockAt(state, String(o.name)) || tryBlockedAt(state, f.place, String(o.name), now)
+    if (!block) continue
+    can.splice(i, 1)
+    if (!cannot.some((c) => c.name === o.name && c.why === block)) cannot.push({ name: o.name, why: block })
+  }
+
   // Creative and inner acts lead at the places that hold them. A chore may be
   // offered there, but it never sits above a fresh subject or a quiet thought.
   const LEAD_AT: Record<string, Set<string>> = {
@@ -1501,7 +1640,11 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
       a.i - b.i,
   )
   return {
-    can: ordered.map((e) => ({ ...e.o, because: e.o.because || stateBecauseOf(state, e.o, now) })),
+    can: ordered.map((e) => ({
+      ...e.o,
+      because: e.o.because || stateBecauseOf(state, e.o, now),
+      facts: offerFactsOf(view, e.o, now),
+    })),
     cannot,
   }
 }
@@ -1561,16 +1704,72 @@ export function stateAskOf(state: CreatureState, offer: Offer, now: Date = new D
 }
 
 /** A real reason from his state for any act, never a blank line. */
-export function stateBecauseOf(state: CreatureState, offer: Offer, now: Date = new Date()): string {
+export function stateBecauseOf(state: CreatureState, offer: Offer, now: Date = new Date(), used: string[] = []): string {
+  const taken = new Set(used.filter(Boolean).map((u) => u.trim().toLowerCase()))
+  const free = (line: string): boolean => Boolean(line && line.trim()) && !taken.has(line.trim().toLowerCase())
   const asked = stateAskOf(state, offer, now)
-  if (asked) return asked
+  if (free(asked)) return asked
   if (offer.name === 'walk') {
     const m = /The reason: (.+)$/.exec(offer.line)
-    if (m && m[1]) return m[1]
+    if (m && m[1] && free(m[1])) return m[1]
   }
-  if (offer.name === 'paint' && offer.param) return `I want to paint ${offer.param}`
-  if (offer.name === 'write' || offer.name === 'page') return heldMoodOf(state, now).line
-  return quietBecauseOf(state)
+  if (offer.name === 'paint' && offer.param && free(`I want to paint ${offer.param}`)) return `I want to paint ${offer.param}`
+  const mood = heldMoodOf(state, now).line
+  if ((offer.name === 'write' || offer.name === 'page') && free(mood)) return mood
+  if (free(mood)) return mood
+  // The stock mood line has already been used by another act. Name the real
+  // state that asks instead, from his own numbers and needs.
+  const f = state.feelings
+  const needs = state.needs
+  const extra: string[] = []
+  if ((needs?.making ?? 0) >= 0.9) extra.push('the making want is loud')
+  if ((needs?.rest ?? 0) >= 0.7) extra.push('my body needs rest')
+  if ((needs?.quiet ?? 0) >= 0.7) extra.push('I need quiet just now')
+  if ((needs?.curiosity ?? 0) >= 0.7) extra.push('my curiosity is loud')
+  if ((needs?.company ?? 0) >= 0.7) extra.push('I want company')
+  const joy = f?.joy ?? 0.5
+  const energy = f?.energy ?? state.energy ?? 0.5
+  const wonder = f?.wonder ?? 0.5
+  const calm = f?.calm ?? 0.5
+  if (joy > 0.7) extra.push('my joy is high')
+  if (energy > 0.7) extra.push('my energy is high')
+  if (wonder > 0.6) extra.push('my wonder is high')
+  if (calm > 0.7) extra.push('my calm is high')
+  if (joy < 0.3) extra.push('my joy is low')
+  if (energy < 0.3) extra.push('my energy is low')
+  if (calm < 0.3) extra.push('my calm is low')
+  const fresh = extra.find((line) => free(line))
+  if (fresh) return fresh
+  return asked || mood || quietBecauseOf(state)
+}
+
+/** Lines already used as `because` by different acts in the last hour. */
+export function recentBecauseLines(state: CreatureState, action: string, now: Date = new Date()): string[] {
+  const cutoff = now.getTime() - 60 * 60_000
+  const out: string[] = []
+  for (const d of state.decisions ?? []) {
+    const line = String(d.because ?? '').trim()
+    if (!line || d.action === action) continue
+    const at = Date.parse(String(d.at ?? ''))
+    if (Number.isFinite(at) && at < cutoff) continue
+    if (!out.some((x) => x.toLowerCase() === line.toLowerCase())) out.push(line)
+  }
+  return out
+}
+
+/** A model `because` that repeats another act's line is treated as blank. */
+export function chooseBecause(
+  state: CreatureState,
+  action: string,
+  offer: Offer,
+  line: string,
+  now: Date = new Date(),
+): { because: string; repeated: boolean } {
+  const clean = String(line ?? '').trim()
+  const used = recentBecauseLines(state, action, now)
+  const repeated = Boolean(clean) && used.some((u) => u.trim().toLowerCase() === clean.toLowerCase())
+  if (repeated) return { because: stateBecauseOf(state, offer, now, [...used, clean]), repeated: true }
+  return { because: clean || stateBecauseOf(state, offer, now, used), repeated: false }
 }
 
 /**

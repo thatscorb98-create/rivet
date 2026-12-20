@@ -57,7 +57,7 @@ import {
   openDreams,
 } from '../shared/inner-life'
 import { isAskQuestion, orderActsOf, perform, plainThought } from './mind/act'
-import { fillerOfferOf, offersOf, stateBecauseOf } from './mind/manifest'
+import { chooseBecause, fillerOfferOf, offersOf, stateBecauseOf } from './mind/manifest'
 import { observeOf } from './mind/observe'
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
@@ -11919,5 +11919,162 @@ check(363, 'the making want settles from real making acts and comes back when he
     if (!still.success) return `sky failed: ${still.message}`
   }
   if (!(s.needs.making > afterPaint)) return `the making want did not come back after making nothing: ${afterPaint.toFixed(3)} -> ${s.needs.making.toFixed(3)}`
+  return null
+})
+
+// Check 364: offers carry real facts and never propose an act the world cannot do.
+check(364, 'offers state the real facts and never offer an act the world cannot do now', () => {
+  const now = new Date('2026-12-20T23:14:00.000Z')
+  const soul = defaultSoul()
+  const base = (place: string): CreatureState => {
+    const s = blank()
+    s.place = place
+    s.spot = { x: spotOf(place).x, z: spotOf(place).z }
+    s.hour = 12
+    s.day = 20
+    s.energy = 0.7
+    s.feelings = { fullness: 0.7, energy: 0.7, wonder: 0.5, joy: 0.6, calm: 0.5 }
+    s.needs = { rest: 0, curiosity: 0, company: 0, making: 0.4, quiet: 0 }
+    return s
+  }
+
+  // The tree: a feeder is already hung, hangswing is blocked by its six-hour
+  // repeat guard, and the last shift failed with a real error.
+  const tree = base('tree')
+  const treeHost = tree as unknown as { world?: Record<string, unknown>; wonders?: unknown[]; decisions?: unknown[] }
+  treeHost.world = { keepsakes: { tree: { hang: { kind: 'feeder', name: 'a small bird feeder', at: now.toISOString() } } } }
+  treeHost.wonders = [
+    {
+      at: new Date(now.getTime() - 2 * 3_600_000).toISOString(),
+      what: 'the big tree',
+      place: 'tree',
+      status: 'tried',
+      triedAction: 'hangswing',
+      triedAt: new Date(now.getTime() - 2 * 3_600_000).toISOString(),
+      closedAt: new Date(now.getTime() - 2 * 3_600_000).toISOString(),
+    },
+  ]
+  treeHost.decisions = [
+    {
+      at: new Date(now.getTime() - 5 * 60_000).toISOString(),
+      action: 'shift',
+      params: { what: 'the pot' },
+      because: 'the pot is empty',
+      ok: false,
+      result: 'There is no pot close enough to move from where you stand. Walk to one first.',
+      changes: { place: 'tree' },
+    },
+  ]
+  const treeOffers = offersOf({ state: tree, soul }, now)
+  if (treeOffers.can.some((o) => o.name === 'hangswing')) return 'hangswing is offered while its six-hour repeat guard blocks it'
+  if (treeOffers.can.some((o) => o.name === 'hangfeeder')) return 'hangfeeder is offered while a feeder is already hung'
+  if (!treeOffers.cannot.some((c) => c.name === 'hangswing' && /already tried/i.test(c.why)))
+    return 'the hangswing block has no real reason in cannot'
+  if (!treeOffers.cannot.some((c) => c.name === 'hangfeeder' && /already hung/i.test(c.why)))
+    return 'the feeder fact has no real reason in cannot'
+  const treeFacts = treeOffers.can.flatMap((o) => o.facts ?? []).join(' | ')
+  if (!/feeder is already hung/i.test(treeFacts)) return `the tree facts omit the feeder: ${treeFacts}`
+  if (!/hangswing is blocked/i.test(treeFacts)) return `the tree facts omit the blocked swing: ${treeFacts}`
+  if (!/last shift failed there/i.test(treeFacts) || !/no pot close enough/i.test(treeFacts))
+    return `the tree facts omit the failed act error: ${treeFacts}`
+
+  // The garden: both rows are planted, so plant is not offered and the facts say why.
+  const garden = base('garden')
+  ;(garden as unknown as { beds?: unknown[] }).beds = [
+    {
+      name: 'the bean row', seed: 'beans', plantedAt: new Date(now.getTime() - 2 * 3_600_000).toISOString(),
+      growth: 0.66, hoursGrown: 2, waterings: 1, lastWateredAt: new Date(now.getTime() - 30 * 60_000).toISOString(),
+      at: now.toISOString(), picked: 0, pickedAt: null, harvests: [], tends: 0, lastTendedAt: null,
+    },
+    {
+      name: 'the green row', seed: 'greens', plantedAt: new Date(now.getTime() - 2 * 3_600_000).toISOString(),
+      growth: 0.44, hoursGrown: 2, waterings: 1, lastWateredAt: new Date(now.getTime() - 30 * 60_000).toISOString(),
+      at: now.toISOString(), picked: 0, pickedAt: null, harvests: [], tends: 0, lastTendedAt: null,
+    },
+  ]
+  const gardenOffers = offersOf({ state: garden, soul }, now)
+  if (gardenOffers.can.some((o) => o.name === 'plant')) return 'plant is offered while both garden rows are full'
+  if (!gardenOffers.cannot.some((c) => c.name === 'plant' && /both rows are planted/i.test(c.why)))
+    return 'the full-row fact is missing from cannot'
+  const gardenFacts = gardenOffers.can.flatMap((o) => o.facts ?? []).join(' | ')
+  if (!/both rows are planted/i.test(gardenFacts)) return `the garden facts omit the full rows: ${gardenFacts}`
+  if (!/nothing in the garden bed is ripe yet/i.test(gardenFacts)) return `the garden facts omit the ripe state: ${gardenFacts}`
+  const plantChosen = {
+    consider: '', notice: '', interest: '', action: 'walk', params: { to: 'garden' }, doing: 'walking to the garden',
+    because: 'I want to plant there', say: '', think: '', next: 'plant the bean', intention: 'keep', task: null, pace: null,
+  } as unknown as Parameters<typeof newIntentionFromChoice>[0]['chosen']
+  const plantResult = {
+    success: true, action: 'walk', message: 'You walked to the garden bed.', changes: { place: 'garden' },
+    observations: [], timestamp: now.toISOString(), secs: 20,
+  } as unknown as Parameters<typeof newIntentionFromChoice>[0]['result']
+  const plantMade = newIntentionFromChoice({ chosen: plantChosen, result: plantResult, state: garden, now })
+  if (plantMade) return `an impossible plant intention was created: ${JSON.stringify(plantMade)}`
+
+  // The studio: the easel is waiting for the eyes, so paint is not offered.
+  const studio = base('studio')
+  ;(studio as unknown as { paintPending?: Record<string, unknown> }).paintPending = {
+    drawing: 'the house at evening', subject: 'the house', at: now.toISOString(),
+  }
+  const studioOffers = offersOf({ state: studio, soul }, now)
+  if (studioOffers.can.some((o) => o.name === 'paint')) return 'paint is offered while the easel waits for the eyes'
+  if (!studioOffers.cannot.some((c) => c.name === 'paint' && /waiting for the eyes/i.test(c.why)))
+    return 'the easel-wait fact is missing from cannot'
+  const studioFacts = studioOffers.can.flatMap((o) => o.facts ?? []).join(' | ')
+  if (!/easel is waiting for the eyes/i.test(studioFacts)) return `the studio facts omit the waiting easel: ${studioFacts}`
+
+  // Every offer on offer carries a short real fact list.
+  for (const o of [...treeOffers.can, ...gardenOffers.can, ...studioOffers.can]) {
+    if (!o.facts || !o.facts.length) return `offer ${o.name} has no facts`
+  }
+  return null
+})
+
+// Check 365: a repeated because across different acts is treated as blank and
+// falls back to the real state ask.
+check(365, 'a repeated because line falls back to the state ask', () => {
+  const now = new Date('2026-12-20T23:14:00.000Z')
+  const stock = 'The light is good and I want to be out in it.'
+  const s = blank()
+  s.place = 'tree'
+  s.spot = { x: spotOf('tree').x, z: spotOf('tree').z }
+  s.hour = 12
+  s.day = 20
+  s.energy = 0.8
+  s.feelings = { fullness: 0.7, energy: 0.8, wonder: 0.4, joy: 0.8, calm: 0.5 }
+  s.needs = { rest: 0, curiosity: 0, company: 0, making: 1, quiet: 0 }
+  ;(s as unknown as { decisions?: unknown[] }).decisions = [
+    { at: new Date(now.getTime() - 10 * 60_000).toISOString(), action: 'examine', because: stock, ok: true, changes: { place: 'tree' } },
+    { at: new Date(now.getTime() - 8 * 60_000).toISOString(), action: 'walk', because: stock, ok: true, changes: { place: 'tree' } },
+    { at: new Date(now.getTime() - 6 * 60_000).toISOString(), action: 'hangfeeder', because: stock, ok: true, changes: { place: 'tree' } },
+  ]
+  const lookOffer = { name: 'look', label: 'look around', line: 'look at the tree', secs: 20, needsParam: false }
+  const settled = chooseBecause(s, 'look', lookOffer as never, stock, now)
+  if (!settled.repeated) return 'the repeated because was not detected across different acts'
+  if (settled.because === stock) return 'the repeated stock because was kept'
+  if (!/making want/i.test(settled.because)) return `the making want did not supply the fallback: ${settled.because}`
+
+  // An open wonder supplies the fallback when it is the act that asks.
+  const w = blank()
+  w.place = 'tree'
+  w.spot = { x: spotOf('tree').x, z: spotOf('tree').z }
+  w.hour = 12
+  w.day = 20
+  w.energy = 0.7
+  w.feelings = { fullness: 0.7, energy: 0.7, wonder: 0.5, joy: 0.7, calm: 0.5 }
+  w.needs = { rest: 0, curiosity: 0, company: 0, making: 0.2, quiet: 0 }
+  ;(w as unknown as { wonders?: unknown[] }).wonders = [
+    { at: new Date(now.getTime() - 5 * 60_000).toISOString(), what: 'the big tree', place: 'tree', status: 'open' },
+  ]
+  ;(w as unknown as { decisions?: unknown[] }).decisions = [
+    { at: new Date(now.getTime() - 10 * 60_000).toISOString(), action: 'examine', because: stock, ok: true, changes: { place: 'tree' } },
+  ]
+  const swingOffer = { name: 'hangswing', label: 'hang a swing on the big tree', line: 'hang a swing', secs: 45, needsParam: false }
+  const wonderFallback = chooseBecause(w, 'hangswing', swingOffer as never, stock, now)
+  if (!wonderFallback.repeated) return 'the repeated because was not detected for the wonder case'
+  if (!/wondering about the big tree/i.test(wonderFallback.because))
+    return `the open wonder did not supply the fallback: ${wonderFallback.because}`
+
+  const fresh = chooseBecause(s, 'look', lookOffer as never, 'my own fresh reason', now)
+  if (fresh.repeated || fresh.because !== 'my own fresh reason') return `a fresh because was replaced: ${fresh.because}`
   return null
 })
