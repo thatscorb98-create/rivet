@@ -13,7 +13,7 @@
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "laying the fire in the fire pit",
+  "activity": "tending the fire pit",
   "place": "firepit",
   "spot": {
     "x": 13.55,
@@ -156,7 +156,7 @@
   "hour": 0.17,
   "localDate": "2026-12-20",
   "lastAction": "firepit",
-  "lastResult": "You laid a small fire in the fire pit and watched the first flame catch. The pit is burning, lit 202 times.",
+  "lastResult": "You tended the fire pit: you set the logs straight and coaxed the small flame up. The fire is burning, tended 104 times.",
   "thought": "lay the fire",
   "thoughtAt": "2026-12-20T05:10:11.131Z",
   "resting": false,
@@ -253,9 +253,19 @@
         "look": "the ring and logs of the fire pit",
         "startedAt": "2026-12-20T05:10:11.131Z",
         "endedAt": "2026-12-20T05:10:48.131Z"
+      },
+      {
+        "at": "firepit",
+        "do": "tend the fire pit",
+        "secs": 32,
+        "anim": "reach",
+        "tool": "",
+        "look": "the ring and logs of the fire pit",
+        "startedAt": "2026-12-20T05:10:48.405Z",
+        "endedAt": "2026-12-20T05:11:20.405Z"
       }
     ],
-    "decided": 9
+    "decided": 10
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -263,11 +273,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-20T05:02:48.196Z",
-      "kind": "act",
-      "text": "You stood still at the house and turned the house over. Nothing came of it, and that was the point."
-    },
     {
       "at": "2026-12-20T05:03:25.504Z",
       "kind": "act",
@@ -342,6 +347,11 @@
       "at": "2026-12-20T05:10:11.131Z",
       "kind": "act",
       "text": "You laid a small fire in the fire pit and watched the first flame catch. The pit is burning, lit 202 times."
+    },
+    {
+      "at": "2026-12-20T05:10:48.405Z",
+      "kind": "act",
+      "text": "You tended the fire pit: you set the logs straight and coaxed the small flame up. The fire is burning, tended 104 times."
     }
   ],
   "letters": [
@@ -738,7 +748,7 @@
     "energy": 1,
     "wonder": 0.15,
     "joy": 0.9,
-    "calm": 0.53
+    "calm": 0.52
   },
   "frustration": 1,
   "project": null,
@@ -759,7 +769,7 @@
         "place": "middle"
       }
     ],
-    "last": "You laid a small fire in the fire pit and watched the first flame catch. The pit is burning, lit 202 times.",
+    "last": "You tended the fire pit: you set the logs straight and coaxed the small flame up. The fire is burning, tended 104 times.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -777,11 +787,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-20T01:06:47.010Z",
-        "growth": 0.7793775416666671,
-        "hoursGrown": 5.195850277777776,
+        "growth": 0.7809306250000004,
+        "hoursGrown": 5.206204166666665,
         "waterings": 1,
         "lastWateredAt": "2026-12-20T01:06:47.010Z",
-        "at": "2026-12-20T05:10:11.131Z",
+        "at": "2026-12-20T05:10:48.405Z",
         "picked": 14,
         "pickedAt": "2026-12-19T23:34:27.005Z",
         "tends": 0,
@@ -856,11 +866,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-20T02:31:21.252Z",
-        "growth": 0.48243320833333353,
-        "hoursGrown": 3.216221388888889,
+        "growth": 0.48398629166666685,
+        "hoursGrown": 3.226575277777778,
         "waterings": 1,
         "lastWateredAt": "2026-12-20T02:31:21.252Z",
-        "at": "2026-12-20T05:10:11.131Z",
+        "at": "2026-12-20T05:10:48.405Z",
         "picked": 9,
         "pickedAt": "2026-12-19T11:41:30.868Z",
         "tends": 0,
@@ -914,7 +924,7 @@
         "picked": 8
       }
     ],
-    "at": "2026-12-20T05:10:11.131Z",
+    "at": "2026-12-20T05:10:48.405Z",
     "work": [
       {
         "at": "2026-12-20T02:46:02.986Z",
@@ -1046,7 +1056,8 @@
         "mendplank": 1,
         "gatherkindling": 1,
         "sweepash": 1,
-        "layfire": 1
+        "layfire": 1,
+        "tendfire": 1
       }
     },
     "wood": 311,
@@ -1153,9 +1164,9 @@
         "lastSkipAt": "2026-12-20T05:06:18.819Z"
       },
       "firepit": {
-        "tended": 103,
+        "tended": 104,
         "burning": true,
-        "lastAt": "2026-12-20T01:19:06.418Z"
+        "lastAt": "2026-12-20T05:10:48.405Z"
       },
       "reeds": {
         "woven": {
@@ -10636,7 +10647,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 14102,
+  "signalsSeenId": 14103,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10837,55 +10848,9 @@
   ],
   "worker": {
     "run": "50583659173-b2",
-    "at": "2026-12-20T05:10:11.132Z"
+    "at": "2026-12-20T05:10:48.406Z"
   },
   "events": [
-    {
-      "at": "2026-12-20T05:08:30.711Z",
-      "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-20T05:08:30.711Z",
-      "kind": "error",
-      "text": "The picture is in the art studio, and you are not standing there."
-    },
-    {
-      "at": "2026-12-20T05:08:50.967Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2026-12-20T05:08:51.183Z",
-      "kind": "observe",
-      "text": "It is day 14, 00:07. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
-    },
-    {
-      "at": "2026-12-20T05:08:51.183Z",
-      "kind": "decide",
-      "text": "walk: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-20T05:08:51.184Z",
-      "kind": "decide",
-      "text": "walk: walk to firepit to gather kindling for the fire pit",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-20T05:08:51.184Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-20T05:08:51.185Z",
-      "kind": "act",
-      "text": "walk to firepit to gather kindling for the fire pit (20 s)"
-    },
-    {
-      "at": "2026-12-20T05:08:51.185Z",
-      "kind": "result",
-      "text": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire."
-    },
     {
       "at": "2026-12-20T05:08:51.185Z",
       "kind": "observe",
@@ -11043,6 +11008,52 @@
       "at": "2026-12-20T05:10:11.132Z",
       "kind": "memory",
       "text": "kept: You laid a small fire in the fire pit and watched the first flame catch. The pit is burning, lit 202 times."
+    },
+    {
+      "at": "2026-12-20T05:10:48.169Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: tendfire"
+    },
+    {
+      "at": "2026-12-20T05:10:48.404Z",
+      "kind": "observe",
+      "text": "It is day 14, 00:10. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — Your body is doing this: laying the fire in the fire pit."
+    },
+    {
+      "at": "2026-12-20T05:10:48.404Z",
+      "kind": "decide",
+      "text": "tendfire: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-20T05:10:48.405Z",
+      "kind": "decide",
+      "text": "tendfire: tend the fire pit",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T05:10:48.405Z",
+      "kind": "validate",
+      "text": "tendfire is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-20T05:10:48.405Z",
+      "kind": "act",
+      "text": "tend the fire pit (32 s)"
+    },
+    {
+      "at": "2026-12-20T05:10:48.405Z",
+      "kind": "result",
+      "text": "You tended the fire pit: you set the logs straight and coaxed the small flame up. The fire is burning, tended 104 times."
+    },
+    {
+      "at": "2026-12-20T05:10:48.405Z",
+      "kind": "observe",
+      "text": "The flame catches the dry wood and the stone ring holds the warmth."
+    },
+    {
+      "at": "2026-12-20T05:10:48.405Z",
+      "kind": "memory",
+      "text": "kept: You tended the fire pit: you set the logs straight and coaxed the small flame up. The fire is burning, tended 104 times."
     }
   ],
   "lastCall": {
@@ -11055,45 +11066,22 @@
   },
   "last": {
     "success": true,
-    "action": "layfire",
-    "message": "You laid a small fire in the fire pit and watched the first flame catch. The pit is burning, lit 202 times.",
+    "action": "tendfire",
+    "message": "You tended the fire pit: you set the logs straight and coaxed the small flame up. The fire is burning, tended 104 times.",
     "changes": {
-      "lit": 202,
+      "tended": 104,
       "burning": true,
       "place": "firepit",
-      "station": "the fire pit"
+      "station": "tend the fire pit"
     },
     "observations": [
-      "The flame takes hold of the dry kindling and the ring throws a little warmth."
+      "The flame catches the dry wood and the stone ring holds the warmth."
     ],
-    "timestamp": "2026-12-20T05:10:11.131Z",
-    "secs": 37
+    "timestamp": "2026-12-20T05:10:48.405Z",
+    "secs": 32
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-20T04:27:12.171Z",
-      "startedAt": "2026-12-20T04:27:12.171Z",
-      "endedAt": "2026-12-20T04:27:12.171Z",
-      "changes": {
-        "readback": "2026-12-20T04:20:01.694Z",
-        "place": "journal"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "readback",
-      "params": {},
-      "because": "",
-      "say": "read an older note back",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You read back an older note of yours: \"After the porch rest I turned the laundry line and let it settle, then I walked to the studio and added a single line to\"",
-      "learned": "It is in your own words, from another day.",
-      "secs": 32,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-20T04:27:44.656Z",
       "startedAt": "2026-12-20T04:27:44.656Z",
@@ -13124,6 +13112,31 @@
       "learned": "The flame takes hold of the dry kindling and the ring throws a little warmth.",
       "secs": 37,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T05:10:48.405Z",
+      "startedAt": "2026-12-20T05:10:48.405Z",
+      "endedAt": "2026-12-20T05:10:48.405Z",
+      "changes": {
+        "tended": 104,
+        "burning": true,
+        "place": "firepit",
+        "station": "tend the fire pit"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "tendfire",
+      "params": {},
+      "because": "",
+      "say": "tend the fire pit",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You tended the fire pit: you set the logs straight and coaxed the small flame up. The fire is burning, tended 104 times.",
+      "learned": "The flame catches the dry wood and the stone ring holds the warmth.",
+      "secs": 32,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -13540,20 +13553,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-20T04:46:59.879Z",
-      "action": "smoothsand",
-      "what": "smoothing the sand flat",
-      "place": "sandbox",
-      "felt": {
-        "fullness": 79,
-        "energy": 91,
-        "wonder": 17,
-        "joy": 100,
-        "calm": 55
-      },
-      "said": "smoothing the sand flat"
-    },
     {
       "at": "2026-12-20T04:47:42.911Z",
       "action": "walk",
@@ -14097,6 +14096,20 @@
         "calm": 53
       },
       "said": "lay the fire"
+    },
+    {
+      "at": "2026-12-20T05:10:48.405Z",
+      "action": "tendfire",
+      "what": "tend the fire pit",
+      "place": "firepit",
+      "felt": {
+        "fullness": 81,
+        "energy": 100,
+        "wonder": 15,
+        "joy": 90,
+        "calm": 52
+      },
+      "said": "tend the fire pit"
     }
   ],
   "lastLine": "lay the fire",
@@ -14498,7 +14511,7 @@
       "text": "What would you like to paint"
     }
   ],
-  "activityAt": "2026-12-20T05:10:11.131Z",
+  "activityAt": "2026-12-20T05:10:48.405Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?"
@@ -15110,11 +15123,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-20T01:06:47.010Z",
-      "growth": 0.7793775416666671,
-      "hoursGrown": 5.195850277777776,
+      "growth": 0.7809306250000004,
+      "hoursGrown": 5.206204166666665,
       "waterings": 1,
       "lastWateredAt": "2026-12-20T01:06:47.010Z",
-      "at": "2026-12-20T05:10:11.131Z",
+      "at": "2026-12-20T05:10:48.405Z",
       "picked": 14,
       "pickedAt": "2026-12-19T23:34:27.005Z",
       "tends": 0,
@@ -15189,11 +15202,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-20T02:31:21.252Z",
-      "growth": 0.48243320833333353,
-      "hoursGrown": 3.216221388888889,
+      "growth": 0.48398629166666685,
+      "hoursGrown": 3.226575277777778,
       "waterings": 1,
       "lastWateredAt": "2026-12-20T02:31:21.252Z",
-      "at": "2026-12-20T05:10:11.131Z",
+      "at": "2026-12-20T05:10:48.405Z",
       "picked": 9,
       "pickedAt": "2026-12-19T11:41:30.868Z",
       "tends": 0,
@@ -15308,11 +15321,6 @@
     "scrapes": 206
   },
   "trace": [
-    {
-      "at": "2026-12-20T02:37:20.000Z",
-      "action": "walk",
-      "place": "sandbox"
-    },
     {
       "at": "2026-12-20T02:37:21.000Z",
       "action": "bucket",
@@ -18075,6 +18083,12 @@
       "action": "layfire",
       "place": "firepit",
       "station": "the fire pit"
+    },
+    {
+      "at": "2026-12-20T05:10:48.405Z",
+      "action": "tendfire",
+      "place": "firepit",
+      "station": "tend the fire pit"
     }
   ],
   "sitting": null,
@@ -18490,7 +18504,7 @@
       "likeCount": 40,
       "firstLikeAt": "2026-12-15T22:47:29.363Z",
       "lastLikeAt": "2026-12-19T05:00:51.045Z",
-      "lastSeenAt": "2026-12-20T05:09:43.866Z",
+      "lastSeenAt": "2026-12-20T05:10:48.405Z",
       "formedAt": "2026-12-15T23:51:31.593Z",
       "likes": [
         {
