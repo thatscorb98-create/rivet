@@ -34,7 +34,7 @@ import { repairMadePages } from './mind/brief'
 import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-topics'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
-import { enqueuePendingPainting, processPaintQueue, settlePendingPainting, type SettleResult } from './mind/easel'
+import { enqueuePendingPainting, processPaintQueue, repairPaintRecords, settlePendingPainting, type SettleResult } from './mind/easel'
 import { paintEyesPaused, paintPendingExpired } from '../shared/painting'
 import { traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
@@ -275,6 +275,15 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     return 'skipped'
   }
   state.worker = { run: runId, at: now.toISOString() }
+  // One-time repair at tick start: closed unjudged service-failure drawings that
+  // still exist in state move into the paint queue instead of sitting lost.
+  const paintRepair = repairPaintRecords(state, now, (line) => console.log(`  ${line}`))
+  if (paintRepair.changed) {
+    write(state)
+    console.log(
+      `paint repair: moved ${paintRepair.pendingMoved ? 1 : 0} pending drawing(s) and ${paintRepair.triesMoved} paintTries drawing(s) into the paint queue`,
+    )
+  }
   // A made page entry is a real link. Write any missing page file from its
   // stored words, and remove a link that cannot be saved. Also reopen an ask
   // whose stored reply does not really answer it.

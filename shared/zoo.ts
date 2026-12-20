@@ -75,6 +75,16 @@ export type PaintTry = {
   outcome?: 'judged' | 'unjudged'
   /** a plain reason when unjudged, never a raw service error */
   reason?: string
+  /** an old try that still holds the whole drawing, for the one-time queue repair */
+  drawing?: Drawing
+  /** true after the repair moved that drawing into state.paintQueue */
+  drawingRepaired?: boolean
+  /** facts an old try drawing kept, when present */
+  place?: string
+  source?: PaintSource
+  subjectKey?: PaintLook
+  self?: boolean
+  day?: number
 }
 
 /** A drawing on the easel, not yet a made work until the vision judge passes it. */

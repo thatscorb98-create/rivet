@@ -109,7 +109,7 @@ import { applySignals } from './signals'
 import { lineReply, readWork, workOf } from './mind/work'
 import { fixIntent, localIntent, parseIntent } from './mind/intent'
 import { placeInText, placeLabelOf, placeNamesFromState, worldObjects } from '../shared/places'
-import { isSelfPicture, type Made, type PaintQueueItem } from '../shared/zoo'
+import { isSelfPicture, type Made, type PaintQueueItem, type PaintTry } from '../shared/zoo'
 import {
   cleanLookupFailures,
   cleanLookupQuery,
@@ -187,7 +187,7 @@ import {
 import { nextOrder } from '../shared/subjects'
 import { rasterize, nearestColour } from '../shared/raster'
 import { critique, plainJudgeReason, toPng, type Critique } from './mind/art'
-import { PAINT_RETRY_PAUSE_MS, critiquePasses, enqueuePendingPainting, processPaintQueue, settlePendingPainting } from './mind/easel'
+import { PAINT_RETRY_PAUSE_MS, critiquePasses, enqueuePendingPainting, processPaintQueue, repairPaintRecords, settlePendingPainting } from './mind/easel'
 import { MODEL_VISION, MODEL_VISION_FALLBACK } from './mind/model'
 import { BRIDGE, makeWalker, onBridge, route, standAt, walkableAt } from '../src/paths'
 import { PARK_BENCH, ROOMS, STREET_BENCH, benchFor, roomOfPlace, roomWallBlocked } from '../shared/rooms'
@@ -11005,5 +11005,186 @@ await checkAsync(350, 'the paint queue cap is 10 and drops the oldest drawing wi
   if (!logs.some((l) => /dropped oldest/i.test(l))) return `the cap drop was not logged: ${JSON.stringify(logs)}`
   if ((s.paintTries ?? []).length !== 0) return 'the cap drop wrote a paint try'
   if (((s as unknown as { made?: Made[] }).made ?? []).length !== 0) return 'the cap drop wrote a made page'
+  return null
+})
+
+// Check 351: the exact live closed 503 pending record (2 attempts) moves into
+// the paint queue at tick start and writes nothing to made.
+check(351, 'the exact live closed 503 pending drawing moves into the paint queue and writes nothing to made', () => {
+  const s = easelAtStudio()
+  const soul = defaultSoul()
+  const drawAt = new Date('2026-12-20T15:59:55.532Z')
+  const staged = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: 'the house', title: 'the house at morning' },
+    now: drawAt,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success || !s.paintPending?.drawing) return `the live pending fixture failed: ${staged.message}`
+  const drawingKey = figureKey(s.paintPending.drawing)
+  const sourceJson = JSON.stringify(s.paintPending.source ?? null)
+  s.paintPending = {
+    ...s.paintPending,
+    id: 'painting-1797782395532',
+    title: 'the house at morning',
+    subject: 'the house',
+    place: 'studio',
+    at: drawAt.toISOString(),
+    judgeOutcome: 'unjudged',
+    judgeReason: 'http 503',
+    judgeAttempts: 2,
+    judgeAt: '2026-12-20T16:38:59.472Z',
+    judgeClosed: true,
+  }
+  s.paintWaitUntil = '2026-12-20T17:13:59.472Z'
+  s.paintQueue = []
+  const madeBefore = ((s as unknown as { made?: Made[] }).made ?? []).length
+  const triesBefore = (s.paintTries ?? []).length
+  const now = new Date('2026-12-20T16:50:00.000Z')
+  const logs: string[] = []
+  const repaired = repairPaintRecords(s, now, (line) => logs.push(line))
+  if (!repaired.changed || !repaired.pendingMoved || repaired.triesMoved !== 0 || repaired.dropped !== 0)
+    return `the live pending repair result is wrong: ${JSON.stringify(repaired)}`
+  if (s.paintPending || s.paintWaitUntil)
+    return `the closed pending record was not cleared: pending ${Boolean(s.paintPending)}, wait ${s.paintWaitUntil}`
+  const queue = s.paintQueue ?? []
+  if (queue.length !== 1) return `the paint queue holds ${queue.length} drawings after the repair, not one`
+  const q = queue[0]
+  if (q.id !== 'painting-1797782395532' || q.title !== 'the house at morning' || q.subject !== 'the house')
+    return `the repaired queue item lost its facts: ${JSON.stringify({ id: q.id, title: q.title, subject: q.subject })}`
+  if (q.place !== 'studio' || q.at !== drawAt.toISOString()) return 'the repaired queue item lost its place or time'
+  if (!q.drawing || figureKey(q.drawing) !== drawingKey) return 'the repaired queue item lost its real drawing'
+  if (JSON.stringify(q.source ?? null) !== sourceJson) return 'the repaired queue item lost its source'
+  if (q.lastError !== 'http 503') return `the repaired queue item kept reason \"${q.lastError}\", not http 503`
+  const gap = Date.parse(q.nextTryAt) - now.getTime()
+  if (gap !== PAINT_QUEUE_BASE_MS) return `the repaired queue item waits ${gap} ms, not 20 minutes`
+  if (((s as unknown as { made?: Made[] }).made ?? []).length !== madeBefore)
+    return 'the pending repair wrote a made page'
+  if ((s.paintTries ?? []).length !== triesBefore) return 'the pending repair wrote a paint try'
+  if (!/waiting for the judge/i.test(s.activity) || !/unjudged: http 503/.test(s.activity))
+    return `the repaired state does not say it is waiting: ${s.activity}`
+  if (!logs.some((l) => /paint repair: moved closed unjudged pending/i.test(l)))
+    return `the pending repair did not log a plain line: ${JSON.stringify(logs)}`
+  const again = repairPaintRecords(s, now, () => {})
+  if (again.changed || (s.paintQueue ?? []).length !== 1)
+    return 'the pending repair ran twice or duplicated the queued drawing'
+  return null
+})
+
+// Check 352: the tick repair moves an unjudged service-failure try that still
+// holds a real drawing, but never moves or changes a real judged failed try.
+check(352, 'the repair moves a service-unjudged paint try with a real drawing and leaves a real judged failed try alone', () => {
+  const sourceState = easelAtStudio()
+  const staged = perform({
+    state: sourceState,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the house', title: 'the house at morning' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  const drawing = staged.success ? sourceState.paintPending?.drawing : undefined
+  if (!drawing) return `the try-repair fixture could not make a real drawing: ${staged.message}`
+  const realFailed: PaintTry = {
+    at: '2026-12-19T23:00:00.000Z',
+    try: 2,
+    id: 'painting-real-failed-try',
+    title: 'the house',
+    subject: 'the house',
+    look: 'house',
+    guide: 'Draw the door larger.',
+    shapes: drawing.shapes.length,
+    works: 'A roof and a door are on the paper.',
+    weak: 'The door is very small.',
+    next: 'Draw the door larger.',
+    reads: 'no',
+    verdict: 'failed',
+    fixes: ['the door is too small'],
+    passed: false,
+    outcome: 'judged',
+    drawing,
+  }
+  const serviceTry: PaintTry = {
+    at: '2026-12-19T22:00:00.000Z',
+    try: 1,
+    id: 'painting-service-drawing-try',
+    title: 'the mooring rope',
+    subject: 'the mooring rope',
+    look: 'rope',
+    guide: '',
+    shapes: drawing.shapes.length,
+    works: '',
+    weak: '',
+    next: '',
+    reads: 'unknown',
+    verdict: 'failed',
+    fixes: [],
+    passed: false,
+    outcome: 'unjudged',
+    reason: 'http 503',
+    error: 'http 503',
+    drawing,
+  }
+  const s = easelAtStudio()
+  s.paintPending = null
+  s.paintWaitUntil = null
+  s.paintQueue = []
+  s.paintTries = [realFailed, serviceTry]
+  const realBefore = JSON.stringify(realFailed)
+  const now = new Date('2026-12-20T16:50:00.000Z')
+  const logs: string[] = []
+  const repaired = repairPaintRecords(s, now, (line) => logs.push(line))
+  if (!repaired.changed || repaired.pendingMoved || repaired.triesMoved !== 1 || repaired.dropped !== 0)
+    return `the paintTries repair result is wrong: ${JSON.stringify(repaired)}`
+  if ((s.paintQueue ?? []).length !== 1) return `the paint queue holds ${(s.paintQueue ?? []).length} drawings, not one`
+  const q = s.paintQueue![0]
+  if (q.id !== serviceTry.id || q.lastError !== 'http 503' || !q.drawing)
+    return `the repaired service try lost its facts: ${JSON.stringify({ id: q.id, reason: q.lastError, hasDrawing: Boolean(q.drawing) })}`
+  if (Date.parse(q.nextTryAt) - now.getTime() !== PAINT_QUEUE_BASE_MS)
+    return 'the repaired paintTries drawing does not wait 20 minutes'
+  if (((s as unknown as { made?: Made[] }).made ?? []).length !== 0)
+    return 'the paintTries repair wrote a made page'
+  if ((s.paintTries ?? []).length !== 2) return 'the paintTries repair removed a try record'
+  if (JSON.stringify(s.paintTries![0]) !== realBefore)
+    return 'the repair changed a real judged failed try'
+  if (!s.paintTries![0].drawing || s.paintTries![0].drawingRepaired)
+    return 'a real judged failed try lost or moved its drawing'
+  if (s.paintTries![1].drawing || s.paintTries![1].drawingRepaired !== true)
+    return 'the repaired service try still holds its drawing or has no repair mark'
+  if (!logs.some((l) => /paint repair: moved paint try/i.test(l)))
+    return `the paintTries repair did not log a plain line: ${JSON.stringify(logs)}`
+  const again = repairPaintRecords(s, now, () => {})
+  if (again.changed || (s.paintQueue ?? []).length !== 1)
+    return 'the paintTries repair ran twice or duplicated the queued drawing'
+
+  // A pending drawing with a real judged outcome is not moved either.
+  const judgedPending = easelAtStudio()
+  const staged2 = perform({
+    state: judgedPending,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the house', title: 'the house at morning' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged2.success || !judgedPending.paintPending) return 'the judged pending fixture failed'
+  judgedPending.paintPending = {
+    ...judgedPending.paintPending,
+    judgeOutcome: 'judged',
+    judgeReason: undefined,
+    judgeClosed: true,
+  }
+  judgedPending.paintQueue = []
+  const judgedRepair = repairPaintRecords(judgedPending, now, () => {})
+  if (judgedRepair.changed || (judgedPending.paintQueue ?? []).length > 0 || !judgedPending.paintPending)
+    return 'a judged pending record was moved or cleared by the repair'
   return null
 })

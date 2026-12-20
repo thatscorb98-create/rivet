@@ -517,6 +517,49 @@ const workFromQueued = (item: PaintQueueItem): Made => {
   return work
 }
 
+/** True for a plain service failure reason, never a real judge verdict. */
+export function isServiceJudgeReason(raw: unknown): boolean {
+  const text = (typeof raw === 'string' ? raw : raw instanceof Error ? raw.message : String(raw ?? '')).trim()
+  if (!text) return false
+  if (/\bhttp\s*[45]\d\d\b/i.test(text) || /\b[45]\d\d\b/.test(text)) return true
+  if (/\b(no key|missing key|nvidia_api_key|api key)\b/i.test(text) && /\b(no|not|missing|unset|absent)\b/i.test(text))
+    return true
+  if (/\b(timeout|timed out|time out|abort(?:ed)?|too slow|deadline)\b/i.test(text)) return true
+  if (/\b(empty|blank|no content|no reply|nothing back)\b/i.test(text)) return true
+  if (/\b(not json|bad json|malformed|incomplete|invalid|bad reply|no usable answer)\b/i.test(text)) return true
+  if (/\bdropped for a line\b/i.test(text)) return true
+  if (/^(?:network error|fetch failed|network|connection (?:reset|refused|failed)|econnreset|enotfound|etimedout)$/i.test(text))
+    return true
+  return false
+}
+
+/** A real drawing has a non-empty list of shapes. */
+const isRealDrawing = (d: unknown): d is NonNullable<Made['drawing']> => {
+  if (!d || typeof d !== 'object') return false
+  const shapes = (d as { shapes?: unknown }).shapes
+  return Array.isArray(shapes) && shapes.length > 0
+}
+
+/** Append one item to the capped paint queue, returning the dropped oldest if full. */
+const pushPaintQueue = (
+  state: CreatureState,
+  item: PaintQueueItem,
+  now: Date,
+  log?: (line: string) => void,
+): { queue: PaintQueueItem[]; dropped: PaintQueueItem | null } => {
+  const queue = [...(state.paintQueue ?? []), item]
+  let dropped: PaintQueueItem | null = null
+  while (queue.length > PAINT_QUEUE_MAX) dropped = queue.shift() ?? dropped
+  state.paintQueue = queue
+  if (dropped) {
+    const droppedName = dropped.title || dropped.subject || dropped.id
+    const line = `The paint queue was full (${PAINT_QUEUE_MAX}). Dropped the oldest drawing, "${droppedName}", so newer drawings can keep waiting for the judge.`
+    appendTrace(state, { at: now.toISOString(), action: 'event', place: 'studio', text: line })
+    log?.(`paint queue full: dropped oldest "${droppedName}"`)
+  }
+  return { queue, dropped }
+}
+
 /**
  * Move a pending drawing that the judge could not see into the paint queue.
  *
@@ -556,10 +599,7 @@ export function enqueuePendingPainting(
     gapMs: PAINT_QUEUE_BASE_MS,
     nextTryAt: new Date(now.getTime() + PAINT_QUEUE_BASE_MS).toISOString(),
   }
-  const queue = [...(state.paintQueue ?? []), item]
-  let dropped: PaintQueueItem | null = null
-  while (queue.length > PAINT_QUEUE_MAX) dropped = queue.shift() ?? dropped
-  state.paintQueue = queue
+  const { queue, dropped } = pushPaintQueue(state, item, now, log)
   state.paintPending = null
   state.paintWaitUntil = null
   const title = item.title || item.subject || 'a drawing'
@@ -583,14 +623,114 @@ export function enqueuePendingPainting(
     timestamp: at,
     secs: 60,
   }
-  if (dropped) {
-    const droppedName = dropped.title || dropped.subject || dropped.id
-    const line = `The paint queue was full (${PAINT_QUEUE_MAX}). Dropped the oldest drawing, "${droppedName}", so newer drawings can keep waiting for the judge.`
-    appendTrace(state, { at: now.toISOString(), action: 'event', place: 'studio', text: line })
-    log?.(`paint queue full: dropped oldest "${droppedName}"`)
-  }
   log?.(`easel: ${title} moved to the paint queue (${why}); ${queue.length} waiting`)
   return { queued: item, dropped }
+}
+
+export type PaintRepairResult = {
+  changed: boolean
+  pendingMoved: boolean
+  triesMoved: number
+  dropped: number
+}
+
+/**
+ * One-time repair at tick start: move closed unjudged service-failure drawings
+ * that still exist in state into the paint queue. Never touches a real verdict.
+ */
+export function repairPaintRecords(
+  state: CreatureState,
+  now: Date = new Date(),
+  log?: (line: string) => void,
+): PaintRepairResult {
+  let pendingMoved = false
+  let triesMoved = 0
+  let droppedCount = 0
+  // 1. A closed unjudged pending drawing with a real drawing and service reason.
+  const pending = state.paintPending
+  if (
+    pending &&
+    isRealDrawing(pending.drawing) &&
+    pending.judgeOutcome === 'unjudged' &&
+    pending.judgeClosed === true &&
+    isServiceJudgeReason(pending.judgeReason)
+  ) {
+    const moved = enqueuePendingPainting(state, now, log)
+    if (moved.queued) {
+      pendingMoved = true
+      if (moved.dropped) droppedCount += 1
+      const name = moved.queued.title || moved.queued.subject || moved.queued.id
+      appendTrace(state, {
+        at: now.toISOString(),
+        action: 'event',
+        place: 'studio',
+        text: `Repair: moved the closed unjudged drawing "${name}" into the paint queue (${moved.queued.lastError}).`,
+      })
+      log?.(`paint repair: moved closed unjudged pending "${name}" into the paint queue (${moved.queued.lastError})`)
+    }
+  }
+  // 2. Any old paintTries entry that still holds a real drawing, was unjudged by
+  // a service reason, and never reached made. A real judged try is left alone.
+  const madeIds = new Set(
+    ((state as unknown as { made?: Made[] }).made ?? []).map((m) => m?.id).filter(Boolean),
+  )
+  const queueIds = new Set((state.paintQueue ?? []).map((q) => q.id))
+  const tries = state.paintTries ?? []
+  let triesChanged = false
+  for (const t of tries) {
+    if (!t) continue
+    const drawing = t.drawing
+    if (!isRealDrawing(drawing)) continue
+    if (t.drawingRepaired || t.passed) continue
+    if (t.outcome === 'judged') continue
+    const rawReason = t.reason ?? t.error
+    if (!isServiceJudgeReason(rawReason)) continue
+    if (t.outcome && t.outcome !== 'unjudged') continue
+    // old records without outcome are accepted only when they have the service
+    // failure shape (unknown reads, failed placeholder, service error text)
+    if (!t.outcome && !(t.error && t.reads === 'unknown' && t.verdict === 'failed')) continue
+    if (madeIds.has(t.id) || queueIds.has(t.id)) continue
+    const why = plainJudgeReason(rawReason)
+    const work = t as PaintTry & Partial<Made>
+    const look = t.source?.look ?? (t.look ? (t.look as PaintQueueItem['subjectKey']) : undefined)
+    const item: PaintQueueItem = {
+      id: t.id,
+      at: t.at ?? now.toISOString(),
+      kind: 'painting',
+      title: t.title,
+      subject: t.subject ?? work.subject ?? '',
+      drawing,
+      place: (typeof t.place === 'string' && t.place) || 'studio',
+      ...(t.source ? { source: t.source } : {}),
+      ...(t.subjectKey ? { subjectKey: t.subjectKey } : look ? { subjectKey: look } : {}),
+      ...(t.self ? { self: true } : {}),
+      ...(typeof t.day === 'number' ? { day: t.day } : {}),
+      ...(work.followed ? { followed: work.followed } : {}),
+      lastError: why,
+      attempts: 0,
+      queuedAt: now.toISOString(),
+      gapMs: PAINT_QUEUE_BASE_MS,
+      nextTryAt: new Date(now.getTime() + PAINT_QUEUE_BASE_MS).toISOString(),
+    }
+    const { dropped } = pushPaintQueue(state, item, now, log)
+    if (dropped) droppedCount += 1
+    queueIds.add(item.id)
+    t.drawingRepaired = true
+    delete t.drawing
+    triesChanged = true
+    triesMoved += 1
+    const name = item.title || item.subject || item.id
+    appendTrace(state, {
+      at: now.toISOString(),
+      action: 'event',
+      place: 'studio',
+      text: `Repair: moved the unjudged drawing "${name}" from paintTries into the paint queue (${why}).`,
+    })
+    log?.(`paint repair: moved paint try "${name}" with a real drawing into the paint queue (${why})`)
+  }
+  if (triesChanged) state.paintTries = tries
+  if ((pendingMoved || triesMoved > 0) && !state.paintPending) state.paintWaitUntil = null
+  return { changed: pendingMoved || triesMoved > 0, pendingMoved, triesMoved, dropped: droppedCount }
 }
 
 export type QueueResult = {
