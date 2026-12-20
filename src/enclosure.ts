@@ -19,7 +19,6 @@ import { benchFor, floorAt, roomAt } from '../shared/rooms'
 import { cleanInterestWords } from '../shared/interests'
 import { cleanInnerWords, type Aspiration, type Dream, type ExistAnswer, type Insight } from '../shared/inner-life'
 import { groupThoughts, liveThoughtsOf, type ThoughtTopic } from '../shared/thought-topics'
-import { moodOf } from '../shared/mood'
 
 /** The parts of his file that the page reads and older files may not have. */
 type Soul = {
@@ -318,6 +317,10 @@ export async function startEnclosure(): Promise<void> {
   const set = (id: string, text: string) => {
     const node = document.getElementById(id)
     if (node && node.textContent !== text) node.textContent = text
+    for (const mirror of Array.from(document.querySelectorAll(`[data-mirror="${id}"]`))) {
+      const el = mirror as HTMLElement
+      if (el.textContent !== text) el.textContent = text
+    }
   }
 
   // ---- one painting, full screen -----------------------------------------
@@ -489,11 +492,7 @@ export async function startEnclosure(): Promise<void> {
       button?.setAttribute('aria-selected', on ? 'true' : 'false')
       button?.setAttribute('tabindex', on ? '0' : '-1')
     }
-    const titleNode = document.getElementById('sheetTitle')
-    if (titleNode) titleNode.textContent = document.getElementById(id)?.dataset.title ?? ''
-    const countNode = document.getElementById('sheetCount')
-    if (countNode) countNode.textContent = ''
-    if (state) sheetHeadDom(state)
+    if (state) sheetCountsDom(state)
     // opening his mind always starts at the top of the topic list, biggest first
     if (id === 'thoughtSheet') {
       openTopic = ''
@@ -526,8 +525,6 @@ export async function startEnclosure(): Promise<void> {
   for (const [btn, pane] of panes) {
     document.getElementById(btn)?.addEventListener('click', () => openSheet(pane, true))
   }
-  document.getElementById('namePill')?.addEventListener('click', () => openSheet('diarySheet', true))
-  document.getElementById('sheetClose')?.addEventListener('click', () => openSheet(activePane, false))
   // real tabs: arrow keys, Home and End move between the five tabs
   panes.forEach(([btn], index) => {
     document.getElementById(btn)?.addEventListener('keydown', (e) => {
@@ -743,8 +740,8 @@ export async function startEnclosure(): Promise<void> {
       const status = open ? 'waiting' : 'done'
       const told = open
         ? ''
-        : `<p class="wantTold"><b>he was told:</b> ${esc(r.answer)}</p><p class="wantMeta">answered ${esc(r.answeredDay)}</p>`
-      return `<li class="wantCard" data-status="${r.status}"><div class="wantTop"><span class="wantTitle">${esc(r.text)}</span><span class="pill ${status}">${status}</span></div><p class="wantWhy">He asked about ${esc(r.aboutLabel)} on ${esc(r.day)}.</p>${told}</li>`
+        : `<span class="askAnswer">Corbin said: ${esc(r.answer)}</span><em>answered ${esc(r.answeredDay)}</em>`
+      return `<li class="mind ${open ? 'thought' : 'action'} wantRow" data-status="${r.status}"><span class="tag wantBadge ${status}">${status}</span><span class="what">${esc(r.text)}</span><em>asked ${esc(r.day)} · ${esc(r.aboutLabel)}</em>${told}</li>`
     }
     const openRows = shown.filter((r) => r.status === 'open')
     const closedRows = shown.filter((r) => r.status === 'answered')
@@ -767,9 +764,6 @@ export async function startEnclosure(): Promise<void> {
   function mapDom(s: Live) {
     const place = spotOf(String(s.place ?? 'middle') as Parameters<typeof spotOf>[0])
     set('mapPlace', place.label)
-    const held = (s as Live & { moodHold?: { key?: string } }).moodHold?.key
-    set('nameState', ` · ${held || moodOf(s).key}`)
-    document.getElementById('namePill')?.setAttribute('aria-label', `Rivet · ${held || moodOf(s).key}. Open his diary`)
     const thoughtNode = document.getElementById('mapThought')
     const thought = String(s.thought ?? '').trim()
     if (thoughtNode) {
@@ -855,18 +849,22 @@ export async function startEnclosure(): Promise<void> {
       : '<p class="none">nothing written yet</p>'
   }
 
-  /** The sheet header count, read from the real list the open tab shows. */
-  function sheetHeadDom(s: Live) {
+  /** The count beside every sheet title, read from the real list that sheet shows. */
+  function sheetCountsDom(s: Live) {
     if (sheetEl) sheetEl.dataset.pane = activePane
-    const title = document.getElementById(activePane)?.dataset.title ?? ''
-    set('sheetTitle', title)
-    let count = 0
-    if (activePane === 'chatSheet') count = (s.chat ?? []).length
-    else if (activePane === 'thoughtSheet') count = liveThoughtsOf(s as unknown as CreatureState).length
-    else if (activePane === 'requestSheet') count = askRows(s).length
-    else if (activePane === 'moreSheet') count = (s.made ?? []).length
-    else if (activePane === 'diarySheet') count = (s.journal ?? []).length
-    set('sheetCount', String(count))
+    const counts: Record<string, number> = {
+      chatSheet: (s.chat ?? []).length,
+      thoughtSheet: liveThoughtsOf(s as unknown as CreatureState).length,
+      requestSheet: askRows(s).length,
+      moreSheet: madeList(s).length,
+      diarySheet: diaryOf(s).length,
+    }
+    for (const [pane, count] of Object.entries(counts)) {
+      for (const node of Array.from(document.querySelectorAll(`[data-count="${pane}"]`))) {
+        const text = String(count)
+        if (node.textContent !== text) node.textContent = text
+      }
+    }
     for (const dot of Array.from(document.querySelectorAll('[data-ask-dot]'))) {
       ;(dot as HTMLElement).hidden = !hasOpenAsk(s)
     }
@@ -1159,7 +1157,7 @@ export async function startEnclosure(): Promise<void> {
     innerDom(s)
     thoughtsDom(s)
     requestsDom(s)
-    sheetHeadDom(s)
+    sheetCountsDom(s)
     // the closed card can grow with real text: keep the camera buttons clear above it
     if (sheetEl && !sheetEl.classList.contains('open')) {
       const h = Math.round(sheetEl.getBoundingClientRect().height)

@@ -1165,3 +1165,336 @@ body {
 .sheetBody #made {
   margin-top: 4px;
 }
+
+/* ---------------------------------------------------- the kept map card and diary --- */
+
+/* The old dark sheet stays the frame. The kept map card is one quiet block in
+   the same dark card, line and text colours as the rest of the old sheet. */
+.panel:not(.open) {
+  height: auto;
+}
+
+.mapCard {
+  order: 2;
+  display: block;
+  flex: none;
+  min-width: 0;
+  margin: 0 10px 4px;
+  padding: 8px 11px 9px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #131a1e;
+  color: var(--ink);
+}
+
+.mapCardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mapCardLabel {
+  min-width: 0;
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.mapCardBadge {
+  flex: none;
+  font-size: 10.5px;
+  color: #7d8b93;
+  white-space: nowrap;
+}
+
+.mapCardTitle {
+  display: block;
+  margin: 2px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.mapMain {
+  display: block;
+  min-width: 0;
+}
+
+.mapNowRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nowKicker {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.mapMain #lineAge {
+  flex: none;
+  margin: 0;
+  font-size: 10.5px;
+  color: #7d8b93;
+  white-space: nowrap;
+}
+
+.mapCard #line {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #dfe6e9;
+  overflow-wrap: anywhere;
+}
+
+.mapThought {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  font-style: italic;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.dashRule {
+  height: 0;
+  margin: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.mapThought[hidden],
+.recentActs[hidden],
+.becauseBlock[hidden],
+.dashRule[hidden] {
+  display: none;
+}
+
+.miniLabel {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7d8b93;
+}
+
+.recentList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 3px;
+}
+
+.recentList li {
+  position: relative;
+  padding-left: 11px;
+  font-size: 12px;
+  line-height: 1.38;
+  color: #dfe6e9;
+  overflow-wrap: anywhere;
+}
+
+.recentList li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #d9b25e;
+}
+
+.becauseRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.becauseLine {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.38;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.becauseAge {
+  flex: none;
+  font-size: 10.5px;
+  color: #7d8b93;
+  white-space: nowrap;
+}
+
+.becauseNext {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.becauseNext[hidden] {
+  display: none;
+}
+
+.panel.open .mapCard {
+  display: none;
+}
+
+.panel.dragging .mapCard {
+  display: none;
+}
+
+/* The sheet status strip uses the same line as the map card. */
+.sheetStatus .statusLine {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.sheetStatus .lineAge {
+  margin: 0;
+}
+
+/* Each old sheet header keeps its title, a small real count and a close button. */
+.sheetTopTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sheetCount {
+  flex: none;
+  font-size: 10px;
+  color: #7d8b93;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheetClose {
+  flex: none;
+}
+
+/* waiting and done badges on what he asks for, in the old flat palette */
+.sheet .chat li.mind.wantRow .wantBadge {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.sheet .chat li.mind.wantRow .wantBadge.waiting {
+  color: #241a08;
+  background: #d9b25e;
+}
+
+.sheet .chat li.mind.wantRow .wantBadge.done {
+  color: #06131a;
+  background: #7fb489;
+}
+
+.sheet .chat li.wantRow .what {
+  overflow-wrap: anywhere;
+}
+
+.sheet .chat li.wantRow .askAnswer {
+  overflow-wrap: anywhere;
+}
+
+/* the diary story and notes, dark and plain like the rest of the old sheet */
+.sheet .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 6px;
+}
+
+.sheet .row .label {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.storyCard {
+  display: grid;
+  gap: 9px;
+  margin: 0 0 4px;
+}
+
+.storyBlock {
+  padding: 2px 0 2px 10px;
+  border-left: 2px solid rgba(217, 178, 94, 0.5);
+}
+
+.storyBlock h3 {
+  margin: 0 0 2px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.storyBlock p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.42;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.storyCard .none {
+  margin: 0;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+#noteList.diary {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+#noteList .entry {
+  display: grid;
+  gap: 3px;
+  padding: 9px 11px;
+  border: 1px solid #1e282d;
+  border-radius: 12px;
+  background: #131a1e;
+}
+
+#noteList .entry .when {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7d8b93;
+}
+
+#noteList .entry span {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #dfe6e9;
+  overflow-wrap: anywhere;
+}

@@ -13,7 +13,7 @@
  * where his numbers came from a timer and every place was a walk away.
  */
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { blank, check, checkAsync, modeFile } from './testkit'
@@ -1102,7 +1102,8 @@ check(165, 'the page has a bigger top and one rounded, draggable scrolling botto
   for (const id of ['bottomSheet', 'sheetGrab', 'sheetScroll', 'when', 'where'])
     if (!html.includes(`id="${id}"`)) return `the page is missing ${id}`
   const tabs = ['his mind', 'what he asks for', 'chat', 'what he made', 'his diary']
-  const tabLabels = [...html.matchAll(/<span class="tabLabel">([^<]+)<\/span>/g)].map((m) => m[1].trim())
+  const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
+  const tabLabels = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
   for (const label of tabs) {
     if (!tabLabels.includes(label)) return `the tab "${label}" is gone or renamed`
   }
@@ -1918,7 +1919,7 @@ check(186, 'the sheet starts closed and the bar holds the five destinations', ()
   if (!/<section class="panel" id="bottomSheet">/.test(html)) return 'the bottom sheet does not start closed in the page markup'
   if (/class="sheet open" id="moreSheet"/.test(html)) return 'the what he made sheet still starts open'
   const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
-  const tabs = [...quick.matchAll(/<span class="tabLabel">([^<]+)<\/span>/g)].map((m) => m[1].trim())
+  const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
   const want = ['his mind', 'what he asks for', 'chat', 'what he made', 'his diary']
   if (tabs.join('|') !== want.join('|')) return `the bar tabs read ${tabs.join(', ')}`
   const grab = html.match(/<button id="sheetGrab"[\s\S]*?<\/button>/)?.[0] ?? ''
@@ -3226,7 +3227,7 @@ check(238, 'the mind panel lists only his thoughts newest at top, and the top li
   const html = readFileSync('index.html', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
   const block = html.slice(html.indexOf('id="thoughtSheet"'), html.indexOf('id="requestSheet"'))
-  if (!/data-title="his thoughts"/.test(block)) return 'the mind panel is not titled his thoughts'
+  if (!/sheetName">his thoughts</.test(block)) return 'the mind panel is not titled his thoughts'
   if (/his thoughts and his actions|ACTION/.test(block)) return 'the mind panel still mentions the actions feed'
   if (!/newest at the top/i.test(block)) return 'the mind panel does not say newest at top'
   const fn = js.slice(js.indexOf('function thoughtsDom'), js.indexOf("document.getElementById('askForm')"))
@@ -3280,7 +3281,7 @@ check(241, 'the pulled-up sheet has five real tabs and each opens its newest lin
   const html = readFileSync('index.html', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
   const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
-  const tabs = [...quick.matchAll(/<span class="tabLabel">([^<]+)<\/span>/g)].map((m) => m[1].trim())
+  const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
   const want = ['his mind', 'what he asks for', 'chat', 'what he made', 'his diary']
   if (tabs.join('|') !== want.join('|')) return `the sheet tabs read ${tabs.join(', ')}`
   const pairs: [string, string][] = [
@@ -3446,7 +3447,7 @@ check(246, 'his mind opens on topics, a topic starts with 3 thoughts, and Show m
   const js = readFileSync('src/enclosure.ts', 'utf8')
   const css = readFileSync('src/zoo.css', 'utf8')
   const mind = html.slice(html.indexOf('id="thoughtSheet"'), html.indexOf('id="requestSheet"'))
-  if (/data-title="his thoughts"/.test(mind) === false) return 'the mind panel title changed'
+  if (/sheetName">his thoughts</.test(mind) === false) return 'the mind panel title changed'
   if (!/biggest topic first/i.test(mind) || !/newest at the top/i.test(mind)) return 'the mind hint does not say topics are biggest first and newest at the top'
   if (!mind.includes('id="thoughtList"') || !mind.includes('id="mindExtras"')) return 'the topic list or the older mind blocks are missing'
   if (mind.indexOf('id="thoughtList"') > mind.indexOf('id="mindExtras"')) return 'the topic list is not above the older mind blocks'
@@ -3625,7 +3626,7 @@ check(250, 'an answered ask shows Corbin\'s answer and day, stays closed, and ne
 
   const js = readFileSync('src/enclosure.ts', 'utf8')
   const html = readFileSync('index.html', 'utf8')
-  if (!js.includes('<b>he was told:</b> ${esc(r.answer)}')) return 'the tab does not show Corbin\'s answer as he was told'
+  if (!js.includes('<span class="askAnswer">Corbin said: ${esc(r.answer)}</span>')) return 'the tab does not show Corbin\'s answer in the old style'
   if (!js.includes('<li class="askGroup">done</li>')) return 'there is no done group heading'
   if (!html.includes('answered ones are under done')) return 'the tab hint does not name the done group'
   return null
@@ -4745,7 +4746,7 @@ check(277, 'the menu is only full world or full menu, and a drag snaps to one of
   if (!/\.panel\.open \.sheetBody\s*\{[^}]*env\(safe-area-inset-top\)/.test(css)) return 'the full-screen menu top line can be cut off by the notch'
   const html = readFileSync('index.html', 'utf8')
   const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
-  const tabs = [...quick.matchAll(/<span class="tabLabel">([^<]+)<\/span>/g)].map((m) => m[1].trim())
+  const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
   if (tabs.join('|') !== ['his mind', 'what he asks for', 'chat', 'what he made', 'his diary'].join('|')) return `the menu tabs changed: ${tabs.join(', ')}`
   return null
 })
@@ -9035,69 +9036,72 @@ check(313, 'the tick cleanup merges duplicate open asks and keeps the older brus
   return null
 })
 
-// Check 314: the phone chrome follows the warm Pino look. Cream cards and
-// pills, navy outlines, the raised orange chat circle with icons over labels,
-// the sky clock, the name pill, and round accessible map buttons.
-check(314, 'the phone chrome follows the Pino look with cream cards, navy outlines, a raised orange chat and icon labels', () => {
+// Check 314: the old phone chrome is back: a plain top bar, plain map buttons
+// with clear labels, and the old dark palette instead of the Pino look.
+check(314, 'the old phone chrome is back: a plain top bar and flat dark bottom bar with plain text tabs', () => {
   const html = readFileSync('index.html', 'utf8')
-  const css = readFileSync('src/pino.css', 'utf8')
-  if (!html.includes('./src/pino.css')) return 'the pino stylesheet is not linked'
-  for (const want of [
-    '--cream: #f8e3cf',
-    '--navy: #1e2547',
-    '--orange: #f2a14c',
-    '--sky: #bfe3f7',
-    'border: 2px solid var(--navy);',
-    'border-radius: 999px;',
-    'border: 1.5px dashed rgba(30, 37, 71, 0.28);',
-  ]) if (!css.includes(want)) return `the pino look is missing: ${want}`
-  if (!/\.panel:not\(\.open\) \.quick button\.center \.tabIcon\s*\{[^}]*background:\s*var\(--orange\);/.test(css))
-    return 'the chat item is not a raised orange circle'
-  if (!/\.panel:not\(\.open\) \.quick button\.center \.tabIcon\s*\{[^}]*margin-top:\s*-29px;/.test(css))
-    return 'the chat circle does not poke above the bar'
-  if (!/\.panel:not\(\.open\) \.quick button\.on\s*\{[^}]*background:\s*rgba\(242, 161, 76, 0\.24\);/.test(css))
-    return 'the active bar item has no soft tinted pill'
-  const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
-  const icons = (quick.match(/class="tabIcon"/g) ?? []).length
-  const labels = (quick.match(/class="tabLabel"/g) ?? []).length
-  if (icons !== 5 || labels !== 5) return `the bar has ${icons} icons and ${labels} labels, not five of each`
-  if (!/id="roamBtn"[^>]*aria-label="free roam"/.test(html) || !/id="lockBtn"[^>]*aria-label="lock on"/.test(html))
-    return 'the map buttons have no clear accessible names'
-  if (!/class="cams"[\s\S]*?id="roamBtn"[^>]*>[\s\S]*?<svg[\s\S]*?id="lockBtn"[^>]*>[\s\S]*?<svg/.test(html)) return 'the map buttons do not carry icons'
-  if (!/class="name" id="namePill"[\s\S]*?class="nameMark"[\s\S]*?id="nameState"/.test(html))
-    return 'the name pill has no mark and state'
-  if (!/class="clock"[\s\S]*?class="sun"[\s\S]*?id="when"/.test(html)) return 'the clock is not a sun pill'
+  const css = readFileSync('src/zoo.css', 'utf8')
+  if (!html.includes('content="#0a0e11"')) return 'the old dark theme color is gone'
+  if (!/<div class="head">\s*<span class="name">RIVET<\/span>\s*<span class="clock"><b id="when">day 1 · 00:00<\/b><i id="where">the yard<\/i><\/span>\s*<\/div>/.test(html))
+    return 'the old plain top bar with RIVET and the clock is missing'
+  if (html.includes('namePill') || html.includes('nameMark') || html.includes('nameState') || html.includes('class="sun"'))
+    return 'a Pino name pill or sun clock is still in the page'
+  for (const bit of [
+    '--bg: #0a0e11',
+    '--ink: #e7e0d2',
+    '--dim: #9aa3a0',
+    '--card: rgba(255, 255, 255, 0.035)',
+    'background: #0c1216;',
+    'border-radius: 22px 22px 0 0;',
+  ]) if (!css.includes(bit)) return `the old dark look is missing: ${bit}`
+  for (const bad of ['--cream', '--navy', '--orange', '--sky', '--hand', '--round', 'Gaegu', 'Nunito'])
+    if (css.includes(bad)) return `a Pino style token is still in the old stylesheet: ${bad}`
+  if (!/<button id="roamBtn"[^>]*aria-label="free roam"[^>]*>free roam<\/button>/.test(html))
+    return 'free roam is not a plain map button with its accessible name'
+  if (!/<button id="lockBtn"[^>]*aria-label="lock on"[^>]*>lock on<\/button>/.test(html))
+    return 'lock on is not a plain map button with its accessible name'
+  if (/class="tabIcon"|class="tabLabel"|class="center"/.test(html))
+    return 'Pino icons or the raised chat button are still in the tab bar'
   return null
 })
 
-// Check 315: the collapsed map card reads his real place, act, wondering,
-// recent acts, and why with an age and one more line. No invented text.
-check(315, 'the collapsed map card shows his real place, act, wondering, recent acts and because line with ages', () => {
+// Check 315: the kept recently card shows his real place, act, wondering,
+// recent acts, and why with an age and one more line, in the old dark style.
+check(315, 'the kept recently card shows his real place, act, wondering, recent acts and because line with ages in the old dark style', () => {
   const html = readFileSync('index.html', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
+  const css = readFileSync('src/zoo.css', 'utf8')
   for (const id of ['mapCard', 'mapPlace', 'mapThought', 'recentActs', 'becauseLine', 'becauseAge', 'becauseNext', 'lineAge'])
-    if (!html.includes(`id="${id}"`)) return `the map card is missing ${id}`
-  if (!/<p id="line">/.test(html)) return 'the map card lost the current act line'
-  if (!html.includes('right now')) return 'the map card has no right now label'
-  if (!/function mapDom\(s: Live\)/.test(js)) return 'the map card has no real data reader'
+    if (!html.includes(`id="${id}"`)) return `the recently card is missing ${id}`
+  if (!/<p id="line">/.test(html)) return 'the recently card lost the current act line'
+  if (!html.includes('right now')) return 'the recently card has no right now label'
+  if (!html.includes("Rivet's yard")) return 'the recently card has no place label'
+  if (!/function mapDom\(s: Live\)/.test(js)) return 'the recently card has no real data reader'
   for (const bit of ['s.thought', 's.memory', 's.decisions', 'why.because', 'why.think', 'Because of ${reason'])
-    if (!js.includes(bit)) return `the map card does not read ${bit}`
+    if (!js.includes(bit)) return `the recently card does not read ${bit}`
   if (!js.includes('oneLine(a.text)')) return 'the recent acts are not real memory lines'
   if (!js.includes('why.at')) return 'the because line has no real age'
-  if (!js.includes("set('nameState', ` · ${held || moodOf(s).key}`)")) return 'the name pill state does not come from his real mood'
+  if (js.includes('namePill') || js.includes('nameState') || js.includes('moodOf'))
+    return 'the old top bar still reads a Pino name pill or mood'
+  const card = css.match(/\.mapCard\s*\{[^}]*\}/)?.[0] ?? ''
+  if (!card.includes('background: #131a1e;') || !card.includes('border: 1px solid var(--line);'))
+    return 'the recently card is not in the old flat dark style'
+  if (!css.includes('.recentList li::before') || !/\.recentList li::before\s*\{[^}]*background:\s*#d9b25e;/.test(css))
+    return 'the recently list lost its old gold marker'
   return null
 })
 
-// Check 316: the asks sheet has waiting/done cards with he was told, the mind
-// keeps biggest-first topic cards, and the diary shows only his real records.
-check(316, 'the asks sheet has waiting and done cards, the mind keeps biggest-first topics, and the diary reads real records', () => {
+// Check 316: the asks list keeps waiting/done badges in the old flat look, the
+// mind keeps biggest-first topics, and the diary shows only his real records.
+check(316, 'the asks sheet keeps waiting and done badges in the old flat look, the mind keeps biggest-first topics, and the diary reads real records', () => {
   const html = readFileSync('index.html', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  const css = readFileSync('src/pino.css', 'utf8')
-  for (const bit of ['wantCard', 'pill ${status}', '<b>he was told:</b> ${esc(r.answer)}', "const status = open ? 'waiting' : 'done'"])
-    if (!js.includes(bit)) return `the asks cards are missing ${bit}`
-  if (!css.includes('.pill.waiting') || !css.includes('.pill.done')) return 'the waiting and done pill styles are missing'
-  if (!css.includes('background: var(--green-bg);')) return 'the done pill has no soft green fill'
+  const css = readFileSync('src/zoo.css', 'utf8')
+  for (const bit of ['wantRow', 'wantBadge ${status}', '<span class="askAnswer">Corbin said: ${esc(r.answer)}</span>', "const status = open ? 'waiting' : 'done'"])
+    if (!js.includes(bit)) return `the asks rows are missing ${bit}`
+  if (!css.includes('.wantBadge.waiting') || !css.includes('.wantBadge.done')) return 'the waiting and done badge styles are missing'
+  if (!/\.wantBadge\.waiting\s*\{[^}]*background:\s*#d9b25e;/.test(css)) return 'the waiting badge lost its old gold fill'
+  if (!/\.wantBadge\.done\s*\{[^}]*background:\s*#7fb489;/.test(css)) return 'the done badge lost its old green fill'
   if (!js.includes('groupThoughts(s as unknown as CreatureState, lines)') || !js.includes('.reverse()'))
     return 'the mind lost its biggest-first newest-first grouping'
   for (const label of ['Right now', 'Why he is going there', 'The story so far', 'What he wants to do', 'A question he keeps asking', 'The latest change'])
@@ -9109,38 +9113,55 @@ check(316, 'the asks sheet has waiting and done cards, the mind keeps biggest-fi
   return null
 })
 
-// Check 317: the full-screen sheet follows Pino's header and pill tabs: cream
-// surface with dashed inner border, hand-lettered title, small count, round X,
-// and an active navy tab with cream text.
-check(317, 'the full-screen sheet has the Pino header, round close X, dashed inner border and navy active pill tab', () => {
+// Check 317: every tab opens the old full-screen sheet with its own header:
+// the title, the real count and the close button named for a screen reader.
+check(317, 'every tab opens the old full-screen sheet with its own header, title, real count and close button with aria-label', () => {
   const html = readFileSync('index.html', 'utf8')
-  const css = readFileSync('src/pino.css', 'utf8')
-  for (const bit of ['class="sheetHead"', 'class="sheetName" id="sheetTitle"', 'class="sheetCount" id="sheetCount"', 'class="sheetClose"'])
-    if (!html.includes(bit)) return `the sheet header is missing ${bit}`
-  if (!/\.panel\.open::after\s*\{[^}]*border:\s*1\.5px dashed/.test(css)) return 'the open sheet has no dashed inner border'
-  if (!/\.panel\.open \.quick button\.on\s*\{[^}]*background:\s*var\(--navy\);[^}]*color:\s*var\(--cream\);/.test(css))
-    return 'the active sheet tab is not a navy pill with cream text'
-  if (!/\.panel\.open \.quick button\s*\{[^}]*background:\s*transparent;[^}]*color:\s*var\(--navy\);/.test(css))
-    return 'the inactive sheet tabs are not plain dark text'
-  if (!jsHasTitleHeader()) return 'the sheet title does not come from the open pane'
-  function jsHasTitleHeader(): boolean {
-    const js = readFileSync('src/enclosure.ts', 'utf8')
-    return js.includes('?.dataset.title') && js.includes("set('sheetTitle', title)") && js.includes("getElementById('sheetClose')")
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const css = readFileSync('src/zoo.css', 'utf8')
+  const panes = ['chatSheet', 'thoughtSheet', 'requestSheet', 'moreSheet', 'diarySheet']
+  for (const pane of panes) {
+    const at = html.indexOf(`<div class="sheet" id="${pane}"`)
+    if (at < 0) return `the ${pane} panel is missing`
+    const next = html.indexOf('<div class="sheet" id="', at + 10)
+    const block = html.slice(at, next > 0 ? next : html.indexOf('</section>', at))
+    const top = block.match(/<div class="sheetTop">([\s\S]*?)<\/div>/)?.[1] ?? ''
+    if (!/<span class="sheetName">[^<]+<\/span>/.test(top)) return `${pane} has no sheet title`
+    if (!top.includes(`data-count="${pane}"`)) return `${pane} header has no real count slot`
+    const close = top.match(/<button[^>]*class="sheetClose"[^>]*>/)?.[0] ?? ''
+    if (!close.includes(`data-close="${pane}"`)) return `${pane} close button is not wired to ${pane}`
+    if (!close.includes('aria-label="close the sheet"')) return `${pane} close button has no close the sheet label`
+    if (!/>close</.test(top)) return `${pane} has no old plain close text`
   }
+  if (/sheetHead|id="sheetTitle"|id="sheetClose"|sheetHeadRow/.test(html)) return 'the Pino unified header is still in the page'
+  if (/\.panel\.open::after/.test(css)) return 'the Pino dashed inner border is still in the stylesheet'
+  const head = css.match(/\.sheetTopTitle\s*\{[^}]*\}/)?.[0] ?? ''
+  if (!head.includes('display: flex') || !head.includes('gap: 8px')) return 'the old sheet header title and count do not sit in one row'
+  if (!/\.sheetCount\s*\{[^}]*font-size:\s*10px;/.test(css)) return 'the sheet count is not a small old-style count'
+  if (!js.includes('function sheetCountsDom')) return 'the sheet counts have no real data reader'
+  if (!js.includes('diarySheet: diaryOf(s).length')) return 'the diary count does not match the shown notes'
+  if (!js.includes('moreSheet: madeList(s).length')) return 'what he made count does not match the shown list'
+  if (!js.includes('querySelectorAll(`[data-count="${pane}"]`)')) return 'the counts are not written into the sheet headers'
+  if (!js.includes("document.querySelectorAll('[data-close]')")) return 'the sheet close buttons are not wired'
+  if (!js.includes("openSheet((b as HTMLElement).dataset.close ?? '', false)")) return 'a close button does not close its sheet'
   return null
 })
 
-// Check 318: the top text is never cut off, and the map chrome keeps the real
-// layout: no fixed clipping on the top thought or the map card text.
-check(318, 'the top thought wraps and is not clipped, and the map card keeps every line whole', () => {
+// Check 318: the top thought and every recently card and diary line wrap, and
+// the closed recently card can grow instead of cutting its own text off.
+check(318, 'the top thought and recently card lines wrap, and the closed card is not clipped', () => {
   const strip = readFileSync('src/thought-strip.ts', 'utf8')
-  const css = readFileSync('src/pino.css', 'utf8')
+  const css = readFileSync('src/zoo.css', 'utf8')
   if (!strip.includes('white-space: normal;') || !strip.includes('overflow: visible;')) return 'the top thought is clipped'
   if (/\.skyThought\s*\{[^}]*overflow:\s*hidden/.test(strip)) return 'the top thought has hidden overflow'
-  for (const sel of ['#line', '.mapThought', '.becauseLine', '.recentList li', '.wantTitle', '.storyBlock p'])
-    if (!new RegExp(`${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^{]*\\{[^}]*overflow-wrap:\\s*anywhere`).test(css))
+  for (const sel of ['#line', '.mapThought', '.becauseLine', '.recentList li', '.wantRow .what', '.askAnswer', '.storyBlock p', '#noteList .entry span']) {
+    const escaped = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    if (!new RegExp(`${escaped}[^{]*\\{[^}]*overflow-wrap:\\s*anywhere`).test(css))
       return `${sel} can cut off long real words`
-  if (!/\.panel:not\(\.open\)\s*\{[^}]*height:\s*auto;/.test(css)) return 'the closed map card can cut off its own content'
+  }
+  if (!/\.panel:not\(\.open\)\s*\{[^}]*height:\s*auto;/.test(css)) return 'the closed recently card can cut off its own content'
+  if (!/\.mapCard\s*\{[^}]*min-width:\s*0;/.test(css)) return 'the recently card can overflow 390 px'
+  if (!/\.mapCard\s*\{[^}]*overflow-wrap|\.mapCardTitle\s*\{[^}]*overflow-wrap:\s*anywhere/.test(css)) return 'a long place name can overflow the card'
   return null
 })
 
@@ -10030,5 +10051,171 @@ check(328, 'bailjetty, coilrope, mendplank, floatboat, skipstone and weave are s
   const woven = perform({ state: reeds, soul, action: 'weave', params: {}, now: base, madeDir: made, secs: 45 })
   if (!woven.success) return `weave at the reeds failed after the pond cleanup: ${woven.message}`
   if (!keepsakesOf(reeds).reeds?.woven) return 'weave did not leave a woven mat in the keepsake record'
+  return null
+})
+
+// Check 329: the Pino stylesheet and its two fonts are deleted and nothing in
+// the app points at them any more.
+check(329, 'pino.css and the Pino fonts are gone and not referenced anywhere in the app', () => {
+  for (const file of ['src/pino.css', 'src/fonts/gaegu-700.woff2', 'src/fonts/nunito.woff2'])
+    if (existsSync(file)) return `the Pino file is still here: ${file}`
+  if (existsSync('src/fonts')) {
+    const left = readdirSync('src/fonts')
+    if (left.length) return `the old font folder still holds ${left.join(', ')}`
+  }
+  const scanned = ['index.html']
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = `${dir}/${entry.name}`
+      if (entry.isDirectory()) walk(full)
+      else if (/\.(ts|css|html|json|js|mjs)$/.test(entry.name)) scanned.push(full)
+    }
+  }
+  walk('src')
+  for (const file of scanned) {
+    const text = readFileSync(file, 'utf8')
+    if (/pino\.css|gaegu|nunito/i.test(text)) return `${file} still references Pino styles or fonts`
+  }
+  if (!/<link rel="stylesheet" href="\.\/src\/zoo\.css" \/>/.test(readFileSync('index.html', 'utf8')))
+    return 'the old stylesheet link is missing'
+  return null
+})
+
+// Check 330: the old top bar and old flat dark bottom bar markup and styles
+// are back: plain RIVET, the plain clock, plain map buttons, plain text tabs.
+check(330, 'the old plain top bar and flat dark bottom bar markup and styles are back', () => {
+  const html = readFileSync('index.html', 'utf8')
+  const css = readFileSync('src/zoo.css', 'utf8')
+  const head = html.slice(html.indexOf('<div class="head">'), html.indexOf('<div class="cams">'))
+  if (!/<span class="name">RIVET<\/span>/.test(head)) return 'the top bar has no plain RIVET name'
+  if (!/<span class="clock"><b id="when">[^<]+<\/b><i id="where">[^<]+<\/i><\/span>/.test(head)) return 'the top bar clock is not the plain when and where line'
+  if (/<svg|<button|namePill|nameMark|nameState|sun/.test(head)) return 'the top bar still carries Pino pills or icons'
+  const cams = html.match(/<div class="cams">([\s\S]*?)<\/div>/)?.[1] ?? ''
+  if (/<svg/.test(cams)) return 'the map buttons still carry Pino icons'
+  if (!/id="roamBtn"[^>]*>free roam</.test(cams) || !/id="lockBtn"[^>]*>lock on</.test(cams)) return 'the map buttons are not plain text buttons'
+  const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
+  if (/<svg|<span|tabIcon|tabLabel|class="center"/.test(quick)) return 'the bottom bar still carries Pino icons or the raised chat circle'
+  const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
+  if (tabs.join('|') !== ['his mind', 'what he asks for', 'chat', 'what he made', 'his diary'].join('|'))
+    return `the old plain text tabs are not in order: ${tabs.join(', ')}`
+  const panelDark = /\.panel\s*\{[^}]*background:\s*#0c1216;[^}]*border-radius:\s*22px 22px 0 0;/.test(css)
+  if (!panelDark) return 'the bottom bar is not the old flat dark rounded bar'
+  if (!/\.panel \.quick button\s*\{[^}]*border:\s*1px solid var\(--line\);/.test(css)) return 'the old plain dark tab buttons are missing'
+  return null
+})
+
+// Check 331: the diary tab and the recently card are present and wired to his
+// real records, with the old look's dark flat styling.
+check(331, 'the diary tab and the recently card are present and wired to his real records', () => {
+  const html = readFileSync('index.html', 'utf8')
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const css = readFileSync('src/zoo.css', 'utf8')
+  const diaryBtn = html.match(/<button id="diaryBtn"[^>]*>/)?.[0] ?? ''
+  if (!/role="tab"/.test(diaryBtn) || !diaryBtn.includes('aria-controls="diarySheet"')) return 'the diary button is not a real tab for the diary sheet'
+  if (!diaryBtn.includes('aria-label="his diary"')) return 'the diary button has no his diary label'
+  if (!/>his diary<\/button>/.test(html)) return 'the diary tab has no plain his diary text'
+  const diaryAt = html.indexOf('<div class="sheet" id="diarySheet"')
+  if (diaryAt < 0) return 'the diary sheet is missing'
+  const diary = html.slice(diaryAt)
+  if (!diary.includes('role="tabpanel"') || !diary.includes('aria-labelledby="diaryBtn"')) return 'the diary sheet is not a real tab panel'
+  if (!diary.includes('id="diaryStory" class="storyCard"') || !diary.includes('id="noteList" class="diary"')) return 'the diary sheet lost the stories card or his notes'
+  for (const label of ['Right now', 'Why he is going there', 'The story so far', 'What he wants to do', 'A question he keeps asking', 'The latest change'])
+    if (!js.includes(label)) return `the diary story does not read ${label}`
+  if (!js.includes('function diaryDom(s: Live)') || !js.includes('function diaryOf(s: Live)')) return 'the diary has no real record reader'
+  if (!js.includes(".slice(-40)\n      .reverse()")) return 'the diary notes are not newest first'
+  if (!css.includes('.storyBlock p') || !css.includes('#noteList .entry')) return 'the diary has no old dark story and note styles'
+  for (const id of ['mapCard', 'mapPlace', 'mapBadge', 'mapThought', 'recentRule', 'recentActs', 'becauseRule', 'becauseBlock', 'becauseLine', 'becauseAge', 'becauseNext'])
+    if (!html.includes(`id="${id}"`)) return `the recently card is missing ${id}`
+  if (!js.includes('function mapDom(s: Live)')) return 'the recently card has no real data reader'
+  if (!js.includes('const acts = (s.memory ?? [])') || !js.includes('.slice(-2)\n      .reverse()')) return 'the recently card does not show the two newest acts first'
+  if (!js.includes('const why = [...(s.decisions ?? [])]') || !js.includes('becauseNext.hidden = !under')) return 'the recently card does not show the real because line and next step'
+  if (js.includes('namePill') || js.includes('moodOf')) return 'the recently card still hooks the removed Pino name pill'
+  if (!/\.mapCard\s*\{[^}]*background:\s*#131a1e;/.test(css)) return 'the recently card is not in the old dark card colour'
+  return null
+})
+
+// Check 332: all five tabs open and close the full-screen sheet through their
+// own close buttons, with no unreachable close and no dead button.
+check(332, 'all five tabs open and close the full-screen sheet through their own close buttons', () => {
+  const html = readFileSync('index.html', 'utf8')
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const css = readFileSync('src/zoo.css', 'utf8')
+  const pairs: [string, string][] = [
+    ['thoughtBtn', 'thoughtSheet'],
+    ['requestsBtn', 'requestSheet'],
+    ['chatBtn', 'chatSheet'],
+    ['moreBtn', 'moreSheet'],
+    ['diaryBtn', 'diarySheet'],
+  ]
+  for (const [btn, pane] of pairs) {
+    const button = html.match(new RegExp(`<button id="${btn}"[^>]*>`))?.[0] ?? ''
+    if (!/role="tab"/.test(button) || !button.includes(`aria-controls="${pane}"`)) return `${btn} is not a real tab for ${pane}`
+    const at = html.indexOf(`<div class="sheet" id="${pane}"`)
+    if (at < 0) return `${pane} is missing`
+    const next = html.indexOf('<div class="sheet" id="', at + 10)
+    const block = html.slice(at, next > 0 ? next : html.indexOf('</section>', at))
+    if (!/role="tabpanel"/.test(block) || !block.includes(`aria-labelledby="${btn}"`)) return `${pane} is not a real tab panel for ${btn}`
+    const close = block.match(/<button[^>]*class="sheetClose"[^>]*>/)?.[0] ?? ''
+    if (!close.includes(`data-close="${pane}"`) || !close.includes('aria-label="close the sheet"')) return `${pane} has no working close button`
+  }
+  const paneList = js.slice(js.indexOf('const panes'), js.indexOf('const sheetEl'))
+  for (const [, pane] of pairs) if (!paneList.includes(`'${pane}'`)) return `${pane} is not wired in the tab list`
+  if (!js.includes("for (const [btn, pane] of panes) {")) return 'the tab buttons are not wired in one loop'
+  if (!js.includes("document.getElementById(btn)?.addEventListener('click', () => openSheet(pane, true))")) return 'a tab button does not open its sheet'
+  if (!js.includes("for (const b of Array.from(document.querySelectorAll('[data-close]')))")) return 'the close buttons are not wired in one loop'
+  if (!js.includes("b.addEventListener('click', () => openSheet((b as HTMLElement).dataset.close ?? '', false))")) return 'a close button does not fold the sheet'
+  const open = js.slice(js.indexOf('const openSheet'), js.indexOf('openSheet(\'moreSheet\', true)'))
+  if (!open.includes('setSheetOpen(false)')) return 'closing a pane does not fold the sheet back to the bar'
+  const setOpen = js.slice(js.indexOf('const setSheetOpen'), js.indexOf('const showPane'))
+  if (!setOpen.includes("sheetEl.classList.toggle('open', open)")) return 'the sheet open class is not toggled'
+  const show = js.slice(js.indexOf('const showPane'), js.indexOf('const openSheet'))
+  if (!show.includes("node.setAttribute('aria-hidden', on ? 'false' : 'true')")) return 'an inactive tab panel is not hidden from the phone'
+  if (!show.includes('sheetBody.scrollTop = 0')) return 'a newly opened tab does not start at its top'
+  if (!/\.panel\.open\s*\{[^}]*height:\s*100svh;/.test(css)) return 'the open sheet is not full screen'
+  if (!/\.sheetBody \.sheet\.open\s*\{\s*display:\s*block;/.test(css)) return 'the active old sheet does not display'
+  return null
+})
+
+// Check 333: every real list is newest first, except topics which stay biggest
+// first, and the recently list, diary notes and asks all follow that rule.
+check(333, 'every list is newest first, with topics biggest first and the recently list newest first', () => {
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const asks = readFileSync('shared/asks.ts', 'utf8')
+  const requests = readFileSync('shared/requests.ts', 'utf8')
+  const topics = readFileSync('shared/thought-topics.ts', 'utf8')
+  if (!/slice\(-16\)\s*\.reverse\(\)/.test(js)) return 'chat is not newest first'
+  if (!js.includes('const madeList = (s: Live | null): Made[] =>') || !js.includes('return sortNewest(list)')) return 'what he made is not newest first'
+  if (!/const byTime = \(Number\.isFinite\(bt\) \? bt : 0\) - \(Number\.isFinite\(at\) \? at : 0\)/.test(js)) return 'the shared newest-first time sort is gone'
+  if (!js.includes('diaryOf(s)') || !js.includes('.slice(-40)\n      .reverse()')) return 'his notes are not newest first'
+  if (!js.includes('const notesDom =') && !js.includes('function notesDom')) return 'his notes have no renderer'
+  const notes = js.slice(js.indexOf('function notesDom'), js.indexOf('function requestsDom'))
+  if (!notes.includes('const pages = diaryOf(s)')) return 'the diary notes do not use the newest-first diary pages'
+  if (!js.includes('.slice(-2)\n      .reverse()')) return 'the recently acts are not newest first'
+  if (!js.includes('sortNewest') || !js.includes('function sortNewest')) return 'the newest-first helper is gone'
+  if (!js.includes('askRows(s)') || !asks.includes('sort')) return 'the asks list has lost its newest-first sort'
+  if (!requests.includes('if (bt !== at) return bt - at')) return 'the requests list is not newest first'
+  if (!topics.includes('count') || !topics.includes('latestAt')) return 'the topics list has lost its biggest-first data'
+  const fn = js.slice(js.indexOf('function thoughtsDom'), js.indexOf("document.getElementById('askForm')"))
+  if (!fn.includes('groupThoughts(s as unknown as CreatureState, lines)') || !fn.includes('.reverse()')) return 'the thoughts in a topic are not newest first'
+  return null
+})
+
+// Check 334: every sheet scrolls in a phone viewport, no kept card is clipped,
+// and the five tabs can be reached above the safe area.
+check(334, 'every sheet scrolls and no kept card or tab is clipped or unreachable on a phone', () => {
+  const css = readFileSync('src/zoo.css', 'utf8')
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const body = Array.from(css.matchAll(/\.sheetBody\s*\{[^}]*\}/g)).map((m) => m[0]).find((b) => b.includes('overflow-y: auto')) ?? ''
+  if (!body.includes('overflow-y: auto;') || !body.includes('min-height: 0;') || !body.includes('flex: 1 1 auto;'))
+    return 'the sheet body is not a full-height scroll region'
+  if (!/\.panel\.open \.sheetBody\s*\{[^}]*env\(safe-area-inset-top\)/.test(css)) return 'the open sheet can cut off its header under the notch'
+  if (!/\.sheetBody \.sheet \.chat\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/.test(css)) return 'a list is trapped in its own small scroll box'
+  if (!/\.sheetBody \.ask\s*\{[^}]*position:\s*sticky;[^}]*bottom:\s*0;/.test(css)) return 'the chat input is not reachable inside the open chat sheet'
+  if (!/\.panel:not\(\.open\)\s*\{[^}]*height:\s*auto;/.test(css)) return 'the closed recently card is clipped by a fixed bar height'
+  if (!/\.panel\s*\{[^}]*overflow:\s*hidden;/.test(css)) return 'the open sheet does not clip its own rounded frame'
+  if (!/\.panel \.quick\s*\{[^}]*order:\s*3;/.test(css) || !/\.panel \.sheetBody\s*\{[^}]*order:\s*2;/.test(css)) return 'the tab bar is not at the bottom under the open sheet'
+  if (/\.panel \.quick\s*\{[^}]*overflow:\s*hidden;/.test(css)) return 'the tab bar can clip a tab label'
+  if (!js.includes('const measureClosedBar') || !js.includes('ResizeObserver')) return 'the camera buttons do not follow the growing closed card'
+  if (!js.includes('setPanelHeight(barH)')) return 'the sheet height is not passed to the camera buttons'
   return null
 })
