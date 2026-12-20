@@ -12026,6 +12026,15 @@ check(364, 'offers state the real facts and never offer an act the world cannot 
   for (const o of [...treeOffers.can, ...gardenOffers.can, ...studioOffers.can]) {
     if (!o.facts || !o.facts.length) return `offer ${o.name} has no facts`
   }
+
+  // Examine offered at the porch and the park bench must really run there.
+  for (const place of ['porch', 'parkbench']) {
+    const s = base(place)
+    const offered = offersOf({ state: s, soul }, now).can.some((o) => o.name === 'examine')
+    if (!offered) return `examine is not offered at ${place} even though the place has a view`
+    const done = perform({ state: s, soul, action: 'examine', params: {}, now, madeDir: made, secs: 20 })
+    if (!done.success) return `examine was offered at ${place} but failed: ${done.message}`
+  }
   return null
 })
 

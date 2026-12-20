@@ -1779,6 +1779,16 @@ export function perform(args: ActArgs): ActionResult {
     state.activity = 'looking at the porch and the pot'
     return ok(pot ? `You looked at the porch and the pot on it. ${pot.seed} grows in it, ${Math.round(pot.growth * 100)} of 100 grown.` : 'You looked at the porch. The boards are swept and bare, and there is no pot on it yet.', { examined: 'the porch' })
   }
+  if (name === 'examine' && place === 'porch') {
+    state.activity = 'looking out from the porch'
+    drift(state, { curiosity: 0.01, quiet: -0.02 }, -0.002)
+    return ok('You looked out from the porch over the yard. The chair faces the open grass and the path lies below.', { examined: 'the porch' })
+  }
+  if (name === 'examine' && place === 'parkbench') {
+    state.activity = 'looking at the park bench'
+    drift(state, { curiosity: 0.01, quiet: -0.02 }, -0.002)
+    return ok('You looked at the bench in the open park. It faces the pond, and the water lies flat beyond it.', { examined: 'the park bench' })
+  }
   if (name === 'tidy' && (place === 'studio' || place === 'house' || place === 'journal')) {
     const said: Record<string, { note: string; line: string; act: string }> = {
       studio: { note: 'the brushes stand in order by the canvas', line: 'You set the brushes in order by the canvas, clean and head up.', act: 'tidying the brushes' },
