@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 18.32,
+  "hour": 18.33,
   "localDate": "2026-12-20",
   "lastAction": "house",
   "lastResult": "The picture is in the art studio, and you are not standing there.",
@@ -164,53 +164,17 @@
   "lastTick": "2026-12-20T23:20:23.495Z",
   "ticks": 9867,
   "plan": {
-    "goal": "try examine",
-    "steps": [
-      "walking to the house",
-      "sitting on the porch",
-      "stand and think"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-20T23:17:24.656Z",
-    "endsAt": "2026-12-20T23:19:15.847Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-20T23:20:44.747Z",
+    "endsAt": "2026-12-20T23:25:44.747Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: I see the record of failed porch, roost, and house paintings; the picture has no subject; I am sitting at the water seat The examine act failed because the picture was not where I was; I could not paint what was not there",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-20T23:17:26.444Z",
-        "endedAt": "2026-12-20T23:17:46.444Z"
-      },
-      {
-        "at": "porch",
-        "do": "sitting on the porch",
-        "secs": 52,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-20T23:17:46.587Z",
-        "endedAt": "2026-12-20T23:18:38.587Z"
-      },
-      {
-        "at": "porch",
-        "do": "stand and think",
-        "secs": 37,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-20T23:18:38.847Z",
-        "endedAt": "2026-12-20T23:19:15.847Z"
-      }
-    ],
-    "decided": 4,
-    "partial": true
+    "note": "",
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -705,11 +669,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-20T19:06:56.140Z",
-        "growth": 0.6717891249999994,
-        "hoursGrown": 4.478594166666666,
+        "growth": 0.6769932083333328,
+        "hoursGrown": 4.513288055555555,
         "waterings": 1,
         "lastWateredAt": "2026-12-20T19:06:56.140Z",
-        "at": "2026-12-20T23:18:38.847Z",
+        "at": "2026-12-20T23:20:43.745Z",
         "picked": 17,
         "pickedAt": "2026-12-20T19:06:23.844Z",
         "tends": 0,
@@ -802,11 +766,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-20T20:25:44.410Z",
-        "growth": 0.45292224999999997,
-        "hoursGrown": 3.019481666666666,
+        "growth": 0.4581263333333333,
+        "hoursGrown": 3.054175555555555,
         "waterings": 1,
         "lastWateredAt": "2026-12-20T20:25:44.410Z",
-        "at": "2026-12-20T23:18:38.847Z",
+        "at": "2026-12-20T23:20:43.745Z",
         "picked": 12,
         "pickedAt": "2026-12-20T20:25:12.151Z",
         "tends": 0,
@@ -878,7 +842,7 @@
         "picked": 9
       }
     ],
-    "at": "2026-12-20T23:18:38.847Z",
+    "at": "2026-12-20T23:20:43.745Z",
     "work": [
       {
         "at": "2026-12-20T19:31:59.301Z",
@@ -10856,13 +10820,11 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50693999341",
+    "at": "2026-12-20T23:20:44.776Z"
+  },
   "events": [
-    {
-      "at": "2026-12-20T23:17:24.680Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
     {
       "at": "2026-12-20T23:17:25.135Z",
       "kind": "observe",
@@ -11064,6 +11026,11 @@
       "at": "2026-12-20T23:19:36.516Z",
       "kind": "worker",
       "text": "the block closed: 3 acts over 109 of 300 seconds: walking to the house; sitting on the porch; stand and think"
+    },
+    {
+      "at": "2026-12-20T23:20:44.776Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13135,7 +13102,7 @@
         "to": "house"
       },
       "because": "my energy is high",
-      "say": "walk to sandbox to stand and think",
+      "say": "",
       "think": "Something out there wants a closer look and I have the time.",
       "next": "",
       "ok": true,
@@ -13192,7 +13159,7 @@
       "action": "ponder",
       "params": {},
       "because": "I am still with what I chose: sitting on the porch",
-      "say": "stand and think",
+      "say": "",
       "think": "Something out there wants a closer look and I have the time.",
       "next": "",
       "ok": true,
@@ -13351,8 +13318,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 61392,
-  "actionsAt": "2026-12-20T23:16:27.778Z",
+  "actions": 61395,
+  "actionsAt": "2026-12-20T23:18:38.847Z",
   "thoughtLog": [
     {
       "at": "2026-12-19T12:52:30.423Z",
@@ -13579,11 +13546,6 @@
     {
       "at": "2026-12-20T23:15:47.414Z",
       "text": "the greenhouse is where the pot lives, I'll look there first",
-      "from": "him"
-    },
-    {
-      "at": "2026-12-20T23:18:38.847Z",
-      "text": "Sitting on the porch chair, I turn the clay pot over and let it be.",
       "from": "him"
     }
   ],
@@ -14151,7 +14113,7 @@
         "joy": 90,
         "calm": 50
       },
-      "said": "walk to sandbox to stand and think"
+      "said": ""
     },
     {
       "at": "2026-12-20T23:17:46.587Z",
@@ -14170,7 +14132,7 @@
     {
       "at": "2026-12-20T23:18:38.847Z",
       "action": "ponder",
-      "what": "stand and think",
+      "what": "an act",
       "place": "porch",
       "felt": {
         "fullness": 86,
@@ -14179,7 +14141,7 @@
         "joy": 90,
         "calm": 52
       },
-      "said": "stand and think"
+      "said": ""
     }
   ],
   "lastLine": "sitting on the porch",
@@ -15175,11 +15137,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-20T19:06:56.140Z",
-      "growth": 0.6717891249999994,
-      "hoursGrown": 4.478594166666666,
+      "growth": 0.6769932083333328,
+      "hoursGrown": 4.513288055555555,
       "waterings": 1,
       "lastWateredAt": "2026-12-20T19:06:56.140Z",
-      "at": "2026-12-20T23:18:38.847Z",
+      "at": "2026-12-20T23:20:43.745Z",
       "picked": 17,
       "pickedAt": "2026-12-20T19:06:23.844Z",
       "tends": 0,
@@ -15272,11 +15234,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-20T20:25:44.410Z",
-      "growth": 0.45292224999999997,
-      "hoursGrown": 3.019481666666666,
+      "growth": 0.4581263333333333,
+      "hoursGrown": 3.054175555555555,
       "waterings": 1,
       "lastWateredAt": "2026-12-20T20:25:44.410Z",
-      "at": "2026-12-20T23:18:38.847Z",
+      "at": "2026-12-20T23:20:43.745Z",
       "picked": 12,
       "pickedAt": "2026-12-20T20:25:12.151Z",
       "tends": 0,
