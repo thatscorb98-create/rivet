@@ -13,7 +13,7 @@
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "I wrote this in your journal: \"the big tree\"",
+  "activity": "finding that it cannot be done just now",
   "place": "journal",
   "spot": {
     "x": -6.25,
@@ -153,10 +153,10 @@
     }
   ],
   "facing": -1.5708,
-  "hour": 16.83,
+  "hour": 16.85,
   "localDate": "2026-12-20",
   "lastAction": "journal",
-  "lastResult": "You wrote this in your journal: \"the big tree\"",
+  "lastResult": "You already tried readback for the note in the last six hours. Try something else there.",
   "thought": "sitting on the porch",
   "thoughtAt": "2026-12-20T21:49:18.836Z",
   "resting": false,
@@ -215,7 +215,7 @@
         "endedAt": "2026-12-20T21:51:03.529Z"
       }
     ],
-    "decided": 4
+    "decided": 5
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -223,11 +223,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-20T21:41:25.513Z",
-      "kind": "act",
-      "text": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
-    },
     {
       "at": "2026-12-20T21:41:45.677Z",
       "kind": "act",
@@ -302,6 +297,11 @@
       "at": "2026-12-20T21:50:31.529Z",
       "kind": "act",
       "text": "You wrote this in your journal: \"the big tree\""
+    },
+    {
+      "at": "2026-12-20T21:51:03.719Z",
+      "kind": "act",
+      "text": "You already tried readback for the note in the last six hours. Try something else there."
     }
   ],
   "letters": [
@@ -10634,7 +10634,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 15848,
+  "signalsSeenId": 15849,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10835,37 +10835,9 @@
   ],
   "worker": {
     "run": "50684436217",
-    "at": "2026-12-20T21:50:31.530Z"
+    "at": "2026-12-20T21:51:03.720Z"
   },
   "events": [
-    {
-      "at": "2026-12-20T21:47:44.293Z",
-      "kind": "worker",
-      "text": "the block closed: 9 acts over 300 of 300 seconds: walking to the house; looking at the porch; stand and think; walk to sandbox to piling the sand up; piling the sand up; loading the wheelbarrow and pushing it; filling the bucket and carryin"
-    },
-    {
-      "at": "2026-12-20T21:48:55.848Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
-    {
-      "at": "2026-12-20T21:48:56.130Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: scrape"
-    },
-    {
-      "at": "2026-12-20T21:48:56.293Z",
-      "kind": "observe",
-      "text": "It is day 14, 16:48. The light is afternoon light, going gold. clear, the sea doing its one colour. — Your body is doing this: smoothing the sand flat."
-    },
-    {
-      "at": "2026-12-20T21:48:58.748Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (2452 ms, 6792 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 2452,
-      "tokens": 6792
-    },
     {
       "at": "2026-12-20T21:48:58.749Z",
       "kind": "decide",
@@ -11044,6 +11016,32 @@
       "at": "2026-12-20T21:50:31.530Z",
       "kind": "memory",
       "text": "kept: You wrote this in your journal: \"the big tree\""
+    },
+    {
+      "at": "2026-12-20T21:51:03.717Z",
+      "kind": "observe",
+      "text": "It is day 14, 16:49. The light is afternoon light, going gold. clear, the sea doing its one colour. — Your body is doing this: I wrote this in your journal: \"the big tree\"."
+    },
+    {
+      "at": "2026-12-20T21:51:03.718Z",
+      "kind": "decide",
+      "text": "readback: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-20T21:51:03.719Z",
+      "kind": "decide",
+      "text": "readback: read an older note back",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T21:51:03.719Z",
+      "kind": "validate",
+      "text": "readback is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-20T21:51:03.719Z",
+      "kind": "error",
+      "text": "You already tried readback for the note in the last six hours. Try something else there."
     }
   ],
   "lastCall": {
@@ -11055,47 +11053,16 @@
     "response": "{\"consider\":\"i am smoothing sand flat at the yard in afternoon light\",\"notice\":\"the sand flat and afternoon gold light in the yard\",\"interest\":\"how the sand remembers each shape i make\",\"action\":{\"name\":\"walk\",\"params\":{\"to\":\"the reeds at the pond\"}},\"doing\":\"my body moves from the sand to the reeds\",\"because\":\"i want to see what lives in the reeds after walking on sand\",\"narration\":\"i am going to the reeds at the pond to look\",\"think\":\"what lives in the reeds while i walk the yard\",\"next_intention\":\"look at the reeds and see what moves\",\"intention\":\"keep\",\"task\":{\"title\":\"walk to reeds\",\"step\":1,\"of\":3},\"liked\":null}"
   },
   "last": {
-    "success": true,
-    "action": "write",
-    "message": "You wrote this in your journal: \"the big tree\"",
-    "changes": {
-      "journal": "the big tree",
-      "place": "journal",
-      "room": "the journaling place",
-      "station": "the desk",
-      "indoors": true
-    },
+    "success": false,
+    "action": "readback",
+    "message": "You already tried readback for the note in the last six hours. Try something else there.",
+    "changes": {},
     "observations": [],
-    "timestamp": "2026-12-20T21:50:31.529Z",
+    "timestamp": "2026-12-20T21:51:03.719Z",
     "secs": 32
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-20T20:57:59.981Z",
-      "startedAt": "2026-12-20T20:57:59.981Z",
-      "endedAt": "2026-12-20T20:57:59.981Z",
-      "changes": {
-        "hang": "feeder",
-        "slot": 1,
-        "place": "tree",
-        "station": "hang a bird feeder on the big tree"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "hangfeeder",
-      "params": {},
-      "because": "",
-      "say": "hang a bird feeder on the big tree",
-      "think": "The light is good and I want to be out in it.",
-      "next": "",
-      "ok": true,
-      "result": "You hung a small bird feeder from the low branch of the big tree. It hangs straight and replaces anything that was there before.",
-      "learned": "The feeder sways a little and the seed sits in its tray.",
-      "secs": 32,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-20T20:58:32.223Z",
       "startedAt": "2026-12-20T20:58:32.223Z",
@@ -13216,6 +13183,27 @@
       "next": "",
       "ok": true,
       "result": "You wrote this in your journal: \"the big tree\"",
+      "secs": 32,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T21:51:03.719Z",
+      "startedAt": "2026-12-20T21:51:03.719Z",
+      "endedAt": "2026-12-20T21:51:03.719Z",
+      "changes": {
+        "place": "journal"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "readback",
+      "params": {},
+      "because": "",
+      "say": "",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "You already tried readback for the note in the last six hours. Try something else there.",
       "secs": 32,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
@@ -15422,12 +15410,6 @@
     "scrapes": 258
   },
   "trace": [
-    {
-      "at": "2026-12-20T18:01:47.885Z",
-      "action": "hangswing",
-      "place": "tree",
-      "station": "hang a swing on the big tree"
-    },
     {
       "at": "2026-12-20T18:02:25.375Z",
       "action": "hangfeeder",
@@ -18145,6 +18127,13 @@
       "room": "the journaling place",
       "station": "the desk",
       "indoors": true
+    },
+    {
+      "at": "2026-12-20T21:51:03.719Z",
+      "action": "readback",
+      "place": "journal",
+      "refused": true,
+      "why": "You already tried readback for the note in the last six hours. Try something else there."
     }
   ],
   "sitting": null,
