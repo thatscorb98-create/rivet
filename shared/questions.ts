@@ -1,6 +1,7 @@
 import type { CreatureState, QuestionCarry } from './types'
 import { wondersOf, WONDER_REPEAT_MS, type WonderRecord } from './wonders'
 import { isWorthwhileQuestion, plainTopicName, topicFromQuestion } from './thought-topics'
+import { cleanLookupQuery } from './lookup'
 
 /**
  * The real question Rivet carries to the internet cafe.
@@ -269,6 +270,85 @@ export function nextQuestion(state: CreatureState, now: Date = new Date()): Ques
       topic,
       origin: 'person',
     }
+  }
+  return null
+}
+
+/** Something real he can take to the computer: a question, or his own wondering or thought words. */
+export type LookupIdea = {
+  query: string
+  question?: string
+  topic?: string
+  fromWonder?: { id?: string; at?: string; what?: string }
+  source: string
+  origin: 'thought' | 'wonder' | 'person'
+}
+
+/**
+ * What he can really look up now, even without a prepared question.
+ *
+ * First a real question from nextQuestion. If there is none, a recent open
+ * wondering or a recent real thought gives its own words, cleaned by
+ * cleanLookupQuery. Nothing is invented; with no real words it returns null.
+ */
+export function lookupIdeaOf(state: CreatureState, now: Date = new Date()): LookupIdea | null {
+  if (lookupCapReached(state, now)) return null
+  const q = nextQuestion(state, now)
+  if (q) {
+    const query = cleanLookupQuery(String(q.query ?? q.question ?? ''))
+    if (query) {
+      return {
+        query,
+        ...(q.question ? { question: q.question } : {}),
+        ...(q.topic ? { topic: q.topic } : {}),
+        ...(q.fromWonder ? { fromWonder: q.fromWonder } : {}),
+        source: String(q.question || query),
+        origin: q.origin,
+      }
+    }
+  }
+  const nowMs = now.getTime()
+  const lastLookupAt = ms(state.lookups?.slice(-1)[0]?.at)
+  if (lastLookupAt && nowMs - lastLookupAt < LOOKUP_QUIET_MS) return null
+
+  // A recent open wondering gives its own words, with no made-up question.
+  const recentWonders = wondersOf(state)
+    .slice()
+    .sort((a, b) => ms(b.at) - ms(a.at))
+  for (const w of recentWonders) {
+    if (w.status && w.status !== 'open') continue
+    const at = ms(w.at)
+    if (!at || nowMs - at > QUESTION_FRESH_MS) continue
+    const words = clean(w.what)
+    const explicit = clean((w as { question?: string }).question)
+    const asked = explicit && isWorthwhileQuestion(explicit) ? explicit : ''
+    const source = asked || words || explicit
+    const query = cleanLookupQuery(source)
+    if (!query) continue
+    if (lookupRepeatsWonder(state, words || source, explicit, now, true)) continue
+    const topic = (asked ? topicFromQuestion(asked) : '') || plainTopicName(words) || query
+    return {
+      query,
+      ...(asked ? { question: asked } : {}),
+      topic,
+      fromWonder: { ...(w.id ? { id: w.id } : {}), at: w.at, what: w.what },
+      source,
+      origin: 'wonder',
+    }
+  }
+
+  // A recent real thought he already kept can also be looked up in its own words.
+  const recentThoughts = [...(state.thoughtLog ?? [])]
+    .filter((t) => Boolean(t && t.source !== 'lookup' && clean(t.text)))
+    .sort((a, b) => ms(b.at) - ms(a.at))
+  for (const t of recentThoughts) {
+    const at = ms(t.at)
+    if (at && nowMs - at > QUESTION_FRESH_MS) continue
+    const source = clean(t.text)
+    const query = cleanLookupQuery(source)
+    if (!query || query.length < 2) continue
+    const topic = plainTopicName(t.topic ?? '') || plainTopicName(query) || query
+    return { query, topic, source, origin: 'thought' }
   }
   return null
 }

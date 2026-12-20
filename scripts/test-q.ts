@@ -31,6 +31,7 @@ import {
 import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf } from './mind/pull'
 import {
   LOOKUP_CAP_LINE,
+  LOOKUP_CAP_WHY,
   LOOKUP_HOURLY_CAP,
   lookupCapReached,
   lookupCapWaitMs,
@@ -5372,6 +5373,9 @@ check(283, 'the internet cafe is a real storefront with a computer, and a lookup
   sOff.hour = 10
   sOff.day = 240
   syncWorld(sOff, at)
+  ;(sOff as unknown as { wonders?: unknown[] }).wonders = [
+    { id: 'w-offer', at: new Date(Date.now() - 60 * 60_000).toISOString(), what: 'cats', place: 'netcafe', status: 'open' },
+  ]
   const atCafe = offers(sOff)
   const lookupOffer = atCafe.can.find((o) => o.name === 'lookup')
   if (!lookupOffer) return `the computer lookup is not offered at the internet cafe: ${atCafe.cannot?.find((c) => c.name === 'lookup')?.why ?? 'no reason'}`
@@ -8010,6 +8014,7 @@ check(304, 'a chore done twice today is refused and not offered third, creative 
 
   const cafe = blank()
   standAtKey(cafe, 'netcafe')
+  cafe.thoughtLog = [{ at: new Date(now.getTime() - 60 * 60_000).toISOString(), text: 'the garden bed in the evening', from: 'him' }]
   const cafeOff = offersOf({ state: cafe, soul }, now)
   if (!cafeOff.can.some((o) => o.name === 'lookup')) return 'the cafe lookup is not offered while chores are blocked'
   if (cafeOff.can[0]?.name !== 'lookup') return `the cafe lookup does not lead: ${cafeOff.can.slice(0, 5).map((o) => o.name).join(', ')}`
@@ -11284,5 +11289,218 @@ check(354, 'Show more adds three paintings at a time until all paintings are sho
     return 'Show more does not page both paintings and pages through one button'
   if ((js.match(/getElementById\('showMore'\)\?\.addEventListener\('click'/g) ?? []).length !== 1)
     return 'there is not one Show more button handler'
+  return null
+})
+
+// Check 355: places with real work that have not been visited in 4 hours get
+// fairness walks, longest absent first and the cafe at the top of the walk list.
+check(355, 'fairness walks cover the neglected internet cafe and art studio with plain reasons, cafe first', () => {
+  const now = new Date('2026-12-20T18:24:00.000Z')
+  const s = blank()
+  s.place = 'middle'
+  s.spot = { x: spotOf('middle').x, z: spotOf('middle').z }
+  s.hour = 12
+  s.day = 20
+  s.energy = 0.8
+  s.feelings = { fullness: 0.6, energy: 0.8, wonder: 0.5, joy: 0.5, calm: 0.5 }
+  ;(s as unknown as { trace?: unknown[] }).trace = [
+    { at: new Date(now.getTime() - 19 * 3600_000).toISOString(), action: 'lookup', place: 'netcafe' },
+    { at: new Date(now.getTime() - 5 * 3600_000).toISOString(), action: 'examine', place: 'studio' },
+  ]
+  const walks = offersOf({ state: s, soul }, now).can.filter((o) => o.name === 'walk')
+  const cafe = walks.find((o) => o.param === 'netcafe')
+  const studio = walks.find((o) => o.param === 'studio')
+  if (!cafe) return `no walk to the internet cafe after 19 hours: ${walks.map((w) => w.param).join(', ')}`
+  if (!studio) return `no walk to the art studio after 5 hours: ${walks.map((w) => w.param).join(', ')}`
+  if (!/The reason: you have not been to the internet cafe for 19 hours/.test(cafe.line))
+    return `the cafe fairness reason is not plain: ${cafe.line}`
+  if (!/The reason: you have not been to the art studio for 5 hours/.test(studio.line))
+    return `the studio fairness reason is not plain: ${studio.line}`
+  if (walks[0]?.param !== 'netcafe')
+    return `the cafe fairness walk is not near the top: ${walks.map((w) => w.param).join(', ')}`
+  if (walks.findIndex((w) => w.param === 'netcafe') > walks.findIndex((w) => w.param === 'studio'))
+    return 'the longer absent cafe is not before the studio'
+
+  // The studio stays a real destination: with the judge down a pending drawing
+  // blocks paint, but the walk, line and examine offers still exist.
+  const atStudio = blank()
+  atStudio.place = 'studio'
+  atStudio.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+  atStudio.hour = 12
+  atStudio.day = 20
+  atStudio.energy = 0.8
+  atStudio.feelings = { fullness: 0.6, energy: 0.8, wonder: 0.5, joy: 0.5, calm: 0.5 }
+  ;(atStudio as unknown as { made?: unknown[] }).made = [
+    { id: 'paint-old', at: new Date(now.getTime() - 5 * 3600_000).toISOString(), kind: 'painting', title: 'the house', subject: 'the house' },
+  ]
+  ;(atStudio as unknown as { paintPending?: unknown }).paintPending = {
+    id: 'pending-live',
+    at: new Date(now.getTime() - 20 * 60_000).toISOString(),
+    kind: 'painting',
+    title: 'the house at morning',
+    subject: 'the house',
+    drawing: { title: 'the house', shapes: [] },
+    judgeOutcome: 'unjudged',
+    judgeReason: 'http 503',
+    judgeAttempts: 1,
+    judgeAt: new Date(now.getTime() - 10 * 60_000).toISOString(),
+    judgeClosed: false,
+  }
+  const studioCan = offersOf({ state: atStudio, soul }, now).can
+  if (studioCan.some((o) => o.name === 'paint')) return 'paint was offered while the judge-down drawing is pending'
+  if (!studioCan.some((o) => o.name === 'line') || !studioCan.some((o) => o.name === 'examine'))
+    return 'the studio lost line or examine while the judge-down drawing is pending'
+  return null
+})
+
+// Check 356: a place visited 10 minutes ago gets no fairness walk.
+check(356, 'a place visited 10 minutes ago gets no fairness walk', () => {
+  const now = new Date('2026-12-20T18:24:00.000Z')
+  const s = blank()
+  s.place = 'middle'
+  s.spot = { x: spotOf('middle').x, z: spotOf('middle').z }
+  s.hour = 12
+  s.day = 20
+  s.energy = 0.8
+  s.feelings = { fullness: 0.6, energy: 0.8, wonder: 0.5, joy: 0.5, calm: 0.5 }
+  ;(s as unknown as { trace?: unknown[] }).trace = [
+    { at: new Date(now.getTime() - 19 * 3600_000).toISOString(), action: 'lookup', place: 'netcafe' },
+    { at: new Date(now.getTime() - 10 * 60_000).toISOString(), action: 'examine', place: 'studio' },
+  ]
+  const walks = offersOf({ state: s, soul }, now).can.filter((o) => o.name === 'walk')
+  const studioFair = walks.find((o) => o.param === 'studio' && /you have not been to/.test(o.line))
+  if (studioFair) return `a recent studio visit got a fairness walk: ${studioFair.line}`
+  const cafeFair = walks.find((o) => o.param === 'netcafe' && /you have not been to the internet cafe/.test(o.line))
+  if (!cafeFair) return 'the neglected cafe lost its fairness walk'
+  return null
+})
+
+// Check 357: at most two fairness walks are added, longest absent first.
+check(357, 'at most two fairness walks are added, longest absent first', () => {
+  const now = new Date('2026-12-20T18:24:00.000Z')
+  const s = blank()
+  s.place = 'middle'
+  s.spot = { x: spotOf('middle').x, z: spotOf('middle').z }
+  s.hour = 12
+  s.day = 20
+  s.energy = 0.8
+  s.feelings = { fullness: 0.6, energy: 0.8, wonder: 0.5, joy: 0.5, calm: 0.5 }
+  ;(s as unknown as { trace?: unknown[] }).trace = [
+    { at: new Date(now.getTime() - 19 * 3600_000).toISOString(), action: 'lookup', place: 'netcafe' },
+    { at: new Date(now.getTime() - 12 * 3600_000).toISOString(), action: 'look', place: 'garden' },
+    { at: new Date(now.getTime() - 7 * 3600_000).toISOString(), action: 'write', place: 'journal' },
+    { at: new Date(now.getTime() - 5 * 3600_000).toISOString(), action: 'examine', place: 'studio' },
+  ]
+  const fair = offersOf({ state: s, soul }, now).can.filter(
+    (o) => o.name === 'walk' && /you have not been to/.test(String(o.line ?? '')),
+  )
+  if (fair.length !== 2) return `fairness added ${fair.length} walks, not two: ${fair.map((w) => w.param).join(', ')}`
+  if (fair.map((w) => w.param).join(',') !== 'netcafe,garden')
+    return `the fairness walks are not longest absent first: ${fair.map((w) => w.param).join(', ')}`
+  if (fair.some((w) => w.param === 'journal' || w.param === 'studio'))
+    return 'a second-tier absent place got a fairness walk'
+  return null
+})
+
+// Check 358: at the cafe with no prepared question, a real recent wondering or
+// thought offers a lookup in its own words; with no real source no lookup is
+// offered, and look, ponder and wonder stay there.
+check(358, 'at the cafe a real wondering or thought gives a lookup without a prepared question, and no source offers no lookup', () => {
+  const now = new Date()
+  const cafeState = (): CreatureState => {
+    const s = blank()
+    s.place = 'netcafe'
+    s.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+    s.hour = 12
+    s.day = 20
+    s.energy = 0.8
+    s.feelings = { fullness: 0.6, energy: 0.8, wonder: 0.5, joy: 0.5, calm: 0.5 }
+    s.thought = ''
+    s.thoughtLog = []
+    s.lookups = []
+    return s
+  }
+  const wonderCafe = cafeState()
+  ;(wonderCafe as unknown as { wonders?: unknown[] }).wonders = [
+    { id: 'w-live', at: new Date(now.getTime() - 60 * 60_000).toISOString(), what: 'the tide pools', place: 'pond', status: 'open' },
+  ]
+  if (nextQuestion(wonderCafe, now)) return 'a thing-only wondering became a prepared question'
+  const wonderOffers = offersOf({ state: wonderCafe, soul }, now).can
+  const lookup = wonderOffers.find((o) => o.name === 'lookup')
+  if (!lookup) return `the cafe offered no lookup from the recent wondering: ${offersOf({ state: wonderCafe, soul }, now).cannot.map((c) => c.name).join(', ')}`
+  if (!lookup.line.includes('the tide pools')) return `the lookup offer does not use the wondering's words: ${lookup.line}`
+  const chosen = localChosen(lookup, wonderCafe)
+  if (String(chosen.params.query ?? '') !== cleanLookupQuery('the tide pools'))
+    return `the lookup choice query is "${chosen.params.query}", not the wondering's own words`
+  if (chosen.params.question) return `a question was invented for a thing-only wondering: ${chosen.params.question}`
+  if (chosen.params.fromWonder !== 'the tide pools') return 'the lookup choice lost the wondering source'
+
+  // A real recent thought is also a real source, in its own words.
+  const thoughtCafe = cafeState()
+  thoughtCafe.thoughtLog = [
+    { at: new Date(now.getTime() - 2 * 3600_000).toISOString(), text: 'the garden bed is dry today', from: 'him' },
+  ]
+  if (nextQuestion(thoughtCafe, now)) return 'a real thought without a question became a prepared question'
+  const thoughtLookup = offersOf({ state: thoughtCafe, soul }, now).can.find((o) => o.name === 'lookup')
+  if (!thoughtLookup) return 'the cafe offered no lookup from a recent real thought'
+  if (!thoughtLookup.line.includes('the garden bed is dry today'))
+    return `the lookup offer does not use the thought's words: ${thoughtLookup.line}`
+  const thoughtChosen = localChosen(thoughtLookup, thoughtCafe)
+  if (String(thoughtChosen.params.query ?? '') !== cleanLookupQuery('the garden bed is dry today'))
+    return `the thought lookup query is "${thoughtChosen.params.query}"`
+
+  // With nothing real to look up, no lookup is offered; look, ponder and wonder remain.
+  const emptyCafe = cafeState()
+  const emptyOffers = offersOf({ state: emptyCafe, soul }, now)
+  if (emptyOffers.can.some((o) => o.name === 'lookup')) return 'a lookup was offered with no real thought or wondering'
+  for (const name of ['look', 'ponder', 'wonder'] as const) {
+    if (!emptyOffers.can.some((o) => o.name === name)) return `the empty cafe lost its ${name} offer`
+  }
+  return null
+})
+
+// Check 359: the rolling-hour lookup cap is respected at the cafe and on the
+// fairness walk, and the cap message stays the same.
+check(359, 'the lookup cap is respected at the cafe and on fairness walks, with the same cap message', () => {
+  const now = new Date('2026-12-20T18:24:00.000Z')
+  const recentLookups = [30, 20, 10].map((mins, i) => ({
+    at: new Date(now.getTime() - mins * 60_000).toISOString(),
+    url: `https://html.duckduckgo.com/html/?q=test${i}`,
+    address: `https://html.duckduckgo.com/html/?q=test${i}`,
+    title: `test ${i}`,
+    lines: ['a real line'],
+    learned: 'I looked it up and read a real line. It left me feeling wonder.',
+  }))
+  const capped = blank()
+  capped.place = 'netcafe'
+  capped.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+  capped.hour = 12
+  capped.day = 20
+  capped.energy = 0.8
+  capped.feelings = { fullness: 0.6, energy: 0.8, wonder: 0.5, joy: 0.5, calm: 0.5 }
+  ;(capped as unknown as { lookups?: unknown[] }).lookups = recentLookups
+  ;(capped as unknown as { wonders?: unknown[] }).wonders = [
+    { id: 'w-cap', at: new Date(now.getTime() - 60 * 60_000).toISOString(), what: 'the tide pools', place: 'pond', status: 'open' },
+  ]
+  if (!lookupCapReached(capped, now)) return 'the lookup cap fixture is not capped'
+  const cafeOffers = offersOf({ state: capped, soul }, now)
+  if (cafeOffers.can.some((o) => o.name === 'lookup')) return 'a lookup was offered while the cap was reached'
+  const why = cafeOffers.cannot?.find((c) => c.name === 'lookup')?.why
+  if (why !== LOOKUP_CAP_WHY) return `the cap message changed: "${why}"`
+
+  const mid = blank()
+  mid.place = 'middle'
+  mid.spot = { x: spotOf('middle').x, z: spotOf('middle').z }
+  mid.hour = 12
+  mid.day = 20
+  mid.energy = 0.8
+  mid.feelings = { fullness: 0.6, energy: 0.8, wonder: 0.5, joy: 0.5, calm: 0.5 }
+  ;(mid as unknown as { lookups?: unknown[] }).lookups = recentLookups
+  ;(mid as unknown as { trace?: unknown[] }).trace = [
+    { at: new Date(now.getTime() - 19 * 3600_000).toISOString(), action: 'lookup', place: 'netcafe' },
+  ]
+  const midOffers = offersOf({ state: mid, soul }, now)
+  if (midOffers.can.some((o) => o.name === 'walk' && o.param === 'netcafe'))
+    return 'a fairness walk to the cafe was offered while the cap was reached'
   return null
 })

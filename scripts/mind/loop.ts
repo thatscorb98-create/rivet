@@ -16,7 +16,7 @@ import { mirrorInterests, syncStateInterests } from './interest-sync'
 import { mirrorInnerLife, completeDreamsForAct } from './inner-sync'
 import { applyInsightThought, innerRecordOf, pullWithDream, steerWithAspiration } from './inner-pull'
 import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf } from './pull'
-import { carryQuestion, nextQuestion } from '../../shared/questions'
+import { carryQuestion, lookupIdeaOf, nextQuestion } from '../../shared/questions'
 import { redact } from '../../shared/redact'
 import { offersOf, placeJobNames, shortTitle, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
 import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
@@ -440,13 +440,13 @@ export function localChosen(offer: Offer, state: CreatureState, soul?: Soul): Ch
     }
   }
   if (offer.name === 'lookup') {
-    const q = nextQuestion(state, new Date())
-    if (q) {
-      params.query = String(q.query ?? q.question ?? '').trim()
-      params.question = String(q.question ?? '').trim()
-      if (q.topic) params.topic = String(q.topic)
-      if (q.fromWonder && typeof q.fromWonder === 'object') {
-        const fw = q.fromWonder as { what?: string; at?: string; id?: string }
+    const idea = lookupIdeaOf(state, new Date())
+    if (idea) {
+      params.query = String(idea.query ?? '').trim()
+      if (idea.question) params.question = String(idea.question).trim()
+      if (idea.topic) params.topic = String(idea.topic)
+      if (idea.fromWonder && typeof idea.fromWonder === 'object') {
+        const fw = idea.fromWonder as { what?: string; at?: string; id?: string }
         if (fw.what) params.fromWonder = String(fw.what)
         if (fw.at) params.fromWonderAt = String(fw.at)
         if (fw.id) params.fromWonderId = String(fw.id)
@@ -808,7 +808,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       if (!o.needsParam) return true
       if (o.name === 'walk') return true
       if (!YARD_WHOLE.has(o.name)) return false
-      if (o.name === 'lookup' && !nextQuestion(st, clockNow())) return false
+      if (o.name === 'lookup' && !lookupIdeaOf(st, clockNow())) return false
       const made = localChosen(o, st, soul).params as Record<string, string>
       return (YARD_NEEDS[o.name] ?? []).every((k) => String(made[k] ?? '').trim().length > 0)
     }
@@ -828,7 +828,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         if (banned.has(o.name) || doneNames.has(o.name)) continue
         if (o.needsParam && !localReady(o, atDest)) continue
         if (stallOf(state, o.name, dest)) continue
-        if (o.name === 'lookup' && !nextQuestion(atDest, clockNow())) continue
+        if (o.name === 'lookup' && !lookupIdeaOf(atDest, clockNow())) continue
         const recent = [...traceNow].reverse().find((x) => !x.refused && x.action === o.name && x.place === dest)
         const coolMs = o.name === 'examine' ? 3_600_000 : o.name === 'water' ? 0 : 10 * 60_000
         if (coolMs && recent && clockNow().getTime() - Date.parse(recent.at) < coolMs) continue
@@ -842,6 +842,33 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const bestWalkOffer = (): Offer | null => {
       if (justWalked) return null
       const here = String(state.place ?? '')
+      // A fairness walk from the yard's offers goes first when real work waits
+      // there: the oldest absent place the yard named, at most two per block.
+      const fair = offered.can
+        .filter(
+          (o) =>
+            o.name === 'walk' &&
+            typeof o.fairAbsentMs === 'number' &&
+            Boolean(o.param) &&
+            o.param !== here &&
+            !walkCooled(traceNow, String(o.param)),
+        )
+        .sort((a, b) => Number(b.fairAbsentMs ?? 0) - Number(a.fairAbsentMs ?? 0))
+      for (const o of fair) {
+        const dest = String(o.param)
+        const acts = realOffersAt(dest)
+        if (!acts.length) continue
+        const act = acts.find((x) => x.name !== 'pots') ?? acts[0]
+        return {
+          name: 'walk',
+          label: o.label || `walk to ${dest} to ${act.label}`,
+          line: o.line,
+          secs: 20,
+          needsParam: false,
+          param: dest,
+          fairAbsentMs: o.fairAbsentMs,
+        } as Offer
+      }
       const spotHere = state.spot ?? { x: 0, z: 0 }
       const lastVisit = (dest: string): number => {
         const lw = [...traceNow].reverse().find((x) => !x.refused && x.action === 'walk' && x.place === dest)
@@ -1804,10 +1831,20 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       event(state, 'decide', why)
       break
     }
+    // A fairness walk to a neglected place is not redirected by an interest or
+    // dream pull back to the same few places.
+    const fairWalkChosen =
+      chosenNow?.action === 'walk' &&
+      can.some(
+        (o) =>
+          o.name === 'walk' &&
+          typeof o.fairAbsentMs === 'number' &&
+          o.param === String(chosenNow?.params?.to ?? ''),
+      )
     // a current interest can pull the act he already chose toward itself, when
     // that act can carry it and not on every act. The pull is recorded below
     // on the act, in both the changes and the trace.
-    if (chosenNow) {
+    if (chosenNow && !fairWalkChosen) {
       const pulled = pullWithInterest({ state, soul, chosen: chosenNow, can })
       if (pulled) {
         chosenNow = pulled.chosen
@@ -1815,7 +1852,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         args.log(`interest pull: ${pulled.interest} -> ${pulled.pull}`)
       }
     }
-    if (chosenNow && !chosenNow.pulledInterest) {
+    if (chosenNow && !fairWalkChosen && !chosenNow.pulledInterest) {
       const dream = pullWithDream({ state, soul, chosen: chosenNow, can })
       if (dream) {
         chosenNow = dream.chosen
@@ -1823,7 +1860,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         args.log(`dream pull: ${dream.dream} -> ${dream.pull}`)
       }
     }
-    if (chosenNow && !chosenNow.pulledInterest && !chosenNow.pulledDream) {
+    if (chosenNow && !fairWalkChosen && !chosenNow.pulledInterest && !chosenNow.pulledDream) {
       const steer = steerWithAspiration({ state, soul, chosen: chosenNow, can })
       if (steer) {
         chosenNow = steer.chosen

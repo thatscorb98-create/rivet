@@ -21,7 +21,7 @@ import { feelingLean } from '../../shared/feelings'
 import { noticeOf } from './notice'
 import { repeatedWonder, stallOf, thoughtful } from './pondering'
 import { activeWonder, isTryAct, openWonders, wonderPlaceOf, WONDER_MAX_OPEN } from '../../shared/wonders'
-import { LOOKUP_CAP_WHY, lookupCapReached } from '../../shared/questions'
+import { LOOKUP_CAP_WHY, lookupCapReached, lookupIdeaOf } from '../../shared/questions'
 import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreDoneTwiceToday } from '../../shared/dayacts'
 import { paintPendingBlocks } from '../../shared/painting'
 
@@ -244,6 +244,8 @@ export type Offer = {
   needsParam: boolean
   /** the place or subject this offer is about, so a repeat can be told apart */
   param?: string
+  /** how long a fairness walk's place has been absent, in milliseconds */
+  fairAbsentMs?: number
 }
 
 export type Cannot = { name: ActionName; why: string }
@@ -548,7 +550,7 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
   const whyWalkTo = (key: string): string => {
     // While three lookups already sit in the past hour, no walk to the cafe is
     // offered for a lookup that would be refused.
-    if (key === 'netcafe' && lookupCapReached(state)) return ''
+    if (key === 'netcafe' && lookupCapReached(state, now)) return ''
     // The pot and the rows are the two things in the yard that really change, so
     // a ripe plant or a dry row is a reason to cross the yard. Without this the
     // yard walked to the easel and the desk and never to the thing that was ripe.
@@ -614,7 +616,53 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
     stones: 'adding a stone to the cairn at the loose stones',
     board: 'pinning a card on the notice board',
   }
-  const walkPlaces = YARD_PLACES.filter((p) => p.key !== f.place && p.key !== lastWalkTo && whyWalkTo(p.key))
+  // Fairness from his trace: a place with real work that has not been visited
+  // for 4 hours or more gets a plain walk offer near the top of the walk list.
+  // At most two such walks are added, longest absent first. A lookup is real
+  // evidence of a visit to the internet cafe when the trace has no cafe line.
+  const lastVisitAt: Record<string, number> = {}
+  for (const t of ((state as unknown as { trace?: { at?: string; place?: string; refused?: boolean }[] }).trace ?? [])) {
+    if (!t || t.refused) continue
+    const key = String(t.place ?? '')
+    const atMs = Date.parse(String(t.at ?? ''))
+    if (!key || !Number.isFinite(atMs)) continue
+    if (lastVisitAt[key] === undefined || atMs > lastVisitAt[key]) lastVisitAt[key] = atMs
+  }
+  if (lastVisitAt.netcafe === undefined) {
+    const lastLookup = (state.lookups ?? []).map((l) => Date.parse(String(l?.at ?? ''))).filter((t) => Number.isFinite(t)).sort((a, b) => a - b).slice(-1)[0]
+    if (lastLookup !== undefined) lastVisitAt.netcafe = lastLookup
+  }
+  const fairWalks = YARD_PLACES.filter(
+    (p) =>
+      p.key !== f.place &&
+      p.key !== lastWalkTo &&
+      Boolean(JOB_AT[p.key]) &&
+      !(p.key === 'netcafe' && lookupCapReached(state, now)),
+  )
+    .map((p) => ({ p, absent: lastVisitAt[p.key] === undefined ? NaN : now.getTime() - lastVisitAt[p.key] }))
+    .filter((x) => Number.isFinite(x.absent) && x.absent >= 4 * 60 * 60_000)
+    .sort((a, b) => b.absent - a.absent)
+    .slice(0, 2)
+  const fairReason = (item: { p: YardPlace; absent: number }): string => {
+    const hours = Math.max(1, Math.floor(item.absent / 3_600_000))
+    return `you have not been to ${item.p.name} for ${hours} hours`
+  }
+  const fairKeys = new Set(fairWalks.map((x) => x.p.key))
+  const walkPlaces = YARD_PLACES.filter(
+    (p) => p.key !== f.place && p.key !== lastWalkTo && !fairKeys.has(p.key) && whyWalkTo(p.key),
+  )
+  const walkChoices = [
+    ...fairWalks.map((x) => ({
+      p: x.p,
+      line: `walk to ${x.p.name} (${x.p.line}). The reason: ${fairReason(x)}`,
+      fairAbsentMs: x.absent,
+    })),
+    ...walkPlaces.map((p) => ({
+      p,
+      line: `walk to ${p.name} (${p.line}). The reason: ${whyWalkTo(p.key)}`,
+      fairAbsentMs: undefined,
+    })),
+  ]
   // a tired day walks once or twice, and only to the nearest place
   const here = state.spot ?? { x: 0, z: 0 }
   const tired = (state.feelings?.energy ?? state.energy) < 0.3
@@ -622,15 +670,19 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
     const spot = SPOTS.find((p: Spot) => p.key === key) ?? SPOTS[0]
     return Math.hypot(spot.x - here.x, spot.z - here.z)
   }
-  const allowed = tired ? [...walkPlaces].sort((a, b) => near(a.key) - near(b.key)).slice(0, 2) : walkPlaces
-  for (const p of allowed) {
+  const allowedWalks = tired
+    ? [...walkChoices].sort((a, b) => near(a.p.key) - near(b.p.key)).slice(0, 2)
+    : walkChoices
+  for (const w of allowedWalks) {
+    const p = w.p
     can.push({
       name: 'walk',
       label: `walk to ${p.name}`,
-      line: `walk to ${p.name} (${p.line}). The reason: ${whyWalkTo(p.key)}`,
+      line: w.line,
       secs: 25,
       needsParam: true,
       param: p.key,
+      ...(w.fairAbsentMs !== undefined ? { fairAbsentMs: w.fairAbsentMs } : {}),
     })
   }
   // The real thing in front of him comes first: a ripe plant to pick, a bare row
@@ -665,7 +717,7 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
       .sort((a, b) => near(a.key) - near(b.key))
       .slice(0, 2)
     for (const p of workPlaces) {
-      if (allowed.some((w) => w.key === p.key)) continue
+      if (allowedWalks.some((w) => w.p.key === p.key)) continue
       const done = actsAtPlace(p.key).filter((a) => REAL_WORK.has(a)).join(', ')
       can.unshift({
         name: 'walk',
@@ -1336,8 +1388,23 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
   const mine = PLACE_JOBS[f.place] ?? []
   for (const j of mine) {
     // the computer allows at most three lookups in any rolling hour
-    if (j.name === 'lookup' && lookupCapReached(state)) {
-      cannot.push({ name: 'lookup', why: LOOKUP_CAP_WHY })
+    if (j.name === 'lookup') {
+      if (lookupCapReached(state, now)) {
+        cannot.push({ name: 'lookup', why: LOOKUP_CAP_WHY })
+        continue
+      }
+      const idea = lookupIdeaOf(state, now)
+      if (!idea) {
+        cannot.push({ name: 'lookup', why: 'there is nothing real to look up yet. Look, ponder or wonder here instead' })
+        continue
+      }
+      can.push({
+        name: 'lookup',
+        label: j.label,
+        line: `sit at the computer and look up one thing from your own words: "${idea.source}". Type "${idea.query}" in "query", or a web address or a few words. One read-only page from Wikipedia or DuckDuckGo is read, a few plain lines are kept, and you learn one real line from it`,
+        secs: j.secs,
+        needsParam: true,
+      })
       continue
     }
     // a thing that is not there is not offered: paint after paint, water on a
@@ -1418,8 +1485,19 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
     streetbench: new Set(['ponder', 'sit', 'look', 'sky', 'wonder']),
   }
   const lead = (o: Offer): number => (LEAD_AT[f.place]?.has(String(o.name)) ? 0 : 1)
+  const fairFirst = (o: Offer): number => (o.name === 'walk' && typeof o.fairAbsentMs === 'number' ? 0 : 1)
+  const fairAge = (o: Offer): number => (o.name === 'walk' && typeof o.fairAbsentMs === 'number' ? o.fairAbsentMs : 0)
   const ordered = can.map((o, i) => ({ o, i, n: count(o.name), l: lean(o), p: lead(o) }))
-  ordered.sort((a, b) => a.p - b.p || a.l - b.l || Number(heavy(a.o)) - Number(heavy(b.o)) || a.n - b.n || a.i - b.i)
+  ordered.sort(
+    (a, b) =>
+      a.p - b.p ||
+      fairFirst(a.o) - fairFirst(b.o) ||
+      fairAge(b.o) - fairAge(a.o) ||
+      a.l - b.l ||
+      Number(heavy(a.o)) - Number(heavy(b.o)) ||
+      a.n - b.n ||
+      a.i - b.i,
+  )
   return { can: ordered.map((e) => e.o), cannot }
 }
 
