@@ -11534,5 +11534,20 @@ check(360, 'a model answer with a named action and top-level params keeps its wa
   if (!seen.decision) return `the named walk with top-level params was refused: ${seen.why}`
   if (seen.decision.action !== 'walk') return `the action changed to ${seen.decision.action}`
   if (seen.decision.params.to !== 'tree') return `the walk destination was lost: ${JSON.stringify(seen.decision.params)}`
+  const answer2 = JSON.stringify({
+    consider: 'the light is moving across the yard',
+    notice: 'the sand and the tree beyond it',
+    interest: 'the tree by the pond',
+    action: { name: 'walk', params: { what: 'the tree by the pond' } },
+    doing: 'walking toward the pond tree',
+    because: 'I want to see it just now',
+    narration: 'I am going to the tree by the pond.',
+    think: 'the leaves are moving over the water',
+    next_intention: 'stand under the tree',
+    intention: 'keep',
+  })
+  const seen2 = validate(answer2, can, world)
+  if (!seen2.decision) return `the walk with its place in "what" was refused: ${seen2.why}`
+  if (seen2.decision.params.to !== 'pondtree') return `the walk with "what" lost its place: ${JSON.stringify(seen2.decision.params)}`
   return null
 })

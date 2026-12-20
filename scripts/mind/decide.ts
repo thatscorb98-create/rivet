@@ -253,7 +253,7 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
   const recent = view.state.decisions ?? []
   // parameters, per action, checked against the real world
   if (name === 'walk') {
-    const to = placeNamed(String(params.to ?? params.place ?? params.at ?? ''))
+    const to = placeNamed(String(params.to ?? params.place ?? params.at ?? params.what ?? ''))
     if (!to)
       return {
         decision: null,
