@@ -3,6 +3,33 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-20 (act pacing, judge fix, UI revert, judge reasons, paint queue)
+
+- Paint queue (`78e39f1c`): a judge outage (http 503, 410, timeout, empty reply,
+  network error) now keeps the drawing in `state.paintQueue` with id, title,
+  subject, drawing, place, source, at and plain last error; no made page, try or
+  verdict is faked. The oldest queued drawing retries after 20 minutes, doubling
+  up to 2 hours, one judge call per block. Cap 10 drops the oldest with a plain
+  trace line. New paintings still run while the queue waits. A real pass adds one
+  made page and one paint try; a fail writes the fail try. The page and strip show
+  `unjudged: http 503` and waiting for the judge. Checks 346-350; existing judge
+  checks 320, 321, 326 and 345 still pass. On the next tick the live pending
+  "the house at morning" moves into the queue instead of closing and vanishing.
+- Judge reasons (`0d50d689`): painting subjects are whole short noun phrases with
+  one simple article; live fragments `the line`, `a full bucket along` and
+  `common type of sand` cannot return. Every judge try is `judged` or `unjudged`
+  with a plain reason (`no key`, `http 503`, `timeout`, `empty reply`, `network
+  error`). Checks 344-345.
+- Act pacing (`491b29ae`): acts run on one block clock with real 20-60 second
+  gaps and a guarded oldest-to-newest trace; no two acts share a second.
+  Checks 341-343.
+- UI revert (`14ce3a11`): old plain phone top bar, dark flat bottom bar, five
+  tabs (his mind, what he asks for, chat, what he made, his diary) and the
+  diary/recently card are back; Pino styling removed. Checks 329-335.
+- Judge fix (`ecc947ef`): a judge outage is waiting for the eyes, not a failed
+  picture: no failed try, rule or block, one wait line, and paint pauses until
+  the judge recovers. Checks 319-321.
+
 ## 2026-12-17 (real-life topics, clean thoughts, retried lookups, piece 35)
 
 - Topics (`c70cc918`): topics are real-life subject phrases from the question or
