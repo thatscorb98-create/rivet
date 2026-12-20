@@ -157,22 +157,32 @@
   "localDate": "2026-12-20",
   "lastAction": "sandbox",
   "lastResult": "You loaded the wheelbarrow and pushed it to a new spot on the sandbox plot. The load and the mound moved with it.",
-  "thought": "loading the wheelbarrow and pushing it",
-  "thoughtAt": "2026-12-20T21:17:58.451Z",
+  "thought": "I did not read the note.",
+  "thoughtAt": "2026-12-20T21:13:33.013Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-20T21:13:32.908Z",
-  "ticks": 9831,
+  "lastTick": "2026-12-20T21:18:39.260Z",
+  "ticks": 9832,
   "plan": {
     "goal": "reading an old note back",
-    "steps": [],
+    "steps": [
+      "looking at the notebook",
+      "walking to the house",
+      "sitting on the porch",
+      "stand and think",
+      "walk to sandbox to filling the bucket and carrying it",
+      "filling the bucket and carrying it",
+      "digging a hole in the sand",
+      "piling the sand up",
+      "loading the wheelbarrow and pushing it"
+    ],
     "step": 0,
     "move": "journal",
     "startedAt": "2026-12-20T21:13:33.174Z",
-    "endsAt": "2026-12-20T21:18:33.174Z",
-    "outcome": "running",
+    "endsAt": "2026-12-20T21:18:38.451Z",
+    "outcome": "done",
     "after": "",
-    "note": "",
+    "note": "failed: the wheelbarrow was loaded and moved; two holes and a mound of sand are in the sandbox I did not read the note. I only moved sand and filled a bucket.",
     "acts": [
       {
         "at": "journal",
@@ -593,6 +603,13 @@
       "day": 14,
       "block": "try examine",
       "text": "I stood by the big tree, feeling the rope swing move over the grass where the feeder now hangs, and I thought about how the sand is smooth again, the marks on stone remain, and the small tree turned with no result. The light feels inviting, and I look forward to being outside when the timer finally ends.",
+      "source": "glm"
+    },
+    {
+      "at": "2026-12-20T21:18:38.008Z",
+      "day": 14,
+      "block": "reading an old note back",
+      "text": "I lingered at the water seat, the five minute timer still humming, then I turned my eyes to the notebook, walked into the house, rested on the porch, turned the house over, carried a full bucket to the sandbox, dug two holes, piled a mound, and pushed the loaded wheelbarrow to a new spot.",
       "source": "glm"
     }
   ],
@@ -10732,7 +10749,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 15793,
+  "signalsSeenId": 15794,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10931,21 +10948,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50680078837-b2",
-    "at": "2026-12-20T21:17:58.453Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-20T21:15:46.564Z",
-      "kind": "result",
-      "text": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2026-12-20T21:15:46.564Z",
-      "kind": "observe",
-      "text": "Close by: the sandbox, a house-sized wooden box full of sand on its own plot, with a path to it; the bucket, a metal bucket sitting on the wooden edge of the sandbox."
-    },
     {
       "at": "2026-12-20T21:15:46.564Z",
       "kind": "memory",
@@ -11139,6 +11143,16 @@
       "at": "2026-12-20T21:17:58.453Z",
       "kind": "memory",
       "text": "kept: You loaded the wheelbarrow and pushed it to a new spot on the sandbox plot. The load and the mound moved with it."
+    },
+    {
+      "at": "2026-12-20T21:17:58.469Z",
+      "kind": "intention",
+      "text": "the goal \"reading an old note back\" was not done, so the next block takes up nothing it cannot do"
+    },
+    {
+      "at": "2026-12-20T21:17:58.469Z",
+      "kind": "worker",
+      "text": "the block closed: 9 acts over 300 of 300 seconds: looking at the notebook; walking to the house; sitting on the porch; stand and think; walk to sandbox to filling the bucket and carrying it; filling the bucket and carrying it; digging a hol"
     }
   ],
   "lastCall": {
@@ -11175,12 +11189,7 @@
     "timestamp": "2026-12-20T21:17:58.451Z",
     "secs": 40
   },
-  "intention": {
-    "title": "reading an old note back",
-    "step": 1,
-    "of": 1,
-    "at": "2026-12-20T21:12:48.728Z"
-  },
+  "intention": null,
   "decisions": [
     {
       "at": "2026-12-20T20:31:03.998Z",
@@ -15506,12 +15515,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-20T17:26:26.842Z",
-      "action": "pilesand",
-      "place": "sandbox",
-      "station": "the sandbox"
-    },
-    {
       "at": "2026-12-20T17:27:04.184Z",
       "action": "scrape",
       "place": "sandbox"
@@ -18170,6 +18173,13 @@
       "place": "journal"
     },
     {
+      "at": "2026-12-20T21:13:33.013Z",
+      "action": "answer",
+      "place": "sandbox",
+      "words": "Today I filled a bucket, dug a second hole, and piled a mound at the sandbox. I pushed a wheelbarrow to a new spot. I hung a swing and feeder at the big tree. I sat on the porch and rested. These acts are what I have done, and the yard is the only place they happen. I do not know why I stay, only that I keep returning to them.",
+      "datedAt": "2026-12-20T21:13:33.013Z"
+    },
+    {
       "at": "2026-12-20T21:13:35.587Z",
       "action": "examine",
       "place": "journal",
@@ -18916,6 +18926,11 @@
   ],
   "aspirations": [],
   "answers": [
+    {
+      "id": "ans-1797801213013-1081",
+      "at": "2026-12-20T21:13:33.013Z",
+      "words": "Today I filled a bucket, dug a second hole, and piled a mound at the sandbox. I pushed a wheelbarrow to a new spot. I hung a swing and feeder at the big tree. I sat on the porch and rested. These acts are what I have done, and the yard is the only place they happen. I do not know why I stay, only that I keep returning to them."
+    },
     {
       "id": "ans-1797800910785-1080",
       "at": "2026-12-20T21:08:30.785Z",
