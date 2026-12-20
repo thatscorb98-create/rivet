@@ -13,11 +13,11 @@
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "pinning a painted pebble on the park board",
-  "place": "parkboard",
+  "activity": "sitting on the porch",
+  "place": "porch",
   "spot": {
-    "x": -11.2,
-    "z": 4.9
+    "x": -8.02,
+    "z": -13.65
   },
   "indoors": false,
   "house": {
@@ -152,13 +152,13 @@
       "text": "You wrote a page called \"three flat colours\" and put it up where the person can open it."
     }
   ],
-  "facing": -1.5707963267948966,
-  "hour": 0.78,
+  "facing": 1.5707963267948966,
+  "hour": 0.8,
   "localDate": "2026-12-20",
-  "lastAction": "parkboard",
-  "lastResult": "You pinned a painted pebble with the house on the park notice board, in its one slot. The old one came down first.",
-  "thought": "the process of examining continues",
-  "thoughtAt": "2026-12-20T05:41:57.372Z",
+  "lastAction": "house",
+  "lastResult": "You sat on the porch of the house and rested.",
+  "thought": "sitting on the porch",
+  "thoughtAt": "2026-12-20T05:48:06.719Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-20T05:47:20.075Z",
@@ -167,20 +167,41 @@
     "goal": "pinning a painted pebble on the park board",
     "steps": [],
     "step": 0,
-    "move": "",
+    "move": "house",
     "startedAt": "2026-12-20T05:47:45.752Z",
     "endsAt": "2026-12-20T05:52:45.752Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
+    "acts": [
+      {
+        "at": "house",
+        "do": "walking to the house",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the house",
+        "startedAt": "2026-12-20T05:47:46.645Z",
+        "endedAt": "2026-12-20T05:48:06.645Z"
+      },
+      {
+        "at": "porch",
+        "do": "sitting on the porch",
+        "secs": 52,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-20T05:48:06.719Z",
+        "endedAt": "2026-12-20T05:48:58.719Z"
+      }
+    ],
     "task": {
       "title": "pinning a painted pebble on the park board",
       "minutes": 5,
       "step": 1,
       "of": 1
     },
-    "decided": 0
+    "decided": 2
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -188,16 +209,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-20T05:38:21.629Z",
-      "kind": "act",
-      "text": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2026-12-20T05:38:41.785Z",
-      "kind": "act",
-      "text": "You filled the bucket with sand from the sand and carried it along the edge. The bucket is full."
-    },
     {
       "at": "2026-12-20T05:39:19.214Z",
       "kind": "act",
@@ -267,6 +278,16 @@
       "at": "2026-12-20T05:46:39.650Z",
       "kind": "act",
       "text": "You pinned a painted pebble with the house on the park notice board, in its one slot. The old one came down first."
+    },
+    {
+      "at": "2026-12-20T05:47:46.645Z",
+      "kind": "act",
+      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-20T05:48:06.719Z",
+      "kind": "act",
+      "text": "You sat on the porch of the house and rested."
     }
   ],
   "letters": [
@@ -534,12 +555,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-20T05:35:44.563Z",
-      "day": 14,
-      "kind": "thought",
-      "text": "skip a stone from the jetty"
-    },
-    {
       "at": "2026-12-20T05:37:28.720Z",
       "day": 14,
       "kind": "thought",
@@ -604,6 +619,12 @@
       "day": 14,
       "kind": "thought",
       "text": "straighten the park notices"
+    },
+    {
+      "at": "2026-12-20T05:48:06.719Z",
+      "day": 14,
+      "kind": "thought",
+      "text": "sitting on the porch"
     }
   ],
   "places": {
@@ -628,9 +649,9 @@
       "count": 1715
     },
     "house": {
-      "lastAt": "2026-12-20T05:43:13.996Z",
+      "lastAt": "2026-12-20T05:47:46.645Z",
       "lastText": "walked to the house",
-      "count": 5432
+      "count": 5433
     },
     "board": {
       "lastAt": "2026-12-20T04:29:14.816Z",
@@ -654,11 +675,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.807,
+    "fullness": 0.802,
     "energy": 1,
     "wonder": 0.15,
-    "joy": 0.92,
-    "calm": 0.47
+    "joy": 0.9,
+    "calm": 0.45
   },
   "frustration": 1,
   "project": null,
@@ -679,7 +700,7 @@
         "place": "middle"
       }
     ],
-    "last": "You pinned a painted pebble with the house on the park notice board, in its one slot. The old one came down first.",
+    "last": "You sat on the porch of the house and rested.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -697,11 +718,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-20T01:06:47.010Z",
-        "growth": 0.8732987083333337,
-        "hoursGrown": 5.821991388888887,
+        "growth": 0.8741937083333337,
+        "hoursGrown": 5.827958055555554,
         "waterings": 1,
         "lastWateredAt": "2026-12-20T01:06:47.010Z",
-        "at": "2026-12-20T05:47:45.239Z",
+        "at": "2026-12-20T05:48:06.719Z",
         "picked": 14,
         "pickedAt": "2026-12-19T23:34:27.005Z",
         "tends": 0,
@@ -776,11 +797,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-20T02:31:21.252Z",
-        "growth": 0.5763543750000001,
-        "hoursGrown": 3.8423624999999992,
+        "growth": 0.5772493750000001,
+        "hoursGrown": 3.848329166666666,
         "waterings": 1,
         "lastWateredAt": "2026-12-20T02:31:21.252Z",
-        "at": "2026-12-20T05:47:45.239Z",
+        "at": "2026-12-20T05:48:06.719Z",
         "picked": 9,
         "pickedAt": "2026-12-19T11:41:30.868Z",
         "tends": 0,
@@ -827,21 +848,15 @@
         "name": "the bean",
         "seed": "madagascar bean",
         "stage": "pods hanging on the stalk",
-        "growth": 0.8270978750000001,
+        "growth": 0.8416032500000001,
         "wet": 0.856,
         "ripe": false,
         "dead": false,
         "picked": 8
       }
     ],
-    "at": "2026-12-20T05:47:45.239Z",
+    "at": "2026-12-20T05:48:06.719Z",
     "work": [
-      {
-        "at": "2026-12-20T02:54:02.947Z",
-        "act": "porch",
-        "place": "house",
-        "note": "sat on the porch of the house and rested"
-      },
       {
         "at": "2026-12-20T02:54:48.701Z",
         "act": "porch",
@@ -952,6 +967,12 @@
       },
       {
         "at": "2026-12-20T05:43:34.148Z",
+        "act": "porch",
+        "place": "house",
+        "note": "sat on the porch of the house and rested"
+      },
+      {
+        "at": "2026-12-20T05:48:06.719Z",
         "act": "porch",
         "place": "house",
         "note": "sat on the porch of the house and rested"
@@ -10593,7 +10614,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 14163,
+  "signalsSeenId": 14164,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10794,121 +10815,9 @@
   ],
   "worker": {
     "run": "50587703175",
-    "at": "2026-12-20T05:47:45.792Z"
+    "at": "2026-12-20T05:48:06.721Z"
   },
   "events": [
-    {
-      "at": "2026-12-20T05:45:04.273Z",
-      "kind": "memory",
-      "text": "kept: You walked to the park notice board. A roofed park notice board with pinned notices for the park."
-    },
-    {
-      "at": "2026-12-20T05:45:24.360Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: readnotice, postnotice, sortnotice, pinmark"
-    },
-    {
-      "at": "2026-12-20T05:45:24.387Z",
-      "kind": "observe",
-      "text": "It is day 14, 00:45. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the park notice board. A roofed park notice board with pinned notices for the park."
-    },
-    {
-      "at": "2026-12-20T05:45:24.387Z",
-      "kind": "decide",
-      "text": "arrival: readnotice at parkboard"
-    },
-    {
-      "at": "2026-12-20T05:45:24.389Z",
-      "kind": "decide",
-      "text": "readnotice: read the park notice",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-20T05:45:24.389Z",
-      "kind": "validate",
-      "text": "readnotice is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-20T05:45:24.391Z",
-      "kind": "act",
-      "text": "read the park notice (20 s)"
-    },
-    {
-      "at": "2026-12-20T05:45:24.391Z",
-      "kind": "result",
-      "text": "You stopped at the park notice board and read the top notice: \"Run away from home\""
-    },
-    {
-      "at": "2026-12-20T05:45:24.391Z",
-      "kind": "observe",
-      "text": "The ink is fresh and the paper is pinned square under the little roof."
-    },
-    {
-      "at": "2026-12-20T05:45:24.391Z",
-      "kind": "memory",
-      "text": "kept: You stopped at the park notice board and read the top notice: \"Run away from home\""
-    },
-    {
-      "at": "2026-12-20T05:45:44.524Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: postnotice, sortnotice, pinmark"
-    },
-    {
-      "at": "2026-12-20T05:45:44.824Z",
-      "kind": "observe",
-      "text": "Your body is doing this: reading the park notice board. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet "
-    },
-    {
-      "at": "2026-12-20T05:45:44.824Z",
-      "kind": "decide",
-      "text": "postnotice: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-20T05:45:44.826Z",
-      "kind": "decide",
-      "text": "postnotice: pin a park notice",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-20T05:45:44.826Z",
-      "kind": "validate",
-      "text": "postnotice is allowed now, 32 seconds"
-    },
-    {
-      "at": "2026-12-20T05:45:44.827Z",
-      "kind": "act",
-      "text": "pin a park notice (32 s)"
-    },
-    {
-      "at": "2026-12-20T05:45:44.827Z",
-      "kind": "result",
-      "text": "You pinned a new notice on the park board: \"read the park notice\" That is 203 notices you have posted."
-    },
-    {
-      "at": "2026-12-20T05:45:44.827Z",
-      "kind": "observe",
-      "text": "The pin goes through the corner and the paper hangs straight."
-    },
-    {
-      "at": "2026-12-20T05:45:44.827Z",
-      "kind": "memory",
-      "text": "kept: You pinned a new notice on the park board: \"read the park notice\" That is 203 notices you have posted."
-    },
-    {
-      "at": "2026-12-20T05:46:16.926Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: sortnotice, pinmark"
-    },
-    {
-      "at": "2026-12-20T05:46:17.243Z",
-      "kind": "observe",
-      "text": "It is day 14, 00:45. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the park notice board. A roofed park notice board with pinned notices for the park."
-    },
-    {
-      "at": "2026-12-20T05:46:17.244Z",
-      "kind": "decide",
-      "text": "sortnotice: no model call, the yard offered it"
-    },
     {
       "at": "2026-12-20T05:46:17.245Z",
       "kind": "decide",
@@ -11000,6 +10909,118 @@
       "at": "2026-12-20T05:47:45.792Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds"
+    },
+    {
+      "at": "2026-12-20T05:47:46.319Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-20T05:47:46.642Z",
+      "kind": "observe",
+      "text": "You are at the park notice board. A roofed park notice board with pinned notices for the park. — Your body is doing this: pinning a painted pebble on the park board."
+    },
+    {
+      "at": "2026-12-20T05:47:46.643Z",
+      "kind": "recall",
+      "text": "you smoothed the sand flat again, removing holes and mounds · next: go back to the five-minute sit at the water seat"
+    },
+    {
+      "at": "2026-12-20T05:47:46.643Z",
+      "kind": "decide",
+      "text": "walk: the block is for \"pinning a painted pebble on the park board\", so this comes first"
+    },
+    {
+      "at": "2026-12-20T05:47:46.643Z",
+      "kind": "decide",
+      "text": "wonder walk: house"
+    },
+    {
+      "at": "2026-12-20T05:47:46.644Z",
+      "kind": "decide",
+      "text": "interest pull: the house -> walk"
+    },
+    {
+      "at": "2026-12-20T05:47:46.645Z",
+      "kind": "decide",
+      "text": "walk: walk to the house",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T05:47:46.645Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-20T05:47:46.653Z",
+      "kind": "act",
+      "text": "walking to the house (20 s)"
+    },
+    {
+      "at": "2026-12-20T05:47:46.653Z",
+      "kind": "result",
+      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-20T05:47:46.653Z",
+      "kind": "observe",
+      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
+    },
+    {
+      "at": "2026-12-20T05:47:46.653Z",
+      "kind": "memory",
+      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
+    },
+    {
+      "at": "2026-12-20T05:48:06.692Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: porch"
+    },
+    {
+      "at": "2026-12-20T05:48:06.716Z",
+      "kind": "observe",
+      "text": "It is day 14, 00:46. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-20T05:48:06.716Z",
+      "kind": "decide",
+      "text": "arrival: examine at house"
+    },
+    {
+      "at": "2026-12-20T05:48:06.717Z",
+      "kind": "decide",
+      "text": "wonder try: porch at house"
+    },
+    {
+      "at": "2026-12-20T05:48:06.719Z",
+      "kind": "decide",
+      "text": "porch: sitting on the porch",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T05:48:06.719Z",
+      "kind": "validate",
+      "text": "porch is allowed now, 52 seconds"
+    },
+    {
+      "at": "2026-12-20T05:48:06.721Z",
+      "kind": "act",
+      "text": "sitting on the porch (52 s)"
+    },
+    {
+      "at": "2026-12-20T05:48:06.721Z",
+      "kind": "result",
+      "text": "You sat on the porch of the house and rested."
+    },
+    {
+      "at": "2026-12-20T05:48:06.721Z",
+      "kind": "observe",
+      "text": "sat on the porch of the house and rested"
+    },
+    {
+      "at": "2026-12-20T05:48:06.721Z",
+      "kind": "memory",
+      "text": "kept: You sat on the porch of the house and rested."
     }
   ],
   "lastCall": {
@@ -11012,19 +11033,21 @@
   },
   "last": {
     "success": true,
-    "action": "pinmark",
-    "message": "You pinned a painted pebble with the house on the park notice board, in its one slot. The old one came down first.",
+    "action": "porch",
+    "message": "You sat on the porch of the house and rested.",
     "changes": {
-      "pinned": "a painted pebble with the house",
-      "slot": 1,
-      "place": "parkboard",
-      "station": "pin a painted pebble on the park board"
+      "done": "porch",
+      "place": "porch",
+      "station": "the porch chair",
+      "chair": "the porch chair",
+      "bench": "the porch chair",
+      "sitting": true
     },
     "observations": [
-      "It hangs straight under the pin and nothing else is added to the board."
+      "sat on the porch of the house and rested"
     ],
-    "timestamp": "2026-12-20T05:46:39.650Z",
-    "secs": 23
+    "timestamp": "2026-12-20T05:48:06.719Z",
+    "secs": 52
   },
   "intention": {
     "title": "pinning a painted pebble on the park board",
@@ -11033,69 +11056,6 @@
     "at": "2026-12-20T05:46:39.669Z"
   },
   "decisions": [
-    {
-      "at": "2026-12-20T05:00:04.833Z",
-      "startedAt": "2026-12-20T05:00:04.833Z",
-      "endedAt": "2026-12-20T05:00:04.833Z",
-      "changes": {
-        "sandbox": "pushbarrow",
-        "barrowX": -9.46,
-        "barrowZ": 8.5,
-        "barrowFromX": -9.46,
-        "barrowFromZ": 9.7,
-        "loaded": 1,
-        "pushes": 123,
-        "pile": "pile-1797742734766-2",
-        "pileX": -7.55,
-        "pileZ": 8.45,
-        "pileFromX": -5.96,
-        "pileFromZ": 8.45,
-        "place": "sandbox",
-        "station": "the sandbox"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "pushbarrow",
-      "params": {},
-      "because": "",
-      "say": "loading the wheelbarrow and pushing it",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You loaded the wheelbarrow and pushed it to a new spot on the sandbox plot. The load and the mound moved with it.",
-      "learned": "The wheelbarrow stands at its new spot on the plot, and the sand mound moved to the same side.",
-      "secs": 21,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-20T05:01:23.281Z",
-      "startedAt": "2026-12-20T05:01:23.281Z",
-      "endedAt": "2026-12-20T05:01:23.281Z",
-      "changes": {
-        "sandbox": "smoothsand",
-        "holes": 0,
-        "piles": 0,
-        "holesCleared": 1,
-        "pilesCleared": 2,
-        "place": "sandbox",
-        "station": "the sandbox"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "smoothsand",
-      "params": {},
-      "because": "",
-      "say": "smoothing the sand flat",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You smoothed the sand flat again. 1 hole and 2 mounds are gone.",
-      "learned": "The bucket and the wheelbarrow stay where they are, and the sand is level again.",
-      "secs": 42,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-20T05:02:05.813Z",
       "startedAt": "2026-12-20T05:02:05.813Z",
@@ -13120,6 +13080,64 @@
       "learned": "It hangs straight under the pin and nothing else is added to the board.",
       "secs": 23,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T05:47:46.645Z",
+      "startedAt": "2026-12-20T05:47:46.645Z",
+      "endedAt": "2026-12-20T05:47:46.645Z",
+      "changes": {
+        "place": "house",
+        "room": "the kitchen",
+        "station": "the table",
+        "indoors": true,
+        "entered": true,
+        "via": "door",
+        "interest": "the house",
+        "pull": "walk"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "house"
+      },
+      "because": "",
+      "say": "walk to the house",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T05:48:06.719Z",
+      "startedAt": "2026-12-20T05:48:06.719Z",
+      "endedAt": "2026-12-20T05:48:06.719Z",
+      "changes": {
+        "done": "porch",
+        "place": "porch",
+        "station": "the porch chair",
+        "chair": "the porch chair",
+        "bench": "the porch chair",
+        "sitting": true
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "porch",
+      "params": {},
+      "because": "",
+      "say": "sitting on the porch",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You sat on the porch of the house and rested.",
+      "learned": "sat on the porch of the house and rested",
+      "secs": 52,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -13531,34 +13549,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-20T05:22:35.642Z",
-      "action": "examine",
-      "what": "looking at the garden bed",
-      "place": "garden",
-      "felt": {
-        "fullness": 81,
-        "energy": 99,
-        "wonder": 23,
-        "joy": 94,
-        "calm": 49
-      },
-      "said": "looking at the garden bed"
-    },
-    {
-      "at": "2026-12-20T05:22:56.455Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "workbench",
-      "felt": {
-        "fullness": 80,
-        "energy": 98,
-        "wonder": 22,
-        "joy": 93,
-        "calm": 48
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-20T05:23:16.846Z",
       "action": "planeboard",
@@ -14090,9 +14080,37 @@
         "calm": 47
       },
       "said": ""
+    },
+    {
+      "at": "2026-12-20T05:47:46.645Z",
+      "action": "walk",
+      "what": "walking to the house",
+      "place": "house",
+      "felt": {
+        "fullness": 81,
+        "energy": 98,
+        "wonder": 16,
+        "joy": 91,
+        "calm": 46
+      },
+      "said": "walk to the house"
+    },
+    {
+      "at": "2026-12-20T05:48:06.719Z",
+      "action": "porch",
+      "what": "sitting on the porch",
+      "place": "porch",
+      "felt": {
+        "fullness": 80,
+        "energy": 100,
+        "wonder": 15,
+        "joy": 90,
+        "calm": 45
+      },
+      "said": "sitting on the porch"
     }
   ],
-  "lastLine": "straighten the park notices",
+  "lastLine": "sitting on the porch",
   "chat": [
     {
       "at": "2026-12-16T00:44:02.786835+00:00",
@@ -14491,7 +14509,7 @@
       "text": "What would you like to paint"
     }
   ],
-  "activityAt": "2026-12-20T05:46:39.650Z",
+  "activityAt": "2026-12-20T05:48:06.719Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?"
@@ -15091,8 +15109,8 @@
       "what": "the house",
       "place": "house",
       "status": "open",
-      "walkedAt": "2026-12-20T05:43:13.996Z",
-      "lookedAt": "2026-12-20T05:43:34.145Z",
+      "walkedAt": "2026-12-20T05:47:46.645Z",
+      "lookedAt": "2026-12-20T05:48:06.717Z",
       "lookedPlace": "house"
     }
   ],
@@ -15101,11 +15119,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-20T01:06:47.010Z",
-      "growth": 0.8732987083333337,
-      "hoursGrown": 5.821991388888887,
+      "growth": 0.8741937083333337,
+      "hoursGrown": 5.827958055555554,
       "waterings": 1,
       "lastWateredAt": "2026-12-20T01:06:47.010Z",
-      "at": "2026-12-20T05:47:45.239Z",
+      "at": "2026-12-20T05:48:06.719Z",
       "picked": 14,
       "pickedAt": "2026-12-19T23:34:27.005Z",
       "tends": 0,
@@ -15180,11 +15198,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-20T02:31:21.252Z",
-      "growth": 0.5763543750000001,
-      "hoursGrown": 3.8423624999999992,
+      "growth": 0.5772493750000001,
+      "hoursGrown": 3.848329166666666,
       "waterings": 1,
       "lastWateredAt": "2026-12-20T02:31:21.252Z",
-      "at": "2026-12-20T05:47:45.239Z",
+      "at": "2026-12-20T05:48:06.719Z",
       "picked": 9,
       "pickedAt": "2026-12-19T11:41:30.868Z",
       "tends": 0,
@@ -15299,27 +15317,6 @@
     "scrapes": 208
   },
   "trace": [
-    {
-      "at": "2026-12-20T02:46:02.824Z",
-      "action": "walk",
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "via": "door",
-      "interest": "the house",
-      "pull": "walk",
-      "entered": true,
-      "indoors": true
-    },
-    {
-      "at": "2026-12-20T02:46:03.000Z",
-      "action": "porch",
-      "place": "porch",
-      "station": "the porch chair",
-      "chair": "the porch chair",
-      "bench": "the porch chair",
-      "sitting": true
-    },
     {
       "at": "2026-12-20T02:46:04.000Z",
       "action": "walk",
@@ -18040,9 +18037,35 @@
       "action": "pinmark",
       "place": "parkboard",
       "station": "pin a painted pebble on the park board"
+    },
+    {
+      "at": "2026-12-20T05:47:46.645Z",
+      "action": "walk",
+      "place": "house",
+      "room": "the kitchen",
+      "station": "the table",
+      "via": "door",
+      "interest": "the house",
+      "pull": "walk",
+      "entered": true,
+      "indoors": true
+    },
+    {
+      "at": "2026-12-20T05:48:06.719Z",
+      "action": "porch",
+      "place": "porch",
+      "station": "the porch chair",
+      "chair": "the porch chair",
+      "bench": "the porch chair",
+      "sitting": true
     }
   ],
-  "sitting": null,
+  "sitting": {
+    "chair": "the porch chair",
+    "place": "porch",
+    "at": "2026-12-20T05:48:06.719Z",
+    "pondering": true
+  },
   "room": null,
   "interests": [
     {
@@ -18182,7 +18205,7 @@
       "likeCount": 129,
       "firstLikeAt": "2026-12-16T01:24:46.860Z",
       "lastLikeAt": "2026-12-20T01:58:14.719Z",
-      "lastSeenAt": "2026-12-20T05:32:07.986Z",
+      "lastSeenAt": "2026-12-20T05:47:46.645Z",
       "formedAt": "2026-12-16T02:47:50.088Z",
       "likes": [
         {
