@@ -5,7 +5,7 @@ place, read this file and `docs/PROGRESS.md` before touching anything.
 
 ## 2026-12-20 (act pacing, judge fix, UI revert, judge reasons, paint queue)
 
-- Paint queue (`78e39f1c`): a judge outage (http 503, 410, timeout, empty reply,
+- Paint queue (`4fdc19c4`): a judge outage (http 503, 410, timeout, empty reply,
   network error) now keeps the drawing in `state.paintQueue` with id, title,
   subject, drawing, place, source, at and plain last error; no made page, try or
   verdict is faked. The oldest queued drawing retries after 20 minutes, doubling
