@@ -157,22 +157,31 @@
   "localDate": "2026-12-20",
   "lastAction": "sandbox",
   "lastResult": "You loaded the wheelbarrow and pushed it to a new spot on the sandbox plot. The load and the mound moved with it.",
-  "thought": "loading the wheelbarrow and pushing it",
-  "thoughtAt": "2026-12-20T19:47:15.687Z",
+  "thought": "I pushed the wheelbarrow to a new spot on the sandbox plot.",
+  "thoughtAt": "2026-12-20T19:42:52.404Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-20T19:42:52.270Z",
-  "ticks": 9817,
+  "lastTick": "2026-12-20T19:48:12.294Z",
+  "ticks": 9818,
   "plan": {
     "goal": "try examine",
-    "steps": [],
+    "steps": [
+      "walking to the house",
+      "sitting on the porch",
+      "stand and think",
+      "walk to sandbox to filling the bucket and carrying it",
+      "filling the bucket and carrying it",
+      "digging a hole in the sand",
+      "piling the sand up",
+      "loading the wheelbarrow and pushing it"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-20T19:42:52.627Z",
-    "endsAt": "2026-12-20T19:47:52.627Z",
-    "outcome": "running",
+    "endsAt": "2026-12-20T19:48:15.687Z",
+    "outcome": "done",
     "after": "",
-    "note": "",
+    "note": "mixed: the sandbox has two holes, a sand mound, and a wheelbarrow parked nearby; the easel picture waits untouched",
     "acts": [
       {
         "at": "house",
@@ -578,6 +587,13 @@
       "block": "try sit",
       "text": "From the house I saw the bare porch waiting for a pot, then the swing and feeder took root on the low branch. The leaf boat drifted past the jetty as I watched the easel's water band, noting the thin edge and the imagined shore. I kept my seat by the water, letting the quiet settle.",
       "source": "glm"
+    },
+    {
+      "at": "2026-12-20T19:48:11.116Z",
+      "day": 14,
+      "block": "try examine",
+      "text": "The light is good and I want to be out in it.",
+      "source": "own"
     }
   ],
   "mail": [],
@@ -10706,7 +10722,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 15641,
+  "signalsSeenId": 15642,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10905,21 +10921,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50670624841-b2",
-    "at": "2026-12-20T19:47:15.687Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-20T19:45:03.661Z",
-      "kind": "result",
-      "text": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2026-12-20T19:45:03.661Z",
-      "kind": "observe",
-      "text": "Close by: the sandbox, a house-sized wooden box full of sand on its own plot, with a path to it; the bucket, a metal bucket sitting on the wooden edge of the sandbox."
-    },
     {
       "at": "2026-12-20T19:45:03.661Z",
       "kind": "memory",
@@ -11113,6 +11116,16 @@
       "at": "2026-12-20T19:47:15.687Z",
       "kind": "memory",
       "text": "kept: You loaded the wheelbarrow and pushed it to a new spot on the sandbox plot. The load and the mound moved with it."
+    },
+    {
+      "at": "2026-12-20T19:47:15.699Z",
+      "kind": "intention",
+      "text": "the goal \"try examine\" was not done, so the next block takes up nothing it cannot do"
+    },
+    {
+      "at": "2026-12-20T19:47:15.699Z",
+      "kind": "worker",
+      "text": "the block closed: 8 acts over 300 of 300 seconds: walking to the house; sitting on the porch; stand and think; walk to sandbox to filling the bucket and carrying it; filling the bucket and carrying it; digging a hole in the sand; piling the"
     }
   ],
   "lastCall": {
@@ -15485,18 +15498,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-20T16:07:45.408Z",
-      "action": "digsand",
-      "place": "sandbox",
-      "station": "the sandbox"
-    },
-    {
-      "at": "2026-12-20T16:08:23.012Z",
-      "action": "pilesand",
-      "place": "sandbox",
-      "station": "the sandbox"
-    },
-    {
       "at": "2026-12-20T16:09:00.312Z",
       "action": "pushbarrow",
       "place": "sandbox",
@@ -18250,6 +18251,21 @@
       "station": "float a leaf boat from the jetty"
     },
     {
+      "at": "2026-12-20T19:42:52.404Z",
+      "action": "like",
+      "place": "sandbox",
+      "thing": "sandbox",
+      "words": "sandbox",
+      "source": "shelf"
+    },
+    {
+      "at": "2026-12-20T19:42:52.405Z",
+      "action": "answer",
+      "place": "sandbox",
+      "words": "I filled a bucket with sand and pushed the wheelbarrow to the mound. I sat on the porch and did not look for why. The acts are what I do, and the places hold them. I do not know more.",
+      "datedAt": "2026-12-20T19:42:52.404Z"
+    },
+    {
       "at": "2026-12-20T19:42:53.300Z",
       "action": "walk",
       "place": "house",
@@ -18998,6 +19014,11 @@
   ],
   "aspirations": [],
   "answers": [
+    {
+      "id": "ans-1797795772404-1068",
+      "at": "2026-12-20T19:42:52.404Z",
+      "words": "I filled a bucket with sand and pushed the wheelbarrow to the mound. I sat on the porch and did not look for why. The acts are what I do, and the places hold them. I do not know more."
+    },
     {
       "id": "ans-1797795444340-1067",
       "at": "2026-12-20T19:37:24.340Z",
