@@ -25,6 +25,9 @@ import { stallOf } from './pondering'
  * failure, and is recorded as one.
  */
 
+/** How long a thought stays the live thread for a change of direction. */
+const THREAD_FRESH_MS = 6 * 60 * 60_000
+
 export type Chosen = {
   consider: string
   notice: string
@@ -147,7 +150,12 @@ export function decisionSystem(view: WorldView, can: Offer[]): string {
       : ''
   })()
   const depth = `You have chosen to think ${limitRuleOf(view.state).word}. ${limitRuleOf(view.state).line}`
-  const log = (view.state.thoughtLog ?? []).slice(-8)
+  const log = (view.state.thoughtLog ?? [])
+    .filter((t) => {
+      const at = Date.parse(String(t.at ?? ''))
+      return !Number.isFinite(at) || Date.now() - at <= THREAD_FRESH_MS
+    })
+    .slice(-8)
   const thread = log.length
     ? `\nWHAT YOU HAVE BEEN THINKING, your own words, oldest first:\n${log
         .map((t) => `- ${t.at.slice(11, 16)} ${t.from === 'person' ? '(the person: ) ' : ''}${t.text}`)
@@ -477,7 +485,14 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
 
   // the thread: a request, or a change of direction, carries on what he was
   // thinking. A new subject out of nowhere is not a thought, it is a reset.
-  const thread = (view.state.thoughtLog ?? []).slice(-2)
+  // An old thought from hours ago is not the current thread and must not block
+  // a fresh choice grounded in what he sees and feels now.
+  const thread = (view.state.thoughtLog ?? [])
+    .slice(-2)
+    .filter((t) => {
+      const at = Date.parse(String(t.at ?? ''))
+      return !Number.isFinite(at) || now.getTime() - at <= THREAD_FRESH_MS
+    })
   const turning = name === 'ask' || String(r.intention).toLowerCase() === 'change'
   const threadLine = think || words(r.consider, 16)
   if (turning && thread.length && threadLine && !thread.some((t) => shares(threadLine, t.text))) {

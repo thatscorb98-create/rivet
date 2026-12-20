@@ -187,8 +187,8 @@ export const run = async (): Promise<void> => {
   check(31, 'a request or a change of direction carries on what he was thinking', () => {
     const state = blank()
     state.thoughtLog = [
-      { at: '2026-12-13T11:40:00.000Z', text: 'the pond is a shape I keep returning to', from: 'him' },
-      { at: '2026-12-13T11:45:00.000Z', text: 'the water holds the sky and gives it back', from: 'him' },
+      { at: new Date(Date.now() - 10 * 60_000).toISOString(), text: 'the pond is a shape I keep returning to', from: 'him' },
+      { at: new Date(Date.now() - 5 * 60_000).toISOString(), text: 'the water holds the sky and gives it back', from: 'him' },
     ]
     const view = { state, soul: defaultSoul() }
 
