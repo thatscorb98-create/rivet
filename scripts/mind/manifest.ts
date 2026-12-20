@@ -13,7 +13,7 @@ import { lastRequestAt, waitingRequest } from '../../shared/requests'
 import { askRows } from '../../shared/asks'
 import { sandboxOf } from '../../shared/sandbox'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
-import { isWorkPlace, loopReason, MAKING, needsMaking, placeHeavy, realActs, refuseReason } from './rhythm'
+import { goalAction, isWorkPlace, loopReason, MAKING, needsMaking, placeFor, placeHeavy, realActs, refuseReason } from './rhythm'
 import { REAL_WORK, dayBalance } from './day'
 import { BED_THIRST_HOURS, bedLine, bedRipe, bedsOf, dryBedHours, wetOf } from '../../shared/world'
 import { heldMoodOf } from '../../shared/mood'
@@ -246,6 +246,8 @@ export type Offer = {
   param?: string
   /** how long a fairness walk's place has been absent, in milliseconds */
   fairAbsentMs?: number
+  /** the real reason from his own state for this act */
+  because?: string
 }
 
 export type Cannot = { name: ActionName; why: string }
@@ -1498,7 +1500,132 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
       a.n - b.n ||
       a.i - b.i,
   )
-  return { can: ordered.map((e) => e.o), cannot }
+  return {
+    can: ordered.map((e) => ({ ...e.o, because: e.o.because || stateBecauseOf(state, e.o, now) })),
+    cannot,
+  }
+}
+
+const QUIET_FILLER = new Set(['ponder', 'look', 'sky', 'sit', 'stand', 'roost', 'wonder', 'examine', 'think', 'rest', 'sleep', 'reflect'])
+const REST_FILLER = new Set(['sit', 'roost', 'ponder', 'stand', 'sky', 'rest', 'sleep', 'reflect', 'look'])
+
+/** A quiet line from his held mood, for a stand or a rest with no other ask. */
+export function quietBecauseOf(state: CreatureState): string {
+  return heldMoodOf(state).line
+}
+
+/**
+ * What his own state asks for right now, in a plain reason, or ''.
+ * Only real state counts: an open wondering, an intention, a mood, a feeling
+ * or a need. Nothing here rotates places or jobs.
+ */
+export function stateAskOf(state: CreatureState, offer: Offer, now: Date = new Date()): string {
+  const here = String(state.place ?? '')
+  const w = activeWonder(state, now)
+  if (w) {
+    const wp = w.place || wonderPlaceOf(w.what, here)
+    if (offer.name === 'walk' && offer.param && offer.param === wp && wp !== here) return `I keep wondering about ${w.what}`
+    if (offer.name !== 'walk' && isTryAct(offer.name) && wp === here) return `I keep wondering about ${w.what}`
+  }
+  const intent = state.intention
+  if (intent) {
+    const act = goalAction(intent.title)
+    if (act && act === offer.name && offer.name !== 'walk') return `I am in the middle of ${intent.title}`
+    if (offer.name === 'walk' && act && placeFor(act) === offer.param) return `I am in the middle of ${intent.title}`
+  }
+  const mood = heldMoodOf(state, now)
+  if (!mood.avoid.includes(offer.name) && mood.lean.includes(offer.name)) return mood.line
+  const f = state.feelings
+  const energy = f?.energy ?? state.energy ?? 0.5
+  const wonder = f?.wonder ?? 0.5
+  const joy = f?.joy ?? 0.5
+  const calm = f?.calm ?? 0.5
+  const quietAct = QUIET_FILLER.has(offer.name)
+  if (energy < 0.3 && quietAct) return 'my energy is low'
+  if (energy > 0.7 && ['build', 'dig', 'lap', 'walk', 'sow', 'shift'].includes(offer.name)) return 'my energy is high'
+  if (wonder > 0.6 && ['look', 'examine', 'sky', 'ponder', 'wonder', 'follow', 'scrape'].includes(offer.name)) return 'my wonder is high'
+  if (joy < 0.3 && quietAct) return 'my joy is low'
+  if (joy > 0.7 && ['paint', 'sun', 'build', 'pin', 'sow'].includes(offer.name)) return 'my joy is high'
+  if (calm > 0.7 && ['prune', 'tidy', 'readback', 'strike', 'insert', 'scrape', 'pots'].includes(offer.name)) return 'my calm is high'
+  if (calm < 0.3 && ['walk', 'stand', 'sky', 'sit'].includes(offer.name)) return 'my calm is low'
+  const needs = state.needs
+  if (needs) {
+    if ((needs.rest ?? 0) >= 0.7 && REST_FILLER.has(offer.name)) return 'my body needs rest'
+    if ((needs.quiet ?? 0) >= 0.7 && quietAct) return 'I need quiet just now'
+    if ((needs.curiosity ?? 0) >= 0.7 && ['look', 'examine', 'wonder', 'sky', 'readboard', 'lookup', 'follow'].includes(offer.name))
+      return 'my curiosity is loud'
+    if ((needs.company ?? 0) >= 0.7 && ['write', 'readback', 'pin', 'ask'].includes(offer.name)) return 'I want company'
+    if ((needs.making ?? 0) >= 0.9 && (MAKING.has(offer.name) || offer.name === 'walk')) return 'the making want is loud'
+  }
+  return ''
+}
+
+/** A real reason from his state for any act, never a blank line. */
+export function stateBecauseOf(state: CreatureState, offer: Offer, now: Date = new Date()): string {
+  const asked = stateAskOf(state, offer, now)
+  if (asked) return asked
+  if (offer.name === 'walk') {
+    const m = /The reason: (.+)$/.exec(offer.line)
+    if (m && m[1]) return m[1]
+  }
+  if (offer.name === 'paint' && offer.param) return `I want to paint ${offer.param}`
+  if (offer.name === 'write' || offer.name === 'page') return heldMoodOf(state, now).line
+  return quietBecauseOf(state)
+}
+
+/**
+ * The only local acts allowed after the first act of a block.
+ *
+ * A filler act runs only when it continues the choice just made (a wondering
+ * stays with looking, pondering or resting) or when his own state asks for it.
+ * With no ask it returns null: empty time is allowed, and the next block decides.
+ */
+export function fillerOfferOf(args: {
+  state: CreatureState
+  soul?: Soul
+  can: Offer[]
+  prev: { action: string; doing?: string }
+  now?: Date
+  done?: string[]
+  lastTraceName?: string
+  quietUsed?: boolean
+  workUsed?: boolean
+}): { offer: Offer; because: string; quiet: boolean } | null {
+  const now = args.now ?? new Date()
+  const done = new Set(args.done ?? [])
+  const prevName = args.prev.action
+  const quietFamily =
+    ['wonder', 'ponder', 'look', 'sky', 'sit', 'stand', 'roost', 'examine', 'think', 'sleep', 'rest'].includes(prevName)
+  const paintingFamily = ['paint', 'line', 'turn', 'tidy'].includes(prevName)
+  const writingFamily = ['write', 'page', 'readback', 'strike', 'insert'].includes(prevName)
+  const continues = (name: string): boolean => {
+    if (quietFamily) return QUIET_FILLER.has(name)
+    if (paintingFamily) return ['paint', 'line', 'examine', 'turn', 'tidy'].includes(name)
+    if (writingFamily) return ['write', 'page', 'readback', 'examine', 'strike', 'insert', 'tidy'].includes(name)
+    return QUIET_FILLER.has(name)
+  }
+  const ready = (o: Offer): boolean => {
+    if (done.has(o.name) || o.name === args.lastTraceName) return false
+    if (o.name === 'obey' || o.name === 'ask' || o.name === 'lap') return false
+    if (o.needsParam && !['paint', 'write', 'plant', 'sculpt', 'lookup', 'page'].includes(o.name)) return false
+    return true
+  }
+  const offered = args.can.filter(ready)
+  const conts: { offer: Offer; because: string; quiet: boolean }[] = []
+  const asks: { offer: Offer; because: string; quiet: boolean }[] = []
+  for (const o of offered) {
+    const quiet = QUIET_FILLER.has(o.name)
+    if (continues(o.name) && !(quiet && args.quietUsed) && !(!quiet && args.workUsed)) {
+      conts.push({
+        offer: o,
+        because: `I am still with what I chose: ${args.prev.doing || prevName}`,
+        quiet,
+      })
+    }
+    const ask = stateAskOf(args.state, o, now)
+    if (ask && !(!quiet && args.workUsed)) asks.push({ offer: o, because: ask, quiet })
+  }
+  return conts[0] ?? asks[0] ?? null
 }
 
 /** The subjects he could paint now, with the reason for any he should not. */

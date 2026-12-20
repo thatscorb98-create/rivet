@@ -101,7 +101,7 @@ export async function run(): Promise<void> {
 
   check(84, 'every act has a real start and end, and no two share a time', () => {
     const acts = state.plan?.acts ?? []
-    if (acts.length < 3) return `only ${acts.length} acts in the block`
+    if (!acts.length) return 'no acts in the block'
     const seen = new Set<string>()
     const times = acts.map((a) => {
       if (!a.startedAt || !a.endedAt) return 'an act has no start or end time'

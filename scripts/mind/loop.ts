@@ -18,7 +18,18 @@ import { applyInsightThought, innerRecordOf, pullWithDream, steerWithAspiration 
 import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf } from './pull'
 import { carryQuestion, lookupIdeaOf, nextQuestion } from '../../shared/questions'
 import { redact } from '../../shared/redact'
-import { offersOf, placeJobNames, shortTitle, YARD_PLACES, type ActionName, type Cannot, type Offer } from './manifest'
+import {
+  fillerOfferOf,
+  offersOf,
+  placeJobNames,
+  quietBecauseOf,
+  shortTitle,
+  stateBecauseOf,
+  YARD_PLACES,
+  type ActionName,
+  type Cannot,
+  type Offer,
+} from './manifest'
 import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
 import { KEEPSAKE_JOBS_AT, KEEPSAKE_JOB_NAMES } from '../../shared/keepsakes'
 import { TIDY_ACTION_SET, TIDY_JOBS } from '../../shared/tidy'
@@ -117,7 +128,7 @@ export type LoopOut = {
   covered: number
   /** how many model calls this block used. Never more than one */
   calls: number
-  stopped: 'full' | 'budget' | 'invalid' | 'no-model' | 'nowhere'
+  stopped: 'full' | 'budget' | 'invalid' | 'no-model' | 'nowhere' | 'empty'
   /** the last world answer, for the critic and the judge */
   last: ActionResult | null
   /** why it stopped, in words, for the log */
@@ -470,7 +481,7 @@ export function localChosen(offer: Offer, state: CreatureState, soul?: Soul): Ch
     action: offer.name,
     params,
     doing: offer.label,
-    because: '',
+    because: offer.because || stateBecauseOf(state, offer),
     say,
     think: '',
     next: '',
@@ -745,6 +756,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   let lastWasWalk = false
   /** true once this block has spent its one rest or quiet filler */
   let restedThisBlock = false
+  /** the act he chose last in this block, and what the filler already spent */
+  let blockPrev: Chosen | null = null
+  let fillerQuietUsed = false
+  let fillerWorkUsed = false
 
   while (covered < blockSecs) {
     const remaining = blockSecs - covered
@@ -1448,7 +1463,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         event(state, 'decide', `arrival: ${chosenNow.action} at ${String(state.place ?? '')}`)
         args.log(`arrival act after the walk: ${chosenNow.action}`)
       }
-    } else if (needWalk.length && !worldFirst.length && blockLast !== 'walk' && !justWalked) {
+    } else if (decisions === 0 && needWalk.length && !worldFirst.length && blockLast !== 'walk' && !justWalked) {
       // A real need in the world is not left to a model call. When the ripe pot
       // or the bare row is across the yard, the yard takes that road with its own
       // words, so the loop of seed, water and pick really closes.
@@ -1582,6 +1597,33 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         }
         continue
       }
+      }
+    } else if (decisions > 0 && blockPrev) {
+      // After the first act only what continues his own choice or his own
+      // state may run. Empty time is allowed; the next block decides again.
+      const next = fillerOfferOf({
+        state,
+        soul,
+        can,
+        prev: blockPrev,
+        now: clockNow(),
+        done: [...doneNames],
+        lastTraceName,
+        quietUsed: fillerQuietUsed,
+        workUsed: fillerWorkUsed,
+      })
+      if (next) {
+        chosenNow = localChosen(next.offer, state, soul)
+        chosenNow.because = next.because || chosenNow.because
+        if (next.quiet) fillerQuietUsed = true
+        else fillerWorkUsed = true
+        event(state, 'decide', `${chosenNow.action}: continues his own choice or state`)
+        args.log(`filler from his own state: ${chosenNow.action} (${next.because})`)
+      } else {
+        stopped = 'empty'
+        why = 'empty time: nothing in his state asks for another act'
+        event(state, 'decide', why)
+        break
       }
     } else {
       // no call: the yard's own pick, said in the yard's own words
@@ -1880,6 +1922,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       event(state, 'error', why)
       break
     }
+    if (!chosen.because) chosen.because = stateBecauseOf(state, offer, clockNow()) || quietBecauseOf(state)
+    blockPrev = chosen
     // the depth he chose: it is his, and it lasts past this block
     if (chosen.pace && chosen.pace !== limitRuleOf(state).word) {
       setThoughtLimit(state, chosen.pace)
@@ -2367,7 +2411,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         interest: '',
         action: fallbackAction,
         params: {},
-        because: 'nothing fresh was left anywhere, so he stood quietly for a while',
+        because: quietBecauseOf(state),
         say: '',
         think: '',
         next: '',

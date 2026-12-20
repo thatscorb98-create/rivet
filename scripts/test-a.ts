@@ -47,8 +47,8 @@ export const run = async (): Promise<void> => {
     log: () => {},
   })
 
-  check(3, 'several decisions happen inside one five-minute block', () => {
-    if (block.decisions < 3) return `only ${block.decisions} decisions in the block`
+  check(3, 'more than one decision happens inside one five-minute block', () => {
+    if (block.decisions < 2) return `only ${block.decisions} decision(s) in the block`
     const acts = state.plan?.acts ?? []
     const total = acts.reduce((n, a) => n + a.secs, 0)
     if (total !== block.covered) return `the acts add to ${total}, the block says ${block.covered}`

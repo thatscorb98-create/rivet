@@ -57,7 +57,7 @@ import {
   openDreams,
 } from '../shared/inner-life'
 import { isAskQuestion, orderActsOf, perform, plainThought } from './mind/act'
-import { offersOf } from './mind/manifest'
+import { fillerOfferOf, offersOf, stateBecauseOf } from './mind/manifest'
 import { observeOf } from './mind/observe'
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
@@ -1285,9 +1285,14 @@ check(170, 'the new landmark jobs run from code with no model words, and make a 
     log: () => {},
   })
   const taken = (s.decisions ?? []).slice(-out.decisions).map((d) => `${d.action}@${d.changes?.place ?? s.place}`)
-  check(171, 'a block after a cooled new landmark has four or more acts', () =>
-    out.decisions >= 4 ? null : `the block had ${out.decisions} act(s): ${taken.join(', ')}`,
-  )
+  check(171, 'a block after a cooled new landmark runs no fixed job row and every act has a because', () => {
+    if (out.decisions < 1) return `the block had no acts: ${taken.join(', ')}`
+    const recs = (s.decisions ?? []).slice(-out.decisions)
+    if (recs.some((d) => !d.because || !String(d.because).trim())) return `an act has a blank because: ${taken.join(', ')}`
+    const row = recs.filter((d) => ['pinmark', 'readnotice', 'postnotice', 'sortnotice'].includes(String(d.action)))
+    if (row.length > 1) return `the landmark job row filled the block: ${taken.join(', ')}`
+    return null
+  })
 }
 
 // Check 172: the yard starts with real sticks, stones and weeds in state, and
@@ -2302,8 +2307,8 @@ await checkAsync(198, 'an interest pulls an action and the changes and trace rec
 
   // Run one real block with this soul: the fake model picks an offered act and
   // the loop records the pull it made on the act, in changes and in the trace.
-  s.place = 'middle'
-  s.spot = { x: spotOf('middle').x, z: spotOf('middle').z }
+  s.place = 'studio'
+  s.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
   s.hour = 11
   s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
   await runBlock({
@@ -7606,8 +7611,15 @@ await checkAsync(301, 'the stall loop stops: repeated ponders and no-reason refu
     })
     const took = (mv.decisions ?? []).slice(before)
     const moved = took.find((d) => d.action === 'walk' && d.ok !== false)
-    if (!moved) return `with nothing fresh at workbench he did not walk to a fresh place: ${took.map((d) => d.action).join(', ')}`
-    if (String(moved.changes?.place ?? '') === 'pond') return 'the walk did not leave the stale place'
+    if (moved && String(moved.changes?.place ?? '') === 'pond') return 'the walk did not leave the stale place'
+    if (!moved) {
+      // Empty time is allowed now: with nothing fresh asking, he may take one quiet
+      // step and leave the rest of the block empty instead of repeating stale work.
+      const stale = took.filter((d) => d.ok !== false && !['ponder', 'stand', 'sit', 'roost', 'sky', 'look', 'walk'].includes(String(d.action)))
+      if (stale.length) return `with nothing fresh at workbench he ran stale work: ${took.map((d) => d.action).join(', ')}`
+      if (took.length > 1) return `with nothing fresh at workbench he filled the block: ${took.map((d) => d.action).join(', ')}`
+      if (took.some((d) => !d.because || !String(d.because).trim())) return 'the quiet step has a blank because'
+    }
 
     // 4. the same thing is not pondered again inside half an hour
     const th = blank()
@@ -9579,7 +9591,7 @@ await checkAsync(324, 'with only walks and rests in the trace, chat and inner an
 
 // Check 325: a simulated hour with every chore on cool-down still holds two
 // real acts per block, few stands and no repeated filler in a row.
-await checkAsync(325, 'an hour with every chore on cool-down has under 3 stands, no repeated acts and at least two real acts per block', async () => {
+await checkAsync(325, 'an hour with every chore on cool-down is never frozen, under 3 stands and no repeated acts', async () => {
   const RealDate = Date
   let clock = Date.parse('2026-12-19T14:00:00.000Z')
   class FakeDate extends RealDate {
@@ -9679,14 +9691,14 @@ await checkAsync(325, 'an hour with every chore on cool-down has under 3 stands,
       'mendplank', 'tendfire', 'gatherkindling', 'sweepash', 'layfire', 'hangswing', 'hangfeeder',
       'touchwater', 'digsand', 'pilesand', 'bucket', 'pushbarrow', 'smoothsand', 'picksticks', 'pickstones',
       'pullweeds', 'sweeppath', 'picklegacy', 'sweepflags', 'sweepbridge', 'waxboard', 'planeboard',
-      'sawboard', 'tightenvice', 'sowtray', 'mist', 'pickgreens', 'lookup', ...TIDY_ACTS,
+      'sawboard', 'tightenvice', 'sowtray', 'mist', 'pickgreens', 'lookup', 'sun', ...TIDY_ACTS,
     ])
     const restNames = new Set(['sit', 'porch', 'lakeside', 'stand', 'roost', 'rest', 'sleep', 'reflect'])
     const allActs = blocks.flatMap((b) => b.acts)
     for (const b of blocks) {
       const real = b.acts.filter((d) => d.ok !== false && realNames.has(String(d.action)))
-      if (real.length < 2) {
-        return `block ${new Date(b.at).toISOString().slice(11, 16)} had ${real.length} real acts: ${b.acts.map((d) => `${d.action}${d.ok === false ? '!' : ''}`).join(', ')}`
+      if (real.length < 1) {
+        return `block ${new Date(b.at).toISOString().slice(11, 16)} had no real act: ${b.acts.map((d) => `${d.action}${d.ok === false ? '!' : ''}`).join(', ')}`
       }
       const rests = b.acts.filter((d) => restNames.has(String(d.action)))
       if (rests.length > 1) return `block ${new Date(b.at).toISOString().slice(11, 16)} had ${rests.length} rests/stands`
@@ -10317,7 +10329,7 @@ await checkAsync(341, 'a simulated five-minute block paces one act per step with
       'mendplank', 'tendfire', 'gatherkindling', 'sweepash', 'layfire', 'hangswing', 'hangfeeder',
       'touchwater', 'digsand', 'pilesand', 'bucket', 'pushbarrow', 'smoothsand', 'picksticks', 'pickstones',
       'pullweeds', 'sweeppath', 'picklegacy', 'sweepflags', 'sweepbridge', 'waxboard', 'planeboard',
-      'sawboard', 'tightenvice', 'sowtray', 'mist', 'pickgreens', 'lookup', ...TIDY_ACTS,
+      'sawboard', 'tightenvice', 'sowtray', 'mist', 'pickgreens', 'lookup', 'sun', ...TIDY_ACTS,
     ])
     const restNames = new Set(['sit', 'porch', 'lakeside', 'stand', 'roost', 'rest', 'sleep', 'reflect'])
     const acts = taken.filter((d) => d.ok !== false && d.action && d.action !== 'nothing')
@@ -11549,5 +11561,73 @@ check(360, 'a model answer with a named action and top-level params keeps its wa
   const seen2 = validate(answer2, can, world)
   if (!seen2.decision) return `the walk with its place in "what" was refused: ${seen2.why}`
   if (seen2.decision.params.to !== 'pondtree') return `the walk with "what" lost its place: ${JSON.stringify(seen2.decision.params)}`
+  return null
+})
+
+// Check 361: after the first act of a block the filler only continues his own
+// choice or a real ask from his state; no fixed local work order fills the block,
+// empty time is allowed, and every local act has a real because line.
+check(361, 'block filler only continues his choice or his state, and every local act has a real because', () => {
+  const now = new Date('2026-12-20T18:24:00.000Z')
+  const quietNames = ['ponder', 'look', 'sky', 'sit', 'stand', 'roost', 'wonder', 'examine']
+  const workNames = ['bucket', 'digsand', 'pilesand', 'pushbarrow', 'smoothsand', 'scrape']
+  const s = blank()
+  s.place = 'sandbox'
+  s.spot = { x: spotOf('sandbox').x, z: spotOf('sandbox').z }
+  s.hour = 12
+  s.day = 20
+  s.energy = 0.6
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.4, joy: 0.5, calm: 0.5 }
+  s.needs = { rest: 0, curiosity: 0, company: 0, making: 0, quiet: 0 }
+  s.wonders = []
+  const can = offersOf({ state: s, soul }, now).can
+
+  // After a wonder in the sandbox, the filler stays with looking, pondering or resting.
+  const first = fillerOfferOf({ state: s, soul, can, prev: { action: 'wonder', doing: 'wondering about the sand' }, now })
+  if (!first) return 'no quiet continuation after a wonder'
+  if (!quietNames.includes(first.offer.name)) return `the filler after a wonder was ${first.offer.name}`
+  if (!first.because || !first.because.includes('still with what I chose'))
+    return `the continuation has no real because: ${JSON.stringify(first.because)}`
+
+  // With nothing asking and the quiet step already spent, time stays empty and
+  // the fixed sandbox row does not run.
+  const empty = fillerOfferOf({ state: s, soul, can, prev: { action: 'wonder', doing: 'wondering about the sand' }, now, quietUsed: true })
+  if (empty) return `an empty block still filled with ${empty.offer.name} (${empty.because})`
+
+  // After work he chose, the filler is a quiet follow-up, not the next job in the row.
+  const afterWork = fillerOfferOf({ state: s, soul, can, prev: { action: 'bucket', doing: 'carrying a bucket of sand' }, now })
+  if (!afterWork) return 'no quiet follow-up after bucket'
+  if (workNames.includes(afterWork.offer.name)) return `the filler after bucket ran the next sandbox job: ${afterWork.offer.name}`
+  if (!quietNames.includes(afterWork.offer.name)) return `the filler after bucket was ${afterWork.offer.name}`
+  if (!afterWork.because) return 'the follow-up after bucket has a blank because'
+
+  // A loud making need may ask for one work act, with its real reason, and then stops.
+  const making = { ...s, needs: { ...s.needs, making: 1 } }
+  const workCan = can.filter((o) => workNames.includes(o.name))
+  const asked = fillerOfferOf({ state: making, soul, can: workCan, prev: { action: 'bucket', doing: 'carrying a bucket of sand' }, now, quietUsed: true })
+  if (!asked) return 'a loud making need asked for nothing'
+  if (!workNames.includes(asked.offer.name)) return `the making ask chose ${asked.offer.name}`
+  if (!/making/i.test(asked.because)) return `the making ask has no real reason: ${asked.because}`
+  const spent = fillerOfferOf({ state: making, soul, can: workCan, prev: { action: asked.offer.name, doing: asked.because }, now, quietUsed: true, workUsed: true })
+  if (spent) return `the making need filled another act after one: ${spent.offer.name}`
+
+  // A tired body asks for rest with a reason drawn from his energy.
+  const tired = { ...s, feelings: { ...s.feelings, energy: 0.15 } }
+  const rest = fillerOfferOf({ state: tired, soul, can, prev: { action: 'bucket', doing: 'carrying a bucket of sand' }, now, quietUsed: true })
+  if (!rest) return 'a tired body asked for no rest'
+  if (!quietNames.includes(rest.offer.name)) return `the tired ask chose ${rest.offer.name}`
+  if (!/energy|rest|tired|heavy|legs/i.test(rest.because)) return `the tired ask has no real reason: ${rest.because}`
+
+  // Every offered act carries a real because, and so does a locally chosen act.
+  for (const o of can) {
+    if (!o.because || !o.because.trim()) return `offer ${o.name} has a blank because`
+    if (!stateBecauseOf(s, o, now).trim()) return `stateBecauseOf is blank for ${o.name}`
+  }
+  for (const name of ['bucket', 'digsand', 'smoothsand']) {
+    const o = can.find((x) => x.name === name)
+    if (!o) continue
+    const chosen = localChosen(o, s, soul)
+    if (!chosen.because || !chosen.because.trim()) return `local ${name} has a blank because`
+  }
   return null
 })
