@@ -153,59 +153,28 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 17.35,
+  "hour": 17.38,
   "localDate": "2026-12-20",
   "lastAction": "house",
   "lastResult": "You sat at the porch of the house and looked out over the yard while it is late afternoon.",
-  "thought": "Sitting on the porch chair, I watch the light on the house.",
-  "thoughtAt": "2026-12-20T22:21:46.613Z",
+  "thought": "I sat on the porch of the house and looked out over the yard while it is late afternoon",
+  "thoughtAt": "2026-12-20T22:21:02.646Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-20T22:20:27.899Z",
-  "ticks": 9848,
+  "lastTick": "2026-12-20T22:23:07.673Z",
+  "ticks": 9849,
   "plan": {
-    "goal": "try sit",
+    "goal": "the next five minutes",
     "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-20T22:21:03.062Z",
-    "endsAt": "2026-12-20T22:26:03.062Z",
+    "move": "",
+    "startedAt": "2026-12-20T22:23:08.326Z",
+    "endsAt": "2026-12-20T22:28:08.326Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-20T22:21:05.768Z",
-        "endedAt": "2026-12-20T22:21:25.768Z"
-      },
-      {
-        "at": "house",
-        "do": "looking at the porch",
-        "secs": 20,
-        "anim": "look",
-        "tool": "",
-        "look": "the picture",
-        "startedAt": "2026-12-20T22:21:26.215Z",
-        "endedAt": "2026-12-20T22:21:46.215Z"
-      },
-      {
-        "at": "porch",
-        "do": "sit down",
-        "secs": 42,
-        "anim": "sit",
-        "tool": "",
-        "look": "the water",
-        "startedAt": "2026-12-20T22:21:46.613Z",
-        "endedAt": "2026-12-20T22:22:28.613Z"
-      }
-    ],
-    "decided": 3
+    "acts": [],
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -369,13 +338,6 @@
   ],
   "journal": [
     {
-      "at": "2026-12-20T20:49:54.897Z",
-      "day": 14,
-      "block": "try sit",
-      "text": "Back at the water seat I watch the yard settle. The porch stays empty, the pot turned over left nothing, and the swing and feeder now hang where old things were. I filled the bucket, made two holes, and shaped the sand into mounds, yet the five minutes passed with no subject appearing.",
-      "source": "glm"
-    },
-    {
       "at": "2026-12-20T20:56:06.463Z",
       "day": 14,
       "block": "try examine",
@@ -531,6 +493,13 @@
       "day": 14,
       "block": "the next five minutes",
       "text": "At 17:19 I walked to the pond’s shallow reeds, thin green stalks trembling with the breeze. After six hours of weaving them, I chose another approach and sat beside the water, relaxed, turning a thought over in my mind. I told myself I held the seat for five minutes while the reeds lay still at the edge, air calm and water quiet.",
+      "source": "glm"
+    },
+    {
+      "at": "2026-12-20T22:23:07.618Z",
+      "day": 14,
+      "block": "try sit",
+      "text": "After entering the house I paused at the table, then stepped back to the door and noted the clean, empty porch boards with no pot yet. I settled onto the porch steps, watching the yard as the late afternoon glow softened, recalling my earlier seat at the water before beans and paint.",
       "source": "glm"
     }
   ],
@@ -10648,7 +10617,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 15895,
+  "signalsSeenId": 15896,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10848,36 +10817,10 @@
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
   "worker": {
-    "run": "50687749399",
-    "at": "2026-12-20T22:21:46.614Z"
+    "run": "50687749399-b2",
+    "at": "2026-12-20T22:23:08.355Z"
   },
   "events": [
-    {
-      "at": "2026-12-20T22:18:53.120Z",
-      "kind": "decide",
-      "text": "arrival: lakeside at reeds"
-    },
-    {
-      "at": "2026-12-20T22:18:53.121Z",
-      "kind": "decide",
-      "text": "lakeside: The light is good and I want to be out in it.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-20T22:18:53.121Z",
-      "kind": "validate",
-      "text": "lakeside is allowed now, 52 seconds"
-    },
-    {
-      "at": "2026-12-20T22:18:53.122Z",
-      "kind": "act",
-      "text": "thinking by the water (52 s)"
-    },
-    {
-      "at": "2026-12-20T22:18:53.122Z",
-      "kind": "result",
-      "text": "You sat by the water, relaxed, and turned one thing over in your head."
-    },
     {
       "at": "2026-12-20T22:18:53.122Z",
       "kind": "observe",
@@ -11058,6 +11001,31 @@
       "at": "2026-12-20T22:21:46.614Z",
       "kind": "memory",
       "text": "kept: You sat at the porch of the house and looked out over the yard while it is late afternoon."
+    },
+    {
+      "at": "2026-12-20T22:22:29.263Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-20T22:22:29.448Z",
+      "kind": "observe",
+      "text": "You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard. — Your body is doing this: sitting on the porch chair, pondering."
+    },
+    {
+      "at": "2026-12-20T22:22:29.448Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-20T22:22:29.448Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 82 of 300 seconds: walking to the house; looking at the porch; sit down"
+    },
+    {
+      "at": "2026-12-20T22:23:08.355Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13148,7 +13116,7 @@
         "to": "house"
       },
       "because": "The light is good and I want to be out in it.",
-      "say": "walk to sandbox to stand and think",
+      "say": "",
       "think": "The light is good and I want to be out in it.",
       "next": "",
       "ok": true,
@@ -13198,7 +13166,7 @@
       "action": "sit",
       "params": {},
       "because": "I am still with what I chose: looking at the porch",
-      "say": "sit down",
+      "say": "",
       "think": "The light is good and I want to be out in it.",
       "next": "",
       "ok": true,
@@ -13335,8 +13303,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 61338,
-  "actionsAt": "2026-12-20T22:18:53.121Z",
+  "actions": 61341,
+  "actionsAt": "2026-12-20T22:21:46.613Z",
   "thoughtLog": [
     {
       "at": "2026-12-19T11:02:35.502Z",
@@ -13575,11 +13543,6 @@
     {
       "at": "2026-12-20T22:14:59.146Z",
       "text": "the canvas is there, waiting for a subject",
-      "from": "him"
-    },
-    {
-      "at": "2026-12-20T22:21:46.613Z",
-      "text": "Sitting on the porch chair, I watch the light on the house.",
       "from": "him"
     }
   ],
@@ -14148,7 +14111,7 @@
         "joy": 93,
         "calm": 45
       },
-      "said": "walk to sandbox to stand and think"
+      "said": ""
     },
     {
       "at": "2026-12-20T22:21:26.215Z",
@@ -14167,7 +14130,7 @@
     {
       "at": "2026-12-20T22:21:46.613Z",
       "action": "sit",
-      "what": "sit down",
+      "what": "an act",
       "place": "porch",
       "felt": {
         "fullness": 80,
@@ -14176,7 +14139,7 @@
         "joy": 93,
         "calm": 50
       },
-      "said": "sit down"
+      "said": ""
     }
   ],
   "lastLine": "You sat at the porch of the house and looked out over the yard while it is late afternoon.",
@@ -15406,15 +15369,6 @@
     "scrapes": 259
   },
   "trace": [
-    {
-      "at": "2026-12-20T18:29:55.969Z",
-      "action": "porch",
-      "place": "porch",
-      "station": "the porch chair",
-      "chair": "the porch chair",
-      "bench": "the porch chair",
-      "sitting": true
-    },
     {
       "at": "2026-12-20T18:30:48.202Z",
       "action": "ponder",
@@ -18148,6 +18102,14 @@
       "at": "2026-12-20T22:18:53.121Z",
       "action": "lakeside",
       "place": "reeds"
+    },
+    {
+      "at": "2026-12-20T22:21:02.646Z",
+      "action": "like",
+      "place": "porch",
+      "thing": "the porch of the house",
+      "words": "the porch of the house",
+      "source": "shelf"
     },
     {
       "at": "2026-12-20T22:21:05.768Z",
