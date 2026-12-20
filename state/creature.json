@@ -153,26 +153,30 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 17.45,
+  "hour": 17.47,
   "localDate": "2026-12-20",
   "lastAction": "house",
   "lastResult": "You stood still at the porch of the house and turned the house over. Nothing came of it, and that was the point.",
-  "thought": "sitting on the porch",
-  "thoughtAt": "2026-12-20T22:26:08.909Z",
+  "thought": "nothing",
+  "thoughtAt": "2026-12-20T22:25:47.258Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-20T22:25:47.088Z",
-  "ticks": 9850,
+  "lastTick": "2026-12-20T22:28:50.024Z",
+  "ticks": 9851,
   "plan": {
     "goal": "plant and paint",
-    "steps": [],
+    "steps": [
+      "walking to the house",
+      "sitting on the porch",
+      "stand and think"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-20T22:25:47.483Z",
-    "endsAt": "2026-12-20T22:30:47.483Z",
-    "outcome": "running",
+    "endsAt": "2026-12-20T22:28:00.361Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: nothing appeared on canvas - the painting waits untouched nothing happened despite the act",
     "acts": [
       {
         "at": "house",
@@ -211,7 +215,8 @@
       "step": 1,
       "of": 3
     },
-    "decided": 4
+    "decided": 4,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -375,13 +380,6 @@
   ],
   "journal": [
     {
-      "at": "2026-12-20T21:01:38.689Z",
-      "day": 14,
-      "block": "I wrote this in your journal: \"the stone\"",
-      "text": "The light is good and I want to be out in it.",
-      "source": "own"
-    },
-    {
       "at": "2026-12-20T21:07:21.610Z",
       "day": 14,
       "block": "try skipstone",
@@ -537,6 +535,13 @@
       "day": 14,
       "block": "plant and paint",
       "text": "Stepping into the shade of the great tree I found its low branch waiting. After six hours of hangswing I chose to suspend a tiny feeder instead. It hangs true, taking the place of what was there. Above, the sky blushes orange on one side while I continue the first step of planting and painting.",
+      "source": "glm"
+    },
+    {
+      "at": "2026-12-20T22:28:49.952Z",
+      "day": 14,
+      "block": "plant and paint",
+      "text": "After sitting at the water seat for five minutes, I walked to the house, entered through the open door, and paused at the table. I then rested on the porch, stood still, and turned the house over, but the canvas stayed untouched; the painting remained unchanged. I uttered a quiet sound, a single syllable, that meant no change.",
       "source": "glm"
     }
   ],
@@ -10654,7 +10659,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 15903,
+  "signalsSeenId": 15904,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10853,36 +10858,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50687749399-b3",
-    "at": "2026-12-20T22:27:23.363Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-20T22:24:40.877Z",
-      "kind": "observe",
-      "text": "You did nothing else for a minute."
-    },
-    {
-      "at": "2026-12-20T22:24:40.877Z",
-      "kind": "memory",
-      "text": "kept: You looked up. It is a sky going orange at one edge."
-    },
-    {
-      "at": "2026-12-20T22:25:01.547Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2026-12-20T22:25:01.800Z",
-      "kind": "observe",
-      "text": "Your body is doing this: looking at the sky. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe comput"
-    },
-    {
-      "at": "2026-12-20T22:25:01.801Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act"
-    },
     {
       "at": "2026-12-20T22:25:01.801Z",
       "kind": "worker",
@@ -11064,6 +11041,31 @@
       "at": "2026-12-20T22:27:23.363Z",
       "kind": "memory",
       "text": "kept: You stood still at the porch of the house and turned the house over. Nothing came of it, and that was the point."
+    },
+    {
+      "at": "2026-12-20T22:28:00.926Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-20T22:28:01.147Z",
+      "kind": "observe",
+      "text": "You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard. — Your body is doing this: standing and thinking."
+    },
+    {
+      "at": "2026-12-20T22:28:01.147Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-20T22:28:01.147Z",
+      "kind": "intention",
+      "text": "the goal \"plant and paint\" was not done, so the next block takes up nothing it cannot do"
+    },
+    {
+      "at": "2026-12-20T22:28:01.147Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 109 of 300 seconds: walking to the house; sitting on the porch; stand and think"
     }
   ],
   "lastCall": {
@@ -11088,12 +11090,7 @@
     "timestamp": "2026-12-20T22:27:23.361Z",
     "secs": 37
   },
-  "intention": {
-    "title": "plant and paint",
-    "step": 1,
-    "of": 3,
-    "at": "2026-12-20T22:23:10.794Z"
-  },
+  "intention": null,
   "decisions": [
     {
       "at": "2026-12-20T21:34:23.316Z",
