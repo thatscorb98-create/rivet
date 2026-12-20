@@ -153,7 +153,7 @@
     }
   ],
   "facing": -2.2,
-  "hour": 17.52,
+  "hour": 17.58,
   "localDate": "2026-12-20",
   "lastAction": "sandbox",
   "lastResult": "You smoothed the sand flat again. 0 holes and 1 mound are gone.",
@@ -167,31 +167,20 @@
     "goal": "I might walk or paint after this",
     "steps": [],
     "step": 0,
-    "move": "sandbox",
-    "startedAt": "2026-12-20T22:31:15.846Z",
-    "endsAt": "2026-12-20T22:36:15.846Z",
+    "move": "",
+    "startedAt": "2026-12-20T22:35:43.809Z",
+    "endsAt": "2026-12-20T22:40:43.809Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "sandbox",
-        "do": "I smooth the sand flat and clear the mound I",
-        "secs": 42,
-        "anim": "reach",
-        "tool": "a board",
-        "look": "the flat sand",
-        "startedAt": "2026-12-20T22:31:18.544Z",
-        "endedAt": "2026-12-20T22:32:00.544Z"
-      }
-    ],
+    "acts": [],
     "task": {
       "title": "I might walk or paint after this",
       "minutes": 5,
       "step": 1,
       "of": 1
     },
-    "decided": 1
+    "decided": 0
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -693,11 +682,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-20T19:06:56.140Z",
-        "growth": 0.5481724999999995,
-        "hoursGrown": 3.654483333333332,
+        "growth": 0.5591868333333329,
+        "hoursGrown": 3.727912222222221,
         "waterings": 1,
         "lastWateredAt": "2026-12-20T19:06:56.140Z",
-        "at": "2026-12-20T22:31:18.544Z",
+        "at": "2026-12-20T22:35:42.888Z",
         "picked": 17,
         "pickedAt": "2026-12-20T19:06:23.844Z",
         "tends": 0,
@@ -790,11 +779,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-20T20:25:44.410Z",
-        "growth": 0.329305625,
-        "hoursGrown": 2.195370833333332,
+        "growth": 0.34031995833333334,
+        "hoursGrown": 2.268799722222221,
         "waterings": 1,
         "lastWateredAt": "2026-12-20T20:25:44.410Z",
-        "at": "2026-12-20T22:31:18.544Z",
+        "at": "2026-12-20T22:35:42.888Z",
         "picked": 12,
         "pickedAt": "2026-12-20T20:25:12.151Z",
         "tends": 0,
@@ -866,7 +855,7 @@
         "picked": 9
       }
     ],
-    "at": "2026-12-20T22:31:18.544Z",
+    "at": "2026-12-20T22:35:42.888Z",
     "work": [
       {
         "at": "2026-12-20T18:09:21.919Z",
@@ -10617,7 +10606,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 15908,
+  "signalsSeenId": 15912,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10817,21 +10806,10 @@
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
   "worker": {
-    "run": "50688674719-b2",
-    "at": "2026-12-20T22:31:18.547Z"
+    "run": "50689369055",
+    "at": "2026-12-20T22:35:43.847Z"
   },
   "events": [
-    {
-      "at": "2026-12-20T22:29:15.425Z",
-      "kind": "decide",
-      "text": "walk: The light is good and I want to be out in it.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-20T22:29:15.425Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
     {
       "at": "2026-12-20T22:29:15.436Z",
       "kind": "act",
@@ -11027,6 +11005,16 @@
       "at": "2026-12-20T22:31:18.547Z",
       "kind": "memory",
       "text": "kept: You smoothed the sand flat again. 0 holes and 1 mound are gone."
+    },
+    {
+      "at": "2026-12-20T22:35:43.847Z",
+      "kind": "intention",
+      "text": "carried: \"I might walk or paint after this\" because it is not finished yet"
+    },
+    {
+      "at": "2026-12-20T22:35:43.847Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -11062,7 +11050,10 @@
     "title": "I might walk or paint after this",
     "step": 1,
     "of": 1,
-    "at": "2026-12-20T22:31:18.544Z"
+    "at": "2026-12-20T22:31:18.544Z",
+    "action": "paint",
+    "place": "easel",
+    "doneWhen": "the picture is finished"
   },
   "decisions": [
     {
@@ -13300,8 +13291,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 61350,
-  "actionsAt": "2026-12-20T22:29:55.977Z",
+  "actions": 61351,
+  "actionsAt": "2026-12-20T22:31:18.544Z",
   "thoughtLog": [
     {
       "at": "2026-12-19T11:02:35.502Z",
@@ -15132,11 +15123,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-20T19:06:56.140Z",
-      "growth": 0.5481724999999995,
-      "hoursGrown": 3.654483333333332,
+      "growth": 0.5591868333333329,
+      "hoursGrown": 3.727912222222221,
       "waterings": 1,
       "lastWateredAt": "2026-12-20T19:06:56.140Z",
-      "at": "2026-12-20T22:31:18.544Z",
+      "at": "2026-12-20T22:35:42.888Z",
       "picked": 17,
       "pickedAt": "2026-12-20T19:06:23.844Z",
       "tends": 0,
@@ -15229,11 +15220,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-20T20:25:44.410Z",
-      "growth": 0.329305625,
-      "hoursGrown": 2.195370833333332,
+      "growth": 0.34031995833333334,
+      "hoursGrown": 2.268799722222221,
       "waterings": 1,
       "lastWateredAt": "2026-12-20T20:25:44.410Z",
-      "at": "2026-12-20T22:31:18.544Z",
+      "at": "2026-12-20T22:35:42.888Z",
       "picked": 12,
       "pickedAt": "2026-12-20T20:25:12.151Z",
       "tends": 0,
@@ -15366,11 +15357,6 @@
     "scrapes": 259
   },
   "trace": [
-    {
-      "at": "2026-12-20T18:38:04.473Z",
-      "action": "scrape",
-      "place": "sandbox"
-    },
     {
       "at": "2026-12-20T18:38:37.436Z",
       "action": "bucket",
@@ -18139,6 +18125,15 @@
       "station": "the sandbox",
       "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
       "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
+    },
+    {
+      "at": "2026-12-20T22:35:43.809Z",
+      "action": "intention",
+      "place": "sandbox",
+      "change": "carried",
+      "title": "I might walk or paint after this",
+      "doneWhen": "the picture is finished",
+      "because": "it is not finished yet"
     }
   ],
   "sitting": null,
@@ -18372,7 +18367,7 @@
       "likeCount": 80,
       "firstLikeAt": "2026-12-15T23:33:33.923Z",
       "lastLikeAt": "2026-12-20T22:23:08.058Z",
-      "lastSeenAt": "2026-12-20T22:31:18.544Z",
+      "lastSeenAt": "2026-12-20T22:24:40.875Z",
       "formedAt": "2026-12-16T02:19:51.890Z",
       "likes": [
         {
@@ -18554,7 +18549,7 @@
       "likeCount": 40,
       "firstLikeAt": "2026-12-15T22:47:29.363Z",
       "lastLikeAt": "2026-12-19T05:00:51.045Z",
-      "lastSeenAt": "2026-12-20T22:31:18.544Z",
+      "lastSeenAt": "2026-12-20T22:15:19.306Z",
       "formedAt": "2026-12-15T23:51:31.593Z",
       "likes": [
         {
