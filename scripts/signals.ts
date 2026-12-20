@@ -36,6 +36,23 @@ export async function writeLive(state: CreatureState): Promise<void> {
       at: new Date().toISOString(),
       activity: state.activity ?? null,
       activityAt: state.activityAt ?? null,
+      paintPending: state.paintPending
+        ? {
+            id: state.paintPending.id,
+            title: state.paintPending.title,
+            subject: state.paintPending.subject,
+            judgeOutcome: state.paintPending.judgeOutcome ?? null,
+            judgeReason: state.paintPending.judgeReason ?? null,
+            judgeAttempts: state.paintPending.judgeAttempts ?? 0,
+          }
+        : null,
+      paintQueue: (state.paintQueue ?? []).map((q) => ({
+        id: q.id,
+        title: q.title,
+        subject: q.subject,
+        lastError: q.lastError,
+        nextTryAt: q.nextTryAt,
+      })),
       place: state.place ?? null,
       hour: state.hour ?? null,
       day: state.day ?? null,

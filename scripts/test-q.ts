@@ -109,7 +109,7 @@ import { applySignals } from './signals'
 import { lineReply, readWork, workOf } from './mind/work'
 import { fixIntent, localIntent, parseIntent } from './mind/intent'
 import { placeInText, placeLabelOf, placeNamesFromState, worldObjects } from '../shared/places'
-import { isSelfPicture, type Made } from '../shared/zoo'
+import { isSelfPicture, type Made, type PaintQueueItem } from '../shared/zoo'
 import {
   cleanLookupFailures,
   cleanLookupQuery,
@@ -174,6 +174,9 @@ import {
   paintPendingBlocks,
   paintPendingExpired,
   PAINT_PENDING_MAX_MS,
+  PAINT_QUEUE_BASE_MS,
+  PAINT_QUEUE_MAX,
+  PAINT_QUEUE_MAX_GAP_MS,
   readPaintSource,
   sourceForSubject,
   subjectHints,
@@ -184,7 +187,7 @@ import {
 import { nextOrder } from '../shared/subjects'
 import { rasterize, nearestColour } from '../shared/raster'
 import { critique, plainJudgeReason, toPng, type Critique } from './mind/art'
-import { PAINT_RETRY_PAUSE_MS, critiquePasses, settlePendingPainting } from './mind/easel'
+import { PAINT_RETRY_PAUSE_MS, critiquePasses, enqueuePendingPainting, processPaintQueue, settlePendingPainting } from './mind/easel'
 import { MODEL_VISION, MODEL_VISION_FALLBACK } from './mind/model'
 import { BRIDGE, makeWalker, onBridge, route, standAt, walkableAt } from '../src/paths'
 import { PARK_BENCH, ROOMS, STREET_BENCH, benchFor, roomOfPlace, roomWallBlocked } from '../shared/rooms'
@@ -10719,5 +10722,288 @@ await checkAsync(345, 'the judge gives one clear outcome with a plain reason, re
   if ('judgeAttempts' in (madeNow[0] as unknown as Record<string, unknown>)) return 'pending judge fields leaked into made'
   if (judged.model !== 'test-vision' || judged.status !== 200)
     return `the judge result did not keep the model/status (${judged.model}/${judged.status})`
+  return null
+})
+
+// Check 346: a 503 from the judge keeps the drawing in the paint queue, writes
+// no made page, and the page and strip read unjudged with the plain reason.
+const queueFixture = async (
+  s: CreatureState,
+  soul: ReturnType<typeof defaultSoul>,
+  t0: Date,
+  subject: string,
+  title: string,
+): Promise<{ t0: Date; t1: Date; id: string; queued: PaintQueueItem }> => {
+  s.localDate = '2026-12-20'
+  s.lastTick = t0.toISOString()
+  const staged = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject, title },
+    now: t0,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success || !s.paintPending) throw new Error(`queue fixture staging failed: ${staged.message}`)
+  const id = s.paintPending.id
+  const judge503 = async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } })
+  const first = await settlePendingPainting({ state: s, soul, now: t0, madeDir: made, judge: judge503, log: () => {}, pause: async () => {} })
+  if (!first.unjudged) throw new Error('queue fixture first 503 was not unjudged')
+  const t1 = new Date(Date.parse(s.paintWaitUntil!) + 1000)
+  const second = await settlePendingPainting({ state: s, soul, now: t1, madeDir: made, judge: judge503, log: () => {}, pause: async () => {} })
+  if (!second.unjudged) throw new Error('queue fixture second 503 was not unjudged')
+  const moved = enqueuePendingPainting(s, t1, () => {})
+  if (!moved.queued) throw new Error('queue fixture did not move the drawing into the paint queue')
+  return { t0, t1, id, queued: moved.queued }
+}
+
+await checkAsync(346, 'a 503 keeps the drawing in the paint queue, writes no made page, and shows plain unjudged waiting truth', async () => {
+  const s = easelAtStudio()
+  const soul = defaultSoul()
+  const t0 = new Date('2026-12-20T16:00:00.000Z')
+  const staged = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: 'the house', title: 'the house at morning' },
+    now: t0,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success || !s.paintPending) return `the queue fixture failed: ${staged.message}`
+  const id = s.paintPending.id
+  const drawingKey = figureKey(s.paintPending.drawing!)
+  const sourceJson = JSON.stringify(s.paintPending.source ?? null)
+  const madeBefore = ((s as unknown as { made?: Made[] }).made ?? []).length
+  const judge503 = async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } })
+  const first = await settlePendingPainting({ state: s, soul, now: t0, madeDir: made, judge: judge503, log: () => {}, pause: async () => {} })
+  if (!first.unjudged || !s.paintWaitUntil) return 'the first 503 did not wait for the eyes'
+  const t1 = new Date(Date.parse(s.paintWaitUntil) + 1000)
+  const second = await settlePendingPainting({ state: s, soul, now: t1, madeDir: made, judge: judge503, log: () => {}, pause: async () => {} })
+  if (!second.unjudged || s.paintPending?.judgeClosed !== true) return 'the second 503 did not close the waiting try'
+  const logs: string[] = []
+  const moved = enqueuePendingPainting(s, t1, (line) => logs.push(line))
+  if (!moved.queued || moved.dropped) return 'the 503 drawing did not move cleanly into the paint queue'
+  if (s.paintPending || s.paintWaitUntil) return 'the moved drawing stayed pending on the easel'
+  const queue = s.paintQueue ?? []
+  if (queue.length !== 1) return `the paint queue holds ${queue.length} drawings, not one`
+  const q = queue[0]
+  if (q.id !== id || q.title !== 'the house at morning' || q.subject !== 'the house' || q.place !== 'studio')
+    return `the queued drawing lost its facts: ${JSON.stringify({ id: q.id, title: q.title, subject: q.subject, place: q.place })}`
+  if (!q.drawing || figureKey(q.drawing) !== drawingKey) return 'the queued drawing lost its drawing'
+  if (JSON.stringify(q.source ?? null) !== sourceJson) return 'the queued drawing lost its source'
+  if (!q.at || q.lastError !== 'http 503') return `the queued drawing has at ${q.at} and last error ${q.lastError}`
+  if (((s as unknown as { made?: Made[] }).made ?? []).length !== madeBefore)
+    return 'a 503 wrote a made page'
+  if ((s.paintTries ?? []).length !== 0) return 'a 503 wrote a paint try'
+  if (!/waiting for the judge/i.test(s.activity) || !/unjudged/i.test(s.activity) || !/http 503/.test(s.activity))
+    return `the waiting activity is not plain truth: ${s.activity}`
+  const top = topLineOf(spotOf(s.place as string).label, s.activity)
+  const strip = stripLineOf(spotOf(s.place as string).label, s.activity)
+  if (!/waiting for the judge/i.test(top) || !/unjudged: http 503/.test(top)) return `the top line hides the waiting truth: ${top}`
+  if (!/waiting for the judge/i.test(strip) || !/unjudged: http 503/.test(strip)) return `the strip hides the waiting truth: ${strip}`
+  if (!logs.some((line) => /moved to the paint queue/i.test(line))) return `the queue move was not logged: ${JSON.stringify(logs)}`
+  return null
+})
+
+// Check 347: queued retries use a real growing backoff (20 minutes doubling to
+// 2 hours), do not loop, and call the judge at most once per block.
+await checkAsync(347, 'queued retries back off from 20 minutes up to 2 hours and call the judge at most once per block', async () => {
+  const s = easelAtStudio()
+  const soul = defaultSoul()
+  const t0 = new Date('2026-12-20T16:00:00.000Z')
+  const { t1, queued } = await queueFixture(s, soul, t0, 'the house', 'the house at morning')
+  const firstGap = Date.parse(queued.nextTryAt) - Date.parse(queued.queuedAt)
+  if (firstGap !== PAINT_QUEUE_BASE_MS) return `the first queued gap is ${firstGap} ms, not 20 minutes`
+  // A second queued drawing proves only the oldest is tried, once.
+  s.paintQueue = [
+    queued,
+    { ...queued, id: 'painting-newer-queued', title: 'a newer drawing', at: new Date(Date.parse(queued.at) + 1000).toISOString() },
+  ]
+  let calls = 0
+  const judge503 = async () => {
+    calls += 1
+    return { note: null, error: 'http 503', tokens: { in: 0, out: 0 } }
+  }
+  const dueMs = Date.parse(queued.nextTryAt)
+  const early = await processPaintQueue({ state: s, soul, now: new Date(dueMs - 1), madeDir: made, judge: judge503 })
+  if (early.called || calls !== 0) return `the judge was called ${calls} time(s) before the 20-minute gap`
+  if ((s.paintQueue ?? []).length !== 2) return 'the early check changed the queue'
+  const expectedGaps = [40, 80, 120, 120].map((m) => m * 60_000)
+  let due = dueMs
+  for (let i = 0; i < expectedGaps.length; i++) {
+    const out = await processPaintQueue({ state: s, soul, now: new Date(due), madeDir: made, judge: judge503 })
+    if (!out.called || calls !== i + 1) return `retry ${i + 1} called the judge ${calls} time(s), not ${i + 1}`
+    if (out.outcome !== 'unjudged' || out.reason !== 'http 503') return `retry ${i + 1} was not unjudged http 503`
+    if ((s.paintQueue ?? []).length !== 2) return `retry ${i + 1} shrank or grew the queue to ${(s.paintQueue ?? []).length}`
+    const q = s.paintQueue![0]
+    if (q.id !== queued.id) return `retry ${i + 1} tried the wrong queued drawing: ${q.id}`
+    if (q.gapMs !== expectedGaps[i]) return `retry ${i + 1} set gap ${q.gapMs} ms, not ${expectedGaps[i]} ms`
+    const gap = Date.parse(q.nextTryAt) - due
+    if (gap !== expectedGaps[i]) return `retry ${i + 1} waited ${gap} ms, not ${expectedGaps[i]} ms`
+    if (q.gapMs > PAINT_QUEUE_MAX_GAP_MS) return 'the queued gap grew past 2 hours'
+    const again = await processPaintQueue({ state: s, soul, now: new Date(due), madeDir: made, judge: judge503 })
+    if (again.called || calls !== i + 1) return `a second call in the same block called the judge again (${calls})`
+    due = Date.parse(q.nextTryAt)
+  }
+  if ((s.paintTries ?? []).length !== 0) return 'a queued 503 wrote a paint try'
+  if (((s as unknown as { made?: Made[] }).made ?? []).length !== 0) return 'a queued 503 wrote a made page'
+  if (!s.paintQueue?.[0] || s.paintQueue[0].lastError !== 'http 503') return 'the queued head lost its plain last error'
+  void t1
+  return null
+})
+
+// Check 348: a non-empty paint queue does not stop him choosing and painting a
+// new subject.
+await checkAsync(348, 'a non-empty paint queue does not stop Rivet choosing and painting a new subject', async () => {
+  const s = easelAtStudio()
+  const soul = defaultSoul()
+  const t0 = new Date('2026-12-20T16:00:00.000Z')
+  const { queued } = await queueFixture(s, soul, t0, 'the house', 'the house at morning')
+  const later = new Date(Date.parse(queued.nextTryAt) - 60_000)
+  const op = offersOf({ state: s, soul }, later)
+  if (!op.can.some((o) => o.name === 'paint'))
+    return `paint is not offered while the queue waits: ${op.cannot.find((c) => c.name === 'paint')?.why ?? 'missing'}`
+  const pick = chooseSubject(s, soul, later)
+  if (!pick?.subject) return 'no new subject could be chosen while the queue waits'
+  const staged = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: pick.subject },
+    now: later,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success || !s.paintPending?.drawing) return `a new painting failed while the queue waited: ${staged.message}`
+  if (s.paintPending.id === queued.id) return 'the new painting reused the queued drawing id'
+  if ((s.paintQueue ?? []).length !== 1 || s.paintQueue![0].id !== queued.id)
+    return 'the non-empty queue was changed by the new painting'
+  if (((s as unknown as { made?: Made[] }).made ?? []).length !== 0) return 'a new staged painting entered made before judging'
+  return null
+})
+
+// Check 349: when the judge returns a real verdict, the oldest queued drawing
+// is judged: a pass adds one real page to made and one paintTries entry, a fail
+// writes the fail try, and the queue shrinks either way.
+await checkAsync(349, 'when the judge returns, the oldest queued drawing is judged; a pass lands in made and a fail writes its try', async () => {
+  const s = easelAtStudio()
+  const soul = defaultSoul()
+  const t0 = new Date('2026-12-20T16:00:00.000Z')
+  const first = await queueFixture(s, soul, t0, 'the house', 'the house at morning')
+  const secondT = new Date(first.t1.getTime() + 1000)
+  const second = await queueFixture(s, soul, secondT, 'the mooring rope', 'the mooring rope')
+  if ((s.paintQueue ?? []).length !== 2) return `the two queued fixtures gave ${(s.paintQueue ?? []).length} drawings`
+  if (s.paintQueue![0].id !== first.id || s.paintQueue![1].id !== second.id)
+    return 'the queue is not ordered oldest first'
+  const due = new Date(Date.parse(second.queued.nextTryAt) + 1000)
+  let calls = 0
+  const pass = await processPaintQueue({
+    state: s,
+    soul,
+    now: due,
+    madeDir: made,
+    judge: async (_png, _title, subject) => {
+      calls += 1
+      return {
+        note: critiqueOf('yes', 'good', 'A pale house with a roof and a door.', 'The roof is rough.', 'Keep the roof clear.', [], subject),
+        error: null,
+        tokens: { in: 4, out: 3 },
+        model: 'test-vision',
+        status: 200,
+      }
+    },
+  })
+  if (!pass.called || !pass.passed || calls !== 1) return `the queued pass did not judge once: called ${pass.called}, passed ${pass.passed}, calls ${calls}`
+  if (pass.outcome !== 'judged' || pass.reason !== null) return `the queued pass outcome is ${pass.outcome}/${pass.reason}`
+  if ((s.paintQueue ?? []).length !== 1 || s.paintQueue![0].id !== second.id)
+    return `the pass did not shrink the queue to the newer drawing: ${JSON.stringify((s.paintQueue ?? []).map((q) => q.id))}`
+  const madeNow = ((s as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')
+  if (madeNow.length !== 1) return `the queued pass wrote ${madeNow.length} made paintings, not one`
+  if (madeNow[0].id !== first.id || madeNow[0].title !== 'the house at morning') return 'the queued pass landed the wrong painting in made'
+  if (madeNow[0].note?.reads !== 'yes' || madeNow[0].note?.verdict !== 'good') return 'the queued pass lost its honest note'
+  if ('lastError' in (madeNow[0] as unknown as Record<string, unknown>)) return 'queue fields leaked into made'
+  if ((s.paintTries ?? []).length !== 1) return `the queued pass wrote ${(s.paintTries ?? []).length} tries, not one`
+  if (s.paintTries?.[0]?.id !== first.id || !s.paintTries?.[0]?.passed || s.paintTries?.[0]?.outcome !== 'judged')
+    return `the queued pass try is wrong: ${JSON.stringify(s.paintTries?.[0])}`
+  if (!existsSync(join(made, 'png', `${first.id}.png`))) return 'the queued pass did not save its real PNG page'
+  if (((s as unknown as { picture?: string }).picture) !== first.id) return 'the queued pass did not set the current picture'
+  // The newer drawing is judged next, with a real failed verdict: fail try only.
+  const nextDue = new Date(due.getTime() + 60_000)
+  let failCalls = 0
+  const failed = await processPaintQueue({
+    state: s,
+    soul,
+    now: nextDue,
+    madeDir: made,
+    judge: async () => {
+      failCalls += 1
+      return {
+        note: critiqueOf('no', 'failed', 'A coil of rope is on the paper.', 'It does not read as the mooring rope on a jetty.', 'Draw the coil thicker on the jetty.'),
+        error: null,
+        tokens: { in: 2, out: 2 },
+        model: 'test-vision',
+        status: 200,
+      }
+    },
+  })
+  if (!failed.called || failed.passed || failCalls !== 1) return 'the queued fail did not get one real failed verdict'
+  if ((s.paintQueue ?? []).length !== 0) return `the failed queued drawing stayed in the queue (${(s.paintQueue ?? []).length})`
+  if (((s as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting').length !== 1)
+    return 'the failed queued drawing entered made'
+  if ((s.paintTries ?? []).length !== 2) return `the queued fail wrote ${(s.paintTries ?? []).length} tries total, not two`
+  const lastTry = s.paintTries?.[1]
+  if (lastTry?.id !== second.id || lastTry?.passed || lastTry?.outcome !== 'judged' || lastTry?.verdict !== 'failed')
+    return `the queued fail try is wrong: ${JSON.stringify(lastTry)}`
+  return null
+})
+
+// Check 350: the queue cap is 10; the 11th drawing drops the oldest with a
+// plain line in the trace, never silently.
+await checkAsync(350, 'the paint queue cap is 10 and drops the oldest drawing with a plain trace line, never silently', async () => {
+  const s = easelAtStudio()
+  const soul = defaultSoul()
+  const t0 = new Date('2026-12-20T16:00:00.000Z')
+  const base = (await queueFixture(s, soul, t0, 'the house', 'the house at morning')).queued
+  s.paintQueue = Array.from({ length: PAINT_QUEUE_MAX }, (_, i) => ({
+    ...base,
+    id: `queued-${i + 1}`,
+    title: `a drawing ${i + 1}`,
+    at: new Date(Date.parse(base.at) + (i + 1) * 1000).toISOString(),
+  }))
+  const later = new Date(Date.parse(base.nextTryAt) - 60_000)
+  const staged = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: 'the mooring rope', title: 'the mooring rope' },
+    now: later,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success || !s.paintPending) return `the cap fixture could not stage the 11th drawing: ${staged.message}`
+  const newId = s.paintPending.id
+  const logs: string[] = []
+  const moved = enqueuePendingPainting(s, later, (line) => logs.push(line))
+  if (!moved.queued || !moved.dropped) return 'the 11th drawing did not drop the oldest queued drawing'
+  if (moved.dropped.id !== 'queued-1' || moved.dropped.title !== 'a drawing 1')
+    return `the dropped drawing was ${moved.dropped.id} (${moved.dropped.title}), not the oldest`
+  const queue = s.paintQueue ?? []
+  if (queue.length !== PAINT_QUEUE_MAX) return `the capped queue holds ${queue.length} drawings, not ${PAINT_QUEUE_MAX}`
+  if (queue[0].id !== 'queued-2') return `the new oldest is ${queue[0].id}, not queued-2`
+  if (queue[queue.length - 1].id !== newId) return 'the newest drawing is not last in the queue'
+  if (queue.some((q) => q.id === 'queued-1')) return 'the dropped drawing is still in the queue'
+  const trace = ((s as unknown as { trace?: { at?: string; action?: string; text?: string }[] }).trace ?? [])
+  const line = trace.find((t) => /paint queue was full/i.test(String(t.text ?? '')))
+  if (!line) return `the dropped oldest drawing left no trace line: ${JSON.stringify(trace.slice(-3))}`
+  if (!/10/.test(line.text ?? '') || !/a drawing 1/.test(line.text ?? '')) return `the cap trace line is not plain about what was dropped: ${line.text}`
+  if (!logs.some((l) => /dropped oldest/i.test(l))) return `the cap drop was not logged: ${JSON.stringify(logs)}`
+  if ((s.paintTries ?? []).length !== 0) return 'the cap drop wrote a paint try'
+  if (((s as unknown as { made?: Made[] }).made ?? []).length !== 0) return 'the cap drop wrote a made page'
   return null
 })

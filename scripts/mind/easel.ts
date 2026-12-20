@@ -5,10 +5,19 @@ import type { Soul } from '../../shared/soul'
 import type { Critique } from './art'
 import { critique, plainJudgeReason, toPng } from './art'
 import { addMade, perform } from './act'
-import { PAINT_EYES_COOLDOWN_MS, paintEyesPaused, paintFailuresToday, subjectPhrase } from '../../shared/painting'
+import {
+  PAINT_EYES_COOLDOWN_MS,
+  PAINT_QUEUE_BASE_MS,
+  PAINT_QUEUE_MAX,
+  PAINT_QUEUE_MAX_GAP_MS,
+  paintEyesPaused,
+  paintFailuresToday,
+  subjectPhrase,
+} from '../../shared/painting'
 import { isMapSceneSubject } from '../../shared/subjects'
-import { isSelfPicture, type Made, type PaintTry, type PendingPainting } from '../../shared/zoo'
+import { isSelfPicture, type Made, type PaintQueueItem, type PaintTry, type PendingPainting } from '../../shared/zoo'
 import { syncWorld } from '../../shared/world'
+import { appendTrace } from './trace'
 
 /**
  * The easel judge loop.
@@ -488,5 +497,332 @@ export async function settlePendingPainting(args: {
     waitUntil: null,
     model: lastModel,
     status: lastStatus,
+  }
+}
+
+/** The plain page/strip line for a drawing that waits for the judge. */
+const queuedWaitLine = (title: string, reason: string): string =>
+  `waiting for the judge to see ${title || 'a drawing'} (unjudged: ${reason})`
+
+/** A queued drawing as a plain made record, without the queue bookkeeping. */
+const workFromQueued = (item: PaintQueueItem): Made => {
+  const {
+    lastError: _lastError,
+    attempts: _attempts,
+    queuedAt: _queuedAt,
+    gapMs: _gapMs,
+    nextTryAt: _nextTryAt,
+    ...work
+  } = item
+  return work
+}
+
+/**
+ * Move a pending drawing that the judge could not see into the paint queue.
+ *
+ * Nothing is dropped while the judge is unreachable: the drawing keeps its id,
+ * title, subject, drawing, place, source, time and plain last error. The queue
+ * is capped at 10; when it is full the oldest drawing is dropped with a plain
+ * line in the trace, never silently. The easel is free again, so Rivet can keep
+ * painting new subjects while the queue waits.
+ */
+export function enqueuePendingPainting(
+  state: CreatureState,
+  now: Date = new Date(),
+  log?: (line: string) => void,
+): { queued: PaintQueueItem | null; dropped: PaintQueueItem | null } {
+  const pending = state.paintPending
+  if (!pending?.drawing) return { queued: null, dropped: null }
+  const {
+    try: _try,
+    guide: _guide,
+    station: _station,
+    judgeOutcome: _judgeOutcome,
+    judgeReason: _judgeReason,
+    judgeAttempts: _judgeAttempts,
+    judgeAt: _judgeAt,
+    judgeClosed: _judgeClosed,
+    ...work
+  } = pending
+  const why = plainJudgeReason(pending.judgeReason ?? 'unjudged')
+  const at = pending.at ?? now.toISOString()
+  const item: PaintQueueItem = {
+    ...work,
+    kind: 'painting',
+    at,
+    lastError: why,
+    attempts: 0,
+    queuedAt: now.toISOString(),
+    gapMs: PAINT_QUEUE_BASE_MS,
+    nextTryAt: new Date(now.getTime() + PAINT_QUEUE_BASE_MS).toISOString(),
+  }
+  const queue = [...(state.paintQueue ?? []), item]
+  let dropped: PaintQueueItem | null = null
+  while (queue.length > PAINT_QUEUE_MAX) dropped = queue.shift() ?? dropped
+  state.paintQueue = queue
+  state.paintPending = null
+  state.paintWaitUntil = null
+  const title = item.title || item.subject || 'a drawing'
+  state.activity = queuedWaitLine(title, why)
+  state.activityAt = now.toISOString()
+  state.lastResult = `You drew ${item.subject ?? title} at the easel. It is waiting for the judge (unjudged: ${why}). It is kept in the paint queue and is not added to what you made yet.`
+  state.last = {
+    success: true,
+    action: 'paint',
+    message: state.lastResult,
+    changes: {
+      place: 'studio',
+      station: 'the easel',
+      pending: false,
+      waiting: true,
+      unjudged: true,
+      queued: true,
+      queue: queue.length,
+    },
+    observations: [`The judge did not answer (${why}). The drawing waits in the paint queue and is not lost.`],
+    timestamp: at,
+    secs: 60,
+  }
+  if (dropped) {
+    const droppedName = dropped.title || dropped.subject || dropped.id
+    const line = `The paint queue was full (${PAINT_QUEUE_MAX}). Dropped the oldest drawing, "${droppedName}", so newer drawings can keep waiting for the judge.`
+    appendTrace(state, { at: now.toISOString(), action: 'event', place: 'studio', text: line })
+    log?.(`paint queue full: dropped oldest "${droppedName}"`)
+  }
+  log?.(`easel: ${title} moved to the paint queue (${why}); ${queue.length} waiting`)
+  return { queued: item, dropped }
+}
+
+export type QueueResult = {
+  called: boolean
+  due: boolean
+  itemId: string | null
+  passed: boolean
+  painting: Made | null
+  outcome: 'judged' | 'unjudged'
+  reason: string | null
+  error: string | null
+  note: Critique | null
+  tries: PaintTry[]
+  tokens: { in: number; out: number }
+  model: string | null
+  status: number | null
+  gapMs: number | null
+  nextTryAt: string | null
+  queueLength: number
+}
+
+/**
+ * Try the oldest queued drawing once when its backoff gap has passed.
+ *
+ * No judge call when the head is not due. One call at most per call of this
+ * function: the tick calls it at most once per block. A service failure keeps
+ * the drawing in the queue and doubles the gap, from 20 minutes up to 2 hours.
+ * A real verdict judges it exactly as today: a pass adds one painting to `made`
+ * and one paintTries entry, a fail writes the fail try. Both shrink the queue.
+ */
+export async function processPaintQueue(args: {
+  state: CreatureState
+  soul: Soul
+  now?: Date
+  madeDir: string
+  judge?: JudgeFn
+  log?: (line: string) => void
+}): Promise<QueueResult> {
+  const { state, soul, madeDir } = args
+  const now = args.now ?? new Date()
+  const judge = args.judge ?? critique
+  const log = args.log ?? (() => {})
+  const tokens = { in: 0, out: 0 }
+  const queue = [...(state.paintQueue ?? [])]
+  const head = queue[0]
+  const drawing = head?.drawing
+  const resultBase: QueueResult = {
+    called: false,
+    due: false,
+    itemId: head?.id ?? null,
+    passed: false,
+    painting: null,
+    outcome: 'unjudged',
+    reason: null,
+    error: null,
+    note: null,
+    tries: [],
+    tokens,
+    model: null,
+    status: null,
+    gapMs: null,
+    nextTryAt: head?.nextTryAt ?? null,
+    queueLength: queue.length,
+  }
+  if (!head || !drawing) return resultBase
+  const nextMs = Date.parse(String(head.nextTryAt ?? ''))
+  if (Number.isFinite(nextMs) && nextMs > now.getTime()) return resultBase
+  let note: Critique | null = null
+  let error: string | null = null
+  let model: string | null = null
+  let status: number | null = null
+  try {
+    const seen = await judge(
+      toPng(drawing),
+      head.title,
+      subjectForJudge(head),
+      soul.art.rules.map((r) => r.text),
+    )
+    note = seen.note
+    error = seen.error ? plainJudgeReason(seen.error) : null
+    model = seen.model ?? null
+    status = seen.status ?? null
+    if (seen.tokens) {
+      tokens.in += seen.tokens.in
+      tokens.out += seen.tokens.out
+    }
+  } catch (err) {
+    error = plainJudgeReason(err)
+  }
+  const title = head.title || head.subject || 'a drawing'
+  const usable = note && (note.works.trim() || note.weak.trim() || note.next.trim())
+  if (!usable) {
+    const why = plainJudgeReason(error ?? 'empty reply')
+    const priorGap = Math.max(PAINT_QUEUE_BASE_MS, Math.floor(Number(head.gapMs ?? PAINT_QUEUE_BASE_MS)))
+    const gapMs = Math.min(PAINT_QUEUE_MAX_GAP_MS, priorGap * 2)
+    const nextTryAt = new Date(now.getTime() + gapMs).toISOString()
+    queue[0] = {
+      ...head,
+      lastError: why,
+      attempts: Math.max(0, Math.floor(Number(head.attempts ?? 0))) + 1,
+      gapMs,
+      nextTryAt,
+    }
+    state.paintQueue = queue
+    state.activity = queuedWaitLine(title, why)
+    state.activityAt = now.toISOString()
+    state.lastResult = `You drew ${head.subject ?? title} at the easel. It is still waiting for the judge (unjudged: ${why}). It stays in the paint queue and is not added to what you made yet.`
+    log(`paint queue: ${title} still unjudged (${why}); next try not before ${nextTryAt}`)
+    return {
+      ...resultBase,
+      called: true,
+      due: true,
+      outcome: 'unjudged',
+      reason: why,
+      error: why,
+      model,
+      status,
+      gapMs,
+      nextTryAt,
+      queueLength: queue.length,
+    }
+  }
+  const passed = critiquePasses(note)
+  const tryRecord: PaintTry = {
+    at: head.at,
+    try: 1,
+    id: head.id,
+    title: head.title,
+    subject: head.subject ?? head.source?.subject ?? '',
+    look: head.subjectKey ?? head.source?.look ?? '',
+    guide: '',
+    shapes: drawing.shapes.length,
+    works: note!.works,
+    weak: note!.weak,
+    next: note!.next,
+    reads: note!.reads,
+    verdict: note!.verdict,
+    fixes: note!.fixes ?? [],
+    passed,
+    outcome: 'judged',
+    ...(error ? { error } : {}),
+  }
+  state.paintTries = [...(state.paintTries ?? []), tryRecord].slice(-60)
+  queue.shift()
+  state.paintQueue = queue
+  const work = workFromQueued(head)
+  log(
+    `paint queue: judged ${tryRecord.subject || title}; reads ${note!.reads}, ${note!.verdict}${
+      passed ? ' - passed' : ''
+    }`,
+  )
+  if (passed) {
+    savePng(madeDir, head.id, drawing)
+    const accepted: Made = {
+      ...work,
+      note: {
+        works: note!.works,
+        weak: note!.weak,
+        next: note!.next,
+        verdict: note!.verdict,
+        reads: note!.reads,
+        fixes: note!.fixes,
+        ...(isSelfPicture(head) ? { self: true } : {}),
+      },
+    }
+    addMade(state, accepted)
+    state.picture = accepted.id
+    const message = `You painted ${accepted.title} in the art studio. The judge read it as ${accepted.subject ?? accepted.title} and passed it.`
+    state.activity = `painting ${accepted.subject ?? accepted.title} in the art studio`
+    state.activityAt = now.toISOString()
+    state.finished = [
+      ...(state.finished ?? []),
+      { at: accepted.at, text: `You painted ${accepted.title} in the art studio. The judge said it reads.`.slice(0, 120) },
+    ].slice(-24)
+    state.lastResult = message
+    state.last = {
+      success: true,
+      action: 'paint',
+      message,
+      changes: {
+        painting: accepted.title,
+        place: 'studio',
+        station: 'the easel',
+        accepted: true,
+        reads: 'yes',
+        subject: accepted.subject ?? accepted.title,
+        attempts: 1,
+        fromQueue: true,
+      },
+      observations: [`The judge saw the drawing: ${note!.works}`, `The judge named this weak point: ${note!.weak}`],
+      timestamp: accepted.at,
+      secs: 60,
+    }
+    syncWorld(state, now, message)
+    return {
+      ...resultBase,
+      called: true,
+      due: true,
+      passed: true,
+      painting: accepted,
+      outcome: 'judged',
+      note,
+      tries: [tryRecord],
+      model,
+      status,
+      queueLength: queue.length,
+    }
+  }
+  const noteLine = note!.weak.trim() || note!.next.trim() || note!.works.trim()
+  const message = `You drew ${tryRecord.subject || title} at the easel, and the judge looked at it at last, but it did not pass (the judge said: ${noteLine}). It is not added to what you made.`
+  state.activity = 'standing at the easel'
+  state.activityAt = now.toISOString()
+  state.lastResult = message
+  state.last = {
+    success: false,
+    action: 'paint',
+    message,
+    changes: { place: 'studio', station: 'the easel', rejected: true, attempts: 1, fromQueue: true },
+    observations: [`The judge said: ${note!.weak}`, `Next time: ${note!.next}`],
+    timestamp: head.at,
+    secs: 60,
+  }
+  syncWorld(state, now, message)
+  return {
+    ...resultBase,
+    called: true,
+    due: true,
+    outcome: 'judged',
+    note,
+    tries: [tryRecord],
+    model,
+    status,
+    queueLength: queue.length,
   }
 }

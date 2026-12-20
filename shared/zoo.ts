@@ -94,6 +94,20 @@ export type PendingPainting = Made & {
   judgeClosed?: boolean
 }
 
+/** A drawing saved in `state.paintQueue` while the vision judge is unreachable. */
+export type PaintQueueItem = Made & {
+  /** plain reason the last judge call gave no verdict */
+  lastError: string
+  /** how many queued retries have failed */
+  attempts?: number
+  /** when the drawing entered the queue */
+  queuedAt: string
+  /** the current retry gap in milliseconds, from 20 minutes up to 2 hours */
+  gapMs: number
+  /** the earliest time the judge may try this drawing again */
+  nextTryAt: string
+}
+
 /** Every place his feet can go. The four work props, the house, the middle,
  *  and the real places round the yard he can walk to and look at. */
 export type SpotKey =

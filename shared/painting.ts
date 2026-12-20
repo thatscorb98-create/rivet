@@ -207,6 +207,13 @@ export const PAINT_EYES_COOLDOWN_MS = 35 * 60_000
 /** A picture that waits longer than this on the easel is cleared, never kept forever. */
 export const PAINT_PENDING_MAX_MS = 45 * 60_000
 
+/** The most drawings kept while the judge is unreachable. */
+export const PAINT_QUEUE_MAX = 10
+/** The first wait before the judge retries the oldest queued drawing. */
+export const PAINT_QUEUE_BASE_MS = 20 * 60_000
+/** The longest wait between queued judge tries. */
+export const PAINT_QUEUE_MAX_GAP_MS = 2 * 60 * 60_000
+
 /** True while the eyes are down and the wait for them has not ended yet. */
 export function paintEyesPaused(state: CreatureState, now: Date = new Date()): boolean {
   const until = Date.parse(String(state.paintWaitUntil ?? ''))

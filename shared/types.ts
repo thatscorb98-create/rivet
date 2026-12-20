@@ -5,7 +5,7 @@ import type { HisAsk } from './asks'
 import type { SandboxWork } from './sandbox'
 import type { KeepsakeState } from './keepsakes'
 import type { LookupRecord } from './lookup'
-import type { PaintTry, PendingPainting } from './zoo'
+import type { PaintQueueItem, PaintTry, PendingPainting } from './zoo'
 
 /**
  * The five feelings, in plain words, each with its own colour.
@@ -611,6 +611,8 @@ export type CreatureState = {
   picture?: string
   /** a drawing on the easel waiting for the vision judge; never in made until it passes */
   paintPending?: PendingPainting | null
+  /** drawings kept while the vision judge is unreachable, oldest first */
+  paintQueue?: PaintQueueItem[]
   /** every try the judge has seen, pass or fail, newest last */
   paintTries?: PaintTry[]
   /** the eyes did not answer: the picture waits and no new paint try runs before this time */

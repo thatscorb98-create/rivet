@@ -57,6 +57,10 @@ const pulse = (s: Live): string =>
     ((s as unknown as { made?: { id?: string }[] }).made ?? []).length,
     ((s as unknown as { made?: { id?: string }[] }).made ?? []).map((m) => m.id).join(','),
     s.activityAt ?? '',
+    s.paintPending
+      ? `${s.paintPending.id}:${s.paintPending.judgeOutcome ?? ''}:${s.paintPending.judgeReason ?? ''}:${s.paintPending.judgeAttempts ?? 0}`
+      : '',
+    (s.paintQueue ?? []).map((q) => `${q.id}:${q.lastError}:${q.nextTryAt}`).join(','),
     s.thoughtLog?.length ?? 0,
     s.chat?.length ?? 0,
     (s.chat ?? []).map((c) => `${c.at}:${c.open ? 1 : 0}:${c.answer ?? ''}`).join(','),

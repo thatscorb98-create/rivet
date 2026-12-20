@@ -34,7 +34,7 @@ import { repairMadePages } from './mind/brief'
 import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-topics'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
-import { settlePendingPainting, type SettleResult } from './mind/easel'
+import { enqueuePendingPainting, processPaintQueue, settlePendingPainting, type SettleResult } from './mind/easel'
 import { paintEyesPaused, paintPendingExpired } from '../shared/painting'
 import { traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
@@ -485,6 +485,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     }
   }
 
+  const triesBeforeBlock = (state.paintTries ?? []).length
   const out = await runBlock({
     state,
     soul,
@@ -579,15 +580,29 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   let artError: string | null = null
   let settled: SettleResult | null = null
   let eyesDown = false
+  let judgedThisBlock = false
+  const queuePending = (why: string): void => {
+    const moved = enqueuePendingPainting(next, now, (line) => console.log(`  ${line}`))
+    if (!moved.queued) return
+    eyesDown = true
+    art = null
+    artError = `the picture waits in the paint queue for the judge (${moved.queued.lastError})`
+    console.log(
+      `easel: "${moved.queued.title ?? 'a drawing'}" moved to the paint queue (${moved.queued.lastError}); next try not before ${moved.queued.nextTryAt}${
+        why ? ` [${why}]` : ''
+      }`,
+    )
+  }
   if (next.paintPending?.drawing && paintPendingExpired(next, now)) {
-    console.log(`easel: "${next.paintPending.title ?? 'a drawing'}" waited 45 minutes for the eyes; clearing the easel`)
-    next.paintPending = null
-    next.paintWaitUntil = null
+    console.log(`easel: "${next.paintPending.title ?? 'a drawing'}" waited 45 minutes for the eyes; moving it to the paint queue`)
+    queuePending('expired')
   }
   if (next.paintPending?.drawing) {
-    // The eyes are down: the picture stays pending and the wait is already
-    // logged once. Nothing is said or asked again on this tick.
-    if (paintEyesPaused(next, now)) {
+    if (next.paintPending.judgeClosed) {
+      queuePending('closed after the post-pause try')
+    } else if (paintEyesPaused(next, now)) {
+      // The eyes are down: the picture stays pending and the wait is already
+      // logged once. Nothing is said or asked again on this tick.
       eyesDown = true
       artError = 'the picture waits on the easel for the eyes'
     } else {
@@ -601,12 +616,16 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
         judge: critique,
         log: (line) => console.log(`  ${line}`),
       })
+      judgedThisBlock = true
       soul.runs.tokensIn += settled.tokens.in
       soul.runs.tokensOut += settled.tokens.out
       if (settled.unjudged) {
         eyesDown = true
         art = null
         artError = `the picture waits on the easel for the eyes${settled.error ? ` (${settled.error})` : ''}`
+        // The one try after the pause also failed: never drop it. It moves to
+        // the paint queue so the judge can look at it when the service returns.
+        if (next.paintPending?.judgeClosed) queuePending(settled.reason ?? 'unjudged')
       } else if (settled.passed && settled.note) {
         art = settled.note
         artError = null
@@ -619,6 +638,41 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
 
   // If the person wrote while this block ran, his line is the next act.
   if (workOf(next).length) return await closeForPerson('close of the block')
+
+  // ---- retry the oldest queued drawing, at most once per block -------------
+  // Never when this block already asked the judge or when the eyes are down.
+  const loopJudged = (next.paintTries ?? []).length !== triesBeforeBlock
+  if (!judgedThisBlock && !loopJudged && !eyesDown && !next.paintPending?.drawing) {
+    const due = (next.paintQueue ?? [])[0]
+    const nextAt = due ? Date.parse(String(due.nextTryAt ?? '')) : NaN
+    if (due?.drawing && (!Number.isFinite(nextAt) || nextAt <= now.getTime())) {
+      clearStopForLine()
+      const queued = await processPaintQueue({
+        state: next,
+        soul,
+        now,
+        madeDir: madePath,
+        judge: critique,
+        log: (line) => console.log(`  ${line}`),
+      })
+      if (queued.called) {
+        judgedThisBlock = true
+        soul.runs.tokensIn += queued.tokens.in
+        soul.runs.tokensOut += queued.tokens.out
+        if (queued.outcome === 'unjudged') {
+          eyesDown = true
+          art = null
+          artError = `the picture waits in the paint queue for the judge${queued.reason ? ` (${queued.reason})` : ''}`
+        } else if (queued.passed && queued.note) {
+          art = queued.note
+          artError = null
+        } else {
+          art = null
+          artError = `the queued drawing did not pass the judge: ${queued.note?.weak ?? 'it does not read as the thing'}`
+        }
+      }
+    }
+  }
 
   // ---- look at the picture -----------------------------------------------
   const paintings = paintingsSince(next, plan?.startedAt ?? now.toISOString())
