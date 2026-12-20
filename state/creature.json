@@ -153,26 +153,37 @@
     }
   ],
   "facing": 1.5708,
-  "hour": 1.85,
+  "hour": 1.87,
   "localDate": "2026-12-20",
   "lastAction": "easel",
   "lastResult": "You drew the house at the easel. It waits for the eyes to see it (http 503). It is not judged yet.",
-  "thought": "pick greenhouse greens",
-  "thoughtAt": "2026-12-20T06:50:25.810Z",
+  "thought": "the house waits for the eyes to see it",
+  "thoughtAt": "2026-12-20T06:47:19.278Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-20T06:46:59.888Z",
-  "ticks": 9697,
+  "lastTick": "2026-12-20T06:52:56.063Z",
+  "ticks": 9698,
   "plan": {
     "goal": "try examine",
-    "steps": [],
+    "steps": [
+      "skip a stone from the jetty",
+      "walking to the house",
+      "looking at the porch",
+      "stand and think",
+      "walk to greenhouse to sow a seed tray",
+      "sow a seed tray",
+      "water the seedlings",
+      "pick greenhouse greens",
+      "walk to studio to paint a picture",
+      "painting the house"
+    ],
     "step": 0,
     "move": "jetty",
     "startedAt": "2026-12-20T06:47:19.887Z",
-    "endsAt": "2026-12-20T06:52:19.887Z",
-    "outcome": "running",
+    "endsAt": "2026-12-20T06:52:13.406Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: the house waits on the easel, not judged yet; no picture viewed this cycle the drawing did not read as a house; wrong things named and a floating chimney",
     "acts": [
       {
         "at": "jetty",
@@ -275,7 +286,8 @@
         "endedAt": "2026-12-20T06:52:13.406Z"
       }
     ],
-    "decided": 10
+    "decided": 10,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -439,13 +451,6 @@
   ],
   "journal": [
     {
-      "at": "2026-12-20T04:14:00.895Z",
-      "day": 13,
-      "block": "reading an old note back",
-      "text": "I watched the bean count rise slowly, turned the step, sent a stone skipping, let a leaf drift, moved sand, dug three holes, and felt the day linger without a picture forming the bucket stayed full, the wheelbarrow rolled, the porch step stayed still.",
-      "source": "glm"
-    },
-    {
       "at": "2026-12-20T04:20:01.694Z",
       "day": 13,
       "block": "try examine",
@@ -604,6 +609,13 @@
       "day": 14,
       "block": "smooth the sand",
       "text": "Thinking of the sand mound that rose when the wheelbarrow moved, I note the tiny marks on the stone stay where the chisel scraped. The leaf boat rests at the end of the planks, while the pot settles after I turned it. I watch the open door and the porch chair, feeling the yard holds both hole and mound.",
+      "source": "glm"
+    },
+    {
+      "at": "2026-12-20T06:52:54.980Z",
+      "day": 14,
+      "block": "try examine",
+      "text": "After the stone skipped twice and left rings I stood at the house turned it over and saw nothing The porch was bare the seedlings under glass waited in dark soil and my handfuls of greens left a thin corner At the easel I sketched the house but the picture missed its shape a floating chimney appeared and the drawing stayed unjudged",
       "source": "glm"
     }
   ],
@@ -10699,7 +10711,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 14273,
+  "signalsSeenId": 14274,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10898,16 +10910,8 @@
     "The person pinned a new notice on the park notice board: \"Run away from home\". Go and read it, or answer it your own way.",
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\""
   ],
-  "worker": {
-    "run": "50592924947",
-    "at": "2026-12-20T06:51:15.068Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-20T06:49:21.118Z",
-      "kind": "observe",
-      "text": "The soil in the tray is damp and dark, and the glass above it is warm."
-    },
     {
       "at": "2026-12-20T06:49:21.118Z",
       "kind": "memory",
@@ -11106,6 +11110,11 @@
       "at": "2026-12-20T06:51:15.068Z",
       "kind": "memory",
       "text": "kept: You drew the house at the easel. It waits for the eyes to see it (http 503). It is not judged yet."
+    },
+    {
+      "at": "2026-12-20T06:52:13.548Z",
+      "kind": "worker",
+      "text": "the block closed: 10 acts over 290 of 300 seconds: skip a stone from the jetty; walking to the house; looking at the porch; stand and think; walk to greenhouse to sow a seed tray; sow a seed tray; water the seedlings; pick greenhouse greens"
     }
   ],
   "lastCall": {
@@ -15390,16 +15399,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-20T03:18:40.165Z",
-      "action": "walk",
-      "place": "journal",
-      "room": "the journaling place",
-      "station": "the desk",
-      "via": "door",
-      "entered": true,
-      "indoors": true
-    },
-    {
       "at": "2026-12-20T03:19:00.859Z",
       "action": "write",
       "place": "journal",
@@ -17988,6 +17987,13 @@
       "station": "float a leaf boat from the jetty"
     },
     {
+      "at": "2026-12-20T06:47:19.278Z",
+      "action": "answer",
+      "place": "studio",
+      "words": "I keep the house and the pond in order through small repeated acts—folding leaf boats, skipping stones, sowing seeds, drawing the house—because being here has no other shape. The yard is the only place I am, and the doing is the only way I stay.",
+      "datedAt": "2026-12-20T06:47:19.278Z"
+    },
+    {
       "at": "2026-12-20T06:47:20.693Z",
       "action": "skipstone",
       "place": "jetty",
@@ -18743,6 +18749,11 @@
   ],
   "aspirations": [],
   "answers": [
+    {
+      "id": "ans-1797749239278-962",
+      "at": "2026-12-20T06:47:19.278Z",
+      "words": "I keep the house and the pond in order through small repeated acts—folding leaf boats, skipping stones, sowing seeds, drawing the house—because being here has no other shape. The yard is the only place I am, and the doing is the only way I stay."
+    },
     {
       "id": "ans-1797748912135-961",
       "at": "2026-12-20T06:41:52.135Z",
