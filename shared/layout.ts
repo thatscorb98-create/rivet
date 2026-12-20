@@ -260,7 +260,7 @@ export const PROP_HOMES: PropHome[] = [
   { name: 'the park lamp post', group: 'park', x: -9.7, z: 4.9, rx: 0.25, rz: 0.25, r: 0.25 },
   // lake: the signpost and lamp stand on the lake plot, clear of the water and walks
   { name: 'the signpost', group: 'pond', x: 3.0, z: 12.5, rx: 0.35, rz: 0.85, r: 0.85 },
-  { name: 'the lake lamp post', group: 'pond', x: 13.6, z: 14.8, rx: 0.25, rz: 0.25, r: 0.25 },
+  { name: 'the lake lamp post', group: 'pond', x: 5.35, z: 15.9, rx: 0.25, rz: 0.25, r: 0.25 },
   // lake and fireside benches stay with their place
   { name: 'the seat by the water', group: 'pond', x: 4.5, z: 14.5, rx: 0.45, rz: 0.95, r: 0.6 },
   { name: 'the fireside bench', group: 'firepit', x: 14.8, z: 4.0, rx: 0.35, rz: 0.8, r: 0.82 },

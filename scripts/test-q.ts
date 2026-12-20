@@ -161,6 +161,8 @@ import { PLOT_GROUPS, PROP_HOMES, WALKS, plotOf, propInPlot, propOffWalk } from 
 import { THINGS } from '../shared/yard'
 import { PARK_BENCH_PARK, PORCH_CHAIR } from '../shared/rooms'
 import * as THREE from 'three'
+import { makeLandmarks, makeKeepsakes } from '../src/landmarks'
+import { makeDetails } from '../src/details'
 import {
   chooseSubject,
   extractThing,
@@ -9780,5 +9782,253 @@ await checkAsync(326, 'a pending painting recovers after its wait and clears aft
   if (paintPendingBlocks(s, nextCanvas)) return 'the settled easel is still blocked'
   if (!offersOf({ state: s, soul }, nextCanvas).can.some((o) => o.name === 'paint'))
     return 'the easel stayed closed after the recovered picture settled and the paint rest ended'
+  return null
+})
+// Check 327: the pond layout is one calm piece: a straight jetty of five
+// touching planks with four flush posts, one flat tied boat, dry reeds and
+// stone path, one clear lamp and the rain barrel inside the garden bed.
+check(327, 'the pond reads clean: five touching jetty planks, four flush posts, one flat tied boat, dry reeds and path, clear lamp and barrel inside bed', () => {
+  const water = (x: number, z: number): number => ((x - 8.5) / 2.7) ** 2 + ((z - 14.2) / 1.82) ** 2
+  const shore = (x: number, z: number): number => ((x - 8.5) / 3.13) ** 2 + ((z - 14.2) / 2.11) ** 2
+  const named = (root: THREE.Object3D, name: string): THREE.Object3D[] => {
+    const out: THREE.Object3D[] = []
+    root.traverse((o) => {
+      if (o.name === name) out.push(o)
+    })
+    return out
+  }
+  const bounds = (o: THREE.Object3D): THREE.Box3 => new THREE.Box3().setFromObject(o)
+  const corners = (b: THREE.Box3): [number, number][] => [
+    [b.min.x, b.min.z],
+    [b.min.x, b.max.z],
+    [b.max.x, b.min.z],
+    [b.max.x, b.max.z],
+  ]
+  const rect = (o: THREE.Object3D): THREE.Box3 => bounds(o)
+
+  const lm = makeLandmarks()
+  lm.updateMatrixWorld(true)
+  const jetty = lm.getObjectByName('small jetty')
+  if (!jetty) return 'the small jetty group is missing'
+  const jettyPos = new THREE.Vector3().setFromMatrixPosition(jetty.matrixWorld)
+  const planks = named(jetty, 'jetty plank')
+  if (planks.length !== 5) return `the jetty has ${planks.length} planks, not 5`
+  const plankSorted = [...planks].sort((a, b) => a.position.z - b.position.z)
+  const plankGeo = (plankSorted[0] as THREE.Mesh).geometry as THREE.BoxGeometry
+  const plankH = plankGeo.parameters.height
+  const plankD = plankGeo.parameters.depth
+  const deckTop = plankSorted[0].position.y + plankH / 2
+  for (const p of plankSorted) {
+    if (Math.abs(p.position.x) > 1e-6) return 'a jetty plank sits off the centre line'
+    if (Math.abs(p.rotation.x) + Math.abs(p.rotation.y) + Math.abs(p.rotation.z) > 1e-6)
+      return 'a jetty plank is at an angle'
+    if (Math.abs(p.position.y + plankH / 2 - deckTop) > 1e-6) return 'the jetty planks do not share one deck level'
+  }
+  for (let i = 1; i < plankSorted.length; i++) {
+    const gap = Math.abs(plankSorted[i].position.z - plankSorted[i - 1].position.z) - plankD
+    if (Math.abs(gap) > 0.001) return `jetty planks ${i} and ${i + 1} have a gap of ${gap.toFixed(3)}`
+  }
+  if (Math.abs(jettyPos.x - 8.5) > 1e-6 || Math.abs(jettyPos.z - 15.6) > 1e-6) return 'the jetty moved off its spot'
+  if (Math.abs(Math.sin(jetty.rotation.y)) > 1e-6) return 'the jetty is not squared straight out from the shore'
+  const north = plankSorted[0].position.z - plankD / 2 + jettyPos.z
+  const south = plankSorted[plankSorted.length - 1].position.z + plankD / 2 + jettyPos.z
+  if (south <= 14.2 + 2.11 + 0.1) return `the jetty does not start on dry shore (south edge z=${south.toFixed(2)})`
+  if (north >= 16.02 - 0.5) return `the jetty does not run out over the water (north edge z=${north.toFixed(2)})`
+
+  const posts = named(jetty, 'jetty post')
+  if (posts.length !== 4) return `the jetty has ${posts.length} posts, not 4`
+  for (const post of posts) {
+    const b = rect(post)
+    if (b.max.y > deckTop + 1e-5) return `a jetty post rises to ${b.max.y.toFixed(3)}, above the deck at ${deckTop.toFixed(3)}`
+    if (b.min.y < -0.01) return 'a jetty post goes below the ground'
+    if (b.min.x < jettyPos.x - 0.66 || b.max.x > jettyPos.x + 0.66 || b.min.z < north || b.max.z > south)
+      return 'a jetty post sticks out past the deck edges'
+    if (Math.abs(post.rotation.x) + Math.abs(post.rotation.z) > 1e-6) return 'a jetty post is at an angle'
+  }
+  const joists = named(jetty, 'jetty joist')
+  if (joists.length > 2) return `the jetty has ${joists.length} joists, more than two`
+  for (const beam of joists) {
+    const b = rect(beam)
+    if (b.min.z < north - 0.001 || b.max.z > south + 0.001 || b.min.x < jettyPos.x - 0.66 || b.max.x > jettyPos.x + 0.66)
+      return 'a jetty beam sticks out past the planks'
+    if (b.max.y > deckTop + 1e-5) return 'a jetty beam rises above the deck'
+  }
+  const allowedJettyParts = new Set(['small jetty', 'jetty plank', 'jetty post', 'jetty joist', 'small boat', 'boat hull', 'boat inside', 'boat gunwale', 'boat thwart', 'boat tie'])
+  const jettyParts: string[] = []
+  jetty.traverse((o) => {
+    if (o !== jetty) jettyParts.push(o.name)
+  })
+  const extraJettyPart = jettyParts.find((n) => !allowedJettyParts.has(n))
+  if (extraJettyPart !== undefined) return `the jetty has a leftover extra piece: "${extraJettyPart}"`
+  if (named(jetty, 'small boat').length !== 1) return 'the jetty does not have exactly one small boat'
+  const boat = named(jetty, 'small boat')[0]
+  if (Math.abs(boat.rotation.x) + Math.abs(boat.rotation.y) + Math.abs(boat.rotation.z) > 1e-6)
+    return 'the small boat is tilted at an angle'
+  const boatBox = rect(boat)
+  if (boatBox.min.y < 0.045) return `the boat clips under the water surface (bottom y=${boatBox.min.y.toFixed(3)})`
+  if (boatBox.min.y > 0.07) return `the boat floats above the water surface (bottom y=${boatBox.min.y.toFixed(3)})`
+  if (boatBox.max.y >= deckTop - 0.02) return `the boat hull rises above the deck line (top y=${boatBox.max.y.toFixed(3)})`
+  for (const [x, z] of corners(boatBox)) {
+    if (water(x, z) >= 0.98) return `the boat sticks out of the pond water at ${x.toFixed(2)},${z.toFixed(2)}`
+  }
+  const tie = named(jetty, 'boat tie')
+  if (tie.length !== 1) return 'the small boat has no tie line'
+  const tieBox = rect(tie[0])
+  if (tieBox.min.x > boatBox.max.x || tieBox.max.x < jettyPos.x - 0.66)
+    return 'the boat tie does not join the boat to the jetty'
+
+  // Keepsake views: no second boat, a dry mat and a flat skip ring on the water.
+  const keeps = makeKeepsakes()
+  keeps.setKeepsakes({
+    jetty: { boat: { at: '2026-12-20T00:00:00.000Z', name: 'a leaf boat' } as never, skips: 3 },
+    reeds: { woven: true },
+  } as never)
+  keeps.group.updateMatrixWorld(true)
+  const boats: string[] = []
+  keeps.group.traverse((o) => {
+    const n = o.name.toLowerCase()
+    if (n.includes('boat') || n.includes('sail') || n.includes('mast')) boats.push(o.name)
+  })
+  if (boats.length) return `a second boat is still drawn in the pond: ${boats.join(', ')}`
+  const mats = named(keeps.group, 'woven mat')
+  if (mats.length !== 1) return `expected one woven mat, got ${mats.length}`
+  const matBox = rect(mats[0])
+  if (matBox.min.y < 0) return 'the woven mat is below the ground'
+  for (const [x, z] of corners(matBox)) {
+    if (water(x, z) < 1.05) return `the woven mat overlaps the pond water at ${x.toFixed(2)},${z.toFixed(2)}`
+  }
+  const rings = named(keeps.group, 'skip ring')
+  if (rings.length !== 1) return 'the skipped-stone ring is missing'
+  const ringBox = rect(rings[0])
+  if (ringBox.min.y < 0.045) return `the skip ring sits under the water surface (y=${ringBox.min.y.toFixed(3)})`
+  if (Math.abs(rings[0].rotation.x - Math.PI / 2) > 1e-6) return 'the skip ring is not lying flat on the water'
+
+  const details = makeDetails()
+  details.updateMatrixWorld(true)
+  const clumps = named(details, 'reed clump')
+  if (clumps.length !== 4) return `expected one row of 4 reed clumps, got ${clumps.length}`
+  const clumpZ = clumps.map((c) => c.position.z)
+  if (Math.max(...clumpZ) - Math.min(...clumpZ) > 1e-6) return 'the reeds are not in one row'
+  const clumpX = clumps.map((c) => c.position.x).sort((a, b) => a - b)
+  for (let i = 0; i < clumps.length; i++) {
+    const c = clumps.find((g) => g.position.x === clumpX[i])!
+    const b = rect(c)
+    if (b.min.y < -0.001) return 'a reed clump goes below the ground'
+    if (water(c.position.x, c.position.z) < 1.05) return 'a reed clump sits inside the pond water'
+    if (shore(c.position.x, c.position.z) > 1.02) return 'a reed clump is off the pond shore'
+    for (const [x, z] of corners(b)) {
+      if (water(x, z) <= 1.0) return `a reed stem touches the pond water at ${x.toFixed(2)},${z.toFixed(2)}`
+    }
+    if (i > 0 && clumpX[i] - clumpX[i - 1] < 0.7) return 'two reed clumps overlap'
+  }
+
+  const stones = named(details, 'stepping stone')
+  const seatWalk = WALKS.find((w) => w.key === 'seat')
+  if (!seatWalk) return 'the lakeside walk is missing'
+  if (stones.length !== seatWalk.points.length) return `the stepping stones do not follow the seat walk (${stones.length} vs ${seatWalk.points.length})`
+  const stoneXs = stones.map((s) => s.position.x).sort((a, b) => a - b)
+  if (Math.abs(stoneXs[0] - 1.25) > 0.05) return 'the stone path does not start at the street edge'
+  const seatSpot = spotOf('seat')
+  const lastStone = stones.find((s) => s.position.x === stoneXs[stoneXs.length - 1])!
+  if (Math.hypot(lastStone.position.x - seatSpot.x, lastStone.position.z - seatSpot.z) > 1.2)
+    return 'the stone path stops short of the seat by the water'
+  for (const stone of stones) {
+    const b = rect(stone)
+    if (b.min.y < 0) return 'a stepping stone is under the ground'
+    for (const [x, z] of corners(b)) {
+      if (water(x, z) <= 1.05) return `a stepping stone sits on the pond water at ${x.toFixed(2)},${z.toFixed(2)}`
+    }
+    if (Math.abs(stone.position.z - 14.5) > 0.05) return 'a stepping stone leaves the straight lakeside path'
+  }
+
+  const lakeLamp = PROP_HOMES.find((p) => p.name === 'the lake lamp post')
+  if (!lakeLamp) return 'the lake lamp post has no home'
+  if (lakeLamp.group !== 'pond') return 'the lake lamp is not on the pond plot'
+  const pondPlot = plotOf('pond')
+  if (!pondPlot || !propInPlot(lakeLamp, pondPlot)) return 'the lake lamp sticks out of the pond plot'
+  if (!propOffWalk(lakeLamp.x, lakeLamp.z, lakeLamp.r)) return 'the lake lamp stands on a walk'
+  if (water(lakeLamp.x, lakeLamp.z) <= 1.1) return 'the lake lamp stands in the pond water'
+  if (shore(lakeLamp.x, lakeLamp.z) <= 1.02) return 'the lake lamp is not on dry land past the shore'
+  const lampThing = THINGS.find((t) => t.name === 'the lake lamp post')
+  if (!lampThing || Math.hypot(lampThing.x - lakeLamp.x, lampThing.z - lakeLamp.z) > 0.05)
+    return 'the lake lamp thing and home disagree'
+  const seatSeg = { ax: seatWalk.points[0].x, az: seatWalk.points[0].z, bx: seatWalk.points[seatWalk.points.length - 1].x, bz: seatWalk.points[seatWalk.points.length - 1].z }
+  const segLen = (seatSeg.bx - seatSeg.ax) ** 2 + (seatSeg.bz - seatSeg.az) ** 2
+  const t = Math.max(0, Math.min(1, ((lakeLamp.x - seatSeg.ax) * (seatSeg.bx - seatSeg.ax) + (lakeLamp.z - seatSeg.az) * (seatSeg.bz - seatSeg.az)) / segLen))
+  const pathDist = Math.hypot(lakeLamp.x - (seatSeg.ax + (seatSeg.bx - seatSeg.ax) * t), lakeLamp.z - (seatSeg.az + (seatSeg.bz - seatSeg.az) * t))
+  if (pathDist > 2.6) return `the lake lamp is not beside the lakeside path (${pathDist.toFixed(2)} away)`
+  const treeCanopies = [
+    { x: -13.8, z: 3.4, reach: 1.25 * 1.28 },
+    { x: -14.2, z: 6.0, reach: 0.85 * 1.28 },
+    { x: 13.2, z: 12.4, reach: 0.95 * 1.28 },
+  ]
+  for (const tree of treeCanopies) {
+    const d = Math.hypot(lakeLamp.x - tree.x, lakeLamp.z - tree.z)
+    if (d <= tree.reach + 0.3) return `the lake lamp is under a tree canopy (${d.toFixed(2)} away)`
+  }
+
+  const yardSrc = readFileSync('src/yard.ts', 'utf8')
+  const yardLines = yardSrc.split('\n')
+  const argsOf = (line: string, call: string): string[] => {
+    const at = line.indexOf(call)
+    if (at < 0) return []
+    const open = line.indexOf('(', at + call.length - 1)
+    const close = line.indexOf(')', open)
+    if (open < 0 || close < 0) return []
+    return line.slice(open + 1, close).split(',').map((x) => x.trim())
+  }
+  const bedLine = yardLines.find((l) => l.includes('bed.position.set(')) || ''
+  const barrelLine = yardLines.find((l) => l.includes('barrel.position.set(')) || ''
+  const soilLine = yardLines.find((l) => l.includes('const soil = box(')) || ''
+  const bedArgs = argsOf(bedLine, '.set(')
+  const barrelArgs = argsOf(barrelLine, '.set(')
+  const soilArgs = argsOf(soilLine, 'box(')
+  if (bedArgs.length < 3 || barrelArgs.length < 3 || soilArgs.length < 3) return 'the garden bed or rain barrel position is missing'
+  const bedX = Number(bedArgs[0]), bedZ = Number(bedArgs[2])
+  const barrelX = Number(barrelArgs[0]), barrelY = Number(barrelArgs[1]), barrelZ = Number(barrelArgs[2])
+  const soilW = Number(soilArgs[0]), soilH = Number(soilArgs[1]), soilD = Number(soilArgs[2])
+  const barrelR = 0.4
+  if (Math.abs(barrelX) + barrelR > soilW / 2 + 1e-6 || Math.abs(barrelZ) + barrelR > soilD / 2 + 1e-6)
+    return `the rain barrel is not fully inside the garden bed (local ${barrelX},${barrelZ})`
+  if (barrelY - 0.475 < soilH - 1e-6) return 'the rain barrel is sunk below the garden bed soil'
+  if (water(bedX + barrelX, bedZ + barrelZ) < 2) return 'the rain barrel is still near the pond water view'
+  const hoopLines = yardLines.filter((l) => l.includes('hoop.position.set('))
+  const barrelHoops = hoopLines.filter((l) => {
+    const a = argsOf(l, '.set(')
+    return a.length === 3 && a[1] === 'y' && Number(a[0]) === barrelX && Number(a[2]) === barrelZ
+  })
+  const hoopLoop = yardLines.find((l) => l.includes('for (const y of [') && l.includes('0.495') && l.includes('0.875'))
+  if (barrelHoops.length !== 1 || !hoopLoop) return 'the two rain barrel hoops are missing or not on the barrel'
+  return null
+})
+
+// Check 328: cleaning the pond view keeps the jetty and reeds as real places
+// he can act at, with all their jobs offered and working.
+check(328, 'bailjetty, coilrope, mendplank, floatboat, skipstone and weave are still offered and work after the pond cleanup', () => {
+  const base = new Date('2026-12-20T11:00:00.000Z')
+  const fresh = (place: string): CreatureState => {
+    const s = blank()
+    s.place = place
+    const spot = spotOf(place as Parameters<typeof spotOf>[0])
+    s.spot = { x: spot.x, z: spot.z }
+    s.hour = 11
+    s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+    return s
+  }
+  const jettyJobs = ['bailjetty', 'coilrope', 'mendplank', 'floatboat', 'skipstone'] as const
+  const jetty = fresh('jetty')
+  const jettyCan = offersOf({ state: jetty, soul }, base).can.map((o) => o.name)
+  for (const job of jettyJobs) {
+    if (!jettyCan.includes(job)) return `${job} is not offered at the jetty`
+    const s = fresh('jetty')
+    const r = perform({ state: s, soul, action: job, params: {}, now: base, madeDir: made, secs: 40 })
+    if (!r.success) return `${job} at the jetty failed after the pond cleanup: ${r.message}`
+  }
+  const reeds = fresh('reeds')
+  const reedsCan = offersOf({ state: reeds, soul }, base).can.map((o) => o.name)
+  if (!reedsCan.includes('weave')) return 'weave is not offered at the reeds'
+  const woven = perform({ state: reeds, soul, action: 'weave', params: {}, now: base, madeDir: made, secs: 45 })
+  if (!woven.success) return `weave at the reeds failed after the pond cleanup: ${woven.message}`
+  if (!keepsakesOf(reeds).reeds?.woven) return 'weave did not leave a woven mat in the keepsake record'
   return null
 })

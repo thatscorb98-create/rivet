@@ -84,20 +84,20 @@ export const THINGS: YardThing[] = [
   { name: 'the workbench corner', kind: 'build', x: 4.5, z: 3.95, note: 'a bench with a vice, a saw and a board of tools' },
   { name: 'the footbridge', kind: 'build', x: 12.1, z: 16.0, note: 'wooden planks over a small stream, with rails on both sides' },
   { name: 'the park notice board', kind: 'build', x: -11.2, z: 4.9, note: 'a roofed board with four pinned notices' },
-  { name: 'the small jetty', kind: 'build', x: 8.5, z: 15.6, note: 'a plank walk over the pond with a rope and a tied skiff' },
+  { name: 'the small jetty', kind: 'build', x: 8.5, z: 15.6, note: 'a clean plank walk over the pond with one small tied boat' },
   { name: 'the fire pit', kind: 'build', x: 13.55, z: 4.0, note: 'a ring of stones, crossed logs and a small warm fire' },
 
   // the small things added around the park and the landmarks
   { name: 'the greenhouse bench', kind: 'build', x: -11.8, z: -3.9, note: 'three planks and a back, facing the glass house' },
   { name: 'the fireside bench', kind: 'build', x: 14.8, z: 4.0, note: 'a low bench with the fire in front of it' },
   { name: 'the park lamp post', kind: 'light', x: -9.7, z: 4.9, note: 'a tall post with a glass lantern beside the park bench' },
-  { name: 'the lake lamp post', kind: 'light', x: 13.6, z: 14.8, note: 'a tall post with a glass lantern on the east bank of the pond' },
+  { name: 'the lake lamp post', kind: 'light', x: 5.35, z: 15.9, note: 'a tall post with a glass lantern beside the lakeside path on the dry west shore' },
   { name: 'the laundry line', kind: 'build', x: -12.0, z: -17.7, note: 'two posts, a rope and four cloths pegged along the back margin of the house plot' },
   { name: 'the signpost', kind: 'build', x: 3.0, z: 12.5, note: 'two painted arrow boards beside the lake path, one to the pond and one to the park' },
   { name: 'the wood crates', kind: 'tool', x: 2.6, z: 3.7, note: 'two slatted crates squared up together at the workbench corner' },
   { name: 'the potted seedlings', kind: 'plant', x: -11.4, z: -6.3, note: 'three clay pots with new shoots along the greenhouse wall' },
   { name: 'the stepping stones', kind: 'stone', x: 2.35, z: 14.5, note: 'flat stones laid from the street to the seat by the water' },
-  { name: 'the new reeds', kind: 'plant', x: 8.5, z: 12.3, note: 'tall green reeds with brown seed heads at the pond edge' },
+  { name: 'the new reeds', kind: 'plant', x: 8.52, z: 12.2, note: 'one row of tall green reeds with brown seed heads on the dry north shore' },
 ]
 
 /** The things he can see from where he stands: near first. */

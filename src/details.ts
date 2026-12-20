@@ -181,6 +181,7 @@ export function fencePost(x: number, z: number, rot: number): THREE.Group {
 /** One flat stepping stone, set a little lower than the grass. */
 function steppingStone(x: number, z: number, r = 0.34, rot = 0): THREE.Mesh {
   const stone = cyl(r, r * 1.08, 0.055, STONE(), 9)
+  stone.name = 'stepping stone'
   stone.position.set(x, 0.035, z)
   stone.scale.z = 0.82
   stone.rotation.y = rot
@@ -190,6 +191,7 @@ function steppingStone(x: number, z: number, r = 0.34, rot = 0): THREE.Mesh {
 /** A clump of tall reeds with brown seed heads, at the pond edge. */
 function reedClump(x: number, z: number, n = 4, scale = 1): THREE.Group {
   const g = new THREE.Group()
+  g.name = 'reed clump'
   for (let i = 0; i < n; i++) {
     const dx = (i - (n - 1) / 2) * 0.09
     const h = (0.85 + (i % 3) * 0.17) * scale
@@ -421,12 +423,12 @@ export function makeDetails(): THREE.Group {
     for (const p of walk.points) g.add(steppingStone(p.x, p.z, 0.28, 0))
   }
 
-  // reeds at the pond edge, in one row along the north shore, clear of the jetty, the stream and the bridge
+  // reeds at the pond edge: one row on dry ground along the north shore, clear of the jetty, the stream and the bridge
   for (const [x, z, n, s] of [
-    [7.3, 12.3, 4, 0.95],
-    [8.05, 12.3, 4, 0.9],
-    [8.8, 12.3, 4, 0.95],
-    [9.55, 12.3, 4, 0.85],
+    [7.45, 12.2, 4, 0.95],
+    [8.16, 12.2, 4, 0.9],
+    [8.87, 12.2, 4, 0.95],
+    [9.58, 12.2, 4, 0.85],
   ] as [number, number, number, number][])
     g.add(reedClump(x, z, n, s))
 

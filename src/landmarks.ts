@@ -383,74 +383,68 @@ function makeParkboard(): THREE.Group {
   return g
 }
 
-/** The small jetty at the lake: a plank walk, posts, rope and a tied skiff. */
+/** The small jetty at the lake: five clean planks, four flush posts and one small tied boat. */
 function makeJetty(): THREE.Group {
   const g = new THREE.Group()
-  // the planks go from the shore (+z) out over the water (-z)
-  for (let i = 0; i < 8; i++) {
-    const plank = box(1.18, 0.075, 0.25, i % 2 ? WOOD() : WOOD2())
-    plank.position.set(0, 0.34, 1.0 - i * 0.28)
+  g.name = 'small jetty'
+  // Five planks touch edge to edge and run straight from the dry shore (+z)
+  // out over the pond (-z). The deck is one clean rectangle, with no gaps.
+  const plankWidth = 1.32
+  const plankHeight = 0.075
+  const plankDepth = 0.38
+  const deckTop = 0.3775
+  const firstZ = 1.05
+  for (let i = 0; i < 5; i++) {
+    const plank = box(plankWidth, plankHeight, plankDepth, i % 2 ? WOOD() : WOOD2())
+    plank.name = 'jetty plank'
+    plank.position.set(0, deckTop - plankHeight / 2, firstZ - i * plankDepth)
     g.add(shadowy(plank))
   }
-  for (const x of [-0.48, 0.48]) {
-    const beam = box(0.1, 0.12, 2.45, DARKWOOD())
-    beam.position.set(x, 0.25, -0.02)
-    g.add(shadowy(beam))
+  // Two short joists sit fully under the deck. Nothing sticks out past the planks.
+  const deckMidZ = firstZ - (4 * plankDepth) / 2
+  for (const x of [-0.46, 0.46]) {
+    const joist = box(0.1, 0.08, 5 * plankDepth, DARKWOOD())
+    joist.name = 'jetty joist'
+    joist.position.set(x, 0.27, deckMidZ)
+    g.add(shadowy(joist))
   }
-  for (const x of [-0.56, 0.56]) {
-    for (const z of [0.98, 0.1, -0.78]) {
-      const post = cyl(0.065, 0.075, 1.05, DARKWOOD(), 7)
-      post.position.set(x, 0.52, z)
+  // Four posts support the deck and stop level with its top. No bare poles or rope rails.
+  for (const x of [-0.54, 0.54]) {
+    for (const z of [0.62, -0.28]) {
+      const post = cyl(0.07, 0.085, deckTop, DARKWOOD(), 8)
+      post.name = 'jetty post'
+      post.position.set(x, deckTop / 2, z)
       g.add(shadowy(post))
     }
   }
-  // welcome post at the shore end with a rope coil
-  const mooring = cyl(0.08, 0.09, 1.25, WOOD(), 7)
-  mooring.position.set(0.56, 0.62, 1.04)
-  g.add(shadowy(mooring))
-  const coil = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.035, 6, 12), std(0xcdbf9a, 0.95))
-  coil.rotation.x = Math.PI / 2
-  coil.position.set(0.56, 0.72, 1.04)
-  g.add(shadowy(coil))
-  // a rope line along the water side
-  for (const x of [-0.56, 0.56]) {
-    const rope = cyl(0.022, 0.022, 1.8, std(0xcdbf9a, 0.95), 5)
-    rope.rotation.x = Math.PI / 2
-    rope.position.set(x, 0.68, 0.08)
-    g.add(shadowy(rope))
-  }
-  // the little skiff tied beside the jetty
+  // One small boat is tied flat beside the jetty. The hull sits on the water
+  // surface, below the deck line, with no oar standing up in the air.
   const boat = new THREE.Group()
-  const hull = box(0.62, 0.24, 1.45, std(0x7b5a3a, 0.92))
-  hull.position.y = 0.13
+  boat.name = 'small boat'
+  const hull = box(0.64, 0.18, 1.25, std(0x6b4b30, 0.92))
+  hull.name = 'boat hull'
+  hull.position.y = 0.09
   boat.add(shadowy(hull))
+  const inside = box(0.52, 0.022, 1.08, std(0x4a3524, 0.96))
+  inside.name = 'boat inside'
+  inside.position.y = 0.19
+  boat.add(shadowy(inside))
   for (const s of [-1, 1]) {
-    const side = box(0.08, 0.2, 1.45, std(0x6b4b30, 0.92))
-    side.position.set(s * 0.32, 0.28, 0)
-    boat.add(shadowy(side))
+    const gunwale = box(0.075, 0.1, 1.25, std(0x8a623f, 0.92))
+    gunwale.name = 'boat gunwale'
+    gunwale.position.set(s * 0.285, 0.17, 0)
+    boat.add(shadowy(gunwale))
   }
-  for (const z of [-0.68, 0.68]) {
-    const bow = box(0.46, 0.22, 0.16, std(0x7b5a3a, 0.92))
-    bow.position.set(0, 0.18, z)
-    bow.rotation.y = 0
-    boat.add(shadowy(bow))
-  }
-  const thwart = box(0.56, 0.06, 0.22, WOOD())
-  thwart.position.set(0, 0.27, 0.1)
+  const thwart = box(0.54, 0.035, 0.18, WOOD2())
+  thwart.name = 'boat thwart'
+  thwart.position.set(0, 0.215, 0.05)
   boat.add(shadowy(thwart))
-  const oar = cyl(0.025, 0.025, 1.7, WOOD2(), 5)
-  oar.rotation.z = 1.15
-  oar.position.set(0.16, 0.42, 0.1)
-  boat.add(shadowy(oar))
-  const oarBlade = box(0.2, 0.34, 0.04, WOOD())
-  oarBlade.position.set(-0.68, 0.66, 0.1)
-  oarBlade.rotation.z = 1.15
-  boat.add(shadowy(oarBlade))
-  const rope = cyl(0.018, 0.018, 0.5, std(0xcdbf9a, 0.95), 5)
-  rope.rotation.z = 0.9
-  rope.position.set(-0.42, 0.5, 0.72)
-  boat.add(shadowy(rope))
-  boat.position.set(-1.0, 0.04, -0.65)
+  const tie = cyl(0.018, 0.018, 0.22, std(0xcdbf9a, 0.95), 5)
+  tie.name = 'boat tie'
+  tie.rotation.z = Math.PI / 2
+  tie.position.set(0.385, 0.176, 0.24)
+  boat.add(shadowy(tie))
+  boat.position.set(-1.1, 0.048, -0.55)
   g.add(boat)
   putAt(g, 'jetty')
   return g
@@ -591,36 +585,26 @@ export function makeKeepsakes(): { group: THREE.Group; setKeepsakes: (k?: Keepsa
       group.add(g)
     }
 
-    // leaf boat and skipped-stone rings at the jetty
-    const boat = state.jetty?.boat
-    if (boat) {
-      const g = new THREE.Group()
-      g.position.set(9.45, 0.09, 14.85)
-      const hull = box(0.5, 0.08, 0.3, std(0x6f9c3f, 0.9))
-      g.add(shadowy(hull))
-      const sail = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.38, 4), std(0xf2ecdc, 1))
-      sail.position.y = 0.25
-      g.add(shadowy(sail))
-      const mast = cyl(0.02, 0.02, 0.42, WOOD2(), 5)
-      mast.position.y = 0.26
-      g.add(shadowy(mast))
-      group.add(g)
-    }
+    // The leaf boat stays in the keepsake record only; the pond has one clean tied boat.
+    // A skipped-stone ring lies flat on the water at the jetty, above the water plane.
     if ((state.jetty?.skips ?? 0) > 0) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.025, 5, 16), std(0xe7f3fa, 0.9))
+      ring.name = 'skip ring'
       ring.rotation.x = Math.PI / 2
       ring.position.set(9.45, 0.075, 14.35)
       group.add(ring)
     }
 
-    // one woven mat at the reeds
+    // One woven mat at the reeds sits on dry ground north of the water.
     if (state.reeds?.woven) {
       const mat = box(0.55, 0.05, 0.38, std(0xc9a46a, 0.95))
-      mat.position.set(8.5, 0.06, 11.85)
+      mat.name = 'woven mat'
+      mat.position.set(8.5, 0.04, 11.85)
       group.add(shadowy(mat))
       for (const dx of [-0.16, 0, 0.16]) {
         const weave = box(0.04, 0.02, 0.34, std(0x8a623f, 0.95))
-        weave.position.set(8.5 + dx, 0.09, 11.85)
+        weave.name = 'woven mat weave'
+        weave.position.set(8.5 + dx, 0.066, 11.85)
         group.add(shadowy(weave))
       }
     }

@@ -272,14 +272,14 @@ export function buildYard(): Yard {
     line.position.set(0, y, -1.3)
     bed.add(shadowy(line))
   }
-  // the rain barrel at the corner of the bed
+  // the rain barrel sits fully inside the garden bed, away from the pond view
   const barrel = cyl(0.4, 0.36, 0.95, std(0x6b5138, 0.95), 12)
-  barrel.position.set(3.0, 0.48, 0.8)
+  barrel.position.set(-1.95, 0.675, 0.0)
   bed.add(shadowy(barrel))
-  for (const y of [0.3, 0.68]) {
+  for (const y of [0.495, 0.875]) {
     const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.03, 6, 14), std(0x4a4a48, 0.6, 0.4))
     hoop.rotation.x = Math.PI / 2
-    hoop.position.set(3.0, y, 0.8)
+    hoop.position.set(-1.95, y, 0.0)
     bed.add(hoop)
   }
   // The two rows of the garden bed. Every stage is its own group, drawn only
