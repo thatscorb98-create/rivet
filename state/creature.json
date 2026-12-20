@@ -4,7 +4,7 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 14,
   "mood": 1,
-  "energy": 0.945,
+  "energy": 0.942,
   "needs": {
     "rest": 0,
     "curiosity": 0,
@@ -13,13 +13,13 @@
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "skipping a stone from the jetty",
-  "place": "jetty",
+  "activity": "looking at the porch and the pot",
+  "place": "house",
   "spot": {
-    "x": 8.5,
-    "z": 15.6
+    "x": -9.5,
+    "z": -13.45
   },
-  "indoors": false,
+  "indoors": true,
   "house": {
     "repairs": [
       {
@@ -152,13 +152,13 @@
       "text": "You wrote a page called \"three flat colours\" and put it up where the person can open it."
     }
   ],
-  "facing": 3.141592653589793,
-  "hour": 11.93,
+  "facing": 1.24,
+  "hour": 11.95,
   "localDate": "2026-12-20",
-  "lastAction": "jetty",
-  "lastResult": "You skipped a flat stone across the pond from the small jetty. It jumped 2 times and left rings on the water. That is 99 skips from the jetty.",
-  "thought": "skip a stone from the jetty",
-  "thoughtAt": "2026-12-20T16:54:21.180Z",
+  "lastAction": "house",
+  "lastResult": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
+  "thought": "looking at the porch",
+  "thoughtAt": "2026-12-20T16:57:13.347Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-20T16:49:37.533Z",
@@ -167,14 +167,35 @@
     "goal": "the next five minutes",
     "steps": [],
     "step": 0,
-    "move": "",
+    "move": "house",
     "startedAt": "2026-12-20T16:56:52.553Z",
     "endsAt": "2026-12-20T17:01:52.553Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
-    "decided": 0
+    "acts": [
+      {
+        "at": "house",
+        "do": "walking to the house",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the house",
+        "startedAt": "2026-12-20T16:56:53.229Z",
+        "endedAt": "2026-12-20T16:57:13.229Z"
+      },
+      {
+        "at": "house",
+        "do": "looking at the porch",
+        "secs": 20,
+        "anim": "look",
+        "tool": "",
+        "look": "the picture",
+        "startedAt": "2026-12-20T16:57:13.347Z",
+        "endedAt": "2026-12-20T16:57:33.347Z"
+      }
+    ],
+    "decided": 2
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -182,16 +203,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-20T16:45:49.401Z",
-      "kind": "act",
-      "text": "You stayed sitting on the porch chair and turned the house over until it settled. Sitting on the porch chair, I turn the house over and let it be."
-    },
-    {
-      "at": "2026-12-20T16:46:26.800Z",
-      "kind": "act",
-      "text": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
     {
       "at": "2026-12-20T16:46:47.182Z",
       "kind": "act",
@@ -261,6 +272,16 @@
       "at": "2026-12-20T16:54:21.180Z",
       "kind": "act",
       "text": "You skipped a flat stone across the pond from the small jetty. It jumped 2 times and left rings on the water. That is 99 skips from the jetty."
+    },
+    {
+      "at": "2026-12-20T16:56:53.229Z",
+      "kind": "act",
+      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-20T16:57:13.347Z",
+      "kind": "act",
+      "text": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
     }
   ],
   "letters": [
@@ -516,12 +537,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-20T16:42:22.032Z",
-      "day": 14,
-      "kind": "thought",
-      "text": "read an older note back"
-    },
-    {
       "at": "2026-12-20T16:43:14.810Z",
       "day": 14,
       "kind": "thought",
@@ -586,6 +601,12 @@
       "day": 14,
       "kind": "thought",
       "text": "skip a stone from the jetty"
+    },
+    {
+      "at": "2026-12-20T16:57:13.347Z",
+      "day": 14,
+      "kind": "thought",
+      "text": "looking at the porch"
     }
   ],
   "places": {
@@ -610,9 +631,9 @@
       "count": 1715
     },
     "house": {
-      "lastAt": "2026-12-20T16:49:38.307Z",
+      "lastAt": "2026-12-20T16:56:53.229Z",
       "lastText": "walked to the house",
-      "count": 5488
+      "count": 5489
     },
     "board": {
       "lastAt": "2026-12-20T11:30:54.083Z",
@@ -636,11 +657,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.773,
-    "energy": 0.945,
-    "wonder": 0.189,
+    "fullness": 0.781,
+    "energy": 0.942,
+    "wonder": 0.224,
     "joy": 0.95,
-    "calm": 0.468
+    "calm": 0.458
   },
   "frustration": 1,
   "project": null,
@@ -661,7 +682,7 @@
         "place": "middle"
       }
     ],
-    "last": "You skipped a flat stone across the pond from the small jetty. It jumped 2 times and left rings on the water. That is 99 skips from the jetty.",
+    "last": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -679,11 +700,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-20T13:27:15.740Z",
-        "growth": 0.5657560416666666,
-        "hoursGrown": 3.7717069444444427,
+        "growth": 0.5689696666666666,
+        "hoursGrown": 3.7931311111111095,
         "waterings": 1,
         "lastWateredAt": "2026-12-20T13:27:15.740Z",
-        "at": "2026-12-20T16:55:56.220Z",
+        "at": "2026-12-20T16:57:13.347Z",
         "picked": 16,
         "pickedAt": "2026-12-20T13:26:43.379Z",
         "tends": 0,
@@ -770,11 +791,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-20T14:25:22.964Z",
-        "growth": 0.40861116666666675,
-        "hoursGrown": 2.7240744444444434,
+        "growth": 0.41182479166666675,
+        "hoursGrown": 2.74549861111111,
         "waterings": 1,
         "lastWateredAt": "2026-12-20T14:25:22.964Z",
-        "at": "2026-12-20T16:55:56.220Z",
+        "at": "2026-12-20T16:57:13.347Z",
         "picked": 11,
         "pickedAt": "2026-12-20T14:24:50.221Z",
         "tends": 0,
@@ -840,7 +861,7 @@
         "picked": 9
       }
     ],
-    "at": "2026-12-20T16:55:56.220Z",
+    "at": "2026-12-20T16:57:13.347Z",
     "work": [
       {
         "at": "2026-12-20T11:54:38.925Z",
@@ -10622,7 +10643,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 15356,
+  "signalsSeenId": 15357,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10823,106 +10844,9 @@
   ],
   "worker": {
     "run": "50653295225",
-    "at": "2026-12-20T16:56:52.587Z"
+    "at": "2026-12-20T16:57:13.349Z"
   },
   "events": [
-    {
-      "at": "2026-12-20T16:52:35.627Z",
-      "kind": "act",
-      "text": "look at his last picture (20 s)"
-    },
-    {
-      "at": "2026-12-20T16:52:35.627Z",
-      "kind": "result",
-      "text": "You stood back from \"the sun\". You painted the sun: a round sun with short rays around it. The older painter said: works \"A large orange circle with orange rays sits low over a brown ground under a blue sky.\", weak \"The rays are uneven and "
-    },
-    {
-      "at": "2026-12-20T16:52:35.627Z",
-      "kind": "observe",
-      "text": "The note is about the picture in front of you, not about any other."
-    },
-    {
-      "at": "2026-12-20T16:52:35.627Z",
-      "kind": "memory",
-      "text": "kept: You stood back from \"the sun\". You painted the sun: a round sun with short rays around it. The older painter said: works"
-    },
-    {
-      "at": "2026-12-20T16:52:56.090Z",
-      "kind": "observe",
-      "text": "Your body is doing this: standing back from \"the sun\". — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet c"
-    },
-    {
-      "at": "2026-12-20T16:52:56.090Z",
-      "kind": "decide",
-      "text": "ponder: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-20T16:52:56.091Z",
-      "kind": "decide",
-      "text": "ponder: stand and think",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-20T16:52:56.091Z",
-      "kind": "validate",
-      "text": "ponder is allowed now, 37 seconds"
-    },
-    {
-      "at": "2026-12-20T16:52:56.092Z",
-      "kind": "act",
-      "text": "stand and think (37 s)"
-    },
-    {
-      "at": "2026-12-20T16:52:56.092Z",
-      "kind": "result",
-      "text": "You stood still at the art studio and turned the studio door pot over. Nothing came of it, and that was the point."
-    },
-    {
-      "at": "2026-12-20T16:52:56.092Z",
-      "kind": "observe",
-      "text": "There is nothing to show for this, and nothing is needed."
-    },
-    {
-      "at": "2026-12-20T16:52:56.092Z",
-      "kind": "memory",
-      "text": "kept: You stood still at the art studio and turned the studio door pot over. Nothing came of it, and that was the point."
-    },
-    {
-      "at": "2026-12-20T16:53:33.555Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2026-12-20T16:53:33.600Z",
-      "kind": "observe",
-      "text": "It is day 14, 11:52. The light is flat midday light. clear, the sea doing its one colour. — You are at the art studio. An open room on the street with an easel and canvas inside it and an open door."
-    },
-    {
-      "at": "2026-12-20T16:53:33.600Z",
-      "kind": "decide",
-      "text": "walk: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-20T16:53:33.601Z",
-      "kind": "decide",
-      "text": "walk: walk to jetty to float a leaf boat from the jetty",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-20T16:53:33.601Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-20T16:53:33.602Z",
-      "kind": "act",
-      "text": "walk to jetty to float a leaf boat from the jetty (20 s)"
-    },
-    {
-      "at": "2026-12-20T16:53:33.602Z",
-      "kind": "result",
-      "text": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
-    },
     {
       "at": "2026-12-20T16:53:33.602Z",
       "kind": "observe",
@@ -11029,6 +10953,103 @@
       "at": "2026-12-20T16:56:52.586Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds"
+    },
+    {
+      "at": "2026-12-20T16:56:53.134Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-20T16:56:53.227Z",
+      "kind": "observe",
+      "text": "It is day 14, 11:55. The light is flat midday light. clear, the sea doing its one colour. — You are at the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
+    },
+    {
+      "at": "2026-12-20T16:56:53.227Z",
+      "kind": "recall",
+      "text": "filled the bucket with sand from the sand and carried it along the edge. the bucket is full. · next: walk to the water seat and sit for the five minutes"
+    },
+    {
+      "at": "2026-12-20T16:56:53.227Z",
+      "kind": "decide",
+      "text": "walk: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-20T16:56:53.227Z",
+      "kind": "decide",
+      "text": "interest pull: the house -> walk"
+    },
+    {
+      "at": "2026-12-20T16:56:53.229Z",
+      "kind": "decide",
+      "text": "walk: walk to journal to write in his journal",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T16:56:53.229Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-20T16:56:53.236Z",
+      "kind": "act",
+      "text": "walking to the house (20 s)"
+    },
+    {
+      "at": "2026-12-20T16:56:53.236Z",
+      "kind": "result",
+      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-20T16:56:53.236Z",
+      "kind": "observe",
+      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
+    },
+    {
+      "at": "2026-12-20T16:56:53.236Z",
+      "kind": "memory",
+      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
+    },
+    {
+      "at": "2026-12-20T16:57:13.314Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: porch"
+    },
+    {
+      "at": "2026-12-20T16:57:13.345Z",
+      "kind": "observe",
+      "text": "You are at the house. The door of your house, and the step in front of it. — Your body is doing this: I walked to the house, in through its open door, and stopped inside at the table."
+    },
+    {
+      "at": "2026-12-20T16:57:13.345Z",
+      "kind": "decide",
+      "text": "arrival: examine at house"
+    },
+    {
+      "at": "2026-12-20T16:57:13.347Z",
+      "kind": "decide",
+      "text": "examine: looking at the porch",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T16:57:13.347Z",
+      "kind": "validate",
+      "text": "examine is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-20T16:57:13.349Z",
+      "kind": "act",
+      "text": "looking at the porch (20 s)"
+    },
+    {
+      "at": "2026-12-20T16:57:13.349Z",
+      "kind": "result",
+      "text": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
+    },
+    {
+      "at": "2026-12-20T16:57:13.349Z",
+      "kind": "memory",
+      "text": "kept: You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
     }
   ],
   "lastCall": {
@@ -11041,85 +11062,17 @@
   },
   "last": {
     "success": true,
-    "action": "skipstone",
-    "message": "You skipped a flat stone across the pond from the small jetty. It jumped 2 times and left rings on the water. That is 99 skips from the jetty.",
+    "action": "examine",
+    "message": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
     "changes": {
-      "skips": 99,
-      "slot": 1,
-      "place": "jetty",
-      "station": "skip a stone from the jetty"
+      "examined": "the porch"
     },
-    "observations": [
-      "The rings widen and fade, and the jetty stays clear."
-    ],
-    "timestamp": "2026-12-20T16:54:21.180Z",
+    "observations": [],
+    "timestamp": "2026-12-20T16:57:13.347Z",
     "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-20T16:09:00.312Z",
-      "startedAt": "2026-12-20T16:09:00.312Z",
-      "endedAt": "2026-12-20T16:09:00.312Z",
-      "changes": {
-        "sandbox": "pushbarrow",
-        "barrowX": -9.46,
-        "barrowZ": 9.7,
-        "barrowFromX": -4.78,
-        "barrowFromZ": 9.7,
-        "loaded": 1,
-        "pushes": 166,
-        "pile": "pile-1797782903012-1",
-        "pileX": -8.34,
-        "pileZ": 9.1,
-        "pileFromX": -7.55,
-        "pileFromZ": 8.45,
-        "place": "sandbox",
-        "station": "the sandbox"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "pushbarrow",
-      "params": {},
-      "because": "",
-      "say": "loading the wheelbarrow and pushing it",
-      "think": "The light is good and I want to be out in it.",
-      "next": "",
-      "ok": true,
-      "result": "You loaded the wheelbarrow and pushed it to a new spot on the sandbox plot. The load and the mound moved with it.",
-      "learned": "The wheelbarrow stands at its new spot on the plot, and the sand mound moved to the same side.",
-      "secs": 60,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-20T16:09:57.411Z",
-      "startedAt": "2026-12-20T16:09:57.411Z",
-      "endedAt": "2026-12-20T16:09:57.411Z",
-      "changes": {
-        "sandbox": "smoothsand",
-        "holes": 0,
-        "piles": 0,
-        "holesCleared": 3,
-        "pilesCleared": 1,
-        "place": "sandbox",
-        "station": "the sandbox"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "smoothsand",
-      "params": {},
-      "because": "",
-      "say": "smoothing the sand flat",
-      "think": "The light is good and I want to be out in it.",
-      "next": "",
-      "ok": true,
-      "result": "You smoothed the sand flat again. 3 holes and 1 mound are gone.",
-      "learned": "The bucket and the wheelbarrow stay where they are, and the sand is level again.",
-      "secs": 42,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-20T16:10:39.726Z",
       "startedAt": "2026-12-20T16:10:39.726Z",
@@ -13215,6 +13168,59 @@
       "learned": "The rings widen and fade, and the jetty stays clear.",
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T16:56:53.229Z",
+      "startedAt": "2026-12-20T16:56:53.229Z",
+      "endedAt": "2026-12-20T16:56:53.229Z",
+      "changes": {
+        "place": "house",
+        "room": "the kitchen",
+        "station": "the table",
+        "indoors": true,
+        "entered": true,
+        "via": "door",
+        "interest": "the house",
+        "pull": "walk"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "house"
+      },
+      "because": "",
+      "say": "walk to journal to write in his journal",
+      "think": "The light is good and I want to be out in it.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T16:57:13.347Z",
+      "startedAt": "2026-12-20T16:57:13.347Z",
+      "endedAt": "2026-12-20T16:57:13.347Z",
+      "changes": {
+        "examined": "the porch",
+        "place": "house"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "examine",
+      "params": {},
+      "because": "",
+      "say": "looking at the porch",
+      "think": "The light is good and I want to be out in it.",
+      "next": "",
+      "ok": true,
+      "result": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -13626,34 +13632,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-20T16:30:12.570Z",
-      "action": "hangfeeder",
-      "what": "hang a bird feeder on the big tree",
-      "place": "tree",
-      "felt": {
-        "fullness": 81,
-        "energy": 100,
-        "wonder": 16,
-        "joy": 93,
-        "calm": 55
-      },
-      "said": "hang a bird feeder on the big tree"
-    },
-    {
-      "at": "2026-12-20T16:30:45.086Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "sandbox",
-      "felt": {
-        "fullness": 81,
-        "energy": 98,
-        "wonder": 16,
-        "joy": 92,
-        "calm": 54
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-20T16:31:05.238Z",
       "action": "bucket",
@@ -14185,9 +14163,37 @@
         "calm": 47
       },
       "said": "skip a stone from the jetty"
+    },
+    {
+      "at": "2026-12-20T16:56:53.229Z",
+      "action": "walk",
+      "what": "walking to the house",
+      "place": "house",
+      "felt": {
+        "fullness": 78,
+        "energy": 94,
+        "wonder": 18,
+        "joy": 94,
+        "calm": 46
+      },
+      "said": "walk to journal to write in his journal"
+    },
+    {
+      "at": "2026-12-20T16:57:13.347Z",
+      "action": "examine",
+      "what": "looking at the porch",
+      "place": "house",
+      "felt": {
+        "fullness": 78,
+        "energy": 94,
+        "wonder": 22,
+        "joy": 95,
+        "calm": 46
+      },
+      "said": "looking at the porch"
     }
   ],
-  "lastLine": "skip a stone from the jetty",
+  "lastLine": "looking at the porch",
   "chat": [
     {
       "at": "2026-12-16T00:44:02.786835+00:00",
@@ -14586,7 +14592,7 @@
       "text": "What would you like to paint"
     }
   ],
-  "activityAt": "2026-12-20T16:54:21.180Z",
+  "activityAt": "2026-12-20T16:57:13.347Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?"
@@ -15186,11 +15192,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-20T13:27:15.740Z",
-      "growth": 0.5657560416666666,
-      "hoursGrown": 3.7717069444444427,
+      "growth": 0.5689696666666666,
+      "hoursGrown": 3.7931311111111095,
       "waterings": 1,
       "lastWateredAt": "2026-12-20T13:27:15.740Z",
-      "at": "2026-12-20T16:55:56.220Z",
+      "at": "2026-12-20T16:57:13.347Z",
       "picked": 16,
       "pickedAt": "2026-12-20T13:26:43.379Z",
       "tends": 0,
@@ -15277,11 +15283,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-20T14:25:22.964Z",
-      "growth": 0.40861116666666675,
-      "hoursGrown": 2.7240744444444434,
+      "growth": 0.41182479166666675,
+      "hoursGrown": 2.74549861111111,
       "waterings": 1,
       "lastWateredAt": "2026-12-20T14:25:22.964Z",
-      "at": "2026-12-20T16:55:56.220Z",
+      "at": "2026-12-20T16:57:13.347Z",
       "picked": 11,
       "pickedAt": "2026-12-20T14:24:50.221Z",
       "tends": 0,
@@ -15408,18 +15414,6 @@
     "scrapes": 242
   },
   "trace": [
-    {
-      "at": "2026-12-20T13:20:01.108Z",
-      "action": "floatboat",
-      "place": "jetty",
-      "station": "float a leaf boat from the jetty"
-    },
-    {
-      "at": "2026-12-20T13:20:28.484Z",
-      "action": "skipstone",
-      "place": "jetty",
-      "station": "skip a stone from the jetty"
-    },
     {
       "at": "2026-12-20T13:20:50.722Z",
       "action": "walk",
@@ -18102,10 +18096,27 @@
       "action": "skipstone",
       "place": "jetty",
       "station": "skip a stone from the jetty"
+    },
+    {
+      "at": "2026-12-20T16:56:53.229Z",
+      "action": "walk",
+      "place": "house",
+      "room": "the kitchen",
+      "station": "the table",
+      "via": "door",
+      "interest": "the house",
+      "pull": "walk",
+      "entered": true,
+      "indoors": true
+    },
+    {
+      "at": "2026-12-20T16:57:13.347Z",
+      "action": "examine",
+      "place": "house"
     }
   ],
   "sitting": null,
-  "room": null,
+  "room": "the kitchen",
   "interests": [
     {
       "thing": "the street bench",
