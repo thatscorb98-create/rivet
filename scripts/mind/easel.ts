@@ -3,9 +3,9 @@ import { dirname, resolve } from 'node:path'
 import type { CreatureState } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
 import type { Critique } from './art'
-import { critique, toPng } from './art'
+import { critique, plainJudgeReason, toPng } from './art'
 import { addMade, perform } from './act'
-import { PAINT_EYES_COOLDOWN_MS, paintEyesPaused, paintFailuresToday } from '../../shared/painting'
+import { PAINT_EYES_COOLDOWN_MS, paintEyesPaused, paintFailuresToday, subjectPhrase } from '../../shared/painting'
 import { isMapSceneSubject } from '../../shared/subjects'
 import { isSelfPicture, type Made, type PaintTry, type PendingPainting } from '../../shared/zoo'
 import { syncWorld } from '../../shared/world'
@@ -25,7 +25,14 @@ export type JudgeFn = (
   title: string,
   subject: string,
   rules: string[],
-) => Promise<{ note: Critique | null; error: string | null; tokens?: { in: number; out: number } }>
+) => Promise<{
+  note: Critique | null
+  error: string | null
+  tokens?: { in: number; out: number }
+  model?: string | null
+  status?: number | null
+  ms?: number
+}>
 
 export type SettleResult = {
   passed: boolean
@@ -37,8 +44,15 @@ export type SettleResult = {
   tokens: { in: number; out: number }
   /** true when the eyes did not answer: no try was judged and the picture stays on the easel */
   unjudged: boolean
+  /** one clear outcome per try: judged with a verdict, or unjudged with a plain reason */
+  outcome: 'judged' | 'unjudged'
+  /** plain reason when unjudged, null when judged */
+  reason: string | null
   /** the end of the wait for the eyes, when the judge service failed */
   waitUntil: string | null
+  /** the vision model and HTTP status of the last judge call, when known */
+  model?: string | null
+  status?: number | null
 }
 
 /** A real short pause between judge tries, so retries never share one second. */
@@ -104,6 +118,8 @@ export async function settlePendingPainting(args: {
   const tries: PaintTry[] = []
   let lastNote: Critique | null = null
   let lastError: string | null = null
+  let lastModel: string | null = null
+  let lastStatus: number | null = null
   let pending: PendingPainting | null = state.paintPending ?? null
   if (!pending?.drawing) {
     return {
@@ -115,8 +131,28 @@ export async function settlePendingPainting(args: {
       tries,
       tokens,
       unjudged: false,
+      outcome: 'unjudged',
+      reason: 'no drawing on the easel',
       waitUntil: null,
     }
+  }
+  // An old pending picture may still carry a cut fragment as its subject. Repair
+  // it to a whole phrase before judging or redrawing so the fragment cannot live on.
+  const rawSubject = pending.source?.subject ?? pending.subject ?? pending.title ?? ''
+  const fixedSubject = subjectPhrase(rawSubject, pending.source?.words ?? '', 5)
+  if (fixedSubject && fixedSubject !== pending.subject) {
+    const oldTitle = pending.title
+    const newTitle = oldTitle === rawSubject ? fixedSubject : oldTitle
+    pending = {
+      ...pending,
+      subject: fixedSubject,
+      title: newTitle,
+      ...(pending.source ? { source: { ...pending.source, subject: fixedSubject } } : {}),
+      ...(pending.drawing && pending.drawing.title === oldTitle
+        ? { drawing: { ...pending.drawing, title: newTitle } }
+        : {}),
+    }
+    state.paintPending = pending
   }
   // The eyes are down: the same picture stays on the easel and is looked at
   // when the wait ends. Nothing is logged here, so a tick does not repeat it.
@@ -130,6 +166,26 @@ export async function settlePendingPainting(args: {
       tries,
       tokens,
       unjudged: true,
+      outcome: 'unjudged',
+      reason: 'waiting for the eyes',
+      waitUntil: state.paintWaitUntil ?? null,
+    }
+  }
+  // The one try after the pause already failed: it is marked unjudged and closed
+  // for good, so the judge is never asked again for this waiting picture.
+  if (pending.judgeClosed) {
+    const why = pending.judgeReason || 'unjudged'
+    return {
+      passed: false,
+      painting: null,
+      attempts: 0,
+      note: null,
+      error: why,
+      tries,
+      tokens,
+      unjudged: true,
+      outcome: 'unjudged',
+      reason: why,
       waitUntil: state.paintWaitUntil ?? null,
     }
   }
@@ -146,24 +202,37 @@ export async function settlePendingPainting(args: {
       const png = toPng(drawing)
       const seen = await judge(png, pending.title, subjectForJudge(pending), soul.art.rules.map((r) => r.text))
       note = seen.note
-      error = seen.error
+      error = seen.error ? plainJudgeReason(seen.error) : null
+      lastModel = seen.model ?? null
+      lastStatus = seen.status ?? null
       if (seen.tokens) {
         tokens.in += seen.tokens.in
         tokens.out += seen.tokens.out
       }
     } catch (err) {
-      error = err instanceof Error ? err.message : String(err)
+      error = plainJudgeReason(err)
     }
     // No usable note is a failure of the judge service (http error, timeout,
     // network error or bad JSON), not a verdict on the picture. Leave the
     // drawing pending, add no failed try, no rule and no subject block, and
     // wait 35 minutes before asking the eyes again or starting another picture.
     if (!note || (!note.works.trim() && !note.weak.trim() && !note.next.trim())) {
-      const why = error ?? 'no usable answer'
+      const why = plainJudgeReason(error ?? 'empty reply')
       const subjectNow = pending.subject ?? pending.source?.subject ?? pending.title
       const untilIso = new Date(currentNow.getTime() + PAINT_EYES_COOLDOWN_MS).toISOString()
+      const priorAttempts = Math.max(0, Math.floor(Number(pending.judgeAttempts ?? 0)))
+      const attemptsNow = priorAttempts + 1
+      const closed = priorAttempts >= 1
       lastNote = null
       lastError = why
+      pending = {
+        ...pending,
+        judgeOutcome: 'unjudged',
+        judgeReason: why,
+        judgeAttempts: attemptsNow,
+        judgeAt: currentNow.toISOString(),
+        judgeClosed: closed,
+      }
       state.paintPending = pending
       state.paintWaitUntil = untilIso
       state.activity = 'standing at the easel, waiting for the eyes'
@@ -191,12 +260,25 @@ export async function settlePendingPainting(args: {
         tries,
         tokens,
         unjudged: true,
+        outcome: 'unjudged',
+        reason: why,
         waitUntil: untilIso,
+        model: lastModel,
+        status: lastStatus,
       }
     }
     lastNote = note
     lastError = error
     const passed = critiquePasses(note)
+    pending = {
+      ...pending,
+      judgeOutcome: 'judged',
+      judgeReason: undefined,
+      judgeAttempts: Math.max(0, Math.floor(Number(pending.judgeAttempts ?? 0))) + 1,
+      judgeAt: currentNow.toISOString(),
+      judgeClosed: false,
+    }
+    state.paintPending = pending
     const tryRecord: PaintTry = {
       at: pending.at,
       try: attempt,
@@ -213,6 +295,7 @@ export async function settlePendingPainting(args: {
       verdict: note.verdict,
       fixes: note.fixes ?? [],
       passed,
+      outcome: 'judged',
       ...(error ? { error } : {}),
     }
     tries.push(tryRecord)
@@ -225,7 +308,17 @@ export async function settlePendingPainting(args: {
 
     if (passed && note) {
       savePng(madeDir, pending.id, drawing)
-      const { try: _try, guide: _guide, station: _station, ...work } = pending
+      const {
+        try: _try,
+        guide: _guide,
+        station: _station,
+        judgeOutcome: _judgeOutcome,
+        judgeReason: _judgeReason,
+        judgeAttempts: _judgeAttempts,
+        judgeAt: _judgeAt,
+        judgeClosed: _judgeClosed,
+        ...work
+      } = pending
       const accepted: Made = {
         ...work,
         note: {
@@ -278,7 +371,11 @@ export async function settlePendingPainting(args: {
         tries,
         tokens,
         unjudged: false,
+        outcome: 'judged',
+        reason: null,
         waitUntil: null,
+        model: lastModel,
+        status: lastStatus,
       }
     }
 
@@ -386,6 +483,10 @@ export async function settlePendingPainting(args: {
     tries,
     tokens,
     unjudged: false,
+    outcome: 'judged',
+    reason: null,
     waitUntil: null,
+    model: lastModel,
+    status: lastStatus,
   }
 }

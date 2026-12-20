@@ -178,11 +178,12 @@ import {
   sourceForSubject,
   subjectHints,
   subjectInWorld,
+  subjectPhrase,
   tidySubject,
 } from '../shared/painting'
 import { nextOrder } from '../shared/subjects'
 import { rasterize, nearestColour } from '../shared/raster'
-import { critique, toPng, type Critique } from './mind/art'
+import { critique, plainJudgeReason, toPng, type Critique } from './mind/art'
 import { PAINT_RETRY_PAUSE_MS, critiquePasses, settlePendingPainting } from './mind/easel'
 import { MODEL_VISION, MODEL_VISION_FALLBACK } from './mind/model'
 import { BRIDGE, makeWalker, onBridge, route, standAt, walkableAt } from '../src/paths'
@@ -10502,4 +10503,221 @@ await checkAsync(343, 'the live tick wait hook asks for a 20 to 60 second gap be
     writeFileSync(modeFile, 'normal')
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+
+// Check 344: the three subjects that were cut fragments on live ("the line",
+// "a full bucket along", "common type of sand") can never come back; the
+// subject is always a whole short noun phrase with one simple article.
+check(344, 'painting subjects are whole short noun phrases with a simple article, and the live fragments cannot come back', () => {
+  const bad = ['the line', 'a full bucket along', 'common type of sand']
+  if (tidySubject('the line', 5) !== '') return `"the line" was still kept as a subject: ${tidySubject('the line', 5)}`
+  if (tidySubject('a full bucket along', 5) !== 'a bucket full of sand')
+    return `"a full bucket along" became "${tidySubject('a full bucket along', 5)}"`
+  if (tidySubject('common type of sand', 5) !== 'a common type of sand')
+    return `"common type of sand" became "${tidySubject('common type of sand', 5)}"`
+  const liveFull =
+    'carried a full bucket along the edge and tipped it onto the mound; the bucket is empty and the mound is higher'
+  if (tidySubject(liveFull, 5) !== 'a bucket full of sand')
+    return `the live full bucket wording became "${tidySubject(liveFull, 5)}"`
+  if (subjectPhrase('the line', 'the jetty') !== 'the line of the jetty')
+    return `the line with its object became "${subjectPhrase('the line', 'the jetty')}"`
+  if (subjectPhrase('the line') !== '') return `"the line" got a made-up object: "${subjectPhrase('the line')}"`
+  if (subjectPhrase('a full bucket along', 'sand') !== 'a bucket full of sand')
+    return `the bucket phrase with its object became "${subjectPhrase('a full bucket along', 'sand')}"`
+  if (subjectPhrase('common type of sand') !== 'a common type of sand')
+    return `the common sand phrase became "${subjectPhrase('common type of sand')}"`
+  const good = [
+    'the line of the jetty',
+    'a bucket full of sand',
+    'a common type of sand',
+    'the reeds',
+    'the water',
+    'the mooring rope',
+  ]
+  const links = new Set(['of', 'in', 'on', 'at', 'to', 'with', 'for', 'from', 'along', 'across', 'around', 'through', 'and', 'the', 'a', 'an'])
+  for (const g of good) {
+    if (!/^(?:a|an|the)\s+\S+/.test(g)) return `a whole subject has no simple article: ${g}`
+    if (bad.includes(g)) return `a cut live fragment is still a whole subject: ${g}`
+    const words = g.split(' ')
+    if (words.length > 6) return `a subject is too long: ${g}`
+    if (links.has(words[words.length - 1])) return `a subject ends on a dangling link: ${g}`
+    const tidied = tidySubject(g, 5)
+    if (tidied !== g) return `a whole subject changed when tidied (${g} -> ${tidied})`
+  }
+  const st = blank()
+  const fromLookup = extractThing(
+    'I kept wondering "what lives in the sand while I walk", so I went to the computer and looked it up. I read that common type of sand . One such example is the sand dollar.',
+    st,
+    { preferWorld: false, verbs: true },
+  )
+  if (fromLookup !== 'a common type of sand') return `the live lookup wording became "${fromLookup}"`
+  const fromAct = extractThing(liveFull, st, { preferWorld: false, verbs: true })
+  if (fromAct !== 'a bucket full of sand') return `the live act wording became "${fromAct}"`
+  return null
+})
+
+// Check 345: every judge try has one clear outcome (judged or unjudged) and a
+// plain reason; an old fragment subject is repaired before judging; and after
+// the one post-pause try fails, the waiting picture is closed for good.
+await checkAsync(345, 'the judge gives one clear outcome with a plain reason, repairs an old fragment subject, and closes a waiting picture after one failed post-pause try', async () => {
+  const reasonCases: [unknown, string][] = [
+    ['no key', 'no key'],
+    ['http 410', 'http 410'],
+    ['http 503', 'http 503'],
+    ['', 'empty reply'],
+    ['empty reply', 'empty reply'],
+    [new Error('The operation was aborted due to timeout'), 'timeout'],
+    ['not json', 'bad reply'],
+    ['incomplete', 'bad reply'],
+    [new Error('fetch failed'), 'network error'],
+  ]
+  for (const [input, want] of reasonCases) {
+    const got = plainJudgeReason(input)
+    if (got !== want) return `plainJudgeReason(${JSON.stringify(String(input))}) gave "${got}", not "${want}"`
+  }
+
+  const t0 = new Date('2026-12-20T04:00:00.000Z')
+  const s = easelAtStudio()
+  const soul = defaultSoul()
+  s.localDate = '2026-12-20'
+  s.lastTick = t0.toISOString()
+  const staged = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: 'common type of sand', title: 'common type of sand' },
+    now: t0,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success || !s.paintPending) return `the subject restore fixture failed: ${staged.message}`
+  // Put the old live fragment back by hand to prove settle repairs it.
+  s.paintPending = {
+    ...s.paintPending,
+    subject: 'common type of sand',
+    title: 'common type of sand',
+    source: s.paintPending.source ? { ...s.paintPending.source, subject: 'common type of sand' } : s.paintPending.source,
+    drawing: s.paintPending.drawing ? { ...s.paintPending.drawing, title: 'common type of sand' } : s.paintPending.drawing,
+  }
+
+  let asked = 0
+  let askedSubject = ''
+  const first = await settlePendingPainting({
+    state: s,
+    soul,
+    now: t0,
+    madeDir: made,
+    judge: async (_png, _title, subject) => {
+      asked += 1
+      askedSubject = subject
+      return { note: null, error: null, tokens: { in: 0, out: 0 } }
+    },
+    log: () => {},
+  })
+  if (asked !== 1) return `the judge was asked ${asked} times for the empty reply, not once`
+  if (!askedSubject.startsWith('a common type of sand ('))
+    return `the old fragment reached the judge as "${askedSubject}"`
+  if (s.paintPending?.subject !== 'a common type of sand') return `the pending subject stayed "${s.paintPending?.subject}"`
+  if (s.paintPending?.title !== 'a common type of sand') return `the pending title stayed "${s.paintPending?.title}"`
+  if (first.outcome !== 'unjudged' || first.reason !== 'empty reply' || first.error !== 'empty reply')
+    return `the empty reply gave outcome "${first.outcome}", reason "${first.reason}", error "${first.error}"`
+  if (first.unjudged !== true || first.passed) return 'an empty judge reply was not clearly unjudged'
+  if (s.paintPending?.judgeOutcome !== 'unjudged' || s.paintPending?.judgeReason !== 'empty reply')
+    return `the pending picture recorded judge ${s.paintPending?.judgeOutcome} (${s.paintPending?.judgeReason})`
+  if (s.paintPending?.judgeAttempts !== 1 || s.paintPending?.judgeClosed !== false)
+    return `after the first unjudged try the pending picture has attempts ${s.paintPending?.judgeAttempts} and closed ${s.paintPending?.judgeClosed}`
+  if ((s.paintTries ?? []).length !== 0 || ((s as unknown as { made?: Made[] }).made ?? []).length !== 0)
+    return 'an unjudged try wrote a paint try or a made painting'
+  if (!s.paintWaitUntil || !s.lastResult.includes('empty reply'))
+    return `the empty reply wait or plain lastResult is missing: ${s.lastResult}`
+
+  // Pause ends: the picture is asked once more; a timeout marks it unjudged closed.
+  const t1 = new Date(Date.parse(s.paintWaitUntil!) + 1000)
+  let secondAsked = 0
+  const second = await settlePendingPainting({
+    state: s,
+    soul,
+    now: t1,
+    madeDir: made,
+    judge: async () => {
+      secondAsked += 1
+      throw new Error('The operation was aborted due to timeout')
+    },
+    log: () => {},
+    pause: async () => {},
+  })
+  if (secondAsked !== 1) return `the judge was asked ${secondAsked} times after the pause, not once`
+  if (second.outcome !== 'unjudged' || second.reason !== 'timeout' || second.error !== 'timeout')
+    return `the timeout gave outcome "${second.outcome}", reason "${second.reason}", error "${second.error}"`
+  const pAfterSecond = s.paintPending as unknown as { judgeClosed?: boolean; judgeAttempts?: number; judgeReason?: string } | null
+  if (pAfterSecond?.judgeClosed !== true || pAfterSecond?.judgeAttempts !== 2)
+    return `the failed post-pause try did not close the picture: closed ${pAfterSecond?.judgeClosed}, attempts ${pAfterSecond?.judgeAttempts}`
+  if (pAfterSecond?.judgeReason !== 'timeout') return `the closed picture kept reason "${pAfterSecond?.judgeReason}"`
+  if ((s.paintTries ?? []).length !== 0 || ((s as unknown as { made?: Made[] }).made ?? []).length !== 0)
+    return 'a timeout wrote a paint try or a made painting'
+
+  // A closed picture is never retried forever, even when the eyes come back.
+  const t2 = new Date(Date.parse(s.paintWaitUntil!) + 1000)
+  let thirdAsked = 0
+  const closed = await settlePendingPainting({
+    state: s,
+    soul,
+    now: t2,
+    madeDir: made,
+    judge: async () => {
+      thirdAsked += 1
+      return { note: critiqueOf('yes', 'good', 'A pale crayon ring with dark marks.', 'The edge is rough.', 'Keep the ring clear.'), error: null, tokens: { in: 1, out: 1 } }
+    },
+    log: () => {},
+  })
+  if (thirdAsked !== 0) return `a closed unjudged picture was retried ${thirdAsked} time(s)`
+  if (closed.outcome !== 'unjudged' || closed.reason !== 'timeout' || closed.unjudged !== true)
+    return `a closed picture returned outcome "${closed.outcome}", reason "${closed.reason}"`
+  if ((s.paintTries ?? []).length !== 0 || ((s as unknown as { made?: Made[] }).made ?? []).length !== 0)
+    return 'a closed unjudged picture wrote a try or a made painting'
+
+  // A real verdict is one clear judged try and one made painting.
+  const j = easelAtStudio()
+  const js = defaultSoul()
+  j.localDate = '2026-12-20'
+  j.lastTick = t0.toISOString()
+  const jStaged = perform({
+    state: j,
+    soul: js,
+    action: 'paint',
+    params: { subject: 'the mooring rope', title: 'the mooring rope' },
+    now: t0,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!jStaged.success) return `the judged fixture failed: ${jStaged.message}`
+  const judged = await settlePendingPainting({
+    state: j,
+    soul: js,
+    now: t0,
+    madeDir: made,
+    judge: async () => ({
+      note: critiqueOf('yes', 'good', 'A thick coiled rope lies on a wooden jetty.', 'The tail is short.', 'Keep the coil clear.'),
+      error: null,
+      tokens: { in: 12, out: 8 },
+      model: 'test-vision',
+      status: 200,
+    }),
+    log: () => {},
+  })
+  if (judged.outcome !== 'judged' || judged.reason !== null) return `the verdict gave outcome "${judged.outcome}", reason "${judged.reason}"`
+  if (!judged.passed || judged.unjudged || judged.tries.length !== 1)
+    return `the verdict was not one clear judged passing try: attempts ${judged.attempts}, tries ${judged.tries.length}`
+  if (judged.tries[0].outcome !== 'judged' || judged.tries[0].verdict !== 'good')
+    return `the judged try recorded outcome "${judged.tries[0].outcome}" and verdict "${judged.tries[0].verdict}"`
+  if (j.paintTries?.[0]?.outcome !== 'judged') return 'the paintTries entry has no judged outcome'
+  const madeNow = ((j as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')
+  if (madeNow.length !== 1) return `a judged pass wrote ${madeNow.length} made paintings, not one`
+  if ('judgeAttempts' in (madeNow[0] as unknown as Record<string, unknown>)) return 'pending judge fields leaked into made'
+  if (judged.model !== 'test-vision' || judged.status !== 200)
+    return `the judge result did not keep the model/status (${judged.model}/${judged.status})`
+  return null
 })

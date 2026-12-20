@@ -71,6 +71,10 @@ export type PaintTry = {
   fixes: string[]
   passed: boolean
   error?: string
+  /** one clear outcome per try: judged with a verdict, or unjudged with a plain reason */
+  outcome?: 'judged' | 'unjudged'
+  /** a plain reason when unjudged, never a raw service error */
+  reason?: string
 }
 
 /** A drawing on the easel, not yet a made work until the vision judge passes it. */
@@ -78,6 +82,16 @@ export type PendingPainting = Made & {
   try: number
   guide: string
   station: string
+  /** the last judge outcome for this waiting picture */
+  judgeOutcome?: 'judged' | 'unjudged' | null
+  /** plain reason when the judge did not answer */
+  judgeReason?: string
+  /** how many times the judge was asked for this picture */
+  judgeAttempts?: number
+  /** when the judge was last asked */
+  judgeAt?: string
+  /** true when the one try after the pause failed: never keep retrying */
+  judgeClosed?: boolean
 }
 
 /** Every place his feet can go. The four work props, the house, the middle,

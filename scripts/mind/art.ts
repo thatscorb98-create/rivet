@@ -137,6 +137,21 @@ export function honestNote(json: Record<string, unknown>, subject: string): Crit
   return { works, weak, next, verdict, feeling, subject, fixes, reads }
 }
 
+/** Turn any judge service error into one plain short reason. */
+export function plainJudgeReason(raw: unknown): string {
+  const text = (typeof raw === 'string' ? raw : raw instanceof Error ? raw.message : String(raw ?? '')).trim()
+  if (!text) return 'empty reply'
+  const http = text.match(/\bhttp\s*([45]\d\d)\b/i) || text.match(/\b([45]\d\d)\b/)
+  if (http) return `http ${http[1]}`
+  if (/\b(no key|missing key|nvidia_api_key|api key)\b/i.test(text) && /\b(no|not|missing|unset|absent)\b/i.test(text))
+    return 'no key'
+  if (/\b(timeout|timed out|time out|abort(?:ed)?|too slow|deadline)\b/i.test(text)) return 'timeout'
+  if (/\b(empty|blank|no content|no reply|nothing back)\b/i.test(text)) return 'empty reply'
+  if (/\b(not json|bad json|malformed|incomplete|invalid|bad reply|no usable answer)\b/i.test(text)) return 'bad reply'
+  if (/\bdropped for a line\b/i.test(text)) return 'dropped for a line'
+  return 'network error'
+}
+
 /**
  * Send the picture to the eyes model and take its honest look back.
  * One call no fallback for the same look: only this model can read a picture.
@@ -148,10 +163,17 @@ export async function critique(
   rules: string[],
   /** the light he painted in and the way he looked at it, when the caller knows it */
   moment = '',
-): Promise<{ note: Critique | null; error: string | null; tokens: { in: number; out: number }; ms: number }> {
+): Promise<{
+  note: Critique | null
+  error: string | null
+  tokens: { in: number; out: number }
+  ms: number
+  model?: string | null
+  status?: number | null
+}> {
   const key = process.env.NVIDIA_API_KEY?.trim()
   const started = Date.now()
-  if (!key) return { note: null, error: 'no key', tokens: { in: 0, out: 0 }, ms: 0 }
+  if (!key) return { note: null, error: 'no key', tokens: { in: 0, out: 0 }, ms: 0, model: null, status: null }
 
   const system = [
     'You are a painter with forty years in a studio, looking at a childlike crayon picture made by a friend who is learning.',
@@ -182,8 +204,11 @@ export async function critique(
   // for the look, and one live vision model is the fallback. Both ids are on
   // the live /v1/models list; a retired model id is never in this chain.
   const models = [...new Set([MODEL_VISION, MODEL_VISION_FALLBACK].filter(Boolean))]
-  let lastError = 'no call'
+  let lastError = 'empty reply'
+  let lastStatus: number | null = null
+  let lastModel: string | null = null
   for (const model of models) {
+    lastModel = model
     const body = {
       model,
       messages: [
@@ -214,11 +239,20 @@ export async function critique(
         const detail = (await res.text()).slice(0, 240)
         console.log(`::warning::${model} answered ${res.status} on the picture. ${detail}`)
         lastError = `http ${res.status}`
+        lastStatus = res.status
         continue
       }
-      const data = (await res.json()) as {
+      lastStatus = res.status
+      let data: {
         choices?: { message?: { content?: string | null }; finish_reason?: string }[]
         usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
+      }
+      try {
+        data = (await res.json()) as typeof data
+      } catch {
+        console.log(`::warning::${model} answered with no readable JSON. No note is written.`)
+        lastError = 'bad reply'
+        continue
       }
       const tokens = {
         in: Number(data.usage?.prompt_tokens ?? 0),
@@ -229,11 +263,16 @@ export async function critique(
           data.usage?.total_tokens ?? tokens.in + tokens.out,
         )}, room 1200, finish ${data.choices?.[0]?.finish_reason ?? '?'}`,
       )
-      const text = data.choices?.[0]?.message?.content ?? ''
+      const text = (data.choices?.[0]?.message?.content ?? '').trim()
+      if (!text) {
+        console.log('::warning::the eyes model gave an empty reply. No note is written.')
+        lastError = 'empty reply'
+        continue
+      }
       const json = takeJson(text)
       if (!json) {
         console.log(`::warning::the eyes model did not answer in JSON. No note is written. tail: ${text.slice(-200).replace(/\s+/g, ' ')}`)
-        lastError = 'not json'
+        lastError = 'bad reply'
         continue
       }
       // Every line of the note is the eyes model's own, made honest: a picture
@@ -241,16 +280,18 @@ export async function critique(
       const note = honestNote(json, subject)
       if (!note) {
         console.log('::warning::the eyes model left a field empty. No note is written.')
-        lastError = 'incomplete'
+        lastError = 'bad reply'
         continue
       }
-      return { note, error: null, tokens, ms: Date.now() - started }
+      return { note, error: null, tokens, ms: Date.now() - started, model, status: res.status }
     } catch (err) {
       const why = err instanceof Error ? err.message : String(err)
       console.log(`::warning::the picture call failed on ${model}: ${why}.`)
-      lastError = why.slice(0, 120)
+      lastError = plainJudgeReason(err)
+      lastStatus = null
     }
   }
-  console.log(`::warning::no eyes model gave a note (${lastError}). No note is written.`)
-  return { note: null, error: lastError, tokens: { in: 0, out: 0 }, ms: Date.now() - started }
+  const reason = plainJudgeReason(lastError)
+  console.log(`::warning::no eyes model gave a note (${reason}). No note is written.`)
+  return { note: null, error: reason, tokens: { in: 0, out: 0 }, ms: Date.now() - started, model: lastModel, status: lastStatus }
 }

@@ -387,11 +387,45 @@ const isGenericSubject = (raw: string): boolean => {
   return false
 }
 
+/** Link words that leave a subject hanging when they end a phrase. */
+const SUBJECT_LINKS = new Set([
+  'of', 'in', 'on', 'at', 'to', 'with', 'for', 'from', 'into', 'onto', 'by', 'and', 'or', 'but', 'that', 'this',
+  'as', 'along', 'across', 'around', 'round', 'through', 'toward', 'towards', 'over', 'under', 'behind', 'beside',
+  'near', 'inside', 'outside', 'without', 'within', 'beyond', 'past', 'before', 'after', 'while', 'when', 'because',
+])
+
+/** Heads that make no whole subject without their own object, like "the line". */
+const SUBJECT_NEEDS_OBJECT = new Set([
+  'line', 'edge', 'top', 'bottom', 'side', 'middle', 'centre', 'center', 'end', 'part', 'piece', 'kind', 'type', 'sort',
+])
+
+/** Things that take "the" as their simple article when no article was spoken. */
+const SUBJECT_UNIQUE = new Set([
+  'water', 'sky', 'rain', 'snow', 'sand', 'soil', 'earth', 'grass', 'ground', 'sun', 'moon', 'wind', 'pond', 'lake',
+  'sea', 'river', 'street', 'yard', 'park', 'garden', 'house', 'studio', 'journal', 'greenhouse', 'workbench', 'jetty',
+])
+
+/** One simple article for a whole noun phrase when his words left it out. */
+const withSimpleArticle = (raw: string): string => {
+  const text = cleanLine(raw).toLowerCase()
+  if (!text) return ''
+  if (/^(?:a|an|the)\s+/.test(text)) return text
+  const words = text.split(' ').filter(Boolean)
+  const first = words[0] ?? ''
+  if (!first) return ''
+  const plural = first.length > 3 && /[^s]s$/.test(first) && !/ss$/.test(first)
+  if (SUBJECT_UNIQUE.has(first) || plural) return `the ${text}`
+  return `${/^[aeiou]/i.test(first) ? 'an' : 'a'} ${text}`
+}
+
 /**
- * A short subject in his words: four words at most, no trailing link word, and
- * no made-up head. It only cuts, never adds.
+ * A whole short subject phrase: a full noun phrase with a simple article, no
+ * dangling link word, and no made-up head. It cuts to the real phrase, adds only
+ * a missing article or a known complement ("a bucket full of sand"), and never
+ * returns a fragment such as "the line", "a full bucket along" or
+ * "common type of sand".
  */
-export function tidySubject(raw: unknown, maxWords = 4): string {
+export function tidySubject(raw: unknown, maxWords = 4, objectHint = ''): string {
   let line = cleanLine(raw).toLowerCase()
   if (!line) return ''
   line = line.replace(/[.!?,;:]+$/g, '')
@@ -403,9 +437,17 @@ export function tidySubject(raw: unknown, maxWords = 4): string {
     const phrase = line.match(/\b((?:a|an|the)\s+[a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,3})/)
     if (phrase) line = phrase[1]
   }
+  // an action phrase ("carried a full bucket along the edge") starts at its thing
+  if (!/^(?:a|an|the)\s+/.test(line)) {
+    const first = line.split(' ')[0] ?? ''
+    if (PAINT_VERB_WORDS.has(first) || /(?:ed|ing)$/.test(first)) {
+      const phrase = line.match(/\b((?:a|an|the)\s+[a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,4})/)
+      if (phrase) line = phrase[1]
+    }
+  }
   // a clause after a verb or a joining word is not the thing itself
   line = line.split(
-    /\s+(?:in|into|on|at|with|for|from|to|until|by|and|but|that|which|where|while|when|because|out|under|over|behind|beside|across|past|through|before|after|again|around|round)\b\s+.*$/i,
+    /\s+(?:in|into|onto|on|at|with|for|from|to|until|by|and|but|that|which|where|while|when|because|out|under|over|behind|beside|along|across|past|through|toward|towards|before|after|again|around|round|near|inside|outside|without|within|beyond)\b\s+.*$/i,
   )[0]
   // a thing followed by what it is or does ("the seed is small") is only the thing
   line = line.split(
@@ -446,11 +488,21 @@ export function tidySubject(raw: unknown, maxWords = 4): string {
     'were',
     'it',
     'its',
+    'along',
+    'onto',
+    'toward',
+    'towards',
+    'near',
+    'inside',
+    'outside',
+    'without',
+    'within',
+    'beyond',
   ])
   let words = line.split(' ').filter(Boolean)
   while (words.length > 1 && filler.has(words[words.length - 1])) words.pop()
   // a leading joining word or preposition left by the cut is not the subject
-  const leading = new Set(['as', 'at', 'of', 'and', 'in', 'to', 'with', 'on', 'for', 'from', 'into', 'by', 'but', 'or', 'that', 'this'])
+  const leading = new Set(['as', 'at', 'of', 'and', 'in', 'to', 'with', 'on', 'for', 'from', 'into', 'by', 'but', 'or', 'that', 'this', 'along', 'onto', 'toward', 'towards', 'near', 'inside', 'outside', 'without', 'within', 'beyond'])
   while (words.length > 1 && leading.has(words[0])) words.shift()
   while (words.length > 1 && filler.has(words[words.length - 1])) words.pop()
   // trailing time and manner words are not part of the thing
@@ -478,20 +530,66 @@ export function tidySubject(raw: unknown, maxWords = 4): string {
     words = words.slice(0, i)
     break
   }
-  if (maxWords > 0) words = words.slice(0, maxWords)
-  while (words.length > 1 && filler.has(words[words.length - 1])) words.pop()
+  if (maxWords > 0 && words.length > maxWords) {
+    // never cut inside the thing's own "of ..." tail: the last word must not be
+    // a link such as "the" or "of"
+    let width = maxWords
+    while (
+      width < words.length &&
+      width < maxWords + 2 &&
+      (SUBJECT_LINKS.has(words[width - 1]) || filler.has(words[width - 1]))
+    )
+      width += 1
+    words = words.slice(0, width)
+  }
+  while (words.length > 1 && (filler.has(words[words.length - 1]) || SUBJECT_LINKS.has(words[words.length - 1]))) words.pop()
+  // "a full bucket" is a whole thing with its sand: "a bucket full of sand"
+  const full = words.join(' ').match(/^(a|an|the)\s+full\s+([a-z-]+)$/)
+  if (full) {
+    const hint = stripArticle(cleanLine(objectHint).toLowerCase())
+    const cleanHint = hint && hint.split(' ').length <= 2 && !/\b(?:edge|mound|sandbox)\b/.test(hint) ? hint : ''
+    const noun = full[2]
+    const ofWhat = noun === 'bucket' ? cleanHint || 'sand' : cleanHint
+    if (ofWhat) words = `${full[1]} ${noun} full of ${ofWhat}`.split(' ').map((w) => w.trim()).filter(Boolean)
+  }
   let out = words.join(' ').trim()
   if (!out) return ''
-  if (isGenericSubject(out)) return ''
+  // a bare head waiting for its object ("the line") is not a whole subject
+  const bareWords = stripArticle(out).split(' ').filter(Boolean)
+  if (bareWords.length === 1 && SUBJECT_NEEDS_OBJECT.has(bareWords[0])) return ''
   // a head word like "place", "time" or "thing" is not a thing to paint
-  const bareHead = stripArticle(out).split(' ').filter(Boolean)
-  const head = bareHead[bareHead.length - 1] ?? ''
+  const head = bareWords[bareWords.length - 1] ?? ''
   if (PAINT_NOT_A_THING.has(head)) return ''
-  // a phrase that starts with a bare noun is kept as it is; the record is his words
+  // a phrase that starts with a bare noun gets one simple article
+  if (!/^(a|an|the)\s+/i.test(out)) out = withSimpleArticle(out)
+  if (isGenericSubject(out)) return ''
   const bare = stripArticle(out)
   if (!bare || bare.length < 2) return ''
   if (!/^(a|an|the)\s+/i.test(out) && /^(wondered|paint|drew|looked|look|saw|see|watched|made|built)\b/i.test(out)) return ''
   return out
+}
+
+/**
+ * Build a whole short subject from an act and its object.
+ *
+ * A bare relation ("the line") takes its object ("the line of the jetty"), and a
+ * full bucket names what fills it ("a bucket full of sand"). Anything still a
+ * fragment is refused, so the caller can choose another real subject.
+ */
+export function subjectPhrase(act: unknown, object: unknown = '', maxWords = 5): string {
+  const a = cleanLine(act)
+  if (!a) return ''
+  const o = cleanLine(object)
+  const direct = tidySubject(a, maxWords, o)
+  if (direct) return direct
+  if (!o) return ''
+  const shortObject = o.split(/\s+/).filter(Boolean).length <= 4 && !/[.!?;]/.test(o)
+  if (!shortObject) return ''
+  const head = stripArticle(a.toLowerCase()).split(/\s+/)[0] ?? ''
+  if (!head) return ''
+  const art = /^(?:a|an|the)\s+/i.test(a) ? '' : 'the '
+  const obj = withSimpleArticle(o)
+  return tidySubject(`${art}${a} of ${obj}`, maxWords, o)
 }
 
 function worldLabels(state: CreatureState): string[] {
@@ -723,6 +821,7 @@ function candidatesFromLike(soul: Soul, state: CreatureState): Raw[] {
     const words = cleanLine(like.words)
     const subject =
       extractThing(act, state, { preferWorld: false, verbs: true }) ||
+      subjectPhrase(act, like.thing || words, 5) ||
       extractThing(words, state, { preferWorld: false, verbs: true })
     if (!subject || seen.has(flatWords(subject))) return
     seen.add(flatWords(subject))
