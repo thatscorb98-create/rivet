@@ -12027,6 +12027,16 @@ check(364, 'offers state the real facts and never offer an act the world cannot 
     if (!o.facts || !o.facts.length) return `offer ${o.name} has no facts`
   }
 
+  // The filler must not pick a pot plant with no seed or row param to fill.
+  const fillerState = base('greenhouse')
+  fillerState.needs = { rest: 0, curiosity: 0, company: 0, making: 1, quiet: 0 }
+  const potPlant = { name: 'plant', label: 'plant a seed in the pot', line: 'plant one seed in the seed pot', secs: 30, needsParam: true }
+  const picked = fillerOfferOf({ state: fillerState, soul, can: [potPlant as never], prev: { action: 'ponder', doing: 'pondering' }, now })
+  if (picked) return `the filler picked a pot plant with no seed: ${JSON.stringify(picked)}`
+  const rowPlant = { name: 'plant', label: 'planting the bean row', line: 'put one seed in it', secs: 50, needsParam: true, param: 'the bean row' }
+  const rowPicked = fillerOfferOf({ state: fillerState, soul, can: [rowPlant as never], prev: { action: 'ponder', doing: 'pondering' }, now })
+  if (!rowPicked || rowPicked.offer.name !== 'plant') return 'the filler did not pick a real garden row planting'
+
   // Examine offered at the porch and the park bench must really run there.
   for (const place of ['porch', 'parkbench']) {
     const s = base(place)

@@ -1806,7 +1806,13 @@ export function fillerOfferOf(args: {
   const ready = (o: Offer): boolean => {
     if (done.has(o.name) || o.name === args.lastTraceName) return false
     if (o.name === 'obey' || o.name === 'ask' || o.name === 'lap') return false
-    if (o.needsParam && !['paint', 'write', 'plant', 'sculpt', 'lookup', 'page'].includes(o.name)) return false
+    if (o.needsParam) {
+      // The yard can fill a garden row's seed and where itself. A pot plant or
+      // greenhouse water has no row and no seed in its offer, so the filler
+      // must not pick it with empty params.
+      if (o.name === 'plant' || o.name === 'water') return Boolean(o.param && / row$/.test(o.param))
+      if (!['paint', 'write', 'sculpt', 'lookup', 'page'].includes(o.name)) return false
+    }
     return true
   }
   const offered = args.can.filter(ready)
