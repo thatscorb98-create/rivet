@@ -110,7 +110,7 @@ export function observeOf(args: {
       : '',
 
     intention
-      ? `You are in the middle of something: "${intention.title}", step ${intention.step} of ${intention.of}. You may keep it or drop it.`
+      ? `You are in the middle of something: "${intention.title}"${intention.doneWhen ? `, and it is finished when: ${intention.doneWhen}` : ''}, step ${intention.step} of ${intention.of}. You may keep it or drop it.`
       : 'You are not in the middle of anything. Choose what this is for.',
 
     // the thing he has been on for days: it colours a choice, it does not make it

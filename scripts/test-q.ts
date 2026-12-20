@@ -65,7 +65,7 @@ import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from
 import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, recentWonderOf, wonderIsHereThing, wonderKey, wonderNameOk, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { answerPrompt, groundAnswerInTrace } from './mind/inner-life'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
-import { goalTitleOf, keepThought, runBlock, settleLoopPaint } from './mind/loop'
+import { goalTitleOf, intentionAfterAct, keepThought, newIntentionFromChoice, runBlock, settleLoopPaint } from './mind/loop'
 import { hisList } from '../shared/mind'
 import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
@@ -493,7 +493,8 @@ check(138, 'the yard always offers a still act, even after a still day', () => {
 check(139, 'a goal comes from what he means to do, never from the line he says', () => {
   const src = readFileSync('scripts/mind/loop.ts', 'utf8')
   if (/goalTitleOf\(chosen\.next \|\| chosen\.say\)/.test(src)) return 'his own line is still stored as a goal'
-  if (!/goalTitleOf\(chosen\.next\)/.test(src)) return 'the goal is no longer read from his next'
+  if (!/String\(chosen\.next \?\? ''\)\.trim\(\)/.test(src)) return 'the intention is no longer read from his next'
+  if (/const raw =[\s\S]{0,220}chosen\.say/.test(src)) return 'his own line is stored as an intention'
   return null
 })
 
@@ -11629,5 +11630,211 @@ check(361, 'block filler only continues his choice or his state, and every local
     const chosen = localChosen(o, s, soul)
     if (!chosen.because || !chosen.because.trim()) return `local ${name} has a blank because`
   }
+  return null
+})
+
+// Check 362: a carried intention continues into the next block, and a finished or
+// dropped one is not carried again.
+await checkAsync(362, 'a carried intention continues into the next block, and a finished or dropped one does not', async () => {
+  writeFileSync(modeFile, 'normal')
+  const now = new Date('2026-12-20T22:30:00.000Z')
+  const s = blank()
+  s.place = 'house'
+  s.spot = { x: spotOf('house').x, z: spotOf('house').z }
+  s.hour = 12
+  s.day = 20
+  s.energy = 0.7
+  s.feelings = { fullness: 0.6, energy: 0.7, wonder: 0.5, joy: 0.5, calm: 0.5 }
+  s.needs = { rest: 0, curiosity: 0, company: 0, making: 0.2, quiet: 0 }
+  s.wonders = []
+  ;(s as unknown as { trace?: unknown[] }).trace = []
+  const title = 'stand under the big tree and look out over the yard'
+  s.intention = {
+    title,
+    action: 'stand',
+    place: 'tree',
+    doneWhen: title,
+    step: 1,
+    of: 2,
+    at: new Date(now.getTime() - 5 * 60_000).toISOString(),
+  }
+  const out = await runBlock({
+    state: s,
+    soul: defaultSoul(),
+    now,
+    madeDir: made,
+    blockSecs: 100,
+    budgetMs: 15_000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+  const fresh = (s.decisions ?? []).slice(-out.decisions)
+  const walk = fresh.find((d) => d.action === 'walk' && String(d.params?.to) === 'tree')
+  if (!walk) return `the carried intention did not walk to the tree: ${fresh.map((d) => `${d.action}${d.params?.to ? ':' + d.params.to : ''}`).join(', ')}`
+  if (!/still with what I chose/i.test(String(walk.because))) return `the carried walk has no state reason: ${walk.because}`
+  const stand = fresh.find((d) => d.action === 'stand')
+  if (!stand) return `the carried intention did not stand at the tree: ${fresh.map((d) => d.action).join(', ')}`
+  if (!/still with what I chose/i.test(String(stand.because))) return `the carried stand has no state reason: ${stand.because}`
+  if (s.intention) return `the finished intention is still carried: ${s.intention.title}`
+  const trace = ((s as unknown as { trace?: { action?: string; change?: string; title?: string; because?: string; doneWhen?: string }[] }).trace ?? [])
+  const carried = trace.find((x) => x.action === 'intention' && x.change === 'carried' && x.title === title)
+  if (!carried) return 'no trace line says the intention was carried into the block'
+  if (!carried.doneWhen) return 'the carried trace line has no doneWhen'
+  const finished = trace.find((x) => x.action === 'intention' && x.change === 'finished' && x.title === title)
+  if (!finished) return 'no trace line says the intention was finished'
+  if (!finished.because) return 'the finished trace line has no reason'
+
+  // The next block must not carry the finished one again.
+  const carriedCount = trace.filter((x) => x.action === 'intention' && x.change === 'carried' && x.title === title).length
+  await runBlock({
+    state: s,
+    soul: defaultSoul(),
+    now: new Date(now.getTime() + 10 * 60_000),
+    madeDir: made,
+    blockSecs: 50,
+    budgetMs: 10_000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+  const trace2 = ((s as unknown as { trace?: { action?: string; change?: string; title?: string }[] }).trace ?? [])
+  if (trace2.filter((x) => x.action === 'intention' && x.change === 'carried' && x.title === title).length !== carriedCount)
+    return 'the finished intention was carried into the next block again'
+
+  // Dropping it on purpose clears it with his real reason.
+  const prev = { title: 'look up how the seed knows when to grow', action: 'lookup', place: 'netcafe', doneWhen: 'read a real answer on the computer', step: 1, of: 2, at: now.toISOString() }
+  const dropChosen = {
+    consider: '',
+    notice: '',
+    interest: '',
+    action: 'look',
+    params: { at: 'the house' },
+    doing: 'looking at the house',
+    because: 'the question has gone cold',
+    say: '',
+    think: '',
+    next: '',
+    intention: 'change',
+    task: null,
+    pace: null,
+  } as unknown as Parameters<typeof intentionAfterAct>[0]['chosen']
+  const dropResult = {
+    success: true,
+    action: 'look',
+    message: 'You looked at the house.',
+    changes: { place: 'house' },
+    observations: [],
+    timestamp: now.toISOString(),
+    secs: 20,
+  } as unknown as Parameters<typeof intentionAfterAct>[0]['result']
+  const dropped = intentionAfterAct({ previous: prev, chosen: dropChosen, result: dropResult, state: blank(), now })
+  if (dropped.next) return `the dropped intention was carried: ${dropped.next.title}`
+  if (!dropped.notes.some((n) => n.change === 'dropped' && /gone cold/i.test(n.because)))
+    return `the dropped intention has no real reason: ${JSON.stringify(dropped.notes)}`
+
+  // A lookup that found nothing carries what to look up and what would finish it.
+  const lookupChosen = {
+    consider: '',
+    notice: '',
+    interest: '',
+    action: 'lookup',
+    params: { query: 'how the seed knows when to grow' },
+    doing: 'looking up how the seed grows',
+    because: 'I keep wondering about the seed',
+    say: '',
+    think: '',
+    next: '',
+    intention: 'keep',
+    task: null,
+    pace: null,
+  } as unknown as Parameters<typeof newIntentionFromChoice>[0]['chosen']
+  const lookupResult = {
+    success: true,
+    action: 'lookup',
+    message: 'I found nothing useful to read.',
+    changes: { fallback: true, question: 'how the seed knows when to grow' },
+    observations: [],
+    timestamp: now.toISOString(),
+    secs: 30,
+  } as unknown as Parameters<typeof newIntentionFromChoice>[0]['result']
+  const lookupMade = newIntentionFromChoice({ chosen: lookupChosen, result: lookupResult, state: blank(), now })
+  if (!lookupMade || lookupMade.action !== 'lookup' || lookupMade.place !== 'netcafe' || !lookupMade.target || !lookupMade.doneWhen)
+    return `a lookup that found nothing was not carried with a finish: ${JSON.stringify(lookupMade)}`
+
+  // A cold carried intention is dropped at the next block with its real reason.
+  const cold = blank()
+  cold.place = 'netcafe'
+  cold.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+  cold.hour = 12
+  cold.day = 20
+  cold.energy = 0.7
+  cold.feelings = { fullness: 0.6, energy: 0.7, wonder: 0.5, joy: 0.5, calm: 0.5 }
+  cold.needs = { rest: 0, curiosity: 0, company: 0, making: 0.2, quiet: 0 }
+  cold.wonders = []
+  ;(cold as unknown as { trace?: unknown[] }).trace = []
+  const coldTitle = 'look up how the seed knows when to grow'
+  cold.intention = {
+    title: coldTitle,
+    action: 'lookup',
+    place: 'netcafe',
+    target: 'how the seed knows when to grow',
+    doneWhen: 'read a real answer on the computer',
+    step: 1,
+    of: 2,
+    at: new Date(now.getTime() - 2 * 60 * 60_000).toISOString(),
+  }
+  await runBlock({
+    state: cold,
+    soul: defaultSoul(),
+    now: new Date(now.getTime() + 20 * 60_000),
+    madeDir: made,
+    blockSecs: 40,
+    budgetMs: 8000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+  const coldTrace = ((cold as unknown as { trace?: { action?: string; change?: string; title?: string; because?: string }[] }).trace ?? [])
+  if (!coldTrace.some((x) => x.action === 'intention' && x.change === 'dropped' && x.title === coldTitle && /waited/i.test(String(x.because))))
+    return `a cold intention was not dropped with its reason: ${JSON.stringify(coldTrace.filter((x) => x.action === 'intention'))}`
+  if (coldTrace.some((x) => x.action === 'intention' && x.change === 'carried' && x.title === coldTitle))
+    return 'a cold dropped intention was carried again'
+  return null
+})
+
+// Check 363: the making want rises with non-making acts, settles from real
+// making acts, and is not settled by an examine that makes nothing.
+check(363, 'the making want settles from real making acts and comes back when he makes nothing', () => {
+  const s = blank()
+  const soul = defaultSoul()
+  s.place = 'garden'
+  s.spot = { x: spotOf('garden').x, z: spotOf('garden').z }
+  s.hour = 12
+  s.day = 20
+  s.energy = 0.7
+  s.feelings = { fullness: 0.6, energy: 0.7, wonder: 0.5, joy: 0.5, calm: 0.5 }
+  s.needs = { rest: 0, curiosity: 0, company: 0, making: 0.8, quiet: 0 }
+  const start = s.needs.making
+  const examined = perform({ state: s, soul, action: 'examine', params: {}, now: new Date(), madeDir: made, secs: 20 })
+  if (!examined.success) return `examine at the garden failed: ${examined.message}`
+  const afterInspect = s.needs.making
+  if (!(afterInspect > start)) return `examine settled the making want from ${start.toFixed(3)} to ${afterInspect.toFixed(3)}`
+  s.place = 'studio'
+  s.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+  const painted = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: 'pond', title: 'the pond at midday' },
+    now: new Date(),
+    madeDir: made,
+    secs: 60,
+  })
+  if (!painted.success) return `paint failed: ${painted.message}`
+  if (!(s.needs.making < afterInspect)) return `a real making act did not settle the making want: ${afterInspect.toFixed(3)} -> ${s.needs.making.toFixed(3)}`
+  const afterPaint = s.needs.making
+  for (let i = 0; i < 10; i++) {
+    const still = perform({ state: s, soul, action: 'sky', params: {}, now: new Date(), madeDir: made, secs: 20 })
+    if (!still.success) return `sky failed: ${still.message}`
+  }
+  if (!(s.needs.making > afterPaint)) return `the making want did not come back after making nothing: ${afterPaint.toFixed(3)} -> ${s.needs.making.toFixed(3)}`
   return null
 })

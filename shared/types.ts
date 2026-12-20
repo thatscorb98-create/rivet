@@ -783,12 +783,29 @@ export type DecisionRecord = {
   pull?: string
   /** the first thing the world showed him because of it, when it showed one */
   learned?: string
+  /** the carried intention he holds after this act */
+  intention?: string
   secs: number
   model: string | null
 }
 
 /** The thing he is in the middle of, which can run over several blocks. */
-export type Intention = { title: string; step: number; of: number; at: string }
+export type Intention = {
+  title: string
+  step: number
+  of: number
+  at: string
+  /** what would finish it, in plain words from his own choice */
+  doneWhen?: string
+  /** the real action that continues it */
+  action?: string
+  /** the place where it continues or finishes */
+  place?: string
+  /** the thing to look at or look up, when one is named */
+  target?: string
+  /** when he last acted on it */
+  lastAt?: string
+}
 
 /** The last model exchange, so the page can show the real request. */
 export type LastCall = {

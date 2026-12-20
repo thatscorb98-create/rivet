@@ -82,6 +82,7 @@ import {
   type WishLive,
 } from '../../shared/mind'
 import { ACTIVITY_OF, MORE, runMore } from './more'
+import { SETTLES_MAKING } from './rhythm'
 import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreDoneTwiceToday, recordChoreToday } from '../../shared/dayacts'
 import { KEEPSAKE_JOBS, KEEPSAKE_JOB_NAMES, keepsakesOf } from '../../shared/keepsakes'
 import { applyEffect } from '../../shared/feelings'
@@ -256,14 +257,13 @@ const lightWords = (hour: number): string =>
  * constants are the way back: real time gives a little, and an unmet want grows.
  */
 const REST_PER_ACT = 0.02
-const WANT_RISE = 0.03
+/** A want rises slowly when he makes nothing, and settles when he really makes something. */
+const WANT_RISE = 0.015
+const MAKING_SETTLE = 0.09
 const pull = (now: number, want: number, step = 0.01): number => clamp01(now + Math.max(-step, Math.min(step, want - now)))
 const drift = (state: CreatureState, moved: Partial<Record<Need, number>>, energy: number): void => {
   const needs: Record<Need, number> = { ...state.needs }
   for (const [k, v] of Object.entries(moved) as [Need, number][]) needs[k] = clamp01(needs[k] + v)
-  // a want that goes unmet gets louder, so it can pull him to it. Only a making
-  // act settles the making want, so only that act passes `making` in `moved`.
-  if (!('making' in moved)) needs.making = clamp01(needs.making + WANT_RISE)
   state.needs = needs
   const cur = state.feelings ?? {
     fullness: 0.5,
@@ -618,7 +618,15 @@ export function perform(args: ActArgs): ActionResult {
   const place: YardPlaceKey = yardPlaceOf(state.place).key
   // sitting is a real state: any act but a sit, a ponder or the computer gets him up again
   if (name !== 'sit' && name !== 'ponder' && name !== 'lookup') state.sitting = null
+  const makingAtStart = state.needs?.making ?? 0
   const ok = (message: string, changes: Record<string, string | number | boolean>, observations: string[] = []): ActionResult => {
+    // The making want moves with what he really did: a real making act settles
+    // it at least by MAKING_SETTLE, and every other act lets it rise slowly.
+    if (SETTLES_MAKING.has(name)) {
+      state.needs.making = clamp01(Math.min(state.needs.making, makingAtStart - MAKING_SETTLE))
+    } else {
+      state.needs.making = clamp01(state.needs.making + WANT_RISE)
+    }
     // what this act really did to him: every act carries its own effect, so his
     // numbers move because of what he did and never because a timer ran
     const hard = secs >= 55 || HARD_ACTIONS.has(name)

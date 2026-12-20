@@ -61,6 +61,9 @@ export const MAKING = new Set([
   ...TIDY_JOBS.map((j) => j.name),
 ])
 
+/** The acts that really settle the making want: a look at work is not making it. */
+export const SETTLES_MAKING = new Set([...MAKING].filter((name) => name !== 'examine'))
+
 /** The acts that may not be more than twice in thirty. */
 export const QUIET = new Set(['sit', 'look'])
 

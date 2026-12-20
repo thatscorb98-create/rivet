@@ -43,6 +43,7 @@ export const TRACE_SIDE = new Set<string>([
   'wake',
   'retry',
   'nothing',
+  'intention',
 ])
 
 const traceOf = (state: CreatureState): TraceEntry[] =>

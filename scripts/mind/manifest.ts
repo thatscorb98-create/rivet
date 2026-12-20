@@ -13,7 +13,7 @@ import { lastRequestAt, waitingRequest } from '../../shared/requests'
 import { askRows } from '../../shared/asks'
 import { sandboxOf } from '../../shared/sandbox'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
-import { goalAction, isWorkPlace, loopReason, MAKING, needsMaking, placeFor, placeHeavy, realActs, refuseReason } from './rhythm'
+import { goalAction, isWorkPlace, loopReason, MAKING, needsMaking, placeFor, placeHeavy, realActs, refuseReason, SETTLES_MAKING } from './rhythm'
 import { REAL_WORK, dayBalance } from './day'
 import { BED_THIRST_HOURS, bedLine, bedRipe, bedsOf, dryBedHours, wetOf } from '../../shared/world'
 import { heldMoodOf } from '../../shared/mood'
@@ -1555,7 +1555,7 @@ export function stateAskOf(state: CreatureState, offer: Offer, now: Date = new D
     if ((needs.curiosity ?? 0) >= 0.7 && ['look', 'examine', 'wonder', 'sky', 'readboard', 'lookup', 'follow'].includes(offer.name))
       return 'my curiosity is loud'
     if ((needs.company ?? 0) >= 0.7 && ['write', 'readback', 'pin', 'ask'].includes(offer.name)) return 'I want company'
-    if ((needs.making ?? 0) >= 0.9 && (MAKING.has(offer.name) || offer.name === 'walk')) return 'the making want is loud'
+    if ((needs.making ?? 0) >= 0.9 && (SETTLES_MAKING.has(offer.name) || offer.name === 'walk')) return 'the making want is loud'
   }
   return ''
 }

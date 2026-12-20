@@ -22,6 +22,7 @@ import {
   fillerOfferOf,
   offersOf,
   placeJobNames,
+  placeNamed,
   quietBecauseOf,
   shortTitle,
   stateBecauseOf,
@@ -56,7 +57,7 @@ import { blockActOf, closeTo, isActLabel, lapActsOf, orderActsOf, ownWordsOf, pe
 import { isOutsideWorldScienceQuestion, isQuestionThought, isWorthwhileQuestion, READ_TOPIC, sourceTopicFor } from '../../shared/thought-topics'
 import { settlePendingPainting, type JudgeFn } from './easel'
 import { newestWork, readWork, takeLines, workOf } from './work'
-import { goalAction, goalIsReal, pickOffer, placeFor, realActs, workAt } from './rhythm'
+import { goalAction, pickOffer, placeFor, realActs, workAt } from './rhythm'
 import { blockIsFull, narrowedToWork, owesMaking, REAL_WORK, stillRunReason, STILL } from './day'
 import { statueOf } from '../../shared/statue'
 import { likeLean, likeWeight, nextSmallGoal } from './likes'
@@ -336,6 +337,176 @@ export function goalTitleOf(text: string): string {
   if (!action) return ''
   if (action === 'walk' || action === 'sit' || action === 'look' || action === 'stand') return ''
   return shortTitle(text)
+}
+
+/** How long a carried intention can wait before it is dropped as cold. */
+const INTENTION_STALE_MS = 90 * 60_000
+
+/** The real action an intention names, including standing, sitting or looking. */
+export function intentionActionOf(text: string): string | null {
+  const t = (text ?? '').toLowerCase().trim()
+  if (!t) return null
+  if (/\blook\s+up\b|\blookup\b|\blooked\s+up\b/.test(t)) return 'lookup'
+  if (/\b(stand|standing|stood)\b/.test(t)) return 'stand'
+  if (/\b(sit|sitting|sat|rest|resting)\b/.test(t)) return 'sit'
+  if (/\b(look|looking|watch|watching|study|studying)\b/.test(t)) return 'look'
+  return goalAction(t)
+}
+
+const doneWhenFor = (action: string, title: string, target?: string): string => {
+  if (action === 'lookup') return target ? `I have read a real answer about ${target}` : 'I have read a real answer on the computer'
+  if (action === 'plant') return 'the seed is in the ground'
+  if (action === 'water') return 'the row or pot is watered'
+  if (action === 'paint') return 'the picture is finished'
+  if (action === 'write' || action === 'page') return 'the words are on the page'
+  if (action === 'stand' || action === 'sit' || action === 'look') return title
+  return title || `I have done ${action}`
+}
+
+/** A carried intention from what he just chose, or null when nothing is unfinished. */
+export function newIntentionFromChoice(args: {
+  chosen: Chosen
+  result: ActionResult
+  state: CreatureState
+  now: Date
+  skipTitle?: string
+}): Intention | null {
+  const { chosen, result, state, now } = args
+  if (!result.success) return null
+  const at = result.timestamp || now.toISOString()
+  const params = (chosen.params ?? {}) as Record<string, string>
+  const same = (title: string): boolean =>
+    Boolean(args.skipTitle) && title.toLowerCase().trim() === String(args.skipTitle).toLowerCase().trim()
+
+  // A lookup that found nothing useful is not finished: carry what to look up.
+  if (chosen.action === 'lookup' && result.changes?.fallback === true) {
+    const query = String(params.query ?? result.changes?.question ?? chosen.doing ?? chosen.because ?? '').trim()
+    if (!query) return null
+    const title = shortTitle(`look up ${query}`)
+    if (same(title)) return null
+    return {
+      title,
+      step: 1,
+      of: 2,
+      at,
+      doneWhen: doneWhenFor('lookup', title, query),
+      action: 'lookup',
+      place: 'netcafe',
+      target: query,
+    }
+  }
+
+  const taskTitle = String(chosen.task?.title ?? '').trim()
+  const nextTitle = String(chosen.next ?? '').trim()
+  const raw =
+    taskTitle && !/the thing i am in the middle of/i.test(taskTitle) && intentionActionOf(taskTitle)
+      ? taskTitle
+      : nextTitle
+  if (!raw) return null
+  const action = intentionActionOf(raw)
+  if (!action || action === 'walk' || action === 'ask') return null
+  const fallbackPlace =
+    chosen.action === 'walk' && result.success ? String(result.changes?.place ?? state.place ?? '') : String(state.place ?? '')
+  const place = placeNamed(raw) || (action === 'lookup' ? 'netcafe' : fallbackPlace)
+  if ((action === 'stand' || action === 'sit' || action === 'look') && !place) return null
+  const title = shortTitle(raw)
+  if (same(title)) return null
+  const target =
+    action === 'lookup'
+      ? raw.replace(/^look\s+up\s+/i, '')
+      : action === 'stand' || action === 'sit' || action === 'look'
+        ? (YARD_PLACES.find((p) => p.key === place)?.name ?? raw)
+        : undefined
+  const step = Math.max(1, chosen.task?.step ?? 1)
+  const of = Math.max(step, chosen.task?.of ?? 1)
+  return {
+    title,
+    step,
+    of,
+    at,
+    doneWhen: doneWhenFor(action, raw, target),
+    action,
+    place,
+    ...(target ? { target } : {}),
+  }
+}
+
+/** What happens to the carried intention after one real act. */
+export function intentionAfterAct(args: {
+  previous: Intention | null
+  chosen: Chosen
+  result: ActionResult
+  state: CreatureState
+  now: Date
+}): {
+  next: Intention | null
+  notes: { change: 'took' | 'finished' | 'dropped' | 'kept'; title: string; doneWhen?: string; because: string }[]
+} {
+  const { previous, chosen, result, state, now } = args
+  const notes: { change: 'took' | 'finished' | 'dropped' | 'kept'; title: string; doneWhen?: string; because: string }[] = []
+  const at = result.timestamp || now.toISOString()
+
+  if (!previous) {
+    if (!result.success) return { next: null, notes }
+    const made = newIntentionFromChoice({ chosen, result, state, now })
+    if (made) {
+      notes.push({ change: 'took', title: made.title, doneWhen: made.doneWhen, because: made.doneWhen || made.title })
+      return { next: made, notes }
+    }
+    return { next: null, notes }
+  }
+
+  // He drops it on purpose, with his own reason.
+  if (chosen.intention === 'change') {
+    const why = String(chosen.because || chosen.think || chosen.say || '').trim() || 'I chose something else'
+    notes.push({ change: 'dropped', title: previous.title, doneWhen: previous.doneWhen, because: why })
+    const made = result.success ? newIntentionFromChoice({ chosen, result, state, now, skipTitle: previous.title }) : null
+    if (made) {
+      notes.push({ change: 'took', title: made.title, doneWhen: made.doneWhen, because: made.doneWhen || made.title })
+      return { next: made, notes }
+    }
+    return { next: null, notes }
+  }
+
+  const prevAction = previous.action || intentionActionOf(previous.title)
+  const donePlace = String(result.changes?.place ?? state.place ?? '')
+  const placeOk = !previous.place || donePlace === previous.place
+  const lookupNothing = chosen.action === 'lookup' && result.changes?.fallback === true
+  const finished =
+    result.success && Boolean(prevAction) && chosen.action === prevAction && placeOk && !lookupNothing
+
+  if (finished) {
+    notes.push({
+      change: 'finished',
+      title: previous.title,
+      doneWhen: previous.doneWhen,
+      because: `I did what I set out to do${previous.doneWhen ? `: ${previous.doneWhen}` : `: ${previous.title}`}`,
+    })
+    const made = newIntentionFromChoice({ chosen, result, state, now, skipTitle: previous.title })
+    if (made) {
+      notes.push({ change: 'took', title: made.title, doneWhen: made.doneWhen, because: made.doneWhen || made.title })
+      return { next: made, notes }
+    }
+    return { next: null, notes }
+  }
+
+  if (chosen.action === 'lookup' && prevAction === 'lookup' && lookupNothing) {
+    notes.push({ change: 'kept', title: previous.title, doneWhen: previous.doneWhen, because: 'the lookup found nothing useful yet' })
+    return { next: { ...previous, lastAt: at }, notes }
+  }
+
+  if (chosen.task && chosen.task.title && chosen.task.title.toLowerCase() === previous.title.toLowerCase()) {
+    return {
+      next: {
+        ...previous,
+        step: Math.max(previous.step, chosen.task.step),
+        of: Math.max(previous.of, chosen.task.of),
+        lastAt: at,
+      },
+      notes,
+    }
+  }
+  return { next: previous, notes }
 }
 
 /**
@@ -690,20 +861,60 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   const previousNote = state.plan?.note ?? (state.plan ? `"${state.plan.goal}" ended ${state.plan.outcome}.` : '')
 
   let intention: Intention | null = state.intention ?? null
-  // The goal is checked against the real state before the block opens. Corbin
-  // saw a block that said "plant the bean" and never planted anything: a goal he
-  // cannot do is not set. It is dropped here, and the block takes a real one.
+  const noteIntention = (
+    change: 'took' | 'finished' | 'dropped' | 'kept' | 'carried',
+    title: string,
+    because: string,
+    doneWhen?: string,
+    atMs: number = clockNow().getTime(),
+  ): void => {
+    appendTrace(
+      state,
+      {
+        at: new Date(atMs).toISOString(),
+        action: 'intention',
+        place: String(state.place ?? ''),
+        change,
+        title,
+        ...(doneWhen ? { doneWhen } : {}),
+        ...(because ? { because } : {}),
+      },
+      { side: true },
+    )
+    event(state, 'intention', `${change}: "${title}"${because ? ` because ${because}` : ''}`)
+    args.log(`intention ${change}: "${title}"${because ? ` (${because})` : ''}`)
+  }
+  // The carried intention is checked against the real state before the block
+  // opens. A thing already finished is not carried; cold or impossible ones are
+  // dropped with their real reason. The next block sees a live one first.
   if (intention) {
-    const real = goalIsReal(intention.title, offersOf({ state, soul }).can.map((o) => o.name), state)
-    if (!real.ok) {
-      event(state, 'intention', `the goal "${intention.title}" cannot be done: ${real.why}`)
-      args.log(`the goal "${intention.title}" is dropped: ${real.why}`)
+    const action = intention.action || intentionActionOf(intention.title)
+    const place: string =
+      intention.place || placeNamed(intention.title) || (action === 'lookup' ? 'netcafe' : placeFor(action || '')) || ''
+    const age = blockStart.getTime() - Date.parse(String(intention.at ?? ''))
+    let dropWhy = ''
+    if (!action || action === 'walk' || action === 'ask') dropWhy = 'it does not name a real thing I can finish'
+    else if (!place) dropWhy = 'there is nowhere real to continue it'
+    else if (Number.isFinite(age) && age > INTENTION_STALE_MS)
+      dropWhy = `it has waited since ${String(intention.at ?? '').slice(11, 16)} UTC and I have not finished it`
+    if (dropWhy || !action || !place) {
+      noteIntention('dropped', intention.title, dropWhy || 'it cannot be continued now', intention.doneWhen, blockStart.getTime())
       intention = null
       state.intention = null
+    } else {
+      const filled: Intention = {
+        ...intention,
+        action,
+        place,
+        doneWhen: intention.doneWhen || doneWhenFor(action, intention.title, intention.target),
+      }
+      intention = filled
+      state.intention = filled
+      noteIntention('carried', filled.title, 'it is not finished yet', filled.doneWhen, blockStart.getTime())
     }
   }
   /** the action the block's goal names, when it names one he can do */
-  let goalNow = intention ? goalAction(intention.title) : null
+  let goalNow = intention ? intention.action || goalAction(intention.title) : null
   let goalText = intention?.title ?? ''
   const plan: Plan = {
     goal: intention?.title ?? 'the next five minutes',
@@ -812,7 +1023,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const lastReal = history[history.length - 1]
     // One walk is travel to a real act. After a walk he does the thing there,
     // or rests there on purpose; he never walks straight on to another place.
-    const justWalked = lastWasWalk || lastReal?.action === 'walk' || lastReal?.action === 'lap'
+    const justWalked: boolean = lastWasWalk || lastReal?.action === 'walk' || lastReal?.action === 'lap'
     const lastTraceName = realTraceName(traceNow)
     const localReady = (o: Offer, st: CreatureState = state): boolean => {
       if (!o.needsParam) return true
@@ -1002,7 +1213,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // A visit to a work place ends in the work there: the easel in a painting,
     // the desk in a note, the board in a line, the pots in a real check. He does
     // not walk to the easel and then sit down.
-    if (justWalked) {
+    const carriedHere =
+      intention &&
+      (!intention.place || intention.place === String(state.place ?? '')) &&
+      (intention.action || intentionActionOf(intention.title)) !== 'walk' &&
+      (intention.action || intentionActionOf(intention.title)) !== 'lookup'
+    if (justWalked && !carriedHere) {
       const mustDo = [...new Set([...placeJobNames(state.place), ...workAt(state.place)])]
       const possible = mustDo.length ? can.filter((o) => mustDo.includes(o.name) || TIDY_ACTION_SET.has(String(o.name))) : []
       if (possible.length) can = possible
@@ -1084,6 +1300,46 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // On arrival after a walk the next act is at this place: a real act if
     // one can run here, else an honest rest once. Never another walk.
     const arrivalOffer = (): Offer | undefined => realHereOffer() ?? restHereOffer() ?? undefined
+    /** The real act that continues a carried intention, or null when it cannot now. */
+    const carriedChoice = (intent: Intention | null): Chosen | null => {
+      if (!intent) return null
+      const act = intent.action || intentionActionOf(intent.title)
+      if (!act || act === 'walk' || act === 'ask') return null
+      const here = String(state.place ?? '')
+      const dest = intent.place || ''
+      if (dest && here !== dest) {
+        const wp = YARD_PLACES.find((p) => p.key === dest)
+        if (!wp) return null
+        const walkOffer =
+          offered.can.find((o) => o.name === 'walk' && o.param === dest) ??
+          ({ name: 'walk', label: `walk to ${wp.name}`, line: `walk to ${wp.name}`, secs: 20, needsParam: false, param: dest } as Offer)
+        const chosen = localChosen(walkOffer, state, soul)
+        chosen.because = `I am still with what I chose: ${intent.title}`
+        return chosen
+      }
+      const offer = offered.can.find((o) => o.name === act)
+      if (!offer) return null
+      if (offer.needsParam && !['look', 'think', 'lookup'].includes(act) && !localReady(offer)) return null
+      const base = localChosen(offer, state, soul)
+      const params = { ...(base.params ?? {}) } as Record<string, string>
+      if (act === 'look' && !params.at) {
+        const target = intent.target || YARD_PLACES.find((p) => p.key === dest)?.name || intent.title
+        if (!target) return null
+        params.at = target
+      }
+      if (act === 'think' && !params.question) params.question = intent.target || intent.title
+      if (act === 'wonder' && !params.what) params.what = intent.target || intent.title
+      if (act === 'lookup' && !params.query) {
+        if (!intent.target) return null
+        params.query = intent.target
+        if (/\?$|\b(how|what|why|when|where|does|do|is|are|can)\b/i.test(intent.target)) params.question = intent.target
+      }
+      return {
+        ...base,
+        params,
+        because: `I am still with what I chose: ${intent.title}`,
+      }
+    }
     const yardList = can.filter((o) => o.name !== 'ask' && o.name !== 'lap' && yardReady(o))
     const noAsk = can.filter((o) => o.name !== 'ask' && !o.needsParam)
     // If the only thing the yard can offer is the ask, the block takes the plain
@@ -1404,8 +1660,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // The block was set for its goal, so the goal is the first thing it does: the
     // act itself when he already stands where it happens, a walk there when he
     // does not. The yard's own words are used, so no model call is spent on it.
+    const carriedNow: Chosen | null =
+      !waiting && (plan.decided === 0 || (justWalked && intention && (!intention.place || intention.place === String(state.place ?? ''))))
+        ? carriedChoice(intention)
+        : null
+    let carriedAct = false
     const goalOffer = goalNow ? can.find((o) => o.name === goalNow) : undefined
-    const goalPlace = goalNow ? placeFor(goalNow) : ''
+    const goalPlace = goalNow ? intention?.place || placeFor(goalNow) : ''
     const goalWalk = !goalOffer && goalPlace ? can.find((o) => o.name === 'walk' && o.param === goalPlace) : undefined
     if (waiting) {
       // The line is taken HERE, once, before the act starts: the same line can
@@ -1452,6 +1713,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       chosenNow = localChosen(tidyGo, state, soul)
       event(state, 'decide', `${chosenNow.action}: the yard is being cleaned, no model call`)
       args.log(`the tidy job: ${chosenNow.action}`)
+    } else if (carriedNow && intention) {
+      chosenNow = carriedNow
+      carriedAct = true
+      event(state, 'decide', `intention continues: "${intention.title}" -> ${carriedNow.action}`)
+      args.log(`intention continues: "${intention.title}" -> ${carriedNow.action} (${carriedNow.because})`)
     } else if (plan.decided === 0 && (goalOffer || (goalWalk && !justWalked))) {
       chosenNow = localChosen((goalOffer ?? goalWalk) as Offer, state, soul)
       event(state, 'decide', `${chosenNow.action}: the block is for "${goalText}", so this comes first`)
@@ -1912,10 +2178,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         args.log(`question pull: ${qp.topic} -> ${qp.pull}`)
       }
     }
-    const chosen = chosenNow
+    const chosen: Chosen = chosenNow
     // the act is always one the yard offers, here or in the wider list: a visit
     // that narrows the offers must not leave the chosen act without its seconds
-    const offer = (can.find((o) => o.name === chosen.action) ?? allCan.find((o) => o.name === chosen.action) ?? (chosen.action === 'walk' ? ({ name: 'walk', label: `walk to ${String(chosen.params?.to ?? state.place ?? '')}`, secs: 20, needsParam: false } as unknown as Offer) : undefined)) as Offer
+    const offer = (can.find((o) => o.name === chosen.action) ??
+      allCan.find((o) => o.name === chosen.action) ??
+      offered.can.find((o) => o.name === chosen.action) ??
+      (chosen.action === 'walk'
+        ? ({ name: 'walk', label: `walk to ${String(chosen.params?.to ?? state.place ?? '')}`, secs: 20, needsParam: false } as unknown as Offer)
+        : undefined)) as Offer
     if (!offer) {
       stopped = 'nowhere'
       why = `the yard does not offer ${chosen.action} here`
@@ -1988,7 +2259,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     lastWasWalk = result.success && (chosen.action === 'walk' || chosen.action === 'lap')
     if (result.success && FILLER_ACTIONS.has(chosen.action)) restedThisBlock = true
     // the goal is done only when the act that does it really ran
-    if (result.success && goalNow && chosen.action === goalNow) goalDone = true
+    if (result.success && goalNow && chosen.action === goalNow && !(carriedAct && chosen.action === 'lookup' && result.changes?.fallback === true))
+      goalDone = true
     if (!result.success && goalNow && chosen.action === goalNow) goalWhyNot = result.message.slice(0, 120)
 
     // A failed act is not an act. It does not fill the block, it does not write a
@@ -2197,36 +2469,33 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // The bulletin is his own: only the pin act puts a line on it. Nothing here
     // posts a line for him, so the person reads the thoughts he chose to show.
 
-    // the intention: kept, moved on, or dropped for something else
-    if (!intention || chosen.intention === 'change') {
-      // a goal is only ever a real act: a move is not stored as one
-      // a goal comes from what he means to do next, never from the line he says:
-      // the yard's own long line ("wonder about one real thing near you, in") is
-      // not a goal, and storing it left a goal that could never be done
-      const title = goalTitleOf(chosen.task?.title ?? '') || goalTitleOf(chosen.next)
-      if (title) {
-        const took: Intention = { title, step: chosen.task?.step ?? 1, of: chosen.task?.of ?? 1, at: result.timestamp }
-        intention = took
-        event(state, 'intention', `he took up: "${title}", step ${took.step} of ${took.of}`)
+    // the intention: carried, finished, dropped on purpose, or taken up when
+    // the act leaves something real unfinished
+    if (result.success) {
+      const out = intentionAfterAct({ previous: intention, chosen, result, state, now: clockNow() })
+      for (const note of out.notes) {
+        noteIntention(
+          note.change,
+          note.title,
+          note.because,
+          note.doneWhen,
+          Date.parse(result.timestamp) || clockNow().getTime(),
+        )
       }
-    } else if (chosen.task && chosen.task.title.toLowerCase() === intention.title.toLowerCase()) {
-      intention = {
-        ...intention,
-        step: Math.max(intention.step, chosen.task.step),
-        of: Math.max(intention.of, chosen.task.of),
-      }
-    }
-    // no goal is better than a goal he cannot do: a block with no intention is
-    // free, and a goal that names only a move is refused at the next block anyway
-    if (intention) {
+      intention = out.next
       state.intention = intention
-      plan.goal = intention.title
-      plan.task = {
-        title: intention.title,
-        minutes: Math.max(1, Math.round(blockSecs / 60)),
-        step: intention.step,
-        of: intention.of,
+      if (intention) {
+        plan.goal = intention.title
+        plan.task = {
+          title: intention.title,
+          minutes: Math.max(1, Math.round(blockSecs / 60)),
+          step: intention.step,
+          of: intention.of,
+        }
       }
+      if (carriedAct && out.notes.some((n) => n.change === 'finished')) goalDone = true
+    } else if (intention) {
+      state.intention = intention
     }
 
     // every act carries the place it really happened in, so the record can be
@@ -2253,6 +2522,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       ok: result.success,
       result: result.message.slice(0, 160),
       learned: result.observations[0] ? result.observations[0].slice(0, 160) : undefined,
+      intention: intention?.title ?? '',
       secs,
       model: state.lastCall?.model ?? null,
     }
@@ -2313,6 +2583,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     for (const key of ['imagined', 'entered', 'indoors', 'sitting'] as const) {
       if (typeof result.changes?.[key] === 'boolean') (extra as Record<string, unknown>)[key] = result.changes[key]
     }
+    if (intention?.title) (extra as Record<string, unknown>).intention = intention.title
     appendTrace(state, { at: record.at, action: record.action, place: String(doneAt || state.place || ''), ...extra })
 
     // What the strip says comes only from what the act really recorded. The
@@ -2449,18 +2720,17 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       : ` The goal was not done: ${goalText}. ${goalWhyNot}.`
     : ''
   plan.note = `${summary}. It stopped because ${why}.${goalLine}`
-  if (goalNow && !goalDone) {
-    const real = (state.activity || '').replace(/\s+/g, ' ').trim()
-    // only a real act becomes the next goal. His own walk is not a goal: a walk
-    // with no reason is how a block covered for an empty yard.
-    const next = real && real.toLowerCase() !== goalText.toLowerCase() ? goalTitleOf(real) : ''
-    intention = next ? { title: next, step: 1, of: 1, at: clockNow().toISOString() } : null
+  if (intention) {
     state.intention = intention
-    event(
-      state,
-      'intention',
-      `the goal "${goalText}" was not done, so the next block takes up ${next ? `"${next}"` : 'nothing it cannot do'}`,
-    )
+    plan.goal = intention.title
+    plan.task = {
+      title: intention.title,
+      minutes: Math.max(1, Math.round(blockSecs / 60)),
+      step: intention.step,
+      of: intention.of,
+    }
+  } else {
+    state.intention = null
   }
   if (lastAction && goalNow && !goalDone) args.log(`the goal was not done; the last real act was ${lastAction}`)
   // The strip keeps the activity written by the last real act. The block's
