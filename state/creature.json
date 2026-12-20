@@ -13,7 +13,7 @@
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "I walked to the journaling place, in through its open door, and stopped inside at the desk",
+  "activity": "finding that it cannot be done just now",
   "place": "journal",
   "spot": {
     "x": -6.25,
@@ -153,10 +153,10 @@
     }
   ],
   "facing": -1.5708,
-  "hour": 3.55,
+  "hour": 3.57,
   "localDate": "2026-12-20",
   "lastAction": "journal",
-  "lastResult": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door.",
+  "lastResult": "You already tried write for the note in the last six hours. Try something else there.",
   "thought": "add a line to the picture",
   "thoughtAt": "2026-12-20T08:32:18.971Z",
   "resting": false,
@@ -255,7 +255,7 @@
         "endedAt": "2026-12-20T08:34:09.111Z"
       }
     ],
-    "decided": 8
+    "decided": 9
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -263,11 +263,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-20T08:25:31.701Z",
-      "kind": "act",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
     {
       "at": "2026-12-20T08:25:51.818Z",
       "kind": "act",
@@ -342,6 +337,11 @@
       "at": "2026-12-20T08:33:49.111Z",
       "kind": "act",
       "text": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door."
+    },
+    {
+      "at": "2026-12-20T08:34:09.721Z",
+      "kind": "act",
+      "text": "You already tried write for the note in the last six hours. Try something else there."
     }
   ],
   "letters": [
@@ -10664,7 +10664,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 14452,
+  "signalsSeenId": 14453,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10865,40 +10865,9 @@
   ],
   "worker": {
     "run": "50601596593-b2",
-    "at": "2026-12-20T08:33:49.113Z"
+    "at": "2026-12-20T08:34:09.721Z"
   },
   "events": [
-    {
-      "at": "2026-12-20T08:31:26.674Z",
-      "kind": "decide",
-      "text": "paint: paint a picture",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-20T08:31:26.674Z",
-      "kind": "validate",
-      "text": "paint is allowed now, 52 seconds"
-    },
-    {
-      "at": "2026-12-20T08:31:28.452Z",
-      "kind": "act",
-      "text": "paint a picture (52 s)"
-    },
-    {
-      "at": "2026-12-20T08:31:28.452Z",
-      "kind": "result",
-      "text": "You drew the sand up at the easel. It waits for the eyes to see it (http 503). It is not judged yet."
-    },
-    {
-      "at": "2026-12-20T08:31:28.452Z",
-      "kind": "observe",
-      "text": "The eyes did not answer (http 503). The picture stays on the easel."
-    },
-    {
-      "at": "2026-12-20T08:31:28.452Z",
-      "kind": "memory",
-      "text": "kept: You drew the sand up at the easel. It waits for the eyes to see it (http 503). It is not judged yet."
-    },
     {
       "at": "2026-12-20T08:32:18.970Z",
       "kind": "observe",
@@ -11072,6 +11041,37 @@
       "at": "2026-12-20T08:33:49.113Z",
       "kind": "memory",
       "text": "kept: You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street"
+    },
+    {
+      "at": "2026-12-20T08:34:09.398Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: write, write"
+    },
+    {
+      "at": "2026-12-20T08:34:09.565Z",
+      "kind": "observe",
+      "text": "You are at the journaling place. An open room on the street with a desk, a stool, a notebook and an open door. — Your body is doing this: I walked to the journaling place, in through its open door, and stopped inside at the desk."
+    },
+    {
+      "at": "2026-12-20T08:34:09.719Z",
+      "kind": "decide",
+      "text": "arrival: write at journal"
+    },
+    {
+      "at": "2026-12-20T08:34:09.721Z",
+      "kind": "decide",
+      "text": "write: write in his journal",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T08:34:09.721Z",
+      "kind": "validate",
+      "text": "write is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-20T08:34:09.721Z",
+      "kind": "error",
+      "text": "You already tried write for the note in the last six hours. Try something else there."
     }
   ],
   "lastCall": {
@@ -11083,53 +11083,16 @@
     "response": "{\"consider\":\"I scrape the stone and the sand remembers my touch\",\"notice\":\"the sandbox frame and the stone I hold\",\"interest\":\"why the stone marks stay when the sand shifts\",\"action\":{\"name\":\"walk\",\"params\":{\"to\":\"the big tree\"}},\"doing\":\"my feet find the path through the yard\",\"because\":\"the tree waits and I have a job there\",\"narration\":\"I walk the yard to where the big tree stands\",\"think\":\"the big tree has a low branch I can stand under\",\"next_intention\":\"reach the big tree and hang something\",\"intention\":\"change\",\"task\":{\"title\":\"hang on tree\",\"step\":1,\"of\":3},\"liked\":{\"kind\":\"place\",\"words\":\"the big tree with its low branch\",\"words\":\"6 words or fewer\"}}"
   },
   "last": {
-    "success": true,
-    "action": "walk",
-    "message": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door.",
-    "changes": {
-      "place": "journal",
-      "room": "the journaling place",
-      "station": "the desk",
-      "indoors": true,
-      "entered": true,
-      "via": "door"
-    },
-    "observations": [
-      "Close by: the journal door pot, one clay pot beside the journaling place step; the potted seedlings, three clay pots with new shoots along the greenhouse wall."
-    ],
-    "timestamp": "2026-12-20T08:33:49.111Z",
-    "secs": 20
+    "success": false,
+    "action": "write",
+    "message": "You already tried write for the note in the last six hours. Try something else there.",
+    "changes": {},
+    "observations": [],
+    "timestamp": "2026-12-20T08:34:09.721Z",
+    "secs": 32
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-20T07:48:32.645Z",
-      "startedAt": "2026-12-20T07:48:32.645Z",
-      "endedAt": "2026-12-20T07:48:32.645Z",
-      "changes": {
-        "sandbox": "smoothsand",
-        "holes": 0,
-        "piles": 0,
-        "holesCleared": 3,
-        "pilesCleared": 2,
-        "place": "sandbox",
-        "station": "the sandbox"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "smoothsand",
-      "params": {},
-      "because": "",
-      "say": "smoothing the sand flat",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You smoothed the sand flat again. 3 holes and 2 mounds are gone.",
-      "learned": "The bucket and the wheelbarrow stay where they are, and the sand is level again.",
-      "secs": 26,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-20T07:49:18.137Z",
       "startedAt": "2026-12-20T07:49:18.137Z",
@@ -13207,6 +13170,29 @@
       "result": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an",
       "learned": "Close by: the journal door pot, one clay pot beside the journaling place step; the potted seedlings, three clay pots with new shoots along the greenhouse wall.",
       "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T08:34:09.721Z",
+      "startedAt": "2026-12-20T08:34:09.721Z",
+      "endedAt": "2026-12-20T08:34:09.721Z",
+      "changes": {
+        "place": "journal"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "write",
+      "params": {
+        "words": "the house"
+      },
+      "because": "",
+      "say": "",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "You already tried write for the note in the last six hours. Try something else there.",
+      "secs": 32,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
@@ -15401,12 +15387,6 @@
     "scrapes": 216
   },
   "trace": [
-    {
-      "at": "2026-12-20T05:05:42.865Z",
-      "action": "floatboat",
-      "place": "jetty",
-      "station": "float a leaf boat from the jetty"
-    },
     {
       "at": "2026-12-20T05:06:18.819Z",
       "action": "skipstone",
@@ -18063,6 +18043,13 @@
       "via": "door",
       "entered": true,
       "indoors": true
+    },
+    {
+      "at": "2026-12-20T08:34:09.721Z",
+      "action": "write",
+      "place": "journal",
+      "refused": true,
+      "why": "You already tried write for the note in the last six hours. Try something else there."
     }
   ],
   "sitting": null,
