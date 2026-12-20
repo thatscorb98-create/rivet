@@ -220,6 +220,15 @@ export function isSelfPicture(m: Made | null | undefined): boolean {
   return /\b(self[- ]?portrait|portrait of myself|myself|my own face|my face)\b/.test(words)
 }
 
+/**
+ * Gallery order for what he made: real paintings first, newest first, then the
+ * pages and other rows, newest first. The input is already sorted newest first.
+ */
+export function orderGallery(made: Made[]): Made[] {
+  const isPicture = (m: Made): boolean => m.kind === 'painting' && Boolean(m.drawing)
+  return [...made.filter(isPicture), ...made.filter((m) => !isPicture(m))]
+}
+
 /** Where he stands for a place. A key the yard does not have is the middle. */export const spotOf = (key: string): Spot =>
   SPOTS.find((s) => s.key === key) ?? (SPOTS.find((s) => s.key === 'middle') as Spot)
 

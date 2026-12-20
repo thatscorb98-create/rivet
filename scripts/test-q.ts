@@ -109,7 +109,7 @@ import { applySignals } from './signals'
 import { lineReply, readWork, workOf } from './mind/work'
 import { fixIntent, localIntent, parseIntent } from './mind/intent'
 import { placeInText, placeLabelOf, placeNamesFromState, worldObjects } from '../shared/places'
-import { isSelfPicture, type Made, type PaintQueueItem, type PaintTry } from '../shared/zoo'
+import { isSelfPicture, orderGallery, type Made, type PaintQueueItem, type PaintTry } from '../shared/zoo'
 import {
   cleanLookupFailures,
   cleanLookupQuery,
@@ -11186,5 +11186,103 @@ check(352, 'the repair moves a service-unjudged paint try with a real drawing an
   const judgedRepair = repairPaintRecords(judgedPending, now, () => {})
   if (judgedRepair.changed || (judgedPending.paintQueue ?? []).length > 0 || !judgedPending.paintPending)
     return 'a judged pending record was moved or cleared by the repair'
+  return null
+})
+
+// The live made list has 5 pages newer than 35 paintings. Keep one fixture for
+// checks 353 and 354 so the shape matches live (40 items, pages at the top of
+// the stored newest-first list).
+const liveLikeMade = (): Made[] => {
+  const pageTitles = ['three flat colours', 'Seed Through Night', 'Dark Holds Light', 'Bad Day Making', 'soil and waiting']
+  const paintingTitles = ['the sun', 'the low pale sky', 'pebble', 'madagascar bean', 'color of sky', 'the cat']
+  const base = Date.parse('2026-12-19T07:12:20.214Z')
+  const pages: Made[] = pageTitles.map((title, i) => ({
+    id: `page-${i}`,
+    at: new Date(base - i * 3600000).toISOString(),
+    kind: 'page',
+    title,
+    href: `made/page-${i}/index.html`,
+  }))
+  const paintings: Made[] = Array.from({ length: 35 }, (_, i) => ({
+    id: `painting-${i}`,
+    at: new Date(base - 6 * 3600000 - i * 60000).toISOString(),
+    kind: 'painting',
+    title: paintingTitles[i] ?? `painting ${i}`,
+    drawing: { shapes: [] } as unknown as NonNullable<Made['drawing']>,
+  }))
+  return [...pages, ...paintings]
+}
+
+// Check 353: what he made shows real paintings first, newest painting at the
+// top, even when five newer text pages sit at the top of his file.
+check(353, 'what he made starts with the three newest paintings when five newer pages exist', () => {
+  const ordered = orderGallery(liveLikeMade())
+  if (ordered.length !== 40) return `the gallery fixture has ${ordered.length} rows, not 40`
+  const firstThree = ordered.slice(0, 3)
+  if (firstThree.some((m) => m.kind !== 'painting' || !m.drawing))
+    return `the first three rows are not all paintings: ${firstThree.map((m) => `${m.kind}:${m.title}`).join(', ')}`
+  if (firstThree.map((m) => m.title).join('|') !== 'the sun|the low pale sky|pebble')
+    return `the newest paintings are in the wrong order: ${firstThree.map((m) => m.title).join(', ')}`
+  const pictures = ordered.slice(0, 35)
+  if (pictures.some((m) => m.kind !== 'painting' || !m.drawing))
+    return 'a page appears before all 35 paintings'
+  const pages = ordered.slice(35)
+  if (pages.map((m) => m.title).join('|') !== 'three flat colours|Seed Through Night|Dark Holds Light|Bad Day Making|soil and waiting')
+    return `the pages are not newest first after the paintings: ${pages.map((m) => m.title).join(', ')}`
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  if (!js.includes('const all = orderGallery(madeList(s))'))
+    return 'the gallery does not put paintings before pages'
+  if (!js.includes('data-paint="${item.id}"') || !js.includes('href="./${item.href}"'))
+    return 'the painting thumbnail row or page link changed its look'
+  if (!js.includes('const found = items.find((i) => i.id === node.dataset.pic)') || !js.includes('openPic(found)'))
+    return 'a painting row no longer opens the full-screen picture'
+  return null
+})
+
+// Check 354: one Show more button adds three paintings per tap, then pages
+// newest first, and hides when all 40 rows are shown.
+check(354, 'Show more adds three paintings at a time until all paintings are shown, then pages newest first', () => {
+  const ordered = orderGallery(liveLikeMade())
+  let limit = 3
+  let taps = 0
+  let paintingBatches = 0
+  const pagesShown: string[] = []
+  if (ordered.slice(0, limit).some((m) => m.kind !== 'painting'))
+    return 'the first three rows are not paintings'
+  while (limit < ordered.length) {
+    const start = limit
+    limit = Math.min(ordered.length, limit + 3)
+    const added = ordered.slice(start, limit)
+    taps++
+    if (limit <= 33) {
+      if (added.length !== 3 || added.some((m) => m.kind !== 'painting'))
+        return `tap ${taps} did not add three paintings: ${added.map((m) => `${m.kind}:${m.title}`).join(', ')}`
+      paintingBatches++
+    } else if (limit === 36) {
+      if (added.map((m) => m.kind).join('|') !== 'painting|painting|page')
+        return `the tap that reaches the pages added ${added.map((m) => `${m.kind}:${m.title}`).join(', ')}`
+      if (added[2].title !== 'three flat colours')
+        return `the first page shown is ${added[2].title}, not three flat colours`
+    } else {
+      if (added.some((m) => m.kind !== 'page'))
+        return `a painting appears after the pages started: ${added.map((m) => `${m.kind}:${m.title}`).join(', ')}`
+    }
+    pagesShown.push(...added.filter((m) => m.kind === 'page').map((m) => m.title))
+  }
+  if (limit !== 40) return `the gallery stops at ${limit} rows, not 40`
+  if (paintingBatches !== 10) return `Show more added ${paintingBatches} full painting batches, not 10`
+  if (taps !== 13) return `the gallery took ${taps} taps to reach 40 rows, not 13`
+  const wantPages = 'three flat colours|Seed Through Night|Dark Holds Light|Bad Day Making|soil and waiting'
+  if (pagesShown.join('|') !== wantPages)
+    return `the pages are not shown newest first: ${pagesShown.join(', ')}`
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  if (!/all\.slice\(0, Math\.min\(madeLimit, all\.length\)\)/.test(js))
+    return 'the gallery does not stop at the rows asked for'
+  if (!/more\.hidden = all\.length <= items\.length/.test(js))
+    return 'Show more is not hidden when every row is shown'
+  if (!js.includes('const total = state ? madeList(state).length : 0') || !js.includes('madeLimit = Math.min(total, madeLimit + 3)'))
+    return 'Show more does not page both paintings and pages through one button'
+  if ((js.match(/getElementById\('showMore'\)\?\.addEventListener\('click'/g) ?? []).length !== 1)
+    return 'there is not one Show more button handler'
   return null
 })

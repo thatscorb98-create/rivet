@@ -5,7 +5,7 @@ import { makeRig, type CamMode } from './camera'
 import { makeWalker, standAt } from './paths'
 import { buildYard } from './yard'
 import type { CreatureState } from '../shared/types'
-import { isSelfPicture, paintedNote, spotOf, toWorld, YARD_AT, YARD_SCALE, type Made, type Spot } from '../shared/zoo'
+import { isSelfPicture, orderGallery, paintedNote, spotOf, toWorld, YARD_AT, YARD_SCALE, type Made, type Spot } from '../shared/zoo'
 import { sendSignal } from './signals'
 import { BUILDS, clockAt, timeAgo } from '../shared/mind'
 import { BUILT_AT, makeBuild } from './built'
@@ -356,10 +356,10 @@ export async function startEnclosure(): Promise<void> {
         return `<li class="made painting" data-pic="${item.id}"><canvas class="thumb" width="96" height="72" data-paint="${item.id}"></canvas><span class="madeTitle">${esc(item.title || 'a painting')}</span>${when}</li>`
       return `<li class="made thought"><span class="madeTitle">${esc(item.text || item.title || 'a thought')}</span>${when}</li>`
     }
-    // newest first: the top row is what he made last. The panel starts with the
-    // 3 newest; each tap on Show more adds the next 3, and nothing older is
-    // drawn until it is asked for.
-    const all = madeList(s)
+    // pictures first: the top row is the newest painting. The panel starts with
+    // the 3 newest paintings; each tap on Show more adds the next 3 rows. When
+    // every painting is shown, the pages follow, newest first.
+    const all = orderGallery(madeList(s))
     const items = all.slice(0, Math.min(madeLimit, all.length))
     const sig = items.map((i) => `${i.id}@${i.at ?? ''}`).join(',')
     const more = document.getElementById('showMore') as HTMLButtonElement | null
