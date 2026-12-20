@@ -65,7 +65,7 @@ import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from
 import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, recentWonderOf, wonderIsHereThing, wonderKey, wonderNameOk, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { answerPrompt, groundAnswerInTrace } from './mind/inner-life'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
-import { goalTitleOf, intentionAfterAct, keepThought, newIntentionFromChoice, runBlock, settleLoopPaint } from './mind/loop'
+import { canonicalPlace, goalTitleOf, intentionAfterAct, keepThought, newIntentionFromChoice, runBlock, settleLoopPaint } from './mind/loop'
 import { hisList } from '../shared/mind'
 import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
@@ -11759,6 +11759,40 @@ await checkAsync(362, 'a carried intention continues into the next block, and a 
   const lookupMade = newIntentionFromChoice({ chosen: lookupChosen, result: lookupResult, state: blank(), now })
   if (!lookupMade || lookupMade.action !== 'lookup' || lookupMade.place !== 'netcafe' || !lookupMade.target || !lookupMade.doneWhen)
     return `a lookup that found nothing was not carried with a finish: ${JSON.stringify(lookupMade)}`
+
+  // A paint intention from the sandbox is carried to the studio, and the old
+  // easel/desk aliases resolve to a real place he can walk to.
+  const paintChosen = {
+    consider: '',
+    notice: '',
+    interest: '',
+    action: 'digsand',
+    params: {},
+    doing: 'digging in the sandbox',
+    because: 'the sand is loose and the day is good',
+    say: '',
+    think: '',
+    next: 'I might walk or paint after this',
+    intention: 'keep',
+    task: null,
+    pace: null,
+  } as unknown as Parameters<typeof newIntentionFromChoice>[0]['chosen']
+  const paintState = blank()
+  paintState.place = 'sandbox'
+  const paintResult = {
+    success: true,
+    action: 'digsand',
+    message: 'You dug in the sandbox.',
+    changes: { place: 'sandbox' },
+    observations: [],
+    timestamp: now.toISOString(),
+    secs: 20,
+  } as unknown as Parameters<typeof newIntentionFromChoice>[0]['result']
+  const paintMade = newIntentionFromChoice({ chosen: paintChosen, result: paintResult, state: paintState, now })
+  if (!paintMade || paintMade.action !== 'paint' || paintMade.place !== 'studio')
+    return `a paint intention from the sandbox did not carry to the studio: ${JSON.stringify(paintMade)}`
+  if (canonicalPlace('easel') !== 'studio' || canonicalPlace('desk') !== 'journal')
+    return 'the easel and desk aliases do not resolve to a real studio or journal place'
 
   // A cold carried intention is dropped at the next block with its real reason.
   const cold = blank()

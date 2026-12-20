@@ -364,6 +364,20 @@ const doneWhenFor = (action: string, title: string, target?: string): string => 
 }
 
 /** A carried intention from what he just chose, or null when nothing is unfinished. */
+/** A real place key; work aliases like the easel and desk become their rooms. */
+export function canonicalPlace(place: unknown): string {
+  const raw = String(place ?? '').trim()
+  if (!raw) return ''
+  if (raw === 'easel') return 'studio'
+  if (raw === 'desk') return 'journal'
+  if (YARD_PLACES.some((p) => p.key === raw)) return raw
+  const named = placeNamed(raw)
+  if (!named) return ''
+  if (named === 'easel') return 'studio'
+  if (named === 'desk') return 'journal'
+  return YARD_PLACES.some((p) => p.key === named) ? named : ''
+}
+
 export function newIntentionFromChoice(args: {
   chosen: Chosen
   result: ActionResult
@@ -407,7 +421,17 @@ export function newIntentionFromChoice(args: {
   if (!action || action === 'walk' || action === 'ask') return null
   const fallbackPlace =
     chosen.action === 'walk' && result.success ? String(result.changes?.place ?? state.place ?? '') : String(state.place ?? '')
-  const place = placeNamed(raw) || (action === 'lookup' ? 'netcafe' : fallbackPlace)
+  const namedPlace = canonicalPlace(placeNamed(raw))
+  const actionPlace = canonicalPlace(placeFor(action))
+  const roomAction = ['paint', 'examine', 'write', 'page', 'pin'].includes(action)
+  const place =
+    action === 'lookup'
+      ? 'netcafe'
+      : namedPlace ||
+        (roomAction ? actionPlace : '') ||
+        canonicalPlace(fallbackPlace) ||
+        (action === 'plant' || action === 'water' ? 'garden' : actionPlace) ||
+        ''
   if ((action === 'stand' || action === 'sit' || action === 'look') && !place) return null
   const title = shortTitle(raw)
   if (same(title)) return null
@@ -889,8 +913,17 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   // dropped with their real reason. The next block sees a live one first.
   if (intention) {
     const action = intention.action || intentionActionOf(intention.title)
+    const savedPlace = canonicalPlace(intention.place)
+    const namedPlace = canonicalPlace(placeNamed(intention.title))
+    const actionPlace = action === 'lookup' ? 'netcafe' : canonicalPlace(placeFor(action || ''))
+    const roomAction = ['paint', 'examine', 'write', 'page', 'pin'].includes(String(action ?? ''))
     const place: string =
-      intention.place || placeNamed(intention.title) || (action === 'lookup' ? 'netcafe' : placeFor(action || '')) || ''
+      namedPlace ||
+      (roomAction ? actionPlace : '') ||
+      savedPlace ||
+      actionPlace ||
+      canonicalPlace(state.place) ||
+      ''
     const age = blockStart.getTime() - Date.parse(String(intention.at ?? ''))
     let dropWhy = ''
     if (!action || action === 'walk' || action === 'ask') dropWhy = 'it does not name a real thing I can finish'
