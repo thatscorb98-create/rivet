@@ -4,20 +4,20 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 14,
   "mood": 1,
-  "energy": 0.946,
+  "energy": 0.932,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0.116,
-    "making": 0.94,
+    "making": 1,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "smoothing the sand flat",
-  "place": "sandbox",
+  "activity": "walking to the big tree",
+  "place": "tree",
   "spot": {
-    "x": -7.15,
-    "z": 9.1
+    "x": -13.8,
+    "z": 3.4
   },
   "indoors": false,
   "house": {
@@ -152,13 +152,13 @@
       "text": "You wrote a page called \"three flat colours\" and put it up where the person can open it."
     }
   ],
-  "facing": -2.2,
+  "facing": -2.5,
   "hour": 5.55,
   "localDate": "2026-12-20",
-  "lastAction": "sandbox",
-  "lastResult": "You smoothed the sand flat again. 3 holes and 1 mound are gone.",
-  "thought": "smoothing the sand flat",
-  "thoughtAt": "2026-12-20T10:31:34.703Z",
+  "lastAction": "tree",
+  "lastResult": "You walked to the big tree. A wide crown and a low branch you can stand under.",
+  "thought": "scrape the stone",
+  "thoughtAt": "2026-12-20T10:33:03.074Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-20T10:32:42.102Z",
@@ -167,14 +167,35 @@
     "goal": "the next five minutes",
     "steps": [],
     "step": 0,
-    "move": "",
+    "move": "sandbox",
     "startedAt": "2026-12-20T10:33:02.321Z",
     "endsAt": "2026-12-20T10:38:02.321Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
-    "decided": 0
+    "acts": [
+      {
+        "at": "sandbox",
+        "do": "scrape the stone",
+        "secs": 32,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-20T10:33:03.074Z",
+        "endedAt": "2026-12-20T10:33:35.074Z"
+      },
+      {
+        "at": "tree",
+        "do": "walking to the big tree",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the big tree",
+        "startedAt": "2026-12-20T10:33:35.688Z",
+        "endedAt": "2026-12-20T10:33:55.688Z"
+      }
+    ],
+    "decided": 2
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -182,16 +203,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-20T10:12:36.837Z",
-      "kind": "act",
-      "text": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door."
-    },
-    {
-      "at": "2026-12-20T10:12:57.520Z",
-      "kind": "act",
-      "text": "You already tried write for the note in the last six hours. Try something else there."
-    },
     {
       "at": "2026-12-20T10:13:30.199Z",
       "kind": "act",
@@ -261,6 +272,16 @@
       "at": "2026-12-20T10:31:34.703Z",
       "kind": "act",
       "text": "You smoothed the sand flat again. 3 holes and 1 mound are gone."
+    },
+    {
+      "at": "2026-12-20T10:33:03.074Z",
+      "kind": "act",
+      "text": "You scraped the chisel along the side of the stone. The marks are small and they stay."
+    },
+    {
+      "at": "2026-12-20T10:33:35.688Z",
+      "kind": "act",
+      "text": "You walked to the big tree. A wide crown and a low branch you can stand under."
     }
   ],
   "letters": [
@@ -516,12 +537,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-20T10:09:54.241Z",
-      "day": 14,
-      "kind": "thought",
-      "text": "looking at the porch"
-    },
-    {
       "at": "2026-12-20T10:12:04.522Z",
       "day": 14,
       "kind": "thought",
@@ -586,6 +601,12 @@
       "day": 14,
       "kind": "thought",
       "text": "smoothing the sand flat"
+    },
+    {
+      "at": "2026-12-20T10:33:03.074Z",
+      "day": 14,
+      "kind": "thought",
+      "text": "scrape the stone"
     }
   ],
   "places": {
@@ -633,13 +654,18 @@
       "lastAt": "2026-12-20T02:31:19.778Z",
       "lastText": "walked to the street bench",
       "count": 350
+    },
+    "tree": {
+      "lastAt": "2026-12-20T10:33:35.688Z",
+      "lastText": "walked to the big tree",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.8,
-    "energy": 0.946,
-    "wonder": 0.15,
-    "joy": 0.96,
+    "fullness": 0.78,
+    "energy": 0.932,
+    "wonder": 0.155,
+    "joy": 0.97,
     "calm": 0.49
   },
   "frustration": 1,
@@ -661,7 +687,7 @@
         "place": "middle"
       }
     ],
-    "last": "You smoothed the sand flat again. 3 holes and 1 mound are gone.",
+    "last": "You walked to the big tree. A wide crown and a low branch you can stand under.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -679,11 +705,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-20T07:52:11.964Z",
-        "growth": 0.4389962500000004,
-        "hoursGrown": 2.9266416666666677,
+        "growth": 0.4404023750000004,
+        "hoursGrown": 2.9360158333333346,
         "waterings": 1,
         "lastWateredAt": "2026-12-20T07:52:11.964Z",
-        "at": "2026-12-20T10:33:01.941Z",
+        "at": "2026-12-20T10:33:35.688Z",
         "picked": 15,
         "pickedAt": "2026-12-20T06:02:10.441Z",
         "tends": 0,
@@ -764,11 +790,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-20T08:10:47.560Z",
-        "growth": 0.3925130833333337,
-        "hoursGrown": 2.616753888888889,
+        "growth": 0.39391920833333366,
+        "hoursGrown": 2.6261280555555557,
         "waterings": 1,
         "lastWateredAt": "2026-12-20T08:10:47.560Z",
-        "at": "2026-12-20T10:33:01.941Z",
+        "at": "2026-12-20T10:33:35.688Z",
         "picked": 10,
         "pickedAt": "2026-12-20T07:52:54.503Z",
         "tends": 0,
@@ -828,7 +854,7 @@
         "picked": 9
       }
     ],
-    "at": "2026-12-20T10:33:01.941Z",
+    "at": "2026-12-20T10:33:35.688Z",
     "work": [
       {
         "at": "2026-12-20T05:48:06.719Z",
@@ -10577,7 +10603,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 14663,
+  "signalsSeenId": 14664,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10778,111 +10804,9 @@
   ],
   "worker": {
     "run": "50613862930",
-    "at": "2026-12-20T10:33:02.345Z"
+    "at": "2026-12-20T10:33:35.690Z"
   },
   "events": [
-    {
-      "at": "2026-12-20T10:29:21.742Z",
-      "kind": "memory",
-      "text": "kept: You stood still at the big tree and turned the birds over. Nothing came of it, and that was the point."
-    },
-    {
-      "at": "2026-12-20T10:29:59.157Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2026-12-20T10:29:59.438Z",
-      "kind": "observe",
-      "text": "It is day 14, 05:28. The light is first grey light. clear, the sea doing its one colour. — Your body is doing this: standing and thinking."
-    },
-    {
-      "at": "2026-12-20T10:29:59.438Z",
-      "kind": "decide",
-      "text": "walk: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-20T10:29:59.439Z",
-      "kind": "decide",
-      "text": "walk: walk to sandbox to filling the bucket and carrying it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-20T10:29:59.439Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-20T10:29:59.441Z",
-      "kind": "act",
-      "text": "walk to sandbox to filling the bucket and carrying it (20 s)"
-    },
-    {
-      "at": "2026-12-20T10:29:59.441Z",
-      "kind": "result",
-      "text": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2026-12-20T10:29:59.441Z",
-      "kind": "observe",
-      "text": "Close by: the sandbox, a house-sized wooden box full of sand on its own plot, with a path to it; the bucket, a metal bucket sitting on the wooden edge of the sandbox."
-    },
-    {
-      "at": "2026-12-20T10:29:59.441Z",
-      "kind": "memory",
-      "text": "kept: You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2026-12-20T10:30:19.555Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: bucket, digsand, pilesand, smoothsand, scrape, pushbarrow"
-    },
-    {
-      "at": "2026-12-20T10:30:19.589Z",
-      "kind": "observe",
-      "text": "You are at the sandbox. A wooden frame full of sand, past the old edge of the yard. — Your body is doing this: walking to the sandbox."
-    },
-    {
-      "at": "2026-12-20T10:30:19.589Z",
-      "kind": "decide",
-      "text": "arrival: bucket at sandbox"
-    },
-    {
-      "at": "2026-12-20T10:30:19.592Z",
-      "kind": "decide",
-      "text": "bucket: filling the bucket and carrying it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-20T10:30:19.592Z",
-      "kind": "validate",
-      "text": "bucket is allowed now, 37 seconds"
-    },
-    {
-      "at": "2026-12-20T10:30:19.595Z",
-      "kind": "act",
-      "text": "filling the bucket and carrying it (37 s)"
-    },
-    {
-      "at": "2026-12-20T10:30:19.595Z",
-      "kind": "result",
-      "text": "You carried the full bucket along the edge and tipped it onto the mound. The bucket is empty and the mound is higher."
-    },
-    {
-      "at": "2026-12-20T10:30:19.595Z",
-      "kind": "observe",
-      "text": "The bucket is light again, and the mound grew by the sand it carried."
-    },
-    {
-      "at": "2026-12-20T10:30:19.595Z",
-      "kind": "memory",
-      "text": "kept: You carried the full bucket along the edge and tipped it onto the mound. The bucket is empty and the mound is higher."
-    },
-    {
-      "at": "2026-12-20T10:30:56.979Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: digsand, pilesand, pushbarrow, smoothsand, scrape"
-    },
     {
       "at": "2026-12-20T10:30:57.287Z",
       "kind": "observe",
@@ -10984,6 +10908,108 @@
       "at": "2026-12-20T10:33:02.344Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds"
+    },
+    {
+      "at": "2026-12-20T10:33:02.777Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: scrape, pilesand, pushbarrow"
+    },
+    {
+      "at": "2026-12-20T10:33:03.071Z",
+      "kind": "observe",
+      "text": "It is day 14, 05:32. The light is first grey light. clear, the sea doing its one colour. — Your body is doing this: smoothing the sand flat."
+    },
+    {
+      "at": "2026-12-20T10:33:03.071Z",
+      "kind": "decide",
+      "text": "scrape: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-20T10:33:03.073Z",
+      "kind": "decide",
+      "text": "insight thought: I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is h"
+    },
+    {
+      "at": "2026-12-20T10:33:03.073Z",
+      "kind": "decide",
+      "text": "scrape: scrape the stone",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T10:33:03.073Z",
+      "kind": "validate",
+      "text": "scrape is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-20T10:33:03.080Z",
+      "kind": "act",
+      "text": "scrape the stone (32 s)"
+    },
+    {
+      "at": "2026-12-20T10:33:03.080Z",
+      "kind": "result",
+      "text": "You scraped the chisel along the side of the stone. The marks are small and they stay."
+    },
+    {
+      "at": "2026-12-20T10:33:03.080Z",
+      "kind": "observe",
+      "text": "The stone is a little smoother where you went over it."
+    },
+    {
+      "at": "2026-12-20T10:33:03.080Z",
+      "kind": "memory",
+      "text": "kept: You scraped the chisel along the side of the stone. The marks are small and they stay."
+    },
+    {
+      "at": "2026-12-20T10:33:35.430Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: pilesand, pushbarrow"
+    },
+    {
+      "at": "2026-12-20T10:33:35.686Z",
+      "kind": "observe",
+      "text": "You are at the sandbox. A wooden frame full of sand, past the old edge of the yard. — Your body is doing this: scraping the stone."
+    },
+    {
+      "at": "2026-12-20T10:33:35.687Z",
+      "kind": "decide",
+      "text": "ponder: no model call, the yard offered it"
+    },
+    {
+      "at": "2026-12-20T10:33:35.687Z",
+      "kind": "decide",
+      "text": "dream pull: I want to walk to the big tree, plant the bean in dark soil, then return to the easel and paint (something not done yet) -> walk"
+    },
+    {
+      "at": "2026-12-20T10:33:35.688Z",
+      "kind": "decide",
+      "text": "walk: I want to see the big tree",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T10:33:35.688Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-20T10:33:35.690Z",
+      "kind": "act",
+      "text": "walking to the big tree (20 s)"
+    },
+    {
+      "at": "2026-12-20T10:33:35.690Z",
+      "kind": "result",
+      "text": "You walked to the big tree. A wide crown and a low branch you can stand under."
+    },
+    {
+      "at": "2026-12-20T10:33:35.690Z",
+      "kind": "observe",
+      "text": "Close by: the big tree, wide crown, a low branch to stand under; the birds, two on the grass and one on the park lamp cap."
+    },
+    {
+      "at": "2026-12-20T10:33:35.690Z",
+      "kind": "memory",
+      "text": "kept: You walked to the big tree. A wide crown and a low branch you can stand under."
     }
   ],
   "lastCall": {
@@ -10996,77 +11022,21 @@
   },
   "last": {
     "success": true,
-    "action": "smoothsand",
-    "message": "You smoothed the sand flat again. 3 holes and 1 mound are gone.",
+    "action": "walk",
+    "message": "You walked to the big tree. A wide crown and a low branch you can stand under.",
     "changes": {
-      "sandbox": "smoothsand",
-      "holes": 0,
-      "piles": 0,
-      "holesCleared": 3,
-      "pilesCleared": 1,
-      "place": "sandbox",
-      "station": "the sandbox"
+      "place": "tree",
+      "dream": "I want to walk to the big tree, plant the bean in dark soil, then return to the easel and paint (something not done yet)",
+      "pull": "walk"
     },
     "observations": [
-      "The bucket and the wheelbarrow stay where they are, and the sand is level again."
+      "Close by: the big tree, wide crown, a low branch to stand under; the birds, two on the grass and one on the park lamp cap."
     ],
-    "timestamp": "2026-12-20T10:31:34.703Z",
-    "secs": 31
+    "timestamp": "2026-12-20T10:33:35.688Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-20T09:38:08.277Z",
-      "startedAt": "2026-12-20T09:38:08.277Z",
-      "endedAt": "2026-12-20T09:38:08.277Z",
-      "changes": {
-        "place": "journal",
-        "room": "the journaling place",
-        "station": "the desk",
-        "indoors": true,
-        "entered": true,
-        "via": "door"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "journal"
-      },
-      "because": "",
-      "say": "",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an",
-      "learned": "Close by: the journal door pot, one clay pot beside the journaling place step; the potted seedlings, three clay pots with new shoots along the greenhouse wall.",
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-20T09:38:29.403Z",
-      "startedAt": "2026-12-20T09:38:29.403Z",
-      "endedAt": "2026-12-20T09:38:29.403Z",
-      "changes": {
-        "place": "journal"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "write",
-      "params": {
-        "words": "the full five minutes"
-      },
-      "because": "",
-      "say": "",
-      "think": "",
-      "next": "",
-      "ok": false,
-      "result": "You already tried write for the note in the last six hours. Try something else there.",
-      "secs": 32,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-20T09:39:02.247Z",
       "startedAt": "2026-12-20T09:39:02.247Z",
@@ -13137,14 +13107,61 @@
       "learned": "The bucket and the wheelbarrow stay where they are, and the sand is level again.",
       "secs": 31,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T10:33:03.074Z",
+      "startedAt": "2026-12-20T10:33:03.074Z",
+      "endedAt": "2026-12-20T10:33:03.074Z",
+      "changes": {
+        "scrapes": 223,
+        "stage": 5,
+        "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+        "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+        "place": "sandbox"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "scrape",
+      "params": {},
+      "because": "",
+      "say": "scrape the stone",
+      "think": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+      "next": "",
+      "ok": true,
+      "result": "You scraped the chisel along the side of the stone. The marks are small and they stay.",
+      "learned": "The stone is a little smoother where you went over it.",
+      "secs": 32,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T10:33:35.688Z",
+      "startedAt": "2026-12-20T10:33:35.688Z",
+      "endedAt": "2026-12-20T10:33:35.688Z",
+      "changes": {
+        "place": "tree",
+        "dream": "I want to walk to the big tree, plant the bean in dark soil, then return to the easel and paint (something not done yet)",
+        "pull": "walk"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "tree"
+      },
+      "because": "I want to see the big tree",
+      "say": "",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the big tree. A wide crown and a low branch you can stand under.",
+      "learned": "Close by: the big tree, wide crown, a low branch to stand under; the birds, two on the grass and one on the park lamp cap.",
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-20T09:21:44.327Z",
-      "text": "stood and thought about the birds",
-      "place": "tree"
-    },
     {
       "at": "2026-12-20T09:24:25.104Z",
       "text": "read back: \"Today I watched the statue at the final step, noted the sand’s single mound, and carried a\"",
@@ -13239,6 +13256,11 @@
       "at": "2026-12-20T10:29:21.740Z",
       "text": "stood and thought about the birds",
       "place": "tree"
+    },
+    {
+      "at": "2026-12-20T10:33:03.074Z",
+      "text": "scraped the stone, 223 times now",
+      "place": "sandbox"
     }
   ],
   "lowDay": null,
@@ -13548,34 +13570,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-20T09:58:34.013Z",
-      "action": "walk",
-      "what": "walking to the house",
-      "place": "house",
-      "felt": {
-        "fullness": 77,
-        "energy": 91,
-        "wonder": 17,
-        "joy": 98,
-        "calm": 49
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-20T09:58:54.147Z",
-      "action": "examine",
-      "what": "looking at the porch",
-      "place": "house",
-      "felt": {
-        "fullness": 77,
-        "energy": 91,
-        "wonder": 21,
-        "joy": 99,
-        "calm": 49
-      },
-      "said": "looking at the porch"
-    },
     {
       "at": "2026-12-20T09:59:14.462Z",
       "action": "ponder",
@@ -14106,9 +14100,36 @@
         "calm": 49
       },
       "said": "smoothing the sand flat"
+    },
+    {
+      "at": "2026-12-20T10:33:03.074Z",
+      "action": "scrape",
+      "what": "scrape the stone",
+      "place": "sandbox",
+      "felt": {
+        "fullness": 79,
+        "energy": 94,
+        "wonder": 15,
+        "joy": 98,
+        "calm": 50
+      },
+      "said": "scrape the stone"
+    },
+    {
+      "at": "2026-12-20T10:33:35.688Z",
+      "action": "walk",
+      "what": "walking to the big tree",
+      "place": "tree",
+      "felt": {
+        "fullness": 78,
+        "energy": 93,
+        "wonder": 16,
+        "joy": 97,
+        "calm": 49
+      }
     }
   ],
-  "lastLine": "smoothing the sand flat",
+  "lastLine": "You walked to the big tree. A wide crown and a low branch you can stand under.",
   "chat": [
     {
       "at": "2026-12-16T00:44:02.786835+00:00",
@@ -14507,7 +14528,7 @@
       "text": "What would you like to paint"
     }
   ],
-  "activityAt": "2026-12-20T10:31:34.703Z",
+  "activityAt": "2026-12-20T10:33:35.688Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?"
@@ -15116,11 +15137,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-20T07:52:11.964Z",
-      "growth": 0.4389962500000004,
-      "hoursGrown": 2.9266416666666677,
+      "growth": 0.4404023750000004,
+      "hoursGrown": 2.9360158333333346,
       "waterings": 1,
       "lastWateredAt": "2026-12-20T07:52:11.964Z",
-      "at": "2026-12-20T10:33:01.941Z",
+      "at": "2026-12-20T10:33:35.688Z",
       "picked": 15,
       "pickedAt": "2026-12-20T06:02:10.441Z",
       "tends": 0,
@@ -15201,11 +15222,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-20T08:10:47.560Z",
-      "growth": 0.3925130833333337,
-      "hoursGrown": 2.616753888888889,
+      "growth": 0.39391920833333366,
+      "hoursGrown": 2.6261280555555557,
       "waterings": 1,
       "lastWateredAt": "2026-12-20T08:10:47.560Z",
-      "at": "2026-12-20T10:33:01.941Z",
+      "at": "2026-12-20T10:33:35.688Z",
       "picked": 10,
       "pickedAt": "2026-12-20T07:52:54.503Z",
       "tends": 0,
@@ -15262,11 +15283,6 @@
     "workedAt": "2026-12-15T02:34:01.286Z",
     "log": [
       {
-        "at": "2026-12-20T06:43:13.688Z",
-        "stage": 5,
-        "words": "a scrape of the chisel along the side"
-      },
-      {
         "at": "2026-12-20T07:08:14.981Z",
         "stage": 5,
         "words": "a scrape of the chisel along the side"
@@ -15320,24 +15336,17 @@
         "at": "2026-12-20T09:57:46.417Z",
         "stage": 5,
         "words": "a scrape of the chisel along the side"
+      },
+      {
+        "at": "2026-12-20T10:33:03.074Z",
+        "stage": 5,
+        "words": "a scrape of the chisel along the side"
       }
     ],
     "doneAt": "2026-12-15T02:34:01.286Z",
-    "scrapes": 222
+    "scrapes": 223
   },
   "trace": [
-    {
-      "at": "2026-12-20T06:59:42.713Z",
-      "action": "hangswing",
-      "place": "tree",
-      "station": "hang a swing on the big tree"
-    },
-    {
-      "at": "2026-12-20T07:00:19.911Z",
-      "action": "ponder",
-      "place": "tree",
-      "pondered": "the birds"
-    },
     {
       "at": "2026-12-20T07:00:58.388Z",
       "action": "walk",
@@ -18023,6 +18032,20 @@
       "action": "smoothsand",
       "place": "sandbox",
       "station": "the sandbox"
+    },
+    {
+      "at": "2026-12-20T10:33:03.074Z",
+      "action": "scrape",
+      "place": "sandbox",
+      "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+      "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
+    },
+    {
+      "at": "2026-12-20T10:33:35.688Z",
+      "action": "walk",
+      "place": "tree",
+      "pull": "walk",
+      "dream": "I want to walk to the big tree, plant the bean in dark soil, then return to the easel and paint (something not done yet)"
     }
   ],
   "sitting": null,
@@ -18256,7 +18279,7 @@
       "likeCount": 76,
       "firstLikeAt": "2026-12-15T23:33:33.923Z",
       "lastLikeAt": "2026-12-20T09:19:16.933Z",
-      "lastSeenAt": "2026-12-20T10:28:49.458Z",
+      "lastSeenAt": "2026-12-20T10:33:35.688Z",
       "formedAt": "2026-12-16T02:19:51.890Z",
       "likes": [
         {
@@ -18438,7 +18461,7 @@
       "likeCount": 40,
       "firstLikeAt": "2026-12-15T22:47:29.363Z",
       "lastLikeAt": "2026-12-19T05:00:51.045Z",
-      "lastSeenAt": "2026-12-20T10:07:37.567Z",
+      "lastSeenAt": "2026-12-20T10:33:03.074Z",
       "formedAt": "2026-12-15T23:51:31.593Z",
       "likes": [
         {
