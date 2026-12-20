@@ -1260,8 +1260,10 @@ export function perform(args: ActArgs): ActionResult {
       // A failed act is never covered by a made-up walk: if he tried the act
       // and it failed, the reply says so and why. Only a command with no step
       // at all falls back to a real walk.
-      if (!real && !stepResults.length && (intent.kind === 'command' || intent.kind === 'mixed')) {
-        const r = run('walk', { to: intent.place ?? 'pond' })
+      if (!real && !stepResults.length && intent.act === 'walk' && intent.place) {
+        // A walk is travel for a reason: only the walk the person asked for
+        // is taken here. A failed command is not covered by a walk to the pond.
+        const r = run('walk', { to: intent.place })
         if (r.success) {
           real = true
           lastActivity = state.activity

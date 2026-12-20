@@ -36,6 +36,7 @@ import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
 import { settlePendingPainting, type SettleResult } from './mind/easel'
 import { paintEyesPaused } from '../shared/painting'
+import { traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, paintRunning, runBlock } from './mind/loop'
 import { entryFor } from './mind/journal'
@@ -805,7 +806,16 @@ async function reply(): Promise<void> {
   // really do about it, and the one line he says back. The reading is kept with
   // the letter, so the worker acts on it and does not read the line again.
   const intent = call.text ? parseIntent(call.text) : null
-  const answer = call.text ? cleanReply(intent?.reply || (intent ? lineReply(message) : call.text)) : null
+  let answer = call.text ? cleanReply(intent?.reply || (intent ? lineReply(message) : call.text)) : null
+  if (answer) {
+    const truth = traceTruth(state)
+    const claim = untracedClaim(answer, truth)
+    const onlyMovesAndRest = truth.hasCutoff && !truth.real.length && intent?.kind !== 'command'
+    if (claim || onlyMovesAndRest) {
+      const plain = lineReply(message, state)
+      answer = cleanReply(plain || traceSummaryLine(state))
+    }
+  }
   const next = applyReply(state, message, answer, now, intent ? JSON.stringify(intent) : null)
   write(next)
 

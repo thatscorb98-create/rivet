@@ -1,4 +1,5 @@
 import type { CreatureState } from '../../shared/types'
+import { placeLabelOf } from '../../shared/places'
 import { localDateKey, localHour } from './apply'
 
 /**
@@ -30,6 +31,8 @@ export function applyRest(stateIn: CreatureState, now: Date, why: string): Creat
   state.ticks = (state.ticks ?? 0) + 1
   state.lastTick = at
   state.lastResult = `nothing new: ${why}`
+  state.activity = `resting quietly at ${placeLabelOf(state, state.place)}`
+  state.activityAt = at
   state.worker = null
   // nothing happened, so the block says so and stops counting down
   if (state.plan) {

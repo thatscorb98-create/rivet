@@ -5,7 +5,7 @@ import { buildOf, wishesOf } from './mind'
 import type { YardChange } from './changes'
 import { readTidy } from './tidy'
 import { placeLabelOf, placeNamesFromState, worldObjects, worldPlaces } from './places'
-import { todayDoings, todayPlaces } from './dayacts'
+import { todayDoings, todayPlaces, traceTruth, traceSummaryLine } from './dayacts'
 
 /**
  * What he says back, from his real state and with no model call.
@@ -211,11 +211,17 @@ function opinionAnswer(state: CreatureState, text: string): string {
   const jobOpen = Boolean(job?.active)
   const open = openRequestFor(state, text)
   if (clean) {
-    const lines = [
+    const truthful = [
+      `My last tidy count says the yard looks tidy now: there are no loose sticks, stones or weeds, no old clutter out of place, and the path is swept. I would leave the garden bed a little wild; if anything gets out of place, tell me to clean the yard and I will go tidy it.`,
+      `My last tidy count is clean. Honestly, it is in good order right now: 0 sticks, 0 stones and 0 weeds, no old clutter out of place, and the path is swept. I would keep the path clear, leave the garden bed as it is, and put away anything I find out of place.`,
+      `It looks neat by my last tidy count: every tool sits with its building, there are no loose sticks, stones or weeds, and the path is swept; say clean the yard if you want the job done again.`,
+    ]
+    const old = [
       `I walked the yard and looked it over before answering: it looks tidy now. There are no loose sticks, stones or weeds, no old clutter out of place, and the path is swept. I would leave the garden bed a little wild; if anything gets out of place, tell me to clean the yard and I will go tidy it.`,
       `I walked the yard and looked around first. Honestly, it is in good order right now: 0 sticks, 0 stones and 0 weeds, no old clutter out of place, and the path is swept. I would keep the path clear, leave the garden bed as it is, and put away anything I find out of place.`,
       `I looked over the whole yard before I answered: it looks neat today. Every tool sits with its building, there are no loose sticks, stones or weeds, and the path is swept; say clean the yard if you want the job done again.`,
     ]
+    const lines = traceTruth(state).hasCutoff ? truthful : old
     if (open) lines.push(`I still have your request to "${open}" open, and the yard is tidy for now.`)
     return pickVariant(state, lines)
   }
@@ -250,8 +256,28 @@ export function questionAnswer(text: string, state: CreatureState, _changes: Yar
   const made = madeOfState(state)
   const paintings = made.filter((m) => m.kind === 'painting')
   const lastPainting = paintings[paintings.length - 1]
+  const truth = traceTruth(state)
+  const summary = traceSummaryLine(state)
+  const windowOpen = truth.hasCutoff
+  const noActSinceMessage = windowOpen && !truth.entries.length
+
+  if (/\bwhat did you do\b|\bwhat have you (been )?doing\b|\bwhat were you doing\b|\bhow was your day\b|\bwhat happened (today|since)\b/.test(t)) {
+    const lines = windowOpen
+      ? truth.entries.length
+        ? [summary, summary.replace(/^Since your last message, /i, '')]
+        : [`I have not done anything since your last message. I am at ${place}.`, `Nothing yet since your last message; I am at ${place}.`]
+      : ['I have not done anything yet.', `I am at ${place}.`]
+    return pickVariant(state, lines)
+  }
 
   if (/\bwhat are you doing\b|\bwhat are you up to\b|\bwhat is he doing\b|\bwhat s going on\b/.test(t)) {
+    if (windowOpen) {
+      const lines = truth.entries.length
+        ? [`${summary} I am at ${place}.`, `${summary.replace(/^Since your last message, /i, '')} That is what I have been doing. I am at ${place}.`]
+        : [`I am at ${place}, not in the middle of anything since your last message.`, `Nothing much since your last message; I am at ${place}.`]
+      if (open) lines.push(`I am at ${place}, and I still have your request "${open}" open.`)
+      return pickVariant(state, lines)
+    }
     const done = todayDoings(state).reverse().find((d) => d.action !== 'sit')
     const did = done
       ? ` Earlier today I ${done.what.length > 52 ? done.what.slice(0, 52).replace(/\s+\S*$/, '') : done.what}${done.placeLabel ? ` at ${done.placeLabel}` : ''}.`
@@ -290,7 +316,7 @@ export function questionAnswer(text: string, state: CreatureState, _changes: Yar
   }
 
   if (/\bwhat are you painting\b|\bwhat are you drawing\b|\bwhat is on the easel\b/.test(t)) {
-    const paintingNow = /\b(painting|drawing)\b/i.test(doing)
+    const paintingNow = /\b(painting|drawing)\b/i.test(doing) && (!windowOpen || truth.actions.has('paint'))
     if (doing && paintingNow) {
       return pickVariant(state, [
         `I am ${doing}${lastPainting?.title ? `; the picture is ${lastPainting.title}` : ''}.`,
@@ -308,9 +334,14 @@ export function questionAnswer(text: string, state: CreatureState, _changes: Yar
 
   if (/\bwhat did you (make|paint|write)\b|\bwhat have you made\b|\bwhat have you made today\b/.test(t)) {
     const today = /\btoday\b/.test(t)
-    const list = today ? made.filter((m) => m.day === state.day) : made
-    const newest = list[list.length - 1] ?? (today ? made[made.length - 1] : undefined)
+    const from = windowOpen && truth.since ? Date.parse(truth.since) : 0
+    const inWindow = windowOpen ? made.filter((m) => Date.parse(m.at ?? '') > from) : made
+    const list = today ? inWindow.filter((m) => m.day === state.day) : inWindow
+    const newest = windowOpen ? list[list.length - 1] : (list[list.length - 1] ?? (today ? made[made.length - 1] : undefined))
     if (!list.length) {
+      if (windowOpen) {
+        return pickVariant(state, ['Nothing yet since your last message.', 'I have not made anything since your last message.'])
+      }
       if (today && newest?.title) {
         return pickVariant(state, [
           `Nothing yet today. The last thing I made was the ${kindWord(newest.kind)} ${newest.title}.`,
@@ -349,6 +380,13 @@ export function questionAnswer(text: string, state: CreatureState, _changes: Yar
     ])
 
   if (/\bwhere are you\b|\bwhere are you now\b/.test(t)) {
+    if (windowOpen) {
+      const lines = truth.entries.length
+        ? [`I am at ${place}. ${summary}`, `${cap(place)} is where I am. ${summary}`]
+        : [`I am at ${place}.`, `At ${place} right now.`, `${cap(place)} is where I am.`]
+      if (open) lines.push(`I am at ${place}, and I still have your request "${open}" open.`)
+      return pickVariant(state, lines)
+    }
     const lines = doing
       ? [`I am at ${place}, ${doing}.`, `At ${place}, ${doing}.`, `${cap(place)} is where I am right now.`]
       : [`I am at ${place}.`, `At ${place} right now.`, `${cap(place)} is where I am.`]
@@ -357,6 +395,13 @@ export function questionAnswer(text: string, state: CreatureState, _changes: Yar
   }
 
   if (/\bmeaning of (your|my) (existence|life)\b|\bwhy do you exist\b|\bwhat are you for\b|\bwhat is the point of you\b/.test(t)) {
+    if (windowOpen) {
+      return pickVariant(state, [
+        `I do not know what it all means. ${summary} That is what I have done since your last message.`,
+        `${summary} That is what I have to go on right now.`,
+        `I am still finding out. ${summary}`,
+      ])
+    }
     const tidy = (text: string): string => (text.length > 54 ? text.slice(0, 54).replace(/\s+\S*$/, '') : text)
     const seen = new Set<string>()
     const done = todayDoings(state)
@@ -390,7 +435,7 @@ export function questionAnswer(text: string, state: CreatureState, _changes: Yar
   }
 
   const named = namedThing(state, t)
-  if (named && /\b(why|what|watching|staring|looking|look|keep|think)\b/.test(t)) {
+  if (named && /\b(why|what|watching|staring|looking|look|keep|think)\b/.test(t) && (!windowOpen || truth.actions.has('look') || truth.actions.has('examine'))) {
     const wonders = (state as unknown as { wonders?: { what?: string }[] }).wonders ?? []
     const bare = named.name.replace(/^the /i, '').toLowerCase()
     const times = wonders.filter((w) => (w.what ?? '').toLowerCase().includes(bare)).length
@@ -404,6 +449,14 @@ export function questionAnswer(text: string, state: CreatureState, _changes: Yar
   }
 
   const near = nearThing(state)
+  if (windowOpen) {
+    const tail = truth.entries.length ? ` ${summary}` : noActSinceMessage ? ' Nothing has happened since your last message.' : ''
+    return pickVariant(state, [
+      `I am at ${place}.${tail}`,
+      `At ${place} right now.${tail}`,
+      `${cap(place)} is where I am.${near ? ` ${cap(near.name)} is near me.` : ''}${tail}`,
+    ])
+  }
   if (near) {
     return pickVariant(state, [
       `I am at ${place}${doing ? `, ${doing}` : ''}. ${cap(near.name)} is near me.`,
@@ -432,6 +485,9 @@ export function talkAnswer(text: string, state: CreatureState): string {
   const t = flat(text)
   const place = placeOf(state)
   const doing = doingOf(state)
+  const truth = traceTruth(state)
+  const summary = traceSummaryLine(state)
+  const windowOpen = truth.hasCutoff
   const thanks = /\b(thank|thanks|well done|good job|nice work|you did well|proud|beautiful|lovely|like it)\b/.test(t)
   const hello = /^(hi|hey|hello|yo|morning|good morning|afternoon|good afternoon|evening|good evening|night|good night)\b/.test(t.trim())
   const greet = greetingWord(t.trim())
@@ -439,7 +495,7 @@ export function talkAnswer(text: string, state: CreatureState): string {
     return pickVariant(state, [
       `Thank you. I am at ${place}.`,
       `Thanks; I am still at ${place}.`,
-      `That means something. I am at ${place}${doing ? `, ${doing}` : ''}.`,
+      windowOpen && truth.entries.length ? `That means something. ${summary}` : `That means something. I am at ${place}${!windowOpen && doing ? `, ${doing}` : ''}.`,
     ])
   }
   if (hello) {
@@ -452,9 +508,13 @@ export function talkAnswer(text: string, state: CreatureState): string {
   }
   if (isOpinion(t)) return opinionAnswer(state, text)
   const open = openRequestFor(state, text)
-  const lines = doing
-    ? [`I hear you. I am ${doing} at ${place}.`, `Noted. Right now I am at ${place}, ${doing}.`, `Hm. I am at ${place}, ${doing}.`]
-    : [`I hear you. I am at ${place}.`, `Noted; I am at ${place}.`, `Hm. I am at ${place}.`]
+  const lines = windowOpen
+    ? truth.entries.length
+      ? [`I hear you. ${summary}`, `Noted. ${summary}`, `Hm. ${summary}`]
+      : [`I hear you. I am at ${place}.`, `Noted; I am at ${place}.`, `Hm. I am at ${place}.`]
+    : doing
+      ? [`I hear you. I am ${doing} at ${place}.`, `Noted. Right now I am at ${place}, ${doing}.`, `Hm. I am at ${place}, ${doing}.`]
+      : [`I hear you. I am at ${place}.`, `Noted; I am at ${place}.`, `Hm. I am at ${place}.`]
   if (open) lines.push(`I hear you. I am at ${place}, and I still have your request "${open}" open.`)
   return pickVariant(state, lines)
 }

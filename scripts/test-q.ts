@@ -62,7 +62,7 @@ import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
 import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from './mind/pondering'
 import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, recentWonderOf, wonderIsHereThing, wonderKey, wonderNameOk, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
-import { answerPrompt } from './mind/inner-life'
+import { answerPrompt, groundAnswerInTrace } from './mind/inner-life'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
 import { goalTitleOf, keepThought, runBlock, settleLoopPaint } from './mind/loop'
 import { hisList } from '../shared/mind'
@@ -150,7 +150,7 @@ import * as yardKit from '../shared/zoo'
 import { YARD_SCALE } from '../shared/zoo'
 import type { DecisionRecord } from '../shared/types'
 import { compose, figureKey, isGenericMapSubject, lookForSubject } from '../shared/subjects'
-import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreCountToday } from '../shared/dayacts'
+import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreCountToday, traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { readingOf } from '../shared/reads'
 import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
@@ -9377,5 +9377,157 @@ await checkAsync(322, 'a real failed verdict still records failed tries, blocks 
   if (((s as unknown as { made?: Made[] }).made ?? []).length !== 0) return 'a real failure added a painting to made'
   if (log.filter((line) => /^easel try /.test(line)).length !== 3) return `a real failure did not log its 3 try lines: ${JSON.stringify(log)}`
   if (!log.some((line) => /easel rejected .* after 3 tries/.test(line))) return 'a real failure did not log the rejection'
+  return null
+})
+
+// Check 323: an hour of decisions is mostly real acts, and walking stays a
+// small share. A walk is travel to a place where something real is ready; when
+// everything is cooling he rests or does a creative act, never a filler walk.
+await checkAsync(323, 'an hour of decisions has walks under 40% and includes real acts', async () => {
+  const RealDate = Date
+  let clock = Date.parse('2026-12-19T14:00:00.000Z')
+  class FakeDate extends RealDate {
+    constructor(...args: any[]) {
+      if (args.length === 0) super(clock)
+      else super(...(args as [any]))
+    }
+    static now(): number {
+      return clock
+    }
+  }
+  globalThis.Date = FakeDate as unknown as DateConstructor
+  const dir = mkdtempSync(join(tmpdir(), 'rivet-hour-'))
+  try {
+    const s = blank()
+    s.place = 'studio'
+    s.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+    s.hour = 14
+    s.localDate = '2026-12-19'
+    s.day = 9
+    s.lastTick = new Date(clock).toISOString()
+    s.activity = 'standing in the yard'
+    s.lastResult = ''
+    s.energy = 0.75
+    s.mood = 0.55
+    s.feelings = { fullness: 0.6, energy: 0.65, wonder: 0.6, joy: 0.55, calm: 0.55 }
+    ;(s as unknown as { chat?: unknown[] }).chat = []
+    ;(s as unknown as { made?: unknown[] }).made = []
+    ;(s as unknown as { trace?: unknown[] }).trace = []
+    s.decisions = []
+    s.requests = []
+    s.wonders = []
+    syncWorld(s, new Date(clock))
+    const sol = defaultSoul()
+    const judge = async (_png: Buffer, title: string, subject: string) => ({
+      note: critiqueOf('yes', 'good', `${title} holds together.`, 'Some lines are loose.', 'Keep the strong line.', [], subject),
+      error: null,
+      tokens: { in: 1, out: 1 },
+    })
+    for (let b = 0; b < 12; b++) {
+      await runBlock({
+        state: s,
+        soul: sol,
+        now: new Date(clock),
+        madeDir: dir,
+        blockSecs: 300,
+        budgetMs: 20_000,
+        checkpoint: () => {},
+        log: () => {},
+        judge,
+      })
+      clock += 5 * 60_000
+    }
+    const decisions = (s.decisions ?? []).filter((d) => d && d.action !== 'nothing')
+    const okDecisions = decisions.filter((d) => d.ok !== false)
+    const walks = decisions.filter((d) => d.action === 'walk' || d.action === 'lap')
+    const realNames = new Set([
+      'paint', 'line', 'write', 'page', 'examine', 'wonder', 'ponder', 'tend', 'plant', 'water', 'pick',
+      'weed', 'rake', 'stack', 'sculpt', 'carve', 'cairn', 'pinmark', 'pin', 'readnotice', 'postnotice',
+      'sortnotice', 'weave', 'floatboat', 'skipstone', 'bailjetty', 'coilrope', 'mendplank', 'tendfire',
+      'gatherkindling', 'sweepash', 'layfire', 'hangswing', 'hangfeeder', 'touchwater', 'digsand',
+      'pilesand', 'bucket', 'pushbarrow', 'smoothsand', 'picksticks', 'pickstones', 'pullweeds',
+      'sweeppath', 'picklegacy', 'sweepflags', 'sweepbridge', 'waxboard', 'planeboard', 'sawboard',
+      'tightenvice', 'sowtray', 'mist', 'pickgreens', 'lookup', ...TIDY_ACTS,
+    ])
+    const real = okDecisions.filter((d) => realNames.has(String(d.action)))
+    const kinds = new Set(real.map((d) => String(d.action)))
+    const handsOn = ['paint', 'write', 'line', 'examine', 'wonder', 'ponder', 'tend'].filter((k) => kinds.has(k))
+    if (decisions.length < 12) return `only ${decisions.length} decisions happened in the hour`
+    if (walks.length * 100 >= decisions.length * 40) {
+      return `walks were ${walks.length}/${decisions.length} (${Math.round((walks.length * 100) / decisions.length)}%): ${walks.map((d) => d.action).join(', ')}`
+    }
+    if (real.length < 3) return `only ${real.length} real acts in the hour: ${JSON.stringify([...kinds])}`
+    if (handsOn.length < 2) return `the hour had too few hands-on acts (${handsOn.join(', ') || 'none'}): ${JSON.stringify([...kinds])}`
+    return null
+  } finally {
+    globalThis.Date = RealDate
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// Check 324: when the trace since the last message holds only walks and rests,
+// the chat reply, the activity line and the inner answer say exactly that and
+// claim no act that is not in the trace.
+await checkAsync(324, 'with only walks and rests in the trace, chat and inner answer claim no real act', async () => {
+  const s = blank()
+  const now = new Date()
+  const since = new Date(now.getTime() - 10 * 60_000).toISOString()
+  s.place = 'porch'
+  s.spot = { x: spotOf('porch').x, z: spotOf('porch').z }
+  s.hour = 14
+  s.day = 9
+  s.localDate = localDateKey(now)
+  s.energy = 0.6
+  s.activity = 'painting at the easel'
+  s.lastResult = 'ordered brushes and added a line to a picture'
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.5, joy: 0.55, calm: 0.55 }
+  ;(s as unknown as { chat?: { at: string; from: string; text: string }[] }).chat = [
+    { at: since, from: 'person', text: 'what did you do today?' },
+  ]
+  ;(s as unknown as { made?: unknown[] }).made = []
+  s.requests = [
+    { id: 'you-truth-1', at: since, text: 'what did you do today?', kind: 'change', answer: 'open', from: 'person' },
+  ]
+  const trace = [
+    { at: new Date(now.getTime() - 8 * 60_000).toISOString(), action: 'walk', place: 'seat' },
+    { at: new Date(now.getTime() - 7 * 60_000).toISOString(), action: 'sit', place: 'porch' },
+    { at: new Date(now.getTime() - 6 * 60_000).toISOString(), action: 'walk', place: 'porch' },
+    { at: new Date(now.getTime() - 5 * 60_000).toISOString(), action: 'stand', place: 'porch' },
+  ]
+  ;(s as unknown as { trace?: unknown[] }).trace = [...trace]
+  syncWorld(s, now)
+  ;(s as unknown as { trace?: unknown[] }).trace = [...trace]
+  await runBlock({
+    state: s,
+    soul: defaultSoul(),
+    now,
+    madeDir: made,
+    blockSecs: 30,
+    budgetMs: 15_000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+  const him = ((s as unknown as { chat?: { at: string; from: string; text: string }[] }).chat ?? [])
+    .filter((c) => c.from === 'him' && Date.parse(c.at) >= now.getTime() - 1000)
+    .map((c) => c.text)
+  if (!him.length) return 'no chat reply was written'
+  const reply = him.join(' ')
+  const truth = traceTruth(s, since)
+  if (truth.real.length) return `the fixture trace had real acts: ${JSON.stringify(truth.real)}`
+  if (!/only walked and rested/i.test(reply)) return `the chat reply did not say he only walked and rested: "${reply}"`
+  if (/\b(painted|wrote|ordered|brushes|added a line|tended|planted|watered|examined|built|made|whittled|wove)\b/i.test(reply))
+    return `the chat reply claimed an act not in the trace: "${reply}"`
+  const claimed = untracedClaim(reply, truth)
+  if (claimed) return `untracedClaim flagged the truthful chat reply (${claimed}): "${reply}"`
+  if (/\b(painted|wrote|ordered|brushes|added a line|tended)\b/i.test(`${s.activity} ${s.lastResult}`))
+    return `activity/lastResult claimed an untraced act: ${s.activity} | ${s.lastResult}`
+  const liveLie = 'Today I sat, looked over the yard at dusk, ordered brushes, added a line to a picture, and rested on the porch.'
+  if (!untracedClaim(liveLie, truth)) return 'the live lie was not caught by untracedClaim'
+  const inner = groundAnswerInTrace(liveLie, s, since)
+  if (!/only walked and rested/i.test(inner)) return `the inner answer was not replaced by the trace line: "${inner}"`
+  if (/\b(ordered|brushes|added a line|painted|wrote|tended)\b/i.test(inner))
+    return `the grounded inner answer still claims an act: "${inner}"`
+  if (traceSummaryLine(s, since) !== 'Since your last message, I only walked and rested.')
+    return `the trace summary line is wrong: "${traceSummaryLine(s, since)}"`
   return null
 })

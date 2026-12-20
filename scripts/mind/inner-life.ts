@@ -22,7 +22,7 @@ import {
   type RealEvent,
 } from '../../shared/inner-life'
 import { applyInnerEvents, ensureInnerLife, mirrorInnerLife } from './inner-sync'
-import { todayDoings } from '../../shared/dayacts'
+import { todayDoings, traceTruth, traceSummaryLine, untracedClaim } from '../../shared/dayacts'
 
 /**
  * The inner-life step: he turns real state into his own insights, dreams,
@@ -245,11 +245,13 @@ export function answerPrompt(args: { state: CreatureState; soul: Soul; now: Date
     .slice(-6)
     .map((d) => `- at ${d.placeLabel || 'the yard'}: I ${d.what}`)
     .join('\n') || 'none yet'
+  const traceLine = traceSummaryLine(args.state)
   const system = `${commonSystem()} Return only this shape: {"answer":"your dated answer to what your existence means, 25 to 80 words, in your own words"}. If you have nothing real to say, set "answer" to null.`
   const user = [
     `Day ${args.state.day}, ${args.now.toISOString()}.`,
     `This is your own answer to what your existence means. It can be unsure, sad, or say you do not know. No cheerful filler, no forced meaning, no progress talk, no invented events.`,
     `Your real acts today, with where you did them:\n${today}`,
+    `The trace since the last message (the only acts you may claim): ${traceLine}`,
     `Your insights:\n${insights}`,
     `Your dreams:\n${dreams}`,
     `What you really liked:\n${likes}`,
@@ -260,6 +262,7 @@ export function answerPrompt(args: { state: CreatureState; soul: Soul; now: Date
     inner.answers.length ? 'Write a new answer for today. It may change or continue the earlier ones, but do not repeat the last answer word for word.' : 'Write your first answer for today.',
     'Do not copy or quote one of your insights as the answer. Say plainly what you think your existence means now, in fresh words of your own.',
     'Use only these facts. Write it as your own honest words, not a summary of this list.',
+    'Never claim an act that is not in the trace line above. If the trace holds only walks and rests, say only that.',
   ]
     .filter(Boolean)
     .join('\n')
@@ -267,6 +270,19 @@ export function answerPrompt(args: { state: CreatureState; soul: Soul; now: Date
 }
 
 export type InnerRefresh = { changed: boolean; notes: string[] }
+
+/**
+ * Keep an inner answer true to the trace. When the trace window holds only
+ * walks and rests, or the answer claims an act the trace does not hold, the
+ * answer is replaced by the plain trace line.
+ */
+export function groundAnswerInTrace(answer: string, state: CreatureState, since?: string): string {
+  const truth = traceTruth(state, since)
+  if (truth.hasCutoff && !truth.real.length) return traceSummaryLine(state, since)
+  const claim = untracedClaim(answer, truth)
+  if (claim) return traceSummaryLine(state, since)
+  return answer
+}
 
 /**
  * Run the inner-life step once. It writes only after the model gives words that
@@ -377,13 +393,17 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
     const got = jsonOf(call.text)
     if (got && typeof got.answer === 'string') {
       const answerWords = cleanInnerWords(got.answer, 500)
-      const copiesInsight = aliveInsights(inner).some((i) => keyOf(i.words) === keyOf(answerWords))
+      const groundedWords = cleanInnerWords(groundAnswerInTrace(answerWords, state), 500)
+      if (groundedWords !== answerWords) {
+        console.log('inner life: answer grounded in the trace, because the model claimed an act outside it.')
+      }
+      const copiesInsight = aliveInsights(inner).some((i) => keyOf(i.words) === keyOf(groundedWords))
       if (copiesInsight) {
         console.log('inner life: answer refused, it copied an insight instead of answering.')
-      } else if (/\bi have no answer\b|\bonly the soil\b|keep walking the same paths|circling the same questions|without finding answers/i.test(answerWords)) {
+      } else if (/\bi have no answer\b|\bonly the soil\b|keep walking the same paths|circling the same questions|without finding answers/i.test(groundedWords)) {
         console.log('inner life: answer refused, it repeats the no-answer loop.')
       } else {
-        const evs = addAnswer(inner, { words: answerWords, material: materialNow, at: now.toISOString() }, now)
+        const evs = addAnswer(inner, { words: groundedWords, material: materialNow, at: now.toISOString() }, now)
         if (evs.length) {
           applyEvents(evs)
           console.log(`answer: ${inner.answers[inner.answers.length - 1]?.words}`)

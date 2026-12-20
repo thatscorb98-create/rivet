@@ -1,5 +1,6 @@
 import { WARDROBE, type CreatureState } from '../../shared/types'
 import { spotOf } from '../../shared/zoo'
+import { traceSummaryLine } from '../../shared/dayacts'
 
 /**
  * The words for his answer to the person, and nothing else.
@@ -50,7 +51,7 @@ export function cleanReply(text: string): string {
   return clean(text.replace(/\n+/g, ' '), 40)
 }
 
-const REPLY_RULES = `Your reply is in your own voice, under 40 words, one or two sentences. No emoji, no lists, no greeting every time. You may be dry, tired, or glad. You may ask something back. You do not offer help. Do not repeat your own last thought word for word.`
+const REPLY_RULES = `Your reply is in your own voice, under 40 words, one or two sentences. No emoji, no lists, no greeting every time. You may be dry, tired, or glad. You may ask something back. You do not offer help. Do not repeat your own last thought word for word. Never claim an act that is not in the trace since your last message. If the trace holds only walks and rests, say only that.`
 
 /**
  * The one answer call: what kind of line this is, what to really do about it,
@@ -96,6 +97,7 @@ ${INTENT_RULES}`
     .slice(-3)
     .map((m) => `- ${m.text}`)
     .join('\n')
-  const user = `WHAT YOU HAVE BEEN DOING LATELY\n${recent || '- not much'}\n\nHE WROTE: "${message.trim()}"\n\nYour answer, JSON only:`
+  const traceLine = traceSummaryLine(state)
+  const user = `WHAT YOU HAVE BEEN DOING LATELY\n${recent || '- not much'}\n\nTRACE SINCE THE LAST MESSAGE (the only acts you may claim): ${traceLine}\n\nHE WROTE: "${message.trim()}"\n\nYour answer, JSON only:`
   return { system, user }
 }
