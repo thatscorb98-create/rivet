@@ -11831,6 +11831,55 @@ await checkAsync(362, 'a carried intention continues into the next block, and a 
     return `a cold intention was not dropped with its reason: ${JSON.stringify(coldTrace.filter((x) => x.action === 'intention'))}`
   if (coldTrace.some((x) => x.action === 'intention' && x.change === 'carried' && x.title === coldTitle))
     return 'a cold dropped intention was carried again'
+
+  // An intention the yard cannot do now is dropped with the yard's real reason,
+  // not walked around for hours.
+  const blocked = blank()
+  blocked.place = 'studio'
+  blocked.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+  blocked.hour = 12
+  blocked.day = 20
+  blocked.energy = 0.7
+  blocked.feelings = { fullness: 0.6, energy: 0.7, wonder: 0.5, joy: 0.5, calm: 0.5 }
+  blocked.needs = { rest: 0, curiosity: 0, company: 0, making: 0.6, quiet: 0 }
+  blocked.wonders = []
+  ;(blocked as unknown as { trace?: unknown[] }).trace = []
+  ;(blocked as unknown as { decisions?: unknown[] }).decisions = [
+    {
+      at: new Date(now.getTime() - 2 * 60_000).toISOString(),
+      action: 'paint',
+      params: { subject: 'pond', title: 'the pond at noon' },
+      because: 'I wanted to paint the pond',
+      ok: true,
+      changes: { place: 'studio' },
+    },
+  ]
+  const blockedTitle = 'paint the pond at noon'
+  blocked.intention = {
+    title: blockedTitle,
+    action: 'paint',
+    place: 'studio',
+    doneWhen: 'the picture is finished',
+    step: 1,
+    of: 1,
+    at: new Date(now.getTime() - 5 * 60_000).toISOString(),
+  }
+  await runBlock({
+    state: blocked,
+    soul: defaultSoul(),
+    now: new Date(now.getTime() + 30 * 60_000),
+    madeDir: made,
+    blockSecs: 40,
+    budgetMs: 8000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+  const blockedTrace = ((blocked as unknown as { trace?: { action?: string; change?: string; title?: string; because?: string }[] }).trace ?? [])
+  const blockedDrop = blockedTrace.find((x) => x.action === 'intention' && x.change === 'dropped' && x.title === blockedTitle)
+  if (!blockedDrop || !(blockedDrop.because ?? '').trim())
+    return `an impossible carried intention was not dropped with a real reason: ${JSON.stringify(blockedTrace.filter((x) => x.action === 'intention'))}`
+  if (blockedTrace.some((x) => x.action === 'intention' && x.change === 'carried' && x.title === blockedTitle))
+    return 'an impossible carried intention was carried again'
   return null
 })
 

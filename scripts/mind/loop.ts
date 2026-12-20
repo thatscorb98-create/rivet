@@ -930,6 +930,14 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     else if (!place) dropWhy = 'there is nowhere real to continue it'
     else if (Number.isFinite(age) && age > INTENTION_STALE_MS)
       dropWhy = `it has waited since ${String(intention.at ?? '').slice(11, 16)} UTC and I have not finished it`
+    if (!dropWhy && action && place) {
+      const targetState = place === String(state.place ?? '') ? state : { ...state, place }
+      const targetOffers = offersOf({ state: targetState, soul }, blockStart)
+      if (!targetOffers.can.some((o) => o.name === action)) {
+        const blocked = targetOffers.cannot.find((c) => c.name === action)
+        dropWhy = blocked?.why || 'the yard does not offer it there now'
+      }
+    }
     if (dropWhy || !action || !place) {
       noteIntention('dropped', intention.title, dropWhy || 'it cannot be continued now', intention.doneWhen, blockStart.getTime())
       intention = null
