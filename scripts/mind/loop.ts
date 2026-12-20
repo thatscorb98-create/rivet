@@ -2176,7 +2176,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // a current interest can pull the act he already chose toward itself, when
     // that act can carry it and not on every act. The pull is recorded below
     // on the act, in both the changes and the trace.
-    if (chosenNow && !fairWalkChosen) {
+    if (chosenNow && !fairWalkChosen && !carriedAct) {
       const pulled = pullWithInterest({ state, soul, chosen: chosenNow, can })
       if (pulled) {
         chosenNow = pulled.chosen
@@ -2184,7 +2184,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         args.log(`interest pull: ${pulled.interest} -> ${pulled.pull}`)
       }
     }
-    if (chosenNow && !fairWalkChosen && !chosenNow.pulledInterest) {
+    if (chosenNow && !fairWalkChosen && !carriedAct && !chosenNow.pulledInterest) {
       const dream = pullWithDream({ state, soul, chosen: chosenNow, can })
       if (dream) {
         chosenNow = dream.chosen
@@ -2192,7 +2192,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         args.log(`dream pull: ${dream.dream} -> ${dream.pull}`)
       }
     }
-    if (chosenNow && !fairWalkChosen && !chosenNow.pulledInterest && !chosenNow.pulledDream) {
+    if (chosenNow && !fairWalkChosen && !carriedAct && !chosenNow.pulledInterest && !chosenNow.pulledDream) {
       const steer = steerWithAspiration({ state, soul, chosen: chosenNow, can })
       if (steer) {
         chosenNow = steer.chosen
@@ -2200,7 +2200,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         args.log(`aspiration steer: ${steer.aspiration} -> ${steer.pull}`)
       }
     }
-    if (chosenNow) {
+    if (chosenNow && !carriedAct) {
       const inside = applyInsightThought({ state, soul, chosen: chosenNow })
       if (inside) {
         chosenNow = inside.chosen
@@ -2211,7 +2211,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // a real question he keeps wondering pulls him to the internet cafe, then
     // to the lookup at the computer. It never replaces the person's line or an
     // ask, and it is recorded on the act in both the changes and the trace.
-    if (chosenNow) {
+    if (chosenNow && !carriedAct) {
       const qp = pullWithQuestion({ state, chosen: chosenNow, can, now: clockNow() })
       if (qp) {
         chosenNow = qp.chosen
