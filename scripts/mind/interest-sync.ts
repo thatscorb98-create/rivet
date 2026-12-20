@@ -1,5 +1,6 @@
 import type { CreatureState } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
+import { appendTrace } from './trace'
 import {
   currentInterests,
   interestTraceOf,
@@ -24,9 +25,10 @@ export function syncStateInterests(state: CreatureState, soul: Soul, now: Date):
   mirrorInterests(state, soul)
   if (events.length) {
     const place = String(state.place ?? '')
-    const lines = events.map((event) => interestTraceOf(event, place))
-    const host = state as unknown as { trace?: Record<string, unknown>[] }
-    host.trace = [...(host.trace ?? []), ...lines].slice(-400)
+    for (const event of events) {
+      const line = interestTraceOf(event, place) as { at?: string; action?: string; [key: string]: unknown }
+      if (line && typeof line.at === 'string' && typeof line.action === 'string') appendTrace(state, { ...line, at: line.at, action: line.action }, { side: true })
+    }
   }
   return events
 }

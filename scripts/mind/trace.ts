@@ -1,0 +1,186 @@
+import type { CreatureState } from '../../shared/types'
+
+/**
+ * One writer for the act trace, with a real order guard.
+ *
+ * The trace is read as a day in order: oldest first. Acts used to be stamped
+ * with the wall clock of a fast loop, so several landed inside one second, and a
+ * future fallback stamp could sit before older entries. Every act now has its
+ * own second (and its own paced gap), a backward or same-second act stamp is
+ * refused, and side notes are put in their real date order. The repair pass
+ * sorts and spaces an older trace so a live file is always oldest to newest.
+ */
+
+export type TraceEntry = {
+  at: string
+  action: string
+  place?: string
+  refused?: boolean
+  why?: string
+  [key: string]: unknown
+}
+
+/** Actions that are notes beside the acts, not acts in the yard. */
+export const TRACE_SIDE = new Set<string>([
+  'answer',
+  'like',
+  'thought',
+  'event',
+  'memory',
+  'error',
+  'interest',
+  'interest-drop',
+  'interest-fade',
+  'insight',
+  'insight-drop',
+  'dream',
+  'dream-done',
+  'ask',
+  'obey',
+  'request',
+  'settle',
+  'sleep',
+  'wake',
+  'retry',
+  'nothing',
+])
+
+const traceOf = (state: CreatureState): TraceEntry[] =>
+  Array.isArray((state as unknown as { trace?: TraceEntry[] }).trace)
+    ? ((state as unknown as { trace?: TraceEntry[] }).trace as TraceEntry[])
+    : []
+
+export const isTraceAct = (entry: { action?: string; refused?: boolean } | null | undefined): boolean =>
+  Boolean(entry && !entry.refused && typeof entry.action === 'string' && entry.action && !TRACE_SIDE.has(entry.action))
+
+const msOf = (at: unknown): number => {
+  const ms = Date.parse(String(at ?? ''))
+  return Number.isFinite(ms) ? ms : NaN
+}
+
+/** The latest real act time already written in the trace or decisions. */
+export function latestActMs(state: CreatureState): number {
+  let latest = 0
+  for (const entry of traceOf(state)) {
+    if (!isTraceAct(entry)) continue
+    const ms = msOf(entry.at)
+    if (Number.isFinite(ms) && ms > latest) latest = ms
+  }
+  for (const d of state.decisions ?? []) {
+    if (!d || d.ok === false || !d.action || TRACE_SIDE.has(d.action)) continue
+    const ms = msOf(d.at)
+    if (Number.isFinite(ms) && ms > latest) latest = ms
+  }
+  return latest
+}
+
+/**
+ * Append one trace line. A real act must be strictly after every existing line
+ * and in a later whole second than the last act; otherwise the guard refuses it
+ * and changes nothing. A side note keeps its real date and is inserted in order.
+ */
+export function appendTrace(
+  state: CreatureState,
+  entry: TraceEntry,
+  opts: { side?: boolean } = {},
+): boolean {
+  const at = msOf(entry?.at)
+  if (!Number.isFinite(at) || !entry || typeof entry.action !== 'string' || !entry.action) return false
+  const trace = traceOf(state)
+  const side = opts.side ?? !isTraceAct(entry)
+  let lastActMs = -Infinity
+  let lastActSec = -Infinity
+  for (const old of trace) {
+    const ms = msOf(old?.at)
+    if (!Number.isFinite(ms) || !isTraceAct(old)) continue
+    if (ms > lastActMs) lastActMs = ms
+    const sec = Math.floor(ms / 1000)
+    if (sec > lastActSec) lastActSec = sec
+  }
+  if (!side) {
+    // Only an act is refused: backward, same stamp, or inside the last act's
+    // second. A side note made during the same moment is not another act.
+    if (at <= lastActMs || Math.floor(at / 1000) <= lastActSec) return false
+  }
+  let ms = at
+  const parsed = trace
+    .map((e) => ({ e, ms: msOf(e?.at) }))
+    .filter((p) => Number.isFinite(p.ms))
+    .sort((a, b) => a.ms - b.ms)
+  if (side) {
+    // Keep one strict order: a side note in the same millisecond as another
+    // line sits one millisecond after it, never on top of it.
+    while (parsed.some((p) => p.ms === ms)) ms += 1
+  }
+  const out: TraceEntry = { ...entry, at: new Date(ms).toISOString() }
+  const next = [...parsed.map((p) => p.e), out].sort((a, b) => msOf(a.at) - msOf(b.at))
+  ;(state as unknown as { trace?: TraceEntry[] }).trace = next.slice(-400)
+  return true
+}
+
+/** Put the trace oldest to newest and give every act its own later whole second. */
+export function normalizeTrace(state: CreatureState): void {
+  const raw = traceOf(state)
+  const sorted = raw
+    .map((entry, index) => ({ entry, index, ms: msOf(entry?.at) }))
+    .filter((x) => x.entry && Number.isFinite(x.ms))
+    .sort((a, b) => a.ms - b.ms || a.index - b.index)
+  let lastMs = -Infinity
+  let lastActMs = -Infinity
+  let lastActSec = -Infinity
+  const out: TraceEntry[] = []
+  for (const item of sorted) {
+    const entry = { ...item.entry }
+    let ms = item.ms
+    if (isTraceAct(entry)) {
+      const sec = Math.floor(ms / 1000)
+      if (ms <= lastActMs || sec <= lastActSec) {
+        const nextSec = Math.max(lastActSec + 1, Math.floor(lastActMs / 1000) + 1)
+        ms = Math.max(lastActMs + 1, nextSec * 1000)
+      }
+      lastActMs = ms
+      lastActSec = Math.floor(ms / 1000)
+    } else if (ms <= lastMs) {
+      ms = lastMs + 1
+    }
+    entry.at = new Date(ms).toISOString()
+    lastMs = Math.max(lastMs, ms)
+    out.push(entry)
+  }
+  ;(state as unknown as { trace?: TraceEntry[] }).trace = out.slice(-400)
+}
+
+/** Keep the decisions oldest to newest, with no two acts in the same second. */
+export function normalizeDecisions(state: CreatureState): void {
+  const raw = Array.isArray(state.decisions) ? state.decisions : []
+  const sorted = raw
+    .map((entry, index) => ({ entry, index, ms: msOf(entry?.at) }))
+    .filter((x) => x.entry && Number.isFinite(x.ms))
+    .sort((a, b) => a.ms - b.ms || a.index - b.index)
+  let lastMs = -Infinity
+  let lastSec = -Infinity
+  const out = []
+  for (const item of sorted) {
+    const entry = { ...item.entry }
+    let ms = item.ms
+    const sec = Math.floor(ms / 1000)
+    if (ms <= lastMs || sec <= lastSec) {
+      const nextSec = Math.max(lastSec + 1, Math.floor(lastMs / 1000) + 1)
+      ms = Math.max(lastMs + 1, nextSec * 1000)
+    }
+    const at = new Date(ms).toISOString()
+    entry.at = at
+    if (entry.startedAt) entry.startedAt = at
+    if (entry.endedAt) entry.endedAt = at
+    lastSec = Math.floor(ms / 1000)
+    lastMs = ms
+    out.push(entry)
+  }
+  state.decisions = out.slice(-80)
+}
+
+/** Both logs in order, before a block reads them or a save writes them. */
+export function normalizeActLog(state: CreatureState): void {
+  normalizeTrace(state)
+  normalizeDecisions(state)
+}

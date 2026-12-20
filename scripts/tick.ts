@@ -53,6 +53,7 @@ import { syncStateInterests } from './mind/interest-sync'
 import { isQuestionThought } from '../shared/thought-topics'
 import { refreshTopicReflections } from './mind/reflections'
 import { mirrorInnerLife } from './mind/inner-sync'
+import { normalizeActLog } from './mind/trace'
 import { refreshInnerLife } from './mind/inner-life'
 import { SaveQueue, gitFileSha, publishStateGit, stateFileProblem, writeStateJson } from './mind/save'
 
@@ -115,7 +116,7 @@ const BLOCK_SECS = Number(process.env.BLOCK_SECS ?? 300)
  */
 const RUN_BUDGET_MS = Math.min(Number(process.env.LOOP_BUDGET_MS ?? 2_400_000), 2_400_000)
 /** How long one block may take on the wall clock, so the critic and the save fit. */
-const BLOCK_BUDGET_MS = Number(process.env.BLOCK_BUDGET_MS ?? 150_000)
+const BLOCK_BUDGET_MS = Number(process.env.BLOCK_BUDGET_MS ?? 360_000)
 /** A block is not started unless this much of the run is left. */
 const START_MARGIN_MS = 90_000
 /**
@@ -177,6 +178,8 @@ async function readSignalsTimed(after: number) {
   return rows.value
 }
 const write = (state: CreatureState): void => {
+  // The trace and decisions are always oldest to newest on disk.
+  normalizeActLog(state)
   writeStateJson(statePath, state)
 }
 
@@ -496,6 +499,8 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     // The chat, read before every act. A message of Corbin's is not left for the
     // next block: it lands in his file here and becomes his very next act.
     preempt: lineWaiting,
+    // Real gaps between acts: one act per step, then wait the act's own seconds.
+    wait: (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, ms))),
     check: async () => {
       const rows = await readSignalsTimed(state.signalsSeenId ?? 0)
       if (!rows.length) return

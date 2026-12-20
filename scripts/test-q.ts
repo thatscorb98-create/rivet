@@ -70,6 +70,7 @@ import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
 import { validate } from './mind/decide'
 import { freshLine } from './mind/act'
+import { appendTrace, isTraceAct, normalizeActLog } from './mind/trace'
 import { questionAnswer, thoughtLine } from '../shared/answers'
 import {
   cleanThoughtsAndTopics,
@@ -10244,4 +10245,261 @@ check(335, 'the sheet header and its close button stay pinned while a long tab s
       return `${pane} does not keep a labelled close button in its header`
   }
   return null
+})
+
+// Check 341: a simulated five-minute block is paced like a life, not a burst.
+// Every successful act gets its own whole second and its own gap of 20 to 60 s,
+// the trace runs oldest to newest with no same-second or backward act, and the
+// block still holds at least two real acts and at most one rest or stand.
+await checkAsync(341, 'a simulated five-minute block paces one act per step with real gaps, no same-second acts, oldest-to-newest trace, at least two real acts and at most one rest', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rivet-paced-block-'))
+  writeFileSync(modeFile, 'normal')
+  try {
+    const start = Date.now()
+    const s = blank()
+    s.place = 'studio'
+    s.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+    s.hour = 11
+    s.localDate = '2026-12-20'
+    s.day = 10
+    s.lastTick = new Date(start).toISOString()
+    s.activity = 'standing in the yard'
+    s.lastResult = ''
+    s.energy = 0.75
+    s.mood = 0.55
+    s.feelings = { fullness: 0.6, energy: 0.65, wonder: 0.6, joy: 0.55, calm: 0.55 }
+    ;(s as unknown as { chat?: unknown[] }).chat = []
+    s.decisions = []
+    s.requests = []
+    s.wonders = []
+    ;(s as unknown as { trace?: unknown[] }).trace = []
+    ;(s as unknown as { thoughtLog?: unknown[] }).thoughtLog = [
+      {
+        at: new Date(start - 30 * 60_000).toISOString(),
+        text: 'I keep thinking about the long path from the studio to the garden and how the wet stones shine after rain in the early morning light.',
+        from: 'him',
+        topic: 'the yard',
+        source: 'own',
+      },
+    ]
+    syncWorld(s, new Date(start))
+    const sol = defaultSoul()
+    const judge = async (_png: Buffer, title: string, subject: string) => ({
+      note: critiqueOf('yes', 'good', `${title} holds together.`, 'Some lines are loose.', 'Keep the strong line.', [], subject),
+      error: null,
+      tokens: { in: 1, out: 1 },
+    })
+    const out = await runBlock({
+      state: s,
+      soul: sol,
+      now: new Date(start),
+      madeDir: dir,
+      blockSecs: 300,
+      budgetMs: 30_000,
+      checkpoint: () => {},
+      log: () => {},
+      judge,
+    })
+    const taken = (s.decisions ?? []).filter((d) => d && Date.parse(d.at) >= start)
+    const realNames = new Set([
+      'paint', 'line', 'write', 'page', 'examine', 'ponder', 'tend', 'plant', 'water', 'pick',
+      'weed', 'rake', 'stack', 'sculpt', 'carve', 'cairn', 'pinmark', 'pin', 'readnotice', 'postnotice',
+      'sortnotice', 'readboard', 'readback', 'weave', 'floatboat', 'skipstone', 'bailjetty', 'coilrope',
+      'mendplank', 'tendfire', 'gatherkindling', 'sweepash', 'layfire', 'hangswing', 'hangfeeder',
+      'touchwater', 'digsand', 'pilesand', 'bucket', 'pushbarrow', 'smoothsand', 'picksticks', 'pickstones',
+      'pullweeds', 'sweeppath', 'picklegacy', 'sweepflags', 'sweepbridge', 'waxboard', 'planeboard',
+      'sawboard', 'tightenvice', 'sowtray', 'mist', 'pickgreens', 'lookup', ...TIDY_ACTS,
+    ])
+    const restNames = new Set(['sit', 'porch', 'lakeside', 'stand', 'roost', 'rest', 'sleep', 'reflect'])
+    const acts = taken.filter((d) => d.ok !== false && d.action && d.action !== 'nothing')
+    const real = acts.filter((d) => realNames.has(String(d.action)))
+    if (out.decisions < 2 || acts.length < 2) return `the block took ${acts.length} act(s)`
+    if (real.length < 2) return `the block had ${real.length} real act(s): ${acts.map((d) => d.action).join(', ')}`
+    const rests = taken.filter((d) => restNames.has(String(d.action)))
+    if (rests.length > 1) return `the block had ${rests.length} rests/stands: ${rests.map((d) => d.action).join(', ')}`
+    for (let i = 1; i < acts.length; i++) {
+      const prev = Date.parse(acts[i - 1].at)
+      const cur = Date.parse(acts[i].at)
+      if (!(cur > prev)) return `${acts[i].action} at ${acts[i].at} is not after ${acts[i - 1].action} at ${acts[i - 1].at}`
+      if (Math.floor(prev / 1000) === Math.floor(cur / 1000)) return `${acts[i - 1].action} and ${acts[i].action} share the second ${acts[i].at}`
+      if (cur - prev < 20_000) return `${acts[i - 1].action} to ${acts[i].action} has only ${cur - prev} ms of gap`
+    }
+    const trace = ((s as unknown as { trace?: { at: string; action: string; refused?: boolean; place?: string }[] }).trace ?? [])
+    for (let i = 1; i < trace.length; i++) {
+      if (Date.parse(trace[i].at) < Date.parse(trace[i - 1].at)) return `the trace is out of order at ${trace[i].at} after ${trace[i - 1].at}`
+    }
+    const tActs = trace.filter((x) => isTraceAct(x))
+    if (tActs.length < 2) return `the trace holds only ${tActs.length} act(s)`
+    for (let i = 1; i < tActs.length; i++) {
+      const prev = Date.parse(tActs[i - 1].at)
+      const cur = Date.parse(tActs[i].at)
+      if (!(cur > prev)) return `trace act ${tActs[i].action} at ${tActs[i].at} is not after ${tActs[i - 1].action} at ${tActs[i - 1].at}`
+      if (Math.floor(prev / 1000) === Math.floor(cur / 1000)) return `trace acts ${tActs[i - 1].action} and ${tActs[i].action} share a second at ${tActs[i].at}`
+      if (cur - prev < 20_000) return `trace acts ${tActs[i - 1].action} to ${tActs[i].action} are only ${cur - prev} ms apart`
+    }
+    const planActs = s.plan?.acts ?? []
+    if (!planActs.length) return 'the block has no timed plan acts'
+    return null
+  } finally {
+    writeFileSync(modeFile, 'normal')
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// Check 342: the trace writer rejects a backward or same-second act, and the
+// repair pass puts an old out-of-order trace and decisions oldest to newest
+// with every act in its own second.
+check(342, 'the trace guard rejects a backward or same-second act, and the repair pass makes an old trace and decisions oldest to newest', () => {
+  const s = blank()
+  const base = '2026-12-20T02:18:23.000Z'
+  ;(s as unknown as { trace?: unknown[] }).trace = [{ at: base, action: 'walk', place: 'garden' }]
+  if (appendTrace(s, { at: '2026-12-20T02:18:22.999Z', action: 'ponder', place: 'garden' }))
+    return 'the guard accepted an act stamped before the last act'
+  if (appendTrace(s, { at: '2026-12-20T02:18:23.500Z', action: 'ponder', place: 'garden' }))
+    return 'the guard accepted an act inside the last act second'
+  if (appendTrace(s, { at: base, action: 'plant', place: 'garden' }))
+    return 'the guard accepted an act with the same timestamp'
+  if (((s as unknown as { trace: unknown[] }).trace ?? []).length !== 1) return 'a refused act was still written to the trace'
+  if (!appendTrace(s, { at: '2026-12-20T02:19:00.000Z', action: 'ponder', place: 'garden' }))
+    return 'the guard refused a real later act'
+  const ordered = (s as unknown as { trace: { at: string; action: string }[] }).trace
+  if (ordered.length !== 2 || ordered[0].action !== 'walk' || ordered[1].action !== 'ponder')
+    return 'the accepted act is not after the walk in the trace'
+  const withSide = blank()
+  ;(withSide as unknown as { trace?: unknown[] }).trace = [{ at: base, action: 'memory', place: 'garden' }]
+  if (!appendTrace(withSide, { at: base, action: 'walk', place: 'garden' }))
+    return 'the guard refused a real act only because a side note shared its time'
+
+  const old = blank()
+  ;(old as unknown as { trace?: unknown[] }).trace = [
+    { at: '2026-12-20T02:22:29.000Z', action: 'stand', place: 'house' },
+    { at: '2026-12-20T02:17:33.878Z', action: 'walk', place: 'house' },
+    { at: '2026-12-20T02:17:33.998Z', action: 'porch', place: 'house' },
+    { at: '2026-12-20T02:18:22.959Z', action: 'walk', place: 'porch' },
+    { at: '2026-12-20T02:18:23.082Z', action: 'ponder', place: 'porch' },
+    { at: '2026-12-20T02:17:34.500Z', action: 'memory', place: 'house' },
+  ]
+  old.decisions = [
+    { at: '2026-12-20T02:22:29.000Z', startedAt: '2026-12-20T02:22:29.000Z', endedAt: '2026-12-20T02:22:29.000Z', action: 'stand', ok: true },
+    { at: '2026-12-20T02:17:33.878Z', startedAt: '2026-12-20T02:17:33.878Z', endedAt: '2026-12-20T02:17:33.878Z', action: 'walk', ok: true },
+    { at: '2026-12-20T02:17:33.998Z', startedAt: '2026-12-20T02:17:33.998Z', endedAt: '2026-12-20T02:17:33.998Z', action: 'porch', ok: true },
+    { at: '2026-12-20T02:18:22.959Z', startedAt: '2026-12-20T02:18:22.959Z', endedAt: '2026-12-20T02:18:22.959Z', action: 'walk', ok: true },
+  ] as unknown as DecisionRecord[]
+  normalizeActLog(old)
+  const tr = (old as unknown as { trace: { at: string; action: string }[] }).trace
+  for (let i = 1; i < tr.length; i++) {
+    if (Date.parse(tr[i].at) < Date.parse(tr[i - 1].at)) return `the repaired trace is out of order at ${tr[i].at}`
+  }
+  const acts = tr.filter((x) => isTraceAct(x))
+  if (acts[0].action !== 'walk' || acts[acts.length - 1].action !== 'stand')
+    return `the repaired trace does not run from the first walk to the last stand: ${acts.map((a) => a.action).join(', ')}`
+  for (let i = 1; i < acts.length; i++) {
+    const prev = Date.parse(acts[i - 1].at)
+    const cur = Date.parse(acts[i].at)
+    if (!(cur > prev)) return `the repaired trace act ${acts[i].action} is not strictly later`
+    if (Math.floor(prev / 1000) === Math.floor(cur / 1000)) return `the repaired trace still has two acts in one second at ${acts[i].at}`
+  }
+  const decs = (old.decisions ?? []) as DecisionRecord[]
+  for (let i = 1; i < decs.length; i++) {
+    const prev = Date.parse(decs[i - 1].at)
+    const cur = Date.parse(decs[i].at)
+    if (!(cur > prev)) return `the repaired decisions are not strictly increasing at ${decs[i].at}`
+    if (Math.floor(prev / 1000) === Math.floor(cur / 1000)) return `the repaired decisions still share a second at ${decs[i].at}`
+  }
+  return null
+})
+
+// Check 343: the live tick path waits a real gap before the next act. The
+// simulated timer resolves at once but advances the fake clock by the requested
+// milliseconds, so the wait hook is exercised without making the test sleep.
+await checkAsync(343, 'the live tick wait hook asks for a 20 to 60 second gap before each next act and the block still lands in order', async () => {
+  const RealDate = Date
+  let clock = Date.parse('2026-12-20T09:00:00.000Z')
+  class FakeDate extends RealDate {
+    constructor(...args: any[]) {
+      if (args.length === 0) super(clock)
+      else super(...(args as [any]))
+    }
+    static now(): number {
+      return clock
+    }
+  }
+  globalThis.Date = FakeDate as unknown as DateConstructor
+  const dir = mkdtempSync(join(tmpdir(), 'rivet-live-wait-'))
+  writeFileSync(modeFile, 'normal')
+  try {
+    const s = blank()
+    s.place = 'studio'
+    s.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+    s.hour = 9
+    s.localDate = '2026-12-20'
+    s.day = 10
+    s.lastTick = new Date(clock).toISOString()
+    s.activity = 'standing in the yard'
+    s.lastResult = ''
+    s.energy = 0.75
+    s.mood = 0.55
+    s.feelings = { fullness: 0.6, energy: 0.65, wonder: 0.6, joy: 0.55, calm: 0.55 }
+    s.decisions = []
+    s.requests = []
+    s.wonders = []
+    ;(s as unknown as { chat?: unknown[] }).chat = []
+    ;(s as unknown as { trace?: unknown[] }).trace = []
+    ;(s as unknown as { thoughtLog?: unknown[] }).thoughtLog = [
+      {
+        at: new Date(clock - 30 * 60_000).toISOString(),
+        text: 'I keep thinking about the long path from the studio to the garden and how the wet stones shine after rain in the early morning light.',
+        from: 'him',
+        topic: 'the yard',
+        source: 'own',
+      },
+    ]
+    syncWorld(s, new Date(clock))
+    const waits: number[] = []
+    const out = await runBlock({
+      state: s,
+      soul: defaultSoul(),
+      now: new Date(clock),
+      madeDir: dir,
+      blockSecs: 300,
+      budgetMs: 600_000,
+      checkpoint: () => {},
+      log: () => {},
+      wait: async (ms: number) => {
+        waits.push(ms)
+        clock += ms
+        await Promise.resolve()
+      },
+    })
+    if (out.decisions < 2) return `the block took ${out.decisions} act(s)`
+    if (!waits.length) return 'the live wait hook was never called'
+    for (const ms of waits) {
+      if (ms < 20_000 || ms > 60_000) return `the live wait asked for ${ms} ms, outside 20 to 60 seconds`
+    }
+    const acts = (s.decisions ?? []).filter((d) => d && d.ok !== false && d.action !== 'nothing')
+    if (acts.length < 2) return `the block took ${acts.length} act(s)`
+    for (let i = 1; i < acts.length; i++) {
+      const prev = Date.parse(acts[i - 1].at)
+      const cur = Date.parse(acts[i].at)
+      if (!(cur > prev)) return `${acts[i].action} at ${acts[i].at} is not after ${acts[i - 1].action} at ${acts[i - 1].at}`
+      if (Math.floor(prev / 1000) === Math.floor(cur / 1000)) return `${acts[i - 1].action} and ${acts[i].action} share a second at ${acts[i].at}`
+      if (cur - prev < 20_000) return `${acts[i - 1].action} to ${acts[i].action} has only ${cur - prev} ms of gap`
+    }
+    const tr = ((s as unknown as { trace?: { at: string; action: string; refused?: boolean }[] }).trace ?? [])
+    for (let i = 1; i < tr.length; i++) {
+      if (Date.parse(tr[i].at) < Date.parse(tr[i - 1].at)) return `the trace is out of order at ${tr[i].at}`
+    }
+    const tActs = tr.filter((x) => isTraceAct(x))
+    for (let i = 1; i < tActs.length; i++) {
+      const prev = Date.parse(tActs[i - 1].at)
+      const cur = Date.parse(tActs[i].at)
+      if (!(cur > prev) || Math.floor(prev / 1000) === Math.floor(cur / 1000))
+        return `trace acts ${tActs[i - 1].action} and ${tActs[i].action} are not in separate later seconds`
+    }
+    return null
+  } finally {
+    globalThis.Date = RealDate
+    writeFileSync(modeFile, 'normal')
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

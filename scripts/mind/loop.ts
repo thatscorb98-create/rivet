@@ -54,6 +54,7 @@ import { chooseSubject, paintTraceLine } from '../../shared/painting'
 import { SPOTS } from '../../shared/zoo'
 import type { Made } from '../../shared/zoo'
 import type { YardFile } from '../../shared/changes'
+import { appendTrace, latestActMs, normalizeActLog } from './trace'
 
 /** The real start and end of an act on the block's own clock. */
 const timedOf = (a: { secs: number }, from: Date): { startedAt: string; endedAt: string } => ({
@@ -81,9 +82,14 @@ const timedOf = (a: { secs: number }, from: Date): { startedAt: string; endedAt:
  * is the first thing the block does, and the note says plainly whether it was
  * done. Every act carries the real start and end time it had on the block clock.
  *
- * Nothing here sleeps for five minutes and nothing is written that the world did
- * not confirm. If the model goes quiet, or the answers cannot be executed, the
- * loop stops, says why, and the block is marked with the seconds it really has.
+ * One step at a time: every act is stamped on the block's own paced clock, and
+ * the live tick waits the real gap before the next act starts. The gap is the
+ * act's own 20 to 60 seconds, so a walk, the thing it was for, and the pause
+ * after it land in different seconds and read as a life, not a burst.
+ *
+ * Nothing is written that the world did not confirm. If the model goes quiet, or
+ * the answers cannot be executed, the loop stops, says why, and the block is
+ * marked with the seconds it really has.
  */
 
 /**
@@ -144,6 +150,11 @@ export type LoopArgs = {
    * of the block is raced with it, so a slow model never holds a line back.
    */
   preempt?: () => Promise<unknown>
+  /**
+   * Wait a real gap between acts. The live tick passes a timer; a simulated block
+   * leaves it out and the same paced clock advances at once for the checks.
+   */
+  wait?: (ms: number) => Promise<void>
 }
 
 /**
@@ -625,13 +636,34 @@ export async function settleLoopPaint(
 }
 
 export async function runBlock(args: LoopArgs): Promise<LoopOut> {
+  const { state, soul, now, blockSecs } = args
+  // The record is always oldest to newest before a block reads or adds to it.
+  normalizeActLog(state)
+  const realWait = typeof args.wait === 'function'
+  const MIN_GAP_MS = 20_000
+  const lastAct = latestActMs(state)
+  const nowMs = Math.max(now.getTime(), realWait ? Date.now() : 0)
+  let clockMs = lastAct > 0 ? Math.max(nowMs, lastAct + MIN_GAP_MS) : nowMs
+  /** The block's paced clock: real wall time in the tick, virtual in a test. */
+  const clockNow = (): Date => new Date(realWait ? Math.max(clockMs, Date.now()) : clockMs)
+  const paceTo = async (target: number): Promise<void> => {
+    const ms = Math.max(target, clockMs)
+    if (realWait) {
+      const delay = ms - Date.now()
+      if (delay > 0 && args.wait) await args.wait(delay)
+      clockMs = Math.max(ms, Date.now())
+    } else {
+      clockMs = ms
+    }
+  }
+  let nextAllowedMs = clockMs
+  const blockStart = new Date(clockMs)
   // the act names done in this block: one act happens once in a block
   const doneNames = new Set<string>()
   // wonders made during this block are never let go in this same block
   const bornWonders = new Set<string>()
   const wonderBornKey = (w: { id?: string; what?: string }): string => String(w?.id ?? w?.what ?? '')
   let stoodBlock = false
-  const { state, soul, now, blockSecs } = args
   const began = Date.now()
   // The old fenced yard had a place called the fence line. Its ground is the
   // open park now, so an old file standing there stands in the park.
@@ -641,8 +673,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (sp) state.spot = { x: sp.x, z: sp.z }
   }
 
-  tickClock(state, now)
-  syncStateInterests(state, soul, now)
+  tickClock(state, blockStart)
+  syncStateInterests(state, soul, blockStart)
   mirrorInnerLife(state, soul)
   const previousNote = state.plan?.note ?? (state.plan ? `"${state.plan.goal}" ended ${state.plan.outcome}.` : '')
 
@@ -667,8 +699,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     steps: [],
     step: 0,
     move: '',
-    startedAt: now.toISOString(),
-    endsAt: new Date(now.getTime() + blockSecs * 1000).toISOString(),
+    startedAt: blockStart.toISOString(),
+    endsAt: new Date(blockStart.getTime() + blockSecs * 1000).toISOString(),
     outcome: 'running',
     after: '',
     note: '',
@@ -681,7 +713,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   state.plan = plan
   state.sleeping = false
   state.resting = false
-  state.worker = { run: state.worker?.run ?? 'local', at: now.toISOString() }
+  state.worker = { run: state.worker?.run ?? 'local', at: blockStart.toISOString() }
 
   event(state, 'worker', `the worker started a block of ${blockSecs} seconds`)
   args.log(`block ${plan.startedAt}: ${plan.goal}`)
@@ -721,14 +753,21 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
 
   while (covered < blockSecs) {
     const remaining = blockSecs - covered
-    // The chat is read before every act, not once a block: a message of the
-    // person's becomes the very next thing he does, in seconds.
-    if (args.check) await args.check()
     if (Date.now() - began > args.budgetMs) {
       stopped = 'budget'
       why = `the worker had run for ${Math.round((Date.now() - began) / 1000)} s`
       break
     }
+    // One step at a time: wait the gap before the next act starts.
+    await paceTo(nextAllowedMs)
+    if (Date.now() - began > args.budgetMs) {
+      stopped = 'budget'
+      why = `the worker had run for ${Math.round((Date.now() - began) / 1000)} s`
+      break
+    }
+    // The chat is read before every act, not once a block: a message of the
+    // person's becomes the very next thing he does, in seconds.
+    if (args.check) await args.check()
     if (decisions >= limitRuleOf(state).maxDecisions) {
       const acts = plan.acts ?? []
       const tail = acts[acts.length - 1]
@@ -750,7 +789,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
 
     // A wondering left alone past its time is let go before the next choice.
-    expireWonders(state, new Date())
+    expireWonders(state, clockNow())
     const view = { state, soul }
     const offered = offersOf(view)
     // The shape of what he has really done, not a guess: the yard has already
@@ -769,7 +808,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       if (!o.needsParam) return true
       if (o.name === 'walk') return true
       if (!YARD_WHOLE.has(o.name)) return false
-      if (o.name === 'lookup' && !nextQuestion(st, new Date())) return false
+      if (o.name === 'lookup' && !nextQuestion(st, clockNow())) return false
       const made = localChosen(o, st, soul).params as Record<string, string>
       return (YARD_NEEDS[o.name] ?? []).every((k) => String(made[k] ?? '').trim().length > 0)
     }
@@ -782,17 +821,17 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const realOffersAt = (dest: string): Offer[] => {
       if (dest === String(state.place ?? '')) return []
       const atDest: CreatureState = { ...state, place: dest }
-      const off = offersOf({ state: atDest, soul }, new Date()).can
+      const off = offersOf({ state: atDest, soul }, clockNow()).can
       const out: Offer[] = []
       for (const o of off) {
         if (!isRealName(o.name)) continue
         if (banned.has(o.name) || doneNames.has(o.name)) continue
         if (o.needsParam && !localReady(o, atDest)) continue
         if (stallOf(state, o.name, dest)) continue
-        if (o.name === 'lookup' && !nextQuestion(atDest, new Date())) continue
+        if (o.name === 'lookup' && !nextQuestion(atDest, clockNow())) continue
         const recent = [...traceNow].reverse().find((x) => !x.refused && x.action === o.name && x.place === dest)
         const coolMs = o.name === 'examine' ? 3_600_000 : o.name === 'water' ? 0 : 10 * 60_000
-        if (coolMs && recent && Date.now() - Date.parse(recent.at) < coolMs) continue
+        if (coolMs && recent && clockNow().getTime() - Date.parse(recent.at) < coolMs) continue
         if (!out.some((x) => x.name === o.name)) out.push(o)
       }
       return out
@@ -878,11 +917,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // each read, and the same question skipped for two days), so the generic
       // ten-minute act cool-down must not hide the computer when a new real
       // question is ready.
-      const questionLookup = o.name === 'lookup' && Boolean(nextQuestion(state, new Date()))
+      const questionLookup = o.name === 'lookup' && Boolean(nextQuestion(state, clockNow()))
       if (!questionLookup && !['water', 'check', 'walk'].includes(o.name)) {
         const trc = ((state as unknown as { trace?: { at: string; action: string; place: string }[] }).trace ?? [])
         const recent = [...trc].reverse().find((x) => x.action === o.name && x.place === String(state.place ?? ''))
-        if (recent && Date.now() - Date.parse(recent.at) < 10 * 60_000) {
+        if (recent && clockNow().getTime() - Date.parse(recent.at) < 10 * 60_000) {
           cannot.push({ name: o.name, why: 'you just did that here. Wait or go somewhere else' })
           return false
         }
@@ -891,7 +930,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       if (o.name === 'examine') {
         const trAll = ((state as unknown as { trace?: { at: string; action: string; place: string }[] }).trace ?? [])
         const lastEx = [...trAll].reverse().find((x) => x.action === 'examine')
-        if (lastEx && lastEx.place === String(state.place ?? '') && Date.now() - Date.parse(lastEx.at) < 3_600_000) {
+        if (lastEx && lastEx.place === String(state.place ?? '') && clockNow().getTime() - Date.parse(lastEx.at) < 3_600_000) {
           cannot.push({ name: 'examine', why: 'you have already looked at this place in the last hour' })
           return false
         }
@@ -1165,7 +1204,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // the studio pulls when he has not painted for a while, or a wish waits:
     // scored, not forced. It is still one place among the others.
     const lastPaint = [...(state.decisions ?? [])].reverse().find((x) => x.action === 'paint' && x.ok !== false)
-    const noPaintLong = !lastPaint || Date.now() - Date.parse(lastPaint.at) > 45 * 60_000
+    const noPaintLong = !lastPaint || clockNow().getTime() - Date.parse(lastPaint.at) > 45 * 60_000
     const hasWish = Boolean((state as unknown as { wish?: unknown; wants?: unknown[]; ask?: unknown }).wish || (state as unknown as { wants?: unknown[] }).wants?.length || (state as unknown as { ask?: unknown }).ask)
     const studioPull = noPaintLong || hasWish ? 14 : 0
     // Every real place of work keeps its own last time from his record. The
@@ -1212,7 +1251,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       if (!t) return 0
       const at = lastTarget[t]
       if (!at) return 40
-      return Math.min(40, ((Date.now() - at) / 60_000) * 1.5)
+      return Math.min(40, ((clockNow().getTime() - at) / 60_000) * 1.5)
     }
     const walkScore = (key: string): number => distTo(key) - 8 * jobsAt(key).length - (key === 'studio' ? studioPull : 0) - stalePull(key) * 6
     const walkTrace = ((state as unknown as { trace?: { at: string; action: string; place: string; refused?: boolean }[] }).trace ?? [])
@@ -1299,7 +1338,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // stands), a block that opened on a walk keeps its own words in code.
     const plainBlock = Boolean(blockMove)
 
-    const observation = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
+    const observation = observeOf({ view, can, cannot, now: clockNow(), blockLeft: remaining, last })
     const ifNull = previousNote ? `\n\nThe block before this one ended like this: ${previousNote}` : ''
     // walks are the loop's move, never his choice: the model sees only what he
     // does where he stands, the jobs and the stills. Word-less acts stay in the
@@ -1348,7 +1387,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // never start a second act, an older line waiting beside it is answered in
       // one plain line of the chat, and his reply is in the chat at once, so the
       // person sees a result in seconds even when the act takes a little longer.
-      const took = takeLines(state, new Date().toISOString())
+      const took = takeLines(state, clockNow().toISOString())
       if (took.chat.length) {
         state.chat = [...(state.chat ?? []), ...took.chat].slice(-80)
         args.log(`took the person's line: ${took.chat[took.chat.length - 1].text.slice(0, 80)}`)
@@ -1509,7 +1548,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         state.decisions = [
           ...(state.decisions ?? []),
           {
-            at: new Date().toISOString(),
+            at: clockNow().toISOString(),
             consider: '',
             notice: '',
             interest: '',
@@ -1551,7 +1590,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (chosenNow && chosenNow.action === 'paint') {
       const p = { ...(chosenNow.params ?? {}) } as Record<string, string>
       if (!p.paintSource) {
-        const choice = chooseSubject(state, soul, new Date())
+        const choice = chooseSubject(state, soul, clockNow())
         chosenNow = {
           ...chosenNow,
           params: { ...p, subject: choice.subject, title: choice.subject, paintSource: JSON.stringify(choice) },
@@ -1579,7 +1618,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const coolDown = (name: string, place: string): Tr | null => {
       if (['pots', 'water', 'check', 'obey', 'walk', 'stand', 'ponder'].includes(name)) return null
       const recent = [...traceOf()].reverse().find((x) => !x.refused && x.action === name && x.place === place)
-      return recent && Date.now() - Date.parse(recent.at) < 10 * 60_000 ? recent : null
+      return recent && clockNow().getTime() - Date.parse(recent.at) < 10 * 60_000 ? recent : null
     }
     // A question pull uses the computer even inside the generic 10-minute act
     // cool-down: nextQuestion already leaves a gap after each lookup and skips
@@ -1588,8 +1627,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (chosenNow && !chosenNow.pulledQuestion && coolDown(chosenNow.action, String(state.place ?? ''))) {
       const recent = coolDown(chosenNow!.action, String(state.place ?? ''))!
       const why = `cool-down: ${chosenNow.action} at ${String(state.place ?? '')} under 10 minutes (last ${recent.at.slice(11, 19)})`
-      const tr = traceOf()
-      ;(state as unknown as { trace: Tr[] }).trace = [...tr, { at: new Date().toISOString(), action: chosenNow.action, place: String(state.place ?? ''), refused: true, why }].slice(-400)
+      appendTrace(state, { at: clockNow().toISOString(), action: chosenNow.action, place: String(state.place ?? ''), refused: true, why }, { side: true })
       args.log(`refused: ${why}`)
       const alt = can.find((o) => o.name !== chosenNow!.action && !WORD_ACTS.has(o.name) && !coolDown(o.name, String(state.place ?? '')))
       chosenNow = alt ? localChosen(alt, state, soul) : null
@@ -1597,7 +1635,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // WONDERING LEADS TO A TRY: the next own act after a wonder is something
     // real at the wonder's own place. A wonder made this block stays open, and
     // one with no fitting try yet stays open for a lookup or a later try.
-    const wonderNow = activeWonder(state, new Date())
+    const wonderNow = activeWonder(state, clockNow())
     if (wonderNow && chosenNow && chosenNow.action !== 'obey' && !waiting) {
       const here = String(state.place ?? '')
       const wPlace = wonderNow.place || wonderPlaceOf(wonderNow.what, here)
@@ -1630,7 +1668,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         })
       const walkThere = chosenName === 'walk' && chosenTo === wPlace
       // A try already used on this thing in the last six hours is not used again.
-      const tryBlocked = (actionName: string): boolean => wonderTryBlocked(state, wonderNow.what, actionName, new Date())
+      const tryBlocked = (actionName: string): boolean => wonderTryBlocked(state, wonderNow.what, actionName, clockNow())
       const safeTry = (o: Offer, skip?: string): boolean =>
         isTryAct(o.name) &&
         wonderTryFits(wonderNow, { action: o.name, params: {}, label: o.label, line: o.line, words: o.param }) &&
@@ -1650,10 +1688,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         offersOf({ state: { ...state, place: dest }, soul }).can.filter(fittingRaw)
       // The fitting-try search only counts at the wonder's own place, never at
       // the place he happened to stand when the wonder started.
-      if (here === wPlace) markWonderLooked(state, wonderNow, new Date().toISOString(), wPlace)
+      if (here === wPlace) markWonderLooked(state, wonderNow, clockNow().toISOString(), wPlace)
       if (!valid) {
         if (allowLetGo) {
-          letGoWonder(state, wonderNow, new Date().toISOString(), 'there is nowhere real to try it')
+          letGoWonder(state, wonderNow, clockNow().toISOString(), 'there is nowhere real to try it')
           args.log(`wonder let go: there is nowhere real to try ${wonderNow.what}`)
         }
       } else if (thisTry && tryBlocked(chosenName)) {
@@ -1663,7 +1701,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           event(state, 'decide', `wonder try: ${chosenNow.action} at ${wPlace}`)
           args.log(`wonder try: ${chosenNow.action} at ${wPlace}`)
         } else if (allowLetGo) {
-          letGoWonder(state, wonderNow, new Date().toISOString(), 'the same tries have already been used there')
+          letGoWonder(state, wonderNow, clockNow().toISOString(), 'the same tries have already been used there')
           const realOffer = can.find((o) => !o.needsParam && !WORD_ACTS.has(o.name) && o.name !== chosenName)
           if (realOffer) chosenNow = localChosen(realOffer, state, soul)
           args.log(`wonder let go: no fresh try left at ${wPlace}`)
@@ -1684,7 +1722,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           } else {
             const fittingHere = rawFitsAt(wPlace)
             if (allowLetGo && fittingHere.length > 0) {
-              letGoWonder(state, wonderNow, new Date().toISOString(), 'nothing left to try there')
+              letGoWonder(state, wonderNow, clockNow().toISOString(), 'nothing left to try there')
               args.log(`wonder let go: nothing left to try at ${wPlace}`)
             } else {
               args.log(`wonder stays open: no fitting try ready at ${wPlace} (${wonderNow.what})`)
@@ -1805,7 +1843,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // to the lookup at the computer. It never replaces the person's line or an
     // ask, and it is recorded on the act in both the changes and the trace.
     if (chosenNow) {
-      const qp = pullWithQuestion({ state, chosen: chosenNow, can, now: new Date() })
+      const qp = pullWithQuestion({ state, chosen: chosenNow, can, now: clockNow() })
       if (qp) {
         chosenNow = qp.chosen
         event(state, 'decide', `question pull: ${qp.question} -> ${qp.pull}`)
@@ -1840,18 +1878,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     event(state, 'decide', `${chosen.action}: ${chosen.because || chosen.say}`, { model: state.lastCall?.model ?? undefined })
     event(state, 'validate', `${chosen.action} is allowed now, ${secs} seconds`)
 
-    // The real moment of this act on the block's own clock: it starts where the
-    // act before it ended, and it ends `secs` later. Two acts can never share a
-    // time, and the block's own timeline adds up to the seconds it really had.
-    // Corbin saw two thoughts 0.27 s apart because every act was stamped with the
-    // wall clock of a fast loop, and two acts cannot happen in a quarter second.
-    const actStart = new Date(Date.parse(plan.startedAt) + covered * 1000)
-    // The block clock above is the plan, and the page plays it. The act itself
-    // happens now: its record, his note, his painting and his board line carry
-    // the real moment. They used to carry the plan's time, which stood in the
-    // future while the page was still playing the block, so every line in his
-    // list read "0 s ago". A thing cannot have happened later than now.
-    const realNow = (): Date => new Date()
+    // The real moment of this act on the paced block clock: it starts after the
+    // previous act's gap, and its own secs are the gap before the next one. Two
+    // acts can never share a second, and the trace guard refuses any that try.
+    const actStart = clockNow()
+    clockMs = Math.max(clockMs, actStart.getTime())
     // his own line about the person's request goes with it, so the page can say
     // what he said when he did it
     const params = chosen.action === 'obey' && chosen.say ? { ...chosen.params, say: chosen.say } : chosen.params
@@ -1862,7 +1893,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       soul,
       action: chosen.action,
       params,
-      now: realNow(),
+      now: actStart,
       madeDir: args.madeDir,
       secs,
       yard: args.yard,
@@ -1877,11 +1908,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       result = await settleLoopPaint(result, {
         state,
         soul,
-        now: realNow(),
+        now: clockNow(),
         madeDir: args.madeDir,
         judge: args.judge,
         log: args.log,
       })
+    }
+    if (chosen.action === 'obey') {
+      const lastTrace = latestActMs(state)
+      if (lastTrace > Date.parse(result.timestamp)) result = { ...result, timestamp: new Date(lastTrace).toISOString() }
     }
     if (chosen.action === 'paint') painting = false
     last = result
@@ -1897,7 +1932,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // the mind spins: fourteen "acts" of nothing, all inside one second.
     let wonderThought = ''
     if (result.success) {
-      const openNow = activeWonder(state, new Date())
+      const openNow = activeWonder(state, clockNow())
       const actPlace = String(result.changes?.place ?? state.place ?? '')
       if (openNow && chosen.action === 'walk' && actPlace === (openNow.place || wonderPlaceOf(openNow.what, actPlace))) {
         markWonderWalked(state, openNow, result.timestamp)
@@ -1950,11 +1985,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           model: state.lastCall?.model ?? null,
         },
       ].slice(-MAX_DECISIONS)
-      const failedTrace = state as unknown as { trace?: { at: string; action: string; place: string; refused?: boolean; why?: string }[] }
-      failedTrace.trace = [
-        ...(failedTrace.trace ?? []),
-        { at: result.timestamp, action: chosen.action, place: failedPlace, refused: true, why: result.message.slice(0, 160) },
-      ].slice(-400)
+      appendTrace(state, { at: result.timestamp, action: chosen.action, place: failedPlace, refused: true, why: result.message.slice(0, 160) }, { side: true })
       soul.runs.cycles += 1
       soul.runs.lastError = result.message.slice(0, 120)
       args.log(`${decisions}. ${chosen.action} -> FAILED: ${result.message.slice(0, 140)}`)
@@ -1963,6 +1994,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       decisions += 1
       plan.decided = decisions
       args.checkpoint()
+      nextAllowedMs = Math.max(nextAllowedMs, actStart.getTime() + secs * 1000)
       if (failed >= 2) {
         stopped = 'invalid'
         why = 'two acts running could not be done at all'
@@ -2060,6 +2092,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     blockLast = chosen.action
     sinceWalk = chosen.action === 'walk' ? 0 : sinceWalk + 1
     covered += secs
+    const resultMs = Date.parse(result.timestamp)
+    nextAllowedMs = Math.max(actStart.getTime() + secs * 1000, Number.isFinite(resultMs) ? resultMs + Math.min(60, Math.max(20, secs)) * 1000 : 0)
     decisions += 1
     plan.decided = decisions
 
@@ -2188,7 +2222,6 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       refused?: boolean
       why?: string
     }
-    const tr = state as unknown as { trace?: ({ at: string; action: string; place: string } & TraceExtra)[] }
     const extra: TraceExtra = {}
     for (const key of [
       'subject',
@@ -2216,10 +2249,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     for (const key of ['imagined', 'entered', 'indoors', 'sitting'] as const) {
       if (typeof result.changes?.[key] === 'boolean') (extra as Record<string, unknown>)[key] = result.changes[key]
     }
-    tr.trace = [
-      ...(tr.trace ?? []),
-      { at: record.at, action: record.action, place: String(doneAt || state.place || ''), ...extra },
-    ].slice(-400)
+    appendTrace(state, { at: record.at, action: record.action, place: String(doneAt || state.place || ''), ...extra })
 
     // What the strip says comes only from what the act really recorded. The
     // model's own "doing" line is never the strip: it could announce a card or
@@ -2293,11 +2323,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // every forty-five seconds.
     const fallbackAction = 'stand'
     const fallbackSecs = Math.max(60, blockSecs)
-    const at2 = new Date(Date.parse(plan.startedAt) + fallbackSecs * 1000)
+    await paceTo(Math.max(nextAllowedMs, latestActMs(state) + MIN_GAP_MS))
+    const at2 = clockNow()
     const r = perform({ state, soul, action: fallbackAction, params: {}, now: at2, madeDir: args.madeDir, secs: fallbackSecs, yard: args.yard })
     last = r
     const only = blockActOf(fallbackAction, {}, state.place, 'standing quietly', fallbackSecs)
-    plan.acts = [{ ...only, ...timedOf(only, new Date(plan.startedAt)) }]
+    plan.acts = [{ ...only, ...timedOf(only, at2) }]
     state.activity = 'standing still'
     state.activityAt = r.timestamp
     covered = Math.max(covered, fallbackSecs)
@@ -2326,8 +2357,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         model: state.lastCall?.model ?? null,
       },
     ].slice(-MAX_DECISIONS)
-    const tr2 = state as unknown as { trace?: { at: string; action: string; place: string }[] }
-    tr2.trace = [...(tr2.trace ?? []), { at: r.timestamp, action: fallbackAction, place: String(state.place ?? '') }].slice(-400)
+    appendTrace(state, { at: r.timestamp, action: fallbackAction, place: String(state.place ?? '') })
     event(state, 'act', r.success ? `stood quietly for a while, so the block is not nothing` : 'stood still, so the block is not nothing')
   }
 
@@ -2340,7 +2370,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   plan.outcome = covered >= blockSecs ? 'done' : 'partly'
   plan.decided = decisions
   plan.after = state.decisions?.[state.decisions.length - 1]?.next ?? ''
-  plan.endsAt = new Date(Date.parse(plan.startedAt) + Math.min(covered, blockSecs) * 1000).toISOString()
+  const lastTimed = acts.length ? acts[acts.length - 1] : null
+  plan.endsAt = lastTimed?.endedAt ?? new Date(Date.parse(plan.startedAt) + Math.min(covered, blockSecs) * 1000).toISOString()
   if (covered < blockSecs) plan.partial = true
   const summary = acts.length
     ? `${acts.length} acts over ${covered} of ${blockSecs} seconds: ${plan.steps.join('; ')}`
@@ -2359,7 +2390,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // only a real act becomes the next goal. His own walk is not a goal: a walk
     // with no reason is how a block covered for an empty yard.
     const next = real && real.toLowerCase() !== goalText.toLowerCase() ? goalTitleOf(real) : ''
-    intention = next ? { title: next, step: 1, of: 1, at: new Date().toISOString() } : null
+    intention = next ? { title: next, step: 1, of: 1, at: clockNow().toISOString() } : null
     state.intention = intention
     event(
       state,
@@ -2371,8 +2402,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   // The strip keeps the activity written by the last real act. The block's
   // planned line is only a plan and never overwrites what really happened.
   state.ticks = (state.ticks ?? 0) + 1
-  tickClock(state, now)
-  state.lastTick = new Date().toISOString()
+  tickClock(state, clockNow())
+  state.lastTick = clockNow().toISOString()
   event(state, 'worker', `the block closed: ${summary}`)
 
   return { decisions, covered, calls: modelCalls, stopped, last, why }

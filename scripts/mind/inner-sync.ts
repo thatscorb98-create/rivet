@@ -1,5 +1,6 @@
 import type { CreatureState } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
+import { appendTrace } from './trace'
 import {
   aliveInsights,
   completeDreamsFor,
@@ -68,8 +69,10 @@ export function mirrorInnerLife(state: CreatureState, soul: Soul): void {
 /** Put the trace lines on the state and keep the page list in step. */
 export function applyInnerEvents(state: CreatureState, soul: Soul, events: InnerEvent[], place = String(state.place ?? '')): void {
   if (!events.length) return
-  const host = state as unknown as { trace?: Record<string, unknown>[] }
-  host.trace = [...(host.trace ?? []), ...events.map((e) => innerTraceOf(e, place))].slice(-400)
+  for (const event of events) {
+    const line = innerTraceOf(event, place) as { at?: string; action?: string; [key: string]: unknown }
+    if (line && typeof line.at === 'string' && typeof line.action === 'string') appendTrace(state, { ...line, at: line.at, action: line.action }, { side: true })
+  }
   mirrorInnerLife(state, soul)
 }
 

@@ -48,6 +48,7 @@ import { hasOpenAsk, plainAsk, recordAsk } from '../../shared/asks'
 import { isActLabel, shortLine } from '../../shared/words'
 import { cannotLineFor, questionAnswer, talkAnswer, varyOpening } from '../../shared/answers'
 import { placeLabelOf } from '../../shared/places'
+import { appendTrace } from './trace'
 import { kindOf } from '../../shared/lines'
 import { isSelfPicture, spotOf, type Made, type PendingPainting, type SpotKey } from '../../shared/zoo'
 import { seenFrom, thingNamed as thingInYard } from '../../shared/yard'
@@ -1014,21 +1015,26 @@ export function perform(args: ActArgs): ActionResult {
       let walkedNow = false
       let walkedTo: SpotKey | '' = ''
       let lastActivity = ''
+      // One step at a time inside a request too: the walk is stamped where it
+      // happens, and the act it was for starts one real gap later.
+      let stepMs = now.getTime()
+      const stepNow = (): Date => new Date(stepMs)
+      let lastStepAt = now.toISOString()
       const fromAct: Record<string, string | number | boolean> = {}
       const sayInChat = sayChat
       // A walk that really happened is written into the state before the act:
       // its own trace line and its own decision, so the page and the record
       // never show an arrival without the walk that put him there.
-      const markWalk = (key: SpotKey, message: string): void => {
+      const markWalk = (key: SpotKey, message: string, walkedAt = stepNow().toISOString()): void => {
         walkedNow = true
         walkedTo = key
         lastActivity = state.activity
-        const tr = state as unknown as { trace?: { at: string; action: string; place: string }[] }
-        tr.trace = [...(tr.trace ?? []), { at: now.toISOString(), action: 'walk', place: key }].slice(-400)
+        lastStepAt = walkedAt
+        appendTrace(state, { at: walkedAt, action: 'walk', place: key })
         const rec: DecisionRecord = {
-          at: now.toISOString(),
-          startedAt: now.toISOString(),
-          endedAt: now.toISOString(),
+          at: walkedAt,
+          startedAt: walkedAt,
+          endedAt: walkedAt,
           consider: '',
           notice: '',
           interest: '',
@@ -1047,7 +1053,13 @@ export function perform(args: ActArgs): ActionResult {
         state.decisions = [...(state.decisions ?? []), rec].slice(-80)
       }
       const run = (action: string, p: Record<string, string> = {}): ActionResult => {
-        const result = perform({ ...args, action, params: p })
+        const result = perform({ ...args, action, params: p, now: stepNow() })
+        if (result.success) {
+          lastStepAt = result.timestamp
+          const ms = Date.parse(result.timestamp)
+          const gap = Math.max(20, Math.min(60, Math.round(result.secs ?? 30)))
+          if (Number.isFinite(ms)) stepMs = Math.max(stepMs, ms + gap * 1000)
+        }
         Object.assign(fromAct, result.changes)
         return result
       }
@@ -1060,7 +1072,7 @@ export function perform(args: ActArgs): ActionResult {
           real = true
           lastActivity = state.activity
           done.push(walked.message)
-          markWalk(key, walked.message)
+          markWalk(key, walked.message, walked.timestamp)
         }
       }
 
@@ -1121,7 +1133,7 @@ export function perform(args: ActArgs): ActionResult {
             real = r.success || real
             stepResults.push({ act: 'walk', ok: r.success, message: r.message })
             done.push(r.message)
-            if (r.success) markWalk(to, r.message)
+            if (r.success) markWalk(to, r.message, r.timestamp)
           }
           // a seat is for sitting on: he does not stop at the bench and leave
           if (to === 'seat') {
@@ -1161,7 +1173,7 @@ export function perform(args: ActArgs): ActionResult {
             stepResults.push({ act: 'paint', ok: r.success, message: r.message })
             done.push(r.message)
           } else {
-            const choice = chooseSubject(state, soul, now)
+            const choice = chooseSubject(state, soul, stepNow())
             const r = run('paint', { subject: choice.subject, title: choice.subject, paintSource: JSON.stringify(choice) })
             real = r.success || real
             if (r.success) lastActivity = state.activity
@@ -1336,8 +1348,7 @@ export function perform(args: ActArgs): ActionResult {
         fromAct.activity = state.activity
         if (walkedNow && walkedTo) fromAct.walkedTo = walkedTo
         if (intent.act !== 'walk') {
-          const tr = state as unknown as { trace?: { at: string; action: string; place: string }[] }
-          tr.trace = [...(tr.trace ?? []), { at: now.toISOString(), action: intent.act, place: state.place }].slice(-400)
+          appendTrace(state, { at: lastStepAt, action: intent.act, place: state.place })
         }
         close('done', didShort)
         return ok(`${did} The request is closed, and the page says so.`, { request: 'done', intent: intent.act, ...fromAct }, [
@@ -1420,6 +1431,7 @@ export function perform(args: ActArgs): ActionResult {
       }
     }
     let walkedForWork = false
+    let innerAt = now
     if (
       read.place &&
       read.action !== 'lap' &&
@@ -1428,7 +1440,8 @@ export function perform(args: ActArgs): ActionResult {
     ) {
       // A real walk first, with its own trace line and decision, so a picture
       // never appears at the studio without the walk that took him there.
-      const walked = perform({ ...args, action: 'walk', params: { to: read.place } })
+      const walkedAt = now.toISOString()
+      const walked = perform({ ...args, action: 'walk', params: { to: read.place }, now: new Date(walkedAt) })
       if (!walked.success) {
         close('couldnot', walked.message)
         if (!said) ask.said = 'I could not walk there just now.'
@@ -1441,12 +1454,11 @@ export function perform(args: ActArgs): ActionResult {
         )
       }
       walkedForWork = true
-      const tr = state as unknown as { trace?: { at: string; action: string; place: string }[] }
-      tr.trace = [...(tr.trace ?? []), { at: now.toISOString(), action: 'walk', place: read.place }].slice(-400)
+      appendTrace(state, { at: walked.timestamp, action: 'walk', place: read.place })
       const rec: DecisionRecord = {
-        at: now.toISOString(),
-        startedAt: now.toISOString(),
-        endedAt: now.toISOString(),
+        at: walked.timestamp,
+        startedAt: walked.timestamp,
+        endedAt: walked.timestamp,
         consider: '',
         notice: '',
         interest: '',
@@ -1463,8 +1475,10 @@ export function perform(args: ActArgs): ActionResult {
         model: state.lastCall?.model ?? null,
       }
       state.decisions = [...(state.decisions ?? []), rec].slice(-80)
+      const walkMs = Date.parse(walked.timestamp)
+      innerAt = new Date((Number.isFinite(walkMs) ? walkMs : now.getTime()) + 20_000)
     }
-    const inner = perform({ ...args, action: read.action, params: innerParams })
+    const inner = perform({ ...args, action: read.action, params: innerParams, now: innerAt })
     if (!inner.success) {
       close('couldnot', inner.message)
       if (!said)
@@ -1480,6 +1494,7 @@ export function perform(args: ActArgs): ActionResult {
         [`What he asked for is closed. Your line about it: "${ask.said ?? ''}".`],
       )
     }
+    appendTrace(state, { at: inner.timestamp, action: read.action, place: state.place })
     close('done', inner.message.replace(/^You /, ''))
     if (!said) {
       const doneWords = ownWordsOf(inner.message).replace(/^I\s+/i, '')
