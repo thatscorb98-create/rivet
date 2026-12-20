@@ -4,7 +4,7 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 14,
   "mood": 1,
-  "energy": 0.98,
+  "energy": 0.999,
   "needs": {
     "rest": 0,
     "curiosity": 0,
@@ -13,7 +13,7 @@
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "standing at the easel, waiting for the eyes",
+  "activity": "reading an old note back",
   "place": "journal",
   "spot": {
     "x": -6.25,
@@ -156,9 +156,9 @@
   "hour": 5.87,
   "localDate": "2026-12-20",
   "lastAction": "journal",
-  "lastResult": "You drew a common type of sand at the easel. It waits for the eyes to see it (http 503). It is not judged yet.",
-  "thought": "I stayed seated the full five minutes at the water seat, then walked to the big tree and planted a bean, and came back to a blank picture.",
-  "thoughtAt": "2026-12-20T10:46:30.745Z",
+  "lastResult": "You read back an older note of yours: \"From my water seat I folded a garden leaf into a boat and let it drift to the pond’s end. I skipped a stone, watching it\"",
+  "thought": "read an older note back",
+  "thoughtAt": "2026-12-20T10:52:51.721Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-20T10:51:55.270Z",
@@ -167,14 +167,25 @@
     "goal": "the next five minutes",
     "steps": [],
     "step": 0,
-    "move": "",
+    "move": "journal",
     "startedAt": "2026-12-20T10:52:16.949Z",
     "endsAt": "2026-12-20T10:57:16.949Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
-    "decided": 0
+    "acts": [
+      {
+        "at": "journal",
+        "do": "read an older note back",
+        "secs": 32,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-20T10:52:51.721Z",
+        "endedAt": "2026-12-20T10:53:23.721Z"
+      }
+    ],
+    "decided": 2
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -182,16 +193,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-20T10:41:40.668Z",
-      "kind": "act",
-      "text": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2026-12-20T10:42:00.729Z",
-      "kind": "act",
-      "text": "You smoothed the sand flat again. 0 holes and 1 mound are gone."
-    },
     {
       "at": "2026-12-20T10:42:43.039Z",
       "kind": "act",
@@ -261,6 +262,16 @@
       "at": "2026-12-20T10:51:02.605Z",
       "kind": "act",
       "text": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door."
+    },
+    {
+      "at": "2026-12-20T10:52:18.479Z",
+      "kind": "act",
+      "text": "You already tried write for the note in the last six hours. Try something else there."
+    },
+    {
+      "at": "2026-12-20T10:52:51.721Z",
+      "kind": "act",
+      "text": "You read back an older note of yours: \"From my water seat I folded a garden leaf into a boat and let it drift to the pond’s end. I skipped a stone, watching it\""
     }
   ],
   "letters": [
@@ -516,12 +527,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-20T10:37:40.063Z",
-      "day": 14,
-      "kind": "thought",
-      "text": "loading the wheelbarrow and pushing it"
-    },
-    {
       "at": "2026-12-20T10:40:10.845Z",
       "day": 14,
       "kind": "thought",
@@ -586,6 +591,12 @@
       "day": 14,
       "kind": "thought",
       "text": "skip a stone from the jetty"
+    },
+    {
+      "at": "2026-12-20T10:52:51.721Z",
+      "day": 14,
+      "kind": "thought",
+      "text": "read an older note back"
     }
   ],
   "places": {
@@ -636,11 +647,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.809,
-    "energy": 0.98,
-    "wonder": 0.168,
-    "joy": 0.9,
-    "calm": 0.47
+    "fullness": 0.8,
+    "energy": 0.999,
+    "wonder": 0.158,
+    "joy": 0.91,
+    "calm": 0.5
   },
   "frustration": 1,
   "project": null,
@@ -661,7 +672,7 @@
         "place": "middle"
       }
     ],
-    "last": "You drew a common type of sand at the easel. It waits for the eyes to see it (http 503). It is not judged yet.",
+    "last": "You read back an older note of yours: \"From my water seat I folded a garden leaf into a boat and let it drift to the pond’s end. I skipped a stone, watching it\"",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -679,11 +690,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-20T07:52:11.964Z",
-        "growth": 0.49840604166666697,
-        "hoursGrown": 3.3227069444444455,
+        "growth": 0.49989791666666694,
+        "hoursGrown": 3.332652777777779,
         "waterings": 1,
         "lastWateredAt": "2026-12-20T07:52:11.964Z",
-        "at": "2026-12-20T10:52:15.916Z",
+        "at": "2026-12-20T10:52:51.721Z",
         "picked": 15,
         "pickedAt": "2026-12-20T06:02:10.441Z",
         "tends": 0,
@@ -764,11 +775,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-20T08:10:47.560Z",
-        "growth": 0.4519228750000002,
-        "hoursGrown": 3.0128191666666666,
+        "growth": 0.4534147500000002,
+        "hoursGrown": 3.022765,
         "waterings": 1,
         "lastWateredAt": "2026-12-20T08:10:47.560Z",
-        "at": "2026-12-20T10:52:15.916Z",
+        "at": "2026-12-20T10:52:51.721Z",
         "picked": 10,
         "pickedAt": "2026-12-20T07:52:54.503Z",
         "tends": 0,
@@ -828,7 +839,7 @@
         "picked": 9
       }
     ],
-    "at": "2026-12-20T10:52:15.916Z",
+    "at": "2026-12-20T10:52:51.721Z",
     "work": [
       {
         "at": "2026-12-20T06:01:27.862Z",
@@ -10593,7 +10604,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 14695,
+  "signalsSeenId": 14696,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10794,85 +10805,9 @@
   ],
   "worker": {
     "run": "50615691455",
-    "at": "2026-12-20T10:52:16.980Z"
+    "at": "2026-12-20T10:52:51.724Z"
   },
   "events": [
-    {
-      "at": "2026-12-20T10:49:32.244Z",
-      "kind": "act",
-      "text": "look at his last picture (20 s)"
-    },
-    {
-      "at": "2026-12-20T10:49:32.244Z",
-      "kind": "result",
-      "text": "You stood back from \"the sun\". You painted the sun: a round sun with short rays around it. The older painter said: works \"A large orange circle with orange rays sits low over a brown ground under a blue sky.\", weak \"The rays are uneven and "
-    },
-    {
-      "at": "2026-12-20T10:49:32.244Z",
-      "kind": "observe",
-      "text": "The note is about the picture in front of you, not about any other."
-    },
-    {
-      "at": "2026-12-20T10:49:32.244Z",
-      "kind": "memory",
-      "text": "kept: You stood back from \"the sun\". You painted the sun: a round sun with short rays around it. The older painter said: works"
-    },
-    {
-      "at": "2026-12-20T10:49:52.679Z",
-      "kind": "observe",
-      "text": "It is day 14, 05:49. The light is first grey light. clear, the sea doing its one colour. — You are at the art studio. An open room on the street with an easel and canvas inside it and an open door."
-    },
-    {
-      "at": "2026-12-20T10:49:52.679Z",
-      "kind": "decide",
-      "text": "walk: no model call, the yard offered it"
-    },
-    {
-      "at": "2026-12-20T10:49:52.681Z",
-      "kind": "decide",
-      "text": "walk: walk to jetty to float a leaf boat from the jetty",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-20T10:49:52.681Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-20T10:49:52.683Z",
-      "kind": "act",
-      "text": "walk to jetty to float a leaf boat from the jetty (20 s)"
-    },
-    {
-      "at": "2026-12-20T10:49:52.683Z",
-      "kind": "result",
-      "text": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
-    },
-    {
-      "at": "2026-12-20T10:49:52.683Z",
-      "kind": "observe",
-      "text": "Close by: the small jetty, a clean plank walk over the pond with one small tied boat; the pond, still water, the sky lying in it."
-    },
-    {
-      "at": "2026-12-20T10:49:52.683Z",
-      "kind": "memory",
-      "text": "kept: You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
-    },
-    {
-      "at": "2026-12-20T10:50:12.819Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: floatboat, skipstone"
-    },
-    {
-      "at": "2026-12-20T10:50:12.849Z",
-      "kind": "observe",
-      "text": "You are at the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff. — Your body is doing this: walking to the small jetty."
-    },
-    {
-      "at": "2026-12-20T10:50:12.849Z",
-      "kind": "decide",
-      "text": "arrival: floatboat at jetty"
-    },
     {
       "at": "2026-12-20T10:50:12.851Z",
       "kind": "decide",
@@ -11000,6 +10935,83 @@
       "at": "2026-12-20T10:52:16.980Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds"
+    },
+    {
+      "at": "2026-12-20T10:52:17.737Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: write, write"
+    },
+    {
+      "at": "2026-12-20T10:52:18.102Z",
+      "kind": "observe",
+      "text": "It is day 14, 05:52. The light is first grey light. clear, the sea doing its one colour. — You are at the journaling place. An open room on the street with a desk, a stool, a notebook and an open door."
+    },
+    {
+      "at": "2026-12-20T10:52:18.103Z",
+      "kind": "recall",
+      "text": "sat at water seat for five minutes · next: stand and think at house"
+    },
+    {
+      "at": "2026-12-20T10:52:18.474Z",
+      "kind": "decide",
+      "text": "arrival: write at journal"
+    },
+    {
+      "at": "2026-12-20T10:52:18.479Z",
+      "kind": "decide",
+      "text": "write: write in his journal",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T10:52:18.479Z",
+      "kind": "validate",
+      "text": "write is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-20T10:52:18.484Z",
+      "kind": "error",
+      "text": "You already tried write for the note in the last six hours. Try something else there."
+    },
+    {
+      "at": "2026-12-20T10:52:51.445Z",
+      "kind": "observe",
+      "text": "Your body is doing this: finding that it cannot be done just now. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the"
+    },
+    {
+      "at": "2026-12-20T10:52:51.718Z",
+      "kind": "decide",
+      "text": "arrival: readback at journal"
+    },
+    {
+      "at": "2026-12-20T10:52:51.721Z",
+      "kind": "decide",
+      "text": "readback: read an older note back",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T10:52:51.721Z",
+      "kind": "validate",
+      "text": "readback is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-20T10:52:51.724Z",
+      "kind": "act",
+      "text": "read an older note back (32 s)"
+    },
+    {
+      "at": "2026-12-20T10:52:51.724Z",
+      "kind": "result",
+      "text": "You read back an older note of yours: \"From my water seat I folded a garden leaf into a boat and let it drift to the pond’s end. I skipped a stone, watching it\""
+    },
+    {
+      "at": "2026-12-20T10:52:51.724Z",
+      "kind": "observe",
+      "text": "It is in your own words, from another day."
+    },
+    {
+      "at": "2026-12-20T10:52:51.724Z",
+      "kind": "memory",
+      "text": "kept: You read back an older note of yours: \"From my water seat I folded a garden leaf into a boat and let it drift to the pon"
     }
   ],
   "lastCall": {
@@ -11012,71 +11024,19 @@
   },
   "last": {
     "success": true,
-    "action": "paint",
-    "message": "You drew a common type of sand at the easel. It waits for the eyes to see it (http 503). It is not judged yet.",
+    "action": "readback",
+    "message": "You read back an older note of yours: \"From my water seat I folded a garden leaf into a boat and let it drift to the pond’s end. I skipped a stone, watching it\"",
     "changes": {
-      "place": "studio",
-      "station": "the easel",
-      "pending": true,
-      "waiting": true,
-      "unjudged": true,
-      "attempts": 0
+      "readback": "2026-12-20T10:32:40.944Z"
     },
     "observations": [
-      "The eyes did not answer (http 503). The picture stays on the easel."
+      "It is in your own words, from another day."
     ],
-    "timestamp": "2026-12-20T10:11:12.162Z",
-    "secs": 60
+    "timestamp": "2026-12-20T10:52:51.721Z",
+    "secs": 32
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-20T09:55:03.815Z",
-      "startedAt": "2026-12-20T09:55:03.815Z",
-      "endedAt": "2026-12-20T09:55:03.815Z",
-      "changes": {
-        "place": "porch"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "",
-      "say": "",
-      "think": "",
-      "next": "",
-      "ok": false,
-      "result": "The picture is in the art studio, and you are not standing there.",
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-20T09:55:24.308Z",
-      "startedAt": "2026-12-20T09:55:24.308Z",
-      "endedAt": "2026-12-20T09:55:24.308Z",
-      "changes": {
-        "place": "sandbox",
-        "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-        "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "sandbox"
-      },
-      "because": "",
-      "say": "",
-      "think": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard.",
-      "learned": "Close by: the sandbox, a house-sized wooden box full of sand on its own plot, with a path to it; the bucket, a metal bucket sitting on the wooden edge of the sa",
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-20T09:55:44.449Z",
       "startedAt": "2026-12-20T09:55:44.449Z",
@@ -13140,14 +13100,55 @@
       "learned": "Close by: the journal door pot, one clay pot beside the journaling place step; the potted seedlings, three clay pots with new shoots along the greenhouse wall.",
       "secs": 33,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T10:52:18.479Z",
+      "startedAt": "2026-12-20T10:52:18.479Z",
+      "endedAt": "2026-12-20T10:52:18.479Z",
+      "changes": {
+        "place": "journal"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "write",
+      "params": {
+        "words": "the full five minutes"
+      },
+      "because": "",
+      "say": "",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "You already tried write for the note in the last six hours. Try something else there.",
+      "secs": 32,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T10:52:51.721Z",
+      "startedAt": "2026-12-20T10:52:51.721Z",
+      "endedAt": "2026-12-20T10:52:51.721Z",
+      "changes": {
+        "readback": "2026-12-20T10:32:40.944Z",
+        "place": "journal"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "readback",
+      "params": {},
+      "because": "",
+      "say": "read an older note back",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You read back an older note of yours: \"From my water seat I folded a garden leaf into a boat and let it drift to the pond’s end. I skipped a stone, watching it\"",
+      "learned": "It is in your own words, from another day.",
+      "secs": 32,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-20T09:39:02.247Z",
-      "text": "read back: \"Sitting at the water seat, I watched the painted band settle, its three shades and thin ed\"",
-      "place": "journal"
-    },
     {
       "at": "2026-12-20T09:42:48.473Z",
       "text": "wondered about the garden bed",
@@ -13242,6 +13243,11 @@
       "at": "2026-12-20T10:48:01.935Z",
       "text": "stood and thought about the small tree",
       "place": "tree"
+    },
+    {
+      "at": "2026-12-20T10:52:51.721Z",
+      "text": "read back: \"From my water seat I folded a garden leaf into a boat and let it drift to the pond’s end. \"",
+      "place": "journal"
     }
   ],
   "lowDay": null,
@@ -13551,20 +13557,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-20T10:27:01.201Z",
-      "action": "floatboat",
-      "what": "float a leaf boat from the jetty",
-      "place": "jetty",
-      "felt": {
-        "fullness": 77,
-        "energy": 94,
-        "wonder": 16,
-        "joy": 94,
-        "calm": 45
-      },
-      "said": "float a leaf boat from the jetty"
-    },
     {
       "at": "2026-12-20T10:27:28.638Z",
       "action": "skipstone",
@@ -14107,9 +14099,23 @@
         "calm": 47
       },
       "said": ""
+    },
+    {
+      "at": "2026-12-20T10:52:51.721Z",
+      "action": "readback",
+      "what": "read an older note back",
+      "place": "journal",
+      "felt": {
+        "fullness": 80,
+        "energy": 100,
+        "wonder": 16,
+        "joy": 91,
+        "calm": 50
+      },
+      "said": "read an older note back"
     }
   ],
-  "lastLine": "skip a stone from the jetty",
+  "lastLine": "read an older note back",
   "chat": [
     {
       "at": "2026-12-16T00:44:02.786835+00:00",
@@ -14508,7 +14514,7 @@
       "text": "What would you like to paint"
     }
   ],
-  "activityAt": "2026-12-20T10:46:30.745Z",
+  "activityAt": "2026-12-20T10:52:51.721Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?"
@@ -15117,11 +15123,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-20T07:52:11.964Z",
-      "growth": 0.49840604166666697,
-      "hoursGrown": 3.3227069444444455,
+      "growth": 0.49989791666666694,
+      "hoursGrown": 3.332652777777779,
       "waterings": 1,
       "lastWateredAt": "2026-12-20T07:52:11.964Z",
-      "at": "2026-12-20T10:52:15.916Z",
+      "at": "2026-12-20T10:52:51.721Z",
       "picked": 15,
       "pickedAt": "2026-12-20T06:02:10.441Z",
       "tends": 0,
@@ -15202,11 +15208,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-20T08:10:47.560Z",
-      "growth": 0.4519228750000002,
-      "hoursGrown": 3.0128191666666666,
+      "growth": 0.4534147500000002,
+      "hoursGrown": 3.022765,
       "waterings": 1,
       "lastWateredAt": "2026-12-20T08:10:47.560Z",
-      "at": "2026-12-20T10:52:15.916Z",
+      "at": "2026-12-20T10:52:51.721Z",
       "picked": 10,
       "pickedAt": "2026-12-20T07:52:54.503Z",
       "tends": 0,
@@ -15327,27 +15333,6 @@
     "scrapes": 224
   },
   "trace": [
-    {
-      "at": "2026-12-20T07:16:35.460Z",
-      "action": "walk",
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "via": "door",
-      "interest": "the house",
-      "pull": "walk",
-      "entered": true,
-      "indoors": true
-    },
-    {
-      "at": "2026-12-20T07:16:55.576Z",
-      "action": "porch",
-      "place": "porch",
-      "station": "the porch chair",
-      "chair": "the porch chair",
-      "bench": "the porch chair",
-      "sitting": true
-    },
     {
       "at": "2026-12-20T07:17:47.785Z",
       "action": "ponder",
@@ -18035,6 +18020,18 @@
       "via": "door",
       "entered": true,
       "indoors": true
+    },
+    {
+      "at": "2026-12-20T10:52:18.479Z",
+      "action": "write",
+      "place": "journal",
+      "refused": true,
+      "why": "You already tried write for the note in the last six hours. Try something else there."
+    },
+    {
+      "at": "2026-12-20T10:52:51.721Z",
+      "action": "readback",
+      "place": "journal"
     }
   ],
   "sitting": null,
