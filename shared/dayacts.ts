@@ -64,73 +64,75 @@ export const CHORE_ACTIONS = new Set([
   'sweepflags',
 ])
 
-const LANDMARK_CHORE_COUNTERS: Record<string, [string, string]> = {
-  sowtray: ['greenhouse', 'sown'],
-  mist: ['greenhouse', 'watered'],
-  pickgreens: ['greenhouse', 'picked'],
-  planeboard: ['workbench', 'planed'],
-  sawboard: ['workbench', 'sawn'],
-  tightenvice: ['workbench', 'fixed'],
-  crossbridge: ['footbridge', 'crossed'],
-  sweepbridge: ['footbridge', 'swept'],
-  mendbridge: ['footbridge', 'mended'],
-  postnotice: ['parkboard', 'posted'],
-  sortnotice: ['parkboard', 'tidied'],
-  bailjetty: ['jetty', 'bailed'],
-  coilrope: ['jetty', 'coiled'],
-  mendplank: ['jetty', 'mended'],
-  gatherkindling: ['firepit', 'kindled'],
-  sweepash: ['firepit', 'swept'],
-  layfire: ['firepit', 'lit'],
-}
-
-const KEEPSAKE_CHORE_COUNTERS: Record<string, [string, string]> = {
-  tendfire: ['firepit', 'tended'],
-  sweepflags: ['path', 'swept'],
-}
-
 const countOf = (value: unknown): number => {
   const n = Number(value)
   return Number.isFinite(n) && n > 0 ? n : 0
 }
 
+/** The day key for the calendar day in his state, used for today's chore counts. */
+const choreDayOf = (state: CreatureState, now: Date): string =>
+  String(state.localDate ?? '').slice(0, 10) || dateKey(now.toISOString())
+
 /**
- * How many times this chore has really been done, from his own state.
+ * Record one real chore done today, in a small persistent day record.
+ * Lifetime counters never mean "twice today": they only say the place has
+ * been worked before. Today's count lives with the day key and resets with it.
+ */
+export function recordChoreToday(state: CreatureState, action: string, now: Date = new Date()): void {
+  if (!CHORE_ACTIONS.has(action)) return
+  const day = choreDayOf(state, now)
+  const world = ((state.world ?? {}) as unknown) as Record<string, unknown>
+  const old = (world.choresToday ?? {}) as { day?: string; counts?: Record<string, number> }
+  const counts = old.day === day && old.counts ? { ...old.counts } : {}
+  counts[action] = countOf(counts[action]) + 1
+  world.choresToday = { day, counts }
+  state.world = world as CreatureState['world']
+}
+
+/**
+ * How many times this chore has really been done today, from his own state.
  *
- * The world keeps lifetime counters for landmark and keepsake jobs, and for
- * tidying, stacked wood and cleared clutter. Today's decision, try and work
- * records fill the rest. Nothing is invented and nothing is written here.
+ * A dated day record is the main source. Dated decisions, tries and work
+ * entries fill any act recorded before the day record existed. Lifetime world
+ * counters are deliberately not used here: a place with 201 old jobs was
+ * wrongly closed as "twice today" forever.
  */
 export function choreCountToday(state: CreatureState, action: string, now: Date = new Date()): number {
-  const day = dateKey(now.toISOString())
+  const day = choreDayOf(state, now)
   const world = ((state.world ?? {}) as unknown) as Record<string, unknown>
-  let real = 0
-  const marks = (world.landmarks ?? {}) as Record<string, Record<string, unknown>>
-  const keeps = (world.keepsakes ?? {}) as Record<string, Record<string, unknown>>
-  const landmark = LANDMARK_CHORE_COUNTERS[action]
-  if (landmark) real = Math.max(real, countOf(marks[landmark[0]]?.[landmark[1]]))
-  const keepsake = KEEPSAKE_CHORE_COUNTERS[action]
-  if (keepsake) real = Math.max(real, countOf(keeps[keepsake[0]]?.[keepsake[1]]))
-  if (action === 'tidy') real = Math.max(real, countOf(world.tidied))
-  if (action === 'stack') real = Math.max(real, countOf(world.wood))
-  const tidy = (world.tidy ?? {}) as { cleared?: Record<string, unknown>; pathSwept?: boolean }
-  if (action === 'picksticks') real = Math.max(real, countOf(tidy.cleared?.sticks))
-  if (action === 'pickstones') real = Math.max(real, countOf(tidy.cleared?.stones))
-  if (action === 'pullweeds') real = Math.max(real, countOf(tidy.cleared?.weeds))
-  if (action === 'sweeppath' && tidy.pathSwept) real = Math.max(real, 1)
-
-  let today = 0
-  for (const d of state.decisions ?? []) {
-    if (d && d.ok !== false && d.action === action && dateKey(d.at) === day) today += 1
+  const stored = (world.choresToday ?? {}) as { day?: string; counts?: Record<string, number> }
+  let today = stored.day === day ? countOf(stored.counts?.[action]) : 0
+  const seen = new Set<string>()
+  const add = (at: unknown): void => {
+    const iso = String(at ?? '')
+    if (iso && dateKey(iso) === day) seen.add(iso)
   }
-  for (const t of ((state.tries ?? []) as unknown as { at?: string; action?: string; ok?: boolean }[])) {
-    if (t && t.ok !== false && t.action === action && dateKey(t.at) === day) today += 1
+  const scan = (from: number): void => {
+    let n = 0
+    for (const d of state.decisions ?? []) {
+      if (d && d.ok !== false && d.action === action && dateKey(d.at) === day) {
+        if (from > 0) seen.add(`d:${d.at}`)
+        else n += 1
+      }
+    }
+    for (const t of ((state.tries ?? []) as unknown as { at?: string; action?: string; ok?: boolean }[])) {
+      if (t && t.ok !== false && t.action === action && dateKey(t.at) === day) {
+        if (from > 0) seen.add(`t:${t.at}`)
+        else n += 1
+      }
+    }
+    const works = Array.isArray(world.work) ? (world.work as { at?: string; act?: string }[]) : []
+    for (const w of works) {
+      if (w && w.act === action && dateKey(w.at) === day) {
+        if (from > 0) add(w.at)
+        else n += 1
+      }
+    }
+    today = Math.max(today, from > 0 ? seen.size : n)
   }
-  const works = Array.isArray(world.work) ? (world.work as { at?: string; act?: string }[]) : []
-  for (const w of works) {
-    if (w && w.act === action && dateKey(w.at) === day) today += 1
-  }
-  return Math.max(real, today)
+  scan(0)
+  scan(1)
+  return today
 }
 
 /** A chore stops being fresh after it has really been done twice today. */

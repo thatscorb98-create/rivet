@@ -23,7 +23,7 @@ import { repeatedWonder, stallOf, thoughtful } from './pondering'
 import { activeWonder, isTryAct, openWonders, wonderPlaceOf, WONDER_MAX_OPEN } from '../../shared/wonders'
 import { LOOKUP_CAP_WHY, lookupCapReached } from '../../shared/questions'
 import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreDoneTwiceToday } from '../../shared/dayacts'
-import { paintEyesPaused } from '../../shared/painting'
+import { paintPendingBlocks } from '../../shared/painting'
 
 /**
  * The world manifest: what is here, and every move that is really possible.
@@ -689,7 +689,7 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
     })
 
   if (at('studio')) {
-    if (state.paintPending?.drawing || paintEyesPaused(state, now))
+    if (paintPendingBlocks(state, now))
       cannot.push({
         name: 'paint',
         why: 'the picture on the easel is still waiting for the eyes. Do not start another painting yet',

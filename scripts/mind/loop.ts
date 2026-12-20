@@ -265,6 +265,43 @@ const PLAIN_MOVES = new Set<ActionName>([
  */
 const STILL_ACTS = new Set<ActionName>(['stand', 'ponder', 'wonder', 'roost', 'sky', 'look'])
 
+/** Rests and quiet fillers. At most one of these may happen in a block. */
+const REST_ACTIONS = new Set<string>(['sit', 'porch', 'lakeside', 'stand', 'roost', 'rest', 'sleep', 'reflect'])
+const QUIET_ACTIONS = new Set<string>(['sky', 'look', 'think', 'wonder'])
+const FILLER_ACTIONS = new Set<string>([...REST_ACTIONS, ...QUIET_ACTIONS])
+/** Acts that are travel, words, checks or empty and never count as a real act. */
+const NON_REAL_ACTIONS = new Set<string>([
+  'walk', 'lap', 'ask', 'obey', 'follow', 'check', 'pots', 'nothing', 'shift', 'mend', 'use', 'carry', 'pickup', 'trash',
+])
+const isRealName = (name: string): boolean => !FILLER_ACTIONS.has(name) && !NON_REAL_ACTIONS.has(name)
+
+/** Acts the yard can do whole with no model words. */
+const YARD_WHOLE = new Set([
+  'paint', 'write', 'page', 'lookup', 'water', 'pick', 'plant', 'sculpt', 'weed', 'rake', 'stack', 'porch', 'lakeside', 'line',
+  ...LANDMARK_JOB_NAMES,
+  ...KEEPSAKE_JOB_NAMES,
+  ...TIDY_JOBS.map((j) => j.name),
+])
+const YARD_NEEDS: Record<string, string[]> = {
+  plant: ['seed', 'where'],
+  water: ['where'],
+  sculpt: ['subject', 'because'],
+  paint: ['subject', 'title'],
+  write: ['words'],
+  page: ['title', 'words'],
+  lookup: ['query'],
+}
+/** Trace entries that are side notes, not acts in the yard. */
+const TRACE_SIDE = new Set(['answer', 'like', 'thought', 'event', 'memory', 'error'])
+const realTraceName = (trace: { action: string; refused?: boolean }[]): string => {
+  for (let i = trace.length - 1; i >= 0; i--) {
+    const x = trace[i]
+    if (!x || x.refused || !x.action || TRACE_SIDE.has(x.action)) continue
+    return x.action
+  }
+  return ''
+}
+
 /**
  * A goal title from his own words, or '' when the words name only a move.
  *
@@ -361,6 +398,49 @@ export function localChosen(offer: Offer, state: CreatureState, soul?: Soul): Ch
       .filter(Boolean)
     const line = [...wonders, ...results, ...tried].find((t) => t && !closeTo(t, recent))
     if (line) params.words = line.slice(0, 200)
+  }
+  if (offer.name === 'page') {
+    const recent = (state.journal ?? []).slice(-3).map((j) => j.text)
+    const wonders = ((state as unknown as { wonders?: { text?: string; what?: string }[] }).wonders ?? [])
+      .slice()
+      .reverse()
+      .map((w) => String(w.text ?? w.what ?? '').trim())
+      .filter(Boolean)
+    const results = (state.decisions ?? [])
+      .slice()
+      .reverse()
+      .filter((d) => d.ok !== false && d.result)
+      .map((d) => String(d.result).replace(/^You /, 'I ').trim())
+      .filter(Boolean)
+    const tried = (state.thoughtLog ?? [])
+      .slice()
+      .reverse()
+      .map((t) => String(t.text ?? '').trim())
+      .filter(Boolean)
+    const joined = [...wonders, ...results, ...tried]
+      .filter((t) => t && !closeTo(t, recent))
+      .slice(0, 3)
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (joined.split(' ').length >= 20) {
+      params.words = joined.slice(0, 600)
+      params.title = joined.split(' ').slice(0, 4).join(' ').slice(0, 40)
+    }
+  }
+  if (offer.name === 'lookup') {
+    const q = nextQuestion(state, new Date())
+    if (q) {
+      params.query = String(q.query ?? q.question ?? '').trim()
+      params.question = String(q.question ?? '').trim()
+      if (q.topic) params.topic = String(q.topic)
+      if (q.fromWonder && typeof q.fromWonder === 'object') {
+        const fw = q.fromWonder as { what?: string; at?: string; id?: string }
+        if (fw.what) params.fromWonder = String(fw.what)
+        if (fw.at) params.fromWonderAt = String(fw.at)
+        if (fw.id) params.fromWonderId = String(fw.id)
+      }
+    }
   }
   if (offer.name === 'paint') {
     // the subject is his own decision from his inner life, never a map default
@@ -636,8 +716,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   /** the last act he really did, and whether he walked there first */
   let lastAction = ''
   let lastWasWalk = false
-  /** one purposeful crossing per block, and never two walks running */
-  let walkedThisBlock = false
+  /** true once this block has spent its one rest or quiet filler */
+  let restedThisBlock = false
 
   while (covered < blockSecs) {
     const remaining = blockSecs - covered
@@ -684,7 +764,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // One walk is travel to a real act. After a walk he does the thing there,
     // or rests there on purpose; he never walks straight on to another place.
     const justWalked = lastWasWalk || lastReal?.action === 'walk' || lastReal?.action === 'lap'
-    const REST_NAMES = new Set(['sit', 'porch', 'lakeside', 'stand', 'roost', 'rest', 'reflect', 'look', 'sky', 'ponder', 'wonder'])
+    const lastTraceName = realTraceName(traceNow)
+    const localReady = (o: Offer, st: CreatureState = state): boolean => {
+      if (!o.needsParam) return true
+      if (o.name === 'walk') return true
+      if (!YARD_WHOLE.has(o.name)) return false
+      if (o.name === 'lookup' && !nextQuestion(st, new Date())) return false
+      const made = localChosen(o, st, soul).params as Record<string, string>
+      return (YARD_NEEDS[o.name] ?? []).every((k) => String(made[k] ?? '').trim().length > 0)
+    }
     /**
      * Real acts that can really run at a place right now. A quiet look, a sky
      * or a plain sit is not a reason to cross the yard: those can be done where
@@ -693,20 +781,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
      */
     const realOffersAt = (dest: string): Offer[] => {
       if (dest === String(state.place ?? '')) return []
-      const off = offersOf({ state: { ...state, place: dest }, soul }, new Date()).can
+      const atDest: CreatureState = { ...state, place: dest }
+      const off = offersOf({ state: atDest, soul }, new Date()).can
       const out: Offer[] = []
       for (const o of off) {
-        if (['walk', 'lap', 'follow', 'obey', 'ask', 'lookup', 'check'].includes(o.name)) continue
-        if (REST_NAMES.has(o.name) || STILL.has(o.name)) continue
+        if (!isRealName(o.name)) continue
         if (banned.has(o.name) || doneNames.has(o.name)) continue
-        if (o.needsParam && !['paint', 'write'].includes(o.name)) continue
-        if (WORD_ACTS.has(o.name) && o.name !== 'paint') continue
-        if (o.name === 'paint' || o.name === 'write') {
-          const made = localChosen(o, { ...state, place: dest }, soul).params as Record<string, string>
-          if (o.name === 'paint' && !made.subject) continue
-          if (o.name === 'write' && !made.words) continue
-        }
+        if (o.needsParam && !localReady(o, atDest)) continue
         if (stallOf(state, o.name, dest)) continue
+        if (o.name === 'lookup' && !nextQuestion(atDest, new Date())) continue
         const recent = [...traceNow].reverse().find((x) => !x.refused && x.action === o.name && x.place === dest)
         const coolMs = o.name === 'examine' ? 3_600_000 : o.name === 'water' ? 0 : 10 * 60_000
         if (coolMs && recent && Date.now() - Date.parse(recent.at) < coolMs) continue
@@ -718,7 +801,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const freshAt = (dest: string, _need = 1): boolean => realOffersAt(dest).length >= 1
     /** One purposeful crossing to the nearest place with real work ready. */
     const bestWalkOffer = (): Offer | null => {
-      if (justWalked || walkedThisBlock) return null
+      if (justWalked) return null
       const here = String(state.place ?? '')
       const spotHere = state.spot ?? { x: 0, z: 0 }
       const lastVisit = (dest: string): number => {
@@ -761,10 +844,20 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         cannot.push({ name: o.name, why: stalledHere.why })
         return false
       }
+      // One rest or quiet filler per block at most.
+      if (FILLER_ACTIONS.has(o.name) && restedThisBlock) {
+        cannot.push({ name: o.name, why: 'this block has already had its one rest' })
+        return false
+      }
+      // Never the same action twice in a row in the trace.
+      if (lastTraceName === o.name) {
+        cannot.push({ name: o.name, why: 'that was the act just before this one. Do a different thing' })
+        return false
+      }
       // ONE WALK RULE, IN THE PICK: a place walked to inside 2 minutes is not in
       // the list at all, so the pick can never offer a refused walk.
       if (o.name === 'walk') {
-        if (justWalked || walkedThisBlock) {
+        if (justWalked) {
           cannot.push({ name: 'walk', why: 'he just walked; one walk is travel to an act, not another walk' })
           return false
         }
@@ -839,11 +932,19 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       if (possible.length) can = possible
       else if (mustDo.length) goalWhyNot = `there was nothing to do at ${state.place} when he got there`
     }
-    // A rest where he stands is the honest fallback: the yard does not
-    // manufacture a walk just to fill the block.
-    const restHereOffer = (): Offer => {
-      const quiet = can.find((o) => ['sit', 'porch', 'lakeside', 'ponder', 'wonder', 'stand'].includes(o.name) && !o.needsParam)
+    // A rest where he stands is the honest fallback, used once in a block and
+    // only when no real act anywhere is ready. It is never repeated in a row.
+    const restHereOffer = (): Offer | null => {
+      if (restedThisBlock) return null
+      const quiet = can.find(
+        (o) =>
+          FILLER_ACTIONS.has(o.name) &&
+          !o.needsParam &&
+          !doneNames.has(o.name) &&
+          o.name !== lastTraceName,
+      )
       if (quiet) return quiet
+      if (doneNames.has('stand') || lastTraceName === 'stand') return null
       return {
         name: 'stand',
         label: 'rest quietly where he is',
@@ -854,6 +955,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     if (!can.length) {
       const fb = bestWalkOffer() ?? restHereOffer()
+      if (!fb) {
+        stopped = 'nowhere'
+        why = 'every real act on the map is in cool-down'
+        event(state, 'decide', why)
+        break
+      }
       can = [fb]
     }
     // the active tidy job comes first among the ordinary acts: one real tidy
@@ -881,45 +988,26 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // walk, a painting (the subject is a real thing and the title is its name), a
     // watering of the real pot, and a check of it. Every other worded act waits
     // for his own words, so the yard never puts a word in his mouth.
-    const YARD_WHOLE = new Set(['paint', 'write', 'water', 'pick', 'plant', 'sculpt', 'weed', 'rake', 'stack', 'porch', 'lakeside', 'line', ...LANDMARK_JOB_NAMES, ...KEEPSAKE_JOB_NAMES, ...TIDY_JOBS.map((j) => j.name)])
-    // An offer the yard can do whole is one whose words the yard itself can
-    // fill. A plant or a water of the seed pot carries a pot name the yard has
-    // no seed or row for, so it stays out of the pool: picked there, it ran
-    // with empty words and was refused.
-    const YARD_NEEDS: Record<string, string[]> = {
-      plant: ['seed', 'where'],
-      water: ['where'],
-      sculpt: ['subject', 'because'],
-      paint: ['subject', 'title'],
-      write: ['words'],
-    }
-    const yardReady = (o: Offer): boolean => {
-      if (!o.needsParam) return true
-      if (o.name === 'walk') return true
-      if (!YARD_WHOLE.has(o.name)) return false
-      const made = localChosen(o, state, soul).params as Record<string, string>
-      return (YARD_NEEDS[o.name] ?? []).every((k) => String(made[k] ?? '').trim().length > 0)
-    }
-    // On arrival after a walk the next act is at this place: a real act if
-    // one can run here, else an honest rest. Never another walk.
-    const arrivalOffer = (): Offer | undefined => {
-      const usable = can.filter(
+    const yardReady = (o: Offer): boolean => localReady(o, state)
+    /** A real act ready right here: paint, write, page, line, examine, ponder, tend, read, look up, and the rest. */
+    const realHereOffer = (): Offer | undefined => {
+      const list = can.filter(
         (o) =>
-          !['walk', 'lap', 'ask', 'obey', 'follow'].includes(o.name) &&
+          isRealName(o.name) &&
+          o.name !== 'walk' &&
+          o.name !== 'lap' &&
+          o.name !== 'ask' &&
+          o.name !== 'obey' &&
+          o.name !== 'follow' &&
           !doneNames.has(o.name) &&
+          o.name !== lastTraceName &&
           yardReady(o),
       )
-      if (!usable.length) return undefined
-      const real = usable.filter(
-        (o) =>
-          !STILL.has(o.name) &&
-          !STILL_ACTS.has(o.name) &&
-          !WORD_ACTS.has(o.name) &&
-          !['sit', 'porch', 'lakeside', 'stand', 'roost', 'rest'].includes(o.name),
-      )
-      if (real.length) return real.find((o) => o.name !== 'pots') ?? real[0]
-      return usable.find((o) => ['sit', 'porch', 'lakeside', 'ponder', 'wonder', 'stand'].includes(o.name)) ?? usable[0]
+      return list[0]
     }
+    // On arrival after a walk the next act is at this place: a real act if
+    // one can run here, else an honest rest once. Never another walk.
+    const arrivalOffer = (): Offer | undefined => realHereOffer() ?? restHereOffer() ?? undefined
     const yardList = can.filter((o) => o.name !== 'ask' && o.name !== 'lap' && yardReady(o))
     const noAsk = can.filter((o) => o.name !== 'ask' && !o.needsParam)
     // If the only thing the yard can offer is the ask, the block takes the plain
@@ -930,19 +1018,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // every place he can walk to, so the block is never a block of nothing.
     let localPool = yardList.length ? yardList : noAsk.length ? noAsk : allCan.filter((o) => o.name === 'walk')
     if (!localPool.length) {
-      // The history window above refuses an act he has just done, and a block of
-      // stand, ponder and wonder fills that window with exactly the acts a quiet
-      // day is made of. Corbin saw the yard report "nothing to do" straight after
-      // such a block. A still act is always possible where he stands, so the pool
-      // falls back to one: the yard is quiet, not empty.
-      localPool = allCan.filter((o) => STILL_ACTS.has(o.name) && !o.needsParam)
-      // the one he did last goes to the back, so the next block is not the same
-      // single act again while another is free
-      if (localPool.length > 1) {
-        const last = history[history.length - 1]?.action
-        const other = localPool.filter((o) => o.name !== last)
-        if (other.length) localPool = other
-      }
+      // Only a real act or a purposeful walk can fill a quiet corner. A rest
+      // comes later, once per block, and never as a repeated stand.
+      const realHere = realHereOffer()
+      const go = justWalked ? null : bestWalkOffer()
+      localPool = realHere ? [realHere] : go ? [go] : []
     }
     // A loud making want narrows what the yard does on its own to real work, here
     // or one walk away. Corbin saw the other half: a want that could only lead to
@@ -1136,14 +1216,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     const walkScore = (key: string): number => distTo(key) - 8 * jobsAt(key).length - (key === 'studio' ? studioPull : 0) - stalePull(key) * 6
     const walkTrace = ((state as unknown as { trace?: { at: string; action: string; place: string; refused?: boolean }[] }).trace ?? [])
-    const jobWalk = justWalked || walkedThisBlock ? undefined : offered.can
-      .filter((o) => o.name === 'walk' && !walkCooled(walkTrace, String(o.param ?? '')) && (jobsAt(String(o.param ?? '')).length > 0 || String(o.param ?? '') === 'park') && freshAt(String(o.param ?? '')))
-      .sort((a, b) => walkScore(String(a.param)) - walkScore(String(b.param)))[0]
-    const jobName = jobWalk ? (jobsAt(String(jobWalk.param))[0] ?? (String(jobWalk.param) === 'park' ? 'walk the open park and look out at the street' : '')) : ''
-    const theJobWalk: Offer[] =
-      jobWalk && blockLast !== 'walk'
-        ? [{ ...jobWalk, line: `${jobWalk.label}: he is going there to ${jobName}` }]
-        : []
+    void walkTrace
+    void walkScore
+    const jobWalk = !justWalked ? bestWalkOffer() : null
+    const theJobWalk: Offer[] = jobWalk && blockLast !== 'walk' ? [jobWalk] : []
     // the real jobs offered here, whatever the chain's filters kept: a place
     // must be able to give a run of its jobs, not one act and a road
     // only acts the chain list carries here: offered.can may hold an act the
@@ -1161,20 +1237,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const sorted = [...list].sort((a, b) => Number(a.secs ?? 25) - Number(b.secs ?? 25))
       return sorted.slice(0, 1)
     }
-    // while a real job at his place is still in his own list, a walk is refused.
-    // Paint and write are here now: the yard fills their words from his own
-    // record, so a visit to the studio or the journaling place really works.
-    const jobsInCan = can.filter(
-      (o) =>
-        !o.needsParam &&
-        !WORD_ACTS.has(o.name) &&
-        isJobName(o.name) &&
-        !(o.name === 'water' && String(state.place ?? '') === 'garden' && !String(o.param ?? '').trim()),
-    )
-    // stay and work: a job he did in his last few acts is not fresh, but every
-    // other job here is. He walks only when no fresh job is left at his place.
-    const freshJobs = fitFirst(jobsInCan.filter((o) => o.name !== blockLast))
-    const canLeave = sinceWalk >= 2
+    const realHereNow = realHereOffer()
+    const freshJobs = realHereNow ? fitFirst([realHereNow]) : []
     // what each place is for: the real work comes first in the pool there
     const WORK_FIRST: Record<string, string[]> = {
       studio: ['paint'],
@@ -1204,21 +1268,23 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       return i < 0 ? 99 : i
     }
     if (freshJobs.length) pool = freshJobs
-    else if (theJobWalk.length && !jobsInCan.length && canLeave) pool = fitFirst(theJobWalk)
+    else if (theJobWalk.length) pool = fitFirst(theJobWalk)
     else {
-      // a real job still in his own list (not the act he just did) comes first,
-      // then a still that is not stand and not the act he just did. stand is the
-      // last resort only, when nothing else is left at all.
-      const jobNow = jobsInCan.filter((o) => o.name !== blockLast)
-      const fromPool = quietPool.length ? quietPool : can
-      const other = fromPool.filter((o) => STILL_ACTS.has(o.name) && o.name !== 'stand' && !o.needsParam && !WORD_ACTS.has(o.name) && o.name !== blockLast)
-      const standOnly = can.filter((o) => o.name === 'stand' && o.name !== blockLast)
-      pool = jobNow.length ? jobNow : other.length ? other : standOnly.length ? standOnly : can.filter((o) => !o.needsParam && !WORD_ACTS.has(o.name)).slice(0, 1)
+      // No real act here and no real act elsewhere: rest once, or stop the block.
+      const go = justWalked ? null : bestWalkOffer()
+      if (go) {
+        if (!can.some((o) => o.name === 'walk' && o.param === go.param)) can = [...can, go]
+        pool = [go]
+      } else {
+        const rest = justWalked ? null : restHereOffer()
+        pool = rest ? [rest] : []
+      }
     }
     if (firstHere.length) {
       const first = pool.filter((o) => firstRank(o) < 99)
       if (first.length) pool = [...first].sort((a, b) => firstRank(a) - firstRank(b))
     }
+    void quietPool
     const local = pool.length ? chooseLocal(state, soul, pool) : null
     if (blockMove === null) blockMove = local !== null && !workOf(state).length && PLAIN_MOVES.has(local.name)
     // A block is only a block of pure travel when the yard cannot reach any work
@@ -1322,7 +1388,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       chosenNow = localChosen(tidyGo, state, soul)
       event(state, 'decide', `${chosenNow.action}: the yard is being cleaned, no model call`)
       args.log(`the tidy job: ${chosenNow.action}`)
-    } else if (plan.decided === 0 && (goalOffer || (goalWalk && !justWalked && !walkedThisBlock))) {
+    } else if (plan.decided === 0 && (goalOffer || (goalWalk && !justWalked))) {
       chosenNow = localChosen((goalOffer ?? goalWalk) as Offer, state, soul)
       event(state, 'decide', `${chosenNow.action}: the block is for "${goalText}", so this comes first`)
       args.log(`the first act is the block's goal: ${chosenNow.action}`)
@@ -1333,7 +1399,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         event(state, 'decide', `arrival: ${chosenNow.action} at ${String(state.place ?? '')}`)
         args.log(`arrival act after the walk: ${chosenNow.action}`)
       }
-    } else if (needWalk.length && !worldFirst.length && blockLast !== 'walk' && !justWalked && !walkedThisBlock) {
+    } else if (needWalk.length && !worldFirst.length && blockLast !== 'walk' && !justWalked) {
       // A real need in the world is not left to a model call. When the ripe pot
       // or the bare row is across the yard, the yard takes that road with its own
       // words, so the loop of seed, water and pick really closes.
@@ -1624,7 +1690,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
               args.log(`wonder stays open: no fitting try ready at ${wPlace} (${wonderNow.what})`)
             }
           }
-        } else if (!justWalked && !walkedThisBlock) {
+        } else if (!justWalked) {
           const walkOffer = can.find((o) => o.name === 'walk' && o.param === wPlace)
           if (walkOffer) {
             chosenNow = localChosen(walkOffer, state, soul)
@@ -1643,9 +1709,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const walksNow = (plan.acts ?? []).filter((a) => /^walk\b/i.test(String(a.do ?? ''))).length
     const capWalk = actsNow >= 2 && (walksNow + 1) * 100 > 34 * (actsNow + 1)
     let walkCapped = false
-    if (chosenNow && chosenNow.action === 'walk' && (justWalked || walkedThisBlock)) {
+    if (chosenNow && chosenNow.action === 'walk' && justWalked) {
       // One walk is travel to an act. It is never followed by another walk;
-      // the fallback below rests here or does something real here.
+      // the fallback below does something real here or rests once.
       chosenNow = null
     }
     if (chosenNow && chosenNow.action === 'walk' && capWalk && actsNow >= 4 && !chosenNow.pulledQuestion) {
@@ -1664,29 +1730,18 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // a filler walk, and never a walk straight after another walk.
     if (!chosenNow && !walkCapped) {
       if (justWalked) {
-        const arrive = arrivalOffer() ?? restHereOffer()
-        if (!can.includes(arrive)) can = [...can, arrive]
-        chosenNow = localChosen(arrive, state, soul)
-        event(state, 'decide', `rest after the walk: ${chosenNow.action} at ${String(state.place ?? '')}`)
+        const arrive = arrivalOffer()
+        if (arrive) {
+          if (!can.includes(arrive)) can = [...can, arrive]
+          chosenNow = localChosen(arrive, state, soul)
+          const verb = isRealName(arrive.name) ? 'arrival' : 'rest after the walk'
+          event(state, 'decide', `${verb}: ${chosenNow.action} at ${String(state.place ?? '')}`)
+        }
       } else {
         const here = String(state.place ?? '')
-        const realHere = can.find(
-          (o) =>
-            !['walk', 'lap', 'ask', 'obey', 'follow'].includes(o.name) &&
-            !STILL.has(o.name) &&
-            !STILL_ACTS.has(o.name) &&
-            !WORD_ACTS.has(o.name) &&
-            !['sit', 'porch', 'lakeside', 'roost', 'rest'].includes(o.name) &&
-            yardReady(o) &&
-            !doneNames.has(o.name),
-        )
-        const quiet = can.find(
-          (o) => ['sit', 'ponder', 'wonder', 'porch', 'lakeside'].includes(o.name) && !doneNames.has(o.name) && yardReady(o),
-        )
+        const realHere = realHereOffer()
         if (realHere) {
           chosenNow = localChosen(realHere, state, soul)
-        } else if (quiet) {
-          chosenNow = localChosen(quiet, state, soul)
         } else {
           const go = bestWalkOffer()
           if (go) {
@@ -1696,9 +1751,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
             args.log(`one purposeful walk from ${here}: ${String(go.param)}`)
           } else {
             const rest = restHereOffer()
-            if (!can.includes(rest)) can = [...can, rest]
-            chosenNow = localChosen(rest, state, soul)
-            event(state, 'decide', `rest where he is: ${chosenNow.action}`)
+            if (rest) {
+              if (!can.includes(rest)) can = [...can, rest]
+              chosenNow = localChosen(rest, state, soul)
+              event(state, 'decide', `rest where he is: ${chosenNow.action}`)
+            }
           }
         }
       }
@@ -1830,7 +1887,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     last = result
     lastAction = chosen.action
     lastWasWalk = result.success && (chosen.action === 'walk' || chosen.action === 'lap')
-    if (lastWasWalk) walkedThisBlock = true
+    if (result.success && FILLER_ACTIONS.has(chosen.action)) restedThisBlock = true
     // the goal is done only when the act that does it really ran
     if (result.success && goalNow && chosen.action === goalNow) goalDone = true
     if (!result.success && goalNow && chosen.action === goalNow) goalWhyNot = result.message.slice(0, 120)
@@ -2228,7 +2285,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   // where he is and says so. Corbin read "walked to the easel, so the block is
   // not nothing" as a walk that covered for an empty yard: a walk with no reason
   // is not what fills a block, and a still block is the honest answer.
-  if (!(plan.acts ?? []).length && !stoodBlock) {
+  const lastTraceBeforeFallback = realTraceName(((state as unknown as { trace?: { action: string; refused?: boolean }[] }).trace ?? []))
+  if (!(plan.acts ?? []).length && !stoodBlock && !restedThisBlock && lastTraceBeforeFallback !== 'stand') {
     stoodBlock = true // one stand per block at most
     // Nothing fresh was left anywhere: he does not ponder in place again. He
     // stands quietly for the rest of the block, a longer wait than a decision

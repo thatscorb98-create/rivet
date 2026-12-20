@@ -115,6 +115,8 @@ export type WorldRecord = {
   at: string
   /** real work done at the places, newest last: weed, rake, stack, porch, lakeside, line */
   work?: { at: string; act: string; place: string; note: string }[]
+  /** today's chore counts, keyed by the calendar day so lifetime counters never close a chore */
+  choresToday?: { day: string; counts: Record<string, number> }
   /** how many pieces of wood lie stacked by the garden */
   wood?: number
   /** how many lines he has added to a picture on the studio canvas */
@@ -369,6 +371,7 @@ export function syncWorld(state: CreatureState, now: Date, last = ''): WorldReco
     pots,
     at: now.toISOString(),
     work: (old as unknown as WorldRecord | undefined)?.work ?? [],
+    choresToday: (old as unknown as WorldRecord | undefined)?.choresToday,
     wood: (old as unknown as WorldRecord | undefined)?.wood ?? 0,
     lines: (old as unknown as WorldRecord | undefined)?.lines ?? 0,
     landmarks: (old as unknown as WorldRecord | undefined)?.landmarks ?? {},

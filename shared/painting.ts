@@ -204,10 +204,27 @@ export function paintBlockedToday(
 /** After the eyes do not answer, no new paint try starts during this wait. */
 export const PAINT_EYES_COOLDOWN_MS = 35 * 60_000
 
+/** A picture that waits longer than this on the easel is cleared, never kept forever. */
+export const PAINT_PENDING_MAX_MS = 45 * 60_000
+
 /** True while the eyes are down and the wait for them has not ended yet. */
 export function paintEyesPaused(state: CreatureState, now: Date = new Date()): boolean {
   const until = Date.parse(String(state.paintWaitUntil ?? ''))
   return Number.isFinite(until) && until > now.getTime()
+}
+
+/** True once a pending drawing has waited its full 45 minutes for the eyes. */
+export function paintPendingExpired(state: CreatureState, now: Date = new Date()): boolean {
+  const pending = state.paintPending
+  if (!pending?.drawing) return false
+  const at = Date.parse(String(pending.at ?? ''))
+  return Number.isFinite(at) && now.getTime() - at >= PAINT_PENDING_MAX_MS
+}
+
+/** True while a pending picture or the eyes' wait really blocks the easel. */
+export function paintPendingBlocks(state: CreatureState, now: Date = new Date()): boolean {
+  if (state.paintPending?.drawing) return !paintPendingExpired(state, now)
+  return paintEyesPaused(state, now)
 }
 
 function isYardMapSubject(raw: string, _look?: string): boolean {

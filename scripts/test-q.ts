@@ -150,7 +150,7 @@ import * as yardKit from '../shared/zoo'
 import { YARD_SCALE } from '../shared/zoo'
 import type { DecisionRecord } from '../shared/types'
 import { compose, figureKey, isGenericMapSubject, lookForSubject } from '../shared/subjects'
-import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreCountToday, traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
+import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreCountToday, recordChoreToday, traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { readingOf } from '../shared/reads'
 import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
@@ -168,6 +168,9 @@ import {
   paintBlockedToday,
   paintEyesPaused,
   paintFailuresToday,
+  paintPendingBlocks,
+  paintPendingExpired,
+  PAINT_PENDING_MAX_MS,
   readPaintSource,
   sourceForSubject,
   subjectHints,
@@ -4425,7 +4428,9 @@ check(270, 'the new keepsake acts are offered and chosen on their own, and every
   for (const place of ['board', 'parkboard']) {
     const s = fresh(place)
     for (let i = 0; i < 4; i++) {
-      const r = perform({ state: s, soul, action: 'pinmark', params: {}, now: new Date(base.getTime() + i * 60_000), madeDir: made, secs: 30 })
+      const dayAt = new Date(base.getTime() + i * 24 * 3_600_000)
+      s.localDate = dayAt.toISOString().slice(0, 10)
+      const r = perform({ state: s, soul, action: 'pinmark', params: {}, now: dayAt, madeDir: made, secs: 30 })
       if (!r.success) return `pinmark at ${place} failed: ${r.message}`
     }
     const k = keepsakesOf(s)
@@ -7926,16 +7931,21 @@ check(304, 'a chore done twice today is refused and not offered third, creative 
   if (!/already did this twice today/i.test(third.message)) return `the third coilrope refusal is unclear: ${third.message}`
   if (marks?.coiled !== 2) return `a refused chore changed the real counter to ${marks?.coiled}`
 
-  // real counters in state are read directly, not replaced with a made-up count
+  // lifetime counters are not today's count: 201 old jobs do not close the chore
   const counted = blank()
   standAtKey(counted, 'jetty')
   withWorld(counted, { landmarks: { jetty: { bailed: 201, coiled: 0, mended: 0 } } })
-  if (choreCountToday(counted, 'bailjetty', now) !== 201) return `choreCountToday invented ${choreCountToday(counted, 'bailjetty', now)} instead of reading 201`
+  if (choreCountToday(counted, 'bailjetty', now) !== 0) return `choreCountToday used lifetime counter ${choreCountToday(counted, 'bailjetty', now)} as today`
+  if (!offersOf({ state: counted, soul }, now).can.some((o) => o.name === 'bailjetty')) return 'bailjetty with only an old lifetime counter is not offered'
+  // two today records close it, and a third try is refused without changing the lifetime counter
+  recordChoreToday(counted, 'bailjetty', now)
+  recordChoreToday(counted, 'bailjetty', now)
+  if (choreCountToday(counted, 'bailjetty', now) !== 2) return `choreCountToday read ${choreCountToday(counted, 'bailjetty', now)}, not today's 2`
   const countedOff = offersOf({ state: counted, soul }, now)
-  if (countedOff.can.some((o) => o.name === 'bailjetty')) return 'bailjetty with a real counter of 201 is still offered'
-  if (countedOff.cannot.find((c) => c.name === 'bailjetty')?.why !== CHORE_COOLDOWN_WHY) return 'bailjetty with a real counter of 201 has no twice-today reason'
+  if (countedOff.can.some((o) => o.name === 'bailjetty')) return 'bailjetty done twice today is still offered'
+  if (countedOff.cannot.find((c) => c.name === 'bailjetty')?.why !== CHORE_COOLDOWN_WHY) return 'bailjetty done twice today has no twice-today reason'
   const countedTry = perform({ state: counted, soul, action: 'bailjetty', params: {}, now, madeDir: made, secs: 40 })
-  if (countedTry.success || !/already did this twice today/i.test(countedTry.message)) return `bailjetty with real count 201 was not refused plainly: ${countedTry.message}`
+  if (countedTry.success || !/already did this twice today/i.test(countedTry.message)) return `bailjetty done twice today was not refused plainly: ${countedTry.message}`
   const realAfter = (counted as unknown as { world?: { landmarks?: { jetty?: { bailed?: number } } } }).world?.landmarks?.jetty?.bailed
   if (realAfter !== 201) return `a refused bailjetty changed the real counter to ${realAfter}`
 
@@ -7954,7 +7964,8 @@ check(304, 'a chore done twice today is refused and not offered third, creative 
     day: 11,
   }
   ;(studio as unknown as { made?: unknown[] }).made = [prior]
-  withWorld(studio, { tidied: 5 })
+  recordChoreToday(studio, 'tidy', now)
+  recordChoreToday(studio, 'tidy', now)
   const studioOff = offersOf({ state: studio, soul }, now)
   if (CHORE_ACTIONS.has('paint') || !CHORE_ACTIONS.has('tidy')) return 'the chore set does not separate tidy from paint'
   if (studioOff.can.some((o) => o.name === 'tidy')) return 'tidy is still offered at the studio with a real count of 5'
@@ -7973,7 +7984,8 @@ check(304, 'a chore done twice today is refused and not offered third, creative 
     { at: '2026-12-16T10:00:00.000Z', text: 'The second note.' },
     { at: '2026-12-17T10:00:00.000Z', text: 'The third note.' },
   ]
-  withWorld(journal, { tidied: 5 })
+  recordChoreToday(journal, 'tidy', now)
+  recordChoreToday(journal, 'tidy', now)
   const journalOff = offersOf({ state: journal, soul }, now)
   for (const name of ['write', 'readback'] as const) {
     if (!journalOff.can.some((o) => o.name === name)) return `${name} is not offered at the journal when chores are blocked`
@@ -9529,5 +9541,244 @@ await checkAsync(324, 'with only walks and rests in the trace, chat and inner an
     return `the grounded inner answer still claims an act: "${inner}"`
   if (traceSummaryLine(s, since) !== 'Since your last message, I only walked and rested.')
     return `the trace summary line is wrong: "${traceSummaryLine(s, since)}"`
+  return null
+})
+
+// Check 325: a simulated hour with every chore on cool-down still holds two
+// real acts per block, few stands and no repeated filler in a row.
+await checkAsync(325, 'an hour with every chore on cool-down has under 3 stands, no repeated acts and at least two real acts per block', async () => {
+  const RealDate = Date
+  let clock = Date.parse('2026-12-19T14:00:00.000Z')
+  class FakeDate extends RealDate {
+    constructor(...args: any[]) {
+      if (args.length === 0) super(clock)
+      else super(...(args as [any]))
+    }
+    static now(): number {
+      return clock
+    }
+  }
+  globalThis.Date = FakeDate as unknown as DateConstructor
+  const dir = mkdtempSync(join(tmpdir(), 'rivet-stand-hour-'))
+  try {
+    const s = blank()
+    s.place = 'studio'
+    s.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+    s.hour = 14
+    s.localDate = '2026-12-19'
+    s.day = 9
+    s.lastTick = new Date(clock).toISOString()
+    s.activity = 'standing in the yard'
+    s.lastResult = ''
+    s.energy = 0.75
+    s.mood = 0.55
+    s.feelings = { fullness: 0.6, energy: 0.65, wonder: 0.6, joy: 0.55, calm: 0.55 }
+    ;(s as unknown as { chat?: unknown[] }).chat = []
+    s.decisions = []
+    s.requests = []
+    s.wonders = []
+    const prior = {
+      id: 'test-325-prior',
+      at: '2026-12-19T10:00:00.000Z',
+      kind: 'painting' as const,
+      title: 'the pond',
+      subject: 'pond',
+      subjectKey: 'pond',
+      drawing: compose('pond', 'the pond', { hour: 9, day: 9, count: 0 }),
+      source: { shelf: 'wonder', subject: 'the pond', look: 'pond', words: 'the pond', why: 'it was there', imagined: false },
+      day: 9,
+    }
+    ;(s as unknown as { made?: unknown[] }).made = [prior]
+    s.journal = [
+      { at: '2026-12-17T10:00:00.000Z', day: 7, block: 'notes', text: 'The first note about the yard and the morning light on the wet grass.' },
+      { at: '2026-12-18T10:00:00.000Z', day: 8, block: 'notes', text: 'The second note about the pond and the quiet sound of the wind in the reeds.' },
+    ]
+    ;(s as unknown as { thoughtLog?: unknown[] }).thoughtLog = [
+      {
+        at: new Date(clock - 30 * 60_000).toISOString(),
+        text: 'I keep thinking about the long path from the studio to the garden and how the wet stones shine after rain in the early morning light.',
+        from: 'him',
+        topic: 'the yard',
+        source: 'own',
+      },
+    ]
+    syncWorld(s, new Date(clock))
+    for (const action of CHORE_ACTIONS) {
+      recordChoreToday(s, action, new Date(clock))
+      recordChoreToday(s, action, new Date(clock))
+    }
+    for (const action of CHORE_ACTIONS) {
+      if (choreCountToday(s, action, new Date(clock)) < 2) return `${action} was not put on cool-down for the test`
+    }
+    const sol = defaultSoul()
+    const judge = async (_png: Buffer, title: string, subject: string) => ({
+      note: critiqueOf('yes', 'good', `${title} holds together.`, 'Some lines are loose.', 'Keep the strong line.', [], subject),
+      error: null,
+      tokens: { in: 1, out: 1 },
+    })
+    const blocks: { at: number; acts: DecisionRecord[] }[] = []
+    for (let b = 0; b < 12; b++) {
+      const blockClock = clock
+      await runBlock({
+        state: s,
+        soul: sol,
+        now: new Date(clock),
+        madeDir: dir,
+        blockSecs: 300,
+        budgetMs: 20_000,
+        checkpoint: () => {},
+        log: () => {},
+        judge,
+      })
+      const fresh = (s.decisions ?? []).filter(
+        (d) => d && d.action !== 'nothing' && Date.parse(d.at) >= blockClock && Date.parse(d.at) < blockClock + 5 * 60_000,
+      )
+      blocks.push({ at: blockClock, acts: fresh })
+      clock += 5 * 60_000
+    }
+    for (const action of CHORE_ACTIONS) {
+      if (choreCountToday(s, action, new Date(clock)) < 2) return `${action} came off cool-down during the hour`
+    }
+    const realNames = new Set([
+      'paint', 'line', 'write', 'page', 'examine', 'ponder', 'tend', 'plant', 'water', 'pick',
+      'weed', 'rake', 'stack', 'sculpt', 'carve', 'cairn', 'pinmark', 'pin', 'readnotice', 'postnotice',
+      'sortnotice', 'readboard', 'readback', 'weave', 'floatboat', 'skipstone', 'bailjetty', 'coilrope',
+      'mendplank', 'tendfire', 'gatherkindling', 'sweepash', 'layfire', 'hangswing', 'hangfeeder',
+      'touchwater', 'digsand', 'pilesand', 'bucket', 'pushbarrow', 'smoothsand', 'picksticks', 'pickstones',
+      'pullweeds', 'sweeppath', 'picklegacy', 'sweepflags', 'sweepbridge', 'waxboard', 'planeboard',
+      'sawboard', 'tightenvice', 'sowtray', 'mist', 'pickgreens', 'lookup', ...TIDY_ACTS,
+    ])
+    const restNames = new Set(['sit', 'porch', 'lakeside', 'stand', 'roost', 'rest', 'sleep', 'reflect'])
+    const allActs = blocks.flatMap((b) => b.acts)
+    for (const b of blocks) {
+      const real = b.acts.filter((d) => d.ok !== false && realNames.has(String(d.action)))
+      if (real.length < 2) {
+        return `block ${new Date(b.at).toISOString().slice(11, 16)} had ${real.length} real acts: ${b.acts.map((d) => `${d.action}${d.ok === false ? '!' : ''}`).join(', ')}`
+      }
+      const rests = b.acts.filter((d) => restNames.has(String(d.action)))
+      if (rests.length > 1) return `block ${new Date(b.at).toISOString().slice(11, 16)} had ${rests.length} rests/stands`
+    }
+    const standCount = allActs.filter((d) => d.action === 'stand').length
+    if (standCount >= 3) return `there were ${standCount} stands in the hour: ${allActs.map((d) => d.action).join(', ')}`
+    const okActs = allActs.filter((d) => d.ok !== false)
+    for (let i = 1; i < okActs.length; i++) {
+      if (okActs[i].action === okActs[i - 1].action && okActs[i].action !== 'obey') {
+        return `the same action ${okActs[i].action} ran twice in a row at ${okActs[i].at}`
+      }
+    }
+    for (let i = 2; i < okActs.length; i++) {
+      if (okActs[i].action === okActs[i - 1].action && okActs[i].action === okActs[i - 2].action) {
+        return `three ${okActs[i].action} acts in a row at ${okActs[i].at}`
+      }
+    }
+    const tr = ((s as unknown as { trace?: { action: string; refused?: boolean }[] }).trace ?? []).filter(
+      (x) => x && !x.refused && !['answer', 'like', 'thought', 'event', 'memory', 'error'].includes(x.action),
+    )
+    for (let i = 1; i < tr.length; i++) {
+      if (tr[i].action === tr[i - 1].action) return `the trace repeated ${tr[i].action} twice in a row`
+    }
+    return null
+  } finally {
+    globalThis.Date = RealDate
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// Check 326: a pending painting unblocks after its wait, and a picture whose
+// eyes never answer is cleared after 45 minutes so the easel is never blocked
+// forever.
+await checkAsync(326, 'a pending painting recovers after its wait and clears after 45 minutes so it never blocks the easel forever', async () => {
+  const s = easelAtStudio()
+  const soul = defaultSoul()
+  const t0 = new Date('2026-12-19T20:00:00.000Z')
+  s.localDate = '2026-12-19'
+  s.lastTick = t0.toISOString()
+  const staged = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: 'the house', title: 'the house at dusk' },
+    now: t0,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success || !s.paintPending) return `the pending painting fixture failed: ${staged.message}`
+  const oldId = s.paintPending.id
+  const outage = await settleLoopPaint(staged, {
+    state: s,
+    soul,
+    now: t0,
+    madeDir: made,
+    judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }),
+    log: () => {},
+  })
+  if (!outage.success || !s.paintPending || s.paintPending.id !== oldId) return 'the outage did not leave the picture pending'
+  const early = new Date(t0.getTime() + 10 * 60_000)
+  if (!paintPendingBlocks(s, early)) return 'the pending picture did not block the easel during its wait'
+  const earlyOffers = offersOf({ state: s, soul }, early)
+  if (earlyOffers.can.some((o) => o.name === 'paint')) return 'paint was offered while the picture still waited for the eyes'
+  if (!earlyOffers.cannot.some((c) => c.name === 'paint' && /waiting for the eyes/i.test(c.why)))
+    return 'the waiting paint had no clear reason in cannot'
+
+  // The eyes fail again after the first wait: the old picture still gets a hard
+  // 45-minute limit from when it was drawn, not an endless new wait.
+  const afterWait = new Date(t0.getTime() + 36 * 60_000)
+  if (paintEyesPaused(s, afterWait)) return 'the eyes were still paused after the 35-minute wait'
+  const failedAgain = await settlePendingPainting({
+    state: s,
+    soul,
+    now: afterWait,
+    madeDir: made,
+    log: () => {},
+    pause: async () => {},
+    judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }),
+  })
+  if (!failedAgain.unjudged || !s.paintPending) return 'the failed retry did not leave the old picture pending'
+  if (!s.paintWaitUntil || Date.parse(s.paintWaitUntil) <= afterWait.getTime()) return 'the failed retry did not extend the wait'
+
+  const stale = new Date(t0.getTime() + PAINT_PENDING_MAX_MS + 60_000)
+  if (!paintPendingExpired(s, stale)) return 'the pending picture did not expire after 45 minutes'
+  if (paintPendingBlocks(s, stale)) return 'the expired pending picture still blocked the easel'
+  const staleOffers = offersOf({ state: s, soul }, stale)
+  if (!staleOffers.can.some((o) => o.name === 'paint')) {
+    const why = staleOffers.cannot.find((c) => c.name === 'paint')?.why ?? 'not offered'
+    return `paint was not offered after the 45-minute limit: ${why}`
+  }
+  const redraw = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: 'the pond', title: 'the pond in the morning' },
+    now: stale,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!redraw.success) return `the easel stayed blocked after the stale picture: ${redraw.message}`
+  if (!s.paintPending || s.paintPending.id === oldId) return 'the new drawing did not replace the stale pending picture'
+  if (s.paintWaitUntil) return 'the old wait stayed on the easel after the stale picture was cleared'
+
+  // Once the eyes answer, the new pending picture settles and the easel is free.
+  const later = new Date(stale.getTime() + 60_000)
+  const good = await settlePendingPainting({
+    state: s,
+    soul,
+    now: later,
+    madeDir: made,
+    log: () => {},
+    pause: async () => {},
+    judge: async () => ({
+      note: critiqueOf('yes', 'good', 'A pond lies low with blue water and green reeds.', 'The reeds are short.', 'Keep the water clear.', [], 'the pond'),
+      error: null,
+      tokens: { in: 1, out: 1 },
+    }),
+  })
+  if (!good.passed || s.paintPending) return 'the new picture did not settle after the eyes answered'
+  if (s.paintWaitUntil) return 'the paint wait stayed after the picture settled'
+  const nextCanvas = new Date(later.getTime() + 21 * 60_000)
+  if (paintPendingBlocks(s, nextCanvas)) return 'the settled easel is still blocked'
+  if (!offersOf({ state: s, soul }, nextCanvas).can.some((o) => o.name === 'paint'))
+    return 'the easel stayed closed after the recovered picture settled and the paint rest ended'
   return null
 })

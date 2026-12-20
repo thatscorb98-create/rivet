@@ -35,7 +35,7 @@ import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-t
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
 import { settlePendingPainting, type SettleResult } from './mind/easel'
-import { paintEyesPaused } from '../shared/painting'
+import { paintEyesPaused, paintPendingExpired } from '../shared/painting'
 import { traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, paintRunning, runBlock } from './mind/loop'
@@ -574,6 +574,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   let artError: string | null = null
   let settled: SettleResult | null = null
   let eyesDown = false
+  if (next.paintPending?.drawing && paintPendingExpired(next, now)) {
+    console.log(`easel: "${next.paintPending.title ?? 'a drawing'}" waited 45 minutes for the eyes; clearing the easel`)
+    next.paintPending = null
+    next.paintWaitUntil = null
+  }
   if (next.paintPending?.drawing) {
     // The eyes are down: the picture stays pending and the wait is already
     // logged once. Nothing is said or asked again on this tick.

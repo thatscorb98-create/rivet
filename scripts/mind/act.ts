@@ -22,7 +22,8 @@ import {
 import {
   chooseSubject,
   paintBlockedToday,
-  paintEyesPaused,
+  paintPendingBlocks,
+  paintPendingExpired,
   paintSubjectKey,
   readPaintSource,
   sourceForSubject,
@@ -80,7 +81,7 @@ import {
   type WishLive,
 } from '../../shared/mind'
 import { ACTIVITY_OF, MORE, runMore } from './more'
-import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreDoneTwiceToday } from '../../shared/dayacts'
+import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreDoneTwiceToday, recordChoreToday } from '../../shared/dayacts'
 import { KEEPSAKE_JOBS, KEEPSAKE_JOB_NAMES, keepsakesOf } from '../../shared/keepsakes'
 import { applyEffect } from '../../shared/feelings'
 import { BED_THIRST_HOURS, bedLine, bedRipe, bedStageKey, bedStageOf, bedsOf, dryBedHours, growBed, pickBed, plantBed, syncWorld, tendBed, waterBed, wetOf } from '../../shared/world'
@@ -625,6 +626,7 @@ export function perform(args: ActArgs): ActionResult {
     // the row's growth, the pot's water. The page reads this record, and it is
     // saved with his file by the checkpoint that follows every act
     syncWorld(state, now, message)
+    recordChoreToday(state, name, now)
     const result: ActionResult = { success: true, action: name, message, changes, observations, timestamp: at, secs }
     state.last = result
     state.lastResult = message
@@ -1519,7 +1521,11 @@ export function perform(args: ActArgs): ActionResult {
     const retryNo = Math.max(0, Math.floor(Number(params.retry ?? 0)))
     // A drawing that waits for the eyes is not replaced or added to during the wait.
     // A redraw from the judge in the same sitting is the one allowed retry.
-    if (retryNo === 0 && (state.paintPending?.drawing || paintEyesPaused(state, now)))
+    if (retryNo === 0 && paintPendingExpired(state, now)) {
+      state.paintPending = null
+      state.paintWaitUntil = null
+    }
+    if (retryNo === 0 && paintPendingBlocks(state, now))
       return no('The picture on the easel is still waiting for the eyes. Do not paint another one yet.')
     // a subject a person asked for keeps their words; a repeat chosen by Rivet
     // falls through to a fresh subject below instead of ending at a refusal
