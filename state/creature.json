@@ -13,7 +13,7 @@
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "I walked to the journaling place, in through its open door, and stopped inside at the desk",
+  "activity": "finding that it cannot be done just now",
   "place": "journal",
   "spot": {
     "x": -6.25,
@@ -156,7 +156,7 @@
   "hour": 7.67,
   "localDate": "2026-12-20",
   "lastAction": "journal",
-  "lastResult": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door.",
+  "lastResult": "You already tried write for the note in the last six hours. Try something else there.",
   "thought": "no eyes on the picture this cycle",
   "thoughtAt": "2026-12-20T12:33:26.227Z",
   "resting": false,
@@ -195,7 +195,7 @@
         "endedAt": "2026-12-20T12:40:25.578Z"
       }
     ],
-    "decided": 2
+    "decided": 3
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -203,11 +203,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-20T12:29:58.633Z",
-      "kind": "act",
-      "text": "You piled the sand up into a mound. There are now 1 mound in the sandbox."
-    },
     {
       "at": "2026-12-20T12:30:35.970Z",
       "kind": "act",
@@ -282,6 +277,11 @@
       "at": "2026-12-20T12:40:05.578Z",
       "kind": "act",
       "text": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door."
+    },
+    {
+      "at": "2026-12-20T12:40:26.196Z",
+      "kind": "act",
+      "text": "You already tried write for the note in the last six hours. Try something else there."
     }
   ],
   "letters": [
@@ -10593,7 +10593,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 14893,
+  "signalsSeenId": 14894,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10794,40 +10794,9 @@
   ],
   "worker": {
     "run": "50625619012-b2",
-    "at": "2026-12-20T12:40:05.579Z"
+    "at": "2026-12-20T12:40:26.196Z"
   },
   "events": [
-    {
-      "at": "2026-12-20T12:37:12.312Z",
-      "kind": "observe",
-      "text": "You are at the art studio. An open room on the street with an easel and canvas inside it and an open door. — Your body is doing this: I walked to the art studio, in through its open door, and stopped inside at the easel."
-    },
-    {
-      "at": "2026-12-20T12:37:12.349Z",
-      "kind": "decide",
-      "text": "arrival: paint at studio"
-    },
-    {
-      "at": "2026-12-20T12:37:12.349Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> paint"
-    },
-    {
-      "at": "2026-12-20T12:37:12.350Z",
-      "kind": "decide",
-      "text": "paint: paint a picture",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-20T12:37:12.350Z",
-      "kind": "validate",
-      "text": "paint is allowed now, 52 seconds"
-    },
-    {
-      "at": "2026-12-20T12:37:13.326Z",
-      "kind": "act",
-      "text": "painting the house (52 s)"
-    },
     {
       "at": "2026-12-20T12:37:13.326Z",
       "kind": "result",
@@ -11005,6 +10974,37 @@
       "at": "2026-12-20T12:40:05.579Z",
       "kind": "memory",
       "text": "kept: You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street"
+    },
+    {
+      "at": "2026-12-20T12:40:25.816Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: write, write"
+    },
+    {
+      "at": "2026-12-20T12:40:26.017Z",
+      "kind": "observe",
+      "text": "It is day 14, 07:40. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the journaling place. An open room on the street with a desk, a stool, a notebook and an open door."
+    },
+    {
+      "at": "2026-12-20T12:40:26.195Z",
+      "kind": "decide",
+      "text": "arrival: write at journal"
+    },
+    {
+      "at": "2026-12-20T12:40:26.196Z",
+      "kind": "decide",
+      "text": "write: write in his journal",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T12:40:26.196Z",
+      "kind": "validate",
+      "text": "write is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-20T12:40:26.196Z",
+      "kind": "error",
+      "text": "You already tried write for the note in the last six hours. Try something else there."
     }
   ],
   "lastCall": {
@@ -11016,52 +11016,16 @@
     "response": "{\"consider\":\"I stand before the easel with a single line waiting to begin\",\"notice\":\"the art studio light falls on an empty canvas\",\"interest\":\"I want to know what this line might become\",\"action\":{\"name\":\"paint\",\"params\":{\"subject\":\"the full five minutes\"}},\"doing\":\"my brush touches the canvas with one mark\",\"because\":\"the thought of the five minutes sits with me now\",\"narration\":\"I begin the line that holds the five minutes\",\"think\":\"this first line will show me where the picture wants to go\",\"next_intention\":\"I will see what the line becomes\",\"intention\":\"keep\",\"task\":{\"title\":\"painting\",\"step\":1,\"of\":3},\"liked\":null}"
   },
   "last": {
-    "success": true,
-    "action": "walk",
-    "message": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door.",
-    "changes": {
-      "place": "journal",
-      "room": "the journaling place",
-      "station": "the desk",
-      "indoors": true,
-      "entered": true,
-      "via": "door"
-    },
-    "observations": [
-      "Close by: the journal door pot, one clay pot beside the journaling place step; the potted seedlings, three clay pots with new shoots along the greenhouse wall."
-    ],
-    "timestamp": "2026-12-20T12:40:05.578Z",
-    "secs": 20
+    "success": false,
+    "action": "write",
+    "message": "You already tried write for the note in the last six hours. Try something else there.",
+    "changes": {},
+    "observations": [],
+    "timestamp": "2026-12-20T12:40:26.196Z",
+    "secs": 32
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-20T11:54:38.925Z",
-      "startedAt": "2026-12-20T11:54:38.925Z",
-      "endedAt": "2026-12-20T11:54:38.925Z",
-      "changes": {
-        "done": "porch",
-        "place": "porch",
-        "station": "the porch chair",
-        "chair": "the porch chair",
-        "bench": "the porch chair",
-        "sitting": true
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "porch",
-      "params": {},
-      "because": "",
-      "say": "sitting on the porch",
-      "think": "The light is good and I want to be out in it.",
-      "next": "",
-      "ok": true,
-      "result": "You sat on the porch of the house and rested.",
-      "learned": "sat on the porch of the house and rested",
-      "secs": 52,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-20T11:55:31.359Z",
       "startedAt": "2026-12-20T11:55:31.359Z",
@@ -13148,6 +13112,29 @@
       "result": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an",
       "learned": "Close by: the journal door pot, one clay pot beside the journaling place step; the potted seedlings, three clay pots with new shoots along the greenhouse wall.",
       "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-20T12:40:26.196Z",
+      "startedAt": "2026-12-20T12:40:26.196Z",
+      "endedAt": "2026-12-20T12:40:26.196Z",
+      "changes": {
+        "place": "journal"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "write",
+      "params": {
+        "words": "the yard"
+      },
+      "because": "",
+      "say": "",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "You already tried write for the note in the last six hours. Try something else there.",
+      "secs": 32,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
@@ -15335,18 +15322,6 @@
     "scrapes": 230
   },
   "trace": [
-    {
-      "at": "2026-12-20T09:05:46.152Z",
-      "action": "walk",
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "via": "door",
-      "interest": "the house",
-      "pull": "walk",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2026-12-20T09:06:06.262Z",
       "action": "examine",
@@ -18021,6 +17996,13 @@
       "via": "door",
       "entered": true,
       "indoors": true
+    },
+    {
+      "at": "2026-12-20T12:40:26.196Z",
+      "action": "write",
+      "place": "journal",
+      "refused": true,
+      "why": "You already tried write for the note in the last six hours. Try something else there."
     }
   ],
   "sitting": null,
