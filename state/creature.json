@@ -153,26 +153,32 @@
     }
   ],
   "facing": -2.6275290877001654,
-  "hour": 23.92,
+  "hour": 23.93,
   "localDate": "2026-12-20",
   "lastAction": "porch",
   "lastResult": "You stood still at the porch of the house and turned the clay pot over. Nothing came of it, and that was the point.",
-  "thought": "I'm moving toward the house as the night deepens",
-  "thoughtAt": "2026-12-21T04:54:56.031Z",
+  "thought": "the timer runs; nothing grew from the pot",
+  "thoughtAt": "2026-12-21T04:53:37.991Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T04:53:37.841Z",
-  "ticks": 9982,
+  "lastTick": "2026-12-21T04:57:05.369Z",
+  "ticks": 9983,
   "plan": {
     "goal": "try examine",
-    "steps": [],
+    "steps": [
+      "walking to the house",
+      "sitting on the porch",
+      "step forward toward the house",
+      "look out from the porch",
+      "stand and think"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-21T04:53:40.431Z",
-    "endsAt": "2026-12-21T04:58:40.431Z",
-    "outcome": "running",
+    "endsAt": "2026-12-21T04:56:25.830Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: the five-minute sit at water seat before planting beans and painting; the timer is active; no subject arrived; the clay pot was turned over earlier with no result",
     "acts": [
       {
         "at": "house",
@@ -274,7 +280,8 @@
       }
     ],
     "replan": null,
-    "needsHandled": []
+    "needsHandled": [],
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -452,20 +459,6 @@
   ],
   "journal": [
     {
-      "at": "2026-12-21T03:50:58.958Z",
-      "day": 14,
-      "block": "the next five minutes",
-      "text": "It is late and the yard is holding its breath.",
-      "source": "own"
-    },
-    {
-      "at": "2026-12-21T03:52:35.923Z",
-      "day": 14,
-      "block": "the next five minutes",
-      "text": "Standing under the low branch, I watched the rope settle over the grass, the swing taking the place of what was there before. The water band I painted still holds its three flat colors and dark edge line, now framing the new shore shape I added after the bean rows.",
-      "source": "glm"
-    },
-    {
       "at": "2026-12-21T03:54:30.616Z",
       "day": 14,
       "block": "the next five minutes",
@@ -619,6 +612,13 @@
       "day": 14,
       "block": "try examine",
       "text": "the yard feels different at night, the lamp doing the work"
+    },
+    {
+      "at": "2026-12-21T04:57:05.310Z",
+      "day": 14,
+      "block": "try examine",
+      "text": "From the yard I entered the house, sat on the porch, then moved inside and rested at the table. I turned the clay pot over on the porch, hearing only the ticking timer that counts while nothing grows. Earlier I was still in my five‑minute sit at the water seat, waiting to plant beans and paint, and no subject ever arrived.",
+      "source": "glm"
     }
   ],
   "mail": [],
@@ -10863,7 +10863,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16419,
+  "signalsSeenId": 16420,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11047,26 +11047,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50730934272-b2",
-    "at": "2026-12-21T04:55:48.832Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-21T04:53:41.134Z",
-      "kind": "result",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-21T04:53:41.134Z",
-      "kind": "observe",
-      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
-    },
-    {
-      "at": "2026-12-21T04:53:41.134Z",
-      "kind": "memory",
-      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
-    },
     {
       "at": "2026-12-21T04:54:01.260Z",
       "kind": "observe",
@@ -11258,6 +11240,21 @@
       "at": "2026-12-21T04:55:48.832Z",
       "kind": "memory",
       "text": "kept: You stood still at the porch of the house and turned the clay pot over. Nothing came of it, and that was the point."
+    },
+    {
+      "at": "2026-12-21T04:56:26.229Z",
+      "kind": "observe",
+      "text": "You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard. — Your body is doing this: standing and thinking."
+    },
+    {
+      "at": "2026-12-21T04:56:26.230Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T04:56:26.230Z",
+      "kind": "worker",
+      "text": "the block closed: 5 acts over 161 of 300 seconds: walking to the house; sitting on the porch; step forward toward the house; look out from the porch; stand and think"
     }
   ],
   "lastCall": {
