@@ -13,7 +13,7 @@
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "sitting on the porch chair, pondering",
+  "activity": "waiting for the judge to see the house at morning (unjudged: http 503)",
   "place": "porch",
   "spot": {
     "x": -8.02,
@@ -153,26 +153,30 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 19.45,
+  "hour": 19.47,
   "localDate": "2026-12-20",
   "lastAction": "house",
-  "lastResult": "You sat at the porch of the house and looked out over the yard while it is dusk.",
-  "thought": "Sitting on the porch chair, I watch the light on the house.",
-  "thoughtAt": "2026-12-21T00:27:17.672Z",
+  "lastResult": "You drew the house at the easel. It is still waiting for the judge (unjudged: http 503). It stays in the paint queue and is not added to what you made yet.",
+  "thought": "I sat at the porch and looked out over the yard at dusk.",
+  "thoughtAt": "2026-12-21T00:26:28.771Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T00:26:28.615Z",
-  "ticks": 9891,
+  "lastTick": "2026-12-21T00:28:52.091Z",
+  "ticks": 9892,
   "plan": {
     "goal": "try sit",
-    "steps": [],
+    "steps": [
+      "walking to the house",
+      "looking at the porch",
+      "sit down"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-21T00:26:28.968Z",
-    "endsAt": "2026-12-21T00:31:28.968Z",
-    "outcome": "running",
+    "endsAt": "2026-12-21T00:27:59.672Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: I see the porch and the pot with a bean growing, 7 of 100 grown. The yard is visible at dusk.",
     "acts": [
       {
         "at": "house",
@@ -205,7 +209,8 @@
         "endedAt": "2026-12-21T00:27:59.672Z"
       }
     ],
-    "decided": 3
+    "decided": 3,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -383,13 +388,6 @@
   ],
   "journal": [
     {
-      "at": "2026-12-20T23:32:15.947Z",
-      "day": 14,
-      "block": "the next five minutes",
-      "text": "After the six hour hangswing attempt I lingered by the big tree, feeling the crown above and the low branch nearby as the sky turned orange. The five‑minute sit at the water seat still lingered in my mind, and I realized waiting can be a kind of motion.",
-      "source": "glm"
-    },
-    {
       "at": "2026-12-20T23:32:18.523Z",
       "day": 14,
       "block": "the next five minutes",
@@ -540,6 +538,13 @@
       "day": 14,
       "block": "read board",
       "text": "After sitting the water seat, I crossed the yard to the notice board, stood in the sun until my hands warmed, then lifted my own line, feeling the words settle in my palm while the sky glowed at the edge and the sea held a single hue.",
+      "source": "glm"
+    },
+    {
+      "at": "2026-12-21T00:28:51.076Z",
+      "day": 14,
+      "block": "try sit",
+      "text": "I stepped onto the step, entered the house, paused at the table, then walked back out to the porch where the pot holds a tiny bean, only seven of a hundred have sprouted, and I watch the yard fade into night.",
       "source": "glm"
     }
   ],
@@ -10672,7 +10677,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16062,
+  "signalsSeenId": 16063,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10866,31 +10871,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50700234910-b3",
-    "at": "2026-12-21T00:27:17.674Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-21T00:25:18.280Z",
-      "kind": "result",
-      "text": "You took your own line down: \"the sky goes gold at the edges, the sea is one colour, I have the time to look\". It is in your hand now, not on the board."
-    },
-    {
-      "at": "2026-12-21T00:25:18.280Z",
-      "kind": "observe",
-      "text": "The board has one fewer line on it."
-    },
-    {
-      "at": "2026-12-21T00:25:18.280Z",
-      "kind": "memory",
-      "text": "kept: You took your own line down: \"the sky goes gold at the edges, the sea is one colour, I have the time to look\". It is in "
-    },
-    {
-      "at": "2026-12-21T00:25:38.820Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
     {
       "at": "2026-12-21T00:25:39.284Z",
       "kind": "observe",
@@ -11076,6 +11058,26 @@
       "at": "2026-12-21T00:27:17.674Z",
       "kind": "memory",
       "text": "kept: You sat at the porch of the house and looked out over the yard while it is dusk."
+    },
+    {
+      "at": "2026-12-21T00:28:00.235Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-21T00:28:00.597Z",
+      "kind": "observe",
+      "text": "It is day 14, 19:26. The light is dusk, the sea going dark. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
+    },
+    {
+      "at": "2026-12-21T00:28:00.597Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T00:28:00.597Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 82 of 300 seconds: walking to the house; looking at the porch; sit down"
     }
   ],
   "lastCall": {
@@ -14584,7 +14586,7 @@
       "text": "What would you like to paint"
     }
   ],
-  "activityAt": "2026-12-21T00:27:17.672Z",
+  "activityAt": "2026-12-21T00:26:28.771Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?"
@@ -15420,17 +15422,6 @@
     "scrapes": 262
   },
   "trace": [
-    {
-      "at": "2026-12-20T20:26:26.670Z",
-      "action": "ponder",
-      "place": "garden",
-      "pondered": "the garden bed"
-    },
-    {
-      "at": "2026-12-20T20:27:03.959Z",
-      "action": "examine",
-      "place": "garden"
-    },
     {
       "at": "2026-12-20T20:27:24.420Z",
       "action": "walk",
@@ -18341,6 +18332,21 @@
       "intention": "read board"
     },
     {
+      "at": "2026-12-21T00:26:28.771Z",
+      "action": "like",
+      "place": "porch",
+      "thing": "the porch of the house",
+      "words": "the porch of the house",
+      "source": "shelf"
+    },
+    {
+      "at": "2026-12-21T00:26:28.772Z",
+      "action": "answer",
+      "place": "porch",
+      "words": "I carried the full bucket and tipped it onto the mound. I scraped the chisel along the stone. I planted beans at the middle of the yard and stood in the sun until the cold went out of my hands. I drew the house at the easel, and it waits to be seen. I am the one who did these things, and the day passes and I am still here.",
+      "datedAt": "2026-12-21T00:26:28.771Z"
+    },
+    {
       "at": "2026-12-21T00:26:28.968Z",
       "action": "intention",
       "place": "board",
@@ -19062,6 +19068,11 @@
   ],
   "aspirations": [],
   "answers": [
+    {
+      "id": "ans-1797812788771-1108",
+      "at": "2026-12-21T00:26:28.771Z",
+      "words": "I carried the full bucket and tipped it onto the mound. I scraped the chisel along the stone. I planted beans at the middle of the yard and stood in the sun until the cold went out of my hands. I drew the house at the easel, and it waits to be seen. I am the one who did these things, and the day passes and I am still here."
+    },
     {
       "id": "ans-1797812471873-1107",
       "at": "2026-12-21T00:21:11.873Z",
@@ -27246,10 +27257,10 @@
         }
       },
       "lastError": "http 503",
-      "attempts": 3,
+      "attempts": 4,
       "queuedAt": "2026-12-20T16:44:34.742Z",
       "gapMs": 7200000,
-      "nextTryAt": "2026-12-21T00:02:22.973Z"
+      "nextTryAt": "2026-12-21T02:26:28.771Z"
     },
     {
       "id": "painting-1797785471224",
