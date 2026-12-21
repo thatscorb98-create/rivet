@@ -658,6 +658,28 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
       return [...(LANDMARK_JOBS_AT[key] ?? []).map((j) => j.name), ...(KEEPSAKE_JOBS_AT[key] ?? []).map((j) => j.name), 'look']
     return ['look', 'ponder', 'wonder', 'sky']
   }
+  const plainAct = (thing: string): string => {
+    const map: Record<string, string> = {
+      paint: 'paint',
+      examine: 'look closely',
+      turn: 'turn it over',
+      tidy: 'tidy up',
+      write: 'write a page',
+      page: 'read the page',
+      readback: 'read back my notes',
+      strike: 'cross out a line',
+      insert: 'add a line',
+      lookup: 'look something up',
+      look: 'look around',
+      ponder: 'think it over',
+      wonder: 'follow a wonder',
+      sit: 'sit down',
+      sky: 'look at the sky',
+      porch: 'sit on the porch',
+      roost: 'rest',
+    }
+    return map[thing] ?? thing
+  }
   const whyWalkTo = (key: string): string => {
     // While three lookups already sit in the past hour, no walk to the cafe is
     // offered for a lookup that would be refused.
@@ -712,7 +734,7 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
     }
     if (wonder?.place === key) return `the thing you keep wondering about is there: ${wonder.what}`
     const thing = actsAtPlace(key).find((a) => wanted.includes(a))
-    if (thing) return `that is where you would ${thing}, and it is what you lean to now`
+    if (thing) return `I want to ${plainAct(thing)} there`
     // a place with a real job is always a reason to cross the yard, and the
     // walk names the job that waits there
     const job = key === 'garden' || key === 'tree' || key === 'studio' ? '' : JOB_AT[key]

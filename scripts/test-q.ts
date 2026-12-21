@@ -65,7 +65,9 @@ import {
   ensureBlockPlan,
   ensureDayPlan,
   reflectOnDay,
+  reflectionPrompt,
   retrieveMemories,
+  sanitizePlanParts,
 } from './mind/dayplan'
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
@@ -12404,8 +12406,11 @@ await checkAsync(368, 'a plan part is required for every block pick and a plan b
   const dropped = s.plan?.parts?.[0]
   if (!dropped || dropped.status !== 'dropped' || dropped.note !== broke.why)
     return `the broken plan part was not dropped with its reason: ${JSON.stringify(dropped)}`
-  if (!s.plan?.parts?.some((p) => p.status !== 'dropped'))
-    return 'after a break there is no plan part for the next block'
+  if (s.plan?.parts?.length !== 1)
+    return `a break added a plan part: ${JSON.stringify(s.plan?.parts)}
+`
+  if (!(s.plan?.openTime === true && s.plan?.part === null))
+    return `after a break with nothing else planned the time should be open: ${JSON.stringify({ part: s.plan?.part, openTime: s.plan?.openTime })}`
 
   // He is not locked in: add and revise work with a reason.
   const added = applyPlanDecision({
@@ -12980,3 +12985,418 @@ check(378, 'a dropped part does not come back in the same block', () => {
     return `a dropped part changed inside the same block: ${JSON.stringify(after)}`
   return null
 })
+
+// Check 379: a day plan stays small and unique, and a break at the cap never
+// grows the list. Dropped parts move to a short record instead of filling the
+// visible plan with copies of a filler line.
+check(379, 'a day plan is capped at five unique readable parts and a break at the cap does not grow it', () => {
+  const s = planBase('studio')
+  const fillerWhy = 'the earlier plan was dropped and the day is open'
+  const liveLike = [
+    ...Array.from({ length: 9 }, (_, i) => ({
+      at: 'morning',
+      what: 'take the day as it comes',
+      why: fillerWhy,
+      status: (i === 8 ? 'added' : 'dropped') as 'added' | 'dropped',
+      ...(i === 8 ? {} : { note: fillerWhy }),
+    })),
+    { at: 'afternoon', what: 'make something real with my hands', why: 'my making need is high', status: 'planned' as const },
+    { at: 'afternoon', what: 'make something real with my hands', why: 'my making need is high', status: 'changed' as const },
+    { at: 'evening', what: 'paint the house', why: 'I want the house in the light', status: 'done' as const },
+    { at: 'evening', what: 'rest on the porch', why: 'I want to watch the dark come in', status: 'planned' as const },
+    { at: 'evening', what: 'walk to the board', why: 'I want to read the notes', status: 'dropped' as const, note: 'I let it go for the porch' },
+  ]
+  const clean = sanitizePlanParts(liveLike, [], s, dayPlanNow)
+  if (clean.parts.length > 5) return `the plan grew past five parts: ${clean.parts.length}`
+  const keys = clean.parts.map((p) => p.what.toLowerCase().trim())
+  if (new Set(keys).size !== keys.length) return `the visible plan still has duplicate text: ${JSON.stringify(clean.parts.map((p) => p.what))}`
+  if (clean.parts.some((p) => p.status === 'dropped')) return `a dropped part is still visible: ${JSON.stringify(clean.parts)}`
+  const fillerCount = keys.filter((k) => k === 'take the day as it comes').length
+  if (fillerCount > 1) return `the filler line appears more than once: ${fillerCount}`
+  if (clean.droppedParts.length > 6) return `the dropped record is too long: ${clean.droppedParts.length}`
+  if (!clean.droppedParts.some((r) => r.what === 'walk to the board' && r.note === 'I let it go for the porch'))
+    return `the dropped part was not kept in the short record: ${JSON.stringify(clean.droppedParts)}`
+  if (fillerCount === 0 && !clean.droppedParts.some((r) => r.what === 'take the day as it comes'))
+    return `the filler line was neither kept once nor recorded as let go: ${JSON.stringify(clean.droppedParts)}`
+  if (clean.droppedParts.some((r) => !r.what || !(r.note || r.why))) return 'a dropped record lacks what or why'
+  const done = clean.parts.find((p) => p.what === 'paint the house')
+  if (!done || done.status !== 'done') return 'a finished part was lost from the visible plan'
+
+  const capped = planBase('studio')
+  setDayPlan(capped, [
+    { at: 'morning', what: 'look at the porch pot', why: 'I want to see the new leaf', status: 'planned' },
+    { at: 'morning', what: 'walk to the greenhouse', why: 'I want to check the seedlings', status: 'planned' },
+    { at: 'afternoon', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' },
+    { at: 'afternoon', what: 'make something real with my hands', why: 'I want to make a thing', status: 'planned' },
+    { at: 'evening', what: 'rest on the porch', why: 'I want to watch the dark come in', status: 'planned' },
+  ])
+  const broke = applyPlanDecision({
+    state: capped,
+    chosen: {
+      action: 'look',
+      doing: 'looking at the fire pit',
+      params: { at: 'the fire pit' },
+      because: 'I want to see what is in the fire pit',
+      planChoice: 'break',
+    },
+    now: dayPlanNow,
+    firstDecision: true,
+  })
+  if (broke.choice !== 'break') return `the mismatched first pick was not a break: ${broke.choice}`
+  if ((capped.plan?.parts?.length ?? 0) !== 5) return `a break at the cap grew the plan to ${capped.plan?.parts?.length}`
+  if ((capped.plan?.droppedParts?.length ?? 0) < 1) return 'the broken part was not kept in the short dropped record'
+  const addedAtCap = applyPlanDecision({
+    state: capped,
+    chosen: {
+      action: 'paint',
+      doing: 'painting the pond',
+      planChoice: 'add',
+      planWhy: 'I want to paint the pond now',
+      planPart: { at: 'afternoon', what: 'paint a new picture', why: 'I want to paint the pond now' },
+    },
+    now: dayPlanNow,
+    firstDecision: false,
+  })
+  if (addedAtCap.choice !== 'add') return `an explicit add at the cap failed: ${addedAtCap.choice}`
+  if ((capped.plan?.parts?.length ?? 0) > 5) return `an explicit add at the cap grew the plan to ${capped.plan?.parts?.length}`
+  return null
+})
+
+// Check 380: a break leaves the current part and never creates a new one. With
+// nothing else planned the time is open, and a break with a new direction
+// revises the current part in place.
+check(380, 'a break never creates a part, opens the time when nothing is planned, and revises in place', () => {
+  const s = planBase('studio')
+  setDayPlan(s, [{ at: 'morning', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' }])
+  const broke = applyPlanDecision({
+    state: s,
+    chosen: {
+      action: 'look',
+      doing: 'looking at the fire pit',
+      params: { at: 'the fire pit' },
+      because: 'I want to see the fire pit first',
+      planChoice: 'break',
+    },
+    now: dayPlanNow,
+    firstDecision: true,
+  })
+  if (broke.choice !== 'break') return `the break was not recorded: ${broke.choice}`
+  if ((s.plan?.parts?.length ?? 0) !== 1) return `a break added a plan part: ${JSON.stringify(s.plan?.parts)}`
+  if (!(s.plan?.part === null && s.plan?.openTime === true)) return `the time after the break is not open: ${JSON.stringify({ part: s.plan?.part, openTime: s.plan?.openTime })}`
+  if (s.plan?.parts?.[0]?.status !== 'dropped') return `the part did not stay dropped: ${JSON.stringify(s.plan?.parts?.[0])}`
+  if (!s.plan?.droppedParts?.some((r) => r.what === 'paint the pond' && r.note === broke.why))
+    return 'the dropped part was not recorded for the reflection'
+
+  // Adding the same text twice reopens the one part instead of duplicating it.
+  const add = () => applyPlanDecision({
+    state: s,
+    chosen: {
+      action: 'look',
+      doing: 'taking the day slowly',
+      planChoice: 'add',
+      planWhy: 'I want to take the day as it comes',
+      planPart: { at: 'morning', what: 'take the day as it comes', why: 'I want to take the day as it comes' },
+    },
+    now: dayPlanNow,
+    firstDecision: false,
+  })
+  add()
+  const afterOne = s.plan?.parts?.length ?? 0
+  add()
+  const fillerParts = (s.plan?.parts ?? []).filter((p) => p.what.toLowerCase().trim() === 'take the day as it comes')
+  if (fillerParts.length !== 1) return `the filler line was added more than once: ${JSON.stringify(s.plan?.parts)}`
+  if ((s.plan?.parts?.length ?? 0) !== afterOne) return `re-adding the same text grew the plan: ${afterOne} -> ${s.plan?.parts?.length}`
+  if (s.plan?.part === null || s.plan?.openTime === true) return 'reopening the filler part did not close the open time'
+
+  // A break with a new direction revises the current part instead of adding one.
+  const r = planBase('studio')
+  setDayPlan(r, [
+    { at: 'morning', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' },
+    { at: 'evening', what: 'rest on the porch', why: 'I want to watch the dark come in', status: 'planned' },
+  ])
+  const revised = applyPlanDecision({
+    state: r,
+    chosen: {
+      action: 'look',
+      doing: 'looking at the low branch',
+      params: { at: 'the low branch' },
+      because: 'I want to see what waits under the low branch',
+      planChoice: 'break',
+      planPart: { what: 'look under the low branch', why: 'I want to see what waits under the low branch' },
+    },
+    now: dayPlanNow,
+    firstDecision: true,
+  })
+  if (revised.choice !== 'break') return `the break with a new direction was not a break: ${revised.choice}`
+  if ((r.plan?.parts?.length ?? 0) !== 2) return `a break with a new direction added a part: ${r.plan?.parts?.length}`
+  if (r.plan?.parts?.[0]?.what !== 'look under the low branch' || r.plan?.parts?.[0]?.status !== 'changed')
+    return `the current part was not revised in place: ${JSON.stringify(r.plan?.parts?.[0])}`
+  return null
+})
+
+// Check 381: identical part text is never added again in any status; reopening
+// an existing part is allowed.
+check(381, 'identical part text in any status is never added again, and reopening is allowed', () => {
+  const s = planBase('studio')
+  setDayPlan(s, [
+    { at: 'morning', what: 'walk to the greenhouse', why: 'I want to check the seedlings', status: 'planned' },
+    { at: 'afternoon', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' },
+  ])
+  for (let i = 0; i < 4; i++) {
+    applyPlanDecision({
+      state: s,
+      chosen: {
+        action: 'walk',
+        doing: 'walking to the greenhouse',
+        planChoice: 'add',
+        planWhy: 'I want to check the seedlings again',
+        planPart: { at: 'morning', what: 'walk to the greenhouse', why: 'I want to check the seedlings again' },
+      },
+      now: dayPlanNow,
+      firstDecision: false,
+    })
+  }
+  const walks = (s.plan?.parts ?? []).filter((p) => p.what.toLowerCase().trim() === 'walk to the greenhouse')
+  if (walks.length !== 1) return `the same part text was duplicated: ${JSON.stringify(s.plan?.parts)}`
+  if ((s.plan?.parts?.length ?? 0) !== 2) return `adding existing text grew the plan: ${s.plan?.parts?.length}`
+  if (s.plan?.part !== 0) return 'reopening the existing part did not make it current'
+
+  // A dropped part with the same text is reopened, not copied.
+  const d = planBase('studio')
+  setDayPlan(d, [{ at: 'morning', what: 'look at the low branch', why: 'I want to see what waits there', status: 'dropped', note: 'I let it go for a while' }])
+  d.plan!.droppedParts = [{ at: 'morning', what: 'look at the low branch', why: 'I want to see what waits there', note: 'I let it go for a while' }]
+  const reopened = applyPlanDecision({
+    state: d,
+    chosen: {
+      action: 'look',
+      doing: 'looking at the low branch',
+      planChoice: 'add',
+      planWhy: 'I want to see what waits under the low branch',
+      planPart: { at: 'morning', what: 'look at the low branch', why: 'I want to see what waits under the low branch' },
+    },
+    now: dayPlanNow,
+    firstDecision: false,
+  })
+  if (reopened.choice !== 'add') return `reopening a dropped part was not recorded: ${reopened.choice}`
+  const looking = (d.plan?.parts ?? []).filter((p) => p.what.toLowerCase().trim() === 'look at the low branch')
+  if (looking.length !== 1 || looking[0].status === 'dropped') return `the dropped part was copied instead of reopened: ${JSON.stringify(d.plan?.parts)}`
+  if (d.plan?.droppedParts?.some((r) => r.what.toLowerCase().trim() === 'look at the low branch'))
+    return 'the reopened part stayed in the dropped record'
+  return null
+})
+
+// Check 382: a need replan revises the one part for that need instead of adding
+// a second part with the same text.
+check(382, 'a need replan revises the one existing part for that need and never duplicates it', () => {
+  const s = planBase('studio')
+  s.needs = { rest: 0.1, curiosity: 0.1, company: 0.1, making: 0.85, quiet: 0.1 }
+  setDayPlan(s, [
+    { at: 'morning', what: 'make something real with my hands', why: 'I want to make a thing', status: 'planned' },
+    { at: 'afternoon', what: 'walk to the pond', why: 'I want to see the water', status: 'planned' },
+    { at: 'evening', what: 'rest on the porch', why: 'I want to watch the dark come in', status: 'planned' },
+  ])
+  const before = s.plan?.parts?.length ?? 0
+  const r = applyHighNeedReplan(s, dayPlanNow)
+  if (!r || r.need !== 'making') return `the making need did not replan: ${JSON.stringify(r)}`
+  if ((s.plan?.parts?.length ?? 0) !== before) return `a need replan added a part: ${before} -> ${s.plan?.parts?.length}`
+  const making = (s.plan?.parts ?? []).filter((p) => p.what.toLowerCase().trim() === 'make something real with my hands')
+  if (making.length !== 1) return `the making part was duplicated: ${JSON.stringify(s.plan?.parts)}`
+  if (making[0].why !== r.why) return `the existing making part was not revised: ${making[0].why}`
+  if (s.plan?.part !== (s.plan?.parts ?? []).findIndex((p) => p.what === making[0].what))
+    return `the revised making part is not current: ${s.plan?.part}`
+  if (!/^[A-Z]?(I|My|my)\b/.test(making[0].why) || /\byou\b/i.test(making[0].why))
+    return `the replan reason is not plain first person: ${making[0].why}`
+
+  // A making part in the short dropped record is reopened once, not copied.
+  const d = planBase('studio')
+  d.needs = { rest: 0.1, curiosity: 0.1, company: 0.1, making: 0.9, quiet: 0.1 }
+  setDayPlan(d, [
+    { at: 'morning', what: 'walk to the pond', why: 'I want to see the water', status: 'planned' },
+    { at: 'afternoon', what: 'look at the low branch', why: 'I want to see what waits', status: 'planned' },
+  ])
+  d.plan!.droppedParts = [
+    { at: 'morning', what: 'make something real with my hands', why: 'I want to make a thing', note: 'I let it go for a while' },
+  ]
+  const again = applyHighNeedReplan(d, dayPlanNow)
+  if (!again || again.need !== 'making') return `the dropped making need did not replan: ${JSON.stringify(again)}`
+  const reopened = (d.plan?.parts ?? []).filter((p) => p.what.toLowerCase().trim() === 'make something real with my hands')
+  if (reopened.length !== 1) return `the dropped making part was not reopened once: ${JSON.stringify(d.plan?.parts)}`
+  if (d.plan?.droppedParts?.some((p) => p.what.toLowerCase().trim() === 'make something real with my hands'))
+    return 'the reopened making part stayed in the dropped record'
+  return null
+})
+
+// Check 383: the visible plan stays readable and the reflection gets a short
+// record of what was let go.
+check(383, 'the visible plan keeps finished and ahead parts and the reflection gets a short dropped record', () => {
+  const s = planBase('studio')
+  setDayPlan(s, [
+    { at: 'morning', what: 'paint the pond', why: 'I want the water on paper', status: 'done' },
+    { at: 'afternoon', what: 'look at the low branch', why: 'I want to see what waits', status: 'planned' },
+    { at: 'afternoon', what: 'walk to the board', why: 'I want to read the notes', status: 'dropped', note: 'I let it go for the branch' },
+  ])
+  s.plan!.droppedParts = [
+    { at: 'afternoon', what: 'walk to the board', why: 'I want to read the notes', note: 'I let it go for the branch' },
+  ]
+  const block = ensureBlockPlan(s, dayPlanNow)
+  if (block.parts.some((p) => p.status === 'dropped')) return `ensureBlockPlan kept a dropped part visible: ${JSON.stringify(block.parts)}`
+  if (!block.parts.some((p) => p.what === 'paint the pond' && p.status === 'done')) return 'the finished part left the visible plan'
+  if (!block.parts.some((p) => p.what === 'look at the low branch' && p.status === 'planned')) return 'the part ahead left the visible plan'
+  if (!block.droppedParts.some((r) => r.what === 'walk to the board' && r.note === 'I let it go for the branch'))
+    return `the short dropped record lost the note: ${JSON.stringify(block.droppedParts)}`
+  const prompt = reflectionPrompt(s, '2026-12-20').user
+  if (!prompt.includes('Parts you let go of today:') || !prompt.includes('walk to the board'))
+    return 'the reflection prompt does not include the short dropped record'
+  if (!prompt.includes('paint the pond') || !prompt.includes('look at the low branch'))
+    return 'the reflection prompt does not include the readable visible plan'
+  return null
+})
+
+// Check 384: memory pulls from journal lines, board notes, his asks,
+// discoveries, ponders, unseen wonders and lookups. The next block differs in at
+// least two of three lines, and a block keeps its set fixed while it runs.
+check(384, 'memory pulls across state sources and the next block differs in at least two of three memories', () => {
+  const s = planBase('studio')
+  s.feelings = { fullness: 0.5, energy: 0.5, wonder: 0.8, joy: 0.4, calm: 0.5 }
+  s.needs = { rest: 0.1, curiosity: 0.1, company: 0.1, making: 0.1, quiet: 0.1 }
+  s.memory = [{ at: dayPlanNow.toISOString(), kind: 'quiet', text: 'the house' }, { at: dayPlanNow.toISOString(), kind: 'quiet', text: 'the porch' }]
+  ;(s as unknown as { journal?: unknown[] }).journal = [{ at: dayPlanNow.toISOString(), text: 'I wrote that the low branch waits' }]
+  s.board = [{ at: dayPlanNow.toISOString(), text: 'a line on the board about the rain' }]
+  ;(s as unknown as { hisAsks?: unknown[] }).hisAsks = [{ at: dayPlanNow.toISOString(), text: 'can you check the bean pot' }]
+  ;(s as unknown as { discoveries?: unknown[] }).discoveries = [{ at: dayPlanNow.toISOString(), text: 'a blue stone under the tap' }]
+  ;(s as unknown as { ponders?: unknown[] }).ponders = [{ at: dayPlanNow.toISOString(), what: 'the quiet house' }]
+  s.lookups = [{ at: dayPlanNow.toISOString(), url: 'https://example.test/moon', address: 'https://example.test/moon', title: 'moon page', learned: 'the moon shines from the sun at night', lines: ['the moon shines from the sun at night'] }]
+  s.wonders = [{ at: dayPlanNow.toISOString(), what: 'the low branch', question: 'what waits under the low branch?', text: 'what waits under the low branch?', status: 'open' }]
+  ;(s as unknown as { made?: unknown[] }).made = [{ at: dayPlanNow.toISOString(), kind: 'painting', title: 'the sun', note: { works: 'the sun sat over the porch' } }]
+
+  const first = retrieveMemories(s, dayPlanNow)
+  if (first.items.length !== 3) return `the first block did not return three memories: ${first.items.length}`
+  const firstKeys = first.items.map((m) => `${m.kind}|${m.text.toLowerCase()}`)
+  if (new Set(firstKeys).size !== 3) return 'a memory repeated inside one block'
+  const fixed = retrieveMemories(s, dayPlanNow)
+  if (fixed.items.map((m) => m.text).join('|') !== first.items.map((m) => m.text).join('|'))
+    return 'the memory set changed inside one block'
+  const firstSources = new Set(first.items.map((m) => m.source))
+  const broad = ['journal', 'board', 'ask', 'discovery', 'ponder', 'lookup', 'wonder']
+  if (!first.items.some((m) => broad.includes(m.source))) return `the first block only used the old pool: ${JSON.stringify(first.items)}`
+  if (first.items.every((m) => m.source === 'memory' || m.source === 'painting'))
+    return `memory did not pull from journal/board/asks/discoveries/ponders/wonders/lookups: ${JSON.stringify(first.items)}`
+
+  // Next block: the previous block's lines sit on a decision inside the block
+  // window, so the pull moves to fresh lines.
+  s.decisions = [{
+    at: dayPlanNow.toISOString(),
+    startedAt: dayPlanNow.toISOString(),
+    endedAt: dayPlanNow.toISOString(),
+    consider: '', notice: '', interest: '', action: 'look', params: {},
+    because: 'I wanted to look', say: '', think: '', next: '', ok: true, result: 'You looked.', secs: 20,
+    model: 'stub', planChoice: 'follow', planPart: 'look at the branch', planWhy: 'I want to look',
+    memories: first.items.map((m) => ({ kind: m.kind, text: m.text, why: m.why, feeling: m.feeling, source: m.source })),
+  }]
+  const second = retrieveMemories(s, dayPlanNow)
+  if (second.items.length < 2) return `the next block returned too few memories: ${second.items.length}`
+  const prev = new Set(firstKeys)
+  const overlap = second.items.filter((m) => prev.has(`${m.kind}|${m.text.toLowerCase()}`))
+  if (overlap.length > 1) return `the next block repeated more than one memory: ${overlap.map((m) => m.text).join(', ')}`
+  const secondSources = new Set(second.items.map((m) => m.source))
+  const union = new Set([...firstSources, ...secondSources])
+  if (union.size < 4) return `two blocks did not draw from enough sources: ${[...union].join(', ')}`
+  return null
+})
+
+// Check 385: every planWhy is first person and plain, never a machine line
+// such as "that is where you would examine, and it is what you lean to now".
+check(385, 'every planWhy is first person and plain, never machine wording', () => {
+  const machine = 'that is where you would examine, and it is what you lean to now'
+  const s = planBase('studio')
+  setDayPlan(s, [{ at: 'morning', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' }])
+  const broke = applyPlanDecision({
+    state: s,
+    chosen: {
+      action: 'look',
+      doing: 'looking at the low branch',
+      params: { at: 'the low branch' },
+      because: machine,
+      notice: 'I want to see what waits under the low branch',
+      planChoice: 'break',
+    },
+    now: dayPlanNow,
+    firstDecision: true,
+  })
+  if (/that is where|lean to now|\byou\b|\byour\b/i.test(broke.why))
+    return `the break reason is machine wording: ${broke.why}`
+  if (!/^I\b/.test(broke.why) || broke.why !== 'I want to see what waits under the low branch')
+    return `the break reason is not the plain first-person line: ${broke.why}`
+  if (s.plan?.partNote !== broke.why) return 'the plain reason was not stored as the plan note'
+  if (s.plan?.droppedParts?.[0]?.note !== broke.why) return 'the dropped record does not carry the plain reason'
+
+  const r = planBase('studio')
+  setDayPlan(r, [{ at: 'morning', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' }])
+  const revised = applyPlanDecision({
+    state: r,
+    chosen: {
+      action: 'look',
+      doing: 'looking at the low branch',
+      params: { at: 'the low branch' },
+      planChoice: 'revise',
+      planWhy: machine,
+      planPart: { what: 'look under the low branch', why: 'you would examine the low branch now' },
+    },
+    now: dayPlanNow,
+    firstDecision: true,
+  })
+  const why = String(r.plan?.parts?.[0]?.why ?? '')
+  if (/that is where|lean to now|\byou\b|\byour\b/i.test(`${revised.why} ${why}`))
+    return `a revised part kept machine wording: ${JSON.stringify({ why: revised.why, partWhy: why })}`
+  if (!/\b(I|my|me)\b/i.test(why)) return `the revised part reason is not first person: ${why}`
+  return null
+})
+
+// Check 386: the stored night reflection's time is kept on the next morning's
+// plan and its dropped-parts record is fed to the reflection.
+await checkAsync(386, 'the morning plan keeps the reflection time and first-person plain reasons', async () => {
+  const s = planBase('studio')
+  s.dayReflection = {
+    day: '2026-12-20',
+    at: '2026-12-21T01:58:52.061Z',
+    source: 'model',
+    text: 'I scraped a stone and wrote the low branch waits. Tomorrow I want to see what waits under it.',
+  }
+  const morningNow = new Date('2026-12-21T13:00:00.000Z')
+  s.localDate = '2026-12-21'
+  s.day = 21
+  s.hour = 8
+  s.plan = null
+  let prompt = ''
+  const ask = async (_system: string, user: string) => {
+    prompt = user
+    return {
+      text: JSON.stringify({
+        parts: [
+          { at: 'morning', what: 'look under the low branch', why: 'that is where you would examine, and it is what you lean to now' },
+          { at: 'afternoon', what: 'paint the pond', why: 'I want to see the water on paper' },
+          { at: 'evening', what: 'rest on the porch', why: 'I want to watch the dark come in' },
+        ],
+      }),
+      error: null,
+      ms: 1,
+      model: 'stub',
+      tokens: { in: 10, out: 10 },
+    }
+  }
+  const planned = await ensureDayPlan({ state: s, soul: defaultSoul(), now: morningNow, ask })
+  if (!planned.made) return 'the morning plan did not run from the stored reflection'
+  if (!prompt.includes(s.dayReflection.text)) return 'the stored 01:58:52Z reflection was not in the morning plan request'
+  const saved = s.plan as unknown as { fromReflectionAt?: string; fromReflection?: string; parts?: { why?: string }[] } | null
+  if (saved?.fromReflectionAt !== '2026-12-21T01:58:52.061Z')
+    return `the plan did not keep the reflection time: ${saved?.fromReflectionAt}`
+  if (!saved?.fromReflection?.includes('I scraped a stone'))
+    return `the plan did not keep the reflection text: ${saved?.fromReflection}`
+  for (const p of saved?.parts ?? []) {
+    const why = String(p.why ?? '')
+    if (!/\b(I|my|me)\b/i.test(why) || /\byou\b|\byour\b/i.test(why))
+      return `a morning plan reason is not plain first person: ${why}`
+  }
+  return null
+})
+

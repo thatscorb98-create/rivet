@@ -333,6 +333,15 @@ export type WorldPowers = {
   keepsakes?: KeepsakeState
 }
 
+/** One part that was dropped today, kept as a short record for the night reflection. */
+export type DroppedPart = {
+  at: string
+  what: string
+  why: string
+  note?: string
+  droppedAt?: string
+}
+
 /** One loose part of the day's plan: a time, what, and one plain reason. */
 export type DayPart = {
   /** a time of day or clock time, in his own words: "late morning", "afternoon", "19:00" */
@@ -389,10 +398,14 @@ export type Plan = {
   partial?: boolean
   /** the local day this loose plan belongs to, YYYY-MM-DD */
   day?: string
-  /** three to five loose parts for the day, each with a time and a plain why */
+  /** three to five visible loose parts for the day, each with a time and a plain why; never more than five */
   parts?: DayPart[]
-  /** which part of the day this block is choosing from */
-  part?: number
+  /** which part of the day this block is choosing from, or null when the time is open */
+  part?: number | null
+  /** true when there is no plan part in front of him now: the time is open */
+  openTime?: boolean
+  /** a short record of parts dropped today, kept for the night reflection */
+  droppedParts?: DroppedPart[]
   /** why the current part was changed, dropped or added */
   partNote?: string
   /** who wrote the day's loose plan: the morning model call or his own fallback */
@@ -400,6 +413,8 @@ export type Plan = {
   dayMadeAt?: string
   /** last night's reflection, when it fed this day's plan */
   fromReflection?: string
+  /** when that reflection was written */
+  fromReflectionAt?: string
   /** set when a pressing need changed the plan for this block */
   replan?: { at: string; need: string; why: string; block?: string } | null
   /** needs already replanned while they stay past the high mark; cleared when one falls below */
@@ -834,7 +849,7 @@ export type DecisionRecord = {
   /** why he broke, revised, dropped, added or replanned, in plain words */
   planWhy?: string
   /** the real memories the current mood brought back for this pick */
-  memories?: { kind: 'memory' | 'wonder' | 'painting'; text: string; why: string; feeling?: Feeling }[]
+  memories?: { kind: 'memory' | 'wonder' | 'painting'; text: string; why: string; feeling?: Feeling; source?: string }[]
   secs: number
   model: string | null
 }

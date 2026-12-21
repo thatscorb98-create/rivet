@@ -1026,10 +1026,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     day: daily.day,
     parts: daily.parts,
     part: daily.part,
+    ...(daily.openTime ? { openTime: true } : {}),
+    droppedParts: prevDaily?.day === daily.day ? [...(daily.droppedParts ?? [])] : [],
     partNote: '',
     daySource: prevDaily?.day === daily.day ? prevDaily.daySource ?? 'own' : 'own',
     ...(prevDaily?.day === daily.day && prevDaily?.dayMadeAt ? { dayMadeAt: prevDaily.dayMadeAt } : {}),
     ...(prevDaily?.day === daily.day && prevDaily?.fromReflection ? { fromReflection: prevDaily.fromReflection } : {}),
+    ...(prevDaily?.day === daily.day && prevDaily?.fromReflectionAt ? { fromReflectionAt: prevDaily.fromReflectionAt } : {}),
     replan: null,
     needsHandled: prevDaily?.day === daily.day ? [...(prevDaily.needsHandled ?? [])] : [],
   }
@@ -1087,6 +1090,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   const currentPlanPartLine = (): string => {
     const parts = state.plan?.parts ?? []
     if (!parts.length) return ''
+    if (state.plan?.openTime || state.plan?.part === null) return ''
     const idx =
       typeof state.plan?.part === 'number' && state.plan.part >= 0 && state.plan.part < parts.length ? state.plan.part : 0
     return planPartText(parts[idx])
@@ -1099,12 +1103,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     planPart: string
     planChoice: PlanDecision['choice']
     planWhy?: string
-    memories: { kind: 'memory' | 'wonder' | 'painting'; text: string; why: string; feeling: Feeling }[]
+    memories: { kind: 'memory' | 'wonder' | 'painting'; text: string; why: string; feeling: Feeling; source?: string }[]
   } => ({
     planPart: partText || currentPlanPartLine(),
     planChoice: choice,
     ...(why ? { planWhy: why } : {}),
-    memories: recalledBlock.items.map((m) => ({ kind: m.kind, text: m.text, why: m.why, feeling: m.feeling })),
+    memories: recalledBlock.items.map((m) => ({ kind: m.kind, text: m.text, why: m.why, feeling: m.feeling, source: m.source })),
   })
 
   while (covered < blockSecs) {
@@ -1271,8 +1275,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         cannot.push({ name: o.name, why: 'this block has already had its one rest' })
         return false
       }
-      // Never the same action twice in a row in the trace.
-      if (lastTraceName === o.name) {
+      // Never the same action twice in a row in the trace, except a fresh real
+      // question: the computer paces its own lookups and must not be hidden just
+      // because the last lookup was the act before this one.
+      const freshQuestionLookup = o.name === 'lookup' && Boolean(nextQuestion(state, clockNow()))
+      if (lastTraceName === o.name && !freshQuestionLookup) {
         cannot.push({ name: o.name, why: 'that was the act just before this one. Do a different thing' })
         return false
       }
@@ -2506,7 +2513,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       if (firstPlanPick) planPickDone = true
       if (state.plan) {
         plan.parts = state.plan.parts ?? plan.parts
-        plan.part = state.plan.part ?? plan.part
+        plan.part = state.plan.part === null ? null : state.plan.part ?? plan.part
+        plan.openTime = state.plan.openTime ?? plan.openTime
+        plan.droppedParts = state.plan.droppedParts ?? plan.droppedParts
         plan.partNote = state.plan.partNote ?? plan.partNote
         state.plan = plan
       }
