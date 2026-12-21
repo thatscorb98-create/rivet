@@ -4,20 +4,20 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 15,
   "mood": 1,
-  "energy": 0.98,
+  "energy": 0.993,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0.116,
-    "making": 0.48,
+    "making": 0.51,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "I walked to the house, in through its open door, and stopped inside at the table",
-  "place": "house",
+  "activity": "sitting at the computer in the internet cafe, looking up how do I get brushes that don't leave streaks on flat water colors",
+  "place": "netcafe",
   "spot": {
-    "x": -9.5,
-    "z": -13.45
+    "x": 5.8,
+    "z": -6.4
   },
   "indoors": true,
   "house": {
@@ -152,13 +152,13 @@
       "text": "You painted the dark sky in the art studio. It is not judged yet."
     }
   ],
-  "facing": 1.24,
-  "hour": 4.33,
+  "facing": 1.5708,
+  "hour": 4.35,
   "localDate": "2026-12-21",
-  "lastAction": "house",
-  "lastResult": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-  "thought": "I'll sit at the water seat before planting beans and painting",
-  "thoughtAt": "2026-12-21T09:11:49.525Z",
+  "lastAction": "netcafe",
+  "lastResult": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that a flat watercolour wash needs enough paint, a connected wet edge and steady timing. It left me feeling energy.",
+  "thought": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that a flat watercolour wash needs enough paint, a connected wet edge and steady timing. It left me feeling energy.",
+  "thoughtAt": "2026-12-21T09:21:20.213Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-21T09:11:21.563Z",
@@ -167,14 +167,35 @@
     "goal": "find an answer to my question about brushes",
     "steps": [],
     "step": 0,
-    "move": "",
+    "move": "netcafe",
     "startedAt": "2026-12-21T09:20:59.621Z",
     "endsAt": "2026-12-21T09:25:59.621Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
-    "decided": 0,
+    "acts": [
+      {
+        "at": "netcafe",
+        "do": "walking to the computer to look for an answer to my question",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the internet cafe",
+        "startedAt": "2026-12-21T09:21:00.072Z",
+        "endedAt": "2026-12-21T09:21:20.072Z"
+      },
+      {
+        "at": "netcafe",
+        "do": "looking up an answer to my question",
+        "secs": 32,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-21T09:21:20.213Z",
+        "endedAt": "2026-12-21T09:21:52.213Z"
+      }
+    ],
+    "decided": 2,
     "day": "2026-12-21",
     "parts": [
       {
@@ -251,16 +272,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-21T08:57:17.256Z",
-      "kind": "act",
-      "text": "You looked at the statue of path. It is at step 5 of 5. The sand holds 6 holes and 2 mounds. The bucket is empty on the edge, and the wheelbarrow is loaded on the plot."
-    },
-    {
-      "at": "2026-12-21T08:58:59.719Z",
-      "kind": "act",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
       "at": "2026-12-21T08:59:19.866Z",
       "kind": "act",
       "text": "You looked at the porch and the pot on it. a bean seed grows in it, 41 of 100 grown."
@@ -329,6 +340,16 @@
       "at": "2026-12-21T09:11:49.525Z",
       "kind": "act",
       "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-21T09:21:00.072Z",
+      "kind": "act",
+      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
+    },
+    {
+      "at": "2026-12-21T09:21:20.213Z",
+      "kind": "act",
+      "text": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that a flat watercolour wash needs enough paint, a connected wet edge and steady timing. It left me feeling energy."
     }
   ],
   "letters": [
@@ -722,14 +743,19 @@
       "lastAt": "2026-12-20T02:31:19.778Z",
       "lastText": "walked to the street bench",
       "count": 350
+    },
+    "netcafe": {
+      "lastAt": "2026-12-21T09:21:00.072Z",
+      "lastText": "walked to the internet cafe",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.901,
-    "energy": 0.98,
-    "wonder": 0.98,
-    "joy": 0.91,
-    "calm": 0.73
+    "fullness": 0.898,
+    "energy": 0.993,
+    "wonder": 0.965,
+    "joy": 0.9,
+    "calm": 0.71
   },
   "frustration": 1,
   "project": null,
@@ -750,7 +776,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+    "last": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that a flat watercolour wash needs enough paint, a connected wet edge and steady timing. It left me feeling energy.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -768,11 +794,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-21T07:32:26.220Z",
-        "growth": 0.3460336666666668,
-        "hoursGrown": 2.3082755555555545,
+        "growth": 0.3470420416666668,
+        "hoursGrown": 2.3149980555555545,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T07:32:26.220Z",
-        "at": "2026-12-21T09:20:56.012Z",
+        "at": "2026-12-21T09:21:20.213Z",
         "picked": 19,
         "pickedAt": "2026-12-21T07:31:53.404Z",
         "tends": 1,
@@ -877,11 +903,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-21T08:30:47.876Z",
-        "growth": 0.125339,
-        "hoursGrown": 0.8355933333333332,
+        "growth": 0.126347375,
+        "hoursGrown": 0.8423158333333332,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T08:30:47.876Z",
-        "at": "2026-12-21T09:20:56.012Z",
+        "at": "2026-12-21T09:21:20.213Z",
         "picked": 14,
         "pickedAt": "2026-12-21T08:23:30.059Z",
         "tends": 0,
@@ -957,15 +983,15 @@
       {
         "name": "the bean",
         "seed": "a bean seed",
-        "stage": "two leaves open",
-        "growth": 0.43938595833333327,
+        "stage": "a stalk with buds",
+        "growth": 0.4624193333333333,
         "wet": 0.924,
         "ripe": false,
         "dead": false,
         "picked": 10
       }
     ],
-    "at": "2026-12-21T09:20:56.012Z",
+    "at": "2026-12-21T09:21:20.213Z",
     "work": [
       {
         "at": "2026-12-21T06:12:49.304Z",
@@ -2275,20 +2301,6 @@
     ],
     "lookups": [
       {
-        "at": "2026-12-17T17:53:41.809Z",
-        "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=deep%20sands&format=json&srlimit=5",
-        "address": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=deep%20sands&format=json&srlimit=5",
-        "title": "Sha Wujing - Wikipedia",
-        "lines": [
-          "Sha Wujing - Wikipedia",
-          "the \"Flowing Sands \" (流沙; liusha) desert. The compiler of the Jōbodai shū explained: \"This is the reason for the name Spirit of the Deep Sands (深沙神; Shensha"
-        ],
-        "learned": "I kept wondering \"what would a bean know from deep sand\", so I went to the computer and looked it up. I read that the \"Flowing Sands \" (流沙; liusha) desert. It left me feeling joy.",
-        "topic": "deep sands",
-        "feeling": "joy",
-        "question": "what would a bean know from deep sand"
-      },
-      {
         "at": "2026-12-17T23:21:16.714Z",
         "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=soil%20life&format=json&srlimit=5",
         "address": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=soil%20life&format=json&srlimit=5",
@@ -2810,6 +2822,20 @@
         "learned": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that • How to avoid common beginner mistakes ( streaks , blooms, and muddy colors ) • The importance of using quality watercolor paper and brushes 🎨 *Supplies Used:* Daniel S. It left me feeling wonder.",
         "topic": "questions about his own world",
         "feeling": "wonder",
+        "question": "how do I get brushes that don't leave streaks on flat water colors?"
+      },
+      {
+        "at": "2026-12-21T09:21:20.213Z",
+        "url": "https://html.duckduckgo.com/html/?q=how%20do%20I%20get%20brushes%20that%20don%27t%20leave%20streaks%20on%20flat%20water%20colors",
+        "address": "https://html.duckduckgo.com/html/?q=how%20do%20I%20get%20brushes%20that%20don%27t%20leave%20streaks%20on%20flat%20water%20colors",
+        "title": "How to paint a flat watercolour wash without streaks",
+        "lines": [
+          "How to paint a flat watercolour wash without streaks",
+          "A flat watercolour wash needs enough paint, a connected wet edge and steady timing. Avoid streaks , blooms and dry joins."
+        ],
+        "learned": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that a flat watercolour wash needs enough paint, a connected wet edge and steady timing. It left me feeling energy.",
+        "topic": "questions about his own world",
+        "feeling": "energy",
         "question": "how do I get brushes that don't leave streaks on flat water colors?"
       }
     ]
@@ -10738,7 +10764,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16755,
+  "signalsSeenId": 16756,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10924,109 +10950,9 @@
   ],
   "worker": {
     "run": "50768768493",
-    "at": "2026-12-21T09:20:59.654Z"
+    "at": "2026-12-21T09:21:21.094Z"
   },
   "events": [
-    {
-      "at": "2026-12-21T09:08:56.051Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act"
-    },
-    {
-      "at": "2026-12-21T09:08:56.051Z",
-      "kind": "worker",
-      "text": "the block closed: 3 acts over 92 of 300 seconds: walking to the house; sitting on the porch; looking at the porch"
-    },
-    {
-      "at": "2026-12-21T09:09:40.679Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
-    {
-      "at": "2026-12-21T09:09:41.490Z",
-      "kind": "observe",
-      "text": "It is day 15, 04:09. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders"
-    },
-    {
-      "at": "2026-12-21T09:09:41.490Z",
-      "kind": "recall",
-      "text": "looked out from the porch over the yard · next: continue the five-minute sit at the water seat"
-    },
-    {
-      "at": "2026-12-21T09:09:43.400Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (1908 ms, 7218 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 1908,
-      "tokens": 7218
-    },
-    {
-      "at": "2026-12-21T09:09:43.402Z",
-      "kind": "observe",
-      "text": "caught his eye: the yard holds its breath in deep night light"
-    },
-    {
-      "at": "2026-12-21T09:09:43.402Z",
-      "kind": "decide",
-      "text": "walk: I want to look around there in this deep night",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T09:09:43.402Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-21T09:09:43.405Z",
-      "kind": "decide",
-      "text": "plan break: I want to see the yard"
-    },
-    {
-      "at": "2026-12-21T09:09:43.408Z",
-      "kind": "act",
-      "text": "step across the yard to the tree by the pond (20 s)"
-    },
-    {
-      "at": "2026-12-21T09:09:43.408Z",
-      "kind": "result",
-      "text": "You walked to the tree by the pond. A tree leaning over the water, its leaves moving on the surface."
-    },
-    {
-      "at": "2026-12-21T09:09:43.408Z",
-      "kind": "observe",
-      "text": "Close by: the tree by the pond, leaves that move above the water; the footbridge, wooden planks over a small stream, with rails on both sides."
-    },
-    {
-      "at": "2026-12-21T09:09:43.408Z",
-      "kind": "memory",
-      "text": "kept: You walked to the tree by the pond. A tree leaning over the water, its leaves moving on the surface."
-    },
-    {
-      "at": "2026-12-21T09:10:03.765Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: touchwater"
-    },
-    {
-      "at": "2026-12-21T09:10:03.782Z",
-      "kind": "observe",
-      "text": "It is day 15, 04:09. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the tree by the pond. A tree leaning over the water, its leaves moving on the surface."
-    },
-    {
-      "at": "2026-12-21T09:10:03.782Z",
-      "kind": "decide",
-      "text": "arrival: touchwater at pondtree"
-    },
-    {
-      "at": "2026-12-21T09:10:03.784Z",
-      "kind": "decide",
-      "text": "touchwater: the making want is still pulling",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T09:10:03.784Z",
-      "kind": "validate",
-      "text": "touchwater is allowed now, 22 seconds"
-    },
     {
       "at": "2026-12-21T09:10:03.787Z",
       "kind": "decide",
@@ -11135,6 +11061,103 @@
       "at": "2026-12-21T09:20:59.654Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds"
+    },
+    {
+      "at": "2026-12-21T09:21:00.069Z",
+      "kind": "observe",
+      "text": "It is day 15, 04:19. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-21T09:21:00.070Z",
+      "kind": "decide",
+      "text": "walk: going to the computer for an answer to my question"
+    },
+    {
+      "at": "2026-12-21T09:21:00.071Z",
+      "kind": "decide",
+      "text": "because line was already used in the last hour, so his state gives: I feel good and I want to use it"
+    },
+    {
+      "at": "2026-12-21T09:21:00.072Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T09:21:00.072Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-21T09:21:00.081Z",
+      "kind": "act",
+      "text": "walking to the computer to look for an answer to my question (20 s)"
+    },
+    {
+      "at": "2026-12-21T09:21:00.081Z",
+      "kind": "result",
+      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
+    },
+    {
+      "at": "2026-12-21T09:21:00.081Z",
+      "kind": "observe",
+      "text": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
+    },
+    {
+      "at": "2026-12-21T09:21:00.081Z",
+      "kind": "memory",
+      "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the "
+    },
+    {
+      "at": "2026-12-21T09:21:20.212Z",
+      "kind": "observe",
+      "text": "It is day 15, 04:20. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an op"
+    },
+    {
+      "at": "2026-12-21T09:21:20.212Z",
+      "kind": "recall",
+      "text": "looked out from the porch over the yard · next: continue the five-minute sit at the water seat"
+    },
+    {
+      "at": "2026-12-21T09:21:20.212Z",
+      "kind": "decide",
+      "text": "lookup: looking for an answer to my question"
+    },
+    {
+      "at": "2026-12-21T09:21:20.213Z",
+      "kind": "decide",
+      "text": "lookup: I want to find an answer to my question at the computer",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T09:21:20.213Z",
+      "kind": "validate",
+      "text": "lookup is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-21T09:21:21.094Z",
+      "kind": "act",
+      "text": "looking up an answer to my question (32 s)"
+    },
+    {
+      "at": "2026-12-21T09:21:21.094Z",
+      "kind": "result",
+      "text": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that a flat watercolour wash needs enough paint, a connected wet edge and steady timing. It left me f"
+    },
+    {
+      "at": "2026-12-21T09:21:21.094Z",
+      "kind": "observe",
+      "text": "On the screen: How to paint a flat watercolour wash without streaks"
+    },
+    {
+      "at": "2026-12-21T09:21:21.094Z",
+      "kind": "observe",
+      "text": "On the screen: A flat watercolour wash needs enough paint, a connected wet edge and steady timing. Avoid streaks , blooms and dry joins."
+    },
+    {
+      "at": "2026-12-21T09:21:21.094Z",
+      "kind": "memory",
+      "text": "kept: I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and lo"
     }
   ],
   "lastCall": {
@@ -11147,131 +11170,29 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+    "action": "lookup",
+    "message": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that a flat watercolour wash needs enough paint, a connected wet edge and steady timing. It left me feeling energy.",
     "changes": {
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "indoors": true,
-      "entered": true,
-      "via": "door",
-      "interest": "the house",
-      "pull": "walk"
+      "address": "https://html.duckduckgo.com/html/?q=how%20do%20I%20get%20brushes%20that%20don%27t%20leave%20streaks%20on%20flat%20water%20colors",
+      "url": "https://html.duckduckgo.com/html/?q=how%20do%20I%20get%20brushes%20that%20don%27t%20leave%20streaks%20on%20flat%20water%20colors",
+      "lookedUp": "How to paint a flat watercolour wash without streaks",
+      "lines": 2,
+      "learned": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that a flat watercolour wash needs enough paint, a connected wet edge and steady timing. It left me feeling energy.",
+      "fallback": false,
+      "chair": "the computer chair",
+      "topic": "questions about his own world",
+      "feeling": "energy",
+      "question": "how do I get brushes that don't leave streaks on flat water colors?"
     },
     "observations": [
-      "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
+      "On the screen: How to paint a flat watercolour wash without streaks",
+      "On the screen: A flat watercolour wash needs enough paint, a connected wet edge and steady timing. Avoid streaks , blooms and dry joins."
     ],
-    "timestamp": "2026-12-21T09:11:49.525Z",
-    "secs": 20
+    "timestamp": "2026-12-21T09:21:20.213Z",
+    "secs": 32
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-21T08:01:27.061Z",
-      "startedAt": "2026-12-21T08:01:27.061Z",
-      "endedAt": "2026-12-21T08:01:27.061Z",
-      "changes": {
-        "place": "house",
-        "room": "the kitchen",
-        "station": "the table",
-        "indoors": true,
-        "entered": true,
-        "via": "door"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "house"
-      },
-      "because": "I am ready to walk to the house just now",
-      "say": "",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
-      "intention": "",
-      "planPart": "early morning: make something real with my hands — because I want to make something real with my hands and keep making until it feels real.",
-      "planChoice": "break",
-      "planWhy": "I am choosing to walk to the house now",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I tried to look up how do I get brushes that don't leave streaks on flat water colors on the computer, but I found nothing useful to read (none of the results fit the question). I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "looked at the sky: a dark sky with a few stars left in it",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "painting",
-          "text": "the dark sky",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-21T08:01:47.501Z",
-      "startedAt": "2026-12-21T08:01:47.501Z",
-      "endedAt": "2026-12-21T08:01:47.501Z",
-      "changes": {
-        "examined": "the porch",
-        "place": "house"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "I want to look at what is here and see what comes of it",
-      "say": "",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You looked at the porch and the pot on it. a bean seed grows in it, 26 of 100 grown.",
-      "intention": "",
-      "planPart": "early morning: make something real with my hands — because I want to make something real with my hands and keep making until it feels real.",
-      "planChoice": "break",
-      "planWhy": "I am choosing to look at what is here now",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I tried to look up how do I get brushes that don't leave streaks on flat water colors on the computer, but I found nothing useful to read (none of the results fit the question). I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "looked at the sky: a dark sky with a few stars left in it",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "painting",
-          "text": "the dark sky",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-21T08:02:08.098Z",
       "startedAt": "2026-12-21T08:02:08.098Z",
@@ -15452,14 +15373,127 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T09:21:00.072Z",
+      "startedAt": "2026-12-21T09:21:00.072Z",
+      "endedAt": "2026-12-21T09:21:00.072Z",
+      "changes": {
+        "place": "netcafe",
+        "room": "the internet cafe",
+        "station": "the computer desk",
+        "indoors": true,
+        "entered": true,
+        "via": "door"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "netcafe"
+      },
+      "because": "I want to walk to the netcafe",
+      "say": "",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a",
+      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose.",
+      "intention": "",
+      "planPart": "deep night: find an answer to my question about brushes — because I want to find an answer to my question about brushes",
+      "planChoice": "follow",
+      "planWhy": "I am walking to the computer to look for an answer about brushes",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that • How to avoid common beginner mistakes ( streaks , blooms, and muddy colors ) • The importance of using quality watercolor paper and brushes 🎨 *Supplies Used:* Daniel S. It left me feeling wonder.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "I'll sit at the water seat before planting beans and painting",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "walking to the house",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T09:21:20.213Z",
+      "startedAt": "2026-12-21T09:21:20.213Z",
+      "endedAt": "2026-12-21T09:21:20.213Z",
+      "changes": {
+        "address": "https://html.duckduckgo.com/html/?q=how%20do%20I%20get%20brushes%20that%20don%27t%20leave%20streaks%20on%20flat%20water%20colors",
+        "url": "https://html.duckduckgo.com/html/?q=how%20do%20I%20get%20brushes%20that%20don%27t%20leave%20streaks%20on%20flat%20water%20colors",
+        "lookedUp": "How to paint a flat watercolour wash without streaks",
+        "lines": 2,
+        "learned": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that a flat watercolour wash needs enough paint, a connected wet edge and steady timing. It left me feeling energy.",
+        "fallback": false,
+        "chair": "the computer chair",
+        "topic": "questions about his own world",
+        "feeling": "energy",
+        "question": "how do I get brushes that don't leave streaks on flat water colors?",
+        "place": "netcafe"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "lookup",
+      "params": {
+        "query": "how do I get brushes that don't leave streaks on flat water colors?",
+        "question": "how do I get brushes that don't leave streaks on flat water colors?"
+      },
+      "because": "I want to look up an answer to my question",
+      "say": "",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that a flat watercolo",
+      "learned": "On the screen: How to paint a flat watercolour wash without streaks",
+      "intention": "",
+      "planPart": "deep night: find an answer to my question about brushes — because I want to find an answer to my question about brushes",
+      "planChoice": "follow",
+      "planWhy": "I am looking up an answer about brushes now",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that • How to avoid common beginner mistakes ( streaks , blooms, and muddy colors ) • The importance of using quality watercolor paper and brushes 🎨 *Supplies Used:* Daniel S. It left me feeling wonder.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "I'll sit at the water seat before planting beans and painting",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "walking to the house",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 32,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-21T07:24:11.754Z",
-      "text": "looked at the sky: a dark sky with a few stars left in it",
-      "place": "jetty"
-    },
     {
       "at": "2026-12-21T07:40:47.127Z",
       "text": "sat on the computer chair and pondered the studio door pot",
@@ -15554,6 +15588,11 @@
       "at": "2026-12-21T09:05:34.198Z",
       "text": "stood and thought about the potted seedlings",
       "place": "greenhouse"
+    },
+    {
+      "at": "2026-12-21T09:21:20.213Z",
+      "text": "looked up how do I get brushes that don't leave streaks on flat water colors on the computer and read: How to paint a flat watercolour wash without streaks",
+      "place": "netcafe"
     }
   ],
   "lowDay": null,
@@ -15811,6 +15850,13 @@
       "at": "2026-12-21T09:11:49.525Z",
       "text": "I'll sit at the water seat before planting beans and painting",
       "from": "him"
+    },
+    {
+      "at": "2026-12-21T09:21:20.213Z",
+      "text": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that a flat watercolour wash needs enough paint, a connected wet edge and steady timing. It left me feeling energy.",
+      "from": "him",
+      "topic": "questions about his own world",
+      "source": "lookup"
     }
   ],
   "calls": [
@@ -15848,34 +15894,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-21T08:36:12.056Z",
-      "action": "examine",
-      "what": "an act",
-      "place": "garden",
-      "felt": {
-        "fullness": 89,
-        "energy": 96,
-        "wonder": 100,
-        "joy": 96,
-        "calm": 82
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-21T08:37:30.298Z",
-      "action": "walk",
-      "what": "walking to the house",
-      "place": "house",
-      "felt": {
-        "fullness": 88,
-        "energy": 95,
-        "wonder": 100,
-        "joy": 95,
-        "calm": 81
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-21T08:37:50.709Z",
       "action": "porch",
@@ -16405,6 +16423,32 @@
         "calm": 73
       },
       "said": "I'll sit at the water seat before planting beans and painting"
+    },
+    {
+      "at": "2026-12-21T09:21:00.072Z",
+      "action": "walk",
+      "what": "walking to the computer to look for an answer to my question",
+      "place": "netcafe",
+      "felt": {
+        "fullness": 90,
+        "energy": 98,
+        "wonder": 98,
+        "joy": 90,
+        "calm": 72
+      }
+    },
+    {
+      "at": "2026-12-21T09:21:20.213Z",
+      "action": "lookup",
+      "what": "looking up an answer to my question",
+      "place": "netcafe",
+      "felt": {
+        "fullness": 90,
+        "energy": 99,
+        "wonder": 97,
+        "joy": 90,
+        "calm": 71
+      }
     }
   ],
   "lastLine": "I'll sit at the water seat before planting beans and painting",
@@ -16806,7 +16850,7 @@
       "text": "What would you like to paint"
     }
   ],
-  "activityAt": "2026-12-21T09:11:49.525Z",
+  "activityAt": "2026-12-21T09:21:20.213Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?"
@@ -17176,11 +17220,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-21T07:32:26.220Z",
-      "growth": 0.3460336666666668,
-      "hoursGrown": 2.3082755555555545,
+      "growth": 0.3470420416666668,
+      "hoursGrown": 2.3149980555555545,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T07:32:26.220Z",
-      "at": "2026-12-21T09:20:56.012Z",
+      "at": "2026-12-21T09:21:20.213Z",
       "picked": 19,
       "pickedAt": "2026-12-21T07:31:53.404Z",
       "tends": 1,
@@ -17285,11 +17329,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-21T08:30:47.876Z",
-      "growth": 0.125339,
-      "hoursGrown": 0.8355933333333332,
+      "growth": 0.126347375,
+      "hoursGrown": 0.8423158333333332,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T08:30:47.876Z",
-      "at": "2026-12-21T09:20:56.012Z",
+      "at": "2026-12-21T09:21:20.213Z",
       "picked": 14,
       "pickedAt": "2026-12-21T08:23:30.059Z",
       "tends": 0,
@@ -17434,19 +17478,6 @@
     "scrapes": 274
   },
   "trace": [
-    {
-      "at": "2026-12-21T04:47:11.434Z",
-      "action": "sky",
-      "place": "house"
-    },
-    {
-      "at": "2026-12-21T04:48:17.718Z",
-      "action": "like",
-      "place": "tree",
-      "thing": "big tree",
-      "words": "big tree",
-      "source": "shelf"
-    },
     {
       "at": "2026-12-21T04:48:22.393Z",
       "action": "walk",
@@ -20387,10 +20418,31 @@
       "pull": "walk",
       "entered": true,
       "indoors": true
+    },
+    {
+      "at": "2026-12-21T09:21:00.072Z",
+      "action": "walk",
+      "place": "netcafe",
+      "room": "the internet cafe",
+      "station": "the computer desk",
+      "via": "door",
+      "entered": true,
+      "indoors": true
+    },
+    {
+      "at": "2026-12-21T09:21:20.213Z",
+      "action": "lookup",
+      "place": "netcafe",
+      "chair": "the computer chair"
     }
   ],
-  "sitting": null,
-  "room": "the kitchen",
+  "sitting": {
+    "chair": "the computer chair",
+    "place": "netcafe",
+    "at": "2026-12-21T09:21:20.213Z",
+    "pondering": false
+  },
+  "room": "the internet cafe",
   "interests": [
     {
       "thing": "the street bench",
@@ -28940,20 +28992,6 @@
   "questionCarry": null,
   "lookups": [
     {
-      "at": "2026-12-17T17:53:41.809Z",
-      "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=deep%20sands&format=json&srlimit=5",
-      "address": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=deep%20sands&format=json&srlimit=5",
-      "title": "Sha Wujing - Wikipedia",
-      "lines": [
-        "Sha Wujing - Wikipedia",
-        "the \"Flowing Sands \" (流沙; liusha) desert. The compiler of the Jōbodai shū explained: \"This is the reason for the name Spirit of the Deep Sands (深沙神; Shensha"
-      ],
-      "learned": "I kept wondering \"what would a bean know from deep sand\", so I went to the computer and looked it up. I read that the \"Flowing Sands \" (流沙; liusha) desert. It left me feeling joy.",
-      "topic": "deep sands",
-      "feeling": "joy",
-      "question": "what would a bean know from deep sand"
-    },
-    {
       "at": "2026-12-17T23:21:16.714Z",
       "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=soil%20life&format=json&srlimit=5",
       "address": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=soil%20life&format=json&srlimit=5",
@@ -29476,6 +29514,20 @@
       "topic": "questions about his own world",
       "feeling": "wonder",
       "question": "how do I get brushes that don't leave streaks on flat water colors?"
+    },
+    {
+      "at": "2026-12-21T09:21:20.213Z",
+      "url": "https://html.duckduckgo.com/html/?q=how%20do%20I%20get%20brushes%20that%20don%27t%20leave%20streaks%20on%20flat%20water%20colors",
+      "address": "https://html.duckduckgo.com/html/?q=how%20do%20I%20get%20brushes%20that%20don%27t%20leave%20streaks%20on%20flat%20water%20colors",
+      "title": "How to paint a flat watercolour wash without streaks",
+      "lines": [
+        "How to paint a flat watercolour wash without streaks",
+        "A flat watercolour wash needs enough paint, a connected wet edge and steady timing. Avoid streaks , blooms and dry joins."
+      ],
+      "learned": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that a flat watercolour wash needs enough paint, a connected wet edge and steady timing. It left me feeling energy.",
+      "topic": "questions about his own world",
+      "feeling": "energy",
+      "question": "how do I get brushes that don't leave streaks on flat water colors?"
     }
   ],
   "hisAsks": [
@@ -29487,7 +29539,7 @@
       "seen": 1,
       "lastSeenAt": "2026-12-19T15:28:21.612Z",
       "note": "I looked this up and found something to read, but I still want to hear from Corbin",
-      "noteAt": "2026-12-21T08:43:20.754Z"
+      "noteAt": "2026-12-21T09:21:20.213Z"
     }
   ],
   "topTopic": "questions about his own world",
