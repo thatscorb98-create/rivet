@@ -281,6 +281,11 @@ const paintingWords = (m: MadeRow): string[] => {
   const out = [...matchWords(m.title), ...matchWords(m.subject), ...matchWords(m.subjectKey)]
   return out.filter((w, i) => out.indexOf(w) === i)
 }
+const paintingTextWords = (m: MadeRow): string[] => {
+  const out = [...matchWords(m.title), ...matchWords(m.subject)]
+  return out.filter((w, i) => out.indexOf(w) === i)
+}
+const paintingKeyWords = (m: MadeRow): string[] => matchWords(m.subjectKey)
 const stepMatchWords = (project: Project, step: ProjectStep, isLast: boolean): string[] => {
   const out = [...matchWords(step?.text)]
   if (isLast) out.push(...matchWords(project.name))
@@ -307,10 +312,16 @@ export function matchingProjectPaintings(state: CreatureState, project: Project)
   const workIdx = steps.map((step, i) => ({ step, i })).filter(({ step }) => step && !isTravelLookStep(step.text)).map(({ i }) => i)
   const lastWork = workIdx.length ? workIdx[workIdx.length - 1] : -1
   const columns = workIdx.map((stepIndex) => {
-    const tokens = stepMatchWords(project, steps[stepIndex]!, stepIndex === lastWork)
+    const ownTokens = matchWords(steps[stepIndex]?.text)
+    const nameTokens = stepIndex === lastWork ? matchWords(project.name) : []
     const options: { pi: number; score: number }[] = []
     paintings.forEach((painting, pi) => {
-      const score = wordHits(tokens, paintingWords(painting))
+      // A project-name word only ties a painting through its title or subject,
+      // never through its broad subjectKey alone; a step's own word may use the key.
+      const score =
+        wordHits(ownTokens, paintingWords(painting)) +
+        wordHits(nameTokens, paintingTextWords(painting)) +
+        wordHits(ownTokens.filter((w) => !nameTokens.includes(w)), paintingKeyWords(painting))
       if (score > 0) options.push({ pi, score })
     })
     return { stepIndex, options }

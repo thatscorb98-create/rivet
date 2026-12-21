@@ -670,6 +670,87 @@ export function repairPaintSubject(raw: unknown, maxWords = 5): string {
   return tidySubject(words.join(' '), maxWords)
 }
 
+/** Known subject words that name the same real thing, for a key from the subject. */
+const PAINT_KEY_ALIASES: Array<[string, string[]]> = [
+  ['pond', ['pond', 'ponds', 'water', 'waters', 'lake', 'lakes', 'pool', 'pools', 'reed', 'reeds', 'cattail', 'cattails', 'lily', 'lilies']],
+  ['tree', ['tree', 'trees', 'branch', 'branches', 'trunk', 'trunks', 'crown', 'crowns', 'leaf', 'leaves', 'forest']],
+  ['ladder', ['ladder', 'ladders', 'rung', 'rungs']],
+  ['house', ['house', 'houses', 'home', 'homes', 'cottage', 'cottages', 'cabin', 'cabins', 'roof', 'roofs', 'door', 'doors', 'window', 'windows', 'chimney', 'chimneys']],
+  ['workbench', ['workbench', 'workbenches', 'toolbench', 'toolbenches']],
+  ['bench', ['bench', 'benches', 'seat', 'seats', 'chair', 'chairs', 'stool', 'stools']],
+  ['path', ['path', 'paths', 'road', 'roads', 'trail', 'trails', 'stepping', 'footpath', 'footpaths']],
+  ['rain', ['rain', 'raindrop', 'raindrops']],
+  ['pot', ['pot', 'pots', 'planter', 'planters', 'vase', 'vases', 'jar', 'jars']],
+  ['railway', ['railway', 'railways', 'train', 'trains', 'track', 'tracks']],
+  ['bird', ['bird', 'birds', 'owl', 'owls', 'robin', 'robins', 'wren', 'wrens', 'swallow', 'swallows', 'wing', 'wings']],
+  ['dog', ['dog', 'dogs', 'puppy', 'puppies', 'hound', 'hounds']],
+  ['cat', ['cat', 'cats', 'kitten', 'kittens']],
+  ['duck', ['duck', 'ducks', 'goose', 'geese']],
+  ['rabbit', ['rabbit', 'rabbits', 'hare', 'hares', 'bunny', 'bunnies']],
+  ['giraffe', ['giraffe', 'giraffes']],
+  ['seed', ['seed', 'seeds', 'bean', 'beans', 'sprout', 'sprouts', 'seedling', 'seedlings']],
+  ['sky', ['sky', 'skies']],
+  ['cloud', ['cloud', 'clouds']],
+  ['sun', ['sun', 'suns', 'sunrise', 'sunrise', 'sunset']],
+  ['moon', ['moon', 'moons']],
+  ['star', ['star', 'stars', 'planet', 'planets']],
+  ['boat', ['boat', 'boats', 'ship', 'ships', 'canoe', 'canoes', 'sailboat', 'sailboats', 'ark']],
+  ['fish', ['fish', 'fishes', 'whale', 'whales', 'dolphin', 'dolphins']],
+  ['mountain', ['mountain', 'mountains', 'hill', 'hills', 'peak', 'peaks', 'volcano', 'volcanoes']],
+  ['flower', ['flower', 'flowers', 'rose', 'roses', 'daisy', 'daisies', 'tulip', 'tulips', 'blossom', 'blossoms']],
+  ['fire', ['fire', 'fires', 'flame', 'flames', 'ember', 'embers', 'smoke']],
+  ['book', ['book', 'books', 'notebook', 'notebooks', 'journal', 'journals', 'letter', 'letters', 'page', 'pages', 'poem', 'poems']],
+  ['lamp', ['lamp', 'lamps', 'lantern', 'lanterns', 'candle', 'candles']],
+  ['bridge', ['bridge', 'bridges', 'footbridge', 'jetty', 'dock', 'pier']],
+  ['rope', ['rope', 'ropes', 'mooring', 'coil', 'coils']],
+  ['statue', ['statue', 'statues', 'monument', 'monuments', 'sculpture', 'sculptures']],
+  ['wheelbarrow', ['wheelbarrow', 'wheelbarrows', 'barrow', 'barrows', 'handcart', 'cart']],
+  ['greenhouse', ['greenhouse', 'greenhouses', 'glasshouse']],
+  ['porch', ['porch', 'porches']],
+  ['crate', ['crate', 'crates', 'box', 'boxes']],
+  ['stone', ['stone', 'stones', 'rock', 'rocks', 'pebble', 'pebbles']],
+  ['sand', ['sand', 'sands']],
+  ['soil', ['soil', 'soils', 'dirt', 'earth', 'mud']],
+  ['board', ['board', 'boards', 'notice', 'notices', 'noticeboard', 'noticeboards', 'sign', 'signs', 'signpost']],
+]
+
+/**
+ * The key of a painting comes from its subject phrase, never from the look,
+ * palette or place. A known thing gives its plain key (the house gives house,
+ * the water gives pond, the easel gives easel); another drawable subject gives
+ * a plain key from its own words, never generic.
+ */
+export function paintKeyForSubject(raw: unknown): string {
+  const rawText = typeof raw === 'string' ? raw : String(raw ?? '')
+  const tidy: string = repairPaintSubject(rawText, 5) || tidySubject(rawText, 5) || cleanLine(rawText).toLowerCase()
+  const bare = stripArticle(flatWords(tidy || rawText))
+  if (!bare) return 'picture'
+  const words = bare.split(' ').filter(Boolean)
+  if (/\b(?:myself|yourself|himself|self[- ]?portrait|my own face|portrait)\b/.test(bare)) return 'friend'
+  for (const [key, aliases] of PAINT_KEY_ALIASES) {
+    if (words.some((w) => aliases.includes(w))) return key
+  }
+  const fallback = subjectKeyOf(tidy || rawText)
+  if (!fallback || fallback === 'generic') return words.join(' ') || 'picture'
+  return fallback
+}
+
+/** True when a title is only a shorter cut of its own subject phrase. */
+export function paintTitleCutsSubject(title: unknown, subject: unknown): boolean {
+  const t = stripArticle(flatWords(cleanLine(title)))
+  const s = stripArticle(flatWords(cleanLine(subject)))
+  if (!t || !s) return false
+  const tw = t.split(' ').filter(Boolean)
+  const sw = s.split(' ').filter(Boolean)
+  if (tw.length && tw.length < sw.length && tw.every((w, i) => w === sw[i])) return true
+  // same bare words, but the title dropped the subject's article: a fragment
+  if (tw.length === sw.length && tw.every((w, i) => w === sw[i])) {
+    const hasArticle = (x: string): boolean => /^(?:a|an|the)\s+/i.test(cleanLine(x).toLowerCase())
+    if (!hasArticle(cleanLine(title)) && hasArticle(cleanLine(subject))) return true
+  }
+  return false
+}
+
 const PAINT_HOUR_FMT = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'America/New_York',
   hour: '2-digit',
@@ -694,7 +775,7 @@ export function paintTimeWordFitsHour(word: unknown, hour: number): boolean {
   if (!w) return true
   if (w === 'dawn' || w === 'sunrise') return h >= 4.5 && h < 8
   if (w === 'morning' || w === 'early morning') return h >= 5 && h < 12
-  if (w === 'midday' || w === 'noon') return h >= 11 && h < 15
+  if (w === 'midday' || w === 'noon') return h >= 12 && h < 13.5
   if (w === 'afternoon') return h >= 12 && h < 18
   if (w === 'late afternoon') return h >= 15 && h < 18
   if (w === 'evening' || w === 'dusk' || w === 'sunset') return h >= 18 && h < 21
@@ -1196,7 +1277,7 @@ function candidatesFromArt(soul: Soul, state: CreatureState, avoid: Set<string>)
     seen.add(flatWords(subj))
     const raw = makeRaw(state, 'art', subj, item?.title || subj, `I judged this picture good: ${note.works}`.slice(0, 180), {
       at: note.at,
-      look: item?.source?.look ?? item?.subjectKey,
+      look: item?.source?.look ?? (isPaintLook(String(item?.subjectKey ?? '')) ? (item?.subjectKey as PaintLook) : undefined),
       rank: 12 - i,
     })
     if (raw) out.push(raw)

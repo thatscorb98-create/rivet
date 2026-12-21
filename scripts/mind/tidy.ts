@@ -1,7 +1,7 @@
 import type { CreatureState } from '../../shared/types'
 import { isActLabel, plainWriting, realWords, wholeTitle } from '../../shared/words'
 import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, pageTextBad, plainPageText, repairDecisionSay, plainSay, plainSaySubject, reasonHasFixedTail, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../../shared/say'
-import { dropWrongPaintTimeWord, paintLocalHour, realWorldPaintSubject, repairPaintSubject, tidySubject } from '../../shared/painting'
+import { dropWrongPaintTimeWord, paintKeyForSubject, paintLocalHour, paintTitleCutsSubject, realWorldPaintSubject, repairPaintSubject, tidySubject } from '../../shared/painting'
 import { askPartMatches, askPartText, askPartWhy } from '../../shared/asks'
 import { goalNeedsPlain, openPartSentence, partWhyFor, pausedPartNote, planGoalFor, plainObservationNote, plainPlanWhy } from './dayplan'
 import { POT_NAME, wishesOf } from '../../shared/mind'
@@ -9,7 +9,6 @@ import { SUBJECT_KEYS, subjectTitle, titleFits, titleFitsPaint, isCoreSubject, u
 import { readingOf } from '../../shared/reads'
 import { isSelfPicture, type Made } from '../../shared/zoo'
 import { repairProjectMatch } from '../../shared/projects'
-import { localDateKey } from './apply'
 
 /**
  * The six places the yard really has. The old house had more, and its keys are
@@ -574,12 +573,12 @@ export function tidySpeech(state: CreatureState): number {
     prevWhy.push(planWhy)
   }
 
-  // Paintings: title and subject are plain names of the thing he drew. The
-  // subjectKey (look) stays exactly as stored, so gallery order does not move.
-  // A clause, event or abstraction is repaired to a real drawable thing; a
-  // wrong time word is dropped from a title. No new painting is made.
+  // Paintings: the key belongs to the subject phrase, the title is a whole
+  // plain phrase and never a shorter cut of its subject, and a wrong time word
+  // is dropped using the painted hour in his own local time. Old rows are
+  // included. A clause, event or abstraction is repaired to a real drawable
+  // thing; no new painting is made and the current project is not touched.
   const madeList = ((state as unknown as { made?: unknown[] }).made ?? []) as Record<string, unknown>[]
-  const todayKey = String((state as unknown as { localDate?: string }).localDate ?? '')
   for (const m of madeList) {
     if (!m || typeof m !== 'object') continue
     const src = m.source && typeof m.source === 'object' ? (m.source as Record<string, unknown>) : null
@@ -609,12 +608,20 @@ export function tidySpeech(state: CreatureState): number {
       continue
     }
     if (m.kind !== 'painting') continue
-    if (isSelfPicture(m as unknown as Made)) continue
-    const rowDate = typeof m.at === 'string' ? localDateKey(new Date(m.at)) : todayKey
-    if (todayKey && rowDate < todayKey) continue
+    const selfPic = isSelfPicture(m as unknown as Made)
     const hour = typeof m.at === 'string' ? paintLocalHour(m.at, Number(state.hour ?? 12)) : Number(state.hour ?? 12)
     const rawSub = typeof m.subject === 'string' ? m.subject : ''
     const rawSrcSub = src && typeof src.subject === 'string' ? src.subject : ''
+    if (selfPic) {
+      // A self picture keeps its title and subject; its key is still its own.
+      const keySubject = rawSub || rawSrcSub || (typeof m.title === 'string' ? m.title : '')
+      const key = paintKeyForSubject(keySubject)
+      if (typeof m.subjectKey === 'string' && m.subjectKey !== key) {
+        m.subjectKey = key
+        changed += 1
+      }
+      continue
+    }
     let nextSubject = repairPaintSubject(plainPaintingName(rawSub), 5) || repairPaintSubject(plainPaintingName(rawSrcSub), 5) || ''
     if (!nextSubject) {
       // Pick a real thing from that hour: the same-time paint decision if it
@@ -642,6 +649,11 @@ export function tidySpeech(state: CreatureState): number {
       src.subject = nextSubject
       changed += 1
     }
+    const key = paintKeyForSubject(nextSubject || rawSub || rawSrcSub || (typeof m.title === 'string' ? m.title : ''))
+    if (typeof m.subjectKey === 'string' && m.subjectKey !== key) {
+      m.subjectKey = key
+      changed += 1
+    }
     if (typeof m.title === 'string') {
       const plainTitle = plainPaintingName(m.title)
       const titleStrict = plainTitle ? tidySubject(plainTitle, 5) : ''
@@ -649,6 +661,7 @@ export function tidySpeech(state: CreatureState): number {
       let nextTitle = plainTitle
       if (!titleStrict) nextTitle = nextSubject || plainTitle
       else if (dropped && dropped !== plainTitle) nextTitle = dropped
+      if (nextTitle && nextSubject && paintTitleCutsSubject(nextTitle, nextSubject)) nextTitle = nextSubject
       if (nextTitle && !paintingTitleGood(nextTitle)) {
         const fallback = plainPaintingName(nextSubject || tidySubject(m.title, 4)).slice(0, 40)
         nextTitle = paintingTitleGood(fallback) ? fallback : 'a picture'

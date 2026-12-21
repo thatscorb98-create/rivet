@@ -31,6 +31,8 @@ import {
   realWorldPaintSubject,
   repairPaintSubject,
   sourceForSubject,
+  paintKeyForSubject,
+  paintTitleCutsSubject,
   tidySubject,
   type PaintSource,
   type SubjectChoice,
@@ -1750,7 +1752,11 @@ export function perform(args: ActArgs): ActionResult {
     const fits = titleFitsPaint(named, subject, look, source.imagined)
     const words = (fits && named ? named : subjectPlain).slice(0, 40)
     const picked = dropWrongPaintTimeWord(plainPaintingName(uniqueTitle(words, lastTitles, when)) || words, paintHour)
-    const title = paintingTitleGood(picked) ? picked : subjectPlain.slice(0, 40)
+    const title = paintTitleCutsSubject(picked, subjectPlain)
+      ? subjectPlain.slice(0, 40)
+      : paintingTitleGood(picked)
+        ? picked
+        : subjectPlain.slice(0, 40)
     // his own note on the last picture asks for one concrete change, and this
     // picture makes it: three colours when he said the picture carried too many,
     // the thing off the middle when he said it sat there, a bigger thing when he
@@ -1810,7 +1816,7 @@ export function perform(args: ActArgs): ActionResult {
       title,
       drawing,
       subject,
-      subjectKey: look,
+      subjectKey: paintKeyForSubject(subject),
       place: 'studio',
       ...(self ? { self: true } : {}),
       source: stored,
@@ -1965,7 +1971,7 @@ export function perform(args: ActArgs): ActionResult {
     const note = painting.note
     // the picture he made is named by the record of what was drawn on it, not by
     // whatever the note happens to see
-    const look = painting.subjectKey
+    const look = painting.source?.look ?? painting.subjectKey
     const drew = look
       ? (SUBJECT_NOTES[look as SubjectKey] ?? LOOK_NOTES[look as keyof typeof LOOK_NOTES] ?? painting.subject ?? '')
       : (painting.subject ?? '')

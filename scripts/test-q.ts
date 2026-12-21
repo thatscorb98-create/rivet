@@ -228,6 +228,8 @@ import { makeDetails } from '../src/details'
 import {
   chooseSubject,
   dropWrongPaintTimeWord,
+  paintKeyForSubject,
+  paintTitleCutsSubject,
   extractThing,
   freeTimePaintDue,
   paintBlockedToday,
@@ -8312,7 +8314,8 @@ await checkAsync(306, 'sky paints a whole page, water reads as water, blank judg
   } else {
     const pending = waterState.paintPending
     if (!pending?.drawing) return 'the water paint staged no drawing'
-    if (pending.subjectKey !== 'sea') return `the water was drawn with the ${pending.subjectKey} look, not sea`
+    if (pending.subjectKey !== 'pond') return `the water key is ${pending.subjectKey}, not pond`
+    if (pending.source?.look !== 'sea') return `the water drawing look is ${pending.source?.look}, not sea`
     const waterHero = pending.drawing.hero
       ? pending.drawing.shapes.slice(pending.drawing.hero.from, pending.drawing.hero.to + 1)
       : pending.drawing.shapes
@@ -18920,8 +18923,8 @@ check(504, 'on the exact q54 state tidy repairs the three live painting rows wit
   const made = ((s as unknown as { made?: unknown[] }).made ?? []) as Record<string, unknown>[]
   const wants: Array<{ id: string; at: string; title: string; subject: string; key: string; src: string }> = [
     { id: 'painting-1797883133653', at: '2026-12-21T19:58:53.653Z', title: 'the green reeds', subject: 'the green reeds', key: 'pond', src: 'the green reeds' },
-    { id: 'painting-1797886098605', at: '2026-12-21T20:48:18.605Z', title: 'the water', subject: 'the water', key: 'sea', src: 'the water' },
-    { id: 'painting-1797889126424', at: '2026-12-21T21:38:46.424Z', title: 'the house', subject: 'the house', key: 'lamp', src: 'the house' },
+    { id: 'painting-1797886098605', at: '2026-12-21T20:48:18.605Z', title: 'the water', subject: 'the water', key: 'pond', src: 'the water' },
+    { id: 'painting-1797889126424', at: '2026-12-21T21:38:46.424Z', title: 'the house', subject: 'the house', key: 'house', src: 'the house' },
   ]
   for (const want of wants) {
     const row = made.find((m) => m.id === want.id)
@@ -19101,6 +19104,177 @@ check(508, 'a paint title and say both use the same plain noun phrase without a 
   if (got.say !== 'I paint the green reeds') return `the stored paint say kept the clause: ${got.say}`
   if (got.because !== 'I want to paint the green reeds' || got.planWhy !== 'I paint the green reeds')
     return `the stored paint reason kept the clause: ${got.because} / ${got.planWhy}`
+  return null
+})
+
+
+// --- Paint key piece, checks on the exact q55 live state ---
+const q55Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q55-paint-key.json'), 'utf8')) as CreatureState
+
+// Check 509: on the exact q55 state tidy repairs every painting key from its
+// subject phrase, keeps id, at, title, subject, place and drawing, and leaves
+// the current project open and unchanged, even after a project sync.
+check(509, 'on the exact q55 state every painting key comes from its subject and the open project stays open', () => {
+  const s = q55Raw()
+  const oldMade = JSON.parse(JSON.stringify((s as unknown as { made?: unknown[] }).made ?? [])) as Record<string, unknown>[]
+  const before = {
+    made: oldMade.length,
+    project: JSON.stringify(s.project ?? null),
+    trace: ((s as unknown as { trace?: unknown[] }).trace ?? []).length,
+    wonders: ((s as unknown as { wonders?: unknown[] }).wonders ?? []).length,
+    notices: (s.ownNotices ?? []).length,
+    dayCloses: JSON.stringify(s.dayCloses ?? null),
+  }
+  const fixes = tidySpeech(s)
+  if (fixes < 1) return 'tidy made no repair on the q55 state'
+  const made = ((s as unknown as { made?: unknown[] }).made ?? []) as Record<string, unknown>[]
+  if (made.length !== before.made) return `tidy added or removed a painting: ${before.made} -> ${made.length}`
+  if (JSON.stringify(s.project ?? null) !== before.project)
+    return `tidy rewrote the current project: ${before.project} -> ${JSON.stringify(s.project ?? null)}`
+  const wants: Array<{ id: string; at: string; title: string; subject: string; key: string; oldKey: string }> = [
+    { id: 'painting-1797889126424', at: '2026-12-21T21:38:46.424Z', title: 'the house from the right', subject: 'the house', key: 'house', oldKey: 'lamp' },
+    { id: 'painting-1797887483788', at: '2026-12-21T21:11:23.788Z', title: 'the easel', subject: 'the easel', key: 'easel', oldKey: 'generic' },
+    { id: 'painting-1797886098605', at: '2026-12-21T20:48:18.605Z', title: 'the water', subject: 'the water', key: 'pond', oldKey: 'sea' },
+  ]
+  for (const want of wants) {
+    const row = made.find((m) => m.id === want.id)
+    const prev = oldMade.find((m) => m.id === want.id)
+    if (!row || !prev) return `the q55 painting row did not load: ${want.id}`
+    if (row.subjectKey !== want.key) return `the q55 key at ${want.at} is ${row.subjectKey}, not ${want.key}`
+    if (row.subjectKey === want.oldKey && want.oldKey !== want.key) return `the old q55 key stayed at ${want.at}: ${row.subjectKey}`
+    if (row.at !== want.at || row.title !== want.title || row.subject !== want.subject || row.place !== prev.place)
+      return `the q55 row changed its id, time, title, subject or place: ${JSON.stringify(row)}`
+    if (JSON.stringify(row.drawing) !== JSON.stringify(prev.drawing)) return `the q55 row changed its drawing: ${want.id}`
+  }
+  for (const row of made) {
+    if (row.kind !== 'painting') continue
+    const key = String(row.subjectKey ?? '')
+    if (!key || key === 'generic') return `a stored q55 painting still has no plain key: ${row.id} key ${key}`
+    const wantKey = paintKeyForSubject(row.subject)
+    if (key !== wantKey) return `the q55 key at ${row.at} is ${key}, not ${wantKey} from its subject ${row.subject}`
+  }
+  if (((s as unknown as { trace?: unknown[] }).trace ?? []).length !== before.trace) return 'tidy added trace lines for the key repair'
+  if (((s as unknown as { wonders?: unknown[] }).wonders ?? []).length !== before.wonders) return 'tidy changed wonders'
+  if ((s.ownNotices ?? []).length !== before.notices || JSON.stringify(s.dayCloses ?? null) !== before.dayCloses)
+    return 'tidy changed ownNotices or dayCloses'
+  if (tidySpeech(s) !== 0) return 'the q55 key repair is not idempotent'
+  const out = syncProject(s, new Date('2026-12-21T23:00:00.000Z'))
+  if (!out) return 'the q55 project sync returned nothing'
+  if (out.completed || out.project.status !== 'open' || out.project.doneAt || out.project.doneLine)
+    return `the key repair closed the q55 project on sync: ${JSON.stringify(out.project)}`
+  if (out.project.steps[0]?.done !== true || out.project.steps[0]?.at !== '2026-12-21T19:58:53.653Z')
+    return `the q55 step 1 changed: ${JSON.stringify(out.project.steps[0])}`
+  if (out.project.steps[1]?.done !== false || out.project.steps[1]?.at !== undefined)
+    return `the q55 step 2 closed without reed work: ${JSON.stringify(out.project.steps[1])}`
+  if (((s as unknown as { made?: unknown[] }).made ?? []).length !== before.made) return 'the q55 sync added or removed a painting'
+  return null
+})
+
+// Check 510: the time-word rule runs on every stored row, old rows included:
+// the notebook and sky at midday and the house at dusk drop their wrong words,
+// while a real midday keeps its word. A title is never a shorter cut of its
+// subject, and a fragment subject is repaired to a whole phrase.
+check(510, 'the q55 old rows drop wrong time words, keep a true midday word, and repair cut titles and fragment subjects', () => {
+  const s = q55Raw()
+  tidySpeech(s)
+  const made = ((s as unknown as { made?: unknown[] }).made ?? []) as Record<string, unknown>[]
+  const row = (id: string): Record<string, unknown> | undefined => made.find((m) => m.id === id)
+  const notebook = row('painting-1797871176316')
+  const sky = row('painting-1797879077157')
+  const dusk = row('painting-1797798464571')
+  const common = row('painting-1797801620378')
+  if (notebook?.title !== 'the notebook') return `the notebook at midday kept its wrong time word: ${notebook?.title}`
+  if (sky?.title !== 'the sky') return `the sky at midday kept its wrong time word: ${sky?.title}`
+  if (dusk?.title !== 'the house') return `the house at dusk kept its wrong time word: ${dusk?.title}`
+  if (common?.title !== 'a common type of sand' || common?.subject !== 'a common type of sand')
+    return `the cut title a common was not repaired to its subject: ${common?.title} / ${common?.subject}`
+  if (common?.subjectKey !== 'sand') return `the common sand painting key is not sand: ${common?.subjectKey}`
+  const pebble = row('painting-1797597366841')
+  if (pebble?.subject !== 'a pebble' || pebble?.title !== 'a pebble') return `the fragment subject pebble was not repaired: ${pebble?.subject} / ${pebble?.title}`
+  const color = row('painting-1797583945873')
+  if (color?.subject !== 'a color of sky' || color?.subjectKey !== 'sky') return `the fragment color of sky was not repaired: ${color?.subject} / ${color?.subjectKey}`
+  if (dropWrongPaintTimeWord('the water at midday', 12.5) !== 'the water at midday')
+    return 'a real midday word was dropped'
+  if (dropWrongPaintTimeWord('the water at midday', 16.5) !== 'the water')
+    return 'a wrong midday word stayed at hour 16.5'
+  if (paintTitleCutsSubject('a common', 'a common type of sand') !== true) return 'a shorter cut title was not detected'
+  if (paintTitleCutsSubject('the house', 'the house') !== false) return 'a whole title was taken as a cut'
+  return null
+})
+
+// Check 511: a key comes from the subject phrase, never from the look, palette
+// or place: house gives house, easel gives easel, water at the pond gives pond,
+// an unknown thing gives its own words, never generic. New paints store that key
+// while the drawing keeps its own look.
+check(511, 'a new paint key comes from the subject phrase, never generic, and the drawing keeps its look', () => {
+  if (paintKeyForSubject('the house') !== 'house') return `the house key is ${paintKeyForSubject('the house')}`
+  if (paintKeyForSubject('the easel') !== 'easel') return `the easel key is ${paintKeyForSubject('the easel')}`
+  if (paintKeyForSubject('the water') !== 'pond') return `the water key is ${paintKeyForSubject('the water')}`
+  if (paintKeyForSubject('the water at the pond') !== 'pond') return `the water at the pond key is ${paintKeyForSubject('the water at the pond')}`
+  if (paintKeyForSubject('a common type of sand') !== 'sand') return `the sand key is ${paintKeyForSubject('a common type of sand')}`
+  const kite = paintKeyForSubject('a yellow kite')
+  if (!kite || kite === 'generic' || !/kite/.test(kite)) return `an unknown subject gave no plain key from its words: ${kite}`
+
+  const houseState = easelAtStudio()
+  const houseOut = perform({
+    state: houseState,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the house', title: 'the house' },
+    now: new Date('2026-12-21T20:24:05.181Z'),
+    madeDir: made,
+    secs: 60,
+  })
+  if (!houseOut.success) return `the house paint failed: ${houseOut.message}`
+  const houseRow = ((houseState as unknown as { made?: Record<string, unknown>[] }).made ?? []).filter((m) => m.kind === 'painting').slice(-1)[0]
+  if (houseRow?.subjectKey !== 'house') return `the new house painting key is ${houseRow?.subjectKey}, not house`
+
+  const easelState = easelAtStudio()
+  const easelOut = perform({
+    state: easelState,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the easel', title: 'the easel' },
+    now: new Date('2026-12-21T21:11:23.788Z'),
+    madeDir: made,
+    secs: 60,
+  })
+  if (!easelOut.success) return `the easel paint failed: ${easelOut.message}`
+  const easelRow = ((easelState as unknown as { made?: Record<string, unknown>[] }).made ?? []).filter((m) => m.kind === 'painting').slice(-1)[0]
+  if (easelRow?.subjectKey !== 'easel') return `the new easel painting key is ${easelRow?.subjectKey}, not easel`
+
+  const waterState = easelAtStudio()
+  const waterOut = perform({
+    state: waterState,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the water at the pond', title: 'the water' },
+    now: new Date('2026-12-21T20:48:18.605Z'),
+    madeDir: made,
+    secs: 60,
+  })
+  if (!waterOut.success) return `the water paint failed: ${waterOut.message}`
+  const waterRow = ((waterState as unknown as { made?: Record<string, unknown>[] }).made ?? []).filter((m) => m.kind === 'painting').slice(-1)[0]
+  if (waterRow?.subjectKey !== 'pond') return `the new water painting key is ${waterRow?.subjectKey}, not pond`
+  if ((waterRow?.source as Record<string, unknown> | undefined)?.look !== 'sea')
+    return `the new water drawing lost its sea look: ${JSON.stringify(waterRow?.source)}`
+  if (!waterRow?.drawing) return 'the new water painting has no drawing'
+
+  const cutState = easelAtStudio()
+  const cutOut = perform({
+    state: cutState,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'a common type of sand', title: 'a common' },
+    now: new Date('2026-12-20T21:20:20.378Z'),
+    madeDir: made,
+    secs: 60,
+  })
+  if (!cutOut.success) return `the cut-title paint failed: ${cutOut.message}`
+  const cutRow = ((cutState as unknown as { made?: Record<string, unknown>[] }).made ?? []).filter((m) => m.kind === 'painting').slice(-1)[0]
+  if (cutRow?.title !== 'a common type of sand') return `a new cut title was not repaired to its subject: ${cutRow?.title}`
+  if (cutRow?.subjectKey !== 'sand') return `the new sand painting key is ${cutRow?.subjectKey}`
   return null
 })
 

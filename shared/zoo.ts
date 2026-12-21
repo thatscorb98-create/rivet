@@ -1,6 +1,5 @@
 import type { Drawing } from './types'
 import type { PaintSource } from './painting'
-import type { PaintLook } from './subjects'
 
 /**
  * The contract between his mind and the page.
@@ -35,7 +34,7 @@ export type Made = {
   /** the real place key where the thing was made, e.g. 'studio' for a painting */
   place?: string
   /** the shape family the crayon drew it as (one of SUBJECT_KEYS or an imagined look) */
-  subjectKey?: PaintLook
+  subjectKey?: string
   /** where the subject came from, in his own words, and whether it was imagined */
   source?: PaintSource
   /**
@@ -84,7 +83,7 @@ export type PaintTry = {
   /** facts an old try drawing kept, when present */
   place?: string
   source?: PaintSource
-  subjectKey?: PaintLook
+  subjectKey?: string
   self?: boolean
   day?: number
 }
