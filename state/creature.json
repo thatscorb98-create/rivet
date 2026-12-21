@@ -181,7 +181,7 @@
       "step": 1,
       "of": 1
     },
-    "decided": 0,
+    "decided": 2,
     "day": "2026-12-21",
     "parts": [
       {
@@ -273,16 +273,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-21T12:51:26.237Z",
-      "kind": "act",
-      "text": "You stayed sitting on the computer chair and turned the studio door pot over until it settled. Sitting on the computer chair, I turn the studio door pot over and let it be."
-    },
-    {
-      "at": "2026-12-21T12:53:42.186Z",
-      "kind": "act",
-      "text": "You walked to the notice board. A notice board where you pin a line for the person."
-    },
-    {
       "at": "2026-12-21T12:54:02.571Z",
       "kind": "act",
       "text": "You looked up. It is a low pale sky with the light coming across it."
@@ -349,6 +339,16 @@
     },
     {
       "at": "2026-12-21T13:04:34.724Z",
+      "kind": "act",
+      "text": "You already tried lookup for the point in the last six hours. Try something else there."
+    },
+    {
+      "at": "2026-12-21T13:06:03.702Z",
+      "kind": "act",
+      "text": "You already tried lookup for the point in the last six hours. Try something else there."
+    },
+    {
+      "at": "2026-12-21T13:06:40.808Z",
       "kind": "act",
       "text": "You already tried lookup for the point in the last six hours. Try something else there."
     }
@@ -10196,7 +10196,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 17022,
+  "signalsSeenId": 17023,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10377,70 +10377,9 @@
   ],
   "worker": {
     "run": "50807075467",
-    "at": "2026-12-21T13:06:03.550Z"
+    "at": "2026-12-21T13:06:40.810Z"
   },
   "events": [
-    {
-      "at": "2026-12-21T13:01:35.271Z",
-      "kind": "memory",
-      "text": "kept: You looked at the statue of path. It is at step 5 of 5. The sand holds 6 holes and 2 mounds. The bucket is empty on the "
-    },
-    {
-      "at": "2026-12-21T13:01:55.846Z",
-      "kind": "observe",
-      "text": "It is day 15, 08:01. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2026-12-21T13:01:55.846Z",
-      "kind": "recall",
-      "text": "follow: the greenhouse glass"
-    },
-    {
-      "at": "2026-12-21T13:01:55.846Z",
-      "kind": "decide",
-      "text": "pushbarrow: continues his own choice or state"
-    },
-    {
-      "at": "2026-12-21T13:01:55.848Z",
-      "kind": "decide",
-      "text": "pushbarrow: the making want is loud and I want to make something",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T13:01:55.848Z",
-      "kind": "validate",
-      "text": "pushbarrow is allowed now, 42 seconds"
-    },
-    {
-      "at": "2026-12-21T13:01:55.852Z",
-      "kind": "decide",
-      "text": "plan break: I want to make something"
-    },
-    {
-      "at": "2026-12-21T13:01:55.852Z",
-      "kind": "act",
-      "text": "loading the wheelbarrow and pushing it (42 s)"
-    },
-    {
-      "at": "2026-12-21T13:01:55.852Z",
-      "kind": "result",
-      "text": "You loaded the wheelbarrow and pushed it to a new spot on the sandbox plot. The load and the mound moved with it."
-    },
-    {
-      "at": "2026-12-21T13:01:55.852Z",
-      "kind": "observe",
-      "text": "The wheelbarrow stands at its new spot on the plot, and the sand mound moved to the same side."
-    },
-    {
-      "at": "2026-12-21T13:01:55.852Z",
-      "kind": "memory",
-      "text": "kept: You loaded the wheelbarrow and pushed it to a new spot on the sandbox plot. The load and the mound moved with it."
-    },
-    {
-      "at": "2026-12-21T13:02:37.953Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: scrape"
-    },
     {
       "at": "2026-12-21T13:02:38.128Z",
       "kind": "observe",
@@ -10583,6 +10522,68 @@
       "at": "2026-12-21T13:06:03.550Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds"
+    },
+    {
+      "at": "2026-12-21T13:06:03.700Z",
+      "kind": "observe",
+      "text": "It is day 15, 08:05. The light is morning light, low and clean. clear, the sea doing its one colour. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about"
+    },
+    {
+      "at": "2026-12-21T13:06:03.700Z",
+      "kind": "decide",
+      "text": "lookup: looking for an answer to my question"
+    },
+    {
+      "at": "2026-12-21T13:06:03.702Z",
+      "kind": "decide",
+      "text": "lookup: I want to find an answer to my question at the computer",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T13:06:03.702Z",
+      "kind": "validate",
+      "text": "lookup is allowed now, 37 seconds"
+    },
+    {
+      "at": "2026-12-21T13:06:03.705Z",
+      "kind": "error",
+      "text": "You already tried lookup for the point in the last six hours. Try something else there."
+    },
+    {
+      "at": "2026-12-21T13:06:40.805Z",
+      "kind": "observe",
+      "text": "You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there. — You are Rivet, a robot Pino-bird in a small computer world. This yard and"
+    },
+    {
+      "at": "2026-12-21T13:06:40.805Z",
+      "kind": "recall",
+      "text": "follow: the greenhouse glass"
+    },
+    {
+      "at": "2026-12-21T13:06:40.806Z",
+      "kind": "decide",
+      "text": "lookup: looking for an answer to my question"
+    },
+    {
+      "at": "2026-12-21T13:06:40.808Z",
+      "kind": "decide",
+      "text": "because line was already used in the last hour, so his state gives: Something out there wants a closer look and I have the time."
+    },
+    {
+      "at": "2026-12-21T13:06:40.808Z",
+      "kind": "decide",
+      "text": "lookup: Something out there wants a closer look and I have the time.",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T13:06:40.808Z",
+      "kind": "validate",
+      "text": "lookup is allowed now, 37 seconds"
+    },
+    {
+      "at": "2026-12-21T13:06:40.808Z",
+      "kind": "error",
+      "text": "You already tried lookup for the point in the last six hours. Try something else there."
     }
   ],
   "lastCall": {
@@ -10599,7 +10600,7 @@
     "message": "You already tried lookup for the point in the last six hours. Try something else there.",
     "changes": {},
     "observations": [],
-    "timestamp": "2026-12-21T13:04:34.724Z",
+    "timestamp": "2026-12-21T13:06:40.808Z",
     "secs": 37
   },
   "intention": {
@@ -10612,113 +10613,6 @@
     "place": "board"
   },
   "decisions": [
-    {
-      "at": "2026-12-21T11:48:54.033Z",
-      "startedAt": "2026-12-21T11:48:54.033Z",
-      "endedAt": "2026-12-21T11:48:54.033Z",
-      "changes": {
-        "place": "house",
-        "room": "the kitchen",
-        "station": "the table",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "interest": "the house",
-        "pull": "walk"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "house"
-      },
-      "because": "I want to walk to the house",
-      "say": "",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
-      "intention": "",
-      "planPart": "early morning: find an answer to my question about brushes — because I want to see what works for brushes",
-      "planChoice": "break",
-      "planWhy": "I walk to the house",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "the greenhouse",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        },
-        {
-          "kind": "memory",
-          "text": "stood and thought about the greenhouse",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "painting",
-          "text": "the new notice",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T11:49:14.196Z",
-      "startedAt": "2026-12-21T11:49:14.196Z",
-      "endedAt": "2026-12-21T11:49:14.196Z",
-      "changes": {
-        "examined": "the porch",
-        "place": "house"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "I want to look at the house",
-      "say": "",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You looked at the porch and the pot on it. a bean seed grows in it, 83 of 100 grown.",
-      "intention": "",
-      "planPart": "early morning: find an answer to my question about brushes — because I want to see what works for brushes",
-      "planChoice": "break",
-      "planWhy": "I look at the house",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "the greenhouse",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        },
-        {
-          "kind": "memory",
-          "text": "stood and thought about the greenhouse",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "painting",
-          "text": "the new notice",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-21T11:49:39.219Z",
       "startedAt": "2026-12-21T11:49:39.219Z",
@@ -14847,6 +14741,106 @@
       ],
       "secs": 37,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T13:06:03.702Z",
+      "startedAt": "2026-12-21T13:06:03.702Z",
+      "endedAt": "2026-12-21T13:06:03.702Z",
+      "changes": {
+        "place": "netcafe"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "lookup",
+      "params": {
+        "query": "how do I get brushes that don't leave streaks on flat water colors?",
+        "question": "how do I get brushes that don't leave streaks on flat water colors?"
+      },
+      "because": "I want to find an answer to my question at the computer",
+      "say": "",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "You already tried lookup for the point in the last six hours. Try something else there.",
+      "planPart": "morning: find an answer to my question about brushes — because I want to see what works for brushes",
+      "planChoice": "follow",
+      "planWhy": "I am taking the next step for myself here",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "stood and thought about the leaning ladder",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "painting",
+          "text": "the new notice",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 37,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T13:06:40.808Z",
+      "startedAt": "2026-12-21T13:06:40.808Z",
+      "endedAt": "2026-12-21T13:06:40.808Z",
+      "changes": {
+        "place": "netcafe"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "lookup",
+      "params": {
+        "query": "how do I get brushes that don't leave streaks on flat water colors?",
+        "question": "how do I get brushes that don't leave streaks on flat water colors?"
+      },
+      "because": "Something out there wants a closer look and I have the time.",
+      "say": "",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "You already tried lookup for the point in the last six hours. Try something else there.",
+      "planPart": "morning: find an answer to my question about brushes — because I want to see what works for brushes",
+      "planChoice": "follow",
+      "planWhy": "I am taking the next step for myself here",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "stood and thought about the leaning ladder",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "painting",
+          "text": "the new notice",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 37,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -16895,17 +16889,6 @@
     "scrapes": 275
   },
   "trace": [
-    {
-      "at": "2026-12-21T08:23:30.059Z",
-      "action": "pick",
-      "place": "garden",
-      "station": "the garden bed"
-    },
-    {
-      "at": "2026-12-21T08:25:01.621Z",
-      "action": "walk",
-      "place": "reeds"
-    },
     {
       "at": "2026-12-21T08:25:21.848Z",
       "action": "lakeside",
@@ -19890,6 +19873,20 @@
       "title": "walk to board",
       "doneWhen": "I have finished this small part of my day",
       "because": "I have not finished it yet"
+    },
+    {
+      "at": "2026-12-21T13:06:03.702Z",
+      "action": "lookup",
+      "place": "netcafe",
+      "refused": true,
+      "why": "You already tried lookup for the point in the last six hours. Try something else there."
+    },
+    {
+      "at": "2026-12-21T13:06:40.808Z",
+      "action": "lookup",
+      "place": "netcafe",
+      "refused": true,
+      "why": "You already tried lookup for the point in the last six hours. Try something else there."
     }
   ],
   "sitting": null,
