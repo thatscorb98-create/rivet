@@ -14,7 +14,7 @@ import { askRows } from '../../shared/asks'
 import { sandboxOf } from '../../shared/sandbox'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 import { goalAction, isWorkPlace, loopReason, MAKING, needsMaking, placeFor, placeHeavy, realActs, refuseReason, SETTLES_MAKING } from './rhythm'
-import { sayLineBad } from '../../shared/say'
+import { plainActPhrase, sayLineBad } from '../../shared/say'
 import { REAL_WORK, dayBalance } from './day'
 import { BED_THIRST_HOURS, bedLine, bedRipe, bedsOf, dryBedHours, wetOf } from '../../shared/world'
 import { heldMoodOf } from '../../shared/mood'
@@ -1851,11 +1851,12 @@ export function stateBecauseOf(state: CreatureState, offer: Offer, now: Date = n
   const where = yardPlaceOf(String(state.place ?? '')).name
   const label = plainWriting(String((offer as unknown as { label?: string }).label ?? '')).trim()
   const param = String((offer as unknown as { param?: string }).param ?? '').trim()
-  if (label) {
-    push(`I want to ${label}`)
-    push(`I am ready to ${label} just now`)
-    push(`I want to ${label} and see what comes of it`)
-    push(`I want to ${label} while the day is open`)
+  const actPhrase = plainActPhrase(offer.name, { to: param, at: param, what: param })
+  if (actPhrase) {
+    push(`I want to ${actPhrase}`)
+    push(`I am ready to ${actPhrase} just now`)
+    push(`I want to ${actPhrase} and see what comes of it`)
+    push(`I want to ${actPhrase} while the day is open`)
   }
   if (param) push(`I want to see ${param} again`)
   push(`I want to look after what is here at ${where}`)
@@ -1880,9 +1881,9 @@ export function stateBecauseOf(state: CreatureState, offer: Offer, now: Date = n
   if (energy >= 0.3 && energy <= 0.7 && free('I have enough energy and I want to take it steadily'))
     return 'I have enough energy and I want to take it steadily'
   const bases = [
-    label ? `I want to ${label}` : '',
-    label ? `I am ready to ${label} for now` : 'I am ready for what is here now',
-    `I want to see what ${label || 'this'} brings`,
+    actPhrase ? `I want to ${actPhrase}` : '',
+    actPhrase ? `I am ready to ${actPhrase} for now` : 'I am ready for what is here now',
+    `I want to see what ${actPhrase || label || 'this'} brings`,
     asked,
     mood,
     quietBecauseOf(state),

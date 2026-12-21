@@ -39,6 +39,8 @@ export function sayLineBad(value: unknown): boolean {
   if (/\b(?:rest|curiosity|company|making|quiet)\s+needs?\b/i.test(line)) return true
   if (/\b(?:json|schema|token|tokens|prompt|output|valid|machine)\b/i.test(line)) return true
   if (/\bI want to (?!sing\b|bring\b|ring\b|swing\b|string\b|wing\b|thing\b|cling\b|fling\b|sting\b|wring\b)[a-z]{2,}ing\b/i.test(line)) return true
+  if (/\b(?:I am|I'm|I feel) ready to (?!sing\b|bring\b|ring\b|swing\b|string\b|wing\b|thing\b|cling\b|fling\b|sting\b|wring\b)[a-z]{2,}ing\b/i.test(line)) return true
+  if (/\bto (?:house|porch|garden|netcafe|pond|park|tree|board|easel|studio|journal|bench|jetty|sandbox)\b/i.test(line)) return true
   if (/\b(?:20\d{2}-\d{2}-\d{2}|UTC|\d{1,2}:\d{2})\b/.test(line)) return true
   if (/\bnow just now\b/i.test(line)) return true
   if (/\bI am choosing to (?:lakeside|kitchen|house|porch|garden|netcafe|pond|board|easel|studio|journal)\b/i.test(line)) return true
