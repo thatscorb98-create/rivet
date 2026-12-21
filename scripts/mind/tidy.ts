@@ -452,6 +452,19 @@ export function tidySpeech(state: CreatureState): number {
       actName === 'walk'
         ? singlePlaceOf(params.to) || singlePlaceOf(place) || singlePlaceOf(d.result)
         : singlePlaceOf(changesObj.examined) || singlePlaceOf(d.result) || singlePlaceOf(place) || singlePlaceOf(params.what ?? params.at ?? '')
+    // One real thing per look or examine: what he really looked at is named
+    // the same in say, because and planWhy.
+    const targetThing =
+      actName === 'examine' || actName === 'look'
+        ? String(changesObj.examined ?? params.what ?? params.at ?? params.target ?? params.subject ?? '').replace(/\s+/g, ' ').trim()
+        : ''
+    const thingKey = (v: unknown): string => String(v ?? '').toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+    const namesThing = (v: unknown): boolean => {
+      const k = thingKey(targetThing)
+      if (!k) return true
+      const l = String(v ?? '').toLowerCase()
+      return k.split(/\s+/).every((w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(l))
+    }
     const partWhat = partWhatOfLine(d.planPart)
     const sep = ' — because '
     if (typeof d.planPart === 'string' && d.planPart.includes(sep) && partWhat) {
@@ -490,6 +503,7 @@ export function tidySpeech(state: CreatureState): number {
     if (targetPlace && singlePlaceOf(because) && singlePlaceOf(because) !== targetPlace) {
       because = plainBecauseFor(d.action, params, targetPlace)
     }
+    if (targetThing && !namesThing(because)) because = plainBecauseFor(d.action, params, targetThing)
     because = varyRepeatReason(because, prevBecause.slice(-2), d.action, params, 'because')
     if (because !== d.because) {
       d.because = because
@@ -512,6 +526,9 @@ export function tidySpeech(state: CreatureState): number {
     if (targetPlace && singlePlaceOf(planWhy) && singlePlaceOf(planWhy) !== targetPlace) {
       planWhy = plainPlanWhyFor(d.action, params, partWhat, fallingPart ? 'break' : choice, targetPlace)
     }
+    if (targetThing && !namesThing(planWhy)) {
+      planWhy = plainPlanWhyFor(d.action, params, partWhat, fallingPart ? 'break' : choice, targetThing)
+    }
     planWhy = varyRepeatReason(planWhy, prevWhy.slice(-2), d.action, params, 'why')
     if (planWhy.trim().toLowerCase() === because.trim().toLowerCase()) {
       const alt = plainPlanWhyFor(d.action, params, partWhat, fallingPart ? 'break' : choice, place)
@@ -532,8 +549,9 @@ export function tidySpeech(state: CreatureState): number {
     const placeConflict =
       (targetPlace && sayPlace && sayPlace !== targetPlace) ||
       (!targetPlace && becausePlace && sayPlace && sayPlace !== becausePlace)
-    if (!plainWriting(oldSay) || isActLabel(oldSay) || !sayFitsAct(d.action, params, oldSay) || placeConflict) {
-      const fixedSay = `I ${plainActPhrase(d.action, params, targetPlace || place)}`
+    const thingConflict = Boolean(targetThing) && !namesThing(oldSay)
+    if (!plainWriting(oldSay) || isActLabel(oldSay) || !sayFitsAct(d.action, params, oldSay) || placeConflict || thingConflict) {
+      const fixedSay = `I ${plainActPhrase(d.action, params, targetThing || targetPlace || place)}`
       if (fixedSay !== d.say) {
         d.say = fixedSay
         changed += 1

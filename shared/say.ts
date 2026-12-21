@@ -134,13 +134,18 @@ function repairShape(raw: string): string {
  * verb. No new call is made here.
  */
 export function sayFitsAct(action: unknown, params: Record<string, unknown> | undefined, say: unknown): boolean {
-  const line = clean(fixSayNames(say)).toLowerCase()
+  const raw = clean(fixSayNames(say))
+  const line = raw.toLowerCase()
   if (!line) return false
+  // A say is his own first-person line about what he is doing now, not a
+  // scene report ("the water is flat...") or a want ("I want to walk...").
+  if (!/^i(?:['\u2019]m|\b)/i.test(raw)) return false
+  if (/^i\s+(?:want|wish|hope|would like|need|should)\b/i.test(raw)) return false
   const act = clean(action).toLowerCase()
-  const p = params ?? {}
+  void params
   const WORDS: Record<string, RegExp> = {
     walk: /\b(?:walk|walked|walking|go|going|went|head|heading|step|stepping|leave|leaving|cross|crossing|arrive|arriving|move|moving|stroll|return|returning|wander|wandering|enter|entering|stop|stopping|toward|towards|back to)\b/i,
-    look: /\b(?:look|looked|looking|see|seeing|watch|watching|examine|examine|study|studying|glance|glancing)\b/i,
+    look: /\b(?:look|looked|looking|see|seeing|watch|watching|examine|study|studying|glance|glancing)\b/i,
     examine: /\b(?:look|looked|looking|see|seeing|watch|watching|examine|studying|study|glance|glancing|stand|standing)\b/i,
     paint: /\b(?:paint|painted|painting|draw|drawing|brush|brushes|picture|canvas|easel|colour|colors?)\b/i,
     write: /\b(?:write|writing|wrote|journal|note|page|words?)\b/i,
@@ -156,17 +161,15 @@ export function sayFitsAct(action: unknown, params: Record<string, unknown> | un
     readback: /\b(?:read|reading|back|note|page|journal)\b/i,
   }
   const own = WORDS[act]
+  if (!own) return true
+  if (!own.test(line)) return false
   if (act === 'walk') {
-    // A plain scene line is fine; a future promise ("I will look for a new
-    // subject to paint") must name this walk or its destination.
-    if (!/^i will\b/i.test(line)) return true
-    const to = clean(p.to).replace(/^the\s+/i, '').toLowerCase()
-    const targetHit = Boolean(to) && new RegExp(`\\b${to.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(line)
-    const moveHit = Boolean(own?.test(line))
-    return moveHit || targetHit
+    // A walk says that he walks or goes; it is not a scene or a later look.
+    if (/^i will\s+(?!.*\b(?:walk|go|head|move|step|cross|return|wander|enter)\b)/i.test(raw)) return false
+    return true
   }
   const future = line.match(/^i will\s+([a-z]+)/i)
-  if (future && own && !own.test(future[1] ?? '') && !own.test(line)) return false
+  if (future && !own.test(future[1] ?? '') && !own.test(line)) return false
   return true
 }
 

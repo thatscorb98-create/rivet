@@ -48,6 +48,7 @@ import {
   addDream,
   addInsight,
   addOwnDream,
+  aspirationIsDayReport,
   aspirationIsTemplate,
   aliveInsights,
   answerMaterialReady,
@@ -111,7 +112,7 @@ import { plainWriting } from '../shared/words'
 import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
-import { answerPrompt, ensureDayDream, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
+import { answerPrompt, ensureDayDream, ensureOwnAspirations, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
 import { dayCarryBecause, dayCloseLineGrounded, closeHistoryOf, markDayCarryUsed, moodBandOf, openDayCarry, recordDayClose } from '../shared/day-carry'
 import { OWN_NOTICE_MAX_PER_DAY, markOwnNoticeFollowed, ownNoticesOn, ownThingNoticeCandidate, ownThingsOf, recordOwnThingNotice } from '../shared/own-things'
 import { aspirationPlaceBad, aspirationRepeatsWantProject, dreamIsReplay, dreamSceneBad, dreamThingOk } from '../shared/inner-life'
@@ -18156,5 +18157,160 @@ check(483, 'on the exact q49 state the duplicate same-day page is removed and a 
   if (!/same words|already made/i.test(res.message)) return `the duplicate page refusal is not clear: ${res.message}`
   const after = ((fresh as unknown as { made?: { kind?: string; text?: string }[] }).made ?? []).filter((m) => m.kind === 'page' && String(m.text ?? '') === dupText)
   if (after.length !== beforeDup) return `the refused duplicate changed the made pages: ${after.length} vs ${beforeDup}`
+  return null
+})
+
+
+const q50Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q50-aspiration-say.json'), 'utf8')) as CreatureState
+const q50Now = new Date('2026-12-21T19:30:00.000Z')
+const q50Soul = (s: CreatureState): ReturnType<typeof defaultSoul> => {
+  const soul = defaultSoul()
+  soul.memory.innerLife = mergeInnerLife({
+    dreams: s.dreams,
+    aspirations: s.aspirations,
+    insights: s.insights ?? [],
+    answers: s.answers ?? [],
+  })
+  return soul
+}
+
+// Check 484: on the exact q50 state the one living day report is refused at
+// creation and repaired into a real want that lasts across days.
+check(484, 'on the exact q50 state the living day-report aspiration is refused and repaired into a real want', () => {
+  const s = q50Raw()
+  const soul = q50Soul(s)
+  const before = activeAspirations(soul.memory.innerLife)
+  if (before.length !== 1) return `the q50 aspirations did not load: ${before.length}`
+  const oldWords = String(before[0]!.words ?? '')
+  if (!/^In the midday work\b/i.test(oldWords)) return `the q50 day report did not load: ${oldWords}`
+  if (!aspirationIsDayReport(oldWords)) return 'the q50 day report was not recognised'
+  const real = 'I want to keep making the wheelbarrow in my own way, and let each day at the porch show me what matters'
+  if (aspirationIsDayReport(real)) return 'a real lasting want was read as a day report'
+  // Creation refuses a day-report sentence, even with real material behind it.
+  const material = { likes: 15, actions: 120, earliestAt: '2026-12-12T12:00:00.000Z' }
+  if (addAspiration(emptyInnerLife(), { words: oldWords, material, own: true, at: q50Now.toISOString() }, q50Now).length)
+    return 'a day-report aspiration was accepted at creation'
+  if (fallbackAspirationLines(s, soul).some((l) => /^In the (?:midday|morning) work\b/i.test(l) || /^Day fifteen,/i.test(l)))
+    return 'the fallback offered a day-report line as an aspiration'
+  const evs = repairVerbatimAspirations(s, soul, q50Now)
+  if (!evs.length) return 'the stored q50 day-report aspiration was not repaired'
+  const alive = activeAspirations(soul.memory.innerLife)
+  if (alive.length !== 1) return `the q50 aspiration repair left ${alive.length} living lines`
+  const words = String(alive[0]!.words ?? '')
+  if (words === oldWords) return 'the living day report stayed unchanged'
+  if (aspirationIsDayReport(words)) return `the repaired aspiration is still a day report: ${words}`
+  if (!/^I want\b/i.test(words)) return `the repaired aspiration is not a lasting want: ${words}`
+  if (!/^I want to keep making\b/i.test(words)) return `the repaired aspiration does not keep making something: ${words}`
+  const old = (soul.memory.innerLife?.aspirations ?? []).find((a) => a.words === oldWords)
+  if (!old || old.alive !== false || !old.replacedAt || !old.whyChanged) return 'the old day report was not kept with a real why on change'
+  if (repairVerbatimAspirations(s, soul, q50Now).length) return 'the q50 aspiration repair is not idempotent'
+  if (ensureOwnAspirations(s, soul, q50Now).length) return 'a new aspiration was added beside the living one'
+  if (activeAspirations(soul.memory.innerLife).length !== 1) return 'the q50 state no longer has exactly one living aspiration'
+  const mirrored = activeAspirations(mergeInnerLife({ aspirations: s.aspirations ?? [] })).map((a) => a.words)
+  if (mirrored.length !== 1 || mirrored[0] !== words) return `the stored state aspiration does not match the living want: ${JSON.stringify(mirrored)}`
+  return null
+})
+
+// Check 485: on the exact q50 state a walk say describes the walk, not the
+// world, and a new observation line is refused before the act.
+check(485, 'on the exact q50 state walk says describe the walk and a new scene observation is refused', () => {
+  const s = q50Raw()
+  const pondDecision = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T19:17:55'))!
+  const reedDecision = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T19:28:38'))!
+  if (!pondDecision || !reedDecision) return 'the q50 walk decisions did not load'
+  if (sayFitsAct('walk', { to: 'pond' }, 'the water is flat under this midday light')) return 'the flat-water observation was accepted as a walk say'
+  if (sayFitsAct('walk', { to: 'reeds' }, 'the reeds stir in the air')) return 'the stirring-reeds observation was accepted as a walk say'
+  tidySpeech(s)
+  const pond = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T19:17:55'))!
+  const reeds = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T19:28:38'))!
+  if (pond.say !== 'I walk to the pond') return `the pond walk say is wrong: ${pond.say}`
+  if (reeds.say !== 'I walk to the reeds') return `the reeds walk say is wrong: ${reeds.say}`
+  if (/flat|stir/i.test(String(pond.say)) || /flat|stir/i.test(String(reeds.say))) return 'an observation stayed in the walk say'
+  for (const d of s.decisions ?? []) {
+    if (d.action !== 'walk') continue
+    if (!sayFitsAct(d.action, d.params, d.say)) return `a stored walk say still breaks the act rule at ${d.at}: ${d.say}`
+    if (!/^I\b/.test(String(d.say ?? ''))) return `a stored walk say is not first person at ${d.at}: ${d.say}`
+  }
+  if (tidySpeech(s) !== 0) return 'the q50 walk say repair is not idempotent'
+  // A fresh walk answer with a scene observation narration is refused.
+  const world = { state: blank(), soul: defaultSoul() }
+  world.state.place = 'middle'
+  world.state.spot = { x: spotOf('middle').x, z: spotOf('middle').z }
+  world.state.hour = 12
+  world.state.day = 20
+  world.state.energy = 0.8
+  world.state.feelings = { fullness: 0.6, energy: 0.8, wonder: 0.5, joy: 0.5, calm: 0.5 }
+  const can = offersOf(world).can
+  if (!can.some((o) => o.name === 'walk')) return 'the blank fixture offers no walk'
+  const answer = JSON.stringify({
+    consider: 'the water under the midday light',
+    notice: 'the pond surface',
+    interest: 'the pond',
+    action: { name: 'walk', params: { to: 'the pond' } },
+    doing: 'walk to the pond',
+    because: 'I want to walk to the pond',
+    narration: 'the water is flat under this midday light',
+    think: 'the light is flat today',
+    next_intention: 'look at the pond',
+    intention: 'keep',
+  })
+  const seen = validate(answer, can, { state: world.state, soul: world.soul } as never)
+  if (seen.decision) return `a scene observation narration was accepted: ${seen.decision.say}`
+  if (!/narration|act/i.test(String(seen.why ?? ''))) return `the observation refusal is not clear: ${seen.why}`
+  return null
+})
+
+// Check 486: on the exact q50 state an examine say, because and what he looks
+// at name one real thing, and a thing disagreement is refused before the act.
+check(486, 'on the exact q50 state examine say, because and what he looks at name one thing and a mismatch is refused', () => {
+  const s = q50Raw()
+  const d0 = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T19:25:58'))!
+  if (!d0) return 'the q50 examine decision did not load'
+  if (!/statue/i.test(String(d0.say ?? '')) || !/sandbox/i.test(String(d0.because ?? ''))) return `the q50 examine fault did not load: ${d0.say} / ${d0.because}`
+  tidySpeech(s)
+  const d = (s.decisions ?? []).find((x) => String(x.at ?? '').startsWith('2026-12-21T19:25:58'))!
+  const examined = String((d.changes as Record<string, unknown> | undefined)?.examined ?? '')
+  if (!/statue/i.test(examined)) return `the q50 examined thing changed: ${examined}`
+  for (const [label, line] of [['say', d.say], ['because', d.because], ['planWhy', d.planWhy]] as const) {
+    if (!/statue/i.test(String(line ?? ''))) return `the q50 examine ${label} does not name the statue: ${line}`
+    if (/sandbox/i.test(String(line ?? ''))) return `the q50 examine ${label} still names the sandbox: ${line}`
+  }
+  if (!sayFitsAct('examine', d.params ?? {}, d.say)) return `the repaired examine say is not an act line: ${d.say}`
+  if (/^looking at /i.test(String(d.say ?? ''))) return `the examine say is still a bare observation: ${d.say}`
+  // Every stored examine/look decision names the same real thing in say and because.
+  for (const x of s.decisions ?? []) {
+    if (x.action !== 'examine' && x.action !== 'look') continue
+    const thing = String((x.changes as Record<string, unknown> | undefined)?.examined ?? '').replace(/^the\s+/i, '')
+    if (!thing) continue
+    if (!String(x.say ?? '').toLowerCase().includes(thing.toLowerCase())) return `a stored ${x.action} say names another thing at ${x.at}: ${x.say}`
+    if (!String(x.because ?? '').toLowerCase().includes(thing.toLowerCase())) return `a stored ${x.action} because names another thing at ${x.at}: ${x.because}`
+  }
+  if (tidySpeech(s) !== 0) return 'the q50 examine thing repair is not idempotent'
+  // A fresh examine answer naming a different thing in say and because is refused.
+  const world = { state: blank(), soul: defaultSoul() }
+  world.state.place = 'house'
+  world.state.spot = { x: spotOf('house').x, z: spotOf('house').z }
+  world.state.hour = 12
+  world.state.day = 20
+  world.state.energy = 0.8
+  world.state.feelings = { fullness: 0.6, energy: 0.8, wonder: 0.5, joy: 0.5, calm: 0.5 }
+  const can = offersOf(world).can
+  const examineOffer = can.find((o) => o.name === 'examine') ?? ({ name: 'examine', label: 'looking at the porch', line: '', secs: 20, needsParam: false } as unknown as (typeof can)[number])
+  const mismatch = JSON.stringify({
+    consider: 'the sandbox in the sun',
+    notice: 'the statue in the sand',
+    interest: 'the sand',
+    action: { name: 'examine', params: {} },
+    doing: 'look closely at the sandbox',
+    because: 'I want to look closely at the sandbox',
+    narration: 'I look closely at the statue',
+    think: 'the statue is gray',
+    next_intention: 'look at the sand',
+    intention: 'keep',
+  })
+  const bad = validate(mismatch, [examineOffer], { state: world.state, soul: world.soul } as never)
+  if (bad.decision) return `an examine with two things in say and because was accepted: ${bad.decision.say}`
+  if (!/different things|one real thing|same real thing|narration/i.test(String(bad.why ?? ''))) return `the thing disagreement is not clear: ${bad.why}`
   return null
 })

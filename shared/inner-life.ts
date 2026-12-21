@@ -529,6 +529,28 @@ export function aspirationMaterialReady(material: AspirationMaterial, now: Date,
   return days >= ASPIRATION_MIN_DAYS && Number(material.likes ?? 0) >= ASPIRATION_MIN_LIKES && Number(material.actions ?? 0) >= ASPIRATION_MIN_ACTIONS
 }
 
+/**
+ * True when a line reports one day's acts instead of a want that lasts across
+ * days. "In the midday work I walk to the studio, paint the sky..." is a
+ * report; "I want to keep making the wheelbarrow in my own way..." is a want.
+ */
+export function aspirationIsDayReport(words: string): boolean {
+  const t = cleanInnerWords(words, 200)
+  if (!t) return true
+  if (/^In the (?:morning|midday|afternoon|evening|night) work\b/i.test(t)) return true
+  if (/^(?:Day\s+\w+,|This (?:morning|afternoon|evening)\b|At the \w+\b)/i.test(t)) return true
+  const wants = /\b(?:want|wish|hope|keep|try|choose|would|will|let|long to|care to)\b/i.test(t)
+  if (wants) return false
+  // Present-tense report today with no past-tense acts and no want.
+  if (/^(?:Today|Yesterday)\b/i.test(t) && /\bI\s+(?:walk|paint|look|stand|sit|push|enter|make|go|turn|watch|read|write)\b/i.test(t) && !/\b[a-z]+ed\b/i.test(t)) return true
+  // A first-person present-tense series of acts: "I walk..., paint..., look...".
+  if (/^I\s+(?:walk|paint|look|stand|sit|push|enter|make|go|turn|watch|read|write|see|smell|hear)\b/i.test(t)) {
+    const acts = t.match(/\b(?:walk|paint|look|stand|sit|push|enter|make|go|turn|watch|read|write|see|smell|hear)\b/gi) ?? []
+    if (acts.length >= 2 || /,| and /i.test(t)) return true
+  }
+  return false
+}
+
 /** Refuse a template or placeholder aspiration, and keep short lines only. */
 export function aspirationIsTemplate(words: string): boolean {
   const t = cleanInnerWords(words, 200)
@@ -593,7 +615,7 @@ export function addAspiration(
   now: Date,
 ): InnerEvent[] {
   const words = cleanInnerWords(input.words, 200)
-  if (!words || aspirationIsTemplate(words)) return []
+  if (!words || aspirationIsTemplate(words) || aspirationIsDayReport(words)) return []
   if (aspirationPlaceBad(words)) return []
   if ((input.avoid ?? []).length && aspirationRepeatsWantProject(words, input.avoid ?? [])) return []
   if (!aspirationMaterialReady(input.material ?? {}, now, input.own === true)) return []

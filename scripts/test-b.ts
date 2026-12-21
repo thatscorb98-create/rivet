@@ -97,7 +97,7 @@ export const run = async (): Promise<void> => {
       action: { name: 'walk', params: { to: 'the notice board' } },
       doing: 'leaving the easel',
       because: 'the old thing has gone cold',
-      narration: 'I am putting this down for a while.',
+      narration: 'I walk to the notice board.',
       think: 'it went cold two blocks ago',
       next_intention: 'look at the pond reeds',
       intention: 'change',

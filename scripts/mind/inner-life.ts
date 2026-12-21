@@ -9,6 +9,7 @@ import {
   addOwnDream,
   aliveInsights,
   answerMaterialReady,
+  aspirationIsDayReport,
   aspirationIsTemplate,
   aspirationMaterialReady,
   aspirationPlaceBad,
@@ -345,7 +346,7 @@ export function fallbackAspirationLines(state: CreatureState, soul: Soul): strin
   const avoid = aspirationAvoidLines(state)
   const push = (raw: unknown): void => {
     const line = cleanInnerWords(raw, 200)
-    if (!line || aspirationIsTemplate(line)) return
+    if (!line || aspirationIsTemplate(line) || aspirationIsDayReport(line)) return
     if (aspirationRepeatsWantProject(line, avoid)) return
     if (out.some((x) => x.toLowerCase() === line.toLowerCase())) return
     out.push(line)
@@ -396,6 +397,7 @@ export function realDayChangeLine(state: CreatureState, now: Date): string {
 function aspirationIsDiaryLine(raw: string): boolean {
   const t = cleanInnerWords(raw, 200)
   if (!t) return true
+  if (aspirationIsDayReport(t)) return true
   if (/^(?:Today|Yesterday|In the morning|At the|This morning|This afternoon|This evening)\b/i.test(t)) return true
   if (/^I\s+(?:walked|entered|stood|looked|painted|made|sat|went|glanced|spoke|pushed|mended|hammered|carried|picked|cleared|planted|watered|read|wrote)\b/i.test(t)) return true
   return false
@@ -473,14 +475,7 @@ export function repairVerbatimAspirations(state: CreatureState, soul: Soul, now:
   const aliveSorted = activeAspirations(inner).sort((a, b) => timeOf(a.at) - timeOf(b.at) || a.id.localeCompare(b.id))
   const kept: Aspiration[] = []
   for (const a of aliveSorted) {
-    if (aspirationIsDiaryLine(a.words)) {
-      a.alive = false
-      a.replacedAt = at
-      a.whyChanged = why || 'a real day changed it'
-      out.push({ type: 'aspiration-change', at, old: a, by: kept[0]?.words ?? '' })
-      changed = true
-      continue
-    }
+    if (aspirationIsDiaryLine(a.words)) continue
     const dup = kept.find((k) => keyOf(k.words) === keyOf(a.words) || aspirationsMeanSame(k.words, a.words))
     if (dup) {
       a.alive = false
@@ -495,7 +490,7 @@ export function repairVerbatimAspirations(state: CreatureState, soul: Soul, now:
 
   // A want or project line said again verbatim is not an aspiration. Replace
   // it with a longer own line, with the real day as the reason kept.
-  const bad = activeAspirations(inner).filter((a) => aspirationRepeatsWantProject(a.words, avoid) || aspirationPlaceBad(a.words))
+  const bad = activeAspirations(inner).filter((a) => aspirationRepeatsWantProject(a.words, avoid) || aspirationPlaceBad(a.words) || aspirationIsDiaryLine(a.words) || aspirationIsDayReport(a.words))
   const place = realPlace
   const madeThing = ((state as unknown as { made?: { title?: string; subject?: string }[] }).made ?? []).slice(-1)[0]
   const madeName = cleanInnerWords(madeThing?.title || madeThing?.subject || '', 60)
@@ -505,7 +500,7 @@ export function repairVerbatimAspirations(state: CreatureState, soul: Soul, now:
   const candidates = [...longer, ...fallbackAspirationLines(state, soul)]
     .map((l) => sanitizeAspirationPlace(l, realPlace))
     .filter((l) => l && /^(?:I\b|to\b)/i.test(l) && !/^Today\b/i.test(l))
-    .filter((l) => !aspirationRepeatsWantProject(l, avoid) && !aspirationPlaceBad(l) && !aspirationIsTemplate(l))
+    .filter((l) => !aspirationRepeatsWantProject(l, avoid) && !aspirationPlaceBad(l) && !aspirationIsTemplate(l) && !aspirationIsDiaryLine(l) && !aspirationIsDayReport(l))
   let replacementAdded = false
   for (const old of bad) {
     old.alive = false
@@ -517,7 +512,7 @@ export function repairVerbatimAspirations(state: CreatureState, soul: Soul, now:
     // one longer replacement carries the want and the rest stay changed.
     if (!replacementAdded) {
       for (const line of candidates) {
-        if (!line || aspirationRepeatsWantProject(line, avoid) || aspirationPlaceBad(line)) continue
+        if (!line || aspirationRepeatsWantProject(line, avoid) || aspirationPlaceBad(line) || aspirationIsDiaryLine(line) || aspirationIsDayReport(line)) continue
         if (activeAspirations(inner).some((a) => keyOf(a.words) === keyOf(line) || aspirationsMeanSame(a.words, line))) continue
         if (aspirationMaterialReady(material, now, true)) {
           const evs = addAspiration(inner, { words: line, material, own: true, avoid, at }, now)

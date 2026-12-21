@@ -539,6 +539,22 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
   const likeKind = LIKE_KINDS.includes(likeRaw?.kind as LikeKind) ? (likeRaw?.kind as LikeKind) : null
   const liked = likeKind && likeWords ? { kind: likeKind, words: likeWords } : null
   const settledBecause = chooseBecause(view.state, name, offer, words(r.because, 14), now)
+  // One real thing per look or examine: say, because and the named thing must
+  // agree. A say that names another thing is refused before the act.
+  if (name === 'examine' || name === 'look') {
+    const objInLine = (line: string): string => {
+      const m = String(line ?? '').match(/\b(?:look(?:ing)?\s+(?:closely\s+)?at|look(?:ing)?\s+at|examin(?:e|ing)|study(?:ing)?|watch(?:ing)?|see(?:ing)?)\s+((?:the|a|an)\s+[a-z][a-z -]{1,35}?)(?=\s+(?:in|at|on|with|from|and|for|to)\b|[.,;!?]|$)/i)
+      return (m?.[1] ?? '').trim().toLowerCase().replace(/^the\s+/, '')
+    }
+    const sayObj = objInLine(say)
+    const becauseObj = objInLine(settledBecause.because)
+    const paramObj = String(params.what ?? params.at ?? params.target ?? params.subject ?? '').trim().toLowerCase().replace(/^the\s+/, '')
+    const one = paramObj || sayObj || becauseObj
+    if (sayObj && becauseObj && sayObj !== becauseObj)
+      return { decision: null, why: `say and because name different things (${sayObj} and ${becauseObj}). Use one real thing for this act` }
+    if (one && paramObj && ((sayObj && sayObj !== paramObj) || (becauseObj && becauseObj !== paramObj)))
+      return { decision: null, why: `say and because must name the same real thing (${paramObj}) that you look at` }
+  }
   // One place per decision: say and because name the same place, and a walk
   // names its real destination. A disagreement is refused before the act.
   const sayPlace = singlePlaceOf(say)
