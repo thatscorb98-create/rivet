@@ -153,59 +153,28 @@
     }
   ],
   "facing": 3.141592653589793,
-  "hour": 16.83,
+  "hour": 16.87,
   "localDate": "2026-12-21",
   "lastAction": "workbench",
   "lastResult": "You whittled a carving of the easel at the workbench and set it on the shelf. The shelf holds 3 of 3 pieces, newest last.",
-  "thought": "whittle a small piece",
-  "thoughtAt": "2026-12-21T21:50:39.568Z",
+  "thought": "I whittled while I waited.",
+  "thoughtAt": "2026-12-21T21:49:50.622Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T21:49:30.292Z",
-  "ticks": 10345,
+  "lastTick": "2026-12-21T21:52:19.125Z",
+  "ticks": 10346,
   "plan": {
     "goal": "sit quietly and watch the light change",
     "steps": [],
     "step": 0,
-    "move": "workbench",
-    "startedAt": "2026-12-21T21:49:53.384Z",
-    "endsAt": "2026-12-21T21:54:53.384Z",
+    "move": "",
+    "startedAt": "2026-12-21T21:52:21.849Z",
+    "endsAt": "2026-12-21T21:57:21.849Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "workbench",
-        "do": "walk to the workbench corner",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the workbench corner",
-        "startedAt": "2026-12-21T21:49:56.723Z",
-        "endedAt": "2026-12-21T21:50:16.723Z"
-      },
-      {
-        "at": "workbench",
-        "do": "rest quietly where he is",
-        "secs": 22,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-21T21:50:16.918Z",
-        "endedAt": "2026-12-21T21:50:38.918Z"
-      },
-      {
-        "at": "workbench",
-        "do": "whittle a small piece",
-        "secs": 37,
-        "anim": "reach",
-        "tool": "a knife",
-        "look": "the small piece in your hand",
-        "startedAt": "2026-12-21T21:50:39.568Z",
-        "endedAt": "2026-12-21T21:51:16.568Z"
-      }
-    ],
-    "decided": 3,
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-21",
     "parts": [
       {
@@ -375,7 +344,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I whittle a small piece at the workbench",
+    "partNote": "",
     "daySource": "model",
     "dayMadeAt": "2026-12-21T05:02:39.964Z",
     "fromReflection": "I went to the roost over the porch and sat with my back to the wall until my thoughts thinned. I swept the porch and set the mat straight. The day ended with those simple tasks.",
@@ -884,11 +853,6 @@
       "lastAt": "2026-12-21T19:07:53.943Z",
       "lastText": "walked to the street bench",
       "count": 352
-    },
-    "workbench": {
-      "lastAt": "2026-12-21T21:49:56.723Z",
-      "lastText": "walked to the workbench corner",
-      "count": 1
     }
   },
   "feelings": {
@@ -10259,7 +10223,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 17623,
+  "signalsSeenId": 17624,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10449,39 +10413,10 @@
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
   "worker": {
-    "run": "50907353671",
-    "at": "2026-12-21T21:50:39.574Z"
+    "run": "50907353671-b2",
+    "at": "2026-12-21T21:52:21.881Z"
   },
   "events": [
-    {
-      "at": "2026-12-21T21:47:57.245Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (3594 ms, 7377 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 3594,
-      "tokens": 7377
-    },
-    {
-      "at": "2026-12-21T21:47:57.245Z",
-      "kind": "decide",
-      "text": "ponder: the answer could not be used (\"examine\" is not one of the actions you can do now. You can do: wonder, sky, ponder, shift, bucket, scrape, pushbarrow, ask, think, stand), so the yard took its own act"
-    },
-    {
-      "at": "2026-12-21T21:47:57.248Z",
-      "kind": "decide",
-      "text": "ponder: my curiosity is up and I want to look closer",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T21:47:57.248Z",
-      "kind": "validate",
-      "text": "ponder is allowed now, 37 seconds"
-    },
-    {
-      "at": "2026-12-21T21:47:57.253Z",
-      "kind": "act",
-      "text": "stand and think (37 s)"
-    },
     {
       "at": "2026-12-21T21:47:57.253Z",
       "kind": "result",
@@ -10662,6 +10597,31 @@
       "at": "2026-12-21T21:50:39.574Z",
       "kind": "memory",
       "text": "kept: You whittled a carving of the easel at the workbench and set it on the shelf. The shelf holds 3 of 3 pieces, newest last"
+    },
+    {
+      "at": "2026-12-21T21:51:17.189Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-21T21:51:17.395Z",
+      "kind": "observe",
+      "text": "It is day 15, 16:51. The light is afternoon light, going gold. clear, the sea doing its one colour. — You are at the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
+    },
+    {
+      "at": "2026-12-21T21:51:17.396Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T21:51:17.396Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 79 of 300 seconds: walk to the workbench corner; rest quietly where he is; whittle a small piece"
+    },
+    {
+      "at": "2026-12-21T21:52:21.881Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -15058,8 +15018,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 62767,
-  "actionsAt": "2026-12-21T21:47:57.248Z",
+  "actions": 62770,
+  "actionsAt": "2026-12-21T21:50:39.568Z",
   "thoughtLog": [
     {
       "at": "2026-12-21T08:43:20.754Z",
@@ -15835,7 +15795,7 @@
     {
       "at": "2026-12-21T21:49:56.723Z",
       "action": "walk",
-      "what": "walk to the workbench corner",
+      "what": "an act",
       "place": "workbench",
       "felt": {
         "fullness": 84,
@@ -15844,12 +15804,12 @@
         "joy": 95,
         "calm": 84
       },
-      "said": "walk to the workbench corner"
+      "said": ""
     },
     {
       "at": "2026-12-21T21:50:16.918Z",
       "action": "stand",
-      "what": "rest quietly where he is",
+      "what": "an act",
       "place": "workbench",
       "felt": {
         "fullness": 83,
@@ -15858,7 +15818,7 @@
         "joy": 94,
         "calm": 85
       },
-      "said": "rest quietly where he is"
+      "said": ""
     },
     {
       "at": "2026-12-21T21:50:39.568Z",
