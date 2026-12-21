@@ -161,18 +161,23 @@
   "thoughtAt": "2026-12-21T09:03:03.831Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T09:01:31.286Z",
-  "ticks": 10062,
+  "lastTick": "2026-12-21T09:04:33.849Z",
+  "ticks": 10063,
   "plan": {
     "goal": "try digsand",
-    "steps": [],
+    "steps": [
+      "walk to the sandbox",
+      "scrape the stone",
+      "wondering about the big tree",
+      "digging a hole in the sand"
+    ],
     "step": 0,
     "move": "sandbox",
     "startedAt": "2026-12-21T09:01:32.910Z",
-    "endsAt": "2026-12-21T09:06:32.910Z",
-    "outcome": "running",
+    "endsAt": "2026-12-21T09:03:40.831Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: You are in the sandbox, having dug a hole 0.26 deep. The sandbox now holds 6 holes.",
     "acts": [
       {
         "at": "sandbox",
@@ -284,7 +289,8 @@
     ],
     "replan": null,
     "needsHandled": [],
-    "openTime": false
+    "openTime": false,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -10781,7 +10787,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16736,
+  "signalsSeenId": 16737,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10965,32 +10971,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50765067002-b2",
-    "at": "2026-12-21T09:03:03.838Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-21T09:01:38.162Z",
-      "kind": "decide",
-      "text": "wonder walk: sandbox"
-    },
-    {
-      "at": "2026-12-21T09:01:38.165Z",
-      "kind": "decide",
-      "text": "walk: I keep wondering about the art studio",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T09:01:38.165Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-21T09:01:38.168Z",
-      "kind": "decide",
-      "text": "plan break: something in front of me pulled me another way"
-    },
     {
       "at": "2026-12-21T09:01:38.170Z",
       "kind": "act",
@@ -11173,6 +11155,26 @@
       "at": "2026-12-21T09:03:03.838Z",
       "kind": "memory",
       "text": "kept: You dug the hole deeper. It is now 0.26 deep, and the sandbox holds 6 holes."
+    },
+    {
+      "at": "2026-12-21T09:03:41.350Z",
+      "kind": "observe",
+      "text": "It is day 15, 04:02. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — Your body is doing this: digging a hole in the sand."
+    },
+    {
+      "at": "2026-12-21T09:03:41.350Z",
+      "kind": "recall",
+      "text": "looked out from the porch over the yard, then sat at the water seat waiting for the five-minute timer · next: stay seated the full five minutes at the water seat, then walk to the big tree and plant a"
+    },
+    {
+      "at": "2026-12-21T09:03:41.350Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T09:03:41.350Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 121 of 300 seconds: walk to the sandbox; scrape the stone; wondering about the big tree; digging a hole in the sand"
     }
   ],
   "lastCall": {
@@ -17472,11 +17474,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-21T04:41:03.577Z",
-      "action": "walk",
-      "place": "greenhouse"
-    },
-    {
       "at": "2026-12-21T04:41:23.726Z",
       "action": "ponder",
       "place": "greenhouse",
@@ -20389,6 +20386,14 @@
       "chair": "the porch chair",
       "bench": "the porch chair",
       "sitting": true
+    },
+    {
+      "at": "2026-12-21T09:01:31.459Z",
+      "action": "like",
+      "place": "sandbox",
+      "thing": "sandbox",
+      "words": "the sandbox",
+      "source": "shelf"
     },
     {
       "at": "2026-12-21T09:01:38.165Z",
