@@ -85,6 +85,7 @@ import {
   isPlainVoiceNote,
   isWholePlainReason,
   partWhyFor,
+  pausedPartNote,
   partWhyRepeatsWhat,
   partWhyGood,
   reasonForAct,
@@ -100,7 +101,7 @@ import { feelingLean, applyEffect } from '../shared/feelings'
 import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from './mind/pondering'
 import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, recentWonderOf, tidyWonders, wonderHasTimePhrase, wonderIsHereThing, wonderIsTemplatePlace, wonderKey, wonderNameOk, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { plainWriting } from '../shared/words'
-import { decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPaintingName, plainPartWhat, plainPlanWhyFor, sayLineBad, varyRepeatReason } from '../shared/say'
+import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPaintingName, plainPartWhat, plainPlanWhyFor, sayLineBad, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
 import { daySummarySentence, entryFor, journalEntryAllowed, journalSentenceGood, tidyJournal } from './mind/journal'
 import { answerPrompt, groundAnswerInTrace } from './mind/inner-life'
@@ -12371,8 +12372,8 @@ await checkAsync(368, 'a plan part is required for every block pick and a plan b
   if (broke.choice !== 'break') return `a plan break was not recorded as break: ${broke.choice}`
   if (!broke.why.trim()) return 'a plan break recorded no reason'
   const paused = s.plan?.parts?.[0]
-  if (!paused || paused.status !== 'planned' || paused.note !== broke.why)
-    return `the broken plan part did not resume with its reason: ${JSON.stringify(paused)}`
+  if (!paused || paused.status !== 'planned' || paused.note !== partWhyFor(paused.what, paused.why))
+    return `the broken plan part did not resume with its own why: ${JSON.stringify(paused)}`
   if ((s.plan?.droppedParts?.length ?? 0) !== 0)
     return `a break inside the open window dropped the part: ${JSON.stringify(s.plan?.droppedParts)}`
   if (s.plan?.parts?.length !== 1)
@@ -12407,8 +12408,8 @@ await checkAsync(368, 'a plan part is required for every block pick and a plan b
     now: dayPlanNow,
     firstDecision: false,
   })
-  if (revised.choice !== 'revise' || !s.plan?.parts?.some((p) => p.status === 'changed' && p.note === revised.why))
-    return `a plan part could not be revised with its reason: ${JSON.stringify(s.plan?.parts)}`
+  if (revised.choice !== 'revise' || !s.plan?.parts?.some((p) => p.status === 'changed' && p.note === partWhyFor(p.what, p.why)))
+    return `a plan part could not be revised with its own why: ${JSON.stringify(s.plan?.parts)}`
 
   // A real block records the plan part on every pick it makes.
   const run = planBase('studio')
@@ -13054,7 +13055,7 @@ check(380, 'a break never creates a part, opens the time when nothing is planned
   if ((s.plan?.parts?.length ?? 0) !== 1) return `a break added a plan part: ${JSON.stringify(s.plan?.parts)}`
   if (!(s.plan?.part === 0 && s.plan?.openTime !== true)) return `the paused part is not current: ${JSON.stringify({ part: s.plan?.part, openTime: s.plan?.openTime })}`
   if (s.plan?.parts?.[0]?.status !== 'planned') return `the open part did not resume: ${JSON.stringify(s.plan?.parts?.[0])}`
-  if (s.plan?.parts?.[0]?.note !== broke.why) return `the resumed part lacks its plain note: ${JSON.stringify(s.plan?.parts?.[0])}`
+  if (s.plan?.parts?.[0]?.note !== partWhyFor(s.plan?.parts?.[0]?.what ?? '', s.plan?.parts?.[0]?.why ?? '')) return `the resumed part lacks its own why note: ${JSON.stringify(s.plan?.parts?.[0])}`
   if ((s.plan?.droppedParts?.length ?? 0) !== 0) return 'the open-window part was dropped instead of paused'
 
   // Adding the same text twice reopens the one part instead of duplicating it.
@@ -13301,7 +13302,10 @@ check(385, 'every planWhy is first person and plain, never machine wording', () 
   if (!/^I\b/.test(broke.why) || broke.why !== 'I want to see what waits under the low branch')
     return `the break reason is not the plain first-person line: ${broke.why}`
   if (s.plan?.partNote !== broke.why) return 'the plain reason was not stored as the plan note'
-  if (s.plan?.parts?.[0]?.note !== broke.why) return 'the paused part record does not carry the plain reason'
+  const pausedRec = s.plan?.parts?.[0]
+  const recNote = pausedRec?.status === 'paused' ? pausedPartNote(pausedRec.what, pausedRec.why) : partWhyFor(pausedRec?.what ?? '', pausedRec?.why ?? '')
+  if (!pausedRec || pausedRec.note !== recNote)
+    return `the part record does not carry its own why (plus one pause line when paused): ${String(pausedRec?.note)}`
   if ((s.plan?.droppedParts?.length ?? 0) !== 0) return 'an open-window break made a dropped record'
 
   const r = planBase('studio')
@@ -13594,7 +13598,9 @@ check(389, 'reason sentences are whole and plain, and broken fragments are rewri
   if (!isWholePlainReason(broke.why)) return `a break reason is not whole plain: ${broke.why}`
   if (!/skiff/i.test(broke.why)) return `the break fallback does not name the subject: ${broke.why}`
   if (b.plan?.partNote !== broke.why) return `the plan note differs from the plain break reason: ${b.plan?.partNote}`
-  if (!isWholePlainReason(b.plan?.parts?.[0]?.note)) return `the paused note is not whole plain: ${b.plan?.parts?.[0]?.note}`
+  const bp = b.plan?.parts?.[0]
+  const expectedNote = bp?.status === 'paused' ? pausedPartNote(bp.what, bp.why) : partWhyFor(bp?.what ?? '', bp?.why ?? '')
+  if (!bp || bp.note !== expectedNote) return `the part note is not its own why with one pause line when paused: ${String(bp?.note)}`
   return null
 })
 
@@ -14725,7 +14731,7 @@ check(407, 'observation notes are whole sentences and never say I want to see a 
   tidyDayPlan(s, new Date('2026-12-21T09:30:00.000Z'))
   if (s.plan!.partNote !== partNoteGood) return `tidyDayPlan left the live partNote: ${s.plan!.partNote}`
   const bean = (s.plan!.parts ?? []).find((p) => /plant the bean seed from the pot/i.test(String(p.what)))
-  if (!bean || bean.note !== noteGood) return `tidyDayPlan left the live part note: ${String(bean?.note)}`
+  if (!bean || bean.note !== partWhyFor(bean.what, bean.why)) return `tidyDayPlan left the live part note: ${String(bean?.note)}`
   for (const p of s.plan!.parts ?? []) {
     if (/I want to see the\s+\w+\s+(?:shows|leans|is)\b/i.test(String(p.note ?? '')) || /I want to see the\s+\w+\s+(?:shows|leans|is)\b/i.test(String(p.why ?? '')))
       return `a stored part line still glues I want to see to a clause: ${p.note ?? p.why}`
@@ -14807,8 +14813,8 @@ check(410, 'tick-start repair fixes the stored live goal, notes, windows and par
   if (s.plan!.partNote !== 'the screen shows watercolour words and the deep night light')
     return `partNote was not repaired: ${s.plan!.partNote}`
   const bean = parts.find((p) => /plant the bean seed from the pot/i.test(String(p.what)))
-  if (!bean || bean.note !== 'the tree leans over the pond and the leaves ripple the surface')
-    return `the part note was not repaired: ${String(bean?.note)}`
+  if (!bean || bean.note !== String(bean.why))
+    return `the part note is not its own why: ${String(bean?.note)}`
   if (!bean || bean.why !== 'I want to see the bean grow')
     return `the part why was not repaired to what he gets: ${String(bean?.why)}`
   if (partWhyRepeatsWhat(bean.what, bean.why) || /^I want to plant\b/i.test(String(bean.why ?? '')))
@@ -14909,7 +14915,8 @@ check(411, 'the open window part runs, a pause records when it lifts, and never 
     if (!p.pausedUntil || !Number.isFinite(Date.parse(p.pausedUntil))) return `a paused part has no lift time: ${JSON.stringify(p)}`
     if (Date.parse(p.pausedUntil) <= now.getTime()) return `a paused part records a lift time in the past: ${JSON.stringify(p)}`
     if (!p.pausedAt || !Number.isFinite(Date.parse(p.pausedAt))) return `a paused part has no pause start: ${JSON.stringify(p)}`
-    if (!/^I\b/.test(String(p.note ?? ''))) return `a paused part has no plain first-person reason: ${p.note}`
+    if (!String(p.note ?? '').startsWith(String(p.why ?? '')) || !/I set this aside for a moment/.test(String(p.note ?? '')))
+      return `a paused part does not keep its own why plus one pause line: ${p.note}`
   }
   if (new Set(parts.map((p) => String(p.note ?? ''))).size < 2) return 'every part still carries the same note'
   const repaired = livePausedDayState()
@@ -15555,5 +15562,238 @@ check(422, 'tick-start repair restores the stored live ask note from the real lo
   if (!fixes.length) return 'the stored live ask note was not repaired'
   if (ask.note !== FOUND_LOOKUP_NOTE) return `the stored live ask note is still wrong: ${ask.note}`
   if (repairAskNotes(s).length) return 'the ask-note repair is not idempotent'
+  return null
+})
+
+// Exact live records from 2026-12-21 for checks 423-426: the 11:58Z sweepash
+// and layfire with 'check the firepit for a clue', the 12:03Z sun with 'check
+// the netcafe for a clue', and the stored live plan notes.
+const liveActDecision1158 = {
+  action: 'sweepash',
+  params: {},
+  place: 'firepit',
+  because: 'I want to check the firepit for a clue',
+  planWhy: 'I check the firepit for a clue',
+}
+const liveActDecision1158Lay = {
+  action: 'layfire',
+  params: {},
+  place: 'firepit',
+  because: 'I want to check the firepit for a clue',
+  planWhy: 'I check the firepit for a clue',
+}
+const liveActDecision1203 = {
+  action: 'sun',
+  params: {},
+  place: 'netcafe',
+  because: 'I want to check the netcafe for a clue',
+  planWhy: 'I check the netcafe for a clue',
+}
+const liveActPlan = () => ({
+  goal: 'find an answer to my question about brushes',
+  steps: [],
+  step: 0,
+  move: '',
+  startedAt: '2026-12-21T12:05:30.666Z',
+  endsAt: '2026-12-21T12:10:30.666Z',
+  outcome: 'running',
+  after: '',
+  note: '',
+  acts: [],
+  decided: 0,
+  day: '2026-12-21',
+  parts: [
+    {
+      at: 'early morning',
+      startHour: 5,
+      endHour: 8,
+      what: 'find an answer to my question about brushes',
+      why: 'I want to see what works for brushes',
+      status: 'planned',
+      note: 'the five-minute sit block has ended and I need to move to the next part of the day',
+      revisedAt: '2026-12-21T12:03:12.392Z',
+    },
+    {
+      at: 'morning',
+      startHour: 8,
+      endHour: 12.5,
+      what: 'walk to the greenhouse',
+      why: 'I want to see the greenhouse up close',
+      status: 'planned',
+      note: 'I look at the journal',
+      revisedAt: '2026-12-21T11:27:16.956Z',
+    },
+    {
+      at: 'midday',
+      startHour: 12,
+      endHour: 15,
+      what: 'read the park notice board',
+      why: 'the day sits on me and I want to read the notice',
+      status: 'planned',
+      note: 'the day sits on me and I want to read the notice',
+      revisedAt: '2026-12-21T10:47:37.523Z',
+    },
+    {
+      at: 'late afternoon',
+      startHour: 15,
+      endHour: 18,
+      what: 'five-minute sit before planting beans and painting',
+      why: 'the day sits on me and I want to be gentle',
+      status: 'paused',
+      note: 'I check the netcafe for a clue this time',
+      revisedAt: '2026-12-21T12:03:34.758Z',
+      pausedAt: '2026-12-21T12:03:34.758Z',
+      pausedUntil: '2026-12-21T20:02:15.601Z',
+    },
+    {
+      at: 'evening',
+      startHour: 18,
+      endHour: 21,
+      what: 'plant the bean seed in the garden bed',
+      why: 'I want to see the bean row',
+      status: 'planned',
+      note: 'I set this aside for a moment and I will come back to plant the bean seed in the garden bed',
+      revisedAt: '2026-12-21T10:59:32.828Z',
+    },
+  ],
+  part: 0,
+  droppedParts: [],
+  partNote: '',
+  daySource: 'model',
+  dayMadeAt: '2026-12-21T05:02:39.964Z',
+  planWrites: [{ at: '2026-12-21T05:02:39.964Z', window: 'early morning' }],
+  replan: null,
+  needsHandled: [],
+})
+const liveActState = (): CreatureState => {
+  const s = planBase('netcafe')
+  s.localDate = '2026-12-21'
+  s.day = 15
+  s.hour = 7.08
+  s.lastTick = '2026-12-21T12:05:27.446Z'
+  s.hisAsks = [{ ...liveAskBrush }] as never
+  s.plan = liveActPlan() as never
+  return s
+}
+
+// Check 423: the exact live 11:58Z sweepash and layfire records must carry
+// their own real act lines, never the generic 'check the firepit for a clue'.
+check(423, 'act table gives sweepash and layfire their own real lines, never a clue', () => {
+  const sweep = plainActPhrase('sweepash', {}, 'firepit')
+  if (!/\bsweep\b/i.test(sweep) || !/ash/i.test(sweep)) return `sweepash line does not name sweeping ash: ${sweep}`
+  if (/for a clue/i.test(sweep)) return `sweepash still gets a clue line: ${sweep}`
+  const lay = plainActPhrase('layfire', {}, 'firepit')
+  if (!/\blay\b/i.test(lay) || !/fire/i.test(lay)) return `layfire line does not name laying the fire: ${lay}`
+  if (/for a clue/i.test(lay)) return `layfire still gets a clue line: ${lay}`
+  for (const rec of [liveActDecision1158, liveActDecision1158Lay, liveActDecision1203]) {
+    const own = plainActPhrase(rec.action, rec.params, rec.place)
+    if (/for a clue/i.test(own)) return `live act ${rec.action} still gets a clue line: ${own}`
+  }
+  for (const [act, verb] of [
+    ['lookup', 'look up'],
+    ['sit', 'sit'],
+    ['paint', 'paint'],
+    ['water', 'water'],
+    ['plant', 'plant'],
+    ['sun', 'sun'],
+    ['sweepash', 'sweep'],
+    ['layfire', 'lay'],
+  ] as const) {
+    const line = plainActPhrase(act, act === 'plant' ? { seed: 'bean' } : {}, 'garden')
+    if (!line.toLowerCase().includes(verb)) return `act ${act} line misses its real verb ${verb}: ${line}`
+    if (/for a clue/i.test(line)) return `act ${act} line uses a clue phrase: ${line}`
+  }
+  return null
+})
+
+// Check 424: the exact live 12:03Z sun record with 'check the netcafe for a
+// clue' and the 11:58Z sweepash/layfire clue records must resolve to look or
+// examine, never sun, sweepash or layfire.
+check(424, 'a for-a-clue act resolves to look or examine, never sun, sweepash or layfire', () => {
+  for (const rec of [liveActDecision1203, liveActDecision1158, liveActDecision1158Lay]) {
+    const fixed = clueActFor(rec.action, rec.because)
+    if (fixed !== 'look' && fixed !== 'examine') return `live ${rec.action} clue line did not become look or examine: ${fixed}`
+    if (fixed === rec.action) return `live ${rec.action} kept its non-look act for a clue line`
+  }
+  if (clueActFor('look', 'I want to check the firepit for a clue') !== 'look') return 'a look clue act did not stay look'
+  if (clueActFor('examine', 'I want to check the netcafe for a clue') !== 'examine') return 'an examine clue act did not stay examine'
+  if (clueActFor('sun', 'I want to stand in the sun') !== 'sun') return 'a sun line without a clue was wrongly changed'
+  return null
+})
+
+// Check 425: part notes come only from that part's own why, a paused part keeps
+// its own why plus one plain pause line, and another part's decision cannot
+// change them.
+check(425, 'part notes come only from their own why, and a decision cannot overwrite another part', () => {
+  const s = liveActState()
+  tidyDayPlan(s, new Date('2026-12-21T12:05:27.446Z'))
+  const parts = s.plan?.parts ?? []
+  if (parts.some((p) => /for a clue/i.test(String(p.note ?? '')))) return 'a part note still carries a clue line'
+  if (parts.some((p) => p.note !== (p.status === 'paused' ? pausedPartNote(p.what, p.why) : partWhyFor(p.what, p.why))))
+    return `a part note is not its own why: ${JSON.stringify(parts.map((p) => p.note))}`
+  const morning = parts.find((p) => p.at === 'morning')
+  if (morning && /journal/i.test(String(morning.note ?? ''))) return `the 8-12.5 part still carries the journal note: ${morning.note}`
+
+  const d = planBase('netcafe')
+  d.localDate = '2026-12-21'
+  d.day = 15
+  d.hour = 7
+  d.lastTick = '2026-12-21T12:03:34.758Z'
+  d.hisAsks = [{ ...liveAskBrush }] as never
+  setDayPlan(
+    d,
+    [
+      { at: 'early morning', what: 'find an answer to my question about brushes', why: 'I want to see what works for brushes', status: 'planned' },
+      { at: 'morning', what: 'walk to the greenhouse', why: 'I want to see the greenhouse up close', status: 'planned' },
+      { at: 'late afternoon', what: 'five-minute sit before planting beans and painting', why: 'the day sits on me and I want to be gentle', status: 'planned' },
+      { at: 'evening', what: 'plant the bean seed in the garden bed', why: 'I want to see the bean row', status: 'planned' },
+    ],
+    new Date('2026-12-21T12:03:34.758Z'),
+  )
+  tidyDayPlan(d, new Date('2026-12-21T12:03:34.758Z'))
+  const morningBefore = d.plan!.parts!.find((p) => p.what === 'walk to the greenhouse')
+  const eveBefore = d.plan!.parts!.find((p) => p.what === 'plant the bean seed in the garden bed')
+  if (!morningBefore || !eveBefore) return `the plan lost a future part before the decision: ${JSON.stringify(d.plan?.parts)}`
+  const beforeMorning = morningBefore.note
+  const beforeEve = eveBefore.note
+  applyPlanDecision({
+    state: d,
+    chosen: { action: 'sun', params: {}, doing: 'standing in the sun', because: 'I want to check the netcafe for a clue', planWhy: 'I check the netcafe for a clue' },
+    now: new Date('2026-12-21T12:03:34.758Z'),
+  })
+  const after = d.plan?.parts ?? []
+  if (after.some((p) => /netcafe|for a clue/i.test(String(p.note ?? '')))) return 'a decision wrote its own words into a part note'
+  const cur = after.find((p) => p.what === 'find an answer to my question about brushes')
+  if (cur && cur.status === 'paused' && cur.note !== pausedPartNote(cur.what, cur.why))
+    return `the paused part did not keep its own why plus one pause line: ${cur.note}`
+  const morning2 = after.find((p) => p.what === 'walk to the greenhouse')
+  const eve2 = after.find((p) => p.what === 'plant the bean seed in the garden bed')
+  if (morning2?.note !== beforeMorning || eve2?.note !== beforeEve) return 'a decision changed another part note'
+  return null
+})
+
+// Check 426: tick-start repair turns the exact stored live plan notes (the 5-8
+// 'the five-minute sit block has ended', the 8-12.5 'I look at the journal',
+// the paused 15-18 clue note and the 18-21 pause tail) into their own why.
+check(426, 'tick-start repair gives the stored live plan notes their own why and is idempotent', () => {
+  const s = liveActState()
+  const now = new Date('2026-12-21T12:05:27.446Z')
+  const fixes = tidyDayPlan(s, now)
+  if (!fixes.length) return 'the stored live plan notes were not repaired'
+  const parts = s.plan?.parts ?? []
+  const early = parts.find((p) => p.at === 'early morning')!
+  const morning = parts.find((p) => p.at === 'morning')!
+  if (/five-minute sit block has ended/i.test(String(early.note ?? '')))
+    return `the 5-8 live note still carries the sit block tail: ${early.note}`
+  if (early.note !== partWhyFor(early.what, early.why)) return `the 5-8 note is not its own why: ${early.note}`
+  if (/I look at the journal/i.test(String(morning.note ?? '')))
+    return `the 8-12.5 live note still says I look at the journal: ${morning.note}`
+  if (morning.note !== partWhyFor(morning.what, morning.why)) return `the 8-12.5 note is not its own why: ${morning.note}`
+  const paused = parts.find((p) => p.status === 'paused')!
+  if (/netcafe/i.test(String(paused.note ?? ''))) return `the paused live note still carries another part's clue line: ${paused.note}`
+  if (paused.note !== pausedPartNote(paused.what, paused.why)) return `the paused live note is not its own why plus one pause line: ${paused.note}`
+  const eve = parts.find((p) => p.at === 'evening')!
+  if (eve.note !== partWhyFor(eve.what, eve.why)) return `the 18-21 live note still carries a pause line: ${eve.note}`
+  if (tidyDayPlan(s, now).length) return 'the own-why note repair is not idempotent'
   return null
 })

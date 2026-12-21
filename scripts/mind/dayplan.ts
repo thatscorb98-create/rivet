@@ -18,7 +18,7 @@ import { askNvidia, lineStopped } from './model'
 import { localDateKey, localHour } from './apply'
 import { plainWriting } from '../../shared/words'
 import { askMayRetry, askPartMatches, askPartText, askPartWhy, askTopicOf, openHisAsks, type HisAsk } from '../../shared/asks'
-import { GENERIC_PULL_NOTE, plainActPhrase, plainPartWhat, plainPauseNote, plainPlanWhyFor, plainSay, sayLineBad } from '../../shared/say'
+import { GENERIC_PULL_NOTE, plainActPhrase, plainPartWhat, plainPauseNote, plainPlanWhyFor, sayLineBad } from '../../shared/say'
 
 /** A need at or past this mark is loud enough to change the plan. */
 export const HIGH_NEED = 0.6
@@ -300,6 +300,14 @@ export function openPartSentence(plan: Plan | null | undefined, hour?: number): 
 export const missedPartNote = (p: Pick<DayPart, 'at' | 'what'>): string =>
   cleanSentence(`I did not get to ${p.what} before the ${p.at} window ended.`, 26)
 
+/** A paused part keeps its own why plus one plain pause line. */
+export const pausedPartNote = (what: string, why: string): string =>
+  `${partWhyFor(what, why)} ${plainPauseNote(what)}`
+
+/** The one note a part carries: its own why, plus the pause line only while paused. */
+export const partNoteFor = (part: { what: string; why: string; status?: string }): string =>
+  part.status === 'paused' ? pausedPartNote(part.what, part.why) : partWhyFor(part.what, part.why)
+
 /** Give a part the real window its label names, or the next open window. */
 export const normalizePartWindow = (raw: DayPart, hour: number, now: Date = new Date()): DayPart => {
   if (!raw || !normPartText(raw.what)) return raw
@@ -312,12 +320,15 @@ export const normalizePartWindow = (raw: DayPart, hour: number, now: Date = new 
   }
   const why = partWhyFor(raw.what, raw.why)
   let p: DayPart = { ...raw, at: w.at, startHour: w.startHour, endHour: w.endHour, why }
-  if (raw.note) p.note = plainPlanWhy(raw.note) || partWhyFor(raw.what, raw.why)
+  if (raw.status === 'missed') p.note = plainPlanWhy(raw.note) || missedPartNote(p)
+  else if (raw.status === 'paused') p.note = pausedPartNote(raw.what, why)
+  else if (raw.status === 'dropped') p.note = plainPlanWhy(raw.note) || why
+  else p.note = why
   if (partIsOpen(p) && p.status !== 'paused' && hour >= w.endHour) {
     p = {
       ...p,
       status: 'missed',
-      note: plainPlanWhy(raw.note) || missedPartNote(p),
+      note: missedPartNote(p),
       revisedAt: raw.revisedAt ?? now.toISOString(),
     }
   }
@@ -539,7 +550,7 @@ export function syncAskParts(
     if (match) {
       const text = askPartText(match)
       const why = partWhyFor(text, askPartWhy(match))
-      const fixed: DayPart = { ...p, what: text, why, ...(p.note ? {} : { note: why }) }
+      const fixed: DayPart = { ...p, what: text, why, note: p.status === 'paused' ? pausedPartNote(text, why) : why }
       if (fixed.what !== p.what || fixed.why !== p.why || fixed.note !== p.note) changes.push(`set ask part to stored ask ${match.id}`)
       out.push(fixed)
     } else out.push(p)
@@ -560,11 +571,7 @@ export function syncAskParts(
           : partIsOpen(p)
             ? p.status
             : 'planned'
-      const rawNote = String(p.note ?? '').trim()
-      const nextNote =
-        !rawNote || rawNote.toLowerCase() === GENERIC_PULL_NOTE || rawNote === `I want to ${text}` || rawNote === why
-          ? why
-          : rawNote
+      const nextNote = why
       const next: DayPart = {
         ...p,
         what: text,
@@ -1457,11 +1464,7 @@ export const allOpenPartsPaused = (parts: Pick<DayPart, 'status'>[] | undefined)
 export const pauseLiftAt = (now: Date): string =>
   new Date(now.getTime() + 20 * 60_000).toISOString()
 
-const pauseNoteFor = (what: unknown): string => plainPauseNote(what)
-const genericPauseNote = (note: unknown, what: unknown, why: unknown): boolean => {
-  const n = String(note ?? '').trim()
-  return !n || n.toLowerCase() === GENERIC_PULL_NOTE || n === `I want to ${what}` || n === why
-}
+
 
 /**
  * Repair the stored pause state at tick start: every pause records when it
@@ -1493,11 +1496,10 @@ export function repairPausedParts(
       q.pausedUntil = boundedLift
       changes.push(`kept the pause lift inside the window for "${q.what}"`)
     }
-    const note = String(q.note ?? '').trim()
-    const generic = !note || note.toLowerCase() === GENERIC_PULL_NOTE || note === `I want to ${q.what}` || note === q.why
-    if (generic) {
-      q.note = pauseNoteFor(q.what)
-      changes.push(`gave the paused part "${q.what}" a plain note`)
+    const wantedNote = pausedPartNote(q.what, q.why)
+    if (String(q.note ?? '') !== wantedNote) {
+      q.note = wantedNote
+      changes.push(`gave the paused part "${q.what}" its own why and pause line`)
     }
     const windowStartMs =
       Number.isFinite(q.startHour) ? now.getTime() + (Number(q.startHour) - hour) * 3_600_000 : now.getTime()
@@ -1505,7 +1507,7 @@ export function repairPausedParts(
       q = {
         ...q,
         status: 'planned',
-        note: genericPauseNote(q.note, q.what, q.why) ? partWhyFor(q.what, q.why) : q.note,
+        note: partWhyFor(q.what, q.why),
         revisedAt: now.toISOString(),
         pausedAt: undefined,
         pausedUntil: undefined,
@@ -1534,7 +1536,7 @@ export function repairPausedParts(
     out[runIdx] = {
       ...q,
       status: 'planned',
-      note: genericPauseNote(q.note, q.what, q.why) ? partWhyFor(q.what, q.why) : q.note,
+      note: partWhyFor(q.what, q.why),
       revisedAt: now.toISOString(),
       pausedAt: undefined,
       pausedUntil: undefined,
@@ -1550,7 +1552,7 @@ export function repairPausedParts(
       out[i] = {
         ...p,
         status: 'paused',
-        note: pauseNoteFor(p.what),
+        note: pausedPartNote(p.what, p.why),
         pausedAt: p.pausedAt ?? now.toISOString(),
         pausedUntil: clampPauseUntil(p, now, hour, Date.parse(pauseLiftAt(now))),
         revisedAt: now.toISOString(),
@@ -1565,7 +1567,7 @@ export function repairPausedParts(
       out[idx] = {
         ...q,
         status: 'planned',
-        note: genericPauseNote(q.note, q.what, q.why) ? partWhyFor(q.what, q.why) : q.note,
+        note: partWhyFor(q.what, q.why),
         revisedAt: now.toISOString(),
         pausedAt: undefined,
         pausedUntil: undefined,
@@ -1946,7 +1948,7 @@ export function applyPlanDecision(args: {
   // window a break pauses it so he can return to it.
   const windowEnded = (p: DayPart): boolean => hour >= windowBounds(p).end
   const pausePart = (p: DayPart, why: string): void => {
-    const note = plainSay(why, plainActPhrase(chosen.action ?? '', (chosen.params ?? {}) as Record<string, unknown>, String(state.place ?? '')))
+    const note = pausedPartNote(p.what, p.why)
     const pausingOpen = partCoversHour(p, hour)
     parts[idx] = {
       ...p,
@@ -1971,7 +1973,7 @@ export function applyPlanDecision(args: {
           parts[j] = {
             ...q,
             status: 'paused',
-            note: plainPauseNote(q.what),
+            note: pausedPartNote(q.what, q.why),
             pausedAt: now.toISOString(),
             pausedUntil: clampPauseUntil(q, now, hour, Date.parse(pauseLiftAt(now))),
             revisedAt: now.toISOString(),
@@ -1982,7 +1984,7 @@ export function applyPlanDecision(args: {
         parts[idx] = {
           ...parts[idx]!,
           status: 'planned',
-          note,
+          note: partWhyFor(p.what, p.why),
           pausedAt: undefined,
           pausedUntil: undefined,
           revisedAt: now.toISOString(),
@@ -2004,7 +2006,7 @@ export function applyPlanDecision(args: {
     }
     plan.part = nextIdx
     plan.openTime = false
-    plan.partNote = note
+    plan.partNote = why
     commit()
   }
 
@@ -2031,14 +2033,15 @@ export function applyPlanDecision(args: {
     if (!parts[i]) return
     if (!partIsOpen(parts[i])) {
       const slot = windowForNewPart(parts[i].at, hour)
+      const ownWhy = partWhyFor(parts[i].what, parts[i].why)
       parts[i] = {
         ...parts[i],
         at: slot.at,
         startHour: slot.startHour,
         endHour: slot.endHour,
-        why: partWhyFor(parts[i].what, parts[i].why),
+        why: ownWhy,
         status: 'changed',
-        note: plainPlanWhy(why) || partWhyFor(parts[i].what, parts[i].why),
+        note: ownWhy,
         revisedAt: now.toISOString(),
         pausedAt: undefined,
         pausedUntil: undefined,
@@ -2068,28 +2071,30 @@ export function applyPlanDecision(args: {
       const rec = dropped[logIdx]
       dropped = dropped.filter((_, i) => i !== logIdx)
       const slot = windowForNewPart(at || rec.at || timeWord(hour), hour)
+      const ownWhy = partWhyFor(rec.what || what, partWhy, rec.why)
       parts.push({
         at: slot.at,
         startHour: slot.startHour,
         endHour: slot.endHour,
         what: rec.what || what,
-        why: partWhyFor(rec.what || what, partWhy, rec.why),
+        why: ownWhy,
         status: 'changed',
-        note: plainPlanWhy(why) || partWhyFor(rec.what || what, rec.why, partWhy),
+        note: ownWhy,
         revisedAt: now.toISOString(),
         pausedAt: undefined,
         pausedUntil: undefined,
       })
     } else {
       const slot = windowForNewPart(at || timeWord(hour), hour)
+      const ownWhy = partWhyFor(what, partWhy)
       parts.push({
         at: slot.at,
         startHour: slot.startHour,
         endHour: slot.endHour,
         what,
-        why: partWhyFor(what, partWhy),
+        why: ownWhy,
         status: 'added',
-        note: plainPlanWhy(why) || partWhyFor(what, partWhy),
+        note: ownWhy,
         revisedAt: now.toISOString(),
         pausedAt: undefined,
         pausedUntil: undefined,
@@ -2146,7 +2151,7 @@ export function applyPlanDecision(args: {
         pausePart(part, why)
         return { choice: 'break', why, partText }
       }
-      parts[idx] = { ...part, status: 'dropped', note: why, revisedAt: now.toISOString() }
+      parts[idx] = { ...part, status: 'dropped', note: partWhyFor(part.what, part.why), revisedAt: now.toISOString() }
       logDrop(parts[idx], why)
       setOpenTime(why)
       return { choice: 'break', why, partText }
@@ -2178,7 +2183,7 @@ export function applyPlanDecision(args: {
       pausePart(part, why)
       return { choice: 'break', why, partText }
     }
-    parts[idx] = { ...part, status: 'dropped', note: why, revisedAt: now.toISOString() }
+    parts[idx] = { ...part, status: 'dropped', note: partWhyFor(part.what, part.why), revisedAt: now.toISOString() }
     logDrop(parts[idx], why)
     setOpenTime(why)
     return { choice: 'break', why, partText }
@@ -2203,21 +2208,22 @@ export function applyPlanDecision(args: {
       if (part && idx >= 0) {
         const dup = parts.findIndex((p, i) => i !== idx && normPartText(p.what) === normPartText(newWhat))
         if (dup >= 0) {
-          parts[idx] = { ...part, status: 'dropped', note: why, revisedAt: now.toISOString() }
+          parts[idx] = { ...part, status: 'dropped', note: partWhyFor(part.what, part.why), revisedAt: now.toISOString() }
           logDrop(parts[idx], why)
           reopen(dup, why)
           dropped = dropped.filter((r) => normPartText(r.what) !== normPartText(parts[dup].what))
         } else {
           const slot = windowForNewPart(at || part.at, hour)
+          const ownWhy = partWhyFor(newWhat, newWhy, normPartText(newWhat) === normPartText(part.what) ? part.why : '')
           parts[idx] = {
             ...part,
             at: slot.at,
             startHour: slot.startHour,
             endHour: slot.endHour,
             what: newWhat,
-            why: partWhyFor(newWhat, newWhy, normPartText(newWhat) === normPartText(part.what) ? part.why : ''),
+            why: ownWhy,
             status: 'changed',
-            note: why,
+            note: ownWhy,
             revisedAt: now.toISOString(),
             pausedAt: undefined,
             pausedUntil: undefined,
@@ -2234,7 +2240,7 @@ export function applyPlanDecision(args: {
       return { choice: 'break', why, partText }
     }
     if (part && idx >= 0) {
-      parts[idx] = { ...part, status: 'dropped', note: why, revisedAt: now.toISOString() }
+      parts[idx] = { ...part, status: 'dropped', note: partWhyFor(part.what, part.why), revisedAt: now.toISOString() }
       logDrop(parts[idx], why)
     }
     setOpenTime(why)
@@ -2256,15 +2262,16 @@ export function applyPlanDecision(args: {
       reopen(dup, why)
     } else {
       const slot = windowForNewPart(at || part.at, hour)
+      const ownWhy = partWhyFor(newWhat || part.what, newWhy, normPartText(newWhat || part.what) === normPartText(part.what) ? part.why : '')
       parts[idx] = {
         ...part,
         at: slot.at,
         startHour: slot.startHour,
         endHour: slot.endHour,
         what: newWhat || part.what,
-        why: partWhyFor(newWhat || part.what, newWhy, normPartText(newWhat || part.what) === normPartText(part.what) ? part.why : ''),
+        why: ownWhy,
         status: 'changed',
-        note: why,
+        note: ownWhy,
         revisedAt: now.toISOString(),
         pausedAt: undefined,
         pausedUntil: undefined,
@@ -2287,7 +2294,7 @@ export function applyPlanDecision(args: {
       return { choice: 'drop', why, partText }
     }
     if (part && idx >= 0) {
-      parts[idx] = { ...part, status: 'dropped', note: why, revisedAt: now.toISOString() }
+      parts[idx] = { ...part, status: 'dropped', note: partWhyFor(part.what, part.why), revisedAt: now.toISOString() }
       logDrop(parts[idx], why)
     }
     setOpenTime(why)
@@ -2334,22 +2341,14 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
     cleanField(fixed as unknown as Record<string, unknown>, 'what')
     const stored = storedAskForPart(state, p.what)
     const why = partWhyFor(p.what, stored ? askPartWhy(stored) : p.why, p.why)
-    const rawNote = String(p.note ?? '')
-    const genericNote = !rawNote.trim() || rawNote.trim().toLowerCase() === GENERIC_PULL_NOTE
-    const note = genericNote
-      ? rawNote
-      : p.note
-        ? plainObservationNote(p.note) || plainPlanWhy(p.note) || partWhyFor(p.what, why)
-        : stored
-          ? partWhyFor(p.what, askPartWhy(stored))
-          : ''
+    const note = p.status === 'missed' ? missedPartNote(p) : p.status === 'paused' ? pausedPartNote(fixed.what || p.what, why) : why
     if (why !== p.why) {
       fixed.why = why
       changes.push(`plain-wrote part why "${why}"`)
     }
-    if (note && note !== p.note) {
+    if (note !== p.note) {
       fixed.note = note
-      changes.push(`plain-wrote part note "${note}"`)
+      changes.push(`gave part "${fixed.what || p.what}" its own why note`)
     }
     return fixed
   })
@@ -2372,7 +2371,7 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
         startHour: start,
         endHour: end,
         status: 'paused',
-        note: plainPlanWhy(fixed.note) || partWhyFor(fixed.what, fixed.why),
+        note: pausedPartNote(fixed.what, partWhyFor(fixed.what, fixed.why)),
         revisedAt: fixed.droppedAt ?? now.toISOString(),
       }
       if (existingIdx >= 0) {
@@ -2414,15 +2413,6 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
       fixed.why = why
       changes.push(`part why now says what he gets: "${why}"`)
     }
-    if (fixed.note) {
-      const rawNote = String(fixed.note).trim()
-      const genericNote = rawNote.toLowerCase() === GENERIC_PULL_NOTE || rawNote === `I want to ${fixed.what}`
-      const note = genericNote ? fixed.note : plainObservationNote(fixed.note) || plainPlanWhy(fixed.note) || partWhyFor(fixed.what, fixed.why)
-      if (note !== fixed.note) {
-        fixed.note = note
-        changes.push(`plain-wrote part note "${note}"`)
-      }
-    }
     let norm = normalizePartWindow(fixed, hour, now)
     if (norm.status === 'paused' && Number.isFinite(norm.endHour) && hour >= Number(norm.endHour)) {
       norm = { ...norm, status: 'missed', note: missedPartNote(norm), revisedAt: now.toISOString() }
@@ -2453,10 +2443,10 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
     }
   }
   parts = parts.map((p) => {
-    if (!genericPauseNote(p.note, p.what, p.why)) return p
-    const note = p.status === 'paused' ? pauseNoteFor(p.what) : partWhyFor(p.what, p.why)
+    if (!p || p.status === 'missed') return p
+    const note = p.status === 'paused' ? pausedPartNote(p.what, p.why) : partWhyFor(p.what, p.why)
     if (note === p.note) return p
-    changes.push(`gave part "${p.what}" a plain note`)
+    changes.push(`gave part "${p.what}" its own why note`)
     return { ...p, note }
   })
   plan.parts = parts.slice(0, MAX_PLAN_PARTS)

@@ -278,6 +278,121 @@ export function varyRepeatReason(
   return now
 }
 
+/**
+ * One table: every act maps to its own plain line with the real verb and the
+ * real thing. Never a generic "check X for a clue" line for an act that does
+ * not check.
+ */
+const ACT_LINES: Record<string, string> = {
+  walk: 'walk to the yard',
+  paint: 'paint a picture at the easel',
+  lookup: 'look up an answer at the computer',
+  look: 'look at what is in front of me',
+  examine: 'look closely at what is in front of me',
+  write: 'write in my journal',
+  page: 'write a page in my journal',
+  pin: 'pin a note on the board',
+  ask: 'ask a question at the board',
+  sit: 'sit where I am',
+  think: 'think where I am',
+  use: 'use what I made',
+  plant: 'plant a seed in the garden bed',
+  water: 'water the garden',
+  pick: 'pick what is ripe in the garden',
+  tend: 'tend the growing plant in the garden',
+  lap: 'take a slow walk around the yard',
+  follow: 'go to what I noticed',
+  arrange: 'arrange what is in the yard',
+  addthing: 'add a thing to the yard',
+  removething: 'take a thing out of the yard',
+  paintthing: 'paint a thing in the yard',
+  pots: 'check the pots',
+  sculpt: 'work the statue in the sand',
+  bucket: 'fill the bucket with sand',
+  digsand: 'dig in the sand at the sandbox',
+  pilesand: 'pile the sand in the sandbox',
+  pushbarrow: 'push the barrow of sand',
+  smoothsand: 'smooth the sand in the sandbox',
+  build: 'build something in the yard',
+  shift: 'move something to a new place',
+  sow: 'plant a seed in the ground',
+  mend: 'mend what is worn in the house',
+  dig: 'work the ground',
+  request: 'ask my yard for one small thing',
+  settle: 'settle my own request',
+  obey: 'answer Corbin at the chat',
+  turn: 'turn a question over',
+  tidy: 'tidy what is in front of me',
+  readback: 'read back what I wrote',
+  insert: 'insert a page in my journal',
+  strike: 'strike a line from my journal',
+  prune: 'prune the growing plant in the garden',
+  potmove: 'move the pot',
+  pickup: 'pick up what is on the ground',
+  carry: 'carry what I picked up',
+  scrape: 'scrape the stone',
+  readboard: 'read the notice board',
+  unpin: 'unpin a note from the board',
+  sun: 'stand in the sun',
+  sky: 'look at the sky',
+  roost: 'roost over the porch',
+  ponder: 'sit and think where I am',
+  weed: 'weed the garden bed',
+  rake: 'rake the garden bed smooth',
+  stack: 'stack wood by the garden',
+  porch: 'sit on the porch',
+  lakeside: 'sit by the water',
+  line: 'add a line to the picture',
+  wonder: 'wonder about what is in the yard',
+  stand: 'stand where I am',
+  carve: 'whittle a small piece at the workbench',
+  cairn: 'add a stone to the cairn',
+  pinmark: 'pin a card on the notice board',
+  floatboat: 'float a leaf boat from the jetty',
+  skipstone: 'skip a stone across the pond',
+  tendfire: 'tend the fire in the fire pit',
+  weave: 'weave a small mat from the reeds',
+  hangswing: 'hang a swing on the big tree',
+  hangfeeder: 'hang a bird feeder on the big tree',
+  touchwater: 'touch the water',
+  sweepflags: 'sweep the flat stone path',
+  sowtray: 'sow a seed tray in the greenhouse',
+  mist: 'water the seedlings in the greenhouse',
+  pickgreens: 'pick greens in the greenhouse',
+  planeboard: 'plane a board at the workbench',
+  sawboard: 'saw a board at the workbench',
+  tightenvice: 'tighten the vice at the workbench',
+  crossbridge: 'cross the footbridge',
+  sweepbridge: 'sweep the footbridge',
+  mendbridge: 'mend the footbridge rail',
+  readnotice: 'read the park notice',
+  postnotice: 'pin a park notice',
+  sortnotice: 'straighten the park notices',
+  bailjetty: 'bail water from the jetty',
+  coilrope: 'coil the jetty rope',
+  mendplank: 'mend a jetty plank',
+  gatherkindling: 'gather kindling for the fire pit',
+  sweepash: 'sweep the fire pit ash',
+  picksticks: 'pick up sticks in the yard',
+  pickstones: 'pick up stones in the yard',
+  pullweeds: 'pull weeds in the garden bed',
+  sweeppath: 'sweep the path',
+  layfire: 'lay the fire in the fire pit',
+  clean: 'clean up what is in the yard',
+  draw: 'draw a picture at the easel',
+  rest: 'rest where I am',
+}
+
+/** True when a line asks to check or look for a clue. */
+export const clueActWanted = (text: unknown): boolean => /\bfor a clue\b/i.test(clean(text))
+
+/** The act a "for a clue" line may use: only look or examine, never another act. */
+export function clueActFor(action: unknown, text: unknown): string {
+  const act = clean(action).toLowerCase()
+  if (!clueActWanted(text)) return act
+  return act === 'look' || act === 'examine' ? act : 'examine'
+}
+
 /** A plain verb phrase for a real act, without a subject. It names a place and a thing. */
 export function plainActPhrase(action: unknown, params: Record<string, unknown> = {}, place = ''): string {
   const name = clean(action).toLowerCase()
@@ -289,12 +404,8 @@ export function plainActPhrase(action: unknown, params: Record<string, unknown> 
   switch (name) {
     case 'walk':
       return `walk to ${to}`
-    case 'lap':
-      return 'take a slow walk around the yard'
     case 'sit':
       return wherePhrase ? `sit down at ${wherePhrase}` : 'sit down where I am'
-    case 'porch':
-      return 'sit on the porch'
     case 'stand':
       return wherePhrase ? `stand and look around at ${wherePhrase}` : 'stand and look around where I am'
     case 'ponder':
@@ -302,79 +413,34 @@ export function plainActPhrase(action: unknown, params: Record<string, unknown> 
     case 'look':
       return atPhrase ? `look at ${atPhrase}` : 'look at what is in front of me'
     case 'examine':
-      return atPhrase ? `look at ${atPhrase}` : 'look at what is in front of me'
+      return atPhrase ? `look closely at ${atPhrase}` : 'look closely at what is in front of me'
     case 'water':
       return atPhrase ? `water ${atPhrase}` : 'water the garden'
     case 'plant': {
       const seed = clean(params.seed ?? params.what ?? params.target ?? '')
       return seed ? `plant ${/^(?:a|an|the|my)\b/i.test(seed) ? seed : `the ${seed}`}` : 'plant a seed in the garden bed'
     }
-    case 'pick':
-      return 'pick what is ripe in the garden'
-    case 'stack':
-      return 'stack what is in the yard'
-    case 'lakeside':
-      return 'sit by the water'
-    case 'sky':
-      return 'look at the sky'
-    case 'bailjetty':
-      return 'bail water from the jetty'
-    case 'tend':
-      return 'tend the growing plant in the garden'
     case 'paint': {
       const named = plainPaintingName(params.title ?? params.subject ?? '')
       if (!named) return 'paint a picture at the easel'
       return `paint ${/^(?:a|an|the|my)\b/i.test(named) ? named : `the ${named}`}`
     }
-    case 'draw':
-      return 'draw a picture at the easel'
-    case 'write':
-    case 'page':
-      return 'write a page in my journal'
-    case 'readboard':
-      return 'read the board'
-    case 'pin':
-      return 'pin a note on the board'
-    case 'lookup':
-      return 'look up an answer at the computer'
-    case 'scrape':
-      return 'scrape the stone'
-    case 'bucket':
-      return 'fill the bucket with sand'
-    case 'digsand':
-      return 'dig in the sand at the sandbox'
-    case 'pilesand':
-      return 'pile the sand in the sandbox'
-    case 'pushbarrow':
-      return 'push the barrow of sand'
-    case 'smoothsand':
-      return 'smooth the sand in the sandbox'
-    case 'touchwater':
-      return 'touch the water'
-    case 'obey':
-      return 'answer Corbin at the chat'
-    case 'ask':
-      return 'ask a question at the board'
-    case 'wonder':
-      return 'wonder about what is in the yard'
+    case 'tidy':
+      return wherePhrase ? `tidy ${wherePhrase}` : 'tidy what is in front of me'
     case 'rest':
       return wherePhrase ? `rest at ${wherePhrase}` : 'rest where I am'
     case 'think':
       return wherePhrase ? `think at ${wherePhrase}` : 'think where I am'
-    case 'clean':
-      return 'clean up what is in the yard'
-    case 'mend':
-      return 'mend what is broken in the yard'
     case 'planeboard':
-      return wherePhrase ? `check the board at ${wherePhrase}` : 'check the board'
+      return wherePhrase ? `plane a board at ${wherePhrase}` : 'plane a board at the workbench'
     case 'follow':
       return atPhrase ? `go to ${atPhrase}` : `walk on at ${wherePhrase || 'the yard'}`
-    default: {
-      if (atPhrase) return `check ${atPhrase} for a clue`
-      if (wherePhrase) return `look at ${wherePhrase} for a clue`
-      return 'look at what is in front of me'
+    case 'use': {
+      const what = clean(params.what ?? params.target ?? '')
+      return what ? `use ${what}` : 'use what I made'
     }
   }
+  return ACT_LINES[name] ?? 'look at what is in front of me'
 }
 
 /** A plain because line for the real act. */

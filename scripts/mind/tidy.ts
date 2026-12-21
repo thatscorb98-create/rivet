@@ -1,9 +1,9 @@
 import type { CreatureState } from '../../shared/types'
 import { plainWriting, realWords, wholeTitle } from '../../shared/words'
-import { decisionFrameBad, GENERIC_PULL_NOTE, isPauseNote, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSay, reasonHasFixedTail, sayLineBad, varyRepeatReason } from '../../shared/say'
+import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSay, reasonHasFixedTail, sayLineBad, varyRepeatReason } from '../../shared/say'
 import { tidySubject } from '../../shared/painting'
 import { askPartMatches, askPartText, askPartWhy } from '../../shared/asks'
-import { goalNeedsPlain, openPartSentence, partWhyFor, planGoalFor, plainObservationNote, plainPlanWhy } from './dayplan'
+import { goalNeedsPlain, openPartSentence, partWhyFor, pausedPartNote, planGoalFor, plainObservationNote, plainPlanWhy } from './dayplan'
 import { POT_NAME, wishesOf } from '../../shared/mind'
 import { SUBJECT_KEYS, subjectTitle, titleFits, titleFitsPaint, isCoreSubject, uniqueTitle, type SubjectKey } from '../../shared/subjects'
 import { readingOf } from '../../shared/reads'
@@ -319,19 +319,12 @@ export function tidySpeech(state: CreatureState): number {
       }
       const rawWhy = String(p.why ?? '').replace(/\s*,?\s*and keep making until it feels real\.?$/i, '').replace(/\s*,?\s*and I am pausing my plan\b.*$/i, '').trim()
       const why = partWhyFor(what, rawWhy, ask ? askPartWhy(ask) : p.why)
-      const rawNote = String(p.note ?? '')
-      const genericNote =
-        !rawNote.trim() ||
-        rawNote.trim().toLowerCase() === GENERIC_PULL_NOTE ||
-        rawNote === `I want to ${what}` ||
-        rawNote === p.why
-      const note = genericNote
-        ? rawNote
-        : isPauseNote(rawNote)
-          ? rawNote
-          : p.note
-            ? plainObservationNote(p.note) || plainPlanWhy(p.note) || partWhyFor(what, p.why)
-            : p.note
+      const note =
+        p.status === 'paused'
+          ? pausedPartNote(what, why)
+          : p.status === 'missed' || p.status === 'dropped'
+            ? String(p.note ?? why)
+            : why
       if (why !== p.why) {
         p.why = why
         changed += 1

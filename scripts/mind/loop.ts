@@ -71,7 +71,7 @@ import type { Made } from '../../shared/zoo'
 import type { YardFile } from '../../shared/changes'
 import { appendTrace, latestActMs, normalizeActLog } from './trace'
 import { plainWriting } from '../../shared/words'
-import { plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainPlanWhyFor, plainSay, sayLineBad, varyRepeatReason } from '../../shared/say'
+import { clueActFor, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainPlanWhyFor, plainSay, sayLineBad, varyRepeatReason } from '../../shared/say'
 import { askMayRetry, openHisAsks } from '../../shared/asks'
 import {
   applyHighNeedReplan,
@@ -2430,6 +2430,31 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         chosenNow = qp.chosen
         event(state, 'decide', `question pull: ${qp.question} -> ${qp.pull}`)
         args.log(`question pull: ${qp.topic} -> ${qp.pull}`)
+      }
+    }
+    // A "for a clue" act must be a look or examine, never sun, sweepash, layfire
+    // or any other action. The line and the act always match.
+    if (!askOverride && chosenNow && !carriedAct) {
+      const clueText = [chosenNow.because, chosenNow.doing, chosenNow.planWhy, chosenNow.think, chosenNow.say, chosenNow.next]
+        .filter(Boolean)
+        .join(' ')
+      const clueName = clueActFor(chosenNow.action, clueText)
+      if (clueName !== chosenNow.action) {
+        const before = chosenNow.action
+        const alt = can.find((o) => o.name === clueName) ?? allCan.find((o) => o.name === clueName) ?? offered.can.find((o) => o.name === clueName)
+        const fixed = alt ? localChosen(alt, state, soul) : ({ ...chosenNow, action: clueName as Chosen['action'], params: {} } as Chosen)
+        chosenNow = {
+          ...fixed,
+          planChoice: chosenNow.planChoice,
+          ...(chosenNow.planPart ? { planPart: chosenNow.planPart } : {}),
+          because: chosenNow.because || fixed.because,
+          ...(chosenNow.planWhy ? { planWhy: chosenNow.planWhy } : {}),
+          ...(chosenNow.think ? { think: chosenNow.think } : {}),
+          ...(chosenNow.say ? { say: chosenNow.say } : {}),
+          ...(chosenNow.next ? { next: chosenNow.next } : {}),
+        }
+        event(state, 'decide', `clue act: ${chosenNow.action} instead of ${before}`)
+        args.log(`clue act: ${before} -> ${chosenNow.action}`)
       }
     }
     const chosen: Chosen = chosenNow
