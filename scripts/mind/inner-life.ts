@@ -392,15 +392,27 @@ export function realDayChangeLine(state: CreatureState, now: Date): string {
  * only lines already in his own state, with no model call. A line that repeats
  * a want or project is refused.
  */
+/** A day journal sentence or past act line is not a want; one want is one aspiration. */
+function aspirationIsDiaryLine(raw: string): boolean {
+  const t = cleanInnerWords(raw, 200)
+  if (!t) return true
+  if (/^(?:Today|Yesterday|In the morning|At the|This morning|This afternoon|This evening)\b/i.test(t)) return true
+  if (/^I\s+(?:walked|entered|stood|looked|painted|made|sat|went|glanced|spoke|pushed|mended|hammered|carried|picked|cleared|planted|watered|read|wrote)\b/i.test(t)) return true
+  return false
+}
+
 export function ensureOwnAspirations(state: CreatureState, soul: Soul, now: Date): InnerEvent[] {
   const inner = ensureInnerLife(soul)
   const material = aspirationMaterial(state, soul)
   if (!aspirationMaterialReady(material, now, true)) return []
   const out: InnerEvent[] = []
   const avoid = aspirationAvoidLines(state)
-  if (activeAspirations(inner).length >= 2) return out
+  // One want means one aspiration. When a living want is already kept, do not
+  // add a day sentence or a second line beside it.
+  if (activeAspirations(inner).length >= 1) return out
   for (const line of fallbackAspirationLines(state, soul)) {
-    if (activeAspirations(inner).length >= 2) break
+    if (activeAspirations(inner).length >= 1) break
+    if (aspirationIsDiaryLine(line)) continue
     out.push(...addAspiration(inner, { words: line, material, own: true, avoid, at: now.toISOString() }, now))
   }
   return out
@@ -461,6 +473,14 @@ export function repairVerbatimAspirations(state: CreatureState, soul: Soul, now:
   const aliveSorted = activeAspirations(inner).sort((a, b) => timeOf(a.at) - timeOf(b.at) || a.id.localeCompare(b.id))
   const kept: Aspiration[] = []
   for (const a of aliveSorted) {
+    if (aspirationIsDiaryLine(a.words)) {
+      a.alive = false
+      a.replacedAt = at
+      a.whyChanged = why || 'a real day changed it'
+      out.push({ type: 'aspiration-change', at, old: a, by: kept[0]?.words ?? '' })
+      changed = true
+      continue
+    }
     const dup = kept.find((k) => keyOf(k.words) === keyOf(a.words) || aspirationsMeanSame(k.words, a.words))
     if (dup) {
       a.alive = false
