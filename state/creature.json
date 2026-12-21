@@ -153,26 +153,31 @@
     }
   ],
   "facing": -1.5707963267948966,
-  "hour": 0.32,
+  "hour": 0.33,
   "localDate": "2026-12-21",
   "lastAction": "parkboard",
   "lastResult": "You pinned a new notice on the park board: \"read the park notice\" That is 205 notices you have posted.",
   "thought": "read the park notice",
-  "thoughtAt": "2026-12-21T05:19:10.887Z",
+  "thoughtAt": "2026-12-21T05:18:46.268Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T05:18:46.180Z",
-  "ticks": 9990,
+  "lastTick": "2026-12-21T05:21:18.508Z",
+  "ticks": 9991,
   "plan": {
     "goal": "the next five minutes",
-    "steps": [],
+    "steps": [
+      "walk across the yard to the roofed board",
+      "read the park notice",
+      "look at the sky",
+      "pin a park notice"
+    ],
     "step": 0,
     "move": "parkboard",
     "startedAt": "2026-12-21T05:18:48.327Z",
-    "endsAt": "2026-12-21T05:23:48.327Z",
-    "outcome": "running",
+    "endsAt": "2026-12-21T05:20:23.589Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: dark sky with a few stars left, park notice board with new notice pinned no picture was made, no painting subject arrived, I only walked away from the water seat",
     "acts": [
       {
         "at": "parkboard",
@@ -283,7 +288,8 @@
     "needsHandled": [
       "making"
     ],
-    "openTime": false
+    "openTime": false,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -461,12 +467,6 @@
   ],
   "journal": [
     {
-      "at": "2026-12-21T04:23:42.350Z",
-      "day": 14,
-      "block": "the next five minutes",
-      "text": "the reeds remind me of the mat I wove, and of the notice board"
-    },
-    {
       "at": "2026-12-21T04:26:08.028Z",
       "day": 14,
       "block": "try examine",
@@ -621,6 +621,13 @@
       "block": "the next five minutes",
       "text": "I sit at the water seat, the soil and the neat stack of wood still near me, and I picture the seed waiting in the dark rows. The idea of moving the wood to the garden bed feels odd, but maybe the wood will warm the earth or mark a path. I will test it tomorrow.",
       "source": "glm"
+    },
+    {
+      "at": "2026-12-21T05:21:18.449Z",
+      "day": 15,
+      "block": "the next five minutes",
+      "text": "It is late and the yard is holding its breath.",
+      "source": "own"
     }
   ],
   "mail": [],
@@ -10853,7 +10860,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16451,
+  "signalsSeenId": 16452,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11037,34 +11044,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50733592235-b3",
-    "at": "2026-12-21T05:19:51.591Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-21T05:18:03.681Z",
-      "kind": "worker",
-      "text": "the block closed: 3 acts over 94 of 300 seconds: walk to the garden bed; stacking wood by the garden; wondering about the big tree"
-    },
-    {
-      "at": "2026-12-21T05:18:48.357Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
-    {
-      "at": "2026-12-21T05:18:48.816Z",
-      "kind": "observe",
-      "text": "It is day 15, 00:18. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders"
-    },
-    {
-      "at": "2026-12-21T05:18:50.834Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (2017 ms, 7949 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 2017,
-      "tokens": 7949
-    },
     {
       "at": "2026-12-21T05:18:50.839Z",
       "kind": "observe",
@@ -11248,6 +11229,26 @@
       "at": "2026-12-21T05:19:51.591Z",
       "kind": "memory",
       "text": "kept: You pinned a new notice on the park board: \"read the park notice\" That is 205 notices you have posted."
+    },
+    {
+      "at": "2026-12-21T05:20:23.647Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: sortnotice, pinmark"
+    },
+    {
+      "at": "2026-12-21T05:20:23.947Z",
+      "kind": "observe",
+      "text": "It is day 15, 00:19. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — Your body is doing this: pinning a notice on the park board."
+    },
+    {
+      "at": "2026-12-21T05:20:23.947Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T05:20:23.948Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 92 of 300 seconds: walk across the yard to the roofed board; read the park notice; look at the sky; pin a park notice"
     }
   ],
   "lastCall": {
