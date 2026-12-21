@@ -50,7 +50,7 @@ import { FAILED_LOOKUP_NOTE, FOUND_LOOKUP_NOTE, FOUND_PART_NOTE, askLookupNote, 
 import { isActLabel, shortLine } from '../../shared/words'
 import { cannotLineFor, questionAnswer, talkAnswer, varyOpening } from '../../shared/answers'
 import { placeLabelOf } from '../../shared/places'
-import { appendTrace } from './trace'
+import { appendTrace, storeDecision } from './trace'
 import { kindOf } from '../../shared/lines'
 import { isSelfPicture, spotOf, type Made, type PendingPainting, type SpotKey } from '../../shared/zoo'
 import { seenFrom, thingNamed as thingInYard } from '../../shared/yard'
@@ -1169,7 +1169,7 @@ export function perform(args: ActArgs): ActionResult {
           secs: 20,
           model: state.lastCall?.model ?? null,
         }
-        state.decisions = [...(state.decisions ?? []), rec].slice(-80)
+        storeDecision(state, rec)
       }
       const run = (action: string, p: Record<string, string> = {}): ActionResult => {
         const result = perform({ ...args, action, params: p, now: stepNow() })
@@ -1593,7 +1593,7 @@ export function perform(args: ActArgs): ActionResult {
         secs: 20,
         model: state.lastCall?.model ?? null,
       }
-      state.decisions = [...(state.decisions ?? []), rec].slice(-80)
+      storeDecision(state, rec)
       const walkMs = Date.parse(walked.timestamp)
       innerAt = new Date((Number.isFinite(walkMs) ? walkMs : now.getTime()) + 20_000)
     }

@@ -109,13 +109,13 @@ import { feelingLean, applyEffect } from '../shared/feelings'
 import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from './mind/pondering'
 import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, plainWonderText, recentWonderOf, tidyWonders, wonderHasTimePhrase, wonderIsHereThing, wonderIsTemplatePlace, wonderKey, wonderNameOk, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { plainWriting } from '../shared/words'
-import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
+import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, ensureDayDream, ensureOwnAspirations, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
 import { dayCarryBecause, dayCloseLineGrounded, closeHistoryOf, markDayCarryUsed, moodBandOf, openDayCarry, recordDayClose } from '../shared/day-carry'
 import { OWN_NOTICE_MAX_PER_DAY, markOwnNoticeFollowed, ownNoticesOn, ownThingNoticeCandidate, ownThingsOf, recordOwnThingNotice } from '../shared/own-things'
-import { aspirationPlaceBad, aspirationRepeatsWantProject, dreamIsReplay, dreamSceneBad, dreamThingOk } from '../shared/inner-life'
+import { aspirationPlaceBad, aspirationRepeatsWantProject, aspirationWithPlaceArticles, dreamIsReplay, dreamSceneBad, dreamThingOk } from '../shared/inner-life'
 import { buildWishes, oldOpenWishes, openWishes, resolveOldWishes } from './mind/wishes'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
 import { canonicalPlace, collectBlockedActs, goalTitleOf, intentionActionOf, intentionAfterAct, isActBlocked, keepThought, markBlockedAct, newIntentionFromChoice, runBlock, settleLoopPaint } from './mind/loop'
@@ -124,7 +124,7 @@ import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
 import { validate } from './mind/decide'
 import { freshLine } from './mind/act'
-import { appendTrace, isTraceAct, normalizeActLog } from './mind/trace'
+import { appendTrace, isTraceAct, normalizeActLog, storeDecision } from './mind/trace'
 import { questionAnswer, thoughtLine } from '../shared/answers'
 import {
   cleanThoughtsAndTopics,
@@ -18313,5 +18313,165 @@ check(486, 'on the exact q50 state examine say, because and what he looks at nam
   const bad = validate(mismatch, [examineOffer], { state: world.state, soul: world.soul } as never)
   if (bad.decision) return `an examine with two things in say and because was accepted: ${bad.decision.say}`
   if (!/different things|one real thing|same real thing|narration/i.test(String(bad.why ?? ''))) return `the thing disagreement is not clear: ${bad.why}`
+  return null
+})
+
+
+const q51Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q51-say-store.json'), 'utf8')) as CreatureState
+const q51Now = new Date('2026-12-21T20:10:00.000Z')
+const q51Soul = (s: CreatureState): ReturnType<typeof defaultSoul> => {
+  const soul = defaultSoul()
+  soul.memory.innerLife = mergeInnerLife({
+    dreams: s.dreams,
+    aspirations: s.aspirations,
+    insights: s.insights ?? [],
+    answers: s.answers ?? [],
+  })
+  return soul
+}
+
+// Check 487: the store guard runs on every stored decision, so a line that is
+// not first person or names another thing is rebuilt before it is saved.
+check(487, 'the decision store rebuilds a non-first-person say and a say whose thing differs from its reason', () => {
+  const s = q51Raw()
+  const walkRaw = JSON.parse(JSON.stringify((s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T20:04:08'))!))
+  const examineRaw = JSON.parse(JSON.stringify((s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T20:04:28'))!))
+  const bucketRaw = JSON.parse(JSON.stringify((s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T20:04:48'))!))
+  if (!walkRaw || !examineRaw || !bucketRaw) return 'the q51 bad decisions did not load'
+  const store = (): CreatureState => ({ decisions: [], place: 'sandbox' } as unknown as CreatureState)
+  const wState = store()
+  storeDecision(wState, walkRaw)
+  const w = wState.decisions![0]!
+  if (w.say !== 'I walk to the sandbox') return `the stored walk say was not rebuilt: ${w.say}`
+  if (!/^I\b/.test(String(w.say))) return `the stored walk say is not first person: ${w.say}`
+  if (!sayFitsAct(w.action, w.params ?? {}, w.say)) return `the stored walk say still fails the guard: ${w.say}`
+  const eState = store()
+  storeDecision(eState, examineRaw)
+  const e = eState.decisions![0]!
+  if (e.say !== 'I look closely at the statue') return `the stored examine say did not name the real thing: ${e.say}`
+  if (!/statue/i.test(String(e.because))) return `the stored examine reason still names another thing: ${e.because}`
+  if (!sayFitsAct(e.action, e.params ?? {}, e.say)) return `the stored examine say still fails the guard: ${e.say}`
+  if (/\bsandbox\b/i.test(String(e.say)) || /\bsandbox\b/i.test(String(e.because)) || /\bsandbox\b/i.test(String(e.planWhy)))
+    return `the stored examine still has two things: ${e.say} / ${e.because} / ${e.planWhy}`
+  const bState = store()
+  storeDecision(bState, bucketRaw)
+  const b = bState.decisions![0]!
+  if (b.say !== 'I fill the bucket with sand') return `the stored bucket say was not rebuilt: ${b.say}`
+  if (!sayFitsAct(b.action, b.params ?? {}, b.say)) return `the stored bucket say still fails the guard: ${b.say}`
+  // Every live store path goes through the same helper (act request walks and loop records).
+  const traceSrc = readFileSync(join(process.cwd(), 'scripts', 'mind', 'act.ts'), 'utf8') + readFileSync(join(process.cwd(), 'scripts', 'mind', 'loop.ts'), 'utf8')
+  if (/state\.decisions\s*=\s*\[/.test(traceSrc)) return 'a decision store path still bypasses the one store helper'
+  return null
+})
+
+// Check 488: on the exact q51 state the three live bad lines repair as expected
+// and the repair is idempotent.
+check(488, 'on the exact q51 state the three live bad decision lines repair as expected', () => {
+  const s = q51Raw()
+  const d1 = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T20:04:08'))!
+  const d2 = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T20:04:28'))!
+  const d3 = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T20:04:48'))!
+  if (!d1 || !d2 || !d3) return 'the q51 three bad lines did not load'
+  if (sayFitsAct(d1.action, d1.params ?? {}, d1.say)) return 'the q51 walk say started valid'
+  if (sayFitsAct(d2.action, d2.params ?? {}, d2.say)) return 'the q51 examine say started valid'
+  if (sayFitsAct(d3.action, d3.params ?? {}, d3.say)) return 'the q51 bucket say started valid'
+  tidySpeech(s)
+  const w = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T20:04:08'))!
+  const e = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T20:04:28'))!
+  const b = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T20:04:48'))!
+  if (w.say !== 'I walk to the sandbox') return `the q51 walk say is wrong: ${w.say}`
+  if (e.say !== 'I look closely at the statue') return `the q51 examine say is wrong: ${e.say}`
+  if (e.because !== 'I want to look closely at the statue' || e.planWhy !== 'I look closely at the statue')
+    return `the q51 examine lines still differ: ${e.because} / ${e.planWhy}`
+  if (b.say !== 'I fill the bucket with sand') return `the q51 bucket say is wrong: ${b.say}`
+  for (const d of [w, e, b]) if (!sayFitsAct(d.action, d.params ?? {}, d.say)) return `a q51 repaired say still fails: ${d.say}`
+  if (tidySpeech(s) !== 0) return 'the q51 say repair is not idempotent'
+  return null
+})
+
+// Check 489: tidy repairs a bad stored say from today whatever its age, and
+// fixes the newest lines in the same pass.
+check(489, 'tidy repairs a bad stored say from today whatever its age and fixes the newest lines in the same pass', () => {
+  const s = q51Raw()
+  const old = JSON.parse(JSON.stringify((s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T20:04:08'))!))
+  old.at = '2026-12-21T06:05:00.000Z'
+  old.startedAt = old.at
+  old.endedAt = old.at
+  old.say = 'walking to the porch'
+  old.params = { to: 'porch' }
+  old.changes = { place: 'porch' }
+  old.because = 'I want to walk to the porch'
+  old.planWhy = 'I walk to the porch'
+  old.result = 'You walked to the porch.'
+  s.decisions = [old, ...(s.decisions ?? [])]
+  tidySpeech(s)
+  const oldAfter = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T06:05:00'))!
+  if (!oldAfter || oldAfter.say !== 'I walk to the porch') return `the old today line was not repaired: ${oldAfter?.say}`
+  const newest = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T20:04:48'))!
+  if (newest.say !== 'I fill the bucket with sand') return `the newest line was left in place: ${newest.say}`
+  for (const d of s.decisions ?? []) {
+    if (!String(d.at ?? '').startsWith('2026-12-21')) continue
+    if (!sayFitsAct(d.action, d.params ?? {}, d.say)) return `a stored decision from today still fails at ${d.at}: ${d.say}`
+  }
+  if (tidySpeech(s) !== 0) return 'the q51 old-today repair is not idempotent'
+  return null
+})
+
+// Check 490: every place in an aspiration line carries its article.
+check(490, 'an aspiration place carries its article: at the house is produced and never at house', () => {
+  const s = q51Raw()
+  const soul = q51Soul(s)
+  const before = activeAspirations(soul.memory.innerLife)
+  if (before.length !== 1) return `the q51 aspiration did not load: ${before.length}`
+  if (!/\bat house\b/.test(String(before[0]!.words))) return `the q51 at-house wording did not load: ${before[0]!.words}`
+  const evs = repairVerbatimAspirations(s, soul, q51Now)
+  if (!evs.length) return 'the q51 aspiration article repair wrote nothing'
+  const after = activeAspirations(soul.memory.innerLife)
+  if (after.length !== 1) return `the q51 aspiration repair left ${after.length} living lines`
+  const words = String(after[0]!.words ?? '')
+  if (!/\bat the house\b/.test(words)) return `the repaired aspiration has no at the house: ${words}`
+  if (/\bat house\b/i.test(words)) return `the repaired aspiration still says at house: ${words}`
+  if (/\bat\s+(?:house|porch|studio|sandbox|garden|greenhouse|desk)\b/i.test(words)) return `a place lost its article: ${words}`
+  if ((s.aspirations ?? []).some((a) => /\bat house\b/i.test(String(a.words ?? '')) || /\bat house\b/i.test(String(a.whyChanged ?? ''))))
+    return 'a stored aspiration still says at house'
+  if (repairVerbatimAspirations(s, soul, q51Now).length) return 'the q51 article repair is not idempotent'
+  const fixed = aspirationWithPlaceArticles('I want to keep making things in my own way at house, and let each day at porch show me what matters')
+  if (!/\bat the house\b/.test(fixed) || !/\bat the porch\b/.test(fixed)) return `the article helper did not fix places: ${fixed}`
+  if (/\bat house\b|\bat porch\b/i.test(fixed)) return `the article helper still leaves bare places: ${fixed}`
+  const q50 = q50Raw()
+  const q50SoulNow = q50Soul(q50)
+  repairVerbatimAspirations(q50, q50SoulNow, q50Now)
+  for (const a of activeAspirations(q50SoulNow.memory.innerLife)) {
+    if (/\bat\s+(?:house|porch|studio|sandbox|garden|greenhouse|desk)\b/i.test(String(a.words))) return `a produced aspiration omitted its article: ${a.words}`
+  }
+  return null
+})
+
+// Check 491: a paint or examine say uses plain subject words, never a title
+// clause such as "the green reeds move".
+check(491, 'a paint say from a title reads plainly with plain subject words and no title clause', () => {
+  const s = q51Raw()
+  const paintD = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T19:58:53'))!
+  const examD = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T19:59:45'))!
+  if (!paintD || !examD) return 'the q51 title-clause decisions did not load'
+  if (plainSaySubject('the green reeds move') !== 'the green reeds') return `plainSaySubject kept the title clause: ${plainSaySubject('the green reeds move')}`
+  if (plainActPhrase('paint', { title: 'the green reeds move' }) !== 'paint the green reeds') return `plainActPhrase kept the title clause: ${plainActPhrase('paint', { title: 'the green reeds move' })}`
+  const st = { decisions: [], place: 'studio' } as unknown as CreatureState
+  const raw = JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q51-say-store.json'), 'utf8')).decisions.find((d: { at?: string }) => String(d.at ?? '').startsWith('2026-12-21T19:58:53'))
+  storeDecision(st, raw)
+  const stored = st.decisions![0]!
+  if (stored.say !== 'I paint the green reeds') return `a stored paint say kept the title clause: ${stored.say}`
+  tidySpeech(s)
+  const paint = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T19:58:53'))!
+  const exam = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T19:59:45'))!
+  if (paint.say !== 'I paint the green reeds') return `the repaired paint say is wrong: ${paint.say}`
+  if (paint.because !== 'I want to paint the green reeds' || paint.planWhy !== 'I paint the green reeds')
+    return `the paint lines still carry the title clause: ${paint.because} / ${paint.planWhy}`
+  if (/\bmove\b/i.test(String(paint.say))) return `the paint say still says move: ${paint.say}`
+  if (exam.say !== 'I look closely at the green reeds') return `the repaired examine say is wrong: ${exam.say}`
+  if (/\bmove\b/i.test(String(exam.say))) return `the examine say still says move: ${exam.say}`
+  if (!sayFitsAct(paint.action, paint.params ?? {}, paint.say) || !sayFitsAct(exam.action, exam.params ?? {}, exam.say))
+    return 'a repaired plain-subject say does not fit its act'
   return null
 })

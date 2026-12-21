@@ -331,6 +331,18 @@ export function aspirationPlaceBad(words: string): boolean {
   return false
 }
 
+/** Every real place in an aspiration line carries its article: "at the house". */
+export function aspirationWithPlaceArticles(words: string): string {
+  let out = cleanInnerWords(words, 200)
+  if (!out) return out
+  const places = [...REAL_ASPIRATION_PLACES].sort((a, b) => b.length - a.length)
+  for (const place of places) {
+    const esc = place.replace(/\s+/g, '\\s+')
+    out = out.replace(new RegExp(`\\b(at|to|in|on)\\s+(?!the\\s+)(${esc})\\b`, 'gi'), (_m, prep: string, p: string) => `${prep} the ${p.toLowerCase()}`)
+  }
+  return cleanInnerWords(out, 200)
+}
+
 /** Put a real place word in an aspiration line, keeping his words. */
 export function sanitizeAspirationPlace(words: string, fallbackPlace: string): string {
   let out = cleanInnerWords(words, 200)
@@ -341,7 +353,7 @@ export function sanitizeAspirationPlace(words: string, fallbackPlace: string): s
     out = out.replace(new RegExp(`\\b(?:the\\s+)?${bad.replace(/\s+/g, '\\s+')}(?:\\s+corner)?\\b`, 'gi'), label)
   }
   out = out.replace(/\bworkbench\b/gi, fb)
-  return cleanInnerWords(out.replace(/\s+/g, ' '), 200)
+  return aspirationWithPlaceArticles(cleanInnerWords(out.replace(/\s+/g, ' '), 200))
 }
 
 const DUP_STOP = new Set([

@@ -14,6 +14,7 @@ import {
   aspirationMaterialReady,
   aspirationPlaceBad,
   aspirationRepeatsWantProject,
+  aspirationWithPlaceArticles,
   aspirationsMeanSame,
   dreamIsReplay,
   dreamSceneBad,
@@ -454,11 +455,13 @@ export function repairVerbatimAspirations(state: CreatureState, soul: Soul, now:
   // replace it in every stored aspiration with a real place from his day.
   for (const a of inner.aspirations ?? []) {
     if (!a) continue
+    let touched = false
     if (a.words && aspirationPlaceBad(a.words)) {
       const fixed = sanitizeAspirationPlace(a.words, realPlace)
       if (fixed && fixed !== a.words) {
         a.words = fixed
         changed = true
+        touched = true
       }
     }
     if (a.whyChanged && aspirationPlaceBad(a.whyChanged)) {
@@ -466,8 +469,26 @@ export function repairVerbatimAspirations(state: CreatureState, soul: Soul, now:
       if (fixedWhy && fixedWhy !== a.whyChanged) {
         a.whyChanged = fixedWhy
         changed = true
+        touched = true
       }
     }
+    if (a.words) {
+      const withArticles = aspirationWithPlaceArticles(a.words)
+      if (withArticles && withArticles !== a.words) {
+        a.words = withArticles
+        changed = true
+        touched = true
+      }
+    }
+    if (a.whyChanged) {
+      const whyWithArticles = aspirationWithPlaceArticles(a.whyChanged)
+      if (whyWithArticles && whyWithArticles !== a.whyChanged) {
+        a.whyChanged = whyWithArticles
+        changed = true
+        touched = true
+      }
+    }
+    if (touched) out.push({ type: 'aspiration', at, aspiration: a })
   }
 
   // One want means one aspiration. Keep the first real line alive and mark a
@@ -495,8 +516,8 @@ export function repairVerbatimAspirations(state: CreatureState, soul: Soul, now:
   const madeThing = ((state as unknown as { made?: { title?: string; subject?: string }[] }).made ?? []).slice(-1)[0]
   const madeName = cleanInnerWords(madeThing?.title || madeThing?.subject || '', 60)
   const longer: string[] = []
-  if (madeName) longer.push(cleanInnerWords(`I want to keep making ${madeName} in my own way, and let each day at ${place} show me what matters`, 200))
-  longer.push(cleanInnerWords(`I want to keep making things in my own way at ${place}, and let the days show me what matters`, 200))
+  if (madeName) longer.push(aspirationWithPlaceArticles(cleanInnerWords(`I want to keep making ${madeName} in my own way, and let each day at the ${place} show me what matters`, 200)))
+  longer.push(aspirationWithPlaceArticles(cleanInnerWords(`I want to keep making things in my own way at the ${place}, and let the days show me what matters`, 200)))
   const candidates = [...longer, ...fallbackAspirationLines(state, soul)]
     .map((l) => sanitizeAspirationPlace(l, realPlace))
     .filter((l) => l && /^(?:I\b|to\b)/i.test(l) && !/^Today\b/i.test(l))

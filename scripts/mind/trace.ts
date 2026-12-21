@@ -1,4 +1,5 @@
-import type { CreatureState } from '../../shared/types'
+import type { CreatureState, DecisionRecord } from '../../shared/types'
+import { repairDecisionSay } from '../../shared/say'
 
 /**
  * One writer for the act trace, with a real order guard.
@@ -184,4 +185,16 @@ export function normalizeDecisions(state: CreatureState): void {
 export function normalizeActLog(state: CreatureState): void {
   normalizeTrace(state)
   normalizeDecisions(state)
+}
+
+/**
+ * One point where a decision is stored. Every path writes through here, so the
+ * say guard runs before the line is saved, not only in decide or at tidy.
+ */
+export function storeDecision(state: CreatureState, record: DecisionRecord): DecisionRecord {
+  const fixed = { ...record } as unknown as Record<string, unknown>
+  repairDecisionSay(fixed, String(record.changes?.place ?? state.place ?? ''))
+  const kept = fixed as unknown as DecisionRecord
+  state.decisions = [...(state.decisions ?? []), kept].slice(-80)
+  return kept
 }

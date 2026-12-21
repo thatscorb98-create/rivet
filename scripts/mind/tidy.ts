@@ -1,6 +1,6 @@
 import type { CreatureState } from '../../shared/types'
 import { isActLabel, plainWriting, realWords, wholeTitle } from '../../shared/words'
-import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, pageTextBad, plainPageText, plainSay, reasonHasFixedTail, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../../shared/say'
+import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, pageTextBad, plainPageText, repairDecisionSay, plainSay, plainSaySubject, reasonHasFixedTail, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../../shared/say'
 import { tidySubject } from '../../shared/painting'
 import { askPartMatches, askPartText, askPartWhy } from '../../shared/asks'
 import { goalNeedsPlain, openPartSentence, partWhyFor, pausedPartNote, planGoalFor, plainObservationNote, plainPlanWhy } from './dayplan'
@@ -454,10 +454,11 @@ export function tidySpeech(state: CreatureState): number {
         : singlePlaceOf(changesObj.examined) || singlePlaceOf(d.result) || singlePlaceOf(place) || singlePlaceOf(params.what ?? params.at ?? '')
     // One real thing per look or examine: what he really looked at is named
     // the same in say, because and planWhy.
-    const targetThing =
+    const rawTargetThing =
       actName === 'examine' || actName === 'look'
         ? String(changesObj.examined ?? params.what ?? params.at ?? params.target ?? params.subject ?? '').replace(/\s+/g, ' ').trim()
         : ''
+    const targetThing = rawTargetThing ? plainSaySubject(rawTargetThing) : ''
     const thingKey = (v: unknown): string => String(v ?? '').toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
     const namesThing = (v: unknown): boolean => {
       const k = thingKey(targetThing)
@@ -557,6 +558,16 @@ export function tidySpeech(state: CreatureState): number {
         changed += 1
       }
     }
+    // The same guard as the store: any stored decision from today, whatever its
+    // age, has a first-person act line with one real place and plain subject.
+    const beforeSay = String(d.say ?? '')
+    const beforeBecause = String(d.because ?? '')
+    const beforeWhy = String(d.planWhy ?? '')
+    if (repairDecisionSay(d as unknown as Record<string, unknown>, place)) {
+      if (String(d.say ?? '') !== beforeSay) changed += 1
+      if (String(d.because ?? '') !== beforeBecause) changed += 1
+      if (String(d.planWhy ?? '') !== beforeWhy) changed += 1
+    }
     prevBecause.push(because)
     prevWhy.push(planWhy)
   }
@@ -574,8 +585,11 @@ export function tidySpeech(state: CreatureState): number {
         if (!pageTitleGood(fixed)) {
           const subject = tidySubject(m.text ?? src?.subject ?? '', 4)
           const fallback = plainPaintingName(subject).slice(0, 40)
-          m.title = pageTitleGood(fallback) ? fallback : 'a page'
-          changed += 1
+          const nextTitle = pageTitleGood(fallback) ? fallback : 'a page'
+          if (nextTitle !== m.title) {
+            m.title = nextTitle
+            changed += 1
+          }
         } else if (fixed && fixed !== m.title) {
           m.title = fixed
           changed += 1
@@ -600,8 +614,11 @@ export function tidySpeech(state: CreatureState): number {
           (src && typeof src.subject === 'string' ? src.subject : '') ||
           tidySubject(m.title, 4)
         const fallback = plainPaintingName(subjectText).slice(0, 40)
-        m.title = paintingTitleGood(fallback) ? fallback : 'a picture'
-        changed += 1
+        const nextTitle = paintingTitleGood(fallback) ? fallback : 'a picture'
+        if (nextTitle !== m.title) {
+          m.title = nextTitle
+          changed += 1
+        }
       } else if (fixed && fixed !== m.title) {
         m.title = fixed
         changed += 1

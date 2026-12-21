@@ -75,7 +75,7 @@ import { chooseSubject, freeTimePaintDue, paintTraceLine } from '../../shared/pa
 import { SPOTS } from '../../shared/zoo'
 import type { Made } from '../../shared/zoo'
 import type { YardFile } from '../../shared/changes'
-import { appendTrace, latestActMs, normalizeActLog } from './trace'
+import { appendTrace, latestActMs, normalizeActLog, storeDecision } from './trace'
 import { plainWriting } from '../../shared/words'
 import { clueActFor, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainPlanWhyFor, plainSay, sayLineBad, varyRepeatReason } from '../../shared/say'
 import { askMayRetry, openHisAsks } from '../../shared/asks'
@@ -216,7 +216,6 @@ const MAX_EVENTS = 40
 // Thirty real acts have to be readable in order, and they have to span a real
 // stretch of the day: painting is allowed once every twenty minutes, so thirty
 // acts of twelve a block reach back over several blocks. The record keeps eighty.
-const MAX_DECISIONS = 80
 /** How many model exchanges the page can look back through. */
 const KEEP_CALLS = 4
 /** how many of his thoughts are kept. Enough for days of thread, small enough to read */
@@ -2229,26 +2228,23 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         strikes += 1
         // a failed decision is remembered as a failure, so the next observation
         // carries it and he does not try the same unusable thing again
-        state.decisions = [
-          ...(state.decisions ?? []),
-          {
-            at: clockNow().toISOString(),
-            consider: '',
-            notice: '',
-            interest: '',
-            action: 'nothing',
-            params: {},
-            because: '',
-            say: '',
-            think: '',
-            next: '',
-            ok: false,
-            result: why.slice(0, 160),
-            ...withPlanFields('follow', '', currentPlanPartLine()),
-            secs: 0,
-            model: state.lastCall?.model ?? null,
-          },
-        ].slice(-MAX_DECISIONS)
+        storeDecision(state, {
+          at: clockNow().toISOString(),
+          consider: '',
+          notice: '',
+          interest: '',
+          action: 'nothing',
+          params: {},
+          because: '',
+          say: '',
+          think: '',
+          next: '',
+          ok: false,
+          result: why.slice(0, 160),
+          ...withPlanFields('follow', '', currentPlanPartLine()),
+          secs: 0,
+          model: state.lastCall?.model ?? null,
+        })
         event(state, 'error', `no decision: ${why}`)
         args.log(`no decision: ${why}`)
         if (noWords || strikes >= 2) {
@@ -2790,29 +2786,26 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const failedChoice: PlanDecision['choice'] = firstPlanPick && blockReplan ? 'replan' : 'follow'
       const failedWhy = firstPlanPick && blockReplan ? blockReplan.why : ''
       const failedSay = plainSay('', `I ${plainActPhrase(chosen.action, (chosen.params ?? {}) as Record<string, unknown>, failedPlace)}`)
-      state.decisions = [
-        ...(state.decisions ?? []),
-        {
-          at: result.timestamp,
-          startedAt: result.timestamp,
-          endedAt: result.timestamp,
-          changes: { ...(result.changes ?? {}), place: failedPlace },
-          consider: chosen.consider,
-          notice: chosen.notice,
-          interest: chosen.interest,
-          action: chosen.action,
-          params: chosen.params,
-          because: chosen.because,
-          say: failedSay,
-          think: '',
-          next: '',
-          ok: false,
-          result: result.message.slice(0, 160),
-          ...withPlanFields(failedChoice, failedWhy, planPartBefore),
-          secs,
-          model: state.lastCall?.model ?? null,
-        },
-      ].slice(-MAX_DECISIONS)
+      storeDecision(state, {
+        at: result.timestamp,
+        startedAt: result.timestamp,
+        endedAt: result.timestamp,
+        changes: { ...(result.changes ?? {}), place: failedPlace },
+        consider: chosen.consider,
+        notice: chosen.notice,
+        interest: chosen.interest,
+        action: chosen.action,
+        params: chosen.params,
+        because: chosen.because,
+        say: failedSay,
+        think: '',
+        next: '',
+        ok: false,
+        result: result.message.slice(0, 160),
+        ...withPlanFields(failedChoice, failedWhy, planPartBefore),
+        secs,
+        model: state.lastCall?.model ?? null,
+      })
       appendTrace(state, { at: result.timestamp, action: chosen.action, place: failedPlace, refused: true, why: result.message.slice(0, 160) }, { side: true })
       soul.runs.cycles += 1
       soul.runs.lastError = result.message.slice(0, 120)
@@ -3113,7 +3106,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       secs,
       model: state.lastCall?.model ?? null,
     }
-    state.decisions = [...(state.decisions ?? []), record].slice(-MAX_DECISIONS)
+    storeDecision(state, record)
     if (result.success) {
       // a real act that followed the notice is kept with the notice, and its
       // reason quotes his own line
@@ -3298,29 +3291,26 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     decisions += 1
     // the stand is a real act and it is written down like any other: the commit
     // says what he did, so the decisions must hold it too
-    state.decisions = [
-      ...(state.decisions ?? []),
-      {
-        at: r.timestamp,
-        startedAt: r.timestamp,
-        endedAt: r.timestamp,
-        changes: { ...(r.changes ?? {}), place: String(r.changes?.place ?? state.place ?? '') },
-        consider: '',
-        notice: '',
-        interest: '',
-        action: fallbackAction,
-        params: {},
-        because: quietBecauseOf(state),
-        say: '',
-        think: '',
-        next: '',
-        ok: r.success,
-        result: r.message.slice(0, 160),
-        ...withPlanFields('follow', '', currentPlanPartLine()),
-        secs: fallbackSecs,
-        model: state.lastCall?.model ?? null,
-      },
-    ].slice(-MAX_DECISIONS)
+    storeDecision(state, {
+      at: r.timestamp,
+      startedAt: r.timestamp,
+      endedAt: r.timestamp,
+      changes: { ...(r.changes ?? {}), place: String(r.changes?.place ?? state.place ?? '') },
+      consider: '',
+      notice: '',
+      interest: '',
+      action: fallbackAction,
+      params: {},
+      because: quietBecauseOf(state),
+      say: '',
+      think: '',
+      next: '',
+      ok: r.success,
+      result: r.message.slice(0, 160),
+      ...withPlanFields('follow', '', currentPlanPartLine()),
+      secs: fallbackSecs,
+      model: state.lastCall?.model ?? null,
+    })
     appendTrace(state, { at: r.timestamp, action: fallbackAction, place: String(state.place ?? '') })
     event(state, 'act', r.success ? `stood quietly for a while, so the block is not nothing` : 'stood still, so the block is not nothing')
   }
