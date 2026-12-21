@@ -8,6 +8,7 @@
  */
 import { plainWriting } from './words'
 import { placeInText, placesInText } from './places'
+import { dropWrongPaintTimeWord, paintLocalHour, repairPaintSubject, tidySubject } from './painting'
 
 export const fixSayNames = (value: unknown): string =>
   String(value ?? '')
@@ -395,6 +396,8 @@ export function paintingTitleGood(value: unknown): boolean {
   if (titleMemoryPhrase(line)) return false
   if (titleMidCapital(line)) return false
   if (/["\u201c\u201d]/.test(line)) return false
+  // A title is a thing, not a clause, verb, event or abstraction.
+  if (!tidySubject(line, 6)) return false
   return true
 }
 
@@ -582,7 +585,7 @@ export function clueActFor(action: unknown, text: unknown): string {
 }
 
 const SAY_CLAUSE_VERBS =
-  /^(?:move|moves|moving|stir|stirs|stirring|sway|sways|swaying|turn|turns|turning|dance|dances|dancing|glow|glows|glowing|shine|shines|shining|fall|falls|falling|rise|rises|rising|drift|drifts|drifting|bend|bends|bending|wave|waves|waving|flutter|flutters|fluttering|stand|stands|standing|grow|grows|growing|bloom|blooms|blooming|wait|waits|waiting|rest|rests|resting|sing|sings|singing|hum|hums|humming|push|pushes|pushing|pull|pulls|pulling|shake|shakes|shaking|tremble|trembles|trembling|lean|leans|leaning|open|opens|opening|close|closes|closing|play|plays|playing|run|runs|running|fly|flies|flying|breathe|breathes|breathing|sleep|sleeps|sleeping)$/i
+  /^(?:move|moves|moving|change|changes|changing|changed|stir|stirs|stirring|sway|sways|swaying|turn|turns|turning|dance|dances|dancing|glow|glows|glowing|shine|shines|shining|fall|falls|falling|rise|rises|rising|drift|drifts|drifting|bend|bends|bending|wave|waves|waving|flutter|flutters|fluttering|stand|stands|standing|grow|grows|growing|bloom|blooms|blooming|wait|waits|waiting|rest|rests|resting|sing|sings|singing|hum|hums|humming|push|pushes|pushing|pull|pulls|pulling|shake|shakes|shaking|tremble|trembles|trembling|lean|leans|leaning|open|opens|opening|close|closes|closing|play|plays|playing|run|runs|running|fly|flies|flying|breathe|breathes|breathing|sleep|sleeps|sleeping)$/i
 
 /** Plain subject words for a say: drop a title clause like "the green reeds move". */
 export function plainSaySubject(raw: unknown): string {
@@ -628,7 +631,8 @@ export function plainActPhrase(action: unknown, params: Record<string, unknown> 
       return seed ? `plant ${/^(?:a|an|the|my)\b/i.test(seed) ? seed : `the ${seed}`}` : 'plant a seed in the garden bed'
     }
     case 'paint': {
-      const named = plainSaySubject(plainPaintingName(params.title ?? params.subject ?? ''))
+      const rawNamed = plainPaintingName(params.title ?? params.subject ?? '')
+      const named = repairPaintSubject(rawNamed, 6)
       if (!named) return 'paint a picture at the easel'
       return `paint ${/^(?:a|an|the|my)\b/i.test(named) ? named : `the ${named}`}`
     }
@@ -696,8 +700,25 @@ export function repairDecisionSay(record: Record<string, unknown> | null | undef
       ? clean(changes.examined ?? params.what ?? params.at ?? params.target ?? params.subject ?? '')
       : ''
   const cleanThing = rawThing ? plainSaySubject(rawThing) : ''
-  const rawPaint = action === 'paint' ? clean(params.title ?? params.subject ?? changes.subject ?? changes.drawing ?? '') : ''
-  const cleanPaint = rawPaint ? plainSaySubject(plainPaintingName(rawPaint)) : ''
+  const paintChoices = action === 'paint'
+    ? [changes.painting, changes.title, changes.subject, params.title, params.subject, changes.drawing]
+        .map((v) => clean(v))
+        .filter(Boolean)
+    : []
+  let rawPaint = ''
+  let paintBase = ''
+  for (const choice of paintChoices) {
+    const fixed = repairPaintSubject(plainPaintingName(choice), 6)
+    if (fixed) {
+      rawPaint = choice
+      paintBase = fixed
+      break
+    }
+  }
+  if (!rawPaint && paintChoices.length) rawPaint = paintChoices[0]!
+  const cleanPaint = action === 'paint' && paintBase
+    ? dropWrongPaintTimeWord(paintBase, paintLocalHour(record.at, 12))
+    : ''
   const thingKey = (v: unknown): string => clean(v).toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9 ]/g, ' ').trim()
   const namesThing = (line: unknown, thing: string): boolean => {
     const k = thingKey(thing)
@@ -716,11 +737,12 @@ export function repairDecisionSay(record: Record<string, unknown> | null | undef
     if (!namesThing(record.because, cleanThing) || glued(record.because)) set('because', plainBecauseFor(action, params, cleanThing))
     if (!namesThing(record.planWhy, cleanThing) || glued(record.planWhy)) set('planWhy', `I ${plainActPhrase(action, params, cleanThing)}`)
   }
+  const paintArgs = action === 'paint' && cleanPaint ? { ...params, title: cleanPaint, subject: cleanPaint } : params
   if (action === 'paint' && cleanPaint) {
     const rawLower = rawPaint.toLowerCase()
     const glued = (line: unknown): boolean => rawLower !== cleanPaint.toLowerCase() && clean(line).toLowerCase().includes(rawLower)
-    if (!namesThing(record.because, cleanPaint) || glued(record.because)) set('because', plainBecauseFor('paint', params, place))
-    if (!namesThing(record.planWhy, cleanPaint) || glued(record.planWhy)) set('planWhy', `I ${plainActPhrase('paint', params, place)}`)
+    if (!namesThing(record.because, cleanPaint) || glued(record.because)) set('because', plainBecauseFor('paint', paintArgs, place))
+    if (!namesThing(record.planWhy, cleanPaint) || glued(record.planWhy)) set('planWhy', `I ${plainActPhrase('paint', paintArgs, place)}`)
   }
   if (action === 'walk' && targetPlace) {
     const becauseNow = String(record.because ?? '')
@@ -743,8 +765,16 @@ export function repairDecisionSay(record: Record<string, unknown> | null | undef
     Boolean(cleanPaint) &&
     rawPaint.toLowerCase() !== cleanPaint.toLowerCase() &&
     oldSay.toLowerCase().includes(rawPaint.toLowerCase())
-  if (!plainWriting(oldSay) || !sayFitsAct(action, params, oldSay) || placeConflict || thingConflict || paintConflict) {
-    const args = action === 'paint' && cleanPaint ? { ...params, title: cleanPaint, subject: cleanPaint } : params
+  const paintThingBad = action === 'paint' && Boolean(cleanPaint) && !namesThing(oldSay, cleanPaint)
+  if (
+    !plainWriting(oldSay) ||
+    !sayFitsAct(action, params, oldSay) ||
+    placeConflict ||
+    thingConflict ||
+    paintConflict ||
+    paintThingBad
+  ) {
+    const args = paintArgs
     const where = action === 'examine' || action === 'look' ? cleanThing || targetPlace || place : targetPlace || place
     set('say', `I ${plainActPhrase(action, args, where)}`)
   }

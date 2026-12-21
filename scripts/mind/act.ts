@@ -21,12 +21,15 @@ import {
 } from '../../shared/subjects'
 import {
   chooseSubject,
+  dropWrongPaintTimeWord,
   imaginePicture,
   paintBlockedToday,
   paintPendingBlocks,
   paintPendingExpired,
   paintSubjectKey,
   readPaintSource,
+  realWorldPaintSubject,
+  repairPaintSubject,
   sourceForSubject,
   tidySubject,
   type PaintSource,
@@ -1675,6 +1678,25 @@ export function perform(args: ActArgs): ActionResult {
     }
     let subject = source.subject
     let look: PaintLook = source.look
+    // A painted subject is a whole noun phrase for a thing he can draw, never a
+    // clause, verb, event or abstraction. A clause that keeps its thing repairs
+    // to that thing; anything else takes a real thing from his world.
+    const selfSubject = source.self === true || /^myself$/i.test(subject)
+    if (subject && !isCoreSubject(subject) && !selfSubject) {
+      const fixedSubject = repairPaintSubject(plainPaintingName(subject), 5)
+      if (fixedSubject) {
+        subject = fixedSubject
+        source = { ...source, subject: fixedSubject }
+      } else {
+        subject = ''
+      }
+    }
+    if (!subject) {
+      const real = realWorldPaintSubject(state)
+      source = { ...source, shelf: 'yard', words: real.words, why: real.why, imagined: false, subject: real.subject, look: real.look }
+      subject = real.subject
+      look = real.look
+    }
     // A place or scene has no scattered generic layout. Refuse that choice and
     // take another fresh subject instead; a subject that already failed twice
     // today with the same look is also left alone.
@@ -1718,7 +1740,8 @@ export function perform(args: ActArgs): ActionResult {
     const core = isCoreSubject(subject)
     const lookCore = isCoreSubject(look) ? look : null
     const rawNamed = titleAsk || (core ? paintedWordsOf('', subject, labelOf(spotOf(state.place).key)) : subject)
-    const namedRaw = plainPaintingName(rawNamed).slice(0, 40)
+    const paintHour = Number.isFinite(Number(state.hour)) ? Number(state.hour) : 12
+    const namedRaw = dropWrongPaintTimeWord(plainPaintingName(rawNamed).slice(0, 40), paintHour)
     // A title is a plain name of the thing drawn: never I-start, mid capital
     // or a memory/act sentence. A bad candidate falls back to the subject.
     const named = paintingTitleGood(namedRaw) ? namedRaw : ''
@@ -1726,7 +1749,7 @@ export function perform(args: ActArgs): ActionResult {
     // a title has to name the thing that is really on the paper, real or imagined
     const fits = titleFitsPaint(named, subject, look, source.imagined)
     const words = (fits && named ? named : subjectPlain).slice(0, 40)
-    const picked = plainPaintingName(uniqueTitle(words, lastTitles, when)) || words
+    const picked = dropWrongPaintTimeWord(plainPaintingName(uniqueTitle(words, lastTitles, when)) || words, paintHour)
     const title = paintingTitleGood(picked) ? picked : subjectPlain.slice(0, 40)
     // his own note on the last picture asks for one concrete change, and this
     // picture makes it: three colours when he said the picture carried too many,

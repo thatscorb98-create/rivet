@@ -227,15 +227,18 @@ import { makeLandmarks, makeKeepsakes } from '../src/landmarks'
 import { makeDetails } from '../src/details'
 import {
   chooseSubject,
+  dropWrongPaintTimeWord,
   extractThing,
   freeTimePaintDue,
   paintBlockedToday,
   paintEyesPaused,
+  paintLocalHour,
   paintFailuresToday,
   paintPendingBlocks,
   PAINT_QUEUE_BASE_MS,
   PAINT_QUEUE_MAX,
   readPaintSource,
+  repairPaintSubject,
   sourceForSubject,
   subjectHints,
   subjectInWorld,
@@ -18880,3 +18883,224 @@ check(503, 'the store guard saves a new walk line present tense at its real plac
   if (!sayFitsAct(got.action, got.params ?? {}, got.say)) return 'the stored walk say does not pass the guard'
   return null
 })
+
+
+// --- Paint subject piece, checks on the exact q54 live state ---
+const inWorldThingForTest = (s: CreatureState, subject: string): boolean => subjectInWorld(s, subject)
+const lookForSubjectIsReal = (subject: string): boolean => {
+  const words = subject.toLowerCase()
+  return /\b(?:pond|tree|house|porch|garden|path|bench|pot|bird|cat|dog|duck|rabbit|giraffe|sky|water|easel|wheelbarrow|statue)\b/.test(words)
+}
+
+const q54Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q54-paint-subject.json'), 'utf8')) as CreatureState
+
+const q54ClearShelves = (s: CreatureState): void => {
+  for (const key of ['thought', 'thoughtLog', 'dreams', 'wonders', 'memory', 'wishes', 'discoveries', 'tries', 'heard', 'requests', 'chat', 'wants']) {
+    ;(s as unknown as Record<string, unknown>)[key] = []
+  }
+  ;(s as unknown as Record<string, unknown>).ask = null
+}
+
+// Check 504: on the exact q54 state tidy repairs the three live painting rows
+// to plain drawable subjects and titles, keeps id, time, place and drawing, and
+// adds no new painting, page, wonder or trace line.
+check(504, 'on the exact q54 state tidy repairs the three live painting rows without adding work', () => {
+  const s = q54Raw()
+  const before = {
+    made: ((s as unknown as { made?: unknown[] }).made ?? []).length,
+    trace: ((s as unknown as { trace?: unknown[] }).trace ?? []).length,
+    wonders: ((s as unknown as { wonders?: unknown[] }).wonders ?? []).length,
+    pages: ((s as unknown as { pages?: unknown[] }).pages ?? []).length,
+    dayCloses: JSON.stringify(s.dayCloses ?? null),
+    notices: (s.ownNotices ?? []).length,
+  }
+  const old = JSON.parse(JSON.stringify((s as unknown as { made?: unknown[] }).made ?? [])) as Record<string, unknown>[]
+  tidySpeech(s)
+  const made = ((s as unknown as { made?: unknown[] }).made ?? []) as Record<string, unknown>[]
+  const wants: Array<{ id: string; at: string; title: string; subject: string; key: string; src: string }> = [
+    { id: 'painting-1797883133653', at: '2026-12-21T19:58:53.653Z', title: 'the green reeds', subject: 'the green reeds', key: 'pond', src: 'the green reeds' },
+    { id: 'painting-1797886098605', at: '2026-12-21T20:48:18.605Z', title: 'the water', subject: 'the water', key: 'sea', src: 'the water' },
+    { id: 'painting-1797889126424', at: '2026-12-21T21:38:46.424Z', title: 'the house', subject: 'the house', key: 'lamp', src: 'the house' },
+  ]
+  for (const want of wants) {
+    const row = made.find((m) => m.id === want.id)
+    const prev = old.find((m) => m.id === want.id)
+    if (!row || !prev) return `the q54 painting row did not load: ${want.id}`
+    if (row.at !== want.at || row.place !== 'studio') return `the q54 row lost its time or place: ${want.id} ${row.at} ${row.place}`
+    if (JSON.stringify(row.drawing) !== JSON.stringify(prev.drawing)) return `the q54 row changed its drawing: ${want.id}`
+    if (row.title !== want.title) return `the q54 title at ${want.at} is wrong: ${row.title}`
+    if (row.subject !== want.subject) return `the q54 subject at ${want.at} is wrong: ${row.subject}`
+    if (((row.source as Record<string, unknown> | undefined)?.subject) !== want.src) return `the q54 source subject at ${want.at} is wrong: ${JSON.stringify(row.source)}`
+    if (row.subjectKey !== want.key) return `the q54 subjectKey changed at ${want.at}: ${row.subjectKey}`
+    if (!tidySubject(String(row.subject ?? ''), 5)) return `the repaired q54 subject is not a drawable phrase: ${row.subject}`
+    if (!paintingTitleGood(row.title)) return `the repaired q54 title is not a plain name: ${row.title}`
+  }
+  const waterDecision = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T20:48:18'))!
+  if (waterDecision.say !== 'I paint the water') return `the q54 water paint say does not match the title: ${waterDecision.say}`
+  if (waterDecision.because !== 'I want to paint the water' || waterDecision.planWhy !== 'I paint the water')
+    return `the q54 water paint reason does not match: ${waterDecision.because} / ${waterDecision.planWhy}`
+  const houseDecision = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T21:38:46'))!
+  if (houseDecision.say !== 'I paint the house') return `the q54 house paint say does not match the title: ${houseDecision.say}`
+  const after = {
+    made: made.length,
+    trace: ((s as unknown as { trace?: unknown[] }).trace ?? []).length,
+    wonders: ((s as unknown as { wonders?: unknown[] }).wonders ?? []).length,
+    pages: ((s as unknown as { pages?: unknown[] }).pages ?? []).length,
+    dayCloses: JSON.stringify(s.dayCloses ?? null),
+    notices: (s.ownNotices ?? []).length,
+  }
+  if (JSON.stringify(after) !== JSON.stringify(before))
+    return `tidy changed work, trace, notices or dayCloses: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`
+  if (tidySpeech(s) !== 0) return 'the q54 row repair is not idempotent'
+  if (String(s.project?.status ?? '') !== 'open') return `the q54 project is no longer open: ${s.project?.status}`
+  return null
+})
+
+// Check 505: every refused kind is refused as a painted subject: a clause or
+// verb, an event or change, an abstraction, and a bare fragment. Whole noun
+// phrases with their article are kept.
+check(505, 'a painted subject refuses clauses, verbs, events, abstractions and bare fragments but keeps whole noun phrases', () => {
+  const bad = ['the green reeds move', 'the river flows', 'the light change', 'the point', 'the quiet', 'the line', 'the movement']
+  for (const line of bad) {
+    if (tidySubject(line, 5) !== '') return `a refused paint subject was accepted: ${line} -> ${tidySubject(line, 5)}`
+    if (paintingTitleGood(line)) return `a refused painting title was accepted: ${line}`
+  }
+  const good = ['the green reeds', 'the pond', 'the porch', 'the easel', 'a tin boat with a red sail']
+  for (const line of good) {
+    const tidied = tidySubject(line, 5)
+    if (!tidied) return `a whole paint subject was refused: ${line}`
+    if (!paintingTitleGood(line)) return `a whole painting title was refused: ${line}`
+    if (!/^(?:a|an|the)\s+\S+/.test(tidied)) return `a whole paint subject lost its article: ${line} -> ${tidied}`
+  }
+  if (repairPaintSubject('the green reeds move', 5) !== 'the green reeds') return `the green reeds clause did not repair: ${repairPaintSubject('the green reeds move', 5)}`
+  if (repairPaintSubject('the light change', 5) !== '') return `the light change event was kept as a subject: ${repairPaintSubject('the light change', 5)}`
+  return null
+})
+
+// Check 506: when the only subject on offer is a clause or an event, a paint
+// act picks a real drawable thing from his world instead; a good imagined
+// subject still paints and is still marked imagined.
+check(506, 'a bad-only subject falls back to a real world thing and a good imagined subject still paints imagined', () => {
+  const badState = easelAtStudio()
+  q54ClearShelves(badState)
+  badState.thought = 'the light change'
+  badState.hour = 15.8
+  badState.day = 15
+  badState.localDate = '2026-12-21'
+  const badOut = perform({
+    state: badState,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the light change', title: 'the light change' },
+    now: new Date('2026-12-21T20:48:18.605Z'),
+    madeDir: made,
+    secs: 60,
+  })
+  if (!badOut.success) return `a paint with only a bad subject failed: ${badOut.message}`
+  const badRows = ((badState as unknown as { made?: Record<string, unknown>[] }).made ?? []).filter((m) => m.kind === 'painting')
+  const badRow = badRows[badRows.length - 1]
+  if (!badRow) return 'the bad-subject paint made no painting'
+  const subj = String(badRow.subject ?? '')
+  if (!subj || /change/i.test(subj) || !tidySubject(subj, 5)) return `the fallback subject is not a real drawable thing: ${subj}`
+  if (String(badRow.title ?? '') === 'the light change' || /change/i.test(String(badRow.title ?? '')))
+    return `the bad event stayed as the title: ${badRow.title}`
+  if (!inWorldThingForTest(badState, subj) && !lookForSubjectIsReal(subj))
+    return `the fallback subject is not from his world: ${subj}`
+
+  const goodState = easelAtStudio()
+  q54ClearShelves(goodState)
+  goodState.thought = 'I keep thinking about a tin boat with a red sail'
+  goodState.hour = 15.8
+  goodState.day = 15
+  goodState.localDate = '2026-12-21'
+  const goodOut = perform({
+    state: goodState,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: {},
+    now: new Date('2026-12-21T20:50:00.000Z'),
+    madeDir: made,
+    secs: 60,
+  })
+  if (!goodOut.success) return `a good imagined subject failed to paint: ${goodOut.message}`
+  const goodRows = ((goodState as unknown as { made?: Record<string, unknown>[] }).made ?? []).filter((m) => m.kind === 'painting')
+  const goodRow = goodRows[goodRows.length - 1]
+  if (!goodRow) return 'the imagined paint made no painting'
+  if (!/boat/i.test(String(goodRow.subject ?? ''))) return `the imagined subject changed away from the boat: ${goodRow.subject}`
+  if (((goodRow.source as Record<string, unknown> | undefined)?.imagined) !== true)
+    return `the imagined subject lost its imagined mark: ${JSON.stringify(goodRow.source)}`
+  return null
+})
+
+// Check 507: a wrong time word is dropped from a title unless his own hour is
+// that part of the day; the water at evening becomes the water at 15:48.
+check(507, 'a wrong time word is dropped from a painting title unless the hour is that part of the day', () => {
+  if (dropWrongPaintTimeWord('the water at evening', 15.8) !== 'the water')
+    return `the wrong evening word stayed: ${dropWrongPaintTimeWord('the water at evening', 15.8)}`
+  if (dropWrongPaintTimeWord('the water at evening', 19) !== 'the water at evening')
+    return `a true evening word was dropped: ${dropWrongPaintTimeWord('the water at evening', 19)}`
+  if (dropWrongPaintTimeWord('the sky at midday', 16) !== 'the sky')
+    return `a wrong midday word stayed: ${dropWrongPaintTimeWord('the sky at midday', 16)}`
+  if (dropWrongPaintTimeWord('the sky at midday', 13) !== 'the sky at midday')
+    return `a true midday word was dropped: ${dropWrongPaintTimeWord('the sky at midday', 13)}`
+  if (paintLocalHour('2026-12-21T20:48:18.605Z') !== 15.8) return `the live row hour is wrong: ${paintLocalHour('2026-12-21T20:48:18.605Z')}`
+  const st = easelAtStudio()
+  st.hour = 15.8
+  st.day = 15
+  st.localDate = '2026-12-21'
+  const out = perform({
+    state: st,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the water', title: 'the water at evening' },
+    now: new Date('2026-12-21T20:48:18.605Z'),
+    madeDir: made,
+    secs: 60,
+  })
+  if (!out.success) return `the wrong-time paint failed: ${out.message}`
+  if (out.changes?.painting !== 'the water') return `the wrong time word stayed on the new painting: ${out.changes?.painting}`
+  const keep = easelAtStudio()
+  keep.hour = 19.2
+  keep.day = 15
+  keep.localDate = '2026-12-21'
+  const kept = perform({
+    state: keep,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the water', title: 'the water at evening' },
+    now: new Date('2026-12-22T00:30:00.000Z'),
+    madeDir: made,
+    secs: 60,
+  })
+  if (!kept.success) return `the true-evening paint failed: ${kept.message}`
+  if (kept.changes?.painting !== 'the water at evening') return `a true evening word was dropped on a new painting: ${kept.changes?.painting}`
+  return null
+})
+
+// Check 508: the title is the same plain noun phrase and the paint say matches
+// it: the green reeds move becomes the green reeds, I paint the green reeds.
+check(508, 'a paint title and say both use the same plain noun phrase without a clause or event', () => {
+  if (plainActPhrase('paint', { title: 'the green reeds move' }) !== 'paint the green reeds')
+    return `the paint phrase kept the clause: ${plainActPhrase('paint', { title: 'the green reeds move' })}`
+  if (plainActPhrase('paint', { title: 'the light change' }) !== 'paint a picture at the easel')
+    return `the paint phrase kept the event: ${plainActPhrase('paint', { title: 'the light change' })}`
+  if (plainActPhrase('paint', { title: 'the water at evening' }) !== 'paint the water')
+    return `the paint phrase kept a wrong time word: ${plainActPhrase('paint', { title: 'the water at evening' })}`
+  const st = q54Raw()
+  st.decisions = []
+  const got = storeDecision(st, {
+    at: '2026-12-21T21:30:00.000Z',
+    action: 'paint',
+    params: { subject: 'the green reeds move', title: 'the green reeds move' },
+    changes: { painting: 'the green reeds move', subject: 'the green reeds move', place: 'studio' },
+    say: 'I paint the green reeds move',
+    because: 'I want to paint the green reeds move',
+    planWhy: 'I paint the green reeds move',
+  } as never)
+  if (got.say !== 'I paint the green reeds') return `the stored paint say kept the clause: ${got.say}`
+  if (got.because !== 'I want to paint the green reeds' || got.planWhy !== 'I paint the green reeds')
+    return `the stored paint reason kept the clause: ${got.because} / ${got.planWhy}`
+  return null
+})
+

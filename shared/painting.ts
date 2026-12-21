@@ -340,6 +340,52 @@ const PAINT_VERB_WORDS = new Set([
   'use', 'uses', 'used',
   'find', 'finds', 'found',
   'back', 'backs', 'backed',
+  'move', 'moves', 'moved', 'moving',
+  'change', 'changes', 'changed', 'changing',
+  'shift', 'shifts', 'shifted', 'shifting',
+  'sway', 'sways', 'swayed', 'swaying',
+  'stir', 'stirs', 'stirred', 'stirring',
+  'glow', 'glows', 'glowed', 'glowing',
+  'shine', 'shines', 'shone', 'shining',
+  'fall', 'falls', 'fell', 'fallen', 'falling',
+  'rise', 'rises', 'rose', 'risen', 'rising',
+  'drift', 'drifts', 'drifted', 'drifting',
+  'bend', 'bends', 'bent', 'bending',
+  'wave', 'waves', 'waved', 'waving',
+  'flutter', 'flutters', 'fluttered', 'fluttering',
+  'tremble', 'trembles', 'trembled', 'trembling',
+  'shake', 'shakes', 'shook', 'shaken', 'shaking',
+  'bloom', 'blooms', 'bloomed', 'blooming',
+  'fade', 'fades', 'faded', 'fading',
+  'flicker', 'flickers', 'flickered', 'flickering',
+  'shimmer', 'shimmers', 'shimmered', 'shimmering',
+  'sparkle', 'sparkles', 'sparkled', 'sparkling',
+  'flow', 'flows', 'flowed', 'flowing',
+  'roll', 'rolls', 'rolled', 'rolling',
+  'spin', 'spins', 'spun', 'spinning',
+  'dance', 'dances', 'danced', 'dancing',
+  'breathe', 'breathes', 'breathed', 'breathing',
+  'wake', 'wakes', 'woke', 'woken', 'waking',
+  'darken', 'darkens', 'darkened', 'darkening',
+  'brighten', 'brightens', 'brightened', 'brightening',
+  'begin', 'begins', 'began', 'begun', 'beginning',
+  'start', 'starts', 'started', 'starting',
+  'stop', 'stops', 'stopped', 'stopping',
+  'continue', 'continues', 'continued', 'continuing',
+  'appear', 'appears', 'appeared', 'appearing',
+  'disappear', 'disappears', 'disappeared', 'disappearing',
+  'melt', 'melts', 'melted', 'melting',
+  'freeze', 'freezes', 'froze', 'frozen', 'freezing',
+  'burn', 'burns', 'burned', 'burnt', 'burning',
+  'break', 'breaks', 'broke', 'broken', 'breaking',
+  'hide', 'hides', 'hid', 'hidden', 'hiding',
+  'sing', 'sings', 'sang', 'sung', 'singing',
+  'hum', 'hums', 'hummed', 'humming',
+  'push', 'pushes', 'pushed', 'pushing',
+  'run', 'runs', 'ran', 'running',
+  'fly', 'flies', 'flew', 'flown', 'flying',
+  'play', 'plays', 'played', 'playing',
+  'wait', 'waits', 'waited', 'waiting',
 ])
 
 /** Real nouns ending in -ing or -ed that are allowed in a paint subject. */
@@ -391,6 +437,28 @@ const PAINT_NOT_A_THING = new Set([
   'moment', 'day', 'morning', 'evening', 'night', 'picture', 'pictures', 'painting', 'paintings',
   'drawing', 'drawings', 'image', 'images', 'photo', 'photos', 'canvas', 'look', 'looks', 'watercolor',
   'watercolour', 'colour', 'color', 'paint', 'art', 'artwork',
+])
+
+/** Event and abstraction heads are never a thing he can see and draw. */
+const PAINT_ABSTRACT_HEADS = new Set([
+  'change', 'changes', 'changing', 'movement', 'motion', 'event', 'events', 'instant', 'second', 'minute',
+  'hour', 'times', 'point', 'points', 'quiet', 'silence', 'stillness', 'peace', 'calm', 'calmness', 'beauty',
+  'truth', 'meaning', 'reason', 'reasons', 'idea', 'ideas', 'thought', 'thoughts', 'memory', 'memories',
+  'feeling', 'feelings', 'mood', 'moods', 'hope', 'hopes', 'joy', 'wonder', 'curiosity', 'love', 'dream',
+  'dreams', 'wish', 'wishes', 'story', 'stories', 'question', 'questions', 'answer', 'answers', 'life',
+  'death', 'space', 'nothing', 'everything', 'sound', 'sounds', 'noise', 'noises', 'smell', 'smells',
+  'taste', 'warmth', 'cold', 'coolness', 'darkness', 'brightness', 'energy', 'power', 'force', 'magic',
+  'spirit', 'soul', 'mind', 'heart', 'amount', 'level', 'glow', 'flicker', 'shimmer', 'sparkle', 'shift',
+  'dawn', 'midday', 'noon', 'afternoon', 'dusk', 'sunrise', 'sunset',
+])
+
+/** Trailing doing words that can be cut from a stored subject without losing the thing. */
+const PAINT_TRAILING_VERBS = new Set([
+  'move', 'moves', 'sway', 'sways', 'stir', 'stirs', 'glow', 'glows', 'shine', 'shines', 'fall', 'falls',
+  'rise', 'rises', 'drift', 'drifts', 'bend', 'bends', 'wave', 'waves', 'flutter', 'flutters', 'tremble',
+  'trembles', 'shake', 'shakes', 'bloom', 'blooms', 'dance', 'dances', 'flicker', 'flickers', 'shimmer',
+  'shimmers', 'sparkle', 'sparkles', 'flow', 'flows', 'roll', 'rolls', 'spin', 'spins', 'play', 'plays',
+  'sing', 'sings', 'hum', 'hums', 'wait', 'waits', 'grow', 'grows',
 ])
 
 const isGenericSubject = (raw: string): boolean => {
@@ -573,13 +641,77 @@ export function tidySubject(raw: unknown, maxWords = 4, objectHint = ''): string
   if (bareWords.length === 1 && SUBJECT_NEEDS_OBJECT.has(bareWords[0])) return ''
   // a head word like "place", "time" or "thing" is not a thing to paint
   const head = bareWords[bareWords.length - 1] ?? ''
-  if (PAINT_NOT_A_THING.has(head)) return ''
+  if (PAINT_NOT_A_THING.has(head) || PAINT_ABSTRACT_HEADS.has(head)) return ''
   // a phrase that starts with a bare noun gets one simple article
   if (!/^(a|an|the)\s+/i.test(out)) out = withSimpleArticle(out)
   if (isGenericSubject(out)) return ''
   const bare = stripArticle(out)
   if (!bare || bare.length < 2) return ''
   if (!/^(a|an|the)\s+/i.test(out) && /^(wondered|paint|drew|looked|look|saw|see|watched|made|built)\b/i.test(out)) return ''
+  return out
+}
+
+/**
+ * Repair a stored subject clause like "the green reeds move" to its plain noun
+ * phrase "the green reeds". A verb or an event phrase that cannot keep a real
+ * thing ("the light change") returns empty so the caller picks a real subject.
+ */
+export function repairPaintSubject(raw: unknown, maxWords = 5): string {
+  const direct = tidySubject(raw, maxWords)
+  if (direct) return direct
+  const words = cleanLine(raw)
+    .replace(/[.!?,;:]+$/g, '')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+  const before = words.length
+  while (words.length > 2 && PAINT_TRAILING_VERBS.has(words[words.length - 1] ?? '')) words.pop()
+  if (words.length === before) return ''
+  return tidySubject(words.join(' '), maxWords)
+}
+
+const PAINT_HOUR_FMT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'America/New_York',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+
+/** His local hour at an instant, the same clock the header reads. */
+export function paintLocalHour(value: unknown, fallback = 12): number {
+  const ms = value instanceof Date ? value.getTime() : typeof value === 'number' ? value : Date.parse(String(value ?? ''))
+  if (!Number.isFinite(ms)) return fallback
+  const parts = PAINT_HOUR_FMT.formatToParts(new Date(ms))
+  const h = Number(parts.find((p) => p.type === 'hour')?.value ?? '0') % 24
+  const m = Number(parts.find((p) => p.type === 'minute')?.value ?? '0')
+  return Math.round((h + m / 60) * 100) / 100
+}
+
+/** True when the hour is really that part of the day. */
+export function paintTimeWordFitsHour(word: unknown, hour: number): boolean {
+  const w = cleanLine(word).toLowerCase()
+  const h = ((Number.isFinite(hour) ? hour : 12) % 24 + 24) % 24
+  if (!w) return true
+  if (w === 'dawn' || w === 'sunrise') return h >= 4.5 && h < 8
+  if (w === 'morning' || w === 'early morning') return h >= 5 && h < 12
+  if (w === 'midday' || w === 'noon') return h >= 11 && h < 15
+  if (w === 'afternoon') return h >= 12 && h < 18
+  if (w === 'late afternoon') return h >= 15 && h < 18
+  if (w === 'evening' || w === 'dusk' || w === 'sunset') return h >= 18 && h < 21
+  if (w === 'night') return h >= 21 || h < 5
+  if (w === 'deep night') return h < 5
+  return true
+}
+
+/** Drop a time phrase from a title unless his own hour is that part of the day. */
+export function dropWrongPaintTimeWord(title: unknown, hour: number): string {
+  let out = cleanLine(title)
+  if (!out) return ''
+  const words = 'dawn|early morning|morning|midday|noon|afternoon|late afternoon|evening|dusk|sunset|sunrise|night|deep night'
+  out = out.replace(new RegExp(`\\s+(?:at|in|during|by)\\s+(?:the\\s+)?(${words})\\b`, 'gi'), (m, w: string) =>
+    paintTimeWordFitsHour(w, hour) ? m : '',
+  )
+  out = out.replace(/\s+/g, ' ').replace(/\s+(?:at|in|during|by)$/i, '').trim()
   return out
 }
 
@@ -619,6 +751,20 @@ function worldLabels(state: CreatureState): string[] {
     }
   }
   return [...labels]
+}
+
+/** A real thing from his world that the crayon can draw, for a paint fallback. */
+export function realWorldPaintSubject(state: CreatureState): { subject: string; look: PaintLook; words: string; why: string } {
+  const here = placeLabelOf(state, state.place)
+  const labels = [here, ...worldObjects(state), ...worldPlaces(state).map((p) => p.label), ...worldLabels(state)].filter(Boolean)
+  for (const label of labels) {
+    const subject = tidySubject(label, 5)
+    if (!subject) continue
+    const look = lookForSubject(subject)
+    if (!isCoreSubject(look)) continue
+    return { subject, look, words: label, why: `it is in my yard, near ${here}` }
+  }
+  return { subject: 'the pond', look: 'pond', words: 'the pond', why: `it is in my yard, near ${here}` }
 }
 
 function findWorldThing(text: string, state: CreatureState): string {
@@ -1297,16 +1443,13 @@ export function chooseSubject(state: CreatureState, soul: Soul, now: Date = new 
   }
   if (!picked) {
     // an empty draft still has the world: take a real thing from the yard
-    const here = placeLabelOf(state, state.place)
-    const thing = worldObjects(state).map((o) => tidySubject(o, 5)).find((o) => o && isCoreSubject(lookForSubject(o)))
-    const found = thing ? lookForSubject(thing) : 'pond'
-    const look = isCoreSubject(found) ? found : 'pond'
+    const real = realWorldPaintSubject(state)
     picked = {
       shelf: 'yard',
-      subject: look,
-      words: thing || 'the pond',
-      why: `it is in my yard, near ${here}`,
-      look,
+      subject: real.subject,
+      words: real.words,
+      why: real.why,
+      look: real.look,
       imagined: false,
     }
   }
@@ -1390,9 +1533,16 @@ export function sourceForSubject(
   const feeling = strongestFeeling(felt)
   const asked = cleanLine(askText)
   const subjectKey = cleanLine(subjectRaw).toLowerCase()
-  const subject = isCoreSubject(subjectKey) ? subjectKey : tidySubject(subjectRaw, 5)
-  const look: PaintLook = isCoreSubject(subject) ? subject : lookForSubject(subject)
-  const imagined = !subjectInWorld(state, subject)
+  let subject = isCoreSubject(subjectKey) ? subjectKey : tidySubject(subjectRaw, 5)
+  let look: PaintLook = isCoreSubject(subject) ? subject : lookForSubject(subject)
+  let fallbackReal = false
+  if (!subject) {
+    const real = realWorldPaintSubject(state)
+    subject = real.subject
+    look = real.look
+    fallbackReal = true
+  }
+  const imagined = fallbackReal ? false : !subjectInWorld(state, subject)
   const selfAsk = /\b(self[- ]?portrait|yourself|himself|myself|my own face|your own face)\b/i.test(`${asked} ${subjectRaw}`)
 
   if (selfAsk) {

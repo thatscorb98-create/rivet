@@ -1,7 +1,7 @@
 import type { CreatureState } from '../../shared/types'
 import { isActLabel, plainWriting, realWords, wholeTitle } from '../../shared/words'
 import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, pageTextBad, plainPageText, repairDecisionSay, plainSay, plainSaySubject, reasonHasFixedTail, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../../shared/say'
-import { tidySubject } from '../../shared/painting'
+import { dropWrongPaintTimeWord, paintLocalHour, realWorldPaintSubject, repairPaintSubject, tidySubject } from '../../shared/painting'
 import { askPartMatches, askPartText, askPartWhy } from '../../shared/asks'
 import { goalNeedsPlain, openPartSentence, partWhyFor, pausedPartNote, planGoalFor, plainObservationNote, plainPlanWhy } from './dayplan'
 import { POT_NAME, wishesOf } from '../../shared/mind'
@@ -9,6 +9,7 @@ import { SUBJECT_KEYS, subjectTitle, titleFits, titleFitsPaint, isCoreSubject, u
 import { readingOf } from '../../shared/reads'
 import { isSelfPicture, type Made } from '../../shared/zoo'
 import { repairProjectMatch } from '../../shared/projects'
+import { localDateKey } from './apply'
 
 /**
  * The six places the yard really has. The old house had more, and its keys are
@@ -575,8 +576,10 @@ export function tidySpeech(state: CreatureState): number {
 
   // Paintings: title and subject are plain names of the thing he drew. The
   // subjectKey (look) stays exactly as stored, so gallery order does not move.
-  // Page titles that are memory or act fragments fall back to the plain thing.
+  // A clause, event or abstraction is repaired to a real drawable thing; a
+  // wrong time word is dropped from a title. No new painting is made.
   const madeList = ((state as unknown as { made?: unknown[] }).made ?? []) as Record<string, unknown>[]
+  const todayKey = String((state as unknown as { localDate?: string }).localDate ?? '')
   for (const m of madeList) {
     if (!m || typeof m !== 'object') continue
     const src = m.source && typeof m.source === 'object' ? (m.source as Record<string, unknown>) : null
@@ -607,37 +610,79 @@ export function tidySpeech(state: CreatureState): number {
     }
     if (m.kind !== 'painting') continue
     if (isSelfPicture(m as unknown as Made)) continue
-    if (typeof m.title === 'string') {
-      const fixed = plainPaintingName(m.title)
-      if (fixed && !paintingTitleGood(fixed)) {
-        const subjectText =
-          (typeof m.subject === 'string' ? m.subject : '') ||
-          (src && typeof src.subject === 'string' ? src.subject : '') ||
-          tidySubject(m.title, 4)
-        const fallback = plainPaintingName(subjectText).slice(0, 40)
-        const nextTitle = paintingTitleGood(fallback) ? fallback : 'a picture'
-        if (nextTitle !== m.title) {
-          m.title = nextTitle
-          changed += 1
+    const rowDate = typeof m.at === 'string' ? localDateKey(new Date(m.at)) : todayKey
+    if (todayKey && rowDate < todayKey) continue
+    const hour = typeof m.at === 'string' ? paintLocalHour(m.at, Number(state.hour ?? 12)) : Number(state.hour ?? 12)
+    const rawSub = typeof m.subject === 'string' ? m.subject : ''
+    const rawSrcSub = src && typeof src.subject === 'string' ? src.subject : ''
+    let nextSubject = repairPaintSubject(plainPaintingName(rawSub), 5) || repairPaintSubject(plainPaintingName(rawSrcSub), 5) || ''
+    if (!nextSubject) {
+      // Pick a real thing from that hour: the same-time paint decision if it
+      // names one, otherwise a real thing from his world.
+      const when = String(m.at ?? '')
+      const same = (state.decisions ?? []).find(
+        (d) => String(d.action ?? '').toLowerCase() === 'paint' && String(d.at ?? '') === when,
+      )
+      const dParams = same && same.params && typeof same.params === 'object' ? (same.params as Record<string, unknown>) : null
+      const offered = dParams ? [dParams.subject, dParams.title] : []
+      for (const v of offered) {
+        const fixed = repairPaintSubject(plainPaintingName(v), 5)
+        if (fixed) {
+          nextSubject = fixed
+          break
         }
-      } else if (fixed && fixed !== m.title) {
-        m.title = fixed
+      }
+      if (!nextSubject) nextSubject = realWorldPaintSubject(state).subject
+    }
+    if (typeof m.subject === 'string' && nextSubject && m.subject !== nextSubject) {
+      m.subject = nextSubject
+      changed += 1
+    }
+    if (src && typeof src.subject === 'string' && nextSubject && src.subject !== nextSubject) {
+      src.subject = nextSubject
+      changed += 1
+    }
+    if (typeof m.title === 'string') {
+      const plainTitle = plainPaintingName(m.title)
+      const titleStrict = plainTitle ? tidySubject(plainTitle, 5) : ''
+      const dropped = plainTitle ? dropWrongPaintTimeWord(plainTitle, hour) : ''
+      let nextTitle = plainTitle
+      if (!titleStrict) nextTitle = nextSubject || plainTitle
+      else if (dropped && dropped !== plainTitle) nextTitle = dropped
+      if (nextTitle && !paintingTitleGood(nextTitle)) {
+        const fallback = plainPaintingName(nextSubject || tidySubject(m.title, 4)).slice(0, 40)
+        nextTitle = paintingTitleGood(fallback) ? fallback : 'a picture'
+      }
+      if (nextTitle && nextTitle !== m.title) {
+        m.title = nextTitle
         changed += 1
       }
     }
-    if (typeof m.subject === 'string') {
-      const fixed = plainPaintingName(m.subject)
-      if (fixed && fixed !== m.subject) {
-        m.subject = fixed
+  }
+
+  // Paint decisions say the thing the picture really names now.
+  for (const d of state.decisions ?? []) {
+    if (!d || String(d.action ?? '').toLowerCase() !== 'paint') continue
+    const match = madeList.find(
+      (m) => m && m.kind === 'painting' && String(m.at ?? '') === String(d.at ?? '') && typeof m.subject === 'string' && typeof m.title === 'string',
+    )
+    if (match) {
+      const p = { ...((d.params ?? {}) as Record<string, unknown>) }
+      if (p.subject !== match.subject || p.title !== match.title) {
+        p.subject = match.subject
+        p.title = match.title
+        d.params = p as never
         changed += 1
       }
     }
-    if (src && typeof src.subject === 'string') {
-      const fixed = plainPaintingName(src.subject)
-      if (fixed && fixed !== src.subject) {
-        src.subject = fixed
-        changed += 1
-      }
+    const beforeSay = String(d.say ?? '')
+    const beforeBecause = String(d.because ?? '')
+    const beforeWhy = String(d.planWhy ?? '')
+    const place = String(((d.changes as unknown as Record<string, unknown> | undefined)?.place ?? (d.params as Record<string, unknown> | undefined)?.to ?? state.place ?? ''))
+    if (repairDecisionSay(d as unknown as Record<string, unknown>, place)) {
+      if (String(d.say ?? '') !== beforeSay) changed += 1
+      if (String(d.because ?? '') !== beforeBecause) changed += 1
+      if (String(d.planWhy ?? '') !== beforeWhy) changed += 1
     }
   }
 

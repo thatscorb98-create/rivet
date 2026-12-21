@@ -71,7 +71,7 @@ import { ensureWorkflow, freeTimeActs, noteWorkflowFailure, noteWorkflowSuccess,
 import { statueOf } from '../../shared/statue'
 import { likeLean, likeWeight, nextSmallGoal } from './likes'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
-import { chooseSubject, freeTimePaintDue, paintTraceLine } from '../../shared/painting'
+import { chooseSubject, dropWrongPaintTimeWord, freeTimePaintDue, paintLocalHour, paintTraceLine } from '../../shared/painting'
 import { SPOTS } from '../../shared/zoo'
 import type { Made } from '../../shared/zoo'
 import type { YardFile } from '../../shared/changes'
@@ -3078,6 +3078,14 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         recPlanWhy = `I ${plainActPhrase(chosen.action, paramsOfAct, doneAt)}`
       }
     }
+    const recParams: Record<string, string> = { ...chosen.params }
+    if (chosen.action === 'paint' && result.success) {
+      const rc = (result.changes ?? {}) as Record<string, unknown>
+      const actualSubject = typeof rc.subject === 'string' ? rc.subject : ''
+      const actualTitle = typeof rc.painting === 'string' ? rc.painting : ''
+      if (actualSubject) recParams.subject = actualSubject
+      if (actualTitle) recParams.title = dropWrongPaintTimeWord(actualTitle, paintLocalHour(result.timestamp, 12))
+    }
     const record: DecisionRecord = {
       at: result.timestamp,
       startedAt: result.timestamp,
@@ -3087,7 +3095,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       notice: chosen.notice,
       interest: chosen.interest,
       action: chosen.action,
-      params: chosen.params,
+      params: recParams,
       because: recordBecause,
       // every real act has a real line in its record, even when the yard took
       // the act without words. No feeling and no new act is invented here.

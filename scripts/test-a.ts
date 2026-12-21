@@ -94,14 +94,14 @@ export const run = async (): Promise<void> => {
       state: a,
       soul: s,
       action: 'paint',
-      params: { subject: 'tree', title: 'the tree at noon' },
+      params: { subject: 'tree', title: 'the tree' },
       now: new Date(),
       madeDir: join(root, 'made'),
       secs: 60,
     })
     const { can, cannot } = offersOf(world)
     const seen = observeOf({ view: world, can, cannot, now: new Date(), blockLeft: 240, last: a.last ?? null })
-    if (!seen.text.includes('the tree at noon')) return 'the painting he just made is not in the observation'
+    if (!seen.text.includes('the tree')) return 'the painting he just made is not in the observation'
     if (!seen.text.includes('The last thing you did')) return 'the last action is not in the observation'
     return null
   })
