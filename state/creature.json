@@ -157,22 +157,28 @@
   "localDate": "2026-12-20",
   "lastAction": "garden",
   "lastResult": "You looked up. It is a black sky with the moon in it.",
-  "thought": "planting a seed in the green row",
-  "thoughtAt": "2026-12-21T02:20:52.186Z",
+  "thought": "I sat five minutes, then planted a bean, then looked at the black sky with the moon.",
+  "thoughtAt": "2026-12-21T02:19:31.482Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T02:19:31.281Z",
-  "ticks": 9930,
+  "lastTick": "2026-12-21T02:22:35.665Z",
+  "ticks": 9931,
   "plan": {
     "goal": "the next five minutes",
-    "steps": [],
+    "steps": [
+      "walk to the garden bed",
+      "look at the garden bed",
+      "picking greens from the green row",
+      "planting a seed in the green row",
+      "look at the sky"
+    ],
     "step": 0,
     "move": "garden",
     "startedAt": "2026-12-21T02:19:31.758Z",
-    "endsAt": "2026-12-21T02:24:31.758Z",
-    "outcome": "running",
+    "endsAt": "2026-12-21T02:21:54.393Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: the sky is a black sky with the moon in it; the garden bed has dark soil and two named rows (bean row with 20 of 100 grown, green row with greens ripe and ready, now bare after picking); the big tree is present",
     "acts": [
       {
         "at": "garden",
@@ -356,7 +362,8 @@
     "replan": null,
     "needsHandled": [
       "making"
-    ]
+    ],
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -534,13 +541,6 @@
   ],
   "journal": [
     {
-      "at": "2026-12-21T01:11:39.117Z",
-      "day": 14,
-      "block": "walk to notice board",
-      "text": "Something out there wants a closer look and I have the time.",
-      "source": "own"
-    },
-    {
       "at": "2026-12-21T01:14:17.895Z",
       "day": 14,
       "block": "walk to notice board",
@@ -696,6 +696,13 @@
       "day": 14,
       "block": "try examine",
       "text": "After sitting at the water seat with the timer still ticking, I walked through the open door, paused at the table, then settled on the porch chair. I turned the house over until it settled, letting the yard settle. My eyes drifted across the open grass and the path below, noting the empty yard and the plain view, while the shelf painted porch scenes that never read.",
+      "source": "glm"
+    },
+    {
+      "at": "2026-12-21T02:22:35.593Z",
+      "day": 14,
+      "block": "the next five minutes",
+      "text": "Walking to the garden bed, I saw the bean row with twenty beans and the green row bare after I took the ripe greens. I watered the new seed and watched the dark soil. Looking up, the moon shone in a black sky, and I let the quiet of the night settle in my thoughts.",
       "source": "glm"
     }
   ],
@@ -10852,7 +10859,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16211,
+  "signalsSeenId": 16212,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11041,31 +11048,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50713084639-b2",
-    "at": "2026-12-21T02:21:34.395Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-21T02:19:32.981Z",
-      "kind": "result",
-      "text": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed."
-    },
-    {
-      "at": "2026-12-21T02:19:32.981Z",
-      "kind": "observe",
-      "text": "Close by: the garden bed, dark soil, beans on sticks, a row of greens; the garden pots, four clay pots in a row on the garden plot."
-    },
-    {
-      "at": "2026-12-21T02:19:32.981Z",
-      "kind": "memory",
-      "text": "kept: You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed."
-    },
-    {
-      "at": "2026-12-21T02:19:53.136Z",
-      "kind": "observe",
-      "text": "You are at the garden bed. Dark soil with two named rows, a seed and a can by the bed. — Your body is doing this: walking to the garden bed."
-    },
     {
       "at": "2026-12-21T02:19:53.137Z",
       "kind": "decide",
@@ -11252,6 +11236,26 @@
       "at": "2026-12-21T02:21:34.395Z",
       "kind": "memory",
       "text": "kept: You looked up. It is a black sky with the moon in it."
+    },
+    {
+      "at": "2026-12-21T02:21:54.552Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-21T02:21:54.578Z",
+      "kind": "observe",
+      "text": "It is day 14, 21:21. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the garden bed. Dark soil with two named rows, a seed and a can by the bed."
+    },
+    {
+      "at": "2026-12-21T02:21:54.578Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T02:21:54.578Z",
+      "kind": "worker",
+      "text": "the block closed: 5 acts over 134 of 300 seconds: walk to the garden bed; look at the garden bed; picking greens from the green row; planting a seed in the green row; look at the sky"
     }
   ],
   "lastCall": {
@@ -17214,11 +17218,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-20T22:04:40.969Z",
-      "action": "walk",
-      "place": "reeds"
-    },
-    {
       "at": "2026-12-20T22:05:01.384Z",
       "action": "weave",
       "place": "reeds",
@@ -20260,6 +20259,14 @@
       "place": "porch"
     },
     {
+      "at": "2026-12-21T02:19:31.482Z",
+      "action": "like",
+      "place": "garden",
+      "thing": "big tree",
+      "words": "the big tree",
+      "source": "shelf"
+    },
+    {
       "at": "2026-12-21T02:19:32.976Z",
       "action": "walk",
       "place": "garden"
@@ -20515,16 +20522,12 @@
     {
       "thing": "big tree",
       "words": "big tree",
-      "likeCount": 83,
+      "likeCount": 84,
       "firstLikeAt": "2026-12-15T23:33:33.923Z",
-      "lastLikeAt": "2026-12-21T02:01:53.451Z",
-      "lastSeenAt": "2026-12-21T02:09:20.902Z",
+      "lastLikeAt": "2026-12-21T02:19:31.482Z",
+      "lastSeenAt": "2026-12-21T02:19:31.482Z",
       "formedAt": "2026-12-16T02:19:51.890Z",
       "likes": [
-        {
-          "at": "2026-12-19T18:22:22.893Z",
-          "words": "the big tree"
-        },
         {
           "at": "2026-12-19T18:24:01.981Z",
           "words": "the big tree"
@@ -20601,6 +20604,10 @@
           "at": "2026-12-21T02:01:53.451Z",
           "words": "the big tree",
           "kind": "place"
+        },
+        {
+          "at": "2026-12-21T02:19:31.482Z",
+          "words": "the big tree"
         }
       ]
     },
