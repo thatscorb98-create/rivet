@@ -2422,11 +2422,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     let decisionPlan: PlanDecision | null = null
     // the act is always one the yard offers, here or in the wider list: a visit
     // that narrows the offers must not leave the chosen act without its seconds
-    const offer = (can.find((o) => o.name === chosen.action) ??
-      allCan.find((o) => o.name === chosen.action) ??
-      offered.can.find((o) => o.name === chosen.action) ??
+    const wantTo = chosen.action === 'walk' ? String(chosen.params?.to ?? '') : ''
+    const sameWalk = (o: Offer): boolean => o.name !== 'walk' || !wantTo || String(o.param ?? '') === wantTo
+    const offer = (can.find((o) => o.name === chosen.action && sameWalk(o)) ??
+      allCan.find((o) => o.name === chosen.action && sameWalk(o)) ??
+      offered.can.find((o) => o.name === chosen.action && sameWalk(o)) ??
       (chosen.action === 'walk'
-        ? ({ name: 'walk', label: `walk to ${String(chosen.params?.to ?? state.place ?? '')}`, secs: 20, needsParam: false } as unknown as Offer)
+        ? ({ name: 'walk', label: `walk to ${wantTo || String(state.place ?? '')}`, secs: 20, needsParam: false } as unknown as Offer)
         : chosen.action === 'lookup' && askOverride
           ? ({ name: 'lookup', label: 'look something up at the computer', secs: 45, needsParam: true } as unknown as Offer)
           : undefined)) as Offer
@@ -2439,7 +2441,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (!chosen.because) chosen.because = stateBecauseOf(state, offer, clockNow()) || quietBecauseOf(state)
     // While following a plan part, the because must belong to the act he really
     // does, never another candidate's reason carried from the plan text.
-    if (state.plan && !planPickDone && (!chosen.planChoice || chosen.planChoice === 'follow')) {
+    if (state.plan && !planPickDone && !askOverride && (!chosen.planChoice || chosen.planChoice === 'follow')) {
       const actPhrase = [chosen.doing, offer.label, chosen.action].filter(Boolean).join(' ')
       if (actPhrase && !reasonMatchesWhat(chosen.because, actPhrase)) {
         const freshActWhy = reasonForAct(actPhrase, chosen.because)
