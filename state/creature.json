@@ -157,22 +157,25 @@
   "localDate": "2026-12-21",
   "lastAction": "house",
   "lastResult": "You stood at the house and did nothing at all for a while.",
-  "thought": "I sat and watched the dusk settle.",
-  "thoughtAt": "2026-12-21T23:14:12.586Z",
+  "thought": "I stood at the house and did nothing at all for a while",
+  "thoughtAt": "2026-12-21T23:16:38.621Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T23:16:38.160Z",
-  "ticks": 10378,
+  "lastTick": "2026-12-21T23:18:25.014Z",
+  "ticks": 10379,
   "plan": {
     "goal": "wind down and rest for the night",
-    "steps": [],
+    "steps": [
+      "walking to the house",
+      "rest quietly where he is"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-21T23:16:41.278Z",
-    "endsAt": "2026-12-21T23:21:41.278Z",
-    "outcome": "running",
+    "endsAt": "2026-12-21T23:17:28.079Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: I stood at the house and did nothing at all for a while",
     "acts": [
       {
         "at": "house",
@@ -556,7 +559,8 @@
         }
       ]
     },
-    "carry": null
+    "carry": null,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -5388,7 +5392,7 @@
       "id": "painting-1797804939605",
       "at": "2026-12-20T22:15:39.605Z",
       "kind": "painting",
-      "title": "the house",
+      "title": "the house at night",
       "drawing": {
         "title": "the house at evening",
         "shapes": [
@@ -6433,7 +6437,7 @@
       "id": "painting-1797839716867",
       "at": "2026-12-21T07:55:16.867Z",
       "kind": "painting",
-      "title": "the sky",
+      "title": "the sky at dawn",
       "drawing": {
         "title": "the dark sky",
         "shapes": [
@@ -8531,7 +8535,7 @@
       "id": "painting-1797879077157",
       "at": "2026-12-21T18:51:17.157Z",
       "kind": "painting",
-      "title": "the sky",
+      "title": "the sky at evening",
       "drawing": {
         "title": "the sky at midday",
         "shapes": [
@@ -8838,7 +8842,7 @@
       "id": "painting-1797884645181",
       "at": "2026-12-21T20:24:05.181Z",
       "kind": "painting",
-      "title": "the house",
+      "title": "the house at dusk",
       "drawing": {
         "title": "the house",
         "shapes": [
@@ -9893,7 +9897,7 @@
       "id": "painting-1797891145287",
       "at": "2026-12-21T22:12:25.287Z",
       "kind": "painting",
-      "title": "the notebook",
+      "title": "the notebook at night",
       "drawing": {
         "title": "the notebook",
         "shapes": [
@@ -10108,7 +10112,7 @@
       "id": "painting-1797892822320",
       "at": "2026-12-21T22:40:22.320Z",
       "kind": "painting",
-      "title": "a cat",
+      "title": "a cat at night",
       "drawing": {
         "title": "a cat",
         "shapes": [
@@ -10546,7 +10550,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 17739,
+  "signalsSeenId": 17740,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10735,27 +10739,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50922307551-b3",
-    "at": "2026-12-21T23:17:06.084Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-21T23:14:44.075Z",
-      "kind": "decide",
-      "text": "arrival: examine at streetbench"
-    },
-    {
-      "at": "2026-12-21T23:14:44.078Z",
-      "kind": "decide",
-      "text": "examine: Something out there wants a closer look and I have the time.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T23:14:44.078Z",
-      "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
-    },
     {
       "at": "2026-12-21T23:14:44.083Z",
       "kind": "act",
@@ -10946,6 +10931,21 @@
       "at": "2026-12-21T23:17:06.084Z",
       "kind": "memory",
       "text": "kept: You stood at the house and did nothing at all for a while."
+    },
+    {
+      "at": "2026-12-21T23:17:28.834Z",
+      "kind": "observe",
+      "text": "It is day 15, 18:16. The light is dusk, the sea going dark. clear, the sea doing its one colour. — Your body is doing this: standing still."
+    },
+    {
+      "at": "2026-12-21T23:17:28.834Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T23:17:28.835Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 42 of 300 seconds: walking to the house; rest quietly where he is"
     }
   ],
   "lastCall": {
@@ -17322,22 +17322,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-21T18:50:49.045Z",
-      "action": "answer",
-      "place": "studio",
-      "words": "Today I read 'You are not free' and picked a bean from the empty seed pot. I sat on the porch as midday passed and the picture I painted stayed safe. I do not know why these acts matter, but they are the things I did.",
-      "datedAt": "2026-12-21T18:50:49.045Z"
-    },
-    {
-      "at": "2026-12-21T18:50:56.611Z",
-      "action": "intention",
-      "place": "studio",
-      "change": "took",
-      "title": "water study",
-      "doneWhen": "the row or pot is watered",
-      "because": "I have looked at the pond"
-    },
-    {
       "at": "2026-12-21T18:50:56.611Z",
       "action": "walk",
       "place": "studio",
@@ -20318,6 +20302,21 @@
       "sitting": true
     },
     {
+      "at": "2026-12-21T23:16:38.621Z",
+      "action": "like",
+      "place": "house",
+      "thing": "the house",
+      "words": "the house",
+      "source": "shelf"
+    },
+    {
+      "at": "2026-12-21T23:16:38.622Z",
+      "action": "answer",
+      "place": "house",
+      "words": "I carried the full bucket along the edge and tipped it onto the mound. The bucket is empty and the mound is higher. I sat at the porch as dusk fell and looked out over the yard. I wrote about the easel. These are the things I did, and they are the shape of this day.",
+      "datedAt": "2026-12-21T23:16:38.621Z"
+    },
+    {
       "at": "2026-12-21T23:16:45.668Z",
       "action": "walk",
       "place": "house",
@@ -20476,16 +20475,12 @@
     {
       "thing": "the house",
       "words": "the house",
-      "likeCount": 139,
+      "likeCount": 140,
       "firstLikeAt": "2026-12-16T01:24:46.860Z",
-      "lastLikeAt": "2026-12-21T22:04:33.236Z",
-      "lastSeenAt": "2026-12-21T22:04:33.236Z",
+      "lastLikeAt": "2026-12-21T23:16:38.621Z",
+      "lastSeenAt": "2026-12-21T23:16:38.621Z",
       "formedAt": "2026-12-16T02:47:50.088Z",
       "likes": [
-        {
-          "at": "2026-12-19T08:05:00.882Z",
-          "words": "the house"
-        },
         {
           "at": "2026-12-19T08:05:36.667Z",
           "words": "the house"
@@ -20560,6 +20555,10 @@
         },
         {
           "at": "2026-12-21T22:04:33.236Z",
+          "words": "the house"
+        },
+        {
+          "at": "2026-12-21T23:16:38.621Z",
           "words": "the house"
         }
       ]
@@ -21061,6 +21060,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1797894998621-1290",
+      "at": "2026-12-21T23:16:38.621Z",
+      "words": "I carried the full bucket along the edge and tipped it onto the mound. The bucket is empty and the mound is higher. I sat at the porch as dusk fell and looked out over the yard. I wrote about the easel. These are the things I did, and they are the shape of this day."
+    },
     {
       "id": "ans-1797894696320-1289",
       "at": "2026-12-21T23:11:36.320Z",
