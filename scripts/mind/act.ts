@@ -54,7 +54,7 @@ import { isSelfPicture, spotOf, type Made, type PendingPainting, type SpotKey } 
 import { seenFrom, thingNamed as thingInYard } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
 import { currentPlanPartWhat } from './dayplan'
-import { plainJournalBlock } from '../../shared/say'
+import { plainJournalBlock, plainPaintingName } from '../../shared/say'
 import { journalEntryAllowed } from './journal'
 import { pageHtml, slugOf } from './brief'
 import {
@@ -1627,13 +1627,18 @@ export function perform(args: ActArgs): ActionResult {
         titleAsk = ''
       }
     }
+    // The subject and the title are plain names of the thing on the paper:
+    // no trailing count and no stray view or mood adjective. The look, which is
+    // the stable subject key, is kept as it is so gallery order does not move.
+    subject = plainPaintingName(subject) || subject
     const core = isCoreSubject(subject)
     const lookCore = isCoreSubject(look) ? look : null
-    const named = titleAsk || (core ? paintedWordsOf('', subject, labelOf(spotOf(state.place).key)) : subject).slice(0, 40)
+    const rawNamed = titleAsk || (core ? paintedWordsOf('', subject, labelOf(spotOf(state.place).key)) : subject)
+    const named = plainPaintingName(rawNamed).slice(0, 40)
     // a title has to name the thing that is really on the paper, real or imagined
     const fits = titleFitsPaint(named, subject, look, source.imagined)
-    const words = (fits && named ? named : subjectTitle(subject, when)).slice(0, 40)
-    const title = uniqueTitle(words, lastTitles, when)
+    const words = (fits && named ? named : plainPaintingName(subjectTitle(subject, when))).slice(0, 40)
+    const title = plainPaintingName(uniqueTitle(words, lastTitles, when)) || words
     // his own note on the last picture asks for one concrete change, and this
     // picture makes it: three colours when he said the picture carried too many,
     // the thing off the middle when he said it sat there, a bigger thing when he

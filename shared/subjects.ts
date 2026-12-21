@@ -590,19 +590,24 @@ export function uniqueTitle(suggested: string, last: string[] = [], when: Compos
   const detail = DETAILS[(Math.max(0, Math.floor(when.count ?? 0)) * 3 + Math.max(1, Math.floor(when.day ?? 1))) % DETAILS.length]
   // the light, then the view, then the small thing at the edge: a title that
   // names the thing he drew, and says which picture of it this is
+  const viewPhrase = view.word === 'wide' ? 'in a wide view' : view.word
   const tries = [
     `${bare} at ${light.word}`,
-    `${view.word} ${bare}`,
-    `${bare} ${Math.max(2, Math.floor(when.count ?? 0) + 1)}`,
-    `${bare} ${detail.word}`,
+    `${bare} ${viewPhrase}`,
+    `${bare} with ${detail.word}`,
+    `a new picture of ${bare}`,
+    `another view of ${bare}`,
   ].filter((t) => t.toLowerCase() !== base.toLowerCase())
   for (const t of tries) {
     const words = t.split(' ')
     const made = words.length > 5 ? words.slice(0, 5).join(' ') : t
     if (!seen.has(made.toLowerCase())) return made
   }
-  for (let n = 2; n < 40; n++) {
-    const made = `${base} ${n}`
+  for (let n = 0; n < 40; n++) {
+    const v = VIEWS[n % VIEWS.length]!
+    const d = DETAILS[(n + Math.floor(when.count ?? 0) + Math.floor(when.day ?? 1)) % DETAILS.length]!
+    const vp = v.word === 'wide' ? 'in a wide view' : v.word
+    const made = `${bare} ${vp} with ${d.word}`
     if (!seen.has(made.toLowerCase())) return made
   }
   return `${base} again`

@@ -17,8 +17,8 @@ import type { ModelCall } from './model'
 import { askNvidia, lineStopped } from './model'
 import { localDateKey, localHour } from './apply'
 import { plainWriting } from '../../shared/words'
-import { askMayRetry, askPartMatches, askPartText, askPartWhy, openHisAsks, type HisAsk } from '../../shared/asks'
-import { plainPlanWhyFor, plainSay, sayLineBad } from '../../shared/say'
+import { askMayRetry, askPartMatches, askPartText, askPartWhy, askTopicOf, openHisAsks, type HisAsk } from '../../shared/asks'
+import { plainActPhrase, plainPartWhat, plainPlanWhyFor, plainSay, sayLineBad } from '../../shared/say'
 
 /** A need at or past this mark is loud enough to change the plan. */
 export const HIGH_NEED = 0.6
@@ -118,6 +118,7 @@ export type PlanWindow = { at: string; startHour: number; endHour: number }
 
 /** The day's slots, each with a label that matches its real hour window. */
 export const PLAN_WINDOWS: PlanWindow[] = [
+  { at: 'deep night', startHour: 0, endHour: 5 },
   { at: 'early morning', startHour: 5, endHour: 8 },
   { at: 'morning', startHour: 8, endHour: 12.5 },
   { at: 'late morning', startHour: 9, endHour: 12.5 },
@@ -143,7 +144,8 @@ export function windowForAt(at: string, _hour: number = 12): PlanWindow | null {
   if (!lower) return null
   const exact = PLAN_WINDOWS.find((w) => w.at === lower)
   if (exact) return exact
-  if (/late night|deep night/.test(lower)) return PLAN_WINDOWS.find((w) => w.at === 'late night')!
+  if (/deep night/.test(lower)) return PLAN_WINDOWS.find((w) => w.at === 'deep night')!
+  if (/late night/.test(lower)) return PLAN_WINDOWS.find((w) => w.at === 'late night')!
   if (/early morning|dawn|daybreak/.test(lower)) return PLAN_WINDOWS.find((w) => w.at === 'early morning')!
   if (/late morning/.test(lower)) return PLAN_WINDOWS.find((w) => w.at === 'late morning')!
   if (/\bmorning\b/.test(lower)) return PLAN_WINDOWS.find((w) => w.at === 'morning')!
@@ -198,13 +200,12 @@ export function windowForNewPart(at: string, hour: number): PlanWindow {
   const h = Math.max(0, Math.min(23.99, Number.isFinite(hour) ? hour : 12))
   const named = windowForAt(at, h)
   if (named && named.endHour > h) return named
-  const future = PLAN_WINDOWS.filter((w) => w.endHour > h)
-  if (!future.length) return windowAheadAt(h)
-  if (named && named.startHour >= h) return named
-  // At a late hour only the one open late window remains; otherwise pick the
-  // next window whose start is still ahead when there is one.
-  const ahead = future.find((w) => w.startHour >= h)
-  return ahead ?? future[0]
+  const current = windowAtHour(h)
+  // A passed window never comes back for a new part: use the open window that
+  // holds this hour, or the next window still ahead.
+  if (named && named.endHour <= h) return current
+  const future = PLAN_WINDOWS.filter((w) => w.startHour >= h && w.endHour > h && w.at !== current.at)
+  return future[0] ?? current
 }
 
 const normPartText = (value: unknown): string => String(value ?? '').toLowerCase().replace(/\s+/g, ' ').trim()
@@ -306,13 +307,39 @@ const normalizeDroppedRecord = (raw: DroppedPart): DroppedPart => {
   }
 }
 
-/** True when a plan goal is empty or talks about minutes instead of a real part or act. */
+const GOAL_GENERIC = new Set([
+  'make', 'making', 'something', 'anything', 'nothing', 'thing', 'things', 'real', 'small', 'hands',
+  'hand', 'do', 'one', 'here', 'open', 'time', 'loose', 'plan', 'today', 'day', 'part', 'next',
+  'step', 'take', 'go', 'keep', 'try', 'want', 'like', 'need', 'feel', 'some', 'more', 'all', 'own',
+  'my', 'me', 'i', 'the', 'a', 'an', 'of', 'to', 'for', 'with', 'in', 'on', 'at', 'from', 'and', 'or',
+  'it', 'its', 'this', 'that', 'by', 'as', 'into', 'about', 'after', 'before', 'while', 'can', 'will',
+  'look', 'after', 'sit', 'down', 'around', 'find', 'answer', 'question', 'asked', 'ask', 'mine',
+])
+
+/** True when a goal phrase names a real thing, not a bare template or a fragment. */
+export const goalNamesThing = (goal: unknown): boolean => {
+  const line = clean(goal)
+  if (!line) return false
+  if (/\ba-\d{3,}\b|["\u201c\u201d?]|\bCurbin\b/i.test(line)) return false
+  if (sayLineBad(line)) return false
+  if (/\b(?:pausing my plan|keep making until it feels real|loose plan for today|open time)\b/i.test(line)) return false
+  if (/^look after the small things\b/i.test(line)) return false
+  const words = line.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
+  if (!words.length) return false
+  if (words.some((w) => w === 'it') && !words.some((w) => !GOAL_GENERIC.has(w) && w !== 'it')) return false
+  const concrete = words.filter((w) => w.length > 2 && !GOAL_GENERIC.has(w) && !/^\d+$/.test(w))
+  return concrete.length > 0
+}
+
+/** True when a plan goal is empty, a template, a fragment, or has no real thing. */
 export const goalNeedsPlain = (goal: unknown): boolean => {
   const line = cleanSentence(goal, 30)
   if (!line) return true
   if (/\bminutes?\b/i.test(line)) return true
   if (/\bloose plan for today\b/i.test(line)) return true
-  return false
+  if (/^make something real(?: with my hands)?$/i.test(line)) return true
+  if (/^find an answer to my question$/i.test(line)) return true
+  return !goalNamesThing(line)
 }
 
 /** The plain what sentence of the part in front of him now. */
@@ -325,16 +352,70 @@ export const currentPlanPartWhat = (plan: Plan | null | undefined): string => {
   return cleanSentence(cur?.what, 30)
 }
 
-/** The plain goal for a plan: its real goal, or the current part, or the act chosen. */
+const concretePartGoal = (what: unknown): string => {
+  const line = cleanSentence(plainPartWhat(what), 30)
+  if (!line || goalNeedsPlain(line)) return ''
+  return line
+}
+
+/** The best concrete goal from the plan parts: every part gets a look, current first. */
+const goalFromPlanParts = (plan: Plan | null | undefined): string => {
+  const parts = plan?.parts ?? []
+  if (!parts.length) return ''
+  const stored = typeof plan?.part === 'number' && plan.part >= 0 && plan.part < parts.length ? plan.part : -1
+  const order = [
+    ...(stored >= 0 ? [stored] : []),
+    ...parts.map((_, i) => i).filter((i) => i !== stored),
+  ]
+  const live = order.filter((i) => parts[i] && !partDead(parts[i]!))
+  // Prefer a concrete part that is not an ask, so the goal is a real thing he can do.
+  for (const i of live) {
+    const p = parts[i]!
+    if (looksLikeAskPart(p.what)) continue
+    const g = concretePartGoal(p.what)
+    if (g) return g
+  }
+  for (const i of live) {
+    const g = concretePartGoal(parts[i]!.what)
+    if (g) return g
+  }
+  for (const i of order) {
+    const g = concretePartGoal(parts[i]?.what)
+    if (g) return g
+  }
+  return ''
+}
+
+/** The plain goal for a plan: its real concrete goal, or a concrete part, or the act chosen. */
 export const plainPlanGoal = (plan: Plan | null | undefined, fallback = ''): string => {
   const goal = cleanSentence(plan?.goal, 30)
   if (goal && !goalNeedsPlain(goal)) return goal
-  return currentPlanPartWhat(plan) || cleanSentence(fallback, 30) || 'open time'
+  const fromParts = goalFromPlanParts(plan)
+  if (fromParts) return fromParts
+  const fb = cleanSentence(fallback, 30)
+  if (fb && !goalNeedsPlain(fb)) return fb
+  return 'paint the house'
+}
+
+/** The goal for this state: a real concrete part, else a concrete recent act. */
+export const planGoalFor = (state: CreatureState, plan: Plan | null | undefined, fallback = ''): string => {
+  const goal = cleanSentence(plan?.goal, 30)
+  if (goal && !goalNeedsPlain(goal)) return goal
+  const fromParts = goalFromPlanParts(plan)
+  if (fromParts) return fromParts
+  for (const d of [...(state.decisions ?? [])].reverse()) {
+    if (!d) continue
+    const g = cleanSentence(plainPartWhat(plainActPhrase(d.action, (d.params ?? {}) as Record<string, unknown>)), 30)
+    if (g && !goalNeedsPlain(g)) return g
+  }
+  const fb = cleanSentence(fallback, 30)
+  if (fb && !goalNeedsPlain(fb)) return fb
+  return 'paint the house'
 }
 
 /** True when a part or its reason claims to answer an ask or request. */
 export const looksLikeAskPart = (text: unknown): boolean =>
-  /\b(?:answer|answering|answered|respond|reply|settle|settling)\b[^.!?]{0,80}\b(?:ask|request|question)\b|\bmy own (?:ask|request)\b/i.test(String(text ?? ''))
+  /\b(?:answer|answering|answered|respond|reply|settle|settling)\b[^.!?]{0,80}\b(?:ask|request|question)\b|\bmy own (?:ask|request)\b|\bfind an answer to my question\b/i.test(String(text ?? ''))
 
 /** The stored ask a part names by id and exact quoted text, or null. */
 export function storedAskForPart(state: CreatureState, text: unknown): HisAsk | null {
@@ -478,7 +559,15 @@ export function sanitizePlanParts(
     dropped = addDropped(dropped, p, p.note || p.why, new Date(p.revisedAt ?? now.toISOString()))
   }
   const synced = syncAskParts(kept, state, now)
-  const finalParts = synced.parts
+  let finalParts = synced.parts
+  // No paused part may sit in a window that already ended, and while there are
+  // open parts one of them must sit in the window that holds this hour.
+  finalParts = finalParts.map((p) => {
+    if (p.status === 'paused' && Number.isFinite(p.endHour) && hour >= Number(p.endHour)) {
+      return { ...p, status: 'missed' as const, note: missedPartNote(p), revisedAt: now.toISOString() }
+    }
+    return p
+  })
   const visibleKeys = new Set(finalParts.map((p) => normPartText(p.what)))
   const seenDrop = new Set<string>()
   const shortLog: DroppedPart[] = []
@@ -503,10 +592,12 @@ export function sanitizePlanParts(
 /** Windows still ahead of now, preferring those that start in the future. */
 const fallbackWindows = (hour: number): PlanWindow[] => {
   const h = Math.max(0, Math.min(23.99, Number.isFinite(hour) ? hour : 12))
-  const future = PLAN_WINDOWS.filter((w) => w.startHour >= h && w.endHour > h)
-  if (future.length >= 3) return future
-  const ahead = PLAN_WINDOWS.filter((w) => w.endHour > h)
-  return ahead.length ? ahead : [windowAheadAt(h)]
+  const current = windowAtHour(h)
+  const future = PLAN_WINDOWS.filter((w) => w.startHour >= h && w.endHour > h && w.at !== current.at)
+  const slots = [current, ...future]
+  if (slots.length >= 3) return slots
+  const ahead = PLAN_WINDOWS.filter((w) => w.endHour > h && !slots.some((s) => s.at === w.at))
+  return [...slots, ...ahead].slice(0, 4)
 }
 
 /** Three real parts from his own state, used only when the morning call fails. */
@@ -710,6 +801,21 @@ export async function ensureDayPlan(args: {
   const priorClean = prior?.day === today ? sanitizePlanParts(prior.parts ?? [], prior.droppedParts ?? [], state, now) : null
   const oldDropped = priorClean?.droppedParts ?? []
   const sanitized = sanitizePlanParts(parts, oldDropped, state, now)
+  // A fresh plan's open window must hold the local hour now; if the model chose
+  // only future windows, move the current open part into the window holding this hour.
+  {
+    const currentWin = windowAtHour(hour)
+    const openNow = sanitized.parts.filter(partIsOpen)
+    if (openNow.length && !openNow.some((p) => Number.isFinite(p.startHour) && Number.isFinite(p.endHour) && hour >= Number(p.startHour) && hour < Number(p.endHour))) {
+      const pref = sanitized.part
+      const tIdx = typeof pref === 'number' && pref >= 0 && sanitized.parts[pref] && partIsOpen(sanitized.parts[pref]!) ? pref : sanitized.parts.findIndex(partIsOpen)
+      if (tIdx >= 0 && sanitized.parts[tIdx]) {
+        sanitized.parts[tIdx] = { ...sanitized.parts[tIdx]!, at: currentWin.at, startHour: currentWin.startHour, endHour: currentWin.endHour }
+        sanitized.part = tIdx
+        sanitized.openTime = false
+      }
+    }
+  }
   const writesBase = prior?.day === today ? prior.planWrites ?? [] : []
   const writes = [
     ...writesBase,
@@ -736,6 +842,9 @@ export async function ensureDayPlan(args: {
     ...(state.dayReflection?.text
       ? { fromReflection: clean(state.dayReflection.text, 120), fromReflectionAt: state.dayReflection.at }
       : {}),
+  }
+  if (state.plan && goalNeedsPlain(state.plan.goal)) {
+    state.plan.goal = planGoalFor(state, state.plan, '')
   }
   state.events = [
     ...(state.events ?? []),
@@ -1150,7 +1259,13 @@ const articleFor = (raw: string): string => {
 
 /** Build a full plain first-person sentence that names the real subject. */
 export const reasonForSubject = (subject: string): string => {
-  if (/^answer my ask\b|\ba-\d{3,}\b/i.test(subject)) return 'I want to find an answer to my question'
+  if (/^find an answer to my question\b/i.test(clean(subject))) return cleanSentence(`I want to ${clean(subject)}`, 24)
+  if (/^answer my ask\b|\ba-\d{3,}\b/i.test(subject)) {
+    const q = clean(subject).match(/:\s*"([^"]+)"/)?.[1] ?? ''
+    const topic = askTopicOf(q)
+    return topic ? `I want to find an answer to my question about ${topic}` : 'I want to find an answer to my question'
+  }
+  if (/\bI want to see It\b|^It\b/.test(clean(subject))) return 'I want to look at what is here'
   if (/[?\"\u201c\u201d]|\bhow do i\b|\bwhat is\b|\bthe\s+(?:how|what|why|where|when|who|which)\b/i.test(subject))
     return 'I want to follow what pulls me now'
   let s = cleanSentence(subject, 12).replace(/[.,;:!?]+$/, '').trim()
@@ -1793,8 +1908,56 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
   }
   const synced = syncAskParts(parts, state, now)
   for (const c of synced.changes) changes.push(c)
-  parts = synced.parts
+  parts = synced.parts.map((p) => {
+    const fixed: DayPart = { ...p }
+    // plain part text: an ask part keeps its plain topic form, never an id or quote
+    const ask = storedAskForPart(state, fixed.what)
+    const what = ask ? askPartText(ask) : plainPartWhat(fixed.what)
+    if (what && what !== fixed.what) {
+      fixed.what = what
+      changes.push(`plain-wrote part what "${what}"`)
+    }
+    const rawWhy = String(fixed.why ?? '').replace(/\s*,?\s*and keep making until it feels real\.?$/i, '').replace(/\s*,?\s*and I am pausing my plan\b.*$/i, '').trim()
+    const why = plainPlanWhy(rawWhy) || reasonForSubject(fixed.what)
+    if (why !== fixed.why) {
+      fixed.why = why
+      changes.push(`plain-wrote part why "${why}"`)
+    }
+    if (fixed.note) {
+      const note = plainPlanWhy(fixed.note) || reasonForSubject(fixed.what)
+      if (note !== fixed.note) {
+        fixed.note = note
+        changes.push(`plain-wrote part note "${note}"`)
+      }
+    }
+    let norm = normalizePartWindow(fixed, hour, now)
+    if (norm.status === 'paused' && Number.isFinite(norm.endHour) && hour >= Number(norm.endHour)) {
+      norm = { ...norm, status: 'missed', note: missedPartNote(norm), revisedAt: now.toISOString() }
+      changes.push(`closed paused part "${norm.what}" whose window ended`)
+    }
+    return norm
+  })
   const askIdx = synced.askIdx
+  // The open window of the plan must contain the local hour. If no open part
+  // does, move the current open part into the window that holds this hour.
+  const currentWin = windowAtHour(hour)
+  const openParts = parts.filter(partIsOpen)
+  const hasCurrentWin = openParts.some((p) => Number.isFinite(p.startHour) && Number.isFinite(p.endHour) && hour >= Number(p.startHour) && hour < Number(p.endHour))
+  if (openParts.length && !hasCurrentWin) {
+    const storedIdx = typeof plan.part === 'number' && plan.part >= 0 && plan.part < parts.length ? plan.part : -1
+    const targetIdx = storedIdx >= 0 && parts[storedIdx] && partIsOpen(parts[storedIdx]!) ? storedIdx : parts.findIndex(partIsOpen)
+    if (targetIdx >= 0 && parts[targetIdx]) {
+      parts[targetIdx] = {
+        ...parts[targetIdx]!,
+        at: currentWin.at,
+        startHour: currentWin.startHour,
+        endHour: currentWin.endHour,
+      }
+      plan.part = targetIdx
+      plan.openTime = false
+      changes.push(`moved the open part to the ${currentWin.at} window that holds this hour`)
+    }
+  }
   plan.parts = parts.slice(0, MAX_PLAN_PARTS)
   plan.droppedParts = dropped
   cleanField(plan as unknown as Record<string, unknown>, 'partNote')
@@ -1812,7 +1975,7 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
   if (goalNeedsPlain(plan.goal)) {
     const lastDec = [...(state.decisions ?? [])].reverse().find((d) => d && ((d as unknown as { doing?: string }).doing || d.action))
     const fallback = cleanSentence((lastDec as unknown as { doing?: string } | undefined)?.doing ?? '') || cleanSentence(lastDec?.action ?? '')
-    const goal = currentPlanPartWhat(plan) || fallback || 'open time'
+    const goal = planGoalFor(state, plan, fallback)
     if (goal !== plan.goal) {
       plan.goal = goal
       changes.push(`plain-wrote plan goal "${goal}"`)

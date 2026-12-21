@@ -1,6 +1,8 @@
 import type { CreatureState } from '../../shared/types'
 import { plainWriting, realWords, wholeTitle } from '../../shared/words'
-import { plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPlanWhyFor, plainSay, sayLineBad } from '../../shared/say'
+import { plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSay, reasonHasFixedTail, sayLineBad, varyRepeatReason } from '../../shared/say'
+import { askPartMatches, askPartText, askPartWhy } from '../../shared/asks'
+import { goalNeedsPlain, planGoalFor, plainPlanWhy, reasonForSubject } from './dayplan'
 import { POT_NAME, wishesOf } from '../../shared/mind'
 import { SUBJECT_KEYS, subjectTitle, titleFits, titleFitsPaint, isCoreSubject, uniqueTitle, type SubjectKey } from '../../shared/subjects'
 import { readingOf } from '../../shared/reads'
@@ -297,16 +299,27 @@ export function tidySpeech(state: CreatureState): number {
   const isAskLine = (text: string): boolean =>
     /\ba-\d{3,}\b/i.test(text) || /\banswer my ask\b/i.test(text) || asks.some((a) => a && a.text && text.includes(a.text))
 
+  const askFor = (text: unknown) => {
+    const line = String(text ?? '')
+    if (!line) return null
+    return asks.find((a) => a && askPartMatches(line, a)) ?? null
+  }
   const plan = state.plan
   if (plan) {
     const parts = plan.parts ?? []
     const current = plan.part !== null && plan.part !== undefined && parts[plan.part] ? parts[plan.part].what : ''
     for (const p of parts) {
       if (!p) continue
-      const askPart = isAskLine(String(p.what ?? '')) || /\banswer my ask\b/i.test(String(p.what ?? ''))
-      const fallbackWhy = askPart ? 'I want to find an answer to my question' : plainPlanWhyFor('', {}, p.what, 'follow')
-      const why = plainSay(p.why, fallbackWhy)
-      const note = p.note ? plainSay(p.note, fallbackWhy) : p.note
+      const ask = askFor(p.what)
+      const what = ask ? askPartText(ask) : plainPartWhat(p.what)
+      if (what && what !== p.what) {
+        p.what = what
+        changed += 1
+      }
+      const fallbackWhy = ask ? askPartWhy(ask) : reasonForSubject(what)
+      const rawWhy = String(p.why ?? '').replace(/\s*,?\s*and keep making until it feels real\.?$/i, '').replace(/\s*,?\s*and I am pausing my plan\b.*$/i, '').trim()
+      const why = plainPlanWhy(rawWhy) || fallbackWhy
+      const note = p.note ? plainPlanWhy(p.note) || fallbackWhy : p.note
       if (why !== p.why) {
         p.why = why
         changed += 1
@@ -316,25 +329,25 @@ export function tidySpeech(state: CreatureState): number {
         changed += 1
       }
     }
-    const curAsk = isAskLine(String(current)) || /\banswer my ask\b/i.test(String(current))
-    const noteFallback = curAsk ? 'I want to find an answer to my question' : current ? plainPlanWhyFor('', {}, current, 'follow') : 'I want to keep to my plan today'
+    const curAsk = askFor(current)
+    const noteFallback = curAsk ? askPartWhy(curAsk) : current ? reasonForSubject(plainPartWhat(current)) : 'I want to keep to my plan today'
     if (plan.partNote) {
-      const fixed = plainSay(plan.partNote, noteFallback)
+      const fixed = plainPlanWhy(plan.partNote) || noteFallback
       if (fixed !== plan.partNote) {
         plan.partNote = fixed
         changed += 1
       }
     }
     if (plan.note) {
-      const fixed = plainSay(plan.note, 'I want to see what this part of the day holds')
+      const fixed = plainPlanWhy(plan.note) || 'I want to see what this part of the day holds'
       if (fixed !== plan.note) {
         plan.note = fixed
         changed += 1
       }
     }
-    if (plan.goal && (sayLineBad(plan.goal) || isAskLine(plan.goal))) {
-      const fixed = isAskLine(plan.goal) ? 'find an answer to my question' : plainJournalBlock(plan.goal)
-      if (fixed !== plan.goal) {
+    if (!plan.goal || goalNeedsPlain(plan.goal) || sayLineBad(plan.goal)) {
+      const fixed = planGoalFor(state, plan, current)
+      if (fixed && fixed !== plan.goal) {
         plan.goal = fixed
         changed += 1
       }
@@ -356,15 +369,58 @@ export function tidySpeech(state: CreatureState): number {
     }
   }
 
+  const reasonStop = new Set([
+    'the', 'and', 'for', 'with', 'from', 'that', 'this', 'into', 'over', 'under', 'about', 'after', 'before',
+    'while', 'what', 'here', 'down', 'one', 'small', 'real', 'thing', 'things', 'some', 'more', 'most',
+    'just', 'now', 'today', 'my', 'a', 'an', 'to', 'on', 'at', 'in', 'of', 'is', 'are', 'was', 'were',
+    'it', 'its', 'look', 'around', 'up', 'while', 'there', 'then', 'than', 'very', 'own', 'again',
+    'still', 'out', 'off', 'all', 'any', 'can', 'one', 'two', 'been', 'being', 'have', 'has', 'had',
+    'will', 'would', 'should', 'could', 'not', 'but', 'so', 'because', 'you', 'your',
+  ])
+  const wordsOf = (text: string): string[] =>
+    String(text ?? '')
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 3 && !reasonStop.has(w))
+  const ACT_SYNONYMS: Record<string, RegExp> = {
+    look: /\b(?:look|see|watch|examine)\b/i,
+    examine: /\b(?:look|see|watch|examine)\b/i,
+    ponder: /\b(?:think|ponder|wonder)\b/i,
+    think: /\b(?:think|ponder)\b/i,
+    sit: /\bsit\b/i,
+    porch: /\b(?:porch|sit)\b/i,
+    sky: /\bsky\b/i,
+    walk: /\b(?:walk|go|head|move)\b/i,
+    paint: /\b(?:paint|draw|picture|canvas)\b/i,
+    plant: /\b(?:plant|seed|soil|row)\b/i,
+    water: /\bwater\b/i,
+    bucket: /\b(?:bucket|sand|carry|fill)\b/i,
+    pick: /\b(?:pick|ripe|greens|bean)\b/i,
+    rest: /\b(?:rest|sit|quiet)\b/i,
+  }
+  const actFitsReason = (line: string, action: unknown, params: Record<string, unknown>): boolean => {
+    const low = String(line ?? '').toLowerCase()
+    if (!/\bI\b/i.test(low)) return false
+    const words = wordsOf(line)
+    const own = wordsOf(String(action ?? ''))
+    const act = String(action ?? '').toLowerCase()
+    const actHit = own.some((w) => words.includes(w)) || Boolean(ACT_SYNONYMS[act]?.test(low))
+    if (!actHit) return false
+    if (act === 'walk') {
+      const to = String(params.to ?? '').trim().toLowerCase()
+      if (!to) return true
+      if (words.includes(to) || low.includes(to)) return true
+      if (to === 'netcafe' && /computer|answer|look up|look for/.test(low)) return true
+      return false
+    }
+    return true
+  }
+  const prevBecause: string[] = []
+  const prevWhy: string[] = []
   for (const d of state.decisions ?? []) {
     if (!d) continue
     const params = (d.params ?? {}) as Record<string, unknown>
-    const becauseFallback = plainBecauseFor(d.action, params)
-    const because = plainSay(d.because, becauseFallback)
-    if (because !== d.because) {
-      d.because = because
-      changed += 1
-    }
     const partWhat = partWhatOfLine(d.planPart)
     const loc = String(params.to ?? '').trim().toLowerCase()
     const choice = d.planChoice ?? 'follow'
@@ -376,30 +432,79 @@ export function tidySpeech(state: CreatureState): number {
       !partWhat.toLowerCase().includes(loc) &&
       !String(d.planWhy ?? '').toLowerCase().includes(loc)
     const fallingPart = Boolean(partWhat) && (choice === 'break' || choice === 'drop' || mismatchedWalk)
+    const askishPart = /\ba-\d{3,}\b|\banswer my ask\b|\bfind an answer to my question\b/i.test(partWhat)
+
+    // because: one plain act sentence naming the thing, from the act alone.
+    const oldBecause = String(d.because ?? '')
+    let because = oldBecause
+    const becauseOk =
+      Boolean(oldBecause) &&
+      /^I\b/.test(oldBecause.trim()) &&
+      !sayLineBad(oldBecause) &&
+      !reasonHasFixedTail(oldBecause) &&
+      actFitsReason(oldBecause, d.action, params)
+    if (!becauseOk) because = plainBecauseFor(d.action, params)
+    because = varyRepeatReason(because, prevBecause.slice(-2), d.action, params, 'because')
+    if (because !== d.because) {
+      d.because = because
+      changed += 1
+    }
+
+    // planWhy: one plain act or part sentence, never a tail or another line's reason.
+    const oldWhy = String(d.planWhy ?? '')
     const fallbackWhy = plainPlanWhyFor(d.action, params, partWhat, fallingPart ? 'break' : choice)
-    const originalWhy = String(d.planWhy ?? '')
-    let planWhy = plainSay(originalWhy, fallbackWhy)
-    const badWhole =
-      !originalWhy ||
-      sayLineBad(originalWhy) ||
-      !/^I\b/.test(originalWhy.trim()) ||
-      !/\b(I|I'm|I've|I'd|I'll|my|me|mine|myself)\b/i.test(originalWhy)
-    const walkNeedsReason =
-      d.action === 'walk' &&
-      Boolean(loc) &&
-      Boolean(partWhat) &&
-      !partWhat.toLowerCase().includes(loc) &&
-      !originalWhy.toLowerCase().includes(loc) &&
-      /^I want to see\b/i.test(originalWhy)
-    if (badWhole || walkNeedsReason || planWhy.trim().toLowerCase() === because.trim().toLowerCase()) {
-      planWhy = fallbackWhy
-      if (planWhy.trim().toLowerCase() === because.trim().toLowerCase()) {
-        planWhy = `${fallbackWhy} for now`
-      }
+    let planWhy = oldWhy
+    const askishLine = askishPart && /\b(?:walk|computer|answer|look|lookup|look up)\b/i.test(oldWhy)
+    const whyOk =
+      Boolean(oldWhy) &&
+      /^I\b/.test(oldWhy.trim()) &&
+      !sayLineBad(oldWhy) &&
+      !reasonHasFixedTail(oldWhy) &&
+      (fallingPart ? actFitsReason(oldWhy, d.action, params) : actFitsReason(oldWhy, d.action, params) || askishLine)
+    if (!whyOk) planWhy = fallbackWhy
+    planWhy = varyRepeatReason(planWhy, prevWhy.slice(-2), d.action, params, 'why')
+    if (planWhy.trim().toLowerCase() === because.trim().toLowerCase()) {
+      const alt = plainPlanWhyFor(d.action, params, partWhat, fallingPart ? 'break' : choice)
+      planWhy = alt.trim().toLowerCase() === because.trim().toLowerCase()
+        ? `I am choosing to ${plainActPhrase(d.action, params)} now`
+        : alt
+      planWhy = varyRepeatReason(planWhy, [...prevWhy.slice(-2), because], d.action, params, 'why')
     }
     if (planWhy !== d.planWhy) {
       d.planWhy = planWhy
       changed += 1
+    }
+    prevBecause.push(because)
+    prevWhy.push(planWhy)
+  }
+
+  // Paintings: title and subject are plain names of the thing he drew. The
+  // subjectKey (look) stays exactly as stored, so gallery order does not move.
+  const madeList = ((state as unknown as { made?: unknown[] }).made ?? []) as Record<string, unknown>[]
+  for (const m of madeList) {
+    if (!m || typeof m !== 'object' || m.kind !== 'painting') continue
+    if (isSelfPicture(m as unknown as Made)) continue
+    if (typeof m.title === 'string') {
+      const fixed = plainPaintingName(m.title)
+      if (fixed && fixed !== m.title) {
+        m.title = fixed
+        changed += 1
+      }
+    }
+    if (typeof m.subject === 'string') {
+      const fixed = plainPaintingName(m.subject)
+      if (fixed && fixed !== m.subject) {
+        m.subject = fixed
+        changed += 1
+      }
+    }
+    const src = m.source && typeof m.source === 'object' ? (m.source as Record<string, unknown>) : null
+    if (src && typeof src.subject === 'string') {
+      const fixed = plainPaintingName(src.subject)
+      if (fixed && fixed !== src.subject) {
+        src.subject = fixed
+        changed += 1
+      }
     }
   }
 

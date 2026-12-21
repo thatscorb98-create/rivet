@@ -65,6 +65,11 @@ import {
   currentPlanPartWhat,
   ensureBlockPlan,
   goalNeedsPlain,
+  planGoalFor,
+  plainPlanGoal,
+  timeWord,
+  windowAtHour,
+  windowForNewPart,
   ensureDayPlan,
   isMachineVoiceNote,
   isPlainVoiceNote,
@@ -83,7 +88,8 @@ import { feelingLean, applyEffect } from '../shared/feelings'
 import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from './mind/pondering'
 import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, recentWonderOf, tidyWonders, wonderHasTimePhrase, wonderIsHereThing, wonderIsTemplatePlace, wonderKey, wonderNameOk, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { plainWriting } from '../shared/words'
-import { tidyPlainText } from './mind/tidy'
+import { plainActPhrase, plainBecauseFor, plainPaintingName, plainPartWhat, plainPlanWhyFor, sayLineBad, varyRepeatReason } from '../shared/say'
+import { tidyPlainText, tidySpeech } from './mind/tidy'
 import { answerPrompt, groundAnswerInTrace } from './mind/inner-life'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
 import { canonicalPlace, goalTitleOf, intentionActionOf, intentionAfterAct, keepThought, newIntentionFromChoice, runBlock, settleLoopPaint } from './mind/loop'
@@ -122,6 +128,8 @@ import {
   mergeOpenAsks,
   openAskRows,
   plainAsk,
+  askPartText,
+  askTopicOf,
   reconcileAsks,
   recordAsk,
   sameAskSubject,
@@ -14341,3 +14349,234 @@ check(399, 'plain writing fixes double articles, glued prefixes and stored sente
   return null
 })
 
+
+// Check 400: live reason tails are removed. planWhy and because come from the
+// act alone, one plain first-person sentence naming the thing, and no reason
+// repeats more than twice in a row.
+check(400, 'planWhy and because name the act alone, never the fixed pausing tail, and a third repeat changes', () => {
+  const oldTail = 'I am choosing to walk to the house now, and I am pausing my plan to make something real with my hands'
+  if (!sayLineBad(oldTail)) return 'the old live pausing tail is still accepted as plain'
+  const liveCases: { action: string; params: Record<string, unknown>; word: RegExp }[] = [
+    { action: 'walk', params: { to: 'house' }, word: /\bhouse\b/i },
+    { action: 'sky', params: {}, word: /\bsky\b/i },
+    { action: 'porch', params: {}, word: /\bporch\b/i },
+    { action: 'sit', params: {}, word: /\bsit\b/i },
+    { action: 'ponder', params: {}, word: /\bthink\b/i },
+    { action: 'look', params: { at: 'the sky' }, word: /\bsky\b/i },
+  ]
+  for (const c of liveCases) {
+    const part = 'make something real with my hands'
+    const why = plainPlanWhyFor(c.action, c.params, part, 'break')
+    const because = plainBecauseFor(c.action, c.params)
+    for (const line of [why, because]) {
+      if (!/^I\b/.test(line)) return `a reason is not first person for ${c.action}: ${line}`
+      if (/\band I am pausing my plan\b/i.test(line)) return `the fixed pausing tail stayed for ${c.action}: ${line}`
+      if (/\bCurbin\b/i.test(line) || /\byou\b/i.test(line)) return `a reason has a bad name or second person: ${line}`
+      if (line.split(/[.!?]/).filter((x) => x.trim()).length !== 1) return `a reason is not one sentence: ${line}`
+      if (!c.word.test(line)) return `a reason does not name the act's thing for ${c.action}: ${line}`
+    }
+    if (why === because) return `planWhy equals because for ${c.action}: ${why}`
+  }
+  if (sayLineBad(plainPlanWhyFor('porch', {}, '', 'break'))) return 'the porch reason from the act alone is not plain'
+  if (!/\bhouse\b/i.test(plainActPhrase('walk', { to: 'house' }))) return 'the walk phrase lost its thing'
+  if (plainPartWhat(' make something real with my hands ' ) !== 'make something real with my hands') return `plainPartWhat did not trim the part: ${plainPartWhat(' make something real with my hands ')}`
+  const same = 'I am choosing to walk to the house now'
+  const third = varyRepeatReason(same, [same, same], 'walk', { to: 'house' }, 'why')
+  if (third.toLowerCase() === same.toLowerCase()) return 'a third identical planWhy in a row was not changed'
+  if (/\band I am pausing my plan\b/i.test(third)) return `the changed third reason brought the tail back: ${third}`
+  const becauseSame = 'I want to walk to the house'
+  const becauseThird = varyRepeatReason(becauseSame, [becauseSame, becauseSame], 'walk', { to: 'house' }, 'because')
+  if (becauseThird.toLowerCase() === becauseSame.toLowerCase()) return 'a third identical because in a row was not changed'
+  return null
+})
+
+// Check 401: plan.goal names a real thing, never the bare "make something real
+// with my hands" phrase from live state.
+check(401, 'plan.goal names a thing, never the bare make-something phrase', () => {
+  if (!goalNeedsPlain('make something real with my hands')) return 'the old live bare goal was accepted'
+  if (!goalNeedsPlain('open time')) return 'open time was accepted as a goal with a thing'
+  const s = planBase('studio')
+  s.localDate = '2026-12-21'
+  s.day = 21
+  s.hour = 3.18
+  setDayPlan(s, [
+    { at: 'early morning', what: 'make something real with my hands', why: 'I want to make something real with my hands', status: 'paused' },
+    { at: 'morning', what: 'paint the house', why: 'I want to paint what I remember', status: 'paused' },
+    { at: 'morning', what: 'plant the bean seed in the garden bed', why: 'I want to see the bean row', status: 'paused' },
+  ])
+  s.plan!.goal = 'make something real with my hands'
+  tidyDayPlan(s, new Date('2026-12-21T08:20:00.000Z'))
+  const goal = String(s.plan?.goal ?? '')
+  if (goalNeedsPlain(goal)) return `tidyDayPlan left the bare goal: ${goal}`
+  if (!/(?:paint the house|plant the bean seed)/i.test(goal)) return `the goal does not name a concrete part: ${goal}`
+  if (goalNeedsPlain(goal)) return `the goal has no concrete thing: ${goal}`
+  const direct = plainPlanGoal(s.plan)
+  if (!/(?:paint the house|plant the bean seed)/i.test(direct)) return `plainPlanGoal did not pick a thing: ${direct}`
+  if (goalNeedsPlain(planGoalFor(s, s.plan, ''))) return 'planGoalFor returned a goal with no thing'
+  return null
+})
+
+// Check 402: the live ask part is plain, with no id and no quoted question:
+// "find an answer to my question about brushes".
+check(402, 'the ask part is plain: find an answer to my question about brushes, with no id or quoted question', () => {
+  const ask = {
+    id: 'a-1797531400321',
+    text: "how do I get brushes that don't leave streaks on flat water colors?",
+    at: '2026-12-17T18:16:40.321Z',
+    about: 'world',
+    note: 'I looked and found nothing to read yet',
+    noteAt: '2026-12-21T07:40:14.643Z',
+  } as unknown as NonNullable<CreatureState['hisAsks']>[number]
+  if (askTopicOf(ask.text) !== 'brushes') return `the ask topic was wrong: ${askTopicOf(ask.text)}`
+  if (askPartText(ask) !== 'find an answer to my question about brushes')
+    return `the ask part wording is wrong: ${askPartText(ask)}`
+  const old = 'answer my ask a-1797531400321: "how do I get brushes that don\'t leave streaks on flat water colors?"'
+  const s = planBase('studio')
+  s.localDate = '2026-12-21'
+  s.day = 21
+  s.hour = 3.18
+  s.hisAsks = [ask]
+  setDayPlan(s, [{ at: 'early morning', what: old, why: 'I want to find an answer to my question', status: 'planned' }])
+  s.plan!.goal = old
+  tidyDayPlan(s, new Date('2026-12-21T08:20:00.000Z'))
+  const part = s.plan?.parts?.[0]
+  if (!part || part.what !== 'find an answer to my question about brushes')
+    return `the stored ask part was not made plain: ${part?.what}`
+  const planLines: string[] = []
+  const walkPlan = (value: unknown): void => {
+    if (typeof value === 'string') planLines.push(value)
+    else if (Array.isArray(value)) value.forEach(walkPlan)
+    else if (value && typeof value === 'object') Object.values(value).forEach(walkPlan)
+  }
+  walkPlan(s.plan)
+  const badPlan = planLines.find((line) => /\ba-\d{3,}\b|["“”]|[?]/.test(line))
+  if (badPlan) return `an ask id or quoted question stayed in a plan field: ${badPlan}`
+  if (!/brushes/.test(String(part.why ?? ''))) return `the ask part why lost its thing: ${part.why}`
+  return null
+})
+
+// Check 403: the live planWhy "I want to see It" is a fragment with a lone
+// capital; it is rewritten as one plain first-person act sentence.
+check(403, 'a planWhy with a lone capital It is rewritten as a plain first-person act sentence', () => {
+  if (!sayLineBad('I want to see It')) return 'the old live fragment I want to see It was accepted'
+  if (!sayLineBad('I am choosing to walk to the house now, and I am pausing my plan to make something real with my hands'))
+    return 'the old live pausing tail was accepted'
+  const s = planBase('studio')
+  s.hour = 12
+  s.decisions = [{
+    at: dayPlanNow.toISOString(),
+    startedAt: dayPlanNow.toISOString(),
+    endedAt: dayPlanNow.toISOString(),
+    changes: { place: 'porch' },
+    consider: '', notice: '', interest: '', action: 'porch', params: {},
+    because: 'It is late and the yard is holding its breath.',
+    say: '', think: '', next: '', ok: true, result: 'You sat on the porch.', secs: 20, model: 'stub',
+    planPart: 'early morning: make something real with my hands — because I want to make something real with my hands',
+    planChoice: 'break',
+    planWhy: 'I want to see It',
+  }]
+  tidySpeech(s)
+  const d = s.decisions[0]
+  for (const line of [String(d.planWhy ?? ''), String(d.because ?? '')]) {
+    if (!line || sayLineBad(line)) return `the stored line is not plain after tidy: ${line}`
+    if (!/^I\b/.test(line)) return `the stored line is not first person: ${line}`
+    if (/\sIt\b/.test(line)) return `a lone capital It stayed in the line: ${line}`
+    if (/\band I am pausing my plan\b/i.test(line)) return `the pausing tail stayed: ${line}`
+  }
+  if (String(d.planWhy) === String(d.because)) return `planWhy still equals because: ${d.planWhy}`
+  if (!/porch|sit/i.test(String(d.planWhy))) return `the repaired planWhy does not name the act: ${d.planWhy}`
+  if (!String(d.planWhy).includes('porch') && !/sit on the porch/i.test(String(d.planWhy))) return `the repaired planWhy misses the porch: ${d.planWhy}`
+  if (tidySpeech(s) !== 0) return 'the tidy is not idempotent on the repaired decisions'
+  return null
+})
+
+// Check 404: painting titles and subjects are plain names, with no trailing
+// count and no stray view or mood adjective; the subjectKey stays stable.
+check(404, 'painting titles and subjects strip counts and stray adjectives, and subjectKey stays stable', () => {
+  const want: [string, string][] = [
+    ['the house 34', 'the house'],
+    ['wide the house', 'the house'],
+    ['the dark sky', 'the sky'],
+    ['the bean', 'the bean'],
+  ]
+  for (const [raw, out] of want) {
+    if (plainPaintingName(raw) !== out) return `plainPaintingName(${raw}) gave ${plainPaintingName(raw)}`
+  }
+  const s = planBase('studio')
+  const liveMade = [
+    { id: 'p1', at: '2026-12-21T01:20:53.034Z', day: 15, kind: 'painting', title: 'the house 34', subject: 'the house', subjectKey: 'house' },
+    { id: 'p2', at: '2026-12-21T02:43:11.205Z', day: 15, kind: 'painting', title: 'wide the house', subject: 'the house', subjectKey: 'house' },
+    { id: 'p3', at: '2026-12-21T05:45:04.737Z', day: 15, kind: 'painting', title: 'the bean', subject: 'the bean', subjectKey: 'seed' },
+    { id: 'p4', at: '2026-12-21T07:55:16.867Z', day: 15, kind: 'painting', title: 'the dark sky', subject: 'the dark sky', subjectKey: 'sky' },
+  ]
+  ;(s as unknown as { made?: unknown[] }).made = liveMade
+  tidySpeech(s)
+  const made = liveMade as unknown as { title: string; subject: string; subjectKey: string }[]
+  if (made[0].title !== 'the house' || made[1].title !== 'the house' || made[2].title !== 'the bean' || made[3].title !== 'the sky')
+    return `the stored live titles were not fixed: ${made.map((m) => m.title).join(' | ')}`
+  if (made[3].subject !== 'the sky') return `the dark sky subject was not fixed: ${made[3].subject}`
+  for (const [i, key] of ['house', 'house', 'seed', 'sky'].entries()) {
+    if (made[i].subjectKey !== key) return `subjectKey changed for picture ${i}: ${made[i].subjectKey}`
+    if (/\d/.test(made[i].title) || /\b(?:wide|dark)\b/i.test(made[i].title)) return `a title is still broken: ${made[i].title}`
+  }
+  if (tidySpeech(s) !== 0) return 'the title repair is not idempotent'
+  if (/\d/.test(plainPaintingName('the house 71 at evening')) || plainPaintingName('the house 71 at evening') !== 'the house at evening')
+    return `an old counted title was not fixed: ${plainPaintingName('the house 71 at evening')}`
+  return null
+})
+
+// Check 405: the day plan windows come from the local hour. The open window
+// contains the hour now, a passed window never comes back, and no paused part
+// sits in a window that already ended.
+check(405, 'the open plan window contains the local hour, the day edge rolls over, and no paused part sits in an ended window', () => {
+  const h = 3.18
+  const open = windowAtHour(h)
+  if (!(open.startHour <= h && h < open.endHour)) return `the open window for ${h} does not contain it: ${JSON.stringify(open)}`
+  if (timeWord(h) !== open.at) return `timeWord(${h}) does not name the open window: ${timeWord(h)}`
+  const midnight = windowAtHour(0.05)
+  if (!(midnight.startHour <= 0.05 && 0.05 < midnight.endHour)) return `the new-day open window does not contain 00:03: ${JSON.stringify(midnight)}`
+  const late = windowAtHour(23.9)
+  if (!(late.startHour <= 23.9 && 23.9 < late.endHour)) return `the late-night open window does not contain 23:54: ${JSON.stringify(late)}`
+  const passed = windowForNewPart('morning', 23.5)
+  if (!(passed.startHour <= 23.5 && 23.5 < passed.endHour))
+    return `an ended morning window came back at 23:30: ${JSON.stringify(passed)}`
+  if (passed.at === 'morning') return `an ended morning window came back at 23:30: ${JSON.stringify(passed)}`
+  const ahead = windowForNewPart('morning', 3.18)
+  if (ahead.at !== 'morning' || ahead.startHour < 3.18) return `a coming morning window was lost at 03:10: ${JSON.stringify(ahead)}`
+
+  const s = planBase('studio')
+  s.localDate = '2026-12-21'
+  s.day = 21
+  s.hour = h
+  setDayPlan(s, [
+    { at: 'early morning', what: 'make something real with my hands', why: 'I want to make something real with my hands', status: 'paused' },
+    { at: 'morning', what: 'paint the house', why: 'I want to paint what I remember', status: 'paused' },
+    { at: 'early morning', what: 'plant the bean seed in the garden bed', why: 'I want to see the bean row', status: 'paused' },
+  ])
+  s.plan!.part = 0
+  tidyDayPlan(s, new Date('2026-12-21T08:20:00.000Z'))
+  const parts = s.plan?.parts ?? []
+  const openParts = parts.filter((p) => !['dropped', 'missed', 'done'].includes(String(p.status)))
+  if (!openParts.some((p) => Number.isFinite(p.startHour) && Number.isFinite(p.endHour) && Number(p.startHour) <= h && h < Number(p.endHour)))
+    return `no open part sits in the window that holds ${h}: ${JSON.stringify(parts)}`
+  for (const p of parts) {
+    if (p.status === 'paused' && Number.isFinite(p.endHour) && Number(p.endHour) <= h)
+      return `a paused part sits in an ended window: ${JSON.stringify(p)}`
+  }
+  const cur = typeof s.plan?.part === 'number' && s.plan.part >= 0 ? parts[s.plan.part] : null
+  if (!cur || !(Number(cur.startHour) <= h && h < Number(cur.endHour)))
+    return `the current part is not in the open window: ${JSON.stringify(cur)}`
+
+  const ended = planBase('studio')
+  ended.localDate = '2026-12-21'
+  ended.day = 21
+  ended.hour = 23.5
+  setDayPlan(ended, [
+    { at: 'evening', what: 'paint the house', why: 'I want the house in the light', status: 'paused' },
+    { at: 'late night', what: 'rest on the porch', why: 'I want to watch the dark come in', status: 'planned' },
+  ])
+  tidyDayPlan(ended, new Date('2026-12-22T04:30:00.000Z'))
+  if ((ended.plan?.parts ?? []).some((p) => p.status === 'paused' && Number(p.endHour) <= ended.hour))
+    return `tidyDayPlan left a paused part in an ended window: ${JSON.stringify(ended.plan?.parts)}`
+  return null
+})

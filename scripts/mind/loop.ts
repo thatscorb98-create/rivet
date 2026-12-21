@@ -71,7 +71,7 @@ import type { Made } from '../../shared/zoo'
 import type { YardFile } from '../../shared/changes'
 import { appendTrace, latestActMs, normalizeActLog } from './trace'
 import { plainWriting } from '../../shared/words'
-import { plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPlanWhyFor, plainSay, sayLineBad } from '../../shared/say'
+import { plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPlanWhyFor, plainSay, sayLineBad, varyRepeatReason } from '../../shared/say'
 import { askMayRetry, openHisAsks } from '../../shared/asks'
 import { journalEntryAllowed } from './journal'
 import {
@@ -82,6 +82,7 @@ import {
   freshPlanWhy,
   openAskForPart,
   goalNeedsPlain,
+  planGoalFor,
   planPartText,
   planWindowOfTime,
   reasonForAct,
@@ -2514,7 +2515,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const params = chosen.action === 'obey' && chosen.say ? { ...chosen.params, say: chosen.say } : chosen.params
     const beforeActivity = state.activity
     lastActGoal = chosen.doing || plainWriting(offer.label || '') || chosen.action
-    if (!plan.goal || goalNeedsPlain(plan.goal)) plan.goal = currentPlanPartWhat(state.plan) || lastActGoal
+    if (!plan.goal || goalNeedsPlain(plan.goal)) plan.goal = planGoalFor(state, state.plan, lastActGoal)
     if (chosen.action === 'paint') painting = true
     let result = perform({
       state,
@@ -2657,7 +2658,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         plan.openTime = state.plan.openTime ?? plan.openTime
         plan.droppedParts = state.plan.droppedParts ?? plan.droppedParts
         plan.partNote = state.plan.partNote ?? plan.partNote
-        plan.goal = currentPlanPartWhat(state.plan) || lastActGoal || 'open time'
+        plan.goal = planGoalFor(state, state.plan, lastActGoal)
         state.plan = plan
       }
       if (decisionPlan.choice !== 'follow') {
@@ -2826,25 +2827,47 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // counted by place: a walk says the place it arrived at, and every other act
     // says where he stood when he did it
     const doneAt = String(result.changes?.place ?? state.place ?? '')
-    const recordBecause = plainSay(chosen.because, plainBecauseFor(chosen.action, chosen.params ?? {})) || plainBecauseFor(chosen.action, chosen.params ?? {})
+    const paramsOfAct = (chosen.params ?? {}) as Record<string, unknown>
+    const prevDecisions = (state.decisions ?? []).slice(-2)
+    let recordBecause = plainSay(chosen.because, plainBecauseFor(chosen.action, paramsOfAct)) || plainBecauseFor(chosen.action, paramsOfAct)
+    recordBecause = varyRepeatReason(
+      recordBecause,
+      prevDecisions.map((d) => String(d?.because ?? '')),
+      chosen.action,
+      paramsOfAct,
+      'because',
+    )
     const recChoice = decisionPlan?.choice ?? 'follow'
     const recPartText = decisionPlan?.partText || planPartBefore
-    let recPlanWhy = freshPlanWhy({
-      state,
-      choice: recChoice,
-      chosen,
-      partWhat: currentPlanPartWhat(state.plan),
-      partText: recPartText,
-      why: decisionPlan?.why,
-      now: new Date(result.timestamp),
-    })
+    // The displayed plan line comes from this act alone: one plain first-person
+    // sentence that names the thing or the part. No fixed tail is added.
+    let recPlanWhy = plainPlanWhyFor(chosen.action, paramsOfAct, currentPlanPartWhat(state.plan), recChoice)
+    if (recChoice === 'replan' && decisionPlan?.why) {
+      const needWhy = plainSay(decisionPlan.why, recPlanWhy)
+      if (needWhy && !sayLineBad(needWhy) && !/\band I am pausing my plan\b/i.test(needWhy)) recPlanWhy = needWhy
+    }
+    recPlanWhy = varyRepeatReason(
+      recPlanWhy,
+      prevDecisions.map((d) => String(d?.planWhy ?? '')),
+      chosen.action,
+      paramsOfAct,
+      'why',
+    )
     if (!recPlanWhy || sayLineBad(recPlanWhy) || !/^I\b/.test(recPlanWhy.trim())) {
-      recPlanWhy = plainPlanWhyFor(chosen.action, chosen.params ?? {}, currentPlanPartWhat(state.plan), recChoice)
+      recPlanWhy = `I am choosing to ${plainActPhrase(chosen.action, paramsOfAct)} now`
     }
     if (recPlanWhy.trim().toLowerCase() === recordBecause.trim().toLowerCase()) {
-      recPlanWhy = plainPlanWhyFor(chosen.action, chosen.params ?? {}, currentPlanPartWhat(state.plan), recChoice).replace(/^I am /, 'I am choosing to ')
+      recPlanWhy = varyRepeatReason(
+        recPlanWhy,
+        [...prevDecisions.map((d) => String(d?.planWhy ?? '')), recordBecause],
+        chosen.action,
+        paramsOfAct,
+        'why',
+      )
+      if (recPlanWhy.trim().toLowerCase() === recordBecause.trim().toLowerCase()) {
+        recPlanWhy = `I am choosing to ${plainActPhrase(chosen.action, paramsOfAct)} now`
+      }
     }
-    recPlanWhy = plainSay(recPlanWhy, plainPlanWhyFor(chosen.action, chosen.params ?? {}, currentPlanPartWhat(state.plan), recChoice))
     const record: DecisionRecord = {
       at: result.timestamp,
       startedAt: result.timestamp,
@@ -3072,7 +3095,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   if (intention) {
     state.intention = intention
     plan.goal = plainWriting(intention.title)
-    if (goalNeedsPlain(plan.goal)) plan.goal = currentPlanPartWhat(plan) || lastActGoal || 'open time'
+    if (goalNeedsPlain(plan.goal)) plan.goal = planGoalFor(state, plan, lastActGoal)
     plan.task = {
       title: intention.title,
       minutes: Math.max(1, Math.round(blockSecs / 60)),
@@ -3081,7 +3104,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
   } else {
     state.intention = null
-    if (goalNeedsPlain(plan.goal)) plan.goal = currentPlanPartWhat(plan) || lastActGoal || 'open time'
+    if (goalNeedsPlain(plan.goal)) plan.goal = planGoalFor(state, plan, lastActGoal)
   }
   if (lastAction && goalNow && !goalDone) args.log(`the goal was not done; the last real act was ${lastAction}`)
   // The strip keeps the activity written by the last real act. The block's

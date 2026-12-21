@@ -430,23 +430,56 @@ export function openHisAsks(state: object): HisAsk[] {
   return list.filter((a) => a && plainAsk(clean(a.text)) && !clean(a.answer) && !clean(a.answeredAt))
 }
 
-/** True when a stored ask's own id and exact text are both in a line. */
+const ASK_TOPIC_STOP = new Set(
+  (
+    'how what why where when who which do does did can could would should will shall may might must ' +
+    'i me my you your we our they them is are was were be been being have has had get got make made ' +
+    'that this these those it its and or but so for of in on at to from by with as about into over ' +
+    'under after before while than then there here not no yes some any all each every very just only ' +
+    'leave leaves streak streaks flat water colors colour colours color colour use using best work works ' +
+    'would could without need needs want wants like look looking find answer answers question questions ' +
+    'ask asks thing things way ways time times'
+  ).split(/\s+/),
+)
+
+/** The plain thing a stored ask is about, from its own words: brushes, water, a bean pot. */
+export function askTopicOf(text: string): string {
+  const words = clean(text)
+    .toLowerCase()
+    .replace(/[^a-z0-9\s'-]/g, ' ')
+    .split(/\s+/)
+    .map((w) => w.replace(/^['-]+|['-]+$/g, ''))
+    .filter(Boolean)
+  for (const w of words) {
+    if (w.length < 3) continue
+    if (ASK_TOPIC_STOP.has(w)) continue
+    if (/^(?:how|what|why|where|when|who|which|do|does|did|is|are|was|were|can|could|would|should|get|make|have|has)$/.test(w)) continue
+    return w
+  }
+  return ''
+}
+
+/** True when a line names this stored ask, in the old quoted form or the plain form. */
 export function askPartMatches(text: string, ask: HisAsk): boolean {
   const line = clean(text)
   const id = clean(ask.id)
   const words = clean(ask.text)
-  return Boolean(line && id && words && line.includes(id) && line.includes(words))
+  if (line && id && words && line.includes(id) && line.includes(words)) return true
+  const normLine = norm(line)
+  const plain = norm(askPartText(ask))
+  if (!normLine || !plain) return false
+  return normLine === plain || normLine.includes(plain)
 }
 
-/** The one part wording that names a stored ask by id and quotes it word for word. */
+/** The plain part wording for a stored ask: no id and no quoted question. */
 export function askPartText(ask: HisAsk): string {
-  return `answer my ask ${clean(ask.id)}: "${clean(ask.text)}"`
+  const topic = askTopicOf(ask.text)
+  return topic ? `find an answer to my question about ${topic}` : 'find an answer to my question'
 }
 
 /** The plain first-person reason for that part, with no id or quoted question. */
 export function askPartWhy(ask: HisAsk): string {
-  void ask
-  return 'I want to find an answer to my question'
+  return `I want to ${askPartText(ask)}`
 }
 
 /** How long a failed lookup waits before the stored ask is tried again. */

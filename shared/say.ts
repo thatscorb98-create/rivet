@@ -45,6 +45,8 @@ export function sayLineBad(value: unknown): boolean {
   if (/\bnow just now\b/i.test(line)) return true
   if (/\bI am choosing to (?:lakeside|kitchen|house|porch|garden|netcafe|pond|board|easel|studio|journal)\b/i.test(line)) return true
   if (/\bI am choosing to [a-z]+ now\b/i.test(line)) return true
+  if (/\band I am pausing my plan\b/i.test(line)) return true
+  if (/\b(?:see|look at|watch|find|make|paint|hold|touch|want)\s+It\b/.test(line)) return true
   if (/\b(?:the|a|an|to|of|for|and|with|at|on|in|from|about|my|your|its|is|are|was|were|but|or|so|because)\s*$/i.test(stripEnd(line))) return true
   return false
 }
@@ -87,6 +89,99 @@ const placeLabel = (value: unknown): string => {
   return `the ${raw}`
 }
 
+/** Adjectives that are view or mood words, not part of the thing's plain name. */
+const STRAY_PAINT_WORDS = new Set([
+  'wide', 'close', 'up', 'low', 'down', 'left', 'right', 'above', 'dark', 'bright', 'dim', 'pale', 'high',
+])
+
+/**
+ * A plain name of the thing he drew: no trailing count, no stray view or mood
+ * adjective, no quote marks. A subject key is never changed by this.
+ */
+export function plainPaintingName(raw: unknown): string {
+  let text = clean(fixSayNames(raw))
+    .replace(/[*_#`"]/g, '')
+    .replace(/[.,;:!?]+$/g, '')
+    .replace(/^(?:from\s+(?:the\s+)?(?:left|right|above|low down|low|below|high|away)|close up|wide)\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  let words = text.split(/\s+/).filter(Boolean)
+  // trailing counts and any stray count word are not part of a name
+  words = words.filter((w) => !/^\d+$/.test(w))
+  // "wide the house" is a view word in front of the thing, not its name
+  while (words.length > 2 && STRAY_PAINT_WORDS.has(words[0]!.toLowerCase()) && /^(?:the|a|an)$/i.test(words[1]!)) words.shift()
+  // "the dark sky" is the sky; a mood or view word is not the thing's name
+  while (
+    words.length >= 3 &&
+    /^(?:the|a|an)$/i.test(words[0]!) &&
+    STRAY_PAINT_WORDS.has(words[1]!.toLowerCase()) &&
+    !STRAY_PAINT_WORDS.has(words[words.length - 1]!.toLowerCase())
+  ) {
+    words.splice(1, 1)
+  }
+  return words.join(' ').replace(/\s+/g, ' ').trim()
+}
+
+/** A plain plan part or goal phrase: no ask id, quote, template tail or lone capital. */
+export function plainPartWhat(raw: unknown): string {
+  let line = clean(fixSayNames(raw)).replace(/\s+/g, ' ').trim()
+  if (!line) return 'take one small step'
+  if (/\ba-\d{3,}\b/i.test(line) || /[?"\u201c\u201d]/.test(line) || /\banswer my ask\b/i.test(line)) {
+    const m = line.match(/\babout\s+([a-z][a-z -]{1,30}?)\s*\??$/i)
+    return m && m[1] ? `find an answer to my question about ${m[1].trim()}` : 'find an answer to my question'
+  }
+  line = line
+    .replace(/\s*,?\s*and I am pausing my plan\b.*$/i, '')
+    .replace(/\bkeep making until it feels real\b\.?$/i, '')
+    .replace(/[.!?]+$/, '')
+    .trim()
+  if (/\bI want to see It\b|\bsee It\b|\bthe It\b/.test(line)) return 'look at what is here'
+  line = line.replace(/\bIt\b/g, 'it')
+  if (sayLineBad(`${line} now`) && /\.$/.test(line)) line = line.replace(/\.$/, '')
+  return line || 'take one small step'
+}
+
+/** True when a reason line is one plain act sentence, with a tail or template removed. */
+export const reasonHasFixedTail = (line: unknown): boolean =>
+  /\band I am pausing my plan\b|\bI am still with what I chose:/i.test(clean(line))
+
+/** A plain variant of a reason so no line repeats more than twice in a row. */
+export function varyRepeatReason(
+  line: string,
+  previous: string[],
+  action: unknown,
+  params: Record<string, unknown> = {},
+  field: 'why' | 'because' = 'why',
+): string {
+  const now = clean(line)
+  const prev = previous.map((p) => clean(p).toLowerCase()).filter(Boolean)
+  const repeated = prev.length >= 2 && prev[prev.length - 1] === now.toLowerCase() && prev[prev.length - 2] === now.toLowerCase()
+  if (!repeated) return now
+  const act = plainActPhrase(action, params)
+  const options =
+    field === 'because'
+      ? [
+          `I want to ${act} for now`,
+          `I am choosing to ${act} now`,
+          `I want to ${act} this time`,
+          `I am turning to ${act} now`,
+        ]
+      : [
+          `I am choosing to ${act} for now`,
+          `I want to ${act}`,
+          `I am choosing to ${act} this time`,
+          `I am turning to ${act} now`,
+        ]
+  for (const option of options) {
+    const low = option.toLowerCase()
+    if (sayLineBad(option) || reasonHasFixedTail(option)) continue
+    if (low === now.toLowerCase()) continue
+    if (prev.length >= 2 && prev[prev.length - 2] === low) continue
+    return option
+  }
+  return now
+}
+
 /** A plain verb phrase for a real act, without a subject. */
 export function plainActPhrase(action: unknown, params: Record<string, unknown> = {}): string {
   const name = clean(action).toLowerCase()
@@ -112,8 +207,10 @@ export function plainActPhrase(action: unknown, params: Record<string, unknown> 
       return atPhrase ? `look at ${atPhrase}` : 'look at what is here'
     case 'water':
       return atPhrase ? `water ${atPhrase}` : 'water the garden'
-    case 'plant':
-      return 'plant a seed'
+    case 'plant': {
+      const seed = clean(params.seed ?? params.what ?? params.target ?? '')
+      return seed ? `plant ${/^(?:a|an|the|my)\b/i.test(seed) ? seed : `the ${seed}`}` : 'plant a seed'
+    }
     case 'pick':
       return 'pick what is ripe'
     case 'stack':
@@ -126,8 +223,11 @@ export function plainActPhrase(action: unknown, params: Record<string, unknown> 
       return 'bail water from the jetty'
     case 'tend':
       return 'tend the growing plant'
-    case 'paint':
-      return 'paint a picture'
+    case 'paint': {
+      const named = plainPaintingName(params.title ?? params.subject ?? '')
+      if (!named) return 'paint a picture'
+      return `paint ${/^(?:a|an|the|my)\b/i.test(named) ? named : `the ${named}`}`
+    }
     case 'draw':
       return 'draw a picture'
     case 'write':
@@ -191,19 +291,19 @@ export function plainPlanWhyFor(
 ): string {
   const rawPart = clean(partWhat)
   const act = plainActPhrase(action, params)
-  const askish = /\ba-\d+/i.test(rawPart) || /\banswer my ask\b/i.test(rawPart)
+  const askish = /\ba-\d+/i.test(rawPart) || /\banswer my ask\b/i.test(rawPart) || /\bfind an answer to my question\b/i.test(rawPart)
   const part = partAsVerb(rawPart)
   if (choice === 'break' || choice === 'drop') {
-    if (part && isVerbPhrase(part)) return `I am choosing to ${act} now, and I am pausing my plan to ${part}`
-    if (part) return `I am choosing to ${act} now, and I am pausing my plan part for ${part}`
-    return `I am choosing to ${act} now, and I am leaving my plan part for later`
+    return `I am choosing to ${act} now`
   }
   if (choice === 'revise') return `I am changing my plan so I can ${act} now`
   if (choice === 'add') return `I am making room in my plan to ${act}`
   if (choice === 'replan') return `I am changing my plan to ${act} now`
   if (askish) {
-    if (String(action).toLowerCase() === 'walk') return 'I am walking to the computer to look for an answer to my question'
-    return 'I am looking up an answer to my question now'
+    const topic = rawPart.match(/\babout\s+([a-z][a-z -]{1,30}?)\s*\??$/i)?.[1]?.trim()
+    const about = topic ? ` about ${topic}` : ''
+    if (String(action).toLowerCase() === 'walk') return `I am walking to the computer to look for an answer${about}`
+    return `I am looking up an answer${about} now`
   }
   if (part && isVerbPhrase(part)) return `I am keeping to my plan to ${part}`
   if (part) return `I am keeping to my plan for ${part}`
