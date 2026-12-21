@@ -347,12 +347,31 @@ const INTENTION_STALE_MS = 90 * 60_000
 export function intentionActionOf(text: string): string | null {
   const t = (text ?? '').toLowerCase().trim()
   if (!t) return null
+  const goal = goalAction(t)
+  // The concrete title spellings win: readboard, hangfeeder, hangswing and
+  // lookup are real acts, and must not be read as generic look, pin or use.
+  if (goal && ['readboard', 'hangfeeder', 'hangswing', 'lookup'].includes(goal)) return goal
   if (/\blook\s+up\b|\blookup\b|\blooked\s+up\b/.test(t)) return 'lookup'
   if (/\b(stand|standing|stood)\b/.test(t)) return 'stand'
   if (/\b(sit|sitting|sat|rest|resting)\b/.test(t)) return 'sit'
   if (/\b(look|looking|watch|watching|study|studying)\b/.test(t)) return 'look'
-  return goalAction(t)
+  return goal
 }
+
+/** Every real act that fulfils a title, with the title's own primary act first. */
+export function intentionActionsOf(text: string): string[] {
+  const t = (text ?? '').toLowerCase().trim()
+  const primary = intentionActionOf(t)
+  if (!primary) return []
+  if (primary === 'readboard') return /\b(look|looks|looking|looked|see|seeing|saw)\b/.test(t) ? ['readboard', 'look'] : ['readboard']
+  if (primary === 'plant') return ['plant', 'sow']
+  if (primary === 'write') return ['write', 'page']
+  return [primary]
+}
+
+/** The action the title names; a stale stored action never overrides its title. */
+export const resolvedIntentionAction = (intent: { title: string; action?: string }): string | null =>
+  intentionActionOf(intent.title) || intent.action || null
 
 const doneWhenFor = (action: string, title: string, target?: string): string => {
   if (action === 'lookup') return target ? `I have read a real answer about ${target}` : 'I have read a real answer on the computer'
@@ -360,6 +379,9 @@ const doneWhenFor = (action: string, title: string, target?: string): string => 
   if (action === 'water') return 'the row or pot is watered'
   if (action === 'paint') return 'the picture is finished'
   if (action === 'write' || action === 'page') return 'the words are on the page'
+  if (action === 'readboard') return 'I have read the board'
+  if (action === 'hangfeeder') return 'the feeder is hung on the big tree'
+  if (action === 'hangswing') return 'the swing is hung on the big tree'
   if (action === 'stand' || action === 'sit' || action === 'look') return title
   return title || `I have done ${action}`
 }
@@ -424,7 +446,7 @@ export function newIntentionFromChoice(args: {
     chosen.action === 'walk' && result.success ? String(result.changes?.place ?? state.place ?? '') : String(state.place ?? '')
   const namedPlace = canonicalPlace(placeNamed(raw))
   const actionPlace = canonicalPlace(placeFor(action))
-  const roomAction = ['paint', 'examine', 'write', 'page', 'pin'].includes(action)
+  const roomAction = ['paint', 'examine', 'write', 'page', 'pin', 'readboard', 'hangfeeder', 'hangswing'].includes(action)
   const place =
     action === 'lookup'
       ? 'netcafe'
@@ -500,12 +522,16 @@ export function intentionAfterAct(args: {
     return { next: null, notes }
   }
 
-  const prevAction = previous.action || intentionActionOf(previous.title)
+  const mapped = intentionActionOf(previous.title)
+  const accepted = new Set(intentionActionsOf(previous.title))
+  if (!accepted.size && previous.action) accepted.add(previous.action)
+  const prevAction = resolvedIntentionAction(previous)
   const donePlace = String(result.changes?.place ?? state.place ?? '')
   const placeOk = !previous.place || donePlace === previous.place
   const lookupNothing = chosen.action === 'lookup' && result.changes?.fallback === true
   const finished =
-    result.success && Boolean(prevAction) && chosen.action === prevAction && placeOk && !lookupNothing
+    result.success && Boolean(prevAction) && accepted.has(chosen.action) && placeOk && !lookupNothing
+  const normalized: Intention = mapped && mapped !== previous.action ? { ...previous, action: mapped } : previous
 
   if (finished) {
     notes.push({
@@ -524,13 +550,13 @@ export function intentionAfterAct(args: {
 
   if (chosen.action === 'lookup' && prevAction === 'lookup' && lookupNothing) {
     notes.push({ change: 'kept', title: previous.title, doneWhen: previous.doneWhen, because: 'the lookup found nothing useful yet' })
-    return { next: { ...previous, lastAt: at }, notes }
+    return { next: { ...normalized, lastAt: at }, notes }
   }
 
   if (chosen.task && chosen.task.title && chosen.task.title.toLowerCase() === previous.title.toLowerCase()) {
     return {
       next: {
-        ...previous,
+        ...normalized,
         step: Math.max(previous.step, chosen.task.step),
         of: Math.max(previous.of, chosen.task.of),
         lastAt: at,
@@ -538,7 +564,7 @@ export function intentionAfterAct(args: {
       notes,
     }
   }
-  return { next: previous, notes }
+  return { next: normalized, notes }
 }
 
 /**
@@ -920,11 +946,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   // opens. A thing already finished is not carried; cold or impossible ones are
   // dropped with their real reason. The next block sees a live one first.
   if (intention) {
-    const action = intention.action || intentionActionOf(intention.title)
+    const mappedAction = intentionActionOf(intention.title)
+    const action = mappedAction || intention.action
     const savedPlace = canonicalPlace(intention.place)
     const namedPlace = canonicalPlace(placeNamed(intention.title))
     const actionPlace = action === 'lookup' ? 'netcafe' : canonicalPlace(placeFor(action || ''))
-    const roomAction = ['paint', 'examine', 'write', 'page', 'pin'].includes(String(action ?? ''))
+    const roomAction = ['paint', 'examine', 'write', 'page', 'pin', 'readboard', 'hangfeeder', 'hangswing'].includes(String(action ?? ''))
     const place: string =
       namedPlace ||
       (roomAction ? actionPlace : '') ||
@@ -955,7 +982,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         ...intention,
         action,
         place,
-        doneWhen: intention.doneWhen || doneWhenFor(action, intention.title, intention.target),
+        doneWhen:
+          mappedAction && mappedAction !== intention.action
+            ? doneWhenFor(mappedAction, intention.title, intention.target)
+            : intention.doneWhen || doneWhenFor(action, intention.title, intention.target),
       }
       intention = filled
       state.intention = filled
@@ -963,7 +993,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
   }
   /** the action the block's goal names, when it names one he can do */
-  let goalNow = intention ? intention.action || goalAction(intention.title) : null
+  let goalNow = intention ? resolvedIntentionAction(intention) || goalAction(intention.title) : null
   let goalText = intention?.title ?? ''
   const plan: Plan = {
     goal: intention?.title ?? 'the next five minutes',
@@ -1265,8 +1295,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const carriedHere =
       intention &&
       (!intention.place || intention.place === String(state.place ?? '')) &&
-      (intention.action || intentionActionOf(intention.title)) !== 'walk' &&
-      (intention.action || intentionActionOf(intention.title)) !== 'lookup'
+      resolvedIntentionAction(intention) !== 'walk' &&
+      resolvedIntentionAction(intention) !== 'lookup'
     if (justWalked && !carriedHere) {
       const mustDo = [...new Set([...placeJobNames(state.place), ...workAt(state.place)])]
       const possible = mustDo.length ? can.filter((o) => mustDo.includes(o.name) || TIDY_ACTION_SET.has(String(o.name))) : []
@@ -1352,10 +1382,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     /** The real act that continues a carried intention, or null when it cannot now. */
     const carriedChoice = (intent: Intention | null): Chosen | null => {
       if (!intent) return null
-      const act = intent.action || intentionActionOf(intent.title)
+      const act = resolvedIntentionAction(intent)
       if (!act || act === 'walk' || act === 'ask') return null
       const here = String(state.place ?? '')
-      const dest = intent.place || ''
+      const fixedPlace = ['paint', 'examine', 'write', 'page', 'pin', 'readboard', 'hangfeeder', 'hangswing'].includes(act)
+      const dest = (fixedPlace ? canonicalPlace(placeFor(act)) : '') || intent.place || (act === 'lookup' ? 'netcafe' : '')
       if (dest && here !== dest) {
         const wp = YARD_PLACES.find((p) => p.key === dest)
         if (!wp) return null

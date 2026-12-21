@@ -253,7 +253,8 @@ export function workAt(place: string): string[] {
 export function placeFor(action: string): string {
   if (action === 'paint' || action === 'examine') return 'easel'
   if (action === 'write' || action === 'page') return 'desk'
-  if (action === 'pin') return 'board'
+  if (action === 'pin' || action === 'readboard') return 'board'
+  if (action === 'hangfeeder' || action === 'hangswing') return 'tree'
   if (action === 'pots' || action === 'plant' || action === 'water' || action === 'use') return 'house'
   return ''
 }
@@ -273,6 +274,25 @@ export function isWorkPlace(place: string): boolean {
 export function goalAction(title: string): string | null {
   const t = (title ?? '').toLowerCase()
   if (!t.trim()) return null
+  // Read, hang and lookup titles have their own real acts. They must be read
+  // before the broad board/notice, look and swing words below, and before the
+  // body-line guard, so "look at the board" is readboard, not look or pin.
+  if (
+    (/\bboard\b/.test(t) && /\b(read|reads|reading|look|looks|looking|looked|check|checks|checking|checked|see|seeing|saw)\b/.test(t)) ||
+    /\b(read|reads|reading)\b.*\bnotice\b/.test(t)
+  )
+    return 'readboard'
+  if (
+    /\bhangfeeder\b/.test(t) ||
+    (/\bfeeder\b/.test(t) && /\b(hang\w*|hung|put\w*|set\w*|fix\w*|tie\w*|tied|mount\w*)\b/.test(t))
+  )
+    return 'hangfeeder'
+  if (
+    /\bhangswing\b/.test(t) ||
+    (/\bswing\b/.test(t) && /\b(hang\w*|hung|put\w*|set\w*|fix\w*|tie\w*|tied|mount\w*)\b/.test(t))
+  )
+    return 'hangswing'
+  if (/\blook\s+up\b|\blooked\s+up\b|\blookup\b/.test(t)) return 'lookup'
   // his own body lines are moves, not goals. "I walked to the writing desk" and
   // "I stood still at the house and turned the flat stone over" were both stored
   // as goals and then refused by the goal check: they name a move, so they read

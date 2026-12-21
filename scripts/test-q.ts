@@ -65,7 +65,7 @@ import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from
 import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, recentWonderOf, wonderIsHereThing, wonderKey, wonderNameOk, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { answerPrompt, groundAnswerInTrace } from './mind/inner-life'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
-import { canonicalPlace, goalTitleOf, intentionAfterAct, keepThought, newIntentionFromChoice, runBlock, settleLoopPaint } from './mind/loop'
+import { canonicalPlace, goalTitleOf, intentionActionOf, intentionAfterAct, keepThought, newIntentionFromChoice, runBlock, settleLoopPaint } from './mind/loop'
 import { hisList } from '../shared/mind'
 import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
@@ -10818,11 +10818,14 @@ await checkAsync(346, 'a 503 keeps the drawing in the paint queue, writes no mad
     return 'a 503 wrote a made page'
   if ((s.paintTries ?? []).length !== 0) return 'a 503 wrote a paint try'
   if (!/waiting for the judge/i.test(s.activity) || !/unjudged/i.test(s.activity) || !/http 503/.test(s.activity))
-    return `the waiting activity is not plain truth: ${s.activity}`
+    return `the state activity lost its real judge error: ${s.activity}`
   const top = topLineOf(spotOf(s.place as string).label, s.activity)
   const strip = stripLineOf(spotOf(s.place as string).label, s.activity)
-  if (!/waiting for the judge/i.test(top) || !/unjudged: http 503/.test(top)) return `the top line hides the waiting truth: ${top}`
-  if (!/waiting for the judge/i.test(strip) || !/unjudged: http 503/.test(strip)) return `the strip hides the waiting truth: ${strip}`
+  if (/http\s*\d{3}|\b[45]\d{2}\b|\bunjudged\b|\bjudge/i.test(top))
+    return `the top line shows raw judge status: ${top}`
+  if (/http\s*\d{3}|\b[45]\d{2}\b|\bunjudged\b|\bjudge/i.test(strip))
+    return `the strip shows raw judge status: ${strip}`
+  if (!/standing at/i.test(top)) return `the top line does not say plainly what he is doing: ${top}`
   if (!logs.some((line) => /moved to the paint queue/i.test(line))) return `the queue move was not logged: ${JSON.stringify(logs)}`
   return null
 })
@@ -12048,6 +12051,138 @@ check(364, 'offers state the real facts and never offer an act the world cannot 
   return null
 })
 
+// Check 366: a carried intention clears as soon as its own act succeeds, for
+// every title spelling of read, hang, plant, paint, write and lookup.
+check(366, 'a carried intention clears after its own act succeeds for every title spelling', () => {
+  const now = new Date('2026-12-21T00:20:00.000Z')
+  const cases: [string, string][] = [
+    ['read board', 'readboard'],
+    ['read the board', 'readboard'],
+    ['look at the board', 'readboard'],
+    ['check the board', 'readboard'],
+    ['read the notice board', 'readboard'],
+    ['hangfeeder', 'hangfeeder'],
+    ['hang a bird feeder on the big tree', 'hangfeeder'],
+    ['put up a bird feeder', 'hangfeeder'],
+    ['hangswing', 'hangswing'],
+    ['hang a swing on the big tree', 'hangswing'],
+    ['plant the bean', 'plant'],
+    ['sow the bean', 'plant'],
+    ['paint the house at dusk', 'paint'],
+    ['write in the journal', 'write'],
+    ['write a note', 'write'],
+    ['write a page', 'page'],
+    ['look up how the beans grow', 'lookup'],
+    ['lookup the tide', 'lookup'],
+  ]
+  const placeOfAct: Record<string, string> = {
+    readboard: 'board', hangfeeder: 'tree', hangswing: 'tree', plant: 'garden', paint: 'studio',
+    write: 'journal', page: 'journal', lookup: 'netcafe',
+  }
+  for (const [title, mapped] of cases) {
+    if (intentionActionOf(title) !== mapped) return `"${title}" reads as ${intentionActionOf(title)}, not ${mapped}`
+    const place = placeOfAct[mapped]
+    const previous = {
+      title, action: mapped, place, doneWhen: title, step: 1, of: 1, at: now.toISOString(),
+    } as unknown as Parameters<typeof intentionAfterAct>[0]['previous']
+    const chosen = {
+      consider: '', notice: '', interest: '', action: mapped, params: {},
+      doing: title, because: 'my own reason', say: '', think: '', next: '', intention: 'keep', task: null, pace: null,
+    } as unknown as Parameters<typeof intentionAfterAct>[0]['chosen']
+    const result = {
+      success: true, action: mapped, message: `You did ${mapped}.`, changes: { place },
+      observations: [], timestamp: now.toISOString(), secs: 20,
+    } as unknown as Parameters<typeof intentionAfterAct>[0]['result']
+    const out = intentionAfterAct({ previous, chosen, result, state: blank(), now })
+    if (out.next) return `"${title}" did not clear after ${mapped} succeeded: ${JSON.stringify(out.next)}`
+    if (!out.notes.some((n) => n.change === 'finished' && n.title === title))
+      return `"${title}" left no finished note: ${JSON.stringify(out.notes)}`
+  }
+
+  // The live stale record: title "read board", stored action "pin". The
+  // readboard act must still clear it at once.
+  const stale = {
+    title: 'read board', action: 'pin', place: 'board', doneWhen: 'read board', step: 1, of: 1, at: now.toISOString(),
+  } as unknown as Parameters<typeof intentionAfterAct>[0]['previous']
+  const readChosen = {
+    consider: '', notice: '', interest: '', action: 'readboard', params: {}, doing: 'reading the board',
+    because: 'my own reason', say: '', think: '', next: '', intention: 'keep', task: null, pace: null,
+  } as unknown as Parameters<typeof intentionAfterAct>[0]['chosen']
+  const readResult = {
+    success: true, action: 'readboard', message: 'You read the board.', changes: { place: 'board' },
+    observations: [], timestamp: now.toISOString(), secs: 30,
+  } as unknown as Parameters<typeof intentionAfterAct>[0]['result']
+  const settled = intentionAfterAct({ previous: stale, chosen: readChosen, result: readResult, state: blank(), now })
+  if (settled.next) return `the stale read-board intention stayed: ${JSON.stringify(settled.next)}`
+
+  // A look at the board can also fulfil its look spelling.
+  const lookBoard = {
+    title: 'look at the board', action: 'readboard', place: 'board', step: 1, of: 1, at: now.toISOString(),
+  } as unknown as Parameters<typeof intentionAfterAct>[0]['previous']
+  const lookChosen = { ...readChosen, action: 'look', doing: 'looking at the board' } as unknown as Parameters<typeof intentionAfterAct>[0]['chosen']
+  const lookResult = {
+    success: true, action: 'look', message: 'You looked at the board.', changes: { place: 'board' },
+    observations: [], timestamp: now.toISOString(), secs: 20,
+  } as unknown as Parameters<typeof intentionAfterAct>[0]['result']
+  const looked = intentionAfterAct({ previous: lookBoard, chosen: lookChosen, result: lookResult, state: blank(), now })
+  if (looked.next) return `looking at the board did not clear its title: ${JSON.stringify(looked.next)}`
+
+  // A different act, or the same act at the wrong place, must not clear it.
+  const wrongChosen = { ...readChosen, action: 'walk', doing: 'walking' } as unknown as Parameters<typeof intentionAfterAct>[0]['chosen']
+  const wrongResult = {
+    success: true, action: 'walk', message: 'You walked.', changes: { place: 'board' },
+    observations: [], timestamp: now.toISOString(), secs: 20,
+  } as unknown as Parameters<typeof intentionAfterAct>[0]['result']
+  const wrong = intentionAfterAct({ previous: readBoardPrev(), chosen: wrongChosen, result: wrongResult, state: blank(), now })
+  if (!wrong.next || wrong.next.action !== 'readboard') return 'a different act cleared read board or lost its mapped action'
+  const wrongPlaceResult = { ...readResult, changes: { place: 'house' } } as unknown as Parameters<typeof intentionAfterAct>[0]['result']
+  const wrongPlace = intentionAfterAct({ previous: readBoardPrev(), chosen: readChosen, result: wrongPlaceResult, state: blank(), now })
+  if (!wrongPlace.next) return 'readboard at the wrong place cleared the board intention'
+  return null
+})
+
+function readBoardPrev() {
+  const now = new Date('2026-12-21T00:20:00.000Z')
+  return {
+    title: 'read board', action: 'readboard', place: 'board', step: 1, of: 1, at: now.toISOString(),
+  } as unknown as Parameters<typeof intentionAfterAct>[0]['previous']
+}
+
+// Check 367: visible status lines never show a raw http code, unjudged or the
+// picture service, while the state keeps the real error.
+check(367, 'no visible status string contains a raw http code, unjudged or the picture service', () => {
+  const rawLines = [
+    'waiting for the judge to see the house at dusk (unjudged: http 503)',
+    'waiting for the judge to see the house at morning (unjudged: http 410)',
+    'error http 500',
+    'unjudged drawing',
+  ]
+  for (const raw of rawLines) {
+    const top = topLineOf('the art studio', raw)
+    const strip = stripLineOf('the art studio', raw)
+    if (/http\s*\d{3}|\b[45]\d{2}\b|\bunjudged\b|\bjudge/i.test(top))
+      return `the top line shows machine status: ${top}`
+    if (/http\s*\d{3}|\b[45]\d{2}\b|\bunjudged\b|\bjudge/i.test(strip))
+      return `the strip shows machine status: ${strip}`
+    if (!top.trim() || !strip.trim()) return `a visible status line is blank for: ${raw}`
+  }
+  if (topLineOf('the art studio', 'painting the house') !== 'painting the house')
+    return 'an ordinary act line changed on the visible top line'
+  const src = readFileSync('src/enclosure.ts', 'utf8')
+  if (/pending[^\n]*judgeReason|unjudged:\s*\$\{/.test(src))
+    return 'the enclosure still puts the raw judge reason on screen'
+  if (!src.includes('standing at the easel, looking at the picture'))
+    return 'the enclosure wait line is not the plain human line'
+  const s = blank()
+  ;(s as unknown as { paintPending?: unknown }).paintPending = {
+    id: 'pending-visible-check', title: 'the house at dusk', subject: 'the house',
+    judgeOutcome: 'unjudged', judgeReason: 'http 503', judgeAttempts: 1,
+  }
+  const pending = s.paintPending as unknown as { judgeReason?: string } | undefined
+  if (pending?.judgeReason !== 'http 503') return 'the state lost the real judge error'
+  return null
+})
+
 // Check 365: a repeated because across different acts is treated as blank and
 // falls back to the real state ask.
 check(365, 'a repeated because line falls back to the state ask', () => {
@@ -12121,7 +12256,26 @@ check(365, 'a repeated because line falls back to the state ask', () => {
   const busyFallback = chooseBecause(busy, 'porch', porchOffer as never, busyStock, now)
   if (!busyFallback.repeated) return 'the repeated because was not detected in a busy hour'
   if (busyFallback.because === busyStock) return 'the repeated stock line came back unchanged in a busy hour'
-  if (!/joy|energy|wonder|making|rest|quiet|curiosity|company/.test(busyFallback.because))
-    return `the busy-hour fallback does not name real state: ${busyFallback.because}`
+  if (/my (joy|energy|wonder|calm) is (high|low)/i.test(busyFallback.because))
+    return `the busy-hour fallback still reads like a meter: ${busyFallback.because}`
+  if (!/want|feel|pulling|wondering|making/i.test(busyFallback.because))
+    return `the busy-hour fallback does not name what he wants: ${busyFallback.because}`
+
+  // A good body and high joy gives the plain human want, not meter talk.
+  const good = blank()
+  good.place = 'porch'
+  good.spot = { x: spotOf('porch').x, z: spotOf('porch').z }
+  good.hour = 12
+  good.day = 20
+  good.energy = 0.99
+  good.feelings = { fullness: 0.9, energy: 0.99, wonder: 0.4, joy: 0.96, calm: 0.5 }
+  good.needs = { rest: 0, curiosity: 0, company: 0.1, making: 0.2, quiet: 0 }
+  const gladStock = 'The light is good and I want to be out in it.'
+  ;(good as unknown as { decisions?: unknown[] }).decisions = [
+    { at: new Date(now.getTime() - 10 * 60_000).toISOString(), action: 'examine', because: gladStock, ok: true },
+  ]
+  const goodFallback = chooseBecause(good, 'porch', porchOffer as never, gladStock, now)
+  if (!/I feel good and I want to use it/i.test(goodFallback.because))
+    return `the good-body fallback is not plain: ${goodFallback.because}`
   return null
 })

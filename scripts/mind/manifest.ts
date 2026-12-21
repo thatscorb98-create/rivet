@@ -1684,21 +1684,29 @@ export function stateAskOf(state: CreatureState, offer: Offer, now: Date = new D
   const joy = f?.joy ?? 0.5
   const calm = f?.calm ?? 0.5
   const quietAct = QUIET_FILLER.has(offer.name)
-  if (energy < 0.3 && quietAct) return 'my energy is low'
-  if (energy > 0.7 && ['build', 'dig', 'lap', 'walk', 'sow', 'shift'].includes(offer.name)) return 'my energy is high'
-  if (wonder > 0.6 && ['look', 'examine', 'sky', 'ponder', 'wonder', 'follow', 'scrape'].includes(offer.name)) return 'my wonder is high'
-  if (joy < 0.3 && quietAct) return 'my joy is low'
-  if (joy > 0.7 && ['paint', 'sun', 'build', 'pin', 'sow'].includes(offer.name)) return 'my joy is high'
-  if (calm > 0.7 && ['prune', 'tidy', 'readback', 'strike', 'insert', 'scrape', 'pots'].includes(offer.name)) return 'my calm is high'
-  if (calm < 0.3 && ['walk', 'stand', 'sky', 'sit'].includes(offer.name)) return 'my calm is low'
+  if (energy < 0.3 && quietAct) return 'I am tired and I want to take it slow'
+  if (energy > 0.7 && ['build', 'dig', 'lap', 'walk', 'sow', 'shift'].includes(offer.name))
+    return 'I feel good and I want to use it'
+  if (wonder > 0.6 && ['look', 'examine', 'sky', 'ponder', 'wonder', 'follow', 'scrape'].includes(offer.name))
+    return 'my curiosity is up and I want to look closer'
+  if (joy < 0.3 && quietAct) return 'I feel low and I want something gentle'
+  if (joy > 0.7 && ['paint', 'sun', 'build', 'pin', 'sow'].includes(offer.name))
+    return 'I feel good and I want to use it'
+  if (calm > 0.7 && ['prune', 'tidy', 'readback', 'strike', 'insert', 'scrape', 'pots'].includes(offer.name))
+    return 'I feel calm and I want to keep it gentle'
+  if (calm < 0.3 && ['walk', 'stand', 'sky', 'sit'].includes(offer.name)) return 'I feel restless and I want to settle'
   const needs = state.needs
   if (needs) {
-    if ((needs.rest ?? 0) >= 0.7 && REST_FILLER.has(offer.name)) return 'my body needs rest'
-    if ((needs.quiet ?? 0) >= 0.7 && quietAct) return 'I need quiet just now'
+    if ((needs.rest ?? 0) >= 0.7 && REST_FILLER.has(offer.name)) return 'my body is tired and I want to rest'
+    if ((needs.quiet ?? 0) >= 0.7 && quietAct) return 'I want a quiet minute'
     if ((needs.curiosity ?? 0) >= 0.7 && ['look', 'examine', 'wonder', 'sky', 'readboard', 'lookup', 'follow'].includes(offer.name))
-      return 'my curiosity is loud'
-    if ((needs.company ?? 0) >= 0.7 && ['write', 'readback', 'pin', 'ask'].includes(offer.name)) return 'I want company'
-    if ((needs.making ?? 0) >= 0.9 && (SETTLES_MAKING.has(offer.name) || offer.name === 'walk')) return 'the making want is loud'
+      return 'my curiosity is up and I want to find out'
+    if ((needs.company ?? 0) >= 0.7 && ['write', 'readback', 'pin', 'ask'].includes(offer.name))
+      return 'I want someone near just now'
+    if ((needs.making ?? 0) >= 0.9 && (SETTLES_MAKING.has(offer.name) || offer.name === 'walk'))
+      return 'the making want is loud and I want to make something'
+    if ((needs.making ?? 0) >= 0.5 && (SETTLES_MAKING.has(offer.name) || offer.name === 'walk'))
+      return 'the making want is still pulling'
   }
   return ''
 }
@@ -1717,49 +1725,91 @@ export function stateBecauseOf(state: CreatureState, offer: Offer, now: Date = n
   const mood = heldMoodOf(state, now).line
   if ((offer.name === 'write' || offer.name === 'page') && free(mood)) return mood
   if (free(mood)) return mood
-  // The stock mood line has already been used by another act. Name the real
-  // state that asks instead, from his own numbers and needs.
+  // The stock mood line has already been used by another act. Name what the
+  // real state makes him want, in plain words, never a meter reading.
   const f = state.feelings
   const needs = state.needs
   const extra: string[] = []
+  const push = (line: string): void => {
+    if (line && !extra.includes(line)) extra.push(line)
+  }
   const open = activeWonder(state, now)
-  if (open?.what) extra.push(`I keep wondering about ${open.what}`)
-  if ((needs?.making ?? 0) >= 0.9) extra.push('the making want is loud')
-  else if ((needs?.making ?? 0) >= 0.5 && (SETTLES_MAKING.has(offer.name) || offer.name === 'walk'))
-    extra.push('the making want is pulling')
-  if ((needs?.rest ?? 0) >= 0.7) extra.push('my body needs rest')
-  if ((needs?.quiet ?? 0) >= 0.7) extra.push('I need quiet just now')
-  if ((needs?.curiosity ?? 0) >= 0.7) extra.push('my curiosity is loud')
-  if ((needs?.company ?? 0) >= 0.7) extra.push('I want company')
+  if (open?.what) {
+    push(`I keep wondering about ${open.what}`)
+    push(`I still want to know about ${open.what}`)
+  }
+  const making = needs?.making ?? 0
+  if (making >= 0.9) {
+    push('the making want is loud and I want to make something')
+    push('the making want is still pulling')
+  } else if (making >= 0.5 && (SETTLES_MAKING.has(offer.name) || offer.name === 'walk')) {
+    push('the making want is still pulling')
+    push('I want to make something with my hands')
+  }
+  if ((needs?.rest ?? 0) >= 0.7) push('my body is tired and I want to rest')
+  if ((needs?.quiet ?? 0) >= 0.7) {
+    push('I want a quiet minute')
+    push('I want somewhere calm for a moment')
+  }
+  if ((needs?.curiosity ?? 0) >= 0.7) {
+    push('my curiosity is up and I want to find out')
+    push('I want to find out what happens')
+  }
+  if ((needs?.company ?? 0) >= 0.7) {
+    push('I want someone near just now')
+    push('I would like a little company')
+  }
   const joy = f?.joy ?? 0.5
   const energy = f?.energy ?? state.energy ?? 0.5
   const wonder = f?.wonder ?? 0.5
   const calm = f?.calm ?? 0.5
-  if (joy > 0.7) extra.push('my joy is high')
-  if (energy > 0.7) extra.push('my energy is high')
-  if (wonder > 0.6) extra.push('my wonder is high')
-  if (calm > 0.7) extra.push('my calm is high')
-  if (joy < 0.3) extra.push('my joy is low')
-  if (energy < 0.3) extra.push('my energy is low')
-  if (calm < 0.3) extra.push('my calm is low')
+  if (joy > 0.7) {
+    push('I feel good and I want to use it')
+    push('I feel bright and I want to make something of it')
+  }
+  if (energy > 0.7) {
+    push('I have the energy and I want to move')
+    push('I feel lively and I want to do something')
+  }
+  if (wonder > 0.6) {
+    push('my curiosity is up and I want to look closer')
+    push('I want to follow what has caught my eye')
+  }
+  if (calm > 0.7) {
+    push('I feel calm and I want to keep it gentle')
+    push('I feel settled and I want to take it slow')
+  }
+  if (joy < 0.3) {
+    push('I feel low and I want something gentle')
+    push('I feel flat and I want something kind')
+  }
+  if (energy < 0.3) {
+    push('I am tired and I want to take it slow')
+    push('I feel worn out and I want to rest')
+  }
+  if (calm < 0.3) {
+    push('I feel restless and I want to settle')
+    push('I feel on edge and I want something steady')
+  }
   const fresh = extra.find((line) => free(line))
   if (fresh) return fresh
-  // In a busy hour even each single state line can have been used. Say the real
-  // state plainly with two or three of them together, so a repeated stock line
-  // never comes back unchanged.
+  // In a busy hour even the plain lines can have been used. Join two real wants
+  // so a repeated stock line never comes back unchanged.
   for (let i = 0; i < extra.length; i++)
     for (let j = i + 1; j < extra.length; j++) {
-      const pair = `${extra[i]} and ${extra[j]}`
+      const pair = `${extra[i]}, and ${extra[j]}`
       if (free(pair)) return pair
     }
   for (let i = 0; i < extra.length; i++)
     for (let j = i + 1; j < extra.length; j++)
       for (let k = j + 1; k < extra.length; k++) {
-        const three = `${extra[i]}, ${extra[j]} and ${extra[k]}`
+        const three = `${extra[i]}, ${extra[j]}, and ${extra[k]}`
         if (free(three)) return three
       }
-  if (joy >= 0.3 && joy <= 0.7 && free('my joy is steady')) return 'my joy is steady'
-  if (energy >= 0.3 && energy <= 0.7 && free('my energy is steady')) return 'my energy is steady'
+  if (joy >= 0.3 && joy <= 0.7 && free('I feel steady and I want to take things as they come'))
+    return 'I feel steady and I want to take things as they come'
+  if (energy >= 0.3 && energy <= 0.7 && free('I have enough energy and I want to take it steadily'))
+    return 'I have enough energy and I want to take it steadily'
   const base = asked || mood || quietBecauseOf(state)
   const where = yardPlaceOf(String(state.place ?? '')).name
   if (free(base)) return base

@@ -278,9 +278,21 @@ const STRIP_COMMAND =
   /^(look|see|sit|stand|walk|go|ask|check|tend|water|write|turn|paint|pin|plant|dig|open|close|follow|examine|move|put|take|use|lap|wait|rest|hold|carry)\b/i
 const STRIP_PLACE = /\b(in|at|on|by|to|from|across|into|toward|towards|round|through|near)\s+(the|his|her)\b/i
 
+/** Machine status (raw http codes, unjudged, the judge service) never reaches a visible line. */
+const MACHINE_STATUS =
+  /\b(?:unjudged|judge[ds]?|judging|https?\s*\d{3}|[45]\d{2}|picture service|vision service|service error|api error|status code)\b/i
+
+function visibleActText(actText?: string): string {
+  const raw = (actText ?? '').replace(/\s+/g, ' ').trim()
+  if (!raw) return ''
+  const stripped = raw.replace(/\([^)]*(?:unjudged|judge|http\s*\d{3}|[45]\d{2})[^)]*\)/gi, ' ').trim()
+  if (!stripped || MACHINE_STATUS.test(raw) || MACHINE_STATUS.test(stripped)) return ''
+  return stripped
+}
+
 export function stripLineOf(placeLabel: string, actText?: string): string {
   const place = (placeLabel || 'the yard').replace(/\s+/g, ' ').trim()
-  const act = (actText ?? '').replace(/\s+/g, ' ').trim()
+  const act = visibleActText(actText)
   if (!act || act.endsWith('?')) return `Rivet is at ${place}`
   // a walk is the one act the strip names, because it is a move and not a stay
   const walk = act.match(/^(?:walking|walked|going|went)\s+(?:to|toward|towards|across to)\s+(.+)$/i)
@@ -348,7 +360,7 @@ const PAST: Record<string, string> = {
 
 export function topLineOf(placeLabel: string, actText?: string): string {
   const place = (placeLabel || 'the yard').replace(/\s+/g, ' ').trim()
-  let act = (actText ?? '').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '')
+  let act = visibleActText(actText).replace(/[.\s]+$/, '')
   // his file writes the line about himself: "I walked to the pond", "I planted
   // the bean". The top line is the doing itself, with no "I" in front of it
   act = act.replace(/^(?:I(?:'m| am| was)?|you)\s+/i, '')

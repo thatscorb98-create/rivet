@@ -1128,12 +1128,13 @@ export async function startEnclosure(): Promise<void> {
     )
     const recordedPlace = spotOf(String(s.place ?? 'middle') as Parameters<typeof spotOf>[0])
     set('where', recordedPlace.label)
-    // While a painting waits for the judge, the page and strip show the plain
-    // truth: it is unjudged, with its plain reason, and waiting for the judge.
+    // While a drawing waits on the easel, the visible line says what he is doing
+    // in plain words. The raw service error stays in his state and logs, never on
+    // the screen.
     const pending = s.paintPending
     const waitLine =
-      pending && pending.judgeOutcome === 'unjudged' && pending.judgeReason
-        ? `waiting for the judge to see ${pending.title || pending.subject || 'the picture'} (unjudged: ${pending.judgeReason})`
+      pending && pending.judgeOutcome === 'unjudged' && String(s.place ?? '') === 'studio'
+        ? 'standing at the easel, looking at the picture'
         : ''
     // the strip says only what the recorded state holds: his real place and the
     // activity the act itself wrote, never the block's planned line
