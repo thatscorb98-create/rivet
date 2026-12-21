@@ -153,49 +153,28 @@
     }
   ],
   "facing": 1.24,
-  "hour": 15.23,
+  "hour": 15.25,
   "localDate": "2026-12-21",
   "lastAction": "house",
   "lastResult": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
-  "thought": "looking at the notebook",
-  "thoughtAt": "2026-12-21T20:11:41.187Z",
+  "thought": "The light did not change for me this cycle. I only looked at a bare porch.",
+  "thoughtAt": "2026-12-21T20:13:42.226Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T20:13:16.234Z",
-  "ticks": 10309,
+  "lastTick": "2026-12-21T20:15:35.478Z",
+  "ticks": 10310,
   "plan": {
     "goal": "sit quietly and watch the light change",
     "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-21T20:13:46.258Z",
-    "endsAt": "2026-12-21T20:18:46.258Z",
+    "move": "",
+    "startedAt": "2026-12-21T20:15:37.853Z",
+    "endsAt": "2026-12-21T20:20:37.853Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-21T20:13:57.857Z",
-        "endedAt": "2026-12-21T20:14:17.857Z"
-      },
-      {
-        "at": "house",
-        "do": "look at the porch",
-        "secs": 20,
-        "anim": "look",
-        "tool": "",
-        "look": "the picture",
-        "startedAt": "2026-12-21T20:14:17.945Z",
-        "endedAt": "2026-12-21T20:14:37.945Z"
-      }
-    ],
-    "decided": 2,
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-21",
     "parts": [
       {
@@ -365,7 +344,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I look closely at the house",
+    "partNote": "",
     "daySource": "model",
     "dayMadeAt": "2026-12-21T05:02:39.964Z",
     "fromReflection": "I went to the roost over the porch and sat with my back to the wall until my thoughts thinned. I swept the porch and set the mat straight. The day ended with those simple tasks.",
@@ -10412,7 +10391,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 17507,
+  "signalsSeenId": 17508,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10602,36 +10581,10 @@
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
   "worker": {
-    "run": "50889056436",
-    "at": "2026-12-21T20:14:17.950Z"
+    "run": "50889056436-b2",
+    "at": "2026-12-21T20:15:37.895Z"
   },
   "events": [
-    {
-      "at": "2026-12-21T20:11:08.817Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: write, write"
-    },
-    {
-      "at": "2026-12-21T20:11:08.843Z",
-      "kind": "observe",
-      "text": "It is day 15, 15:10. The light is afternoon light, going gold. clear, the sea doing its one colour. — You are at the journaling place. An open room on the street with a desk, a stool, a notebook and an open door."
-    },
-    {
-      "at": "2026-12-21T20:11:08.844Z",
-      "kind": "decide",
-      "text": "arrival: write at journal"
-    },
-    {
-      "at": "2026-12-21T20:11:08.847Z",
-      "kind": "decide",
-      "text": "write: the making want is loud and I want to make something",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T20:11:08.847Z",
-      "kind": "validate",
-      "text": "write is allowed now, 32 seconds"
-    },
     {
       "at": "2026-12-21T20:11:08.848Z",
       "kind": "error",
@@ -10813,6 +10766,31 @@
       "at": "2026-12-21T20:14:17.950Z",
       "kind": "memory",
       "text": "kept: You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
+    },
+    {
+      "at": "2026-12-21T20:14:38.006Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: porch"
+    },
+    {
+      "at": "2026-12-21T20:14:38.278Z",
+      "kind": "observe",
+      "text": "It is day 15, 15:13. The light is afternoon light, going gold. clear, the sea doing its one colour. — Your body is doing this: looking at the porch and the pot."
+    },
+    {
+      "at": "2026-12-21T20:14:38.279Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T20:14:38.279Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 40 of 300 seconds: walking to the house; look at the porch"
+    },
+    {
+      "at": "2026-12-21T20:15:37.895Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -14953,7 +14931,7 @@
         "to": "house"
       },
       "because": "I want to walk to the house",
-      "say": "walk to sandbox to stand and think",
+      "say": "I walk to the house",
       "think": "Something out there wants a closer look and I have the time.",
       "next": "",
       "ok": true,
@@ -15002,8 +14980,8 @@
       "interest": "",
       "action": "examine",
       "params": {},
-      "because": "I want to look closely at the house",
-      "say": "look at the porch",
+      "because": "I want to look closely at the porch",
+      "say": "I look closely at the porch",
       "think": "Something out there wants a closer look and I have the time.",
       "next": "",
       "ok": true,
@@ -15011,7 +14989,7 @@
       "intention": "",
       "planPart": "",
       "planChoice": "follow",
-      "planWhy": "I look closely at the house",
+      "planWhy": "I look closely at the porch",
       "memories": [
         {
           "kind": "memory",
@@ -15166,8 +15144,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 62667,
-  "actionsAt": "2026-12-21T20:11:41.187Z",
+  "actions": 62669,
+  "actionsAt": "2026-12-21T20:14:17.945Z",
   "thoughtLog": [
     {
       "at": "2026-12-21T07:34:07.204Z",
@@ -15962,12 +15940,12 @@
         "joy": 94,
         "calm": 93
       },
-      "said": "walk to sandbox to stand and think"
+      "said": ""
     },
     {
       "at": "2026-12-21T20:14:17.945Z",
       "action": "examine",
-      "what": "look at the porch",
+      "what": "an act",
       "place": "house",
       "felt": {
         "fullness": 81,
@@ -15976,7 +15954,7 @@
         "joy": 95,
         "calm": 93
       },
-      "said": "look at the porch"
+      "said": ""
     }
   ],
   "lastLine": "looking at the notebook",
