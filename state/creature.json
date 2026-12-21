@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 15,
   "mood": 1,
-  "energy": 1,
+  "energy": 0.996,
   "needs": {
     "rest": 0,
-    "curiosity": 0.01,
+    "curiosity": 0,
     "company": 0.116,
-    "making": 0.815,
+    "making": 0.845,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "looking out from the porch",
-  "place": "porch",
+  "activity": "sitting at the computer in the internet cafe, looking up the point",
+  "place": "netcafe",
   "spot": {
-    "x": -8.02,
-    "z": -13.65
+    "x": 5.8,
+    "z": -6.4
   },
-  "indoors": false,
+  "indoors": true,
   "house": {
     "repairs": [
       {
@@ -152,13 +152,13 @@
       "text": "You wrote a page called \"the sky\" and put it up where the person can open it."
     }
   ],
-  "facing": 1.5707963267948966,
+  "facing": 1.5708,
   "hour": 7.83,
   "localDate": "2026-12-21",
-  "lastAction": "house",
-  "lastResult": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below.",
-  "thought": "I did not paint today.",
-  "thoughtAt": "2026-12-21T12:47:38.851Z",
+  "lastAction": "netcafe",
+  "lastResult": "I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder.",
+  "thought": "I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder.",
+  "thoughtAt": "2026-12-21T12:50:48.028Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-21T12:50:01.338Z",
@@ -168,20 +168,41 @@
     "sideIntention": "walk to board",
     "steps": [],
     "step": 0,
-    "move": "",
+    "move": "netcafe",
     "startedAt": "2026-12-21T12:50:27.304Z",
     "endsAt": "2026-12-21T12:55:27.304Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
+    "acts": [
+      {
+        "at": "netcafe",
+        "do": "walk to the internet cafe",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the internet cafe",
+        "startedAt": "2026-12-21T12:50:27.848Z",
+        "endedAt": "2026-12-21T12:50:47.848Z"
+      },
+      {
+        "at": "netcafe",
+        "do": "use the computer to look something up",
+        "secs": 32,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-21T12:50:48.028Z",
+        "endedAt": "2026-12-21T12:51:20.028Z"
+      }
+    ],
     "task": {
       "title": "walk to board",
       "minutes": 5,
       "step": 1,
       "of": 1
     },
-    "decided": 0,
+    "decided": 2,
     "day": "2026-12-21",
     "parts": [
       {
@@ -192,7 +213,7 @@
         "why": "I want to see the making take shape in my hands",
         "status": "planned",
         "note": "I want to see the making take shape in my hands",
-        "revisedAt": "2026-12-21T12:48:58.541Z"
+        "revisedAt": "2026-12-21T12:50:48.028Z"
       },
       {
         "at": "morning",
@@ -250,7 +271,7 @@
         "endHour": 5
       }
     ],
-    "partNote": "",
+    "partNote": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder",
     "daySource": "model",
     "dayMadeAt": "2026-12-21T05:02:39.964Z",
     "fromReflection": "I went to the roost over the porch and sat with my back to the wall until my thoughts thinned. I swept the porch and set the mat straight. The day ended with those simple tasks.",
@@ -264,7 +285,8 @@
     "replan": null,
     "needsHandled": [
       "making"
-    ]
+    ],
+    "openTime": false
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -272,16 +294,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-21T12:32:22.635Z",
-      "kind": "act",
-      "text": "I tried to look up how do I get brushes that don't leave streaks on flat water colors on the computer, but I found nothing useful to read (the result page did not answer). I did not make up an answer."
-    },
-    {
-      "at": "2026-12-21T12:32:55.069Z",
-      "kind": "act",
-      "text": "You wondered about the point: you were thinking: \"Nothing came of it, and that was the point.\". You will try something about it at the internet cafe."
-    },
     {
       "at": "2026-12-21T12:34:14.216Z",
       "kind": "act",
@@ -351,6 +363,16 @@
       "at": "2026-12-21T12:48:58.541Z",
       "kind": "act",
       "text": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
+    },
+    {
+      "at": "2026-12-21T12:50:27.848Z",
+      "kind": "act",
+      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
+    },
+    {
+      "at": "2026-12-21T12:50:48.028Z",
+      "kind": "act",
+      "text": "I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder."
     }
   ],
   "letters": [
@@ -576,14 +598,19 @@
       "lastAt": "2026-12-20T02:31:19.778Z",
       "lastText": "walked to the street bench",
       "count": 350
+    },
+    "netcafe": {
+      "lastAt": "2026-12-21T12:50:27.848Z",
+      "lastText": "walked to the internet cafe",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.849,
-    "energy": 1,
-    "wonder": 1,
-    "joy": 0.91,
-    "calm": 0.69
+    "fullness": 0.836,
+    "energy": 0.996,
+    "wonder": 0.985,
+    "joy": 0.9,
+    "calm": 0.67
   },
   "frustration": 1,
   "project": null,
@@ -604,7 +631,7 @@
         "place": "middle"
       }
     ],
-    "last": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below.",
+    "last": "I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -622,11 +649,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-21T07:32:26.220Z",
-        "growth": 0.8697346249999995,
-        "hoursGrown": 5.799615277777778,
+        "growth": 0.8707009999999995,
+        "hoursGrown": 5.806057777777777,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T07:32:26.220Z",
-        "at": "2026-12-21T12:50:24.835Z",
+        "at": "2026-12-21T12:50:48.028Z",
         "picked": 19,
         "pickedAt": "2026-12-21T07:31:53.404Z",
         "tends": 1,
@@ -731,11 +758,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-21T08:30:47.876Z",
-        "growth": 0.6490399583333332,
-        "hoursGrown": 4.326933055555551,
+        "growth": 0.6500063333333331,
+        "hoursGrown": 4.33337555555555,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T08:30:47.876Z",
-        "at": "2026-12-21T12:50:24.835Z",
+        "at": "2026-12-21T12:50:48.028Z",
         "picked": 14,
         "pickedAt": "2026-12-21T08:23:30.059Z",
         "tends": 0,
@@ -812,14 +839,14 @@
         "name": "the bean",
         "seed": "bean",
         "stage": "one green shoot",
-        "growth": 0.08948341666666668,
+        "growth": 0.09640979166666667,
         "wet": 0.987,
         "ripe": false,
         "dead": false,
         "picked": 11
       }
     ],
-    "at": "2026-12-21T12:50:24.835Z",
+    "at": "2026-12-21T12:50:48.028Z",
     "work": [
       {
         "at": "2026-12-21T08:00:26.081Z",
@@ -2139,20 +2166,6 @@
     ],
     "lookups": [
       {
-        "at": "2026-12-18T09:18:26.256Z",
-        "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=dark%20earths&format=json&srlimit=5",
-        "address": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=dark%20earths&format=json&srlimit=5",
-        "title": "Dark earth - Wikipedia",
-        "lines": [
-          "Dark earth - Wikipedia",
-          "Stockholm. Dark earth has also been found in Köpingsvik, on the island of Öland close to the southern Sweden east coast.[citation needed ] Dark earths occur"
-        ],
-        "learned": "I kept wondering \"what does a seed know when it is under dark earth\", so I went to the computer and looked it up. I read that stockholm. Dark earth has also been found in Köpingsvik, on the island of Öland close to the southern Sweden east coast.[citation needed ] Dark earths occur. It left me feeling energy.",
-        "topic": "dark earths",
-        "feeling": "energy",
-        "question": "what does a seed know when it is under dark earth"
-      },
-      {
         "at": "2026-12-18T09:39:39.935Z",
         "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=how%20seeds%20grow&format=json&srlimit=5",
         "address": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=how%20seeds%20grow&format=json&srlimit=5",
@@ -2659,6 +2672,28 @@
         "httpStatus": 200,
         "bytes": 0,
         "fallback": true
+      },
+      {
+        "at": "2026-12-21T12:50:48.028Z",
+        "url": "https://en.wikipedia.org/wiki/The_Point!",
+        "address": "https://en.wikipedia.org/wiki/The_Point!",
+        "title": "The Point!",
+        "lines": [
+          "Track listing, original cast recording",
+          "1970 studio album and soundtrack by Nilsson",
+          "Studio album and soundtrack by",
+          "\" Me and My Arrow \" / \"Are You Sleeping?\""
+        ],
+        "learned": "I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder.",
+        "topic": "what he read",
+        "feeling": "wonder",
+        "fromWonder": {
+          "what": "the point",
+          "at": "2026-12-21T12:32:55.069Z",
+          "id": "w-2026-12-21T12:32:55.069Z-26"
+        },
+        "httpStatus": 200,
+        "bytes": 179419
       }
     ]
   },
@@ -10172,7 +10207,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 17004,
+  "signalsSeenId": 17005,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10353,136 +10388,9 @@
   ],
   "worker": {
     "run": "50804383113",
-    "at": "2026-12-21T12:50:27.367Z"
+    "at": "2026-12-21T12:50:48.858Z"
   },
   "events": [
-    {
-      "at": "2026-12-21T12:46:46.024Z",
-      "kind": "worker",
-      "text": "the block closed: 3 acts over 79 of 300 seconds: walk to the notice board; read the board; stand and think"
-    },
-    {
-      "at": "2026-12-21T12:47:41.695Z",
-      "kind": "intention",
-      "text": "carried: walk to board because I have not finished it yet"
-    },
-    {
-      "at": "2026-12-21T12:47:41.699Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
-    {
-      "at": "2026-12-21T12:47:42.663Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2026-12-21T12:47:42.686Z",
-      "kind": "observe",
-      "text": "Your body is doing this: standing and thinking. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe com"
-    },
-    {
-      "at": "2026-12-21T12:47:42.686Z",
-      "kind": "decide",
-      "text": "pin: the block is for \"walk to board\", so this comes first"
-    },
-    {
-      "at": "2026-12-21T12:47:42.686Z",
-      "kind": "decide",
-      "text": "wonder walk: netcafe"
-    },
-    {
-      "at": "2026-12-21T12:47:42.687Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2026-12-21T12:47:42.689Z",
-      "kind": "decide",
-      "text": "walk: I keep wondering about the point",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T12:47:42.689Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-21T12:47:42.694Z",
-      "kind": "decide",
-      "text": "plan break: I walk to the house this time"
-    },
-    {
-      "at": "2026-12-21T12:47:42.696Z",
-      "kind": "act",
-      "text": "walking to the house (20 s)"
-    },
-    {
-      "at": "2026-12-21T12:47:42.696Z",
-      "kind": "result",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-21T12:47:42.696Z",
-      "kind": "observe",
-      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
-    },
-    {
-      "at": "2026-12-21T12:47:42.696Z",
-      "kind": "memory",
-      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
-    },
-    {
-      "at": "2026-12-21T12:48:03.065Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: porch"
-    },
-    {
-      "at": "2026-12-21T12:48:03.081Z",
-      "kind": "observe",
-      "text": "It is day 15, 07:46. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-21T12:48:03.081Z",
-      "kind": "decide",
-      "text": "arrival: porch at house"
-    },
-    {
-      "at": "2026-12-21T12:48:03.083Z",
-      "kind": "decide",
-      "text": "porch: Something out there wants a closer look and I have the time.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T12:48:03.083Z",
-      "kind": "validate",
-      "text": "porch is allowed now, 52 seconds"
-    },
-    {
-      "at": "2026-12-21T12:48:03.085Z",
-      "kind": "decide",
-      "text": "plan break: I sit on the porch this time"
-    },
-    {
-      "at": "2026-12-21T12:48:03.086Z",
-      "kind": "act",
-      "text": "sitting on the porch (52 s)"
-    },
-    {
-      "at": "2026-12-21T12:48:03.086Z",
-      "kind": "result",
-      "text": "You sat on the porch of the house and rested."
-    },
-    {
-      "at": "2026-12-21T12:48:03.086Z",
-      "kind": "observe",
-      "text": "sat on the porch of the house and rested"
-    },
-    {
-      "at": "2026-12-21T12:48:03.086Z",
-      "kind": "memory",
-      "text": "kept: You sat on the porch of the house and rested."
-    },
     {
       "at": "2026-12-21T12:48:55.233Z",
       "kind": "observe",
@@ -10561,6 +10469,133 @@
       "at": "2026-12-21T12:50:27.367Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds"
+    },
+    {
+      "at": "2026-12-21T12:50:27.815Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-21T12:50:27.846Z",
+      "kind": "observe",
+      "text": "It is day 15, 07:49. The light is morning light, low and clean. clear, the sea doing its one colour. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about"
+    },
+    {
+      "at": "2026-12-21T12:50:27.846Z",
+      "kind": "recall",
+      "text": "filled the bucket with sand and pushed the wheelbarrow to a new spot on the sandbox plot · next: go to the water seat and sit for the five minutes before planting beans and painting"
+    },
+    {
+      "at": "2026-12-21T12:50:27.847Z",
+      "kind": "decide",
+      "text": "intention continues: \"walk to board\" -> walk"
+    },
+    {
+      "at": "2026-12-21T12:50:27.847Z",
+      "kind": "decide",
+      "text": "wonder walk: netcafe"
+    },
+    {
+      "at": "2026-12-21T12:50:27.848Z",
+      "kind": "decide",
+      "text": "walk: I keep wondering about the point",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T12:50:27.848Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-21T12:50:27.856Z",
+      "kind": "decide",
+      "text": "plan break: I walk to the netcafe this time"
+    },
+    {
+      "at": "2026-12-21T12:50:27.859Z",
+      "kind": "act",
+      "text": "walk to the internet cafe (20 s)"
+    },
+    {
+      "at": "2026-12-21T12:50:27.859Z",
+      "kind": "result",
+      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
+    },
+    {
+      "at": "2026-12-21T12:50:27.859Z",
+      "kind": "observe",
+      "text": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
+    },
+    {
+      "at": "2026-12-21T12:50:27.859Z",
+      "kind": "memory",
+      "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the "
+    },
+    {
+      "at": "2026-12-21T12:50:48.010Z",
+      "kind": "observe",
+      "text": "You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there. — Your body is doing this: I walked to the internet cafe, in through its op"
+    },
+    {
+      "at": "2026-12-21T12:50:48.013Z",
+      "kind": "decide",
+      "text": "arrival: lookup at netcafe"
+    },
+    {
+      "at": "2026-12-21T12:50:48.026Z",
+      "kind": "decide",
+      "text": "insight thought: I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is h"
+    },
+    {
+      "at": "2026-12-21T12:50:48.028Z",
+      "kind": "decide",
+      "text": "lookup: I keep wondering about the point",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T12:50:48.028Z",
+      "kind": "validate",
+      "text": "lookup is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-21T12:50:48.857Z",
+      "kind": "decide",
+      "text": "plan break: I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder"
+    },
+    {
+      "at": "2026-12-21T12:50:48.858Z",
+      "kind": "act",
+      "text": "use the computer to look something up (32 s)"
+    },
+    {
+      "at": "2026-12-21T12:50:48.858Z",
+      "kind": "result",
+      "text": "I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder."
+    },
+    {
+      "at": "2026-12-21T12:50:48.858Z",
+      "kind": "observe",
+      "text": "On the screen: Track listing, original cast recording"
+    },
+    {
+      "at": "2026-12-21T12:50:48.858Z",
+      "kind": "observe",
+      "text": "On the screen: 1970 studio album and soundtrack by Nilsson"
+    },
+    {
+      "at": "2026-12-21T12:50:48.858Z",
+      "kind": "observe",
+      "text": "On the screen: Studio album and soundtrack by"
+    },
+    {
+      "at": "2026-12-21T12:50:48.858Z",
+      "kind": "observe",
+      "text": "On the screen: \" Me and My Arrow \" / \"Are You Sleeping?\""
+    },
+    {
+      "at": "2026-12-21T12:50:48.858Z",
+      "kind": "memory",
+      "text": "kept: I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder."
     }
   ],
   "lastCall": {
@@ -10573,14 +10608,30 @@
   },
   "last": {
     "success": true,
-    "action": "examine",
-    "message": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below.",
+    "action": "lookup",
+    "message": "I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder.",
     "changes": {
-      "examined": "the porch"
+      "address": "https://en.wikipedia.org/wiki/The_Point!",
+      "url": "https://en.wikipedia.org/wiki/The_Point!",
+      "lookedUp": "The Point!",
+      "lines": 4,
+      "learned": "I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder.",
+      "fallback": false,
+      "chair": "the computer chair",
+      "topic": "what he read",
+      "feeling": "wonder",
+      "fromWonder": "the point",
+      "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+      "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
     },
-    "observations": [],
-    "timestamp": "2026-12-21T12:48:58.541Z",
-    "secs": 20
+    "observations": [
+      "On the screen: Track listing, original cast recording",
+      "On the screen: 1970 studio album and soundtrack by Nilsson",
+      "On the screen: Studio album and soundtrack by",
+      "On the screen: \" Me and My Arrow \" / \"Are You Sleeping?\""
+    ],
+    "timestamp": "2026-12-21T12:50:48.028Z",
+    "secs": 32
   },
   "intention": {
     "title": "walk to board",
@@ -10592,111 +10643,6 @@
     "place": "board"
   },
   "decisions": [
-    {
-      "at": "2026-12-21T11:34:10.024Z",
-      "startedAt": "2026-12-21T11:34:10.024Z",
-      "endedAt": "2026-12-21T11:34:10.024Z",
-      "changes": {
-        "place": "journal",
-        "room": "the journaling place",
-        "station": "the desk",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-        "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "journal"
-      },
-      "because": "I want to walk to the journal",
-      "say": "",
-      "think": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an",
-      "learned": "Close by: the journal door pot, one clay pot beside the journaling place step; the potted seedlings, three clay pots with new shoots along the greenhouse wall.",
-      "intention": "",
-      "planPart": "early morning: find an answer to my question about brushes — because I want to see what works for brushes",
-      "planChoice": "break",
-      "planWhy": "I walk to the journal",
-      "memories": [
-        {
-          "kind": "wonder",
-          "text": "I was thinking \"looking at the notebook\"",
-          "why": "it is a curiosity I have not gone back to yet",
-          "feeling": "wonder",
-          "source": "wonder"
-        },
-        {
-          "kind": "memory",
-          "text": "I tried to look up how do I get brushes that don't leave streaks on flat water colors on the computer, but I found nothing useful to read (none of the results fit the question). I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "wondering about the fire pit",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T11:34:30.114Z",
-      "startedAt": "2026-12-21T11:34:30.114Z",
-      "endedAt": "2026-12-21T11:34:30.114Z",
-      "changes": {
-        "place": "journal"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "insert",
-      "params": {},
-      "because": "I want to insert a page in my journal",
-      "say": "",
-      "think": "",
-      "next": "",
-      "ok": false,
-      "result": "You started a new page less than two hours ago, and it is still blank.",
-      "planPart": "early morning: find an answer to my question about brushes — because I want to see what works for brushes",
-      "planChoice": "follow",
-      "planWhy": "I insert a page in my journal",
-      "memories": [
-        {
-          "kind": "wonder",
-          "text": "I was thinking \"looking at the notebook\"",
-          "why": "it is a curiosity I have not gone back to yet",
-          "feeling": "wonder",
-          "source": "wonder"
-        },
-        {
-          "kind": "memory",
-          "text": "I tried to look up how do I get brushes that don't leave streaks on flat water colors on the computer, but I found nothing useful to read (none of the results fit the question). I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "wondering about the fire pit",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        }
-      ],
-      "secs": 27,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-21T11:34:57.259Z",
       "startedAt": "2026-12-21T11:34:57.259Z",
@@ -14818,14 +14764,132 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T12:50:27.848Z",
+      "startedAt": "2026-12-21T12:50:27.848Z",
+      "endedAt": "2026-12-21T12:50:27.848Z",
+      "changes": {
+        "place": "netcafe",
+        "room": "the internet cafe",
+        "station": "the computer desk",
+        "indoors": true,
+        "entered": true,
+        "via": "door"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "netcafe"
+      },
+      "because": "I want to walk to the netcafe",
+      "say": "walk to the internet cafe",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a",
+      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose.",
+      "intention": "walk to board",
+      "planPart": "early morning: make something real with my hands — because I want to see the making take shape in my hands",
+      "planChoice": "break",
+      "planWhy": "I walk to the netcafe",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I tried to look up how do I get brushes that don't leave streaks on flat water colors on the computer, but I found nothing useful to read (the result page did not answer). I did not make up an answer.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "stood and thought about the notice board",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "looking at the porch",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T12:50:48.028Z",
+      "startedAt": "2026-12-21T12:50:48.028Z",
+      "endedAt": "2026-12-21T12:50:48.028Z",
+      "changes": {
+        "address": "https://en.wikipedia.org/wiki/The_Point!",
+        "url": "https://en.wikipedia.org/wiki/The_Point!",
+        "lookedUp": "The Point!",
+        "lines": 4,
+        "learned": "I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder.",
+        "fallback": false,
+        "chair": "the computer chair",
+        "topic": "what he read",
+        "feeling": "wonder",
+        "fromWonder": "the point",
+        "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+        "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+        "place": "netcafe"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "lookup",
+      "params": {
+        "query": "the point",
+        "topic": "the point",
+        "fromWonder": "the point",
+        "fromWonderAt": "2026-12-21T12:32:55.069Z",
+        "fromWonderId": "w-2026-12-21T12:32:55.069Z-26"
+      },
+      "because": "I want to look up an answer at the computer",
+      "say": "use the computer to look something up",
+      "think": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+      "next": "",
+      "ok": true,
+      "result": "I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder.",
+      "learned": "On the screen: Track listing, original cast recording",
+      "intention": "walk to board",
+      "planPart": "early morning: make something real with my hands — because I want to see the making take shape in my hands",
+      "planChoice": "break",
+      "planWhy": "I look up an answer at the computer",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I tried to look up how do I get brushes that don't leave streaks on flat water colors on the computer, but I found nothing useful to read (the result page did not answer). I did not make up an answer.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "stood and thought about the notice board",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "looking at the porch",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 32,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-21T11:44:14.241Z",
-      "text": "stood and thought about the greenhouse",
-      "place": "greenhouse"
-    },
     {
       "at": "2026-12-21T11:49:39.219Z",
       "text": "stood at the house and did nothing",
@@ -14920,6 +14984,11 @@
       "at": "2026-12-21T12:46:08.597Z",
       "text": "stood and thought about the notice board",
       "place": "board"
+    },
+    {
+      "at": "2026-12-21T12:50:48.028Z",
+      "text": "looked up the point on the computer and read: Track listing, original cast recording",
+      "place": "netcafe"
     }
   ],
   "lowDay": null,
@@ -15166,6 +15235,13 @@
       "at": "2026-12-21T12:41:13.394Z",
       "text": "the board says \"You are not free\" and I have a word to say",
       "from": "him"
+    },
+    {
+      "at": "2026-12-21T12:50:48.028Z",
+      "text": "I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder.",
+      "from": "him",
+      "topic": "what he read",
+      "source": "lookup"
     }
   ],
   "calls": [
@@ -15203,34 +15279,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-21T12:10:00.722Z",
-      "action": "look",
-      "what": "an act",
-      "place": "reeds",
-      "felt": {
-        "fullness": 88,
-        "energy": 100,
-        "wonder": 100,
-        "joy": 90,
-        "calm": 66
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-21T12:10:23.869Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "footbridge",
-      "felt": {
-        "fullness": 89,
-        "energy": 98,
-        "wonder": 100,
-        "joy": 90,
-        "calm": 65
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-21T12:10:44.018Z",
       "action": "crossbridge",
@@ -15760,6 +15808,34 @@
         "calm": 69
       },
       "said": "looking at the porch"
+    },
+    {
+      "at": "2026-12-21T12:50:27.848Z",
+      "action": "walk",
+      "what": "walk to the internet cafe",
+      "place": "netcafe",
+      "felt": {
+        "fullness": 85,
+        "energy": 98,
+        "wonder": 100,
+        "joy": 90,
+        "calm": 68
+      },
+      "said": "walk to the internet cafe"
+    },
+    {
+      "at": "2026-12-21T12:50:48.028Z",
+      "action": "lookup",
+      "what": "use the computer to look something up",
+      "place": "netcafe",
+      "felt": {
+        "fullness": 84,
+        "energy": 100,
+        "wonder": 99,
+        "joy": 90,
+        "calm": 67
+      },
+      "said": "use the computer to look something up"
     }
   ],
   "lastLine": "looking at the porch",
@@ -16161,7 +16237,7 @@
       "text": "What would you like to paint"
     }
   ],
-  "activityAt": "2026-12-21T12:48:58.541Z",
+  "activityAt": "2026-12-21T12:50:48.028Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?"
@@ -16592,10 +16668,16 @@
       "what": "the point",
       "place": "netcafe",
       "text": "I was thinking \"Nothing came of it, and that was the point.\"",
-      "status": "open",
-      "lookedAt": "2026-12-21T12:41:13.385Z",
+      "status": "tried",
+      "lookedAt": "2026-12-21T12:50:48.013Z",
       "lookedPlace": "netcafe",
-      "walkedAt": "2026-12-21T12:39:32.902Z"
+      "walkedAt": "2026-12-21T12:50:27.848Z",
+      "triedAt": "2026-12-21T12:50:48.028Z",
+      "triedAction": "lookup",
+      "found": "I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder.",
+      "thought": "I tried the point. I looked up the point on the computer and read that track listing, original cast recording.",
+      "closedAt": "2026-12-21T12:50:48.028Z",
+      "closedWhy": "answered by what he tried"
     }
   ],
   "beds": [
@@ -16603,11 +16685,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-21T07:32:26.220Z",
-      "growth": 0.8697346249999995,
-      "hoursGrown": 5.799615277777778,
+      "growth": 0.8707009999999995,
+      "hoursGrown": 5.806057777777777,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T07:32:26.220Z",
-      "at": "2026-12-21T12:50:24.835Z",
+      "at": "2026-12-21T12:50:48.028Z",
       "picked": 19,
       "pickedAt": "2026-12-21T07:31:53.404Z",
       "tends": 1,
@@ -16712,11 +16794,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-21T08:30:47.876Z",
-      "growth": 0.6490399583333332,
-      "hoursGrown": 4.326933055555551,
+      "growth": 0.6500063333333331,
+      "hoursGrown": 4.33337555555555,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T08:30:47.876Z",
-      "at": "2026-12-21T12:50:24.835Z",
+      "at": "2026-12-21T12:50:48.028Z",
       "picked": 14,
       "pickedAt": "2026-12-21T08:23:30.059Z",
       "tends": 0,
@@ -16861,28 +16943,6 @@
     "scrapes": 275
   },
   "trace": [
-    {
-      "at": "2026-12-21T08:02:08.098Z",
-      "action": "sit",
-      "place": "porch",
-      "station": "the porch chair",
-      "chair": "the porch chair",
-      "bench": "the porch chair",
-      "sitting": true
-    },
-    {
-      "at": "2026-12-21T08:04:05.169Z",
-      "action": "walk",
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "via": "door",
-      "interest": "the house",
-      "pull": "walk",
-      "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2026-12-21T08:07:50.642Z",
       "action": "porch",
@@ -19837,10 +19897,35 @@
       "title": "walk to board",
       "doneWhen": "I have finished this small part of my day",
       "because": "I have not finished it yet"
+    },
+    {
+      "at": "2026-12-21T12:50:27.848Z",
+      "action": "walk",
+      "place": "netcafe",
+      "room": "the internet cafe",
+      "station": "the computer desk",
+      "via": "door",
+      "entered": true,
+      "indoors": true,
+      "intention": "walk to board"
+    },
+    {
+      "at": "2026-12-21T12:50:48.028Z",
+      "action": "lookup",
+      "place": "netcafe",
+      "chair": "the computer chair",
+      "fromWonder": "the point",
+      "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+      "intention": "walk to board"
     }
   ],
-  "sitting": null,
-  "room": null,
+  "sitting": {
+    "chair": "the computer chair",
+    "place": "netcafe",
+    "at": "2026-12-21T12:50:48.028Z",
+    "pondering": false
+  },
+  "room": "the internet cafe",
   "interests": [
     {
       "thing": "the street bench",
@@ -20070,7 +20155,7 @@
       "likeCount": 88,
       "firstLikeAt": "2026-12-15T23:33:33.923Z",
       "lastLikeAt": "2026-12-21T07:07:24.610Z",
-      "lastSeenAt": "2026-12-21T12:10:23.869Z",
+      "lastSeenAt": "2026-12-21T12:50:48.028Z",
       "formedAt": "2026-12-16T02:19:51.890Z",
       "likes": [
         {
@@ -20253,7 +20338,7 @@
       "likeCount": 40,
       "firstLikeAt": "2026-12-15T22:47:29.363Z",
       "lastLikeAt": "2026-12-19T05:00:51.045Z",
-      "lastSeenAt": "2026-12-21T12:10:23.869Z",
+      "lastSeenAt": "2026-12-21T12:50:48.028Z",
       "formedAt": "2026-12-15T23:51:31.593Z",
       "likes": [
         {
@@ -28539,20 +28624,6 @@
   "questionCarry": null,
   "lookups": [
     {
-      "at": "2026-12-18T09:18:26.256Z",
-      "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=dark%20earths&format=json&srlimit=5",
-      "address": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=dark%20earths&format=json&srlimit=5",
-      "title": "Dark earth - Wikipedia",
-      "lines": [
-        "Dark earth - Wikipedia",
-        "Stockholm. Dark earth has also been found in Köpingsvik, on the island of Öland close to the southern Sweden east coast.[citation needed ] Dark earths occur"
-      ],
-      "learned": "I kept wondering \"what does a seed know when it is under dark earth\", so I went to the computer and looked it up. I read that stockholm. Dark earth has also been found in Köpingsvik, on the island of Öland close to the southern Sweden east coast.[citation needed ] Dark earths occur. It left me feeling energy.",
-      "topic": "dark earths",
-      "feeling": "energy",
-      "question": "what does a seed know when it is under dark earth"
-    },
-    {
       "at": "2026-12-18T09:39:39.935Z",
       "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=how%20seeds%20grow&format=json&srlimit=5",
       "address": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=how%20seeds%20grow&format=json&srlimit=5",
@@ -29059,6 +29130,28 @@
       "httpStatus": 200,
       "bytes": 0,
       "fallback": true
+    },
+    {
+      "at": "2026-12-21T12:50:48.028Z",
+      "url": "https://en.wikipedia.org/wiki/The_Point!",
+      "address": "https://en.wikipedia.org/wiki/The_Point!",
+      "title": "The Point!",
+      "lines": [
+        "Track listing, original cast recording",
+        "1970 studio album and soundtrack by Nilsson",
+        "Studio album and soundtrack by",
+        "\" Me and My Arrow \" / \"Are You Sleeping?\""
+      ],
+      "learned": "I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder.",
+      "topic": "what he read",
+      "feeling": "wonder",
+      "fromWonder": {
+        "what": "the point",
+        "at": "2026-12-21T12:32:55.069Z",
+        "id": "w-2026-12-21T12:32:55.069Z-26"
+      },
+      "httpStatus": 200,
+      "bytes": 179419
     }
   ],
   "hisAsks": [
