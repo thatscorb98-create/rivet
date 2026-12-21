@@ -45,7 +45,7 @@ export function sayLineBad(value: unknown): boolean {
   if (/\bnow just now\b/i.test(line)) return true
   if (/\bI am choosing to (?:lakeside|kitchen|house|porch|garden|netcafe|pond|board|easel|studio|journal)\b/i.test(line)) return true
   if (/\bI am choosing to [a-z]+ now\b/i.test(line)) return true
-  if (/\b(?:the|a|an|to|of|for|and|with|at|on|in|from|about|my|your|its|is|are|was|were)\s*$/i.test(stripEnd(line))) return true
+  if (/\b(?:the|a|an|to|of|for|and|with|at|on|in|from|about|my|your|its|is|are|was|were|but|or|so|because)\s*$/i.test(stripEnd(line))) return true
   return false
 }
 
@@ -330,8 +330,9 @@ export function plainIntentionDrop(action: unknown, raw: unknown, title: unknown
   if (/no .*sit|nowhere.*sit|nothing to sit/i.test(reason)) return 'I want to sit, but there is nowhere to sit here now'
   if (/does not name|nowhere real/i.test(reason)) return 'I cannot find a real place or act for this, so I am letting it go'
   const phrase = plainActPhrase(act, {})
-  if (reason && !/\byou\b|\bCurbin\b/i.test(reason) && !/^the |^both |^no /.test(reason)) {
-    const line = `I want to ${phrase}, but ${reason.replace(/[.?!]+$/g, '')}`
+  const cleanReason = reason.replace(/[.?!]+$/g, '').replace(/\s+(?:but|and|or|so|because)$/i, '').trim()
+  if (cleanReason && !/\byou\b|\bCurbin\b/i.test(cleanReason) && !/^the |^both |^no /.test(cleanReason)) {
+    const line = `I want to ${phrase}, but ${cleanReason}`
     if (!sayLineBad(line)) return line
   }
   return `I want to ${phrase}, but I cannot do it now, so I am letting it go`
