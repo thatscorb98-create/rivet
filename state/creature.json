@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 14,
   "mood": 1,
-  "energy": 0.97,
+  "energy": 0.984,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0.116,
-    "making": 0.59,
+    "making": 0.62,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "looking at the statue",
-  "place": "sandbox",
+  "activity": "looking at the house",
+  "place": "house",
   "spot": {
-    "x": -7.15,
-    "z": 9.1
+    "x": -9.5,
+    "z": -13.45
   },
-  "indoors": false,
+  "indoors": true,
   "house": {
     "repairs": [
       {
@@ -152,11 +152,11 @@
       "text": "You wrote a page called \"three flat colours\" and put it up where the person can open it."
     }
   ],
-  "facing": -2.2,
-  "hour": 21.5,
+  "facing": 1.24,
+  "hour": 21.52,
   "localDate": "2026-12-20",
-  "lastAction": "sandbox",
-  "lastResult": "You looked at the statue of path. It is at step 5 of 5. The sand is level and smooth. The bucket is full on the edge, and the wheelbarrow is loaded on the plot.",
+  "lastAction": "house",
+  "lastResult": "You looked closely at the house. Stone walls, a sound roof, a door that shuts.",
   "thought": "the sand is smooth and the bucket is full",
   "thoughtAt": "2026-12-21T02:25:03.130Z",
   "resting": false,
@@ -167,20 +167,41 @@
     "goal": "examine the house",
     "steps": [],
     "step": 0,
-    "move": "",
+    "move": "house",
     "startedAt": "2026-12-21T02:30:48.742Z",
     "endsAt": "2026-12-21T02:35:48.742Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
+    "acts": [
+      {
+        "at": "house",
+        "do": "walk to the house",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the house",
+        "startedAt": "2026-12-21T02:30:49.797Z",
+        "endedAt": "2026-12-21T02:31:09.797Z"
+      },
+      {
+        "at": "house",
+        "do": "look closely at something",
+        "secs": 20,
+        "anim": "look",
+        "tool": "",
+        "look": "the thing in front of you",
+        "startedAt": "2026-12-21T02:31:10.681Z",
+        "endedAt": "2026-12-21T02:31:30.681Z"
+      }
+    ],
     "task": {
       "title": "examine the house",
       "minutes": 5,
       "step": 1,
       "of": 3
     },
-    "decided": 0,
+    "decided": 2,
     "day": "2026-12-20",
     "parts": [
       {
@@ -315,13 +336,21 @@
         "at": "night",
         "what": "take the day as it comes",
         "why": "the earlier plan was dropped and the day is open",
+        "status": "dropped",
+        "note": "the making want is still pulling, and I feel good and I want to use it",
+        "revisedAt": "2026-12-21T02:30:49.797Z"
+      },
+      {
+        "at": "night",
+        "what": "take the day as it comes",
+        "why": "the earlier plan was dropped and the day is open",
         "status": "added",
         "note": "added after an earlier part was dropped",
-        "revisedAt": "2026-12-21T02:25:03.712Z"
+        "revisedAt": "2026-12-21T02:30:49.797Z"
       }
     ],
-    "part": 16,
-    "partNote": "",
+    "part": 17,
+    "partNote": "the making want is still pulling, and I feel good and I want to use it",
     "daySource": "model",
     "dayMadeAt": "2026-12-21T01:12:01.366Z",
     "replan": null,
@@ -333,16 +362,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-21T02:17:51.183Z",
-      "kind": "act",
-      "text": "You stayed sitting on the porch chair and turned the house over until it settled. Sitting on the porch chair, I turn the house over and let it be."
-    },
-    {
-      "at": "2026-12-21T02:18:28.704Z",
-      "kind": "act",
-      "text": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
-    },
     {
       "at": "2026-12-21T02:19:32.976Z",
       "kind": "act",
@@ -412,6 +431,16 @@
       "at": "2026-12-21T02:29:17.542Z",
       "kind": "act",
       "text": "You looked at the statue of path. It is at step 5 of 5. The sand is level and smooth. The bucket is full on the edge, and the wheelbarrow is loaded on the plot."
+    },
+    {
+      "at": "2026-12-21T02:30:49.797Z",
+      "kind": "act",
+      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-21T02:31:10.681Z",
+      "kind": "act",
+      "text": "You looked closely at the house. Stone walls, a sound roof, a door that shuts."
     }
   ],
   "letters": [
@@ -771,9 +800,9 @@
       "count": 1715
     },
     "house": {
-      "lastAt": "2026-12-21T02:25:03.712Z",
+      "lastAt": "2026-12-21T02:30:49.797Z",
       "lastText": "walked to the house",
-      "count": 5550
+      "count": 5551
     },
     "board": {
       "lastAt": "2026-12-21T01:35:25.250Z",
@@ -797,11 +826,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.872,
-    "energy": 0.97,
+    "fullness": 0.871,
+    "energy": 0.984,
     "wonder": 1,
-    "joy": 0.94,
-    "calm": 0.52
+    "joy": 0.92,
+    "calm": 0.5
   },
   "frustration": 1,
   "project": null,
@@ -822,7 +851,7 @@
         "place": "middle"
       }
     ],
-    "last": "You looked at the statue of path. It is at step 5 of 5. The sand is level and smooth. The bucket is full on the edge, and the wheelbarrow is loaded on the plot.",
+    "last": "You looked closely at the house. Stone walls, a sound roof, a door that shuts.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -840,11 +869,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-21T00:59:23.443Z",
-        "growth": 0.22948141666666666,
-        "hoursGrown": 1.5298761111111105,
+        "growth": 0.23042383333333333,
+        "hoursGrown": 1.5361588888888884,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T00:59:23.443Z",
-        "at": "2026-12-21T02:30:48.063Z",
+        "at": "2026-12-21T02:31:10.681Z",
         "picked": 18,
         "pickedAt": "2026-12-21T00:58:30.613Z",
         "tends": 0,
@@ -943,11 +972,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-21T02:20:52.186Z",
-        "growth": 0.02482820833333333,
-        "hoursGrown": 0.16552138888888887,
+        "growth": 0.025770625,
+        "hoursGrown": 0.17180416666666665,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T02:20:52.186Z",
-        "at": "2026-12-21T02:30:48.063Z",
+        "at": "2026-12-21T02:31:10.681Z",
         "picked": 13,
         "pickedAt": "2026-12-21T02:20:19.656Z",
         "tends": 0,
@@ -1018,14 +1047,14 @@
         "name": "the bean",
         "seed": "a bean",
         "stage": "two leaves open",
-        "growth": 0.36372233333333326,
+        "growth": 0.37810983333333326,
         "wet": 0.939,
         "ripe": false,
         "dead": false,
         "picked": 9
       }
     ],
-    "at": "2026-12-21T02:30:48.063Z",
+    "at": "2026-12-21T02:31:10.681Z",
     "work": [
       {
         "at": "2026-12-20T22:44:27.879Z",
@@ -10787,7 +10816,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16221,
+  "signalsSeenId": 16222,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10978,127 +11007,9 @@
   ],
   "worker": {
     "run": "50714725698",
-    "at": "2026-12-21T02:30:48.802Z"
+    "at": "2026-12-21T02:31:10.684Z"
   },
   "events": [
-    {
-      "at": "2026-12-21T02:27:20.803Z",
-      "kind": "decide",
-      "text": "because line was already used in the last hour, so his state gives: I still want to know about the house, and I want to make something with my hands"
-    },
-    {
-      "at": "2026-12-21T02:27:20.803Z",
-      "kind": "decide",
-      "text": "bucket: I still want to know about the house, and I want to make something with my hands",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T02:27:20.803Z",
-      "kind": "validate",
-      "text": "bucket is allowed now, 37 seconds"
-    },
-    {
-      "at": "2026-12-21T02:27:20.805Z",
-      "kind": "act",
-      "text": "filling the bucket and carrying it (37 s)"
-    },
-    {
-      "at": "2026-12-21T02:27:20.805Z",
-      "kind": "result",
-      "text": "You filled the bucket with sand from the sand and carried it along the edge. The bucket is full."
-    },
-    {
-      "at": "2026-12-21T02:27:20.805Z",
-      "kind": "observe",
-      "text": "A hole is left in the sand, the bucket sits full on the edge, and the day is kept with it."
-    },
-    {
-      "at": "2026-12-21T02:27:20.805Z",
-      "kind": "memory",
-      "text": "kept: You filled the bucket with sand from the sand and carried it along the edge. The bucket is full."
-    },
-    {
-      "at": "2026-12-21T02:27:57.894Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: smoothsand, scrape, digsand, pushbarrow"
-    },
-    {
-      "at": "2026-12-21T02:27:57.920Z",
-      "kind": "observe",
-      "text": "Your body is doing this: filling the bucket and carrying it. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the inte"
-    },
-    {
-      "at": "2026-12-21T02:27:57.920Z",
-      "kind": "decide",
-      "text": "ponder: continues his own choice or state"
-    },
-    {
-      "at": "2026-12-21T02:27:57.922Z",
-      "kind": "decide",
-      "text": "ponder: I am still with what I chose: filling the bucket and carrying it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T02:27:57.922Z",
-      "kind": "validate",
-      "text": "ponder is allowed now, 37 seconds"
-    },
-    {
-      "at": "2026-12-21T02:27:57.923Z",
-      "kind": "act",
-      "text": "stand and think (37 s)"
-    },
-    {
-      "at": "2026-12-21T02:27:57.923Z",
-      "kind": "result",
-      "text": "You stood still at the sandbox and turned the sandbox over. Nothing came of it, and that was the point."
-    },
-    {
-      "at": "2026-12-21T02:27:57.923Z",
-      "kind": "observe",
-      "text": "There is nothing to show for this, and nothing is needed."
-    },
-    {
-      "at": "2026-12-21T02:27:57.923Z",
-      "kind": "memory",
-      "text": "kept: You stood still at the sandbox and turned the sandbox over. Nothing came of it, and that was the point."
-    },
-    {
-      "at": "2026-12-21T02:28:35.221Z",
-      "kind": "observe",
-      "text": "It is day 14, 21:26. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2026-12-21T02:28:35.221Z",
-      "kind": "recall",
-      "text": "looked out from the porch over the yard · next: sit at the water seat the full five minutes, then walk to the big tree and plant a bean, then return to paint the water"
-    },
-    {
-      "at": "2026-12-21T02:28:35.221Z",
-      "kind": "decide",
-      "text": "smoothsand: continues his own choice or state"
-    },
-    {
-      "at": "2026-12-21T02:28:35.222Z",
-      "kind": "decide",
-      "text": "because line was already used in the last hour, so his state gives: the making want is still pulling, and I want to make something with my hands"
-    },
-    {
-      "at": "2026-12-21T02:28:35.222Z",
-      "kind": "decide",
-      "text": "smoothsand: the making want is still pulling, and I want to make something with my hands",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T02:28:35.222Z",
-      "kind": "validate",
-      "text": "smoothsand is allowed now, 42 seconds"
-    },
-    {
-      "at": "2026-12-21T02:28:35.224Z",
-      "kind": "act",
-      "text": "smoothing the sand flat (42 s)"
-    },
     {
       "at": "2026-12-21T02:28:35.224Z",
       "kind": "result",
@@ -11184,6 +11095,123 @@
       "at": "2026-12-21T02:30:48.802Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds"
+    },
+    {
+      "at": "2026-12-21T02:30:49.429Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: scrape, digsand, pushbarrow"
+    },
+    {
+      "at": "2026-12-21T02:30:49.795Z",
+      "kind": "observe",
+      "text": "It is day 14, 21:30. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are"
+    },
+    {
+      "at": "2026-12-21T02:30:49.795Z",
+      "kind": "recall",
+      "text": "walk: the big tree"
+    },
+    {
+      "at": "2026-12-21T02:30:49.795Z",
+      "kind": "decide",
+      "text": "intention continues: \"examine the house\" -> walk"
+    },
+    {
+      "at": "2026-12-21T02:30:49.796Z",
+      "kind": "decide",
+      "text": "because line was already used in the last hour, so his state gives: the making want is still pulling, and I feel good and I want to use it"
+    },
+    {
+      "at": "2026-12-21T02:30:49.797Z",
+      "kind": "decide",
+      "text": "walk: the making want is still pulling, and I feel good and I want to use it",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T02:30:49.797Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-21T02:30:49.801Z",
+      "kind": "decide",
+      "text": "plan break: the making want is still pulling, and I feel good and I want to use it"
+    },
+    {
+      "at": "2026-12-21T02:30:49.804Z",
+      "kind": "act",
+      "text": "walk to the house (20 s)"
+    },
+    {
+      "at": "2026-12-21T02:30:49.804Z",
+      "kind": "result",
+      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-21T02:30:49.804Z",
+      "kind": "observe",
+      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
+    },
+    {
+      "at": "2026-12-21T02:30:49.804Z",
+      "kind": "memory",
+      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
+    },
+    {
+      "at": "2026-12-21T02:31:10.655Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: porch"
+    },
+    {
+      "at": "2026-12-21T02:31:10.680Z",
+      "kind": "observe",
+      "text": "You are at the house. The door of your house, and the step in front of it. — Your body is doing this: I walked to the house, in through its open door, and stopped inside at the table."
+    },
+    {
+      "at": "2026-12-21T02:31:10.681Z",
+      "kind": "decide",
+      "text": "intention continues: \"examine the house\" -> look"
+    },
+    {
+      "at": "2026-12-21T02:31:10.681Z",
+      "kind": "decide",
+      "text": "look: I am still with what I chose: examine the house",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T02:31:10.681Z",
+      "kind": "validate",
+      "text": "look is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-21T02:31:10.683Z",
+      "kind": "intention",
+      "text": "finished: \"examine the house\" because I did what I set out to do: examine the house"
+    },
+    {
+      "at": "2026-12-21T02:31:10.684Z",
+      "kind": "act",
+      "text": "look closely at something (20 s)"
+    },
+    {
+      "at": "2026-12-21T02:31:10.684Z",
+      "kind": "result",
+      "text": "You looked closely at the house. Stone walls, a sound roof, a door that shuts."
+    },
+    {
+      "at": "2026-12-21T02:31:10.684Z",
+      "kind": "observe",
+      "text": "the house: stone walls, a sound roof, a door that shuts. You stood in front of it in the night."
+    },
+    {
+      "at": "2026-12-21T02:31:10.684Z",
+      "kind": "observe",
+      "text": "You have stood here 5551 times before, and it looks the same and different."
+    },
+    {
+      "at": "2026-12-21T02:31:10.684Z",
+      "kind": "memory",
+      "text": "kept: You looked closely at the house. Stone walls, a sound roof, a door that shuts."
     }
   ],
   "lastCall": {
@@ -11196,117 +11224,20 @@
   },
   "last": {
     "success": true,
-    "action": "examine",
-    "message": "You looked at the statue of path. It is at step 5 of 5. The sand is level and smooth. The bucket is full on the edge, and the wheelbarrow is loaded on the plot.",
+    "action": "look",
+    "message": "You looked closely at the house. Stone walls, a sound roof, a door that shuts.",
     "changes": {
-      "examined": "the statue"
+      "looked": "the house"
     },
-    "observations": [],
-    "timestamp": "2026-12-21T02:29:17.542Z",
+    "observations": [
+      "the house: stone walls, a sound roof, a door that shuts. You stood in front of it in the night.",
+      "You have stood here 5551 times before, and it looks the same and different."
+    ],
+    "timestamp": "2026-12-21T02:31:10.681Z",
     "secs": 20
   },
-  "intention": {
-    "title": "examine the house",
-    "step": 1,
-    "of": 3,
-    "at": "2026-12-21T02:23:01.070Z",
-    "doneWhen": "examine the house",
-    "action": "look",
-    "place": "house",
-    "target": "the house"
-  },
+  "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-21T01:16:24.473Z",
-      "startedAt": "2026-12-21T01:16:24.473Z",
-      "endedAt": "2026-12-21T01:16:24.473Z",
-      "changes": {
-        "sandbox": "digsand",
-        "hole": "hole-1797815784473-1",
-        "holes": 1,
-        "depth": 0.22,
-        "holeX": -8.34,
-        "holeZ": 8.45,
-        "place": "sandbox",
-        "station": "the sandbox"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "digsand",
-      "params": {},
-      "because": "I keep wondering about the low branch waits, and I still want to know about the low branch waits",
-      "say": "digging a hole in the sand",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You dug a hole in the sand. There are now 1 hole in the sandbox.",
-      "learned": "The hole stays in the sand, and the darker sand inside it shows how deep it goes.",
-      "intention": "walk to notice board",
-      "planPart": "evening: make something real with my hands — because my making need is high, so the plan changes: make something real with my hands",
-      "planChoice": "follow",
-      "memories": [
-        {
-          "kind": "wonder",
-          "text": "the low branch waits",
-          "why": "it is one of the curiosities I keep coming back to"
-        },
-        {
-          "kind": "wonder",
-          "text": "the low branch i",
-          "why": "it is one of the curiosities I keep coming back to"
-        },
-        {
-          "kind": "wonder",
-          "text": "the porch",
-          "why": "it is one of the curiosities I keep coming back to"
-        }
-      ],
-      "secs": 37,
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-21T01:17:01.741Z",
-      "startedAt": "2026-12-21T01:17:01.741Z",
-      "endedAt": "2026-12-21T01:17:01.741Z",
-      "changes": {
-        "examined": "the statue",
-        "place": "sandbox"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "I keep wondering about the low branch waits, and I feel good and I want to use it",
-      "say": "looking at the statue",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You looked at the statue of path. It is at step 5 of 5. The sand holds 1 hole and 1 mound. The bucket is empty on the edge, and the wheelbarrow is loaded on the",
-      "intention": "walk to notice board",
-      "planPart": "evening: make something real with my hands — because my making need is high, so the plan changes: make something real with my hands",
-      "planChoice": "follow",
-      "memories": [
-        {
-          "kind": "wonder",
-          "text": "the low branch waits",
-          "why": "it is one of the curiosities I keep coming back to"
-        },
-        {
-          "kind": "wonder",
-          "text": "the low branch i",
-          "why": "it is one of the curiosities I keep coming back to"
-        },
-        {
-          "kind": "wonder",
-          "text": "the porch",
-          "why": "it is one of the curiosities I keep coming back to"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-21T01:17:22.052Z",
       "startedAt": "2026-12-21T01:17:22.052Z",
@@ -15066,14 +14997,110 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T02:30:49.797Z",
+      "startedAt": "2026-12-21T02:30:49.797Z",
+      "endedAt": "2026-12-21T02:30:49.797Z",
+      "changes": {
+        "place": "house",
+        "room": "the kitchen",
+        "station": "the table",
+        "indoors": true,
+        "entered": true,
+        "via": "door"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "house"
+      },
+      "because": "the making want is still pulling, and I feel good and I want to use it",
+      "say": "walk to the house",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
+      "intention": "examine the house",
+      "planPart": "night: take the day as it comes — because the earlier plan was dropped and the day is open",
+      "planChoice": "break",
+      "planWhy": "the making want is still pulling, and I feel good and I want to use it",
+      "memories": [
+        {
+          "kind": "wonder",
+          "text": "the sun",
+          "why": "it is one of the curiosities I keep coming back to",
+          "feeling": "wonder"
+        },
+        {
+          "kind": "wonder",
+          "text": "the pot moves",
+          "why": "it is one of the curiosities I keep coming back to",
+          "feeling": "wonder"
+        },
+        {
+          "kind": "painting",
+          "text": "A large orange circle with orange rays sits low over a brown ground under a blue sky.",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T02:31:10.681Z",
+      "startedAt": "2026-12-21T02:31:10.681Z",
+      "endedAt": "2026-12-21T02:31:10.681Z",
+      "changes": {
+        "looked": "the house",
+        "place": "house"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "look",
+      "params": {
+        "at": "the house"
+      },
+      "because": "I am still with what I chose: examine the house",
+      "say": "look closely at something",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You looked closely at the house. Stone walls, a sound roof, a door that shuts.",
+      "learned": "the house: stone walls, a sound roof, a door that shuts. You stood in front of it in the night.",
+      "intention": "",
+      "planPart": "night: take the day as it comes — because the earlier plan was dropped and the day is open",
+      "planChoice": "follow",
+      "memories": [
+        {
+          "kind": "wonder",
+          "text": "the sun",
+          "why": "it is one of the curiosities I keep coming back to",
+          "feeling": "wonder"
+        },
+        {
+          "kind": "wonder",
+          "text": "the pot moves",
+          "why": "it is one of the curiosities I keep coming back to",
+          "feeling": "wonder"
+        },
+        {
+          "kind": "painting",
+          "text": "A large orange circle with orange rays sits low over a brown ground under a blue sky.",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-21T01:12:51.763Z",
-      "text": "wondered about the low branch waits",
-      "place": "tree"
-    },
     {
       "at": "2026-12-21T01:14:39.492Z",
       "text": "stood and thought about the big tree",
@@ -15168,6 +15195,11 @@
       "at": "2026-12-21T02:27:57.922Z",
       "text": "stood and thought about the sandbox",
       "place": "sandbox"
+    },
+    {
+      "at": "2026-12-21T02:31:10.681Z",
+      "text": "the house — stone walls, a sound roof, a door that shuts.",
+      "place": "house"
     }
   ],
   "lowDay": null,
@@ -15454,34 +15486,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-21T01:57:14.057Z",
-      "action": "examine",
-      "what": "an act",
-      "place": "journal",
-      "felt": {
-        "fullness": 88,
-        "energy": 100,
-        "wonder": 100,
-        "joy": 93,
-        "calm": 55
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-21T01:57:34.229Z",
-      "action": "wonder",
-      "what": "wondering about the house",
-      "place": "journal",
-      "felt": {
-        "fullness": 89,
-        "energy": 100,
-        "wonder": 100,
-        "joy": 93,
-        "calm": 54
-      },
-      "said": "wonder about something"
-    },
     {
       "at": "2026-12-21T01:58:54.914Z",
       "action": "walk",
@@ -16013,9 +16017,37 @@
         "calm": 52
       },
       "said": "looking at the statue"
+    },
+    {
+      "at": "2026-12-21T02:30:49.797Z",
+      "action": "walk",
+      "what": "walk to the house",
+      "place": "house",
+      "felt": {
+        "fullness": 88,
+        "energy": 97,
+        "wonder": 100,
+        "joy": 93,
+        "calm": 51
+      },
+      "said": "walk to the house"
+    },
+    {
+      "at": "2026-12-21T02:31:10.681Z",
+      "action": "look",
+      "what": "look closely at something",
+      "place": "house",
+      "felt": {
+        "fullness": 87,
+        "energy": 98,
+        "wonder": 100,
+        "joy": 92,
+        "calm": 50
+      },
+      "said": "look closely at something"
     }
   ],
-  "lastLine": "looking at the statue",
+  "lastLine": "You looked closely at the house. Stone walls, a sound roof, a door that shuts.",
   "chat": [
     {
       "at": "2026-12-16T00:44:02.786835+00:00",
@@ -16414,7 +16446,7 @@
       "text": "What would you like to paint"
     }
   ],
-  "activityAt": "2026-12-21T02:29:17.542Z",
+  "activityAt": "2026-12-21T02:31:10.681Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?"
@@ -17012,11 +17044,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-21T00:59:23.443Z",
-      "growth": 0.22948141666666666,
-      "hoursGrown": 1.5298761111111105,
+      "growth": 0.23042383333333333,
+      "hoursGrown": 1.5361588888888884,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T00:59:23.443Z",
-      "at": "2026-12-21T02:30:48.063Z",
+      "at": "2026-12-21T02:31:10.681Z",
       "picked": 18,
       "pickedAt": "2026-12-21T00:58:30.613Z",
       "tends": 0,
@@ -17115,11 +17147,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-21T02:20:52.186Z",
-      "growth": 0.02482820833333333,
-      "hoursGrown": 0.16552138888888887,
+      "growth": 0.025770625,
+      "hoursGrown": 0.17180416666666665,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T02:20:52.186Z",
-      "at": "2026-12-21T02:30:48.063Z",
+      "at": "2026-12-21T02:31:10.681Z",
       "picked": 13,
       "pickedAt": "2026-12-21T02:20:19.656Z",
       "tends": 0,
@@ -17258,31 +17290,6 @@
     "scrapes": 264
   },
   "trace": [
-    {
-      "at": "2026-12-20T22:15:19.306Z",
-      "action": "examine",
-      "place": "studio",
-      "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-      "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
-    },
-    {
-      "at": "2026-12-20T22:15:39.605Z",
-      "action": "paint",
-      "place": "studio",
-      "subject": "the house",
-      "source": "thought",
-      "room": "the art studio",
-      "station": "the easel",
-      "interest": "the house",
-      "pull": "paint",
-      "imagined": false,
-      "indoors": true
-    },
-    {
-      "at": "2026-12-20T22:17:12.648Z",
-      "action": "line",
-      "place": "studio"
-    },
     {
       "at": "2026-12-20T22:17:53.132Z",
       "action": "like",
@@ -20342,10 +20349,35 @@
       "title": "examine the house",
       "doneWhen": "examine the house",
       "because": "it is not finished yet"
+    },
+    {
+      "at": "2026-12-21T02:30:49.797Z",
+      "action": "walk",
+      "place": "house",
+      "room": "the kitchen",
+      "station": "the table",
+      "via": "door",
+      "entered": true,
+      "indoors": true,
+      "intention": "examine the house"
+    },
+    {
+      "at": "2026-12-21T02:31:10.681Z",
+      "action": "intention",
+      "place": "house",
+      "change": "finished",
+      "title": "examine the house",
+      "doneWhen": "examine the house",
+      "because": "I did what I set out to do: examine the house"
+    },
+    {
+      "at": "2026-12-21T02:31:10.681Z",
+      "action": "look",
+      "place": "house"
     }
   ],
   "sitting": null,
-  "room": null,
+  "room": "the kitchen",
   "interests": [
     {
       "thing": "the street bench",
@@ -20484,7 +20516,7 @@
       "likeCount": 130,
       "firstLikeAt": "2026-12-16T01:24:46.860Z",
       "lastLikeAt": "2026-12-21T00:14:58.125Z",
-      "lastSeenAt": "2026-12-21T02:27:20.803Z",
+      "lastSeenAt": "2026-12-21T02:31:10.681Z",
       "formedAt": "2026-12-16T02:47:50.088Z",
       "likes": [
         {
