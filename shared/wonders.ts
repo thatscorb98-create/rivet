@@ -552,10 +552,9 @@ export function addWonder(
   if (wonderHasTimePhrase(what) || wonderHasTimePhrase(question) || wonderHasTimePhrase(text)) return null
   const place = args.place || wonderPlaceOf(what)
   const list = host.wonders ?? []
-  // The same thing is left alone while it is open or for six hours after it
-  // closed. A wonder already tried or let go is done for this stretch.
-  const repeat = recentWonderOf(state, what, now)
-  if (repeat) return null
+  // One wonder per topic, ever: the same thing is not listed twice.
+  const key = wonderKey(what)
+  if (list.some((w) => w && wonderKey(String(w.what ?? '')) === key)) return null
   if (placeAllDone(state, place, now)) return null
   if (wonderIsPlaceThing(what, place) && placeAllDoneToday(state, place, now)) return null
   const open = list.filter((w) => w?.status === 'open')
@@ -696,7 +695,7 @@ export function placeAllDoneToday(state: CreatureState, place: string, now: Date
 
 /**
  * Clean the stored wonder list: drop time phrases, lone letters, glued verb
- * fragments and bare place templates, drop a repeat of a recent topic, keep the
+ * fragments and bare place templates, drop any repeat of a topic, keep the
  * newest first history under the 40 cap, and plain-write every shown line.
  */
 export function tidyWonders(state: CreatureState, now: Date = new Date()): string[] {
@@ -705,7 +704,7 @@ export function tidyWonders(state: CreatureState, now: Date = new Date()): strin
   const list = Array.isArray(host.wonders) ? host.wonders : []
   const changes: string[] = []
   const keptNewest: WonderRecord[] = []
-  const recent = new Map<string, number>()
+  const seenTopics = new Set<string>()
   for (const w of [...list].sort((a, b) => ms(a.at) - ms(b.at)).reverse()) {
     if (!w) continue
     const what0 = plainWriting(String(w.what ?? '').trim())
@@ -723,13 +722,11 @@ export function tidyWonders(state: CreatureState, now: Date = new Date()): strin
       continue
     }
     const key = wonderKey(what0)
-    const at = ms(w.at)
-    const lastAt = recent.get(key)
-    if (lastAt !== undefined && Number.isFinite(at) && Number.isFinite(lastAt) && Math.abs(lastAt - at) <= WONDER_REPEAT_MS) {
-      changes.push(`dropped repeated recent wonder "${what0}"`)
+    if (seenTopics.has(key)) {
+      changes.push(`dropped duplicate topic wonder "${what0}"`)
       continue
     }
-    recent.set(key, at)
+    seenTopics.add(key)
     const fixed: WonderRecord = {
       ...w,
       what: what0,

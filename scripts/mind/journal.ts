@@ -1,4 +1,6 @@
 import { sameSentence } from './decide'
+import { localDateKey } from './apply'
+import { planWindowOfTime } from './dayplan'
 
 /**
  * What goes in his journal for this block.
@@ -13,6 +15,66 @@ import { sameSentence } from './decide'
 export type JournalEntry = { text: string; source: 'glm' | 'own'; note: string }
 
 const flat = (text: string): string => text.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+
+/** The plan window a journal line belongs to, on the owner's clock. */
+export const journalWindowOf = (at: string): string => {
+  const ms = Date.parse(String(at ?? ''))
+  if (!Number.isFinite(ms)) return ''
+  return `${localDateKey(new Date(ms))}|${planWindowOfTime(at).at}`
+}
+
+/** True when the journal already says this line (word for word, plain). */
+export function journalHasText(journal: { text?: string }[] | undefined, text: string): boolean {
+  const key = flat(text)
+  if (!key) return false
+  return (journal ?? []).some((j) => flat(String(j?.text ?? '')) === key)
+}
+
+/** True when the journal already has an entry inside this five-minute block window. */
+export function journalHasBlockEntry(
+  state: { journal?: { at?: string; text?: string }[]; plan?: { startedAt?: string; endsAt?: string } | null },
+  at: string,
+): boolean {
+  void at
+  const start = Date.parse(String(state.plan?.startedAt ?? ''))
+  const end = Date.parse(String(state.plan?.endsAt ?? ''))
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return false
+  return (state.journal ?? []).some((j) => {
+    const when = Date.parse(String(j?.at ?? ''))
+    return Number.isFinite(when) && when >= start && when <= end
+  })
+}
+
+/** One journal entry per block window, and never the same text twice. */
+export function journalEntryAllowed(
+  state: { journal?: { at?: string; text?: string }[]; plan?: { startedAt?: string; endsAt?: string } | null },
+  text: string,
+  at: string,
+): boolean {
+  if (!String(text ?? '').trim()) return false
+  if (journalHasText(state.journal, text)) return false
+  if (journalHasBlockEntry(state, at)) return false
+  return true
+}
+
+/** Remove duplicate journal text from the stored page, keeping the newest copy. */
+export function tidyJournal(state: { journal?: { at?: string; block?: string; day?: number; text?: string; source?: string }[] }): string[] {
+  const list = Array.isArray(state.journal) ? state.journal : []
+  const seen = new Set<string>()
+  const kept: typeof list = []
+  const changes: string[] = []
+  for (const entry of [...list].reverse()) {
+    const key = flat(String(entry?.text ?? ''))
+    if (!key || seen.has(key)) {
+      changes.push(`dropped duplicate journal line "${String(entry?.text ?? '').slice(0, 60)}"`)
+      continue
+    }
+    seen.add(key)
+    kept.push(entry)
+  }
+  if (changes.length) state.journal = kept.reverse()
+  return changes
+}
 
 /** The sentences of a paragraph, each with its own end mark. */
 const sentences = (text: string): string[] =>

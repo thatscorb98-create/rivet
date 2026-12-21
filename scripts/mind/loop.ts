@@ -17,7 +17,7 @@ import { mirrorInterests, syncStateInterests } from './interest-sync'
 import { mirrorInnerLife, completeDreamsForAct } from './inner-sync'
 import { applyInsightThought, innerRecordOf, pullWithDream, steerWithAspiration } from './inner-pull'
 import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf } from './pull'
-import { carryQuestion, lookupIdeaOf, nextQuestion } from '../../shared/questions'
+import { carryQuestion, lookupCapReached, lookupIdeaOf, nextQuestion } from '../../shared/questions'
 import { redact } from '../../shared/redact'
 import {
   becauseUsedForSameAct,
@@ -71,11 +71,15 @@ import type { Made } from '../../shared/zoo'
 import type { YardFile } from '../../shared/changes'
 import { appendTrace, latestActMs, normalizeActLog } from './trace'
 import { plainWriting } from '../../shared/words'
+import { openHisAsks } from '../../shared/asks'
+import { journalEntryAllowed } from './journal'
 import {
   applyHighNeedReplan,
   applyPlanDecision,
   currentPlanPartWhat,
   ensureBlockPlan,
+  freshPlanWhy,
+  openAskForPart,
   goalNeedsPlain,
   planPartText,
   planWindowOfTime,
@@ -790,12 +794,10 @@ export function keepThought(
     ...(tagged.source ? { source: tagged.source } : {}),
   }
   state.thoughtLog = [...(state.thoughtLog ?? []), entry].slice(-MAX_THOUGHTS)
-  // the same words at the same time go in the notepad, so a thought is a note
-  if (from === 'him') {
-    const journal = state.journal ?? []
-    if (!journal.some((j) => j.at === at && j.text === line)) {
-      state.journal = [...journal, { at, day: state.day, block: state.plan?.goal ?? 'a thought', text: line }].slice(-40)
-    }
+  // A thought becomes the one journal note for this block window, once.
+  if (from === 'him' && journalEntryAllowed({ journal: state.journal, plan: state.plan }, line, at)) {
+    const block = currentPlanPartWhat(state.plan) || state.plan?.goal || 'a thought'
+    state.journal = [...(state.journal ?? []), { at, day: state.day, block, text: line }].slice(-40)
   }
 }
 
@@ -1128,17 +1130,31 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     choice: PlanDecision['choice'] = 'follow',
     why = '',
     partText = currentPlanPartLine(),
+    because = '',
   ): {
     planPart: string
     planChoice: PlanDecision['choice']
-    planWhy?: string
+    planWhy: string
     memories: { kind: 'memory' | 'wonder' | 'painting'; text: string; why: string; feeling: Feeling; source?: string }[]
-  } => ({
-    planPart: partText || currentPlanPartLine(),
-    planChoice: choice,
-    ...(why ? { planWhy: why } : {}),
-    memories: recalledBlock.items.map((m) => ({ kind: m.kind, text: m.text, why: m.why, feeling: m.feeling, source: m.source })),
-  })
+  } => {
+    const part = partText || currentPlanPartLine()
+    const finalWhy =
+      plainWriting(why) ||
+      freshPlanWhy({
+        state,
+        choice,
+        partText: part,
+        partWhat: currentPlanPartWhat(state.plan),
+        chosen: { because } as Parameters<typeof freshPlanWhy>[0]['chosen'],
+        now: clockNow(),
+      })
+    return {
+      planPart: part,
+      planChoice: choice,
+      planWhy: finalWhy,
+      memories: recalledBlock.items.map((m) => ({ kind: m.kind, text: m.text, why: m.why, feeling: m.feeling, source: m.source })),
+    }
+  }
 
   while (covered < blockSecs) {
     const remaining = blockSecs - covered
@@ -1810,6 +1826,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const waiting = newestWork(state)
 
     let chosenNow: Chosen | null = null
+    let askOverride = false
+    // His one stored ask is answered for real: walk to the computer, then look
+    // up its exact stored words. No invented ask can take this place.
+    const askNow = openHisAsks(state)[0]
+    const askPartNow = askNow ? openAskForPart(state, currentPlanPartLine()) : null
     // A block with real time left and no goal does not stand about: he gives
     // himself a small goal from his LIKE shelf, or tries a real thing he has not
     // done lately. This is the rule that keeps a day full. It picks from what the
@@ -1885,6 +1906,46 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       chosenNow = localChosen(tidyGo, state, soul)
       event(state, 'decide', `${chosenNow.action}: the yard is being cleaned, no model call`)
       args.log(`the tidy job: ${chosenNow.action}`)
+    } else if (askPartNow && state.place === 'netcafe' && can.some((o) => o.name === 'lookup') && !lookupCapReached(state, clockNow())) {
+      const askWords = `my ask ${askPartNow.id}: "${askPartNow.text}"`
+      chosenNow = {
+        consider: '',
+        notice: '',
+        interest: '',
+        action: 'lookup',
+        params: { query: askPartNow.text, question: askPartNow.text },
+        doing: `answering ${askWords}`,
+        because: `I want to answer ${askWords}`,
+        say: '',
+        think: '',
+        next: '',
+        intention: 'keep',
+        task: null,
+        pace: null,
+      }
+      askOverride = true
+      event(state, 'decide', `lookup: answering stored ask ${askPartNow.id}`)
+      args.log(`answering stored ask ${askPartNow.id}`)
+    } else if (askPartNow && state.place !== 'netcafe') {
+      const askWords = `my ask ${askPartNow.id}: "${askPartNow.text}"`
+      chosenNow = {
+        consider: '',
+        notice: '',
+        interest: '',
+        action: 'walk',
+        params: { to: 'netcafe' },
+        doing: `walking to the netcafe to answer ${askWords}`,
+        because: `I am walking to the netcafe to answer ${askWords}`,
+        say: '',
+        think: '',
+        next: '',
+        intention: 'keep',
+        task: null,
+        pace: null,
+      }
+      askOverride = true
+      event(state, 'decide', `walk: going to answer stored ask ${askPartNow.id}`)
+      args.log(`walk to netcafe for stored ask ${askPartNow.id}`)
     } else if (carriedNow && intention) {
       chosenNow = carriedNow
       carriedAct = true
@@ -2238,12 +2299,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const walksNow = (plan.acts ?? []).filter((a) => /^walk\b/i.test(String(a.do ?? ''))).length
     const capWalk = actsNow >= 2 && (walksNow + 1) * 100 > 34 * (actsNow + 1)
     let walkCapped = false
-    if (chosenNow && chosenNow.action === 'walk' && justWalked) {
+    if (!askOverride && chosenNow && chosenNow.action === 'walk' && justWalked) {
       // One walk is travel to an act. It is never followed by another walk;
       // the fallback below does something real here or rests once.
       chosenNow = null
     }
-    if (chosenNow && chosenNow.action === 'walk' && capWalk && actsNow >= 4 && !chosenNow.pulledQuestion) {
+    if (!askOverride && chosenNow && chosenNow.action === 'walk' && capWalk && actsNow >= 4 && !chosenNow.pulledQuestion) {
       const stillHere = can.find((o) => o.name !== 'walk' && STILL_ACTS.has(o.name) && !o.needsParam && !WORD_ACTS.has(o.name))
       if (stillHere) {
         chosenNow = localChosen(stillHere, state, soul)
@@ -2253,7 +2314,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         walkCapped = true
       }
     }
-    if (chosenNow && !can.length) chosenNow = null
+    if (!askOverride && chosenNow && !can.length) chosenNow = null
     // If the pick fell through, use a real act here, then a quiet rest here,
     // then one purposeful walk to a place where something real is ready. Never
     // a filler walk, and never a walk straight after another walk.
@@ -2308,7 +2369,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // a current interest can pull the act he already chose toward itself, when
     // that act can carry it and not on every act. The pull is recorded below
     // on the act, in both the changes and the trace.
-    if (chosenNow && !fairWalkChosen && !carriedAct) {
+    if (!askOverride && chosenNow && !fairWalkChosen && !carriedAct) {
       const pulled = pullWithInterest({ state, soul, chosen: chosenNow, can })
       if (pulled) {
         chosenNow = pulled.chosen
@@ -2316,7 +2377,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         args.log(`interest pull: ${pulled.interest} -> ${pulled.pull}`)
       }
     }
-    if (chosenNow && !fairWalkChosen && !carriedAct && !chosenNow.pulledInterest) {
+    if (!askOverride && chosenNow && !fairWalkChosen && !carriedAct && !chosenNow.pulledInterest) {
       const dream = pullWithDream({ state, soul, chosen: chosenNow, can })
       if (dream) {
         chosenNow = dream.chosen
@@ -2324,7 +2385,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         args.log(`dream pull: ${dream.dream} -> ${dream.pull}`)
       }
     }
-    if (chosenNow && !fairWalkChosen && !carriedAct && !chosenNow.pulledInterest && !chosenNow.pulledDream) {
+    if (!askOverride && chosenNow && !fairWalkChosen && !carriedAct && !chosenNow.pulledInterest && !chosenNow.pulledDream) {
       const steer = steerWithAspiration({ state, soul, chosen: chosenNow, can })
       if (steer) {
         chosenNow = steer.chosen
@@ -2332,7 +2393,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         args.log(`aspiration steer: ${steer.aspiration} -> ${steer.pull}`)
       }
     }
-    if (chosenNow && !carriedAct) {
+    if (!askOverride && chosenNow && !carriedAct) {
       const inside = applyInsightThought({ state, soul, chosen: chosenNow })
       if (inside) {
         chosenNow = inside.chosen
@@ -2343,7 +2404,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // a real question he keeps wondering pulls him to the internet cafe, then
     // to the lookup at the computer. It never replaces the person's line or an
     // ask, and it is recorded on the act in both the changes and the trace.
-    if (chosenNow && !carriedAct) {
+    if (!askOverride && chosenNow && !carriedAct) {
       const qp = pullWithQuestion({ state, chosen: chosenNow, can, now: clockNow() })
       if (qp) {
         chosenNow = qp.chosen
@@ -2737,6 +2798,18 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // counted by place: a walk says the place it arrived at, and every other act
     // says where he stood when he did it
     const doneAt = String(result.changes?.place ?? state.place ?? '')
+    const recordBecause = plainWriting(chosen.because)
+    const recChoice = decisionPlan?.choice ?? 'follow'
+    const recPartText = decisionPlan?.partText || planPartBefore
+    const recPlanWhy = freshPlanWhy({
+      state,
+      choice: recChoice,
+      chosen,
+      partWhat: currentPlanPartWhat(state.plan),
+      partText: recPartText,
+      why: decisionPlan?.why,
+      now: new Date(result.timestamp),
+    })
     const record: DecisionRecord = {
       at: result.timestamp,
       startedAt: result.timestamp,
@@ -2747,7 +2820,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       interest: chosen.interest,
       action: chosen.action,
       params: chosen.params,
-      because: plainWriting(chosen.because),
+      because: recordBecause,
       say: plainWriting(say),
       // a thought is kept only for an act that really ran, and it is his own
       // words. An act the yard took without words says what the world answered,
@@ -2758,11 +2831,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       result: plainWriting(result.message).slice(0, 160),
       learned: result.observations[0] ? result.observations[0].slice(0, 160) : undefined,
       intention: intention?.title ?? '',
-      ...withPlanFields(
-        decisionPlan?.choice ?? 'follow',
-        decisionPlan?.why ?? '',
-        decisionPlan?.partText || planPartBefore,
-      ),
+      ...withPlanFields(recChoice, recPlanWhy, recPartText, recordBecause),
       secs,
       model: state.lastCall?.model ?? null,
     }

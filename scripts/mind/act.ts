@@ -44,7 +44,7 @@ import {
   type YardFile,
 } from '../../shared/changes'
 import { addRequest, answerRequest, smallRequest, waitingRequest } from '../../shared/requests'
-import { hasOpenAsk, plainAsk, recordAsk } from '../../shared/asks'
+import { hasOpenAsk, markAskAnswered, openHisAsks, plainAsk, recordAsk, sameAskSubject } from '../../shared/asks'
 import { isActLabel, shortLine } from '../../shared/words'
 import { cannotLineFor, questionAnswer, talkAnswer, varyOpening } from '../../shared/answers'
 import { placeLabelOf } from '../../shared/places'
@@ -53,6 +53,8 @@ import { kindOf } from '../../shared/lines'
 import { isSelfPicture, spotOf, type Made, type PendingPainting, type SpotKey } from '../../shared/zoo'
 import { seenFrom, thingNamed as thingInYard } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
+import { currentPlanPartWhat } from './dayplan'
+import { journalEntryAllowed } from './journal'
 import { pageHtml, slugOf } from './brief'
 import {
   bodyFor,
@@ -853,6 +855,19 @@ export function perform(args: ActArgs): ActionResult {
       { at, text: rec.learned, from: 'him' as const, ...(rec.topic ? { topic: rec.topic } : {}), source: 'lookup' as const },
     ].slice(-400)
     state.activity = `sitting at the computer in the internet cafe, looking up ${plan.topic}`
+    // A real answer to his stored ask closes that ask with a timestamp. It never
+    // adds a new ask, and it only touches a row that is already in hisAsks.
+    for (const ask of openHisAsks(state)) {
+      if (sameAskSubject(ask.text, asked) || asked.includes(ask.text) || ask.text.includes(asked)) {
+        const closed = markAskAnswered(state, ask.id, rec.learned, now)
+        if (closed && state.plan?.parts) {
+          const idx = state.plan.parts.findIndex((p) => p && p.what.includes(closed.id) && p.what.includes(closed.text))
+          if (idx >= 0) {
+            state.plan.parts[idx] = { ...state.plan.parts[idx], status: 'done', revisedAt: at, note: `I answered my ask ${closed.id}: "${closed.text}"` }
+          }
+        }
+      }
+    }
     return ok(
       rec.learned,
       {
@@ -1872,7 +1887,9 @@ export function perform(args: ActArgs): ActionResult {
     const recent = (state.journal ?? []).slice(-3).map((j) => j.text)
     if (closeTo(text, recent))
       return no('You already wrote nearly that line. Say something else, or leave the pencil down.')
-    const block = state.intention?.title ?? state.plan?.goal ?? 'today'
+    if (!journalEntryAllowed({ journal: state.journal, plan: state.plan }, text, at))
+      return no('You already wrote one line in this window. Say something else later, or leave the pencil down.')
+    const block = currentPlanPartWhat(state.plan) || state.intention?.title || state.plan?.goal || 'today'
     state.journal = [...(state.journal ?? []), { at, day: state.day, block, text }].slice(-24)
     state.activity = place === 'journal' ? 'writing in my journal at the desk in the journaling place' : 'writing at the desk'
     state.room = roomNameOf('journal')

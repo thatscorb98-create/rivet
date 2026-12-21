@@ -32,7 +32,7 @@ import { rescueThoughtQuestions } from '../shared/questions'
 import { mergeOpenAsks, reconcileAsks } from '../shared/asks'
 import { repairMadePages } from './mind/brief'
 import { tidyPlainText } from './mind/tidy'
-import { tidyDayPlan } from './mind/dayplan'
+import { currentPlanPartWhat, tidyDayPlan } from './mind/dayplan'
 import { tidyWonders } from '../shared/wonders'
 import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-topics'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
@@ -41,7 +41,7 @@ import { flushPaintQueue, judgePendingPaintings, repairPaintRecords, settlePendi
 import { traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, paintRunning, runBlock } from './mind/loop'
-import { entryFor } from './mind/journal'
+import { entryFor, journalEntryAllowed, tidyJournal } from './mind/journal'
 import { applySignals, readSignals, waitingMessage, writeLive } from './signals'
 import { buildWishes, closeAsks, growPots, upkeepObsessions } from './mind/wishes'
 import { lineReply, takeLines, workOf } from './mind/work'
@@ -322,9 +322,10 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   const planFixes = tidyDayPlan(state, now)
   const wonderFixes = tidyWonders(state, now)
   const plainFixes = tidyPlainText(state)
-  if (planFixes.length || wonderFixes.length || plainFixes.length) {
+  const journalFixes = tidyJournal(state)
+  if (planFixes.length || wonderFixes.length || plainFixes.length || journalFixes.length) {
     write(state)
-    console.log(`plain writing: ${planFixes.length} plan fix(es), ${wonderFixes.length} wonder fix(es), ${plainFixes.length} stored sentence fix(es)`)
+    console.log(`plain writing: ${planFixes.length} plan fix(es), ${wonderFixes.length} wonder fix(es), ${plainFixes.length} stored sentence fix(es), ${journalFixes.length} journal fix(es)`)
   }
   if (reconcileAsks(state)) {
     write(state)
@@ -777,7 +778,10 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     if (prose === null) console.log('journal: the model gave nothing for this block. No third model is asked.')
     type Entry = { at: string; day: number; block: string; text: string; source?: 'glm' | 'own' }
     const write = (text: string, source: 'glm' | 'own'): void => {
-      const entry: Entry = { at: new Date().toISOString(), day: next.day, block: plan?.goal ?? 'a block', text, source }
+      const at = new Date().toISOString()
+      if (!journalEntryAllowed({ journal: next.journal, plan: next.plan }, text, at)) return
+      const block = currentPlanPartWhat(next.plan) || plan?.goal || 'a block'
+      const entry: Entry = { at, day: next.day, block, text, source }
       next.journal = [...(next.journal ?? []), entry].slice(-24)
     }
     const lastProse = [...(next.journal ?? [])]
@@ -790,10 +794,10 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       lastProse: lastProse?.text ?? null,
       say: isActLabel(next.thought ?? '') ? '' : next.thought ?? '',
     })
-    if (entry && !isActLabel(entry.text)) {
+    if (entry && !isActLabel(entry.text) && journalEntryAllowed({ journal: next.journal, plan: next.plan }, entry.text, new Date().toISOString())) {
       write(entry.text, entry.source)
       console.log(`journal (${entry.source}): ${entry.text.slice(0, 140)}${entry.note ? ` [${entry.note}]` : ''}`)
-    } else console.log('journal: no prose and no words of his, so nothing is written.')
+    } else console.log('journal: no new line for this window, so nothing is written.')
   }
 
   // ---- his inner life: insights, dreams, aspiration, dated answer --------

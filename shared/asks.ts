@@ -419,6 +419,60 @@ export function recordAsk(state: object, text: string, now: Date): HisAsk | null
   return ask
 }
 
+/** Open stored asks, in his own words. Never adds or invents a row. */
+export function openHisAsks(state: object): HisAsk[] {
+  const host = state as Host
+  const list = Array.isArray(host.hisAsks) ? host.hisAsks : []
+  return list.filter((a) => a && plainAsk(clean(a.text)) && !clean(a.answer) && !clean(a.answeredAt))
+}
+
+/** True when a stored ask's own id and exact text are both in a line. */
+export function askPartMatches(text: string, ask: HisAsk): boolean {
+  const line = clean(text)
+  const id = clean(ask.id)
+  const words = clean(ask.text)
+  return Boolean(line && id && words && line.includes(id) && line.includes(words))
+}
+
+/** The one part wording that names a stored ask by id and quotes it word for word. */
+export function askPartText(ask: HisAsk): string {
+  return `answer my ask ${clean(ask.id)}: "${clean(ask.text)}"`
+}
+
+/** The first-person reason for that part. */
+export function askPartWhy(ask: HisAsk): string {
+  return `I want to answer my ask ${clean(ask.id)}: "${clean(ask.text)}"`
+}
+
+/**
+ * Mark an existing stored ask answered with a timestamp. It never adds a row,
+ * so Rivet cannot write a new ask into hisAsks himself.
+ */
+export function markAskAnswered(state: object, idOrText: string, answer: string, now: Date = new Date()): HisAsk | null {
+  const host = state as Host
+  if (!Array.isArray(host.hisAsks)) return null
+  const key = clean(idOrText)
+  const rec = host.hisAsks.find((a) => a && (clean(a.id) === key || clean(a.text) === key || sameAskSubject(a.text, key)))
+  if (!rec) return null
+  if (!plainAsk(clean(rec.text))) return null
+  const said = clean(answer).replace(/\?\s*$/, '').trim()
+  const final = said && answerFitsAsk(rec.text, said) ? said : said ? `I found this answer: ${said}` : 'I found a real answer in my own reading.'
+  rec.answer = final.slice(0, 500)
+  rec.answeredAt = now.toISOString()
+  if (host.ask && norm(host.ask.text ?? '') === norm(rec.text) && !clean(host.ask.answer)) {
+    host.ask.answer = rec.answer
+    host.ask.answeredAt = rec.answeredAt
+  }
+  if (Array.isArray(host.chat)) {
+    host.chat = host.chat.map((c) =>
+      c && c.from === 'him' && norm(c.text ?? '') === norm(rec.text) && !clean(c.answer)
+        ? { ...c, open: false, answer: rec.answer, answeredAt: rec.answeredAt }
+        : c,
+    )
+  }
+  return rec
+}
+
 /**
  * Close the open ask with Corbin's answer, in his own words.
  *

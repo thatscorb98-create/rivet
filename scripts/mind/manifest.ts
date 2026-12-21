@@ -1734,10 +1734,41 @@ export function stateAskOf(state: CreatureState, offer: Offer, now: Date = new D
   return ''
 }
 
+/** The clauses of a reason line, so a repeated opening or half-line is caught. */
+export function reasonClauses(line: unknown): string[] {
+  const text = plainWriting(String(line ?? ''))
+    .replace(/[.?!]+$/g, '')
+    .trim()
+    .toLowerCase()
+  if (!text) return []
+  return [...new Set(text.split(/\s*,\s*and\s+|\s*;\s*|\s*,\s+/).map((c) => c.trim()).filter(Boolean))]
+}
+
+/** True when a reason repeats a used sentence or any used clause. */
+export function reasonRepeats(line: string, used: string[]): boolean {
+  const key = plainWriting(String(line ?? '')).trim().toLowerCase()
+  if (!key) return false
+  const clauses = reasonClauses(line)
+  return used.some((u) => {
+    const other = plainWriting(String(u ?? '')).trim().toLowerCase()
+    if (!other) return false
+    if (other === key) return true
+    const otherClauses = reasonClauses(u)
+    return clauses.some((c) => otherClauses.includes(c))
+  })
+}
+
 /** A real reason from his state for any act, never a blank line. */
 export function stateBecauseOf(state: CreatureState, offer: Offer, now: Date = new Date(), used: string[] = []): string {
-  const taken = new Set(used.filter(Boolean).map((u) => u.trim().toLowerCase()))
-  const free = (line: string): boolean => Boolean(line && line.trim()) && !taken.has(line.trim().toLowerCase())
+  const keyOf = (s: unknown): string => plainWriting(String(s ?? '')).trim().toLowerCase()
+  const taken = new Set(used.filter(Boolean).map(keyOf))
+  const takenClauses = new Set(used.filter(Boolean).flatMap((u) => reasonClauses(u)))
+  const free = (line: string): boolean => {
+    const key = keyOf(line)
+    if (!key || taken.has(key)) return false
+    const clauses = reasonClauses(line)
+    return clauses.length > 0 && clauses.every((c) => !takenClauses.has(c))
+  }
   const asked = stateAskOf(state, offer, now)
   if (free(asked)) return asked
   if (offer.name === 'walk') {
@@ -1754,7 +1785,8 @@ export function stateBecauseOf(state: CreatureState, offer: Offer, now: Date = n
   const needs = state.needs
   const extra: string[] = []
   const push = (line: string): void => {
-    if (line && !extra.includes(line)) extra.push(line)
+    const l = plainWriting(line)
+    if (l && !extra.includes(l)) extra.push(l)
   }
   const open = activeWonder(state, now)
   if (open?.what) {
@@ -1814,43 +1846,71 @@ export function stateBecauseOf(state: CreatureState, offer: Offer, now: Date = n
     push('I feel restless and I want to settle')
     push('I feel on edge and I want something steady')
   }
-  const fresh = extra.find((line) => free(line))
+  const where = yardPlaceOf(String(state.place ?? '')).name
+  const label = plainWriting(String((offer as unknown as { label?: string }).label ?? '')).trim()
+  const param = String((offer as unknown as { param?: string }).param ?? '').trim()
+  if (label) {
+    push(`I want to ${label}`)
+    push(`I feel like ${label} is the right thing just now`)
+    push(`I want to ${label} and see what comes of it`)
+    push(`I want to ${label} while the day is open`)
+  }
+  if (param) push(`I want to see ${param} again`)
+  push(`I want to look after what is here at ${where}`)
+  const freshExtra = extra.filter((line) => free(line))
+  const fresh = freshExtra[0]
   if (fresh) return fresh
-  // In a busy hour even the plain lines can have been used. Join two real wants
-  // so a repeated stock line never comes back unchanged.
-  for (let i = 0; i < extra.length; i++)
-    for (let j = i + 1; j < extra.length; j++) {
-      const pair = `${extra[i]}, and ${extra[j]}`
+  // In a busy hour even the plain lines can have been used. Join two fresh real
+  // wants so a repeated clause never comes back.
+  for (let i = 0; i < freshExtra.length; i++)
+    for (let j = i + 1; j < freshExtra.length; j++) {
+      const pair = `${freshExtra[i]}, and ${freshExtra[j]}`
       if (free(pair)) return pair
     }
-  for (let i = 0; i < extra.length; i++)
-    for (let j = i + 1; j < extra.length; j++)
-      for (let k = j + 1; k < extra.length; k++) {
-        const three = `${extra[i]}, ${extra[j]}, and ${extra[k]}`
+  for (let i = 0; i < freshExtra.length; i++)
+    for (let j = i + 1; j < freshExtra.length; j++)
+      for (let k = j + 1; k < freshExtra.length; k++) {
+        const three = `${freshExtra[i]}, ${freshExtra[j]}, and ${freshExtra[k]}`
         if (free(three)) return three
       }
   if (joy >= 0.3 && joy <= 0.7 && free('I feel steady and I want to take things as they come'))
     return 'I feel steady and I want to take things as they come'
   if (energy >= 0.3 && energy <= 0.7 && free('I have enough energy and I want to take it steadily'))
     return 'I have enough energy and I want to take it steadily'
+  const bases = [
+    label ? `I want to ${label}` : '',
+    `I feel like ${label || 'this'} is right for me`,
+    `I want to see what ${label || 'this'} brings`,
+    asked,
+    mood,
+    quietBecauseOf(state),
+  ].map((x) => plainWriting(x)).filter(Boolean)
+  const suffixes = ['just now', 'right now', 'for now', 'this time', 'at this hour', 'as it comes', 'for a moment', 'while I can', 'before the light turns', 'as the day goes', 'in my own way', 'with care']
+  for (const base of bases) {
+    for (const suffix of suffixes) {
+      const line = `${base} ${suffix}`
+      if (free(line)) return line
+    }
+  }
   const base = asked || mood || quietBecauseOf(state)
-  const where = yardPlaceOf(String(state.place ?? '')).name
   if (free(base)) return base
   if (free(`${base} at ${where}`)) return `${base} at ${where}`
-  return base
+  return `${base} near ${where}`
 }
 
-/** Lines already used as `because` in the last hour, by any act, same act too. */
+/** Reason lines (because and planWhy) already used in this window or just before. */
 export function recentBecauseLines(state: CreatureState, action: string, now: Date = new Date()): string[] {
   void action
   const cutoff = now.getTime() - 60 * 60_000
+  const all = state.decisions ?? []
   const out: string[] = []
-  for (const d of state.decisions ?? []) {
-    const line = String(d.because ?? '').trim()
-    if (!line) continue
+  for (const d of all) {
     const at = Date.parse(String(d.at ?? ''))
     if (Number.isFinite(at) && at < cutoff) continue
-    if (!out.some((x) => x.toLowerCase() === line.toLowerCase())) out.push(line)
+    for (const raw of [d.because, (d as unknown as { planWhy?: string }).planWhy]) {
+      const line = String(raw ?? '').trim()
+      if (line && !out.some((x) => x.toLowerCase() === line.toLowerCase())) out.push(line)
+    }
   }
   return out
 }
@@ -1873,7 +1933,7 @@ export function becauseUsedForSameAct(
   })
 }
 
-/** A model `because` that repeats any line used in the last hour is treated as blank. */
+/** A model `because` that repeats a used sentence or clause is treated as blank. */
 export function chooseBecause(
   state: CreatureState,
   action: string,
@@ -1883,7 +1943,7 @@ export function chooseBecause(
 ): { because: string; repeated: boolean } {
   const clean = plainWriting(String(line ?? '').trim())
   const used = recentBecauseLines(state, action, now)
-  const repeated = Boolean(clean) && used.some((u) => u.trim().toLowerCase() === clean.toLowerCase())
+  const repeated = Boolean(clean) && reasonRepeats(clean, used)
   if (repeated) return { because: stateBecauseOf(state, offer, now, [...used, clean]), repeated: true }
   return { because: clean || stateBecauseOf(state, offer, now, used), repeated: false }
 }
