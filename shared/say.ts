@@ -7,13 +7,19 @@
  * prefix glued to a fragment.
  */
 import { plainWriting } from './words'
+import { placeInText, placesInText } from './places'
 
 export const fixSayNames = (value: unknown): string =>
   String(value ?? '')
     .replace(/\bCurbin\b/g, 'Corbin')
     .replace(/\bcurbin\b/g, 'Corbin')
 
-const clean = (value: unknown): string => String(value ?? '').replace(/\s+/g, ' ').trim()
+const clean = (value: unknown): string =>
+  String(value ?? '')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim()
 
 const stripEnd = (value: string): string => value.replace(/[.,;:!?]+$/, '').trim()
 
@@ -139,12 +145,11 @@ export function sayFitsAct(action: unknown, params: Record<string, unknown> | un
   if (!line) return false
   // A say is his own first-person line about what he is doing now, not a
   // scene report ("the water is flat...") or a want ("I want to walk...").
-  if (!/^i(?:['\u2019]m|\b)/i.test(raw)) return false
+  if (!/^i(?:'m|\b)/i.test(raw)) return false
   if (/^i\s+(?:want|wish|hope|would like|need|should)\b/i.test(raw)) return false
   const act = clean(action).toLowerCase()
-  void params
   const WORDS: Record<string, RegExp> = {
-    walk: /\b(?:walk|walked|walking|go|going|went|head|heading|step|stepping|leave|leaving|cross|crossing|arrive|arriving|move|moving|stroll|return|returning|wander|wandering|enter|entering|stop|stopping|toward|towards|back to)\b/i,
+    walk: /\b(?:walk|walked|walking|go|going|went|head|heading|step|stepping|leave|leaving|cross|crossing|arrive|arriving|move|moving|stroll|strolling|return|returning|wander|wandering|enter|entering|stop|stopping|toward|towards|back to)\b/i,
     look: /\b(?:look|looked|looking|see|seeing|watch|watching|examine|study|studying|glance|glancing)\b/i,
     examine: /\b(?:look|looked|looking|see|seeing|watch|watching|examine|studying|study|glance|glancing|stand|standing)\b/i,
     paint: /\b(?:paint|painted|painting|draw|drawing|brush|brushes|picture|canvas|easel|colour|colors?)\b/i,
@@ -163,14 +168,31 @@ export function sayFitsAct(action: unknown, params: Record<string, unknown> | un
   const own = WORDS[act]
   if (!own) return true
   if (!own.test(line)) return false
+  // Plan and future frames are not what he is doing now. The quotes were
+  // already made straight by clean, so I'll and I'm match here too.
+  const planStart = /^i(?:'ll\b|'m\s+(?:going|about)\s+to\b|\s+will\b|\s+am\s+(?:going|about)\s+to\b)/i
   if (act === 'walk') {
-    // A walk says that he walks or goes; it is not a scene or a later look.
-    if (/^i\s+(?:will|am about)\s+to\s+(?!walk\b|go\b|head\b|move\b|step\b|cross\b|return\b|wander\b|enter\b)/i.test(raw)) return false
-    if (/^i am going to\s+(?:look|see|watch|paint|examine|study|find|make|do|get|check|try)\b/i.test(raw)) return false
-    if (/^i will\b/i.test(raw) && !/\bi will\s+(?:walk|go|head|move|step|cross|return|wander|enter)\b/i.test(raw)) return false
+    if (planStart.test(raw)) return false
+    // A walk say is present tense, names the walk's own real place, and has
+    // no second act such as a later look or paint.
+    const present = /^i(?:\s+am\s+|'m\s+|\s+)(?:walk|walking|go|going|head|heading|step|stepping|stroll|strolling|wander|wandering|return|returning|enter|entering|cross|crossing|move|moving|leave|leaving|arrive|arriving)\b/i
+    if (!present.test(raw)) return false
+    if (
+      /\b(?:see|look|watch|paint|draw|examine|study|find|make|do|get|check|try|sit|stand|write|read|plant|water|pick|tend|rest|think|ponder|wonder|ask|say|eat|drink|carry|fill|build|mend|scrape|weave|dig|sow|rake|weed|stack|carve|sculpt)\b/i.test(
+        line,
+      )
+    )
+      return false
+    const to = clean((params ?? {}).to ?? (params ?? {}).what ?? (params ?? {}).at ?? '')
+    const targetPlace = singlePlaceOf(to) || singlePlaceOf((params ?? {}).place ?? '')
+    const sayPlace = singlePlaceOf(raw)
+    if (targetPlace) {
+      if (!sayPlace || sayPlace !== targetPlace) return false
+    } else if (!sayPlace) return false
     return true
   }
-  const future = line.match(/^i will\s+([a-z]+)/i)
+  if (/^i(?:'m\s+(?:going|about)\s+to|\s+am\s+(?:going|about)\s+to)\b/i.test(raw)) return false
+  const future = line.match(/^i(?:\s+will|'ll)\s+([a-z]+)/i)
   if (future && !own.test(future[1] ?? '') && !own.test(line)) return false
   return true
 }
@@ -195,6 +217,8 @@ const PLACE_WORDS: [RegExp, string][] = [
 export function placeKeysInText(raw: unknown): string[] {
   const line = clean(raw)
   if (!line) return []
+  const real = placesInText(line)
+  if (real.length) return real
   const out: string[] = []
   for (const [re, key] of PLACE_WORDS) {
     if (re.test(line) && !out.includes(key)) out.push(key)
@@ -297,9 +321,15 @@ export function plainSay(raw: unknown, fallback = ''): string {
   return 'I look at what is in front of me'
 }
 
+const PLAIN_PLACE_KEY: Record<string, string> = {
+  pondtree: 'pond tree',
+}
+
 const placeLabel = (value: unknown): string => {
-  const raw = clean(value).replace(/^the\s+/i, '')
+  let raw = clean(value).replace(/^the\s+/i, '')
   if (!raw) return 'somewhere real'
+  const key = placeInText(raw)
+  if (key && PLAIN_PLACE_KEY[key] && raw.toLowerCase() === key) raw = PLAIN_PLACE_KEY[key]!
   return `the ${raw}`
 }
 
@@ -574,12 +604,13 @@ export function plainActPhrase(action: unknown, params: Record<string, unknown> 
   const name = clean(action).toLowerCase()
   const where = clean(place).replace(/^the\s+/i, '')
   const wherePhrase = where ? placeLabel(where) : ''
-  const to = placeLabel(params.to)
   const at = clean(params.at ?? params.what ?? params.target ?? '')
   const atPhrase = at ? placeLabel(at) : wherePhrase
   switch (name) {
-    case 'walk':
-      return `walk to ${to}`
+    case 'walk': {
+      const toText = clean(params.to) || clean(place)
+      return `walk to ${placeLabel(toText)}`
+    }
     case 'sit':
       return wherePhrase ? `sit down at ${wherePhrase}` : 'sit down where I am'
     case 'stand':
@@ -690,6 +721,12 @@ export function repairDecisionSay(record: Record<string, unknown> | null | undef
     const glued = (line: unknown): boolean => rawLower !== cleanPaint.toLowerCase() && clean(line).toLowerCase().includes(rawLower)
     if (!namesThing(record.because, cleanPaint) || glued(record.because)) set('because', plainBecauseFor('paint', params, place))
     if (!namesThing(record.planWhy, cleanPaint) || glued(record.planWhy)) set('planWhy', `I ${plainActPhrase('paint', params, place)}`)
+  }
+  if (action === 'walk' && targetPlace) {
+    const becauseNow = String(record.because ?? '')
+    if (!becauseNow || singlePlaceOf(becauseNow) !== targetPlace) set('because', plainBecauseFor('walk', params, targetPlace))
+    const whyNow = String(record.planWhy ?? '')
+    if (!whyNow || singlePlaceOf(whyNow) !== targetPlace) set('planWhy', `I ${plainActPhrase('walk', params, targetPlace)}`)
   }
 
   const oldSay = String(record.say ?? '')

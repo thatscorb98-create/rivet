@@ -63,7 +63,7 @@ const ALIASES: Record<string, string[]> = {
   garden: ['garden bed', 'garden'],
   path: ['flat stone path', 'stone path'],
   pond: ['pond'],
-  pondtree: ['tree by the pond'],
+  pondtree: ['tree by the pond', 'pond tree'],
   reeds: ['reeds at the pond', 'reeds'],
   tree: ['big tree'],
   park: ['open park'],
@@ -105,6 +105,13 @@ function matchesIn(text: string, state?: CreatureState | null): Match[] {
 export function placeInText(text: string, state?: CreatureState | null): SpotKey | null {
   const found = matchesIn(text, state)
   return found.length ? found[0].key : null
+}
+
+/** Every real place key a line names, in the order the words come. */
+export function placesInText(text: string, state?: CreatureState | null): SpotKey[] {
+  const out: SpotKey[] = []
+  for (const m of matchesIn(text, state)) if (!out.includes(m.key)) out.push(m.key)
+  return out
 }
 
 /**

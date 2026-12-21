@@ -11520,7 +11520,7 @@ check(360, 'a model answer with a named action and top-level params keeps its wa
     params: { to: 'the big tree' },
     doing: 'walking toward the tree',
     because: 'I want to be under it just now',
-    narration: 'I am going to the big tree.',
+    narration: 'I walk to the big tree.',
     think: 'the low branch is where I want to stand',
     next_intention: 'stand under the tree',
     intention: 'keep',
@@ -11536,7 +11536,7 @@ check(360, 'a model answer with a named action and top-level params keeps its wa
     action: { name: 'walk', params: { what: 'the tree by the pond' } },
     doing: 'walking toward the pond tree',
     because: 'I want to see it just now',
-    narration: 'I am going to the tree by the pond.',
+    narration: 'I walk to the tree by the pond.',
     think: 'the leaves are moving over the water',
     next_intention: 'stand under the tree',
     intention: 'keep',
@@ -18682,5 +18682,201 @@ check(497, 'a painting matches its step by title, subject or subjectKey with sim
   const pluralOut = syncProject(pluralState, new Date('2026-12-21T10:06:00.000Z'))
   if (!pluralOut || !pluralOut.completed || !pluralOut.doneLine) return `a plural step did not match a singular reed painting: ${JSON.stringify(pluralOut)}`
   if (!/reeds|reed/i.test(pluralOut.doneLine)) return `the plural match done line lost the reed: ${pluralOut.doneLine}`
+  return null
+})
+
+
+// --- Walk say piece, checks on the exact q53 live state ---
+const q53Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q53-walk-say.json'), 'utf8')) as CreatureState
+
+const q53Six: Array<{ at: string; say: string; place: string }> = [
+  { at: '2026-12-21T20:42:56.942Z', say: 'I walk to the pond', place: 'pond' },
+  { at: '2026-12-21T20:50:53.030Z', say: 'I walk to the pond tree', place: 'pondtree' },
+  { at: '2026-12-21T20:59:04.193Z', say: 'I walk to the house', place: 'house' },
+  { at: '2026-12-21T21:01:22.913Z', say: 'I walk to the reeds', place: 'reeds' },
+  { at: '2026-12-21T21:11:03.507Z', say: 'I walk to the studio', place: 'studio' },
+  { at: '2026-12-21T21:14:30.888Z', say: 'I walk to the house', place: 'house' },
+]
+
+// Check 498: on the exact q53 state the six bad live walk says repair to plain
+// present lines at the pond, the pond tree, the house, the reeds, the studio
+// and the house, and the repair is idempotent.
+check(498, 'on the exact q53 state the six live walk lines repair to plain present lines at their own places', () => {
+  const s = q53Raw()
+  for (const want of q53Six) {
+    const d = (s.decisions ?? []).find((x) => String(x.at ?? '') === want.at)
+    if (!d) return `the q53 walk decision did not load at ${want.at}`
+    if (sayFitsAct(d.action, d.params ?? {}, d.say)) return `the q53 walk line started valid at ${want.at}: ${d.say}`
+  }
+  tidySpeech(s)
+  for (const want of q53Six) {
+    const d = (s.decisions ?? []).find((x) => String(x.at ?? '') === want.at)!
+    if (d.say !== want.say) return `the q53 walk line at ${want.at} is wrong: ${d.say}`
+    if (!/^I\s+walk\s+to\s+/.test(String(d.say ?? ''))) return `the q53 walk line is not a plain present line: ${d.say}`
+    if (singlePlaceOf(d.say) !== want.place) return `the q53 say names another place at ${want.at}: ${singlePlaceOf(d.say)} vs ${want.place}`
+    if (singlePlaceOf(d.because) !== want.place) return `the q53 because names another place at ${want.at}: ${d.because}`
+    if (singlePlaceOf(d.planWhy) !== want.place) return `the q53 planWhy names another place at ${want.at}: ${d.planWhy}`
+    if (!sayFitsAct(d.action, d.params ?? {}, d.say)) return `the repaired q53 say still fails at ${want.at}: ${d.say}`
+  }
+  if (tidySpeech(s) !== 0) return 'the q53 six-line repair is not idempotent'
+  return null
+})
+
+// Check 499: a walk say whose place disagrees with the act and reason is rebuilt
+// from the act's real place, and when the reason is the wrong part the reason
+// is repaired while the good say stays.
+check(499, 'a walk place disagreement rebuilds the say from the real place and repairs a wrong reason', () => {
+  const s = q53Raw()
+  const seed = (s.decisions ?? []).find((x) => String(x.at ?? '').startsWith('2026-12-21T21:14:30'))!
+  const st1 = q53Raw()
+  st1.decisions = []
+  const wrongSay = JSON.parse(JSON.stringify(seed)) as Record<string, unknown>
+  wrongSay.at = '2026-12-21T21:20:00.000Z'
+  wrongSay.changes = { ...(wrongSay.changes as Record<string, unknown>), place: 'house' }
+  wrongSay.params = { to: 'house' }
+  wrongSay.say = 'I walk to the pond'
+  wrongSay.because = 'I want to walk to the pond'
+  wrongSay.planWhy = 'I walk to the pond'
+  const got1 = storeDecision(st1, wrongSay as never)
+  if (got1.say !== 'I walk to the house') return `the mismatched walk say was not rebuilt from the real place: ${got1.say}`
+  if (got1.because !== 'I want to walk to the house') return `the mismatched walk because was not rebuilt: ${got1.because}`
+  if (got1.planWhy !== 'I walk to the house') return `the mismatched walk planWhy was not rebuilt: ${got1.planWhy}`
+
+  const st2 = q53Raw()
+  st2.decisions = []
+  const wrongReason = JSON.parse(JSON.stringify(seed)) as Record<string, unknown>
+  wrongReason.at = '2026-12-21T21:21:00.000Z'
+  wrongReason.changes = { ...(wrongReason.changes as Record<string, unknown>), place: 'pond' }
+  wrongReason.params = { to: 'pond' }
+  wrongReason.say = 'I walk to the pond'
+  wrongReason.because = 'I want to walk to the house'
+  wrongReason.planWhy = 'I walk to the house'
+  const got2 = storeDecision(st2, wrongReason as never)
+  if (got2.say !== 'I walk to the pond') return `a good walk say was changed when the reason was wrong: ${got2.say}`
+  if (got2.because !== 'I want to walk to the pond') return `the wrong walk because was not repaired: ${got2.because}`
+  if (got2.planWhy !== 'I walk to the pond') return `the wrong walk planWhy was not repaired: ${got2.planWhy}`
+  return null
+})
+
+// Check 500: curly quotes are stripped first, and I'll, I'm going to, I am going
+// to, I'm about to, I am about to and I will are all caught as walk plans; a
+// stored curly plan line repairs to the plain present line.
+check(500, 'walk plan forms with contractions or curly quotes are caught and repaired present tense', () => {
+  const forms = [
+    "I'll walk to the pond",
+    'I\u2019ll walk to the pond',
+    "I'm going to walk to the pond",
+    'I\u2019m going to walk to the pond',
+    'I am going to walk to the pond',
+    "I'm about to walk to the pond",
+    'I\u2019m about to walk to the pond',
+    'I am about to walk to the pond',
+    'I will walk to the pond',
+  ]
+  for (const line of forms) {
+    if (sayFitsAct('walk', { to: 'pond' }, line)) return `a walk plan line was accepted: ${line}`
+  }
+  if (!sayFitsAct('walk', { to: 'pond' }, 'I walk to the pond')) return 'a good present walk line was refused'
+  if (!sayFitsAct('walk', { to: 'pond' }, "I'm walking to the pond")) return 'a present progressive walk line was refused'
+  if (sayFitsAct('walk', { to: 'pond' }, 'I walk to the pond and see how the light sits on it'))
+    return 'a walk line with a second act was accepted'
+  if (sayFitsAct('walk', { to: 'house' }, 'I walk to the pond')) return 'a walk line naming another place was accepted'
+
+  const s = q53Raw()
+  const st = q53Raw()
+  st.decisions = []
+  const seed = JSON.parse(JSON.stringify((s.decisions ?? []).find((x) => String(x.at ?? '').startsWith('2026-12-21T20:42:56'))!)) as Record<string, unknown>
+  seed.at = '2026-12-21T21:22:00.000Z'
+  seed.changes = { ...(seed.changes as Record<string, unknown>), place: 'pond' }
+  seed.params = { to: 'pond' }
+  seed.say = 'I\u2019m going to the reeds at the pond'
+  seed.because = 'I want to walk to the pond'
+  seed.planWhy = 'I walk to the pond'
+  const got = storeDecision(st, seed as never)
+  if (got.say !== 'I walk to the pond') return `the curly walk plan line did not repair present tense: ${got.say}`
+  if (!sayLineBad('I\u2019m ready to painting')) return 'sayLineBad did not strip a curly quote before its check'
+  return null
+})
+
+// Check 501: a good stored present walk line is left alone, with its own say,
+// reason and planWhy unchanged.
+check(501, 'a good present walk line at its own place is left alone', () => {
+  const s = q53Raw()
+  const good = (s.decisions ?? []).find((x) => String(x.at ?? '').startsWith('2026-12-21T20:53:05'))!
+  if (!good || good.say !== 'I walk to the pond') return `the q53 good present line did not load: ${good?.say}`
+  const before = { say: good.say, because: good.because, planWhy: good.planWhy }
+  tidySpeech(s)
+  const after = (s.decisions ?? []).find((x) => String(x.at ?? '').startsWith('2026-12-21T20:53:05'))!
+  if (after.say !== before.say || after.because !== before.because || after.planWhy !== before.planWhy)
+    return `the good present line changed: ${JSON.stringify(before)} -> ${JSON.stringify({ say: after.say, because: after.because, planWhy: after.planWhy })}`
+  return null
+})
+
+// Check 502: tidy repairs every stored walk decision from today, whatever its
+// age, leaves no bad walk say, keeps the project rule intact, and makes no new
+// painting, page, wonder or trace line.
+check(502, 'tidy repairs every stored today walk line, whatever its age, without new work or trace lines', () => {
+  const s = q53Raw()
+  const before = {
+    made: ((s as unknown as { made?: unknown[] }).made ?? []).length,
+    trace: ((s as unknown as { trace?: unknown[] }).trace ?? []).length,
+    pages: ((s as unknown as { pages?: unknown[] }).pages ?? []).length,
+    wonders: ((s as unknown as { wonders?: unknown[] }).wonders ?? []).length,
+    projectStatus: s.project?.status,
+    step0: s.project?.steps?.[0]?.done,
+    step1: s.project?.steps?.[1]?.done,
+  }
+  const seed = JSON.parse(JSON.stringify((s.decisions ?? []).find((x) => String(x.at ?? '').startsWith('2026-12-21T21:14:30'))!)) as Record<string, unknown>
+  seed.at = '2026-12-21T06:05:00.000Z'
+  seed.startedAt = seed.at
+  seed.endedAt = seed.at
+  seed.changes = { ...(seed.changes as Record<string, unknown>), place: 'house' }
+  seed.params = { to: 'house' }
+  seed.say = 'I\u2019ll walk to the reeds at the pond'
+  seed.because = 'I want to walk to the house'
+  seed.planWhy = 'I walk to the house'
+  s.decisions = [seed as never, ...(s.decisions ?? [])]
+  tidySpeech(s)
+  const oldAfter = (s.decisions ?? []).find((x) => String(x.at ?? '') === '2026-12-21T06:05:00.000Z')!
+  if (oldAfter.say !== 'I walk to the house') return `the early today walk line was not repaired: ${oldAfter.say}`
+  for (const d of s.decisions ?? []) {
+    if (String(d.at ?? '').slice(0, 10) !== '2026-12-21') continue
+    if (d.action !== 'walk') continue
+    if (!sayFitsAct(d.action, d.params ?? {}, d.say)) return `a stored today walk say still fails at ${d.at}: ${d.say}`
+    if (singlePlaceOf(d.say) !== singlePlaceOf((d.params as Record<string, unknown> | undefined)?.to ?? ''))
+      return `a stored today walk say names another place at ${d.at}: ${d.say}`
+  }
+  const after = {
+    made: ((s as unknown as { made?: unknown[] }).made ?? []).length,
+    trace: ((s as unknown as { trace?: unknown[] }).trace ?? []).length,
+    pages: ((s as unknown as { pages?: unknown[] }).pages ?? []).length,
+    wonders: ((s as unknown as { wonders?: unknown[] }).wonders ?? []).length,
+    projectStatus: s.project?.status,
+    step0: s.project?.steps?.[0]?.done,
+    step1: s.project?.steps?.[1]?.done,
+  }
+  if (JSON.stringify(after) !== JSON.stringify(before))
+    return `tidy changed work, trace or the project: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`
+  if (tidySpeech(s) !== 0) return 'the q53 full today repair is not idempotent'
+  return null
+})
+
+// Check 503: the store guard rebuilds a bad walk plan line before saving, so a
+// new line is present and place-true the first time.
+check(503, 'the store guard saves a new walk line present tense at its real place the first time', () => {
+  const src = q53Raw()
+  const st = q53Raw()
+  st.decisions = []
+  const raw = JSON.parse(JSON.stringify((src.decisions ?? []).find((x) => String(x.at ?? '').startsWith('2026-12-21T21:14:30'))!)) as Record<string, unknown>
+  raw.at = '2026-12-21T21:23:00.000Z'
+  raw.changes = { ...(raw.changes as Record<string, unknown>), place: 'studio' }
+  raw.params = { to: 'studio' }
+  raw.say = "I'll go see what the reeds look like"
+  raw.because = 'I want to walk to the studio'
+  raw.planWhy = 'I walk to the studio'
+  const got = storeDecision(st, raw as never)
+  if (got.say !== 'I walk to the studio') return `the store guard saved a bad walk say: ${got.say}`
+  if (!sayFitsAct(got.action, got.params ?? {}, got.say)) return 'the stored walk say does not pass the guard'
   return null
 })
