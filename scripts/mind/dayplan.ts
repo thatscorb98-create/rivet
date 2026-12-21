@@ -1192,12 +1192,15 @@ export function applyPlanDecision(args: {
     }
   }
   const plainWhy = (fallback: string): string => freshPullWhy(chosen, fallback)
-  const windowIsOpen = (p: DayPart): boolean => {
+  const windowBounds = (p: DayPart): { start: number; end: number } => {
     const w = windowForAt(p.at, hour)
     const start = Number.isFinite(p.startHour) ? Number(p.startHour) : w?.startHour ?? 12
     const end = Number.isFinite(p.endHour) ? Number(p.endHour) : w?.endHour ?? 15
-    return hour >= start && hour < end
+    return { start, end }
   }
+  // A part is only dropped after its own window has ended. Before or inside its
+  // window a break pauses it so he can return to it.
+  const windowEnded = (p: DayPart): boolean => hour >= windowBounds(p).end
   const pausePart = (p: DayPart, why: string): void => {
     const note = plainPlanWhy(why) || reasonForSubject(p.what)
     parts[idx] = { ...p, status: 'paused', note, revisedAt: now.toISOString() }
@@ -1306,8 +1309,8 @@ export function applyPlanDecision(args: {
     if (part && idx >= 0) {
       if (planFitsAct(part, chosen)) return { choice: 'follow', why: '', partText }
       const why = plainWhy('something in front of me pulled me another way')
-      // A break inside an open window pauses the part; it never drops it.
-      if (windowIsOpen(part)) {
+      // A break before or inside the part's window pauses it; it never drops it.
+      if (!windowEnded(part)) {
         pausePart(part, why)
         return { choice: 'break', why, partText }
       }
@@ -1327,9 +1330,10 @@ export function applyPlanDecision(args: {
       return { choice: 'follow', why: pw && reasonMatchesWhat(pw, actText) ? pw : '', partText }
     }
     // The model said follow but its act clearly belongs to something else: it
-    // is a real break with a fresh plain reason, and the open part is paused.
+    // is a real break with a fresh plain reason, and the part is paused while
+    // its window is still ahead or open.
     const why = plainWhy('something in front of me pulled me another way')
-    if (windowIsOpen(part)) {
+    if (!windowEnded(part)) {
       pausePart(part, why)
       return { choice: 'break', why, partText }
     }
@@ -1344,9 +1348,9 @@ export function applyPlanDecision(args: {
     const newWhat = clean(chosen.planPart?.what, 14)
     const at = clean(chosen.planPart?.at, 6)
     const newWhy = plainPlanWhy(chosen.planPart?.why)
-    if (part && idx >= 0 && windowIsOpen(part)) {
-      // The window is still open: pause the part and keep it. A named new part
-      // can be added beside it, but the paused part is never dropped here.
+    if (part && idx >= 0 && !windowEnded(part)) {
+      // The window is ahead or still open: pause the part and keep it. A named
+      // new part can be added beside it, but the part is never dropped here.
       pausePart(part, why)
       if (newWhat && normPartText(newWhat) !== normPartText(part.what)) {
         addOrReopen(newWhat, at, why, newWhy)
@@ -1431,9 +1435,9 @@ export function applyPlanDecision(args: {
 
   if (explicit === 'drop') {
     const why = plainWhy('I am letting that part go')
-    if (part && idx >= 0 && windowIsOpen(part)) {
-      // A drop inside the open window is a pause; the part can be dropped at
-      // the next window with a plain first-person reason.
+    if (part && idx >= 0 && !windowEnded(part)) {
+      // A drop before or inside the window is a pause; the part can be dropped
+      // at the next window with a plain first-person reason.
       pausePart(part, why)
       return { choice: 'drop', why, partText }
     }
@@ -1505,7 +1509,7 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
     const w = windowForAt(fixed.at, hour)
     const start = Number.isFinite(fixed.startHour) ? Number(fixed.startHour) : w?.startHour
     const end = Number.isFinite(fixed.endHour) ? Number(fixed.endHour) : w?.endHour
-    if (start !== undefined && end !== undefined && hour >= start && hour < end) {
+    if (start !== undefined && end !== undefined && hour < end) {
       const existingIdx = parts.findIndex((p) => normPartText(p.what) === normPartText(fixed.what))
       const restoredPart: DayPart = {
         at: fixed.at,

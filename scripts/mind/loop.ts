@@ -1020,9 +1020,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   const prevDaily = state.plan
   const daily = ensureBlockPlan(state, blockStart)
   const recalledBlock = retrieveMemories(state, blockStart)
+  const startStored =
+    daily.part !== null && daily.part >= 0 && daily.part < daily.parts.length ? daily.parts[daily.part] : null
   const partAtStart =
-    daily.part !== null && daily.part >= 0 && daily.part < daily.parts.length
-      ? daily.parts[daily.part]
+    startStored && startStored.status !== 'dropped' && startStored.status !== 'missed' && startStored.status !== 'done'
+      ? startStored
       : daily.parts.find((p) => p.status !== 'dropped' && p.status !== 'missed' && p.status !== 'done') ?? null
   const startGoal = plainWriting(partAtStart?.what ?? '') || plainWriting(intention?.title ?? '') || 'open time'
   const plan: Plan = {
@@ -2566,7 +2568,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         plan.openTime = state.plan.openTime ?? plan.openTime
         plan.droppedParts = state.plan.droppedParts ?? plan.droppedParts
         plan.partNote = state.plan.partNote ?? plan.partNote
-        if (goalNeedsPlain(plan.goal)) plan.goal = currentPlanPartWhat(state.plan) || lastActGoal || 'open time'
+        plan.goal = currentPlanPartWhat(state.plan) || lastActGoal || 'open time'
         state.plan = plan
       }
       if (decisionPlan.choice !== 'follow') {

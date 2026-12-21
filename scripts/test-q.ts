@@ -14159,6 +14159,20 @@ check(396, 'plan.goal is a plain part or act, never minutes, and an open-window 
 check(397, 'a drop at the next window keeps its window and plain first-person note', () => {
   const s = planBase('studio')
   setDayPlan(s, [{ at: 'morning', what: 'paint the house', why: 'I want the house in the light', status: 'planned' }])
+  s.hour = 7
+  const before = applyPlanDecision({
+    state: s,
+    chosen: {
+      action: 'walk',
+      params: { to: 'board' },
+      doing: 'walking to the notice board',
+      because: 'the board is calling me',
+      planChoice: 'drop',
+    },
+    now: dayPlanNow,
+    firstDecision: true,
+  })
+  if (before.choice !== 'drop' || s.plan?.parts?.[0]?.status !== 'paused') return `a drop before the window did not pause: ${JSON.stringify({ before, part: s.plan?.parts?.[0] })}`
   s.hour = 9
   const early = applyPlanDecision({
     state: s,
