@@ -153,26 +153,29 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 22.75,
+  "hour": 22.77,
   "localDate": "2026-12-20",
   "lastAction": "house",
   "lastResult": "You sat on the porch of the house and rested.",
-  "thought": "the moon hangs over the pond tonight",
-  "thoughtAt": "2026-12-21T03:44:52.941Z",
+  "thought": "I need to sit at the water seat first, then plant the bean, then paint the water band",
+  "thoughtAt": "2026-12-21T03:44:15.601Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T03:44:15.449Z",
-  "ticks": 9958,
+  "lastTick": "2026-12-21T03:46:50.412Z",
+  "ticks": 9959,
   "plan": {
     "goal": "the next five minutes",
-    "steps": [],
+    "steps": [
+      "walking to the house",
+      "sit on the porch"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-21T03:44:15.744Z",
-    "endsAt": "2026-12-21T03:49:15.744Z",
-    "outcome": "running",
+    "endsAt": "2026-12-21T03:46:05.083Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: the porch scene reads partly but fails to show porch details - no floor, railing, steps, columns, or roof edge; black rectangles and orange rectangles confuse the wall; black post with round top stands alone; chimney floats above ro",
     "acts": [
       {
         "at": "house",
@@ -277,7 +280,8 @@
     "fromReflectionAt": "2026-12-21T01:58:52.061Z",
     "replan": null,
     "needsHandled": [],
-    "openTime": false
+    "openTime": false,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -455,20 +459,6 @@
   ],
   "journal": [
     {
-      "at": "2026-12-21T02:45:18.959Z",
-      "day": 14,
-      "block": "board answer",
-      "text": "It is late and the yard is holding its breath.",
-      "source": "own"
-    },
-    {
-      "at": "2026-12-21T02:49:03.239Z",
-      "day": 14,
-      "block": "board answer",
-      "text": "It is late and the yard is holding its breath.",
-      "source": "own"
-    },
-    {
       "at": "2026-12-21T02:52:46.352Z",
       "day": 14,
       "block": "board answer",
@@ -621,6 +611,13 @@
       "day": 14,
       "block": "the next five minutes",
       "text": "the moon's path across the black sky"
+    },
+    {
+      "at": "2026-12-21T03:46:50.351Z",
+      "day": 14,
+      "block": "the next five minutes",
+      "text": "Today I walked into my house, stepped past the open door and the step, and sat on the porch to rest. I still heard the need to sit at the water seat, plant the bean, and paint the water band, and the five‑minute sit I’d started lingered. My porch sketch missed the floor, railing, steps, columns, roof edge, and the chimney floated above.",
+      "source": "glm"
     }
   ],
   "mail": [],
@@ -10767,7 +10764,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16325,
+  "signalsSeenId": 16326,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10951,26 +10948,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50722596927-b4",
-    "at": "2026-12-21T03:45:13.084Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-21T03:42:47.234Z",
-      "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-21T03:42:47.235Z",
-      "kind": "act",
-      "text": "look at the statue (20 s)"
-    },
-    {
-      "at": "2026-12-21T03:42:47.235Z",
-      "kind": "result",
-      "text": "You looked at the statue of path. It is at step 5 of 5. The sand holds 0 holes and 1 mound. The bucket is empty on the edge, and the wheelbarrow is loaded on the plot."
-    },
     {
       "at": "2026-12-21T03:42:47.235Z",
       "kind": "memory",
@@ -11163,6 +11142,21 @@
       "at": "2026-12-21T03:45:13.084Z",
       "kind": "memory",
       "text": "kept: You sat on the porch of the house and rested."
+    },
+    {
+      "at": "2026-12-21T03:46:05.422Z",
+      "kind": "observe",
+      "text": "It is day 14, 22:45. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
+    },
+    {
+      "at": "2026-12-21T03:46:05.422Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T03:46:05.423Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 72 of 300 seconds: walking to the house; sit on the porch"
     }
   ],
   "lastCall": {
