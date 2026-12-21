@@ -1,8 +1,8 @@
 import type { CreatureState } from '../../shared/types'
 import { plainWriting, realWords, wholeTitle } from '../../shared/words'
-import { plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSay, reasonHasFixedTail, sayLineBad, varyRepeatReason } from '../../shared/say'
+import { decisionFrameBad, GENERIC_PULL_NOTE, isPauseNote, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSay, reasonHasFixedTail, sayLineBad, varyRepeatReason } from '../../shared/say'
 import { askPartMatches, askPartText, askPartWhy } from '../../shared/asks'
-import { goalNeedsPlain, openPartSentence, planGoalFor, plainObservationNote, plainPlanWhy, reasonForSubject } from './dayplan'
+import { goalNeedsPlain, openPartSentence, partWhyFor, planGoalFor, plainObservationNote, plainPlanWhy } from './dayplan'
 import { POT_NAME, wishesOf } from '../../shared/mind'
 import { SUBJECT_KEYS, subjectTitle, titleFits, titleFitsPaint, isCoreSubject, uniqueTitle, type SubjectKey } from '../../shared/subjects'
 import { readingOf } from '../../shared/reads'
@@ -316,10 +316,21 @@ export function tidySpeech(state: CreatureState): number {
         p.what = what
         changed += 1
       }
-      const fallbackWhy = ask ? askPartWhy(ask) : reasonForSubject(what)
       const rawWhy = String(p.why ?? '').replace(/\s*,?\s*and keep making until it feels real\.?$/i, '').replace(/\s*,?\s*and I am pausing my plan\b.*$/i, '').trim()
-      const why = plainPlanWhy(rawWhy) || fallbackWhy
-      const note = p.note ? plainObservationNote(p.note) || plainPlanWhy(p.note) || fallbackWhy : p.note
+      const why = partWhyFor(what, rawWhy, ask ? askPartWhy(ask) : p.why)
+      const rawNote = String(p.note ?? '')
+      const genericNote =
+        !rawNote.trim() ||
+        rawNote.trim().toLowerCase() === GENERIC_PULL_NOTE ||
+        rawNote === `I want to ${what}` ||
+        rawNote === p.why
+      const note = genericNote
+        ? rawNote
+        : isPauseNote(rawNote)
+          ? rawNote
+          : p.note
+            ? plainObservationNote(p.note) || plainPlanWhy(p.note) || partWhyFor(what, p.why)
+            : p.note
       if (why !== p.why) {
         p.why = why
         changed += 1
@@ -330,9 +341,12 @@ export function tidySpeech(state: CreatureState): number {
       }
     }
     const curAsk = askFor(current)
-    const noteFallback = curAsk ? askPartWhy(curAsk) : current ? reasonForSubject(plainPartWhat(current)) : 'I want to keep to my plan today'
+    const curPart = plan.part !== null && plan.part !== undefined ? parts[plan.part] : parts.find((q) => q && q.status !== 'dropped' && q.status !== 'missed' && q.status !== 'done')
+    const noteFallback = curAsk ? partWhyFor(current, askPartWhy(curAsk)) : current ? partWhyFor(plainPartWhat(current), curPart?.why) : 'I want to keep to my plan today'
     if (plan.partNote) {
-      const fixed = plainObservationNote(plan.partNote) || plainPlanWhy(plan.partNote) || noteFallback
+      const rawPN = String(plan.partNote).trim()
+      const genericPN = !rawPN || rawPN.toLowerCase() === GENERIC_PULL_NOTE || rawPN === `I want to ${current}`
+      const fixed = genericPN ? noteFallback : plainObservationNote(plan.partNote) || plainPlanWhy(plan.partNote) || noteFallback
       if (fixed !== plan.partNote) {
         plan.partNote = fixed
         changed += 1
@@ -435,12 +449,13 @@ export function tidySpeech(state: CreatureState): number {
   for (const d of state.decisions ?? []) {
     if (!d) continue
     const params = (d.params ?? {}) as Record<string, unknown>
+    const place = String(((d.changes as unknown as Record<string, unknown> | undefined)?.place ?? params.to ?? '') || '')
     const partWhat = partWhatOfLine(d.planPart)
     const sep = ' — because '
     if (typeof d.planPart === 'string' && d.planPart.includes(sep) && partWhat) {
       const head = d.planPart.slice(0, d.planPart.indexOf(sep))
       const tailRaw = d.planPart.slice(d.planPart.indexOf(sep) + sep.length).trim()
-      const fixedTail = plainPlanWhy(tailRaw) || reasonForSubject(partWhat)
+      const fixedTail = partWhyFor(partWhat, tailRaw)
       const fixedPartLine = `${head}${sep}${fixedTail}`
       if (fixedPartLine !== d.planPart) {
         d.planPart = fixedPartLine
@@ -466,9 +481,10 @@ export function tidySpeech(state: CreatureState): number {
       Boolean(oldBecause) &&
       /^I\b/.test(oldBecause.trim()) &&
       !sayLineBad(oldBecause) &&
+      !decisionFrameBad(oldBecause) &&
       !reasonHasFixedTail(oldBecause) &&
       actFitsReason(oldBecause, d.action, params)
-    if (!becauseOk) because = plainBecauseFor(d.action, params)
+    if (!becauseOk) because = plainBecauseFor(d.action, params, place)
     because = varyRepeatReason(because, prevBecause.slice(-2), d.action, params, 'because')
     if (because !== d.because) {
       d.because = because
@@ -477,21 +493,22 @@ export function tidySpeech(state: CreatureState): number {
 
     // planWhy: one plain act or part sentence, never a tail or another line's reason.
     const oldWhy = String(d.planWhy ?? '')
-    const fallbackWhy = plainPlanWhyFor(d.action, params, partWhat, fallingPart ? 'break' : choice)
+    const fallbackWhy = plainPlanWhyFor(d.action, params, partWhat, fallingPart ? 'break' : choice, place)
     let planWhy = oldWhy
     const askishLine = askishPart && /\b(?:walk|computer|answer|look|lookup|look up)\b/i.test(oldWhy)
     const whyOk =
       Boolean(oldWhy) &&
       /^I\b/.test(oldWhy.trim()) &&
       !sayLineBad(oldWhy) &&
+      !decisionFrameBad(oldWhy) &&
       !reasonHasFixedTail(oldWhy) &&
       (fallingPart ? actFitsReason(oldWhy, d.action, params) : actFitsReason(oldWhy, d.action, params) || askishLine)
     if (!whyOk) planWhy = fallbackWhy
     planWhy = varyRepeatReason(planWhy, prevWhy.slice(-2), d.action, params, 'why')
     if (planWhy.trim().toLowerCase() === because.trim().toLowerCase()) {
-      const alt = plainPlanWhyFor(d.action, params, partWhat, fallingPart ? 'break' : choice)
+      const alt = plainPlanWhyFor(d.action, params, partWhat, fallingPart ? 'break' : choice, place)
       planWhy = alt.trim().toLowerCase() === because.trim().toLowerCase()
-        ? `I am choosing to ${plainActPhrase(d.action, params)} now`
+        ? `I ${plainActPhrase(d.action, params, place)}`
         : alt
       planWhy = varyRepeatReason(planWhy, [...prevWhy.slice(-2), because], d.action, params, 'why')
     }

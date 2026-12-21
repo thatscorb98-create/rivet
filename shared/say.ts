@@ -17,6 +17,58 @@ const clean = (value: unknown): string => String(value ?? '').replace(/\s+/g, ' 
 
 const stripEnd = (value: string): string => value.replace(/[.,;:!?]+$/, '').trim()
 
+/** The template frame from live decisions: choosing to X for a while now. */
+export function decisionFrameBad(value: unknown): boolean {
+  const line = clean(fixSayNames(value))
+  if (!line) return true
+  if (/\bI am choosing to\b|\bchoosing to\b/i.test(line)) return true
+  if (/\bfor a while\b/i.test(line)) return true
+  if (/\b(?:what is here|what is in front of me)\b/i.test(line)) return true
+  if (/\bdo one small real thing\b/i.test(line)) return true
+  if (/\bI am (?:changing|making room in|keeping to|following) my plan\b/i.test(line)) return true
+  if (/^I am\s+[a-z]+ing\b/i.test(line)) return true
+  if (/\bnow\s*[.!?]*$/i.test(line)) return true
+  return false
+}
+
+export const GENERIC_PULL_NOTE = 'something in front of me pulled me another way'
+
+/** A plain pause note that says the pause will lift. */
+export function plainPauseNote(what: unknown): string {
+  const thing = clean(what).replace(/[.!?]+$/, '').trim()
+  return thing
+    ? `I set this aside for a moment and I will come back to ${thing}`
+    : 'I set this aside for a moment and I will come back to it'
+}
+
+export const isPauseNote = (value: unknown): boolean =>
+  /^I set this aside for a moment and I will come back to\b/i.test(clean(value))
+
+/** True when a diary line uses words from the day plan internals. */
+export function journalHasPlanWord(value: unknown): boolean {
+  return /\b(?:blocks?|parts?|windows?|plans?|planning|planned|replan\w*)\b/i.test(clean(value))
+}
+
+/** Rewrite a diary line in his own words, with no plan-internal words. */
+export function plainJournalText(raw: unknown): string {
+  let line = plainWriting(fixSayNames(clean(raw)))
+  if (!line) return ''
+  line = line
+    .replace(/\b(?:the\s+)?block['\u2019]s work\b/gi, 'other things')
+    .replace(/\bblocks\b/gi, 'stretches of time')
+    .replace(/\b(?:the\s+|this\s+|that\s+|next\s+|same\s+)?block\b/gi, 'time')
+    .replace(/\bparts\b/gi, 'pieces')
+    .replace(/\bpart\b/gi, 'piece')
+    .replace(/\bwindows\b/gi, 'times')
+    .replace(/\bwindow\b/gi, 'time')
+    .replace(/\breplan(?:ned|ning|s)?\b/gi, 'change of mind')
+    .replace(/\bplanning\b/gi, 'thinking ahead')
+    .replace(/\bplanned\b/gi, 'set')
+    .replace(/\bplans\b/gi, 'ideas')
+    .replace(/\bplan\b/gi, 'idea')
+  return line.replace(/\s+/g, ' ').trim()
+}
+
 /** True when a stored line he says carries machine text, a fragment, or second person. */
 export function sayLineBad(value: unknown): boolean {
   const raw = clean(value)
@@ -45,6 +97,7 @@ export function sayLineBad(value: unknown): boolean {
   if (/\bnow just now\b/i.test(line)) return true
   if (/\bI am choosing to (?:lakeside|kitchen|house|porch|garden|netcafe|pond|board|easel|studio|journal)\b/i.test(line)) return true
   if (/\bI am choosing to [a-z]+ now\b/i.test(line)) return true
+  if (decisionFrameBad(line)) return true
   if (/\band I am pausing my plan\b/i.test(line)) return true
   if (/\b(?:see|look at|watch|find|make|paint|hold|touch|want)\s+It\b/.test(line)) return true
   if (/\b(?:the|a|an|to|of|for|and|with|at|on|in|from|about|my|your|its|is|are|was|were|but|or|so|because)\s*$/i.test(stripEnd(line))) return true
@@ -165,16 +218,16 @@ export function varyRepeatReason(
   const options =
     field === 'because'
       ? [
-          `I want to ${act} for now`,
-          `I am choosing to ${act} now`,
+          `I want to ${act} for the moment`,
           `I want to ${act} this time`,
-          `I am turning to ${act} now`,
+          `I want to ${act} once more`,
+          `I want to ${act} again`,
         ]
       : [
-          `I am choosing to ${act} for now`,
-          `I want to ${act}`,
-          `I am choosing to ${act} this time`,
-          `I am turning to ${act} now`,
+          `I ${act} for the moment`,
+          `I ${act} this time`,
+          `I ${act} once more`,
+          `I ${act} again`,
         ]
   for (const option of options) {
     const low = option.toLowerCase()
@@ -186,54 +239,56 @@ export function varyRepeatReason(
   return now
 }
 
-/** A plain verb phrase for a real act, without a subject. */
-export function plainActPhrase(action: unknown, params: Record<string, unknown> = {}): string {
+/** A plain verb phrase for a real act, without a subject. It names a place and a thing. */
+export function plainActPhrase(action: unknown, params: Record<string, unknown> = {}, place = ''): string {
   const name = clean(action).toLowerCase()
+  const where = clean(place).replace(/^the\s+/i, '')
+  const wherePhrase = where ? placeLabel(where) : ''
   const to = placeLabel(params.to)
   const at = clean(params.at ?? params.what ?? params.target ?? '')
-  const atPhrase = at ? placeLabel(at) : ''
+  const atPhrase = at ? placeLabel(at) : wherePhrase
   switch (name) {
     case 'walk':
       return `walk to ${to}`
     case 'lap':
       return 'take a slow walk around the yard'
     case 'sit':
-      return 'sit down for a while'
+      return wherePhrase ? `sit down at ${wherePhrase}` : 'sit down where I am'
     case 'porch':
-      return 'sit on the porch for a while'
+      return 'sit on the porch'
     case 'stand':
-      return 'stand and look around for a while'
+      return wherePhrase ? `stand and look around at ${wherePhrase}` : 'stand and look around where I am'
     case 'ponder':
-      return 'sit and think for a while'
+      return wherePhrase ? `sit and think at ${wherePhrase}` : 'sit and think where I am'
     case 'look':
-      return atPhrase ? `look at ${atPhrase}` : 'look at what is here'
+      return atPhrase ? `look at ${atPhrase}` : 'look at what is in front of me'
     case 'examine':
-      return atPhrase ? `look at ${atPhrase}` : 'look at what is here'
+      return atPhrase ? `look at ${atPhrase}` : 'look at what is in front of me'
     case 'water':
       return atPhrase ? `water ${atPhrase}` : 'water the garden'
     case 'plant': {
       const seed = clean(params.seed ?? params.what ?? params.target ?? '')
-      return seed ? `plant ${/^(?:a|an|the|my)\b/i.test(seed) ? seed : `the ${seed}`}` : 'plant a seed'
+      return seed ? `plant ${/^(?:a|an|the|my)\b/i.test(seed) ? seed : `the ${seed}`}` : 'plant a seed in the garden bed'
     }
     case 'pick':
-      return 'pick what is ripe'
+      return 'pick what is ripe in the garden'
     case 'stack':
-      return 'stack what is here'
+      return 'stack what is in the yard'
     case 'lakeside':
-      return 'sit by the water for a while'
+      return 'sit by the water'
     case 'sky':
-      return 'look at the sky for a while'
+      return 'look at the sky'
     case 'bailjetty':
       return 'bail water from the jetty'
     case 'tend':
-      return 'tend the growing plant'
+      return 'tend the growing plant in the garden'
     case 'paint': {
       const named = plainPaintingName(params.title ?? params.subject ?? '')
-      if (!named) return 'paint a picture'
+      if (!named) return 'paint a picture at the easel'
       return `paint ${/^(?:a|an|the|my)\b/i.test(named) ? named : `the ${named}`}`
     }
     case 'draw':
-      return 'draw a picture'
+      return 'draw a picture at the easel'
     case 'write':
     case 'page':
       return 'write a page in my journal'
@@ -242,86 +297,63 @@ export function plainActPhrase(action: unknown, params: Record<string, unknown> 
     case 'pin':
       return 'pin a note on the board'
     case 'lookup':
-      return 'look up an answer to my question'
+      return 'look up an answer at the computer'
     case 'scrape':
       return 'scrape the stone'
     case 'bucket':
       return 'fill the bucket with sand'
     case 'digsand':
-      return 'dig in the sand'
+      return 'dig in the sand at the sandbox'
     case 'pilesand':
-      return 'pile the sand'
+      return 'pile the sand in the sandbox'
     case 'pushbarrow':
       return 'push the barrow of sand'
     case 'smoothsand':
-      return 'smooth the sand'
+      return 'smooth the sand in the sandbox'
     case 'touchwater':
       return 'touch the water'
     case 'obey':
-      return 'answer Corbin'
+      return 'answer Corbin at the chat'
     case 'ask':
-      return 'ask a question'
+      return 'ask a question at the board'
     case 'wonder':
-      return 'wonder about what is here'
+      return 'wonder about what is in the yard'
     case 'rest':
-      return 'rest for a while'
+      return wherePhrase ? `rest at ${wherePhrase}` : 'rest where I am'
     case 'think':
-      return 'think for a while'
+      return wherePhrase ? `think at ${wherePhrase}` : 'think where I am'
     case 'clean':
-      return 'clean up what is here'
+      return 'clean up what is in the yard'
     case 'mend':
-      return 'mend what is broken'
-    default:
-      return 'do one small real thing here'
+      return 'mend what is broken in the yard'
+    case 'planeboard':
+      return wherePhrase ? `check the board at ${wherePhrase}` : 'check the board'
+    default: {
+      const act = name.replace(/[^a-z0-9 ]/g, ' ').trim()
+      if (wherePhrase) return act ? `check ${wherePhrase} for ${act}` : `look at ${wherePhrase} for a clue`
+      return 'look at what is in front of me'
+    }
   }
 }
 
 /** A plain because line for the real act. */
-export function plainBecauseFor(action: unknown, params: Record<string, unknown> = {}): string {
+export function plainBecauseFor(action: unknown, params: Record<string, unknown> = {}, place = ''): string {
   if (clean(action).toLowerCase() === 'obey') return 'I want to answer Corbin before I leave'
-  return `I want to ${plainActPhrase(action, params)}`
+  return `I want to ${plainActPhrase(action, params, place)}`
 }
 
-const partAsVerb = (partWhat: unknown): string => {
-  const raw = clean(partWhat)
-  if (!raw) return ''
-  if (/\ba-\d+/i.test(raw) || /\banswer my ask\b/i.test(raw)) return 'find an answer to my question'
-  const line = plainWriting(fixSayNames(raw))
-  if (!line || sayLineBad(line)) return ''
-  return stripEnd(line).replace(/^I want to\s+/i, '').replace(/^to\s+/i, '')
-}
-
-const isVerbPhrase = (text: string): boolean =>
-  /^(?:walk|sit|stand|look|watch|keep|paint|plant|water|tend|pick|read|write|page|make|mend|clean|tidy|rest|ponder|think|wonder|check|find|follow|take|water|scrape|answer|ask|share|grow|cook|fix|help|play|sing|work|move|carry|sort|clear|draw|fold|sweep|dig|fill|push|pile|sculpt|examine|harvest|weed|prune|greet)\b/i.test(
-    text,
-  )
-
-/** A plain first-person planWhy for a real act and plan choice. */
+/** A plain first-person planWhy for a real act. Each decision is the plain act. */
 export function plainPlanWhyFor(
   action: unknown,
   params: Record<string, unknown> = {},
   partWhat: unknown = '',
   choice = 'follow',
+  place = '',
 ): string {
-  const rawPart = clean(partWhat)
-  const act = plainActPhrase(action, params)
-  const askish = /\ba-\d+/i.test(rawPart) || /\banswer my ask\b/i.test(rawPart) || /\bfind an answer to my question\b/i.test(rawPart)
-  const part = partAsVerb(rawPart)
-  if (choice === 'break' || choice === 'drop') {
-    return `I am choosing to ${act} now`
-  }
-  if (choice === 'revise') return `I am changing my plan so I can ${act} now`
-  if (choice === 'add') return `I am making room in my plan to ${act}`
-  if (choice === 'replan') return `I am changing my plan to ${act} now`
-  if (askish) {
-    const topic = rawPart.match(/\babout\s+([a-z][a-z -]{1,30}?)\s*\??$/i)?.[1]?.trim()
-    const about = topic ? ` about ${topic}` : ''
-    if (String(action).toLowerCase() === 'walk') return `I am walking to the computer to look for an answer${about}`
-    return `I am looking up an answer${about} now`
-  }
-  if (part && isVerbPhrase(part)) return `I am keeping to my plan to ${part}`
-  if (part) return `I am keeping to my plan for ${part}`
-  return `I am choosing to ${act} now`
+  void partWhat
+  const core = plainActPhrase(action, params, place).replace(/\s+for a while\b/i, '').replace(/\s+now\b/i, '').trim()
+  if (choice === 'replan' && clean(action).toLowerCase() === 'paint') return `I paint at the easel`
+  return `I ${core}`
 }
 
 const BARE_VERB_PHRASE: Record<string, string> = {

@@ -362,6 +362,9 @@ export type DayPart = {
   /** why it was changed or dropped, in plain words */
   note?: string
   revisedAt?: string
+  /** when the pause began and when it lifts, so the part comes back */
+  pausedAt?: string
+  pausedUntil?: string
 }
 
 /** What he wrote at night about the real day, fed into the next morning's plan. */

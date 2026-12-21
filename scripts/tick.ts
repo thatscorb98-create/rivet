@@ -33,7 +33,7 @@ import { mergeOpenAsks, reconcileAsks } from '../shared/asks'
 import { repairMadePages } from './mind/brief'
 import { tidyPlainText } from './mind/tidy'
 import { currentPlanPartWhat, tidyDayPlan } from './mind/dayplan'
-import { plainJournalBlock } from '../shared/say'
+import { journalHasPlanWord, plainJournalBlock, plainJournalText } from '../shared/say'
 import { tidyWonders } from '../shared/wonders'
 import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-topics'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
@@ -214,6 +214,7 @@ async function journalWords(state: CreatureState, soul: Soul, results: string[])
     'Write in the first person, in your own voice. 40 to 70 words. Plain words. No lists, no headings, no emoji, no status report.',
     'Use only the facts below. Do not invent a thing you did not do, a place you did not go, or a feeling that is not in the facts.',
     'Do not repeat your own spoken line word for word. Let it be what you thought about afterwards, not a summary.',
+    'Never use plan words such as block, part, window or plan. Write the day in your own words.',
     'Answer with the entry only, no greeting and no quotation marks.',
   ].join(' ')
   const user = [
@@ -235,10 +236,10 @@ async function journalWords(state: CreatureState, soul: Soul, results: string[])
     console.log(`::warning::no journal prose came back (${call.error ?? 'quiet'}). His own words go in instead.`)
     return null
   }
-  const text = call.text
+  const text = plainJournalText(call.text
     .replace(/^["''“]|["'”]$/g, '')
     .replace(/\s+/g, ' ')
-    .trim()
+    .trim())
   if (text.split(' ').length < 20) {
     console.log('::warning::the journal prose was too thin to keep. His own words go in instead.')
     return null
@@ -786,9 +787,10 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     type Entry = { at: string; day: number; block: string; text: string; source?: 'glm' | 'own' }
     const write = (text: string, source: 'glm' | 'own'): void => {
       const at = new Date().toISOString()
-      if (!journalEntryAllowed({ journal: next.journal, plan: next.plan }, text, at)) return
-      const block = plainJournalBlock(currentPlanPartWhat(next.plan) || plan?.goal || 'a block')
-      const entry: Entry = { at, day: next.day, block, text, source }
+      const safeText = plainJournalText(text)
+      if (!safeText || journalHasPlanWord(safeText) || !journalEntryAllowed({ journal: next.journal, plan: next.plan }, safeText, at)) return
+      const block = plainJournalText(plainJournalBlock(currentPlanPartWhat(next.plan) || plan?.goal || 'a day'))
+      const entry: Entry = { at, day: next.day, block, text: safeText, source }
       next.journal = [...(next.journal ?? []), entry].slice(-24)
     }
     const lastProse = [...(next.journal ?? [])]

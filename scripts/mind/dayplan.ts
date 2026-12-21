@@ -18,7 +18,7 @@ import { askNvidia, lineStopped } from './model'
 import { localDateKey, localHour } from './apply'
 import { plainWriting } from '../../shared/words'
 import { askMayRetry, askPartMatches, askPartText, askPartWhy, askTopicOf, openHisAsks, type HisAsk } from '../../shared/asks'
-import { plainActPhrase, plainPartWhat, plainPlanWhyFor, plainSay, sayLineBad } from '../../shared/say'
+import { GENERIC_PULL_NOTE, plainActPhrase, plainPartWhat, plainPauseNote, plainPlanWhyFor, plainSay, sayLineBad } from '../../shared/say'
 
 /** A need at or past this mark is loud enough to change the plan. */
 export const HIGH_NEED = 0.6
@@ -305,7 +305,7 @@ export const normalizePartWindow = (raw: DayPart, hour: number, now: Date = new 
   }
   const why = partWhyFor(raw.what, raw.why)
   let p: DayPart = { ...raw, at: w.at, startHour: w.startHour, endHour: w.endHour, why }
-  if (raw.note) p.note = plainPlanWhy(raw.note) || reasonForSubject(raw.what)
+  if (raw.note) p.note = plainPlanWhy(raw.note) || partWhyFor(raw.what, raw.why)
   if (partIsOpen(p) && p.status !== 'paused' && hour >= w.endHour) {
     p = {
       ...p,
@@ -351,7 +351,7 @@ const dropRecord = (part: DayPart, why: string, now: Date): DroppedPart => {
   return {
     at: part.at,
     what: part.what,
-    why: plainPlanWhy(part.why) || reasonForSubject(part.what),
+    why: partWhyFor(part.what, part.why),
     note: plainPlanWhy(why) || missedPartNote(part),
     droppedAt: now.toISOString(),
     status,
@@ -375,7 +375,7 @@ const normalizeDroppedRecord = (raw: DroppedPart): DroppedPart => {
     why: partWhyFor(raw.what, raw.why),
     note: (() => {
       const n = plainPlanWhy(raw.note)
-      return n && isPlainVoiceNote(n) ? n : reasonForSubject(raw.what)
+      return n && isPlainVoiceNote(n) ? n : partWhyFor(raw.what, raw.why)
     })(),
     status,
     startHour: Number.isFinite(raw.startHour) ? Number(raw.startHour) : w?.startHour,
@@ -531,8 +531,8 @@ export function syncAskParts(
     }
     if (match) {
       const text = askPartText(match)
-      const why = askPartWhy(match)
-      const fixed: DayPart = { ...p, what: text, why, ...(p.note ? { note: why } : {}) }
+      const why = partWhyFor(text, askPartWhy(match))
+      const fixed: DayPart = { ...p, what: text, why, ...(p.note ? {} : { note: why }) }
       if (fixed.what !== p.what || fixed.why !== p.why || fixed.note !== p.note) changes.push(`set ask part to stored ask ${match.id}`)
       out.push(fixed)
     } else out.push(p)
@@ -541,22 +541,33 @@ export function syncAskParts(
   let askIdx = -1
   if (open) {
     const text = askPartText(open)
-    const why = askPartWhy(open)
+    const why = partWhyFor(text, askPartWhy(open))
     askIdx = out.findIndex((p) => askPartMatches(p.what, open))
     if (askIdx >= 0) {
       const p = out[askIdx]
       const slot = windowForNewPart(timeWord(hour), hour)
       const windowClosed = (windowForAt(p.at, hour)?.endHour ?? 0) <= hour
+      const refreshStatus: DayPart['status'] =
+        p.status === 'paused' || p.status === 'done' || p.status === 'missed' || p.status === 'dropped' || windowClosed
+          ? 'planned'
+          : partIsOpen(p)
+            ? p.status
+            : 'planned'
+      const rawNote = String(p.note ?? '').trim()
+      const nextNote =
+        !rawNote || rawNote.toLowerCase() === GENERIC_PULL_NOTE || rawNote === `I want to ${text}` || rawNote === why
+          ? why
+          : rawNote
       const next: DayPart = {
         ...p,
         what: text,
         why,
-        ...(p.status === 'paused' || p.status === 'done' || p.status === 'missed' || p.status === 'dropped' || windowClosed
-          ? { at: slot.at, startHour: slot.startHour, endHour: slot.endHour, status: 'planned', revisedAt: now.toISOString() }
-          : { status: partIsOpen(p) ? p.status : 'planned' }),
-        note: why,
+        ...(refreshStatus === 'planned' && (p.status === 'paused' || p.status === 'done' || p.status === 'missed' || p.status === 'dropped' || windowClosed)
+          ? { at: slot.at, startHour: slot.startHour, endHour: slot.endHour, status: 'planned', revisedAt: now.toISOString(), pausedAt: undefined, pausedUntil: undefined }
+          : { status: refreshStatus }),
+        note: nextNote,
       }
-      if (next.what !== p.what || next.why !== p.why || next.status !== p.status || next.at !== p.at) changes.push(`refreshed ask part for ${open.id}`)
+      if (next.what !== p.what || next.why !== p.why || next.status !== p.status || next.at !== p.at || next.note !== p.note) changes.push(`refreshed ask part for ${open.id}`)
       out[askIdx] = next
     } else {
       if (out.length >= MAX_PLAN_PARTS) {
@@ -672,9 +683,11 @@ export function sanitizePlanParts(
     if (shortLog.length >= MAX_DROPPED_PARTS) break
   }
   dropped = shortLog.reverse()
+  const repairedPause = repairPausedParts(finalParts, hour, now)
+  finalParts = repairedPause.parts
   const hasOpen = finalParts.some(partIsOpen)
   const askFinalIdx = synced.askIdx >= 0 ? finalParts.findIndex((p) => looksLikeAskPart(p.what)) : -1
-  const partIdx = askFinalIdx >= 0 ? askFinalIdx : normalizedPart !== null ? normalizedPart : hasOpen ? choosePartIndex(finalParts, hour) : null
+  const partIdx = askFinalIdx >= 0 ? askFinalIdx : repairedPause.partIndex !== null ? repairedPause.partIndex : normalizedPart !== null ? normalizedPart : hasOpen ? choosePartIndex(finalParts, hour) : null
   return {
     parts: finalParts,
     droppedParts: dropped,
@@ -725,7 +738,7 @@ export function fallbackPlanParts(state: CreatureState): DayPart[] {
   } else {
     parts.push(mk(slotFor(1), 'make or mend one thing here', 'I want to make something real today'))
   }
-  parts.push(mk(slotFor(3), 'rest and watch the light change', 'I want to rest and watch the light change'))
+  parts.push(mk(slotFor(3), 'rest and watch the light change', 'I want to feel rested and steady'))
   return parts.map((p) => ({ ...p, why: partWhyFor(p.what, p.why) }))
 }
 
@@ -1294,13 +1307,190 @@ export const reasonForAct = (act: string, carried?: unknown): string => {
   return reasonForSubject(act)
 }
 
-/** The exact plain part reason: the candidate why only when it fits that what. */
+/**
+ * True when a part why repeats the part's what or starts with the act as
+ * "I want to <act>". A part why says what he gets from the part.
+ */
+export const partWhyRepeatsWhat = (what: unknown, why: unknown): boolean => {
+  const w = plainWriting(String(what ?? '')).replace(/[.!?]+$/, '').trim().toLowerCase()
+  const y = plainWriting(String(why ?? '')).replace(/[.!?]+$/, '').trim().toLowerCase()
+  if (!w || !y) return false
+  if (y === `i want to ${w}` || y === `i need to ${w}` || y === `i want ${w}`) return true
+  const verb = w.match(/^([a-z]+)\b/)?.[1]
+  if (verb && new RegExp(`^i (?:want|need|try|hope|plan) to ${verb}\\b`, 'i').test(y)) return true
+  return false
+}
+
+/** What he gets from a part, one plain first-person sentence that never repeats its what. */
+export const benefitWhyFor = (what: unknown): string => {
+  const w = cleanSentence(what, 14).replace(/[.?!]+$/, '').trim()
+  const low = w.toLowerCase()
+  if (!w) return 'I want to see a real result from my work'
+  const plant = low.match(/^plant\s+(?:the\s+|a\s+|an\s+)?(.+)$/)
+  if (plant) {
+    const rawObj = w.replace(/^plant\s+/i, '').replace(/^(?:the|a|an)\s+/i, '').replace(/\s+(?:from the pot|in the garden bed|in the pot)\s*$/i, '').trim()
+    if (/bean/i.test(rawObj) || /bean/i.test(low)) return 'I want to see the bean grow'
+    if (/seed/i.test(rawObj)) return 'I want to see the seed sprout'
+    return rawObj ? `I want to see the ${rawObj} grow` : 'I want to see something grow'
+  }
+  if (/^find (?:an? )?answer\b/.test(low)) {
+    const topic = low.match(/\babout\s+([a-z][a-z -]{1,30}?)\s*$/)?.[1]?.trim()
+    return topic ? `I want to see what works for ${topic}` : 'I want to see what works for this'
+  }
+  if (/^paint\s+/.test(low)) {
+    const obj = w.replace(/^paint\s+/i, '').replace(/^(?:the|a|an)\s+/i, '').trim()
+    return obj ? `I want to see the ${obj} on paper` : 'I want to see a picture on paper'
+  }
+  if (/\bsit\b|\bgentle\b|\bbefore planting\b/.test(low)) return 'I want to feel calm and ready for the day'
+  if (/^walk\s+to\s+/.test(low)) {
+    const place = w.replace(/^walk\s+to\s+/i, '').replace(/^(?:the|a|an)\s+/i, '').trim()
+    return place ? `I want to see the ${place} up close` : 'I want to see where the path leads'
+  }
+  if (/^look\s+at\s+/.test(low)) {
+    const thing = w.replace(/^look\s+at\s+/i, '').trim()
+    return thing ? `I want to see ${/^(?:the|a|an|my)\b/i.test(thing) ? thing : `the ${thing}`} clearly` : 'I want to see what is in front of me'
+  }
+  if (/^water\s+/.test(low)) {
+    const thing = w.replace(/^water\s+/i, '').trim()
+    return `I want to see ${/^(?:the|a|an|my)\b/i.test(thing) ? thing : `the ${thing}`} grow`
+  }
+  if (/^smooth\s+/.test(low)) {
+    const thing = w.replace(/^smooth\s+/i, '').trim()
+    return `I want to see ${thing || 'the sand'} smooth and even`
+  }
+  if (/^dig\s+/.test(low)) {
+    const thing = w.replace(/^dig\s+/i, '').replace(/^in\s+/i, '').trim()
+    return `I want to see ${thing || 'the soil'} turned over`
+  }
+  if (/^rest\b|watch the light/.test(low)) return 'I want to feel rested and steady'
+  if (/^make or mend\b|^make something\b/.test(low)) return 'I want to see the making take shape in my hands'
+  if (/^find an answer to my question\b/.test(low)) return 'I want to see what works for this'
+  return 'I want to see a real result from my work'
+}
+
+/** True when a part why is allowed for its what: plain, fits, and says what he gets. */
+export const partWhyGood = (what: unknown, why: unknown): boolean => {
+  const line = plainPlanWhy(why)
+  if (!line || !isPlainVoiceNote(line)) return false
+  if (sayLineBad(line)) return false
+  if (partWhyRepeatsWhat(what, line)) return false
+  if (!reasonMatchesWhat(line, what)) return false
+  return true
+}
+
+/** The exact plain part reason: what he gets from the part, one plain sentence. */
 export const partWhyFor = (what: string, ...candidates: unknown[]): string => {
   for (const c of candidates) {
     const line = plainPlanWhy(c)
-    if (line && isPlainVoiceNote(line) && reasonMatchesWhat(line, what)) return line
+    if (line && isPlainVoiceNote(line) && reasonMatchesWhat(line, what) && !partWhyRepeatsWhat(what, line)) return line
   }
-  return reasonForSubject(what)
+  return benefitWhyFor(what)
+}
+
+/** True when every open part in a plan is paused. */
+export const allOpenPartsPaused = (parts: Pick<DayPart, 'status'>[] | undefined): boolean => {
+  const open = (parts ?? []).filter((p) => p && p.status !== 'dropped' && p.status !== 'missed' && p.status !== 'done')
+  return open.length > 0 && open.every((p) => p.status === 'paused')
+}
+
+/** When a pause lifts: soon enough to return in the same or the next window. */
+export const pauseLiftAt = (now: Date): string =>
+  new Date(now.getTime() + 20 * 60_000).toISOString()
+
+const pauseNoteFor = (what: unknown): string => plainPauseNote(what)
+const genericPauseNote = (note: unknown, what: unknown, why: unknown): boolean => {
+  const n = String(note ?? '').trim()
+  return !n || n.toLowerCase() === GENERIC_PULL_NOTE || n === `I want to ${what}` || n === why
+}
+
+/**
+ * Repair the stored pause state at tick start: every pause records when it
+ * began and when it lifts, every pause has a real plain note, and a part in
+ * the open window runs. Never all parts paused.
+ */
+export function repairPausedParts(
+  parts: DayPart[],
+  hour: number,
+  now: Date = new Date(),
+): { parts: DayPart[]; changes: string[]; partIndex: number | null } {
+  const out = parts.map((p) => ({ ...p }))
+  const changes: string[] = []
+  const isOpen = (p: DayPart): boolean => partIsOpen(p)
+  if (!out.some(isOpen)) return { parts: out, changes, partIndex: null }
+  for (let i = 0; i < out.length; i++) {
+    const p = out[i]!
+    if (p.status !== 'paused') continue
+    let q: DayPart = { ...p }
+    if (!q.pausedAt || !Number.isFinite(Date.parse(q.pausedAt))) {
+      q.pausedAt = q.revisedAt && Number.isFinite(Date.parse(q.revisedAt)) ? q.revisedAt : now.toISOString()
+      changes.push(`recorded pause start for "${q.what}"`)
+    }
+    if (!q.pausedUntil || !Number.isFinite(Date.parse(q.pausedUntil))) {
+      q.pausedUntil = pauseLiftAt(now)
+      changes.push(`recorded when the pause lifts for "${q.what}"`)
+    }
+    const note = String(q.note ?? '').trim()
+    const generic = !note || note.toLowerCase() === GENERIC_PULL_NOTE || note === `I want to ${q.what}` || note === q.why
+    if (generic) {
+      q.note = pauseNoteFor(q.what)
+      changes.push(`gave the paused part "${q.what}" a plain note`)
+    }
+    if (Date.parse(q.pausedUntil) <= now.getTime()) {
+      q = {
+        ...q,
+        status: 'planned',
+        note: genericPauseNote(q.note, q.what, q.why) ? partWhyFor(q.what, q.why) : q.note,
+        revisedAt: now.toISOString(),
+        pausedAt: undefined,
+        pausedUntil: undefined,
+      }
+      changes.push(`resumed paused part "${q.what}" when its pause lifted`)
+    }
+    out[i] = q
+  }
+  const openNow = (): number[] => out.map((p, i) => ({ p, i })).filter(({ p }) => isOpen(p)).map(({ i }) => i)
+  const covering = out.findIndex(
+    (p) => isOpen(p) && Number.isFinite(p.startHour) && Number.isFinite(p.endHour) && hour >= Number(p.startHour) && hour < Number(p.endHour),
+  )
+  let runIdx = covering >= 0 ? covering : openNow()[0] ?? -1
+  if (runIdx >= 0 && out[runIdx]!.status === 'paused') {
+    const q = out[runIdx]!
+    out[runIdx] = {
+      ...q,
+      status: 'planned',
+      note: genericPauseNote(q.note, q.what, q.why) ? partWhyFor(q.what, q.why) : q.note,
+      revisedAt: now.toISOString(),
+      pausedAt: undefined,
+      pausedUntil: undefined,
+    }
+    changes.push(`made the part in the open window run: "${q.what}"`)
+  }
+  if (allOpenPartsPaused(out)) {
+    const idx = openNow()[0] ?? -1
+    if (idx >= 0) {
+      const q = out[idx]!
+      out[idx] = {
+        ...q,
+        status: 'planned',
+        note: genericPauseNote(q.note, q.what, q.why) ? partWhyFor(q.what, q.why) : q.note,
+        revisedAt: now.toISOString(),
+        pausedAt: undefined,
+        pausedUntil: undefined,
+      }
+      changes.push(`resumed a part so not every part is paused: "${q.what}"`)
+      if (runIdx < 0) runIdx = idx
+    }
+  }
+  // Paused parts must still record a valid lift time and a plain note.
+  for (let i = 0; i < out.length; i++) {
+    const p = out[i]!
+    if (p.status !== 'paused') continue
+    if (!p.pausedUntil || !Number.isFinite(Date.parse(p.pausedUntil))) {
+      out[i] = { ...p, pausedUntil: pauseLiftAt(now), pausedAt: p.pausedAt ?? now.toISOString() }
+      changes.push(`recorded when the pause lifts for "${p.what}"`)
+    }
+  }
+  return { parts: out, changes, partIndex: runIdx >= 0 ? runIdx : null }
 }
 
 const FINITE_VERB_RE = /\b(?:is|are|was|were|has|have|had|does|do|did|can|will|would|should|must|may|might|could|am|want|wants|need|needs|feel|feels|felt|see|sees|saw|look|looks|looked|wait|waits|waited|glow|glows|glowed|shine|shines|shone|sit|sits|sat|stand|stands|stood|grow|grows|grew|move|moves|moved|work|works|worked|stay|stays|stayed|end|ends|ended|begin|begins|began|come|comes|came|go|goes|went|run|runs|ran|keep|keeps|kept|make|makes|made|take|takes|took|give|gives|gave|hold|holds|held|turn|turns|turned|open|opens|opened|close|closes|closed|fall|falls|fell|rise|rises|rose|call|calls|called|tell|tells|told|say|says|said|know|knows|knew|ask|asks|asked|write|writes|wrote|read|reads|paint|paints|painted|rest|rests|rested|walk|walks|walked|think|thinks|thought|try|tries|tried|pull|pulls|pulled|step|steps|stepped|scrape|scrapes|scraped|watch|watches|watched|stay|stays|stayed|live|lives|lived|sleep|sleeps|slept|wake|wakes|woke|wear|wears|wore|eat|eats|ate|drink|drinks|drank|meet|meets|met|catch|catches|caught|drop|drops|dropped|send|sends|sent|remember|remembers|remembered|love|loves|loved|like|likes|liked|miss|misses|missed)\b|[a-z]{3,}ed\b/i
@@ -1367,6 +1557,9 @@ export const isObservationClause = (raw: unknown): boolean => {
 export const plainObservationNote = (raw: unknown): string => {
   const original = plainWriting(cleanSentence(raw, 30))
   if (!original) return ''
+  // A benefit line such as "I want to see the bean grow" keeps its I want to see.
+  if (/^I\s+(?:want|need|like|love|hope|try)\s+to\s+see\s+(?:the\s+)?[a-z0-9 '-]+\s+(?:grow|sprout|bloom|work|take shape)\b/i.test(original))
+    return original
   const stripped = original.replace(/^I\s+(?:want|need|like|love|hope|try)\s+to\s+see\s+/i, '').trim()
   const bare = stripped.replace(/[.?!]+$/, '').trim()
   if (!isObservationClause(bare)) return original
@@ -1570,19 +1763,18 @@ export function freshPlanWhy(args: {
     const ok = acceptable(plain || (String(raw).trim().match(/^I\b/i) ? String(raw) : ''))
     if (ok) return ok
   }
-  const main = plainPlanWhyFor(chosen.action ?? '', (chosen.params ?? {}) as Record<string, unknown>, partWhat, choice)
+  const main = plainPlanWhyFor(chosen.action ?? '', (chosen.params ?? {}) as Record<string, unknown>, partWhat, choice, String(args.state.place ?? ''))
   const bases: string[] = [main]
   if (choice === 'follow') {
-    if (partWhat) bases.push(`I am following my plan to ${plainPlanWhyFor(chosen.action ?? '', (chosen.params ?? {}) as Record<string, unknown>, '', 'follow').replace(/^I am choosing to /, '')}`)
-    bases.push('I am taking the next small step here')
+    bases.push(main)
   } else if (choice === 'break' || choice === 'drop') {
-    bases.push(plainPlanWhyFor(chosen.action ?? '', (chosen.params ?? {}) as Record<string, unknown>, '', 'break'))
+    bases.push(plainPlanWhyFor(chosen.action ?? '', (chosen.params ?? {}) as Record<string, unknown>, '', 'break', String(args.state.place ?? '')))
   } else if (choice === 'replan') {
     const need = String(args.need ?? '').trim()
-    bases.push(need ? `I am changing my plan to make room for ${need}` : 'I am changing my plan to fit what I need now')
+    bases.push(need ? `I make room for ${need}` : 'I take the next step myself')
   }
-  bases.push('I am choosing the next plain step for myself')
-  const suffixes = ['', ' just now', ' right now', ' for now', ' this time', ' at this hour', ' as it comes', ' for a moment', ' while I can', ' as the day goes', ' in my own way', ' with care']
+  bases.push(main)
+  const suffixes = ['', ' this time', ' at this hour', ' as it comes', ' for a moment', ' while I can', ' as the day goes', ' in my own way', ' with care']
   for (const base of bases) {
     const stem = base.replace(/\s+now$/i, '').trim()
     for (const suffix of suffixes) {
@@ -1661,12 +1853,27 @@ export function applyPlanDecision(args: {
   // window a break pauses it so he can return to it.
   const windowEnded = (p: DayPart): boolean => hour >= windowBounds(p).end
   const pausePart = (p: DayPart, why: string): void => {
-    const note = plainSay(why, reasonForSubject(p.what))
-    parts[idx] = { ...p, status: 'paused', note, revisedAt: now.toISOString() }
+    const note = plainSay(why, plainActPhrase(chosen.action ?? '', (chosen.params ?? {}) as Record<string, unknown>, String(state.place ?? '')))
+    parts[idx] = {
+      ...p,
+      status: 'paused',
+      note,
+      revisedAt: now.toISOString(),
+      pausedAt: now.toISOString(),
+      pausedUntil: pauseLiftAt(now),
+    }
     dropped = dropped.filter((r) => normPartText(r.what) !== normPartText(p.what))
-    // The paused part stays in the plan and stays in front of him while its
-    // window is open: he returns to it. A nearer part can be current instead.
-    plan.part = choosePartIndex(parts, hour)
+    // A paused part stays in the plan and comes back in the same or the next
+    // window. If every open part would be paused, another open part runs now.
+    let nextIdx = choosePartIndex(parts, hour)
+    if (allOpenPartsPaused(parts) && parts.filter(partIsOpen).length > 1) {
+      nextIdx = parts.findIndex((q, i) => i !== idx && partIsOpen(q)) 
+      if (nextIdx >= 0) {
+        const q = parts[nextIdx]
+        parts[nextIdx] = { ...q, status: 'planned', pausedAt: undefined, pausedUntil: undefined, note: partWhyFor(q.what, q.why), revisedAt: now.toISOString() }
+      } else nextIdx = choosePartIndex(parts, hour)
+    }
+    plan.part = nextIdx
     plan.openTime = false
     plan.partNote = note
     commit()
@@ -1702,8 +1909,10 @@ export function applyPlanDecision(args: {
         endHour: slot.endHour,
         why: partWhyFor(parts[i].what, parts[i].why),
         status: 'changed',
-        note: plainPlanWhy(why) || reasonForSubject(parts[i].what),
+        note: plainPlanWhy(why) || partWhyFor(parts[i].what, parts[i].why),
         revisedAt: now.toISOString(),
+        pausedAt: undefined,
+        pausedUntil: undefined,
       }
     }
     dropped = dropped.filter((r) => normPartText(r.what) !== normPartText(parts[i].what))
@@ -1737,8 +1946,10 @@ export function applyPlanDecision(args: {
         what: rec.what || what,
         why: partWhyFor(rec.what || what, partWhy, rec.why),
         status: 'changed',
-        note: plainPlanWhy(why) || reasonForSubject(rec.what || what),
+        note: plainPlanWhy(why) || partWhyFor(rec.what || what, rec.why, partWhy),
         revisedAt: now.toISOString(),
+        pausedAt: undefined,
+        pausedUntil: undefined,
       })
     } else {
       const slot = windowForNewPart(at || timeWord(hour), hour)
@@ -1749,8 +1960,10 @@ export function applyPlanDecision(args: {
         what,
         why: partWhyFor(what, partWhy),
         status: 'added',
-        note: plainPlanWhy(why) || reasonForSubject(what),
+        note: plainPlanWhy(why) || partWhyFor(what, partWhy),
         revisedAt: now.toISOString(),
+        pausedAt: undefined,
+        pausedUntil: undefined,
       })
     }
     const i = parts.length - 1
@@ -1798,7 +2011,7 @@ export function applyPlanDecision(args: {
         })
         return { choice: 'follow', why, partText }
       }
-      const why = plainWhy('something in front of me pulled me another way')
+      const why = plainWhy('I turn to what is in front of me')
       // A break before or inside the part's window pauses it; it never drops it.
       if (!windowEnded(part)) {
         pausePart(part, why)
@@ -1831,7 +2044,7 @@ export function applyPlanDecision(args: {
     // The model said follow but its act clearly belongs to something else: it
     // is a real break with a fresh plain reason, and the part is paused while
     // its window is still ahead or open.
-    const why = plainWhy('something in front of me pulled me another way')
+    const why = plainWhy('I turn to what is in front of me')
     if (!windowEnded(part)) {
       pausePart(part, why)
       return { choice: 'break', why, partText }
@@ -1843,7 +2056,7 @@ export function applyPlanDecision(args: {
   }
 
   if (explicit === 'break') {
-    const why = plainWhy('something in front of me pulled me another way')
+    const why = plainWhy('I turn to what is in front of me')
     const newWhat = clean(chosen.planPart?.what, 14)
     const at = clean(chosen.planPart?.at, 6)
     const newWhy = plainPlanWhy(chosen.planPart?.why)
@@ -1877,6 +2090,8 @@ export function applyPlanDecision(args: {
             status: 'changed',
             note: why,
             revisedAt: now.toISOString(),
+            pausedAt: undefined,
+            pausedUntil: undefined,
           }
           dropped = dropped.filter((r) => normPartText(r.what) !== normPartText(newWhat))
           plan.part = idx
@@ -1922,6 +2137,8 @@ export function applyPlanDecision(args: {
         status: 'changed',
         note: why,
         revisedAt: now.toISOString(),
+        pausedAt: undefined,
+        pausedUntil: undefined,
       }
       if (newWhat) dropped = dropped.filter((r) => normPartText(r.what) !== normPartText(newWhat))
       plan.part = idx
@@ -1933,7 +2150,7 @@ export function applyPlanDecision(args: {
   }
 
   if (explicit === 'drop') {
-    const why = plainWhy('I am letting that part go')
+    const why = plainWhy(plainActPhrase(chosen.action ?? '', (chosen.params ?? {}) as Record<string, unknown>, String(state.place ?? '')))
     if (part && idx >= 0 && !windowEnded(part)) {
       // A drop before or inside the window is a pause; the part can be dropped
       // at the next window with a plain first-person reason.
@@ -1987,8 +2204,16 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
     const fixed = { ...p }
     cleanField(fixed as unknown as Record<string, unknown>, 'what')
     const stored = storedAskForPart(state, p.what)
-    const why = stored ? askPartWhy(stored) : plainPlanWhy(p.why) || reasonForSubject(p.what)
-    const note = stored ? askPartWhy(stored) : p.note ? plainObservationNote(p.note) || plainPlanWhy(p.note) || reasonForSubject(p.what) : ''
+    const why = partWhyFor(p.what, stored ? askPartWhy(stored) : p.why, p.why)
+    const rawNote = String(p.note ?? '')
+    const genericNote = !rawNote.trim() || rawNote.trim().toLowerCase() === GENERIC_PULL_NOTE
+    const note = genericNote
+      ? rawNote
+      : p.note
+        ? plainObservationNote(p.note) || plainPlanWhy(p.note) || partWhyFor(p.what, why)
+        : stored
+          ? partWhyFor(p.what, askPartWhy(stored))
+          : ''
     if (why !== p.why) {
       fixed.why = why
       changes.push(`plain-wrote part why "${why}"`)
@@ -2014,11 +2239,11 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
       const restoredPart: DayPart = {
         at: fixed.at,
         what: fixed.what,
-        why: plainPlanWhy(fixed.why) || reasonForSubject(fixed.what),
+        why: partWhyFor(fixed.what, fixed.why),
         startHour: start,
         endHour: end,
         status: 'paused',
-        note: plainPlanWhy(fixed.note) || reasonForSubject(fixed.what),
+        note: plainPlanWhy(fixed.note) || partWhyFor(fixed.what, fixed.why),
         revisedAt: fixed.droppedAt ?? now.toISOString(),
       }
       if (existingIdx >= 0) {
@@ -2035,8 +2260,8 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
     }
     if (!Number.isFinite(fixed.startHour) && start !== undefined) fixed.startHour = start
     if (!Number.isFinite(fixed.endHour) && end !== undefined) fixed.endHour = end
-    fixed.note = plainPlanWhy(fixed.note) || reasonForSubject(fixed.what)
-    fixed.why = plainPlanWhy(fixed.why) || reasonForSubject(fixed.what)
+    fixed.note = plainPlanWhy(fixed.note) || partWhyFor(fixed.what, fixed.why)
+    fixed.why = partWhyFor(fixed.what, fixed.why)
     if ((looksLikeAskPart(fixed.what) || looksLikeAskPart(fixed.why)) && !storedAskForPart(state, fixed.what)) {
       changes.push('removed invented dropped ask part')
       continue
@@ -2055,13 +2280,15 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
       changes.push(`plain-wrote part what "${what}"`)
     }
     const rawWhy = String(fixed.why ?? '').replace(/\s*,?\s*and keep making until it feels real\.?$/i, '').replace(/\s*,?\s*and I am pausing my plan\b.*$/i, '').trim()
-    const why = plainPlanWhy(rawWhy) || reasonForSubject(fixed.what)
+    const why = partWhyFor(fixed.what, rawWhy, fixed.why)
     if (why !== fixed.why) {
       fixed.why = why
-      changes.push(`plain-wrote part why "${why}"`)
+      changes.push(`part why now says what he gets: "${why}"`)
     }
     if (fixed.note) {
-      const note = plainObservationNote(fixed.note) || plainPlanWhy(fixed.note) || reasonForSubject(fixed.what)
+      const rawNote = String(fixed.note).trim()
+      const genericNote = rawNote.toLowerCase() === GENERIC_PULL_NOTE || rawNote === `I want to ${fixed.what}`
+      const note = genericNote ? fixed.note : plainObservationNote(fixed.note) || plainPlanWhy(fixed.note) || partWhyFor(fixed.what, fixed.why)
       if (note !== fixed.note) {
         fixed.note = note
         changes.push(`plain-wrote part note "${note}"`)
@@ -2087,15 +2314,35 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
       plan.openTime = false
     }
   }
+  {
+    const repaired = repairPausedParts(parts, hour, now)
+    parts = repaired.parts
+    for (const c of repaired.changes) changes.push(c)
+    if (repaired.partIndex !== null) {
+      plan.part = repaired.partIndex
+      plan.openTime = false
+    }
+  }
+  parts = parts.map((p) => {
+    if (!genericPauseNote(p.note, p.what, p.why)) return p
+    const note = p.status === 'paused' ? pauseNoteFor(p.what) : partWhyFor(p.what, p.why)
+    if (note === p.note) return p
+    changes.push(`gave part "${p.what}" a plain note`)
+    return { ...p, note }
+  })
   plan.parts = parts.slice(0, MAX_PLAN_PARTS)
   plan.droppedParts = dropped
   cleanField(plan as unknown as Record<string, unknown>, 'partNote')
   cleanField(plan as unknown as Record<string, unknown>, 'note')
   if (plan.partNote) {
-    const fixedNote = plainObservationNote(plan.partNote) || plainPlanWhy(plan.partNote) || reasonForSubject(currentPlanPartWhat(plan) || 'the day')
+    const rawPN = String(plan.partNote).trim()
+    const genericPN = rawPN.toLowerCase() === GENERIC_PULL_NOTE || rawPN === `I want to ${currentPlanPartWhat(plan)}`
+    const fixedNote = genericPN
+      ? partWhyFor(currentPlanPartWhat(plan) || 'the day', plan.partNote)
+      : plainObservationNote(plan.partNote) || plainPlanWhy(plan.partNote) || partWhyFor(currentPlanPartWhat(plan) || 'the day', plan.partNote)
     if (fixedNote !== plan.partNote) {
       plan.partNote = fixedNote
-      changes.push(`plain-wrote plan partNote`)
+      changes.push(`plain-wrote plan partNote "${fixedNote}"`)
     }
   }
   if (plan.note) {
@@ -2107,12 +2354,15 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
   }
   const openAskIdx = parts.findIndex((p) => Boolean(openAskForPart(state, p.what)))
   if (openAskIdx >= 0) {
-    const open = openAskForPart(state, parts[openAskIdx].what)
-    if (open) {
+    const askPart = parts[openAskIdx]
+    const open = openAskForPart(state, askPart.what)
+    const askCovers = Boolean(askPart) && Number.isFinite(askPart.startHour) && Number.isFinite(askPart.endHour) && hour >= Number(askPart.startHour) && hour < Number(askPart.endHour)
+    const askRuns = Boolean(askPart) && askPart.status !== 'paused' && askPart.status !== 'missed' && askPart.status !== 'dropped' && askPart.status !== 'done'
+    if (open && askCovers && askRuns) {
       plan.part = openAskIdx
       plan.openTime = false
       if (!plan.partNote || looksLikeAskPart(plan.partNote) || /\bfind an answer to my question\b/i.test(plan.partNote)) {
-        plan.partNote = askPartWhy(open)
+        plan.partNote = partWhyFor(askPart.what, askPartWhy(open))
       }
     }
   }

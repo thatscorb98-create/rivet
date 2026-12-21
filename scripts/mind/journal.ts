@@ -1,6 +1,7 @@
 import { sameSentence } from './decide'
 import { localDateKey } from './apply'
 import { planWindowOfTime } from './dayplan'
+import { journalHasPlanWord, plainJournalText } from '../../shared/say'
 
 /**
  * What goes in his journal for this block.
@@ -52,6 +53,7 @@ export function journalEntryAllowed(
   at: string,
 ): boolean {
   if (!String(text ?? '').trim()) return false
+  if (journalHasPlanWord(text)) return false
   if (journalHasText(state.journal, text)) return false
   if (journalHasBlockEntry(state, at)) return false
   return true
@@ -64,6 +66,20 @@ export function tidyJournal(state: { journal?: { at?: string; block?: string; da
   const kept: typeof list = []
   const changes: string[] = []
   for (const entry of [...list].reverse()) {
+    if (entry && typeof entry.text === 'string') {
+      const fixed = plainJournalText(entry.text)
+      if (fixed && fixed !== entry.text) {
+        entry.text = fixed
+        changes.push(`diary words: ${fixed.slice(0, 80)}`)
+      }
+    }
+    if (entry && typeof entry.block === 'string') {
+      const fixedBlock = plainJournalText(entry.block)
+      if (fixedBlock && fixedBlock !== entry.block) {
+        entry.block = fixedBlock
+        changes.push(`diary note name: ${fixedBlock.slice(0, 60)}`)
+      }
+    }
     const key = flat(String(entry?.text ?? ''))
     if (!key || seen.has(key)) {
       changes.push(`dropped duplicate journal line "${String(entry?.text ?? '').slice(0, 60)}"`)
@@ -92,8 +108,8 @@ export function entryFor(args: {
   /** what he said out loud this block */
   say: string
 }): JournalEntry | null {
-  const prose = args.prose?.replace(/\s+/g, ' ').trim() ?? ''
-  const own = args.own?.replace(/\s+/g, ' ').trim() ?? ''
+  const prose = plainJournalText(args.prose ?? '')
+  const own = plainJournalText(args.own ?? '')
   const say = flat(args.say)
 
   if (prose) {

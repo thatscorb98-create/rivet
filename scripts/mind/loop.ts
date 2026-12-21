@@ -2836,8 +2836,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const prevDecisions = (state.decisions ?? []).slice(-2)
     const keptCarried = /still with what I chose/i.test(String(chosen.because ?? ''))
     let recordBecause = keptCarried
-      ? plainSay(chosen.because, plainBecauseFor(chosen.action, paramsOfAct)) || plainBecauseFor(chosen.action, paramsOfAct)
-      : plainBecauseFor(chosen.action, paramsOfAct)
+      ? plainSay(chosen.because, plainBecauseFor(chosen.action, paramsOfAct, doneAt)) || plainBecauseFor(chosen.action, paramsOfAct, doneAt)
+      : plainBecauseFor(chosen.action, paramsOfAct, doneAt)
     recordBecause = varyRepeatReason(
       recordBecause,
       prevDecisions.map((d) => String(d?.because ?? '')),
@@ -2849,7 +2849,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const recPartText = decisionPlan?.partText || planPartBefore
     // The displayed plan line comes from this act alone: one plain first-person
     // sentence that names the thing or the part. No fixed tail is added.
-    let recPlanWhy = plainPlanWhyFor(chosen.action, paramsOfAct, currentPlanPartWhat(state.plan), recChoice)
+    let recPlanWhy = plainPlanWhyFor(chosen.action, paramsOfAct, currentPlanPartWhat(state.plan), recChoice, doneAt)
     if (recChoice === 'replan' && decisionPlan?.why) {
       const needWhy = plainSay(decisionPlan.why, recPlanWhy)
       if (needWhy && !sayLineBad(needWhy) && !/\band I am pausing my plan\b/i.test(needWhy)) recPlanWhy = needWhy
@@ -2862,7 +2862,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       'why',
     )
     if (!recPlanWhy || sayLineBad(recPlanWhy) || !/^I\b/.test(recPlanWhy.trim())) {
-      recPlanWhy = `I am choosing to ${plainActPhrase(chosen.action, paramsOfAct)} now`
+      recPlanWhy = `I ${plainActPhrase(chosen.action, paramsOfAct, doneAt)}`
     }
     if (recPlanWhy.trim().toLowerCase() === recordBecause.trim().toLowerCase()) {
       recPlanWhy = varyRepeatReason(
@@ -2873,7 +2873,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         'why',
       )
       if (recPlanWhy.trim().toLowerCase() === recordBecause.trim().toLowerCase()) {
-        recPlanWhy = `I am choosing to ${plainActPhrase(chosen.action, paramsOfAct)} now`
+        recPlanWhy = `I ${plainActPhrase(chosen.action, paramsOfAct, doneAt)}`
       }
     }
     const record: DecisionRecord = {

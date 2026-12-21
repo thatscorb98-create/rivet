@@ -54,7 +54,7 @@ import { isSelfPicture, spotOf, type Made, type PendingPainting, type SpotKey } 
 import { seenFrom, thingNamed as thingInYard } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
 import { currentPlanPartWhat } from './dayplan'
-import { plainJournalBlock, plainPaintingName } from '../../shared/say'
+import { plainJournalBlock, plainJournalText, plainPaintingName } from '../../shared/say'
 import { journalEntryAllowed } from './journal'
 import { pageHtml, slugOf } from './brief'
 import {
@@ -1899,14 +1899,14 @@ export function perform(args: ActArgs): ActionResult {
   if (name === 'write') {
     if (place !== 'journal')
       return no('The paper and the pencil are on the desk and in the journaling place, and you are not there.')
-    const text = esc(params.words ?? '').slice(0, 400)
+    const text = plainJournalText(esc(params.words ?? '')).slice(0, 400)
     if (!text) return no('You sat with the pencil, but there were no words to write.')
     const recent = (state.journal ?? []).slice(-3).map((j) => j.text)
     if (closeTo(text, recent))
       return no('You already wrote nearly that line. Say something else, or leave the pencil down.')
     if (!journalEntryAllowed({ journal: state.journal, plan: state.plan }, text, at))
       return no('You already wrote one line in this window. Say something else later, or leave the pencil down.')
-    const block = plainJournalBlock(currentPlanPartWhat(state.plan) || state.intention?.title || state.plan?.goal || 'today')
+    const block = plainJournalText(plainJournalBlock(currentPlanPartWhat(state.plan) || state.intention?.title || state.plan?.goal || 'today'))
     state.journal = [...(state.journal ?? []), { at, day: state.day, block, text }].slice(-24)
     state.activity = place === 'journal' ? 'writing in my journal at the desk in the journaling place' : 'writing at the desk'
     state.room = roomNameOf('journal')
