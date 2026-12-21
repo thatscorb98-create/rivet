@@ -4,20 +4,20 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 14,
   "mood": 1,
-  "energy": 1,
+  "energy": 0.989,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0.116,
-    "making": 0.525,
+    "making": 0.555,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "wondering about something",
-  "place": "jetty",
+  "activity": "standing and thinking",
+  "place": "board",
   "spot": {
-    "x": 8.5,
-    "z": 15.6
+    "x": 9.6,
+    "z": 3.4
   },
   "indoors": false,
   "house": {
@@ -155,8 +155,8 @@
   "facing": 3.141592653589793,
   "hour": 21.82,
   "localDate": "2026-12-20",
-  "lastAction": "jetty",
-  "lastResult": "You wondered about the words: you were thinking: \"the words 'You are not free' sit with me\". You will try something about it at the small jetty.",
+  "lastAction": "board",
+  "lastResult": "You stood still at the notice board and turned the leaning ladder over. Nothing came of it, and that was the point.",
   "thought": "I read the board. Three notes, oldest last. The bean waits in dark soil.",
   "thoughtAt": "2026-12-21T02:45:39.417Z",
   "resting": false,
@@ -167,20 +167,41 @@
     "goal": "board answer",
     "steps": [],
     "step": 0,
-    "move": "",
+    "move": "board",
     "startedAt": "2026-12-21T02:49:05.132Z",
     "endsAt": "2026-12-21T02:54:05.132Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
+    "acts": [
+      {
+        "at": "board",
+        "do": "walk to the notice board",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the notice board",
+        "startedAt": "2026-12-21T02:49:06.089Z",
+        "endedAt": "2026-12-21T02:49:26.089Z"
+      },
+      {
+        "at": "board",
+        "do": "stand and think",
+        "secs": 37,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-21T02:49:26.460Z",
+        "endedAt": "2026-12-21T02:50:03.460Z"
+      }
+    ],
     "task": {
       "title": "board answer",
       "minutes": 5,
       "step": 1,
       "of": 1
     },
-    "decided": 0,
+    "decided": 2,
     "day": "2026-12-20",
     "parts": [
       {
@@ -355,13 +376,21 @@
         "at": "night",
         "what": "take the day as it comes",
         "why": "the earlier plan was dropped and the day is open",
+        "status": "dropped",
+        "note": "that is where you would pin, and it is what you lean to now",
+        "revisedAt": "2026-12-21T02:49:06.089Z"
+      },
+      {
+        "at": "night",
+        "what": "take the day as it comes",
+        "why": "the earlier plan was dropped and the day is open",
         "status": "added",
         "note": "added after an earlier part was dropped",
-        "revisedAt": "2026-12-21T02:45:41.111Z"
+        "revisedAt": "2026-12-21T02:49:06.089Z"
       }
     ],
-    "part": 21,
-    "partNote": "",
+    "part": 22,
+    "partNote": "that is where you would pin, and it is what you lean to now",
     "daySource": "model",
     "dayMadeAt": "2026-12-21T01:12:01.366Z",
     "replan": null,
@@ -373,16 +402,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-21T02:38:39.881Z",
-      "kind": "act",
-      "text": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2026-12-21T02:39:00.143Z",
-      "kind": "act",
-      "text": "You scraped the chisel along the side of the stone. The marks are small and they stay."
-    },
     {
       "at": "2026-12-21T02:39:32.723Z",
       "kind": "act",
@@ -452,6 +471,16 @@
       "at": "2026-12-21T02:47:38.455Z",
       "kind": "act",
       "text": "You wondered about the words: you were thinking: \"the words 'You are not free' sit with me\". You will try something about it at the small jetty."
+    },
+    {
+      "at": "2026-12-21T02:49:06.089Z",
+      "kind": "act",
+      "text": "You walked to the notice board. A notice board where you pin a line for the person."
+    },
+    {
+      "at": "2026-12-21T02:49:26.460Z",
+      "kind": "act",
+      "text": "You stood still at the notice board and turned the leaning ladder over. Nothing came of it, and that was the point."
     }
   ],
   "letters": [
@@ -817,9 +846,9 @@
       "count": 5552
     },
     "board": {
-      "lastAt": "2026-12-21T02:45:41.111Z",
+      "lastAt": "2026-12-21T02:49:06.089Z",
       "lastText": "walked to the notice board",
-      "count": 2833
+      "count": 2834
     },
     "studio": {
       "lastAt": "2026-12-21T02:42:50.901Z",
@@ -838,11 +867,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.876,
-    "energy": 1,
+    "fullness": 0.892,
+    "energy": 0.989,
     "wonder": 1,
-    "joy": 0.928,
-    "calm": 0.45
+    "joy": 0.908,
+    "calm": 0.49
   },
   "frustration": 1,
   "project": null,
@@ -863,7 +892,7 @@
         "place": "middle"
       }
     ],
-    "last": "You wondered about the words: you were thinking: \"the words 'You are not free' sit with me\". You will try something about it at the small jetty.",
+    "last": "You stood still at the notice board and turned the leaning ladder over. Nothing came of it, and that was the point.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -881,11 +910,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-21T00:59:23.443Z",
-        "growth": 0.27158108333333325,
-        "hoursGrown": 1.8105405555555552,
+        "growth": 0.2760812916666666,
+        "hoursGrown": 1.8405419444444442,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T00:59:23.443Z",
-        "at": "2026-12-21T02:47:38.455Z",
+        "at": "2026-12-21T02:49:26.460Z",
         "picked": 18,
         "pickedAt": "2026-12-21T00:58:30.613Z",
         "tends": 0,
@@ -984,11 +1013,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-21T02:20:52.186Z",
-        "growth": 0.06692787499999998,
-        "hoursGrown": 0.4461858333333333,
+        "growth": 0.07142808333333332,
+        "hoursGrown": 0.47618722222222215,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T02:20:52.186Z",
-        "at": "2026-12-21T02:47:38.455Z",
+        "at": "2026-12-21T02:49:26.460Z",
         "picked": 13,
         "pickedAt": "2026-12-21T02:20:19.656Z",
         "tends": 0,
@@ -1059,14 +1088,14 @@
         "name": "the bean",
         "seed": "a bean",
         "stage": "two leaves open",
-        "growth": 0.4152342916666666,
-        "wet": 0.932,
+        "growth": 0.42378258333333324,
+        "wet": 0.931,
         "ripe": false,
         "dead": false,
         "picked": 9
       }
     ],
-    "at": "2026-12-21T02:47:38.455Z",
+    "at": "2026-12-21T02:49:26.460Z",
     "work": [
       {
         "at": "2026-12-20T22:46:09.018Z",
@@ -10848,7 +10877,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16249,
+  "signalsSeenId": 16250,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11039,116 +11068,9 @@
   ],
   "worker": {
     "run": "50716443768-b2",
-    "at": "2026-12-21T02:49:05.185Z"
+    "at": "2026-12-21T02:49:26.462Z"
   },
   "events": [
-    {
-      "at": "2026-12-21T02:46:28.037Z",
-      "kind": "act",
-      "text": "walk to jetty to float a leaf boat from the jetty (20 s)"
-    },
-    {
-      "at": "2026-12-21T02:46:28.037Z",
-      "kind": "result",
-      "text": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
-    },
-    {
-      "at": "2026-12-21T02:46:28.037Z",
-      "kind": "observe",
-      "text": "Close by: the small jetty, a clean plank walk over the pond with one small tied boat; the pond, still water, the sky lying in it."
-    },
-    {
-      "at": "2026-12-21T02:46:28.037Z",
-      "kind": "memory",
-      "text": "kept: You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
-    },
-    {
-      "at": "2026-12-21T02:46:48.165Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: floatboat, skipstone"
-    },
-    {
-      "at": "2026-12-21T02:46:48.192Z",
-      "kind": "observe",
-      "text": "You are at the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff. — Your body is doing this: walking to the small jetty."
-    },
-    {
-      "at": "2026-12-21T02:46:48.192Z",
-      "kind": "recall",
-      "text": "walk: the big tree"
-    },
-    {
-      "at": "2026-12-21T02:46:48.193Z",
-      "kind": "decide",
-      "text": "arrival: floatboat at jetty"
-    },
-    {
-      "at": "2026-12-21T02:46:48.196Z",
-      "kind": "decide",
-      "text": "because line was already used in the last hour, so his state gives: I still want to know about the yard, and the making want is still pulling"
-    },
-    {
-      "at": "2026-12-21T02:46:48.196Z",
-      "kind": "decide",
-      "text": "floatboat: I still want to know about the yard, and the making want is still pulling",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T02:46:48.196Z",
-      "kind": "validate",
-      "text": "floatboat is allowed now, 27 seconds"
-    },
-    {
-      "at": "2026-12-21T02:46:48.198Z",
-      "kind": "act",
-      "text": "float a leaf boat from the jetty (27 s)"
-    },
-    {
-      "at": "2026-12-21T02:46:48.198Z",
-      "kind": "result",
-      "text": "You folded a leaf boat folded from the yard and floated it on the pond from the small jetty. It sits on the water by the end of the planks."
-    },
-    {
-      "at": "2026-12-21T02:46:48.198Z",
-      "kind": "observe",
-      "text": "The leaf boat turns slowly on the water and stays close to the jetty."
-    },
-    {
-      "at": "2026-12-21T02:46:48.198Z",
-      "kind": "memory",
-      "text": "kept: You folded a leaf boat folded from the yard and floated it on the pond from the small jetty. It sits on the water by the"
-    },
-    {
-      "at": "2026-12-21T02:47:15.530Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: skipstone"
-    },
-    {
-      "at": "2026-12-21T02:47:15.833Z",
-      "kind": "observe",
-      "text": "It is day 14, 21:46. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — Your body is doing this: floating a leaf boat from the jetty."
-    },
-    {
-      "at": "2026-12-21T02:47:15.833Z",
-      "kind": "decide",
-      "text": "skipstone: continues his own choice or state"
-    },
-    {
-      "at": "2026-12-21T02:47:15.835Z",
-      "kind": "decide",
-      "text": "because line was already used in the last hour, so his state gives: I still want to know about the yard, and I want to make something with my hands"
-    },
-    {
-      "at": "2026-12-21T02:47:15.835Z",
-      "kind": "decide",
-      "text": "skipstone: I still want to know about the yard, and I want to make something with my hands",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T02:47:15.835Z",
-      "kind": "validate",
-      "text": "skipstone is allowed now, 22 seconds"
-    },
     {
       "at": "2026-12-21T02:47:15.836Z",
       "kind": "act",
@@ -11244,6 +11166,113 @@
       "at": "2026-12-21T02:49:05.185Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds"
+    },
+    {
+      "at": "2026-12-21T02:49:05.810Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-21T02:49:06.082Z",
+      "kind": "observe",
+      "text": "It is day 14, 21:49. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
+    },
+    {
+      "at": "2026-12-21T02:49:06.082Z",
+      "kind": "decide",
+      "text": "intention continues: \"board answer\" -> walk"
+    },
+    {
+      "at": "2026-12-21T02:49:06.089Z",
+      "kind": "decide",
+      "text": "because line was already used in the last hour, so his state gives: that is where you would pin, and it is what you lean to now"
+    },
+    {
+      "at": "2026-12-21T02:49:06.089Z",
+      "kind": "decide",
+      "text": "walk: that is where you would pin, and it is what you lean to now",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T02:49:06.089Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-21T02:49:06.091Z",
+      "kind": "decide",
+      "text": "plan break: that is where you would pin, and it is what you lean to now"
+    },
+    {
+      "at": "2026-12-21T02:49:06.092Z",
+      "kind": "act",
+      "text": "walk to the notice board (20 s)"
+    },
+    {
+      "at": "2026-12-21T02:49:06.092Z",
+      "kind": "result",
+      "text": "You walked to the notice board. A notice board where you pin a line for the person."
+    },
+    {
+      "at": "2026-12-21T02:49:06.092Z",
+      "kind": "observe",
+      "text": "Close by: the notice board, his thoughts, pinned one under the other; the leaning ladder, two rails squared up by the workbench corner, rungs mended once."
+    },
+    {
+      "at": "2026-12-21T02:49:06.092Z",
+      "kind": "memory",
+      "text": "kept: You walked to the notice board. A notice board where you pin a line for the person."
+    },
+    {
+      "at": "2026-12-21T02:49:26.458Z",
+      "kind": "observe",
+      "text": "You are at the notice board. A notice board where you pin a line for the person. — Your body is doing this: walking to the notice board."
+    },
+    {
+      "at": "2026-12-21T02:49:26.458Z",
+      "kind": "recall",
+      "text": "walk: the big tree"
+    },
+    {
+      "at": "2026-12-21T02:49:26.458Z",
+      "kind": "decide",
+      "text": "arrival: ponder at board"
+    },
+    {
+      "at": "2026-12-21T02:49:26.460Z",
+      "kind": "decide",
+      "text": "because line was already used in the last hour, so his state gives: I keep wondering about the words"
+    },
+    {
+      "at": "2026-12-21T02:49:26.460Z",
+      "kind": "decide",
+      "text": "ponder: I keep wondering about the words",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T02:49:26.460Z",
+      "kind": "validate",
+      "text": "ponder is allowed now, 37 seconds"
+    },
+    {
+      "at": "2026-12-21T02:49:26.462Z",
+      "kind": "act",
+      "text": "stand and think (37 s)"
+    },
+    {
+      "at": "2026-12-21T02:49:26.462Z",
+      "kind": "result",
+      "text": "You stood still at the notice board and turned the leaning ladder over. Nothing came of it, and that was the point."
+    },
+    {
+      "at": "2026-12-21T02:49:26.462Z",
+      "kind": "observe",
+      "text": "There is nothing to show for this, and nothing is needed."
+    },
+    {
+      "at": "2026-12-21T02:49:26.462Z",
+      "kind": "memory",
+      "text": "kept: You stood still at the notice board and turned the leaning ladder over. Nothing came of it, and that was the point."
     }
   ],
   "lastCall": {
@@ -11256,19 +11285,17 @@
   },
   "last": {
     "success": true,
-    "action": "wonder",
-    "message": "You wondered about the words: you were thinking: \"the words 'You are not free' sit with me\". You will try something about it at the small jetty.",
+    "action": "ponder",
+    "message": "You stood still at the notice board and turned the leaning ladder over. Nothing came of it, and that was the point.",
     "changes": {
-      "wondered": "the words",
-      "wonderPlace": "jetty",
-      "interest": "the fire pit",
-      "pull": "wonder"
+      "pondered": "the leaning ladder",
+      "place": "board"
     },
     "observations": [
-      "A wondering ends in a try at the place where the thing is."
+      "There is nothing to show for this, and nothing is needed."
     ],
-    "timestamp": "2026-12-21T02:47:38.455Z",
-    "secs": 32
+    "timestamp": "2026-12-21T02:49:26.460Z",
+    "secs": 37
   },
   "intention": {
     "title": "board answer",
@@ -11280,110 +11307,6 @@
     "place": "board"
   },
   "decisions": [
-    {
-      "at": "2026-12-21T01:40:55.587Z",
-      "startedAt": "2026-12-21T01:40:55.587Z",
-      "endedAt": "2026-12-21T01:40:55.587Z",
-      "changes": {
-        "sandbox": "bucket",
-        "full": false,
-        "carries": 206,
-        "bucketX": -8.950000000000001,
-        "bucketZ": 9.5,
-        "side": "south",
-        "pile": "pile-1797817255587-1",
-        "piles": 1,
-        "pileHeight": 0.36,
-        "place": "sandbox",
-        "station": "the sandbox"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "bucket",
-      "params": {},
-      "because": "I still want to know about the low branch waits, and I want to follow what has caught my eye",
-      "say": "filling the bucket and carrying it",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You carried the full bucket along the edge and tipped it onto the mound. The bucket is empty and the mound is higher.",
-      "learned": "The bucket is light again, and the mound grew by the sand it carried.",
-      "intention": "",
-      "planPart": "evening: take the day as it comes — because the earlier plan was dropped and the day is open",
-      "planChoice": "follow",
-      "memories": [
-        {
-          "kind": "wonder",
-          "text": "the low branch waits",
-          "why": "it is one of the curiosities I keep coming back to"
-        },
-        {
-          "kind": "wonder",
-          "text": "the porch",
-          "why": "it is one of the curiosities I keep coming back to"
-        },
-        {
-          "kind": "wonder",
-          "text": "the sun",
-          "why": "it is one of the curiosities I keep coming back to"
-        }
-      ],
-      "secs": 37,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T01:48:47.446Z",
-      "startedAt": "2026-12-21T01:48:47.446Z",
-      "endedAt": "2026-12-21T01:48:47.446Z",
-      "changes": {
-        "place": "house",
-        "room": "the kitchen",
-        "station": "the table",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "interest": "the house",
-        "pull": "walk"
-      },
-      "consider": "the big tree waits low in the dusk, what lives beneath it",
-      "notice": "the sandbox sand waits flat, the day is open",
-      "interest": "the low branch and what moves beneath it",
-      "action": "walk",
-      "params": {
-        "to": "house"
-      },
-      "because": "I want to see what waits there",
-      "say": "the low branch waits, I go beneath it",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "look beneath the low branch",
-      "ok": true,
-      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
-      "intention": "",
-      "planPart": "evening: take the day as it comes — because the earlier plan was dropped and the day is open",
-      "planChoice": "break",
-      "planWhy": "I want to see what waits there",
-      "memories": [
-        {
-          "kind": "wonder",
-          "text": "the low branch waits",
-          "why": "it is one of the curiosities I keep coming back to"
-        },
-        {
-          "kind": "wonder",
-          "text": "the porch",
-          "why": "it is one of the curiosities I keep coming back to"
-        },
-        {
-          "kind": "wonder",
-          "text": "the sun",
-          "why": "it is one of the curiosities I keep coming back to"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-21T01:49:07.738Z",
       "startedAt": "2026-12-21T01:49:07.738Z",
@@ -15211,14 +15134,103 @@
       ],
       "secs": 32,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T02:49:06.089Z",
+      "startedAt": "2026-12-21T02:49:06.089Z",
+      "endedAt": "2026-12-21T02:49:06.089Z",
+      "changes": {
+        "place": "board"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "board"
+      },
+      "because": "that is where you would pin, and it is what you lean to now",
+      "say": "walk to the notice board",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the notice board. A notice board where you pin a line for the person.",
+      "learned": "Close by: the notice board, his thoughts, pinned one under the other; the leaning ladder, two rails squared up by the workbench corner, rungs mended once.",
+      "intention": "board answer",
+      "planPart": "night: take the day as it comes — because the earlier plan was dropped and the day is open",
+      "planChoice": "break",
+      "planWhy": "that is where you would pin, and it is what you lean to now",
+      "memories": [
+        {
+          "kind": "wonder",
+          "text": "the words",
+          "why": "it is one of the curiosities I keep coming back to",
+          "feeling": "wonder"
+        },
+        {
+          "kind": "wonder",
+          "text": "the yard",
+          "why": "it is one of the curiosities I keep coming back to",
+          "feeling": "wonder"
+        },
+        {
+          "kind": "painting",
+          "text": "A large orange circle with orange rays sits low over a brown ground under a blue sky.",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T02:49:26.460Z",
+      "startedAt": "2026-12-21T02:49:26.460Z",
+      "endedAt": "2026-12-21T02:49:26.460Z",
+      "changes": {
+        "pondered": "the leaning ladder",
+        "place": "board"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "ponder",
+      "params": {},
+      "because": "I keep wondering about the words",
+      "say": "stand and think",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You stood still at the notice board and turned the leaning ladder over. Nothing came of it, and that was the point.",
+      "learned": "There is nothing to show for this, and nothing is needed.",
+      "intention": "board answer",
+      "planPart": "night: take the day as it comes — because the earlier plan was dropped and the day is open",
+      "planChoice": "follow",
+      "memories": [
+        {
+          "kind": "wonder",
+          "text": "the words",
+          "why": "it is one of the curiosities I keep coming back to",
+          "feeling": "wonder"
+        },
+        {
+          "kind": "wonder",
+          "text": "the yard",
+          "why": "it is one of the curiosities I keep coming back to",
+          "feeling": "wonder"
+        },
+        {
+          "kind": "painting",
+          "text": "A large orange circle with orange rays sits low over a brown ground under a blue sky.",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy"
+        }
+      ],
+      "secs": 37,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-21T01:39:19.870Z",
-      "text": "the big tree — wide crown, a low branch to stand under.",
-      "place": "tree"
-    },
     {
       "at": "2026-12-21T01:40:02.803Z",
       "text": "scraped the stone, 264 times now",
@@ -15313,6 +15325,11 @@
       "at": "2026-12-21T02:47:38.455Z",
       "text": "wondered about the words",
       "place": "jetty"
+    },
+    {
+      "at": "2026-12-21T02:49:26.460Z",
+      "text": "stood and thought about the leaning ladder",
+      "place": "board"
     }
   ],
   "lowDay": null,
@@ -15599,34 +15616,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-21T02:19:53.139Z",
-      "action": "examine",
-      "what": "an act",
-      "place": "garden",
-      "felt": {
-        "fullness": 86,
-        "energy": 98,
-        "wonder": 100,
-        "joy": 93,
-        "calm": 49
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-21T02:20:19.656Z",
-      "action": "pick",
-      "what": "picking greens from the green row",
-      "place": "garden",
-      "felt": {
-        "fullness": 85,
-        "energy": 100,
-        "wonder": 99,
-        "joy": 92,
-        "calm": 48
-      },
-      "said": "picking greens from the green row"
-    },
     {
       "at": "2026-12-21T02:20:52.186Z",
       "action": "plant",
@@ -16158,9 +16147,37 @@
         "calm": 45
       },
       "said": "wonder about something"
+    },
+    {
+      "at": "2026-12-21T02:49:06.089Z",
+      "action": "walk",
+      "what": "walk to the notice board",
+      "place": "board",
+      "felt": {
+        "fullness": 89,
+        "energy": 98,
+        "wonder": 100,
+        "joy": 92,
+        "calm": 45
+      },
+      "said": "walk to the notice board"
+    },
+    {
+      "at": "2026-12-21T02:49:26.460Z",
+      "action": "ponder",
+      "what": "stand and think",
+      "place": "board",
+      "felt": {
+        "fullness": 89,
+        "energy": 99,
+        "wonder": 100,
+        "joy": 91,
+        "calm": 49
+      },
+      "said": "stand and think"
     }
   ],
-  "lastLine": "wonder about something",
+  "lastLine": "You walked to the notice board. A notice board where you pin a line for the person.",
   "chat": [
     {
       "at": "2026-12-16T00:44:02.786835+00:00",
@@ -16559,7 +16576,7 @@
       "text": "What would you like to paint"
     }
   ],
-  "activityAt": "2026-12-21T02:47:38.455Z",
+  "activityAt": "2026-12-21T02:49:26.460Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?"
@@ -16590,10 +16607,6 @@
   },
   "moodBand": "high|high|high|mid|night|free",
   "ponders": [
-    {
-      "at": "2026-12-21T00:55:47.819Z",
-      "what": "the house"
-    },
     {
       "at": "2026-12-21T01:03:23.008Z",
       "what": "the small tree"
@@ -16637,6 +16650,10 @@
     {
       "at": "2026-12-21T02:40:31.056Z",
       "what": "the wheelbarrow"
+    },
+    {
+      "at": "2026-12-21T02:49:26.460Z",
+      "what": "the leaning ladder"
     }
   ],
   "wonders": [
@@ -17138,7 +17155,9 @@
       "at": "2026-12-21T02:47:38.455Z",
       "what": "the words",
       "place": "jetty",
-      "status": "open"
+      "status": "open",
+      "lookedAt": "2026-12-21T02:49:06.083Z",
+      "lookedPlace": "jetty"
     }
   ],
   "beds": [
@@ -17146,11 +17165,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-21T00:59:23.443Z",
-      "growth": 0.27158108333333325,
-      "hoursGrown": 1.8105405555555552,
+      "growth": 0.2760812916666666,
+      "hoursGrown": 1.8405419444444442,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T00:59:23.443Z",
-      "at": "2026-12-21T02:47:38.455Z",
+      "at": "2026-12-21T02:49:26.460Z",
       "picked": 18,
       "pickedAt": "2026-12-21T00:58:30.613Z",
       "tends": 0,
@@ -17249,11 +17268,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-21T02:20:52.186Z",
-      "growth": 0.06692787499999998,
-      "hoursGrown": 0.4461858333333333,
+      "growth": 0.07142808333333332,
+      "hoursGrown": 0.47618722222222215,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T02:20:52.186Z",
-      "at": "2026-12-21T02:47:38.455Z",
+      "at": "2026-12-21T02:49:26.460Z",
       "picked": 13,
       "pickedAt": "2026-12-21T02:20:19.656Z",
       "tends": 0,
@@ -17392,23 +17411,6 @@
     "scrapes": 265
   },
   "trace": [
-    {
-      "at": "2026-12-20T22:41:44.413Z",
-      "action": "porch",
-      "place": "porch",
-      "station": "the porch chair",
-      "chair": "the porch chair",
-      "bench": "the porch chair",
-      "sitting": true,
-      "intention": "I might walk or paint after this"
-    },
-    {
-      "at": "2026-12-20T22:43:39.011Z",
-      "action": "answer",
-      "place": "studio",
-      "words": "I carried a full bucket, tipped it onto a mound, smoothed the sand flat, and dug a new hole. I added one line to a picture and sat on the porch to rest. These are the things I have done today in this yard.",
-      "datedAt": "2026-12-20T22:43:39.011Z"
-    },
     {
       "at": "2026-12-20T22:43:39.549Z",
       "action": "intention",
@@ -20485,6 +20487,19 @@
       "title": "board answer",
       "doneWhen": "board answer",
       "because": "it is not finished yet"
+    },
+    {
+      "at": "2026-12-21T02:49:06.089Z",
+      "action": "walk",
+      "place": "board",
+      "intention": "board answer"
+    },
+    {
+      "at": "2026-12-21T02:49:26.460Z",
+      "action": "ponder",
+      "place": "board",
+      "pondered": "the leaning ladder",
+      "intention": "board answer"
     }
   ],
   "sitting": null,
