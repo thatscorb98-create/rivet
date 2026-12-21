@@ -157,22 +157,28 @@
   "localDate": "2026-12-20",
   "lastAction": "sandbox",
   "lastResult": "You looked at the statue of path. It is at step 5 of 5. The sand holds 1 hole and 1 mound. The bucket is empty on the edge, and the wheelbarrow is loaded on the plot.",
-  "thought": "looking at the statue",
-  "thoughtAt": "2026-12-21T02:15:09.465Z",
+  "thought": "the wheelbarrow rolled, but no picture came of it",
+  "thoughtAt": "2026-12-21T02:12:48.724Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T02:12:48.318Z",
-  "ticks": 9928,
+  "lastTick": "2026-12-21T02:16:10.956Z",
+  "ticks": 9929,
   "plan": {
     "goal": "try pushbarrow",
-    "steps": [],
+    "steps": [
+      "walk to sandbox to digging a hole in the sand",
+      "digging a hole in the sand",
+      "look at the sky",
+      "loading the wheelbarrow and pushing it",
+      "looking at the statue"
+    ],
     "step": 0,
     "move": "sandbox",
     "startedAt": "2026-12-21T02:12:49.161Z",
-    "endsAt": "2026-12-21T02:17:49.161Z",
-    "outcome": "running",
+    "endsAt": "2026-12-21T02:15:29.465Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: the wheelbarrow is loaded on the sandbox plot, the mound moved with it, there is 1 hole and 1 mound in the sand, the bucket is empty on the edge, the statue of path is at step 5 of 5 the pushbarrow cycle ended without a painting subj",
     "acts": [
       {
         "at": "sandbox",
@@ -340,7 +346,8 @@
     "replan": null,
     "needsHandled": [
       "making"
-    ]
+    ],
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -518,13 +525,6 @@
   ],
   "journal": [
     {
-      "at": "2026-12-21T01:07:16.115Z",
-      "day": 14,
-      "block": "try sit",
-      "text": "Day 14, 20:06, I entered my house through the open door, paused at the table, then stepped onto the porch and watched a pot where a bean is one of one hundred, now sixteen grown. I sat there as dusk settled, recalling the earlier five‑minute sit at the water seat, and felt the yard quiet around me.",
-      "source": "glm"
-    },
-    {
       "at": "2026-12-21T01:09:06.324Z",
       "day": 14,
       "block": "the next five minutes",
@@ -680,6 +680,13 @@
       "day": 14,
       "block": "the next five minutes",
       "text": "Today I walked into the house, stopped at the table, then stepped onto the porch and rested. Earlier I was at the water seat waiting for the timer. I said there was nothing, yet the block ended with no painting, just a rest on the porch.",
+      "source": "glm"
+    },
+    {
+      "at": "2026-12-21T02:16:10.900Z",
+      "day": 14,
+      "block": "try pushbarrow",
+      "text": "I watched the moon climb as I shifted sand, feeling the weight of the wheelbarrow settle into the plot. The hole I made stayed, the mound followed, and the empty bucket reminded me of unfinished work. The statue stood at its final step, silent, while the timer kept ticking behind me",
       "source": "glm"
     }
   ],
@@ -10830,7 +10837,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16202,
+  "signalsSeenId": 16203,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11019,26 +11026,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50712162564-b3",
-    "at": "2026-12-21T02:15:09.467Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-21T02:13:28.642Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: digsand, pushbarrow, smoothsand, bucket, scrape"
-    },
-    {
-      "at": "2026-12-21T02:13:28.664Z",
-      "kind": "observe",
-      "text": "It is day 14, 21:13. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2026-12-21T02:13:28.664Z",
-      "kind": "decide",
-      "text": "arrival: digsand at sandbox"
-    },
     {
       "at": "2026-12-21T02:13:28.664Z",
       "kind": "decide",
@@ -11227,6 +11216,21 @@
       "at": "2026-12-21T02:15:09.466Z",
       "kind": "memory",
       "text": "kept: You looked at the statue of path. It is at step 5 of 5. The sand holds 1 hole and 1 mound. The bucket is empty on the ed"
+    },
+    {
+      "at": "2026-12-21T02:15:30.223Z",
+      "kind": "observe",
+      "text": "It is day 14, 21:15. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the sandbox. A wooden frame full of sand, past the old edge of the yard."
+    },
+    {
+      "at": "2026-12-21T02:15:30.223Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T02:15:30.223Z",
+      "kind": "worker",
+      "text": "the block closed: 5 acts over 139 of 300 seconds: walk to sandbox to digging a hole in the sand; digging a hole in the sand; look at the sky; loading the wheelbarrow and pushing it; looking at the statue"
     }
   ],
   "lastCall": {
