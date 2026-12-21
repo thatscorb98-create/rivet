@@ -71,9 +71,8 @@ import type { Made } from '../../shared/zoo'
 import type { YardFile } from '../../shared/changes'
 import { appendTrace, latestActMs, normalizeActLog } from './trace'
 import { plainWriting } from '../../shared/words'
-import { plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPlanWhyFor, plainSay, sayLineBad, varyRepeatReason } from '../../shared/say'
+import { plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainPlanWhyFor, plainSay, sayLineBad, varyRepeatReason } from '../../shared/say'
 import { askMayRetry, openHisAsks } from '../../shared/asks'
-import { journalEntryAllowed } from './journal'
 import {
   applyHighNeedReplan,
   applyPlanDecision,
@@ -796,11 +795,7 @@ export function keepThought(
     ...(tagged.source ? { source: tagged.source } : {}),
   }
   state.thoughtLog = [...(state.thoughtLog ?? []), entry].slice(-MAX_THOUGHTS)
-  // A thought becomes the one journal note for this block window, once.
-  if (from === 'him' && journalEntryAllowed({ journal: state.journal, plan: state.plan }, line, at)) {
-    const block = plainJournalBlock(currentPlanPartWhat(state.plan) || state.plan?.goal || 'a thought')
-    state.journal = [...(state.journal ?? []), { at, day: state.day, block, text: line }].slice(-40)
-  }
+  // The journal is written by the memory writer, not copied from every thought.
 }
 
 /** The two lines of the observation that say where he is and what he sees. */

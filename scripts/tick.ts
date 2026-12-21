@@ -29,7 +29,7 @@ import { parseIntent } from './mind/intent'
 import { fixPaintLine, isActLabel, plainLastLine, plainNotes, plainThought, sameThing } from './mind/act'
 import { cleanLookupFailures } from '../shared/lookup'
 import { rescueThoughtQuestions } from '../shared/questions'
-import { mergeOpenAsks, reconcileAsks } from '../shared/asks'
+import { mergeOpenAsks, reconcileAsks, repairAskNotes } from '../shared/asks'
 import { repairMadePages } from './mind/brief'
 import { tidyPlainText } from './mind/tidy'
 import { currentPlanPartWhat, tidyDayPlan } from './mind/dayplan'
@@ -42,7 +42,7 @@ import { flushPaintQueue, judgePendingPaintings, repairPaintRecords, settlePendi
 import { traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, paintRunning, runBlock } from './mind/loop'
-import { entryFor, journalEntryAllowed, tidyJournal } from './mind/journal'
+import { daySummarySentence, entryFor, journalEntryAllowed, journalSentenceGood, tidyJournal } from './mind/journal'
 import { tidySpeech } from './mind/tidy'
 import { applySignals, readSignals, waitingMessage, writeLive } from './signals'
 import { buildWishes, closeAsks, growPots, upkeepObsessions } from './mind/wishes'
@@ -337,6 +337,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (mergeOpenAsks(state)) {
     write(state)
     console.log('asks: merged a repeated open question into the older ask')
+  }
+  const askNoteFixes = repairAskNotes(state)
+  if (askNoteFixes.length) {
+    write(state)
+    console.log(`asks: repaired ${askNoteFixes.length} stored note(s) from the real lookups`)
   }
   const speechFixes = tidySpeech(state)
   if (speechFixes) {
@@ -788,7 +793,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     const write = (text: string, source: 'glm' | 'own'): void => {
       const at = new Date().toISOString()
       const safeText = plainJournalText(text)
-      if (!safeText || journalHasPlanWord(safeText) || !journalEntryAllowed({ journal: next.journal, plan: next.plan }, safeText, at)) return
+      if (!safeText || !journalSentenceGood(safeText) || journalHasPlanWord(safeText) || !journalEntryAllowed({ journal: next.journal, plan: next.plan }, safeText, at)) return
       const block = plainJournalText(plainJournalBlock(currentPlanPartWhat(next.plan) || plan?.goal || 'a day'))
       const entry: Entry = { at, day: next.day, block, text: safeText, source }
       next.journal = [...(next.journal ?? []), entry].slice(-24)
@@ -802,6 +807,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       own: own && !isActLabel(own.think || own.say) ? own.think || own.say : null,
       lastProse: lastProse?.text ?? null,
       say: isActLabel(next.thought ?? '') ? '' : next.thought ?? '',
+      summary: daySummarySentence(next),
     })
     if (entry && !isActLabel(entry.text) && journalEntryAllowed({ journal: next.journal, plan: next.plan }, entry.text, new Date().toISOString())) {
       write(entry.text, entry.source)

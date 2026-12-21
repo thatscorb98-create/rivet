@@ -102,7 +102,7 @@ import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWon
 import { plainWriting } from '../shared/words'
 import { decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPaintingName, plainPartWhat, plainPlanWhyFor, sayLineBad, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
-import { journalEntryAllowed, tidyJournal } from './mind/journal'
+import { daySummarySentence, entryFor, journalEntryAllowed, journalSentenceGood, tidyJournal } from './mind/journal'
 import { answerPrompt, groundAnswerInTrace } from './mind/inner-life'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
 import { canonicalPlace, goalTitleOf, intentionActionOf, intentionAfterAct, keepThought, newIntentionFromChoice, runBlock, settleLoopPaint } from './mind/loop'
@@ -143,6 +143,9 @@ import {
   plainAsk,
   askPartText,
   askTopicOf,
+  askLookupNote,
+  repairAskNotes,
+  FOUND_LOOKUP_NOTE,
   reconcileAsks,
   recordAsk,
   sameAskSubject,
@@ -5264,19 +5267,20 @@ check(283, 'the internet cafe is a real storefront with a computer, and a lookup
     secs: 40,
     lookupText: (url) => {
       calls.push(url)
+      if (url === 'https://en.wikipedia.org/wiki/Cat') return wikiHtml
       return '<html><body><div class="result"><a class="result__a" href="https://en.wikipedia.org/wiki/Cat">Cat - Wikipedia</a><a class="result__snippet">Cats are small animals with soft fur and quick paws. Cats live with people all over the world.</a></div></body></html>'
     },
   })
   if (!read.success) return `the lookup at the computer failed: ${read.message}`
-  if (calls.length !== 1) return `one lookup fetched ${calls.length} pages, not one`
-  if (calls[0] !== 'https://html.duckduckgo.com/html/?q=cats') return `the lookup fetched ${calls[0]}`
+  if (calls.length !== 2) return `one lookup fetched ${calls.length} pages, not the search and its top result`
+  if (calls[0] !== 'https://html.duckduckgo.com/html/?q=cats' || calls[1] !== 'https://en.wikipedia.org/wiki/Cat') return `the lookup fetched ${calls.join(', ')}`
   const recs = (s as unknown as { lookups?: { at: string; url: string; address: string; title: string; lines: string[]; learned: string; fallback?: boolean }[] }).lookups ?? []
   if (recs.length !== 1) return `the state holds ${recs.length} lookups, not one`
   const rec = recs[0]
-  if (rec.address !== 'https://html.duckduckgo.com/html/?q=cats' || rec.url !== rec.address) return `the lookup address is ${rec.address}`
-  if (!rec.lines.length || !rec.lines.some((l) => /small animals/i.test(l))) return `the lookup lines are ${JSON.stringify(rec.lines)}`
-  if (!/looked up cats/i.test(rec.learned) || !/small animals/i.test(rec.learned)) return `the learned note is ${rec.learned}`
-  if (s.thought !== rec.learned && !/small animals/i.test(String(s.thought))) return `the thought is not the learned note: ${s.thought}`
+  if (rec.address !== 'https://en.wikipedia.org/wiki/Cat' || rec.url !== rec.address) return `the lookup address is ${rec.address}`
+  if (!rec.lines.length || !rec.lines.some((l) => /small animal/i.test(l))) return `the lookup lines are ${JSON.stringify(rec.lines)}`
+  if (!/looked up cats/i.test(rec.learned) || !/small animal/i.test(rec.learned)) return `the learned note is ${rec.learned}`
+  if (s.thought !== rec.learned && !/small animal/i.test(String(s.thought))) return `the thought is not the learned note: ${s.thought}`
   if (!(s.thoughtLog ?? []).some((t) => t.text === rec.learned)) return 'the learned note is not in his thought log'
   if (!s.sitting || s.sitting.place !== 'netcafe' || s.sitting.chair !== 'the computer chair') return `he is not seated at the computer: ${JSON.stringify(s.sitting)}`
   if (!/internet cafe/i.test(String(s.activity)) || !/computer/i.test(String(s.activity))) return `the activity does not say he is at the computer in the internet cafe: ${s.activity}`
@@ -15353,5 +15357,203 @@ check(418, 'titles are plain names, failing on the live title I remember You scr
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+  return null
+})
+
+// Exact live records from 2026-12-21 for checks 419-422.
+const liveBrushQuestion = "how do I get brushes that don't leave streaks on flat water colors?"
+const liveLookup1056 = {
+  at: '2026-12-21T10:56:12.181Z',
+  url: "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=get%20brushes%20don%27t%20leave%20streaks&format=json&srlimit=5",
+  address: "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=get%20brushes%20don%27t%20leave%20streaks&format=json&srlimit=5",
+  title: "how do I get brushes that don't leave streaks on flat water colors",
+  lines: [],
+  learned: "I tried to look up how do I get brushes that don't leave streaks on flat water colors on the computer, but I found nothing useful to read (none of the results fit the question). I did not make up an answer.",
+  question: liveBrushQuestion,
+  fallback: true,
+}
+const liveLookup0921 = {
+  at: '2026-12-21T09:21:20.213Z',
+  url: "https://html.duckduckgo.com/html/?q=how%20do%20I%20get%20brushes%20that%20don%27t%20leave%20streaks%20on%20flat%20water%20colors",
+  address: "https://html.duckduckgo.com/html/?q=how%20do%20I%20get%20brushes%20that%20don%27t%20leave%20streaks%20on%20flat%20water%20colors",
+  title: 'How to paint a flat watercolour wash without streaks',
+  lines: ['How to paint a flat watercolour wash without streaks', 'A flat watercolour wash needs enough paint, a connected wet edge and steady timing. Avoid streaks , blooms and dry joins.'],
+  learned: `I kept wondering "how do I get brushes that don't leave streaks on flat water colors?", so I went to the computer and looked it up. I read that a flat watercolour wash needs enough paint, a connected wet edge and steady timing. It left me feeling energy.`,
+  topic: 'questions about his own world',
+  feeling: 'energy',
+  question: liveBrushQuestion,
+}
+const liveAskBrush = {
+  id: 'a-1797531400321',
+  text: liveBrushQuestion,
+  at: '2026-12-17T18:16:40.321Z',
+  about: 'world',
+  seen: 1,
+  lastSeenAt: '2026-12-19T15:28:21.612Z',
+  note: 'I looked and found nothing to read yet',
+  noteAt: '2026-12-21T10:56:12.181Z',
+}
+const liveJournal1102 = {
+  at: '2026-12-21T11:02:11.524Z',
+  day: 15,
+  block: 'find an answer to my question about brushes',
+  text: 'Something out there wants a closer look and I have the time.',
+}
+const liveJournal1109 = {
+  at: '2026-12-21T11:09:41.797Z',
+  day: 15,
+  block: 'find an answer to my question about brushes',
+  text: 'the garden row is dark and the beans are growing slowly',
+}
+const liveJournal1113 = {
+  at: '2026-12-21T11:13:04.817Z',
+  day: 15,
+  block: 'find an answer to my question about brushes',
+  text: 'the sky at dawn is a good thing to remember',
+}
+
+// Check 419: the exact live 10:56Z lookup failed with "none of the results
+// fit" even though its search results had live pages. The top result page is
+// fetched and read, retried once on an empty read, and its status and bytes are
+// logged; a real text page is never called a non-fit and never keeps the
+// question as its title.
+check(419, 'lookup fetches and reads the top result page, retries once on empty, logs status and bytes, and passes the live 10:56Z lookup', () => {
+  if (!liveLookup1056.fallback || liveLookup1056.lines.length || liveLookup1056.title !== liveBrushQuestion.replace(/\?$/, ''))
+    return 'the exact live 10:56Z lookup fixture changed'
+  if (!/none of the results fit the question/i.test(liveLookup1056.learned))
+    return 'the exact live 10:56Z lookup lost its failing line'
+  const s = blank()
+  s.localDate = '2026-12-21'
+  s.day = 15
+  s.hour = 6.02
+  s.place = 'netcafe'
+  s.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+  s.feelings = { fullness: 0.5, energy: 0.55, wonder: 0.65, joy: 0.5, calm: 0.5 }
+  s.lookups = []
+  s.thoughtLog = []
+  s.thought = ''
+  const articleHtml = '<html><head><title>Painting - Wikipedia</title></head><body><p>A paintbrush is a tool with bristles used to spread paint evenly across a surface.</p><p>Soft brushes hold water and help a flat wash flow without streaks.</p></body></html>'
+  const wikiJson = JSON.stringify({
+    query: {
+      search: [
+        { pageid: 444, title: 'Painting', snippet: 'Painting is the practice of applying paint, pigment, color or another medium to a solid surface.' },
+        { pageid: 445, title: 'Visual art', snippet: 'The visual arts are art forms such as drawing, printmaking, sculpture and architecture.' },
+      ],
+    },
+  })
+  const calls: string[] = []
+  let articleCalls = 0
+  const out = perform({
+    state: s,
+    soul: defaultSoul(),
+    action: 'lookup',
+    params: { query: liveBrushQuestion, question: liveBrushQuestion },
+    now: new Date('2026-12-21T10:56:12.181Z'),
+    madeDir: mkdtempSync(join(tmpdir(), 'rivet-lookup-read-')),
+    secs: 40,
+    lookupText: (url) => {
+      calls.push(url)
+      if (url.startsWith('https://html.duckduckgo.com/')) return ''
+      if (url.includes('/w/api.php')) return wikiJson
+      if (url.includes('curid=')) {
+        articleCalls += 1
+        return articleCalls === 1 ? '' : articleHtml
+      }
+      return null
+    },
+  })
+  if (!out.success) return `the live brush lookup act failed: ${out.message}`
+  const rec = (s.lookups ?? []).slice(-1)[0] as unknown as { title?: string; lines?: string[]; learned?: string; fallback?: boolean; httpStatus?: number; bytes?: number; url?: string }
+  if (!rec || rec.fallback) return `the live brush lookup still failed: ${JSON.stringify(rec)}`
+  if (!rec.lines?.length || !rec.lines.some((l) => /paintbrush/i.test(l))) return `the top result page lines were not kept: ${JSON.stringify(rec.lines)}`
+  if (/none of the results fit the question/i.test(rec.learned ?? '')) return 'a result page with text was still called a non-fit'
+  if (!rec.title || rec.title === liveBrushQuestion || /how do i get brushes/i.test(rec.title)) return `the read page title was lost or left as the question: ${rec.title}`
+  if (rec.httpStatus !== 200 || !(Number(rec.bytes) > 0)) return `the lookup did not log status and bytes: ${rec.httpStatus}/${rec.bytes}`
+  if (calls.filter((u) => u.includes('curid=')).length !== 2) return `the empty result read was not retried exactly once: ${calls.length} calls`
+  if (!calls.some((u) => u.includes('curid=444'))) return `the top result link was not fetched: ${calls.join(', ')}`
+  return null
+})
+
+// Check 420: the ask note follows the latest real lookup. The exact live ask
+// has a good 09:21Z read and a failed 10:56Z read; the note stays found and a
+// new failed read does not regress it.
+check(420, 'the ask note stays found after a failed read that follows a real read, and fails only with no lines ever', () => {
+  const notes = askLookupNote([liveLookup0921, liveLookup1056] as never, liveBrushQuestion)
+  if (notes !== FOUND_LOOKUP_NOTE) return `the live brush ask note regressed: ${notes}`
+  const failedOnly = askLookupNote([liveLookup1056] as never, liveBrushQuestion)
+  if (failedOnly !== 'I looked and found nothing to read yet') return `a question with no real lines did not get the failed note: ${failedOnly}`
+  const s = blank()
+  s.localDate = '2026-12-21'
+  s.day = 15
+  s.hour = 6.02
+  s.place = 'netcafe'
+  s.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+  s.feelings = { fullness: 0.5, energy: 0.55, wonder: 0.65, joy: 0.5, calm: 0.5 }
+  s.lookups = [liveLookup0921, liveLookup1056] as never
+  s.hisAsks = [{ ...liveAskBrush }] as never
+  s.thoughtLog = []
+  s.thought = ''
+  const out = perform({
+    state: s,
+    soul: defaultSoul(),
+    action: 'lookup',
+    params: { query: liveBrushQuestion, question: liveBrushQuestion },
+    now: new Date('2026-12-21T11:30:00.000Z'),
+    madeDir: mkdtempSync(join(tmpdir(), 'rivet-ask-note-')),
+    secs: 40,
+    lookupText: () => '',
+  })
+  if (!out.success) return `the failed brush lookup act failed: ${out.message}`
+  const ask = (s.hisAsks ?? [])[0] as unknown as { note?: string }
+  if (ask.note !== FOUND_LOOKUP_NOTE) return `a failed read after a real read regressed the ask note: ${ask.note}`
+  return null
+})
+
+// Check 421: the diary allows one entry per part and never a lowercase
+// fragment. The exact live 11:02Z entry blocks another entry in its part, and
+// the live 11:09Z/11:13Z fragments fall back to the day's plain summary sentence.
+check(421, 'the diary keeps one full sentence per part, fails on the live 11:02Z entry, and replaces live lowercase fragments with the day summary', () => {
+  const s = liveOpenWindowState()
+  s.hour = 6.02
+  s.journal = [liveJournal1102, liveJournal1109, liveJournal1113] as never
+  if (journalEntryAllowed({ journal: [liveJournal1102] as never, plan: s.plan }, 'The morning light fell across the quiet yard.', '2026-12-21T11:09:41.797Z'))
+    return 'the exact live 11:02Z entry did not block a second diary entry in the same part'
+  if (journalSentenceGood(liveJournal1109.text) || journalSentenceGood(liveJournal1113.text))
+    return 'a live lowercase diary fragment was accepted as a full sentence'
+  if (!journalSentenceGood(liveJournal1102.text)) return 'the full live 11:02Z sentence was refused'
+  const summary = daySummarySentence(s)
+  if (!journalSentenceGood(summary) || !/brushes/i.test(summary)) return `the day summary sentence is not a full plain sentence: ${summary}`
+  const fromFragment = entryFor({
+    prose: liveJournal1109.text,
+    own: liveJournal1109.text,
+    lastProse: null,
+    say: '',
+    summary,
+  })
+  if (!fromFragment || fromFragment.text !== summary) return `a live lowercase fragment did not fall back to the day summary: ${JSON.stringify(fromFragment)}`
+  if (!journalSentenceGood(fromFragment.text)) return `the diary fallback is not a full sentence: ${fromFragment.text}`
+  tidyJournal(s)
+  const list = (s.journal ?? []) as { at?: string; text?: string; source?: string }[]
+  if (!list.length) return 'the live diary entries all vanished'
+  if (list.some((j) => !journalSentenceGood(j.text))) return `a lowercase diary fragment stayed after repair: ${JSON.stringify(list)}`
+  const keys = list.map((j) => String(j.at ?? '').slice(0, 10) + '|' + localHour(new Date(String(j.at ?? ''))))
+  if (new Set(keys.map((k) => k.split('|')[0] + '|' + (Number(k.split('|')[1]) >= 5 && Number(k.split('|')[1]) < 8 ? 'early' : 'other'))).size !== keys.length)
+    return `two live diary entries stayed in the same part: ${JSON.stringify(list)}`
+  if (list.some((j) => !j.source)) return 'a repaired live diary entry still has no source'
+  if (tidyJournal(s).length) return 'the diary repair is not idempotent'
+  return null
+})
+
+// Check 422: tick-start repair sets the stored live ask note from the real
+// lookup history, even though its stored note says found nothing at 10:56Z.
+check(422, 'tick-start repair restores the stored live ask note from the real lookups', () => {
+  const s = blank()
+  s.lookups = [liveLookup0921, liveLookup1056] as never
+  s.hisAsks = [{ ...liveAskBrush }] as never
+  const fixes = repairAskNotes(s)
+  const ask = (s.hisAsks ?? [])[0] as unknown as { note?: string }
+  if (!fixes.length) return 'the stored live ask note was not repaired'
+  if (ask.note !== FOUND_LOOKUP_NOTE) return `the stored live ask note is still wrong: ${ask.note}`
+  if (repairAskNotes(s).length) return 'the ask-note repair is not idempotent'
   return null
 })

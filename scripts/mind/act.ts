@@ -45,7 +45,7 @@ import {
   type YardFile,
 } from '../../shared/changes'
 import { addRequest, answerRequest, smallRequest, waitingRequest } from '../../shared/requests'
-import { FAILED_LOOKUP_NOTE, hasOpenAsk, noteOnAsk, openHisAsks, plainAsk, recordAsk, sameAskSubject } from '../../shared/asks'
+import { FAILED_LOOKUP_NOTE, FOUND_LOOKUP_NOTE, FOUND_PART_NOTE, askLookupNote, hasOpenAsk, noteOnAsk, openHisAsks, plainAsk, recordAsk, sameAskSubject } from '../../shared/asks'
 import { isActLabel, shortLine } from '../../shared/words'
 import { cannotLineFor, questionAnswer, talkAnswer, varyOpening } from '../../shared/answers'
 import { placeLabelOf } from '../../shared/places'
@@ -56,7 +56,7 @@ import { seenFrom, thingNamed as thingInYard } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
 import { currentPlanPartWhat } from './dayplan'
 import { pageTitleGood, paintingTitleGood, plainJournalBlock, plainJournalText, plainPaintingName } from '../../shared/say'
-import { journalEntryAllowed } from './journal'
+import { journalEntryAllowed, journalSentenceGood } from './journal'
 import { pageHtml, slugOf } from './brief'
 import {
   bodyFor,
@@ -95,10 +95,12 @@ import { ensureTidy, startTidyJob, tidyClean, tidyLeftLine } from '../../shared/
 import { PORCH_CHAIR, benchFor, roomNameOf, roomOfPlace } from '../../shared/rooms'
 import {
   LOOKUP_FEELINGS,
+  lookupFromFetchedPage,
   lookupFromHtml,
   lookupPlan,
   safeLookupUrl,
   searchNeedsReference,
+  searchResultLinks,
   wikiSearchHtmlFromJson,
   wikiSearchUrl,
   type LookupRecord,
@@ -156,20 +158,29 @@ export type ActArgs = {
   stagePaint?: boolean
 }
 
+type LookupFetch = { text: string | null; status: number | null; bytes: number }
+
 /** One read-only page fetch for the internet cafe computer. Six seconds at most. */
-function curlLookup(url: string): string | null {
+function curlLookup(url: string): LookupFetch {
   const safe = safeLookupUrl(url)
-  if (!safe) return null
+  if (!safe) return { text: null, status: null, bytes: 0 }
   try {
+    const marker = '\n__RIVET_HTTP__'
     const out = spawnSync(
       'curl',
-      ['-sS', '-L', '--max-time', '6', '--max-filesize', '240000', '--proto', '=https', '--max-redirs', '2', '-A', 'RivetLookup/1.0 (read only)', safe],
+      ['-sS', '-L', '--max-time', '6', '--max-filesize', '240000', '--proto', '=https', '--max-redirs', '2', '-A', 'RivetLookup/1.0 (read only)', '-w', `${marker}%{http_code}`, safe],
       { encoding: 'utf8', timeout: 8000, maxBuffer: 300000 },
     )
-    if (out.status !== 0 || typeof out.stdout !== 'string' || !out.stdout.trim()) return null
-    return out.stdout
+    const raw = typeof out.stdout === 'string' ? out.stdout : ''
+    const at = raw.lastIndexOf(marker)
+    const body = at >= 0 ? raw.slice(0, at) : raw
+    const code = at >= 0 ? Number(raw.slice(at + marker.length).trim()) : NaN
+    const status = Number.isFinite(code) && code > 0 ? code : null
+    const bytes = Buffer.byteLength(body, 'utf8')
+    if (out.status !== 0 || !body.trim()) return { text: null, status, bytes }
+    return { text: body, status, bytes }
   } catch {
-    return null
+    return { text: null, status: null, bytes: 0 }
   }
 }
 
@@ -778,23 +789,63 @@ export function perform(args: ActArgs): ActionResult {
         feeling = name
       }
     }
-    const pageFor = (u: string): string | null => (args.lookupText ? args.lookupText(u) : curlLookup(u))
+    const pageFor = (u: string): LookupFetch => {
+      if (args.lookupText) {
+        const text = args.lookupText(u)
+        return { text, status: text == null ? 0 : 200, bytes: text == null ? 0 : Buffer.byteLength(text, 'utf8') }
+      }
+      return curlLookup(u)
+    }
     const q = referenceQueryFor(question || asked, topic)
     const wikiUrl = safeLookupUrl(wikiSearchUrl(q))
-    const makeRec = (page: string | null, address: string): LookupRecord =>
+    const context = {
+      ...(question ? { question } : {}),
+      topic,
+      feeling,
+      ...(fromWonder ? { fromWonder } : {}),
+      ...(params.fromTopic ? { fromTopic: String(params.fromTopic) } : {}),
+    }
+    const makeRec = (page: string | null, address: string, info?: LookupFetch): LookupRecord =>
       lookupFromHtml({
         at,
         text: asked,
         html: page,
         finalUrl: address,
-        ...(question ? { question } : {}),
-        topic,
-        feeling,
-        ...(fromWonder ? { fromWonder } : {}),
-        ...(params.fromTopic ? { fromTopic: String(params.fromTopic) } : {}),
+        ...context,
+        ...(info ? { httpStatus: info.status, bytes: info.bytes } : {}),
       })
-    let html = pageFor(safe)
+    // A search page with safe result links is read past the snippets: fetch the
+    // top result page and keep its lines. Retry once on an empty read. If the
+    // result page gives nothing after the retry, use the search snippet when it
+    // fits, else keep the honest failure with the page title that was read.
+    const readTopResult = (searchHtml: string, address: string, info: LookupFetch): LookupRecord => {
+      const links = searchResultLinks(searchHtml)
+      if (!links.length) return makeRec(searchHtml, address, info)
+      const top = links[0]!
+      let last: LookupRecord | null = null
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const got = pageFor(top.url)
+        last = lookupFromFetchedPage({
+          at,
+          text: asked,
+          html: got.text,
+          finalUrl: top.url,
+          resultTitle: top.title,
+          ...context,
+          httpStatus: got.status,
+          bytes: got.bytes,
+        })
+        if (!last.fallback) return last
+      }
+      const snippet = makeRec(searchHtml, address, info)
+      if (!snippet.fallback) return snippet
+      return last ?? snippet
+    }
+    const readSearch = (searchHtml: string, address: string, info: LookupFetch): LookupRecord => readTopResult(searchHtml, address, info)
+    let primary = pageFor(safe)
+    let html = primary.text ?? ''
     let fetchedUrl = safe
+    let fetchInfo = primary
     let triedReference = false
     // A live search page that gives nothing or asks for a human check is not a
     // result. Try one reference search on Wikipedia for the plain topic
@@ -802,22 +853,25 @@ export function perform(args: ActArgs): ActionResult {
     if (plan.kind === 'search' && searchNeedsReference(html)) {
       if (wikiUrl) {
         triedReference = true
-        const whtml = wikiSearchHtmlFromJson(pageFor(wikiUrl))
+        const wikiFetch = pageFor(wikiUrl)
+        const whtml = wikiSearchHtmlFromJson(wikiFetch.text)
         if (whtml) {
           html = whtml
           fetchedUrl = wikiUrl
+          fetchInfo = wikiFetch
         }
       }
     }
-    let rec = makeRec(html, fetchedUrl)
+    let rec = readSearch(html, fetchedUrl, fetchInfo)
     // Every failed real question gets one reference try: if the search page
     // had no readable result (empty, ads, shops or a human check), run the
     // Wikipedia search fallback now so a real wondering still gets a reading.
     if (rec.fallback && plan.kind === 'search' && !triedReference && wikiUrl) {
       triedReference = true
-      const whtml = wikiSearchHtmlFromJson(pageFor(wikiUrl))
+      const wikiFetch = pageFor(wikiUrl)
+      const whtml = wikiSearchHtmlFromJson(wikiFetch.text)
       if (whtml) {
-        const wikiRec = makeRec(whtml, wikiUrl)
+        const wikiRec = readSearch(whtml, wikiUrl, wikiFetch)
         if (!wikiRec.fallback) rec = wikiRec
       }
     }
@@ -832,12 +886,8 @@ export function perform(args: ActArgs): ActionResult {
     // open so it can be asked again later.
     for (const ask of openHisAsks(state)) {
       if (sameAskSubject(ask.text, asked) || asked.includes(ask.text) || ask.text.includes(asked)) {
-        noteOnAsk(
-          state,
-          ask.id,
-          rec.fallback ? FAILED_LOOKUP_NOTE : 'I looked this up and found something to read, but I still want to hear from Corbin',
-          now,
-        )
+        const note = askLookupNote(host.lookups, ask.text) ?? (rec.fallback ? FAILED_LOOKUP_NOTE : FOUND_LOOKUP_NOTE)
+        noteOnAsk(state, ask.id, note, now)
         if (state.plan?.parts) {
           const idx = state.plan.parts.findIndex((p) => p && p.what.includes(ask.id) && p.what.includes(ask.text))
           if (idx >= 0) {
@@ -845,7 +895,7 @@ export function perform(args: ActArgs): ActionResult {
               ...state.plan.parts[idx],
               status: 'paused',
               revisedAt: at,
-              note: rec.fallback ? FAILED_LOOKUP_NOTE : 'I looked this up and still want to hear from Corbin',
+              note: note === FOUND_LOOKUP_NOTE ? FOUND_PART_NOTE : FAILED_LOOKUP_NOTE,
             }
           }
         }
@@ -1910,10 +1960,11 @@ export function perform(args: ActArgs): ActionResult {
     const recent = (state.journal ?? []).slice(-3).map((j) => j.text)
     if (closeTo(text, recent))
       return no('You already wrote nearly that line. Say something else, or leave the pencil down.')
+    if (!journalSentenceGood(text)) return no('A journal line is a whole sentence with a capital, not a fragment.')
     if (!journalEntryAllowed({ journal: state.journal, plan: state.plan }, text, at))
       return no('You already wrote one line in this window. Say something else later, or leave the pencil down.')
     const block = plainJournalText(plainJournalBlock(currentPlanPartWhat(state.plan) || state.intention?.title || state.plan?.goal || 'today'))
-    state.journal = [...(state.journal ?? []), { at, day: state.day, block, text }].slice(-24)
+    state.journal = [...(state.journal ?? []), { at, day: state.day, block, text, source: 'own' as const }].slice(-24)
     state.activity = place === 'journal' ? 'writing in my journal at the desk in the journaling place' : 'writing at the desk'
     state.room = roomNameOf('journal')
     drift(state, { making: -0.05, quiet: -0.03 }, -0.004)

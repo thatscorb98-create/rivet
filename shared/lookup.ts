@@ -35,6 +35,10 @@ export type LookupRecord = {
   fromTopic?: string
   /** true when the page gave nothing readable */
   fallback?: boolean
+  /** the http status of the page read, when it was fetched */
+  httpStatus?: number | null
+  /** the byte count of the page body that was read */
+  bytes?: number
 }
 
 export type LookupContext = {
@@ -43,6 +47,22 @@ export type LookupContext = {
   feeling?: Feeling
   fromWonder?: { id?: string; at?: string; what?: string }
   fromTopic?: string
+  httpStatus?: number | null
+  bytes?: number
+}
+
+export type SearchLink = { title: string; snippet: string; url: string }
+
+/** The safe, non-shop result links from a search page, in page order. */
+export function searchResultLinks(html: string): SearchLink[] {
+  const out: SearchLink[] = []
+  for (const r of searchResults(String(html ?? ''))) {
+    if (r.ad || r.shop || isShopResult(r.title, r.snippet, r.href)) continue
+    const url = safeLookupUrl(destinationOf(r.href))
+    if (!url) continue
+    out.push({ title: r.title, snippet: r.snippet, url })
+  }
+  return out
 }
 
 export const LOOKUP_FEELINGS: Feeling[] = ['fullness', 'energy', 'wonder', 'joy', 'calm']
@@ -544,6 +564,8 @@ export function fallbackLookup(at: string, text: string, url = '', reason = '', 
     ...(ctx.question ? { question: ctx.question } : {}),
     ...(ctx.fromWonder ? { fromWonder: ctx.fromWonder } : {}),
     ...(ctx.fromTopic ? { fromTopic: ctx.fromTopic } : {}),
+    ...(ctx.httpStatus !== undefined ? { httpStatus: ctx.httpStatus } : {}),
+    ...(typeof ctx.bytes === 'number' ? { bytes: ctx.bytes } : {}),
     fallback: true,
   }
 }
@@ -627,6 +649,75 @@ export function searchNeedsReference(html: string | null): boolean {
   )
 }
 
+/**
+ * Turn one fetched result page into the record he keeps.
+ *
+ * When the page gives lines, they are kept whatever the search result said:
+ * a real page that answered with text is never called "none of the results
+ * fit". The page title is kept when it was read, never replaced by the
+ * question. An empty read stays an honest fallback with the status and bytes.
+ */
+export function lookupFromFetchedPage(
+  args: {
+    at: string
+    text: string
+    html: string | null
+    finalUrl?: string
+    resultTitle?: string
+  } & LookupContext,
+): LookupRecord {
+  const plan = lookupPlan(args.text)
+  if (!plan) {
+    return {
+      at: args.at,
+      url: '',
+      address: '',
+      title: cleanLookupQuery(args.text) || 'that',
+      lines: [],
+      learned: 'I did not have a clear thing to look up, so I did not use the computer.',
+      ...(args.httpStatus !== undefined ? { httpStatus: args.httpStatus } : {}),
+      ...(typeof args.bytes === 'number' ? { bytes: args.bytes } : {}),
+      fallback: true,
+    }
+  }
+  const address = (args.finalUrl ? safeLookupUrl(args.finalUrl) : null) || plan.url
+  const question = String(args.question ?? '').replace(/\s+/g, ' ').trim()
+  const pageTitle = args.html ? wikiTitle(args.html) : ''
+  const readTitle = pageTitle || String(args.resultTitle ?? '').trim()
+  const html = args.html == null ? '' : String(args.html).slice(0, MAX_HTML_CHARS)
+  if (!html.trim() || /class="[^"]*result__a/i.test(html)) {
+    const rec = fallbackLookup(args.at, args.text, address, 'the result page did not answer', args)
+    if (readTitle && readTitle.toLowerCase() !== plan.query.toLowerCase()) rec.title = readTitle
+    return rec
+  }
+  const lines = plainLines(html).slice(0, MAX_LINES)
+  if (!lines.length) {
+    const rec = fallbackLookup(args.at, args.text, address, 'the result page had no readable lines', args)
+    if (readTitle && readTitle.toLowerCase() !== plan.query.toLowerCase()) rec.title = readTitle
+    return rec
+  }
+  const title = readTitle || plan.topic
+  const first = lines.find((l) => l.replace(/\s+/g, ' ').trim().length >= 28) || lines[0]
+  const topic = plainTopicName(args.topic ?? '') || topicFromNote(question, first, plan.topic, title) || READ_TOPIC
+  const feeling = args.feeling ?? 'wonder'
+  const learned = noteForLearned(plan.topic, first, question, feeling)
+  return {
+    at: args.at,
+    url: address,
+    address,
+    title,
+    lines,
+    learned,
+    topic,
+    feeling,
+    ...(question ? { question } : {}),
+    ...(args.fromWonder ? { fromWonder: args.fromWonder } : {}),
+    ...(args.fromTopic ? { fromTopic: args.fromTopic } : {}),
+    ...(args.httpStatus !== undefined ? { httpStatus: args.httpStatus } : {}),
+    ...(typeof args.bytes === 'number' ? { bytes: args.bytes } : {}),
+  }
+}
+
 /** A one-page read-only Wikipedia search for a plain topic, on the allowlist. */
 export function wikiSearchUrl(query: string): string {
   const q = cleanLookupQuery(query) || String(query ?? '').replace(/\s+/g, ' ').trim()
@@ -675,8 +766,13 @@ export function lookupFromHtml(
   }
   const finalSafe = args.finalUrl ? safeLookupUrl(args.finalUrl) : null
   const address = finalSafe || plan.url
+  const info = (rec: LookupRecord): LookupRecord => ({
+    ...rec,
+    ...(args.httpStatus !== undefined ? { httpStatus: args.httpStatus } : {}),
+    ...(typeof args.bytes === 'number' ? { bytes: args.bytes } : {}),
+  })
   if (args.html == null || !String(args.html).trim()) {
-    return fallbackLookup(args.at, args.text, address, 'the page did not answer', args)
+    return info(fallbackLookup(args.at, args.text, address, 'the page did not answer', args))
   }
   const html = String(args.html).slice(0, MAX_HTML_CHARS)
   // A search page that answers with a bot check is not a result: say honestly
@@ -686,43 +782,58 @@ export function lookupFromHtml(
     plan.kind === 'search' &&
     /unfortunately,? bots use duckduckgo too|confirm this search was made by a human|select all squares containing|complete the following challenge/i.test(html)
   ) {
-    return fallbackLookup(args.at, args.text, address, 'the page asked for a human check', args)
+    return info(fallbackLookup(args.at, args.text, address, 'the page asked for a human check', args))
   }
+  const withInfo = (rec: LookupRecord): LookupRecord => ({
+    ...rec,
+    ...(args.httpStatus !== undefined ? { httpStatus: args.httpStatus } : {}),
+    ...(typeof args.bytes === 'number' ? { bytes: args.bytes } : {}),
+  })
   let lines: string[] = []
   let first = ''
   let title = plan.topic
   const question = String(args.question ?? '').replace(/\s+/g, ' ').trim()
   if (plan.kind === 'search') {
     const results = searchResults(html)
-    if (!results.length) return fallbackLookup(args.at, args.text, address, 'the page had no readable results', args)
+    if (!results.length) return withInfo(fallbackLookup(args.at, args.text, address, 'the page had no readable results', args))
     const picked = pickSearchAnswer(results, plan.query, question)
     if (!picked) {
       const onlyShopsOrAds = results.every((r) => r.ad || r.shop)
-      return fallbackLookup(
-        args.at,
-        args.text,
-        address,
-        onlyShopsOrAds ? 'the results were only shops or ads' : 'none of the results fit the question',
-        args,
+      return withInfo(
+        fallbackLookup(
+          args.at,
+          args.text,
+          address,
+          onlyShopsOrAds ? 'the results were only shops or ads' : 'none of the results fit the question',
+          args,
+        ),
       )
     }
     if (!lookupPageFits(picked.title, picked.snippet || picked.title, question || plan.query, plan.query))
-      return fallbackLookup(args.at, args.text, address, 'none of the results fit the question', args)
+      return withInfo(fallbackLookup(args.at, args.text, address, 'none of the results fit the question', args))
     lines = [picked.title, picked.snippet].filter(Boolean).slice(0, MAX_LINES)
     first = picked.snippet || picked.title
     title = picked.title || plan.topic
   } else {
+    const readTitle = wikiTitle(html)
     lines = plainLines(html).slice(0, MAX_LINES)
-    if (!lines.length) return fallbackLookup(args.at, args.text, address, 'the page had no readable lines', args)
-    title = wikiTitle(html) || plan.topic
+    if (!lines.length) {
+      const rec = fallbackLookup(args.at, args.text, address, 'the page had no readable lines', args)
+      if (readTitle) rec.title = readTitle
+      return withInfo(rec)
+    }
+    title = readTitle || plan.topic
     first = lines.find((l) => l.replace(/\s+/g, ' ').trim().length >= 28) || lines[0]
-    if (!lookupPageFits(title, lines.slice(0, 2).join(' ') || first, question || plan.query, plan.query))
-      return fallbackLookup(args.at, args.text, address, 'the page did not fit the question', args)
+    if (!lookupPageFits(title, lines.slice(0, 2).join(' ') || first, question || plan.query, plan.query)) {
+      const rec = fallbackLookup(args.at, args.text, address, 'the page did not fit the question', args)
+      if (readTitle) rec.title = readTitle
+      return withInfo(rec)
+    }
   }
   const topic = plainTopicName(args.topic ?? '') || topicFromNote(question, first, plan.topic, title) || READ_TOPIC
   const feeling = args.feeling ?? 'wonder'
   const learned = noteForLearned(plan.topic, first, question, feeling)
-  return {
+  return withInfo({
     at: args.at,
     url: address,
     address,
@@ -734,5 +845,5 @@ export function lookupFromHtml(
     ...(question ? { question } : {}),
     ...(args.fromWonder ? { fromWonder: args.fromWonder } : {}),
     ...(args.fromTopic ? { fromTopic: args.fromTopic } : {}),
-  }
+  })
 }

@@ -70,11 +70,11 @@ export async function run(): Promise<void> {
     const s = blank()
     s.place = 'journal'
     const at = new Date('2026-12-14T11:20:00.000Z')
-    const r = write(s, 'the light on the water is flat and the reeds stand still', at)
+    const r = write(s, 'The light on the water is flat and the reeds stand still.', at)
     if (!r.success) return `the note was refused: ${r.message}`
     const note = (s.journal ?? []).at(-1)
     if (!note) return 'no note was stored'
-    if (note.text !== 'the light on the water is flat and the reeds stand still') return `the note says "${note.text}"`
+    if (note.text !== 'The light on the water is flat and the reeds stand still.') return `the note says "${note.text}"`
     if (note.at !== at.toISOString()) return `the note carries ${note.at}, not the time it was written ${at.toISOString()}`
     const list = hisList(s)
     const thoughts = list.filter((e) => e.kind === 'thought' && e.text === note.text)
@@ -194,12 +194,12 @@ export async function run(): Promise<void> {
   check(89, 'a note is written at the desk and nowhere else', () => {
     const far = blank()
     far.place = 'pond'
-    const refused = write(far, 'the reeds are still and the water holds the sky', new Date())
+    const refused = write(far, 'The reeds are still and the water holds the sky.', new Date())
     if (refused.success) return 'a note was written away from the desk'
     if ((far.journal ?? []).length) return 'the refused note was stored anyway'
     const near = blank()
     near.place = 'journal'
-    const kept = write(near, 'the reeds are still and the water holds the sky', new Date())
+    const kept = write(near, 'The reeds are still and the water holds the sky.', new Date())
     if (!kept.success) return `the note at the desk was refused: ${kept.message}`
     if ((near.journal ?? []).length !== 1) return 'the note at the desk was not stored'
     return null
@@ -249,15 +249,13 @@ export async function run(): Promise<void> {
     return null
   })
 
-  check(92, 'a thought is stored as the note, the same words at the same time', () => {
+  check(92, 'a thought is kept in the thought log and not copied into the diary', () => {
     const s = blank()
     s.day = 4
     const at = '2026-12-14T15:00:00.000Z'
-    const words = 'the reeds are still and the water is flat'
+    const words = 'The reeds are still and the water is flat.'
     keepThought(s, at, words)
-    const note = (s.journal ?? []).at(-1)
-    if (!note) return 'the thought was not written in the notes'
-    if (note.text !== words || note.at !== at) return `the note is "${note.text}" at ${note.at}`
+    if ((s.journal ?? []).length) return 'a thought was copied into the diary instead of the memory writer'
     const thoughts = hisList(s).filter((e) => e.kind === 'thought' && e.text === words)
     if (thoughts.length !== 1 || thoughts[0].at !== at) return 'the list does not show that one line at that time'
     return null

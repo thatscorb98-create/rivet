@@ -169,17 +169,17 @@ check(126, 'a note that repeats one of his last three is refused, and refused fo
   s.place = 'journal'
   s.spot = { x: 0, z: 0 }
   mkdirSync(made, { recursive: true })
-  const first = perform({ state: s, soul, action: 'write', params: { words: 'the yard is quiet and I have nothing to say about it' }, now: at, madeDir: made, secs: 30 })
+  const first = perform({ state: s, soul, action: 'write', params: { words: 'The yard is quiet and I have nothing to say about it.' }, now: at, madeDir: made, secs: 30 })
   if (!first.success) return `the first line was refused: ${first.message}`
   s.place = 'journal'
-  const again = perform({ state: s, soul, action: 'write', params: { words: 'the yard is quiet and I have nothing to say about it.' }, now: at, madeDir: made, secs: 30 })
+  const again = perform({ state: s, soul, action: 'write', params: { words: 'The yard is quiet and I have nothing to say about it' }, now: at, madeDir: made, secs: 30 })
   if (again.success) return 'the same line was written twice'
   if (!/nearly that line/.test(again.message)) return `the refusal said something else: ${again.message}`
-  const fresh = perform({ state: s, soul, action: 'write', params: { words: 'a beetle walked over my boot and stopped' }, now: at, madeDir: made, secs: 30 })
+  const fresh = perform({ state: s, soul, action: 'write', params: { words: 'A beetle walked over my boot and stopped.' }, now: new Date(at.getTime() + 3 * 3_600_000), madeDir: made, secs: 30 })
   if (!fresh.success) return `a different line was refused too: ${fresh.message}`
   // a refusal must not reroll the same thing: the act really did not happen
   if ((s.journal ?? []).length !== 2) return `the journal holds ${(s.journal ?? []).length} lines, not two`
-  if ((s.journal ?? []).some((j) => j.text.endsWith('about it.'))) return 'the refused line reached the journal'
+  if ((s.journal ?? []).some((j) => j.text.endsWith('about it'))) return 'the refused line reached the journal'
   if (!(s.journal ?? []).some((j) => j.text.includes('beetle'))) return 'the line that was written is not the one that was allowed'
   return null
 })

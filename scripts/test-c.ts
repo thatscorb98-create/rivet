@@ -44,7 +44,7 @@ export const run = (): void => {
       state: a,
       soul: s,
       action: 'write',
-      params: { words: 'the paper was cold and the pencil was where I left it' },
+      params: { words: 'The paper was cold and the pencil was where I left it.' },
       now,
       madeDir: join(root, 'made'),
       secs: 40,

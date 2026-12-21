@@ -500,6 +500,48 @@ export function askMayRetry(ask: HisAsk, now: Date = new Date()): boolean {
  * adds a row.
  */
 export const FAILED_LOOKUP_NOTE = 'I looked and found nothing to read yet'
+export const FOUND_LOOKUP_NOTE = 'I looked this up and found something to read, but I still want to hear from Corbin'
+export const FOUND_PART_NOTE = 'I looked this up and still want to hear from Corbin'
+
+type AskLookup = { at?: string; question?: string; title?: string; lines?: string[]; fallback?: boolean }
+
+/** True when a lookup record was for this question. */
+function lookupForAsk(rec: AskLookup, askText: string): boolean {
+  const q = clean(rec?.question ?? '')
+  if (!q) return false
+  return sameAskSubject(q, askText) || norm(q) === norm(askText)
+}
+
+/**
+ * The ask note that follows the latest real lookup for the question.
+ *
+ * A real page with lines gives the found note, and a later failed read never
+ * overwrites it. The found-nothing note is used only when no real read ever
+ * gave lines for this question.
+ */
+export function askLookupNote(lookups: AskLookup[] | undefined, askText: string): string | null {
+  const related = (Array.isArray(lookups) ? lookups : [])
+    .filter((rec) => rec && lookupForAsk(rec, askText))
+    .sort((a, b) => (Date.parse(clean(a.at)) || 0) - (Date.parse(clean(b.at)) || 0))
+  if (!related.length) return null
+  const hasLines = (rec: AskLookup): boolean => Boolean(!rec.fallback && Array.isArray(rec.lines) && rec.lines.length)
+  if (related.some(hasLines)) return FOUND_LOOKUP_NOTE
+  return FAILED_LOOKUP_NOTE
+}
+
+/** Repair stored open-ask notes from the real lookup history at tick start. */
+export function repairAskNotes(state: object): string[] {
+  const host = state as Host & { lookups?: AskLookup[] }
+  const changes: string[] = []
+  for (const ask of openHisAsks(state)) {
+    const note = askLookupNote(host.lookups, ask.text)
+    if (note && ask.note !== note) {
+      ask.note = note
+      changes.push(`ask note: ${ask.id}`)
+    }
+  }
+  return changes
+}
 
 export function noteOnAsk(
   state: object,
