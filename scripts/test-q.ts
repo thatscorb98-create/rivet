@@ -62,7 +62,9 @@ import { observeOf } from './mind/observe'
 import {
   applyHighNeedReplan,
   applyPlanDecision,
+  currentPlanPartWhat,
   ensureBlockPlan,
+  goalNeedsPlain,
   ensureDayPlan,
   isMachineVoiceNote,
   isPlainVoiceNote,
@@ -74,11 +76,14 @@ import {
   reflectionPrompt,
   retrieveMemories,
   sanitizePlanParts,
+  tidyDayPlan,
 } from './mind/dayplan'
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
 import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from './mind/pondering'
-import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, recentWonderOf, wonderIsHereThing, wonderKey, wonderNameOk, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
+import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, recentWonderOf, tidyWonders, wonderHasTimePhrase, wonderIsHereThing, wonderIsTemplatePlace, wonderKey, wonderNameOk, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
+import { plainWriting } from '../shared/words'
+import { tidyPlainText } from './mind/tidy'
 import { answerPrompt, groundAnswerInTrace } from './mind/inner-life'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
 import { canonicalPlace, goalTitleOf, intentionActionOf, intentionAfterAct, keepThought, newIntentionFromChoice, runBlock, settleLoopPaint } from './mind/loop'
@@ -7335,10 +7340,10 @@ check(300, 'a wonder repeats nothing for six hours, a different subject is chose
   s.place = 'house'
   s.spot = { x: spotOf('house').x, z: spotOf('house').z }
   s.lastTick = now.toISOString()
-  const first = addWonder(s, { what: 'the house', place: 'house', at: new Date(now.getTime() - 60_000).toISOString() }, now)
+  const first = addWonder(s, { what: 'the blue house', place: 'house', at: new Date(now.getTime() - 60_000).toISOString() }, now)
   if (!first) return 'the first wonder was refused'
-  if (!recentWonderOf(s, 'house', now)) return 'an open wonder was not remembered'
-  const second = addWonder(s, { what: 'House.', place: 'house', at: now.toISOString() }, now)
+  if (!recentWonderOf(s, 'the blue house', now)) return 'an open wonder was not remembered'
+  const second = addWonder(s, { what: 'Blue house.', place: 'house', at: now.toISOString() }, now)
   if (second) return 'a second wonder about the same open thing was accepted'
   if ((s.wonders ?? []).length !== 1) return `the open repeat added a wonder: ${(s.wonders ?? []).length}`
   first.status = 'tried'
@@ -7347,9 +7352,9 @@ check(300, 'a wonder repeats nothing for six hours, a different subject is chose
   first.closedAt = now.toISOString()
   first.closedWhy = 'answered by what he tried'
   const within = new Date(now.getTime() + 2 * 3_600_000)
-  const third = addWonder(s, { what: 'the house', place: 'house', at: within.toISOString() }, within)
+  const third = addWonder(s, { what: 'the blue house', place: 'house', at: within.toISOString() }, within)
   if (third) return 'a closed wonder about the same thing was accepted inside six hours'
-  if (!recentWonderOf(s, 'the house', within)) return 'a recently closed wonder was not remembered'
+  if (!recentWonderOf(s, 'the blue house', within)) return 'a recently closed wonder was not remembered'
   const letgo = blank()
   letgo.wonders = [
     {
@@ -7374,7 +7379,7 @@ check(300, 'a wonder repeats nothing for six hours, a different subject is chose
     {
       id: 'w-old-house',
       at: new Date(now.getTime() - 3_600_000).toISOString(),
-      what: 'the house',
+      what: 'the blue house',
       place: 'house',
       status: 'letgo',
       closedAt: new Date(now.getTime() - 3_500_000).toISOString(),
@@ -7385,14 +7390,14 @@ check(300, 'a wonder repeats nothing for six hours, a different subject is chose
     state: diff,
     soul: defaultSoul(),
     action: 'wonder',
-    params: { what: 'the house', question: 'why does the house stay warm at night?' },
+    params: { what: 'the blue house', question: 'why does the blue house stay warm at night?' },
     now,
     madeDir: dir,
     secs: 40,
   })
   if (!out.success) return `the wonder with a repeated subject did not choose another: ${out.message}`
   const picked = (diff.wonders ?? []).slice(-1)[0]
-  if (!picked || wonderKey(picked.what) === 'house') return `the same thing was chosen again: ${picked?.what}`
+  if (!picked || wonderKey(picked.what) === 'blue house') return `the same thing was chosen again: ${picked?.what}`
   if ((diff.wonders ?? []).length !== 2) return `the repeated subject still added a second house wonder: ${(diff.wonders ?? []).length}`
 
   // the same try action on the same thing is refused within six hours
@@ -7404,7 +7409,7 @@ check(300, 'a wonder repeats nothing for six hours, a different subject is chose
     {
       id: 'w-try-house',
       at: new Date(now.getTime() - 2 * 3_600_000).toISOString(),
-      what: 'the house',
+      what: 'the blue house',
       place: 'house',
       status: 'tried',
       triedAt: new Date(now.getTime() - 3_600_000).toISOString(),
@@ -7415,7 +7420,7 @@ check(300, 'a wonder repeats nothing for six hours, a different subject is chose
   ]
   const repeatTry = perform({ state: tried, soul: defaultSoul(), action: 'tidy', params: {}, now, madeDir: dir, secs: 30 })
   if (repeatTry.success) return 'the same try action on the same thing was accepted again'
-  if (!/already tried tidy for the house/i.test(repeatTry.message)) return `the repeated try refusal is unclear: ${repeatTry.message}`
+  if (!/already tried tidy for the blue house/i.test(repeatTry.message)) return `the repeated try refusal is unclear: ${repeatTry.message}`
   const later = new Date(now.getTime() + WONDER_REPEAT_MS + 60_000)
   const afterRest = perform({ state: tried, soul: defaultSoul(), action: 'tidy', params: {}, now: later, madeDir: dir, secs: 30 })
   if (!afterRest.success) return `the same try was still refused after six hours: ${afterRest.message}`
@@ -9689,7 +9694,7 @@ await checkAsync(325, 'an hour with every chore on cool-down is never frozen, un
       if (choreCountToday(s, action, new Date(clock)) < 2) return `${action} came off cool-down during the hour`
     }
     const realNames = new Set([
-      'paint', 'line', 'write', 'page', 'examine', 'ponder', 'tend', 'plant', 'water', 'pick',
+      'paint', 'line', 'write', 'page', 'examine', 'ponder', 'tend', 'plant', 'water', 'pick', 'scrape',
       'weed', 'rake', 'stack', 'sculpt', 'carve', 'cairn', 'pinmark', 'pin', 'readnotice', 'postnotice',
       'sortnotice', 'readboard', 'readback', 'weave', 'floatboat', 'skipstone', 'bailjetty', 'coilrope',
       'mendplank', 'tendfire', 'gatherkindling', 'sweepash', 'layfire', 'hangswing', 'hangfeeder',
@@ -10298,7 +10303,7 @@ await checkAsync(341, 'a simulated five-minute block paces one act per step with
     })
     const taken = (s.decisions ?? []).filter((d) => d && Date.parse(d.at) >= start)
     const realNames = new Set([
-      'paint', 'line', 'write', 'page', 'examine', 'ponder', 'tend', 'plant', 'water', 'pick',
+      'paint', 'line', 'write', 'page', 'examine', 'ponder', 'tend', 'plant', 'water', 'pick', 'scrape',
       'weed', 'rake', 'stack', 'sculpt', 'carve', 'cairn', 'pinmark', 'pin', 'readnotice', 'postnotice',
       'sortnotice', 'readboard', 'readback', 'weave', 'floatboat', 'skipstone', 'bailjetty', 'coilrope',
       'mendplank', 'tendfire', 'gatherkindling', 'sweepash', 'layfire', 'hangswing', 'hangfeeder',
@@ -12231,7 +12236,7 @@ const dayPlanNow = new Date('2026-12-20T17:00:00.000Z')
 
 const setDayPlan = (
   s: CreatureState,
-  parts: { at: string; what: string; why: string; status?: 'planned' | 'changed' | 'dropped' | 'added' | 'done'; note?: string }[],
+  parts: { at: string; what: string; why: string; status?: 'planned' | 'changed' | 'paused' | 'dropped' | 'added' | 'done'; note?: string }[],
   now: Date = dayPlanNow,
 ): void => {
   s.plan = {
@@ -12340,14 +12345,15 @@ await checkAsync(368, 'a plan part is required for every block pick and a plan b
   })
   if (broke.choice !== 'break') return `a plan break was not recorded as break: ${broke.choice}`
   if (!broke.why.trim()) return 'a plan break recorded no reason'
-  const dropped = s.plan?.parts?.[0]
-  if (!dropped || dropped.status !== 'dropped' || dropped.note !== broke.why)
-    return `the broken plan part was not dropped with its reason: ${JSON.stringify(dropped)}`
+  const paused = s.plan?.parts?.[0]
+  if (!paused || paused.status !== 'paused' || paused.note !== broke.why)
+    return `the broken plan part was not paused with its reason: ${JSON.stringify(paused)}`
+  if ((s.plan?.droppedParts?.length ?? 0) !== 0)
+    return `a break inside the open window dropped the part: ${JSON.stringify(s.plan?.droppedParts)}`
   if (s.plan?.parts?.length !== 1)
-    return `a break added a plan part: ${JSON.stringify(s.plan?.parts)}
-`
-  if (!(s.plan?.openTime === true && s.plan?.part === null))
-    return `after a break with nothing else planned the time should be open: ${JSON.stringify({ part: s.plan?.part, openTime: s.plan?.openTime })}`
+    return `a break added a plan part: ${JSON.stringify(s.plan?.parts)}`
+  if (s.plan?.openTime === true || s.plan?.part === null)
+    return `after a break the paused part should stay in front of him: ${JSON.stringify({ part: s.plan?.part, openTime: s.plan?.openTime })}`
 
   // He is not locked in: add and revise work with a reason.
   const added = applyPlanDecision({
@@ -12887,7 +12893,7 @@ check(377, 'each memory names the feeling that pulled it and a second high feeli
 
 // Check 378: a dropped part stays dropped inside the same block; a later pick
 // cannot revive it.
-check(378, 'a dropped part does not come back in the same block', () => {
+check(378, 'a break inside the window pauses the part and he can return to it; a dropped part stays dropped', () => {
   const s = planBase('studio')
   setDayPlan(s, [
     { at: 'afternoon', what: 'paint the pond', why: 'the water is still in my head', status: 'planned' },
@@ -12899,9 +12905,10 @@ check(378, 'a dropped part does not come back in the same block', () => {
     now: dayPlanNow,
     firstDecision: true,
   })
-  if (first.choice !== 'break') return `the first mismatched pick did not drop the part: ${first.choice}`
-  const dropped = { ...(s.plan?.parts?.[0] ?? {}) }
-  if (dropped.status !== 'dropped') return `the broken plan part is not dropped: ${JSON.stringify(dropped)}`
+  if (first.choice !== 'break') return `the first mismatched pick did not pause the part: ${first.choice}`
+  const paused = { ...(s.plan?.parts?.[0] ?? {}) }
+  if (paused.status !== 'paused') return `the broken plan part is not paused: ${JSON.stringify(paused)}`
+  if (!/\b(I|me|my)\b/.test(String(paused.note ?? ''))) return `the paused part has no plain first-person note: ${paused.note}`
   const second = applyPlanDecision({
     state: s,
     chosen: {
@@ -12915,11 +12922,10 @@ check(378, 'a dropped part does not come back in the same block', () => {
     now: new Date(dayPlanNow.getTime() + 60_000),
     firstDecision: false,
   })
-  if (second.choice !== 'revise') return `a later pick could not revise an active part: ${second.choice}`
+  if (second.choice !== 'revise') return `a later pick could not return to the paused part: ${second.choice}`
   const after = s.plan?.parts?.[0]
-  if (after?.status !== 'dropped') return 'a dropped part came back inside the same block'
-  if (after?.what !== dropped.what || after?.note !== dropped.note)
-    return `a dropped part changed inside the same block: ${JSON.stringify(after)}`
+  if (after?.what !== 'answer the board my own way' || String(after?.status) === 'dropped')
+    return `the paused part was not returned to and revised: ${JSON.stringify(after)}`
   return null
 })
 
@@ -12981,7 +12987,9 @@ check(379, 'a day plan is capped at five unique readable parts and a break at th
   })
   if (broke.choice !== 'break') return `the mismatched first pick was not a break: ${broke.choice}`
   if ((capped.plan?.parts?.length ?? 0) !== 5) return `a break at the cap grew the plan to ${capped.plan?.parts?.length}`
-  if ((capped.plan?.droppedParts?.length ?? 0) < 1) return 'the broken part was not kept in the short dropped record'
+  if (capped.plan?.parts?.[0]?.status !== 'paused' || !capped.plan?.parts?.[0]?.note)
+    return `a break at the cap did not pause the current part with a note: ${JSON.stringify(capped.plan?.parts?.[0])}`
+  if ((capped.plan?.droppedParts?.length ?? 0) !== 0) return 'a break inside the open window dropped the part at the cap'
   const addedAtCap = applyPlanDecision({
     state: capped,
     chosen: {
@@ -13019,10 +13027,10 @@ check(380, 'a break never creates a part, opens the time when nothing is planned
   })
   if (broke.choice !== 'break') return `the break was not recorded: ${broke.choice}`
   if ((s.plan?.parts?.length ?? 0) !== 1) return `a break added a plan part: ${JSON.stringify(s.plan?.parts)}`
-  if (!(s.plan?.part === null && s.plan?.openTime === true)) return `the time after the break is not open: ${JSON.stringify({ part: s.plan?.part, openTime: s.plan?.openTime })}`
-  if (s.plan?.parts?.[0]?.status !== 'dropped') return `the part did not stay dropped: ${JSON.stringify(s.plan?.parts?.[0])}`
-  if (!s.plan?.droppedParts?.some((r) => r.what === 'paint the pond' && r.note === broke.why))
-    return 'the dropped part was not recorded for the reflection'
+  if (!(s.plan?.part === 0 && s.plan?.openTime !== true)) return `the paused part is not current: ${JSON.stringify({ part: s.plan?.part, openTime: s.plan?.openTime })}`
+  if (s.plan?.parts?.[0]?.status !== 'paused') return `the part did not pause: ${JSON.stringify(s.plan?.parts?.[0])}`
+  if (s.plan?.parts?.[0]?.note !== broke.why) return `the paused part lacks its plain note: ${JSON.stringify(s.plan?.parts?.[0])}`
+  if ((s.plan?.droppedParts?.length ?? 0) !== 0) return 'the open-window part was dropped instead of paused'
 
   // Adding the same text twice reopens the one part instead of duplicating it.
   const add = () => applyPlanDecision({
@@ -13043,7 +13051,7 @@ check(380, 'a break never creates a part, opens the time when nothing is planned
   const fillerParts = (s.plan?.parts ?? []).filter((p) => p.what.toLowerCase().trim() === 'take the day as it comes')
   if (fillerParts.length !== 1) return `the filler line was added more than once: ${JSON.stringify(s.plan?.parts)}`
   if ((s.plan?.parts?.length ?? 0) !== afterOne) return `re-adding the same text grew the plan: ${afterOne} -> ${s.plan?.parts?.length}`
-  if (s.plan?.part === null || s.plan?.openTime === true) return 'reopening the filler part did not close the open time'
+  if (s.plan?.part === null || Boolean(s.plan?.openTime)) return 'reopening the filler part did not close the open time'
 
   // A break with a new direction revises the current part instead of adding one.
   const r = planBase('studio')
@@ -13065,9 +13073,11 @@ check(380, 'a break never creates a part, opens the time when nothing is planned
     firstDecision: true,
   })
   if (revised.choice !== 'break') return `the break with a new direction was not a break: ${revised.choice}`
-  if ((r.plan?.parts?.length ?? 0) !== 2) return `a break with a new direction added a part: ${r.plan?.parts?.length}`
-  if (r.plan?.parts?.[0]?.what !== 'look under the low branch' || r.plan?.parts?.[0]?.status !== 'changed')
-    return `the current part was not revised in place: ${JSON.stringify(r.plan?.parts?.[0])}`
+  if ((r.plan?.parts?.length ?? 0) !== 3) return `a break with a new direction did not add the new direction beside the paused part: ${r.plan?.parts?.length}`
+  if (r.plan?.parts?.[0]?.what !== 'paint the pond' || r.plan?.parts?.[0]?.status !== 'paused')
+    return `the current part was not paused and kept: ${JSON.stringify(r.plan?.parts?.[0])}`
+  const newDir = (r.plan?.parts ?? []).find((p) => p.what === 'look under the low branch')
+  if (!newDir || newDir.status === 'dropped') return `the new direction was not kept: ${JSON.stringify(r.plan?.parts)}`
   return null
 })
 
@@ -13265,7 +13275,8 @@ check(385, 'every planWhy is first person and plain, never machine wording', () 
   if (!/^I\b/.test(broke.why) || broke.why !== 'I want to see what waits under the low branch')
     return `the break reason is not the plain first-person line: ${broke.why}`
   if (s.plan?.partNote !== broke.why) return 'the plain reason was not stored as the plan note'
-  if (s.plan?.droppedParts?.[0]?.note !== broke.why) return 'the dropped record does not carry the plain reason'
+  if (s.plan?.parts?.[0]?.note !== broke.why) return 'the paused part record does not carry the plain reason'
+  if ((s.plan?.droppedParts?.length ?? 0) !== 0) return 'an open-window break made a dropped record'
 
   const r = planBase('studio')
   setDayPlan(r, [{ at: 'morning', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' }])
@@ -13542,7 +13553,7 @@ check(389, 'reason sentences are whole and plain, and broken fragments are rewri
   if (!isWholePlainReason(broke.why)) return `a break reason is not whole plain: ${broke.why}`
   if (!/skiff/i.test(broke.why)) return `the break fallback does not name the subject: ${broke.why}`
   if (b.plan?.partNote !== broke.why) return `the plan note differs from the plain break reason: ${b.plan?.partNote}`
-  if (!isWholePlainReason(b.plan?.droppedParts?.[0]?.note)) return `the dropped note is not whole plain: ${b.plan?.droppedParts?.[0]?.note}`
+  if (!isWholePlainReason(b.plan?.parts?.[0]?.note)) return `the paused note is not whole plain: ${b.plan?.parts?.[0]?.note}`
   return null
 })
 
@@ -13625,8 +13636,10 @@ check(390, 'a part reason and the decision because name the act that is really d
     now: dayPlanNow,
     firstDecision: true,
   })
-  const brokePart = b.plan?.parts?.[0]
+  const oldPart = b.plan?.parts?.[0]
+  const brokePart = (b.plan?.parts ?? []).find((p) => p.what === 'smooth the sand at the sandbox')
   if (broke.choice !== 'break' || !brokePart) return `the break did not happen: ${JSON.stringify(broke)}`
+  if (oldPart?.status !== 'paused') return `the old part was not paused: ${JSON.stringify(oldPart)}`
   if (!reasonMatchesWhat(brokePart.why, brokePart.what) || /\bpaint\b|\bwater\b|\bpond\b/i.test(brokePart.why))
     return `the broken new part borrowed the old part's why: ${brokePart.why}`
   if (!/\bsmooth/i.test(brokePart.why)) return `the broken new part why does not name its act: ${brokePart.why}`
@@ -13693,7 +13706,7 @@ check(391, 'notes have no machine voice, need values, plan changes, replans or c
 // Check 392: a day plan is remade at most once per window and only when nothing
 // in the current window is open; breaks and need replans revise in place, and
 // droppedParts holds one record per text.
-await checkAsync(392, 'a plan remakes at most once per window, revises in place, and keeps one dropped record per text', async () => {
+await checkAsync(392, 'a plan remakes at most once per window, pauses in place, and keeps one dropped record per text', async () => {
   // A plan written at 03:10Z in the late-night window is not remade at 03:39Z.
   const s = planBase('studio')
   s.localDate = '2026-12-20'
@@ -13811,8 +13824,16 @@ await checkAsync(392, 'a plan remakes at most once per window, revises in place,
     now: dayPlanNow,
     firstDecision: true,
   })
-  if (broke.choice !== 'break' || (br.plan?.parts?.length ?? 0) !== 1) return 'a break added or remade parts instead of revising in place'
-  if (br.plan?.parts?.[0]?.status !== 'dropped') return 'the broken part did not close in place'
+  if (broke.choice !== 'break' || (br.plan?.parts?.length ?? 0) !== 1) return 'a break added or remade parts instead of pausing in place'
+  if (br.plan?.parts?.[0]?.status !== 'paused') return `the broken part did not pause in place: ${JSON.stringify(br.plan?.parts?.[0])}`
+  const droppedLater = applyPlanDecision({
+    state: br,
+    chosen: { action: 'look', doing: 'looking at the low branch', because: 'I want to see what waits under the low branch', planChoice: 'drop' },
+    now: dayPlanNow,
+    firstDecision: false,
+  })
+  if (droppedLater.choice !== 'drop' || br.plan?.parts?.[0]?.status !== 'paused')
+    return 'a drop inside the open window still dropped the part'
 
   // droppedParts keeps one record per text, newest note wins.
   const d = planBase('studio')
@@ -14076,6 +14097,233 @@ await checkAsync(395, 'no http code or raw unjudged status reaches user-facing t
     judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }),
   })
   if (bad.test(JSON.stringify(failPending)) || failPending.reasons.some((r) => bad.test(r))) return `pending judge reasons carry a raw status: ${JSON.stringify(failPending)}`
+  return null
+})
+
+// Check 396: plan.goal is the plain current part or chosen act, never a phrase
+// about minutes; a mismatched act inside the block carries a plain first-person
+// reason, and an old open-window dropped part comes back paused at tick start.
+check(396, 'plan.goal is a plain part or act, never minutes, and an open-window dropped part is restored paused', () => {
+  const s = planBase('studio')
+  setDayPlan(s, [
+    { at: 'late night', what: 'look after the small things in the yard', why: 'I want the yard to feel cared for', status: 'dropped', note: 'the making want is still pulling' },
+    { at: 'afternoon', what: 'paint the house', why: 'I want the house in the light', status: 'planned' },
+  ])
+  s.hour = 23.5
+  s.plan!.part = 1
+  s.plan!.goal = 'the next five minutes'
+  s.plan!.droppedParts = [{
+    at: 'late night',
+    what: 'look after the small things in the yard',
+    why: 'I want the yard to feel cared for',
+    note: 'the making want is still pulling, and I have the energy and I want to move',
+    droppedAt: dayPlanNow.toISOString(),
+  }]
+  const fixes = tidyDayPlan(s, dayPlanNow)
+  if (!fixes.length) return 'tidyDayPlan changed nothing on the live-like plan'
+  if (goalNeedsPlain(s.plan?.goal)) return `tidyDayPlan left a minute goal: ${s.plan?.goal}`
+  if (/\bminutes?\b/i.test(String(s.plan?.goal ?? ''))) return `plan.goal talks about minutes: ${s.plan?.goal}`
+  if (!currentPlanPartWhat(s.plan)) return 'the current part what is empty'
+  const restored = (s.plan?.parts ?? []).find((p) => p.what === 'look after the small things in the yard')
+  if (!restored || restored.status !== 'paused') return `an open-window dropped part was not restored paused: ${JSON.stringify(s.plan?.parts)}`
+  if (restored.startHour !== 22 || restored.endHour !== 24) return `the paused part lost its window: ${JSON.stringify(restored)}`
+  if (!/\b(I|me|my)\b/.test(String(restored.note ?? '')) || /\bwant is still pulling\b/i.test(String(restored.note ?? '')))
+    return `the restored paused note is not plain first person: ${restored.note}`
+  if ((s.plan?.droppedParts ?? []).some((r) => r.what === restored.what))
+    return 'the restored paused part stayed in droppedParts'
+
+  // A mismatched act inside the block records a fresh plain reason, not nothing.
+  const t = planBase('studio')
+  setDayPlan(t, [{ at: 'afternoon', what: 'paint the house', why: 'I want the house in the light', status: 'planned' }])
+  const broke = applyPlanDecision({
+    state: t,
+    chosen: {
+      action: 'look',
+      params: { at: 'the stone' },
+      doing: 'looking at the stone',
+      because: 'the a stone is warm and I want to see it',
+      think: 'I want to curiosity about the stone',
+    },
+    now: dayPlanNow,
+    firstDecision: false,
+  })
+  if (broke.choice !== 'break') return `a mismatched non-first act followed the part: ${broke.choice}`
+  if (!/\b(I|me|my)\b/.test(broke.why)) return `the mismatched act has no plain first-person reason: ${broke.why}`
+  if (/\bminutes?\b/i.test(broke.why)) return `the break reason talks about minutes: ${broke.why}`
+  if (t.plan?.parts?.[0]?.status !== 'paused') return `the open part was not paused on a mismatched act: ${JSON.stringify(t.plan?.parts?.[0])}`
+  return null
+})
+
+// Check 397: an open-window break or drop pauses the part; the drop only
+// happens at the next window and keeps startHour/endHour and a plain note.
+check(397, 'a drop at the next window keeps its window and plain first-person note', () => {
+  const s = planBase('studio')
+  setDayPlan(s, [{ at: 'morning', what: 'paint the house', why: 'I want the house in the light', status: 'planned' }])
+  s.hour = 9
+  const early = applyPlanDecision({
+    state: s,
+    chosen: {
+      action: 'walk',
+      params: { to: 'board' },
+      doing: 'walking to the notice board',
+      because: 'the board is calling me',
+      planChoice: 'drop',
+    },
+    now: dayPlanNow,
+    firstDecision: true,
+  })
+  if (early.choice !== 'drop') return `the drop choice was not recorded: ${early.choice}`
+  if (s.plan?.parts?.[0]?.status !== 'paused') return `a drop inside the open window did not pause: ${JSON.stringify(s.plan?.parts?.[0])}`
+  if ((s.plan?.droppedParts?.length ?? 0) !== 0) return 'a drop inside the open window made a dropped record'
+  s.hour = 13
+  const late = applyPlanDecision({
+    state: s,
+    chosen: {
+      action: 'walk',
+      params: { to: 'board' },
+      doing: 'walking to the notice board',
+      because: 'the board is calling me',
+      planChoice: 'drop',
+    },
+    now: new Date(dayPlanNow.getTime() + 2 * 3_600_000),
+    firstDecision: false,
+  })
+  const dropped = (s.plan?.droppedParts ?? []).find((r) => r.what === 'paint the house')
+  if (late.choice !== 'drop' || !dropped) return `the drop at the next window did not happen: ${JSON.stringify({ late, droppedParts: s.plan?.droppedParts })}`
+  if (dropped.startHour !== 8 || dropped.endHour !== 12.5) return `the dropped record lost its window: ${JSON.stringify(dropped)}`
+  if (!/\b(I|me|my)\b/.test(String(dropped.note ?? ''))) return `the dropped note is not plain first person: ${dropped.note}`
+  if (String(s.plan?.parts?.[0]?.status) !== 'dropped') return `the part did not close as dropped: ${JSON.stringify(s.plan?.parts?.[0])}`
+  return null
+})
+
+// Check 398: a wonder is a real topic in his voice, not a bare place template,
+// a time phrase, a lone trailing letter or a recent repeat; the 40 cap holds.
+check(398, 'wonders reject templates, time phrases, lone letters and recent repeats, and keep the 40 cap', () => {
+  const now = new Date('2026-12-21T04:30:00.000Z')
+  for (const bad of ['the yard', 'the house', 'the garden bed', 'the five-minute', 'the full five minutes', 'the low branch i', 'the boat floats', 'the jetty waits']) {
+    if (wonderNameOk(bad) && !wonderIsTemplatePlace(bad) && !wonderHasTimePhrase(bad)) {
+      // a bare place template and a glued verb are checked by addWonder
+    }
+    const s = blank()
+    if (addWonder(s, { what: bad, place: 'yard', at: now.toISOString() }, now)) return `a bad wonder was accepted: ${bad}`
+  }
+  if (addWonder(blank(), { what: 'the seed pot', place: 'garden', at: now.toISOString(), question: 'why is the a seed pot dry?' }, now) === null) {
+    // should be accepted and plain-written
+  }
+  const okState = blank()
+  const good = addWonder(okState, { what: 'the seed pot', place: 'garden', at: now.toISOString(), text: 'I want to curiosity about the seed pot', question: 'why is the a seed pot dry?' }, now)
+  if (!good) return 'a real wonder about the seed pot was rejected'
+  if (good.text !== 'I am curious about the seed pot') return `the wonder text was not plain-written: ${good.text}`
+  if (good.question !== 'why is the seed pot dry?') return `the wonder question was not plain-written: ${good.question}`
+  const repeat = addWonder(okState, { what: 'the seed pot', place: 'garden', at: new Date(now.getTime() + 3_600_000).toISOString() }, new Date(now.getTime() + 3_600_000))
+  if (repeat) return 'a recent repeat topic was accepted'
+  const timed = addWonder(blank(), { what: 'the pond', place: 'pond', at: now.toISOString(), question: 'what happens in five minutes?' }, now)
+  if (timed) return 'a wonder with a time phrase was accepted'
+
+  // The stored cleanup drops old junk and repeats, plain-writes the rest, keeps 40.
+  const many = blank()
+  const list: { id: string; at: string; what: string; place?: string; text?: string; status: 'open' }[] = []
+  for (let i = 0; i < 45; i++) {
+    list.push({
+      id: `w-${i}`,
+      at: new Date(now.getTime() - (45 - i) * 60_000).toISOString(),
+      what: `the stone ${i}`,
+      place: 'yard',
+      text: i === 44 ? 'I want to curiosity about the stone 44' : `I keep thinking about the stone ${i}`,
+      status: 'open',
+    })
+  }
+  list.push({ id: 'w-yard', at: now.toISOString(), what: 'the yard', place: 'yard', status: 'open' })
+  list.push({ id: 'w-junk', at: now.toISOString(), what: 'the low branch i', place: 'yard', status: 'open' })
+  list.push({ id: 'w-repeat', at: new Date(now.getTime() - 10 * 3_600_000).toISOString(), what: 'the stone 44', place: 'yard', status: 'open' })
+  many.wonders = list
+  tidyWonders(many, now)
+  if ((many.wonders ?? []).length > 40) return `the wonder list grew past 40: ${(many.wonders ?? []).length}`
+  if ((many.wonders ?? []).some((w) => ['yard', 'house'].includes(wonderKey(w.what)) || w.what.includes('five-minute') || /\b[a-z]$/i.test(w.what)))
+    return `tidyWonders kept a template, time phrase or lone letter: ${JSON.stringify((many.wonders ?? []).slice(-5))}`
+  const newest = (many.wonders ?? []).find((w) => w.what === 'the stone 44')
+  if (!newest) return 'tidyWonders lost the newest real wonder'
+  if (newest.text !== 'I am curious about the stone 44') return `tidyWonders did not plain-write the wonder text: ${newest.text}`
+  return null
+})
+
+// Check 399: the plain-writing pass fixes doubled articles, glued prefixes and
+// stored strings he shows: part why/note, because, wonder, thought, verdict.
+check(399, 'plain writing fixes double articles, glued prefixes and stored sentence fields', () => {
+  if (plainWriting('the seed pot is dry and the a bean is thirsty') !== 'the seed pot is dry and the bean is thirsty')
+    return `double article not fixed: ${plainWriting('the seed pot is dry and the a bean is thirsty')}`
+  if (plainWriting('I want to curiosity about the skiff and rope') !== 'I am curious about the skiff and rope')
+    return `curiosity prefix not fixed: ${plainWriting('I want to curiosity about the skiff and rope')}`
+  if (plainWriting('I want to the seed pot') !== 'I want to see the seed pot')
+    return `glued article prefix not fixed: ${plainWriting('I want to the seed pot')}`
+  if (plainWriting('I want to energy is full') !== 'I feel full of energy is full')
+    return `energy prefix not fixed: ${plainWriting('I want to energy is full')}`
+
+  const s = planBase('studio')
+  setDayPlan(s, [{
+    at: 'afternoon',
+    what: 'paint the house',
+    why: 'the a house is in the light',
+    status: 'paused',
+    note: 'I want to curiosity about the a door',
+  }])
+  s.thought = 'I want to curiosity about the a pond'
+  s.decisions = [{
+    at: dayPlanNow.toISOString(),
+    startedAt: dayPlanNow.toISOString(),
+    endedAt: dayPlanNow.toISOString(),
+    changes: { place: 'studio' },
+    consider: '', notice: '', interest: '', action: 'look', params: {},
+    because: 'the seed pot is dry and the a bean is thirsty',
+    say: '',
+    think: 'I want to curiosity about the a notice board',
+    next: '',
+    ok: true,
+    result: 'I looked at the a wheelbarrow.',
+    secs: 20,
+    model: 'stub',
+  }]
+  ;(s as unknown as { made: unknown[] }).made = [{
+    at: dayPlanNow.toISOString(),
+    kind: 'painting',
+    title: 'the house',
+    note: { works: 'the a brush line holds', weak: 'I want to curiosity about the roof', next: 'paint the a door' },
+  }]
+  s.paintTries = [{
+    at: dayPlanNow.toISOString(),
+    try: 1,
+    id: 'p1',
+    title: 'the house',
+    subject: 'house',
+    look: 'house',
+    guide: '',
+    shapes: 1,
+    works: 'the a line holds',
+    weak: '',
+    next: '',
+    reads: 2,
+    verdict: 'failed',
+    fixes: [],
+    passed: false,
+    outcome: 'judged',
+    reason: 'the a judge saw a doubled article',
+  } as unknown as NonNullable<CreatureState['paintTries']>[number]]
+  s.lastResult = 'You looked at the a wheelbarrow.'
+  const fixes = tidyPlainText(s)
+  if (!fixes.length) return 'tidyPlainText changed nothing'
+  const why = s.plan?.parts?.[0]?.why ?? ''
+  const note = s.plan?.parts?.[0]?.note ?? ''
+  if (/\b(the|a|an)\s+(the|a|an)\b/i.test(`${why} ${note}`)) return `a doubled article stayed in the plan text: ${why} | ${note}`
+  if (/\bI want to (?:curiosity|energy)\b/i.test(`${why} ${note}`)) return `a glued prefix stayed in the plan text: ${why} | ${note}`
+  if (s.decisions[0].because !== 'the seed pot is dry and the bean is thirsty') return `stored because was not fixed: ${s.decisions[0].because}`
+  if (/I want to curiosity|\b(the|a|an)\s+(the|a|an)\b/i.test(String(s.decisions[0].think ?? ''))) return `stored thought was not fixed: ${s.decisions[0].think}`
+  if (s.decisions[0].result !== 'I looked at the wheelbarrow.') return `stored result was not fixed: ${s.decisions[0].result}`
+  if (s.thought !== 'I am curious about the pond') return `state thought was not fixed: ${s.thought}`
+  const made = ((s as unknown as { made: { note?: { works?: string; weak?: string; next?: string } }[] }).made[0]).note
+  if (!made || /\b(the|a|an)\s+(the|a|an)\b/i.test(`${made.works} ${made.weak} ${made.next}`) || /I want to curiosity/i.test(`${made.weak}`))
+    return `made verdict reasons were not fixed: ${JSON.stringify(made)}`
+  if (/\b(the|a|an)\s+(the|a|an)\b/i.test(String(s.paintTries?.[0]?.reason ?? ''))) return `paint verdict reason was not fixed: ${s.paintTries?.[0]?.reason}`
+  if (s.lastResult !== 'You looked at the wheelbarrow.') return `lastResult was not fixed: ${s.lastResult}`
   return null
 })
 

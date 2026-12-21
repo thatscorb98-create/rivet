@@ -70,10 +70,13 @@ import { SPOTS } from '../../shared/zoo'
 import type { Made } from '../../shared/zoo'
 import type { YardFile } from '../../shared/changes'
 import { appendTrace, latestActMs, normalizeActLog } from './trace'
+import { plainWriting } from '../../shared/words'
 import {
   applyHighNeedReplan,
   applyPlanDecision,
+  currentPlanPartWhat,
   ensureBlockPlan,
+  goalNeedsPlain,
   planPartText,
   planWindowOfTime,
   reasonForAct,
@@ -1017,8 +1020,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   const prevDaily = state.plan
   const daily = ensureBlockPlan(state, blockStart)
   const recalledBlock = retrieveMemories(state, blockStart)
+  const partAtStart =
+    daily.part !== null && daily.part >= 0 && daily.part < daily.parts.length
+      ? daily.parts[daily.part]
+      : daily.parts.find((p) => p.status !== 'dropped' && p.status !== 'missed' && p.status !== 'done') ?? null
+  const startGoal = plainWriting(partAtStart?.what ?? '') || plainWriting(intention?.title ?? '') || 'open time'
   const plan: Plan = {
-    goal: intention?.title ?? 'the next five minutes',
+    goal: startGoal,
     steps: [],
     step: 0,
     move: '',
@@ -1097,6 +1105,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   let goalWhyNot = 'the block filled with other real work first'
   /** the last act he really did, and whether he walked there first */
   let lastAction = ''
+  let lastActGoal = ''
   let lastWasWalk = false
   /** true once this block has spent its one rest or quiet filler */
   let restedThisBlock = false
@@ -2341,6 +2350,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       }
     }
     const chosen: Chosen = chosenNow
+    // Every shown line goes through the plain-writing pass before it is stored.
+    chosen.because = plainWriting(chosen.because)
+    chosen.doing = plainWriting(chosen.doing ?? '')
+    chosen.think = plainWriting(chosen.think ?? '')
+    chosen.say = plainWriting(chosen.say ?? '')
+    chosen.next = plainWriting(chosen.next ?? '')
     let decisionPlan: PlanDecision | null = null
     // the act is always one the yard offers, here or in the wider list: a visit
     // that narrows the offers must not leave the chosen act without its seconds
@@ -2407,6 +2422,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // what he said when he did it
     const params = chosen.action === 'obey' && chosen.say ? { ...chosen.params, say: chosen.say } : chosen.params
     const beforeActivity = state.activity
+    lastActGoal = chosen.doing || plainWriting(offer.label || '') || chosen.action
+    if (!plan.goal || goalNeedsPlain(plan.goal)) plan.goal = currentPlanPartWhat(state.plan) || lastActGoal
     if (chosen.action === 'paint') painting = true
     let result = perform({
       state,
@@ -2434,6 +2451,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         log: args.log,
       })
     }
+    if (result.message) result.message = plainWriting(result.message)
+    if (state.lastResult) state.lastResult = plainWriting(state.lastResult)
     if (chosen.action === 'obey') {
       const lastTrace = latestActMs(state)
       if (lastTrace > Date.parse(result.timestamp)) result = { ...result, timestamp: new Date(lastTrace).toISOString() }
@@ -2529,7 +2548,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // to the next real act that is offered, and the failed one stays banned.
       continue
     }
-    if (firstPlanPick || (chosen.planChoice && chosen.planChoice !== 'follow')) {
+    if (state.plan) {
+      // Every real act is checked against the open part. It either serves the
+      // part, or the plan carries a fresh plain first-person reason for leaving
+      // it; an open-window part is paused, never dropped.
       decisionPlan = applyPlanDecision({
         state,
         chosen,
@@ -2544,6 +2566,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         plan.openTime = state.plan.openTime ?? plan.openTime
         plan.droppedParts = state.plan.droppedParts ?? plan.droppedParts
         plan.partNote = state.plan.partNote ?? plan.partNote
+        if (goalNeedsPlain(plan.goal)) plan.goal = currentPlanPartWhat(state.plan) || lastActGoal || 'open time'
         state.plan = plan
       }
       if (decisionPlan.choice !== 'follow') {
@@ -2648,7 +2671,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const say = chosen.say === state.lastLine ? offer.label : chosen.say
     // an act label is not a line he said: it never becomes his last line, his
     // thought on the page, or a note in the small thoughts array
-    const spoken = say && !isActLabel(say) ? say : ''
+    const spoken = say && !isActLabel(say) ? plainWriting(say) : ''
     if (spoken) state.lastLine = spoken
 
     // what he said and what he thought, kept apart
@@ -2722,15 +2745,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       interest: chosen.interest,
       action: chosen.action,
       params: chosen.params,
-      because: chosen.because,
-      say,
+      because: plainWriting(chosen.because),
+      say: plainWriting(say),
       // a thought is kept only for an act that really ran, and it is his own
       // words. An act the yard took without words says what the world answered,
       // so every real act reads as itself in the log and none of them lies.
-      think: chosen.think || wonderThought || (result.success ? thoughtLine(state).slice(0, 120) : ''),
-      next: chosen.next,
+      think: plainWriting(chosen.think || wonderThought || (result.success ? thoughtLine(state).slice(0, 120) : '')),
+      next: plainWriting(chosen.next),
       ok: result.success,
-      result: result.message.slice(0, 160),
+      result: plainWriting(result.message).slice(0, 160),
       learned: result.observations[0] ? result.observations[0].slice(0, 160) : undefined,
       intention: intention?.title ?? '',
       ...withPlanFields(
@@ -2938,7 +2961,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   plan.note = `${summary}. It stopped because ${why}.${goalLine}`
   if (intention) {
     state.intention = intention
-    plan.goal = intention.title
+    plan.goal = plainWriting(intention.title)
+    if (goalNeedsPlain(plan.goal)) plan.goal = currentPlanPartWhat(plan) || lastActGoal || 'open time'
     plan.task = {
       title: intention.title,
       minutes: Math.max(1, Math.round(blockSecs / 60)),
@@ -2947,6 +2971,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
   } else {
     state.intention = null
+    if (goalNeedsPlain(plan.goal)) plan.goal = currentPlanPartWhat(plan) || lastActGoal || 'open time'
   }
   if (lastAction && goalNow && !goalDone) args.log(`the goal was not done; the last real act was ${lastAction}`)
   // The strip keeps the activity written by the last real act. The block's

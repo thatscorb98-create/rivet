@@ -1,5 +1,5 @@
 import type { CreatureState } from '../../shared/types'
-import { realWords, wholeTitle } from '../../shared/words'
+import { plainWriting, realWords, wholeTitle } from '../../shared/words'
 import { POT_NAME, wishesOf } from '../../shared/mind'
 import { SUBJECT_KEYS, subjectTitle, titleFits, titleFitsPaint, isCoreSubject, uniqueTitle, type SubjectKey } from '../../shared/subjects'
 import { readingOf } from '../../shared/reads'
@@ -184,4 +184,77 @@ export function prunePlaces(state: CreatureState): string[] {
   const gone = Object.keys(places).filter((key) => !YARD_PLACES.includes(key))
   for (const key of gone) delete places[key]
   return gone
+}
+
+/**
+ * One plain-writing pass over the stored sentences he shows: part why and
+ * notes, decision because and thoughts, wonder lines, and verdict reasons.
+ * Only the doubled articles and glued prefixes change; real words stay.
+ */
+export function tidyPlainText(state: CreatureState): string[] {
+  const changes: string[] = []
+  const fix = (obj: Record<string, unknown> | null | undefined, key: string, label: string): void => {
+    if (!obj) return
+    const before = obj[key]
+    if (typeof before !== 'string' || !before) return
+    const after = plainWriting(before)
+    if (after !== before && after) {
+      obj[key] = after
+      changes.push(`${label}: ${after}`)
+    }
+  }
+  if (state.plan) {
+    for (const part of state.plan.parts ?? []) {
+      fix(part as unknown as Record<string, unknown>, 'what', 'part')
+      fix(part as unknown as Record<string, unknown>, 'why', 'part why')
+      fix(part as unknown as Record<string, unknown>, 'note', 'part note')
+    }
+    for (const rec of state.plan.droppedParts ?? []) {
+      fix(rec as unknown as Record<string, unknown>, 'what', 'dropped part')
+      fix(rec as unknown as Record<string, unknown>, 'why', 'dropped why')
+      fix(rec as unknown as Record<string, unknown>, 'note', 'dropped note')
+    }
+    fix(state.plan as unknown as Record<string, unknown>, 'partNote', 'plan note')
+    fix(state.plan as unknown as Record<string, unknown>, 'note', 'plan note')
+  }
+  for (const w of ((state as unknown as { wonders?: Record<string, unknown>[] }).wonders ?? [])) {
+    fix(w, 'what', 'wonder')
+    fix(w, 'question', 'wonder question')
+    fix(w, 'text', 'wonder text')
+    fix(w, 'thought', 'wonder thought')
+    fix(w, 'found', 'wonder found')
+    fix(w, 'closedWhy', 'wonder note')
+  }
+  for (const d of state.decisions ?? []) {
+    fix(d as unknown as Record<string, unknown>, 'because', 'because')
+    fix(d as unknown as Record<string, unknown>, 'think', 'thought')
+    fix(d as unknown as Record<string, unknown>, 'say', 'line')
+    fix(d as unknown as Record<string, unknown>, 'planWhy', 'plan reason')
+    fix(d as unknown as Record<string, unknown>, 'result', 'result')
+  }
+  if (state.thought) {
+    const fixed = plainWriting(state.thought)
+    if (fixed !== state.thought) {
+      state.thought = fixed
+      changes.push(`thought: ${fixed}`)
+    }
+  }
+  for (const t of state.thoughts ?? []) fix(t as unknown as Record<string, unknown>, 'text', 'thought')
+  for (const t of state.thoughtLog ?? []) fix(t as unknown as Record<string, unknown>, 'text', 'thought')
+  for (const m of ((state as unknown as { made?: Made[] }).made ?? [])) {
+    if (m.note) {
+      fix(m.note as unknown as Record<string, unknown>, 'works', 'verdict')
+      fix(m.note as unknown as Record<string, unknown>, 'weak', 'verdict')
+      fix(m.note as unknown as Record<string, unknown>, 'next', 'verdict')
+    }
+  }
+  for (const t of state.paintTries ?? []) {
+    fix(t as unknown as Record<string, unknown>, 'reason', 'paint reason')
+    fix(t as unknown as Record<string, unknown>, 'error', 'paint error')
+  }
+  for (const j of state.journal ?? []) fix(j as unknown as Record<string, unknown>, 'text', 'journal')
+  for (const b of state.board ?? []) fix(b as unknown as Record<string, unknown>, 'text', 'board')
+  for (const f of state.finished ?? []) fix(f as unknown as Record<string, unknown>, 'text', 'finished')
+  fix(state as unknown as Record<string, unknown>, 'lastResult', 'last result')
+  return changes
 }

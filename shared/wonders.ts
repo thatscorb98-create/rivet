@@ -1,6 +1,7 @@
 import type { CreatureState } from './types'
 import { tidySubject } from './painting'
 import { choreDoneTwiceToday } from './dayacts'
+import { plainWriting } from './words'
 
 /**
  * One thing he is wondering about, with a real end.
@@ -40,7 +41,7 @@ export type WonderRecord = {
 export const WONDER_MAX_OPEN = 2
 export const WONDER_LETGO_MS = 30 * 60_000
 /** A wonder about one thing rests this long after it opens or closes. */
-export const WONDER_REPEAT_MS = 6 * 60 * 60_000
+export const WONDER_REPEAT_MS = 24 * 60 * 60_000
 
 /** The normalized thing a wonder names, so "The house." and "the house" match. */
 export function wonderKey(raw: string): string {
@@ -119,6 +120,8 @@ const WONDER_VERB_WORDS = new Set([
   'ask', 'asks', 'asked',
   'use', 'uses', 'used',
   'find', 'finds', 'found',
+  'wait', 'waits', 'waited', 'float', 'floats', 'floated', 'fade', 'fades', 'faded',
+  'move', 'moves', 'moved', 'ring', 'rings', 'ringed', 'go', 'goes', 'went',
 ])
 
 /** Real nouns ending in -ing or -ed that are allowed in a wonder name. */
@@ -171,10 +174,28 @@ const knownPhraseIndices = (words: string[]): Set<number> => {
   return out
 }
 
+/** A time phrase is not a thing to wonder about. */
+export const wonderHasTimePhrase = (raw: unknown): boolean => {
+  const text = String(raw ?? '').replace(/\s+/g, ' ').trim()
+  if (!text) return false
+  return /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|sixty|\d+)[\s-]+(?:second|seconds|minute|minutes|hour|hours|day|days|week|weeks|month|months)\b/i.test(text) || /\b(?:full\s+)?five[\s-]?minutes?\b/i.test(text)
+}
+
+/** A bare place label is a template, not a thing or question to wonder about. */
+const WONDER_TEMPLATE_PLACES = new Set(['yard', 'house', 'garden', 'garden bed', 'park', 'street', 'porch', 'middle of yard', 'middle of the yard', 'the middle of the yard'])
+export const wonderIsTemplatePlace = (raw: unknown): boolean => {
+  const key = wonderKey(String(raw ?? ''))
+  return Boolean(key && WONDER_TEMPLATE_PLACES.has(key))
+}
+
 /** A wonder name must be a short noun phrase with no verb or made-up doing word. */
 export function wonderNameOk(raw: string): boolean {
+  const text = String(raw ?? '').trim()
+  if (!text || wonderHasTimePhrase(text)) return false
   const words = wonderWordsOf(raw)
   if (!words.length || words.length > 6) return false
+  if (words[words.length - 1]!.length === 1) return false
+  if (words.includes('along')) return false
   if (words.every((w) => WONDER_STOP.has(w))) return false
   const known = knownPhraseIndices(words)
   for (let i = 0; i < words.length; i++) {
@@ -522,8 +543,13 @@ export function addWonder(
   const host = state as unknown as { wonders?: WonderRecord[] }
   expireWonders(state, now)
   const at = args.at ?? now.toISOString()
+  const rawWhat = String(args.what ?? '').trim()
+  if (/\b[a-z]$/i.test(rawWhat) || wonderHasTimePhrase(rawWhat) || wonderIsTemplatePlace(rawWhat)) return null
   const what = cleanWonderWhat(args.what)
-  if (!what || !wonderNameOk(what)) return null
+  if (!what || !wonderNameOk(what) || wonderIsTemplatePlace(what)) return null
+  const question = plainWriting(args.question ?? '')
+  const text = plainWriting(args.text ?? '')
+  if (wonderHasTimePhrase(what) || wonderHasTimePhrase(question) || wonderHasTimePhrase(text)) return null
   const place = args.place || wonderPlaceOf(what)
   const list = host.wonders ?? []
   // The same thing is left alone while it is open or for six hours after it
@@ -542,10 +568,10 @@ export function addWonder(
   const made: WonderRecord = {
     id: `w-${at}-${list.length + 1}`,
     at,
-    what,
+    what: plainWriting(what),
     ...(place ? { place } : {}),
-    ...(args.text ? { text: args.text } : {}),
-    ...(args.question ? { question: args.question } : {}),
+    ...(text ? { text } : {}),
+    ...(question ? { question } : {}),
     status: 'open',
   }
   host.wonders = [...list, made].slice(-40)
@@ -666,6 +692,59 @@ export function placeAllDoneToday(state: CreatureState, place: string, now: Date
     done.add(String(d.action ?? ''))
   }
   return needed.every((a) => done.has(a) || choreDoneTwiceToday(state, a, now))
+}
+
+/**
+ * Clean the stored wonder list: drop time phrases, lone letters, glued verb
+ * fragments and bare place templates, drop a repeat of a recent topic, keep the
+ * newest first history under the 40 cap, and plain-write every shown line.
+ */
+export function tidyWonders(state: CreatureState, now: Date = new Date()): string[] {
+  void now
+  const host = state as unknown as { wonders?: WonderRecord[] }
+  const list = Array.isArray(host.wonders) ? host.wonders : []
+  const changes: string[] = []
+  const keptNewest: WonderRecord[] = []
+  const recent = new Map<string, number>()
+  for (const w of [...list].sort((a, b) => ms(a.at) - ms(b.at)).reverse()) {
+    if (!w) continue
+    const what0 = plainWriting(String(w.what ?? '').trim())
+    const question0 = plainWriting(w.question ?? '')
+    const text0 = plainWriting(w.text ?? '')
+    const bad =
+      !what0 ||
+      !wonderNameOk(what0) ||
+      wonderIsTemplatePlace(what0) ||
+      wonderHasTimePhrase(what0) ||
+      wonderHasTimePhrase(question0) ||
+      wonderHasTimePhrase(text0)
+    if (bad) {
+      changes.push(`dropped wonder "${String(w.what ?? '')}"`)
+      continue
+    }
+    const key = wonderKey(what0)
+    const at = ms(w.at)
+    const lastAt = recent.get(key)
+    if (lastAt !== undefined && Number.isFinite(at) && Number.isFinite(lastAt) && Math.abs(lastAt - at) <= WONDER_REPEAT_MS) {
+      changes.push(`dropped repeated recent wonder "${what0}"`)
+      continue
+    }
+    recent.set(key, at)
+    const fixed: WonderRecord = {
+      ...w,
+      what: what0,
+      ...(question0 ? { question: question0 } : {}),
+      ...(text0 ? { text: text0 } : {}),
+      ...(w.thought ? { thought: plainWriting(w.thought) } : {}),
+      ...(w.found ? { found: plainWriting(w.found) } : {}),
+      ...(w.closedWhy ? { closedWhy: plainWriting(w.closedWhy) } : {}),
+    }
+    if (fixed.what !== w.what || fixed.question !== w.question || fixed.text !== w.text || fixed.thought !== w.thought || fixed.found !== w.found || fixed.closedWhy !== w.closedWhy) changes.push(`plain-wrote wonder "${what0}"`)
+    keptNewest.push(fixed)
+  }
+  const out = keptNewest.reverse().slice(-40)
+  if (out.length !== list.length || changes.length) host.wonders = out
+  return changes
 }
 
 /**

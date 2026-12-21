@@ -31,6 +31,9 @@ import { cleanLookupFailures } from '../shared/lookup'
 import { rescueThoughtQuestions } from '../shared/questions'
 import { mergeOpenAsks, reconcileAsks } from '../shared/asks'
 import { repairMadePages } from './mind/brief'
+import { tidyPlainText } from './mind/tidy'
+import { tidyDayPlan } from './mind/dayplan'
+import { tidyWonders } from '../shared/wonders'
 import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-topics'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
@@ -313,6 +316,15 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (repairMadePages(state as StateWithMade, madePath)) {
     write(state)
     console.log('made pages: missing page files repaired from state')
+  }
+  // Plain-writing pass over every stored sentence he shows, and repair old
+  // wonders and an old open-window dropped part at the start of the run.
+  const planFixes = tidyDayPlan(state, now)
+  const wonderFixes = tidyWonders(state, now)
+  const plainFixes = tidyPlainText(state)
+  if (planFixes.length || wonderFixes.length || plainFixes.length) {
+    write(state)
+    console.log(`plain writing: ${planFixes.length} plan fix(es), ${wonderFixes.length} wonder fix(es), ${plainFixes.length} stored sentence fix(es)`)
   }
   if (reconcileAsks(state)) {
     write(state)

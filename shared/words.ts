@@ -65,6 +65,41 @@ export function realWords(text: string): string {
 }
 
 /**
+ * One plain-writing pass for every sentence he shows.
+ *
+ * Models sometimes glue a prefix to a noun phrase ("I want to curiosity"), or
+ * stack two articles ("the a bean"). Fix those without cutting or removing the
+ * real words around them.
+ */
+export function plainWriting(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  let line = value.replace(/\s+/g, ' ').trim()
+  if (!line) return ''
+  // A doubled article keeps the one that reads right: "the a bean" -> "the bean",
+  // "a the pot" -> "the pot", "a a pot" -> "a pot".
+  let prev = ''
+  while (line !== prev) {
+    prev = line
+    line = line.replace(/\b(the|a|an)\s+(the|a|an)\b/gi, (_m, first: string, second: string) => {
+      if (/^the$/i.test(first)) return first
+      if (/^the$/i.test(second)) return second
+      return first
+    })
+  }
+  // A prefix must not glue itself to a noun, a mood word or a clause.
+  line = line
+    .replace(/\bI want to (?:curiosity|curiosities)\s+about\b/gi, 'I am curious about')
+    .replace(/\bI want to (?:curiosity|curiosities)\b/gi, 'I am curious')
+    .replace(/\bI notice (?:curiosity|curiosities)\s+about\b/gi, 'I am curious about')
+    .replace(/\bI want to energy\b/gi, 'I feel full of energy')
+    .replace(/\bI want to (the|a|an|my|some)\b/gi, 'I want to see $1')
+    .replace(/\bI want to (the|a|an)\s+(?:the|a|an)\b/gi, 'I want to see $1')
+    .replace(/\bI want to (company|quiet)\b/gi, 'I want $1')
+    .replace(/\bI want to making\b/gi, 'I want to make')
+  return line.replace(/\s+/g, ' ').trim()
+}
+
+/**
  * One short line, cut at a space and never through a word. The old cut was a
  * character count, which is why his page read "stubborn about small t".
  */

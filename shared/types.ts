@@ -358,7 +358,7 @@ export type DayPart = {
   /** end of this part's local-day window, in hours (0-24) */
   endHour?: number
   /** planned at breakfast, then changed, dropped, missed or added as the day went on */
-  status?: 'planned' | 'changed' | 'dropped' | 'missed' | 'added' | 'done'
+  status?: 'planned' | 'changed' | 'paused' | 'dropped' | 'missed' | 'added' | 'done'
   /** why it was changed or dropped, in plain words */
   note?: string
   revisedAt?: string

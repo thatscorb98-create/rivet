@@ -24,6 +24,7 @@ import { activeWonder, isTryAct, openWonders, recentWonderTryAt, wonderPlaceOf, 
 import { LOOKUP_CAP_WHY, lookupCapReached, lookupIdeaOf } from '../../shared/questions'
 import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreDoneTwiceToday } from '../../shared/dayacts'
 import { paintPendingBlocks } from '../../shared/painting'
+import { plainWriting } from '../../shared/words'
 
 /**
  * The world manifest: what is here, and every move that is really possible.
@@ -693,7 +694,7 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
     const potWish = builtOf(state).find((w) => w.build === 'pot' && w.pot && !w.pot.dead)
     const pot = potWish?.pot
     if (pot && !pot.dead && potWish && builtPlaceOf(potWish) === key) {
-      const seed = String(pot.seed ?? '').replace(/^the /, '')
+      const seed = String(pot.seed ?? '').replace(/^(?:the|a|an)\s+/i, '')
       if (pot.growth >= 0.9) return `the ${seed} in the seed pot is ripe and ready to pick`
       if (wetOf(pot.lastWateredAt, new Date()) < 0.9) return `the seed pot is dry and the ${seed} is thirsty`
     }
@@ -1880,7 +1881,7 @@ export function chooseBecause(
   line: string,
   now: Date = new Date(),
 ): { because: string; repeated: boolean } {
-  const clean = String(line ?? '').trim()
+  const clean = plainWriting(String(line ?? '').trim())
   const used = recentBecauseLines(state, action, now)
   const repeated = Boolean(clean) && used.some((u) => u.trim().toLowerCase() === clean.toLowerCase())
   if (repeated) return { because: stateBecauseOf(state, offer, now, [...used, clean]), repeated: true }

@@ -12,6 +12,7 @@ import {
   subjectPhrase,
 } from '../../shared/painting'
 import { isMapSceneSubject } from '../../shared/subjects'
+import { plainWriting } from '../../shared/words'
 import { isSelfPicture, type Made, type PaintQueueItem, type PaintTry, type PendingPainting } from '../../shared/zoo'
 import { syncWorld } from '../../shared/world'
 import { appendTrace } from './trace'
@@ -103,6 +104,16 @@ const markDecision = (state: CreatureState, from: string, to: string): void => {
 export const PAINT_PENDING_JUDGE_MAX = 10
 
 /** A short plain reason for a picture with no verdict yet. Never an http code. */
+const plainNote = (note: Critique | null): Critique | null =>
+  note
+    ? {
+        ...note,
+        works: plainWriting(note.works),
+        weak: plainWriting(note.weak),
+        next: plainWriting(note.next),
+      }
+    : null
+
 export const unjudgedPlainReason = (raw?: unknown): string => {
   const text = (typeof raw === 'string' ? raw : raw instanceof Error ? raw.message : String(raw ?? '')).trim()
   if (!text) return 'the judge did not answer yet'
@@ -292,7 +303,7 @@ export async function settlePendingPainting(args: {
       shapes = drawing.shapes.length
       const png = toPng(drawing)
       const seen = await judge(png, pending.title, subjectForJudge(pending), soul.art.rules.map((r) => r.text))
-      note = seen.note
+      note = plainNote(seen.note)
       error = seen.error ? plainJudgeReason(seen.error) : null
       lastModel = seen.model ?? null
       lastStatus = seen.status ?? null
@@ -882,7 +893,7 @@ export async function processPaintQueue(args: {
       subjectForJudge(head),
       soul.art.rules.map((r) => r.text),
     )
-    note = seen.note
+    note = plainNote(seen.note)
     error = seen.error ? plainJudgeReason(seen.error) : null
     model = seen.model ?? null
     status = seen.status ?? null
@@ -1142,7 +1153,7 @@ export async function judgePendingPaintings(args: {
     let error: string | null = null
     try {
       const seen = await judge(toPng(page.drawing), page.title, subjectForJudge(page), rules)
-      note = seen.note
+      note = plainNote(seen.note)
       error = seen.error
     } catch (err) {
       error = err instanceof Error ? err.message : String(err)
