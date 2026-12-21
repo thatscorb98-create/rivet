@@ -153,26 +153,32 @@
     }
   ],
   "facing": -2.6275290877001654,
-  "hour": 2.23,
+  "hour": 2.25,
   "localDate": "2026-12-21",
   "lastAction": "porch",
   "lastResult": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below.",
-  "thought": "looking at the porch",
-  "thoughtAt": "2026-12-21T07:14:45.657Z",
+  "thought": "I looked out from the porch over the yard. The chair faces the open grass and the path lies below.",
+  "thoughtAt": "2026-12-21T07:12:15.653Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T07:12:15.528Z",
-  "ticks": 10027,
+  "lastTick": "2026-12-21T07:15:49.760Z",
+  "ticks": 10028,
   "plan": {
     "goal": "make something real with my hands",
-    "steps": [],
+    "steps": [
+      "walking to the house",
+      "sitting on the porch",
+      "step forward from the porch",
+      "stand and think",
+      "looking at the porch"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-21T07:12:18.146Z",
-    "endsAt": "2026-12-21T07:17:18.146Z",
-    "outcome": "running",
+    "endsAt": "2026-12-21T07:15:05.657Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: I looked out from the porch over the yard. The chair faces the open grass and the path lies below. I wanted to make something real with my hands but only looked. The yard is open, the path is below, and the chair faces grass. No pic",
     "acts": [
       {
         "at": "house",
@@ -284,7 +290,8 @@
     ],
     "replan": null,
     "needsHandled": [],
-    "openTime": false
+    "openTime": false,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -462,13 +469,6 @@
   ],
   "journal": [
     {
-      "at": "2026-12-21T06:06:25.827Z",
-      "day": 15,
-      "block": "look after the small things in the yard",
-      "text": "After entering the house I paused at the table, then gazed at the porch where the boards were swept and empty. I sat on the porch as night fell, watching the yard. I arranged the crayons from dark to light and sealed the tin, the eighth time. I noted the porch was ready while waiting to plant beans and paint.",
-      "source": "glm"
-    },
-    {
       "at": "2026-12-21T06:07:19.264Z",
       "day": 15,
       "block": "look after the small things in the yard",
@@ -621,6 +621,13 @@
       "day": 15,
       "block": "make something real with my hands",
       "text": "I walked to the workbench corner, the plane gliding over the clamped plank until shavings curled, smoothing two hundred fifteen boards, then sawed a board to length, the cut squaring the twenty fourteen pieces, while earlier I planted beans and painted the water band; now the bench holds both planed and cut boards, ready for the next step",
+      "source": "glm"
+    },
+    {
+      "at": "2026-12-21T07:15:49.717Z",
+      "day": 15,
+      "block": "make something real with my hands",
+      "text": "At 2:15 I entered my house, passed the table, then rested on the porch. I turned the step over and found nothing, as expected. Looking out, the chair faced the grass and the path slipped below; I longed to craft something real with my hands, but all I did was watch.",
       "source": "glm"
     }
   ],
@@ -10865,7 +10872,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16597,
+  "signalsSeenId": 16598,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11049,32 +11056,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50748807144-b2",
-    "at": "2026-12-21T07:14:45.661Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-21T07:12:38.916Z",
-      "kind": "observe",
-      "text": "You are at the house. The door of your house, and the step in front of it. — Your body is doing this: I walked to the house, in through its open door, and stopped inside at the table."
-    },
-    {
-      "at": "2026-12-21T07:12:38.917Z",
-      "kind": "decide",
-      "text": "arrival: porch at house"
-    },
-    {
-      "at": "2026-12-21T07:12:38.920Z",
-      "kind": "decide",
-      "text": "because line was already used in the last hour, so his state gives: I feel bright and I want to make something of it"
-    },
-    {
-      "at": "2026-12-21T07:12:38.920Z",
-      "kind": "decide",
-      "text": "porch: I feel bright and I want to make something of it",
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-21T07:12:38.920Z",
       "kind": "validate",
@@ -11260,6 +11243,26 @@
       "at": "2026-12-21T07:14:45.661Z",
       "kind": "memory",
       "text": "kept: You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
+    },
+    {
+      "at": "2026-12-21T07:15:05.958Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-21T07:15:06.153Z",
+      "kind": "observe",
+      "text": "It is day 15, 02:13. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
+    },
+    {
+      "at": "2026-12-21T07:15:06.153Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T07:15:06.153Z",
+      "kind": "worker",
+      "text": "the block closed: 5 acts over 161 of 300 seconds: walking to the house; sitting on the porch; step forward from the porch; stand and think; looking at the porch"
     }
   ],
   "lastCall": {
