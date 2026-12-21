@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 15,
   "mood": 1,
-  "energy": 0.943,
+  "energy": 0.94,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0.116,
-    "making": 0.815,
+    "making": 0.83,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "loading the wheelbarrow and pushing it",
-  "place": "sandbox",
+  "activity": "finding that it cannot be done just now",
+  "place": "netcafe",
   "spot": {
-    "x": -7.15,
-    "z": 9.1
+    "x": 5.8,
+    "z": -6.4
   },
-  "indoors": false,
+  "indoors": true,
   "house": {
     "repairs": [
       {
@@ -152,11 +152,11 @@
       "text": "You wrote a page called \"the sky\" and put it up where the person can open it."
     }
   ],
-  "facing": -2.2,
+  "facing": 1.5708,
   "hour": 8.05,
   "localDate": "2026-12-21",
-  "lastAction": "sandbox",
-  "lastResult": "You loaded the wheelbarrow and pushed it to a new spot on the sandbox plot. The load and the mound moved with it.",
+  "lastAction": "netcafe",
+  "lastResult": "You already tried lookup for the point in the last six hours. Try something else there.",
   "thought": "I stayed in the yard. The greenhouse waited outside.",
   "thoughtAt": "2026-12-21T12:59:05.486Z",
   "resting": false,
@@ -168,20 +168,31 @@
     "sideIntention": "walk to board",
     "steps": [],
     "step": 0,
-    "move": "",
+    "move": "netcafe",
     "startedAt": "2026-12-21T13:03:36.826Z",
     "endsAt": "2026-12-21T13:08:36.826Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
+    "acts": [
+      {
+        "at": "netcafe",
+        "do": "walking to the computer to look for an answer to my question",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the internet cafe",
+        "startedAt": "2026-12-21T13:03:37.446Z",
+        "endedAt": "2026-12-21T13:03:57.446Z"
+      }
+    ],
     "task": {
       "title": "walk to board",
       "minutes": 5,
       "step": 1,
       "of": 1
     },
-    "decided": 0,
+    "decided": 2,
     "day": "2026-12-21",
     "parts": [
       {
@@ -273,16 +284,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-21T12:48:58.541Z",
-      "kind": "act",
-      "text": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
-    },
-    {
-      "at": "2026-12-21T12:50:27.848Z",
-      "kind": "act",
-      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
-    },
-    {
       "at": "2026-12-21T12:50:48.028Z",
       "kind": "act",
       "text": "I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder."
@@ -351,6 +352,16 @@
       "at": "2026-12-21T13:01:55.848Z",
       "kind": "act",
       "text": "You loaded the wheelbarrow and pushed it to a new spot on the sandbox plot. The load and the mound moved with it."
+    },
+    {
+      "at": "2026-12-21T13:03:37.446Z",
+      "kind": "act",
+      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
+    },
+    {
+      "at": "2026-12-21T13:03:57.564Z",
+      "kind": "act",
+      "text": "You already tried lookup for the point in the last six hours. Try something else there."
     }
   ],
   "letters": [
@@ -583,14 +594,19 @@
       "lastAt": "2026-12-20T02:31:19.778Z",
       "lastText": "walked to the street bench",
       "count": 350
+    },
+    "netcafe": {
+      "lastAt": "2026-12-21T13:03:37.446Z",
+      "lastText": "walked to the internet cafe",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.819,
-    "energy": 0.943,
-    "wonder": 0.99,
-    "joy": 0.97,
-    "calm": 0.69
+    "fullness": 0.817,
+    "energy": 0.94,
+    "wonder": 0.985,
+    "joy": 0.96,
+    "calm": 0.68
   },
   "frustration": 1,
   "project": null,
@@ -611,7 +627,7 @@
         "place": "middle"
       }
     ],
-    "last": "You loaded the wheelbarrow and pushed it to a new spot on the sandbox plot. The load and the mound moved with it.",
+    "last": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -629,11 +645,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-21T07:32:26.220Z",
-        "growth": 0.8985268333333328,
-        "hoursGrown": 5.991563333333333,
+        "growth": 0.9027600833333328,
+        "hoursGrown": 6.019785,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T07:32:26.220Z",
-        "at": "2026-12-21T13:01:55.848Z",
+        "at": "2026-12-21T13:03:37.446Z",
         "picked": 19,
         "pickedAt": "2026-12-21T07:31:53.404Z",
         "tends": 1,
@@ -730,19 +746,19 @@
             "grown": 1
           }
         ],
-        "stage": "grown",
-        "stageWords": "a leafy plant standing up",
-        "ripe": false
+        "stage": "ripe",
+        "stageWords": "ripe, with the food ready to pick",
+        "ripe": true
       },
       {
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-21T08:30:47.876Z",
-        "growth": 0.6778321666666665,
-        "hoursGrown": 4.518881111111106,
+        "growth": 0.6820654166666664,
+        "hoursGrown": 4.547102777777773,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T08:30:47.876Z",
-        "at": "2026-12-21T13:01:55.848Z",
+        "at": "2026-12-21T13:03:37.446Z",
         "picked": 14,
         "pickedAt": "2026-12-21T08:23:30.059Z",
         "tends": 0,
@@ -819,14 +835,14 @@
         "name": "the bean",
         "seed": "bean",
         "stage": "one green shoot",
-        "growth": 0.11809320833333335,
-        "wet": 0.982,
+        "growth": 0.12929795833333335,
+        "wet": 0.981,
         "ripe": false,
         "dead": false,
         "picked": 11
       }
     ],
-    "at": "2026-12-21T13:01:55.848Z",
+    "at": "2026-12-21T13:03:37.446Z",
     "work": [
       {
         "at": "2026-12-21T08:00:26.081Z",
@@ -10196,7 +10212,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 17019,
+  "signalsSeenId": 17020,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10377,80 +10393,9 @@
   ],
   "worker": {
     "run": "50805855486-b2",
-    "at": "2026-12-21T13:03:36.867Z"
+    "at": "2026-12-21T13:03:57.565Z"
   },
   "events": [
-    {
-      "at": "2026-12-21T13:00:37.795Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-21T13:00:37.799Z",
-      "kind": "act",
-      "text": "walk to sandbox to filling the bucket and carrying it (20 s)"
-    },
-    {
-      "at": "2026-12-21T13:00:37.799Z",
-      "kind": "result",
-      "text": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2026-12-21T13:00:37.799Z",
-      "kind": "observe",
-      "text": "Close by: the sandbox, a house-sized wooden box full of sand on its own plot, with a path to it; the bucket, a metal bucket sitting on the wooden edge of the sandbox."
-    },
-    {
-      "at": "2026-12-21T13:00:37.799Z",
-      "kind": "memory",
-      "text": "kept: You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2026-12-21T13:00:57.909Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: bucket, pushbarrow, scrape"
-    },
-    {
-      "at": "2026-12-21T13:00:57.928Z",
-      "kind": "observe",
-      "text": "It is day 15, 08:00. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2026-12-21T13:00:57.928Z",
-      "kind": "decide",
-      "text": "arrival: bucket at sandbox"
-    },
-    {
-      "at": "2026-12-21T13:00:57.930Z",
-      "kind": "decide",
-      "text": "bucket: the making want is loud and I want to make something",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T13:00:57.930Z",
-      "kind": "validate",
-      "text": "bucket is allowed now, 37 seconds"
-    },
-    {
-      "at": "2026-12-21T13:00:57.935Z",
-      "kind": "decide",
-      "text": "plan break: I want to make something"
-    },
-    {
-      "at": "2026-12-21T13:00:57.936Z",
-      "kind": "act",
-      "text": "filling the bucket and carrying it (37 s)"
-    },
-    {
-      "at": "2026-12-21T13:00:57.936Z",
-      "kind": "result",
-      "text": "You carried the full bucket along the edge and tipped it onto the mound. The bucket is empty and the mound is higher."
-    },
-    {
-      "at": "2026-12-21T13:00:57.936Z",
-      "kind": "observe",
-      "text": "The bucket is light again, and the mound grew by the sand it carried."
-    },
     {
       "at": "2026-12-21T13:00:57.936Z",
       "kind": "memory",
@@ -10582,6 +10527,78 @@
       "at": "2026-12-21T13:03:36.867Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds"
+    },
+    {
+      "at": "2026-12-21T13:03:37.258Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: scrape"
+    },
+    {
+      "at": "2026-12-21T13:03:37.444Z",
+      "kind": "observe",
+      "text": "It is day 15, 08:03. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the sandbox. A wooden frame full of sand, past the old edge of the yard."
+    },
+    {
+      "at": "2026-12-21T13:03:37.445Z",
+      "kind": "decide",
+      "text": "walk: going to the computer for an answer to my question"
+    },
+    {
+      "at": "2026-12-21T13:03:37.446Z",
+      "kind": "decide",
+      "text": "walk: I want to go to the computer to find an answer to my question",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T13:03:37.446Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-21T13:03:37.450Z",
+      "kind": "act",
+      "text": "walking to the computer to look for an answer to my question (20 s)"
+    },
+    {
+      "at": "2026-12-21T13:03:37.450Z",
+      "kind": "result",
+      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
+    },
+    {
+      "at": "2026-12-21T13:03:37.450Z",
+      "kind": "observe",
+      "text": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
+    },
+    {
+      "at": "2026-12-21T13:03:37.450Z",
+      "kind": "memory",
+      "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the "
+    },
+    {
+      "at": "2026-12-21T13:03:57.563Z",
+      "kind": "observe",
+      "text": "You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there. — Your body is doing this: I walked to the internet cafe, in through its op"
+    },
+    {
+      "at": "2026-12-21T13:03:57.563Z",
+      "kind": "decide",
+      "text": "lookup: looking for an answer to my question"
+    },
+    {
+      "at": "2026-12-21T13:03:57.564Z",
+      "kind": "decide",
+      "text": "lookup: I want to find an answer to my question at the computer",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T13:03:57.564Z",
+      "kind": "validate",
+      "text": "lookup is allowed now, 37 seconds"
+    },
+    {
+      "at": "2026-12-21T13:03:57.564Z",
+      "kind": "error",
+      "text": "You already tried lookup for the point in the last six hours. Try something else there."
     }
   ],
   "lastCall": {
@@ -10593,30 +10610,13 @@
     "response": "{\"consider\":\"I stood at the board with a word to say\",\"notice\":\"the board says 'You are not free' and the morning light\",\"interest\":\"how I answer the notice on the board\",\"action\":{\"name\":\"readboard\"},\"doing\":\"I stand and read the park notice board\",\"because\":\"the day sits on me and I want to read the notice\",\"narration\":\"I read the board and it says 'You are not free'\",\"think\":\"I have a word to say about the notice and what it means\",\"next_intention\":\"I might answer the notice my own way\",\"intention\":\"change\",\"task\":{\"title\":\"answer notice\",\"step\":1,\"of\":1},\"liked\":null,\"plan_choice\":\"break\",\"plan_why\":\"the day sits on me and I want to read the notice\",\"plan_part\":{\"at\":\"midday\",\"what\":\"answer the notice on the board\",\"why\":\"the day sits on me and I want to be gentle\"},\"pace\":\"keep\"}"
   },
   "last": {
-    "success": true,
-    "action": "pushbarrow",
-    "message": "You loaded the wheelbarrow and pushed it to a new spot on the sandbox plot. The load and the mound moved with it.",
-    "changes": {
-      "sandbox": "pushbarrow",
-      "barrowX": -4.78,
-      "barrowZ": 9.7,
-      "barrowFromX": -4.78,
-      "barrowFromZ": 8.5,
-      "loaded": 1,
-      "pushes": 196,
-      "pile": "pile-1797828345127-2",
-      "pileX": -5.96,
-      "pileZ": 9.75,
-      "pileFromX": -5.96,
-      "pileFromZ": 8.45,
-      "place": "sandbox",
-      "station": "the sandbox"
-    },
-    "observations": [
-      "The wheelbarrow stands at its new spot on the plot, and the sand mound moved to the same side."
-    ],
-    "timestamp": "2026-12-21T13:01:55.848Z",
-    "secs": 42
+    "success": false,
+    "action": "lookup",
+    "message": "You already tried lookup for the point in the last six hours. Try something else there.",
+    "changes": {},
+    "observations": [],
+    "timestamp": "2026-12-21T13:03:57.564Z",
+    "secs": 37
   },
   "intention": {
     "title": "walk to board",
@@ -10628,113 +10628,6 @@
     "place": "board"
   },
   "decisions": [
-    {
-      "at": "2026-12-21T11:46:16.247Z",
-      "startedAt": "2026-12-21T11:46:16.247Z",
-      "endedAt": "2026-12-21T11:46:16.247Z",
-      "changes": {
-        "sandbox": "bucket",
-        "full": true,
-        "carries": 217,
-        "bucketX": -8.15,
-        "bucketZ": 10.35,
-        "side": "east",
-        "hole": "hole-1797843068522-6",
-        "holes": 6,
-        "place": "sandbox",
-        "station": "the sandbox"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "bucket",
-      "params": {},
-      "because": "I want to fill the bucket with sand",
-      "say": "filling the bucket and carrying it",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You filled the bucket with sand from the sand and carried it along the edge. The bucket is full.",
-      "learned": "A hole is left in the sand, the bucket sits full on the edge, and the day is kept with it.",
-      "intention": "",
-      "planPart": "early morning: find an answer to my question about brushes — because I want to see what works for brushes",
-      "planChoice": "break",
-      "planWhy": "I fill the bucket with sand",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I tried to look up how do I get brushes that don't leave streaks on flat water colors on the computer, but I found nothing useful to read (none of the results fit the question). I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "Today at six forty‑two I walked into my house, stepped past the open door and paused at the table. I rested on the porch, the back pressed to the wall, while the yard spread with grass and a path below. I watched the yard from the chair facing the open grass and said I saw nothing painted, and the brush question stays unanswered.",
-          "why": "it is a line from my own journal",
-          "feeling": "wonder",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "looking at the porch",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        }
-      ],
-      "secs": 37,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T11:46:53.828Z",
-      "startedAt": "2026-12-21T11:46:53.828Z",
-      "endedAt": "2026-12-21T11:46:53.828Z",
-      "changes": {
-        "examined": "the statue",
-        "place": "sandbox"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "I want to look at the sandbox",
-      "say": "",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You looked at the statue of path. It is at step 5 of 5. The sand holds 6 holes and 2 mounds. The bucket is full on the edge, and the wheelbarrow is loaded on th",
-      "intention": "",
-      "planPart": "early morning: find an answer to my question about brushes — because I want to see what works for brushes",
-      "planChoice": "break",
-      "planWhy": "I look at the sandbox",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I tried to look up how do I get brushes that don't leave streaks on flat water colors on the computer, but I found nothing useful to read (none of the results fit the question). I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "Today at six forty‑two I walked into my house, stepped past the open door and paused at the table. I rested on the porch, the back pressed to the wall, while the yard spread with grass and a path below. I watched the yard from the chair facing the open grass and said I saw nothing painted, and the brush question stays unanswered.",
-          "why": "it is a line from my own journal",
-          "feeling": "wonder",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "looking at the porch",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-21T11:47:14.444Z",
       "startedAt": "2026-12-21T11:47:14.444Z",
@@ -14876,6 +14769,112 @@
       ],
       "secs": 42,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T13:03:37.446Z",
+      "startedAt": "2026-12-21T13:03:37.446Z",
+      "endedAt": "2026-12-21T13:03:37.446Z",
+      "changes": {
+        "place": "netcafe",
+        "room": "the internet cafe",
+        "station": "the computer desk",
+        "indoors": true,
+        "entered": true,
+        "via": "door"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "netcafe"
+      },
+      "because": "I want to walk to the netcafe",
+      "say": "",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a",
+      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose.",
+      "intention": "walk to board",
+      "planPart": "morning: find an answer to my question about brushes — because I want to see what works for brushes",
+      "planChoice": "follow",
+      "planWhy": "I walk to the netcafe",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "Today I set out to walk to the greenhouse.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "the leaning ladder",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "memory",
+          "text": "loading the wheelbarrow and pushing it",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T13:03:57.564Z",
+      "startedAt": "2026-12-21T13:03:57.564Z",
+      "endedAt": "2026-12-21T13:03:57.564Z",
+      "changes": {
+        "place": "netcafe"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "lookup",
+      "params": {
+        "query": "how do I get brushes that don't leave streaks on flat water colors?",
+        "question": "how do I get brushes that don't leave streaks on flat water colors?"
+      },
+      "because": "I want to find an answer to my question at the computer",
+      "say": "",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "You already tried lookup for the point in the last six hours. Try something else there.",
+      "planPart": "morning: find an answer to my question about brushes — because I want to see what works for brushes",
+      "planChoice": "follow",
+      "planWhy": "I am taking the next step for myself here",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "Today I set out to walk to the greenhouse.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "the leaning ladder",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "memory",
+          "text": "loading the wheelbarrow and pushing it",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 37,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -15261,20 +15260,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-21T12:22:21.049Z",
-      "action": "follow",
-      "what": "step forward into the warm air",
-      "place": "greenhouse",
-      "felt": {
-        "fullness": 92,
-        "energy": 98,
-        "wonder": 100,
-        "joy": 92,
-        "calm": 65
-      },
-      "said": "the light is clean on the glass"
-    },
     {
       "at": "2026-12-21T12:23:05.823Z",
       "action": "prune",
@@ -15818,6 +15803,19 @@
         "calm": 69
       },
       "said": "loading the wheelbarrow and pushing it"
+    },
+    {
+      "at": "2026-12-21T13:03:37.446Z",
+      "action": "walk",
+      "what": "walking to the computer to look for an answer to my question",
+      "place": "netcafe",
+      "felt": {
+        "fullness": 82,
+        "energy": 94,
+        "wonder": 99,
+        "joy": 96,
+        "calm": 68
+      }
     }
   ],
   "lastLine": "loading the wheelbarrow and pushing it",
@@ -16219,7 +16217,7 @@
       "text": "What would you like to paint"
     }
   ],
-  "activityAt": "2026-12-21T13:01:55.848Z",
+  "activityAt": "2026-12-21T13:03:37.446Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?"
@@ -16667,11 +16665,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-21T07:32:26.220Z",
-      "growth": 0.8985268333333328,
-      "hoursGrown": 5.991563333333333,
+      "growth": 0.9027600833333328,
+      "hoursGrown": 6.019785,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T07:32:26.220Z",
-      "at": "2026-12-21T13:01:55.848Z",
+      "at": "2026-12-21T13:03:37.446Z",
       "picked": 19,
       "pickedAt": "2026-12-21T07:31:53.404Z",
       "tends": 1,
@@ -16768,19 +16766,19 @@
           "grown": 1
         }
       ],
-      "stage": "grown",
-      "stageWords": "a leafy plant standing up",
-      "ripe": false
+      "stage": "ripe",
+      "stageWords": "ripe, with the food ready to pick",
+      "ripe": true
     },
     {
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-21T08:30:47.876Z",
-      "growth": 0.6778321666666665,
-      "hoursGrown": 4.518881111111106,
+      "growth": 0.6820654166666664,
+      "hoursGrown": 4.547102777777773,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T08:30:47.876Z",
-      "at": "2026-12-21T13:01:55.848Z",
+      "at": "2026-12-21T13:03:37.446Z",
       "picked": 14,
       "pickedAt": "2026-12-21T08:23:30.059Z",
       "tends": 0,
@@ -16925,17 +16923,6 @@
     "scrapes": 275
   },
   "trace": [
-    {
-      "at": "2026-12-21T08:21:40.689Z",
-      "action": "walk",
-      "place": "garden"
-    },
-    {
-      "at": "2026-12-21T08:22:00.989Z",
-      "action": "water",
-      "place": "garden",
-      "station": "the garden bed"
-    },
     {
       "at": "2026-12-21T08:22:37.791Z",
       "action": "examine",
@@ -19910,10 +19897,28 @@
       "title": "walk to board",
       "doneWhen": "I have finished this small part of my day",
       "because": "I have not finished it yet"
+    },
+    {
+      "at": "2026-12-21T13:03:37.446Z",
+      "action": "walk",
+      "place": "netcafe",
+      "room": "the internet cafe",
+      "station": "the computer desk",
+      "via": "door",
+      "entered": true,
+      "indoors": true,
+      "intention": "walk to board"
+    },
+    {
+      "at": "2026-12-21T13:03:57.564Z",
+      "action": "lookup",
+      "place": "netcafe",
+      "refused": true,
+      "why": "You already tried lookup for the point in the last six hours. Try something else there."
     }
   ],
   "sitting": null,
-  "room": null,
+  "room": "the internet cafe",
   "interests": [
     {
       "thing": "the street bench",
