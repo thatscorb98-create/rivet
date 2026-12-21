@@ -1,7 +1,7 @@
 import { sameSentence } from './decide'
 import { localDateKey, localHour } from './apply'
 import { openPartSentence, planWindowOfTime } from './dayplan'
-import { journalHasPlanWord, plainJournalText, plainPartWhat } from '../../shared/say'
+import { journalHasPlanWord, plainActPhrase, plainJournalText, plainPartWhat } from '../../shared/say'
 
 /**
  * What goes in his journal for this block.
@@ -36,6 +36,7 @@ type JournalState = {
   hour?: number
   localDate?: string
   day?: number
+  decisions?: { at?: string; action?: string; params?: Record<string, string>; place?: string; ok?: boolean }[]
 }
 
 const flat = (text: string): string => text.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
@@ -132,6 +133,68 @@ export function journalEntryAllowed(
   if (journalHasText(state.journal, text)) return false
   if (journalHasBlockEntry(state, at)) return false
   return true
+}
+
+/** When a part's window has closed with no journal entry, write one from its real acts. */
+export function repairMissingJournal(state: JournalState, now: Date = new Date()): string[] {
+  const changes: string[] = []
+  const plan = state.plan
+  if (!plan?.parts?.length) return changes
+  const hour = Number.isFinite(state.hour) ? Number(state.hour) : localHour(now)
+  const dayKey = state.localDate || localDateKey(now)
+  const decisions = state.decisions ?? []
+  for (const part of plan.parts) {
+    if (!part || !part.what) continue
+    const start = Number(part.startHour)
+    const end = Number(part.endHour)
+    if (!Number.isFinite(start) || !Number.isFinite(end) || hour < end) continue
+    if ((part as { status?: string }).status === 'dropped') continue
+    const whatKey = flat(plainPartWhat(part.what))
+    const list = Array.isArray(state.journal) ? state.journal : []
+    const hasEntry = list.some((j) => {
+      const when = Date.parse(String(j?.at ?? ''))
+      if (!Number.isFinite(when)) return false
+      const h = localHour(new Date(when))
+      if (!(h >= start && h < end)) return false
+      const blockKey = flat(plainPartWhat(j?.block ?? ''))
+      return !blockKey || blockKey === whatKey
+    })
+    if (hasEntry) continue
+    const actsIn = decisions.filter((d) => {
+      if (!d || !d.action || d.ok === false) return false
+      const when = Date.parse(String(d.at ?? ''))
+      if (!Number.isFinite(when)) return false
+      if (localDateKey(new Date(when)) !== dayKey) return false
+      const h = localHour(new Date(when))
+      return h >= start && h < end && d.action !== 'obey'
+    })
+    if (!actsIn.length) continue
+    const seen = new Set<string>()
+    const phrases: string[] = []
+    let lastAt = ''
+    for (const d of actsIn.slice(-12)) {
+      lastAt = String(d.at ?? lastAt)
+      const phrase = plainActPhrase(d.action, d.params ?? {}, d.place ?? '')
+      const key = flat(phrase)
+      if (!phrase || seen.has(key)) continue
+      seen.add(key)
+      phrases.push(phrase)
+      if (phrases.length >= 4) break
+    }
+    if (!phrases.length) continue
+    const label = String((part as { at?: string }).at ?? '').trim() || 'this time'
+    const joined = phrases.length === 1 ? phrases[0] : `${phrases.slice(0, -1).join(', ')} and ${phrases[phrases.length - 1]}`
+    let text = plainJournalText(`In the ${label} I ${joined}.`)
+    if (!journalSentenceGood(text) || journalHasPlanWord(text)) {
+      text = daySummarySentence({ ...state, plan: { ...plan, goal: part.what } })
+    }
+    if (!journalSentenceGood(text)) text = 'I did what I could with the time and kept close to my own day.'
+    if (journalHasText(list, text)) continue
+    const at = lastAt || now.toISOString()
+    state.journal = [...list, { at, day: state.day ?? 0, block: plainPartWhat(part.what), text, source: 'own' }].slice(-24)
+    changes.push(`wrote a journal line for the closed ${label} part from its real acts`)
+  }
+  return changes
 }
 
 /**

@@ -217,6 +217,17 @@ const partDead = (p: DayPart): boolean => p.status === 'dropped' || p.status ===
 const PLAN_CHAIN = ['deep night', 'early morning', 'morning', 'midday', 'late afternoon', 'evening', 'late night']
 const windowByAt = (at: string): PlanWindow => PLAN_WINDOWS.find((w) => w.at === at)!
 
+/** The next free day window after a window ends. */
+const nextFreeWindowAfter = (endHour: number, parts: Pick<DayPart, 'startHour' | 'endHour' | 'status'>[]): PlanWindow | null => {
+  const chain = PLAN_CHAIN.map((at) => ({ ...windowByAt(at) }))
+  const end = Number.isFinite(endHour) ? Number(endHour) : 12
+  return (
+    chain.find(
+      (w) => w.startHour >= end && !parts.some((p) => p && p.status !== 'dropped' && p.status !== 'done' && p.status !== 'missed' && Number(p.startHour) < w.endHour && Number(p.endHour) > w.startHour),
+    ) ?? null
+  )
+}
+
 /** Slots from the one holding this local hour forward, rolling over at the day edge. */
 const chainFrom = (hour: number, need: number): PlanWindow[] => {
   const h = Math.max(0, Math.min(23.99, Number.isFinite(hour) ? hour : 12))
@@ -300,9 +311,17 @@ export function openPartSentence(plan: Plan | null | undefined, hour?: number): 
 export const missedPartNote = (p: Pick<DayPart, 'at' | 'what'>): string =>
   cleanSentence(`I did not get to ${p.what} before the ${p.at} window ended.`, 26)
 
-/** A paused part keeps its own why plus one plain pause line. */
-export const pausedPartNote = (what: string, why: string): string =>
-  `${partWhyFor(what, why)} ${plainPauseNote(what)}`
+const sentenceWithStop = (text: unknown): string => {
+  const line = String(text ?? '').trim().replace(/[.!?]+$/g, '')
+  return line ? `${line}.` : ''
+}
+
+/** A paused part keeps its own why as one sentence with a full stop, then one plain pause sentence. */
+export const pausedPartNote = (what: string, why: string): string => {
+  const first = sentenceWithStop(partWhyFor(what, why))
+  const pause = sentenceWithStop(plainPauseNote(what))
+  return [first, pause].filter(Boolean).join(' ')
+}
 
 /** The one note a part carries: its own why, plus the pause line only while paused. */
 export const partNoteFor = (part: { what: string; why: string; status?: string }): string =>
@@ -1131,6 +1150,39 @@ export function applyHighNeedReplan(
   const needKey = normPartText(needWhat)
   const stored = typeof state.plan.part === 'number' && state.plan.part >= 0 && state.plan.part < parts.length ? state.plan.part : -1
   const activeIdx = stored >= 0 && partIsOpen(parts[stored]) ? stored : parts.findIndex((p) => partIsOpen(p))
+  const activePart = activeIdx >= 0 ? parts[activeIdx] : null
+  // A part that has started keeps its what and the goal until its window ends.
+  // A pressing need may add a part for the next window, never swap the open one.
+  if (activePart && partCoversHour(activePart, hour)) {
+    const already = parts.findIndex(
+      (p) => p !== activePart && normPartText(p.what) === needKey && partIsOpen(p) && Number(p.startHour) >= Number(activePart.endHour ?? hour),
+    )
+    if (normPartText(activePart.what) !== needKey && already < 0 && parts.length < MAX_PLAN_PARTS) {
+      const slot = nextFreeWindowAfter(Number(activePart.endHour ?? hour), parts)
+      if (slot) {
+        const ownWhy = partWhyFor(needWhat, why)
+        parts.push({
+          at: slot.at,
+          startHour: slot.startHour,
+          endHour: slot.endHour,
+          what: needWhat,
+          why: ownWhy,
+          status: 'added',
+          note: ownWhy,
+          revisedAt: now.toISOString(),
+        })
+        dropped = dropped.filter((r) => normPartText(r.what) !== needKey)
+      }
+    }
+    state.plan.parts = parts
+    state.plan.droppedParts = dropped
+    state.plan.part = activeIdx
+    state.plan.openTime = false
+    state.plan.partNote = activePart.note ?? activePart.why
+    state.plan.needsHandled = [...handled, next.need]
+    state.plan.replan = { at: now.toISOString(), need: next.need, why, block }
+    return { need: next.need, why }
+  }
   let idx = parts.findIndex((p) => normPartText(p.what) === needKey && partIsOpen(p))
   const droppedNeed = dropped.find((r) => normPartText(r.what) === needKey)
   if (idx < 0 && droppedNeed) {
@@ -1403,6 +1455,45 @@ export const partWhyFor = (what: string, ...candidates: unknown[]): string => {
 
 const partCoversHour = (p: Pick<DayPart, 'startHour' | 'endHour'>, hour: number): boolean =>
   Number.isFinite(p.startHour) && Number.isFinite(p.endHour) && hour >= Number(p.startHour) && hour < Number(p.endHour)
+
+/** The family of acts a plan part asks for. */
+export type PartActFamily = 'make' | 'read' | 'garden' | 'tidy' | 'quiet'
+
+const PART_FAMILY_ACTS: Record<PartActFamily, string[]> = {
+  make: ['paint', 'build', 'plant', 'write', 'page', 'draw', 'sculpt', 'carve', 'weave', 'sow', 'sowtray', 'hangswing', 'hangfeeder', 'addthing', 'paintthing', 'arrange', 'pots', 'potmove', 'dig', 'weed', 'water', 'pick', 'tend'],
+  read: ['lookup', 'readboard', 'readnotice', 'examine', 'look', 'readback', 'ask'],
+  garden: ['plant', 'water', 'weed', 'prune', 'rake', 'pick', 'tend', 'pickgreens', 'mist', 'sowtray', 'pullweeds', 'dig', 'sow'],
+  tidy: ['tidy', 'sweepflags', 'sweepbridge', 'sweepash', 'sweeppath', 'mend', 'mendbridge', 'mendplank', 'clean', 'sortnotice', 'coilrope', 'stack', 'arrange'],
+  quiet: ['sit', 'rest', 'porch', 'lakeside', 'ponder', 'sky', 'look', 'touchwater'],
+}
+
+/** The act family a part sentence names, or null for an ordinary part. */
+export function partFamilyOf(what: unknown): PartActFamily | null {
+  const w = normPartText(what)
+  if (!w) return null
+  if (/\b(make|making|build|building|paint|painting|draw|drawing|write|writing|sculpt|statue|carve|weave|craft|something real|hands)\b/.test(w)) return 'make'
+  if (/\b(read|reading|notice|notices|answer|answers|question|questions|brush|brushes|study|look up|board)\b/.test(w)) return 'read'
+  if (/\b(garden|greenhouse|seed|seedling|bean|plant|planting|water|weed|prune|grow|row)\b/.test(w)) return 'garden'
+  if (/\b(tidy|clean|sweep|mend|repair|sort|clear|wash)\b/.test(w)) return 'tidy'
+  if (/\b(rest|sit|sleep|gentle|quiet|slow|calm|pause)\b/.test(w)) return 'quiet'
+  return null
+}
+
+export const partFamilyActs = (family: PartActFamily): string[] => [...PART_FAMILY_ACTS[family]]
+
+/** The act family of the part that is open in the local hour now, if it has one. */
+export function openPartFamilyFor(
+  state: CreatureState,
+  hour: number = hourNow(state),
+): { family: PartActFamily; acts: string[]; what: string } | null {
+  const parts = state.plan?.parts ?? []
+  const running =
+    parts.find((p) => p && partIsOpen(p) && p.status !== 'paused' && partCoversHour(p, hour)) ??
+    parts.find((p) => p && partIsOpen(p) && partCoversHour(p, hour))
+  if (!running) return null
+  const family = partFamilyOf(running.what)
+  return family ? { family, acts: partFamilyActs(family), what: running.what } : null
+}
 
 /** True when an open part that covers the local hour is running or planned. */
 export const openWindowHasRun = (parts: Pick<DayPart, 'status' | 'startHour' | 'endHour'>[] | undefined, hour: number): boolean =>
@@ -2106,6 +2197,30 @@ export function applyPlanDecision(args: {
     plan.partNote = why
     return i
   }
+  const addFuturePart = (what: string, partWhy: string): number => {
+    if (!what) return -1
+    if (looksLikeAskPart(what) && !storedAskForPart(state, what)) return -1
+    const existing = parts.findIndex((p) => partIsOpen(p) && normPartText(p.what) === normPartText(what))
+    if (existing >= 0) return existing
+    if (parts.length >= MAX_PLAN_PARTS) return -1
+    const endHour = part && partCoversHour(part, hour) ? Number(part.endHour ?? hour) : hour
+    const slot = nextFreeWindowAfter(endHour, parts)
+    if (!slot) return -1
+    const ownWhy = partWhyFor(what, partWhy)
+    parts.push({
+      at: slot.at,
+      startHour: slot.startHour,
+      endHour: slot.endHour,
+      what,
+      why: ownWhy,
+      status: 'added',
+      note: ownWhy,
+      revisedAt: now.toISOString(),
+      pausedAt: undefined,
+      pausedUntil: undefined,
+    })
+    return parts.length - 1
+  }
 
   // A pressing need changed the plan before the pick; the first pick of the
   // block carries that replan and the reason naming the need.
@@ -2196,10 +2311,11 @@ export function applyPlanDecision(args: {
     const newWhy = plainPlanWhy(chosen.planPart?.why)
     if (part && idx >= 0 && !windowEnded(part)) {
       // The window is ahead or still open: pause the part and keep it. A named
-      // new part can be added beside it, but the part is never dropped here.
+      // new part may only go to the next window; it never swaps the open part.
       pausePart(part, why)
       if (newWhat && normPartText(newWhat) !== normPartText(part.what)) {
-        addOrReopen(newWhat, at, why, newWhy)
+        if (partCoversHour(part, hour)) addFuturePart(newWhat, newWhy)
+        else addOrReopen(newWhat, at, why, newWhy)
       }
       commit()
       return { choice: 'break', why, partText }
@@ -2252,6 +2368,14 @@ export function applyPlanDecision(args: {
     const newWhat = clean(chosen.planPart?.what, 14)
     const at = clean(chosen.planPart?.at, 6)
     const newWhy = plainPlanWhy(chosen.planPart?.why)
+    if (part && idx >= 0 && partCoversHour(part, hour)) {
+      // A part that has started cannot change its what or goal until its window ends.
+      // A revised part may sit in the next window only.
+      if (newWhat && normPartText(newWhat) !== normPartText(part.what)) addFuturePart(newWhat, newWhy)
+      plan.partNote = why
+      commit()
+      return { choice: 'revise', why, partText }
+    }
     if (!part || idx < 0) {
       if (newWhat) addOrReopen(newWhat, at, why, newWhy)
       commit()
@@ -2308,6 +2432,15 @@ export function applyPlanDecision(args: {
   const partWhy = plainPlanWhy(chosen.planPart?.why)
   if (!what) {
     commit()
+    plan.partNote = why
+    return { choice: 'add', why, partText }
+  }
+  if (part && idx >= 0 && partCoversHour(part, hour)) {
+    // An open window may add a future part or acts, never swap the open part.
+    if (normPartText(what) !== normPartText(part.what)) addFuturePart(what, partWhy)
+    commit()
+    plan.part = idx
+    plan.openTime = false
     plan.partNote = why
     return { choice: 'add', why, partText }
   }

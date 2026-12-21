@@ -36,7 +36,7 @@ import {
 } from './manifest'
 import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
 import { KEEPSAKE_JOBS_AT, KEEPSAKE_JOB_NAMES } from '../../shared/keepsakes'
-import { TIDY_ACTION_SET, TIDY_JOBS } from '../../shared/tidy'
+import { readTidy, TIDY_ACTION_SET, TIDY_JOBS } from '../../shared/tidy'
 import { fixIntent, localIntent, parseIntent } from './intent'
 import { moodOf } from '../../shared/mood'
 import { thoughtLine } from '../../shared/answers'
@@ -80,6 +80,7 @@ import {
   ensureBlockPlan,
   freshPlanWhy,
   openAskForPart,
+  openPartFamilyFor,
   openPartSentence,
   planGoalFor,
   planPartText,
@@ -1419,6 +1420,30 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       })
       if (kept.length) can = kept
     }
+    // Inside an open part, act choice comes from that part's own act family.
+    // A making part picks make acts first; a reading part picks read or examine.
+    // Walking and standing are fillers between real acts, never the whole block.
+    const partFamRaw = openPartFamilyFor(state, Number(state.hour) || 12)
+    // A person's tidy job is a direct request and stays the work of the block.
+    const partFam = readTidy(state)?.job?.active ? null : partFamRaw
+    const famSet = new Set(partFam?.acts ?? [])
+    const famAct = (o: Offer): boolean => famSet.has(String(o.name))
+    const destHasFam = (dest: string): boolean => realOffersAt(dest).some((o) => famAct(o))
+    const famWalk = (o: Offer): boolean => o.name === 'walk' && destHasFam(String(o.param ?? ''))
+    if (partFam) {
+      const famCan = can.filter((o) => famAct(o) || o.name === 'obey' || famWalk(o))
+      if (famCan.length) {
+        can = famCan
+      } else if (!justWalked) {
+        const dest = YARD_PLACES.map((p) => p.key).find((d) => d !== String(state.place ?? '') && destHasFam(d))
+        if (dest) {
+          const w =
+            offered.can.find((o) => o.name === 'walk' && o.param === dest) ??
+            ({ name: 'walk', label: `walk to ${dest}`, line: `walk to ${dest}`, secs: 20, needsParam: false, param: dest } as Offer)
+          can = [w]
+        }
+      }
+    }
     // A visit to a work place ends in the work there: the easel in a painting,
     // the desk in a note, the board in a line, the pots in a real check. He does
     // not walk to the easel and then sit down.
@@ -1825,6 +1850,14 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (firstHere.length) {
       const first = pool.filter((o) => firstRank(o) < 99)
       if (first.length) pool = [...first].sort((a, b) => firstRank(a) - firstRank(b))
+    }
+    if (partFam) {
+      const famPool = pool.filter((o) => famAct(o) || famWalk(o) || o.name === 'obey')
+      if (famPool.length) pool = famPool
+      else {
+        const walkToFam = can.find((o) => famWalk(o))
+        if (walkToFam) pool = [walkToFam]
+      }
     }
     void quietPool
     const local = pool.length ? chooseLocal(state, soul, pool) : null
@@ -2539,7 +2572,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const params = chosen.action === 'obey' && chosen.say ? { ...chosen.params, say: chosen.say } : chosen.params
     const beforeActivity = state.activity
     lastActGoal = chosen.doing || plainWriting(offer.label || '') || chosen.action
-    plan.goal = goalFromOpenPart(lastActGoal)
+    {
+      const openGoal = openPartSentence(plan, Number(state.hour) || 12)
+      plan.goal = openGoal || goalFromOpenPart(lastActGoal)
+    }
     if (chosen.action === 'paint') painting = true
     let result = perform({
       state,

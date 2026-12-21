@@ -42,7 +42,7 @@ import { flushPaintQueue, judgePendingPaintings, repairPaintRecords, settlePendi
 import { traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, paintRunning, runBlock } from './mind/loop'
-import { daySummarySentence, entryFor, journalEntryAllowed, journalSentenceGood, tidyJournal } from './mind/journal'
+import { daySummarySentence, entryFor, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
 import { tidySpeech } from './mind/tidy'
 import { applySignals, readSignals, waitingMessage, writeLive } from './signals'
 import { buildWishes, closeAsks, growPots, upkeepObsessions } from './mind/wishes'
@@ -329,6 +329,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (planFixes.length || wonderFixes.length || plainFixes.length || journalFixes.length) {
     write(state)
     console.log(`plain writing: ${planFixes.length} plan fix(es), ${wonderFixes.length} wonder fix(es), ${plainFixes.length} stored sentence fix(es), ${journalFixes.length} journal fix(es)`)
+  }
+  const closedJournalFixes = repairMissingJournal(state, now)
+  if (closedJournalFixes.length) {
+    write(state)
+    console.log(`journal: ${closedJournalFixes.join(' | ')}`)
   }
   if (reconcileAsks(state)) {
     write(state)

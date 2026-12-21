@@ -84,6 +84,9 @@ import {
   isMachineVoiceNote,
   isPlainVoiceNote,
   isWholePlainReason,
+  openPartFamilyFor,
+  partFamilyActs,
+  partFamilyOf,
   partWhyFor,
   pausedPartNote,
   partWhyRepeatsWhat,
@@ -103,7 +106,7 @@ import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWon
 import { plainWriting } from '../shared/words'
 import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPaintingName, plainPartWhat, plainPlanWhyFor, sayLineBad, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
-import { daySummarySentence, entryFor, journalEntryAllowed, journalSentenceGood, tidyJournal } from './mind/journal'
+import { daySummarySentence, entryFor, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, groundAnswerInTrace } from './mind/inner-life'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
 import { canonicalPlace, goalTitleOf, intentionActionOf, intentionAfterAct, keepThought, newIntentionFromChoice, runBlock, settleLoopPaint } from './mind/loop'
@@ -12408,8 +12411,9 @@ await checkAsync(368, 'a plan part is required for every block pick and a plan b
     now: dayPlanNow,
     firstDecision: false,
   })
-  if (revised.choice !== 'revise' || !s.plan?.parts?.some((p) => p.status === 'changed' && p.note === partWhyFor(p.what, p.why)))
-    return `a plan part could not be revised with its own why: ${JSON.stringify(s.plan?.parts)}`
+  if (revised.choice !== 'revise' || !s.plan?.parts?.some((p) => p.what === 'walk to the pond and look at the water' && p.status === 'added' && p.note === partWhyFor(p.what, p.why)))
+    return `a future plan part could not be revised with its own why: ${JSON.stringify(s.plan?.parts)}`
+  if (s.plan?.parts?.[0]?.what !== 'paint the pond at the easel') return `a revise swapped the open part: ${JSON.stringify(s.plan?.parts?.[0])}`
 
   // A real block records the plan part on every pick it makes.
   const run = planBase('studio')
@@ -12452,7 +12456,9 @@ await checkAsync(369, 'a high need can replan the block and the reason names tha
   const replan = applyHighNeedReplan(s, dayPlanNow)
   if (!replan || replan.need !== 'making') return `the high making need did not replan: ${JSON.stringify(replan)}`
   if (!/making/i.test(replan.why)) return `the replan reason does not name the need: ${replan.why}`
-  if (!/making/i.test(s.plan?.parts?.[0]?.why ?? '')) return 'the plan part was not changed with the need reason'
+  const makingPart = (s.plan?.parts ?? []).find((p) => p.what === 'make something real with my hands')
+  if (!makingPart || !/making/i.test(makingPart.why)) return 'the need did not add a future making part with the need reason'
+  if (s.plan?.parts?.[0]?.what !== 'sit by the pond') return `the open part was swapped by the need replan: ${s.plan?.parts?.[0]?.what}`
   if (s.plan?.replan?.need !== 'making') return 'the replan is not stored on the plan'
   const picked = applyPlanDecision({
     state: s,
@@ -12950,8 +12956,10 @@ check(378, 'a break inside the window pauses the part and he can return to it; a
   })
   if (second.choice !== 'revise') return `a later pick could not return to the paused part: ${second.choice}`
   const after = s.plan?.parts?.[0]
-  if (after?.what !== 'answer the board my own way' || String(after?.status) === 'dropped')
-    return `the paused part was not returned to and revised: ${JSON.stringify(after)}`
+  if (after?.what !== 'paint the pond' || String(after?.status) === 'dropped')
+    return `the open part was swapped by a revise inside its window: ${JSON.stringify(after)}`
+  if (!(s.plan?.parts ?? []).some((p) => p.what === 'answer the board my own way' && Number(p.startHour) >= 18))
+    return `the revised part was not added to the next window: ${JSON.stringify(s.plan?.parts)}`
   return null
 })
 
@@ -13171,13 +13179,11 @@ check(382, 'a need replan revises the one existing part for that need and never 
   const before = s.plan?.parts?.length ?? 0
   const r = applyHighNeedReplan(s, dayPlanNow)
   if (!r || r.need !== 'making') return `the making need did not replan: ${JSON.stringify(r)}`
-  if ((s.plan?.parts?.length ?? 0) !== before) return `a need replan added a part: ${before} -> ${s.plan?.parts?.length}`
+  if ((s.plan?.parts?.length ?? 0) !== before) return `the active making part was duplicated: ${before} -> ${s.plan?.parts?.length}`
   const making = (s.plan?.parts ?? []).filter((p) => p.what.toLowerCase().trim() === 'make something real with my hands')
   if (making.length !== 1) return `the making part was duplicated: ${JSON.stringify(s.plan?.parts)}`
-  if (!/making/i.test(making[0].why)) return `the existing making part was not revised for making: ${making[0].why}`
-  if (partWhyRepeatsWhat(making[0].what, making[0].why)) return `the replanned part why repeats its what: ${making[0].why}`
-  if (s.plan?.part !== (s.plan?.parts ?? []).findIndex((p) => p.what === making[0].what))
-    return `the revised making part is not current: ${s.plan?.part}`
+  if (s.plan?.parts?.[0]?.what !== 'make something real with my hands') return 'the open making part changed inside its window'
+  if (s.plan?.part !== 0) return `the revised making part is not current: ${s.plan?.part}`
   if (!/^[A-Z]?(I|My|my)\b/.test(making[0].why) || /\byou\b/i.test(making[0].why))
     return `the replan reason is not plain first person: ${making[0].why}`
 
@@ -13660,8 +13666,10 @@ check(390, 'a part reason and the decision because name the act that is really d
     now: dayPlanNow,
     firstDecision: true,
   })
-  const newPart = r.plan?.parts?.[0]
-  if (revised.choice !== 'revise' || !newPart) return `the revise did not happen: ${JSON.stringify(revised)}`
+  const newPart = (r.plan?.parts ?? []).find((p) => p.what === 'smooth the sand at the sandbox')
+  if (revised.choice !== 'revise' || !newPart) return `the future revise did not happen: ${JSON.stringify(revised)}`
+  if (r.plan?.parts?.[0]?.what !== 'paint the pond') return `the revise swapped the open part: ${r.plan?.parts?.[0]?.what}`
+  if (Number(newPart.startHour) < 12) return `the revised part landed in the open window: ${newPart.startHour}`
   if (!reasonMatchesWhat(newPart.why, newPart.what) || /\b(?:dig|digging|dug|hole|holes)\b/i.test(newPart.why))
     return `the revised part kept another act's why: ${newPart.why}`
   if (!/\bsmooth/i.test(newPart.why)) return `the revised part why does not name smoothing: ${newPart.why}`
@@ -13860,8 +13868,7 @@ await checkAsync(392, 'a plan remakes at most once per window, pauses in place, 
   if (!rep) return 'the need did not replan inside the window'
   if (need.plan?.dayMadeAt !== '2026-12-21T03:10:28.000Z') return 'a need replan changed dayMadeAt'
   if ((need.plan?.parts?.length ?? 0) !== beforeCount) return 'a need replan changed the plan part count'
-  if (!/making/i.test(need.plan?.parts?.[0]?.why ?? '') || partWhyRepeatsWhat(need.plan?.parts?.[0]?.what ?? '', need.plan?.parts?.[0]?.why ?? ''))
-    return `the need replan did not revise the current part in place: ${need.plan?.parts?.[0]?.why}`
+  if (need.plan?.parts?.[0]?.what !== 'rest on the porch') return `the open late-night part was swapped: ${need.plan?.parts?.[0]?.what}`
 
   // A break inside the window revises the active part in place too.
   const br = planBase('studio')
@@ -15795,5 +15802,154 @@ check(426, 'tick-start repair gives the stored live plan notes their own why and
   const eve = parts.find((p) => p.at === 'evening')!
   if (eve.note !== partWhyFor(eve.what, eve.why)) return `the 18-21 live note still carries a pause line: ${eve.note}`
   if (tidyDayPlan(s, now).length) return 'the own-why note repair is not idempotent'
+  return null
+})
+
+// Exact q33 records from 2026-12-21: the 5-8 window started as the brush part
+// and was swapped mid-block to "make something real with my hands"; the block
+// then ran walks, sits, a lookup, a wonder and the porch; the paused 15-18 note
+// lacks full stops; and the new 5-8 make part has no journal entry.
+const q33PausedNote: string =
+  'the day sits on me and I want to be gentle I set this aside for a moment and I will come back to five-minute sit before planting beans and painting'
+const q33Decisions = [
+  { at: '2026-12-21T12:27:33.333Z', action: 'walk', params: { to: 'seat' }, place: 'seat', because: 'I want to walk to the seat', planChoice: 'break', ok: true },
+  { at: '2026-12-21T12:27:53.503Z', action: 'lakeside', params: {}, place: 'seat', because: 'I want to sit by the water', planChoice: 'break', ok: true },
+  { at: '2026-12-21T12:28:46.237Z', action: 'ponder', params: {}, place: 'seat', because: 'I want to sit and think at the seat', planChoice: 'break', ok: true },
+  { at: '2026-12-21T12:31:42.317Z', action: 'walk', params: { to: 'house' }, place: 'house', because: 'I want to walk to the house', planChoice: 'break', ok: true },
+  { at: '2026-12-21T12:32:02.498Z', action: 'walk', params: { to: 'netcafe' }, place: 'netcafe', because: 'I want to walk to the netcafe', planChoice: 'follow', ok: true },
+  { at: '2026-12-21T12:32:22.635Z', action: 'lookup', params: { query: 'how do I get brushes that do not leave streaks', question: 'how do I get brushes that do not leave streaks' }, place: 'netcafe', because: 'I want to look up an answer at the computer', planChoice: 'follow', ok: true },
+  { at: '2026-12-21T12:32:55.069Z', action: 'wonder', params: { what: 'the point' }, place: 'netcafe', because: 'I want to wonder about what is in the yard', planChoice: 'break', ok: true },
+  { at: '2026-12-21T12:34:14.216Z', action: 'walk', params: { to: 'house' }, place: 'house', because: 'I want to walk to the house', planChoice: 'replan', ok: true },
+  { at: '2026-12-21T12:37:12.291Z', action: 'porch', params: {}, place: 'porch', because: 'I want to sit on the porch', planChoice: 'break', ok: true },
+  { at: '2026-12-21T12:38:14.513Z', action: 'examine', params: {}, place: 'porch', because: 'I want to look closely at the porch', planChoice: 'break', ok: true },
+]
+const q33State = (makePart: boolean): CreatureState => {
+  const s = planBase('porch')
+  s.localDate = '2026-12-21'
+  s.day = 15
+  s.hour = 7.65
+  s.lastTick = '2026-12-21T12:39:26.252Z'
+  s.hisAsks = [{ ...liveAskBrush }] as never
+  s.plan = liveActPlan() as unknown as NonNullable<CreatureState['plan']>
+  s.plan.goal = makePart ? 'make something real with my hands' : 'find an answer to my question about brushes'
+  s.plan!.parts![0] = {
+    at: 'early morning',
+    startHour: 5,
+    endHour: 8,
+    what: makePart ? 'make something real with my hands' : 'find an answer to my question about brushes',
+    why: makePart ? 'I want to see the making take shape in my hands' : 'I want to see what works for brushes',
+    status: 'planned',
+    note: makePart ? 'I want to see the making take shape in my hands' : 'I want to see what works for brushes',
+    revisedAt: '2026-12-21T12:38:14.513Z',
+  }
+  s.plan!.parts![3] = { ...s.plan!.parts![3]!, note: q33PausedNote, status: 'paused' }
+  s.decisions = q33Decisions as never
+  s.journal = [
+    {
+      at: '2026-12-21T11:50:49.507Z',
+      day: 15,
+      block: 'find an answer to my question about brushes',
+      text: 'Today I entered the house through its open door and paused at the table. I glanced at the porch where the pot held a bean seed and the page showed no new line.',
+      source: 'glm',
+    },
+  ] as never
+  return s
+}
+
+// Check 427: the exact q33 mid-block swap is refused. A 5-8 part that started
+// as the brush part keeps its what and goal when a making need replans, and a
+// future part is added for the next window only.
+check(427, 'a started part keeps its what and goal, and a replan never swaps the open 5-8 part', () => {
+  const s = q33State(false)
+  s.needs = { rest: 0.1, curiosity: 0.1, company: 0.1, making: 0.95, quiet: 0.1 }
+  s.plan!.replan = null
+  const beforeWhat = s.plan!.parts![0]!.what
+  const beforeGoal = s.plan!.goal
+  const replan = applyHighNeedReplan(s, new Date('2026-12-21T12:34:14.000Z'))
+  if (!replan || replan.need !== 'making') return `the making need did not replan: ${JSON.stringify(replan)}`
+  if (s.plan!.parts![0]!.what !== beforeWhat) return `the open 5-8 part was swapped mid-block: ${s.plan!.parts![0]!.what}`
+  if (s.plan!.goal !== beforeGoal) return `the goal changed inside the 5-8 window: ${s.plan!.goal}`
+  const added = s.plan!.parts!.find((p) => p.what === 'make something real with my hands')
+  if (added && Number(added.startHour) < 8) return `the added making part landed inside the open 5-8 window: ${added.startHour}`
+  if (s.plan!.parts!.some((p) => Number(p.startHour) < 8 && p.startHour !== 5)) return `another part landed inside the open 5-8 window: ${JSON.stringify(s.plan!.parts)}`
+  const revised = applyPlanDecision({
+    state: s,
+    chosen: { action: 'look', planChoice: 'revise', planPart: { what: 'make something real with my hands', why: 'I want to make a thing' } },
+    now: new Date('2026-12-21T12:34:30.000Z'),
+    firstDecision: false,
+  })
+  if (revised.choice !== 'revise') return `the open-window revise was not recorded: ${revised.choice}`
+  if (s.plan!.parts![0]!.what !== beforeWhat) return `a revise swapped the open part: ${s.plan!.parts![0]!.what}`
+  if (s.plan!.goal !== beforeGoal) return `a revise changed the goal inside the window: ${s.plan!.goal}`
+  const addedChoice = applyPlanDecision({
+    state: s,
+    chosen: { action: 'look', planChoice: 'add', planPart: { what: 'build a shelf', why: 'I want to build it' } },
+    now: new Date('2026-12-21T12:34:40.000Z'),
+    firstDecision: false,
+  })
+  if (addedChoice.choice !== 'add') return `the add was not recorded: ${addedChoice.choice}`
+  if (s.plan!.parts![0]!.what !== beforeWhat) return `an add swapped the open part: ${s.plan!.parts![0]!.what}`
+  if (s.plan!.part !== 0) return `an add moved the open part pointer: ${s.plan!.part}`
+  return null
+})
+
+// Check 428: the exact q33 walk/sit/lookup/porch run is not a making family.
+// A making part picks paint, build, plant or write first; a reading part picks
+// read or examine; walking and standing are not family acts.
+check(428, 'act choice inside a part comes from its own family: the q33 walk/sit/lookup run fails a making part', () => {
+  const makeActs = partFamilyActs('make')
+  const readActs = partFamilyActs('read')
+  for (const key of ['paint', 'build', 'plant', 'write']) if (!makeActs.includes(key)) return `the making family misses ${key}`
+  for (const key of ['lookup', 'examine', 'readnotice', 'readboard']) if (!readActs.includes(key)) return `the reading family misses ${key}`
+  if (partFamilyOf('make something real with my hands') !== 'make') return 'the q33 make part is not a making family'
+  if (partFamilyOf('find an answer to my question about brushes') !== 'read') return 'the q33 brush part is not a reading family'
+  for (const d of q33Decisions) {
+    if (makeActs.includes(d.action)) return `the q33 ${d.action} act slipped into the making family`
+  }
+  const q33 = q33State(true)
+  const fam = openPartFamilyFor(q33, q33.hour!)
+  if (!fam || fam.family !== 'make') return `the open q33 part has no making family: ${JSON.stringify(fam)}`
+  const old = q33State(false)
+  const oldFam = openPartFamilyFor(old, old.hour!)
+  if (!oldFam || oldFam.family !== 'read') return `the brush part has no reading family: ${JSON.stringify(oldFam)}`
+  return null
+})
+
+// Check 429: the exact q33 paused 15-18 note has two sentences with full stops,
+// its own why first, and tick-start repair fixes the stored live string.
+check(429, 'the paused note is its own why with a full stop plus one pause sentence, failing the q33 string', () => {
+  const what = 'five-minute sit before planting beans and painting'
+  const why = 'the day sits on me and I want to be gentle'
+  const expected = `${why}. I set this aside for a moment and I will come back to ${what}.`
+  const note = pausedPartNote(what, why)
+  if (note !== expected) return `the paused note is not own why with full stop plus pause sentence: ${note}`
+  if (q33PausedNote === note || /\.\s+I\s/.test(q33PausedNote) || /\.$/.test(q33PausedNote)) return 'the q33 paused note fixture no longer matches the live fault'
+  const s = q33State(true)
+  tidyDayPlan(s, new Date('2026-12-21T12:39:26.252Z'))
+  const paused = s.plan?.parts?.find((p) => p.status === 'paused' && p.what === what)
+  if (!paused) return 'the paused 15-18 part was lost'
+  if (paused.note !== expected) return `tick-start repair left a bad paused note: ${paused.note}`
+  return null
+})
+
+// Check 430: the exact q33 state has no journal entry for the 5-8 make part.
+// When that window closes, repair writes one from its real acts.
+check(430, 'a closed part with no journal entry gets one from its real acts, fixing the q33 gap', () => {
+  const s = q33State(true)
+  s.hour = 8.05
+  const listBefore = (s.journal ?? []) as { block?: string; text?: string }[]
+  if (listBefore.some((j) => String(j.block ?? '') === 'make something real with my hands'))
+    return 'the q33 fixture already has a make-part journal entry'
+  const fixes = repairMissingJournal(s, new Date('2026-12-21T13:01:00.000Z'))
+  if (!fixes.length) return 'the missing journal entry for the closed make part was not written'
+  const list = (s.journal ?? []) as { at?: string; block?: string; text?: string; source?: string }[]
+  const entry = list.find((j) => String(j.block ?? '') === 'make something real with my hands')
+  if (!entry) return `no journal entry names the closed make part: ${JSON.stringify(list)}
+`
+  if (!journalSentenceGood(entry.text)) return `the journal entry is not a full sentence: ${entry.text}`
+  if (journalHasPlanWord(String(entry.text ?? ''))) return `the journal entry uses a plan word: ${entry.text}`
+  if (!/walk|sit|porch|looked|wonder|look/i.test(String(entry.text ?? ''))) return `the journal entry is not from the block's real acts: ${entry.text}`
+  if (entry.source !== 'own') return `the journal entry source is not own: ${entry.source}`
+  if (repairMissingJournal(s, new Date('2026-12-21T13:01:00.000Z')).length) return 'the closed-part journal repair is not idempotent'
   return null
 })
