@@ -71,6 +71,15 @@ export type Chosen = {
   planWhy?: string
   /** the revised or added part, when the answer changes the plan */
   planPart?: { at?: string; what?: string; why?: string }
+  /** one want he made himself after a real result, with one plain why */
+  want?: { text: string; why: string; ask?: string }
+  /** one longer project he chooses to start, at most three real steps */
+  project?: { name: string; line: string; steps: string[]; kind?: string }
+  /** his own reason when he drops the open project */
+  projectDrop?: string
+  /** the want, dream, project or aspiration that is the reason, set by the loop */
+  reasonKind?: 'want' | 'dream' | 'project' | 'aspiration'
+  reasonWords?: string
 }
 
 export type Validated = { decision: Chosen; why: null } | { decision: null; why: string }
@@ -181,7 +190,7 @@ You are not an assistant. You do not offer help, you do not report progress, and
 
 HOW TO ANSWER
 Answer with JSON only. No code block, no greeting, no note. Exactly this shape:
-{"consider":"what is on your mind, 16 words or fewer","notice":"what you see in front of you right now, 16 words or fewer","interest":"what you want to look into, 12 words or fewer","action":{"name":"one of the actions below","params":{}},"doing":"what your body does for this, 10 words or fewer","because":"why you chose it, 14 words or fewer","narration":"what you say out loud about it, 20 words or fewer","think":"what stays in your head, 20 words or fewer, a different sentence","next_intention":"what you might do after this, 12 words or fewer","intention":"keep","task":{"title":"3 to 5 words","step":1,"of":3},"liked":{"kind":"place|thing|sight|subject","words":"one real thing from this act that I liked, in my exact words, 8 words or fewer, or null"},"plan_choice":"follow|break|revise|drop|add","plan_why":"one plain sentence when you break, revise, drop or add","plan_part":{"at":"a time of day","what":"the revised or added part","why":"why it changed"}}
+{"consider":"what is on your mind, 16 words or fewer","notice":"what you see in front of you right now, 16 words or fewer","interest":"what you want to look into, 12 words or fewer","action":{"name":"one of the actions below","params":{}},"doing":"what your body does for this, 10 words or fewer","because":"why you chose it, 14 words or fewer, quoting your own want, dream, project step or aspiration when one is the reason","narration":"what you say out loud about it, 20 words or fewer","think":"what stays in your head, 20 words or fewer, a different sentence","next_intention":"what you might do after this, 12 words or fewer","intention":"keep","task":{"title":"3 to 5 words","step":1,"of":3},"liked":{"kind":"place|thing|sight|subject","words":"one real thing from this act that I liked, in my exact words, 8 words or fewer, or null"},"plan_choice":"follow|break|revise|drop|add","plan_why":"one plain sentence when you break, revise, drop or add","plan_part":{"at":"a time of day","what":"the revised or added part","why":"why it changed"},"want":{"text":"one short thing you want to do next, in your own words, or null","why":"one plain why from what really just happened, or empty","ask":"one plain question to Corbin if you cannot do it alone, or empty"},"project":{"name":"one longer thing you choose to make over days, in your own words, or null","line":"why you are making it, in your own words","steps":["one real act step","a second real act step","up to three steps"]},"project_drop":"your own plain reason when you drop the open project, or empty"}
 
 THE RULES OF THE ANSWER
 - "action.name" must be one of the actions you are offered, and it must be the exact name, never a sentence: "paint", not "paint the pond". Use "params" for the rest: {"subject":"pond"}, {"at":"the pond"}, {"what":"wall"}, {"words":"..."}.
@@ -196,6 +205,8 @@ THE RULES OF THE ANSWER
 - Say only what happened or what you are doing now. Never invent a thing you have not seen, a feeling you do not have, or work you have not done.
 - Plain words that a person would say. No jargon, no emoji, no lists inside a sentence, no "as an AI".
 - "liked" is one real thing from this act that you liked — a place, a thing, a sight or the painting subject — in the exact words you would use. Put null when nothing was really liked. Never fill it to please; a like becomes part of your interests only when you really said it three times.
+- "want" is a want you make yourself, after something really happened, in your own words: one short thing you want to do next and one plain why. Never a chore, a plan line, a copy of a like line, a template or a want already open or done. Put null when you have no real new want. If you cannot do it alone, put one plain question to Corbin in "ask"; it is asked once.
+- "project" is one longer thing you choose to make over days, named in your own words, with at most three steps, each one real act (a statue stage, a garden job, a set of paintings, a monument). Put null unless you start one. Only one project stays open. "project_drop" is your own plain reason only when you drop your open project.
 - Vary your sentences. Do not open two answers the same way.
 - Do not do the same thing twice running. If you have just looked at something, do something else with it. If you have just had a thought, let it sit and do something else.
 - If an action was refused for having no reason of your own, it is not offered now. Do not choose it again; choose another action, or give a real reason in params.why when it is offered again.
@@ -542,6 +553,23 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
           ...(planPartWhy ? { why: planPartWhy } : {}),
         }
       : undefined
+  const wantRaw = r.want && typeof r.want === 'object' ? (r.want as Record<string, unknown>) : null
+  const wantText = words(wantRaw?.text, 16)
+  const wantWhy = words(wantRaw?.why, 18)
+  const wantAsk = words(wantRaw?.ask, 20)
+  const want = wantText && wantWhy ? { text: wantText, why: wantWhy, ...(wantAsk ? { ask: wantAsk } : {}) } : undefined
+  const projectRaw = r.project && typeof r.project === 'object' ? (r.project as Record<string, unknown>) : null
+  const projectName = words(projectRaw?.name, 8)
+  const projectLine = words(projectRaw?.line, 24)
+  const projectSteps = Array.isArray(projectRaw?.steps)
+    ? projectRaw!.steps.map((s) => words(s, 16)).filter(Boolean).slice(0, 3)
+    : []
+  const projectKind = words(projectRaw?.kind, 4).toLowerCase()
+  const project =
+    projectName && projectLine && projectSteps.length
+      ? { name: projectName, line: projectLine, steps: projectSteps, ...(projectKind ? { kind: projectKind } : {}) }
+      : undefined
+  const projectDrop = words(r.project_drop ?? r.projectDrop, 24)
   const decision: Chosen = {
     consider: words(r.consider, 16),
     notice: words(r.notice, 16),
@@ -565,6 +593,9 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
     ...(planChoice ? { planChoice } : {}),
     ...(planWhy ? { planWhy } : {}),
     ...(planPart ? { planPart } : {}),
+    ...(want ? { want } : {}),
+    ...(project ? { project } : {}),
+    ...(projectDrop ? { projectDrop } : {}),
   }
   return { decision, why: null }
 }

@@ -16,6 +16,9 @@ import { mentionInterests, verifyLikedRecord } from '../../shared/interests'
 import { mirrorInterests, syncStateInterests } from './interest-sync'
 import { mirrorInnerLife, completeDreamsForAct } from './inner-sync'
 import { applyInsightThought, innerRecordOf, pullWithDream, steerWithAspiration } from './inner-pull'
+import { addOwnWant, askWantOfCorbin, completeWant, openWants } from '../../shared/wants'
+import { dropProject, startProject, syncProject } from '../../shared/projects'
+import { reasonForAct as ownReasonForAct, reasonRecord, wantMatchesAct } from '../../shared/reasons'
 import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf } from './pull'
 import { carryQuestion, lookupCapReached, lookupIdeaOf, nextQuestion } from '../../shared/questions'
 import { redact } from '../../shared/redact'
@@ -2586,6 +2589,20 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         args.log(`clue act: ${before} -> ${chosenNow.action}`)
       }
     }
+    if (!askOverride && chosenNow && !carriedAct) {
+      const whyNow = ownReasonForAct(state, soul, {
+        action: chosenNow.action,
+        params: chosenNow.params,
+        doing: chosenNow.doing,
+        because: chosenNow.because,
+        pulledDream: chosenNow.pulledDream,
+        steeredAspiration: chosenNow.steeredAspiration,
+      })
+      if (whyNow) {
+        chosenNow = { ...chosenNow, because: whyNow.line, ...reasonRecord(whyNow) }
+        event(state, 'decide', `reason ${whyNow.kind}: ${whyNow.words}`)
+      }
+    }
     const chosen: Chosen = chosenNow
     // Every shown line goes through the plain-writing pass before it is stored.
     {
@@ -3069,10 +3086,43 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       learned: result.observations[0] ? result.observations[0].slice(0, 160) : undefined,
       intention: intention?.title ?? '',
       ...withPlanFields(recChoice, recPlanWhy, recPartText, recordBecause),
+      ...(chosen.reasonKind && chosen.reasonWords ? { reasonKind: chosen.reasonKind, reasonWords: chosen.reasonWords } : {}),
       secs,
       model: state.lastCall?.model ?? null,
     }
     state.decisions = [...(state.decisions ?? []), record].slice(-MAX_DECISIONS)
+    if (result.success) {
+      const doneWant = openWants(state).find((w) => wantMatchesAct(w, { action: chosen.action, params: chosen.params, doing: chosen.doing, because: chosen.because }))
+      if (doneWant) completeWant(state, doneWant.id, result.timestamp)
+      if (chosen.projectDrop) {
+        const dropped = dropProject(state, chosen.projectDrop, clockNow())
+        if (dropped) args.log(`project dropped: ${dropped.name} because ${chosen.projectDrop}`)
+      }
+      if (chosen.project) {
+        const started = startProject(state, { ...chosen.project, at: clockNow() }, clockNow())
+        if (started) {
+          event(state, 'intention', `project started: ${started.name}`)
+          args.log(`project started: ${started.name} (${started.steps.length} steps)`)
+        }
+      }
+      if (chosen.want) {
+        const added = addOwnWant(state, soul, { text: chosen.want.text, why: chosen.want.why, seen: result.message, at: result.timestamp }, clockNow())
+        if (added) {
+          event(state, 'intention', `want: ${added.text} because ${added.why}`)
+          if (chosen.want.ask) {
+            const asked = askWantOfCorbin(state, added, chosen.want.ask, clockNow())
+            if (asked) event(state, 'intention', `asked Corbin for the want once: ${asked.text}`)
+          }
+        }
+      }
+      const projNow = syncProject(state, clockNow())
+      if (projNow?.completed && projNow.doneLine) {
+        event(state, 'intention', `project done: ${projNow.doneLine}`)
+        args.log(`project done: ${projNow.doneLine}`)
+      } else if (projNow?.advanced) {
+        args.log(`project step done: ${projNow.project.name}`)
+      }
+    }
     // a true trace for a 20-minute window: the decisions list caps at 80.
     // A painting line carries the subject, its source shelf and whether it was
     // imagined, so the subject decision is checkable in the trace too.

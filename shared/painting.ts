@@ -757,13 +757,15 @@ function candidatesFromDream(state: CreatureState): Raw[] {
   // open dreams first, then the rest, newest first inside each
   const ordered = dreams
     .map((d, i) => ({ d, i }))
-    .sort((a, b) => Number(Boolean(a.d?.doneAt)) - Number(Boolean(b.d?.doneAt)) || a.i - b.i)
+    .sort((a, b) => Number(Boolean(b.d?.own)) - Number(Boolean(a.d?.own)) || Number(Boolean(a.d?.doneAt)) - Number(Boolean(b.d?.doneAt)) || a.i - b.i)
     .map((x) => x.d)
-    .reverse()
   ordered.forEach((d, i) => {
     const words = cleanLine(d?.words)
     if (!words || isActLabel(words)) return
+    // an own picture dream names its first real thing; older copies use their words
+    const sceneThing = d?.scene?.things?.length ? tidySubject(d.scene.things[0], 5) : ''
     const subject =
+      sceneThing ||
       extractThing(words, state, { preferWorld: true, verbs: true }) ||
       subjectPhrase(words, d?.source?.words ?? '', 5)
     if (!subject || cleanLine(subject).length < 3) return
@@ -949,6 +951,17 @@ function candidatesFromLearned(soul: Soul, state: CreatureState): Raw[] {
 function candidatesFromWant(state: CreatureState): Raw[] {
   const out: Raw[] = []
   const seen = new Set<string>()
+  const ownWants = [...(state.wants ?? [])].slice(0, 8)
+  ownWants.forEach((want, i) => {
+    const text = cleanLine(want?.text)
+    const why = cleanLine(want?.why)
+    if (!text || want?.done) return
+    const subject = extractThing(text, state, { preferWorld: true, verbs: true })
+    if (!subject || seen.has(flatWords(subject))) return
+    seen.add(flatWords(subject))
+    const raw = makeRaw(state, 'want', subject, text, why || 'I want it', { at: want.at, rank: 32 - i })
+    if (raw) out.push(raw)
+  })
   const wishes = [...(state.wishes ?? [])].reverse().slice(0, 10)
   wishes.forEach((wish, i) => {
     const full = wish as unknown as { text?: string; why?: string; at?: string; done?: boolean; status?: string }

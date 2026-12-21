@@ -5,8 +5,8 @@ import {
   activeAspirations,
   addAnswer,
   addAspiration,
-  addDream,
   addInsight,
+  addOwnDream,
   aliveInsights,
   answerMaterialReady,
   aspirationMaterialReady,
@@ -99,6 +99,10 @@ export function dreamSourceCandidates(state: CreatureState, soul: Soul): DreamSo
     if (wish.done) continue
     add('wish', wish.text, wish.at)
   }
+  for (const want of ((state as unknown as { wants?: { at?: string; text?: string; done?: boolean }[] }).wants ?? []).slice(0, 8)) {
+    if (want.done) continue
+    add('want', want.text, want.at)
+  }
   for (const ob of ((state as unknown as { obsessions?: { at?: string; what?: string; until?: string }[] }).obsessions ?? []).slice(-5)) {
     if (ob.until && timeOf(ob.until) < Date.now()) continue
     add('want', ob.what, ob.at)
@@ -118,6 +122,7 @@ export function aspirationMaterial(state: CreatureState, soul: Soul): Aspiration
   for (const d of state.decisions ?? []) take(d.at)
   for (const j of state.journal ?? []) take(j.at)
   for (const w of ((state as unknown as { wishes?: { at?: string }[] }).wishes ?? [])) take(w.at)
+  for (const w of ((state as unknown as { wants?: { at?: string }[] }).wants ?? [])) take(w.at)
   const earliest = times.length ? Math.min(...times) : 0
   const actions = (state.decisions ?? []).length + ((state as unknown as { made?: unknown[] }).made ?? []).length
   return {
@@ -171,11 +176,6 @@ function indexesOf(raw: unknown, max: number): number[] {
   return out
 }
 
-function sourceIndex(raw: Record<string, unknown>, max: number): number {
-  const n = Number(raw.sourceIndex)
-  return Number.isInteger(n) && n >= 1 && n <= max ? n : 0
-}
-
 function commonSystem(): string {
   return [
     'You are Rivet, a small robot alone in a yard on a small island. You are writing your own inner life.',
@@ -205,7 +205,7 @@ function piecesPrompt(args: {
   if (args.needAspiration) wanted.push('aspiration')
   const shapes: string[] = []
   if (args.needInsight) shapes.push('"insight":{"words":"your conclusion, one or two plain sentences","eventIndexes":[at least 3 numbers from the real events list]}')
-  if (args.needDream) shapes.push('"dream":{"words":"I want to ... (something not done yet)","sourceIndex":one number from the real sources list}')
+  if (args.needDream) shapes.push('"dream":{"words":"a short scene in your own words: what you saw","things":["two or three real things in the scene"],"colour":"one colour in the scene"}')
   if (args.needAspiration) shapes.push('"aspiration":{"words":"what you are for, in your own words","whyChanged":"short line on why it changed, or empty"}')
   const system = `${commonSystem()} Return only this shape: {${shapes.join(',')}}. Set any field you cannot stand behind to null.`
   const user = [
@@ -217,7 +217,7 @@ function piecesPrompt(args: {
     `Your open dreams: ${openDreams(inner).map((d) => `"${d.words}" (from ${d.source.kind}: "${d.source.words}")`).join(' | ') || 'none'}.`,
     `Your current aspirations: ${activeAspirations(inner).map((a) => `"${a.words}"`).join(' | ') || 'none'}.`,
     args.needInsight ? 'For the insight: choose at least three different real event numbers that really led to it. Do not choose two or fewer.' : '',
-    args.needDream ? 'For the dream: choose one real source number and write what you want and have not done yet. It must stay tied to that source.' : '',
+    args.needDream ? 'For the dream: write a short picture scene in your own words, what you saw, with two or three real things in it and one colour. It is not a chore and not a want line. Use real things from the events and sources above; do not copy a like or want line.' : '',
     args.needAspiration ? 'For the aspiration: only if your real weeks of likes and actions support it. If you already have aspirations, "whyChanged" must say plainly what changed.' : '',
     'If nothing real supports a part, set it to null.',
   ]
@@ -302,7 +302,6 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
   const events = realEventCandidates(state, soul)
   const sources = dreamSourceCandidates(state, soul)
   const alive = aliveInsights(inner)
-  const open = openDreams(inner)
   const lastInsightAt = inner.insights.length ? inner.insights[inner.insights.length - 1].at : ''
   const newAfterInsight = lastInsightAt ? realEventsAfter(state, soul, lastInsightAt) : events.length
   const oldEnoughInsight = !lastInsightAt || now.getTime() - timeOf(lastInsightAt) >= 30 * 60_000
@@ -310,13 +309,19 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
   const lastDreamAt = inner.dreams.length ? inner.dreams[inner.dreams.length - 1].at : ''
   const newAfterDream = lastDreamAt ? realEventsAfter(state, soul, lastDreamAt) : events.length
   const oldEnoughDream = !lastDreamAt || now.getTime() - timeOf(lastDreamAt) >= 15 * 60_000
-  const needDream = sources.length >= 1 && ((open.length === 0 && oldEnoughDream && newAfterDream >= 10) || (open.length === 0 && !lastDreamAt))
+  const ownDreams = inner.dreams.filter((d) => d && d.own === true && d.scene)
+  const ownOpen = ownDreams.filter((d) => !d.doneAt).length
+  const hour = Number(state.hour)
+  const nightOrRest =
+    (Number.isFinite(hour) && (hour >= 21 || hour < 5)) ||
+    (state.decisions ?? []).slice(-4).some((d) => d && d.ok !== false && ['rest', 'roost', 'porch', 'lakeside', 'sit'].includes(String(d.action)))
+  const needDream = nightOrRest && events.length >= 1 && oldEnoughDream && newAfterDream >= 8 && ownOpen < 3 && sources.length >= 1
   const material = aspirationMaterial(state, soul)
-  const aspirReady = aspirationMaterialReady(material, now)
+  const aspirReady = aspirationMaterialReady(material, now, true)
   const active = activeAspirations(inner)
   const lastAspAt = inner.aspirations.length ? inner.aspirations[inner.aspirations.length - 1].at : ''
   const newAfterAsp = lastAspAt ? realEventsAfter(state, soul, lastAspAt) : events.length
-  const needAspiration = aspirReady && (active.length === 0 || newAfterAsp >= 20) && (!lastAspAt || now.getTime() - timeOf(lastAspAt) >= 60 * 60_000)
+  const needAspiration = aspirReady && active.length < 3 && (active.length === 0 || newAfterAsp >= 20) && (!lastAspAt || now.getTime() - timeOf(lastAspAt) >= 60 * 60_000)
 
   const applyEvents = (evs: InnerEvent[]): void => {
     if (!evs.length) return
@@ -345,27 +350,28 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
       }
       if (needDream && got.dream && typeof got.dream === 'object') {
         const raw = got.dream as Record<string, unknown>
-        let idx = sourceIndex(raw, sources.length)
-        if (!idx && typeof raw.source === 'string') {
-          const k = keyOf(raw.source)
-          idx = sources.findIndex((s) => keyOf(s.words) === k || keyOf(`${s.kind}: ${s.words}`) === k) + 1
-        }
-        const source = idx > 0 ? sources[idx - 1] : null
-        if (source) {
-          const evs = addDream(inner, { words: flat(raw.words), source, at: now.toISOString() }, now)
-          if (evs.length) {
-            applyEvents(evs)
-            console.log(`dream: ${inner.dreams[inner.dreams.length - 1]?.words}`)
-          } else if (openDreams(inner).length >= 3) console.log('inner life: dream refused, three are already open.')
-        } else console.log('inner life: dream refused, no real source was named.')
+        const avoid = [
+          ...(soul.memory.likes ?? []).flatMap((l) => [l.thing ?? '', l.words ?? '', l.act ?? '']),
+          ...((state as unknown as { wants?: { text?: string; why?: string }[] }).wants ?? []).flatMap((w) => [w.text ?? '', w.why ?? '']),
+          ...((state as unknown as { wishes?: { text?: string }[] }).wishes ?? []).map((w) => w.text ?? ''),
+        ].filter(Boolean)
+        const evs = addOwnDream(
+          inner,
+          { words: flat(raw.words ?? raw.saw), things: raw.things, colour: typeof raw.colour === 'string' ? raw.colour : '', avoid, at: now.toISOString() },
+          now,
+        )
+        if (evs.length) {
+          applyEvents(evs)
+          console.log(`dream: ${inner.dreams[inner.dreams.length - 1]?.words}`)
+        } else console.log('inner life: dream refused, it was a chore replay, a copy or had no two real things and one colour.')
       }
       if (needAspiration && got.aspiration && typeof got.aspiration === 'object') {
         const raw = got.aspiration as Record<string, unknown>
         const why = cleanInnerWords(raw.whyChanged, 120)
-        const replace = active.length >= 2 || (active.length > 0 && Boolean(why))
+        const replace = active.length >= 3 || (active.length > 0 && Boolean(why))
         const evs = addAspiration(
           inner,
-          { words: flat(raw.words), material, replace, whyChanged: why, at: now.toISOString() },
+          { words: flat(raw.words), material, replace, whyChanged: why, own: true, at: now.toISOString() },
           now,
         )
         if (evs.length) {

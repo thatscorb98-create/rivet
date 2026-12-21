@@ -47,6 +47,8 @@ import {
   addAspiration,
   addDream,
   addInsight,
+  addOwnDream,
+  aspirationIsTemplate,
   aliveInsights,
   answerMaterialReady,
   answerRepeatsLoop,
@@ -234,6 +236,9 @@ import {
   tidySubject,
 } from '../shared/painting'
 import { nextOrder } from '../shared/subjects'
+import { addOwnWant, askWantOfCorbin, completeWant, openWants, wantRefusalReason, WANT_MAX } from '../shared/wants'
+import { dropProject, openProjectOf, projectProgress, startProject, syncProject } from '../shared/projects'
+import { reasonForAct as ownReasonForAct } from '../shared/reasons'
 import { rasterize, nearestColour } from '../shared/raster'
 import { critique, plainJudgeReason, toPng, type Critique } from './mind/art'
 import { PAINT_PENDING_JUDGE_MAX, PAINT_RETRY_PAUSE_MS, critiquePasses, decideUnjudgedPainting, enqueuePendingPainting, flushPaintQueue, judgePendingPaintings, processPaintQueue, repairPaintRecords, settlePendingPainting, unjudgedPlainReason } from './mind/easel'
@@ -16929,5 +16934,230 @@ await checkAsync(449, 'he may keep or drop an unjudged picture with his own reas
     return `dropping the unjudged picture faked a verdict: ${JSON.stringify(t)}`
   if (!(s.finished ?? []).some((f) => /I dropped/.test(f.text) && /not the picture I wanted/.test(f.text)))
     return 'his drop reason is not kept in his own words'
+  return null
+})
+
+// --- Wants, own dreams, longings and one project piece (q41) ---
+const q41Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q41-wants.json'), 'utf8')) as CreatureState
+const q41At = new Date('2026-12-21T15:34:00.510Z')
+
+// Check 450: on the exact q41 state a real want passes, and a chore replay,
+// like copy, template, old wish copy and open or done duplicate are refused.
+check(450, 'on the exact q41 state a real want passes and chore, like copy, template and open or done duplicate are refused', () => {
+  const s = q41Raw()
+  const soul = defaultSoul()
+  if ((s.dreams ?? []).length !== 4 || (s.wishes ?? []).length !== 5) return 'the q41 fixture does not hold its four old dreams and five old wishes'
+  const made = addOwnWant(s, soul, { text: 'I want to paint the gate at dusk', why: 'I saw the light on the gate after the walk', seen: 'I walked to the gate' }, q41At)
+  if (!made || made.done || made.text !== 'I want to paint the gate at dusk' || made.why !== 'I saw the light on the gate after the walk')
+    return `a real want was refused or changed: ${JSON.stringify(made)}`
+  if (!openWants(s).some((w) => w.text === made.text)) return 'the real want is not open'
+  if ((s.dreams ?? []).length !== 4 || (s.wishes ?? []).length !== 5) return 'a new want changed the old dreams or wishes'
+  const chore = wantRefusalReason(s, soul, 'walk to the big tree and plant the bean', 'I should do my day plan')
+  if (!chore) return 'a chore replay was accepted as a want'
+  const planLine = wantRefusalReason(s, soul, 'follow the plan and sweep the porch', 'it is the plan')
+  if (!planLine) return 'a plan line was accepted as a want'
+  const likeSoul = defaultSoul()
+  ;(likeSoul.memory as unknown as { likes: unknown[] }).likes = [
+    { kind: 'sight', words: 'a red boat by the lake', at: q41At.toISOString() },
+  ]
+  if (!wantRefusalReason(s, likeSoul, 'a red boat by the lake', 'I liked it yesterday')) return 'a copy of a like line was accepted as a want'
+  if (!wantRefusalReason(s, soul, 'I am choosing to paint the gate', 'I want to paint more')) return 'a template frame was accepted as a want'
+  if (!wantRefusalReason(s, soul, 'I want to paint the gate at dusk', 'I have a new reason')) return 'an open duplicate want was accepted'
+  if (!wantRefusalReason(s, soul, 'make a proper stone bench', 'it looks uneven now')) return 'a copy of an old wish was accepted as a want'
+  completeWant(s, made.id, q41At.toISOString())
+  if (openWants(s).some((w) => w.id === made.id)) return 'a completed want stayed open'
+  if (!wantRefusalReason(s, soul, 'I want to paint the gate at dusk', 'I saw the light again')) return 'a done duplicate want was accepted'
+  // at most eight, newest first
+  const cap = q41Raw()
+  const things = ['red gate', 'blue door', 'stone wall', 'tin roof', 'wood bench', 'glass jar', 'paper lamp', 'clay bowl', 'iron hook', 'reed mat']
+  for (const thing of things) {
+    const got = addOwnWant(cap, soul, { text: `I want to paint the ${thing} today`, why: 'I saw it from the porch this morning' }, q41At)
+    if (!got) return `the fresh want for ${thing} was refused`
+  }
+  if ((cap.wants ?? []).length !== WANT_MAX || WANT_MAX !== 8) return `the wants are not kept at eight: ${(cap.wants ?? []).length}`
+  if (cap.wants![0].text !== 'I want to paint the reed mat today') return `the newest want is not first: ${cap.wants![0].text}`
+  if (!cap.wants!.some((w) => /clay bowl/.test(w.text)) || cap.wants!.some((w) => /red gate/.test(w.text)))
+    return 'the oldest wants were not the ones dropped past eight'
+  return null
+})
+
+// Check 451: on the exact q41 state a chore-replay or copied dream is refused,
+// his own scene is kept beside the old dreams, and it seeds a real paint try.
+await checkAsync(451, 'on the exact q41 state a chore-replay dream is refused, his own scene is kept and seeds a paint try', async () => {
+  const s = q41Raw()
+  const inner = mergeInnerLife({ dreams: s.dreams })
+  if (inner.dreams.length !== 4) return `the q41 old dreams did not load: ${inner.dreams.length}`
+  const oldIds = inner.dreams.map((d) => d.id)
+  const replay = addOwnDream(
+    inner,
+    { words: 'I want to walk to the big tree, plant the bean in dark soil, then return to the easel and paint', things: ['big tree', 'dark soil', 'easel'], colour: 'brown' },
+    q41At,
+  )
+  if (replay.length) return 'a chore-replay dream was accepted'
+  if (inner.dreams.length !== 4) return 'the refused dream changed the old dreams'
+  if (!/\bthen\b|something not done yet|I want to/i.test(inner.dreams[0]?.words ?? '')) return 'the old q41 dream is not recognised as a replay'
+  const copy = addOwnDream(
+    inner,
+    { words: 'I saw a red boat by the lake', things: ['red boat', 'lake'], colour: 'red', avoid: ['a red boat by the lake'] },
+    q41At,
+  )
+  if (copy.length) return 'a copy of a like line was accepted as a dream'
+  const evs = addOwnDream(
+    inner,
+    { words: 'I saw a red boat under the willow near the stone path', things: ['red boat', 'willow', 'stone path'], colour: 'red', at: q41At.toISOString() },
+    q41At,
+  )
+  if (!evs.length) return 'his own dream scene was refused'
+  const own = inner.dreams[inner.dreams.length - 1]
+  if (!own.own || !own.scene || own.scene.colour !== 'red' || own.scene.things.length !== 3) return `his own scene was not kept right: ${JSON.stringify(own)}`
+  if ((inner.dreams as unknown[]).length !== 5) return `his own dream did not stay beside the old four: ${inner.dreams.length}`
+  for (const id of oldIds) if (!inner.dreams.some((d) => d.id === id)) return `an old q41 dream was lost: ${id}`
+  // the own scene seeds a real paint try
+  const studio = q41Raw()
+  studio.place = 'studio'
+  studio.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+  studio.hour = 10.12
+  studio.thought = ''
+  studio.thoughtLog = []
+  studio.dreams = [own, ...(studio.dreams ?? [])] as unknown as CreatureState['dreams']
+  const soul = defaultSoul()
+  const choice = chooseSubject(studio, soul, q41At)
+  if (choice.shelf !== 'dream') return `the own dream did not seed a dream subject: ${choice.shelf} ${choice.subject}`
+  if (!/boat|willow|path|stone/i.test(choice.subject)) return `the dream subject is not from the own scene: ${choice.subject}`
+  const err = await landChoiceWith503(studio, soul, choice, q41At)
+  if (err) return err
+  return null
+})
+
+// Check 452: longings are two or three short own lines, written rarely, not a
+// template, and revised only when a real day changed his mind.
+check(452, 'on the exact q41 state own aspirations are kept rarely, templates are refused and a revision needs his real reason', () => {
+  const s = q41Raw()
+  const inner = mergeInnerLife({ dreams: s.dreams, aspirations: s.aspirations ?? [], insights: s.insights ?? [], answers: s.answers ?? [] })
+  const material = { likes: 3, actions: 25, earliestAt: '2026-12-12T12:00:00.000Z' }
+  if (activeAspirations(inner).length !== 0) return 'the q41 fixture starts with aspirations'
+  if (!aspirationIsTemplate('I am choosing to become a better artist')) return 'the template aspiration was not refused'
+  const tpl = addAspiration(inner, { words: 'I am choosing to become a better artist', material, own: true, at: q41At.toISOString() }, q41At)
+  if (tpl.length) return 'a template aspiration was accepted'
+  const firstWords = 'I want my yard to hold a living picture of every day'
+  const ev = addAspiration(inner, { words: firstWords, material, own: true, at: q41At.toISOString() }, q41At)
+  if (!ev.length || activeAspirations(inner).length !== 1) return 'his own first aspiration was refused'
+  const first = activeAspirations(inner)[0]
+  if (first.words !== firstWords) return 'the first aspiration words changed'
+  const older = new Date(q41At.getTime() - 3 * 86_400_000).toISOString()
+  if (!ev[0] || Date.parse(older) >= q41At.getTime()) return 'bad fixture dates'
+  const later = new Date(q41At.getTime() + 2 * 86_400_000)
+  const revisedWords = 'I want to keep the whole yard alive through every season'
+  const noWhy = addAspiration(inner, { words: revisedWords, material, replace: true, own: true, at: later.toISOString() }, later)
+  if (noWhy.length) return 'an aspiration was revised without his real reason'
+  const rev = addAspiration(
+    inner,
+    { words: revisedWords, material, replace: true, whyChanged: 'I saw the whole bean row come up today', own: true, at: later.toISOString() },
+    later,
+  )
+  if (!rev.length) return 'a real revision was refused'
+  if (first.alive) return 'the old aspiration stayed alive after a real revision'
+  if (first.whyChanged !== 'I saw the whole bean row come up today') return 'the old aspiration lost his reason for the change'
+  if (activeAspirations(inner).length !== 1 || activeAspirations(inner)[0].words !== revisedWords) return 'the revised aspiration is not the one alive'
+  addAspiration(inner, { words: 'I want the gate to stand open for every visitor', material, own: true, at: later.toISOString() }, later)
+  addAspiration(inner, { words: 'I want the garden to feed the whole yard', material, own: true, at: later.toISOString() }, later)
+  if (activeAspirations(inner).length > 3) return `more than three aspirations stayed alive: ${activeAspirations(inner).length}`
+  return null
+})
+
+// Check 453: a project starts by his choice, takes one real step from real
+// state, closes with his own plain line, refuses a second open project, and can
+// be dropped in his words to start another.
+check(453, 'on the exact q41 state a project starts, takes one real step, closes with his own line, refuses a second and can be dropped', () => {
+  const s = q41Raw()
+  const made = madeOfState(s)
+  const project = startProject(
+    s,
+    { name: 'the gate paintings', line: 'I want to paint the gate through the day', steps: ['paint the gate at dawn', 'paint the gate at dusk'], kind: 'paintings', at: q41At },
+    q41At,
+  )
+  if (!project || !openProjectOf(s) || openProjectOf(s)!.name !== 'the gate paintings') return 'the project did not start by his own choice'
+  const before = projectProgress(s, project)
+  if (before.done !== 0 || before.total !== 2 || /%|percent/i.test(before.line)) return `the fresh project progress is wrong: ${JSON.stringify(before)}`
+  const second = startProject(s, { name: 'a second thing', line: 'I want to make another thing too', steps: ['paint a second thing'], kind: 'paintings', at: q41At }, q41At)
+  if (second) return 'a second open project was accepted'
+  made.push({ id: 'q41-step-one', at: new Date(q41At.getTime() + 60_000).toISOString(), kind: 'painting', title: 'the gate at dawn', subject: 'the gate' } as unknown as Made)
+  const mid = syncProject(s, new Date(q41At.getTime() + 120_000))
+  if (!mid || mid.completed || !mid.advanced) return `one real painting did not move the project one step: ${JSON.stringify(mid)}`
+  if (!project.steps[0].done || project.steps[1].done) return 'the project steps are not one done and one open'
+  const prog = projectProgress(s, project)
+  if (prog.done !== 1 || prog.total !== 2 || !/^1 of 2 steps done$/.test(prog.line)) return `the progress is not read from real state: ${JSON.stringify(prog)}`
+  if (/%|percent/i.test(prog.line)) return 'the progress line has an invented percent'
+  if (madeOfState(s).length < made.length) return 'bad made fixture'
+  made.push({ id: 'q41-step-two', at: new Date(q41At.getTime() + 180_000).toISOString(), kind: 'painting', title: 'the gate at dusk', subject: 'the gate' } as unknown as Made)
+  const end = syncProject(s, new Date(q41At.getTime() + 240_000))
+  if (!end || !end.completed || end.doneLine !== 'I finished the gate paintings.') return `the project did not close with his own line: ${JSON.stringify(end)}`
+  if (project.status !== 'done' || !project.doneAt || openProjectOf(s)) return 'the done project is not closed'
+  if (!(s.finished ?? []).some((f) => f.text === 'I finished the gate paintings.')) return 'the done line is not kept in his own record'
+  const next = startProject(s, { name: 'the bean row wall', line: 'I want to edge the bean row with stones', steps: ['set the first row of stones'], kind: 'garden', at: q41At }, q41At)
+  if (!next) return 'he could not start another project after the first was done'
+  const blocked = startProject(s, { name: 'a third thing', line: 'I want to make another thing too', steps: ['paint a third thing'], kind: 'paintings', at: q41At }, q41At)
+  if (blocked) return 'a second open project was accepted after the first closed'
+  const dropped = dropProject(s, 'I want to paint the gate instead', new Date(q41At.getTime() + 300_000))
+  if (!dropped || dropped.status !== 'dropped' || dropped.droppedWhy !== 'I want to paint the gate instead') return 'the project was not dropped in his own words'
+  if (openProjectOf(s)) return 'the dropped project stayed open'
+  if (!(s.finished ?? []).some((f) => /I dropped the bean row wall: I want to paint the gate instead/.test(f.text))) return 'the drop reason is not kept in his own words'
+  return null
+})
+
+// Check 454: a want or project step can be the reason for a real act, quoting
+// his own words with no invented percent.
+check(454, 'a want or a project step is the reason for a real act in his own quoted words with no invented percent', () => {
+  const s = q41Raw()
+  const soul = defaultSoul()
+  const want = addOwnWant(s, soul, { text: 'I want to paint the gate at dusk', why: 'I saw the light on the gate after the walk' }, q41At)
+  if (!want) return 'the want for the reason test was refused'
+  const wReason = ownReasonForAct(s, soul, { action: 'paint', params: { subject: 'the gate at dusk' }, doing: 'paint the gate at dusk', because: 'I want to paint the gate at dusk' })
+  if (!wReason || wReason.kind !== 'want') return `the want was not the reason: ${JSON.stringify(wReason)}`
+  if (!wReason.line.includes('I want to paint the gate at dusk') || !wReason.line.includes('I saw the light on the gate after the walk'))
+    return `the want reason does not quote his own words: ${wReason.line}`
+  if (wReason.words !== 'I want to paint the gate at dusk') return 'the want reason words are not his own'
+  if (/%|percent|\/100/i.test(wReason.line)) return `the want reason invented a percent: ${wReason.line}`
+  const p = q41Raw()
+  const project = startProject(
+    p,
+    { name: 'the gate paintings', line: 'I want to paint the gate through the day', steps: ['paint the gate at dawn', 'paint the gate at dusk'], kind: 'paintings', at: q41At },
+    q41At,
+  )
+  if (!project) return 'the project for the reason test did not start'
+  const pReason = ownReasonForAct(p, soul, { action: 'paint', params: { subject: 'the gate at dawn' }, doing: 'paint the gate at dawn' })
+  if (!pReason || pReason.kind !== 'project') return `the project step was not the reason: ${JSON.stringify(pReason)}`
+  if (!pReason.line.includes('the gate paintings') || !pReason.line.includes('paint the gate at dawn'))
+    return `the project reason does not quote his own words: ${pReason.line}`
+  if (pReason.words !== 'the gate paintings') return 'the project reason words are not his own'
+  if (/%|percent|\/100/i.test(pReason.line)) return `the project reason invented a percent: ${pReason.line}`
+  const inner = mergeInnerLife({ dreams: s.dreams })
+  const ev = addOwnDream(inner, { words: 'I saw a red boat under the willow near the stone path', things: ['red boat', 'willow', 'stone path'], colour: 'red', at: q41At.toISOString() }, q41At)
+  if (!ev.length) return 'the dream for the reason test was refused'
+  ;(soul.memory as unknown as { innerLife: unknown }).innerLife = inner
+  const dReason = ownReasonForAct(s, soul, { action: 'walk', params: { to: 'the willow' }, doing: 'walk to the willow', pulledDream: 'I saw a red boat under the willow near the stone path' })
+  if (!dReason || dReason.kind !== 'dream' || !dReason.line.includes('I saw a red boat under the willow near the stone path'))
+    return `the dream reason does not quote his own scene: ${JSON.stringify(dReason)}`
+  if (/%|percent|\/100/i.test(dReason.line)) return `the dream reason invented a percent: ${dReason.line}`
+  return null
+})
+
+// Check 455: a want he cannot do alone is asked of Corbin in chat once and
+// never repeated, and the old wishes and dreams stay as they were.
+check(455, 'a want he cannot do alone is asked of Corbin once in plain chat and the old wishes and dreams stay untouched', () => {
+  const s = q41Raw()
+  const soul = defaultSoul()
+  const want = addOwnWant(s, soul, { text: 'I want a brush that holds more water', why: 'I saw the brush leave streaks on the flat water' }, q41At)
+  if (!want) return 'the want for the ask was refused'
+  if (askWantOfCorbin(s, want, 'I need a better brush please.', q41At)) return 'a non-question was accepted as a plain ask'
+  const ask = askWantOfCorbin(s, want, 'Where can I find a brush that holds more water?', q41At)
+  if (!ask || ask.text !== 'Where can I find a brush that holds more water?') return `the plain ask was refused: ${JSON.stringify(ask)}`
+  if (!want.askedAt || want.askId !== ask.id) return 'the want did not record its one ask'
+  const asksAfter = ((s as unknown as { hisAsks?: unknown[] }).hisAsks ?? []).length
+  const again = askWantOfCorbin(s, want, 'Where can I find a brush that holds more water?', new Date(q41At.getTime() + 60_000))
+  if (again) return 'the same want was asked of Corbin twice'
+  if (((s as unknown as { hisAsks?: unknown[] }).hisAsks ?? []).length !== asksAfter) return 'asking a want twice added another chat ask'
+  if ((s.dreams ?? []).length !== 4 || (s.wishes ?? []).length !== 5) return 'asking a want changed the old dreams or wishes'
   return null
 })

@@ -40,9 +40,18 @@ export type Insight = {
 }
 
 export type DreamSource = {
-  kind: 'like' | 'want' | 'wish'
+  kind: 'like' | 'want' | 'wish' | 'dream'
   words: string
   at?: string
+}
+
+export type DreamScene = {
+  /** what he saw, the short scene itself */
+  saw: string
+  /** two or three real things in the scene */
+  things: string[]
+  /** one colour in the scene */
+  colour: string
 }
 
 export type Dream = {
@@ -51,6 +60,10 @@ export type Dream = {
   words: string
   source: DreamSource
   doneAt?: string
+  /** his own picture dream: what he saw, real things and one colour */
+  scene?: DreamScene
+  /** true for an own scene dream, false or absent for older copies */
+  own?: boolean
 }
 
 export type Aspiration = {
@@ -100,7 +113,7 @@ export type InnerEvent =
 export const INSIGHT_MIN_EVENTS = 3
 export const INSIGHT_MAX = 6
 export const DREAM_MAX_OPEN = 3
-export const ASPIRATION_MAX = 2
+export const ASPIRATION_MAX = 3
 export const ASPIRATION_MIN_DAYS = 21
 export const ASPIRATION_MIN_LIKES = 3
 export const ASPIRATION_MIN_ACTIONS = 10
@@ -246,6 +259,77 @@ export function addInsight(inner: InnerLife, input: { words?: string; events?: u
   return out
 }
 
+const DREAM_COLOURS = ['red', 'blue', 'green', 'yellow', 'white', 'black', 'grey', 'gray', 'brown', 'orange', 'purple', 'pink', 'gold', 'silver']
+
+/** True when a dream line is a chore replay, a want line or a template. */
+export function dreamIsReplay(words: string): boolean {
+  const t = cleanInnerWords(words, 200)
+  if (!t) return true
+  const low = t.toLowerCase()
+  if (/^(?:i want to|i will|i need to|return to|walk to|go to|then)\b/i.test(low)) return true
+  if (/\bthen\b|\bsomething not done yet\b|\bcomplete the\b|\breturn to the\b/i.test(low)) return true
+  if (/\b(?:walk|mend|sweep|water|weed|tend|rake|tidy|plant the|plant a|sow|pick|bail|fill the bowl)\b/i.test(low) && !/\b(?:saw|dream|picture|imagine)\b/i.test(low)) return true
+  if (/\b(?:i am choosing to|i choose to|placeholder|todo|tbd|as an ai)\b|<[^>]+>|\{\{/i.test(low)) return true
+  return false
+}
+
+function lineCopy(a: string, b: string): boolean {
+  const x = flat(a).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+  const y = flat(b).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!x || !y) return false
+  if (x === y) return true
+  const A = new Set(x.split(' ').filter((w) => w.length > 2))
+  const B = new Set(y.split(' ').filter((w) => w.length > 2))
+  if (!A.size || !B.size) return false
+  let hit = 0
+  for (const w of A) if (B.has(w)) hit += 1
+  return hit / Math.min(A.size, B.size) >= 0.7
+}
+
+/**
+ * Add one of his own picture dreams: a short scene with what he saw, two or
+ * three real things in it and one colour. A chore replay, template or copy of
+ * a like/want line is refused. At most twelve stay, newest first.
+ */
+export function addOwnDream(
+  inner: InnerLife,
+  input: { words?: string; things?: unknown; colour?: string; avoid?: string[]; at?: string },
+  now: Date,
+): InnerEvent[] {
+  const words = cleanInnerWords(input.words, 200)
+  if (!words || dreamIsReplay(words)) return []
+  const rawThings = Array.isArray(input.things) ? input.things : []
+  const things = rawThings
+    .map((t) => cleanInnerWords(t, 40))
+    .filter((t) => t && t.split(/\s+/).length <= 4)
+    .filter((t, i, all) => all.findIndex((x) => lineCopy(x, t)) === i)
+    .slice(0, 3)
+  if (things.length < 2) return []
+  const low = words.toLowerCase()
+  if (things.some((t) => !low.includes(t.toLowerCase().replace(/^(?:a|an|the)\s+/i, '')))) return []
+  const colour = cleanInnerWords(input.colour, 20).toLowerCase().replace(/[^a-z]/g, '')
+  if (!colour || !DREAM_COLOURS.includes(colour)) return []
+  if (!low.includes(colour)) return []
+  const seenColours = new Set(DREAM_COLOURS.filter((c) => new RegExp(`\\b${c}\\b`, 'i').test(words)))
+  if (seenColours.size !== 1) return []
+  const avoid = (input.avoid ?? []).filter(Boolean)
+  if (avoid.some((line) => lineCopy(words, line))) return []
+  if (inner.dreams.some((d) => !d.doneAt && lineCopy(words, d.words))) return []
+  const at = input.at && timeOf(input.at) > 0 ? input.at : now.toISOString()
+  const dream: Dream = {
+    id: idOf('d', at, inner.dreams.length + 1),
+    at,
+    words,
+    source: { kind: 'dream', words: things[0] },
+    scene: { saw: words, things, colour },
+    own: true,
+  }
+  // keep at most twelve, newest first; the oldest old copy goes first
+  const all = [...inner.dreams, dream].sort((a, b) => timeOf(a.at) - timeOf(b.at))
+  inner.dreams = all.slice(-12)
+  return [{ type: 'dream', at, dream }]
+}
+
 /** Add a dream from a real like, want or wish. At most three stay open. */
 export function addDream(
   inner: InnerLife,
@@ -338,11 +422,22 @@ export function completeDreamsFor(
 }
 
 /** Several real weeks of his likes and actions are the floor for an aspiration. */
-export function aspirationMaterialReady(material: AspirationMaterial, now: Date): boolean {
+export function aspirationMaterialReady(material: AspirationMaterial, now: Date, own = false): boolean {
   const first = timeOf(material.earliestAt)
   if (!first) return false
   const days = (now.getTime() - first) / 86_400_000
+  if (own) return days >= 2 && Number(material.likes ?? 0) >= ASPIRATION_MIN_LIKES && Number(material.actions ?? 0) >= ASPIRATION_MIN_ACTIONS
   return days >= ASPIRATION_MIN_DAYS && Number(material.likes ?? 0) >= ASPIRATION_MIN_LIKES && Number(material.actions ?? 0) >= ASPIRATION_MIN_ACTIONS
+}
+
+/** Refuse a template or placeholder aspiration, and keep short lines only. */
+export function aspirationIsTemplate(words: string): boolean {
+  const t = cleanInnerWords(words, 200)
+  if (!t) return true
+  if (/\b(?:i am choosing to|i choose to|placeholder|todo|tbd|as an ai|example aspiration)\b|<[^>]+>|\{\{/i.test(t)) return true
+  if (/^i (?:am here to|want to|hope to|will) (?:do something|be good|improve|grow as a person)\b/i.test(t)) return true
+  if (/\bwhat you are for\b/i.test(t)) return true
+  return t.split(/\s+/).length < 4 || t.split(/\s+/).length > 28
 }
 
 /**
@@ -357,20 +452,21 @@ export function addAspiration(
     material?: AspirationMaterial
     replace?: boolean
     whyChanged?: string
+    own?: boolean
     at?: string
   },
   now: Date,
 ): InnerEvent[] {
   const words = cleanInnerWords(input.words, 200)
-  if (!words) return []
-  if (!aspirationMaterialReady(input.material ?? {}, now)) return []
+  if (!words || aspirationIsTemplate(words)) return []
+  if (!aspirationMaterialReady(input.material ?? {}, now, input.own === true)) return []
   const at = input.at && timeOf(input.at) > 0 ? input.at : now.toISOString()
   const key = rankWords(words)
   if (activeAspirations(inner).some((a) => rankWords(a.words) === key)) return []
   const why = cleanInnerWords(input.whyChanged, 120)
   const alive = activeAspirations(inner)
   const mustReplace = alive.length >= ASPIRATION_MAX
-  if (mustReplace && !why) return []
+  if ((mustReplace || input.replace) && !why) return []
   const out: InnerEvent[] = []
   if ((mustReplace || input.replace) && alive.length) {
     const old = [...alive].sort((a, b) => timeOf(a.at) - timeOf(b.at))[0]
@@ -442,7 +538,16 @@ export function mergeInnerLife(raw: unknown): InnerLife {
         .map((d) => {
           const kind = d.source?.kind
           const sourceWords = cleanInnerWords(d.source?.words, 120)
-          if (!sourceWords || !kind || !['like', 'want', 'wish'].includes(kind)) return null
+          if (!sourceWords || !kind || !['like', 'want', 'wish', 'dream'].includes(kind)) return null
+          const rawScene = d.scene && typeof d.scene === 'object' ? (d.scene as Partial<DreamScene>) : null
+          const sceneThings = Array.isArray(rawScene?.things)
+            ? rawScene!.things.map((t) => cleanInnerWords(t, 40)).filter(Boolean).slice(0, 3)
+            : []
+          const sceneColour = cleanInnerWords(rawScene?.colour, 20).toLowerCase().replace(/[^a-z]/g, '')
+          const scene =
+            rawScene && cleanInnerWords(rawScene.saw, 200) && sceneThings.length >= 2 && DREAM_COLOURS.includes(sceneColour)
+              ? { saw: cleanInnerWords(rawScene.saw, 200), things: sceneThings, colour: sceneColour }
+              : undefined
           return {
             id: typeof d.id === 'string' && d.id ? d.id : idOf('d', String(d.at ?? ''), 1),
             at: typeof d.at === 'string' && timeOf(d.at) > 0 ? d.at : '',
@@ -452,6 +557,7 @@ export function mergeInnerLife(raw: unknown): InnerLife {
               words: sourceWords,
               ...(typeof d.source?.at === 'string' && timeOf(d.source.at) > 0 ? { at: d.source.at } : {}),
             },
+            ...(scene ? { scene, own: d.own !== false } : {}),
             ...(typeof d.doneAt === 'string' && timeOf(d.doneAt) > 0 ? { doneAt: d.doneAt } : {}),
           } as Dream
         })

@@ -130,6 +130,25 @@ export type Wish = {
   doneDay?: number
 }
 
+/** One want he made himself, in his own words, from a real thing that happened. */
+export type Want = {
+  id: string
+  at: string
+  day: number
+  /** one thing he wants to do next, in his own words */
+  text: string
+  /** one plain why from what really happened */
+  why: string
+  /** true once the real thing was done */
+  done: boolean
+  doneAt?: string
+  /** the real result or sight that started it */
+  seen?: string
+  /** when he asked Corbin for help he cannot give himself, and the one ask id */
+  askedAt?: string
+  askId?: string
+}
+
 /** The colours his picture may use. The page keeps them in step with the house. */
 export type PaletteKey =
   | 'wall'
@@ -259,10 +278,23 @@ export type Project = {
   name: string
   /** why he is making it, in his own words */
   line: string
-  /** what the steps count, in one word or two: 'stones set' */
+  /** what the steps count, in one word or two: 'steps' */
   unit: string
   steps: ProjectStep[]
   startedDay: number
+  /** when he chose it, on the real clock */
+  startedAt?: string
+  /** the kind of real work that moves it: statue, paintings, garden or monument */
+  kind?: 'statue' | 'paintings' | 'garden' | 'monument'
+  /** the statue stage when a statue project started, so progress is the real change */
+  baseStage?: number
+  /** one open project at a time; done and dropped stay as a plain record */
+  status?: 'open' | 'done' | 'dropped'
+  doneAt?: string
+  /** one plain line when the last real step is done */
+  doneLine?: string
+  droppedAt?: string
+  droppedWhy?: string
 }
 
 /** One short post, from his own head. */
@@ -664,6 +696,8 @@ export type CreatureState = {
   letters: Letter[]
   /** what he wants to make or change, in his own words */
   wishes?: Wish[]
+  /** wants he made himself, in his own words, newest first, at most eight */
+  wants?: Want[]
   /** the goal he set for himself today */
   dayGoal?: DayGoal | null
   /** one short line for each block */
@@ -718,6 +752,8 @@ export type CreatureState = {
   frustration?: number
   /** the big thing he is making, over days */
   project?: Project | null
+  /** earlier done or dropped projects, kept in his own words */
+  projects?: Project[]
   /** his own short posts, newest last, kept to twelve */
   thoughts?: Thought[]
   /** every thought he had, in his own words, with the time. The next block reads it back */
@@ -907,6 +943,9 @@ export type DecisionRecord = {
   result: string
   /** what the world really changed, as the action reported it */
   changes?: Record<string, string | number | boolean>
+  /** the want, dream, project or aspiration that was the reason, in his own words */
+  reasonKind?: 'want' | 'dream' | 'project' | 'aspiration'
+  reasonWords?: string
   /** the interest that pulled this act, and how (walk, look, wonder, paint) */
   pulledInterest?: string
   pull?: string

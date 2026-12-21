@@ -5,6 +5,8 @@ import { subjectHints } from '../../shared/painting'
 import { currentInterests } from '../../shared/interests'
 import { nextQuestion } from '../../shared/questions'
 import { activeAspirations, aliveInsights, currentAnswer, openDreams } from '../../shared/inner-life'
+import { openWants } from '../../shared/wants'
+import { openProjectOf, projectProgress } from '../../shared/projects'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, potLine } from '../../shared/mind'
 import { readWork, workOf } from './work'
 import { heldMoodOf } from '../../shared/mood'
@@ -270,6 +272,20 @@ export function observeOf(args: {
       const answer = currentAnswer(inner)
       if (answer) lines.push(`Your last dated answer to what your existence means: "${answer.words}" (${answer.at.slice(0, 10)}).`)
       return lines.join(' ')
+    })(),
+
+    (() => {
+      const wants = openWants(state).slice(0, 5)
+      if (!wants.length) return ''
+      return `Your own wants, in your words: ${wants.map((w) => `"${w.text}" because ${w.why}`).join(' | ')}. A want can be the reason for an act when the act really does it, and the because line quotes your want.`
+    })(),
+
+    (() => {
+      const project = openProjectOf(state)
+      if (!project) return ''
+      const progress = projectProgress(state, project)
+      const step = project.steps.find((s) => s && !s.done) ?? project.steps[0]
+      return `Your one open project is "${project.name}": "${project.line}". It stands at ${progress.line}; the next real step is "${step?.text ?? ''}". A real act that does that step moves it one step, and the because line can quote your project words.`
     })(),
 
     `There are ${secs(blockLeft)} left of this five-minute block.`,
