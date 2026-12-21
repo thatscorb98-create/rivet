@@ -21,6 +21,7 @@ import {
 } from '../../shared/subjects'
 import {
   chooseSubject,
+  imaginePicture,
   paintBlockedToday,
   paintPendingBlocks,
   paintPendingExpired,
@@ -1759,6 +1760,8 @@ export function perform(args: ActArgs): ActionResult {
       return no(`That would be the picture you already have of ${subject}, the same blocks in the same place. Change the view or the light and paint it again.`)
     const id = `painting-${now.getTime()}${redraw ? `-r${retryNo + 1}` : ''}`
     const self = source.self === true || /\b(self[- ]?portrait|myself|my own face|my face)\b/i.test(`${title} ${subject} ${source.words}`)
+    // the seeing step: one or two plain sentences of what he pictures before drawing
+    const seeing = source.seeing?.trim() ? source.seeing.replace(/\s+/g, ' ').trim() : imaginePicture({ subject, look }, drawing.composition)
     const stored: PaintSource = {
       shelf: source.shelf,
       words: source.words,
@@ -1767,6 +1770,8 @@ export function perform(args: ActArgs): ActionResult {
       subject,
       look,
       ...(self ? { self: true } : {}),
+      seeing,
+      ...(source.decision ? { decision: source.decision } : {}),
       ...(source.at ? { at: source.at } : {}),
       ...(source.mood ? { mood: source.mood } : {}),
       ...(source.feeling ? { feeling: source.feeling } : {}),
@@ -1820,6 +1825,7 @@ export function perform(args: ActArgs): ActionResult {
           source: source.shelf,
           imagined: source.imagined,
           self,
+          seeing,
           shapes: drawing.shapes.length,
           colours: colours.size,
           reads: source.imagined && !core ? 'imagined' : (seen.key ?? 'nothing'),
@@ -1830,6 +1836,7 @@ export function perform(args: ActArgs): ActionResult {
           ...(order ? { change: `${order.rule}, ${order.because}` } : {}),
         },
         [
+          `Before you drew it you saw: "${seeing}"`,
           `The subject came from your ${source.shelf} shelf: "${source.words.slice(0, 120)}".${source.imagined ? ' You drew it as you imagined it.' : ''}`,
           'The drawing waits on the easel for the judge. It is not in what you made until it passes.',
         ],
@@ -1849,6 +1856,7 @@ export function perform(args: ActArgs): ActionResult {
         source: source.shelf,
         imagined: source.imagined,
         self,
+        seeing,
         shapes: drawing.shapes.length,
         colours: colours.size,
         reads: source.imagined && !core ? 'imagined' : (seen.key ?? 'nothing'),
@@ -1859,6 +1867,7 @@ export function perform(args: ActArgs): ActionResult {
         ...(order ? { change: `${order.rule}, ${order.because}` } : {}),
       },
       [
+        `Before you drew it you saw: "${seeing}"`,
         `The subject came from your ${source.shelf} shelf: "${source.words.slice(0, 120)}".${source.imagined ? ' You drew it as you imagined it.' : ''}`,
         `The canvas now shows ${title}. Step back and look at it when you are ready.`,
       ],

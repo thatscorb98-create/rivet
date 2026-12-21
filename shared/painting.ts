@@ -1,4 +1,4 @@
-import type { CreatureState } from './types'
+import type { CreatureState, PaletteKey } from './types'
 import type { Soul } from './soul'
 import { isActLabel } from './words'
 import { moodOf } from './mood'
@@ -43,7 +43,7 @@ export { isMapSceneSubject, isGenericMapSubject } from './subjects'
  * objects are the last choice, after the inner shelves.
  */
 
-export type PaintShelf = 'thought' | 'self' | 'wonder' | 'memory' | 'like' | 'learned' | 'want' | 'person' | 'art' | 'yard' | 'own'
+export type PaintShelf = 'thought' | 'dream' | 'self' | 'wonder' | 'memory' | 'like' | 'learned' | 'want' | 'person' | 'art' | 'yard' | 'own'
 
 export type PaintSource = {
   shelf: PaintShelf
@@ -59,6 +59,10 @@ export type PaintSource = {
   look: PaintLook
   /** true when the subject is himself */
   self?: boolean
+  /** one or two plain sentences of what he saw in his head before drawing */
+  seeing?: string
+  /** his own keep or drop choice on an unjudged picture, with his reason */
+  decision?: { choice: 'keep' | 'drop'; reason: string; at: string }
   at?: string
   mood?: string
   feeling?: string
@@ -71,12 +75,13 @@ export type SubjectChoice = PaintSource & {
   felt: Record<string, number>
 }
 
-export const PAINT_SHELVES: PaintShelf[] = ['thought', 'self', 'wonder', 'memory', 'like', 'learned', 'want', 'person', 'art', 'yard', 'own']
+export const PAINT_SHELVES: PaintShelf[] = ['thought', 'dream', 'self', 'wonder', 'memory', 'like', 'learned', 'want', 'person', 'art', 'yard', 'own']
 
-const SHELF_ORDER: PaintShelf[] = ['thought', 'self', 'wonder', 'memory', 'like', 'learned', 'want', 'person', 'art', 'yard']
+const SHELF_ORDER: PaintShelf[] = ['thought', 'dream', 'self', 'wonder', 'memory', 'like', 'learned', 'want', 'person', 'art', 'yard', 'own']
 
 const SHELF_BASE: Record<PaintShelf, number> = {
   thought: 95,
+  dream: 92,
   self: 40,
   wonder: 90,
   memory: 84,
@@ -745,6 +750,66 @@ function makeRaw(state: CreatureState, shelf: PaintShelf, subjectRaw: string, wo
   }
 }
 
+function candidatesFromDream(state: CreatureState): Raw[] {
+  const out: Raw[] = []
+  const seen = new Set<string>()
+  const dreams = [...(state.dreams ?? [])]
+  // open dreams first, then the rest, newest first inside each
+  const ordered = dreams
+    .map((d, i) => ({ d, i }))
+    .sort((a, b) => Number(Boolean(a.d?.doneAt)) - Number(Boolean(b.d?.doneAt)) || a.i - b.i)
+    .map((x) => x.d)
+    .reverse()
+  ordered.forEach((d, i) => {
+    const words = cleanLine(d?.words)
+    if (!words || isActLabel(words)) return
+    const subject =
+      extractThing(words, state, { preferWorld: true, verbs: true }) ||
+      subjectPhrase(words, d?.source?.words ?? '', 5)
+    if (!subject || cleanLine(subject).length < 3) return
+    if (seen.has(flatWords(subject))) return
+    seen.add(flatWords(subject))
+    const raw = makeRaw(state, 'dream', subject, words, 'I saw it in a dream I kept', {
+      at: typeof d?.at === 'string' ? d.at : undefined,
+      rank: 26 - i,
+    })
+    if (raw) out.push(raw)
+  })
+  return out
+}
+
+const INVENTED_PICTURES: { subject: string; look: PaintLook }[] = [
+  { subject: 'a tin boat with a red sail', look: 'boat' },
+  { subject: 'a silver fish with a gold fin', look: 'fish' },
+  { subject: 'a moon with a small door', look: 'moon' },
+  { subject: 'a blue bird with a long tail', look: 'bird' },
+  { subject: 'a warm star with a little lamp', look: 'star' },
+  { subject: 'a small mountain with a red flag', look: 'mountain' },
+  { subject: 'a quiet flower with a clock face', look: 'flower' },
+  { subject: 'a little bridge over a silver sea', look: 'bridge' },
+]
+
+function candidatesFromInvent(state: CreatureState): Raw[] {
+  // He may make up a picture on purpose, in his own plain words. The set turns
+  // with the day and the number of pictures already made so it is never the
+  // same made-up thing twice running.
+  const prior = priorPaintings(state).length
+  const start = (Math.max(0, Number(state.day) || 1) + prior) % INVENTED_PICTURES.length
+  const out: Raw[] = []
+  INVENTED_PICTURES.forEach((_pic, i) => {
+    const at = (start + i) % INVENTED_PICTURES.length
+    const subject = tidySubject(INVENTED_PICTURES[at].subject, 5)
+    if (!subject) return
+    const raw = makeRaw(state, 'own', subject, `I made up ${subject} in my head`, 'I made it up on purpose', {
+      look: INVENTED_PICTURES[at].look,
+      imagined: true,
+      rank: 18 - i,
+    })
+    if (raw) out.push(raw)
+  })
+  return out
+}
+
 function candidatesFromSelf(state: CreatureState): Raw[] {
   // He may paint himself on purpose. The subject is a real one, drawn as a
   // small figure, and the record says it is a picture of himself.
@@ -1006,8 +1071,10 @@ function candidatesFromYard(state: CreatureState): Raw[] {
 function collectCandidates(state: CreatureState, soul: Soul, avoid: Set<string>): Raw[] {
   const all = [
     ...candidatesFromThought(state),
+    ...candidatesFromDream(state),
     ...candidatesFromSelf(state),
     ...candidatesFromWonder(state),
+    ...candidatesFromInvent(state),
     ...candidatesFromMemory(state),
     ...candidatesFromLike(soul, state),
     ...candidatesFromLearned(soul, state),
@@ -1138,8 +1205,9 @@ export function chooseSubject(state: CreatureState, soul: Soul, now: Date = new 
   }
 
   const fresh = candidates.filter(tangible)
-  const freshInner = fresh.filter((c) => c.shelf !== 'yard' && c.shelf !== 'self' && !yardMap(c))
+  const freshInner = fresh.filter((c) => c.shelf !== 'yard' && c.shelf !== 'self' && c.shelf !== 'own' && !yardMap(c))
   const freshSelf = fresh.filter((c) => c.shelf === 'self' && !yardMap(c))
+  const freshInvent = fresh.filter((c) => c.shelf === 'own' && !yardMap(c))
   const freshYard = fresh.filter(yardMap)
   const fallbackPool = candidates.filter((c) => {
     const key = subjectKeyOf(c.subject)
@@ -1151,14 +1219,15 @@ export function chooseSubject(state: CreatureState, soul: Soul, now: Date = new 
   // every fresh subject is a repeat: prefer a non-map subject from a shelf that
   // has not been painted recently, rather than the same house again
   const freshShelfPool = fallbackPool.filter(
-    (c) => c.shelf !== 'yard' && !yardMap(c) && !recentShelves.has(c.shelf),
+    (c) => c.shelf !== 'yard' && c.shelf !== 'own' && !yardMap(c) && !recentShelves.has(c.shelf),
   )
 
   const rotation = prior.length % SHELF_ORDER.length
   const scoreOf = (c: Raw): number => {
     let score = (SHELF_BASE[c.shelf] ?? 0) + (c.rank ?? 0)
     const usedRecent = last8.some((p) => p.shelf === c.shelf)
-    if (!usedRecent) score += 24
+    const todayThought = c.shelf === 'thought' && (c.rank ?? 0) >= 30
+    if (!usedRecent || todayThought) score += 24
     if (last && last.shelf === c.shelf) score -= 45
     if (yardMap(c)) score -= 40
     const imagined = c.imagined === true
@@ -1203,6 +1272,7 @@ export function chooseSubject(state: CreatureState, soul: Soul, now: Date = new 
     pickFrom(freshSelf) ??
     pickFrom(freshShelfPool) ??
     pickFrom(freshYard) ??
+    pickFrom(freshInvent) ??
     pickFrom(fallbackPool)
   // still nothing (for example only the yard had anything and it is blocked):
   // take a real inner shelf line even if it is the same subject, never the blocked shelf
@@ -1243,7 +1313,7 @@ export function subjectHints(state: CreatureState, soul: Soul, now: Date = new D
   const out: SubjectChoice[] = []
   const mood = moodOf(state, now)
   const feeling = strongestFeeling((state.feelings ?? {}) as Record<string, number>)
-  for (const shelf of ['thought', 'self', 'wonder', 'memory', 'like', 'learned', 'want', 'person', 'art'] as PaintShelf[]) {
+  for (const shelf of ['thought', 'dream', 'self', 'wonder', 'memory', 'like', 'learned', 'want', 'person', 'art'] as PaintShelf[]) {
     const c = candidates.find((x) => x.shelf === shelf && !seen.has(flatWords(x.subject)))
     if (!c) continue
     seen.add(flatWords(c.subject))
@@ -1274,6 +1344,8 @@ export function readPaintSource(raw: unknown): SubjectChoice | null {
       imagined: value.imagined,
       look,
       ...(value.self === true ? { self: true } : {}),
+      ...(typeof value.seeing === 'string' && value.seeing.trim() ? { seeing: cleanLine(value.seeing) } : {}),
+      ...(value.decision && typeof value.decision === 'object' ? { decision: value.decision } : {}),
       at: typeof value.at === 'string' ? value.at : undefined,
       mood: typeof value.mood === 'string' ? value.mood : '',
       moodLine: typeof value.moodLine === 'string' ? value.moodLine : '',
@@ -1360,6 +1432,107 @@ export function sourceForSubject(
     feeling,
     felt: { ...felt },
   }
+}
+
+const COLOR_WORD: Record<PaletteKey, string> = {
+  wall: 'pale wall',
+  wood: 'brown wood',
+  dark: 'dark grey',
+  iron: 'iron grey',
+  glow: 'warm gold',
+  plant: 'leaf green',
+  cloth: 'deep red',
+  sky: 'sky blue',
+  sea: 'sea blue',
+  paper: 'soft white',
+}
+
+const LOOK_SHAPE: Record<string, string> = {
+  pond: 'oval pool',
+  tree: 'tall tree',
+  ladder: 'ladder',
+  house: 'small house',
+  bench: 'bench',
+  path: 'winding path',
+  rain: 'curtain of rain',
+  pot: 'round pot',
+  railway: 'rail line',
+  bird: 'small bird',
+  dog: 'small dog',
+  cat: 'small cat',
+  duck: 'small duck',
+  rabbit: 'small rabbit',
+  giraffe: 'tall giraffe',
+  sea: 'strip of sea',
+  boat: 'boat',
+  moon: 'round moon',
+  star: 'bright star',
+  sun: 'round sun',
+  board: 'flat board',
+  mountain: 'mountain',
+  flower: 'round flower',
+  seed: 'small seed',
+  fire: 'small fire',
+  book: 'open book',
+  lamp: 'lamp',
+  bridge: 'small bridge',
+  fish: 'fish',
+  friend: 'small figure',
+  stone: 'round stone',
+  wheelbarrow: 'wheelbarrow',
+  statue: 'statue',
+  cloud: 'soft cloud',
+  sky: 'wide sky',
+  rope: 'loop of rope',
+  porch: 'porch',
+  crate: 'crate',
+  workbench: 'workbench',
+  greenhouse: 'greenhouse',
+  generic: 'simple shape',
+}
+
+/**
+ * The seeing step before a drawing: one or two plain sentences of what he
+ * pictures, in his own words: shapes, colours, one thing in the middle.
+ * It comes from the subject, the look and the real colours of the picture.
+ */
+export function imaginePicture(
+  source: { subject?: string; look?: string | null },
+  comp?: { colors?: PaletteKey[] },
+): string {
+  const subject = cleanLine(source.subject) || 'the picture'
+  const shape = LOOK_SHAPE[String(source.look ?? '')] || 'simple shape'
+  const colours = (comp?.colors ?? []).map((c) => COLOR_WORD[c] ?? String(c)).filter(Boolean)
+  const picked = colours.length ? colours : ['sky blue', 'leaf green', 'warm gold']
+  const main = picked[2] ?? picked[0]
+  const sky = picked[0]
+  const ground = picked[1] ?? picked[0]
+  const first = `I picture ${subject} in the middle as a ${shape} in ${main}.`
+  const second = `I see ${sky} across the top and ${ground} along the ground, with small shapes along the edge.`
+  return `${first} ${second}`.replace(/\s+/g, ' ').trim()
+}
+
+/** Making need high enough to take free time at the easel. */
+export const PAINT_MAKING_NEED_HIGH = 0.6
+
+/**
+ * True when free time, high making need and a clear easel call for a painting.
+ * One painting at a time: a pending picture, a blocked paint act or a picture
+ * made in the last twenty minutes keeps the easel closed.
+ */
+export function freeTimePaintDue(state: CreatureState, now: Date = new Date()): boolean {
+  if (!state.plan?.rhythm || !state.plan?.openTime) return false
+  if (Number(state.needs?.making ?? 0) < PAINT_MAKING_NEED_HIGH) return false
+  if (paintPendingBlocks(state, now)) return false
+  const blocked = ((state as unknown as { blockedActs?: { action?: string; place?: string }[] }).blockedActs ?? []).some(
+    (b) => b && b.action === 'paint' && (!b.place || b.place === 'studio'),
+  )
+  if (blocked) return false
+  const stateMade = (((state as unknown as { made?: Made[] }).made ?? []) as Made[])
+  const lastPaint = [...stateMade].reverse().find((m) => m.kind === 'painting')
+  const at = Date.parse(String(lastPaint?.at ?? ''))
+  if (Number.isFinite(at) && now.getTime() - at < 20 * 60_000) return false
+  return true
 }
 
 /** A short line for the trace: what shelf and subject he chose. */

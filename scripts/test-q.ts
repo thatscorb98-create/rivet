@@ -219,6 +219,7 @@ import { makeDetails } from '../src/details'
 import {
   chooseSubject,
   extractThing,
+  freeTimePaintDue,
   paintBlockedToday,
   paintEyesPaused,
   paintFailuresToday,
@@ -235,7 +236,7 @@ import {
 import { nextOrder } from '../shared/subjects'
 import { rasterize, nearestColour } from '../shared/raster'
 import { critique, plainJudgeReason, toPng, type Critique } from './mind/art'
-import { PAINT_PENDING_JUDGE_MAX, PAINT_RETRY_PAUSE_MS, critiquePasses, enqueuePendingPainting, flushPaintQueue, judgePendingPaintings, processPaintQueue, repairPaintRecords, settlePendingPainting, unjudgedPlainReason } from './mind/easel'
+import { PAINT_PENDING_JUDGE_MAX, PAINT_RETRY_PAUSE_MS, critiquePasses, decideUnjudgedPainting, enqueuePendingPainting, flushPaintQueue, judgePendingPaintings, processPaintQueue, repairPaintRecords, settlePendingPainting, unjudgedPlainReason } from './mind/easel'
 import { MODEL_VISION, MODEL_VISION_FALLBACK } from './mind/model'
 import { BRIDGE, makeWalker, onBridge, route, standAt, walkableAt } from '../src/paths'
 import { PARK_BENCH, ROOMS, STREET_BENCH, benchFor, roomOfPlace, roomWallBlocked } from '../shared/rooms'
@@ -16662,5 +16663,271 @@ check(445, 'the saved rhythm has six day parts with own-word goals and fitting a
   if (after !== before) return 'an open rhythm part accepted a changed or invented goal'
   if (s.plan!.parts!.length !== countBefore) return 'an open rhythm part added another goal part'
   if (s.plan!.parts!.some((p) => /brand new invented goal/i.test(p.what))) return 'the invented goal reached the day plan'
+  return null
+})
+
+// --- Imagination piece, checks on the exact q40 live state and held tries ---
+const q40Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q40-imagination.json'), 'utf8')) as CreatureState
+const q40At = new Date('2026-12-21T15:04:58.824Z')
+const q40Studio = (): CreatureState => {
+  const s = q40Raw()
+  s.place = 'studio'
+  s.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+  s.hour = 10.12
+  return s
+}
+const judgeDown503 = async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } })
+const madeOfState = (s: CreatureState): Made[] => (((s as unknown as { made?: Made[] }).made ?? []) as Made[])
+const landChoiceWith503 = async (s: CreatureState, soulFor: ReturnType<typeof defaultSoul>, choice: ReturnType<typeof chooseSubject>, now: Date): Promise<string | null> => {
+  const staged = perform({
+    state: s,
+    soul: soulFor,
+    action: 'paint',
+    params: { subject: choice.subject, title: choice.subject, paintSource: JSON.stringify(choice) },
+    now,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success || !s.paintPending) return `staging from ${choice.shelf} failed: ${staged.message}`
+  const pending = s.paintPending
+  const seeing = pending.source?.seeing ?? ''
+  if (!seeing || seeing.length < 30) return `the seeing note is missing for ${choice.shelf}: ${seeing}`
+  if (!/in the middle/i.test(seeing) || !/I see\b/i.test(seeing)) return `the seeing note has no middle or colours for ${choice.shelf}: ${seeing}`
+  if (seeing.split(/(?<=[.!?])\s+/).length < 2) return `the seeing note is not one or two plain sentences: ${seeing}`
+  if (/\b(?:https?\s*)?[45]\d\d\b/i.test(seeing)) return `the seeing note has a raw code: ${seeing}`
+  const out = await settlePendingPainting({
+    state: s,
+    soul: soulFor,
+    now,
+    madeDir: made,
+    judge: judgeDown503,
+    log: () => {},
+  })
+  if (!out.unjudged || out.passed || out.outcome !== 'unjudged') return `the 503 for ${choice.shelf} was not unjudged`
+  const page = madeOfState(s).find((m) => m.id === pending.id)
+  if (!page || page.kind !== 'painting') return `the 503 lost the ${choice.shelf} page`
+  if (!page.drawing || !existsSync(join(made, 'png', `${pending.id}.png`))) return `the 503 lost the ${choice.shelf} drawing or PNG`
+  if (page.note) return `the 503 wrote a fake verdict on the ${choice.shelf} page`
+  if (!/^[a-z0-9]/.test(page.title) || page.title.length > 40 || /^I\b/.test(page.title)) return `the title is not plain: ${page.title}`
+  const t = (s.paintTries ?? []).find((x) => x.id === pending.id)
+  if (!t || t.outcome !== 'unjudged' || t.passed || t.verdict !== 'unjudged') return `the 503 try is wrong for ${choice.shelf}: ${JSON.stringify(t)}`
+  if (!t.drawing || !page.drawing || figureKey(t.drawing) !== figureKey(page.drawing)) return `the ${choice.shelf} try did not keep the drawing`
+  if (t.seeing !== seeing) return `the ${choice.shelf} try did not keep the seeing note`
+  if (!(s.paintPendingJudge ?? []).includes(pending.id)) return `the ${choice.shelf} page did not join the pending judge list`
+  return null
+}
+
+// Check 446: on the exact q40 state, a painting starts from a thought today,
+// a dream and a picture made up on purpose, each with a real try and seeing note.
+await checkAsync(446, 'on the exact q40 state paint starts from a thought, a dream and an invention, each with a real try and a seeing note', async () => {
+  // a thought he had today
+  const th = q40Studio()
+  th.thought = 'I keep thinking about a tin boat with a red sail'
+  th.thoughtAt = q40At.toISOString()
+  const thSoul = defaultSoul()
+  const thChoice = chooseSubject(th, thSoul, q40At)
+  if (thChoice.shelf !== 'thought' || !/boat|sail/i.test(thChoice.subject)) return `a thought did not give a thought subject: ${thChoice.shelf} ${thChoice.subject}`
+  const thErr = await landChoiceWith503(th, thSoul, thChoice, q40At)
+  if (thErr) return thErr
+
+  // a dream
+  const dr = q40Studio()
+  dr.thought = ''
+  dr.thoughtLog = []
+  dr.dreams = [
+    {
+      id: 'q40-dream-test',
+      at: q40At.toISOString(),
+      words: 'I dreamed of a silver fish with a gold fin',
+      source: { kind: 'like', words: 'a silver fish', at: q40At.toISOString() },
+    },
+  ] as unknown as CreatureState['dreams']
+  const drSoul = defaultSoul()
+  const drChoice = chooseSubject(dr, drSoul, q40At)
+  if (drChoice.shelf !== 'dream' || !/fish|fin|silver/i.test(drChoice.subject)) return `a dream did not give a dream subject: ${drChoice.shelf} ${drChoice.subject}`
+  const drErr = await landChoiceWith503(dr, drSoul, drChoice, q40At)
+  if (drErr) return drErr
+
+  // a picture made up on purpose
+  const inv = q40Studio()
+  for (const key of ['thought', 'thoughtLog', 'dreams', 'wonders', 'memory', 'wishes', 'discoveries', 'tries', 'heard', 'requests', 'chat']) {
+    ;(inv as unknown as Record<string, unknown>)[key] = []
+  }
+  ;(inv as unknown as Record<string, unknown>).ask = null
+  ;(inv as unknown as { made?: Made[] }).made = [
+    ...madeOfState(inv),
+    {
+      id: 'q40-self-recent',
+      at: '2026-12-21T14:00:00.000Z',
+      kind: 'painting',
+      title: 'myself',
+      subject: 'myself',
+      subjectKey: 'friend',
+      source: {
+        shelf: 'self',
+        words: 'myself',
+        why: 'I want to paint myself on purpose',
+        imagined: false,
+        subject: 'myself',
+        look: 'friend',
+        self: true,
+        seeing: 'I picture myself in the middle as a small figure in warm gold. I see sky blue across the top and leaf green along the ground.',
+      },
+    },
+  ]
+  const invSoul = defaultSoul()
+  ;(invSoul as unknown as { memory: Record<string, unknown>; art: Record<string, unknown> }).memory = {
+    ...(invSoul as unknown as { memory: Record<string, unknown> }).memory,
+    likes: [],
+    log: [],
+  }
+  ;(invSoul as unknown as { art: Record<string, unknown> }).art = {
+    ...(invSoul as unknown as { art: Record<string, unknown> }).art,
+    notes: [],
+  }
+  const invChoice = chooseSubject(inv, invSoul, q40At)
+  if (invChoice.shelf !== 'own' || invChoice.imagined !== true) return `an invention did not give a made-up subject: ${invChoice.shelf} ${invChoice.subject}`
+  if (!/made it up/i.test(invChoice.why) || !/made up/i.test(invChoice.words)) return `an invention is not in his own made-up words: ${invChoice.why} / ${invChoice.words}`
+  const invErr = await landChoiceWith503(inv, invSoul, invChoice, q40At)
+  if (invErr) return invErr
+  return null
+})
+
+// Check 447: high making need in free time starts a painting at the easel, with
+// no plan part naming paint, and only one painting at a time.
+check(447, 'on the exact q40 state free time with high making need starts one painting and blocks a second while it waits', () => {
+  const s = q40Studio()
+  if (!s.plan?.rhythm || !s.plan?.openTime || Number(s.needs?.making) < 0.6) return 'the q40 fixture is not in free time with high making need'
+  if (!freeTimePaintDue(s, q40At)) return 'free time with high making need did not call for paint on q40'
+  const freePlan = q40Studio()
+  freePlan.plan = { ...freePlan.plan!, parts: [], openTime: true }
+  const soulFree = defaultSoul()
+  const offer = offersOf({ state: freePlan, soul: soulFree }, q40At).can.find((o) => o.name === 'paint')
+  if (!offer) return 'the easel did not offer paint in free time with high making need and no plan part naming paint'
+  const low = q40Studio()
+  low.needs = { ...low.needs, making: 0.3 } as CreatureState['needs']
+  if (freeTimePaintDue(low, q40At)) return 'free time called for paint when making need was low'
+  const closed = q40Studio()
+  closed.plan = { ...closed.plan!, openTime: false }
+  if (freeTimePaintDue(closed, q40At)) return 'paint was called for outside free time'
+  const chosen = localChosen(offer, freePlan, soulFree)
+  const run = perform({
+    state: freePlan,
+    soul: soulFree,
+    action: 'paint',
+    params: chosen.params,
+    now: q40At,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!run.success || !freePlan.paintPending) return `the free-time painting did not start on the easel: ${run.message}`
+  if (freeTimePaintDue(freePlan, q40At)) return 'free time called for another painting while the first was still on the easel'
+  if (offersOf({ state: freePlan, soul: soulFree }, q40At).can.some((o) => o.name === 'paint'))
+    return 'a second painting was offered while the first was still on the easel'
+  return null
+})
+
+// Check 448: judge 503 keeps every held q40 try unjudged with nothing lost and
+// no fake pass; a later 200 gives each held try a real verdict and keeps its drawing.
+await checkAsync(448, 'judge 503 keeps the held q40 tries unjudged with nothing lost and no fake pass, and a later 200 gives them a real verdict', async () => {
+  const s = q40Raw()
+  const soulQ = defaultSoul()
+  const heldIds = [...new Set((s.paintPendingJudge ?? []).filter(Boolean))]
+  if (heldIds.length !== 10) return `the q40 fixture has ${heldIds.length} held ids, not ten`
+  const pagesBefore = madeOfState(s).filter((m) => m.kind === 'painting')
+  const countBefore = pagesBefore.length
+  const drawingKeys = new Map(pagesBefore.map((p) => [p.id, p.drawing ? figureKey(p.drawing) : '']))
+  const triesBefore = (s.paintTries ?? []).filter((t) => heldIds.includes(t.id))
+  if (triesBefore.length !== 10) return `the q40 fixture has ${triesBefore.length} held tries, not ten`
+  const down = await judgePendingPaintings({
+    state: s,
+    soul: soulQ,
+    now: q40At,
+    madeDir: made,
+    max: 4,
+    log: () => {},
+    judge: judgeDown503,
+  })
+  if (down.attempted !== 4 || down.judged !== 0 || down.failed !== 4) return `a 503 tick did not fail four and judge none: ${JSON.stringify(down)}`
+  if ((s.paintPendingJudge ?? []).length !== 10) return 'a 503 tick dropped ids from the held list'
+  const pagesDown = madeOfState(s).filter((m) => m.kind === 'painting')
+  if (pagesDown.length !== countBefore) return 'a 503 tick lost a painting from made'
+  for (const id of heldIds) {
+    const page = pagesDown.find((p) => p.id === id)
+    if (!page?.drawing || figureKey(page.drawing) !== drawingKeys.get(id)) return `a 503 tick lost the drawing of ${id}`
+    if (page.note) return `a 503 tick wrote a fake verdict on ${id}`
+  }
+  const triesDown = (s.paintTries ?? []).filter((t) => heldIds.includes(t.id))
+  if (triesDown.some((t) => t.passed || t.verdict !== 'unjudged' || t.outcome !== 'unjudged'))
+    return 'a 503 tick changed a held try to a fake pass or judged verdict'
+  const up = await judgePendingPaintings({
+    state: s,
+    soul: soulQ,
+    now: new Date(q40At.getTime() + 60 * 60_000),
+    madeDir: made,
+    max: 10,
+    log: () => {},
+    judge: async (_png, title) => ({
+      note: critiqueOf('yes', 'good', `A clear view of ${title} lies on the page.`, 'One edge is soft.', `Keep the ${title} clear.`, [], title),
+      error: null,
+      tokens: { in: 1, out: 1 },
+    }),
+  })
+  if (up.attempted !== 10 || up.judged !== 10 || up.failed !== 0) return `the 200 tick did not judge all ten: ${JSON.stringify(up)}`
+  if ((s.paintPendingJudge ?? []).length !== 0) return 'the 200 tick left ids on the held list'
+  const pagesUp = madeOfState(s).filter((m) => m.kind === 'painting')
+  if (pagesUp.length !== countBefore) return 'the 200 tick lost a painting from made'
+  for (const id of heldIds) {
+    const page = pagesUp.find((p) => p.id === id)
+    if (!page?.drawing || figureKey(page.drawing) !== drawingKeys.get(id)) return `the 200 tick lost the drawing of ${id}`
+    if (!page.note || page.note.verdict !== 'good' || !page.note.works) return `the 200 tick gave no real verdict on ${id}: ${JSON.stringify(page?.note)}`
+    if (!/Works/.test(paintedNote(page))) return `the judged page ${id} does not show its works`
+    const t = (s.paintTries ?? []).find((x) => x.id === id)
+    if (!t || t.outcome !== 'judged' || t.verdict !== 'good' || !t.passed) return `the held try ${id} did not get the real verdict: ${JSON.stringify(t)}`
+    if (!t.drawing || !page.drawing || figureKey(t.drawing) !== figureKey(page.drawing)) return `the held try ${id} has no drawing after judging`
+    if (!t.seeing) return `the held try ${id} has no seeing note after judging`
+    if (t.reason || t.error) return `the judged try ${id} kept an unjudged reason`
+  }
+  return null
+})
+
+// Check 449: he may keep or drop an unjudged picture himself with his own reason,
+// and neither choice fakes a verdict.
+await checkAsync(449, 'he may keep or drop an unjudged picture with his own reason and no verdict is faked', async () => {
+  const s = q40Studio()
+  const soulK = defaultSoul()
+  const src = sourceForSubject(s, soulK, 'a purple comet', 'paint a purple comet')
+  const staged = perform({
+    state: s,
+    soul: soulK,
+    action: 'paint',
+    params: { subject: src.subject, title: 'a purple comet over the roof', paintSource: JSON.stringify(src) },
+    now: q40At,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success || !s.paintPending) return `staging a picture to keep or drop failed: ${staged.message}`
+  const id = s.paintPending.id
+  const landed = await settlePendingPainting({ state: s, soul: soulK, now: q40At, madeDir: made, judge: judgeDown503, log: () => {} })
+  if (!landed.unjudged) return 'the picture to keep or drop was not unjudged'
+  const kept = decideUnjudgedPainting({ state: s, id, choice: 'keep', reason: 'I like the long tail of the comet', now: q40At })
+  if (!kept || !kept.source?.decision || kept.source.decision.choice !== 'keep' || kept.source.decision.reason !== 'I like the long tail of the comet')
+    return 'keeping the unjudged picture lost his reason'
+  if (!madeOfState(s).some((m) => m.id === id)) return 'keeping the unjudged picture removed it from made'
+  if (madeOfState(s).find((m) => m.id === id)?.note) return 'keeping the unjudged picture wrote a fake verdict'
+  const dropped = decideUnjudgedPainting({ state: s, id, choice: 'drop', reason: 'It is not the picture I wanted', now: new Date(q40At.getTime() + 60_000) })
+  if (!dropped || dropped.source?.decision?.choice !== 'drop' || dropped.source.decision.reason !== 'It is not the picture I wanted')
+    return 'dropping the unjudged picture lost his reason'
+  if (madeOfState(s).some((m) => m.id === id)) return 'dropping the unjudged picture left it in made'
+  if ((s.paintPendingJudge ?? []).includes(id)) return 'dropping the unjudged picture left its id on the judge list'
+  const t = (s.paintTries ?? []).find((x) => x.id === id)
+  if (!t || t.outcome !== 'unjudged' || t.verdict !== 'unjudged' || t.passed)
+    return `dropping the unjudged picture faked a verdict: ${JSON.stringify(t)}`
+  if (!(s.finished ?? []).some((f) => /I dropped/.test(f.text) && /not the picture I wanted/.test(f.text)))
+    return 'his drop reason is not kept in his own words'
   return null
 })

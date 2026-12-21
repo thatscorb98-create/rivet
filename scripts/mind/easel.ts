@@ -8,8 +8,10 @@ import { addMade, perform } from './act'
 import {
   PAINT_QUEUE_BASE_MS,
   PAINT_QUEUE_MAX,
+  imaginePicture,
   paintFailuresToday,
   subjectPhrase,
+  type PaintSource,
 } from '../../shared/painting'
 import { isMapSceneSubject } from '../../shared/subjects'
 import { plainWriting } from '../../shared/words'
@@ -160,6 +162,13 @@ const unjudgedTry = (args: {
   guide: string
   shapes: number
   reason: string
+  seeing?: string
+  drawing?: PaintTry['drawing']
+  source?: PaintSource
+  subjectKey?: PaintTry['subjectKey']
+  self?: boolean
+  day?: number
+  place?: string
 }): PaintTry => ({
   at: args.at,
   try: args.tryNo,
@@ -178,6 +187,13 @@ const unjudgedTry = (args: {
   passed: false,
   outcome: 'unjudged',
   reason: args.reason,
+  ...(args.seeing ? { seeing: args.seeing } : {}),
+  ...(args.drawing ? { drawing: args.drawing } : {}),
+  ...(args.source ? { source: args.source } : {}),
+  ...(args.subjectKey ? { subjectKey: args.subjectKey } : {}),
+  ...(args.self ? { self: true } : {}),
+  ...(typeof args.day === 'number' ? { day: args.day } : {}),
+  ...(args.place ? { place: args.place } : {}),
 })
 
 /** Add a finished picture to made with its real PNG, even when no verdict came. */
@@ -194,6 +210,12 @@ const landUnjudged = (args: {
   const drawing = work.drawing
   if (drawing) savePng(madeDir, work.id, drawing)
   const accepted: Made = { ...work, kind: 'painting' }
+  // nothing lost: the try keeps the whole drawing, the seeing note and source
+  if (!tryRecord.drawing && accepted.drawing) tryRecord.drawing = accepted.drawing
+  if (!tryRecord.seeing && accepted.source?.seeing) tryRecord.seeing = accepted.source.seeing
+  if (!tryRecord.source && accepted.source) tryRecord.source = accepted.source
+  if (!tryRecord.subjectKey && accepted.subjectKey) tryRecord.subjectKey = accepted.subjectKey
+  if (accepted.self && !tryRecord.self) tryRecord.self = true
   addMade(state, accepted)
   addPendingJudge(state, accepted.id)
   state.paintTries = [...(state.paintTries ?? []), tryRecord].slice(-60)
@@ -332,6 +354,13 @@ export async function settlePendingPainting(args: {
         guide: pending.guide ?? '',
         shapes,
         reason: why,
+        seeing: pending.source?.seeing,
+        drawing,
+        source: pending.source,
+        subjectKey: pending.subjectKey,
+        self: isSelfPicture(pending),
+        day: pending.day,
+        place: pending.place,
       })
       tries.push(tryRecord)
       const accepted = landUnjudged({
@@ -389,6 +418,7 @@ export async function settlePendingPainting(args: {
       fixes: note.fixes ?? [],
       passed,
       outcome: 'judged',
+      ...(pending.source?.seeing ? { seeing: pending.source.seeing } : {}),
       ...(error ? { error } : {}),
     }
     tries.push(tryRecord)
@@ -837,6 +867,61 @@ export type QueueResult = {
 }
 
 /**
+ * His own keep or drop choice on a picture that is not judged yet, in his own
+ * reason. Keep leaves the picture in made and still open to a later real
+ * verdict. Drop takes it out of made and the judge lists; no verdict is faked.
+ */
+export function decideUnjudgedPainting(args: {
+  state: CreatureState
+  id: string
+  choice: 'keep' | 'drop'
+  reason: string
+  now?: Date
+}): Made | null {
+  const reason = String(args.reason ?? '').replace(/\s+/g, ' ').trim().slice(0, 180)
+  if (!reason || !args.id) return null
+  const made = (((args.state as unknown as { made?: Made[] }).made ?? []) as Made[]).slice()
+  const idx = made.findIndex((m) => m.id === args.id && m.kind === 'painting')
+  if (idx < 0) return null
+  const page = made[idx]
+  if (page.note?.verdict || page.note?.works || page.note?.reads) return null
+  const at = (args.now ?? new Date()).toISOString()
+  const decision = { choice: args.choice, reason, at }
+  const source: PaintSource = {
+    ...(page.source ?? {
+      shelf: 'own',
+      words: page.subject ?? page.title,
+      why: 'I made it at the easel',
+      imagined: true,
+      subject: page.subject ?? page.title,
+      look: page.subjectKey ?? 'generic',
+    }),
+    decision,
+  }
+  const title = page.title || page.subject || 'a drawing'
+  if (args.choice === 'keep') {
+    made[idx] = { ...page, source }
+    ;(args.state as unknown as { made?: Made[] }).made = made
+    args.state.finished = [
+      ...(args.state.finished ?? []),
+      { at, text: `I kept ${title}: ${reason}`.slice(0, 120) },
+    ].slice(-24)
+    return made[idx]
+  }
+  ;(args.state as unknown as { made?: Made[] }).made = made.filter((m) => m.id !== args.id)
+  args.state.paintPendingJudge = (args.state.paintPendingJudge ?? []).filter((id) => id !== args.id)
+  if (args.state.paintQueue) args.state.paintQueue = args.state.paintQueue.filter((q) => q?.id !== args.id)
+  if (args.state.paintPending?.id === args.id) args.state.paintPending = null
+  if (args.state.picture === args.id)
+    args.state.picture = [...(((args.state as unknown as { made?: Made[] }).made ?? []) as Made[])].reverse().find((m) => m.kind === 'painting')?.id
+  args.state.finished = [
+    ...(args.state.finished ?? []),
+    { at, text: `I dropped ${title}: ${reason}`.slice(0, 120) },
+  ].slice(-24)
+  return { ...page, source }
+}
+
+/**
  * Try the oldest queued drawing once when its backoff gap has passed.
  *
  * No judge call when the head is not due. One call at most per call of this
@@ -920,6 +1005,13 @@ export async function processPaintQueue(args: {
       guide: '',
       shapes: drawing.shapes.length,
       reason: why,
+      seeing: head.source?.seeing,
+      drawing,
+      source: head.source,
+      subjectKey: head.subjectKey,
+      self: isSelfPicture(head as unknown as Made),
+      day: head.day,
+      place: head.place,
     })
     const accepted = landUnjudged({
       state,
@@ -1084,6 +1176,13 @@ export function flushPaintQueue(args: {
       guide: '',
       shapes: item.drawing.shapes.length,
       reason: why,
+      seeing: item.source?.seeing,
+      drawing: item.drawing,
+      source: item.source,
+      subjectKey: item.subjectKey,
+      self: isSelfPicture(item as unknown as Made),
+      day: item.day,
+      place: item.place,
     })
     const accepted = landUnjudged({ state, work, madeDir, now, tryRecord: record, log, fromQueue: true })
     landed.push(accepted)
@@ -1175,12 +1274,18 @@ export async function judgePendingPaintings(args: {
       fixes: note.fixes ?? [],
       ...(self ? { self: true } : {}),
     }
+    const pageSeeing =
+      page.source?.seeing ??
+      imaginePicture({ subject: page.subject ?? page.title, look: page.subjectKey ?? page.source?.look }, page.drawing?.composition)
+    if (page.source && !page.source.seeing) page.source = { ...page.source, seeing: pageSeeing }
     const passed = critiquePasses(note)
     const tries = [...(state.paintTries ?? [])]
     for (let i = tries.length - 1; i >= 0; i--) {
       if (tries[i]?.id !== id) continue
       tries[i] = {
         ...tries[i],
+        ...(tries[i].drawing ? {} : page.drawing ? { drawing: page.drawing } : {}),
+        ...(tries[i].seeing ? {} : { seeing: pageSeeing }),
         works: note.works,
         weak: note.weak,
         next: note.next,
@@ -1191,6 +1296,7 @@ export async function judgePendingPaintings(args: {
         outcome: 'judged',
         reason: undefined,
         error: undefined,
+        ...(tries[i].seeing ? {} : page.source?.seeing ? { seeing: page.source.seeing } : {}),
       }
       break
     }

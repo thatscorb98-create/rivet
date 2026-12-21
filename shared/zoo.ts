@@ -77,6 +77,8 @@ export type PaintTry = {
   reason?: string
   /** an old try that still holds the whole drawing, for the one-time queue repair */
   drawing?: Drawing
+  /** the seeing note he pictured before drawing, saved with the try */
+  seeing?: string
   /** true after the repair moved that drawing into state.paintQueue */
   drawingRepaired?: boolean
   /** facts an old try drawing kept, when present */

@@ -66,7 +66,7 @@ import { ensureWorkflow, freeTimeActs, noteWorkflowFailure, noteWorkflowSuccess,
 import { statueOf } from '../../shared/statue'
 import { likeLean, likeWeight, nextSmallGoal } from './likes'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
-import { chooseSubject, paintTraceLine } from '../../shared/painting'
+import { chooseSubject, freeTimePaintDue, paintTraceLine } from '../../shared/painting'
 import { SPOTS } from '../../shared/zoo'
 import type { Made } from '../../shared/zoo'
 import type { YardFile } from '../../shared/changes'
@@ -1525,10 +1525,20 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         }
       }
     } else if (state.plan?.rhythm) {
-      // Free time: always-open acts that fit the current part, never a made-up next step.
-      const free = freeTimeActs(state, Number(state.hour) || 12)
-      const freeCan = can.filter((o) => free.includes(String(o.name)) || o.name === 'obey')
-      if (freeCan.length) can = freeCan
+      // Free time: when making need is high and paint is clear, the easel comes
+      // first. At the studio that is the painting; elsewhere he walks there.
+      if (freeTimePaintDue(state, clockNow())) {
+        const paintNow = can.find((o) => o.name === 'paint')
+        const walkStudio = can.find((o) => o.name === 'walk' && o.param === 'studio')
+        if (paintNow) can = [paintNow]
+        else if (walkStudio) can = [walkStudio]
+      }
+      if (can.length !== 1 || can[0].name !== 'paint') {
+        // Free time: always-open acts that fit the current part, never a made-up next step.
+        const free = freeTimeActs(state, Number(state.hour) || 12)
+        const freeCan = can.filter((o) => free.includes(String(o.name)) || o.name === 'obey')
+        if (freeCan.length) can = freeCan
+      }
     }
     // A visit to a work place ends in the work there: the easel in a painting,
     // the desk in a note, the board in a line, the pots in a real check. He does

@@ -910,7 +910,7 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
       can.push({
         name: 'paint',
         label: 'paint a picture',
-        line: `paint one subject on the canvas. The subject can be anything: your own thoughts, memories, what you saw or read, a question, something imagined, the sky, yourself, or a real yard thing (${SUBJECT_KEYS.join(', ')}). Say which in "subject" and the moment in "title"`,
+        line: `paint one subject on the canvas. The subject can be anything: a thought from today, a dream, a wondering, a thing noticed on the map, a picture made up on purpose, your own thoughts, memories, what you saw or read, the sky, yourself, or a real yard thing (${SUBJECT_KEYS.join(', ')}). Say which in "subject" and the moment in "title"`,
         secs: 60,
         needsParam: true,
       })
