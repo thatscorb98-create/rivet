@@ -165,7 +165,9 @@ export function sayFitsAct(action: unknown, params: Record<string, unknown> | un
   if (!own.test(line)) return false
   if (act === 'walk') {
     // A walk says that he walks or goes; it is not a scene or a later look.
-    if (/^i will\s+(?!.*\b(?:walk|go|head|move|step|cross|return|wander|enter)\b)/i.test(raw)) return false
+    if (/^i\s+(?:will|am about)\s+to\s+(?!walk\b|go\b|head\b|move\b|step\b|cross\b|return\b|wander\b|enter\b)/i.test(raw)) return false
+    if (/^i am going to\s+(?:look|see|watch|paint|examine|study|find|make|do|get|check|try)\b/i.test(raw)) return false
+    if (/^i will\b/i.test(raw) && !/\bi will\s+(?:walk|go|head|move|step|cross|return|wander|enter)\b/i.test(raw)) return false
     return true
   }
   const future = line.match(/^i will\s+([a-z]+)/i)

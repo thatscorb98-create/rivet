@@ -18221,6 +18221,7 @@ check(485, 'on the exact q50 state walk says describe the walk and a new scene o
   if (!pondDecision || !reedDecision) return 'the q50 walk decisions did not load'
   if (sayFitsAct('walk', { to: 'pond' }, 'the water is flat under this midday light')) return 'the flat-water observation was accepted as a walk say'
   if (sayFitsAct('walk', { to: 'reeds' }, 'the reeds stir in the air')) return 'the stirring-reeds observation was accepted as a walk say'
+  if (sayFitsAct('walk', { to: 'reeds' }, 'I am going to look at the reeds')) return 'a future look was accepted as a walk say'
   tidySpeech(s)
   const pond = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T19:17:55'))!
   const reeds = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T19:28:38'))!
