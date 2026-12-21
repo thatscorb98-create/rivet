@@ -19199,6 +19199,7 @@ check(510, 'the q55 old rows drop wrong time words, keep a true midday word, and
   if (dropWrongPaintTimeWord('the water at midday', 16.5) !== 'the water')
     return 'a wrong midday word stayed at hour 16.5'
   if (paintTitleCutsSubject('a common', 'a common type of sand') !== true) return 'a shorter cut title was not detected'
+  if (paintTitleCutsSubject('a new picture of a common', 'a common type of sand') !== true) return 'a wrapped cut title was not detected'
   if (paintTitleCutsSubject('the house', 'the house') !== false) return 'a whole title was taken as a cut'
   return null
 })
