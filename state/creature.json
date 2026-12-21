@@ -157,22 +157,29 @@
   "localDate": "2026-12-21",
   "lastAction": "footbridge",
   "lastResult": "You picked up the footbridge and held it. It is heavier than it looked.",
-  "thought": "pick something up",
-  "thoughtAt": "2026-12-21T11:04:21.347Z",
+  "thought": "I wanted to find out about brushes and I got a footbridge instead.",
+  "thoughtAt": "2026-12-21T11:02:08.114Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T11:02:07.962Z",
-  "ticks": 10099,
+  "lastTick": "2026-12-21T11:05:34.100Z",
+  "ticks": 10100,
   "plan": {
     "goal": "find an answer to my question about brushes",
-    "steps": [],
+    "steps": [
+      "walk to the greenhouse",
+      "stand and think",
+      "walk to footbridge to cross the footbridge",
+      "cross the footbridge",
+      "look at the sky",
+      "pick something up"
+    ],
     "step": 0,
     "move": "greenhouse",
     "startedAt": "2026-12-21T11:02:10.645Z",
-    "endsAt": "2026-12-21T11:07:10.645Z",
-    "outcome": "running",
+    "endsAt": "2026-12-21T11:04:41.347Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: low pale sky with light across it I picked up a footbridge instead of finding an answer about brushes. I had the goal and I did not get it.",
     "acts": [
       {
         "at": "greenhouse",
@@ -318,7 +325,8 @@
     "replan": null,
     "needsHandled": [],
     "openTime": false,
-    "sideIntention": "try crossbridge"
+    "sideIntention": "try crossbridge",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -10601,7 +10609,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16883,
+  "signalsSeenId": 16884,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10780,34 +10788,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50785587834-b2",
-    "at": "2026-12-21T11:04:21.352Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-21T11:02:31.625Z",
-      "kind": "memory",
-      "text": "kept: You stood still at the greenhouse and turned the greenhouse over. Nothing came of it, and that was the point."
-    },
-    {
-      "at": "2026-12-21T11:03:09.428Z",
-      "kind": "observe",
-      "text": "It is day 15, 06:01. The light is first grey light. clear, the sea doing its one colour. — Your body is doing this: standing and thinking."
-    },
-    {
-      "at": "2026-12-21T11:03:13.289Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (3858 ms, 5944 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 3858,
-      "tokens": 5944
-    },
-    {
-      "at": "2026-12-21T11:03:13.290Z",
-      "kind": "decide",
-      "text": "walk: the answer could not be used (\"tend\" is not one of the actions you can do now. You can do: use, shift), so the yard took its own act"
-    },
     {
       "at": "2026-12-21T11:03:13.293Z",
       "kind": "decide",
@@ -10991,6 +10973,26 @@
       "at": "2026-12-21T11:04:21.352Z",
       "kind": "memory",
       "text": "kept: You picked up the footbridge and held it. It is heavier than it looked."
+    },
+    {
+      "at": "2026-12-21T11:04:41.830Z",
+      "kind": "observe",
+      "text": "Your body is doing this: picking something up. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe comp"
+    },
+    {
+      "at": "2026-12-21T11:04:41.830Z",
+      "kind": "recall",
+      "text": "walk: one real thing from this act that I"
+    },
+    {
+      "at": "2026-12-21T11:04:41.830Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T11:04:41.831Z",
+      "kind": "worker",
+      "text": "the block closed: 6 acts over 144 of 300 seconds: walk to the greenhouse; stand and think; walk to footbridge to cross the footbridge; cross the footbridge; look at the sky; pick something up"
     }
   ],
   "lastCall": {
