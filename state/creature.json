@@ -153,49 +153,28 @@
     }
   ],
   "facing": 1.24,
-  "hour": 15.1,
+  "hour": 15.12,
   "localDate": "2026-12-21",
   "lastAction": "house",
   "lastResult": "You stood at the house and did nothing at all for a while.",
-  "thought": "I filled the bucket with sand and carried it to the edge",
-  "thoughtAt": "2026-12-21T20:02:39.534Z",
+  "thought": "I stayed at the house and watched the light",
+  "thoughtAt": "2026-12-21T20:06:11.136Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T20:05:43.691Z",
-  "ticks": 10305,
+  "lastTick": "2026-12-21T20:07:52.148Z",
+  "ticks": 10306,
   "plan": {
     "goal": "sit quietly and watch the light change",
     "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-21T20:06:14.012Z",
-    "endsAt": "2026-12-21T20:11:14.012Z",
+    "move": "",
+    "startedAt": "2026-12-21T20:07:54.854Z",
+    "endsAt": "2026-12-21T20:12:54.854Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-21T20:06:22.849Z",
-        "endedAt": "2026-12-21T20:06:42.849Z"
-      },
-      {
-        "at": "house",
-        "do": "rest quietly where he is",
-        "secs": 22,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-21T20:06:42.920Z",
-        "endedAt": "2026-12-21T20:07:04.920Z"
-      }
-    ],
-    "decided": 2,
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-21",
     "parts": [
       {
@@ -365,7 +344,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I stand and look around at the house this time",
+    "partNote": "",
     "daySource": "model",
     "dayMadeAt": "2026-12-21T05:02:39.964Z",
     "fromReflection": "I went to the roost over the porch and sat with my back to the wall until my thoughts thinned. I swept the porch and set the mat straight. The day ended with those simple tasks.",
@@ -10412,7 +10391,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 17496,
+  "signalsSeenId": 17497,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10602,30 +10581,10 @@
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
   "worker": {
-    "run": "50887651399",
-    "at": "2026-12-21T20:06:42.923Z"
+    "run": "50887651399-b2",
+    "at": "2026-12-21T20:07:54.887Z"
   },
   "events": [
-    {
-      "at": "2026-12-21T20:04:28.674Z",
-      "kind": "decide",
-      "text": "arrival: examine at sandbox"
-    },
-    {
-      "at": "2026-12-21T20:04:28.676Z",
-      "kind": "decide",
-      "text": "examine: Something out there wants a closer look and I have the time."
-    },
-    {
-      "at": "2026-12-21T20:04:28.676Z",
-      "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-21T20:04:28.681Z",
-      "kind": "act",
-      "text": "look at the statue (20 s)"
-    },
     {
       "at": "2026-12-21T20:04:28.681Z",
       "kind": "result",
@@ -10810,6 +10769,26 @@
       "at": "2026-12-21T20:06:42.923Z",
       "kind": "memory",
       "text": "kept: You stood at the house and did nothing at all for a while."
+    },
+    {
+      "at": "2026-12-21T20:07:05.440Z",
+      "kind": "observe",
+      "text": "It is day 15, 15:07. The light is afternoon light, going gold. clear, the sea doing its one colour. — Your body is doing this: standing still."
+    },
+    {
+      "at": "2026-12-21T20:07:05.441Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T20:07:05.441Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 42 of 300 seconds: walking to the house; rest quietly where he is"
+    },
+    {
+      "at": "2026-12-21T20:07:54.887Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -14970,7 +14949,7 @@
         "to": "house"
       },
       "because": "I want to walk to the house",
-      "say": "walk to journal to write in his journal",
+      "say": "I walk to the house",
       "think": "Something out there wants a closer look and I have the time.",
       "next": "",
       "ok": true,
@@ -15020,7 +14999,7 @@
       "action": "stand",
       "params": {},
       "because": "I want to stand and look around at the house",
-      "say": "rest quietly where he is",
+      "say": "I stand and look around at the house",
       "think": "Something out there wants a closer look and I have the time.",
       "next": "",
       "ok": true,
@@ -15184,8 +15163,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 62661,
-  "actionsAt": "2026-12-21T20:04:48.970Z",
+  "actions": 62663,
+  "actionsAt": "2026-12-21T20:06:42.920Z",
   "thoughtLog": [
     {
       "at": "2026-12-21T07:34:07.204Z",
@@ -15980,12 +15959,12 @@
         "joy": 98,
         "calm": 93
       },
-      "said": "walk to journal to write in his journal"
+      "said": ""
     },
     {
       "at": "2026-12-21T20:06:42.920Z",
       "action": "stand",
-      "what": "rest quietly where he is",
+      "what": "an act",
       "place": "house",
       "felt": {
         "fullness": 81,
@@ -15994,7 +15973,7 @@
         "joy": 97,
         "calm": 94
       },
-      "said": "rest quietly where he is"
+      "said": ""
     }
   ],
   "lastLine": "filling the bucket and carrying it",
