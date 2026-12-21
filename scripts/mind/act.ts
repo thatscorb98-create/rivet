@@ -2021,6 +2021,16 @@ export function perform(args: ActArgs): ActionResult {
   if (name === 'page') {
     if (place !== 'journal') return no('A page is written in the journaling place, and you are not there.')
     const text = plainPageText(esc(params.words ?? '')).slice(0, 900)
+    // A second page with the same words on the same day is refused; say what is different.
+    const dayKey = localDateKey(now)
+    const textKey = (raw: unknown): string => String(raw ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    const sameDayPage = madeOf(state).some((m) => {
+      if (!m || m.kind !== 'page' || !textKey(m.text)) return false
+      const at = Date.parse(String(m.at ?? ''))
+      const sameDay = (Number.isFinite(at) && localDateKey(new Date(at)) === dayKey) || (state.day !== undefined && String(m.day ?? '') === String(state.day))
+      return sameDay && textKey(m.text) === textKey(text)
+    })
+    if (sameDayPage) return no('A page with these same words is already made today. Write what is different, or leave the page as it is.')
     const rawTitle = plainPaintingName((params.title ?? 'a page').slice(0, 40))
     // A title is a plain name, never an I-start or a memory/act sentence; a
     // bad candidate falls back to the plain thing the words name.

@@ -96,6 +96,75 @@ export function projectPlaceOf(project: Project | null | undefined): string {
   return ''
 }
 
+const PROJECT_LINE_GENERIC = new Set(['project', 'series', 'set', 'piece', 'pieces', 'thing', 'things', 'make', 'making', 'paint', 'painting', 'paintings', 'day', 'days', 'light', 'time', 'finish', 'finished', 'work', 'try', 'decide'])
+
+const lineWords = (raw: unknown): string[] =>
+  content(raw).filter((w) => !PROJECT_LINE_GENERIC.has(w))
+
+/** True when a project line copies one of his stored aspiration lines. */
+export function projectLineCopiesAspiration(state: CreatureState, line: unknown): boolean {
+  const t = clean(line)
+  if (!t) return false
+  const list = ((state as unknown as { aspirations?: { words?: string; alive?: boolean }[] }).aspirations ?? [])
+  for (const a of list) {
+    const words = clean(a?.words)
+    if (!words) continue
+    if (sameLine(t, words)) return true
+    const A = new Set(content(t))
+    const B = new Set(content(words))
+    if (!A.size || !B.size) continue
+    let hit = 0
+    for (const w of A) if (B.has(w)) hit += 1
+    if (hit >= 3 && hit / Math.min(A.size, B.size) >= 0.7) return true
+  }
+  return false
+}
+
+/** True when a project line is empty, copies an aspiration, or ignores its name and steps. */
+export function projectLineBad(state: CreatureState, project: Project | null | undefined): boolean {
+  if (!project) return true
+  const line = clean(project.line)
+  if (!line || projectIsTemplate(line)) return true
+  if (projectLineCopiesAspiration(state, line)) return true
+  const lineTok = new Set(lineWords(line))
+  const nameTok = lineWords(project.name)
+  const stepTok = new Set<string>()
+  for (const st of project.steps ?? []) for (const w of lineWords(st?.text)) stepTok.add(w)
+  if (nameTok.length && !nameTok.some((w) => lineTok.has(w))) return true
+  if (stepTok.size && ![...stepTok].some((w) => lineTok.has(w))) return true
+  return false
+}
+
+/** A plain project line that says what the project is, from its own name and steps. */
+export function projectLineFor(project: Project): string {
+  const name = clean(project.name)
+  if (!name) return ''
+  const first = `I am making ${name}`
+  if (first.split(/\s+/).length <= 24) return first
+  return clean(first).slice(0, 180)
+}
+
+/** Replace a stored project line that copies an aspiration or ignores the project. */
+export function repairProjectLine(state: CreatureState, project: Project | null | undefined): boolean {
+  if (!project || !projectLineBad(state, project)) return false
+  const fixed = projectLineFor(project)
+  if (!fixed) return false
+  const probe = { ...project, line: fixed }
+  if (projectLineBad(state, probe)) {
+    const step = (project.steps ?? []).find((s) => s && !isTravelLookStep(s.text)) ?? project.steps?.[0]
+    if (step?.text) {
+      const alt = `I am working on ${clean(project.name)}: ${clean(step.text)}`
+      if (!projectLineBad(state, { ...project, line: alt })) {
+        project.line = alt
+        return true
+      }
+    }
+    return false
+  }
+  project.line = fixed
+  return true
+}
+
 /** True when a real act can move this project one step. */
 export function projectStepFits(project: Project, action: string): boolean {
   return projectStepActions(project).includes(String(action ?? '').trim().toLowerCase())
@@ -273,6 +342,7 @@ export function syncProject(state: CreatureState, now: Date = new Date()): Proje
   const project = openProjectOf(state)
   if (!project) return null
   const beforeDone = project.steps.filter((s) => s?.done).length
+  repairProjectLine(state, project)
   repairProjectSteps(project)
   if (!project.steps.length) return null
   const at = now.toISOString()
@@ -358,6 +428,8 @@ export function startProject(
   repairProjectSteps(project)
   if (!project.steps.length || project.steps.some((s) => isTravelLookStep(s.text) && s !== project.steps[0])) return null
   if (project.steps.every((s) => isTravelLookStep(s.text))) return null
+  // A project line never copies an aspiration, and it names what its steps do.
+  if (projectLineBad(state, project)) return null
   const old = state.project
   if (old && old.key && old.key !== project.key) {
     state.projects = [...(state.projects ?? []), old].slice(-12)

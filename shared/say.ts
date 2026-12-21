@@ -212,24 +212,26 @@ export function placesAgreeInText(a: unknown, b: unknown): boolean {
   return !x || !y || x === y
 }
 
-/** True when a page text still carries a thought wrapper, quotes or glued fragments. */
+/** True when a page text still carries a thought wrapper, quotes or run-together sentences. */
 export function pageTextBad(raw: unknown): boolean {
   const line = clean(raw)
   if (!line) return true
-  if (/["\u201c\u201d\u2018\u2019]/.test(line)) return true
-  if (/\b(?:I was thinking|I remember|Corbin said)\b/i.test(line)) return true
-  if (/\bI was thinking\b.*\bI was thinking\b/i.test(line)) return true
+  if (/["\u201c\u201d]/.test(line)) return true
+  if (/\b(?:I was thinking|I remember|I recall|Corbin said|I read in my note)\b/i.test(line)) return true
+  if (/[.!?][A-Za-z]/.test(line)) return true
+  if (/[.!?]\s+[a-z]/.test(line)) return true
   return false
 }
 
 /**
  * A made page holds plain sentences in his own words: no "I was thinking",
- * no quotes, and no glued thought fragments. Each real thought becomes one
- * plain sentence, in order.
+ * "I remember" or "Corbin said", no quotes, and no sentences run together.
+ * Each real thought or memory becomes one whole plain sentence, in order.
  */
 export function plainPageText(raw: unknown): string {
   const source = clean(raw)
   if (!source) return ''
+  // Quoted thought chunks each become one plain sentence.
   const chunks: string[] = []
   const re = /I was thinking\s+["\u201c]([^"\u201d]+)["\u201d]/gi
   let m: RegExpExecArray | null
@@ -237,9 +239,8 @@ export function plainPageText(raw: unknown): string {
     const t = clean(m[1])
     if (t) chunks.push(t)
   }
-  let out = ''
   if (chunks.length) {
-    out = chunks
+    const out = chunks
       .map((c) => {
         let s = plainWriting(c).replace(/[.!?]+$/g, '').trim()
         s = s.replace(/^I was thinking\b[:,]?\s*/i, '').replace(/^["\u201c\u201d]+|["\u201c\u201d]+$/g, '').trim()
@@ -248,14 +249,33 @@ export function plainPageText(raw: unknown): string {
       })
       .filter(Boolean)
       .join(' ')
-  } else {
-    out = plainWriting(source)
+    return plainWriting(out.replace(/["\u201c\u201d]/g, '').replace(/\s+/g, ' ').trim())
   }
-  out = out
-    .replace(/[\u201c\u201d"]/g, '')
-    .replace(/\bI was thinking\b[:,]?\s*/gi, '')
-    .replace(/\s+/g, ' ')
-    .trim()
+  // Split at thought, memory and speech wrappers, then make whole sentences.
+  const parts = source.replace(/["\u201c\u201d]/g, '').split(/\b(?:I was thinking|I remember|I recall|Corbin said|I read in my note)\b\s*[:,]?\s*/i)
+  const sentences: string[] = []
+  for (const rawPart of parts) {
+    let seg = clean(rawPart)
+    if (!seg) continue
+    // a memory's second person becomes his own first person
+    seg = seg
+      .replace(/\bYou were\b/g, 'I was')
+      .replace(/\bYou are\b/g, 'I am')
+      .replace(/\bYou\b/g, 'I')
+    for (let piece of seg.split(/[.!?]+/)) {
+      let t = clean(piece).replace(/^[,;:\s]+|[,;:\s]+$/g, '').trim()
+      while (/\s+(?:and|or|but|so|that|which|who|they|he|she|it|we|you|i|the|a|an)$/i.test(t)) {
+        t = t.replace(/\s+(?:and|or|but|so|that|which|who|they|he|she|it|we|you|i|the|a|an)$/i, '').trim()
+      }
+      if (!t) continue
+      t = plainWriting(t).replace(/^[,;:\s]+|[,;:\s]+$/g, '').trim()
+      if (!t) continue
+      t = t[0]!.toUpperCase() + t.slice(1)
+      if (!/[.!?]$/.test(t)) t += '.'
+      sentences.push(t)
+    }
+  }
+  const out = sentences.join(' ').replace(/\s+/g, ' ').trim()
   return plainWriting(out)
 }
 

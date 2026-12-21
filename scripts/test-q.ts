@@ -243,7 +243,7 @@ import {
 } from '../shared/painting'
 import { nextOrder } from '../shared/subjects'
 import { addOwnWant, askWantOfCorbin, completeWant, openWants, wantRefusalReason, wantWhyRefusalReason, WANT_MAX } from '../shared/wants'
-import { dropProject, isRealProjectStep, isTravelLookStep, openProjectOf, projectPlaceOf, projectProgress, repairProjectSteps, startProject, syncProject, travelStepDone } from '../shared/projects'
+import { dropProject, isRealProjectStep, isTravelLookStep, openProjectOf, projectLineBad, projectLineCopiesAspiration, projectPlaceOf, projectProgress, repairProjectLine, repairProjectSteps, startProject, syncProject, travelStepDone } from '../shared/projects'
 import { reasonForAct as ownReasonForAct } from '../shared/reasons'
 import { rasterize, nearestColour } from '../shared/raster'
 import { critique, plainJudgeReason, toPng, type Critique } from './mind/art'
@@ -18051,5 +18051,110 @@ check(480, 'on the exact q48 state the done project step stays done and the open
   const seen = validate(answer, [plantOffer], { state: world.state, soul: world.soul } as never)
   if (seen.decision) return `a plant at the house was accepted while the open project step is in the greenhouse: ${seen.decision.because}`
   if (!/greenhouse/i.test(String(seen.why ?? ''))) return `the open-step place refusal is not clear: ${seen.why}`
+  return null
+})
+
+
+const q49Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q49-project-lines.json'), 'utf8')) as CreatureState
+const q49Now = new Date('2026-12-21T19:10:00.000Z')
+
+// Check 481: on the exact q49 state a project line that copies a living
+// aspiration is repaired to what the project really is, and a copied or
+// unrelated new project line is refused.
+check(481, 'on the exact q49 state the project line stops copying the aspiration and names the pond reeds', () => {
+  const s = q49Raw()
+  const project = openProjectOf(s)
+  if (!project || project.key !== 'project-1797879754186') return 'the q49 open project did not load'
+  if (!/wheelbarrow/i.test(String(project.line ?? ''))) return `the q49 project line did not load: ${project.line}`
+  if (!projectLineCopiesAspiration(s, project.line)) return 'the copied aspiration line was not recognised'
+  if (!projectLineBad(s, project)) return 'the q49 project line was not marked bad'
+  const beforeStep = project.steps[0]?.done
+  const out = syncProject(s, q49Now)
+  if (!out) return 'the q49 project sync returned nothing'
+  const line = String(s.project?.line ?? '')
+  if (projectLineBad(s, s.project)) return `the repaired project line is still bad: ${line}`
+  if (projectLineCopiesAspiration(s, line)) return `the repaired project line still copies an aspiration: ${line}`
+  if (/wheelbarrow|workbench/i.test(line)) return `the repaired project line names the old aspiration: ${line}`
+  if (!/pond/i.test(line) || !/reeds/i.test(line)) return `the repaired project line does not name the pond reeds: ${line}`
+  if (s.project?.steps[0]?.done !== beforeStep) return 'the q49 project repair changed the done travel step'
+  if (repairProjectLine(s, s.project) !== false) return 'the q49 project line repair is not idempotent'
+  // A fresh project cannot copy an aspiration line or ignore its own steps.
+  const fresh = q49Raw()
+  fresh.project = null
+  const copied = startProject(
+    fresh,
+    { name: 'a series of paintings of the pond reeds', line: 'I want to keep making the wheelbarrow in my own way, and let each day at the porch show me what matters', steps: ["paint the reeds' movement in this light"], kind: 'paintings', at: q49Now },
+    q49Now,
+  )
+  if (copied) return 'a new project copied the aspiration line'
+  const unrelated = startProject(
+    fresh,
+    { name: 'a series of paintings of the pond reeds', line: 'I want to make something nice today', steps: ["paint the reeds' movement in this light"], kind: 'paintings', at: q49Now },
+    q49Now,
+  )
+  if (unrelated) return 'a new project line that ignores its subject and steps was accepted'
+  return null
+})
+
+// Check 482: on the exact q49 state every stored page passes the plain rule,
+// including the old 10:10 page with memory and Corbin speech.
+check(482, 'on the exact q49 state every stored page is plain and the old 10:10 page loses I remember and Corbin said', () => {
+  const s = q49Raw()
+  const oldPage = ((s as unknown as { made?: { id?: string; at?: string; text?: string }[] }).made ?? []).find((m) => String(m.at ?? '').startsWith('2026-12-21T10:10:49'))
+  if (!oldPage) return 'the q49 old page did not load'
+  if (!/I remember|Corbin said/i.test(String(oldPage.text ?? ''))) return `the q49 old page does not have the fault: ${oldPage.text}`
+  tidySpeech(s)
+  const pages = ((s as unknown as { made?: { id?: string; at?: string; text?: string }[] }).made ?? []).filter((m) => m && typeof m.text === 'string')
+  for (const p of pages) {
+    const text = String(p.text ?? '')
+    if (pageTextBad(text)) return `a stored page still breaks the plain rule at ${p.at}: ${text.slice(0, 120)}`
+    if (/\b(?:I remember|Corbin said|I was thinking)\b/i.test(text)) return `a stored page still carries a wrapper at ${p.at}: ${text}`
+    if (/["\u201c\u201d]/.test(text)) return `a stored page still has quotes at ${p.at}: ${text}`
+    if (/[.!?][A-Za-z]/.test(text) || /[.!?]\s+[a-z]/.test(text)) return `a stored page has run-together sentences at ${p.at}: ${text}`
+  }
+  const fixed = pages.find((m) => m.id === oldPage.id)
+  if (!fixed) return 'the q49 old page disappeared'
+  const text = String(fixed.text ?? '')
+  if (!/chisel/i.test(text) || !/stone/i.test(text) || !/marks/i.test(text)) return `the repaired old page lost his real words: ${text}`
+  if (text !== plainPageText(text)) return `the old page text is not a fixed plain page: ${text}`
+  if (tidySpeech(s) !== 0) return 'the q49 page repair is not idempotent'
+  return null
+})
+
+// Check 483: on the exact q49 state a second page with the same text on the
+// same day is removed, and a new same-day copy is refused.
+check(483, 'on the exact q49 state the duplicate same-day page is removed and a new same-text page is refused', () => {
+  const s = q49Raw()
+  const before = ((s as unknown as { made?: { id?: string; at?: string; kind?: string; text?: string }[] }).made ?? []).filter((m) => m.kind === 'page')
+  const dupText = 'How the reeds turn with the wind. Nothing came of it, and that was the point. Looking at the notebook.'
+  const twins = before.filter((m) => String(m.text ?? '') === dupText)
+  if (twins.length !== 2) return `the q49 duplicate pages did not load: ${twins.length}`
+  tidySpeech(s)
+  const pages = ((s as unknown as { made?: { id?: string; at?: string; kind?: string; text?: string }[] }).made ?? []).filter((m) => m.kind === 'page')
+  const copyLeft = pages.filter((m) => String(m.text ?? '') === dupText)
+  if (copyLeft.length !== 1) return `the q49 duplicate repair left ${copyLeft.length} copies`
+  if (copyLeft[0]!.at !== '2026-12-21T17:53:00.603Z') return `the q49 duplicate repair kept the wrong page: ${copyLeft[0]!.at}`
+  if (pages.some((m) => String(m.at ?? '').startsWith('2026-12-21T16:45:06'))) return 'the older same-text page stayed after repair'
+  // A fresh page with the same text on the same day is refused.
+  const fresh = q49Raw()
+  fresh.place = 'journal'
+  fresh.spot = { x: spotOf('journal').x, z: spotOf('journal').z }
+  fresh.localDate = '2026-12-21'
+  fresh.hour = 14.2
+  const beforeDup = ((fresh as unknown as { made?: { kind?: string; text?: string }[] }).made ?? []).filter((m) => m.kind === 'page' && String(m.text ?? '') === dupText).length
+  const res = perform({
+    state: fresh,
+    soul: defaultSoul(),
+    action: 'page',
+    params: { title: 'a page', words: dupText },
+    now: q49Now,
+    madeDir: mkdtempSync(join(tmpdir(), 'rivet-page-dup-')),
+    secs: 30,
+  })
+  if (res.success) return 'a second page with the same words on the same day was accepted'
+  if (!/same words|already made/i.test(res.message)) return `the duplicate page refusal is not clear: ${res.message}`
+  const after = ((fresh as unknown as { made?: { kind?: string; text?: string }[] }).made ?? []).filter((m) => m.kind === 'page' && String(m.text ?? '') === dupText)
+  if (after.length !== beforeDup) return `the refused duplicate changed the made pages: ${after.length} vs ${beforeDup}`
   return null
 })

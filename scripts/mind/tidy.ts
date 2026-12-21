@@ -605,6 +605,22 @@ export function tidySpeech(state: CreatureState): number {
     }
   }
 
+  // A second page with the same text on the same day is not kept; the latest
+  // page stays and the older duplicate goes.
+  const seenPages = new Map<string, number>()
+  for (let i = madeList.length - 1; i >= 0; i -= 1) {
+    const m = madeList[i]
+    if (!m || m.kind !== 'page') continue
+    const pageText = String(m.text ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    if (!pageText) continue
+    const dayKey = String(m.day ?? String(m.at ?? '').slice(0, 10))
+    const key = `${dayKey}|${pageText}`
+    if (seenPages.has(key)) {
+      madeList.splice(i, 1)
+      changed += 1
+    } else seenPages.set(key, i)
+  }
+
   const trace = ((state as unknown as { trace?: Record<string, unknown>[] }).trace ?? [])
   for (const entry of trace) {
     if (!entry || typeof entry !== 'object') continue
