@@ -126,7 +126,7 @@ import { applySignals } from './signals'
 import { lineReply, readWork, workOf } from './mind/work'
 import { fixIntent, localIntent, parseIntent } from './mind/intent'
 import { placeInText, placeLabelOf, placeNamesFromState, worldObjects } from '../shared/places'
-import { isSelfPicture, orderGallery, type Made, type PaintQueueItem, type PaintTry } from '../shared/zoo'
+import { isSelfPicture, orderGallery, paintedNote, type Made, type PaintQueueItem, type PaintTry } from '../shared/zoo'
 import {
   cleanLookupFailures,
   cleanLookupQuery,
@@ -184,16 +184,12 @@ import { makeDetails } from '../src/details'
 import {
   chooseSubject,
   extractThing,
-  PAINT_EYES_COOLDOWN_MS,
   paintBlockedToday,
   paintEyesPaused,
   paintFailuresToday,
   paintPendingBlocks,
-  paintPendingExpired,
-  PAINT_PENDING_MAX_MS,
   PAINT_QUEUE_BASE_MS,
   PAINT_QUEUE_MAX,
-  PAINT_QUEUE_MAX_GAP_MS,
   readPaintSource,
   sourceForSubject,
   subjectHints,
@@ -204,7 +200,7 @@ import {
 import { nextOrder } from '../shared/subjects'
 import { rasterize, nearestColour } from '../shared/raster'
 import { critique, plainJudgeReason, toPng, type Critique } from './mind/art'
-import { PAINT_RETRY_PAUSE_MS, critiquePasses, enqueuePendingPainting, processPaintQueue, repairPaintRecords, settlePendingPainting } from './mind/easel'
+import { PAINT_PENDING_JUDGE_MAX, PAINT_RETRY_PAUSE_MS, critiquePasses, enqueuePendingPainting, flushPaintQueue, judgePendingPaintings, processPaintQueue, repairPaintRecords, settlePendingPainting, unjudgedPlainReason } from './mind/easel'
 import { MODEL_VISION, MODEL_VISION_FALLBACK } from './mind/model'
 import { BRIDGE, makeWalker, onBridge, route, standAt, walkableAt } from '../src/paths'
 import { PARK_BENCH, ROOMS, STREET_BENCH, benchFor, roomOfPlace, roomWallBlocked } from '../shared/rooms'
@@ -5628,7 +5624,7 @@ await checkAsync(288, 'an act is true only when the state holds it: easel spot, 
   return null
 })
 
-await checkAsync(289, 'when the judge gives no honest note the drawing stays unjudged on the easel and waits for the eyes', async () => {
+await checkAsync(289, 'when the judge gives no honest note the picture lands in made unjudged and joins the pending judge list', async () => {
   const s = easelAtStudio()
   const soul = defaultSoul()
   const staged = perform({
@@ -5644,6 +5640,7 @@ await checkAsync(289, 'when the judge gives no honest note the drawing stays unj
   if (!staged.success) return `the staged paint failed: ${staged.message}`
   const pendingId = s.paintPending?.id
   const pendingKey = s.paintPending?.drawing ? figureKey(s.paintPending.drawing) : ''
+  const sourceJson = JSON.stringify(s.paintPending?.source ?? null)
   const rulesBefore = JSON.stringify(soul.art.rules)
   const notesBefore = JSON.stringify(soul.art.notes)
   const logs: string[] = []
@@ -5657,21 +5654,32 @@ await checkAsync(289, 'when the judge gives no honest note the drawing stays unj
   })
   if (result.passed) return 'a drawing with no judge note passed'
   if (!result.unjudged) return 'a judge error was not marked as unjudged'
-  if (result.attempts !== 0) return `a judge error caused ${result.attempts} tries instead of pausing`
-  if ((s.paintTries ?? []).length !== 0) return 'a judge error added a failed paint try'
+  if (!result.painting || result.painting.id !== pendingId) return 'a judge error did not land the picture in made'
+  if (result.attempts !== 1 || result.tries.length !== 1)
+    return `a judge error recorded ${result.attempts} attempts and ${result.tries.length} tries, not one unjudged try`
+  const tries = s.paintTries ?? []
+  if (tries.length !== 1) return `a judge error wrote ${tries.length} paint tries, not one`
+  const t = tries[0]
+  if (t.verdict !== 'unjudged' || t.outcome !== 'unjudged' || t.passed) return `the unjudged try is wrong: ${JSON.stringify(t)}`
+  if (!t.reason || /\b(?:https?\s*)?[45]\d\d\b/i.test(t.reason)) return `the unjudged reason is not plain: ${t.reason}`
+  if (paintFailuresToday(s, 'the mooring rope', 'rope', at) !== 0) return 'an unjudged try counted as a failed try today'
   if (JSON.stringify(soul.art.rules) !== rulesBefore) return 'a judge error added a drawing rule'
   if (JSON.stringify(soul.art.notes) !== notesBefore) return 'a judge error added a painting note'
-  if (((s as unknown as { made?: Made[] }).made ?? []).length !== 0) return 'a drawing with no judge note was added to made'
-  if (!s.paintPending || s.paintPending.id !== pendingId || !s.paintPending.drawing || figureKey(s.paintPending.drawing) !== pendingKey)
-    return 'a drawing with no judge note was not kept pending on the easel'
-  if (s.activity !== 'standing at the easel, waiting for the eyes') return `the activity after a judge error says "${s.activity}"`
-  if (!/waits for the eyes/i.test(s.lastResult) || /not added/i.test(s.lastResult))
-    return `the judge error line treats the picture as failed: ${s.lastResult}`
-  if (!paintEyesPaused(s, at)) return 'a judge error did not pause new paint tries'
-  if (logs.length !== 1 || !/waiting for the eyes/i.test(logs[0])) return `a judge error did not log one waiting line: ${JSON.stringify(logs)}`
+  const madeNow = ((s as unknown as { made?: Made[] }).made ?? [])
+  if (madeNow.length !== 1) return `a judge error wrote ${madeNow.length} made pages, not one`
+  const page = madeNow[0]
+  if (page.id !== pendingId || page.title !== 'the mooring rope' || page.kind !== 'painting') return 'the made page lost its id or title'
+  if (!page.drawing || figureKey(page.drawing) !== pendingKey) return 'the made page lost its drawing'
+  if (JSON.stringify(page.source ?? null) !== sourceJson) return 'the made page lost his own words'
+  if (!existsSync(join(made, 'png', `${pendingId}.png`))) return 'the unjudged page did not save its real PNG'
+  if (s.paintPending) return 'the landed picture stayed pending on the easel'
+  if (s.paintWaitUntil || paintEyesPaused(s, at)) return 'a judge error paused the next paint try'
+  if (!(s.paintPendingJudge ?? []).includes(pendingId ?? '')) return 'the unjudged picture did not join the pending judge list'
+  if (!/not judged yet/i.test(s.lastResult) || /\b(?:https?\s*)?[45]\d\d\b/i.test(s.lastResult))
+    return `the judge error line is not plain: ${s.lastResult}`
+  if (logs.length !== 1 || /\b(?:https?\s*)?[45]\d\d\b/i.test(logs[0])) return `a judge error did not log one plain line: ${JSON.stringify(logs)}`
   return null
 })
-
 
 await checkAsync(290, 'a live paint settles with the judge at the easel before the block moves on, and a rejection is an honest failed act', async () => {
   // the judge must run at the easel, inside the block, right after perform
@@ -8269,8 +8277,8 @@ await checkAsync(306, 'sky paints a whole page, water reads as water, blank judg
       return 'the water look is not mostly blue water on the rendered page'
   }
 
-  // an empty judge reply (http 410) is no judgment yet: the picture stays
-  // pending, no failed try is written, and the next call waits for the eyes
+  // an empty judge reply (http 410) is no verdict yet: the picture still lands
+  // in made with its PNG, one unjudged try, and a place on the pending list.
   const blank = easelAtStudio()
   const staged = perform({
     state: blank,
@@ -8308,14 +8316,22 @@ await checkAsync(306, 'sky paints a whole page, water reads as water, blank judg
   })
   if (blankResult.passed || !blankResult.unjudged) return 'an empty judge reply was treated as a judgment'
   if (blankCalls !== 1) return `an empty judge reply was retried ${blankCalls - 1} time(s)`
-  if ((blank.paintTries ?? []).length !== 0) return 'an empty judge reply wrote a failed try'
-  if (blank.paintPending?.id !== blankId) return 'an empty judge reply cleared the pending picture'
+  const blankTries = blank.paintTries ?? []
+  if (blankTries.length !== 1 || blankTries[0].verdict !== 'unjudged' || blankTries[0].outcome !== 'unjudged')
+    return `an empty judge reply wrote the wrong try: ${JSON.stringify(blankTries)}`
+  if (!blankTries[0].reason || /\b(?:https?\s*)?[45]\d\d\b/i.test(blankTries[0].reason))
+    return `an empty judge reply wrote a raw reason: ${blankTries[0].reason}`
+  if (blank.paintPending) return 'an empty judge reply left the picture pending'
+  const blankMade = ((blank as unknown as { made?: Made[] }).made ?? [])
+  if (blankMade.length !== 1 || blankMade[0].id !== blankId) return 'an empty judge reply did not land the picture in made'
+  if (!existsSync(join(made, 'png', `${blankId}.png`))) return 'an empty judge reply did not save the PNG'
+  if (!(blank.paintPendingJudge ?? []).includes(blankId ?? '')) return 'an empty judge reply did not add the picture to the pending list'
   if (blankPauses.length !== 0) return 'an empty judge reply redrew during the same sitting'
-  if (blankLogs.length !== 1 || !/waiting for the eyes/i.test(blankLogs[0]))
-    return `the blank reply did not log one waiting line: ${JSON.stringify(blankLogs)}`
-  if (!paintEyesPaused(blank, at)) return 'an empty judge reply did not pause the next paint try'
+  if (blankLogs.length !== 1 || /\b(?:https?\s*)?[45]\d\d\b/i.test(blankLogs[0]))
+    return `the blank reply did not log one plain line: ${JSON.stringify(blankLogs)}`
+  if (blank.paintWaitUntil || paintEyesPaused(blank, at)) return 'an empty judge reply paused the next paint try'
 
-  // blank fields with no error are not usable JSON either: still wait unjudged
+  // blank fields with no error are not usable JSON either: still land unjudged
   const blankFields = easelAtStudio()
   const staged2 = perform({
     state: blankFields,
@@ -8344,8 +8360,15 @@ await checkAsync(306, 'sky paints a whole page, water reads as water, blank judg
     },
   })
   if (fieldResult.passed || !fieldResult.unjudged || fieldCalls !== 1) return 'a judge reply with blank fields was treated as a judgment'
-  if ((blankFields.paintTries ?? []).length !== 0) return 'a judge reply with blank fields wrote a failed try'
-  if (!blankFields.paintPending?.drawing || !paintEyesPaused(blankFields, at)) return 'a judge reply with blank fields did not leave the picture waiting'
+  const fieldTries = blankFields.paintTries ?? []
+  if (fieldTries.length !== 1 || fieldTries[0].verdict !== 'unjudged') return 'a judge reply with blank fields wrote the wrong try'
+  if (!fieldTries[0].reason || /\b(?:https?\s*)?[45]\d\d\b/i.test(fieldTries[0].reason))
+    return `a blank-fields reply wrote a raw reason: ${fieldTries[0].reason}`
+  if (blankFields.paintPending) return 'a judge reply with blank fields left the picture pending'
+  const fieldMade = ((blankFields as unknown as { made?: Made[] }).made ?? [])
+  if (fieldMade.length !== 1 || !fieldMade[0].drawing) return 'a judge reply with blank fields did not land the picture in made'
+  if (!(blankFields.paintPendingJudge ?? []).includes(fieldMade[0].id)) return 'a blank-fields picture did not join the pending list'
+  if (blankFields.paintWaitUntil || paintEyesPaused(blankFields, at)) return 'a blank-fields reply paused the next paint try'
 
   // two tries with the same weak point stop without a third identical try
   const same = easelAtStudio()
@@ -9246,7 +9269,7 @@ await checkAsync(319, 'the picture judge chain is primary then the live omni fal
 // unusable JSON) is no judgment yet: the picture stays pending, no failed try,
 // no rule, no block, one waiting log line, and every paint try pauses. The
 // pending picture is judged normally when the wait ends.
-await checkAsync(320, 'a 410, 503, timeout, network error or bad JSON leaves the picture unjudged, adds no failed try or rule or block, logs once and pauses paint until the eyes recover', async () => {
+await checkAsync(320, 'a 410, 503, timeout, network error or bad JSON lands the picture in made unjudged with one plain reason and no failed try or wait', async () => {
   const cases: { name: string; judge: () => Promise<{ note: Critique | null; error: string | null; tokens?: { in: number; out: number } }> }[] = [
     { name: 'http 410', judge: async () => ({ note: null, error: 'http 410', tokens: { in: 0, out: 0 } }) },
     { name: 'http 503', judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }) },
@@ -9289,29 +9312,30 @@ await checkAsync(320, 'a 410, 503, timeout, network error or bad JSON leaves the
     })
     if (result.passed) return `${c.name}: a service failure passed the picture`
     if (!result.unjudged) return `${c.name}: a service failure was not marked unjudged`
-    if (result.attempts !== 0 || result.tries.length !== 0) return `${c.name}: a service failure redrew or judged ${result.attempts} try(s)`
-    if ((s.paintTries ?? []).length !== 0) return `${c.name}: a service failure added a paint try`
+    if (!result.painting || result.painting.id !== pendingId) return `${c.name}: the picture did not land in made`
+    if (result.attempts !== 1 || result.tries.length !== 1) return `${c.name}: the failure wrote ${result.attempts} attempts and ${result.tries.length} tries, not one unjudged try`
+    const triesNow = s.paintTries ?? []
+    if (triesNow.length !== 1 || triesNow[0].verdict !== 'unjudged' || triesNow[0].outcome !== 'unjudged' || triesNow[0].passed)
+      return `${c.name}: the service failure wrote the wrong paint try: ${JSON.stringify(triesNow)}`
+    if (!triesNow[0].reason || /\b(?:https?\s*)?[45]\d\d\b/i.test(triesNow[0].reason))
+      return `${c.name}: the unjudged reason is raw: ${triesNow[0].reason}`
+    if (!result.reason || /\b(?:https?\s*)?[45]\d\d\b/i.test(result.reason)) return `${c.name}: the result reason is raw: ${result.reason}`
     if (pauses.length !== 0) return `${c.name}: a service failure redrew in the same sitting`
-    if (!s.paintPending || s.paintPending.id !== pendingId || !s.paintPending.drawing || figureKey(s.paintPending.drawing) !== pendingKey)
-      return `${c.name}: the picture did not stay pending on the easel`
+    if (s.paintPending) return `${c.name}: the picture stayed pending on the easel`
+    if (s.paintWaitUntil || paintEyesPaused(s, at)) return `${c.name}: a service failure paused the next paint try`
     if (JSON.stringify(soul.art.rules) !== rulesBefore) return `${c.name}: a service failure added a drawing rule`
     if (JSON.stringify(soul.art.notes) !== notesBefore) return `${c.name}: a service failure added a painting note`
-    if (((s as unknown as { made?: Made[] }).made ?? []).length !== 0) return `${c.name}: a service failure added a painting to made`
+    const madeNow = ((s as unknown as { made?: Made[] }).made ?? [])
+    if (madeNow.length !== 1 || madeNow[0].id !== pendingId) return `${c.name}: the picture did not land in made once`
+    if (!madeNow[0].drawing || figureKey(madeNow[0].drawing) !== pendingKey) return `${c.name}: the made page lost its drawing`
+    if (!existsSync(join(made, 'png', `${pendingId}.png`))) return `${c.name}: the unjudged page did not save its PNG`
+    if (!(s.paintPendingJudge ?? []).includes(pendingId ?? '')) return `${c.name}: the picture did not join the pending judge list`
     if (paintFailuresToday(s, subject, look, at) !== 0) return `${c.name}: a service failure counted as a failed try today`
     if (paintBlockedToday(s, subject, look, at)) return `${c.name}: a service failure blocked the subject today`
-    if (!s.paintWaitUntil || result.waitUntil !== s.paintWaitUntil) return `${c.name}: a service failure set no paint wait`
-    const waitMs = Date.parse(s.paintWaitUntil) - at.getTime()
-    if (!Number.isFinite(waitMs) || waitMs < 30 * 60_000 || waitMs > 45 * 60_000)
-      return `${c.name}: the paint wait is ${waitMs} ms, not 30 to 45 minutes`
-    if (waitMs !== PAINT_EYES_COOLDOWN_MS) return `${c.name}: the paint wait does not use the shared cooldown`
-    if (logs.length !== 1 || !/waiting for the eyes/i.test(logs[0])) return `${c.name}: expected one waiting line, got ${JSON.stringify(logs)}`
-
-    // During the wait, no new paint try is offered or allowed, and no repeat judge call or log runs.
+    if (logs.length !== 1 || /\b(?:https?\s*)?[45]\d\d\b/i.test(logs[0])) return `${c.name}: expected one plain log line, got ${JSON.stringify(logs)}`
     const next = new Date(at.getTime() + 60_000)
     const offers = offersOf({ state: s, soul }, next)
-    if (offers.can.some((o) => o.name === 'paint')) return `${c.name}: paint is still offered during the wait`
-    if (!offers.cannot.some((o) => o.name === 'paint' && /waiting for the eyes/i.test(o.why)))
-      return `${c.name}: no reason says paint waits for the eyes`
+    if (!offers.can.some((o) => o.name === 'paint')) return `${c.name}: paint is not offered after the picture landed`
     const again = perform({
       state: s,
       soul,
@@ -9322,58 +9346,16 @@ await checkAsync(320, 'a 410, 503, timeout, network error or bad JSON leaves the
       secs: 60,
       stagePaint: true,
     })
-    if (again.success) return `${c.name}: a new paint try ran during the wait`
-    if (s.paintPending?.id !== pendingId) return `${c.name}: a refused paint try replaced the pending picture`
-    let callsDuringWait = 0
-    const logsDuringWait: string[] = []
-    const skipped = await settlePendingPainting({
-      state: s,
-      soul,
-      now: next,
-      madeDir: made,
-      judge: async () => {
-        callsDuringWait += 1
-        return { note: critiqueOf('yes', 'good', 'A thick coiled rope lies on a wooden jetty.', 'The tail is short.', 'Keep the coil clear.'), error: null, tokens: { in: 1, out: 1 } }
-      },
-      log: (line) => logsDuringWait.push(line),
-    })
-    if (!skipped.unjudged || callsDuringWait !== 0) return `${c.name}: the eyes were asked again during the wait`
-    if (logsDuringWait.length !== 0) return `${c.name}: the waiting line was logged again during the wait`
-
-    // When the wait ends and the eyes work, the pending picture is judged normally.
-    const afterWait = new Date(Date.parse(s.paintWaitUntil) + 1000)
-    let recoveredCalls = 0
-    const recovered = await settlePendingPainting({
-      state: s,
-      soul,
-      now: afterWait,
-      madeDir: made,
-      judge: async () => {
-        recoveredCalls += 1
-        return {
-          note: critiqueOf('yes', 'good', 'A thick coiled rope lies on a wooden jetty with a post.', 'The tail is short.', 'Keep the coil clear.'),
-          error: null,
-          tokens: { in: 1, out: 1 },
-        }
-      },
-      pause: async () => {},
-    })
-    if (!recovered.passed || recovered.unjudged || recoveredCalls !== 1)
-      return `${c.name}: the pending picture was not judged after the wait`
-    if ((s.paintTries ?? []).length !== 1 || !s.paintTries?.[0]?.passed) return `${c.name}: the recovered pass was not recorded as one pass`
-    if (s.paintPending) return `${c.name}: the pending picture stayed after passing`
-    if (s.paintWaitUntil) return `${c.name}: the paint wait was not cleared after the eyes recovered`
-    if (((s as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting').length !== 1)
-      return `${c.name}: the recovered painting was not added to made`
+    if (!again.success) return `${c.name}: a new paint try was blocked after the picture landed: ${again.message}`
   }
   const tickSrc = readFileSync('scripts/tick.ts', 'utf8')
-  if (!/let eyesDown = false/.test(tickSrc) || !/if \(eyesDown\) judgement\.ruleEdit = null/.test(tickSrc))
+  if (!/let eyesDown = pendingJudgeBefore\.failed > 0/.test(tickSrc) || !/if \(eyesDown\) judgement\.ruleEdit = null/.test(tickSrc))
     return 'the tick could still change a drawing rule while the eyes are down'
   return null
 })
 
 // Check 321: the live loop treats an outage as waiting, not a failed paint act.
-await checkAsync(321, 'the live paint loop keeps an unjudged picture pending and does not count the outage as a failed act', async () => {
+await checkAsync(321, 'the live paint loop lands the picture in made unjudged and does not count the outage as a failed act', async () => {
   const s = easelAtStudio()
   const soul = defaultSoul()
   const staged = perform({
@@ -9397,13 +9379,18 @@ await checkAsync(321, 'the live paint loop keeps an unjudged picture pending and
     log: () => {},
   })
   if (!settled.success) return `the outage was treated as a failed act: ${settled.message}`
-  if (settled.changes?.unjudged !== true || settled.changes?.waiting !== true || settled.changes?.pending !== true)
+  if (settled.changes?.unjudged !== true || settled.changes?.accepted !== true || settled.changes?.notJudgedYet !== true || settled.changes?.pending !== false)
     return `the outage act changes are wrong: ${JSON.stringify(settled.changes)}`
-  if (settled.changes?.rejected === true) return 'the outage act was marked rejected'
-  if (s.paintPending?.id !== pendingId) return 'the outage did not leave the picture pending'
-  if ((s.paintTries ?? []).length !== 0) return 'the outage added a paint try in the loop'
-  if (((s as unknown as { made?: Made[] }).made ?? []).length !== 0) return 'the outage added a painting to made'
-  if (!paintEyesPaused(s, at)) return 'the outage did not pause the next paint try in the loop'
+  if (settled.changes?.waiting === true || settled.changes?.rejected === true) return 'the outage act was still waiting or rejected'
+  if (s.paintPending) return 'the outage left the picture pending on the easel'
+  if ((s.paintTries ?? []).length !== 1 || s.paintTries?.[0]?.verdict !== 'unjudged' || s.paintTries?.[0]?.outcome !== 'unjudged')
+    return `the outage did not record one unjudged try: ${JSON.stringify(s.paintTries)}`
+  const madeNow = ((s as unknown as { made?: Made[] }).made ?? [])
+  if (madeNow.length !== 1 || madeNow[0].id !== pendingId) return 'the outage did not land the picture in made'
+  if (!existsSync(join(made, 'png', `${pendingId}.png`))) return 'the outage page did not save its PNG'
+  if (!(s.paintPendingJudge ?? []).includes(pendingId ?? '')) return 'the outage picture did not join the pending judge list'
+  if (s.paintWaitUntil || paintEyesPaused(s, at)) return 'the outage still paused the next paint try in the loop'
+  if (/\b(?:https?\s*)?[45]\d\d\b/i.test(`${s.lastResult} ${JSON.stringify(s.last)}`)) return 'the outage left an http code in the user-facing result'
   return null
 })
 
@@ -9749,7 +9736,7 @@ await checkAsync(325, 'an hour with every chore on cool-down is never frozen, un
 // Check 326: a pending painting unblocks after its wait, and a picture whose
 // eyes never answer is cleared after 45 minutes so the easel is never blocked
 // forever.
-await checkAsync(326, 'a pending painting recovers after its wait and clears after 45 minutes so it never blocks the easel forever', async () => {
+await checkAsync(326, 'a picture with no verdict never blocks the easel and a new drawing lands at once', async () => {
   const s = easelAtStudio()
   const soul = defaultSoul()
   const t0 = new Date('2026-12-19T20:00:00.000Z')
@@ -9765,7 +9752,7 @@ await checkAsync(326, 'a pending painting recovers after its wait and clears aft
     secs: 60,
     stagePaint: true,
   })
-  if (!staged.success || !s.paintPending) return `the pending painting fixture failed: ${staged.message}`
+  if (!staged.success || !s.paintPending) return `the unjudged painting fixture failed: ${staged.message}`
   const oldId = s.paintPending.id
   const outage = await settleLoopPaint(staged, {
     state: s,
@@ -9775,58 +9762,30 @@ await checkAsync(326, 'a pending painting recovers after its wait and clears aft
     judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }),
     log: () => {},
   })
-  if (!outage.success || !s.paintPending || s.paintPending.id !== oldId) return 'the outage did not leave the picture pending'
+  if (!outage.success || s.paintPending) return 'the outage did not land the picture and free the easel'
+  if (!((s as unknown as { made?: Made[] }).made ?? []).some((m) => m.id === oldId)) return 'the outage picture is not in made'
+  if (!(s.paintPendingJudge ?? []).includes(oldId)) return 'the outage picture is not on the pending judge list'
   const early = new Date(t0.getTime() + 10 * 60_000)
-  if (!paintPendingBlocks(s, early)) return 'the pending picture did not block the easel during its wait'
-  const earlyOffers = offersOf({ state: s, soul }, early)
-  if (earlyOffers.can.some((o) => o.name === 'paint')) return 'paint was offered while the picture still waited for the eyes'
-  if (!earlyOffers.cannot.some((c) => c.name === 'paint' && /waiting for the eyes/i.test(c.why)))
-    return 'the waiting paint had no clear reason in cannot'
-
-  // The eyes fail again after the first wait: the old picture still gets a hard
-  // 45-minute limit from when it was drawn, not an endless new wait.
-  const afterWait = new Date(t0.getTime() + 36 * 60_000)
-  if (paintEyesPaused(s, afterWait)) return 'the eyes were still paused after the 35-minute wait'
-  const failedAgain = await settlePendingPainting({
-    state: s,
-    soul,
-    now: afterWait,
-    madeDir: made,
-    log: () => {},
-    pause: async () => {},
-    judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }),
-  })
-  if (!failedAgain.unjudged || !s.paintPending) return 'the failed retry did not leave the old picture pending'
-  if (!s.paintWaitUntil || Date.parse(s.paintWaitUntil) <= afterWait.getTime()) return 'the failed retry did not extend the wait'
-
-  const stale = new Date(t0.getTime() + PAINT_PENDING_MAX_MS + 60_000)
-  if (!paintPendingExpired(s, stale)) return 'the pending picture did not expire after 45 minutes'
-  if (paintPendingBlocks(s, stale)) return 'the expired pending picture still blocked the easel'
-  const staleOffers = offersOf({ state: s, soul }, stale)
-  if (!staleOffers.can.some((o) => o.name === 'paint')) {
-    const why = staleOffers.cannot.find((c) => c.name === 'paint')?.why ?? 'not offered'
-    return `paint was not offered after the 45-minute limit: ${why}`
-  }
+  if (paintPendingBlocks(s, early)) return 'the unjudged picture still blocked the easel'
+  if (!offersOf({ state: s, soul }, early).can.some((o) => o.name === 'paint'))
+    return 'paint was not offered while the unjudged picture waits for a verdict'
   const redraw = perform({
     state: s,
     soul,
     action: 'paint',
     params: { subject: 'the pond', title: 'the pond in the morning' },
-    now: stale,
+    now: early,
     madeDir: made,
     secs: 60,
     stagePaint: true,
   })
-  if (!redraw.success) return `the easel stayed blocked after the stale picture: ${redraw.message}`
-  if (!s.paintPending || s.paintPending.id === oldId) return 'the new drawing did not replace the stale pending picture'
-  if (s.paintWaitUntil) return 'the old wait stayed on the easel after the stale picture was cleared'
-
-  // Once the eyes answer, the new pending picture settles and the easel is free.
-  const later = new Date(stale.getTime() + 60_000)
+  const nextPending = s.paintPending as { id?: string } | null | undefined
+  if (!redraw.success || !nextPending) return `the easel stayed blocked after the unjudged picture landed: ${redraw.message}`
+  if (nextPending.id === oldId) return 'the new drawing reused the old unjudged id'
   const good = await settlePendingPainting({
     state: s,
     soul,
-    now: later,
+    now: early,
     madeDir: made,
     log: () => {},
     pause: async () => {},
@@ -9836,14 +9795,13 @@ await checkAsync(326, 'a pending painting recovers after its wait and clears aft
       tokens: { in: 1, out: 1 },
     }),
   })
-  if (!good.passed || s.paintPending) return 'the new picture did not settle after the eyes answered'
-  if (s.paintWaitUntil) return 'the paint wait stayed after the picture settled'
-  const nextCanvas = new Date(later.getTime() + 21 * 60_000)
-  if (paintPendingBlocks(s, nextCanvas)) return 'the settled easel is still blocked'
-  if (!offersOf({ state: s, soul }, nextCanvas).can.some((o) => o.name === 'paint'))
-    return 'the easel stayed closed after the recovered picture settled and the paint rest ended'
+  if (!good.passed || s.paintPending) return 'the new picture did not settle when the eyes answered'
+  const madeNow = ((s as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')
+  if (madeNow.length !== 2) return `made holds ${madeNow.length} paintings, not the unjudged one and the judged one`
+  if (!madeNow.some((m) => m.id === oldId)) return 'the unjudged picture was lost when the new picture landed'
   return null
 })
+
 // Check 327: the pond layout is one calm piece: a straight jetty of five
 // touching planks with four flush posts, one flat tied boat, dry reeds and
 // stone path, one clear lamp and the rain barrel inside the garden bed.
@@ -10597,165 +10555,137 @@ check(344, 'painting subjects are whole short noun phrases with a simple article
 // Check 345: every judge try has one clear outcome (judged or unjudged) and a
 // plain reason; an old fragment subject is repaired before judging; and after
 // the one post-pause try fails, the waiting picture is closed for good.
-await checkAsync(345, 'the judge gives one clear outcome with a plain reason, repairs an old fragment subject, and closes a waiting picture after one failed post-pause try', async () => {
-  const reasonCases: [unknown, string][] = [
-    ['no key', 'no key'],
-    ['http 410', 'http 410'],
-    ['http 503', 'http 503'],
-    ['', 'empty reply'],
-    ['empty reply', 'empty reply'],
-    [new Error('The operation was aborted due to timeout'), 'timeout'],
-    ['not json', 'bad reply'],
-    ['incomplete', 'bad reply'],
-    [new Error('fetch failed'), 'network error'],
+await checkAsync(345, 'the plain judge reasons stay, a repaired subject with no reply lands unjudged, and a later judge writes the verdict onto the page', async () => {
+  const plainCases: [string, string][] = [
+    ['http 503', 'the judge is not answering right now'],
+    ['http 410', 'the judge is not answering right now'],
+    ['HTTP 503', 'the judge is not answering right now'],
+    ['timeout', 'the judge took too long to answer'],
+    ['fetch failed', 'the judge could not be reached'],
+    ['not json', 'the judge gave no clear answer'],
+    ['empty reply', 'the judge gave no clear answer'],
+    ['no key', 'the judge is not set up yet'],
+    ['unjudged', 'the judge did not answer yet'],
   ]
-  for (const [input, want] of reasonCases) {
-    const got = plainJudgeReason(input)
-    if (got !== want) return `plainJudgeReason(${JSON.stringify(String(input))}) gave "${got}", not "${want}"`
+  for (const [raw, wanted] of plainCases) {
+    const got = plainJudgeReason(raw)
+    const plain = unjudgedPlainReason(raw)
+    if (typeof got !== 'string' || !got) return `plainJudgeReason(${raw}) gave no text`
+    if (plain !== wanted) return `unjudgedPlainReason(${raw}) gave ${plain}, not ${wanted}`
+    if (/\b(?:https?\s*)?[45]\d\d\b/i.test(plain) || !plain) return `unjudgedPlainReason(${raw}) is not plain: ${plain}`
   }
+  if (unjudgedPlainReason('http 503') === 'http 503') return 'a 503 reason stayed raw'
 
-  const t0 = new Date('2026-12-20T04:00:00.000Z')
   const s = easelAtStudio()
   const soul = defaultSoul()
-  s.localDate = '2026-12-20'
-  s.lastTick = t0.toISOString()
   const staged = perform({
     state: s,
     soul,
     action: 'paint',
-    params: { subject: 'common type of sand', title: 'common type of sand' },
-    now: t0,
+    params: { subject: 'a common type of sand', title: 'a common type of sand' },
+    now: at,
     madeDir: made,
     secs: 60,
     stagePaint: true,
   })
-  if (!staged.success || !s.paintPending) return `the subject restore fixture failed: ${staged.message}`
-  // Put the old live fragment back by hand to prove settle repairs it.
-  s.paintPending = {
-    ...s.paintPending,
-    subject: 'common type of sand',
-    title: 'common type of sand',
-    source: s.paintPending.source ? { ...s.paintPending.source, subject: 'common type of sand' } : s.paintPending.source,
-    drawing: s.paintPending.drawing ? { ...s.paintPending.drawing, title: 'common type of sand' } : s.paintPending.drawing,
-  }
-
-  let asked = 0
-  let askedSubject = ''
+  if (!staged.success || !s.paintPending) return `the repaired-subject paint failed: ${staged.message}`
+  const id = s.paintPending.id
+  const repairedSubject = s.paintPending.subject ?? ''
+  const repairedTitle = s.paintPending.title ?? ''
+  const asked: string[] = []
   const first = await settlePendingPainting({
     state: s,
     soul,
-    now: t0,
+    now: at,
     madeDir: made,
-    judge: async (_png, _title, subject) => {
-      asked += 1
-      askedSubject = subject
-      return { note: null, error: null, tokens: { in: 0, out: 0 } }
-    },
-    log: () => {},
-  })
-  if (asked !== 1) return `the judge was asked ${asked} times for the empty reply, not once`
-  if (!askedSubject.startsWith('a common type of sand ('))
-    return `the old fragment reached the judge as "${askedSubject}"`
-  if (s.paintPending?.subject !== 'a common type of sand') return `the pending subject stayed "${s.paintPending?.subject}"`
-  if (s.paintPending?.title !== 'a common type of sand') return `the pending title stayed "${s.paintPending?.title}"`
-  if (first.outcome !== 'unjudged' || first.reason !== 'empty reply' || first.error !== 'empty reply')
-    return `the empty reply gave outcome "${first.outcome}", reason "${first.reason}", error "${first.error}"`
-  if (first.unjudged !== true || first.passed) return 'an empty judge reply was not clearly unjudged'
-  if (s.paintPending?.judgeOutcome !== 'unjudged' || s.paintPending?.judgeReason !== 'empty reply')
-    return `the pending picture recorded judge ${s.paintPending?.judgeOutcome} (${s.paintPending?.judgeReason})`
-  if (s.paintPending?.judgeAttempts !== 1 || s.paintPending?.judgeClosed !== false)
-    return `after the first unjudged try the pending picture has attempts ${s.paintPending?.judgeAttempts} and closed ${s.paintPending?.judgeClosed}`
-  if ((s.paintTries ?? []).length !== 0 || ((s as unknown as { made?: Made[] }).made ?? []).length !== 0)
-    return 'an unjudged try wrote a paint try or a made painting'
-  if (!s.paintWaitUntil || !s.lastResult.includes('empty reply'))
-    return `the empty reply wait or plain lastResult is missing: ${s.lastResult}`
-
-  // Pause ends: the picture is asked once more; a timeout marks it unjudged closed.
-  const t1 = new Date(Date.parse(s.paintWaitUntil!) + 1000)
-  let secondAsked = 0
-  const second = await settlePendingPainting({
-    state: s,
-    soul,
-    now: t1,
-    madeDir: made,
-    judge: async () => {
-      secondAsked += 1
-      throw new Error('The operation was aborted due to timeout')
-    },
     log: () => {},
     pause: async () => {},
+    judge: async (_png, _title, subject) => {
+      asked.push(subject)
+      return { note: null, error: 'empty reply', tokens: { in: 0, out: 0 } }
+    },
   })
-  if (secondAsked !== 1) return `the judge was asked ${secondAsked} times after the pause, not once`
-  if (second.outcome !== 'unjudged' || second.reason !== 'timeout' || second.error !== 'timeout')
-    return `the timeout gave outcome "${second.outcome}", reason "${second.reason}", error "${second.error}"`
-  const pAfterSecond = s.paintPending as unknown as { judgeClosed?: boolean; judgeAttempts?: number; judgeReason?: string } | null
-  if (pAfterSecond?.judgeClosed !== true || pAfterSecond?.judgeAttempts !== 2)
-    return `the failed post-pause try did not close the picture: closed ${pAfterSecond?.judgeClosed}, attempts ${pAfterSecond?.judgeAttempts}`
-  if (pAfterSecond?.judgeReason !== 'timeout') return `the closed picture kept reason "${pAfterSecond?.judgeReason}"`
-  if ((s.paintTries ?? []).length !== 0 || ((s as unknown as { made?: Made[] }).made ?? []).length !== 0)
-    return 'a timeout wrote a paint try or a made painting'
+  if (asked.length !== 1) return `the first settle asked the judge ${asked.length} times`
+  if (!asked[0].startsWith(repairedSubject) || !asked[0].includes('a common type of sand (')) return `the repaired subject was not sent to the judge: ${asked[0].slice(0, 160)}`
+  if (first.passed || !first.unjudged) return 'an empty reply passed or waited instead of landing unjudged'
+  if (first.unjudged !== true || first.reason !== 'the judge gave no clear answer')
+    return `the empty reply result is wrong: ${JSON.stringify(first)}`
+  if (s.paintPending) return 'the repaired-subject picture stayed pending'
+  const madeNow = ((s as unknown as { made?: Made[] }).made ?? [])
+  if (madeNow.length !== 1 || madeNow[0].id !== id) return 'the repaired-subject picture did not land in made'
+  if (repairedTitle !== 'a common type of sand') return `the repaired title changed: ${repairedTitle}`
+  if (!madeNow[0].title || !madeNow[0].drawing) return 'the unjudged repaired page lost its title or drawing'
+  if (!existsSync(join(made, 'png', `${id}.png`))) return 'the repaired-subject picture did not save its PNG'
+  const tries = s.paintTries ?? []
+  if (tries.length !== 1 || tries[0].verdict !== 'unjudged' || tries[0].reason !== 'the judge gave no clear answer')
+    return `the repaired-subject unjudged try is wrong: ${JSON.stringify(tries)}`
+  if (/\b(?:https?\s*)?[45]\d\d\b/i.test(`${tries[0].reason} ${s.lastResult}`)) return 'the empty reply put an http code in user text'
 
-  // A closed picture is never retried forever, even when the eyes come back.
-  const t2 = new Date(Date.parse(s.paintWaitUntil!) + 1000)
-  let thirdAsked = 0
-  const closed = await settlePendingPainting({
+  // A later tick asks the judge; a failed answer keeps the id and the page.
+  const down = await judgePendingPaintings({
     state: s,
     soul,
-    now: t2,
+    now: at,
     madeDir: made,
+    log: () => {},
     judge: async () => {
-      thirdAsked += 1
-      return { note: critiqueOf('yes', 'good', 'A pale crayon ring with dark marks.', 'The edge is rough.', 'Keep the ring clear.'), error: null, tokens: { in: 1, out: 1 } }
+      throw new Error('The operation was aborted due to timeout')
     },
-    log: () => {},
   })
-  if (thirdAsked !== 0) return `a closed unjudged picture was retried ${thirdAsked} time(s)`
-  if (closed.outcome !== 'unjudged' || closed.reason !== 'timeout' || closed.unjudged !== true)
-    return `a closed picture returned outcome "${closed.outcome}", reason "${closed.reason}"`
-  if ((s.paintTries ?? []).length !== 0 || ((s as unknown as { made?: Made[] }).made ?? []).length !== 0)
-    return 'a closed unjudged picture wrote a try or a made painting'
+  if (down.attempted !== 1 || down.failed !== 1 || down.judged !== 0) return `the failed later judge is wrong: ${JSON.stringify(down)}`
+  if (!(s.paintPendingJudge ?? []).includes(id)) return 'a failed later judge dropped the pending picture'
+  if (madeNow.length !== 1 || !madeNow[0].drawing) return 'a failed later judge lost the picture from made'
+  if ((s.paintTries ?? [])[0]?.verdict !== 'unjudged' || /\b(?:https?\s*)?[45]\d\d\b/i.test(JSON.stringify(down)))
+    return 'a failed later judge made the page judged or wrote an http code'
 
-  // A real verdict is one clear judged try and one made painting.
-  const j = easelAtStudio()
-  const js = defaultSoul()
-  j.localDate = '2026-12-20'
-  j.lastTick = t0.toISOString()
-  const jStaged = perform({
-    state: j,
-    soul: js,
-    action: 'paint',
-    params: { subject: 'the mooring rope', title: 'the mooring rope' },
-    now: t0,
+  // When the judge answers, the verdict lands on that page and the list drains.
+  const later = await judgePendingPaintings({
+    state: s,
+    soul,
+    now: new Date(at.getTime() + 60_000),
     madeDir: made,
-    secs: 60,
-    stagePaint: true,
-  })
-  if (!jStaged.success) return `the judged fixture failed: ${jStaged.message}`
-  const judged = await settlePendingPainting({
-    state: j,
-    soul: js,
-    now: t0,
-    madeDir: made,
-    judge: async () => ({
-      note: critiqueOf('yes', 'good', 'A thick coiled rope lies on a wooden jetty.', 'The tail is short.', 'Keep the coil clear.'),
-      error: null,
-      tokens: { in: 12, out: 8 },
-      model: 'test-vision',
-      status: 200,
-    }),
     log: () => {},
+    judge: async () => ({
+      note: critiqueOf('yes', 'good', 'A pale spread of sand lies under a grey sky.', 'The grains are soft.', 'Keep the dune edges clear.', [], 'a common type of sand'),
+      error: null,
+      tokens: { in: 1, out: 1 },
+    }),
   })
-  if (judged.outcome !== 'judged' || judged.reason !== null) return `the verdict gave outcome "${judged.outcome}", reason "${judged.reason}"`
-  if (!judged.passed || judged.unjudged || judged.tries.length !== 1)
-    return `the verdict was not one clear judged passing try: attempts ${judged.attempts}, tries ${judged.tries.length}`
-  if (judged.tries[0].outcome !== 'judged' || judged.tries[0].verdict !== 'good')
-    return `the judged try recorded outcome "${judged.tries[0].outcome}" and verdict "${judged.tries[0].verdict}"`
-  if (j.paintTries?.[0]?.outcome !== 'judged') return 'the paintTries entry has no judged outcome'
-  const madeNow = ((j as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')
-  if (madeNow.length !== 1) return `a judged pass wrote ${madeNow.length} made paintings, not one`
-  if ('judgeAttempts' in (madeNow[0] as unknown as Record<string, unknown>)) return 'pending judge fields leaked into made'
-  if (judged.model !== 'test-vision' || judged.status !== 200)
-    return `the judge result did not keep the model/status (${judged.model}/${judged.status})`
+  if (later.attempted !== 1 || later.judged !== 1 || later.failed !== 0) return `the later judge did not answer: ${JSON.stringify(later)}`
+  if ((s.paintPendingJudge ?? []).includes(id)) return 'the judged picture stayed on the pending list'
+  if (!madeNow[0].note || madeNow[0].note.verdict !== 'good') return 'the later verdict was not written onto the page'
+  if (!/Works/.test(paintedNote(madeNow[0]))) return 'the judged page does not show its verdict'
+  if ((s.paintTries ?? [])[0]?.verdict !== 'good' || (s.paintTries ?? [])[0]?.outcome !== 'judged')
+    return `the paint try was not updated to judged: ${JSON.stringify(s.paintTries)}`
+
+  const pass = await settlePendingPainting({
+    state: (() => {
+      const b = easelAtStudio()
+      const st = perform({
+        state: b,
+        soul: defaultSoul(),
+        action: 'paint',
+        params: { subject: 'the house', title: 'the house at morning' },
+        now: at,
+        madeDir: made,
+        secs: 60,
+        stagePaint: true,
+      })
+      if (!st.success) throw new Error(st.message)
+      return b
+    })(),
+    soul: defaultSoul(),
+    now: at,
+    madeDir: made,
+    log: () => {},
+    pause: async () => {},
+    judge: async () => ({
+      note: critiqueOf('yes', 'good', 'A pale stone house stands on the green with a dark roof.', 'The roof is flat.', 'Keep the roofline clear.', [], 'the house'),
+      error: null,
+      tokens: { in: 1, out: 1 },
+    }),
+  })
+  if (!pass.passed || pass.unjudged) return 'the normal judged pass path changed'
   return null
 })
 
@@ -10782,114 +10712,115 @@ const queueFixture = async (
   })
   if (!staged.success || !s.paintPending) throw new Error(`queue fixture staging failed: ${staged.message}`)
   const id = s.paintPending.id
-  const judge503 = async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } })
-  const first = await settlePendingPainting({ state: s, soul, now: t0, madeDir: made, judge: judge503, log: () => {}, pause: async () => {} })
-  if (!first.unjudged) throw new Error('queue fixture first 503 was not unjudged')
-  const t1 = new Date(Date.parse(s.paintWaitUntil!) + 1000)
-  const second = await settlePendingPainting({ state: s, soul, now: t1, madeDir: made, judge: judge503, log: () => {}, pause: async () => {} })
-  if (!second.unjudged) throw new Error('queue fixture second 503 was not unjudged')
-  const moved = enqueuePendingPainting(s, t1, () => {})
+  s.paintPending = { ...s.paintPending, judgeReason: 'http 503' }
+  const moved = enqueuePendingPainting(s, t0, () => {})
   if (!moved.queued) throw new Error('queue fixture did not move the drawing into the paint queue')
-  return { t0, t1, id, queued: moved.queued }
+  moved.queued.lastError = 'http 503'
+  const queued = moved.queued
+  const t1 = new Date(Date.parse(queued.nextTryAt ?? t0.toISOString()) + 1000)
+  return { t0, t1, id, queued }
 }
 
-await checkAsync(346, 'a 503 keeps the drawing in the paint queue, writes no made page, and shows plain unjudged waiting truth', async () => {
+// Check 346: a 503 from the judge lands the drawing in made unjudged at once:
+// its PNG is saved, its title, his words and drawing are kept, one unjudged try
+// is recorded with a plain reason, the pending judge list takes its id, the
+// easel is cleared, and the paint queue stays empty.
+await checkAsync(346, 'a 503 from the judge lands the picture in made unjudged with its PNG and clears the easel and queue', async () => {
   const s = easelAtStudio()
   const soul = defaultSoul()
-  const t0 = new Date('2026-12-20T16:00:00.000Z')
   const staged = perform({
     state: s,
     soul,
     action: 'paint',
     params: { subject: 'the house', title: 'the house at morning' },
-    now: t0,
+    now: at,
     madeDir: made,
     secs: 60,
     stagePaint: true,
   })
-  if (!staged.success || !s.paintPending) return `the queue fixture failed: ${staged.message}`
-  const id = s.paintPending.id
-  const drawingKey = figureKey(s.paintPending.drawing!)
-  const sourceJson = JSON.stringify(s.paintPending.source ?? null)
+  if (!staged.success) return `staging the outage picture failed: ${staged.message}`
+  const id = s.paintPending?.id
+  const drawingKey = s.paintPending?.drawing ? figureKey(s.paintPending.drawing) : ''
+  const sourceJson = JSON.stringify(s.paintPending?.source ?? null)
   const madeBefore = ((s as unknown as { made?: Made[] }).made ?? []).length
-  const judge503 = async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } })
-  const first = await settlePendingPainting({ state: s, soul, now: t0, madeDir: made, judge: judge503, log: () => {}, pause: async () => {} })
-  if (!first.unjudged || !s.paintWaitUntil) return 'the first 503 did not wait for the eyes'
-  const t1 = new Date(Date.parse(s.paintWaitUntil) + 1000)
-  const second = await settlePendingPainting({ state: s, soul, now: t1, madeDir: made, judge: judge503, log: () => {}, pause: async () => {} })
-  if (!second.unjudged || s.paintPending?.judgeClosed !== true) return 'the second 503 did not close the waiting try'
   const logs: string[] = []
-  const moved = enqueuePendingPainting(s, t1, (line) => logs.push(line))
-  if (!moved.queued || moved.dropped) return 'the 503 drawing did not move cleanly into the paint queue'
-  if (s.paintPending || s.paintWaitUntil) return 'the moved drawing stayed pending on the easel'
-  const queue = s.paintQueue ?? []
-  if (queue.length !== 1) return `the paint queue holds ${queue.length} drawings, not one`
-  const q = queue[0]
-  if (q.id !== id || q.title !== 'the house at morning' || q.subject !== 'the house' || q.place !== 'studio')
-    return `the queued drawing lost its facts: ${JSON.stringify({ id: q.id, title: q.title, subject: q.subject, place: q.place })}`
-  if (!q.drawing || figureKey(q.drawing) !== drawingKey) return 'the queued drawing lost its drawing'
-  if (JSON.stringify(q.source ?? null) !== sourceJson) return 'the queued drawing lost its source'
-  if (!q.at || q.lastError !== 'http 503') return `the queued drawing has at ${q.at} and last error ${q.lastError}`
-  if (((s as unknown as { made?: Made[] }).made ?? []).length !== madeBefore)
-    return 'a 503 wrote a made page'
-  if ((s.paintTries ?? []).length !== 0) return 'a 503 wrote a paint try'
-  if (!/waiting for the judge/i.test(s.activity) || !/unjudged/i.test(s.activity) || !/http 503/.test(s.activity))
-    return `the state activity lost its real judge error: ${s.activity}`
-  const top = topLineOf(spotOf(s.place as string).label, s.activity)
-  const strip = stripLineOf(spotOf(s.place as string).label, s.activity)
-  if (/http\s*\d{3}|\b[45]\d{2}\b|\bunjudged\b|\bjudge/i.test(top))
-    return `the top line shows raw judge status: ${top}`
-  if (/http\s*\d{3}|\b[45]\d{2}\b|\bunjudged\b|\bjudge/i.test(strip))
-    return `the strip shows raw judge status: ${strip}`
-  if (!/standing at/i.test(top)) return `the top line does not say plainly what he is doing: ${top}`
-  if (!logs.some((line) => /moved to the paint queue/i.test(line))) return `the queue move was not logged: ${JSON.stringify(logs)}`
+  const out = await settlePendingPainting({
+    state: s,
+    soul,
+    now: at,
+    madeDir: made,
+    log: (line) => logs.push(line),
+    pause: async () => {},
+    judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }),
+  })
+  if (out.passed) return 'a 503 passed the close drawing'
+  if (!out.unjudged) return 'a 503 did not mark the try unjudged'
+  if (!out.painting || out.painting.id !== id) return 'a 503 did not land the drawing in made'
+  if (out.attempts !== 1 || out.tries.length !== 1) return 'a 503 wrote the wrong attempts or tries'
+  const madeNow = ((s as unknown as { made?: Made[] }).made ?? [])
+  if (madeNow.length !== madeBefore + 1) return `a 503 wrote ${madeNow.length - madeBefore} made pages, not one`
+  const page = madeNow[madeNow.length - 1]
+  if (page.id !== id || page.title !== 'the house at morning' || page.kind !== 'painting') return 'the 503 page lost its id, title or kind'
+  if (!page.drawing || figureKey(page.drawing) !== drawingKey) return 'the 503 page lost its drawing'
+  if (JSON.stringify(page.source ?? null) !== sourceJson) return 'the 503 page lost his own words'
+  if (!existsSync(join(made, 'png', `${id}.png`))) return 'the 503 page did not save its PNG'
+  if ((s.paintQueue ?? []).length !== 0) return 'a 503 left something in the paint queue'
+  const tries = s.paintTries ?? []
+  if (tries.length !== 1 || tries[0].verdict !== 'unjudged' || tries[0].outcome !== 'unjudged' || tries[0].passed)
+    return `the 503 try is wrong: ${JSON.stringify(tries)}`
+  if (!tries[0].reason || /\b(?:https?\s*)?[45]\d\d\b/i.test(tries[0].reason))
+    return `the 503 try reason is raw: ${tries[0].reason}`
+  if (s.paintPending || s.paintWaitUntil) return 'a 503 left the easel waiting or pending'
+  if (!(s.paintPendingJudge ?? []).includes(id ?? '')) return 'a 503 did not add the picture to the pending judge list'
+  if (logs.length !== 1 || /\b(?:https?\s*)?[45]\d\d\b/i.test(logs[0])) return `a 503 did not log one plain line: ${JSON.stringify(logs)}`
+  if (!s.activity || /\b(?:https?\s*)?[45]\d\d\b/i.test(s.activity)) return `the 503 activity line is not plain: ${s.activity}`
+  if (/\b(?:https?\s*)?[45]\d\d\b/i.test(s.lastResult)) return `the 503 result has an http code: ${s.lastResult}`
   return null
 })
 
-// Check 347: queued retries use a real growing backoff (20 minutes doubling to
-// 2 hours), do not loop, and call the judge at most once per block.
-await checkAsync(347, 'queued retries back off from 20 minutes up to 2 hours and call the judge at most once per block', async () => {
+// Check 347: when a queued drawing meets a judge failure it lands in made
+// unjudged with its PNG and leaves the queue, with a plain reason and no
+// http code. Real verdicts on queued drawings still pass through the judge.
+await checkAsync(347, 'a judge failure on a queued drawing lands it in made unjudged and clears it from the queue', async () => {
   const s = easelAtStudio()
-  const soul = defaultSoul()
-  const t0 = new Date('2026-12-20T16:00:00.000Z')
-  const { t1, queued } = await queueFixture(s, soul, t0, 'the house', 'the house at morning')
-  const firstGap = Date.parse(queued.nextTryAt) - Date.parse(queued.queuedAt)
-  if (firstGap !== PAINT_QUEUE_BASE_MS) return `the first queued gap is ${firstGap} ms, not 20 minutes`
-  // A second queued drawing proves only the oldest is tried, once.
-  s.paintQueue = [
-    queued,
-    { ...queued, id: 'painting-newer-queued', title: 'a newer drawing', at: new Date(Date.parse(queued.at) + 1000).toISOString() },
-  ]
-  let calls = 0
-  const judge503 = async () => {
-    calls += 1
-    return { note: null, error: 'http 503', tokens: { in: 0, out: 0 } }
-  }
-  const dueMs = Date.parse(queued.nextTryAt)
-  const early = await processPaintQueue({ state: s, soul, now: new Date(dueMs - 1), madeDir: made, judge: judge503 })
-  if (early.called || calls !== 0) return `the judge was called ${calls} time(s) before the 20-minute gap`
-  if ((s.paintQueue ?? []).length !== 2) return 'the early check changed the queue'
-  const expectedGaps = [40, 80, 120, 120].map((m) => m * 60_000)
-  let due = dueMs
-  for (let i = 0; i < expectedGaps.length; i++) {
-    const out = await processPaintQueue({ state: s, soul, now: new Date(due), madeDir: made, judge: judge503 })
-    if (!out.called || calls !== i + 1) return `retry ${i + 1} called the judge ${calls} time(s), not ${i + 1}`
-    if (out.outcome !== 'unjudged' || out.reason !== 'http 503') return `retry ${i + 1} was not unjudged http 503`
-    if ((s.paintQueue ?? []).length !== 2) return `retry ${i + 1} shrank or grew the queue to ${(s.paintQueue ?? []).length}`
-    const q = s.paintQueue![0]
-    if (q.id !== queued.id) return `retry ${i + 1} tried the wrong queued drawing: ${q.id}`
-    if (q.gapMs !== expectedGaps[i]) return `retry ${i + 1} set gap ${q.gapMs} ms, not ${expectedGaps[i]} ms`
-    const gap = Date.parse(q.nextTryAt) - due
-    if (gap !== expectedGaps[i]) return `retry ${i + 1} waited ${gap} ms, not ${expectedGaps[i]} ms`
-    if (q.gapMs > PAINT_QUEUE_MAX_GAP_MS) return 'the queued gap grew past 2 hours'
-    const again = await processPaintQueue({ state: s, soul, now: new Date(due), madeDir: made, judge: judge503 })
-    if (again.called || calls !== i + 1) return `a second call in the same block called the judge again (${calls})`
-    due = Date.parse(q.nextTryAt)
-  }
-  if ((s.paintTries ?? []).length !== 0) return 'a queued 503 wrote a paint try'
-  if (((s as unknown as { made?: Made[] }).made ?? []).length !== 0) return 'a queued 503 wrote a made page'
-  if (!s.paintQueue?.[0] || s.paintQueue[0].lastError !== 'http 503') return 'the queued head lost its plain last error'
-  void t1
+  const first = await queueFixture(s, defaultSoul(), at, 'the house', 'the house at morning')
+  const secondAt = new Date(at.getTime() + 60_000)
+  const second = await queueFixture(s, defaultSoul(), secondAt, 'the mooring rope', 'the mooring rope')
+  if ((s.paintQueue ?? []).length !== 2) return 'the queue fixture did not queue two drawings'
+  const logs: string[] = []
+  const out = await processPaintQueue({
+    state: s,
+    soul: defaultSoul(),
+    now: first.t1,
+    madeDir: made,
+    log: (line) => logs.push(line),
+    judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }),
+  })
+  if (!out.called || !out.due) return `the due queued drawing was not tried: ${JSON.stringify(out)}`
+  if (out.passed || out.outcome !== 'unjudged' || !out.painting || out.painting.id !== first.id)
+    return `the queued 503 did not land unjudged: ${JSON.stringify(out)}`
+  if ((s.paintQueue ?? []).length !== 1) return 'the landed queued drawing stayed in the queue'
+  if (!existsSync(join(made, 'png', `${first.id}.png`))) return 'the queued 503 drawing did not save its PNG'
+  const triesNow = s.paintTries ?? []
+  if (triesNow.length !== 1 || triesNow[0].verdict !== 'unjudged' || triesNow[0].outcome !== 'unjudged')
+    return `the queued 503 wrote the wrong try: ${JSON.stringify(triesNow)}`
+  if (!triesNow[0].reason || /\b(?:https?\s*)?[45]\d\d\b/i.test(`${triesNow[0].reason} ${out.reason} ${logs.join(' ')}`))
+    return `the queued 503 reason or log has an http code: ${JSON.stringify({ why: triesNow[0].reason, out: out.reason, logs })}`
+  if (!(s.paintPendingJudge ?? []).includes(first.id)) return 'the queued 503 drawing did not join the pending list'
+  const secondOut = await processPaintQueue({
+    state: s,
+    soul: defaultSoul(),
+    now: new Date(secondAt.getTime() + 30 * 60_000),
+    madeDir: made,
+    log: (line) => logs.push(line),
+    judge: async () => ({ note: null, error: 'http 410', tokens: { in: 0, out: 0 } }),
+  })
+  if (!secondOut.called || secondOut.outcome !== 'unjudged' || !secondOut.painting || secondOut.painting.id !== second.id)
+    return 'the second queued judge failure did not land in made unjudged'
+  if ((s.paintQueue ?? []).length !== 0) return 'the queue did not drain after the judge failures'
+  if ((s.paintTries ?? []).length !== 2) return 'the two queued failures did not write two unjudged tries'
+  if (!(s.paintPendingJudge ?? []).includes(second.id)) return 'the second queued failure did not join the pending list'
+  if (/\b(?:https?\s*)?[45]\d\d\b/i.test(`${s.lastResult} ${logs.join(' ')}`)) return 'queued judge failures put an http code in user text'
   return null
 })
 
@@ -13897,3 +13828,254 @@ await checkAsync(392, 'a plan remakes at most once per window, revises in place,
   if (boardRecords[0].note !== 'I want to stay by the pond') return `the newest dropped note was not kept: ${boardRecords[0].note}`
   return null
 })
+
+
+// Check 393: a page lands in made without a verdict: the picture, title, his
+// words and PNG are all there, the queue is empty, the try says unjudged with
+// a plain reason, the id joins the pending judge list, and the page says
+// "not judged yet" in plain words with no http code anywhere.
+await checkAsync(393, 'a page lands in made without a verdict and reads as not judged yet with no http code', async () => {
+  const s = easelAtStudio()
+  const soul = defaultSoul()
+  const staged = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: 'a common type of sand', title: 'a common type of sand' },
+    now: at,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success || !s.paintPending) return `staging the unjudged page failed: ${staged.message}`
+  const id = s.paintPending.id
+  const drawingKey = s.paintPending.drawing ? figureKey(s.paintPending.drawing) : ''
+  const source = s.paintPending.source
+  const logs: string[] = []
+  const out = await settlePendingPainting({
+    state: s,
+    soul,
+    now: at,
+    madeDir: made,
+    judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }),
+    log: (line) => logs.push(line),
+  })
+  if (!out.unjudged || out.passed) return 'the judge outage did not record an unjudged try'
+  if (out.attempts !== 1 || out.tries.length !== 1) return 'the unjudged try count is wrong'
+  if (s.paintPending || s.paintWaitUntil) return 'the unjudged page left the easel pending or waiting'
+  if ((s.paintQueue ?? []).length !== 0) return 'the unjudged page left something in the paint queue'
+  const madeNow = ((s as unknown as { made?: Made[] }).made ?? [])
+  if (madeNow.length !== 1) return `the unjudged page wrote ${madeNow.length} made pages, not one`
+  const page = madeNow[0]
+  if (page.id !== id || page.title !== 'a common type of sand' || page.kind !== 'painting') return 'the unjudged made page lost its id, title or kind'
+  if (!page.drawing || figureKey(page.drawing) !== drawingKey) return 'the unjudged made page lost its drawing'
+  if (JSON.stringify(page.source ?? null) !== JSON.stringify(source ?? null)) return 'the unjudged made page lost his words'
+  if (!existsSync(join(made, 'png', `${id}.png`))) return 'the unjudged made page did not keep its PNG'
+  const tries = s.paintTries ?? []
+  if (tries.length !== 1 || tries[0].verdict !== 'unjudged' || tries[0].outcome !== 'unjudged' || tries[0].passed)
+    return `the unjudged made page wrote the wrong try: ${JSON.stringify(tries)}`
+  if (!tries[0].reason || /\b(?:https?\s*)?[45]\d\d\b/i.test(tries[0].reason) || /unjudged\s*:/i.test(tries[0].reason))
+    return `the unjudged reason is not plain: ${tries[0].reason}`
+  if (!(s.paintPendingJudge ?? []).includes(id)) return 'the unjudged made page did not join the pending judge list'
+  const noteText = paintedNote(page)
+  if (!/not judged yet/i.test(noteText)) return `the unjudged page does not say not judged yet: ${noteText}`
+  if (/\b(?:https?\s*)?[45]\d\d\b/i.test(noteText) || /unjudged\s*:/i.test(noteText)) return `the unjudged page text has a raw status: ${noteText}`
+  const userText = [s.lastResult, s.activity, noteText, tries[0].reason, ...logs].join('\n')
+  if (/\b(?:https?\s*)?[45]\d\d\b/i.test(userText) || /\(unjudged/i.test(userText))
+    return `user-facing text has a raw judge code: ${userText}`
+  return null
+})
+
+// Check 394: the pending-judge list fills as pictures land unjudged; a later
+// tick takes up to two, calls the judge, and writes any real verdict onto the
+// page; failures keep the ids and pages; old queue items flush into made.
+await checkAsync(394, 'the pending-judge list fills, takes up to two later, drains when the judge answers, and never loses a picture', async () => {
+  const s = easelAtStudio()
+  const soul = defaultSoul()
+  const cases: [string, string][] = [
+    ['the house', 'the house at morning'],
+    ['the mooring rope', 'the mooring rope'],
+    ['the pond', 'the pond in the morning'],
+  ]
+  const ids: string[] = []
+  for (let i = 0; i < cases.length; i++) {
+    const now = new Date(at.getTime() + i * 60_000)
+    const [subject, title] = cases[i]!
+    const staged = perform({
+      state: s,
+      soul,
+      action: 'paint',
+      params: { subject, title },
+      now,
+      madeDir: made,
+      secs: 60,
+      stagePaint: true,
+    })
+    if (!staged.success || !s.paintPending) return `staging unjudged picture ${i + 1} failed: ${staged.message}`
+    ids.push(s.paintPending.id)
+    const landed = await settlePendingPainting({
+      state: s,
+      soul,
+      now,
+      madeDir: made,
+      judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }),
+      log: () => {},
+    })
+    if (!landed.unjudged || !landed.painting) return `unjudged picture ${i + 1} did not land`
+  }
+  if ((s.paintPendingJudge ?? []).length !== 3) return `the pending list has ${(s.paintPendingJudge ?? []).length} ids, not three`
+  for (const id of ids) if (!(s.paintPendingJudge ?? []).includes(id)) return `the pending list lost ${id}`
+  if ((s.paintPendingJudge ?? []).length > PAINT_PENDING_JUDGE_MAX) return 'the pending list passed its cap'
+
+  // A later tick with the judge still down tries two, keeps every page and id.
+  const down = await judgePendingPaintings({
+    state: s,
+    soul,
+    now: at,
+    madeDir: made,
+    log: () => {},
+    judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }),
+  })
+  if (down.attempted !== 2 || down.judged !== 0 || down.failed !== 2) return `the down tick did not take two: ${JSON.stringify(down)}`
+  if ((s.paintPendingJudge ?? []).length !== 3) return 'a failed judge dropped ids from the pending list'
+  const madeNow = ((s as unknown as { made?: Made[] }).made ?? [])
+  if (madeNow.filter((m) => m.kind === 'painting').length !== 3) return 'a failed judge lost a picture from made'
+  if (madeNow.some((m) => m.note)) return 'a failed judge wrote a fake verdict'
+  if (madeNow.some((m) => !m.drawing || !existsSync(join(made, 'png', `${m.id}.png`)))) return 'a failed judge lost a drawing or PNG'
+  if (down.reasons.some((r) => !r || /\b(?:https?\s*)?[45]\d\d\b/i.test(r))) return `a failed pending judge reason is raw: ${JSON.stringify(down.reasons)}`
+
+  // The judge answers on the next tick: two judged, notes written, two tries
+  // updated, one still pending.
+  const goodNote = (subject: string) =>
+    critiqueOf('yes', 'good', `A clear view of ${subject} lies on the page.`, 'One edge is soft.', `Keep the ${subject} clear.`, [], subject)
+  const up = await judgePendingPaintings({
+    state: s,
+    soul,
+    now: new Date(at.getTime() + 10 * 60_000),
+    madeDir: made,
+    log: () => {},
+    judge: async (_png, title) => {
+      const subject = ids.findIndex((id) => madeNow.find((m) => m.id === id)?.title === title) >= 0 ? title : 'the picture'
+      return { note: goodNote(subject), error: null, tokens: { in: 1, out: 1 } }
+    },
+  })
+  if (up.attempted !== 2 || up.judged !== 2 || up.failed !== 0) return `the answering tick did not judge two: ${JSON.stringify(up)}`
+  if ((s.paintPendingJudge ?? []).length !== 1) return `the pending list has ${(s.paintPendingJudge ?? []).length} ids after judging two, not one`
+  const judgedPages = madeNow.filter((m) => m.note)
+  if (judgedPages.length !== 2) return `two pages have ${judgedPages.length} verdicts, not two`
+  if (judgedPages.some((m) => !/Works/.test(paintedNote(m)))) return 'a judged page does not show its works'
+  if ((s.paintTries ?? []).filter((t) => t.outcome === 'judged' && t.verdict === 'good').length !== 2)
+    return `the judged tries were not updated: ${JSON.stringify(s.paintTries)}`
+  if ((s.paintTries ?? []).filter((t) => t.outcome === 'unjudged').length !== 1) return 'the still-pending try changed verdict'
+  if (madeNow.some((m) => !m.drawing)) return 'a judged page lost its picture'
+
+  // The next tick drains the last pending id.
+  const last = await judgePendingPaintings({
+    state: s,
+    soul,
+    now: new Date(at.getTime() + 20 * 60_000),
+    madeDir: made,
+    log: () => {},
+    judge: async () => ({ note: goodNote('the pond'), error: null, tokens: { in: 1, out: 1 } }),
+  })
+  if (last.attempted !== 1 || last.judged !== 1 || last.failed !== 0 || last.pending !== 0)
+    return `the last pending picture did not drain: ${JSON.stringify(last)}`
+  if (madeNow.filter((m) => m.note).length !== 3) return 'not every pending picture got its verdict'
+  if ((s.paintTries ?? []).some((t) => t.outcome === 'unjudged')) return 'a paint try stayed unjudged after the judge answered'
+  if (madeNow.length !== 3) return 'judging changed the number of made pages'
+
+  // An old paintQueue item flushes into made with a PNG and joins the pending list.
+  const qs = easelAtStudio()
+  const qsoul = defaultSoul()
+  const q = await queueFixture(qs, qsoul, at, 'the house', 'the house at morning')
+  const qLogs: string[] = []
+  const flushed = flushPaintQueue({ state: qs, now: at, madeDir: made, log: (line) => qLogs.push(line) })
+  if (flushed.landed.length !== 1 || flushed.landed[0].id !== q.id) return `the queue flush landed ${flushed.landed.length} pages, not the queued one`
+  if ((qs.paintQueue ?? []).length !== 0) return 'the queue flush left items in paintQueue'
+  if (!existsSync(join(made, 'png', `${q.id}.png`))) return 'the flushed queued page did not save its PNG'
+  if (!(qs.paintPendingJudge ?? []).includes(q.id)) return 'the flushed queued page did not join the pending list'
+  const qTry = (qs.paintTries ?? [])[0]
+  if (!qTry || qTry.verdict !== 'unjudged' || !qTry.reason || /\b(?:https?\s*)?[45]\d\d\b/i.test(qTry.reason))
+    return `the flushed queued page wrote a raw or missing try reason: ${JSON.stringify(qTry)}`
+  if (/\b(?:https?\s*)?[45]\d\d\b/i.test(`${qs.lastResult} ${qLogs.join(' ')}`)) return 'the queue flush put an http code in user text'
+  return null
+})
+
+// Check 395: no http code reaches any user-facing text on any judge failure,
+// including the paint card, activity, result, logs, try reasons, and queue.
+await checkAsync(395, 'no http code or raw unjudged status reaches user-facing text on any judge failure', async () => {
+  const raw = ['http 503', 'http 410', 'HTTP 503', 'status 503', '503 Service Unavailable', '410 Gone', 'timeout', 'fetch failed', 'not json', 'empty reply', 'no key', 'unjudged']
+  const bad = /\b(?:https?\s*)?[45]\d\d\b/i
+  for (const r of raw) {
+    const plain = unjudgedPlainReason(r)
+    if (!plain || bad.test(plain) || /unjudged\s*:/i.test(plain) || /http/i.test(plain))
+      return `unjudgedPlainReason(${r}) carries a raw status: ${plain}`
+  }
+  const card = paintedNote({ title: 'a common type of sand', subject: 'sand' })
+  if (!/not judged yet/i.test(card) || bad.test(card) || /\(unjudged/i.test(card)) return `the unjudged paint card is not plain: ${card}`
+  const failures: { name: string; judge: () => Promise<{ note: Critique | null; error: string | null; tokens: { in: number; out: number } }> }[] = [
+    { name: '503', judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }) },
+    { name: '410', judge: async () => ({ note: null, error: 'http 410', tokens: { in: 0, out: 0 } }) },
+    { name: 'timeout', judge: async () => { throw new Error('The operation was aborted due to timeout') } },
+    { name: 'network', judge: async () => { throw new Error('fetch failed') } },
+    { name: 'bad json', judge: async () => ({ note: null, error: 'not json', tokens: { in: 0, out: 0 } }) },
+  ]
+  for (const f of failures) {
+    const s = easelAtStudio()
+    const soul = defaultSoul()
+    const staged = perform({
+      state: s,
+      soul,
+      action: 'paint',
+      params: { subject: 'the mooring rope', title: 'the mooring rope' },
+      now: at,
+      madeDir: made,
+      secs: 60,
+      stagePaint: true,
+    })
+    if (!staged.success) return `${f.name}: staging failed: ${staged.message}`
+    const logs: string[] = []
+    const out = await settlePendingPainting({
+      state: s,
+      soul,
+      now: at,
+      madeDir: made,
+      judge: f.judge,
+      log: (line) => logs.push(line),
+    })
+    const page = ((s as unknown as { made?: Made[] }).made ?? [])[0]
+    const text = [
+      out.reason,
+      s.lastResult,
+      s.activity,
+      s.activityAt ?? '',
+      page ? paintedNote(page) : '',
+      ...logs,
+      ...(s.paintTries ?? []).flatMap((t) => [t.reason ?? '', t.error ?? '', t.verdict ?? '', t.outcome ?? '']),
+      JSON.stringify(out),
+    ].join('\n')
+    if (bad.test(text) || /\(unjudged/i.test(text) || /unjudged\s*:/i.test(text))
+      return `${f.name}: user-facing text carries a raw judge status: ${text}`
+    if (!/not judged yet/i.test(page ? paintedNote(page) : '')) return `${f.name}: the unjudged page does not say not judged yet`
+  }
+  const qs = easelAtStudio()
+  const qsoul = defaultSoul()
+  const q = await queueFixture(qs, qsoul, at, 'the house', 'the house at morning')
+  qs.paintQueue![0]!.lastError = 'http 410'
+  const qLogs: string[] = []
+  flushPaintQueue({ state: qs, now: at, madeDir: made, log: (line) => qLogs.push(line) })
+  const qPage = ((qs as unknown as { made?: Made[] }).made ?? []).find((m) => m.id === q.id)
+  const qText = [qs.lastResult, qs.activity, qPage ? paintedNote(qPage) : '', ...qLogs, ...(qs.paintTries ?? []).map((t) => `${t.verdict} ${t.reason ?? ''}`)].join('\n')
+  if (bad.test(qText) || /\(unjudged/i.test(qText) || /unjudged\s*:/i.test(qText)) return `queue flush user text has a raw judge status: ${qText}`
+  const failPending = await judgePendingPaintings({
+    state: qs,
+    soul: qsoul,
+    now: at,
+    madeDir: made,
+    log: (line) => qLogs.push(line),
+    judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }),
+  })
+  if (bad.test(JSON.stringify(failPending)) || failPending.reasons.some((r) => bad.test(r))) return `pending judge reasons carry a raw status: ${JSON.stringify(failPending)}`
+  return null
+})
+

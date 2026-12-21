@@ -186,6 +186,8 @@ export function paintFailuresToday(
     (t) =>
       t &&
       !t.passed &&
+      t.outcome !== 'unjudged' &&
+      t.verdict !== 'unjudged' &&
       String(t.at ?? '').slice(0, 10) === day &&
       paintSubjectKey(t.subject ?? '') === key &&
       String(t.look ?? '') === String(look ?? ''),

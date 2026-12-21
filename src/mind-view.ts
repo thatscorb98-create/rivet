@@ -55,7 +55,9 @@ const pulse = (s: Live): string =>
     s.finished?.length ?? 0,
     // a new painting, page or note is a new row in the list the person reads
     ((s as unknown as { made?: { id?: string }[] }).made ?? []).length,
-    ((s as unknown as { made?: { id?: string }[] }).made ?? []).map((m) => m.id).join(','),
+    ((s as unknown as { made?: { id?: string; note?: { verdict?: string; works?: string } }[] }).made ?? [])
+      .map((m) => `${m.id}:${m.note?.verdict ?? 'none'}:${m.note?.works ?? ''}`)
+      .join(','),
     s.activityAt ?? '',
     s.paintPending
       ? `${s.paintPending.id}:${s.paintPending.judgeOutcome ?? ''}:${s.paintPending.judgeReason ?? ''}:${s.paintPending.judgeAttempts ?? 0}`

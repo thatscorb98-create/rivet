@@ -6,11 +6,8 @@ import type { Critique } from './art'
 import { critique, plainJudgeReason, toPng } from './art'
 import { addMade, perform } from './act'
 import {
-  PAINT_EYES_COOLDOWN_MS,
   PAINT_QUEUE_BASE_MS,
   PAINT_QUEUE_MAX,
-  PAINT_QUEUE_MAX_GAP_MS,
-  paintEyesPaused,
   paintFailuresToday,
   subjectPhrase,
 } from '../../shared/painting'
@@ -102,6 +99,126 @@ const markDecision = (state: CreatureState, from: string, to: string): void => {
   }
 }
 
+/** The most painting ids kept on the pending-judge list. */
+export const PAINT_PENDING_JUDGE_MAX = 10
+
+/** A short plain reason for a picture with no verdict yet. Never an http code. */
+export const unjudgedPlainReason = (raw?: unknown): string => {
+  const text = (typeof raw === 'string' ? raw : raw instanceof Error ? raw.message : String(raw ?? '')).trim()
+  if (!text) return 'the judge did not answer yet'
+  if (/\b(no key|missing key|nvidia_api_key|api key)\b/i.test(text)) return 'the judge is not set up yet'
+  if (/\b(timeout|timed out|time out|abort(?:ed)?|too slow|deadline)\b/i.test(text))
+    return 'the judge took too long to answer'
+  if (/\b(empty|blank|no content|no reply|nothing back|not json|bad json|malformed|incomplete|invalid|bad reply|no usable answer)\b/i.test(text))
+    return 'the judge gave no clear answer'
+  if (/\b(network error|fetch failed|network|connection (?:reset|refused|failed)|econnreset|enotfound|etimedout)\b/i.test(text))
+    return 'the judge could not be reached'
+  if (/\b(?:https?\s*)?[45]\d\d\b/i.test(text)) return 'the judge is not answering right now'
+  return 'the judge did not answer yet'
+}
+
+const addPendingJudge = (state: CreatureState, id: string): void => {
+  if (!id) return
+  const list = [...new Set((state.paintPendingJudge ?? []).filter(Boolean))]
+  if (!list.includes(id)) list.push(id)
+  state.paintPendingJudge = list.slice(-PAINT_PENDING_JUDGE_MAX)
+}
+
+const withoutJudge = <T extends Record<string, unknown>>(item: T): Omit<T, 'judgeOutcome' | 'judgeReason' | 'judgeAttempts' | 'judgeAt' | 'judgeClosed' | 'try' | 'guide' | 'station'> => {
+  const {
+    try: _try,
+    guide: _guide,
+    station: _station,
+    judgeOutcome: _judgeOutcome,
+    judgeReason: _judgeReason,
+    judgeAttempts: _judgeAttempts,
+    judgeAt: _judgeAt,
+    judgeClosed: _judgeClosed,
+    ...work
+  } = item
+  return work as Omit<T, 'judgeOutcome' | 'judgeReason' | 'judgeAttempts' | 'judgeAt' | 'judgeClosed' | 'try' | 'guide' | 'station'>
+}
+
+const unjudgedTry = (args: {
+  id: string
+  at: string
+  tryNo: number
+  title: string
+  subject: string
+  look: string
+  guide: string
+  shapes: number
+  reason: string
+}): PaintTry => ({
+  at: args.at,
+  try: args.tryNo,
+  id: args.id,
+  title: args.title,
+  subject: args.subject,
+  look: args.look,
+  guide: args.guide,
+  shapes: args.shapes,
+  works: '',
+  weak: '',
+  next: '',
+  reads: 'unknown',
+  verdict: 'unjudged',
+  fixes: [],
+  passed: false,
+  outcome: 'unjudged',
+  reason: args.reason,
+})
+
+/** Add a finished picture to made with its real PNG, even when no verdict came. */
+const landUnjudged = (args: {
+  state: CreatureState
+  work: Made
+  madeDir: string
+  now: Date
+  tryRecord: PaintTry
+  log?: (line: string) => void
+  fromQueue?: boolean
+}): Made => {
+  const { state, work, madeDir, now, tryRecord, log } = args
+  const drawing = work.drawing
+  if (drawing) savePng(madeDir, work.id, drawing)
+  const accepted: Made = { ...work, kind: 'painting' }
+  addMade(state, accepted)
+  addPendingJudge(state, accepted.id)
+  state.paintTries = [...(state.paintTries ?? []), tryRecord].slice(-60)
+  state.picture = accepted.id
+  state.paintPending = null
+  state.paintWaitUntil = null
+  const title = accepted.title || accepted.subject || 'a drawing'
+  state.activity = `painting ${accepted.subject ?? title} in the art studio`
+  state.activityAt = accepted.at ?? now.toISOString()
+  const message = `You painted ${title} in the art studio. The judge did not answer this time, so it is not judged yet. The picture is safe in what you made.`
+  state.finished = [
+    ...(state.finished ?? []),
+    { at: accepted.at, text: `You painted ${title} in the art studio. It is not judged yet.`.slice(0, 120) },
+  ].slice(-24)
+  state.lastResult = message
+  state.last = {
+    success: true,
+    action: 'paint',
+    message,
+    changes: {
+      painting: title,
+      place: 'studio',
+      station: 'the easel',
+      accepted: true,
+      unjudged: true,
+      notJudgedYet: true,
+      ...(args.fromQueue ? { fromQueue: true } : {}),
+    },
+    observations: [`The judge did not answer (${tryRecord.reason}). The picture is safe in what you made and is not judged yet.`],
+    timestamp: accepted.at ?? now.toISOString(),
+    secs: 60,
+  }
+  log?.(`easel: painted ${title}; no verdict yet (${tryRecord.reason})`)
+  return accepted
+}
+
 /** Settle one staged drawing on the easel, with the judge and up to 2 retries. */
 export async function settlePendingPainting(args: {
   state: CreatureState
@@ -163,41 +280,6 @@ export async function settlePendingPainting(args: {
     }
     state.paintPending = pending
   }
-  // The eyes are down: the same picture stays on the easel and is looked at
-  // when the wait ends. Nothing is logged here, so a tick does not repeat it.
-  if (paintEyesPaused(state, now)) {
-    return {
-      passed: false,
-      painting: null,
-      attempts: 0,
-      note: null,
-      error: 'waiting for the eyes',
-      tries,
-      tokens,
-      unjudged: true,
-      outcome: 'unjudged',
-      reason: 'waiting for the eyes',
-      waitUntil: state.paintWaitUntil ?? null,
-    }
-  }
-  // The one try after the pause already failed: it is marked unjudged and closed
-  // for good, so the judge is never asked again for this waiting picture.
-  if (pending.judgeClosed) {
-    const why = pending.judgeReason || 'unjudged'
-    return {
-      passed: false,
-      painting: null,
-      attempts: 0,
-      note: null,
-      error: why,
-      tries,
-      tokens,
-      unjudged: true,
-      outcome: 'unjudged',
-      reason: why,
-      waitUntil: state.paintWaitUntil ?? null,
-    }
-  }
   const failedSubject = pending.subject ?? pending.source?.subject ?? pending.title
 
   for (let attempt = Math.max(1, Math.floor(pending.try || 1)); attempt <= maxTries; attempt++) {
@@ -221,49 +303,40 @@ export async function settlePendingPainting(args: {
     } catch (err) {
       error = plainJudgeReason(err)
     }
-    // No usable note is a failure of the judge service (http error, timeout,
-    // network error or bad JSON), not a verdict on the picture. Leave the
-    // drawing pending, add no failed try, no rule and no subject block, and
-    // wait 35 minutes before asking the eyes again or starting another picture.
+    // No usable note is a failure of the judge service, not a verdict on the
+    // picture. The drawing still lands in made with its real PNG and its words;
+    // a later tick asks the judge again from the pending-judge list.
     if (!note || (!note.works.trim() && !note.weak.trim() && !note.next.trim())) {
-      const why = plainJudgeReason(error ?? 'empty reply')
-      const subjectNow = pending.subject ?? pending.source?.subject ?? pending.title
-      const untilIso = new Date(currentNow.getTime() + PAINT_EYES_COOLDOWN_MS).toISOString()
-      const priorAttempts = Math.max(0, Math.floor(Number(pending.judgeAttempts ?? 0)))
-      const attemptsNow = priorAttempts + 1
-      const closed = priorAttempts >= 1
+      const why = unjudgedPlainReason(error ?? 'empty reply')
       lastNote = null
       lastError = why
-      pending = {
-        ...pending,
-        judgeOutcome: 'unjudged',
-        judgeReason: why,
-        judgeAttempts: attemptsNow,
-        judgeAt: currentNow.toISOString(),
-        judgeClosed: closed,
-      }
-      state.paintPending = pending
-      state.paintWaitUntil = untilIso
-      state.activity = 'standing at the easel, waiting for the eyes'
-      state.activityAt = currentNow.toISOString()
-      const message = `You drew ${subjectNow} at the easel. It waits for the eyes to see it (${why}). It is not judged yet.`
-      state.lastResult = message
-      state.last = {
-        success: true,
-        action: 'paint',
-        message,
-        changes: { place: 'studio', station: 'the easel', pending: true, waiting: true, unjudged: true, attempts: 0 },
-        observations: [`The eyes did not answer (${why}). The picture stays on the easel.`],
-        timestamp: pending.at,
-        secs: 60,
-      }
-      if (args.markDecision !== false) markDecision(state, 'You drew ', message)
-      syncWorld(state, currentNow, message)
-      log(`easel: waiting for the eyes (${why}); ${subjectNow} stays on the easel, no new paint try until ${untilIso}`)
+      const work = withoutJudge(pending as unknown as Record<string, unknown>) as unknown as Made
+      const tryRecord = unjudgedTry({
+        id: pending.id,
+        at: pending.at ?? currentNow.toISOString(),
+        tryNo: attempt,
+        title: pending.title,
+        subject: pending.subject ?? pending.source?.subject ?? '',
+        look: pending.subjectKey ?? pending.source?.look ?? '',
+        guide: pending.guide ?? '',
+        shapes,
+        reason: why,
+      })
+      tries.push(tryRecord)
+      const accepted = landUnjudged({
+        state,
+        work: { ...work, id: pending.id, at: pending.at ?? currentNow.toISOString(), kind: 'painting' },
+        madeDir,
+        now: currentNow,
+        tryRecord,
+        log,
+      })
+      if (args.markDecision !== false) markDecision(state, 'You drew ', state.lastResult)
+      syncWorld(state, currentNow, state.lastResult)
       return {
         passed: false,
-        painting: null,
-        attempts: 0,
+        painting: accepted,
+        attempts: attempt,
         note: null,
         error: why,
         tries,
@@ -271,7 +344,7 @@ export async function settlePendingPainting(args: {
         unjudged: true,
         outcome: 'unjudged',
         reason: why,
-        waitUntil: untilIso,
+        waitUntil: null,
         model: lastModel,
         status: lastStatus,
       }
@@ -823,33 +896,40 @@ export async function processPaintQueue(args: {
   const title = head.title || head.subject || 'a drawing'
   const usable = note && (note.works.trim() || note.weak.trim() || note.next.trim())
   if (!usable) {
-    const why = plainJudgeReason(error ?? 'empty reply')
-    const priorGap = Math.max(PAINT_QUEUE_BASE_MS, Math.floor(Number(head.gapMs ?? PAINT_QUEUE_BASE_MS)))
-    const gapMs = Math.min(PAINT_QUEUE_MAX_GAP_MS, priorGap * 2)
-    const nextTryAt = new Date(now.getTime() + gapMs).toISOString()
-    queue[0] = {
-      ...head,
-      lastError: why,
-      attempts: Math.max(0, Math.floor(Number(head.attempts ?? 0))) + 1,
-      gapMs,
-      nextTryAt,
-    }
+    const why = unjudgedPlainReason(error ?? 'empty reply')
+    queue.shift()
     state.paintQueue = queue
-    state.activity = queuedWaitLine(title, why)
-    state.activityAt = now.toISOString()
-    state.lastResult = `You drew ${head.subject ?? title} at the easel. It is still waiting for the judge (unjudged: ${why}). It stays in the paint queue and is not added to what you made yet.`
-    log(`paint queue: ${title} still unjudged (${why}); next try not before ${nextTryAt}`)
+    const record = unjudgedTry({
+      id: head.id,
+      at: head.at ?? now.toISOString(),
+      tryNo: 1,
+      title: head.title,
+      subject: head.subject ?? head.source?.subject ?? '',
+      look: head.subjectKey ?? head.source?.look ?? '',
+      guide: '',
+      shapes: drawing.shapes.length,
+      reason: why,
+    })
+    const accepted = landUnjudged({
+      state,
+      work: { ...workFromQueued(head), kind: 'painting' as const, id: head.id },
+      madeDir,
+      now,
+      tryRecord: record,
+      log,
+      fromQueue: true,
+    })
     return {
       ...resultBase,
       called: true,
       due: true,
+      painting: accepted,
       outcome: 'unjudged',
       reason: why,
       error: why,
+      tries: [record],
       model,
       status,
-      gapMs,
-      nextTryAt,
       queueLength: queue.length,
     }
   }
@@ -965,4 +1045,149 @@ export async function processPaintQueue(args: {
     status,
     queueLength: queue.length,
   }
+}
+
+
+/** Land every drawing still in the old paint queue into made, with its PNG. */
+export function flushPaintQueue(args: {
+  state: CreatureState
+  now?: Date
+  madeDir: string
+  log?: (line: string) => void
+}): { landed: Made[]; pending: number } {
+  const { state, madeDir, log } = args
+  const now = args.now ?? new Date()
+  const queue = [...(state.paintQueue ?? [])]
+  const landed: Made[] = []
+  for (const item of queue) {
+    if (!item || !item.id || !isRealDrawing(item.drawing)) continue
+    const work = { ...workFromQueued(item), kind: 'painting' as const, id: item.id }
+    const why = unjudgedPlainReason(item.lastError)
+    const record = unjudgedTry({
+      id: item.id,
+      at: item.at ?? now.toISOString(),
+      tryNo: 1,
+      title: item.title,
+      subject: item.subject ?? item.source?.subject ?? '',
+      look: item.subjectKey ?? item.source?.look ?? '',
+      guide: '',
+      shapes: item.drawing.shapes.length,
+      reason: why,
+    })
+    const accepted = landUnjudged({ state, work, madeDir, now, tryRecord: record, log, fromQueue: true })
+    landed.push(accepted)
+  }
+  state.paintQueue = []
+  state.paintWaitUntil = null
+  if (landed.length) log?.(`paint queue: landed ${landed.length} drawings in made; ${(state.paintPendingJudge ?? []).length} waiting for a verdict`)
+  return { landed, pending: (state.paintPendingJudge ?? []).length }
+}
+
+export type PendingJudgeResult = {
+  attempted: number
+  judged: number
+  failed: number
+  pending: number
+  reasons: string[]
+}
+
+/**
+ * Ask the judge about up to two unjudged pictures that are already in made,
+ * and write any real verdict onto its page. A failure keeps the id on the
+ * pending list and never removes the picture.
+ */
+export async function judgePendingPaintings(args: {
+  state: CreatureState
+  soul?: Soul
+  now?: Date
+  madeDir?: string
+  judge?: JudgeFn
+  max?: number
+  log?: (line: string) => void
+}): Promise<PendingJudgeResult> {
+  const { state, log } = args
+  const now = args.now ?? new Date()
+  const judge = args.judge ?? critique
+  const rules = args.soul?.art.rules.map((r) => r.text) ?? []
+  void now
+  const made = ((state as unknown as { made?: Made[] }).made ?? []) as Made[]
+  const pending = [...new Set((state.paintPendingJudge ?? []).filter(Boolean))]
+  const valid: string[] = []
+  const drop = new Set<string>()
+  for (const id of pending) {
+    const page = made.find((m) => m.id === id)
+    if (!page) {
+      drop.add(id)
+      continue
+    }
+    if (page.note) {
+      drop.add(id)
+      continue
+    }
+    valid.push(id)
+  }
+  const take = valid.slice(0, Math.max(1, Math.floor(args.max ?? 2)))
+  const reasons: string[] = []
+  let attempted = 0
+  let judged = 0
+  let failed = 0
+  for (const id of take) {
+    const page = made.find((m) => m.id === id)
+    if (!page?.drawing) {
+      drop.add(id)
+      continue
+    }
+    attempted += 1
+    let note: Critique | null = null
+    let error: string | null = null
+    try {
+      const seen = await judge(toPng(page.drawing), page.title, subjectForJudge(page), rules)
+      note = seen.note
+      error = seen.error
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err)
+    }
+    if (!note || (!note.works.trim() && !note.weak.trim() && !note.next.trim())) {
+      failed += 1
+      const why = unjudgedPlainReason(error ?? 'empty reply')
+      reasons.push(why)
+      log?.(`pending judge: ${page.title || id} is not judged yet (${why})`)
+      continue
+    }
+    const self = isSelfPicture(page)
+    page.note = {
+      works: note.works,
+      weak: note.weak,
+      next: note.next,
+      verdict: note.verdict,
+      reads: note.reads,
+      fixes: note.fixes ?? [],
+      ...(self ? { self: true } : {}),
+    }
+    const passed = critiquePasses(note)
+    const tries = [...(state.paintTries ?? [])]
+    for (let i = tries.length - 1; i >= 0; i--) {
+      if (tries[i]?.id !== id) continue
+      tries[i] = {
+        ...tries[i],
+        works: note.works,
+        weak: note.weak,
+        next: note.next,
+        reads: note.reads,
+        verdict: note.verdict,
+        fixes: note.fixes ?? [],
+        passed,
+        outcome: 'judged',
+        reason: undefined,
+        error: undefined,
+      }
+      break
+    }
+    state.paintTries = tries
+    drop.add(id)
+    judged += 1
+    log?.(`pending judge: ${page.title || id} judged ${note.verdict}, reads ${note.reads}`)
+  }
+  state.paintPendingJudge = pending.filter((id) => !drop.has(id))
+  return { attempted, judged, failed, pending: state.paintPendingJudge.length, reasons }
 }

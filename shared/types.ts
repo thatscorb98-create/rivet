@@ -679,6 +679,8 @@ export type CreatureState = {
   paintPending?: PendingPainting | null
   /** drawings kept while the vision judge is unreachable, oldest first */
   paintQueue?: PaintQueueItem[]
+  /** small list of painting ids in made that still need a judge verdict */
+  paintPendingJudge?: string[]
   /** every try the judge has seen, pass or fail, newest last */
   paintTries?: PaintTry[]
   /** the eyes did not answer: the picture waits and no new paint try runs before this time */

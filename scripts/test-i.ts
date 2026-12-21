@@ -1318,13 +1318,13 @@ export const run = async (): Promise<void> => {
     if (full.includes('He painted pond.')) return 'the note still names only the subject'
     if (!full.includes('Works: the water reads')) return 'the note lost what worked'
     const bare = paintedNote({ title: 'a pond and a bird', subject: 'pond' })
-    if (bare !== 'He painted a pond and a bird. No note on this one yet.') return `a picture with no note opens "${bare}"`
+    if (bare !== 'He painted a pond and a bird. It is not judged yet.') return `a picture with no note opens "${bare}"`
     // no title at all falls back to the subject, and a full stop is never doubled
-    if (paintedNote({ subject: 'duck' }) !== 'He painted duck. No note on this one yet.')
+    if (paintedNote({ subject: 'duck' }) !== 'He painted duck. It is not judged yet.')
       return `a picture filed as a duck opens "${paintedNote({ subject: 'duck' })}"`
     if (paintedNote({ title: 'a duck.', note }) !== `He painted a duck. Works: the water reads Still weak: the bird has no leg Next time: give the bird a leg`)
       return 'a title with a full stop made two'
-    if (paintedNote({}) !== 'no note on this one') return `an empty record opens "${paintedNote({})}"`
+    if (paintedNote({}) !== 'It is not judged yet.') return `an empty record opens "${paintedNote({})}"`
     return null
   })
 

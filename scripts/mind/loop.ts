@@ -866,15 +866,21 @@ export async function settleLoopPaint(
       observations,
     }
   }
-  // The eyes did not answer: the drawing is on the easel and waits there. This
-  // is not a failed act, so the block moves on without a false rejection.
+  // The judge did not answer: the drawing still lands in made with its PNG and
+  // is not judged yet. This is not a failed act; the block moves on.
   if (settled.unjudged) {
+    const painting = settled.painting
     return {
       ...staged,
       success: true,
       message,
-      timestamp: state.last?.timestamp ?? staged.timestamp,
-      changes: { ...common, pending: true, waiting: true, unjudged: true },
+      timestamp: painting?.at ?? state.last?.timestamp ?? staged.timestamp,
+      changes: {
+        ...common,
+        ...(painting
+          ? { accepted: true, painting: painting.title, unjudged: true, notJudgedYet: true }
+          : { unjudged: true }),
+      },
       observations,
     }
   }

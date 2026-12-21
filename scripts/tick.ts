@@ -34,8 +34,7 @@ import { repairMadePages } from './mind/brief'
 import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-topics'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
-import { enqueuePendingPainting, processPaintQueue, repairPaintRecords, settlePendingPainting, type SettleResult } from './mind/easel'
-import { paintEyesPaused, paintPendingExpired } from '../shared/painting'
+import { flushPaintQueue, judgePendingPaintings, repairPaintRecords, settlePendingPainting, type SettleResult } from './mind/easel'
 import { traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, paintRunning, runBlock } from './mind/loop'
@@ -285,6 +284,29 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       `paint repair: moved ${paintRepair.pendingMoved ? 1 : 0} pending drawing(s) and ${paintRepair.triesMoved} paintTries drawing(s) into the paint queue`,
     )
   }
+  // A later tick asks the judge about up to two pictures already in made that
+  // have no verdict yet; a failure keeps them safe and on the list.
+  const pendingJudgeBefore = await judgePendingPaintings({
+    state,
+    soul,
+    now,
+    madeDir: madePath,
+    judge: critique,
+    log: (line) => console.log(`  ${line}`),
+  })
+  if (pendingJudgeBefore.judged > 0) write(state)
+  // Every drawing still in the old paint queue lands in made now with its real
+  // PNG and an unjudged try; the queue is empty after this.
+  const flushedPaint = flushPaintQueue({
+    state,
+    now,
+    madeDir: madePath,
+    log: (line) => console.log(`  ${line}`),
+  })
+  if (flushedPaint.landed.length) {
+    write(state)
+    console.log(`paint queue: landed ${flushedPaint.landed.length} drawings in made; queue is empty`)
+  }
   // A made page entry is a real link. Write any missing page file from its
   // stored words, and remove a link that cannot be saved. Also reopen an ask
   // whose stored reply does not really answer it.
@@ -511,7 +533,6 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     }
   }
 
-  const triesBeforeBlock = (state.paintTries ?? []).length
   const out = await runBlock({
     state,
     soul,
@@ -598,107 +619,42 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     return 'ran'
   }
 
-  // ---- settle a drawing waiting on the easel -------------------------------
-  // A staged drawing is not in made yet. The judge looks at each try; a weak
-  // drawing is recorded and redrawn up to 2 times in this sitting, and only a
-  // painting that reads as the thing is added to made.
+  // ---- settle a drawing on the easel ---------------------------------------
+  // A staged drawing is judged now when the service answers. If it does not
+  // answer, the drawing still lands in made with its PNG and waits on the
+  // pending-judge list for a later verdict.
   let art: Critique | null = null
   let artError: string | null = null
   let settled: SettleResult | null = null
-  let eyesDown = false
-  let judgedThisBlock = false
-  const queuePending = (why: string): void => {
-    const moved = enqueuePendingPainting(next, now, (line) => console.log(`  ${line}`))
-    if (!moved.queued) return
-    eyesDown = true
-    art = null
-    artError = `the picture waits in the paint queue for the judge (${moved.queued.lastError})`
-    console.log(
-      `easel: "${moved.queued.title ?? 'a drawing'}" moved to the paint queue (${moved.queued.lastError}); next try not before ${moved.queued.nextTryAt}${
-        why ? ` [${why}]` : ''
-      }`,
-    )
-  }
-  if (next.paintPending?.drawing && paintPendingExpired(next, now)) {
-    console.log(`easel: "${next.paintPending.title ?? 'a drawing'}" waited 45 minutes for the eyes; moving it to the paint queue`)
-    queuePending('expired')
-  }
+  let eyesDown = pendingJudgeBefore.failed > 0
   if (next.paintPending?.drawing) {
-    if (next.paintPending.judgeClosed) {
-      queuePending('closed after the post-pause try')
-    } else if (paintEyesPaused(next, now)) {
-      // The eyes are down: the picture stays pending and the wait is already
-      // logged once. Nothing is said or asked again on this tick.
+    console.log(`easel: settling "${next.paintPending.title ?? 'a drawing'}" now`)
+    clearStopForLine()
+    settled = await settlePendingPainting({
+      state: next,
+      soul,
+      now,
+      madeDir: madePath,
+      judge: critique,
+      log: (line) => console.log(`  ${line}`),
+    })
+    soul.runs.tokensIn += settled.tokens.in
+    soul.runs.tokensOut += settled.tokens.out
+    if (settled.unjudged) {
       eyesDown = true
-      artError = 'the picture waits on the easel for the eyes'
+      art = null
+      artError = settled.error ? `the picture is not judged yet (${settled.error})` : 'the picture is not judged yet'
+    } else if (settled.passed && settled.note) {
+      art = settled.note
+      artError = null
     } else {
-      console.log(`easel: judging "${next.paintPending.title ?? 'a drawing'}" with up to 2 retries`)
-      clearStopForLine()
-      settled = await settlePendingPainting({
-        state: next,
-        soul,
-        now,
-        madeDir: madePath,
-        judge: critique,
-        log: (line) => console.log(`  ${line}`),
-      })
-      judgedThisBlock = true
-      soul.runs.tokensIn += settled.tokens.in
-      soul.runs.tokensOut += settled.tokens.out
-      if (settled.unjudged) {
-        eyesDown = true
-        art = null
-        artError = `the picture waits on the easel for the eyes${settled.error ? ` (${settled.error})` : ''}`
-        // The one try after the pause also failed: never drop it. It moves to
-        // the paint queue so the judge can look at it when the service returns.
-        if (next.paintPending?.judgeClosed) queuePending(settled.reason ?? 'unjudged')
-      } else if (settled.passed && settled.note) {
-        art = settled.note
-        artError = null
-      } else {
-        art = null
-        artError = settled.error ?? `the drawing did not pass the judge: ${settled.note?.weak ?? 'it does not read as the thing'}`
-      }
+      art = null
+      artError = settled.error ?? `the drawing did not pass the judge: ${settled.note?.weak ?? 'it does not read as the thing'}`
     }
   }
 
   // If the person wrote while this block ran, his line is the next act.
   if (workOf(next).length) return await closeForPerson('close of the block')
-
-  // ---- retry the oldest queued drawing, at most once per block -------------
-  // Never when this block already asked the judge or when the eyes are down.
-  const loopJudged = (next.paintTries ?? []).length !== triesBeforeBlock
-  if (!judgedThisBlock && !loopJudged && !eyesDown && !next.paintPending?.drawing) {
-    const due = (next.paintQueue ?? [])[0]
-    const nextAt = due ? Date.parse(String(due.nextTryAt ?? '')) : NaN
-    if (due?.drawing && (!Number.isFinite(nextAt) || nextAt <= now.getTime())) {
-      clearStopForLine()
-      const queued = await processPaintQueue({
-        state: next,
-        soul,
-        now,
-        madeDir: madePath,
-        judge: critique,
-        log: (line) => console.log(`  ${line}`),
-      })
-      if (queued.called) {
-        judgedThisBlock = true
-        soul.runs.tokensIn += queued.tokens.in
-        soul.runs.tokensOut += queued.tokens.out
-        if (queued.outcome === 'unjudged') {
-          eyesDown = true
-          art = null
-          artError = `the picture waits in the paint queue for the judge${queued.reason ? ` (${queued.reason})` : ''}`
-        } else if (queued.passed && queued.note) {
-          art = queued.note
-          artError = null
-        } else {
-          art = null
-          artError = `the queued drawing did not pass the judge: ${queued.note?.weak ?? 'it does not read as the thing'}`
-        }
-      }
-    }
-  }
 
   // ---- look at the picture -----------------------------------------------
   const paintings = paintingsSince(next, plan?.startedAt ?? now.toISOString())

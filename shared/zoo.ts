@@ -276,7 +276,7 @@ export function paintedNote(item: {
   const subject = (item.subject ?? '').trim().replace(/\.+$/, '')
   const name = title && title.toLowerCase() !== 'a painting' ? title : subject
   const drew = name ? `He painted ${name}.` : ''
-  if (!item.note) return drew ? `${drew} No note on this one yet.` : 'no note on this one'
+  if (!item.note) return drew ? `${drew} It is not judged yet.` : 'It is not judged yet.'
   const rest = `Works: ${item.note.works} Still weak: ${item.note.weak} Next time: ${item.note.next}`
   return drew ? `${drew} ${rest}` : rest
 }
