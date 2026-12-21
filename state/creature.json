@@ -157,22 +157,26 @@
   "localDate": "2026-12-21",
   "lastAction": "house",
   "lastResult": "You looked at the porch and the pot on it. a bean seed grows in it, 47 of 100 grown.",
-  "thought": "I'll walk to the house to see what's there",
-  "thoughtAt": "2026-12-21T09:25:55.577Z",
+  "thought": "I looked at the porch and the pot. 47 of 100 beans grown.",
+  "thoughtAt": "2026-12-21T09:25:49.368Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T09:25:49.174Z",
-  "ticks": 10068,
+  "lastTick": "2026-12-21T09:27:44.413Z",
+  "ticks": 10069,
   "plan": {
     "goal": "try examine",
-    "steps": [],
+    "steps": [
+      "walking to the house",
+      "look closely at something",
+      "look at the porch"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-21T09:25:52.158Z",
-    "endsAt": "2026-12-21T09:30:52.158Z",
-    "outcome": "running",
+    "endsAt": "2026-12-21T09:26:56.225Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: the porch and a pot with a bean seed growing, 47 of 100 grown",
     "acts": [
       {
         "at": "house",
@@ -280,7 +284,8 @@
     ],
     "replan": null,
     "needsHandled": [],
-    "openTime": false
+    "openTime": false,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -4112,7 +4117,7 @@
       "id": "painting-1797500383559",
       "at": "2026-12-17T09:39:43.559Z",
       "kind": "painting",
-      "title": "the house",
+      "title": "the house in a wide",
       "drawing": {
         "title": "the house at dawn",
         "shapes": [
@@ -10769,7 +10774,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16764,
+  "signalsSeenId": 16765,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10953,31 +10958,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50768768493-b3",
-    "at": "2026-12-21T09:26:36.228Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-21T09:24:22.606Z",
-      "kind": "result",
-      "text": "You stopped at the park notice board and read the top notice: \"You are not free\""
-    },
-    {
-      "at": "2026-12-21T09:24:22.606Z",
-      "kind": "observe",
-      "text": "The ink is fresh and the paper is pinned square under the little roof."
-    },
-    {
-      "at": "2026-12-21T09:24:22.606Z",
-      "kind": "memory",
-      "text": "kept: You stopped at the park notice board and read the top notice: \"You are not free\""
-    },
-    {
-      "at": "2026-12-21T09:24:42.969Z",
-      "kind": "observe",
-      "text": "Your body is doing this: reading the park notice board. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet "
-    },
     {
       "at": "2026-12-21T09:24:42.969Z",
       "kind": "decide",
@@ -11163,6 +11145,26 @@
       "at": "2026-12-21T09:26:36.228Z",
       "kind": "memory",
       "text": "kept: You looked at the porch and the pot on it. a bean seed grows in it, 47 of 100 grown."
+    },
+    {
+      "at": "2026-12-21T09:26:56.634Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-21T09:26:56.846Z",
+      "kind": "observe",
+      "text": "Your body is doing this: looking at the porch and the pot. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the intern"
+    },
+    {
+      "at": "2026-12-21T09:26:56.846Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T09:26:56.847Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 60 of 300 seconds: walking to the house; look closely at something; look at the porch"
     }
   ],
   "lastCall": {
@@ -17466,13 +17468,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-21T04:57:25.844Z",
-      "action": "answer",
-      "place": "porch",
-      "words": "I am the robot who walked 94 times and rested 30 times across the yard. Today I planted seeds, painted three pictures, wove a mat from pond reeds, and hung a feeder at the big tree. Each act is small, each place is known, and I remain here doing them.",
-      "datedAt": "2026-12-21T04:57:25.843Z"
-    },
-    {
       "at": "2026-12-21T04:57:38.554Z",
       "action": "walk",
       "place": "house",
@@ -20390,6 +20385,14 @@
       "action": "readnotice",
       "place": "parkboard",
       "station": "the notice board"
+    },
+    {
+      "at": "2026-12-21T09:25:49.368Z",
+      "action": "like",
+      "place": "house",
+      "thing": "looked at the porch and the pot on it. a bean seed grows in it, 47 of 100 grown.",
+      "words": "looked at the porch and the pot on it. a bean seed grows in it, 47 of 100 grown.",
+      "source": "shelf"
     },
     {
       "at": "2026-12-21T09:25:55.577Z",
