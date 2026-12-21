@@ -190,7 +190,7 @@ export function observeOf(args: {
       if (!items.length) return ''
       const pull = moodPullOf(state)
       return `Memories that come back to you now (${pull.line}):\n${items
-        .map((i) => `- ${i.kind}: "${i.text}" — ${i.why}`)
+        .map((i) => `- ${i.kind}: "${i.text}" — ${i.why} (pulled by ${i.feeling})`)
         .join('\n')}\nThese real things come back because of how you feel. Let them shape what you choose; they are not orders.`
     })(),
 

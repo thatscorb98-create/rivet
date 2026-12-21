@@ -12607,6 +12607,8 @@ await checkAsync(370, 'mood pulls real memories into the prompt and records them
   if (!fresh.length) return `the memory block made no decision (${out.why})`
   if (!fresh.every((d) => Array.isArray(d.memories) && d.memories.length > 0))
     return 'a pick did not record the retrieved memories'
+  if (!fresh.every((d) => (d.memories ?? []).every((m) => typeof m.feeling === 'string' && m.feeling.length > 0)))
+    return 'a recorded memory does not name the feeling that pulled it'
   const known = [question, 'You looked up at the low branch in the park.', 'the low branch']
   for (const d of fresh) {
     for (const m of d.memories ?? []) {
@@ -12648,6 +12650,8 @@ await checkAsync(371, 'the night reflection writes once from real events and fee
     return 'the night reflection was not given the real events of the day'
   if (s.dayReflection?.day !== '2026-12-20' || !s.dayReflection.text.includes('Today I painted the house'))
     return `the night reflection was not stored on state: ${JSON.stringify(s.dayReflection)}`
+  const storedReflection = String(s.dayReflection?.text ?? '').trim()
+  if (!storedReflection) return 'the stored night reflection is empty'
   const second = await reflectOnDay({ state: s, soul: defaultSoul(), now: nightNow, ask: reflectAsk })
   if (second.made || reflectCalls !== 1) return `the night reflection ran twice on the same day: calls=${reflectCalls}`
 
@@ -12678,8 +12682,8 @@ await checkAsync(371, 'the night reflection writes once from real events and fee
   }
   const planned = await ensureDayPlan({ state: s, soul: defaultSoul(), now: morningNow, ask: planAsk })
   if (!planned.made || planCalls !== 1) return `the next morning plan call did not run once: ${JSON.stringify(planned)}`
-  if (!planPrompt.includes('Today I painted the house and stayed with it quietly.'))
-    return 'the night reflection was not fed into the next morning plan prompt'
+  if (!planPrompt.includes(storedReflection))
+    return 'the stored night reflection was not fed into the next morning plan prompt'
   const savedPlan = s.plan as unknown as { fromReflection?: string; day?: string; parts?: unknown[] } | null
   if (savedPlan?.fromReflection !== reflection)
     return `the plan did not keep the reflection that fed it: ${savedPlan?.fromReflection}`
@@ -12723,5 +12727,256 @@ check(372, 'a fallback because line does not repeat for the same act within an h
   const fresh = chooseBecause(old, 'examine', offer as never, line, now)
   if (fresh.repeated || fresh.because !== line)
     return `a because line used over an hour ago was still treated as used: ${JSON.stringify(fresh)}`
+  return null
+})
+
+// Check 373: a carried act's because goes through the repeat guard, so the same
+// place-and-act line does not repeat for the same act inside an hour.
+await checkAsync(373, 'a carried line does not repeat for the same act within an hour', async () => {
+  const now = dayPlanNow
+  const s = planBase('tree')
+  const title = 'stand under the big tree and look out over the yard'
+  const carriedLine = `I am still with what I chose: ${title}`
+  s.place = 'tree'
+  s.spot = { x: spotOf('tree').x, z: spotOf('tree').z }
+  s.intention = {
+    title,
+    action: 'stand',
+    place: 'tree',
+    doneWhen: title,
+    step: 1,
+    of: 2,
+    at: new Date(now.getTime() - 5 * 60_000).toISOString(),
+  }
+  s.decisions = [
+    {
+      at: new Date(now.getTime() - 10 * 60_000).toISOString(),
+      startedAt: new Date(now.getTime() - 10 * 60_000).toISOString(),
+      endedAt: new Date(now.getTime() - 10 * 60_000).toISOString(),
+      changes: { place: 'tree' }, consider: '', notice: '', interest: '', action: 'stand', params: {},
+      because: carriedLine, say: '', think: '', next: '', ok: true, result: 'You stood.', secs: 20, model: 'stub',
+    },
+    // Enough later acts that the old stand is out of the offer window, while its
+    // carried line is still inside the one-hour repeat guard.
+    ...Array.from({ length: 31 }, (_, i) => ({
+      at: new Date(now.getTime() - 9 * 60_000 + i * 1000).toISOString(),
+      startedAt: new Date(now.getTime() - 9 * 60_000 + i * 1000).toISOString(),
+      endedAt: new Date(now.getTime() - 9 * 60_000 + i * 1000).toISOString(),
+      changes: { place: 'tree' }, consider: '', notice: '', interest: '', action: 'look', params: {},
+      because: `the leaves move a little ${i}`, say: '', think: '', next: '', ok: true, result: 'You looked.', secs: 20, model: 'stub',
+    })),
+  ]
+  writeFileSync(modeFile, 'normal')
+  const out = await runBlock({
+    state: s,
+    soul: defaultSoul(),
+    now,
+    madeDir: made,
+    blockSecs: 45,
+    budgetMs: 15_000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+  const fresh = (s.decisions ?? []).slice(-out.decisions)
+  const stood = fresh.find((d) => d.action === 'stand')
+  if (!stood) return `the carried act did not make a stand pick: ${fresh.map((d) => d.action).join(', ')}`
+  if (stood.because === carriedLine) return 'the carried line repeated for the same act within an hour'
+  if (/I am still with what I chose/i.test(String(stood.because))) return `the carried act kept the carried template: ${stood.because}`
+  if (!String(stood.because).trim()) return 'the carried act fell back to a blank because'
+  return null
+})
+
+// Check 374: a need replans at most once per block and stays handled while it
+// stays high; the same need can replan again only after it falls below the mark,
+// and a different high need can replan on its own.
+check(374, 'a need replans at most once per block and only again after it falls or another need rises', () => {
+  const s = planBase('studio')
+  setDayPlan(s, [{ at: 'evening', what: 'sit by the pond', why: 'the water is quiet', status: 'planned' }])
+  s.needs = { rest: 0.1, curiosity: 0.1, company: 0.1, making: 0.95, quiet: 0.1 }
+  const first = applyHighNeedReplan(s, dayPlanNow)
+  if (!first || first.need !== 'making') return `the high making need did not replan: ${JSON.stringify(first)}`
+  const sameBlock = applyHighNeedReplan(s, dayPlanNow)
+  if (sameBlock) return 'the same need replanned twice in one block'
+  if (!s.plan?.needsHandled?.includes('making')) return 'the replanned need was not marked handled'
+
+  const nextBlock = new Date(dayPlanNow.getTime() + 5 * 60_000)
+  s.plan!.startedAt = nextBlock.toISOString()
+  s.plan!.replan = null
+  const stillHigh = applyHighNeedReplan(s, nextBlock)
+  if (stillHigh) return 'the same need replanned again while it stayed high across blocks'
+
+  s.needs.making = 0.4
+  const below = new Date(nextBlock.getTime() + 5 * 60_000)
+  s.plan!.startedAt = below.toISOString()
+  s.plan!.replan = null
+  if (applyHighNeedReplan(s, below)) return 'a need that fell below the mark replanned'
+  if (s.plan?.needsHandled?.includes('making')) return 'a need that fell below the mark stayed handled'
+
+  s.needs.making = 0.8
+  const againAt = new Date(below.getTime() + 5 * 60_000)
+  s.plan!.startedAt = againAt.toISOString()
+  s.plan!.replan = null
+  const again = applyHighNeedReplan(s, againAt)
+  if (!again || again.need !== 'making') return 'the same need could not replan after it fell and rose again'
+
+  s.needs.quiet = 0.85
+  const otherAt = new Date(againAt.getTime() + 5 * 60_000)
+  s.plan!.startedAt = otherAt.toISOString()
+  s.plan!.replan = null
+  const other = applyHighNeedReplan(s, otherAt)
+  if (!other || other.need !== 'quiet') return `a different high need did not get a replan: ${JSON.stringify(other)}`
+  return null
+})
+
+// Check 375: a break records a fresh planWhy from this block's own words, not
+// the carried line.
+check(375, 'a break has a fresh planWhy that is not the carried line', () => {
+  const s = planBase('studio')
+  setDayPlan(s, [{ at: 'evening', what: 'make something real with my hands', why: 'the making need is high', status: 'planned' }])
+  const carried = 'I am still with what I chose: walk to notice board'
+  const freshThought = "the board's words pull me in a new direction"
+  const broke = applyPlanDecision({
+    state: s,
+    chosen: {
+      action: 'walk',
+      params: { to: 'board' },
+      doing: 'walking to the notice board',
+      because: carried,
+      think: freshThought,
+    },
+    now: dayPlanNow,
+    firstDecision: true,
+  })
+  if (broke.choice !== 'break') return `a mismatched act did not break the plan: ${broke.choice}`
+  if (!broke.why.trim()) return 'a plan break recorded no reason'
+  if (/I am still with what I chose/i.test(broke.why)) return `the break used the carried line: ${broke.why}`
+  if (broke.why !== freshThought) return `the break did not use the fresh block words: ${broke.why}`
+
+  const s2 = planBase('studio')
+  setDayPlan(s2, [{ at: 'evening', what: 'make something real with my hands', why: 'the making need is high', status: 'planned' }])
+  const freshNotice = 'the board has a new line and it pulls me over'
+  const broke2 = applyPlanDecision({
+    state: s2,
+    chosen: {
+      action: 'look',
+      params: { at: 'fire pit' },
+      doing: 'looking at the fire pit',
+      because: carried,
+      notice: freshNotice,
+      planChoice: 'break',
+    },
+    now: dayPlanNow,
+    firstDecision: true,
+  })
+  if (/I am still with what I chose/i.test(broke2.why)) return `an explicit break used the carried line: ${broke2.why}`
+  if (broke2.why !== freshNotice) return `an explicit break did not use the fresh notice: ${broke2.why}`
+  return null
+})
+
+// Check 376: the previous block's memories do not all return; the pull moves.
+check(376, "the previous block's memories do not all return", () => {
+  const s = planBase('park')
+  s.feelings = { fullness: 0.6, energy: 0.7, wonder: 0.95, joy: 0.3, calm: 0.5 }
+  s.wonders = ['old one', 'old two', 'old three', 'fresh four', 'fresh five'].map((what, i) => ({
+    at: new Date(dayPlanNow.getTime() - (10 - i) * 60_000).toISOString(),
+    what,
+    text: what,
+    status: 'open' as const,
+  }))
+  const previousMemories = ['old one', 'old two', 'old three'].map((text) => ({
+    kind: 'wonder' as const,
+    text,
+    why: 'it was on my mind before',
+    feeling: 'wonder' as const,
+  }))
+  const prevStart = new Date(dayPlanNow.getTime() - 10 * 60_000).toISOString()
+  const prevEnd = new Date(dayPlanNow.getTime() - 2 * 60_000).toISOString()
+  setDayPlan(s, [{ at: 'afternoon', what: 'look at the park', why: 'the park is open', status: 'planned' }], dayPlanNow)
+  s.plan!.startedAt = prevStart
+  s.plan!.endsAt = prevEnd
+  s.decisions = [
+    {
+      at: new Date(dayPlanNow.getTime() - 5 * 60_000).toISOString(),
+      startedAt: new Date(dayPlanNow.getTime() - 5 * 60_000).toISOString(),
+      endedAt: new Date(dayPlanNow.getTime() - 5 * 60_000).toISOString(),
+      changes: { place: 'park' }, consider: '', notice: '', interest: '', action: 'look', params: {},
+      because: 'the park is open', say: '', think: '', next: '', ok: true, result: 'You looked.',
+      memories: previousMemories, secs: 20, model: 'stub', planPart: 'afternoon: look at the park', planChoice: 'follow',
+    },
+  ]
+  const got = retrieveMemories(s, dayPlanNow)
+  if (!got.items.length) return 'no memories came back at all'
+  const prevKeys = new Set(previousMemories.map((m) => `${m.kind}|${m.text.toLowerCase()}`))
+  const overlap = got.items.filter((i) => prevKeys.has(`${i.kind}|${i.text.toLowerCase()}`))
+  if (overlap.length === got.items.length) return 'all previous-block memories returned frozen'
+  if (overlap.length > 0) return `a previous-block memory still returned: ${overlap.map((i) => i.text).join(', ')}`
+  return null
+})
+
+// Check 377: every memory names the feeling that pulled it, and a second high
+// feeling takes a slot when two are high.
+check(377, 'each memory names the feeling that pulled it and a second high feeling gets a slot', () => {
+  const s = planBase('studio')
+  s.feelings = { fullness: 0.7, energy: 0.8, wonder: 0.95, joy: 0.95, calm: 0.5 }
+  s.needs = { rest: 0.1, curiosity: 0.1, company: 0.1, making: 0.1, quiet: 0.1 }
+  const question = 'What lives under the low branch?'
+  s.wonders = [
+    { at: new Date(dayPlanNow.getTime() - 30 * 60_000).toISOString(), what: 'the low branch', question, text: question, status: 'open' },
+    { at: new Date(dayPlanNow.getTime() - 20 * 60_000).toISOString(), what: 'the porch', text: 'the porch', status: 'open' },
+    { at: new Date(dayPlanNow.getTime() - 10 * 60_000).toISOString(), what: 'the sun', text: 'the sun', status: 'open' },
+  ]
+  ;(s as unknown as { made: unknown[] }).made = [
+    { at: new Date(dayPlanNow.getTime() - 20 * 60_000).toISOString(), kind: 'painting', title: 'the pond at noon', note: { works: 'the water lay flat and bright' } },
+  ]
+  s.tries = [
+    { at: new Date(dayPlanNow.getTime() - 10 * 60_000).toISOString(), action: 'paint', what: 'painting the pond', place: 'studio', felt: { fullness: 70, energy: 80, wonder: 60, joy: 92, calm: 70 } },
+  ]
+  const got = retrieveMemories(s, dayPlanNow)
+  if (!got.items.length || got.items.length > 3) return `the two-feeling pull took ${got.items.length} items`
+  const feelings = new Set(got.items.map((i) => i.feeling))
+  for (const item of got.items) {
+    if (!['wonder', 'joy', 'calm', 'energy', 'fullness'].includes(item.feeling))
+      return `a memory does not name a real feeling: ${JSON.stringify(item)}`
+  }
+  if (!feelings.has('wonder') || !feelings.has('joy'))
+    return `two high feelings did not both get a slot: ${got.items.map((i) => `${i.feeling}:${i.text}`).join(' | ')}`
+  return null
+})
+
+// Check 378: a dropped part stays dropped inside the same block; a later pick
+// cannot revive it.
+check(378, 'a dropped part does not come back in the same block', () => {
+  const s = planBase('studio')
+  setDayPlan(s, [
+    { at: 'afternoon', what: 'paint the pond', why: 'the water is still in my head', status: 'planned' },
+    { at: 'evening', what: 'rest on the porch', why: 'the night is calm', status: 'planned' },
+  ])
+  const first = applyPlanDecision({
+    state: s,
+    chosen: { action: 'walk', params: { to: 'board' }, doing: 'walking to the notice board', because: 'the board pulls me over' },
+    now: dayPlanNow,
+    firstDecision: true,
+  })
+  if (first.choice !== 'break') return `the first mismatched pick did not drop the part: ${first.choice}`
+  const dropped = { ...(s.plan?.parts?.[0] ?? {}) }
+  if (dropped.status !== 'dropped') return `the broken plan part is not dropped: ${JSON.stringify(dropped)}`
+  const second = applyPlanDecision({
+    state: s,
+    chosen: {
+      action: 'look',
+      params: { at: 'board' },
+      doing: 'looking at the board',
+      planChoice: 'revise',
+      planWhy: 'the board asks for a new line',
+      planPart: { what: 'answer the board my own way', why: 'the board asks for a new line' },
+    },
+    now: new Date(dayPlanNow.getTime() + 60_000),
+    firstDecision: false,
+  })
+  if (second.choice !== 'revise') return `a later pick could not revise an active part: ${second.choice}`
+  const after = s.plan?.parts?.[0]
+  if (after?.status !== 'dropped') return 'a dropped part came back inside the same block'
+  if (after?.what !== dropped.what || after?.note !== dropped.note)
+    return `a dropped part changed inside the same block: ${JSON.stringify(after)}`
   return null
 })

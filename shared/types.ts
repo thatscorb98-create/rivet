@@ -401,7 +401,9 @@ export type Plan = {
   /** last night's reflection, when it fed this day's plan */
   fromReflection?: string
   /** set when a pressing need changed the plan for this block */
-  replan?: { at: string; need: string; why: string } | null
+  replan?: { at: string; need: string; why: string; block?: string } | null
+  /** needs already replanned while they stay past the high mark; cleared when one falls below */
+  needsHandled?: string[]
 }
 
 export type Review = { at: string; outcome: PlanOutcome; text: string }
@@ -832,7 +834,7 @@ export type DecisionRecord = {
   /** why he broke, revised, dropped, added or replanned, in plain words */
   planWhy?: string
   /** the real memories the current mood brought back for this pick */
-  memories?: { kind: 'memory' | 'wonder' | 'painting'; text: string; why: string }[]
+  memories?: { kind: 'memory' | 'wonder' | 'painting'; text: string; why: string; feeling?: Feeling }[]
   secs: number
   model: string | null
 }

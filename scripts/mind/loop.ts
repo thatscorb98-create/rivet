@@ -5,6 +5,7 @@ import type {
   CreatureState,
   DecisionRecord,
   EventKind,
+  Feeling,
   Intention,
   LastCall,
   Plan,
@@ -19,6 +20,7 @@ import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf 
 import { carryQuestion, lookupIdeaOf, nextQuestion } from '../../shared/questions'
 import { redact } from '../../shared/redact'
 import {
+  becauseUsedForSameAct,
   chooseBecause,
   fillerOfferOf,
   offersOf,
@@ -1029,6 +1031,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     ...(prevDaily?.day === daily.day && prevDaily?.dayMadeAt ? { dayMadeAt: prevDaily.dayMadeAt } : {}),
     ...(prevDaily?.day === daily.day && prevDaily?.fromReflection ? { fromReflection: prevDaily.fromReflection } : {}),
     replan: null,
+    needsHandled: prevDaily?.day === daily.day ? [...(prevDaily.needsHandled ?? [])] : [],
   }
   state.plan = plan
   const blockReplan = applyHighNeedReplan(state, blockStart)
@@ -1037,6 +1040,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     plan.part = state.plan?.part ?? plan.part
     plan.partNote = blockReplan.why
     plan.replan = state.plan?.replan ?? plan.replan
+    plan.needsHandled = state.plan?.needsHandled ?? plan.needsHandled
     state.plan = plan
     event(state, 'intention', `the plan replanned: ${blockReplan.why}`)
     args.log(`plan replanned: ${blockReplan.why}`)
@@ -1095,12 +1099,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     planPart: string
     planChoice: PlanDecision['choice']
     planWhy?: string
-    memories: { kind: 'memory' | 'wonder' | 'painting'; text: string; why: string }[]
+    memories: { kind: 'memory' | 'wonder' | 'painting'; text: string; why: string; feeling: Feeling }[]
   } => ({
     planPart: partText || currentPlanPartLine(),
     planChoice: choice,
     ...(why ? { planWhy: why } : {}),
-    memories: recalledBlock.items.map((m) => ({ kind: m.kind, text: m.text, why: m.why })),
+    memories: recalledBlock.items.map((m) => ({ kind: m.kind, text: m.text, why: m.why, feeling: m.feeling })),
   })
 
   while (covered < blockSecs) {
@@ -2328,11 +2332,16 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       break
     }
     if (!chosen.because) chosen.because = stateBecauseOf(state, offer, clockNow()) || quietBecauseOf(state)
-    if (!carriedAct) {
-      const fresh = chooseBecause(state, chosen.action, offer, chosen.because, clockNow())
-      if (fresh.repeated && fresh.because !== chosen.because)
-        event(state, 'decide', `because repeated another act's line, so his state gives: ${fresh.because}`)
-      chosen.because = fresh.because
+    // A carried reason goes through the same repeat guard when that same act
+    // used the line in the last hour. A fresh carried line for another act of
+    // the same intention is left as it is.
+    const carriedLine = /^I am still with what I chose:/i.test(chosen.because)
+    const guardLine = !carriedLine || becauseUsedForSameAct(state, chosen.action, chosen.because, clockNow())
+    if (guardLine) {
+      const guardedBecause = chooseBecause(state, chosen.action, offer, chosen.because, clockNow())
+      if (guardedBecause.repeated && guardedBecause.because !== chosen.because)
+        event(state, 'decide', `because line was already used in the last hour, so his state gives: ${guardedBecause.because}`)
+      chosen.because = guardedBecause.because
     }
     blockPrev = chosen
     // the depth he chose: it is his, and it lasts past this block

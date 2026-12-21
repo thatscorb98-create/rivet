@@ -1832,6 +1832,24 @@ export function recentBecauseLines(state: CreatureState, action: string, now: Da
   return out
 }
 
+/** True when this exact line was already used by the same act in the last hour. */
+export function becauseUsedForSameAct(
+  state: CreatureState,
+  action: string,
+  line: string,
+  now: Date = new Date(),
+): boolean {
+  const cleanLine = String(line ?? '').trim().toLowerCase()
+  if (!cleanLine) return false
+  const cutoff = now.getTime() - 60 * 60_000
+  return (state.decisions ?? []).some((d) => {
+    if (d.action !== action) return false
+    if (String(d.because ?? '').trim().toLowerCase() !== cleanLine) return false
+    const at = Date.parse(String(d.at ?? ''))
+    return !Number.isFinite(at) || at >= cutoff
+  })
+}
+
 /** A model `because` that repeats any line used in the last hour is treated as blank. */
 export function chooseBecause(
   state: CreatureState,
