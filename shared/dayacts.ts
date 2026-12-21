@@ -360,7 +360,7 @@ const actPhrase = (action: string): string => ACT_WORDS[action] ?? `did ${action
 export function repairAnswerReadClaims(state: CreatureState): boolean {
   const realReads = (state.lookups ?? []).filter((l) => l && !l.fallback && (l.lines ?? []).length > 0)
   const readClaim = /\b(?:looked up|look up|read that|read about|read the page)\b/i
-  const badTopic = /\b(?:track listing|cast recording|studio album|soundtrack|tv series|reality tv|season \d+|bigg boss)\b/i
+  const badTopic = /\b(?:track listings?|cast recordings?|studio albums?|soundtracks?|tv series|reality tv|season \d+|bigg boss)\b/i
   let changed = false
   for (const a of state.answers ?? []) {
     if (!a || typeof a.words !== 'string') continue

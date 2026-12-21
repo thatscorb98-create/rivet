@@ -16227,5 +16227,11 @@ check(434, 'the day answer is built only from ok true acts, fails the q34 track-
   if (!/bucket|wheelbarrow/i.test(prompt.user)) return 'the day answer prompt lost the real sandbox acts'
   if (!journalClaimsMissedRead(s, 'Today I looked up track listings and felt wonder.'))
     return 'the journal guard accepted a reading claim with no real readable lookup'
+  const plural = q34State()
+  cleanLookupFailures(plural)
+  plural.answers = [{ id: 'ans-plural', at: '2026-12-21T13:30:00.000Z', words: 'I carried a bucket. The track listings stayed with me.' }] as never
+  if (!repairAnswerReadClaims(plural)) return 'an answer with the plural track listings claim was not repaired'
+  const pluralWords = String(((plural.answers ?? [])[0] as unknown as { words?: string })?.words ?? '')
+  if (/track listings/i.test(pluralWords) || !/bucket/i.test(pluralWords)) return `the plural track listings claim remained: ${pluralWords}`
   return null
 })
