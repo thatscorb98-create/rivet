@@ -153,26 +153,30 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 10.18,
+  "hour": 10.2,
   "localDate": "2026-12-21",
   "lastAction": "house",
   "lastResult": "You sat at the porch of the house and looked out over the yard while it is morning.",
-  "thought": "Sitting on the porch chair, I watch the light on the house.",
-  "thoughtAt": "2026-12-21T15:11:45.850Z",
+  "thought": "I sat in the morning yard and found nothing to paint",
+  "thoughtAt": "2026-12-21T15:10:46.895Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T15:10:46.734Z",
-  "ticks": 10196,
+  "lastTick": "2026-12-21T15:13:13.710Z",
+  "ticks": 10197,
   "plan": {
     "goal": "find an answer or read what is here",
-    "steps": [],
+    "steps": [
+      "walking to the house",
+      "looking at the porch",
+      "sit down"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-21T15:10:49.061Z",
-    "endsAt": "2026-12-21T15:15:49.061Z",
-    "outcome": "running",
+    "endsAt": "2026-12-21T15:12:27.850Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: the yard in morning light, no picture made I sat but did not paint a picture I could read; the yard held no subject to paint",
     "acts": [
       {
         "at": "house",
@@ -519,7 +523,8 @@
         }
       ]
     },
-    "sideIntention": "try sit"
+    "sideIntention": "try sit",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -10441,7 +10446,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 17154,
+  "signalsSeenId": 17155,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10625,31 +10630,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50829504584-b3",
-    "at": "2026-12-21T15:11:45.855Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-21T15:09:28.560Z",
-      "kind": "validate",
-      "text": "pin is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-21T15:09:28.564Z",
-      "kind": "decide",
-      "text": "plan revise: I have a word to say about the board"
-    },
-    {
-      "at": "2026-12-21T15:09:28.574Z",
-      "kind": "intention",
-      "text": "dropped: notice board because I want to answer what the board says"
-    },
-    {
-      "at": "2026-12-21T15:09:28.575Z",
-      "kind": "act",
-      "text": "my finger taps the board (20 s)"
-    },
     {
       "at": "2026-12-21T15:09:28.575Z",
       "kind": "result",
@@ -10835,6 +10817,26 @@
       "at": "2026-12-21T15:11:45.855Z",
       "kind": "memory",
       "text": "kept: You sat at the porch of the house and looked out over the yard while it is morning."
+    },
+    {
+      "at": "2026-12-21T15:12:28.036Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-21T15:12:28.067Z",
+      "kind": "observe",
+      "text": "It is day 15, 10:11. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
+    },
+    {
+      "at": "2026-12-21T15:12:28.068Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T15:12:28.068Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 82 of 300 seconds: walking to the house; looking at the porch; sit down"
     }
   ],
   "lastCall": {
