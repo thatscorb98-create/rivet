@@ -345,6 +345,45 @@ export type DroppedPart = {
   endHour?: number
 }
 
+/** One fixed part of the saved daily rhythm: wake to night wind-down. */
+export type RhythmKey = 'wake' | 'morning' | 'midday' | 'afternoon' | 'evening' | 'night'
+
+export type RhythmPart = {
+  key: RhythmKey
+  /** the label shown in the day plan */
+  at: string
+  startHour: number
+  endHour: number
+  /** the part goal in his own words */
+  what: string
+  /** why this part is in the day */
+  why: string
+  /** the short closed list of acts that fit this part */
+  acts: string[]
+}
+
+export type RhythmLogEntry = {
+  day: string
+  key: string
+  at: string
+  status: 'done' | 'partly' | 'nothing'
+  /** one short honest line: done, partly or nothing kept */
+  line: string
+  actsDone: number
+  closedBy: 'time' | 'goal' | 'blocked'
+  atHour: number
+}
+
+/** The saved daily rhythm: the same shape every day, adjusted only by what the day taught him. */
+export type DayRhythm = {
+  version: 1
+  day: string
+  madeAt: string
+  parts: RhythmPart[]
+  adjustments: { day: string; key: string; reason: string }[]
+  log: RhythmLogEntry[]
+}
+
 /** One loose part of the day's plan: a time, what, and one plain reason. */
 export type DayPart = {
   /** a time of day or clock time, in his own words: "late morning", "afternoon", "19:00" */
@@ -365,6 +404,17 @@ export type DayPart = {
   /** when the pause began and when it lifts, so the part comes back */
   pausedAt?: string
   pausedUntil?: string
+  /** saved rhythm part key and its closed act list, when this part comes from the rhythm */
+  key?: RhythmKey
+  acts?: string[]
+  /** how a closed rhythm part went: done, partly or nothing kept */
+  outcome?: 'done' | 'partly' | 'nothing'
+  resultLine?: string
+  closedAt?: string
+  closedBy?: 'time' | 'goal' | 'blocked'
+  actsDone?: number
+  blockedActs?: string[]
+  goalReachedAt?: string
 }
 
 /** What he wrote at night about the real day, fed into the next morning's plan. */
@@ -433,6 +483,8 @@ export type Plan = {
   replan?: { at: string; need: string; why: string; block?: string } | null
   /** needs already replanned while they stay past the high mark; cleared when one falls below */
   needsHandled?: string[]
+  /** the saved daily rhythm that runs the day: wake, morning, midday, afternoon, evening and night wind-down */
+  rhythm?: DayRhythm
 }
 
 export type Review = { at: string; outcome: PlanOutcome; text: string }

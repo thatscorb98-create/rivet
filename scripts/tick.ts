@@ -57,6 +57,7 @@ import { syncStateInterests } from './mind/interest-sync'
 import { isQuestionThought } from '../shared/thought-topics'
 import { refreshTopicReflections } from './mind/reflections'
 import { ensureDayPlan, reflectOnDay } from './mind/dayplan'
+import { ensureWorkflow } from './mind/workflow'
 import { mirrorInnerLife } from './mind/inner-sync'
 import { normalizeActLog } from './mind/trace'
 import { refreshInnerLife } from './mind/inner-life'
@@ -323,6 +324,8 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   // Plain-writing pass over every stored sentence he shows, and repair old
   // wonders and an old open-window dropped part at the start of the run.
   const planFixes = tidyDayPlan(state, now)
+  const workflowFixes = ensureWorkflow(state, now)
+  if (workflowFixes) planFixes.push(`saved rhythm updated (${workflowFixes})`)
   const wonderFixes = tidyWonders(state, now)
   const plainFixes = tidyPlainText(state)
   const journalFixes = tidyJournal(state)

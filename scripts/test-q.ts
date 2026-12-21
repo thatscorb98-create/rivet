@@ -71,6 +71,7 @@ import {
   goalNeedsPlain,
   planGoalFor,
   plainPlanGoal,
+  planPromptOf,
   plainObservationNote,
   plainPlanWhy,
   reasonForSubject,
@@ -16368,5 +16369,298 @@ check(437, 'reconcileAsks repairs the stale live brush ask from the real chat re
   const rows = askRows(s)
   if (rows.length !== 1 || rows[0].status !== 'answered' || rows[0].answer !== liveAnswerText || rows[0].answeredAt !== liveAnswerAt)
     return `the repaired ask row is wrong: ${JSON.stringify(rows)}`
+  return null
+})
+// Checks 438-445: the saved daily rhythm.
+// Corbin's words: a workflow that can be saved for his automation so it is not
+// stressing itself out. The exact q39 live state is kept as a fixture and every
+// check here runs on that state or on a day built from it.
+import { advanceWorkflow, ensureWorkflow, freeTimeActs, noteWorkflowFailure, noteWorkflowSuccess, openRhythmPart, pickFreeTimeAct, skipBlockedAct } from './mind/workflow'
+
+const q39Workflow = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q39-workflow.json'), 'utf8')) as CreatureState
+
+const freshRhythmState = (day: string, hour: number, frustration = 0.5): CreatureState => {
+  const s = q39Workflow()
+  delete (s as unknown as { plan?: unknown }).plan
+  s.localDate = day
+  s.day = 16
+  s.hour = hour
+  s.frustration = frustration
+  s.hisAsks = []
+  s.blockedActs = []
+  ;(s.plan as unknown) = undefined
+  return s
+}
+
+const openPartsPastEnd = (s: CreatureState): { what: string; endHour?: number }[] =>
+  (s.plan?.parts ?? [])
+    .filter((p) => p && p.status !== 'done' && p.status !== 'dropped' && p.status !== 'missed' && Number.isFinite(p.endHour) && Number(s.hour) >= Number(p.endHour))
+    .map((p) => ({ what: p.what, endHour: p.endHour }))
+
+// Check 438: the exact q39 state gets the saved rhythm, the stale 8-12.5 brush
+// part closes as done because its answer is in state, frustration falls, no part
+// is left planned past its end hour, and the next part waits for its own time.
+check(438, 'the exact q39 state closes the stale brush part as done, saves six rhythm parts, and leaves no part planned past its end', () => {
+  const s = q39Workflow()
+  const now = new Date('2026-12-21T14:37:14.229Z')
+  if (s.hour !== 9.62 || Number(s.frustration) !== 1) return `the q39 fixture changed: hour ${s.hour}, frustration ${s.frustration}`
+  const changed = ensureWorkflow(s, now)
+  if (!changed) return 'ensureWorkflow made no change on q39'
+  const rhythm = s.plan?.rhythm
+  if (!rhythm || rhythm.day !== '2026-12-21') return 'the rhythm was not saved in state for the q39 day'
+  if (rhythm.parts.length !== 6) return `the saved rhythm has ${rhythm.parts.length} parts, not 6`
+  const keys = rhythm.parts.map((p) => p.key).join(',')
+  if (keys !== 'wake,morning,midday,afternoon,evening,night') return `the rhythm keys are wrong: ${keys}`
+  const morning = s.plan!.parts?.find((p) => p.key === 'morning')
+  if (!morning || morning.what !== 'find an answer to my question about brushes') return `the live brush goal was lost: ${JSON.stringify(morning)}`
+  if (morning.status !== 'done' || morning.outcome !== 'done' || morning.closedBy !== 'goal')
+    return `the q39 brush part did not close done on its answer: ${JSON.stringify(morning)}`
+  if (!/done/i.test(morning.resultLine ?? '')) return `the brush part has no honest done line: ${morning.resultLine}`
+  const past = openPartsPastEnd(s)
+  if (past.length) return `a part is still open past its end hour: ${JSON.stringify(past)}`
+  if (Number(s.frustration) >= 1) return `frustration did not fall when the part closed well: ${s.frustration}`
+  const midday = s.plan!.parts?.find((p) => p.key === 'midday')
+  if (!midday || midday.status !== 'planned') return `midday is not planned: ${JSON.stringify(midday)}`
+  if (openRhythmPart(s, 9.62)) return 'a part is open in the gap before midday at 11'
+  if (!s.plan?.openTime) return 'the gap before midday is not free time'
+  const log = rhythm.log.filter((e) => e.day === '2026-12-21')
+  if (!log.some((e) => e.key === 'morning' && e.status === 'done' && e.closedBy === 'goal')) return 'the rhythm log has no done entry for morning'
+  ensureWorkflow(s, now)
+  if (s.plan?.rhythm?.log.filter((e) => e.key === 'morning' && e.day === '2026-12-21').length !== 1)
+    return 'a second ensure duplicated the morning close in the rhythm log'
+  return null
+})
+
+// Check 439: a simulated full day from wake through the night wind-down. Every
+// part closes at its own end hour, nothing stays planned past its end, and each
+// close records one honest line.
+check(439, 'a simulated full day closes all six rhythm parts at their end hours with honest lines and no part planned past end', () => {
+  const s = freshRhythmState('2026-12-22', 5.1, 0.5)
+  const steps = [5.1, 7.9, 8.1, 10.9, 11.1, 13.9, 14.1, 17.9, 18.1, 20.9, 21.1, 23.4, 23.6]
+  for (const h of steps) {
+    s.hour = h
+    ensureWorkflow(s, new Date(`2026-12-22T${String(Math.floor(h)).padStart(2, '0')}:${h % 1 ? '30' : '00'}:00Z`))
+    const past = openPartsPastEnd(s)
+    if (past.length) return `at hour ${h} a part is open past its end: ${JSON.stringify(past)}`
+  }
+  const parts = s.plan?.parts ?? []
+  if (parts.length !== 6) return `the day has ${parts.length} parts, not 6`
+  for (const p of parts) {
+    if (p.status !== 'done' || p.closedBy !== 'time') return `part ${p.key} did not close by time: ${JSON.stringify(p)}`
+    if (p.outcome !== 'nothing' || !/nothing kept/i.test(p.resultLine ?? ''))
+      return `part ${p.key} has the wrong honest close line: ${p.outcome} ${p.resultLine}`
+  }
+  const log = s.plan?.rhythm?.log.filter((e) => e.day === '2026-12-22') ?? []
+  if (log.length !== 6) return `the day log has ${log.length} closes, not 6`
+  if (openRhythmPart(s, 23.6)) return 'a part is still open after the night wind-down ended'
+  return null
+})
+
+// Check 440: goal close, real failure, and the blocked-act skip. A blocked act
+// skips to the next act in the part list, all blocked closes the part, and none
+// of it raises frustration.
+check(440, 'a reached goal closes the part well, a real failure raises frustration, and a blocked act skips without raising it until all acts are blocked', () => {
+  const s = freshRhythmState('2026-12-22', 9.0, 0.5)
+  ensureWorkflow(s, new Date('2026-12-22T14:00:00Z'))
+  const morning = openRhythmPart(s)
+  if (!morning || morning.key !== 'morning') return `morning is not the open part at 09:00: ${JSON.stringify(morning)}`
+  noteWorkflowFailure(s, false, '2026-12-22T14:00:01Z')
+  if (s.frustration !== 0.5) return `a non-real failure raised frustration: ${s.frustration}`
+  noteWorkflowFailure(s, true, '2026-12-22T14:00:02Z')
+  if (Number(s.frustration) <= 0.5) return `a real failure did not raise frustration: ${s.frustration}`
+  const afterFail = Number(s.frustration)
+  noteWorkflowSuccess(s, 'paint', { subject: 'a tree' }, '2026-12-22T14:01:00Z', new Date('2026-12-22T14:01:00Z'))
+  if (morning.status !== 'done' || morning.outcome !== 'done' || morning.closedBy !== 'goal')
+    return `the paint act did not close the morning goal: ${JSON.stringify(morning)}`
+  if (Number(s.frustration) >= afterFail) return `frustration did not fall on a done close: ${s.frustration}`
+
+  s.hour = 11.2
+  advanceWorkflow(s, new Date('2026-12-22T16:12:00Z'))
+  const midday = openRhythmPart(s)
+  if (!midday || midday.key !== 'midday') return `midday is not open at 11:12: ${JSON.stringify(midday)}`
+  const beforeSkip = Number(s.frustration)
+  const first = midday.acts?.[0] ?? ''
+  if (!first) return 'midday has no act list'
+  skipBlockedAct(s, first, 'already tried', '2026-12-22T16:12:01Z')
+  if (Number(s.frustration) !== beforeSkip) return `a blocked skip raised frustration: ${beforeSkip} -> ${s.frustration}`
+  if ((midday.status as string) === 'done') return 'the part closed on one blocked act instead of skipping'
+  const fam = openPartFamilyFor(s, 11.2)
+  if (!fam || fam.acts.includes(first)) return `the blocked act ${first} is still in the part's open list: ${JSON.stringify(fam)}`
+  if (fam.acts[0] !== midday.acts?.[1]) return `the skip did not lead to the next act in the list: ${fam.acts[0]} vs ${midday.acts?.[1]}`
+  for (const act of (midday.acts ?? []).slice(1)) skipBlockedAct(s, act, 'already tried', '2026-12-22T16:12:02Z')
+  if (midday.status !== 'done' || midday.outcome !== 'nothing' || midday.closedBy !== 'blocked')
+    return `the all-blocked part did not close as blocked: ${JSON.stringify(midday)}`
+  if (Number(s.frustration) !== beforeSkip) return `blocked skips changed frustration: ${beforeSkip} -> ${s.frustration}`
+  if (!/nothing kept/i.test(midday.resultLine ?? '')) return `the blocked close line is not honest: ${midday.resultLine}`
+  return null
+})
+
+// Check 441: free time comes from always-open acts that fit the current part,
+// never a fallback like "taking the next step for myself".
+check(441, 'free time picks an always-open act that fits the current part and never the next-step fallback', () => {
+  const s = freshRhythmState('2026-12-22', 10.2, 0.4)
+  ensureWorkflow(s, new Date('2026-12-22T15:12:00Z'))
+  const morning = openRhythmPart(s)
+  if (!morning) return 'morning is not open'
+  noteWorkflowSuccess(s, 'paint', { subject: 'water' }, '2026-12-22T15:12:01Z', new Date('2026-12-22T15:12:01Z'))
+  if (openRhythmPart(s, 10.2)) return 'a part is still open in free time'
+  const free = freeTimeActs(s, 10.2)
+  if (!free.length) return 'free time has no always-open acts'
+  for (const a of free) if (!['sit', 'look', 'examine', 'walk', 'paint', 'draw', 'write', 'readboard'].includes(a)) return `free time offered a non-open act: ${a}`
+  for (const must of ['sit', 'look', 'examine', 'walk']) if (!free.includes(must)) return `free time is missing ${must}: ${free.join(',')}`
+  const picked = pickFreeTimeAct(s, ['lookup', 'sit', 'examine'], 10.2)
+  if (picked !== 'sit') return `free time did not pick the open act sit: ${picked}`
+  const prompt = planPromptOf(s)
+  if (/taking the next step for myself/i.test(prompt)) return 'the free-time prompt still offers the next-step fallback'
+  if (!/free time/i.test(prompt) || !/sit, look, examine, walk/i.test(prompt)) return `the free-time prompt does not name open acts: ${prompt}`
+  const active = freshRhythmState('2026-12-22', 9.0, 0.4)
+  ensureWorkflow(active, new Date('2026-12-22T14:00:00Z'))
+  const fit = freeTimeActs(active, 9.0)
+  const partActs = openRhythmPart(active, 9.0)?.acts ?? []
+  if (!fit.length || fit.some((a) => !partActs.includes(a))) return `free time in the open part does not fit its list: ${fit.join(',')}`
+  return null
+})
+
+// Check 442: the rhythm carries to tomorrow, adjusted only by what the day
+// taught: a part never reached is dropped and a part that ran too long is made
+// shorter, while goals and act lists stay the same shape.
+check(442, 'the saved rhythm carries to tomorrow, drops a never-reached part and shortens a part that ran too long', () => {
+  const s = freshRhythmState('2026-12-22', 5.1, 0.4)
+  ensureWorkflow(s, new Date('2026-12-22T10:00:00Z'))
+  const wake = openRhythmPart(s)
+  if (!wake || wake.key !== 'wake') return `wake is not open at 05:06: ${JSON.stringify(wake)}`
+  s.hour = 8.1
+  ensureWorkflow(s, new Date('2026-12-22T13:06:00Z'))
+  if (wake.status !== 'done' || wake.outcome !== 'nothing' || wake.closedBy !== 'time')
+    return `the never-reached wake part did not close honestly: ${JSON.stringify(wake)}`
+  s.hour = 9.0
+  noteWorkflowSuccess(s, 'sit', {}, '2026-12-22T14:00:00Z', new Date('2026-12-22T14:00:00Z'))
+  const morning = openRhythmPart(s, 9.0)
+  if (!morning || morning.key !== 'morning') return 'morning is not open at 09:00'
+  if (morning.status === 'done') return 'a free sit act wrongly closed the morning making goal'
+  s.hour = 11.1
+  ensureWorkflow(s, new Date('2026-12-22T16:06:00Z'))
+  if (morning.outcome !== 'partly' || morning.closedBy !== 'time') return `the too-long morning part did not close partly: ${JSON.stringify(morning)}`
+  const before = s.plan?.rhythm
+  const morningActs = [...(before?.parts.find((p) => p.key === 'morning')?.acts ?? [])]
+  const morningWhat = before?.parts.find((p) => p.key === 'morning')?.what ?? ''
+  const madeAt = before?.madeAt ?? ''
+  s.localDate = '2026-12-23'
+  s.day = 17
+  s.hour = 5.1
+  ensureWorkflow(s, new Date('2026-12-23T10:00:00Z'))
+  const next = s.plan?.rhythm
+  if (!next || next.day !== '2026-12-23') return 'the rhythm did not carry to the next day'
+  if (!next.madeAt || next.madeAt === madeAt) return 'the carried rhythm kept yesterday madeAt'
+  if (next.parts.length < 4 || next.parts.length > 6) return `the carried rhythm has ${next.parts.length} parts, outside 4-6`
+  if (next.parts.some((p) => p.key === 'wake')) return 'the never-reached wake part was not dropped'
+  const nextMorning = next.parts.find((p) => p.key === 'morning')
+  if (!nextMorning) return 'the morning part was lost when carrying'
+  if (nextMorning.what !== morningWhat) return 'the morning goal changed when carrying'
+  if (JSON.stringify(nextMorning.acts) !== JSON.stringify(morningActs)) return 'the morning act list changed when carrying'
+  const wakeAdj = next.adjustments.some((a) => a.day === '2026-12-23' && a.key === 'wake' && /never reached/i.test(a.reason))
+  const morningAdj = next.adjustments.some((a) => a.day === '2026-12-23' && a.key === 'morning' && /shortened/i.test(a.reason))
+  if (!wakeAdj || !morningAdj) return `the carry adjustments are missing: ${JSON.stringify(next.adjustments)}`
+  if (Number(nextMorning.endHour) >= 11) return `the too-long morning part was not shortened: ${nextMorning.startHour}-${nextMorning.endHour}`
+  const active = openRhythmPart(s, 5.1)
+  if (!active || active.key !== 'morning' || active.status !== 'planned') return `the carried day did not start with morning open: ${JSON.stringify(active)}`
+  if (openPartsPastEnd(s).length) return 'the carried day has an open part past its end'
+  return null
+})
+
+// Check 443: a tick crash mid-day survives through the saved JSON state. The
+// closed parts stay closed, the next part starts at its own time, and nothing
+// is remade or duplicated.
+check(443, 'a restart mid-day keeps the saved rhythm, closed statuses and log, and opens the next part at its own time', () => {
+  const s = q39Workflow()
+  ensureWorkflow(s, new Date('2026-12-21T14:37:14.229Z'))
+  const madeAt = s.plan?.rhythm?.madeAt
+  const logBefore = s.plan?.rhythm?.log.length ?? 0
+  const morningBefore = JSON.stringify(s.plan!.parts?.find((p) => p.key === 'morning'))
+  const after = JSON.parse(JSON.stringify(s)) as CreatureState
+  after.hour = 12.2
+  const changed = ensureWorkflow(after, new Date('2026-12-21T17:12:00Z'))
+  if (!changed) return 'the restarted state made no advance to the midday part'
+  if (after.plan?.rhythm?.madeAt !== madeAt) return 'the restart remade the rhythm'
+  if ((after.plan?.rhythm?.log.length ?? 0) < logBefore) return 'the restart lost rhythm log entries'
+  if (JSON.stringify(after.plan!.parts?.find((p) => p.key === 'morning')) !== morningBefore)
+    return 'the restart changed the already closed morning part'
+  const active = openRhythmPart(after, 12.2)
+  if (!active || active.key !== 'midday' || active.status !== 'planned')
+    return `the midday part did not open at its own time after restart: ${JSON.stringify(active)}`
+  if (after.plan?.part === null || after.plan?.openTime) return 'the restarted block has no active midday part'
+  if (openPartsPastEnd(after).length) return 'the restarted state has an open part past its end'
+  if (after.plan?.rhythm?.log.filter((e) => e.day === '2026-12-21' && e.key === 'morning').length !== 1)
+    return 'the restart duplicated the morning close'
+  return null
+})
+
+// Check 444: the recent live walk and stand decisions with an empty say get a
+// real line from the act itself, with no invented feeling and no new act.
+check(444, 'the exact q39 empty walk and stand decision says are filled with real act lines and no invented feeling', () => {
+  const s = q39Workflow()
+  const before = (s.decisions ?? []).filter((d) => !plainWriting(d.say ?? '')).length
+  if (before === 0) return 'the q39 fixture has no empty decision say to repair'
+  const fixed = tidySpeech(s)
+  if (!fixed) return 'tidySpeech did not fill the empty decision says'
+  const recent = (s.decisions ?? []).slice(-12)
+  const stillEmpty = recent.filter((d) => !plainWriting(d.say ?? ''))
+  if (stillEmpty.length) return `${stillEmpty.length} recent decisions still have an empty say`
+  const walk = (s.decisions ?? []).slice().reverse().find((d) => d.action === 'walk')
+  const stand = (s.decisions ?? []).slice().reverse().find((d) => d.action === 'stand')
+  for (const d of [walk, stand]) {
+    if (!d) return 'the q39 walk or stand decision is missing'
+    if (!/^I\s/.test(String(d.say ?? '').trim())) return `the repaired ${d.action} line is not a plain first-person line: ${d.say}`
+    if (sayLineBad(String(d.say ?? ''))) return `the repaired ${d.action} line is a bad line: ${d.say}`
+    if (/\b(?:feel|feels|felt|happy|sad|angry|anxious|calm|frustrat\w*)\b/i.test(String(d.say ?? '')))
+      return `the repaired ${d.action} line invented a feeling: ${d.say}`
+  }
+  if (!/\bwalk\b/i.test(String(walk?.say ?? ''))) return `the walk line does not name the walk: ${walk?.say}`
+  if (!/\bstand\b/i.test(String(stand?.say ?? ''))) return `the stand line does not name the stand: ${stand?.say}`
+  if (!plainWriting(s.activity ?? '')) return 'the top activity line would show blank'
+  return null
+})
+
+// Check 445: the rhythm shape is a real day, each part has its own goal and a
+// closed list of fitting acts, and no new goal is invented while a part is open.
+check(445, 'the saved rhythm has six day parts with own-word goals and fitting act lists, and an open part never accepts a new invented goal', () => {
+  const s = freshRhythmState('2026-12-22', 9.0, 0.4)
+  ensureWorkflow(s, new Date('2026-12-22T14:00:00Z'))
+  const parts = s.plan?.parts ?? []
+  if (parts.length !== 6) return `the rhythm has ${parts.length} parts, not 6`
+  const expected = ['wake', 'morning', 'midday', 'afternoon', 'evening', 'night']
+  for (let i = 0; i < expected.length; i++) {
+    const p = parts[i]
+    if (!p || p.key !== expected[i]) return `part ${i} is not ${expected[i]}: ${JSON.stringify(p)}`
+    if (!p.what || !p.why) return `part ${p.key} has no goal or reason in his own words`
+    if (!Array.isArray(p.acts) || p.acts.length < 3) return `part ${p.key} has no short closed act list: ${JSON.stringify(p.acts)}`
+    if (p.acts.some((a) => !a || typeof a !== 'string')) return `part ${p.key} has a bad act in its list`
+    if (new Set(p.acts).size !== p.acts.length) return `part ${p.key} repeats an act in its list`
+    if (!(Number(p.endHour) > Number(p.startHour))) return `part ${p.key} has no real time window`
+  }
+  const active = openRhythmPart(s, 9.0)
+  if (!active || active.key !== 'morning') return 'morning is not the open part at 09:00'
+  const before = JSON.stringify(s.plan!.parts!.map((p) => ({ key: p.key, what: p.what, acts: p.acts })))
+  const countBefore = s.plan!.parts!.length
+  const decision = applyPlanDecision({
+    state: s,
+    chosen: {
+      action: 'paint',
+      params: { subject: 'a tree' },
+      because: 'I want to paint a tree',
+      say: 'I want to paint a tree',
+      think: '',
+      next: '',
+      planChoice: 'add',
+      planPart: { what: 'a brand new invented goal', at: 'evening', why: 'I want something else' },
+    },
+    now: new Date('2026-12-22T14:05:00Z'),
+  })
+  if (!decision) return 'applyPlanDecision returned nothing'
+  const after = JSON.stringify(s.plan!.parts!.map((p) => ({ key: p.key, what: p.what, acts: p.acts })))
+  if (after !== before) return 'an open rhythm part accepted a changed or invented goal'
+  if (s.plan!.parts!.length !== countBefore) return 'an open rhythm part added another goal part'
+  if (s.plan!.parts!.some((p) => /brand new invented goal/i.test(p.what))) return 'the invented goal reached the day plan'
   return null
 })

@@ -62,6 +62,7 @@ import { settlePendingPainting, type JudgeFn } from './easel'
 import { newestWork, readWork, takeLines, workOf } from './work'
 import { goalAction, pickOffer, placeFor, realActs, workAt } from './rhythm'
 import { blockIsFull, narrowedToWork, owesMaking, REAL_WORK, stillRunReason, STILL } from './day'
+import { ensureWorkflow, freeTimeActs, noteWorkflowFailure, noteWorkflowSuccess, skipBlockedAct } from './workflow'
 import { statueOf } from '../../shared/statue'
 import { likeLean, likeWeight, nextSmallGoal } from './likes'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
@@ -1127,8 +1128,17 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       : {}),
     replan: null,
     needsHandled: prevDaily?.day === daily.day ? [...(prevDaily.needsHandled ?? [])] : [],
+    ...(prevDaily?.day === daily.day && prevDaily.rhythm ? { rhythm: prevDaily.rhythm } : {}),
   }
   state.plan = plan
+  if (plan.rhythm) {
+    tickClock(state, blockStart)
+    ensureWorkflow(state, blockStart)
+    plan.parts = state.plan.parts ?? plan.parts
+    plan.part = state.plan.part ?? null
+    plan.openTime = state.plan.openTime
+    plan.goal = state.plan.goal || plan.goal
+  }
   const planHour = (): number => (Number.isFinite(state.hour) ? Number(state.hour) : 12)
   const goalFromOpenPart = (fallback = ''): string =>
     openPartSentence(state.plan ?? plan, planHour()) || planGoalFor(state, state.plan ?? plan, fallback)
@@ -1467,6 +1477,17 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       })
       if (kept.length) can = kept
     }
+    // The saved rhythm advances at the real block clock, so a part closes at its
+    // end hour even inside one block and the next part starts at its own time.
+    if (state.plan?.rhythm) {
+      tickClock(state, clockNow())
+      if (ensureWorkflow(state, clockNow())) {
+        plan.parts = state.plan.parts ?? plan.parts
+        plan.part = state.plan.part ?? null
+        plan.openTime = state.plan.openTime
+        plan.goal = state.plan.goal || plan.goal
+      }
+    }
     // Inside an open part, act choice comes from that part's own act family.
     // A making part picks make acts first; a reading part picks read or examine.
     // Walking and standing are fillers between real acts, never the whole block.
@@ -1480,7 +1501,18 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (partFam) {
       const famCan = can.filter((o) => famAct(o) || o.name === 'obey' || famWalk(o))
       if (famCan.length) {
-        can = famCan
+        // A rhythm part skips blocked acts to the next act in its own closed list.
+        if (partFam.rhythm) {
+          const order = partFam.acts
+          can = famCan
+            .map((o, i) => ({ o, i }))
+            .sort((a, b) => {
+              const ai = order.indexOf(String(a.o.name))
+              const bi = order.indexOf(String(b.o.name))
+              return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi) || a.i - b.i
+            })
+            .map((x) => x.o)
+        } else can = famCan
       } else {
         // No family act is left here (for example after a blocked lookup): go to
         // the next place that still has a remaining act of this part's family.
@@ -1492,6 +1524,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           can = [w]
         }
       }
+    } else if (state.plan?.rhythm) {
+      // Free time: always-open acts that fit the current part, never a made-up next step.
+      const free = freeTimeActs(state, Number(state.hour) || 12)
+      const freeCan = can.filter((o) => free.includes(String(o.name)) || o.name === 'obey')
+      if (freeCan.length) can = freeCan
     }
     // A visit to a work place ends in the work there: the easel in a painting,
     // the desk in a note, the board in a line, the pots in a real check. He does
@@ -2704,8 +2741,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       event(state, 'error', result.message)
       logLine(soul, `${chosen.action}: ${result.message}`)
       const failedPlace = String(result.changes?.place ?? state.place ?? '')
+      const alreadyTried = /already tried/i.test(result.message)
       const failedChoice: PlanDecision['choice'] = firstPlanPick && blockReplan ? 'replan' : 'follow'
       const failedWhy = firstPlanPick && blockReplan ? blockReplan.why : ''
+      const failedSay = plainSay('', `I ${plainActPhrase(chosen.action, (chosen.params ?? {}) as Record<string, unknown>, failedPlace)}`)
       state.decisions = [
         ...(state.decisions ?? []),
         {
@@ -2719,7 +2758,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           action: chosen.action,
           params: chosen.params,
           because: chosen.because,
-          say: '',
+          say: failedSay,
           think: '',
           next: '',
           ok: false,
@@ -2733,15 +2772,20 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       soul.runs.cycles += 1
       soul.runs.lastError = result.message.slice(0, 120)
       args.log(`${decisions}. ${chosen.action} -> FAILED: ${result.message.slice(0, 140)}`)
-      if (/already tried/i.test(result.message)) {
+      if (alreadyTried) {
+        // A blocked act skips to the next act in the part list. It never raises
+        // frustration, never counts as a failed real act, and never adds a wait.
         markBlockedAct(state, chosen.action, failedPlace, result.message, result.timestamp)
+        skipBlockedAct(state, chosen.action, result.message, result.timestamp)
+      } else {
+        noteWorkflowFailure(state, true, result.timestamp)
+        failed += 1
       }
-      failed += 1
       banned.add(chosen.action)
       decisions += 1
       plan.decided = decisions
       args.checkpoint()
-      nextAllowedMs = Math.max(nextAllowedMs, actStart.getTime() + secs * 1000)
+      if (!alreadyTried) nextAllowedMs = Math.max(nextAllowedMs, actStart.getTime() + secs * 1000)
       if (failed >= 2) {
         stopped = 'invalid'
         why = 'two acts running could not be done at all'
@@ -2772,6 +2816,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         plan.partNote = state.plan.partNote ?? plan.partNote
         plan.goal = goalFromOpenPart(lastActGoal)
         state.plan = plan
+      }
+      if (state.plan?.rhythm) {
+        noteWorkflowSuccess(state, chosen.action, (chosen.params ?? {}) as Record<string, unknown>, result.timestamp, clockNow())
+        plan.parts = state.plan.parts ?? plan.parts
+        plan.part = state.plan.part ?? null
+        plan.openTime = state.plan.openTime
+        plan.goal = state.plan.goal || goalFromOpenPart(lastActGoal)
       }
       if (decisionPlan.choice !== 'follow') {
         event(state, 'decide', `plan ${decisionPlan.choice}: ${decisionPlan.why}`)
@@ -2995,7 +3046,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       action: chosen.action,
       params: chosen.params,
       because: recordBecause,
-      say: plainWriting(say),
+      // every real act has a real line in its record, even when the yard took
+      // the act without words. No feeling and no new act is invented here.
+      say: plainWriting(say) || plainSay('', `I ${plainActPhrase(chosen.action, paramsOfAct, doneAt)}`),
       // a thought is kept only for an act that really ran, and it is his own
       // words. An act the yard took without words says what the world answered,
       // so every real act reads as itself in the log and none of them lies.

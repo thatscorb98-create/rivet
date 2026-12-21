@@ -128,6 +128,12 @@ export const PLAN_WINDOWS: PlanWindow[] = [
   { at: 'evening', startHour: 18, endHour: 21 },
   { at: 'night', startHour: 20, endHour: 22 },
   { at: 'late night', startHour: 22, endHour: 24 },
+  // Saved rhythm slots: exact labels so a rhythm part keeps its own window.
+  { at: 'wake', startHour: 5, endHour: 8 },
+  { at: 'morning work', startHour: 8, endHour: 11 },
+  { at: 'midday work', startHour: 11, endHour: 14 },
+  { at: 'afternoon work', startHour: 14, endHour: 18 },
+  { at: 'night wind-down', startHour: 21, endHour: 23.5 },
 ]
 
 /** Format an hour as a plain 24h clock label. */
@@ -883,6 +889,8 @@ export async function ensureDayPlan(args: {
 }): Promise<{ made: boolean; source: 'model' | 'own' | null; call?: Pick<ModelCall, 'text' | 'error' | 'tokens' | 'model'> | null }> {
   const { state, soul, now } = args
   const today = state.localDate || localDateKey(now)
+  // A saved rhythm runs the day itself: never call the model to invent a loose plan over it.
+  if (state.plan?.rhythm && state.plan.day === today) return { made: false, source: null, call: null }
   const hour = hourNow(state)
   const currentWindow = windowAtHour(hour)
   const priorWrites = (state.plan?.planWrites ?? []).filter((w) => w && w.window)
@@ -1017,6 +1025,17 @@ export function ensureBlockPlan(
 ): { day: string; parts: DayPart[]; part: number | null; droppedParts: DroppedPart[]; openTime: boolean } {
   const today = state.localDate || localDateKey(now)
   const prior = state.plan
+  // The saved rhythm owns the part windows and statuses: return them as saved.
+  if (prior?.rhythm && prior.day === today) {
+    const parts = prior.parts ?? []
+    const hour = hourNow(state)
+    const idx = prior.openTime === true || prior.part === null
+      ? -1
+      : parts.findIndex((p, i) => i === prior.part && p && partIsOpen(p) && partCoversHour(p, hour))
+    const fallbackIdx = idx >= 0 ? idx : parts.findIndex((p) => p && partIsOpen(p) && partCoversHour(p, hour))
+    const part = fallbackIdx >= 0 ? fallbackIdx : null
+    return { day: today, parts, part, droppedParts: prior.droppedParts ?? [], openTime: part === null }
+  }
   const sameDay = prior?.day === today && (prior.parts?.length ?? 0) > 0
   if (!sameDay) {
     const fresh = sanitizePlanParts(fallbackPlanParts(state), [], state, now)
@@ -1042,6 +1061,9 @@ export function planPromptOf(state: CreatureState): string {
   const parts = plan?.parts ?? []
   const open = plan?.openTime === true || plan?.part === null
   if (!parts.length && !open) return ''
+  const nowHour = hourNow(state)
+  const rhythmPart = plan?.rhythm ? parts.find((p) => p && partIsOpen(p) && partCoversHour(p, nowHour)) : null
+  const rhythmActs = rhythmPart?.acts?.length ? rhythmPart.acts.join(', ') : ''
   const stored = typeof plan?.part === 'number' && plan.part >= 0 && plan.part < parts.length ? plan.part : -1
   const active = parts.findIndex((p) => partIsOpen(p))
   const idx = open ? -1 : stored >= 0 && parts[stored] && partIsOpen(parts[stored]) ? stored : active
@@ -1055,6 +1077,14 @@ export function planPromptOf(state: CreatureState): string {
   })
   const planHead = `Your loose plan for today (${plan?.day ?? state.localDate}):\n${rows.length ? rows.join('\n') : '- no parts left ahead'}`
   if (idx < 0) {
+    if (plan?.rhythm) {
+      return (
+        `${planHead}\n` +
+        `There is no plan part in front of you now: this is free time. ` +
+        `Choose one always-open act that fits the hour: sit, look, examine, walk somewhere, draw, paint, write, or read the board. ` +
+        `Never fill free time with a made-up next step. The saved rhythm keeps the day shape and starts the next part at its own time.`
+      )
+    }
     return (
       `${planHead}\n` +
       `There is no plan part in front of you now: this is open time. You may choose freely, or add one real part if there is room. ` +
@@ -1062,6 +1092,15 @@ export function planPromptOf(state: CreatureState): string {
     )
   }
   const nowPart = parts[idx]
+  if (plan?.rhythm) {
+    return (
+      `${planHead}\n` +
+      `The plan part in front of you now: "${planPartText(nowPart)}". ` +
+      (rhythmActs ? `Its closed list of acts is: ${rhythmActs}. Choose one of these acts, or an always-open act that fits this part. ` : '') +
+      `You fill only the subject inside this part. Do not invent a new goal while this part is open. ` +
+      `The part closes when its time ends, its goal is reached, or every act in its list is blocked.`
+    )
+  }
   return (
     `${planHead}\n` +
     `The plan part in front of you now: "${planPartText(nowPart)}". Let it be one of the things you choose from. ` +
@@ -1485,12 +1524,23 @@ export const partFamilyActs = (family: PartActFamily): string[] => [...PART_FAMI
 export function openPartFamilyFor(
   state: CreatureState,
   hour: number = hourNow(state),
-): { family: PartActFamily; acts: string[]; what: string } | null {
+): { family: PartActFamily; acts: string[]; what: string; rhythm?: boolean } | null {
   const parts = state.plan?.parts ?? []
   const running =
     parts.find((p) => p && partIsOpen(p) && p.status !== 'paused' && partCoversHour(p, hour)) ??
     parts.find((p) => p && partIsOpen(p) && partCoversHour(p, hour))
   if (!running) return null
+  // A saved rhythm part carries its own short closed act list. Blocked acts are
+  // removed so the next act in the list is chosen and nothing repeats.
+  if (Array.isArray(running.acts) && running.acts.length) {
+    const blocked = new Set<string>(running.blockedActs ?? [])
+    for (const b of state.blockedActs ?? []) {
+      if (b && b.action && normPartText(b.part) === normPartText(running.what)) blocked.add(b.action)
+    }
+    const openActs = running.acts.filter((a) => !blocked.has(a))
+    const family = partFamilyOf(running.what) ?? 'make'
+    return { family, acts: openActs, what: running.what, rhythm: true }
+  }
   const family = partFamilyOf(running.what)
   return family ? { family, acts: partFamilyActs(family), what: running.what } : null
 }
@@ -2029,6 +2079,25 @@ export function applyPlanDecision(args: {
     }
   }
   const plainWhy = (fallback: string): string => freshPullWhy(chosen, fallback, state, now, part?.what ?? '', explicit || 'break')
+  // The saved rhythm runs the day itself. While a part is open he fills only
+  // the subject inside it: he never invents or swaps a goal, and a mismatch is
+  // not a break, pause or drop. The part closes only on time, goal or blocked.
+  if (plan.rhythm) {
+    const why = freshPlanWhy({
+      state,
+      choice: explicit || 'follow',
+      chosen,
+      partWhat: part?.what ?? '',
+      partText,
+      why: clean(chosen.planWhy),
+      now,
+    })
+    plan.part = part && idx >= 0 ? idx : null
+    plan.openTime = !part || idx < 0
+    plan.partNote = why
+    plan.parts = parts
+    return { choice: explicit || 'follow', why, partText }
+  }
   const windowBounds = (p: DayPart): { start: number; end: number } => {
     const w = windowForAt(p.at, hour)
     const start = Number.isFinite(p.startHour) ? Number(p.startHour) : w?.startHour ?? 12
@@ -2458,6 +2527,7 @@ export function applyPlanDecision(args: {
 export function tidyDayPlan(state: CreatureState, now: Date = new Date()): string[] {
   const plan = state.plan
   if (!plan) return []
+  const rhythmPlan = Boolean(plan.rhythm)
   const changes: string[] = []
   const hour = hourNow(state)
   const cleanField = (obj: Record<string, unknown>, key: string): void => {
@@ -2472,6 +2542,7 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
   let parts = (plan.parts ?? []).map((p) => {
     const fixed = { ...p }
     cleanField(fixed as unknown as Record<string, unknown>, 'what')
+    if (rhythmPlan && p.status === 'done') return fixed
     const stored = storedAskForPart(state, p.what)
     const why = partWhyFor(p.what, stored ? askPartWhy(stored) : p.why, p.why)
     const note = p.status === 'missed' ? missedPartNote(p) : p.status === 'paused' ? pausedPartNote(fixed.what || p.what, why) : why
@@ -2485,7 +2556,7 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
     }
     return fixed
   })
-  const dropped: DroppedPart[] = []
+  let dropped: DroppedPart[] = []
   for (const raw of plan.droppedParts ?? []) {
     if (!raw || !raw.what) continue
     const fixed: DroppedPart = { ...raw }
@@ -2495,7 +2566,7 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
     const w = windowForAt(fixed.at, hour)
     const start = Number.isFinite(fixed.startHour) ? Number(fixed.startHour) : w?.startHour
     const end = Number.isFinite(fixed.endHour) ? Number(fixed.endHour) : w?.endHour
-    if (start !== undefined && end !== undefined && hour < end) {
+    if (!rhythmPlan && start !== undefined && end !== undefined && hour < end) {
       const existingIdx = parts.findIndex((p) => normPartText(p.what) === normPartText(fixed.what))
       const restoredPart: DayPart = {
         at: fixed.at,
@@ -2529,7 +2600,8 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
     }
     dropped.push(fixed)
   }
-  const synced = syncAskParts(parts, state, now)
+  const synced = rhythmPlan ? { parts, changes: [], askIdx: -1 } : syncAskParts(parts, state, now)
+  if (rhythmPlan) dropped = []
   for (const c of synced.changes) changes.push(c)
   parts = synced.parts.map((p) => {
     const fixed: DayPart = { ...p }
@@ -2546,6 +2618,7 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
       fixed.why = why
       changes.push(`part why now says what he gets: "${why}"`)
     }
+    if (rhythmPlan) return fixed
     let norm = normalizePartWindow(fixed, hour, now)
     if (norm.status === 'paused' && Number.isFinite(norm.endHour) && hour >= Number(norm.endHour)) {
       norm = { ...norm, status: 'missed', note: missedPartNote(norm), revisedAt: now.toISOString() }
@@ -2555,8 +2628,9 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
   })
   const askIdx = synced.askIdx
   // One open part per window, windows in order, and the open window holds the
-  // local hour. A duplicate-window part moves to the next window.
-  {
+  // local hour. A duplicate-window part moves to the next window. A saved
+  // rhythm keeps its own six slots and closes parts in workflow.ts.
+  if (!rhythmPlan) {
     const preferred = askIdx >= 0 && parts[askIdx] ? askIdx : typeof plan.part === 'number' ? plan.part : -1
     const norm = normalizePlanWindows(parts, hour, preferred)
     parts = norm.parts
@@ -2566,7 +2640,7 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
       plan.openTime = false
     }
   }
-  {
+  if (!rhythmPlan) {
     const repaired = repairPausedParts(parts, hour, now)
     parts = repaired.parts
     for (const c of repaired.changes) changes.push(c)
@@ -2577,12 +2651,13 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
   }
   parts = parts.map((p) => {
     if (!p || p.status === 'missed') return p
+    if (rhythmPlan && p.status === 'done') return p
     const note = p.status === 'paused' ? pausedPartNote(p.what, p.why) : partWhyFor(p.what, p.why)
     if (note === p.note) return p
     changes.push(`gave part "${p.what}" its own why note`)
     return { ...p, note }
   })
-  plan.parts = parts.slice(0, MAX_PLAN_PARTS)
+  plan.parts = parts.slice(0, rhythmPlan ? 6 : MAX_PLAN_PARTS)
   plan.droppedParts = dropped
   cleanField(plan as unknown as Record<string, unknown>, 'partNote')
   cleanField(plan as unknown as Record<string, unknown>, 'note')
