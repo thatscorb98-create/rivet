@@ -579,7 +579,8 @@ const short = (text: string): string => wholeTitle(tidy(text), 4)
  * until the title is one that has not been used.
  */
 export function uniqueTitle(suggested: string, last: string[] = [], when: ComposeWhen = {}): string {
-  const base = short(suggested) || 'a picture'
+  const cleanSuggested = tidy(suggested).replace(/\s+in a wide(?:\s+view)?.*$/i, '').trim()
+  const base = short(cleanSuggested || suggested) || 'a picture'
   const seen = new Set(last.map((t) => tidy(t).toLowerCase()).filter(Boolean))
   if (!seen.has(base.toLowerCase())) return base
   const light = lightOfHour(Number.isFinite(when.hour) ? (when.hour as number) : 12)
@@ -591,23 +592,23 @@ export function uniqueTitle(suggested: string, last: string[] = [], when: Compos
   // the light, then the view, then the small thing at the edge: a title that
   // names the thing he drew, and says which picture of it this is
   const viewPhrase = view.word === 'wide' ? 'in a wide view' : view.word
+  const hasView = /\b(?:in a wide view|close up|from the left|from the right|from above|from low down)\b/i.test(bare)
   const tries = [
     `${bare} at ${light.word}`,
-    `${bare} ${viewPhrase}`,
-    `${bare} with ${detail.word}`,
+    ...(hasView ? [] : [`${bare} ${viewPhrase}`]),
+    ...(/\bwith\b/i.test(bare) ? [] : [`${bare} with ${detail.word}`]),
     `a new picture of ${bare}`,
     `another view of ${bare}`,
   ].filter((t) => t.toLowerCase() !== base.toLowerCase())
   for (const t of tries) {
-    const words = t.split(' ')
-    const made = words.length > 5 ? words.slice(0, 5).join(' ') : t
+    const made = wholeTitle(t, 5)
     if (!seen.has(made.toLowerCase())) return made
   }
   for (let n = 0; n < 40; n++) {
     const v = VIEWS[n % VIEWS.length]!
     const d = DETAILS[(n + Math.floor(when.count ?? 0) + Math.floor(when.day ?? 1)) % DETAILS.length]!
     const vp = v.word === 'wide' ? 'in a wide view' : v.word
-    const made = `${bare} ${vp} with ${d.word}`
+    const made = wholeTitle(`${bare} ${vp} with ${d.word}`, 5)
     if (!seen.has(made.toLowerCase())) return made
   }
   return `${base} again`

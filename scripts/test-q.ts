@@ -180,7 +180,7 @@ import { SPOT_KEYS, spotOf } from '../shared/zoo'
 import * as yardKit from '../shared/zoo'
 import { YARD_SCALE } from '../shared/zoo'
 import type { DecisionRecord } from '../shared/types'
-import { compose, figureKey, isGenericMapSubject, lookForSubject } from '../shared/subjects'
+import { compose, figureKey, isGenericMapSubject, lookForSubject, uniqueTitle } from '../shared/subjects'
 import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreCountToday, recordChoreToday, traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { readingOf } from '../shared/reads'
 import type { ActionName } from './mind/manifest'
@@ -14499,6 +14499,8 @@ check(404, 'painting titles and subjects strip counts and stray adjectives, and 
     ['wide the house', 'the house'],
     ['the dark sky', 'the sky'],
     ['the bean', 'the bean'],
+    ['the house in a wide in a wide view with a bush', 'the house'],
+    ['the house in a wide in a wide view with a flower', 'the house'],
   ]
   for (const [raw, out] of want) {
     if (plainPaintingName(raw) !== out) return `plainPaintingName(${raw}) gave ${plainPaintingName(raw)}`
@@ -14523,6 +14525,9 @@ check(404, 'painting titles and subjects strip counts and stray adjectives, and 
   if (tidySpeech(s) !== 0) return 'the title repair is not idempotent'
   if (/\d/.test(plainPaintingName('the house 71 at evening')) || plainPaintingName('the house 71 at evening') !== 'the house at evening')
     return `an old counted title was not fixed: ${plainPaintingName('the house 71 at evening')}`
+  const collision = uniqueTitle('the house', ['the house', 'the house at dawn', 'the house at dusk', 'another view of the house'], { hour: 12, day: 15, count: 2 })
+  if (collision.includes('in a wide in a wide') || /\d/.test(collision))
+    return `a title collision still makes a broken title: ${collision}`
   return null
 })
 
@@ -14543,7 +14548,7 @@ check(405, 'the open plan window contains the local hour, the day edge rolls ove
     return `an ended morning window came back at 23:30: ${JSON.stringify(passed)}`
   if (passed.at === 'morning') return `an ended morning window came back at 23:30: ${JSON.stringify(passed)}`
   const ahead = windowForNewPart('morning', 3.18)
-  if (ahead.at !== 'morning' || ahead.startHour < 3.18) return `a coming morning window was lost at 03:10: ${JSON.stringify(ahead)}`
+  if (!(ahead.startHour <= 3.18 && 3.18 < ahead.endHour)) return `a new part at 03:10 did not land in the open window: ${JSON.stringify(ahead)}`
 
   const s = planBase('studio')
   s.localDate = '2026-12-21'

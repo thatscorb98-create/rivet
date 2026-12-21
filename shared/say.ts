@@ -103,6 +103,10 @@ export function plainPaintingName(raw: unknown): string {
     .replace(/[*_#`"]/g, '')
     .replace(/[.,;:!?]+$/g, '')
     .replace(/^(?:from\s+(?:the\s+)?(?:left|right|above|low down|low|below|high|away)|close up|wide)\s+/i, '')
+    // A repeated view phrase in an old title is not a name: "the house in a
+    // wide in a wide view with a bush" is simply the house.
+    .replace(/\s+in a wide(?:\s+in a wide)+(?:\s+view)?(?:\s+with\s+(?:a|an|the)\s+[a-z]+)?$/i, '')
+    .replace(/\s+in a wide$/i, '')
     .replace(/\s+/g, ' ')
     .trim()
   let words = text.split(/\s+/).filter(Boolean)

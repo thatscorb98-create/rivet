@@ -199,13 +199,13 @@ export function timeWord(hour: number = 12): string {
 export function windowForNewPart(at: string, hour: number): PlanWindow {
   const h = Math.max(0, Math.min(23.99, Number.isFinite(hour) ? hour : 12))
   const named = windowForAt(at, h)
-  if (named && named.endHour > h) return named
   const current = windowAtHour(h)
-  // A passed window never comes back for a new part: use the open window that
-  // holds this hour, or the next window still ahead.
-  if (named && named.endHour <= h) return current
-  const future = PLAN_WINDOWS.filter((w) => w.startHour >= h && w.endHour > h && w.at !== current.at)
-  return future[0] ?? current
+  // Every new or revised part sits in the window that holds this local hour.
+  // A part never lands in a window that has already ended, and the open part
+  // always belongs to the window that contains now. If the named window is
+  // still ahead, the coming hour still starts with the open window.
+  if (named && named.startHour <= h && h < named.endHour) return named
+  return current
 }
 
 const normPartText = (value: unknown): string => String(value ?? '').toLowerCase().replace(/\s+/g, ' ').trim()
