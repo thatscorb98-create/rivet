@@ -1933,7 +1933,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     let askOverride = false
     // His one stored ask is answered for real: walk to the computer, then look
     // up its exact stored words. No invented ask can take this place.
-    const askNow = openHisAsks(state).find((a) => askMayRetry(a, clockNow()))
+    const askNow = openHisAsks(state).find((a) => askMayRetry(a, clockNow()) && !isActBlocked(state, 'lookup', 'netcafe'))
     const askPartNow = askNow ? openAskForPart(state, currentPlanPartLine()) : null
     // A block with real time left and no goal does not stand about: he gives
     // himself a small goal from his LIKE shelf, or tries a real thing he has not
