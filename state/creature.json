@@ -13,7 +13,7 @@
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "watering the seedlings in the greenhouse",
+  "activity": "finding that it cannot be done just now",
   "place": "greenhouse",
   "spot": {
     "x": -13.05,
@@ -156,7 +156,7 @@
   "hour": 0.52,
   "localDate": "2026-12-21",
   "lastAction": "greenhouse",
-  "lastResult": "You watered the seed trays in the greenhouse until the soil went dark. The can is empty and the trays have had a can 198 times.",
+  "lastResult": "You already looked up \"the house\" in the last six hours. Choose a different thing to wonder about.",
   "thought": "sow a seed tray",
   "thoughtAt": "2026-12-21T05:29:15.672Z",
   "resting": false,
@@ -205,7 +205,7 @@
         "endedAt": "2026-12-21T05:31:49.769Z"
       }
     ],
-    "decided": 3,
+    "decided": 4,
     "day": "2026-12-21",
     "parts": [
       {
@@ -265,11 +265,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-21T05:18:50.839Z",
-      "kind": "act",
-      "text": "You walked to the park notice board. A roofed park notice board with pinned notices for the park."
-    },
     {
       "at": "2026-12-21T05:19:10.887Z",
       "kind": "act",
@@ -344,6 +339,11 @@
       "at": "2026-12-21T05:31:22.769Z",
       "kind": "act",
       "text": "You watered the seed trays in the greenhouse until the soil went dark. The can is empty and the trays have had a can 198 times."
+    },
+    {
+      "at": "2026-12-21T05:31:50.217Z",
+      "kind": "act",
+      "text": "You already looked up \"the house\" in the last six hours. Choose a different thing to wonder about."
     }
   ],
   "letters": [
@@ -10830,7 +10830,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16463,
+  "signalsSeenId": 16464,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11016,39 +11016,9 @@
   ],
   "worker": {
     "run": "50735484844",
-    "at": "2026-12-21T05:31:22.771Z"
+    "at": "2026-12-21T05:31:50.235Z"
   },
   "events": [
-    {
-      "at": "2026-12-21T05:27:50.730Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2026-12-21T05:27:50.986Z",
-      "kind": "observe",
-      "text": "It is day 15, 00:27. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
-    },
-    {
-      "at": "2026-12-21T05:27:50.987Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act"
-    },
-    {
-      "at": "2026-12-21T05:27:50.987Z",
-      "kind": "worker",
-      "text": "the block closed: 4 acts over 129 of 300 seconds: walking to the house; sitting on the porch; stand and think; look out from the porch"
-    },
-    {
-      "at": "2026-12-21T05:28:54.251Z",
-      "kind": "intention",
-      "text": "the plan replanned: I want to make something real with my hands and keep making until it feels real."
-    },
-    {
-      "at": "2026-12-21T05:28:54.251Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
     {
       "at": "2026-12-21T05:28:54.935Z",
       "kind": "intention",
@@ -11224,6 +11194,36 @@
       "at": "2026-12-21T05:31:22.771Z",
       "kind": "memory",
       "text": "kept: You watered the seed trays in the greenhouse until the soil went dark. The can is empty and the trays have had a can 198"
+    },
+    {
+      "at": "2026-12-21T05:31:50.215Z",
+      "kind": "observe",
+      "text": "It is day 15, 00:31. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside."
+    },
+    {
+      "at": "2026-12-21T05:31:50.216Z",
+      "kind": "decide",
+      "text": "wonder: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-21T05:31:50.216Z",
+      "kind": "decide",
+      "text": "interest pull: the house -> wonder"
+    },
+    {
+      "at": "2026-12-21T05:31:50.217Z",
+      "kind": "decide",
+      "text": "wonder: I am still with what I chose: water the seedlings"
+    },
+    {
+      "at": "2026-12-21T05:31:50.217Z",
+      "kind": "validate",
+      "text": "wonder is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-21T05:31:50.235Z",
+      "kind": "error",
+      "text": "You already looked up \"the house\" in the last six hours. Choose a different thing to wonder about."
     }
   ],
   "lastCall": {
@@ -11235,72 +11235,16 @@
     "response": "(no answer)"
   },
   "last": {
-    "success": true,
-    "action": "mist",
-    "message": "You watered the seed trays in the greenhouse until the soil went dark. The can is empty and the trays have had a can 198 times.",
-    "changes": {
-      "watered": 198,
-      "place": "greenhouse",
-      "station": "the seed trays"
-    },
-    "observations": [
-      "Water runs off the trays and the green shoots stand up a little."
-    ],
-    "timestamp": "2026-12-21T05:31:22.769Z",
-    "secs": 27
+    "success": false,
+    "action": "wonder",
+    "message": "You already looked up \"the house\" in the last six hours. Choose a different thing to wonder about.",
+    "changes": {},
+    "observations": [],
+    "timestamp": "2026-12-21T05:31:50.217Z",
+    "secs": 32
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-21T04:28:28.552Z",
-      "startedAt": "2026-12-21T04:28:28.552Z",
-      "endedAt": "2026-12-21T04:28:28.552Z",
-      "changes": {
-        "scrapes": 269,
-        "stage": 5,
-        "place": "sandbox"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "scrape",
-      "params": {},
-      "because": "I feel good and I want to use it, I have the energy and I want to move, and I want to follow what has caught my eye",
-      "say": "scrape the stone",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You scraped the chisel along the side of the stone. The marks are small and they stay.",
-      "learned": "The stone is a little smoother where you went over it.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I looked up the house on the computer and read that the House is a 2022 British stop-motion adult animated anthology television special created by Enda Walsh. It left me feeling wonder.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "It is late and the yard is holding its breath.",
-          "why": "it is a line from my own journal",
-          "feeling": "wonder",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "looking at the porch",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        }
-      ],
-      "secs": 32,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-21T04:29:00.904Z",
       "startedAt": "2026-12-21T04:29:00.904Z",
@@ -15364,6 +15308,54 @@
       ],
       "secs": 27,
       "model": null
+    },
+    {
+      "at": "2026-12-21T05:31:50.217Z",
+      "startedAt": "2026-12-21T05:31:50.217Z",
+      "endedAt": "2026-12-21T05:31:50.217Z",
+      "changes": {
+        "place": "greenhouse"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "wonder",
+      "params": {
+        "what": "the house"
+      },
+      "because": "I am still with what I chose: water the seedlings",
+      "say": "",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "You already looked up \"the house\" in the last six hours. Choose a different thing to wonder about.",
+      "planPart": "early morning: make something real with my hands — because I want to make something real with my hands and keep making until it feels real.",
+      "planChoice": "follow",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "After the five‑minute sit at the water seat, I entered the house, paused at the table, then moved outside. I settled on the porch chair, turned the clay pot until it steadied, and let my gaze drift over the yard, noting how the chair faces the open grass and the path lies below.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "the clay pot",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "painting",
+          "text": "wide the house",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 32,
+      "model": null
     }
   ],
   "discoveries": [
@@ -17550,13 +17542,6 @@
     "scrapes": 271
   },
   "trace": [
-    {
-      "at": "2026-12-21T01:14:39.492Z",
-      "action": "ponder",
-      "place": "tree",
-      "pondered": "the big tree",
-      "intention": "walk to notice board"
-    },
     {
       "at": "2026-12-21T01:16:04.348Z",
       "action": "walk",
@@ -20565,6 +20550,13 @@
       "action": "mist",
       "place": "greenhouse",
       "station": "the seed trays"
+    },
+    {
+      "at": "2026-12-21T05:31:50.217Z",
+      "action": "wonder",
+      "place": "greenhouse",
+      "refused": true,
+      "why": "You already looked up \"the house\" in the last six hours. Choose a different thing to wonder about."
     }
   ],
   "sitting": null,
