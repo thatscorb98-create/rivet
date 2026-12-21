@@ -743,6 +743,12 @@ export function paintTitleCutsSubject(title: unknown, subject: unknown): boolean
   const tw = t.split(' ').filter(Boolean)
   const sw = s.split(' ').filter(Boolean)
   if (tw.length && tw.length < sw.length && tw.every((w, i) => w === sw[i])) return true
+  // "a new picture of a common": a wrapped cut of its own subject is still a cut
+  const wrapped = t.match(/^(?:a new picture of|another view of)\s+(.+)$/)
+  if (wrapped) {
+    const ww = (wrapped[1] ?? '').split(' ').filter(Boolean)
+    if (ww.length && ww.length < sw.length && ww.every((w, i) => w === sw[i])) return true
+  }
   // same bare words, but the title dropped the subject's article: a fragment
   if (tw.length === sw.length && tw.every((w, i) => w === sw[i])) {
     const hasArticle = (x: string): boolean => /^(?:a|an|the)\s+/i.test(cleanLine(x).toLowerCase())

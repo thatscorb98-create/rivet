@@ -120,7 +120,10 @@ export function tidyGallery(state: CreatureState): string[] {
       const look = item.subjectKey || (isCoreSubject(subjectText) ? subjectText : undefined)
       fits = titleFitsPaint(title, subjectText, look, item.source.imagined)
       key = look && isCoreSubject(look) ? look : null
-      if (!fits || used) {
+      const samePlain = plainPaintingName(title).toLowerCase() === plainPaintingName(subjectText).toLowerCase()
+      // A title that is its own whole subject phrase is never cut shorter just
+      // because another picture has the same subject and title.
+      if (!fits || (used && !samePlain)) {
         const at = Date.parse(item.at ?? '')
         const when = {
           hour: Number.isFinite(at) ? new Date(at).getHours() : Number(state.hour ?? 12),
