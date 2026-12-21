@@ -420,8 +420,18 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     console.log('lookups: old failed reads moved out of thoughts and into failure records only')
   }
   // A stored day answer never claims a reading that did not happen: an off-topic
-  // page or a miss cannot stay as a reading in his answer.
-  if (repairAnswerReadClaims(state)) {
+  // page or a miss cannot stay as a reading in his answer. Repair the soul copy
+  // too, so mirrorInnerLife cannot put the old claim back.
+  const repairAnswers = (st: CreatureState): boolean => {
+    let fixed = repairAnswerReadClaims(st)
+    const innerStore = soul.memory.innerLife as unknown as { answers?: { words?: string }[] } | undefined
+    if (innerStore?.answers?.length) {
+      const fake = { lookups: st.lookups, answers: innerStore.answers } as unknown as CreatureState
+      if (repairAnswerReadClaims(fake)) fixed = true
+    }
+    return fixed
+  }
+  if (repairAnswers(state)) {
     write(state)
     console.log('answers: removed a reading claim that did not happen')
   }
@@ -832,6 +842,9 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (refreshed.notes.length) console.log(`inner life: ${refreshed.notes.join(' | ')}`)
   if (lineStopped()) return await closeForPerson('inner life')
   mirrorInnerLife(next, soul)
+  if (repairAnswers(next)) {
+    console.log('answers: removed a reading claim after the inner life step')
+  }
 
   // At his night, once for the day: one short reflection on the real day. It is
   // saved in state.dayReflection and fed into the next morning's plan prompt.

@@ -16207,6 +16207,13 @@ check(434, 'the day answer is built only from ok true acts, fails the q34 track-
   if (!doings.some((d) => d.action === 'bucket') || !doings.some((d) => d.action === 'pushbarrow'))
     return `the real ok true sandbox acts are missing from today: ${doings.map((d) => d.action).join(',')}`
   if (doings.some((d) => d.action === 'lookup')) return 'a lookup miss entered the day answer acts'
+  // the old q34 12:50Z lookup decision is still ok true, but its record is now a miss
+  s.decisions = [
+    ...(s.decisions ?? []),
+    { at: '2026-12-21T12:50:48.028Z', action: 'lookup', params: { query: 'the point' }, because: 'I want to look up an answer at the computer', planWhy: 'I look up an answer at the computer', ok: true, changes: { place: 'netcafe' }, result: 'I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder.' },
+  ] as never
+  const afterOld = todayDoings(s)
+  if (afterOld.some((d) => d.action === 'lookup')) return 'the old q34 12:50Z off-topic lookup decision still entered the day answer acts'
   const badS = q34State()
   badS.decisions = [
     ...(badS.decisions ?? []),

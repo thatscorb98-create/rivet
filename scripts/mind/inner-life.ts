@@ -54,6 +54,10 @@ export function realEventCandidates(state: CreatureState, soul: Soul): RealEvent
   }
   for (const d of (state.decisions ?? []).slice(-16)) {
     if (d.ok === false) continue
+    if (d.action === 'lookup') {
+      const rec = (state.lookups ?? []).find((l) => l && l.at === d.at)
+      if (rec?.fallback || (rec && (rec.lines ?? []).length === 0)) continue
+    }
     add({
       at: d.at,
       action: d.action,

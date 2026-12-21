@@ -151,7 +151,15 @@ export function actsToday(state: CreatureState, key: string = dayKeyOf(state)): 
     if (!d || d.ok === false || !d.action) return false
     if (d.action === 'nothing') return false
     // a lookup miss is not a real reading and never becomes a day act
-    if (d.action === 'lookup' && ((d.changes as Record<string, unknown> | undefined)?.fallback === true || /found nothing useful|did not make up an answer/i.test(String(d.result ?? '')))) return false
+    if (d.action === 'lookup') {
+      const rec = (state.lookups ?? []).find((l) => l && l.at === d.at)
+      if (
+        rec?.fallback ||
+        (rec && (rec.lines ?? []).length === 0) ||
+        (d.changes as Record<string, unknown> | undefined)?.fallback === true ||
+        /found nothing useful|did not make up an answer/i.test(String(d.result ?? ''))
+      ) return false
+    }
     return dateKey(d.at) === key
   })
 }
