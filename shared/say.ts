@@ -44,6 +44,7 @@ export function sayLineBad(value: unknown): boolean {
   if (/\b(?:20\d{2}-\d{2}-\d{2}|UTC|\d{1,2}:\d{2})\b/.test(line)) return true
   if (/\bnow just now\b/i.test(line)) return true
   if (/\bI am choosing to (?:lakeside|kitchen|house|porch|garden|netcafe|pond|board|easel|studio|journal)\b/i.test(line)) return true
+  if (/\bI am choosing to [a-z]+ now\b/i.test(line)) return true
   if (/\b(?:the|a|an|to|of|for|and|with|at|on|in|from|about|my|your|its|is|are|was|were)\s*$/i.test(stripEnd(line))) return true
   return false
 }
