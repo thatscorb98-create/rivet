@@ -64,6 +64,7 @@ import {
   applyPlanDecision,
   ensureBlockPlan,
   ensureDayPlan,
+  isWholePlainReason,
   reflectOnDay,
   reflectionPrompt,
   retrieveMemories,
@@ -13397,6 +13398,215 @@ await checkAsync(386, 'the morning plan keeps the reflection time and first-pers
     if (!/\b(I|my|me)\b/i.test(why) || /\byou\b|\byour\b/i.test(why))
       return `a morning plan reason is not plain first person: ${why}`
   }
+  return null
+})
+
+// Check 387: every part has a real window and label; a part whose window ends
+// without being done closes as missed, leaves the visible plan, and is kept in
+// the short dropped record with a plain note.
+check(387, 'plan parts have real windows and a missed part closes and leaves the visible list', () => {
+  const s = planBase('studio')
+  s.hour = 22.22
+  setDayPlan(s, [
+    { at: 'late morning', what: 'look at the porch pot', why: 'I want to see the new leaf', status: 'planned' },
+    { at: 'afternoon', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' },
+    { at: 'evening', what: 'paint the house', why: 'I want the house in the light', status: 'done' },
+    { at: 'late afternoon', what: 'walk to the board', why: 'I want to read the notes', status: 'dropped', note: 'I let it go for the porch' },
+  ])
+  const block = ensureBlockPlan(s, dayPlanNow)
+  if (block.parts.some((p) => p.what === 'look at the porch pot' || p.what === 'paint the pond'))
+    return `a past planned part stayed visible: ${JSON.stringify(block.parts)}`
+  const done = block.parts.find((p) => p.what === 'paint the house')
+  if (!done || done.status !== 'done') return 'a finished part was lost from the visible plan'
+  for (const p of block.parts) {
+    if (typeof p.startHour !== 'number' || typeof p.endHour !== 'number') return `a visible part lacks a window: ${JSON.stringify(p)}`
+    if (p.status === 'planned' && Number(p.endHour) <= s.hour) return `a planned part is past its window: ${JSON.stringify(p)}`
+  }
+  if (!(block.openTime === true && block.part === null)) return `a day with only missed parts should be open time: ${JSON.stringify({ part: block.part, openTime: block.openTime })}`
+  const missed = block.droppedParts.filter((r) => r.status === 'missed')
+  if (missed.length < 2) return `missed parts were not closed in the short record: ${JSON.stringify(block.droppedParts)}`
+  for (const r of missed) {
+    if (!r.at || typeof r.startHour !== 'number' || typeof r.endHour !== 'number')
+      return `a missed record lacks its label or window: ${JSON.stringify(r)}`
+    if (Number(r.endHour) > s.hour) return `a missed record has a future window: ${JSON.stringify(r)}`
+    if (!r.note || !isWholePlainReason(r.note)) return `a missed part has no whole plain note: ${JSON.stringify(r)}`
+  }
+
+  const at = planBase('studio')
+  at.hour = 22
+  setDayPlan(at, [{ at: 'late morning', what: 'look at the porch pot', why: 'I want to see the new leaf', status: 'planned' }])
+  const res = sanitizePlanParts(at.plan!.parts!, [], at, dayPlanNow)
+  if (res.parts.length !== 0) return `a missed part stayed in the visible list: ${JSON.stringify(res.parts)}`
+  if (!res.openTime || res.part !== null) return 'an all-missed day is not open time'
+  if (res.droppedParts[0]?.status !== 'missed') return `the expired part was not closed as missed: ${JSON.stringify(res.droppedParts)}`
+
+  // A label always matches its real window.
+  const noon = planBase('studio')
+  noon.hour = 12
+  setDayPlan(noon, [{ at: 'evening', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' }])
+  const noonRes = sanitizePlanParts(noon.plan!.parts!, [], noon, dayPlanNow)
+  const ev = noonRes.parts[0]
+  if (!ev || ev.at !== 'evening' || ev.startHour !== 18 || ev.endHour !== 21)
+    return `the evening label does not match its window: ${JSON.stringify(ev)}`
+  return null
+})
+
+// Check 388: a plan made at night only holds windows still ahead, never a past
+// morning slot, and a plan whose open parts all missed is remade for the night.
+await checkAsync(388, 'a plan made at night holds only windows still ahead and never morning', async () => {
+  const s = planBase('studio')
+  s.localDate = '2026-12-21'
+  s.day = 21
+  s.hour = 22
+  s.plan = null
+  let prompt = ''
+  const pastAsk = async (_system: string, user: string) => {
+    prompt = user
+    return {
+      text: JSON.stringify({
+        parts: [
+          { at: 'late morning', what: 'look at the porch pot', why: 'I want to see the new leaf' },
+          { at: 'midday', what: 'paint the pond', why: 'I want the water on paper' },
+          { at: 'late afternoon', what: 'walk to the board', why: 'I want to read the notes' },
+        ],
+      }),
+      error: null,
+      ms: 1,
+      model: 'stub',
+      tokens: { in: 10, out: 10 },
+    }
+  }
+  const made = await ensureDayPlan({ state: s, soul: defaultSoul(), now: new Date('2026-12-21T02:00:00.000Z'), ask: pastAsk })
+  if (!made.made) return 'no plan was made at night'
+  if (!/late night \(22:00-24:00\)/.test(prompt)) return `the night plan prompt did not offer late night: ${prompt.slice(0, 300)}`
+  const parts = ((s as unknown as { plan?: { parts?: { at: string; what: string; why: string; startHour?: number; endHour?: number }[] } }).plan?.parts ?? [])
+  if (!parts.length || parts.length > 5) return `the night plan has no usable parts: ${parts.length}`
+  for (const p of parts) {
+    if (p.at !== 'late night' || p.startHour !== 22 || p.endHour !== 24)
+      return `a night plan part does not have a late-night window: ${JSON.stringify(p)}`
+    if (Number(p.endHour) <= s.hour) return `a night plan part has a past window: ${JSON.stringify(p)}`
+    if (!isWholePlainReason(p.why)) return `a night plan part has a broken reason: ${p.why}`
+  }
+  if (new Set(parts.map((p) => p.what.toLowerCase())).size !== parts.length)
+    return `the night plan repeated a part text: ${JSON.stringify(parts.map((p) => p.what))}`
+
+  // A valid late-night model answer is accepted with its label and window.
+  const m = planBase('studio')
+  m.localDate = '2026-12-21'
+  m.day = 21
+  m.hour = 23
+  m.plan = null
+  const nightAsk = async () => ({
+    text: JSON.stringify({
+      parts: [
+        { at: 'late night', what: 'rest on the porch', why: 'I want to watch the dark come in' },
+        { at: 'late night', what: 'look at the moon', why: 'I want to see what the moon holds' },
+        { at: 'late night', what: 'write one line', why: 'I want to keep the night close' },
+      ],
+    }),
+    error: null,
+    ms: 1,
+    model: 'stub',
+    tokens: { in: 10, out: 10 },
+  })
+  const made2 = await ensureDayPlan({ state: m, soul: defaultSoul(), now: new Date('2026-12-21T03:00:00.000Z'), ask: nightAsk })
+  if (!made2.made || made2.source !== 'model') return `a valid night plan was not kept: ${JSON.stringify(made2)}`
+  const mparts = ((m as unknown as { plan?: { parts?: { at: string; what: string; why: string; startHour?: number; endHour?: number }[] } }).plan?.parts ?? [])
+  for (const p of mparts) {
+    if (p.at !== 'late night' || p.startHour !== 22 || p.endHour !== 24)
+      return `a model night part has the wrong window: ${JSON.stringify(p)}`
+  }
+
+  // An existing plan whose open parts all missed is remade for the late window.
+  const old = planBase('studio')
+  old.localDate = '2026-12-21'
+  old.day = 21
+  old.hour = 22
+  setDayPlan(old, [
+    { at: 'late morning', what: 'look at the porch pot', why: 'I want to see the new leaf', status: 'planned' },
+    { at: 'midday', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' },
+    { at: 'late afternoon', what: 'walk to the board', why: 'I want to read the notes', status: 'planned' },
+  ])
+  old.plan!.dayMadeAt = '2026-12-21T01:12:01.366Z'
+  const remade = await ensureDayPlan({ state: old, soul: defaultSoul(), now: new Date('2026-12-21T02:10:00.000Z'), ask: nightAsk })
+  if (!remade.made) return 'an all-missed plan was not remade for the late window'
+  const oparts = ((old as unknown as { plan?: { parts?: { at: string; what: string; why: string; startHour?: number; endHour?: number }[]; droppedParts?: { what: string; status?: string; note?: string }[] } }).plan?.parts ?? [])
+  for (const p of oparts) {
+    if (p.at !== 'late night' || p.startHour !== 22 || p.endHour !== 24)
+      return `a remade night plan kept a past part: ${JSON.stringify(p)}`
+  }
+  const odropped = ((old as unknown as { plan?: { droppedParts?: { what: string; status?: string; note?: string }[] } }).plan?.droppedParts ?? [])
+  if (odropped.filter((r) => r.status === 'missed').length < 3)
+    return `the remade night plan lost the missed records: ${JSON.stringify(odropped)}`
+  for (const r of odropped) {
+    if (r.note && !isWholePlainReason(r.note)) return `a missed record after remaking has a broken note: ${r.note}`
+  }
+  return null
+})
+
+// Check 389: every reason, note, planWhy and part.why is a whole plain sentence
+// in his voice; no prefix joins a verb-less fragment or a clause.
+check(389, 'reason sentences are whole and plain, and broken fragments are rewritten', () => {
+  const bad = [
+    'I want to curiosity about the skiff and rope',
+    'I want to energy is full and the day is ending',
+    'I want to the skiff and rope',
+    'I notice curiosity about the rope',
+    'I want to see the',
+  ]
+  for (const b of bad) if (isWholePlainReason(b)) return `the check accepted a broken sentence: ${b}`
+  for (const g of [
+    'I want to see the skiff and its rope',
+    'I want to see what waits under the low branch',
+    'My making need is high, so I want to make something real with my hands.',
+  ]) {
+    if (!isWholePlainReason(g)) return `the check rejected a whole plain sentence: ${g}`
+  }
+
+  const s = planBase('studio')
+  s.hour = 12
+  setDayPlan(s, [
+    { at: 'afternoon', what: 'walk to the skiff', why: 'curiosity about the skiff and rope', status: 'planned' },
+    { at: 'evening', what: 'sit by the lamp', why: 'energy is full and the day is ending', status: 'dropped', note: 'energy is full and the day is ending' },
+  ])
+  s.plan!.droppedParts = [
+    { at: 'evening', what: 'sit by the lamp', why: 'energy is full and the day is ending', note: 'curiosity about the skiff and rope' },
+  ]
+  const res = sanitizePlanParts(s.plan!.parts!, s.plan!.droppedParts!, s, dayPlanNow)
+  const texts = JSON.stringify(res)
+  if (/I want to (?:curiosity|energy|the skiff)|I notice curiosity/i.test(texts))
+    return `a broken prefix fragment survived cleanup: ${texts}`
+  for (const p of res.parts) {
+    if (!isWholePlainReason(p.why)) return `a part why is not a whole plain sentence: ${p.why}`
+    if (/^I want to (?:curiosity|energy)\b/i.test(p.why)) return `a part why glued a prefix to a fragment: ${p.why}`
+  }
+  for (const r of res.droppedParts) {
+    if (!isWholePlainReason(r.why)) return `a dropped record why is not whole plain: ${r.why}`
+    if (r.note && !isWholePlainReason(r.note)) return `a dropped record note is not whole plain: ${r.note}`
+  }
+  const skiff = res.parts.find((p) => p.what === 'walk to the skiff')
+  if (!skiff || !/skiff/i.test(skiff.why) || !/rope/i.test(skiff.why))
+    return `the fragment fallback did not name the real subject: ${skiff?.why}`
+
+  // A break reason from a fragment is also one whole plain sentence.
+  const b = planBase('studio')
+  setDayPlan(b, [{ at: 'afternoon', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' }])
+  const broke = applyPlanDecision({
+    state: b,
+    chosen: {
+      action: 'look',
+      doing: 'looking at the skiff',
+      params: { at: 'the skiff' },
+      because: 'curiosity about the skiff and rope',
+      planChoice: 'break',
+    },
+    now: dayPlanNow,
+    firstDecision: true,
+  })
+  if (!isWholePlainReason(broke.why)) return `a break reason is not whole plain: ${broke.why}`
+  if (!/skiff/i.test(broke.why)) return `the break fallback does not name the subject: ${broke.why}`
+  if (b.plan?.partNote !== broke.why) return `the plan note differs from the plain break reason: ${b.plan?.partNote}`
+  if (!isWholePlainReason(b.plan?.droppedParts?.[0]?.note)) return `the dropped note is not whole plain: ${b.plan?.droppedParts?.[0]?.note}`
   return null
 })
 

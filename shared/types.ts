@@ -340,6 +340,9 @@ export type DroppedPart = {
   why: string
   note?: string
   droppedAt?: string
+  status?: 'dropped' | 'missed'
+  startHour?: number
+  endHour?: number
 }
 
 /** One loose part of the day's plan: a time, what, and one plain reason. */
@@ -350,8 +353,12 @@ export type DayPart = {
   what: string
   /** why this part is in the day, one plain sentence */
   why: string
-  /** planned at breakfast, then changed, dropped or added as the day went on */
-  status?: 'planned' | 'changed' | 'dropped' | 'added' | 'done'
+  /** start of this part's local-day window, in hours (0-24) */
+  startHour?: number
+  /** end of this part's local-day window, in hours (0-24) */
+  endHour?: number
+  /** planned at breakfast, then changed, dropped, missed or added as the day went on */
+  status?: 'planned' | 'changed' | 'dropped' | 'missed' | 'added' | 'done'
   /** why it was changed or dropped, in plain words */
   note?: string
   revisedAt?: string
