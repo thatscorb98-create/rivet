@@ -97,6 +97,7 @@ import {
   reflectionPrompt,
   retrieveMemories,
   sanitizePlanParts,
+  freshPlanWhy,
   tidyDayPlan,
 } from './mind/dayplan'
 import { heldMoodOf, moodOf } from '../shared/mood'
@@ -106,10 +107,10 @@ import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWon
 import { plainWriting } from '../shared/words'
 import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPaintingName, plainPartWhat, plainPlanWhyFor, sayLineBad, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
-import { daySummarySentence, entryFor, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
+import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, groundAnswerInTrace } from './mind/inner-life'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
-import { canonicalPlace, goalTitleOf, intentionActionOf, intentionAfterAct, keepThought, newIntentionFromChoice, runBlock, settleLoopPaint } from './mind/loop'
+import { canonicalPlace, collectBlockedActs, goalTitleOf, intentionActionOf, intentionAfterAct, isActBlocked, keepThought, markBlockedAct, newIntentionFromChoice, runBlock, settleLoopPaint } from './mind/loop'
 import { hisList } from '../shared/mind'
 import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
@@ -201,7 +202,7 @@ import * as yardKit from '../shared/zoo'
 import { YARD_SCALE } from '../shared/zoo'
 import type { DecisionRecord } from '../shared/types'
 import { compose, figureKey, isGenericMapSubject, lookForSubject, uniqueTitle } from '../shared/subjects'
-import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreCountToday, recordChoreToday, traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
+import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreCountToday, recordChoreToday, repairAnswerReadClaims, todayDoings, traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { readingOf } from '../shared/reads'
 import type { ActionName } from './mind/manifest'
 import type { CreatureState } from '../shared/types'
@@ -15951,5 +15952,273 @@ check(430, 'a closed part with no journal entry gets one from its real acts, fix
   if (!/walk|sit|porch|looked|wonder|look/i.test(String(entry.text ?? ''))) return `the journal entry is not from the block's real acts: ${entry.text}`
   if (entry.source !== 'own') return `the journal entry source is not own: ${entry.source}`
   if (repairMissingJournal(s, new Date('2026-12-21T13:01:00.000Z')).length) return 'the closed-part journal repair is not idempotent'
+  return null
+})
+
+// Exact q34 records from 2026-12-21: six blocked lookup picks from 13:03:57Z to
+// 13:08:58Z, three filler lines, off-topic Bigg Boss and The Point! lookups
+// under the brush question, and the 13:06Z day answer that claims track
+// listings.
+const q34BrushQuestion = "how do I get brushes that don't leave streaks on flat water colors?"
+const q34PlanPart = 'morning: find an answer to my question about brushes — because I want to see what works for brushes'
+const q34Decisions = [
+  { at: '2026-12-21T13:00:37.795Z', action: 'walk', params: { to: 'sandbox' }, changes: { place: 'sandbox' }, because: 'I want to walk to the sandbox', planWhy: 'I walk to the sandbox', planPart: 'morning: walk to the greenhouse — because I want to see the greenhouse up close', planChoice: 'follow', ok: true, result: 'You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard.' },
+  { at: '2026-12-21T13:00:57.930Z', action: 'bucket', params: {}, changes: { place: 'sandbox' }, because: 'I want to fill the bucket with sand', planWhy: 'I fill the bucket with sand', planPart: 'morning: walk to the greenhouse — because I want to see the greenhouse up close', planChoice: 'follow', ok: true, result: 'You carried the full bucket along the edge and tipped it onto the mound. The bucket is empty and the mound is taller.' },
+  { at: '2026-12-21T13:01:35.268Z', action: 'examine', params: {}, changes: { place: 'sandbox' }, because: 'I want to look closely at the sandbox', planWhy: 'I look closely at the sandbox', planPart: 'morning: walk to the greenhouse — because I want to see the greenhouse up close', planChoice: 'follow', ok: true, result: 'You looked at the statue of path. It is at step 5 of 5. The sand holds 6 holes and 2 mounds.' },
+  { at: '2026-12-21T13:01:55.848Z', action: 'pushbarrow', params: {}, changes: { place: 'sandbox' }, because: 'I want to push the barrow of sand', planWhy: 'I push the barrow of sand', planPart: 'morning: walk to the greenhouse — because I want to see the greenhouse up close', planChoice: 'follow', ok: true, result: 'You loaded the wheelbarrow and pushed it to a new spot on the sandbox plot.' },
+  { at: '2026-12-21T13:03:37.446Z', action: 'walk', params: { to: 'netcafe' }, changes: { place: 'netcafe' }, because: 'I want to walk to the netcafe', planWhy: 'I walk to the netcafe', planPart: q34PlanPart, planChoice: 'follow', ok: true, result: 'You walked to the internet cafe, in through its open door, and stopped inside at the computer desk.' },
+  { at: '2026-12-21T13:03:57.564Z', action: 'lookup', params: { query: q34BrushQuestion, question: q34BrushQuestion }, changes: { place: 'netcafe' }, because: 'I want to look up an answer at the computer', planWhy: 'I look up an answer at the computer', planPart: q34PlanPart, planChoice: 'follow', ok: false, result: 'You already tried lookup for the point in the last six hours. Try something else there.' },
+  { at: '2026-12-21T13:04:34.724Z', action: 'lookup', params: { query: q34BrushQuestion, question: q34BrushQuestion }, changes: { place: 'netcafe' }, because: 'I want to look up an answer at the computer', planWhy: 'I look up an answer at the computer', planPart: q34PlanPart, planChoice: 'follow', ok: false, result: 'You already tried lookup for the point in the last six hours. Try something else there.' },
+  { at: '2026-12-21T13:06:03.702Z', action: 'lookup', params: { query: q34BrushQuestion, question: q34BrushQuestion }, changes: { place: 'netcafe' }, because: 'I want to look up an answer at the computer for the moment', planWhy: 'I look up an answer at the computer for the moment', planPart: q34PlanPart, planChoice: 'follow', ok: false, result: 'You already tried lookup for the point in the last six hours. Try something else there.' },
+  { at: '2026-12-21T13:06:40.808Z', action: 'lookup', params: { query: q34BrushQuestion, question: q34BrushQuestion }, changes: { place: 'netcafe' }, because: 'I want to look up an answer at the computer', planWhy: 'I look up an answer at the computer', planPart: q34PlanPart, planChoice: 'follow', ok: false, result: 'You already tried lookup for the point in the last six hours. Try something else there.' },
+  { at: '2026-12-21T13:07:17.809Z', action: 'stand', params: {}, changes: { place: 'netcafe' }, because: 'I want to stand and look around at the netcafe', planWhy: 'I stand and look around at the netcafe', planPart: q34PlanPart, planChoice: 'follow', ok: true, result: 'You stood at the internet cafe and looked around.' },
+  { at: '2026-12-21T13:08:21.087Z', action: 'lookup', params: { query: q34BrushQuestion, question: q34BrushQuestion }, changes: { place: 'netcafe' }, because: 'I want to find an answer to my question at the computer', planWhy: 'I am taking the next step for myself here', planPart: q34PlanPart, planChoice: 'follow', ok: false, result: 'You already tried lookup for the point in the last six hours. Try something else there.' },
+  { at: '2026-12-21T13:08:58.803Z', action: 'lookup', params: { query: q34BrushQuestion, question: q34BrushQuestion }, changes: { place: 'netcafe' }, because: 'Something out there wants a closer look and I have the time.', planWhy: 'I am taking the next step for myself here', planPart: q34PlanPart, planChoice: 'follow', ok: false, result: 'You already tried lookup for the point in the last six hours. Try something else there.' },
+]
+const q34Lookups = [
+  {
+    at: '2026-12-21T12:32:22.635Z',
+    url: 'https://en.wikipedia.org/?curid=77806915',
+    address: 'https://en.wikipedia.org/?curid=77806915',
+    title: 'Bigg Boss (Tamil TV series) season 8 - Wikipedia',
+    lines: [],
+    learned: 'I tried to look up how do I get brushes that do not leave streaks on flat water colors on the computer, but I found nothing useful to read (the result page did not answer). I did not make up an answer.',
+    question: q34BrushQuestion,
+    httpStatus: 200,
+    bytes: 0,
+    fallback: true,
+  },
+  {
+    at: '2026-12-21T12:50:48.028Z',
+    url: 'https://en.wikipedia.org/wiki/The_Point!',
+    address: 'https://en.wikipedia.org/wiki/The_Point!',
+    title: 'The Point!',
+    lines: ['Track listing, original cast recording', '1970 studio album and soundtrack by Nilsson', 'Studio album and soundtrack by', '" Me and My Arrow " / "Are You Sleeping?"'],
+    learned: 'I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder.',
+    topic: 'what he read',
+    feeling: 'wonder',
+    fromWonder: { what: 'the point', at: '2026-12-21T12:32:55.069Z', id: 'w-2026-12-21T12:32:55.069Z-26' },
+    httpStatus: 200,
+    bytes: 179419,
+  },
+]
+const q34State = (): CreatureState => {
+  const s = planBase('netcafe')
+  s.localDate = '2026-12-21'
+  s.day = 15
+  s.hour = 8.1
+  s.lastTick = '2026-12-21T13:10:32.565Z'
+  s.thought = 'I looked up the point on the computer and read that track listing, original cast recording. It left me feeling wonder.'
+  s.thoughtAt = '2026-12-21T12:50:48.028Z'
+  s.thoughtLog = [{ at: '2026-12-21T12:50:48.028Z', text: s.thought, from: 'him', source: 'lookup', topic: 'what he read' }] as never
+  s.discoveries = [{ at: '2026-12-21T12:50:48.028Z', text: 'looked up the point on the computer and read: Track listing, original cast recording', place: 'netcafe' }]
+  s.lookups = q34Lookups.map((l) => ({ ...l })) as never
+  s.blockedActs = []
+  s.plan = liveActPlan() as unknown as NonNullable<CreatureState['plan']>
+  s.plan.goal = 'find an answer to my question about brushes'
+  s.plan.part = 0
+  s.plan.parts = [
+    { at: 'morning', startHour: 8, endHour: 12.5, what: 'find an answer to my question about brushes', why: 'I want to see what works for brushes', status: 'planned', note: 'I want to see what works for brushes' },
+    { at: 'midday', startHour: 12, endHour: 15, what: 'walk to the greenhouse', why: 'I want to see the greenhouse up close', status: 'planned', note: 'I want to see the greenhouse up close' },
+    { at: 'late afternoon', startHour: 15, endHour: 18, what: 'read the park notice board', why: 'the day sits on me and I want to read the notice', status: 'planned', note: 'the day sits on me and I want to read the notice' },
+    { at: 'evening', startHour: 18, endHour: 21, what: 'five-minute sit before planting beans and painting', why: 'the day sits on me and I want to be gentle', status: 'paused', note: 'the day sits on me and I want to be gentle. I set this aside for a moment and I will come back to five-minute sit before planting beans and painting.' },
+  ] as never
+  s.decisions = q34Decisions.map((d) => ({ ...d })) as never
+  s.answers = [
+    { id: 'ans-1797858360901-1209', at: '2026-12-21T13:06:00.901Z', words: 'I carried a full bucket to the sandbox and tipped it onto the mound. I pushed the wheelbarrow to a new spot. I looked up track listings and felt wonder. These acts, here, are what I am. I do not know why beyond doing them.' },
+  ] as never
+  return s
+}
+
+// Check 431: the exact q34 blocked lookup run is marked used for the netcafe
+// and the open brush part, and stays out of the candidates for that part.
+check(431, 'a blocked act is marked used for its place and part, stays out of candidates, and never repeats in the q34 run', () => {
+  const s = q34State()
+  const added = collectBlockedActs(s)
+  if (!added) return 'the q34 blocked lookup refusals did not mark any act used'
+  if (!isActBlocked(s, 'lookup', 'netcafe')) return 'the blocked lookup is still a candidate for the netcafe and open brush part'
+  if (isActBlocked(s, 'lookup', 'board')) return 'the blocked lookup wrongly blocks another place'
+  if (isActBlocked(s, 'readboard', 'netcafe')) return 'an unblocked act was marked used'
+  const row = (s.blockedActs ?? []).find((b) => b.action === 'lookup' && b.place === 'netcafe')
+  if (!row || !/brushes/i.test(row.part) || !/already tried lookup/i.test(row.why)) return `the blocked act record is not tied to the q34 part: ${JSON.stringify(row)}`
+  const before = (s.blockedActs ?? []).length
+  if (collectBlockedActs(s) && (s.blockedActs ?? []).length !== before) return 'the blocked act recovery duplicated a record'
+  // another open part and place is not blocked by the morning brush block
+  s.plan!.part = 1
+  if (isActBlocked(s, 'lookup', 'netcafe')) return 'the blocked lookup followed into another part'
+  s.plan!.part = 0
+  const fresh = planBase('netcafe')
+  fresh.plan = s.plan
+  fresh.decisions = []
+  fresh.blockedActs = []
+  markBlockedAct(fresh, 'lookup', 'netcafe', 'You already tried lookup for the point in the last six hours.', '2026-12-21T13:09:30.000Z')
+  if (!isActBlocked(fresh, 'lookup', 'netcafe')) return 'a failed act marked in the tick was not blocked'
+  const rest = partFamilyActs('read').filter((a) => a !== 'lookup')
+  if (!rest.some((a) => a === 'examine' || a === 'readboard' || a === 'readnotice')) return 'the open reading part has no remaining family act to pick'
+  return null
+})
+
+// Check 432: the exact q34 filler lines are refused and repaired from the act
+// table; no filler line is ever built by freshPlanWhy or varyRepeatReason.
+check(432, 'the three q34 filler lines are refused and repaired, and no filler line is built', () => {
+  const filler = ['I am taking the next step for myself here', 'I look up an answer at the computer for the moment']
+  for (const line of filler) if (!sayLineBad(line)) return `a q34 filler line was accepted: ${line}`
+  const s = q34State()
+  tidySpeech(s)
+  for (const d of s.decisions ?? []) {
+    const why = String((d as unknown as { planWhy?: string }).planWhy ?? '')
+    const because = String(d.because ?? '')
+    if (/for the moment|taking the next step for myself here/i.test(`${why} ${because}`))
+      return `a q34 filler line survived the repair: ${d.action}: ${because} | ${why}`
+    if (why && sayLineBad(why)) return `the repaired planWhy is still bad: ${why}`
+    if (because && sayLineBad(because)) return `the repaired because is still bad: ${because}`
+  }
+  for (const i of [7, 10, 11]) {
+    const d = (s.decisions ?? [])[i] as unknown as { action?: string; because?: string; planWhy?: string }
+    if (!/look|computer|answer/i.test(`${d.because} ${d.planWhy}`)) return `the repaired q34 lookup line names no act or object: ${JSON.stringify(d)}`
+  }
+  const again = freshPlanWhy({
+    state: s,
+    choice: 'follow',
+    chosen: { action: 'lookup', because: 'I want to look up an answer at the computer' },
+    partWhat: 'find an answer to my question about brushes',
+    now: new Date('2026-12-21T13:09:30.000Z'),
+  })
+  if (/for the moment|taking the next step for myself here/i.test(again) || sayLineBad(again) || !/look|computer|answer/i.test(again))
+    return `freshPlanWhy built a filler line: ${again}`
+  const varied = varyRepeatReason('I look up an answer at the computer', ['I look up an answer at the computer', 'I look up an answer at the computer'], 'lookup', {}, 'why')
+  if (/for the moment/i.test(varied) || sayLineBad(varied) || !/look up an answer/i.test(varied))
+    return `varyRepeatReason built a filler line: ${varied}`
+  return null
+})
+
+// Check 433: the exact q34 Bigg Boss and The Point! pages share no question
+// words with the brush question. They are marked misses with a real reason, and
+// a new lookup tries the next result once and records a miss when none fit.
+check(433, 'off-topic Bigg Boss and The Point! lookups are misses with a real reason, and the next result is tried once', () => {
+  const s = q34State()
+  const changed = cleanLookupFailures(s)
+  if (!changed) return 'the q34 off-topic reading was not cleaned'
+  const bigg = (s.lookups ?? []).find((l) => l.at === '2026-12-21T12:32:22.635Z')
+  const point = (s.lookups ?? []).find((l) => l.at === '2026-12-21T12:50:48.028Z')
+  if (!bigg || !bigg.fallback || bigg.feeling || bigg.topic || bigg.lines?.length || !/did not fit the question|nothing useful/i.test(bigg.learned ?? ''))
+    return `the q34 Bigg Boss lookup is not an honest miss: ${JSON.stringify(bigg)}`
+  if (/Bigg Boss|Tamil TV series/i.test(`${bigg.title} ${bigg.learned}`)) return `the q34 Bigg Boss page is still kept as the lookup subject: ${JSON.stringify(bigg)}`
+  if (!point || !point.fallback || point.feeling || point.topic || point.lines?.length || !/nothing useful|did not fit the question/i.test(point.learned ?? ''))
+    return `the q34 The Point! lookup is not an honest miss: ${JSON.stringify(point)}`
+  if (/track listing|cast recording|studio album|soundtrack/i.test(point.learned ?? '')) return `the q34 cast album text reached the miss line: ${point.learned}`
+  if ((s.thoughtLog ?? []).some((t) => /track listing|original cast recording/i.test(String(t.text ?? ''))))
+    return 'the q34 track listing note is still in his thought log'
+  if (s.thought) return `the q34 track listing thought was not cleared: ${s.thought}`
+  if ((s.discoveries ?? []).some((d) => /track listing|cast recording/i.test(String(d.text ?? ''))))
+    return 'the q34 track listing discovery was not removed'
+
+  const row = (title: string, href: string, snippet: string): string =>
+    `<div class="result"><a class="result__a" href="${href}">${title}</a><a class="result__snippet">${snippet}</a></div>`
+  const searchHtml =
+    row('Bigg Boss (Tamil TV series) season 8 - Wikipedia', 'https://en.wikipedia.org/wiki/Bigg_Boss_Tamil_8', 'Bigg Boss is an Indian Tamil reality TV series.') +
+    row('The Point! - Wikipedia', 'https://en.wikipedia.org/wiki/The_Point!', 'Track listing, original cast album by Nilsson.')
+  const biggPage = '<html><head><title>Bigg Boss (Tamil TV series) season 8 - Wikipedia</title></head><body><p>Bigg Boss is an Indian Tamil reality television series hosted in a house.</p><p>The season has many contestants.</p></body></html>'
+  const pointPage = '<html><head><title>The Point! - Wikipedia</title></head><body><p>Track listing, original cast recording from the 1970 studio album.</p><p>1970 studio album and soundtrack by Nilsson.</p></body></html>'
+  const fresh = planBase('netcafe')
+  fresh.place = 'netcafe'
+  fresh.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+  fresh.hour = 8.2
+  fresh.localDate = '2026-12-21'
+  fresh.feelings = { fullness: 0.5, energy: 0.55, wonder: 0.65, joy: 0.5, calm: 0.5 }
+  const out = perform({
+    state: fresh,
+    soul: defaultSoul(),
+    action: 'lookup',
+    params: { query: q34BrushQuestion, question: q34BrushQuestion },
+    now: new Date('2026-12-21T13:12:00.000Z'),
+    madeDir: mkdtempSync(join(tmpdir(), 'rivet-q34-lookup-')),
+    secs: 40,
+    lookupText: (u) => {
+      if (u.includes('duckduckgo.com')) return searchHtml
+      if (u.includes('Bigg_Boss')) return biggPage
+      if (u.includes('The_Point')) return pointPage
+      return null
+    },
+  })
+  if (!out.success) return `the q34 brush lookup act failed: ${out.message}`
+  const miss = (fresh.lookups ?? []).slice(-1)[0]
+  if (!miss?.fallback) return `a brush question kept a TV or cast album page as a reading: ${JSON.stringify(miss)}`
+  if (/Bigg Boss|The Point!|track listing|cast recording/i.test(`${miss.title} ${miss.learned}`))
+    return `the off-topic page title or text reached the miss record: ${JSON.stringify(miss)}`
+  if (!/did not fit the question|nothing useful/i.test(miss.learned ?? '') || !/did not make up an answer/i.test(miss.learned ?? ''))
+    return `the miss line has no real reason: ${miss.learned}`
+  if (fresh.thought || (fresh.thoughtLog ?? []).length) return 'the all-off-topic attempt wrote a reading thought'
+
+  // one off-topic first result, then the next result fits and is read once
+  const fitSearch =
+    row('Bigg Boss (Tamil TV series) season 8 - Wikipedia', 'https://en.wikipedia.org/wiki/Bigg_Boss_Tamil_8', 'Bigg Boss is an Indian Tamil reality TV series.') +
+    row('Watercolor painting - Wikipedia', 'https://en.wikipedia.org/wiki/Watercolor_painting', 'Watercolor painting is a painting method using water-based colours and brushes for a flat wash.')
+  const fitPage = '<html><head><title>Watercolor painting - Wikipedia</title></head><body><p>Watercolor painting uses brushes and water to lay a flat wash without streaks.</p><p>A flat wash needs enough paint and steady timing.</p></body></html>'
+  const fresh2 = planBase('netcafe')
+  fresh2.place = 'netcafe'
+  fresh2.spot = { x: spotOf('netcafe').x, z: spotOf('netcafe').z }
+  fresh2.hour = 8.2
+  fresh2.localDate = '2026-12-21'
+  fresh2.feelings = { fullness: 0.5, energy: 0.55, wonder: 0.65, joy: 0.5, calm: 0.5 }
+  const calls: string[] = []
+  const out2 = perform({
+    state: fresh2,
+    soul: defaultSoul(),
+    action: 'lookup',
+    params: { query: q34BrushQuestion, question: q34BrushQuestion },
+    now: new Date('2026-12-21T13:13:00.000Z'),
+    madeDir: mkdtempSync(join(tmpdir(), 'rivet-q34-fit-')),
+    secs: 40,
+    lookupText: (u) => {
+      calls.push(u)
+      if (u.includes('duckduckgo.com')) return fitSearch
+      if (u.includes('Bigg_Boss')) return biggPage
+      if (u.includes('Watercolor_painting')) return fitPage
+      return null
+    },
+  })
+  if (!out2.success) return `the second-result lookup failed: ${out2.message}`
+  const fitRec = (fresh2.lookups ?? []).slice(-1)[0]
+  if (fitRec?.fallback || !/Watercolor painting/i.test(fitRec?.title ?? ''))
+    return `the next fitting result was not read: ${JSON.stringify(fitRec)}`
+  if (!/flat wash|brushes and water/i.test(fitRec?.learned ?? '')) return `the fitting page text is missing: ${fitRec?.learned}`
+  if (calls.filter((u) => u.includes('Bigg_Boss')).length < 1 || calls.filter((u) => u.includes('Watercolor_painting')).length !== 1)
+    return `the next result was not tried once after the misfit: ${calls.join(', ')}`
+  return null
+})
+
+// Check 434: the q34 13:06Z day answer claims track listings from the off-topic
+// page. The day answer is built only from ok true real acts in plain words,
+// never from a miss, and the stored false reading claim is removed.
+check(434, 'the day answer is built only from ok true acts, fails the q34 track-listings answer, and removes the false read claim', () => {
+  const s = q34State()
+  if (/track listings/i.test(String(((s.answers ?? [])[0] as unknown as { words?: string })?.words ?? '')) === false)
+    return 'the q34 answer fixture no longer carries the track listings claim'
+  cleanLookupFailures(s)
+  const before = JSON.stringify(s.answers)
+  if (!repairAnswerReadClaims(s)) return 'the q34 track listings answer claim was not repaired'
+  const words = String(((s.answers ?? [])[0] as unknown as { words?: string })?.words ?? '')
+  if (/looked up|track listing|felt wonder|cast recording|Bigg Boss|The Point/i.test(words)) return `the repaired answer still claims the reading: ${words}`
+  if (!/bucket|wheelbarrow|sandbox/i.test(words)) return `the repaired answer lost the real acts: ${words}`
+  if (JSON.stringify(s.answers) === before) return 'the repaired answer did not change'
+  if (repairAnswerReadClaims(s)) return 'the answer read-claim repair is not idempotent'
+  const doings = todayDoings(s)
+  if (!doings.some((d) => d.action === 'bucket') || !doings.some((d) => d.action === 'pushbarrow'))
+    return `the real ok true sandbox acts are missing from today: ${doings.map((d) => d.action).join(',')}`
+  if (doings.some((d) => d.action === 'lookup')) return 'a lookup miss entered the day answer acts'
+  const badS = q34State()
+  badS.decisions = [
+    ...(badS.decisions ?? []),
+    { at: '2026-12-21T13:09:10.000Z', action: 'lookup', params: { query: q34BrushQuestion }, because: 'I want to look up an answer at the computer', planWhy: 'I look up an answer at the computer', planPart: q34PlanPart, planChoice: 'follow', ok: true, changes: { place: 'netcafe', fallback: true }, result: 'I tried to look up brushes on the computer, but I found nothing useful to read. I did not make up an answer.' },
+    { at: '2026-12-21T13:09:20.000Z', action: 'paint', params: {}, because: 'I want to paint a picture at the easel', planWhy: 'I paint a picture at the easel', planPart: q34PlanPart, planChoice: 'follow', ok: false, result: 'You painted a picture of the house at the easel.' },
+  ] as never
+  const badDoings = todayDoings(badS)
+  if (badDoings.some((d) => d.action === 'lookup' || d.action === 'paint')) return 'a miss or ok false act entered the day answer acts'
+  const prompt = answerPrompt({ state: s, soul: defaultSoul(), now: new Date('2026-12-21T13:07:00.000Z') })
+  if (/track listings|looked up|track listing/i.test(prompt.user)) return 'the day answer prompt still feeds the false track listing claim'
+  if (!/bucket|wheelbarrow/i.test(prompt.user)) return 'the day answer prompt lost the real sandbox acts'
+  if (!journalClaimsMissedRead(s, 'Today I looked up track listings and felt wonder.'))
+    return 'the journal guard accepted a reading claim with no real readable lookup'
   return null
 })

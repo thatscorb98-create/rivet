@@ -39,10 +39,10 @@ import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-t
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
 import { flushPaintQueue, judgePendingPaintings, repairPaintRecords, settlePendingPainting, type SettleResult } from './mind/easel'
-import { traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
+import { repairAnswerReadClaims, traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, paintRunning, runBlock } from './mind/loop'
-import { daySummarySentence, entryFor, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
+import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
 import { tidySpeech } from './mind/tidy'
 import { applySignals, readSignals, waitingMessage, writeLive } from './signals'
 import { buildWishes, closeAsks, growPots, upkeepObsessions } from './mind/wishes'
@@ -418,6 +418,12 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (cleanLookupFailures(state)) {
     write(state)
     console.log('lookups: old failed reads moved out of thoughts and into failure records only')
+  }
+  // A stored day answer never claims a reading that did not happen: an off-topic
+  // page or a miss cannot stay as a reading in his answer.
+  if (repairAnswerReadClaims(state)) {
+    write(state)
+    console.log('answers: removed a reading claim that did not happen')
   }
   // A real question he thought in a recent decision but which was not copied
   // into the thought log is kept there, so it can pull him to the cafe.
@@ -798,7 +804,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     const write = (text: string, source: 'glm' | 'own'): void => {
       const at = new Date().toISOString()
       const safeText = plainJournalText(text)
-      if (!safeText || !journalSentenceGood(safeText) || journalHasPlanWord(safeText) || !journalEntryAllowed({ journal: next.journal, plan: next.plan }, safeText, at)) return
+      if (!safeText || !journalSentenceGood(safeText) || journalHasPlanWord(safeText) || journalClaimsMissedRead(next, safeText) || !journalEntryAllowed({ journal: next.journal, plan: next.plan }, safeText, at)) return
       const block = plainJournalText(plainJournalBlock(currentPlanPartWhat(next.plan) || plan?.goal || 'a day'))
       const entry: Entry = { at, day: next.day, block, text: safeText, source }
       next.journal = [...(next.journal ?? []), entry].slice(-24)

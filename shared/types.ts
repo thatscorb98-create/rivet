@@ -626,6 +626,8 @@ export type CreatureState = {
   parkboard?: ParkBoardLine | null
   /** what he looked up at the internet cafe: the real address and the few lines he took */
   lookups?: LookupRecord[]
+  /** acts that returned an "already tried" refusal for a place and open part */
+  blockedActs?: { action: string; place: string; part: string; at: string; why: string }[]
   /** what he asks Corbin for, and what Corbin asked of him */
   requests?: Ask[]
   /** what Corbin did, in one line each, for the next block to read */

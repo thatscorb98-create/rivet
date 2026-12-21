@@ -897,10 +897,52 @@ export async function settleLoopPaint(
   }
 }
 
+const openPartKeyOf = (state: CreatureState): string =>
+  currentPlanPartWhat(state.plan) || String(state.plan?.goal ?? '').trim()
+
+/** True when an act is already blocked for this place and the open part. */
+export function isActBlocked(state: CreatureState, action: string, place = String(state.place ?? '')): boolean {
+  const part = openPartKeyOf(state)
+  return (state.blockedActs ?? []).some((b) => b && b.action === action && b.place === place && b.part === part)
+}
+
+/** Mark one act used for this place and part after an "already tried" refusal. */
+export function markBlockedAct(state: CreatureState, action: string, place: string, why: string, at: string): void {
+  if (!action || !place) return
+  const part = openPartKeyOf(state)
+  const list = [...(state.blockedActs ?? [])]
+  if (!list.some((b) => b.action === action && b.place === place && b.part === part)) {
+    list.push({ action, place, part, at: at || state.lastTick || new Date().toISOString(), why })
+    state.blockedActs = list.slice(-60)
+  }
+}
+
+/** Recover blocked acts from recent "already tried" refusals in the open part. */
+export function collectBlockedActs(state: CreatureState): number {
+  const part = openPartKeyOf(state)
+  if (!part) return 0
+  const place = String(state.place ?? '')
+  let added = 0
+  const before = (state.blockedActs ?? []).length
+  for (const d of (state.decisions ?? []).slice(-30)) {
+    if (!d || d.ok !== false || !d.action || !/already tried/i.test(String(d.result ?? ''))) continue
+    const dp = String(d.changes?.place ?? d.params?.to ?? place)
+    if (dp !== place) continue
+    const planPart = String(d.planPart ?? '').toLowerCase()
+    if (planPart && !planPart.includes(part.toLowerCase().slice(0, 25))) continue
+    markBlockedAct(state, String(d.action), dp, String(d.result ?? ''), String(d.at ?? ''))
+  }
+  added = (state.blockedActs ?? []).length - before
+  return added
+}
+
 export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   const { state, soul, now, blockSecs } = args
   // The record is always oldest to newest before a block reads or adds to it.
   normalizeActLog(state)
+  // A repeated "already tried" refusal in this open part stays blocked across
+  // blocks, so the same act is never picked again for the rest of the part.
+  collectBlockedActs(state)
   const realWait = typeof args.wait === 'function'
   const MIN_GAP_MS = 20_000
   const lastAct = latestActMs(state)
@@ -1254,6 +1296,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       for (const o of off) {
         if (!isRealName(o.name)) continue
         if (banned.has(o.name) || doneNames.has(o.name)) continue
+        if (isActBlocked(state, o.name, dest)) continue
         if (o.needsParam && !localReady(o, atDest)) continue
         if (stallOf(state, o.name, dest)) continue
         if (o.name === 'lookup' && !lookupIdeaOf(atDest, clockNow())) continue
@@ -1332,6 +1375,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     let can: Offer[] = offered.can.filter((o) => {
       if (banned.has(o.name)) return false
       if (o.name === 'obey') return true
+      if (isActBlocked(state, o.name, String(state.place ?? ''))) {
+        cannot.push({ name: o.name, why: 'you already tried this for this place and part. Do a different thing' })
+        return false
+      }
       // A stalled action is not offered again until its half hour is over.
       const stalledHere = stallOf(state, o.name, o.name === 'walk' ? String(o.param ?? '') : String(state.place ?? ''))
       if (stalledHere) {
@@ -1434,7 +1481,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const famCan = can.filter((o) => famAct(o) || o.name === 'obey' || famWalk(o))
       if (famCan.length) {
         can = famCan
-      } else if (!justWalked) {
+      } else {
+        // No family act is left here (for example after a blocked lookup): go to
+        // the next place that still has a remaining act of this part's family.
         const dest = YARD_PLACES.map((p) => p.key).find((d) => d !== String(state.place ?? '') && destHasFam(d))
         if (dest) {
           const w =
@@ -2684,6 +2733,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       soul.runs.cycles += 1
       soul.runs.lastError = result.message.slice(0, 120)
       args.log(`${decisions}. ${chosen.action} -> FAILED: ${result.message.slice(0, 140)}`)
+      if (/already tried/i.test(result.message)) {
+        markBlockedAct(state, chosen.action, failedPlace, result.message, result.timestamp)
+      }
       failed += 1
       banned.add(chosen.action)
       decisions += 1
@@ -2985,9 +3037,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       dream?: string
       aspiration?: string
       refused?: boolean
+      lookupMiss?: boolean
       why?: string
     }
     const extra: TraceExtra = {}
+    if (chosen.action === 'lookup' && result.changes?.fallback === true) extra.lookupMiss = true
     for (const key of [
       'subject',
       'source',

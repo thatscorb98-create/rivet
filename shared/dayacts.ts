@@ -150,6 +150,8 @@ export function actsToday(state: CreatureState, key: string = dayKeyOf(state)): 
   return (state.decisions ?? []).filter((d) => {
     if (!d || d.ok === false || !d.action) return false
     if (d.action === 'nothing') return false
+    // a lookup miss is not a real reading and never becomes a day act
+    if (d.action === 'lookup' && ((d.changes as Record<string, unknown> | undefined)?.fallback === true || /found nothing useful|did not make up an answer/i.test(String(d.result ?? '')))) return false
     return dateKey(d.at) === key
   })
 }
@@ -204,6 +206,7 @@ export type TraceLine = {
   action?: string
   place?: string
   refused?: boolean
+  lookupMiss?: boolean
   pondered?: string
   wondered?: string
 }
@@ -251,7 +254,7 @@ export type TraceTruth = {
 export function traceTruth(state: CreatureState, since?: string): TraceTruth {
   const cutoff = since ?? lastMessageAt(state)
   const raw = (((state as unknown as { trace?: TraceLine[] }).trace ?? []).filter(
-    (x): x is TraceLine & { at: string; action: string } => Boolean(x && !x.refused && x.action && x.at),
+    (x): x is TraceLine & { at: string; action: string } => Boolean(x && !x.refused && !x.lookupMiss && x.action && x.at),
   )) as (TraceLine & { at: string; action: string })[]
   const from = cutoff ? Date.parse(cutoff) : 0
   const entries = raw
@@ -344,6 +347,29 @@ const ACT_WORDS: Record<string, string> = {
 }
 
 const actPhrase = (action: string): string => ACT_WORDS[action] ?? `did ${action.replace(/_/g, ' ')}`
+
+/** Remove a reading claim from stored answers when no real reading happened. */
+export function repairAnswerReadClaims(state: CreatureState): boolean {
+  const realReads = (state.lookups ?? []).filter((l) => l && !l.fallback && (l.lines ?? []).length > 0)
+  const readClaim = /\b(?:looked up|look up|read that|read about|read the page)\b/i
+  const badTopic = /\b(?:track listing|cast recording|studio album|soundtrack|tv series|reality tv|season \d+|bigg boss)\b/i
+  let changed = false
+  for (const a of state.answers ?? []) {
+    if (!a || typeof a.words !== 'string') continue
+    const words = a.words
+    if (!readClaim.test(words) && !badTopic.test(words)) continue
+    if (!badTopic.test(words) && realReads.length > 0) continue
+    const kept = words
+      .split(/(?<=[.!?])\s+/)
+      .filter((s) => s.trim() && !readClaim.test(s) && !badTopic.test(s))
+    const next = kept.join(' ').trim() || 'I did the real things of this day, one at a time.'
+    if (next !== words) {
+      a.words = next
+      changed = true
+    }
+  }
+  return changed
+}
 
 /**
  * One plain sentence about what really happened since the last message.

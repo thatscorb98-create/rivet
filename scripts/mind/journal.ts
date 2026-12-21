@@ -121,6 +121,15 @@ export function journalHasBlockEntry(
   return (state.journal ?? []).some((j) => journalPartOf(state, String(j?.at ?? '')) === partKey)
 }
 
+/** True when a journal line claims a reading and no real readable lookup exists. */
+export function journalClaimsMissedRead(
+  state: { lookups?: { fallback?: boolean; lines?: string[] }[] },
+  text: string,
+): boolean {
+  if (!/\b(?:looked up|look up|read that|read about|track listing|cast recording)\b/i.test(String(text ?? ''))) return false
+  return !(state.lookups ?? []).some((l) => l && !l.fallback && (l.lines ?? []).length > 0)
+}
+
 /** One journal entry per part of the day, a full sentence, and never the same text twice. */
 export function journalEntryAllowed(
   state: { journal?: { at?: string; text?: string }[]; plan?: { startedAt?: string; endsAt?: string; parts?: NonNullable<PlanLike>['parts'] } | null },
@@ -162,6 +171,7 @@ export function repairMissingJournal(state: JournalState, now: Date = new Date()
     if (hasEntry) continue
     const actsIn = decisions.filter((d) => {
       if (!d || !d.action || d.ok === false) return false
+      if (d.action === 'lookup' && ((d as unknown as { changes?: Record<string, unknown> }).changes)?.fallback === true) return false
       const when = Date.parse(String(d.at ?? ''))
       if (!Number.isFinite(when)) return false
       if (localDateKey(new Date(when)) !== dayKey) return false

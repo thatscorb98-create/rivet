@@ -412,6 +412,10 @@ function fitTerms(text: string): string[] {
     const stem = fitStem(word)
     if (!stem || stem.length < 3 || FIT_STOP.has(stem)) continue
     if (!out.includes(stem)) out.push(stem)
+    // tool and medium words that name the same subject: a brush question fits
+    // the Painting page through paint, and watercolour through water and paint
+    const kin = stem === 'brush' || stem === 'bristle' ? ['paint'] : stem === 'watercolor' || stem === 'watercolour' ? ['water', 'paint'] : []
+    for (const k of kin) if (!out.includes(k)) out.push(k)
   }
   return out
 }
@@ -579,29 +583,39 @@ export function fallbackLookup(at: string, text: string, url = '', reason = '', 
  */
 export function cleanLookupFailures(state: CreatureState): boolean {
   let changed = false
-  const thoughts = state.thoughtLog ?? []
-  const kept = thoughts.filter((t) => {
-    if (t && t.source === 'lookup' && isLookupFailureNote(t.text ?? '')) {
-      changed = true
-      return false
-    }
-    return true
-  })
-  if (kept.length !== thoughts.length) state.thoughtLog = kept
-  if (isLookupFailureNote(state.thought ?? '')) {
-    state.thought = ''
-    state.thoughtAt = null
-    changed = true
-  }
-  const discoveries = state.discoveries ?? []
-  const keptDisc = discoveries.filter((d) => !isLookupFailureNote(d?.text ?? ''))
-  if (keptDisc.length !== discoveries.length) {
-    state.discoveries = keptDisc
+  const badTexts = new Set<string>()
+  const badTitles = new Set<string>()
+  const badAt = new Set<string>()
+  const clean = (v: unknown): string => String(v ?? '').replace(/\s+/g, ' ').trim()
+  const fitTargetOf = (rec: LookupRecord): string =>
+    clean(rec.question) || clean(rec.fromWonder?.what) || clean(rec.topic) || ''
+  const markMisfit = (rec: LookupRecord): void => {
+    if (!rec) return
+    const target = fitTargetOf(rec)
+    if (!target) return
+    const title = clean(rec.title)
+    const body = (rec.lines ?? []).join(' ')
+    const failedNote = isLookupFailureNote(rec.learned ?? '')
+    const misfit = rec.fallback
+      ? Boolean(title) && title.toLowerCase() !== target.toLowerCase() && !lookupPageFits(title, title, target, target)
+      : !failedNote && !lookupPageFits(title, body, target, target)
+    if (!misfit) return
+    const old = clean(rec.learned)
+    if (old) badTexts.add(old)
+    if (title) badTitles.add(title.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim())
+    if (rec.at) badAt.add(rec.at)
+    rec.fallback = true
+    delete rec.topic
+    delete rec.feeling
+    if (rec.lines?.length) rec.lines = []
+    rec.title = target
+    rec.learned = `I tried to look up ${target} on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.`
     changed = true
   }
   const fix = (list: LookupRecord[]): void => {
     for (const rec of list) {
       if (!rec) continue
+      markMisfit(rec)
       const failed = Boolean(rec.fallback) || isLookupFailureNote(rec.learned ?? '')
       if (!failed) continue
       let recChanged = false
@@ -637,6 +651,45 @@ export function cleanLookupFailures(state: CreatureState): boolean {
   fix((state.lookups ?? []) as LookupRecord[])
   const worldLookups = (state.world as unknown as { lookups?: LookupRecord[] } | undefined)?.lookups
   if (worldLookups) fix(worldLookups)
+  const trace = (state as unknown as { trace?: { at?: string; action?: string; refused?: boolean; why?: string }[] }).trace
+  if (trace?.length && badAt.size) {
+    for (const t of trace) {
+      if (t && t.action === 'lookup' && t.at && badAt.has(t.at) && !t.refused) {
+        t.refused = true
+        t.why = 'lookup miss: the page did not fit the question'
+        changed = true
+      }
+    }
+  }
+  const thoughts = state.thoughtLog ?? []
+  const kept = thoughts.filter((t) => {
+    const text = clean(t?.text)
+    if (t && (isLookupFailureNote(text) || (t.source === 'lookup' && badTexts.has(text)))) {
+      changed = true
+      return false
+    }
+    return true
+  })
+  if (kept.length !== thoughts.length) state.thoughtLog = kept
+  if (isLookupFailureNote(state.thought ?? '') || badTexts.has(clean(state.thought))) {
+    state.thought = ''
+    state.thoughtAt = null
+    changed = true
+  }
+  const discoveries = state.discoveries ?? []
+  const keptDisc = discoveries.filter((d) => {
+    const text = clean(d?.text)
+    if (isLookupFailureNote(text)) return false
+    if (/^looked up .*on the computer and read:/i.test(text)) {
+      const low = text.toLowerCase()
+      for (const title of badTitles) if (title && low.includes(title)) return false
+    }
+    return true
+  })
+  if (keptDisc.length !== discoveries.length) {
+    state.discoveries = keptDisc
+    changed = true
+  }
   return changed
 }
 

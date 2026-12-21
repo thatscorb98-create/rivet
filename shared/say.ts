@@ -84,6 +84,9 @@ export function sayLineBad(value: unknown): boolean {
   if (/\bhow do i\b|\bwhat do i\b|\bhow to get\b|\bhow do you\b/i.test(line)) return true
   if (/\bI am carrying out\b/i.test(line)) return true
   if (/\bI am stepping away from\b/i.test(line)) return true
+  if (/\bfor the moment\b/i.test(line)) return true
+  if (/\btaking the next step for myself here\b/i.test(line)) return true
+  if (/\b(?:next small step here|take the next step myself)\b/i.test(line)) return true
   if (/^I feel like .+ is the right thing\b/i.test(line)) return true
   if (/\b(?:you|your|you're|you've|yourself|yours)\b/i.test(line)) return true
   if (/\bCurbin\b/i.test(line)) return true
@@ -134,7 +137,7 @@ export function plainSay(raw: unknown, fallback = ''): string {
   const fb = plainWriting(fixSayNames(clean(fallback)))
   if (fb && !sayLineBad(fb)) return fb
   if (fb) return fb
-  return 'I want to take the next small step here'
+  return 'I look at what is in front of me'
 }
 
 const placeLabel = (value: unknown): string => {
@@ -257,13 +260,11 @@ export function varyRepeatReason(
   const options =
     field === 'because'
       ? [
-          `I want to ${act} for the moment`,
           `I want to ${act} this time`,
           `I want to ${act} once more`,
           `I want to ${act} again`,
         ]
       : [
-          `I ${act} for the moment`,
           `I ${act} this time`,
           `I ${act} once more`,
           `I ${act} again`,

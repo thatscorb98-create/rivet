@@ -95,8 +95,10 @@ import { ensureTidy, startTidyJob, tidyClean, tidyLeftLine } from '../../shared/
 import { PORCH_CHAIR, benchFor, roomNameOf, roomOfPlace } from '../../shared/rooms'
 import {
   LOOKUP_FEELINGS,
+  fallbackLookup,
   lookupFromFetchedPage,
   lookupFromHtml,
+  lookupPageFits,
   lookupPlan,
   safeLookupUrl,
   searchNeedsReference,
@@ -815,31 +817,57 @@ export function perform(args: ActArgs): ActionResult {
         ...(info ? { httpStatus: info.status, bytes: info.bytes } : {}),
       })
     // A search page with safe result links is read past the snippets: fetch the
-    // top result page and keep its lines. Retry once on an empty read. If the
-    // result page gives nothing after the retry, use the search snippet when it
-    // fits, else keep the honest failure with the page title that was read.
+    // result page, compare its title and first lines with the question words.
+    // A misfit is left behind and the next result is tried once. If no result
+    // fits, the lookup is recorded as a miss with the real reason; no page that
+    // answered another question is ever kept as a reading.
+    const fitQuestion = question || asked
     const readTopResult = (searchHtml: string, address: string, info: LookupFetch): LookupRecord => {
       const links = searchResultLinks(searchHtml)
       if (!links.length) return makeRec(searchHtml, address, info)
-      const top = links[0]!
       let last: LookupRecord | null = null
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const got = pageFor(top.url)
-        last = lookupFromFetchedPage({
-          at,
-          text: asked,
-          html: got.text,
-          finalUrl: top.url,
-          resultTitle: top.title,
-          ...context,
-          httpStatus: got.status,
-          bytes: got.bytes,
-        })
-        if (!last.fallback) return last
+      let reason = 'the result page gave nothing useful to read'
+      for (const link of links.slice(0, 2)) {
+        let rec: LookupRecord | null = null
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const got = pageFor(link.url)
+          rec = lookupFromFetchedPage({
+            at,
+            text: asked,
+            html: got.text,
+            finalUrl: link.url,
+            resultTitle: link.title,
+            ...context,
+            httpStatus: got.status,
+            bytes: got.bytes,
+          })
+          if (!rec.fallback) break
+        }
+        last = rec
+        if (!rec) continue
+        if (rec.fallback) {
+          reason = /human check/i.test(rec.learned ?? '')
+            ? 'the page asked for a human check'
+            : 'the result page gave nothing useful to read'
+          continue
+        }
+        const firstLines = (rec.lines ?? []).slice(0, 2).join(' ')
+        if (lookupPageFits(rec.title, firstLines, fitQuestion, plan.query || asked)) return rec
+        reason = 'the page did not share words with the question'
       }
+      // A readable search snippet can still answer when the result page gave no
+      // readable lines, but only when the snippet fits the question words.
       const snippet = makeRec(searchHtml, address, info)
-      if (!snippet.fallback) return snippet
-      return last ?? snippet
+      if (
+        !snippet.fallback &&
+        lookupPageFits(snippet.title, (snippet.lines ?? []).slice(0, 2).join(' '), fitQuestion, plan.query || asked)
+      ) return snippet
+      const miss = fallbackLookup(at, asked, last?.url || address, reason, {
+        ...context,
+        httpStatus: info.status,
+        bytes: info.bytes,
+      })
+      return miss
     }
     const readSearch = (searchHtml: string, address: string, info: LookupFetch): LookupRecord => readTopResult(searchHtml, address, info)
     let primary = pageFor(safe)

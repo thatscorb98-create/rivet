@@ -1957,10 +1957,10 @@ export function freshPlanWhy(args: {
     bases.push(plainPlanWhyFor(chosen.action ?? '', (chosen.params ?? {}) as Record<string, unknown>, '', 'break', String(args.state.place ?? '')))
   } else if (choice === 'replan') {
     const need = String(args.need ?? '').trim()
-    bases.push(need ? `I make room for ${need}` : 'I take the next step myself')
+    if (need) bases.push(`I make room for ${need}`)
   }
   bases.push(main)
-  const suffixes = ['', ' this time', ' at this hour', ' as it comes', ' for a moment', ' while I can', ' as the day goes', ' in my own way', ' with care']
+  const suffixes = ['', ' this time', ' once more', ' again']
   for (const base of bases) {
     const stem = base.replace(/\s+now$/i, '').trim()
     for (const suffix of suffixes) {
@@ -1969,7 +1969,7 @@ export function freshPlanWhy(args: {
       if (ok) return ok
     }
   }
-  return 'I am taking the next step for myself here'
+  return main || 'I look at what is in front of me'
 }
 
 /** A fresh reason from this block's own words, never the carried line, and always first person. */
