@@ -25,6 +25,7 @@ export function decisionFrameBad(value: unknown): boolean {
   if (/\bfor a while\b/i.test(line)) return true
   if (/\b(?:what is here|what is in front of me)\b/i.test(line)) return true
   if (/\bdo one small real thing\b/i.test(line)) return true
+  if (/\bfor follow\b/i.test(line)) return true
   if (/\bI am (?:changing|making room in|keeping to|following) my plan\b/i.test(line)) return true
   if (/^I am\s+[a-z]+ing\b/i.test(line)) return true
   if (/\bnow\s*[.!?]*$/i.test(line)) return true
@@ -328,9 +329,11 @@ export function plainActPhrase(action: unknown, params: Record<string, unknown> 
       return 'mend what is broken in the yard'
     case 'planeboard':
       return wherePhrase ? `check the board at ${wherePhrase}` : 'check the board'
+    case 'follow':
+      return atPhrase ? `go to ${atPhrase}` : `walk on at ${wherePhrase || 'the yard'}`
     default: {
-      const act = name.replace(/[^a-z0-9 ]/g, ' ').trim()
-      if (wherePhrase) return act ? `check ${wherePhrase} for ${act}` : `look at ${wherePhrase} for a clue`
+      if (atPhrase) return `check ${atPhrase} for a clue`
+      if (wherePhrase) return `look at ${wherePhrase} for a clue`
       return 'look at what is in front of me'
     }
   }

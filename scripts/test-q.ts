@@ -14990,6 +14990,9 @@ check(413, 'decisions are plain acts without the choosing-to frame or trailing n
   const board = plainPlanWhyFor('planeboard', {}, '', 'break', 'workbench')
   if (/do one small real thing/i.test(board) || !/board/i.test(board))
     return `an unnamed act stayed in the decision: ${board}`
+  const follow = plainPlanWhyFor('follow', { at: 'greenhouse' }, '', 'break', 'greenhouse')
+  if (!/greenhouse/i.test(follow) || /follow/i.test(follow) || decisionFrameBad(follow) || sayLineBad(follow))
+    return `the follow decision does not name a place and a real act: ${follow}`
   for (const line of ['I walk to the workbench', 'I sit by the water', 'I look at the sky', board]) {
     if (decisionFrameBad(line) || sayLineBad(line)) return `a new plain decision is rejected: ${line}`
   }
