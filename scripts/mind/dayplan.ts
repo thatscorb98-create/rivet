@@ -1293,7 +1293,7 @@ export function freshPlanWhy(args: {
   ]
   for (const raw of rawCandidates) {
     if (!raw) continue
-    if (String(raw).trim().startsWith('I am staying with my ask ')) {
+    if (/^I am (?:staying with|answering|going to answer) my ask /.test(String(raw).trim())) {
       const line = String(raw).trim().replace(/\s+/g, ' ')
       const key = line.toLowerCase()
       if (line && !usedLines.has(key) && !reasonClausesOf(line).some((c) => usedClauses.has(c))) return line
@@ -1533,7 +1533,11 @@ export function applyPlanDecision(args: {
           chosen,
           partWhat: part.what,
           partText,
-          why: openAsk ? `I am staying with my ask ${openAsk.id}: "${openAsk.text}"` : '',
+          why: openAsk
+            ? chosen.action === 'lookup'
+              ? `I am answering my ask ${openAsk.id}: "${openAsk.text}"`
+              : `I am going to answer my ask ${openAsk.id}: "${openAsk.text}"`
+            : '',
           now,
         })
         return { choice: 'follow', why, partText }

@@ -1906,7 +1906,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       chosenNow = localChosen(tidyGo, state, soul)
       event(state, 'decide', `${chosenNow.action}: the yard is being cleaned, no model call`)
       args.log(`the tidy job: ${chosenNow.action}`)
-    } else if (askPartNow && state.place === 'netcafe' && can.some((o) => o.name === 'lookup') && !lookupCapReached(state, clockNow())) {
+    } else if (askPartNow && state.place === 'netcafe' && !lookupCapReached(state, clockNow())) {
       const askWords = `my ask ${askPartNow.id}: "${askPartNow.text}"`
       chosenNow = {
         consider: '',
@@ -2427,7 +2427,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       offered.can.find((o) => o.name === chosen.action) ??
       (chosen.action === 'walk'
         ? ({ name: 'walk', label: `walk to ${String(chosen.params?.to ?? state.place ?? '')}`, secs: 20, needsParam: false } as unknown as Offer)
-        : undefined)) as Offer
+        : chosen.action === 'lookup' && askOverride
+          ? ({ name: 'lookup', label: 'look something up at the computer', secs: 45, needsParam: true } as unknown as Offer)
+          : undefined)) as Offer
     if (!offer) {
       stopped = 'nowhere'
       why = `the yard does not offer ${chosen.action} here`

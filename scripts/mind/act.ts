@@ -825,6 +825,20 @@ export function perform(args: ActArgs): ActionResult {
     state.questionCarry = null
     state.sitting = { chair: 'the computer chair', place: 'netcafe', at, pondering: false }
     drift(state, { curiosity: -0.04 }, -0.004)
+    // A lookup that answers his stored ask closes that ask with a timestamp,
+    // even when the page gave nothing useful: the honest answer is that he
+    // tried and found no useful page. It never adds a new ask.
+    for (const ask of openHisAsks(state)) {
+      if (sameAskSubject(ask.text, asked) || asked.includes(ask.text) || ask.text.includes(asked)) {
+        const closed = markAskAnswered(state, ask.id, rec.learned, now)
+        if (closed && state.plan?.parts) {
+          const idx = state.plan.parts.findIndex((p) => p && p.what.includes(closed.id) && p.what.includes(closed.text))
+          if (idx >= 0) {
+            state.plan.parts[idx] = { ...state.plan.parts[idx], status: 'done', revisedAt: at, note: `I answered my ask ${closed.id}: "${closed.text}"` }
+          }
+        }
+      }
+    }
     // A failed read is recorded in the reading log only: no thought, no topic,
     // no feeling, no learned line.
     if (rec.fallback) {
@@ -855,19 +869,6 @@ export function perform(args: ActArgs): ActionResult {
       { at, text: rec.learned, from: 'him' as const, ...(rec.topic ? { topic: rec.topic } : {}), source: 'lookup' as const },
     ].slice(-400)
     state.activity = `sitting at the computer in the internet cafe, looking up ${plan.topic}`
-    // A real answer to his stored ask closes that ask with a timestamp. It never
-    // adds a new ask, and it only touches a row that is already in hisAsks.
-    for (const ask of openHisAsks(state)) {
-      if (sameAskSubject(ask.text, asked) || asked.includes(ask.text) || ask.text.includes(asked)) {
-        const closed = markAskAnswered(state, ask.id, rec.learned, now)
-        if (closed && state.plan?.parts) {
-          const idx = state.plan.parts.findIndex((p) => p && p.what.includes(closed.id) && p.what.includes(closed.text))
-          if (idx >= 0) {
-            state.plan.parts[idx] = { ...state.plan.parts[idx], status: 'done', revisedAt: at, note: `I answered my ask ${closed.id}: "${closed.text}"` }
-          }
-        }
-      }
-    }
     return ok(
       rec.learned,
       {
