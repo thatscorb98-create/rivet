@@ -44,7 +44,7 @@ import {
   type YardFile,
 } from '../../shared/changes'
 import { addRequest, answerRequest, smallRequest, waitingRequest } from '../../shared/requests'
-import { hasOpenAsk, markAskAnswered, openHisAsks, plainAsk, recordAsk, sameAskSubject } from '../../shared/asks'
+import { FAILED_LOOKUP_NOTE, hasOpenAsk, noteOnAsk, openHisAsks, plainAsk, recordAsk, sameAskSubject } from '../../shared/asks'
 import { isActLabel, shortLine } from '../../shared/words'
 import { cannotLineFor, questionAnswer, talkAnswer, varyOpening } from '../../shared/answers'
 import { placeLabelOf } from '../../shared/places'
@@ -54,6 +54,7 @@ import { isSelfPicture, spotOf, type Made, type PendingPainting, type SpotKey } 
 import { seenFrom, thingNamed as thingInYard } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
 import { currentPlanPartWhat } from './dayplan'
+import { plainJournalBlock } from '../../shared/say'
 import { journalEntryAllowed } from './journal'
 import { pageHtml, slugOf } from './brief'
 import {
@@ -825,16 +826,26 @@ export function perform(args: ActArgs): ActionResult {
     state.questionCarry = null
     state.sitting = { chair: 'the computer chair', place: 'netcafe', at, pondering: false }
     drift(state, { curiosity: -0.04 }, -0.004)
-    // A lookup that answers his stored ask closes that ask with a timestamp,
-    // even when the page gave nothing useful: the honest answer is that he
-    // tried and found no useful page. It never adds a new ask.
+    // A lookup never closes his stored ask. Only Corbin's own reply in the chat
+    // marks an ask answered. A failed read leaves a plain note and keeps the ask
+    // open so it can be asked again later.
     for (const ask of openHisAsks(state)) {
       if (sameAskSubject(ask.text, asked) || asked.includes(ask.text) || ask.text.includes(asked)) {
-        const closed = markAskAnswered(state, ask.id, rec.learned, now)
-        if (closed && state.plan?.parts) {
-          const idx = state.plan.parts.findIndex((p) => p && p.what.includes(closed.id) && p.what.includes(closed.text))
+        noteOnAsk(
+          state,
+          ask.id,
+          rec.fallback ? FAILED_LOOKUP_NOTE : 'I looked this up and found something to read, but I still want to hear from Corbin',
+          now,
+        )
+        if (state.plan?.parts) {
+          const idx = state.plan.parts.findIndex((p) => p && p.what.includes(ask.id) && p.what.includes(ask.text))
           if (idx >= 0) {
-            state.plan.parts[idx] = { ...state.plan.parts[idx], status: 'done', revisedAt: at, note: `I answered my ask ${closed.id}: "${closed.text}"` }
+            state.plan.parts[idx] = {
+              ...state.plan.parts[idx],
+              status: 'paused',
+              revisedAt: at,
+              note: rec.fallback ? FAILED_LOOKUP_NOTE : 'I looked this up and still want to hear from Corbin',
+            }
           }
         }
       }
@@ -1890,7 +1901,7 @@ export function perform(args: ActArgs): ActionResult {
       return no('You already wrote nearly that line. Say something else, or leave the pencil down.')
     if (!journalEntryAllowed({ journal: state.journal, plan: state.plan }, text, at))
       return no('You already wrote one line in this window. Say something else later, or leave the pencil down.')
-    const block = currentPlanPartWhat(state.plan) || state.intention?.title || state.plan?.goal || 'today'
+    const block = plainJournalBlock(currentPlanPartWhat(state.plan) || state.intention?.title || state.plan?.goal || 'today')
     state.journal = [...(state.journal ?? []), { at, day: state.day, block, text }].slice(-24)
     state.activity = place === 'journal' ? 'writing in my journal at the desk in the journaling place' : 'writing at the desk'
     state.room = roomNameOf('journal')

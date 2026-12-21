@@ -73,7 +73,11 @@ export function realWords(text: string): string {
  */
 export function plainWriting(value: unknown): string {
   if (typeof value !== 'string') return ''
-  let line = value.replace(/\s+/g, ' ').trim()
+  let line = value
+    .replace(/\s+/g, ' ')
+    .replace(/\bCurbin\b/g, 'Corbin')
+    .replace(/\bcurbin\b/g, 'Corbin')
+    .trim()
   if (!line) return ''
   // A doubled article keeps the one that reads right: "the a bean" -> "the bean",
   // "a the pot" -> "the pot", "a a pot" -> "a pot".

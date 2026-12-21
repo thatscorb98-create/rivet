@@ -71,7 +71,8 @@ import type { Made } from '../../shared/zoo'
 import type { YardFile } from '../../shared/changes'
 import { appendTrace, latestActMs, normalizeActLog } from './trace'
 import { plainWriting } from '../../shared/words'
-import { openHisAsks } from '../../shared/asks'
+import { plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPlanWhyFor, plainSay, sayLineBad } from '../../shared/say'
+import { askMayRetry, openHisAsks } from '../../shared/asks'
 import { journalEntryAllowed } from './journal'
 import {
   applyHighNeedReplan,
@@ -393,18 +394,7 @@ export function intentionActionsOf(text: string): string[] {
 export const resolvedIntentionAction = (intent: { title: string; action?: string }): string | null =>
   intentionActionOf(intent.title) || intent.action || null
 
-const doneWhenFor = (action: string, title: string, target?: string): string => {
-  if (action === 'lookup') return target ? `I have read a real answer about ${target}` : 'I have read a real answer on the computer'
-  if (action === 'plant') return 'the seed is in the ground'
-  if (action === 'water') return 'the row or pot is watered'
-  if (action === 'paint') return 'the picture is finished'
-  if (action === 'write' || action === 'page') return 'the words are on the page'
-  if (action === 'readboard') return 'I have read the board'
-  if (action === 'hangfeeder') return 'the feeder is hung on the big tree'
-  if (action === 'hangswing') return 'the swing is hung on the big tree'
-  if (action === 'stand' || action === 'sit' || action === 'look') return title
-  return title || `I have done ${action}`
-}
+const doneWhenFor = (action: string, title: string, target?: string): string => plainDoneWhen(action, title, target)
 
 /** A carried intention from what he just chose, or null when nothing is unfinished. */
 /** A real place key; work aliases like the easel and desk become their rooms. */
@@ -439,7 +429,7 @@ export function newIntentionFromChoice(args: {
   if (chosen.action === 'lookup' && result.changes?.fallback === true) {
     const query = String(params.query ?? result.changes?.question ?? chosen.doing ?? chosen.because ?? '').trim()
     if (!query) return null
-    const title = shortTitle(`look up ${query}`)
+    const title = plainIntentionTitle(`look up ${query}`, 'lookup')
     if (same(title)) return null
     return {
       title,
@@ -476,8 +466,19 @@ export function newIntentionFromChoice(args: {
         (action === 'plant' || action === 'water' ? 'garden' : actionPlace) ||
         ''
   if ((action === 'stand' || action === 'sit' || action === 'look') && !place) return null
-  const title = shortTitle(raw)
+  const title = plainIntentionTitle(raw, action, place)
   if (same(title)) return null
+  const outcomes = (state as unknown as { intentionOutcomes?: { day?: number; title?: string; change?: string }[] }).intentionOutcomes ?? []
+  const dayNow = Number(state.day) || 0
+  const blockedToday = outcomes.some(
+    (o) =>
+      o &&
+      Number(o.day) === dayNow &&
+      (o.change === 'dropped' || o.change === 'finished') &&
+      String(o.title ?? '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim() ===
+        title.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(),
+  )
+  if (blockedToday) return null
   const target =
     action === 'lookup'
       ? raw.replace(/^look\s+up\s+/i, '')
@@ -796,7 +797,7 @@ export function keepThought(
   state.thoughtLog = [...(state.thoughtLog ?? []), entry].slice(-MAX_THOUGHTS)
   // A thought becomes the one journal note for this block window, once.
   if (from === 'him' && journalEntryAllowed({ journal: state.journal, plan: state.plan }, line, at)) {
-    const block = currentPlanPartWhat(state.plan) || state.plan?.goal || 'a thought'
+    const block = plainJournalBlock(currentPlanPartWhat(state.plan) || state.plan?.goal || 'a thought')
     state.journal = [...(state.journal ?? []), { at, day: state.day, block, text: line }].slice(-40)
   }
 }
@@ -950,6 +951,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     doneWhen?: string,
     atMs: number = clockNow().getTime(),
   ): void => {
+    const actNow = intentionActionOf(title) || intention?.action || ''
+    const plainTitle = plainIntentionTitle(title, actNow, intention?.place ?? '')
+    const plainDone = doneWhen ? plainDoneWhen(actNow, plainTitle, intention?.target ?? '') : ''
+    const plainWhy =
+      change === 'carried'
+        ? 'I have not finished it yet'
+        : plainSay(because, change === 'finished' ? 'I did what I set out to do' : plainIntentionDrop(actNow, because, plainTitle))
     appendTrace(
       state,
       {
@@ -957,14 +965,22 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         action: 'intention',
         place: String(state.place ?? ''),
         change,
-        title,
-        ...(doneWhen ? { doneWhen } : {}),
-        ...(because ? { because } : {}),
+        title: plainTitle,
+        ...(plainDone ? { doneWhen: plainDone } : {}),
+        ...(plainWhy ? { because: plainWhy } : {}),
       },
       { side: true },
     )
-    event(state, 'intention', `${change}: "${title}"${because ? ` because ${because}` : ''}`)
-    args.log(`intention ${change}: "${title}"${because ? ` (${because})` : ''}`)
+    event(state, 'intention', `${change}: ${plainTitle}${plainWhy ? ` because ${plainWhy}` : ''}`)
+    args.log(`intention ${change}: "${plainTitle}"${plainWhy ? ` (${plainWhy})` : ''}`)
+    if (change === 'dropped' || change === 'finished') {
+      const host = state as unknown as { intentionOutcomes?: { at: string; day: number; title: string; change: string; because: string }[] }
+      const list = host.intentionOutcomes ?? []
+      const when = new Date(atMs).toISOString()
+      if (!list.some((o) => o && o.at === when && o.title === plainTitle && o.change === change)) {
+        host.intentionOutcomes = [...list, { at: when, day: Number(state.day) || 0, title: plainTitle, change, because: plainWhy }].slice(-40)
+      }
+    }
   }
   // The carried intention is checked against the real state before the block
   // opens. A thing already finished is not carried; cold or impossible ones are
@@ -998,7 +1014,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       }
     }
     if (dropWhy || !action || !place) {
-      noteIntention('dropped', intention.title, dropWhy || 'it cannot be continued now', intention.doneWhen, blockStart.getTime())
+      noteIntention(
+        'dropped',
+        intention.title,
+        plainIntentionDrop(action || '', dropWhy || 'it cannot be continued now', intention.title),
+        intention.doneWhen,
+        blockStart.getTime(),
+      )
       intention = null
       state.intention = null
     } else {
@@ -1013,7 +1035,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       }
       intention = filled
       state.intention = filled
-      noteIntention('carried', filled.title, 'it is not finished yet', filled.doneWhen, blockStart.getTime())
+      noteIntention('carried', filled.title, 'I have not finished it yet', filled.doneWhen, blockStart.getTime())
     }
   }
   /** the action the block's goal names, when it names one he can do */
@@ -1829,7 +1851,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     let askOverride = false
     // His one stored ask is answered for real: walk to the computer, then look
     // up its exact stored words. No invented ask can take this place.
-    const askNow = openHisAsks(state)[0]
+    const askNow = openHisAsks(state).find((a) => askMayRetry(a, clockNow()))
     const askPartNow = askNow ? openAskForPart(state, currentPlanPartLine()) : null
     // A block with real time left and no goal does not stand about: he gives
     // himself a small goal from his LIKE shelf, or tries a real thing he has not
@@ -1907,15 +1929,14 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       event(state, 'decide', `${chosenNow.action}: the yard is being cleaned, no model call`)
       args.log(`the tidy job: ${chosenNow.action}`)
     } else if (askPartNow && state.place === 'netcafe' && !lookupCapReached(state, clockNow())) {
-      const askWords = `my ask ${askPartNow.id}: "${askPartNow.text}"`
       chosenNow = {
         consider: '',
         notice: '',
         interest: '',
         action: 'lookup',
         params: { query: askPartNow.text, question: askPartNow.text },
-        doing: `answering ${askWords}`,
-        because: `I want to answer ${askWords}`,
+        doing: 'looking up an answer to my question',
+        because: 'I want to find an answer to my question at the computer',
         say: '',
         think: '',
         next: '',
@@ -1924,18 +1945,17 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         pace: null,
       }
       askOverride = true
-      event(state, 'decide', `lookup: answering stored ask ${askPartNow.id}`)
+      event(state, 'decide', 'lookup: looking for an answer to my question')
       args.log(`answering stored ask ${askPartNow.id}`)
     } else if (askPartNow && state.place !== 'netcafe') {
-      const askWords = `my ask ${askPartNow.id}: "${askPartNow.text}"`
       chosenNow = {
         consider: '',
         notice: '',
         interest: '',
         action: 'walk',
         params: { to: 'netcafe' },
-        doing: `walking to the netcafe to answer ${askWords}`,
-        because: `I am walking to the netcafe to answer ${askWords}`,
+        doing: 'walking to the computer to look for an answer to my question',
+        because: 'I want to go to the computer to find an answer to my question',
         say: '',
         think: '',
         next: '',
@@ -1944,7 +1964,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         pace: null,
       }
       askOverride = true
-      event(state, 'decide', `walk: going to answer stored ask ${askPartNow.id}`)
+      event(state, 'decide', 'walk: going to the computer for an answer to my question')
       args.log(`walk to netcafe for stored ask ${askPartNow.id}`)
     } else if (carriedNow && intention) {
       chosenNow = carriedNow
@@ -2414,7 +2434,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     const chosen: Chosen = chosenNow
     // Every shown line goes through the plain-writing pass before it is stored.
-    chosen.because = plainWriting(chosen.because)
+    {
+      const rawBecause = plainWriting(chosen.because ?? '')
+      chosen.because = rawBecause && !sayLineBad(rawBecause) ? rawBecause : ''
+    }
     chosen.doing = plainWriting(chosen.doing ?? '')
     chosen.think = plainWriting(chosen.think ?? '')
     chosen.say = plainWriting(chosen.say ?? '')
@@ -2438,7 +2461,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       event(state, 'error', why)
       break
     }
-    if (!chosen.because) chosen.because = stateBecauseOf(state, offer, clockNow()) || quietBecauseOf(state)
+    if (!chosen.because) chosen.because = plainSay(stateBecauseOf(state, offer, clockNow()) || quietBecauseOf(state), plainBecauseFor(chosen.action, chosen.params ?? {}))
     // While following a plan part, the because must belong to the act he really
     // does, never another candidate's reason carried from the plan text.
     if (state.plan && !planPickDone && !askOverride && (!chosen.planChoice || chosen.planChoice === 'follow')) {
@@ -2459,6 +2482,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         event(state, 'decide', `because line was already used in the last hour, so his state gives: ${guardedBecause.because}`)
       chosen.because = guardedBecause.because
     }
+    chosen.because = plainSay(chosen.because, plainBecauseFor(chosen.action, chosen.params ?? {}))
     blockPrev = chosen
     // the depth he chose: it is his, and it lasts past this block
     if (chosen.pace && chosen.pace !== limitRuleOf(state).word) {
@@ -2802,10 +2826,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // counted by place: a walk says the place it arrived at, and every other act
     // says where he stood when he did it
     const doneAt = String(result.changes?.place ?? state.place ?? '')
-    const recordBecause = plainWriting(chosen.because)
+    const recordBecause = plainSay(chosen.because, plainBecauseFor(chosen.action, chosen.params ?? {})) || plainBecauseFor(chosen.action, chosen.params ?? {})
     const recChoice = decisionPlan?.choice ?? 'follow'
     const recPartText = decisionPlan?.partText || planPartBefore
-    const recPlanWhy = freshPlanWhy({
+    let recPlanWhy = freshPlanWhy({
       state,
       choice: recChoice,
       chosen,
@@ -2814,6 +2838,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       why: decisionPlan?.why,
       now: new Date(result.timestamp),
     })
+    if (!recPlanWhy || sayLineBad(recPlanWhy) || !/^I\b/.test(recPlanWhy.trim())) {
+      recPlanWhy = plainPlanWhyFor(chosen.action, chosen.params ?? {}, currentPlanPartWhat(state.plan), recChoice)
+    }
+    if (recPlanWhy.trim().toLowerCase() === recordBecause.trim().toLowerCase()) {
+      recPlanWhy = plainPlanWhyFor(chosen.action, chosen.params ?? {}, currentPlanPartWhat(state.plan), recChoice).replace(/^I am /, 'I am choosing to ')
+    }
+    recPlanWhy = plainSay(recPlanWhy, plainPlanWhyFor(chosen.action, chosen.params ?? {}, currentPlanPartWhat(state.plan), recChoice))
     const record: DecisionRecord = {
       at: result.timestamp,
       startedAt: result.timestamp,
@@ -2891,7 +2922,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       'dream',
       'aspiration',
     ] as const) {
-      if (typeof result.changes?.[key] === 'string') (extra as Record<string, unknown>)[key] = result.changes[key]
+      if (typeof result.changes?.[key] === 'string') {
+        if (key === 'question' && (askOverride || /\ba-\d+\b|[?"\u201c\u201d]/.test(String(result.changes[key])))) continue
+        if (key === 'thought') continue
+        ;(extra as Record<string, unknown>)[key] = result.changes[key]
+      }
     }
     for (const key of ['imagined', 'entered', 'indoors', 'sitting'] as const) {
       if (typeof result.changes?.[key] === 'boolean') (extra as Record<string, unknown>)[key] = result.changes[key]

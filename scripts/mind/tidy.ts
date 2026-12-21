@@ -1,5 +1,6 @@
 import type { CreatureState } from '../../shared/types'
 import { plainWriting, realWords, wholeTitle } from '../../shared/words'
+import { plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPlanWhyFor, plainSay, sayLineBad } from '../../shared/say'
 import { POT_NAME, wishesOf } from '../../shared/mind'
 import { SUBJECT_KEYS, subjectTitle, titleFits, titleFitsPaint, isCoreSubject, uniqueTitle, type SubjectKey } from '../../shared/subjects'
 import { readingOf } from '../../shared/reads'
@@ -257,4 +258,241 @@ export function tidyPlainText(state: CreatureState): string[] {
   for (const f of state.finished ?? []) fix(f as unknown as Record<string, unknown>, 'text', 'finished')
   fix(state as unknown as Record<string, unknown>, 'lastResult', 'last result')
   return changes
+}
+
+
+/** Infer the simple action named by an intention title, for plain doneWhen. */
+function actFromTitle(title: string): string {
+  const t = title.toLowerCase()
+  if (/look\s*up|look up/.test(t)) return 'lookup'
+  if (/\bpaint\b/.test(t)) return 'paint'
+  if (/\bplant\b/.test(t)) return 'plant'
+  if (/\bwater\b/.test(t)) return 'water'
+  if (/\bsit\b/.test(t)) return 'sit'
+  if (/\bstand\b/.test(t)) return 'stand'
+  if (/\blook\b|\bwatch\b/.test(t)) return 'look'
+  if (/\bread\b/.test(t)) return 'readboard'
+  if (/\bwrite\b|\bpage\b/.test(t)) return 'write'
+  if (/\brest\b/.test(t)) return 'rest'
+  if (/\bwalk\b/.test(t)) return 'walk'
+  return ''
+}
+
+/** The part wording stored on a decision's displayed plan part line. */
+function partWhatOfLine(line: unknown): string {
+  const raw = String(line ?? '').trim()
+  if (!raw) return ''
+  const beforeBecause = raw.split(' — ')[0] ?? raw
+  return beforeBecause.replace(/^[a-z ]+:\s*/i, '').trim()
+}
+
+/**
+ * Repair old stored spoken lines at tick start: plan reasons and notes, decision
+ * planWhy and because, intention traces and titles, and journal block names.
+ * It is idempotent and never touches the map, places, props, art or gallery.
+ */
+export function tidySpeech(state: CreatureState): number {
+  let changed = 0
+  const asks = Array.isArray(state.hisAsks) ? state.hisAsks : []
+  const isAskLine = (text: string): boolean =>
+    /\ba-\d{3,}\b/i.test(text) || /\banswer my ask\b/i.test(text) || asks.some((a) => a && a.text && text.includes(a.text))
+
+  const plan = state.plan
+  if (plan) {
+    const parts = plan.parts ?? []
+    const current = plan.part !== null && plan.part !== undefined && parts[plan.part] ? parts[plan.part].what : ''
+    for (const p of parts) {
+      if (!p) continue
+      const askPart = isAskLine(String(p.what ?? '')) || /\banswer my ask\b/i.test(String(p.what ?? ''))
+      const fallbackWhy = askPart ? 'I want to find an answer to my question' : plainPlanWhyFor('', {}, p.what, 'follow')
+      const why = plainSay(p.why, fallbackWhy)
+      const note = p.note ? plainSay(p.note, fallbackWhy) : p.note
+      if (why !== p.why) {
+        p.why = why
+        changed += 1
+      }
+      if (note !== p.note) {
+        p.note = note
+        changed += 1
+      }
+    }
+    const curAsk = isAskLine(String(current)) || /\banswer my ask\b/i.test(String(current))
+    const noteFallback = curAsk ? 'I want to find an answer to my question' : current ? plainPlanWhyFor('', {}, current, 'follow') : 'I want to keep to my plan today'
+    if (plan.partNote) {
+      const fixed = plainSay(plan.partNote, noteFallback)
+      if (fixed !== plan.partNote) {
+        plan.partNote = fixed
+        changed += 1
+      }
+    }
+    if (plan.note) {
+      const fixed = plainSay(plan.note, 'I want to see what this part of the day holds')
+      if (fixed !== plan.note) {
+        plan.note = fixed
+        changed += 1
+      }
+    }
+    if (plan.goal && (sayLineBad(plan.goal) || isAskLine(plan.goal))) {
+      const fixed = isAskLine(plan.goal) ? 'find an answer to my question' : plainJournalBlock(plan.goal)
+      if (fixed !== plan.goal) {
+        plan.goal = fixed
+        changed += 1
+      }
+    }
+  }
+
+  if (state.intention) {
+    const it = state.intention
+    const act = actFromTitle(it.title) || it.action || ''
+    const title = plainIntentionTitle(it.title, act, it.place ?? '')
+    const doneWhen = it.doneWhen ? plainDoneWhen(act, title, it.target ?? '') : it.doneWhen
+    if (title !== it.title) {
+      it.title = title
+      changed += 1
+    }
+    if (doneWhen && doneWhen !== it.doneWhen) {
+      it.doneWhen = doneWhen
+      changed += 1
+    }
+  }
+
+  for (const d of state.decisions ?? []) {
+    if (!d) continue
+    const params = (d.params ?? {}) as Record<string, unknown>
+    const becauseFallback = plainBecauseFor(d.action, params)
+    const because = plainSay(d.because, becauseFallback)
+    if (because !== d.because) {
+      d.because = because
+      changed += 1
+    }
+    const partWhat = partWhatOfLine(d.planPart)
+    const loc = String(params.to ?? '').trim().toLowerCase()
+    const choice = d.planChoice ?? 'follow'
+    const mismatchedWalk =
+      d.action === 'walk' &&
+      Boolean(loc) &&
+      Boolean(partWhat) &&
+      choice !== 'follow' &&
+      !partWhat.toLowerCase().includes(loc) &&
+      !String(d.planWhy ?? '').toLowerCase().includes(loc)
+    const fallingPart = Boolean(partWhat) && (choice === 'break' || choice === 'drop' || mismatchedWalk)
+    const fallbackWhy = plainPlanWhyFor(d.action, params, partWhat, fallingPart ? 'break' : choice)
+    const originalWhy = String(d.planWhy ?? '')
+    let planWhy = plainSay(originalWhy, fallbackWhy)
+    const badWhole =
+      !originalWhy ||
+      sayLineBad(originalWhy) ||
+      !/^I\b/.test(originalWhy.trim()) ||
+      !/\b(I|I'm|I've|I'd|I'll|my|me|mine|myself)\b/i.test(originalWhy)
+    const walkNeedsReason =
+      d.action === 'walk' &&
+      Boolean(loc) &&
+      Boolean(partWhat) &&
+      !partWhat.toLowerCase().includes(loc) &&
+      !originalWhy.toLowerCase().includes(loc) &&
+      /^I want to see\b/i.test(originalWhy)
+    if (badWhole || walkNeedsReason || planWhy.trim().toLowerCase() === because.trim().toLowerCase()) {
+      planWhy = fallbackWhy
+      if (planWhy.trim().toLowerCase() === because.trim().toLowerCase()) {
+        planWhy = `${fallbackWhy} for now`
+      }
+    }
+    if (planWhy !== d.planWhy) {
+      d.planWhy = planWhy
+      changed += 1
+    }
+  }
+
+  const trace = ((state as unknown as { trace?: Record<string, unknown>[] }).trace ?? [])
+  for (const entry of trace) {
+    if (!entry || typeof entry !== 'object') continue
+    if (entry.action === 'intention') {
+      const title = plainIntentionTitle(entry.title, actFromTitle(String(entry.title ?? '')), '')
+      if (title !== entry.title) {
+        entry.title = title
+        changed += 1
+      }
+      const act = actFromTitle(title)
+      if (typeof entry.doneWhen === 'string') {
+        const done = sayLineBad(entry.doneWhen) || /\b(?:plant|sit|scrape|look|rest)\s+and\s+(?:plant|sit)\b/i.test(entry.doneWhen)
+          ? plainDoneWhen(act, title, '')
+          : entry.doneWhen
+        if (done !== entry.doneWhen) {
+          entry.doneWhen = done
+          changed += 1
+        }
+      }
+      if (typeof entry.because === 'string') {
+        const fallback =
+          entry.change === 'carried'
+            ? 'I have not finished it yet'
+            : entry.change === 'finished'
+              ? 'I did what I set out to do'
+              : plainIntentionDrop(act, entry.because, title)
+        let why = plainSay(entry.because, fallback)
+        if (entry.change === 'carried' && !/\bI\b/.test(why)) why = 'I have not finished it yet'
+        if (why !== entry.because) {
+          entry.because = why
+          changed += 1
+        }
+      }
+    }
+    if (typeof entry.intention === 'string' && entry.intention) {
+      const fixedIntention = plainIntentionTitle(entry.intention, actFromTitle(entry.intention), '')
+      if (fixedIntention !== entry.intention) {
+        entry.intention = fixedIntention
+        changed += 1
+      }
+    }
+    if ('question' in entry && typeof entry.question === 'string') {
+      if (/\ba-\d+\b|[?\"\u201c\u201d]/.test(entry.question) || isAskLine(entry.question)) {
+        delete entry.question
+        changed += 1
+      }
+    }
+    for (const key of ['why', 'because', 'thought', 'title', 'doneWhen'] as const) {
+      const v = entry[key]
+      if (key === 'because' && entry.action === 'intention') continue
+      if (typeof v === 'string' && (/\ba-\d{3,}\b|[?\"\u201c\u201d]/.test(v) || /\byou did that\b|\bCurbin\b/i.test(v))) {
+        const fb = key === 'thought' ? 'I am taking this step for myself' : key === 'why' ? 'I did something else instead' : key === 'title' ? 'take one small step' : 'I did what I set out to do'
+        const fixed = key === 'title' ? plainIntentionTitle(v, '', '') : plainSay(v, fb)
+        if (fixed !== v) {
+          entry[key] = fixed
+          changed += 1
+        }
+      }
+    }
+  }
+
+  for (const j of state.journal ?? []) {
+    if (!j) continue
+    const block = plainJournalBlock(j.block)
+    if (block !== j.block) {
+      j.block = block
+      changed += 1
+    }
+  }
+
+  // Keep the outcomes of intentions dropped or finished today from the trace.
+  const host = state as unknown as { intentionOutcomes?: { at: string; day: number; title: string; change: string; because: string }[] }
+  const list = host.intentionOutcomes ?? []
+  for (const e of trace) {
+    if (!e || e.action !== 'intention') continue
+    const change = String(e.change ?? '')
+    if (change !== 'dropped' && change !== 'finished') continue
+    const at = String(e.at ?? '')
+    const local = String(state.localDate ?? '')
+    const sameDay = local ? at.slice(0, 10) === local : true
+    if (!sameDay) continue
+    const day = Number(state.day) || 0
+    const title = String(e.title ?? '')
+    const because = String(e.because ?? '')
+    if (title && at && !list.some((o) => o && o.at === at && o.title === title && o.change === change)) {
+      list.push({ at, day, title, change, because })
+      changed += 1
+    }
+  }
+  if (list.length) host.intentionOutcomes = list.slice(-40)
+
+  return changed
 }

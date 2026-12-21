@@ -14,6 +14,7 @@ import { askRows } from '../../shared/asks'
 import { sandboxOf } from '../../shared/sandbox'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 import { goalAction, isWorkPlace, loopReason, MAKING, needsMaking, placeFor, placeHeavy, realActs, refuseReason, SETTLES_MAKING } from './rhythm'
+import { sayLineBad } from '../../shared/say'
 import { REAL_WORK, dayBalance } from './day'
 import { BED_THIRST_HOURS, bedLine, bedRipe, bedsOf, dryBedHours, wetOf } from '../../shared/world'
 import { heldMoodOf } from '../../shared/mood'
@@ -1764,6 +1765,7 @@ export function stateBecauseOf(state: CreatureState, offer: Offer, now: Date = n
   const taken = new Set(used.filter(Boolean).map(keyOf))
   const takenClauses = new Set(used.filter(Boolean).flatMap((u) => reasonClauses(u)))
   const free = (line: string): boolean => {
+    if (sayLineBad(line)) return false
     const key = keyOf(line)
     if (!key || taken.has(key)) return false
     const clauses = reasonClauses(line)
@@ -1851,7 +1853,7 @@ export function stateBecauseOf(state: CreatureState, offer: Offer, now: Date = n
   const param = String((offer as unknown as { param?: string }).param ?? '').trim()
   if (label) {
     push(`I want to ${label}`)
-    push(`I feel like ${label} is the right thing just now`)
+    push(`I am ready to ${label} just now`)
     push(`I want to ${label} and see what comes of it`)
     push(`I want to ${label} while the day is open`)
   }
@@ -1879,7 +1881,7 @@ export function stateBecauseOf(state: CreatureState, offer: Offer, now: Date = n
     return 'I have enough energy and I want to take it steadily'
   const bases = [
     label ? `I want to ${label}` : '',
-    `I feel like ${label || 'this'} is right for me`,
+    label ? `I am ready to ${label} for now` : 'I am ready for what is here now',
     `I want to see what ${label || 'this'} brings`,
     asked,
     mood,
@@ -1941,7 +1943,8 @@ export function chooseBecause(
   line: string,
   now: Date = new Date(),
 ): { because: string; repeated: boolean } {
-  const clean = plainWriting(String(line ?? '').trim())
+  const raw = plainWriting(String(line ?? '').trim())
+  const clean = raw && !sayLineBad(raw) ? raw : ''
   const used = recentBecauseLines(state, action, now)
   const repeated = Boolean(clean) && reasonRepeats(clean, used)
   if (repeated) return { because: stateBecauseOf(state, offer, now, [...used, clean]), repeated: true }

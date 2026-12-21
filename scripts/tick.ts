@@ -33,6 +33,7 @@ import { mergeOpenAsks, reconcileAsks } from '../shared/asks'
 import { repairMadePages } from './mind/brief'
 import { tidyPlainText } from './mind/tidy'
 import { currentPlanPartWhat, tidyDayPlan } from './mind/dayplan'
+import { plainJournalBlock } from '../shared/say'
 import { tidyWonders } from '../shared/wonders'
 import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-topics'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
@@ -42,6 +43,7 @@ import { traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, paintRunning, runBlock } from './mind/loop'
 import { entryFor, journalEntryAllowed, tidyJournal } from './mind/journal'
+import { tidySpeech } from './mind/tidy'
 import { applySignals, readSignals, waitingMessage, writeLive } from './signals'
 import { buildWishes, closeAsks, growPots, upkeepObsessions } from './mind/wishes'
 import { lineReply, takeLines, workOf } from './mind/work'
@@ -334,6 +336,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (mergeOpenAsks(state)) {
     write(state)
     console.log('asks: merged a repeated open question into the older ask')
+  }
+  const speechFixes = tidySpeech(state)
+  if (speechFixes) {
+    write(state)
+    console.log(`speech: fixed ${speechFixes} stored line(s)`)
   }
   // the real yard record is the clutter count: old changes still on the map are
   // counted here and cleared by real tidy work, so words and screen agree
@@ -780,7 +787,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     const write = (text: string, source: 'glm' | 'own'): void => {
       const at = new Date().toISOString()
       if (!journalEntryAllowed({ journal: next.journal, plan: next.plan }, text, at)) return
-      const block = currentPlanPartWhat(next.plan) || plan?.goal || 'a block'
+      const block = plainJournalBlock(currentPlanPartWhat(next.plan) || plan?.goal || 'a block')
       const entry: Entry = { at, day: next.day, block, text, source }
       next.journal = [...(next.journal ?? []), entry].slice(-24)
     }

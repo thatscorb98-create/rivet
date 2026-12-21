@@ -691,6 +691,8 @@ export type CreatureState = {
   decisions?: DecisionRecord[]
   /** the thing he is in the middle of, which he may drop */
   intention?: Intention | null
+  /** plain outcomes of intentions dropped or finished today, so none returns that day */
+  intentionOutcomes?: { at: string; day: number; title: string; change: string; because: string }[]
   /** what the world did when he last acted */
   last?: ActionResult | null
   /** his current interests, in his own words, newest first; empty until real likes form them */

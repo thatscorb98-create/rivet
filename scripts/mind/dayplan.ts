@@ -17,7 +17,8 @@ import type { ModelCall } from './model'
 import { askNvidia, lineStopped } from './model'
 import { localDateKey, localHour } from './apply'
 import { plainWriting } from '../../shared/words'
-import { askPartMatches, askPartText, askPartWhy, openHisAsks, type HisAsk } from '../../shared/asks'
+import { askMayRetry, askPartMatches, askPartText, askPartWhy, openHisAsks, type HisAsk } from '../../shared/asks'
+import { plainPlanWhyFor, plainSay, sayLineBad } from '../../shared/say'
 
 /** A need at or past this mark is loud enough to change the plan. */
 export const HIGH_NEED = 0.6
@@ -375,7 +376,7 @@ export function syncAskParts(
       out.push(fixed)
     } else out.push(p)
   }
-  const open = openHisAsks(state)[0]
+  const open = openHisAsks(state).find((a) => askMayRetry(a, now))
   let askIdx = -1
   if (open) {
     const text = askPartText(open)
@@ -1016,6 +1017,7 @@ const hasMachineVoice = (line: string): boolean => {
 export const isPlainVoiceNote = (text: unknown): boolean => {
   const line = cleanSentence(text, 30)
   if (!line) return false
+  if (sayLineBad(line)) return false
   if (hasMachineVoice(line)) return false
   return isWholePlainReason(line)
 }
@@ -1107,6 +1109,7 @@ export const isWholePlainReason = (text: unknown): boolean => {
   if (/\bI want to (?:the|a|an|my|some)\b/i.test(raw)) return false
   const line = cleanSentence(text, 30)
   if (!line) return false
+  if (sayLineBad(line)) return false
   if (hasMachineVoice(line)) return false
   if (/\b(the|a|an)\s+(the|a|an)\b/i.test(line)) return false
   if (/\bI want to (?:curiosity|curiosities|energy)\b/i.test(line)) return false
@@ -1147,6 +1150,9 @@ const articleFor = (raw: string): string => {
 
 /** Build a full plain first-person sentence that names the real subject. */
 export const reasonForSubject = (subject: string): string => {
+  if (/^answer my ask\b|\ba-\d{3,}\b/i.test(subject)) return 'I want to find an answer to my question'
+  if (/[?\"\u201c\u201d]|\bhow do i\b|\bwhat is\b|\bthe\s+(?:how|what|why|where|when|who|which)\b/i.test(subject))
+    return 'I want to follow what pulls me now'
   let s = cleanSentence(subject, 12).replace(/[.,;:!?]+$/, '').trim()
   if (!s) return 'I want to follow what pulls me now'
   if (/^energy\b/i.test(s)) return 'I feel full of energy before the day ends'
@@ -1185,6 +1191,7 @@ const subjectPhrase = (line: string): string => {
 export const plainPlanWhy = (raw: unknown): string => {
   let line = plainWriting(cleanSentence(raw, 22))
   if (!line || isCarriedLine(line)) return ''
+  if (sayLineBad(line)) return ''
   if (/^(that is where|that's where|this is where|there is where)\b/i.test(line)) return ''
   if (/\blean to now\b/i.test(line)) return ''
   if (/\b(json|schema|token|tokens|prompt|output|valid|machine)\b/i.test(line)) return ''
@@ -1256,7 +1263,6 @@ export function freshPlanWhy(args: {
   const chosen: PlanAct = args.chosen ?? ({} as PlanAct)
   const choice = String(args.choice ?? 'follow') as PlanDecision['choice']
   const partWhat = plainWriting(String(args.partWhat ?? '')).replace(/[.!?]+$/, '').trim()
-  const doing = cleanSentence(chosen.doing || chosen.action || '', 24)
   const because = plainWriting(String(chosen.because ?? ''))
   const cutoff = now.getTime() - 60 * 60_000
   const all = args.state.decisions ?? []
@@ -1273,11 +1279,13 @@ export function freshPlanWhy(args: {
   const usedLines = new Set(used.map((u) => u.toLowerCase()))
   const usedClauses = new Set(used.flatMap((u) => reasonClausesOf(u)))
   const acceptable = (raw: string): string => {
-    const line = cleanSentence(raw, 26).trim()
+    const line = cleanSentence(raw, 30).trim()
     if (!line || !/\b(I|I'm|I've|I'd|I'll|my|me|mine|myself)\b/i.test(line)) return ''
+    if (sayLineBad(line)) return ''
     const key = line.toLowerCase()
     if (usedLines.has(key)) return ''
     if (reasonClausesOf(line).some((c) => usedClauses.has(c))) return ''
+    if (because && line.toLowerCase() === because.toLowerCase()) return ''
     return line
   }
   const rawCandidates = [
@@ -1291,41 +1299,35 @@ export function freshPlanWhy(args: {
     chosen.because && plainPlanWhy(chosen.because) !== because ? plainPlanWhy(chosen.because) : '',
     args.fallback,
   ]
+  const actTokens = new Set(
+    [chosen.action ?? '', chosen.doing ?? '', ...Object.values((chosen.params ?? {}) as Record<string, unknown>)].join(' ')
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 3),
+  )
   for (const raw of rawCandidates) {
     if (!raw) continue
-    if (/^I am (?:staying with|answering|going to answer) my ask /.test(String(raw).trim())) {
-      const line = String(raw).trim().replace(/\s+/g, ' ')
-      const key = line.toLowerCase()
-      if (line && !usedLines.has(key) && !reasonClausesOf(line).some((c) => usedClauses.has(c))) return line
+    const rawText = String(raw).trim()
+    const fromChoice = rawText === String(chosen.planWhy ?? '').trim() || rawText === String(chosen.notice ?? '').trim() || rawText === String(chosen.think ?? '').trim()
+    if (!args.why && fromChoice) {
+      const words = rawText.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 3)
+      if (!words.some((w) => actTokens.has(w))) continue
     }
     const plain = plainPlanWhy(raw)
     const ok = acceptable(plain || (String(raw).trim().match(/^I\b/i) ? String(raw) : ''))
     if (ok) return ok
   }
-  const bases: string[] = []
+  const main = plainPlanWhyFor(chosen.action ?? '', (chosen.params ?? {}) as Record<string, unknown>, partWhat, choice)
+  const bases: string[] = [main]
   if (choice === 'follow') {
-    if (doing) {
-      bases.push(`I am carrying out ${doing}${partWhat ? ` for ${partWhat}` : ''}`)
-      bases.push(`I am staying with ${doing}${partWhat ? ` as part of ${partWhat}` : ''}`)
-    }
-    if (partWhat) {
-      bases.push(`I am keeping to ${partWhat}`)
-      bases.push(`I am following ${partWhat} with ${doing || 'the next step'}`)
-    }
+    if (partWhat) bases.push(`I am following my plan to ${plainPlanWhyFor(chosen.action ?? '', (chosen.params ?? {}) as Record<string, unknown>, '', 'follow').replace(/^I am choosing to /, '')}`)
     bases.push('I am taking the next small step here')
   } else if (choice === 'break' || choice === 'drop') {
-    const leave = partWhat || 'that part'
-    bases.push(`I am stepping away from ${leave} for ${doing || 'what is in front of me'}`)
-    bases.push(`I am leaving ${leave} for ${doing || 'what is here now'}`)
-    bases.push(`I am letting ${leave} rest for ${doing || 'a little while'}`)
-  } else if (choice === 'revise') {
-    bases.push(`I am changing ${partWhat || 'the part'} to fit ${doing || 'what is real now'}`)
-  } else if (choice === 'add') {
-    bases.push(`I am making room for ${partWhat || doing || 'what came up today'}`)
+    bases.push(plainPlanWhyFor(chosen.action ?? '', (chosen.params ?? {}) as Record<string, unknown>, '', 'break'))
   } else if (choice === 'replan') {
     const need = String(args.need ?? '').trim()
-    if (need) bases.push(`I feel the ${need} need and I want to ${doing || 'follow it'}`)
-    bases.push(`I am changing my plan for ${need || 'what I need now'}`)
+    bases.push(need ? `I am changing my plan to make room for ${need}` : 'I am changing my plan to fit what I need now')
   }
   bases.push('I am choosing the next plain step for myself')
   const suffixes = ['', ' just now', ' right now', ' for now', ' this time', ' at this hour', ' as it comes', ' for a moment', ' while I can', ' as the day goes', ' in my own way', ' with care']
@@ -1340,7 +1342,7 @@ export function freshPlanWhy(args: {
 
 /** A fresh reason from this block's own words, never the carried line, and always first person. */
 const freshPullWhy = (chosen: PlanAct, fallback: string, state: CreatureState, now: Date, partWhat: string, choice: string, need = ''): string =>
-  freshPlanWhy({ state, choice, chosen, partWhat, why: chosen.planWhy, fallback, need, now })
+  freshPlanWhy({ state, choice, chosen, partWhat, why: '', fallback, need, now })
 
 /**
  * Record how this pick used the plan. A break must leave a fresh plain reason
@@ -1405,7 +1407,7 @@ export function applyPlanDecision(args: {
   // window a break pauses it so he can return to it.
   const windowEnded = (p: DayPart): boolean => hour >= windowBounds(p).end
   const pausePart = (p: DayPart, why: string): void => {
-    const note = plainPlanWhy(why) || reasonForSubject(p.what)
+    const note = plainSay(why, reasonForSubject(p.what))
     parts[idx] = { ...p, status: 'paused', note, revisedAt: now.toISOString() }
     dropped = dropped.filter((r) => normPartText(r.what) !== normPartText(p.what))
     // The paused part stays in the plan and stays in front of him while its
@@ -1535,8 +1537,8 @@ export function applyPlanDecision(args: {
           partText,
           why: openAsk
             ? chosen.action === 'lookup'
-              ? `I am answering my ask ${openAsk.id}: "${openAsk.text}"`
-              : `I am going to answer my ask ${openAsk.id}: "${openAsk.text}"`
+              ? 'I am looking up an answer to my question now'
+              : 'I am walking to the computer to look for an answer to my question'
             : '',
           now,
         })
@@ -1730,8 +1732,9 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
   let parts = (plan.parts ?? []).map((p) => {
     const fixed = { ...p }
     cleanField(fixed as unknown as Record<string, unknown>, 'what')
-    const why = plainPlanWhy(p.why) || reasonForSubject(p.what)
-    const note = p.note ? plainPlanWhy(p.note) || reasonForSubject(p.what) : ''
+    const stored = storedAskForPart(state, p.what)
+    const why = stored ? askPartWhy(stored) : plainPlanWhy(p.why) || reasonForSubject(p.what)
+    const note = stored ? askPartWhy(stored) : p.note ? plainPlanWhy(p.note) || reasonForSubject(p.what) : ''
     if (why !== p.why) {
       fixed.why = why
       changes.push(`plain-wrote part why "${why}"`)
@@ -1795,6 +1798,7 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
   cleanField(plan as unknown as Record<string, unknown>, 'partNote')
   cleanField(plan as unknown as Record<string, unknown>, 'note')
   if (plan.partNote) plan.partNote = plainPlanWhy(plan.partNote) || reasonForSubject('the day')
+  if (plan.note) plan.note = plainPlanWhy(plan.note) || reasonForSubject(currentPlanPartWhat(plan) || 'the day')
   if (askIdx >= 0 && parts[askIdx]) {
     const open = openAskForPart(state, parts[askIdx].what)
     if (open) {

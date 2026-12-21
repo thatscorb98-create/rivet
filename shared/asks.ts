@@ -35,6 +35,10 @@ export type HisAsk = {
   seen?: number
   /** the last time he asked it again, while it stayed open */
   lastSeenAt?: string
+  /** a plain line about his own try to find out, never an answer from Corbin */
+  note?: string
+  /** when that plain note was written */
+  noteAt?: string
 }
 
 export type AskRow = {
@@ -439,37 +443,46 @@ export function askPartText(ask: HisAsk): string {
   return `answer my ask ${clean(ask.id)}: "${clean(ask.text)}"`
 }
 
-/** The first-person reason for that part. */
+/** The plain first-person reason for that part, with no id or quoted question. */
 export function askPartWhy(ask: HisAsk): string {
-  return `I want to answer my ask ${clean(ask.id)}: "${clean(ask.text)}"`
+  void ask
+  return 'I want to find an answer to my question'
+}
+
+/** How long a failed lookup waits before the stored ask is tried again. */
+export const ASK_RETRY_MS = 30 * 60_000
+
+/** True when an open stored ask may be tried again now. */
+export function askMayRetry(ask: HisAsk, now: Date = new Date()): boolean {
+  const at = Date.parse(clean(ask.noteAt))
+  if (!Number.isFinite(at)) return true
+  return now.getTime() - at >= ASK_RETRY_MS
 }
 
 /**
- * Mark an existing stored ask answered with a timestamp. It never adds a row,
- * so Rivet cannot write a new ask into hisAsks himself.
+ * Keep a plain note on an existing stored ask without closing it.
+ *
+ * Only Corbin's own reply closes an ask. A try of his own writes this line and
+ * leaves answer and answeredAt empty, so the ask can come back later. Never
+ * adds a row.
  */
-export function markAskAnswered(state: object, idOrText: string, answer: string, now: Date = new Date()): HisAsk | null {
+export const FAILED_LOOKUP_NOTE = 'I looked and found nothing to read yet'
+
+export function noteOnAsk(
+  state: object,
+  idOrText: string,
+  note: string,
+  now: Date = new Date(),
+): HisAsk | null {
   const host = state as Host
   if (!Array.isArray(host.hisAsks)) return null
   const key = clean(idOrText)
-  const rec = host.hisAsks.find((a) => a && (clean(a.id) === key || clean(a.text) === key || sameAskSubject(a.text, key)))
+  const rec = host.hisAsks.find(
+    (a) => a && plainAsk(clean(a.text)) && (clean(a.id) === key || clean(a.text) === key || sameAskSubject(a.text, key)),
+  )
   if (!rec) return null
-  if (!plainAsk(clean(rec.text))) return null
-  const said = clean(answer).replace(/\?\s*$/, '').trim()
-  const final = said && answerFitsAsk(rec.text, said) ? said : said ? `I found this answer: ${said}` : 'I found a real answer in my own reading.'
-  rec.answer = final.slice(0, 500)
-  rec.answeredAt = now.toISOString()
-  if (host.ask && norm(host.ask.text ?? '') === norm(rec.text) && !clean(host.ask.answer)) {
-    host.ask.answer = rec.answer
-    host.ask.answeredAt = rec.answeredAt
-  }
-  if (Array.isArray(host.chat)) {
-    host.chat = host.chat.map((c) =>
-      c && c.from === 'him' && norm(c.text ?? '') === norm(rec.text) && !clean(c.answer)
-        ? { ...c, open: false, answer: rec.answer, answeredAt: rec.answeredAt }
-        : c,
-    )
-  }
+  rec.note = clean(note).slice(0, 200)
+  rec.noteAt = now.toISOString()
   return rec
 }
 
@@ -608,21 +621,34 @@ export function reconcileAsks(state: object): number {
   // A stored answer that does not answer its ask is not an answer: reopen it.
   if (Array.isArray(host.hisAsks)) {
     for (const a of host.hisAsks) {
-      if (a && clean(a.answer) && !answerFitsAsk(clean(a.text), clean(a.answer))) {
+      if (!a) continue
+      const said = clean(a.answer)
+      if (said && /\b(?:tried to look up|found nothing useful to read|found nothing to read)\b/i.test(said)) {
+        const when = clean(a.answeredAt) || clean(a.at) || new Date().toISOString()
+        a.note = FAILED_LOOKUP_NOTE
+        a.noteAt = when
+        delete a.answer
+        delete a.answeredAt
+        changed += 1
+        continue
+      }
+      if (said && !answerFitsAsk(clean(a.text), said)) {
         delete a.answer
         delete a.answeredAt
         changed += 1
       }
     }
   }
-  if (host.ask && clean(host.ask.answer) && !answerFitsAsk(clean(host.ask.text), clean(host.ask.answer))) {
+  if (host.ask && clean(host.ask.answer) && (/\b(?:tried to look up|found nothing useful to read|found nothing to read)\b/i.test(clean(host.ask.answer)) || !answerFitsAsk(clean(host.ask.text), clean(host.ask.answer)))) {
     delete host.ask.answer
     delete host.ask.answeredAt
     changed += 1
   }
   if (Array.isArray(host.chat)) {
     for (const c of host.chat) {
-      if (c && c.from === 'him' && typeof c.open === 'boolean' && clean(c.answer) && !answerFitsAsk(clean(c.text), clean(c.answer))) {
+      if (!c || c.from !== 'him' || typeof c.open !== 'boolean' || !clean(c.answer)) continue
+      const said = clean(c.answer)
+      if (/\b(?:tried to look up|found nothing useful to read|found nothing to read)\b/i.test(said) || !answerFitsAsk(clean(c.text), said)) {
         c.open = true
         delete c.answer
         delete c.answeredAt
