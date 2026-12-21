@@ -96,6 +96,23 @@ export function plainWriting(value: unknown): string {
     .replace(/\bI want to (the|a|an)\s+(?:the|a|an)\b/gi, 'I want to see $1')
     .replace(/\bI want to (company|quiet)\b/gi, 'I want $1')
     .replace(/\bI want to making\b/gi, 'I want to make')
+  // A stray lone letter after an article at the end is a cut fragment, not a word.
+  line = line.replace(/\s+(?:the|a|an)\s+[a-z]([.?!]*)$/i, '$1').trim()
+  // Glued repeated verb fragments: "walk to the studio walk to the board walk"
+  // keeps the first real phrase only.
+  const glued = line.match(
+    /^((?:I want to |I want |I need to )?(?:walk|look|see|make|paint|rest|sit|stand|think|go|run|check|water|tend|read|write|clean|tidy|open|carry|push|pull)\b.*?)\s+(walk|look|see|make|paint|rest|sit|stand|think|go|run|check|water|tend|read|write|clean|tidy|open|carry|push|pull)\b/i,
+  )
+  if (glued) {
+    const firstVerb = glued[1].match(
+      /\b(walk|look|see|make|paint|rest|sit|stand|think|go|run|check|water|tend|read|write|clean|tidy|open|carry|push|pull)\b/i,
+    )?.[1]?.toLowerCase()
+    const nextVerb = glued[2].toLowerCase()
+    if (firstVerb && nextVerb === firstVerb && !/\band\b/i.test(glued[1])) {
+      const tail = line.match(/[.?!]+$/)?.[0] ?? ''
+      line = glued[1].trim() + tail
+    }
+  }
   return line.replace(/\s+/g, ' ').trim()
 }
 
