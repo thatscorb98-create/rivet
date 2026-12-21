@@ -174,8 +174,8 @@ export function planPartText(part: DayPart | null | undefined): string {
 const dropRecord = (part: DayPart, why: string, now: Date): DroppedPart => ({
   at: part.at,
   what: part.what,
-  why: part.why,
-  note: why,
+  why: plainPlanWhy(part.why) || part.why,
+  note: plainPlanWhy(why) || why,
   droppedAt: now.toISOString(),
 })
 
