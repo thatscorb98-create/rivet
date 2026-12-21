@@ -153,26 +153,31 @@
     }
   ],
   "facing": -1.5707963267948966,
-  "hour": 5.23,
+  "hour": 5.25,
   "localDate": "2026-12-21",
   "lastAction": "parkbench",
   "lastResult": "You stayed sitting on the park bench and turned the park notice board over until it settled. Sitting on the park bench, I turn the park notice board over and let it be.",
-  "thought": "Sitting on the park bench, I turn the park notice board over and let it be.",
-  "thoughtAt": "2026-12-21T10:14:29.845Z",
+  "thought": "I could not read the notice board.",
+  "thoughtAt": "2026-12-21T10:12:59.436Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T10:12:59.250Z",
-  "ticks": 10084,
+  "lastTick": "2026-12-21T10:15:52.777Z",
+  "ticks": 10085,
   "plan": {
     "goal": "read the park notice board",
-    "steps": [],
+    "steps": [
+      "my body moves across the yard toward the open park",
+      "look at the park bench",
+      "sit down",
+      "stand and think"
+    ],
     "step": 0,
     "move": "parkbench",
     "startedAt": "2026-12-21T10:13:02.020Z",
-    "endsAt": "2026-12-21T10:18:02.020Z",
-    "outcome": "running",
+    "endsAt": "2026-12-21T10:15:06.845Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: I see the park bench in the open park. The notice board was turned over, but I cannot read it from here. The yard is quiet. The sky is dark with a few stars. I wanted to read the board but I could not make out the writing. It feels ",
     "acts": [
       {
         "at": "parkbench",
@@ -286,7 +291,8 @@
     "replan": null,
     "needsHandled": [],
     "openTime": false,
-    "sideIntention": "try sit"
+    "sideIntention": "try sit",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -10568,7 +10574,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16823,
+  "signalsSeenId": 16824,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10752,26 +10758,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50777178507-b2",
-    "at": "2026-12-21T10:14:29.850Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-21T10:12:07.448Z",
-      "kind": "observe",
-      "text": "You are at the journaling place. An open room on the street with a desk, a stool, a notebook and an open door. — Your body is doing this: looking at the sky."
-    },
-    {
-      "at": "2026-12-21T10:12:07.449Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act"
-    },
-    {
-      "at": "2026-12-21T10:12:07.449Z",
-      "kind": "worker",
-      "text": "the block closed: 5 acts over 129 of 300 seconds: walk to the journaling place; write in his journal; writing a new page; look at the notebook; look at the sky"
-    },
     {
       "at": "2026-12-21T10:13:02.063Z",
       "kind": "worker",
@@ -10963,6 +10951,21 @@
       "at": "2026-12-21T10:14:29.850Z",
       "kind": "memory",
       "text": "kept: You stayed sitting on the park bench and turned the park notice board over until it settled. Sitting on the park bench, "
+    },
+    {
+      "at": "2026-12-21T10:15:07.346Z",
+      "kind": "observe",
+      "text": "Your body is doing this: sitting on the park bench, pondering. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the in"
+    },
+    {
+      "at": "2026-12-21T10:15:07.347Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T10:15:07.347Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 119 of 300 seconds: my body moves across the yard toward the open park; look at the park bench; sit down; stand and think"
     }
   ],
   "lastCall": {
