@@ -55,6 +55,7 @@ import { kindOf } from '../../shared/lines'
 import { isSelfPicture, spotOf, type Made, type PendingPainting, type SpotKey } from '../../shared/zoo'
 import { seenFrom, thingNamed as thingInYard } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
+import { carryMoodForNewDay } from '../../shared/day-carry'
 import { currentPlanPartWhat } from './dayplan'
 import { pageTitleGood, paintingTitleGood, plainJournalBlock, plainJournalText, plainPaintingName } from '../../shared/say'
 import { journalEntryAllowed, journalSentenceGood } from './journal'
@@ -308,8 +309,9 @@ const drift = (state: CreatureState, moved: Partial<Record<Need, number>>, energ
 export function tickClock(state: CreatureState, now: Date): void {
   const key = localDateKey(now)
   if (state.localDate && key !== state.localDate) {
+    const prevDay = state.localDate
     state.day += 1
-    state.mood = clamp01(state.mood + 0.02)
+    carryMoodForNewDay(state, prevDay, key)
   }
   state.localDate = key
   state.hour = localHour(now)

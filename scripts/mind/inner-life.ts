@@ -11,19 +11,24 @@ import {
   answerMaterialReady,
   aspirationIsTemplate,
   aspirationMaterialReady,
+  aspirationRepeatsWantProject,
+  dreamIsReplay,
   cleanInnerWords,
   currentAnswer,
   emptyInnerLife,
   normalizeRealEvent,
   openDreams,
   type AnswerMaterial,
+  type Aspiration,
   type AspirationMaterial,
   type DreamSource,
   type InnerEvent,
   type RealEvent,
 } from '../../shared/inner-life'
-import { applyInnerEvents, ensureInnerLife, mirrorInnerLife } from './inner-sync'
+import { applyInnerEvents, ensureInnerLife, mirrorInnerLife, recoverInnerFromState } from './inner-sync'
 import { todayDoings, traceTruth, traceSummaryLine, untracedClaim } from '../../shared/dayacts'
+import { carryLocalDateKey } from '../../shared/day-carry'
+import { openProjectOf } from '../../shared/projects'
 
 /**
  * The inner-life step: he turns real state into his own insights, dreams,
@@ -81,7 +86,7 @@ export function realEventCandidates(state: CreatureState, soul: Soul): RealEvent
   return out.sort((a, b) => timeOf(a.at) - timeOf(b.at)).slice(-22)
 }
 
-/** Real sources a dream can come from: a like, a want or a wish. */
+/** Real sources a dream can come from: a like, a want, a wish or a real act/thing from today. */
 export function dreamSourceCandidates(state: CreatureState, soul: Soul): DreamSource[] {
   const out: DreamSource[] = []
   const seen = new Set<string>()
@@ -92,6 +97,20 @@ export function dreamSourceCandidates(state: CreatureState, soul: Soul): DreamSo
     if (seen.has(k)) return
     seen.add(k)
     out.push({ kind, words: clean, ...(typeof at === 'string' && timeOf(at) > 0 ? { at } : {}) })
+  }
+  const day = state.localDate || ''
+  for (const d of (state.decisions ?? []).slice(-14)) {
+    if (!d || d.ok === false) continue
+    const at = timeOf(d.at)
+    if (day && at && carryLocalDateKey(new Date(at)) !== day) continue
+    add('day', d.result || d.action, d.at)
+  }
+  const madeToday = ((state as unknown as { made?: { at?: string; kind?: string; title?: string; subject?: string }[] }).made ?? []).slice(-8)
+  for (const m of madeToday) {
+    if (!m) continue
+    const at = timeOf(m.at)
+    if (day && at && carryLocalDateKey(new Date(at)) !== day) continue
+    add('day', m.title || m.subject, m.at)
   }
   for (const like of (soul.memory.likes ?? []).slice(-10)) {
     add('like', like.thing || like.words || like.act, like.at)
@@ -213,12 +232,12 @@ function piecesPrompt(args: {
     `Day ${args.state.day}, ${args.now.toISOString()}.`,
     `Write only these parts now: ${wanted.join(', ')}.`,
     `REAL EVENTS (each is something you really did, saw, liked or wondered):\n${events}`,
-    `REAL DREAM SOURCES (a real like, want or wish; use one exactly, do not invent a source):\n${sources}`,
+    `REAL DREAM SOURCES (a real like, want, wish or a real act/thing from today; use one exactly, do not invent a source):\n${sources}`,
     `Your current insights: ${aliveInsights(inner).map((i) => `"${i.words}"`).join(' | ') || 'none'}.`,
     `Your open dreams: ${openDreams(inner).map((d) => `"${d.words}" (from ${d.source.kind}: "${d.source.words}")`).join(' | ') || 'none'}.`,
     `Your current aspirations: ${activeAspirations(inner).map((a) => `"${a.words}"`).join(' | ') || 'none'}.`,
     args.needInsight ? 'For the insight: choose at least three different real event numbers that really led to it. Do not choose two or fewer.' : '',
-    args.needDream ? 'For the dream: write a short picture scene in your own words, what you saw, with two or three real things in it and one colour. It is not a chore and not a want line. Use real things from the events and sources above; do not copy a like or want line.' : '',
+    args.needDream ? 'For the dream: write a short picture scene in your own words, what you saw, with two or three real things from today in it and one colour. It is one scene with one colour, not a chore replay and not a want line. Use real things from today above; do not copy a like or want line.' : '',
     args.needAspiration ? 'For the aspiration: only if your real weeks of likes and actions support it. If you already have aspirations, "whyChanged" must say plainly what changed.' : '',
     'If nothing real supports a part, set it to null.',
   ]
@@ -298,52 +317,272 @@ export function groundAnswerInTrace(answer: string, state: CreatureState, since?
  * The words are his own from his wants, his project or his own journal; nothing
  * is invented and a template is never used.
  */
+/** Real want and project lines an aspiration must never repeat. */
+export function aspirationAvoidLines(state: CreatureState): string[] {
+  const out: string[] = []
+  for (const w of state.wants ?? []) if (w?.text) out.push(w.text)
+  const project = openProjectOf(state) ?? state.project
+  if (project) {
+    if (project.name) out.push(project.name)
+    if (project.line) out.push(project.line)
+    for (const step of project.steps ?? []) if (step?.text) out.push(step.text)
+  }
+  return out
+}
+
+/**
+ * Two or so longer own lines from days he really had, for when the model gives
+ * none. They come from his own journal lines, never from a want or project line
+ * said again verbatim.
+ */
 export function fallbackAspirationLines(state: CreatureState, soul: Soul): string[] {
   const out: string[] = []
+  const avoid = aspirationAvoidLines(state)
   const push = (raw: unknown): void => {
     const line = cleanInnerWords(raw, 200)
     if (!line || aspirationIsTemplate(line)) return
+    if (aspirationRepeatsWantProject(line, avoid)) return
     if (out.some((x) => x.toLowerCase() === line.toLowerCase())) return
     out.push(line)
   }
-  for (const w of (state.wants ?? []).slice(0, 4)) push(w?.text)
-  push(state.project?.line)
   for (const j of (((state as unknown as { journal?: { text?: string }[] }).journal ?? []).slice(-12))) {
     const text = cleanInnerWords(j?.text, 200)
     const first = text.split(/(?<=[.!?])\s+/)[0] ?? ''
-    if (first.split(/\s+/).length >= 4 && first.split(/\s+/).length <= 24) push(first)
+    if (first.split(/\s+/).length >= 4 && first.split(/\s+/).length <= 28) push(first)
   }
-  const inner = soul.memory?.innerLife
-  for (const a of (inner?.answers ?? []).slice(-3)) push(a?.words)
   if (out.length < 2) {
-    const made = ((state as unknown as { made?: { title?: string; subject?: string }[] }).made ?? []).slice(-6).reverse()
-    for (const m of made) {
-      const thing = cleanInnerWords(m?.title || m?.subject, 60)
-      if (thing) push(`I want to keep making ${thing} in my own way`)
+    const inner = soul.memory?.innerLife
+    for (const a of (inner?.answers ?? []).slice(-6).reverse()) {
+      const text = cleanInnerWords(a?.words, 200)
+      const first = text.split(/(?<=[.!?])\s+/)[0] ?? ''
+      if (first.split(/\s+/).length >= 4 && first.split(/\s+/).length <= 28) push(first)
     }
   }
   return out.slice(0, 4)
 }
 
+/** One real thing that happened today, for the reason an aspiration changed. */
+export function realDayChangeLine(state: CreatureState, now: Date): string {
+  const day = state.localDate || carryLocalDateKey(now)
+  const deeds = (state.decisions ?? []).filter((d) => {
+    if (!d || d.ok === false || !d.result) return false
+    const at = timeOf(d.at)
+    return !day || !at || carryLocalDateKey(new Date(at)) === day
+  })
+  const latest = deeds[deeds.length - 1]
+  if (latest?.result) {
+    const first = cleanInnerWords(String(latest.result).replace(/^You\s+/i, 'I ').split(/(?<=[.!?])\s+/)[0], 120)
+    if (first) return `the day changed it: ${first}`
+  }
+  const made = ((state as unknown as { made?: { at?: string; title?: string; subject?: string }[] }).made ?? [])
+    .slice(-1)[0]
+  if (made) return `the day changed it: I made ${cleanInnerWords(made.title || made.subject, 60)}`
+  const j = (state.journal ?? []).slice(-1)[0]
+  if (j?.text) return `the day changed it: ${cleanInnerWords(j.text.split(/(?<=[.!?])\s+/)[0], 100)}`
+  return `the day changed it: I was at ${cleanInnerWords(state.place || 'the yard', 40)}`
+}
+
 /**
  * Keep two or three own aspiration lines alive from real days. Pure: it adds
- * only lines already in his own state, with no model call.
+ * only lines already in his own state, with no model call. A line that repeats
+ * a want or project is refused.
  */
 export function ensureOwnAspirations(state: CreatureState, soul: Soul, now: Date): InnerEvent[] {
   const inner = ensureInnerLife(soul)
   const material = aspirationMaterial(state, soul)
   if (!aspirationMaterialReady(material, now, true)) return []
   const out: InnerEvent[] = []
+  const avoid = aspirationAvoidLines(state)
   if (activeAspirations(inner).length >= 2) return out
   for (const line of fallbackAspirationLines(state, soul)) {
     if (activeAspirations(inner).length >= 2) break
-    out.push(...addAspiration(inner, { words: line, material, own: true, at: now.toISOString() }, now))
+    out.push(...addAspiration(inner, { words: line, material, own: true, avoid, at: now.toISOString() }, now))
   }
   return out
 }
 
+/**
+ * Repair an aspiration that repeats a want or project verbatim. It changes
+ * only with a real thing from today as the reason, and is replaced by a longer
+ * own line from his real days.
+ */
+export function repairVerbatimAspirations(state: CreatureState, soul: Soul, now: Date): InnerEvent[] {
+  const inner = ensureInnerLife(soul)
+  const avoid = aspirationAvoidLines(state)
+  const bad = activeAspirations(inner).filter((a) => aspirationRepeatsWantProject(a.words, avoid))
+  if (!bad.length) return []
+  const material = aspirationMaterial(state, soul)
+  const at = now.toISOString()
+  const out: InnerEvent[] = []
+  const why = cleanInnerWords(realDayChangeLine(state, now), 120)
+  const place = cleanInnerWords(state.place || 'the yard', 40)
+  const madeThing = ((state as unknown as { made?: { title?: string; subject?: string }[] }).made ?? []).slice(-1)[0]
+  const madeName = cleanInnerWords(madeThing?.title || madeThing?.subject || '', 60)
+  const longer: string[] = []
+  if (madeName) longer.push(cleanInnerWords(`I want to keep making ${madeName} in my own way, and let each day at ${place} show me what matters`, 200))
+  longer.push(cleanInnerWords(`I want to keep making things in my own way at ${place}, and let the days show me what matters`, 200))
+  const candidates = [...longer, ...fallbackAspirationLines(state, soul)].filter((l) => l && !aspirationRepeatsWantProject(l, avoid) && !aspirationIsTemplate(l))
+  for (const old of bad) {
+    old.alive = false
+    old.replacedAt = at
+    old.whyChanged = why || 'a real day changed it'
+    const added: InnerEvent[] = []
+    for (const line of candidates) {
+      if (!line || aspirationRepeatsWantProject(line, avoid)) continue
+      if (activeAspirations(inner).some((a) => keyOf(a.words) === keyOf(line))) continue
+      if (aspirationMaterialReady(material, now, true)) {
+        const evs = addAspiration(inner, { words: line, material, own: true, avoid, at }, now)
+        if (evs.length) {
+          added.push(...evs)
+          break
+        }
+      } else {
+        // The old aspiration already stood on real material; a real day changed
+        // it, so put its longer replacement in directly, with the real reason kept.
+        const replacement: Aspiration = { id: `a-${timeOf(at)}-${inner.aspirations.length + 1}`, at, words: line, alive: true }
+        inner.aspirations.push(replacement)
+        added.push({ type: 'aspiration', at, aspiration: replacement })
+        break
+      }
+    }
+    const made = added.find((e) => e.type === 'aspiration')
+    const by = made && made.type === 'aspiration' ? made.aspiration.words : ''
+    out.push({ type: 'aspiration-change', at, old, by })
+    out.push(...added)
+  }
+  if (out.length) {
+    state.aspirations = [...inner.aspirations].sort((a, b) => timeOf(b.at) - timeOf(a.at))
+    state.dreams = [...inner.dreams].sort((a, b) => timeOf(b.at) - timeOf(a.at))
+  }
+  return out
+}
+
+/** Real things from today for a night dream, in one scene and one colour. */
+export function dayDreamMaterial(state: CreatureState, now: Date): { words: string; things: string[]; colour: string } | null {
+  const day = state.localDate || carryLocalDateKey(now)
+  const things: string[] = []
+  const colours = ['red', 'blue', 'green', 'yellow', 'white', 'black', 'grey', 'gray', 'brown', 'orange', 'purple', 'pink', 'gold', 'silver']
+  const hasColour = (s: string): boolean => colours.some((c) => new RegExp(`\\b${c}\\b`, 'i').test(s))
+  const add = (raw: unknown): void => {
+    let t = cleanInnerWords(raw, 40).replace(/^(?:a|an|the)\s+/i, '').trim()
+    while (/\s+(?:and|or|on|in|at|to|of|it|its|with|for)$/i.test(t)) t = t.replace(/\s+(?:and|or|on|in|at|to|of|it|its|with|for)$/i, '').trim()
+    if (!t || t.split(/\s+/).length > 3 || hasColour(t)) return
+    if (/^(?:one|two|three|five|some|thing|things|today|day|now|here|there|more|less|new|old|same|other|again|also|just|very)$/i.test(t)) return
+    if (things.some((x) => keyOf(x) === keyOf(t))) return
+    things.push(t)
+  }
+  for (const d of (state.decisions ?? []).slice().reverse()) {
+    if (!d || d.ok === false) continue
+    const at = timeOf(d.at)
+    if (day && at && carryLocalDateKey(new Date(at)) !== day) continue
+    if (d.params && typeof d.params === 'object') {
+      for (const v of Object.values(d.params as Record<string, unknown>)) if (typeof v === 'string') add(v)
+    }
+    const result = String(d.result ?? '')
+    const matches = result.match(/\b(?:the|a|an)\s+[a-z]+(?:\s+[a-z]+){0,2}/gi) ?? []
+    for (const m of matches) add(m)
+    if (things.length >= 5) break
+  }
+  const madeToday = ((state as unknown as { made?: { at?: string; title?: string; subject?: string }[] }).made ?? []).slice().reverse()
+  for (const m of madeToday) {
+    if (!m) continue
+    const at = timeOf(m.at)
+    if (day && at && carryLocalDateKey(new Date(at)) !== day) continue
+    add(m.title || m.subject)
+    if (things.length >= 5) break
+  }
+  const project = openProjectOf(state)
+  if (project) {
+    add(project.name)
+    for (const s of project.steps ?? []) if (s && !s.done) add(s.text)
+  }
+  add(state.place)
+  const chosen = things.filter((t) => !/^(?:porch|day|time|things?|something)$/i.test(t)).slice(0, 3)
+  if (chosen.length < 2) chosen.push(...things.filter((t) => !chosen.includes(t)).slice(0, 3 - chosen.length))
+  if (chosen.length < 2) {
+    const place = cleanInnerWords(state.place || 'yard', 30).replace(/^(?:a|an|the)\s+/i, '') || 'yard'
+    if (!chosen.some((x) => keyOf(x) === keyOf(place))) chosen.push(place)
+  }
+  if (chosen.length < 2) return null
+  const usedColours = colours.filter((c) => chosen.some((t) => new RegExp(`\\b${c}\\b`, 'i').test(t)) || new RegExp(`\\b${c}\\b`, 'i').test(String(state.place ?? '')))
+  const colour = ['blue', 'gold', 'green', 'red', 'white'].find((c) => !usedColours.includes(c)) || 'blue'
+  const phrase = chosen.length >= 3 ? `${chosen[0]}, ${chosen[1]} and ${chosen[2]}` : `${chosen[0]} and ${chosen[1]}`
+  const place = cleanInnerWords(state.place || 'the yard', 30).replace(/^(?:a|an|the)\s+/i, '') || 'the yard'
+  const words = cleanInnerWords(`I saw ${phrase} in a ${colour} dream at ${place}`, 200)
+  if (!words) return null
+  return { words, things: chosen, colour }
+}
+
+const isNightOrRest = (state: CreatureState): boolean => {
+  const hour = Number(state.hour)
+  if (Number.isFinite(hour) && (hour >= 21 || hour < 5)) return true
+  return (state.decisions ?? []).slice(-4).some((d) => d && d.ok !== false && ['rest', 'roost', 'porch', 'lakeside', 'sit'].includes(String(d.action)))
+}
+
+/**
+ * Form the night dream from today's real acts and things, one scene and one
+ * colour, and let it replace aged like-replays. The cap stays (12).
+ */
+export function ensureDayDream(state: CreatureState, soul: Soul, now: Date, opts: { force?: boolean } = {}): InnerEvent[] {
+  const inner = ensureInnerLife(soul)
+  if (!opts.force && !isNightOrRest(state)) return []
+  const today = state.localDate || carryLocalDateKey(now)
+  const already = inner.dreams.some((d) => {
+    if (!d || !d.own || !d.scene || d.source.kind !== 'day') return false
+    const at = timeOf(d.at)
+    return at > 0 && carryLocalDateKey(new Date(at)) === today
+  })
+  let evs: InnerEvent[] = []
+  if (!already) {
+    const material = dayDreamMaterial(state, now)
+    if (material) {
+      const avoid = [...aspirationAvoidLines(state)].filter(Boolean)
+      const attempts = [
+        { words: material.words, things: material.things, colour: material.colour },
+        { words: cleanInnerWords(material.words.replace(/^I saw /, 'In a picture I saw '), 200), things: material.things, colour: material.colour },
+      ]
+      for (const a of attempts) {
+        evs = addOwnDream(
+          inner,
+          {
+            words: a.words,
+            things: a.things,
+            colour: a.colour,
+            avoid,
+            sourceKind: 'day',
+            sourceWords: a.things.join(', '),
+            at: now.toISOString(),
+          },
+          now,
+        )
+        if (evs.length) break
+      }
+    }
+  }
+  // Aged like-replays and old replay dreams do not stay once a day dream forms.
+  const before = inner.dreams.length
+  const kept = inner.dreams.filter((d) => {
+    if (!d) return false
+    const replay = d.own !== true || d.source.kind === 'like' || dreamIsReplay(d.words)
+    if (!replay) return true
+    if (d.source.kind === 'day') return true
+    const age = now.getTime() - timeOf(d.at)
+    return age < 6 * 60 * 60_000
+  })
+  const pruned = kept.length !== before
+  if (pruned) {
+    inner.dreams = kept
+    state.dreams = [...kept].sort((a, b) => timeOf(b.at) - timeOf(a.at))
+  }
+  if (evs.length || pruned) {
+    state.dreams = [...inner.dreams].sort((a, b) => timeOf(b.at) - timeOf(a.at))
+  }
+  return evs
+}
+
 export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Date): Promise<InnerRefresh> {
   if (!soul.memory.innerLife) soul.memory.innerLife = emptyInnerLife()
+  recoverInnerFromState(state, soul)
   const inner = ensureInnerLife(soul)
   const notes: string[] = []
   let changed = false
@@ -421,7 +660,7 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
         const replace = active.length >= 3 || (active.length > 0 && Boolean(why))
         const evs = addAspiration(
           inner,
-          { words: flat(raw.words), material, replace, whyChanged: why, own: true, at: now.toISOString() },
+          { words: flat(raw.words), material, replace, whyChanged: why, own: true, avoid: aspirationAvoidLines(state), at: now.toISOString() },
           now,
         )
         if (evs.length) {
@@ -432,6 +671,23 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
     }
   }
 
+  // The night dream forms from today's real acts and things, one scene and one
+  // colour, and replaces the aged like-replays. The cap stays.
+  if (nightOrRest) {
+    const dayDream = ensureDayDream(state, soul, now)
+    if (dayDream.length) {
+      applyEvents(dayDream)
+      console.log(`dream (day): ${inner.dreams[inner.dreams.length - 1]?.words}`)
+    }
+  }
+
+  // A want or project line said again verbatim is not an aspiration. Repair it
+  // only with a real thing from today as the reason, then keep two or three.
+  const repairedAsp = repairVerbatimAspirations(state, soul, now)
+  if (repairedAsp.length) {
+    applyEvents(repairedAsp)
+    for (const ev of repairedAsp) if (ev.type === 'aspiration') console.log(`aspiration: ${ev.aspiration.words}`)
+  }
   // two or three short lines in his own words, taken from real days. Empty may
   // stay for a while, but never past this point: the model writes first and
   // this real fallback keeps his own lines when the model gives none.

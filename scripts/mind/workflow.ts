@@ -17,6 +17,7 @@
  */
 
 import type { CreatureState, DayPart, DayRhythm, Plan, RhythmKey, RhythmLogEntry, RhythmPart } from '../../shared/types'
+import { applyCarryToPlan, openDayCarry } from '../../shared/day-carry'
 
 /** Acts that are always open and need no special tool: the source of free time. */
 export const FREE_ACTS = ['sit', 'look', 'examine', 'walk', 'paint', 'draw', 'write', 'readboard']
@@ -457,6 +458,7 @@ export function ensureWorkflow(state: CreatureState, now: Date = new Date()): nu
     plan.part = null
     plan.openTime = true
     plan.droppedParts = []
+    plan.carry = null
     fresh = true
     changes += 1
   } else if (!Array.isArray(plan.parts) || !plan.parts.length) {
@@ -471,6 +473,10 @@ export function ensureWorkflow(state: CreatureState, now: Date = new Date()): nu
     }
   }
   void fresh
+  if (plan.day === today && (!state.dayCarry || state.dayCarry.day !== today)) openDayCarry(state, now)
+  if (plan.day === today && state.dayCarry && state.dayCarry.day === today) {
+    if (applyCarryToPlan(state)) changes += 1
+  }
   changes += advanceWorkflow(state, now)
   return changes
 }

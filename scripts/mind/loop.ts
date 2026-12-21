@@ -17,6 +17,7 @@ import { mirrorInterests, syncStateInterests } from './interest-sync'
 import { mirrorInnerLife, completeDreamsForAct } from './inner-sync'
 import { applyInsightThought, innerRecordOf, pullWithDream, steerWithAspiration } from './inner-pull'
 import { addOwnWant, askWantOfCorbin, completeWant, openWants } from '../../shared/wants'
+import { dayCarryBecause, markDayCarryUsed } from '../../shared/day-carry'
 import { dropProject, startProject, syncProject } from '../../shared/projects'
 import { reasonForAct as ownReasonForAct, reasonRecord, wantMatchesAct } from '../../shared/reasons'
 import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf } from './pull'
@@ -1118,6 +1119,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     partNote: '',
     daySource: prevDaily?.day === daily.day ? prevDaily.daySource ?? 'own' : 'own',
     ...(prevDaily?.day === daily.day && prevDaily?.dayMadeAt ? { dayMadeAt: prevDaily.dayMadeAt } : {}),
+    ...(prevDaily?.day === daily.day && prevDaily?.carry ? { carry: prevDaily.carry } : {}),
     ...(prevDaily?.day === daily.day && prevDaily?.fromReflection ? { fromReflection: prevDaily.fromReflection } : {}),
     ...(prevDaily?.day === daily.day && prevDaily?.fromReflectionAt ? { fromReflectionAt: prevDaily.fromReflectionAt } : {}),
     ...(prevDaily?.day === daily.day
@@ -2603,6 +2605,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         event(state, 'decide', `reason ${whyNow.kind}: ${whyNow.words}`)
       }
     }
+    if (chosenNow) {
+      const carryLineNow = dayCarryBecause(state, clockNow())
+      if (carryLineNow) {
+        chosenNow = { ...chosenNow, because: carryLineNow }
+        event(state, 'decide', 'yesterday\'s close gives the first reason')
+      }
+    }
     const chosen: Chosen = chosenNow
     // Every shown line goes through the plain-writing pass before it is stored.
     {
@@ -2633,9 +2642,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       break
     }
     if (!chosen.because) chosen.because = plainSay(stateBecauseOf(state, offer, clockNow()) || quietBecauseOf(state), plainBecauseFor(chosen.action, chosen.params ?? {}))
+    const carryReasonNow = /^Because yesterday I wrote:/i.test(chosen.because ?? '')
     // While following a plan part, the because must belong to the act he really
     // does, never another candidate's reason carried from the plan text.
-    if (state.plan && !planPickDone && !askOverride && (!chosen.planChoice || chosen.planChoice === 'follow')) {
+    if (!carryReasonNow && state.plan && !planPickDone && !askOverride && (!chosen.planChoice || chosen.planChoice === 'follow')) {
       const actPhrase = [chosen.doing, offer.label, chosen.action].filter(Boolean).join(' ')
       if (actPhrase && !reasonMatchesWhat(chosen.because, actPhrase)) {
         const freshActWhy = reasonForAct(actPhrase, chosen.because)
@@ -2646,7 +2656,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // used the line in the last hour. A fresh carried line for another act of
     // the same intention is left as it is.
     const carriedLine = /^I am still with what I chose:/i.test(chosen.because)
-    const guardLine = !carriedLine || becauseUsedForSameAct(state, chosen.action, chosen.because, clockNow())
+    const guardLine = !carryReasonNow && (!carriedLine || becauseUsedForSameAct(state, chosen.action, chosen.because, clockNow()))
     if (guardLine) {
       const guardedBecause = chooseBecause(state, chosen.action, offer, chosen.because, clockNow())
       if (guardedBecause.repeated && guardedBecause.because !== chosen.because)
@@ -2680,6 +2690,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     clockMs = Math.max(clockMs, actStart.getTime())
     const planPartBefore = currentPlanPartLine()
     const firstPlanPick = !planPickDone
+    if (carryReasonNow) markDayCarryUsed(state, actStart.toISOString())
     // his own line about the person's request goes with it, so the page can say
     // what he said when he did it
     const params = chosen.action === 'obey' && chosen.say ? { ...chosen.params, say: chosen.say } : chosen.params

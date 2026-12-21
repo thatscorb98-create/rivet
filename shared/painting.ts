@@ -762,8 +762,9 @@ function candidatesFromDream(state: CreatureState): Raw[] {
   ordered.forEach((d, i) => {
     const words = cleanLine(d?.words)
     if (!words || isActLabel(words)) return
-    // an own picture dream names its first real thing; older copies use their words
-    const sceneThing = d?.scene?.things?.length ? tidySubject(d.scene.things[0], 5) : ''
+    // an own picture dream names a real thing, preferring one not tied to the yard map
+    const sceneThings = d?.scene?.things?.length ? d.scene.things.map((t) => tidySubject(t, 5)).filter(Boolean) : []
+    const sceneThing = sceneThings.find((t) => !isYardMapSubject(t)) || sceneThings[0] || ''
     const subject =
       sceneThing ||
       extractThing(words, state, { preferWorld: true, verbs: true }) ||

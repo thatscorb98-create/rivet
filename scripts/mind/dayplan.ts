@@ -19,6 +19,7 @@ import { localDateKey, localHour } from './apply'
 import { plainWriting } from '../../shared/words'
 import { askMayRetry, askPartMatches, askPartText, askPartWhy, askTopicOf, openHisAsks, type HisAsk } from '../../shared/asks'
 import { GENERIC_PULL_NOTE, plainActPhrase, plainPartWhat, plainPauseNote, plainPlanWhyFor, sayLineBad } from '../../shared/say'
+import { applyCarryToPlan, buildDayCloseLines, openDayCarry, recordDayClose } from '../../shared/day-carry'
 
 /** A need at or past this mark is loud enough to change the plan. */
 export const HIGH_NEED = 0.6
@@ -806,6 +807,20 @@ export function dayPlanPrompt(state: CreatureState, today: string): DayPlanPromp
     .slice(-2)
     .map((m) => `- ${clean(m.title || m.subject, 8)}`)
   const lastNight = clean(state.dayReflection?.text, 100)
+  const carryNow = state.dayCarry && state.dayCarry.day === today ? state.dayCarry : null
+  const carryBlock = carryNow
+    ? [
+        carryNow.closeLines.length
+          ? `Yesterday's close, in your own words:\n${carryNow.closeLines.map((l) => `- ${l}`).join('\n')}`
+          : '',
+        carryNow.leftOpen ? `What you left open: ${carryNow.leftOpen}` : '',
+        carryNow.projectStep ? `The open project step today: ${carryNow.projectStep}` : '',
+        carryNow.want ? `The open want today: ${carryNow.want}` : '',
+        `Open today's plan on what you left open${carryNow.projectStep ? `: ${carryNow.projectStep}` : carryNow.want ? `: ${carryNow.want}` : ''}.`,
+      ]
+        .filter(Boolean)
+        .join('\n')
+    : ''
   const hour = hourNow(state)
   const allowedWindows = PLAN_WINDOWS.filter((w) => w.endHour > hour)
   const windowLine = allowedWindows.length
@@ -834,6 +849,7 @@ export function dayPlanPrompt(state: CreatureState, today: string): DayPlanPromp
     wonders.length ? `Open wonders of yours:\n${wonders.join('\n')}` : '',
     pictures.length ? `Pictures you made before:\n${pictures.join('\n')}` : '',
     lastNight ? `Last night you wrote this reflection on the day before:\n"${lastNight}"\nLet it feed today's loose plan.` : '',
+    carryBlock,
     'Write three to five loose parts for today now, each with a time from the windows still ahead, what, and a whole first-person why. JSON only.',
   ]
     .filter(Boolean)
@@ -889,6 +905,7 @@ export async function ensureDayPlan(args: {
 }): Promise<{ made: boolean; source: 'model' | 'own' | null; call?: Pick<ModelCall, 'text' | 'error' | 'tokens' | 'model'> | null }> {
   const { state, soul, now } = args
   const today = state.localDate || localDateKey(now)
+  if (!state.dayCarry || state.dayCarry.day !== today) openDayCarry(state, now)
   // A saved rhythm runs the day itself: never call the model to invent a loose plan over it.
   if (state.plan?.rhythm && state.plan.day === today) return { made: false, source: null, call: null }
   const hour = hourNow(state)
@@ -992,6 +1009,7 @@ export async function ensureDayPlan(args: {
       : {}),
   }
   if (state.plan) {
+    applyCarryToPlan(state)
     const openGoal = openPartSentence(state.plan, hour)
     if (openGoal) state.plan.goal = openGoal
     else if (goalNeedsPlain(state.plan.goal)) state.plan.goal = planGoalFor(state, state.plan, '')
@@ -3041,10 +3059,11 @@ export function reflectionPrompt(state: CreatureState, today: string): DayPlanPr
     : `mood ${Math.round(state.mood * 100)}`
 
   const system =
-    'You are Rivet, a robot Pino-bird in a small computer world. At your night you write a short reflection on the day that really happened. ' +
-    'Write in the first person, plain words, two or three short sentences. Use only the real events below. Do not invent things you did not do, places you did not go, or feelings you did not have. ' +
-    'No list, no heading, no emoji, no JSON, no greeting, no advice to the reader. Do not write as an assistant. ' +
-    'This reflection will be read tomorrow morning before you write your loose plan for the day, so keep it true and short. Answer with the reflection only.'
+    'You are Rivet, a robot Pino-bird in a small computer world. At your night you write a short close on the day that really happened. ' +
+    'Write in the first person, plain words, one to three short plain lines, each on its own line: what you did, what you did not finish, one thing you noticed and how you felt. ' +
+    'Every line must name a real act or a real thing from today. Use only the real events below. Do not invent things you did not do, places you did not go, or feelings you did not have. ' +
+    'No heading, no emoji, no JSON, no greeting, no advice to the reader. Do not write as an assistant. ' +
+    'This close will be read tomorrow morning before you write your loose plan for the day, so keep it true and short. Answer with the lines only.'
   const user = [
     `It is night at the end of day ${state.day} (${today}).`,
     `How you feel now out of 100: ${feelingLine}.`,
@@ -3052,7 +3071,7 @@ export function reflectionPrompt(state: CreatureState, today: string): DayPlanPr
     wonderLines.length ? `What you wondered about today:\n${wonderLines.join('\n')}` : '',
     pictureLines.length ? `Pictures you made today:\n${pictureLines.join('\n')}` : '',
     ...reflectionPlan,
-    'Write two or three plain sentences on how this day really went. Reflection only.',
+    'Write one to three short plain lines on how this day really went: what you did, what you did not finish, one thing you noticed and how you felt. Each line names a real act or thing from today. Reflection only.',
   ]
     .filter(Boolean)
     .join('\n')
@@ -3076,13 +3095,8 @@ const cleanReflection = (raw: string | null): string => {
   return text
 }
 
-const fallbackReflection = (state: CreatureState): string => {
-  const real = (state.decisions ?? []).filter((d) => d && d.ok !== false && d.result).slice(-3)
-  if (!real.length) return 'Today was quiet and I stayed with small things. I will carry that steadiness into tomorrow.'
-  const lines = real.map((d) => String(d.result).replace(/\bYou\b/g, 'I').replace(/\byou\b/g, 'I').replace(/\s+/g, ' ').trim())
-  const short = lines.slice(-2).join(' ')
-  return `${short}${/[.!?]$/.test(short) ? '' : '.'} I want to carry that into tomorrow.`.slice(0, 600)
-}
+const fallbackReflection = (state: CreatureState, now: Date = new Date()): string =>
+  buildDayCloseLines(state, { now }).join(' ').slice(0, 600)
 
 /**
  * At his night, once for the day: one model call writes a short reflection from
@@ -3128,12 +3142,12 @@ export async function reflectOnDay(args: {
       source = 'model'
     }
   }
-  if (!text) text = fallbackReflection(state)
-  const record: DayReflection = { day: today, text, at: now.toISOString(), source }
+  if (!text) text = fallbackReflection(state, now)
+  const record: DayReflection = recordDayClose(state, now, source, source === 'model' ? text : text)
   state.dayReflection = record
   state.events = [
     ...(state.events ?? []),
-    { at: now.toISOString(), kind: 'memory' as const, text: `night reflection (${source}): ${text}` },
+    { at: now.toISOString(), kind: 'memory' as const, text: `night reflection (${record.source}): ${record.text}` },
   ].slice(-80)
-  return { made: true, source, text }
+  return { made: true, source: record.source, text: record.text }
 }

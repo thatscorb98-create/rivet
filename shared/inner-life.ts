@@ -40,7 +40,7 @@ export type Insight = {
 }
 
 export type DreamSource = {
-  kind: 'like' | 'want' | 'wish' | 'dream'
+  kind: 'like' | 'want' | 'wish' | 'dream' | 'day'
   words: string
   at?: string
 }
@@ -293,7 +293,15 @@ function lineCopy(a: string, b: string): boolean {
  */
 export function addOwnDream(
   inner: InnerLife,
-  input: { words?: string; things?: unknown; colour?: string; avoid?: string[]; at?: string },
+  input: {
+    words?: string
+    things?: unknown
+    colour?: string
+    avoid?: string[]
+    sourceKind?: DreamSource['kind']
+    sourceWords?: string
+    at?: string
+  },
   now: Date,
 ): InnerEvent[] {
   const words = cleanInnerWords(input.words, 200)
@@ -316,11 +324,13 @@ export function addOwnDream(
   if (avoid.some((line) => lineCopy(words, line))) return []
   if (inner.dreams.some((d) => !d.doneAt && lineCopy(words, d.words))) return []
   const at = input.at && timeOf(input.at) > 0 ? input.at : now.toISOString()
+  const sourceKind = input.sourceKind && ['like', 'want', 'wish', 'dream', 'day'].includes(input.sourceKind) ? input.sourceKind : 'dream'
+  const sourceWords = cleanInnerWords(input.sourceWords, 120) || things[0]!
   const dream: Dream = {
     id: idOf('d', at, inner.dreams.length + 1),
     at,
     words,
-    source: { kind: 'dream', words: things[0] },
+    source: { kind: sourceKind, words: sourceWords },
     scene: { saw: words, things, colour },
     own: true,
   }
@@ -440,10 +450,45 @@ export function aspirationIsTemplate(words: string): boolean {
   return t.split(/\s+/).length < 4 || t.split(/\s+/).length > 28
 }
 
+const ASP_STOP = new Set([
+  'the', 'to', 'a', 'an', 'and', 'then', 'for', 'in', 'at', 'on', 'of', 'my', 'own', 'from', 'i',
+  'want', 'will', 'would', 'like', 'that', 'this', 'with', 'into', 'about', 'after', 'before', 'while',
+  'is', 'are', 'was', 'be', 'been', 'it', 'its', 'as', 'or', 'but', 'so', 'up', 'out', 'more', 'some',
+])
+
+const aspirationTokens = (text: string): Set<string> =>
+  new Set(
+    cleanInnerWords(text, 220)
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 1 && !ASP_STOP.has(w)),
+  )
+
+/** True when an aspiration is a want or project line said again, not a longer thing of his own. */
+export function aspirationRepeatsWantProject(words: string, avoid: string[]): boolean {
+  const a = aspirationTokens(words)
+  if (!a.size) return false
+  const line = cleanInnerWords(words, 220).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+  for (const raw of avoid ?? []) {
+    const other = cleanInnerWords(raw, 220)
+    if (!other) continue
+    const b = aspirationTokens(other)
+    if (!b.size) continue
+    const otherLine = other.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+    if (line === otherLine) return true
+    let hit = 0
+    for (const w of a) if (b.has(w)) hit += 1
+    if (hit / Math.min(a.size, b.size) >= 0.8) return true
+  }
+  return false
+}
+
 /**
  * Add an aspiration once there is real material behind it. At most two are
  * alive. When it changes, the old one is kept with the date and a short line
- * on why; a third one always replaces the oldest alive one.
+ * on why; a third one always replaces the oldest alive one. A want or project
+ * line said again verbatim is refused.
  */
 export function addAspiration(
   inner: InnerLife,
@@ -453,12 +498,14 @@ export function addAspiration(
     replace?: boolean
     whyChanged?: string
     own?: boolean
+    avoid?: string[]
     at?: string
   },
   now: Date,
 ): InnerEvent[] {
   const words = cleanInnerWords(input.words, 200)
   if (!words || aspirationIsTemplate(words)) return []
+  if ((input.avoid ?? []).length && aspirationRepeatsWantProject(words, input.avoid ?? [])) return []
   if (!aspirationMaterialReady(input.material ?? {}, now, input.own === true)) return []
   const at = input.at && timeOf(input.at) > 0 ? input.at : now.toISOString()
   const key = rankWords(words)
@@ -538,7 +585,7 @@ export function mergeInnerLife(raw: unknown): InnerLife {
         .map((d) => {
           const kind = d.source?.kind
           const sourceWords = cleanInnerWords(d.source?.words, 120)
-          if (!sourceWords || !kind || !['like', 'want', 'wish', 'dream'].includes(kind)) return null
+          if (!sourceWords || !kind || !['like', 'want', 'wish', 'dream', 'day'].includes(kind)) return null
           const rawScene = d.scene && typeof d.scene === 'object' ? (d.scene as Partial<DreamScene>) : null
           const sceneThings = Array.isArray(rawScene?.things)
             ? rawScene!.things.map((t) => cleanInnerWords(t, 40)).filter(Boolean).slice(0, 3)

@@ -1,6 +1,7 @@
 import type { CreatureState } from '../../shared/types'
 import { placeLabelOf } from '../../shared/places'
 import { localDateKey, localHour } from './apply'
+import { carryMoodForNewDay } from '../../shared/day-carry'
 
 /**
  * What a worker that got nothing does.
@@ -23,7 +24,11 @@ export function applyRest(stateIn: CreatureState, now: Date, why: string): Creat
   const state = structuredClone(stateIn)
   const at = now.toISOString()
   const key = localDateKey(now)
-  if (state.localDate && key !== state.localDate) state.day += 1
+  if (state.localDate && key !== state.localDate) {
+    const prevDay = state.localDate
+    state.day += 1
+    carryMoodForNewDay(state, prevDay, key)
+  }
   state.localDate = key
   state.hour = localHour(now)
   state.sleeping = false

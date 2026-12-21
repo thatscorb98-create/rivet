@@ -462,12 +462,43 @@ export type DayPart = {
   goalReachedAt?: string
 }
 
+/** How the day ended, in plain words: no invented cheer. */
+export type DayMoodBand = 'low' | 'calm' | 'steady' | 'good'
+
 /** What he wrote at night about the real day, fed into the next morning's plan. */
 export type DayReflection = {
   day: string
   text: string
   at: string
   source: 'model' | 'own'
+  /** one to three short plain lines: what he did, what he did not finish, one thing he noticed and how he felt */
+  lines?: string[]
+  /** his real mood when the day closed, carried into the next morning */
+  mood?: number
+  moodBand?: DayMoodBand
+  /** his real feelings when the day closed */
+  feelings?: Record<Feeling, number>
+  /** the unfinished line and the noticed/felt line, kept plain */
+  leftOpen?: string
+  noticed?: string
+  felt?: string
+}
+
+/** Yesterday's close and what it left open, read by the first plan and first decision of the new day. */
+export type DayCarry = {
+  day: string
+  closedDay: string
+  quote: string
+  closeLines: string[]
+  leftOpen: string
+  projectStep?: string
+  want?: string
+  mood?: number
+  moodBand?: DayMoodBand
+  because: string
+  used?: boolean
+  usedAt?: string
+  at: string
 }
 
 /** A block of time: a goal, a few small steps, and the move he starts with.
@@ -493,6 +524,8 @@ export type Plan = {
   note: string
   /** the ordered actions of the block. The page walks him through them. */
   acts?: BlockAct[]
+  /** yesterday's close and what it left open, carried into today's plan */
+  carry?: DayCarry | null
   /** the real task this block is part of, which may run over several blocks */
   task?: { title: string; minutes: number; step: number; of: number }
   /** true when this block was cut short and asked for again from the page */
@@ -741,6 +774,12 @@ export type CreatureState = {
   feelings?: Record<Feeling, number>
   /** the short reflection written at night from the real day, fed into the next plan */
   dayReflection?: DayReflection | null
+  /** the last five day closes, newest last, in the same shape as dayReflection */
+  dayCloses?: DayReflection[]
+  /** alias mirror of dayCloses so every reader finds the same list */
+  dayReflections?: DayReflection[]
+  /** today's carry from yesterday's close */
+  dayCarry?: DayCarry | null
   /** the wonders of his own, each naming one real thing, with its open/tried/let-go end */
   wonders?: {
     id?: string

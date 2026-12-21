@@ -58,7 +58,7 @@ import {
   mergeInnerLife,
   openDreams,
 } from '../shared/inner-life'
-import { isAskQuestion, orderActsOf, perform, plainThought } from './mind/act'
+import { isAskQuestion, orderActsOf, perform, plainThought, tickClock } from './mind/act'
 import { chooseBecause, factsOf, fillerOfferOf, offersOf, stateBecauseOf } from './mind/manifest'
 import { observeOf } from './mind/observe'
 import {
@@ -111,7 +111,9 @@ import { plainWriting } from '../shared/words'
 import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPaintingName, plainPartWhat, plainPlanWhyFor, sayLineBad, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
-import { answerPrompt, fallbackAspirationLines, groundAnswerInTrace } from './mind/inner-life'
+import { answerPrompt, ensureDayDream, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
+import { dayCarryBecause, dayCloseLineGrounded, closeHistoryOf, markDayCarryUsed, moodBandOf, openDayCarry, recordDayClose } from '../shared/day-carry'
+import { aspirationRepeatsWantProject, dreamIsReplay } from '../shared/inner-life'
 import { buildWishes, oldOpenWishes, openWishes, resolveOldWishes } from './mind/wishes'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
 import { canonicalPlace, collectBlockedActs, goalTitleOf, intentionActionOf, intentionAfterAct, isActBlocked, keepThought, markBlockedAct, newIntentionFromChoice, runBlock, settleLoopPaint } from './mind/loop'
@@ -17340,5 +17342,218 @@ check(461, 'on the exact q44 state at least two short own aspiration lines come 
   }
   if (activeAspirations(inner).length < 2) return `his own real aspiration lines were refused: ${activeAspirations(inner).length}`
   if (activeAspirations(inner).some((a) => aspirationIsTemplate(a.words))) return 'a template aspiration was kept'
+  return null
+})
+
+// --- Day carry piece, checks on the exact q45 live state and a finished day ---
+const q45Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q45-day-carry.json'), 'utf8')) as CreatureState
+const q45Night = new Date('2026-12-22T03:00:00.000Z') // 22:00 on 2026-12-21 local
+const q45NoModel = async () => ({ text: null, error: null, ms: 1, model: 'stub', tokens: { in: 0, out: 0 } })
+
+// Check 462: a close on the exact q45 state names real acts from that day in
+// one to three plain lines and the close history keeps five days only.
+await checkAsync(462, 'on the exact q45 state a day close names real acts from that day and keeps five days only', async () => {
+  const s = q45Raw()
+  s.hour = 22
+  s.localDate = '2026-12-21'
+  const done = await reflectOnDay({ state: s, soul: defaultSoul(), now: q45Night, ask: q45NoModel as never, force: true })
+  if (!done.made) return 'the q45 day close did not write'
+  const close = s.dayCloses?.[s.dayCloses.length - 1]
+  if (!close || close.day !== '2026-12-21') return `the close is not stored for the day: ${JSON.stringify(s.dayCloses)}`
+  if (!close.lines || close.lines.length < 1 || close.lines.length > 3) return `the close does not have one to three lines: ${JSON.stringify(close.lines)}`
+  for (const line of close.lines) {
+    if (!dayCloseLineGrounded(s, line, close.day)) return `a close line names no real act or thing from that day: ${line}`
+    if (/today was quiet|small things/i.test(line)) return `a close line is generic: ${line}`
+  }
+  const joined = close.lines.join(' ')
+  if (!/porch|pot|board|house|looked|pinned/i.test(joined)) return `the close names no real q45 act: ${joined}`
+  if (!/finish|left|open/i.test(joined)) return `the close does not say what he did not finish: ${joined}`
+  if (!/felt (?:low|calm|steady|good)/i.test(joined)) return `the close does not say how he felt: ${joined}`
+  // six more closes on later days: only the newest five stay
+  const keep = structuredClone(s)
+  for (let i = 2; i <= 7; i++) {
+    const day = `2026-12-${String(20 + i).padStart(2, '0')}`
+    keep.localDate = day
+    keep.hour = 22
+    recordDayClose(keep, new Date(`${day}T03:00:00.000Z`), 'own', null)
+  }
+  const hist = closeHistoryOf(keep)
+  if ((keep.dayCloses ?? []).length !== 5 || hist.length !== 5) return `the close history kept ${(keep.dayCloses ?? []).length} days, not 5`
+  if (hist.map((c) => c.day).join(',') !== '2026-12-23,2026-12-24,2026-12-25,2026-12-26,2026-12-27')
+    return `the close history kept the wrong days: ${hist.map((c) => c.day).join(',')}`
+  if ((keep.dayReflections ?? []).length !== 5) return 'the mirrored close history lost days'
+  return null
+})
+
+// Check 463: the new day's first plan opens on the open project step and its
+// because quotes yesterday's own words, with any open want kept in the carry.
+await checkAsync(463, 'on the exact q45 state plus a finished day the new plan opens on the open project step and its because quotes yesterday\'s words', async () => {
+  const s = q45Raw()
+  s.hour = 22
+  s.localDate = '2026-12-21'
+  // reflect without model in a sync wrapper is covered by check 462; use the same fallback here
+  const close = recordDayClose(s, q45Night, 'own', null)
+  const quote = close.lines![0]!
+  const next = structuredClone(s)
+  next.localDate = '2026-12-22'
+  next.day = 16
+  next.hour = 8
+  next.dayCarry = null
+  next.dayReflection = close
+  next.plan!.carry = null
+  // an open want is carried too
+  next.wants = [...(next.wants ?? []), { id: 'want-open-test', at: q45Night.toISOString(), day: 15, text: 'I want to see the bean pot at first light', why: 'I looked at the porch and the pot on it', done: false } as never]
+  const openCarry = openDayCarry(next, new Date('2026-12-22T13:00:00.000Z')) as { projectStep?: string; want?: string; quote: string } | null
+  if (!openCarry) return 'the new day made no carry from yesterday close'
+  const projectStep = openProjectOf(next)?.steps.find((p) => !p.done)?.text ?? ''
+  if (!projectStep) return 'the q45 open project step is missing'
+  if (openCarry.projectStep !== projectStep) return `the carry lost the open project step: ${openCarry.projectStep}`
+  if (openCarry.want !== 'I want to see the bean pot at first light') return `the carry lost the open want: ${openCarry.want}`
+  if (openCarry.quote !== quote) return `the carry quote is not yesterday's own line: ${openCarry.quote}`
+  ensureWorkflow(next, new Date('2026-12-22T13:00:00.000Z'))
+  const firstOpen = (next.plan?.parts ?? []).filter((p) => p.status !== 'done' && p.status !== 'dropped' && p.status !== 'missed')[0]
+  if (!firstOpen) return 'the new day has no first open plan part'
+  if (firstOpen.what !== projectStep) return `the new plan did not open on the open project step: ${firstOpen.what}`
+  if (!String(firstOpen.why ?? '').includes(quote)) return `the first part why does not quote yesterday: ${firstOpen.why}`
+  const because = dayCarryBecause(next, new Date('2026-12-22T13:00:00.000Z'))
+  if (!because || !because.includes(quote)) return `the first decision because does not quote yesterday's words: ${because}`
+  if (!/^Because yesterday I wrote:/i.test(because)) return `the carry reason is not in his own words: ${because}`
+  const planCarry = next.plan?.carry as { projectStep?: string; want?: string } | null | undefined
+  if (!planCarry || planCarry.projectStep !== projectStep) return 'the plan carry lost the project step'
+  if (!planCarry.want) return 'the plan carry lost the open want'
+  markDayCarryUsed(next, new Date('2026-12-22T13:00:01.000Z').toISOString())
+  if (dayCarryBecause(next, new Date('2026-12-22T13:00:02.000Z'))) return 'the close reason did not stop after the first decision'
+  return null
+})
+
+// Check 464: a low close starts the next morning low with no forced cheer, and
+// a calm close ends and starts calm.
+await checkAsync(464, 'on the exact q45 state a low close makes a low morning and a calm day stays calm', async () => {
+  const low = q45Raw()
+  low.hour = 22
+  low.localDate = '2026-12-21'
+  low.mood = 0.2
+  low.feelings = { fullness: 0.5, energy: 0.25, wonder: 0.3, joy: 0.2, calm: 0.25 }
+  await reflectOnDay({ state: low, soul: defaultSoul(), now: q45Night, ask: q45NoModel as never, force: true })
+  const close = low.dayCloses?.[low.dayCloses.length - 1]
+  if (!close || close.moodBand !== 'low') return `the low day did not close low: ${JSON.stringify(close)}`
+  if (!/felt low/i.test(close.lines?.join(' ') ?? '')) return `the low close invented a good mood: ${close.lines?.join(' ')}`
+  if (Number(close.mood) > 0.3) return `the low close lost its real mood: ${close.mood}`
+  const morning = structuredClone(low)
+  morning.localDate = '2026-12-22'
+  morning.day = 16
+  morning.hour = 8
+  morning.dayCarry = null
+  morning.mood = 1
+  morning.feelings = { fullness: 0.8, energy: 0.9, wonder: 0.9, joy: 0.95, calm: 0.85 }
+  openDayCarry(morning, new Date('2026-12-22T13:00:00.000Z'))
+  if (morning.mood > 0.3) return `the low close did not make a low morning: mood ${morning.mood}`
+  if ((morning.feelings?.joy ?? 1) > 0.3) return `the low morning invented good feelings: ${JSON.stringify(morning.feelings)}`
+  if (moodBandOf(morning) !== 'low') return `the low morning is not low: ${moodBandOf(morning)}`
+  // the clock roll itself carries the low mood and never adds a bump
+  const roll = structuredClone(low)
+  roll.mood = 0.2
+  tickClock(roll, new Date('2026-12-22T13:00:00.000Z'))
+  if (roll.day !== 16) return `the day did not roll: ${roll.day}`
+  if (roll.mood !== 0.2) return `the day roll bumped the low mood to ${roll.mood}`
+  // a calm day ends calm and starts calm
+  const calm = q45Raw()
+  calm.hour = 22
+  calm.localDate = '2026-12-21'
+  calm.mood = 0.8
+  calm.feelings = { fullness: 0.8, energy: 0.6, wonder: 0.7, joy: 0.65, calm: 0.9 }
+  await reflectOnDay({ state: calm, soul: defaultSoul(), now: q45Night, ask: q45NoModel as never, force: true })
+  const calmClose = calm.dayCloses?.[calm.dayCloses.length - 1]
+  if (!calmClose || calmClose.moodBand !== 'calm') return `the calm day did not close calm: ${JSON.stringify(calmClose)}`
+  const calmMorning = structuredClone(calm)
+  calmMorning.localDate = '2026-12-22'
+  calmMorning.day = 16
+  calmMorning.hour = 8
+  calmMorning.dayCarry = null
+  openDayCarry(calmMorning, new Date('2026-12-22T13:00:00.000Z'))
+  if (moodBandOf(calmMorning) !== 'calm') return `the calm day did not start calm: ${moodBandOf(calmMorning)}`
+  return null
+})
+
+// Check 465: the night dream forms from the day's real acts and things, one
+// scene and one colour, replaces the old like-replays and can seed a paint try.
+check(465, 'on the exact q45 state a day dream names a real thing from the day, stops the old replays and can seed a painting', () => {
+  const s = q45Raw()
+  s.hour = 22
+  s.localDate = '2026-12-21'
+  const soul = defaultSoul()
+  soul.memory.innerLife = mergeInnerLife({ dreams: s.dreams, aspirations: [], insights: s.insights ?? [], answers: [] })
+  if (soul.memory.innerLife.dreams.length !== 4) return `the q45 old dreams did not load: ${soul.memory.innerLife.dreams.length}`
+  const evs = ensureDayDream(s, soul, q45Night, { force: true })
+  if (!evs.length) return 'the day dream did not form'
+  const fresh = soul.memory.innerLife.dreams[soul.memory.innerLife.dreams.length - 1]
+  if (!fresh || !fresh.own || !fresh.scene) return `the day dream is not his own scene: ${JSON.stringify(fresh)}`
+  if (fresh.scene.things.length < 2 || fresh.scene.things.length > 3) return `the dream does not have two or three real things: ${JSON.stringify(fresh.scene.things)}`
+  if (!fresh.scene.colour || !fresh.words.toLowerCase().includes(fresh.scene.colour.toLowerCase())) return `the dream has no one colour: ${fresh.words}`
+  const madeList = ((s as unknown as { made?: { title?: string; subject?: string }[] }).made ?? [])
+  const corpus = (s.decisions ?? []).filter((d) => d && d.ok !== false).map((d) => d.result ?? '').join(' ') + ' ' + madeList.map((m) => `${m.title ?? ''} ${m.subject ?? ''}`).join(' ') + ' ' + String(s.place ?? '')
+  for (const thing of fresh.scene.things) {
+    if (!corpus.toLowerCase().includes(thing.toLowerCase())) return `a dream thing is not a real thing from the day: ${thing}`
+  }
+  if (!/porch|pot|house|board|table|door|page|water|notice/i.test(fresh.words)) return `the dream names no real day thing: ${fresh.words}`
+  const left = soul.memory.innerLife.dreams
+  if (left.some((d) => d.source.kind === 'like' || dreamIsReplay(d.words))) return `an old like-replay survived the day dream: ${JSON.stringify(left.map((d) => d.words))}`
+  if ((s.dreams ?? []).some((d) => d.source.kind === 'like' || dreamIsReplay(d.words))) return 'the state still holds an old like-replay'
+  if (left.length > 12) return `the dream cap broke: ${left.length}`
+  // the day dream still seeds a real paint try
+  const studio = q45Raw()
+  studio.place = 'studio'
+  studio.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+  studio.hour = 10.12
+  studio.thought = ''
+  studio.thoughtLog = []
+  studio.dreams = [...(s.dreams ?? [])] as unknown as CreatureState['dreams']
+  const studioAny = studio as unknown as { made?: unknown[]; paintTries?: unknown[]; soul?: { art?: unknown } }
+  studioAny.made = []
+  studioAny.paintTries = []
+  if (studioAny.soul) studioAny.soul.art = undefined
+  studio.sleeping = false
+  const hints = subjectHints(studio, soul, q45Night)
+  const dreamHint = hints.find((h) => h.shelf === 'dream')
+  if (!dreamHint) return `the day dream did not seed a paint subject hint: ${JSON.stringify(hints.map((h) => h.shelf))}`
+  const bareThing = dreamHint.subject.replace(/^(?:a|an|the)\s+/i, '').toLowerCase()
+  if (!dreamHint.words.toLowerCase().includes(bareThing)) return `the dream paint hint does not name its real thing: ${dreamHint.words}`
+  return null
+})
+
+// Check 466: a verbatim aspiration is refused and repaired into a longer thing
+// in his own words, changing only with a real thing from today as the reason.
+check(466, 'on the exact q45 state a verbatim aspiration is repaired into a longer own line with a real day reason', () => {
+  const s = q45Raw()
+  const soul = defaultSoul()
+  soul.memory.innerLife = mergeInnerLife({ dreams: s.dreams, aspirations: s.aspirations, insights: s.insights ?? [], answers: [] })
+  const avoid = [
+    ...(s.wants ?? []).map((w) => w.text),
+    ...(s.project ? [s.project.name, s.project.line, ...(s.project.steps ?? []).map((p) => p.text)] : []),
+  ]
+  const aliveBefore = activeAspirations(soul.memory.innerLife)
+  if (aliveBefore.length !== 2) return `the q45 aspirations did not load: ${aliveBefore.length}`
+  if (!aliveBefore.every((a) => aspirationRepeatsWantProject(a.words, avoid))) return 'the q45 verbatim aspirations were not recognised'
+  const material = { likes: 15, actions: 120, earliestAt: '2026-12-12T12:00:00.000Z' }
+  const refused = mergeInnerLife({})
+  if (addAspiration(refused, { words: 'I want to paint from my own inside', material, own: true, avoid, at: q45Night.toISOString() }, q45Night).length)
+    return 'a verbatim want line was accepted as an aspiration'
+  const evs = repairVerbatimAspirations(s, soul, q45Night)
+  if (!evs.length) return 'the verbatim aspirations were not repaired'
+  const alive = activeAspirations(soul.memory.innerLife)
+  if (!alive.length) return 'the repair left no aspiration alive'
+  const wantWords = Math.max(...aliveBefore.map((a) => a.words.split(/\s+/).length))
+  for (const a of alive) {
+    if (aspirationRepeatsWantProject(a.words, avoid)) return `an alive aspiration still repeats a want or project: ${a.words}`
+    if (a.words.split(/\s+/).length <= wantWords) return `the repaired aspiration is not a longer thing: ${a.words}`
+  }
+  const old = (soul.memory.innerLife.aspirations ?? []).filter((a) => a.alive === false)
+  if (old.length < 2) return `the old verbatim aspirations were not kept as changed: ${JSON.stringify(old)}`
+  for (const a of old) {
+    if (!a.whyChanged || !/porch|pot|looked|house|board/i.test(a.whyChanged)) return `the change has no real day reason: ${a.whyChanged}`
+    if (/changed|better|improve/i.test(a.whyChanged) && !/porch|pot|looked|house|board/i.test(a.whyChanged)) return `the change reason is generic: ${a.whyChanged}`
+  }
+  if (activeAspirations(soul.memory.innerLife).some((a) => aspirationRepeatsWantProject(a.words, avoid))) return 'a verbatim aspiration stayed alive'
   return null
 })
