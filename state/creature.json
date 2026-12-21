@@ -13,7 +13,7 @@
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "sitting on the porch",
+  "activity": "waiting for the judge to see the house at dusk (unjudged: http 503)",
   "place": "porch",
   "spot": {
     "x": -8.02,
@@ -153,26 +153,29 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 20.98,
+  "hour": 21,
   "localDate": "2026-12-20",
   "lastAction": "house",
-  "lastResult": "You sat on the porch of the house and rested.",
-  "thought": "sitting on the porch",
-  "thoughtAt": "2026-12-21T01:59:14.995Z",
+  "lastResult": "You drew the house at the easel. It is waiting for the judge (unjudged: http 503). It is kept in the paint queue and is not added to what you made yet.",
+  "thought": "The porch does not read. No floor, railing, steps, columns, or roof edge mark it.",
+  "thoughtAt": "2026-12-21T01:58:52.061Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T01:58:51.962Z",
-  "ticks": 9922,
+  "lastTick": "2026-12-21T02:01:24.461Z",
+  "ticks": 9923,
   "plan": {
     "goal": "the next five minutes",
-    "steps": [],
+    "steps": [
+      "walk to the house",
+      "sitting on the porch"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-21T01:58:52.215Z",
-    "endsAt": "2026-12-21T02:03:52.215Z",
-    "outcome": "running",
+    "endsAt": "2026-12-21T02:00:06.995Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: I see the house shape, a green ground, and a sky. The porch is not marked. No floor, railing, steps, columns, or roof edge marks a porch. The sky is scribbled grey-white and does not read as air. A black post with a round top stands",
     "acts": [
       {
         "at": "house",
@@ -275,7 +278,8 @@
     "partNote": "I keep wondering about the house",
     "daySource": "model",
     "dayMadeAt": "2026-12-21T01:12:01.366Z",
-    "replan": null
+    "replan": null,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -453,13 +457,6 @@
   ],
   "journal": [
     {
-      "at": "2026-12-21T00:54:31.778Z",
-      "day": 14,
-      "block": "try bucket",
-      "text": "Walking to the house I paused at the table, then watched the single bean in the pot, thinking how few have grown. I had just risen from the water seat, carried the sand bucket to the mound, watching it rise, and felt the chisel’s tiny lines linger on the stone, remembering my own voice.",
-      "source": "glm"
-    },
-    {
       "at": "2026-12-21T00:54:35.349Z",
       "day": 14,
       "block": "the next five minutes",
@@ -614,6 +611,13 @@
       "day": 14,
       "block": "the next five minutes",
       "text": "From the water seat I walked through the open door to the desk inside the journaling room. I wrote the low branch waits in my notebook, then stared at the page. I thought about the house as evening fell, and said I mused on its quiet presence. The page now holds that line and my note about the house",
+      "source": "glm"
+    },
+    {
+      "at": "2026-12-21T02:00:52.843Z",
+      "day": 14,
+      "block": "the next five minutes",
+      "text": "At 21:00 I walked to my house, entered through the open door and paused at the table, then rested on the porch after sitting at the water seat. I noticed the house shape against green ground and a grey‑white scribbled sky that isn’t air, with a black post topped round. The porch shows no floor, railing, steps, columns or roof edge.",
       "source": "glm"
     }
   ],
@@ -772,7 +776,7 @@
         "place": "middle"
       }
     ],
-    "last": "You sat on the porch of the house and rested.",
+    "last": "You drew the house at the easel. It waits for the eyes to see it (http 503). It is not judged yet.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -794,7 +798,7 @@
         "hoursGrown": 0.9976533333333334,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T00:59:23.443Z",
-        "at": "2026-12-21T01:59:14.995Z",
+        "at": "2026-12-21T01:58:52.061Z",
         "picked": 18,
         "pickedAt": "2026-12-21T00:58:30.613Z",
         "tends": 0,
@@ -897,7 +901,7 @@
         "hoursGrown": 5.713366666666669,
         "waterings": 1,
         "lastWateredAt": "2026-12-20T20:25:44.410Z",
-        "at": "2026-12-21T01:59:14.995Z",
+        "at": "2026-12-21T01:58:52.061Z",
         "picked": 12,
         "pickedAt": "2026-12-20T20:25:12.151Z",
         "tends": 0,
@@ -969,7 +973,7 @@
         "picked": 9
       }
     ],
-    "at": "2026-12-21T01:59:14.995Z",
+    "at": "2026-12-21T01:58:52.061Z",
     "work": [
       {
         "at": "2026-12-20T22:11:57.469Z",
@@ -10739,7 +10743,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16183,
+  "signalsSeenId": 16184,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10928,31 +10932,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50710642020-b2",
-    "at": "2026-12-21T01:59:14.997Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-21T01:57:14.058Z",
-      "kind": "result",
-      "text": "You looked at the notebook. The last line you wrote: \"the low branch waits\"."
-    },
-    {
-      "at": "2026-12-21T01:57:14.058Z",
-      "kind": "memory",
-      "text": "kept: You looked at the notebook. The last line you wrote: \"the low branch waits\"."
-    },
-    {
-      "at": "2026-12-21T01:57:34.228Z",
-      "kind": "observe",
-      "text": "It is day 14, 20:56. The light is dusk, the sea going dark. clear, the sea doing its one colour. — You are at the journaling place. An open room on the street with a desk, a stool, a notebook and an open door."
-    },
-    {
-      "at": "2026-12-21T01:57:34.228Z",
-      "kind": "decide",
-      "text": "wonder: continues his own choice or state"
-    },
     {
       "at": "2026-12-21T01:57:34.229Z",
       "kind": "decide",
@@ -11138,6 +11119,31 @@
       "at": "2026-12-21T01:59:14.997Z",
       "kind": "memory",
       "text": "kept: You sat on the porch of the house and rested."
+    },
+    {
+      "at": "2026-12-21T02:00:07.333Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-21T02:00:07.547Z",
+      "kind": "observe",
+      "text": "It is day 14, 20:58. The light is dusk, the sea going dark. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
+    },
+    {
+      "at": "2026-12-21T02:00:07.547Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T02:00:07.548Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 72 of 300 seconds: walk to the house; sitting on the porch"
+    },
+    {
+      "at": "2026-12-21T01:58:52.061Z",
+      "kind": "memory",
+      "text": "night reflection (model): I scraped a stone at night, carried a full bucket to a mound, and sat on the porch while a bean grew in its pot. I walked to the big tree, pondered, then wrote “the low branch waits” in my journal and wondered about the quiet house."
     }
   ],
   "lastCall": {
@@ -11150,21 +11156,22 @@
   },
   "last": {
     "success": true,
-    "action": "porch",
-    "message": "You sat on the porch of the house and rested.",
+    "action": "paint",
+    "message": "You drew the house at the easel. It is waiting for the judge (unjudged: http 503). It is kept in the paint queue and is not added to what you made yet.",
     "changes": {
-      "done": "porch",
-      "place": "porch",
-      "station": "the porch chair",
-      "chair": "the porch chair",
-      "bench": "the porch chair",
-      "sitting": true
+      "place": "studio",
+      "station": "the easel",
+      "pending": false,
+      "waiting": true,
+      "unjudged": true,
+      "queued": true,
+      "queue": 10
     },
     "observations": [
-      "sat on the porch of the house and rested"
+      "The judge did not answer (http 503). The drawing waits in the paint queue and is not lost."
     ],
-    "timestamp": "2026-12-21T01:59:14.995Z",
-    "secs": 52
+    "timestamp": "2026-12-21T01:20:53.034Z",
+    "secs": 60
   },
   "intention": null,
   "decisions": [
@@ -15634,7 +15641,7 @@
       "text": "What would you like to paint"
     }
   ],
-  "activityAt": "2026-12-21T01:59:14.995Z",
+  "activityAt": "2026-12-21T01:58:52.061Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?"
@@ -16234,7 +16241,7 @@
       "hoursGrown": 0.9976533333333334,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T00:59:23.443Z",
-      "at": "2026-12-21T01:59:14.995Z",
+      "at": "2026-12-21T01:58:52.061Z",
       "picked": 18,
       "pickedAt": "2026-12-21T00:58:30.613Z",
       "tends": 0,
@@ -16337,7 +16344,7 @@
       "hoursGrown": 5.713366666666669,
       "waterings": 1,
       "lastWateredAt": "2026-12-20T20:25:44.410Z",
-      "at": "2026-12-21T01:59:14.995Z",
+      "at": "2026-12-21T01:58:52.061Z",
       "picked": 12,
       "pickedAt": "2026-12-20T20:25:12.151Z",
       "tends": 0,
@@ -26578,226 +26585,7 @@
     "text": "You are not free",
     "by": "corbin"
   },
-  "paintPending": {
-    "id": "painting-1797816053034",
-    "at": "2026-12-21T01:20:53.034Z",
-    "kind": "painting",
-    "title": "the house at dusk",
-    "drawing": {
-      "title": "the house at dusk",
-      "shapes": [
-        {
-          "k": "rect",
-          "x": 0.5,
-          "y": 0.17,
-          "w": 1.06,
-          "h": 0.38,
-          "color": "iron",
-          "outline": false
-        },
-        {
-          "k": "circ",
-          "x": 0.3407279826002195,
-          "y": 0.11560000000000002,
-          "w": 0.34,
-          "h": 0.1,
-          "color": "paper",
-          "outline": false
-        },
-        {
-          "k": "circ",
-          "x": 0.6175553466798738,
-          "y": 0.0884,
-          "w": 0.26,
-          "h": 0.08,
-          "color": "paper",
-          "outline": false
-        },
-        {
-          "k": "circ",
-          "x": 0.87,
-          "y": 0.272,
-          "w": 0.13,
-          "h": 0.15,
-          "color": "paper"
-        },
-        {
-          "k": "rect",
-          "x": 0.5,
-          "y": 0.67,
-          "w": 1.06,
-          "h": 0.7,
-          "color": "plant",
-          "outline": false
-        },
-        {
-          "k": "line",
-          "x": 0.5,
-          "y": 0.34,
-          "w": 1.08,
-          "h": 0.014,
-          "color": "dark",
-          "outline": false
-        },
-        {
-          "k": "circ",
-          "x": 0.24,
-          "y": 0.8300000000000001,
-          "w": 0.08,
-          "h": 0.035,
-          "color": "dark",
-          "outline": false
-        },
-        {
-          "k": "circ",
-          "x": 0.66,
-          "y": 0.89,
-          "w": 0.06,
-          "h": 0.03,
-          "color": "dark",
-          "outline": false
-        },
-        {
-          "k": "rect",
-          "x": 0.87,
-          "y": 0.94,
-          "w": 0.11,
-          "h": 0.1,
-          "color": "wood"
-        },
-        {
-          "k": "rect",
-          "x": 0.87,
-          "y": 0.885,
-          "w": 0.13,
-          "h": 0.04,
-          "color": "wood"
-        },
-        {
-          "k": "line",
-          "x": 0.87,
-          "y": 0.8,
-          "w": 0.02,
-          "h": 0.13,
-          "color": "dark"
-        },
-        {
-          "k": "circ",
-          "x": 0.87,
-          "y": 0.75,
-          "w": 0.11,
-          "h": 0.07,
-          "color": "dark"
-        },
-        {
-          "k": "rect",
-          "x": 0.65,
-          "y": 0.7738095238095238,
-          "w": 0.502857142857143,
-          "h": 0.25904761904761914,
-          "color": "cloth"
-        },
-        {
-          "k": "rect",
-          "x": 0.8176190476190477,
-          "y": 0.4919047619047619,
-          "w": 0.07619047619047621,
-          "h": 0.18285714285714288,
-          "color": "wood"
-        },
-        {
-          "k": "tri",
-          "x": 0.65,
-          "y": 0.5452380952380952,
-          "w": 0.6400000000000001,
-          "h": 0.24380952380952386,
-          "color": "wood"
-        },
-        {
-          "k": "rect",
-          "x": 0.5433333333333333,
-          "y": 0.8119047619047619,
-          "w": 0.13714285714285718,
-          "h": 0.16761904761904767,
-          "color": "dark"
-        },
-        {
-          "k": "rect",
-          "x": 0.771904761904762,
-          "y": 0.7433333333333334,
-          "w": 0.13714285714285718,
-          "h": 0.11428571428571431,
-          "color": "glow"
-        },
-        {
-          "k": "rect",
-          "x": 0.65,
-          "y": 0.910952380952381,
-          "w": 0.6247619047619049,
-          "h": 0.038095238095238106,
-          "color": "wall"
-        }
-      ],
-      "composition": {
-        "light": "bottom-right",
-        "horizon": "low",
-        "sky": "clouds",
-        "ground": "stones",
-        "colors": [
-          "iron",
-          "plant",
-          "cloth"
-        ],
-        "sign": true
-      },
-      "sign": true,
-      "hero": {
-        "from": 12,
-        "to": 17
-      }
-    },
-    "subject": "the house",
-    "subjectKey": "house",
-    "place": "studio",
-    "source": {
-      "shelf": "learned",
-      "words": "sat on the porch chair and pondered the house",
-      "why": "I looked at it closely in the porch of the house",
-      "imagined": false,
-      "subject": "the house",
-      "look": "house",
-      "at": "2026-12-21T00:55:47.819Z",
-      "mood": "curious",
-      "feeling": "wonder"
-    },
-    "day": 14,
-    "followed": {
-      "rule": "light in a corner",
-      "because": "his note said the light sat in the middle of the sky",
-      "before": {
-        "colours": 5,
-        "heroWidth": 0.63,
-        "offCentre": 0.13,
-        "groundGap": 0,
-        "light": "top-left"
-      },
-      "after": {
-        "colours": 8,
-        "heroWidth": 0.64,
-        "offCentre": 0.15,
-        "groundGap": 0,
-        "light": "bottom-right"
-      }
-    },
-    "try": 1,
-    "guide": "",
-    "station": "the easel",
-    "judgeOutcome": "unjudged",
-    "judgeReason": "http 503",
-    "judgeAttempts": 1,
-    "judgeAt": "2026-12-21T01:20:53.066Z",
-    "judgeClosed": false
-  },
+  "paintPending": null,
   "paintTries": [
     {
       "at": "2026-12-19T11:03:35.289Z",
@@ -28457,7 +28245,7 @@
     }
   ],
   "topTopic": "questions about his own world",
-  "paintWaitUntil": "2026-12-21T01:55:53.066Z",
+  "paintWaitUntil": null,
   "paintQueue": [
     {
       "id": "painting-1797782395532",
@@ -30447,6 +30235,229 @@
       "queuedAt": "2026-12-21T00:24:16.439Z",
       "gapMs": 1200000,
       "nextTryAt": "2026-12-21T00:44:16.439Z"
+    },
+    {
+      "id": "painting-1797816053034",
+      "at": "2026-12-21T01:20:53.034Z",
+      "kind": "painting",
+      "title": "the house at dusk",
+      "drawing": {
+        "title": "the house at dusk",
+        "shapes": [
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.17,
+            "w": 1.06,
+            "h": 0.38,
+            "color": "iron",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.3407279826002195,
+            "y": 0.11560000000000002,
+            "w": 0.34,
+            "h": 0.1,
+            "color": "paper",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.6175553466798738,
+            "y": 0.0884,
+            "w": 0.26,
+            "h": 0.08,
+            "color": "paper",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.87,
+            "y": 0.272,
+            "w": 0.13,
+            "h": 0.15,
+            "color": "paper"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.67,
+            "w": 1.06,
+            "h": 0.7,
+            "color": "plant",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.34,
+            "w": 1.08,
+            "h": 0.014,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.24,
+            "y": 0.8300000000000001,
+            "w": 0.08,
+            "h": 0.035,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.66,
+            "y": 0.89,
+            "w": 0.06,
+            "h": 0.03,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "rect",
+            "x": 0.87,
+            "y": 0.94,
+            "w": 0.11,
+            "h": 0.1,
+            "color": "wood"
+          },
+          {
+            "k": "rect",
+            "x": 0.87,
+            "y": 0.885,
+            "w": 0.13,
+            "h": 0.04,
+            "color": "wood"
+          },
+          {
+            "k": "line",
+            "x": 0.87,
+            "y": 0.8,
+            "w": 0.02,
+            "h": 0.13,
+            "color": "dark"
+          },
+          {
+            "k": "circ",
+            "x": 0.87,
+            "y": 0.75,
+            "w": 0.11,
+            "h": 0.07,
+            "color": "dark"
+          },
+          {
+            "k": "rect",
+            "x": 0.65,
+            "y": 0.7738095238095238,
+            "w": 0.502857142857143,
+            "h": 0.25904761904761914,
+            "color": "cloth"
+          },
+          {
+            "k": "rect",
+            "x": 0.8176190476190477,
+            "y": 0.4919047619047619,
+            "w": 0.07619047619047621,
+            "h": 0.18285714285714288,
+            "color": "wood"
+          },
+          {
+            "k": "tri",
+            "x": 0.65,
+            "y": 0.5452380952380952,
+            "w": 0.6400000000000001,
+            "h": 0.24380952380952386,
+            "color": "wood"
+          },
+          {
+            "k": "rect",
+            "x": 0.5433333333333333,
+            "y": 0.8119047619047619,
+            "w": 0.13714285714285718,
+            "h": 0.16761904761904767,
+            "color": "dark"
+          },
+          {
+            "k": "rect",
+            "x": 0.771904761904762,
+            "y": 0.7433333333333334,
+            "w": 0.13714285714285718,
+            "h": 0.11428571428571431,
+            "color": "glow"
+          },
+          {
+            "k": "rect",
+            "x": 0.65,
+            "y": 0.910952380952381,
+            "w": 0.6247619047619049,
+            "h": 0.038095238095238106,
+            "color": "wall"
+          }
+        ],
+        "composition": {
+          "light": "bottom-right",
+          "horizon": "low",
+          "sky": "clouds",
+          "ground": "stones",
+          "colors": [
+            "iron",
+            "plant",
+            "cloth"
+          ],
+          "sign": true
+        },
+        "sign": true,
+        "hero": {
+          "from": 12,
+          "to": 17
+        }
+      },
+      "subject": "the house",
+      "subjectKey": "house",
+      "place": "studio",
+      "source": {
+        "shelf": "learned",
+        "words": "sat on the porch chair and pondered the house",
+        "why": "I looked at it closely in the porch of the house",
+        "imagined": false,
+        "subject": "the house",
+        "look": "house",
+        "at": "2026-12-21T00:55:47.819Z",
+        "mood": "curious",
+        "feeling": "wonder"
+      },
+      "day": 14,
+      "followed": {
+        "rule": "light in a corner",
+        "because": "his note said the light sat in the middle of the sky",
+        "before": {
+          "colours": 5,
+          "heroWidth": 0.63,
+          "offCentre": 0.13,
+          "groundGap": 0,
+          "light": "top-left"
+        },
+        "after": {
+          "colours": 8,
+          "heroWidth": 0.64,
+          "offCentre": 0.15,
+          "groundGap": 0,
+          "light": "bottom-right"
+        }
+      },
+      "lastError": "http 503",
+      "attempts": 0,
+      "queuedAt": "2026-12-21T01:58:52.061Z",
+      "gapMs": 1200000,
+      "nextTryAt": "2026-12-21T02:18:52.061Z"
     }
-  ]
+  ],
+  "dayReflection": {
+    "day": "2026-12-20",
+    "text": "I scraped a stone at night, carried a full bucket to a mound, and sat on the porch while a bean grew in its pot. I walked to the big tree, pondered, then wrote “the low branch waits” in my journal and wondered about the quiet house.",
+    "at": "2026-12-21T01:58:52.061Z",
+    "source": "model"
+  }
 }
