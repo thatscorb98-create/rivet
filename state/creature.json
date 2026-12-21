@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 15,
   "mood": 1,
-  "energy": 0.98,
+  "energy": 0.937,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0.056,
-    "making": 0.89,
-    "quiet": 0
+    "making": 0.75,
+    "quiet": 0.01
   },
   "wearing": "scarf",
-  "activity": "I walked to the art studio, in through its open door, and stopped inside at the easel",
+  "activity": "painting a flat watercolour wash in the art studio",
   "place": "studio",
   "spot": {
     "x": 5.8,
@@ -55,10 +55,6 @@
     ]
   },
   "finished": [
-    {
-      "at": "2026-12-18T13:57:27.369Z",
-      "text": "You painted the low pale sky in the art studio. The judge said it reads."
-    },
     {
       "at": "2026-12-18T15:05:52.028Z",
       "text": "You painted the sun in the art studio. The judge said it reads."
@@ -150,13 +146,17 @@
     {
       "at": "2026-12-21T15:52:23.543Z",
       "text": "You painted the water band edge in the art studio. It is not judged yet."
+    },
+    {
+      "at": "2026-12-21T16:14:24.862Z",
+      "text": "You painted a flat watercolour wash in the art studio. It is not judged yet."
     }
   ],
   "facing": 1.5708,
   "hour": 11.23,
   "localDate": "2026-12-21",
-  "lastAction": "studio",
-  "lastResult": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door.",
+  "lastAction": "easel",
+  "lastResult": "You painted a flat watercolour wash in the art studio. The judge did not answer this time, so it is not judged yet. The picture is safe in what you made.",
   "thought": "I am going to the art studio",
   "thoughtAt": "2026-12-21T16:14:04.588Z",
   "resting": false,
@@ -193,9 +193,19 @@
         "look": "the art studio",
         "startedAt": "2026-12-21T16:14:04.588Z",
         "endedAt": "2026-12-21T16:14:24.588Z"
+      },
+      {
+        "at": "studio",
+        "do": "painting the house",
+        "secs": 52,
+        "anim": "paint",
+        "tool": "a crayon",
+        "look": "the canvas",
+        "startedAt": "2026-12-21T16:14:24.862Z",
+        "endedAt": "2026-12-21T16:15:16.862Z"
       }
     ],
-    "decided": 2,
+    "decided": 3,
     "day": "2026-12-21",
     "parts": [
       {
@@ -359,7 +369,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I want to see the yard and the light across it",
+    "partNote": "I paint the house this time",
     "daySource": "model",
     "dayMadeAt": "2026-12-21T05:02:39.964Z",
     "fromReflection": "I went to the roost over the porch and sat with my back to the wall until my thoughts thinned. I swept the porch and set the mat straight. The day ended with those simple tasks.",
@@ -532,11 +542,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-21T15:55:26.072Z",
-      "kind": "act",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
       "at": "2026-12-21T15:55:46.166Z",
       "kind": "act",
       "text": "You looked at the porch and the pot on it. bean grows in it, 56 of 100 grown."
@@ -610,6 +615,11 @@
       "at": "2026-12-21T16:14:04.588Z",
       "kind": "act",
       "text": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door."
+    },
+    {
+      "at": "2026-12-21T16:14:24.862Z",
+      "kind": "act",
+      "text": "You drew a flat watercolour wash at the easel in the art studio. It is on the canvas, waiting for the judge. 13 shapes in 10 colours. The crayon only has a simple shape for a flat watercolour wash, so it came out simple."
     }
   ],
   "letters": [
@@ -852,11 +862,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.834,
-    "energy": 0.98,
-    "wonder": 0.98,
-    "joy": 0.9,
-    "calm": 0.904
+    "fullness": 0.827,
+    "energy": 0.937,
+    "wonder": 1,
+    "joy": 0.968,
+    "calm": 0.894
   },
   "frustration": 0.7,
   "project": {
@@ -867,7 +877,8 @@
     "steps": [
       {
         "text": "walk to the art studio",
-        "done": false
+        "done": true,
+        "at": "2026-12-21T16:14:26.488Z"
       },
       {
         "text": "look at the easel and canvas",
@@ -900,7 +911,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door.",
+    "last": "You painted a flat watercolour wash in the art studio. The judge did not answer this time, so it is not judged yet. The picture is safe in what you made.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -918,11 +929,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-21T15:22:57.026Z",
-        "growth": 0.12781508333333327,
-        "hoursGrown": 0.8521005555555555,
+        "growth": 0.12866199999999994,
+        "hoursGrown": 0.8577466666666667,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T15:22:57.026Z",
-        "at": "2026-12-21T16:14:04.588Z",
+        "at": "2026-12-21T16:14:24.914Z",
         "picked": 20,
         "pickedAt": "2026-12-21T15:22:24.463Z",
         "tends": 0,
@@ -1033,11 +1044,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-21T15:39:50.354Z",
-        "growth": 0.08559308333333333,
-        "hoursGrown": 0.5706205555555556,
+        "growth": 0.08644,
+        "hoursGrown": 0.5762666666666667,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T15:39:50.354Z",
-        "at": "2026-12-21T16:14:04.588Z",
+        "at": "2026-12-21T16:14:24.914Z",
         "picked": 15,
         "pickedAt": "2026-12-21T15:39:18.035Z",
         "tends": 0,
@@ -1127,7 +1138,7 @@
         "picked": 11
       }
     ],
-    "at": "2026-12-21T16:14:04.588Z",
+    "at": "2026-12-21T16:14:24.914Z",
     "work": [
       {
         "at": "2026-12-21T08:19:11.253Z",
@@ -3192,222 +3203,6 @@
           "groundGap": 0,
           "light": "top-right"
         }
-      }
-    },
-    {
-      "id": "painting-1797500383559",
-      "at": "2026-12-17T09:39:43.559Z",
-      "kind": "painting",
-      "title": "the house",
-      "drawing": {
-        "title": "the house at dawn",
-        "shapes": [
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.17,
-            "w": 1.06,
-            "h": 0.38,
-            "color": "sky",
-            "outline": false
-          },
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.034,
-            "w": 1.06,
-            "h": 0.054400000000000004,
-            "color": "paper",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.83,
-            "y": 0.0816,
-            "w": 0.13,
-            "h": 0.15,
-            "color": "glow"
-          },
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.67,
-            "w": 1.06,
-            "h": 0.7,
-            "color": "iron",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.5,
-            "y": 0.34,
-            "w": 1.08,
-            "h": 0.014,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.24,
-            "y": 0.8300000000000001,
-            "w": 0.08,
-            "h": 0.035,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.66,
-            "y": 0.89,
-            "w": 0.06,
-            "h": 0.03,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "rect",
-            "x": 0.13,
-            "y": 0.94,
-            "w": 0.11,
-            "h": 0.1,
-            "color": "wood"
-          },
-          {
-            "k": "rect",
-            "x": 0.13,
-            "y": 0.885,
-            "w": 0.13,
-            "h": 0.04,
-            "color": "wood"
-          },
-          {
-            "k": "line",
-            "x": 0.13,
-            "y": 0.8,
-            "w": 0.02,
-            "h": 0.13,
-            "color": "plant"
-          },
-          {
-            "k": "circ",
-            "x": 0.13,
-            "y": 0.75,
-            "w": 0.11,
-            "h": 0.07,
-            "color": "plant"
-          },
-          {
-            "k": "rect",
-            "x": 0.35,
-            "y": 0.7503809523809525,
-            "w": 0.5782857142857144,
-            "h": 0.29790476190476195,
-            "color": "cloth"
-          },
-          {
-            "k": "rect",
-            "x": 0.5427619047619048,
-            "y": 0.42619047619047623,
-            "w": 0.08761904761904764,
-            "h": 0.2102857142857143,
-            "color": "wood"
-          },
-          {
-            "k": "tri",
-            "x": 0.36800000000000005,
-            "y": 0.4875238095238095,
-            "w": 0.7360000000000001,
-            "h": 0.2803809523809524,
-            "color": "wood"
-          },
-          {
-            "k": "rect",
-            "x": 0.22733333333333328,
-            "y": 0.7941904761904762,
-            "w": 0.15771428571428572,
-            "h": 0.19276190476190477,
-            "color": "dark"
-          },
-          {
-            "k": "rect",
-            "x": 0.4901904761904762,
-            "y": 0.7153333333333334,
-            "w": 0.15771428571428572,
-            "h": 0.13142857142857145,
-            "color": "glow"
-          },
-          {
-            "k": "rect",
-            "x": 0.35923809523809525,
-            "y": 0.9080952380952381,
-            "w": 0.7184761904761905,
-            "h": 0.04380952380952382,
-            "color": "wall"
-          }
-        ],
-        "composition": {
-          "light": "top-right",
-          "horizon": "low",
-          "sky": "band",
-          "ground": "stones",
-          "colors": [
-            "sky",
-            "iron",
-            "cloth"
-          ],
-          "sign": false
-        },
-        "sign": false,
-        "hero": {
-          "from": 11,
-          "to": 16
-        }
-      },
-      "subject": "the house",
-      "subjectKey": "house",
-      "place": "studio",
-      "source": {
-        "shelf": "wonder",
-        "words": "the house",
-        "why": "I wondered about it and do not have the answer",
-        "imagined": false,
-        "subject": "the house",
-        "look": "house",
-        "at": "2026-12-17T09:28:51.487Z",
-        "mood": "quiet",
-        "feeling": "joy"
-      },
-      "day": 11,
-      "followed": {
-        "rule": "a bigger thing",
-        "because": "his note said the thing he painted did not read, or was crowded",
-        "before": {
-          "colours": 9,
-          "heroWidth": 0.74,
-          "offCentre": 0.13,
-          "groundGap": 0,
-          "light": "top-right"
-        },
-        "after": {
-          "colours": 9,
-          "heroWidth": 0.74,
-          "offCentre": 0.13,
-          "groundGap": 0,
-          "light": "top-right"
-        }
-      },
-      "note": {
-        "works": "A house-shaped block sits under a roof with a chimney on top.",
-        "weak": "The body is flat grey with no walls or depth.",
-        "next": "Draw the walls with straight lines and add a door frame around the black door.",
-        "verdict": "mixed",
-        "reads": "yes",
-        "fixes": [
-          "The black door has no edges and looks like a hole.",
-          "The chimney is a plain block with no opening.",
-          "The sky is scribbled with uneven white gaps.",
-          "The ground is a flat grey band with no horizon line."
-        ]
       }
     },
     {
@@ -10587,9 +10382,161 @@
         "feeling": "wonder"
       },
       "day": 15
+    },
+    {
+      "id": "painting-1797869664862",
+      "at": "2026-12-21T16:14:24.862Z",
+      "kind": "painting",
+      "title": "a flat watercolour wash",
+      "drawing": {
+        "title": "a flat watercolour wash",
+        "shapes": [
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.33,
+            "w": 1.06,
+            "h": 0.7000000000000001,
+            "color": "sky",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.83,
+            "y": 0.1584,
+            "w": 0.13,
+            "h": 0.15,
+            "color": "glow"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.8300000000000001,
+            "w": 1.06,
+            "h": 0.37999999999999995,
+            "color": "wall",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.66,
+            "w": 1.08,
+            "h": 0.014,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.85,
+            "y": 0.9,
+            "w": 0.02,
+            "h": 0.05,
+            "color": "iron"
+          },
+          {
+            "k": "circ",
+            "x": 0.845,
+            "y": 0.85,
+            "w": 0.08,
+            "h": 0.06,
+            "color": "cloth"
+          },
+          {
+            "k": "circ",
+            "x": 0.81,
+            "y": 0.82,
+            "w": 0.045,
+            "h": 0.04,
+            "color": "cloth"
+          },
+          {
+            "k": "tri",
+            "x": 0.785,
+            "y": 0.825,
+            "w": 0.035,
+            "h": 0.02,
+            "color": "wood"
+          },
+          {
+            "k": "rect",
+            "x": 0.65,
+            "y": 0.6455555555555555,
+            "w": 0.64,
+            "h": 0.5688888888888889,
+            "color": "paper"
+          },
+          {
+            "k": "line",
+            "x": 0.5255555555555556,
+            "y": 0.4855555555555556,
+            "w": 0.23111111111111113,
+            "h": 0.04888888888888889,
+            "color": "sea",
+            "rot": -15
+          },
+          {
+            "k": "circ",
+            "x": 0.5611111111111111,
+            "y": 0.6811111111111111,
+            "w": 0.19555555555555557,
+            "h": 0.16,
+            "color": "plant"
+          },
+          {
+            "k": "tri",
+            "x": 0.7566666666666667,
+            "y": 0.6988888888888888,
+            "w": 0.21333333333333335,
+            "h": 0.19555555555555557,
+            "color": "glow"
+          },
+          {
+            "k": "line",
+            "x": 0.65,
+            "y": 0.8588888888888888,
+            "w": 0.3377777777777778,
+            "h": 0.04,
+            "color": "wood"
+          }
+        ],
+        "composition": {
+          "light": "top-right",
+          "horizon": "high",
+          "sky": "clear",
+          "ground": "plain",
+          "colors": [
+            "sky",
+            "wall",
+            "paper"
+          ],
+          "sign": false
+        },
+        "sign": false,
+        "hero": {
+          "from": 8,
+          "to": 12
+        }
+      },
+      "subject": "a flat watercolour wash",
+      "subjectKey": "generic",
+      "place": "studio",
+      "source": {
+        "shelf": "thought",
+        "words": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that a flat watercolour wash needs enough paint, a connected wet edge and steady timing. It left me feeling energy.",
+        "why": "it was on my mind",
+        "imagined": true,
+        "subject": "a flat watercolour wash",
+        "look": "generic",
+        "seeing": "I picture a flat watercolour wash in the middle as a simple shape in soft white. I see sky blue across the top and pale wall along the ground, with small shapes along the edge.",
+        "at": "2026-12-21T12:01:34.874Z",
+        "mood": "curious",
+        "feeling": "wonder"
+      },
+      "day": 15
     }
   ],
-  "picture": "painting-1797868343543",
+  "picture": "painting-1797869664862",
   "soul": {
     "identity": {
       "traits": [
@@ -10779,7 +10726,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 17225,
+  "signalsSeenId": 17226,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10965,67 +10912,9 @@
   ],
   "worker": {
     "run": "50843217096",
-    "at": "2026-12-21T16:14:04.605Z"
+    "at": "2026-12-21T16:14:26.489Z"
   },
   "events": [
-    {
-      "at": "2026-12-21T16:08:49.384Z",
-      "kind": "act",
-      "text": "looking at the porch (20 s)"
-    },
-    {
-      "at": "2026-12-21T16:08:49.384Z",
-      "kind": "result",
-      "text": "You looked at the porch and the pot on it. bean grows in it, 59 of 100 grown."
-    },
-    {
-      "at": "2026-12-21T16:08:49.384Z",
-      "kind": "memory",
-      "text": "kept: You looked at the porch and the pot on it. bean grows in it, 59 of 100 grown."
-    },
-    {
-      "at": "2026-12-21T16:09:09.504Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: porch"
-    },
-    {
-      "at": "2026-12-21T16:09:09.783Z",
-      "kind": "observe",
-      "text": "It is day 15, 11:09. The light is flat midday light. clear, the sea doing its one colour. — Your body is doing this: looking at the porch and the pot."
-    },
-    {
-      "at": "2026-12-21T16:09:09.784Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act"
-    },
-    {
-      "at": "2026-12-21T16:09:09.784Z",
-      "kind": "worker",
-      "text": "the block closed: 2 acts over 40 of 300 seconds: walking to the house; looking at the porch"
-    },
-    {
-      "at": "2026-12-21T16:10:35.153Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
-    {
-      "at": "2026-12-21T16:10:35.653Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2026-12-21T16:10:35.917Z",
-      "kind": "observe",
-      "text": "It is day 15, 11:10. The light is flat midday light. clear, the sea doing its one colour. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-w"
-    },
-    {
-      "at": "2026-12-21T16:10:39.245Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (3325 ms, 7863 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 3325,
-      "tokens": 7863
-    },
     {
       "at": "2026-12-21T16:10:39.249Z",
       "kind": "observe",
@@ -11176,6 +11065,62 @@
       "at": "2026-12-21T16:14:04.604Z",
       "kind": "memory",
       "text": "kept: You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with"
+    },
+    {
+      "at": "2026-12-21T16:14:24.759Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: paint"
+    },
+    {
+      "at": "2026-12-21T16:14:24.813Z",
+      "kind": "observe",
+      "text": "It is day 15, 11:13. The light is flat midday light. clear, the sea doing its one colour. — You are at the art studio. An open room on the street with an easel and canvas inside it and an open door."
+    },
+    {
+      "at": "2026-12-21T16:14:24.859Z",
+      "kind": "decide",
+      "text": "arrival: paint at studio"
+    },
+    {
+      "at": "2026-12-21T16:14:24.859Z",
+      "kind": "decide",
+      "text": "interest pull: the house -> paint"
+    },
+    {
+      "at": "2026-12-21T16:14:24.861Z",
+      "kind": "decide",
+      "text": "reason project: water band edge"
+    },
+    {
+      "at": "2026-12-21T16:14:24.862Z",
+      "kind": "decide",
+      "text": "paint: I feel good and I want to use it",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T16:14:24.862Z",
+      "kind": "validate",
+      "text": "paint is allowed now, 52 seconds"
+    },
+    {
+      "at": "2026-12-21T16:14:26.489Z",
+      "kind": "act",
+      "text": "painting the house (52 s)"
+    },
+    {
+      "at": "2026-12-21T16:14:26.489Z",
+      "kind": "result",
+      "text": "You painted a flat watercolour wash in the art studio. The judge did not answer this time, so it is not judged yet. The picture is safe in what you made."
+    },
+    {
+      "at": "2026-12-21T16:14:26.489Z",
+      "kind": "observe",
+      "text": "The judge did not answer (the judge is not answering right now). The picture is safe in what you made and is not judged yet."
+    },
+    {
+      "at": "2026-12-21T16:14:26.489Z",
+      "kind": "memory",
+      "text": "kept: You painted a flat watercolour wash in the art studio. The judge did not answer this time, so it is not judged yet. The "
     }
   ],
   "lastCall": {
@@ -11188,77 +11133,24 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door.",
+    "action": "paint",
+    "message": "You painted a flat watercolour wash in the art studio. The judge did not answer this time, so it is not judged yet. The picture is safe in what you made.",
     "changes": {
+      "painting": "a flat watercolour wash",
       "place": "studio",
-      "room": "the art studio",
       "station": "the easel",
-      "indoors": true,
-      "entered": true,
-      "via": "door"
+      "accepted": true,
+      "unjudged": true,
+      "notJudgedYet": true
     },
     "observations": [
-      "Close by: the studio door pot, one clay pot beside the studio step; the sun, low, warm, throwing long shadows."
+      "The judge did not answer (the judge is not answering right now). The picture is safe in what you made and is not judged yet."
     ],
-    "timestamp": "2026-12-21T16:14:04.588Z",
-    "secs": 20
+    "timestamp": "2026-12-21T16:14:24.862Z",
+    "secs": 60
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-21T14:54:20.985Z",
-      "startedAt": "2026-12-21T14:54:20.985Z",
-      "endedAt": "2026-12-21T14:54:20.985Z",
-      "changes": {
-        "place": "firepit",
-        "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-        "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "firepit"
-      },
-      "because": "I want to walk to the firepit",
-      "say": "I walk to the firepit",
-      "think": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire.",
-      "learned": "Close by: the fire pit, a ring of stones, crossed logs and a small warm fire; the fireside bench, a low bench with the fire in front of it.",
-      "intention": "notice board",
-      "planPart": "morning: find an answer to my question about brushes — because I want to see what works for brushes",
-      "planChoice": "break",
-      "planWhy": "I walk to the firepit",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I tried to look up the point on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "Today I set out to walk to the greenhouse.",
-          "why": "it is a line from my own journal",
-          "feeling": "wonder",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "an act",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-21T14:55:50.652Z",
       "startedAt": "2026-12-21T14:55:50.652Z",
@@ -15444,6 +15336,84 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T16:14:24.862Z",
+      "startedAt": "2026-12-21T16:14:24.862Z",
+      "endedAt": "2026-12-21T16:14:24.862Z",
+      "changes": {
+        "pending": false,
+        "drawing": "a flat watercolour wash",
+        "attempt": 1,
+        "place": "studio",
+        "station": "the easel",
+        "easel": true,
+        "subject": "a flat watercolour wash",
+        "source": "thought",
+        "imagined": true,
+        "self": false,
+        "seeing": "I picture a flat watercolour wash in the middle as a simple shape in soft white. I see sky blue across the top and pale wall along the ground, with small shapes along the edge.",
+        "shapes": 13,
+        "colours": 10,
+        "reads": "imagined",
+        "simple": true,
+        "room": "the art studio",
+        "indoors": true,
+        "activity": "painting a flat watercolour wash in the art studio",
+        "settledPaint": true,
+        "attempts": 1,
+        "accepted": true,
+        "painting": "a flat watercolour wash",
+        "unjudged": true,
+        "notJudgedYet": true,
+        "interest": "the house",
+        "pull": "paint"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "paint",
+      "params": {
+        "subject": "the house"
+      },
+      "because": "I want to paint the house",
+      "say": "paint a picture",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You painted a flat watercolour wash in the art studio. The judge did not answer this time, so it is not judged yet. The picture is safe in what you made.",
+      "learned": "The judge did not answer (the judge is not answering right now). The picture is safe in what you made and is not judged yet.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I paint the house",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I tried to look up the point on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "In the morning work I look closely at what is in front of me, walk to the studio, paint the water band edge and look at the sky.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "an act",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "reasonKind": "project",
+      "reasonWords": "water band edge",
+      "secs": 52,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -15820,20 +15790,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-21T15:31:49.587Z",
-      "action": "walk",
-      "what": "stepping out the studio door into morning light",
-      "place": "jetty",
-      "felt": {
-        "fullness": 83,
-        "energy": 96,
-        "wonder": 99,
-        "joy": 95,
-        "calm": 91
-      },
-      "said": "the light is low and clean, I am stepping out"
-    },
     {
       "at": "2026-12-21T15:32:09.773Z",
       "action": "look",
@@ -16379,6 +16335,20 @@
         "calm": 90
       },
       "said": "I am going to the art studio"
+    },
+    {
+      "at": "2026-12-21T16:14:24.862Z",
+      "action": "paint",
+      "what": "painting the house",
+      "place": "studio",
+      "felt": {
+        "fullness": 83,
+        "energy": 94,
+        "wonder": 100,
+        "joy": 97,
+        "calm": 89
+      },
+      "said": "paint a picture"
     }
   ],
   "lastLine": "I am going to the art studio",
@@ -16782,7 +16752,7 @@
       "text": "What would you like to paint"
     }
   ],
-  "activityAt": "2026-12-21T16:14:04.588Z",
+  "activityAt": "2026-12-21T16:14:24.862Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?",
@@ -17232,11 +17202,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-21T15:22:57.026Z",
-      "growth": 0.12781508333333327,
-      "hoursGrown": 0.8521005555555555,
+      "growth": 0.12866199999999994,
+      "hoursGrown": 0.8577466666666667,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T15:22:57.026Z",
-      "at": "2026-12-21T16:14:04.588Z",
+      "at": "2026-12-21T16:14:24.914Z",
       "picked": 20,
       "pickedAt": "2026-12-21T15:22:24.463Z",
       "tends": 0,
@@ -17347,11 +17317,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-21T15:39:50.354Z",
-      "growth": 0.08559308333333333,
-      "hoursGrown": 0.5706205555555556,
+      "growth": 0.08644,
+      "hoursGrown": 0.5762666666666667,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T15:39:50.354Z",
-      "at": "2026-12-21T16:14:04.588Z",
+      "at": "2026-12-21T16:14:24.914Z",
       "picked": 15,
       "pickedAt": "2026-12-21T15:39:18.035Z",
       "tends": 0,
@@ -17502,12 +17472,6 @@
     "scrapes": 275
   },
   "trace": [
-    {
-      "at": "2026-12-21T12:03:12.392Z",
-      "action": "think",
-      "place": "netcafe",
-      "question": "how do I get brushes that don't leave streaks on flat water"
-    },
     {
       "at": "2026-12-21T12:03:34.758Z",
       "action": "sun",
@@ -20506,6 +20470,19 @@
       "station": "the easel",
       "via": "door",
       "entered": true,
+      "indoors": true
+    },
+    {
+      "at": "2026-12-21T16:14:24.862Z",
+      "action": "paint",
+      "place": "studio",
+      "subject": "a flat watercolour wash",
+      "source": "thought",
+      "room": "the art studio",
+      "station": "the easel",
+      "interest": "the house",
+      "pull": "paint",
+      "imagined": true,
       "indoors": true
     }
   ],
@@ -28230,24 +28207,6 @@
   "paintPending": null,
   "paintTries": [
     {
-      "at": "2026-12-19T16:13:55.335Z",
-      "try": 1,
-      "id": "painting-1797696835335",
-      "title": "cinematographer",
-      "subject": "cinematographer",
-      "look": "generic",
-      "guide": "",
-      "shapes": 15,
-      "works": "",
-      "weak": "",
-      "next": "",
-      "reads": "unknown",
-      "verdict": "failed",
-      "fixes": [],
-      "passed": false,
-      "error": "http 410"
-    },
-    {
       "at": "2026-12-19T16:13:58.377Z",
       "try": 2,
       "id": "painting-1797696838377-r2",
@@ -29777,6 +29736,171 @@
       "subjectKey": "sea",
       "day": 15,
       "place": "studio"
+    },
+    {
+      "at": "2026-12-21T16:14:24.862Z",
+      "try": 1,
+      "id": "painting-1797869664862",
+      "title": "a flat watercolour wash",
+      "subject": "a flat watercolour wash",
+      "look": "generic",
+      "guide": "",
+      "shapes": 13,
+      "works": "",
+      "weak": "",
+      "next": "",
+      "reads": "unknown",
+      "verdict": "unjudged",
+      "fixes": [],
+      "passed": false,
+      "outcome": "unjudged",
+      "reason": "the judge is not answering right now",
+      "seeing": "I picture a flat watercolour wash in the middle as a simple shape in soft white. I see sky blue across the top and pale wall along the ground, with small shapes along the edge.",
+      "drawing": {
+        "title": "a flat watercolour wash",
+        "shapes": [
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.33,
+            "w": 1.06,
+            "h": 0.7000000000000001,
+            "color": "sky",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.83,
+            "y": 0.1584,
+            "w": 0.13,
+            "h": 0.15,
+            "color": "glow"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.8300000000000001,
+            "w": 1.06,
+            "h": 0.37999999999999995,
+            "color": "wall",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.66,
+            "w": 1.08,
+            "h": 0.014,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.85,
+            "y": 0.9,
+            "w": 0.02,
+            "h": 0.05,
+            "color": "iron"
+          },
+          {
+            "k": "circ",
+            "x": 0.845,
+            "y": 0.85,
+            "w": 0.08,
+            "h": 0.06,
+            "color": "cloth"
+          },
+          {
+            "k": "circ",
+            "x": 0.81,
+            "y": 0.82,
+            "w": 0.045,
+            "h": 0.04,
+            "color": "cloth"
+          },
+          {
+            "k": "tri",
+            "x": 0.785,
+            "y": 0.825,
+            "w": 0.035,
+            "h": 0.02,
+            "color": "wood"
+          },
+          {
+            "k": "rect",
+            "x": 0.65,
+            "y": 0.6455555555555555,
+            "w": 0.64,
+            "h": 0.5688888888888889,
+            "color": "paper"
+          },
+          {
+            "k": "line",
+            "x": 0.5255555555555556,
+            "y": 0.4855555555555556,
+            "w": 0.23111111111111113,
+            "h": 0.04888888888888889,
+            "color": "sea",
+            "rot": -15
+          },
+          {
+            "k": "circ",
+            "x": 0.5611111111111111,
+            "y": 0.6811111111111111,
+            "w": 0.19555555555555557,
+            "h": 0.16,
+            "color": "plant"
+          },
+          {
+            "k": "tri",
+            "x": 0.7566666666666667,
+            "y": 0.6988888888888888,
+            "w": 0.21333333333333335,
+            "h": 0.19555555555555557,
+            "color": "glow"
+          },
+          {
+            "k": "line",
+            "x": 0.65,
+            "y": 0.8588888888888888,
+            "w": 0.3377777777777778,
+            "h": 0.04,
+            "color": "wood"
+          }
+        ],
+        "composition": {
+          "light": "top-right",
+          "horizon": "high",
+          "sky": "clear",
+          "ground": "plain",
+          "colors": [
+            "sky",
+            "wall",
+            "paper"
+          ],
+          "sign": false
+        },
+        "sign": false,
+        "hero": {
+          "from": 8,
+          "to": 12
+        }
+      },
+      "source": {
+        "shelf": "thought",
+        "words": "I kept wondering \"how do I get brushes that don't leave streaks on flat water colors?\", so I went to the computer and looked it up. I read that a flat watercolour wash needs enough paint, a connected wet edge and steady timing. It left me feeling energy.",
+        "why": "it was on my mind",
+        "imagined": true,
+        "subject": "a flat watercolour wash",
+        "look": "generic",
+        "seeing": "I picture a flat watercolour wash in the middle as a simple shape in soft white. I see sky blue across the top and pale wall along the ground, with small shapes along the edge.",
+        "at": "2026-12-21T12:01:34.874Z",
+        "mood": "curious",
+        "feeling": "wonder"
+      },
+      "subjectKey": "generic",
+      "day": 15,
+      "place": "studio"
     }
   ],
   "topics": [
@@ -30344,7 +30468,6 @@
     "source": "model"
   },
   "paintPendingJudge": [
-    "painting-1797801620378",
     "painting-1797804939605",
     "painting-1797810397139",
     "painting-1797816053034",
@@ -30353,7 +30476,8 @@
     "painting-1797839716867",
     "painting-1797851605045",
     "painting-1797866938093",
-    "painting-1797868343543"
+    "painting-1797868343543",
+    "painting-1797869664862"
   ],
   "hisRequests": [
     {
@@ -30607,8 +30731,9 @@
       "day": 15,
       "text": "I want to paint from my own inside",
       "why": "I have the time and the studio is open",
-      "done": false,
-      "seen": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door."
+      "done": true,
+      "seen": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door.",
+      "doneAt": "2026-12-21T16:14:24.862Z"
     }
   ]
 }
