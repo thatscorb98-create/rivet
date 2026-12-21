@@ -1,6 +1,7 @@
 import type { CreatureState } from '../../shared/types'
 import { plainWriting, realWords, wholeTitle } from '../../shared/words'
-import { decisionFrameBad, GENERIC_PULL_NOTE, isPauseNote, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSay, reasonHasFixedTail, sayLineBad, varyRepeatReason } from '../../shared/say'
+import { decisionFrameBad, GENERIC_PULL_NOTE, isPauseNote, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSay, reasonHasFixedTail, sayLineBad, varyRepeatReason } from '../../shared/say'
+import { tidySubject } from '../../shared/painting'
 import { askPartMatches, askPartText, askPartWhy } from '../../shared/asks'
 import { goalNeedsPlain, openPartSentence, partWhyFor, planGoalFor, plainObservationNote, plainPlanWhy } from './dayplan'
 import { POT_NAME, wishesOf } from '../../shared/mind'
@@ -522,13 +523,39 @@ export function tidySpeech(state: CreatureState): number {
 
   // Paintings: title and subject are plain names of the thing he drew. The
   // subjectKey (look) stays exactly as stored, so gallery order does not move.
+  // Page titles that are memory or act fragments fall back to the plain thing.
   const madeList = ((state as unknown as { made?: unknown[] }).made ?? []) as Record<string, unknown>[]
   for (const m of madeList) {
-    if (!m || typeof m !== 'object' || m.kind !== 'painting') continue
+    if (!m || typeof m !== 'object') continue
+    const src = m.source && typeof m.source === 'object' ? (m.source as Record<string, unknown>) : null
+    if (m.kind === 'page') {
+      if (typeof m.title === 'string') {
+        const fixed = plainPaintingName(m.title).slice(0, 40)
+        if (!pageTitleGood(fixed)) {
+          const subject = tidySubject(m.text ?? src?.subject ?? '', 4)
+          const fallback = plainPaintingName(subject).slice(0, 40)
+          m.title = pageTitleGood(fallback) ? fallback : 'a page'
+          changed += 1
+        } else if (fixed && fixed !== m.title) {
+          m.title = fixed
+          changed += 1
+        }
+      }
+      continue
+    }
+    if (m.kind !== 'painting') continue
     if (isSelfPicture(m as unknown as Made)) continue
     if (typeof m.title === 'string') {
       const fixed = plainPaintingName(m.title)
-      if (fixed && fixed !== m.title) {
+      if (fixed && !paintingTitleGood(fixed)) {
+        const subjectText =
+          (typeof m.subject === 'string' ? m.subject : '') ||
+          (src && typeof src.subject === 'string' ? src.subject : '') ||
+          tidySubject(m.title, 4)
+        const fallback = plainPaintingName(subjectText).slice(0, 40)
+        m.title = paintingTitleGood(fallback) ? fallback : 'a picture'
+        changed += 1
+      } else if (fixed && fixed !== m.title) {
         m.title = fixed
         changed += 1
       }
@@ -540,7 +567,6 @@ export function tidySpeech(state: CreatureState): number {
         changed += 1
       }
     }
-    const src = m.source && typeof m.source === 'object' ? (m.source as Record<string, unknown>) : null
     if (src && typeof src.subject === 'string') {
       const fixed = plainPaintingName(src.subject)
       if (fixed && fixed !== src.subject) {

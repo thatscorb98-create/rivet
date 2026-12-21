@@ -27,6 +27,7 @@ import {
   paintSubjectKey,
   readPaintSource,
   sourceForSubject,
+  tidySubject,
   type PaintSource,
   type SubjectChoice,
 } from '../../shared/painting'
@@ -54,7 +55,7 @@ import { isSelfPicture, spotOf, type Made, type PendingPainting, type SpotKey } 
 import { seenFrom, thingNamed as thingInYard } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
 import { currentPlanPartWhat } from './dayplan'
-import { plainJournalBlock, plainJournalText, plainPaintingName } from '../../shared/say'
+import { pageTitleGood, paintingTitleGood, plainJournalBlock, plainJournalText, plainPaintingName } from '../../shared/say'
 import { journalEntryAllowed } from './journal'
 import { pageHtml, slugOf } from './brief'
 import {
@@ -1634,11 +1635,16 @@ export function perform(args: ActArgs): ActionResult {
     const core = isCoreSubject(subject)
     const lookCore = isCoreSubject(look) ? look : null
     const rawNamed = titleAsk || (core ? paintedWordsOf('', subject, labelOf(spotOf(state.place).key)) : subject)
-    const named = plainPaintingName(rawNamed).slice(0, 40)
+    const namedRaw = plainPaintingName(rawNamed).slice(0, 40)
+    // A title is a plain name of the thing drawn: never I-start, mid capital
+    // or a memory/act sentence. A bad candidate falls back to the subject.
+    const named = paintingTitleGood(namedRaw) ? namedRaw : ''
+    const subjectPlain = plainPaintingName(subject) || plainPaintingName(subjectTitle(subject, when))
     // a title has to name the thing that is really on the paper, real or imagined
     const fits = titleFitsPaint(named, subject, look, source.imagined)
-    const words = (fits && named ? named : plainPaintingName(subjectTitle(subject, when))).slice(0, 40)
-    const title = plainPaintingName(uniqueTitle(words, lastTitles, when)) || words
+    const words = (fits && named ? named : subjectPlain).slice(0, 40)
+    const picked = plainPaintingName(uniqueTitle(words, lastTitles, when)) || words
+    const title = paintingTitleGood(picked) ? picked : subjectPlain.slice(0, 40)
     // his own note on the last picture asks for one concrete change, and this
     // picture makes it: three colours when he said the picture carried too many,
     // the thing off the middle when he said it sat there, a bigger thing when he
@@ -1922,8 +1928,16 @@ export function perform(args: ActArgs): ActionResult {
 
   if (name === 'page') {
     if (place !== 'journal') return no('A page is written in the journaling place, and you are not there.')
-    const title = (params.title ?? 'a page').slice(0, 40)
     const text = esc(params.words ?? '').slice(0, 900)
+    const rawTitle = plainPaintingName((params.title ?? 'a page').slice(0, 40))
+    // A title is a plain name, never an I-start or a memory/act sentence; a
+    // bad candidate falls back to the plain thing the words name.
+    let title = rawTitle
+    if (!pageTitleGood(title)) {
+      const subject = tidySubject(text, 4)
+      const fallback = plainPaintingName(subject).slice(0, 40)
+      title = pageTitleGood(fallback) ? fallback : 'a page'
+    }
     if (!title || text.split(' ').length < 20) return no('The page had no title or too few words, so nothing was put up.')
     const slug = slugOf(title, now)
     const file = resolve(args.madeDir, slug, 'index.html')

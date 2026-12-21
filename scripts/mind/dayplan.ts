@@ -282,7 +282,14 @@ export function openPartSentence(plan: Plan | null | undefined, hour?: number): 
   if (Number.isFinite(hour)) {
     const h = Number(hour)
     const cov = open.filter((x) => Number.isFinite(x.p.startHour) && Number.isFinite(x.p.endHour) && h >= Number(x.p.startHour) && h < Number(x.p.endHour))
-    const pick = open.find((x) => x.i === stored && cov.includes(x)) ?? cov[0] ?? open.find((x) => x.i === stored) ?? open[0]
+    const running = cov.filter((x) => x.p.status !== 'paused')
+    const pick =
+      running.find((x) => x.i === stored) ??
+      running[0] ??
+      cov.find((x) => x.i === stored) ??
+      cov[0] ??
+      open.find((x) => x.i === stored) ??
+      open[0]
     return String(pick?.p.what ?? '')
   }
   const pick = open.find((x) => x.i === stored) ?? open[0]
@@ -1387,6 +1394,59 @@ export const partWhyFor = (what: string, ...candidates: unknown[]): string => {
   return benefitWhyFor(what)
 }
 
+const partCoversHour = (p: Pick<DayPart, 'startHour' | 'endHour'>, hour: number): boolean =>
+  Number.isFinite(p.startHour) && Number.isFinite(p.endHour) && hour >= Number(p.startHour) && hour < Number(p.endHour)
+
+/** True when an open part that covers the local hour is running or planned. */
+export const openWindowHasRun = (parts: Pick<DayPart, 'status' | 'startHour' | 'endHour'>[] | undefined, hour: number): boolean =>
+  (parts ?? []).some((p) => p && partIsOpen(p as DayPart) && p.status !== 'paused' && partCoversHour(p, hour))
+
+/** True when a later window is planned while the open window's part is paused. */
+export const laterWindowPlannedWhileOpenPaused = (
+  parts: Pick<DayPart, 'status' | 'startHour' | 'endHour'>[] | undefined,
+  hour: number,
+): boolean => {
+  const list = parts ?? []
+  const openPaused = list.some((p) => p && partIsOpen(p as DayPart) && p.status === 'paused' && partCoversHour(p, hour))
+  if (!openPaused) return false
+  return list.some(
+    (p) =>
+      p &&
+      partIsOpen(p as DayPart) &&
+      p.status === 'planned' &&
+      Number.isFinite(p.startHour) &&
+      Number(p.startHour) > hour &&
+      !partCoversHour(p, hour),
+  )
+}
+
+/** Keep a pause lift time inside the part's own window. */
+export function clampPauseUntil(
+  part: Pick<DayPart, 'startHour' | 'endHour'>,
+  now: Date,
+  hour: number,
+  liftMs: number,
+): string {
+  if (!Number.isFinite(part.startHour) || !Number.isFinite(part.endHour)) return new Date(liftMs).toISOString()
+  const nowMs = now.getTime()
+  const startMs = nowMs + (Number(part.startHour) - hour) * 3_600_000
+  const endMs = nowMs + (Number(part.endHour) - hour) * 3_600_000
+  const lo = Math.max(startMs + 60_000, nowMs + 1000)
+  let hi = endMs - 60_000
+  if (hi < lo) hi = Math.max(startMs + 1000, endMs - 1000)
+  if (hi <= lo) return new Date(Math.min(liftMs, endMs - 1000)).toISOString()
+  return new Date(Math.min(Math.max(liftMs, lo), hi)).toISOString()
+}
+
+/** True when a paused part's lift time sits inside its own window. */
+export const pauseUntilInsideWindow = (p: Pick<DayPart, 'status' | 'startHour' | 'endHour' | 'pausedUntil'>): boolean => {
+  if (p.status !== 'paused' || !p.pausedUntil || !Number.isFinite(Date.parse(p.pausedUntil))) return false
+  if (!Number.isFinite(p.startHour) || !Number.isFinite(p.endHour)) return true
+  const ms = Date.parse(p.pausedUntil)
+  const h = localHour(new Date(ms))
+  return h >= Number(p.startHour) && h < Number(p.endHour)
+}
+
 /** True when every open part in a plan is paused. */
 export const allOpenPartsPaused = (parts: Pick<DayPart, 'status'>[] | undefined): boolean => {
   const open = (parts ?? []).filter((p) => p && p.status !== 'dropped' && p.status !== 'missed' && p.status !== 'done')
@@ -1425,9 +1485,13 @@ export function repairPausedParts(
       q.pausedAt = q.revisedAt && Number.isFinite(Date.parse(q.revisedAt)) ? q.revisedAt : now.toISOString()
       changes.push(`recorded pause start for "${q.what}"`)
     }
-    if (!q.pausedUntil || !Number.isFinite(Date.parse(q.pausedUntil))) {
-      q.pausedUntil = pauseLiftAt(now)
-      changes.push(`recorded when the pause lifts for "${q.what}"`)
+    const rawLiftMs = q.pausedUntil && Number.isFinite(Date.parse(q.pausedUntil))
+      ? Date.parse(q.pausedUntil)
+      : Date.parse(pauseLiftAt(now))
+    const boundedLift = clampPauseUntil(q, now, hour, rawLiftMs)
+    if (q.pausedUntil !== boundedLift) {
+      q.pausedUntil = boundedLift
+      changes.push(`kept the pause lift inside the window for "${q.what}"`)
     }
     const note = String(q.note ?? '').trim()
     const generic = !note || note.toLowerCase() === GENERIC_PULL_NOTE || note === `I want to ${q.what}` || note === q.why
@@ -1435,7 +1499,9 @@ export function repairPausedParts(
       q.note = pauseNoteFor(q.what)
       changes.push(`gave the paused part "${q.what}" a plain note`)
     }
-    if (Date.parse(q.pausedUntil) <= now.getTime()) {
+    const windowStartMs =
+      Number.isFinite(q.startHour) ? now.getTime() + (Number(q.startHour) - hour) * 3_600_000 : now.getTime()
+    if (windowStartMs <= now.getTime() && Date.parse(q.pausedUntil) <= now.getTime()) {
       q = {
         ...q,
         status: 'planned',
@@ -1449,10 +1515,20 @@ export function repairPausedParts(
     out[i] = q
   }
   const openNow = (): number[] => out.map((p, i) => ({ p, i })).filter(({ p }) => isOpen(p)).map(({ i }) => i)
-  const covering = out.findIndex(
-    (p) => isOpen(p) && Number.isFinite(p.startHour) && Number.isFinite(p.endHour) && hour >= Number(p.startHour) && hour < Number(p.endHour),
-  )
-  let runIdx = covering >= 0 ? covering : openNow()[0] ?? -1
+  let covering = out.findIndex((p) => isOpen(p) && partCoversHour(p, hour))
+  if (covering < 0) {
+    const moveIdx = openNow()[0] ?? -1
+    if (moveIdx >= 0) {
+      const slot = windowAtHour(hour)
+      const q = out[moveIdx]!
+      out[moveIdx] = { ...q, at: slot.at, startHour: slot.startHour, endHour: slot.endHour }
+      changes.push(`moved "${q.what}" into the open window`)
+      covering = moveIdx
+    }
+  }
+  // The open window holds work: prefer a running part there, else resume the paused one.
+  const runningCover = out.findIndex((p) => isOpen(p) && partCoversHour(p, hour) && p.status !== 'paused')
+  let runIdx = runningCover >= 0 ? runningCover : covering >= 0 ? covering : openNow()[0] ?? -1
   if (runIdx >= 0 && out[runIdx]!.status === 'paused') {
     const q = out[runIdx]!
     out[runIdx] = {
@@ -1464,6 +1540,23 @@ export function repairPausedParts(
       pausedUntil: undefined,
     }
     changes.push(`made the part in the open window run: "${q.what}"`)
+  }
+  // While the open part is paused, no later window may be planned.
+  if (laterWindowPlannedWhileOpenPaused(out, hour)) {
+    for (let i = 0; i < out.length; i++) {
+      const p = out[i]!
+      if (!isOpen(p) || p.status !== 'planned' || partCoversHour(p, hour)) continue
+      if (!Number.isFinite(p.startHour) || Number(p.startHour) <= hour) continue
+      out[i] = {
+        ...p,
+        status: 'paused',
+        note: pauseNoteFor(p.what),
+        pausedAt: p.pausedAt ?? now.toISOString(),
+        pausedUntil: clampPauseUntil(p, now, hour, Date.parse(pauseLiftAt(now))),
+        revisedAt: now.toISOString(),
+      }
+      changes.push(`set aside later part "${p.what}" while the open part is paused`)
+    }
   }
   if (allOpenPartsPaused(out)) {
     const idx = openNow()[0] ?? -1
@@ -1854,20 +1947,56 @@ export function applyPlanDecision(args: {
   const windowEnded = (p: DayPart): boolean => hour >= windowBounds(p).end
   const pausePart = (p: DayPart, why: string): void => {
     const note = plainSay(why, plainActPhrase(chosen.action ?? '', (chosen.params ?? {}) as Record<string, unknown>, String(state.place ?? '')))
+    const pausingOpen = partCoversHour(p, hour)
     parts[idx] = {
       ...p,
       status: 'paused',
       note,
       revisedAt: now.toISOString(),
       pausedAt: now.toISOString(),
-      pausedUntil: pauseLiftAt(now),
+      pausedUntil: clampPauseUntil(p, now, hour, Date.parse(pauseLiftAt(now))),
     }
     dropped = dropped.filter((r) => normPartText(r.what) !== normPartText(p.what))
-    // A paused part stays in the plan and comes back in the same or the next
-    // window. If every open part would be paused, another open part runs now.
+    // The open window holds work. While its part is paused, no later window
+    // may be planned; the next part that runs is in the open window, or the
+    // open part resumes.
     let nextIdx = choosePartIndex(parts, hour)
+    if (pausingOpen) {
+      const sameIdx = parts.findIndex((q, i) => i !== idx && partIsOpen(q) && q.status !== 'paused' && partCoversHour(q, hour))
+      if (sameIdx >= 0) {
+        for (let j = 0; j < parts.length; j++) {
+          const q = parts[j]!
+          if (!partIsOpen(q) || q.status !== 'planned' || partCoversHour(q, hour)) continue
+          if (!Number.isFinite(q.startHour) || Number(q.startHour) <= hour) continue
+          parts[j] = {
+            ...q,
+            status: 'paused',
+            note: plainPauseNote(q.what),
+            pausedAt: now.toISOString(),
+            pausedUntil: clampPauseUntil(q, now, hour, Date.parse(pauseLiftAt(now))),
+            revisedAt: now.toISOString(),
+          }
+        }
+        nextIdx = sameIdx
+      } else {
+        parts[idx] = {
+          ...parts[idx]!,
+          status: 'planned',
+          note,
+          pausedAt: undefined,
+          pausedUntil: undefined,
+          revisedAt: now.toISOString(),
+        }
+        nextIdx = idx
+      }
+    } else {
+      const coverRun = parts.findIndex((q) => partIsOpen(q) && q.status !== 'paused' && partCoversHour(q, hour))
+      if (coverRun >= 0) nextIdx = coverRun
+    }
+    // If every open part would be paused, another open part runs now.
     if (allOpenPartsPaused(parts) && parts.filter(partIsOpen).length > 1) {
-      nextIdx = parts.findIndex((q, i) => i !== idx && partIsOpen(q)) 
+      const sameRun = parts.findIndex((q) => partIsOpen(q) && partCoversHour(q, hour))
+      nextIdx = sameRun >= 0 ? sameRun : parts.findIndex((q, i) => i !== idx && partIsOpen(q))
       if (nextIdx >= 0) {
         const q = parts[nextIdx]
         parts[nextIdx] = { ...q, status: 'planned', pausedAt: undefined, pausedUntil: undefined, note: partWhyFor(q.what, q.why), revisedAt: now.toISOString() }

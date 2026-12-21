@@ -180,6 +180,44 @@ export function plainPaintingName(raw: unknown): string {
   return words.join(' ').replace(/\s+/g, ' ').trim()
 }
 
+const MEMORY_TITLE_RE =
+  /\b(?:i remember|i recall|i think|i thought|i felt|i feel|i saw|i see|i heard|i watched|i scraped|i painted|i walked|i sat|i stood|i looked|i found|i kept|i had|i was|i were|i am|i did|i went|i wrote|i made|you scraped)\b/i
+
+/** True when a title starts with I, carries a memory phrase, or is an act sentence. */
+export function titleMemoryPhrase(value: unknown): boolean {
+  const line = clean(fixSayNames(value))
+  if (!line) return false
+  if (/^i(?:\b|['\u2019])/i.test(line)) return true
+  if (MEMORY_TITLE_RE.test(line)) return true
+  if (/^(?:you|he|she|they|we)\s+[a-z]+(?:ed|ing)\b/i.test(line)) return true
+  return false
+}
+
+/** True when a title has any capital letter after its first letter. */
+export function titleMidCapital(value: unknown): boolean {
+  return /[A-Z]/.test(clean(fixSayNames(value)).slice(1))
+}
+
+/** True when a painting title is a plain name of the thing drawn. */
+export function paintingTitleGood(value: unknown): boolean {
+  const line = clean(fixSayNames(value)).replace(/[.,;:!?]+$/, '').trim()
+  if (!line) return false
+  if (titleMemoryPhrase(line)) return false
+  if (titleMidCapital(line)) return false
+  if (/["\u201c\u201d]/.test(line)) return false
+  return true
+}
+
+/** True when a page title is a plain name, never I-start or a memory phrase. */
+export function pageTitleGood(value: unknown): boolean {
+  const line = clean(fixSayNames(value)).replace(/[.,;:!?]+$/, '').trim()
+  if (!line) return false
+  if (titleMemoryPhrase(line)) return false
+  if (/^i(?:\b|['\u2019])/i.test(line)) return false
+  if (/["\u201c\u201d]/.test(line)) return false
+  return true
+}
+
 /** A plain plan part or goal phrase: no ask id, quote, template tail or lone capital. */
 export function plainPartWhat(raw: unknown): string {
   let line = clean(fixSayNames(raw)).replace(/\s+/g, ' ').trim()

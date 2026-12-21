@@ -61,6 +61,9 @@ import { chooseBecause, fillerOfferOf, offersOf, stateBecauseOf } from './mind/m
 import { observeOf } from './mind/observe'
 import {
   allOpenPartsPaused,
+  laterWindowPlannedWhileOpenPaused,
+  openWindowHasRun,
+  pauseUntilInsideWindow,
   applyHighNeedReplan,
   applyPlanDecision,
   currentPlanPartWhat,
@@ -97,7 +100,7 @@ import { feelingLean, applyEffect } from '../shared/feelings'
 import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from './mind/pondering'
 import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, recentWonderOf, tidyWonders, wonderHasTimePhrase, wonderIsHereThing, wonderIsTemplatePlace, wonderKey, wonderNameOk, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { plainWriting } from '../shared/words'
-import { decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, plainActPhrase, plainBecauseFor, plainJournalText, plainPaintingName, plainPartWhat, plainPlanWhyFor, sayLineBad, varyRepeatReason } from '../shared/say'
+import { decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPaintingName, plainPartWhat, plainPlanWhyFor, sayLineBad, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
 import { journalEntryAllowed, tidyJournal } from './mind/journal'
 import { answerPrompt, groundAnswerInTrace } from './mind/inner-life'
@@ -164,7 +167,7 @@ import {
   wikiSearchUrl,
 } from '../shared/lookup'
 import { applyJudgement, judgePrompt } from './mind/judge'
-import { localDateKey } from './mind/apply'
+import { localDateKey, localHour } from './mind/apply'
 import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
 import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
 import { MAKES_THINGS, REAL_WORK, blockIsFull, dayBalance, longestRun, narrowedToWork, stillRunReason } from './mind/day'
@@ -12364,8 +12367,8 @@ await checkAsync(368, 'a plan part is required for every block pick and a plan b
   if (broke.choice !== 'break') return `a plan break was not recorded as break: ${broke.choice}`
   if (!broke.why.trim()) return 'a plan break recorded no reason'
   const paused = s.plan?.parts?.[0]
-  if (!paused || paused.status !== 'paused' || paused.note !== broke.why)
-    return `the broken plan part was not paused with its reason: ${JSON.stringify(paused)}`
+  if (!paused || paused.status !== 'planned' || paused.note !== broke.why)
+    return `the broken plan part did not resume with its reason: ${JSON.stringify(paused)}`
   if ((s.plan?.droppedParts?.length ?? 0) !== 0)
     return `a break inside the open window dropped the part: ${JSON.stringify(s.plan?.droppedParts)}`
   if (s.plan?.parts?.length !== 1)
@@ -12925,7 +12928,7 @@ check(378, 'a break inside the window pauses the part and he can return to it; a
   })
   if (first.choice !== 'break') return `the first mismatched pick did not pause the part: ${first.choice}`
   const paused = { ...(s.plan?.parts?.[0] ?? {}) }
-  if (paused.status !== 'paused') return `the broken plan part is not paused: ${JSON.stringify(paused)}`
+  if (paused.status !== 'planned') return `the broken plan part did not resume in the open window: ${JSON.stringify(paused)}`
   if (!/\b(I|me|my)\b/.test(String(paused.note ?? ''))) return `the paused part has no plain first-person note: ${paused.note}`
   const second = applyPlanDecision({
     state: s,
@@ -13046,8 +13049,8 @@ check(380, 'a break never creates a part, opens the time when nothing is planned
   if (broke.choice !== 'break') return `the break was not recorded: ${broke.choice}`
   if ((s.plan?.parts?.length ?? 0) !== 1) return `a break added a plan part: ${JSON.stringify(s.plan?.parts)}`
   if (!(s.plan?.part === 0 && s.plan?.openTime !== true)) return `the paused part is not current: ${JSON.stringify({ part: s.plan?.part, openTime: s.plan?.openTime })}`
-  if (s.plan?.parts?.[0]?.status !== 'paused') return `the part did not pause: ${JSON.stringify(s.plan?.parts?.[0])}`
-  if (s.plan?.parts?.[0]?.note !== broke.why) return `the paused part lacks its plain note: ${JSON.stringify(s.plan?.parts?.[0])}`
+  if (s.plan?.parts?.[0]?.status !== 'planned') return `the open part did not resume: ${JSON.stringify(s.plan?.parts?.[0])}`
+  if (s.plan?.parts?.[0]?.note !== broke.why) return `the resumed part lacks its plain note: ${JSON.stringify(s.plan?.parts?.[0])}`
   if ((s.plan?.droppedParts?.length ?? 0) !== 0) return 'the open-window part was dropped instead of paused'
 
   // Adding the same text twice reopens the one part instead of duplicating it.
@@ -13092,8 +13095,8 @@ check(380, 'a break never creates a part, opens the time when nothing is planned
   })
   if (revised.choice !== 'break') return `the break with a new direction was not a break: ${revised.choice}`
   if ((r.plan?.parts?.length ?? 0) !== 3) return `a break with a new direction did not add the new direction beside the paused part: ${r.plan?.parts?.length}`
-  if (r.plan?.parts?.[0]?.what !== 'paint the pond' || r.plan?.parts?.[0]?.status !== 'paused')
-    return `the current part was not paused and kept: ${JSON.stringify(r.plan?.parts?.[0])}`
+  if (r.plan?.parts?.[0]?.what !== 'paint the pond' || r.plan?.parts?.[0]?.status !== 'planned')
+    return `the current part did not resume and was not kept: ${JSON.stringify(r.plan?.parts?.[0])}`
   const newDir = (r.plan?.parts ?? []).find((p) => p.what === 'look under the low branch')
   if (!newDir || newDir.status === 'dropped') return `the new direction was not kept: ${JSON.stringify(r.plan?.parts)}`
   return null
@@ -13412,8 +13415,9 @@ check(387, 'plan parts have real windows and a missed part closes and leaves the
   setDayPlan(noon, [{ at: 'evening', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' }])
   const noonRes = sanitizePlanParts(noon.plan!.parts!, [], noon, dayPlanNow)
   const ev = noonRes.parts[0]
-  if (!ev || ev.at !== 'evening' || ev.startHour !== 18 || ev.endHour !== 21)
-    return `the evening label does not match its window: ${JSON.stringify(ev)}`
+  const noonNow = windowAtHour(12)
+  if (!ev || ev.at !== noonNow.at || ev.startHour !== noonNow.startHour || ev.endHour !== noonNow.endHour)
+    return `the open-window label does not match its window: ${JSON.stringify(ev)}`
   return null
 })
 
@@ -13672,7 +13676,7 @@ check(390, 'a part reason and the decision because name the act that is really d
   const oldPart = b.plan?.parts?.[0]
   const brokePart = (b.plan?.parts ?? []).find((p) => p.what === 'smooth the sand at the sandbox')
   if (broke.choice !== 'break' || !brokePart) return `the break did not happen: ${JSON.stringify(broke)}`
-  if (oldPart?.status !== 'paused') return `the old part was not paused: ${JSON.stringify(oldPart)}`
+  if (oldPart?.status !== 'planned') return `the open part did not resume in place: ${JSON.stringify(oldPart)}`
   if (!reasonMatchesWhat(brokePart.why, brokePart.what) || /\bpaint\b|\bwater\b|\bpond\b/i.test(brokePart.why))
     return `the broken new part borrowed the old part's why: ${brokePart.why}`
   if (!/\bsmooth/i.test(brokePart.why)) return `the broken new part why does not name its act: ${brokePart.why}`
@@ -13860,15 +13864,15 @@ await checkAsync(392, 'a plan remakes at most once per window, pauses in place, 
     firstDecision: true,
   })
   if (broke.choice !== 'break' || (br.plan?.parts?.length ?? 0) !== 1) return 'a break added or remade parts instead of pausing in place'
-  if (br.plan?.parts?.[0]?.status !== 'paused') return `the broken part did not pause in place: ${JSON.stringify(br.plan?.parts?.[0])}`
+  if (br.plan?.parts?.[0]?.status !== 'planned') return `the broken part did not resume in place: ${JSON.stringify(br.plan?.parts?.[0])}`
   const droppedLater = applyPlanDecision({
     state: br,
     chosen: { action: 'look', doing: 'looking at the low branch', because: 'I want to see what waits under the low branch', planChoice: 'drop' },
     now: dayPlanNow,
     firstDecision: false,
   })
-  if (droppedLater.choice !== 'drop' || br.plan?.parts?.[0]?.status !== 'paused')
-    return 'a drop inside the open window still dropped the part'
+  if (droppedLater.choice !== 'drop' || br.plan?.parts?.[0]?.status !== 'planned')
+    return 'a drop inside the open window dropped or paused the open part'
 
   // droppedParts keeps one record per text, newest note wins.
   const d = planBase('studio')
@@ -14187,7 +14191,7 @@ check(396, 'plan.goal is a plain part or act, never minutes, and an open-window 
   if (broke.choice !== 'break') return `a mismatched non-first act followed the part: ${broke.choice}`
   if (!/\b(I|me|my)\b/.test(broke.why)) return `the mismatched act has no plain first-person reason: ${broke.why}`
   if (/\bminutes?\b/i.test(broke.why)) return `the break reason talks about minutes: ${broke.why}`
-  if (t.plan?.parts?.[0]?.status !== 'paused') return `the open part was not paused on a mismatched act: ${JSON.stringify(t.plan?.parts?.[0])}`
+  if (t.plan?.parts?.[0]?.status !== 'planned') return `the open part did not resume on a mismatched act: ${JSON.stringify(t.plan?.parts?.[0])}`
   return null
 })
 
@@ -14195,7 +14199,10 @@ check(396, 'plan.goal is a plain part or act, never minutes, and an open-window 
 // happens at the next window and keeps startHour/endHour and a plain note.
 check(397, 'a drop at the next window keeps its window and plain first-person note', () => {
   const s = planBase('studio')
-  setDayPlan(s, [{ at: 'morning', what: 'paint the house', why: 'I want the house in the light', status: 'planned' }])
+  setDayPlan(s, [
+    { at: 'morning', what: 'paint the house', why: 'I want the house in the light', status: 'planned' },
+    { at: 'morning', what: 'rest on the porch', why: 'I want to watch the dark come in', status: 'planned' },
+  ])
   s.hour = 7
   const before = applyPlanDecision({
     state: s,
@@ -14209,7 +14216,7 @@ check(397, 'a drop at the next window keeps its window and plain first-person no
     now: dayPlanNow,
     firstDecision: true,
   })
-  if (before.choice !== 'drop' || s.plan?.parts?.[0]?.status !== 'paused') return `a drop before the window did not pause: ${JSON.stringify({ before, part: s.plan?.parts?.[0] })}`
+  if (before.choice !== 'drop' || (s.plan?.parts?.[0]?.status !== 'paused' && s.plan?.parts?.[0]?.status !== 'planned')) return `a drop before the window did not pause or resume: ${JSON.stringify({ before, part: s.plan?.parts?.[0] })}`
   s.hour = 9
   const early = applyPlanDecision({
     state: s,
@@ -14224,7 +14231,7 @@ check(397, 'a drop at the next window keeps its window and plain first-person no
     firstDecision: true,
   })
   if (early.choice !== 'drop') return `the drop choice was not recorded: ${early.choice}`
-  if (s.plan?.parts?.[0]?.status !== 'paused') return `a drop inside the open window did not pause: ${JSON.stringify(s.plan?.parts?.[0])}`
+  if (!openWindowHasRun(s.plan?.parts, s.hour!)) return `a drop inside the open window left no part running there: ${JSON.stringify(s.plan?.parts)}`
   if ((s.plan?.droppedParts?.length ?? 0) !== 0) return 'a drop inside the open window made a dropped record'
   s.hour = 13
   const late = applyPlanDecision({
@@ -14915,7 +14922,7 @@ check(411, 'the open window part runs, a pause records when it lifts, and never 
   b.hour = 12
   setDayPlan(b, [
     { at: 'midday', startHour: 12, endHour: 15, what: 'paint the house', why: 'I want to see the house on paper', status: 'planned' },
-    { at: 'late afternoon', startHour: 15, endHour: 18, what: 'walk to the pond', why: 'I want to see the water', status: 'planned' },
+    { at: 'midday', startHour: 12, endHour: 15, what: 'walk to the pond', why: 'I want to see the water', status: 'planned' },
   ] as unknown as Parameters<typeof setDayPlan>[1])
   const res = applyPlanDecision({
     state: b,
@@ -15088,5 +15095,263 @@ check(415, 'tick-start repair fixes the live paused day, part whys, decision fra
   const againJournal = tidyJournal(s)
   if (againPlan.length || againSpeech || againJournal.length)
     return `the live repair is not idempotent: ${againPlan.length} plan, ${againSpeech} speech, ${againJournal.length} journal [${againPlan.join(' | ')}]`
+  return null
+})
+
+// Shared live-like state from 2026-12-21T10:48Z for checks 416-418.
+const liveOpenWindowState = () => {
+  const s = planBase('studio')
+  s.localDate = '2026-12-21'
+  s.day = 21
+  s.hour = 5.78
+  s.place = 'porch'
+  s.plan = {
+    goal: 'find an answer to my question about brushes',
+    steps: [],
+    step: 0,
+    move: 'house',
+    startedAt: '2026-12-21T10:46:19.940Z',
+    endsAt: '2026-12-21T10:51:19.940Z',
+    outcome: 'running',
+    note: '',
+    day: '2026-12-21',
+    part: 1,
+    openTime: false,
+    partNote: 'I sit down at the porch',
+    daySource: 'model',
+    dayMadeAt: '2026-12-21T05:00:00.000Z',
+    replan: null,
+    parts: [
+      {
+        at: 'early morning', startHour: 5, endHour: 8,
+        what: 'find an answer to my question about brushes',
+        why: 'I want to see what works for brushes',
+        status: 'paused',
+        note: 'I sit down at the porch',
+        revisedAt: '2026-12-21T10:47:37.523Z',
+        pausedAt: '2026-12-21T10:47:37.523Z',
+        pausedUntil: '2026-12-21T11:07:37.523Z',
+      },
+      {
+        at: 'morning', startHour: 8, endHour: 12.5,
+        what: 'read the park notice board',
+        why: 'the day sits on me and I want to read the notice',
+        status: 'planned',
+        note: 'the day sits on me and I want to read the notice',
+        revisedAt: '2026-12-21T10:47:37.523Z',
+      },
+      {
+        at: 'midday', startHour: 12, endHour: 15,
+        what: 'five-minute sit before planting beans and painting',
+        why: 'the day sits on me and I want to be gentle',
+        status: 'paused',
+        note: 'I set this aside for a moment and I will come back to five-minute sit before planting beans and painting',
+        revisedAt: '2026-12-21T09:47:10.248Z',
+        pausedAt: '2026-12-21T09:47:10.248Z',
+        pausedUntil: '2026-12-21T10:58:27.042Z',
+      },
+      {
+        at: 'late afternoon', startHour: 15, endHour: 18,
+        what: 'plant the bean seed in the garden bed',
+        why: 'I want to see the bean row',
+        status: 'paused',
+        note: 'I set this aside for a moment and I will come back to plant the bean seed in the garden bed',
+        revisedAt: '2026-12-21T07:39:02.035Z',
+        pausedAt: '2026-12-21T07:39:02.035Z',
+        pausedUntil: '2026-12-21T10:58:27.042Z',
+      },
+      {
+        at: 'evening', startHour: 18, endHour: 21,
+        what: 'paint the house',
+        why: 'I want to see the house on paper',
+        status: 'paused',
+        note: 'I set this aside for a moment and I will come back to paint the house',
+        revisedAt: '2026-12-21T09:54:17.277Z',
+        pausedAt: '2026-12-21T09:54:17.277Z',
+        pausedUntil: '2026-12-21T10:58:27.042Z',
+      },
+    ],
+  } as unknown as NonNullable<CreatureState['plan']>
+  s.hisAsks = [{
+    id: 'a-1797531400321',
+    text: "how do I get brushes that don't leave streaks on flat water colors?",
+    at: '2026-12-17T18:16:40.321Z',
+    about: 'world',
+    seen: 1,
+    lastSeenAt: '2026-12-19T15:28:21.612Z',
+    note: 'I looked and found nothing to read yet',
+    noteAt: '2026-12-21T10:25:18.475Z',
+  } as unknown as NonNullable<CreatureState['hisAsks']>[number]]
+  s.ask = { at: '2026-12-17T18:16:40.321Z', text: "how do I get brushes that don't leave streaks on flat water colors?" } as unknown as CreatureState['ask']
+  ;(s as unknown as { made?: unknown[] }).made = [{
+    id: 'page-1797847849923',
+    at: '2026-12-21T10:10:49.923Z',
+    kind: 'page',
+    title: 'I remember You scraped',
+    text: 'I remember "You scraped the chisel along the side of the stone. The marks are small and they" Corbin said "go to the art studio and paint me a giraffe" Corbin said "Paint me a cat"',
+    href: 'made/i-remember-you-scraped-2612211010/index.html',
+    day: 15,
+  }]
+  return s
+}
+
+// Check 416: the part in the open window is the one that runs. Fails when no
+// part in the open window is running or planned on the exact live values; a
+// pause may not outlast its own window.
+check(416, 'the part in the open window runs and a pause lift sits inside the part window', () => {
+  const s = liveOpenWindowState()
+  const hour = s.hour!
+  const oldParts = s.plan?.parts ?? []
+  if (openWindowHasRun(oldParts, hour)) return 'the live open-window fixture should fail the open-window check'
+  const now = new Date('2026-12-21T10:48:00.000Z')
+  tidyDayPlan(s, now)
+  const parts = s.plan?.parts ?? []
+  if (!openWindowHasRun(parts, hour)) return `no part in the open window is running or planned: ${JSON.stringify(parts)}`
+  const covering = parts.filter((p) => p.status !== 'dropped' && p.status !== 'missed' && p.status !== 'done' && Number(p.startHour) <= hour && hour < Number(p.endHour))
+  if (covering.length !== 1) return `the open window does not hold exactly one part: ${JSON.stringify(covering)}`
+  if (covering[0]!.status === 'paused') return `the open window part is still paused: ${JSON.stringify(covering[0])}`
+  if (typeof s.plan?.part === 'number' && parts[s.plan.part]?.what !== covering[0]!.what)
+    return `plan.part is not the open window part: ${s.plan?.part}`
+  if (s.plan?.goal !== covering[0]!.what) return `goal is not the open window part: ${s.plan?.goal}`
+  for (const p of parts) {
+    if (p.status !== 'paused') continue
+    if (!pauseUntilInsideWindow(p)) return `a pause lift sits outside its own window: ${JSON.stringify(p)}`
+    const ms = Date.parse(String(p.pausedUntil))
+    const h = localHour(new Date(ms))
+    if (!(h >= Number(p.startHour) && h < Number(p.endHour))) return `a pause outlasts its window: ${p.what} ${h}`
+  }
+  // A new pause near the window end is clamped inside the window.
+  const b = planBase('studio')
+  b.hour = 14.9
+  b.localDate = '2026-12-21'
+  setDayPlan(b, [
+    { at: 'midday', startHour: 12, endHour: 15, what: 'paint the house', why: 'I want to see the house on paper', status: 'planned' },
+    { at: 'midday', startHour: 12, endHour: 15, what: 'walk to the pond', why: 'I want to see the water', status: 'planned' },
+  ] as unknown as Parameters<typeof setDayPlan>[1])
+  const res = applyPlanDecision({
+    state: b,
+    chosen: { action: 'walk', params: { to: 'board' }, doing: 'walking to the board', because: 'the board pulls me' },
+    now: new Date('2026-12-21T19:54:00.000Z'),
+  })
+  if (res.choice !== 'break') return `a break near the window end did not break: ${JSON.stringify(res)}`
+  const openRun = (b.plan?.parts ?? []).filter((p) => p.status !== 'dropped' && p.status !== 'missed' && p.status !== 'done' && Number(p.startHour) <= b.hour! && b.hour! < Number(p.endHour))
+  if (!openRun.some((p) => p.status !== 'paused')) return `the open window holds no running part after the pause: ${JSON.stringify(b.plan?.parts)}`
+  for (const p of b.plan?.parts ?? []) {
+    if (p.status === 'paused' && !pauseUntilInsideWindow(p)) return `the new pause outlasted its window: ${JSON.stringify(p)}`
+  }
+  return null
+})
+
+// Check 417: while the open window's part is paused, nothing in a later window
+// may be planned. Fails on the exact live values (early morning paused, morning
+// part planned).
+check(417, 'no later window is planned while the open window part is paused', () => {
+  const s = liveOpenWindowState()
+  const hour = s.hour!
+  const oldParts = s.plan?.parts ?? []
+  if (!laterWindowPlannedWhileOpenPaused(oldParts, hour))
+    return 'the live fixture should fail the later-window-planned check'
+  tidyDayPlan(s, new Date('2026-12-21T10:48:00.000Z'))
+  const parts = s.plan?.parts ?? []
+  if (laterWindowPlannedWhileOpenPaused(parts, hour))
+    return `a later window is planned while the open part is paused: ${JSON.stringify(parts)}`
+  if (!openWindowHasRun(parts, hour)) return 'no open-window part runs after repair'
+  // If two open parts share the open window, pausing one leaves the same-window
+  // part running and sets any later planned part aside.
+  const c = planBase('studio')
+  c.hour = 6
+  setDayPlan(c, [
+    { at: 'early morning', startHour: 5, endHour: 8, what: 'paint the house', why: 'I want to see the house on paper', status: 'planned' },
+    { at: 'early morning', startHour: 5, endHour: 8, what: 'walk to the pond', why: 'I want to see the water', status: 'planned' },
+    { at: 'morning', startHour: 8, endHour: 12.5, what: 'read the park notice board', why: 'I want to read the notice', status: 'planned' },
+  ] as unknown as Parameters<typeof setDayPlan>[1])
+  applyPlanDecision({
+    state: c,
+    chosen: { action: 'sky', params: {}, doing: 'looking at the sky', because: 'the sky pulls me' },
+    now: new Date('2026-12-21T11:00:00.000Z'),
+  })
+  const cparts = c.plan?.parts ?? []
+  if (!openWindowHasRun(cparts, 6)) return `the open window holds no running part: ${JSON.stringify(cparts)}`
+  if (laterWindowPlannedWhileOpenPaused(cparts, 6))
+    return `a later window stayed planned while the open part is paused: ${JSON.stringify(cparts)}`
+  return null
+})
+
+// Check 418: a title is a plain name, never I-start, mid capital or a memory
+// phrase. Fails on the exact live title "I remember You scraped"; the stored
+// live title and new page/painting titles take the plain subject name.
+check(418, 'titles are plain names, failing on the live title I remember You scraped, and repair at tick start', () => {
+  const live = 'I remember You scraped'
+  if (paintingTitleGood(live)) return `the painting title check accepted the live title: ${live}`
+  if (pageTitleGood(live)) return `the page title check accepted the live title: ${live}`
+  if (!paintingTitleGood('the sky at dawn') || !paintingTitleGood('the bean') || !paintingTitleGood('the house'))
+    return 'a plain painting title was refused'
+  for (const bad of ['I remember the stone', 'the house You scraped', 'I scraped the stone']) {
+    if (paintingTitleGood(bad)) return `a bad painting title was accepted: ${bad}`
+  }
+  const s = liveOpenWindowState()
+  const livePage = ((s as unknown as { made?: { title?: string }[] }).made ?? [])[0] as { title?: string }
+  if (livePage.title !== live) return 'the live fixture lost the exact live title'
+  tidySpeech(s)
+  const fixedTitle = String(livePage.title ?? '')
+  if (fixedTitle === live) return 'the stored live page title was not repaired'
+  if (!pageTitleGood(fixedTitle)) return `the stored live page title is still bad: ${fixedTitle}`
+  if (/^I\b/i.test(fixedTitle) || /\bI remember\b/i.test(fixedTitle) || /[A-Z]/.test(fixedTitle.slice(1)))
+    return `the stored live title still reads like a memory: ${fixedTitle}`
+  if (!/^the\s+[a-z]+$/i.test(fixedTitle)) return `the stored live title is not a plain name: ${fixedTitle}`
+  const badPainting = {
+    id: 'painting-live-bad', at: '2026-12-21T10:10:49.923Z', day: 15, kind: 'painting',
+    title: 'I remember You scraped', subject: 'the house', subjectKey: 'house',
+  }
+  ;(s as unknown as { made: unknown[] }).made.push(badPainting)
+  tidySpeech(s)
+  if (badPainting.title !== 'the house') return `the painting did not fall back to the subject plain name: ${badPainting.title}`
+  if (tidySpeech(s) !== 0) return 'the title repair is not idempotent'
+
+  const dir = mkdtempSync(join(tmpdir(), 'rivet-title-'))
+  try {
+    const pageState = blank()
+    pageState.place = 'journal'
+    pageState.spot = { x: spotOf('journal').x, z: spotOf('journal').z }
+    pageState.day = 15
+    pageState.hour = 6
+    const words = 'I remember the chisel along the side of the stone and the small marks it left in the grey dust while the morning light came in.'
+    const pageOut = perform({
+      state: pageState,
+      soul: defaultSoul(),
+      action: 'page',
+      params: { title: live, words },
+      now: new Date('2026-12-21T10:10:49.923Z'),
+      madeDir: dir,
+      secs: 30,
+    })
+    if (!pageOut.success) return `the page act failed: ${pageOut.message}`
+    const madePage = ((pageState as unknown as { made?: { kind?: string; title?: string }[] }).made ?? []).find((m) => m.kind === 'page')
+    if (!madePage || !pageTitleGood(madePage.title) || /^I\b/i.test(String(madePage.title)) || /[A-Z]/.test(String(madePage.title).slice(1)))
+      return `a new page kept a memory title: ${String(madePage?.title)}`
+
+    const paintState = blank()
+    paintState.place = 'studio'
+    paintState.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+    paintState.day = 15
+    paintState.hour = 6
+    paintState.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+    const paintOut = perform({
+      state: paintState,
+      soul: defaultSoul(),
+      action: 'paint',
+      params: { subject: 'pond', title: live },
+      now: new Date('2026-12-21T10:10:49.923Z'),
+      madeDir: dir,
+      secs: 60,
+    })
+    if (!paintOut.success) return `the paint act failed: ${paintOut.message}`
+    const madePainting = ((paintState as unknown as { made?: { kind: string; title?: string }[] }).made ?? []).find((m) => m.kind === 'painting')
+    if (!madePainting || !paintingTitleGood(madePainting.title) || /^I\b/i.test(String(madePainting.title)) || /[A-Z]/.test(String(madePainting.title).slice(1)))
+      return `a new painting kept a memory title: ${String(madePainting?.title)}`
+    if (!/\bpond\b/i.test(String(madePainting?.title ?? ''))) return `a bad painting title did not fall back to the subject: ${String(madePainting?.title)}`
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
   return null
 })
