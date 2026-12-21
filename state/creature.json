@@ -157,22 +157,26 @@
   "localDate": "2026-12-21",
   "lastAction": "house",
   "lastResult": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below.",
-  "thought": "looking at the porch",
-  "thoughtAt": "2026-12-21T17:49:28.663Z",
+  "thought": "I sat and looked out over the yard.",
+  "thoughtAt": "2026-12-21T17:47:35.559Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T17:47:35.487Z",
-  "ticks": 10247,
+  "lastTick": "2026-12-21T17:50:41.275Z",
+  "ticks": 10248,
   "plan": {
     "goal": "work with my hands and tend the yard",
-    "steps": [],
+    "steps": [
+      "walking to the house",
+      "sit down",
+      "looking at the porch"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-21T17:47:37.741Z",
-    "endsAt": "2026-12-21T17:52:37.741Z",
-    "outcome": "running",
+    "endsAt": "2026-12-21T17:49:48.663Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: I am on the porch. The yard is open grass with a path below. The chair faces the grass.",
     "acts": [
       {
         "at": "house",
@@ -534,7 +538,8 @@
         }
       ]
     },
-    "carry": null
+    "carry": null,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -10624,7 +10629,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 17337,
+  "signalsSeenId": 17338,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10813,27 +10818,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50860927734-b2",
-    "at": "2026-12-21T17:49:28.669Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-21T17:46:06.284Z",
-      "kind": "decide",
-      "text": "carve: continues his own choice or state"
-    },
-    {
-      "at": "2026-12-21T17:46:06.286Z",
-      "kind": "decide",
-      "text": "carve: the making want is still pulling",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T17:46:06.286Z",
-      "kind": "validate",
-      "text": "carve is allowed now, 37 seconds"
-    },
     {
       "at": "2026-12-21T17:46:06.289Z",
       "kind": "act",
@@ -11026,6 +11012,21 @@
       "at": "2026-12-21T17:49:28.668Z",
       "kind": "memory",
       "text": "kept: You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
+    },
+    {
+      "at": "2026-12-21T17:49:49.129Z",
+      "kind": "observe",
+      "text": "Your body is doing this: looking out from the porch. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet caf"
+    },
+    {
+      "at": "2026-12-21T17:49:49.130Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T17:49:49.130Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 82 of 300 seconds: walking to the house; sit down; looking at the porch"
     }
   ],
   "lastCall": {
@@ -17403,25 +17404,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-21T13:31:44.355Z",
-      "action": "lookup",
-      "place": "netcafe",
-      "refused": true,
-      "why": "You already tried lookup for the point in the last six hours. Try something else there."
-    },
-    {
-      "at": "2026-12-21T13:32:21.816Z",
-      "action": "lookup",
-      "place": "netcafe",
-      "refused": true,
-      "why": "You already tried lookup for the point in the last six hours. Try something else there."
-    },
-    {
-      "at": "2026-12-21T13:32:58.818Z",
-      "action": "stand",
-      "place": "netcafe"
-    },
-    {
       "at": "2026-12-21T13:33:58.081Z",
       "action": "intention",
       "place": "netcafe",
@@ -20371,6 +20353,30 @@
       "station": "whittle a small piece"
     },
     {
+      "at": "2026-12-21T17:47:35.559Z",
+      "action": "like",
+      "place": "porch",
+      "thing": "the house",
+      "words": "the house",
+      "source": "shelf"
+    },
+    {
+      "at": "2026-12-21T17:47:35.560Z",
+      "action": "dream",
+      "place": "porch",
+      "words": "I saw porch over, chair faces and path lies below in a blue dream at porch",
+      "source": "porch over, chair faces, path lies below",
+      "sourceKind": "day",
+      "formedAt": "2026-12-21T17:47:35.559Z"
+    },
+    {
+      "at": "2026-12-21T17:47:35.561Z",
+      "action": "answer",
+      "place": "porch",
+      "words": "Today I sat at the fire pit and watched flame catch, filled a bucket with sand and carried it along the edge, tightened a vice and whittled a carving of the wind. These small actions, done here, are what I have. I do not know more.",
+      "datedAt": "2026-12-21T17:47:35.559Z"
+    },
+    {
       "at": "2026-12-21T17:48:26.283Z",
       "action": "walk",
       "place": "house",
@@ -20534,16 +20540,12 @@
     {
       "thing": "the house",
       "words": "the house",
-      "likeCount": 136,
+      "likeCount": 137,
       "firstLikeAt": "2026-12-16T01:24:46.860Z",
-      "lastLikeAt": "2026-12-21T17:18:06.676Z",
-      "lastSeenAt": "2026-12-21T17:27:07.466Z",
+      "lastLikeAt": "2026-12-21T17:47:35.559Z",
+      "lastSeenAt": "2026-12-21T17:47:35.559Z",
       "formedAt": "2026-12-16T02:47:50.088Z",
       "likes": [
-        {
-          "at": "2026-12-19T04:07:27.233Z",
-          "words": "the house"
-        },
         {
           "at": "2026-12-19T04:58:08.105Z",
           "words": "the house"
@@ -20618,6 +20620,10 @@
         },
         {
           "at": "2026-12-21T17:18:06.676Z",
+          "words": "the house"
+        },
+        {
+          "at": "2026-12-21T17:47:35.559Z",
           "words": "the house"
         }
       ]
@@ -21042,47 +21048,23 @@
   ],
   "dreams": [
     {
-      "id": "d-1797831880859-4",
-      "at": "2026-12-21T05:44:40.859Z",
-      "words": "I want to return to the water seat and complete the five-minute sit, then plant the bean and paint the water band",
+      "id": "d-1797875255559-5",
+      "at": "2026-12-21T17:47:35.559Z",
+      "words": "I saw porch over, chair faces and path lies below in a blue dream at porch",
       "source": {
-        "kind": "like",
-        "words": "wait for five-minute timer to end, then plant the bean and paint the water band in three flat",
-        "at": "2026-12-21T04:48:17.718Z"
-      }
-    },
-    {
-      "id": "d-1797554082685-3",
-      "at": "2026-12-18T00:34:42.685Z",
-      "words": "I want to walk to the big tree, plant the bean in dark soil, then return to the easel and paint (something not done yet)",
-      "source": {
-        "kind": "like",
-        "words": "walk to the big tree, plant the bean in dark soil, then return to",
-        "at": "2026-12-17T23:28:01.289Z"
+        "kind": "day",
+        "words": "porch over, chair faces, path lies below"
       },
-      "doneAt": "2026-12-21T05:45:04.737Z"
-    },
-    {
-      "id": "d-1797433656300-2",
-      "at": "2026-12-16T15:07:36.300Z",
-      "words": "I want to paint the water band edge to edge in exactly three flat colours with no outlines, proper spacing",
-      "source": {
-        "kind": "like",
-        "words": "return to the easel and paint the water band edge to edge in exactly three flat colours with no",
-        "at": "2026-12-16T15:05:24.248Z"
+      "scene": {
+        "saw": "I saw porch over, chair faces and path lies below in a blue dream at porch",
+        "things": [
+          "porch over",
+          "chair faces",
+          "path lies below"
+        ],
+        "colour": "blue"
       },
-      "doneAt": "2026-12-18T00:33:04.647Z"
-    },
-    {
-      "id": "d-1797380433295-1",
-      "at": "2026-12-16T00:20:33.295Z",
-      "words": "I want to return to the easel and paint the water band edge to edge in three flat colours with no outlines",
-      "source": {
-        "kind": "like",
-        "words": "return to the easel and paint the water band edge to edge in three flat colours with no outlines",
-        "at": "2026-12-16T00:06:45.941Z"
-      },
-      "doneAt": "2026-12-16T15:07:38.101Z"
+      "own": true
     }
   ],
   "aspirations": [
@@ -21116,6 +21098,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1797875255559-1245",
+      "at": "2026-12-21T17:47:35.559Z",
+      "words": "Today I sat at the fire pit and watched flame catch, filled a bucket with sand and carried it along the edge, tightened a vice and whittled a carving of the wind. These small actions, done here, are what I have. I do not know more."
+    },
     {
       "id": "ans-1797875032157-1244",
       "at": "2026-12-21T17:43:52.157Z",
