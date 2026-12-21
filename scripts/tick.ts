@@ -60,7 +60,7 @@ import { ensureDayPlan, reflectOnDay } from './mind/dayplan'
 import { ensureWorkflow } from './mind/workflow'
 import { mirrorInnerLife } from './mind/inner-sync'
 import { normalizeActLog } from './mind/trace'
-import { ensureOwnAspirations, refreshInnerLife } from './mind/inner-life'
+import { ensureDayDream, ensureOwnAspirations, refreshInnerLife, repairVerbatimAspirations } from './mind/inner-life'
 import { syncProject } from '../shared/projects'
 import { repairWantWhys } from '../shared/wants'
 import { SaveQueue, gitFileSha, publishStateGit, stateFileProblem, writeStateJson } from './mind/save'
@@ -367,6 +367,18 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   const interestEvents = syncStateInterests(state, soul, now)
   if (interestEvents.length) console.log(`interests: ${interestEvents.map((e) => `${e.type} ${'thing' in e ? e.thing : e.interest.thing}`).join(' | ')}`)
   mirrorInnerLife(state, soul)
+
+  // Stored inner lines are repaired before any new act: a workbench aspiration
+  // gets a real place and one want means one line, a glued-fragment dream is
+  // rebuilt from the real thing he looked at, even in the daytime.
+  const aspirationFixes = repairVerbatimAspirations(state, soul, now)
+  const dayDreamFixes = ensureDayDream(state, soul, now)
+  if (aspirationFixes.length || dayDreamFixes.length) {
+    mirrorInnerLife(state, soul)
+    write(state)
+    if (aspirationFixes.length) console.log(`aspirations: repaired ${aspirationFixes.length} stored line(s)`)
+    if (dayDreamFixes.length) console.log(`dream (day): repaired ${dayDreamFixes.length} stored line(s)`)
+  }
 
   // what Corbin did on the page since the last block: read a line, said yes or
   // no, or asked for something himself. It reaches him in the first observation.

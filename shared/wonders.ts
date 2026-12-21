@@ -207,6 +207,23 @@ export function wonderNameOk(raw: string): boolean {
   return true
 }
 
+/**
+ * One plain wonder line from his own words, never a quoted fragment.
+ * A stored "I was thinking \"looking at the notebook\"" is not a wonder; the
+ * wonder is the real thing he wonders about, in a plain line.
+ */
+export function plainWonderText(what: unknown, raw: unknown): string {
+  const line = plainWriting(raw)
+  const name = plainWriting(what).replace(/["\u201c\u201d]/g, '').trim()
+  if (!line) return ''
+  if (/["\u201c\u201d]/.test(line) || /^I was thinking\b/i.test(line) || /^I remember\b/i.test(line) || /^Corbin said\b/i.test(line) || /^I read in my note\b/i.test(line)) {
+    return name ? `I wonder about ${name}.` : ''
+  }
+  const plain = line.replace(/["\u201c\u201d]/g, '').replace(/\s+/g, ' ').trim()
+  if (/^I wonder\b/i.test(plain) || /^I am curious\b/i.test(plain) || /^I keep thinking\b/i.test(plain)) return plain
+  return plain && name ? `I wonder about ${name}.` : plain
+}
+
 /** True when this line is a question rather than a plain name. */
 export const isWonderQuestionLine = (raw: string): boolean => {
   const text = String(raw ?? '').trim()
@@ -548,7 +565,7 @@ export function addWonder(
   const what = cleanWonderWhat(args.what)
   if (!what || !wonderNameOk(what) || wonderIsTemplatePlace(what)) return null
   const question = plainWriting(args.question ?? '')
-  const text = plainWriting(args.text ?? '')
+  const text = plainWonderText(what, args.text ?? '')
   if (wonderHasTimePhrase(what) || wonderHasTimePhrase(question) || wonderHasTimePhrase(text)) return null
   const place = args.place || wonderPlaceOf(what)
   const list = host.wonders ?? []
@@ -709,9 +726,11 @@ export function tidyWonders(state: CreatureState, now: Date = new Date()): strin
     if (!w) continue
     const what0 = plainWriting(String(w.what ?? '').trim())
     const question0 = plainWriting(w.question ?? '')
-    const text0 = plainWriting(w.text ?? '')
+    const text0 = plainWonderText(what0, w.text ?? '')
     const bad =
       !what0 ||
+      /["“”]/.test(what0) ||
+      /^I was thinking/i.test(what0) ||
       !wonderNameOk(what0) ||
       wonderIsTemplatePlace(what0) ||
       wonderHasTimePhrase(what0) ||

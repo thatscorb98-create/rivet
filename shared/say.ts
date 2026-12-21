@@ -127,6 +127,49 @@ function repairShape(raw: string): string {
   return ''
 }
 
+/**
+ * True when a spoken line describes the real act he is doing now.
+ * A walk says that he walks or goes to its place; it is not a line about a
+ * later look or paint. A future "I will ..." line must name this act's own
+ * verb. No new call is made here.
+ */
+export function sayFitsAct(action: unknown, params: Record<string, unknown> | undefined, say: unknown): boolean {
+  const line = clean(fixSayNames(say)).toLowerCase()
+  if (!line) return false
+  const act = clean(action).toLowerCase()
+  const p = params ?? {}
+  const WORDS: Record<string, RegExp> = {
+    walk: /\b(?:walk|walked|walking|go|going|went|head|heading|step|stepping|leave|leaving|cross|crossing|arrive|arriving|move|moving|stroll|return|returning|wander|wandering|enter|entering|stop|stopping|toward|towards|back to)\b/i,
+    look: /\b(?:look|looked|looking|see|seeing|watch|watching|examine|examine|study|studying|glance|glancing)\b/i,
+    examine: /\b(?:look|looked|looking|see|seeing|watch|watching|examine|studying|study|glance|glancing|stand|standing)\b/i,
+    paint: /\b(?:paint|painted|painting|draw|drawing|brush|brushes|picture|canvas|easel|colour|colors?)\b/i,
+    write: /\b(?:write|writing|wrote|journal|note|page|words?)\b/i,
+    page: /\b(?:write|writing|wrote|page|pages|journal)\b/i,
+    ask: /\b(?:ask|asking|asked|write|writing|question|word|words?|tell|say)\b/i,
+    sit: /\b(?:sit|sitting|sat|rest|resting|stay|staying)\b/i,
+    stand: /\b(?:stand|standing|stood)\b/i,
+    rest: /\b(?:rest|resting|sleep|sleeping|roost|lie|lying|quiet)\b/i,
+    sleep: /\b(?:sleep|sleeping|rest|resting|roost|night)\b/i,
+    ponder: /\b(?:think|thinking|ponder|pondering|wonder|turn|turning)\b/i,
+    think: /\b(?:think|thinking|ponder|pondering|turn|turning)\b/i,
+    readboard: /\b(?:read|reading|board|notice|sign)\b/i,
+    readback: /\b(?:read|reading|back|note|page|journal)\b/i,
+  }
+  const own = WORDS[act]
+  if (act === 'walk') {
+    // A plain scene line is fine; a future promise ("I will look for a new
+    // subject to paint") must name this walk or its destination.
+    if (!/^i will\b/i.test(line)) return true
+    const to = clean(p.to).replace(/^the\s+/i, '').toLowerCase()
+    const targetHit = Boolean(to) && new RegExp(`\\b${to.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(line)
+    const moveHit = Boolean(own?.test(line))
+    return moveHit || targetHit
+  }
+  const future = line.match(/^i will\s+([a-z]+)/i)
+  if (future && own && !own.test(future[1] ?? '') && !own.test(line)) return false
+  return true
+}
+
 /** Return a plain line, or rebuild it from the fallback as one whole sentence. */
 export function plainSay(raw: unknown, fallback = ''): string {
   const original = clean(raw)

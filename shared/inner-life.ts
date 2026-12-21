@@ -286,6 +286,88 @@ function lineCopy(a: string, b: string): boolean {
   return hit / Math.min(A.size, B.size) >= 0.7
 }
 
+/** A real thing in a dream scene: a whole short name, not a glued fragment. */
+export function dreamThingOk(raw: unknown): boolean {
+  const t = cleanInnerWords(raw, 40)
+  if (!t) return false
+  if (/[,;]/.test(t)) return false
+  const words = t.toLowerCase().replace(/^(?:a|an|the)\s+/, '').split(/\s+/).filter(Boolean)
+  if (!words.length || words.length > 3) return false
+  const FRAGMENT = /\b(?:over|below|under|above|faces|lies|sits|stands|waits|falls|turns|runs|grows|looks)\b/i
+  if (FRAGMENT.test(words.join(' '))) return false
+  if (['the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'on', 'at', 'with'].includes(words[words.length - 1]!)) return false
+  return true
+}
+
+/** True when a dream is glued fragments, more than one place, or not one scene. */
+export function dreamSceneBad(dream: { words?: string; scene?: { saw?: string; things?: string[]; colour?: string } } | null | undefined): boolean {
+  if (!dream || !dream.scene) return false
+  const words = cleanInnerWords(dream.words, 200)
+  if (!words) return true
+  const atCount = (words.match(/\bat\s+(?:the\s+)?[a-z]/gi) ?? []).length
+  if (atCount > 1) return true
+  const things = Array.isArray(dream.scene.things) ? dream.scene.things : []
+  if (things.length < 2 || things.length > 3) return true
+  if (things.some((t) => !dreamThingOk(t))) return true
+  if (things.some((t) => !words.toLowerCase().includes(t.toLowerCase().replace(/^(?:a|an|the)\s+/i, '')))) return true
+  return false
+}
+
+/** Real places a line may name. Workbench is not one of them. */
+const REAL_ASPIRATION_PLACES = ['studio', 'sandbox', 'greenhouse', 'garden', 'porch', 'house', 'desk', 'water seat', 'seat', 'middle', 'board', 'journal']
+const INVALID_ASPIRATION_PLACES = ['workbench', 'netcafe', 'footbridge', 'jetty', 'firepit', 'pond', 'reeds', 'parkboard', 'streetbench', 'parkbench', 'park bench']
+
+/** True when an aspiration names a place that is not real in his world. */
+export function aspirationPlaceBad(words: string): boolean {
+  const t = flat(words).toLowerCase()
+  if (!t) return false
+  for (const bad of INVALID_ASPIRATION_PLACES) {
+    if (new RegExp(`\\b${bad.replace(/\s+/g, '\\s+')}\\b`, 'i').test(t)) return true
+  }
+  return false
+}
+
+/** Put a real place word in an aspiration line, keeping his words. */
+export function sanitizeAspirationPlace(words: string, fallbackPlace: string): string {
+  let out = cleanInnerWords(words, 200)
+  if (!out) return out
+  const fb = (REAL_ASPIRATION_PLACES.find((x) => x === fallbackPlace) ?? 'studio').replace(/^the\s+/i, '')
+  const label = fb === 'middle' || fb === 'board' || fb === 'garden' ? `the ${fb}` : fb === 'studio' ? 'the studio' : `the ${fb}`
+  for (const bad of INVALID_ASPIRATION_PLACES) {
+    out = out.replace(new RegExp(`\\b(?:the\\s+)?${bad.replace(/\s+/g, '\\s+')}(?:\\s+corner)?\\b`, 'gi'), label)
+  }
+  out = out.replace(/\bworkbench\b/gi, fb)
+  return cleanInnerWords(out.replace(/\s+/g, ' '), 200)
+}
+
+const DUP_STOP = new Set([
+  'the', 'to', 'a', 'an', 'and', 'then', 'for', 'in', 'at', 'on', 'of', 'my', 'own', 'from', 'i', 'want', 'will',
+  'would', 'like', 'that', 'this', 'with', 'into', 'about', 'after', 'before', 'while', 'is', 'are', 'was', 'be',
+  'been', 'it', 'its', 'as', 'or', 'but', 'so', 'up', 'out', 'more', 'some',
+  'what', 'show', 'matters', 'let', 'each', 'day', 'days', 'way', 'me', 'things', 'thing',
+])
+const dupTokens = (text: string): Set<string> => {
+  const out = new Set<string>()
+  for (const raw of cleanInnerWords(text, 220).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)) {
+    if (!raw || raw.length <= 2 || DUP_STOP.has(raw)) continue
+    out.add(raw.endsWith('s') && raw.length > 3 ? raw.slice(0, -1) : raw)
+  }
+  return out
+}
+
+/** True when two aspiration lines mean the same thing, even in different words. */
+export function aspirationsMeanSame(a: string, b: string): boolean {
+  const A = dupTokens(a)
+  const B = dupTokens(b)
+  if (!A.size || !B.size) return false
+  let hit = 0
+  for (const w of A) if (B.has(w)) hit += 1
+  if (hit < 3) return false
+  if (hit / Math.min(A.size, B.size) >= 0.6) return true
+  const pair = (x: Set<string>, y: Set<string>) => x.has('keep') && x.has('making') && y.has('keep') && y.has('making')
+  return pair(A, B) && (A.has('workbench') || B.has('workbench') || A.has('wheelbarrow') || B.has('wheelbarrow'))
+}
+
 /**
  * Add one of his own picture dreams: a short scene with what he saw, two or
  * three real things in it and one colour. A chore replay, template or copy of
@@ -309,11 +391,12 @@ export function addOwnDream(
   const rawThings = Array.isArray(input.things) ? input.things : []
   const things = rawThings
     .map((t) => cleanInnerWords(t, 40))
-    .filter((t) => t && t.split(/\s+/).length <= 4)
+    .filter((t) => t && dreamThingOk(t))
     .filter((t, i, all) => all.findIndex((x) => lineCopy(x, t)) === i)
     .slice(0, 3)
   if (things.length < 2) return []
   const low = words.toLowerCase()
+  if ((low.match(/\bat\s+(?:the\s+)?[a-z]/g) ?? []).length > 1) return []
   if (things.some((t) => !low.includes(t.toLowerCase().replace(/^(?:a|an|the)\s+/i, '')))) return []
   const colour = cleanInnerWords(input.colour, 20).toLowerCase().replace(/[^a-z]/g, '')
   if (!colour || !DREAM_COLOURS.includes(colour)) return []
@@ -505,11 +588,12 @@ export function addAspiration(
 ): InnerEvent[] {
   const words = cleanInnerWords(input.words, 200)
   if (!words || aspirationIsTemplate(words)) return []
+  if (aspirationPlaceBad(words)) return []
   if ((input.avoid ?? []).length && aspirationRepeatsWantProject(words, input.avoid ?? [])) return []
   if (!aspirationMaterialReady(input.material ?? {}, now, input.own === true)) return []
   const at = input.at && timeOf(input.at) > 0 ? input.at : now.toISOString()
   const key = rankWords(words)
-  if (activeAspirations(inner).some((a) => rankWords(a.words) === key)) return []
+  if (activeAspirations(inner).some((a) => rankWords(a.words) === key || aspirationsMeanSame(a.words, words))) return []
   const why = cleanInnerWords(input.whyChanged, 120)
   const alive = activeAspirations(inner)
   const mustReplace = alive.length >= ASPIRATION_MAX

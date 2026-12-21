@@ -8,6 +8,7 @@ import { LIKE_KINDS } from '../../shared/interests'
 import { plainAsk } from '../../shared/asks'
 import { isOutsideWorldScienceQuestion, isWorthwhileQuestion, isWorldScienceTopicName } from '../../shared/thought-topics'
 import { cleanWonderWhat, placeAllDone, recentWonderOf, wonderIsHereThing, wonderPlaceOf } from '../../shared/wonders'
+import { sayFitsAct } from '../../shared/say'
 import { lookupRepeatsWonder } from '../../shared/questions'
 import { stallOf } from './pondering'
 
@@ -503,6 +504,8 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
 
   const say = words(r.narration, 20)
   if (!say) return { decision: null, why: 'narration is empty. Say one line out loud about what you are doing' }
+  if (!sayFitsAct(name, params, say))
+    return { decision: null, why: `narration must describe the act you are doing now (${name}), not a different or later thing: "${say}"` }
   let think = words(r.think, 20)
   if (think && sameSentence(think, say)) think = ''
 

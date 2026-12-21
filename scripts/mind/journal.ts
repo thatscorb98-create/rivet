@@ -36,7 +36,7 @@ type JournalState = {
   hour?: number
   localDate?: string
   day?: number
-  decisions?: { at?: string; action?: string; params?: Record<string, string>; place?: string; ok?: boolean }[]
+  decisions?: { at?: string; action?: string; params?: Record<string, string>; place?: string; changes?: { place?: string }; ok?: boolean }[]
 }
 
 const flat = (text: string): string => text.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
@@ -47,20 +47,63 @@ export function journalSentenceGood(raw: unknown): boolean {
   if (!line) return false
   if (!/^[A-Z]/.test(line)) return false
   if (!/[.!?]$/.test(line)) return false
+  // a thin intention is not a result: the page says what he really did
+  if (/^(?:Today\s+)?I\s+set\s+out\s+to\b/i.test(line)) return false
   return line.split(/\s+/).filter(Boolean).length >= 4
 }
 
-/** The day's plain summary sentence, used when the memory writer gives only a fragment. */
+/**
+ * The day's plain summary sentence, used when the memory writer gives only a
+ * fragment or a thin intention. It names the real acts of the part he is in,
+ * in his own act words, so the journal says what he really did.
+ */
 export function daySummarySentence(state: JournalState): string {
   const hour = Number.isFinite(state.hour) ? Number(state.hour) : undefined
+  const day = state.localDate || ''
+  const parts = state.plan?.parts ?? []
+  const part = hour !== undefined ? parts.find((p) => p && Number.isFinite(Number(p.startHour)) && Number.isFinite(Number(p.endHour)) && hour >= Number(p.startHour) && hour < Number(p.endHour)) : undefined
+  const start = part && Number.isFinite(Number(part.startHour)) ? Number(part.startHour) : undefined
+  const end = part && Number.isFinite(Number(part.endHour)) ? Number(part.endHour) : undefined
+  const seen = new Set<string>()
+  const phrases: string[] = []
+  const list = (state.decisions ?? []).filter((d) => {
+    if (!d || !d.action || d.ok === false || d.action === 'obey') return false
+    const at = Date.parse(String(d.at ?? ''))
+    if (!Number.isFinite(at)) return false
+    if (day && localDateKey(new Date(at)) !== day) return false
+    if (start !== undefined && end !== undefined) {
+      const h = localHour(new Date(at))
+      if (!(h >= start && h < end)) return false
+    }
+    return true
+  })
+  for (const d of list.slice(-12)) {
+    const place = String(d.place ?? d.changes?.place ?? '')
+    const phrase = plainActPhrase(d.action, d.params ?? {}, place)
+    const key = flat(phrase)
+    if (!phrase || seen.has(key)) continue
+    seen.add(key)
+    phrases.push(phrase)
+    if (phrases.length >= 4) break
+  }
+  if (phrases.length) {
+    const joined = phrases.length === 1 ? phrases[0] : `${phrases.slice(0, -1).join(', ')} and ${phrases[phrases.length - 1]}`
+    const line = plainJournalText(`Today I ${joined}.`)
+    if (journalSentenceGood(line)) return line
+  }
   const raw = openPartSentence(state.plan as never, hour) || String(state.plan?.goal ?? '')
   const goal = plainPartWhat(raw).replace(/[.!?]+$/g, '').trim()
-  if (!goal) return 'I kept to my day in the yard and did what I could.'
+  if (!goal) {
+    const last = state.decisions?.slice().reverse().find((d) => d && d.action && d.ok !== false && d.action !== 'obey')
+    const line = last ? `Today I ${plainActPhrase(last.action, last.params ?? {}, String(last.place ?? last.changes?.place ?? ''))}.` : 'I kept to my day in the yard and did what I could.'
+    const clean = plainJournalText(line)
+    return journalSentenceGood(clean) ? clean : 'I kept to my day in the yard and did what I could.'
+  }
   if (/^I\b/i.test(goal)) {
     const line = goal[0]!.toUpperCase() + goal.slice(1)
     return /[.!?]$/.test(line) ? line : `${line}.`
   }
-  return `Today I set out to ${goal[0]!.toLowerCase() + goal.slice(1)}.`
+  return `Today I worked on this: ${goal[0]!.toLowerCase() + goal.slice(1)}.`
 }
 
 /** The plan window a journal line belongs to, on the owner's clock. */
@@ -216,6 +259,7 @@ export function tidyJournal(state: JournalState): string[] {
   const list = Array.isArray(state.journal) ? state.journal : []
   const seenText = new Set<string>()
   const seenPart = new Set<string>()
+  const seenBlock = new Set<string>()
   const keptReversed: JournalLike[] = []
   const changes: string[] = []
   const summary = daySummarySentence(state)
@@ -234,8 +278,9 @@ export function tidyJournal(state: JournalState): string[] {
     if (text !== rawText) changes.push(`diary words: ${text.slice(0, 80)}`)
     const block = typeof entry.block === 'string' ? plainJournalText(entry.block) : entry.block
     const partKey = journalPartOf(state, String(entry.at ?? ''))
+    const blockKey = flat(String(block ?? ''))
     const key = flat(text)
-    if (!key || seenText.has(key) || (partKey && seenPart.has(partKey))) {
+    if (!key || seenText.has(key) || (partKey && seenPart.has(partKey)) || (blockKey && seenBlock.has(blockKey))) {
       changes.push(`dropped duplicate journal line "${text.slice(0, 60)}"`)
       continue
     }
@@ -254,6 +299,7 @@ export function tidyJournal(state: JournalState): string[] {
     }
     seenText.add(flat(text))
     if (partKey) seenPart.add(partKey)
+    if (blockKey) seenBlock.add(blockKey)
     keptReversed.push(entry)
   }
   if (changes.length) state.journal = keptReversed.reverse()

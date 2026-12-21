@@ -106,15 +106,15 @@ import {
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
 import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from './mind/pondering'
-import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, recentWonderOf, tidyWonders, wonderHasTimePhrase, wonderIsHereThing, wonderIsTemplatePlace, wonderKey, wonderNameOk, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
+import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, plainWonderText, recentWonderOf, tidyWonders, wonderHasTimePhrase, wonderIsHereThing, wonderIsTemplatePlace, wonderKey, wonderNameOk, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { plainWriting } from '../shared/words'
-import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPaintingName, plainPartWhat, plainPlanWhyFor, sayLineBad, varyRepeatReason } from '../shared/say'
+import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPaintingName, plainPartWhat, plainPlanWhyFor, sayFitsAct, sayLineBad, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, ensureDayDream, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
 import { dayCarryBecause, dayCloseLineGrounded, closeHistoryOf, markDayCarryUsed, moodBandOf, openDayCarry, recordDayClose } from '../shared/day-carry'
 import { OWN_NOTICE_MAX_PER_DAY, markOwnNoticeFollowed, ownNoticesOn, ownThingNoticeCandidate, ownThingsOf, recordOwnThingNotice } from '../shared/own-things'
-import { aspirationRepeatsWantProject, dreamIsReplay } from '../shared/inner-life'
+import { aspirationPlaceBad, aspirationRepeatsWantProject, dreamIsReplay, dreamSceneBad, dreamThingOk } from '../shared/inner-life'
 import { buildWishes, oldOpenWishes, openWishes, resolveOldWishes } from './mind/wishes'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
 import { canonicalPlace, collectBlockedActs, goalTitleOf, intentionActionOf, intentionAfterAct, isActBlocked, keepThought, markBlockedAct, newIntentionFromChoice, runBlock, settleLoopPaint } from './mind/loop'
@@ -17762,4 +17762,138 @@ await checkAsync(471, 'on the exact q46 fixture run the own-work notice adds no 
   } finally {
     globalThis.fetch = realFetch
   }
+})
+
+
+const q47Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q47-own-proof.json'), 'utf8')) as CreatureState
+const q47Now = new Date('2026-12-21T18:30:00.000Z')
+const q47Soul = (s: CreatureState): ReturnType<typeof defaultSoul> => {
+  const soul = defaultSoul()
+  soul.memory.innerLife = mergeInnerLife({
+    dreams: s.dreams,
+    aspirations: s.aspirations,
+    insights: s.insights ?? [],
+    answers: s.answers ?? [],
+  })
+  return soul
+}
+
+// Check 472: on the exact q47 state two living aspirations mean one thing, and
+// workbench is not a real place. One want stays alive, with a real place only.
+check(472, 'on the exact q47 state duplicate aspirations collapse to one want with a real place and no workbench', () => {
+  const s = q47Raw()
+  const soul = q47Soul(s)
+  const before = activeAspirations(soul.memory.innerLife)
+  if (before.length < 2) return `the q47 living aspirations did not load: ${before.length}`
+  const evs = repairVerbatimAspirations(s, soul, q47Now)
+  if (!evs.length) return 'the q47 aspirations were not repaired'
+  const alive = activeAspirations(soul.memory.innerLife)
+  if (alive.length !== 1) return `the q47 repair left ${alive.length} living aspiration(s), not one`
+  const words = alive[0]!.words
+  if (/workbench/i.test(words)) return `the living aspiration still names workbench: ${words}`
+  if (aspirationPlaceBad(words)) return `the living aspiration names a place that is not real: ${words}`
+  if (!/\b(studio|sandbox|greenhouse|garden|porch|house|desk|water seat|middle|board)\b/i.test(words)) return `the living aspiration names no real place: ${words}`
+  if ((s.aspirations ?? []).some((a) => /workbench/i.test(String(a.words ?? '')) || /workbench/i.test(String(a.whyChanged ?? '')))) return 'a stored aspiration line still names workbench'
+  const dup = (s.aspirations ?? []).find((a) => a.alive === false && /keep making things in my own way/i.test(a.words))
+  if (!dup) return 'the duplicate living aspiration was not kept as changed'
+  if (!dup.whyChanged || !/the day changed it: I /i.test(dup.whyChanged)) return `the changed duplicate has no real day reason: ${dup.whyChanged}`
+  if (repairVerbatimAspirations(s, soul, q47Now).length) return 'the q47 aspiration repair is not idempotent'
+  return null
+})
+
+// Check 473: on the exact q47 state the glued-fragment dream is rebuilt from
+// the real porch he looked at, as one whole scene with one place.
+check(473, 'on the exact q47 state the glued-fragment dream is rebuilt from the real thing he looked at with one place', () => {
+  const s = q47Raw()
+  const soul = q47Soul(s)
+  const bad = (s.dreams ?? []).find((d) => /porch over|chair faces|path lies below/i.test(String(d.words ?? '')))
+  if (!bad) return 'the q47 glued-fragment dream did not load'
+  const evs = ensureDayDream(s, soul, q47Now)
+  if (!evs.length) return 'the q47 fragment dream was not repaired in the daytime'
+  const dreams = s.dreams ?? []
+  if (dreams.some((d) => /porch over|chair faces|path lies below/i.test(String(d.words ?? '')))) return 'the glued-fragment dream stayed in state'
+  const own = dreams.filter((d) => d.own === true && d.source?.kind === 'day')
+  if (own.length !== 1) return `the q47 repair left ${own.length} own day dreams, not one`
+  const d = own[0]!
+  if (dreamSceneBad(d as never)) return `the rebuilt dream is still not one whole scene: ${JSON.stringify(d)}`
+  if (!(d.scene?.things ?? []).every((t) => dreamThingOk(t))) return `the rebuilt dream has a fragment thing: ${JSON.stringify(d.scene?.things)}`
+  if (!/porch/i.test(d.words)) return `the rebuilt dream did not use the real porch he looked at: ${d.words}`
+  const atCount = (String(d.words).match(/\bat\s+(?:the\s+)?[a-z]/gi) ?? []).length
+  if (atCount !== 1) return `the rebuilt dream must say one place once, not ${atCount}: ${d.words}`
+  if (/porch over|chair faces|path lies below/i.test(String(d.source?.words ?? ''))) return `the rebuilt dream source still has fragments: ${d.source?.words}`
+  if (!evs.length) return 'the rebuilt dream produced no event'
+  if (ensureDayDream(s, soul, q47Now).length) return 'the q47 dream repair is not idempotent'
+  if (addOwnDream(mergeInnerLife({}), { words: 'I saw porch over, chair faces and path lies below in a blue dream at porch', things: ['porch over', 'chair faces', 'path lies below'], colour: 'blue', sourceKind: 'day', sourceWords: 'porch over, chair faces, path lies below', at: q47Now.toISOString() }, q47Now).length)
+    return 'a glued-fragment dream was accepted as a new dream'
+  return null
+})
+
+// Check 474: on the exact q47 state the thin intention is replaced by real
+// acts, and one block holds one entry, not two.
+check(474, 'on the exact q47 state the thin journal line becomes real acts and one block holds one entry', () => {
+  const s = q47Raw()
+  const thin = (s.journal ?? []).find((j) => String(j.at ?? '').startsWith('2026-12-21T16:01:20'))
+  if (!thin || !/^Today I set out to/i.test(String(thin.text ?? ''))) return 'the q47 thin journal line did not load'
+  const blocks = (s.journal ?? []).map((j) => String(j.block ?? '')).filter((b) => /find an answer/i.test(b))
+  if (blocks.length < 2) return `the q47 duplicate block entries did not load: ${blocks.length}`
+  tidyJournal(s)
+  const list = (s.journal ?? []) as { at?: string; block?: string; text?: string }[]
+  if (!list.length) return 'the q47 journal lost every entry'
+  if (list.some((j) => !journalSentenceGood(j.text))) return `a q47 journal line is not a whole plain sentence: ${JSON.stringify(list)}`
+  if (list.some((j) => /^(?:Today\s+)?I\s+set\s+out\s+to\b/i.test(String(j.text ?? '')))) return 'the thin intention stayed in the journal'
+  const block = list.filter((j) => /find an answer to my question about brushes/i.test(String(j.block ?? '')))
+  if (block.length !== 1) return `the duplicate block kept ${block.length} entries instead of one`
+  const atThin = list.find((j) => String(j.at ?? '').startsWith('2026-12-21T16:01:20'))
+  if (!atThin) return 'the 16:01Z journal entry disappeared instead of becoming real acts'
+  if (!/\b(walk|walked|look|looked|paint|painted|think|thought|sat|sit|stand|stood|read|wrote)\b/i.test(String(atThin.text ?? ''))) return `the 16:01Z journal line names no real act: ${atThin.text}`
+  if (journalSentenceGood('Today I set out to find an answer or read what is here.')) return 'a thin intention line was accepted as a journal sentence'
+  if (tidyJournal(s).length) return 'the q47 journal repair is not idempotent'
+  return null
+})
+
+// Check 475: on the exact q47 state a walk line that promises a later look is
+// repaired to describe the walk he is doing now.
+check(475, 'on the exact q47 state the walk say line is repaired to match the act now', () => {
+  const s = q47Raw()
+  const d0 = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T18:01:48'))
+  if (!d0) return 'the q47 walk decision did not load'
+  if (d0.action !== 'walk') return `the q47 decision is not a walk: ${d0.action}`
+  if (sayFitsAct(d0.action, d0.params, d0.say)) return `the wrong q47 walk line was accepted: ${d0.say}`
+  if (sayFitsAct('walk', { to: 'house' }, 'I will look for a new subject to paint')) return 'a walk promising a later look was accepted'
+  if (!sayFitsAct('ask', {}, 'I will write to him and ask about the gate')) return 'a real ask line was refused'
+  const fixes = tidySpeech(s)
+  if (!fixes) return 'the q47 walk say line was not repaired'
+  const d = (s.decisions ?? []).find((x) => String(x.at ?? '').startsWith('2026-12-21T18:01:48'))
+  if (!d) return 'the q47 walk decision disappeared after repair'
+  if (String(d.say) === 'I will look for a new subject to paint') return 'the walk line stayed unchanged'
+  if (!sayFitsAct(d.action, d.params, d.say)) return `the repaired walk line still does not match the act: ${d.say}`
+  if (/^I will look for/i.test(String(d.say ?? ''))) return `the repaired walk line still promises a later look: ${d.say}`
+  if (!/\bwalk\b/i.test(String(d.say ?? '')) && !/\b(to the house|house)\b/i.test(String(d.say ?? ''))) return `the repaired walk line does not describe the walk: ${d.say}`
+  if (tidySpeech(s) !== 0) return 'the q47 speech repair is not idempotent'
+  return null
+})
+
+// Check 476: on the exact q47 state quoted fragments are not wonders, and each
+// wonder is a plain thing he wonders about.
+check(476, 'on the exact q47 state quoted fragments are repaired into plain wonders with no quote', () => {
+  const s = q47Raw()
+  const quoted = (s.wonders ?? []).filter((w) => /["\u201c\u201d]|^I was thinking\b|^I remember\b|^Corbin said\b/i.test(String(w.text ?? '')))
+  if (quoted.length < 2) return `the q47 quoted wonders did not load: ${quoted.length}`
+  tidyWonders(s, q47Now)
+  for (const w of s.wonders ?? []) {
+    const text = String(w.text ?? '')
+    if (/["\u201c\u201d]/.test(text)) return `a q47 wonder text still has quotes: ${text}`
+    if (/^I was thinking\b/i.test(text) || /^I remember\b/i.test(text) || /^Corbin said\b/i.test(text)) return `a q47 wonder still quotes memory or speech: ${text}`
+  }
+  const notebook = (s.wonders ?? []).find((w) => /notebook/i.test(String(w.what ?? '')))
+  if (!notebook || /^I was thinking\b/i.test(String(notebook.text ?? ''))) return `the notebook wonder is not plain: ${JSON.stringify(notebook)}`
+  const point = (s.wonders ?? []).find((w) => /^the point$/i.test(String(w.what ?? '')))
+  if (!point || !/point/i.test(String(point.text ?? ''))) return `the point wonder is not plain: ${JSON.stringify(point)}`
+  if (plainWonderText('the notebook', 'I was thinking "looking at the notebook"') !== 'I wonder about the notebook.')
+    return `plainWonderText did not make a plain wonder: ${plainWonderText('the notebook', 'I was thinking "looking at the notebook"')}`
+  if (plainWonderText('the seed pot', 'I am curious about the seed pot') !== 'I am curious about the seed pot')
+    return 'plainWonderText changed a good plain wonder'
+  if (tidyWonders(s, q47Now).length) return 'the q47 wonder repair is not idempotent'
+  return null
 })

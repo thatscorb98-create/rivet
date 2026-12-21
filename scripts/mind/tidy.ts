@@ -1,6 +1,6 @@
 import type { CreatureState } from '../../shared/types'
 import { isActLabel, plainWriting, realWords, wholeTitle } from '../../shared/words'
-import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSay, reasonHasFixedTail, sayLineBad, varyRepeatReason } from '../../shared/say'
+import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSay, reasonHasFixedTail, sayFitsAct, sayLineBad, varyRepeatReason } from '../../shared/say'
 import { tidySubject } from '../../shared/painting'
 import { askPartMatches, askPartText, askPartWhy } from '../../shared/asks'
 import { goalNeedsPlain, openPartSentence, partWhyFor, pausedPartNote, planGoalFor, plainObservationNote, plainPlanWhy } from './dayplan'
@@ -513,7 +513,7 @@ export function tidySpeech(state: CreatureState): number {
     // A recorded act keeps a real plain line. Old walk and stand records with
     // an empty say are filled from the act's own verb and place, never a feeling.
     const oldSay = String(d.say ?? '')
-    if (!plainWriting(oldSay) || isActLabel(oldSay)) {
+    if (!plainWriting(oldSay) || isActLabel(oldSay) || !sayFitsAct(d.action, params, oldSay)) {
       const fixedSay = `I ${plainActPhrase(d.action, params, place)}`
       if (fixedSay !== d.say) {
         d.say = fixedSay

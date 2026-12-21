@@ -10,7 +10,7 @@ import type { Soul } from '../../shared/soul'
 import { moodOf } from '../../shared/mood'
 import { activeAspirations, openDreams } from '../../shared/inner-life'
 import { extractThing, tidySubject } from '../../shared/painting'
-import { addWonder, cleanWonderWhat, isWonderQuestionLine, placeAllDone, placeAllDoneToday, recentWonderOf, wonderHasTimePhrase, wonderIsHereThing, wonderIsPlaceThing, wonderIsTemplatePlace, wonderKey, wonderNameOk, wonderPlaceOf } from '../../shared/wonders'
+import { addWonder, cleanWonderWhat, isWonderQuestionLine, plainWonderText, placeAllDone, placeAllDoneToday, recentWonderOf, wonderHasTimePhrase, wonderIsHereThing, wonderIsPlaceThing, wonderIsTemplatePlace, wonderKey, wonderNameOk, wonderPlaceOf } from '../../shared/wonders'
 import { plainWriting } from '../../shared/words'
 import { carryQuestion, lookupMatchesThought, lookupRepeatsWonder } from '../../shared/questions'
 import { isOutsideWorldScienceQuestion, isWorthwhileQuestion, isWorldScienceTopicName, READ_TOPIC, topicFromQuestion } from '../../shared/thought-topics'
@@ -590,12 +590,16 @@ function wonderTopicText(what: string, detail: string, question: string): string
     .replace(/^the sky is\s*/i, 'I see the sky is ')
     .replace(/^it says:\s*/i, 'I read in my note ')
     .replace(/^it is still wet/i, 'I see it is still wet')
-  if (direct && direct !== d) return plainWriting(direct)
-  const quote = d.match(/"([^"]{4,})"/)
-  if (quote) return plainWriting(quote[1])
-  if (/^you\b/i.test(d)) return plainWriting(d.replace(/^you\b/i, 'I'))
-  if (d && d.toLowerCase() !== String(what ?? '').toLowerCase()) return plainWriting(d)
-  return plainWriting(`I want to know more about ${what}`)
+  let line = ''
+  if (direct && direct !== d) line = plainWriting(direct)
+  else {
+    const quote = d.match(/"([^"]{4,})"/)
+    if (quote) line = plainWriting(quote[1])
+    else if (/^you\b/i.test(d)) line = plainWriting(d.replace(/^you\b/i, 'I'))
+    else if (d && d.toLowerCase() !== String(what ?? '').toLowerCase()) line = plainWriting(d)
+  }
+  const plain = plainWonderText(what, line)
+  return plain || plainWonderText(what, `I want to know more about ${what}`) || `I wonder about ${what}.`
 }
 
 /**
