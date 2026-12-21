@@ -45,6 +45,7 @@ import { fixIntent, localIntent, parseIntent } from './intent'
 import { moodOf } from '../../shared/mood'
 import { thoughtLine } from '../../shared/answers'
 import { noticeOf } from './notice'
+import { markOwnNoticeFollowed, recordOwnThingNotice } from '../../shared/own-things'
 import {
   activeWonder,
   closeWonderWithTry,
@@ -1965,6 +1966,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // The block is a real choice whatever the yard would have picked first:
     // he chooses from every offered act, including walks, rest and thinking.
     const observation = observeOf({ view, can, cannot, now: clockNow(), blockLeft: remaining, last, recalled: recalledBlock.items })
+    // a true notice of one of his own real things is kept once for the day
+    {
+      const shown = noticeOf(state, clockNow())
+      if (shown?.about === 'own-thing') recordOwnThingNotice(state, clockNow())
+    }
     const ifNull = previousNote ? `\n\nThe block before this one ended like this: ${previousNote}` : ''
     // Every act the yard offers here is on his list, walks, rest and thinking
     // included. Word-less acts are his too, not only the ones that need a word.
@@ -2607,7 +2613,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     if (chosenNow) {
       const carryLineNow = dayCarryBecause(state, clockNow())
-      if (carryLineNow) {
+      if (carryLineNow && chosenNow.reasonKind !== 'own-thing') {
         chosenNow = { ...chosenNow, because: carryLineNow }
         event(state, 'decide', 'yesterday\'s close gives the first reason')
       }
@@ -2643,9 +2649,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     if (!chosen.because) chosen.because = plainSay(stateBecauseOf(state, offer, clockNow()) || quietBecauseOf(state), plainBecauseFor(chosen.action, chosen.params ?? {}))
     const carryReasonNow = /^Because yesterday I wrote:/i.test(chosen.because ?? '')
+    const ownReasonNow = chosen.reasonKind === 'own-thing' || /^Because of what I noticed that is mine:/i.test(chosen.because ?? '')
     // While following a plan part, the because must belong to the act he really
     // does, never another candidate's reason carried from the plan text.
-    if (!carryReasonNow && state.plan && !planPickDone && !askOverride && (!chosen.planChoice || chosen.planChoice === 'follow')) {
+    if (!ownReasonNow && !carryReasonNow && state.plan && !planPickDone && !askOverride && (!chosen.planChoice || chosen.planChoice === 'follow')) {
       const actPhrase = [chosen.doing, offer.label, chosen.action].filter(Boolean).join(' ')
       if (actPhrase && !reasonMatchesWhat(chosen.because, actPhrase)) {
         const freshActWhy = reasonForAct(actPhrase, chosen.because)
@@ -2656,7 +2663,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // used the line in the last hour. A fresh carried line for another act of
     // the same intention is left as it is.
     const carriedLine = /^I am still with what I chose:/i.test(chosen.because)
-    const guardLine = !carryReasonNow && (!carriedLine || becauseUsedForSameAct(state, chosen.action, chosen.because, clockNow()))
+    const guardLine = !ownReasonNow && !carryReasonNow && (!carriedLine || becauseUsedForSameAct(state, chosen.action, chosen.because, clockNow()))
     if (guardLine) {
       const guardedBecause = chooseBecause(state, chosen.action, offer, chosen.because, clockNow())
       if (guardedBecause.repeated && guardedBecause.because !== chosen.because)
@@ -3032,16 +3039,21 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const paramsOfAct = (chosen.params ?? {}) as Record<string, unknown>
     const prevDecisions = (state.decisions ?? []).slice(-2)
     const keptCarried = /still with what I chose/i.test(String(chosen.because ?? ''))
-    let recordBecause = keptCarried
+    const ownBecauseNow = chosen.reasonKind === 'own-thing' || /^Because of what I noticed that is mine:/i.test(chosen.because ?? '')
+    let recordBecause = ownBecauseNow
       ? plainSay(chosen.because, plainBecauseFor(chosen.action, paramsOfAct, doneAt)) || plainBecauseFor(chosen.action, paramsOfAct, doneAt)
-      : plainBecauseFor(chosen.action, paramsOfAct, doneAt)
-    recordBecause = varyRepeatReason(
-      recordBecause,
-      prevDecisions.map((d) => String(d?.because ?? '')),
-      chosen.action,
-      paramsOfAct,
-      'because',
-    )
+      : keptCarried
+        ? plainSay(chosen.because, plainBecauseFor(chosen.action, paramsOfAct, doneAt)) || plainBecauseFor(chosen.action, paramsOfAct, doneAt)
+        : plainBecauseFor(chosen.action, paramsOfAct, doneAt)
+    if (!ownBecauseNow) {
+      recordBecause = varyRepeatReason(
+        recordBecause,
+        prevDecisions.map((d) => String(d?.because ?? '')),
+        chosen.action,
+        paramsOfAct,
+        'because',
+      )
+    }
     const recChoice = decisionPlan?.choice ?? 'follow'
     const recPartText = decisionPlan?.partText || planPartBefore
     // The displayed plan line comes from this act alone: one plain first-person
@@ -3103,6 +3115,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     }
     state.decisions = [...(state.decisions ?? []), record].slice(-MAX_DECISIONS)
     if (result.success) {
+      // a real act that followed the notice is kept with the notice, and its
+      // reason quotes his own line
+      if (ownBecauseNow) markOwnNoticeFollowed(state, chosen.action, result.timestamp, recordBecause, clockNow())
       const doneWant = openWants(state).find((w) => wantMatchesAct(w, { action: chosen.action, params: chosen.params, doing: chosen.doing, because: chosen.because }))
       if (doneWant) completeWant(state, doneWant.id, result.timestamp)
       if (chosen.projectDrop) {

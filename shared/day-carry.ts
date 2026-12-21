@@ -1,6 +1,7 @@
 import type { CreatureState, DayCarry, DayMoodBand, DayReflection, DayPart, Feeling, Plan } from './types'
 import { openProjectOf } from './projects'
 import { openWants } from './wants'
+import { ownNoticesOn } from './own-things'
 
 /**
  * One day carrying into the next.
@@ -151,6 +152,13 @@ export function dayCloseEvidence(state: CreatureState, day: string): { text: str
     for (const s of arr(project.steps)) if (s && !s.done) add(s.text)
   }
   for (const w of openWants(state)) add(w.text)
+  for (const n of ownNoticesOn(state, day)) {
+    add(n.line)
+    add(n.itemName)
+    add(n.place)
+    add(n.madeDate)
+    add(n.feelsNow)
+  }
   const text = parts.join(' . ')
   return { text, tokens: tokensOf(text) }
 }
@@ -281,7 +289,10 @@ export function buildDayCloseLines(
   noticed = noticed.replace(/^I\s+/i, '').replace(/["'“”]+$/g, '').trim()
   const felt = `I noticed ${noticed.charAt(0).toLowerCase() + noticed.slice(1)}; I felt ${moodWord}.`
 
-  const fallback = [did, unfinished, felt]
+  // one true notice of his own work can be how the day ends, in his own line
+  const ownClose = ownNoticesOn(state, day).slice(-1)[0]
+  const ownNoticed = ownClose && dayCloseLineGrounded(state, ownClose.line, day) ? ownClose.line : ''
+  const fallback = [did, unfinished, ownNoticed || felt]
   const modelLines = splitCloseLines(opts.modelText)
   const modelOk =
     modelLines.length >= 1 &&
@@ -289,7 +300,12 @@ export function buildDayCloseLines(
     modelLines.every((line) => dayCloseLineGrounded(state, line, day)) &&
     modelLines.some((line) => FEEL_WORDS.test(line)) &&
     modelLines.some((line) => UNFINISHED_WORDS.test(line))
-  if (modelOk) return modelLines.slice(0, 3)
+  if (modelOk) {
+    if (ownNoticed && !modelLines.some((l) => l.includes(ownNoticed))) {
+      return [...modelLines.slice(0, 2), ownNoticed].filter(Boolean).slice(0, 3)
+    }
+    return modelLines.slice(0, 3)
+  }
   return fallback.filter((l) => l && dayCloseLineGrounded(state, l, day)).slice(0, 3)
 }
 

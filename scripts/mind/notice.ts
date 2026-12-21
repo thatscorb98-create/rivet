@@ -4,6 +4,8 @@ import { waitingRequest } from '../../shared/requests'
 import { seenFrom } from '../../shared/yard'
 import { statueOf } from '../../shared/statue'
 import { spotOf } from '../../shared/zoo'
+import { ownThingNoticeCandidate, ownNoticeWant } from '../../shared/own-things'
+import type { OwnThingNotice } from '../../shared/types'
 
 /**
  * One real thing in front of him, noticed before he chooses.
@@ -24,6 +26,8 @@ export type Notice = {
   want: string[]
   /** what it is about, for the record */
   about: string
+  /** the true own-thing notice behind this line, when it is one */
+  ownThing?: OwnThingNotice
 }
 
 type Journal = { at: string; text: string; struck?: boolean }[]
@@ -49,6 +53,17 @@ export function noticeOf(state: CreatureState, now: Date = new Date()): Notice |
       line: `Your own request is still waiting: "${waiting.text ?? ''}".`,
       want: ['settle', 'obey'],
       about: 'request',
+    }
+
+  // one of his own real things, near him or in a recent look: a page, a
+  // painting, a built wish or a board pin he wrote himself
+  const own = ownThingNoticeCandidate(state, now)
+  if (own)
+    return {
+      line: own.line,
+      want: ownNoticeWant(own.kind),
+      about: 'own-thing',
+      ownThing: own,
     }
 
   // a picture he judged weak, or one he painted days ago and has not looked at

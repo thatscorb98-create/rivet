@@ -78,7 +78,7 @@ export type Chosen = {
   /** his own reason when he drops the open project */
   projectDrop?: string
   /** the want, dream, project or aspiration that is the reason, set by the loop */
-  reasonKind?: 'want' | 'dream' | 'project' | 'aspiration'
+  reasonKind?: 'want' | 'dream' | 'project' | 'aspiration' | 'own-thing'
   reasonWords?: string
 }
 

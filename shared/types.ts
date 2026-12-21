@@ -780,6 +780,8 @@ export type CreatureState = {
   dayReflections?: DayReflection[]
   /** today's carry from yesterday's close */
   dayCarry?: DayCarry | null
+  /** true notices of his own made things, seen at their real place on a real day */
+  ownNotices?: OwnThingNotice[]
   /** the wonders of his own, each naming one real thing, with its open/tried/let-go end */
   wonders?: {
     id?: string
@@ -972,6 +974,27 @@ export type CognitiveEvent = {
   tokens?: number
 }
 
+/** A real thing he made: a page, a painting, a built wish or a board pin. */
+export type OwnThingKind = 'painting' | 'page' | 'built' | 'pin'
+
+/** One true notice of his own work, naming the thing, its real day and a real feeling. */
+export type OwnThingNotice = {
+  at: string
+  /** local date the notice happened, YYYY-MM-DD */
+  day: string
+  kind: OwnThingKind
+  itemId: string
+  itemName: string
+  place: string
+  madeDay: number | null
+  madeDate: string
+  line: string
+  feltThen?: string
+  feelsNow: string
+  /** the real act that followed this notice, when one did */
+  followedBy?: { action: string; at: string; because: string }
+}
+
 /** One decision he made, what he chose, and whether the world took it. */
 export type DecisionRecord = {
   at: string
@@ -996,7 +1019,7 @@ export type DecisionRecord = {
   /** what the world really changed, as the action reported it */
   changes?: Record<string, string | number | boolean>
   /** the want, dream, project or aspiration that was the reason, in his own words */
-  reasonKind?: 'want' | 'dream' | 'project' | 'aspiration'
+  reasonKind?: 'want' | 'dream' | 'project' | 'aspiration' | 'own-thing'
   reasonWords?: string
   /** the interest that pulled this act, and how (walk, look, wonder, paint) */
   pulledInterest?: string

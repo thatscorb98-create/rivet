@@ -113,6 +113,7 @@ import { tidyPlainText, tidySpeech } from './mind/tidy'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, ensureDayDream, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
 import { dayCarryBecause, dayCloseLineGrounded, closeHistoryOf, markDayCarryUsed, moodBandOf, openDayCarry, recordDayClose } from '../shared/day-carry'
+import { OWN_NOTICE_MAX_PER_DAY, markOwnNoticeFollowed, ownNoticesOn, ownThingNoticeCandidate, ownThingsOf, recordOwnThingNotice } from '../shared/own-things'
 import { aspirationRepeatsWantProject, dreamIsReplay } from '../shared/inner-life'
 import { buildWishes, oldOpenWishes, openWishes, resolveOldWishes } from './mind/wishes'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
@@ -187,6 +188,8 @@ import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from '
 import { MAKES_THINGS, REAL_WORK, blockIsFull, dayBalance, longestRun, narrowedToWork, stillRunReason } from './mind/day'
 import { BED_THIRST_HOURS, GARDEN_STAGE_HOURS, GARDEN_TEND_BOOST, bedRipe, bedStageKey, bedStageOf, bedsOf, dryBedHours, syncWorld } from '../shared/world'
 import { localChosen } from './mind/loop'
+import { noticeOf } from './mind/notice'
+import { reasonForAct as ownWorkReasonForAct } from '../shared/reasons'
 import { beginStatue, statueOf, STATUE_STAGES } from '../shared/statue'
 import {
   BARROW_HOME,
@@ -17556,4 +17559,207 @@ check(466, 'on the exact q45 state a verbatim aspiration is repaired into a long
   }
   if (activeAspirations(soul.memory.innerLife).some((a) => aspirationRepeatsWantProject(a.words, avoid))) return 'a verbatim aspiration stayed alive'
   return null
+})
+
+const q46Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q46-own-things.json'), 'utf8')) as CreatureState
+const q46Now = new Date('2026-12-21T18:30:00.000Z')
+const q46At = (place: string): CreatureState => {
+  const s = q46Raw()
+  s.place = place
+  s.spot = { x: spotOf(place).x, z: spotOf(place).z }
+  s.localDate = '2026-12-21'
+  s.hour = 13.5
+  s.ownNotices = []
+  return s
+}
+
+// Check 467: on the exact q46 state a notice fires only at the real place of a
+// real made thing, and names the thing and its real day in his own words.
+check(467, 'on the exact q46 state an own-work notice fires only at its real place and names the real thing and day', () => {
+  const s = q46Raw()
+  const things = ownThingsOf(s)
+  if (things.length < 40) return `the q46 made things did not load: ${things.length}`
+  const kinds = new Set(things.map((t) => t.kind))
+  for (const k of ['painting', 'page', 'built', 'pin']) if (!kinds.has(k as never)) return `own things miss a real kind: ${k}`
+  const home = q46At('house')
+  if (ownThingNoticeCandidate(home, q46Now)) return 'an own-work notice fired at the house, where no made thing is'
+  if (noticeOf(home, q46Now)?.ownThing) return 'the notice at the house claims an own thing'
+  const want: Record<string, { kind: string; name: string; date: string }> = {
+    studio: { kind: 'painting', name: 'the wheelbarrow', date: '2026-12-21' },
+    journal: { kind: 'page', name: 'a page', date: '2026-12-21' },
+    greenhouse: { kind: 'built', name: 'the dark blue pot', date: '2026-12-13' },
+    middle: { kind: 'built', name: 'the monument', date: '2026-12-13' },
+    board: { kind: 'pin', name: 'I am not free either', date: '2026-12-21' },
+  }
+  const lines = new Set<string>()
+  for (const [place, exp] of Object.entries(want)) {
+    const p = q46At(place)
+    const c = ownThingNoticeCandidate(p, q46Now)
+    if (!c) return `no own-work notice at the real place ${place}`
+    if (c.place !== place) return `the notice at ${place} names another place: ${c.place}`
+    if (c.kind !== exp.kind) return `the notice at ${place} has the wrong kind: ${c.kind}`
+    if (!c.line.includes(exp.name)) return `the notice at ${place} does not name its real thing: ${c.line}`
+    if (!c.line.includes(exp.date)) return `the notice at ${place} does not name the real day: ${c.line}`
+    if (!c.line.includes('day ') && !c.line.includes(exp.date)) return `the notice at ${place} has no real day phrase: ${c.line}`
+    const direct = things.find((t) => t.id === c.itemId)
+    if (!direct) return `the notice at ${place} names no real made item: ${c.itemId}`
+    if (direct.name !== c.itemName || direct.place !== c.place) return `the notice at ${place} changed the item: ${JSON.stringify(c)}`
+    if (!/I (painted|wrote|built|pinned)\b/.test(c.line)) return `the notice at ${place} is not in his own plain line: ${c.line}`
+    if (place === 'journal' && !/reeds/i.test(c.line)) return `the page notice did not use his own page words: ${c.line}`
+    if (place === 'studio' && !/curious/i.test(c.line)) return `the painting notice did not use what he felt then: ${c.line}`
+    const n = noticeOf(p, q46Now)
+    if (!n || n.about !== 'own-thing' || !n.ownThing || n.line !== c.line) return `noticeOf did not surface the true own notice at ${place}`
+    lines.add(c.line)
+  }
+  if (lines.size < 5) return 'the own-work notices collapsed to a template'
+  // looking at the pot from elsewhere in a recent real act is looking at it
+  const look = q46At('house')
+  look.decisions = [
+    ...(look.decisions ?? []).slice(-2),
+    {
+      at: '2026-12-21T18:25:00.000Z',
+      action: 'examine',
+      params: {},
+      because: 'I looked at the pot',
+      say: '',
+      think: '',
+      notice: '',
+      consider: '',
+      interest: '',
+      next: '',
+      ok: true,
+      result: 'You examined the dark blue pot on the greenhouse bench.',
+      secs: 20,
+      model: null,
+    } as unknown as DecisionRecord,
+  ]
+  const byLook = ownThingNoticeCandidate(look, q46Now)
+  if (!byLook || byLook.kind !== 'built' || !byLook.line.includes('the dark blue pot')) return `looking at the pot from another place gave no notice: ${JSON.stringify(byLook)}`
+  return null
+})
+
+// Check 468: the same thing is never noticed twice in one day, and only a few
+// own-work notices happen in one day.
+check(468, 'on the exact q46 state the same thing is not noticed twice in a day and the daily count stays low', () => {
+  const pot = q46At('greenhouse')
+  const first = recordOwnThingNotice(pot, q46Now)
+  if (!first || !first.line.includes('the dark blue pot')) return 'the pot was not noticed at the greenhouse'
+  const again = recordOwnThingNotice(pot, q46Now)
+  if (again) return `the same pot was noticed twice in one day: ${again.line}`
+  if (ownNoticesOn(pot, '2026-12-21').length !== 1) return 'the pot notice count is wrong'
+  if (ownThingNoticeCandidate(pot, q46Now)) return 'the same pot still offers a second notice today'
+  const studio = q46At('studio')
+  const ids: string[] = []
+  for (let i = 0; i < OWN_NOTICE_MAX_PER_DAY + 2; i += 1) {
+    const n = recordOwnThingNotice(studio, q46Now)
+    if (n) ids.push(n.itemId)
+  }
+  if (ids.length > OWN_NOTICE_MAX_PER_DAY) return `too many own-work notices in one day: ${ids.length}`
+  if (ids.length < 2) return `too few own-work notices at the studio: ${ids.length}`
+  if (new Set(ids).size !== ids.length) return `the same studio work was noticed twice: ${ids.join(', ')}`
+  if (OWN_NOTICE_MAX_PER_DAY > 3) return `the daily own-work notice cap is not low: ${OWN_NOTICE_MAX_PER_DAY}`
+  if (recordOwnThingNotice(studio, q46Now)) return 'a studio notice fired past the daily cap'
+  const nextDay = q46At('greenhouse')
+  nextDay.localDate = '2026-12-22'
+  nextDay.ownNotices = [...(pot.ownNotices ?? [])]
+  const tomorrow = recordOwnThingNotice(nextDay, new Date('2026-12-22T13:00:00.000Z'))
+  if (!tomorrow || tomorrow.itemId !== first.itemId || tomorrow.day !== '2026-12-22') return 'the pot cannot be noticed on a new day'
+  return null
+})
+
+// Check 469: a real act can follow an own-work notice and its reason quotes the
+// notice line; the act is a real act on the map.
+check(469, 'on the exact q46 state an act that follows an own-work notice is a real act and its reason quotes the notice', () => {
+  const s = q46At('studio')
+  const n = recordOwnThingNotice(s, q46Now)
+  if (!n) return 'no own-work notice at the studio'
+  const reason = ownWorkReasonForAct(s, defaultSoul(), {
+    action: 'examine',
+    params: {},
+    doing: 'look closer at the painting',
+    because: '',
+  })
+  if (!reason || reason.kind !== 'own-thing') return `the act after the notice has no own-work reason: ${JSON.stringify(reason)}`
+  if (!reason.line.includes(n.line)) return `the reason does not quote the notice: ${reason.line}`
+  const res = perform({ state: s, soul: defaultSoul(), action: 'examine', params: {}, now: q46Now, madeDir: made, secs: 30 })
+  if (!res.success) return `the act after the notice did not run on the map: ${res.message}`
+  const at = String(res.changes?.place ?? s.place ?? '')
+  if (at !== 'studio') return `the act after the notice did not happen at the studio: ${at}`
+  if (!/wheelbarrow|studio/i.test(res.message) && !/wheelbarrow|studio/i.test(res.observations?.[0] ?? '')) return `the map did not answer the act at the studio: ${res.message}`
+  if (!markOwnNoticeFollowed(s, 'examine', res.timestamp, reason.line, q46Now)) return 'the real act did not mark the open notice followed'
+  const kept = s.ownNotices?.[0]?.followedBy
+  if (!kept || kept.action !== 'examine' || !kept.because.includes(n.line)) return `the notice did not keep the real act and quoted reason: ${JSON.stringify(kept)}`
+  const other = q46At('greenhouse')
+  other.ownNotices = [...(s.ownNotices ?? [])]
+  const away = ownWorkReasonForAct(other, defaultSoul(), { action: 'sit', params: {}, doing: 'sit a while', because: '' })
+  if (away && away.kind === 'own-thing') return 'a closed notice gave a reason away from its place'
+  return null
+})
+
+// Check 470: the day close can carry one of his own-work notices, in his line.
+check(470, 'on the exact q46 state the day close can carry one own-work notice', () => {
+  const s = q46At('studio')
+  const n = recordOwnThingNotice(s, q46Now)
+  if (!n) return 'no own-work notice at the studio'
+  const close = recordDayClose(s, q46Now, 'own', null)
+  if (!close.lines || close.lines.length < 1 || close.lines.length > 3) return `the close line count is wrong: ${JSON.stringify(close.lines)}`
+  const carried = close.lines.filter((l) => l === n.line || l.includes(n.line))
+  if (!carried.length) return `the day close did not carry the own notice: ${JSON.stringify(close.lines)}`
+  if (carried.length > 1) return `the day close carried the notice more than once: ${JSON.stringify(close.lines)}`
+  if (!dayCloseLineGrounded(s, n.line, '2026-12-21')) return 'the carried own notice line is not grounded in the day'
+  if (!close.noticed?.includes(n.line) && !close.lines.includes(n.line)) return 'the close record did not keep the own notice line'
+  if ((closeHistoryOf(s) ?? []).length !== 1) return 'the close history did not keep the one close'
+  return null
+})
+
+// Check 471: no extra model call per act, measured in a fixture run with the
+// exact q46 state, and the own-work helpers themselves make no model call.
+await checkAsync(471, 'on the exact q46 fixture run the own-work notice adds no extra model call per act', async () => {
+  const s = q46At('studio')
+  const calls: string[] = []
+  const realFetch = globalThis.fetch
+  globalThis.fetch = (async (input: unknown, init?: unknown) => {
+    calls.push(String(input))
+    return (realFetch as unknown as (a: unknown, b?: unknown) => Promise<unknown>)(input, init)
+  }) as typeof fetch
+  try {
+    const pureBefore = calls.length
+    const shown = noticeOf(s, q46Now)
+    if (shown?.about !== 'own-thing') return 'the fixture state at the studio did not offer the own-work notice'
+    recordOwnThingNotice(s, q46Now)
+    ownWorkReasonForAct(s, defaultSoul(), { action: 'look', params: {}, doing: 'look closer at the painting', because: '' })
+    recordDayClose(s, q46Now, 'own', null)
+    if (calls.length !== pureBefore) return `the own-work notice made ${calls.length - pureBefore} model call(s) by itself`
+    s.ownNotices = []
+    if (s.plan) {
+      s.plan = {
+        ...s.plan,
+        startedAt: new Date(q46Now.getTime() - 1000).toISOString(),
+        endsAt: new Date(q46Now.getTime() + 45_000).toISOString(),
+        acts: [],
+        decided: 0,
+        outcome: 'running',
+      }
+    }
+    writeFileSync(modeFile, 'normal')
+    const before = (s.decisions ?? []).length
+    const out = await runBlock({
+      state: s,
+      soul: defaultSoul(),
+      now: q46Now,
+      madeDir: made,
+      blockSecs: 45,
+      budgetMs: 15_000,
+      checkpoint: () => {},
+      log: () => {},
+    })
+    const took = out.decisions || (s.decisions ?? []).length - before
+    if (took < 1) return `the fixture run made no real act (${out.why})`
+    if (!(s.ownNotices ?? []).length) return 'the fixture run at the studio did not record a true own-work notice'
+    if (calls.length > took) return `the fixture run made ${calls.length} model call(s) for ${took} act(s), so an act paid an extra call`
+    return null
+  } finally {
+    globalThis.fetch = realFetch
+  }
 })

@@ -4,6 +4,7 @@ import { activeAspirations, openDreams } from './inner-life'
 import { openWants } from './wants'
 import { openProjectOf, projectStepFits } from './projects'
 import type { Chosen } from '../scripts/mind/decide'
+import { latestOpenOwnNotice, ownNoticeFitsAct } from './own-things'
 
 /**
  * A real act can have a want, a dream, a project step or an aspiration as its
@@ -11,7 +12,7 @@ import type { Chosen } from '../scripts/mind/decide'
  * percent or a number. No model call is made here.
  */
 
-export type Reason = { kind: 'want' | 'dream' | 'project' | 'aspiration'; words: string; line: string }
+export type Reason = { kind: 'want' | 'dream' | 'project' | 'aspiration' | 'own-thing'; words: string; line: string }
 
 const clean = (raw: unknown): string => String(raw ?? '').replace(/\s+/g, ' ').trim()
 const STOP = new Set(
@@ -77,6 +78,16 @@ export function wantMatchesAct(want: Want, act: ActForReason): boolean {
  * aspiration. Null when none of them names the act.
  */
 export function reasonForAct(state: CreatureState, soul: Soul | undefined, act: ActForReason): Reason | null {
+  // a true notice of his own work can lead the next real act, and the reason
+  // quotes his own notice line word for word
+  const ownNotice = latestOpenOwnNotice(state)
+  if (ownNotice && ownNoticeFitsAct(ownNotice, act)) {
+    return {
+      kind: 'own-thing',
+      words: clean(ownNotice.line),
+      line: `Because of what I noticed that is mine: ${clean(ownNotice.line)}`,
+    }
+  }
   // an open project step is the loudest reason while it is really moving
   const project = openProjectOf(state)
   if (project && projectStepFits(project, act.action)) {
