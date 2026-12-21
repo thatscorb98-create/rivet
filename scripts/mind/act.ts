@@ -73,7 +73,9 @@ import {
 import { labelOf, lapLegs, lapSecs, newestWork, readWork, thingToPaint } from './work'
 import { fixIntent, localIntent, parseIntent } from './intent'
 import {
+  BENCH_STAGES,
   BUILDS,
+  benchStageLine,
   buildOf,
   builtOf,
   builtPlaceOf,
@@ -2596,6 +2598,29 @@ export function perform(args: ActArgs): ActionResult {
       const line = potLine(wish, now)
       state.discoveries = [...(state.discoveries ?? []), { at, text: line, place }].slice(-20)
       return ok(line, { tended: spec.name, grown: Math.round((wish.pot?.growth ?? 0) * 100) }, [line])
+    }
+    if (spec.key === 'bench') {
+      // the stone bench grows one real stage per act: legs, seat, back
+      const bench = wish.bench ?? (wish.bench = { stage: 0, total: BENCH_STAGES })
+      bench.total = bench.total || BENCH_STAGES
+      const stage = Math.min(bench.total, Math.max(0, Number(bench.stage) || 0) + 1)
+      bench.stage = stage
+      bench.lastAt = at
+      const line = benchStageLine(stage)
+      state.activity = stage >= bench.total ? 'standing back from the stone bench' : 'setting a stone of the bench'
+      drift(state, { curiosity: -0.03, quiet: -0.04 }, -0.004)
+      state.mood = clamp01(state.mood + 0.01)
+      state.discoveries = [...(state.discoveries ?? []), { at, text: line, place }].slice(-20)
+      if (stage >= bench.total) {
+        bench.doneAt = at
+        bench.doneLine = 'I finished the stone bench: three real stone stages stand on the garden plot.'
+        wish.done = true
+        wish.doneAt = at
+        wish.doneDay = state.day
+        wish.doneLine = bench.doneLine
+        state.finished = [...(state.finished ?? []), { at, text: bench.doneLine }].slice(-24)
+      }
+      return ok(line, { built: spec.name, benchStage: stage, benchTotal: bench.total, stage }, [line])
     }
     state.activity = spec.verb
     state.discoveries = [...(state.discoveries ?? []), { at, text: `${spec.name} — ${spec.gives}`, place }].slice(-20)

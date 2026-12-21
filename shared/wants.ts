@@ -1,6 +1,7 @@
 import type { CreatureState, Want } from './types'
 import type { Soul } from './soul'
 import { recordAsk, plainAsk, type HisAsk } from './asks'
+import { SPOTS } from './zoo'
 
 /**
  * Wants he makes himself.
@@ -97,6 +98,88 @@ export function isWantDuplicate(state: CreatureState, text: string): boolean {
   return false
 }
 
+const WHY_FILLER =
+  /\b(?:i have (?:the |enough |some )?time|have (?:the |enough )?time|the (?:art )?studio is open|studio is open|the door is open|there is nothing else to do|nothing else to do|i have nothing else to do|i am free|i'm free|i feel like it|no real reason|no reason|just because|because i can|it seemed (?:good|nice|fine)|i want to|i would like to|i need to|it is there|it was there|i am in the studio|i'm in the studio|because i am here|i have the chance|why not|for fun|to pass the time|to fill the time|to keep busy|it looks (?:nice|good)|because it is (?:fun|nice|good))\b/i
+
+const WHY_STOP = new Set(
+  (
+    'the a an and or but so for of in on at to from by with as that this these those it its is are was were be been being ' +
+    'has have had do does did will would can could may might must shall should still not no i me my we our you your he she ' +
+    'they them his her their there here when where what who how why if then than while after before over under near up down ' +
+    'out off into onto about through across just only also very more most some any all each every other another such own same ' +
+    'new old one two time open nothing else something thing things want wanted like feel felt just because get got'
+  ).split(/\s+/),
+)
+
+const whyStem = (w: string): string => {
+  let x = w.toLowerCase().replace(/[^a-z]/g, '')
+  if (x.length > 5 && x.endsWith('ing')) x = x.slice(0, -3)
+  else if (x.length > 4 && x.endsWith('ed')) x = x.slice(0, -2)
+  else if (x.length > 4 && x.endsWith('es')) x = x.slice(0, -2)
+  else if (x.length > 3 && x.endsWith('s')) x = x.slice(0, -1)
+  return x
+}
+
+const whyWords = (raw: string): string[] =>
+  clean(raw)
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 2 && !WHY_STOP.has(w))
+    .map(whyStem)
+    .filter(Boolean)
+
+/** Real things that happened, in the state and soul, that a want's why may name. */
+export function wantWhyEvidence(state: CreatureState, soul: Soul): string {
+  const parts: string[] = []
+  for (const d of (state.decisions ?? []).slice(-40)) {
+    if (!d) continue
+    const dr = d as unknown as { place?: string; doing?: string; thought?: string }
+    parts.push(String(d.action ?? ''), String(dr.place ?? ''), String(dr.doing ?? ''), String(d.because ?? ''), String(d.result ?? ''), String(dr.thought ?? ''))
+    for (const v of Object.values(d.params ?? {})) parts.push(String(v ?? ''))
+  }
+  for (const m of (((state as unknown as { made?: { title?: string; subject?: string; source?: { words?: string } }[] }).made ?? []).slice(-50))) {
+    parts.push(String(m?.title ?? ''), String(m?.subject ?? ''), String(m?.source?.words ?? ''))
+  }
+  for (const b of ((state.board ?? []).slice(-20) as { text?: string }[])) parts.push(String(b?.text ?? ''))
+  for (const d of ((state as unknown as { discoveries?: { text?: string; place?: string }[] }).discoveries ?? []).slice(-20)) {
+    parts.push(String(d?.text ?? ''), String(d?.place ?? ''))
+  }
+  for (const j of (((state as unknown as { journal?: { text?: string; block?: string }[] }).journal ?? []).slice(-20))) {
+    parts.push(String(j?.text ?? ''), String(j?.block ?? ''))
+  }
+  for (const l of (soul.memory?.log ?? []).slice(-40)) parts.push(String(l?.did ?? ''), String(l?.at ?? ''))
+  const inner = soul.memory?.innerLife
+  for (const i of (inner?.insights ?? []).slice(-10)) parts.push(String(i?.words ?? ''))
+  for (const a of (inner?.answers ?? []).slice(-5)) parts.push(String(a?.words ?? ''))
+  for (const dr of (inner?.dreams ?? []).slice(-10)) parts.push(String(dr?.words ?? ''))
+  try {
+    const world = state.world as unknown as { garden?: { name?: string; seed?: string }[]; pots?: { seed?: string }[] } | undefined
+    for (const bed of world?.garden ?? []) parts.push(String(bed?.name ?? ''), String(bed?.seed ?? ''))
+    for (const pot of world?.pots ?? []) parts.push(String(pot?.seed ?? ''))
+  } catch {
+    // a missing or old world never blocks a real why
+  }
+  // every place in the yard is a real place he can see
+  for (const s of SPOTS) parts.push(s.label, s.key)
+  return parts.join(' ')
+}
+
+/**
+ * A want's why must name something real that happened: an act he did, a thing
+ * he made, a place he saw or a fact he learned. Filler words are refused.
+ */
+export function wantWhyRefusalReason(state: CreatureState, soul: Soul, why: string): string | null {
+  const reason = clean(why)
+  if (!reason || reason.split(/\s+/).length < 3 || reason.split(/\s+/).length > 24) return 'the want why is too thin or too long'
+  if (isWantTemplate(reason) || WHY_FILLER.test(reason)) return 'the want why is filler, not a real thing that happened'
+  const words = whyWords(reason)
+  if (!words.length) return 'the want why names nothing real'
+  const evidence = new Set(whyWords(wantWhyEvidence(state, soul)))
+  if (!words.some((w) => evidence.has(w))) return 'the want why names no real act, thing, place or fact'
+  return null
+}
+
 /** Why a want is refused, or null when it can be kept. */
 export function wantRefusalReason(state: CreatureState, soul: Soul, text: string, why: string): string | null {
   const line = clean(text)
@@ -104,10 +187,51 @@ export function wantRefusalReason(state: CreatureState, soul: Soul, text: string
   if (!line) return 'the want is empty'
   if (isWantTemplate(line)) return 'the want is a template or placeholder'
   if (!reason || isWantTemplate(reason) || reason.split(/\s+/).length > 24) return 'the want has no plain why from what happened'
+  const whyBad = wantWhyRefusalReason(state, soul, reason)
+  if (whyBad) return whyBad
   if (isChoreOrPlanLine(state, line)) return 'the want is a chore or a plan line'
   if (isWantLikeCopy(soul, line)) return 'the want copies a like line'
   if (isWantDuplicate(state, line)) return 'the want is already open or done'
   return null
+}
+
+/**
+ * Keep stored wants honest: a thin or filler why is repaired from the real
+ * sight that started the want, or the want is dropped. Nothing fake stays.
+ */
+export function repairWantWhys(state: CreatureState, soul: Soul): string[] {
+  const out: string[] = []
+  const keep: Want[] = []
+  for (const w of state.wants ?? []) {
+    if (!w) continue
+    if (!w.why || wantWhyRefusalReason(state, soul, w.why) === null) {
+      keep.push(w)
+      continue
+    }
+    const seen = clean(w.seen)
+    let why = ''
+    if (seen) {
+      const line = seen
+        .replace(/^You\s+/i, 'I ')
+        .replace(/[.;].*$/, '')
+        .replace(/,\s*and\s+/gi, ' and ')
+        .replace(/,\s*/g, ' and ')
+        .split(/\s+/)
+        .slice(0, 18)
+        .join(' ')
+        .replace(/\band and\b/gi, 'and')
+      if (line && wantWhyRefusalReason(state, soul, line) === null) why = line
+    }
+    if (why) {
+      w.why = why
+      keep.push(w)
+      out.push(`want why repaired from real sight: "${w.text}" because ${why}`)
+    } else {
+      out.push(`want dropped with no real why: "${w.text}"`)
+    }
+  }
+  state.wants = keep
+  return out
 }
 
 /** Add one want he made himself, in his own words. Returns null when refused. */

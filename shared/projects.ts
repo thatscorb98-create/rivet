@@ -4,13 +4,14 @@ import { statueOf } from './statue'
 /**
  * One longer thing he is making over days, in his own words.
  *
- * A project starts by his own choice with one to three steps. Each step is a
- * real act: a statue stage, a garden job, a set of paintings or a monument
- * act. Progress is read from real state only: the statue stage, the paintings
- * really made, or the real acts in his decisions. There is no stored percent
- * and no invented number. One project is open at a time. When the last real
- * step is done he says so in one plain line. He may drop it in his own words
- * and start another.
+ * A project starts by his own choice with one to three steps. Every step must
+ * change something real: a thing built or finished, a picture made with its
+ * try, a plant picked, a note written. At most one travel or look step is kept,
+ * only as the first step before the real work. A step is done only when the
+ * real state shows it. Progress is read from the state and his work only, with
+ * no stored percent. When the last real step is done he says in one plain line
+ * what now exists, and that thing must really exist in the world or his work.
+ * A project never closes with nothing made. One project is open at a time.
  */
 
 export const PROJECT_MAX_STEPS = 3
@@ -34,6 +35,20 @@ const sameLine = (a: unknown, b: unknown): boolean => {
   for (const w of A) if (B.has(w)) hit += 1
   return hit / Math.min(A.size, B.size) >= 0.8
 }
+const stem = (w: string): string => {
+  let x = w.toLowerCase().replace(/[^a-z]/g, '')
+  if (x.length > 5 && x.endsWith('ing')) x = x.slice(0, -3)
+  else if (x.length > 4 && x.endsWith('ed')) x = x.slice(0, -2)
+  else if (x.length > 4 && x.endsWith('es')) x = x.slice(0, -2)
+  else if (x.length > 3 && x.endsWith('s')) x = x.slice(0, -1)
+  return x
+}
+const content = (raw: unknown): string[] =>
+  norm(raw)
+    .split(' ')
+    .filter((w) => w.length > 2 && !['the', 'and', 'at', 'to', 'of', 'in', 'on', 'for', 'with', 'from'].includes(w))
+    .map(stem)
+    .filter(Boolean)
 
 export function projectIsTemplate(text: string): boolean {
   const t = clean(text)
@@ -56,12 +71,67 @@ export function projectStepActions(project: Project): string[] {
   if (kind === 'statue') return ['sculpt']
   if (kind === 'paintings') return ['paint']
   if (kind === 'garden') return ['water', 'weed', 'plant', 'sow', 'tend', 'pick', 'dig', 'rake']
-  return ['build', 'dig', 'mend', 'carve', 'sculpt', 'stack']
+  return ['build', 'dig', 'mend', 'carve', 'sculpt', 'stack', 'shift', 'sow']
 }
 
 /** True when a real act can move this project one step. */
 export function projectStepFits(project: Project, action: string): boolean {
   return projectStepActions(project).includes(String(action ?? '').trim().toLowerCase())
+}
+
+/** A travel or look step: it moves or watches, but it does not change a thing. */
+export function isTravelLookStep(text: string): boolean {
+  const low = clean(text).toLowerCase()
+  if (!low) return true
+  const body = low.replace(/^(?:i |to |please )\b\s*/i, '').trim()
+  const travel = /^(?:walk|go|return|travel|head|stand|visit|look|examine|see|watch|study|admire|check|view)\b/i.test(body)
+  if (!travel) return false
+  const realVerb = /\b(?:paint|build|make|finish|set|write|plant|pick|sow|dig|water|weed|tend|rake|stack|carve|sculpt|hang|fix|mend|lay|place|put|create|draw|complete)\b/i
+  return !realVerb.test(low)
+}
+
+/** A step that changes something real in the world or in his work. */
+export function isRealProjectStep(text: string, kind?: Project['kind']): boolean {
+  const low = clean(text).toLowerCase()
+  if (!low || isTravelLookStep(low)) return false
+  if (/\b(?:paint|build|make|finish|set|write|plant|pick|sow|dig|water|weed|tend|rake|stack|carve|sculpt|hang|fix|mend|lay|place|put|create|draw|complete|nail|cut|fill|cover)\b/i.test(low)) return true
+  // a step with no clear act verb is not real unless its kind says what it makes
+  if (kind === 'paintings' && /\b(?:picture|painting|canvas|picture of)\b/i.test(low)) return true
+  return false
+}
+
+/**
+ * Repair a project's steps so at most one travel or look step stays, only as
+ * the first step, and the last step makes a real change. Returns true when the
+ * list changed. A list with no real step becomes empty.
+ */
+export function repairProjectSteps(project: Project): boolean {
+  if (!project || !Array.isArray(project.steps)) return false
+  const kind = project.kind ?? inferProjectKind(project.name, project.line, project.steps.map((s) => s.text))
+  const before = project.steps.map((s) => `${clean(s?.text)}|${s?.done ? 1 : 0}`)
+  const out: ProjectStep[] = []
+  let travelKept = false
+  for (const raw of project.steps) {
+    const text = clean(raw?.text)
+    if (!text || projectIsTemplate(text)) continue
+    if (isTravelLookStep(text)) {
+      // only one travel or look step, and only before any real step
+      if (!travelKept && out.length === 0) {
+        out.push({ ...raw, text })
+        travelKept = true
+      }
+      continue
+    }
+    if (!isRealProjectStep(text, kind)) continue
+    if (out.some((s) => sameLine(s.text, text))) continue
+    out.push({ ...raw, text })
+    if (out.length >= PROJECT_MAX_STEPS) break
+  }
+  // a list of only travel or look steps has no real thing in it
+  const hasReal = out.some((s) => !isTravelLookStep(s.text) && isRealProjectStep(s.text, kind))
+  project.steps = hasReal ? out : []
+  const after = project.steps.map((s) => `${clean(s?.text)}|${s?.done ? 1 : 0}`)
+  return before.join('||') !== after.join('||')
 }
 
 /** The open project, or null when none is open (done and dropped are closed). */
@@ -70,8 +140,25 @@ export function openProjectOf(state: CreatureState): Project | null {
   if (!p || !p.name) return null
   if (p.status === 'done' || p.status === 'dropped' || p.doneAt) return null
   if (!Array.isArray(p.steps) || !p.steps.length) return null
-  if (p.steps.every((s) => s && s.done)) return null
+  // steps marked done are not enough to close it: only real state or a drop closes it
   return p
+}
+
+type MadeRow = { id?: string; at?: string; kind?: string; title?: string; subject?: string; drawing?: unknown }
+type TryRow = { id?: string; at?: string; drawing?: unknown; outcome?: string }
+
+/** Real paintings made since the project started, each with its real try. */
+export function projectPaintings(state: CreatureState, project: Project): MadeRow[] {
+  const start = timeOf(project.startedAt) || 0
+  const made = ((state as unknown as { made?: MadeRow[] }).made ?? []).filter(
+    (m) => m && m.kind === 'painting' && (start <= 0 || timeOf(m.at) >= start - 1000),
+  )
+  const tries = ((state as unknown as { paintTries?: TryRow[] }).paintTries ?? []).filter(Boolean)
+  return made.filter((m) => {
+    const t = m.id ? tries.find((x) => x && x.id === m.id) : null
+    if (!t) return false
+    return Boolean(t.drawing || m.drawing)
+  })
 }
 
 /** Progress from real state only, never a stored percent. */
@@ -86,12 +173,59 @@ export function projectRealCount(state: CreatureState, project: Project): number
     const stage = Number(statueOf(state)?.stage ?? 0)
     return Math.max(0, stage - Number(project.baseStage ?? 0))
   }
-  if (kind === 'paintings') {
-    const made = ((state as unknown as { made?: { kind?: string; at?: string }[] }).made ?? [])
-    return made.filter((m) => m && m.kind === 'painting' && since(m.at)).length
-  }
-  const acts = kind === 'garden' ? projectStepActions(project) : projectStepActions(project)
+  if (kind === 'paintings') return projectPaintings(state, project).length
+  const acts = projectStepActions(project)
   return (state.decisions ?? []).filter((d) => d && d.ok !== false && since(d.at) && acts.includes(String(d.action ?? '').toLowerCase())).length
+}
+
+/** True when the real state shows this travel or look step really happened. */
+export function travelStepDone(state: CreatureState, project: Project, step: ProjectStep): { done: boolean; at?: string } {
+  const start = timeOf(project.startedAt) || 0
+  const text = clean(step?.text)
+  if (!text) return { done: false }
+  const want = content(text)
+  const travelActions = new Set(['walk', 'go', 'enter', 'follow', 'look', 'examine', 'stand', 'sit', 'use'])
+  for (const d of [...(state.decisions ?? [])].reverse()) {
+    if (!d || d.ok === false) continue
+    const at = timeOf(d.at)
+    if (start > 0 && at < start - 2000) continue
+    if (!travelActions.has(String(d.action ?? '').toLowerCase())) continue
+    const dr = d as unknown as { place?: string; doing?: string }
+    const hay = [d.action, dr.place, dr.doing, d.result, ...Object.values(d.params ?? {})].map((x) => String(x ?? '')).join(' ')
+    if (want.some((w) => content(hay).includes(w))) return { done: true, at: d.at }
+  }
+  return { done: false }
+}
+
+type RealThing = { text: string; at?: string; kind: 'work' | 'world' }
+
+/** The real thing that now exists in his work or in the world, or null. */
+export function projectRealThing(state: CreatureState, project: Project): RealThing | null {
+  const kind = project.kind ?? inferProjectKind(project.name, project.line, project.steps.map((s) => s.text))
+  const start = timeOf(project.startedAt) || 0
+  if (kind === 'paintings') {
+    const made = projectPaintings(state, project)
+    const last = [...made].sort((a, b) => timeOf(a.at) - timeOf(b.at)).pop()
+    if (!last) return null
+    const title = clean(last.title || last.subject || 'a painting')
+    return { text: `the painting "${title}"`, at: last.at, kind: 'work' }
+  }
+  if (kind === 'statue') {
+    const st = statueOf(state)
+    const stage = Number(st?.stage ?? 0)
+    if (stage <= Number(project.baseStage ?? 0)) return null
+    return { text: `the statue of ${clean(st?.subject || 'the yard')} at stage ${stage}`, at: undefined, kind: 'world' }
+  }
+  const acts = projectStepActions(project)
+  const real = (state.decisions ?? []).filter(
+    (d) => d && d.ok !== false && (start <= 0 || timeOf(d.at) >= start - 1000) && acts.includes(String(d.action ?? '').toLowerCase()),
+  )
+  if (!real.length) return null
+  const last = real[real.length - 1]
+  const lastAny = last as unknown as { doing?: string }
+  const what = clean(last.params?.what ?? last.params?.seed ?? lastAny.doing ?? last.result ?? last.action)
+  const short = what.replace(/^You\s+/i, '').slice(0, 80)
+  return { text: `${last.action} ${short}`, at: last.at, kind: 'world' }
 }
 
 export type ProjectSync = {
@@ -102,28 +236,36 @@ export type ProjectSync = {
 }
 
 /**
- * Read real state into the project: mark the steps that real work has done,
- * and close it with one plain line when the last step is really finished.
+ * Read real state into the project: repair travel/look steps, mark only the
+ * steps the real state shows, and close it with one plain line naming what now
+ * exists. A project with nothing really made never closes.
  */
 export function syncProject(state: CreatureState, now: Date = new Date()): ProjectSync | null {
   const project = openProjectOf(state)
   if (!project) return null
-  const beforeDone = project.steps.filter((s) => s.done).length
-  const total = Math.min(project.steps.length, PROJECT_MAX_STEPS)
-  const real = Math.min(total, Math.max(0, projectRealCount(state, project)))
+  const beforeDone = project.steps.filter((s) => s?.done).length
+  repairProjectSteps(project)
+  if (!project.steps.length) return null
   const at = now.toISOString()
-  project.steps = project.steps.slice(0, total).map((step, i) => {
-    if (i < real) {
-      if (step.done) return step
-      return { ...step, done: true, at: step.at ?? at }
+  const realCount = Math.max(0, projectRealCount(state, project))
+  const realSteps = project.steps.filter((s) => !isTravelLookStep(s.text))
+  const thing = realSteps.length ? projectRealThing(state, project) : null
+  let realIdx = 0
+  project.steps = project.steps.map((step) => {
+    if (isTravelLookStep(step.text)) {
+      const travel = travelStepDone(state, project, step)
+      return travel.done ? { ...step, done: true, at: step.at ?? travel.at ?? at } : { ...step, done: false, at: undefined }
     }
-    return { ...step, done: false }
+    const idx = realIdx++
+    const done = idx < realCount && Boolean(thing)
+    return done ? { ...step, done: true, at: step.at ?? thing?.at ?? at } : { ...step, done: false, at: undefined }
   })
-  const doneNow = project.steps.filter((s) => s.done).length
-  if (doneNow >= total) {
+  const doneNow = project.steps.filter((s) => s?.done).length
+  const allDone = doneNow >= project.steps.length && realCount >= realSteps.length && Boolean(thing)
+  if (allDone && thing) {
     project.status = 'done'
     project.doneAt = project.doneAt ?? at
-    project.doneLine = `I finished ${clean(project.name)}.`
+    project.doneLine = `I finished ${clean(project.name)}: ${thing.text} exists.`
     state.finished = [
       ...(state.finished ?? []),
       { at: project.doneAt, text: project.doneLine.slice(0, 120) },
@@ -179,6 +321,11 @@ export function startProject(
     ...(kind === 'statue' ? { baseStage: Number(statueOf(state)?.stage ?? 0) } : {}),
     status: 'open',
   }
+  // repair before it is kept: a project must have real work in it, with at
+  // most one leading travel or look step
+  repairProjectSteps(project)
+  if (!project.steps.length || project.steps.some((s) => isTravelLookStep(s.text) && s !== project.steps[0])) return null
+  if (project.steps.every((s) => isTravelLookStep(s.text))) return null
   const old = state.project
   if (old && old.key && old.key !== project.key) {
     state.projects = [...(state.projects ?? []), old].slice(-12)
@@ -186,7 +333,7 @@ export function startProject(
   state.project = project
   state.events = [
     ...(state.events ?? []),
-    { at, kind: 'memory' as const, text: `project started: ${name} (${steps.length} steps)` },
+    { at, kind: 'memory' as const, text: `project started: ${name} (${project.steps.length} steps)` },
   ].slice(-80)
   return project
 }
@@ -208,12 +355,15 @@ export function dropProject(state: CreatureState, why: string, now: Date = new D
 
 /** A plain progress line read from real state, with a count and no percent. */
 export function projectProgress(state: CreatureState, project: Project | null = state.project ?? null): { done: number; total: number; line: string } {
-  if (!project || !Array.isArray(project.steps)) return { done: 0, total: 0, line: 'no project' }
+  if (!project || !Array.isArray(project.steps) || !project.steps.length) return { done: 0, total: 0, line: 'no project' }
   const total = Math.min(project.steps.length, PROJECT_MAX_STEPS)
-  const done =
-    project.status === 'done'
-      ? total
-      : Math.min(total, Math.max(0, projectRealCount(state, project)))
-  const line = done >= total ? `${done} of ${total} steps done` : `${done} of ${total} steps done`
-  return { done, total, line }
+  if (project.status === 'done') return { done: total, total, line: `${total} of ${total} steps done` }
+  const realCount = Math.max(0, projectRealCount(state, project))
+  const realSteps = project.steps.filter((s) => !isTravelLookStep(s.text))
+  let travelDone = 0
+  for (const s of project.steps) {
+    if (isTravelLookStep(s.text) && travelStepDone(state, project, s).done) travelDone += 1
+  }
+  const done = Math.min(total, travelDone + Math.min(realSteps.length, realCount))
+  return { done, total, line: `${done} of ${total} steps done` }
 }

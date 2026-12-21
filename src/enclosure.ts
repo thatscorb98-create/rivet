@@ -8,7 +8,7 @@ import type { CreatureState } from '../shared/types'
 import { isSelfPicture, orderGallery, paintedNote, spotOf, toWorld, YARD_AT, YARD_SCALE, type Made, type Spot } from '../shared/zoo'
 import { sendSignal } from './signals'
 import { BUILDS, clockAt, timeAgo } from '../shared/mind'
-import { BUILT_AT, makeBuild } from './built'
+import { BUILT_AT, applyBenchStage, makeBuild } from './built'
 import { onLive } from './mind-view'
 import { sayThought as sayTop } from './thought-strip'
 import { askRows, hasOpenAsk, type HisAsk } from '../shared/asks'
@@ -59,6 +59,7 @@ type WishLine = {
   uses?: number
   builtAt?: string
   usedAt?: string
+  bench?: { stage?: number; total?: number }
   pot?: {
     seed?: string
     growth?: number
@@ -235,6 +236,8 @@ export async function startEnclosure(): Promise<void> {
       }
       // a tap finds it by the thing under the finger, not by a list of boxes
       group.userData.wishId = w.id
+      // the stone bench shows only the real stages he has set
+      if (key === 'bench') applyBenchStage(group, Number(w.bench?.stage ?? 0))
       // the plant is the pot's own number, not an animation
       const plant = group.userData.plant as THREE.Group | undefined
       if (!plant) continue

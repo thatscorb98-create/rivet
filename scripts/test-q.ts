@@ -111,7 +111,8 @@ import { plainWriting } from '../shared/words'
 import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPaintingName, plainPartWhat, plainPlanWhyFor, sayLineBad, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
-import { answerPrompt, groundAnswerInTrace } from './mind/inner-life'
+import { answerPrompt, fallbackAspirationLines, groundAnswerInTrace } from './mind/inner-life'
+import { buildWishes, oldOpenWishes, openWishes, resolveOldWishes } from './mind/wishes'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
 import { canonicalPlace, collectBlockedActs, goalTitleOf, intentionActionOf, intentionAfterAct, isActBlocked, keepThought, markBlockedAct, newIntentionFromChoice, runBlock, settleLoopPaint } from './mind/loop'
 import { hisList } from '../shared/mind'
@@ -236,8 +237,8 @@ import {
   tidySubject,
 } from '../shared/painting'
 import { nextOrder } from '../shared/subjects'
-import { addOwnWant, askWantOfCorbin, completeWant, openWants, wantRefusalReason, WANT_MAX } from '../shared/wants'
-import { dropProject, openProjectOf, projectProgress, startProject, syncProject } from '../shared/projects'
+import { addOwnWant, askWantOfCorbin, completeWant, openWants, wantRefusalReason, wantWhyRefusalReason, WANT_MAX } from '../shared/wants'
+import { dropProject, isRealProjectStep, isTravelLookStep, openProjectOf, projectProgress, repairProjectSteps, startProject, syncProject } from '../shared/projects'
 import { reasonForAct as ownReasonForAct } from '../shared/reasons'
 import { rasterize, nearestColour } from '../shared/raster'
 import { critique, plainJudgeReason, toPng, type Critique } from './mind/art'
@@ -17083,6 +17084,7 @@ check(453, 'on the exact q41 state a project starts, takes one real step, closes
   const second = startProject(s, { name: 'a second thing', line: 'I want to make another thing too', steps: ['paint a second thing'], kind: 'paintings', at: q41At }, q41At)
   if (second) return 'a second open project was accepted'
   made.push({ id: 'q41-step-one', at: new Date(q41At.getTime() + 60_000).toISOString(), kind: 'painting', title: 'the gate at dawn', subject: 'the gate' } as unknown as Made)
+  s.paintTries = [...(s.paintTries ?? []), { id: 'q41-step-one', at: new Date(q41At.getTime() + 60_000).toISOString(), action: 'paint', subject: 'the gate at dawn', drawing: { kind: 'crayon' }, outcome: 'unjudged', verdict: 'unjudged', passed: false } as never]
   const mid = syncProject(s, new Date(q41At.getTime() + 120_000))
   if (!mid || mid.completed || !mid.advanced) return `one real painting did not move the project one step: ${JSON.stringify(mid)}`
   if (!project.steps[0].done || project.steps[1].done) return 'the project steps are not one done and one open'
@@ -17091,10 +17093,12 @@ check(453, 'on the exact q41 state a project starts, takes one real step, closes
   if (/%|percent/i.test(prog.line)) return 'the progress line has an invented percent'
   if (madeOfState(s).length < made.length) return 'bad made fixture'
   made.push({ id: 'q41-step-two', at: new Date(q41At.getTime() + 180_000).toISOString(), kind: 'painting', title: 'the gate at dusk', subject: 'the gate' } as unknown as Made)
+  s.paintTries = [...(s.paintTries ?? []), { id: 'q41-step-two', at: new Date(q41At.getTime() + 180_000).toISOString(), action: 'paint', subject: 'the gate at dusk', drawing: { kind: 'crayon' }, outcome: 'unjudged', verdict: 'unjudged', passed: false } as never]
   const end = syncProject(s, new Date(q41At.getTime() + 240_000))
-  if (!end || !end.completed || end.doneLine !== 'I finished the gate paintings.') return `the project did not close with his own line: ${JSON.stringify(end)}`
+  const wantDoneLine = 'I finished the gate paintings: the painting "the gate at dusk" exists.'
+  if (!end || !end.completed || end.doneLine !== wantDoneLine) return `the project did not close with his own line: ${JSON.stringify(end)}`
   if (project.status !== 'done' || !project.doneAt || openProjectOf(s)) return 'the done project is not closed'
-  if (!(s.finished ?? []).some((f) => f.text === 'I finished the gate paintings.')) return 'the done line is not kept in his own record'
+  if (!(s.finished ?? []).some((f) => f.text === wantDoneLine)) return 'the done line is not kept in his own record'
   const next = startProject(s, { name: 'the bean row wall', line: 'I want to edge the bean row with stones', steps: ['set the first row of stones'], kind: 'garden', at: q41At }, q41At)
   if (!next) return 'he could not start another project after the first was done'
   const blocked = startProject(s, { name: 'a third thing', line: 'I want to make another thing too', steps: ['paint a third thing'], kind: 'paintings', at: q41At }, q41At)
@@ -17159,5 +17163,182 @@ check(455, 'a want he cannot do alone is asked of Corbin once in plain chat and 
   if (again) return 'the same want was asked of Corbin twice'
   if (((s as unknown as { hisAsks?: unknown[] }).hisAsks ?? []).length !== asksAfter) return 'asking a want twice added another chat ask'
   if ((s.dreams ?? []).length !== 4 || (s.wishes ?? []).length !== 5) return 'asking a want changed the old dreams or wishes'
+  return null
+})
+
+// --- Real thing piece, checks on the exact q44 live state and old wishes ---
+const q44Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q44-real-thing.json'), 'utf8')) as CreatureState
+const q44At = new Date('2026-12-21T16:17:09.000Z')
+
+// Check 456: on the exact q44 state a thin or filler why is refused, and a why
+// naming a real act or place he really had is kept.
+check(456, 'on the exact q44 state a thin filler why is refused and a why naming a real act or place is kept', () => {
+  const s = q44Raw()
+  const soul = defaultSoul()
+  for (const thin of ['I have the time', 'the studio is open', 'there is nothing else to do', 'I have the time and the studio is open']) {
+    if (!wantWhyRefusalReason(s, soul, thin)) return `the thin why was accepted: ${thin}`
+  }
+  if (addOwnWant(s, soul, { text: 'I want to paint the gate at dusk', why: 'I have the time and the studio is open' }, q44At))
+    return 'a want with a filler why was kept'
+  const byAct = addOwnWant(s, soul, { text: 'I want to paint the bean row', why: 'I painted a flat watercolour wash in the art studio' }, q44At)
+  if (!byAct || !/flat watercolour wash/.test(byAct.why)) return `a why naming a real act he did was refused: ${JSON.stringify(byAct)}`
+  const byPlace = addOwnWant(s, soul, { text: 'I want to paint the garden path', why: 'I saw the garden bed' }, q44At)
+  if (!byPlace) return 'a why naming a real place he saw was refused'
+  if ((s.wants ?? []).some((w) => w.id !== 'want-1797869644588-1' && /\bi have the time\b|\bthe studio is open\b|\bnothing else to do\b/i.test(w.why)))
+    return 'a filler why reached the new wants'
+  return null
+})
+
+// Check 457: on the exact q44 state walk/look/paint steps are repaired so at
+// most one travel or look step stays first and the last step makes a real change.
+check(457, 'on the exact q44 state walk, look and paint steps are repaired to one leading travel step and a real last step', () => {
+  const s = q44Raw()
+  const project = s.project
+  if (!project) return 'the q44 fixture has no project'
+  const changed = repairProjectSteps(project)
+  if (!changed) return 'the q44 walk/look/paint steps were not repaired'
+  const travels = project.steps.filter((st) => isTravelLookStep(st.text))
+  if (travels.length > 1) return `more than one travel or look step stayed: ${JSON.stringify(project.steps)}`
+  if (travels.length === 1 && project.steps[0] !== travels[0]) return 'the travel or look step is not the first step'
+  const last = project.steps[project.steps.length - 1]
+  if (!last || isTravelLookStep(last.text) || !isRealProjectStep(last.text, project.kind)) return `the last step does not make a real change: ${JSON.stringify(project.steps)}`
+  if (!project.steps.some((st) => /paint/i.test(st.text))) return 'the real paint step was lost in repair'
+  const closed = syncProject(s, new Date(q44At.getTime() + 300_000))
+  if (!closed || !closed.completed || !closed.doneLine) return `the repaired q44 project did not close after its real painting: ${JSON.stringify(closed)}`
+  if (!closed.doneLine.includes('water band edge') || !/flat watercolour wash/.test(closed.doneLine) || !/exists/i.test(closed.doneLine))
+    return `the done line does not say what now exists: ${closed.doneLine}`
+  if (/%|percent/i.test(closed.doneLine)) return 'the done line has an invented percent'
+  // a new project repairs on start too, and a project with no real step is refused
+  const fresh = q44Raw()
+  fresh.project = null
+  const started = startProject(
+    fresh,
+    { name: 'the gate paintings', line: 'I want to paint the gate through the day', steps: ['walk to the art studio', 'look at the easel and canvas', 'paint the gate at dusk'], kind: 'paintings', at: q44At },
+    q44At,
+  )
+  if (!started) return 'the repaired new project did not start'
+  if (started.steps.length !== 2 || !isTravelLookStep(started.steps[0].text) || isTravelLookStep(started.steps[1].text) || !/paint/i.test(started.steps[1].text))
+    return `the new project steps were not repaired: ${JSON.stringify(started.steps)}`
+  const onlyLook = startProject(
+    fresh,
+    { name: 'a walk and a look', line: 'I want to walk and look around', steps: ['walk to the studio', 'look at the easel'], kind: 'paintings', at: q44At },
+    q44At,
+  )
+  if (onlyLook) return 'a project with only travel or look steps was accepted'
+  return null
+})
+
+// Check 458: a step is not done without real state behind it, and a project
+// cannot close with nothing made.
+check(458, 'a project step is not done without real state behind it and a project cannot close with nothing made', () => {
+  const s = q44Raw()
+  const project = s.project!
+  project.status = 'open'
+  project.doneAt = undefined
+  project.doneLine = undefined
+  project.steps = [{ text: 'paint the water band edge', done: true, at: q44At.toISOString() }]
+  project.startedAt = new Date(q44At.getTime() + 3_600_000).toISOString()
+  const out = syncProject(s, new Date(q44At.getTime() + 3_660_000))
+  if (!out || out.completed) return `a project with no real painting closed: ${JSON.stringify(out)}`
+  if (out.project.steps[0].done) return 'a step stayed done without a real painting behind it'
+  if (out.project.status === 'done' || out.project.doneLine) return 'a project with nothing made got a done line or closed status'
+  if (!openProjectOf(s)) return 'the project with no real state closed itself'
+  const empty = q44Raw()
+  ;(empty as unknown as { made?: unknown[] }).made = []
+  empty.paintTries = []
+  const p2 = empty.project!
+  p2.status = 'open'
+  p2.doneAt = undefined
+  p2.doneLine = undefined
+  p2.steps = [{ text: 'paint the water band edge', done: true, at: q44At.toISOString() }]
+  const out2 = syncProject(empty, new Date(q44At.getTime() + 60_000))
+  if (!out2 || out2.completed || out2.project.status === 'done' || out2.project.steps[0].done)
+    return `a project closed with nothing made: ${JSON.stringify(out2)}`
+  return null
+})
+
+// Check 459: on the exact q44 state and its old wishes, no old wish stays open
+// past two days: the stone bench closes with his own drop line or real stages,
+// and built old wishes close with one plain line what exists.
+check(459, 'on the exact q44 state old wishes resolve and no wish stays open past two days', () => {
+  const s = q44Raw()
+  const soul = defaultSoul()
+  const old = s.wishes ?? []
+  if (old.length !== 5 || old.filter((w) => !w.done).length !== 5) return 'the q44 old wishes are not the five open ones'
+  const lines = resolveOldWishes(s, soul, new Date('2026-12-21T16:20:00Z'))
+  if (lines.length !== 5) return `not all five old wishes resolved: ${lines.length}`
+  if (oldOpenWishes(s, new Date('2026-12-21T16:20:00Z')).length || openWishes(s).length)
+    return 'an old wish stayed open past two days'
+  for (const w of s.wishes ?? []) {
+    if (!w.done || !w.doneAt) return `an old wish has no done date: ${w.text}`
+  }
+  const bench = s.wishes!.find((w) => w.id === 'w1')!
+  const benchKept = bench.status === 'built' && bench.build === 'bench' && Number(bench.bench?.stage ?? 0) >= 1
+  const benchDropped = bench.status === 'dropped' && Boolean(bench.dropLine) && Boolean(bench.droppedWhy)
+  if (!benchKept && !benchDropped) return `the stone bench neither built real stages nor closed with a drop line: ${JSON.stringify(bench)}`
+  if (benchDropped) {
+    if (!bench.dropLine!.includes('make a proper stone bench')) return `the bench drop line lost his own words: ${bench.dropLine}`
+    if (!/nothing was built in \d+ days/.test(bench.droppedWhy ?? '')) return `the bench drop has no real why: ${bench.droppedWhy}`
+  }
+  for (const built of (s.wishes ?? []).filter((w) => w.status === 'built')) {
+    if (!built.doneLine || !/exists/i.test(built.doneLine)) return `a built old wish has no plain line what exists: ${JSON.stringify(built)}`
+  }
+  return null
+})
+
+// Check 460: if he keeps the stone bench, each real use act sets one more real
+// stage on his plot, and the finished line says what now exists.
+check(460, 'the stone bench builds in real stages on his garden plot and ends with a plain line what exists', () => {
+  const s = q44Raw()
+  const soul = defaultSoul()
+  s.place = 'garden'
+  s.spot = { x: spotOf('garden').x, z: spotOf('garden').z }
+  s.wishes = [{ id: 'w-bench-test', at: q44At.toISOString(), day: 15, text: 'make a proper stone bench', why: 'it looks uneven now', done: false, status: 'approved' }] as unknown as CreatureState['wishes']
+  const built = buildWishes(s, soul, q44At)
+  const wish = s.wishes![0]
+  if (!built.length || wish.status !== 'built' || wish.build !== 'bench') return `the approved stone bench did not build: ${JSON.stringify(wish)}`
+  if (wish.place !== 'garden' || wish.bench?.stage !== 0) return `the bench did not start at stage 0 on his plot: ${JSON.stringify(wish)}`
+  const messages: string[] = []
+  for (let i = 1; i <= 3; i++) {
+    const run = perform({ state: s, soul, action: 'use', params: { what: 'the stone bench' }, now: new Date(q44At.getTime() + i * 60_000), madeDir: made, secs: 40 })
+    if (!run.success) return `the bench stage ${i} act failed: ${run.message}`
+    if (Number(wish.bench?.stage) !== i) return `the bench stage did not advance to ${i}: ${JSON.stringify(wish.bench)}`
+    messages.push(run.message)
+  }
+  if (!/legs/i.test(messages[0])) return `stage 1 does not show the stone legs: ${messages[0]}`
+  if (!/seat/i.test(messages[1])) return `stage 2 does not show the stone seat: ${messages[1]}`
+  if (!/finished/i.test(messages[2]) || !/back/i.test(messages[2])) return `stage 3 does not show the finished bench: ${messages[2]}`
+  if (!wish.done || !wish.bench?.doneLine || !/stone bench/i.test(wish.bench.doneLine) || !/stand/i.test(wish.bench.doneLine))
+    return `the bench did not end with a plain line what exists: ${JSON.stringify(wish)}`
+  return null
+})
+
+// Check 461: two or three short aspiration lines in his own words can be taken
+// from the real days he had, and no template is ever written.
+check(461, 'on the exact q44 state at least two short own aspiration lines come from real days he had and no template is written', () => {
+  const s = q44Raw()
+  const soul = defaultSoul()
+  const lines = fallbackAspirationLines(s, soul)
+  if (lines.length < 2 || lines.length > 4) return `the fallback did not give two or three own lines: ${JSON.stringify(lines)}`
+  const corpus = JSON.stringify({
+    wants: (s.wants ?? []).map((w) => w.text),
+    project: s.project?.line,
+    journal: (s as unknown as { journal?: { text?: string }[] }).journal ?? [],
+    made: (((s as unknown as { made?: { title?: string; subject?: string }[] }).made ?? []).map((m) => `${m.title ?? ''} ${m.subject ?? ''}`)),
+  })
+  for (const line of lines) {
+    if (aspirationIsTemplate(line)) return `a template aspiration was offered: ${line}`
+    const n = line.split(/\s+/).length
+    if (n < 4 || n > 28) return `the aspiration line is not short: ${line}`
+    if (!corpus.includes(line)) return `the aspiration line is not from his real words: ${line}`
+  }
+  const inner = mergeInnerLife({ dreams: s.dreams, aspirations: [], insights: s.insights ?? [], answers: s.answers ?? [] })
+  const material = { likes: 15, actions: 120, earliestAt: '2026-12-12T12:00:00.000Z' }
+  for (const line of lines.slice(0, 2)) {
+    addAspiration(inner, { words: line, material, own: true, at: q44At.toISOString() }, q44At)
+  }
+  if (activeAspirations(inner).length < 2) return `his own real aspiration lines were refused: ${activeAspirations(inner).length}`
+  if (activeAspirations(inner).some((a) => aspirationIsTemplate(a.words))) return 'a template aspiration was kept'
   return null
 })

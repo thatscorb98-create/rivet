@@ -45,7 +45,7 @@ import { claimWorker, paintRunning, runBlock } from './mind/loop'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
 import { tidySpeech } from './mind/tidy'
 import { applySignals, readSignals, waitingMessage, writeLive } from './signals'
-import { buildWishes, closeAsks, growPots, upkeepObsessions } from './mind/wishes'
+import { buildWishes, closeAsks, growPots, resolveOldWishes, upkeepObsessions } from './mind/wishes'
 import { lineReply, takeLines, workOf } from './mind/work'
 import { liveObsessions, readLowDay, setLowDay, thoughtLimitOf } from '../shared/mind'
 import { mailReady, sendMail } from './mail'
@@ -61,6 +61,8 @@ import { ensureWorkflow } from './mind/workflow'
 import { mirrorInnerLife } from './mind/inner-sync'
 import { normalizeActLog } from './mind/trace'
 import { refreshInnerLife } from './mind/inner-life'
+import { syncProject } from '../shared/projects'
+import { repairWantWhys } from '../shared/wants'
 import { SaveQueue, gitFileSha, publishStateGit, stateFileProblem, writeStateJson } from './mind/save'
 
 const arg = (name: string, fallback: string): string => {
@@ -375,12 +377,19 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
 
   // what the person approved is built now, for real, before he starts
   const built = buildWishes(state, soul, now)
+  const oldWishes = resolveOldWishes(state, soul, now)
+  const wantFixes = repairWantWhys(state, soul)
+  if (wantFixes.length) console.log(`wants repaired: ${wantFixes.join(' | ')}`)
+  const projectNow = syncProject(state, now)
+  if (projectNow?.completed && projectNow.doneLine) console.log(`project done: ${projectNow.doneLine}`)
+  if (projectNow?.advanced) console.log(`project step done: ${projectNow.project.name}`)
+  if (oldWishes.length) console.log(`old wishes resolved: ${oldWishes.join(' | ')}`)
   const closed = closeAsks(state, soul, now)
   const grown = growPots(state, soul, now)
   const faded = upkeepObsessions(state, soul, now)
   const low = readLowDay(state, now)
   setLowDay(state, low)
-  for (const line of [...built, ...closed, ...grown, ...faded]) {
+  for (const line of [...built, ...oldWishes, ...wantFixes, ...closed, ...grown, ...faded]) {
     state.events = [...(state.events ?? []), { at: now.toISOString(), kind: 'worker' as const, text: line }].slice(-40)
   }
   if (built.length) console.log(`wishes built: ${built.join(' | ')}`)

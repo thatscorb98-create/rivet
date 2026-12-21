@@ -351,6 +351,10 @@ export function factsOf({ state }: WorldView): Facts {
     built: builtOf(state).flatMap((w) => {
       const spec = buildOf(w.build)
       if (!spec) return []
+      const benchLine =
+        spec.key === 'bench'
+          ? `${spec.line}. Stage ${Math.max(0, Number(w.bench?.stage) || 0)} of ${w.bench?.total || 3} is built; each use sets the next real stage`
+          : spec.line
       return [
         {
           key: spec.key,
@@ -360,7 +364,7 @@ export function factsOf({ state }: WorldView): Facts {
           // offers were made at a place he could never be
           place: builtPlaceOf(w) as typeof spec.place,
           verb: spec.verb,
-          line: spec.line,
+          line: benchLine,
           secs: spec.secs,
           pot: w.pot ?? null,
         },

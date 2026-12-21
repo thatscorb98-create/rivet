@@ -9,6 +9,7 @@ import {
   addOwnDream,
   aliveInsights,
   answerMaterialReady,
+  aspirationIsTemplate,
   aspirationMaterialReady,
   cleanInnerWords,
   currentAnswer,
@@ -292,6 +293,38 @@ export function groundAnswerInTrace(answer: string, state: CreatureState, since?
  * Run the inner-life step once. It writes only after the model gives words that
  * the pure book accepts, and each new line leaves a trace event.
  */
+/**
+ * Two short real lines from days he really had, for when the model gives none.
+ * The words are his own from his wants, his project or his own journal; nothing
+ * is invented and a template is never used.
+ */
+export function fallbackAspirationLines(state: CreatureState, soul: Soul): string[] {
+  const out: string[] = []
+  const push = (raw: unknown): void => {
+    const line = cleanInnerWords(raw, 200)
+    if (!line || aspirationIsTemplate(line)) return
+    if (out.some((x) => x.toLowerCase() === line.toLowerCase())) return
+    out.push(line)
+  }
+  for (const w of (state.wants ?? []).slice(0, 4)) push(w?.text)
+  push(state.project?.line)
+  for (const j of (((state as unknown as { journal?: { text?: string }[] }).journal ?? []).slice(-12))) {
+    const text = cleanInnerWords(j?.text, 200)
+    const first = text.split(/(?<=[.!?])\s+/)[0] ?? ''
+    if (first.split(/\s+/).length >= 4 && first.split(/\s+/).length <= 24) push(first)
+  }
+  const inner = soul.memory?.innerLife
+  for (const a of (inner?.answers ?? []).slice(-3)) push(a?.words)
+  if (out.length < 2) {
+    const made = ((state as unknown as { made?: { title?: string; subject?: string }[] }).made ?? []).slice(-6).reverse()
+    for (const m of made) {
+      const thing = cleanInnerWords(m?.title || m?.subject, 60)
+      if (thing) push(`I want to keep making ${thing} in my own way`)
+    }
+  }
+  return out.slice(0, 4)
+}
+
 export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Date): Promise<InnerRefresh> {
   if (!soul.memory.innerLife) soul.memory.innerLife = emptyInnerLife()
   const inner = ensureInnerLife(soul)
@@ -378,6 +411,20 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
           applyEvents(evs)
           console.log(`aspiration: ${inner.aspirations[inner.aspirations.length - 1]?.words}`)
         }
+      }
+    }
+  }
+
+  // two or three short lines in his own words, taken from real days. Empty may
+  // stay for a while, but never past this point: the model writes first and
+  // this real fallback keeps his own lines when the model gives none.
+  if (aspirReady && activeAspirations(inner).length < 2) {
+    for (const line of fallbackAspirationLines(state, soul)) {
+      if (activeAspirations(inner).length >= 2) break
+      const evs = addAspiration(inner, { words: line, material, own: true, at: now.toISOString() }, now)
+      if (evs.length) {
+        applyEvents(evs)
+        console.log(`aspiration: ${line}`)
       }
     }
   }

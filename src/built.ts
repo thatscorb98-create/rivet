@@ -17,6 +17,19 @@ export const BUILT_AT: Record<string, [number, number, number]> = {
   telescope: [-1.9, 0.5, 0],
   monument: [-2.5, -2.2, 0],
   pot: [1.5, -1.4, 0],
+  // on the garden plot, clear of the bed and the garden path
+  bench: [-2.8, 0.6, 0],
+}
+
+/** Show only the stone bench parts that really stand at this stage: legs, seat, back. */
+export function applyBenchStage(group: THREE.Group, stage: number): void {
+  const parts = group.userData.benchParts as { legs?: THREE.Object3D[]; seat?: THREE.Object3D; back?: THREE.Object3D } | undefined
+  if (!parts) return
+  const n = Math.max(0, Math.min(3, Math.floor(Number(stage) || 0)))
+  for (const leg of parts.legs ?? []) leg.visible = n >= 1
+  if (parts.seat) parts.seat.visible = n >= 2
+  if (parts.back) parts.back.visible = n >= 3
+  group.userData.benchStage = n
 }
 
 const stone = (color: number): THREE.MeshStandardMaterial =>
@@ -151,6 +164,28 @@ export function makeBuild(key: string): THREE.Group {
     tube.position.y = 1.02
     tube.rotation.x = Math.PI / 2.6
     g.add(tube)
+  } else if (key === 'bench') {
+    // the stone bench in three real stages: two big legs, the seat slab, the back
+    const legs: THREE.Mesh[] = []
+    for (const side of [-0.66, 0.66]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.58), stone(0x8a8f8c))
+      leg.name = 'bench-leg'
+      leg.position.set(side, 0.31, 0)
+      g.add(leg)
+      legs.push(leg)
+    }
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.28, 0.78), stone(0xa3a8a2))
+    seat.name = 'bench-seat'
+    seat.position.set(0, 0.76, 0)
+    g.add(seat)
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.58, 0.26), stone(0x989d98))
+    back.name = 'bench-back'
+    back.position.set(0, 1.17, -0.28)
+    g.add(back)
+    g.userData.benchParts = { legs, seat, back }
+    // big enough to read as a stone bench on a phone from across the yard
+    g.scale.setScalar(1.25)
+    applyBenchStage(g, 3)
   } else {
     const base = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.05, 0.4), stone(0x8f8a7e))
     base.position.y = 0.52

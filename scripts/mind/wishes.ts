@@ -2,8 +2,10 @@ import type { CreatureState } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
 import { logLine } from '../../shared/soul'
 import {
+  BENCH_STAGES,
   buildOf,
   builtOf,
+  builtPlaceOf,
   fadeObsessions,
   growPot,
   isQuestion,
@@ -177,6 +179,8 @@ export function buildWishes(state: CreatureState, soul: Soul, now: Date): string
     wish.uses = 0
     // a pot starts empty: he plants the seed himself, and the growth is his
     if (spec.key === 'pot') wish.pot = undefined
+    // the stone bench starts with no stage; each real use sets one more stage
+    if (spec.key === 'bench') wish.bench = { stage: 0, total: BENCH_STAGES }
     state.finished = [
       ...(state.finished ?? []),
       { at: now.toISOString(), text: `built ${spec.name}, at ${spec.place} in the yard` },
@@ -187,6 +191,69 @@ export function buildWishes(state: CreatureState, soul: Soul, now: Date): string
 
   state.wishes = wishesOf(state).slice(-20)
   return built
+}
+
+/** An open wish older than this must be done as a real thing or dropped. */
+export const OLD_WISH_MS = 2 * 86_400_000
+
+const cleanWishLine = (raw: unknown): string => String(raw ?? '').replace(/\s+/g, ' ').trim()
+
+/** Old open wishes still waiting: older than two days, not done, not built or dropped. */
+export function oldOpenWishes(state: CreatureState, now: Date): WishLive[] {
+  return wishesOf(state).filter((w) => {
+    if (!w || w.done || w.droppedAt) return false
+    if (w.status === 'built') return false
+    const at = Date.parse(String(w.at ?? ''))
+    return Number.isFinite(at) && now.getTime() - at > OLD_WISH_MS
+  })
+}
+
+/** Every wish still open: not done, not built, not dropped. */
+export function openWishes(state: CreatureState): WishLive[] {
+  return wishesOf(state).filter((w) => w && !w.done && !w.droppedAt && w.status !== 'built')
+}
+
+/**
+ * Old wishes must resolve. A wish older than two days with done false is
+ * either already a real built thing, or it is dropped in one plain line with a
+ * real why, keeping his own wish words. A built wish gets one plain line what
+ * exists. No wish is left open past two days.
+ */
+export function resolveOldWishes(state: CreatureState, soul: Soul, now: Date): string[] {
+  const lines: string[] = []
+  const at = now.toISOString()
+  for (const wish of wishesOf(state)) {
+    if (!wish || wish.done || wish.droppedAt) continue
+    const madeAt = Date.parse(String(wish.at ?? ''))
+    if (!Number.isFinite(madeAt) || now.getTime() - madeAt <= OLD_WISH_MS) continue
+    if (wish.status === 'built') {
+      const spec = buildOf(wish.build)
+      const place = builtPlaceOf(wish)
+      const what = spec?.name ?? 'the thing you made'
+      wish.done = true
+      wish.doneAt = at
+      wish.doneDay = state.day
+      wish.doneLine = `I built "${cleanWishLine(wish.text)}": ${what} exists at ${place}.`
+      lines.push(wish.doneLine)
+      state.finished = [...(state.finished ?? []), { at, text: wish.doneLine.slice(0, 120) }].slice(-24)
+      logLine(soul, `old wish resolved as built: "${wish.text}"`)
+      continue
+    }
+    const days = Math.max(1, Math.round((now.getTime() - madeAt) / 86_400_000))
+    const ownWhy = cleanWishLine(wish.why)
+    const why = ownWhy && ownWhy.split(/\s+/).length >= 2 && !/^you asked the person/i.test(ownWhy) ? ownWhy : 'nothing was made of it'
+    wish.done = true
+    wish.doneAt = at
+    wish.doneDay = state.day
+    wish.status = 'dropped'
+    wish.droppedAt = at
+    wish.droppedWhy = `${why}, and nothing was built in ${days} days`
+    wish.dropLine = `I dropped "${cleanWishLine(wish.text)}": ${wish.droppedWhy}.`
+    lines.push(wish.dropLine)
+    state.finished = [...(state.finished ?? []), { at, text: wish.dropLine.slice(0, 120) }].slice(-24)
+    logLine(soul, `dropped old wish: "${wish.text}" because ${why}`)
+  }
+  return lines
 }
 
 /** A question he put to the person waits this long before he lets it go. */

@@ -17,7 +17,7 @@ import { isActLabel } from './words'
  * A wish is never gated behind the person when he can already reach it: the
  * build for a wish that is only paint or paper is the thing he already has.
  */
-export type WishStatus = 'wished' | 'approved' | 'built'
+export type WishStatus = 'wished' | 'approved' | 'built' | 'dropped'
 
 export type WishLive = Wish & {
   status?: WishStatus
@@ -41,9 +41,17 @@ export type WishLive = Wish & {
   pickedAt?: string
   /** a short word about it, when it was not built or not planted for a reason */
   note?: string
+  /** the stone bench, built in real stages on his plot: 0 to 3 */
+  bench?: { stage: number; total: number; lastAt?: string; doneAt?: string; doneLine?: string }
+  /** one plain line what now exists, when a built wish is closed */
+  doneLine?: string
+  /** his own plain drop line, and why, when an old wish was let go */
+  dropLine?: string
+  droppedAt?: string
+  droppedWhy?: string
 }
 
-export type BuildKey = 'railway' | 'garden' | 'swing' | 'radio' | 'telescope' | 'monument' | 'pot'
+export type BuildKey = 'railway' | 'garden' | 'swing' | 'radio' | 'telescope' | 'monument' | 'pot' | 'bench'
 
 export type BuildSpec = {
   key: BuildKey
@@ -164,7 +172,28 @@ export const BUILDS: BuildSpec[] = [
     tool: '',
     look: 'the stone',
   },
+  {
+    key: 'bench',
+    name: 'a stone bench',
+    place: 'garden',
+    verb: 'build the stone bench',
+    line: 'build the next real stage of the stone bench on the garden plot, in "what": the stone bench',
+    gives: 'The stone bench grows one real stage: legs, then seat, then back.',
+    done: 'You set the next stone stage of the bench on the garden plot.',
+    secs: 40,
+    anim: 'reach',
+    tool: 'a chisel',
+    look: 'the stone bench',
+  },
 ]
+
+export const BENCH_STAGES = 3
+
+export const benchStageLine = (stage: number): string => {
+  if (stage <= 1) return 'You set the two stone legs of the bench on the garden plot. The first stage stands in the grass.'
+  if (stage === 2) return 'You laid the stone seat across the legs on the garden plot. The bench has a seat now.'
+  return 'You set the stone back on the seat and the stone bench stands finished on the garden plot.'
+}
 
 export const buildOf = (key?: string | null): BuildSpec | null =>
   BUILDS.find((b) => b.key === key) ?? null
@@ -179,9 +208,10 @@ export function pickBuild(text: string): BuildSpec {
   const t = text.toLowerCase()
   // a pot is a pot before it is a seed: "the dark blue pot" is pottery
   if (/\bpot\b|pottery|clay vase|terracotta/.test(t)) return buildOf('pot')!
+  if (/\bbench\b/.test(t)) return buildOf('bench')!
   if (/rail|train|track|tram|locomotiv|carriage/.test(t)) return buildOf('railway')!
   if (/garden|flower|seed|plant|grow|soil|herb|vegetable/.test(t)) return buildOf('garden')!
-  if (/swing|rope|hammock/.test(t)) return buildOf('swing')!
+  if (/\b(?:swing|rope|hammock)\b/.test(t)) return buildOf('swing')!
   if (/radio|music|song|sound|listen|speaker|record/.test(t)) return buildOf('radio')!
   if (/telescope|lens|star|moon|sky|look far|distance/.test(t)) return buildOf('telescope')!
   return buildOf('monument')!

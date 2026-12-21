@@ -128,6 +128,19 @@ export type Wish = {
   done: boolean
   doneAt?: string
   doneDay?: number
+  status?: 'wished' | 'approved' | 'built' | 'dropped'
+  build?: string
+  place?: string
+  action?: string
+  uses?: number
+  /** plain line what now exists when a wish is resolved */
+  doneLine?: string
+  /** his own plain drop line and why when an old wish is let go */
+  dropLine?: string
+  droppedAt?: string
+  droppedWhy?: string
+  /** stone bench stages, when this wish builds the bench */
+  bench?: { stage: number; total: number; lastAt?: string; doneAt?: string; doneLine?: string }
 }
 
 /** One want he made himself, in his own words, from a real thing that happened. */
