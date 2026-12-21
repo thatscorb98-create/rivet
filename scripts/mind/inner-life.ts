@@ -557,7 +557,7 @@ export function dayDreamMaterial(state: CreatureState, now: Date, hint?: { needl
   const hasColour = (s: string): boolean => colours.some((c) => new RegExp(`\\b${c}\\b`, 'i').test(s))
   const add = (raw: unknown): void => {
     let t = cleanInnerWords(raw, 40).replace(/^(?:a|an|the)\s+/i, '').trim()
-    while (/\s+(?:and|or|on|in|at|to|of|it|its|with|for|the)$/i.test(t)) t = t.replace(/\s+(?:and|or|on|in|at|to|of|it|its|with|for|the)$/i, '').trim()
+    while (/\s+(?:and|or|on|in|at|to|of|it|its|with|for|the|while|when|where|that|which|this|then)$/i.test(t)) t = t.replace(/\s+(?:and|or|on|in|at|to|of|it|its|with|for|the|while|when|where|that|which|this|then)$/i, '').trim()
     if (!t || t.split(/\s+/).length > 3 || hasColour(t)) return
     if (!dreamThingOk(`the ${t}`)) return
     if (/^(?:one|two|three|five|some|thing|things|today|day|now|here|there|more|less|new|old|same|other|again|also|just|very)$/i.test(t)) return
@@ -630,11 +630,16 @@ export function dayDreamMaterial(state: CreatureState, now: Date, hint?: { needl
   if (chosen.length < 2) return null
   const usedColours = colours.filter((c) => chosen.some((t) => new RegExp(`\\b${c}\\b`, 'i').test(t)) || new RegExp(`\\b${c}\\b`, 'i').test(String(state.place ?? '')))
   const colour = ['blue', 'gold', 'green', 'red', 'white'].find((c) => !usedColours.includes(c)) || 'blue'
-  const phrase = chosen.length >= 3 ? `${chosen[0]}, ${chosen[1]} and ${chosen[2]}` : `${chosen[0]} and ${chosen[1]}`
+  // A dream names one real thing he saw, in whole words, never a joined list.
+  // Prefer a thing that is not just the yard map, so the dream can seed a try.
+  const mapish = /^(?:porch|house|yard|garden|greenhouse|sandbox|studio|board|tree|pond|path|bench|statue|monument|jetty|firepit|seat|netcafe|middle)$/i
+  const primary = chosen.find((t) => !mapish.test(t.replace(/^(?:a|an|the)\s+/i, ''))) ?? chosen[0]!
+  const ordered = [primary, ...chosen.filter((t) => t !== primary)]
+  const phrase = `the ${primary.replace(/^(?:a|an|the)\s+/i, '')}`
   const place = cleanInnerWords(state.place || 'the yard', 30).replace(/^(?:a|an|the)\s+/i, '') || 'the yard'
   const words = cleanInnerWords(`I saw ${phrase} in a ${colour} dream at ${place}`, 200)
   if (!words) return null
-  return { words, things: chosen, colour }
+  return { words, things: ordered, colour }
 }
 
 const isNightOrRest = (state: CreatureState): boolean => {
@@ -697,7 +702,7 @@ export function ensureDayDream(state: CreatureState, soul: Soul, now: Date, opts
             colour: a.colour,
             avoid,
             sourceKind: 'day',
-            sourceWords: a.things.join(', '),
+            sourceWords: String(a.things[0] ?? ''),
             at: now.toISOString(),
           },
           now,

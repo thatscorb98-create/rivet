@@ -8,8 +8,9 @@ import { LIKE_KINDS } from '../../shared/interests'
 import { plainAsk } from '../../shared/asks'
 import { isOutsideWorldScienceQuestion, isWorthwhileQuestion, isWorldScienceTopicName } from '../../shared/thought-topics'
 import { cleanWonderWhat, placeAllDone, recentWonderOf, wonderIsHereThing, wonderPlaceOf } from '../../shared/wonders'
-import { sayFitsAct } from '../../shared/say'
+import { sayFitsAct, singlePlaceOf } from '../../shared/say'
 import { lookupRepeatsWonder } from '../../shared/questions'
+import { openProjectOf, projectPlaceOf, projectStepFits } from '../../shared/projects'
 import { stallOf } from './pondering'
 
 /**
@@ -538,6 +539,26 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
   const likeKind = LIKE_KINDS.includes(likeRaw?.kind as LikeKind) ? (likeRaw?.kind as LikeKind) : null
   const liked = likeKind && likeWords ? { kind: likeKind, words: likeWords } : null
   const settledBecause = chooseBecause(view.state, name, offer, words(r.because, 14), now)
+  // One place per decision: say and because name the same place, and a walk
+  // names its real destination. A disagreement is refused before the act.
+  const sayPlace = singlePlaceOf(say)
+  const becausePlace = singlePlaceOf(settledBecause)
+  const walkPlace = name === 'walk' ? singlePlaceOf(String(params.to ?? '')) : ''
+  if (sayPlace && becausePlace && sayPlace !== becausePlace)
+    return { decision: null, why: `say and because name different places (${sayPlace} and ${becausePlace}). Use one place for this act` }
+  if (walkPlace && ((sayPlace && sayPlace !== walkPlace) || (becausePlace && becausePlace !== walkPlace)))
+    return { decision: null, why: `this walk reaches the ${walkPlace}; name the ${walkPlace} in say and because, not another place` }
+  // An act serving the open project step names that step's real place.
+  const openProject = openProjectOf(view.state)
+  if (openProject) {
+    const openStep = openProject.steps.find((s) => s && !s.done)
+    const stepPlace = openStep ? projectPlaceOf(openProject) : ''
+    if (openStep && stepPlace && projectStepFits(openProject, name)) {
+      const picked = singlePlaceOf(params.to) || singlePlaceOf(params.what) || singlePlaceOf(params.subject) || sayPlace || becausePlace
+      if (picked && picked !== stepPlace)
+        return { decision: null, why: `the open project step "${openStep.text}" is in the ${stepPlace}. Name the ${stepPlace} in the act, say and because` }
+    }
+  }
   const planChoiceRaw = String(r.plan_choice ?? '').trim().toLowerCase()
   const planChoice = ['follow', 'break', 'revise', 'drop', 'add'].includes(planChoiceRaw)
     ? (planChoiceRaw as Chosen['planChoice'])

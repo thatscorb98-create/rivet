@@ -57,7 +57,7 @@ import { seenFrom, thingNamed as thingInYard } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
 import { carryMoodForNewDay } from '../../shared/day-carry'
 import { currentPlanPartWhat } from './dayplan'
-import { pageTitleGood, paintingTitleGood, plainJournalBlock, plainJournalText, plainPaintingName } from '../../shared/say'
+import { pageTitleGood, paintingTitleGood, plainJournalBlock, plainJournalText, plainPageText, plainPaintingName } from '../../shared/say'
 import { journalEntryAllowed, journalSentenceGood } from './journal'
 import { pageHtml, slugOf } from './brief'
 import {
@@ -2020,7 +2020,7 @@ export function perform(args: ActArgs): ActionResult {
 
   if (name === 'page') {
     if (place !== 'journal') return no('A page is written in the journaling place, and you are not there.')
-    const text = esc(params.words ?? '').slice(0, 900)
+    const text = plainPageText(esc(params.words ?? '')).slice(0, 900)
     const rawTitle = plainPaintingName((params.title ?? 'a page').slice(0, 40))
     // A title is a plain name, never an I-start or a memory/act sentence; a
     // bad candidate falls back to the plain thing the words name.

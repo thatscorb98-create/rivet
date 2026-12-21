@@ -764,7 +764,9 @@ function candidatesFromDream(state: CreatureState): Raw[] {
     if (!words || isActLabel(words)) return
     // an own picture dream names a real thing, preferring one not tied to the yard map
     const sceneThings = d?.scene?.things?.length ? d.scene.things.map((t) => tidySubject(t, 5)).filter(Boolean) : []
-    const sceneThing = sceneThings.find((t) => !isYardMapSubject(t)) || sceneThings[0] || ''
+    const lowWords = words.toLowerCase()
+    const named = sceneThings.find((t) => lowWords.includes(t.toLowerCase().replace(/^(?:a|an|the)\s+/i, '')))
+    const sceneThing = named || sceneThings.find((t) => !isYardMapSubject(t)) || sceneThings[0] || ''
     const subject =
       sceneThing ||
       extractThing(words, state, { preferWorld: true, verbs: true }) ||

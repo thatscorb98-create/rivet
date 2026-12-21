@@ -170,6 +170,95 @@ export function sayFitsAct(action: unknown, params: Record<string, unknown> | un
   return true
 }
 
+/** Place names he can really reach, longest first, with the common labels. */
+const PLACE_WORDS: [RegExp, string][] = [
+  [/\bwater seat\b/i, 'water seat'],
+  [/\binternet cafe\b|\bnetcafe\b/i, 'netcafe'],
+  [/\bart studio\b|\bstudio\b/i, 'studio'],
+  [/\bgreenhouse\b/i, 'greenhouse'],
+  [/\bsandbox\b/i, 'sandbox'],
+  [/\bnotice board\b|\bpark board\b|\bparkboard\b|\bboard\b/i, 'board'],
+  [/\bporch\b/i, 'porch'],
+  [/\bhouse\b/i, 'house'],
+  [/\bgarden\b/i, 'garden'],
+  [/\bdesk\b|\bjournal\b/i, 'desk'],
+  [/\bmiddle\b/i, 'middle'],
+  [/\bworkbench\b/i, 'workbench'],
+]
+
+/** All real place keys a line names, in order. */
+export function placeKeysInText(raw: unknown): string[] {
+  const line = clean(raw)
+  if (!line) return []
+  const out: string[] = []
+  for (const [re, key] of PLACE_WORDS) {
+    if (re.test(line) && !out.includes(key)) out.push(key)
+  }
+  // the porch of the house is one place: the porch
+  if (out.includes('porch') && out.includes('house')) return out.filter((k) => k !== 'house')
+  return out
+}
+
+/** The one main place a line names, or empty when it names none. */
+export function singlePlaceOf(raw: unknown): string {
+  const keys = placeKeysInText(raw)
+  return keys[0] ?? ''
+}
+
+/** True when two lines name no conflicting place. */
+export function placesAgreeInText(a: unknown, b: unknown): boolean {
+  const x = singlePlaceOf(a)
+  const y = singlePlaceOf(b)
+  return !x || !y || x === y
+}
+
+/** True when a page text still carries a thought wrapper, quotes or glued fragments. */
+export function pageTextBad(raw: unknown): boolean {
+  const line = clean(raw)
+  if (!line) return true
+  if (/["\u201c\u201d\u2018\u2019]/.test(line)) return true
+  if (/\b(?:I was thinking|I remember|Corbin said)\b/i.test(line)) return true
+  if (/\bI was thinking\b.*\bI was thinking\b/i.test(line)) return true
+  return false
+}
+
+/**
+ * A made page holds plain sentences in his own words: no "I was thinking",
+ * no quotes, and no glued thought fragments. Each real thought becomes one
+ * plain sentence, in order.
+ */
+export function plainPageText(raw: unknown): string {
+  const source = clean(raw)
+  if (!source) return ''
+  const chunks: string[] = []
+  const re = /I was thinking\s+["\u201c]([^"\u201d]+)["\u201d]/gi
+  let m: RegExpExecArray | null
+  while ((m = re.exec(source))) {
+    const t = clean(m[1])
+    if (t) chunks.push(t)
+  }
+  let out = ''
+  if (chunks.length) {
+    out = chunks
+      .map((c) => {
+        let s = plainWriting(c).replace(/[.!?]+$/g, '').trim()
+        s = s.replace(/^I was thinking\b[:,]?\s*/i, '').replace(/^["\u201c\u201d]+|["\u201c\u201d]+$/g, '').trim()
+        if (!s) return ''
+        return s[0]!.toUpperCase() + s.slice(1) + '.'
+      })
+      .filter(Boolean)
+      .join(' ')
+  } else {
+    out = plainWriting(source)
+  }
+  out = out
+    .replace(/[\u201c\u201d"]/g, '')
+    .replace(/\bI was thinking\b[:,]?\s*/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return plainWriting(out)
+}
+
 /** Return a plain line, or rebuild it from the fallback as one whole sentence. */
 export function plainSay(raw: unknown, fallback = ''): string {
   const original = clean(raw)

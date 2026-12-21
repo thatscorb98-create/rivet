@@ -1,6 +1,6 @@
 import type { CreatureState } from '../../shared/types'
 import { isActLabel, plainWriting, realWords, wholeTitle } from '../../shared/words'
-import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSay, reasonHasFixedTail, sayFitsAct, sayLineBad, varyRepeatReason } from '../../shared/say'
+import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, pageTextBad, plainPageText, plainSay, reasonHasFixedTail, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../../shared/say'
 import { tidySubject } from '../../shared/painting'
 import { askPartMatches, askPartText, askPartWhy } from '../../shared/asks'
 import { goalNeedsPlain, openPartSentence, partWhyFor, pausedPartNote, planGoalFor, plainObservationNote, plainPlanWhy } from './dayplan'
@@ -444,6 +444,14 @@ export function tidySpeech(state: CreatureState): number {
     if (!d) continue
     const params = (d.params ?? {}) as Record<string, unknown>
     const place = String(((d.changes as unknown as Record<string, unknown> | undefined)?.place ?? params.to ?? '') || '')
+    // One place per decision: the real place the act reaches, from its target
+    // or its real result; say, because and planWhy must name that place.
+    const actName = String(d.action ?? '').toLowerCase()
+    const changesObj = (d.changes ?? {}) as Record<string, unknown>
+    const targetPlace =
+      actName === 'walk'
+        ? singlePlaceOf(params.to) || singlePlaceOf(place) || singlePlaceOf(d.result)
+        : singlePlaceOf(changesObj.examined) || singlePlaceOf(d.result) || singlePlaceOf(place) || singlePlaceOf(params.what ?? params.at ?? '')
     const partWhat = partWhatOfLine(d.planPart)
     const sep = ' — because '
     if (typeof d.planPart === 'string' && d.planPart.includes(sep) && partWhat) {
@@ -479,6 +487,9 @@ export function tidySpeech(state: CreatureState): number {
       !reasonHasFixedTail(oldBecause) &&
       actFitsReason(oldBecause, d.action, params)
     if (!becauseOk) because = plainBecauseFor(d.action, params, place)
+    if (targetPlace && singlePlaceOf(because) && singlePlaceOf(because) !== targetPlace) {
+      because = plainBecauseFor(d.action, params, targetPlace)
+    }
     because = varyRepeatReason(because, prevBecause.slice(-2), d.action, params, 'because')
     if (because !== d.because) {
       d.because = because
@@ -498,6 +509,9 @@ export function tidySpeech(state: CreatureState): number {
       !reasonHasFixedTail(oldWhy) &&
       (fallingPart ? actFitsReason(oldWhy, d.action, params) : actFitsReason(oldWhy, d.action, params) || askishLine)
     if (!whyOk) planWhy = fallbackWhy
+    if (targetPlace && singlePlaceOf(planWhy) && singlePlaceOf(planWhy) !== targetPlace) {
+      planWhy = plainPlanWhyFor(d.action, params, partWhat, fallingPart ? 'break' : choice, targetPlace)
+    }
     planWhy = varyRepeatReason(planWhy, prevWhy.slice(-2), d.action, params, 'why')
     if (planWhy.trim().toLowerCase() === because.trim().toLowerCase()) {
       const alt = plainPlanWhyFor(d.action, params, partWhat, fallingPart ? 'break' : choice, place)
@@ -513,8 +527,13 @@ export function tidySpeech(state: CreatureState): number {
     // A recorded act keeps a real plain line. Old walk and stand records with
     // an empty say are filled from the act's own verb and place, never a feeling.
     const oldSay = String(d.say ?? '')
-    if (!plainWriting(oldSay) || isActLabel(oldSay) || !sayFitsAct(d.action, params, oldSay)) {
-      const fixedSay = `I ${plainActPhrase(d.action, params, place)}`
+    const sayPlace = singlePlaceOf(oldSay)
+    const becausePlace = singlePlaceOf(because)
+    const placeConflict =
+      (targetPlace && sayPlace && sayPlace !== targetPlace) ||
+      (!targetPlace && becausePlace && sayPlace && sayPlace !== becausePlace)
+    if (!plainWriting(oldSay) || isActLabel(oldSay) || !sayFitsAct(d.action, params, oldSay) || placeConflict) {
+      const fixedSay = `I ${plainActPhrase(d.action, params, targetPlace || place)}`
       if (fixedSay !== d.say) {
         d.say = fixedSay
         changed += 1
@@ -541,6 +560,13 @@ export function tidySpeech(state: CreatureState): number {
           changed += 1
         } else if (fixed && fixed !== m.title) {
           m.title = fixed
+          changed += 1
+        }
+      }
+      if (typeof m.text === 'string' && pageTextBad(m.text)) {
+        const plainText = plainPageText(m.text)
+        if (plainText && plainText !== m.text) {
+          m.text = plainText.slice(0, 900)
           changed += 1
         }
       }

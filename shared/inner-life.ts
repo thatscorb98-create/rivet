@@ -307,9 +307,13 @@ export function dreamSceneBad(dream: { words?: string; scene?: { saw?: string; t
   const atCount = (words.match(/\bat\s+(?:the\s+)?[a-z]/gi) ?? []).length
   if (atCount > 1) return true
   const things = Array.isArray(dream.scene.things) ? dream.scene.things : []
-  if (things.length < 2 || things.length > 3) return true
+  if (things.length < 2 || things.length > 4) return true
   if (things.some((t) => !dreamThingOk(t))) return true
-  if (things.some((t) => !words.toLowerCase().includes(t.toLowerCase().replace(/^(?:a|an|the)\s+/i, '')))) return true
+  // A dream names one real thing, in whole words. Do not glue source words
+  // with "and" or commas.
+  const sawPart = words.split(/\bin a\b/i)[0] ?? words
+  if (/\band\b|,/.test(sawPart) && /\bin a\b/i.test(words) && /\bdream\b/i.test(words)) return true
+  if (!things.some((t) => words.toLowerCase().includes(t.toLowerCase().replace(/^(?:a|an|the)\s+/i, '')))) return true
   return false
 }
 
@@ -397,7 +401,9 @@ export function addOwnDream(
   if (things.length < 2) return []
   const low = words.toLowerCase()
   if ((low.match(/\bat\s+(?:the\s+)?[a-z]/g) ?? []).length > 1) return []
-  if (things.some((t) => !low.includes(t.toLowerCase().replace(/^(?:a|an|the)\s+/i, '')))) return []
+  const sawPart = low.split(/\bin a\b/i)[0] ?? low
+  if (/\band\b|,/.test(sawPart) && /\bin a\b/i.test(low) && /\bdream\b/i.test(low)) return []
+  if (!things.some((t) => low.includes(t.toLowerCase().replace(/^(?:a|an|the)\s+/i, '')))) return []
   const colour = cleanInnerWords(input.colour, 20).toLowerCase().replace(/[^a-z]/g, '')
   if (!colour || !DREAM_COLOURS.includes(colour)) return []
   if (!low.includes(colour)) return []

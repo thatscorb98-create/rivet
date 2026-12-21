@@ -108,7 +108,7 @@ import { feelingLean, applyEffect } from '../shared/feelings'
 import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from './mind/pondering'
 import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, plainWonderText, recentWonderOf, tidyWonders, wonderHasTimePhrase, wonderIsHereThing, wonderIsTemplatePlace, wonderKey, wonderNameOk, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { plainWriting } from '../shared/words'
-import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPaintingName, plainPartWhat, plainPlanWhyFor, sayFitsAct, sayLineBad, varyRepeatReason } from '../shared/say'
+import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, ensureDayDream, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
@@ -243,7 +243,7 @@ import {
 } from '../shared/painting'
 import { nextOrder } from '../shared/subjects'
 import { addOwnWant, askWantOfCorbin, completeWant, openWants, wantRefusalReason, wantWhyRefusalReason, WANT_MAX } from '../shared/wants'
-import { dropProject, isRealProjectStep, isTravelLookStep, openProjectOf, projectProgress, repairProjectSteps, startProject, syncProject } from '../shared/projects'
+import { dropProject, isRealProjectStep, isTravelLookStep, openProjectOf, projectPlaceOf, projectProgress, repairProjectSteps, startProject, syncProject, travelStepDone } from '../shared/projects'
 import { reasonForAct as ownReasonForAct } from '../shared/reasons'
 import { rasterize, nearestColour } from '../shared/raster'
 import { critique, plainJudgeReason, toPng, type Critique } from './mind/art'
@@ -17895,5 +17895,161 @@ check(476, 'on the exact q47 state quoted fragments are repaired into plain wond
   if (plainWonderText('the seed pot', 'I am curious about the seed pot') !== 'I am curious about the seed pot')
     return 'plainWonderText changed a good plain wonder'
   if (tidyWonders(s, q47Now).length) return 'the q47 wonder repair is not idempotent'
+  return null
+})
+
+
+const q48Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q48-live-lines.json'), 'utf8')) as CreatureState
+const q48Now = new Date('2026-12-21T18:45:00.000Z')
+const q48Soul = (s: CreatureState): ReturnType<typeof defaultSoul> => {
+  const soul = defaultSoul()
+  soul.memory.innerLife = mergeInnerLife({
+    dreams: s.dreams,
+    aspirations: s.aspirations,
+    insights: s.insights ?? [],
+    answers: s.answers ?? [],
+  })
+  return soul
+}
+
+// Check 477: on the exact q48 state a say line and its because name one real
+// place, and a disagreeing model answer is refused before the act.
+check(477, 'on the exact q48 state say and because agree on one place and a place disagreement is refused', () => {
+  const s = q48Raw()
+  const d1 = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T18:41:23'))
+  const d2 = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T18:35:25'))
+  if (!d1 || !d2) return 'the q48 place-fault decisions did not load'
+  tidySpeech(s)
+  const w = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T18:41:23'))!
+  const e = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T18:35:25'))!
+  if (singlePlaceOf(w.say) !== 'house' || singlePlaceOf(w.because) !== 'house' || singlePlaceOf(w.planWhy) !== 'house')
+    return `the q48 walk does not name one place: say=${w.say} because=${w.because} why=${w.planWhy}`
+  if (/greenhouse/i.test(String(w.say ?? ''))) return `the q48 walk still says greenhouse: ${w.say}`
+  if (singlePlaceOf(e.say) !== 'porch' || singlePlaceOf(e.because) !== 'porch' || singlePlaceOf(e.planWhy) !== 'porch')
+    return `the q48 examine does not name one place: say=${e.say} because=${e.because} why=${e.planWhy}`
+  for (const d of s.decisions ?? []) {
+    const a = singlePlaceOf(d.say)
+    const b = singlePlaceOf(d.because)
+    if (a && b && a !== b) return `a stored decision still has two places in say and because: ${d.at} ${d.say} / ${d.because}`
+  }
+  if (tidySpeech(s) !== 0) return 'the q48 place repair is not idempotent'
+  // A fresh walk to the house with a greenhouse say line is refused.
+  const world = { state: blank(), soul: defaultSoul() }
+  world.state.place = 'middle'
+  world.state.spot = { x: spotOf('middle').x, z: spotOf('middle').z }
+  world.state.hour = 12
+  world.state.day = 20
+  world.state.energy = 0.8
+  world.state.feelings = { fullness: 0.6, energy: 0.8, wonder: 0.5, joy: 0.5, calm: 0.5 }
+  const can = offersOf(world).can
+  if (!can.some((o) => o.name === 'walk' && o.param === 'house')) return 'the blank fixture does not offer a walk to the house'
+  const answer = JSON.stringify({
+    consider: 'the path to the house is clear',
+    notice: 'the door and the step in front of it',
+    interest: 'the house',
+    action: 'walk',
+    params: { to: 'house' },
+    doing: 'walk to the house',
+    because: 'I want to walk to the house',
+    narration: 'I walk to the greenhouse.',
+    think: 'the greenhouse is not where this path goes',
+    next_intention: 'stand at the house',
+    intention: 'keep',
+  })
+  const seen = validate(answer, can, { state: world.state, soul: world.soul } as never)
+  if (seen.decision) return `a walk to the house with a greenhouse say line was accepted: ${seen.decision.say}`
+  if (!/place|greenhouse|house/i.test(String(seen.why ?? ''))) return `the place disagreement gave no clear refusal: ${seen.why}`
+  return null
+})
+
+// Check 478: on the exact q48 state the made page has plain sentences in his
+// words, with no "I was thinking", no quotes and no glued fragments.
+check(478, 'on the exact q48 state the quoted made page becomes plain sentences with no thought wrappers or quotes', () => {
+  const s = q48Raw()
+  const before = ((s as unknown as { made?: { id?: string; text?: string }[] }).made ?? []).find((m) => m.id === 'page-1797875580603')
+  if (!before) return 'the q48 made page did not load'
+  if (!pageTextBad(before.text)) return 'the q48 page text did not start bad'
+  tidySpeech(s)
+  const page = ((s as unknown as { made?: { id?: string; text?: string }[] }).made ?? []).find((m) => m.id === 'page-1797875580603')
+  if (!page) return 'the q48 made page disappeared'
+  const text = String(page.text ?? '')
+  if (pageTextBad(text)) return `the q48 page text is still not plain: ${text}`
+  if (/\bI was thinking\b/i.test(text) || /["\u201c\u201d]/.test(text)) return `the q48 page still carries a thought wrapper or quote: ${text}`
+  if (!/reeds/i.test(text) || !/point/i.test(text) || !/notebook/i.test(text)) return `the q48 page lost his real words: ${text}`
+  if (text !== plainPageText(text)) return `the q48 page text is not a fixed plain page: ${text}`
+  if (/[a-z][.!?]\s+[A-Z]/.test(text) && !/^[A-Z].*[.!?]$/.test(text)) return `the q48 page is not whole sentences: ${text}`
+  const fresh = plainPageText('I was thinking "how the reeds turn with the wind" I was thinking "Nothing came of it, and that was the point."')
+  if (pageTextBad(fresh)) return `new page text did not apply the plain rule: ${fresh}`
+  if (tidySpeech(s) !== 0) return 'the q48 page repair is not idempotent'
+  return null
+})
+
+// Check 479: on the exact q48 state the source-list dream becomes one real
+// thing in whole words with one place, never joined with "and".
+check(479, 'on the exact q48 state the source-list dream names one real thing with one place and no joining and', () => {
+  const s = q48Raw()
+  const soul = q48Soul(s)
+  const old = (s.dreams ?? []).find((d) => /porch and yard/i.test(String(d.words ?? '')))
+  if (!old) return 'the q48 source-list dream did not load'
+  const evs = ensureDayDream(s, soul, q48Now)
+  if (!evs.length) return 'the q48 source-list dream was not repaired in the daytime'
+  const own = (s.dreams ?? []).filter((d) => d.own === true && d.source?.kind === 'day')
+  if (own.length !== 1) return `the q48 repair left ${own.length} own day dreams`
+  const d = own[0]!
+  if (/porch and yard/i.test(String(d.words ?? ''))) return `the joined source-list dream stayed: ${d.words}`
+  if (!/^I saw the porch in a [a-z]+ dream at porch$/i.test(String(d.words ?? ''))) return `the repaired dream does not name one real thing: ${d.words}`
+  if (dreamSceneBad(d as never)) return `the repaired dream is still bad: ${JSON.stringify(d)}`
+  const sawPart = String(d.words).split(/\bin a\b/i)[0] ?? ''
+  if (/\band\b|,/.test(sawPart)) return `the dream still joins source words: ${d.words}`
+  if ((String(d.words).match(/\bat\s+(?:the\s+)?[a-z]/gi) ?? []).length !== 1) return `the dream does not name one place once: ${d.words}`
+  if (/\band\b|,/.test(String(d.source?.words ?? ''))) return `the dream source still joins words: ${d.source?.words}`
+  if (addOwnDream(mergeInnerLife({}), { words: 'I saw the porch and yard in a blue dream at porch', things: ['porch', 'yard'], colour: 'blue', sourceKind: 'day', sourceWords: 'porch, yard', at: q48Now.toISOString() }, q48Now).length)
+    return 'a joined source-list dream was accepted as a new dream'
+  if (ensureDayDream(s, soul, q48Now).length) return 'the q48 dream repair is not idempotent'
+  return null
+})
+
+// Check 480: on the exact q48 state a done project step stays done, the open
+// step stays open, and an act serving the open step names its real place.
+check(480, 'on the exact q48 state the done project step stays done and the open step keeps its greenhouse place', () => {
+  const s = q48Raw()
+  const project = openProjectOf(s)
+  if (!project) return 'the q48 open project did not load'
+  if (projectPlaceOf(project) !== 'greenhouse') return `the q48 project place is wrong: ${projectPlaceOf(project)}`
+  const out = syncProject(s, q48Now)
+  if (!out) return 'the q48 project sync returned nothing'
+  const p = s.project!
+  if (p.steps[0]?.text !== 'walk to the greenhouse' || p.steps[0]?.done !== true) return `the done step did not stay done: ${JSON.stringify(p.steps)}`
+  if (p.steps[0]?.at !== '2026-12-21T18:10:27.895Z') return `the done step lost its real time: ${p.steps[0]?.at}`
+  if (p.steps[1]?.done !== false) return `the open step was closed early: ${JSON.stringify(p.steps)}`
+  if (p.status !== 'open') return `the q48 project closed early: ${p.status}`
+  const travel = travelStepDone(s, p, p.steps[0]!)
+  if (!travel.done || String(travel.at).startsWith('2026-12-21T18:41:23')) return `the done step matched the wrong-place walk: ${JSON.stringify(travel)}`
+  // The house walk does not undo the done step, even after its say is repaired.
+  tidySpeech(s)
+  syncProject(s, q48Now)
+  if (s.project?.steps[0]?.done !== true || s.project?.steps[0]?.at !== '2026-12-21T18:10:27.895Z') return 'the repaired house walk reopened the done step'
+  const w = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T18:41:23'))!
+  if (singlePlaceOf(w.say) !== 'house') return `the q48 walk at 18:41 still names the greenhouse: ${w.say}`
+  // An act that serves the open plant step must name the greenhouse, not the house.
+  const world = { state: q48Raw(), soul: q48Soul(s) }
+  const plantOffer = { name: 'plant', label: 'plant a seed', line: '', secs: 40, needsParam: true, param: 'seed' } as unknown as Parameters<typeof validate>[1][number]
+  const answer = JSON.stringify({
+    consider: 'the seed pot waits in the greenhouse',
+    notice: 'the seed tray and the pot',
+    interest: 'the bean seed',
+    action: 'plant',
+    params: { seed: 'the bean' },
+    doing: 'plant the bean in the pot at the house',
+    because: 'I want to plant the bean seed in the pot at the house',
+    narration: 'I plant the bean at the house.',
+    think: 'the pot is where the bean goes',
+    next_intention: 'water the bean',
+    intention: 'keep',
+  })
+  const seen = validate(answer, [plantOffer], { state: world.state, soul: world.soul } as never)
+  if (seen.decision) return `a plant at the house was accepted while the open project step is in the greenhouse: ${seen.decision.because}`
+  if (!/greenhouse/i.test(String(seen.why ?? ''))) return `the open-step place refusal is not clear: ${seen.why}`
   return null
 })

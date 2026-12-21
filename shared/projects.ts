@@ -74,6 +74,28 @@ export function projectStepActions(project: Project): string[] {
   return ['build', 'dig', 'mend', 'carve', 'sculpt', 'stack', 'shift', 'sow']
 }
 
+const PROJECT_PLACES: [RegExp, string][] = [
+  [/\bwater seat\b/i, 'water seat'],
+  [/\binternet cafe\b|\bnetcafe\b/i, 'netcafe'],
+  [/\bstudio\b/i, 'studio'],
+  [/\bgreenhouse\b/i, 'greenhouse'],
+  [/\bsandbox\b/i, 'sandbox'],
+  [/\bnotice board\b|\bpark board\b|\bboard\b/i, 'board'],
+  [/\bporch\b/i, 'porch'],
+  [/\bhouse\b/i, 'house'],
+  [/\bgarden\b/i, 'garden'],
+  [/\bdesk\b|\bjournal\b/i, 'desk'],
+  [/\bmiddle\b/i, 'middle'],
+]
+
+/** The real place an open project names, from its own words. */
+export function projectPlaceOf(project: Project | null | undefined): string {
+  if (!project) return ''
+  const text = [project.name, project.line, ...(project.steps ?? []).map((s) => s?.text ?? '')].join(' ')
+  for (const [re, key] of PROJECT_PLACES) if (re.test(text)) return key
+  return ''
+}
+
 /** True when a real act can move this project one step. */
 export function projectStepFits(project: Project, action: string): boolean {
   return projectStepActions(project).includes(String(action ?? '').trim().toLowerCase())
@@ -192,7 +214,14 @@ export function travelStepDone(state: CreatureState, project: Project, step: Pro
     if (!travelActions.has(String(d.action ?? '').toLowerCase())) continue
     const dr = d as unknown as { place?: string; doing?: string }
     const hay = [d.action, dr.place, dr.doing, d.result, ...Object.values(d.params ?? {})].map((x) => String(x ?? '')).join(' ')
-    if (want.some((w) => content(hay).includes(w))) return { done: true, at: d.at }
+    const hayWords = content(hay)
+    const placeKeys: string[] = []
+    for (const [re, key] of PROJECT_PLACES) if (re.test(hay)) placeKeys.push(key)
+    const stepPlace = PROJECT_PLACES.find(([re]) => re.test(text))?.[1] ?? ''
+    // A step that names a real place is done only by an act at that place; a
+    // walk to another place does not finish "walk to the greenhouse".
+    if (stepPlace && !placeKeys.includes(stepPlace)) continue
+    if (want.some((w) => hayWords.includes(w))) return { done: true, at: d.at }
   }
   return { done: false }
 }
@@ -252,6 +281,9 @@ export function syncProject(state: CreatureState, now: Date = new Date()): Proje
   const thing = realSteps.length ? projectRealThing(state, project) : null
   let realIdx = 0
   project.steps = project.steps.map((step) => {
+    // A done travel or look step stays done, with its real time. A later act
+    // elsewhere never opens it again. A work step still needs real state behind it.
+    if (step.done && isTravelLookStep(step.text)) return step
     if (isTravelLookStep(step.text)) {
       const travel = travelStepDone(state, project, step)
       return travel.done ? { ...step, done: true, at: step.at ?? travel.at ?? at } : { ...step, done: false, at: undefined }
