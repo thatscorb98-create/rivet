@@ -4,20 +4,20 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 15,
   "mood": 1,
-  "energy": 1,
+  "energy": 0.997,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.815,
+    "making": 0.845,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "touching the water under the tree",
-  "place": "pondtree",
+  "activity": "looking at the pond",
+  "place": "pond",
   "spot": {
-    "x": 13.2,
-    "z": 12.4
+    "x": 8.5,
+    "z": 12.6
   },
   "indoors": false,
   "house": {
@@ -155,8 +155,8 @@
   "facing": 0,
   "hour": 15.88,
   "localDate": "2026-12-21",
-  "lastAction": "pondtree",
-  "lastResult": "You dipped a hand in the pond under the tree and watched the rings spread. That is 95 rings on the water.",
+  "lastAction": "pond",
+  "lastResult": "You looked closely at the pond. Still water, the sky lying in it.",
   "thought": "the light changed and the rings spread",
   "thoughtAt": "2026-12-21T20:50:46.124Z",
   "resting": false,
@@ -168,20 +168,41 @@
     "sideIntention": "look at the water's surface from under the tree",
     "steps": [],
     "step": 0,
-    "move": "",
+    "move": "pond",
     "startedAt": "2026-12-21T20:53:04.744Z",
     "endsAt": "2026-12-21T20:58:04.744Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
+    "acts": [
+      {
+        "at": "pond",
+        "do": "walk to the pond",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the pond",
+        "startedAt": "2026-12-21T20:53:05.600Z",
+        "endedAt": "2026-12-21T20:53:25.600Z"
+      },
+      {
+        "at": "pond",
+        "do": "look closely at something",
+        "secs": 20,
+        "anim": "look",
+        "tool": "",
+        "look": "the thing in front of you",
+        "startedAt": "2026-12-21T20:53:26.033Z",
+        "endedAt": "2026-12-21T20:53:46.033Z"
+      }
+    ],
     "task": {
       "title": "look at the water's surface from under the tree",
       "minutes": 5,
       "step": 1,
       "of": 1
     },
-    "decided": 0,
+    "decided": 2,
     "day": "2026-12-21",
     "parts": [
       {
@@ -351,7 +372,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "",
+    "partNote": "I look at the pond this time",
     "daySource": "model",
     "dayMadeAt": "2026-12-21T05:02:39.964Z",
     "fromReflection": "I went to the roost over the porch and sat with my back to the wall until my thoughts thinned. I swept the porch and set the mat straight. The day ended with those simple tasks.",
@@ -535,16 +556,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-21T20:38:20.706Z",
-      "kind": "act",
-      "text": "You stood back from \"the house\". You painted the house: a wall, a roof, a door, a window and a step. Nobody has looked at it closely yet, so there is no note on it."
-    },
-    {
-      "at": "2026-12-21T20:38:41.064Z",
-      "kind": "act",
-      "text": "You added one line to the picture on the canvas."
-    },
-    {
       "at": "2026-12-21T20:40:37.690Z",
       "kind": "act",
       "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
@@ -613,6 +624,16 @@
       "at": "2026-12-21T20:51:35.659Z",
       "kind": "act",
       "text": "You dipped a hand in the pond under the tree and watched the rings spread. That is 95 rings on the water."
+    },
+    {
+      "at": "2026-12-21T20:53:05.600Z",
+      "kind": "act",
+      "text": "You walked to the pond. Still water with the sky lying in it, a stone shore, reeds at one end."
+    },
+    {
+      "at": "2026-12-21T20:53:26.033Z",
+      "kind": "act",
+      "text": "You looked closely at the pond. Still water, the sky lying in it."
     }
   ],
   "letters": [
@@ -860,14 +881,19 @@
       "lastAt": "2026-12-21T19:07:53.943Z",
       "lastText": "walked to the street bench",
       "count": 352
+    },
+    "pond": {
+      "lastAt": "2026-12-21T20:53:05.600Z",
+      "lastText": "walked to the pond",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.818,
-    "energy": 1,
-    "wonder": 0.975,
-    "joy": 0.938,
-    "calm": 0.864
+    "fullness": 0.833,
+    "energy": 0.997,
+    "wonder": 1,
+    "joy": 0.918,
+    "calm": 0.844
   },
   "frustration": 0.55,
   "project": {
@@ -911,7 +937,7 @@
         "place": "middle"
       }
     ],
-    "last": "You dipped a hand in the pond under the tree and watched the rings spread. That is 95 rings on the water.",
+    "last": "You looked closely at the pond. Still water, the sky lying in it.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -929,11 +955,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-21T15:22:57.026Z",
-        "growth": 0.8216097083333334,
-        "hoursGrown": 5.477398055555556,
+        "growth": 0.826208625,
+        "hoursGrown": 5.5080575,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T15:22:57.026Z",
-        "at": "2026-12-21T20:51:35.659Z",
+        "at": "2026-12-21T20:53:26.033Z",
         "picked": 20,
         "pickedAt": "2026-12-21T15:22:24.463Z",
         "tends": 0,
@@ -1044,11 +1070,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-21T15:39:50.354Z",
-        "growth": 0.7793877083333334,
-        "hoursGrown": 5.195918055555557,
+        "growth": 0.783986625,
+        "hoursGrown": 5.226577500000001,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T15:39:50.354Z",
-        "at": "2026-12-21T20:51:35.659Z",
+        "at": "2026-12-21T20:53:26.033Z",
         "picked": 15,
         "pickedAt": "2026-12-21T15:39:18.035Z",
         "tends": 0,
@@ -1138,7 +1164,7 @@
         "picked": 12
       }
     ],
-    "at": "2026-12-21T20:51:35.659Z",
+    "at": "2026-12-21T20:53:26.033Z",
     "work": [
       {
         "at": "2026-12-21T08:37:50.709Z",
@@ -10353,7 +10379,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 17554,
+  "signalsSeenId": 17555,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10544,108 +10570,9 @@
   ],
   "worker": {
     "run": "50896071004-b2",
-    "at": "2026-12-21T20:53:04.795Z"
+    "at": "2026-12-21T20:53:26.039Z"
   },
   "events": [
-    {
-      "at": "2026-12-21T20:49:31.879Z",
-      "kind": "observe",
-      "text": "You are at the art studio. An open room on the street with an easel and canvas inside it and an open door. — Your body is doing this: standing back from \"the water at evening\"."
-    },
-    {
-      "at": "2026-12-21T20:49:31.879Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act"
-    },
-    {
-      "at": "2026-12-21T20:49:31.879Z",
-      "kind": "worker",
-      "text": "the block closed: 3 acts over 92 of 300 seconds: walk to the art studio; painting the house; look at the picture"
-    },
-    {
-      "at": "2026-12-21T20:50:48.995Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
-    {
-      "at": "2026-12-21T20:50:49.549Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2026-12-21T20:50:49.862Z",
-      "kind": "observe",
-      "text": "You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer. — You have not done anything yet this block"
-    },
-    {
-      "at": "2026-12-21T20:50:53.023Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (3156 ms, 6933 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 3156,
-      "tokens": 6933
-    },
-    {
-      "at": "2026-12-21T20:50:53.030Z",
-      "kind": "observe",
-      "text": "caught his eye: the pond's flat light asks the water to move, reeds still beside it"
-    },
-    {
-      "at": "2026-12-21T20:50:53.030Z",
-      "kind": "decide",
-      "text": "walk: I want to look around there and see how the reeds move",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T20:50:53.030Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-21T20:50:53.061Z",
-      "kind": "intention",
-      "text": "took: look at the water's surface from under the tree because I have looked at the pond"
-    },
-    {
-      "at": "2026-12-21T20:50:53.069Z",
-      "kind": "act",
-      "text": "step across the yard to the tree leaning over the (20 s)"
-    },
-    {
-      "at": "2026-12-21T20:50:53.069Z",
-      "kind": "result",
-      "text": "You walked to the tree by the pond. A tree leaning over the water, its leaves moving on the surface."
-    },
-    {
-      "at": "2026-12-21T20:50:53.069Z",
-      "kind": "observe",
-      "text": "Close by: the tree by the pond, leaves that move above the water; the footbridge, wooden planks over a small stream, with rails on both sides."
-    },
-    {
-      "at": "2026-12-21T20:50:53.069Z",
-      "kind": "memory",
-      "text": "kept: You walked to the tree by the pond. A tree leaning over the water, its leaves moving on the surface."
-    },
-    {
-      "at": "2026-12-21T20:51:13.166Z",
-      "kind": "observe",
-      "text": "It is day 15, 15:50. The light is afternoon light, going gold. clear, the sea doing its one colour. — You are at the tree by the pond. A tree leaning over the water, its leaves moving on the surface."
-    },
-    {
-      "at": "2026-12-21T20:51:13.166Z",
-      "kind": "recall",
-      "text": "tightened the footbridge rail · next: the rail mend"
-    },
-    {
-      "at": "2026-12-21T20:51:13.167Z",
-      "kind": "decide",
-      "text": "arrival: stand at pondtree"
-    },
-    {
-      "at": "2026-12-21T20:51:13.167Z",
-      "kind": "decide",
-      "text": "insight thought: I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is h"
-    },
     {
       "at": "2026-12-21T20:51:13.169Z",
       "kind": "decide",
@@ -10752,6 +10679,103 @@
       "at": "2026-12-21T20:53:04.795Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds"
+    },
+    {
+      "at": "2026-12-21T20:53:05.320Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-21T20:53:05.598Z",
+      "kind": "observe",
+      "text": "It is day 15, 15:52. The light is afternoon light, going gold. clear, the sea doing its one colour. — Your body is doing this: touching the water under the tree."
+    },
+    {
+      "at": "2026-12-21T20:53:05.599Z",
+      "kind": "recall",
+      "text": "sat at the porch of the house and looked out over the yard while it is late afternoon · next: stay seated five minutes at water seat, then walk to the big tree and plant a bean, then return to easel"
+    },
+    {
+      "at": "2026-12-21T20:53:05.600Z",
+      "kind": "decide",
+      "text": "intention continues: \"look at the water's surface from under the tree\" -> walk"
+    },
+    {
+      "at": "2026-12-21T20:53:05.600Z",
+      "kind": "decide",
+      "text": "walk: I am still with what I chose: look at the water's surface from under the tree",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T20:53:05.600Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-21T20:53:05.605Z",
+      "kind": "act",
+      "text": "walk to the pond (20 s)"
+    },
+    {
+      "at": "2026-12-21T20:53:05.605Z",
+      "kind": "result",
+      "text": "You walked to the pond. Still water with the sky lying in it, a stone shore, reeds at one end."
+    },
+    {
+      "at": "2026-12-21T20:53:05.605Z",
+      "kind": "observe",
+      "text": "Close by: the reeds at the pond, thin and green, moving when the air moves; the new reeds, one row of tall green reeds with brown seed heads on the dry north shore."
+    },
+    {
+      "at": "2026-12-21T20:53:05.605Z",
+      "kind": "memory",
+      "text": "kept: You walked to the pond. Still water with the sky lying in it, a stone shore, reeds at one end."
+    },
+    {
+      "at": "2026-12-21T20:53:26.032Z",
+      "kind": "observe",
+      "text": "You are at the pond. Still water with the sky lying in it, a stone shore, reeds at one end. — Your body is doing this: walking to the pond."
+    },
+    {
+      "at": "2026-12-21T20:53:26.033Z",
+      "kind": "decide",
+      "text": "intention continues: \"look at the water's surface from under the tree\" -> look"
+    },
+    {
+      "at": "2026-12-21T20:53:26.033Z",
+      "kind": "decide",
+      "text": "look: I am still with what I chose: look at the water's surface from under the tree",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T20:53:26.033Z",
+      "kind": "validate",
+      "text": "look is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-21T20:53:26.038Z",
+      "kind": "intention",
+      "text": "finished: look at the water's surface from under the tree because I did what I set out to do: the row or pot is watered"
+    },
+    {
+      "at": "2026-12-21T20:53:26.039Z",
+      "kind": "act",
+      "text": "look closely at something (20 s)"
+    },
+    {
+      "at": "2026-12-21T20:53:26.039Z",
+      "kind": "result",
+      "text": "You looked closely at the pond. Still water, the sky lying in it."
+    },
+    {
+      "at": "2026-12-21T20:53:26.039Z",
+      "kind": "observe",
+      "text": "the pond: still water, the sky lying in it. You stood in front of it in the late afternoon."
+    },
+    {
+      "at": "2026-12-21T20:53:26.039Z",
+      "kind": "memory",
+      "text": "kept: You looked closely at the pond. Still water, the sky lying in it."
     }
   ],
   "lastCall": {
@@ -10764,135 +10788,19 @@
   },
   "last": {
     "success": true,
-    "action": "touchwater",
-    "message": "You dipped a hand in the pond under the tree and watched the rings spread. That is 95 rings on the water.",
+    "action": "look",
+    "message": "You looked closely at the pond. Still water, the sky lying in it.",
     "changes": {
-      "ripples": 95,
-      "place": "pondtree",
-      "station": "touch the water under the tree"
+      "looked": "the pond"
     },
     "observations": [
-      "The water is cool and the rings widen out under the leaves."
+      "the pond: still water, the sky lying in it. You stood in front of it in the late afternoon."
     ],
-    "timestamp": "2026-12-21T20:51:35.659Z",
-    "secs": 22
+    "timestamp": "2026-12-21T20:53:26.033Z",
+    "secs": 20
   },
-  "intention": {
-    "title": "look at the water's surface from under the tree",
-    "step": 1,
-    "of": 1,
-    "at": "2026-12-21T20:50:53.030Z",
-    "doneWhen": "the row or pot is watered",
-    "action": "look",
-    "place": "pond",
-    "target": "the pond"
-  },
+  "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-21T19:33:31.329Z",
-      "startedAt": "2026-12-21T19:33:31.329Z",
-      "endedAt": "2026-12-21T19:33:31.329Z",
-      "changes": {
-        "place": "reeds",
-        "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-        "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
-      },
-      "consider": "the reeds move when the air moves in this light",
-      "notice": "the pond is flat and still in the flat light",
-      "interest": "what makes the reeds stir in this air",
-      "action": "walk",
-      "params": {
-        "to": "reeds"
-      },
-      "because": "I want to walk to the reeds",
-      "say": "I walk to the reeds",
-      "think": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-      "next": "look at the reeds' movement in this light",
-      "ok": true,
-      "result": "You walked to the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves.",
-      "learned": "Close by: the reeds at the pond, thin and green, moving when the air moves; the new reeds, one row of tall green reeds with brown seed heads on the dry north sh",
-      "intention": "look at the reeds' movement in this light",
-      "planPart": "afternoon work: make something real with my hands — because I want to see the making take shape in my hands",
-      "planChoice": "follow",
-      "planWhy": "I walk to the reeds",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "You stood at the pond and did nothing at all for a while.",
-          "why": "it is quiet and dim, like I feel now",
-          "feeling": "calm",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "the bean waits in dark soil what will it choose",
-          "why": "it is quiet and dim, like I feel now",
-          "feeling": "calm",
-          "source": "board"
-        },
-        {
-          "kind": "memory",
-          "text": "the small jetty",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T19:33:51.472Z",
-      "startedAt": "2026-12-21T19:33:51.472Z",
-      "endedAt": "2026-12-21T19:33:51.472Z",
-      "changes": {
-        "looked": "the reeds at the pond",
-        "place": "reeds"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "look",
-      "params": {
-        "at": "the reeds at the pond"
-      },
-      "because": "I want to look at the reeds at the pond",
-      "say": "I look at the reeds at the pond",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You looked closely at the reeds at the pond. Thin and green, moving when the air moves.",
-      "learned": "the reeds at the pond: thin and green, moving when the air moves. You stood in front of it in the midday.",
-      "intention": "",
-      "planPart": "afternoon work: make something real with my hands — because I want to see the making take shape in my hands",
-      "planChoice": "follow",
-      "planWhy": "I look at the reeds at the pond",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "You stood at the pond and did nothing at all for a while.",
-          "why": "it is quiet and dim, like I feel now",
-          "feeling": "calm",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "the bean waits in dark soil what will it choose",
-          "why": "it is quiet and dim, like I feel now",
-          "feeling": "calm",
-          "source": "board"
-        },
-        {
-          "kind": "memory",
-          "text": "the small jetty",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-21T19:35:40.716Z",
       "startedAt": "2026-12-21T19:35:40.716Z",
@@ -15031,14 +14939,112 @@
       ],
       "secs": 22,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T20:53:05.600Z",
+      "startedAt": "2026-12-21T20:53:05.600Z",
+      "endedAt": "2026-12-21T20:53:05.600Z",
+      "changes": {
+        "place": "pond"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "pond"
+      },
+      "because": "I am still with what I chose: look at the water's surface from under the tree",
+      "say": "I walk to the pond",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the pond. Still water with the sky lying in it, a stone shore, reeds at one end.",
+      "learned": "Close by: the reeds at the pond, thin and green, moving when the air moves; the new reeds, one row of tall green reeds with brown seed heads on the dry north sh",
+      "intention": "look at the water's surface from under the tree",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I walk to the pond",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "the house",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "memory",
+          "text": "stood at the tree by the pond and did nothing",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "touch the water under the tree",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-21T20:53:26.033Z",
+      "startedAt": "2026-12-21T20:53:26.033Z",
+      "endedAt": "2026-12-21T20:53:26.033Z",
+      "changes": {
+        "looked": "the pond",
+        "place": "pond"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "look",
+      "params": {
+        "at": "the pond"
+      },
+      "because": "I want to look at the pond",
+      "say": "I look at the pond",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You looked closely at the pond. Still water, the sky lying in it.",
+      "learned": "the pond: still water, the sky lying in it. You stood in front of it in the late afternoon.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look at the pond",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "the house",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "memory",
+          "text": "stood at the tree by the pond and did nothing",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "touch the water under the tree",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-21T19:24:08.337Z",
-      "text": "stood at the house and did nothing",
-      "place": "house"
-    },
     {
       "at": "2026-12-21T19:29:06.127Z",
       "text": "stood at the reeds at the pond and did nothing",
@@ -15133,6 +15139,11 @@
       "at": "2026-12-21T20:51:13.169Z",
       "text": "stood at the tree by the pond and did nothing",
       "place": "pondtree"
+    },
+    {
+      "at": "2026-12-21T20:53:26.033Z",
+      "text": "the pond — still water, the sky lying in it.",
+      "place": "pond"
     }
   ],
   "lowDay": null,
@@ -15424,34 +15435,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-21T20:16:23.649Z",
-      "action": "pushbarrow",
-      "what": "loading the wheelbarrow and pushing it",
-      "place": "sandbox",
-      "felt": {
-        "fullness": 80,
-        "energy": 95,
-        "wonder": 99,
-        "joy": 98,
-        "calm": 91
-      },
-      "said": "loading the wheelbarrow and pushing it"
-    },
-    {
-      "at": "2026-12-21T20:18:51.162Z",
-      "action": "walk",
-      "what": "walking to the house",
-      "place": "house",
-      "felt": {
-        "fullness": 80,
-        "energy": 94,
-        "wonder": 99,
-        "joy": 97,
-        "calm": 90
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-21T20:19:11.264Z",
       "action": "sit",
@@ -15983,9 +15966,37 @@
         "calm": 86
       },
       "said": "touch the water under the tree"
+    },
+    {
+      "at": "2026-12-21T20:53:05.600Z",
+      "action": "walk",
+      "what": "walk to the pond",
+      "place": "pond",
+      "felt": {
+        "fullness": 83,
+        "energy": 98,
+        "wonder": 97,
+        "joy": 93,
+        "calm": 85
+      },
+      "said": "walk to the pond"
+    },
+    {
+      "at": "2026-12-21T20:53:26.033Z",
+      "action": "look",
+      "what": "look closely at something",
+      "place": "pond",
+      "felt": {
+        "fullness": 83,
+        "energy": 100,
+        "wonder": 100,
+        "joy": 92,
+        "calm": 84
+      },
+      "said": "look closely at something"
     }
   ],
-  "lastLine": "touch the water under the tree",
+  "lastLine": "You looked closely at the pond. Still water, the sky lying in it.",
   "chat": [
     {
       "at": "2026-12-16T00:44:02.786835+00:00",
@@ -16386,7 +16397,7 @@
       "text": "What would you like to paint"
     }
   ],
-  "activityAt": "2026-12-21T20:51:35.659Z",
+  "activityAt": "2026-12-21T20:53:26.033Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?",
@@ -16862,11 +16873,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-21T15:22:57.026Z",
-      "growth": 0.8216097083333334,
-      "hoursGrown": 5.477398055555556,
+      "growth": 0.826208625,
+      "hoursGrown": 5.5080575,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T15:22:57.026Z",
-      "at": "2026-12-21T20:51:35.659Z",
+      "at": "2026-12-21T20:53:26.033Z",
       "picked": 20,
       "pickedAt": "2026-12-21T15:22:24.463Z",
       "tends": 0,
@@ -16977,11 +16988,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-21T15:39:50.354Z",
-      "growth": 0.7793877083333334,
-      "hoursGrown": 5.195918055555557,
+      "growth": 0.783986625,
+      "hoursGrown": 5.226577500000001,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T15:39:50.354Z",
-      "at": "2026-12-21T20:51:35.659Z",
+      "at": "2026-12-21T20:53:26.033Z",
       "picked": 15,
       "pickedAt": "2026-12-21T15:39:18.035Z",
       "tends": 0,
@@ -17132,27 +17143,6 @@
     "scrapes": 277
   },
   "trace": [
-    {
-      "at": "2026-12-21T15:49:24.202Z",
-      "action": "porch",
-      "place": "porch",
-      "station": "the porch chair",
-      "chair": "the porch chair",
-      "bench": "the porch chair",
-      "sitting": true
-    },
-    {
-      "at": "2026-12-21T15:50:16.837Z",
-      "action": "examine",
-      "place": "porch"
-    },
-    {
-      "at": "2026-12-21T15:51:56.596Z",
-      "action": "answer",
-      "place": "studio",
-      "words": "I picked the greens that were 100 of 100 grown, then planted new ones in the bare row. I sat at the porch and rested. The bean waits in dark soil. These acts, here, are what I am. I do not know why beyond doing them.",
-      "datedAt": "2026-12-21T15:51:56.596Z"
-    },
     {
       "at": "2026-12-21T15:52:03.390Z",
       "action": "intention",
@@ -20115,6 +20105,26 @@
       "title": "look at the water's surface from under the tree",
       "doneWhen": "I have looked at the pond",
       "because": "I have not finished it yet"
+    },
+    {
+      "at": "2026-12-21T20:53:05.600Z",
+      "action": "walk",
+      "place": "pond",
+      "intention": "look at the water's surface from under the tree"
+    },
+    {
+      "at": "2026-12-21T20:53:26.033Z",
+      "action": "intention",
+      "place": "pond",
+      "change": "finished",
+      "title": "look at the water's surface from under the tree",
+      "doneWhen": "I have looked at the pond",
+      "because": "I did what I set out to do: the row or pot is watered"
+    },
+    {
+      "at": "2026-12-21T20:53:26.033Z",
+      "action": "look",
+      "place": "pond"
     }
   ],
   "sitting": null,
@@ -32502,6 +32512,13 @@
       "title": "pond look",
       "change": "finished",
       "because": "I did what I set out to do: I have looked at the pond"
+    },
+    {
+      "at": "2026-12-21T20:53:26.033Z",
+      "day": 15,
+      "title": "look at the water's surface from under the tree",
+      "change": "finished",
+      "because": "I did what I set out to do: the row or pot is watered"
     }
   ],
   "blockedActs": [
