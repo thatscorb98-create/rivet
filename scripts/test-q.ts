@@ -12095,5 +12095,33 @@ check(365, 'a repeated because line falls back to the state ask', () => {
 
   const fresh = chooseBecause(s, 'look', lookOffer as never, 'my own fresh reason', now)
   if (fresh.repeated || fresh.because !== 'my own fresh reason') return `a fresh because was replaced: ${fresh.because}`
+
+  // In a busy hour the single state lines are used too. The fallback must still
+  // differ from the repeated line and name real state.
+  const busy = blank()
+  busy.place = 'porch'
+  busy.spot = { x: spotOf('porch').x, z: spotOf('porch').z }
+  busy.hour = 12
+  busy.day = 20
+  busy.energy = 0.99
+  busy.feelings = { fullness: 0.9, energy: 0.99, wonder: 0.85, joy: 0.96, calm: 0.49 }
+  busy.needs = { rest: 0, curiosity: 0, company: 0.1, making: 0.4, quiet: 0 }
+  const busyStock = 'Something out there wants a closer look and I have the time.'
+  ;(busy as unknown as { decisions?: unknown[] }).decisions = [
+    { at: new Date(now.getTime() - 10 * 60_000).toISOString(), action: 'examine', because: busyStock, ok: true },
+    { at: new Date(now.getTime() - 9 * 60_000).toISOString(), action: 'sun', because: 'my joy is high', ok: true },
+    { at: new Date(now.getTime() - 8 * 60_000).toISOString(), action: 'walk', because: 'my energy is high', ok: true },
+    { at: new Date(now.getTime() - 7 * 60_000).toISOString(), action: 'ponder', because: 'my wonder is high', ok: true },
+    { at: new Date(now.getTime() - 6 * 60_000).toISOString(), action: 'stand', because: 'I keep wondering about the sun', ok: true },
+  ]
+  ;(busy as unknown as { wonders?: unknown[] }).wonders = [
+    { at: new Date(now.getTime() - 20 * 60_000).toISOString(), what: 'the porch', place: 'porch', status: 'open' },
+  ]
+  const porchOffer = { name: 'porch', label: 'sit on the porch', line: 'go sit on the porch of the house and rest for a while', secs: 60, needsParam: false }
+  const busyFallback = chooseBecause(busy, 'porch', porchOffer as never, busyStock, now)
+  if (!busyFallback.repeated) return 'the repeated because was not detected in a busy hour'
+  if (busyFallback.because === busyStock) return 'the repeated stock line came back unchanged in a busy hour'
+  if (!/joy|energy|wonder|making|rest|quiet|curiosity|company/.test(busyFallback.because))
+    return `the busy-hour fallback does not name real state: ${busyFallback.because}`
   return null
 })

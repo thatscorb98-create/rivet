@@ -1722,7 +1722,11 @@ export function stateBecauseOf(state: CreatureState, offer: Offer, now: Date = n
   const f = state.feelings
   const needs = state.needs
   const extra: string[] = []
+  const open = activeWonder(state, now)
+  if (open?.what) extra.push(`I keep wondering about ${open.what}`)
   if ((needs?.making ?? 0) >= 0.9) extra.push('the making want is loud')
+  else if ((needs?.making ?? 0) >= 0.5 && (SETTLES_MAKING.has(offer.name) || offer.name === 'walk'))
+    extra.push('the making want is pulling')
   if ((needs?.rest ?? 0) >= 0.7) extra.push('my body needs rest')
   if ((needs?.quiet ?? 0) >= 0.7) extra.push('I need quiet just now')
   if ((needs?.curiosity ?? 0) >= 0.7) extra.push('my curiosity is loud')
@@ -1740,7 +1744,27 @@ export function stateBecauseOf(state: CreatureState, offer: Offer, now: Date = n
   if (calm < 0.3) extra.push('my calm is low')
   const fresh = extra.find((line) => free(line))
   if (fresh) return fresh
-  return asked || mood || quietBecauseOf(state)
+  // In a busy hour even each single state line can have been used. Say the real
+  // state plainly with two or three of them together, so a repeated stock line
+  // never comes back unchanged.
+  for (let i = 0; i < extra.length; i++)
+    for (let j = i + 1; j < extra.length; j++) {
+      const pair = `${extra[i]} and ${extra[j]}`
+      if (free(pair)) return pair
+    }
+  for (let i = 0; i < extra.length; i++)
+    for (let j = i + 1; j < extra.length; j++)
+      for (let k = j + 1; k < extra.length; k++) {
+        const three = `${extra[i]}, ${extra[j]} and ${extra[k]}`
+        if (free(three)) return three
+      }
+  if (joy >= 0.3 && joy <= 0.7 && free('my joy is steady')) return 'my joy is steady'
+  if (energy >= 0.3 && energy <= 0.7 && free('my energy is steady')) return 'my energy is steady'
+  const base = asked || mood || quietBecauseOf(state)
+  const where = yardPlaceOf(String(state.place ?? '')).name
+  if (free(base)) return base
+  if (free(`${base} at ${where}`)) return `${base} at ${where}`
+  return base
 }
 
 /** Lines already used as `because` by different acts in the last hour. */
