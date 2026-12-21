@@ -59,6 +59,14 @@ import {
 import { isAskQuestion, orderActsOf, perform, plainThought } from './mind/act'
 import { chooseBecause, fillerOfferOf, offersOf, stateBecauseOf } from './mind/manifest'
 import { observeOf } from './mind/observe'
+import {
+  applyHighNeedReplan,
+  applyPlanDecision,
+  ensureBlockPlan,
+  ensureDayPlan,
+  reflectOnDay,
+  retrieveMemories,
+} from './mind/dayplan'
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
 import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from './mind/pondering'
@@ -12277,5 +12285,443 @@ check(365, 'a repeated because line falls back to the state ask', () => {
   const goodFallback = chooseBecause(good, 'porch', porchOffer as never, gladStock, now)
   if (!/I feel good and I want to use it/i.test(goodFallback.because))
     return `the good-body fallback is not plain: ${goodFallback.because}`
+  return null
+})
+
+const dayPlanNow = new Date('2026-12-20T17:00:00.000Z')
+
+const setDayPlan = (
+  s: CreatureState,
+  parts: { at: string; what: string; why: string; status?: 'planned' | 'changed' | 'dropped' | 'added' | 'done'; note?: string }[],
+  now: Date = dayPlanNow,
+): void => {
+  s.plan = {
+    goal: 'the loose plan for today',
+    steps: [],
+    step: 0,
+    move: '',
+    startedAt: now.toISOString(),
+    endsAt: now.toISOString(),
+    outcome: 'running',
+    note: '',
+    decided: 0,
+    day: s.localDate,
+    parts,
+    part: 0,
+    daySource: 'model',
+    replan: null,
+  }
+}
+
+const planBase = (place: string): CreatureState => {
+  const s = blank()
+  s.localDate = '2026-12-20'
+  s.day = 20
+  s.hour = 12
+  s.place = place
+  s.spot = { x: spotOf(place).x, z: spotOf(place).z }
+  s.energy = 0.7
+  s.feelings = { fullness: 0.6, energy: 0.7, wonder: 0.5, joy: 0.5, calm: 0.5 }
+  s.needs = { rest: 0.1, curiosity: 0.1, company: 0.1, making: 0.1, quiet: 0.1 }
+  s.wonders = []
+  s.memory = []
+  s.decisions = []
+  ;(s as unknown as { made?: unknown[] }).made = []
+  ;(s as unknown as { trace?: unknown[] }).trace = []
+  return s
+}
+
+// Check 368: every block pick carries a real plan part, the morning call writes
+// the day's plan once, and a plan break records a plain reason and revises or
+// drops the part.
+await checkAsync(368, 'a plan part is required for every block pick and a plan break records a reason', async () => {
+  const s = planBase('porch')
+  let calls = 0
+  const prompts: string[] = []
+  const planAsk = async (_system: string, user: string, _kind: 'decision' | 'reply') => {
+    calls += 1
+    prompts.push(user)
+    return {
+      text: JSON.stringify({
+        parts: [
+          { at: 'morning', what: 'look at the porch pot', why: 'the bean has waited' },
+          { at: 'afternoon', what: 'walk to the greenhouse', why: 'the seedlings need a look' },
+          { at: 'evening', what: 'rest on the porch', why: 'the day slows down toward night' },
+        ],
+      }),
+      error: null,
+      ms: 1,
+      model: 'stub',
+      tokens: { in: 10, out: 10 },
+    }
+  }
+  const first = await ensureDayPlan({ state: s, soul: defaultSoul(), now: dayPlanNow, ask: planAsk })
+  if (!first.made || calls !== 1) return `the morning plan call did not run once: made=${first.made} calls=${calls}`
+  if (s.plan?.day !== '2026-12-20') return `the day plan is not stored under plan.day: ${s.plan?.day}`
+  if (!s.plan.parts || s.plan.parts.length < 3 || s.plan.parts.length > 5)
+    return `the day plan does not have three to five parts: ${s.plan?.parts?.length}`
+  for (const p of s.plan.parts) {
+    if (!p.at || !p.what || !p.why) return `a day plan part lacks time, what or why: ${JSON.stringify(p)}`
+  }
+  const again = await ensureDayPlan({ state: s, soul: defaultSoul(), now: dayPlanNow, ask: planAsk })
+  if (again.made || calls !== 1) return `the day plan was written more than once in the day: calls=${calls}`
+
+  const part = { at: 'morning', what: 'paint the pond at the easel', why: 'the water is still in my head', status: 'planned' as const }
+  setDayPlan(s, [part])
+  const block = ensureBlockPlan(s, dayPlanNow)
+  if (block.day !== '2026-12-20' || block.parts.length !== 1 || !planPartTextForTest(block.parts[0]))
+    return 'the block has no real plan part to choose from'
+  const view = { state: s, soul: defaultSoul() }
+  const off = offersOf(view, dayPlanNow)
+  const obs = observeOf({
+    view,
+    can: off.can,
+    cannot: off.cannot,
+    now: dayPlanNow,
+    blockLeft: 120,
+    last: null,
+    recalled: retrieveMemories(s, dayPlanNow).items,
+  })
+  if (!/loose plan for today/i.test(obs.text)) return 'the observation does not put the day plan in front of him'
+  if (!obs.text.includes(part.what) || !obs.text.includes(part.why))
+    return 'the current plan part and its reason are missing from the prompt'
+
+  // A break must record a plain reason and either revise or drop the part.
+  const broke = applyPlanDecision({
+    state: s,
+    chosen: {
+      action: 'look',
+      doing: 'looking at the fire pit',
+      params: { at: 'the fire pit' },
+      because: 'I wanted to see the fire pit first',
+      planChoice: 'break',
+    },
+    now: dayPlanNow,
+    firstDecision: true,
+  })
+  if (broke.choice !== 'break') return `a plan break was not recorded as break: ${broke.choice}`
+  if (!broke.why.trim()) return 'a plan break recorded no reason'
+  const dropped = s.plan?.parts?.[0]
+  if (!dropped || dropped.status !== 'dropped' || dropped.note !== broke.why)
+    return `the broken plan part was not dropped with its reason: ${JSON.stringify(dropped)}`
+  if (!s.plan?.parts?.some((p) => p.status !== 'dropped'))
+    return 'after a break there is no plan part for the next block'
+
+  // He is not locked in: add and revise work with a reason.
+  const added = applyPlanDecision({
+    state: s,
+    chosen: {
+      action: 'paint',
+      doing: 'painting the pond',
+      planChoice: 'add',
+      planWhy: 'the light is right for a picture now',
+      planPart: { at: 'afternoon', what: 'paint the pond', why: 'the light is right now' },
+    },
+    now: dayPlanNow,
+    firstDecision: false,
+  })
+  if (added.choice !== 'add' || !s.plan?.parts?.some((p) => p.status === 'added' && p.what === 'paint the pond'))
+    return `a plan part could not be added: ${JSON.stringify(s.plan?.parts)}`
+  const revised = applyPlanDecision({
+    state: s,
+    chosen: {
+      action: 'walk',
+      doing: 'walking to the pond',
+      planChoice: 'revise',
+      planWhy: 'the pond is where the picture is',
+      planPart: { what: 'walk to the pond and look at the water', why: 'the picture is there' },
+    },
+    now: dayPlanNow,
+    firstDecision: false,
+  })
+  if (revised.choice !== 'revise' || !s.plan?.parts?.some((p) => p.status === 'changed' && p.note === revised.why))
+    return `a plan part could not be revised with its reason: ${JSON.stringify(s.plan?.parts)}`
+
+  // A real block records the plan part on every pick it makes.
+  const run = planBase('studio')
+  setDayPlan(run, [{ at: 'afternoon', what: 'paint the pond at the easel', why: 'the water is still in my head', status: 'planned' }])
+  writeFileSync(modeFile, 'normal')
+  const before = run.decisions?.length ?? 0
+  const out = await runBlock({
+    state: run,
+    soul: defaultSoul(),
+    now: dayPlanNow,
+    madeDir: made,
+    blockSecs: 45,
+    budgetMs: 15_000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+  const fresh = (run.decisions ?? []).slice(before)
+  if (!fresh.length) return `the plan block made no pick to check (${out.why})`
+  for (const d of fresh) {
+    if (!d.planPart || !d.planPart.trim()) return `a block pick has no plan part: ${JSON.stringify(d)}`
+    if (!d.planChoice) return `a block pick has no plan choice: ${JSON.stringify(d)}`
+  }
+  if (!run.lastCall?.request || !/loose plan for today/i.test(run.lastCall.request))
+    return 'the model call for the block did not include the day plan in its prompt'
+  if (run.plan?.day !== '2026-12-20' || !(run.plan?.parts?.length ?? 0))
+    return 'the day plan was lost when the block plan was written'
+  return null
+})
+
+function planPartTextForTest(p: { at: string; what: string; why: string }): string {
+  return p.at && p.what && p.why ? `${p.at}: ${p.what} — because ${p.why}` : ''
+}
+
+// Check 369: a need past the high mark can replan the block instead of following
+// the plan, and the reason names that need.
+await checkAsync(369, 'a high need can replan the block and the reason names that need', async () => {
+  const s = planBase('studio')
+  setDayPlan(s, [{ at: 'afternoon', what: 'sit by the pond', why: 'the water is quiet', status: 'planned' }])
+  s.needs = { rest: 0.1, curiosity: 0.1, company: 0.1, making: 0.95, quiet: 0.1 }
+  const replan = applyHighNeedReplan(s, dayPlanNow)
+  if (!replan || replan.need !== 'making') return `the high making need did not replan: ${JSON.stringify(replan)}`
+  if (!/making/i.test(replan.why)) return `the replan reason does not name the need: ${replan.why}`
+  if (!/making/i.test(s.plan?.parts?.[0]?.why ?? '')) return 'the plan part was not changed with the need reason'
+  if (s.plan?.replan?.need !== 'making') return 'the replan is not stored on the plan'
+  const picked = applyPlanDecision({
+    state: s,
+    chosen: { action: 'paint', doing: 'painting the pond' },
+    now: dayPlanNow,
+    firstDecision: true,
+    replan,
+  })
+  if (picked.choice !== 'replan' || !/making/i.test(picked.why))
+    return `the first pick of the replanned block did not record replan: ${JSON.stringify(picked)}`
+
+  const low = planBase('studio')
+  setDayPlan(low, [{ at: 'afternoon', what: 'sit by the pond', why: 'the water is quiet', status: 'planned' }])
+  low.needs = { rest: 0.1, curiosity: 0.1, company: 0.1, making: 0.2, quiet: 0.1 }
+  if (applyHighNeedReplan(low, dayPlanNow)) return 'a low need replanned the block'
+
+  const run = planBase('studio')
+  setDayPlan(run, [{ at: 'afternoon', what: 'sit by the pond', why: 'the water is quiet', status: 'planned' }])
+  run.needs = { rest: 0.1, curiosity: 0.1, company: 0.1, making: 0.95, quiet: 0.1 }
+  writeFileSync(modeFile, 'normal')
+  const out = await runBlock({
+    state: run,
+    soul: defaultSoul(),
+    now: dayPlanNow,
+    madeDir: made,
+    blockSecs: 45,
+    budgetMs: 15_000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+  const fresh = run.decisions ?? []
+  if (!fresh.length) return `the high-need block made no decision (${out.why})`
+  const rep = fresh.find((d) => d.planChoice === 'replan')
+  if (!rep) return `no decision recorded the need replan: ${fresh.map((d) => d.planChoice).join(', ')}`
+  if (!/making/i.test(rep.planWhy ?? '')) return `the recorded replan reason does not name the need: ${rep.planWhy}`
+  return null
+})
+
+// Check 370: mood pulls real memories, wonders and paintings into the prompt,
+// and the pick records exactly which ones came back.
+await checkAsync(370, 'mood pulls real memories into the prompt and records them on the pick', async () => {
+  const low = planBase('porch')
+  low.hour = 22
+  low.feelings = { fullness: 0.5, energy: 0.25, wonder: 0.4, joy: 0.18, calm: 0.25 }
+  low.memory = [
+    { at: '2026-12-20T22:00:00.000Z', kind: 'act', text: 'You sat in the dim quiet of the porch and watched the slow dusk.' },
+    { at: '2026-12-20T22:05:00.000Z', kind: 'act', text: 'You ran fast across the bright yard and laughed.' },
+  ]
+  low.wonders = [{ at: '2026-12-20T22:10:00.000Z', what: 'the fire pit', status: 'open' }]
+  ;(low as unknown as { made: unknown[] }).made = [
+    { at: '2026-12-20T21:00:00.000Z', kind: 'painting', title: 'dusk at the pond', note: { works: 'the dim water and quiet bank' } },
+  ]
+  const quiet = retrieveMemories(low, dayPlanNow)
+  if (quiet.pull.key !== 'quiet') return `sad or low feelings pulled ${quiet.pull.key}, not quiet`
+  if (!quiet.items.length || quiet.items.length > 3) return `the quiet pull took ${quiet.items.length} items`
+  if (!quiet.items.some((i) => i.text === low.memory[0].text))
+    return `the quiet pull did not bring back the quiet dim memory: ${JSON.stringify(quiet.items)}`
+  const quietSources = [
+    ...low.memory.map((m) => m.text),
+    ...(low.wonders ?? []).map((w) => String(w.text || w.question || w.what)),
+    ...((low as unknown as { made: { title?: string; note?: { works?: string } }[] }).made).flatMap((m) => [m.title, m.note?.works]),
+  ].filter(Boolean)
+  for (const item of quiet.items) {
+    if (!quietSources.includes(item.text)) return `a quiet memory is not from real state: "${item.text}"`
+  }
+  const viewLow = { state: low, soul: defaultSoul() }
+  const offLow = offersOf(viewLow, dayPlanNow)
+  const obsLow = observeOf({
+    view: viewLow,
+    can: offLow.can,
+    cannot: offLow.cannot,
+    now: dayPlanNow,
+    blockLeft: 120,
+    last: null,
+    recalled: quiet.items,
+  })
+  if (!obsLow.text.includes('Memories that come back to you now'))
+    return 'the retrieved memories are not in the prompt'
+  if (!quiet.items.some((i) => obsLow.text.includes(i.text))) return 'none of the retrieved memories reached the prompt'
+
+  const curious = planBase('park')
+  curious.feelings = { fullness: 0.6, energy: 0.7, wonder: 0.95, joy: 0.35, calm: 0.5 }
+  const question = 'What lives under the low branch?'
+  curious.wonders = [
+    { at: '2026-12-20T22:10:00.000Z', what: 'the low branch', question, text: question, status: 'open' },
+  ]
+  const gotCurious = retrieveMemories(curious, dayPlanNow)
+  if (gotCurious.pull.key !== 'curiosity') return `high wonder pulled ${gotCurious.pull.key}, not curiosity`
+  if (!gotCurious.items.some((i) => i.kind === 'wonder' && i.text === question))
+    return `high wonder did not pull back his real curiosity: ${JSON.stringify(gotCurious.items)}`
+
+  const glad = planBase('studio')
+  glad.feelings = { fullness: 0.7, energy: 0.8, wonder: 0.3, joy: 0.95, calm: 0.6 }
+  ;(glad as unknown as { made: unknown[] }).made = [
+    { at: '2026-12-20T15:00:00.000Z', kind: 'painting', title: 'the pond at noon', note: { works: 'the water lay flat and bright' } },
+  ]
+  glad.tries = [
+    { at: '2026-12-20T15:00:00.000Z', action: 'paint', what: 'painting the pond', place: 'studio', felt: { fullness: 70, energy: 80, wonder: 60, joy: 92, calm: 70 } },
+  ]
+  const gotGlad = retrieveMemories(glad, dayPlanNow)
+  if (gotGlad.pull.key !== 'worked') return `high joy pulled ${gotGlad.pull.key}, not what worked before`
+  if (!gotGlad.items.some((i) => i.kind === 'painting' || i.kind === 'memory'))
+    return `high joy did not pull back what worked before: ${JSON.stringify(gotGlad.items)}`
+  const gladSources = ['the pond at noon', 'the water lay flat and bright', 'painting the pond']
+  for (const item of gotGlad.items) {
+    if (!gladSources.includes(item.text)) return `a joy memory is not from real state: "${item.text}"`
+  }
+
+  const run = planBase('studio')
+  run.feelings = { fullness: 0.6, energy: 0.7, wonder: 0.95, joy: 0.4, calm: 0.5 }
+  run.wonders = [{ at: '2026-12-20T22:10:00.000Z', what: 'the low branch', question, text: question, status: 'open' }]
+  run.memory = [{ at: '2026-12-20T22:00:00.000Z', kind: 'act', text: 'You looked up at the low branch in the park.' }]
+  setDayPlan(run, [{ at: 'afternoon', what: 'look at the low branch', why: 'the question is still open', status: 'planned' }])
+  writeFileSync(modeFile, 'normal')
+  const out = await runBlock({
+    state: run,
+    soul: defaultSoul(),
+    now: dayPlanNow,
+    madeDir: made,
+    blockSecs: 45,
+    budgetMs: 15_000,
+    checkpoint: () => {},
+    log: () => {},
+  })
+  const fresh = run.decisions ?? []
+  if (!fresh.length) return `the memory block made no decision (${out.why})`
+  if (!fresh.every((d) => Array.isArray(d.memories) && d.memories.length > 0))
+    return 'a pick did not record the retrieved memories'
+  const known = [question, 'You looked up at the low branch in the park.', 'the low branch']
+  for (const d of fresh) {
+    for (const m of d.memories ?? []) {
+      if (!known.includes(m.text) && !run.memory.some((x) => x.text === m.text) && !run.wonders?.some((w) => (w.text || w.question || w.what) === m.text))
+        return `a recorded memory is not from real state: "${m.text}"`
+    }
+  }
+  return null
+})
+
+// Check 371: the night reflection comes from real events, is stored once, and
+// feeds the next morning's plan prompt.
+await checkAsync(371, 'the night reflection writes once from real events and feeds the next plan', async () => {
+  const nightNow = new Date('2026-12-21T03:00:00.000Z') // 22:00 on 2026-12-20 in his timezone
+  const s = planBase('studio')
+  s.hour = 22
+  s.decisions = [
+    {
+      at: '2026-12-21T01:00:00.000Z',
+      startedAt: '2026-12-21T01:00:00.000Z',
+      endedAt: '2026-12-21T01:05:00.000Z',
+      changes: { place: 'studio' },
+      consider: '', notice: '', interest: '', action: 'paint', params: { subject: 'the house' },
+      because: 'the light was good', say: '', think: '', next: '', ok: true,
+      result: 'You painted the house in the quiet afternoon.', secs: 60, model: 'stub',
+    },
+  ]
+  let reflectCalls = 0
+  let reflectPrompt = ''
+  const reflection = 'Today I painted the house and stayed with it quietly. The afternoon felt steady. Tomorrow I want to look at the light again.'
+  const reflectAsk = async (_system: string, user: string, _kind: 'decision' | 'reply') => {
+    reflectCalls += 1
+    reflectPrompt = user
+    return { text: reflection, error: null, ms: 1, model: 'stub', tokens: { in: 10, out: 10 } }
+  }
+  const done = await reflectOnDay({ state: s, soul: defaultSoul(), now: nightNow, ask: reflectAsk })
+  if (!done.made || reflectCalls !== 1) return `the night reflection call did not run once: ${JSON.stringify(done)} calls=${reflectCalls}`
+  if (!reflectPrompt.includes('You painted the house in the quiet afternoon.'))
+    return 'the night reflection was not given the real events of the day'
+  if (s.dayReflection?.day !== '2026-12-20' || !s.dayReflection.text.includes('Today I painted the house'))
+    return `the night reflection was not stored on state: ${JSON.stringify(s.dayReflection)}`
+  const second = await reflectOnDay({ state: s, soul: defaultSoul(), now: nightNow, ask: reflectAsk })
+  if (second.made || reflectCalls !== 1) return `the night reflection ran twice on the same day: calls=${reflectCalls}`
+
+  // Next morning, the plan call sees the reflection and the plan keeps it.
+  const morningNow = new Date('2026-12-21T13:00:00.000Z') // 08:00 on 2026-12-21
+  s.localDate = '2026-12-21'
+  s.day = 21
+  s.hour = 8
+  s.plan = null
+  let planCalls = 0
+  let planPrompt = ''
+  const planAsk = async (_system: string, user: string, _kind: 'decision' | 'reply') => {
+    planCalls += 1
+    planPrompt = user
+    return {
+      text: JSON.stringify({
+        parts: [
+          { at: 'morning', what: 'look at the house', why: 'the light was good yesterday' },
+          { at: 'afternoon', what: 'paint the pond', why: 'I want to stay with a picture' },
+          { at: 'evening', what: 'rest on the porch', why: 'the day slows down' },
+        ],
+      }),
+      error: null,
+      ms: 1,
+      model: 'stub',
+      tokens: { in: 10, out: 10 },
+    }
+  }
+  const planned = await ensureDayPlan({ state: s, soul: defaultSoul(), now: morningNow, ask: planAsk })
+  if (!planned.made || planCalls !== 1) return `the next morning plan call did not run once: ${JSON.stringify(planned)}`
+  if (!planPrompt.includes('Today I painted the house and stayed with it quietly.'))
+    return 'the night reflection was not fed into the next morning plan prompt'
+  const savedPlan = s.plan as unknown as { fromReflection?: string; day?: string; parts?: unknown[] } | null
+  if (savedPlan?.fromReflection !== reflection)
+    return `the plan did not keep the reflection that fed it: ${savedPlan?.fromReflection}`
+  if (savedPlan?.day !== '2026-12-21' || (savedPlan?.parts?.length ?? 0) < 3)
+    return `the next day plan is not stored with day and parts: ${JSON.stringify({ day: savedPlan?.day, parts: savedPlan?.parts?.length })}`
+  return null
+})
+
+// Check 372: a fallback because line already used in the last hour is blank
+// even when the same act used it.
+check(372, 'a fallback because line does not repeat for the same act within an hour', () => {
+  const now = new Date('2026-12-21T00:50:00.000Z')
+  const line = 'I still want to know about the fire pit'
+  const s = planBase('porch')
+  const offer = { name: 'examine', label: 'examine the fire pit', line: 'look closely at the fire pit', secs: 20, needsParam: false }
+  s.decisions = [
+    {
+      at: new Date(now.getTime() - 8 * 60_000).toISOString(),
+      startedAt: new Date(now.getTime() - 8 * 60_000).toISOString(),
+      endedAt: new Date(now.getTime() - 8 * 60_000).toISOString(),
+      changes: { place: 'porch' }, consider: '', notice: '', interest: '', action: 'examine', params: {},
+      because: line, say: '', think: '', next: '', ok: true, result: 'You examined it.', secs: 20, model: 'stub',
+    },
+  ]
+  const same = chooseBecause(s, 'examine', offer as never, line, now)
+  if (!same.repeated) return 'the same-act repeated because was not detected as used'
+  if (same.because === line) return 'the repeated because line came back unchanged for the same act'
+  if (!same.because.trim()) return 'the repeated because fell back to blank'
+
+  // After an hour the line is no longer treated as used.
+  const old = planBase('porch')
+  old.decisions = [
+    {
+      at: new Date(now.getTime() - 61 * 60_000).toISOString(),
+      startedAt: new Date(now.getTime() - 61 * 60_000).toISOString(),
+      endedAt: new Date(now.getTime() - 61 * 60_000).toISOString(),
+      changes: { place: 'porch' }, consider: '', notice: '', interest: '', action: 'examine', params: {},
+      because: line, say: '', think: '', next: '', ok: true, result: 'You examined it.', secs: 20, model: 'stub',
+    },
+  ]
+  const fresh = chooseBecause(old, 'examine', offer as never, line, now)
+  if (fresh.repeated || fresh.because !== line)
+    return `a because line used over an hour ago was still treated as used: ${JSON.stringify(fresh)}`
   return null
 })

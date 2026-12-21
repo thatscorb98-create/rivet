@@ -52,6 +52,7 @@ import { noteGap } from './mind/gap'
 import { syncStateInterests } from './mind/interest-sync'
 import { isQuestionThought } from '../shared/thought-topics'
 import { refreshTopicReflections } from './mind/reflections'
+import { ensureDayPlan, reflectOnDay } from './mind/dayplan'
 import { mirrorInnerLife } from './mind/inner-sync'
 import { normalizeActLog } from './mind/trace'
 import { refreshInnerLife } from './mind/inner-life'
@@ -494,6 +495,22 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     }
   }
 
+  // Once each local day, one model call writes the loose plan for the day. It
+  // sits in state.plan with the day and each part and is used by every block.
+  if (!workOf(state).length) {
+    clearStopForLine()
+    const planned = await ensureDayPlan({ state, soul, now })
+    if (planned.made) {
+      console.log(
+        `day plan (${planned.source}): ${(state.plan?.parts ?? [])
+          .map((p) => `${p.at}: ${p.what} because ${p.why}`)
+          .join(' | ')}`,
+      )
+      write(state)
+      saveSoul(soul)
+    }
+  }
+
   const triesBeforeBlock = (state.paintTries ?? []).length
   const out = await runBlock({
     state,
@@ -817,6 +834,14 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (refreshed.notes.length) console.log(`inner life: ${refreshed.notes.join(' | ')}`)
   if (lineStopped()) return await closeForPerson('inner life')
   mirrorInnerLife(next, soul)
+
+  // At his night, once for the day: one short reflection on the real day. It is
+  // saved in state.dayReflection and fed into the next morning's plan prompt.
+  if (!workOf(next).length && !lineStopped()) {
+    clearStopForLine()
+    const night = await reflectOnDay({ state: next, soul, now })
+    if (night.made) console.log(`night reflection (${night.source}): ${night.text}`)
+  }
 
   // a dire need: one email a day at most, and only when he marks it dire
   const dire = (next.requests ?? []).filter(

@@ -10,6 +10,7 @@ import { readWork, workOf } from './work'
 import { heldMoodOf } from '../../shared/mood'
 import { noticeOf } from './notice'
 import type { ActionResult } from '../../shared/types'
+import { moodPullOf, planPromptOf, type RetrievedMemory } from './dayplan'
 
 /**
  * The observation.
@@ -76,6 +77,8 @@ export function observeOf(args: {
   now: Date
   blockLeft: number
   last: ActionResult | null
+  /** the few real memories the current mood pulled back for this block */
+  recalled?: RetrievedMemory[]
 }): Observation {
   const { view, can, cannot, now, blockLeft, last } = args
   const { state, soul } = view
@@ -177,6 +180,19 @@ export function observeOf(args: {
     }. Charge ${Math.round(state.energy * 100)} of 100.`,
     // how the day sits on him, from his own numbers: one line, in his words
     `How the day sits on you: ${heldMoodOf(state, args.now).line}`,
+
+    // the loose plan for today, with the current part in front of him
+    planPromptOf(state),
+
+    // the few real memories the current feelings pulled back for this block
+    (() => {
+      const items = args.recalled ?? []
+      if (!items.length) return ''
+      const pull = moodPullOf(state)
+      return `Memories that come back to you now (${pull.line}):\n${items
+        .map((i) => `- ${i.kind}: "${i.text}" — ${i.why}`)
+        .join('\n')}\nThese real things come back because of how you feel. Let them shape what you choose; they are not orders.`
+    })(),
 
     // one real thing in front of him. The act he picks should answer this.
     (() => {

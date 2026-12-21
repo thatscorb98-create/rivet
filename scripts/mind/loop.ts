@@ -68,6 +68,14 @@ import { SPOTS } from '../../shared/zoo'
 import type { Made } from '../../shared/zoo'
 import type { YardFile } from '../../shared/changes'
 import { appendTrace, latestActMs, normalizeActLog } from './trace'
+import {
+  applyHighNeedReplan,
+  applyPlanDecision,
+  ensureBlockPlan,
+  planPartText,
+  retrieveMemories,
+  type PlanDecision,
+} from './dayplan'
 
 /** The real start and end of an act on the block's own clock. */
 const timedOf = (a: { secs: number }, from: Date): { startedAt: string; endedAt: string } => ({
@@ -995,6 +1003,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   /** the action the block's goal names, when it names one he can do */
   let goalNow = intention ? resolvedIntentionAction(intention) || goalAction(intention.title) : null
   let goalText = intention?.title ?? ''
+  const prevDaily = state.plan
+  const daily = ensureBlockPlan(state, blockStart)
+  const recalledBlock = retrieveMemories(state, blockStart)
   const plan: Plan = {
     goal: intention?.title ?? 'the next five minutes',
     steps: [],
@@ -1010,8 +1021,26 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       ? { title: intention.title, minutes: Math.max(1, Math.round(blockSecs / 60)), step: intention.step, of: intention.of }
       : undefined,
     decided: 0,
+    day: daily.day,
+    parts: daily.parts,
+    part: daily.part,
+    partNote: '',
+    daySource: prevDaily?.day === daily.day ? prevDaily.daySource ?? 'own' : 'own',
+    ...(prevDaily?.day === daily.day && prevDaily?.dayMadeAt ? { dayMadeAt: prevDaily.dayMadeAt } : {}),
+    ...(prevDaily?.day === daily.day && prevDaily?.fromReflection ? { fromReflection: prevDaily.fromReflection } : {}),
+    replan: null,
   }
   state.plan = plan
+  const blockReplan = applyHighNeedReplan(state, blockStart)
+  if (blockReplan) {
+    plan.parts = state.plan?.parts ?? plan.parts
+    plan.part = state.plan?.part ?? plan.part
+    plan.partNote = blockReplan.why
+    plan.replan = state.plan?.replan ?? plan.replan
+    state.plan = plan
+    event(state, 'intention', `the plan replanned: ${blockReplan.why}`)
+    args.log(`plan replanned: ${blockReplan.why}`)
+  }
   state.sleeping = false
   state.resting = false
   state.worker = { run: state.worker?.run ?? 'local', at: blockStart.toISOString() }
@@ -1050,6 +1079,29 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   let blockPrev: Chosen | null = null
   let fillerQuietUsed = false
   let fillerWorkUsed = false
+  let planPickDone = false
+  const currentPlanPartLine = (): string => {
+    const parts = state.plan?.parts ?? []
+    if (!parts.length) return ''
+    const idx =
+      typeof state.plan?.part === 'number' && state.plan.part >= 0 && state.plan.part < parts.length ? state.plan.part : 0
+    return planPartText(parts[idx])
+  }
+  const withPlanFields = (
+    choice: PlanDecision['choice'] = 'follow',
+    why = '',
+    partText = currentPlanPartLine(),
+  ): {
+    planPart: string
+    planChoice: PlanDecision['choice']
+    planWhy?: string
+    memories: { kind: 'memory' | 'wonder' | 'painting'; text: string; why: string }[]
+  } => ({
+    planPart: partText || currentPlanPartLine(),
+    planChoice: choice,
+    ...(why ? { planWhy: why } : {}),
+    memories: recalledBlock.items.map((m) => ({ kind: m.kind, text: m.text, why: m.why })),
+  })
 
   while (covered < blockSecs) {
     const remaining = blockSecs - covered
@@ -1700,7 +1752,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const local = pool.length ? chooseLocal(state, soul, pool) : null
     // The block is a real choice whatever the yard would have picked first:
     // he chooses from every offered act, including walks, rest and thinking.
-    const observation = observeOf({ view, can, cannot, now: clockNow(), blockLeft: remaining, last })
+    const observation = observeOf({ view, can, cannot, now: clockNow(), blockLeft: remaining, last, recalled: recalledBlock.items })
     const ifNull = previousNote ? `\n\nThe block before this one ended like this: ${previousNote}` : ''
     // Every act the yard offers here is on his list, walks, rest and thinking
     // included. Word-less acts are his too, not only the ones that need a word.
@@ -1768,7 +1820,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // 20-second reading call out of the path of every short line.
       const stored = waiting.intent ? fixIntent(waiting.text, parseIntent(waiting.intent), state) : null
       const intent = stored ?? fixIntent(waiting.text, localIntent(waiting.text, state), state) ?? localIntent(waiting.text, state)
-      const seen = observeOf({ view, can, cannot, now, blockLeft: remaining, last })
+      const seen = observeOf({ view, can, cannot, now, blockLeft: remaining, last, recalled: recalledBlock.items })
       eventOnce(state, 'observe', headOf(seen.text))
       chosenNow = {
         consider: '',
@@ -1931,6 +1983,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
             next: '',
             ok: false,
             result: why.slice(0, 160),
+            ...withPlanFields('follow', '', currentPlanPartLine()),
             secs: 0,
             model: state.lastCall?.model ?? null,
           },
@@ -2259,6 +2312,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       }
     }
     const chosen: Chosen = chosenNow
+    let decisionPlan: PlanDecision | null = null
     // the act is always one the yard offers, here or in the wider list: a visit
     // that narrows the offers must not leave the chosen act without its seconds
     const offer = (can.find((o) => o.name === chosen.action) ??
@@ -2304,6 +2358,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // acts can never share a second, and the trace guard refuses any that try.
     const actStart = clockNow()
     clockMs = Math.max(clockMs, actStart.getTime())
+    const planPartBefore = currentPlanPartLine()
+    const firstPlanPick = !planPickDone
     // his own line about the person's request goes with it, so the page can say
     // what he said when he did it
     const params = chosen.action === 'obey' && chosen.say ? { ...chosen.params, say: chosen.say } : chosen.params
@@ -2385,6 +2441,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       event(state, 'error', result.message)
       logLine(soul, `${chosen.action}: ${result.message}`)
       const failedPlace = String(result.changes?.place ?? state.place ?? '')
+      const failedChoice: PlanDecision['choice'] = firstPlanPick && blockReplan ? 'replan' : 'follow'
+      const failedWhy = firstPlanPick && blockReplan ? blockReplan.why : ''
       state.decisions = [
         ...(state.decisions ?? []),
         {
@@ -2403,6 +2461,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           next: '',
           ok: false,
           result: result.message.slice(0, 160),
+          ...withPlanFields(failedChoice, failedWhy, planPartBefore),
           secs,
           model: state.lastCall?.model ?? null,
         },
@@ -2426,6 +2485,26 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // here was the top act of the 02:31 window (6 of 39). The block goes on
       // to the next real act that is offered, and the failed one stays banned.
       continue
+    }
+    if (firstPlanPick || (chosen.planChoice && chosen.planChoice !== 'follow')) {
+      decisionPlan = applyPlanDecision({
+        state,
+        chosen,
+        now: actStart,
+        firstDecision: firstPlanPick,
+        replan: firstPlanPick ? blockReplan : null,
+      })
+      if (firstPlanPick) planPickDone = true
+      if (state.plan) {
+        plan.parts = state.plan.parts ?? plan.parts
+        plan.part = state.plan.part ?? plan.part
+        plan.partNote = state.plan.partNote ?? plan.partNote
+        state.plan = plan
+      }
+      if (decisionPlan.choice !== 'follow') {
+        event(state, 'decide', `plan ${decisionPlan.choice}: ${decisionPlan.why}`)
+        args.log(`plan ${decisionPlan.choice}: ${decisionPlan.why}`)
+      }
     }
     // his own lines in this decision keep a current interest warm: a mention is
     // a real mention, never a guess from the world text around him
@@ -2609,6 +2688,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       result: result.message.slice(0, 160),
       learned: result.observations[0] ? result.observations[0].slice(0, 160) : undefined,
       intention: intention?.title ?? '',
+      ...withPlanFields(
+        decisionPlan?.choice ?? 'follow',
+        decisionPlan?.why ?? '',
+        decisionPlan?.partText || planPartBefore,
+      ),
       secs,
       model: state.lastCall?.model ?? null,
     }
@@ -2774,6 +2858,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         next: '',
         ok: r.success,
         result: r.message.slice(0, 160),
+        ...withPlanFields('follow', '', currentPlanPartLine()),
         secs: fallbackSecs,
         model: state.lastCall?.model ?? null,
       },

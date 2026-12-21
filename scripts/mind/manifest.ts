@@ -1817,13 +1817,14 @@ export function stateBecauseOf(state: CreatureState, offer: Offer, now: Date = n
   return base
 }
 
-/** Lines already used as `because` by different acts in the last hour. */
+/** Lines already used as `because` in the last hour, by any act, same act too. */
 export function recentBecauseLines(state: CreatureState, action: string, now: Date = new Date()): string[] {
+  void action
   const cutoff = now.getTime() - 60 * 60_000
   const out: string[] = []
   for (const d of state.decisions ?? []) {
     const line = String(d.because ?? '').trim()
-    if (!line || d.action === action) continue
+    if (!line) continue
     const at = Date.parse(String(d.at ?? ''))
     if (Number.isFinite(at) && at < cutoff) continue
     if (!out.some((x) => x.toLowerCase() === line.toLowerCase())) out.push(line)
@@ -1831,7 +1832,7 @@ export function recentBecauseLines(state: CreatureState, action: string, now: Da
   return out
 }
 
-/** A model `because` that repeats another act's line is treated as blank. */
+/** A model `because` that repeats any line used in the last hour is treated as blank. */
 export function chooseBecause(
   state: CreatureState,
   action: string,

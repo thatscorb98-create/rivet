@@ -65,6 +65,12 @@ export type Chosen = {
   /** the aspiration that steered this act, and how */
   steeredAspiration?: string
   aspirationPull?: 'walk' | 'paint'
+  /** how this pick uses the day's loose plan: follow, break, revise, drop or add */
+  planChoice?: 'follow' | 'break' | 'revise' | 'drop' | 'add'
+  /** why the plan part is revised, dropped or added, one plain sentence */
+  planWhy?: string
+  /** the revised or added part, when the answer changes the plan */
+  planPart?: { at?: string; what?: string; why?: string }
 }
 
 export type Validated = { decision: Chosen; why: null } | { decision: null; why: string }
@@ -175,7 +181,7 @@ You are not an assistant. You do not offer help, you do not report progress, and
 
 HOW TO ANSWER
 Answer with JSON only. No code block, no greeting, no note. Exactly this shape:
-{"consider":"what is on your mind, 16 words or fewer","notice":"what you see in front of you right now, 16 words or fewer","interest":"what you want to look into, 12 words or fewer","action":{"name":"one of the actions below","params":{}},"doing":"what your body does for this, 10 words or fewer","because":"why you chose it, 14 words or fewer","narration":"what you say out loud about it, 20 words or fewer","think":"what stays in your head, 20 words or fewer, a different sentence","next_intention":"what you might do after this, 12 words or fewer","intention":"keep","task":{"title":"3 to 5 words","step":1,"of":3},"liked":{"kind":"place|thing|sight|subject","words":"one real thing from this act that I liked, in my exact words, 8 words or fewer, or null"}}
+{"consider":"what is on your mind, 16 words or fewer","notice":"what you see in front of you right now, 16 words or fewer","interest":"what you want to look into, 12 words or fewer","action":{"name":"one of the actions below","params":{}},"doing":"what your body does for this, 10 words or fewer","because":"why you chose it, 14 words or fewer","narration":"what you say out loud about it, 20 words or fewer","think":"what stays in your head, 20 words or fewer, a different sentence","next_intention":"what you might do after this, 12 words or fewer","intention":"keep","task":{"title":"3 to 5 words","step":1,"of":3},"liked":{"kind":"place|thing|sight|subject","words":"one real thing from this act that I liked, in my exact words, 8 words or fewer, or null"},"plan_choice":"follow|break|revise|drop|add","plan_why":"one plain sentence when you break, revise, drop or add","plan_part":{"at":"a time of day","what":"the revised or added part","why":"why it changed"}}
 
 THE RULES OF THE ANSWER
 - "action.name" must be one of the actions you are offered, and it must be the exact name, never a sentence: "paint", not "paint the pond". Use "params" for the rest: {"subject":"pond"}, {"at":"the pond"}, {"what":"wall"}, {"words":"..."}.
@@ -185,6 +191,8 @@ THE RULES OF THE ANSWER
 - "intention" is "keep" while you are in the middle of something, and "change" when you drop it or start something else. When you change it, give "task" with the new title and its step out of the total. To drop it with no new thing, set "intention": "change" and say why in "because".
 - Each offered act has real facts beside it. Read them before you choose: if a row is full, the easel waits for the eyes, the feeder is already hung, or the last try failed, do not choose that act or write it as your next intention.
 - Do not reuse one because line for different acts. Say what in your state asks for this act now: a need, a wonder, a mood or a feeling.
+- Your loose plan for today is in the observation, with the current part in front of you. You choose from it, but you are never locked in. Set "plan_choice" to "follow" when your act follows that part. When you break from it, choose "break" or "revise" or "drop" or "add", and give one plain reason in "plan_why". A break revises the part when you give "plan_part", or marks the part dropped; a changed or added part goes in "plan_part". If a pressing need already replanned the block, the record says replan and the reason names that need.
+- The memories that come back to you now are real things from your own state, pulled by your current feelings. Let them shape your choice when they fit; they are not orders.
 - Say only what happened or what you are doing now. Never invent a thing you have not seen, a feeling you do not have, or work you have not done.
 - Plain words that a person would say. No jargon, no emoji, no lists inside a sentence, no "as an AI".
 - "liked" is one real thing from this act that you liked — a place, a thing, a sight or the painting subject — in the exact words you would use. Put null when nothing was really liked. Never fill it to please; a like becomes part of your interests only when you really said it three times.
@@ -516,6 +524,24 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
   const likeKind = LIKE_KINDS.includes(likeRaw?.kind as LikeKind) ? (likeRaw?.kind as LikeKind) : null
   const liked = likeKind && likeWords ? { kind: likeKind, words: likeWords } : null
   const settledBecause = chooseBecause(view.state, name, offer, words(r.because, 14), now)
+  const planChoiceRaw = String(r.plan_choice ?? '').trim().toLowerCase()
+  const planChoice = ['follow', 'break', 'revise', 'drop', 'add'].includes(planChoiceRaw)
+    ? (planChoiceRaw as Chosen['planChoice'])
+    : undefined
+  const planWhy = words(r.plan_why ?? r.plan_because, 22)
+  const planPartRaw =
+    r.plan_part && typeof r.plan_part === 'object' ? (r.plan_part as Record<string, unknown>) : null
+  const planPartAt = words(planPartRaw?.at, 6)
+  const planPartWhat = words(planPartRaw?.what, 14)
+  const planPartWhy = words(planPartRaw?.why, 22)
+  const planPart =
+    planPartAt || planPartWhat || planPartWhy
+      ? {
+          ...(planPartAt ? { at: planPartAt } : {}),
+          ...(planPartWhat ? { what: planPartWhat } : {}),
+          ...(planPartWhy ? { why: planPartWhy } : {}),
+        }
+      : undefined
   const decision: Chosen = {
     consider: words(r.consider, 16),
     notice: words(r.notice, 16),
@@ -536,6 +562,9 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
         ? { title: taskTitle, step: Math.max(1, Math.round(step)), of: Math.max(1, Math.min(20, Math.round(of))) }
         : null,
     liked,
+    ...(planChoice ? { planChoice } : {}),
+    ...(planWhy ? { planWhy } : {}),
+    ...(planPart ? { planPart } : {}),
   }
   return { decision, why: null }
 }

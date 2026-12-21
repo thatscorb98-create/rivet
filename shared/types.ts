@@ -333,9 +333,32 @@ export type WorldPowers = {
   keepsakes?: KeepsakeState
 }
 
-/**
- * A block of time: a goal, a few small steps, and the move he starts with.
+/** One loose part of the day's plan: a time, what, and one plain reason. */
+export type DayPart = {
+  /** a time of day or clock time, in his own words: "late morning", "afternoon", "19:00" */
+  at: string
+  /** what he means to do in that part, a few plain words */
+  what: string
+  /** why this part is in the day, one plain sentence */
+  why: string
+  /** planned at breakfast, then changed, dropped or added as the day went on */
+  status?: 'planned' | 'changed' | 'dropped' | 'added' | 'done'
+  /** why it was changed or dropped, in plain words */
+  note?: string
+  revisedAt?: string
+}
+
+/** What he wrote at night about the real day, fed into the next morning's plan. */
+export type DayReflection = {
+  day: string
+  text: string
+  at: string
+  source: 'model' | 'own'
+}
+
+/** A block of time: a goal, a few small steps, and the move he starts with.
  * The moves are still the real actions. This is the plan above them.
+ * The same `plan` also holds the loose plan for the day: `day` and `parts`.
  */
 export type Plan = {
   /** what the ten minutes are for, in a few words */
@@ -364,6 +387,21 @@ export type Plan = {
   decided?: number
   /** true when the loop stopped before the five minutes were filled */
   partial?: boolean
+  /** the local day this loose plan belongs to, YYYY-MM-DD */
+  day?: string
+  /** three to five loose parts for the day, each with a time and a plain why */
+  parts?: DayPart[]
+  /** which part of the day this block is choosing from */
+  part?: number
+  /** why the current part was changed, dropped or added */
+  partNote?: string
+  /** who wrote the day's loose plan: the morning model call or his own fallback */
+  daySource?: 'model' | 'own'
+  dayMadeAt?: string
+  /** last night's reflection, when it fed this day's plan */
+  fromReflection?: string
+  /** set when a pressing need changed the plan for this block */
+  replan?: { at: string; need: string; why: string } | null
 }
 
 export type Review = { at: string; outcome: PlanOutcome; text: string }
@@ -569,6 +607,8 @@ export type CreatureState = {
   mailSeen?: string[]
   /** the five feelings. Older files do not have them; the page falls back to mood and energy */
   feelings?: Record<Feeling, number>
+  /** the short reflection written at night from the real day, fed into the next plan */
+  dayReflection?: DayReflection | null
   /** the wonders of his own, each naming one real thing, with its open/tried/let-go end */
   wonders?: {
     id?: string
@@ -785,6 +825,14 @@ export type DecisionRecord = {
   learned?: string
   /** the carried intention he holds after this act */
   intention?: string
+  /** the loose plan part that was in front of him for this pick */
+  planPart?: string
+  /** how this pick used the plan: followed, broke, revised, dropped, added or replanned */
+  planChoice?: 'follow' | 'break' | 'revise' | 'drop' | 'add' | 'replan'
+  /** why he broke, revised, dropped, added or replanned, in plain words */
+  planWhy?: string
+  /** the real memories the current mood brought back for this pick */
+  memories?: { kind: 'memory' | 'wonder' | 'painting'; text: string; why: string }[]
   secs: number
   model: string | null
 }
