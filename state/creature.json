@@ -157,22 +157,24 @@
   "localDate": "2026-12-21",
   "lastAction": "reeds",
   "lastResult": "You walked to the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves.",
-  "thought": "I am going to look at the reeds",
-  "thoughtAt": "2026-12-21T19:48:14.991Z",
+  "thought": "I stood at the reeds and the reeds moved in the air.",
+  "thoughtAt": "2026-12-21T19:47:07.818Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T19:47:07.690Z",
-  "ticks": 10298,
+  "lastTick": "2026-12-21T19:49:06.224Z",
+  "ticks": 10299,
   "plan": {
     "goal": "make something real with my hands",
-    "steps": [],
+    "steps": [
+      "my body steps across the yard to the reeds"
+    ],
     "step": 0,
     "move": "reeds",
     "startedAt": "2026-12-21T19:47:10.005Z",
-    "endsAt": "2026-12-21T19:52:10.005Z",
-    "outcome": "running",
-    "after": "",
-    "note": "",
+    "endsAt": "2026-12-21T19:48:34.991Z",
+    "outcome": "partly",
+    "after": "walk to the reeds at the pond",
+    "note": "mixed: green reeds in shallow water moving when the air moves; no picture was made",
     "acts": [
       {
         "at": "reeds",
@@ -515,7 +517,8 @@
       ]
     },
     "carry": null,
-    "openTime": false
+    "openTime": false,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -10142,7 +10145,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 17474,
+  "signalsSeenId": 17475,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10331,32 +10334,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50883231625-b4",
-    "at": "2026-12-21T19:48:15.006Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-21T19:44:59.615Z",
-      "kind": "decide",
-      "text": "walk: the model gave nothing, so the yard took its own act"
-    },
-    {
-      "at": "2026-12-21T19:44:59.616Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2026-12-21T19:44:59.618Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-21T19:44:59.618Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
     {
       "at": "2026-12-21T19:44:59.623Z",
       "kind": "act",
@@ -10544,6 +10523,26 @@
       "at": "2026-12-21T19:48:15.006Z",
       "kind": "memory",
       "text": "kept: You walked to the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves."
+    },
+    {
+      "at": "2026-12-21T19:48:35.069Z",
+      "kind": "observe",
+      "text": "It is day 15, 14:48. The light is flat midday light. clear, the sea doing its one colour. — You are at the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves."
+    },
+    {
+      "at": "2026-12-21T19:48:35.070Z",
+      "kind": "decide",
+      "text": "arrival: stand at reeds"
+    },
+    {
+      "at": "2026-12-21T19:48:35.070Z",
+      "kind": "error",
+      "text": "the yard does not offer stand here"
+    },
+    {
+      "at": "2026-12-21T19:48:35.070Z",
+      "kind": "worker",
+      "text": "the block closed: 1 acts over 20 of 300 seconds: my body steps across the yard to the reeds"
     }
   ],
   "lastCall": {
@@ -16843,28 +16842,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-21T14:52:47.044Z",
-      "action": "intention",
-      "place": "sandbox",
-      "change": "carried",
-      "title": "notice board",
-      "doneWhen": "I have finished this small part of my day",
-      "because": "I have not finished it yet"
-    },
-    {
-      "at": "2026-12-21T14:52:47.613Z",
-      "action": "stand",
-      "place": "sandbox",
-      "intention": "notice board"
-    },
-    {
-      "at": "2026-12-21T14:54:20.985Z",
-      "action": "walk",
-      "place": "firepit",
-      "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-      "intention": "notice board"
-    },
-    {
       "at": "2026-12-21T14:55:50.138Z",
       "action": "intention",
       "place": "firepit",
@@ -19820,6 +19797,46 @@
       "chair": "the porch chair",
       "bench": "the porch chair",
       "sitting": true
+    },
+    {
+      "at": "2026-12-21T19:47:07.818Z",
+      "action": "like",
+      "place": "reeds",
+      "thing": "reeds at the pond",
+      "words": "the reeds at the pond",
+      "source": "shelf"
+    },
+    {
+      "at": "2026-12-21T19:47:07.819Z",
+      "action": "interest",
+      "place": "reeds",
+      "thing": "reeds at the pond",
+      "words": "reeds at the pond",
+      "firstLikeAt": "2026-12-21T19:05:18.656Z",
+      "lastLikeAt": "2026-12-21T19:47:07.818Z",
+      "lastSeenAt": "2026-12-21T19:47:07.818Z",
+      "formedAt": "2026-12-21T19:47:07.818Z",
+      "likes": [
+        {
+          "at": "2026-12-21T19:05:18.656Z",
+          "words": "reeds at the pond"
+        },
+        {
+          "at": "2026-12-21T19:38:29.031Z",
+          "words": "the reeds at the pond"
+        },
+        {
+          "at": "2026-12-21T19:47:07.818Z",
+          "words": "the reeds at the pond"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-21T19:47:07.820Z",
+      "action": "interest-drop",
+      "place": "reeds",
+      "thing": "reeds at the pond",
+      "by": "reeds at the pond"
     },
     {
       "at": "2026-12-21T19:48:14.991Z",
