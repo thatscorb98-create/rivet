@@ -153,45 +153,35 @@
     }
   ],
   "facing": -1.5707963267948966,
-  "hour": 5.33,
+  "hour": 5.35,
   "localDate": "2026-12-21",
   "lastAction": "parkboard",
   "lastResult": "You stopped at the park notice board and read the top notice: \"You are not free\"",
-  "thought": "I read the board and see 'You are not free'",
-  "thoughtAt": "2026-12-21T10:20:40.857Z",
+  "thought": "I read the top notice: \"You are not free\".",
+  "thoughtAt": "2026-12-21T10:19:48.411Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-21T10:19:48.340Z",
-  "ticks": 10087,
+  "lastTick": "2026-12-21T10:21:04.513Z",
+  "ticks": 10088,
   "plan": {
     "goal": "read the park notice board",
+    "sideIntention": "read notice",
     "steps": [],
     "step": 0,
-    "move": "parkboard",
-    "startedAt": "2026-12-21T10:19:50.488Z",
-    "endsAt": "2026-12-21T10:24:50.488Z",
+    "move": "",
+    "startedAt": "2026-12-21T10:21:07.560Z",
+    "endsAt": "2026-12-21T10:26:07.560Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "parkboard",
-        "do": "my eyes stop at the board and read the top",
-        "secs": 20,
-        "anim": "write",
-        "tool": "a pin",
-        "look": "the notices on the park board",
-        "startedAt": "2026-12-21T10:20:40.857Z",
-        "endedAt": "2026-12-21T10:21:00.857Z"
-      }
-    ],
+    "acts": [],
     "task": {
       "title": "read notice",
       "minutes": 5,
       "step": 1,
       "of": 3
     },
-    "decided": 1,
+    "decided": 0,
     "day": "2026-12-21",
     "parts": [
       {
@@ -260,8 +250,7 @@
       }
     ],
     "replan": null,
-    "needsHandled": [],
-    "sideIntention": "read notice"
+    "needsHandled": []
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -400,11 +389,11 @@
         "seed": "a bean seed",
         "plantedAt": "2026-12-21T06:23:58.578Z",
         "plantedDay": 15,
-        "growth": 0.609576375,
-        "hoursGrown": 3.9305091666666674,
+        "growth": 0.6127507916666666,
+        "hoursGrown": 3.951671944444445,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T06:23:58.578Z",
-        "at": "2026-12-21T10:19:48.411Z",
+        "at": "2026-12-21T10:21:04.597Z",
         "dead": false,
         "lastPrunedAt": "2026-12-21T06:25:55.346Z",
         "pruned": 1
@@ -10532,7 +10521,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 16829,
+  "signalsSeenId": 16830,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10717,35 +10706,10 @@
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
   "worker": {
-    "run": "50778369935-b3",
-    "at": "2026-12-21T10:20:40.868Z"
+    "run": "50778369935-b4",
+    "at": "2026-12-21T10:21:07.598Z"
   },
   "events": [
-    {
-      "at": "2026-12-21T10:16:57.958Z",
-      "kind": "memory",
-      "text": "kept: You looked at the porch and the pot on it. a bean seed grows in it, 60 of 100 grown."
-    },
-    {
-      "at": "2026-12-21T10:17:18.301Z",
-      "kind": "observe",
-      "text": "Your body is doing this: looking at the porch and the pot. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the intern"
-    },
-    {
-      "at": "2026-12-21T10:17:18.301Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act"
-    },
-    {
-      "at": "2026-12-21T10:17:18.301Z",
-      "kind": "worker",
-      "text": "the block closed: 2 acts over 40 of 300 seconds: walking to the house; look at the porch"
-    },
-    {
-      "at": "2026-12-21T10:18:04.223Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
     {
       "at": "2026-12-21T10:18:04.805Z",
       "kind": "observe",
@@ -10931,6 +10895,31 @@
       "at": "2026-12-21T10:20:40.868Z",
       "kind": "memory",
       "text": "kept: You stopped at the park notice board and read the top notice: \"You are not free\""
+    },
+    {
+      "at": "2026-12-21T10:21:01.496Z",
+      "kind": "observe",
+      "text": "It is day 15, 05:19. The light is first grey light. clear, the sea doing its one colour. — You are at the park notice board. A roofed park notice board with pinned notices for the park."
+    },
+    {
+      "at": "2026-12-21T10:21:01.496Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-21T10:21:01.496Z",
+      "kind": "worker",
+      "text": "the block closed: 1 acts over 20 of 300 seconds: my eyes stop at the board and read the top"
+    },
+    {
+      "at": "2026-12-21T10:21:07.594Z",
+      "kind": "intention",
+      "text": "carried: read notice because I have not finished it yet"
+    },
+    {
+      "at": "2026-12-21T10:21:07.598Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -15345,8 +15334,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 62115,
-  "actionsAt": "2026-12-21T10:18:28.475Z",
+  "actions": 62116,
+  "actionsAt": "2026-12-21T10:20:40.857Z",
   "thoughtLog": [
     {
       "at": "2026-12-21T03:39:39.594Z",
@@ -17196,13 +17185,6 @@
     "scrapes": 274
   },
   "trace": [
-    {
-      "at": "2026-12-21T05:44:40.861Z",
-      "action": "answer",
-      "place": "house",
-      "words": "I picked greens from the greenhouse and read that the Dark Hours is a 2005 Canadian horror, and in the art studio I painted the bean while the judge stayed silent. I do not know why I keep returning to these places, but each act is what I have now.",
-      "datedAt": "2026-12-21T05:44:40.859Z"
-    },
     {
       "at": "2026-12-21T05:44:43.714Z",
       "action": "intention",
@@ -20166,6 +20148,15 @@
       "place": "parkboard",
       "station": "the notice board",
       "intention": "read notice"
+    },
+    {
+      "at": "2026-12-21T10:21:07.560Z",
+      "action": "intention",
+      "place": "parkboard",
+      "change": "carried",
+      "title": "read notice",
+      "doneWhen": "I have read the board",
+      "because": "I have not finished it yet"
     }
   ],
   "sitting": null,
