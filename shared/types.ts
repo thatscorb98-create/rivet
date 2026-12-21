@@ -422,6 +422,8 @@ export type Plan = {
   fromReflection?: string
   /** when that reflection was written */
   fromReflectionAt?: string
+  /** every plan make or remake today, with the window it landed in */
+  planWrites?: { at: string; window: string }[]
   /** set when a pressing need changed the plan for this block */
   replan?: { at: string; need: string; why: string; block?: string } | null
   /** needs already replanned while they stay past the high mark; cleared when one falls below */

@@ -75,6 +75,9 @@ import {
   applyPlanDecision,
   ensureBlockPlan,
   planPartText,
+  planWindowOfTime,
+  reasonForAct,
+  reasonMatchesWhat,
   retrieveMemories,
   type PlanDecision,
 } from './dayplan'
@@ -1033,6 +1036,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     ...(prevDaily?.day === daily.day && prevDaily?.dayMadeAt ? { dayMadeAt: prevDaily.dayMadeAt } : {}),
     ...(prevDaily?.day === daily.day && prevDaily?.fromReflection ? { fromReflection: prevDaily.fromReflection } : {}),
     ...(prevDaily?.day === daily.day && prevDaily?.fromReflectionAt ? { fromReflectionAt: prevDaily.fromReflectionAt } : {}),
+    ...(prevDaily?.day === daily.day
+      ? {
+          planWrites: prevDaily.planWrites?.length
+            ? [...prevDaily.planWrites]
+            : prevDaily.dayMadeAt
+              ? [{ at: prevDaily.dayMadeAt, window: planWindowOfTime(prevDaily.dayMadeAt, Number(state.hour) || 12).at }]
+              : [],
+        }
+      : {}),
     replan: null,
     needsHandled: prevDaily?.day === daily.day ? [...(prevDaily.needsHandled ?? [])] : [],
   }
@@ -2339,6 +2351,15 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       break
     }
     if (!chosen.because) chosen.because = stateBecauseOf(state, offer, clockNow()) || quietBecauseOf(state)
+    // While following a plan part, the because must belong to the act he really
+    // does, never another candidate's reason carried from the plan text.
+    if (state.plan && !planPickDone && (!chosen.planChoice || chosen.planChoice === 'follow')) {
+      const actPhrase = [chosen.doing, offer.label, chosen.action].filter(Boolean).join(' ')
+      if (actPhrase && !reasonMatchesWhat(chosen.because, actPhrase)) {
+        const freshActWhy = reasonForAct(actPhrase, chosen.because)
+        if (freshActWhy) chosen.because = freshActWhy
+      }
+    }
     // A carried reason goes through the same repeat guard when that same act
     // used the line in the last hour. A fresh carried line for another act of
     // the same intention is left as it is.

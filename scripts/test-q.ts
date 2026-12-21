@@ -64,7 +64,12 @@ import {
   applyPlanDecision,
   ensureBlockPlan,
   ensureDayPlan,
+  isMachineVoiceNote,
+  isPlainVoiceNote,
   isWholePlainReason,
+  partWhyFor,
+  reasonForAct,
+  reasonMatchesWhat,
   reflectOnDay,
   reflectionPrompt,
   retrieveMemories,
@@ -13558,7 +13563,7 @@ check(389, 'reason sentences are whole and plain, and broken fragments are rewri
   for (const g of [
     'I want to see the skiff and its rope',
     'I want to see what waits under the low branch',
-    'My making need is high, so I want to make something real with my hands.',
+    'I want to make something real with my hands.',
   ]) {
     if (!isWholePlainReason(g)) return `the check rejected a whole plain sentence: ${g}`
   }
@@ -13610,3 +13615,285 @@ check(389, 'reason sentences are whole and plain, and broken fragments are rewri
   return null
 })
 
+// Check 390: a part's why belongs to that exact what, and a carried because
+// while following a part names the act he performs, never another candidate's.
+check(390, 'a part reason and the decision because name the act that is really done', () => {
+  if (reasonMatchesWhat('I want to try digging a hole after wondering about it earlier', 'smooth the sand at the sandbox'))
+    return 'the check accepted a digging reason for a smoothing part'
+  if (!reasonMatchesWhat('I want to feel it settle under my wing again', 'turn the clay pot again'))
+    return 'the check rejected a fitting reason for turning the clay pot'
+  if (reasonForAct('walking to the sandbox', 'I want to try digging a hole after wondering about it earlier') !== 'I want to walk to the sandbox')
+    return `the carried because for another act was not replaced: ${reasonForAct('walking to the sandbox', 'I want to try digging a hole after wondering about it earlier')}`
+
+  const s = planBase('studio')
+  s.hour = 12
+  setDayPlan(s, [
+    {
+      at: 'afternoon',
+      what: 'smooth the sand at the sandbox',
+      why: 'I want to try digging a hole after wondering about it earlier',
+      status: 'planned',
+    },
+    {
+      at: 'afternoon',
+      what: 'turn the clay pot again',
+      why: 'I want to feel it settle under my wing again',
+      status: 'planned',
+    },
+  ])
+  const res = sanitizePlanParts(s.plan!.parts!, [], s, dayPlanNow)
+  const smooth = res.parts.find((p) => p.what === 'smooth the sand at the sandbox')
+  if (!smooth) return 'the smoothing part was lost'
+  if (!reasonMatchesWhat(smooth.why, smooth.what) || /\b(?:dig|digging|dug|hole|holes)\b/i.test(smooth.why))
+    return `the smoothing part kept a digging reason: ${smooth.why}`
+  if (!/\bsmooth/i.test(smooth.why) || !/\bsand/i.test(smooth.why))
+    return `the smoothing reason does not name its own act: ${smooth.why}`
+  const turn = res.parts.find((p) => p.what === 'turn the clay pot again')
+  if (!turn || turn.why !== 'I want to feel it settle under my wing again')
+    return `the fitting turning reason was changed: ${turn?.why}`
+
+  // Revising a part with another candidate's why keeps the why for the new what.
+  const r = planBase('studio')
+  r.hour = 12
+  setDayPlan(r, [{ at: 'afternoon', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' }])
+  const revised = applyPlanDecision({
+    state: r,
+    chosen: {
+      action: 'look',
+      doing: 'looking at the sandbox',
+      params: { at: 'the sandbox' },
+      planChoice: 'revise',
+      planPart: {
+        what: 'smooth the sand at the sandbox',
+        why: 'I want to try digging a hole after wondering about it earlier',
+      },
+    },
+    now: dayPlanNow,
+    firstDecision: true,
+  })
+  const newPart = r.plan?.parts?.[0]
+  if (revised.choice !== 'revise' || !newPart) return `the revise did not happen: ${JSON.stringify(revised)}`
+  if (!reasonMatchesWhat(newPart.why, newPart.what) || /\b(?:dig|digging|dug|hole|holes)\b/i.test(newPart.why))
+    return `the revised part kept another act's why: ${newPart.why}`
+  if (!/\bsmooth/i.test(newPart.why)) return `the revised part why does not name smoothing: ${newPart.why}`
+
+  // A break that introduces a new part also never borrows the old part's why.
+  const b = planBase('studio')
+  b.hour = 12
+  setDayPlan(b, [{ at: 'afternoon', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' }])
+  const broke = applyPlanDecision({
+    state: b,
+    chosen: {
+      action: 'walk',
+      doing: 'walking to the sandbox',
+      params: { to: 'sandbox' },
+      because: 'I want to see what waits there',
+      planChoice: 'break',
+      planPart: { what: 'smooth the sand at the sandbox', why: '' },
+    },
+    now: dayPlanNow,
+    firstDecision: true,
+  })
+  const brokePart = b.plan?.parts?.[0]
+  if (broke.choice !== 'break' || !brokePart) return `the break did not happen: ${JSON.stringify(broke)}`
+  if (!reasonMatchesWhat(brokePart.why, brokePart.what) || /\bpaint\b|\bwater\b|\bpond\b/i.test(brokePart.why))
+    return `the broken new part borrowed the old part's why: ${brokePart.why}`
+  if (!/\bsmooth/i.test(brokePart.why)) return `the broken new part why does not name its act: ${brokePart.why}`
+  return null
+})
+
+// Check 391: notes never use machine voice about needs, plan changes, replans
+// or colon clauses; old machine reasons are rewritten as plain thing sentences.
+check(391, 'notes have no machine voice, need values, plan changes, replans or colon clauses', () => {
+  const bad = [
+    'my making need is high, so the plan changes: make something real with my hands',
+    'My making need is high, so I want to make something real with my hands.',
+    'my curiosity need is 90 and it is pressing',
+    'the plan changes now and I follow it',
+    'the plan says to rest and I do',
+    'replan for making today',
+    'need is high so I stop what I am doing',
+    'I want to make something: you know the rest',
+    'rest need 80, making need 95',
+  ]
+  for (const b of bad) {
+    if (isPlainVoiceNote(b)) return `the plain voice check accepted a machine note: ${b}`
+    if (!isMachineVoiceNote(b)) return `the machine voice check missed a machine note: ${b}`
+    if (isWholePlainReason(b)) return `the sentence check accepted a machine note: ${b}`
+  }
+  if (isPlainVoiceNote('My making need is high, so I want to make something real with my hands.'))
+    return 'the plain voice check accepted a need meter sentence'
+  const fixed = partWhyFor('make something real with my hands', 'my making need is high, so the plan changes: make something real with my hands')
+  if (fixed !== 'I want to make something real with my hands') return `the machine reason was not rewritten as the thing itself: ${fixed}`
+  if (!isPlainVoiceNote(fixed)) return `the rewritten reason is not plain: ${fixed}`
+
+  const s = planBase('studio')
+  s.hour = 12
+  setDayPlan(s, [{ at: 'afternoon', what: 'make something real with my hands', why: 'I want to make something real with my hands', status: 'planned' }])
+  s.plan!.droppedParts = [{
+    at: 'midday',
+    what: 'make something real with my hands',
+    why: 'my making need is high, so the plan changes: make something real with my hands',
+    note: 'my making need is high, so the plan changes: make something real with my hands',
+  }]
+  const res = sanitizePlanParts(s.plan!.parts!, s.plan!.droppedParts!, s, dayPlanNow)
+  const text = JSON.stringify(res.droppedParts)
+  if (/need is high|the plan|replan|need changes|:/i.test(text))
+    return `cleanup left machine voice in a note: ${text}`
+  for (const r of res.droppedParts) {
+    if (!isPlainVoiceNote(r.why) || !isPlainVoiceNote(r.note))
+      return `a dropped note is not a plain voice sentence: ${JSON.stringify(r)}`
+  }
+
+  const n = planBase('studio')
+  n.hour = 12
+  setDayPlan(n, [{ at: 'afternoon', what: 'sit by the pond', why: 'I want the water quiet', status: 'planned' }])
+  n.needs = { rest: 0.1, curiosity: 0.1, company: 0.1, making: 0.95, quiet: 0.1 }
+  const rep = applyHighNeedReplan(n, dayPlanNow)
+  if (!rep) return 'the high making need did not replan'
+  if (!isPlainVoiceNote(rep.why)) return `the replan reason is not a plain voice sentence: ${rep.why}`
+  if (isMachineVoiceNote(rep.why)) return `the replan reason used machine voice: ${rep.why}`
+  if (!/^I want to make something real with my hands/.test(rep.why))
+    return `the replan reason does not talk about the thing itself: ${rep.why}`
+  if (!/making/i.test(rep.why)) return `the replan reason lost the making word: ${rep.why}`
+  return null
+})
+
+// Check 392: a day plan is remade at most once per window and only when nothing
+// in the current window is open; breaks and need replans revise in place, and
+// droppedParts holds one record per text.
+await checkAsync(392, 'a plan remakes at most once per window, revises in place, and keeps one dropped record per text', async () => {
+  // A plan written at 03:10Z in the late-night window is not remade at 03:39Z.
+  const s = planBase('studio')
+  s.localDate = '2026-12-20'
+  s.day = 20
+  s.hour = 22.65
+  setDayPlan(s, [
+    { at: 'late morning', what: 'check the bean pot', why: 'I want to see the bean grow', status: 'planned' },
+    { at: 'midday', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' },
+  ])
+  s.plan!.dayMadeAt = '2026-12-21T03:10:28.000Z'
+  let calls = 0
+  const ask = async () => {
+    calls += 1
+    return {
+      text: JSON.stringify({
+        parts: [
+          { at: 'late night', what: 'rest on the porch', why: 'I want to watch the dark come in' },
+          { at: 'late night', what: 'look at the moon', why: 'I want to see what the moon holds' },
+          { at: 'late night', what: 'write one line', why: 'I want to keep the night close' },
+        ],
+      }),
+      error: null,
+      ms: 1,
+      model: 'stub',
+      tokens: { in: 10, out: 10 },
+    }
+  }
+  const again = await ensureDayPlan({ state: s, soul: defaultSoul(), now: new Date('2026-12-21T03:39:07.000Z'), ask })
+  if (again.made || calls !== 0) return `the plan was remade twice in one window: ${JSON.stringify(again)} calls=${calls}`
+  if (s.plan?.dayMadeAt !== '2026-12-21T03:10:28.000Z') return `dayMadeAt changed inside one window: ${s.plan?.dayMadeAt}`
+  const block = ensureBlockPlan(s, new Date('2026-12-21T03:39:07.000Z'))
+  if (block.parts.some((p) => p.status === 'planned')) return `past parts stayed planned after the blocked remake: ${JSON.stringify(block.parts)}`
+  if (block.droppedParts.filter((r) => r.status === 'missed').length < 2)
+    return `missed parts were not closed in place: ${JSON.stringify(block.droppedParts)}`
+  if (s.plan?.dayMadeAt !== '2026-12-21T03:10:28.000Z') return 'the blocked remake still changed dayMadeAt'
+
+  // Nothing in the current window is open: an earlier-window plan can be remade
+  // once for late night, and a second remake in that same late-night window fails.
+  const m = planBase('studio')
+  m.localDate = '2026-12-20'
+  m.day = 20
+  m.hour = 22.65
+  setDayPlan(m, [{ at: 'afternoon', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' }])
+  m.plan!.dayMadeAt = '2026-12-21T02:10:00.000Z'
+  let secondCalls = 0
+  const ask2 = async () => {
+    secondCalls += 1
+    return {
+      text: JSON.stringify({
+        parts: [
+          { at: 'late night', what: 'rest on the porch', why: 'I want to watch the dark come in' },
+          { at: 'late night', what: 'look at the moon', why: 'I want to see what the moon holds' },
+          { at: 'late night', what: 'write one line', why: 'I want to keep the night close' },
+        ],
+      }),
+      error: null,
+      ms: 1,
+      model: 'stub',
+      tokens: { in: 10, out: 10 },
+    }
+  }
+  const remade = await ensureDayPlan({ state: m, soul: defaultSoul(), now: new Date('2026-12-21T03:20:00.000Z'), ask: ask2 })
+  if (!remade.made || secondCalls !== 1) return `the allowed late-night remake did not run: ${JSON.stringify(remade)}`
+  const firstMadeAt = m.plan?.dayMadeAt
+  if (!m.plan?.planWrites?.some((w) => w.window === 'late night')) return `the remake did not record its window: ${JSON.stringify(m.plan?.planWrites)}`
+  m.plan.parts = [{ at: 'afternoon', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' }]
+  const second = await ensureDayPlan({ state: m, soul: defaultSoul(), now: new Date('2026-12-21T03:25:00.000Z'), ask: ask2 })
+  if (second.made || secondCalls !== 1) return `a second remake ran in the same window: ${JSON.stringify(second)}`
+  if (m.plan?.dayMadeAt !== firstMadeAt) return 'the blocked second remake changed dayMadeAt'
+
+  // An open current-window part blocks a remake even if an older part expired.
+  const open = planBase('studio')
+  open.localDate = '2026-12-20'
+  open.day = 20
+  open.hour = 22.65
+  setDayPlan(open, [
+    { at: 'afternoon', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' },
+    { at: 'late night', what: 'rest on the porch', why: 'I want to watch the dark come in', status: 'planned' },
+  ])
+  open.plan!.dayMadeAt = '2026-12-21T02:10:00.000Z'
+  let openCalls = 0
+  const openAsk = async () => {
+    openCalls += 1
+    return { text: null, error: 'should not call', ms: 1, model: null, tokens: undefined }
+  }
+  const blocked = await ensureDayPlan({ state: open, soul: defaultSoul(), now: new Date('2026-12-21T03:39:07.000Z'), ask: openAsk })
+  if (blocked.made || openCalls !== 0) return `a remake ran while the current window still had an open part: ${JSON.stringify(blocked)}`
+
+  // A high need inside the window revises the current part in place, never remakes.
+  const need = planBase('studio')
+  need.localDate = '2026-12-20'
+  need.day = 20
+  need.hour = 22.65
+  setDayPlan(need, [
+    { at: 'late night', what: 'rest on the porch', why: 'I want to watch the dark come in', status: 'planned' },
+    { at: 'late night', what: 'look at the moon', why: 'I want to see what the moon holds', status: 'planned' },
+  ])
+  need.plan!.dayMadeAt = '2026-12-21T03:10:28.000Z'
+  need.needs = { rest: 0.1, curiosity: 0.1, company: 0.1, making: 0.95, quiet: 0.1 }
+  const beforeCount = need.plan?.parts?.length ?? 0
+  const rep = applyHighNeedReplan(need, new Date('2026-12-21T03:39:07.000Z'))
+  if (!rep) return 'the need did not replan inside the window'
+  if (need.plan?.dayMadeAt !== '2026-12-21T03:10:28.000Z') return 'a need replan changed dayMadeAt'
+  if ((need.plan?.parts?.length ?? 0) !== beforeCount) return 'a need replan changed the plan part count'
+  if (!/^I want to make something real with my hands/.test(need.plan?.parts?.[0]?.why ?? ''))
+    return `the need replan did not revise the current part in place: ${need.plan?.parts?.[0]?.why}`
+
+  // A break inside the window revises the active part in place too.
+  const br = planBase('studio')
+  br.hour = 12
+  setDayPlan(br, [{ at: 'afternoon', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' }])
+  const broke = applyPlanDecision({
+    state: br,
+    chosen: { action: 'look', doing: 'looking at the low branch', because: 'I want to see what waits under the low branch', planChoice: 'break' },
+    now: dayPlanNow,
+    firstDecision: true,
+  })
+  if (broke.choice !== 'break' || (br.plan?.parts?.length ?? 0) !== 1) return 'a break added or remade parts instead of revising in place'
+  if (br.plan?.parts?.[0]?.status !== 'dropped') return 'the broken part did not close in place'
+
+  // droppedParts keeps one record per text, newest note wins.
+  const d = planBase('studio')
+  d.hour = 12
+  setDayPlan(d, [{ at: 'afternoon', what: 'paint the pond', why: 'I want the water on paper', status: 'planned' }])
+  d.plan!.droppedParts = [
+    { at: 'afternoon', what: 'walk to the board', why: 'I want to see the notes', note: 'I let it go for a while' },
+    { at: 'afternoon', what: 'walk to the board', why: 'I want to see the notes', note: 'I want to stay by the pond' },
+  ]
+  const cleanDrops = sanitizePlanParts(d.plan!.parts!, d.plan!.droppedParts!, d, dayPlanNow).droppedParts
+  const boardRecords = cleanDrops.filter((r) => r.what === 'walk to the board')
+  if (boardRecords.length !== 1) return `droppedParts repeated one text: ${JSON.stringify(cleanDrops)}`
+  if (boardRecords[0].note !== 'I want to stay by the pond') return `the newest dropped note was not kept: ${boardRecords[0].note}`
+  return null
+})
