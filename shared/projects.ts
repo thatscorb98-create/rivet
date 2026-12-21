@@ -1,5 +1,6 @@
 import type { CreatureState, Project, ProjectStep } from './types'
 import { statueOf } from './statue'
+import { plainSaySubject } from './say'
 
 /**
  * One longer thing he is making over days, in his own words.
@@ -235,7 +236,7 @@ export function openProjectOf(state: CreatureState): Project | null {
   return p
 }
 
-type MadeRow = { id?: string; at?: string; kind?: string; title?: string; subject?: string; drawing?: unknown }
+type MadeRow = { id?: string; at?: string; kind?: string; title?: string; subject?: string; subjectKey?: string; drawing?: unknown }
 type TryRow = { id?: string; at?: string; drawing?: unknown; outcome?: string }
 
 /** Real paintings made since the project started, each with its real try. */
@@ -252,6 +253,135 @@ export function projectPaintings(state: CreatureState, project: Project): MadeRo
   })
 }
 
+/** Words too generic to tie a painting to a step or to a project name. */
+const WORK_STOP = new Set([
+  'the', 'and', 'at', 'to', 'of', 'in', 'on', 'for', 'with', 'from', 'this', 'that', 'its', 'it',
+  'try', 'trying', 'finish', 'finished', 'finishing', 'paint', 'paints', 'painted', 'painting', 'paintings',
+  'series', 'set', 'sets', 'setting', 'piece', 'pieces', 'study', 'studies', 'make', 'making', 'made',
+  'work', 'works', 'working', 'day', 'days', 'light', 'time', 'times', 'decide', 'decides', 'deciding',
+  'feel', 'feels', 'feeling', 'aside', 'new', 'own', 'one', 'two', 'three', 'some', 'more', 'most',
+  'all', 'any', 'real', 'small', 'little', 'big', 'want', 'wants', 'keep', 'keeps', 'a', 'an', 'is',
+])
+
+/** Simple plural stemming for matching a step word to a painting word. */
+const matchStem = (raw: string): string => {
+  let x = String(raw ?? '').toLowerCase().replace(/[^a-z]/g, '')
+  if (!x) return ''
+  if (x.length > 4 && x.endsWith('ies')) x = `${x.slice(0, -3)}y`
+  else if (x.length > 4 && /(?:s|x|z|ch|sh)es$/.test(x)) x = x.slice(0, -2)
+  else if (x.length > 3 && x.endsWith('s') && !x.endsWith('ss')) x = x.slice(0, -1)
+  return x
+}
+const matchWords = (raw: unknown): string[] =>
+  norm(raw)
+    .split(' ')
+    .map(matchStem)
+    .filter((w) => w.length > 2 && !WORK_STOP.has(w))
+const paintingWords = (m: MadeRow): string[] => {
+  const out = [...matchWords(m.title), ...matchWords(m.subject), ...matchWords(m.subjectKey)]
+  return out.filter((w, i) => out.indexOf(w) === i)
+}
+const stepMatchWords = (project: Project, step: ProjectStep, isLast: boolean): string[] => {
+  const out = [...matchWords(step?.text)]
+  if (isLast) out.push(...matchWords(project.name))
+  return out.filter((w, i) => out.indexOf(w) === i)
+}
+const wordHits = (a: string[], b: string[]): number => a.filter((w) => b.includes(w)).length
+
+type PaintingMatch = {
+  byStep: Map<number, MadeRow>
+  quality: number
+}
+
+/**
+ * Match the project's real paintings to its real work steps, one painting per
+ * step and never the same painting twice. A painting matches a step only when
+ * its title, subject or subjectKey shares a word with the step; the last work
+ * step can also match a word of the project name. Stranger paintings stay out.
+ */
+export function matchingProjectPaintings(state: CreatureState, project: Project): PaintingMatch {
+  const steps = project.steps ?? []
+  const paintings = projectPaintings(state, project)
+    .slice()
+    .sort((a, b) => timeOf(a.at) - timeOf(b.at) || String(a.id ?? '').localeCompare(String(b.id ?? '')))
+  const workIdx = steps.map((step, i) => ({ step, i })).filter(({ step }) => step && !isTravelLookStep(step.text)).map(({ i }) => i)
+  const lastWork = workIdx.length ? workIdx[workIdx.length - 1] : -1
+  const columns = workIdx.map((stepIndex) => {
+    const tokens = stepMatchWords(project, steps[stepIndex]!, stepIndex === lastWork)
+    const options: { pi: number; score: number }[] = []
+    paintings.forEach((painting, pi) => {
+      const score = wordHits(tokens, paintingWords(painting))
+      if (score > 0) options.push({ pi, score })
+    })
+    return { stepIndex, options }
+  })
+  type Pick = { picks: (number | undefined)[]; matched: number; preserved: number; quality: number }
+  const better = (a: Pick, b: Pick): boolean => {
+    if (a.matched !== b.matched) return a.matched > b.matched
+    if (a.preserved !== b.preserved) return a.preserved > b.preserved
+    if (a.quality !== b.quality) return a.quality > b.quality
+    for (let i = 0; i < a.picks.length; i += 1) {
+      const av = a.picks[i] ?? Number.POSITIVE_INFINITY
+      const bv = b.picks[i] ?? Number.POSITIVE_INFINITY
+      if (av !== bv) return av < bv
+    }
+    return false
+  }
+  let best: Pick | null = null
+  const walk = (at: number, used: Set<number>, picks: (number | undefined)[], matched: number, preserved: number, quality: number): void => {
+    if (at >= columns.length) {
+      const cur: Pick = { picks: [...picks], matched, preserved, quality }
+      if (!best || better(cur, best)) best = cur
+      return
+    }
+    const col = columns[at]!
+    picks.push(undefined)
+    walk(at + 1, used, picks, matched, preserved, quality)
+    picks.pop()
+    for (const opt of col.options) {
+      if (used.has(opt.pi)) continue
+      const step = steps[col.stepIndex]!
+      const painting = paintings[opt.pi]!
+      const keep = step.done && timeOf(step.at) === timeOf(painting.at) ? 1 : 0
+      used.add(opt.pi)
+      picks.push(opt.pi)
+      walk(at + 1, used, picks, matched + 1, preserved + keep, quality + opt.score)
+      picks.pop()
+      used.delete(opt.pi)
+    }
+  }
+  walk(0, new Set(), [], 0, 0, 0)
+  const byStep = new Map<number, MadeRow>()
+  if (best) {
+    ;(best as Pick).picks.forEach((pi, wi) => {
+      if (pi !== undefined) byStep.set(columns[wi]!.stepIndex, paintings[pi]!)
+    })
+  }
+  return { byStep, quality: best ? (best as Pick).quality : 0 }
+}
+
+/** A plain name for a matched painting, taken from the field that matches its step. */
+const paintingLabelFor = (project: Project, painting: MadeRow, stepIndex: number): string => {
+  const steps = project.steps ?? []
+  const work = steps.map((step, i) => ({ step, i })).filter(({ step }) => step && !isTravelLookStep(step.text))
+  const lastWork = work.length ? work[work.length - 1]!.i : -1
+  const tokens = stepMatchWords(project, steps[stepIndex]!, stepIndex === lastWork)
+  const options: { raw: string; score: number; order: number }[] = []
+  ;[painting.title, painting.subject].forEach((raw, order) => {
+    const text = clean(raw)
+    if (!text) return
+    options.push({ raw: text, score: wordHits(tokens, matchWords(text)), order })
+  })
+  options.sort((a, b) => b.score - a.score || a.order - b.order)
+  const chosen = options.find((o) => o.score > 0)
+  if (chosen) {
+    const plain = plainSaySubject(chosen.raw)
+    if (plain) return plain
+  }
+  const key = clean(painting.subjectKey)
+  return key ? `the ${key}` : 'a painting'
+}
+
 /** Progress from real state only, never a stored percent. */
 export function projectRealCount(state: CreatureState, project: Project): number {
   const kind = project.kind ?? inferProjectKind(project.name, project.line, project.steps.map((s) => s.text))
@@ -264,7 +394,7 @@ export function projectRealCount(state: CreatureState, project: Project): number
     const stage = Number(statueOf(state)?.stage ?? 0)
     return Math.max(0, stage - Number(project.baseStage ?? 0))
   }
-  if (kind === 'paintings') return projectPaintings(state, project).length
+  if (kind === 'paintings') return matchingProjectPaintings(state, project).byStep.size
   const acts = projectStepActions(project)
   return (state.decisions ?? []).filter((d) => d && d.ok !== false && since(d.at) && acts.includes(String(d.action ?? '').toLowerCase())).length
 }
@@ -302,11 +432,13 @@ export function projectRealThing(state: CreatureState, project: Project): RealTh
   const kind = project.kind ?? inferProjectKind(project.name, project.line, project.steps.map((s) => s.text))
   const start = timeOf(project.startedAt) || 0
   if (kind === 'paintings') {
-    const made = projectPaintings(state, project)
-    const last = [...made].sort((a, b) => timeOf(a.at) - timeOf(b.at)).pop()
-    if (!last) return null
-    const title = clean(last.title || last.subject || 'a painting')
-    return { text: `the painting "${title}"`, at: last.at, kind: 'work' }
+    const matched = matchingProjectPaintings(state, project)
+    const work = (project.steps ?? []).map((step, i) => ({ step, i })).filter(({ step }) => step && !isTravelLookStep(step.text))
+    const last = work.length ? work[work.length - 1]!.i : -1
+    const painting = last >= 0 ? matched.byStep.get(last) : undefined
+    if (!painting) return null
+    const label = paintingLabelFor(project, painting, last)
+    return { text: `the painting "${label}"`, at: painting.at, kind: 'work' }
   }
   if (kind === 'statue') {
     const st = statueOf(state)
@@ -333,12 +465,91 @@ export type ProjectSync = {
   doneLine?: string
 }
 
+/** Steps recomputed from matching work, with travel/look steps left as they are. */
+const matchedStepList = (state: CreatureState, project: Project, at: string): ProjectStep[] => {
+  const matched = matchingProjectPaintings(state, project).byStep
+  return project.steps.map((step, i) => {
+    if (step.done && isTravelLookStep(step.text)) return step
+    if (isTravelLookStep(step.text)) {
+      const travel = travelStepDone(state, project, step)
+      return travel.done ? { ...step, done: true, at: step.at ?? travel.at ?? at } : { ...step, done: false, at: undefined }
+    }
+    const painting = matched.get(i)
+    return painting ? { ...step, done: true, at: painting.at ?? step.at ?? at } : { ...step, done: false, at: undefined }
+  })
+}
+
+/**
+ * Tidy repair for a closed project that has no matching work behind every real
+ * step: re-open it, clear the false done fields, and drop the false done lines
+ * from his record. A valid closed project is left as it is.
+ */
+export function repairProjectMatch(state: CreatureState): boolean {
+  const project = state.project
+  if (!project || !Array.isArray(project.steps) || !project.steps.length) return false
+  const closed = project.status === 'done' || Boolean(project.doneAt) || Boolean(project.doneLine)
+  if (!closed) return false
+  const kind = project.kind ?? inferProjectKind(project.name, project.line, project.steps.map((s) => s.text))
+  const matched = kind === 'paintings' ? matchingProjectPaintings(state, project).byStep : null
+  const realSteps = project.steps.map((step, i) => ({ step, i })).filter(({ step }) => step && !isTravelLookStep(step.text))
+  let valid = realSteps.length > 0
+  if (matched) {
+    if (matched.size < realSteps.length) valid = false
+    for (const { step, i } of realSteps) {
+      const painting = matched.get(i)
+      if (!painting || !step.done) valid = false
+    }
+  } else if (projectRealCount(state, project) < realSteps.length) valid = false
+  for (const step of project.steps) {
+    if (isTravelLookStep(step.text)) {
+      const travel = step.done || travelStepDone(state, project, step).done
+      if (!travel) valid = false
+    }
+  }
+  if (valid) return false
+  const at = new Date().toISOString()
+  const oldAt = project.doneAt
+  const oldLine = clean(project.doneLine)
+  project.steps = matchedStepList(state, project, at)
+  project.status = 'open'
+  delete project.doneAt
+  delete project.doneLine
+  if (oldLine || oldAt) {
+    state.finished = (state.finished ?? []).filter((f) => {
+      if (!f) return false
+      const text = String(f.text ?? '')
+      if (oldLine && (text.includes(oldLine) || text === oldLine)) return false
+      if (oldAt && f.at === oldAt && /^I finished /i.test(text)) return false
+      return true
+    })
+    state.events = (state.events ?? []).filter((e) => {
+      if (!e) return false
+      const text = String(e.text ?? '')
+      if (oldLine && text.includes(oldLine)) return false
+      if (oldAt && e.at === oldAt && /project done/i.test(text)) return false
+      return true
+    })
+    const stateTrace = (state as unknown as { trace?: Record<string, unknown>[] }).trace ?? []
+    stateTrace.splice(0, stateTrace.length, ...stateTrace.filter((t) => {
+      if (!t) return false
+      const text = JSON.stringify(t)
+      if (oldLine && text.includes(oldLine)) return false
+      if (oldAt && (t as unknown as { action?: string; at?: string }).action === 'project' && (t as unknown as { at?: string }).at === oldAt) return false
+      return true
+    }))
+    ;(state as unknown as { trace?: Record<string, unknown>[] }).trace = stateTrace
+    if (oldLine && clean(state.lastResult) === oldLine) state.lastResult = ''
+  }
+  return true
+}
+
 /**
  * Read real state into the project: repair travel/look steps, mark only the
  * steps the real state shows, and close it with one plain line naming what now
  * exists. A project with nothing really made never closes.
  */
 export function syncProject(state: CreatureState, now: Date = new Date()): ProjectSync | null {
+  repairProjectMatch(state)
   const project = openProjectOf(state)
   if (!project) return null
   const beforeDone = project.steps.filter((s) => s?.done).length
@@ -346,6 +557,38 @@ export function syncProject(state: CreatureState, now: Date = new Date()): Proje
   repairProjectSteps(project)
   if (!project.steps.length) return null
   const at = now.toISOString()
+  const kind = project.kind ?? inferProjectKind(project.name, project.line, project.steps.map((s) => s.text))
+  if (kind === 'paintings') {
+    const matched = matchingProjectPaintings(state, project).byStep
+    project.steps = project.steps.map((step, i) => {
+      if (step.done && isTravelLookStep(step.text)) return step
+      if (isTravelLookStep(step.text)) {
+        const travel = travelStepDone(state, project, step)
+        return travel.done ? { ...step, done: true, at: step.at ?? travel.at ?? at } : { ...step, done: false, at: undefined }
+      }
+      const painting = matched.get(i)
+      return painting ? { ...step, done: true, at: painting.at ?? step.at ?? at } : { ...step, done: false, at: undefined }
+    })
+    const doneNow = project.steps.filter((s) => s?.done).length
+    const realSteps = project.steps.map((step, i) => ({ step, i })).filter(({ step }) => step && !isTravelLookStep(step.text))
+    const allDone = doneNow >= project.steps.length && project.steps.length > 0 && realSteps.length > 0 && realSteps.every(({ i }) => matched.has(i))
+    if (allDone) {
+      const last = realSteps[realSteps.length - 1]!
+      const painting = matched.get(last.i)
+      if (painting) {
+        const label = paintingLabelFor(project, painting, last.i)
+        const doneLine = `I finished ${clean(project.name)}: the painting "${label}" exists.`
+        project.status = 'done'
+        project.doneAt = project.doneAt ?? at
+        project.doneLine = doneLine
+        state.finished = [...(state.finished ?? []), { at: project.doneAt, text: doneLine.slice(0, 120) }].slice(-24)
+        state.events = [...(state.events ?? []), { at: project.doneAt, kind: 'memory' as const, text: `project done: ${doneLine}` }].slice(-80)
+        state.lastResult = doneLine
+        return { project, completed: true, advanced: doneNow > beforeDone, doneLine }
+      }
+    }
+    return { project, completed: false, advanced: doneNow > beforeDone }
+  }
   const realCount = Math.max(0, projectRealCount(state, project))
   const realSteps = project.steps.filter((s) => !isTravelLookStep(s.text))
   const thing = realSteps.length ? projectRealThing(state, project) : null

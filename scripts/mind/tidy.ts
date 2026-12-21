@@ -8,6 +8,7 @@ import { POT_NAME, wishesOf } from '../../shared/mind'
 import { SUBJECT_KEYS, subjectTitle, titleFits, titleFitsPaint, isCoreSubject, uniqueTitle, type SubjectKey } from '../../shared/subjects'
 import { readingOf } from '../../shared/reads'
 import { isSelfPicture, type Made } from '../../shared/zoo'
+import { repairProjectMatch } from '../../shared/projects'
 
 /**
  * The six places the yard really has. The old house had more, and its keys are
@@ -746,6 +747,10 @@ export function tidySpeech(state: CreatureState): number {
     }
   }
   if (list.length) host.intentionOutcomes = list.slice(-40)
+
+  // A project closed without matching work behind every step is re-opened,
+  // its false done fields are cleared, and the false done line is dropped.
+  if (repairProjectMatch(state)) changed += 1
 
   return changed
 }

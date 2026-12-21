@@ -17211,10 +17211,16 @@ check(457, 'on the exact q44 state walk, look and paint steps are repaired to on
   if (!last || isTravelLookStep(last.text) || !isRealProjectStep(last.text, project.kind)) return `the last step does not make a real change: ${JSON.stringify(project.steps)}`
   if (!project.steps.some((st) => /paint/i.test(st.text))) return 'the real paint step was lost in repair'
   const closed = syncProject(s, new Date(q44At.getTime() + 300_000))
-  if (!closed || !closed.completed || !closed.doneLine) return `the repaired q44 project did not close after its real painting: ${JSON.stringify(closed)}`
-  if (!closed.doneLine.includes('water band edge') || !/flat watercolour wash/.test(closed.doneLine) || !/exists/i.test(closed.doneLine))
-    return `the done line does not say what now exists: ${closed.doneLine}`
-  if (/%|percent/i.test(closed.doneLine)) return 'the done line has an invented percent'
+  if (!closed || closed.completed || closed.doneLine) return `a stranger wash closed the q44 project: ${JSON.stringify(closed)}`
+  if (s.project?.steps.some((st) => st.done && /paint/i.test(st.text))) return `the paint step closed on a stranger wash: ${JSON.stringify(s.project?.steps)}`
+  const matchAt = new Date(q44At.getTime() + 360_000).toISOString()
+  ;(s as unknown as { made?: Made[] }).made!.push({ id: 'q44-water-band', at: matchAt, kind: 'painting', title: 'the water band edge', subject: 'the water band edge', subjectKey: 'pond' } as unknown as Made)
+  s.paintTries = [...(s.paintTries ?? []), { id: 'q44-water-band', at: matchAt, action: 'paint', subject: 'the water band edge', drawing: { kind: 'crayon' }, outcome: 'unjudged', verdict: 'unjudged', passed: false } as never]
+  const matched = syncProject(s, new Date(q44At.getTime() + 420_000))
+  if (!matched || !matched.completed || !matched.doneLine) return `the repaired q44 project did not close after its matching painting: ${JSON.stringify(matched)}`
+  if (!matched.doneLine.includes('water band edge') || !/exists/i.test(matched.doneLine)) return `the done line does not say what now exists: ${matched.doneLine}`
+  if (/flat watercolour wash/i.test(matched.doneLine)) return `the done line named a stranger wash: ${matched.doneLine}`
+  if (/%|percent/i.test(matched.doneLine)) return 'the done line has an invented percent'
   // a new project repairs on start too, and a project with no real step is refused
   const fresh = q44Raw()
   fresh.project = null
@@ -18473,5 +18479,208 @@ check(491, 'a paint say from a title reads plainly with plain subject words and 
   if (/\bmove\b/i.test(String(exam.say))) return `the examine say still says move: ${exam.say}`
   if (!sayFitsAct(paint.action, paint.params ?? {}, paint.say) || !sayFitsAct(exam.action, exam.params ?? {}, exam.say))
     return 'a repaired plain-subject say does not fit its act'
+  return null
+})
+
+
+// --- Project match piece, checks on the exact q52 live state ---
+const q52Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q52-project-match.json'), 'utf8')) as CreatureState
+
+const q52Blank = (): CreatureState => {
+  const s = blank()
+  s.place = 'studio'
+  s.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+  s.hour = 12
+  s.day = 15
+  s.localDate = '2026-12-21'
+  ;(s as unknown as { made?: Made[]; paintTries?: unknown[] }).made = []
+  ;(s as unknown as { made?: Made[]; paintTries?: unknown[] }).paintTries = []
+  s.project = null
+  s.projects = []
+  s.finished = []
+  s.events = []
+  ;(s as unknown as { trace?: unknown[] }).trace = []
+  return s
+}
+const q52Made = (s: CreatureState): Made[] => ((s as unknown as { made?: Made[] }).made ?? [])
+const q52AddPainting = (s: CreatureState, id: string, title: string, subject: string, at: string, subjectKey = 'pond'): void => {
+  const host = s as unknown as { made?: Made[]; paintTries?: unknown[] }
+  host.made = [...(host.made ?? []), { id, at, kind: 'painting', title, subject, subjectKey, place: 'studio', day: 15 } as unknown as Made]
+  host.paintTries = [
+    ...(host.paintTries ?? []),
+    { id, at, action: 'paint', subject, drawing: { kind: 'crayon', title }, outcome: 'unjudged', verdict: 'unjudged', passed: false },
+  ]
+}
+
+// Check 492: on the exact q52 state the stranger house painting did not close
+// step 2 or the project: step 1 stays done with its real time and step 2 stays open.
+check(492, 'on the exact q52 state the stranger house painting leaves step 1 done, step 2 open and the project open', () => {
+  const s = q52Raw()
+  const beforePaintings = q52Made(s).filter((m) => m.kind === 'painting').length
+  const out = syncProject(s, new Date('2026-12-21T20:33:00.000Z'))
+  if (!out) return 'the q52 project sync returned nothing'
+  if (out.completed || out.project.status === 'done' || out.project.doneAt || out.project.doneLine)
+    return `the q52 project stayed closed on the stranger painting: ${JSON.stringify(out)}`
+  if (out.project.steps[0]?.done !== true || out.project.steps[0]?.at !== '2026-12-21T19:58:53.653Z')
+    return `the q52 reed step did not stay done with its real time: ${JSON.stringify(out.project.steps[0])}`
+  if (out.project.steps[1]?.done !== false || out.project.steps[1]?.at !== undefined)
+    return `the q52 step 2 stayed closed on the house painting: ${JSON.stringify(out.project.steps[1])}`
+  if (out.project.status !== 'open') return `the q52 project status is not open: ${out.project.status}`
+  if (q52Made(s).filter((m) => m.kind === 'painting').length !== beforePaintings) return 'the q52 sync made a new painting'
+  const prog = projectProgress(s, s.project)
+  if (prog.done !== 1 || prog.total !== 2 || prog.line !== '1 of 2 steps done') return `the q52 progress is not from matching work: ${JSON.stringify(prog)}`
+  return null
+})
+
+// Check 493: tidy re-opens the wrongly closed step 2, clears status, doneAt and
+// doneLine, drops the false done trace lines, and keeps step 1's real time.
+check(493, 'tidy re-opens the wrongly closed q52 step 2, clears done fields and drops false done lines without new work', () => {
+  const s = q52Raw()
+  const oldLine = String(s.project?.doneLine ?? '')
+  const oldAt = String(s.project?.doneAt ?? '')
+  if (!oldLine || !oldAt) return 'the q52 false closed project did not load'
+  if (!(s.finished ?? []).some((f) => String(f.text ?? '').includes(oldLine))) return 'the q52 false finished line did not load'
+  // Also seed the false done trace forms so every record path is checked.
+  s.events = [...(s.events ?? []), { at: oldAt, kind: 'memory', text: `project done: ${oldLine}` }]
+  ;(s as unknown as { trace: unknown[] }).trace.push({ at: oldAt, action: 'project', doneLine: oldLine })
+  const beforeMade = q52Made(s).length
+  const beforeDecisions = (s.decisions ?? []).length
+  const fixes = tidySpeech(s)
+  if (fixes < 1) return 'tidy did not repair the q52 project'
+  if (s.project?.status === 'done' || s.project?.status !== 'open') return `tidy did not reopen the q52 project: ${s.project?.status}`
+  if (s.project?.doneAt !== undefined || s.project?.doneLine !== undefined) return `tidy did not clear the false done fields: ${s.project?.doneAt} / ${s.project?.doneLine}`
+  if (s.project?.steps[0]?.done !== true || s.project?.steps[0]?.at !== '2026-12-21T19:58:53.653Z')
+    return `tidy changed the real q52 step 1 time: ${JSON.stringify(s.project?.steps[0])}`
+  if (s.project?.steps[1]?.done !== false || s.project?.steps[1]?.at !== undefined)
+    return `tidy did not reopen q52 step 2: ${JSON.stringify(s.project?.steps[1])}`
+  if ((s.finished ?? []).some((f) => String(f.text ?? '').includes(oldLine) || (f.at === oldAt && /^I finished /i.test(String(f.text ?? '')))))
+    return 'tidy left the false q52 finished line'
+  if ((s.events ?? []).some((e) => String(e.text ?? '').includes(oldLine) || (e.at === oldAt && /project done/i.test(String(e.text ?? '')))))
+    return 'tidy left the false q52 project done event'
+  if (((s as unknown as { trace?: unknown[] }).trace ?? []).some((t) => JSON.stringify(t).includes(oldLine)))
+    return 'tidy left the false q52 project done trace line'
+  if (q52Made(s).length !== beforeMade) return 'tidy added or removed a painting to cover the reopened step'
+  if ((s.decisions ?? []).length !== beforeDecisions) return 'tidy added a decision or words for the reopened step'
+  if (tidySpeech(s) !== 0) return 'the q52 project reopen is not idempotent'
+  if (syncProject(s, new Date('2026-12-21T20:34:00.000Z'))?.completed) return 'the reopened q52 project closed again with no new work'
+  return null
+})
+
+// Check 494: a stranger painting is not spent on a step, and two steps never
+// share one painting.
+check(494, 'a stranger painting is not spent and two steps never share one painting', () => {
+  const s = q52Blank()
+  const at = new Date('2026-12-21T10:00:00.000Z')
+  const p = startProject(
+    s,
+    { name: 'a series of paintings of the pond reeds', line: 'I am making a series of paintings of the pond reeds', steps: ['paint the reeds at dawn', 'finish the reed study'], kind: 'paintings', at },
+    at,
+  )
+  if (!p) return 'the two-step painting project did not start'
+  q52AddPainting(s, 'one-reed', 'the reeds at dawn', 'the reeds', '2026-12-21T10:05:00.000Z')
+  const one = syncProject(s, new Date('2026-12-21T10:06:00.000Z'))
+  if (!one || one.completed) return `one painting closed both steps: ${JSON.stringify(one)}`
+  if (p.steps[0]?.done !== true || p.steps[1]?.done !== false) return `one painting was shared by two steps: ${JSON.stringify(p.steps)}`
+  q52AddPainting(s, 'stranger-house', 'the house', 'the house', '2026-12-21T10:07:00.000Z', 'house')
+  const stranger = syncProject(s, new Date('2026-12-21T10:08:00.000Z'))
+  if (!stranger || stranger.completed || p.steps[1]?.done || p.status === 'done' || p.doneLine)
+    return `the stranger house painting was spent on step 2: ${JSON.stringify(p)}`
+  q52AddPainting(s, 'two-reed', 'a second reed study', 'the pond reeds', '2026-12-21T10:09:00.000Z')
+  const two = syncProject(s, new Date('2026-12-21T10:10:00.000Z'))
+  if (!two || !two.completed || !two.doneLine) return `the second matching reed painting did not close the project: ${JSON.stringify(two)}`
+  if (p.steps[0]?.at !== '2026-12-21T10:05:00.000Z' || p.steps[1]?.at !== '2026-12-21T10:09:00.000Z')
+    return `the two steps did not keep their own painting times: ${JSON.stringify(p.steps)}`
+  if (!/reeds/i.test(two.doneLine) || /house/i.test(two.doneLine)) return `the done line named the stranger: ${two.doneLine}`
+  return null
+})
+
+// Check 495: on the exact q52 state a matching reed painting later closes step 2
+// and doneLine names the reeds, never the house title of that painting.
+check(495, 'on the exact q52 state a matching reed painting later closes step 2 and doneLine names the reeds', () => {
+  const s = q52Raw()
+  tidySpeech(s)
+  const houseBefore = q52Made(s).some((m) => m.id === 'painting-1797884645181' && m.title === 'the house')
+  if (!houseBefore) return 'the q52 house painting did not load'
+  q52AddPainting(s, 'painting-reed-later', 'the house', 'the pond reeds', '2026-12-21T20:40:00.000Z', 'pond')
+  const out = syncProject(s, new Date('2026-12-21T20:40:00.000Z'))
+  if (!out || !out.completed || !out.doneLine) return `the matching reed painting did not close q52: ${JSON.stringify(out)}`
+  if (s.project?.status !== 'done' || !s.project?.doneAt) return 'the matched q52 project is not closed'
+  if (s.project?.steps[0]?.at !== '2026-12-21T19:58:53.653Z') return `the q52 step 1 time changed: ${s.project?.steps[0]?.at}`
+  if (s.project?.steps[1]?.done !== true || s.project?.steps[1]?.at !== '2026-12-21T20:40:00.000Z')
+    return `the q52 step 2 did not close on the new reed painting: ${JSON.stringify(s.project?.steps[1])}`
+  if (!/reeds/i.test(out.doneLine)) return `the q52 done line does not name the reeds: ${out.doneLine}`
+  if (/house/i.test(out.doneLine)) return `the q52 done line names the stranger house title: ${out.doneLine}`
+  if (!/exists/i.test(out.doneLine)) return `the q52 done line does not say what exists: ${out.doneLine}`
+  return null
+})
+
+// Check 496: an out-of-order three-step project closes only when each real step
+// has its own matching painting, and never shares one.
+check(496, 'an out-of-order three-step project closes only when every real step has its own matching painting', () => {
+  const s = q52Blank()
+  const start = new Date('2026-12-21T10:00:00.000Z')
+  const p = startProject(
+    s,
+    {
+      name: 'a series of paintings of the pond reeds',
+      line: 'I am making a series of paintings of the pond reeds',
+      steps: ['paint the reeds at dawn', 'paint a reed study at midday', 'finish the reed study at dusk'],
+      kind: 'paintings',
+      at: start,
+    },
+    start,
+  )
+  if (!p || p.steps.length !== 3) return `the three-step project did not start: ${JSON.stringify(p?.steps)}`
+  q52AddPainting(s, 'dusk-first', 'a reed study at dusk', 'the pond reeds', '2026-12-21T10:05:00.000Z')
+  const first = syncProject(s, new Date('2026-12-21T10:06:00.000Z'))
+  if (!first || first.completed) return `one out-of-order painting closed the three-step project: ${JSON.stringify(first)}`
+  if (p.steps[0]?.done || p.steps[1]?.done || p.steps[2]?.done !== true)
+    return `the first painting did not close its own last step: ${JSON.stringify(p.steps)}`
+  if (p.status !== 'open' || p.doneLine) return `the project closed before all three steps had work: ${JSON.stringify(p)}`
+  q52AddPainting(s, 'dawn-second', 'the reeds at dawn', 'the reeds', '2026-12-21T10:10:00.000Z')
+  const second = syncProject(s, new Date('2026-12-21T10:11:00.000Z'))
+  if (!second || second.completed) return `two paintings closed the three-step project: ${JSON.stringify(second)}`
+  if (p.steps[0]?.done !== true || p.steps[1]?.done !== false || p.steps[2]?.done !== true)
+    return `the second painting did not close its own first step: ${JSON.stringify(p.steps)}`
+  q52AddPainting(s, 'midday-third', 'a reed study at midday', 'the reeds', '2026-12-21T10:15:00.000Z')
+  const third = syncProject(s, new Date('2026-12-21T10:16:00.000Z'))
+  if (!third || !third.completed || !third.doneLine) return `the third painting did not close the three-step project: ${JSON.stringify(third)}`
+  if (!p.steps.every((st) => st.done)) return `not every step closed by the third painting: ${JSON.stringify(p.steps)}`
+  const times = p.steps.map((st) => st.at)
+  if (new Set(times).size !== 3) return `two steps shared one painting time: ${JSON.stringify(times)}`
+  if (p.steps[0]?.at !== '2026-12-21T10:10:00.000Z' || p.steps[1]?.at !== '2026-12-21T10:15:00.000Z' || p.steps[2]?.at !== '2026-12-21T10:05:00.000Z')
+    return `the out-of-order steps lost their own painting times: ${JSON.stringify(p.steps)}`
+  if (!/reeds/i.test(third.doneLine) || /house/i.test(third.doneLine)) return `the out-of-order done line is wrong: ${third.doneLine}`
+  return null
+})
+
+// Check 497: a work step matches by title, subject or subjectKey, with simple
+// plural stemming.
+check(497, 'a painting matches its step by title, subject or subjectKey with simple plural stemming', () => {
+  const keyState = q52Blank()
+  const at = new Date('2026-12-21T10:00:00.000Z')
+  const keyProject = startProject(
+    keyState,
+    { name: 'the pond paintings', line: 'I am making the pond paintings', steps: ['paint the pond'], kind: 'paintings', at },
+    at,
+  )
+  if (!keyProject) return 'the subjectKey test project did not start'
+  q52AddPainting(keyState, 'key-only', 'a study', 'a study', '2026-12-21T10:05:00.000Z', 'pond')
+  const keyOut = syncProject(keyState, new Date('2026-12-21T10:06:00.000Z'))
+  if (!keyOut || !keyOut.completed || !keyOut.doneLine) return `a subjectKey match did not close its step: ${JSON.stringify(keyOut)}`
+  if (!/pond/i.test(keyOut.doneLine)) return `the subjectKey match done line lost the pond: ${keyOut.doneLine}`
+
+  const pluralState = q52Blank()
+  const pluralProject = startProject(
+    pluralState,
+    { name: 'a series of paintings of the pond reeds', line: 'I am making a series of paintings of the pond reeds', steps: ['paint the pond reeds'], kind: 'paintings', at },
+    at,
+  )
+  if (!pluralProject) return 'the plural test project did not start'
+  q52AddPainting(pluralState, 'singular-reed', 'the pond reed', 'the pond reed', '2026-12-21T10:05:00.000Z', 'pond')
+  const pluralOut = syncProject(pluralState, new Date('2026-12-21T10:06:00.000Z'))
+  if (!pluralOut || !pluralOut.completed || !pluralOut.doneLine) return `a plural step did not match a singular reed painting: ${JSON.stringify(pluralOut)}`
+  if (!/reeds|reed/i.test(pluralOut.doneLine)) return `the plural match done line lost the reed: ${pluralOut.doneLine}`
   return null
 })
