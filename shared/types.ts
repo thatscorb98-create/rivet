@@ -424,6 +424,8 @@ export type Plan = {
   fromReflectionAt?: string
   /** every plan make or remake today, with the window it landed in */
   planWrites?: { at: string; window: string }[]
+  /** a side intention for this block, kept apart from the open part's goal */
+  sideIntention?: string
   /** set when a pressing need changed the plan for this block */
   replan?: { at: string; need: string; why: string; block?: string } | null
   /** needs already replanned while they stay past the high mark; cleared when one falls below */

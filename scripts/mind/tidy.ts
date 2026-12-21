@@ -2,7 +2,7 @@ import type { CreatureState } from '../../shared/types'
 import { plainWriting, realWords, wholeTitle } from '../../shared/words'
 import { plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSay, reasonHasFixedTail, sayLineBad, varyRepeatReason } from '../../shared/say'
 import { askPartMatches, askPartText, askPartWhy } from '../../shared/asks'
-import { goalNeedsPlain, planGoalFor, plainPlanWhy, reasonForSubject } from './dayplan'
+import { goalNeedsPlain, openPartSentence, planGoalFor, plainObservationNote, plainPlanWhy, reasonForSubject } from './dayplan'
 import { POT_NAME, wishesOf } from '../../shared/mind'
 import { SUBJECT_KEYS, subjectTitle, titleFits, titleFitsPaint, isCoreSubject, uniqueTitle, type SubjectKey } from '../../shared/subjects'
 import { readingOf } from '../../shared/reads'
@@ -319,7 +319,7 @@ export function tidySpeech(state: CreatureState): number {
       const fallbackWhy = ask ? askPartWhy(ask) : reasonForSubject(what)
       const rawWhy = String(p.why ?? '').replace(/\s*,?\s*and keep making until it feels real\.?$/i, '').replace(/\s*,?\s*and I am pausing my plan\b.*$/i, '').trim()
       const why = plainPlanWhy(rawWhy) || fallbackWhy
-      const note = p.note ? plainPlanWhy(p.note) || fallbackWhy : p.note
+      const note = p.note ? plainObservationNote(p.note) || plainPlanWhy(p.note) || fallbackWhy : p.note
       if (why !== p.why) {
         p.why = why
         changed += 1
@@ -332,20 +332,34 @@ export function tidySpeech(state: CreatureState): number {
     const curAsk = askFor(current)
     const noteFallback = curAsk ? askPartWhy(curAsk) : current ? reasonForSubject(plainPartWhat(current)) : 'I want to keep to my plan today'
     if (plan.partNote) {
-      const fixed = plainPlanWhy(plan.partNote) || noteFallback
+      const fixed = plainObservationNote(plan.partNote) || plainPlanWhy(plan.partNote) || noteFallback
       if (fixed !== plan.partNote) {
         plan.partNote = fixed
         changed += 1
       }
     }
     if (plan.note) {
-      const fixed = plainPlanWhy(plan.note) || 'I want to see what this part of the day holds'
+      const fixed = plainObservationNote(plan.note) || plainPlanWhy(plan.note) || 'I want to see what this part of the day holds'
       if (fixed !== plan.note) {
         plan.note = fixed
         changed += 1
       }
     }
-    if (!plan.goal || goalNeedsPlain(plan.goal) || sayLineBad(plan.goal)) {
+    if (plan.task?.title && !plan.sideIntention) {
+      const side = String(plan.task.title).trim()
+      if (side) {
+        plan.sideIntention = side
+        changed += 1
+      }
+    }
+    const hour = Number.isFinite(state.hour) ? Number(state.hour) : 12
+    const openGoal = openPartSentence(plan, hour)
+    if (openGoal) {
+      if (plan.goal !== openGoal) {
+        plan.goal = openGoal
+        changed += 1
+      }
+    } else if (!plan.goal || goalNeedsPlain(plan.goal) || sayLineBad(plan.goal)) {
       const fixed = planGoalFor(state, plan, current)
       if (fixed && fixed !== plan.goal) {
         plan.goal = fixed
@@ -422,6 +436,17 @@ export function tidySpeech(state: CreatureState): number {
     if (!d) continue
     const params = (d.params ?? {}) as Record<string, unknown>
     const partWhat = partWhatOfLine(d.planPart)
+    const sep = ' — because '
+    if (typeof d.planPart === 'string' && d.planPart.includes(sep) && partWhat) {
+      const head = d.planPart.slice(0, d.planPart.indexOf(sep))
+      const tailRaw = d.planPart.slice(d.planPart.indexOf(sep) + sep.length).trim()
+      const fixedTail = plainPlanWhy(tailRaw) || reasonForSubject(partWhat)
+      const fixedPartLine = `${head}${sep}${fixedTail}`
+      if (fixedPartLine !== d.planPart) {
+        d.planPart = fixedPartLine
+        changed += 1
+      }
+    }
     const loc = String(params.to ?? '').trim().toLowerCase()
     const choice = d.planChoice ?? 'follow'
     const mismatchedWalk =

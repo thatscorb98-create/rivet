@@ -67,6 +67,12 @@ import {
   goalNeedsPlain,
   planGoalFor,
   plainPlanGoal,
+  plainObservationNote,
+  plainPlanWhy,
+  reasonForSubject,
+  openPartSentence,
+  normalizePlanWindows,
+  isObservationClause,
   timeWord,
   windowAtHour,
   windowForNewPart,
@@ -13436,10 +13442,15 @@ await checkAsync(388, 'a plan made at night holds only windows still ahead and n
   if (!/late night \(22:00-24:00\)/.test(prompt)) return `the night plan prompt did not offer late night: ${prompt.slice(0, 300)}`
   const parts = ((s as unknown as { plan?: { parts?: { at: string; what: string; why: string; startHour?: number; endHour?: number }[] } }).plan?.parts ?? [])
   if (!parts.length || parts.length > 5) return `the night plan has no usable parts: ${parts.length}`
-  for (const p of parts) {
-    if (p.at !== 'late night' || p.startHour !== 22 || p.endHour !== 24)
-      return `a night plan part does not have a late-night window: ${JSON.stringify(p)}`
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i]!
     if (Number(p.endHour) <= s.hour) return `a night plan part has a past window: ${JSON.stringify(p)}`
+    if (i === 0 && !(Number(p.startHour) <= s.hour && s.hour < Number(p.endHour)))
+      return `the first night plan part does not hold the local hour: ${JSON.stringify(p)}`
+    if (i > 0 && Number(p.startHour) < Number(parts[i - 1]!.startHour))
+      return `night plan windows are not in order: ${JSON.stringify(parts)}`
+    if (i > 0 && p.startHour === parts[i - 1]!.startHour)
+      return `night plan windows repeat: ${JSON.stringify(parts)}`
     if (!isWholePlainReason(p.why)) return `a night plan part has a broken reason: ${p.why}`
   }
   if (new Set(parts.map((p) => p.what.toLowerCase())).size !== parts.length)
@@ -13467,9 +13478,13 @@ await checkAsync(388, 'a plan made at night holds only windows still ahead and n
   const made2 = await ensureDayPlan({ state: m, soul: defaultSoul(), now: new Date('2026-12-21T03:00:00.000Z'), ask: nightAsk })
   if (!made2.made || made2.source !== 'model') return `a valid night plan was not kept: ${JSON.stringify(made2)}`
   const mparts = ((m as unknown as { plan?: { parts?: { at: string; what: string; why: string; startHour?: number; endHour?: number }[] } }).plan?.parts ?? [])
-  for (const p of mparts) {
-    if (p.at !== 'late night' || p.startHour !== 22 || p.endHour !== 24)
-      return `a model night part has the wrong window: ${JSON.stringify(p)}`
+  for (let i = 0; i < mparts.length; i++) {
+    const p = mparts[i]!
+    if (Number(p.endHour) <= m.hour) return `a model night part has a past window: ${JSON.stringify(p)}`
+    if (i === 0 && !(Number(p.startHour) <= m.hour && m.hour < Number(p.endHour)))
+      return `the first model night part does not hold the local hour: ${JSON.stringify(p)}`
+    if (i > 0 && Number(p.startHour) <= Number(mparts[i - 1]!.startHour))
+      return `model night windows repeat or are out of order: ${JSON.stringify(mparts)}`
   }
 
   // An existing plan whose open parts all missed is remade for the late window.
@@ -13486,9 +13501,14 @@ await checkAsync(388, 'a plan made at night holds only windows still ahead and n
   const remade = await ensureDayPlan({ state: old, soul: defaultSoul(), now: new Date('2026-12-21T02:10:00.000Z'), ask: nightAsk })
   if (!remade.made) return 'an all-missed plan was not remade for the late window'
   const oparts = ((old as unknown as { plan?: { parts?: { at: string; what: string; why: string; startHour?: number; endHour?: number }[]; droppedParts?: { what: string; status?: string; note?: string }[] } }).plan?.parts ?? [])
-  for (const p of oparts) {
-    if (p.at !== 'late night' || p.startHour !== 22 || p.endHour !== 24)
-      return `a remade night plan kept a past part: ${JSON.stringify(p)}`
+  for (let i = 0; i < oparts.length; i++) {
+    const p = oparts[i]!
+    if (p.startHour === 22 && p.endHour === 24 && i > 0) return `a remade night plan repeated the late-night window: ${JSON.stringify(oparts)}`
+    if (Number(p.endHour) <= old.hour) return `a remade night plan kept a past part: ${JSON.stringify(p)}`
+    if (i === 0 && !(Number(p.startHour) <= old.hour && old.hour < Number(p.endHour)))
+      return `the first remade night part does not hold the local hour: ${JSON.stringify(p)}`
+    if (i > 0 && Number(p.startHour) <= Number(oparts[i - 1]!.startHour))
+      return `remade night windows repeat or are out of order: ${JSON.stringify(oparts)}`
   }
   const odropped = ((old as unknown as { plan?: { droppedParts?: { what: string; status?: string; note?: string }[] } }).plan?.droppedParts ?? [])
   if (odropped.filter((r) => r.status === 'missed').length < 3)
@@ -14129,9 +14149,11 @@ check(396, 'plan.goal is a plain part or act, never minutes, and an open-window 
   }]
   const fixes = tidyDayPlan(s, dayPlanNow)
   if (!fixes.length) return 'tidyDayPlan changed nothing on the live-like plan'
-  if (goalNeedsPlain(s.plan?.goal)) return `tidyDayPlan left a minute goal: ${s.plan?.goal}`
   if (/\bminutes?\b/i.test(String(s.plan?.goal ?? ''))) return `plan.goal talks about minutes: ${s.plan?.goal}`
   if (!currentPlanPartWhat(s.plan)) return 'the current part what is empty'
+  const openAtHour = (s.plan?.parts ?? []).find((p) => p.status !== 'dropped' && p.status !== 'missed' && p.status !== 'done' && Number(p.startHour) <= s.hour! && s.hour! < Number(p.endHour))
+  if (!openAtHour) return 'no open part sits in the local hour window after tidyDayPlan'
+  if (s.plan?.goal !== openAtHour.what) return `plan.goal is not the open part sentence: ${s.plan?.goal} != ${openAtHour.what}`
   const restored = (s.plan?.parts ?? []).find((p) => p.what === 'look after the small things in the yard')
   if (!restored || restored.status !== 'paused') return `an open-window dropped part was not restored paused: ${JSON.stringify(s.plan?.parts)}`
   if (restored.startHour !== 22 || restored.endHour !== 24) return `the paused part lost its window: ${JSON.stringify(restored)}`
@@ -14406,6 +14428,7 @@ check(401, 'plan.goal names a thing, never the bare make-something phrase', () =
     { at: 'morning', what: 'plant the bean seed in the garden bed', why: 'I want to see the bean row', status: 'paused' },
   ])
   s.plan!.goal = 'make something real with my hands'
+  s.plan!.part = 1
   tidyDayPlan(s, new Date('2026-12-21T08:20:00.000Z'))
   const goal = String(s.plan?.goal ?? '')
   if (goalNeedsPlain(goal)) return `tidyDayPlan left the bare goal: ${goal}`
@@ -14584,5 +14607,200 @@ check(405, 'the open plan window contains the local hour, the day edge rolls ove
   tidyDayPlan(ended, new Date('2026-12-22T04:30:00.000Z'))
   if ((ended.plan?.parts ?? []).some((p) => p.status === 'paused' && Number(p.endHour) <= ended.hour))
     return `tidyDayPlan left a paused part in an ended window: ${JSON.stringify(ended.plan?.parts)}`
+  return null
+})
+
+
+// Shared live-like plan from 2026-12-21T09:22Z for checks 406-410.
+const liveGoalNotesState = () => {
+  const s = planBase('studio')
+  s.localDate = '2026-12-21'
+  s.day = 21
+  s.hour = 4.35
+  s.hisAsks = [{
+    id: 'a-1797531400321',
+    text: "how do I get brushes that don't leave streaks on flat water colors?",
+    at: '2026-12-17T18:16:40.321Z',
+    about: 'world',
+    note: 'I looked this up and found something to read, but I still want to hear from Corbin',
+    noteAt: '2026-12-21T09:21:52.000Z',
+  } as unknown as NonNullable<CreatureState['hisAsks']>[number]]
+  setDayPlan(s, [
+    {
+      at: 'deep night', what: 'plant the bean seed from the pot',
+      why: 'the garden bed is across the yard and I am at the sandbox now',
+      note: 'I want to see the tree leans over the pond, leaves ripple the surface',
+      status: 'paused',
+    },
+    { at: 'morning', what: 'paint the house', why: 'I want to paint what I remember', note: 'I want to make something with my hands', status: 'paused' },
+    { at: 'early morning', what: 'five-minute sit before planting beans and painting', why: 'the day sits on me and I want to be gentle', note: 'I want to see the greenhouse light, seed pot, dark soil', status: 'paused' },
+    {
+      at: 'deep night', what: 'find an answer to my question about brushes',
+      why: 'I want to find an answer to my question about brushes',
+      note: 'I want to see the screen shows watercolour words and the deep night light',
+      status: 'paused',
+    },
+    { at: 'early morning', what: 'plant the bean seed in the garden bed', why: 'I want to see the bean row', note: 'something in front of me pulled me another way', status: 'paused' },
+  ])
+  s.plan!.goal = 'look at the pond'
+  s.plan!.task = { title: 'look at the pond', minutes: 5, step: 1, of: 3 }
+  s.plan!.part = 0
+  s.plan!.openTime = false
+  s.plan!.partNote = 'I want to see the screen shows watercolour words and the deep night light'
+  s.decisions = [{
+    at: '2026-12-21T09:11:49.525Z',
+    startedAt: '2026-12-21T09:11:49.525Z',
+    endedAt: '2026-12-21T09:11:49.525Z',
+    changes: { place: 'house' },
+    consider: '', notice: '', interest: '', action: 'walk', params: { to: 'house' },
+    because: 'I want to walk to the house', say: '', think: '', next: '', ok: true,
+    result: 'You walked to the house.', secs: 20, model: 'stub',
+    planPart: 'deep night: plant the bean seed from the pot — because the garden bed is across the yard and I am at the sandbox now',
+    planChoice: 'break', planWhy: 'I am choosing to walk to the house now',
+  }]
+  return s
+}
+
+// Check 406: plan.goal is the open part's sentence, word for word. The live
+// side intention "look at the pond" goes on its own field and never the goal.
+check(406, 'plan.goal is the open part sentence word for word and the side intention stays off it', () => {
+  const s = liveGoalNotesState()
+  const hour = s.hour!
+  const oldParts = s.plan!.parts ?? []
+  const oldOpen = oldParts.filter((p) => !['dropped', 'missed', 'done'].includes(String(p.status)))
+  if (oldOpen.some((p) => p.what === s.plan!.goal && Number(p.startHour) <= hour && hour < Number(p.endHour)))
+    return 'the fixture goal already matched an open-window part'
+  if (oldOpen.length && oldOpen.every((p) => p.status === 'paused') !== true) return 'the fixture should have all parts paused'
+  tidyDayPlan(s, new Date('2026-12-21T09:30:00.000Z'))
+  tidySpeech(s)
+  const parts = s.plan!.parts ?? []
+  const openInWindow = parts.filter((p) =>
+    !['dropped', 'missed', 'done'].includes(String(p.status)) &&
+    Number(p.startHour) <= hour && hour < Number(p.endHour))
+  if (!openInWindow.length) return 'no open part sits in the window holding the local hour'
+  if (s.plan!.goal !== openInWindow[0]!.what) return `goal is not the open part sentence: ${s.plan!.goal} != ${openInWindow[0]!.what}`
+  if (s.plan!.goal !== openPartSentence(s.plan, hour)) return 'goal is not openPartSentence word for word'
+  if (s.plan!.goal === 'look at the pond') return 'the side intention still took the goal'
+  if (s.plan!.sideIntention !== 'look at the pond') return `the side intention was not kept on its own field: ${String(s.plan!.sideIntention)}`
+  return null
+})
+
+// Check 407: observation notes are whole sentences. Never glue "I want to see"
+// onto a clause with its own subject and verb, and never write "see the X shows/leans".
+check(407, 'observation notes are whole sentences and never say I want to see a clause', () => {
+  const partNoteBad = 'I want to see the screen shows watercolour words and the deep night light'
+  const partNoteGood = 'the screen shows watercolour words and the deep night light'
+  const noteBad = 'I want to see the tree leans over the pond, leaves ripple the surface'
+  const noteGood = 'the tree leans over the pond and the leaves ripple the surface'
+  if (plainObservationNote(partNoteBad) !== partNoteGood)
+    return `the live partNote was not made a whole sentence: ${plainObservationNote(partNoteBad)}`
+  if (plainObservationNote(noteBad) !== noteGood)
+    return `the live part note was not made a whole sentence: ${plainObservationNote(noteBad)}`
+  if (reasonForSubject('the tree leans over the pond, leaves ripple the surface') !== noteGood)
+    return `reasonForSubject still prefixes a clause: ${reasonForSubject('the tree leans over the pond, leaves ripple the surface')}`
+  if (/I want to see the\s+\w+\s+(?:shows|leans|is)\b/i.test(plainObservationNote(partNoteBad)))
+    return 'an I want to see clause survived'
+  if (!isObservationClause('the screen shows watercolour words') || isObservationClause('the bean row'))
+    return 'observation clause detection is wrong'
+  const s = liveGoalNotesState()
+  if (String(s.plan!.partNote) !== partNoteBad) return 'the fixture partNote does not match live'
+  tidyDayPlan(s, new Date('2026-12-21T09:30:00.000Z'))
+  if (s.plan!.partNote !== partNoteGood) return `tidyDayPlan left the live partNote: ${s.plan!.partNote}`
+  const bean = (s.plan!.parts ?? []).find((p) => /plant the bean seed from the pot/i.test(String(p.what)))
+  if (!bean || bean.note !== noteGood) return `tidyDayPlan left the live part note: ${String(bean?.note)}`
+  for (const p of s.plan!.parts ?? []) {
+    if (/I want to see the\s+\w+\s+(?:shows|leans|is)\b/i.test(String(p.note ?? '')) || /I want to see the\s+\w+\s+(?:shows|leans|is)\b/i.test(String(p.why ?? '')))
+      return `a stored part line still glues I want to see to a clause: ${p.note ?? p.why}`
+  }
+  return null
+})
+
+// Check 408: one open part per window, windows in order, and the open window
+// holds the local hour. The live duplicate 0-5 windows are moved apart.
+check(408, 'one open part per window, windows in order, and the open window holds the local hour', () => {
+  const s = liveGoalNotesState()
+  const hour = s.hour!
+  const oldOpen = (s.plan!.parts ?? []).filter((p) => p.status !== 'dropped' && p.status !== 'missed' && p.status !== 'done')
+  const oldKeys = oldOpen.map((p) => `${p.startHour}-${p.endHour}`)
+  if (new Set(oldKeys).size === oldKeys.length) return 'the live fixture has no duplicate window to repair'
+  if (oldOpen.some((p) => Number(p.startHour) <= hour && hour < Number(p.endHour))) return 'the live fixture already has an open part in the local hour window'
+  const direct = normalizePlanWindows(oldOpen.map((p) => ({ ...p })), hour, 0)
+  const directParts = direct.parts.filter((p) => p.status !== 'dropped' && p.status !== 'missed' && p.status !== 'done')
+  if (new Set(directParts.map((p) => `${p.startHour}-${p.endHour}`)).size !== directParts.length)
+    return `normalizePlanWindows left duplicate windows: ${JSON.stringify(directParts.map((p) => [p.at, p.startHour, p.endHour]))}`
+  if (!(Number(directParts[0]!.startHour) <= hour && hour < Number(directParts[0]!.endHour)))
+    return `normalizePlanWindows did not put the local hour first: ${JSON.stringify(directParts.map((p) => [p.at, p.startHour, p.endHour]))}`
+  tidyDayPlan(s, new Date('2026-12-21T09:30:00.000Z'))
+  const parts = (s.plan!.parts ?? []).filter((p) => p.status !== 'dropped' && p.status !== 'missed' && p.status !== 'done')
+  const keys = parts.map((p) => `${p.startHour}-${p.endHour}`)
+  if (new Set(keys).size !== keys.length) return `duplicate open windows stayed: ${JSON.stringify(keys)}`
+  for (let i = 1; i < parts.length; i++) {
+    if (Number(parts[i]!.startHour) < Number(parts[i - 1]!.startHour))
+      return `windows are not in order: ${JSON.stringify(parts.map((p) => [p.at, p.startHour, p.endHour]))}`
+  }
+  const covering = parts.filter((p) => Number(p.startHour) <= hour && hour < Number(p.endHour))
+  if (covering.length !== 1) return `the local hour window holds ${covering.length} open parts: ${JSON.stringify(covering)}`
+  if (s.plan!.goal !== covering[0]!.what) return `goal does not match the open window part: ${s.plan!.goal}`
+  return null
+})
+
+// Check 409: a part why is one plain reason in his own voice, never a distance
+// line like "the garden bed is across the yard and I am at the sandbox now".
+check(409, 'a part why is a plain reason in his voice, never an I am at the X now distance line', () => {
+  const bad = 'the garden bed is across the yard and I am at the sandbox now'
+  if (plainPlanWhy(bad) !== '') return `the live distance why is still accepted: ${plainPlanWhy(bad)}`
+  const s = liveGoalNotesState()
+  const bean = (s.plan!.parts ?? []).find((p) => /plant the bean seed from the pot/i.test(String(p.what)))
+  if (!bean || bean.why !== bad) return 'the fixture lacks the live distance why'
+  tidyDayPlan(s, new Date('2026-12-21T09:30:00.000Z'))
+  const fixed = (s.plan!.parts ?? []).find((p) => /plant the bean seed from the pot/i.test(String(p.what)))
+  if (!fixed) return 'the bean part was lost'
+  if (/I am at the\b|across the yard/i.test(String(fixed.why ?? '')))
+    return `the distance why stayed: ${fixed.why}`
+  if (!/^I\b/.test(String(fixed.why ?? ''))) return `the repaired part why is not first person: ${fixed.why}`
+  if (!/plant the bean seed/i.test(String(fixed.why ?? ''))) return `the repaired part why does not name the part: ${fixed.why}`
+  for (const p of s.plan!.parts ?? []) {
+    if (/\bI am (?:at|in|by) the\b.*\bnow\b/i.test(String(p.why ?? '')))
+      return `a part why still gives a location now: ${p.why}`
+  }
+  return null
+})
+
+// Check 410: repair the stored live lines at tick start, as the last two pieces
+// did, and the repair is idempotent. The old live state has the side-intention
+// goal, both glued notes, duplicate windows, the distance why and the old
+// decision planPart line; one tick-start pass fixes all of them.
+check(410, 'tick-start repair fixes the stored live goal, notes, windows and part why lines, once', () => {
+  const s = liveGoalNotesState()
+  const hour = s.hour!
+  if (s.plan!.goal === 'look at the pond' ? false : true) return 'the fixture goal is not the live side intention'
+  const first = tidyDayPlan(s, new Date('2026-12-21T09:30:00.000Z'))
+  const speech = tidySpeech(s)
+  if (!first.length) return 'tidyDayPlan changed nothing on the live-like state'
+  if (!speech) return 'tidySpeech changed nothing on the live-like decisions'
+  const parts = s.plan!.parts ?? []
+  const open = parts.filter((p) => p.status !== 'dropped' && p.status !== 'missed' && p.status !== 'done')
+  const covering = open.filter((p) => Number(p.startHour) <= hour && hour < Number(p.endHour))
+  if (covering.length !== 1) return `stored live state has ${covering.length} open parts in the local hour window`
+  if (s.plan!.goal !== covering[0]!.what) return `goal is not the open part sentence after repair: ${s.plan!.goal}`
+  if (s.plan!.sideIntention !== 'look at the pond') return 'the side intention did not move to its own field'
+  if (s.plan!.partNote !== 'the screen shows watercolour words and the deep night light')
+    return `partNote was not repaired: ${s.plan!.partNote}`
+  const bean = parts.find((p) => /plant the bean seed from the pot/i.test(String(p.what)))
+  if (!bean || bean.note !== 'the tree leans over the pond and the leaves ripple the surface')
+    return `the part note was not repaired: ${String(bean?.note)}`
+  if (!bean || !/^I want to plant the bean seed from the pot$/i.test(String(bean.why ?? '')))
+    return `the part why was not repaired: ${String(bean?.why)}`
+  if (new Set(open.map((p) => `${p.startHour}-${p.endHour}`)).size !== open.length)
+    return `stored live state still has duplicate windows: ${JSON.stringify(open.map((p) => [p.at, p.startHour, p.endHour]))}`
+  const decs = s.decisions ?? []
+  const lastPart = String(decs[decs.length - 1]?.planPart ?? '')
+  if (/I am at the sandbox now|across the yard/i.test(lastPart))
+    return `the stored decision planPart still has the distance why: ${lastPart}`
+  if (!/I want to plant the bean seed from the pot/i.test(lastPart))
+    return `the stored decision planPart was not repaired: ${lastPart}`
+  const againPlan = tidyDayPlan(s, new Date('2026-12-21T09:30:00.000Z'))
+  const againSpeech = tidySpeech(s)
+  if (againPlan.length || againSpeech) return `the repair is not idempotent: ${againPlan.length} plan, ${againSpeech} speech`
   return null
 })

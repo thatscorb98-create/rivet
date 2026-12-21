@@ -81,7 +81,7 @@ import {
   ensureBlockPlan,
   freshPlanWhy,
   openAskForPart,
-  goalNeedsPlain,
+  openPartSentence,
   planGoalFor,
   planPartText,
   planWindowOfTime,
@@ -1054,6 +1054,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   const startGoal = plainWriting(partAtStart?.what ?? '') || plainWriting(intention?.title ?? '') || 'open time'
   const plan: Plan = {
     goal: startGoal,
+    ...(intention ? { sideIntention: plainWriting(intention.title) } : {}),
     steps: [],
     step: 0,
     move: '',
@@ -1090,6 +1091,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     needsHandled: prevDaily?.day === daily.day ? [...(prevDaily.needsHandled ?? [])] : [],
   }
   state.plan = plan
+  const planHour = (): number => (Number.isFinite(state.hour) ? Number(state.hour) : 12)
+  const goalFromOpenPart = (fallback = ''): string =>
+    openPartSentence(state.plan ?? plan, planHour()) || planGoalFor(state, state.plan ?? plan, fallback)
   const blockReplan = applyHighNeedReplan(state, blockStart)
   if (blockReplan) {
     plan.parts = state.plan?.parts ?? plan.parts
@@ -1867,7 +1871,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         if (wanted && wanted.action !== goalNow) {
           goalNow = wanted.action
           goalText = wanted.title
-          if (plan) plan.goal = wanted.title
+          if (plan) plan.sideIntention = wanted.title
           event(state, 'intention', `the block has ${Math.round(remaining)} seconds left and no goal, so he takes up "${wanted.title}"`)
           args.log(`small goal: ${wanted.title}`)
         }
@@ -2515,7 +2519,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const params = chosen.action === 'obey' && chosen.say ? { ...chosen.params, say: chosen.say } : chosen.params
     const beforeActivity = state.activity
     lastActGoal = chosen.doing || plainWriting(offer.label || '') || chosen.action
-    if (!plan.goal || goalNeedsPlain(plan.goal)) plan.goal = planGoalFor(state, state.plan, lastActGoal)
+    plan.goal = goalFromOpenPart(lastActGoal)
     if (chosen.action === 'paint') painting = true
     let result = perform({
       state,
@@ -2658,7 +2662,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         plan.openTime = state.plan.openTime ?? plan.openTime
         plan.droppedParts = state.plan.droppedParts ?? plan.droppedParts
         plan.partNote = state.plan.partNote ?? plan.partNote
-        plan.goal = planGoalFor(state, state.plan, lastActGoal)
+        plan.goal = goalFromOpenPart(lastActGoal)
         state.plan = plan
       }
       if (decisionPlan.choice !== 'follow') {
@@ -2810,13 +2814,14 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       intention = out.next
       state.intention = intention
       if (intention) {
-        plan.goal = intention.title
+        plan.sideIntention = plainWriting(intention.title)
         plan.task = {
           title: intention.title,
           minutes: Math.max(1, Math.round(blockSecs / 60)),
           step: intention.step,
           of: intention.of,
         }
+        plan.goal = goalFromOpenPart(intention.title)
       }
       if (carriedAct && out.notes.some((n) => n.change === 'finished')) goalDone = true
     } else if (intention) {
@@ -3097,17 +3102,17 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   plan.note = `${summary}. It stopped because ${why}.${goalLine}`
   if (intention) {
     state.intention = intention
-    plan.goal = plainWriting(intention.title)
-    if (goalNeedsPlain(plan.goal)) plan.goal = planGoalFor(state, plan, lastActGoal)
+    plan.sideIntention = plainWriting(intention.title)
     plan.task = {
       title: intention.title,
       minutes: Math.max(1, Math.round(blockSecs / 60)),
       step: intention.step,
       of: intention.of,
     }
+    plan.goal = goalFromOpenPart(lastActGoal)
   } else {
     state.intention = null
-    if (goalNeedsPlain(plan.goal)) plan.goal = planGoalFor(state, plan, lastActGoal)
+    plan.goal = goalFromOpenPart(lastActGoal)
   }
   if (lastAction && goalNow && !goalDone) args.log(`the goal was not done; the last real act was ${lastAction}`)
   // The strip keeps the activity written by the last real act. The block's

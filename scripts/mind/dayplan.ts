@@ -213,6 +213,82 @@ const partIsOpen = (p: DayPart): boolean =>
   p.status !== 'dropped' && p.status !== 'done' && p.status !== 'missed'
 const partDead = (p: DayPart): boolean => p.status === 'dropped' || p.status === 'missed'
 
+/** The canonical non-overlapping slots, in clock order. */
+const PLAN_CHAIN = ['deep night', 'early morning', 'morning', 'midday', 'late afternoon', 'evening', 'late night']
+const windowByAt = (at: string): PlanWindow => PLAN_WINDOWS.find((w) => w.at === at)!
+
+/** Slots from the one holding this local hour forward, rolling over at the day edge. */
+const chainFrom = (hour: number, need: number): PlanWindow[] => {
+  const h = Math.max(0, Math.min(23.99, Number.isFinite(hour) ? hour : 12))
+  const current = windowAtHour(h)
+  const idx = Math.max(0, PLAN_CHAIN.indexOf(current.at))
+  const out: PlanWindow[] = []
+  for (let i = idx; i < PLAN_CHAIN.length; i++) out.push({ ...windowByAt(PLAN_CHAIN[i]!) })
+  let add = 24
+  while (out.length < Math.max(need, 1) && add < 24 * 8) {
+    for (let i = 0; i < PLAN_CHAIN.length; i++) {
+      const w = windowByAt(PLAN_CHAIN[i]!)
+      out.push({ ...w, startHour: w.startHour + add, endHour: w.endHour + add })
+    }
+    add += 24
+  }
+  return out
+}
+
+/**
+ * One open part per window, windows in order, and the open window holds the
+ * local hour. A duplicate-window part moves to the next window; it is never
+ * folded away and no open part is dropped here.
+ */
+export function normalizePlanWindows(
+  parts: DayPart[],
+  hour: number,
+  preferredIdx = -1,
+): { parts: DayPart[]; partIndex: number | null; moved: number } {
+  const h = Math.max(0, Math.min(23.99, Number.isFinite(hour) ? hour : 12))
+  const indexed = parts.map((p, i) => ({ p, i }))
+  const open = indexed.filter((x) => partIsOpen(x.p))
+  if (!open.length) return { parts, partIndex: null, moved: 0 }
+  const covers = (p: DayPart): boolean =>
+    Number.isFinite(p.startHour) && Number.isFinite(p.endHour) && h >= Number(p.startHour) && h < Number(p.endHour)
+  const occ =
+    open.find((x) => x.i === preferredIdx && covers(x.p)) ??
+    open.find((x) => covers(x.p)) ??
+    open.find((x) => x.i === preferredIdx) ??
+    open[0]!
+  const rest = open
+    .filter((x) => x !== occ)
+    .sort((a, b) => (Number(a.p.startHour ?? 99) - Number(b.p.startHour ?? 99)) || a.i - b.i)
+  const orderedOpen = [occ, ...rest]
+  const slots = chainFrom(h, orderedOpen.length)
+  let moved = 0
+  const fixedOpen = orderedOpen.map((x, idx) => {
+    const slot = slots[Math.min(idx, slots.length - 1)]!
+    const p = x.p
+    if (p.at !== slot.at || Number(p.startHour) !== slot.startHour || Number(p.endHour) !== slot.endHour) moved += 1
+    return { ...p, at: slot.at, startHour: slot.startHour, endHour: slot.endHour }
+  })
+  const dead = parts.filter((p) => !partIsOpen(p))
+  return { parts: [...fixedOpen, ...dead], partIndex: 0, moved }
+}
+
+/** The open part's sentence, word for word, for plan.goal. */
+export function openPartSentence(plan: Plan | null | undefined, hour?: number): string {
+  const parts = plan?.parts ?? []
+  if (!parts.length) return ''
+  const stored = typeof plan?.part === 'number' && plan.part >= 0 && plan.part < parts.length ? plan.part : -1
+  const open = parts.map((p, i) => ({ p, i })).filter((x) => partIsOpen(x.p))
+  if (!open.length) return ''
+  if (Number.isFinite(hour)) {
+    const h = Number(hour)
+    const cov = open.filter((x) => Number.isFinite(x.p.startHour) && Number.isFinite(x.p.endHour) && h >= Number(x.p.startHour) && h < Number(x.p.endHour))
+    const pick = open.find((x) => x.i === stored && cov.includes(x)) ?? cov[0] ?? open.find((x) => x.i === stored) ?? open[0]
+    return String(pick?.p.what ?? '')
+  }
+  const pick = open.find((x) => x.i === stored) ?? open[0]
+  return String(pick?.p.what ?? '')
+}
+
 /** A short plain note for a part whose window ended before he got to it. */
 export const missedPartNote = (p: Pick<DayPart, 'at' | 'what'>): string =>
   cleanSentence(`I did not get to ${p.what} before the ${p.at} window ended.`, 26)
@@ -388,6 +464,8 @@ const goalFromPlanParts = (plan: Plan | null | undefined): string => {
 
 /** The plain goal for a plan: its real concrete goal, or a concrete part, or the act chosen. */
 export const plainPlanGoal = (plan: Plan | null | undefined, fallback = ''): string => {
+  const open = openPartSentence(plan)
+  if (open) return open
   const goal = cleanSentence(plan?.goal, 30)
   if (goal && !goalNeedsPlain(goal)) return goal
   const fromParts = goalFromPlanParts(plan)
@@ -397,8 +475,10 @@ export const plainPlanGoal = (plan: Plan | null | undefined, fallback = ''): str
   return 'paint the house'
 }
 
-/** The goal for this state: a real concrete part, else a concrete recent act. */
+/** The goal for this state: the open part's sentence word for word, else a concrete recent act. */
 export const planGoalFor = (state: CreatureState, plan: Plan | null | undefined, fallback = ''): string => {
+  const open = openPartSentence(plan, hourNow(state))
+  if (open) return open
   const goal = cleanSentence(plan?.goal, 30)
   if (goal && !goalNeedsPlain(goal)) return goal
   const fromParts = goalFromPlanParts(plan)
@@ -568,6 +648,18 @@ export function sanitizePlanParts(
     }
     return p
   })
+  // More than one open part: one open part per window, windows in order, and
+  // the open window holds the local hour. A single future planned part keeps
+  // the window its label names.
+  let normalizedPart: number | null = null
+  const openCount = finalParts.filter(partIsOpen).length
+  if (openCount > 1) {
+    const askNowIdx = synced.askIdx >= 0 ? finalParts.findIndex((p) => looksLikeAskPart(p.what)) : -1
+    const preferred = askNowIdx >= 0 ? askNowIdx : choosePartIndex(finalParts, hour)
+    const norm = normalizePlanWindows(finalParts, hour, preferred)
+    finalParts = norm.parts
+    normalizedPart = norm.partIndex
+  }
   const visibleKeys = new Set(finalParts.map((p) => normPartText(p.what)))
   const seenDrop = new Set<string>()
   const shortLog: DroppedPart[] = []
@@ -581,11 +673,13 @@ export function sanitizePlanParts(
   }
   dropped = shortLog.reverse()
   const hasOpen = finalParts.some(partIsOpen)
+  const askFinalIdx = synced.askIdx >= 0 ? finalParts.findIndex((p) => looksLikeAskPart(p.what)) : -1
+  const partIdx = askFinalIdx >= 0 ? askFinalIdx : normalizedPart !== null ? normalizedPart : hasOpen ? choosePartIndex(finalParts, hour) : null
   return {
     parts: finalParts,
     droppedParts: dropped,
-    part: synced.askIdx >= 0 ? synced.askIdx : hasOpen ? choosePartIndex(finalParts, hour) : null,
-    openTime: synced.askIdx >= 0 ? false : !hasOpen,
+    part: partIdx,
+    openTime: askFinalIdx >= 0 ? false : !hasOpen,
   }
 }
 
@@ -843,8 +937,10 @@ export async function ensureDayPlan(args: {
       ? { fromReflection: clean(state.dayReflection.text, 120), fromReflectionAt: state.dayReflection.at }
       : {}),
   }
-  if (state.plan && goalNeedsPlain(state.plan.goal)) {
-    state.plan.goal = planGoalFor(state, state.plan, '')
+  if (state.plan) {
+    const openGoal = openPartSentence(state.plan, hour)
+    if (openGoal) state.plan.goal = openGoal
+    else if (goalNeedsPlain(state.plan.goal)) state.plan.goal = planGoalFor(state, state.plan, '')
   }
   state.events = [
     ...(state.events ?? []),
@@ -1250,6 +1346,42 @@ export const isWholePlainReason = (text: unknown): boolean => {
   return true
 }
 
+const OBS_VERB_RE =
+  /\b(?:is|are|was|were|has|have|had|does|do|did|shows?|leans?|ripples?|reflects?|holds?|carries?|lets?|falls?|drifts?|moves?|glows?|shines?|wears?|faces?|points?|hangs?|lies?|rests?|sits?|stands?|grows?|runs?|flows?|opens?|closes?|turns?|makes?|gives?|takes?|keeps?|seems?|feels?|sounds?|smells?|tastes?|looks?|watches?|waits?|needs?|asks?|calls?|tells?|says?|knows?|wants?|tries?|begins?|ends?|comes?|goes?|pulls?|pushes?|paints?|writes?|reads?|thinks?|works?|plays?|stays?|shifts?|gleams?|dances?|shimmers?|climbs?|stretches?|crosses?|wraps?|covers?)\b|[a-z]{3,}ed\b/i
+
+/** True when the words are a full observation clause with its own subject and verb. */
+export const isObservationClause = (raw: unknown): boolean => {
+  const text = String(raw ?? '').replace(/\s+/g, ' ').trim()
+  if (!text) return false
+  const words = text.split(' ')
+  if (words.length < 3) return false
+  if (!/^(?:the|a|an|my|this|that|its|his|her|their|these|those|leaves|flowers|clouds|trees|birds|waters?|stones?|grass|light|sky|sun|moon|rain|wind|screen|house|tree|pond|garden)\b/i.test(text)) return false
+  if (/^I\b/.test(text)) return false
+  return OBS_VERB_RE.test(words.slice(1).join(' '))
+}
+
+/**
+ * An observation note as one whole sentence, with no "I want to see" glued to
+ * a clause that already has its own subject and verb.
+ */
+export const plainObservationNote = (raw: unknown): string => {
+  const original = plainWriting(cleanSentence(raw, 30))
+  if (!original) return ''
+  const stripped = original.replace(/^I\s+(?:want|need|like|love|hope|try)\s+to\s+see\s+/i, '').trim()
+  const bare = stripped.replace(/[.?!]+$/, '').trim()
+  if (!isObservationClause(bare)) return original
+  let line = bare.replace(/[.?!]+$/, '')
+  // "..., leaves ripple" becomes "... and the leaves ripple"
+  line = line.replace(/,\s*(?!and\b|but\b|so\b)([a-z][a-z'-]*)/i, (_m, word: string) => {
+    const add = /^(?:the|a|an|my|this|that|his|her|its|their|these|those|some)$/i.test(word) ? '' : 'the '
+    return ` and ${add}${word}`
+  })
+  return cleanSentence(line, 30)
+}
+
+const DISTANCE_WHY_RE =
+  /\b(?:I am|I'm)\s+(?:at|in|by)\s+(?:the\s+)?[a-z0-9'-]+(?:\s+[a-z0-9'-]+){0,4}\s+(?:now|right now)\b|\b(?:is|are)\s+(?:across|beyond|far from|over)\s+(?:the|this)\b|\bfrom here\b/i
+
 const articleFor = (raw: string): string => {
   const s = raw.trim()
   if (!s) return ''
@@ -1289,6 +1421,7 @@ export const reasonForSubject = (subject: string): string => {
   if (/^(?:walk|look|check|make|paint|rest|take|answer|sit|read|write|plant|water|tend|mend|tidy|wonder|think|ponder|visit|watch|keep|find|follow|see|go|put|bring|hold|turn|sort|pick|clear|draw|fold|carry|greet|eat|drink|sleep|wake|stand|wait|listen|ask|share|grow|cook|clean|fix|help|play|sing|work|move|scrape|float|unpin|pin|smooth|dig|fill|load|push|pile|sculpt|rake|weed|stack|examine|shovel|carve|trim|harvest|sweep|roost)\b/i.test(s)) {
     return cleanSentence(`I want to ${s}`, 24)
   }
+  if (isObservationClause(s)) return plainObservationNote(s)
   let obj = articleFor(s)
   obj = obj.replace(/^((?:the|a|an)\s+[a-z]+(?:\s+[a-z]+)?)\s+and\s+([a-z]+)$/i, '$1 and its $2')
   return cleanSentence(`I want to see ${obj}`, 24)
@@ -1320,6 +1453,10 @@ export const plainPlanWhy = (raw: unknown): string => {
     .replace(/\byourself\b/gi, 'myself')
     .replace(/\byour\b/gi, 'my')
     .replace(/\byou\b/gi, 'I')
+  if (DISTANCE_WHY_RE.test(line)) return ''
+  const seenClause = line.match(/^I\s+(?:want|need|like|love|hope|try)\s+to\s+see\s+(.+)$/i)
+  if (seenClause && isObservationClause(seenClause[1])) return plainObservationNote(line)
+  if (isObservationClause(line)) return plainObservationNote(line)
   if (isWholePlainReason(line)) return cleanSentence(line, 24)
   // "curiosity about the skiff and rope" becomes "I want to see the skiff and its rope".
   let m = line.match(/^(?:I\s+(?:want|need|try|hope|plan)(?:\s+to)?\s+)?(?:my\s+)?curiosit(?:y|ies)\s+about\s+(.+)$/i)
@@ -1851,7 +1988,7 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
     cleanField(fixed as unknown as Record<string, unknown>, 'what')
     const stored = storedAskForPart(state, p.what)
     const why = stored ? askPartWhy(stored) : plainPlanWhy(p.why) || reasonForSubject(p.what)
-    const note = stored ? askPartWhy(stored) : p.note ? plainPlanWhy(p.note) || reasonForSubject(p.what) : ''
+    const note = stored ? askPartWhy(stored) : p.note ? plainObservationNote(p.note) || plainPlanWhy(p.note) || reasonForSubject(p.what) : ''
     if (why !== p.why) {
       fixed.why = why
       changes.push(`plain-wrote part why "${why}"`)
@@ -1924,7 +2061,7 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
       changes.push(`plain-wrote part why "${why}"`)
     }
     if (fixed.note) {
-      const note = plainPlanWhy(fixed.note) || reasonForSubject(fixed.what)
+      const note = plainObservationNote(fixed.note) || plainPlanWhy(fixed.note) || reasonForSubject(fixed.what)
       if (note !== fixed.note) {
         fixed.note = note
         changes.push(`plain-wrote part note "${note}"`)
@@ -1938,41 +2075,61 @@ export function tidyDayPlan(state: CreatureState, now: Date = new Date()): strin
     return norm
   })
   const askIdx = synced.askIdx
-  // The open window of the plan must contain the local hour. If no open part
-  // does, move the current open part into the window that holds this hour.
-  const currentWin = windowAtHour(hour)
-  const openParts = parts.filter(partIsOpen)
-  const hasCurrentWin = openParts.some((p) => Number.isFinite(p.startHour) && Number.isFinite(p.endHour) && hour >= Number(p.startHour) && hour < Number(p.endHour))
-  if (openParts.length && !hasCurrentWin) {
-    const storedIdx = typeof plan.part === 'number' && plan.part >= 0 && plan.part < parts.length ? plan.part : -1
-    const targetIdx = storedIdx >= 0 && parts[storedIdx] && partIsOpen(parts[storedIdx]!) ? storedIdx : parts.findIndex(partIsOpen)
-    if (targetIdx >= 0 && parts[targetIdx]) {
-      parts[targetIdx] = {
-        ...parts[targetIdx]!,
-        at: currentWin.at,
-        startHour: currentWin.startHour,
-        endHour: currentWin.endHour,
-      }
-      plan.part = targetIdx
+  // One open part per window, windows in order, and the open window holds the
+  // local hour. A duplicate-window part moves to the next window.
+  {
+    const preferred = askIdx >= 0 && parts[askIdx] ? askIdx : typeof plan.part === 'number' ? plan.part : -1
+    const norm = normalizePlanWindows(parts, hour, preferred)
+    parts = norm.parts
+    if (norm.moved) changes.push('ordered plan parts into one open part per window')
+    if (norm.partIndex !== null) {
+      plan.part = norm.partIndex
       plan.openTime = false
-      changes.push(`moved the open part to the ${currentWin.at} window that holds this hour`)
     }
   }
   plan.parts = parts.slice(0, MAX_PLAN_PARTS)
   plan.droppedParts = dropped
   cleanField(plan as unknown as Record<string, unknown>, 'partNote')
   cleanField(plan as unknown as Record<string, unknown>, 'note')
-  if (plan.partNote) plan.partNote = plainPlanWhy(plan.partNote) || reasonForSubject('the day')
-  if (plan.note) plan.note = plainPlanWhy(plan.note) || reasonForSubject(currentPlanPartWhat(plan) || 'the day')
-  if (askIdx >= 0 && parts[askIdx]) {
-    const open = openAskForPart(state, parts[askIdx].what)
-    if (open) {
-      plan.part = askIdx
-      plan.openTime = false
-      plan.partNote = askPartWhy(open)
+  if (plan.partNote) {
+    const fixedNote = plainObservationNote(plan.partNote) || plainPlanWhy(plan.partNote) || reasonForSubject(currentPlanPartWhat(plan) || 'the day')
+    if (fixedNote !== plan.partNote) {
+      plan.partNote = fixedNote
+      changes.push(`plain-wrote plan partNote`)
     }
   }
-  if (goalNeedsPlain(plan.goal)) {
+  if (plan.note) {
+    const fixedNote = plainObservationNote(plan.note) || plainPlanWhy(plan.note) || reasonForSubject(currentPlanPartWhat(plan) || 'the day')
+    if (fixedNote !== plan.note) {
+      plan.note = fixedNote
+      changes.push('plain-wrote plan note')
+    }
+  }
+  const openAskIdx = parts.findIndex((p) => Boolean(openAskForPart(state, p.what)))
+  if (openAskIdx >= 0) {
+    const open = openAskForPart(state, parts[openAskIdx].what)
+    if (open) {
+      plan.part = openAskIdx
+      plan.openTime = false
+      if (!plan.partNote || looksLikeAskPart(plan.partNote) || /\bfind an answer to my question\b/i.test(plan.partNote)) {
+        plan.partNote = askPartWhy(open)
+      }
+    }
+  }
+  if (plan.task?.title && !plan.sideIntention) {
+    const side = plainWriting(cleanSentence(plan.task.title, 30))
+    if (side) {
+      plan.sideIntention = side
+      changes.push(`kept side intention "${side}" off the goal`)
+    }
+  }
+  const openGoal = openPartSentence(plan, hour)
+  if (openGoal) {
+    if (plan.goal !== openGoal) {
+      plan.goal = openGoal
+      changes.push(`set plan goal to the open part "${openGoal}"`)
+    }
+  } else if (goalNeedsPlain(plan.goal)) {
     const lastDec = [...(state.decisions ?? [])].reverse().find((d) => d && ((d as unknown as { doing?: string }).doing || d.action))
     const fallback = cleanSentence((lastDec as unknown as { doing?: string } | undefined)?.doing ?? '') || cleanSentence(lastDec?.action ?? '')
     const goal = planGoalFor(state, plan, fallback)
