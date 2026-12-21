@@ -10,7 +10,8 @@ import type { Soul } from '../../shared/soul'
 import { moodOf } from '../../shared/mood'
 import { activeAspirations, openDreams } from '../../shared/inner-life'
 import { extractThing, tidySubject } from '../../shared/painting'
-import { addWonder, cleanWonderWhat, isWonderQuestionLine, plainWonderText, placeAllDone, placeAllDoneToday, recentWonderOf, wonderHasTimePhrase, wonderIsHereThing, wonderIsPlaceThing, wonderIsTemplatePlace, wonderKey, wonderNameOk, wonderPlaceOf } from '../../shared/wonders'
+import { addWonder, cleanWonderWhat, isWonderQuestionLine, ownWonderLine, placeAllDone, placeAllDoneToday, recentWonderOf, wonderHasTimePhrase, wonderIsHereThing, wonderIsPlaceThing, wonderIsTemplatePlace, wonderKey, wonderNameOk, wonderPlaceOf } from '../../shared/wonders'
+import { plainAsk, recordAsk } from '../../shared/asks'
 import { plainWriting } from '../../shared/words'
 import { carryQuestion, lookupMatchesThought, lookupRepeatsWonder } from '../../shared/questions'
 import { isOutsideWorldScienceQuestion, isWorthwhileQuestion, isWorldScienceTopicName, READ_TOPIC, topicFromQuestion } from '../../shared/thought-topics'
@@ -577,29 +578,9 @@ function buildWonderOptions(state: CreatureState, soul: Soul | undefined, place:
 }
 
 /** A real topic in his voice from the real detail that started the wondering. */
-function wonderTopicText(what: string, detail: string, question: string): string {
-  if (question) return plainWriting(question)
-  const d = String(detail ?? '').replace(/\s+/g, ' ').trim()
-  const direct = d
-    .replace(/^you were thinking:\s*/i, 'I was thinking ')
-    .replace(/^you remember it:\s*/i, 'I remember ')
-    .replace(/^you liked it:\s*/i, 'I liked ')
-    .replace(/^you dream of it:\s*/i, 'I dream of ')
-    .replace(/^you want it:\s*/i, 'I want ')
-    .replace(/^Corbin said:\s*/i, 'Corbin said ')
-    .replace(/^the sky is\s*/i, 'I see the sky is ')
-    .replace(/^it says:\s*/i, 'I read in my note ')
-    .replace(/^it is still wet/i, 'I see it is still wet')
-  let line = ''
-  if (direct && direct !== d) line = plainWriting(direct)
-  else {
-    const quote = d.match(/"([^"]{4,})"/)
-    if (quote) line = plainWriting(quote[1])
-    else if (/^you\b/i.test(d)) line = plainWriting(d.replace(/^you\b/i, 'I'))
-    else if (d && d.toLowerCase() !== String(what ?? '').toLowerCase()) line = plainWriting(d)
-  }
-  const plain = plainWonderText(what, line)
-  return plain || plainWonderText(what, `I want to know more about ${what}`) || `I wonder about ${what}.`
+function wonderTopicText(what: string, detail: string, question: string, seed: number): string {
+  void question
+  return ownWonderLine(what, '', { seed, detail })
 }
 
 /**
@@ -616,6 +597,25 @@ function wonder(args: MoreArgs): MoreResult | string {
   const options = buildWonderOptions(state, soul, args.place, now)
   const askedRaw = String(args.params.what ?? '').replace(/\s+/g, ' ').trim()
   const askedQ = String(args.params.question ?? '').replace(/\s+/g, ' ').trim()
+  // A question for Corbin belongs in his asks, never in the wonder list.
+  const askLine =
+    askedRaw && isWonderQuestionLine(askedRaw)
+      ? askedRaw
+      : askedQ && /\b(?:corbin|the person|you|your)\b/i.test(askedQ)
+        ? askedQ
+        : ''
+  if (askLine) {
+    const q = plainWriting(askLine)
+    const saved = plainAsk(q) ? recordAsk(state, q, now) : null
+    if (saved) {
+      return {
+        message: `You saved that question for Corbin in what you ask: "${saved.text}". It is not a wonder.`,
+        changes: { asked: saved.text },
+        observations: ['A question for Corbin waits in the chat until he answers it.'],
+      }
+    }
+    return 'A question for Corbin belongs in what you ask for, not in your wonder list. Ask one plain question with a question mark.'
+  }
   const asked = cleanWonderWhat(askedRaw)
   // A real-world science question is not a wonder in his small computer world.
   // Save it for the internet cafe computer so it can be looked up there, even
@@ -696,7 +696,10 @@ function wonder(args: MoreArgs): MoreResult | string {
     isWorthwhileQuestion(askedQ) && questionFits && !isOutsideWorldScienceQuestion(askedQ) ? askedQ : ''
   if (question && lookupRepeatsWonder(state, picked.name, question, now))
     return `You already looked up that question in the last six hours. Choose a different thing to wonder about.`
-  const topic = wonderTopicText(picked.name, picked.detail, question)
+  const seed = Array.isArray((state as unknown as { wonders?: unknown[] }).wonders)
+    ? ((state as unknown as { wonders?: unknown[] }).wonders ?? []).length
+    : 0
+  const topic = wonderTopicText(picked.name, picked.detail, question, seed)
   const rec = addWonder(state, { what: picked.name, place: where, at: now.toISOString(), text: topic, ...(question ? { question } : {}) }, now)
   if (!rec) return `You have already wondered about ${picked.name} recently. Let it rest for now.`
   // the stored wonder and the decision params say the same thing

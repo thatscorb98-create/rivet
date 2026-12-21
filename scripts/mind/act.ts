@@ -2031,7 +2031,7 @@ export function perform(args: ActArgs): ActionResult {
     if (closeTo(text, recent))
       return no('You already wrote nearly that line. Say something else, or leave the pencil down.')
     if (!journalSentenceGood(text)) return no('A journal line is a whole sentence with a capital, not a fragment.')
-    if (!journalEntryAllowed({ journal: state.journal, plan: state.plan }, text, at))
+    if (!journalEntryAllowed({ journal: state.journal, plan: state.plan, wonders: state.wonders }, text, at))
       return no('You already wrote one line in this window. Say something else later, or leave the pencil down.')
     const block = plainJournalText(plainJournalBlock(currentPlanPartWhat(state.plan) || state.intention?.title || state.plan?.goal || 'today'))
     state.journal = [...(state.journal ?? []), { at, day: state.day, block, text, source: 'own' as const }].slice(-24)

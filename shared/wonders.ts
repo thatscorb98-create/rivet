@@ -188,7 +188,12 @@ export const wonderIsTemplatePlace = (raw: unknown): boolean => {
   return Boolean(key && WONDER_TEMPLATE_PLACES.has(key))
 }
 
-/** A wonder name must be a short noun phrase with no verb or made-up doing word. */
+const WONDER_PRONOUN_WORDS = new Set([
+  'you', 'your', 'yours', 'yourself', 'i', 'me', 'mine', 'myself', 'we', 'us', 'ours',
+  'they', 'them', 'theirs', 'he', 'him', 'his', 'she', 'her', 'hers', 'itself',
+])
+
+/** A wonder name must be a short noun phrase with no verb, pronoun fragment or made-up doing word. */
 export function wonderNameOk(raw: string): boolean {
   const text = String(raw ?? '').trim()
   if (!text || wonderHasTimePhrase(text)) return false
@@ -197,6 +202,10 @@ export function wonderNameOk(raw: string): boolean {
   if (words[words.length - 1]!.length === 1) return false
   if (words.includes('along')) return false
   if (words.every((w) => WONDER_STOP.has(w))) return false
+  // a cut from another person's sentence ("the you like") is not a thing
+  if (words.some((w) => WONDER_PRONOUN_WORDS.has(w))) return false
+  // checked the same way a painting subject is: a real thing he can see and draw
+  if (!tidySubject(text, 6)) return false
   const known = knownPhraseIndices(words)
   for (let i = 0; i < words.length; i++) {
     if (known.has(i)) continue
@@ -222,6 +231,100 @@ export function plainWonderText(what: unknown, raw: unknown): string {
   const plain = line.replace(/["\u201c\u201d]/g, '').replace(/\s+/g, ' ').trim()
   if (/^I wonder\b/i.test(plain) || /^I am curious\b/i.test(plain) || /^I keep thinking\b/i.test(plain)) return plain
   return plain && name ? `I wonder about ${name}.` : plain
+}
+
+const WONDER_FRAME_WORDS = /^I wonder about\b/i
+
+/** True when a wonder line uses the plain fixed frame "I wonder about the X." */
+export function wonderLineIsFrame(raw: unknown): boolean {
+  return WONDER_FRAME_WORDS.test(plainWriting(raw))
+}
+
+const wonderDetailLine = (raw: string): string => {
+  let d = plainWriting(String(raw ?? '').replace(/["\u201c\u201d]/g, ' ')).replace(/\s+/g, ' ').trim()
+  if (!d) return ''
+  d = d
+    .replace(/^you were thinking:\s*/i, 'I was thinking ')
+    .replace(/^you remember it:\s*/i, 'I remember ')
+    .replace(/^you liked it:\s*/i, 'I liked ')
+    .replace(/^you dream of it:\s*/i, 'I dream of ')
+    .replace(/^you want it:\s*/i, 'I want ')
+    .replace(/^you read about it at the computer:\s*/i, 'I read at the computer ')
+    .replace(/^Corbin said:\s*/i, 'Corbin said ')
+    .replace(/^the sky is\s*/i, 'I see the sky is ')
+    .replace(/^it says:\s*/i, 'I read in my note ')
+    .replace(/^it is still wet/i, 'I see it is still wet')
+  if (/^you\b/i.test(d)) d = `I${d.slice(3)}`
+  d = d.replace(/\byour\b/gi, 'my').replace(/\byours\b/gi, 'mine')
+  d = d.replace(/\s+/g, ' ').trim()
+  if (!d) return ''
+  if (!/^(?:I|My|Corbin)\b/.test(d)) d = `I see ${d}`
+  const first = d.split(/(?<=[.!?])\s+/)[0] || d
+  let line = first.replace(/[.!?]+$/g, '').trim()
+  if (line.length > 140) line = line.slice(0, 140).replace(/\s+\S*$/, '').replace(/[,;:]$/, '').trim()
+  return line
+}
+
+const WONDER_OWN_FORMS = [
+  'I keep looking at {name} and want to know how it is.',
+  'I saw {name} and it stays on my mind.',
+  'I want to know more about {name}.',
+  'There is more to {name} than I can see from here.',
+  'My eyes keep going back to {name}.',
+  'I looked at {name} and something about it stays with me.',
+  'I wonder about {name}.',
+  'I keep thinking about {name} and what it is like.',
+]
+
+/**
+ * One own-voice wonder line, varied from what he did and saw. The fixed frame
+ * "I wonder about the X." is used now and then, never twice in a row and never
+ * for every wonder.
+ */
+export function ownWonderLine(
+  what: unknown,
+  raw: unknown,
+  opts: { seed?: number; prevFrame?: boolean; prevText?: string; detail?: string; found?: string } = {},
+): string {
+  const name = plainWriting(what).replace(/["\u201c\u201d]/g, '').trim()
+  if (!name) return ''
+  const rawText = String(raw ?? '').replace(/["\u201c\u201d]/g, '').replace(/\s+/g, ' ').trim()
+  const rawLine = plainWriting(rawText).trim()
+  const badRaw =
+    !rawLine ||
+    wonderLineIsFrame(rawLine) ||
+    /^I was thinking\b/i.test(rawLine) ||
+    /^I remember\b/i.test(rawLine) ||
+    /^Corbin said\b/i.test(rawLine) ||
+    /^I read in my note\b/i.test(rawLine) ||
+    /^I read at the computer\b/i.test(rawLine)
+  const seed = Math.abs(Number.isFinite(opts.seed) ? Number(opts.seed) : 0)
+  const prevFrame = Boolean(opts.prevFrame)
+  if (!badRaw && !(prevFrame && wonderLineIsFrame(rawLine))) return rawLine
+  // now and then the plain frame is fine, never twice in a row
+  if (seed % 8 === 6 && !prevFrame) return `I wonder about ${name}.`
+  const detail = wonderDetailLine(opts.detail || opts.found || '')
+  const prev = String(opts.prevText ?? '').trim().toLowerCase()
+  const pickBase = (offset = 0): string => {
+    let i = (seed + offset) % WONDER_OWN_FORMS.length
+    if (i === 6 && (prevFrame || seed % 11 !== 6)) i = (i + 1) % WONDER_OWN_FORMS.length
+    return WONDER_OWN_FORMS[i]!.replace('{name}', name)
+  }
+  const candidates: string[] = []
+  if (detail) {
+    candidates.push(`${detail}, and I want to know more about ${name}.`)
+    candidates.push(`${detail}. That is what I keep wondering about.`)
+  }
+  candidates.push(pickBase(0), pickBase(1), pickBase(2))
+  if (detail) candidates.push(pickBase(3))
+  for (const c of candidates) {
+    const line = plainWriting(c).replace(/\s+/g, ' ').trim()
+    if (!line) continue
+    if (prevFrame && wonderLineIsFrame(line)) continue
+    if (prev && line.toLowerCase() === prev) continue
+    return line
+  }
+  return `I want to know more about ${name}.`
 }
 
 /** True when this line is a question rather than a plain name. */
@@ -326,10 +429,24 @@ export function cleanWonderWhat(raw: string): string {
   return ''
 }
 
+/** The canonical thing key: "the new notice", "the newest notice" and "the notice board" are one notice. */
+export function wonderThingKey(raw: string): string {
+  const key = wonderKey(raw)
+  if (!key) return ''
+  const words = key.split(' ').filter(Boolean)
+  if (!words.length) return ''
+  const stripped = words.filter((w) => !['new', 'newest', 'latest', 'old', 'oldest', 'park'].includes(w))
+  if (stripped.includes('notice')) {
+    const rest = stripped.filter((w) => w !== 'notice')
+    if (!rest.length || (rest.length === 1 && rest[0] === 'board')) return 'notice'
+  }
+  return key
+}
+
 /** True when two wonder names mean the same thing, including a short name inside a longer one. */
 export function sameWonderThing(a: string, b: string): boolean {
-  const x = wonderKey(a)
-  const y = wonderKey(b)
+  const x = wonderThingKey(a)
+  const y = wonderThingKey(b)
   if (!x || !y) return false
   if (x === y) return true
   const long = x.length >= y.length ? x : y
@@ -565,13 +682,29 @@ export function addWonder(
   const what = cleanWonderWhat(args.what)
   if (!what || !wonderNameOk(what) || wonderIsTemplatePlace(what)) return null
   const question = plainWriting(args.question ?? '')
-  const text = plainWonderText(what, args.text ?? '')
+  if (isWonderQuestionLine(rawWhat) || (question && /\b(?:corbin|the person)\b/i.test(question))) return null
+  const list = host.wonders ?? []
+  const lastLine = [...list].reverse().find((w) => w && w.text)?.text ?? ''
+  const prevFrame = wonderLineIsFrame(lastLine)
+  const seed = list.length
+  let text = ownWonderLine(what, args.text ?? '', { seed, prevFrame, prevText: lastLine })
+  if (!text) text = plainWonderText(what, args.text ?? '')
   if (wonderHasTimePhrase(what) || wonderHasTimePhrase(question) || wonderHasTimePhrase(text)) return null
   const place = args.place || wonderPlaceOf(what)
-  const list = host.wonders ?? []
-  // One wonder per topic, ever: the same thing is not listed twice.
-  const key = wonderKey(what)
-  if (list.some((w) => w && wonderKey(String(w.what ?? '')) === key)) return null
+  // The same thing is one wonder. A repeat adds a new detail or is not written.
+  const same = list.find((w) => w && sameWonderThing(wonderWhat(w), what))
+  if (same) {
+    if (!String(args.text ?? '').trim()) return null
+    const oldLine = plainWriting(same.text ?? '')
+    if (!oldLine || (wonderLineIsFrame(oldLine) === wonderLineIsFrame(text) && flatWonder(oldLine) === flatWonder(text))) return null
+    const oldWords = new Set(flatWonder(oldLine).split(' '))
+    const whatWords = new Set(flatWonder(what).split(' '))
+    const generic = new Set(['wonder', 'wondering', 'want', 'know', 'more', 'about', 'keep', 'looking', 'thing'])
+    const newWords = flatWonder(text).split(' ').filter((w) => w.length > 2 && !oldWords.has(w) && !whatWords.has(w) && !generic.has(w))
+    if (!newWords.length) return null
+    same.text = text
+    return same
+  }
   if (placeAllDone(state, place, now)) return null
   if (wonderIsPlaceThing(what, place) && placeAllDoneToday(state, place, now)) return null
   const open = list.filter((w) => w?.status === 'open')
@@ -593,6 +726,9 @@ export function addWonder(
   host.wonders = [...list, made].slice(-40)
   return made
 }
+
+const flatWonder = (raw: unknown): string =>
+  plainWriting(raw).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
 
 /** His own first-person line from the world's result of the try. */
 export function ownWordsOfResult(message: string): string {
@@ -720,45 +856,66 @@ export function tidyWonders(state: CreatureState, now: Date = new Date()): strin
   const host = state as unknown as { wonders?: WonderRecord[] }
   const list = Array.isArray(host.wonders) ? host.wonders : []
   const changes: string[] = []
-  const keptNewest: WonderRecord[] = []
+  // Keep the newest record for each real thing; merge duplicate notices.
+  const keptDesc: WonderRecord[] = []
   const seenTopics = new Set<string>()
   for (const w of [...list].sort((a, b) => ms(a.at) - ms(b.at)).reverse()) {
     if (!w) continue
     const what0 = plainWriting(String(w.what ?? '').trim())
     const question0 = plainWriting(w.question ?? '')
-    const text0 = plainWonderText(what0, w.text ?? '')
+    const rawText0 = plainWriting(String(w.text ?? '').trim())
     const bad =
       !what0 ||
-      /["“”]/.test(what0) ||
-      /^I was thinking/i.test(what0) ||
+      /["\u201c\u201d]/.test(what0) ||
+      /^I was thinking\b/i.test(what0) ||
       !wonderNameOk(what0) ||
       wonderIsTemplatePlace(what0) ||
       wonderHasTimePhrase(what0) ||
       wonderHasTimePhrase(question0) ||
-      wonderHasTimePhrase(text0)
+      (rawText0 && wonderHasTimePhrase(rawText0))
     if (bad) {
       changes.push(`dropped wonder "${String(w.what ?? '')}"`)
       continue
     }
-    const key = wonderKey(what0)
+    const key = wonderThingKey(what0)
     if (seenTopics.has(key)) {
-      changes.push(`dropped duplicate topic wonder "${what0}"`)
+      changes.push(`merged duplicate topic wonder "${what0}"`)
       continue
     }
     seenTopics.add(key)
-    const fixed: WonderRecord = {
+    keptDesc.push({
       ...w,
       what: what0,
       ...(question0 ? { question: question0 } : {}),
-      ...(text0 ? { text: text0 } : {}),
+    })
+  }
+  // Write own-voice lines in chronological order so the fixed frame is never twice in a row.
+  const chronological = keptDesc.reverse()
+  const kept: WonderRecord[] = []
+  let prevFrame = false
+  let prevText = ''
+  chronological.forEach((w, i) => {
+    const text = ownWonderLine(w.what, w.text ?? '', {
+      seed: i,
+      prevFrame,
+      prevText,
+      found: w.found ?? '',
+    })
+    const fixed: WonderRecord = {
+      ...w,
+      ...(text ? { text } : {}),
       ...(w.thought ? { thought: plainWriting(w.thought) } : {}),
       ...(w.found ? { found: plainWriting(w.found) } : {}),
       ...(w.closedWhy ? { closedWhy: plainWriting(w.closedWhy) } : {}),
     }
-    if (fixed.what !== w.what || fixed.question !== w.question || fixed.text !== w.text || fixed.thought !== w.thought || fixed.found !== w.found || fixed.closedWhy !== w.closedWhy) changes.push(`plain-wrote wonder "${what0}"`)
-    keptNewest.push(fixed)
-  }
-  const out = keptNewest.reverse().slice(-40)
+    if (fixed.what !== w.what || fixed.question !== w.question || fixed.text !== w.text || fixed.thought !== w.thought || fixed.found !== w.found || fixed.closedWhy !== w.closedWhy) {
+      changes.push(`rewrote wonder line "${w.what}"`)
+    }
+    prevFrame = wonderLineIsFrame(text)
+    prevText = text
+    kept.push(fixed)
+  })
+  const out = kept.slice(-40)
   if (out.length !== list.length || changes.length) host.wonders = out
   return changes
 }

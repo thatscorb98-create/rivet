@@ -218,6 +218,7 @@ async function journalWords(state: CreatureState, soul: Soul, results: string[])
     'Use only the facts below. Do not invent a thing you did not do, a place you did not go, or a feeling that is not in the facts.',
     'Do not repeat your own spoken line word for word. Let it be what you thought about afterwards, not a summary.',
     'Never use plan words such as block, part, window or plan. Write the day in your own words.',
+    'Never write a wonder line such as I wonder about something. Say what you did or saw that day, in your own words.',
     'Answer with the entry only, no greeting and no quotation marks.',
   ].join(' ')
   const user = [
@@ -843,7 +844,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     const write = (text: string, source: 'glm' | 'own'): void => {
       const at = new Date().toISOString()
       const safeText = plainJournalText(text)
-      if (!safeText || !journalSentenceGood(safeText) || journalHasPlanWord(safeText) || journalClaimsMissedRead(next, safeText) || !journalEntryAllowed({ journal: next.journal, plan: next.plan }, safeText, at)) return
+      if (!safeText || !journalSentenceGood(safeText) || journalHasPlanWord(safeText) || journalClaimsMissedRead(next, safeText) || !journalEntryAllowed({ journal: next.journal, plan: next.plan, wonders: next.wonders }, safeText, at)) return
       const block = plainJournalText(plainJournalBlock(currentPlanPartWhat(next.plan) || plan?.goal || 'a day'))
       const entry: Entry = { at, day: next.day, block, text: safeText, source }
       next.journal = [...(next.journal ?? []), entry].slice(-24)
@@ -858,8 +859,9 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       lastProse: lastProse?.text ?? null,
       say: isActLabel(next.thought ?? '') ? '' : next.thought ?? '',
       summary: daySummarySentence(next),
+      wonders: next.wonders,
     })
-    if (entry && !isActLabel(entry.text) && journalEntryAllowed({ journal: next.journal, plan: next.plan }, entry.text, new Date().toISOString())) {
+    if (entry && !isActLabel(entry.text) && journalEntryAllowed({ journal: next.journal, plan: next.plan, wonders: next.wonders }, entry.text, new Date().toISOString())) {
       write(entry.text, entry.source)
       console.log(`journal (${entry.source}): ${entry.text.slice(0, 140)}${entry.note ? ` [${entry.note}]` : ''}`)
     } else console.log('journal: no new line for this window, so nothing is written.')

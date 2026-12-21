@@ -107,11 +107,11 @@ import {
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
 import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from './mind/pondering'
-import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, placeAllDone, plainWonderText, recentWonderOf, tidyWonders, wonderHasTimePhrase, wonderIsHereThing, wonderIsTemplatePlace, wonderKey, wonderNameOk, wonderPlaceOf, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
+import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, ownWonderLine, placeAllDone, plainWonderText, recentWonderOf, tidyWonders, wonderHasTimePhrase, wonderIsHereThing, wonderIsTemplatePlace, wonderKey, wonderLineIsFrame, wonderNameOk, wonderPlaceOf, wonderThingKey, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { plainWriting } from '../shared/words'
 import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
-import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
+import { daySummarySentence, entryFor, journalClaimsMissedRead, journalCopiesWonder, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, ensureDayDream, ensureOwnAspirations, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
 import { dayCarryBecause, dayCloseLineGrounded, closeHistoryOf, markDayCarryUsed, moodBandOf, openDayCarry, recordDayClose } from '../shared/day-carry'
 import { OWN_NOTICE_MAX_PER_DAY, markOwnNoticeFollowed, ownNoticesOn, ownThingNoticeCandidate, ownThingsOf, recordOwnThingNotice } from '../shared/own-things'
@@ -17902,7 +17902,7 @@ check(476, 'on the exact q47 state quoted fragments are repaired into plain wond
   const notebook = (s.wonders ?? []).find((w) => /notebook/i.test(String(w.what ?? '')))
   if (!notebook || /^I was thinking\b/i.test(String(notebook.text ?? ''))) return `the notebook wonder is not plain: ${JSON.stringify(notebook)}`
   const point = (s.wonders ?? []).find((w) => /^the point$/i.test(String(w.what ?? '')))
-  if (!point || !/point/i.test(String(point.text ?? ''))) return `the point wonder is not plain: ${JSON.stringify(point)}`
+  if (point) return `the q47 point wonder was kept though the point is not a real thing: ${JSON.stringify(point)}`
   if (plainWonderText('the notebook', 'I was thinking "looking at the notebook"') !== 'I wonder about the notebook.')
     return `plainWonderText did not make a plain wonder: ${plainWonderText('the notebook', 'I was thinking "looking at the notebook"')}`
   if (plainWonderText('the seed pot', 'I am curious about the seed pot') !== 'I am curious about the seed pot')
@@ -19279,3 +19279,175 @@ check(511, 'a new paint key comes from the subject phrase, never generic, and th
   return null
 })
 
+// --- Wonder words piece, checks on the exact q56 live state ---
+const q56Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q56-wonder-words.json'), 'utf8')) as CreatureState
+
+// Check 512: a wonder names a real thing checked like a paint subject; the
+// fixed frame is varied and never twice in a row; new/newest notice is one.
+check(512, 'a wonder names a real drawable thing, varies its own line, and treats new and newest notice as one thing', () => {
+  for (const bad of ['the point', 'the you like', 'the you', 'the point.'])
+    if (wonderNameOk(bad)) return `a bad wonder name passed: ${bad}`
+  const badState = blank()
+  const now = new Date('2026-12-21T23:43:38.827Z')
+  for (const bad of ['the point', 'the you like', 'what would you like to paint?'])
+    if (addWonder(badState, { what: bad, place: 'house', at: now.toISOString() }, now)) return `a bad wonder was stored: ${bad}`
+  if (wonderKey('the new notice') === wonderKey('the newest notice')) return 'the old keys already matched'
+  if (wonderThingKey('the new notice') !== wonderThingKey('the newest notice')) return 'new notice and newest notice are not one thing'
+  if (wonderThingKey('the new notice') !== wonderThingKey('the notice board')) return 'the notice board is not the same notice thing'
+  const s = blank()
+  const one = addWonder(s, { what: 'the new notice', place: 'parkboard', at: now.toISOString(), text: 'I saw the new notice on the park board.' }, now)
+  if (!one) return 'a real notice wonder was refused'
+  if (addWonder(s, { what: 'the newest notice', place: 'parkboard', at: new Date(now.getTime() + 60_000).toISOString() }, new Date(now.getTime() + 60_000)))
+    return 'the newest notice was added as a second wonder'
+  if (s.wonders?.length !== 1) return `the duplicate notice made ${s.wonders?.length} wonders`
+  const added = addWonder(s, { what: 'the newest notice', place: 'parkboard', at: new Date(now.getTime() + 120_000).toISOString(), text: 'I saw the newest notice curl at one corner in the wind.' }, new Date(now.getTime() + 120_000))
+  if (added && !/curl|wind/i.test(String(added.text ?? ''))) return `a repeat with a new detail lost the detail: ${added.text}`
+  if (s.wonders?.length !== 1) return 'a repeat with a new detail added a second notice wonder'
+  // varied own-voice lines: frame is now and then, never every, never twice in a row
+  const lines: string[] = []
+  let prevFrame = false
+  for (let i = 0; i < 24; i++) {
+    const what = `the stone ${i}`
+    let line = ownWonderLine(what, '', {
+      seed: i,
+      prevFrame,
+      detail: i % 2 ? 'you were thinking: "the stone is warm in the sun"' : '',
+    })
+    if (!line) return `no own line for ${what}`
+    if (/^I wonder about\b/i.test(line) && prevFrame) return `the fixed frame came twice in a row at ${i}: ${line}`
+    prevFrame = wonderLineIsFrame(line)
+    lines.push(line)
+  }
+  const frames = lines.filter((l) => wonderLineIsFrame(l)).length
+  if (frames === 0 || frames === lines.length) return `the fixed frame count is wrong: ${frames} of ${lines.length}`
+  if (new Set(lines.map((l) => l.toLowerCase())).size < 8) return 'the wonder lines are not varied'
+  const pot = ownWonderLine('the pot', '', { seed: 1, detail: 'you were thinking: "the pot is warm in the sun"' })
+  if (!/pot/i.test(pot) || !/warm in the sun/i.test(pot) || wonderLineIsFrame(pot))
+    return `a wonder line did not come from what he saw: ${pot}`
+  return null
+})
+
+// Check 513: a question for Corbin goes to hisAsks and is never stored as a
+// wonder, while a real wondering question about a thing stays on the wonder.
+check(513, 'a question for Corbin goes to his asks and is never stored as a wonder', () => {
+  const s = blank()
+  s.place = 'house'
+  s.feelings = { fullness: 0.6, energy: 0.4, wonder: 0.7, joy: 0.5, calm: 0.5 }
+  const now = new Date('2026-12-21T23:43:38.827Z')
+  const q = 'how do I get brushes that do not leave streaks?'
+  const out = perform({ state: s, soul: defaultSoul(), action: 'wonder', params: { what: q, question: q }, now, madeDir: made, secs: 40 })
+  if (!out.success) return `the ask-like wonder failed: ${out.message}`
+  const host = s as unknown as { wonders?: unknown[]; hisAsks?: { text: string }[] }
+  if ((host.wonders ?? []).length) return `a question for Corbin was stored as a wonder: ${JSON.stringify(host.wonders)}`
+  if (!(host.hisAsks ?? []).some((a) => a.text === q)) return `the question did not go to hisAsks: ${JSON.stringify(host.hisAsks)}`
+  const s2 = blank()
+  s2.place = 'house'
+  s2.feelings = { fullness: 0.6, energy: 0.4, wonder: 0.7, joy: 0.5, calm: 0.5 }
+  const bad = perform({ state: s2, soul: defaultSoul(), action: 'wonder', params: { what: 'What would you like to paint?' }, now, madeDir: made, secs: 40 })
+  if (((s2 as unknown as { wonders?: unknown[] }).wonders ?? []).length) return `a Corbin question without an ask mark still became a wonder: ${JSON.stringify((s2 as unknown as { wonders?: unknown[] }).wonders)}`
+  if (bad.success && !/ask/i.test(bad.message)) return `the refused Corbin question did not say it belongs in asks: ${bad.message}`
+  return null
+})
+
+// Check 514: on the exact q56 state stored wonders drop the broken ones, merge
+// duplicate notices, clear every empty None slot and keep the good rows with
+// varied own lines; the 23:08 journal row becomes a real day line at its time.
+check(514, 'on the exact q56 state wonders are repaired and the 23:08 journal row becomes a real day line at its time', () => {
+  const s = q56Raw()
+  const now = new Date('2026-12-21T23:43:38.827Z')
+  const before = {
+    project: JSON.stringify(s.project ?? null),
+    made: ((s as unknown as { made?: unknown[] }).made ?? []).length,
+    madeRows: JSON.stringify((s as unknown as { made?: unknown[] }).made ?? []),
+    feelings: JSON.stringify(s.feelings ?? null),
+    aspirations: JSON.stringify((s as unknown as { aspirations?: unknown[] }).aspirations ?? null),
+    ownNotices: JSON.stringify(s.ownNotices ?? null),
+    dayCloses: JSON.stringify(s.dayCloses ?? null),
+  }
+  const wonderFixes = tidyWonders(s, now)
+  const journalFixes = tidyJournal(s)
+  if (wonderFixes.length < 1) return 'tidyWonders made no repair on the q56 state'
+  if (journalFixes.length < 1) return 'tidyJournal made no repair on the q56 journal row'
+  const list = s.wonders ?? []
+  if (list.some((w) => /^the point$/i.test(String(w.what ?? '')) || /you like/i.test(String(w.what ?? ''))))
+    return `a broken q56 wonder stayed: ${JSON.stringify(list.filter((w) => /point|you like/i.test(String(w.what ?? ''))))}`
+  const notices = list.filter((w) => wonderThingKey(String(w.what ?? '')) === 'notice')
+  if (notices.length !== 1) return `the duplicate notices did not merge to one: ${JSON.stringify(notices.map((w) => w.what))}`
+  if (notices[0]?.at !== '2026-12-21T09:57:36.368Z') return `the merged notice did not keep the newest row: ${notices[0]?.at}`
+  for (const pair of ['the new notice', 'the newest notice', 'the notice board']) {
+    if (list.some((w) => String(w.what ?? '').toLowerCase() === pair) && pair !== 'the new notice')
+      return `a duplicate notice name stayed: ${pair}`
+  }
+  if (list.length < 20) return `too many good q56 wonders were dropped: ${list.length}`
+  for (const kept of ['the pot', 'the cat', 'the art studio', 'the chisel', 'the jetty', 'the sky', 'the notebook', 'the wind', 'the easel', 'the board', 'the bucket', 'the seed', 'the reeds', 'the sand'])
+    if (!list.some((w) => String(w.what ?? '').toLowerCase() === kept)) return `a good q56 wonder was lost: ${kept}`
+  for (const w of list) {
+    const text = String(w.text ?? '').trim()
+    if (!text || text === 'None') return `a q56 wonder still has an empty None text slot: ${w.what}`
+    if (!journalSentenceGood(text) && !/[.!?]$/.test(text)) return `a q56 wonder has no whole sentence: ${text}`
+    if (/^I wonder about\b/i.test(text) && !/^I wonder about the [a-z].*\.$/.test(text))
+      return `a q56 wonder line is malformed: ${text}`
+  }
+  const frames = list.filter((w) => wonderLineIsFrame(w.text))
+  if (frames.length === list.length || frames.length > list.length / 2)
+    return `the fixed frame is used for too many q56 wonders: ${frames.length} of ${list.length}`
+  for (let i = 1; i < list.length; i++) {
+    if (wonderLineIsFrame(list[i - 1]?.text) && wonderLineIsFrame(list[i]?.text))
+      return `the fixed frame appears twice in a row in q56 wonders: ${list[i - 1]?.text} / ${list[i]?.text}`
+  }
+  if (new Set(list.map((w) => String(w.text ?? '').toLowerCase())).size < list.length)
+    return 'two q56 wonder lines are the same sentence'
+  // journal row at 23:08: kept its time and became a real day line, never a wonder copy
+  const row = (s.journal ?? []).find((j) => j.at === '2026-12-21T23:08:31.353Z')
+  if (!row) return 'the q56 23:08 journal row lost its time or vanished'
+  const rowHost = row as unknown as { block?: string; day?: number; source?: string }
+  if (rowHost.block !== 'wind down and rest for the night' || rowHost.day !== 15 || rowHost.source !== 'own')
+    return `the repaired q56 journal row changed its block, day or source: ${JSON.stringify(row)}`
+  if (/I wonder about/i.test(String(row.text ?? '')) || journalCopiesWonder(String(row.text ?? ''), list))
+    return `the q56 journal row still copies a wonder line: ${row.text}`
+  if (!journalSentenceGood(row.text)) return `the repaired q56 journal row is not a whole day sentence: ${row.text}`
+  if (!/\bI\b/.test(String(row.text ?? '')) || /\b(?:block|part|window|plan)\b/i.test(String(row.text ?? '')))
+    return `the repaired q56 journal row is not a plain day line: ${row.text}`
+  for (const w of list) {
+    if (journalEntryAllowed({ journal: [], plan: s.plan, wonders: list }, String(w.text ?? ''), now.toISOString()))
+      return `the journal still allows a wonder line: ${w.text}`
+  }
+  if (tidyWonders(s, now).length) return 'the q56 wonder repair is not idempotent'
+  if (tidyJournal(s).length) return 'the q56 journal repair is not idempotent'
+  if (JSON.stringify(s.project ?? null) !== before.project) return 'the q56 wonder/journal repair rewrote the project'
+  if (((s as unknown as { made?: unknown[] }).made ?? []).length !== before.made) return 'the q56 repair added or removed a painting'
+  if (JSON.stringify((s as unknown as { made?: unknown[] }).made ?? []) !== before.madeRows) return 'the q56 repair changed a painting row'
+  if (JSON.stringify(s.feelings ?? null) !== before.feelings) return 'the q56 repair touched his feelings'
+  if (JSON.stringify((s as unknown as { aspirations?: unknown[] }).aspirations ?? null) !== before.aspirations) return 'the q56 repair touched his aspirations'
+  if (JSON.stringify(s.ownNotices ?? null) !== before.ownNotices) return 'the q56 repair touched ownNotices'
+  if (JSON.stringify(s.dayCloses ?? null) !== before.dayCloses) return 'the q56 repair touched the day-close carry'
+  return null
+})
+
+// Check 515: a diary line is never a wonder line; a wonder copy falls back to
+// the day's real acts in his words, and a real day line is still accepted.
+check(515, 'a diary line is never a wonder line and a wonder copy falls back to the day acts', () => {
+  if (journalSentenceGood('I wonder about the easel.')) return 'the journal accepted the fixed wonder frame'
+  if (journalSentenceGood('I wonder about the easel')) return 'the journal accepted a fragment wonder line'
+  const wonders = [{ what: 'the easel', text: 'My eyes keep going back to the easel.' }]
+  if (!journalCopiesWonder('My eyes keep going back to the easel.', wonders)) return 'an exact wonder line copy passed the journal check'
+  if (journalEntryAllowed({ journal: [], plan: null, wonders }, 'My eyes keep going back to the easel.', '2026-12-21T23:08:31.353Z'))
+    return 'journalEntryAllowed accepted a stored wonder line as a diary line'
+  if (journalCopiesWonder('Today I walked to the studio and painted the pond.', wonders)) return 'a real day line was taken as a wonder copy'
+  const s = q56Raw()
+  const summary = daySummarySentence({ ...s, hour: 18.13 })
+  const entry = entryFor({
+    prose: 'I wonder about the easel.',
+    own: null,
+    lastProse: null,
+    say: '',
+    summary,
+    wonders: s.wonders,
+  })
+  if (!entry) return 'no fallback day line came from a wonder-only prose'
+  if (entry.text !== summary || /^I wonder about\b/i.test(entry.text))
+    return `a wonder-only prose did not fall back to the day line: ${JSON.stringify(entry)}`
+  if (!journalSentenceGood(entry.text)) return `the fallback day line is not a whole sentence: ${entry.text}`
+  return null
+})

@@ -37,9 +37,30 @@ type JournalState = {
   localDate?: string
   day?: number
   decisions?: { at?: string; action?: string; params?: Record<string, string>; place?: string; changes?: { place?: string }; ok?: boolean }[]
+  wonders?: { text?: string; what?: string }[]
 }
 
 const flat = (text: string): string => text.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+
+/**
+ * True when a journal line copies a wonder line: the fixed frame, a wonder
+ * sentence from the list, or the same words as one of his wonders.
+ */
+export function journalCopiesWonder(text: string, wonders?: { text?: string; what?: string }[]): boolean {
+  const line = String(text ?? '').replace(/\s+/g, ' ').trim()
+  const key = flat(line)
+  if (!key) return false
+  if (/^(?:I\s+wonder\s+about|I\s+am\s+curious\s+about|I\s+keep\s+thinking\s+about)\b/i.test(line)) return true
+  for (const w of wonders ?? []) {
+    if (!w) continue
+    const wText = flat(String(w.text ?? ''))
+    const wWhat = flat(String(w.what ?? '').replace(/^(?:the|a|an)\s+/i, ''))
+    if (wText && (key === wText || key === `i wonder about ${wText}` || key === `i wonder about ${wWhat}`)) return true
+    if (wWhat && key === `i wonder about ${wWhat}`) return true
+    if (wText && wText.length > 12 && (key.includes(wText) || wText.includes(key))) return true
+  }
+  return false
+}
 
 /** True for a whole sentence with a capital and a proper end mark, not a fragment. */
 export function journalSentenceGood(raw: unknown): boolean {
@@ -49,6 +70,8 @@ export function journalSentenceGood(raw: unknown): boolean {
   if (!/[.!?]$/.test(line)) return false
   // a thin intention is not a result: the page says what he really did
   if (/^(?:Today\s+)?I\s+set\s+out\s+to\b/i.test(line)) return false
+  // a wonder line is not a diary line: say what he did or saw that day
+  if (journalCopiesWonder(line)) return false
   return line.split(/\s+/).filter(Boolean).length >= 4
 }
 
@@ -175,12 +198,17 @@ export function journalClaimsMissedRead(
 
 /** One journal entry per part of the day, a full sentence, and never the same text twice. */
 export function journalEntryAllowed(
-  state: { journal?: { at?: string; text?: string }[]; plan?: { startedAt?: string; endsAt?: string; parts?: NonNullable<PlanLike>['parts'] } | null },
+  state: {
+    journal?: { at?: string; text?: string }[]
+    plan?: { startedAt?: string; endsAt?: string; parts?: NonNullable<PlanLike>['parts'] } | null
+    wonders?: { text?: string; what?: string }[]
+  },
   text: string,
   at: string,
 ): boolean {
   if (!String(text ?? '').trim()) return false
   if (journalHasPlanWord(text)) return false
+  if (journalCopiesWonder(text, state.wonders)) return false
   if (!journalSentenceGood(text)) return false
   if (journalHasText(state.journal, text)) return false
   if (journalHasBlockEntry(state, at)) return false
@@ -284,7 +312,15 @@ export function tidyJournal(state: JournalState): string[] {
       changes.push(`dropped duplicate journal line "${text.slice(0, 60)}"`)
       continue
     }
-    if (!journalSentenceGood(text)) {
+    if (journalCopiesWonder(text, state.wonders)) {
+      const when = Date.parse(String(entry.at ?? ''))
+      const hour = Number.isFinite(when) ? localHour(new Date(when)) : Number(state.hour)
+      let dayLine = daySummarySentence({ ...state, hour })
+      if (!journalSentenceGood(dayLine) || journalCopiesWonder(dayLine, state.wonders)) dayLine = fallbackSummary
+      if (journalCopiesWonder(dayLine, state.wonders)) dayLine = 'I kept to my day in the yard and did what I could.'
+      text = dayLine
+      changes.push(`journal wonder line replaced with day line: ${text.slice(0, 80)}`)
+    } else if (!journalSentenceGood(text)) {
       text = fallbackSummary
       changes.push(`journal fragment replaced with day summary: ${text.slice(0, 80)}`)
     }
@@ -323,6 +359,8 @@ export function entryFor(args: {
   say: string
   /** the day's plain summary sentence, the fallback for fragments and quiet writers */
   summary?: string | null
+  /** his stored wonders, so a journal line never copies one */
+  wonders?: { text?: string; what?: string }[]
 }): JournalEntry | null {
   const prose = plainJournalText(args.prose ?? '')
   const own = plainJournalText(args.own ?? '')
@@ -337,7 +375,7 @@ export function entryFor(args: {
     const kept = say.length > 24 ? sentences(prose).filter((s) => !flat(s).includes(say)) : sentences(prose)
     const text = kept.join(' ').trim()
     const dropped = kept.length < sentences(prose).length
-    if (text.length >= MIN_OWN && journalSentenceGood(text)) {
+    if (text.length >= MIN_OWN && journalSentenceGood(text) && !journalCopiesWonder(text, args.wonders)) {
       return {
         text: text.slice(0, 400),
         source: 'glm',
