@@ -60,7 +60,7 @@ import { ensureDayPlan, reflectOnDay } from './mind/dayplan'
 import { ensureWorkflow } from './mind/workflow'
 import { mirrorInnerLife } from './mind/inner-sync'
 import { normalizeActLog } from './mind/trace'
-import { refreshInnerLife } from './mind/inner-life'
+import { ensureOwnAspirations, refreshInnerLife } from './mind/inner-life'
 import { syncProject } from '../shared/projects'
 import { repairWantWhys } from '../shared/wants'
 import { SaveQueue, gitFileSha, publishStateGit, stateFileProblem, writeStateJson } from './mind/save'
@@ -380,6 +380,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   const oldWishes = resolveOldWishes(state, soul, now)
   const wantFixes = repairWantWhys(state, soul)
   if (wantFixes.length) console.log(`wants repaired: ${wantFixes.join(' | ')}`)
+  const ownAsp = ensureOwnAspirations(state, soul, now)
+  if (ownAsp.length) {
+    mirrorInnerLife(state, soul)
+    console.log(`own aspirations: ${ownAsp.map((e) => (e.type === 'aspiration' ? e.aspiration.words : '')).filter(Boolean).join(' | ')}`)
+  }
   const projectNow = syncProject(state, now)
   if (projectNow?.completed && projectNow.doneLine) console.log(`project done: ${projectNow.doneLine}`)
   if (projectNow?.advanced) console.log(`project step done: ${projectNow.project.name}`)

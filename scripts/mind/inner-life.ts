@@ -325,6 +325,23 @@ export function fallbackAspirationLines(state: CreatureState, soul: Soul): strin
   return out.slice(0, 4)
 }
 
+/**
+ * Keep two or three own aspiration lines alive from real days. Pure: it adds
+ * only lines already in his own state, with no model call.
+ */
+export function ensureOwnAspirations(state: CreatureState, soul: Soul, now: Date): InnerEvent[] {
+  const inner = ensureInnerLife(soul)
+  const material = aspirationMaterial(state, soul)
+  if (!aspirationMaterialReady(material, now, true)) return []
+  const out: InnerEvent[] = []
+  if (activeAspirations(inner).length >= 2) return out
+  for (const line of fallbackAspirationLines(state, soul)) {
+    if (activeAspirations(inner).length >= 2) break
+    out.push(...addAspiration(inner, { words: line, material, own: true, at: now.toISOString() }, now))
+  }
+  return out
+}
+
 export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Date): Promise<InnerRefresh> {
   if (!soul.memory.innerLife) soul.memory.innerLife = emptyInnerLife()
   const inner = ensureInnerLife(soul)
@@ -418,15 +435,10 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
   // two or three short lines in his own words, taken from real days. Empty may
   // stay for a while, but never past this point: the model writes first and
   // this real fallback keeps his own lines when the model gives none.
-  if (aspirReady && activeAspirations(inner).length < 2) {
-    for (const line of fallbackAspirationLines(state, soul)) {
-      if (activeAspirations(inner).length >= 2) break
-      const evs = addAspiration(inner, { words: line, material, own: true, at: now.toISOString() }, now)
-      if (evs.length) {
-        applyEvents(evs)
-        console.log(`aspiration: ${line}`)
-      }
-    }
+  const ownAsp = ensureOwnAspirations(state, soul, now)
+  if (ownAsp.length) {
+    applyEvents(ownAsp)
+    for (const ev of ownAsp) if (ev.type === 'aspiration') console.log(`aspiration: ${ev.aspiration.words}`)
   }
 
   const materialNow = answerMaterial(state, soul)
