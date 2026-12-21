@@ -11,7 +11,7 @@
  */
 
 import type { CreatureState } from '../shared/types'
-import { answerFitsAsk, answerOpenAsk, openAskRows, reconcileAsks } from '../shared/asks'
+import { answerOpenAsk, openAskRows, openHisAsks, reconcileAsks } from '../shared/asks'
 import { addWonder } from '../shared/wonders'
 
 const URL = 'https://rxvholyrcvdwgatdtlec.supabase.co'
@@ -156,25 +156,38 @@ export function applySignals(state: CreatureState, signals: Signal[]): string[] 
         )
       }
     } else if (s.kind === 'answer') {
-      // His ask, answered in the person's own words. An empty answer is not
-      // an answer: the ask stays open, and his note says so.
-      const open = openAskRows(state)[0] ?? null
+      // His ask, answered in the person's own words. Corbin decides what
+      // answers his ask: any non-empty line closes it, even a question back.
+      // An empty answer is not an answer: the ask stays open.
+      const rowOpen = openAskRows(state)[0] ?? null
+      const storedOpen = openHisAsks(state)[0] ?? null
+      const open = rowOpen ?? (storedOpen ? { id: storedOpen.id, text: storedOpen.text, at: storedOpen.at, about: storedOpen.about } : null)
       if (!said) {
         heard.push('The person sent an empty answer. Your question is still open, and no answer came.')
-      } else if (open && !answerFitsAsk(open.text, said)) {
-        // A line that does not answer the ask (a question sent back, say) is a
-        // message of its own: the ask stays open until a real answer comes.
-        heard.push(`The person wrote to you: "${said}". Your question "${open.text}" is still open; that line does not answer it.`)
       } else if (open) {
         const closed = answerOpenAsk(state, said, s.at)
         // answerOpenAsk updates state.chat; keep the local thread in step.
         chat = state.chat ?? chat
-        heard.push(`The person answered your question "${open.text}" in his own words: "${said}"`)
-        if (!closed) heard.push(`The person wrote to you: "${said}"`)
+        if (closed) {
+          heard.push(
+            `The person answered your question "${open.text}" in his own words: "${said}". Take it as the start of a thought or a painting subject. Your note on it is clear.`,
+          )
+        } else {
+          heard.push(`The person wrote to you: "${said}"`)
+        }
       } else {
-        heard.push(`The person wrote to you: "${said}"`)
+        heard.push(`The person wrote to you: "${said}". No question is open; this is a plain chat line.`)
       }
-      if (said) chat = [...chat, { at: s.at, from: 'person' as const, text: said }]
+      if (said) {
+        const line = chat.find(
+          (c) =>
+            c &&
+            c.from === 'person' &&
+            c.text === said &&
+            (c.at === s.at || (Number.isFinite(Date.parse(c.at ?? '')) && Date.parse(c.at ?? '') === Date.parse(s.at))),
+        )
+        if (!line) chat = [...chat, { at: s.at, from: 'person' as const, text: said }]
+      }
     } else if (s.kind === 'ask' && said) {
       // The person's own words are a job for him, and they are open until he has
       // done it. The next act does it first, or says why it cannot.

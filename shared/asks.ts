@@ -94,24 +94,17 @@ const answerWords = (text: string): string[] =>
     .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
 
 /**
- * True when a line from Corbin really answers this ask.
+ * True when a line from Corbin is an answer to this ask.
  *
- * An empty line is never an answer. A question sent back, or a line that opens
- * with a question word and shares nothing with the ask ("What would you like to
- * paint" put to a question about brushes that streak), is a message of its own,
- * not an answer, and it leaves the ask open.
+ * Corbin decides what answers his ask. Any non-empty line from him counts,
+ * even a question back: "What would you like to paint" answers the brush ask.
+ * There is no wording test and no shared-word test. An empty line never
+ * answers an ask.
  */
 export function answerFitsAsk(askText: string, reply: string): boolean {
   const ask = clean(askText)
   const said = clean(reply)
-  if (!ask || !said) return false
-  if (/\?\s*$/.test(said)) return false
-  if (/^(?:what|which|why|where|when|who|how|do|does|did|can|could|would|should|will|are|is|am)\b/i.test(said)) {
-    const asked = new Set(answerWords(ask))
-    const shared = answerWords(said).some((w) => asked.has(w))
-    if (!shared) return false
-  }
-  return true
+  return Boolean(ask && said)
 }
 
 const askStem = (word: string): string => {
@@ -555,7 +548,7 @@ export function noteOnAsk(
   const rec = host.hisAsks.find(
     (a) => a && plainAsk(clean(a.text)) && (clean(a.id) === key || clean(a.text) === key || sameAskSubject(a.text, key)),
   )
-  if (!rec) return null
+  if (!rec || clean(rec.answer)) return null
   rec.note = clean(note).slice(0, 200)
   rec.noteAt = now.toISOString()
   return rec
@@ -571,7 +564,9 @@ export function noteOnAsk(
 export function answerOpenAsk(state: object, answer: string, answeredAt: string): HisAsk | null {
   const said = clean(answer)
   if (!said) return null
-  const open = openAskRows(state)[0]
+  const storedOpen = openHisAsks(state)[0]
+  const rowOpen = openAskRows(state)[0]
+  const open = rowOpen ?? (storedOpen ? { id: storedOpen.id, text: storedOpen.text, at: storedOpen.at, about: storedOpen.about } : null)
   if (!open) return null
   if (!answerFitsAsk(open.text, said)) return null
   const host = state as Host
@@ -590,10 +585,14 @@ export function answerOpenAsk(state: object, answer: string, answeredAt: string)
   }
   rec.answer = said.slice(0, 500)
   rec.answeredAt = when
+  delete rec.note
+  delete rec.noteAt
   host.hisAsks = list.slice(-60)
   if (host.ask && norm(host.ask.text ?? '') === norm(open.text) && !clean(host.ask.answer)) {
     host.ask.answer = rec.answer
     host.ask.answeredAt = when
+    delete (host.ask as { note?: string }).note
+    delete (host.ask as { noteAt?: string }).noteAt
   }
   if (Array.isArray(host.chat)) {
     host.chat = host.chat.map((c) =>
@@ -711,6 +710,10 @@ export function reconcileAsks(state: object): number {
         delete a.answer
         delete a.answeredAt
         changed += 1
+      } else if (said && (a.note || a.noteAt)) {
+        delete a.note
+        delete a.noteAt
+        changed += 1
       }
     }
   }
@@ -718,6 +721,13 @@ export function reconcileAsks(state: object): number {
     delete host.ask.answer
     delete host.ask.answeredAt
     changed += 1
+  } else if (host.ask && clean(host.ask.answer)) {
+    const askHost = host.ask as { note?: string; noteAt?: string }
+    if (askHost.note || askHost.noteAt) {
+      delete askHost.note
+      delete askHost.noteAt
+      changed += 1
+    }
   }
   if (Array.isArray(host.chat)) {
     for (const c of host.chat) {
@@ -755,8 +765,39 @@ export function reconcileAsks(state: object): number {
     } else if (!clean(rec.answer)) {
       rec.answer = row.answer
       rec.answeredAt = row.answeredAt
+      delete rec.note
+      delete rec.noteAt
+      changed += 1
+    } else if (rec.note || rec.noteAt) {
+      delete rec.note
+      delete rec.noteAt
       changed += 1
     }
+    if (Array.isArray(host.chat)) {
+      host.chat = host.chat.map((c) => {
+        if (!c || c.from !== 'him' || typeof c.open !== 'boolean') return c
+        if (plainAsk(clean(c.text)) === false || norm(c.text ?? '') !== norm(row.text)) return c
+        if (clean(c.answer) === row.answer && c.open === false && clean(c.answeredAt) === row.answeredAt) return c
+        return { ...c, open: false, answer: row.answer, answeredAt: row.answeredAt }
+      })
+    }
+  }
+  // The same person line at the same time is one line in the chat, never two.
+  if (Array.isArray(host.chat)) {
+    const seen = new Set<string>()
+    host.chat = host.chat.filter((c) => {
+      if (!c || c.from !== 'person') return true
+      const at = clean(c.at)
+      const text = clean(c.text)
+      if (!at || !text) return true
+      const key = `${at}|${text}`
+      if (seen.has(key)) {
+        changed += 1
+        return false
+      }
+      seen.add(key)
+      return true
+    })
   }
   host.hisAsks = list.slice(-60)
   if (host.ask && plainAsk(clean(host.ask.text)) && !clean(host.ask.answer)) {
@@ -764,6 +805,8 @@ export function reconcileAsks(state: object): number {
     if (row) {
       host.ask.answer = row.answer
       host.ask.answeredAt = row.answeredAt
+      delete (host.ask as { note?: string }).note
+      delete (host.ask as { noteAt?: string }).noteAt
       changed += 1
     }
   }

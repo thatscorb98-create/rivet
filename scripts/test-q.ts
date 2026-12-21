@@ -57,7 +57,7 @@ import {
   openDreams,
 } from '../shared/inner-life'
 import { isAskQuestion, orderActsOf, perform, plainThought } from './mind/act'
-import { chooseBecause, fillerOfferOf, offersOf, stateBecauseOf } from './mind/manifest'
+import { chooseBecause, factsOf, fillerOfferOf, offersOf, stateBecauseOf } from './mind/manifest'
 import { observeOf } from './mind/observe'
 import {
   allOpenPartsPaused,
@@ -8965,58 +8965,41 @@ check(310, 'real-world science wonders are refused or rerouted to lookup, world 
   }
 })
 
-// Check 311: an ask closes only when Corbin's line really answers it. A
-// question sent back leaves it open, and the live brush ask returns to OPEN.
-check(311, 'an ask stays open until Corbin really answers it, and the brush ask is open again', () => {
+// Check 311: Corbin decides what answers his ask. A question sent back closes
+// it too, in his exact words and time; a real answer closes it as before, and
+// an empty line closes nothing.
+check(311, 'Corbin decides what answers his ask, and a question-shaped answer closes it', () => {
   const brush = "how do I get brushes that don't leave streaks on flat water colors?"
-  if (answerFitsAsk(brush, 'What would you like to paint'))
-    return 'a question sent back was accepted as an answer'
-  if (!answerFitsAsk(brush, 'Try a dry flat brush and less water.'))
-    return 'a real answer was refused'
-
-  const s = blank()
-  const host = s as unknown as {
-    hisAsks?: { id: string; text: string; at?: string; answer?: string; answeredAt?: string }[]
-    ask?: { at?: string; text?: string; answer?: string; answeredAt?: string }
-    chat?: { at?: string; from?: string; text?: string; open?: boolean; answer?: string; answeredAt?: string }[]
-  }
   const askedAt = '2026-12-17T18:16:40.321Z'
   const bad = 'What would you like to paint'
   const badAt = '2026-12-19T15:09:34.397425+00:00'
-  host.hisAsks = [{ id: 'a-1797531400321', at: askedAt, text: brush, answer: bad, answeredAt: badAt }]
-  host.ask = { at: askedAt, text: brush, answer: bad, answeredAt: badAt }
-  host.chat = [
-    { at: askedAt, from: 'him', text: brush, open: false, answer: bad, answeredAt: badAt },
-    { at: badAt, from: 'person', text: bad },
-  ]
-  const rows = askRows(s)
-  if (rows.length !== 1) return `${rows.length} rows for the brush ask, not 1`
-  if (rows[0].status !== 'open' || rows[0].answer) return `the brush ask reads ${rows[0].status} with answer "${rows[0].answer}"`
-  if (reconcileAsks(s) < 1) return 'the stale bad answer was not repaired in state'
-  if (host.hisAsks?.[0]?.answer || host.hisAsks?.[0]?.answeredAt) return 'the stored ask kept the bad answer'
-  if (host.ask?.answer || host.ask?.answeredAt) return 'state.ask kept the bad answer'
-  const askLine = (host.chat ?? []).find((c) => c.from === 'him' && c.text === brush)
-  if (!askLine || askLine.open !== true || askLine.answer) return 'the chat ask line did not reopen'
-  if (askRows(s)[0]?.status !== 'open') return 'the brush ask is not open after repair'
-  if (answerOpenAsk(s, bad, '2026-12-19T15:10:00.000Z')) return 'answerOpenAsk closed the ask with a question back'
-  if (askRows(s)[0]?.status !== 'open') return 'the brush ask closed on a question back'
+  if (!answerFitsAsk(brush, bad)) return 'a question sent back was refused as an answer'
+  if (!answerFitsAsk(brush, 'Try a dry flat brush and less water.')) return 'a real answer was refused'
+  if (answerFitsAsk(brush, '   ')) return 'an empty line was accepted as an answer'
 
-  // a fresh open ask: a question back is heard as a message and stays open;
-  // a real answer closes it in Corbin's words.
   const t = blank()
+  const host = t as unknown as { chat?: { at?: string; from?: string; text?: string; open?: boolean; answer?: string }[] }
   const rec = recordAsk(t, brush, new Date(askedAt))
   if (!rec) return 'the brush ask was refused'
-  ;(t as unknown as { chat?: unknown[] }).chat = [{ at: rec.at, from: 'him', text: brush, open: true }]
-  const badHeard = applySignals(t, [{ id: 9101, at: badAt, kind: 'answer', target: '', text: bad }])
-  if (!badHeard.some((l) => /still open|does not answer/i.test(l))) return 'the question back was not heard as a message, not an answer'
-  if (askRows(t)[0]?.status !== 'open') return 'the ask closed on a question sent back'
-  if (!(t as unknown as { chat?: { text?: string }[] }).chat?.some((c) => c.text === bad))
-    return 'the question back was not kept in the chat as a message'
-  const real = 'Try a flat brush with a little water.'
-  applySignals(t, [{ id: 9102, at: '2026-12-19T15:20:00.000Z', kind: 'answer', target: '', text: real }])
-  const after = askRows(t)[0]
-  if (!after || after.status !== 'answered' || after.answer !== real)
-    return `a real answer did not close the ask: ${JSON.stringify(after)}`
+  host.chat = [{ at: rec.at, from: 'him', text: brush, open: true }]
+  const heard = applySignals(t, [{ id: 9101, at: badAt, kind: 'answer', target: '', text: bad }])
+  const row = askRows(t)[0]
+  if (!row || row.status !== 'answered' || row.answer !== bad || row.answeredAt !== badAt)
+    return `the question-shaped answer did not close the ask: ${JSON.stringify(row)}`
+  if (!heard.some((l) => l.includes(bad) && /answered your question/i.test(l)))
+    return 'the question-shaped answer was not heard as his answer'
+  const persons = (host.chat ?? []).filter((c) => c.from === 'person' && c.text === bad)
+  if (persons.length !== 1) return `the answer is in the chat ${persons.length} times, not once`
+  if (answerOpenAsk(t, bad, '2026-12-20T09:00:00.000Z')) return 'a closed ask took a second answer'
+
+  const e = blank()
+  const eHost = e as unknown as { chat?: unknown[] }
+  const eRec = recordAsk(e, brush, new Date(askedAt))
+  if (!eRec) return 'the brush ask was refused on the empty check'
+  eHost.chat = [{ at: eRec.at, from: 'him', text: brush, open: true }]
+  applySignals(e, [{ id: 9102, at: badAt, kind: 'answer', target: '', text: '   ' }])
+  if (askRows(e)[0]?.status !== 'open') return 'an empty answer closed the ask'
+  if ((eHost.chat ?? []).some((c) => (c as { from?: string }).from === 'person')) return 'an empty answer was added to the chat'
   return null
 })
 
@@ -16233,5 +16216,157 @@ check(434, 'the day answer is built only from ok true acts, fails the q34 track-
   if (!repairAnswerReadClaims(plural)) return 'an answer with the plural track listings claim was not repaired'
   const pluralWords = String(((plural.answers ?? [])[0] as unknown as { words?: string })?.words ?? '')
   if (/track listings/i.test(pluralWords) || !/bucket/i.test(pluralWords)) return `the plural track listings claim remained: ${pluralWords}`
+  return null
+})
+
+// Exact q36/q37 live state from 2026-12-21 and the one real answer signal row
+// from Supabase: id 13009 at 2026-12-19T15:09:34.397425+00:00, kind answer,
+// text "What would you like to paint". The open brush ask a-1797531400321 was
+// left open with its note, and the person line already sits in the chat.
+const liveAskId = 'a-1797531400321'
+const liveAskText = "how do I get brushes that don't leave streaks on flat water colors?"
+const liveAskAt = '2026-12-17T18:16:40.321Z'
+const liveAnswerText = 'What would you like to paint'
+const liveAnswerAt = '2026-12-19T15:09:34.397425+00:00'
+const liveAnswerSignal = { id: 13009, at: liveAnswerAt, kind: 'answer', target: null, text: liveAnswerText }
+const q36AnswerState = (withPersonLine = true): CreatureState => {
+  const s = blank()
+  s.signalsSeenId = 17091
+  s.hisAsks = [{
+    id: liveAskId,
+    text: liveAskText,
+    at: liveAskAt,
+    about: 'world',
+    seen: 1,
+    lastSeenAt: '2026-12-19T15:28:21.612Z',
+    note: 'I looked this up and found something to read, but I still want to hear from Corbin',
+    noteAt: '2026-12-21T12:32:22.635Z',
+  }] as never
+  s.ask = { at: liveAskAt, text: liveAskText } as never
+  s.chat = [
+    { at: liveAskAt, from: 'him', text: liveAskText, open: true },
+    ...(withPersonLine ? [{ at: liveAnswerAt, from: 'person', text: liveAnswerText }] : []),
+  ] as unknown as CreatureState['chat']
+  s.heard = []
+  return s
+}
+
+// Check 435: any non-empty answer closes the open ask, even a question back;
+// an answer with no open ask stays a plain chat line; an empty answer closes
+// nothing; the same line is never added twice.
+check(435, 'any non-empty answer from Corbin closes the ask, no open ask stays a plain line, and empty closes nothing', () => {
+  const fresh = q36AnswerState(false)
+  const heard = applySignals(fresh, [liveAnswerSignal])
+  const rows = askRows(fresh)
+  if (rows.length !== 1 || rows[0].status !== 'answered' || rows[0].answer !== liveAnswerText || rows[0].answeredAt !== liveAnswerAt)
+    return `the exact signal row did not close the ask with his words and time: ${JSON.stringify(rows)}`
+  if (!heard.some((l) => l.includes('answered your question') && l.includes(liveAnswerText)))
+    return 'the exact signal row was not heard as an answer'
+  const personLines = (fresh.chat ?? []).filter((c) => c.from === 'person' && c.text === liveAnswerText)
+  if (personLines.length !== 1) return `the answer line is in the chat ${personLines.length} times, not once`
+  applySignals(fresh, [liveAnswerSignal])
+  if ((fresh.chat ?? []).filter((c) => c.from === 'person' && c.text === liveAnswerText).length !== 1)
+    return 'the same answer line was added to the chat a second time'
+  const again = applySignals(fresh, [{ id: 13010, at: liveAnswerAt, kind: 'answer', target: null, text: liveAnswerText }])
+  if (again.some((l) => /still open|did not answer/i.test(l))) return `a closed ask was spoken of as open: ${again.join(' | ')}`
+
+  const plain = blank()
+  const plainHeard = applySignals(plain, [liveAnswerSignal])
+  if (!(plain.chat ?? []).some((c) => c.from === 'person' && c.text === liveAnswerText))
+    return 'an answer when no ask is open was not kept as a plain chat line'
+  if ((plain.hisAsks ?? []).length || askRows(plain).length) return 'an answer with no open ask made an ask row'
+  if (!plainHeard.some((l) => l.includes(liveAnswerText) && /no question is open|plain chat line/i.test(l)))
+    return 'an answer with no open ask was not heard as a plain chat line'
+  if ((plain.chat ?? []).filter((c) => c.from === 'person' && c.text === liveAnswerText).length !== 1)
+    return 'the plain answer line was added twice'
+
+  const empty = q36AnswerState(false)
+  if (openAskRows(empty).length !== 1) return 'the pending state does not start with the ask open'
+  applySignals(empty, [{ id: 13011, at: liveAnswerAt, kind: 'answer', target: null, text: '   ' }])
+  if (openAskRows(empty).length !== 1) return 'an empty answer closed the ask'
+  if ((empty.chat ?? []).filter((c) => c.from === 'person' && !String(c.text ?? '').trim()).length)
+    return 'an empty answer was added as a chat line'
+  return null
+})
+
+// Check 436: on the exact q36/q37 state the real 12-19 15:09Z person line closes
+// a-1797531400321 with "What would you like to paint" and answeredAt equal to
+// the real signal time. His note clears, the ask card and chat show his answer
+// under the ask, one person line stays, and he hears the answer as a start of a
+// thought or a painting subject, never as an open ask.
+check(436, 'the exact q36/q37 state and real signal row close the brush ask, clear the note, and show his answer under the ask', () => {
+  const s = q36AnswerState(false)
+  const heard = applySignals(s, [liveAnswerSignal])
+  const rec = (s.hisAsks ?? [])[0] as { id?: string; answer?: string; answeredAt?: string; note?: string; noteAt?: string }
+  if (!rec || rec.id !== liveAskId) return `the brush ask record is missing: ${JSON.stringify(rec)}`
+  if (rec.answer !== liveAnswerText) return `the ask answer is "${rec.answer}", not his exact words`
+  if (rec.answeredAt !== liveAnswerAt) return `the ask answeredAt is "${rec.answeredAt}", not the real signal time`
+  if (rec.note || rec.noteAt) return `the ask note did not clear: ${rec.note}`
+  if (openAskRows(s).length) return 'an open ask remains after the real answer'
+  const askCard = s.ask as { at?: string; text?: string; answer?: string; answeredAt?: string } | null | undefined
+  if (!askCard || askCard.answer !== liveAnswerText || askCard.answeredAt !== liveAnswerAt)
+    return `the ask card does not carry his answer: ${JSON.stringify(askCard)}`
+  const askLine = (s.chat ?? []).find((c) => c.from === 'him' && c.text === liveAskText) as
+    | { open?: boolean; answer?: string; answeredAt?: string }
+    | undefined
+  if (!askLine || askLine.open !== false || askLine.answer !== liveAnswerText || askLine.answeredAt !== liveAnswerAt)
+    return `the chat ask line does not carry his answer: ${JSON.stringify(askLine)}`
+  const persons = (s.chat ?? []).filter((c) => c.from === 'person' && c.text === liveAnswerText)
+  if (persons.length !== 1) return `the chat has ${persons.length} person answer lines, not 1`
+  if (!heard.some((l) => l.includes(`"${liveAnswerText}"`) && /answered your question/i.test(l) && /start of a thought|painting subject/i.test(l)))
+    return `he did not hear the answer as a start of a thought or painting subject: ${heard.join(' | ')}`
+  if (heard.some((l) => /still open|did not answer/i.test(l))) return `he heard the answered ask as open: ${heard.join(' | ')}`
+  const rows = askRows(s)
+  if (rows.length !== 1 || rows[0].id !== liveAskId || rows[0].status !== 'answered' || rows[0].answer !== liveAnswerText || rows[0].answeredAt !== liveAnswerAt)
+    return `the ask card rows are wrong: ${JSON.stringify(rows)}`
+  const f = factsOf({ state: s } as never)
+  if (f.openAsks.length) return `the manifest still lists an open ask: ${f.openAsks.join(' | ')}`
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  if (!js.includes('<span class="askAnswer">Corbin said: ${esc(r.answer)}</span>'))
+    return 'the ask card does not show Corbin\'s answer under the ask'
+  if (!js.includes('c.answer ? `<em>you said: ${esc(c.answer)}</em>`'))
+    return 'the chat does not show his answer under the ask line'
+  const again = q36AnswerState()
+  const personsBefore = (again.chat ?? []).filter((c) => c.from === 'person' && c.text === liveAnswerText).length
+  if (personsBefore !== 1) return `the exact state starts with ${personsBefore} person answer lines, not 1`
+  applySignals(again, [liveAnswerSignal])
+  const recAgain = (again.hisAsks ?? [])[0] as { answer?: string; answeredAt?: string; note?: string }
+  if (recAgain.answer !== liveAnswerText || recAgain.answeredAt !== liveAnswerAt || recAgain.note)
+    return 'the exact state with the person line already present was not closed and cleared'
+  if ((again.chat ?? []).filter((c) => c.from === 'person' && c.text === liveAnswerText).length !== 1)
+    return 'the same answer line appeared twice in the exact chat'
+  return null
+})
+
+// Check 437: the live stale ask is repaired from the real chat record, not a
+// hand edit. reconcileAsks closes a-1797531400321 with the 12-19 15:09Z line,
+// clears the note, updates the ask card and chat ask line, keeps one line, and
+// stays stable on a second run.
+check(437, 'reconcileAsks repairs the stale live brush ask from the real chat record with his exact words and time', () => {
+  const s = q36AnswerState()
+  const beforeRec = (s.hisAsks ?? [])[0] as { answer?: string; note?: string } | undefined
+  if (!beforeRec || beforeRec.answer || !beforeRec.note) return 'the exact live state does not start with the stored brush ask open and noted'
+  const changed = reconcileAsks(s)
+  if (!changed) return 'reconcileAsks did not repair the stale live brush ask'
+  const rec = (s.hisAsks ?? [])[0] as { id?: string; text?: string; answer?: string; answeredAt?: string; note?: string; noteAt?: string }
+  if (!rec || rec.id !== liveAskId || rec.text !== liveAskText) return `the brush ask changed: ${JSON.stringify(rec)}`
+  if (rec.answer !== liveAnswerText || rec.answeredAt !== liveAnswerAt)
+    return `the repaired ask has the wrong answer or time: ${JSON.stringify(rec)}`
+  if (rec.note || rec.noteAt) return `the repaired ask kept its note: ${rec.note}`
+  if (openAskRows(s).length) return 'an open ask remains after reconcileAsks'
+  const card = s.ask as { answer?: string; answeredAt?: string }
+  if (card.answer !== liveAnswerText || card.answeredAt !== liveAnswerAt)
+    return `the ask card was not repaired: ${JSON.stringify(card)}`
+  const askLine = (s.chat ?? []).find((c) => c.from === 'him' && c.text === liveAskText) as
+    | { open?: boolean; answer?: string; answeredAt?: string }
+    | undefined
+  if (!askLine || askLine.open !== false || askLine.answer !== liveAnswerText || askLine.answeredAt !== liveAnswerAt)
+    return `the chat ask line was not repaired from the record: ${JSON.stringify(askLine)}`
+  const persons = (s.chat ?? []).filter((c) => c.from === 'person' && c.text === liveAnswerText)
+  if (persons.length !== 1) return `the chat has ${persons.length} person answer lines after repair, not 1`
+  if (reconcileAsks(s)) return 'the ask repair is not stable on a second run'
+  const rows = askRows(s)
+  if (rows.length !== 1 || rows[0].status !== 'answered' || rows[0].answer !== liveAnswerText || rows[0].answeredAt !== liveAnswerAt)
+    return `the repaired ask row is wrong: ${JSON.stringify(rows)}`
   return null
 })
