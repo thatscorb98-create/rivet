@@ -243,6 +243,16 @@ export function plainActPhrase(action: unknown, params: Record<string, unknown> 
       return 'scrape the stone'
     case 'bucket':
       return 'fill the bucket with sand'
+    case 'digsand':
+      return 'dig in the sand'
+    case 'pilesand':
+      return 'pile the sand'
+    case 'pushbarrow':
+      return 'push the barrow of sand'
+    case 'smoothsand':
+      return 'smooth the sand'
+    case 'touchwater':
+      return 'touch the water'
     case 'obey':
       return 'answer Corbin'
     case 'ask':

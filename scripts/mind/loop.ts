@@ -2829,7 +2829,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const doneAt = String(result.changes?.place ?? state.place ?? '')
     const paramsOfAct = (chosen.params ?? {}) as Record<string, unknown>
     const prevDecisions = (state.decisions ?? []).slice(-2)
-    let recordBecause = plainSay(chosen.because, plainBecauseFor(chosen.action, paramsOfAct)) || plainBecauseFor(chosen.action, paramsOfAct)
+    const keptCarried = /still with what I chose/i.test(String(chosen.because ?? ''))
+    let recordBecause = keptCarried
+      ? plainSay(chosen.because, plainBecauseFor(chosen.action, paramsOfAct)) || plainBecauseFor(chosen.action, paramsOfAct)
+      : plainBecauseFor(chosen.action, paramsOfAct)
     recordBecause = varyRepeatReason(
       recordBecause,
       prevDecisions.map((d) => String(d?.because ?? '')),

@@ -14363,6 +14363,7 @@ check(400, 'planWhy and because name the act alone, never the fixed pausing tail
     { action: 'sit', params: {}, word: /\bsit\b/i },
     { action: 'ponder', params: {}, word: /\bthink\b/i },
     { action: 'look', params: { at: 'the sky' }, word: /\bsky\b/i },
+    { action: 'digsand', params: {}, word: /\bsand\b/i },
   ]
   for (const c of liveCases) {
     const part = 'make something real with my hands'
