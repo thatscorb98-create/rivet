@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 22.63,
+  "hour": 22.65,
   "localDate": "2026-12-20",
   "lastAction": "house",
   "lastResult": "You stayed sitting on the porch chair and turned the clay pot over until it settled. Sitting on the porch chair, I turn the clay pot over and let it be.",
@@ -164,69 +164,41 @@
   "lastTick": "2026-12-21T03:38:42.755Z",
   "ticks": 9955,
   "plan": {
-    "goal": "try sit",
-    "steps": [
-      "walking to the house",
-      "looking at the porch",
-      "sit down",
-      "stand and think"
-    ],
+    "goal": "the next five minutes",
+    "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-21T03:36:02.421Z",
-    "endsAt": "2026-12-21T03:38:06.834Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-21T03:39:09.294Z",
+    "endsAt": "2026-12-21T03:44:09.294Z",
+    "outcome": "running",
     "after": "",
-    "note": "mixed: I see the porch, the clay pot, and the yard at night. The pot is turned over and settled. The yard is dark.",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-21T03:36:06.150Z",
-        "endedAt": "2026-12-21T03:36:26.150Z"
-      },
-      {
-        "at": "house",
-        "do": "looking at the porch",
-        "secs": 20,
-        "anim": "look",
-        "tool": "",
-        "look": "the picture",
-        "startedAt": "2026-12-21T03:36:26.535Z",
-        "endedAt": "2026-12-21T03:36:46.535Z"
-      },
-      {
-        "at": "porch",
-        "do": "sit down",
-        "secs": 42,
-        "anim": "sit",
-        "tool": "",
-        "look": "the water",
-        "startedAt": "2026-12-21T03:36:47.116Z",
-        "endedAt": "2026-12-21T03:37:29.116Z"
-      },
-      {
-        "at": "porch",
-        "do": "stand and think",
-        "secs": 37,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-21T03:37:29.834Z",
-        "endedAt": "2026-12-21T03:38:06.834Z"
-      }
-    ],
-    "decided": 4,
+    "note": "",
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-20",
     "parts": [
       {
-        "at": "late morning",
+        "at": "late night",
+        "startHour": 22,
+        "endHour": 24,
         "what": "check the bean pot",
-        "why": "I notice the bean is at 47 and needs sun",
+        "why": "I want to see if the bean has grown more since last night",
+        "status": "planned"
+      },
+      {
+        "at": "late night",
+        "startHour": 22,
+        "endHour": 24,
+        "what": "smooth the sand at the sandbox",
+        "why": "I want to try digging a hole after wondering about it earlier",
+        "status": "planned"
+      },
+      {
+        "at": "late night",
+        "startHour": 22,
+        "endHour": 24,
+        "what": "turn the clay pot again",
+        "why": "I want to feel it settle under my wing again",
         "status": "planned"
       }
     ],
@@ -235,33 +207,41 @@
       {
         "at": "evening",
         "what": "rest on the porch",
-        "why": "I want to energy is full and the day is ending",
-        "note": "I notice the lamp glows, the yard still in darkness",
-        "droppedAt": "2026-12-21T03:10:32.413Z"
+        "why": "I feel full of energy before the day ends",
+        "note": "I want to see the lamp",
+        "droppedAt": "2026-12-21T03:10:32.413Z",
+        "status": "dropped",
+        "startHour": 18,
+        "endHour": 21
       },
       {
         "at": "midday",
         "what": "make something real with my hands",
         "why": "my making need is high, so the plan changes: make something real with my hands",
         "note": "I keep wondering about the hole",
-        "droppedAt": "2026-12-21T03:33:15.189Z"
+        "droppedAt": "2026-12-21T03:33:15.189Z",
+        "status": "dropped",
+        "startHour": 12,
+        "endHour": 15
       },
       {
         "at": "late afternoon",
         "what": "look out over the yard",
         "why": "I want to see how the grass grows",
         "note": "I feel bright and I want to make something of it, and I feel lively and I want to do something",
-        "droppedAt": "2026-12-21T03:35:15.905Z"
+        "droppedAt": "2026-12-21T03:35:15.905Z",
+        "status": "dropped",
+        "startHour": 15,
+        "endHour": 18
       }
     ],
     "partNote": "",
     "daySource": "model",
-    "dayMadeAt": "2026-12-21T03:10:28.530Z",
+    "dayMadeAt": "2026-12-21T03:39:07.161Z",
     "fromReflection": "I scraped a stone at night, carried a full bucket to a mound, and sat on the porch while a bean grew in its pot. I walked to the big tree, pondered, then wrote “the low branch waits” in my journal and wondered about the quiet house.",
     "fromReflectionAt": "2026-12-21T01:58:52.061Z",
     "replan": null,
-    "needsHandled": [],
-    "partial": true
+    "needsHandled": []
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -400,11 +380,11 @@
         "seed": "a bean",
         "plantedAt": "2026-12-21T00:07:33.794Z",
         "plantedDay": 14,
-        "growth": 0.5411844999999998,
-        "hoursGrown": 3.4745633333333323,
+        "growth": 0.5488902916666665,
+        "hoursGrown": 3.525935277777777,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T00:07:33.794Z",
-        "at": "2026-12-21T03:36:02.222Z",
+        "at": "2026-12-21T03:39:07.161Z",
         "dead": false,
         "lastPrunedAt": "2026-12-21T00:09:19.037Z",
         "pruned": 1
@@ -775,11 +755,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-21T00:59:23.443Z",
-        "growth": 0.39719812500000007,
-        "hoursGrown": 2.6479875,
+        "growth": 0.4012415833333334,
+        "hoursGrown": 2.674943888888889,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T00:59:23.443Z",
-        "at": "2026-12-21T03:37:29.834Z",
+        "at": "2026-12-21T03:39:06.877Z",
         "picked": 18,
         "pickedAt": "2026-12-21T00:58:30.613Z",
         "tends": 0,
@@ -878,11 +858,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-21T02:20:52.186Z",
-        "growth": 0.1925449166666667,
-        "hoursGrown": 1.2836327777777774,
+        "growth": 0.19658837500000004,
+        "hoursGrown": 1.3105891666666662,
         "waterings": 1,
         "lastWateredAt": "2026-12-21T02:20:52.186Z",
-        "at": "2026-12-21T03:37:29.834Z",
+        "at": "2026-12-21T03:39:06.877Z",
         "picked": 13,
         "pickedAt": "2026-12-21T02:20:19.656Z",
         "tends": 0,
@@ -960,7 +940,7 @@
         "picked": 9
       }
     ],
-    "at": "2026-12-21T03:37:29.834Z",
+    "at": "2026-12-21T03:39:06.877Z",
     "work": [
       {
         "at": "2026-12-20T23:34:58.990Z",
@@ -10930,26 +10910,11 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": null,
+  "worker": {
+    "run": "50722596927",
+    "at": "2026-12-21T03:39:09.329Z"
+  },
   "events": [
-    {
-      "at": "2026-12-21T03:36:03.375Z",
-      "kind": "observe",
-      "text": "It is day 14, 22:36. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2026-12-21T03:36:06.149Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (2773 ms, 8604 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 2773,
-      "tokens": 8604
-    },
-    {
-      "at": "2026-12-21T03:36:06.149Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
     {
       "at": "2026-12-21T03:36:06.150Z",
       "kind": "observe",
@@ -11138,6 +11103,21 @@
       "at": "2026-12-21T03:38:07.551Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 119 of 300 seconds: walking to the house; looking at the porch; sit down; stand and think"
+    },
+    {
+      "at": "2026-12-21T03:39:07.161Z",
+      "kind": "memory",
+      "text": "today's loose plan (model): late night: check the bean pot because I want to see if the bean has grown more since last night; late night: smooth the sand at the sandbox because I want to try digging a hole after wondering about it earlier; late night: turn the clay pot again because I want to feel it settle under my wing again"
+    },
+    {
+      "at": "2026-12-21T03:39:07.161Z",
+      "kind": "memory",
+      "text": "last night's reflection fed today's plan: I scraped a stone at night, carried a full bucket to a mound, and sat on the porch while a bean grew in its pot. I walked to the big tree, pondered, then wrote “the low branch waits” in my"
+    },
+    {
+      "at": "2026-12-21T03:39:09.329Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -15108,7 +15088,7 @@
       "action": "sit",
       "params": {},
       "because": "I am still with what I chose: looking at the porch",
-      "say": "sit down",
+      "say": "",
       "think": "It is late and the yard is holding its breath.",
       "next": "",
       "ok": true,
@@ -15162,7 +15142,7 @@
       "action": "ponder",
       "params": {},
       "because": "I have the energy and I want to move, and I feel lively and I want to do something",
-      "say": "stand and think",
+      "say": "",
       "think": "It is late and the yard is holding its breath.",
       "next": "",
       "ok": true,
@@ -15325,8 +15305,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 61684,
-  "actionsAt": "2026-12-21T03:35:15.905Z",
+  "actions": 61688,
+  "actionsAt": "2026-12-21T03:37:29.834Z",
   "thoughtLog": [
     {
       "at": "2026-12-20T02:01:49.891Z",
@@ -15530,16 +15510,6 @@
     {
       "at": "2026-12-21T03:36:06.150Z",
       "text": "the big tree's leaves move on the water's surface",
-      "from": "him"
-    },
-    {
-      "at": "2026-12-21T03:36:47.116Z",
-      "text": "Sitting on the porch chair, I watch the light on the house.",
-      "from": "him"
-    },
-    {
-      "at": "2026-12-21T03:37:29.834Z",
-      "text": "Sitting on the porch chair, I turn the clay pot over and let it be.",
       "from": "him"
     }
   ],
@@ -16113,7 +16083,7 @@
     {
       "at": "2026-12-21T03:36:47.116Z",
       "action": "sit",
-      "what": "sit down",
+      "what": "an act",
       "place": "porch",
       "felt": {
         "fullness": 92,
@@ -16122,12 +16092,12 @@
         "joy": 99,
         "calm": 52
       },
-      "said": "sit down"
+      "said": ""
     },
     {
       "at": "2026-12-21T03:37:29.834Z",
       "action": "ponder",
-      "what": "stand and think",
+      "what": "an act",
       "place": "porch",
       "felt": {
         "fullness": 93,
@@ -16136,7 +16106,7 @@
         "joy": 98,
         "calm": 55
       },
-      "said": "stand and think"
+      "said": ""
     }
   ],
   "lastLine": "You sat at the porch of the house and looked out over the yard while it is night.",
@@ -17146,11 +17116,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-21T00:59:23.443Z",
-      "growth": 0.39719812500000007,
-      "hoursGrown": 2.6479875,
+      "growth": 0.4012415833333334,
+      "hoursGrown": 2.674943888888889,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T00:59:23.443Z",
-      "at": "2026-12-21T03:37:29.834Z",
+      "at": "2026-12-21T03:39:06.877Z",
       "picked": 18,
       "pickedAt": "2026-12-21T00:58:30.613Z",
       "tends": 0,
@@ -17249,11 +17219,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-21T02:20:52.186Z",
-      "growth": 0.1925449166666667,
-      "hoursGrown": 1.2836327777777774,
+      "growth": 0.19658837500000004,
+      "hoursGrown": 1.3105891666666662,
       "waterings": 1,
       "lastWateredAt": "2026-12-21T02:20:52.186Z",
-      "at": "2026-12-21T03:37:29.834Z",
+      "at": "2026-12-21T03:39:06.877Z",
       "picked": 13,
       "pickedAt": "2026-12-21T02:20:19.656Z",
       "tends": 0,
