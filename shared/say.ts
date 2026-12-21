@@ -38,7 +38,10 @@ export function sayLineBad(value: unknown): boolean {
   if (/\b(?:the plan|replan|need is high|need high|the plan changes?)\b/i.test(line)) return true
   if (/\b(?:rest|curiosity|company|making|quiet)\s+needs?\b/i.test(line)) return true
   if (/\b(?:json|schema|token|tokens|prompt|output|valid|machine)\b/i.test(line)) return true
-  if (/\bI want to (?:sitting|standing|walking|looking|watering|planting|painting|writing|reading|making|taking|going|being)\b/i.test(line)) return true
+  if (/\bI want to (?!sing\b|bring\b|ring\b|swing\b|string\b|wing\b|thing\b|cling\b|fling\b|sting\b|wring\b)[a-z]{2,}ing\b/i.test(line)) return true
+  if (/\b(?:20\d{2}-\d{2}-\d{2}|UTC|\d{1,2}:\d{2})\b/.test(line)) return true
+  if (/\bnow just now\b/i.test(line)) return true
+  if (/\bI am choosing to (?:lakeside|kitchen|house|porch|garden|netcafe|pond|board|easel|studio|journal)\b/i.test(line)) return true
   if (/\b(?:the|a|an|to|of|for|and|with|at|on|in|from|about|my|your|its|is|are|was|were)\s*$/i.test(stripEnd(line))) return true
   return false
 }
@@ -110,6 +113,14 @@ export function plainActPhrase(action: unknown, params: Record<string, unknown> 
       return 'plant a seed'
     case 'pick':
       return 'pick what is ripe'
+    case 'stack':
+      return 'stack what is here'
+    case 'lakeside':
+      return 'sit by the water for a while'
+    case 'sky':
+      return 'look at the sky for a while'
+    case 'bailjetty':
+      return 'bail water from the jetty'
     case 'tend':
       return 'tend the growing plant'
     case 'paint':
@@ -144,7 +155,7 @@ export function plainActPhrase(action: unknown, params: Record<string, unknown> 
     case 'mend':
       return 'mend what is broken'
     default:
-      return name ? name.replace(/[_-]+/g, ' ') : 'take a small step'
+      return 'do one small real thing here'
   }
 }
 

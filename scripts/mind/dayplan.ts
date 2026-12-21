@@ -1332,8 +1332,10 @@ export function freshPlanWhy(args: {
   bases.push('I am choosing the next plain step for myself')
   const suffixes = ['', ' just now', ' right now', ' for now', ' this time', ' at this hour', ' as it comes', ' for a moment', ' while I can', ' as the day goes', ' in my own way', ' with care']
   for (const base of bases) {
+    const stem = base.replace(/\s+now$/i, '').trim()
     for (const suffix of suffixes) {
-      const ok = acceptable(`${base}${suffix}`)
+      const line = suffix ? `${stem}${suffix}` : base
+      const ok = acceptable(line)
       if (ok) return ok
     }
   }
