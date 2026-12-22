@@ -1559,7 +1559,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const destHasFam = (dest: string): boolean => realOffersAt(dest).some((o) => famAct(o))
     const famWalk = (o: Offer): boolean => o.name === 'walk' && destHasFam(String(o.param ?? ''))
     if (partFam) {
-      const famCan = can.filter((o) => famAct(o) || o.name === 'obey' || famWalk(o))
+      const famCan = can.filter((o) => famAct(o) || o.name === 'obey' || famWalk(o) || o.name === 'request')
       if (famCan.length) {
         // A rhythm part skips blocked acts to the next act in its own closed list.
         if (partFam.rhythm) {
@@ -1590,13 +1590,14 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       if (freeTimePaintDue(state, clockNow())) {
         const paintNow = can.find((o) => o.name === 'paint')
         const walkStudio = can.find((o) => o.name === 'walk' && o.param === 'studio')
-        if (paintNow) can = [paintNow]
-        else if (walkStudio) can = [walkStudio]
+        const requestOff = can.filter((o) => o.name === 'request')
+        if (paintNow) can = [...requestOff, paintNow]
+        else if (walkStudio) can = [...requestOff, walkStudio]
       }
       if (can.length !== 1 || can[0].name !== 'paint') {
         // Free time: always-open acts that fit the current part, never a made-up next step.
         const free = freeTimeActs(state, Number(state.hour) || 12)
-        const freeCan = can.filter((o) => free.includes(String(o.name)) || o.name === 'obey')
+        const freeCan = can.filter((o) => free.includes(String(o.name)) || o.name === 'obey' || o.name === 'request')
         if (freeCan.length) can = freeCan
       }
     }
@@ -1610,14 +1611,18 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       resolvedIntentionAction(intention) !== 'lookup'
     if (justWalked && !carriedHere) {
       const mustDo = [...new Set([...placeJobNames(state.place), ...workAt(state.place)])]
-      const possible = mustDo.length ? can.filter((o) => mustDo.includes(o.name) || TIDY_ACTION_SET.has(String(o.name))) : []
-      if (possible.length) can = possible
-      else if (mustDo.length) goalWhyNot = `there was nothing to do at ${state.place} when he got there`
+      if (mustDo.length) {
+        const job = can.filter((o) => mustDo.includes(o.name) || TIDY_ACTION_SET.has(String(o.name)))
+        const requestOff = can.filter((o) => o.name === 'request' && !job.includes(o))
+        const possible = [...job, ...requestOff]
+        if (possible.length) can = possible
+        else goalWhyNot = `there was nothing to do at ${state.place} when he got there`
+      }
     }
     // When a need is above its threshold, the next act is a real change act at
     // the place where that act works. Walking, looking, standing, sitting and
     // pondering never fill that step while real work is ready here.
-    const changeHere = highMaking ? allCan.filter((o) => isRealChangeAct(String(o.name)) && localReady(o)) : []
+    const changeHere = highMaking ? allCan.filter((o) => o.name === 'request' || (isRealChangeAct(String(o.name)) && localReady(o))) : []
     if (changeHere.length) {
       can = changeHere
       eventOnce(state, 'intention', `the making need is high, so the act is real work here: ${can.map((o) => o.name).join(', ')}`)

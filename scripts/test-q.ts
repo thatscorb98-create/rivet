@@ -23294,6 +23294,10 @@ check(631, 'q79 live snapshot holds both garbled classes, open question about wo
   if (!observe.includes("c.name === 'request'")) return 'the observation offer list is not prioritising request'
   const decide = readFileSync('scripts/mind/decide.ts', 'utf8')
   if (!decide.includes("o.name === 'request'") || !decide.includes('When "request" is on your list')) return 'the decision prompt does not tell him to use the request offer'
+  const loop = readFileSync('scripts/mind/loop.ts', 'utf8')
+  if (!/famCan = can\.filter\(\(o\) => famAct\(o\) \|\| o\.name === 'obey' \|\| famWalk\(o\) \|\| o\.name === 'request'\)/.test(loop)) return 'the part family filter still drops the request offer before the model sees it'
+  if (!/freeCan = can\.filter\(\(o\) => free\.includes\(String\(o\.name\)\) \|\| o\.name === 'obey' \|\| o\.name === 'request'\)/.test(loop)) return 'the free time filter still drops the request offer'
+  if (!loop.includes("const requestOff = can.filter((o) => o.name === 'request' && !job.includes(o))")) return 'the after-walk filter still drops the request offer'
   return null
 })
 
