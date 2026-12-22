@@ -157,12 +157,12 @@
   "localDate": "2026-12-22",
   "lastAction": "sandbox",
   "lastResult": "You dug a hole in the sand. There are now 1 hole in the sandbox.",
-  "thought": "digging a hole in the sand",
-  "thoughtAt": "2026-12-22T13:42:08.156Z",
+  "thought": "I dug a hole in the sand.",
+  "thoughtAt": "2026-12-22T13:40:37.104Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T13:40:36.945Z",
-  "ticks": 10761,
+  "lastTick": "2026-12-22T13:43:39.287Z",
+  "ticks": 10762,
   "plan": {
     "goal": "make something real with my hands",
     "steps": [
@@ -175,10 +175,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-22T13:40:39.078Z",
-    "endsAt": "2026-12-22T13:45:39.078Z",
-    "outcome": "running",
+    "endsAt": "2026-12-22T13:42:45.156Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: I see a hole in the sandbox; the statue is at step 5; 1 hole exists",
     "acts": [
       {
         "at": "house",
@@ -550,7 +550,8 @@
         }
       ]
     },
-    "carry": null
+    "carry": null,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -10088,7 +10089,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 18888,
+  "signalsSeenId": 18889,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10277,32 +10278,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "51071282759-b2",
-    "at": "2026-12-22T13:42:08.161Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-22T13:40:39.618Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2026-12-22T13:40:39.619Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-22T13:40:39.619Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-22T13:40:39.624Z",
-      "kind": "act",
-      "text": "walking to the house (20 s)"
-    },
     {
       "at": "2026-12-22T13:40:39.624Z",
       "kind": "result",
@@ -10489,6 +10466,26 @@
       "at": "2026-12-22T13:42:08.161Z",
       "kind": "memory",
       "text": "kept: You dug a hole in the sand. There are now 1 hole in the sandbox."
+    },
+    {
+      "at": "2026-12-22T13:42:45.511Z",
+      "kind": "observe",
+      "text": "You are at the sandbox. A wooden frame full of sand, past the old edge of the yard. — Your body is doing this: digging a hole in the sand."
+    },
+    {
+      "at": "2026-12-22T13:42:45.511Z",
+      "kind": "recall",
+      "text": "walked to the house, looked at the porch, walked to the water seat, sat down, stayed sitting and turned the stepping stones over until it settled · next: finish the five minute sit, then walk to the b"
+    },
+    {
+      "at": "2026-12-22T13:42:45.512Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-22T13:42:45.512Z",
+      "kind": "worker",
+      "text": "the block closed: 5 acts over 119 of 300 seconds: walking to the house; rest quietly where he is; walk to sandbox to digging a hole in the sand; looking at the statue; digging a hole in the sand"
     }
   ],
   "lastCall": {
@@ -16773,13 +16770,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-22T08:41:27.121Z",
-      "action": "pushbarrow",
-      "place": "sandbox",
-      "station": "the sandbox",
-      "intention": "look at the reeds and see if the water is truly still"
-    },
-    {
       "at": "2026-12-22T08:43:45.325Z",
       "action": "intention",
       "place": "sandbox",
@@ -19593,6 +19583,13 @@
       "pondered": "the small jetty"
     },
     {
+      "at": "2026-12-22T13:40:37.104Z",
+      "action": "answer",
+      "place": "sandbox",
+      "words": "The flags are swept clean.",
+      "datedAt": "2026-12-22T13:40:37.104Z"
+    },
+    {
       "at": "2026-12-22T13:40:39.619Z",
       "action": "walk",
       "place": "house",
@@ -20449,6 +20446,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1797946837104-1468",
+      "at": "2026-12-22T13:40:37.104Z",
+      "words": "The flags are swept clean."
+    },
     {
       "id": "ans-1797946460988-1463",
       "at": "2026-12-22T13:34:20.988Z",
@@ -35956,24 +35958,8 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-22T13:42:08.156Z",
-      "sentence": "I dig in the sand at the sandbox"
-    },
-    {
-      "at": "2026-12-22T13:41:47.867Z",
-      "sentence": "I look closely at the sandbox"
-    },
-    {
-      "at": "2026-12-22T13:41:27.727Z",
-      "sentence": "I walk to the sandbox"
-    },
-    {
-      "at": "2026-12-22T13:40:59.817Z",
-      "sentence": "I stand and look around at the house this time"
-    },
-    {
-      "at": "2026-12-22T13:40:39.619Z",
-      "sentence": "I walk to the house this time"
+      "at": "2026-12-22T13:40:37.104Z",
+      "sentence": "The flags are swept clean."
     },
     {
       "at": "2026-12-22T13:34:20.988Z",
@@ -36194,6 +36180,22 @@
     {
       "at": "2026-12-22T11:54:29.774Z",
       "sentence": "I spent the morning at the garden."
+    },
+    {
+      "at": "2026-12-22T11:54:29.774Z",
+      "sentence": "I spent the morning at the parkboard."
+    },
+    {
+      "at": "2026-12-22T11:54:29.774Z",
+      "sentence": "I spent the morning at the porch."
+    },
+    {
+      "at": "2026-12-22T11:54:29.774Z",
+      "sentence": "I spent the morning at the path."
+    },
+    {
+      "at": "2026-12-22T11:54:29.774Z",
+      "sentence": "I spent the morning at the seat."
     }
   ]
 }
