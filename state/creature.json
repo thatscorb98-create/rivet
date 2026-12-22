@@ -153,52 +153,28 @@
     }
   ],
   "facing": 1.24,
-  "hour": 7.38,
+  "hour": 7.42,
   "localDate": "2026-12-22",
   "lastAction": "house",
   "lastResult": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
-  "thought": "I have made the garden smooth and ready.",
-  "thoughtAt": "2026-12-22T12:20:10.170Z",
+  "thought": "I have no picture to show.",
+  "thoughtAt": "2026-12-22T12:22:41.348Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T12:22:16.980Z",
-  "ticks": 10729,
+  "lastTick": "2026-12-22T12:25:20.364Z",
+  "ticks": 10730,
   "plan": {
     "goal": "make something real with my hands",
-    "steps": [
-      "walking to the house",
-      "look at the porch"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-22T12:22:43.864Z",
-    "endsAt": "2026-12-22T12:27:43.864Z",
+    "move": "",
+    "startedAt": "2026-12-22T12:25:22.815Z",
+    "endsAt": "2026-12-22T12:30:22.815Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-22T12:22:44.911Z",
-        "endedAt": "2026-12-22T12:23:04.911Z"
-      },
-      {
-        "at": "house",
-        "do": "look at the porch",
-        "secs": 20,
-        "anim": "look",
-        "tool": "",
-        "look": "the picture",
-        "startedAt": "2026-12-22T12:23:05.332Z",
-        "endedAt": "2026-12-22T12:23:25.332Z"
-      }
-    ],
-    "decided": 3,
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-22",
     "parts": [
       {
@@ -234,7 +210,7 @@
         "what": "make something real with my hands",
         "why": "I want to see the making take shape in my hands",
         "status": "changed",
-        "note": "I want to see the making take shape in my hands",
+        "note": "I want to make something real with my hands and keep making until it feels real.",
         "key": "morning",
         "acts": [
           "paint",
@@ -254,7 +230,7 @@
         ],
         "actsDone": 0,
         "blockedActs": [],
-        "revisedAt": "2026-12-22T11:50:18.414Z"
+        "revisedAt": "2026-12-22T12:25:22.815Z"
       },
       {
         "at": "midday work",
@@ -353,14 +329,21 @@
         "blockedActs": []
       }
     ],
-    "part": null,
-    "openTime": true,
+    "part": 1,
+    "openTime": false,
     "droppedParts": [],
-    "partNote": "I look closely at the house",
+    "partNote": "I want to make something real with my hands and keep making until it feels real.",
     "daySource": "own",
     "planWrites": [],
-    "replan": null,
-    "needsHandled": [],
+    "replan": {
+      "at": "2026-12-22T12:25:22.815Z",
+      "need": "making",
+      "why": "I want to make something real with my hands and keep making until it feels real.",
+      "block": "2026-12-22T12:25:22.815Z"
+    },
+    "needsHandled": [
+      "making"
+    ],
     "rhythm": {
       "version": 1,
       "day": "2026-12-22",
@@ -655,10 +638,10 @@
         "plantedAt": "2026-12-22T05:27:16.653Z",
         "plantedDay": 16,
         "growth": 1,
-        "hoursGrown": 6.923526388888886,
+        "hoursGrown": 6.96780972222222,
         "waterings": 2,
         "lastWateredAt": "2026-12-22T09:43:51.680Z",
-        "at": "2026-12-22T12:22:41.348Z",
+        "at": "2026-12-22T12:25:20.768Z",
         "dead": false
       }
     },
@@ -10209,7 +10192,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 18791,
+  "signalsSeenId": 18792,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10399,46 +10382,10 @@
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
   "worker": {
-    "run": "51056289316",
-    "at": "2026-12-22T12:23:31.793Z"
+    "run": "51056289316-b2",
+    "at": "2026-12-22T12:25:22.857Z"
   },
   "events": [
-    {
-      "at": "2026-12-22T12:20:57.928Z",
-      "kind": "decide",
-      "text": "rake: the answer could not be used (\"examine\" is not one of the actions you can do now. You can do: shift, rake, stack, pick), so the yard took its own act"
-    },
-    {
-      "at": "2026-12-22T12:20:57.930Z",
-      "kind": "decide",
-      "text": "rake: Something out there wants a closer look and I have the time.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-22T12:20:57.930Z",
-      "kind": "validate",
-      "text": "rake is allowed now, 37 seconds"
-    },
-    {
-      "at": "2026-12-22T12:20:57.933Z",
-      "kind": "act",
-      "text": "raking the garden bed (37 s)"
-    },
-    {
-      "at": "2026-12-22T12:20:57.933Z",
-      "kind": "result",
-      "text": "You raked the garden bed smooth around the rows."
-    },
-    {
-      "at": "2026-12-22T12:20:57.933Z",
-      "kind": "observe",
-      "text": "the garden bed is raked smooth"
-    },
-    {
-      "at": "2026-12-22T12:20:57.933Z",
-      "kind": "memory",
-      "text": "kept: You raked the garden bed smooth around the rows."
-    },
     {
       "at": "2026-12-22T12:21:35.369Z",
       "kind": "intention",
@@ -10609,6 +10556,41 @@
       "at": "2026-12-22T12:23:31.791Z",
       "kind": "error",
       "text": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is."
+    },
+    {
+      "at": "2026-12-22T12:24:24.185Z",
+      "kind": "intention",
+      "text": "the making need is high, so the act is real work here: shift"
+    },
+    {
+      "at": "2026-12-22T12:24:24.511Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-22T12:24:24.811Z",
+      "kind": "observe",
+      "text": "It is day 16, 07:24. The light is morning light, low and clean. clear, the sea doing its one colour. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about"
+    },
+    {
+      "at": "2026-12-22T12:24:24.812Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-22T12:24:24.812Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 40 of 300 seconds: walking to the house; look at the porch"
+    },
+    {
+      "at": "2026-12-22T12:25:22.857Z",
+      "kind": "intention",
+      "text": "the plan replanned: I want to make something real with my hands and keep making until it feels real."
+    },
+    {
+      "at": "2026-12-22T12:25:22.857Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -14789,7 +14771,7 @@
       "interest": "",
       "action": "mend",
       "params": {},
-      "because": "the making want is still pulling",
+      "because": "I want to mend what is worn in the house",
       "say": "I mend what is worn in the house",
       "think": "",
       "next": "",
@@ -14797,7 +14779,7 @@
       "result": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
       "planPart": "",
       "planChoice": "follow",
-      "planWhy": "I look at what is in front of me",
+      "planWhy": "I mend what is worn in the house",
       "memories": [
         {
           "kind": "memory",
@@ -14945,8 +14927,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 63685,
-  "actionsAt": "2026-12-22T12:20:57.930Z",
+  "actions": 63687,
+  "actionsAt": "2026-12-22T12:23:05.332Z",
   "thoughtLog": [
     {
       "at": "2026-12-21T15:52:03.390Z",
@@ -15759,12 +15741,12 @@
         "joy": 90,
         "calm": 96
       },
-      "said": "walk to the greenhouse"
+      "said": ""
     },
     {
       "at": "2026-12-22T12:23:05.332Z",
       "action": "examine",
-      "what": "look at the porch",
+      "what": "an act",
       "place": "house",
       "felt": {
         "fullness": 89,
@@ -15773,7 +15755,7 @@
         "joy": 91,
         "calm": 96
       },
-      "said": "look at the porch"
+      "said": ""
     }
   ],
   "lastLine": "raking the garden bed",
