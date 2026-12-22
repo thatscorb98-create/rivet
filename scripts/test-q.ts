@@ -21902,6 +21902,8 @@ check(572, 'the q70 97 count is sourced, abstract and identity closers are dropp
   if (/what i am|placing of each seed/i.test(a46.words)) return `the 09:46 answer keeps an identity closer: ${a46.words}`
   if (/pressed|sowed|seed tray/i.test(a46.words)) return `the 09:46 answer still leads with the repeated seed list: ${a46.words}`
   if (!/^I watered\b/i.test(a46.words)) return `the 09:46 answer does not lead with what is different: ${a46.words}`
+  if (answerCloserOf('I watered the soil. I am a small robot who has done these real acts and nothing more.') !== 'I am a small robot who has done these real acts and nothing more.')
+    return 'the small robot identity closer was not dropped'
   if (answerRepeatFault(a46.words, [a38], s)) return `the 09:46 answer still repeats an act list: ${answerRepeatFault(a46.words, [a38], s)}`
   if (answerListRepeatFault(a46.words, a38)) return 'the 09:46 answer repeats the 09:38 act list'
   // A multi-act answer repeating the previous answer's acts keeps only the

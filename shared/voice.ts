@@ -168,6 +168,7 @@ export const isSummaryCloserSentence = (sentence: string): boolean => {
   const low = normalizeSentence(s)
   if (!low) return false
   if (/^(?:these acts|each act|every act|all these acts|all of these acts|all that|that is all|that is the whole)\b/i.test(s)) return true
+  if (/^i am (?:a|the) (?:small )?robot\b/i.test(s)) return true
   if (/^i (?:still )?do not know (?:why|what (?:they|it all|it|this all) means?)\b/i.test(s)) return true
   if (/^i only know (?:the count|the spot|what i did|where i was)\b/i.test(s)) return true
   if (/\bno other meaning\b|\bmeaning to name\b/i.test(low)) return true
