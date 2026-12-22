@@ -20,6 +20,7 @@ type PageState = {
     kind?: string
     title?: string
     subject?: string
+    subjectKey?: string
     place?: string
     day?: number
     source?: { words?: string; seeing?: string; look?: string; why?: string; at?: string }
@@ -340,107 +341,24 @@ const removePlaceFromAct = (clause: string, place: unknown): string => {
 
 const capFirst = (value: string): string => (value ? value.charAt(0).toUpperCase() + value.slice(1) : value)
 
-const nearTime = (a: unknown, b: unknown, withinMs = 8000): boolean => {
-  const x = Date.parse(String(a ?? ''))
-  const y = Date.parse(String(b ?? ''))
-  return Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) <= withinMs
+/**
+ * The only outcome a painting may state: the subject already stored on its
+ * made row. Never a colour, material, shape or picture detail from outside
+ * that row. The key is the fallback when an old row has no subject.
+ */
+const outcomeForPainting = (_state: PageState, m: NonNullable<PageState['made']>[number]): string => {
+  const subject = clean(m.subject ?? '')
+  const key = clean(m.subjectKey ?? '')
+  const name = subject || key
+  if (!name) return ''
+  return `and it comes out as ${name}`
 }
 
-type SandboxLite = { work?: { at?: string; act?: string; note?: string }[]; barrow?: { loaded?: boolean; pushes?: number } }
-type KeepsakeLite = {
-  workbench?: { shelf?: { name?: string; at?: string }[] }
-  reeds?: { woven?: { name?: string; at?: string } }
-  pondtree?: { ripples?: number; lastAt?: string }
-  footbridge?: { mended?: number; lastAt?: string }
-}
-
-const sandboxOf = (state: PageState): SandboxLite =>
-  ((state.sandbox ?? state.world?.sandbox ?? {}) as SandboxLite)
-const keepsakesOf = (state: PageState): KeepsakeLite =>
-  ((state.world?.keepsakes ?? {}) as KeepsakeLite)
-
-const sandboxWorkOf = (state: PageState): { at?: string; act?: string; note?: string }[] => sandboxOf(state).work ?? []
-
-const sandboxBarrowLoaded = (state: PageState): boolean => sandboxOf(state).barrow?.loaded === true
-
-/** The real result of a painting, taken from its made row and the state. */
-const outcomeForPainting = (state: PageState, m: NonNullable<PageState['made']>[number]): string => {
-  const title = clean(m.title ?? m.subject).toLowerCase()
-  const subject = clean(m.subject ?? m.title).toLowerCase()
-  const words = clean(m.source?.words)
-  if (/\bwheelbarrow\b/i.test(`${title} ${subject}`)) {
-    if (sandboxBarrowLoaded(state) || /loading the wheelbarrow|wheelbarrow is loaded|wheelbarrow.*push/i.test(words)) {
-      return 'and it comes out as a barrow of sand'
-    }
-  }
-  const seeing = clean(m.source?.seeing)
-  if (seeing) {
-    const first = seeing.split(/\.\s+I see\b/i)[0] ?? ''
-    const saw = first.match(/\bas\s+((?:a|an|the)\s+.+)$/i)
-    if (saw?.[1]) {
-      let desc = clean(saw[1]).replace(/^a\s+([aeiou])/i, 'an $1')
-      if (!/\b(?:myself|simple shape)\b/i.test(desc)) return `and it comes out as ${desc}`
-    }
-  }
-  const raw = clean(m.subject ?? m.title).toLowerCase()
-  if (/^myself$/.test(raw)) return `and it comes out as ${words || 'myself'}`
-  const bare = flat(raw).replace(/^(?:a|an|the)\s+/, '')
-  if (bare) return `and the ${bare} picture now exists`
-  return 'and the picture now exists'
-}
-
-/** The real result of a trace act, from its result in the world or makes rows. */
-const outcomeForAction = (state: PageState | null, action: string, _place: string, at: string): string => {
-  const actionKey = clean(action).toLowerCase()
-  if (actionKey === 'paint') return 'and the picture now exists'
-  if (actionKey === 'mendbridge') return 'so it holds'
-  if (actionKey === 'weave') return 'that now exists'
-  if (actionKey === 'carve') {
-    const shelf = state ? keepsakesOf(state).workbench?.shelf ?? [] : []
-    const piece = shelf.find((p) => p && nearTime(p.at, at))
-    const name = clean(piece?.name)
-    return name ? `and ${name} sits on the shelf` : 'and it sits on the shelf'
-  }
-  if (actionKey === 'touchwater') return 'and the rings spread on the water'
-  if (actionKey === 'readboard') return 'and the lines I pinned are still there'
-  if (actionKey === 'scrape') return 'and the marks stay'
-  if (actionKey === 'write') return 'and the line stays in my journal'
-  if (actionKey === 'bucket' || actionKey === 'pilesand' || actionKey === 'pushbarrow') {
-    const row = state ? sandboxWorkOf(state).find((w) => w && w.act === actionKey && nearTime(w.at, at)) : undefined
-    const note = clean(row?.note).toLowerCase()
-    if (actionKey === 'bucket') {
-      if (/filled the bucket/.test(note)) return 'and the bucket comes up full'
-      if (/tipped the sand onto/.test(note)) return 'and the sand tips onto the mound'
-      return 'and the bucket moves to a new spot'
-    }
-    if (actionKey === 'pilesand') {
-      if (/piled the mound higher/.test(note)) return 'and the mound stands higher'
-      if (/piled up a new mound/.test(note)) return 'and a new mound stands in the sand'
-      return 'and the mound stays where I piled it'
-    }
-    if (/mound.*moved with it/.test(note)) return 'and the load and the mound move with it'
-    return 'and the load moves with it'
-  }
-  const fixed: Record<string, string> = {
-    plant: 'and the seed is in the garden bed',
-    pick: 'and it comes off in my hand',
-    water: 'and the soil turns dark',
-    tend: 'and the plant stands steady',
-    readnotice: 'and the top notice is still pinned',
-    hangswing: 'and the swing hangs straight',
-    hangfeeder: 'and the feeder hangs straight',
-    cairn: 'and one more stone sits on the cairn',
-    pinmark: 'and the mark hangs straight',
-    floatboat: 'and the leaf boat floats by the jetty',
-    tendfire: 'and the fire catches',
-    skipstone: 'and the stone skips across the water',
-    sweepflags: 'and the path is clear',
-    sweepbridge: 'and the planks are clear',
-    sweepash: 'and the stone ring is clean',
-    tidy: 'and the yard is tidy',
-  }
-  return fixed[actionKey] ?? ''
-}
+/**
+ * A trace row holds only the action and place. It holds no result, so no
+ * outcome clause may be added for a trace act. Plain is honest.
+ */
+const outcomeForAction = (_state: PageState | null, _action: string, _place: string, _at: string): string => ''
 
 const attachOutcome = (body: string, outcome?: string): string => {
   const b = clean(body).replace(/[.!?]+$/g, '')
@@ -803,6 +721,7 @@ const lineLooksBad = (text: string): boolean => {
   if (/^(?:Today|In the (?:morning|midday|afternoon|evening|night)(?:\s+work)?)\s+I\b/i.test(line)) return true
   if (/,\s*then\b/i.test(line)) return true
   if (/\b(?:did what I could|kept to my day in the yard|Today I worked on this)\b/i.test(line)) return true
+  if (forbiddenOutcomeFault(line)) return true
   if (placeRepeatFault(line)) return true
   const sentences = line.split(/(?<=[.!?])\s+/).filter(Boolean)
   const seen = new Set<string>()
@@ -815,14 +734,19 @@ const lineLooksBad = (text: string): boolean => {
   return false
 }
 
-const OUTCOME_MARKER =
-  /\b(?:comes out|now exists|so it holds|that now exists|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|after I|seed is in the garden bed|comes off in my hand|soil turns dark|stands steady|notice is still pinned|hangs straight|stone sits on the cairn|mark hangs straight|leaf boat floats|fire catches|skips across the water|path is clear|planks are clear|stone ring is clean|yard is tidy)\b/i
+/**
+ * Old outcome wording that no row holds. It must not come back in a page or
+ * journal line. Plain sentences are fine; these clauses are invented.
+ */
+const FORBIDDEN_OUTCOME =
+  /\b(?:that now exists|so it holds|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|seed is in the garden bed|comes off in my hand|soil turns dark|stands steady|notice is still pinned|hangs straight|stone sits on the cairn|mark hangs straight|leaf boat floats|fire catches|skips across the water|path is clear|planks are clear|stone ring is clean|yard is tidy|picture now exists|comes out as a barrow of sand|barrow of sand comes out|brown wood|soft white|sky blue|sea blue|warm gold|deep red|iron grey|pale wall)\b/i
 
-/** True when a sentence of his own line states an act with no real outcome. */
+/** True when a line still carries an invented outcome clause from the old prose. */
+const forbiddenOutcomeFault = (text: unknown): boolean => FORBIDDEN_OUTCOME.test(clean(text))
+
+/** True when a line still carries an old invented outcome clause that tidy must repair. */
 export function journalLineNeedsOutcomeFix(text: unknown): boolean {
-  const sentences = clean(text).split(/(?<=[.!?])\s+/).filter(Boolean)
-  if (!sentences.length) return true
-  return sentences.some((s) => !OUTCOME_MARKER.test(s))
+  return forbiddenOutcomeFault(text)
 }
 
 /** True when a stored journal line still has the old log, filler or tail fault. */
