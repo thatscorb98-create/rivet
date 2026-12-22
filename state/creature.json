@@ -153,16 +153,16 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 14.17,
+  "hour": 14.18,
   "localDate": "2026-12-22",
   "lastAction": "house",
   "lastResult": "You sat at the porch of the house and looked out over the yard in the midday.",
-  "thought": "Sitting on the porch chair, I watch the light on the house.",
-  "thoughtAt": "2026-12-22T19:10:39.604Z",
+  "thought": "I sat and watched the light",
+  "thoughtAt": "2026-12-22T19:09:37.968Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T19:09:37.794Z",
-  "ticks": 10908,
+  "lastTick": "2026-12-22T19:12:09.205Z",
+  "ticks": 10909,
   "plan": {
     "goal": "sit quietly and watch the light change",
     "steps": [
@@ -173,10 +173,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-22T19:09:43.066Z",
-    "endsAt": "2026-12-22T19:14:43.066Z",
-    "outcome": "running",
+    "endsAt": "2026-12-22T19:11:21.604Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: a midday yard with light on the grass and the house, no picture made",
     "acts": [
       {
         "at": "house",
@@ -560,7 +560,8 @@
       ]
     },
     "carry": null,
-    "sideIntention": "try sit"
+    "sideIntention": "try sit",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -7744,7 +7745,7 @@
       "id": "page-1797956853472",
       "at": "2026-12-22T16:27:33.472Z",
       "kind": "page",
-      "title": "pick up what is on the ground",
+      "title": "pick up what",
       "text": "At the greenhouse I pick greens. At the parkboard I read the park notice. At the sandbox I dig in the sand. In the house I carry what I picked up. At the tree I pick up what is on the ground.",
       "href": "made/pick-up-what-is-on-the-groun-2612221627/index.html",
       "day": 16
@@ -9279,7 +9280,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 19329,
+  "signalsSeenId": 19330,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9468,27 +9469,8 @@
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "51143897022-b5",
-    "at": "2026-12-22T19:10:39.608Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-22T19:08:18.904Z",
-      "kind": "observe",
-      "text": "Your body is doing this: looking at the notebook. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe c"
-    },
-    {
-      "at": "2026-12-22T19:08:18.904Z",
-      "kind": "decide",
-      "text": "readback: continues his own choice or state"
-    },
-    {
-      "at": "2026-12-22T19:08:18.907Z",
-      "kind": "decide",
-      "text": "readback: I feel calm and I want to keep it gentle",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-22T19:08:18.907Z",
       "kind": "validate",
@@ -9679,6 +9661,21 @@
       "at": "2026-12-22T19:10:39.608Z",
       "kind": "memory",
       "text": "kept: You sat at the porch of the house and looked out over the yard in the midday."
+    },
+    {
+      "at": "2026-12-22T19:11:22.368Z",
+      "kind": "observe",
+      "text": "It is day 16, 14:10. The light is flat midday light. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
+    },
+    {
+      "at": "2026-12-22T19:11:22.368Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-22T19:11:22.369Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 82 of 300 seconds: walking to the house; look at the porch; sit down"
     }
   ],
   "lastCall": {
@@ -16158,14 +16155,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-22T14:39:01.273Z",
-      "action": "like",
-      "place": "garden",
-      "thing": "the garden bed",
-      "words": "the garden bed",
-      "source": "shelf"
-    },
-    {
       "at": "2026-12-22T14:39:03.843Z",
       "action": "walk",
       "place": "garden"
@@ -19041,6 +19030,14 @@
       "at": "2026-12-22T19:08:18.907Z",
       "action": "readback",
       "place": "journal"
+    },
+    {
+      "at": "2026-12-22T19:09:37.968Z",
+      "action": "like",
+      "place": "porch",
+      "thing": "the porch of the house",
+      "words": "the porch of the house",
+      "source": "shelf"
     },
     {
       "at": "2026-12-22T19:09:58.733Z",
@@ -36745,18 +36742,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-22T19:10:39.604Z",
-      "sentence": "I sit down at the porch this time"
-    },
-    {
-      "at": "2026-12-22T19:10:18.877Z",
-      "sentence": "I look closely at the house"
-    },
-    {
-      "at": "2026-12-22T19:09:58.733Z",
-      "sentence": "I walk to the house this time"
-    },
-    {
       "at": "2026-12-22T19:05:48.102Z",
       "sentence": "No less."
     },
@@ -36983,6 +36968,18 @@
     {
       "at": "2026-12-22T16:44:30.357Z",
       "sentence": "I stood still in the sun at the house until the cold went out of my hands."
+    },
+    {
+      "at": "2026-12-22T16:37:41.349Z",
+      "sentence": "The cold went out of my hands while I stood still in the sun at both the house and the art studio."
+    },
+    {
+      "at": "2026-12-22T16:37:41.349Z",
+      "sentence": "The art studio."
+    },
+    {
+      "at": "2026-12-22T16:37:41.349Z",
+      "sentence": "The big tree."
     }
   ],
   "existenceBeats": {
