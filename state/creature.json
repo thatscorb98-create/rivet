@@ -157,22 +157,24 @@
   "localDate": "2026-12-22",
   "lastAction": "house",
   "lastResult": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-  "thought": "the boards are dry enough to walk",
-  "thoughtAt": "2026-12-22T06:36:12.564Z",
+  "thought": "I walked to the house and stopped.",
+  "thoughtAt": "2026-12-22T06:38:25.016Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T06:38:24.576Z",
-  "ticks": 10585,
+  "lastTick": "2026-12-22T06:40:04.230Z",
+  "ticks": 10586,
   "plan": {
     "goal": "make something real with my hands",
-    "steps": [],
+    "steps": [
+      "walking to the house"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-22T06:38:27.581Z",
-    "endsAt": "2026-12-22T06:43:27.581Z",
-    "outcome": "running",
+    "endsAt": "2026-12-22T06:39:52.903Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: I am inside the house at a table, no painting was made this cycle I wanted to make something real with my hands but I only walked. No picture came out.",
     "acts": [
       {
         "at": "house",
@@ -473,7 +475,8 @@
       "adjustments": [],
       "log": []
     },
-    "carry": null
+    "carry": null,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -10591,7 +10594,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 18348,
+  "signalsSeenId": 18349,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10780,31 +10783,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50991326557-b3",
-    "at": "2026-12-22T06:39:32.910Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-22T06:36:18.277Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-22T06:36:18.283Z",
-      "kind": "act",
-      "text": "walk to jetty to bail the jetty (20 s)"
-    },
-    {
-      "at": "2026-12-22T06:36:18.283Z",
-      "kind": "result",
-      "text": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
-    },
-    {
-      "at": "2026-12-22T06:36:18.283Z",
-      "kind": "observe",
-      "text": "Close by: the small jetty, a clean plank walk over the pond with one small tied boat; the pond, still water, the sky lying in it."
-    },
     {
       "at": "2026-12-22T06:36:18.283Z",
       "kind": "memory",
@@ -10992,6 +10972,26 @@
       "at": "2026-12-22T06:39:32.910Z",
       "kind": "memory",
       "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
+    },
+    {
+      "at": "2026-12-22T06:39:53.342Z",
+      "kind": "observe",
+      "text": "It is day 16, 01:38. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-22T06:39:53.343Z",
+      "kind": "decide",
+      "text": "arrival: stand at house"
+    },
+    {
+      "at": "2026-12-22T06:39:53.344Z",
+      "kind": "error",
+      "text": "the yard does not offer stand here"
+    },
+    {
+      "at": "2026-12-22T06:39:53.344Z",
+      "kind": "worker",
+      "text": "the block closed: 1 acts over 20 of 300 seconds: walking to the house"
     }
   ],
   "lastCall": {
