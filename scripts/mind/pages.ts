@@ -97,10 +97,13 @@ const bareWonderSet = (state: PageState): Set<string> => {
   return out
 }
 
+const pageTitleBanned = (line: string): boolean =>
+  /\b(?:and|at)\b/i.test(line) || /\bin the studio\b/i.test(line) || /^a page$/i.test(line)
+
 const titleIsRealDayAction = (title: string, events: DayEvent[], wonders: Set<string>): boolean => {
   const line = clean(title).replace(/[.,;:!?]+$/, '')
   if (!line || !pageTitleGood(line)) return false
-  if (/^a page$/i.test(line)) return false
+  if (pageTitleBanned(line)) return false
   if (wonders.has(flat(line)) || wonders.has(flat(stripArticle(line)))) return false
   // the title is an act phrase from the same real day, never a bare wonder thing
   const key = flat(line)
@@ -108,6 +111,52 @@ const titleIsRealDayAction = (title: string, events: DayEvent[], wonders: Set<st
     const phrase = flat(e.phrase)
     return phrase === key || phrase.includes(key)
   })
+}
+
+/** A page title names one plain thing he did, with no glued place or time tail. */
+const pageTitleCandidate = (phrase: string): string => {
+  let raw = clean(phrase).replace(/[.!?,;:]+$/g, '').trim().toLowerCase()
+  // A painting title can carry a place or time tail: paint the statue at dusk
+  // in the studio is paint the statue. Strip those tails, never the thing.
+  raw = raw
+    .replace(/\s+in the (?:art )?studio\b.*$/i, '')
+    .replace(/\s+at\s+(?:the\s+)?(?:dawn|sunrise|morning|midday|noon|afternoon|late afternoon|evening|dusk|sunset|night|deep night)\b.*$/i, '')
+    .replace(/\s+from the right\b.*$/i, '')
+    .replace(/\s+on the board\b.*$/i, '')
+    .replace(/\s+and\s+.*$/i, '')
+    .replace(/[.!?,;:]+$/g, '')
+    .trim()
+  if (raw.length > 40) {
+    const words = raw.split(' ')
+    while (words.length > 1 && words.join(' ').length > 40) words.pop()
+    raw = words.join(' ')
+  }
+  return raw
+}
+
+/** Two to five whole sentences of prose from the real events, in time order. */
+const proseSentences = (events: DayEvent[]): string[] => {
+  const n = events.length
+  if (!n) return []
+  const target = Math.min(5, Math.max(2, Math.ceil(n / 2)))
+  const base = Math.floor(n / target)
+  const extra = n % target
+  const sizes: number[] = []
+  for (let i = 0; i < target; i += 1) sizes.push(base + (i < extra ? 1 : 0))
+  const out: string[] = []
+  let index = 0
+  for (const size of sizes) {
+    const group = events.slice(index, index + size)
+    index += size
+    if (!group.length) continue
+    const clauses = group.map((e) => clean(e.sentence).replace(/^I\s+/i, '').replace(/[.!?]+$/g, '').trim())
+    if (clauses.some((c) => !c)) continue
+    const body = clauses.length === 1 ? clauses[0] : `${clauses[0]} and ${clauses.slice(1).join(', then ')}`
+    const sentence = plainWriting(`I ${body}.`)
+    if (!sentence) continue
+    out.push(sentence)
+  }
+  return out
 }
 
 const makeSentence = (phrase: string): string => {
@@ -215,25 +264,25 @@ export function buildRealDayPage(
   }
   if (unique.length < 3) return null
   let chosen = unique.slice(-10)
-  while (chosen.length > 3) {
-    const text = chosen.map((e) => e.sentence).join(' ')
-    if (text.length <= 900) break
+  let sentences = proseSentences(chosen)
+  while (sentences.length > 2 && plainWriting(sentences.join(' ')).length > 900) {
     chosen = chosen.slice(1)
+    sentences = proseSentences(chosen)
   }
-  const sentences = chosen.map((e) => e.sentence)
-  const text = plainWriting(sentences.join(' ')).slice(0, 900)
-  if (text.length !== sentences.join(' ').length) {
+  const text = plainWriting(sentences.join(' '))
+  if (sentences.length < 2 || sentences.length > 5) return null
+  if (text.length > 900) {
     // never cut a sentence: keep only whole sentences that fit
     const kept: string[] = []
     let len = 0
-    for (const s of sentences) {
-      const add = (kept.length ? 1 : 0) + s.length
+    for (const sent of sentences) {
+      const add = (kept.length ? 1 : 0) + sent.length
       if (len + add > 900) break
-      kept.push(s)
+      kept.push(sent)
       len += add
     }
-    if (kept.length < 3) return null
-    return finishPage(state, kept, chosen.slice(0, kept.length))
+    if (kept.length < 2) return null
+    return finishPage(state, kept, chosen)
   }
   if (text.split(/\s+/).filter(Boolean).length < 20) return null
   return finishPage(state, sentences, chosen)
@@ -251,19 +300,14 @@ const finishPage = (state: PageState, sentences: string[], chosen: DayEvent[]): 
   ]
   let title = ''
   for (const e of candidates) {
-    let raw = e.phrase.replace(/[.!?,;:]+$/g, '').trim().toLowerCase()
-    if (raw.length > 40) {
-      const words = raw.split(' ')
-      while (words.length > 1 && words.join(' ').length > 40) words.pop()
-      raw = words.join(' ')
-    }
+    const raw = pageTitleCandidate(e.phrase)
     if (!titleIsRealDayAction(raw, chosen, wonders)) continue
     title = raw
     break
   }
   if (!title) {
-    const fallback = chosen[chosen.length - 1]?.phrase.replace(/[.!?,;:]+$/g, '').trim().toLowerCase() ?? ''
-    if (!fallback || !pageTitleGood(fallback) || /^a page$/i.test(fallback) || wonders.has(flat(fallback))) return null
+    const fallback = pageTitleCandidate(chosen[chosen.length - 1]?.phrase ?? '')
+    if (!fallback || !pageTitleGood(fallback) || pageTitleBanned(fallback) || wonders.has(flat(fallback))) return null
     title = fallback.slice(0, 40).trim()
   }
   if (!title || !text || text.split(/\s+/).filter(Boolean).length < 20) return null
@@ -292,7 +336,7 @@ export function pageTitleIsRealDay(state: PageState, title: string, at: string):
   if (!built) return false
   const wonders = bareWonderSet(state)
   const key = flat(title)
-  if (!key || /^a page$/i.test(clean(title)) || wonders.has(key) || wonders.has(flat(stripArticle(clean(title))))) return false
+  if (!key || pageTitleBanned(clean(title)) || wonders.has(key) || wonders.has(flat(stripArticle(clean(title))))) return false
   return titleIsRealDayAction(title, pageEvents(state, localDateKey(new Date(at)), Date.parse(at)), wonders)
 }
 

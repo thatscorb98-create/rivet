@@ -439,6 +439,19 @@ const PAINT_NOT_A_THING = new Set([
   'watercolour', 'colour', 'color', 'paint', 'art', 'artwork',
 ])
 
+/** Material, wash, colour and picture-part words never name the thing painted. */
+const PAINT_MATERIAL_OR_PART = new Set([
+  'wash', 'washes', 'watercolor', 'watercolors', 'watercolour', 'watercolours',
+  'colour', 'colours', 'color', 'colors', 'pigment', 'pigments', 'ink', 'inks', 'paint', 'paints',
+  'band', 'bands', 'edge', 'edges', 'patch', 'patches', 'part', 'parts', 'piece', 'pieces',
+  'section', 'sections', 'strip', 'strips', 'stripe', 'stripes', 'area', 'areas',
+])
+
+const PAINT_COLOUR_WORDS = new Set([
+  'red', 'blue', 'green', 'yellow', 'orange', 'purple', 'pink', 'white', 'black', 'grey', 'gray',
+  'brown', 'gold', 'golden', 'silver', 'violet', 'indigo', 'turquoise',
+])
+
 /** Event and abstraction heads are never a thing he can see and draw. */
 const PAINT_ABSTRACT_HEADS = new Set([
   'change', 'changes', 'changing', 'movement', 'motion', 'event', 'events', 'instant', 'second', 'minute',
@@ -638,8 +651,13 @@ export function tidySubject(raw: unknown, maxWords = 4, objectHint = ''): string
   }
   let out = words.join(' ').trim()
   if (!out) return ''
+  // a material, a wash, a colour, a band, an edge, a patch or a part of a
+  // picture is not the thing he painted.
+  if (words.some((w) => PAINT_MATERIAL_OR_PART.has(w))) return ''
   // a bare head waiting for its object ("the line") is not a whole subject
   const bareWords = stripArticle(out).split(' ').filter(Boolean)
+  if (bareWords.length && bareWords.every((w) => PAINT_COLOUR_WORDS.has(w) || filler.has(w))) return ''
+  if (PAINT_COLOUR_WORDS.has(bareWords[bareWords.length - 1] ?? '')) return ''
   if (bareWords.length === 1 && SUBJECT_NEEDS_OBJECT.has(bareWords[0])) return ''
   // a head word like "place", "time" or "thing" is not a thing to paint
   const head = bareWords[bareWords.length - 1] ?? ''

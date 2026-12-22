@@ -1,11 +1,12 @@
 import type { CreatureState } from '../../shared/types'
+import { localDateKey } from './apply'
 import { isActLabel, plainWriting, realWords, wholeTitle } from '../../shared/words'
 import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, repairDecisionSay, plainSay, plainSaySubject, reasonHasFixedTail, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../../shared/say'
 import { dropWrongPaintTimeWord, paintKeyForSubject, paintLocalHour, paintTitleCutsSubject, realWorldPaintSubject, repairPaintSubject, tidySubject } from '../../shared/painting'
 import { askPartMatches, askPartText, askPartWhy } from '../../shared/asks'
 import { goalNeedsPlain, openPartSentence, partWhyFor, pausedPartNote, planGoalFor, plainObservationNote, plainPlanWhy } from './dayplan'
 import { POT_NAME, wishesOf } from '../../shared/mind'
-import { SUBJECT_KEYS, subjectTitle, titleFits, titleFitsPaint, isCoreSubject, uniqueTitle, type SubjectKey } from '../../shared/subjects'
+import { SUBJECT_KEYS, subjectTitle, titleFits, titleFitsPaint, isCoreSubject, lookForSubject, uniqueTitle, type SubjectKey } from '../../shared/subjects'
 import { readingOf } from '../../shared/reads'
 import { isSelfPicture, type Made } from '../../shared/zoo'
 import { repairProjectMatch } from '../../shared/projects'
@@ -582,8 +583,80 @@ export function tidySpeech(state: CreatureState): number {
   // plain phrase and never a shorter cut of its subject, and a wrong time word
   // is dropped using the painted hour in his own local time. Old rows are
   // included. A clause, event or abstraction is repaired to a real drawable
-  // thing; no new painting is made and the current project is not touched.
+  // thing; a material, wash, colour, band, edge, patch or picture part is
+  // repaired to the real thing painted. No new painting is made and the
+  // current project is not touched.
   const madeList = ((state as unknown as { made?: unknown[] }).made ?? []) as Record<string, unknown>[]
+  const BAD_PAINT_NAME_RE = /\b(?:wash|washes|watercolou?rs?|colou?rs?|pigments?|inks?|paints?|bands?|edges?|patches?|parts?|pieces?|sections?|strips?|stripes?|areas?)\b/i
+  const badThingName = (raw: unknown): boolean => {
+    const text = plainPaintingName(raw)
+    if (!text) return false
+    return BAD_PAINT_NAME_RE.test(text) && !repairPaintSubject(text, 5)
+  }
+  const realThingFromText = (raw: string): string => {
+    const text = raw.toLowerCase()
+    if (/\bwater(?:colou?rs?)?\b/.test(text)) return 'the water'
+    if (/\b(?:pond|sea|ocean|lake|river|stream|waves?|reeds?|cattails?|lilies)\b/.test(text)) return 'the water'
+    if (/\b(?:sky|skies|clouds?)\b/.test(text)) return 'the sky'
+    if (/\b(?:house|home|cottage|cabin)\b/.test(text)) return 'the house'
+    if (/\b(?:tree|branch|branches|trunk|leaf|leaves)\b/.test(text)) return 'the tree'
+    if (/\b(?:cat|kitten)\b/.test(text)) return 'a cat'
+    if (/\b(?:dog|puppy|hound)\b/.test(text)) return 'a dog'
+    if (/\b(?:bird|owl|robin|wren)\b/.test(text)) return 'a bird'
+    if (/\b(?:notebook|book|journal)\b/.test(text)) return 'the notebook'
+    if (/\b(?:statue|monument|sculpture)\b/.test(text)) return 'the statue'
+    if (/\b(?:wheelbarrow|barrow)\b/.test(text)) return 'the wheelbarrow'
+    if (/\b(?:flower|rose|daisy|tulip)\b/.test(text)) return 'a flower'
+    if (/\b(?:fire|flame|ember)\b/.test(text)) return 'the fire'
+    if (/\b(?:stone|rock|pebble)\b/.test(text)) return 'the stone'
+    if (/\b(?:easel)\b/.test(text)) return 'the easel'
+    if (/\b(?:boat|ship)\b/.test(text)) return 'a boat'
+    if (/\b(?:fish|whale)\b/.test(text)) return 'a fish'
+    if (/\b(?:moon)\b/.test(text)) return 'the moon'
+    if (/\b(?:sun|sunset|sunrise)\b/.test(text)) return 'the sun'
+    if (/\b(?:star|planet)\b/.test(text)) return 'a star'
+    return ''
+  }
+  const realThingForBadRow = (m: Record<string, unknown>, src: Record<string, unknown> | null, rawSub: string, rawTitle: string): string => {
+    const look = String(src?.look ?? '').toLowerCase()
+    const byLook: Record<string, string> = {
+      sea: 'the water', pond: 'the water', sky: 'the sky', cloud: 'the sky', house: 'the house',
+      tree: 'the tree', cat: 'a cat', dog: 'a dog', bird: 'a bird', duck: 'a duck',
+      rabbit: 'a rabbit', giraffe: 'a giraffe', fish: 'a fish', boat: 'a boat', moon: 'the moon',
+      sun: 'the sun', star: 'a star', board: 'the board', flower: 'a flower', seed: 'the seed',
+      fire: 'the fire', book: 'the notebook', lamp: 'the lamp', bridge: 'the bridge',
+      stone: 'the stone', wheelbarrow: 'the wheelbarrow', statue: 'the statue', crate: 'the crate',
+      workbench: 'the workbench', greenhouse: 'the greenhouse', porch: 'the porch',
+      bench: 'the bench', path: 'the path', rain: 'the rain', pot: 'the pot', ladder: 'the ladder',
+      railway: 'the railway', friend: 'the person', rope: 'the rope',
+    }
+    if (byLook[look]) return byLook[look]
+    const words = [src?.words, src?.why, src?.subject, rawTitle, rawSub].map((v) => String(v ?? '')).join(' ')
+    const fromWords = realThingFromText(words)
+    if (fromWords) return fromWords
+    // Nearest real painting row of the same day is the next true thing.
+    const when = Date.parse(String(m.at ?? ''))
+    if (Number.isFinite(when)) {
+      const list = ((state as unknown as { made?: unknown[] }).made ?? []) as Record<string, unknown>[]
+      let best = ''
+      let bestMs = Infinity
+      for (const other of list) {
+        if (!other || other === m || other.kind !== 'painting') continue
+        const otherAt = Date.parse(String(other.at ?? ''))
+        if (!Number.isFinite(otherAt)) continue
+        if (localDateKey(new Date(otherAt)) !== localDateKey(new Date(when))) continue
+        const title = plainPaintingName(other.title ?? other.subject ?? '')
+        if (!title || badThingName(title) || !repairPaintSubject(title, 5)) continue
+        const diff = Math.abs(otherAt - when)
+        if (diff < bestMs) {
+          bestMs = diff
+          best = repairPaintSubject(title, 5)
+        }
+      }
+      if (best) return best
+    }
+    return realWorldPaintSubject(state as never).subject
+  }
   for (const m of madeList) {
     if (!m || typeof m !== 'object') continue
     const src = m.source && typeof m.source === 'object' ? (m.source as Record<string, unknown>) : null
@@ -602,6 +675,36 @@ export function tidySpeech(state: CreatureState): number {
       src?.self === true ||
       src?.shelf === 'self' ||
       /\b(self[- ]?portrait|portrait of myself|myself|my own face|my face)\b/.test(selfText)
+    if (badThingName(rawSub) || badThingName(m.title)) {
+      const thing = realThingForBadRow(m, src, rawSub, String(m.title ?? ''))
+      if (thing) {
+        if (m.subject !== thing) {
+          m.subject = thing
+          changed += 1
+        }
+        if (src && src.subject !== thing) {
+          src.subject = thing
+          changed += 1
+        }
+        if (src && (!src.look || src.look === 'generic')) {
+          const realLook = lookForSubject(thing)
+          if (src.look !== realLook) {
+            src.look = realLook
+            changed += 1
+          }
+        }
+        if (m.title !== thing) {
+          m.title = thing
+          changed += 1
+        }
+        const key = paintKeyForSubject(thing)
+        if (m.subjectKey !== key) {
+          m.subjectKey = key
+          changed += 1
+        }
+        continue
+      }
+    }
     if (selfPic && realSelf) {
       // A self portrait is the real subject "myself", keyed to myself. Keep
       // its time, title and picture; never call it a friend or "a myself".

@@ -412,6 +412,9 @@ export function pageTitleGood(value: unknown): boolean {
   if (titleMemoryPhrase(line)) return false
   if (/^i(?:\b|['\u2019])/i.test(line)) return false
   if (/["\u201c\u201d]/.test(line)) return false
+  if (/^a page$/i.test(line)) return false
+  if (/\b(?:and|at)\b/i.test(line)) return false
+  if (/\bin the studio\b/i.test(line)) return false
   return true
 }
 

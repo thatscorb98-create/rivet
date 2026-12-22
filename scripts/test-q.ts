@@ -1858,10 +1858,10 @@ check(183, 'a subject not in the world is marked imagined, and a real one is not
   s.place = 'studio'
   const sl = defaultSoul()
   sl.memory.likes = [
-    { at: at.toISOString(), act: 'returned to the easel and painted the water band', words: 'I love the water band' },
+    { at: at.toISOString(), act: 'returned to the easel and painted the moon', words: 'I love the moon' },
   ]
   const choice = chooseSubject(s, sl, at)
-  if (!/water band/i.test(choice.subject)) return `the like shelf did not give the water band: "${choice.subject}"`
+  if (!/moon/i.test(choice.subject)) return `the like shelf did not give the moon: "${choice.subject}"`
   if (subjectInWorld(s, choice.subject)) return `"${choice.subject}" was wrongly treated as a thing in the world`
   if (choice.imagined !== true) return `"${choice.subject}" was not marked imagined`
   const real = blank()
@@ -1900,7 +1900,7 @@ check(184, 'a subject not in the world can be painted and drawn as imagined', ()
   s.place = 'studio'
   const sl = defaultSoul()
   sl.memory.likes = [
-    { at: at.toISOString(), act: 'returned to the easel and painted the water band', words: 'I love the water band' },
+    { at: at.toISOString(), act: 'returned to the easel and painted the moon', words: 'I love the moon' },
   ]
   const c = chooseSubject(s, sl, at)
   const r = perform({
@@ -1915,8 +1915,8 @@ check(184, 'a subject not in the world can be painted and drawn as imagined', ()
   if (!r.success) return `an imagined subject was refused: ${r.message}`
   const painting = (s as unknown as { made?: { title?: string; subject?: string; subjectKey?: string; source?: { imagined?: boolean; shelf?: string }; drawing?: { shapes?: unknown[] } }[] }).made?.[0]
   if (!painting?.drawing?.shapes?.length) return 'the imagined painting drew no shapes'
-  if (!/water band/i.test(String(painting.subject))) return `the painting subject is "${painting.subject}"`
-  if (!/water band/i.test(String(painting.title))) return `the title does not name the imagined thing: "${painting.title}"`
+  if (!/moon/i.test(String(painting.subject))) return `the painting subject is "${painting.subject}"`
+  if (!/moon/i.test(String(painting.title))) return `the title does not name the imagined thing: "${painting.title}"`
   if (painting.source?.imagined !== true) return 'the imagined painting is not marked imagined in its source'
   if (subjectInWorld(s, String(painting.subject))) return 'the imagined subject was recorded as in the world'
   if (!painting.subjectKey) return 'the imagined painting has no look record'
@@ -1931,7 +1931,7 @@ await checkAsync(185, 'the judge still runs on an imagined painting and counts w
   s.place = 'studio'
   const sl = defaultSoul()
   sl.memory.likes = [
-    { at: at.toISOString(), act: 'returned to the easel and painted the water band', words: 'I love the water band' },
+    { at: at.toISOString(), act: 'returned to the easel and painted the moon', words: 'I love the moon' },
   ]
   const c = chooseSubject(s, sl, at)
   const r = perform({
@@ -7293,7 +7293,7 @@ check(299, 'a subject painted 5 to 8 paintings ago is left alone, an inner subje
     const s = blank()
     s.place = 'studio'
     const sl = defaultSoul()
-    s.wonders = [{ at: at.toISOString(), what: 'the water band' }]
+    s.wonders = [{ at: at.toISOString(), what: 'the moon' }]
     sl.memory.likes = [
       { at: at.toISOString(), act: 'sat by the window and watched a copper lantern', words: 'I love the copper lantern' },
     ]
@@ -7307,10 +7307,10 @@ check(299, 'a subject painted 5 to 8 paintings ago is left alone, an inner subje
       paint(6, 'the greenhouse', 'yard', 'greenhouse'),
       paint(7, 'the house', 'wonder', 'house'),
     ]
-    prior[oldIndex] = paint(oldIndex, 'the water band', 'wonder', 'sea')
+    prior[oldIndex] = paint(oldIndex, 'the moon', 'wonder', 'moon')
     ;(s as unknown as { made?: unknown[] }).made = prior
     const c = chooseSubject(s, sl, at)
-    if (/water band/i.test(c.subject) || c.look === 'sea')
+    if (/moon/i.test(c.subject) || c.look === 'moon')
       return `a subject painted ${oldIndex === 0 ? 8 : 5} paintings ago came back: ${c.shelf}: ${c.subject}`
     if (c.shelf !== 'like' || !/copper lantern/i.test(c.subject))
       return `the fresh inner subject did not win over the old one: ${c.shelf}: ${c.subject}`
@@ -7324,10 +7324,10 @@ check(299, 'a subject painted 5 to 8 paintings ago is left alone, an inner subje
   inner.thought = 'Sitting on the porch chair, I watch the light on the house.'
   inner.wonders = [{ at: at.toISOString(), what: 'the house' }, { at: at.toISOString(), what: 'the pond' }]
   innerSoul.memory.likes = [
-    { at: at.toISOString(), act: 'returned to the easel and painted the water band', words: 'I love the water band' },
+    { at: at.toISOString(), act: 'returned to the easel and painted the moon', words: 'I love the moon' },
   ]
   const innerChoice = chooseSubject(inner, innerSoul, at)
-  if (innerChoice.shelf !== 'like' || !/water band/i.test(innerChoice.subject))
+  if (innerChoice.shelf !== 'like' || !/moon/i.test(innerChoice.subject))
     return `a yard object beat the inner shelf: ${innerChoice.shelf}: ${innerChoice.subject}`
   if (/\b(?:house|porch|pond|tree|bench|garden|studio|greenhouse)\b/i.test(innerChoice.subject))
     return `the chooser still picked a yard object: ${innerChoice.subject}`
@@ -7339,12 +7339,12 @@ check(299, 'a subject painted 5 to 8 paintings ago is left alone, an inner subje
   const repeatSoul = defaultSoul()
   repeat.thought = 'Sitting on the porch chair, I watch the light on the house.'
   ;(repeat as unknown as { discoveries?: { at: string; text: string; place: string }[] }).discoveries = [
-    { at: at.toISOString(), text: 'I read that the water band is made of three colours', place: 'pond' },
+    { at: at.toISOString(), text: 'I read that the moon is made of three colours', place: 'pond' },
   ]
   ;(repeat as unknown as { made?: unknown[] }).made = [
     paint(0, 'the house', 'wonder', 'house'),
     paint(1, 'myself', 'self', 'friend'),
-    paint(2, 'the water band', 'wonder', 'sea'),
+    paint(2, 'the moon', 'wonder', 'moon'),
     paint(3, 'the house', 'wonder', 'house'),
     paint(4, 'the house', 'thought', 'house'),
     paint(5, 'the pond', 'yard', 'pond'),
@@ -7354,7 +7354,7 @@ check(299, 'a subject painted 5 to 8 paintings ago is left alone, an inner subje
   const repeatChoice = chooseSubject(repeat, repeatSoul, at)
   if (/\bhouse\b/i.test(repeatChoice.subject))
     return `the house came back when only repeats were left: ${repeatChoice.shelf}: ${repeatChoice.subject}`
-  if (repeatChoice.shelf !== 'learned' || !/water band/i.test(repeatChoice.subject))
+  if (repeatChoice.shelf !== 'learned' || !/moon/i.test(repeatChoice.subject))
     return `a fresh shelf was not chosen over the house: ${repeatChoice.shelf}: ${repeatChoice.subject}`
 
   // imagined and learned subjects still work
@@ -19215,7 +19215,8 @@ check(510, 'the q55 old rows drop wrong time words, keep a true midday word, and
   const pebble = row('painting-1797597366841')
   if (pebble?.subject !== 'a pebble' || pebble?.title !== 'a pebble') return `the fragment subject pebble was not repaired: ${pebble?.subject} / ${pebble?.title}`
   const color = row('painting-1797583945873')
-  if (color?.subject !== 'a color of sky' || color?.subjectKey !== 'sky') return `the fragment color of sky was not repaired: ${color?.subject} / ${color?.subjectKey}`
+  if (color?.subject !== 'the sky' || color?.title !== 'the sky' || color?.subjectKey !== 'sky')
+    return `the colour fragment was not repaired to the sky: ${color?.title} / ${color?.subject} / ${color?.subjectKey}`
   if (dropWrongPaintTimeWord('the water at midday', 12.5) !== 'the water at midday')
     return 'a real midday word was dropped'
   if (dropWrongPaintTimeWord('the water at midday', 16.5) !== 'the water')
@@ -19500,9 +19501,10 @@ check(516, 'on the exact q57 state both bad pages become his real day with real 
   const oldOlder = (s.made ?? []).find((m: any) => m.id === 'page-1797875580603')
   if (!oldNewest || !oldOlder) return 'the q57 bad pages did not load'
   if (oldNewest.title !== 'the easel' || oldOlder.title !== 'a page') return 'the q57 live page titles changed in the fixture'
+  const repairedNow = new Set(['painting-1797872442830', 'painting-1797868343543', 'painting-1797869664862'])
   const before = {
     project: JSON.stringify(s.project ?? null),
-    paintings: JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting' && m.id !== 'painting-1797872442830')),
+    paintings: JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting' && !repairedNow.has(m.id))),
     feelings: JSON.stringify(s.feelings ?? null),
     wonders: JSON.stringify(s.wonders ?? null),
     aspirations: JSON.stringify(s.aspirations ?? null),
@@ -19542,7 +19544,7 @@ check(516, 'on the exact q57 state both bad pages become his real day with real 
       return `a stored q57 page is not real day at ${page.at}: ${String(page.text ?? '').slice(0, 100)}`
   }
   if (JSON.stringify(s.project ?? null) !== before.project) return 'the q57 page repair rewrote the project'
-  if (JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting' && m.id !== 'painting-1797872442830')) !== before.paintings)
+  if (JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting' && !repairedNow.has(m.id))) !== before.paintings)
     return 'the q57 page repair added removed or changed another painting'
   if (JSON.stringify(s.feelings ?? null) !== before.feelings) return 'the q57 page repair touched feelings'
   if (JSON.stringify(s.wonders ?? null) !== before.wonders) return 'the q57 page repair touched wonders'
@@ -19879,5 +19881,239 @@ await checkAsync(524, 'when a refused line cannot be rebuilt the desk visit does
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+  return null
+})
+
+// --- Page prose piece, checks on the exact q58 live state ---
+const q58Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q58-page-prose.json'), 'utf8')) as CreatureState
+
+// Check 525: on the exact q58 state the one-act-per-sentence pages are rewritten
+// as two to five whole prose sentences, in time order, and still map to the
+// same real acts, with no wonder copies, fragments or filler.
+check(525, 'on the exact q58 state the one-act page list is rewritten as prose and still maps to the same real acts', () => {
+  const s = q58Raw() as any
+  const oldNewestText =
+    'I scrape the stone. I paint the sky at dusk in the studio. I walk to the footbridge. I mend the footbridge rail. I walk to the pond tree. I touch the water. I walk to the seat. I paint the statue at dusk in the studio. I walk to the board. I read the notice board.'
+  const newestBefore = (s.made ?? []).find((m: any) => m.kind === 'page' && m.at === '2026-12-22T01:17:23.998Z')
+  if (!newestBefore || newestBefore.text !== oldNewestText) return 'the q58 newest page did not start as the one-act list'
+  const oldClauses = oldNewestText
+    .split(/(?<=[.!?])\s+/)
+    .map((line: string) => line.replace(/^I\s+/i, '').replace(/[.!?]+$/g, '').trim().toLowerCase())
+    .filter(Boolean)
+  if (oldClauses.length <= 5) return 'the q58 one-act page did not hold a long block'
+  tidySpeech(s)
+  const newest = (s.made ?? []).find((m: any) => m.kind === 'page' && m.at === '2026-12-22T01:17:23.998Z')
+  if (!newest) return 'the q58 newest page disappeared'
+  const text = String(newest.text ?? '')
+  if (text === oldNewestText) return 'the one-act page list was not rewritten'
+  const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean)
+  if (sentences.length < 2 || sentences.length > 5)
+    return `the q58 newest page has ${sentences.length} sentences, not two to five: ${text}`
+  if (sentences.length >= oldClauses.length)
+    return `the q58 newest page is still one sentence per act: ${sentences.length} of ${oldClauses.length}`
+  for (const clause of oldClauses) {
+    if (!text.toLowerCase().includes(clause))
+      return `the rewritten q58 page lost a real act clause: ${clause} in ${text}`
+  }
+  for (const sentence of sentences) {
+    if (!/^[A-Z]/.test(sentence) || !/[.!?]$/.test(sentence))
+      return `the q58 page has a fragment sentence: ${sentence}`
+    if (/[\"\u201c\u201d]/.test(sentence) || /\?/.test(sentence))
+      return `the q58 page has a quote or question: ${sentence}`
+    if (journalCopiesWonder(sentence, s.wonders ?? []))
+      return `the q58 page sentence copies a wonder: ${sentence}`
+  }
+  if (/I wonder\b|I keep thinking about|I was thinking/i.test(text) || /Nothing came of it|that was the point/i.test(text))
+    return `the q58 page has a wonder or filler line: ${text}`
+  if (pageTextBad(text)) return `the q58 page text is not plain: ${text}`
+  if (!pageIsRealDay(s, newest)) return `the q58 newest page does not match its real day: ${text}`
+  const built = buildRealDayPage(s, String(newest.at ?? ''))
+  if (!built || built.text !== text || built.sentences.length < 2 || built.sentences.length > 5)
+    return 'the q58 newest page does not come from the prose builder'
+
+  for (const page of (s.made ?? []).filter((m: any) => m.kind === 'page')) {
+    if (!dayHasRealRows(s, String(page.at ?? ''))) continue
+    const pText = String(page.text ?? '')
+    const pSentences = pText.split(/(?<=[.!?])\s+/).filter(Boolean)
+    if (pSentences.length < 2 || pSentences.length > 5)
+      return `a q58 day page has ${pSentences.length} sentences at ${page.at}: ${pText}`
+    if (!pageIsRealDay(s, page)) return `a q58 day page is not his real day at ${page.at}: ${pText}`
+    if (pageTextBad(pText)) return `a q58 day page is not plain at ${page.at}: ${pText}`
+    if (/water band edge|flat watercolour wash/i.test(pText))
+      return `a q58 page still names a material or picture part: ${pText}`
+    if (/I wonder\b|I keep thinking about|I was thinking/i.test(pText) || /[\"\u201c\u201d]/.test(pText))
+      return `a q58 page still has a wonder line or quote at ${page.at}: ${pText}`
+  }
+  return null
+})
+
+// Check 526: a page title names one real thing he did, with no and or at
+// gluing two acts and no in the studio stuck on the end.
+check(526, 'a page title names one real thing with no and or at gluing acts and no in the studio stuck on', () => {
+  for (const bad of [
+    'paint the statue at dusk in the studio',
+    'paint the sky at dusk in the studio',
+    'paint the statue and mend the rail',
+    'the easel at dusk',
+    'a page',
+    'I painted the sky at dusk',
+  ]) {
+    if (pageTitleGood(bad)) return `a glued or bad page title was accepted: ${bad}`
+  }
+  for (const good of ['paint the statue', 'paint the sky', 'paint the water', 'paint the new notice', 'mend the footbridge rail']) {
+    if (!pageTitleGood(good)) return `a plain page title was refused: ${good}`
+  }
+  const s = q58Raw() as any
+  tidySpeech(s)
+  for (const page of (s.made ?? []).filter((m: any) => m.kind === 'page')) {
+    if (!dayHasRealRows(s, String(page.at ?? ''))) continue
+    const title = String(page.title ?? '')
+    if (!pageTitleGood(title)) return `a stored q58 page title is not plain: ${title}`
+    if (/\b(?:and|at)\b/i.test(title) || /\bin the studio\b/i.test(title))
+      return `a stored q58 page title glues acts or a place: ${title}`
+    if (!pageTitleIsRealDay(s, title, String(page.at ?? '')))
+      return `a stored q58 page title is not a real thing he did: ${title}`
+  }
+  const newest = (s.made ?? []).find((m: any) => m.kind === 'page' && m.at === '2026-12-22T01:17:23.998Z')
+  if (!newest || newest.title !== 'paint the statue')
+    return `the q58 newest page title is not paint the statue: ${newest?.title}`
+  const older = (s.made ?? []).find((m: any) => m.kind === 'page' && m.at === '2026-12-21T17:53:00.603Z')
+  if (!older || older.title !== 'paint the wheelbarrow')
+    return `the q58 17:53 page title is not paint the wheelbarrow: ${older?.title}`
+  return null
+})
+
+// Check 527: a material, wash, colour, band, edge, patch or picture part is
+// refused as a painting subject, and a new paint row names a real thing.
+check(527, 'a material wash colour band edge patch or picture part is refused and a new paint row names a real thing', () => {
+  const bad = [
+    'a flat watercolour wash',
+    'the water band edge',
+    'a flat wash',
+    'the blue',
+    'the red colour',
+    'the yellow paint',
+    'the watercolour',
+    'the ink',
+    'a band of sky',
+    'an edge of the pond',
+    'a patch of grass',
+    'a piece of the sky',
+    'a section of the water',
+  ]
+  for (const line of bad) {
+    if (tidySubject(line, 5)) return `a material or part subject was accepted: ${line} -> ${tidySubject(line, 5)}`
+    if (repairPaintSubject(line, 5)) return `a material or part subject was repaired as a thing: ${line}`
+    if (paintingTitleGood(line)) return `a material or part painting title was accepted: ${line}`
+  }
+  for (const good of ['the water', 'the pond', 'the sky', 'the bean', 'a blue bird', 'the house', 'the notebook', 'the statue']) {
+    if (!tidySubject(good, 5)) return `a real painting subject was refused: ${good}`
+    if (!paintingTitleGood(good)) return `a real painting title was refused: ${good}`
+  }
+  for (const subject of ['a flat watercolour wash', 'the water band edge']) {
+    const s = blank() as any
+    s.place = 'studio'
+    s.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+    s.day = 15
+    s.hour = 9
+    s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+    const dir = mkdtempSync(join(tmpdir(), 'rivet-paint-thing-'))
+    try {
+      const out = perform({
+        state: s,
+        soul: defaultSoul(),
+        action: 'paint',
+        params: { subject, title: subject },
+        now: new Date('2026-12-21T14:00:00.000Z'),
+        madeDir: dir,
+        secs: 30,
+      })
+      if (!out.success) return `the paint with a bad subject failed instead of taking a real thing: ${out.message}`
+      const row = (s.made ?? []).find((m: any) => m.kind === 'painting')
+      if (!row) return 'the new paint with a bad subject made no painting row'
+      if (/watercolou?r wash|band edge|flat wash/i.test(`${row.title} ${row.subject} ${row.subjectKey}`))
+        return `the new paint row kept the material or part name: ${row.title} / ${row.subject}`
+      if (!repairPaintSubject(row.subject, 5) || !paintingTitleGood(row.title))
+        return `the new paint row does not name a real thing: ${row.title} / ${row.subject}`
+      if (!row.drawing || row.subjectKey === 'generic')
+        return `the new paint row lost its picture or real key: ${row.subjectKey}`
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+  return null
+})
+
+// Check 528: on the exact q58 state the two stored material/part painting rows
+// are repaired to the water with key pond, keeping time and picture; no
+// painting is added or removed, judging stays pending, and all else is kept.
+check(528, 'on the exact q58 state both material painting rows become the water and judging and all else stay', () => {
+  const s = q58Raw() as any
+  const originals = (s.made ?? []).filter((m: any) => m.kind === 'painting')
+  const byId = new Map<string, any>(originals.map((m: any) => [m.id, JSON.parse(JSON.stringify(m))]))
+  const before = {
+    project: JSON.stringify(s.project ?? null),
+    count: originals.length,
+    drawings: JSON.stringify(originals.map((m: any) => [m.id, m.at, m.drawing ?? null])),
+    pendingJudge: JSON.stringify(s.paintPendingJudge ?? null),
+    pending: JSON.stringify(s.paintPending ?? null),
+    tries: JSON.stringify(s.paintTries ?? null),
+    feelings: JSON.stringify(s.feelings ?? null),
+    wonders: JSON.stringify(s.wonders ?? null),
+    aspirations: JSON.stringify(s.aspirations ?? null),
+    ownNotices: JSON.stringify(s.ownNotices ?? null),
+    dayCloses: JSON.stringify(s.dayCloses ?? null),
+    dreams: JSON.stringify(s.dreams ?? null),
+  }
+  const pendingCount = (s.paintPendingJudge ?? []).length
+  if (pendingCount !== 10) return `the q58 pending judge rows are ${pendingCount}, not 10`
+  const fixes = tidySpeech(s)
+  if (fixes < 1) return 'tidy made no repair on the q58 state'
+  const made = (s.made ?? []).filter((m: any) => m.kind === 'painting')
+  if (made.length !== before.count) return `tidy added or removed a painting: ${before.count} -> ${made.length}`
+  if (JSON.stringify(made.map((m: any) => [m.id, m.at, m.drawing ?? null])) !== before.drawings)
+    return 'tidy changed a painting time or drawing'
+  const wants = [
+    { id: 'painting-1797868343543', at: '2026-12-21T15:52:23.543Z' },
+    { id: 'painting-1797869664862', at: '2026-12-21T16:14:24.862Z' },
+  ]
+  for (const want of wants) {
+    const row = made.find((m: any) => m.id === want.id)
+    const old = byId.get(want.id)
+    if (!row || !old) return `the q58 painting row did not load: ${want.id}`
+    if (row.at !== want.at) return `the repaired row time changed: ${want.at} -> ${row.at}`
+    if (JSON.stringify(row.drawing ?? null) !== JSON.stringify(old.drawing ?? null))
+      return `the repaired row drawing changed: ${want.id}`
+    if (row.title !== 'the water' || row.subject !== 'the water' || row.subjectKey !== 'pond')
+      return `the repaired row is ${row.title} / ${row.subject} / ${row.subjectKey}, not the water / pond`
+    if (row.source?.subject !== 'the water')
+      return `the repaired row source subject is ${row.source?.subject}, not the water`
+  }
+  const repairedIds = new Set(wants.map((w) => w.id))
+  for (const row of made) {
+    if (repairedIds.has(row.id)) continue
+    if (JSON.stringify(row) !== JSON.stringify(byId.get(row.id)))
+      return `tidy changed another painting row: ${row.id}`
+  }
+  for (const row of made) {
+    if (/\b(?:wash|band|edge|patch|watercolou?r|colou?r)\b/i.test(`${row.title} ${row.subject} ${row.subjectKey}`))
+      return `a q58 painting row still names a material or part: ${row.id} ${row.title} / ${row.subject}`
+  }
+  if (JSON.stringify(s.paintPendingJudge ?? null) !== before.pendingJudge)
+    return 'tidy changed the pending judge rows'
+  if ((s.paintPendingJudge ?? []).length !== 10) return 'tidy dropped or marked pending judge rows'
+  if (JSON.stringify(s.paintPending ?? null) !== before.pending) return 'tidy changed the pending picture'
+  if (JSON.stringify(s.paintTries ?? null) !== before.tries) return 'tidy changed paint tries'
+  if (JSON.stringify(s.project ?? null) !== before.project) return 'tidy rewrote the project'
+  if (JSON.stringify(s.feelings ?? null) !== before.feelings) return 'tidy touched feelings'
+  if (JSON.stringify(s.wonders ?? null) !== before.wonders) return 'tidy touched wonders'
+  if (JSON.stringify(s.aspirations ?? null) !== before.aspirations) return 'tidy touched aspirations'
+  if (JSON.stringify(s.ownNotices ?? null) !== before.ownNotices) return 'tidy touched ownNotices'
+  if (JSON.stringify(s.dayCloses ?? null) !== before.dayCloses) return 'tidy touched dayCloses'
+  if (JSON.stringify(s.dreams ?? null) !== before.dreams) return 'tidy touched dreams'
+  if ((s.dayCloses ?? null) !== null || (s.ownNotices ?? []).length !== 3)
+    return `the q58 carry or own-notice count changed: ${JSON.stringify(s.dayCloses ?? null)} / ${(s.ownNotices ?? []).length}`
+  if (tidySpeech(s) !== 0) return 'the q58 page prose and paint repairs are not idempotent'
   return null
 })
