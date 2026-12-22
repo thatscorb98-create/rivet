@@ -13,7 +13,7 @@ import { repairProjectMatch } from '../../shared/projects'
 import { buildDayCloseLines, dayCloseLineGrounded } from '../../shared/day-carry'
 import { buildRealDayPage, dayHasRealRows, journalLineFromTrace, journalLineNeedsProseFix } from './pages'
 import { tidyIntentionTrace } from './trace'
-import { isCurrentDayAt, normalizeAnswerTense, repairAnswerText, repairStoredLikeThing, repairTenseBreak, syncPlanGoalSteps } from '../../shared/voice'
+import { capAnswerSentences, isCurrentDayAt, normalizeAnswerTense, repairAnswerText, repairStoredLikeThing, repairTenseBreak, syncPlanGoalSteps } from '../../shared/voice'
 import { repairAnswerRepeats, repairAnswerSentenceRepeats } from '../../shared/repeat'
 import { isRefusalLine, stripRefusalLines } from '../../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest } from '../../shared/inner-life'
@@ -428,6 +428,61 @@ function partWhatOfLine(line: unknown): string {
  * planWhy and because, intention traces and titles, and journal block names.
  * It is idempotent and never touches the map, places, props, art or gallery.
  */
+/**
+ * Trim stored answer rows and recentSay copies that run past three sentences.
+ * One shared rule keeps the first act, the strongest real observation/outcome
+ * and the because or closing line, as whole sentences. Each row keeps its id
+ * and at; no row is deleted. Idempotent: three or fewer sentences are untouched.
+ */
+export function tidyAnswerLength(
+  state: CreatureState,
+  soul?: { memory?: { innerLife?: { answers?: { id?: string; at?: string; words?: string }[] } } } | null,
+): number {
+  let changed = 0
+  const trimRows = (rows: unknown): void => {
+    if (!Array.isArray(rows)) return
+    for (const row of rows) {
+      if (!row || typeof row !== 'object') continue
+      const rec = row as { words?: unknown }
+      if (typeof rec.words !== 'string') continue
+      const before = rec.words
+      const after = capAnswerSentences(before)
+      if (after && after !== before) {
+        rec.words = after
+        changed += 1
+      }
+    }
+  }
+  trimRows(state.answers)
+  trimRows(soul?.memory?.innerLife?.answers)
+  const recent = (state as unknown as { recentSay?: unknown }).recentSay
+  if (Array.isArray(recent)) {
+    for (let i = 0; i < recent.length; i += 1) {
+      const row = recent[i]
+      if (typeof row === 'string') {
+        const after = capAnswerSentences(row)
+        if (after && after !== row) {
+          recent[i] = after
+          changed += 1
+        }
+        continue
+      }
+      if (!row || typeof row !== 'object') continue
+      const rec = row as Record<string, unknown>
+      for (const key of ['sentence', 'text', 'words'] as const) {
+        if (typeof rec[key] !== 'string') continue
+        const before = rec[key] as string
+        const after = capAnswerSentences(before)
+        if (after && after !== before) {
+          rec[key] = after
+          changed += 1
+        }
+      }
+    }
+  }
+  return changed
+}
+
 export function tidySpeech(state: CreatureState): number {
   let changed = 0
   const asks = Array.isArray(state.hisAsks) ? state.hisAsks : []

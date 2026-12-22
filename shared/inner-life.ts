@@ -1,7 +1,7 @@
 import { SPOTS } from './zoo'
 import { cleanInterestWords } from './interests'
 import type { CreatureState } from './types'
-import { answerVoiceFault, repairAnswerText } from './voice'
+import { answerVoiceFault, capAnswerSentences, cleanVoice, repairAnswerText } from './voice'
 import { answerRepeatFault, repairAnswerRepeats } from './repeat'
 import { filterAnswerRecentSay, rememberRecentSay, splitSaySentences } from './recent-say'
 
@@ -796,6 +796,7 @@ export function addAnswer(inner: InnerLife, input: { words?: string; material?: 
   )
   if (!fresh) return []
   fresh = filterAnswerRecentSay(input.state, fresh, { at, record: false })
+  fresh = cleanVoice(capAnswerSentences(fresh))
   if (!fresh) return []
   if (answerRepeatFault(fresh, inner.answers.slice(-2), input.state)) return []
   const voiceFault = answerVoiceFault(fresh, input.state)

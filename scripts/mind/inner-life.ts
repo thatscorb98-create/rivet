@@ -35,7 +35,7 @@ import {
 import { applyInnerEvents, ensureInnerLife, mirrorInnerLife, recoverInnerFromState } from './inner-sync'
 import { todayDoings, traceTruth, traceSummaryLine, untracedClaim } from '../../shared/dayacts'
 import { carryLocalDateKey } from '../../shared/day-carry'
-import { answerVoiceFault, cleanVoice, repairAnswerText } from '../../shared/voice'
+import { answerVoiceFault, capAnswerSentences, cleanVoice, repairAnswerText } from '../../shared/voice'
 import { answerActKeys, answerRepeatFault, repairAnswerRepeats, repairAnswerSentenceRepeats } from '../../shared/repeat'
 import { openProjectOf } from '../../shared/projects'
 
@@ -922,6 +922,7 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
         console.log('inner life: answer leads with what is different instead of repeating sentences.')
         freshWords = cleanVoice(sentenceWords)
       }
+      freshWords = cleanVoice(capAnswerSentences(freshWords))
       const voiceFault = answerVoiceFault(freshWords, state)
       const copiesInsight = aliveInsights(inner).some((i) => keyOf(i.words) === keyOf(freshWords))
       if (copiesInsight) {

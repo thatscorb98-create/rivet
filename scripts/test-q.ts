@@ -113,8 +113,8 @@ import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWon
 import { plainWriting } from '../shared/words'
 import { meterFault, repairMeterText } from '../shared/meter'
 import { becauseSentence, clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
-import { tidyMeter, tidyPlainText, tidySpeech } from './mind/tidy'
-import { answerCloserOf, answerTenseFault, answerVoiceFault, isBarePlaceSentence, isSelfCommentSentence, lineEndsOnFragment, likeThingVoiceFault, normalizeAnswerTense, repairAnswerText, repairAnswerTense, repairDanglingQuote, repairLikeThing, repairMissingSubject, repairModalTense, repairStoredLikeThing, repairTenseBreak, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
+import { tidyAnswerLength, tidyMeter, tidyPlainText, tidySpeech } from './mind/tidy'
+import { answerCloserOf, answerTenseFault, answerVoiceFault, capAnswerSentences, isBarePlaceSentence, isSelfCommentSentence, lineEndsOnFragment, likeThingVoiceFault, normalizeAnswerTense, repairAnswerText, repairAnswerTense, repairDanglingQuote, repairLikeThing, repairMissingSubject, repairModalTense, repairStoredLikeThing, repairTenseBreak, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
 import { answerActKeys, answerListRepeatFault, answerRepeatFault, answerSentenceRepeatFault, repairAnswerRepeats, repairAnswerSentenceRepeats, sharedAnswerSentences, worldChangeBlockAt } from '../shared/repeat'
 import { filterAnswerRecentSay, isActSentence, normalizeSaySentence, pickRecentSayCandidate, recentSayOf, rememberRecentSay, repairRecentTailRows, seedRecentSay, splitSaySentences } from '../shared/recent-say'
 import { buildRealDayPage, dayHasRealRows, journalLineFromActs, journalLineFromTrace, journalLineNeedsOutcomeFix, journalLineNeedsProseFix, outcomeSentenceFault, pageEvents, pageIsRealDay, pageTitleIsRealDay } from './mind/pages'
@@ -23413,6 +23413,123 @@ check(634, 'q85 answer, recentSay and because writers drop every meter class and
   if (meterFault(old.decisions[0].because) || meterFault(old.decisions[0].think)) return 'a stored decision kept its meter'
   if (meterFault(old.dayReflection.text) || old.dayReflection.text !== 'I sat at the porch.') return `the stored reflection kept its meter: ${old.dayReflection.text}`
   if (tidyMeter(old) !== 0) return 'the stored meter repair is not idempotent'
+  return null
+})
+
+// Check 635: the q86 four-sentence live answer trims to three whole real
+// sentences; the first act, the real observation and the closing act stay.
+check(635, 'q86 answer length rule trims a four-sentence answer to three whole real sentences', () => {
+  const raw = 'I picked beans from the garden bed. The row was bare soil again. I stood still at the seat by the water until the cold went out of my hands. I piled the sand into a mound in the sandbox.'
+  const want = 'I picked beans from the garden bed. The row was bare soil again. I piled the sand into a mound in the sandbox.'
+  const got = capAnswerSentences(raw)
+  if (got !== want) return `capAnswerSentences gave: ${got}`
+  if (repairAnswerText(raw) !== want) return `repairAnswerText gave: ${repairAnswerText(raw)}`
+  const parts = got.split(/(?<=[.!?])\s+/)
+  if (parts.length !== 3) return `kept ${parts.length} sentences, not 3`
+  for (const p of parts) if (!raw.includes(p)) return `a kept sentence was cut or invented: ${p}`
+  if (answerVoiceFault(got)) return `the kept answer has a voice fault: ${answerVoiceFault(got)}`
+  if (capAnswerSentences(got) !== got) return 'the answer length rule is not idempotent'
+  // The runtime writer path stores the same three whole sentences.
+  const inner = emptyInnerLife()
+  const material = { insights: 1, dreams: 1, likes: 3, made: 1 }
+  const evs = addAnswer(inner, { words: raw, material, at: '2026-12-22T21:54:35.311Z' }, new Date('2026-12-22T21:54:35.311Z'))
+  if (!evs.length) return 'the answer writer refused the four-sentence live answer'
+  const stored = inner.answers[inner.answers.length - 1]?.words ?? ''
+  if (stored !== want) return `the answer writer stored: ${stored}`
+  return null
+})
+
+// Check 636: three or fewer whole sentences stay unchanged, and no repeated
+// sentence survives the trim.
+check(636, 'q86 answer length rule keeps three or fewer sentences unchanged and never repeats a sentence', () => {
+  const three = 'I went to the garden bed and cleared the last old piece of yard clutter. I painted the notice closed up in the art studio. I sat at the street bench and looked out over the yard in the late afternoon.'
+  if (capAnswerSentences(three) !== three) return `three sentences changed: ${capAnswerSentences(three)}`
+  const two = 'I planted a bean in the garden bed. The soil was dark.'
+  if (capAnswerSentences(two) !== two) return `two sentences changed: ${capAnswerSentences(two)}`
+  const one = 'I sat at the porch and looked out over the yard.'
+  if (capAnswerSentences(one) !== one) return `one sentence changed: ${capAnswerSentences(one)}`
+  const dup = 'I picked beans from the garden bed. The row was bare soil again. The row was bare soil again. I piled the sand into a mound in the sandbox.'
+  const trimmed = capAnswerSentences(dup)
+  const kept = trimmed.split(/(?<=[.!?])\s+/)
+  if (kept.length > 3) return `a repeated answer kept ${kept.length} sentences`
+  if (new Set(kept.map((x) => x.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim())).size !== kept.length)
+    return `a repeated sentence stayed: ${trimmed}`
+  if (answerVoiceFault(dup) !== 'answer is longer than three sentences')
+    return `the voice guard accepted four sentences: ${answerVoiceFault(dup)}`
+  return null
+})
+
+// Check 637: the q86 live snapshot repairs every stored answer over three
+// sentences to one to three whole ones, keeps every row's id and at, deletes
+// no row, and repairs the soul copy so a mirror cannot restore the long text.
+check(637, 'q86 stored answer repair trims every live answer over three sentences, keeps ids and ats, and is idempotent', () => {
+  const q = JSON.parse(readFileSync('scripts/fixtures/q86-answers-length.json', 'utf8'))
+  const s = structuredClone(q) as any
+  const soul = { memory: { innerLife: { answers: structuredClone(q.answers) } } }
+  const countOver = (rows: { words?: string }[]): number =>
+    rows.filter((a) => String(a.words ?? '').split(/(?<=[.!?])\s+/).filter(Boolean).length > 3).length
+  const beforeOver = countOver(s.answers)
+  if (beforeOver !== 386) return `the q86 fixture has ${beforeOver} answers over three sentences, not 386`
+  if (s.answers.length !== 1474) return `the q86 fixture has ${s.answers.length} answers, not 1474`
+  const keep = s.answers.map((a: any) => ({ id: a.id, at: a.at }))
+  const soulKeep = soul.memory.innerLife.answers.map((a: any) => ({ id: a.id, at: a.at }))
+  const recentBefore = s.recentSay.length
+  const fixes = tidyAnswerLength(s, soul)
+  if (fixes < 386) return `the stored answer repair changed only ${fixes} rows`
+  if (s.answers.length !== 1474) return `the stored answer repair deleted rows: ${s.answers.length}`
+  if (countOver(s.answers) !== 0) return `the q86 answers still have ${countOver(s.answers)} rows over three sentences`
+  if (countOver(soul.memory.innerLife.answers) !== 0) return 'the soul answer copy still has rows over three sentences'
+  if (s.recentSay.length !== recentBefore) return 'the recentSay repair deleted a row'
+  if (s.recentSay.some((r: any) => String(r.sentence ?? '').split(/(?<=[.!?])\s+/).filter(Boolean).length > 3))
+    return 'a recentSay row still runs over three sentences'
+  for (let i = 0; i < keep.length; i += 1) {
+    if (s.answers[i].id !== keep[i].id || s.answers[i].at !== keep[i].at)
+      return `a repaired answer changed its id or at at row ${i}`
+  }
+  for (let i = 0; i < soulKeep.length; i += 1) {
+    if (soul.memory.innerLife.answers[i].id !== soulKeep[i].id || soul.memory.innerLife.answers[i].at !== soulKeep[i].at)
+      return `a repaired soul answer changed its id or at at row ${i}`
+  }
+  for (const a of s.answers) {
+    const text = String(a.words ?? '')
+    const parts = text.split(/(?<=[.!?])\s+/).filter(Boolean)
+    if (parts.length < 1 || parts.length > 3) return `repaired row has ${parts.length} sentences at ${a.at}: ${text}`
+    if (parts.some((p) => !p.trim())) return `repaired row has an empty sentence at ${a.at}`
+    if (new Set(parts.map((p) => p.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim())).size !== parts.length)
+      return `repaired row repeats a sentence at ${a.at}: ${text}`
+    if (capAnswerSentences(text) !== text) return `repaired row is not at the fixed point at ${a.at}: ${text}`
+  }
+  if (tidyAnswerLength(s, soul) !== 0) return 'the stored answer length repair is not idempotent'
+  // The three live examples named in the brief keep their whole sentences.
+  const wantAt: Record<string, string> = {
+    '2026-12-22T21:54:35.311Z': 'I picked beans from the garden bed. The row was bare soil again. I piled the sand into a mound in the sandbox.',
+    '2026-12-22T21:03:52.245Z': 'I sat at the garden bed and cleared the last old piece of yard clutter, and the yard record updated. The clutter was gone. I cleared the clutter.',
+    '2026-12-22T21:09:37.402Z': 'I went to the garden bed and cleared the last old piece of yard clutter. I sat at the street bench and looked out over the yard in the late afternoon. I walked to the garden bed and carried the pot to a new place.',
+  }
+  for (const [at, want] of Object.entries(wantAt)) {
+    const row = s.answers.find((a: any) => a.at === at)
+    if (!row) return `the stored repair lost the live row at ${at}`
+    if (row.words !== want) return `the stored repair changed ${at} to: ${row.words}`
+  }
+  return null
+})
+
+// Check 638: a recentSay row that copied longer answer text is trimmed by the
+// same rule, and a stored four-sentence row keeps its id and at.
+check(638, 'q86 recentSay answer copies and a stored row trim by the same rule and keep their ids and ats', () => {
+  const s = blank() as any
+  const raw = 'I picked beans from the garden bed. The row was bare soil again. I stood still at the seat by the water until the cold went out of my hands. I piled the sand into a mound in the sandbox.'
+  const want = 'I picked beans from the garden bed. The row was bare soil again. I piled the sand into a mound in the sandbox.'
+  s.answers = [{ id: 'ans-live', at: '2026-12-22T21:54:35.311Z', words: raw }]
+  s.recentSay = [{ at: '2026-12-22T21:54:35.311Z', sentence: raw }]
+  if (!tidyAnswerLength(s)) return 'the stored repair changed nothing on a four-sentence row'
+  if (s.answers[0].words !== want) return `the stored row became: ${s.answers[0].words}`
+  if (s.answers[0].id !== 'ans-live' || s.answers[0].at !== '2026-12-22T21:54:35.311Z')
+    return 'the stored row lost its id or at'
+  if (s.recentSay[0].sentence !== want) return `the recentSay copy became: ${s.recentSay[0].sentence}`
+  if (s.recentSay.length !== 1) return 'the recentSay repair deleted the row'
+  if (s.recentSay[0].at !== '2026-12-22T21:54:35.311Z') return 'the recentSay row lost its at'
+  if (tidyAnswerLength(s) !== 0) return 'the recentSay answer copy repair is not idempotent'
   return null
 })
 

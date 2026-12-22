@@ -7,6 +7,7 @@ import { readTidy } from './tidy'
 import { placeLabelOf, placeNamesFromState, worldObjects, worldPlaces } from './places'
 import { todayDoings, todayPlaces, traceTruth, traceSummaryLine } from './dayacts'
 import { recentSayCandidateAllowed, rememberRecentSay, splitSaySentences } from './recent-say'
+import { capAnswerSentences } from './voice'
 
 /**
  * What he says back, from his real state and with no model call.
@@ -90,8 +91,9 @@ export function pickVariant(state: CreatureState, variants: string[]): string {
   const at = new Date().toISOString()
   const track = Array.isArray(state.recentSay)
   const finish = (line: string): string => {
-    if (track) rememberRecentSay(state, splitSaySentences(line), at)
-    return line
+    const whole = capAnswerSentences(line)
+    if (track) rememberRecentSay(state, splitSaySentences(whole), at)
+    return whole
   }
   if (!lastKey) return finish(pool[0]!)
   const start = him % pool.length

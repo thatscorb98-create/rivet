@@ -253,6 +253,110 @@ export const repairMissingSubject = (raw: unknown): string => {
   )
 }
 
+
+const CAP_SUBJECT_START_RE = /^(?:i|we|you|he|she|they|it|there|this|that|these|those|the|a|an|my|his|her|our|their|each|every|one|something|nothing)\b/i
+const CAP_LEAD_START_RE = /^(?:at|in|on|today|then|after|before|near|from|inside|outside|under|over|by|while|when|since|during)\b[\s\S]*\b(?:i|we|he|she|they)\b/i
+const CAP_FRAGMENT_START_RE = /^(?:only|just|simply|dark|light|cold|warm|felt|walking|returning|like|no|not|0|1|2|3|4|5|6|7|8|9)\b/i
+const CAP_IRREG_VERB_RE = /\b(?:is|are|was|were|am|be|been|being|has|have|had|do|does|did|can|could|will|would|shall|should|may|might|must|went|gone|go|goes|came|come|became|become|held|hold|kept|keep|left|leave|rested|rest|ended|end|filled|fill|turned|turn|settled|settle|grew|grow|stayed|stay|seemed|seem|felt|feel|knew|know|saw|see|found|find|made|make|sat|sit|stood|stand|set|lay|lies?|lit|read|wrote|write|took|take|put|cut|dug|dig|hung|hang|wove|weave|fed|feed|fell|fall|rose|rise|ran|run|ate|eat|drank|drink|slept|sleep|woke|wake|spoke|speak|said|say|told|tell|thought|think|brought|bring|bought|buy|caught|catch|taught|teach|fought|fight|drew|draw|drawn|threw|throw|thrown|blew|blow|blown|known|grown|shown|given|taken|written|spoken|broken|chosen|worn|torn|born)\b/i
+const CAP_PAST_VERB_RE = /\b(?:[a-z]{3,}ed|sat|stood|held|kept|left|made|found|saw|heard|dug|lit|read|wrote|set|put|cut|hung|wove|built)\b/i
+const CAP_GENERIC_RE = /\b(?:meaning|purposes?|final answers?|no answers?|what i had|what i did|what i am|the answer (?:is|was)|the days? pass(?:es)?|that was all|that is all|that is enough|these acts|each act|every act|these small acts|the doing was|each wonder|beyond that|not knowing why|without knowing|what it meant|same walked|that was what|what i left behind|asked of me|these moments|only knew|i did not know|i do not know)\b/i
+const CAP_WEAK_FIRST_RE = /^i\b[\s\S]*\b(?:did not know|do not know|did not need|did not have|did not had|only knew|had only|have only|was rivet|will not name|only the|had no|have no|no purpose|no meaning|i was here|i am here|that is all)\b/i
+const CAP_THING_RE = /\b(?:yard|garden|bed|row|soil|seed|seeds|bean|beans|green|greens|plant|plants|pot|pots|water|pond|seat|bench|street|porch|house|studio|easel|shelf|workbench|rail|footbridge|bridge|tree|sand|sandbox|mound|clutter|path|paths|reeds|mat|fire|pit|ash|stone|stones|jetty|paper|page|note|notice|board|picture|painting|carving|patch|clay|wood|plank|planks|hand|hands|cold|sun|light|sky|air|wind|rain|ground|grass|flower|flowers|leaf|leaves|net|bucket|barrow|wheelbarrow|spool|thread|cloth|box|crate|table|chair|door|window|roof|wall|fence|gate|stair|step|steps|frame|brush|pencil|crayon|paint|ink)\b/i
+const CAP_OBS_RE = /\b(?:was|were|is|are|became|looked out|watched|saw|noticed|held|stayed|remained|rested|filled|turned|cleared|opened|closed|settled|ended|lasted|glowed|shone|rose|fell|grew|went out|gone|bare|safe|clean|clear|empty|quiet|firm|cold|warm|grey|gray|dark|light)\b/i
+const CAP_OUTCOME_RE = /\b(?:again|now|still|already|gone|clear|opened|closed|empty|full|bare|dry|cold|warm|quiet|safe|held|firm|settled|set|ready|done|burning|rested|ended|lasted|went out|under|over|into|onto)\b/i
+
+const capEnded = (s: string): string => {
+  const t = cleanVoice(s)
+  return /[.!?]$/.test(t) ? t : `${t}.`
+}
+
+const isWholeAnswerSentence = (sentence: string): boolean => {
+  const s = cleanVoice(sentence)
+  if (!s) return false
+  const bare = s.replace(/[.!?]+$/g, '')
+  const words = bare.split(/\s+/).filter(Boolean)
+  if (words.length < 2) return false
+  if (CAP_FRAGMENT_START_RE.test(bare)) return false
+  if (!CAP_SUBJECT_START_RE.test(bare) && !CAP_LEAD_START_RE.test(bare)) return false
+  if (/^(?:and|but|or|so|because|which|that|who|then|while|until|with|without|as)\b/i.test(bare)) return false
+  if (isBarePlaceSentence(s)) return false
+  if (words.length === 2 && !/^(?:i|we|you|he|she|they|it)\s+(?:sat|stood|slept|woke|left|went|saw|dug|read|wrote|made|found|kept|held|put|cut|lit|ran|ate|drank|sang|felt|knew|had|was|is|did|do)\b/i.test(bare)) return false
+  if (!CAP_IRREG_VERB_RE.test(bare) && !CAP_PAST_VERB_RE.test(bare) && !CONCRETE_ACT_RE.test(bare)) return false
+  return true
+}
+
+const isWeakAnswerSentence = (sentence: string): boolean => {
+  const s = cleanVoice(sentence)
+  if (!s) return true
+  if (!isWholeAnswerSentence(s)) return true
+  const low = s.toLowerCase()
+  const concrete = CONCRETE_ACT_RE.test(low)
+  const startsAct = /^i\b/i.test(s) && concrete
+  const negativeI = /^i\s+(?:did not|do not|didn't|don't|cannot|can't|never|will not|won't)\b/i.test(s)
+  if (negativeI) return true
+  if (isSummaryCloserSentence(s) && !startsAct) return true
+  if (isSelfCommentSentence(s) && !startsAct) return true
+  if (CAP_GENERIC_RE.test(low) && !concrete) return true
+  if (CAP_WEAK_FIRST_RE.test(low)) return true
+  return false
+}
+
+const answerSentenceStrength = (sentence: string): number => {
+  const low = sentence.toLowerCase()
+  let score = 0
+  if (CAP_THING_RE.test(low)) score += 3
+  if (CAP_OBS_RE.test(low)) score += 3
+  if (/^(?:the|it|there|this|that|these|those|my|his|her)\b/i.test(sentence)) score += 2
+  if (/\b(?:because|so)\b/i.test(low)) score += 2
+  if (CAP_OUTCOME_RE.test(low)) score += 2
+  if (/\b(?:looked out|looked closely|watched|saw|noticed|held firm|was bare|were gone|was gone|settled|went out|rested|filled)\b/i.test(low)) score += 3
+  if (/^i\b/i.test(sentence) && CONCRETE_ACT_RE.test(low)) score += 1
+  return score
+}
+
+/**
+ * One shared answer length rule: keep at most three whole sentences.
+ * Keep the first act sentence, then the strongest real observation or outcome
+ * sentence, then the because or closing sentence; drop the rest. Never cut a
+ * clause, never keep a subjectless fragment, never repeat a sentence. Three or
+ * fewer distinct sentences stay unchanged. Idempotent.
+ */
+export const capAnswerSentences = (raw: unknown): string => {
+  const text = cleanVoice(raw)
+  if (!text) return ''
+  const sentences = splitSentences(text)
+  if (!sentences.length) return ''
+  const seen = new Set<string>()
+  const unique: string[] = []
+  for (const s of sentences) {
+    const key = normalizeSentence(s)
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    unique.push(s)
+  }
+  if (!unique.length) return ''
+  if (unique.length <= 3) return unique.join(' ')
+  const real = unique.filter((s) => !isWeakAnswerSentence(s))
+  const usable = real.length ? real : unique.slice(0, 3)
+  if (usable.length <= 3) return usable.map(capEnded).join(' ')
+  const first = usable[0]!
+  const after = usable.slice(1)
+  if (!after.length) return capEnded(first)
+  const closing = after[after.length - 1]!
+  const middle = after.slice(0, -1)
+  if (!middle.length) return [first, closing].map(capEnded).join(' ')
+  let best = middle[0]!
+  let bestScore = answerSentenceStrength(best)
+  for (const s of middle.slice(1)) {
+    const score = answerSentenceStrength(s)
+    if (score > bestScore) {
+      best = s
+      bestScore = score
+    }
+  }
+  return [first, best, closing].map(capEnded).join(' ')
+}
+
 /** The trailing summary closer of an answer, or '' when it ends on a real act. */
 export const answerCloserOf = (raw: unknown): string => {
   const sentences = splitSentences(cleanVoice(repairDanglingQuote(raw)))
@@ -903,7 +1007,7 @@ export const repairAnswerText = (raw: unknown, opts: AnswerVoiceOpts = {}): stri
     }
     if (trimmed) text = /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`
   }
-  return cleanVoice(text)
+  return capAnswerSentences(cleanVoice(text))
 }
 
 /** Reject an answer line that still has an unsourced digit or bare fragment. */
@@ -915,6 +1019,7 @@ export const answerVoiceFault = (raw: unknown, state?: CreatureState | null): st
   const digit = unsourcedDigitFault(s, state)
   if (digit) return digit
   if (lineEndsOnFragment(s)) return 'answer ends on a bare fragment'
+  if (splitSentences(s).length > 3) return 'answer is longer than three sentences'
   return ''
 }
 
