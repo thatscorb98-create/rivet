@@ -14,7 +14,7 @@ import { buildDayCloseLines, dayCloseLineGrounded } from '../../shared/day-carry
 import { buildRealDayPage, dayHasRealRows, journalLineFromTrace, journalLineNeedsProseFix } from './pages'
 import { tidyIntentionTrace } from './trace'
 import { isCurrentDayAt, repairAnswerText, repairStoredLikeThing, repairTenseBreak, syncPlanGoalSteps } from '../../shared/voice'
-import { repairAnswerRepeats } from '../../shared/repeat'
+import { repairAnswerRepeats, repairAnswerSentenceRepeats } from '../../shared/repeat'
 
 /**
  * The six places the yard really has. The old house had more, and its keys are
@@ -1153,12 +1153,43 @@ export function tidySpeech(state: CreatureState): number {
         const again = repairAnswerRepeats(fixed, priorTwo, state, a.at, true)
         if (again && again !== fixed) fixed = repairAnswerText(again, { previous, state, repairDigits: true, repairEndings: true })
       }
+      const prevAns = i > 0 ? chronological[i - 1] : undefined
+      if (prevAns) {
+        const sent = repairAnswerSentenceRepeats(fixed, { at: prevAns.at, words: String(prevAns.words ?? '') })
+        if (sent && sent !== fixed) fixed = repairAnswerText(sent, { previous, state, repairDigits: true, repairEndings: true })
+      }
     }
     if (fixed && fixed !== a.words) {
       a.words = fixed
       changed += 1
     }
     if (a.at && fixed) repairedWordsByAt.set(String(a.at), fixed)
+  }
+  // Compare sentences across the newest 121 answers, including the day
+  // boundary, so near-copy pairs lead with what is different and keep at most
+  // one repeated deed. This changes only the words field.
+  const recentAll = answers
+    .map((a, idx) => ({ a, idx, ms: Date.parse(String(a?.at ?? '')) || 0 }))
+    .sort((x, y) => x.ms - y.ms || x.idx - y.idx)
+    .slice(-121)
+  for (let i = 1; i < recentAll.length; i += 1) {
+    const cur = recentAll[i]!.a
+    const prev = recentAll[i - 1]!.a
+    if (!cur || typeof cur.words !== 'string' || !prev || typeof prev.words !== 'string') continue
+    let fixed = cur.words
+    const prevWindow = recentAll
+      .slice(Math.max(0, i - 6), i + 7)
+      .filter((x) => x.a !== cur)
+      .map((x) => String(x.a?.words ?? ''))
+    for (let pass = 0; pass < 2; pass += 1) {
+      const next = repairAnswerSentenceRepeats(fixed, { at: prev.at, words: String(prev.words ?? '') })
+      if (!next || next === fixed) break
+      fixed = repairAnswerText(next, { previous: prevWindow, state, repairDigits: true, repairEndings: true })
+    }
+    if (fixed && fixed !== cur.words) {
+      cur.words = fixed
+      changed += 1
+    }
   }
   const recentAnswerWords = chronological.slice(-12).map((x) => String(x?.words ?? ''))
   for (const t of (((state as unknown as { trace?: Record<string, unknown>[] }).trace) ?? [])) {
@@ -1203,6 +1234,19 @@ export function tidySpeech(state: CreatureState): number {
           changed += 1
         }
       }
+    }
+  }
+  // Keep every answer trace row in step with its stored answer words.
+  for (const t of (((state as unknown as { trace?: Record<string, unknown>[] }).trace) ?? [])) {
+    if (!t || t.action !== 'answer' || typeof t.words !== 'string') continue
+    const traceAt = Date.parse(String(t.at ?? ''))
+    const near = answers.find((a) => {
+      const at = Date.parse(String(a?.at ?? ''))
+      return Number.isFinite(at) && Number.isFinite(traceAt) && Math.abs(at - traceAt) <= 5
+    })
+    if (near && typeof near.words === 'string' && near.words !== t.words) {
+      t.words = near.words
+      changed += 1
     }
   }
   if (state.plan && Array.isArray((state.plan as unknown as { acts?: unknown }).acts) && syncPlanGoalSteps(state.plan, state.plan.goal)) changed += 1

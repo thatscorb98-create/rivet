@@ -1,7 +1,7 @@
 import type { CreatureState } from './types'
 import { keepsakesOf } from './keepsakes'
 import { sandboxOf } from './sandbox'
-import { cleanVoice, isSummaryCloserSentence } from './voice'
+import { cleanVoice, isSummaryCloserSentence, isTrailingCloserSentence, isSelfCommentSentence } from './voice'
 
 /**
  * Repeat guards for the world and for his answers.
@@ -313,6 +313,62 @@ function differentTraceClause(
     return /[.!?]$/.test(sentence) ? sentence : `${sentence}.`
   }
   return ''
+}
+
+const sentenceParts = (raw: unknown): { text: string; key: string }[] => {
+  const text = cleanVoice(raw)
+  if (!text) return []
+  return (text.match(/[^.!?]+[.!?]?/g) ?? [text])
+    .map((x) => cleanVoice(x))
+    .filter(Boolean)
+    .map((x) => ({
+      text: x,
+      key: x
+        .toLowerCase()
+        .replace(/^today\s+/, '')
+        .replace(/[^a-z0-9 ]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    }))
+    .filter((x) => x.key)
+}
+
+/** Normalized sentences shared by this answer and the previous one. */
+export function sharedAnswerSentences(raw: unknown, previousAnswer?: { at?: string; words?: string } | null): string[] {
+  if (!previousAnswer) return []
+  const prev = new Set(sentenceParts(previousAnswer.words).map((s) => s.key))
+  return sentenceParts(raw).filter((s) => prev.has(s.key)).map((s) => s.text)
+}
+
+/** A plain reason when the answer shares two or more sentences with the previous answer. */
+export function answerSentenceRepeatFault(raw: unknown, previousAnswer?: { at?: string; words?: string } | null): string {
+  const shared = sharedAnswerSentences(raw, previousAnswer)
+  if (shared.length < 2) return ''
+  return `answer shares ${shared.length} sentences with the previous answer`
+}
+
+/**
+ * Compare sentences with the previous answer, not just act phrases. When two
+ * or more sentences repeat, lead with the different sentences and keep at most
+ * one repeated deed. A full duplicate keeps one real sentence.
+ */
+export function repairAnswerSentenceRepeats(
+  raw: unknown,
+  previousAnswer?: { at?: string; words?: string } | null,
+): string {
+  const original = cleanVoice(raw)
+  if (!original || !previousAnswer) return original
+  const parts = sentenceParts(original)
+  const prev = new Set(sentenceParts(previousAnswer.words).map((s) => s.key))
+  const shared = parts.filter((s) => prev.has(s.key))
+  if (shared.length < 2) return original
+  const different = parts.filter((s) => !prev.has(s.key))
+  const sharedDeed = shared.find((s) => !isSummaryCloserSentence(s.text) && !isSelfCommentSentence(s.text))
+  if (different.length) {
+    return cleanVoice([...different.map((s) => s.text), sharedDeed?.text].filter(Boolean).join(' '))
+  }
+  const pick = sharedDeed ?? shared.find((s) => !isTrailingCloserSentence(s.text)) ?? shared[0]
+  return cleanVoice(pick?.text ?? original)
 }
 
 /**

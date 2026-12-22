@@ -190,12 +190,74 @@ export const isSummaryCloserSentence = (sentence: string): boolean => {
   return false
 }
 
+const CONCRETE_ACT_RE = /\b(?:sat|sit|sitting|stood|stand|looking|looked|look|watched|watch|walked|walk|watered|water|painted|paint|sawed|saw|swept|sweep|read|reads|wrote|write|carried|carry|pushed|push|tipped|tip|piled|pile|dug|dig|planted|plant|picked|pick|tended|tend|mended|mend|wove|weave|cut|hung|hang|fixed|fix|built|build|made|make|placed|place|set|left|leave|found|find|see|heard|hear|cleared|clear|cleaned|clean|moved|move|turned|turn|opened|open|closed|close|gathered|gather|laid|lay|lifted|lift|filled|fill|poured|pour|brushed|brush|wiped|wipe|scrubbed|scrub|weeded|weed|scraped|scrape|splashed|splash|floated|float|bailed|bail|coiled|coil|skipped|skip|crossed|cross|pinned|pin|carved|carve|whittled|whittle|lit|burned|burn|stoked|stoke)\b/i
+
+/**
+ * Shape test for a comment on himself, not a thing he did or saw. It reads the
+ * grammar of the sentence (first-person possession, knowing, saying, being, or
+ * an impersonal all-or-nothing verdict), so new wordings of the same shape are
+ * caught too. A sentence with a real concrete act verb or a plain thing in the
+ * yard is not a self-comment.
+ */
+export const isSelfCommentSentence = (sentence: string): boolean => {
+  const s = cleanVoice(sentence)
+  const low = normalizeSentence(s)
+  if (!low) return false
+  const concrete = CONCRETE_ACT_RE.test(low)
+  const meta = /\b(?:answer|answers|meaning|reason|explanation|point|question|words?|things?|more|nothing|anything|something|else|other|why|enough|all|count|spot|shape|whole|life|self)\b/.test(low)
+  if (/^i\b/i.test(low)) {
+    if (!concrete && /\b(?:am|was|have|had|know|knew|think|thought|say|said|tell|told|mean|meant|explain|understand|remember|forget|stay|remain|seem|feel|want|need|wish|hope|only|just|still|alone|done|finished|content|here)\b/.test(low)) return true
+    if (/\b(?:no other|nothing more|nothing else|no more|no answer|no meaning|do not know|don't know|cannot say|can't say|only know|only say|what i am|what i have|what i did|how i stay|all i have|that is all)\b/.test(low)) return true
+  }
+  if (/^(?:there|that|this|it)\b/i.test(low)) {
+    if (/\b(?:is|was|are|were)\b/.test(low) && meta && !concrete) return true
+    if (/^(?:that|this|it) is (?:all|enough|everything|the whole)\b/i.test(low)) return true
+  }
+  return false
+}
+
+/** A trailing closer is an old formula string or the self-comment shape. */
+export const isTrailingCloserSentence = (sentence: string): boolean =>
+  isSummaryCloserSentence(sentence) || isSelfCommentSentence(sentence)
+
+const BARE_PLACE_WORDS = /\b(?:i|you|he|she|we|they|is|are|was|were|has|have|had|reads?|said|says|stands?|sits?|waits?|lies?|grows?|looks?|faces?|watched|sat|painted|cleared|moved|dug|sawed|watered|read|picked|planted|kept|stayed|remained|became|seems?|feels?|crossed|bailed|weeded|swept|carried|pushed|tipped|piled|tended|mended|wove|hung|fixed|made|placed|left|found|saw|heard|opened|closed|turned|filled|poured|cut|lit|burned)\b/i
+
+/** True when a whole sentence is only a bare place phrase such as "At the house." */
+export const isBarePlaceSentence = (sentence: string): boolean => {
+  const t = cleanVoice(sentence).replace(/[.!?]+$/g, '')
+  if (!/^(?:at|in|on)\s+/i.test(t)) return false
+  const words = t.split(/\s+/).filter(Boolean)
+  if (words.length > 7) return false
+  if (BARE_PLACE_WORDS.test(t)) return false
+  return true
+}
+
+/** Fix a dangling quote so its punctuation sits outside the closing quote. */
+export const repairDanglingQuote = (raw: unknown): string => {
+  let s = cleanVoice(raw)
+  s = s.replace(/(['"])([^'"]*?)\s*([.!?])\s*\1/g, (_m, q: string, body: string, p: string) => `${q}${body}${q}${p}`)
+  s = s.replace(/\b(said|says|read|reads|wrote|writes)\s+(['"])([^'"]+?)[.!?]?\s*$/i, (_m, verb: string, q: string, body: string) => `${verb} ${q}${body.replace(/[.!?]+$/g, '')}${q}.`)
+  return cleanVoice(s)
+}
+
+/** Add the missing subject after a leading place phrase before a past-tense act. */
+export const repairMissingSubject = (raw: unknown): string => {
+  const s = cleanVoice(raw)
+  return cleanVoice(
+    s.replace(
+      /^((?:At|In|On)\s+(?:the\s+)?[^,.;!?]{1,60}?)\s+((?:[a-z]+ed|sat|dug|hung|wove|set|left|read|made|found|saw|heard|kept|held|put)\b)/i,
+      (m, place: string, verb: string) =>
+        /\b(?:i|you|he|she|we|they|is|are|was|were|has|have|reads?|said|says)\b/i.test(place) ? m : `${place} I ${verb}`,
+    ),
+  )
+}
+
 /** The trailing summary closer of an answer, or '' when it ends on a real act. */
 export const answerCloserOf = (raw: unknown): string => {
-  const sentences = splitSentences(cleanVoice(raw))
+  const sentences = splitSentences(cleanVoice(repairDanglingQuote(raw)))
   const out: string[] = []
   for (let i = sentences.length - 1; i >= 0; i -= 1) {
-    if (!isSummaryCloserSentence(sentences[i]!)) break
+    if (!isTrailingCloserSentence(sentences[i]!)) break
     out.unshift(sentences[i]!)
   }
   return out.join(' ')
@@ -237,18 +299,21 @@ export type AnswerVoiceOpts = {
 export const repairAnswerText = (raw: unknown, opts: AnswerVoiceOpts = {}): string => {
   const original = cleanVoice(raw)
   if (!original) return ''
-  let text = stripTrailingUntilFragment(repairTenseBreak(original))
+  let text = repairDanglingQuote(stripTrailingUntilFragment(repairTenseBreak(original)))
   let sentences = splitSentences(text)
+    .map((x) => repairMissingSubject(x))
+    .filter((x) => x && !isBarePlaceSentence(x))
+  if (!sentences.length) sentences = splitSentences(text)
   if (!sentences.length) return ''
   const keepMin = 1
-  while (sentences.length > keepMin && isSummaryCloserSentence(sentences[sentences.length - 1]!)) sentences.pop()
+  while (sentences.length > keepMin && isTrailingCloserSentence(sentences[sentences.length - 1]!)) sentences.pop()
   // a repeated or stored closer sentence is not kept, unless it is the only line
   const prev = opts.previous ?? []
   const stored = new Set(previousClosers(prev))
   while (sentences.length > 1) {
     const last = sentences[sentences.length - 1]!
     const key = normalizeSentence(last)
-    if (isSummaryCloserSentence(last) || stored.has(key)) {
+    if (isTrailingCloserSentence(last) || stored.has(key)) {
       sentences.pop()
       continue
     }

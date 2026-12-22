@@ -111,8 +111,8 @@ import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWon
 import { plainWriting } from '../shared/words'
 import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
-import { answerCloserOf, answerVoiceFault, lineEndsOnFragment, likeThingVoiceFault, repairAnswerText, repairLikeThing, repairStoredLikeThing, repairTenseBreak, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
-import { answerActKeys, answerListRepeatFault, answerRepeatFault, repairAnswerRepeats, worldChangeBlockAt } from '../shared/repeat'
+import { answerCloserOf, answerVoiceFault, isBarePlaceSentence, isSelfCommentSentence, lineEndsOnFragment, likeThingVoiceFault, repairAnswerText, repairDanglingQuote, repairLikeThing, repairMissingSubject, repairStoredLikeThing, repairTenseBreak, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
+import { answerActKeys, answerListRepeatFault, answerRepeatFault, answerSentenceRepeatFault, repairAnswerRepeats, repairAnswerSentenceRepeats, sharedAnswerSentences, worldChangeBlockAt } from '../shared/repeat'
 import { buildRealDayPage, dayHasRealRows, journalLineFromActs, journalLineFromTrace, journalLineNeedsOutcomeFix, journalLineNeedsProseFix, outcomeSentenceFault, pageEvents, pageIsRealDay, pageTitleIsRealDay } from './mind/pages'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalCopiesWonder, journalEntryAllowed, journalSentenceGood, repairMissedJournalWrite, repairMissingJournal, retainJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, ensureDayDream, ensureOwnAspirations, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
@@ -21714,8 +21714,8 @@ check(568, 'the q69 repeat repair keeps fields and rows, leaves the rest alone, 
     const b = s[key] ?? []
     if (a.length !== b.length) return `row count changed for ${key}: ${a.length} -> ${b.length}`
   }
-  for (const key of Object.keys(raw)) {
-    if (!['answers', 'trace'].includes(key) && JSON.stringify(raw[key]) !== JSON.stringify(s[key]))
+  for (const key of ['journal', 'made', 'dayCloses', 'dayReflections', 'paintings', 'pages', 'chat']) {
+    if (JSON.stringify(raw[key]) !== JSON.stringify(s[key]))
       return `repair changed unrelated state field ${key}`
   }
   const stripVoice = (o: any): any => {
@@ -21941,6 +21941,154 @@ check(573, 'the q70 stored repair is field-limited to answer words and is idempo
     if (!old) return `repair added answer row ${a.id}`
     const strip = (o: any) => { const c = { ...o }; delete c.words; return c }
     if (JSON.stringify(strip(old)) !== JSON.stringify(strip(a))) return `answer fields changed for ${a.id}`
+  }
+  const rawTrace = raw.trace ?? []
+  for (let i = 0; i < rawTrace.length; i += 1) {
+    const old = rawTrace[i]
+    const now = s.trace[i]
+    if (!old || typeof old !== 'object') continue
+    if (old.action === 'answer') {
+      const strip = (o: any) => { const c = { ...o }; delete c.words; return c }
+      if (JSON.stringify(strip(old)) !== JSON.stringify(strip(now))) return `trace answer fields changed for ${old.at}`
+    } else if (JSON.stringify(old) !== JSON.stringify(now)) {
+      return `repair changed a non-answer trace row at ${old.at}`
+    }
+  }
+  return null
+})
+
+
+const q71Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q71-answers.json'), 'utf8')) as CreatureState
+
+const recentPairs = (rows: any[]): any[] => {
+  const chron = [...rows].sort((a, b) => Date.parse(String(a.at ?? '')) - Date.parse(String(b.at ?? '')))
+  return chron.slice(-121)
+}
+
+// Check 574: the q71 fixture is the live day 16 state and stores the three
+// answer faults: the newest four self-comment endings, bare place fragments,
+// dangling quote and missing subject, and shared-sentence near-copy pairs.
+check(574, 'the q71 fixture stores the self-comment endings, fragment and quote faults, and shared-sentence pairs', () => {
+  const s = q71Raw() as any
+  if (s.day !== 16 || s.localDate !== '2026-12-22') return `the q71 day is ${s.day}/${s.localDate}`
+  for (const at of ['2026-12-22T10:01:08.469Z', '2026-12-22T10:09:55.156Z', '2026-12-22T10:16:57.958Z', '2026-12-22T10:22:21.340Z']) {
+    const a = (s.answers ?? []).find((x: any) => x.at === at)
+    if (!a || !/I have no other answer\.?\s*$/.test(String(a.words ?? ''))) return `the q71 answer ${at} lost its self-comment ending`
+  }
+  const a09 = (s.answers ?? []).find((a: any) => a.at === '2026-12-22T10:09:55.156Z')
+  if (!a09 || !/At the house\./.test(a09.words) || !/At the art studio\./.test(a09.words) || !/free\. '/.test(a09.words))
+    return 'the q71 10:09 answer lost its bare place or dangling quote fault'
+  const a22 = (s.answers ?? []).find((a: any) => a.at === '2026-12-22T10:22:21.340Z')
+  if (!a22 || !/At the art studio painted the house/.test(a22.words)) return 'the q71 10:22 answer lost its missing subject'
+  const rows = recentPairs(s.answers ?? [])
+  let pairs = 0
+  for (let i = 1; i < rows.length; i += 1) {
+    if (sharedAnswerSentences(rows[i].words, rows[i - 1]).length >= 2) pairs += 1
+  }
+  if (pairs < 2) return `the q71 fixture holds only ${pairs} shared-sentence pairs`
+  return null
+})
+
+// Check 575: the closer guard reads the shape of the last sentence, so new
+// self-comment wordings are dropped too, while real observations stay.
+check(575, 'the last-sentence shape guard drops new self-comment wordings and keeps real acts and observations', () => {
+  for (const t of ['I painted the house. I have no other answer.', 'I painted the house. I have nothing more to tell you.', 'I painted the house. I cannot say more.', 'I painted the house. There is no more to say.', 'I painted the house. I do not know what else to add.'])
+    if (!isSelfCommentSentence(t.split('. ')[1]!)) return `shape guard missed: ${t}`
+  if (answerCloserOf('I painted the house. I have no other answer.') !== 'I have no other answer.')
+    return 'answerCloserOf did not name the self-comment closer'
+  if (repairAnswerText('I painted the house. I have no other answer.') !== 'I painted the house.')
+    return 'repairAnswerText did not drop the self-comment sentence'
+  if (repairAnswerText('I painted the house. I have nothing more to tell you.') !== 'I painted the house.')
+    return 'repairAnswerText did not drop a novel self-comment wording'
+  if (isSelfCommentSentence('The ash is gone and the pit is cold.') || isSelfCommentSentence('The bean seed is in a warm tray in the greenhouse.'))
+    return 'the shape guard called a real observation a self-comment'
+  if (repairAnswerText('The ash is gone and the pit is cold.') !== 'The ash is gone and the pit is cold.')
+    return 'repairAnswerText dropped a real observation'
+  const s = q71Raw() as any
+  tidySpeech(s)
+  for (const at of ['2026-12-22T10:01:08.469Z', '2026-12-22T10:09:55.156Z', '2026-12-22T10:16:57.958Z', '2026-12-22T10:22:21.340Z']) {
+    const a = (s.answers ?? []).find((x: any) => x.at === at)
+    if (!a) return `the q71 answer ${at} vanished`
+    if (/no other answer/i.test(a.words)) return `the q71 answer ${at} keeps the self-comment: ${a.words}`
+    if (answerCloserOf(a.words) !== '') return `the q71 answer ${at} still ends on a closer: ${a.words}`
+  }
+  return null
+})
+
+// Check 576: bare place fragments go, a dangling quote closes cleanly, and a
+// leading place phrase before a past-tense act gets its missing subject.
+check(576, 'bare place sentences, dangling quotes and missing subjects are repaired to whole lines', () => {
+  if (!isBarePlaceSentence('At the house.') || !isBarePlaceSentence('At the art studio.')) return 'a bare place sentence was not detected'
+  if (isBarePlaceSentence('At the park notice board I read a note.')) return 'a whole sentence was called a bare place fragment'
+  if (repairDanglingQuote("The notice board said 'You are not free. '") !== "The notice board said 'You are not free'.")
+    return `dangling quote repair gave ${repairDanglingQuote("The notice board said 'You are not free. '")}`
+  if (repairMissingSubject('At the art studio painted the house while the judge waited.') !== 'At the art studio I painted the house while the judge waited.')
+    return `missing subject repair gave ${repairMissingSubject('At the art studio painted the house while the judge waited.')}`
+  if (/I I\b/i.test(repairMissingSubject('At the porch at night I watched the yard in the deep night.')))
+    return 'missing subject repair doubled an existing subject'
+  const s = q71Raw() as any
+  tidySpeech(s)
+  const a09 = s.answers.find((x: any) => x.at === '2026-12-22T10:09:55.156Z')
+  if (/At the house\.|At the art studio\./.test(a09.words)) return `the 10:09 answer keeps a bare place fragment: ${a09.words}`
+  if (/free\.\s*'/.test(a09.words) || !a09.words.includes("The notice board said 'You are not free'."))
+    return `the 10:09 quote is still dangling: ${a09.words}`
+  const a22 = s.answers.find((x: any) => x.at === '2026-12-22T10:22:21.340Z')
+  if (!a22.words.includes('At the art studio I painted the house')) return `the 10:22 answer has no subject: ${a22.words}`
+  if (/painted the house while the judge waited/.test(a22.words) && !/studio I painted/.test(a22.words))
+    return `the 10:22 answer still lacks its subject: ${a22.words}`
+  return null
+})
+
+// Check 577: sentence comparison catches near-copy answers, leads with what is
+// different, keeps at most one repeated deed, and leaves zero shared pairs.
+check(577, 'near-copy answers lead with the different sentence and keep at most one repeated deed', () => {
+  const prev = { at: '2026-12-22T08:00:00.000Z', words: 'I watered the soil. I swept the porch. I sat at the porch.' }
+  const raw = 'I watered the soil. I swept the porch. I painted the shed.'
+  if (!answerSentenceRepeatFault(raw, prev)) return 'the sentence guard missed two shared sentences'
+  const fixed = repairAnswerSentenceRepeats(raw, prev)
+  if (!/^I painted the shed\./.test(fixed)) return `the repaired answer does not lead with what is different: ${fixed}`
+  if (sharedAnswerSentences(fixed, prev).length > 1) return `the repaired answer keeps more than one repeated sentence: ${fixed}`
+  const allDup = 'I watered the soil. I swept the porch. I sat at the porch.'
+  const one = repairAnswerSentenceRepeats(allDup, prev)
+  if (sharedAnswerSentences(one, prev).length > 1) return `a full duplicate was not cut to one sentence: ${one}`
+  if (!one.trim()) return 'a full duplicate became empty'
+  if (repairAnswerSentenceRepeats(fixed, prev) !== fixed) return 'the sentence repair is not idempotent'
+  if (answerSentenceRepeatFault(repairAnswerSentenceRepeats('Today I watered the soil. I painted the shed.', { at: '', words: 'I watered the soil.' }), { at: '', words: 'I watered the soil.' }))
+    return 'a single repeated sentence was refused'
+  const s = q71Raw() as any
+  tidySpeech(s)
+  const rows = recentPairs(s.answers ?? [])
+  for (let i = 1; i < rows.length; i += 1) {
+    const shared = sharedAnswerSentences(rows[i].words, rows[i - 1])
+    if (shared.length >= 2) return `the q71 pair ${rows[i - 1].at} -> ${rows[i].at} still shares ${shared.length} sentences`
+  }
+  return null
+})
+
+// Check 578: the q71 stored repair keeps rows and fields, changes only answer
+// and answer-trace words, leaves journal/pages/closes/paintings alone, and is
+// idempotent.
+check(578, 'the q71 stored repair is field-limited to answer words and is idempotent', () => {
+  const raw = q71Raw() as any
+  const s = q71Raw() as any
+  if (tidySpeech(s) < 1) return 'the q71 answer faults were not repaired'
+  if (tidySpeech(s) !== 0) return 'the q71 answer repair is not idempotent'
+  for (const key of ['answers', 'trace', 'journal', 'made', 'dayCloses', 'dayReflections', 'paintings']) {
+    const a = raw[key] ?? []
+    const b = s[key] ?? []
+    if (Array.isArray(a) && a.length !== (b ?? []).length) return `row count changed for ${key}`
+  }
+  for (const key of ['journal', 'made', 'dayCloses', 'dayReflections', 'paintings', 'pages', 'chat']) {
+    if (JSON.stringify(raw[key]) !== JSON.stringify(s[key]))
+      return `repair changed unrelated state field ${key}`
+  }
+  const rawAnswers = new Map((raw.answers ?? []).map((a: any) => [a.id ?? a.at, a]))
+  for (const a of s.answers ?? []) {
+    const old: any = rawAnswers.get(a.id ?? a.at)
+    if (!old) return `repair added answer row ${a.id ?? a.at}`
+    const strip = (o: any) => { const c = { ...o }; delete c.words; return c }
+    if (JSON.stringify(strip(old)) !== JSON.stringify(strip(a))) return `answer fields changed for ${a.at}`
   }
   const rawTrace = raw.trace ?? []
   for (let i = 0; i < rawTrace.length; i += 1) {

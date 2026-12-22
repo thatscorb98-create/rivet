@@ -36,7 +36,7 @@ import { applyInnerEvents, ensureInnerLife, mirrorInnerLife, recoverInnerFromSta
 import { todayDoings, traceTruth, traceSummaryLine, untracedClaim } from '../../shared/dayacts'
 import { carryLocalDateKey } from '../../shared/day-carry'
 import { answerVoiceFault, cleanVoice, repairAnswerText } from '../../shared/voice'
-import { answerActKeys, answerRepeatFault, repairAnswerRepeats } from '../../shared/repeat'
+import { answerActKeys, answerRepeatFault, repairAnswerRepeats, repairAnswerSentenceRepeats } from '../../shared/repeat'
 import { openProjectOf } from '../../shared/projects'
 
 /**
@@ -910,13 +910,18 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
         }),
       )
       if (voicedWords !== groundedWords) console.log('inner life: answer trimmed to end on its last real act.')
-      const freshWords = repairAnswerRepeats(
+      let freshWords = repairAnswerRepeats(
         voicedWords,
         inner.answers.slice(-2).map((a) => ({ at: a.at, words: a.words })),
         state,
         now.toISOString(),
       )
       if (freshWords !== voicedWords) console.log('inner life: answer trimmed so an act from the last two answers is not named again.')
+      const sentenceWords = repairAnswerSentenceRepeats(freshWords, inner.answers.slice(-1)[0])
+      if (sentenceWords && sentenceWords !== freshWords) {
+        console.log('inner life: answer leads with what is different instead of repeating sentences.')
+        freshWords = cleanVoice(sentenceWords)
+      }
       const voiceFault = answerVoiceFault(freshWords, state)
       const copiesInsight = aliveInsights(inner).some((i) => keyOf(i.words) === keyOf(freshWords))
       if (copiesInsight) {
@@ -925,7 +930,7 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
         console.log(`inner life: answer refused, ${voiceFault}.`)
       } else if (answerRepeatFault(freshWords, inner.answers.slice(-2), state)) {
         console.log(`inner life: answer refused, ${answerRepeatFault(freshWords, inner.answers.slice(-2), state)}.`)
-      } else if (/\bi have no answer\b|\bonly the soil\b|keep walking the same paths|circling the same questions|without finding answers/i.test(freshWords)) {
+      } else if (/\bi have no (?:other )?answer\b|\bonly the soil\b|keep walking the same paths|circling the same questions|without finding answers/i.test(freshWords)) {
         console.log('inner life: answer refused, it repeats the no-answer loop.')
       } else {
         const evs = addAnswer(inner, { words: freshWords, material: materialNow, at: now.toISOString(), state }, now)
