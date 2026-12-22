@@ -23298,6 +23298,7 @@ check(631, 'q79 live snapshot holds both garbled classes, open question about wo
   if (!/famCan = can\.filter\(\(o\) => famAct\(o\) \|\| o\.name === 'obey' \|\| famWalk\(o\) \|\| o\.name === 'request'\)/.test(loop)) return 'the part family filter still drops the request offer before the model sees it'
   if (!/freeCan = can\.filter\(\(o\) => free\.includes\(String\(o\.name\)\) \|\| o\.name === 'obey' \|\| o\.name === 'request'\)/.test(loop)) return 'the free time filter still drops the request offer'
   if (!loop.includes("const requestOff = can.filter((o) => o.name === 'request' && !job.includes(o))")) return 'the after-walk filter still drops the request offer'
+  if (!loop.includes("const requestNow = answeredBefore ? can.find((o) => o.name === 'request') : undefined\n    if (requestNow) can = [requestNow]")) return 'the eligible request after an answered one is still buried beside other acts in the prompt'
   return null
 })
 

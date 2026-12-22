@@ -2034,6 +2034,11 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const local = pool.length ? chooseLocal(state, soul, pool) : null
     // The block is a real choice whatever the yard would have picked first:
     // he chooses from every offered act, including walks, rest and thinking.
+    // Once Corbin has answered one of his requests, the next eligible request
+    // must not be buried beside thirty walks when it comes round again.
+    const answeredBefore = (state.hisRequests ?? []).some((r) => r.status === 'answered')
+    const requestNow = answeredBefore ? can.find((o) => o.name === 'request') : undefined
+    if (requestNow) can = [requestNow]
     const observation = observeOf({ view, can, cannot, now: clockNow(), blockLeft: remaining, last, recalled: recalledBlock.items })
     // a true notice of one of his own real things is kept once for the day
     {
