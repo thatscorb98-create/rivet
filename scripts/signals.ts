@@ -13,7 +13,7 @@
 import type { CreatureState } from '../shared/types'
 import { answerOpenAsk, openAskRows, openHisAsks, reconcileAsks } from '../shared/asks'
 import { addWonder } from '../shared/wonders'
-import { answerRequest, repairSelfAnsweredRequests, requestsOf } from '../shared/requests'
+import { answerRequest, repairRequestAnswerLeaks, repairSelfAnsweredRequests, requestsOf } from '../shared/requests'
 
 const URL = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
@@ -127,6 +127,7 @@ export function applySignals(state: CreatureState, signals: Signal[]): string[] 
   const heard: string[] = []
   // an old self-answered request waits for Corbin again, keeping his words
   repairSelfAnsweredRequests(state)
+  repairRequestAnswerLeaks(state)
   const board = state.board ?? []
   const requests = state.requests ?? []
   let chat = state.chat ?? []
@@ -171,7 +172,7 @@ export function applySignals(state: CreatureState, signals: Signal[]): string[] 
         }
         const answered = answerRequest(state, request.id, said, new Date(s.at))
         if (!answered) continue
-        chat = [...chat, { at: s.at, from: 'person' as const, text: said }]
+        chat = [...chat, { at: s.at, from: 'person' as const, text: said, requestId: answered.id }]
         heard.push(
           `The person answered your request "${answered.text}" on day ${answered.answeredDay ?? dayOf(s.at)} in his own words: "${answered.answer}". He answered you. Take it as settled and act on it.`,
         )

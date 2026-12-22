@@ -705,6 +705,8 @@ export type Try = {
  */
 export type ChatLine = {
   at: string
+  /** set when this person line is Corbin's answer to a world request, not a question */
+  requestId?: string
   from: 'person' | 'him'
   text: string
   /** his own question: true while it waits for an answer */

@@ -196,6 +196,8 @@ type ChatLine = {
   open?: boolean
   answer?: string
   answeredAt?: string
+  /** set on Corbin's line answering a world request, never a question */
+  requestId?: string
 }
 
 type Host = {
@@ -329,7 +331,7 @@ export function askRows(state: object): AskRow[] {
     }
     const reply = chat
       .filter((c) => {
-        if (!c || c.from !== 'person' || !clean(c.text)) return false
+        if (!c || c.from !== 'person' || !clean(c.text) || c.requestId) return false
         const ms = timeOf(clean(c.at))
         return Number.isFinite(ms) && ms > askedMs && ms < nextAskMs && answerFitsAsk(r.text, clean(c.text))
       })

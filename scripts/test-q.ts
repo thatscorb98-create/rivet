@@ -170,7 +170,7 @@ import {
 } from '../shared/asks'
 import { madePageHrefOk, repairMadePages } from './mind/brief'
 import { applySignals } from './signals'
-import { repairSelfAnsweredRequests, requestRows, smallRequest, waitingRequest } from '../shared/requests'
+import { repairRequestAnswerLeaks, repairSelfAnsweredRequests, requestRows, smallRequest, waitingRequest } from '../shared/requests'
 import { lineReply, readWork, workOf } from './mind/work'
 import { fixIntent, localIntent, parseIntent } from './mind/intent'
 import { placeInText, placeLabelOf, placeNamesFromState, worldObjects } from '../shared/places'
@@ -23018,6 +23018,9 @@ check(621, 'q78 no self-answer while Corbin has not answered', () => {
 // Check 622: an answer signal with a request id marks that request answered and keeps Corbin's words.
 check(622, 'q78 answer signal with request id marks the request answered and keeps Corbin\'s words', () => {
   const s = blank()
+  const host = s as unknown as { hisAsks?: { id: string; text: string; at: string; about: string }[]; chat?: unknown[] }
+  host.hisAsks = [{ id: 'a-open-q', text: 'how do I get brushes that do not leave streaks?', at: '2026-12-17T18:16:40.321Z', about: 'world' }]
+  host.chat = [{ at: '2026-12-17T18:16:40.321Z', from: 'him', text: 'how do I get brushes that do not leave streaks?', open: true }]
   const request = perform({ state: s, soul: defaultSoul(), action: 'request', params: { text: 'a light to see the bean in the dark' }, now: new Date('2026-12-22T19:05:00.000Z'), secs: 60, madeDir: '/tmp/rivet-test-made' })
   if (!request.success) return `the request was refused: ${request.message}`
   const id = waitingRequest(s)?.id ?? ''
@@ -23033,7 +23036,13 @@ check(622, 'q78 answer signal with request id marks the request answered and kee
   if (waitingRequest(s)) return 'the answered request is still waiting'
   if (!heard.some((l) => l.includes(answer) && /request/i.test(l))) return 'Rivet did not hear Corbin\'s answer'
   if (!(s.heard ?? []).some((l) => l.includes(answer))) return 'the answer did not reach his heard lines for the next act'
-  if (!(s.chat ?? []).some((c) => c.from === 'person' && c.text === answer)) return 'Corbin\'s answer is not in chat'
+  const chatLine = (s.chat ?? []).find((c) => c.from === 'person' && c.text === answer) as { requestId?: string } | undefined
+  if (!chatLine) return 'Corbin\'s answer is not in chat'
+  if (chatLine.requestId !== id) return 'Corbin\'s request answer is not tagged with the request id'
+  const asks = askRows(s)
+  if (asks.length !== 1 || asks[0].status !== 'open' || asks[0].answer) return 'the request answer closed a question by mistake'
+  const askLine = (s.chat ?? []).find((c) => c.from === 'him' && c.text === host.hisAsks![0].text) as { open?: boolean; answer?: string } | undefined
+  if (!askLine || askLine.open !== true || askLine.answer) return 'the question chat line was closed by the request answer'
   return null
 })
 
@@ -23085,6 +23094,32 @@ check(624, 'q78 asks tab shows input and send only for waiting rows and never se
   if (list.map((r) => r.id).join(',') !== 'q-new,q-old,q-answered') return `request rows are not open first newest then done: ${list.map((r) => r.id).join(',')}`
   if (list[0].day !== '2026-12-22' || list[2].answeredDay !== '2026-12-21' || list[2].answer !== 'use the blue jug')
     return 'request rows lost the day or Corbin\'s answer'
+  return null
+})
+
+// Check 626: an old request answer that leaked into a question is repaired back out.
+check(626, 'q78 stored request answer leak into a question is repaired and the question stays open', () => {
+  const s = blank()
+  const host = s as unknown as { hisRequests?: unknown[]; hisAsks?: unknown[]; chat?: unknown[] }
+  const answer = 'The small lantern is on the bench.'
+  host.hisRequests = [{ id: 'q-leak', text: 'a light to see the bean', at: '2026-12-21T05:00:00.000Z', status: 'answered', answer, answeredAt: '2026-12-22T19:12:29.418Z', answeredBy: 'Corbin', answeredDay: '2026-12-22' }]
+  host.hisAsks = [
+    { id: 'a-brushes', text: 'how do I get brushes that do not leave streaks?', at: '2026-12-17T18:16:40.321Z', answer, answeredAt: '2026-12-22T19:12:29.418132+00:00' },
+    { id: 'a-open', text: 'what changes my choices?', at: '2026-12-21T10:00:00.000Z' },
+  ]
+  host.chat = [
+    { at: '2026-12-17T18:16:40.321Z', from: 'him', text: 'how do I get brushes that do not leave streaks?', open: false, answer, answeredAt: '2026-12-22T19:12:29.418132+00:00' },
+    { at: '2026-12-22T19:12:29.418132+00:00', from: 'person', text: answer },
+  ]
+  const fixed = repairRequestAnswerLeaks(s)
+  if (!fixed.length) return 'the leaked request answer was not repaired'
+  const rows = askRows(s)
+  if (rows.some((r) => r.status === 'answered' || r.answer)) return 'a question still holds the request answer'
+  const line = (host.chat as { from?: string; text?: string; open?: boolean; answer?: string; requestId?: string }[]).find((c) => c.from === 'him')
+  if (!line || line.open !== true || line.answer) return 'the question chat line was not reopened'
+  const person = (host.chat as { from?: string; text?: string; requestId?: string }[]).find((c) => c.from === 'person')
+  if (!person || person.requestId !== 'q-leak') return 'the request answer chat line is not tagged with the request id'
+  if (!requestRows(s).some((r) => r.id === 'q-leak' && r.status === 'answered' && r.answer === answer)) return 'the request answer was lost during repair'
   return null
 })
 

@@ -160,6 +160,70 @@ export function repairSelfAnsweredRequests(state: object): string[] {
   return fixed
 }
 
+
+type LeakChat = {
+  at?: string
+  from?: string
+  text?: string
+  open?: boolean
+  answer?: string
+  answeredAt?: string
+  requestId?: string
+}
+type LeakAsk = { id?: string; text?: string; answer?: string; answeredAt?: string }
+type LeakHost = Host & {
+  chat?: LeakChat[]
+  hisAsks?: LeakAsk[]
+  ask?: LeakAsk | null
+}
+
+const sameMoment = (a?: string, b?: string): boolean => {
+  const x = Date.parse(a ?? '')
+  const y = Date.parse(b ?? '')
+  return Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) < 5000
+}
+
+/**
+ * Keep Corbin's answer to a world request out of his questions.
+ *
+ * A request answer was once saved into chat and could be read as an answer to
+ * an older open question. Tag its person line with the request id, and reopen
+ * any question that got the request answer by mistake.
+ */
+export function repairRequestAnswerLeaks(state: object): string[] {
+  const host = state as LeakHost
+  const fixed: string[] = []
+  for (const req of host.hisRequests ?? []) {
+    if (!req || req.answeredBy !== 'Corbin' || !req.answer || !req.answeredAt) continue
+    for (const c of host.chat ?? []) {
+      if (!c) continue
+      if (c.from === 'person' && c.text === req.answer && sameMoment(c.at, req.answeredAt) && !c.requestId) {
+        c.requestId = req.id
+        fixed.push(`chat:${req.id}`)
+      }
+      if (c.from === 'him' && c.answer === req.answer && sameMoment(c.answeredAt, req.answeredAt)) {
+        c.open = true
+        delete c.answer
+        delete c.answeredAt
+        fixed.push(`chat-ask:${req.id}`)
+      }
+    }
+    for (const a of host.hisAsks ?? []) {
+      if (a && a.answer === req.answer && sameMoment(a.answeredAt, req.answeredAt)) {
+        delete a.answer
+        delete a.answeredAt
+        fixed.push(`ask:${a.id ?? req.id}`)
+      }
+    }
+    if (host.ask && host.ask.answer === req.answer && sameMoment(host.ask.answeredAt, req.answeredAt)) {
+      delete host.ask.answer
+      delete host.ask.answeredAt
+      fixed.push(`ask:${req.id}`)
+    }
+  }
+  return fixed
+}
+
 const dayOf = (iso: string): string => {
   const at = String(iso ?? '').trim()
   return /^\d{4}-\d{2}-\d{2}/.test(at) ? at.slice(0, 10) : ''
