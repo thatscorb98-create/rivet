@@ -153,10 +153,10 @@
     }
   ],
   "facing": -1.5707963267948966,
-  "hour": 8.5,
+  "hour": 8.52,
   "localDate": "2026-12-22",
   "lastAction": "seat",
-  "lastResult": "You walked to the seat by the water. A wooden seat facing the water.",
+  "lastResult": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
   "thought": "looking at the porch",
   "thoughtAt": "2026-12-22T13:30:13.665Z",
   "resting": false,
@@ -209,7 +209,7 @@
         "endedAt": "2026-12-22T13:31:06.068Z"
       }
     ],
-    "decided": 3,
+    "decided": 4,
     "day": "2026-12-22",
     "parts": [
       {
@@ -537,11 +537,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-22T13:18:49.715Z",
-      "kind": "act",
-      "text": "You stopped at the park notice board and read the top notice: \"You are not free\""
-    },
-    {
       "at": "2026-12-22T13:20:09.645Z",
       "kind": "act",
       "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
@@ -615,6 +610,11 @@
       "at": "2026-12-22T13:30:46.068Z",
       "kind": "act",
       "text": "You walked to the seat by the water. A wooden seat facing the water."
+    },
+    {
+      "at": "2026-12-22T13:31:06.168Z",
+      "kind": "act",
+      "text": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is."
     }
   ],
   "letters": [
@@ -10052,7 +10052,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 18871,
+  "signalsSeenId": 18872,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10243,44 +10243,9 @@
   ],
   "worker": {
     "run": "51069710132",
-    "at": "2026-12-22T13:30:46.074Z"
+    "at": "2026-12-22T13:31:06.171Z"
   },
   "events": [
-    {
-      "at": "2026-12-22T13:29:01.493Z",
-      "kind": "observe",
-      "text": "You are at the garden bed. Dark soil with two named rows, a seed and a can by the bed. — Your body is doing this: walking to the garden bed."
-    },
-    {
-      "at": "2026-12-22T13:29:01.494Z",
-      "kind": "decide",
-      "text": "arrival: stand at garden"
-    },
-    {
-      "at": "2026-12-22T13:29:01.494Z",
-      "kind": "error",
-      "text": "the yard does not offer stand here"
-    },
-    {
-      "at": "2026-12-22T13:29:01.495Z",
-      "kind": "worker",
-      "text": "the block closed: 1 acts over 20 of 300 seconds: walk to the garden bed"
-    },
-    {
-      "at": "2026-12-22T13:29:08.105Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
-    {
-      "at": "2026-12-22T13:29:08.560Z",
-      "kind": "observe",
-      "text": "It is day 16, 08:28. The light is morning light, low and clean. clear, the sea doing its one colour. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about"
-    },
-    {
-      "at": "2026-12-22T13:29:08.560Z",
-      "kind": "recall",
-      "text": "stood at the loose stones and set one stone on the cairn, completing it to five stones · next: sit at the water seat and wait the full five minutes, then plant a bean and paint the water band in three"
-    },
     {
       "at": "2026-12-22T13:29:08.560Z",
       "kind": "decide",
@@ -10451,6 +10416,42 @@
       "at": "2026-12-22T13:30:46.074Z",
       "kind": "memory",
       "text": "kept: You walked to the seat by the water. A wooden seat facing the water."
+    },
+    {
+      "at": "2026-12-22T13:31:06.145Z",
+      "kind": "intention",
+      "text": "the making need is high, so the act is real work here: shift"
+    },
+    {
+      "at": "2026-12-22T13:31:06.165Z",
+      "kind": "observe",
+      "text": "It is day 16, 08:31. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the seat by the water. A wooden seat facing the water."
+    },
+    {
+      "at": "2026-12-22T13:31:06.166Z",
+      "kind": "decide",
+      "text": "arrival: stand at seat"
+    },
+    {
+      "at": "2026-12-22T13:31:06.166Z",
+      "kind": "decide",
+      "text": "high making need: shift is a real change act at seat"
+    },
+    {
+      "at": "2026-12-22T13:31:06.168Z",
+      "kind": "decide",
+      "text": "shift: I feel good and I want to use it",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-22T13:31:06.168Z",
+      "kind": "validate",
+      "text": "shift is allowed now, 42 seconds"
+    },
+    {
+      "at": "2026-12-22T13:31:06.168Z",
+      "kind": "error",
+      "text": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is."
     }
   ],
   "lastCall": {
@@ -10462,75 +10463,16 @@
     "response": "{\"consider\":\"the five-minute ritual itself may be about presence, not action\",\"notice\":\"the house close up, the pot with dark soil on the porch\",\"interest\":\"what the notice 'You are not free' reveals\",\"action\":{\"name\":\"look\",\"params\":{\"what\":\"the notice board\"}},\"doing\":\"stand at the notice board and read what is pinned\",\"because\":\"the notice challenges my assumption about freedom in this place\",\"narration\":\"You are not free - I need to understand what this means\",\"think\":\"freedom isn't about having all choices, it's about choosing which ones to honor\",\"next_intention\":\"sit\",\"intention\":\"keep\",\"task\":{\"title\":\"five-minute sit at water seat\",\"step\":1,\"of\":3},\"liked\":{\"kind\":\"sight\",\"words\":\"the carved words on the board\",\"null\":false},\"plan_choice\":\"follow\",\"plan_why\":\"continuing the morning work period\",\"plan_part\":{\"at\":\"morning work (08:00-11:00)\",\"what\":\"read the notice and reflect\",\"why\":\"to understand the place's teaching\"},\"want\":{\"text\":\"understand what 'You are not free' means\",\"why\":\"it's the new notice I just read on the board\",\"ask\":\"\"},\"project\":{\"name\":\"a series of paintings of the pond reeds\",\"line\":\"capturing the reeds in different lights\",\"steps\":[\"finish a reed study in this light\"]},\"project_drop\":\"\"}"
   },
   "last": {
-    "success": true,
-    "action": "walk",
-    "message": "You walked to the seat by the water. A wooden seat facing the water.",
-    "changes": {
-      "place": "seat"
-    },
-    "observations": [
-      "Close by: the seat by the water, three planks and a back, facing the pond; the lake lamp post, a tall post with a glass lantern beside the lakeside path on the dry west shore."
-    ],
-    "timestamp": "2026-12-22T13:30:46.068Z",
-    "secs": 20
+    "success": false,
+    "action": "shift",
+    "message": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
+    "changes": {},
+    "observations": [],
+    "timestamp": "2026-12-22T13:31:06.168Z",
+    "secs": 42
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-22T12:18:18.047Z",
-      "startedAt": "2026-12-22T12:18:18.047Z",
-      "endedAt": "2026-12-22T12:18:18.047Z",
-      "changes": {
-        "sat": true,
-        "chair": "the porch chair",
-        "bench": "the porch chair",
-        "place": "porch",
-        "station": "the porch chair",
-        "thought": "Sitting on the porch chair, I watch the light on the house.",
-        "sitting": true
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "sit",
-      "params": {},
-      "because": "I want to sit down at the porch",
-      "say": "I sit down at the porch",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You sat at the porch of the house and looked out over the yard in the morning.",
-      "learned": "The yard lies out beyond the porch rail and nobody is in it.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I sit down at the porch",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I paint the house with soft white across the top and iron grey along the ground.",
-          "why": "it is quiet and dim, like I feel now",
-          "feeling": "calm",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "the bean waits in dark soil what will it choose",
-          "why": "it is quiet and dim, like I feel now",
-          "feeling": "calm",
-          "source": "board"
-        },
-        {
-          "kind": "memory",
-          "text": "the garden pots",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        }
-      ],
-      "secs": 42,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-22T12:19:03.992Z",
       "startedAt": "2026-12-22T12:19:03.992Z",
@@ -14611,6 +14553,53 @@
       ],
       "secs": 20,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-22T13:31:06.168Z",
+      "startedAt": "2026-12-22T13:31:06.168Z",
+      "endedAt": "2026-12-22T13:31:06.168Z",
+      "changes": {
+        "place": "seat"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "shift",
+      "params": {},
+      "because": "I feel good and I want to use it",
+      "say": "I move something to a new place",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is.",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look at what is in front of me",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "You stood at the garden bed and did nothing at all for a while.",
+          "why": "it is quiet and dim, like I feel now",
+          "feeling": "calm",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "the bean waits in dark soil what will it choose",
+          "why": "it is quiet and dim, like I feel now",
+          "feeling": "calm",
+          "source": "board"
+        },
+        {
+          "kind": "memory",
+          "text": "At the stones I add a stone to the cairn. I paint the notebook with sea blue above and pale wall below.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        }
+      ],
+      "secs": 42,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -16724,14 +16713,6 @@
     "scrapes": 282
   },
   "trace": [
-    {
-      "at": "2026-12-22T08:32:23.110Z",
-      "action": "like",
-      "place": "garden",
-      "thing": "the garden bed",
-      "words": "the garden bed",
-      "source": "shelf"
-    },
     {
       "at": "2026-12-22T08:32:23.111Z",
       "action": "answer",
@@ -19584,6 +19565,13 @@
       "at": "2026-12-22T13:30:46.068Z",
       "action": "walk",
       "place": "seat"
+    },
+    {
+      "at": "2026-12-22T13:31:06.168Z",
+      "action": "shift",
+      "place": "seat",
+      "refused": true,
+      "why": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is."
     }
   ],
   "sitting": null,
@@ -35869,6 +35857,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-22T13:31:06.168Z",
+      "sentence": "I look at what is in front of me"
+    },
+    {
       "at": "2026-12-22T13:30:46.068Z",
       "sentence": "I walk to the seat"
     },
@@ -36103,10 +36095,6 @@
     {
       "at": "2026-12-22T11:54:29.774Z",
       "sentence": "I spent the morning at the porch."
-    },
-    {
-      "at": "2026-12-22T11:54:29.774Z",
-      "sentence": "I spent the morning at the path."
     }
   ]
 }
