@@ -262,6 +262,10 @@ const wonderDetailLine = (raw: string): string => {
   const first = d.split(/(?<=[.!?])\s+/)[0] || d
   let line = first.replace(/[.!?]+$/g, '').trim()
   if (line.length > 140) line = line.slice(0, 140).replace(/\s+\S*$/, '').replace(/[,;:]$/, '').trim()
+  // never leave a dangling joining word or pronoun at the cut
+  while (/\s+(?:and|but|or|so|because|that|which|how|what|when|while|as|of|to|in|on|at|with|for|from|by|the|a|an|my|i)\s*$/i.test(line)) {
+    line = line.replace(/\s+\S+\s*$/, '').replace(/[,;:]$/, '').trim()
+  }
   return line
 }
 
@@ -297,7 +301,8 @@ export function ownWonderLine(
     /^I remember\b/i.test(rawLine) ||
     /^Corbin said\b/i.test(rawLine) ||
     /^I read in my note\b/i.test(rawLine) ||
-    /^I read at the computer\b/i.test(rawLine)
+    /^I read at the computer\b/i.test(rawLine) ||
+    /,\s*(?:and|but)\s+I,\s*(?:and|but)\s+I\b/i.test(rawLine)
   const seed = Math.abs(Number.isFinite(opts.seed) ? Number(opts.seed) : 0)
   const prevFrame = Boolean(opts.prevFrame)
   if (!badRaw && !(prevFrame && wonderLineIsFrame(rawLine))) return rawLine

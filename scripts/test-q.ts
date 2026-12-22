@@ -19325,6 +19325,12 @@ check(512, 'a wonder names a real drawable thing, varies its own line, and treat
   const pot = ownWonderLine('the pot', '', { seed: 1, detail: 'you were thinking: "the pot is warm in the sun"' })
   if (!/pot/i.test(pot) || !/warm in the sun/i.test(pot) || wonderLineIsFrame(pot))
     return `a wonder line did not come from what he saw: ${pot}`
+  const clipped = ownWonderLine('the note', '', {
+    seed: 1,
+    detail: 'you remember it: "I read back an older note of mine and stood by the big tree feeling the rope swing move over the grass where the feeder now hangs and I thought about how it"',
+  })
+  if (/, and I, and I\b/i.test(clipped) || /\s+(?:and|but|the|of|to|my|I)\s*,?\s+and I want/i.test(clipped))
+    return `a clipped wonder detail left a dangling joining word: ${clipped}`
   return null
 })
 
