@@ -109,15 +109,57 @@ export function appendTrace(
     .map((e) => ({ e, ms: msOf(e?.at) }))
     .filter((p) => Number.isFinite(p.ms))
     .sort((a, b) => a.ms - b.ms)
-  if (side) {
-    // Keep one strict order: a side note in the same millisecond as another
-    // line sits one millisecond after it, never on top of it.
-    while (parsed.some((p) => p.ms === ms)) ms += 1
+  // No two trace rows ever share one exact timestamp: an act moves a hair past
+  // a side note already sitting there, and a side note moves past any line.
+  while (parsed.some((p) => p.ms === ms)) ms += 1
+  if (entry.action === 'intention') {
+    // An intention note is never back to back with another intention note.
+    const sorted = [...parsed.map((p) => p.e), { ...entry, at: new Date(ms).toISOString() }].sort(
+      (a, b) => msOf(a.at) - msOf(b.at),
+    )
+    const atIndex = sorted.findIndex((x) => x.at === new Date(ms).toISOString() && x.action === 'intention')
+    const before = atIndex > 0 ? sorted[atIndex - 1] : null
+    const after = atIndex >= 0 && atIndex < sorted.length - 1 ? sorted[atIndex + 1] : null
+    if (before?.action === 'intention' || after?.action === 'intention') return false
+    ;(state as unknown as { trace?: TraceEntry[] }).trace = sorted.slice(-400)
+    return true
   }
   const out: TraceEntry = { ...entry, at: new Date(ms).toISOString() }
   const next = [...parsed.map((p) => p.e), out].sort((a, b) => msOf(a.at) - msOf(b.at))
   ;(state as unknown as { trace?: TraceEntry[] }).trace = next.slice(-400)
   return true
+}
+
+/**
+ * Repair stored intention rows: one row per act at most, never two at the
+ * same timestamp, and never back to back. Intention is a note beside the acts,
+ * never a real act itself.
+ */
+export function tidyIntentionTrace(state: CreatureState): number {
+  const trace = traceOf(state).slice()
+  if (!trace.length) return 0
+  const ordered = trace
+    .map((e, i) => ({ e, i, ms: msOf(e?.at) }))
+    .filter((x) => Number.isFinite(x.ms))
+    .sort((a, b) => a.ms - b.ms || a.i - b.i)
+  const stampCount = new Map<string, number>()
+  for (const x of ordered) stampCount.set(String(x.e.at ?? ''), (stampCount.get(String(x.e.at ?? '')) ?? 0) + 1)
+  const out: TraceEntry[] = []
+  for (const x of ordered) {
+    const e = x.e
+    if (e.action === 'intention') {
+      const at = String(e.at ?? '')
+      // a row that shares its exact timestamp with an act is not kept
+      if ((stampCount.get(at) ?? 0) > 1) continue
+      // two intention rows may never sit back to back
+      if (out.length && out[out.length - 1]?.action === 'intention') continue
+
+    }
+    out.push(e)
+  }
+  if (out.length === trace.length) return 0
+  ;(state as unknown as { trace?: TraceEntry[] }).trace = out.slice(-400)
+  return trace.length - out.length
 }
 
 /** Put the trace oldest to newest and give every act its own later whole second. */
@@ -150,6 +192,7 @@ export function normalizeTrace(state: CreatureState): void {
     out.push(entry)
   }
   ;(state as unknown as { trace?: TraceEntry[] }).trace = out.slice(-400)
+  tidyIntentionTrace(state)
 }
 
 /** Keep the decisions oldest to newest, with no two acts in the same second. */

@@ -206,7 +206,7 @@ export const run = async (): Promise<void> => {
         action: { name: 'ask', params: { words: 'a longer pond edge', kind: 'change', question } },
         doing,
         because: 'I cannot settle it alone',
-        narration: 'I will write to him about the pond edge.',
+        narration: 'I write to him about the pond edge.',
         think: 'the edge is where the water leaves',
         next_intention: 'the pond edge',
         intention: 'keep',

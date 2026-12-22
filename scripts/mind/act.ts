@@ -33,7 +33,6 @@ import {
   sourceForSubject,
   paintKeyForSubject,
   paintTitleCutsSubject,
-  tidySubject,
   type PaintSource,
   type SubjectChoice,
 } from '../../shared/painting'
@@ -62,9 +61,10 @@ import { seenFrom, thingNamed as thingInYard } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
 import { carryMoodForNewDay } from '../../shared/day-carry'
 import { currentPlanPartWhat } from './dayplan'
-import { pageTitleGood, paintingTitleGood, plainJournalBlock, plainJournalText, plainPageText, plainPaintingName } from '../../shared/say'
+import { paintingTitleGood, plainJournalBlock, plainJournalText, plainPaintingName } from '../../shared/say'
 import { journalEntryAllowed, journalSentenceGood } from './journal'
 import { pageHtml, slugOf } from './brief'
+import { buildRealDayPage, journalLineFromTrace } from './pages'
 import {
   bodyFor,
   placeNamed,
@@ -2025,13 +2025,28 @@ export function perform(args: ActArgs): ActionResult {
   if (name === 'write') {
     if (place !== 'journal')
       return no('The paper and the pencil are on the desk and in the journaling place, and you are not there.')
-    const text = plainJournalText(esc(params.words ?? '')).slice(0, 400)
-    if (!text) return no('You sat with the pencil, but there were no words to write.')
+    let text = plainJournalText(esc(params.words ?? '')).slice(0, 400)
+    let rebuilt = false
+    // A refused fragment gets one rebuild from his own trace into a whole
+    // sentence in his words, and then it is written.
+    if (!text || !journalSentenceGood(text)) {
+      const built = journalLineFromTrace(state, at)
+      if (built) {
+        text = built
+        rebuilt = true
+      } else if (!text) {
+        return no('You sat with the pencil, but there were no words to write.')
+      } else {
+        return no('A journal line is a whole sentence with a capital, not a fragment.')
+      }
+    }
     const recent = (state.journal ?? []).slice(-3).map((j) => j.text)
-    if (closeTo(text, recent))
+    if (!rebuilt && closeTo(text, recent))
       return no('You already wrote nearly that line. Say something else, or leave the pencil down.')
-    if (!journalSentenceGood(text)) return no('A journal line is a whole sentence with a capital, not a fragment.')
-    if (!journalEntryAllowed({ journal: state.journal, plan: state.plan, wonders: state.wonders }, text, at))
+    const exactKey = (v: unknown): string => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    if ((state.journal ?? []).some((j) => exactKey(j.text) === exactKey(text)))
+      return no('You already wrote nearly that line. Say something else, or leave the pencil down.')
+    if (!rebuilt && !journalEntryAllowed({ journal: state.journal, plan: state.plan, wonders: state.wonders }, text, at))
       return no('You already wrote one line in this window. Say something else later, or leave the pencil down.')
     const block = plainJournalText(plainJournalBlock(currentPlanPartWhat(state.plan) || state.intention?.title || state.plan?.goal || 'today'))
     state.journal = [...(state.journal ?? []), { at, day: state.day, block, text, source: 'own' as const }].slice(-24)
@@ -2049,7 +2064,13 @@ export function perform(args: ActArgs): ActionResult {
 
   if (name === 'page') {
     if (place !== 'journal') return no('A page is written in the journaling place, and you are not there.')
-    const text = plainPageText(esc(params.words ?? '')).slice(0, 900)
+    // A page is his real day: the text and title come only from the real trace
+    // and made rows of this day, never from wonder lines or model words. A
+    // thin day has no page yet.
+    const built = buildRealDayPage(state, now)
+    if (!built) return no('The day has too few real things in it for a page yet. Let the day fill first.')
+    const text = built.text
+    const title = built.title
     // A second page with the same words on the same day is refused; say what is different.
     const dayKey = localDateKey(now)
     const textKey = (raw: unknown): string => String(raw ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
@@ -2060,16 +2081,7 @@ export function perform(args: ActArgs): ActionResult {
       return sameDay && textKey(m.text) === textKey(text)
     })
     if (sameDayPage) return no('A page with these same words is already made today. Write what is different, or leave the page as it is.')
-    const rawTitle = plainPaintingName((params.title ?? 'a page').slice(0, 40))
-    // A title is a plain name, never an I-start or a memory/act sentence; a
-    // bad candidate falls back to the plain thing the words name.
-    let title = rawTitle
-    if (!pageTitleGood(title)) {
-      const subject = tidySubject(text, 4)
-      const fallback = plainPaintingName(subject).slice(0, 40)
-      title = pageTitleGood(fallback) ? fallback : 'a page'
-    }
-    if (!title || text.split(' ').length < 20) return no('The page had no title or too few words, so nothing was put up.')
+    if (!title || text.split(/\s+/).length < 20) return no('The page had no title or too few real words, so nothing was put up.')
     const slug = slugOf(title, now)
     const file = resolve(args.madeDir, slug, 'index.html')
     try {

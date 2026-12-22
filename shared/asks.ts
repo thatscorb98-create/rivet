@@ -104,7 +104,11 @@ const answerWords = (text: string): string[] =>
 export function answerFitsAsk(askText: string, reply: string): boolean {
   const ask = clean(askText)
   const said = clean(reply)
-  return Boolean(ask && said)
+  if (!ask || !said) return false
+  // A question is not an answer, even when it has no question mark.
+  if (/\?\s*$/.test(said)) return false
+  if (/^(?:how|what|why|where|when|who|which)\b/i.test(said)) return false
+  return true
 }
 
 const askStem = (word: string): string => {

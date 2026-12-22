@@ -13,7 +13,13 @@ export const run = (): void => {
   check(13, 'his paintings, pages, journal, requests and gallery still work', () => {
     const a = blank()
     const s = defaultSoul()
-    const now = new Date()
+    const now = new Date('2026-12-21T15:00:00.000Z')
+    ;(a as unknown as { trace?: unknown[] }).trace = [
+      { at: '2026-12-21T14:54:00.000Z', action: 'walk', place: 'garden' },
+      { at: '2026-12-21T14:56:00.000Z', action: 'water', place: 'garden' },
+      { at: '2026-12-21T14:58:00.000Z', action: 'plant', place: 'garden' },
+      { at: '2026-12-21T14:59:00.000Z', action: 'tidy', place: 'studio' },
+    ]
     perform({
       state: a,
       soul: s,

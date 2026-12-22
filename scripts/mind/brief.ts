@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
 /**
@@ -87,7 +87,6 @@ export function repairMadePages(
       continue
     }
     const file = resolve(madeDir, m.href.replace(/^made\//, ''))
-    if (existsSync(file)) continue
     const text = String(m.text ?? '').trim()
     const title = String(m.title ?? '').trim()
     if (!text || !title) {
@@ -100,9 +99,21 @@ export function repairMadePages(
     const when = local
       ? `day ${m.day ?? 0}, ${local.getUTCHours()}:${String(local.getUTCMinutes()).padStart(2, '0')}`
       : `day ${m.day ?? 0}`
+    const html = pageHtml(title, text, when)
+    if (existsSync(file)) {
+      // A repaired page in state must also be the page the person can open.
+      try {
+        if (readFileSync(file, 'utf8') === html) continue
+        writeFileSync(file, html, 'utf8')
+        changed += 1
+      } catch {
+        continue
+      }
+      continue
+    }
     try {
       mkdirSync(dirname(file), { recursive: true })
-      writeFileSync(file, pageHtml(title, text, when), 'utf8')
+      writeFileSync(file, html, 'utf8')
       changed += 1
     } catch {
       delete m.href

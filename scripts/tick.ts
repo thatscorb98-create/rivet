@@ -358,6 +358,10 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (speechFixes) {
     write(state)
     console.log(`speech: fixed ${speechFixes} stored line(s)`)
+    // a repaired page must also be the page file the person can open
+    if (repairMadePages(state as StateWithMade, madePath)) {
+      console.log('made pages: rewrote repaired page files from state')
+    }
   }
   // the real yard record is the clutter count: old changes still on the map are
   // counted here and cleared by real tidy work, so words and screen agree

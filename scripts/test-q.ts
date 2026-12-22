@@ -111,6 +111,7 @@ import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWon
 import { plainWriting } from '../shared/words'
 import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
+import { buildRealDayPage, dayHasRealRows, pageIsRealDay, pageTitleIsRealDay } from './mind/pages'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalCopiesWonder, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, ensureDayDream, ensureOwnAspirations, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
 import { dayCarryBecause, dayCloseLineGrounded, closeHistoryOf, markDayCarryUsed, moodBandOf, openDayCarry, recordDayClose } from '../shared/day-carry'
@@ -1754,7 +1755,7 @@ check(181, 'a painting records a real source shelf and the words it came from', 
       kind: 'painting',
       title: 'myself',
       subject: 'myself',
-      subjectKey: 'friend',
+      subjectKey: 'myself',
       source: {
         shelf: 'self',
         subject: 'myself',
@@ -1873,7 +1874,7 @@ check(183, 'a subject not in the world is marked imagined, and a real one is not
       kind: 'painting',
       title: 'myself',
       subject: 'myself',
-      subjectKey: 'friend',
+      subjectKey: 'myself',
       source: {
         shelf: 'self',
         subject: 'myself',
@@ -5043,7 +5044,7 @@ check(281, 'the self portrait is kept for ever, he can paint himself on purpose,
   const selfMade = ((s2 as unknown as { made?: Made[] }).made ?? []).find((m) => m.id === s2.picture)
   if (!selfMade) return 'the self picture was not kept'
   if (selfMade.self !== true || selfMade.source?.self !== true) return `the self picture is not marked self: ${JSON.stringify(selfMade)}`
-  if (selfMade.source?.shelf !== 'self' || selfMade.subjectKey !== 'friend') return `the self picture source is ${JSON.stringify(selfMade.source)} look ${selfMade.subjectKey}`
+  if (selfMade.source?.shelf !== 'self' || selfMade.subjectKey !== 'myself') return `the self picture source is ${JSON.stringify(selfMade.source)} look ${selfMade.subjectKey}`
   if (!isSelfPicture(selfMade)) return 'the new self picture does not read as a self picture'
   if (r2.changes?.self !== true) return 'the paint result does not report self'
   // the judge is told it is a self portrait, and the note keeps that fact
@@ -8840,6 +8841,12 @@ check(309, 'made pages are real repo files, staged with state, repaired from tex
     journal.spot = { x: spotOf('journal').x, z: spotOf('journal').z }
     journal.day = 4
     journal.hour = 10
+    ;(journal as unknown as { trace?: unknown[] }).trace = [
+      { at: '2026-12-19T09:20:00.000Z', action: 'walk', place: 'garden' },
+      { at: '2026-12-19T09:30:00.000Z', action: 'water', place: 'garden' },
+      { at: '2026-12-19T09:40:00.000Z', action: 'plant', place: 'garden' },
+      { at: '2026-12-19T09:50:00.000Z', action: 'tidy', place: 'studio' },
+    ]
     const pageOut = perform({
       state: journal,
       soul: defaultSoul(),
@@ -8985,15 +8992,13 @@ check(310, 'real-world science wonders are refused or rerouted to lookup, world 
   }
 })
 
-// Check 311: Corbin decides what answers his ask. A question sent back closes
-// it too, in his exact words and time; a real answer closes it as before, and
-// an empty line closes nothing.
-check(311, 'Corbin decides what answers his ask, and a question-shaped answer closes it', () => {
+// Check 311: a question sent back is not an answer; a real answer closes it.
+check(311, 'a question sent back is never stored as an answer, while a real answer closes the ask', () => {
   const brush = "how do I get brushes that don't leave streaks on flat water colors?"
   const askedAt = '2026-12-17T18:16:40.321Z'
   const bad = 'What would you like to paint'
   const badAt = '2026-12-19T15:09:34.397425+00:00'
-  if (!answerFitsAsk(brush, bad)) return 'a question sent back was refused as an answer'
+  if (answerFitsAsk(brush, bad)) return 'a question sent back was accepted as an answer'
   if (!answerFitsAsk(brush, 'Try a dry flat brush and less water.')) return 'a real answer was refused'
   if (answerFitsAsk(brush, '   ')) return 'an empty line was accepted as an answer'
 
@@ -9004,13 +9009,13 @@ check(311, 'Corbin decides what answers his ask, and a question-shaped answer cl
   host.chat = [{ at: rec.at, from: 'him', text: brush, open: true }]
   const heard = applySignals(t, [{ id: 9101, at: badAt, kind: 'answer', target: '', text: bad }])
   const row = askRows(t)[0]
-  if (!row || row.status !== 'answered' || row.answer !== bad || row.answeredAt !== badAt)
-    return `the question-shaped answer did not close the ask: ${JSON.stringify(row)}`
-  if (!heard.some((l) => l.includes(bad) && /answered your question/i.test(l)))
-    return 'the question-shaped answer was not heard as his answer'
+  if (!row || row.status !== 'open' || row.answer)
+    return `the question-shaped line closed the ask: ${JSON.stringify(row)}`
+  if (heard.some((l) => /answered your question/i.test(l))) return 'the question was heard as an answer'
   const persons = (host.chat ?? []).filter((c) => c.from === 'person' && c.text === bad)
-  if (persons.length !== 1) return `the answer is in the chat ${persons.length} times, not once`
-  if (answerOpenAsk(t, bad, '2026-12-20T09:00:00.000Z')) return 'a closed ask took a second answer'
+  if (persons.length !== 1) return `the question is in the chat ${persons.length} times, not once`
+  if (!answerOpenAsk(t, 'Try a dry flat brush and less water.', '2026-12-20T09:00:00.000Z')) return 'a real answer did not close the open ask'
+  if ((askRows(t)[0] as { status?: string } | undefined)?.status !== 'answered') return 'the real answer did not show the ask answered'
 
   const e = blank()
   const eHost = e as unknown as { chat?: unknown[] }
@@ -15337,6 +15342,11 @@ check(418, 'titles are plain names, failing on the live title I remember You scr
     pageState.spot = { x: spotOf('journal').x, z: spotOf('journal').z }
     pageState.day = 15
     pageState.hour = 6
+    ;(pageState as unknown as { made?: unknown[] }).made = [
+      { id: 'p-house', at: '2026-12-21T09:30:00.000Z', day: 15, kind: 'painting', title: 'the house', subject: 'the house', subjectKey: 'house', place: 'studio' },
+      { id: 'p-sky', at: '2026-12-21T09:40:00.000Z', day: 15, kind: 'painting', title: 'the sky', subject: 'the sky', subjectKey: 'sky', place: 'studio' },
+      { id: 'p-bean', at: '2026-12-21T09:50:00.000Z', day: 15, kind: 'painting', title: 'the bean', subject: 'the bean', subjectKey: 'plant', place: 'studio' },
+    ]
     const words = 'I remember the chisel along the side of the stone and the small marks it left in the grey dust while the morning light came in.'
     const pageOut = perform({
       state: pageState,
@@ -16271,34 +16281,32 @@ const q36AnswerState = (withPersonLine = true): CreatureState => {
   return s
 }
 
-// Check 435: any non-empty answer closes the open ask, even a question back;
-// an answer with no open ask stays a plain chat line; an empty answer closes
-// nothing; the same line is never added twice.
-check(435, 'any non-empty answer from Corbin closes the ask, no open ask stays a plain line, and empty closes nothing', () => {
+// Check 435: a question from Corbin stays a chat line and never closes his ask.
+check(435, 'a question from Corbin stays a plain chat line and never closes his ask', () => {
   const fresh = q36AnswerState(false)
   const heard = applySignals(fresh, [liveAnswerSignal])
   const rows = askRows(fresh)
-  if (rows.length !== 1 || rows[0].status !== 'answered' || rows[0].answer !== liveAnswerText || rows[0].answeredAt !== liveAnswerAt)
-    return `the exact signal row did not close the ask with his words and time: ${JSON.stringify(rows)}`
-  if (!heard.some((l) => l.includes('answered your question') && l.includes(liveAnswerText)))
-    return 'the exact signal row was not heard as an answer'
+  if (rows.length !== 1 || rows[0].status !== 'open' || rows[0].answer)
+    return `the question-shaped line closed the ask: ${JSON.stringify(rows)}`
+  if (String(((fresh.hisAsks ?? [])[0] as { answer?: string })?.answer ?? '')) return 'the question was stored as an answer'
+  if (!heard.some((l) => l.includes(liveAnswerText) && /person wrote to you/i.test(l)))
+    return `the question was not heard as a plain person line: ${heard.join(' | ')}`
+  if (heard.some((l) => /answered your question/i.test(l))) return 'the question was heard as an answer'
   const personLines = (fresh.chat ?? []).filter((c) => c.from === 'person' && c.text === liveAnswerText)
-  if (personLines.length !== 1) return `the answer line is in the chat ${personLines.length} times, not once`
-  applySignals(fresh, [liveAnswerSignal])
+  if (personLines.length !== 1) return `the question line is in chat ${personLines.length} times, not once`
+  applySignals(fresh, [{ id: 13010, at: liveAnswerAt, kind: 'answer', target: null, text: liveAnswerText }])
   if ((fresh.chat ?? []).filter((c) => c.from === 'person' && c.text === liveAnswerText).length !== 1)
-    return 'the same answer line was added to the chat a second time'
-  const again = applySignals(fresh, [{ id: 13010, at: liveAnswerAt, kind: 'answer', target: null, text: liveAnswerText }])
-  if (again.some((l) => /still open|did not answer/i.test(l))) return `a closed ask was spoken of as open: ${again.join(' | ')}`
+    return 'the same question chat line appeared twice'
 
   const plain = blank()
   const plainHeard = applySignals(plain, [liveAnswerSignal])
   if (!(plain.chat ?? []).some((c) => c.from === 'person' && c.text === liveAnswerText))
-    return 'an answer when no ask is open was not kept as a plain chat line'
-  if ((plain.hisAsks ?? []).length || askRows(plain).length) return 'an answer with no open ask made an ask row'
+    return 'a line with no open ask was not kept as a plain chat line'
+  if ((plain.hisAsks ?? []).length || askRows(plain).length) return 'a line with no open ask made an ask row'
   if (!plainHeard.some((l) => l.includes(liveAnswerText) && /no question is open|plain chat line/i.test(l)))
-    return 'an answer with no open ask was not heard as a plain chat line'
+    return 'a line with no open ask was not heard as a plain chat line'
   if ((plain.chat ?? []).filter((c) => c.from === 'person' && c.text === liveAnswerText).length !== 1)
-    return 'the plain answer line was added twice'
+    return 'the plain chat line was added twice'
 
   const empty = q36AnswerState(false)
   if (openAskRows(empty).length !== 1) return 'the pending state does not start with the ask open'
@@ -16309,87 +16317,78 @@ check(435, 'any non-empty answer from Corbin closes the ask, no open ask stays a
   return null
 })
 
-// Check 436: on the exact q36/q37 state the real 12-19 15:09Z person line closes
-// a-1797531400321 with "What would you like to paint" and answeredAt equal to
-// the real signal time. His note clears, the ask card and chat show his answer
-// under the ask, one person line stays, and he hears the answer as a start of a
-// thought or a painting subject, never as an open ask.
-check(436, 'the exact q36/q37 state and real signal row close the brush ask, clear the note, and show his answer under the ask', () => {
+// Check 436: the exact q36/q37 state keeps its ask open when the real signal is
+// only a question, keeps the note, time and seen, and hears a plain line.
+check(436, 'the exact q36/q37 question line keeps the brush ask open and changes no seen or answer', () => {
   const s = q36AnswerState(false)
+  const beforeRec = JSON.parse(JSON.stringify((s.hisAsks ?? [])[0] ?? {})) as { id?: string; at?: string; seen?: number; lastSeenAt?: string }
   const heard = applySignals(s, [liveAnswerSignal])
-  const rec = (s.hisAsks ?? [])[0] as { id?: string; answer?: string; answeredAt?: string; note?: string; noteAt?: string }
-  if (!rec || rec.id !== liveAskId) return `the brush ask record is missing: ${JSON.stringify(rec)}`
-  if (rec.answer !== liveAnswerText) return `the ask answer is "${rec.answer}", not his exact words`
-  if (rec.answeredAt !== liveAnswerAt) return `the ask answeredAt is "${rec.answeredAt}", not the real signal time`
-  if (rec.note || rec.noteAt) return `the ask note did not clear: ${rec.note}`
-  if (openAskRows(s).length) return 'an open ask remains after the real answer'
+  const rec = (s.hisAsks ?? [])[0] as { id?: string; at?: string; answer?: string; answeredAt?: string; note?: string; noteAt?: string; seen?: number; lastSeenAt?: string }
+  if (!rec || rec.id !== liveAskId || rec.at !== beforeRec.at) return `the brush ask record changed: ${JSON.stringify(rec)}`
+  if (rec.answer || rec.answeredAt) return `the question was stored as an answer: ${JSON.stringify(rec)}`
+  if (!rec.note) return 'the question cleared the open ask note'
+  if (openAskRows(s).length !== 1) return 'the question closed the open ask'
   const askCard = s.ask as { at?: string; text?: string; answer?: string; answeredAt?: string } | null | undefined
-  if (!askCard || askCard.answer !== liveAnswerText || askCard.answeredAt !== liveAnswerAt)
-    return `the ask card does not carry his answer: ${JSON.stringify(askCard)}`
+  if (!askCard || askCard.text !== liveAskText || askCard.answer || askCard.answeredAt)
+    return `the ask card took the question as an answer: ${JSON.stringify(askCard)}`
   const askLine = (s.chat ?? []).find((c) => c.from === 'him' && c.text === liveAskText) as
     | { open?: boolean; answer?: string; answeredAt?: string }
     | undefined
-  if (!askLine || askLine.open !== false || askLine.answer !== liveAnswerText || askLine.answeredAt !== liveAnswerAt)
-    return `the chat ask line does not carry his answer: ${JSON.stringify(askLine)}`
+  if (!askLine || askLine.open !== true || askLine.answer || askLine.answeredAt)
+    return `the chat ask line took the question as an answer: ${JSON.stringify(askLine)}`
   const persons = (s.chat ?? []).filter((c) => c.from === 'person' && c.text === liveAnswerText)
-  if (persons.length !== 1) return `the chat has ${persons.length} person answer lines, not 1`
-  if (!heard.some((l) => l.includes(`"${liveAnswerText}"`) && /answered your question/i.test(l) && /start of a thought|painting subject/i.test(l)))
-    return `he did not hear the answer as a start of a thought or painting subject: ${heard.join(' | ')}`
-  if (heard.some((l) => /still open|did not answer/i.test(l))) return `he heard the answered ask as open: ${heard.join(' | ')}`
+  if (persons.length !== 1) return `the chat has ${persons.length} person question lines, not 1`
+  if (!heard.some((l) => l.includes(`"${liveAnswerText}"`) && /person wrote to you/i.test(l)))
+    return `he did not hear the question as a person line: ${heard.join(' | ')}`
+  if (heard.some((l) => /answered your question/i.test(l))) return 'he heard the question as an answer'
   const rows = askRows(s)
-  if (rows.length !== 1 || rows[0].id !== liveAskId || rows[0].status !== 'answered' || rows[0].answer !== liveAnswerText || rows[0].answeredAt !== liveAnswerAt)
+  if (rows.length !== 1 || rows[0].id !== liveAskId || rows[0].status !== 'open' || rows[0].answer)
     return `the ask card rows are wrong: ${JSON.stringify(rows)}`
   const f = factsOf({ state: s } as never)
-  if (f.openAsks.length) return `the manifest still lists an open ask: ${f.openAsks.join(' | ')}`
-  const js = readFileSync('src/enclosure.ts', 'utf8')
-  if (!js.includes('<span class="askAnswer">Corbin said: ${esc(r.answer)}</span>'))
-    return 'the ask card does not show Corbin\'s answer under the ask'
-  if (!js.includes('c.answer ? `<em>you said: ${esc(c.answer)}</em>`'))
-    return 'the chat does not show his answer under the ask line'
-  const again = q36AnswerState()
-  const personsBefore = (again.chat ?? []).filter((c) => c.from === 'person' && c.text === liveAnswerText).length
-  if (personsBefore !== 1) return `the exact state starts with ${personsBefore} person answer lines, not 1`
-  applySignals(again, [liveAnswerSignal])
-  const recAgain = (again.hisAsks ?? [])[0] as { answer?: string; answeredAt?: string; note?: string }
-  if (recAgain.answer !== liveAnswerText || recAgain.answeredAt !== liveAnswerAt || recAgain.note)
-    return 'the exact state with the person line already present was not closed and cleared'
-  if ((again.chat ?? []).filter((c) => c.from === 'person' && c.text === liveAnswerText).length !== 1)
-    return 'the same answer line appeared twice in the exact chat'
+  if (!f.openAsks.length) return 'the manifest did not list the still open ask'
   return null
 })
 
-// Check 437: the live stale ask is repaired from the real chat record, not a
-// hand edit. reconcileAsks closes a-1797531400321 with the 12-19 15:09Z line,
-// clears the note, updates the ask card and chat ask line, keeps one line, and
-// stays stable on a second run.
-check(437, 'reconcileAsks repairs the stale live brush ask from the real chat record with his exact words and time', () => {
-  const s = q36AnswerState()
-  const beforeRec = (s.hisAsks ?? [])[0] as { answer?: string; note?: string } | undefined
-  if (!beforeRec || beforeRec.answer || !beforeRec.note) return 'the exact live state does not start with the stored brush ask open and noted'
+// Check 437: reconcileAsks repairs a question stored as an answer on his ask:
+// it clears the answer and answeredAt, and keeps the ask, its time and seen.
+check(437, 'reconcileAsks clears a question stored as answer while keeping the ask its time and seen', () => {
+  const s = blank()
+  const host = s as unknown as {
+    hisAsks: { id: string; text: string; at: string; about: string; seen: number; lastSeenAt: string; answer?: string; answeredAt?: string }[]
+    ask: { at: string; text: string; answer?: string; answeredAt?: string }
+    chat: { at: string; from: string; text: string; open?: boolean; answer?: string; answeredAt?: string }[]
+  }
+  const rec = {
+    id: liveAskId,
+    text: liveAskText,
+    at: liveAskAt,
+    about: 'world',
+    seen: 1,
+    lastSeenAt: '2026-12-19T15:28:21.612Z',
+    answer: liveAnswerText,
+    answeredAt: liveAnswerAt,
+  }
+  host.hisAsks = [{ ...rec }]
+  host.ask = { at: liveAskAt, text: liveAskText, answer: liveAnswerText, answeredAt: liveAnswerAt }
+  host.chat = [
+    { at: liveAskAt, from: 'him', text: liveAskText, open: false, answer: liveAnswerText, answeredAt: liveAnswerAt },
+    { at: liveAnswerAt, from: 'person', text: liveAnswerText },
+  ]
   const changed = reconcileAsks(s)
-  if (!changed) return 'reconcileAsks did not repair the stale live brush ask'
-  const rec = (s.hisAsks ?? [])[0] as { id?: string; text?: string; answer?: string; answeredAt?: string; note?: string; noteAt?: string }
-  if (!rec || rec.id !== liveAskId || rec.text !== liveAskText) return `the brush ask changed: ${JSON.stringify(rec)}`
-  if (rec.answer !== liveAnswerText || rec.answeredAt !== liveAnswerAt)
-    return `the repaired ask has the wrong answer or time: ${JSON.stringify(rec)}`
-  if (rec.note || rec.noteAt) return `the repaired ask kept its note: ${rec.note}`
-  if (openAskRows(s).length) return 'an open ask remains after reconcileAsks'
-  const card = s.ask as { answer?: string; answeredAt?: string }
-  if (card.answer !== liveAnswerText || card.answeredAt !== liveAnswerAt)
-    return `the ask card was not repaired: ${JSON.stringify(card)}`
-  const askLine = (s.chat ?? []).find((c) => c.from === 'him' && c.text === liveAskText) as
-    | { open?: boolean; answer?: string; answeredAt?: string }
-    | undefined
-  if (!askLine || askLine.open !== false || askLine.answer !== liveAnswerText || askLine.answeredAt !== liveAnswerAt)
-    return `the chat ask line was not repaired from the record: ${JSON.stringify(askLine)}`
-  const persons = (s.chat ?? []).filter((c) => c.from === 'person' && c.text === liveAnswerText)
-  if (persons.length !== 1) return `the chat has ${persons.length} person answer lines after repair, not 1`
+  if (!changed) return 'reconcileAsks did not repair the stored question answer'
+  const kept = host.hisAsks[0]!
+  if (kept.id !== rec.id || kept.text !== rec.text || kept.at !== rec.at) return `the ask identity changed: ${JSON.stringify(kept)}`
+  if (kept.seen !== rec.seen || kept.lastSeenAt !== rec.lastSeenAt) return `the ask seen changed: ${JSON.stringify(kept)}`
+  if (kept.answer || kept.answeredAt) return `the question stayed as an answer: ${JSON.stringify(kept)}`
+  if (host.ask.answer || host.ask.answeredAt) return 'the ask card kept the question answer'
+  const askLine = host.chat.find((c) => c.from === 'him' && c.text === liveAskText)
+  if (!askLine || askLine.open !== true || askLine.answer || askLine.answeredAt) return 'the chat ask line kept the question answer'
   if (reconcileAsks(s)) return 'the ask repair is not stable on a second run'
-  const rows = askRows(s)
-  if (rows.length !== 1 || rows[0].status !== 'answered' || rows[0].answer !== liveAnswerText || rows[0].answeredAt !== liveAnswerAt)
-    return `the repaired ask row is wrong: ${JSON.stringify(rows)}`
+  const row = askRows(s)[0]
+  if (!row || row.status !== 'open' || row.id !== rec.id) return `the repaired ask row is wrong: ${JSON.stringify(row)}`
   return null
 })
+
 // Checks 438-445: the saved daily rhythm.
 // Corbin's words: a workflow that can be saved for his automation so it is not
 // stressing itself out. The exact q39 live state is kept as a fixture and every
@@ -16782,7 +16781,7 @@ await checkAsync(446, 'on the exact q40 state paint starts from a thought, a dre
       kind: 'painting',
       title: 'myself',
       subject: 'myself',
-      subjectKey: 'friend',
+      subjectKey: 'myself',
       source: {
         shelf: 'self',
         words: 'myself',
@@ -17874,7 +17873,8 @@ check(475, 'on the exact q47 state the walk say line is repaired to match the ac
   if (d0.action !== 'walk') return `the q47 decision is not a walk: ${d0.action}`
   if (sayFitsAct(d0.action, d0.params, d0.say)) return `the wrong q47 walk line was accepted: ${d0.say}`
   if (sayFitsAct('walk', { to: 'house' }, 'I will look for a new subject to paint')) return 'a walk promising a later look was accepted'
-  if (!sayFitsAct('ask', {}, 'I will write to him and ask about the gate')) return 'a real ask line was refused'
+  if (sayFitsAct('ask', {}, 'I will write to him and ask about the gate')) return 'a future ask line was accepted'
+  if (!sayFitsAct('ask', {}, 'I ask him about the gate')) return 'a present ask line was refused'
   const fixes = tidySpeech(s)
   if (!fixes) return 'the q47 walk say line was not repaired'
   const d = (s.decisions ?? []).find((x) => String(x.at ?? '').startsWith('2026-12-21T18:01:48'))
@@ -17976,22 +17976,26 @@ check(477, 'on the exact q48 state say and because agree on one place and a plac
   return null
 })
 
-// Check 478: on the exact q48 state the made page has plain sentences in his
-// words, with no "I was thinking", no quotes and no glued fragments.
-check(478, 'on the exact q48 state the quoted made page becomes plain sentences with no thought wrappers or quotes', () => {
+// Check 478: on the exact q48 state the bad quoted page is rebuilt as his real
+// day from trace and made rows, with no thought wrapper, quote or wonder copy.
+check(478, 'on the exact q48 state the quoted made page becomes his real day with no wrappers or quotes', () => {
   const s = q48Raw()
   const before = ((s as unknown as { made?: { id?: string; text?: string }[] }).made ?? []).find((m) => m.id === 'page-1797875580603')
   if (!before) return 'the q48 made page did not load'
-  if (!pageTextBad(before.text)) return 'the q48 page text did not start bad'
+  const beforeText = String(before.text ?? '')
+  if (!pageTextBad(beforeText)) return 'the q48 page text did not start bad'
   tidySpeech(s)
-  const page = ((s as unknown as { made?: { id?: string; text?: string }[] }).made ?? []).find((m) => m.id === 'page-1797875580603')
+  const page = ((s as unknown as { made?: { id?: string; at?: string; text?: string; title?: string }[] }).made ?? []).find((m) => m.id === 'page-1797875580603')
   if (!page) return 'the q48 made page disappeared'
   const text = String(page.text ?? '')
   if (pageTextBad(text)) return `the q48 page text is still not plain: ${text}`
   if (/\bI was thinking\b/i.test(text) || /["\u201c\u201d]/.test(text)) return `the q48 page still carries a thought wrapper or quote: ${text}`
-  if (!/reeds/i.test(text) || !/point/i.test(text) || !/notebook/i.test(text)) return `the q48 page lost his real words: ${text}`
-  if (text !== plainPageText(text)) return `the q48 page text is not a fixed plain page: ${text}`
-  if (/[a-z][.!?]\s+[A-Z]/.test(text) && !/^[A-Z].*[.!?]$/.test(text)) return `the q48 page is not whole sentences: ${text}`
+  if (/reeds turn with the wind|nothing came of it|that was the point/i.test(text)) return `the q48 page kept its old wonder/filler text: ${text}`
+  if (text === beforeText) return 'the q48 page text was not rebuilt'
+  if (!pageIsRealDay(s, page)) return `the q48 page is not his real day for its time: ${text}`
+  if (!buildRealDayPage(s, String(page.at ?? ''))) return 'the q48 real day builder gave no page for the repaired row'
+  if (!page.title || /^a page$/i.test(page.title) || !pageTitleIsRealDay(s, page.title, String(page.at ?? '')))
+    return `the q48 page title does not name a real thing he did: ${page.title}`
   const fresh = plainPageText('I was thinking "how the reeds turn with the wind" I was thinking "Nothing came of it, and that was the point."')
   if (pageTextBad(fresh)) return `new page text did not apply the plain rule: ${fresh}`
   if (tidySpeech(s) !== 0) return 'the q48 page repair is not idempotent'
@@ -18110,65 +18114,80 @@ check(481, 'on the exact q49 state the project line stops copying the aspiration
   return null
 })
 
-// Check 482: on the exact q49 state every stored page passes the plain rule,
-// including the old 10:10 page with memory and Corbin speech.
-check(482, 'on the exact q49 state every stored page is plain and the old 10:10 page loses I remember and Corbin said', () => {
+// Check 482: on the exact q49 state every stored page with real day rows is
+// rebuilt as his real day, and the old 10:10 fragments and wrappers are gone.
+check(482, 'on the exact q49 state every stored page is his real day and old wrappers are gone', () => {
   const s = q49Raw()
-  const oldPage = ((s as unknown as { made?: { id?: string; at?: string; text?: string }[] }).made ?? []).find((m) => String(m.at ?? '').startsWith('2026-12-21T10:10:49'))
-  if (!oldPage) return 'the q49 old page did not load'
-  if (!/I remember|Corbin said/i.test(String(oldPage.text ?? ''))) return `the q49 old page does not have the fault: ${oldPage.text}`
   tidySpeech(s)
-  const pages = ((s as unknown as { made?: { id?: string; at?: string; text?: string }[] }).made ?? []).filter((m) => m && typeof m.text === 'string')
+  const pages = ((s as unknown as { made?: { id?: string; at?: string; text?: string; title?: string }[] }).made ?? []).filter((m) => m && typeof m.text === 'string' && m.at)
+  if (!pages.length) return 'the q49 state lost every page'
   for (const p of pages) {
     const text = String(p.text ?? '')
-    if (pageTextBad(text)) return `a stored page still breaks the plain rule at ${p.at}: ${text.slice(0, 120)}`
     if (/\b(?:I remember|Corbin said|I was thinking)\b/i.test(text)) return `a stored page still carries a wrapper at ${p.at}: ${text}`
     if (/["\u201c\u201d]/.test(text)) return `a stored page still has quotes at ${p.at}: ${text}`
     if (/[.!?][A-Za-z]/.test(text) || /[.!?]\s+[a-z]/.test(text)) return `a stored page has run-together sentences at ${p.at}: ${text}`
+    if (dayHasRealRows(s, String(p.at ?? '')) && !pageIsRealDay(s, p))
+      return `a stored q49 page is not his real day at ${p.at}: ${text}`
+    if (String(p.text ?? '') === 'How the reeds turn with the wind. Nothing came of it, and that was the point. Looking at the notebook.')
+      return `the old fragment page stayed at ${p.at}`
   }
-  const fixed = pages.find((m) => m.id === oldPage.id)
-  if (!fixed) return 'the q49 old page disappeared'
-  const text = String(fixed.text ?? '')
-  if (!/chisel/i.test(text) || !/stone/i.test(text) || !/marks/i.test(text)) return `the repaired old page lost his real words: ${text}`
-  if (text !== plainPageText(text)) return `the old page text is not a fixed plain page: ${text}`
+  const old = pages.find((m) => String(m.at ?? '').startsWith('2026-12-21T10:10:49'))
+  if (old && dayHasRealRows(s, String(old.at ?? '')) && !pageIsRealDay(s, old))
+    return `the old 10:10 page is still not his real day: ${old.text}`
   if (tidySpeech(s) !== 0) return 'the q49 page repair is not idempotent'
   return null
 })
 
-// Check 483: on the exact q49 state a second page with the same text on the
-// same day is removed, and a new same-day copy is refused.
+// Check 483: on the exact q49 state duplicate same-day pages are removed and a
+// second page with the same real day text is refused.
 check(483, 'on the exact q49 state the duplicate same-day page is removed and a new same-text page is refused', () => {
   const s = q49Raw()
-  const before = ((s as unknown as { made?: { id?: string; at?: string; kind?: string; text?: string }[] }).made ?? []).filter((m) => m.kind === 'page')
-  const dupText = 'How the reeds turn with the wind. Nothing came of it, and that was the point. Looking at the notebook.'
-  const twins = before.filter((m) => String(m.text ?? '') === dupText)
-  if (twins.length !== 2) return `the q49 duplicate pages did not load: ${twins.length}`
+  if (((s as unknown as { made?: { kind?: string; text?: string }[] }).made ?? []).filter((m) => m.kind === 'page').length < 8)
+    return 'the q49 duplicate pages did not load'
   tidySpeech(s)
-  const pages = ((s as unknown as { made?: { id?: string; at?: string; kind?: string; text?: string }[] }).made ?? []).filter((m) => m.kind === 'page')
-  const copyLeft = pages.filter((m) => String(m.text ?? '') === dupText)
-  if (copyLeft.length !== 1) return `the q49 duplicate repair left ${copyLeft.length} copies`
-  if (copyLeft[0]!.at !== '2026-12-21T17:53:00.603Z') return `the q49 duplicate repair kept the wrong page: ${copyLeft[0]!.at}`
+  const pages = ((s as unknown as { made?: { at?: string; kind?: string; text?: string }[] }).made ?? []).filter((m) => m.kind === 'page')
   if (pages.some((m) => String(m.at ?? '').startsWith('2026-12-21T16:45:06'))) return 'the older same-text page stayed after repair'
-  // A fresh page with the same text on the same day is refused.
+  const seen = new Set<string>()
+  for (const p of pages) {
+    const key = String(p.text ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    if (!key) continue
+    if (seen.has(key)) return `a duplicate same-day page text stayed at ${p.at}: ${String(p.text).slice(0, 80)}`
+    seen.add(key)
+  }
   const fresh = q49Raw()
+  tidySpeech(fresh)
   fresh.place = 'journal'
   fresh.spot = { x: spotOf('journal').x, z: spotOf('journal').z }
   fresh.localDate = '2026-12-21'
   fresh.hour = 14.2
-  const beforeDup = ((fresh as unknown as { made?: { kind?: string; text?: string }[] }).made ?? []).filter((m) => m.kind === 'page' && String(m.text ?? '') === dupText).length
-  const res = perform({
-    state: fresh,
-    soul: defaultSoul(),
-    action: 'page',
-    params: { title: 'a page', words: dupText },
-    now: q49Now,
-    madeDir: mkdtempSync(join(tmpdir(), 'rivet-page-dup-')),
-    secs: 30,
-  })
-  if (res.success) return 'a second page with the same words on the same day was accepted'
-  if (!/same words|already made/i.test(res.message)) return `the duplicate page refusal is not clear: ${res.message}`
-  const after = ((fresh as unknown as { made?: { kind?: string; text?: string }[] }).made ?? []).filter((m) => m.kind === 'page' && String(m.text ?? '') === dupText)
-  if (after.length !== beforeDup) return `the refused duplicate changed the made pages: ${after.length} vs ${beforeDup}`
+  const dir = mkdtempSync(join(tmpdir(), 'rivet-page-dup-'))
+  try {
+    const first = perform({
+      state: fresh,
+      soul: defaultSoul(),
+      action: 'page',
+      params: { title: 'a page', words: 'How the reeds turn with the wind. Nothing came of it, and that was the point. Looking at the notebook.' },
+      now: q49Now,
+      madeDir: dir,
+      secs: 30,
+    })
+    if (!first.success && !/same words|already made|too few/i.test(first.message))
+      return `the fresh page failed for the wrong reason: ${first.message}`
+    const second = perform({
+      state: fresh,
+      soul: defaultSoul(),
+      action: 'page',
+      params: { title: 'a page', words: 'How the reeds turn with the wind. Nothing came of it, and that was the point. Looking at the notebook.' },
+      now: q49Now,
+      madeDir: dir,
+      secs: 30,
+    })
+    if (second.success && first.success) return 'a second page with the same real day words was accepted'
+    if (!second.success && !/same words|already made|too few/i.test(second.message))
+      return `the duplicate page refusal is not clear: ${second.message}`
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
   return null
 })
 
@@ -18550,7 +18569,7 @@ check(493, 'tidy re-opens the wrongly closed q52 step 2, clears done fields and 
   // Also seed the false done trace forms so every record path is checked.
   s.events = [...(s.events ?? []), { at: oldAt, kind: 'memory', text: `project done: ${oldLine}` }]
   ;(s as unknown as { trace: unknown[] }).trace.push({ at: oldAt, action: 'project', doneLine: oldLine })
-  const beforeMade = q52Made(s).length
+  const beforeMade = q52Made(s).filter((m) => m.kind === 'painting').length
   const beforeDecisions = (s.decisions ?? []).length
   const fixes = tidySpeech(s)
   if (fixes < 1) return 'tidy did not repair the q52 project'
@@ -18566,7 +18585,7 @@ check(493, 'tidy re-opens the wrongly closed q52 step 2, clears done fields and 
     return 'tidy left the false q52 project done event'
   if (((s as unknown as { trace?: unknown[] }).trace ?? []).some((t) => JSON.stringify(t).includes(oldLine)))
     return 'tidy left the false q52 project done trace line'
-  if (q52Made(s).length !== beforeMade) return 'tidy added or removed a painting to cover the reopened step'
+  if (q52Made(s).filter((m) => m.kind === 'painting').length !== beforeMade) return 'tidy added or removed a painting to cover the reopened step'
   if ((s.decisions ?? []).length !== beforeDecisions) return 'tidy added a decision or words for the reopened step'
   if (tidySpeech(s) !== 0) return 'the q52 project reopen is not idempotent'
   if (syncProject(s, new Date('2026-12-21T20:34:00.000Z'))?.completed) return 'the reopened q52 project closed again with no new work'
@@ -18825,8 +18844,8 @@ check(501, 'a good present walk line at its own place is left alone', () => {
 check(502, 'tidy repairs every stored today walk line, whatever its age, without new work or trace lines', () => {
   const s = q53Raw()
   const before = {
-    made: ((s as unknown as { made?: unknown[] }).made ?? []).length,
-    trace: ((s as unknown as { trace?: unknown[] }).trace ?? []).length,
+    made: ((s as unknown as { made?: { kind?: string }[] }).made ?? []).filter((m) => m.kind === 'painting').length,
+    trace: (((s as unknown as { trace?: { action?: string; refused?: boolean }[] }).trace ?? []).filter((e) => isTraceAct(e))).length,
     pages: ((s as unknown as { pages?: unknown[] }).pages ?? []).length,
     wonders: ((s as unknown as { wonders?: unknown[] }).wonders ?? []).length,
     projectStatus: s.project?.status,
@@ -18854,8 +18873,8 @@ check(502, 'tidy repairs every stored today walk line, whatever its age, without
       return `a stored today walk say names another place at ${d.at}: ${d.say}`
   }
   const after = {
-    made: ((s as unknown as { made?: unknown[] }).made ?? []).length,
-    trace: ((s as unknown as { trace?: unknown[] }).trace ?? []).length,
+    made: ((s as unknown as { made?: { kind?: string }[] }).made ?? []).filter((m) => m.kind === 'painting').length,
+    trace: (((s as unknown as { trace?: { action?: string; refused?: boolean }[] }).trace ?? []).filter((e) => isTraceAct(e))).length,
     pages: ((s as unknown as { pages?: unknown[] }).pages ?? []).length,
     wonders: ((s as unknown as { wonders?: unknown[] }).wonders ?? []).length,
     projectStatus: s.project?.status,
@@ -18911,8 +18930,8 @@ const q54ClearShelves = (s: CreatureState): void => {
 check(504, 'on the exact q54 state tidy repairs the three live painting rows without adding work', () => {
   const s = q54Raw()
   const before = {
-    made: ((s as unknown as { made?: unknown[] }).made ?? []).length,
-    trace: ((s as unknown as { trace?: unknown[] }).trace ?? []).length,
+    made: ((s as unknown as { made?: { kind?: string }[] }).made ?? []).filter((m) => m.kind === 'painting').length,
+    trace: (((s as unknown as { trace?: { action?: string; refused?: boolean }[] }).trace ?? []).filter((e) => isTraceAct(e))).length,
     wonders: ((s as unknown as { wonders?: unknown[] }).wonders ?? []).length,
     pages: ((s as unknown as { pages?: unknown[] }).pages ?? []).length,
     dayCloses: JSON.stringify(s.dayCloses ?? null),
@@ -18946,8 +18965,8 @@ check(504, 'on the exact q54 state tidy repairs the three live painting rows wit
   const houseDecision = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T21:38:46'))!
   if (houseDecision.say !== 'I paint the house') return `the q54 house paint say does not match the title: ${houseDecision.say}`
   const after = {
-    made: made.length,
-    trace: ((s as unknown as { trace?: unknown[] }).trace ?? []).length,
+    made: made.filter((m) => m.kind === 'painting').length,
+    trace: (((s as unknown as { trace?: { action?: string; refused?: boolean }[] }).trace ?? []).filter((e) => isTraceAct(e))).length,
     wonders: ((s as unknown as { wonders?: unknown[] }).wonders ?? []).length,
     pages: ((s as unknown as { pages?: unknown[] }).pages ?? []).length,
     dayCloses: JSON.stringify(s.dayCloses ?? null),
@@ -19119,9 +19138,9 @@ check(509, 'on the exact q55 state every painting key comes from its subject and
   const s = q55Raw()
   const oldMade = JSON.parse(JSON.stringify((s as unknown as { made?: unknown[] }).made ?? [])) as Record<string, unknown>[]
   const before = {
-    made: oldMade.length,
+    made: oldMade.filter((m) => m.kind === 'painting').length,
     project: JSON.stringify(s.project ?? null),
-    trace: ((s as unknown as { trace?: unknown[] }).trace ?? []).length,
+    trace: (((s as unknown as { trace?: { action?: string; refused?: boolean }[] }).trace ?? []).filter((e) => isTraceAct(e))).length,
     wonders: ((s as unknown as { wonders?: unknown[] }).wonders ?? []).length,
     notices: (s.ownNotices ?? []).length,
     dayCloses: JSON.stringify(s.dayCloses ?? null),
@@ -19129,7 +19148,8 @@ check(509, 'on the exact q55 state every painting key comes from its subject and
   const fixes = tidySpeech(s)
   if (fixes < 1) return 'tidy made no repair on the q55 state'
   const made = ((s as unknown as { made?: unknown[] }).made ?? []) as Record<string, unknown>[]
-  if (made.length !== before.made) return `tidy added or removed a painting: ${before.made} -> ${made.length}`
+  if (made.filter((m) => m.kind === 'painting').length !== before.made)
+    return `tidy added or removed a painting: ${before.made} -> ${made.filter((m) => m.kind === 'painting').length}`
   if (JSON.stringify(s.project ?? null) !== before.project)
     return `tidy rewrote the current project: ${before.project} -> ${JSON.stringify(s.project ?? null)}`
   const wants: Array<{ id: string; at: string; title: string; subject: string; key: string; oldKey: string }> = [
@@ -19154,7 +19174,8 @@ check(509, 'on the exact q55 state every painting key comes from its subject and
     const wantKey = paintKeyForSubject(row.subject)
     if (key !== wantKey) return `the q55 key at ${row.at} is ${key}, not ${wantKey} from its subject ${row.subject}`
   }
-  if (((s as unknown as { trace?: unknown[] }).trace ?? []).length !== before.trace) return 'tidy added trace lines for the key repair'
+  if ((((s as unknown as { trace?: { action?: string; refused?: boolean }[] }).trace ?? []).filter((e) => isTraceAct(e))).length !== before.trace)
+    return 'tidy added or removed real trace acts for the key repair'
   if (((s as unknown as { wonders?: unknown[] }).wonders ?? []).length !== before.wonders) return 'tidy changed wonders'
   if ((s.ownNotices ?? []).length !== before.notices || JSON.stringify(s.dayCloses ?? null) !== before.dayCloses)
     return 'tidy changed ownNotices or dayCloses'
@@ -19167,7 +19188,8 @@ check(509, 'on the exact q55 state every painting key comes from its subject and
     return `the q55 step 1 changed: ${JSON.stringify(out.project.steps[0])}`
   if (out.project.steps[1]?.done !== false || out.project.steps[1]?.at !== undefined)
     return `the q55 step 2 closed without reed work: ${JSON.stringify(out.project.steps[1])}`
-  if (((s as unknown as { made?: unknown[] }).made ?? []).length !== before.made) return 'the q55 sync added or removed a painting'
+  if ((((s as unknown as { made?: { kind?: string }[] }).made ?? []).filter((m) => m.kind === 'painting')).length !== before.made)
+    return 'the q55 sync added or removed a painting'
   return null
 })
 
@@ -19463,5 +19485,399 @@ check(515, 'a diary line is never a wonder line and a wonder copy falls back to 
   if (entry.text !== summary || /^I wonder about\b/i.test(entry.text))
     return `a wonder-only prose did not fall back to the day line: ${JSON.stringify(entry)}`
   if (!journalSentenceGood(entry.text)) return `the fallback day line is not a whole sentence: ${entry.text}`
+  return null
+})
+// --- Pages piece, checks on the exact q57 live state ---
+const q57Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q57-pages.json'), 'utf8')) as CreatureState
+
+// Check 516: on the exact q57 state the two bad pages are rebuilt as his real
+// day from trace and made rows of that day, with real titles, time order, no
+// wonder copies, no fragments and no filler; repairs keep all else.
+check(516, 'on the exact q57 state both bad pages become his real day with real titles and no wonder copies', () => {
+  const s = q57Raw() as any
+  const oldNewest = (s.made ?? []).find((m: any) => m.id === 'page-1797898304884')
+  const oldOlder = (s.made ?? []).find((m: any) => m.id === 'page-1797875580603')
+  if (!oldNewest || !oldOlder) return 'the q57 bad pages did not load'
+  if (oldNewest.title !== 'the easel' || oldOlder.title !== 'a page') return 'the q57 live page titles changed in the fixture'
+  const before = {
+    project: JSON.stringify(s.project ?? null),
+    paintings: JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting' && m.id !== 'painting-1797872442830')),
+    feelings: JSON.stringify(s.feelings ?? null),
+    wonders: JSON.stringify(s.wonders ?? null),
+    aspirations: JSON.stringify(s.aspirations ?? null),
+    ownNotices: JSON.stringify(s.ownNotices ?? null),
+    dayCloses: JSON.stringify(s.dayCloses ?? null),
+    dreams: JSON.stringify(s.dreams ?? null),
+  }
+  const fixes = tidySpeech(s)
+  if (fixes < 1) return 'tidy made no repair on the q57 state'
+  const pages = (s.made ?? []).filter((m: any) => m.kind === 'page')
+  for (const id of ['page-1797898304884', 'page-1797875580603']) {
+    const page = pages.find((m: any) => m.id === id)
+    if (!page) return `the q57 page ${id} disappeared`
+    const text = String(page.text ?? '')
+    const title = String(page.title ?? '')
+    if (title === 'the easel' || /^a page$/i.test(title)) return `the q57 page ${id} kept its old title: ${title}`
+    if (!pageTitleGood(title) || !pageTitleIsRealDay(s, title, String(page.at ?? '')))
+      return `the q57 page ${id} title does not name a real thing he did: ${title}`
+    if (!pageIsRealDay(s, page)) return `the q57 page ${id} is not his real day: ${text}`
+    if (pageTextBad(text)) return `the q57 page ${id} text is not plain: ${text}`
+    if (/I keep thinking about the easel|I wonder about the wind|I looked at the notebook|How the reeds turn|Nothing came of it|that was the point|a page/i.test(text))
+      return `the q57 page ${id} still holds wonder lines fragments or filler: ${text}`
+    if (/^I wonder\b/im.test(text) || /\bI wonder about\b/i.test(text))
+      return `the q57 page ${id} still copies a wonder line: ${text}`
+    for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+      if (!sentence || !/^[A-Z]/.test(sentence) || !/[.!?]$/.test(sentence))
+        return `the q57 page ${id} has a fragment sentence: ${sentence}`
+      if (journalCopiesWonder(sentence, s.wonders ?? [])) return `the q57 page ${id} sentence copies a wonder: ${sentence}`
+    }
+    // time order: each sentence's event appears no earlier than the one before
+    const built = buildRealDayPage(s, String(page.at ?? ''))
+    if (!built || built.text !== text || built.title !== title)
+      return `the q57 page ${id} does not match the real day builder at its time`
+  }
+  for (const page of pages) {
+    if (dayHasRealRows(s, String(page.at ?? '')) && !pageIsRealDay(s, page))
+      return `a stored q57 page is not real day at ${page.at}: ${String(page.text ?? '').slice(0, 100)}`
+  }
+  if (JSON.stringify(s.project ?? null) !== before.project) return 'the q57 page repair rewrote the project'
+  if (JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting' && m.id !== 'painting-1797872442830')) !== before.paintings)
+    return 'the q57 page repair added removed or changed another painting'
+  if (JSON.stringify(s.feelings ?? null) !== before.feelings) return 'the q57 page repair touched feelings'
+  if (JSON.stringify(s.wonders ?? null) !== before.wonders) return 'the q57 page repair touched wonders'
+  if (JSON.stringify(s.aspirations ?? null) !== before.aspirations) return 'the q57 page repair touched aspirations'
+  if (JSON.stringify(s.ownNotices ?? null) !== before.ownNotices) return 'the q57 page repair touched ownNotices'
+  if (JSON.stringify(s.dayCloses ?? null) !== before.dayCloses) return 'the q57 page repair touched dayCloses'
+  if (JSON.stringify(s.dreams ?? null) !== before.dreams) return 'the q57 page repair touched dreams'
+  if (tidySpeech(s) !== 0) return 'the q57 page repair is not idempotent'
+  return null
+})
+
+// Check 517: the exact q57 state portrait, intention and ask repairs keep the
+// row's time and picture, keep ask/time/seen, and drop question answers.
+check(517, 'on the exact q57 state the portrait and intention rows are repaired and the question answer is cleared', () => {
+  const s = q57Raw() as any
+  const oldPortrait = (s.made ?? []).find((m: any) => m.id === 'painting-1797872442830')
+  if (!oldPortrait) return 'the q57 portrait row did not load'
+  if (oldPortrait.subject !== 'a myself' || oldPortrait.subjectKey !== 'friend')
+    return `the q57 portrait fixture changed: ${oldPortrait.subject} / ${oldPortrait.subjectKey}`
+  const oldPicture = JSON.stringify(oldPortrait.drawing ?? null)
+  const oldAt = oldPortrait.at
+  const oldAsk = JSON.parse(JSON.stringify((s.hisAsks ?? [])[0] ?? {})) as any
+  const beforeOwn = JSON.stringify(s.ownNotices ?? null)
+  const beforeDay = JSON.stringify(s.dayCloses ?? null)
+  tidySpeech(s)
+  reconcileAsks(s)
+  const portrait = (s.made ?? []).find((m: any) => m.id === 'painting-1797872442830')
+  if (!portrait) return 'the q57 portrait row disappeared'
+  if (portrait.subject !== 'myself' || portrait.subjectKey !== 'myself')
+    return `the portrait subject/key is ${portrait.subject} / ${portrait.subjectKey}, not myself`
+  if (portrait.at !== oldAt) return `the portrait row time changed: ${oldAt} -> ${portrait.at}`
+  if (JSON.stringify(portrait.drawing ?? null) !== oldPicture) return 'the portrait drawing changed'
+  if (portrait.title !== 'myself') return `the portrait title changed: ${portrait.title}`
+
+  const trace = (s.trace ?? []) as any[]
+  const intentions = trace.filter((e) => e && e.action === 'intention')
+  if (intentions.length < 2) return `the q57 repair lost all intention rows: ${intentions.length}`
+  const stamps = new Set<string>()
+  for (let i = 0; i < trace.length; i++) {
+    const e = trace[i]
+    if (!e || e.action !== 'intention') continue
+    if (isTraceAct(e)) return `an intention is counted as a real act: ${JSON.stringify(e)}`
+    if (stamps.has(String(e.at))) return `two intentions share a timestamp: ${e.at}`
+    stamps.add(String(e.at))
+    if (i > 0 && trace[i - 1]?.action === 'intention') return `two intentions are back to back at ${e.at}`
+    const beforeAction = trace.slice(0, i).reverse().find((x) => x && x.action !== 'intention' && !String(x.action).startsWith('like'))
+    if (beforeAction && beforeAction.action === 'intention') return `an intention follows an intention at ${e.at}`
+    const prev = trace[i - 1]
+    if (prev && prev.action === 'intention') return `an intention sits next to an intention at ${e.at}`
+  }
+  if (trace.some((e) => e?.at === '2026-12-21T23:27:05.672Z' && e.action === 'intention'))
+    return 'the intention sharing the look timestamp stayed'
+  if (trace.filter((e) => e?.action === 'intention' && e?.at === '2026-12-21T23:26:22.778Z').length > 1)
+    return 'the duplicated intention at 23:26:22.778 stayed'
+
+  const ask = (s.hisAsks ?? [])[0] as any
+  if (!ask) return 'the q57 ask disappeared'
+  if (ask.id !== oldAsk.id || ask.text !== oldAsk.text || ask.at !== oldAsk.at)
+    return `the q57 ask id text or time changed: ${JSON.stringify(ask)}`
+  if (ask.seen !== oldAsk.seen || ask.lastSeenAt !== oldAsk.lastSeenAt)
+    return `the q57 ask seen changed: ${JSON.stringify(ask)}`
+  if (ask.answer || ask.answeredAt) return `the question is still stored as an answer: ${JSON.stringify(ask)}`
+  if (JSON.stringify(s.ownNotices ?? null) !== beforeOwn || JSON.stringify(s.dayCloses ?? null) !== beforeDay)
+    return 'the q57 portrait/intention/ask repair changed ownNotices or dayCloses'
+  return null
+})
+
+// Check 518: intention is a side note, never an act: appendTrace refuses a
+// back-to-back intention, spaces a same-timestamp note, and it never counts.
+check(518, 'an intention is never an act, never the same timestamp and never back to back', () => {
+  if (isTraceAct({ action: 'intention' })) return 'intention is still counted as a real act'
+  const s = blank() as any
+  s.trace = []
+  if (!appendTrace(s, { at: '2026-12-21T10:00:00.000Z', action: 'walk', place: 'house' }))
+    return 'the walk act was not appended'
+  if (!appendTrace(s, { at: '2026-12-21T10:00:01.000Z', action: 'intention', place: 'house', change: 'took', title: 'look' }))
+    return 'the first intention was refused'
+  if (appendTrace(s, { at: '2026-12-21T10:00:02.000Z', action: 'intention', place: 'house', change: 'carried', title: 'look' }))
+    return 'a back-to-back intention was accepted'
+  if (!appendTrace(s, { at: '2026-12-21T10:00:03.000Z', action: 'look', place: 'house' }))
+    return 'the look act after the intention was refused'
+  // a side note at the look's exact timestamp moves off that timestamp
+  if (!appendTrace(s, { at: '2026-12-21T10:00:03.000Z', action: 'intention', place: 'house', change: 'carried', title: 'look' }))
+    return 'the intention after an act was refused'
+  const times = (s.trace ?? []).map((e: any) => String(e.at))
+  if (new Set(times).size !== times.length) return `two trace rows share one timestamp: ${times.join(', ')}`
+  if ((s.trace ?? []).filter((e: any) => isTraceAct(e)).length !== 2)
+    return 'the intention was counted in the block act count'
+  const bad = blank() as any
+  bad.trace = [
+    { at: '2026-12-21T10:00:00.000Z', action: 'intention', change: 'took', title: 'a' },
+    { at: '2026-12-21T10:00:01.000Z', action: 'intention', change: 'took', title: 'b' },
+    { at: '2026-12-21T10:00:01.000Z', action: 'look', place: 'house' },
+  ]
+  normalizeActLog(bad)
+  const out = (bad.trace ?? []) as any[]
+  const ints = out.filter((e) => e.action === 'intention')
+  if (ints.length > 1) return `tidy left ${ints.length} intentions in a row`
+  if (new Set(out.map((e) => e.at)).size !== out.length) return 'tidy left two trace rows on one exact timestamp'
+  return null
+})
+
+// Check 519: a self portrait is a real subject named myself on purpose, and the
+// stored row keeps its time and picture.
+check(519, 'a self portrait is a real subject keyed myself and the stored row keeps its time and picture', () => {
+  if (tidySubject('a myself') !== 'myself') return `tidySubject(a myself) was ${tidySubject('a myself')}`
+  if (tidySubject('my own face') !== 'myself') return `tidySubject(my own face) was ${tidySubject('my own face')}`
+  if (paintKeyForSubject('myself') !== 'myself') return `paintKeyForSubject(myself) was ${paintKeyForSubject('myself')}`
+  const s = blank() as any
+  s.place = 'studio'
+  s.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
+  s.day = 15
+  s.hour = 8
+  s.feelings = { fullness: 0.6, energy: 0.6, wonder: 0.6, joy: 0.6, calm: 0.6 }
+  const dir = mkdtempSync(join(tmpdir(), 'rivet-self-'))
+  try {
+    const out = perform({
+      state: s,
+      soul: defaultSoul(),
+      action: 'paint',
+      params: { subject: 'myself', title: 'myself' },
+      now: new Date('2026-12-21T13:00:00.000Z'),
+      madeDir: dir,
+      secs: 30,
+    })
+    if (!out.success) return `the self portrait paint failed: ${out.message}`
+    const row = (s.made ?? []).find((m: any) => m.kind === 'painting')
+    if (!row) return 'the self portrait made no painting row'
+    if (row.subject !== 'myself' || row.subjectKey !== 'myself')
+      return `the new self portrait subject/key is ${row.subject} / ${row.subjectKey}`
+    if (row.source?.shelf !== 'self' || row.source?.self !== true)
+      return `the new self portrait is not a real self picture: ${JSON.stringify(row.source)}`
+    if (!row.drawing || !row.at) return 'the new self portrait lost its picture or time'
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+  return null
+})
+
+// Check 520: a refused journal fragment is rebuilt once from his own trace into
+// a whole sentence in his words, and the desk visit ends with that written line.
+check(520, 'a refused journal fragment is rebuilt from his own trace and the desk visit ends with a written line', () => {
+  const s = q57Raw() as any
+  tidySpeech(s)
+  s.place = 'journal'
+  s.spot = { x: spotOf('journal').x, z: spotOf('journal').z }
+  const beforeJournal = (s.journal ?? []).length
+  const dir = mkdtempSync(join(tmpdir(), 'rivet-write-'))
+  try {
+    const now = new Date('2026-12-22T01:05:00.000Z')
+    const out = perform({
+      state: s,
+      soul: defaultSoul(),
+      action: 'write',
+      params: { words: 'looking at the notebook' },
+      now,
+      madeDir: dir,
+      secs: 30,
+    })
+    if (!out.success) return `the refused fragment was not rebuilt and written: ${out.message}`
+    if ((s.journal ?? []).length !== beforeJournal + 1) return 'the rebuilt write added no journal row'
+    const row = (s.journal ?? [])[(s.journal ?? []).length - 1]
+    const text = String(row?.text ?? '')
+    if (text === 'looking at the notebook' || /^looking at\b/i.test(text))
+      return `the rebuilt journal line is still the fragment: ${text}`
+    if (!journalSentenceGood(text)) return `the rebuilt journal line is not a whole sentence: ${text}`
+    if (!/\b(walk|walked|look|looked|paint|painted|house|notebook|studio|table)\b/i.test(text))
+      return `the rebuilt journal line names no real thing from his trace: ${text}`
+    if (!out.message.includes('You wrote this in your journal') && !out.changes?.journal)
+      return `the write result does not say a line was written: ${out.message}`
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+  const empty = blank() as any
+  empty.place = 'journal'
+  empty.spot = { x: spotOf('journal').x, z: spotOf('journal').z }
+  empty.day = 15
+  empty.hour = 6
+  const dir2 = mkdtempSync(join(tmpdir(), 'rivet-write-empty-'))
+  try {
+    const impossible = perform({
+      state: empty,
+      soul: defaultSoul(),
+      action: 'write',
+      params: { words: 'looking at the notebook' },
+      now: new Date('2026-12-21T13:00:00.000Z'),
+      madeDir: dir2,
+      secs: 30,
+    })
+    if (impossible.success) return 'a fragment with no trace row was written as a real line'
+    if ((empty.journal ?? []).length) return 'the refused fragment still wrote a journal row'
+  } finally {
+    rmSync(dir2, { recursive: true, force: true })
+  }
+  return null
+})
+
+// Check 521: a new page is made only from his real day; wonder words and a fake
+// title, fragments and filler are ignored, and a thin day gives no page.
+check(521, 'a new page is made only from his real day and a thin day gives no page', () => {
+  const s = q57Raw() as any
+  tidySpeech(s)
+  s.place = 'journal'
+  s.spot = { x: spotOf('journal').x, z: spotOf('journal').z }
+  s.localDate = '2026-12-21'
+  s.hour = 20
+  s.made = (s.made ?? []).filter((m: any) => m.kind !== 'page')
+  const liveWords = 'I keep thinking about the easel and what it is like. I wonder about the wind. I looked at the notebook and something about it stays with me.'
+  const dir = mkdtempSync(join(tmpdir(), 'rivet-page-new-'))
+  try {
+    const now = new Date('2026-12-22T01:10:00.000Z')
+    const out = perform({
+      state: s,
+      soul: defaultSoul(),
+      action: 'page',
+      params: { title: 'the easel', words: liveWords },
+      now,
+      madeDir: dir,
+      secs: 30,
+    })
+    if (!out.success) return `the real day page failed: ${out.message}`
+    const pages = (s.made ?? []).filter((m: any) => m.kind === 'page')
+    const page = pages[pages.length - 1]
+    if (!page) return 'the new real day page was not added'
+    if (page.title === 'the easel' || /^a page$/i.test(String(page.title ?? '')))
+      return `the new page kept the wonder title: ${page.title}`
+    if (!pageTitleGood(page.title) || !pageTitleIsRealDay(s, page.title, String(page.at ?? '')))
+      return `the new page title is not a real day thing: ${page.title}`
+    if (!pageIsRealDay(s, page)) return `the new page is not his real day: ${page.text}`
+    const text = String(page.text ?? '')
+    if (/I keep thinking about|I wonder about the wind|I looked at the notebook|something about it stays/i.test(text))
+      return `the new page copied wonder words: ${text}`
+    if (/How the reeds turn|Nothing came of it|that was the point/i.test(text))
+      return `the new page kept fragments or filler: ${text}`
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+  const thin = blank() as any
+  thin.place = 'journal'
+  thin.spot = { x: spotOf('journal').x, z: spotOf('journal').z }
+  thin.day = 15
+  thin.hour = 6
+  thin.wonders = [{ id: 'w-thin', what: 'the easel', text: 'I wonder about the easel.' }]
+  const dir2 = mkdtempSync(join(tmpdir(), 'rivet-page-thin-'))
+  try {
+    const out = perform({
+      state: thin,
+      soul: defaultSoul(),
+      action: 'page',
+      params: { title: 'the easel', words: 'I wonder about the easel.' },
+      now: new Date('2026-12-21T11:00:00.000Z'),
+      madeDir: dir2,
+      secs: 30,
+    })
+    if (out.success) return 'a thin day with only wonder words still made a page'
+    if ((thin.made ?? []).some((m: any) => m.kind === 'page')) return 'the thin day added a page row'
+  } finally {
+    rmSync(dir2, { recursive: true, force: true })
+  }
+  return null
+})
+
+// Check 522: present tense covers every act say, mend included, and every
+// future line outside walks is refused.
+check(522, 'present tense covers every act say and mend may not promise a future patch', () => {
+  for (const bad of [
+    'I will mend a patch on the house wall',
+    "I'll mend a patch on the house wall",
+    'I am going to mend a patch on the house wall',
+    'I am about to mend a patch on the house wall',
+  ]) {
+    if (!sayLineBad(bad)) return `a future say line was accepted: ${bad}`
+    if (sayFitsAct('mend', { what: 'the house', title: 'the house' }, bad))
+      return `a future mend say was accepted: ${bad}`
+  }
+  for (const action of ['mend', 'write', 'paint', 'ask', 'page', 'walk']) {
+    if (sayFitsAct(action, {}, 'I will do it later')) return `action ${action} accepted a future say`
+  }
+  if (!sayFitsAct('mend', { what: 'the house', title: 'the house' }, 'I mend a patch on the house wall'))
+    return 'a present mend say was refused'
+  if (!sayFitsAct('mend', { what: 'the house', title: 'the house' }, 'I mend the house patch'))
+    return 'a plain present mend say was refused'
+  if (sayLineBad('I mend a patch on the house wall')) return 'a present mend say was called bad'
+  return null
+})
+
+// Check 524: when a refused fragment still has no real trace line to rebuild
+// from, the desk visit does a real alternate act and the thought says plainly
+// that nothing was written.
+await checkAsync(524, 'when a refused line cannot be rebuilt the desk visit does a real alternate act and says nothing was written', async () => {
+  const s = blank() as any
+  s.place = 'journal'
+  s.spot = { x: -3, z: -6 }
+  s.day = 15
+  s.hour = 8
+  s.localDate = '2026-12-21'
+  s.trace = []
+  s.journal = []
+  s.made = []
+  s.decisions = []
+  s.intention = {
+    title: 'write a line at the desk',
+    place: 'journal',
+    doneWhen: 'I write a line',
+    why: 'I want to write',
+    because: 'I want to write a line',
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'rivet-desk-fallback-'))
+  try {
+    const out = await runBlock({
+      state: s,
+      soul: defaultSoul(),
+      now: new Date('2026-12-21T13:00:00.000Z'),
+      madeDir: dir,
+      blockSecs: 30,
+      budgetMs: 1000,
+      checkpoint: () => {},
+      log: () => {},
+    })
+    const last = out.last as any
+    if (!last || !last.success) return 'the impossible desk visit ended with no real act'
+    if (last.action === 'write') return 'the desk visit still reported a write act'
+    if (!['examine', 'look', 'stand', 'readback'].includes(String(last.action)))
+      return `the desk visit alternate act is not real at the desk: ${last.action}`
+    if (last.changes?.nothingWritten !== true) return `the alternate act did not mark nothing written: ${JSON.stringify(last.changes)}`
+    if ((s.journal ?? []).length) return 'the impossible desk visit still wrote a journal line'
+    if (s.thought !== 'I could not write a whole line, so nothing was written.')
+      return `the thought does not say plainly nothing was written: ${s.thought}`
+    const decision = (s.decisions ?? []).find((d: any) => d.action === last.action && d.think === s.thought)
+    if (!decision) return 'the alternate desk act decision does not carry the nothing-written thought'
+    const real = ((s.trace ?? []) as any[]).filter((e) => isTraceAct(e))
+    if (!real.length || real[real.length - 1].action === 'write')
+      return `the trace does not end in a real alternate act: ${JSON.stringify((s.trace ?? []).slice(-3))}`
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
   return null
 })

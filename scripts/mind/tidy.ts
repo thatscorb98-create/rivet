@@ -1,6 +1,6 @@
 import type { CreatureState } from '../../shared/types'
 import { isActLabel, plainWriting, realWords, wholeTitle } from '../../shared/words'
-import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, pageTextBad, plainPageText, repairDecisionSay, plainSay, plainSaySubject, reasonHasFixedTail, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../../shared/say'
+import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, repairDecisionSay, plainSay, plainSaySubject, reasonHasFixedTail, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../../shared/say'
 import { dropWrongPaintTimeWord, paintKeyForSubject, paintLocalHour, paintTitleCutsSubject, realWorldPaintSubject, repairPaintSubject, tidySubject } from '../../shared/painting'
 import { askPartMatches, askPartText, askPartWhy } from '../../shared/asks'
 import { goalNeedsPlain, openPartSentence, partWhyFor, pausedPartNote, planGoalFor, plainObservationNote, plainPlanWhy } from './dayplan'
@@ -9,6 +9,8 @@ import { SUBJECT_KEYS, subjectTitle, titleFits, titleFitsPaint, isCoreSubject, u
 import { readingOf } from '../../shared/reads'
 import { isSelfPicture, type Made } from '../../shared/zoo'
 import { repairProjectMatch } from '../../shared/projects'
+import { buildRealDayPage, dayHasRealRows } from './pages'
+import { tidyIntentionTrace } from './trace'
 
 /**
  * The six places the yard really has. The old house had more, and its keys are
@@ -585,42 +587,42 @@ export function tidySpeech(state: CreatureState): number {
   for (const m of madeList) {
     if (!m || typeof m !== 'object') continue
     const src = m.source && typeof m.source === 'object' ? (m.source as Record<string, unknown>) : null
-    if (m.kind === 'page') {
-      if (typeof m.title === 'string') {
-        const fixed = plainPaintingName(m.title).slice(0, 40)
-        if (!pageTitleGood(fixed)) {
-          const subject = tidySubject(m.text ?? src?.subject ?? '', 4)
-          const fallback = plainPaintingName(subject).slice(0, 40)
-          const nextTitle = pageTitleGood(fallback) ? fallback : 'a page'
-          if (nextTitle !== m.title) {
-            m.title = nextTitle
-            changed += 1
-          }
-        } else if (fixed && fixed !== m.title) {
-          m.title = fixed
-          changed += 1
-        }
-      }
-      if (typeof m.text === 'string' && pageTextBad(m.text)) {
-        const plainText = plainPageText(m.text)
-        if (plainText && plainText !== m.text) {
-          m.text = plainText.slice(0, 900)
-          changed += 1
-        }
-      }
-      continue
-    }
+    if (m.kind === 'page') continue
     if (m.kind !== 'painting') continue
     const selfPic = isSelfPicture(m as unknown as Made)
     const hour = typeof m.at === 'string' ? paintLocalHour(m.at, Number(state.hour ?? 12)) : Number(state.hour ?? 12)
     const rawSub = typeof m.subject === 'string' ? m.subject : ''
     const rawSrcSub = src && typeof src.subject === 'string' ? src.subject : ''
-    if (selfPic) {
-      // A self picture keeps its title and subject; its key is still its own.
-      const keySubject = rawSub || rawSrcSub || (typeof m.title === 'string' ? m.title : '')
-      const key = paintKeyForSubject(keySubject)
-      if (typeof m.subjectKey === 'string' && m.subjectKey !== key) {
-        m.subjectKey = key
+    // The old kept picture from the first days is a self picture by id only and
+    // keeps its own title, subject and key. A real self portrait says self in
+    // its row, source or words, and that row is repaired to myself.
+    const selfText = `${m.title ?? ''} ${m.subject ?? ''} ${src?.subject ?? ''} ${src?.words ?? ''}`.toLowerCase()
+    const realSelf =
+      m.self === true ||
+      src?.self === true ||
+      src?.shelf === 'self' ||
+      /\b(self[- ]?portrait|portrait of myself|myself|my own face|my face)\b/.test(selfText)
+    if (selfPic && realSelf) {
+      // A self portrait is the real subject "myself", keyed to myself. Keep
+      // its time, title and picture; never call it a friend or "a myself".
+      if (m.subject !== 'myself') {
+        m.subject = 'myself'
+        changed += 1
+      }
+      if (src && src.subject !== 'myself') {
+        src.subject = 'myself'
+        changed += 1
+      }
+      if (src && src.self !== true) {
+        src.self = true
+        changed += 1
+      }
+      if (m.self !== true) {
+        m.self = true
+        changed += 1
+      }
+      if (m.subjectKey !== 'myself') {
+        m.subjectKey = 'myself'
         changed += 1
       }
       continue
@@ -657,7 +659,7 @@ export function tidySpeech(state: CreatureState): number {
       m.subjectKey = key
       changed += 1
     }
-    if (typeof m.title === 'string') {
+    if (typeof m.title === 'string' && !(selfPic && !realSelf)) {
       const plainTitle = plainPaintingName(m.title)
       const titleStrict = plainTitle ? tidySubject(plainTitle, 5) : ''
       const dropped = plainTitle ? dropWrongPaintTimeWord(plainTitle, hour) : ''
@@ -716,6 +718,64 @@ export function tidySpeech(state: CreatureState): number {
       madeList.splice(i, 1)
       changed += 1
     } else seenPages.set(key, i)
+  }
+
+  // Every stored page is rebuilt as his real day for its own time, from the
+  // real trace and made rows only. A day too thin for a real page has no page
+  // when that day has real rows; a very old page with no day rows at all is
+  // kept as it is. Time, id and day stay untouched.
+  const keptMade: Record<string, unknown>[] = []
+  for (const m of madeList) {
+    if (!m || m.kind !== 'page') {
+      keptMade.push(m)
+      continue
+    }
+    const built = buildRealDayPage(state, String(m.at ?? ''))
+    if (!built) {
+      if (dayHasRealRows(state, String(m.at ?? ''))) {
+        changed += 1
+        continue
+      }
+      // Very old pages with no day rows are kept, but a broken title still
+      // takes the plain thing its own words name, never an I-memory line.
+      const oldTitle = plainPaintingName(String(m.title ?? '')).slice(0, 40)
+      if (!oldTitle || !pageTitleGood(oldTitle) || /^i\b/i.test(oldTitle) || /^a page$/i.test(oldTitle)) {
+        const thing = String(m.text ?? '').match(/\bthe\s+[a-z]+\b/i)?.[0] ?? ''
+        const fallback = plainPaintingName(thing || 'the page').slice(0, 40)
+        if (fallback && pageTitleGood(fallback) && fallback !== m.title) {
+          m.title = fallback
+          changed += 1
+        }
+      }
+      keptMade.push(m)
+      continue
+    }
+    if (m.title !== built.title) {
+      m.title = built.title
+      changed += 1
+    }
+    if (m.text !== built.text) {
+      m.text = built.text
+      changed += 1
+    }
+    keptMade.push(m)
+  }
+  if (keptMade.length !== madeList.length) madeList.splice(0, madeList.length, ...keptMade)
+
+  // Rebuilt pages can now say the same real day twice. The latest page stays,
+  // the older duplicate on the same day goes.
+  const seenRealPages = new Map<string, number>()
+  for (let i = madeList.length - 1; i >= 0; i -= 1) {
+    const m = madeList[i]
+    if (!m || m.kind !== 'page') continue
+    const pageText = String(m.text ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    if (!pageText) continue
+    const dayKey = String(m.day ?? String(m.at ?? '').slice(0, 10))
+    const key = `${dayKey}|${pageText}`
+    if (seenRealPages.has(key)) {
+      madeList.splice(i, 1)
+      changed += 1
+    } else seenRealPages.set(key, i)
   }
 
   const trace = ((state as unknown as { trace?: Record<string, unknown>[] }).trace ?? [])
@@ -808,6 +868,10 @@ export function tidySpeech(state: CreatureState): number {
     }
   }
   if (list.length) host.intentionOutcomes = list.slice(-40)
+
+  // An intention note is not an act: at most one row per act, never two at
+  // the same timestamp and never back to back.
+  changed += tidyIntentionTrace(state)
 
   // A project closed without matching work behind every step is re-opened,
   // its false done fields are cleared, and the false done line is dropped.

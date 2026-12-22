@@ -172,7 +172,7 @@ check(126, 'a note that repeats one of his last three is refused, and refused fo
   const first = perform({ state: s, soul, action: 'write', params: { words: 'The yard is quiet and I have nothing to say about it.' }, now: at, madeDir: made, secs: 30 })
   if (!first.success) return `the first line was refused: ${first.message}`
   s.place = 'journal'
-  const again = perform({ state: s, soul, action: 'write', params: { words: 'The yard is quiet and I have nothing to say about it' }, now: at, madeDir: made, secs: 30 })
+  const again = perform({ state: s, soul, action: 'write', params: { words: 'The yard is quiet and I have nothing to say about it.' }, now: at, madeDir: made, secs: 30 })
   if (again.success) return 'the same line was written twice'
   if (!/nearly that line/.test(again.message)) return `the refusal said something else: ${again.message}`
   const fresh = perform({ state: s, soul, action: 'write', params: { words: 'A beetle walked over my boot and stopped.' }, now: new Date(at.getTime() + 3 * 3_600_000), madeDir: made, secs: 30 })

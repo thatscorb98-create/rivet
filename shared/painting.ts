@@ -511,6 +511,8 @@ export function tidySubject(raw: unknown, maxWords = 4, objectHint = ''): string
   let line = cleanLine(raw).toLowerCase()
   if (!line) return ''
   line = line.replace(/[.!?,;:]+$/g, '')
+  // A self portrait is a real subject in his own word, never "a myself".
+  if (/^(?:(?:a|an|the)\s+)?(?:myself|self[- ]?portrait|my own face)\b/i.test(line)) return 'myself'
   line = line.split(/[,.;:!?·|]/)[0]
   // "the yard as the sun went down" cuts at the joining word "as" too
   line = line.split(/\s+as\b\s+.*$/i)[0]
@@ -726,7 +728,7 @@ export function paintKeyForSubject(raw: unknown): string {
   const bare = stripArticle(flatWords(tidy || rawText))
   if (!bare) return 'picture'
   const words = bare.split(' ').filter(Boolean)
-  if (/\b(?:myself|yourself|himself|self[- ]?portrait|my own face|portrait)\b/.test(bare)) return 'friend'
+  if (/\b(?:myself|yourself|himself|self[- ]?portrait|my own face|portrait)\b/.test(bare)) return 'myself'
   for (const [key, aliases] of PAINT_KEY_ALIASES) {
     if (words.some((w) => aliases.includes(w))) return key
   }

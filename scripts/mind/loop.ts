@@ -75,7 +75,7 @@ import { chooseSubject, dropWrongPaintTimeWord, freeTimePaintDue, paintLocalHour
 import { SPOTS } from '../../shared/zoo'
 import type { Made } from '../../shared/zoo'
 import type { YardFile } from '../../shared/changes'
-import { appendTrace, latestActMs, normalizeActLog, storeDecision } from './trace'
+import { appendTrace, latestActMs, normalizeActLog, storeDecision, TRACE_SIDE } from './trace'
 import { plainWriting } from '../../shared/words'
 import { clueActFor, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainPlanWhyFor, plainSay, sayLineBad, varyRepeatReason } from '../../shared/say'
 import { askMayRetry, openHisAsks } from '../../shared/asks'
@@ -343,7 +343,6 @@ const YARD_NEEDS: Record<string, string[]> = {
   lookup: ['query'],
 }
 /** Trace entries that are side notes, not acts in the yard. */
-const TRACE_SIDE = new Set(['answer', 'like', 'thought', 'event', 'memory', 'error'])
 const realTraceName = (trace: { action: string; refused?: boolean }[]): string => {
   for (let i = trace.length - 1; i >= 0; i--) {
     const x = trace[i]
@@ -2729,6 +2728,38 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         judge: args.judge,
         log: args.log,
       })
+    }
+    // A desk visit never ends having done nothing. If the write still cannot
+    // stand after its one trace rebuild, he does a real alternate act there and
+    // the thought says plainly that nothing was written.
+    if (!result.success && chosen.action === 'write') {
+      const altOffer =
+        can.find((o) => o.name === 'readback' && !o.needsParam) ??
+        can.find((o) => (o.name === 'examine' || o.name === 'look' || o.name === 'stand') && !o.needsParam) ??
+        can.find((o) => o.name !== 'write' && !o.needsParam && !WORD_ACTS.has(o.name))
+      if (altOffer) {
+        const altNow = new Date(Math.max(clockNow().getTime(), actStart.getTime() + 1000))
+        const altParams: Record<string, string> = altOffer.name === 'examine' || altOffer.name === 'look' ? { what: 'the desk' } : {}
+        const altResult = perform({
+          state,
+          soul,
+          action: altOffer.name,
+          params: altParams,
+          now: altNow,
+          madeDir: args.madeDir,
+          secs: Math.min(secs, 30),
+          yard: args.yard,
+        })
+        if (altResult.success) {
+          chosen.action = altOffer.name
+          chosen.params = altParams
+          chosen.doing = altOffer.label
+          chosen.say = 'I could not write a whole line, so nothing was written.'
+          chosen.think = 'I could not write a whole line, so nothing was written.'
+          result = altResult
+          result.changes = { ...(result.changes ?? {}), nothingWritten: true }
+        }
+      }
     }
     if (result.message) result.message = plainWriting(result.message)
     if (state.lastResult) state.lastResult = plainWriting(state.lastResult)

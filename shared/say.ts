@@ -108,6 +108,8 @@ export function sayLineBad(value: unknown): boolean {
   if (/\bnow just now\b/i.test(line)) return true
   if (/\bI am choosing to (?:lakeside|kitchen|house|porch|garden|netcafe|pond|board|easel|studio|journal)\b/i.test(line)) return true
   if (/\bI am choosing to [a-z]+ now\b/i.test(line)) return true
+  // Present tense for every act say, mend included: no future opening.
+  if (/^i(?:'ll|\s+will|\s+am\s+going\s+to|\s+am\s+about\s+to)\b/i.test(line)) return true
   if (decisionFrameBad(line)) return true
   if (/\band I am pausing my plan\b/i.test(line)) return true
   if (/\b(?:see|look at|watch|find|make|paint|hold|touch|want)\s+It\b/.test(line)) return true
@@ -167,11 +169,13 @@ export function sayFitsAct(action: unknown, params: Record<string, unknown> | un
     readback: /\b(?:read|reading|back|note|page|journal)\b/i,
   }
   const own = WORDS[act]
+  // Plan and future frames are not what he is doing now, for any act at all.
+  // The quotes were already made straight by clean, so I'll and I'm match too.
+  const planStart = /^i(?:'ll\b|'m\s+(?:going|about)\s+to\b|\s+will\b|\s+am\s+(?:going|about)\s+to\b)/i
+  if (planStart.test(raw)) return false
   if (!own) return true
   if (!own.test(line)) return false
-  // Plan and future frames are not what he is doing now. The quotes were
-  // already made straight by clean, so I'll and I'm match here too.
-  const planStart = /^i(?:'ll\b|'m\s+(?:going|about)\s+to\b|\s+will\b|\s+am\s+(?:going|about)\s+to\b)/i
+  if (act === 'mend') return /\b(?:mend|mended|mending|patch|patching|repair|repairing|fix|fixing)\b/i.test(line)
   if (act === 'walk') {
     if (planStart.test(raw)) return false
     // A walk say is present tense, names the walk's own real place, and has
