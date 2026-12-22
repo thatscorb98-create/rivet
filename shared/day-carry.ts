@@ -2,6 +2,7 @@ import type { CreatureState, DayCarry, DayMoodBand, DayReflection, DayPart, Feel
 import { openProjectOf } from './projects'
 import { openWants } from './wants'
 import { plainActPhrase } from './say'
+import { filterAnswerRecentSay } from './recent-say'
 
 /**
  * One day carrying into the next.
@@ -174,24 +175,37 @@ export function splitCloseLines(raw: string | null | undefined): string[] {
  */
 export function buildDayCloseLines(
   state: CreatureState,
-  opts: { day?: string; now?: Date; modelText?: string | null } = {},
+  opts: { day?: string; now?: Date; modelText?: string | null; recordRecentSay?: boolean } = {},
 ): string[] {
   const day = opts.day ?? state.localDate ?? carryLocalDateKey(opts.now ?? new Date())
   const untilMs = opts.now ? opts.now.getTime() : Number.POSITIVE_INFINITY
+  const at = (opts.now ?? new Date()).toISOString()
+  const record = opts.recordRecentSay !== false
+  const fresh = (line: string): string => filterAnswerRecentSay(state, line, { at, record: false })
   const facts = closeFactsOf(state, day, untilMs)
   const seen = new Set<string>()
   const own: string[] = []
   for (const fact of [...facts].reverse()) {
     if (seen.has(fact.key)) continue
     if (!dayCloseLineGrounded(state, fact.sentence, day)) continue
+    const line = fresh(fact.sentence)
+    if (!line) continue
     seen.add(fact.key)
-    own.push(fact.sentence)
+    own.push(line)
     if (own.length >= 2) break
   }
   const rawModel = splitCloseLines(opts.modelText)
-  const modelLines = rawModel.filter((line) => dayCloseLineGrounded(state, line, day)).slice(0, 2)
-  if (rawModel.length >= 1 && rawModel.length <= 2 && modelLines.length === rawModel.length) return modelLines
-  return own.slice(0, 2)
+  const modelLines = rawModel
+    .filter((line) => dayCloseLineGrounded(state, line, day))
+    .map((line) => fresh(line))
+    .filter(Boolean)
+    .slice(0, 2)
+  const picked =
+    rawModel.length >= 1 && rawModel.length <= 2 && modelLines.length === rawModel.length ? modelLines : own.slice(0, 2)
+  if (record && picked.length) {
+    for (const line of picked) filterAnswerRecentSay(state, line, { at, record: true })
+  }
+  return picked
 }
 
 /** The close history, newest last, last five days only. */

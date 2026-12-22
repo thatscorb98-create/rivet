@@ -59,6 +59,7 @@ import { refreshTopicReflections } from './mind/reflections'
 import { ensureDayPlan, reflectOnDay } from './mind/dayplan'
 import { ensureWorkflow } from './mind/workflow'
 import { mirrorInnerLife } from './mind/inner-sync'
+import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
 import { normalizeActLog } from './mind/trace'
 import { ensureDayDream, ensureOwnAspirations, refreshInnerLife, repairVerbatimAspirations } from './mind/inner-life'
 import { syncProject } from '../shared/projects'
@@ -458,11 +459,18 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   // too, so mirrorInnerLife cannot put the old claim back.
   const repairAnswers = (st: CreatureState): boolean => {
     let fixed = repairAnswerReadClaims(st)
-    const innerStore = soul.memory.innerLife as unknown as { answers?: { words?: string }[] } | undefined
+    const stateTail = repairRecentTailRows(st.answers, st)
+    if (stateTail.changed || stateTail.dropped) fixed = true
+    const innerStore = soul.memory.innerLife as unknown as { answers?: { at?: string; words?: string }[] } | undefined
     if (innerStore?.answers?.length) {
       const fake = { lookups: st.lookups, answers: innerStore.answers } as unknown as CreatureState
       if (repairAnswerReadClaims(fake)) fixed = true
+      const soulTail = repairRecentTailRows(innerStore.answers, st)
+      if (soulTail.changed || soulTail.dropped) fixed = true
     }
+    const beforeRecent = JSON.stringify(st.recentSay ?? [])
+    seedRecentSay(st)
+    if (JSON.stringify(st.recentSay ?? []) !== beforeRecent) fixed = true
     return fixed
   }
   if (repairAnswers(state)) {

@@ -2,6 +2,7 @@ import type { CreatureState } from './types'
 import { tidySubject } from './painting'
 import { choreDoneTwiceToday } from './dayacts'
 import { plainWriting } from './words'
+import { recentSayUsed, rememberRecentSay } from './recent-say'
 
 /**
  * One thing he is wondering about, with a real end.
@@ -288,7 +289,7 @@ const WONDER_OWN_FORMS = [
 export function ownWonderLine(
   what: unknown,
   raw: unknown,
-  opts: { seed?: number; prevFrame?: boolean; prevText?: string; detail?: string; found?: string } = {},
+  opts: { seed?: number; prevFrame?: boolean; prevText?: string; detail?: string; found?: string; state?: CreatureState; at?: string } = {},
 ): string {
   const name = plainWriting(what).replace(/["\u201c\u201d]/g, '').trim()
   if (!name) return ''
@@ -305,9 +306,16 @@ export function ownWonderLine(
     /,\s*(?:and|but)\s+I,\s*(?:and|but)\s+I\b/i.test(rawLine)
   const seed = Math.abs(Number.isFinite(opts.seed) ? Number(opts.seed) : 0)
   const prevFrame = Boolean(opts.prevFrame)
-  if (!badRaw && !(prevFrame && wonderLineIsFrame(rawLine))) return rawLine
+  const state = opts.state
+  const at = opts.at ?? new Date().toISOString()
+  const finish = (line: string): string => {
+    if (line && state) rememberRecentSay(state, [line], at)
+    return line
+  }
+  const unused = (line: string): boolean => !state || !recentSayUsed(state, line)
+  if (!badRaw && !(prevFrame && wonderLineIsFrame(rawLine)) && unused(rawLine)) return finish(rawLine)
   // now and then the plain frame is fine, never twice in a row
-  if (seed % 8 === 6 && !prevFrame) return `I wonder about ${name}.`
+  if (seed % 8 === 6 && !prevFrame && unused(`I wonder about ${name}.`)) return finish(`I wonder about ${name}.`)
   const detail = wonderDetailLine(opts.detail || opts.found || '')
   const prev = String(opts.prevText ?? '').trim().toLowerCase()
   const pickBase = (offset = 0): string => {
@@ -327,9 +335,10 @@ export function ownWonderLine(
     if (!line) continue
     if (prevFrame && wonderLineIsFrame(line)) continue
     if (prev && line.toLowerCase() === prev) continue
-    return line
+    if (!unused(line)) continue
+    return finish(line)
   }
-  return `I want to know more about ${name}.`
+  return unused(`I want to know more about ${name}.`) ? finish(`I want to know more about ${name}.`) : ''
 }
 
 /** True when this line is a question rather than a plain name. */
@@ -692,7 +701,7 @@ export function addWonder(
   const lastLine = [...list].reverse().find((w) => w && w.text)?.text ?? ''
   const prevFrame = wonderLineIsFrame(lastLine)
   const seed = list.length
-  let text = ownWonderLine(what, args.text ?? '', { seed, prevFrame, prevText: lastLine })
+  let text = ownWonderLine(what, args.text ?? '', { seed, prevFrame, prevText: lastLine, state, at })
   if (!text) text = plainWonderText(what, args.text ?? '')
   if (wonderHasTimePhrase(what) || wonderHasTimePhrase(question) || wonderHasTimePhrase(text)) return null
   const place = args.place || wonderPlaceOf(what)

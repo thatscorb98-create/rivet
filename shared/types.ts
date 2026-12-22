@@ -854,6 +854,8 @@ export type CreatureState = {
   aspirations?: Aspiration[]
   /** every dated answer he wrote to what his existence means, newest first */
   answers?: ExistAnswer[]
+  /** his most recent answer sentences, newest first, cap 60 */
+  recentSay?: { at: string; sentence: string }[]
   /** things he has looked at and found, newest last */
   discoveries?: { at: string; text: string; place: string }[]
   /** what he has tried and how it felt, from what he really did */

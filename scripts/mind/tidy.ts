@@ -1086,7 +1086,7 @@ export function tidySpeech(state: CreatureState): number {
     if (typeof r.day !== 'string' || !r.day || typeof r.at !== 'string') continue
     const atMs = Date.parse(r.at)
     if (!Number.isFinite(atMs)) continue
-    const lines = buildDayCloseLines(state, { day: r.day, now: new Date(atMs) })
+    const lines = buildDayCloseLines(state, { day: r.day, now: new Date(atMs), recordRecentSay: false })
       .filter((line) => dayCloseLineGrounded(state, line, String(r.day)))
       .slice(0, 2)
     const text = lines.join(' ')

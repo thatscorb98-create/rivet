@@ -3,6 +3,7 @@ import { isTraceAct, TRACE_SIDE } from './trace'
 import { pageTitleGood, plainActPhrase, plainJournalText } from '../../shared/say'
 import { plainWriting } from '../../shared/words'
 import { paintColourName } from '../../shared/painting'
+import { normalizeSaySentence } from '../../shared/recent-say'
 
 /**
  * A page is his real day.
@@ -696,11 +697,24 @@ const proseSentences = (events: DayEvent[], opts: { max?: number; min?: number }
   }).map((s) => sentenceGood(s)).filter(Boolean)
   out = uniquePlaceSentences(out)
   out = distinctOpenings(out)
+  const seenSentence = new Set<string>()
+  out = out.filter((s) => {
+    const key = normalizeSaySentence(s)
+    if (!key || seenSentence.has(key)) return false
+    seenSentence.add(key)
+    return true
+  })
   return out.filter((s) => sentenceGood(s))
 }
 
 const finishPage = (state: PageState, sentences: string[], chosen: DayEvent[]): RealDayPage | null => {
-  const fixed = distinctOpenings(sentences.filter((s) => sentenceGood(s)))
+  const seenSentence = new Set<string>()
+  const fixed = distinctOpenings(sentences.filter((s) => sentenceGood(s))).filter((s) => {
+    const key = normalizeSaySentence(s)
+    if (!key || seenSentence.has(key)) return false
+    seenSentence.add(key)
+    return true
+  })
   const text = plainWriting(fixed.join(' '))
   const wonders = bareWonderSet(state)
   // The title names a real thing he did that day. Prefer a made thing, then a

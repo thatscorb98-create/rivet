@@ -113,6 +113,7 @@ import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pa
 import { tidyPlainText, tidySpeech } from './mind/tidy'
 import { answerCloserOf, answerVoiceFault, isBarePlaceSentence, isSelfCommentSentence, lineEndsOnFragment, likeThingVoiceFault, repairAnswerText, repairDanglingQuote, repairLikeThing, repairMissingSubject, repairStoredLikeThing, repairTenseBreak, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
 import { answerActKeys, answerListRepeatFault, answerRepeatFault, answerSentenceRepeatFault, repairAnswerRepeats, repairAnswerSentenceRepeats, sharedAnswerSentences, worldChangeBlockAt } from '../shared/repeat'
+import { filterAnswerRecentSay, isActSentence, normalizeSaySentence, pickRecentSayCandidate, recentSayOf, rememberRecentSay, repairRecentTailRows, seedRecentSay, splitSaySentences } from '../shared/recent-say'
 import { buildRealDayPage, dayHasRealRows, journalLineFromActs, journalLineFromTrace, journalLineNeedsOutcomeFix, journalLineNeedsProseFix, outcomeSentenceFault, pageEvents, pageIsRealDay, pageTitleIsRealDay } from './mind/pages'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalCopiesWonder, journalEntryAllowed, journalSentenceGood, repairMissedJournalWrite, repairMissingJournal, retainJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, ensureDayDream, ensureOwnAspirations, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
@@ -22189,5 +22190,142 @@ check(582, 'an intention row that no act follows is dropped', () => {
   const left = (s.trace ?? []).filter((x: any) => x.action === 'intention')
   if (left.length !== 1 || left[0].at !== '2026-12-22T10:00:00.000Z') return `the kept intention rows are ${left.map((x: any) => x.at).join(', ')}`
   if (!(s.trace ?? []).some((x: any) => x.action === 'walk')) return 'the act after the kept intention was dropped'
+  return null
+})
+
+const q73Raw = (): any =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q73-repeat-tail.json'), 'utf8'))
+
+const repeatTailCounts = (rows: any[]): { pair: number; reuse: number } => {
+  const rec = rows.slice(0, 120)
+  let pair = 0
+  for (let i = 1; i < rec.length; i += 1) {
+    const a = splitSaySentences(rec[i - 1].words)
+    const b = splitSaySentences(rec[i].words)
+    if (normalizeSaySentence(a[a.length - 1]) === normalizeSaySentence(b[b.length - 1])) pair += 1
+  }
+  let reuse = 0
+  for (let i = rec.length - 1; i >= 0; i -= 1) {
+    const ss = splitSaySentences(rec[i].words)
+    const tail = normalizeSaySentence(ss[ss.length - 1])
+    const prev6 = rec.slice(i + 1, i + 7).map((x: any) => {
+      const q = splitSaySentences(x.words)
+      return normalizeSaySentence(q[q.length - 1])
+    })
+    if (prev6.includes(tail)) reuse += 1
+  }
+  return { pair, reuse }
+}
+
+// Check 583: all candidates are used, so the sentence is left out.
+check(583, 'all candidates used leaves the sentence out', () => {
+  const s = q73Raw()
+  s.recentSay = [
+    { at: '2026-12-22T12:15:00.000Z', sentence: 'The bean waits in dark soil.' },
+    { at: '2026-12-22T12:14:00.000Z', sentence: 'The light is grey over the yard.' },
+  ]
+  const picked = pickRecentSayCandidate(s, ['The bean waits in dark soil.', 'The light is grey over the yard.'], {
+    at: '2026-12-22T12:16:00.924Z',
+  })
+  if (picked !== '') return `it picked ${JSON.stringify(picked)} when every candidate was used`
+  if (s.recentSay.length !== 2) return `the used list changed to ${s.recentSay.length}`
+  return null
+})
+
+// Check 584: an unused candidate is picked, with its time-of-day tail ignored for the match.
+check(584, 'an unused candidate is picked and its time tail is ignored in the match', () => {
+  const s = q73Raw()
+  s.recentSay = [{ at: '2026-12-22T12:15:00.000Z', sentence: 'The bean waits in dark soil.' }]
+  const picked = pickRecentSayCandidate(
+    s,
+    ['The bean waits in dark soil in the morning.', 'The light is grey over the yard.'],
+    { at: '2026-12-22T12:16:00.924Z' },
+  )
+  if (picked !== 'The light is grey over the yard.') return `it picked ${JSON.stringify(picked)}, not the unused candidate`
+  if (recentSayOf(s)[0]?.sentence !== 'The light is grey over the yard.') return 'the picked sentence was not kept in recentSay'
+  if (recentSayOf(s)[0]?.at !== '2026-12-22T12:16:00.924Z') return 'the picked sentence has the wrong time'
+  return null
+})
+
+// Check 585: the same act sentence twice inside one answer is kept once.
+check(585, 'the same act sentence twice in one answer is kept once', () => {
+  const s = q73Raw()
+  s.recentSay = []
+  const out = filterAnswerRecentSay(s, 'I painted the sky. I painted the sky.', {
+    at: '2026-12-22T12:16:00.924Z',
+    record: true,
+  })
+  if (out !== 'I painted the sky.') return `it kept ${JSON.stringify(out)}`
+  if (recentSayOf(s).length !== 1) return `recentSay holds ${recentSayOf(s).length} rows for one sentence`
+  return null
+})
+
+// Check 586: a repeated non-act line is left out, and an answer of only real act lines is correct.
+check(586, 'a repeated non-act line is left out and an answer of only act lines is correct', () => {
+  const s = q73Raw()
+  s.recentSay = [{ at: '2026-12-22T12:02:00.000Z', sentence: 'The picture is safe in what I made.' }]
+  const mixed = filterAnswerRecentSay(
+    s,
+    'The picture is safe in what I made. I painted the sky. The picture is safe in what I made.',
+    { at: '2026-12-22T12:16:00.924Z', record: true },
+  )
+  if (mixed !== 'I painted the sky.') return `the mixed answer became ${JSON.stringify(mixed)}`
+  const onlyOld = filterAnswerRecentSay(s, 'The picture is safe in what I made.', {
+    at: '2026-12-22T12:16:00.924Z',
+    record: true,
+  })
+  if (onlyOld !== '') return `the old-only answer became ${JSON.stringify(onlyOld)}`
+  if (!isActSentence('I painted the sky.') || isActSentence('The picture is safe in what I made.')) return 'act sentence detection is wrong'
+  return null
+})
+
+// Check 587: recentSay keeps newest first, caps at sixty and survives a state JSON round trip.
+check(587, 'recentSay keeps newest first, caps at sixty and survives a state round trip', () => {
+  const s = q73Raw()
+  s.recentSay = undefined
+  for (let i = 1; i <= 70; i += 1) {
+    rememberRecentSay(s, [`Sentence number ${i}.`], `2026-12-22T12:${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}.000Z`)
+  }
+  const list = recentSayOf(s)
+  if (list.length !== 60) return `recentSay holds ${list.length} rows, expected 60`
+  if (list[0]?.sentence !== 'Sentence number 70.') return `the newest row is ${list[0]?.sentence}`
+  if (list[59]?.sentence !== 'Sentence number 11.') return `the oldest kept row is ${list[59]?.sentence}`
+  const trip = JSON.parse(JSON.stringify(s))
+  if (JSON.stringify(trip.recentSay) !== JSON.stringify(s.recentSay)) return 'recentSay changed in the JSON round trip'
+  if (normalizeSaySentence('The light is grey over the yard in the morning.') !== normalizeSaySentence('The light is grey over the yard.')) return 'the time-of-day tail was not stripped in the match'
+  const blankState: any = blank()
+  if (recentSayOf(blankState).length !== 0) return 'a state with no recentSay did not read as empty'
+  return null
+})
+
+// Check 588: the q73 fixture holds the repeat-tail fault and the repair clears both counts.
+check(588, 'the q73 fixture holds the repeat-tail fault and the repair clears both live counts', () => {
+  const s = q73Raw()
+  if (s.lastTick !== '2026-12-22T12:16:00.924Z' || s.day !== 16 || Math.abs(Number(s.hour) - 7.27) > 1e-9)
+    return `the q73 tick is ${s.lastTick} day ${s.day} hour ${s.hour}`
+  const dayTrace = (s.trace ?? []).filter((x: any) => String(x.at ?? '').startsWith('2026-12-22'))
+  if (dayTrace.length !== 400) return `day 16 trace has ${dayTrace.length} rows`
+  const before = repeatTailCounts(s.answers)
+  if (before.pair !== 16 || before.reuse !== 27) return `the fixture counts are ${before.pair}/${before.reuse}, expected 16/27`
+  const rowsBefore = s.answers.length
+  const old1215 = s.answers.find((a: any) => a.at === '2026-12-22T12:15:01.181Z')
+  const old1202 = s.answers.find((a: any) => a.at === '2026-12-22T12:02:39.340Z')
+  if (!old1215.words.includes('The picture is safe in what I made.')) return 'the 12:15 row does not hold the repeated picture line'
+  if (!old1202.words.includes('The picture is safe in what I made.')) return 'the 12:02 row does not hold the picture line'
+  const repaired = repairRecentTailRows(s.answers, s)
+  if (repaired.changed <= 0) return 'the repair changed no stored row'
+  if (s.answers.length !== rowsBefore) return `the repair changed the row count from ${rowsBefore} to ${s.answers.length}`
+  const after = repeatTailCounts(s.answers)
+  if (after.pair !== 0 || after.reuse !== 0) return `the repaired counts are ${after.pair}/${after.reuse}, expected 0/0`
+  const now1215 = s.answers.find((a: any) => a.at === '2026-12-22T12:15:01.181Z')
+  const now1202 = s.answers.find((a: any) => a.at === '2026-12-22T12:02:39.340Z')
+  if (!now1215 || !now1202) return 'a repaired row lost its timestamp'
+  if (now1215.words.includes('The picture is safe in what I made.')) return 'the 12:15 row still holds the repeated picture line'
+  if (!now1202.words.includes('I painted a how the light falls in the art studio.')) return 'the 12:02 row lost its real act line'
+  const again = repairRecentTailRows(s.answers, s)
+  if (again.changed !== 0 || again.dropped !== 0) return 'the repair is not idempotent'
+  seedRecentSay(s)
+  if (recentSayOf(s).length !== 60) return `seedRecentSay set ${recentSayOf(s).length} rows`
+  if (recentSayOf(s)[0]?.at !== '2026-12-22T12:15:01.181Z') return `the newest recentSay row is ${recentSayOf(s)[0]?.at}`
   return null
 })

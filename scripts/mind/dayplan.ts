@@ -20,6 +20,7 @@ import { plainWriting } from '../../shared/words'
 import { askMayRetry, askPartMatches, askPartText, askPartWhy, askTopicOf, openHisAsks, type HisAsk } from '../../shared/asks'
 import { GENERIC_PULL_NOTE, plainActPhrase, plainPartWhat, plainPauseNote, plainPlanWhyFor, sayLineBad } from '../../shared/say'
 import { applyCarryToPlan, buildDayCloseLines, openDayCarry, recordDayClose } from '../../shared/day-carry'
+import { isActSentence, recentSayUsed, rememberRecentSay } from '../../shared/recent-say'
 
 /** A need at or past this mark is loud enough to change the plan. */
 export const HIGH_NEED = 0.6
@@ -1989,6 +1990,7 @@ export function freshPlanWhy(args: {
     if (usedLines.has(key)) return ''
     if (reasonClausesOf(line).some((c) => usedClauses.has(c))) return ''
     if (because && line.toLowerCase() === because.toLowerCase()) return ''
+    if (!isActSentence(line) && recentSayUsed(args.state, line)) return ''
     return line
   }
   const rawCandidates = [
@@ -2009,6 +2011,10 @@ export function freshPlanWhy(args: {
       .split(/\s+/)
       .filter((w) => w.length >= 3),
   )
+  const rememberPick = (line: string): string => {
+    if (line) rememberRecentSay(args.state, [line], now.toISOString())
+    return line
+  }
   for (const raw of rawCandidates) {
     if (!raw) continue
     const rawText = String(raw).trim()
@@ -2019,7 +2025,7 @@ export function freshPlanWhy(args: {
     }
     const plain = plainPlanWhy(raw)
     const ok = acceptable(plain || (String(raw).trim().match(/^I\b/i) ? String(raw) : ''))
-    if (ok) return ok
+    if (ok) return rememberPick(ok)
   }
   const main = plainPlanWhyFor(chosen.action ?? '', (chosen.params ?? {}) as Record<string, unknown>, partWhat, choice, String(args.state.place ?? ''))
   const bases: string[] = [main]
@@ -2038,10 +2044,10 @@ export function freshPlanWhy(args: {
     for (const suffix of suffixes) {
       const line = suffix ? `${stem}${suffix}` : base
       const ok = acceptable(line)
-      if (ok) return ok
+      if (ok) return rememberPick(ok)
     }
   }
-  return main || 'I look at what is in front of me'
+  return rememberPick(main || 'I look at what is in front of me')
 }
 
 /** A fresh reason from this block's own words, never the carried line, and always first person. */

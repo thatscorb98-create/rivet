@@ -3,6 +3,7 @@ import { cleanInterestWords } from './interests'
 import type { CreatureState } from './types'
 import { answerVoiceFault, repairAnswerText } from './voice'
 import { answerRepeatFault, repairAnswerRepeats } from './repeat'
+import { filterAnswerRecentSay, rememberRecentSay, splitSaySentences } from './recent-say'
 
 /**
  * His inner life, built only from real state.
@@ -686,12 +687,14 @@ export function addAnswer(inner: InnerLife, input: { words?: string; material?: 
   if (!words) return []
   if (answerRepeatsLoop(words)) return []
   const at = input.at && timeOf(input.at) > 0 ? input.at : now.toISOString()
-  const fresh = repairAnswerRepeats(
+  let fresh = repairAnswerRepeats(
     words,
     inner.answers.slice(-2).map((a) => ({ at: a.at, words: a.words })),
     input.state,
     at,
   )
+  if (!fresh) return []
+  fresh = filterAnswerRecentSay(input.state, fresh, { at, record: false })
   if (!fresh) return []
   if (answerRepeatFault(fresh, inner.answers.slice(-2), input.state)) return []
   const voiceFault = answerVoiceFault(fresh, input.state)
@@ -699,6 +702,7 @@ export function addAnswer(inner: InnerLife, input: { words?: string; material?: 
   if (!answerMaterialReady(input.material ?? { insights: 0, dreams: 0, likes: 0, made: 0 })) return []
   const last = currentAnswer(inner)
   if (last && rankWords(last.words) === rankWords(fresh)) return []
+  if (input.state) rememberRecentSay(input.state, splitSaySentences(fresh), at)
   const answer: ExistAnswer = { id: idOf('ans', at, inner.answers.length + 1), at, words: fresh }
   inner.answers.push(answer)
   return [{ type: 'answer', at, answer }]

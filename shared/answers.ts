@@ -6,6 +6,7 @@ import type { YardChange } from './changes'
 import { readTidy } from './tidy'
 import { placeLabelOf, placeNamesFromState, worldObjects, worldPlaces } from './places'
 import { todayDoings, todayPlaces, traceTruth, traceSummaryLine } from './dayacts'
+import { recentSayCandidateAllowed, rememberRecentSay, splitSaySentences } from './recent-say'
 
 /**
  * What he says back, from his real state and with no model call.
@@ -81,16 +82,24 @@ const openingKey = (text: string): string =>
 export function pickVariant(state: CreatureState, variants: string[]): string {
   const list = variants.filter(Boolean)
   if (!list.length) return ''
+  const pool = list.filter((line) => recentSayCandidateAllowed(state, line))
+  if (!pool.length) return ''
   const last = lastHimLine(state)
   const lastKey = openingKey(last)
-  if (!lastKey) return list[0]
   const him = chatOf(state).filter((c) => c.from === 'him').length
-  const start = him % list.length
-  for (let i = 0; i < list.length; i++) {
-    const line = list[(start + i) % list.length]
-    if (openingKey(line) !== lastKey) return line
+  const at = new Date().toISOString()
+  const track = Array.isArray(state.recentSay)
+  const finish = (line: string): string => {
+    if (track) rememberRecentSay(state, splitSaySentences(line), at)
+    return line
   }
-  return varyOpening(state, list[start])
+  if (!lastKey) return finish(pool[0]!)
+  const start = him % pool.length
+  for (let i = 0; i < pool.length; i++) {
+    const line = pool[(start + i) % pool.length]!
+    if (openingKey(line) !== lastKey) return finish(line)
+  }
+  return finish(varyOpening(state, pool[start]!))
 }
 
 /** Change the opening of a line when it would repeat the last reply's opening. */
