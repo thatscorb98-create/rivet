@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 16,
   "mood": 1,
-  "energy": 0.949,
+  "energy": 0.946,
   "needs": {
     "rest": 0,
-    "curiosity": 0.01,
+    "curiosity": 0,
     "company": 0,
-    "making": 0.47,
+    "making": 0.5,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "standing back from \"the notebook at morning\"",
-  "place": "studio",
+  "activity": "looking at the garden bed",
+  "place": "garden",
   "spot": {
-    "x": 5.8,
-    "z": -14.5
+    "x": -12.1,
+    "z": 14
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,11 +152,11 @@
       "text": "You painted the notebook at morning in the art studio. It is not judged yet."
     }
   ],
-  "facing": 1.5708,
+  "facing": 3.141592653589793,
   "hour": 8.12,
   "localDate": "2026-12-22",
-  "lastAction": "easel",
-  "lastResult": "You stood back from \"the notebook at morning\". You painted the notebook: an open book with two pages and a pencil beside it. Nobody has looked at it closely yet, so there is no note on it.",
+  "lastAction": "garden",
+  "lastResult": "You looked at the garden bed. the bean row: beans, ripe and ready to pick (100 of 100). the green row: greens, ripe and ready to pick (100 of 100).",
   "thought": "the notebook sits on the page, quiet",
   "thoughtAt": "2026-12-22T13:05:06.363Z",
   "resting": false,
@@ -165,16 +165,40 @@
   "ticks": 10751,
   "plan": {
     "goal": "find an answer or read what is here",
-    "steps": [],
+    "steps": [
+      "walk to the garden bed",
+      "look at the garden bed"
+    ],
     "step": 0,
-    "move": "",
+    "move": "garden",
     "startedAt": "2026-12-22T13:07:29.589Z",
     "endsAt": "2026-12-22T13:12:29.589Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
-    "decided": 0,
+    "acts": [
+      {
+        "at": "garden",
+        "do": "walk to the garden bed",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the garden bed",
+        "startedAt": "2026-12-22T13:07:30.222Z",
+        "endedAt": "2026-12-22T13:07:50.222Z"
+      },
+      {
+        "at": "garden",
+        "do": "look at the garden bed",
+        "secs": 20,
+        "anim": "look",
+        "tool": "",
+        "look": "the picture",
+        "startedAt": "2026-12-22T13:07:50.572Z",
+        "endedAt": "2026-12-22T13:08:10.572Z"
+      }
+    ],
+    "decided": 2,
     "day": "2026-12-22",
     "parts": [
       {
@@ -337,7 +361,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "",
+    "partNote": "I look closely at the garden",
     "daySource": "own",
     "planWrites": [],
     "replan": null,
@@ -501,16 +525,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-22T12:53:24.730Z",
-      "kind": "act",
-      "text": "You walked to the loose stones. A worn patch of gravel at the edge of the open park."
-    },
-    {
-      "at": "2026-12-22T12:53:44.953Z",
-      "kind": "act",
-      "text": "You set one stone on the cairn at the loose stones. The cairn is 5 of 5 stones high, all in the one fixed spot."
-    },
-    {
       "at": "2026-12-22T12:56:08.102Z",
       "kind": "act",
       "text": "You gave no reason of your own. Say why you are doing it, or leave the yard as it is."
@@ -579,6 +593,16 @@
       "at": "2026-12-22T13:06:17.637Z",
       "kind": "act",
       "text": "You stood back from \"the notebook at morning\". You painted the notebook: an open book with two pages and a pencil beside it. Nobody has looked at it closely yet, so there is no note on it."
+    },
+    {
+      "at": "2026-12-22T13:07:30.222Z",
+      "kind": "act",
+      "text": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed."
+    },
+    {
+      "at": "2026-12-22T13:07:50.572Z",
+      "kind": "act",
+      "text": "You looked at the garden bed. the bean row: beans, ripe and ready to pick (100 of 100). the green row: greens, ripe and ready to pick (100 of 100)."
     }
   ],
   "letters": [
@@ -845,14 +869,19 @@
       "lastAt": "2026-12-22T12:42:07.690Z",
       "lastText": "walked to the street bench",
       "count": 357
+    },
+    "garden": {
+      "lastAt": "2026-12-22T13:07:30.222Z",
+      "lastText": "walked to the garden bed",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.884,
-    "energy": 0.949,
-    "wonder": 0.984,
+    "fullness": 0.889,
+    "energy": 0.946,
+    "wonder": 1,
     "joy": 0.978,
-    "calm": 0.96
+    "calm": 0.95
   },
   "frustration": 0.25,
   "project": {
@@ -888,7 +917,7 @@
         "place": "middle"
       }
     ],
-    "last": "You stood back from \"the notebook at morning\". You painted the notebook: an open book with two pages and a pencil beside it. Nobody has looked at it closely yet, so there is no note on it.",
+    "last": "You looked at the garden bed. the bean row: beans, ripe and ready to pick (100 of 100). the green row: greens, ripe and ready to pick (100 of 100).",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -907,10 +936,10 @@
         "seed": "beans",
         "plantedAt": "2026-12-22T04:44:04.349Z",
         "growth": 1,
-        "hoursGrown": 8.350400833333342,
+        "hoursGrown": 8.37621611111112,
         "waterings": 2,
         "lastWateredAt": "2026-12-22T10:45:39.197Z",
-        "at": "2026-12-22T13:06:17.637Z",
+        "at": "2026-12-22T13:07:50.572Z",
         "picked": 22,
         "pickedAt": "2026-12-22T03:59:44.529Z",
         "tends": 0,
@@ -1034,10 +1063,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-22T04:54:36.670Z",
         "growth": 1,
-        "hoursGrown": 8.194713055555562,
+        "hoursGrown": 8.22052833333334,
         "waterings": 1,
         "lastWateredAt": "2026-12-22T04:54:36.670Z",
-        "at": "2026-12-22T13:06:17.637Z",
+        "at": "2026-12-22T13:07:50.572Z",
         "picked": 17,
         "pickedAt": "2026-12-22T04:49:08.617Z",
         "tends": 0,
@@ -1139,7 +1168,7 @@
         "picked": 12
       }
     ],
-    "at": "2026-12-22T13:06:17.637Z",
+    "at": "2026-12-22T13:07:50.572Z",
     "work": [
       {
         "at": "2026-12-21T11:41:15.618Z",
@@ -10016,7 +10045,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 18842,
+  "signalsSeenId": 18843,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10207,91 +10236,9 @@
   ],
   "worker": {
     "run": "51064361363-b3",
-    "at": "2026-12-22T13:07:29.625Z"
+    "at": "2026-12-22T13:07:50.576Z"
   },
   "events": [
-    {
-      "at": "2026-12-22T13:03:29.088Z",
-      "kind": "memory",
-      "text": "kept: You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with"
-    },
-    {
-      "at": "2026-12-22T13:03:49.678Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: paint, paint"
-    },
-    {
-      "at": "2026-12-22T13:03:49.718Z",
-      "kind": "observe",
-      "text": "You are at the art studio. An open room on the street with an easel and canvas inside it and an open door. — Your body is doing this: I walked to the art studio, in through its open door, and stopped inside at the easel."
-    },
-    {
-      "at": "2026-12-22T13:03:49.718Z",
-      "kind": "decide",
-      "text": "intention continues: \"look at the painting on the easel\" -> look"
-    },
-    {
-      "at": "2026-12-22T13:03:49.718Z",
-      "kind": "decide",
-      "text": "look: I am still with what I chose: look at the painting on the easel",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-22T13:03:49.718Z",
-      "kind": "validate",
-      "text": "look is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-22T13:03:49.719Z",
-      "kind": "error",
-      "text": "There is nothing called \"the art studio\" close enough to look at."
-    },
-    {
-      "at": "2026-12-22T13:04:10.236Z",
-      "kind": "observe",
-      "text": "It is day 16, 08:04. The light is morning light, low and clean. clear, the sea doing its one colour. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about"
-    },
-    {
-      "at": "2026-12-22T13:04:10.236Z",
-      "kind": "decide",
-      "text": "intention continues: \"look at the painting on the easel\" -> look"
-    },
-    {
-      "at": "2026-12-22T13:04:10.237Z",
-      "kind": "decide",
-      "text": "look: I am still with what I chose: look at the painting on the easel",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-22T13:04:10.237Z",
-      "kind": "validate",
-      "text": "look is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-22T13:04:10.237Z",
-      "kind": "error",
-      "text": "There is nothing called \"the art studio\" close enough to look at."
-    },
-    {
-      "at": "2026-12-22T13:04:10.256Z",
-      "kind": "worker",
-      "text": "the block closed: 1 acts over 20 of 300 seconds: walk to the art studio"
-    },
-    {
-      "at": "2026-12-22T13:05:10.575Z",
-      "kind": "intention",
-      "text": "dropped: look at the painting on the easel because I want to look at what is in front of me, but I cannot do it now, so I am letting it go"
-    },
-    {
-      "at": "2026-12-22T13:05:10.578Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
-    {
-      "at": "2026-12-22T13:05:11.041Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: paint, paint"
-    },
     {
       "at": "2026-12-22T13:05:11.077Z",
       "kind": "observe",
@@ -10416,6 +10363,88 @@
       "at": "2026-12-22T13:07:29.624Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds"
+    },
+    {
+      "at": "2026-12-22T13:07:30.219Z",
+      "kind": "observe",
+      "text": "It is day 16, 08:07. The light is morning light, low and clean. clear, the sea doing its one colour. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about"
+    },
+    {
+      "at": "2026-12-22T13:07:30.219Z",
+      "kind": "recall",
+      "text": "walked to the house, in through its open door, and stopped inside at the table · next: sitting the full five minutes at the water seat, then walk to the big tree and plant a bean, then return to the e"
+    },
+    {
+      "at": "2026-12-22T13:07:30.219Z",
+      "kind": "decide",
+      "text": "walk: the world needs it, no model call"
+    },
+    {
+      "at": "2026-12-22T13:07:30.222Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-22T13:07:30.222Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-22T13:07:30.227Z",
+      "kind": "act",
+      "text": "walk to the garden bed (20 s)"
+    },
+    {
+      "at": "2026-12-22T13:07:30.227Z",
+      "kind": "result",
+      "text": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed."
+    },
+    {
+      "at": "2026-12-22T13:07:30.227Z",
+      "kind": "observe",
+      "text": "Close by: the garden bed, dark soil, beans on sticks, a row of greens; the garden pots, four clay pots in a row on the garden plot."
+    },
+    {
+      "at": "2026-12-22T13:07:30.227Z",
+      "kind": "memory",
+      "text": "kept: You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed."
+    },
+    {
+      "at": "2026-12-22T13:07:50.570Z",
+      "kind": "observe",
+      "text": "You are at the garden bed. Dark soil with two named rows, a seed and a can by the bed. — Your body is doing this: walking to the garden bed."
+    },
+    {
+      "at": "2026-12-22T13:07:50.570Z",
+      "kind": "decide",
+      "text": "arrival: examine at garden"
+    },
+    {
+      "at": "2026-12-22T13:07:50.572Z",
+      "kind": "decide",
+      "text": "examine: Something out there wants a closer look and I have the time.",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-22T13:07:50.572Z",
+      "kind": "validate",
+      "text": "examine is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-22T13:07:50.576Z",
+      "kind": "act",
+      "text": "look at the garden bed (20 s)"
+    },
+    {
+      "at": "2026-12-22T13:07:50.576Z",
+      "kind": "result",
+      "text": "You looked at the garden bed. the bean row: beans, ripe and ready to pick (100 of 100). the green row: greens, ripe and ready to pick (100 of 100)."
+    },
+    {
+      "at": "2026-12-22T13:07:50.576Z",
+      "kind": "memory",
+      "text": "kept: You looked at the garden bed. the bean row: beans, ripe and ready to pick (100 of 100). the green row: greens, ripe and "
     }
   ],
   "lastCall": {
@@ -10429,127 +10458,16 @@
   "last": {
     "success": true,
     "action": "examine",
-    "message": "You stood back from \"the notebook at morning\". You painted the notebook: an open book with two pages and a pencil beside it. Nobody has looked at it closely yet, so there is no note on it.",
+    "message": "You looked at the garden bed. the bean row: beans, ripe and ready to pick (100 of 100). the green row: greens, ripe and ready to pick (100 of 100).",
     "changes": {
-      "examined": "the notebook at morning"
+      "examined": "the garden bed"
     },
     "observations": [],
-    "timestamp": "2026-12-22T13:06:17.637Z",
+    "timestamp": "2026-12-22T13:07:50.572Z",
     "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-22T11:55:58.126Z",
-      "startedAt": "2026-12-22T11:55:58.126Z",
-      "endedAt": "2026-12-22T11:55:58.126Z",
-      "changes": {
-        "sat": true,
-        "chair": "the porch chair",
-        "bench": "the porch chair",
-        "place": "porch",
-        "station": "the porch chair",
-        "thought": "Sitting on the porch chair, I watch the light on the house.",
-        "sitting": true
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "sit",
-      "params": {},
-      "because": "I want to sit down at the porch",
-      "say": "I sit down at the porch",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You sat at the porch of the house and looked out over the yard in the first light.",
-      "learned": "The yard lies out beyond the porch rail and nobody is in it.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I sit down at the porch",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "the bean waits in dark soil what will it choose",
-          "why": "it is quiet and dim, like I feel now",
-          "feeling": "calm",
-          "source": "board"
-        },
-        {
-          "kind": "memory",
-          "text": "how do I get brushes that don't leave streaks on flat water colors?",
-          "why": "it is quiet and dim, like I feel now",
-          "feeling": "calm",
-          "source": "ask"
-        },
-        {
-          "kind": "memory",
-          "text": "I tried to look up what he read on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        }
-      ],
-      "secs": 42,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-22T11:57:53.715Z",
-      "startedAt": "2026-12-22T11:57:53.715Z",
-      "endedAt": "2026-12-22T11:57:53.715Z",
-      "changes": {
-        "place": "studio",
-        "room": "the art studio",
-        "station": "the easel",
-        "indoors": true,
-        "entered": true,
-        "via": "door"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "studio"
-      },
-      "because": "I want to walk to the studio",
-      "say": "I walk to the studio",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an op",
-      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the sun, low, warm, throwing long shadows.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the studio",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "You sat at the porch of the house and looked out over the yard in the first light.",
-          "why": "it is quiet and dim, like I feel now",
-          "feeling": "calm",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I paint the house with soft white across the top and iron grey along the ground.",
-          "why": "it is quiet and dim, like I feel now",
-          "feeling": "calm",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "the garden pots",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-22T11:58:13.948Z",
       "startedAt": "2026-12-22T11:58:13.948Z",
@@ -14611,6 +14529,106 @@
       ],
       "secs": 20,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-22T13:07:30.222Z",
+      "startedAt": "2026-12-22T13:07:30.222Z",
+      "endedAt": "2026-12-22T13:07:30.222Z",
+      "changes": {
+        "place": "garden"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "garden"
+      },
+      "because": "I want to walk to the garden",
+      "say": "I walk to the garden",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed.",
+      "learned": "Close by: the garden bed, dark soil, beans on sticks, a row of greens; the garden pots, four clay pots in a row on the garden plot.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I walk to the garden",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "At the stones I add a stone to the cairn. I paint the notebook with sea blue above and pale wall below.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "the porch step",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "painting",
+          "text": "the notebook at morning",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-22T13:07:50.572Z",
+      "startedAt": "2026-12-22T13:07:50.572Z",
+      "endedAt": "2026-12-22T13:07:50.572Z",
+      "changes": {
+        "examined": "the garden bed",
+        "place": "garden"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "examine",
+      "params": {},
+      "because": "I want to look closely at the garden bed",
+      "say": "I look closely at the garden bed",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You looked at the garden bed. the bean row: beans, ripe and ready to pick (100 of 100). the green row: greens, ripe and ready to pick (100 of 100).",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look closely at the garden bed",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "At the stones I add a stone to the cairn. I paint the notebook with sea blue above and pale wall below.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "the porch step",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "painting",
+          "text": "the notebook at morning",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -15003,34 +15021,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-22T12:17:57.680Z",
-      "action": "walk",
-      "what": "walking to the house",
-      "place": "house",
-      "felt": {
-        "fullness": 90,
-        "energy": 98,
-        "wonder": 93,
-        "joy": 90,
-        "calm": 98
-      },
-      "said": ""
-    },
-    {
-      "at": "2026-12-22T12:18:18.047Z",
-      "action": "sit",
-      "what": "an act",
-      "place": "porch",
-      "felt": {
-        "fullness": 90,
-        "energy": 100,
-        "wonder": 92,
-        "joy": 90,
-        "calm": 100
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-22T12:19:03.992Z",
       "action": "examine",
@@ -15562,9 +15552,37 @@
         "calm": 96
       },
       "said": ""
+    },
+    {
+      "at": "2026-12-22T13:07:30.222Z",
+      "action": "walk",
+      "what": "walk to the garden bed",
+      "place": "garden",
+      "felt": {
+        "fullness": 89,
+        "energy": 95,
+        "wonder": 98,
+        "joy": 97,
+        "calm": 95
+      },
+      "said": "walk to the garden bed"
+    },
+    {
+      "at": "2026-12-22T13:07:50.572Z",
+      "action": "examine",
+      "what": "look at the garden bed",
+      "place": "garden",
+      "felt": {
+        "fullness": 89,
+        "energy": 95,
+        "wonder": 100,
+        "joy": 98,
+        "calm": 95
+      },
+      "said": "look at the garden bed"
     }
   ],
-  "lastLine": "writing a new page",
+  "lastLine": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed.",
   "chat": [
     {
       "at": "2026-12-16T00:44:02.786835+00:00",
@@ -15963,7 +15981,7 @@
       "text": "What would you like to paint"
     }
   ],
-  "activityAt": "2026-12-22T13:06:17.637Z",
+  "activityAt": "2026-12-22T13:07:50.572Z",
   "ask": {
     "at": "2026-12-17T18:16:40.321Z",
     "text": "how do I get brushes that don't leave streaks on flat water colors?"
@@ -16431,10 +16449,10 @@
       "seed": "beans",
       "plantedAt": "2026-12-22T04:44:04.349Z",
       "growth": 1,
-      "hoursGrown": 8.350400833333342,
+      "hoursGrown": 8.37621611111112,
       "waterings": 2,
       "lastWateredAt": "2026-12-22T10:45:39.197Z",
-      "at": "2026-12-22T13:06:17.637Z",
+      "at": "2026-12-22T13:07:50.572Z",
       "picked": 22,
       "pickedAt": "2026-12-22T03:59:44.529Z",
       "tends": 0,
@@ -16558,10 +16576,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-22T04:54:36.670Z",
       "growth": 1,
-      "hoursGrown": 8.194713055555562,
+      "hoursGrown": 8.22052833333334,
       "waterings": 1,
       "lastWateredAt": "2026-12-22T04:54:36.670Z",
-      "at": "2026-12-22T13:06:17.637Z",
+      "at": "2026-12-22T13:07:50.572Z",
       "picked": 17,
       "pickedAt": "2026-12-22T04:49:08.617Z",
       "tends": 0,
@@ -16724,20 +16742,6 @@
     "scrapes": 282
   },
   "trace": [
-    {
-      "at": "2026-12-22T07:59:07.647Z",
-      "action": "intention",
-      "place": "reeds",
-      "change": "finished",
-      "title": "look at the reeds at the pond",
-      "doneWhen": "I have looked at the reeds at the pond",
-      "because": "I did what I set out to do: I have looked at the reeds at the pond"
-    },
-    {
-      "at": "2026-12-22T07:59:07.648Z",
-      "action": "look",
-      "place": "reeds"
-    },
     {
       "at": "2026-12-22T07:59:31.240Z",
       "action": "weave",
@@ -19590,10 +19594,20 @@
       "at": "2026-12-22T13:06:17.637Z",
       "action": "examine",
       "place": "studio"
+    },
+    {
+      "at": "2026-12-22T13:07:30.222Z",
+      "action": "walk",
+      "place": "garden"
+    },
+    {
+      "at": "2026-12-22T13:07:50.572Z",
+      "action": "examine",
+      "place": "garden"
     }
   ],
   "sitting": null,
-  "room": "the art studio",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -19653,7 +19667,7 @@
       "likeCount": 83,
       "firstLikeAt": "2026-12-16T01:43:17.869Z",
       "lastLikeAt": "2026-12-22T12:20:10.170Z",
-      "lastSeenAt": "2026-12-22T12:39:03.570Z",
+      "lastSeenAt": "2026-12-22T13:07:50.572Z",
       "formedAt": "2026-12-16T03:53:32.070Z",
       "likes": [
         {
@@ -35805,6 +35819,14 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-22T13:07:50.572Z",
+      "sentence": "I look closely at the garden"
+    },
+    {
+      "at": "2026-12-22T13:07:30.222Z",
+      "sentence": "I walk to the garden this time"
+    },
+    {
       "at": "2026-12-22T13:05:06.363Z",
       "sentence": "No less."
     },
@@ -36035,14 +36057,6 @@
     {
       "at": "2026-12-22T11:14:49.433Z",
       "sentence": "The bean waits in dark soil."
-    },
-    {
-      "at": "2026-12-22T11:14:49.433Z",
-      "sentence": "I pinned a card with the pond on the board and the old one came down."
-    },
-    {
-      "at": "2026-12-22T11:08:43.635Z",
-      "sentence": "The rope is coiled, the plank is flat."
     }
   ]
 }
