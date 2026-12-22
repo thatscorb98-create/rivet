@@ -157,12 +157,12 @@
   "localDate": "2026-12-22",
   "lastAction": "parkboard",
   "lastResult": "You walked to the park notice board. A roofed park notice board with pinned notices for the park.",
-  "thought": "I just stood here",
-  "thoughtAt": "2026-12-22T15:45:37.536Z",
+  "thought": "I read the board and then put it down. No picture came from this.",
+  "thoughtAt": "2026-12-22T15:45:45.927Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T15:45:45.778Z",
-  "ticks": 10807,
+  "lastTick": "2026-12-22T15:46:30.634Z",
+  "ticks": 10808,
   "plan": {
     "goal": "make something real with my hands",
     "steps": [
@@ -171,10 +171,10 @@
     "step": 0,
     "move": "parkboard",
     "startedAt": "2026-12-22T15:46:00.518Z",
-    "endsAt": "2026-12-22T15:51:00.518Z",
-    "outcome": "running",
+    "endsAt": "2026-12-22T15:46:24.958Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: the park notice board with its roof and pinned papers; my hands held the paper but did not paint",
     "acts": [
       {
         "at": "parkboard",
@@ -506,7 +506,8 @@
         }
       ]
     },
-    "carry": null
+    "carry": null,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -9805,7 +9806,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 19046,
+  "signalsSeenId": 19047,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9994,31 +9995,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "51098773992-b5",
-    "at": "2026-12-22T15:46:04.962Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-22T15:43:27.338Z",
-      "kind": "act",
-      "text": "pick greenhouse greens (27 s)"
-    },
-    {
-      "at": "2026-12-22T15:43:27.338Z",
-      "kind": "result",
-      "text": "You picked a handful of young greens from the greenhouse tray. That is 196 handfuls taken, and the tray is thin in one corner."
-    },
-    {
-      "at": "2026-12-22T15:43:27.338Z",
-      "kind": "observe",
-      "text": "The leaves are cool in your hand and the tray is a little barer."
-    },
-    {
-      "at": "2026-12-22T15:43:27.338Z",
-      "kind": "memory",
-      "text": "kept: You picked a handful of young greens from the greenhouse tray. That is 196 handfuls taken, and the tray is thin in one c"
-    },
     {
       "at": "2026-12-22T15:43:54.989Z",
       "kind": "observe",
@@ -10206,6 +10184,26 @@
       "at": "2026-12-22T15:46:04.962Z",
       "kind": "memory",
       "text": "kept: You walked to the park notice board. A roofed park notice board with pinned notices for the park."
+    },
+    {
+      "at": "2026-12-22T15:46:25.142Z",
+      "kind": "observe",
+      "text": "You are at the park notice board. A roofed park notice board with pinned notices for the park. — Your body is doing this: walking to the park notice board."
+    },
+    {
+      "at": "2026-12-22T15:46:25.142Z",
+      "kind": "decide",
+      "text": "arrival: stand at parkboard"
+    },
+    {
+      "at": "2026-12-22T15:46:25.143Z",
+      "kind": "error",
+      "text": "the yard does not offer stand here"
+    },
+    {
+      "at": "2026-12-22T15:46:25.143Z",
+      "kind": "worker",
+      "text": "the block closed: 1 acts over 20 of 300 seconds: walk to parkboard to read the park notice"
     }
   ],
   "lastCall": {
@@ -16608,11 +16606,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-22T11:10:35.854Z",
-      "action": "stand",
-      "place": "parkboard"
-    },
-    {
       "at": "2026-12-22T11:11:48.100Z",
       "action": "intention",
       "place": "parkboard",
@@ -19470,6 +19463,13 @@
       "place": "house"
     },
     {
+      "at": "2026-12-22T15:45:45.927Z",
+      "action": "answer",
+      "place": "parkboard",
+      "words": "I picked a handful of young greens from the greenhouse tray.",
+      "datedAt": "2026-12-22T15:45:45.927Z"
+    },
+    {
       "at": "2026-12-22T15:46:04.958Z",
       "action": "walk",
       "place": "parkboard"
@@ -20298,6 +20298,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1797954345927-1638",
+      "at": "2026-12-22T15:45:45.927Z",
+      "words": "I picked a handful of young greens from the greenhouse tray."
+    },
     {
       "id": "ans-1797953636632-1626",
       "at": "2026-12-22T15:33:56.632Z",
@@ -36832,8 +36837,8 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-22T15:46:04.958Z",
-      "sentence": "I walk to the parkboard"
+      "at": "2026-12-22T15:45:45.927Z",
+      "sentence": "I picked a handful of young greens from the greenhouse tray."
     },
     {
       "at": "2026-12-22T15:33:56.632Z",
