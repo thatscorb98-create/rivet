@@ -157,35 +157,24 @@
   "localDate": "2026-12-21",
   "lastAction": "house",
   "lastResult": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below.",
-  "thought": "Sitting on the porch chair, I watch the light on the house.",
-  "thoughtAt": "2026-12-22T02:40:44.117Z",
+  "thought": "the yard lies still below at night",
+  "thoughtAt": "2026-12-22T02:42:23.217Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T02:42:22.729Z",
-  "ticks": 10478,
+  "lastTick": "2026-12-22T02:43:47.810Z",
+  "ticks": 10479,
   "plan": {
-    "goal": "wake gently and look at the yard",
+    "goal": "open time",
     "steps": [],
     "step": 0,
-    "move": "porch",
-    "startedAt": "2026-12-22T02:42:25.463Z",
-    "endsAt": "2026-12-22T02:47:25.463Z",
+    "move": "",
+    "startedAt": "2026-12-22T02:43:50.010Z",
+    "endsAt": "2026-12-22T02:48:50.010Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "porch",
-        "do": "look out from the porch",
-        "secs": 20,
-        "anim": "look",
-        "tool": "",
-        "look": "the picture",
-        "startedAt": "2026-12-22T02:43:23.100Z",
-        "endedAt": "2026-12-22T02:43:43.100Z"
-      }
-    ],
-    "decided": 1,
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-21",
     "parts": [
       {
@@ -367,7 +356,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I look closely at the porch this time",
+    "partNote": "",
     "daySource": "model",
     "dayMadeAt": "2026-12-21T05:02:39.964Z",
     "fromReflection": "I went to the roost over the porch and sat with my back to the wall until my thoughts thinned. I swept the porch and set the mat straight. The day ended with those simple tasks.",
@@ -10619,7 +10608,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 18028,
+  "signalsSeenId": 18029,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10809,31 +10798,10 @@
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
   "worker": {
-    "run": "50955980928-b2",
-    "at": "2026-12-22T02:43:23.107Z"
+    "run": "50955980928-b3",
+    "at": "2026-12-22T02:43:50.053Z"
   },
   "events": [
-    {
-      "at": "2026-12-22T02:40:03.341Z",
-      "kind": "decide",
-      "text": "walk: the answer could not be used (narration must describe the act you are doing now (walk), not a different or later thing: \"the reeds stir in this flat light\"), so the yard took its own act"
-    },
-    {
-      "at": "2026-12-22T02:40:03.342Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2026-12-22T02:40:03.345Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-22T02:40:03.345Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
     {
       "at": "2026-12-22T02:40:03.358Z",
       "kind": "act",
@@ -11021,6 +10989,26 @@
       "at": "2026-12-22T02:43:23.107Z",
       "kind": "memory",
       "text": "kept: You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
+    },
+    {
+      "at": "2026-12-22T02:43:43.976Z",
+      "kind": "observe",
+      "text": "It is day 15, 21:43. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — Your body is doing this: looking out from the porch."
+    },
+    {
+      "at": "2026-12-22T02:43:43.976Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-22T02:43:43.977Z",
+      "kind": "worker",
+      "text": "the block closed: 1 acts over 20 of 300 seconds: look out from the porch"
+    },
+    {
+      "at": "2026-12-22T02:43:50.053Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -15398,8 +15386,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 63089,
-  "actionsAt": "2026-12-22T02:40:44.117Z",
+  "actions": 63090,
+  "actionsAt": "2026-12-22T02:43:23.100Z",
   "thoughtLog": [
     {
       "at": "2026-12-21T09:42:14.445Z",
@@ -16209,7 +16197,7 @@
     {
       "at": "2026-12-22T02:43:23.100Z",
       "action": "examine",
-      "what": "look out from the porch",
+      "what": "an act",
       "place": "porch",
       "felt": {
         "fullness": 91,
@@ -16218,7 +16206,7 @@
         "joy": 91,
         "calm": 99
       },
-      "said": "look out from the porch"
+      "said": ""
     }
   ],
   "lastLine": "You sat at the porch of the house and looked out over the yard while it is night.",
@@ -17333,13 +17321,6 @@
     "scrapes": 280
   },
   "trace": [
-    {
-      "at": "2026-12-21T22:29:28.919Z",
-      "action": "answer",
-      "place": "garden",
-      "words": "I carried sand and painted a notebook, planted greens and sat at the porch, and the acts that filled the day are the only ones I have. I do not know why I am here, only that I did these things.",
-      "datedAt": "2026-12-21T22:29:28.918Z"
-    },
     {
       "at": "2026-12-21T22:29:32.035Z",
       "action": "walk",
@@ -20322,6 +20303,14 @@
       "chair": "the porch chair",
       "bench": "the porch chair",
       "sitting": true
+    },
+    {
+      "at": "2026-12-22T02:42:23.217Z",
+      "action": "like",
+      "place": "porch",
+      "thing": "looked out from the porch over the yard",
+      "words": "looked out from the porch over the yard",
+      "source": "shelf"
     },
     {
       "at": "2026-12-22T02:43:23.100Z",
