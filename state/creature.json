@@ -157,22 +157,26 @@
   "localDate": "2026-12-21",
   "lastAction": "house",
   "lastResult": "You looked up. It is a black sky with the moon in it.",
-  "thought": "The brushes question is still open.",
-  "thoughtAt": "2026-12-22T04:56:39.284Z",
+  "thought": "The porch does not read as a porch.",
+  "thoughtAt": "2026-12-22T04:58:08.638Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T04:58:08.501Z",
-  "ticks": 10539,
+  "lastTick": "2026-12-22T05:00:20.917Z",
+  "ticks": 10540,
   "plan": {
     "goal": "find an answer to my question about brushes",
-    "steps": [],
+    "steps": [
+      "walking to the house",
+      "look at the porch",
+      "look at the sky"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-22T04:58:10.999Z",
-    "endsAt": "2026-12-22T05:03:10.999Z",
-    "outcome": "running",
+    "endsAt": "2026-12-22T04:59:20.777Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: The porch reads as a house in a field with missing floor, railing, steps, columns, roof edge. The black rectangle and orange rectangle are unexplained blocks. A black post stands alone. The chimney floats above the roof. The sky is ",
     "acts": [
       {
         "at": "house",
@@ -591,7 +595,8 @@
         }
       ]
     },
-    "carry": null
+    "carry": null,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -796,6 +801,13 @@
       "block": "find an answer to my question about brushes",
       "text": "At the reeds I weave a small mat. At the sandbox I pile the sand.",
       "source": "glm"
+    },
+    {
+      "at": "2026-12-22T05:00:14.154Z",
+      "day": 15,
+      "block": "find an answer to my question about brushes",
+      "text": "Today I stand and look around at the house, walk to the sandbox, look closely at the sandbox and push the barrow of sand.",
+      "source": "own"
     }
   ],
   "mail": [],
@@ -10693,7 +10705,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 18214,
+  "signalsSeenId": 18215,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10882,26 +10894,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50976045271-b3",
-    "at": "2026-12-22T04:59:00.782Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-22T04:56:44.905Z",
-      "kind": "observe",
-      "text": "Close by: the tree by the pond, leaves that move above the water; the footbridge, wooden planks over a small stream, with rails on both sides."
-    },
-    {
-      "at": "2026-12-22T04:56:44.905Z",
-      "kind": "memory",
-      "text": "kept: You walked to the tree by the pond. A tree leaning over the water, its leaves moving on the surface."
-    },
-    {
-      "at": "2026-12-22T04:57:04.977Z",
-      "kind": "observe",
-      "text": "It is day 15, 23:56. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the tree by the pond. A tree leaning over the water, its leaves moving on the surface."
-    },
     {
       "at": "2026-12-22T04:57:04.977Z",
       "kind": "recall",
@@ -11093,6 +11087,21 @@
       "at": "2026-12-22T04:59:00.782Z",
       "kind": "memory",
       "text": "kept: You looked up. It is a black sky with the moon in it."
+    },
+    {
+      "at": "2026-12-22T04:59:21.049Z",
+      "kind": "observe",
+      "text": "You are at the house. The door of your house, and the step in front of it. — Your body is doing this: looking at the sky."
+    },
+    {
+      "at": "2026-12-22T04:59:21.049Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-22T04:59:21.049Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 60 of 300 seconds: walking to the house; look at the porch; look at the sky"
     }
   ],
   "lastCall": {
