@@ -153,16 +153,16 @@
     }
   ],
   "facing": 1.24,
-  "hour": 13.48,
+  "hour": 13.5,
   "localDate": "2026-12-22",
   "lastAction": "house",
   "lastResult": "You stood still at the house and turned the house over. Nothing came of it, and that was the point.",
-  "thought": "wonder about something",
-  "thoughtAt": "2026-12-22T18:28:24.482Z",
+  "thought": "I stood still and turned the house over. Nothing came of it, and that was the point.",
+  "thoughtAt": "2026-12-22T18:27:27.802Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T18:27:27.662Z",
-  "ticks": 10888,
+  "lastTick": "2026-12-22T18:30:55.200Z",
+  "ticks": 10889,
   "plan": {
     "goal": "make something real with my hands",
     "steps": [
@@ -175,10 +175,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-22T18:27:38.099Z",
-    "endsAt": "2026-12-22T18:32:38.099Z",
-    "outcome": "running",
+    "endsAt": "2026-12-22T18:30:11.425Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: I see the house shape, a green ground, and a sky, but the chimney floats, the door and window are flat blocks, and a black post has no purpose; the porch is not there I wanted to make a real thing with my hands, but I only turned th",
     "acts": [
       {
         "at": "house",
@@ -566,7 +566,8 @@
         }
       ]
     },
-    "carry": null
+    "carry": null,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -8067,7 +8068,7 @@
       "id": "page-1797956853472",
       "at": "2026-12-22T16:27:33.472Z",
       "kind": "page",
-      "title": "pick up what is on the ground",
+      "title": "pick up what",
       "text": "At the greenhouse I pick greens. At the parkboard I read the park notice. At the sandbox I dig in the sand. In the house I carry what I picked up. At the tree I pick up what is on the ground.",
       "href": "made/pick-up-what-is-on-the-groun-2612221627/index.html",
       "day": 16
@@ -9305,7 +9306,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 19274,
+  "signalsSeenId": 19275,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9494,35 +9495,8 @@
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way.",
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "51135530810-b2",
-    "at": "2026-12-22T18:29:34.428Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-22T18:27:43.841Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (4939 ms, 8329 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 4939,
-      "tokens": 8329
-    },
-    {
-      "at": "2026-12-22T18:27:43.841Z",
-      "kind": "decide",
-      "text": "walk: the answer could not be used (narration must describe the act you are doing now (walk), not a different or later thing: \"I walk across the yard to see what is pinned\"), so the yard took its own act"
-    },
-    {
-      "at": "2026-12-22T18:27:43.842Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2026-12-22T18:27:43.843Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-22T18:27:43.843Z",
       "kind": "validate",
@@ -9706,6 +9680,26 @@
       "at": "2026-12-22T18:29:34.428Z",
       "kind": "memory",
       "text": "kept: You stood still at the house and turned the house over. Nothing came of it, and that was the point."
+    },
+    {
+      "at": "2026-12-22T18:30:11.908Z",
+      "kind": "observe",
+      "text": "It is day 16, 13:30. The light is flat midday light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-22T18:30:11.908Z",
+      "kind": "recall",
+      "text": "whittled a carving of the freedom at the workbench and set it on the shelf · next: stay seated at the water seat the full five minutes, then walk to the big tree and plant a bean, then paint the water"
+    },
+    {
+      "at": "2026-12-22T18:30:11.909Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-22T18:30:11.909Z",
+      "kind": "worker",
+      "text": "the block closed: 5 acts over 146 of 300 seconds: walking to the house; look at the porch; wonder about something; stand in the sun; stand and think"
     }
   ],
   "lastCall": {
@@ -36364,30 +36358,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-22T18:29:34.425Z",
-      "sentence": "I sit and think at the house"
-    },
-    {
-      "at": "2026-12-22T18:28:56.954Z",
-      "sentence": "I stand in the sun this time"
-    },
-    {
-      "at": "2026-12-22T18:28:24.482Z",
-      "sentence": "I wonder about what is in the yard"
-    },
-    {
-      "at": "2026-12-22T18:28:24.482Z",
-      "sentence": "I wonder about the workbench corner."
-    },
-    {
-      "at": "2026-12-22T18:28:04.000Z",
-      "sentence": "I look closely at the house"
-    },
-    {
-      "at": "2026-12-22T18:27:43.843Z",
-      "sentence": "I walk to the house this time"
-    },
-    {
       "at": "2026-12-22T18:25:10.274Z",
       "sentence": "I sat at the porch of the house looking out over the yard in the midday light."
     },
@@ -36602,6 +36572,30 @@
     {
       "at": "2026-12-22T16:37:41.349Z",
       "sentence": "The painting today at the water seat."
+    },
+    {
+      "at": "2026-12-22T16:37:41.349Z",
+      "sentence": "The walk."
+    },
+    {
+      "at": "2026-12-22T16:37:41.349Z",
+      "sentence": "I did the sit."
+    },
+    {
+      "at": "2026-12-22T16:37:41.349Z",
+      "sentence": "Returning to paint the water band."
+    },
+    {
+      "at": "2026-12-22T16:37:41.349Z",
+      "sentence": "Walking to the big tree to plant a bean."
+    },
+    {
+      "at": "2026-12-22T16:29:45.155Z",
+      "sentence": "I walked to the house."
+    },
+    {
+      "at": "2026-12-22T16:29:45.155Z",
+      "sentence": "I wrote a page called 'pick up what is on the ground' and put it up where the person can open it."
     }
   ],
   "existenceBeats": {
