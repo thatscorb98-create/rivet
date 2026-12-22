@@ -153,26 +153,30 @@
     }
   ],
   "facing": -2.2,
-  "hour": 19.55,
+  "hour": 19.57,
   "localDate": "2026-12-21",
   "lastAction": "sandbox",
   "lastResult": "You scraped the chisel along the side of the stone. The marks are small and they stay.",
-  "thought": "scrape the stone",
-  "thoughtAt": "2026-12-22T00:33:53.204Z",
+  "thought": "I scraped the stone and the marks stay.",
+  "thoughtAt": "2026-12-22T00:33:01.519Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T00:33:00.857Z",
-  "ticks": 10416,
+  "lastTick": "2026-12-22T00:35:19.540Z",
+  "ticks": 10417,
   "plan": {
     "goal": "make something real with my hands",
-    "steps": [],
+    "steps": [
+      "walk to sandbox to stand and think",
+      "look at the statue",
+      "scrape the stone"
+    ],
     "step": 0,
     "move": "sandbox",
     "startedAt": "2026-12-22T00:33:04.159Z",
-    "endsAt": "2026-12-22T00:38:04.159Z",
-    "outcome": "running",
+    "endsAt": "2026-12-22T00:34:25.204Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: small scrapes on stone, statue at step 5 of 5, sand with 6 holes and 5 mounds, bucket empty, wheelbarrow loaded",
     "acts": [
       {
         "at": "sandbox",
@@ -568,7 +572,8 @@
       ]
     },
     "carry": null,
-    "sideIntention": "smooth the sand"
+    "sideIntention": "smooth the sand",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -10330,7 +10335,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 17852,
+  "signalsSeenId": 17853,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10519,37 +10524,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50935328827-b3",
-    "at": "2026-12-22T00:33:53.210Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-22T00:31:43.827Z",
-      "kind": "observe",
-      "text": "You are at the house. The door of your house, and the step in front of it. — Your body is doing this: I walked to the house, in through its open door, and stopped inside at the table."
-    },
-    {
-      "at": "2026-12-22T00:31:43.827Z",
-      "kind": "recall",
-      "text": "walked to the house, looked at the porch, sat at water seat for five minutes, then walked to the big tree and planted a bean, then returned to easel · next: draw a raised floor with a railing and step"
-    },
-    {
-      "at": "2026-12-22T00:31:43.828Z",
-      "kind": "decide",
-      "text": "arrival: examine at house"
-    },
-    {
-      "at": "2026-12-22T00:31:43.829Z",
-      "kind": "decide",
-      "text": "examine: Something out there wants a closer look and I have the time.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-22T00:31:43.829Z",
-      "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
-    },
     {
       "at": "2026-12-22T00:31:43.833Z",
       "kind": "act",
@@ -10730,6 +10706,31 @@
       "at": "2026-12-22T00:33:53.210Z",
       "kind": "memory",
       "text": "kept: You scraped the chisel along the side of the stone. The marks are small and they stay."
+    },
+    {
+      "at": "2026-12-22T00:34:25.493Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-22T00:34:25.657Z",
+      "kind": "observe",
+      "text": "It is day 15, 19:34. The light is dusk, the sea going dark. clear, the sea doing its one colour. — You are at the sandbox. A wooden frame full of sand, past the old edge of the yard."
+    },
+    {
+      "at": "2026-12-22T00:34:25.657Z",
+      "kind": "recall",
+      "text": "walked to the house, looked at the porch, sat at water seat for five minutes, then walked to the big tree and planted a bean, then returned to easel · next: draw a raised floor with a railing and step"
+    },
+    {
+      "at": "2026-12-22T00:34:25.657Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-22T00:34:25.658Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 72 of 300 seconds: walk to sandbox to stand and think; look at the statue; scrape the stone"
     }
   ],
   "lastCall": {
@@ -17052,11 +17053,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-21T20:27:02.876Z",
-      "action": "stand",
-      "place": "footbridge"
-    },
-    {
       "at": "2026-12-21T20:27:25.255Z",
       "action": "mendbridge",
       "place": "footbridge",
@@ -20080,6 +20076,14 @@
       "at": "2026-12-22T00:31:43.829Z",
       "action": "examine",
       "place": "house"
+    },
+    {
+      "at": "2026-12-22T00:33:01.519Z",
+      "action": "like",
+      "place": "sandbox",
+      "thing": "sandbox",
+      "words": "sandbox",
+      "source": "shelf"
     },
     {
       "at": "2026-12-22T00:33:12.416Z",
