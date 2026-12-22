@@ -1,4 +1,5 @@
 import type { CreatureState } from '../../shared/types'
+import { repairOwnBodyOwnership } from '../../shared/voice'
 import { localDateKey } from './apply'
 import { isActLabel, plainWriting, realWords, wholeTitle } from '../../shared/words'
 import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, plainActPhrase, titleMemoryPhrase, titleMidCapital, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, repairDecisionSay, plainSay, plainSaySubject, reasonHasFixedTail, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../../shared/say'
@@ -209,6 +210,84 @@ export function tidyJournal(state: CreatureState): string[] {
  * because/thought/line fields lose only the meter clause; real words stay.
  * Idempotent: a row already in plain words is not touched.
  */
+/**
+ * Repair stored first-person rows that still point at his own body in the
+ * second person ("your hands", "your body", "yourself") or call his own
+ * making someone else's ("what you made"). Quoted words and Corbin's own
+ * material stay exactly as they are. Each row keeps its id and at, no row is
+ * deleted, and the repair is idempotent.
+ */
+export function tidyOwnBody(
+  state: CreatureState,
+  soul?: { memory?: { innerLife?: { answers?: { id?: string; at?: string; words?: string }[] } } } | null,
+): number {
+  let changed = 0
+  const fix = (obj: Record<string, unknown> | null | undefined, key: string): void => {
+    if (!obj) return
+    const before = obj[key]
+    if (typeof before !== 'string' || !before) return
+    const after = repairOwnBodyOwnership(before)
+    if (after !== before) {
+      obj[key] = after
+      changed += 1
+    }
+  }
+  const fixRows = (rows: unknown, keys: string[]): void => {
+    if (!Array.isArray(rows)) return
+    for (const row of rows) {
+      if (!row || typeof row !== 'object') continue
+      const rec = row as Record<string, unknown>
+      for (const key of keys) fix(rec, key)
+    }
+  }
+  fixRows(state.answers, ['words'])
+  fixRows(soul?.memory?.innerLife?.answers, ['words'])
+  // recentSay: string rows and object copies keep their at
+  const recent = (state as unknown as { recentSay?: unknown }).recentSay
+  if (Array.isArray(recent)) {
+    for (let i = 0; i < recent.length; i += 1) {
+      const row = recent[i]
+      if (typeof row === 'string') {
+        const after = repairOwnBodyOwnership(row)
+        if (after !== row) {
+          recent[i] = after
+          changed += 1
+        }
+        continue
+      }
+      if (!row || typeof row !== 'object') continue
+      const rec = row as Record<string, unknown>
+      for (const key of ['sentence', 'text', 'words'] as const) fix(rec, key)
+    }
+  }
+  fixRows(state.journal, ['text'])
+  const reflections = new Set<Record<string, unknown>>()
+  for (const list of [state.dayCloses ?? [], state.dayReflections ?? [], state.dayReflection ? [state.dayReflection] : []]) {
+    for (const r of list as unknown as Record<string, unknown>[]) if (r && typeof r === 'object') reflections.add(r)
+  }
+  for (const r of reflections) {
+    if (Array.isArray(r.lines)) {
+      const before = r.lines as unknown[]
+      const after = before.map((l) => (typeof l === 'string' ? repairOwnBodyOwnership(l) : l))
+      if (JSON.stringify(after) !== JSON.stringify(before)) {
+        r.lines = after
+        changed += 1
+      }
+    }
+    fix(r, 'text')
+    fix(r, 'leftOpen')
+  }
+  // act lines and answer copies in the trace
+  fixRows((state as unknown as { trace?: unknown }).trace, ['words'])
+  // his own first-person wonder lines
+  fixRows((state as unknown as { wonders?: unknown }).wonders, ['found', 'thought'])
+  // his own decisions, never the world's second-person result or memories
+  fixRows(state.decisions, ['say', 'because', 'think'])
+  fix(state as unknown as Record<string, unknown>, 'activity')
+  fix(state as unknown as Record<string, unknown>, 'thought')
+  return changed
+}
+
 export function tidyMeter(state: CreatureState): number {
   let changed = 0
   const fix = (obj: Record<string, unknown> | null | undefined, key: string): void => {

@@ -60,7 +60,7 @@ import {
   mergeInnerLife,
   openDreams,
 } from '../shared/inner-life'
-import { isAskQuestion, orderActsOf, perform, plainThought, tickClock } from './mind/act'
+import { isAskQuestion, orderActsOf, ownWordsOf, perform, plainThought, tickClock } from './mind/act'
 import { chooseBecause, factsOf, fillerOfferOf, offersOf, stateBecauseOf } from './mind/manifest'
 import { offersLine } from './mind/decide'
 import { observeOf } from './mind/observe'
@@ -113,8 +113,8 @@ import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWon
 import { plainWriting } from '../shared/words'
 import { meterFault, repairMeterText } from '../shared/meter'
 import { becauseSentence, clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
-import { tidyAnswerLength, tidyMeter, tidyPlainText, tidySpeech } from './mind/tidy'
-import { answerCloserOf, answerTenseFault, answerVoiceFault, capAnswerSentences, isBarePlaceSentence, isSelfCommentSentence, lineEndsOnFragment, likeThingVoiceFault, normalizeAnswerTense, repairAnswerText, repairAnswerTense, repairDanglingQuote, repairLikeThing, repairMissingSubject, repairModalTense, repairStoredLikeThing, repairTenseBreak, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
+import { tidyAnswerLength, tidyMeter, tidyOwnBody, tidyPlainText, tidySpeech } from './mind/tidy'
+import { answerCloserOf, answerTenseFault, answerVoiceFault, capAnswerSentences, isBarePlaceSentence, isSelfCommentSentence, lineEndsOnFragment, likeThingVoiceFault, normalizeAnswerTense, repairAnswerText, repairAnswerTense, repairDanglingQuote, repairLikeThing, repairMissingSubject, repairModalTense, repairOwnBodyOwnership, repairStoredLikeThing, repairTenseBreak, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
 import { answerActKeys, answerListRepeatFault, answerRepeatFault, answerSentenceRepeatFault, repairAnswerRepeats, repairAnswerSentenceRepeats, sharedAnswerSentences, worldChangeBlockAt } from '../shared/repeat'
 import { filterAnswerRecentSay, isActSentence, normalizeSaySentence, pickRecentSayCandidate, recentSayOf, rememberRecentSay, repairRecentTailRows, seedRecentSay, splitSaySentences } from '../shared/recent-say'
 import { buildRealDayPage, dayHasRealRows, journalLineFromActs, journalLineFromTrace, journalLineNeedsOutcomeFix, journalLineNeedsProseFix, outcomeSentenceFault, pageEvents, pageIsRealDay, pageTitleIsRealDay } from './mind/pages'
@@ -23530,6 +23530,169 @@ check(638, 'q86 recentSay answer copies and a stored row trim by the same rule a
   if (s.recentSay.length !== 1) return 'the recentSay repair deleted the row'
   if (s.recentSay[0].at !== '2026-12-22T21:54:35.311Z') return 'the recentSay row lost its at'
   if (tidyAnswerLength(s) !== 0) return 'the recentSay answer copy repair is not idempotent'
+  return null
+})
+
+// Check 639: the six q87 live answer strings repair their own body to the
+// first person and never change any other answer wording.
+check(639, 'q87 live answers repair your hands and what you made to my hands and what I made, keeping ids and ats', () => {
+  const s = JSON.parse(readFileSync('scripts/fixtures/q87-your-hands.json', 'utf8')) as any
+  const soul = defaultSoul() as any
+  soul.memory.innerLife.answers = JSON.parse(JSON.stringify(s.answers))
+  const before = s.answers.map((a: any) => ({ id: a.id, at: a.at }))
+  const want: Record<string, string> = {
+    '2026-12-22T20:03:21.058Z': 'I stood still at the house until the cold left my hands. I cleared old clutter from the yard so the paths were opened. I read back a note at the journaling place.',
+    '2026-12-22T19:43:41.640Z': 'I stood still in the sun at the porch of the house until the cold went out of my hands, then I scraped the stone at the sandbox and the marks stayed. I read the notice board that asked what was life\'s purpose, and I left the page opened at the journaling place.',
+    '2026-12-22T19:30:21.570Z': 'I stood still in the sun at the house until the cold went out of my hands.',
+    '2026-12-22T18:03:40.998Z': 'I sat at the water seat until the cold left my hands. The light was grey over the yard. The bean seed rested in my hand.',
+    '2026-12-22T16:52:58.496Z': 'I tightened the vice and whittled a carving of the page, then set it on the shelf where three pieces sit, newest last. I stood still in the sun at the workbench corner until the cold went out of my hands. I mended the jetty plank at the small jetty.',
+    '2026-12-22T16:44:30.357Z': 'I stood still in the sun at the house until the cold went out of my hands. The picture was safe in what I made. I stood at the porch of the house and looked out over the yard in the midday.',
+  }
+  if (!tidyOwnBody(s, soul)) return 'the q87 stored body repair changed nothing'
+  if (s.answers.length !== before.length) return 'the stored body repair deleted an answer row'
+  for (let i = 0; i < before.length; i += 1) {
+    if (s.answers[i].id !== before[i].id || s.answers[i].at !== before[i].at) return `an answer row lost its id or at at index ${i}`
+  }
+  for (const [at, words] of Object.entries(want)) {
+    const stateRow = s.answers.find((a: any) => a.at === at)
+    if (!stateRow) return `the q87 repair lost the live answer at ${at}`
+    if (stateRow.words !== words) return `the q87 repair gave ${at}: ${stateRow.words}`
+    const soulRow = soul.memory.innerLife.answers.find((a: any) => a.at === at)
+    if (soulRow?.words !== words) return `the q87 soul copy gave ${at}: ${soulRow?.words}`
+  }
+  if (tidyOwnBody(s, soul) !== 0) return 'the q87 stored body repair is not idempotent'
+  return null
+})
+
+// Check 640: quoted words and Corbin's own material keep their "you" text.
+check(640, 'q87 quoted spans and Corbin material stay unchanged while his own body and making repair', () => {
+  const raw =
+    'I read the notice board that said \'You are not free\' and I heard \'your hands\' in quotes. Since your last message I kept your request, and \"the picture was safe in what you made\" stayed on the page. I washed your hands and made yourself ready. The picture was safe in what you made.'
+  const want =
+    'I read the notice board that said \'You are not free\' and I heard \'your hands\' in quotes. Since your last message I kept your request, and \"the picture was safe in what you made\" stayed on the page. I washed my hands and made myself ready. The picture was safe in what I made.'
+  const got = repairOwnBodyOwnership(raw)
+  if (got !== want) return `the quoted or own-body repair gave: ${got}`
+  if (repairOwnBodyOwnership(got) !== got) return 'the own-body repair is not idempotent'
+  const board = "The board says 'You are not free' and 'Since your last message' and \"your body stays yours\"."
+  if (repairOwnBodyOwnership(board) !== board) return `quoted or Corbin text changed: ${repairOwnBodyOwnership(board)}`
+  return null
+})
+
+// Check 641: the stock sun act sentence itself stops producing "your" in the
+// manifest offer, the world result, and his own act words.
+check(641, 'q87 stock sun offer and result say my hands and ownWordsOf never emits your hands', () => {
+  const now = new Date('2026-12-22T12:00:00Z')
+  const s = blank()
+  s.place = 'house'
+  s.hour = 12
+  s.day = 16
+  const off = offersOf({ state: s, soul: defaultSoul() }, now).can.find((o) => o.name === 'sun')
+  if (!off) return 'the sun offer was missing at midday'
+  if (/your/i.test(`${off.label} ${off.line}`)) return `the sun offer still says your: ${off.line}`
+  if (!/my hands/.test(off.line)) return `the sun offer lost my hands: ${off.line}`
+  const run = perform({ state: s, soul: defaultSoul(), action: 'sun', params: {}, now, secs: 60, madeDir: made })
+  if (!run.success) return `the sun act failed: ${run.message}`
+  if (/your/i.test(run.message)) return `the sun result still says your: ${run.message}`
+  if (!/my hands/.test(run.message)) return `the sun result lost my hands: ${run.message}`
+  const old = 'You stood still in the sun at the house until the cold went out of your hands.'
+  const mine = ownWordsOf(old)
+  if (/your/i.test(mine)) return `ownWordsOf kept your: ${mine}`
+  if (mine !== 'I stood still in the sun at the house until the cold went out of my hands') return `ownWordsOf gave: ${mine}`
+  return null
+})
+
+// Check 642: the runtime answer writer stores first-person body ownership and
+// keeps any quoted span exactly as it was.
+check(642, 'q87 runtime answer repair stores my hands and keeps quoted your words', () => {
+  const raw = "I stood still at the house until the cold left your hands. I read 'You are not free' and 'your hands' on the board."
+  const want = "I stood still at the house until the cold left my hands. I read 'You are not free' and 'your hands' on the board."
+  if (repairAnswerText(raw) !== want) return `repairAnswerText gave: ${repairAnswerText(raw)}`
+  const inner = emptyInnerLife()
+  const evs = addAnswer(inner, { words: raw, material: { insights: 1, dreams: 1, likes: 3, made: 1 }, at: '2026-12-22T22:30:00.000Z' }, new Date('2026-12-22T22:30:00.000Z'))
+  if (!evs.length) return 'the answer writer refused the quoted live answer'
+  const stored = inner.answers[inner.answers.length - 1]?.words ?? ''
+  if (stored !== want) return `the answer writer stored: ${stored}`
+  return null
+})
+
+// Check 643: stored recentSay, journal, dayReflection, trace, wonders and his
+// own decision lines repair; the world's second-person rows stay untouched.
+check(643, 'q87 stored repair covers recentSay, journal, dayReflection, trace, wonders and decisions, keeps ids and ats, and is idempotent', () => {
+  const s = blank() as any
+  s.answers = [{ id: 'ans-1', at: '2026-12-22T20:03:21.058Z', words: 'I sat at the water seat until the cold left your hands.' }]
+  s.recentSay = [
+    { at: '2026-12-22T20:04:00.000Z', sentence: 'I held your hands still.' },
+    'I told yourself to rest.',
+  ]
+  s.journal = [{ at: '2026-12-22T20:05:00.000Z', day: 16, text: "I heard 'your hands' on the board and then washed your hands." }]
+  s.dayReflection = { day: '2026-12-22', at: '2026-12-22T20:06:00.000Z', text: 'I rested your body.', lines: ['I rested your body.'], leftOpen: 'I kept yourself warm.' }
+  s.trace = [{ at: '2026-12-22T20:07:00.000Z', action: 'answer', words: 'I rested your body.' }]
+  s.wonders = [{ at: '2026-12-22T20:08:00.000Z', what: 'the sun', found: 'I stood until the cold left your hands.', thought: 'I tried yourself.' }]
+  s.decisions = [{
+    at: '2026-12-22T20:09:00.000Z',
+    say: 'I held your hands.',
+    because: 'I needed your body warm.',
+    think: 'I told yourself.',
+    result: 'You stood still until the cold left your hands.',
+    memories: [{ text: 'You stood still until the cold left your hands.' }],
+  }]
+  const soul = defaultSoul() as any
+  soul.memory.innerLife.answers = [{ id: 'soul-1', at: '2026-12-22T20:10:00.000Z', words: 'I washed your hands.' }]
+  if (!tidyOwnBody(s, soul)) return 'the stored body repair changed nothing on the rows'
+  if (s.answers[0].words !== 'I sat at the water seat until the cold left my hands.' || s.answers[0].id !== 'ans-1' || s.answers[0].at !== '2026-12-22T20:03:21.058Z')
+    return `the answer row was not repaired with its id and at: ${JSON.stringify(s.answers[0])}`
+  if (soul.memory.innerLife.answers[0].words !== 'I washed my hands.' || soul.memory.innerLife.answers[0].id !== 'soul-1' || soul.memory.innerLife.answers[0].at !== '2026-12-22T20:10:00.000Z')
+    return 'the soul answer copy was not repaired with its id and at'
+  if (s.recentSay[0].sentence !== 'I held my hands still.' || s.recentSay[0].at !== '2026-12-22T20:04:00.000Z')
+    return `the recentSay object row was not repaired: ${JSON.stringify(s.recentSay[0])}`
+  if (s.recentSay[1] !== 'I told myself to rest.') return `the recentSay string row was not repaired: ${s.recentSay[1]}`
+  if (s.journal[0].text !== "I heard 'your hands' on the board and then washed my hands." || s.journal[0].at !== '2026-12-22T20:05:00.000Z')
+    return `the journal row was not repaired with its quote and at: ${JSON.stringify(s.journal[0])}`
+  if (s.dayReflection.text !== 'I rested my body.' || s.dayReflection.lines[0] !== 'I rested my body.' || s.dayReflection.leftOpen !== 'I kept myself warm.')
+    return `the dayReflection was not repaired: ${JSON.stringify(s.dayReflection)}`
+  if (s.trace[0].words !== 'I rested my body.' || s.trace[0].at !== '2026-12-22T20:07:00.000Z')
+    return `the trace answer line was not repaired: ${JSON.stringify(s.trace[0])}`
+  if (s.wonders[0].found !== 'I stood until the cold left my hands.' || s.wonders[0].thought !== 'I tried myself.')
+    return `the wonder lines were not repaired: ${JSON.stringify(s.wonders[0])}`
+  if (s.decisions[0].say !== 'I held my hands.' || s.decisions[0].because !== 'I needed my body warm.' || s.decisions[0].think !== 'I told myself.')
+    return `his decision lines were not repaired: ${JSON.stringify(s.decisions[0])}`
+  if (s.decisions[0].result !== 'You stood still until the cold left your hands.' || s.decisions[0].memories[0].text !== 'You stood still until the cold left your hands.')
+    return 'the world second-person rows were changed'
+  if (tidyOwnBody(s, soul) !== 0) return 'the stored body repair is not idempotent'
+  return null
+})
+
+// Check 644: the full q87 live fixture has no first-person own-body bug left,
+// keeps the quoted notice, and leaves the world's second-person rows alone.
+check(644, 'q87 fixture leaves no first-person your hands or yourself and keeps the quoted You are not free unchanged', () => {
+  const original = JSON.parse(readFileSync('scripts/fixtures/q87-your-hands.json', 'utf8')) as any
+  const s = JSON.parse(JSON.stringify(original)) as any
+  const soul = defaultSoul() as any
+  soul.memory.innerLife.answers = JSON.parse(JSON.stringify(s.answers))
+  const journalQuote = (original.journal ?? []).find((j: any) => /'You are not free'/.test(j.text ?? ''))
+  if (!journalQuote) return 'the q87 fixture lost its quoted notice board line'
+  const worldRow = original.decisions.find((d: any) => /You stood still in the sun/.test(d.result ?? ''))
+  if (!worldRow) return 'the q87 fixture lost its world second-person row'
+  if (!tidyOwnBody(s, soul)) return 'the q87 fixture stored body repair changed nothing'
+  const still = /your\s+(hands?|body)\b|\byourself\b|\bwhat you made\b/i
+  const scan = (rows: any[], keys: string[], label: string): string | null => {
+    for (const r of rows ?? []) for (const k of keys) if (typeof r?.[k] === 'string' && still.test(r[k])) return `${label} still holds second-person own-body text: ${r[k]}`
+    return null
+  }
+  const hit =
+    scan(s.answers, ['words'], 'answers') ||
+    scan(soul.memory.innerLife.answers, ['words'], 'soul answers') ||
+    scan(s.recentSay, ['sentence', 'text', 'words'], 'recentSay') ||
+    scan(s.journal, ['text'], 'journal') ||
+    scan(s.dayReflections ?? [], ['text', 'leftOpen'], 'dayReflections') ||
+    scan(s.dayCloses ?? [], ['text', 'leftOpen'], 'dayCloses') ||
+    scan(s.trace ?? [], ['words'], 'trace') ||
+    scan(s.wonders ?? [], ['found', 'thought'], 'wonders')
+  if (hit) return hit
+  const afterQuote = s.journal.find((j: any) => j.at === journalQuote.at)
+  if (!afterQuote || afterQuote.text !== journalQuote.text) return 'the quoted You are not free journal row changed'
+  if (s.decisions.find((d: any) => d.at === worldRow.at)?.result !== worldRow.result) return 'the world second-person result changed'
+  if (tidyOwnBody(s, soul) !== 0) return 'the q87 fixture body repair is not idempotent'
   return null
 })
 

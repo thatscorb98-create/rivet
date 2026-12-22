@@ -3,6 +3,7 @@ import { tidySubject } from './painting'
 import { choreDoneTwiceToday } from './dayacts'
 import { plainWriting } from './words'
 import { recentSayUsed, rememberRecentSay } from './recent-say'
+import { repairOwnBodyOwnership } from './voice'
 
 /**
  * One thing he is wondering about, with a real end.
@@ -748,7 +749,7 @@ const flatWonder = (raw: unknown): string =>
 export function ownWordsOfResult(message: string): string {
   const line = String(message ?? '').replace(/\s+/g, ' ').trim()
   if (!line) return ''
-  return line.replace(/^You\b/, 'I').replace(/^you\b/, 'i')
+  return repairOwnBodyOwnership(line.replace(/^You\b/, 'I').replace(/^you\b/, 'i'))
 }
 
 const TRY_STOP = new Set([

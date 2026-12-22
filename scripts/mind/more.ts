@@ -281,7 +281,7 @@ function sun(args: MoreArgs): MoreResult | string {
   if (state.feelings) state.feelings = { ...state.feelings, energy: state.energy }
   discovered(state, now.toISOString(), `stood in the sun at ${placeLabel(args.place)}`, args.place)
   return {
-    message: `You stood still in the sun at ${placeLabel(args.place)} until the cold went out of your hands.`,
+    message: `I stood still in the sun at ${placeLabel(args.place)} until the cold went out of my hands.`,
     changes: { energy: Math.round(state.energy * 100) },
     observations: ['The light is on your face and you do not have to do anything.'],
   }

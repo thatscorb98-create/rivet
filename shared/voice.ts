@@ -21,6 +21,79 @@ export const cleanVoice = (raw: unknown): string =>
     .replace(/\s+([,.;:!?])/g, '$1')
     .trim()
 
+/**
+ * His own body in his own first-person words: "your hands" is "my hands".
+ * Quoted words (the notice board, Corbin's lines) stay exactly as they are.
+ * Only body ownership and his own making are touched; "your request" and
+ * "Since your last message" are Corbin's and stay.
+ */
+const OWN_BODY_NOUN = 'hands?|body|face|head|back|eyes?|arms?|legs?|feet|foot|knees?|fingers?|thumbs?|chest|heart|shoulders?|skin|bones?|mouth|lips?|ears?|hair|neck'
+const isLetter = (ch: string | undefined): boolean => Boolean(ch && /[A-Za-z]/.test(ch))
+const repairOwnBodySegment = (segment: string): string => {
+  if (!segment) return segment
+  return segment
+    .replace(new RegExp(`\\byour\\s+(own\\s+)?(${OWN_BODY_NOUN})\\b`, 'gi'), (m, own: string | undefined, part: string) => {
+      const cap = m[0] === m[0]?.toUpperCase() && m[0] !== m[0]?.toLowerCase()
+      return `${cap ? 'My' : 'my'} ${own ?? ''}${part}`
+    })
+    .replace(/\byourself\b/gi, (m) => (m[0] === m[0]?.toUpperCase() && m[0] !== m[0]?.toLowerCase() ? 'Myself' : 'myself'))
+    .replace(/\bwhat you (made|make|built|painted|carved|wove|wrote|drew|created)\b/gi, (m, verb: string) => {
+      const cap = m[0] === m[0]?.toUpperCase() && m[0] !== m[0]?.toLowerCase()
+      return `${cap ? 'What' : 'what'} I ${verb}`
+    })
+}
+
+export const repairOwnBodyOwnership = (raw: unknown): string => {
+  const text = String(raw ?? '')
+  if (!text) return text
+  let out = ''
+  let plain = ''
+  let quote = ''
+  const flush = (): void => {
+    if (!plain) return
+    out += repairOwnBodySegment(plain)
+    plain = ''
+  }
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i]!
+    if (quote) {
+      out += ch
+      if (quote === '”' && ch === '”') quote = ''
+      else if (quote === '’' && ch === '’') quote = ''
+      else if (quote === '"' && ch === '"') quote = ''
+      else if (quote === "'" && ch === "'" && !(isLetter(text[i - 1]) && isLetter(text[i + 1]))) quote = ''
+      continue
+    }
+    if (ch === '"') {
+      flush()
+      quote = '"'
+      out += ch
+      continue
+    }
+    if (ch === '“') {
+      flush()
+      quote = '”'
+      out += ch
+      continue
+    }
+    if (ch === '‘') {
+      flush()
+      quote = '’'
+      out += ch
+      continue
+    }
+    if (ch === "'" && !(isLetter(text[i - 1]) && isLetter(text[i + 1]))) {
+      flush()
+      quote = "'"
+      out += ch
+      continue
+    }
+    plain += ch
+  }
+  flush()
+  return out
+}
+
 /** Fix the past-tense time-of-day break: "while it is deep night" -> "in the deep night". */
 export const repairTenseBreak = (raw: unknown): string => {
   const s = cleanVoice(raw)
@@ -965,6 +1038,7 @@ export const repairAnswerText = (raw: unknown, opts: AnswerVoiceOpts = {}): stri
   if (!original) return ''
   let text = repairDanglingQuote(stripTrailingUntilFragment(repairTenseBreak(original)))
   text = repairMeterText(text)
+  text = repairOwnBodyOwnership(text)
   if (!text) return ''
   let sentences = splitSentences(text)
     .map((x) => repairMissingSubject(x))
@@ -995,7 +1069,7 @@ export const repairAnswerText = (raw: unknown, opts: AnswerVoiceOpts = {}): stri
     const kept = stripSummaryClause(sentences[0]!)
     const meterKept = repairMeterText(kept)
     const cleanKept = opts.repairDigits ? stripUnsourcedDigits(meterKept, opts.state) : meterKept
-    return cleanVoice(normalizeAnswerTense(cleanKept))
+    return cleanVoice(normalizeAnswerTense(repairOwnBodyOwnership(cleanKept)))
   }
   text = normalizeAnswerTense(sentences.join(' '))
   if (opts.repairDigits) text = stripUnsourcedDigits(text, opts.state)

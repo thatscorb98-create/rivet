@@ -60,6 +60,7 @@ import { FAILED_LOOKUP_NOTE, FOUND_LOOKUP_NOTE, FOUND_PART_NOTE, askLookupNote, 
 import { isActLabel, shortLine } from '../../shared/words'
 import { cannotLineFor, questionAnswer, talkAnswer, varyOpening } from '../../shared/answers'
 import { placeLabelOf } from '../../shared/places'
+import { repairOwnBodyOwnership } from '../../shared/voice'
 import { appendTrace, storeDecision } from './trace'
 import { kindOf } from '../../shared/lines'
 import { isSelfPicture, spotOf, type Made, type PendingPainting, type SpotKey } from '../../shared/zoo'
@@ -575,11 +576,13 @@ export function sharesWords(a: string, b: string, part = 0.6): boolean {
 
 /** The act's own words, in his own voice: "You walked to X" is "I walked to X". */
 export function ownWordsOf(message: string): string {
-  const line = message
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^You /, 'I ')
-    .replace(/^Your /, 'My ')
+  const line = repairOwnBodyOwnership(
+    message
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^You /, 'I ')
+      .replace(/^Your /, 'My '),
+  )
   const first = line.split(/(?<=\.)\s/)[0] ?? line
   return first.replace(/[.:;,\s]+$/, '')
 }

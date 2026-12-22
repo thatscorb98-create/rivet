@@ -43,7 +43,7 @@ import { repairAnswerReadClaims, traceTruth, traceSummaryLine, untracedClaim } f
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, paintRunning, runBlock } from './mind/loop'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, retainJournal, tidyJournal } from './mind/journal'
-import { tidyAnswerLength, tidyMeter, tidySpeech } from './mind/tidy'
+import { tidyAnswerLength, tidyMeter, tidyOwnBody, tidySpeech } from './mind/tidy'
 import { applySignals, readSignals, waitingMessage, writeLive } from './signals'
 import { buildWishes, closeAsks, growPots, resolveOldWishes, upkeepObsessions } from './mind/wishes'
 import { lineReply, takeLines, workOf } from './mind/work'
@@ -511,6 +511,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     if (lengthFixes) {
       fixed = true
       console.log(`answers: trimmed ${lengthFixes} stored rows to three sentences`)
+    }
+    const bodyFixes = tidyOwnBody(st, soul)
+    if (bodyFixes) {
+      fixed = true
+      console.log(`answers: repaired ${bodyFixes} stored rows to first-person body ownership`)
     }
     const beforeRecent = JSON.stringify(st.recentSay ?? [])
     seedRecentSay(st)

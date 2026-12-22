@@ -1502,7 +1502,7 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
     cannot.push({ name: 'unpin', why: 'the board is across the yard' })
   }
 
-  if (f.hour >= 6 && f.hour <= 20) add('sun', 'stand in the sun', 'stand still in the sun until the cold goes out of your hands', 45)
+  if (f.hour >= 6 && f.hour <= 20) add('sun', 'stand in the sun', 'stand still in the sun until the cold goes out of my hands', 45)
   else cannot.push({ name: 'sun', why: 'the sun is down' })
   add('sky', 'look at the sky', 'look up at the sky and say what it is', 25)
   // he may simply stand, and he may just think. A quiet day of mostly thinking is
