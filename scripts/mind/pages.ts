@@ -2,6 +2,7 @@ import { localDateKey } from './apply'
 import { isTraceAct, TRACE_SIDE } from './trace'
 import { pageTitleGood, plainActPhrase, plainJournalText } from '../../shared/say'
 import { plainWriting } from '../../shared/words'
+import { paintColourName } from '../../shared/painting'
 
 /**
  * A page is his real day.
@@ -24,7 +25,7 @@ type PageState = {
     place?: string
     day?: number
     source?: { words?: string; seeing?: string; look?: string; why?: string; at?: string }
-    drawing?: { title?: string }
+    drawing?: { title?: string; shapes?: { color?: string }[]; composition?: { colors?: string[] } }
   }[]
   wonders?: { what?: string; text?: string }[]
   day?: number
@@ -36,6 +37,16 @@ type PageState = {
   parkboard?: { text?: string } | null
 }
 
+type PaintingFacts = {
+  title: string
+  subject: string
+  count: number
+  colours: string[]
+  top: string
+  ground: string
+  seeing: string
+}
+
 type DayEvent = {
   at: string
   ms: number
@@ -43,6 +54,12 @@ type DayEvent = {
   sentence: string
   /** The real outcome of the act, in a clause that follows the act phrase. */
   outcome?: string
+  /** The name of the outcome frame used, so no frame repeats in one entry. */
+  outcomeFrame?: string
+  /** Facts held by a made painting row, or null when the row lacks them. */
+  paintFacts?: PaintingFacts | null
+  /** The entry cutoff, so frame choice varies between entries. */
+  entrySeed?: number
   /** The un-tailed act key, so two paints of the same thing still collapse. */
   key: string
   made: boolean
@@ -341,17 +358,83 @@ const removePlaceFromAct = (clause: string, place: unknown): string => {
 
 const capFirst = (value: string): string => (value ? value.charAt(0).toUpperCase() + value.slice(1) : value)
 
-/**
- * The only outcome a painting may state: the subject already stored on its
- * made row. Never a colour, material, shape or picture detail from outside
- * that row. The key is the fallback when an old row has no subject.
- */
-const outcomeForPainting = (_state: PageState, m: NonNullable<PageState['made']>[number]): string => {
-  const subject = clean(m.subject ?? '')
-  const key = clean(m.subjectKey ?? '')
-  const name = subject || key
-  if (!name) return ''
-  return `and it comes out as ${name}`
+const colourList = (names: string[]): string =>
+  names.length <= 1 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+
+const seeingClauseOf = (raw: unknown): string => {
+  const text = clean(raw)
+  const m = text.match(/\bas\s+([^.!?]+?)(?:[.!?]|$)/i)
+  if (!m) return ''
+  const clause = clean(m[1]).replace(/\ba ([aeiou])/gi, 'an $1')
+  if (!clause || clause.split(/\s+/).length < 2 || /["\u201c\u201d?]/.test(clause)) return ''
+  return clause
+}
+
+/** Facts the made row really holds for a painting outcome, or null. */
+const paintingFactsOf = (m: NonNullable<PageState['made']>[number]): PaintingFacts | null => {
+  const drawing = m.drawing
+  const shapes = Array.isArray(drawing?.shapes) ? drawing.shapes : []
+  if (!shapes.length) return null
+  const colours: string[] = []
+  for (const shape of shapes) {
+    const name = paintColourName(shape?.color)
+    if (name && !colours.includes(name)) colours.push(name)
+  }
+  if (!colours.length) return null
+  const comp = Array.isArray(drawing?.composition?.colors) ? drawing.composition.colors : []
+  const top = paintColourName(comp[0])
+  const ground = paintColourName(comp[1])
+  if (!top || !ground) return null
+  const subject = clean(m.subject || m.subjectKey)
+  const title = clean(m.title || subject)
+  if (!subject || !title) return null
+  return { title, subject, count: shapes.length, colours, top, ground, seeing: seeingClauseOf(m.source?.seeing) }
+}
+
+/** Outcome frames. Each uses only facts held by the made row. */
+const OUTCOME_FRAMES: { name: string; needsSeeing?: boolean; text: (f: PaintingFacts) => string }[] = [
+  { name: 'holds-count-colours', text: (f) => `and it holds ${f.count} shapes in ${colourList(f.colours)}` },
+  { name: 'top-ground', text: (f) => `with ${f.top} across the top and ${f.ground} along the ground` },
+  { name: 'count-top-ground', text: (f) => `and it has ${f.count} shapes, ${f.top} above and ${f.ground} below` },
+  { name: 'shapes-use-colours', text: (f) => `and its ${f.count} shapes use ${colourList(f.colours)}` },
+  { name: 'in-shapes-colours', text: (f) => `in ${f.count} shapes of ${colourList(f.colours)}` },
+  { name: 'saw-as', needsSeeing: true, text: (f) => `and I saw it as ${f.seeing}` },
+  { name: 'seeing-top', needsSeeing: true, text: (f) => `and I saw it as ${f.seeing}, with ${f.top} across the top` },
+  { name: 'picture-holds', text: (f) => `and the picture holds ${f.count} shapes in ${colourList(f.colours)}` },
+  { name: 'shapes-carry-colours', text: (f) => `and ${f.count} shapes carry ${colourList(f.colours)}` },
+  { name: 'count-colours-top-ground', text: (f) => `with ${f.count} shapes in ${colourList(f.colours)}, ${f.top} above and ${f.ground} below` },
+  { name: 'top-ground-count', text: (f) => `and ${f.top} and ${f.ground} hold ${f.count} shapes in ${colourList(f.colours)}` },
+  { name: 'painting-uses-colours', text: (f) => `and the painting uses ${colourList(f.colours)} in ${f.count} shapes` },
+  { name: 'shows-colours-count', text: (f) => `and it shows ${colourList(f.colours)} over ${f.count} shapes` },
+  { name: 'top-ground-stripes', text: (f) => `and ${f.top} above ${f.ground} makes ${f.count} shapes of ${colourList(f.colours)}` },
+]
+
+const frameStartIndex = (f: PaintingFacts, seedExtra = ''): number => {
+  const seed = `${f.title}|${f.subject}|${f.count}|${f.colours.join(',')}|${f.top}|${f.ground}`
+  let h = 2166136261
+  for (let i = 0; i < seed.length; i += 1) {
+    h ^= seed.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  const entry = Number(seedExtra) || 0
+  const offset = Math.floor(entry / 3600000)
+  return (((h >>> 0) % OUTCOME_FRAMES.length) + offset) % OUTCOME_FRAMES.length
+}
+
+/** Pick one frame for a painting event, or null when it cannot be said cleanly. */
+const outcomeForPaintingEvent = (event: DayEvent): { outcome: string; frame: string } | null => {
+  const facts = event.paintFacts
+  if (!facts) return null
+  const start = frameStartIndex(facts, String(event.entrySeed ?? ''))
+  for (let i = 0; i < OUTCOME_FRAMES.length; i += 1) {
+    const frame = OUTCOME_FRAMES[(start + i) % OUTCOME_FRAMES.length]!
+    if (frame.needsSeeing && !facts.seeing) continue
+    const outcome = frame.text(facts)
+    const sentence = renderActSentence(event.phrase, outcome, event.setting)
+    if (!sentence || placeRepeatFault(sentence)) continue
+    return { outcome, frame: frame.name }
+  }
+  return null
 }
 
 /**
@@ -455,20 +538,16 @@ export const pageEvents = (state: PageState, dayKey: string, cutoffMs: number): 
     const rawTitle = String(m.title ?? m.subject ?? '')
     const rawPhrase = madeRawPhrase(rawTitle)
     const phrase = stripTails(rawPhrase)
-    let outcome = outcomeForPainting(state, m)
-    let sentence = renderActSentence(phrase, outcome)
-    // If naming the outcome would repeat a place phrase, keep the act plain.
-    if (outcome && placeRepeatFault(sentence)) {
-      outcome = ''
-      sentence = renderActSentence(phrase, '')
-    }
+    const sentence = renderActSentence(phrase, '')
     if (!phrase || !sentence) continue
     out.push({
       at,
       ms,
       phrase,
       sentence,
-      outcome,
+      outcome: '',
+      paintFacts: paintingFactsOf(m),
+      entrySeed: cutoffMs,
       key: flat(rawPhrase) || flat(sentence),
       made: true,
       action: 'paint',
@@ -490,7 +569,7 @@ export const pageEvents = (state: PageState, dayKey: string, cutoffMs: number): 
     const sentence = action === 'walk' ? basicSentence(`I ${phrase}.`) : renderActSentence(phrase, outcome)
     if (!phrase || !sentence) continue
     // A walk is kept for pairing with the act it leads to, never for its own sentence.
-    out.push({ at: t.at, ms, phrase, sentence, outcome, key: flat(rawPhrase), made: false, action, place })
+    out.push({ at: t.at, ms, phrase, sentence, outcome, entrySeed: cutoffMs, key: flat(rawPhrase), made: false, action, place })
   }
   out.sort((a, b) => a.ms - b.ms || Number(a.made) - Number(b.made))
   return out
@@ -538,11 +617,6 @@ const outcomeFirst = (sentence: string, used: Set<string>): string => {
     const candidate = sentenceGood(`${capFirst(clean(paint[2]!))} comes out when I ${paint[1]}.`)
     if (candidate && !used.has(openingKey(candidate))) return candidate
   }
-  const general = sentence.match(/^I (.+?) (and|so|that) (.+)\.$/)
-  if (general) {
-    const candidate = sentenceGood(`${capFirst(clean(general[3]!))} after I ${general[1]}.`)
-    if (candidate && !used.has(openingKey(candidate))) return candidate
-  }
   return ''
 }
 
@@ -561,11 +635,24 @@ const distinctOpenings = (sentences: string[]): string[] => {
         key = openingKey(pick)
       }
     }
-    if (used.has(key)) {
-      if (out.length >= 2) continue
-    }
     used.add(key)
     out.push(pick)
+  }
+  return out
+}
+
+const uniqueActPlaceEvents = (events: DayEvent[]): DayEvent[] => {
+  const seen = new Set<string>()
+  const out: DayEvent[] = []
+  for (const e of events) {
+    if (!e.action || e.action === 'paint') {
+      out.push(e)
+      continue
+    }
+    const key = `${e.action}|${placeNorm(e.place ?? '')}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(e)
   }
   return out
 }
@@ -574,8 +661,28 @@ const distinctOpenings = (sentences: string[]): string[] => {
 const proseSentences = (events: DayEvent[], opts: { max?: number; min?: number } = {}): string[] => {
   if (!events.length) return []
   const maxCount = opts.max ?? 5
-  const picked = events.slice(-maxCount)
-  let out = picked.map((e) => sentenceGood(e.sentence)).filter(Boolean)
+  const picked = uniqueActPlaceEvents(events.slice(-maxCount))
+  const paintings = picked.filter((e) => e.made && e.action === 'paint')
+  let outcomeEvent: DayEvent | null = null
+  let outcomeText = ''
+  // Every painting in one entry must have its row facts before any of them can
+  // state an outcome. At most one painting sentence states the outcome.
+  if (paintings.length && paintings.every((e) => e.paintFacts)) {
+    for (let i = paintings.length - 1; i >= 0; i -= 1) {
+      const chosen = paintings[i]!
+      const got = outcomeForPaintingEvent(chosen)
+      if (got) {
+        outcomeEvent = chosen
+        outcomeText = got.outcome
+        chosen.outcomeFrame = got.frame
+        break
+      }
+    }
+  }
+  let out = picked.map((e) => {
+    if (e === outcomeEvent && outcomeText) return renderActSentence(e.phrase, outcomeText, e.setting)
+    return e.sentence
+  }).map((s) => sentenceGood(s)).filter(Boolean)
   out = uniquePlaceSentences(out)
   out = distinctOpenings(out)
   return out.filter((s) => sentenceGood(s))
@@ -733,7 +840,7 @@ const lineLooksBad = (text: string): boolean => {
   for (const s of sentences) {
     if (/^(?:Next|Then|After that|Finally|Later|After this|Soon|In turn),/i.test(s)) return true
     const k = openingKey(s)
-    if (!k || seen.has(k)) return true
+    if (!k || (seen.has(k) && !/^I paint\b/i.test(s))) return true
     seen.add(k)
   }
   return false
@@ -744,7 +851,7 @@ const lineLooksBad = (text: string): boolean => {
  * journal line. Plain sentences are fine; these clauses are invented.
  */
 const FORBIDDEN_OUTCOME =
-  /\b(?:that now exists|so it holds|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|seed is in the garden bed|comes off in my hand|soil turns dark|stands steady|notice is still pinned|hangs straight|stone sits on the cairn|mark hangs straight|leaf boat floats|fire catches|skips across the water|path is clear|planks are clear|stone ring is clean|yard is tidy|picture now exists|comes out as a barrow of sand|barrow of sand comes out|brown wood|soft white|sky blue|sea blue|warm gold|deep red|iron grey|pale wall)\b/i
+  /\b(?:that now exists|so it holds|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|seed is in the garden bed|comes off in my hand|soil turns dark|stands steady|notice is still pinned|hangs straight|stone sits on the cairn|mark hangs straight|leaf boat floats|fire catches|skips across the water|path is clear|planks are clear|stone ring is clean|yard is tidy|picture now exists|comes out as a barrow of sand|barrow of sand comes out)\b/i
 
 /** True when a line still carries an invented outcome clause from the old prose. */
 const forbiddenOutcomeFault = (text: unknown): boolean => FORBIDDEN_OUTCOME.test(clean(text))

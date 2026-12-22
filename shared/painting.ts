@@ -799,6 +799,30 @@ export function paintTimeWordFitsHour(word: unknown, hour: number): boolean {
   const w = cleanLine(word).toLowerCase()
   const h = ((Number.isFinite(hour) ? hour : 12) % 24 + 24) % 24
   if (!w) return true
+  // Each part of the day keeps a half-hour margin inside its edge, so a word
+  // never fits only just (20:35 is not dusk).
+  if (w === 'dawn' || w === 'sunrise') return h >= 5 && h < 7.5
+  if (w === 'morning' || w === 'early morning') return h >= 5.5 && h < 11.5
+  if (w === 'midday' || w === 'noon') return h >= 12 && h < 13.5
+  if (w === 'afternoon') return h >= 12.5 && h < 17.5
+  if (w === 'late afternoon') return h >= 15.5 && h < 17.5
+  if (w === 'evening' || w === 'dusk' || w === 'sunset') return h >= 18 && h < 20.5
+  if (w === 'night') return h >= 20.5 || h < 4.5
+  if (w === 'deep night') return h < 4
+  return true
+}
+
+/** The plain word for a palette colour key, or empty when the key is unknown. */
+export function paintColourName(key: unknown): string {
+  const k = cleanLine(key).toLowerCase()
+  return COLOR_WORD[k as PaletteKey] ?? ''
+}
+
+/** The older, looser time windows, kept only to spot a word that just fit. */
+function paintTimeWordFitsOldHour(word: unknown, hour: number): boolean {
+  const w = cleanLine(word).toLowerCase()
+  const h = ((Number.isFinite(hour) ? hour : 12) % 24 + 24) % 24
+  if (!w) return true
   if (w === 'dawn' || w === 'sunrise') return h >= 4.5 && h < 8
   if (w === 'morning' || w === 'early morning') return h >= 5 && h < 12
   if (w === 'midday' || w === 'noon') return h >= 12 && h < 13.5
@@ -817,6 +841,18 @@ export function dropWrongPaintTimeWord(title: unknown, hour: number): string {
   const words = 'dawn|early morning|morning|midday|noon|afternoon|late afternoon|evening|dusk|sunset|sunrise|night|deep night'
   out = out.replace(new RegExp(`\\s+(?:at|in|during|by)\\s+(?:the\\s+)?(${words})\\b`, 'gi'), (m, w: string) =>
     paintTimeWordFitsHour(w, hour) ? m : '',
+  )
+  out = out.replace(/\s+/g, ' ').replace(/\s+(?:at|in|during|by)$/i, '').trim()
+  return out
+}
+
+/** Drop only a time word that fit the old loose edge but fails the new margin. */
+export function dropMarginPaintTimeWord(title: unknown, hour: number): string {
+  let out = cleanLine(title)
+  if (!out) return ''
+  const words = 'dawn|early morning|morning|midday|noon|afternoon|late afternoon|evening|dusk|sunset|sunrise|night|deep night'
+  out = out.replace(new RegExp(`\\s+(?:at|in|during|by)\\s+(?:the\\s+)?(${words})\\b`, 'gi'), (m, w: string) =>
+    paintTimeWordFitsHour(w, hour) || !paintTimeWordFitsOldHour(w, hour) ? m : '',
   )
   out = out.replace(/\s+/g, ' ').replace(/\s+(?:at|in|during|by)$/i, '').trim()
   return out

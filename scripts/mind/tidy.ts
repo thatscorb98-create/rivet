@@ -2,7 +2,7 @@ import type { CreatureState } from '../../shared/types'
 import { localDateKey } from './apply'
 import { isActLabel, plainWriting, realWords, wholeTitle } from '../../shared/words'
 import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, repairDecisionSay, plainSay, plainSaySubject, reasonHasFixedTail, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../../shared/say'
-import { dropWrongPaintTimeWord, paintKeyForSubject, paintLocalHour, paintTitleCutsSubject, realWorldPaintSubject, repairPaintSubject, tidySubject } from '../../shared/painting'
+import { dropMarginPaintTimeWord, dropWrongPaintTimeWord, paintKeyForSubject, paintLocalHour, paintTitleCutsSubject, realWorldPaintSubject, repairPaintSubject, tidySubject } from '../../shared/painting'
 import { askPartMatches, askPartText, askPartWhy } from '../../shared/asks'
 import { goalNeedsPlain, openPartSentence, partWhyFor, pausedPartNote, planGoalFor, plainObservationNote, plainPlanWhy } from './dayplan'
 import { POT_NAME, wishesOf } from '../../shared/mind'
@@ -262,10 +262,34 @@ export function tidyPlainText(state: CreatureState): string[] {
   for (const t of state.paintTries ?? []) {
     fix(t as unknown as Record<string, unknown>, 'reason', 'paint reason')
     fix(t as unknown as Record<string, unknown>, 'error', 'paint error')
+    const hour = typeof t.at === 'string' ? paintLocalHour(t.at, Number(state.hour ?? 12)) : Number(state.hour ?? 12)
+    if (typeof t.title === 'string') {
+      const dropped = dropMarginPaintTimeWord(t.title, hour)
+      if (dropped && dropped !== t.title) {
+        t.title = dropped
+        changes.push(`paint try title: ${dropped}`)
+      }
+    }
+    if (t.drawing && typeof t.drawing.title === 'string') {
+      const dropped = dropMarginPaintTimeWord(t.drawing.title, hour)
+      if (dropped && dropped !== t.drawing.title) {
+        t.drawing.title = dropped
+        changes.push(`paint try drawing title: ${dropped}`)
+      }
+    }
   }
   for (const j of state.journal ?? []) fix(j as unknown as Record<string, unknown>, 'text', 'journal')
   for (const b of state.board ?? []) fix(b as unknown as Record<string, unknown>, 'text', 'board')
-  for (const f of state.finished ?? []) fix(f as unknown as Record<string, unknown>, 'text', 'finished')
+  for (const f of state.finished ?? []) {
+    fix(f as unknown as Record<string, unknown>, 'text', 'finished')
+    if (typeof f.at === 'string' && typeof f.text === 'string') {
+      const dropped = dropMarginPaintTimeWord(f.text, paintLocalHour(f.at, Number(state.hour ?? 12)))
+      if (dropped && dropped !== f.text) {
+        f.text = dropped
+        changes.push(`finished line: ${dropped}`)
+      }
+    }
+  }
   fix(state as unknown as Record<string, unknown>, 'lastResult', 'last result')
   return changes
 }
@@ -775,8 +799,18 @@ export function tidySpeech(state: CreatureState): number {
         nextTitle = paintingTitleGood(fallback) ? fallback : 'a picture'
       }
       if (nextTitle && nextTitle !== m.title) {
+        const oldTitle = m.title
         m.title = nextTitle
         changed += 1
+        if (m.drawing && typeof (m.drawing as Record<string, unknown>).title === 'string') {
+          const d = m.drawing as Record<string, unknown>
+          const dTitle = String(d.title)
+          const droppedTime = plainTitle && dropMarginPaintTimeWord(oldTitle, hour) === nextTitle && nextTitle !== oldTitle
+          if (droppedTime && dTitle === oldTitle) {
+            d.title = nextTitle
+            changed += 1
+          }
+        }
       }
     }
   }
@@ -990,6 +1024,34 @@ export function tidySpeech(state: CreatureState): number {
   // A project closed without matching work behind every step is re-opened,
   // its false done fields are cleared, and the false done line is dropped.
   if (repairProjectMatch(state)) changed += 1
+
+  // Paint try and finished rows carry the same title rule as made rows: a time
+  // word that does not fit the painted hour is dropped and the subject stays.
+  for (const t of state.paintTries ?? []) {
+    const hour = typeof t.at === 'string' ? paintLocalHour(t.at, Number(state.hour ?? 12)) : Number(state.hour ?? 12)
+    if (typeof t.title === 'string') {
+      const dropped = dropMarginPaintTimeWord(t.title, hour)
+      if (dropped && dropped !== t.title) {
+        t.title = dropped
+        changed += 1
+      }
+    }
+    if (t.drawing && typeof t.drawing.title === 'string') {
+      const dropped = dropMarginPaintTimeWord(t.drawing.title, hour)
+      if (dropped && dropped !== t.drawing.title) {
+        t.drawing.title = dropped
+        changed += 1
+      }
+    }
+  }
+  for (const f of state.finished ?? []) {
+    if (typeof f.at !== 'string' || typeof f.text !== 'string') continue
+    const dropped = dropMarginPaintTimeWord(f.text, paintLocalHour(f.at, Number(state.hour ?? 12)))
+    if (dropped && dropped !== f.text) {
+      f.text = dropped
+      changed += 1
+    }
+  }
 
   return changed
 }

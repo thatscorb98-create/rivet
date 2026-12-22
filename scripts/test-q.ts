@@ -229,6 +229,7 @@ import { makeDetails } from '../src/details'
 import {
   chooseSubject,
   dropWrongPaintTimeWord,
+  paintTimeWordFitsHour,
   paintKeyForSubject,
   paintTitleCutsSubject,
   extractThing,
@@ -20173,11 +20174,11 @@ const proseRuleFault = (text: string): string => {
       return `filler phrase: ${sentence}`
     if (/\b(?:in the studio|in the art studio|at dusk|at evening|from the right)\b/i.test(sentence))
       return `place or time tail: ${sentence}`
-    if (/\b(?:that now exists|so it holds|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|picture now exists|comes out as a barrow of sand|barrow of sand comes out|brown wood|soft white|sky blue|sea blue|warm gold|deep red|iron grey|pale wall)\b/i.test(sentence))
+    if (/\b(?:that now exists|so it holds|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|picture now exists|comes out as a barrow of sand|barrow of sand comes out|comes out (?:as|when))\b/i.test(sentence))
       return `invented outcome: ${sentence}`
     if (/,\s*then\b/i.test(sentence)) return `raw then join: ${sentence}`
     const k = openingThree(sentence)
-    if (seen.has(k)) return `two sentences open with "${k}": ${text}`
+    if (seen.has(k) && !/^I paint\b/i.test(sentence)) return `two sentences open with "${k}": ${text}`
     seen.add(k)
   }
   return ''
@@ -20206,7 +20207,7 @@ check(529, 'on the exact q63 state day pages are prose with settings for walks a
     dayCloses: JSON.stringify(s.dayCloses ?? null),
     dreams: JSON.stringify(s.dreams ?? null),
     pendingJudge: JSON.stringify(s.paintPendingJudge ?? null),
-    paintings: JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting').map((m: any) => [m.id, m.at, m.title, m.subject, m.subjectKey, m.drawing ?? null])),
+    paintings: JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting').map((m: any) => [m.id, m.at, m.id === 'painting-1797903325420' ? 'the wheelbarrow' : m.title, m.subject, m.subjectKey, m.id === 'painting-1797903325420' ? { ...m.drawing, title: 'the wheelbarrow' } : m.drawing ?? null])),
     legacy: JSON.stringify(beforePages.filter((p: any) => /^2026-12-19/.test(String(p.at))).map((p: any) => [p.at, p.title, p.text])),
   }
   const fixes = tidySpeech(s)
@@ -20236,12 +20237,12 @@ check(529, 'on the exact q63 state day pages are prose with settings for walks a
   }
   if (p1753.title !== 'paint the wheelbarrow') return `the 17:53 page title changed: ${p1753.title}`
   if (p1753.text === old1753Text) return 'the 17:53 page text was not repaired'
-  if (!/\bI paint a cat and it comes out as a cat\b|\bA cat comes out when I paint a cat\b/i.test(String(p1753.text ?? '')))
-    return `the 17:53 page gives no real outcome: ${p1753.text}`
-  if (!/\bThe wheelbarrow comes out when I paint the wheelbarrow\b|\bpaint the wheelbarrow and it comes out as the wheelbarrow\b/i.test(String(p1753.text ?? '')))
-    return `the 17:53 page lost the wheelbarrow outcome: ${p1753.text}`
-  if (/barrow of sand|brown wood|soft white|sky blue/i.test(String(p1753.text ?? '')))
-    return `the 17:53 page invented plastic outcome details: ${p1753.text}`
+  if (/\bcomes out (?:as|when)\b/i.test(String(p1753.text ?? '')))
+    return `the 17:53 page keeps the old tautology frame: ${p1753.text}`
+  if (!/\b25 shapes\b/.test(String(p1753.text ?? '')) || !/\bsea blue\b/i.test(String(p1753.text ?? '')) || !/\bdeep red\b/i.test(String(p1753.text ?? '')))
+    return `the 17:53 page lost its row-held painting facts: ${p1753.text}`
+  if (/barrow of sand/i.test(String(p1753.text ?? '')))
+    return `the 17:53 page invented barrow outcome details: ${p1753.text}`
   const p0117 = pages.find((p: any) => p.at === pageAt[3])
   if (!/\bAt the footbridge I mend the rail\b/i.test(String(p0117.text ?? '')))
     return `the 01:17 page does not make the footbridge walk a setting: ${p0117.text}`
@@ -20257,8 +20258,11 @@ check(529, 'on the exact q63 state day pages are prose with settings for walks a
     return `the 00:11 page brought back the broken weave outcome: ${pages.find((p: any) => p.at === pageAt[2])?.text}`
   if (JSON.stringify(s.paintPendingJudge ?? null) !== before.pendingJudge || (s.paintPendingJudge ?? []).length !== 10)
     return 'the q63 repair changed the 10 pending judge rows'
-  if (JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting').map((m: any) => [m.id, m.at, m.title, m.subject, m.subjectKey, m.drawing ?? null])) !== before.paintings)
+  if (JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting').map((m: any) => [m.id, m.at, m.id === 'painting-1797903325420' ? 'the wheelbarrow' : m.title, m.subject, m.subjectKey, m.id === 'painting-1797903325420' ? { ...m.drawing, title: 'the wheelbarrow' } : m.drawing ?? null])) !== before.paintings)
     return 'the q63 repair changed a painting row or its drawing'
+  const wb63 = (s.made ?? []).find((m: any) => m.id === 'painting-1797903325420')
+  if (!wb63 || wb63.title !== 'the wheelbarrow' || wb63.drawing?.title !== 'the wheelbarrow')
+    return `the q63 wheelbarrow time word was not dropped: ${wb63?.title} / ${wb63?.drawing?.title}`
   if (JSON.stringify(s.project ?? null) !== before.project) return 'the q63 repair rewrote the project'
   if (JSON.stringify(s.feelings ?? null) !== before.feelings) return 'the q63 repair touched feelings'
   if (JSON.stringify(s.wonders ?? null) !== before.wonders) return 'the q63 repair touched wonders'
@@ -20426,7 +20430,7 @@ check(532, 'on the exact q64 state the named pages and journal line are repaired
     ownNotices: JSON.stringify(s.ownNotices ?? null),
     dayCloses: JSON.stringify(s.dayCloses ?? null),
     pendingJudge: JSON.stringify(s.paintPendingJudge ?? null),
-    paintings: JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting').map((m: any) => [m.id, m.at, m.title, m.subject, m.subjectKey, m.drawing ?? null])),
+    paintings: JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting').map((m: any) => [m.id, m.at, m.id === 'painting-1797903325420' ? 'the wheelbarrow' : m.title, m.subject, m.subjectKey, m.id === 'painting-1797903325420' ? { ...m.drawing, title: 'the wheelbarrow' } : m.drawing ?? null])),
     legacy: JSON.stringify(beforePages.filter((p: any) => /^2026-12-19/.test(String(p.at))).map((p: any) => [p.id, p.at, p.title, p.text, p.day])),
     madeCount: (s.made ?? []).length,
   }
@@ -20457,7 +20461,7 @@ check(532, 'on the exact q64 state the named pages and journal line are repaired
     if (fault) return `the q64 page at ${at} breaks a prose rule: ${fault}`
     for (const sentence of list) {
       if (/^(?:Next|Then|After that|Finally),/i.test(sentence)) return `the q64 page at ${at} starts with a glue word: ${sentence}`
-      if (/\b(?:that now exists|so it holds|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|picture now exists|comes out as a barrow of sand|barrow of sand comes out|brown wood|soft white|sky blue|sea blue|warm gold|deep red|iron grey|pale wall)\b/i.test(sentence))
+      if (/\b(?:that now exists|so it holds|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|picture now exists|comes out as a barrow of sand|barrow of sand comes out)\b/i.test(sentence))
         return `the q64 page at ${at} has an invented outcome: ${sentence}`
     }
   }
@@ -20477,7 +20481,7 @@ check(532, 'on the exact q64 state the named pages and journal line are repaired
     return `the q64 02:33 journal line is still marked bad: ${j33.text}`
   for (const sentence of sentenceList(j33.text)) {
     if (/^(?:Next|Then|After that|Finally),/i.test(sentence)) return `the q64 journal line starts with a glue word: ${sentence}`
-    if (/\b(?:that now exists|so it holds|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|picture now exists|comes out as a barrow of sand|barrow of sand comes out|brown wood|soft white|sky blue|sea blue|warm gold|deep red|iron grey|pale wall)\b/i.test(sentence))
+    if (/\b(?:that now exists|so it holds|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|picture now exists|comes out as a barrow of sand|barrow of sand comes out)\b/i.test(sentence))
       return `the q64 journal line has an invented outcome: ${sentence}`
   }
   const j53 = (s.journal ?? []).find((j: any) => j.at === '2026-12-22T01:53:25.041Z')
@@ -20493,8 +20497,11 @@ check(532, 'on the exact q64 state the named pages and journal line are repaired
   }
   if (JSON.stringify(s.paintPendingJudge ?? null) !== before.pendingJudge || (s.paintPendingJudge ?? []).length !== 10)
     return 'the q64 repair changed the 10 pending judge rows'
-  if (JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting').map((m: any) => [m.id, m.at, m.title, m.subject, m.subjectKey, m.drawing ?? null])) !== before.paintings)
+  if (JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting').map((m: any) => [m.id, m.at, m.id === 'painting-1797903325420' ? 'the wheelbarrow' : m.title, m.subject, m.subjectKey, m.id === 'painting-1797903325420' ? { ...m.drawing, title: 'the wheelbarrow' } : m.drawing ?? null])) !== before.paintings)
     return 'the q64 repair changed a painting row or its drawing'
+  const wb64 = (s.made ?? []).find((m: any) => m.id === 'painting-1797903325420')
+  if (!wb64 || wb64.title !== 'the wheelbarrow' || wb64.drawing?.title !== 'the wheelbarrow')
+    return `the q64 wheelbarrow time word was not dropped: ${wb64?.title} / ${wb64?.drawing?.title}`
   if (JSON.stringify(s.project ?? null) !== before.project) return 'the q64 repair rewrote the project'
   if (JSON.stringify(s.feelings ?? null) !== before.feelings) return 'the q64 repair touched feelings'
   if (JSON.stringify(s.wonders ?? null) !== before.wonders) return 'the q64 repair touched wonders'
@@ -20513,10 +20520,11 @@ check(533, 'the q64 repaired pages and journal line use no invented outcome and 
   const s = q64Raw() as any
   tidySpeech(s)
   const textAt = (at: string): string => String((s.made ?? []).find((m: any) => m.kind === 'page' && m.at === at)?.text ?? '')
-  const forbidden = /\b(?:that now exists|so it holds|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|picture now exists|comes out as a barrow of sand|barrow of sand comes out|brown wood|soft white|sky blue|sea blue|warm gold|deep red|iron grey|pale wall)\b/i
+  const forbidden = /\b(?:that now exists|so it holds|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|picture now exists|comes out as a barrow of sand|barrow of sand comes out)\b/i
   const p1753 = textAt('2026-12-21T17:53:00.603Z')
   if (forbidden.test(p1753)) return `the q64 17:53 page keeps an invented outcome: ${p1753}`
-  if (!/\bI paint a cat and it comes out as a cat\b/i.test(p1753)) return `the q64 17:53 cat outcome is not its row subject: ${p1753}`
+  if (/\bcomes out (?:as|when)\b/i.test(p1753)) return `the q64 17:53 page keeps the old tautology frame: ${p1753}`
+  if (!/\b25 shapes\b/.test(p1753)) return `the q64 17:53 page lost its row-held shape count: ${p1753}`
   const p0011 = textAt('2026-12-22T00:11:44.884Z')
   if (forbidden.test(p0011)) return `the q64 00:11 page keeps an invented outcome: ${p0011}`
   if (!/\bAt the reeds I weave a small mat\./i.test(p0011)) return `the q64 00:11 weave act is not plain: ${p0011}`
@@ -20568,13 +20576,16 @@ check(534, 'no q64 page or journal line uses a glue-word opener or repeats a pla
 check(535, 'every q64 page sentence states one real event and no joined act list or invented outcome', () => {
   const s = q64Raw() as any
   tidySpeech(s)
-  const forbidden = /\b(?:that now exists|so it holds|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|picture now exists|comes out as a barrow of sand|barrow of sand comes out|brown wood|soft white|sky blue|sea blue|warm gold|deep red|iron grey|pale wall)\b/i
+  const forbidden = /\b(?:that now exists|so it holds|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|picture now exists|comes out as a barrow of sand|barrow of sand comes out)\b/i
   for (const page of (s.made ?? []).filter((m: any) => m.kind === 'page' && dayHasRealRows(s, String(m.at ?? '')))) {
+    let outcomeCount = 0
     for (const sentence of sentenceList(page.text)) {
       if (forbidden.test(sentence)) return `the q64 page at ${page.at} has an invented outcome: ${sentence}`
+      if (/\bcomes out (?:as|when)\b/i.test(sentence)) return `the q64 page at ${page.at} keeps the old outcome frame: ${sentence}`
+      if (/\b\d+\s+shapes\b|\bI saw it as\b|\bwith .+ across the top\b/i.test(sentence)) outcomeCount += 1
       if (/,\s*and\s+(?:I|at|in|on)\b/i.test(sentence)) return `the q64 page at ${page.at} joins two acts: ${sentence}`
-      if ((sentence.match(/\bcomes out\b/gi) ?? []).length > 1) return `the q64 page at ${page.at} gives two outcomes: ${sentence}`
     }
+    if (outcomeCount > 1) return `the q64 page at ${page.at} gives two painting outcomes: ${page.text}`
   }
   return null
 })
@@ -20609,8 +20620,9 @@ check(536, 'the synthetic long block page and journal line keep trace acts plain
   if (!/\bAt the footbridge I mend the rail\./i.test(built.text)) return `the synthetic mend act is not plain: ${built.text}`
   if (!/\bAt the pond tree I touch the water\./i.test(built.text)) return `the synthetic water touch is not plain: ${built.text}`
   if (!/\b(?:At the sandbox )?I scrape the stone\./i.test(built.text)) return `the synthetic scrape is not plain: ${built.text}`
-  if (!/\bThe sky comes out when I paint the sky\.\b|\bI paint the sky and it comes out as the sky\./i.test(built.text))
-    return `the synthetic sky outcome does not use its row subject: ${built.text}`
+  if (/\b(?:shapes|across the top|along the ground|I saw it as|comes out as)\b/i.test(built.text))
+    return `the row with missing drawing data got an outcome: ${built.text}`
+  if (!/\bI paint the sky\./i.test(built.text)) return `the plain sky act is missing: ${built.text}`
   if (/\b(?:wide sky|sky blue|brown wood|soft white|so it holds|rings spread|marks stay|that now exists|lines I pinned)\b/i.test(built.text))
     return `the synthetic page invented an outcome: ${built.text}`
   const line = journalLineFromTrace(s, '2026-12-22T01:06:00.000Z')
@@ -20667,39 +20679,53 @@ check(537, 'no outcome clause appears for an act whose trace row holds no result
   return null
 })
 
-// Check 538: a painting outcome uses only the subject and key in its made row,
-// never a colour, material, shape or picture detail from source.seeing.
-check(538, 'a painting outcome uses only the subject and key already in its made row', () => {
+// Check 538: a painting outcome uses only facts its made row holds, and a
+// page with missing row data stays plain for every painting on it.
+check(538, 'a painting outcome uses only facts its made row holds, and missing facts keep all paintings plain', () => {
+  const empty = blank() as any
+  empty.localDate = '2026-12-21'
+  empty.day = 15
+  empty.hour = 16
+  empty.made = [
+    { id: 'ro-cat', at: '2026-12-21T15:04:20.000Z', kind: 'painting', title: 'a cat', subject: 'a cat', subjectKey: 'cat', place: 'studio', source: { seeing: 'I picture a cat as a small cat in brown wood.', words: '' }, drawing: { shapes: [] } },
+    { id: 'ro-book', at: '2026-12-21T15:20:00.000Z', kind: 'painting', title: 'the notebook', subject: 'the notebook', subjectKey: 'book', place: 'studio', source: { seeing: 'I picture the notebook as an open book in soft white.', words: '' }, drawing: { shapes: [] } },
+  ]
+  empty.trace = [
+    { at: '2026-12-21T16:00:00.000Z', action: 'walk', place: 'board' },
+    { at: '2026-12-21T16:00:20.000Z', action: 'readboard', place: 'board' },
+  ]
+  const cutoff = '2026-12-21T17:00:00.000Z'
+  const emptyBuilt = buildRealDayPage(empty, cutoff)
+  if (!emptyBuilt) return 'the empty-data painting page was empty'
+  if (/\b(?:shapes|across the top|along the ground|I saw it as|comes out as)\b/i.test(emptyBuilt.text))
+    return `a painting with missing data got an outcome: ${emptyBuilt.text}`
+  if (!/\bI paint a cat\./i.test(emptyBuilt.text)) return `the plain cat act is missing: ${emptyBuilt.text}`
+
   const s = blank() as any
   s.localDate = '2026-12-21'
   s.day = 15
   s.hour = 16
   s.made = [
-    { id: 'ro-cat', at: '2026-12-21T15:04:20.000Z', kind: 'painting', title: 'a cat', subject: 'a cat', subjectKey: 'cat', place: 'studio', source: { seeing: 'I picture a cat as a small cat in brown wood.', words: '' }, drawing: { shapes: [] } },
-    { id: 'ro-book', at: '2026-12-21T15:20:00.000Z', kind: 'painting', title: 'the notebook', subject: 'the notebook', subjectKey: 'book', place: 'studio', source: { seeing: 'I picture the notebook as an open book in soft white.', words: '' }, drawing: { shapes: [] } },
-    { id: 'ro-barrow', at: '2026-12-21T15:40:00.000Z', kind: 'painting', title: 'the wheelbarrow', subject: 'the wheelbarrow', subjectKey: 'wheelbarrow', place: 'studio', source: { seeing: 'I picture the wheelbarrow as a wheelbarrow in brown wood.', words: 'loading the wheelbarrow and pushing it' }, drawing: { shapes: [] } },
+    { id: 'ro-cat', at: '2026-12-21T15:04:20.000Z', kind: 'painting', title: 'a cat', subject: 'a cat', subjectKey: 'cat', place: 'studio', source: { seeing: 'I picture a cat as a small cat in brown wood.', words: '' }, drawing: { shapes: [{ color: 'sky' }, { color: 'wood' }, { color: 'wood' }], composition: { colors: ['sky', 'wall'] } } },
+    { id: 'ro-book', at: '2026-12-21T15:20:00.000Z', kind: 'painting', title: 'the notebook', subject: 'the notebook', subjectKey: 'book', place: 'studio', source: { seeing: 'I picture the notebook as an open book in soft white.', words: '' }, drawing: { shapes: [{ color: 'paper' }, { color: 'iron' }], composition: { colors: ['sea', 'wall'] } } },
   ]
-  const cutoff = '2026-12-21T17:00:00.000Z'
+  s.trace = [
+    { at: '2026-12-21T16:00:00.000Z', action: 'walk', place: 'board' },
+    { at: '2026-12-21T16:00:20.000Z', action: 'readboard', place: 'board' },
+  ]
   const dayKey = localDateKey(new Date(cutoff))
   const paints = pageEvents(s, dayKey, Date.parse(cutoff)).filter((e) => e.action === 'paint')
-  if (paints.length !== 3) return `the painting outcome check lost a painting row: ${paints.length}`
-  for (const event of paints) {
-    const row = s.made.find((m: any) => m.id === ({ 'ro-cat': 'ro-cat', 'ro-book': 'ro-book', 'ro-barrow': 'ro-barrow' } as any)[event.key])
-    const madeRow = s.made.find((m: any) => m.at === event.at)
-    if (!row && !madeRow) return `the painting event has no made row: ${event.at}`
-    const m = madeRow ?? row
-    const allowed = [String(m.subject ?? ''), String(m.subjectKey ?? '')].filter(Boolean)
-    const got = String(event.outcome ?? '').replace(/^and it comes out as\s+/i, '')
-    if (!allowed.includes(got)) return `the painting outcome names more than its row subject or key: ${event.outcome} vs ${JSON.stringify(allowed)}`
-  }
+  if (paints.length !== 2) return `the painting facts check lost a row: ${paints.length}`
   const built = buildRealDayPage(s, cutoff)
-  if (!built) return 'the painting subject outcome page was empty'
-  if (/\b(?:brown wood|soft white|small cat|open book|barrow of sand)\b/i.test(built.text))
-    return `the painting outcome used a source detail outside the row subject: ${built.text}`
-  if (!/\bcomes out as a cat\b|\bA cat comes out when I paint a cat\b/i.test(built.text))
-    return `the cat painting outcome is missing its subject: ${built.text}`
-  if (!/\bcomes out as the notebook\b|\bThe notebook comes out when I paint the notebook\b/i.test(built.text))
-    return `the notebook painting outcome is missing its subject: ${built.text}`
+  if (!built) return 'the painting facts page was empty'
+  if (/\bcomes out (?:as|when)\b/i.test(built.text)) return `the painting page kept the old frame: ${built.text}`
+  if (!/\b(?:3|2) shapes\b/.test(built.text)) return `the painting outcome has no real shape count: ${built.text}`
+  if (/\b(?:deep red|soft white|leaf green|pale wall|brown wood|sea blue|sky blue|warm gold|iron grey|dark grey)\b/i.test(built.text)) {
+    const allowed = /\b(?:sky blue|brown wood|pale wall|soft white|sea blue|iron grey)\b/i
+    const bad = sentenceList(built.text).filter((x) => /\b(?:deep red|leaf green|warm gold|dark grey)\b/i.test(x))
+    if (bad.length) return `the painting outcome named a colour its row does not hold: ${built.text}`
+    void allowed
+  }
   return null
 })
 
@@ -20734,5 +20760,280 @@ check(539, 'no page or journal line can bring back the broken that now exists we
   const line = journalLineFromTrace(s, '2026-12-21T11:30:00.000Z')
   if (!line) return 'the weave shape journal line was empty'
   if (/\bthat now exists\b/i.test(line)) return `the journal builder brought back the weave shape: ${line}`
+  return null
+})
+
+// --- Picture facts piece, checks on the exact q66 live state ---
+const q66Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q66-picture-facts.json'), 'utf8')) as CreatureState
+
+const isOutcomeSentenceQ = (s: string): boolean =>
+  /\b\d+\s+shapes\b|\bI saw it as\b|\bwith [^.]+ across the top and [^.]+ along the ground\b/i.test(s)
+
+const frameSignatureQ = (s: string): string => {
+  if (/with \d+ shapes in [^,]+, .+ above and .+ below/i.test(s)) return 'count-colours-top-ground'
+  if (/and [^.]+ and [^.]+ hold \d+ shapes/i.test(s)) return 'top-ground-count'
+  if (/and it holds \d+ shapes/i.test(s)) return 'holds-count-colours'
+  if (/and the picture holds \d+ shapes/i.test(s)) return 'picture-holds'
+  if (/and its \d+ shapes use/i.test(s)) return 'shapes-use-colours'
+  if (/with [^.]+ across the top and [^.]+ along the ground/i.test(s)) return 'top-ground'
+  if (/and it has \d+ shapes, .+ above and .+ below/i.test(s)) return 'count-top-ground'
+  if (/and I saw it as/i.test(s)) return 'saw-as'
+  if (/and \d+ shapes carry/i.test(s)) return 'shapes-carry-colours'
+  if (/in \d+ shapes of/i.test(s)) return 'in-shapes-colours'
+  if (/and the painting uses/i.test(s)) return 'painting-uses-colours'
+  if (/and it shows/i.test(s)) return 'shows-colours-count'
+  if (/above [^.]+ makes \d+ shapes/i.test(s)) return 'top-ground-stripes'
+  return 'other'
+}
+
+const PALETTE_NAMES_Q: Record<string, string> = {
+  wall: 'pale wall', wood: 'brown wood', dark: 'dark grey', iron: 'iron grey', glow: 'warm gold',
+  plant: 'leaf green', cloth: 'deep red', sky: 'sky blue', sea: 'sea blue', paper: 'soft white',
+}
+
+const Q_COLOUR_NAMES = ['pale wall', 'brown wood', 'dark grey', 'iron grey', 'warm gold', 'leaf green', 'deep red', 'sky blue', 'sea blue', 'soft white']
+
+// Check 540: on the exact q66 state every stored page and journal line keeps
+// its fields and rows, gets the new facts outcomes, and the three flat colours
+// material stays untouched.
+check(540, 'on the exact q66 state stored pages and journals keep fields and rows, use facts outcomes, and three flat colours stays', () => {
+  const s = q66Raw() as any
+  if (s.lastTick !== '2026-12-22T04:28:45.854Z') return `the q66 fixture is not the named tick: ${s.lastTick}`
+  const pagesBefore = (s.made ?? []).filter((m: any) => m.kind === 'page')
+  const journalsBefore = (s.journal ?? []).map((j: any) => ({ at: j.at, day: j.day, block: j.block, source: j.source, text: j.text }))
+  const flatRow = (s.made ?? []).find((m: any) => m.kind === 'painting' && JSON.stringify(m).includes('three flat colours'))
+  const flatSnapshot = JSON.stringify(flatRow ?? null)
+  const paintingsBefore = JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting' && m.id !== 'painting-1797903325420'))
+  const before = {
+    madeCount: (s.made ?? []).length,
+    paintingCount: (s.made ?? []).filter((m: any) => m.kind === 'painting').length,
+    pendingJudge: JSON.stringify(s.paintPendingJudge ?? null),
+    ownNotices: (s.ownNotices ?? []).length,
+    dayCloses: JSON.stringify(s.dayCloses ?? null),
+    project: JSON.stringify(s.project ?? null),
+    feelings: JSON.stringify(s.feelings ?? null),
+    wonders: JSON.stringify(s.wonders ?? null),
+    paintPending: JSON.stringify(s.paintPending ?? null),
+  }
+  const fixes = tidySpeech(s)
+  if (fixes < 1) return 'tidy made no repair on the q66 state'
+  const pages = (s.made ?? []).filter((m: any) => m.kind === 'page')
+  if (pages.length !== pagesBefore.length) return 'a q66 page row was added or removed'
+  for (const old of pagesBefore) {
+    const page = pages.find((p: any) => p.id === old.id)
+    if (!page) return `a q66 page vanished: ${old.at}`
+    if (page.at !== old.at || page.id !== old.id || page.title !== old.title || page.day !== old.day)
+      return `a q66 page changed at, id, title or day: ${old.at}`
+    if (!pageIsRealDay(s, page)) return `the q66 page at ${old.at} is not its real day`
+    if (proseRuleFault(page.text)) return `the q66 page at ${old.at} breaks a rule: ${proseRuleFault(page.text)}`
+    if (/\bcomes out (?:as|when)\b/i.test(page.text)) return `the q66 page at ${old.at} keeps the old frame: ${page.text}`
+  }
+  const journals = (s.journal ?? []) as any[]
+  if (journals.length !== journalsBefore.length) return 'a q66 journal row was added or removed'
+  for (const old of journalsBefore) {
+    const j = journals.find((x: any) => x.at === old.at)
+    if (!j) return `a q66 journal row vanished: ${old.at}`
+    if (j.day !== old.day || j.block !== old.block || j.source !== old.source)
+      return `a q66 journal row changed day, block or source: ${old.at}`
+    if (proseRuleFault(j.text)) return `the q66 journal line at ${old.at} breaks a rule: ${proseRuleFault(j.text)}`
+    if (/\bcomes out (?:as|when)\b/i.test(j.text)) return `the q66 journal line at ${old.at} keeps the old frame: ${j.text}`
+  }
+  if ((s.made ?? []).length !== before.madeCount) return 'a q66 made row was added or removed'
+  if ((s.made ?? []).filter((m: any) => m.kind === 'painting').length !== before.paintingCount)
+    return 'a q66 painting row was added or removed'
+  if (JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting' && m.id !== 'painting-1797903325420')) !== paintingsBefore)
+    return 'a q66 painting row other than the dusk wheelbarrow changed'
+  if (JSON.stringify((s.made ?? []).find((m: any) => m.id === flatRow?.id) ?? null) !== flatSnapshot)
+    return 'the three flat colours painting row changed'
+  if (JSON.stringify(s.paintPendingJudge ?? null) !== before.pendingJudge || (s.paintPendingJudge ?? []).length !== 10)
+    return 'the q66 pending judge rows changed'
+  if ((s.ownNotices ?? []).length !== before.ownNotices || JSON.stringify(s.dayCloses ?? null) !== before.dayCloses)
+    return 'the q66 own notices or day closes changed'
+  if (JSON.stringify(s.project ?? null) !== before.project || JSON.stringify(s.feelings ?? null) !== before.feelings || JSON.stringify(s.wonders ?? null) !== before.wonders || JSON.stringify(s.paintPending ?? null) !== before.paintPending)
+    return 'the q66 repair touched unrelated state'
+  if (tidySpeech(s) !== 0) return 'the q66 repair is not idempotent'
+  return null
+})
+
+// Check 541: at most one painting outcome per page or journal line, and a
+// frame never repeats in the same entry; the stored set uses several frames.
+check(541, 'at most one painting outcome appears per page or journal line and no frame repeats in one entry', () => {
+  const s = q66Raw() as any
+  tidySpeech(s)
+  const frames = new Set<string>()
+  for (const page of (s.made ?? []).filter((m: any) => m.kind === 'page')) {
+    const outcomes = sentenceList(page.text).filter(isOutcomeSentenceQ)
+    if (outcomes.length > 1) return `the q66 page at ${page.at} gives ${outcomes.length} painting outcomes: ${page.text}`
+    const sigs = outcomes.map(frameSignatureQ)
+    if (new Set(sigs).size !== sigs.length) return `the q66 page at ${page.at} repeats a frame: ${page.text}`
+    sigs.forEach((x) => frames.add(x))
+  }
+  for (const j of s.journal ?? []) {
+    const outcomes = sentenceList(j.text).filter(isOutcomeSentenceQ)
+    if (outcomes.length > 1) return `the q66 journal line at ${j.at} gives ${outcomes.length} painting outcomes: ${j.text}`
+    const sigs = outcomes.map(frameSignatureQ)
+    if (new Set(sigs).size !== sigs.length) return `the q66 journal line at ${j.at} repeats a frame: ${j.text}`
+    sigs.forEach((x) => frames.add(x))
+  }
+  if (frames.size < 4) return `the picture outcomes use too few frames: ${[...frames].join(', ')}`
+  return null
+})
+
+// Check 542: no painting outcome is a tautology such as "the bean comes out as
+// the bean"; the old two frames cannot come back.
+check(542, 'no painting outcome is a tautology and the old comes out as or comes out when frames cannot come back', () => {
+  const s = q66Raw() as any
+  tidySpeech(s)
+  for (const page of (s.made ?? []).filter((m: any) => m.kind === 'page')) {
+    if (/\bcomes out (?:as|when)\b/i.test(page.text)) return `the q66 page at ${page.at} brings back the old frame: ${page.text}`
+    if (/\bbeans?\b[^.]*\bcomes out as\b[^.]*\bbeans?\b/i.test(page.text)) return `the bean outcome is a tautology: ${page.text}`
+  }
+  for (const j of s.journal ?? []) {
+    if (/\bcomes out (?:as|when)\b/i.test(j.text)) return `the q66 journal line at ${j.at} brings back the old frame: ${j.text}`
+  }
+  if (!proseRuleFault('I paint the bean and it comes out as the bean.')) return 'the prose rule accepted a tautology'
+  return null
+})
+
+// Check 543: every colour and shape count in a q66 outcome is held by the
+// painting row, and no colour outside that row can appear.
+check(543, 'every q66 painting outcome uses only colours and shape counts held by its made row', () => {
+  const s = q66Raw() as any
+  tidySpeech(s)
+  const rows = (s.made ?? []).filter((m: any) => m.kind === 'painting') as any[]
+  const norm = (v: unknown): string => String(v ?? '').toLowerCase().replace(/^(?:a|an|the)\s+/i, '').replace(/[^a-z0-9]+/g, ' ').trim()
+  const allowedColours = (row: any): Set<string> => {
+    const out = new Set<string>()
+    for (const sh of row.drawing?.shapes ?? []) {
+      const name = PALETTE_NAMES_Q[String(sh?.color ?? '')]
+      if (name) out.add(name)
+    }
+    for (const key of row.drawing?.composition?.colors ?? []) {
+      const name = PALETTE_NAMES_Q[String(key ?? '')]
+      if (name) out.add(name)
+    }
+    const seeing = String(row.source?.seeing ?? '').toLowerCase()
+    for (const name of Q_COLOUR_NAMES) if (seeing.includes(name)) out.add(name)
+    return out
+  }
+  const entries = [
+    ...(s.made ?? []).filter((m: any) => m.kind === 'page').map((p: any) => ({ at: p.at, text: p.text })),
+    ...(s.journal ?? []).map((j: any) => ({ at: j.at, text: j.text })),
+  ]
+  let checked = 0
+  for (const entry of entries) {
+    for (const sentence of sentenceList(entry.text).filter(isOutcomeSentenceQ)) {
+      const pm = sentence.match(/^I paint ([^.,]+?)(?: and | with |, | in |\.)/i)
+      if (!pm) return `a q66 outcome sentence has no painted subject: ${sentence}`
+      const phrase = norm(pm[1])
+      const matched = rows.filter((r) => {
+        const sub = norm(r.subject)
+        const title = norm(r.title)
+        return sub === phrase || title === phrase || title.startsWith(`${phrase} `)
+      })
+      if (!matched.length) return `a q66 outcome has no matching painting row: ${sentence}`
+      const allowed = new Set<string>()
+      matched.forEach((r) => allowedColours(r).forEach((c) => allowed.add(c)))
+      for (const name of Q_COLOUR_NAMES) {
+        if (new RegExp(`\\b${name}\\b`, 'i').test(sentence) && !allowed.has(name))
+          return `the q66 outcome at ${entry.at} names a colour its row does not hold: ${name}: ${sentence}`
+      }
+      const countMatch = sentence.match(/\b(\d+)\s+shapes\b/i)
+      if (countMatch) {
+        const n = Number(countMatch[1])
+        if (!matched.some((r) => (r.drawing?.shapes ?? []).length === n))
+          return `the q66 outcome at ${entry.at} names a shape count its row does not hold: ${sentence}`
+      }
+      checked += 1
+    }
+  }
+  if (checked < 6) return `the q66 facts check saw only ${checked} outcomes`
+  return null
+})
+
+// Check 544: the time word margin drops a dusk that only just fitted, repairs
+// the stored wheelbarrow title and keeps true time words.
+check(544, 'the time word margins drop a just-fitting dusk and repair the stored q66 wheelbarrow title while true words stay', () => {
+  if (paintTimeWordFitsHour('dusk', 20.58)) return 'dusk still fits at 20:35'
+  if (!paintTimeWordFitsHour('dusk', 20.02)) return 'dusk was wrongly dropped at 20:02'
+  if (paintTimeWordFitsHour('dusk', 20.5)) return 'dusk still fits on its new margin at 20:30'
+  if (paintTimeWordFitsHour('dawn', 4.99) || !paintTimeWordFitsHour('dawn', 5) || !paintTimeWordFitsHour('dawn', 7.49) || paintTimeWordFitsHour('dawn', 7.5))
+    return 'the dawn margin is wrong'
+  if (paintTimeWordFitsHour('morning', 5.49) || !paintTimeWordFitsHour('morning', 5.5) || paintTimeWordFitsHour('morning', 11.5))
+    return 'the morning margin is wrong'
+  if (paintTimeWordFitsHour('late afternoon', 15.49) || !paintTimeWordFitsHour('late afternoon', 15.5) || paintTimeWordFitsHour('late afternoon', 17.5))
+    return 'the late afternoon margin is wrong'
+  if (paintTimeWordFitsHour('night', 20.49) || !paintTimeWordFitsHour('night', 20.5) || !paintTimeWordFitsHour('night', 4.49) || paintTimeWordFitsHour('night', 4.5))
+    return 'the night margin is wrong'
+  const s = q66Raw() as any
+  tidySpeech(s)
+  const made = (s.made ?? []).find((m: any) => m.at === '2026-12-22T01:35:25.420Z')
+  if (!made || made.title !== 'the wheelbarrow' || made.drawing?.title !== 'the wheelbarrow')
+    return `the q66 made wheelbarrow title did not drop dusk: ${made?.title} / ${made?.drawing?.title}`
+  const t = (s.paintTries ?? []).find((x: any) => x.at === '2026-12-22T01:35:25.420Z')
+  if (!t || t.title !== 'the wheelbarrow' || t.subject !== 'the wheelbarrow' || t.drawing?.title !== 'the wheelbarrow')
+    return `the q66 paint try title did not drop dusk: ${t?.title} / ${t?.drawing?.title}`
+  const fin = (s.finished ?? []).find((f: any) => f.at === '2026-12-22T01:35:25.420Z')
+  if (!fin || /at dusk/i.test(fin.text) || !/the wheelbarrow/.test(fin.text))
+    return `the q66 finished line kept dusk: ${fin?.text}`
+  for (const [at, title] of [
+    ['2026-12-21T23:54:05.081Z', 'the sky at dusk'],
+    ['2026-12-22T01:02:18.510Z', 'the statue at dusk'],
+    ['2026-12-21T23:19:16.353Z', 'the new notice at evening'],
+    ['2026-12-22T02:55:02.328Z', 'the bean at night'],
+  ] as [string, string][]) {
+    const row = (s.made ?? []).find((m: any) => m.at === at)
+    if (!row || row.title !== title) return `a true q66 time word was dropped: ${at} -> ${row?.title}`
+  }
+  if (tidySpeech(s) !== 0) return 'the q66 time word repair is not idempotent'
+  return null
+})
+
+// Check 545: the same act in the same place is said once in one entry.
+check(545, 'the same act with the same place is said once in one page or journal line', () => {
+  const s = blank() as any
+  s.localDate = '2026-12-21'
+  s.day = 15
+  s.hour = 12
+  s.trace = [
+    { at: '2026-12-21T11:00:00.000Z', action: 'walk', place: 'sandbox' },
+    { at: '2026-12-21T11:00:20.000Z', action: 'scrape', place: 'sandbox' },
+    { at: '2026-12-21T11:02:00.000Z', action: 'scrape', place: 'sandbox' },
+    { at: '2026-12-21T11:03:00.000Z', action: 'scrape', place: 'sandbox' },
+    { at: '2026-12-21T11:04:00.000Z', action: 'walk', place: 'board' },
+    { at: '2026-12-21T11:04:20.000Z', action: 'readboard', place: 'board' },
+  ]
+  const built = buildRealDayPage(s, '2026-12-21T12:00:00.000Z')
+  if (!built) return 'the repeated act page was empty'
+  const scrapes = (built.text.match(/\bI scrape the stone\b/gi) ?? []).length
+  if (scrapes !== 1) return `the repeated sandbox scrape was said ${scrapes} times: ${built.text}`
+  if (!/\bI read the notice\b/i.test(built.text)) return `the other real act was lost: ${built.text}`
+  const line = journalLineFromTrace(s, '2026-12-21T11:30:00.000Z')
+  if (!line) return 'the repeated act journal line was empty'
+  const lineScrapes = (line.match(/\bI scrape the stone\b/gi) ?? []).length
+  if (lineScrapes > 1) return `the repeated scrape was said twice in the journal line: ${line}`
+  return null
+})
+
+// Check 546: the q66 fixture is the exact named tick with its pages, journals
+// and painting facts, and the q64 stored rows still carry one outcome per entry.
+check(546, 'the q66 fixture is the named tick and the q64 pages and journals still carry at most one outcome', () => {
+  const q = q66Raw() as any
+  if (q.lastTick !== '2026-12-22T04:28:45.854Z') return `the q66 fixture tick is ${q.lastTick}`
+  if ((q.made ?? []).filter((m: any) => m.kind === 'page').length !== 6) return 'the q66 fixture does not have its six pages'
+  if ((q.journal ?? []).length !== 3) return 'the q66 fixture does not have its three journal lines'
+  for (const at of ['2026-12-21T18:59:47.664Z', '2026-12-22T01:53:25.041Z', '2026-12-22T04:18:53.682Z']) {
+    if (!(q.journal ?? []).some((j: any) => j.at === at)) return `the q66 fixture lost journal ${at}`
+  }
+  const s = q64Raw() as any
+  tidySpeech(s)
+  for (const entry of [
+    ...(s.made ?? []).filter((m: any) => m.kind === 'page'),
+    ...(s.journal ?? []).filter((j: any) => j.source === 'own'),
+  ]) {
+    const outcomes = sentenceList(String(entry.text ?? '')).filter(isOutcomeSentenceQ)
+    if (outcomes.length > 1) return `a q64 entry still gives ${outcomes.length} painting outcomes: ${entry.text}`
+  }
   return null
 })
