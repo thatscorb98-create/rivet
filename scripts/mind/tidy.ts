@@ -1,7 +1,7 @@
 import type { CreatureState } from '../../shared/types'
 import { localDateKey } from './apply'
 import { isActLabel, plainWriting, realWords, wholeTitle } from '../../shared/words'
-import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, repairDecisionSay, plainSay, plainSaySubject, reasonHasFixedTail, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../../shared/say'
+import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, plainActPhrase, titleMemoryPhrase, titleMidCapital, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, repairDecisionSay, plainSay, plainSaySubject, reasonHasFixedTail, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../../shared/say'
 import { dropMarginPaintTimeWord, dropWrongPaintTimeWord, paintKeyForSubject, paintLocalHour, paintTitleCutsSubject, realWorldPaintSubject, repairPaintSubject, tidySubject } from '../../shared/painting'
 import { askPartMatches, askPartText, askPartWhy } from '../../shared/asks'
 import { goalNeedsPlain, openPartSentence, partWhyFor, pausedPartNote, planGoalFor, plainObservationNote, plainPlanWhy } from './dayplan'
@@ -26,6 +26,14 @@ import { repairAnswerRepeats, repairAnswerSentenceRepeats } from '../../shared/r
  * that is not in it was written by a world that no longer exists.
  */
 const YARD_PLACES = ['easel', 'desk', 'board', 'seat', 'house', 'middle', 'studio', 'journal', 'streetbench']
+
+/** The old stored-title guard tidy still uses so unrelated old rows stay put; the new runtime and stored repair use the strict paintNameAccepted. */
+const legacyPaintingTitleGood = (value: unknown): boolean => {
+  const line = plainPaintingName(value)
+  if (!line) return false
+  if (titleMemoryPhrase(line) || titleMidCapital(line)) return false
+  return Boolean(tidySubject(String(value ?? ''), 6))
+}
 
 /** The two fields the tally keeps on his file. Older files have neither. */
 type Tallied = CreatureState & { actions?: number; actionsAt?: string }
@@ -813,9 +821,9 @@ export function tidySpeech(state: CreatureState): number {
       if (!titleStrict) nextTitle = nextSubject || plainTitle
       else if (dropped && dropped !== plainTitle) nextTitle = dropped
       if (nextTitle && nextSubject && paintTitleCutsSubject(nextTitle, nextSubject)) nextTitle = nextSubject
-      if (nextTitle && !paintingTitleGood(nextTitle)) {
+      if (nextTitle && !legacyPaintingTitleGood(nextTitle)) {
         const fallback = plainPaintingName(nextSubject || tidySubject(m.title, 4)).slice(0, 40)
-        nextTitle = paintingTitleGood(fallback) ? fallback : 'a picture'
+        nextTitle = legacyPaintingTitleGood(fallback) ? fallback : 'a picture'
       }
       if (nextTitle && nextTitle !== m.title) {
         const oldTitle = m.title

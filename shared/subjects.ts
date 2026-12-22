@@ -233,6 +233,29 @@ export function lightOfHour(hour: number): Light {
   return LIGHTS[4]
 }
 
+/**
+ * True only when the real local hour sits at least one hour inside a time
+ * band, so a time word never lands near an edge. The night band keeps 21:xx
+ * so the recorded night pictures at 21.72 and 21.92 stay true.
+ * Bands: dawn 05-08, morning 06-11, midday 11-15, afternoon 14-17,
+ * evening 17-21, dusk/sunset 18.5-21, night 20-05, deep night 00-04.
+ */
+export function paintTimeFitsHour(word: unknown, hour: number): boolean {
+  const w = String(word ?? '').trim().toLowerCase()
+  const h = ((Number.isFinite(hour) ? hour : 12) % 24 + 24) % 24
+  if (!w) return true
+  if (w === 'dawn' || w === 'sunrise') return h >= 6 && h < 7
+  if (w === 'morning' || w === 'early morning') return h >= 7 && h < 10
+  if (w === 'midday' || w === 'noon') return h >= 12 && h < 13.5
+  if (w === 'afternoon') return h >= 15 && h < 16
+  if (w === 'late afternoon') return h >= 15.5 && h < 16
+  if (w === 'evening') return h >= 18 && h < 20
+  if (w === 'dusk' || w === 'sunset') return h >= 18.5 && h < 20
+  if (w === 'night') return h >= 21 || h < 4
+  if (w === 'deep night') return h >= 1 && h < 4
+  return true
+}
+
 /** One way of looking at the same thing. A view changes the whole frame. */
 type View = { word: string; dx: number; dy: number; zoom: number; horizon: number }
 
@@ -583,8 +606,10 @@ export function uniqueTitle(suggested: string, last: string[] = [], when: Compos
   const base = short(cleanSuggested || suggested) || 'a picture'
   const seen = new Set(last.map((t) => tidy(t).toLowerCase()).filter(Boolean))
   if (!seen.has(base.toLowerCase())) return base
-  const light = lightOfHour(Number.isFinite(when.hour) ? (when.hour as number) : 12)
-  const view = viewFor(Math.max(0, Math.floor(when.count ?? 0)), Number.isFinite(when.hour) ? (when.hour as number) : 12)
+  const hour = Number.isFinite(when.hour) ? (when.hour as number) : 12
+  const light = lightOfHour(hour)
+  const timeFits = paintTimeFitsHour(light.word, hour)
+  const view = viewFor(Math.max(0, Math.floor(when.count ?? 0)), hour)
   // a title that already says the light does not say it twice: "pond at dawn at
   // dawn" is not a better title than "pond at dawn", it is a broken one
   const bare = base.replace(/ at (dawn|morning|midday|evening|dusk|night)$/i, '')
@@ -594,7 +619,7 @@ export function uniqueTitle(suggested: string, last: string[] = [], when: Compos
   const viewPhrase = view.word === 'wide' ? 'in a wide view' : view.word
   const hasView = /\b(?:in a wide view|close up|from the left|from the right|from above|from low down)\b/i.test(bare)
   const tries = [
-    `${bare} at ${light.word}`,
+    ...(timeFits ? [`${bare} at ${light.word}`] : []),
     ...(hasView ? [] : [`${bare} ${viewPhrase}`]),
     ...(/\bwith\b/i.test(bare) ? [] : [`${bare} with ${detail.word}`]),
     `a new picture of ${bare}`,
@@ -709,7 +734,9 @@ export function subjectTitle(subject: string, when: ComposeWhen = {}): string {
     return uniqueTitle(base, [], when)
   }
   const word = SUBJECT_WORDS[subject]
-  const light = lightOfHour(Number.isFinite(when.hour) ? (when.hour as number) : 12)
+  const hour = Number.isFinite(when.hour) ? (when.hour as number) : 12
+  const light = lightOfHour(hour)
+  if (!paintTimeFitsHour(light.word, hour)) return word
   return `${word} at ${light.word}`
 }
 

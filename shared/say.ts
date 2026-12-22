@@ -8,7 +8,7 @@
  */
 import { plainWriting } from './words'
 import { placeInText, placesInText } from './places'
-import { dropWrongPaintTimeWord, paintLocalHour, repairPaintSubject, tidySubject } from './painting'
+import { cleanPaintName, dropWrongPaintTimeWord, paintLocalHour, paintNameAccepted, repairPaintSubject } from './painting'
 
 export const fixSayNames = (value: unknown): string =>
   String(value ?? '')
@@ -338,41 +338,12 @@ const placeLabel = (value: unknown): string => {
   return `the ${raw}`
 }
 
-/** Adjectives that are view or mood words, not part of the thing's plain name. */
-const STRAY_PAINT_WORDS = new Set([
-  'wide', 'close', 'up', 'low', 'down', 'left', 'right', 'above', 'dark', 'bright', 'dim', 'pale', 'high',
-])
-
 /**
  * A plain name of the thing he drew: no trailing count, no stray view or mood
  * adjective, no quote marks. A subject key is never changed by this.
  */
 export function plainPaintingName(raw: unknown): string {
-  let text = clean(fixSayNames(raw))
-    .replace(/[*_#`"]/g, '')
-    .replace(/[.,;:!?]+$/g, '')
-    .replace(/^(?:from\s+(?:the\s+)?(?:left|right|above|low down|low|below|high|away)|close up|wide)\s+/i, '')
-    // A repeated view phrase in an old title is not a name: "the house in a
-    // wide in a wide view with a bush" is simply the house.
-    .replace(/\s+in a wide(?:\s+in a wide)+(?:\s+view)?(?:\s+with\s+(?:a|an|the)\s+[a-z]+)?$/i, '')
-    .replace(/\s+in a wide$/i, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-  let words = text.split(/\s+/).filter(Boolean)
-  // trailing counts and any stray count word are not part of a name
-  words = words.filter((w) => !/^\d+$/.test(w))
-  // "wide the house" is a view word in front of the thing, not its name
-  while (words.length > 2 && STRAY_PAINT_WORDS.has(words[0]!.toLowerCase()) && /^(?:the|a|an)$/i.test(words[1]!)) words.shift()
-  // "the dark sky" is the sky; a mood or view word is not the thing's name
-  while (
-    words.length >= 3 &&
-    /^(?:the|a|an)$/i.test(words[0]!) &&
-    STRAY_PAINT_WORDS.has(words[1]!.toLowerCase()) &&
-    !STRAY_PAINT_WORDS.has(words[words.length - 1]!.toLowerCase())
-  ) {
-    words.splice(1, 1)
-  }
-  return words.join(' ').replace(/\s+/g, ' ').trim()
+  return cleanPaintName(raw)
 }
 
 const MEMORY_TITLE_RE =
@@ -400,8 +371,9 @@ export function paintingTitleGood(value: unknown): boolean {
   if (titleMemoryPhrase(line)) return false
   if (titleMidCapital(line)) return false
   if (/["\u201c\u201d]/.test(line)) return false
-  // A title is a thing, not a clause, verb, event or abstraction.
-  if (!tidySubject(line, 6)) return false
+  // A title is a thing, not a clause, verb, event or abstraction, and a bare
+  // count or glued fragment is refused before storage.
+  if (!paintNameAccepted(line, 6)) return false
   return true
 }
 

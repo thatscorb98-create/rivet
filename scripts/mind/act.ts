@@ -16,23 +16,29 @@ import {
   uniqueTitle,
   SUBJECT_NOTES,
   isMapSceneSubject,
+  isPaintLook,
+  lookForSubject,
   type SubjectKey,
   type PaintLook,
 } from '../../shared/subjects'
 import {
   chooseSubject,
   dropWrongPaintTimeWord,
-  imaginePicture,
   paintBlockedToday,
   paintPendingBlocks,
   paintPendingExpired,
   paintSubjectKey,
   readPaintSource,
   realWorldPaintSubject,
+  repairPaintName,
   repairPaintSubject,
   sourceForSubject,
   paintKeyForSubject,
   paintTitleCutsSubject,
+  extractThing,
+  paintNameAccepted,
+  paintSeeingLine,
+  paintSubjectAccepted,
   type PaintSource,
   type SubjectChoice,
 } from '../../shared/painting'
@@ -1681,11 +1687,13 @@ export function perform(args: ActArgs): ActionResult {
     let subject = source.subject
     let look: PaintLook = source.look
     // A painted subject is a whole noun phrase for a thing he can draw, never a
-    // clause, verb, event or abstraction. A clause that keeps its thing repairs
-    // to that thing; anything else takes a real thing from his world.
+    // clause, verb, event or abstraction. The fallback order is: a real trace
+    // subject, then the wonder or interest thing in his own words, then the
+    // real place, and only then a real thing from his world. Never a fragment
+    // such as "a how the light".
     const selfSubject = source.self === true || /^myself$/i.test(subject)
     if (subject && !isCoreSubject(subject) && !selfSubject) {
-      const fixedSubject = repairPaintSubject(plainPaintingName(subject), 5)
+      const fixedSubject = paintSubjectAccepted(subject, 5) || repairPaintName(subject, 5)
       if (fixedSubject) {
         subject = fixedSubject
         source = { ...source, subject: fixedSubject }
@@ -1694,10 +1702,45 @@ export function perform(args: ActArgs): ActionResult {
       }
     }
     if (!subject) {
-      const real = realWorldPaintSubject(state)
-      source = { ...source, shelf: 'yard', words: real.words, why: real.why, imagined: false, subject: real.subject, look: real.look }
-      subject = real.subject
-      look = real.look
+      const nowMs = Date.parse(at)
+      const traceRows = ((state as unknown as { trace?: { at?: string; action?: string; subject?: string }[] }).trace ?? [])
+      const traceThing = [...traceRows]
+        .reverse()
+        .filter((e) => String(e.action ?? '').toLowerCase() === 'paint')
+        .map((e) => {
+          const ms = Date.parse(String(e.at ?? ''))
+          return { e, gap: Number.isFinite(ms) && Number.isFinite(nowMs) ? Math.abs(nowMs - ms) : Infinity }
+        })
+        .filter((x) => x.gap <= 2 * 60_000)
+        .map((x) => paintSubjectAccepted(String(x.e.subject ?? ''), 5))
+        .find(Boolean)
+      const interestThing = extractThing(String(source.words ?? ''), state, { preferWorld: true, verbs: true })
+      const placeThing = paintSubjectAccepted(placeLabelOf(state, state.place), 5)
+      if (traceThing) {
+        subject = traceThing
+        source = { ...source, subject: traceThing }
+      } else if (interestThing) {
+        const fixedInterest = repairPaintName(interestThing, 5) || paintSubjectAccepted(interestThing, 5) || repairPaintSubject(interestThing, 5)
+        if (fixedInterest) {
+          subject = fixedInterest
+          source = { ...source, subject: fixedInterest }
+        }
+      } else if (placeThing) {
+        subject = placeThing
+        source = { ...source, subject: placeThing }
+      }
+      if (!subject) {
+        const real = realWorldPaintSubject(state)
+        source = { ...source, shelf: 'yard', words: real.words, why: real.why, imagined: false, subject: real.subject, look: real.look }
+        subject = real.subject
+        look = real.look
+      } else if (!isCoreSubject(look)) {
+        look = lookForSubject(subject)
+        source = { ...source, look }
+      } else if (source.look === 'generic' || !isPaintLook(look)) {
+        look = lookForSubject(subject)
+        source = { ...source, look }
+      }
     }
     // A place or scene has no scattered generic layout. Refuse that choice and
     // take another fresh subject instead; a subject that already failed twice
@@ -1708,10 +1751,11 @@ export function perform(args: ActArgs): ActionResult {
       const alt = chooseSubject(state, soul, now)
       const same = paintSubjectKey(alt.subject) === paintSubjectKey(subject) && alt.look === look
       const altGenericMap = alt.look === 'generic' && isMapSceneSubject(alt.subject)
-      if (!alt.subject || same || altGenericMap)
+      const checkedAlt = paintSubjectAccepted(alt.subject, 5)
+      if (!checkedAlt || same || altGenericMap)
         return no(`The crayon has no real scene layout for ${subject || 'that subject'}, and no other fresh subject is ready today. Choose another subject.`)
-      source = alt
-      subject = alt.subject
+      source = { ...alt, subject: checkedAlt }
+      subject = checkedAlt
       look = alt.look
     }
     // A paint that repeats a subject from his last eight paintings moves to the
@@ -1728,9 +1772,10 @@ export function perform(args: ActArgs): ActionResult {
       const altKey = paintSubjectKey(alt.subject)
       const altBlocked = !alt.subject || !altKey || recentSubjectKeys.has(altKey) || paintBlockedToday(state, alt.subject, alt.look, now)
       const altMap = alt.look === 'generic' && isMapSceneSubject(alt.subject)
-      if (!altBlocked && !altMap) {
-        source = alt
-        subject = alt.subject
+      const checkedAlt = paintSubjectAccepted(alt.subject, 5)
+      if (!altBlocked && !altMap && checkedAlt) {
+        source = { ...alt, subject: checkedAlt }
+        subject = checkedAlt
         look = alt.look
         titleAsk = ''
       }
@@ -1738,10 +1783,12 @@ export function perform(args: ActArgs): ActionResult {
     // The subject and the title are plain names of the thing on the paper:
     // no trailing count and no stray view or mood adjective. The look, which is
     // the stable subject key, is kept as it is so gallery order does not move.
-    subject = plainPaintingName(subject) || subject
     const core = isCoreSubject(subject)
+    if (core || selfSubject) subject = plainPaintingName(subject) || subject
+    else subject = paintSubjectAccepted(subject, 5) || repairPaintName(subject, 5) || subject
+    const coreFinal = isCoreSubject(subject)
     const lookCore = isCoreSubject(look) ? look : null
-    const rawNamed = titleAsk || (core ? paintedWordsOf('', subject, labelOf(spotOf(state.place).key)) : subject)
+    const rawNamed = titleAsk || (coreFinal ? paintedWordsOf('', subject, labelOf(spotOf(state.place).key)) : subject)
     const paintHour = Number.isFinite(Number(state.hour)) ? Number(state.hour) : 12
     const namedRaw = dropWrongPaintTimeWord(plainPaintingName(rawNamed).slice(0, 40), paintHour)
     // A title is a plain name of the thing drawn: never I-start, mid capital
@@ -1752,11 +1799,14 @@ export function perform(args: ActArgs): ActionResult {
     const fits = titleFitsPaint(named, subject, look, source.imagined)
     const words = (fits && named ? named : subjectPlain).slice(0, 40)
     const picked = dropWrongPaintTimeWord(plainPaintingName(uniqueTitle(words, lastTitles, when)) || words, paintHour)
-    const title = paintTitleCutsSubject(picked, subjectPlain)
+    let title = paintTitleCutsSubject(picked, subjectPlain)
       ? subjectPlain.slice(0, 40)
       : paintingTitleGood(picked)
         ? picked
         : subjectPlain.slice(0, 40)
+    if (!paintingTitleGood(title)) title = subjectPlain.slice(0, 40)
+    if (!paintNameAccepted(title, 6)) title = subjectPlain.slice(0, 40)
+    if (!paintingTitleGood(title)) title = paintSubjectAccepted(subject, 5)
     // his own note on the last picture asks for one concrete change, and this
     // picture makes it: three colours when he said the picture carried too many,
     // the thing off the middle when he said it sat there, a bigger thing when he
@@ -1793,8 +1843,10 @@ export function perform(args: ActArgs): ActionResult {
       return no(`That would be the picture you already have of ${subject}, the same blocks in the same place. Change the view or the light and paint it again.`)
     const id = `painting-${now.getTime()}${redraw ? `-r${retryNo + 1}` : ''}`
     const self = source.self === true || /\b(self[- ]?portrait|myself|my own face|my face)\b/i.test(`${title} ${subject} ${source.words}`)
-    // the seeing step: one or two plain sentences of what he pictures before drawing
-    const seeing = source.seeing?.trim() ? source.seeing.replace(/\s+/g, ' ').trim() : imaginePicture({ subject, look }, drawing.composition)
+    const coreUsed = coreFinal || self
+    // the seeing step: one or two plain sentences of what he pictures before drawing,
+    // always with the same accepted subject as the try and the made row
+    const seeing = paintSeeingLine(source.seeing, subject, look, drawing.composition)
     const stored: PaintSource = {
       shelf: source.shelf,
       words: source.words,
@@ -1829,7 +1881,7 @@ export function perform(args: ActArgs): ActionResult {
     const drewShape = lookCore
       ? SUBJECT_NOTES[lookCore]
       : (LOOK_NOTES[look as keyof typeof LOOK_NOTES] ?? 'a thing drawn as you imagine it')
-    const drew = source.imagined && !core ? `${drewShape}, drawn as you imagine it` : drewShape
+    const drew = source.imagined && !coreUsed ? `${drewShape}, drawn as you imagine it` : drewShape
     const simple = !lookCore && look === 'generic'
     const simpleLine = simple ? ` The crayon only has a simple shape for ${subject}, so it came out simple.` : ''
     state.room = roomNameOf('studio')

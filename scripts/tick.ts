@@ -60,6 +60,7 @@ import { ensureDayPlan, reflectOnDay } from './mind/dayplan'
 import { ensureWorkflow } from './mind/workflow'
 import { mirrorInnerLife } from './mind/inner-sync'
 import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
+import { repairStoredPaintTitles } from '../shared/paint-repair'
 import { normalizeActLog } from './mind/trace'
 import { ensureDayDream, ensureOwnAspirations, refreshInnerLife, repairVerbatimAspirations } from './mind/inner-life'
 import { syncProject } from '../shared/projects'
@@ -471,6 +472,21 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     const beforeRecent = JSON.stringify(st.recentSay ?? [])
     seedRecentSay(st)
     if (JSON.stringify(st.recentSay ?? []) !== beforeRecent) fixed = true
+    const paintRepair = repairStoredPaintTitles(st, soul)
+    if (
+      paintRepair.changedRows ||
+      paintRepair.changedFinished ||
+      paintRepair.changedDecisions ||
+      paintRepair.changedCreatureAnswers ||
+      paintRepair.changedSoulAnswers ||
+      paintRepair.changedCreatureTrace ||
+      paintRepair.changedRecentSay
+    ) {
+      fixed = true
+      console.log(
+        `paint titles: ${paintRepair.changedMade} made and ${paintRepair.changedTries} tries repaired, ${paintRepair.unfixable} unfixable left out, ${paintRepair.changedCreatureAnswers} creature and ${paintRepair.changedSoulAnswers} soul answers fixed`,
+      )
+    }
     return fixed
   }
   if (repairAnswers(state)) {

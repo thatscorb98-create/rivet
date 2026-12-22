@@ -247,12 +247,18 @@ import {
   readPaintSource,
   repairPaintSubject,
   sourceForSubject,
+  paintNameAccepted,
+  paintSeeingLine,
+  paintSubjectAccepted,
+  repairPaintName,
+  rewritePaintSeeingSubject,
   subjectHints,
   subjectInWorld,
   subjectPhrase,
   tidySubject,
 } from '../shared/painting'
 import { nextOrder } from '../shared/subjects'
+import { repairStoredPaintTitles, repairSoulPaintTitleAnswers } from '../shared/paint-repair'
 import { addOwnWant, askWantOfCorbin, completeWant, openWants, wantRefusalReason, wantWhyRefusalReason, WANT_MAX } from '../shared/wants'
 import { dropProject, isRealProjectStep, isTravelLookStep, openProjectOf, projectLineBad, projectLineCopiesAspiration, projectPlaceOf, projectProgress, repairProjectLine, repairProjectSteps, startProject, syncProject, travelStepDone } from '../shared/projects'
 import { reasonForAct as ownReasonForAct } from '../shared/reasons'
@@ -10653,14 +10659,14 @@ await checkAsync(345, 'the plain judge reasons stay, a repaired subject with no 
     },
   })
   if (asked.length !== 1) return `the first settle asked the judge ${asked.length} times`
-  if (!asked[0].startsWith(repairedSubject) || !asked[0].includes('a common type of sand (')) return `the repaired subject was not sent to the judge: ${asked[0].slice(0, 160)}`
+  if (!asked[0].startsWith(repairedSubject) || !asked[0].includes('the sand (')) return `the repaired subject was not sent to the judge: ${asked[0].slice(0, 160)}`
   if (first.passed || !first.unjudged) return 'an empty reply passed or waited instead of landing unjudged'
   if (first.unjudged !== true || first.reason !== 'the judge gave no clear answer')
     return `the empty reply result is wrong: ${JSON.stringify(first)}`
   if (s.paintPending) return 'the repaired-subject picture stayed pending'
   const madeNow = ((s as unknown as { made?: Made[] }).made ?? [])
   if (madeNow.length !== 1 || madeNow[0].id !== id) return 'the repaired-subject picture did not land in made'
-  if (repairedTitle !== 'a common type of sand') return `the repaired title changed: ${repairedTitle}`
+  if (repairedTitle !== 'the sand') return `the repaired title changed: ${repairedTitle}`
   if (!madeNow[0].title || !madeNow[0].drawing) return 'the unjudged repaired page lost its title or drawing'
   if (!existsSync(join(made, 'png', `${id}.png`))) return 'the repaired-subject picture did not save its PNG'
   const tries = s.paintTries ?? []
@@ -10939,7 +10945,7 @@ await checkAsync(349, 'when the judge returns, the oldest queued drawing is judg
     return `the pass did not shrink the queue to the newer drawing: ${JSON.stringify((s.paintQueue ?? []).map((q) => q.id))}`
   const madeNow = ((s as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')
   if (madeNow.length !== 1) return `the queued pass wrote ${madeNow.length} made paintings, not one`
-  if (madeNow[0].id !== first.id || madeNow[0].title !== 'the house at morning') return 'the queued pass landed the wrong painting in made'
+  if (madeNow[0].id !== first.id || madeNow[0].title !== 'the house') return `the queued pass landed the wrong painting in made: ${madeNow[0].title}`
   if (madeNow[0].note?.reads !== 'yes' || madeNow[0].note?.verdict !== 'good') return 'the queued pass lost its honest note'
   if ('lastError' in (madeNow[0] as unknown as Record<string, unknown>)) return 'queue fields leaked into made'
   if ((s.paintTries ?? []).length !== 1) return `the queued pass wrote ${(s.paintTries ?? []).length} tries, not one`
@@ -13958,7 +13964,7 @@ await checkAsync(393, 'a page lands in made without a verdict and reads as not j
   const madeNow = ((s as unknown as { made?: Made[] }).made ?? [])
   if (madeNow.length !== 1) return `the unjudged page wrote ${madeNow.length} made pages, not one`
   const page = madeNow[0]
-  if (page.id !== id || page.title !== 'a common type of sand' || page.kind !== 'painting') return 'the unjudged made page lost its id, title or kind'
+  if (page.id !== id || page.title !== 'the sand' || page.kind !== 'painting') return `the unjudged made page lost its id, title or kind: ${page.title}`
   if (!page.drawing || figureKey(page.drawing) !== drawingKey) return 'the unjudged made page lost its drawing'
   if (JSON.stringify(page.source ?? null) !== JSON.stringify(source ?? null)) return 'the unjudged made page lost his words'
   if (!existsSync(join(made, 'png', `${id}.png`))) return 'the unjudged made page did not keep its PNG'
@@ -19306,7 +19312,7 @@ check(511, 'a new paint key comes from the subject phrase, never generic, and th
   })
   if (!cutOut.success) return `the cut-title paint failed: ${cutOut.message}`
   const cutRow = ((cutState as unknown as { made?: Record<string, unknown>[] }).made ?? []).filter((m) => m.kind === 'painting').slice(-1)[0]
-  if (cutRow?.title !== 'a common type of sand') return `a new cut title was not repaired to its subject: ${cutRow?.title}`
+  if (cutRow?.title !== 'the sand') return `a new cut title was not repaired to its subject: ${cutRow?.title}`
   if (cutRow?.subjectKey !== 'sand') return `the new sand painting key is ${cutRow?.subjectKey}`
   return null
 })
@@ -20987,13 +20993,13 @@ check(544, 'the time word margins drop a just-fitting dusk and repair the stored
   if (paintTimeWordFitsHour('dusk', 20)) return 'dusk still fits on its new margin at 20:00'
   if (!paintTimeWordFitsHour('dusk', 19.99)) return 'dusk was wrongly dropped at 19:59'
   if (!paintTimeWordFitsHour('evening', 19.5) || paintTimeWordFitsHour('evening', 20.02)) return 'the evening margin is wrong'
-  if (paintTimeWordFitsHour('dawn', 4.99) || !paintTimeWordFitsHour('dawn', 5) || !paintTimeWordFitsHour('dawn', 7.49) || paintTimeWordFitsHour('dawn', 7.5))
+  if (paintTimeWordFitsHour('dawn', 5.99) || !paintTimeWordFitsHour('dawn', 6) || !paintTimeWordFitsHour('dawn', 6.99) || paintTimeWordFitsHour('dawn', 7))
     return 'the dawn margin is wrong'
-  if (paintTimeWordFitsHour('morning', 5.49) || !paintTimeWordFitsHour('morning', 5.5) || paintTimeWordFitsHour('morning', 11.5))
+  if (paintTimeWordFitsHour('morning', 6.99) || !paintTimeWordFitsHour('morning', 7) || !paintTimeWordFitsHour('morning', 9.99) || paintTimeWordFitsHour('morning', 10))
     return 'the morning margin is wrong'
-  if (paintTimeWordFitsHour('late afternoon', 15.49) || !paintTimeWordFitsHour('late afternoon', 15.5) || paintTimeWordFitsHour('late afternoon', 17.5))
+  if (paintTimeWordFitsHour('late afternoon', 15.49) || !paintTimeWordFitsHour('late afternoon', 15.5) || paintTimeWordFitsHour('late afternoon', 16))
     return 'the late afternoon margin is wrong'
-  if (paintTimeWordFitsHour('night', 20.49) || !paintTimeWordFitsHour('night', 20.5) || !paintTimeWordFitsHour('night', 4.49) || paintTimeWordFitsHour('night', 4.5))
+  if (paintTimeWordFitsHour('night', 20.99) || !paintTimeWordFitsHour('night', 21) || !paintTimeWordFitsHour('night', 3.99) || paintTimeWordFitsHour('night', 4))
     return 'the night margin is wrong'
   const s = q66Raw() as any
   tidySpeech(s)
@@ -22327,5 +22333,204 @@ check(588, 'the q73 fixture holds the repeat-tail fault and the repair clears bo
   seedRecentSay(s)
   if (recentSayOf(s).length !== 60) return `seedRecentSay set ${recentSayOf(s).length} rows`
   if (recentSayOf(s)[0]?.at !== '2026-12-22T12:15:01.181Z') return `the newest recentSay row is ${recentSayOf(s)[0]?.at}`
+  return null
+})
+
+// --- Paint title rules and stored title repair, checks on the exact q74 state ---
+const q74Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q74-paint-titles.json'), 'utf8')) as CreatureState
+
+// Check 589: a wonder sentence about how something looks gives the real thing,
+// never a glued fragment such as "a how the light".
+check(589, 'a wonder fragment gives a real subject and never a how the light', () => {
+  const s = q74Raw()
+  const want = 'I want to see how the light falls differently from another place'
+  const thing = extractThing(want, s, { preferWorld: false, verbs: true })
+  if (thing !== 'the light') return `the wonder sentence gave ${JSON.stringify(thing)}, not the light`
+  if (paintNameAccepted('a how the light')) return 'a how the light was accepted as a name'
+  if (repairPaintName('a how the light', 5) !== 'the light') return 'a how the light did not repair to the light'
+  if (extractThing('I want to see how the green reeds move in the wind', s, { preferWorld: false, verbs: true }) !== 'the green reeds')
+    return 'a wonder sentence with a trailing verb did not keep the real thing'
+  const st = q74Raw() as any
+  const sl = defaultSoul()
+  st.place = 'studio'
+  st.spot = spotOf('studio')
+  st.hour = 6.97
+  st.day = 16
+  st.paintPending = null
+  st.paintWaitUntil = null
+  st.made = []
+  st.paintTries = []
+  for (const key of ['thoughts', 'thoughtLog', 'dreams', 'interests', 'insights', 'wishes']) st[key] = []
+  st.wonders = [{ at: '2026-12-22T11:00:00.000Z', words: want, thing: 'how the light falls differently from another place' }]
+  const choice = chooseSubject(st, sl, new Date('2026-12-22T11:58:13.948Z'))
+  if (!paintNameAccepted(choice.subject, 5) || /\bhow\b/i.test(choice.subject)) return `chooseSubject gave a bad wonder subject: ${choice.subject}`
+  return null
+})
+
+// Check 590: a verb clause is refused and repaired or replaced by a real thing.
+check(590, 'a verb clause is refused as a title and falls back to its real thing', () => {
+  for (const bad of ['the green reeds move', 'the light change', 'the rings spread', 'the pencil straight']) {
+    if (paintNameAccepted(bad, 6)) return `a verb clause was accepted: ${bad}`
+    if (paintingTitleGood(bad)) return `a verb clause passed paintingTitleGood: ${bad}`
+  }
+  if (repairPaintName('the green reeds move', 5) !== 'the green reeds') return 'the green reeds clause did not repair'
+  if (repairPaintName('the light change', 5) !== 'the light') return 'the light change clause did not fall back to the light'
+  if (repairPaintName('the rings spread', 5) !== 'the rings') return 'the rings spread did not repair to the rings'
+  if (repairPaintName('the pencil straight', 5) !== 'the pencil') return 'the pencil straight did not repair to the pencil'
+  if (repairPaintName('some days', 5) !== '' || repairPaintName('few acts', 5) !== '') return 'a bare event phrase was given a made-up thing'
+  return null
+})
+
+// Check 591: glued article fragments and bare event phrases are refused.
+check(591, 'an article plus fragment is refused before storage', () => {
+  for (const bad of ['a how the light', 'a common type of sand', 'common type of sand', 'a full bucket along', 'i get brushes']) {
+    if (paintNameAccepted(bad, 6)) return `an article fragment was accepted: ${bad}`
+    if (paintingTitleGood(bad)) return `an article fragment passed paintingTitleGood: ${bad}`
+  }
+  if (repairPaintName('a common type of sand', 5) !== 'the sand') return 'a common type of sand did not repair to the sand'
+  if (repairPaintName('a full bucket along', 5) !== 'a bucket full of sand') return 'a full bucket along did not repair to the whole bucket'
+  if (repairPaintName('i get brushes', 5) !== 'the brushes') return 'i get brushes did not repair to the brushes'
+  return null
+})
+
+// Check 592: a bare number after the thing is refused and leaves only the thing.
+check(592, 'the house 36 is refused as a title and repairs to the house', () => {
+  if (paintNameAccepted('the house 36', 6)) return 'the house 36 was accepted'
+  if (paintingTitleGood('the house 36')) return 'the house 36 passed paintingTitleGood'
+  if (repairPaintName('the house 36', 5) !== 'the house') return `the house 36 repaired to ${repairPaintName('the house 36', 5)}`
+  return null
+})
+
+// Check 593: evening is refused at 15:xx and allowed at 18:xx; morning is
+// allowed at 08:xx and refused at 10:xx; true words and the 21:xx night stay.
+check(593, 'time words fit only inside their hour bands and near-edge words are dropped', () => {
+  if (paintTimeWordFitsHour('evening', 15.27) || paintTimeWordFitsHour('evening', 15.48) || paintTimeWordFitsHour('evening', 15.8))
+    return 'evening fitted at 15:xx'
+  if (!paintTimeWordFitsHour('evening', 18.32) || !paintTimeWordFitsHour('evening', 18.9)) return 'evening did not fit at 18:xx'
+  if (dropWrongPaintTimeWord('the water at evening', 15.8) !== 'the water') return 'the water at evening did not drop evening at 15:48'
+  if (dropWrongPaintTimeWord('the house at evening', 15.45) !== 'the house') return 'the house at evening did not drop evening at 15:27'
+  if (dropWrongPaintTimeWord('the new notice at evening', 18.32) !== 'the new notice at evening') return 'the new notice at evening lost its true time word'
+  if (!paintTimeWordFitsHour('morning', 8.08) || !paintTimeWordFitsHour('morning', 9.99)) return 'morning did not fit at 08:xx'
+  if (paintTimeWordFitsHour('morning', 10) || paintTimeWordFitsHour('morning', 10.2)) return 'morning still fitted at 10:xx edge'
+  if (dropWrongPaintTimeWord('the notebook at morning', 8.08) !== 'the notebook at morning') return 'the notebook at morning lost its true time word'
+  if (dropWrongPaintTimeWord('the notebook at morning', 10.1) !== 'the notebook') return 'the notebook at morning kept morning at 10:xx'
+  if (!paintTimeWordFitsHour('night', 21.92) || !paintTimeWordFitsHour('night', 21.72) || paintTimeWordFitsHour('night', 20.5))
+    return 'the night band lost a true 21:xx row or kept 20:30'
+  if (!paintTimeWordFitsHour('dusk', 18.9) || paintTimeWordFitsHour('dusk', 18.2) || paintTimeWordFitsHour('dusk', 20.1))
+    return 'the dusk sky band is wrong'
+  const t = uniqueTitle('the house', ['the house', 'the house at dawn', 'the house at dusk', 'another view of the house'], { hour: 15.45, day: 16, count: 2 })
+  if (/\bat evening\b/i.test(t)) return `uniqueTitle put evening on a 15:xx picture: ${t}`
+  return null
+})
+
+// Check 594: stored bad titles are repaired from each row's own data, the try
+// and made row carry one name, the true time rows stay, and soul mirror answers
+// are counted apart from creature rows.
+check(594, 'stored q74 titles repair from their own rows with one try and made name and separate counts', () => {
+  const s = q74Raw() as any
+  const ids = (s.made ?? []).map((m: any) => [m.id, m.at])
+  const shapes = (s.made ?? []).filter((m: any) => m.kind === 'painting').map((m: any) => JSON.stringify(m.drawing?.shapes))
+  const beforeBadNewest = s.paintTries.find((t: any) => t.at === '2026-12-22T11:58:13.948Z')
+  if (!beforeBadNewest || beforeBadNewest.title !== 'a how the light' || beforeBadNewest.subject !== 'a how the light')
+    return `the fixture newest try is wrong: ${JSON.stringify(beforeBadNewest?.title)}`
+  const beforeMis = s.made.find((m: any) => m.at === '2026-12-21T02:43:11.205Z')!
+  const beforeMisTry = s.paintTries.find((t: any) => t.id === beforeMis.id)!
+  if (beforeMis.title !== 'the house close up at night' || beforeMisTry.title !== 'wide the house')
+    return 'the fixture do not hold the 02:43 one-try mismatch'
+  const s2 = q74Raw() as any
+  s2.answers = s2.answers.filter((a: any) => /\b(a how the light|the green reeds move|the water at evening|the light change|the house at evening|wide the house)\b/i.test(a.words)).slice(0, 5)
+  if (!s2.answers.length) return 'the fixture has no stored answer about a bad painting title'
+  const soul = defaultSoul() as any
+  soul.memory.innerLife = { answers: JSON.parse(JSON.stringify(s2.answers)) }
+  const r = repairStoredPaintTitles(s2, soul)
+  if (r.changedMade <= 0 || r.changedTries <= 0) return `the repair changed no paint rows: ${r.changedMade}/${r.changedTries}`
+  if (r.unfixable < 4) return `the repair left only ${r.unfixable} unfixable rows, expected the four bare event tries at least`
+  if (!r.unfixableRows.every((x) => !x.title || /^(some days|few acts|the line)$/i.test(x.title)))
+    return `a real thing was counted unfixable: ${JSON.stringify(r.unfixableRows)}`
+  if (r.changedMade + r.changedTries !== r.changedRows) return 'the changed row totals do not add up'
+  if (r.changedCreatureAnswers < 0 || r.changedSoulAnswers < 0) return 'an answer count is negative'
+  const made = s2.made as any[]
+  const tries = s2.paintTries as any[]
+  if (JSON.stringify(made.map((m: any) => [m.id, m.at])) !== JSON.stringify(ids)) return 'the repair changed made ids or times'
+  const shapesAfter = made.filter((m: any) => m.kind === 'painting').map((m: any) => JSON.stringify(m.drawing?.shapes))
+  if (JSON.stringify(shapesAfter) !== JSON.stringify(shapes)) return 'the repair changed drawing shapes'
+  const newestMade = made.find((m: any) => m.at === '2026-12-22T11:58:13.948Z')!
+  const newestTry = tries.find((t: any) => t.at === '2026-12-22T11:58:13.948Z')!
+  if (newestMade.title !== 'the light' || newestMade.subject !== 'the light' || newestTry.title !== 'the light' || newestTry.subject !== 'the light')
+    return `the newest bad row did not become the light: ${newestMade.title}/${newestTry.title}`
+  if (newestMade.drawing?.title !== 'the light' || newestTry.drawing?.title !== 'the light') return 'the newest drawing title does not match the try'
+  if (!/^I picture the light in the middle as a lamp\b/.test(String(newestMade.source?.seeing ?? ''))) return `the newest seeing line is wrong: ${newestMade.source?.seeing}`
+  if (/\ba how the light\b/i.test(String(newestMade.source?.seeing ?? ''))) return 'the newest seeing line still holds the glued fragment'
+  const misMade = made.find((m: any) => m.at === '2026-12-21T02:43:11.205Z')!
+  const misTry = tries.find((t: any) => t.id === misMade.id)!
+  if (misMade.title !== 'the house close up at night' || misTry.title !== 'the house close up at night' || misTry.subject !== 'the house')
+    return `the 02:43 try and made do not share one name: ${misMade.title}/${misTry.title}/${misTry.subject}`
+  const reeds = made.find((m: any) => m.at === '2026-12-21T19:58:53.653Z')!
+  const reedsTry = tries.find((t: any) => t.id === reeds.id)!
+  if (reeds.title !== 'the green reeds' || reedsTry.title !== 'the green reeds' || reedsTry.subject !== 'the green reeds') return 'the green reeds row did not repair'
+  const water15 = made.find((m: any) => m.at === '2026-12-21T20:48:18.605Z')!
+  const waterTry = tries.find((t: any) => t.id === water15.id)!
+  if (water15.title !== 'the water' || waterTry.title !== 'the water' || waterTry.drawing?.title !== 'the water') return 'the 15:48 water row kept its evening word'
+  const house15 = tries.find((t: any) => t.at === '2026-12-20T20:27:44.571Z')!
+  if (house15.title !== 'the house') return `the 15:27 house try kept its evening word: ${house15.title}`
+  for (const [at, title] of [
+    ['2026-12-21T23:19:16.353Z', 'the new notice at evening'],
+    ['2026-12-21T23:54:05.081Z', 'the sky at dusk'],
+    ['2026-12-22T02:55:02.328Z', 'the bean at night'],
+    ['2026-12-22T13:05:11.122Z', 'the notebook at morning'],
+  ] as [string, string][]) {
+    const row = made.find((m: any) => m.at === at)
+    if (!row || row.title !== title) return `a true stored time title changed: ${at} -> ${row?.title}`
+  }
+  for (const m of made) {
+    if (m.kind !== 'painting') continue
+    if (m.title && !paintNameAccepted(m.title, 6)) return `a stored made title still breaks a rule: ${m.title}`
+    if (m.title && !paintNameAccepted(m.drawing?.title ?? '', 6)) return `a stored drawing title still breaks a rule: ${m.drawing?.title}`
+    if (m.title && m.drawing?.title !== m.title) return `a stored drawing title differs: ${m.at} ${m.title} / ${m.drawing?.title}`
+    const t = tries.find((x: any) => x.id === m.id) || tries.find((x: any) => x.at === m.at)
+    if (t && (t.title !== m.title || t.subject !== m.subject)) return `a try and made row carry two names at ${m.at}: ${t.title}/${m.title}`
+  }
+  for (const t of tries) {
+    if (!t.title && !t.subject) continue
+    if (!paintNameAccepted(t.title, 6)) return `a stored try title still breaks a rule: ${t.title}`
+    if (t.drawing && t.drawing.title !== t.title) return `a stored try drawing title differs: ${t.at} ${t.title} / ${t.drawing.title}`
+  }
+  const emptyTries = tries.filter((t: any) => !t.title || !t.subject)
+  if (emptyTries.length !== r.unfixable) return `the unfixable rows are ${emptyTries.length}, counted ${r.unfixable}`
+  if (r.changedCreatureAnswers <= 0) return 'the repair fixed no creature answer about a bad painting title'
+  if (r.changedSoulAnswers <= 0) return 'the repair fixed no soul mirror answer'
+  if (r.changedCreatureAnswers === r.changedSoulAnswers && soul.memory.innerLife.answers.length !== s2.answers.length)
+    return 'the creature and soul answer counts were not counted separately'
+  const again = repairStoredPaintTitles(s2, soul)
+  if (again.changedRows !== 0 || again.changedCreatureAnswers !== 0 || again.changedSoulAnswers !== 0 || again.changedFinished !== 0)
+    return `the stored title repair is not idempotent: ${JSON.stringify(again)}`
+  return null
+})
+
+// Check 595: the seeing line uses the same accepted name, never the old fragment.
+check(595, 'the seeing line uses the same accepted name in the middle sentence', () => {
+  const fixed = paintSeeingLine('I picture a how the light in the middle as a lamp in brown wood.', 'the light', 'lamp', { colors: ['brown'] as any })
+  if (fixed !== 'I picture the light in the middle as a lamp in brown wood.') return `the seeing line was not fixed: ${fixed}`
+  const reeds = rewritePaintSeeingSubject('I picture the green reeds move in the middle as a oval pool.', 'the green reeds')
+  if (reeds !== 'I picture the green reeds in the middle as a oval pool.') return `the reeds seeing line was not fixed: ${reeds}`
+  if (paintSeeingLine('I picture the water band edge as a strip.', 'the water', 'pond', { colors: ['blue'] as any }) !== 'I picture the water in the middle as a strip.')
+    return 'a seeing line without the middle phrase did not gain it'
+  if (paintSubjectAccepted('a how the light', 5) !== '' || paintSubjectAccepted('the green reeds move', 5) !== '')
+    return 'a bad subject was accepted'
+  if (paintSubjectAccepted('the light', 5) !== 'the light') return 'the real subject the light was refused'
+  return null
+})
+
+// Check 596: repairSoulPaintTitleAnswers repairs only mirror answers and counts them.
+check(596, 'the soul mirror answer repair is separate from creature rows and idempotent', () => {
+  const soul: any = defaultSoul()
+  soul.memory.innerLife = { answers: [{ at: '2026-12-22T12:00:00.000Z', words: 'I painted a how the light falls in the art studio.' }] }
+  const aliases = [{ old: 'a how the light', new: 'the light' }]
+  const changed = repairSoulPaintTitleAnswers(soul, aliases)
+  if (changed !== 1) return `the soul mirror repair changed ${changed} rows`
+  if (soul.memory.innerLife.answers[0].words !== 'I painted the light in the art studio.')
+    return `the soul mirror answer became ${soul.memory.innerLife.answers[0].words}`
+  if (repairSoulPaintTitleAnswers(soul, aliases) !== 0) return 'the soul mirror repair is not idempotent'
   return null
 })

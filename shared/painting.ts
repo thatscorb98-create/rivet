@@ -11,6 +11,7 @@ import {
   lookForSubject,
   isMapSceneSubject,
   isGenericMapSubject,
+  paintTimeFitsHour,
   type PaintLook,
 } from './subjects'
 import type { Made } from './zoo'
@@ -341,6 +342,9 @@ const PAINT_VERB_WORDS = new Set([
   'find', 'finds', 'found',
   'back', 'backs', 'backed',
   'move', 'moves', 'moved', 'moving',
+  'spread', 'spreads', 'spreading',
+  'get', 'gets', 'getting', 'got', 'gotten',
+  'straight',
   'change', 'changes', 'changed', 'changing',
   'shift', 'shifts', 'shifted', 'shifting',
   'sway', 'sways', 'swayed', 'swaying',
@@ -434,7 +438,7 @@ const paintKnownIndices = (words: string[]): Set<number> => {
 /** Things that are only a medium, a look, a gesture or a place, never a thing to draw. */
 const PAINT_NOT_A_THING = new Set([
   'place', 'time', 'way', 'part', 'thing', 'things', 'lot', 'bit', 'row', 'pile', 'stack', 'lap', 'turn',
-  'moment', 'day', 'morning', 'evening', 'night', 'picture', 'pictures', 'painting', 'paintings',
+  'moment', 'day', 'days', 'morning', 'evening', 'night', 'act', 'acts', 'picture', 'pictures', 'painting', 'paintings',
   'drawing', 'drawings', 'image', 'images', 'photo', 'photos', 'canvas', 'look', 'looks', 'watercolor',
   'watercolour', 'colour', 'color', 'paint', 'art', 'artwork',
 ])
@@ -472,6 +476,7 @@ const PAINT_TRAILING_VERBS = new Set([
   'trembles', 'shake', 'shakes', 'bloom', 'blooms', 'dance', 'dances', 'flicker', 'flickers', 'shimmer',
   'shimmers', 'sparkle', 'sparkles', 'flow', 'flows', 'roll', 'rolls', 'spin', 'spins', 'play', 'plays',
   'sing', 'sings', 'hum', 'hums', 'wait', 'waits', 'grow', 'grows',
+  'spread', 'spreads', 'straight', 'get', 'gets', 'got',
 ])
 
 const isGenericSubject = (raw: string): boolean => {
@@ -526,6 +531,9 @@ export function tidySubject(raw: unknown, maxWords = 4, objectHint = ''): string
   line = line.replace(/[.!?,;:]+$/g, '')
   // A self portrait is a real subject in his own word, never "a myself".
   if (/^(?:(?:a|an|the)\s+)?(?:myself|self[- ]?portrait|my own face)\b/i.test(line)) return 'myself'
+  // A wonder or question fragment ("how the light falls", "a how the light")
+  // is not a thing; the caller extracts the real thing inside it instead.
+  if (/^(?:(?:a|an|the)\s+)?(?:how|what|why|when|where|who|which)\b/i.test(line)) return ''
   line = line.split(/[,.;:!?·|]/)[0]
   // "the yard as the sun went down" cuts at the joining word "as" too
   line = line.split(/\s+as\b\s+.*$/i)[0]
@@ -671,6 +679,130 @@ export function tidySubject(raw: unknown, maxWords = 4, objectHint = ''): string
   return out
 }
 
+/** Adjectives and view words that are not part of a thing's plain name. */
+const STRAY_PAINT_WORDS = new Set([
+  'wide', 'close', 'up', 'low', 'down', 'left', 'right', 'above', 'dark', 'bright', 'dim', 'pale', 'high',
+])
+
+/** A plain name of the thing he drew: no trailing count, view word or mark. */
+export function cleanPaintName(raw: unknown): string {
+  let text = cleanLine(raw)
+    .replace(/\bCurbin\b/g, 'Corbin')
+    .replace(/\bcurbin\b/g, 'Corbin')
+    .replace(/[*_#`"]/g, '')
+    .replace(/[.,;:!?]+$/g, '')
+    .replace(/^(?:from\s+(?:the\s+)?(?:left|right|above|low down|low|below|high|away)|close up|wide)\s+/i, '')
+    .replace(/\s+in a wide(?:\s+in a wide)+(?:\s+view)?(?:\s+with\s+(?:a|an|the)\s+[a-z]+)?$/i, '')
+    .replace(/\s+in a wide$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  let words = text.split(/\s+/).filter(Boolean)
+  words = words.filter((w) => !/^\d+$/.test(w))
+  while (words.length > 2 && STRAY_PAINT_WORDS.has(words[0]!.toLowerCase()) && /^(?:the|a|an)$/i.test(words[1]!)) words.shift()
+  while (
+    words.length >= 3 &&
+    /^(?:the|a|an)$/i.test(words[0]!) &&
+    STRAY_PAINT_WORDS.has(words[1]!.toLowerCase()) &&
+    !STRAY_PAINT_WORDS.has(words[words.length - 1]!.toLowerCase())
+  ) {
+    words.splice(1, 1)
+  }
+  return words.join(' ').replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * True when a raw name is a short noun phrase for a real thing. Verb clauses,
+ * glued article fragments ("a how ...", "a common type of ..."), adjectives
+ * with no noun, dangling view words and bare numbers are refused before storage.
+ */
+export function paintNameAccepted(raw: unknown, maxWords = 6): boolean {
+  const line = cleanLine(raw).replace(/[*_#`"]/g, '').replace(/[.,;:!?]+$/g, '').trim()
+  if (!line) return false
+  const lower = line.toLowerCase()
+  if (/\b\d+\b/.test(lower)) return false
+  if (/^(?:i|we|he|she|they|you)\b/i.test(lower)) return false
+  if (/^(?:(?:a|an|the)\s+)?(?:how|what|why|when|where|who|which)\b/i.test(lower)) return false
+  if (/^(?:wide|close|low|high|dark|bright|dim|pale|some|few|many|several|most|all)\b/i.test(lower)) return false
+  if (/\b(?:type|kind|sort)\s+of\b/i.test(lower)) return false
+  const words = lower.replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
+  const last = words[words.length - 1] ?? ''
+  if (words.length === 2 && /^(?:a|an|the)$/i.test(words[0] ?? '') && new Set(['common', 'new', 'old', 'big', 'small', 'red', 'blue', 'green', 'dark', 'full', 'empty', 'nice', 'good', 'bad', 'real', 'plain', 'little', 'young', 'long', 'short', 'quiet', 'still', 'warm', 'cold']).has(last))
+    return false
+  if (words.length > 1 && (SUBJECT_LINKS.has(last) || PAINT_VERB_WORDS.has(last) || PAINT_TRAILING_VERBS.has(last))) return false
+  const tidy = tidySubject(line, maxWords)
+  if (tidy) return true
+  const cleaned = cleanPaintName(line)
+  if (!cleaned || cleaned === line) return false
+  const cleanedTidy = tidySubject(cleaned, maxWords)
+  return Boolean(cleanedTidy)
+}
+
+/** A strict drawable subject from a raw phrase, or empty when refused. */
+export function paintSubjectAccepted(raw: unknown, maxWords = 5): string {
+  const line = cleanLine(raw)
+  if (!line) return ''
+  if (!paintNameAccepted(line, maxWords)) return ''
+  const tidy = tidySubject(line, maxWords)
+  return tidy && paintNameAccepted(tidy, maxWords) ? tidy : ''
+}
+
+/**
+ * Repair a stored or captured phrase into a plain accepted name from its own
+ * words: strips a glued wh fragment, a pronoun clause, a type/kind phrase, a
+ * trailing verb or view word, and bare counts. Returns empty when no real thing
+ * is left ("some days", "few acts").
+ */
+export function repairPaintName(raw: unknown, maxWords = 5): string {
+  let line = cleanPaintName(raw)
+  if (!line) return ''
+  line = line.replace(/^(?:a|an|the)?\s*(?:how|what|why|when|where|who|which)\s+/i, '').trim()
+  line = line.replace(/^(?:i|we|he|she|they|you)\s+(?:get|gets|got|have|has|had|take|took|see|saw|watch|watched|paint|painted|make|made|draw|drew|find|found)\s+/i, '').trim()
+  line = line.replace(/^(?:(?:a|an|the)\s+)?(?:common\s+)?(?:type|kind|sort)\s+of\s+/i, '').trim()
+  // a clause after a joining word is not part of the thing
+  line = line.split(/\s+(?:in|on|at|with|from|to|into|by|across|along|under|over|through|while|when|as|and|but|that|which)\b\s+.*$/i)[0].trim() || line
+  line = line.replace(/\s+(?:in|on|at|with|from|to|into|by|across|along|under|over|through|while|when|as|and|but|that|which|the|a|an)\s*$/i, '').trim()
+  let words = line.split(/\s+/).filter(Boolean)
+  const badTail = new Set([...PAINT_TRAILING_VERBS, 'straight', 'spread', 'spreads', 'change', 'changes', 'along', 'get', 'gets', 'got'])
+  while (words.length > 2 && badTail.has(words[words.length - 1]!.toLowerCase())) words.pop()
+  if (!words.length) return ''
+  const candidate = words.join(' ')
+  if (paintNameAccepted(candidate, maxWords)) {
+    const tidy = tidySubject(candidate, maxWords)
+    if (tidy && paintNameAccepted(tidy, maxWords)) return tidy
+  }
+  const direct = repairPaintSubject(candidate, maxWords)
+  if (direct && paintNameAccepted(direct, maxWords)) return direct
+  return ''
+}
+
+/** Rewrite the picture sentence so it leads with the same accepted subject. */
+export function rewritePaintSeeingSubject(seeing: unknown, subject: unknown): string {
+  const line = cleanLine(seeing)
+  const subj = cleanLine(subject)
+  if (!line || !subj) return ''
+  if (!/^I picture\b/i.test(line)) return line
+  const fixed = line.replace(/^I picture\s+.*?\s+(?:in the middle\s+)?as\s+/i, `I picture ${subj} in the middle as `)
+  return fixed
+}
+
+/**
+ * The seeing sentence always names the accepted subject, never a bad title
+ * fragment, and always reads "I picture <thing> in the middle as ...".
+ */
+export function paintSeeingLine(
+  existing: unknown,
+  subject: string,
+  look: PaintLook,
+  comp?: { colors?: PaletteKey[] },
+): string {
+  const line = cleanLine(existing)
+  if (line && /^I picture\b/i.test(line)) {
+    const fixed = rewritePaintSeeingSubject(line, subject)
+    if (fixed && /^I picture\b.*\bin the middle as\b/i.test(fixed)) return fixed
+  }
+  return imaginePicture({ subject, look }, comp)
+}
+
 /**
  * Repair a stored subject clause like "the green reeds move" to its plain noun
  * phrase "the green reeds". A verb or an event phrase that cannot keep a real
@@ -794,22 +926,9 @@ export function paintLocalHour(value: unknown, fallback = 12): number {
   return Math.round((h + m / 60) * 100) / 100
 }
 
-/** True when the hour is really that part of the day. */
+/** True when the hour is really that part of the day with a one-hour margin. */
 export function paintTimeWordFitsHour(word: unknown, hour: number): boolean {
-  const w = cleanLine(word).toLowerCase()
-  const h = ((Number.isFinite(hour) ? hour : 12) % 24 + 24) % 24
-  if (!w) return true
-  // Each part of the day keeps a half-hour margin inside its edge, so a word
-  // never fits only just (20:35 is not dusk).
-  if (w === 'dawn' || w === 'sunrise') return h >= 5 && h < 7.5
-  if (w === 'morning' || w === 'early morning') return h >= 5.5 && h < 11.5
-  if (w === 'midday' || w === 'noon') return h >= 12 && h < 13.5
-  if (w === 'afternoon') return h >= 12.5 && h < 17.5
-  if (w === 'late afternoon') return h >= 15.5 && h < 17.5
-  if (w === 'evening' || w === 'dusk' || w === 'sunset') return h >= 18 && h < 20
-  if (w === 'night') return h >= 20.5 || h < 4.5
-  if (w === 'deep night') return h < 4
-  return true
+  return paintTimeFitsHour(cleanLine(word).toLowerCase(), hour)
 }
 
 /** The plain word for a palette colour key, or empty when the key is unknown. */
@@ -981,6 +1100,13 @@ export function extractThing(raw: string, state: CreatureState, opts: { preferWo
     if (world) return tidySubject(world, 5)
   }
   if (opts.verbs !== false) {
+    // a wonder sentence about how something looks names the thing after "how",
+    // never the question fragment itself: "how the light falls" -> "the light"
+    const how = text.match(/\bhow\s+((?:a|an|the)\s+[a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,3})/i)
+    if (how) {
+      const rawThing = repairPaintName(how[1] ?? '', 5)
+      if (rawThing && !isGenericSubject(rawThing)) return rawThing
+    }
     const patterns: RegExp[] = [
       /\b(?:wondered|wonders?|wondering)\s+about\s+([^:.!?]+)/i,
       /\b(?:paint(?:ed|ing)?|draw(?:ing|n)?|imagin(?:e|ed|ing))\s+(?:me\s+|us\s+|a\s+)?([^,.;!?]+)/i,
@@ -1021,7 +1147,7 @@ function subjectFromAsk(text: string, state: CreatureState): string {
 }
 
 function makeRaw(state: CreatureState, shelf: PaintShelf, subjectRaw: string, wordsRaw: string, whyRaw: string, extra: Partial<Raw> = {}): Raw | null {
-  const subject = tidySubject(subjectRaw, 5)
+  const subject = paintSubjectAccepted(subjectRaw, 5)
   if (!subject || isGenericSubject(subject)) return null
   const words = cleanLine(wordsRaw) || subject
   const look = extra.look && isPaintLook(extra.look) ? extra.look : isCoreSubject(subject) ? subject : lookForSubject(subject)
