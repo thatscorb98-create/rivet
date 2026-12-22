@@ -178,7 +178,14 @@ export function tidyGallery(state: CreatureState): string[] {
  */
 export function tidyJournal(state: CreatureState): string[] {
   const changed: string[] = []
+  const beatJournalAts = new Set(
+    (state.existenceBeats?.beats ?? [])
+      .filter((b) => b && b.kind === 'diary' && typeof b.journalAt === 'string')
+      .map((b) => String(b.journalAt)),
+  )
   for (const entry of state.journal ?? []) {
+    const isBeat = beatJournalAts.has(String(entry.at ?? '')) || /^reflection at \d{2}:\d{2}$/.test(String(entry.block ?? ''))
+    if (isBeat) continue
     const fixed = realWords(entry.text)
     if (fixed !== entry.text) {
       entry.text = fixed
@@ -1010,8 +1017,16 @@ export function tidySpeech(state: CreatureState): number {
     }
   }
 
+  const beatJournalAts = new Set(
+    (state.existenceBeats?.beats ?? [])
+      .filter((b) => b && b.kind === 'diary' && typeof b.journalAt === 'string')
+      .map((b) => String(b.journalAt)),
+  )
   for (const j of state.journal ?? []) {
     if (!j) continue
+    // A 30-minute diary beat is his own reflection, not a day-part page or a trace line.
+    const isBeat = beatJournalAts.has(String(j.at ?? '')) || /^reflection at \d{2}:\d{2}$/.test(String(j.block ?? ''))
+    if (isBeat) continue
     const block = plainJournalBlock(j.block)
     if (block !== j.block) {
       j.block = block

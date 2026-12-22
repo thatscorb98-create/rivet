@@ -22834,11 +22834,12 @@ await checkAsync(615, 'q77 diary beat: 3 to 6 real first-person sentences, times
     const rows = (q.journal ?? []).filter((j: any) => /^reflection at /.test(String(j.block ?? '')))
     if (rows.length !== 2) return `the two diary rows are not both stored before tidy: ${rows.length}`
     if (flat(String(rows[0].text)) === flat(String(rows[1].text))) return 'two diary slots wrote the same excerpt'
-    const beforeTidy = JSON.stringify(rows.map((r: any) => [r.at, r.text]))
+    const beforeTidy = JSON.stringify(rows.map((r: any) => [r.at, r.block, r.text]))
     tidyJournal(q)
+    tidyPlainText(q)
     const afterRows = (q.journal ?? []).filter((j: any) => /^reflection at /.test(String(j.block ?? '')))
-    if (afterRows.length !== 2) return `tidyJournal dropped a same-part diary beat row: ${afterRows.length}`
-    if (JSON.stringify(afterRows.map((r: any) => [r.at, r.text])) !== beforeTidy) return 'tidyJournal changed the diary beat rows'
+    if (afterRows.length !== 2) return `tidyJournal or tidyPlainText dropped a same-part diary beat row: ${afterRows.length}`
+    if (JSON.stringify(afterRows.map((r: any) => [r.at, r.block, r.text])) !== beforeTidy) return 'tidyJournal or tidyPlainText changed a diary beat row'
     return null
   } finally {
     rmSync(madeDir, { recursive: true, force: true })
