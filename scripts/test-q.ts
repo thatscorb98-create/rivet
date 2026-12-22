@@ -170,6 +170,7 @@ import {
 } from '../shared/asks'
 import { madePageHrefOk, repairMadePages } from './mind/brief'
 import { applySignals } from './signals'
+import { repairSelfAnsweredRequests, requestRows, smallRequest, waitingRequest } from '../shared/requests'
 import { lineReply, readWork, workOf } from './mind/work'
 import { fixIntent, localIntent, parseIntent } from './mind/intent'
 import { placeInText, placeLabelOf, placeNamesFromState, worldObjects } from '../shared/places'
@@ -22950,6 +22951,166 @@ check(618, 'q77 page pulse includes the journal and existence beat records so 30
   const now = new Date('2026-12-22T17:30:00Z')
   const text = buildDiaryExcerpt(q, now, existenceSlotOf(now))
   if (!text || diaryExcerptFault(text, q)) return `the q77 builder gave a bad excerpt: ${text}`
+  return null
+})
+
+
+// Check 619: a real want of his world is accepted as a request in his own words.
+check(619, 'q78 a world request in his own words is accepted and stays waiting for Corbin', () => {
+  for (const line of [
+    'a small lamp by the bean',
+    'a lantern for the path at night',
+    'a low bridge over the wet path',
+    'a bench under the tree in the shade',
+    'a hook for the bucket by the door',
+  ])
+    if (!smallRequest(line)) return `a real world want was refused: ${line}`
+  const s = blank()
+  s.place = 'garden'
+  const words = 'a small lamp by the bean so I can see it at night'
+  const r = perform({ state: s, soul: defaultSoul(), action: 'request', params: { text: words }, now: new Date('2026-12-22T18:50:00.000Z'), secs: 60, madeDir: '/tmp/rivet-test-made' })
+  if (!r.success) return `the real request was refused: ${r.message}`
+  const row = requestRows(s)[0]
+  if (!row || row.text !== words) return `his request words changed: ${JSON.stringify(row)}`
+  if (row.status !== 'waiting') return `the new request reads as ${row.status}`
+  if (row.day !== '2026-12-22') return `the request day is "${row.day}"`
+  return null
+})
+
+// Check 620: questions stay questions, never requests of his world.
+check(620, 'q78 questions are rejected as requests and stay questions', () => {
+  const questions = [
+    'how do I get brushes that do not leave streaks?',
+    'how do I get brushes that do not leave streaks',
+    'what would make the lamp stand by the bean?',
+    'why is the path wet by the door',
+    'where should I put a bench',
+    'which hook fits the bucket',
+    'can I have a new website?',
+    'please code a deeper loop for me',
+  ]
+  for (const q of questions) if (smallRequest(q)) return `a question or demand was taken as a request: ${q}`
+  const s = blank()
+  const r = perform({ state: s, soul: defaultSoul(), action: 'request', params: { text: 'how do I make a lamp for the bean?' }, now: new Date('2026-12-22T18:55:00.000Z'), secs: 60, madeDir: '/tmp/rivet-test-made' })
+  if (r.success) return 'a question was saved as a request'
+  if ((s as unknown as { hisRequests?: unknown[] }).hisRequests?.length) return 'a refused question made a request row'
+  return null
+})
+
+// Check 621: no self-answer path remains while Corbin has not answered.
+check(621, 'q78 no self-answer while Corbin has not answered', () => {
+  const s = blank()
+  const made = perform({ state: s, soul: defaultSoul(), action: 'request', params: { text: 'a bench under the tree' }, now: new Date('2026-12-22T19:00:00.000Z'), secs: 60, madeDir: '/tmp/rivet-test-made' })
+  if (!made.success) return `the request was refused: ${made.message}`
+  const offers = offersOf({ state: s, soul: defaultSoul() }, new Date('2026-12-22T19:01:00.000Z'))
+  if (offers.can.some((o) => o.name === 'settle')) return 'settle is still offered for his own request'
+  if (offers.can.some((o) => o.name === 'request')) return 'a second request is offered while one waits'
+  const settle = perform({ state: s, soul: defaultSoul(), action: 'settle', params: { verdict: 'agree', why: 'I want to answer my own request' }, now: new Date('2026-12-22T19:02:00.000Z'), secs: 60, madeDir: '/tmp/rivet-test-made' })
+  if (settle.success) return 'settle still answered his own request'
+  const row = requestRows(s)[0]
+  if (row.status !== 'waiting') return `the request did not stay waiting: ${row.status}`
+  if (row.answer) return 'a self-answer was stored'
+  const src = readFileSync('scripts/mind/act.ts', 'utf8')
+  if (/answerRequest\(state/.test(src)) return 'act.ts still calls a self-answer path'
+  return null
+})
+
+// Check 622: an answer signal with a request id marks that request answered and keeps Corbin's words.
+check(622, 'q78 answer signal with request id marks the request answered and keeps Corbin\'s words', () => {
+  const s = blank()
+  const request = perform({ state: s, soul: defaultSoul(), action: 'request', params: { text: 'a light to see the bean in the dark' }, now: new Date('2026-12-22T19:05:00.000Z'), secs: 60, madeDir: '/tmp/rivet-test-made' })
+  if (!request.success) return `the request was refused: ${request.message}`
+  const id = waitingRequest(s)?.id ?? ''
+  if (!id) return 'no waiting request id'
+  const answer = 'Use the small lantern by the bench tonight.'
+  const heard = applySignals(s, [{ id: 8001, at: '2026-12-22T19:10:00.000Z', kind: 'answer', target: id, text: answer }])
+  const row = requestRows(s)[0]
+  if (row.status !== 'answered') return `the request reads as ${row.status}`
+  if (row.answer !== answer) return `Corbin\'s words changed to "${row.answer}"`
+  if (row.answeredBy !== 'Corbin') return `the answer is credited to "${row.answeredBy}"`
+  if (row.answeredDay !== '2026-12-22') return `the answer day is "${row.answeredDay}"`
+  if (row.text !== 'a light to see the bean in the dark') return 'his request words changed'
+  if (waitingRequest(s)) return 'the answered request is still waiting'
+  if (!heard.some((l) => l.includes(answer) && /request/i.test(l))) return 'Rivet did not hear Corbin\'s answer'
+  if (!(s.heard ?? []).some((l) => l.includes(answer))) return 'the answer did not reach his heard lines for the next act'
+  if (!(s.chat ?? []).some((c) => c.from === 'person' && c.text === answer)) return 'Corbin\'s answer is not in chat'
+  return null
+})
+
+// Check 623: a second answer to the same request id does nothing.
+check(623, 'q78 a second answer to the same request id does nothing', () => {
+  const s = blank()
+  perform({ state: s, soul: defaultSoul(), action: 'request', params: { text: 'a jug for the watering can' }, now: new Date('2026-12-22T19:15:00.000Z'), secs: 60, madeDir: '/tmp/rivet-test-made' })
+  const id = waitingRequest(s)?.id ?? ''
+  const first = 'Put the blue jug by the watering can.'
+  applySignals(s, [{ id: 8002, at: '2026-12-22T19:20:00.000Z', kind: 'answer', target: id, text: first }])
+  const beforeRow = JSON.stringify(requestRows(s))
+  const beforeChat = JSON.stringify(s.chat ?? [])
+  const beforeHeard = JSON.stringify(s.heard ?? [])
+  const secondHeard = applySignals(s, [{ id: 8003, at: '2026-12-22T19:25:00.000Z', kind: 'answer', target: id, text: 'a second answer that must not stick' }])
+  if (JSON.stringify(requestRows(s)) !== beforeRow) return 'the second answer changed the request row'
+  if (JSON.stringify(s.chat ?? []) !== beforeChat) return 'the second answer added a chat line'
+  if (JSON.stringify(s.heard ?? []) !== beforeHeard) return 'the second answer added a heard line'
+  if (secondHeard.length) return `the second answer still produced heard lines: ${secondHeard.join(' | ')}`
+  if (requestRows(s)[0].answer !== first) return 'the first answer was overwritten'
+  return null
+})
+
+// Check 624: the asks tab renders an answer box and one button only on waiting rows, sends by request id, and never sends the same request twice.
+check(624, 'q78 asks tab shows input and send only for waiting rows and never sends the same request twice', () => {
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const start = js.indexOf('function requestsDom')
+  const end = js.indexOf("document.getElementById('askForm')", start)
+  const sheet = js.slice(start, end)
+  if (!sheet.includes('requestRows(s)')) return 'the asks tab does not read his world requests'
+  if (!sheet.includes("r.status === 'waiting'")) return 'the asks tab does not separate waiting rows'
+  if (!sheet.includes('data-request-id=')) return 'waiting request rows have no request id for the answer'
+  if (!sheet.includes('<input type="text"') || !sheet.includes('<button type="submit">send</button>')) return 'waiting rows have no text box and one send button'
+  if (!sheet.includes("const form = open") || !sheet.includes(": ''")) return 'the answer form is not limited to waiting rows'
+  if (!js.includes("sendSignal('answer', requestId, words)")) return 'the page does not send the answer through the real channel with the request id'
+  if (!js.includes('sentAnswers.has(key)') || !js.includes('sendingAnswers.has(key)')) return 'the page does not guard against answering the same request twice'
+  if (!js.includes("sentAnswers.set(key, words)")) return 'the page does not show the answer as sent'
+  const rows = readFileSync('src/enclosure.ts', 'utf8')
+  if (/<input|<form/.test(readFileSync('index.html', 'utf8').slice(readFileSync('index.html', 'utf8').indexOf('id="requestSheet"'), readFileSync('index.html', 'utf8').indexOf('id="moreSheet"')))) return 'the request pane has a static form instead of only waiting rows'
+  if (!rows.includes('askRows(s)')) return 'the asks list lost its questions'
+  // request rows: waiting first newest, answered under done with answer and day
+  const s = blank()
+  const host = s as unknown as { hisRequests?: unknown[] }
+  host.hisRequests = [
+    { id: 'q-old', text: 'a bench under the tree', at: '2026-12-21T10:00:00.000Z', status: 'waiting' },
+    { id: 'q-new', text: 'a lamp by the bean', at: '2026-12-22T10:00:00.000Z', status: 'waiting' },
+    { id: 'q-answered', text: 'a jug for the can', at: '2026-12-20T10:00:00.000Z', status: 'answered', answer: 'use the blue jug', answeredAt: '2026-12-21T09:00:00.000Z', answeredBy: 'Corbin' },
+  ]
+  const list = requestRows(s)
+  if (list.map((r) => r.id).join(',') !== 'q-new,q-old,q-answered') return `request rows are not open first newest then done: ${list.map((r) => r.id).join(',')}`
+  if (list[0].day !== '2026-12-22' || list[2].answeredDay !== '2026-12-21' || list[2].answer !== 'use the blue jug')
+    return 'request rows lost the day or Corbin\'s answer'
+  return null
+})
+
+// Check 625: the live fixture's old self-answered request is reopened for Corbin, and the request offer survives being behind on real work.
+check(625, 'q78 live fixture self-answer is reopened and the request offer is no longer stripped by the behind filter', () => {
+  const q = JSON.parse(readFileSync('scripts/fixtures/q78-requests-answer.json', 'utf8'))
+  const old = (q.hisRequests ?? []).find((r: { id?: string }) => r.id === 'q-1797831454198')
+  if (!old) return 'the fixture has no old request q-1797831454198'
+  if (old.text !== 'a light to see the bean in the dark') return 'the fixture request words changed'
+  if (old.answer !== 'I want to answer my own request') return 'the fixture does not hold the old self-answer'
+  const fixed = repairSelfAnsweredRequests(q)
+  if (!fixed.includes('q-1797831454198')) return 'the self-answered request was not reopened'
+  const row = requestRows(q).find((r: { id: string }) => r.id === 'q-1797831454198')
+  if (!row || row.status !== 'waiting') return `the reopened request reads as ${row?.status}`
+  if (row.text !== 'a light to see the bean in the dark') return 'reopening changed his words'
+  if (row.answer) return 'reopening kept the self-answer'
+  const id = row.id
+  applySignals(q, [{ id: 9001, at: '2026-12-22T19:30:00.000Z', kind: 'answer', target: id, text: 'The small lantern is on the bench for the bean.' }])
+  const answered = requestRows(q).find((r: { id: string }) => r.id === id)
+  if (!answered || answered.status !== 'answered' || answered.answer !== 'The small lantern is on the bench for the bean.')
+    return 'the reopened live request could not take Corbin\'s answer'
+  // even while behind on real work, request is offered again after Corbin answers
+  const offers = offersOf({ state: q, soul: defaultSoul() }, new Date('2026-12-22T20:00:00.000Z'))
+  if (!offers.can.some((o) => o.name === 'request')) return 'the request offer is still stripped while he is behind on real work'
+  if (offers.cannot.some((o) => o.name === 'request' && /behind on real work/i.test(o.why)))
+    return 'the behind-on-real-work filter still blocks request'
   return null
 })
 

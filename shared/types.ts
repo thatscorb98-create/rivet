@@ -2,6 +2,7 @@ import type { TidyRecord } from './tidy'
 import type { Interest } from './interests'
 import type { Aspiration, Dream, ExistAnswer, Insight } from './inner-life'
 import type { HisAsk } from './asks'
+import type { HisRequest } from './requests'
 import type { SandboxWork } from './sandbox'
 import type { KeepsakeState } from './keepsakes'
 import type { LookupRecord } from './lookup'
@@ -895,6 +896,8 @@ export type CreatureState = {
   ask?: AskLine | null
   /** every real ask he put to Corbin, in his own words, oldest first */
   hisAsks?: HisAsk[]
+  /** the things he wants in his world, in his own words, waiting for Corbin */
+  hisRequests?: HisRequest[]
   /** his sandbox work, kept in his own file: holes, mounds, bucket and wheelbarrow */
   sandbox?: SandboxWork
   /**

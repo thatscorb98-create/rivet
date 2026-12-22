@@ -1,6 +1,5 @@
 import type { CreatureState } from '../../shared/types'
 import { builtOf } from '../../shared/mind'
-import { waitingRequest } from '../../shared/requests'
 import { seenFrom } from '../../shared/yard'
 import { statueOf } from '../../shared/statue'
 import { spotOf } from '../../shared/zoo'
@@ -45,15 +44,6 @@ export function noticeOf(state: CreatureState, now: Date = new Date()): Notice |
   const board = host.board ?? []
   const made = host.made ?? []
   const changes = host.yardChanges ?? []
-
-  // his own request, still waiting, is the loudest thing in the yard
-  const waiting = waitingRequest(state)
-  if (waiting)
-    return {
-      line: `Your own request is still waiting: "${waiting.text ?? ''}".`,
-      want: ['settle', 'obey'],
-      about: 'request',
-    }
 
   // one of his own real things, near him or in a recent look: a page, a
   // painting, a built wish or a board pin he wrote himself

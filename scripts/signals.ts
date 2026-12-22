@@ -13,6 +13,7 @@
 import type { CreatureState } from '../shared/types'
 import { answerOpenAsk, openAskRows, openHisAsks, reconcileAsks } from '../shared/asks'
 import { addWonder } from '../shared/wonders'
+import { answerRequest, repairSelfAnsweredRequests, requestsOf } from '../shared/requests'
 
 const URL = 'https://rxvholyrcvdwgatdtlec.supabase.co'
 const KEY =
@@ -63,6 +64,7 @@ export async function writeLive(state: CreatureState): Promise<void> {
       chat: (state.chat ?? []).slice(-12),
       ask: state.ask ?? null,
       hisAsks: (state.hisAsks ?? []).slice(-60),
+      hisRequests: (state.hisRequests ?? []).slice(-60),
       sandbox: state.sandbox ?? (state.world as unknown as { sandbox?: unknown } | undefined)?.sandbox ?? null,
       board: (state.board ?? []).slice(-12),
       parkboard: state.parkboard ?? null,
@@ -123,6 +125,8 @@ const dayOf = (iso: string): number => Math.max(0, Math.round((Date.parse(iso) -
 /** Put the person's words into his chat, and say them in words he will read. */
 export function applySignals(state: CreatureState, signals: Signal[]): string[] {
   const heard: string[] = []
+  // an old self-answered request waits for Corbin again, keeping his words
+  repairSelfAnsweredRequests(state)
   const board = state.board ?? []
   const requests = state.requests ?? []
   let chat = state.chat ?? []
@@ -156,6 +160,32 @@ export function applySignals(state: CreatureState, signals: Signal[]): string[] 
         )
       }
     } else if (s.kind === 'answer') {
+      // A request answer is routed by its request id: only a waiting request
+      // takes it. A second answer to the same id does nothing at all.
+      const request = target ? requestsOf(state).find((r) => r.id === target) ?? null : null
+      if (request) {
+        if (request.status !== 'waiting') continue
+        if (!said) {
+          heard.push(`The person sent an empty answer. Your request "${request.text}" is still waiting for him.`)
+          continue
+        }
+        const answered = answerRequest(state, request.id, said, new Date(s.at))
+        if (!answered) continue
+        chat = [...chat, { at: s.at, from: 'person' as const, text: said }]
+        heard.push(
+          `The person answered your request "${answered.text}" on day ${answered.answeredDay ?? dayOf(s.at)} in his own words: "${answered.answer}". He answered you. Take it as settled and act on it.`,
+        )
+        continue
+      }
+      if (target) {
+        // an answer aimed at an id that is not a waiting request is not a
+        // request answer and must not close an open question by mistake
+        if (said) {
+          chat = [...chat, { at: s.at, from: 'person' as const, text: said }]
+          heard.push(`The person wrote to you: "${said}"`)
+        }
+        continue
+      }
       // His ask, answered in the person's own words. Corbin decides what
       // answers his ask: any non-empty line closes it, even a question back.
       // An empty answer is not an answer: the ask stays open.

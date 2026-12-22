@@ -22,7 +22,7 @@ import { defaultSoul } from '../shared/soul'
 import { perform } from './mind/act'
 import { emptyYard, growthOf, serializeYard, type YardChange } from '../shared/changes'
 import { readYardFile, saveYardFile } from './mind/yard-file'
-import { requestRows, smallRequest } from '../shared/requests'
+import { answerRequest, requestRows, smallRequest } from '../shared/requests'
 import { offersOf } from './mind/manifest'
 
 const soul = defaultSoul()
@@ -136,41 +136,45 @@ check(113, 'a request keeps his exact words, and the open one is at the top', ()
   const live = (s as unknown as { hisRequests?: { status: string; answer?: string; answeredAt?: string }[] }).hisRequests ?? []
   const settled = live[0]
   if (settled) {
-    settled.status = 'agreed'
+    settled.status = 'answered'
     settled.answer = 'the wind is worse at the fence'
     settled.answeredAt = '2026-12-14T12:05:00.000Z'
+    ;(settled as { answeredBy?: string }).answeredBy = 'Corbin'
   }
   const third = change(s, emptyYard(), 'request', { text: 'a jug for the watering can' }, new Date('2026-12-14T12:10:00.000Z'))
   if (!third.success) return `the third request was refused: ${third.message}`
   const rows2 = requestRows(s)
   if (rows2[0].text !== 'a jug for the watering can') return `the top row is "${rows2[0].text}"`
   if (rows2[1].text !== words) return `the second row is "${rows2[1].text}"`
-  if (rows2[1].status !== 'agreed') return 'the settled request is not marked'
+  if (rows2[1].status !== 'answered') return 'the answered request is not marked'
   return null
 })
 
-check(114, 'he settles his own request, and his reason is saved as he said it', () => {
+check(114, 'a request stays waiting for Corbin, and Corbin\'s answer is kept in his words', () => {
   const s = blank()
   const words = 'a flat stone by the pond to stand on'
   const made = change(s, emptyYard(), 'request', { text: words })
   if (!made.success) return `the request was refused: ${made.message}`
-  const noReason = change(s, emptyYard(), 'settle', { verdict: 'agree', why: 'yes' })
-  if (noReason.success) return 'he agreed to it with no reason of his own'
-  const reason = 'the ground there is soft and my feet sink'
-  const r = change(s, emptyYard(), 'settle', { verdict: 'agree', why: reason }, new Date('2026-12-14T12:20:00.000Z'))
-  if (!r.success) return `settling it was refused: ${r.message}`
+  // he cannot settle his own request any more
+  const self = change(s, emptyYard(), 'settle', { verdict: 'agree', why: 'the ground there is soft' }, new Date('2026-12-14T12:20:00.000Z'))
+  if (self.success) return 'he was allowed to answer his own request'
+  const waiting = requestRows(s)[0]
+  if (waiting.status !== 'waiting') return `after settle the request reads as ${waiting.status}`
+  if (waiting.answer) return 'a self-answer was kept on the waiting request'
+  // Corbin answers it by id, in his own words
+  const answer = 'use the flat stone by the reeds'
+  const answered = answerRequest(s, waiting.id, answer, new Date('2026-12-14T12:30:00.000Z'))
+  if (!answered) return 'Corbin\'s answer was refused'
   const row = requestRows(s)[0]
-  if (row.status !== 'agreed') return `it reads as ${row.status}`
+  if (row.status !== 'answered') return `it reads as ${row.status}`
   if (row.text !== words) return `his words changed to "${row.text}"`
-  if (row.answer !== reason) return `his reason was saved as "${row.answer}"`
-  // a refused request is refused, and it stays as he wrote it
-  const t = blank()
-  change(t, emptyYard(), 'request', { text: 'a plank shelf inside the house' })
-  const refused = change(t, emptyYard(), 'settle', { verdict: 'refuse', why: 'the wall is damp there' })
-  if (!refused.success) return `refusing it was refused: ${refused.message}`
-  const row2 = requestRows(t)[0]
-  if (row2.status !== 'refused') return `a refused request reads as ${row2.status}`
-  if (row2.answer !== 'the wall is damp there') return 'his refusal reason was not kept'
+  if (row.answer !== answer) return `Corbin\'s answer was saved as "${row.answer}"`
+  if (row.answeredBy !== 'Corbin') return `the answer was credited to "${row.answeredBy}"`
+  if (row.answeredDay !== '2026-12-14') return `the answer day is "${row.answeredDay}"`
+  // a second answer to the same request does nothing
+  if (answerRequest(s, waiting.id, 'a different answer', new Date('2026-12-14T12:40:00.000Z')))
+    return 'a second answer was accepted for the same request'
+  if (requestRows(s)[0].answer !== answer) return 'the first answer was overwritten'
   return null
 })
 
@@ -190,8 +194,7 @@ check(115, 'a demand on the person is not a request of his world', () => {
   change(s, emptyYard(), 'request', { text: 'a low wall of stones by the pond' })
   const offers = offersOf({ state: s, soul })
   const settle = offers.can.find((o) => o.name === 'settle')
-  if (!settle) return 'his waiting request is not on offer to settle'
-  if (!settle.line.includes('a low wall of stones by the pond')) return 'the offer does not carry his own words'
+  if (settle) return 'his own request is still offered to settle himself'
   if (offers.can.some((o) => o.name === 'request')) return 'a second request is on offer while one waits'
   // and a yard change is on offer beside his other acts, not instead of them
   const names = offers.can.map((o) => o.name)

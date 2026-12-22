@@ -55,7 +55,7 @@ import {
   type ChangeKind,
   type YardFile,
 } from '../../shared/changes'
-import { addRequest, answerRequest, smallRequest, waitingRequest } from '../../shared/requests'
+import { addRequest, smallRequest } from '../../shared/requests'
 import { FAILED_LOOKUP_NOTE, FOUND_LOOKUP_NOTE, FOUND_PART_NOTE, askLookupNote, hasOpenAsk, noteOnAsk, openHisAsks, plainAsk, recordAsk, sameAskSubject } from '../../shared/asks'
 import { isActLabel, shortLine } from '../../shared/words'
 import { cannotLineFor, questionAnswer, talkAnswer, varyOpening } from '../../shared/answers'
@@ -2647,39 +2647,21 @@ export function perform(args: ActArgs): ActionResult {
       )
     const made = addRequest(state, text, now)
     if (!made)
-      return no('One request at a time. Settle the one that is waiting before you ask for another.')
+      return no('One request at a time. Wait for Corbin\'s answer before you ask for another.')
     state.activity = 'writing one request for his yard'
     drift(state, { curiosity: -0.04, quiet: -0.02 }, -0.004)
-    return ok(`You asked for one thing: "${made.text}". It waits until you settle it.`, { request: made.text }, [
-      `The request stands in your own words: "${made.text}".`,
+    return ok(`You asked for one thing: "${made.text}". It waits for Corbin\'s answer.`, { request: made.text }, [
+      `The request stands in your own words: "${made.text}". It waits for Corbin.`,
     ])
   }
 
   /**
-   * He settles his own request: agreed or refused, with his reason.
+   * He no longer settles his own request: it stays waiting for Corbin.
    *
-   * His answer is kept as he said it. No act, no model and no request of the
-   * person writes this field.
+   * Kept as a refusal for old model answers, so no path can self-answer.
    */
   if (name === 'settle') {
-    const live = waitingRequest(state)
-    if (!live) return no('You have no request waiting to settle.')
-    const verdict = /^(agree|agreed|yes|a)$/i.test(String(params.verdict ?? '').trim())
-      ? 'agreed'
-      : /^(refuse|refused|no|r)$/i.test(String(params.verdict ?? '').trim())
-        ? 'refused'
-        : null
-    if (!verdict) return no('Say plainly whether you agree to it or refuse it.')
-    const settled = answerRequest(state, verdict, String(params.why ?? ''), now)
-    if (!settled)
-      return no('A verdict with no reason of your own is not an answer. Say why, in your own words.')
-    state.activity = verdict === 'agreed' ? 'agreeing to his own request' : 'refusing his own request'
-    drift(state, { quiet: -0.04, rest: 0.02 }, -0.003)
-    return ok(
-      `You ${verdict === 'agreed' ? 'agreed' : 'refused'} your own request: "${settled.text}". Your reason: ${settled.answer}`,
-      { request: settled.text, verdict },
-      [`It is ${verdict === 'agreed' ? 'agreed' : 'refused'} in your own words.`],
-    )
+    return no('A request stays waiting for Corbin. You do not answer your own request.')
   }
 
   if (name === 'use') {

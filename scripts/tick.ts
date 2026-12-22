@@ -67,6 +67,7 @@ import { normalizeActLog } from './mind/trace'
 import { ensureDayDream, ensureOwnAspirations, refreshInnerLife, repairVerbatimAspirations } from './mind/inner-life'
 import { syncProject } from '../shared/projects'
 import { repairWantWhys } from '../shared/wants'
+import { repairSelfAnsweredRequests } from '../shared/requests'
 import { SaveQueue, gitFileSha, publishStateGit, stateFileProblem, writeStateJson } from './mind/save'
 
 const arg = (name: string, fallback: string): string => {
@@ -352,6 +353,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (mergeOpenAsks(state)) {
     write(state)
     console.log('asks: merged a repeated open question into the older ask')
+  }
+  const requestRepairs = repairSelfAnsweredRequests(state)
+  if (requestRepairs.length) {
+    write(state)
+    console.log(`requests: reopened ${requestRepairs.length} self-answered request(s) for Corbin`)
   }
   const askNoteFixes = repairAskNotes(state)
   if (askNoteFixes.length) {

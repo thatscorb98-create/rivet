@@ -1346,15 +1346,12 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
       needsParam: true,
     })
 
-  // one request of his own, in his own words, and his own answer to it
+  // one request of his own, in his own words; it waits for Corbin, never self-answered
   const live = waitingRequest(state)
   if (live)
-    can.push({
-      name: 'settle',
-      label: `settling his own request: ${clip(live.text, 6)}`,
-      line: `you have one request of your own waiting: "${live.text}". Settle it yourself: "verdict" is agree or refuse, and "why" is your reason in your own words, two words or more`,
-      secs: 25,
-      needsParam: true,
+    cannot.push({
+      name: 'request',
+      why: `one request of yours is still waiting for Corbin: "${clip(live.text, 8)}". Wait for his answer before you ask again`,
     })
   else if (within(REQUEST_EVERY_MINS, lastRequestAt(state)))
     cannot.push({
@@ -1543,7 +1540,7 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
   // the list before any rule takes one off, so a still act can always be put back
   const shapeStart = [...can]
   const refuseByRhythm = (o: Offer): void => {
-    if (o.name === 'obey' || TIDY_ACTION_SET.has(String(o.name))) return
+    if (o.name === 'obey' || o.name === 'request' || TIDY_ACTION_SET.has(String(o.name))) return
     // the two loop rules: never the same kind in the same place twice running, and
     // never three of one kind in a row
     const loop = loopReason(acts, o.name, o.name === 'walk' ? (o.param ?? '') : f.place)
@@ -1603,7 +1600,7 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
       // a ripe plant to pick, a row to seed, a dry row to water: that is real work
       // too, and Corbin's tenth rule made it the work of the day. It never counts
       // as the filler a loud want takes off the list.
-      if (o.name === 'obey' || MAKING.has(o.name) || STILL.has(o.name)) continue
+      if (o.name === 'obey' || o.name === 'request' || MAKING.has(o.name) || STILL.has(o.name)) continue
       if (['pick', 'plant', 'water', 'sculpt', 'weed', 'rake', 'stack', 'porch', 'lakeside'].includes(o.name)) continue
       if (LANDMARK_JOB_NAMES.has(o.name)) continue
       // a walk is how he reaches anything at all: it is never the filler that a

@@ -12,6 +12,7 @@ import { BUILT_AT, applyBenchStage, makeBuild } from './built'
 import { onLive } from './mind-view'
 import { sayThought as sayTop } from './thought-strip'
 import { askRows, hasOpenAsk, type HisAsk } from '../shared/asks'
+import { requestRows } from '../shared/requests'
 import type { SandboxWork } from '../shared/sandbox'
 import type { YardChange } from '../shared/changes'
 import { stripLineOf, topLineOf } from '../shared/words'
@@ -122,6 +123,9 @@ function sortNewest<T extends { at?: string; id?: string }>(items: T[]): T[] {
   let madeLimit = 3
 /** how many ask rows are on screen: 3 to start, 3 more per tap */
 let askLimit = 3
+/** answers already sent from this page, keyed by request id or ask id, so one row is never sent twice */
+const sentAnswers = new Map<string, string>()
+const sendingAnswers = new Set<string>()
   const newest = (s: Live | null, kind: Made['kind']): Made | undefined =>
     madeList(s).find((m) => m.kind === kind)
 
@@ -707,9 +711,48 @@ export async function startEnclosure(): Promise<void> {
   function requestsDom(s: Live) {
     const list = document.getElementById('requestList')
     if (!list) return
-    const rows = askRows(s)
+    const requests = requestRows(s)
+    const asks = askRows(s)
+    type SheetRow = {
+      kind: 'request' | 'question'
+      id: string
+      text: string
+      status: 'waiting' | 'done'
+      day: string
+      about: string
+      answer: string
+      answeredDay: string
+    }
+    const rowOfRequest = (r: (typeof requests)[number]): SheetRow => ({
+      kind: 'request',
+      id: r.id,
+      text: r.text,
+      status: r.status === 'waiting' ? 'waiting' : 'done',
+      day: r.day,
+      about: 'a thing he wants in his world',
+      answer: r.answer,
+      answeredDay: r.answeredDay,
+    })
+    const rowOfAsk = (r: (typeof asks)[number]): SheetRow => ({
+      kind: 'question',
+      id: r.id,
+      text: r.text,
+      status: r.status === 'open' ? 'waiting' : 'done',
+      day: r.day,
+      about: r.aboutLabel,
+      answer: r.answer,
+      answeredDay: r.answeredDay,
+    })
+    // wait for his world first: open requests, open questions, then done rows
+    const rows: SheetRow[] = [
+      ...requests.filter((r) => r.status === 'waiting').map(rowOfRequest),
+      ...asks.filter((r) => r.status === 'open').map(rowOfAsk),
+      ...requests.filter((r) => r.status !== 'waiting').map(rowOfRequest),
+      ...asks.filter((r) => r.status !== 'open').map(rowOfAsk),
+    ]
     const shown = rows.slice(0, Math.min(askLimit, rows.length))
-    const sig = `${askLimit}|${rows.map((r) => `${r.id}:${r.status}:${r.answer}:${r.answeredAt}:${r.about}`).join('|')}`
+    const sentSig = [...sentAnswers.entries()].map(([k, v]) => `${k}=${v}`).join(',')
+    const sig = `${askLimit}|${rows.map((r) => `${r.kind}:${r.id}:${r.status}:${r.answer}:${r.answeredDay}:${r.about}`).join('|')}|${sentSig}`
     if (list.dataset.sig === sig) return
     list.dataset.sig = sig
     const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -717,19 +760,30 @@ export async function startEnclosure(): Promise<void> {
       list.innerHTML = '<li class="none">he has not asked for anything yet</li>'
       return
     }
-    const rowHtml = (r: (typeof rows)[number]): string => {
-      const open = r.status === 'open'
+    const rowHtml = (r: SheetRow): string => {
+      const open = r.status === 'waiting'
       const status = open ? 'waiting' : 'done'
+      const key = r.kind === 'question' ? `ask:${r.id}` : r.id
+      const tag = r.kind === 'request' ? 'request' : 'question'
       const told = open
         ? ''
         : `<span class="askAnswer">Corbin said: ${esc(r.answer)}</span><em>answered ${esc(r.answeredDay)}</em>`
-      return `<li class="mind ${open ? 'thought' : 'action'} wantRow" data-status="${r.status}"><span class="tag wantBadge ${status}">${status}</span><span class="what">${esc(r.text)}</span><em>asked ${esc(r.day)} · ${esc(r.aboutLabel)}</em>${told}</li>`
+      const sentWords = sentAnswers.get(key)
+      const form = open
+        ? sentWords !== undefined
+          ? `<span class="askAnswer">sent: ${esc(sentWords)}</span><em>on its way to him</em>`
+          : r.kind === 'request'
+            ? `<form class="ask answerForm" data-request-id="${esc(r.id)}"><input type="text" maxlength="240" placeholder="your answer for this request" aria-label="answer his request" /><button type="submit">send</button></form>`
+            : `<form class="ask answerForm" data-ask-id="${esc(r.id)}"><input type="text" maxlength="240" placeholder="your answer for this question" aria-label="answer his question" /><button type="submit">send</button></form>`
+        : ''
+      const meta = r.kind === 'request' ? `asked ${esc(r.day)}` : `asked ${esc(r.day)} · ${esc(r.about)}`
+      return `<li class="mind ${open ? 'thought' : 'action'} wantRow" data-kind="${tag}" data-status="${status}"><span class="tag wantBadge ${status}">${status}</span><span class="what">${esc(r.text)}</span><em>${meta}</em>${told}${form}</li>`
     }
-    const openRows = shown.filter((r) => r.status === 'open')
-    const closedRows = shown.filter((r) => r.status === 'answered')
+    const openRows = shown.filter((r) => r.status === 'waiting')
+    const doneRows = shown.filter((r) => r.status === 'done')
     let html = ''
     if (openRows.length) html += `<li class="askGroup">waiting</li>${openRows.map(rowHtml).join('')}`
-    if (closedRows.length) html += `<li class="askGroup">done</li>${closedRows.map(rowHtml).join('')}`
+    if (doneRows.length) html += `<li class="askGroup">done</li>${doneRows.map(rowHtml).join('')}`
     if (rows.length > shown.length)
       html += '<li class="askMore"><button class="tiny" id="requestShowMore" type="button">Show more</button></li>'
     list.innerHTML = html
@@ -836,7 +890,7 @@ export async function startEnclosure(): Promise<void> {
     if (sheetEl) sheetEl.dataset.pane = activePane
     const counts: Record<string, number> = {
       chatSheet: (s.chat ?? []).length,
-      requestSheet: askRows(s).length,
+      requestSheet: requestRows(s).length + askRows(s).length,
       moreSheet: madeList(s).length,
       diarySheet: diaryOf(s).length,
     }
@@ -847,19 +901,55 @@ export async function startEnclosure(): Promise<void> {
       }
     }
     for (const dot of Array.from(document.querySelectorAll('[data-ask-dot]'))) {
-      ;(dot as HTMLElement).hidden = !hasOpenAsk(s)
+      ;(dot as HTMLElement).hidden = !hasOpenAsk(s) && !requestRows(s).some((r) => r.status === 'waiting')
     }
   }
 
   document.getElementById('requestList')?.addEventListener('click', (event) => {
     const button = (event.target as HTMLElement | null)?.closest('button')
     if (!button || button.id !== 'requestShowMore') return
-    const total = state ? askRows(state).length : 0
+    const total = state ? requestRows(state).length + askRows(state).length : 0
     if (askLimit >= total) return
     askLimit = Math.min(total, askLimit + 3)
     const list = document.getElementById('requestList')
     if (list) delete list.dataset.sig
     if (state) requestsDom(state)
+  })
+
+  document.getElementById('requestList')?.addEventListener('submit', async (event) => {
+    const form = (event.target as HTMLElement | null)?.closest('form.answerForm') as HTMLFormElement | null
+    if (!form) return
+    event.preventDefault()
+    const requestId = form.dataset.requestId ?? ''
+    const askId = form.dataset.askId ?? ''
+    const key = requestId || `ask:${askId}`
+    if (!key || key === 'ask:' || sentAnswers.has(key) || sendingAnswers.has(key)) return
+    const input = form.querySelector('input') as HTMLInputElement | null
+    const button = form.querySelector('button') as HTMLButtonElement | null
+    const words = (input?.value ?? '').replace(/\s+/g, ' ').trim().slice(0, 240)
+    if (!words) return
+    // never send an answer for a row that is already done
+    if (state) {
+      if (requestId && requestRows(state).find((r) => r.id === requestId)?.status !== 'waiting') return
+      if (askId && askRows(state).find((r) => r.id === askId)?.status !== 'open') return
+    }
+    sendingAnswers.add(key)
+    if (input) input.disabled = true
+    if (button) button.disabled = true
+    try {
+      const ok = await sendSignal('answer', requestId, words)
+      if (ok) {
+        sentAnswers.set(key, words)
+        const list = document.getElementById('requestList')
+        if (list) delete list.dataset.sig
+        if (state) requestsDom(state)
+      } else {
+        if (input) input.disabled = false
+        if (button) button.disabled = false
+      }
+    } finally {
+      sendingAnswers.delete(key)
+    }
   })
 
   /** The park notice board line Corbin saved, shown above what he made. */
