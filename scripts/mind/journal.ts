@@ -35,6 +35,7 @@ type PlanLike = {
 
 type JournalState = {
   journal?: JournalLike[]
+  existenceBeats?: { beats?: { kind?: string; journalAt?: string }[] }
   plan?: PlanLike
   hour?: number
   localDate?: string
@@ -339,6 +340,11 @@ export function tidyJournal(state: JournalState): string[] {
   const seenBlock = new Set<string>()
   const keptReversed: JournalLike[] = []
   const changes: string[] = []
+  const beatJournalAts = new Set(
+    (state.existenceBeats?.beats ?? [])
+      .filter((b) => b && b.kind === 'diary' && typeof b.journalAt === 'string')
+      .map((b) => String(b.journalAt)),
+  )
   const summary = daySummarySentence(state)
   const fallbackSummary = journalSentenceGood(summary) ? summary : 'I kept to my day in the yard and did what I could.'
   for (const entry of [...list].reverse()) {
@@ -360,7 +366,9 @@ export function tidyJournal(state: JournalState): string[] {
     const flatBlock = flat(String(block ?? ''))
     const blockKey = flatBlock ? `${dayKeyPart}|${flatBlock}` : ''
     const key = flat(text)
-    if (!key || seenText.has(key) || (partKey && seenPart.has(partKey)) || (blockKey && seenBlock.has(blockKey))) {
+    // 30-minute diary beats are one per slot, so several live in the same day part
+    const isBeat = beatJournalAts.has(String(entry.at ?? '')) || /^reflection at \d{2}:\d{2}$/.test(String(block ?? ''))
+    if (!key || seenText.has(key) || (!isBeat && partKey && seenPart.has(partKey)) || (blockKey && seenBlock.has(blockKey))) {
       changes.push(`dropped duplicate journal line "${text.slice(0, 60)}"`)
       continue
     }
@@ -386,7 +394,7 @@ export function tidyJournal(state: JournalState): string[] {
       changes.push(`diary source marked own: ${text.slice(0, 60)}`)
     }
     seenText.add(flat(text))
-    if (partKey) seenPart.add(partKey)
+    if (partKey && !isBeat) seenPart.add(partKey)
     if (blockKey) seenBlock.add(blockKey)
     keptReversed.push(entry)
   }

@@ -16,9 +16,6 @@ import type { SandboxWork } from '../shared/sandbox'
 import type { YardChange } from '../shared/changes'
 import { stripLineOf, topLineOf } from '../shared/words'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
-import { cleanInterestWords } from '../shared/interests'
-import { cleanInnerWords, type Aspiration, type Dream, type ExistAnswer, type Insight } from '../shared/inner-life'
-import { groupThoughts, liveThoughtsOf, type ThoughtTopic } from '../shared/thought-topics'
 
 /** The parts of his file that the page reads and older files may not have. */
 type Soul = {
@@ -88,11 +85,6 @@ type Live = CreatureState & {
   hisAsks?: HisAsk[]
   /** his sandbox work: holes, mounds, bucket and wheelbarrow */
   sandbox?: SandboxWork
-  /** his inner life, mirrored from his soul: real words only */
-  insights?: Insight[]
-  dreams?: Dream[]
-  aspirations?: Aspiration[]
-  answers?: ExistAnswer[]
 }
 
 /**
@@ -399,10 +391,9 @@ export async function startEnclosure(): Promise<void> {
     }
   }
 
-  // ---- one bottom sheet: the five tabs live inside it -----------------------
+  // ---- one bottom sheet: the four tabs live inside it -----------------------
 
   const panes: [string, string][] = [
-    ['thoughtBtn', 'thoughtSheet'],
     ['requestsBtn', 'requestSheet'],
     ['chatBtn', 'chatSheet'],
     ['moreBtn', 'moreSheet'],
@@ -434,10 +425,6 @@ export async function startEnclosure(): Promise<void> {
   }
   const saved = readSheet()
   let activePane = saved.pane
-  // his mind opens as a topic list; a topic opens newest first, 3 thoughts at a time
-  let openTopic = ''
-  let topicLimit = 3
-  let currentTopics: ThoughtTopic[] = []
   const viewH = (): number => window.innerHeight || 844
   const restHeight = (): number => Math.round(viewH() * OPEN_FRAC)
   // the closed bar's real height, including any safe area
@@ -496,14 +483,6 @@ export async function startEnclosure(): Promise<void> {
       button?.setAttribute('tabindex', on ? '0' : '-1')
     }
     if (state) sheetCountsDom(state)
-    // opening his mind always starts at the top of the topic list, biggest first
-    if (id === 'thoughtSheet') {
-      openTopic = ''
-      topicLimit = 3
-      const list = document.getElementById('thoughtList')
-      if (list) delete list.dataset.sig
-      if (state) thoughtsDom(state)
-    }
     // what he asks for starts at its newest three rows each time it opens
     if (id === 'requestSheet') {
       askLimit = 3
@@ -857,7 +836,6 @@ export async function startEnclosure(): Promise<void> {
     if (sheetEl) sheetEl.dataset.pane = activePane
     const counts: Record<string, number> = {
       chatSheet: (s.chat ?? []).length,
-      thoughtSheet: liveThoughtsOf(s as unknown as CreatureState).length,
       requestSheet: askRows(s).length,
       moreSheet: madeList(s).length,
       diarySheet: diaryOf(s).length,
@@ -872,166 +850,6 @@ export async function startEnclosure(): Promise<void> {
       ;(dot as HTMLElement).hidden = !hasOpenAsk(s)
     }
   }
-
-  /** His current interests: a short plain list, newest first, his own words only. */
-  function interestsDom(s: Live) {
-    const block = document.getElementById('interestBlock')
-    const list = document.getElementById('interestList')
-    if (!block || !list) return
-    const rows = [...(s.interests ?? [])]
-      .filter((i) => i && typeof i.thing === 'string' && i.likeCount >= 3)
-      .map((i) => ({ ...i, thing: cleanInterestWords(i.thing, 120) }))
-      .filter((i) => i.thing)
-      .sort((a, b) => Date.parse(b.formedAt || b.lastLikeAt || '') - Date.parse(a.formedAt || a.lastLikeAt || ''))
-    const sig = rows.map((r) => r.thing).join('|')
-    if (list.dataset.sig === sig && block.dataset.sig === String(rows.length ? 1 : 0)) return
-    list.dataset.sig = sig
-    block.dataset.sig = String(rows.length ? 1 : 0)
-    if (!rows.length) {
-      block.hidden = true
-      list.innerHTML = ''
-      return
-    }
-    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    block.hidden = false
-    list.innerHTML = rows.map((r) => `<li class="mind interest"><span class="what">${esc(r.thing)}</span></li>`).join('')
-  }
-
-  /** His inner life: short plain lists, newest first, his own words and the date. */
-  function innerDom(s: Live) {
-    const when = (iso?: string): string => {
-      const at = String(iso ?? '')
-      return at.length >= 16 ? `${at.slice(0, 10)} ${at.slice(11, 16)}` : at.slice(0, 10)
-    }
-    const newest = <T extends { at?: string }>(items: T[]): T[] =>
-      [...items].sort((a, b) => Date.parse(b.at ?? '') - Date.parse(a.at ?? ''))
-    const insights = newest((s.insights ?? []).filter((i) => i && i.alive !== false && cleanInnerWords(i.words, 240) && (i.events?.length ?? 0) >= 3))
-    const dreams = newest((s.dreams ?? []).filter((d) => d && cleanInnerWords(d.words, 200)))
-    const aspirations = newest((s.aspirations ?? []).filter((a) => a && a.alive !== false && cleanInnerWords(a.words, 200)))
-    const answers = newest((s.answers ?? []).filter((a) => a && cleanInnerWords(a.words, 500)))
-    const sig = JSON.stringify([
-      insights.map((i) => [i.words, i.at]),
-      dreams.map((d) => [d.words, d.at, d.doneAt ?? '']),
-      aspirations.map((a) => [a.words, a.at]),
-      answers.map((a) => [a.words, a.at]),
-    ])
-    const host = document.getElementById('innerBlock')
-    if (!host || host.dataset.sig === sig) return
-    host.dataset.sig = sig
-    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    const paint = (id: string, rows: { words: string; note: string }[]): void => {
-      const list = document.getElementById(id)
-      if (!list) return
-      list.innerHTML = rows.length
-        ? rows
-            .map((r) => `<li class="mind inner"><span class="what">${esc(r.words)}</span><em class="innerWhen">${esc(r.note)}</em></li>`)
-            .join('')
-        : '<li class="none">nothing yet</li>'
-    }
-    paint('insightList', insights.map((i) => ({ words: cleanInnerWords(i.words, 240), note: when(i.at) })))
-    paint('dreamList', dreams.map((d) => ({
-      words: cleanInnerWords(d.words, 200),
-      note: d.doneAt ? `${when(d.at)} · done ${when(d.doneAt)}` : when(d.at),
-    })))
-    paint('aspirationList', aspirations.map((a) => ({ words: cleanInnerWords(a.words, 200), note: when(a.at) })))
-    paint('answerList', answers.map((a) => ({ words: cleanInnerWords(a.words, 500), note: when(a.at) })))
-  }
-
-  function thoughtsDom(s: Live) {
-    const list = document.getElementById('thoughtList')
-    if (!list) return
-    const sheet = document.getElementById('thoughtSheet')
-    // His own thoughts only, read from thoughtLog with the same filters as his
-    // mind: object captions, bare prop labels, activity recaps and the journal
-    // (the activity log) never feed the thoughts tab. liveThoughtsOf is oldest
-    // first; the page shows the newest thought at the top.
-    const lines = liveThoughtsOf(s as unknown as CreatureState)
-      .filter((e) => !noise(e.text))
-      .reverse()
-    const topics = groupThoughts(s as unknown as CreatureState, lines)
-    currentTopics = topics
-    if (openTopic && !topics.some((t) => t.name === openTopic)) {
-      openTopic = ''
-      topicLimit = 3
-    }
-    const active = topics.find((t) => t.name === openTopic)
-    const reflection = active ? ((s.topics ?? []).find((t) => t.name === active.name)?.reflection ?? '') : ''
-    const sig = active
-      ? `topic|${active.name}|${topicLimit}|${reflection}|${active.thoughts.map((t) => `${t.at}:${t.text}`).join('|')}`
-      : `list|${topics.map((t) => `${t.name}=${t.count}@${t.latestAt}`).join('|')}`
-    if (list.dataset.sig === sig) return
-    list.dataset.sig = sig
-    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    const attr = (v = '') => esc(v).replace(/"/g, '&quot;')
-    sheet?.classList.toggle('topic-open', Boolean(active))
-    if (!active) {
-      list.className = 'chat topicList'
-      list.innerHTML = topics.length
-        ? topics
-            .map(
-              (t) =>
-                `<li class="topicRow"><button class="topicBtn" type="button" data-topic="${attr(t.name)}"><span class="topicName">${esc(t.name)}</span><span class="topicCount"> - ${t.count}</span></button></li>`,
-            )
-            .join('')
-        : '<li class="none">no thought yet</li>'
-      return
-    }
-    const shown = active.thoughts.slice(0, Math.min(topicLimit, active.thoughts.length))
-    const more = active.thoughts.length > shown.length
-    list.className = 'chat topicDetail'
-    list.innerHTML =
-      `<li class="topicBar"><button class="tiny topicBack" type="button" data-topic-back="1">all topics</button><span class="topicTitle">${esc(active.name)} - ${active.count}</span>${more ? '<button class="tiny topicMore" id="topicShowMore" type="button">Show more</button>' : ''}</li>` +
-      (reflection
-        ? `<li class="topicReflection"><span class="tag">WHY IT KEEPS COMING BACK</span><p>${esc(reflection)}</p></li>`
-        : '') +
-      shown
-        .map(
-          (e) =>
-            `<li class="mind thought"><span class="tag">THOUGHT</span><span class="what">${esc(e.text)}</span><em data-at="${attr(e.at)}">${ago(e.at)}</em></li>`,
-        )
-        .join('')
-  }
-
-  document.getElementById('thoughtList')?.addEventListener('click', (event) => {
-    const button = (event.target as HTMLElement | null)?.closest('button')
-    if (!button) return
-    const list = document.getElementById('thoughtList')
-    const redraw = () => {
-      if (list) delete list.dataset.sig
-      if (state) thoughtsDom(state)
-    }
-    if (button.dataset.topic) {
-      openTopic = button.dataset.topic
-      topicLimit = 3
-      redraw()
-      if (sheetBody) sheetBody.scrollTop = 0
-      return
-    }
-    if (button.dataset.topicBack) {
-      openTopic = ''
-      topicLimit = 3
-      redraw()
-      if (sheetBody) sheetBody.scrollTop = 0
-      return
-    }
-    if (button.id === 'topicShowMore') {
-      const active = currentTopics.find((t) => t.name === openTopic)
-      if (!active || topicLimit >= active.thoughts.length) return
-      topicLimit = Math.min(active.thoughts.length, topicLimit + 3)
-      redraw()
-    }
-  })
-
-  // each inner-life heading is a real button: one tap opens or closes its list
-  document.getElementById('innerBlock')?.addEventListener('click', (event) => {
-    const button = (event.target as HTMLElement | null)?.closest('button.innerToggle') as HTMLButtonElement | null
-    if (!button) return
-    const list = document.getElementById(button.getAttribute('aria-controls') ?? '')
-    if (!list) return
-    const open = button.getAttribute('aria-expanded') !== 'true'
-    button.setAttribute('aria-expanded', open ? 'true' : 'false')
-    list.hidden = !open
-  })
 
   document.getElementById('requestList')?.addEventListener('click', (event) => {
     const button = (event.target as HTMLElement | null)?.closest('button')
@@ -1164,9 +982,6 @@ export async function startEnclosure(): Promise<void> {
     notesDom(s)
     diaryDom(s)
     chatDom(s)
-    interestsDom(s)
-    innerDom(s)
-    thoughtsDom(s)
     requestsDom(s)
     sheetCountsDom(s)
     // the closed card can grow with real text: keep the camera buttons clear above it

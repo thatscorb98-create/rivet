@@ -487,8 +487,9 @@ export async function run(): Promise<void> {
     for (const id of ['numActs', 'numThoughts', 'numMade', 'chatCount', 'workerState']) {
       if (html.includes(id)) return `the page still has ${id}`
     }
-    if (!html.includes('id="chatBtn"') || !html.includes('id="thoughtBtn"') || !html.includes('id="moreBtn"'))
+    if (!html.includes('id="chatBtn"') || !html.includes('id="moreBtn"') || !html.includes('id="requestsBtn"'))
       return 'one of the three buttons is gone'
+    if (html.includes('thoughtBtn')) return 'the removed his mind button is back'
     if (!html.includes('id="noteList"')) return 'his notes are not in his work'
     return null
   })

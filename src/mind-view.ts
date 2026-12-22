@@ -64,6 +64,9 @@ const pulse = (s: Live): string =>
       : '',
     (s.paintQueue ?? []).map((q) => `${q.id}:${q.lastError}:${q.nextTryAt}`).join(','),
     s.thoughtLog?.length ?? 0,
+    // a 30-minute diary or painting beat changes the journal or the queue
+    (s.journal ?? []).map((j) => `${j.at}:${j.source ?? ''}:${j.text ?? ''}`).join(','),
+    s.existenceBeats ? `${s.existenceBeats.lastSlot ?? ''}:${s.existenceBeats.beats?.length ?? 0}:${(s.existenceBeats.beats ?? []).slice(-1).map((b) => `${b.slot}:${b.kind}:${b.status}:${b.journalAt ?? b.paintingId ?? ''}`).join('')}` : '',
     s.chat?.length ?? 0,
     (s.chat ?? []).map((c) => `${c.at}:${c.open ? 1 : 0}:${c.answer ?? ''}`).join(','),
     s.ask?.text ?? '',

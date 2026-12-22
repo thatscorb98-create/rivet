@@ -59,6 +59,7 @@ import { refreshTopicReflections } from './mind/reflections'
 import { ensureDayPlan, reflectOnDay } from './mind/dayplan'
 import { ensureWorkflow } from './mind/workflow'
 import { mirrorInnerLife } from './mind/inner-sync'
+import { runExistenceBeat } from './mind/existence'
 import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest, sortAnswersOldest } from '../shared/inner-life'
 import { repairStoredPaintTitles } from '../shared/paint-repair'
@@ -375,6 +376,22 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   const interestEvents = syncStateInterests(state, soul, now)
   if (interestEvents.length) console.log(`interests: ${interestEvents.map((e) => `${e.type} ${'thing' in e ? e.thing : e.interest.thing}`).join(' | ')}`)
   mirrorInnerLife(state, soul)
+
+  // One 30-minute existence beat on his real clock: a diary excerpt or a real
+  // queued painting. The slot key makes a double tick or a missed tick harmless.
+  const existence = await runExistenceBeat({
+    state,
+    soul,
+    now,
+    madeDir: madePath,
+    log: (line) => console.log(`  ${line}`),
+  })
+  if (existence.changed) {
+    write(state)
+    console.log(
+      `existence beat: ${existence.kind ?? '?'} ${existence.slot ?? ''} ${existence.status ?? ''}${existence.reason ? ` (${existence.reason})` : ''}`,
+    )
+  }
 
   // Stored inner lines are repaired before any new act: a workbench aspiration
   // gets a real place and one want means one line, a glued-fragment dream is

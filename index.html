@@ -62,7 +62,6 @@
         </div>
 
         <div class="quick" role="tablist" aria-label="Rivet panels">
-          <button id="thoughtBtn" type="button" role="tab" aria-controls="thoughtSheet" aria-selected="false">his mind</button>
           <button id="requestsBtn" type="button" role="tab" aria-controls="requestSheet" aria-selected="false">what he asks for</button>
           <button id="chatBtn" type="button" role="tab" aria-controls="chatSheet" aria-selected="false">chat</button>
           <button id="moreBtn" type="button" role="tab" aria-controls="moreSheet" aria-selected="false">what he made</button>
@@ -86,39 +85,6 @@
               <input id="askText" type="text" maxlength="200" placeholder="say something to him" aria-label="say something to him" />
               <button type="submit">send</button>
             </form>
-          </div>
-
-          <div class="sheet" id="thoughtSheet" role="tabpanel" aria-labelledby="thoughtBtn" aria-hidden="true">
-            <div class="sheetTop">
-              <span class="sheetTopTitle"><span class="sheetName">his thoughts</span><span class="sheetCount" data-count="thoughtSheet"></span></span>
-              <button class="sheetClose" type="button" data-close="thoughtSheet" aria-label="close the sheet">close</button>
-            </div>
-            <p class="sheetHint">His thoughts grouped by what he keeps thinking about, biggest topic first. Tap a topic to read the thoughts in it; newest at the top. What he is doing now is on the line above.</p>
-            <ul id="thoughtList" class="chat topicList"><li class="none">no thought yet</li></ul>
-            <div id="mindExtras">
-              <div id="interestBlock" class="interestBlock" hidden>
-                <span class="label">his interests</span>
-                <ul id="interestList" class="chat"></ul>
-              </div>
-              <div id="innerBlock" class="innerBlock">
-                <div class="innerSection">
-                  <button class="label innerToggle" type="button" id="insightToggle" aria-expanded="false" aria-controls="insightList">his insights</button>
-                  <ul id="insightList" class="chat innerList" hidden></ul>
-                </div>
-                <div class="innerSection">
-                  <button class="label innerToggle" type="button" id="dreamToggle" aria-expanded="false" aria-controls="dreamList">his dreams</button>
-                  <ul id="dreamList" class="chat innerList" hidden></ul>
-                </div>
-                <div class="innerSection">
-                  <button class="label innerToggle" type="button" id="aspirationToggle" aria-expanded="false" aria-controls="aspirationList">his aspirations</button>
-                  <ul id="aspirationList" class="chat innerList" hidden></ul>
-                </div>
-                <div class="innerSection">
-                  <button class="label innerToggle" type="button" id="answerToggle" aria-expanded="false" aria-controls="answerList">his answer</button>
-                  <ul id="answerList" class="chat innerList" hidden></ul>
-                </div>
-              </div>
-            </div>
           </div>
 
           <div class="sheet" id="requestSheet" role="tabpanel" aria-labelledby="requestsBtn" aria-hidden="true">

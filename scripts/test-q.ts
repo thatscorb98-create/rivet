@@ -267,6 +267,7 @@ import { reasonForAct as ownReasonForAct } from '../shared/reasons'
 import { rasterize, nearestColour } from '../shared/raster'
 import { critique, plainJudgeReason, toPng, type Critique } from './mind/art'
 import { PAINT_PENDING_JUDGE_MAX, PAINT_RETRY_PAUSE_MS, critiquePasses, decideUnjudgedPainting, enqueuePendingPainting, flushPaintQueue, judgePendingPaintings, processPaintQueue, repairPaintRecords, settlePendingPainting, unjudgedPlainReason } from './mind/easel'
+import { buildDiaryExcerpt, diaryExcerptFault, existenceDueSlot, existenceSlotOf, reflectionFacts, reflectionSubject, runExistenceBeat } from './mind/existence'
 import { MODEL_VISION, MODEL_VISION_FALLBACK } from './mind/model'
 import { BRIDGE, makeWalker, onBridge, route, standAt, walkableAt } from '../src/paths'
 import { PARK_BENCH, ROOMS, STREET_BENCH, benchFor, roomOfPlace, roomWallBlocked } from '../shared/rooms'
@@ -1186,7 +1187,7 @@ check(165, 'the page has a bigger top and one rounded, draggable scrolling botto
   const html = readFileSync('index.html', 'utf8')
   for (const id of ['bottomSheet', 'sheetGrab', 'sheetScroll', 'when', 'where'])
     if (!html.includes(`id="${id}"`)) return `the page is missing ${id}`
-  const tabs = ['his mind', 'what he asks for', 'chat', 'what he made', 'his diary']
+  const tabs = ['what he asks for', 'chat', 'what he made', 'his diary']
   const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
   const tabLabels = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
   for (const label of tabs) {
@@ -2002,7 +2003,7 @@ await checkAsync(185, 'the judge still runs on an imagined painting and counts w
 
 // Check 186: the sheet starts closed, and the closed bar holds only the grab
 // handle and the four tab names in one row.
-check(186, 'the sheet starts closed and the bar holds the five destinations', () => {
+check(186, 'the sheet starts closed and the bar holds the four destinations', () => {
   const html = readFileSync('index.html', 'utf8')
   const css = readFileSync('src/zoo.css', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
@@ -2010,7 +2011,7 @@ check(186, 'the sheet starts closed and the bar holds the five destinations', ()
   if (/class="sheet open" id="moreSheet"/.test(html)) return 'the what he made sheet still starts open'
   const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
   const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
-  const want = ['his mind', 'what he asks for', 'chat', 'what he made', 'his diary']
+  const want = ['what he asks for', 'chat', 'what he made', 'his diary']
   if (tabs.join('|') !== want.join('|')) return `the bar tabs read ${tabs.join(', ')}`
   const grab = html.match(/<button id="sheetGrab"[\s\S]*?<\/button>/)?.[0] ?? ''
   if ((grab.match(/<span/g) ?? []).length !== 1 || /[A-Za-z]/.test(grab.replace(/<[^>]+>/g, ''))) return 'the grab handle holds words besides its handle'
@@ -3311,19 +3312,15 @@ check(234, 'the footbridge crosses a stream by the bank on two abutments, and th
   return null
 })
 
-// Check 238: the mind panel lists only his thoughts, newest at top, and his
-// current action stays on the top line.
-check(238, 'the mind panel lists only his thoughts newest at top, and the top line keeps his current action', () => {
+// Check 238: the his mind tab and its panel are gone, and his current action
+// stays on the top line.
+check(238, 'the his mind tab and panel are gone, and the top line keeps his current action', () => {
   const html = readFileSync('index.html', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  const block = html.slice(html.indexOf('id="thoughtSheet"'), html.indexOf('id="requestSheet"'))
-  if (!/sheetName">his thoughts</.test(block)) return 'the mind panel is not titled his thoughts'
-  if (/his thoughts and his actions|ACTION/.test(block)) return 'the mind panel still mentions the actions feed'
-  if (!/newest at the top/i.test(block)) return 'the mind panel does not say newest at top'
-  const fn = js.slice(js.indexOf('function thoughtsDom'), js.indexOf("document.getElementById('askForm')"))
-  if (!/liveThoughtsOf\(/.test(fn)) return 'the mind list does not filter to his own thoughts only'
-  if (/ACTION/.test(fn)) return 'the mind list still draws an action label'
-  if (!fn.includes('.reverse()')) return 'the mind list is not newest at top'
+  for (const gone of ['thoughtBtn', 'thoughtSheet', 'thoughtList', 'mindExtras', 'innerBlock', 'interestBlock', 'his mind', 'his thoughts'])
+    if (html.includes(gone)) return `the removed mind panel still has ${gone}`
+  for (const gone of ['thoughtBtn', 'thoughtSheet', 'thoughtsDom', 'innerDom', 'interestsDom', 'groupThoughts', 'liveThoughtsOf', 'topicLimit'])
+    if (js.includes(gone)) return `the removed mind tab still has code for ${gone}`
   if (!/<p id="line">/.test(html)) return 'the current action line is gone from the sheet'
   if (!/const doing = topLineOf\(recordedPlace\.label, said\)/.test(js)) return 'the top line does not read his recorded action'
   if (!/set\('line', stripLineOf\(recordedPlace\.label, said\)\)/.test(js)) return 'the line above the tabs lost his recorded action'
@@ -3367,15 +3364,14 @@ check(240, 'the bottom sheet rests at one height, drags steadily without jumps a
 
 // Check 241: the pulled-up sheet has five real tabs and each opens at its newest
 // line at the top.
-check(241, 'the pulled-up sheet has five real tabs and each opens its newest line at the top', () => {
+check(241, 'the pulled-up sheet has four real tabs and each opens its newest line at the top', () => {
   const html = readFileSync('index.html', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
   const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
   const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
-  const want = ['his mind', 'what he asks for', 'chat', 'what he made', 'his diary']
+  const want = ['what he asks for', 'chat', 'what he made', 'his diary']
   if (tabs.join('|') !== want.join('|')) return `the sheet tabs read ${tabs.join(', ')}`
   const pairs: [string, string][] = [
-    ['thoughtBtn', 'thoughtSheet'],
     ['requestsBtn', 'requestSheet'],
     ['chatBtn', 'chatSheet'],
     ['moreBtn', 'moreSheet'],
@@ -3502,20 +3498,14 @@ check(244, 'the fallback topic is other things, the topic cap holds, and names a
   return null
 })
 
-// Check 245: no hearts, likes, votes, scores, ratings or meters in his mind;
-// topic counts are plain numbers and a topic row is only a way to open it.
-check(245, 'his mind has no voting or rating controls, only plain topic counts', () => {
+// Check 245: the removed mind panel leaves no voting or rating controls, and
+// the thought grouping module still holds only plain topic counts.
+check(245, 'the mind tab is gone and no voting or rating controls remain in the page', () => {
   const html = readFileSync('index.html', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  const mind = html.slice(html.indexOf('id="thoughtSheet"'), html.indexOf('id="requestSheet"'))
-  if (/<(?:input|select|progress|meter)\b/i.test(mind)) return 'the mind panel has an input or meter'
-  if (/\b(heart|like|vote|score|rating|poll|slider|meter)\b/i.test(mind)) return 'the mind panel has voting or rating words'
-  const fn = js.slice(js.indexOf('function thoughtsDom'), js.indexOf("document.getElementById('askForm')"))
-  if (/\b(heart|like|vote|score|rating|poll|slider|meter)\b/i.test(fn)) return 'the topic UI has voting or rating words'
-  if (/data-(?:vote|like|heart|score|rating)|aria-(?:pressed|checked)/i.test(fn)) return 'a topic control exposes a vote or pressed state'
-  if (!fn.includes('topicCount"> - ${t.count}')) return 'the topic count is not a plain number next to the name'
-  if (!/button[^>]*data-topic=/.test(fn) || !fn.includes('data-topic-back') || !fn.includes('topicShowMore')) return 'the mind controls are not just open, back and Show more'
-  if (/data-topic="[^"]*"/.test(fn) && /onclick=/i.test(fn)) return 'the mind uses inline click handlers'
+  if (html.includes('thoughtSheet') || js.includes('thoughtSheet')) return 'the mind panel with its topic controls is still in the page'
+  const sheetJs = js.slice(js.indexOf('function requestsDom'), js.indexOf("document.getElementById('askForm')"))
+  if (/\b(?:heart|vote|score|rating|poll|slider|meter)\b/i.test(sheetJs)) return 'the remaining sheet UI has voting or rating words'
   const mod = readFileSync('shared/thought-topics.ts', 'utf8')
   if (/export\s+(?:const|function|type)\s+\w*(?:vote|heart|like|score|rating|meter)/i.test(mod)) return 'the topic module exports a voting or rating thing'
   if (/fetch\s*\(|askModel|callModel|openai|nvidia/i.test(mod)) return 'grouping calls a model or the network'
@@ -3529,29 +3519,17 @@ check(245, 'his mind has no voting or rating controls, only plain topic counts',
   return null
 })
 
-// Check 246: his mind opens on the topic list at the top, a topic opens with the
-// 3 newest thoughts and Show more adds 3 at a time, and the tab reset returns to
-// the biggest topic first. The fixed sheet and the other tabs are untouched.
-check(246, 'his mind opens on topics, a topic starts with 3 thoughts, and Show more adds 3 at a time', () => {
+// Check 246: the his mind tab and its topic view are deleted, thoughts are still
+// recorded in state, and the fixed sheet and the other tabs are untouched.
+check(246, 'the his mind tab stays deleted while thought recording stays in state', () => {
   const html = readFileSync('index.html', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  const css = readFileSync('src/zoo.css', 'utf8')
-  const mind = html.slice(html.indexOf('id="thoughtSheet"'), html.indexOf('id="requestSheet"'))
-  if (/sheetName">his thoughts</.test(mind) === false) return 'the mind panel title changed'
-  if (!/biggest topic first/i.test(mind) || !/newest at the top/i.test(mind)) return 'the mind hint does not say topics are biggest first and newest at the top'
-  if (!mind.includes('id="thoughtList"') || !mind.includes('id="mindExtras"')) return 'the topic list or the older mind blocks are missing'
-  if (mind.indexOf('id="thoughtList"') > mind.indexOf('id="mindExtras"')) return 'the topic list is not above the older mind blocks'
-  const fn = js.slice(js.indexOf('function thoughtsDom'), js.indexOf("document.getElementById('askForm')"))
-  if (!fn.includes('liveThoughtsOf(s as unknown as CreatureState)')) return 'the mind list does not read his own thoughts through liveThoughtsOf'
-  if (/hisList\(/.test(fn)) return 'the mind list still reads the journal and action list through hisList'
-  if (!fn.includes('groupThoughts(s as unknown as CreatureState, lines)')) return 'the mind list does not group thoughts into topics'
-  if (!js.includes('let topicLimit = 3')) return 'a topic does not open with 3 thoughts'
-  if (!js.includes('topicLimit = Math.min(active.thoughts.length, topicLimit + 3)')) return 'Show more in a topic does not add 3 thoughts per tap'
-  if (!fn.includes('id="topicShowMore"')) return 'the topic view has no Show more button'
-  const show = js.slice(js.indexOf('const showPane'), js.indexOf('const openSheet'))
-  if (!show.includes("openTopic = ''") || !show.includes('topicLimit = 3')) return 'switching back to his mind does not reset to the topic list'
-  if (!show.includes('sheetBody.scrollTop = 0')) return 'his mind no longer opens at the top'
-  if (!css.includes('#thoughtSheet.topic-open #mindExtras')) return 'the older mind blocks are not hidden while a topic is open'
+  for (const gone of ['thoughtSheet', 'thoughtList', 'mindExtras', 'topicList', 'topicDetail', 'topicShowMore'])
+    if (html.includes(gone) || js.includes(gone)) return `the removed topic view still has ${gone}`
+  const stateSrc = readFileSync('shared/thought-topics.ts', 'utf8')
+  if (!/export function liveThoughtsOf/.test(stateSrc)) return 'thoughts stopped being read from state'
+  const actSrc = readFileSync('scripts/mind/act.ts', 'utf8')
+  if (!/thoughtLog/.test(actSrc) || !/wonders/.test(actSrc) || !/ponder/.test(actSrc)) return 'thoughts, wonders or ponderings stopped being recorded in state'
   if (!js.includes('const OPEN_FRAC = 1')) return 'the one fixed sheet height changed'
   if (!js.includes('const galleryOf = (s: Live)') || !js.includes('let madeLimit = 3')) return 'what he made was touched'
   return null
@@ -4279,33 +4257,19 @@ await checkAsync(265, 'a save on a changed remote aborts the rebase, keeps clean
   }
 })
 
-// Check 266: every bottom tab and every heading inside his mind is a real control.
-check(266, 'the menus are real controls: four tabs, four inner-life toggles and Show more', () => {
+// Check 266: the bottom bar has its four real controls and the removed mind
+// headings are gone.
+check(266, 'the menus are real controls: four tabs and Show more, with the mind toggles gone', () => {
   const html = readFileSync('index.html', 'utf8')
   const enc = readFileSync('src/enclosure.ts', 'utf8')
-  const css = readFileSync('src/zoo.css', 'utf8')
-  for (const btn of ['chatBtn', 'thoughtBtn', 'requestsBtn', 'moreBtn']) {
+  for (const btn of ['requestsBtn', 'chatBtn', 'moreBtn', 'diaryBtn']) {
     if (!html.includes(`id="${btn}"`)) return `the ${btn} tab is missing`
   }
+  if (html.includes('thoughtBtn')) return 'the his mind tab is still in the bottom bar'
   if (!html.includes('id="showMore"')) return 'the Show more button is missing'
   if (!enc.includes("getElementById('showMore')?.addEventListener('click'")) return 'Show more has no click handler'
-  const sections: [string, string][] = [
-    ['insightToggle', 'insightList'],
-    ['dreamToggle', 'dreamList'],
-    ['aspirationToggle', 'aspirationList'],
-    ['answerToggle', 'answerList'],
-  ]
-  for (const [id, list] of sections) {
-    const button = new RegExp(`<button class="label innerToggle"[^>]*id="${id}"[^>]*aria-controls="${list}"[^>]*>`)
-    if (!button.test(html)) return `${id} is not a button that controls ${list}`
-    if (!html.includes(`aria-controls="${list}"`) || !html.includes('aria-expanded="false"')) return `${id} does not start closed with aria-expanded`
-    if (!html.includes(`<ul id="${list}" class="chat innerList" hidden>`)) return `${list} is not a hidden list`
-  }
-  if ((html.match(/class="label innerToggle"/g) ?? []).length !== 4) return 'there are not four inner-life toggles'
-  if (!enc.includes("closest('button.innerToggle')")) return 'the inner-life toggles have no click handler'
-  if (!enc.includes('list.hidden = !open')) return 'the inner-life click handler does not open and close the list'
-  if (!enc.includes("'<li class=\"none\">nothing yet</li>'")) return 'an empty inner-life list has no readable state'
-  if (!css.includes('.innerBlock .chat[hidden]')) return 'the hidden inner-life list is not hidden by CSS'
+  for (const id of ['insightToggle', 'dreamToggle', 'aspirationToggle', 'answerToggle', 'innerBlock'])
+    if (html.includes(id) || enc.includes(id)) return `the removed mind panel still has ${id}`
   return null
 })
 
@@ -4837,7 +4801,7 @@ check(277, 'the menu is only full world or full menu, and a drag snaps to one of
   const html = readFileSync('index.html', 'utf8')
   const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
   const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
-  if (tabs.join('|') !== ['his mind', 'what he asks for', 'chat', 'what he made', 'his diary'].join('|')) return `the menu tabs changed: ${tabs.join(', ')}`
+  if (tabs.join('|') !== ['what he asks for', 'chat', 'what he made', 'his diary'].join('|')) return `the menu tabs changed: ${tabs.join(', ')}`
   return null
 })
 
@@ -5994,12 +5958,13 @@ await checkAsync(287, 'a topic reflection is written from real thoughts, stored 
   if (!badRec?.reflection?.includes('the pond is low and cold')) return `the fallback did not quote his real thought: ${badRec?.reflection}`
   if (/silver fish/i.test(badRec.reflection)) return 'the invented fish reached the stored reflection'
 
-  // the page shows the reflection inside the opened topic
+  // the removed mind tab no longer draws the topic reflections; the stored
+  // reflections still live in state for the next piece
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  const fn = js.slice(js.indexOf('function thoughtsDom'), js.indexOf("document.getElementById('askForm')"))
-  if (!fn.includes('s.topics') || !fn.includes('topicReflection') || !fn.includes('WHY IT KEEPS COMING BACK'))
-    return 'the mind detail does not show the stored reflection inside the topic'
-  if (!/topicReflection/.test(readFileSync('src/zoo.css', 'utf8'))) return 'the reflection has no style on the phone'
+  const html = readFileSync('index.html', 'utf8')
+  if (js.includes('function thoughtsDom') || js.includes('thoughtSheet') || html.includes('thoughtSheet'))
+    return 'the removed mind tab still draws topic reflections'
+  if (!(s.topics ?? []).some((t) => t.reflection)) return 'the stored topic reflections were dropped from state'
   return null
 })
 
@@ -9219,8 +9184,11 @@ check(316, 'the asks sheet keeps waiting and done badges in the old flat look, t
   if (!css.includes('.wantBadge.waiting') || !css.includes('.wantBadge.done')) return 'the waiting and done badge styles are missing'
   if (!/\.wantBadge\.waiting\s*\{[^}]*background:\s*#d9b25e;/.test(css)) return 'the waiting badge lost its old gold fill'
   if (!/\.wantBadge\.done\s*\{[^}]*background:\s*#7fb489;/.test(css)) return 'the done badge lost its old green fill'
-  if (!js.includes('groupThoughts(s as unknown as CreatureState, lines)') || !js.includes('.reverse()'))
-    return 'the mind lost its biggest-first newest-first grouping'
+  if (js.includes('thoughtSheet') || html.includes('thoughtSheet') || js.includes('groupThoughts'))
+    return 'the removed mind panel is still in the page'
+  const topics = readFileSync('shared/thought-topics.ts', 'utf8')
+  if (!/export function groupThoughts/.test(topics) || !/export function liveThoughtsOf/.test(topics))
+    return 'the real thought grouping in state was removed'
   for (const label of ['Right now', 'Why he is going there', 'The story so far', 'What he wants to do', 'A question he keeps asking', 'The latest change'])
     if (!js.includes(label)) return `the diary story is missing ${label}`
   const diary = html.slice(html.indexOf('id="diarySheet"'))
@@ -9236,7 +9204,7 @@ check(317, 'every tab opens the old full-screen sheet with its own header, title
   const html = readFileSync('index.html', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
   const css = readFileSync('src/zoo.css', 'utf8')
-  const panes = ['chatSheet', 'thoughtSheet', 'requestSheet', 'moreSheet', 'diarySheet']
+  const panes = ['chatSheet', 'requestSheet', 'moreSheet', 'diarySheet']
   for (const pane of panes) {
     const at = html.indexOf(`<div class="sheet" id="${pane}"`)
     if (at < 0) return `the ${pane} panel is missing`
@@ -10148,7 +10116,7 @@ check(330, 'the old plain top bar and flat dark bottom bar markup and styles are
   const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
   if (/<svg|<span|tabIcon|tabLabel|class="center"/.test(quick)) return 'the bottom bar still carries Pino icons or the raised chat circle'
   const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
-  if (tabs.join('|') !== ['his mind', 'what he asks for', 'chat', 'what he made', 'his diary'].join('|'))
+  if (tabs.join('|') !== ['what he asks for', 'chat', 'what he made', 'his diary'].join('|'))
     return `the old plain text tabs are not in order: ${tabs.join(', ')}`
   const panelDark = /\.panel\s*\{[^}]*background:\s*#0c1216;[^}]*border-radius:\s*22px 22px 0 0;/.test(css)
   if (!panelDark) return 'the bottom bar is not the old flat dark rounded bar'
@@ -10188,12 +10156,11 @@ check(331, 'the diary tab and the recently card are present and wired to his rea
 
 // Check 332: all five tabs open and close the full-screen sheet through their
 // own close buttons, with no unreachable close and no dead button.
-check(332, 'all five tabs open and close the full-screen sheet through their own close buttons', () => {
+check(332, 'all four tabs open and close the full-screen sheet through their own close buttons', () => {
   const html = readFileSync('index.html', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
   const css = readFileSync('src/zoo.css', 'utf8')
   const pairs: [string, string][] = [
-    ['thoughtBtn', 'thoughtSheet'],
     ['requestsBtn', 'requestSheet'],
     ['chatBtn', 'chatSheet'],
     ['moreBtn', 'moreSheet'],
@@ -10247,8 +10214,9 @@ check(333, 'every list is newest first, with topics biggest first and the recent
   if (!js.includes('askRows(s)') || !asks.includes('sort')) return 'the asks list has lost its newest-first sort'
   if (!requests.includes('if (bt !== at) return bt - at')) return 'the requests list is not newest first'
   if (!topics.includes('count') || !topics.includes('latestAt')) return 'the topics list has lost its biggest-first data'
-  const fn = js.slice(js.indexOf('function thoughtsDom'), js.indexOf("document.getElementById('askForm')"))
-  if (!fn.includes('groupThoughts(s as unknown as CreatureState, lines)') || !fn.includes('.reverse()')) return 'the thoughts in a topic are not newest first'
+  if (js.includes('function thoughtsDom') || js.includes('thoughtSheet')) return 'the removed mind tab still draws a topic list'
+  const html = readFileSync('index.html', 'utf8')
+  if (html.includes('thoughtSheet') || html.includes('thoughtList')) return 'the removed mind panel is still in the page'
   return null
 })
 
@@ -10285,7 +10253,7 @@ check(335, 'the sheet header and its close button stay pinned while a long tab s
   if (!/background:\s*#0c1216/.test(header)) return 'the pinned sheet header lets scrolled text show through it'
   if (!/margin:\s*0 -14px/.test(header) || !/padding:\s*[^;]*14px/.test(header))
     return 'the pinned sheet header does not cover the full sheet width'
-  for (const pane of ['chatSheet', 'thoughtSheet', 'requestSheet', 'moreSheet', 'diarySheet']) {
+  for (const pane of ['chatSheet', 'requestSheet', 'moreSheet', 'diarySheet']) {
     const start = html.indexOf(`id="${pane}"`)
     if (start < 0) return `${pane} is missing`
     const rest = html.slice(start)
@@ -22774,6 +22742,213 @@ check(612, 'q79 replay: answer text join and repeat repair both enforce one tens
   if (joined !== expected) return `repairAnswerRepeats join gave: ${joined}`
   if (repairAnswerSentenceRepeats(raw, { at: '2026-12-22T16:10:00.000Z', words: 'I spent the afternoon at the tree.' }) !== expected)
     return 'repairAnswerSentenceRepeats did not keep one tense'
+  return null
+})
+
+// Check 613: the q77 live snapshot is the real 17:21 tick, the his mind tab and
+// panel are gone, and the four remaining tabs keep their order.
+check(613, 'q77 snapshot: the his mind tab and panel are removed and the four remaining tabs keep their order', () => {
+  const q = JSON.parse(readFileSync('scripts/fixtures/q77-existence-beats.json', 'utf8'))
+  if (q.lastTick !== '2026-12-22T17:21:45.058Z' || q.day !== 16) return `q77 fixture tick changed: ${q.lastTick} day ${q.day}`
+  if ((q.answers ?? []).length !== 1429) return `q77 fixture answers changed: ${(q.answers ?? []).length}`
+  if (q.existenceBeats) return 'q77 fixture already has existence beats'
+  if ((q.thoughtLog ?? []).length < 1 || (q.wonders ?? []).length < 1) return 'q77 fixture lost the real thoughts or wonders'
+  const html = readFileSync('index.html', 'utf8')
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
+  const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
+  if (tabs.join('|') !== ['what he asks for', 'chat', 'what he made', 'his diary'].join('|')) return `the bottom tabs are wrong: ${tabs.join(', ')}`
+  for (const gone of ['thoughtBtn', 'thoughtSheet', 'thoughtList', 'mindExtras', 'innerBlock', 'his mind', 'his thoughts'])
+    if (html.includes(gone)) return `the removed mind panel still has ${gone}`
+  for (const gone of ['thoughtBtn', 'thoughtSheet', 'thoughtsDom', 'innerDom', 'interestsDom', 'groupThoughts', 'liveThoughtsOf'])
+    if (js.includes(gone)) return `the removed mind tab still has code for ${gone}`
+  const panesStart = js.indexOf('const panes: [string, string][] = [')
+  const panesEnd = panesStart >= 0 ? js.indexOf('\n  ]', panesStart) : -1
+  const panes = panesStart >= 0 && panesEnd > panesStart ? js.slice(panesStart, panesEnd) : ''
+  const paneIds = [...panes.matchAll(/\[('[^']+', '[^']+')\]/g)].map((m) => m[1].replace(/'/g, '').replace(/\s+/g, ''))
+  if (paneIds.join('|') !== ['requestsBtn,requestSheet', 'chatBtn,chatSheet', 'moreBtn,moreSheet', 'diaryBtn,diarySheet'].join('|'))
+    return `the remaining panes changed: ${paneIds.join(' | ')}`
+  return null
+})
+
+// Check 614: one beat per 30-minute America/New_York slot, alternating diary
+// and painting, capped at one catch-up and idempotent on a double tick.
+await checkAsync(614, 'existence beat: ET half-hour slots alternate, skip old slots with one catch-up, and a double tick makes one beat', async () => {
+  const paintSlot = existenceSlotOf(new Date('2026-12-22T17:00:00Z'))
+  const diarySlot = existenceSlotOf(new Date('2026-12-22T17:30:00Z'))
+  const evening = existenceSlotOf(new Date('2026-12-23T02:00:00Z'))
+  if (paintSlot.kind !== 'painting' || diarySlot.kind !== 'diary') return `unexpected slot kinds: ${paintSlot.kind}/${diarySlot.kind}`
+  if (paintSlot.label !== '12:00' || diarySlot.label !== '12:30' || diarySlot.key !== '2026-12-22T12:30') return `the ET slot label is wrong: ${paintSlot.key} ${diarySlot.key}`
+  if (evening.key !== '2026-12-22T21:00') return `the ET date rollover is wrong: ${evening.key}`
+  const q = JSON.parse(readFileSync('scripts/fixtures/q77-existence-beats.json', 'utf8'))
+  q.existenceBeats = { version: 1, lastSlot: '2026-12-22T11:30', lastIndex: existenceSlotOf(new Date('2026-12-22T16:30:00Z')).index, beats: [] }
+  const before = (q.journal ?? []).length
+  const madeDir = mkdtempSync(join(tmpdir(), 'rivet-exist-'))
+  try {
+    const now = new Date('2026-12-22T17:30:00Z')
+    const first = await runExistenceBeat({ state: q, soul: defaultSoul(), now, madeDir })
+    if (!first.ran || first.status !== 'done' || first.kind !== 'diary' || first.slot !== '2026-12-22T12:30') return `the catch-up beat did not run the current diary slot: ${JSON.stringify(first)}`
+    if ((q.journal ?? []).length !== before + 1) return 'the catch-up beat wrote more than one journal row'
+    if ((q.existenceBeats?.beats ?? []).length !== 1) return 'old missed slots were filled in instead of skipped'
+    if ((q.existenceBeats?.beats ?? []).some((b: any) => b.slot !== '2026-12-22T12:30')) return 'a skipped old slot was recorded'
+    const second = await runExistenceBeat({ state: q, soul: defaultSoul(), now, madeDir })
+    if (second.ran || second.changed) return 'a double tick on the same slot ran a second beat'
+    if ((q.journal ?? []).length !== before + 1 || (q.existenceBeats?.beats ?? []).length !== 1) return 'the double tick changed the journal or the beat record'
+    if (existenceDueSlot(q, now)) return 'a done slot is still due'
+  } finally {
+    rmSync(madeDir, { recursive: true, force: true })
+  }
+  return null
+})
+
+// Check 615: the diary beat writes 3 to 6 plain first-person sentences from the
+// real q77 facts, distinct from the last three rows, and tidyJournal keeps them.
+await checkAsync(615, 'q77 diary beat: 3 to 6 real first-person sentences, timestamped journal row, distinct from last three, kept by tidyJournal', async () => {
+  const q = JSON.parse(readFileSync('scripts/fixtures/q77-existence-beats.json', 'utf8'))
+  const now = new Date('2026-12-22T17:30:00Z')
+  const madeDir = mkdtempSync(join(tmpdir(), 'rivet-exist-'))
+  try {
+    const lastThreeBefore = JSON.stringify((q.journal ?? []).slice(-3))
+    const first = await runExistenceBeat({ state: q, soul: defaultSoul(), now, madeDir })
+    if (!first.ran || first.status !== 'done' || first.kind !== 'diary') return `the diary beat did not run: ${JSON.stringify(first)}`
+    const row = (q.journal ?? []).slice(-1)[0]
+    if (!row || row.at !== now.toISOString() || row.day !== 16 || row.source !== 'own') return `the diary row is not timestamped real: ${JSON.stringify(row)}`
+    if (!/^reflection at 12:30$/.test(String(row.block ?? ''))) return `the diary row block is wrong: ${row.block}`
+    const text = String(row.text ?? '')
+    if (/\?/.test(text)) return 'the diary excerpt asks a question'
+    if (!/\bI\b/.test(text) || !/\bmy\b/.test(text)) return 'the diary excerpt is not first person'
+    const sentences = text.match(/[^.!?]+[.!?]+/g) ?? []
+    if (sentences.length < 3 || sentences.length > 6) return `the diary excerpt has ${sentences.length} sentences`
+    if (!text.includes('day 16')) return 'the diary excerpt does not use the real day'
+    if (!text.includes('the porch') && !text.includes('the yard')) return 'the diary excerpt does not use the real place or act'
+    if (!text.includes('calm') && !text.includes('mood')) return 'the diary excerpt does not use the real feeling state'
+    if (!text.includes('the pond reeds')) return 'the diary excerpt does not use the real project'
+    if (diaryExcerptFault(text, { ...q, journal: JSON.parse(lastThreeBefore) } as CreatureState)) return `the diary excerpt fails the plain rule: ${diaryExcerptFault(text, q as CreatureState)}`
+    const flat = (v: string) => v.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+    if (JSON.parse(lastThreeBefore).some((j: any) => flat(String(j.text ?? '')) === flat(text))) return 'the diary excerpt repeats one of the last three rows'
+
+    // A second diary slot later the same day writes a different excerpt and both stay.
+    const nextSlot = existenceSlotOf(new Date('2026-12-22T18:30:00Z'))
+    const second = await runExistenceBeat({ state: q, soul: defaultSoul(), now: new Date('2026-12-22T18:30:00Z'), madeDir, slot: nextSlot })
+    if (!second.ran || second.status !== 'done') return `the second diary beat failed: ${JSON.stringify(second)}`
+    const rows = (q.journal ?? []).filter((j: any) => /^reflection at /.test(String(j.block ?? '')))
+    if (rows.length !== 2) return `the two diary rows are not both stored before tidy: ${rows.length}`
+    if (flat(String(rows[0].text)) === flat(String(rows[1].text))) return 'two diary slots wrote the same excerpt'
+    const beforeTidy = JSON.stringify(rows.map((r: any) => [r.at, r.text]))
+    tidyJournal(q)
+    const afterRows = (q.journal ?? []).filter((j: any) => /^reflection at /.test(String(j.block ?? '')))
+    if (afterRows.length !== 2) return `tidyJournal dropped a same-part diary beat row: ${afterRows.length}`
+    if (JSON.stringify(afterRows.map((r: any) => [r.at, r.text])) !== beforeTidy) return 'tidyJournal changed the diary beat rows'
+    return null
+  } finally {
+    rmSync(madeDir, { recursive: true, force: true })
+  }
+})
+
+// Check 616: a beat that cannot run stores no fake words or painting, and the
+// next slot tries again cleanly.
+await checkAsync(616, 'existence beat failure: no fake diary or painting is stored, and the next slot tries again', async () => {
+  const q = JSON.parse(readFileSync('scripts/fixtures/q77-existence-beats.json', 'utf8'))
+  const madeDir = mkdtempSync(join(tmpdir(), 'rivet-exist-'))
+  try {
+    const beforeJournal = JSON.stringify(q.journal ?? [])
+    const beforeQueue = JSON.stringify(q.paintQueue ?? [])
+    const beforeMade = JSON.stringify(q.made ?? [])
+    const now = new Date('2026-12-22T17:30:00Z')
+    const bad = await runExistenceBeat({
+      state: q,
+      soul: defaultSoul(),
+      now,
+      madeDir,
+      writeDiary: () => 'Is this a real diary question? [placeholder]',
+    })
+    if (!bad.ran || bad.status !== 'failed') return `the bad diary line was not refused: ${JSON.stringify(bad)}`
+    if (JSON.stringify(q.journal ?? []) !== beforeJournal) return 'a failed diary beat changed the journal'
+    if (JSON.stringify(q.paintQueue ?? []) !== beforeQueue || JSON.stringify(q.made ?? []) !== beforeMade) return 'a failed beat changed the painting lists'
+    const rec = (q.existenceBeats?.beats ?? []).slice(-1)[0]
+    if (!rec || rec.status !== 'failed' || !rec.reason) return `the failed slot has no plain record: ${JSON.stringify(rec)}`
+    if (/placeholder|\[|\]/.test(String(rec.reason ?? ''))) return 'the failed record stored the bad text'
+    const again = await runExistenceBeat({ state: q, soul: defaultSoul(), now, madeDir })
+    if (again.ran) return 'the same failed slot ran twice'
+    const nextNow = new Date('2026-12-22T18:30:00Z')
+    const good = await runExistenceBeat({ state: q, soul: defaultSoul(), now: nextNow, madeDir })
+    if (!good.ran || good.status !== 'done' || good.kind !== 'diary') return `the next slot did not try again cleanly: ${JSON.stringify(good)}`
+    if ((q.journal ?? []).length !== JSON.parse(beforeJournal).length + 1) return 'the next slot did not store exactly one real diary row'
+    return null
+  } finally {
+    rmSync(madeDir, { recursive: true, force: true })
+  }
+})
+
+// Check 617: the painting beat chooses a subject from the reflection, queues a
+// real drawing on the real paintQueue, stores no fake verdict, and the queue
+// lands it unjudged in made with its PNG when the judge is down.
+await checkAsync(617, 'q77 painting beat: subject from the reflection, one real queued drawing, no fake verdict, and flush lands it unjudged in made', async () => {
+  const q = JSON.parse(readFileSync('scripts/fixtures/q77-existence-beats.json', 'utf8'))
+  const madeDir = mkdtempSync(join(tmpdir(), 'rivet-exist-'))
+  mkdirSync(join(madeDir, 'png'), { recursive: true })
+  try {
+    const now = new Date('2026-12-22T18:00:00Z')
+    const soul = defaultSoul()
+    const facts = reflectionFacts(q, now)
+    const subject = reflectionSubject(q, soul, now)
+    if (!subject?.subject) return 'the reflection gave no subject for the painting beat'
+    const realLines = [
+      ...(q.wants ?? []).map((w: any) => String(w.text ?? '')),
+      ...(q.wonders ?? []).map((w: any) => String(w.what ?? '')),
+      ...(q.aspirations ?? []).map((a: any) => String(a.words ?? '')),
+      String(q.project?.name ?? ''),
+      ...(facts.acts ?? []),
+    ].map((s) => s.toLowerCase())
+    if (!realLines.some((line) => line.includes(String(subject.words).toLowerCase().slice(0, 12)))) return `the subject words are not from the reflection: ${subject.words}`
+    if (!realLines.some((line) => line.includes(String(subject.subject).toLowerCase()))) return `the subject is not named in the reflection: ${subject.subject}`
+    const beforeJournal = JSON.stringify(q.journal ?? [])
+    const beforeMade = (q.made ?? []).length
+    const r = await runExistenceBeat({ state: q, soul, now, madeDir })
+    if (!r.ran || r.status !== 'done' || r.kind !== 'painting') return `the painting beat did not run: ${JSON.stringify(r)}`
+    const queue = q.paintQueue ?? []
+    if (queue.length !== 1) return `the painting beat queued ${queue.length} drawings, not one`
+    const item = queue[0]
+    if (item.id !== r.paintingId || !item.drawing || !(item.drawing.shapes ?? []).length) return 'the queued item has no real drawing'
+    if ((item.drawing.shapes ?? []).length < 4) return 'the queued drawing is only a few random shapes'
+    if (!item.source || String(item.source.words) !== String(subject.words)) return `the queued source is not the reflection source: ${JSON.stringify(item.source)}`
+    if (item.subject !== subject.subject) return `the queued subject is ${item.subject}, not ${subject.subject}`
+    if ((item as any).note || (item as any).verdict) return 'the queued painting already has a fake verdict'
+    if (q.paintPending) return 'the painting beat left the drawing pending on the easel instead of queued'
+    if (JSON.stringify(q.journal ?? []) !== beforeJournal) return 'the painting beat changed the journal'
+    if ((q.made ?? []).length !== beforeMade) return 'the painting beat added to made before the real queue flush'
+    if (q.existenceBeats?.beats?.slice(-1)[0]?.paintingId !== item.id) return 'the painting beat record has no painting id'
+
+    const flushed = flushPaintQueue({ state: q, now, madeDir, log: () => {} })
+    if (flushed.landed.length !== 1 || flushed.landed[0].id !== item.id) return `the real flush did not land the queued drawing: ${flushed.landed.length}`
+    if ((q.paintQueue ?? []).length !== 0) return 'the queue still holds the landed drawing'
+    if (!existsSync(join(madeDir, 'png', `${item.id}.png`))) return 'the landed drawing has no real PNG'
+    if (!(q.paintPendingJudge ?? []).includes(item.id)) return 'the landed drawing is not kept open on the pending judge list'
+    const row = (q.made ?? []).find((m: any) => m.id === item.id)
+    if (!row) return 'the landed drawing is not in made'
+    if (row.note && (row.note.verdict === 'good' || row.note.verdict === 'failed')) return `the judge is down but the painting got a fake verdict: ${row.note.verdict}`
+    return null
+  } finally {
+    rmSync(madeDir, { recursive: true, force: true })
+  }
+})
+
+// Check 618: the page pulse watches the journal and the 30-minute beat record,
+// so a new diary excerpt or queued painting repaints the page.
+check(618, 'q77 page pulse includes the journal and existence beat records so 30-minute beats repaint', () => {
+  const js = readFileSync('src/mind-view.ts', 'utf8')
+  if (!/\(s\.journal \?\? \[\]\)\.map/.test(js)) return 'the page pulse does not read the journal rows'
+  if (!/s\.existenceBeats/.test(js)) return 'the page pulse does not read the existence beat record'
+  const tick = readFileSync('scripts/tick.ts', 'utf8')
+  if (!/runExistenceBeat\(/.test(tick)) return 'the live tick does not run the existence beat'
+  if (!/existence\.changed/.test(tick) || !/write\(state\)/.test(tick)) return 'the tick does not save the beat state for the next tick'
+  const mod = readFileSync('scripts/mind/existence.ts', 'utf8')
+  if (!/enqueuePendingPainting\(/.test(mod) || !/stagePaint: true/.test(mod)) return 'the painting beat bypasses the real paintQueue or easel path'
+  if (/judge:\s*critique/.test(mod) || /callJudge|askNvidia/.test(mod)) return 'the painting beat calls a judge and could invent a verdict'
+  const q = JSON.parse(readFileSync('scripts/fixtures/q77-existence-beats.json', 'utf8'))
+  const now = new Date('2026-12-22T17:30:00Z')
+  const text = buildDiaryExcerpt(q, now, existenceSlotOf(now))
+  if (!text || diaryExcerptFault(text, q)) return `the q77 builder gave a bad excerpt: ${text}`
   return null
 })
 

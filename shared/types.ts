@@ -235,6 +235,32 @@ export type Post = {
   drawing: Drawing
 }
 
+/** One 30-minute existence beat on his own clock. */
+export type ExistenceBeatKind = 'diary' | 'painting'
+
+export type ExistenceBeatRecord = {
+  slot: string
+  index: number
+  kind: ExistenceBeatKind
+  /** UTC moment the beat ran or was tried */
+  at: string
+  status: 'done' | 'failed'
+  /** the journal row this diary beat wrote, when it wrote one */
+  journalAt?: string
+  /** the queued painting this painting beat made, when it made one */
+  paintingId?: string
+  subject?: string
+  /** a plain reason when the beat did not run */
+  reason?: string
+}
+
+export type ExistenceBeats = {
+  version: 1
+  lastSlot?: string
+  lastIndex?: number
+  beats: ExistenceBeatRecord[]
+}
+
 /** One short line for each block: what he did, and why. */
 /**
  * One note he wrote at the desk: his own line, once, with the time he wrote it.
@@ -243,7 +269,7 @@ export type Post = {
  * note, so the words and the time a person sees there are the same ones the
  * notepad shows, and there is never a second version of the same note.
  */
-export type JournalLine = { at: string; day: number; block: string; text: string }
+export type JournalLine = { at: string; day: number; block: string; text: string; source?: 'glm' | 'own' }
 
 /** The goal he set for himself for the day. */
 export type DayGoal = { day: number; text: string; at: string }
@@ -748,6 +774,8 @@ export type CreatureState = {
   dayGoal?: DayGoal | null
   /** one short line for each block */
   journal?: JournalLine[]
+  /** the 30-minute reflection beats: one diary excerpt or one real painting each slot */
+  existenceBeats?: ExistenceBeats
   /** the name he gave himself, if he did */
   nickname?: string
   /** the mail he has sent, so there is at most one a day */
