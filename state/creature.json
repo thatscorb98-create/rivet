@@ -153,16 +153,16 @@
     }
   ],
   "facing": -2.2,
-  "hour": 16.42,
+  "hour": 16.43,
   "localDate": "2026-12-22",
   "lastAction": "sandbox",
   "lastResult": "You dug a hole in the sand. There are now 4 holes in the sandbox.",
-  "thought": "digging a hole in the sand",
-  "thoughtAt": "2026-12-22T21:25:47.924Z",
+  "thought": "I sat and waited, then dug a hole in the sand",
+  "thoughtAt": "2026-12-22T21:22:48.003Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T21:22:47.847Z",
-  "ticks": 10988,
+  "lastTick": "2026-12-22T21:27:11.084Z",
+  "ticks": 10989,
   "plan": {
     "goal": "make something real with my hands",
     "steps": [
@@ -176,10 +176,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-22T21:22:50.707Z",
-    "endsAt": "2026-12-22T21:27:50.707Z",
-    "outcome": "running",
+    "endsAt": "2026-12-22T21:26:24.924Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: 4 holes now in the sandbox, statue at step 5, bucket empty, wheelbarrow loaded no picture was made this cycle, only sand was disturbed",
     "acts": [
       {
         "at": "house",
@@ -593,7 +593,9 @@
         }
       ]
     },
-    "carry": null
+    "carry": null,
+    "sideIntention": "smooth the sand",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -9191,7 +9193,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 19527,
+  "signalsSeenId": 19528,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9380,31 +9382,8 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person answered your request \"a light to see the bean in the dark\" on day 2026-12-22 in his own words: \"The small lantern by the door is yours tonight. Carry it to the bean and see it in the dark.\". He answered you. Take it as settled and act on it."
   ],
-  "worker": {
-    "run": "51172321528-b3",
-    "at": "2026-12-22T21:25:47.929Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-22T21:23:12.390Z",
-      "kind": "result",
-      "text": "You stood at the house and did nothing at all for a while."
-    },
-    {
-      "at": "2026-12-22T21:23:12.390Z",
-      "kind": "observe",
-      "text": "The yard goes on around you."
-    },
-    {
-      "at": "2026-12-22T21:23:12.390Z",
-      "kind": "memory",
-      "text": "kept: You stood at the house and did nothing at all for a while."
-    },
-    {
-      "at": "2026-12-22T21:23:34.509Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: picklegacy, mend"
-    },
     {
       "at": "2026-12-22T21:23:35.179Z",
       "kind": "observe",
@@ -9593,6 +9572,26 @@
       "at": "2026-12-22T21:25:47.929Z",
       "kind": "memory",
       "text": "kept: You dug a hole in the sand. There are now 4 holes in the sandbox."
+    },
+    {
+      "at": "2026-12-22T21:26:25.724Z",
+      "kind": "observe",
+      "text": "It is day 16, 16:25. The light is afternoon light, going gold. clear, the sea doing its one colour. — You are at the sandbox. A wooden frame full of sand, past the old edge of the yard."
+    },
+    {
+      "at": "2026-12-22T21:26:25.724Z",
+      "kind": "intention",
+      "text": "the block has 144 seconds left and no goal, so he takes up \"smooth the sand\""
+    },
+    {
+      "at": "2026-12-22T21:26:25.725Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-22T21:26:25.725Z",
+      "kind": "worker",
+      "text": "the block closed: 6 acts over 156 of 300 seconds: walking to the house; rest quietly where he is; clear the old yard clutter; walk to sandbox to digging a hole in the sand; looking at the statue; digging a hole in the sand"
     }
   ],
   "lastCall": {
@@ -15985,34 +15984,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-22T17:03:51.476Z",
-      "action": "like",
-      "place": "studio",
-      "thing": "painted the statue at midday",
-      "words": "painted the statue at midday",
-      "source": "shelf"
-    },
-    {
-      "at": "2026-12-22T17:03:55.069Z",
-      "action": "walk",
-      "place": "studio",
-      "room": "the art studio",
-      "station": "the easel",
-      "via": "door",
-      "entered": true,
-      "indoors": true,
-      "intention": "after mending, I may walk or paint"
-    },
-    {
-      "at": "2026-12-22T17:04:15.245Z",
-      "action": "intention",
-      "place": "studio",
-      "change": "finished",
-      "title": "after mending, I may walk or paint",
-      "doneWhen": "the picture is finished",
-      "because": "I did what I set out to do: the picture is finished"
-    },
-    {
       "at": "2026-12-22T17:04:15.246Z",
       "action": "paint",
       "place": "studio",
@@ -18841,6 +18812,46 @@
       "bench": "the porch chair",
       "pondered": "the clay pot",
       "sitting": true
+    },
+    {
+      "at": "2026-12-22T21:22:48.003Z",
+      "action": "like",
+      "place": "sandbox",
+      "thing": "sandbox",
+      "words": "the sandbox",
+      "source": "shelf"
+    },
+    {
+      "at": "2026-12-22T21:22:48.004Z",
+      "action": "interest",
+      "place": "sandbox",
+      "thing": "sandbox",
+      "words": "sandbox",
+      "firstLikeAt": "2026-12-22T19:32:44.962Z",
+      "lastLikeAt": "2026-12-22T21:22:48.003Z",
+      "lastSeenAt": "2026-12-22T21:22:48.003Z",
+      "formedAt": "2026-12-22T21:22:48.003Z",
+      "likes": [
+        {
+          "at": "2026-12-22T19:32:44.962Z",
+          "words": "sandbox"
+        },
+        {
+          "at": "2026-12-22T20:27:45.825Z",
+          "words": "the sandbox"
+        },
+        {
+          "at": "2026-12-22T21:22:48.003Z",
+          "words": "the sandbox"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-22T21:22:48.005Z",
+      "action": "interest-drop",
+      "place": "sandbox",
+      "thing": "sandbox",
+      "by": "sandbox"
     },
     {
       "at": "2026-12-22T21:22:52.198Z",
@@ -37283,30 +37294,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-22T21:25:47.924Z",
-      "sentence": "I dig in the sand at the sandbox this time"
-    },
-    {
-      "at": "2026-12-22T21:25:27.142Z",
-      "sentence": "I look closely at the sandbox"
-    },
-    {
-      "at": "2026-12-22T21:25:06.993Z",
-      "sentence": "I walk to the sandbox this time"
-    },
-    {
-      "at": "2026-12-22T21:23:35.182Z",
-      "sentence": "I look at what is in front of me"
-    },
-    {
-      "at": "2026-12-22T21:23:12.386Z",
-      "sentence": "I stand and look around at the house this time"
-    },
-    {
-      "at": "2026-12-22T21:22:52.198Z",
-      "sentence": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder"
-    },
-    {
       "at": "2026-12-22T21:18:18.911Z",
       "sentence": "The bean seed still waited at the sandbox."
     },
@@ -37521,6 +37508,30 @@
     {
       "at": "2026-12-22T19:05:48.102Z",
       "sentence": "No less."
+    },
+    {
+      "at": "2026-12-22T19:00:30.759Z",
+      "sentence": "Today I sat at the porch of the house and looked out over the yard in the midday, and I painted a freedom in the art studio."
+    },
+    {
+      "at": "2026-12-22T18:54:04.018Z",
+      "sentence": "I am here, in this yard, turning over what is in front of me."
+    },
+    {
+      "at": "2026-12-22T18:44:08.148Z",
+      "sentence": "That act—making something from the place I stood—was what I had done."
+    },
+    {
+      "at": "2026-12-22T18:44:08.148Z",
+      "sentence": "Placed it on the shelf where three pieces already waited."
+    },
+    {
+      "at": "2026-12-22T18:37:19.821Z",
+      "sentence": "After that I whittled a carving of the workbench corner and set it on the shelf where three pieces already waited."
+    },
+    {
+      "at": "2026-12-22T18:31:19.022Z",
+      "sentence": "I spent the evening at the house."
     }
   ],
   "existenceBeats": {
