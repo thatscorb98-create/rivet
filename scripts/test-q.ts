@@ -40,7 +40,7 @@ import {
   rescueThoughtQuestions,
 } from '../shared/questions'
 import { pullWithDream, innerRecordOf } from './mind/inner-pull'
-import { completeDreamsForAct, mirrorInnerLife } from './mind/inner-sync'
+import { completeDreamsForAct, mirrorInnerLife, repairDuplicateAnswers } from './mind/inner-sync'
 import {
   activeAspirations,
   addAnswer,
@@ -55,6 +55,7 @@ import {
   answerRepeatsLoop,
   cleanInnerWords,
   currentAnswer,
+  dedupeAnswerRows,
   emptyInnerLife,
   mergeInnerLife,
   openDreams,
@@ -21549,7 +21550,10 @@ check(563, 'the q68 state is repaired with fields kept, close and pages left alo
   for (const key of ['answers', 'trace', 'made', 'journal', 'dayCloses', 'dayReflections']) {
     const a = raw[key] ?? []
     const b = s[key] ?? []
-    if (a.length !== b.length) return `row count changed for ${key}: ${a.length} -> ${b.length}`
+    if (key === 'answers') {
+      const uniq = new Set((a as any[]).map((x: any) => `${x.id ?? x.at}|${x.at}`)).size
+      if (uniq !== b.length || (a as any[]).length <= b.length) return `dedupe answer rows are ${b.length}, expected ${uniq} from ${(a as any[]).length}`
+    } else if (a.length !== b.length) return `row count changed for ${key}: ${a.length} -> ${b.length}`
   }
   for (const key of Object.keys(raw)) {
     if (!['answers', 'trace', 'plan'].includes(key) && JSON.stringify(raw[key]) !== JSON.stringify(s[key]))
@@ -21720,7 +21724,10 @@ check(568, 'the q69 repeat repair keeps fields and rows, leaves the rest alone, 
   for (const key of ['answers', 'trace', 'made', 'journal', 'dayCloses', 'dayReflections']) {
     const a = raw[key] ?? []
     const b = s[key] ?? []
-    if (a.length !== b.length) return `row count changed for ${key}: ${a.length} -> ${b.length}`
+    if (key === 'answers') {
+      const uniq = new Set((a as any[]).map((x: any) => `${x.id}|${x.at}`)).size
+      if (uniq !== b.length || (a as any[]).length <= b.length) return `dedupe answer rows are ${b.length}, expected ${uniq} from ${(a as any[]).length}`
+    } else if (a.length !== b.length) return `row count changed for ${key}: ${a.length} -> ${b.length}`
   }
   for (const key of ['journal', 'made', 'dayCloses', 'dayReflections', 'paintings', 'pages', 'chat']) {
     if (JSON.stringify(raw[key]) !== JSON.stringify(s[key]))
@@ -21939,7 +21946,10 @@ check(573, 'the q70 stored repair is field-limited to answer words and is idempo
   for (const key of ['answers', 'trace', 'journal', 'made', 'dayCloses', 'dayReflections']) {
     const a = raw[key] ?? []
     const b = s[key] ?? []
-    if (a.length !== b.length) return `row count changed for ${key}: ${a.length} -> ${b.length}`
+    if (key === 'answers') {
+      const uniq = new Set((a as any[]).map((x: any) => `${x.id}|${x.at}`)).size
+      if (uniq !== b.length || (a as any[]).length <= b.length) return `dedupe answer rows are ${b.length}, expected ${uniq} from ${(a as any[]).length}`
+    } else if (a.length !== b.length) return `row count changed for ${key}: ${a.length} -> ${b.length}`
   }
   if (JSON.stringify((s.journal ?? []).map((j: any) => [j.at, j.day, j.block, j.text, j.source])) !== JSON.stringify((raw.journal ?? []).map((j: any) => [j.at, j.day, j.block, j.text, j.source])))
     return 'the q70 stored repair changed a journal row'
@@ -22085,7 +22095,10 @@ check(578, 'the q71 stored repair is field-limited to answer words and is idempo
   for (const key of ['answers', 'trace', 'journal', 'made', 'dayCloses', 'dayReflections', 'paintings']) {
     const a = raw[key] ?? []
     const b = s[key] ?? []
-    if (Array.isArray(a) && a.length !== (b ?? []).length) return `row count changed for ${key}`
+    if (key === 'answers') {
+      const uniq = new Set((a as any[]).map((x: any) => `${x.id ?? x.at}|${x.at}`)).size
+      if (uniq !== b.length || (a as any[]).length <= b.length) return `dedupe answer rows are ${b.length}, expected ${uniq} from ${(a as any[]).length}`
+    } else if (Array.isArray(a) && a.length !== (b ?? []).length) return `row count changed for ${key}`
   }
   for (const key of ['journal', 'made', 'dayCloses', 'dayReflections', 'paintings', 'pages', 'chat']) {
     if (JSON.stringify(raw[key]) !== JSON.stringify(s[key]))
@@ -22533,6 +22546,125 @@ check(596, 'the soul mirror answer repair is separate from creature rows and ide
   if (soul.memory.innerLife.answers[0].words !== 'I painted the light in the art studio.')
     return `the soul mirror answer became ${soul.memory.innerLife.answers[0].words}`
   if (repairSoulPaintTitleAnswers(soul, aliases) !== 0) return 'the soul mirror repair is not idempotent'
+  return null
+})
+
+// Check 603: q76 live fixture repair keeps one true row per group, newest first.
+check(603, 'q76 replay: duplicate answer groups collapse to one true line each and keep every older row', () => {
+  const raw = JSON.parse(readFileSync('scripts/fixtures/q76-dup-answers.json', 'utf8')) as any
+  if ((raw.answers ?? []).length !== 1625) return `q76 fixture has ${raw.answers?.length} answers`
+  const st = JSON.parse(JSON.stringify(raw))
+  const soul: any = defaultSoul()
+  soul.memory.innerLife = { answers: st.answers.map((a: any) => ({ ...a })) }
+  const r = repairDuplicateAnswers(st, soul)
+  if (r.removed !== 211) return `q76 repair removed ${r.removed} rows, expected 211`
+  if (st.answers.length !== 1414 || soul.memory.innerLife.answers.length !== 1414) return `q76 mirrors differ: ${st.answers.length}/${soul.memory.innerLife.answers.length}`
+  for (const at of ['2026-12-22T12:59:42.729Z', '2026-12-22T12:02:39.340Z', '2026-12-22T13:05:06.364Z', '2026-12-22T14:09:22.796Z', '2026-12-22T11:54:29.774Z']) {
+    const trace = (raw.trace ?? []).find((t: any) => t?.action === 'answer' && (t.at === at || t.datedAt === at))
+    if (!trace) return `q76 fixture has no answer trace at ${at}`
+    const row = st.answers.find((a: any) => a.at === at || a.at === trace.datedAt)
+    if (!row) return `q76 true row missing at ${at}`
+    if (row.words !== trace.words) return `q76 true line at ${at} is not the trace line: ${row.words}`
+  }
+  for (let i = 1; i < st.answers.length; i += 1) {
+    if (Date.parse(st.answers[i].at) > Date.parse(st.answers[i - 1].at)) return 'q76 repaired answers are not newest first'
+  }
+  const uniqueAts = new Set(raw.answers.map((a: any) => a.at))
+  if (uniqueAts.size !== 1414) return `q76 lost an older answer: ${uniqueAts.size} unique dates remain`
+  return null
+})
+
+// Check 604: a state mirror copy with different words merges into one row.
+check(604, 'q76 replay: merging a state mirror copy with different words gives one row, not two', () => {
+  const at = '2026-12-22T12:00:00.000Z'
+  const st: any = blank()
+  st.answers = [{ id: 'ans-one-dup', at, words: 'I painted the second line in the art studio.' }]
+  st.trace = []
+  const soul: any = defaultSoul()
+  soul.memory.innerLife = { answers: [{ id: 'ans-one-dup', at, words: 'I painted the first line in the art studio.' }] }
+  mirrorInnerLife(st, soul)
+  if (soul.memory.innerLife.answers.length !== 1) return `soul kept ${soul.memory.innerLife.answers.length} rows for one id and at`
+  if (st.answers.length !== 1) return `state kept ${st.answers.length} rows for one id and at`
+  if (st.answers[0].id !== soul.memory.innerLife.answers[0].id || st.answers[0].at !== soul.memory.innerLife.answers[0].at) return 'the merged row lost its id or date'
+  if (soul.memory.innerLife.answers[0].words !== 'I painted the second line in the art studio.') return `the repaired state line was not kept: ${soul.memory.innerLife.answers[0].words}`
+  if (st.answers[0].words !== soul.memory.innerLife.answers[0].words) return 'the state and soul mirrors hold different lines'
+  return null
+})
+
+// Check 605: running mirror or repair twice adds no row.
+check(605, 'q76 replay: running mirror or repair twice adds no row', () => {
+  const raw = JSON.parse(readFileSync('scripts/fixtures/q76-dup-answers.json', 'utf8')) as any
+  const st = JSON.parse(JSON.stringify(raw))
+  const soul: any = defaultSoul()
+  soul.memory.innerLife = { answers: st.answers.map((a: any) => ({ ...a })) }
+  const first = repairDuplicateAnswers(st, soul)
+  if (first.removed !== 211 || st.answers.length !== 1414) return `first repair left ${st.answers.length} rows, removed ${first.removed}`
+  const second = repairDuplicateAnswers(st, soul)
+  if (second.removed !== 0 || st.answers.length !== 1414 || soul.memory.innerLife.answers.length !== 1414) return 'second repair changed the row count'
+  mirrorInnerLife(st, soul)
+  if (st.answers.length !== 1414 || soul.memory.innerLife.answers.length !== 1414) return 'a mirror added a row after repair'
+  mirrorInnerLife(st, soul)
+  if (st.answers.length !== 1414 || soul.memory.innerLife.answers.length !== 1414) return 'a second mirror added a row after repair'
+  if (dedupeAnswerRows(st.answers).length !== 1414 || dedupeAnswerRows(dedupeAnswerRows(st.answers)).length !== 1414) return 'repeated dedupe changed the row count'
+  return null
+})
+
+// Check 606: after repair no two rows share an id or an at.
+check(606, 'q76 replay: after repair no two answer rows share an id or an at', () => {
+  const raw = JSON.parse(readFileSync('scripts/fixtures/q76-dup-answers.json', 'utf8')) as any
+  const st = JSON.parse(JSON.stringify(raw))
+  const soul: any = defaultSoul()
+  soul.memory.innerLife = { answers: st.answers.map((a: any) => ({ ...a })) }
+  repairDuplicateAnswers(st, soul)
+  const checkRows = (rows: any[], label: string): string | null => {
+    const ids = new Set<string>()
+    const ats = new Set<string>()
+    for (const row of rows) {
+      const id = String(row?.id ?? '')
+      const at = String(row?.at ?? '')
+      if (id && ids.has(id)) return `${label} still has two rows with id ${id}`
+      if (at && ats.has(at)) return `${label} still has two rows with at ${at}`
+      if (id) ids.add(id)
+      if (at) ats.add(at)
+    }
+    return null
+  }
+  const stateBad = checkRows(st.answers, 'state')
+  if (stateBad) return stateBad
+  const soulBad = checkRows(soul.memory.innerLife.answers, 'soul')
+  if (soulBad) return soulBad
+  const sameAt = dedupeAnswerRows([
+    { id: 'a', at: '2026-12-22T12:00:00.000Z', words: 'I painted the light in the art studio.' },
+    { id: 'b', at: '2026-12-22T12:00:00.000Z', words: 'I painted the light in the art studio.' },
+  ])
+  if (sameAt.length !== 1) return 'two rows with one at but different ids were not collapsed'
+  const sameId = dedupeAnswerRows([
+    { id: 'a', at: '2026-12-22T12:00:00.000Z', words: 'I painted the light in the art studio.' },
+    { id: 'a', at: '2026-12-22T12:01:00.000Z', words: 'I painted the sky in the art studio.' },
+  ])
+  if (sameId.length !== 1) return 'two rows with one id but different dates were not collapsed'
+  return null
+})
+
+// Check 607: a refused or repaired write replaces the row instead of adding one.
+check(607, 'q76 replay: a refused or repaired write replaces the answer row instead of adding one', () => {
+  const now = new Date('2026-12-22T12:00:00.000Z')
+  const at = now.toISOString()
+  const material = { insights: 1, dreams: 1, likes: 3, made: 1 }
+  const inner = emptyInnerLife()
+  const first = addAnswer(inner, { words: 'I painted the light in the art studio.', material, at }, now)
+  if (!first.length || inner.answers.length !== 1) return 'the first write did not keep one row'
+  const firstId = inner.answers[0]!.id
+  const refused = addAnswer(inner, { words: 'I painted the light in the art studio.', material, at }, now)
+  if (refused.length || inner.answers.length !== 1) return 'the same write was appended a second time'
+  const repaired = addAnswer(inner, { words: 'The pond holds rings.', material, at }, now)
+  if (!repaired.length) return 'the corrected same-at write was refused for no reason'
+  if (inner.answers.length !== 1) return `the corrected same-at write added a row: ${inner.answers.length}`
+  if (inner.answers[0]!.words !== 'The pond holds rings.') return `the corrected write did not replace the words: ${inner.answers[0]!.words}`
+  if (inner.answers[0]!.id !== firstId || inner.answers[0]!.at !== at) return 'the corrected write changed the row id or date'
+  inner.answers.push({ id: firstId, at, words: 'I painted an old copy in the art studio.' })
+  const again = addAnswer(inner, { words: 'The pond holds rings.', material, at }, now)
+  if (again.length || inner.answers.length !== 1) return 'a planted duplicate row survived the writer replacement'
   return null
 })
 

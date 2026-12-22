@@ -60,6 +60,7 @@ import { ensureDayPlan, reflectOnDay } from './mind/dayplan'
 import { ensureWorkflow } from './mind/workflow'
 import { mirrorInnerLife } from './mind/inner-sync'
 import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
+import { dedupeAnswerRows, sortAnswersNewest, sortAnswersOldest } from '../shared/inner-life'
 import { repairStoredPaintTitles } from '../shared/paint-repair'
 import { normalizeActLog } from './mind/trace'
 import { ensureDayDream, ensureOwnAspirations, refreshInnerLife, repairVerbatimAspirations } from './mind/inner-life'
@@ -459,11 +460,18 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   // page or a miss cannot stay as a reading in his answer. Repair the soul copy
   // too, so mirrorInnerLife cannot put the old claim back.
   const repairAnswers = (st: CreatureState): boolean => {
-    let fixed = repairAnswerReadClaims(st)
+    let fixed = false
+    const stateDedup = dedupeAnswerRows(st.answers ?? [], st as never)
+    if (stateDedup.length !== (st.answers ?? []).length) fixed = true
+    st.answers = sortAnswersNewest(stateDedup) as never
+    if (repairAnswerReadClaims(st)) fixed = true
     const stateTail = repairRecentTailRows(st.answers, st)
     if (stateTail.changed || stateTail.dropped) fixed = true
-    const innerStore = soul.memory.innerLife as unknown as { answers?: { at?: string; words?: string }[] } | undefined
+    const innerStore = soul.memory.innerLife as unknown as { answers?: { id?: string; at?: string; words?: string }[] } | undefined
     if (innerStore?.answers?.length) {
+      const soulDedup = dedupeAnswerRows(innerStore.answers, st as never)
+      if (soulDedup.length !== innerStore.answers.length) fixed = true
+      innerStore.answers = sortAnswersOldest(soulDedup)
       const fake = { lookups: st.lookups, answers: innerStore.answers } as unknown as CreatureState
       if (repairAnswerReadClaims(fake)) fixed = true
       const soulTail = repairRecentTailRows(innerStore.answers, st)

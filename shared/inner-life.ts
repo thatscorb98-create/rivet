@@ -674,6 +674,107 @@ export function answerRepeatsLoop(words: unknown): boolean {
   )
 }
 
+/** Real state rows used to choose the true line of one answer row. */
+export type AnswerDedupeContext = { trace?: unknown[]; recentSay?: unknown[] } | null | undefined
+
+type AnswerRowLike = { id?: string; at?: string; words?: string }
+
+const answerNorm = (raw: unknown): string =>
+  String(raw ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+/** Pick one existing true row for a duplicate group from real trace and recentSay. */
+export function chooseTrueAnswerRow<T extends AnswerRowLike>(rows: T[], context?: AnswerDedupeContext): T {
+  if (rows.length <= 1) return rows[0]!
+  const at = String(rows[0]?.at ?? '')
+  const traceWords = new Set<string>()
+  for (const raw of context?.trace ?? []) {
+    const t = raw as { action?: string; at?: string; datedAt?: string; words?: string }
+    if (!t || t.action !== 'answer') continue
+    if (String(t.at ?? '') !== at && String(t.datedAt ?? '') !== at) continue
+    const w = answerNorm(t.words)
+    if (w) traceWords.add(w)
+  }
+  const recentSentences = new Set<string>()
+  for (const raw of context?.recentSay ?? []) {
+    const r = raw as { at?: string; sentence?: string }
+    if (!r || String(r.at ?? '') !== at) continue
+    const s = answerNorm(r.sentence)
+    if (s) recentSentences.add(s)
+  }
+  let best = rows[0]!
+  let bestScore = 0
+  for (const row of rows) {
+    const words = answerNorm(row.words)
+    let score = 0
+    if (words && traceWords.has(words)) score += 10000
+    for (const sentence of recentSentences) if (words && words.includes(sentence)) score += 100
+    if (score > bestScore) {
+      best = row
+      bestScore = score
+    }
+  }
+  return best
+}
+
+/** One row per id and per at. Keeps the true existing line, never adds a new one. */
+export function dedupeAnswerRows<T extends AnswerRowLike>(rows: T[], context?: AnswerDedupeContext): T[] {
+  const list = (Array.isArray(rows) ? rows : []).filter(Boolean)
+  if (list.length <= 1) return list.slice()
+  const parent = list.map((_, i) => i)
+  const find = (i: number): number => {
+    while (parent[i] !== i) {
+      parent[i] = parent[parent[i]!]!
+      i = parent[i]!
+    }
+    return i
+  }
+  const union = (a: number, b: number): void => {
+    const ra = find(a)
+    const rb = find(b)
+    if (ra !== rb) parent[rb] = ra
+  }
+  const byId = new Map<string, number>()
+  const byAt = new Map<string, number>()
+  for (let i = 0; i < list.length; i += 1) {
+    const id = String(list[i]?.id ?? '').trim()
+    const at = String(list[i]?.at ?? '').trim()
+    if (id) {
+      const seen = byId.get(id)
+      if (seen !== undefined) union(i, seen)
+      else byId.set(id, i)
+    }
+    if (at) {
+      const seen = byAt.get(at)
+      if (seen !== undefined) union(i, seen)
+      else byAt.set(at, i)
+    }
+  }
+  const groups = new Map<number, { first: number; rows: T[] }>()
+  for (let i = 0; i < list.length; i += 1) {
+    const root = find(i)
+    const g = groups.get(root)
+    if (g) g.rows.push(list[i]!)
+    else groups.set(root, { first: i, rows: [list[i]!] })
+  }
+  return [...groups.values()]
+    .sort((a, b) => a.first - b.first)
+    .map((g) => chooseTrueAnswerRow(g.rows, context))
+}
+
+/** Answers on the state mirror are newest first. */
+export function sortAnswersNewest<T extends AnswerRowLike>(rows: T[]): T[] {
+  return (Array.isArray(rows) ? rows : []).slice().sort((a, b) => (timeOf(b?.at) || 0) - (timeOf(a?.at) || 0))
+}
+
+/** Answers in the soul record are oldest first. */
+export function sortAnswersOldest<T extends AnswerRowLike>(rows: T[]): T[] {
+  return (Array.isArray(rows) ? rows : []).slice().sort((a, b) => (timeOf(a?.at) || 0) - (timeOf(b?.at) || 0))
+}
+
 /** Keep every dated answer; a repeat of his last answer is not a new one. */
 export function addAnswer(inner: InnerLife, input: { words?: string; material?: AnswerMaterial; at?: string; state?: CreatureState }, now: Date): InnerEvent[] {
   const raw = cleanInnerWords(input.words, 500)
@@ -700,16 +801,35 @@ export function addAnswer(inner: InnerLife, input: { words?: string; material?: 
   const voiceFault = answerVoiceFault(fresh, input.state)
   if (voiceFault) return []
   if (!answerMaterialReady(input.material ?? { insights: 0, dreams: 0, likes: 0, made: 0 })) return []
+  const existing = inner.answers.find((a) => a && a.at === at)
+  if (existing && (rankWords(existing.words) === rankWords(raw) || rankWords(existing.words) === rankWords(fresh))) {
+    const keepId = String(existing.id ?? '')
+    inner.answers = inner.answers.filter((a) => a === existing || (a.at !== at && (!keepId || a.id !== keepId)))
+    return []
+  }
   const last = currentAnswer(inner)
-  if (last && rankWords(last.words) === rankWords(fresh)) return []
+  if (!existing && last && rankWords(last.words) === rankWords(fresh)) return []
   if (input.state) rememberRecentSay(input.state, splitSaySentences(fresh), at)
-  const answer: ExistAnswer = { id: idOf('ans', at, inner.answers.length + 1), at, words: fresh }
+  if (existing) {
+    existing.words = fresh
+    const oldId = String(existing.id ?? '')
+    const kept = inner.answers.filter((a) => a !== existing && a.at !== at && (!oldId || a.id !== oldId))
+    const where = inner.answers.findIndex((a) => a === existing)
+    kept.splice(where < 0 ? kept.length : Math.min(where, kept.length), 0, existing)
+    inner.answers = kept
+    return [{ type: 'answer', at, answer: existing }]
+  }
+  let n = inner.answers.length + 1
+  let id = idOf('ans', at, n)
+  while (inner.answers.some((a) => a && a.id === id)) id = idOf('ans', at, ++n)
+  const answer: ExistAnswer = { id, at, words: fresh }
   inner.answers.push(answer)
+  inner.answers = dedupeAnswerRows(inner.answers, input.state)
   return [{ type: 'answer', at, answer }]
 }
 
 /** Normalize an inner-life object from an older soul file, keeping only real entries. */
-export function mergeInnerLife(raw: unknown): InnerLife {
+export function mergeInnerLife(raw: unknown, context?: AnswerDedupeContext): InnerLife {
   const base = emptyInnerLife()
   if (!raw || typeof raw !== 'object') return base
   const r = raw as Partial<InnerLife>
@@ -785,7 +905,7 @@ export function mergeInnerLife(raw: unknown): InnerLife {
     insights: insights.slice(-24),
     dreams: dreams.slice(-24),
     aspirations: aspirations.slice(-12),
-    answers,
+    answers: dedupeAnswerRows(answers, context),
   }
 }
 

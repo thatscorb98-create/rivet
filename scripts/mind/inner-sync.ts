@@ -4,9 +4,12 @@ import { appendTrace } from './trace'
 import {
   aliveInsights,
   completeDreamsFor,
+  dedupeAnswerRows,
   emptyInnerLife,
   innerTraceOf,
   mergeInnerLife,
+  sortAnswersNewest,
+  sortAnswersOldest,
   type InnerEvent,
   type InnerLife,
 } from '../../shared/inner-life'
@@ -16,7 +19,12 @@ export function ensureInnerLife(soul: Soul): InnerLife {
   if (!soul.memory.innerLife || typeof soul.memory.innerLife !== 'object') {
     soul.memory.innerLife = emptyInnerLife()
   }
-  return soul.memory.innerLife
+  const inner = soul.memory.innerLife
+  if (!Array.isArray(inner.insights)) inner.insights = []
+  if (!Array.isArray(inner.dreams)) inner.dreams = []
+  if (!Array.isArray(inner.aspirations)) inner.aspirations = []
+  if (!Array.isArray(inner.answers)) inner.answers = []
+  return inner
 }
 
 /**
@@ -26,12 +34,15 @@ export function ensureInnerLife(soul: Soul): InnerLife {
  */
 export function recoverInnerFromState(state: CreatureState, soul: Soul): number {
   const inner = ensureInnerLife(soul)
-  const fromState = mergeInnerLife({
-    insights: state.insights,
-    dreams: state.dreams,
-    aspirations: state.aspirations,
-    answers: state.answers,
-  })
+  const fromState = mergeInnerLife(
+    {
+      insights: state.insights,
+      dreams: state.dreams,
+      aspirations: state.aspirations,
+      answers: state.answers,
+    },
+    state as never,
+  )
   let added = 0
   const key = (x: { at?: string; words?: string }, kind: string): string =>
     `${kind}|${String(x.at ?? '')}|${String(x.words ?? '').toLowerCase().replace(/\s+/g, ' ').trim()}`
@@ -50,8 +61,39 @@ export function recoverInnerFromState(state: CreatureState, soul: Soul): number 
   keep(inner.insights, fromState.insights, 'insight')
   keep(inner.dreams, fromState.dreams, 'dream')
   keep(inner.aspirations, fromState.aspirations, 'aspiration')
-  keep(inner.answers, fromState.answers, 'answer')
+  const oldAnswers = Array.isArray(inner.answers) ? inner.answers : []
+  const oldAts = new Set(oldAnswers.map((a) => String(a.at ?? '')).filter(Boolean))
+  const oldIds = new Set(oldAnswers.map((a) => String(a.id ?? '')).filter(Boolean))
+  const merged = dedupeAnswerRows([...fromState.answers, ...oldAnswers], state as never)
+  for (const row of merged) {
+    if (!row.at) continue
+    if (!oldAts.has(row.at) && !(row.id && oldIds.has(row.id))) added += 1
+  }
+  inner.answers = sortAnswersOldest(merged)
   return added
+}
+
+/** Collapse duplicate answer rows in both mirrors to one true line each. */
+export function repairDuplicateAnswers(
+  state: CreatureState,
+  soul?: { memory?: { innerLife?: { answers?: { id?: string; at?: string; words?: string }[] } } } | null,
+): { stateBefore: number; stateAfter: number; soulBefore: number; soulAfter: number; removed: number } {
+  const stateAnswers = Array.isArray(state.answers) ? state.answers : []
+  const soulAnswers = Array.isArray(soul?.memory?.innerLife?.answers) ? soul!.memory!.innerLife!.answers! : []
+  const stateBefore = stateAnswers.length
+  const soulBefore = soulAnswers.length
+  const collapsed = dedupeAnswerRows([...stateAnswers, ...soulAnswers], state as never)
+  const stateSorted = sortAnswersNewest(collapsed)
+  const soulSorted = sortAnswersOldest(collapsed)
+  state.answers = stateSorted as never
+  if (soul?.memory?.innerLife) soul.memory.innerLife.answers = soulSorted
+  return {
+    stateBefore,
+    stateAfter: stateSorted.length,
+    soulBefore,
+    soulAfter: soulSorted.length,
+    removed: stateBefore - stateSorted.length,
+  }
 }
 
 /** Mirror the lasting record into the state file the page reads, newest first. */
@@ -60,10 +102,12 @@ export function mirrorInnerLife(state: CreatureState, soul: Soul): void {
   recoverInnerFromState(state, soul)
   const byNewest = <T extends { at: string }>(items: T[]): T[] =>
     [...items].sort((a, b) => Date.parse(b.at || '') - Date.parse(a.at || ''))
+  const answers = dedupeAnswerRows(inner.answers ?? [], state as never)
+  inner.answers = sortAnswersOldest(answers)
   state.insights = byNewest(aliveInsights(inner))
   state.dreams = byNewest(inner.dreams ?? [])
   state.aspirations = byNewest(inner.aspirations ?? [])
-  state.answers = byNewest(inner.answers ?? [])
+  state.answers = sortAnswersNewest(inner.answers)
 }
 
 /** Put the trace lines on the state and keep the page list in step. */

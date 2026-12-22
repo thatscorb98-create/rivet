@@ -16,6 +16,7 @@ import { tidyIntentionTrace } from './trace'
 import { isCurrentDayAt, repairAnswerText, repairStoredLikeThing, repairTenseBreak, syncPlanGoalSteps } from '../../shared/voice'
 import { repairAnswerRepeats, repairAnswerSentenceRepeats } from '../../shared/repeat'
 import { isRefusalLine, stripRefusalLines } from '../../shared/recent-say'
+import { dedupeAnswerRows, sortAnswersNewest } from '../../shared/inner-life'
 
 /**
  * The six places the yard really has. The old house had more, and its keys are
@@ -1122,6 +1123,10 @@ export function tidySpeech(state: CreatureState): number {
   // Voice rows on the live day: repeated/formula answer closers end on the
   // last real act, invented number phrases are removed, like things are whole
   // phrases, and a plan with no real steps has no goal. Rows and fields stay.
+  const beforeDedupe = (state.answers ?? []).length
+  const dedupedAnswers = dedupeAnswerRows((state.answers ?? []) as { id?: string; at?: string; words?: string }[], state as never)
+  if (dedupedAnswers.length !== beforeDedupe) changed += beforeDedupe - dedupedAnswers.length
+  state.answers = sortAnswersNewest(dedupedAnswers) as never
   const answers = (state.answers ?? []) as { at?: string; words?: string }[]
   // Every stored answer and answer trace row loses the past-tense time break,
   // on every day. The change is field-limited to words and idempotent.
