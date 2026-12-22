@@ -153,16 +153,16 @@
     }
   ],
   "facing": 1.24,
-  "hour": 14.58,
+  "hour": 14.6,
   "localDate": "2026-12-22",
   "lastAction": "house",
   "lastResult": "You stood at the house and did nothing at all for a while.",
-  "thought": "I have two holes in the sand now",
-  "thoughtAt": "2026-12-22T19:32:44.962Z",
+  "thought": "The light changed while I sat still.",
+  "thoughtAt": "2026-12-22T19:35:25.946Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T19:35:25.775Z",
-  "ticks": 10919,
+  "lastTick": "2026-12-22T19:37:04.447Z",
+  "ticks": 10920,
   "plan": {
     "goal": "sit quietly and watch the light change",
     "steps": [
@@ -172,10 +172,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-22T19:35:30.141Z",
-    "endsAt": "2026-12-22T19:40:30.141Z",
-    "outcome": "running",
+    "endsAt": "2026-12-22T19:36:17.120Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: the yard is quiet, the light has shifted, and I have sat still with no picture made I wanted to watch the light change, but the five‑minute sit kept me from moving on to the tree and bean",
     "acts": [
       {
         "at": "house",
@@ -548,7 +548,8 @@
         }
       ]
     },
-    "carry": null
+    "carry": null,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -7745,7 +7746,7 @@
       "id": "page-1797956853472",
       "at": "2026-12-22T16:27:33.472Z",
       "kind": "page",
-      "title": "pick up what is on the ground",
+      "title": "pick up what",
       "text": "At the greenhouse I pick greens. At the parkboard I read the park notice. At the sandbox I dig in the sand. In the house I carry what I picked up. At the tree I pick up what is on the ground.",
       "href": "made/pick-up-what-is-on-the-groun-2612221627/index.html",
       "day": 16
@@ -9289,7 +9290,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 19361,
+  "signalsSeenId": 19362,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9478,27 +9479,8 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person answered your request \"a light to see the bean in the dark\" on day 2026-12-22 in his own words: \"The small lantern by the door is yours tonight. Carry it to the bean and see it in the dark.\". He answered you. Take it as settled and act on it."
   ],
-  "worker": {
-    "run": "51149553612-b4",
-    "at": "2026-12-22T19:35:55.125Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-22T19:33:40.628Z",
-      "kind": "decide",
-      "text": "arrival: examine at sandbox"
-    },
-    {
-      "at": "2026-12-22T19:33:40.631Z",
-      "kind": "decide",
-      "text": "examine: Something out there wants a closer look and I have the time.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-22T19:33:40.631Z",
-      "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
-    },
     {
       "at": "2026-12-22T19:33:40.636Z",
       "kind": "act",
@@ -9689,6 +9671,21 @@
       "at": "2026-12-22T19:35:55.125Z",
       "kind": "memory",
       "text": "kept: You stood at the house and did nothing at all for a while."
+    },
+    {
+      "at": "2026-12-22T19:36:17.977Z",
+      "kind": "observe",
+      "text": "It is day 16, 14:35. The light is flat midday light. clear, the sea doing its one colour. — Your body is doing this: standing still."
+    },
+    {
+      "at": "2026-12-22T19:36:17.978Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-22T19:36:17.978Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 42 of 300 seconds: walking to the house; rest quietly where he is"
     }
   ],
   "lastCall": {
@@ -16121,21 +16118,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-22T15:05:00.987Z",
-      "action": "walk",
-      "place": "journal",
-      "room": "the journaling place",
-      "station": "the desk",
-      "via": "door",
-      "entered": true,
-      "indoors": true
-    },
-    {
-      "at": "2026-12-22T15:05:22.159Z",
-      "action": "examine",
-      "place": "journal"
-    },
-    {
       "at": "2026-12-22T15:05:54.525Z",
       "action": "write",
       "place": "journal",
@@ -19060,6 +19042,21 @@
       "station": "the sandbox"
     },
     {
+      "at": "2026-12-22T19:35:25.946Z",
+      "action": "like",
+      "place": "house",
+      "thing": "the house",
+      "words": "the house",
+      "source": "shelf"
+    },
+    {
+      "at": "2026-12-22T19:35:25.947Z",
+      "action": "answer",
+      "place": "house",
+      "words": "I am the marks on the stone and the hole in the sand. I am the page set open.",
+      "datedAt": "2026-12-22T19:35:25.946Z"
+    },
+    {
       "at": "2026-12-22T19:35:34.957Z",
       "action": "walk",
       "place": "house",
@@ -19226,17 +19223,12 @@
     {
       "thing": "the house",
       "words": "the house",
-      "likeCount": 163,
+      "likeCount": 164,
       "firstLikeAt": "2026-12-16T01:24:46.860Z",
-      "lastLikeAt": "2026-12-22T19:32:12.752Z",
-      "lastSeenAt": "2026-12-22T19:32:12.752Z",
+      "lastLikeAt": "2026-12-22T19:35:25.946Z",
+      "lastSeenAt": "2026-12-22T19:35:25.946Z",
       "formedAt": "2026-12-16T02:47:50.088Z",
       "likes": [
-        {
-          "at": "2026-12-22T03:24:15.608Z",
-          "words": "the house",
-          "kind": "place"
-        },
         {
           "at": "2026-12-22T04:05:50.320Z",
           "words": "the house"
@@ -19312,6 +19304,10 @@
         {
           "at": "2026-12-22T19:32:12.752Z",
           "words": "house"
+        },
+        {
+          "at": "2026-12-22T19:35:25.946Z",
+          "words": "the house"
         }
       ]
     },
@@ -19900,6 +19896,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1797968125946-1449",
+      "at": "2026-12-22T19:35:25.946Z",
+      "words": "I am the marks on the stone and the hole in the sand. I am the page set open."
+    },
     {
       "id": "ans-1797967821570-1448",
       "at": "2026-12-22T19:30:21.570Z",
@@ -36773,12 +36774,12 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-22T19:35:55.120Z",
-      "sentence": "I stand and look around at the house this time"
+      "at": "2026-12-22T19:35:25.946Z",
+      "sentence": "I am the page set open."
     },
     {
-      "at": "2026-12-22T19:35:34.957Z",
-      "sentence": "I walk to the house this time"
+      "at": "2026-12-22T19:35:25.946Z",
+      "sentence": "I am the marks on the stone and the hole in the sand."
     },
     {
       "at": "2026-12-22T19:30:21.570Z",
