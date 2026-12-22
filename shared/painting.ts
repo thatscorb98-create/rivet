@@ -806,7 +806,7 @@ export function paintTimeWordFitsHour(word: unknown, hour: number): boolean {
   if (w === 'midday' || w === 'noon') return h >= 12 && h < 13.5
   if (w === 'afternoon') return h >= 12.5 && h < 17.5
   if (w === 'late afternoon') return h >= 15.5 && h < 17.5
-  if (w === 'evening' || w === 'dusk' || w === 'sunset') return h >= 18 && h < 20.5
+  if (w === 'evening' || w === 'dusk' || w === 'sunset') return h >= 18 && h < 20
   if (w === 'night') return h >= 20.5 || h < 4.5
   if (w === 'deep night') return h < 4
   return true

@@ -1,7 +1,7 @@
 import type { CreatureState, DayCarry, DayMoodBand, DayReflection, DayPart, Feeling, Plan } from './types'
 import { openProjectOf } from './projects'
 import { openWants } from './wants'
-import { ownNoticesOn } from './own-things'
+import { plainActPhrase } from './say'
 
 /**
  * One day carrying into the next.
@@ -56,124 +56,87 @@ const tokensOf = (text: string): Set<string> =>
       .filter((w) => w.length > 2 && !STOP.has(w)),
   )
 
-const FEEL_WORDS = /\b(?:feel|felt|feels|low|calm|steady|good|flat|tired|quiet|sad|glad|bright|heavy|light|restless|settled|lively|worn|uneasy|okay)\b/i
-const UNFINISHED_WORDS = /\b(?:not finish|did not|didn't|unfinished|left|still|wait|open|half)\b/i
-
-const plainAct = (result: unknown): string => {
-  const text = cleanLine(result, 260)
-  if (!text) return ''
-  const first = text.split(/(?<=[.!?])\s+/)[0] ?? text
-  return first
-    .replace(/^You\s+/i, 'I ')
-    .replace(/^I\s+/, 'I ')
-    .replace(/^i\s+/, 'I ')
-    .trim()
+const closeDayMatch = (at: unknown, day: string): boolean => {
+  const raw = String(at ?? '')
+  const ms = Date.parse(raw)
+  if (!Number.isFinite(ms)) return false
+  return raw.slice(0, 10) === day || carryLocalDateKey(new Date(ms)) === day
 }
 
-const firstSentence = (text: unknown): string => cleanLine(text, 300).split(/(?<=[.!?])\s+/)[0] ?? ''
+type CloseFact = { at: string; ms: number; sentence: string; key: string }
 
-const placeName = (state: CreatureState): string => {
-  const p = String(state.place ?? '').replace(/^the\s+/i, '').trim()
-  return p || 'the yard'
+/** Real trace acts and made paintings for the day, with optional upper time. */
+const closeFactsOf = (state: CreatureState, day: string, untilMs = Number.POSITIVE_INFINITY): CloseFact[] => {
+  const out: CloseFact[] = []
+  const trace = ((state as unknown as { trace?: { at?: string; action?: string; place?: string; refused?: boolean; params?: Record<string, unknown> }[] }).trace ?? [])
+  for (const t of trace) {
+    if (!t || !t.at || t.refused === true) continue
+    const ms = Date.parse(String(t.at))
+    if (!Number.isFinite(ms) || ms > untilMs || !closeDayMatch(t.at, day)) continue
+    const action = cleanLine(t.action).toLowerCase()
+    if (!action || action === 'walk') continue
+    const place = cleanLine(t.place)
+    let phrase = cleanLine(plainActPhrase(action, (t.params ?? {}) as Record<string, unknown>, place)).replace(/[.!?]+$/g, '').trim()
+    if (!phrase || /\b(?:what I picked up|something|what is in front of me|where I am)\b/i.test(phrase)) continue
+    const sentence = `I ${phrase}.`
+    out.push({ at: String(t.at), ms, sentence, key: sentence.toLowerCase() })
+  }
+  const made = ((state as unknown as { made?: { at?: string; kind?: string; title?: string; subject?: string }[] }).made ?? [])
+  for (const m of made) {
+    if (!m || m.kind !== 'painting' || !m.at) continue
+    const ms = Date.parse(String(m.at))
+    if (!Number.isFinite(ms) || ms > untilMs || !closeDayMatch(m.at, day)) continue
+    const title = cleanLine(m.title || m.subject).replace(/[.!?]+$/g, '').trim()
+    if (!title || title.split(/\s+/).length > 7) continue
+    const name = /^(?:a|an|the|my|myself)\b/i.test(title) ? title : `the ${title}`
+    const sentence = `I paint ${name}.`
+    out.push({ at: String(m.at), ms, sentence, key: sentence.toLowerCase() })
+  }
+  out.sort((a, b) => a.ms - b.ms)
+  return out
 }
 
-/** Every real act and thing that belongs to the given local day. */
+/** Every real trace act and made painting that belongs to the given day. */
 export function dayCloseEvidence(state: CreatureState, day: string): { text: string; tokens: Set<string> } {
   const parts: string[] = []
   const add = (v: unknown): void => {
     const s = cleanLine(v, 300)
     if (s) parts.push(s)
   }
-  add(state.place)
-  add(placeName(state))
-  for (const d of arr(state.decisions)) {
-    if (!d || d.ok === false) continue
-    const at = Date.parse(String(d.at ?? ''))
-    if (!Number.isFinite(at) || carryLocalDateKey(new Date(at)) !== day) continue
-    add(d.action)
-    add(d.result)
-    add(d.because)
-    add(d.say)
-    add(d.think)
-    if (d.params && typeof d.params === 'object') {
-      for (const v of Object.values(d.params as Record<string, unknown>)) add(v)
-    }
+  for (const f of closeFactsOf(state, day)) add(f.sentence)
+  const trace = ((state as unknown as { trace?: { at?: string; action?: string; place?: string; refused?: boolean; params?: Record<string, unknown> }[] }).trace ?? [])
+  for (const t of trace) {
+    if (!t || !t.at || t.refused === true || !closeDayMatch(t.at, day)) continue
+    add(t.action)
+    add(t.place)
   }
-  const made = ((state as unknown as { made?: { at?: string; kind?: string; title?: string; subject?: string; note?: Record<string, unknown> }[] }).made ?? [])
+  const made = ((state as unknown as { made?: { at?: string; kind?: string; title?: string; subject?: string }[] }).made ?? [])
   for (const m of made) {
-    if (!m) continue
-    const at = Date.parse(String(m.at ?? ''))
-    if (Number.isFinite(at) && carryLocalDateKey(new Date(at)) !== day) continue
+    if (!m || m.kind !== 'painting' || !m.at || !closeDayMatch(m.at, day)) continue
     add(m.title)
     add(m.subject)
-    add(m.kind)
-    if (m.note) for (const v of Object.values(m.note)) add(v)
-  }
-  const listOf = (list: unknown): unknown[] => (Array.isArray(list) ? list : [])
-  const dated = (list: unknown, fields: string[]): void => {
-    for (const item of listOf(list)) {
-      if (!item || typeof item !== 'object') continue
-      const rec = item as Record<string, unknown>
-      const at = Date.parse(String(rec.at ?? ''))
-      if (Number.isFinite(at) && carryLocalDateKey(new Date(at)) !== day) continue
-      for (const f of fields) add(rec[f])
-    }
-  }
-  dated(state.journal, ['text'])
-  dated(state.board, ['text'])
-  dated(state.discoveries, ['text'])
-  dated(state.wonders, ['what', 'text', 'question', 'found', 'thought'])
-  dated(state.ponders, ['what'])
-  dated(state.thoughts, ['text'])
-  dated(state.lookups, ['title', 'learned'])
-  const plan = state.plan
-  if (plan) {
-    for (const p of arr(plan.parts)) {
-      if (!p) continue
-      add(p.what)
-      add(p.why)
-      add(p.note)
-      add(p.resultLine)
-    }
-    for (const p of arr(plan.droppedParts)) {
-      if (!p) continue
-      add(p.what)
-      add(p.note)
-    }
-    for (const e of arr(plan.rhythm?.log)) {
-      if (!e || (e.day && e.day !== day)) continue
-      add(e.line)
-    }
-  }
-  const project = openProjectOf(state)
-  if (project) {
-    add(project.name)
-    add(project.line)
-    for (const s of arr(project.steps)) if (s && !s.done) add(s.text)
-  }
-  for (const w of openWants(state)) add(w.text)
-  for (const n of ownNoticesOn(state, day)) {
-    add(n.line)
-    add(n.itemName)
-    add(n.place)
-    add(n.madeDate)
-    add(n.feelsNow)
   }
   const text = parts.join(' . ')
   return { text, tokens: tokensOf(text) }
 }
 
-/** True when a close line names a real act or real thing from that day. */
+const CLOSE_IMPERATIVE = /^(?:Finish|Make|Do|Find|Go|Walk|Sit|Stand|Look|Paint|Tidy|Plant|Read|Write|Carry|Scrape|Weave|Whittle|Pile|Smooth|Mend|Touch|Pick|Water|Weed|Rake|Dig|Stack|Build|Sculpt|Keep|Take|Set)\b/
+
+/** True when one close line is a whole sentence grounded in trace or made acts. */
 export function dayCloseLineGrounded(state: CreatureState, line: string, day: string): boolean {
-  const clean = cleanLine(line, 260)
+  const clean = cleanLine(line, 180)
   if (!clean || clean.split(/\s+/).length < 3) return false
+  if (!/^[A-Z]/.test(clean) || !/[.!?]$/.test(clean) || /\?/.test(clean)) return false
+  if (/[:;]/.test(clean)) return false
+  if (clean.split(/(?<=[.!?])\s+/).filter(Boolean).length !== 1) return false
+  if (CLOSE_IMPERATIVE.test(clean.replace(/^[^A-Za-z]+/, ''))) return false
   if (/^(?:today was|the day was|it was (?:a|an) (?:good|quiet|calm|plain|simple) day|i (?:felt|feel) (?:good|calm|low|steady|fine)\.?)$/i.test(clean)) return false
+  if (!/\bI\b/.test(clean)) return false
   const evidence = dayCloseEvidence(state, day)
   const lineTokens = tokensOf(clean)
-  for (const t of lineTokens) if (evidence.tokens.has(t)) return true
-  const place = placeName(state).toLowerCase()
-  if (place && clean.toLowerCase().includes(place)) return true
-  return false
+  if (!lineTokens.size) return false
+  for (const t of lineTokens) if (!evidence.tokens.has(t)) return false
+  return true
 }
 
 /** The truthful band of how the day now feels. No invented cheer. */
@@ -189,8 +152,6 @@ export function moodBandOf(state: CreatureState): DayMoodBand {
   return 'steady'
 }
 
-const moodWordOf = (band: DayMoodBand): string => band
-
 /** Split a model answer into at most three plain lines. */
 export function splitCloseLines(raw: string | null | undefined): string[] {
   const text = String(raw ?? '').replace(/```[\s\S]*?```/g, ' ').trim()
@@ -203,110 +164,34 @@ export function splitCloseLines(raw: string | null | undefined): string[] {
   if (lines.length === 1) {
     lines = (lines[0]!.match(/[^.!?]+[.!?]+/g) ?? [lines[0]!]).map((s) => cleanLine(s, 220)).filter(Boolean)
   }
-  return lines.slice(0, 3)
+  return lines.slice(0, 2)
 }
 
 /**
- * Build one to three short plain close lines: what he did, what he did not
- * finish, one thing he noticed and how he felt. Every line names a real act or
- * real thing from the day. Model lines are kept only when they pass that rule
- * and cover the four things; otherwise real lines come straight from the day.
+ * Build at most two short close lines. Every line names only a real trace act
+ * or a painting made that day, as one whole sentence with no colon tail, step
+ * text or imperative. Model lines are kept only when they meet the same rule.
  */
 export function buildDayCloseLines(
   state: CreatureState,
   opts: { day?: string; now?: Date; modelText?: string | null } = {},
 ): string[] {
   const day = opts.day ?? state.localDate ?? carryLocalDateKey(opts.now ?? new Date())
-  const band = moodBandOf(state)
-  const moodWord = moodWordOf(band)
-
-  const dayDeeds = arr(state.decisions)
-    .filter((d) => {
-      if (!d || d.ok === false || !d.result) return false
-      const at = Date.parse(String(d.at ?? ''))
-      return Number.isFinite(at) && carryLocalDateKey(new Date(at)) === day
-    })
-  const latestDeed = dayDeeds[dayDeeds.length - 1]
-  let did = latestDeed ? plainAct(latestDeed.result) : ''
-  if (!did) {
-    const made = ((state as unknown as { made?: { at?: string; title?: string; subject?: string }[] }).made ?? [])
-      .filter((m) => {
-        const at = Date.parse(String(m?.at ?? ''))
-        return !Number.isFinite(at) || carryLocalDateKey(new Date(at)) === day
-      })
-      .reverse()
-      .find((m) => m && (m.title || m.subject))
-    if (made) did = `I made ${cleanLine(made.title || made.subject, 60)}.`
+  const untilMs = opts.now ? opts.now.getTime() : Number.POSITIVE_INFINITY
+  const facts = closeFactsOf(state, day, untilMs)
+  const seen = new Set<string>()
+  const own: string[] = []
+  for (const fact of [...facts].reverse()) {
+    if (seen.has(fact.key)) continue
+    if (!dayCloseLineGrounded(state, fact.sentence, day)) continue
+    seen.add(fact.key)
+    own.push(fact.sentence)
+    if (own.length >= 2) break
   }
-  if (!did) {
-    const journal = arr(state.journal)
-      .filter((j) => {
-        const at = Date.parse(String(j?.at ?? ''))
-        return Number.isFinite(at) && carryLocalDateKey(new Date(at)) === day
-      })
-      .reverse()
-      .find((j) => j?.text)
-    if (journal) did = plainAct(journal.text)
-  }
-  if (!did) did = `I stayed at ${placeName(state)}.`
-  if (!/[.!?]$/.test(did)) did += '.'
-
-  const project = openProjectOf(state)
-  const openStep = project ? arr(project.steps).find((s) => s && !s.done) : undefined
-  const want = openWants(state)[0]
-  const openPlanPart = arr(state.plan?.parts).find((p) => p && p.status && !['done', 'dropped', 'missed'].includes(p.status))
-  const droppedPart = arr(state.plan?.droppedParts).slice(-1)[0]
-  let unfinished = ''
-  if (project && openStep) unfinished = `I did not finish ${project.name}: ${cleanLine(openStep.text, 90)}.`
-  else if (project) unfinished = `I did not finish ${project.name} yet.`
-  else if (want) unfinished = `I did not finish this want: ${cleanLine(want.text, 100)}.`
-  else if (openPlanPart) unfinished = `I did not finish ${cleanLine(openPlanPart.what, 90)}.`
-  else if (droppedPart) unfinished = `I left ${cleanLine(droppedPart.what, 90)} for another day.`
-  else {
-    const thing = latestDeed?.params
-      ? cleanLine(Object.values(latestDeed.params as Record<string, unknown>).find((v) => typeof v === 'string' && String(v).trim()) ?? '', 60)
-      : ''
-    unfinished = thing ? `I did not finish with ${thing} today.` : `I did not finish my walk at ${placeName(state)} today.`
-  }
-
-  let noticed = ''
-  if (latestDeed) {
-    const r = firstSentence(latestDeed.result)
-    const m = /^You\s+(?:looked at|examined|saw|noticed|found|heard)\s+(.+)$/i.exec(r)
-    if (m && m[1]) noticed = cleanLine(m[1].replace(/[.!?]+$/, ''), 120)
-  }
-  const discovery = arr(state.discoveries).slice(-1)[0]
-  const wonder = arr(state.wonders).slice(-1)[0]
-  const board = arr(state.board).slice(-1)[0]
-  if (!noticed && discovery?.text) noticed = cleanLine(discovery.text, 120).replace(/^read the board:\s*/i, '')
-  else if (!noticed && (wonder?.what || wonder?.text)) noticed = cleanLine(wonder.what || wonder.text, 120)
-  else if (!noticed && board?.text) noticed = cleanLine(board.text, 120)
-  if (!noticed && latestDeed) {
-    const r = firstSentence(latestDeed.result)
-    noticed = r.replace(/^You\s+/i, 'I ').replace(/[.!?]+$/, '')
-  }
-  if (!noticed) noticed = `where I stood at ${placeName(state)}`
-  noticed = noticed.replace(/^I\s+/i, '').replace(/["'“”]+$/g, '').trim()
-  const felt = `I noticed ${noticed.charAt(0).toLowerCase() + noticed.slice(1)}; I felt ${moodWord}.`
-
-  // one true notice of his own work can be how the day ends, in his own line
-  const ownClose = ownNoticesOn(state, day).slice(-1)[0]
-  const ownNoticed = ownClose && dayCloseLineGrounded(state, ownClose.line, day) ? ownClose.line : ''
-  const fallback = [did, unfinished, ownNoticed || felt]
-  const modelLines = splitCloseLines(opts.modelText)
-  const modelOk =
-    modelLines.length >= 1 &&
-    modelLines.length <= 3 &&
-    modelLines.every((line) => dayCloseLineGrounded(state, line, day)) &&
-    modelLines.some((line) => FEEL_WORDS.test(line)) &&
-    modelLines.some((line) => UNFINISHED_WORDS.test(line))
-  if (modelOk) {
-    if (ownNoticed && !modelLines.some((l) => l.includes(ownNoticed))) {
-      return [...modelLines.slice(0, 2), ownNoticed].filter(Boolean).slice(0, 3)
-    }
-    return modelLines.slice(0, 3)
-  }
-  return fallback.filter((l) => l && dayCloseLineGrounded(state, l, day)).slice(0, 3)
+  const rawModel = splitCloseLines(opts.modelText)
+  const modelLines = rawModel.filter((line) => dayCloseLineGrounded(state, line, day)).slice(0, 2)
+  if (rawModel.length >= 1 && rawModel.length <= 2 && modelLines.length === rawModel.length) return modelLines
+  return own.slice(0, 2)
 }
 
 /** The close history, newest last, last five days only. */
@@ -343,8 +228,7 @@ export function recordDayClose(
 ): DayReflection {
   const day = state.localDate || carryLocalDateKey(now)
   const lines = buildDayCloseLines(state, { day, now, modelText })
-  const cleanModel = cleanLine(modelText, 600)
-  const text = cleanModel && cleanModel.split(/\s+/).length >= 5 ? cleanModel : lines.join(' ')
+  const text = lines.join(' ')
   const record: DayReflection = {
     day,
     text,
@@ -355,7 +239,6 @@ export function recordDayClose(
     moodBand: moodBandOf(state),
     ...(state.feelings ? { feelings: { ...state.feelings } } : {}),
     ...(lines[1] ? { leftOpen: lines[1] } : {}),
-    ...(lines[2] ? { noticed: lines[2], felt: lines[2].split(';').slice(-1)[0]?.trim() ?? '' } : {}),
   }
   keepCloseHistory(state, record)
   state.dayReflection = record

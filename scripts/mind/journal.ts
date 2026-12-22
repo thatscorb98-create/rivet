@@ -1,7 +1,7 @@
 import { sameSentence } from './decide'
 import { localDateKey, localHour } from './apply'
-import { openPartSentence, planWindowOfTime } from './dayplan'
-import { journalLineFromActs } from './pages'
+import { planWindowOfTime } from './dayplan'
+import { journalLineFromActs, journalLineFromTrace } from './pages'
 import { journalHasPlanWord, plainActPhrase, plainJournalText, plainPartWhat } from '../../shared/say'
 
 /**
@@ -81,53 +81,17 @@ export function journalSentenceGood(raw: unknown): boolean {
  * fragment or a thin intention. It names the real acts of the part he is in,
  * in his own act words, so the journal says what he really did.
  */
-export function daySummarySentence(state: JournalState): string {
-  const hour = Number.isFinite(state.hour) ? Number(state.hour) : undefined
-  const day = state.localDate || ''
-  const parts = state.plan?.parts ?? []
-  const part = hour !== undefined ? parts.find((p) => p && Number.isFinite(Number(p.startHour)) && Number.isFinite(Number(p.endHour)) && hour >= Number(p.startHour) && hour < Number(p.endHour)) : undefined
-  const start = part && Number.isFinite(Number(part.startHour)) ? Number(part.startHour) : undefined
-  const end = part && Number.isFinite(Number(part.endHour)) ? Number(part.endHour) : undefined
-  const seen = new Set<string>()
-  const phrases: string[] = []
-  const list = (state.decisions ?? []).filter((d) => {
-    if (!d || !d.action || d.ok === false || d.action === 'obey') return false
-    const at = Date.parse(String(d.at ?? ''))
-    if (!Number.isFinite(at)) return false
-    if (day && localDateKey(new Date(at)) !== day) return false
-    if (start !== undefined && end !== undefined) {
-      const h = localHour(new Date(at))
-      if (!(h >= start && h < end)) return false
-    }
-    return true
-  })
-  for (const d of list.slice(-12)) {
-    const place = String(d.place ?? d.changes?.place ?? '')
-    const phrase = plainActPhrase(d.action, d.params ?? {}, place)
-    const key = flat(phrase)
-    if (!phrase || seen.has(key)) continue
-    seen.add(key)
-    phrases.push(phrase)
-    if (phrases.length >= 4) break
+export function daySummarySentence(state: JournalState, at?: string | Date): string {
+  let when = at
+  if (when === undefined) {
+    const trace = (state as unknown as { trace?: { at?: string }[] }).trace ?? []
+    const last = [...trace].reverse().find((t) => t && typeof t.at === 'string' && Number.isFinite(Date.parse(t.at)))
+    const journalLast = [...(state.journal ?? [])].reverse().find((j) => j && typeof j.at === 'string' && Number.isFinite(Date.parse(j.at)))
+    when = last?.at ?? journalLast?.at ?? new Date().toISOString()
   }
-  if (phrases.length) {
-    const joined = phrases.length === 1 ? phrases[0] : `${phrases.slice(0, -1).join(', ')} and ${phrases[phrases.length - 1]}`
-    const line = plainJournalText(`Today I ${joined}.`)
-    if (journalSentenceGood(line)) return line
-  }
-  const raw = openPartSentence(state.plan as never, hour) || String(state.plan?.goal ?? '')
-  const goal = plainPartWhat(raw).replace(/[.!?]+$/g, '').trim()
-  if (!goal) {
-    const last = state.decisions?.slice().reverse().find((d) => d && d.action && d.ok !== false && d.action !== 'obey')
-    const line = last ? `Today I ${plainActPhrase(last.action, last.params ?? {}, String(last.place ?? last.changes?.place ?? ''))}.` : 'I kept to my day in the yard and did what I could.'
-    const clean = plainJournalText(line)
-    return journalSentenceGood(clean) ? clean : 'I kept to my day in the yard and did what I could.'
-  }
-  if (/^I\b/i.test(goal)) {
-    const line = goal[0]!.toUpperCase() + goal.slice(1)
-    return /[.!?]$/.test(line) ? line : `${line}.`
-  }
-  return `Today I worked on this: ${goal[0]!.toLowerCase() + goal.slice(1)}.`
+  const built = journalLineFromTrace(state as never, when, { ignoreRecent: true })
+  if (built && journalSentenceGood(built) && !journalHasPlanWord(built)) return built
+  return 'I kept to my day in the yard and did what I could.'
 }
 
 /** The plan window a journal line belongs to, on the owner's clock. */
@@ -265,24 +229,24 @@ export function repairMissingJournal(state: JournalState, now: Date = new Date()
     }
     if (!phrases.length) continue
     const label = String((part as { at?: string }).at ?? '').trim() || 'this time'
+    const at = lastAt || now.toISOString()
     const proseActs = actsIn.slice(-12).map((d) => ({
       at: String(d.at ?? ''),
       action: String(d.action ?? ''),
       place: String(d.place ?? d.changes?.place ?? ''),
       params: (d.params ?? {}) as Record<string, unknown>,
     }))
-    let text = journalLineFromActs(proseActs, { wonders: state.wonders ?? [] })
-    if (!journalSentenceGood(text) || journalHasPlanWord(text)) {
-      text = plainJournalText(`In the ${label} I ${phrases.length === 1 ? phrases[0] : `${phrases.slice(0, -1).join(', ')} and ${phrases[phrases.length - 1]}`}.`)
+    let text = journalLineFromTrace(state as never, at, { ignoreRecent: true })
+    if (!text || !journalSentenceGood(text) || journalHasPlanWord(text)) {
+      text = journalLineFromActs(proseActs, { wonders: state.wonders ?? [] })
     }
-    if (!journalSentenceGood(text) || journalHasPlanWord(text)) {
-      text = daySummarySentence({ ...state, plan: { ...plan, goal: part.what } })
+    if (!text || !journalSentenceGood(text) || journalHasPlanWord(text)) {
+      text = daySummarySentence({ ...state, plan: { ...plan, goal: part.what } }, at)
     }
-    if (!journalSentenceGood(text)) text = 'I did what I could with the time and kept close to my own day.'
+    if (!journalSentenceGood(text) || journalHasPlanWord(text)) text = 'I kept to my day in the yard and did what I could.'
     if (journalHasText(list, text)) continue
-    const at = lastAt || now.toISOString()
     state.journal = [...list, { at, day: state.day ?? 0, block: plainPartWhat(part.what), text, source: 'own' }].slice(-24)
-    changes.push(`wrote a journal line for the closed ${label} part from its real acts`)
+    changes.push(`wrote a journal line for the closed ${label} part from his real acts`)
   }
   return changes
 }
@@ -324,7 +288,7 @@ export function tidyJournal(state: JournalState): string[] {
     if (journalCopiesWonder(text, state.wonders)) {
       const when = Date.parse(String(entry.at ?? ''))
       const hour = Number.isFinite(when) ? localHour(new Date(when)) : Number(state.hour)
-      let dayLine = daySummarySentence({ ...state, hour })
+      let dayLine = daySummarySentence({ ...state, hour }, String(entry.at ?? ''))
       if (!journalSentenceGood(dayLine) || journalCopiesWonder(dayLine, state.wonders)) dayLine = fallbackSummary
       if (journalCopiesWonder(dayLine, state.wonders)) dayLine = 'I kept to my day in the yard and did what I could.'
       text = dayLine

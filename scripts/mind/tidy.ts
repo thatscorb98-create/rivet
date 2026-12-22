@@ -10,6 +10,7 @@ import { SUBJECT_KEYS, subjectTitle, titleFits, titleFitsPaint, isCoreSubject, l
 import { readingOf } from '../../shared/reads'
 import { isSelfPicture, type Made } from '../../shared/zoo'
 import { repairProjectMatch } from '../../shared/projects'
+import { buildDayCloseLines, dayCloseLineGrounded } from '../../shared/day-carry'
 import { buildRealDayPage, dayHasRealRows, journalLineFromTrace, journalLineNeedsProseFix } from './pages'
 import { tidyIntentionTrace } from './trace'
 
@@ -987,7 +988,7 @@ export function tidySpeech(state: CreatureState): number {
     // settings for walks, no place or time tails, no filler and no repeated
     // sentence opening. Its time, block, day and source stay as they are.
     const rawText = String(j.text ?? '')
-    if (rawText && (journalLineNeedsProseFix(rawText) || (j as { source?: string }).source === 'own')) {
+    if (rawText && journalLineNeedsProseFix(rawText)) {
       const fixed = journalLineFromTrace(state, String(j.at ?? ''), { ignoreRecent: true })
       if (fixed && fixed !== rawText) {
         j.text = fixed
@@ -1049,6 +1050,39 @@ export function tidySpeech(state: CreatureState): number {
     const dropped = dropMarginPaintTimeWord(f.text, paintLocalHour(f.at, Number(state.hour ?? 12)))
     if (dropped && dropped !== f.text) {
       f.text = dropped
+      changed += 1
+    }
+  }
+
+  // Every stored close record is rebuilt from the day's trace and made rows:
+  // at most two whole grounded sentences, no colon tail, step text or imperative.
+  const closeRecords = new Set<Record<string, unknown>>()
+  for (const list of [
+    state.dayCloses ?? [],
+    state.dayReflections ?? [],
+    state.dayReflection ? [state.dayReflection] : [],
+  ]) {
+    for (const r of list as unknown as Record<string, unknown>[]) if (r && typeof r === 'object') closeRecords.add(r)
+  }
+  for (const r of closeRecords) {
+    if (typeof r.day !== 'string' || !r.day || typeof r.at !== 'string') continue
+    const atMs = Date.parse(r.at)
+    if (!Number.isFinite(atMs)) continue
+    const lines = buildDayCloseLines(state, { day: r.day, now: new Date(atMs) })
+      .filter((line) => dayCloseLineGrounded(state, line, String(r.day)))
+      .slice(0, 2)
+    const text = lines.join(' ')
+    const oldLines = Array.isArray(r.lines) ? r.lines : []
+    const oldLeft = typeof r.leftOpen === 'string' ? r.leftOpen : ''
+    if (JSON.stringify(oldLines) !== JSON.stringify(lines) || r.text !== text || oldLeft !== (lines[1] ?? '')) {
+      r.lines = lines
+      r.text = text
+      if (lines[1]) r.leftOpen = lines[1]
+      else delete r.leftOpen
+      if (!lines[2]) {
+        delete r.noticed
+        delete r.felt
+      }
       changed += 1
     }
   }

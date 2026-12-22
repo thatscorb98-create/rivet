@@ -358,9 +358,6 @@ const removePlaceFromAct = (clause: string, place: unknown): string => {
 
 const capFirst = (value: string): string => (value ? value.charAt(0).toUpperCase() + value.slice(1) : value)
 
-const colourList = (names: string[]): string =>
-  names.length <= 1 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-
 const seeingClauseOf = (raw: unknown): string => {
   const text = clean(raw)
   const m = text.match(/\bas\s+([^.!?]+?)(?:[.!?]|$)/i)
@@ -391,22 +388,22 @@ const paintingFactsOf = (m: NonNullable<PageState['made']>[number]): PaintingFac
   return { title, subject, count: shapes.length, colours, top, ground, seeing: seeingClauseOf(m.source?.seeing) }
 }
 
-/** Outcome frames. Each uses only facts held by the made row. */
+/** Outcome frames. Each uses only the top and ground colours of the row. */
 const OUTCOME_FRAMES: { name: string; needsSeeing?: boolean; text: (f: PaintingFacts) => string }[] = [
-  { name: 'holds-count-colours', text: (f) => `and it holds ${f.count} shapes in ${colourList(f.colours)}` },
-  { name: 'top-ground', text: (f) => `with ${f.top} across the top and ${f.ground} along the ground` },
-  { name: 'count-top-ground', text: (f) => `and it has ${f.count} shapes, ${f.top} above and ${f.ground} below` },
-  { name: 'shapes-use-colours', text: (f) => `and its ${f.count} shapes use ${colourList(f.colours)}` },
-  { name: 'in-shapes-colours', text: (f) => `in ${f.count} shapes of ${colourList(f.colours)}` },
-  { name: 'saw-as', needsSeeing: true, text: (f) => `and I saw it as ${f.seeing}` },
-  { name: 'seeing-top', needsSeeing: true, text: (f) => `and I saw it as ${f.seeing}, with ${f.top} across the top` },
-  { name: 'picture-holds', text: (f) => `and the picture holds ${f.count} shapes in ${colourList(f.colours)}` },
-  { name: 'shapes-carry-colours', text: (f) => `and ${f.count} shapes carry ${colourList(f.colours)}` },
-  { name: 'count-colours-top-ground', text: (f) => `with ${f.count} shapes in ${colourList(f.colours)}, ${f.top} above and ${f.ground} below` },
-  { name: 'top-ground-count', text: (f) => `and ${f.top} and ${f.ground} hold ${f.count} shapes in ${colourList(f.colours)}` },
-  { name: 'painting-uses-colours', text: (f) => `and the painting uses ${colourList(f.colours)} in ${f.count} shapes` },
-  { name: 'shows-colours-count', text: (f) => `and it shows ${colourList(f.colours)} over ${f.count} shapes` },
-  { name: 'top-ground-stripes', text: (f) => `and ${f.top} above ${f.ground} makes ${f.count} shapes of ${colourList(f.colours)}` },
+  { name: 'top-above-ground-below', text: (f) => `, ${f.top} above and ${f.ground} below` },
+  { name: 'top-across-ground-along', text: (f) => ` with ${f.top} across the top and ${f.ground} along the ground` },
+  { name: 'top-over-ground', text: (f) => `, ${f.top} over ${f.ground}` },
+  { name: 'in-top-and-ground', text: (f) => ` in ${f.top} and ${f.ground}` },
+  { name: 'top-and-ground', text: (f) => `, ${f.top} and ${f.ground}` },
+  { name: 'with-top-above-ground-below', text: (f) => ` with ${f.top} above and ${f.ground} below` },
+  { name: 'ground-below-top-above', text: (f) => `, ${f.ground} below and ${f.top} above` },
+  { name: 'with-top-and-ground', text: (f) => ` with ${f.top} and ${f.ground}` },
+  { name: 'top-ground-at-ends', text: (f) => `, ${f.top} at the top and ${f.ground} at the ground` },
+  { name: 'top-above-in-ground', text: (f) => ` in ${f.top} above ${f.ground}` },
+  { name: 'with-top-over-ground', text: (f) => ` with ${f.top} over ${f.ground}` },
+  { name: 'top-high-ground-low', text: (f) => `, ${f.top} up high and ${f.ground} down low` },
+  { name: 'ground-along-top-across', text: (f) => ` with ${f.ground} along the ground and ${f.top} across the top` },
+  { name: 'top-against-ground', text: (f) => `, ${f.top} against ${f.ground}` },
 ]
 
 const frameStartIndex = (f: PaintingFacts, seedExtra = ''): number => {
@@ -419,6 +416,19 @@ const frameStartIndex = (f: PaintingFacts, seedExtra = ''): number => {
   const entry = Number(seedExtra) || 0
   const offset = Math.floor(entry / 3600000)
   return (((h >>> 0) % OUTCOME_FRAMES.length) + offset) % OUTCOME_FRAMES.length
+}
+
+/** True when a painting sentence names more than two colours or uses a data dump word. */
+const OUTCOME_COLOURS = ['pale wall', 'brown wood', 'dark grey', 'iron grey', 'warm gold', 'leaf green', 'deep red', 'sky blue', 'sea blue', 'soft white'] as const
+export const outcomeSentenceFault = (sentence: string): string => {
+  const s = clean(sentence)
+  if (!/^I paint\b/i.test(s)) return ''
+  const found = new Set<string>()
+  for (const name of OUTCOME_COLOURS) if (new RegExp(`\\b${name}\\b`, 'i').test(s)) found.add(name)
+  if (found.size > 2) return 'picture outcome names more than two colours'
+  if (/\b(?:use|uses|used|using)\b/i.test(s)) return 'picture outcome uses use'
+  if (/\bholds?\s+\d+\s+shapes\b/i.test(s) || /\b\d+\s+shapes\b/i.test(s) || /\bshapes?\b/i.test(s)) return 'picture outcome holds shapes'
+  return ''
 }
 
 /** Pick one frame for a painting event, or null when it cannot be said cleanly. */
@@ -446,7 +456,8 @@ const outcomeForAction = (_state: PageState | null, _action: string, _place: str
 const attachOutcome = (body: string, outcome?: string): string => {
   const b = clean(body).replace(/[.!?]+$/g, '')
   const o = clean(outcome).replace(/[.!?]+$/g, '')
-  return o ? `I ${b} ${o}.` : `I ${b}.`
+  if (!o) return `I ${b}.`
+  return o.startsWith(',') ? `I ${b}${o}.` : `I ${b} ${o}.`
 }
 
 const renderActSentence = (phrase: string, outcome?: string, setting?: string): string => {
@@ -833,9 +844,14 @@ const lineLooksBad = (text: string): boolean => {
   if (/^(?:Today|In the (?:morning|midday|afternoon|evening|night)(?:\s+work)?)\s+I\b/i.test(line)) return true
   if (/,\s*then\b/i.test(line)) return true
   if (/\b(?:did what I could|kept to my day in the yard|Today I worked on this)\b/i.test(line)) return true
+  if (/\bI\b[^.]*,\s*(?:I\s+)?(?:walk|stand|look|sit|push|paint|write|read|plant|pick|tidy|scrape|mend|weave|whittle|pile|smooth|touch|examine|answer|ponder|wonder|rest|think|carry|water|weed|rake|dig|stack|build|sculpt)\b/i.test(line))
+    return true
   if (forbiddenOutcomeFault(line)) return true
   if (placeRepeatFault(line)) return true
   const sentences = line.split(/(?<=[.!?])\s+/).filter(Boolean)
+  for (const s of sentences) {
+    if (outcomeSentenceFault(s)) return true
+  }
   const seen = new Set<string>()
   for (const s of sentences) {
     if (/^(?:Next|Then|After that|Finally|Later|After this|Soon|In turn),/i.test(s)) return true
@@ -851,7 +867,7 @@ const lineLooksBad = (text: string): boolean => {
  * journal line. Plain sentences are fine; these clauses are invented.
  */
 const FORBIDDEN_OUTCOME =
-  /\b(?:that now exists|so it holds|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|seed is in the garden bed|comes off in my hand|soil turns dark|stands steady|notice is still pinned|hangs straight|stone sits on the cairn|mark hangs straight|leaf boat floats|fire catches|skips across the water|path is clear|planks are clear|stone ring is clean|yard is tidy|picture now exists|comes out as a barrow of sand|barrow of sand comes out)\b/i
+  /\b(?:that now exists|so it holds|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|seed is in the garden bed|comes off in my hand|soil turns dark|stands steady|notice is still pinned|hangs straight|stone sits on the cairn|mark hangs straight|leaf boat floats|fire catches|skips across the water|path is clear|planks are clear|stone ring is clean|yard is tidy|picture now exists|comes out as a barrow of sand|barrow of sand comes out|comes out (?:as|when))\b/i
 
 /** True when a line still carries an invented outcome clause from the old prose. */
 const forbiddenOutcomeFault = (text: unknown): boolean => FORBIDDEN_OUTCOME.test(clean(text))
@@ -915,7 +931,23 @@ export function journalLineFromTrace(
   const latest = new Map<string, DayEvent>()
   for (const e of widened) latest.set(flat(e.sentence), e)
   const chosen = [...latest.values()].sort((a, b) => a.ms - b.ms).slice(-4)
-  return journalLineFromEvents(state, chosen, cutoffMs, opts.ignoreRecent === true)
+  const builtWide = journalLineFromEvents(state, chosen, cutoffMs, opts.ignoreRecent === true)
+  if (builtWide) return builtWide
+  // A journal line written just after midnight belongs to the day that just
+  // ended: allow the previous local day's real acts in the short window.
+  const prevKey = localDateKey(new Date(cutoffMs - 6 * 3600 * 1000))
+  if (prevKey !== dayKey) {
+    const prevEvents = recentJournalEvents(state, cutoffMs, prevKey)
+    const prevBuilt = journalLineFromEvents(state, prevEvents, cutoffMs, opts.ignoreRecent === true)
+    if (prevBuilt) return prevBuilt
+    const prevWide = pickJournalPool(state, prevKey, cutoffMs, true)
+    const prevLatest = new Map<string, DayEvent>()
+    for (const e of prevWide) prevLatest.set(flat(e.sentence), e)
+    const prevChosen = [...prevLatest.values()].sort((a, b) => a.ms - b.ms).slice(-4)
+    const prevBuiltWide = journalLineFromEvents(state, prevChosen, cutoffMs, opts.ignoreRecent === true)
+    if (prevBuiltWide) return prevBuiltWide
+  }
+  return ''
 }
 
 /**
