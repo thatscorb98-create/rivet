@@ -898,7 +898,9 @@ body {
   border-bottom: 0;
   border-radius: 22px 22px 0 0;
   box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.38);
-  transition: height 0.18s ease;
+  /* the open and close motion is transform and opacity only: no height
+     animation, so the sheet never lays itself out on every frame */
+  transition: none;
   z-index: 5;
 }
 
@@ -912,6 +914,48 @@ body {
 /* the full-screen menu keeps its top line clear of the phone's notch */
 .panel.open .sheetBody {
   padding-top: calc(4px + env(safe-area-inset-top));
+  animation: sheetIn 0.18s ease-out both;
+}
+
+/* the closing sheet keeps the full-screen frame for one short beat while only
+   its content slides and fades, then folds back to the card and tab bar */
+.panel.closing {
+  height: 100svh;
+  height: var(--sheet-open, 100svh);
+  border-radius: 0;
+  border-top: 0;
+}
+.panel.closing .sheetBody {
+  display: block;
+  padding-top: calc(4px + env(safe-area-inset-top));
+  animation: sheetOut 0.16s ease-in both;
+}
+
+@keyframes sheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sheetOut {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel.open .sheetBody,
+  .panel.closing .sheetBody {
+    animation: none;
+  }
 }
 
 .panel.dragging {
@@ -1185,6 +1229,10 @@ body {
   border-radius: 12px;
   background: #131a1e;
   color: var(--ink);
+}
+
+.panel.closing .mapCard {
+  display: none;
 }
 
 .mapCardHead {

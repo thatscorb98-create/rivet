@@ -40,7 +40,7 @@ export const LANDMARK_JOBS: LandmarkJob[] = [
   { name: 'sawboard', place: 'workbench', label: 'saw a board', line: 'saw one board to length in the workbench corner', secs: 50, activity: 'sawing a board at the workbench' },
   { name: 'tightenvice', place: 'workbench', label: 'tighten the vice', line: 'tighten the vice on the workbench until it holds the wood', secs: 30, activity: 'tightening the vice at the workbench' },
   // footbridge
-  { name: 'crossbridge', place: 'footbridge', label: 'cross the footbridge', line: 'walk across the footbridge over the stream and count the crossing', secs: 35, activity: 'crossing the footbridge' },
+  { name: 'crossbridge', place: 'footbridge', label: 'cross the footbridge', line: 'walk across the footbridge over the pond and count the crossing', secs: 35, activity: 'crossing the footbridge' },
   { name: 'sweepbridge', place: 'footbridge', label: 'sweep the footbridge', line: 'sweep the leaves and grit off the planks of the footbridge', secs: 40, activity: 'sweeping the footbridge' },
   { name: 'mendbridge', place: 'footbridge', label: 'tighten the footbridge rail', line: 'tap the loose rail back onto its post on the footbridge', secs: 40, activity: 'mending the footbridge rail' },
   // park notice board
@@ -194,7 +194,7 @@ export function runLandmarkJob(name: string, state: CreatureState, now: Date, pl
       const crossed = cur.crossed + 1
       marks.footbridge = { ...cur, crossed, lastAt: at }
       return done(
-        `You crossed the footbridge, one plank at a time, and listened to the stream below. That is ${crossed} ${crossed === 1 ? 'crossing' : 'crossings'}.`,
+        `You crossed the footbridge, one plank at a time, and listened to the pond below. That is ${crossed} ${crossed === 1 ? 'crossing' : 'crossings'}.`,
         { crossed, place: 'footbridge' },
         'The water sounds close under the planks and the rails hold on both sides.',
       )

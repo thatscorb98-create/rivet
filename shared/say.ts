@@ -633,6 +633,33 @@ export function plainActPhrase(action: unknown, params: Record<string, unknown> 
   return ACT_LINES[name] ?? 'look at what is in front of me'
 }
 
+/**
+ * One clean because sentence for the page.
+ *
+ * "Because of" takes a noun phrase ("the old bench", "what I can do now"),
+ * never a subject clause ("I want to walk to the board", "the water is low").
+ * A subject clause gets "Because"; a reason that already starts with Because
+ * is kept once, without doubling it.
+ */
+const CLAUSE_SUBJECT = /^(?:i|we|you|they|he|she|it|there|this|that|these|those)\b/i
+const FINITE_VERB =
+  /\b(?:is|are|was|were|am|has|have|had|do|does|did|can|could|will|would|should|may|might|must|want|wants|wanted|need|needs|needed|keep|keeps|kept|make|makes|made|take|takes|took|walk|walks|walked|stay|stays|stayed|sit|sits|sat|stand|stands|stood|look|looks|looked|see|sees|saw|think|thinks|thought|feel|feels|felt|go|goes|went|come|comes|came|get|gets|got|give|gives|gave|live|lives|lived|mean|means|meant|seem|seems|seemed|remain|remains|remained|become|becomes|became|find|finds|found|try|tries|tried|love|loves|loved|like|likes|liked)\b/i
+
+export function becauseSentence(raw: unknown): string {
+  const reason = clean(fixSayNames(raw)).replace(/[\s.!?]+$/, '').trim()
+  if (!reason) return ''
+  const lower = (text: string): string => (/^I(?:\b|')/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1))
+  if (/^because\s+of\s+/i.test(reason)) {
+    const rest = reason.replace(/^because\s+of\s+/i, '').trim()
+    if (!rest) return ''
+    const clause = !/^(?:what|whatever|how|why|where|when|whether|who|whoever|which)\b/i.test(rest) && (CLAUSE_SUBJECT.test(rest) || FINITE_VERB.test(rest))
+    return `Because ${clause ? '' : 'of '}${lower(rest)}.`
+  }
+  if (/^because\b/i.test(reason)) return `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`
+  const clause = !/^(?:what|whatever|how|why|where|when|whether|who|whoever|which)\b/i.test(reason) && (CLAUSE_SUBJECT.test(reason) || FINITE_VERB.test(reason))
+  return `${clause ? 'Because' : 'Because of'} ${lower(reason)}.`
+}
+
 /** A plain because line for the real act. */
 export function plainBecauseFor(action: unknown, params: Record<string, unknown> = {}, place = ''): string {
   if (clean(action).toLowerCase() === 'obey') return 'I want to answer Corbin before I leave'

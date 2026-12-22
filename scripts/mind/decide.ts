@@ -144,7 +144,9 @@ export function isOpenQuestion(text: string): boolean {
 /** One line per action, with its destinations together, so the list stays short. */
 export function offersLine(can: Offer[]): string {
   const grouped: { name: string; lines: string[] }[] = []
-  for (const c of can) {
+  // His own request is a real offer and is read first when it is open.
+  const ordered = [...can.filter((o) => o.name === 'request'), ...can.filter((o) => o.name !== 'request')]
+  for (const c of ordered) {
     const facts = c.facts?.length ? ` Facts: ${c.facts.join('; ')}` : ''
     const entry = `${c.line}${facts}`
     const found = grouped.find((g) => g.name === c.name)
@@ -226,6 +228,7 @@ ${thread}
 WHAT YOU CAN DO NOW
 ${offersLine(can)}
 
+When "request" is on your list and no request of yours is waiting, choose request now: ask your world for one small real thing you want in your yard, in your own words. Name a thing you can stand next to and put it in "text", eighteen words or fewer, with no question mark. It waits for Corbin and is not a question.
 When you paint, the subject is yours: leave "subject" out and the easel chooses one from your current thought, recent thoughts, wonders, likes, learned things, wishes, what Corbin said and earlier paintings. A thing you imagined is allowed. Do not choose from a list of places in the yard.`
 }
 

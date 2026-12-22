@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { drawPicture } from './feed'
 import { makeRobot } from './robot'
 import { makeRig, type CamMode } from './camera'
-import { makeWalker, standAt } from './paths'
+import { BRIDGE_DECK_Y, makeWalker, onBridge, standAt } from './paths'
 import { buildYard } from './yard'
 import type { CreatureState } from '../shared/types'
 import { isSelfPicture, orderGallery, paintedNote, spotOf, toWorld, YARD_AT, YARD_SCALE, type Made, type Spot } from '../shared/zoo'
@@ -16,6 +16,7 @@ import { requestRows } from '../shared/requests'
 import type { SandboxWork } from '../shared/sandbox'
 import type { YardChange } from '../shared/changes'
 import { stripLineOf, topLineOf } from '../shared/words'
+import { becauseSentence } from '../shared/say'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
 
 /** The parts of his file that the page reads and older files may not have. */
@@ -321,6 +322,10 @@ export async function startEnclosure(): Promise<void> {
       if (el.textContent !== text) el.textContent = text
     }
   }
+  /** Write text only when it really changed, so a state poll redraws nothing. */
+  const putText = (node: Element | null, text: string) => {
+    if (node && node.textContent !== text) node.textContent = text
+  }
 
   // ---- one painting, full screen -----------------------------------------
 
@@ -398,8 +403,8 @@ export async function startEnclosure(): Promise<void> {
   // ---- one bottom sheet: the four tabs live inside it -----------------------
 
   const panes: [string, string][] = [
-    ['requestsBtn', 'requestSheet'],
     ['chatBtn', 'chatSheet'],
+    ['requestsBtn', 'requestSheet'],
     ['moreBtn', 'moreSheet'],
     ['diaryBtn', 'diarySheet'],
   ]
@@ -419,13 +424,13 @@ export async function startEnclosure(): Promise<void> {
         const got = JSON.parse(raw) as Partial<SheetMemory>
         return {
           open: got.open === true,
-          pane: typeof got.pane === 'string' && panes.some(([, p]) => p === got.pane) ? got.pane : 'moreSheet',
+          pane: typeof got.pane === 'string' && panes.some(([, p]) => p === got.pane) ? got.pane : 'chatSheet',
         }
       }
     } catch {
       // no storage in a made-up browser: the sheet simply starts closed
     }
-    return { open: false, pane: 'moreSheet' }
+    return { open: false, pane: 'chatSheet' }
   }
   const saved = readSheet()
   let activePane = saved.pane
@@ -454,17 +459,32 @@ export async function startEnclosure(): Promise<void> {
     }
   }
   if (sheetEl && typeof ResizeObserver !== 'undefined') new ResizeObserver(measureClosedBar).observe(sheetEl)
+  let closingTimer: number | null = null
   const setSheetOpen = (open: boolean) => {
     if (!sheetEl) return
+    const wasOpen = sheetEl.classList.contains('open')
     sheetEl.classList.toggle('open', open)
     if (open) {
-      const h = restHeight()
-      sheetEl.style.height = `${h}px`
-      setPanelHeight(h)
+      if (closingTimer !== null) {
+        window.clearTimeout(closingTimer)
+        closingTimer = null
+      }
+      sheetEl.classList.remove('closing')
+      sheetEl.style.height = ''
+      setPanelHeight(restHeight())
+    } else if (wasOpen) {
+      // keep the full-screen frame for one short beat while only the content
+      // slides and fades, then fold back to the card and tab bar
+      sheetEl.style.height = ''
+      sheetEl.classList.add('closing')
+      if (closingTimer !== null) window.clearTimeout(closingTimer)
+      closingTimer = window.setTimeout(() => {
+        closingTimer = null
+        sheetEl.classList.remove('closing')
+        setPanelHeight(barH)
+      }, 170)
     } else {
-      // back to the small bar: clear the inline height so the CSS bar size rules.
-      // barH was measured while the sheet was closed, so the height transition
-      // cannot make the camera buttons jump to the middle of the screen.
+      sheetEl.classList.remove('closing')
       sheetEl.style.height = ''
       setPanelHeight(barH)
     }
@@ -530,7 +550,7 @@ export async function startEnclosure(): Promise<void> {
   }
   // start on the resting sheet with the newest things he made at the top; the
   // closing call keeps it folded to the bar until a tap or a drag opens it
-  openSheet('moreSheet', true)
+  openSheet('chatSheet', true)
   setSheetOpen(false)
   // then put back exactly how he left it: closed, or open at the one rest size
   if (saved.open) {
@@ -739,7 +759,7 @@ export async function startEnclosure(): Promise<void> {
       text: r.text,
       status: r.status === 'open' ? 'waiting' : 'done',
       day: r.day,
-      about: r.aboutLabel,
+      about: 'a question',
       answer: r.answer,
       answeredDay: r.answeredDay,
     })
@@ -776,7 +796,7 @@ export async function startEnclosure(): Promise<void> {
             ? `<form class="ask answerForm" data-request-id="${esc(r.id)}"><input type="text" maxlength="240" placeholder="your answer for this request" aria-label="answer his request" /><button type="submit">send</button></form>`
             : `<form class="ask answerForm" data-ask-id="${esc(r.id)}"><input type="text" maxlength="240" placeholder="your answer for this question" aria-label="answer his question" /><button type="submit">send</button></form>`
         : ''
-      const meta = r.kind === 'request' ? `asked ${esc(r.day)}` : `asked ${esc(r.day)} · ${esc(r.about)}`
+      const meta = r.kind === 'request' ? `asked ${esc(r.day)} · ${esc(r.about)}` : `asked ${esc(r.day)}`
       return `<li class="mind ${open ? 'thought' : 'action'} wantRow" data-kind="${tag}" data-status="${status}"><span class="tag wantBadge ${status}">${status}</span><span class="what">${esc(r.text)}</span><em>${meta}</em>${told}${form}</li>`
     }
     const openRows = shown.filter((r) => r.status === 'waiting')
@@ -804,10 +824,11 @@ export async function startEnclosure(): Promise<void> {
     const thought = String(s.thought ?? '').trim()
     if (thoughtNode) {
       thoughtNode.hidden = !thought
-      if (thought) thoughtNode.textContent = thought
+      if (thought) putText(thoughtNode, thought)
     }
     const badge = document.getElementById('mapBadge')
-    if (badge) badge.dataset.at = String(s.activityAt ?? s.lastTick ?? s.thoughtAt ?? '')
+    const badgeAt = String(s.activityAt ?? s.lastTick ?? s.thoughtAt ?? '')
+    if (badge && badge.dataset.at !== badgeAt) badge.dataset.at = badgeAt
 
     const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
     const recentHost = document.getElementById('recentActs')
@@ -845,11 +866,12 @@ export async function startEnclosure(): Promise<void> {
         const reason = String(why.because ?? '').trim() || String(why.think ?? '').trim()
         becauseBlock.hidden = false
         becauseRule.hidden = false
-        becauseLine.textContent = `Because of ${reason.replace(/[\s.]+$/, '')}`
-        becauseAge.dataset.at = String(why.at ?? '')
+        putText(becauseLine, becauseSentence(reason))
+        const atText = String(why.at ?? '')
+        if (becauseAge.dataset.at !== atText) becauseAge.dataset.at = atText
         const under = oneLine(why.result)
         becauseNext.hidden = !under
-        becauseNext.textContent = under
+        putText(becauseNext, under)
       } else {
         becauseBlock.hidden = true
         becauseRule.hidden = true
@@ -957,7 +979,7 @@ export async function startEnclosure(): Promise<void> {
     const host = document.getElementById('parkBoardSaved')
     const input = document.getElementById('parkBoardText') as HTMLInputElement | null
     const saved = s.parkboard?.text ?? ''
-    if (host) host.textContent = saved ? `on the board now: "${saved}"` : 'nothing pinned by you yet'
+    if (host) putText(host, saved ? `on the board now: "${saved}"` : 'nothing pinned by you yet')
     if (input && saved && !input.value) input.placeholder = saved.slice(0, 80)
   }
 
@@ -1251,7 +1273,7 @@ export async function startEnclosure(): Promise<void> {
     // itself, not on the spot point beside it
     const seated = state?.sitting && state.sitting.place === spot.key ? benchFor(state.sitting.place) : null
     if (seated) target.set(seated.x, seated.y, seated.z)
-    else target.set(step.x, floorAt(step.x, step.z), step.z)
+    else target.set(step.x, floorAt(step.x, step.z) + (onBridge(step.x, step.z) ? BRIDGE_DECK_Y : 0), step.z)
     // the house walls fade away while he is inside so he can be seen in the rooms
     yard.setInside(roomAt(p.x, p.z)?.key ?? null)
     // where he stands on the ground, so the eye and his face are read in one space

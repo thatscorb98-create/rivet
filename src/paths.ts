@@ -50,29 +50,28 @@ const STAND_OFF = 1.05
 let headingFor = ''
 
 /**
- * The pond and the stream that feeds it, in yard coordinates. The footbridge
- * deck is the only dry way across the stream; its two landings sit on the banks.
+ * The pond and its footbridge, in yard coordinates.
+ *
+ * The bridge crosses the middle of the pond from the west shore to the east
+ * shore. Its deck is level over the water and both stone landings sit on dry
+ * ground outside the pond. u runs across the deck (south to north), v along the
+ * deck (west to east).
  */
 export const BRIDGE = {
-  x: 12.1,
-  z: 16.0,
-  // u runs along the stream (east-west), v along the deck (south to north)
-  ux: 1,
-  uz: 0,
-  vx: 0,
-  vz: 1,
-  north: { x: 12.1, z: 17.6 },
-  south: { x: 12.1, z: 14.4 },
+  x: 8.5,
+  z: 13.6,
+  ux: 0,
+  uz: 1,
+  vx: 1,
+  vz: 0,
+  north: { x: 11.65, z: 13.6 },
+  south: { x: 5.35, z: 13.6 },
 }
 
+/** Top of the bridge deck, in yard units: the height his feet walk on. */
+export const BRIDGE_DECK_Y = 0.16
+
 const POND = { x: 8.5, z: 14.2, rx: 2.7, rz: 1.82 }
-const STREAM = {
-  ax: 9.9,
-  az: 16.0,
-  bx: 14.1,
-  bz: 16.0,
-  half: 0.56,
-}
 
 const inPond = (x: number, z: number): boolean => {
   const dx = (x - POND.x) / POND.rx
@@ -80,30 +79,21 @@ const inPond = (x: number, z: number): boolean => {
   return dx * dx + dz * dz < 1
 }
 
-const streamDist = (x: number, z: number): number => {
-  const dx = STREAM.bx - STREAM.ax
-  const dz = STREAM.bz - STREAM.az
-  const len = dx * dx + dz * dz
-  const t = Math.max(0, Math.min(1, ((x - STREAM.ax) * dx + (z - STREAM.az) * dz) / len))
-  return Math.hypot(x - (STREAM.ax + dx * t), z - (STREAM.az + dz * t))
-}
-
-/** True while his feet are on the plank deck over the stream. */
+/** True while his feet are on the plank deck over the pond. */
 export const onBridge = (x: number, z: number): boolean => {
   const dx = x - BRIDGE.x
   const dz = z - BRIDGE.z
   const across = dx * BRIDGE.ux + dz * BRIDGE.uz
   const along = dx * BRIDGE.vx + dz * BRIDGE.vz
-  return Math.abs(across) <= 0.8 && Math.abs(along) <= 2.15
+  return Math.abs(across) <= 0.72 && Math.abs(along) <= 3.25
 }
 
 /** true when his middle can stand there */
 const freeAt = (x: number, z: number): boolean => {
   // the real walls, with only the open doorway cut through them
   if (roomWallBlocked(x, z)) return false
-  // he cannot walk into the pond, or into the stream except over the bridge deck
-  if (inPond(x, z)) return false
-  if (streamDist(x, z) < STREAM.half && !onBridge(x, z)) return false
+  // he cannot walk into the pond except on the bridge deck
+  if (inPond(x, z) && !onBridge(x, z)) return false
   for (const p of PROPS) {
     if (p.key === headingFor) continue
     if (Math.hypot(x - p.x, z - p.z) < PROP_PAD) return false

@@ -62,6 +62,7 @@ import {
 } from '../shared/inner-life'
 import { isAskQuestion, orderActsOf, perform, plainThought, tickClock } from './mind/act'
 import { chooseBecause, factsOf, fillerOfferOf, offersOf, stateBecauseOf } from './mind/manifest'
+import { offersLine } from './mind/decide'
 import { observeOf } from './mind/observe'
 import {
   allOpenPartsPaused,
@@ -110,9 +111,9 @@ import { feelingLean, applyEffect } from '../shared/feelings'
 import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from './mind/pondering'
 import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, ownWonderLine, placeAllDone, plainWonderText, recentWonderOf, tidyWonders, wonderHasTimePhrase, wonderIsHereThing, wonderIsTemplatePlace, wonderKey, wonderLineIsFrame, wonderNameOk, wonderPlaceOf, wonderThingKey, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { plainWriting } from '../shared/words'
-import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
+import { becauseSentence, clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
-import { answerCloserOf, answerTenseFault, answerVoiceFault, isBarePlaceSentence, isSelfCommentSentence, lineEndsOnFragment, likeThingVoiceFault, normalizeAnswerTense, repairAnswerText, repairAnswerTense, repairDanglingQuote, repairLikeThing, repairMissingSubject, repairStoredLikeThing, repairTenseBreak, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
+import { answerCloserOf, answerTenseFault, answerVoiceFault, isBarePlaceSentence, isSelfCommentSentence, lineEndsOnFragment, likeThingVoiceFault, normalizeAnswerTense, repairAnswerText, repairAnswerTense, repairDanglingQuote, repairLikeThing, repairMissingSubject, repairModalTense, repairStoredLikeThing, repairTenseBreak, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
 import { answerActKeys, answerListRepeatFault, answerRepeatFault, answerSentenceRepeatFault, repairAnswerRepeats, repairAnswerSentenceRepeats, sharedAnswerSentences, worldChangeBlockAt } from '../shared/repeat'
 import { filterAnswerRecentSay, isActSentence, normalizeSaySentence, pickRecentSayCandidate, recentSayOf, rememberRecentSay, repairRecentTailRows, seedRecentSay, splitSaySentences } from '../shared/recent-say'
 import { buildRealDayPage, dayHasRealRows, journalLineFromActs, journalLineFromTrace, journalLineNeedsOutcomeFix, journalLineNeedsProseFix, outcomeSentenceFault, pageEvents, pageIsRealDay, pageTitleIsRealDay } from './mind/pages'
@@ -1217,7 +1218,7 @@ check(165, 'the page has a bigger top and one rounded, draggable scrolling botto
   const enc = readFileSync('src/enclosure.ts', 'utf8')
   if (!enc.includes("grab.addEventListener('pointerdown'")) return 'the sheet handle does not take a drag'
   if (!enc.includes("sheetBody.scrollTop = 0")) return 'a tab does not start at its newest line'
-  if (!enc.includes("openSheet('moreSheet', true)")) return 'the resting sheet does not show what he made'
+  if (!enc.includes("openSheet('chatSheet', true)")) return 'the resting sheet does not show chat first'
   return null
 })
 
@@ -1241,6 +1242,7 @@ check(166, 'six new places each have a real spot, a camera view and a drawn land
       return `${key} stands outside the yard`
     for (const other of yardKit.SPOTS) {
       if (other.key === key) continue
+      if (key === 'footbridge' && other.key === 'pond') continue
       if (Math.hypot(other.x - spot.x, other.z - spot.z) < 1.5) return `${key} stands on top of ${other.key}`
     }
     if (!new RegExp(`\\| '${key}'`).test(cam)) return `${key} has no named camera view`
@@ -2012,7 +2014,7 @@ check(186, 'the sheet starts closed and the bar holds the four destinations', ()
   if (/class="sheet open" id="moreSheet"/.test(html)) return 'the what he made sheet still starts open'
   const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
   const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
-  const want = ['what he asks for', 'chat', 'what he made', 'his diary']
+  const want = ['chat', 'what he asks for', 'what he made', 'his diary']
   if (tabs.join('|') !== want.join('|')) return `the bar tabs read ${tabs.join(', ')}`
   const grab = html.match(/<button id="sheetGrab"[\s\S]*?<\/button>/)?.[0] ?? ''
   if ((grab.match(/<span/g) ?? []).length !== 1 || /[A-Za-z]/.test(grab.replace(/<[^>]+>/g, ''))) return 'the grab handle holds words besides its handle'
@@ -3263,34 +3265,35 @@ check(233, 'the garden stages last real hours, tend moves the plant, neglect sta
   return null
 })
 
-// Check 234: the footbridge crosses a stream outside the pond on two abutments and
-// Rivet's live walk to it really goes over the deck, never into the pond.
-check(234, 'the footbridge crosses a stream by the bank on two abutments, and the walk to it crosses the deck', () => {
+// Check 234: the footbridge sits across the middle of the pond, inside the pond
+// bounds, with both landings on dry ground; the walk to it crosses the deck
+// level over the water and never steps into the pond off the deck.
+check(234, 'the footbridge crosses the pond inside its bounds, both ends on dry ground, and the walk crosses the level deck', () => {
   const spot = spotOf('footbridge')
-  if (Math.abs(spot.x - 12.1) > 1e-6 || Math.abs(spot.z - 16.0) > 1e-6) return `the footbridge spot is ${spot.x}, ${spot.z}`
-  const lm = readFileSync('src/landmarks.ts', 'utf8')
-  const bridgeSrc = lm.slice(lm.indexOf('function makeFootbridge'), lm.indexOf('function makeParkboard'))
-  if (!bridgeSrc.includes('const stream = box(')) return 'the footbridge has no stream under it'
-  if (!bridgeSrc.includes('abutment')) return 'the footbridge has no stone abutments'
-  if (!/plank\.position\.set\(0, 0\.52/.test(bridgeSrc)) return 'the footbridge deck is not raised above the water'
-  const goal = standAt(spot)
-  if (!walkableAt(goal.x, goal.z)) return 'the footbridge landing is not walkable'
+  if (Math.abs(spot.x - 8.5) > 1e-6 || Math.abs(spot.z - 13.6) > 1e-6) return `the footbridge spot is ${spot.x}, ${spot.z}`
+  if (Math.abs(spot.face + Math.PI / 2) > 1e-6) return `the footbridge angle is ${spot.face}`
   const inPond = (x: number, z: number): boolean => {
     const dx = (x - 8.5) / 2.7
     const dz = (z - 14.2) / 1.82
     return dx * dx + dz * dz < 1
   }
-  const streamDist = (x: number, z: number): number => {
-    const ax = 9.9, az = 16.0, bx = 14.1, bz = 16.0
-    const dx = bx - ax, dz = bz - az
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)))
-    return Math.hypot(x - (ax + dx * t), z - (az + dz * t))
-  }
-  if (inPond(goal.x, goal.z)) return 'the landing is still in the pond'
+  if (!inPond(spot.x, spot.z)) return 'the footbridge centre is not over the pond water'
+  if (inPond(BRIDGE.north.x, BRIDGE.north.z) || inPond(BRIDGE.south.x, BRIDGE.south.z))
+    return 'one bridge landing is still in the water'
+  if (!walkableAt(BRIDGE.north.x, BRIDGE.north.z) || !walkableAt(BRIDGE.south.x, BRIDGE.south.z))
+    return 'a bridge landing on dry ground is not walkable'
+  const lm = readFileSync('src/landmarks.ts', 'utf8')
+  const bridgeSrc = lm.slice(lm.indexOf('function makeFootbridge'), lm.indexOf('function makeParkboard'))
+  if (bridgeSrc.includes('const stream = box(') || /\bbank\b/.test(bridgeSrc)) return 'the old stream or bank is still drawn under the footbridge'
+  if (/plank\.rotation\.x/.test(bridgeSrc)) return 'the footbridge deck is still tilted like an arch'
+  if (!bridgeSrc.includes('const deckY = 0.13') || !/plank\.position\.set\(0, deckY, z\)/.test(bridgeSrc)) return 'the footbridge deck is not level over the water'
+  if (!bridgeSrc.includes('const rail = box(') || !bridgeSrc.includes('const step = box(1.42, 0.08, 0.44, STONE())')) return 'the footbridge lost its level rails or flat stone landings'
+  const goal = standAt(spot)
+  if (Math.hypot(goal.x - BRIDGE.north.x, goal.z - BRIDGE.north.z) > 0.05) return `the stand spot ${goal.x}, ${goal.z} is not the dry east landing`
   const start = standAt(spotOf('middle'))
   const walker = makeWalker()
   let px = start.x, pz = start.z
-  let north = false, south = false, wet = false, offDeck = false, steps = 0
+  let north = false, south = false, wet = false, offDeck = false, steps = 0, onDeck = 0
   while (Math.hypot(px - goal.x, pz - goal.z) > 0.2 && steps < 1500) {
     const next = walker.next(px, pz, spot)
     const d = Math.hypot(next.x - px, next.z - pz)
@@ -3302,14 +3305,21 @@ check(234, 'the footbridge crosses a stream by the bank on two abutments, and th
     const along = (px - BRIDGE.x) * BRIDGE.vx + (pz - BRIDGE.z) * BRIDGE.vz
     if (along > 0.8) north = true
     if (along < -0.8) south = true
-    if (inPond(px, pz)) wet = true
-    if (streamDist(px, pz) < 0.56 && !onBridge(px, pz)) offDeck = true
+    if (inPond(px, pz)) {
+      if (onBridge(px, pz)) onDeck++
+      else wet = true
+    }
+    if (inPond(px, pz) && onBridge(px, pz) === false) offDeck = true
   }
   if (steps >= 1500) return 'the walk to the footbridge never arrived'
   if (Math.hypot(px - goal.x, pz - goal.z) > 0.25) return 'the walk to the footbridge stopped short of the landing'
-  if (wet) return 'the walk to the footbridge went into the pond'
-  if (offDeck) return 'the walk to the footbridge went into the stream beside the deck'
-  if (!north || !south) return `the walk did not cross the deck from one bank to the other (north ${north}, south ${south})`
+  if (wet || offDeck) return 'the walk to the footbridge went into the pond beside the deck'
+  if (onDeck < 5) return 'the walk did not really cross the bridge deck over the pond water'
+  if (!north || !south) return `the walk did not cross the deck from one shore to the other (north ${north}, south ${south})`
+  // the bridge numbers stay inside the pond ellipse, with margin to the edge
+  const bx = BRIDGE.x, bz = BRIDGE.z
+  const v = ((bx - 8.5) / 2.7) ** 2 + ((bz - 14.2) / 1.82) ** 2
+  if (v >= 1) return `the bridge centre falls outside the pond bounds (${v.toFixed(3)})`
   return null
 })
 
@@ -3370,11 +3380,11 @@ check(241, 'the pulled-up sheet has four real tabs and each opens its newest lin
   const js = readFileSync('src/enclosure.ts', 'utf8')
   const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
   const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
-  const want = ['what he asks for', 'chat', 'what he made', 'his diary']
+  const want = ['chat', 'what he asks for', 'what he made', 'his diary']
   if (tabs.join('|') !== want.join('|')) return `the sheet tabs read ${tabs.join(', ')}`
   const pairs: [string, string][] = [
-    ['requestsBtn', 'requestSheet'],
     ['chatBtn', 'chatSheet'],
+    ['requestsBtn', 'requestSheet'],
     ['moreBtn', 'moreSheet'],
     ['diaryBtn', 'diarySheet'],
   ]
@@ -4312,7 +4322,7 @@ check(267, 'the cleaned yard keeps lamps, signpost, reeds, birds and workbench p
     const shore = ((x - 8.5) / 3.13) ** 2 + ((z - 14.2) / 2.11) ** 2
     if (shore > 1.02) return `reeds at ${x},${z} are off the pond shore (${shore.toFixed(2)})`
     if (Math.hypot(x - 8.5, z - 15.6) < 1.1) return `reeds at ${x},${z} block the jetty`
-    if (Math.hypot(x - 12.1, z - 16.0) < 1.2) return `reeds at ${x},${z} block the footbridge`
+    if (Math.hypot(x - spotOf('footbridge').x, z - spotOf('footbridge').z) < 1.3) return `reeds at ${x},${z} block the footbridge`
   }
   for (let i = 0; i < clumps.length; i++)
     for (let j = i + 1; j < clumps.length; j++)
@@ -4802,7 +4812,7 @@ check(277, 'the menu is only full world or full menu, and a drag snaps to one of
   const html = readFileSync('index.html', 'utf8')
   const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
   const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
-  if (tabs.join('|') !== ['what he asks for', 'chat', 'what he made', 'his diary'].join('|')) return `the menu tabs changed: ${tabs.join(', ')}`
+  if (tabs.join('|') !== ['chat', 'what he asks for', 'what he made', 'his diary'].join('|')) return `the menu tabs changed: ${tabs.join(', ')}`
   return null
 })
 
@@ -9160,7 +9170,7 @@ check(315, 'the kept recently card shows his real place, act, wondering, recent 
   if (!html.includes('right now')) return 'the recently card has no right now label'
   if (!html.includes("Rivet's yard")) return 'the recently card has no place label'
   if (!/function mapDom\(s: Live\)/.test(js)) return 'the recently card has no real data reader'
-  for (const bit of ['s.thought', 's.memory', 's.decisions', 'why.because', 'why.think', 'Because of ${reason'])
+  for (const bit of ['s.thought', 's.memory', 's.decisions', 'why.because', 'why.think', 'becauseSentence(reason)'])
     if (!js.includes(bit)) return `the recently card does not read ${bit}`
   if (!js.includes('oneLine(a.text)')) return 'the recent acts are not real memory lines'
   if (!js.includes('why.at')) return 'the because line has no real age'
@@ -10117,7 +10127,7 @@ check(330, 'the old plain top bar and flat dark bottom bar markup and styles are
   const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
   if (/<svg|<span|tabIcon|tabLabel|class="center"/.test(quick)) return 'the bottom bar still carries Pino icons or the raised chat circle'
   const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
-  if (tabs.join('|') !== ['what he asks for', 'chat', 'what he made', 'his diary'].join('|'))
+  if (tabs.join('|') !== ['chat', 'what he asks for', 'what he made', 'his diary'].join('|'))
     return `the old plain text tabs are not in order: ${tabs.join(', ')}`
   const panelDark = /\.panel\s*\{[^}]*background:\s*#0c1216;[^}]*border-radius:\s*22px 22px 0 0;/.test(css)
   if (!panelDark) return 'the bottom bar is not the old flat dark rounded bar'
@@ -10162,8 +10172,8 @@ check(332, 'all four tabs open and close the full-screen sheet through their own
   const js = readFileSync('src/enclosure.ts', 'utf8')
   const css = readFileSync('src/zoo.css', 'utf8')
   const pairs: [string, string][] = [
-    ['requestsBtn', 'requestSheet'],
     ['chatBtn', 'chatSheet'],
+    ['requestsBtn', 'requestSheet'],
     ['moreBtn', 'moreSheet'],
     ['diaryBtn', 'diarySheet'],
   ]
@@ -22758,7 +22768,7 @@ check(613, 'q77 snapshot: the his mind tab and panel are removed and the four re
   const js = readFileSync('src/enclosure.ts', 'utf8')
   const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
   const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
-  if (tabs.join('|') !== ['what he asks for', 'chat', 'what he made', 'his diary'].join('|')) return `the bottom tabs are wrong: ${tabs.join(', ')}`
+  if (tabs.join('|') !== ['chat', 'what he asks for', 'what he made', 'his diary'].join('|')) return `the bottom tabs are wrong: ${tabs.join(', ')}`
   for (const gone of ['thoughtBtn', 'thoughtSheet', 'thoughtList', 'mindExtras', 'innerBlock', 'his mind', 'his thoughts'])
     if (html.includes(gone)) return `the removed mind panel still has ${gone}`
   for (const gone of ['thoughtBtn', 'thoughtSheet', 'thoughtsDom', 'innerDom', 'interestsDom', 'groupThoughts', 'liveThoughtsOf'])
@@ -22767,7 +22777,7 @@ check(613, 'q77 snapshot: the his mind tab and panel are removed and the four re
   const panesEnd = panesStart >= 0 ? js.indexOf('\n  ]', panesStart) : -1
   const panes = panesStart >= 0 && panesEnd > panesStart ? js.slice(panesStart, panesEnd) : ''
   const paneIds = [...panes.matchAll(/\[('[^']+', '[^']+')\]/g)].map((m) => m[1].replace(/'/g, '').replace(/\s+/g, ''))
-  if (paneIds.join('|') !== ['requestsBtn,requestSheet', 'chatBtn,chatSheet', 'moreBtn,moreSheet', 'diaryBtn,diarySheet'].join('|'))
+  if (paneIds.join('|') !== ['chatBtn,chatSheet', 'requestsBtn,requestSheet', 'moreBtn,moreSheet', 'diaryBtn,diarySheet'].join('|'))
     return `the remaining panes changed: ${paneIds.join(' | ')}`
   return null
 })
@@ -23146,6 +23156,144 @@ check(625, 'q78 live fixture self-answer is reopened and the request offer is no
   if (!offers.can.some((o) => o.name === 'request')) return 'the request offer is still stripped while he is behind on real work'
   if (offers.cannot.some((o) => o.name === 'request' && /behind on real work/i.test(o.why)))
     return 'the behind-on-real-work filter still blocks request'
+  return null
+})
+
+// Check 627: the because line builder separates a reason noun phrase from a
+// subject clause, never gluing "Because of" onto "I want ..." or any similar clause.
+check(627, 'q79 the because builder keeps "Because of" for nouns and "Because" for subject clauses', () => {
+  const cases: [string, string][] = [
+    ['I want to walk to the board', 'Because I want to walk to the board.'],
+    ['I want to stand and look around at the house', 'Because I want to stand and look around at the house.'],
+    ['we want to look at the water', 'Because we want to look at the water.'],
+    ['the water is low', 'Because the water is low.'],
+    ['there is a new board by the gate', 'Because there is a new board by the gate.'],
+    ['the old bench', 'Because of the old bench.'],
+    ['my dream: "a bridge over the water"', 'Because of my dream: "a bridge over the water".'],
+    ['what I can do now', 'Because of what I can do now.'],
+    ['how the light falls on the porch', 'Because of how the light falls on the porch.'],
+    ['Because of I want to walk to the board', 'Because I want to walk to the board.'],
+    ['Because of the cold wind', 'Because of the cold wind.'],
+    ['Because I want to see the pond', 'Because I want to see the pond.'],
+  ]
+  for (const [raw, want] of cases) {
+    const got = becauseSentence(raw)
+    if (got !== want) return `becauseSentence(${JSON.stringify(raw)}) gave ${JSON.stringify(got)}, not ${JSON.stringify(want)}`
+    if (/^Because of (?:I|we|you|they|he|she|it|there)\b/i.test(got)) return `the old glued line is back: ${got}`
+    if (/\bBecause\b.*\bBecause\b/.test(got)) return `the line repeats because: ${got}`
+    if (got.includes('Because of Because of')) return `the line repeats because of: ${got}`
+  }
+  for (const raw of ['because of what I can did now', 'because of I want to walk', 'because I can did it', 'Because I can did it', 'Because of because I walked']) {
+    const got = becauseSentence(raw)
+    if (/^Because of (?:I|we|you|they|he|she|it|there)\b/i.test(got)) return `a clause was glued onto Because of: ${got}`
+    if (/Because of Because of/i.test(got)) return `a doubled Because of survived: ${got}`
+  }
+  const enc = readFileSync('src/enclosure.ts', 'utf8')
+  if (enc.includes('Because of ${reason')) return 'the page still glues Because of onto every reason'
+  if (!enc.includes('becauseSentence(reason)')) return 'the page does not use the because builder'
+  return null
+})
+
+// Check 628: a modal verb keeps its base verb, even when the answer switches
+// tense around it. The old "what I can did now" class is repaired, not just one string.
+check(628, 'q79 modal verbs keep their base form in every answer, and "what I can did now" is repaired', () => {
+  const cases: [string, string][] = [
+    ['what I can did now', 'what I can do now'],
+    ['what I could made then', 'what I could make then'],
+    ['what I will had tomorrow', 'what I will have tomorrow'],
+    ['what I should kept', 'what I should keep'],
+    ['what I can saw', 'what I can see'],
+    ['what I would went to see', 'what I would go to see'],
+    ['what I may was', 'what I may be'],
+    ['what I must wrote', 'what I must write'],
+    ['what I can do now', 'what I can do now'],
+  ]
+  for (const [raw, want] of cases) {
+    const got = repairModalTense(raw)
+    if (got !== want) return `repairModalTense(${JSON.stringify(raw)}) gave ${JSON.stringify(got)}, not ${JSON.stringify(want)}`
+  }
+  const old = 'I walked to the pond. The walk was what I can did now.'
+  const fixed = repairAnswerText(old)
+  if (/can did/i.test(fixed)) return `the old answer still reads "can did": ${fixed}`
+  if (!fixed.includes('what I can do now')) return `the repaired answer lost the plain clause: ${fixed}`
+  const mixed = normalizeAnswerTense('I walked to the board. It is what I can did now.')
+  if (/can did/i.test(mixed)) return `the mixed answer still reads "can did": ${mixed}`
+  const voice = readFileSync('shared/voice.ts', 'utf8')
+  if (!voice.includes('repairModalTense')) return 'the modal tense repair is gone from the voice builder'
+  if (!/MODAL\.has\(/.test(voice)) return 'the tense classifier no longer skips verbs after a modal'
+  return null
+})
+
+// Check 629: a question is not a request. Only a real request gets the world tag
+// and the request answer box; a question keeps a plain label and its own box.
+check(629, 'q79 questions carry no "a thing in his world" tag and no request box; only real requests do', () => {
+  const asks = readFileSync('shared/asks.ts', 'utf8')
+  if (!asks.includes("world: 'a question about his world'")) return 'the question about label is not plain'
+  if (asks.includes("world: 'a thing in his world'")) return 'a question still uses the request tag'
+  const enc = readFileSync('src/enclosure.ts', 'utf8')
+  const reqRowFn = enc.slice(enc.indexOf('const rowOfRequest'), enc.indexOf('const rowOfAsk'))
+  if (!reqRowFn.includes("about: 'a thing he wants in his world'")) return 'a real request lost its plain world tag'
+  const reqBranch = enc.slice(enc.indexOf("r.kind === 'request'"), enc.indexOf("r.kind === 'request'") + 900)
+  if (!reqBranch.includes('data-request-id=')) return 'a real request lost its answer box'
+  if (!reqBranch.includes('placeholder="your answer for this request"')) return 'the request answer box lost its plain label'
+  const askRowFn = enc.slice(enc.indexOf('const rowOfAsk'), enc.indexOf('return {', enc.indexOf('const rowOfAsk')))
+  if (/a thing he wants in his world|r\.aboutLabel/.test(askRowFn)) return 'a question row is still tagged like a request'
+  if (!askRowFn.includes("about: 'a question'")) return 'the question row lost its plain label'
+  if (!enc.includes('data-ask-id=') || !enc.includes('placeholder="your answer for this question"')) return 'the question lost its own plain answer box'
+  if (!enc.includes("const meta = r.kind === 'request' ? `asked ${esc(r.day)} · ${esc(r.about)}` : `asked ${esc(r.day)}`")) return 'the question row still shows a world tag'
+  const form = enc.slice(enc.indexOf('answerForm'), enc.indexOf('answerForm') + 700)
+  if (!form.includes("r.kind === 'request' ?") || !form.includes('data-request-id=') || !form.includes('data-ask-id=')) return 'the answer box is not split between requests and questions'
+  return null
+})
+
+// Check 630: the sheet snaps open without animating its full-screen height, the
+// content alone slides in, and unchanged text is never written during a poll.
+check(630, 'q79 the menu snaps open without a height transition, animates only sheet content, and skips unchanged text writes', () => {
+  const css = readFileSync('src/zoo.css', 'utf8')
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  if (/transition:\s*height/.test(css)) return 'the panel still animates its height'
+  if (!/\.panel\s*\{[^}]*transition:\s*none;/.test(css)) return 'the panel does not disable its old height transition'
+  if (!/\.panel\.open \.sheetBody\s*\{[^}]*animation:\s*sheetIn/.test(css)) return 'the open sheet content has no slide-in animation'
+  if (!/\.panel\.closing \.sheetBody\s*\{[^}]*animation:\s*sheetOut/.test(css)) return 'the closing sheet content has no slide-out animation'
+  if (!css.includes('@keyframes sheetIn') || !css.includes('@keyframes sheetOut')) return 'one of the sheet motion keyframes is missing'
+  if (!js.includes('closingTimer') || !js.includes("classList.add('closing')")) return 'the close animation has no short closing state'
+  if (!js.includes('sheetEl.classList.toggle(\'open\', open)')) return 'the open toggle is gone'
+  if (!js.includes('const putText =') || !js.includes('putText(thoughtNode, thought)') || !js.includes('putText(becauseLine, becauseSentence(reason))'))
+    return 'a repeated state poll still rewrites the same text'
+  if (js.includes('becauseLine.textContent =') || js.includes('thoughtNode.textContent =')) return 'an unconditional text write is back in the map panel'
+  if (!/\.panel\.closing \.mapCard\s*\{\s*display:\s*none;/.test(css)) return 'the map card is not hidden while the sheet folds away'
+  const html = readFileSync('index.html', 'utf8')
+  const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
+  const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
+  if (tabs.join('|') !== ['chat', 'what he asks for', 'what he made', 'his diary'].join('|')) return `the final tab order is wrong: ${tabs.join(', ')}`
+  return null
+})
+
+// Check 631: the q79 live snapshot has the exact old garbled lines and the
+// request offer open; the fixed builders and prompts put request first.
+check(631, 'q79 live snapshot holds both garbled classes, open question about world, and request is first in the offer prompt', () => {
+  const q = JSON.parse(readFileSync('scripts/fixtures/q79-menu-bridge.json', 'utf8'))
+  if (q.lastTick !== '2026-12-22T19:40:08.991Z') return `q79 fixture tick changed: ${q.lastTick}`
+  const decisions = q.decisions ?? []
+  const glued = decisions.find((d: { because?: string }) => d.because === 'I want to walk to the board')
+  if (!glued) return 'the q79 snapshot does not hold the exact glued because clause'
+  if (becauseSentence(glued.because) !== 'Because I want to walk to the board.') return 'the glued decision is not repaired by the builder'
+  const answer = (q.answers ?? []).find((a: { words?: string }) => /what I can did now/.test(a.words ?? ''))
+  if (!answer) return 'the q79 snapshot does not hold the exact "what I can did now" line'
+  if (/can did/i.test(repairAnswerText(answer.words))) return 'the exact modal line is not repaired'
+  const asks = q.hisAsks ?? []
+  if (!asks.some((a: { about?: string }) => a.about === 'world')) return 'the q79 snapshot lost its open world question'
+  if (/a thing in his world/.test(JSON.stringify(asks))) return 'the snapshot questions still carry the request tag'
+  const offers = offersOf({ state: q, soul: defaultSoul() }, new Date('2026-12-22T19:42:00.000Z'))
+  const req = offers.can.find((o) => o.name === 'request')
+  if (!req) return 'the request offer is not open on the q79 snapshot'
+  const line = offersLine(offers.can)
+  const first = line.split('\n').find((l) => l.trim().startsWith('- '))
+  if (!first || !first.includes('request')) return `request is not the first offer shown: ${first}`
+  const observe = readFileSync('scripts/mind/observe.ts', 'utf8')
+  if (!observe.includes("c.name === 'request'")) return 'the observation offer list is not prioritising request'
+  const decide = readFileSync('scripts/mind/decide.ts', 'utf8')
+  if (!decide.includes("o.name === 'request'") || !decide.includes('When "request" is on your list')) return 'the decision prompt does not tell him to use the request offer'
   return null
 })
 

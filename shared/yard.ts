@@ -82,7 +82,7 @@ export const THINGS: YardThing[] = [
   // the six new landmarks, in the same words as their spots
   { name: 'the greenhouse', kind: 'build', x: -13.05, z: -6.4, note: 'a glass roof, seed trays and green shoots inside' },
   { name: 'the workbench corner', kind: 'build', x: 4.5, z: 3.95, note: 'a bench with a vice, a saw and a board of tools' },
-  { name: 'the footbridge', kind: 'build', x: 12.1, z: 16.0, note: 'wooden planks over a small stream, with rails on both sides' },
+  { name: 'the footbridge', kind: 'build', x: 8.5, z: 13.6, note: 'wooden planks over the pond, with rails on both sides' },
   { name: 'the park notice board', kind: 'build', x: -11.2, z: 4.9, note: 'a roofed board with four pinned notices' },
   { name: 'the small jetty', kind: 'build', x: 8.5, z: 15.6, note: 'a clean plank walk over the pond with one small tied boat' },
   { name: 'the fire pit', kind: 'build', x: 13.55, z: 4.0, note: 'a ring of stones, crossed logs and a small warm fire' },

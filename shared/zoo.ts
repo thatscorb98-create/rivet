@@ -199,7 +199,7 @@ export const SPOTS: Spot[] = [
   // a phone and its own real jobs in `scripts/mind/manifest.ts`.
   { key: 'greenhouse', label: 'the greenhouse', x: -13.05, z: -6.4, face: Math.PI },
   { key: 'workbench', label: 'the workbench corner', x: 4.5, z: 3.95, face: Math.PI },
-  { key: 'footbridge', label: 'the footbridge', x: 12.1, z: 16.0, face: Math.PI },
+  { key: 'footbridge', label: 'the footbridge', x: 8.5, z: 13.6, face: -Math.PI / 2 },
   { key: 'parkboard', label: 'the park notice board', x: -11.2, z: 4.9, face: -Math.PI / 2 },
   { key: 'jetty', label: 'the small jetty', x: 8.5, z: 15.6, face: Math.PI },
   { key: 'firepit', label: 'the fire pit', x: 13.55, z: 4.0, face: Math.PI },

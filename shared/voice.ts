@@ -673,6 +673,10 @@ const classifyPresent = (tokens: TenseToken[], index: number): string => {
   const tok = tokens[index]!
   const w = tok.lower
   const next = tokens[index + 1]?.lower ?? ''
+  const before = trimAdverbs(tok.prev)
+  // A modal takes the base verb: "can do", "will have", "could make". It is
+  // never "can did", "will had" or "could made".
+  if (before.length && MODAL.has(before[before.length - 1]!)) return ''
   if (PRESENT_BE_HAVE_DO[w]) {
     if ((w === 'do' || w === 'have') && tok.prev[tok.prev.length - 1] === 'to') return ''
     return PRESENT_BE_HAVE_DO[w]!
@@ -724,6 +728,97 @@ const scanAnswerTense = (raw: unknown): TenseScan => {
   return { past, present, firstPersonPresentAct, changes }
 }
 
+/**
+ * Repair the old modal mistake: a modal followed by a past-tense form that the
+ * tense pass itself produced ("what I can did now"). The modal takes the base
+ * verb, so the words read "what I can do now".
+ */
+const MODAL_BASE: Record<string, string> = {
+  did: 'do',
+  does: 'do',
+  was: 'be',
+  were: 'be',
+  had: 'have',
+  made: 'make',
+  took: 'take',
+  gave: 'give',
+  saw: 'see',
+  went: 'go',
+  wrote: 'write',
+  kept: 'keep',
+  found: 'find',
+  held: 'hold',
+  left: 'leave',
+  felt: 'feel',
+  knew: 'know',
+  thought: 'think',
+  heard: 'hear',
+  said: 'say',
+  told: 'tell',
+  came: 'come',
+  ran: 'run',
+  sat: 'sit',
+  stood: 'stand',
+  put: 'put',
+  cut: 'cut',
+  built: 'build',
+  broke: 'break',
+  spoke: 'speak',
+  woke: 'wake',
+  chose: 'choose',
+  drove: 'drive',
+  ate: 'eat',
+  drank: 'drink',
+  slept: 'sleep',
+  fell: 'fall',
+  flew: 'fly',
+  grew: 'grow',
+  threw: 'throw',
+  drew: 'draw',
+  sang: 'sing',
+  swam: 'swim',
+  began: 'begin',
+  became: 'become',
+  forgot: 'forget',
+  hid: 'hide',
+  rode: 'ride',
+  rose: 'rise',
+  shone: 'shine',
+  shot: 'shoot',
+  shut: 'shut',
+  spent: 'spend',
+  stuck: 'stick',
+  struck: 'strike',
+  swept: 'sweep',
+  swung: 'swing',
+  taught: 'teach',
+  tore: 'tear',
+  understood: 'understand',
+  lit: 'light',
+  caught: 'catch',
+  sold: 'sell',
+  sent: 'send',
+  met: 'meet',
+  paid: 'pay',
+  laid: 'lay',
+  led: 'lead',
+  fed: 'feed',
+  read: 'read',
+}
+const MODAL_PAST = Object.keys(MODAL_BASE).concat(['been', 'done', 'gone', 'seen', 'written', 'taken', 'given', 'known', 'grown', 'drawn', 'shown', 'broken', 'spoken', 'chosen', 'eaten', 'fallen', 'forgotten', 'hidden', 'ridden', 'risen', 'sung', 'swum', 'begun', 'become', 'built', 'bought', 'brought', 'caught', 'dug', 'hung', 'lost', 'meant', 'paid', 'said', 'sent', 'sold', 'spent', 'taught', 'told', 'thought', 'understood', 'worn', 'won']).sort((a, b) => b.length - a.length)
+export const repairModalTense = (raw: unknown): string => {
+  const text = cleanVoice(raw)
+  if (!text) return ''
+  const pattern = new RegExp(`\\b(can|could|will|would|should|may|might|must)\\s+(${MODAL_PAST.join('|')})\\b`, 'gi')
+  return cleanVoice(
+    text.replace(pattern, (_m, modal: string, verb: string) => {
+      const lower = verb.toLowerCase()
+      const base = MODAL_BASE[lower] ?? (lower === 'been' || lower === 'be' ? 'be' : lower)
+      return `${modal} ${base}`
+    }),
+  )
+}
+
 /** True when one answer mixes past-tense acts with present-tense observations or acts. */
 export const answerTenseFault = (raw: unknown): string => {
   const scan = scanAnswerTense(raw)
@@ -732,7 +827,7 @@ export const answerTenseFault = (raw: unknown): string => {
 
 /** Apply the one tense rule: convert present finite verbs to past when the answer has past acts or first-person present acts. */
 export const normalizeAnswerTense = (raw: unknown): string => {
-  const text = cleanVoice(raw)
+  const text = repairModalTense(raw)
   if (!text) return ''
   const scan = scanAnswerTense(text)
   if (!(scan.past && scan.present)) return text

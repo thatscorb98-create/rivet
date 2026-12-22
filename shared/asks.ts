@@ -60,7 +60,7 @@ export const ASK_ABOUT_LABEL: Record<AskAbout, string> = {
   activity: 'a new activity',
   code: 'a change to his code',
   talk: 'how he talks to Corbin',
-  world: 'a thing in his world',
+  world: 'a question about his world',
 }
 
 const ASK_WORDS = 20

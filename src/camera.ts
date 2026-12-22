@@ -115,7 +115,7 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
       sandbox: { at: v(-7.15, 9.1), yaw: 0.4, pitch: 0.5, dist: 11 },
       greenhouse: { at: v(-13.05, -6.4), yaw: 0.5, pitch: 0.6, dist: 14 },
       workbench: { at: v(4.5, 3.95), yaw: 0.85, pitch: 0.48, dist: 10 },
-      footbridge: { at: v(12.1, 16.0), yaw: 0.2, pitch: 0.46, dist: 11 },
+      footbridge: { at: v(8.5, 13.6), yaw: 0.15, pitch: 0.46, dist: 11.5 },
       parkboard: { at: v(-11.2, 4.9), yaw: -0.55, pitch: 0.48, dist: 11.5 },
       jetty: { at: v(8.5, 15.6), yaw: 0.2, pitch: 0.46, dist: 10.5 },
       firepit: { at: v(13.55, 4.0), yaw: -0.4, pitch: 0.48, dist: 10 },

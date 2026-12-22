@@ -80,7 +80,7 @@ const PLACE_LINES: Record<string, string> = {
   streetbench: 'a plain wooden bench on the paving, between the two fronts',
   greenhouse: 'a glass greenhouse with a seed tray, a door and green shoots inside',
   workbench: 'a sturdy workbench with a vice, a saw and a board of tools',
-  footbridge: 'a plank footbridge over a small stream, with rails on both sides',
+  footbridge: 'a plank footbridge over the pond, with rails on both sides',
   parkboard: 'a roofed park notice board with pinned notices for the park',
   jetty: 'a small wooden jetty over the pond, with a rope and a tied skiff',
   firepit: 'a ring of stones with crossed logs and a small warm fire',
@@ -1362,7 +1362,7 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
     can.push({
       name: 'request',
       label: 'asking his yard for one thing',
-      line: 'ask your world for one small thing you really want, in your own words, eighteen words or fewer: a thing you can stand next to, a change to the yard, or something you need there. No question mark, and nothing asked of the person. "text": the request itself',
+      line: 'ask your world for one small real thing you really want in your yard, in your own words, eighteen words or fewer: a thing you can stand next to, a change to the yard, or something you need there. Put the request itself in "text". No question mark, and nothing asked of the person. Choose this when you have a real want for your yard',
       secs: 20,
       needsParam: true,
     })
