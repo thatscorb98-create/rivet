@@ -153,52 +153,28 @@
     }
   ],
   "facing": 1.24,
-  "hour": 14.07,
+  "hour": 14.08,
   "localDate": "2026-12-22",
   "lastAction": "house",
   "lastResult": "You stood at the house and did nothing at all for a while.",
-  "thought": "I'm walking across the yard to the park notice board",
-  "thoughtAt": "2026-12-22T19:04:23.700Z",
+  "thought": "the water band sits, the shore shape does not quite read",
+  "thoughtAt": "2026-12-22T19:04:11.954Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T19:03:44.599Z",
-  "ticks": 10904,
+  "lastTick": "2026-12-22T19:05:47.930Z",
+  "ticks": 10905,
   "plan": {
     "goal": "sit quietly and watch the light change",
-    "steps": [
-      "walking to the house",
-      "rest quietly where he is"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-22T19:04:17.622Z",
-    "endsAt": "2026-12-22T19:09:17.622Z",
+    "move": "",
+    "startedAt": "2026-12-22T19:05:53.346Z",
+    "endsAt": "2026-12-22T19:10:53.346Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-22T19:04:23.700Z",
-        "endedAt": "2026-12-22T19:04:43.700Z"
-      },
-      {
-        "at": "house",
-        "do": "rest quietly where he is",
-        "secs": 22,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-22T19:04:43.995Z",
-        "endedAt": "2026-12-22T19:05:05.995Z"
-      }
-    ],
-    "decided": 2,
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-22",
     "parts": [
       {
@@ -373,7 +349,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I stand and look around at the house this time",
+    "partNote": "",
     "daySource": "own",
     "planWrites": [],
     "replan": null,
@@ -748,25 +724,11 @@
       "source": "own"
     },
     {
-      "at": "2026-12-22T16:10:18.017Z",
-      "day": 16,
-      "block": "work with my hands and tend the yard",
-      "text": "In the house I carry what I picked up. At the tree I pick up what is on the ground.",
-      "source": "own"
-    },
-    {
       "at": "2026-12-22T18:31:19.022Z",
       "day": 16,
       "block": "a small piece of the day",
       "text": "I paint the pond, pale wall below and deep red above. At the parkboard I read the park notice.",
       "source": "own"
-    },
-    {
-      "at": "2026-12-22T19:00:24.412Z",
-      "day": 16,
-      "block": "make something real with my hands",
-      "text": "At the board I read the notice. At the pond tree I touch the water.",
-      "source": "glm"
     },
     {
       "at": "2026-12-22T18:52:23.790Z",
@@ -9274,7 +9236,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 19317,
+  "signalsSeenId": 19318,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9464,39 +9426,10 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way."
   ],
   "worker": {
-    "run": "51143897022",
-    "at": "2026-12-22T19:04:44.004Z"
+    "run": "51143897022-b2",
+    "at": "2026-12-22T19:05:53.409Z"
   },
   "events": [
-    {
-      "at": "2026-12-22T19:01:32.165Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (4857 ms, 8812 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 4857,
-      "tokens": 8812
-    },
-    {
-      "at": "2026-12-22T19:01:32.194Z",
-      "kind": "decide",
-      "text": "paint: the answer could not be used (narration must describe the act you are doing now (paint), not a different or later thing: \"painting the first flame catch that caught in the fire pit\"), so the yard took its own act"
-    },
-    {
-      "at": "2026-12-22T19:01:32.198Z",
-      "kind": "decide",
-      "text": "paint: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-22T19:01:32.198Z",
-      "kind": "validate",
-      "text": "paint is allowed now, 52 seconds"
-    },
-    {
-      "at": "2026-12-22T19:01:33.616Z",
-      "kind": "act",
-      "text": "paint a picture (52 s)"
-    },
     {
       "at": "2026-12-22T19:01:33.616Z",
       "kind": "result",
@@ -9677,6 +9610,31 @@
       "at": "2026-12-22T19:04:44.004Z",
       "kind": "memory",
       "text": "kept: You stood at the house and did nothing at all for a while."
+    },
+    {
+      "at": "2026-12-22T19:05:06.559Z",
+      "kind": "observe",
+      "text": "Your body is doing this: standing still. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer."
+    },
+    {
+      "at": "2026-12-22T19:05:06.563Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-22T19:05:06.563Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 42 of 300 seconds: walking to the house; rest quietly where he is"
+    },
+    {
+      "at": "2026-12-22T19:05:48.102Z",
+      "kind": "memory",
+      "text": "reflection on questions about his own world (top, own): I keep coming back to questions about his own world. Lately I wrote: \"what will I find at the workbench corner.\""
+    },
+    {
+      "at": "2026-12-22T19:05:53.409Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -14087,8 +14045,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 64117,
-  "actionsAt": "2026-12-22T19:02:25.105Z",
+  "actions": 64119,
+  "actionsAt": "2026-12-22T19:04:43.995Z",
   "thoughtLog": [
     {
       "at": "2026-12-21T20:47:58.107Z",
@@ -14911,7 +14869,7 @@
     {
       "at": "2026-12-22T19:04:43.995Z",
       "action": "stand",
-      "what": "rest quietly where he is",
+      "what": "an act",
       "place": "house",
       "felt": {
         "fullness": 92,
@@ -14920,7 +14878,7 @@
         "joy": 98,
         "calm": 97
       },
-      "said": "rest quietly where he is"
+      "said": ""
     }
   ],
   "lastLine": "I'm walking across the yard to the park notice board",
@@ -35393,9 +35351,9 @@
   "topics": [
     {
       "name": "questions about his own world",
-      "lastAt": "2026-12-22T19:04:11.954Z",
+      "lastAt": "2026-12-22T19:05:48.102Z",
       "reflection": "I keep coming back to questions about his own world. Lately I wrote: \"what will I find at the workbench corner.",
-      "reflectionAt": "2026-12-22T19:04:11.954Z",
+      "reflectionAt": "2026-12-22T19:05:48.102Z",
       "reflectedCount": 21
     },
     {
@@ -36709,14 +36667,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-22T19:04:43.995Z",
-      "sentence": "I stand and look around at the house this time"
-    },
-    {
-      "at": "2026-12-22T19:04:23.700Z",
-      "sentence": "the five-minute sit rhythm is paused while I read the board"
-    },
-    {
       "at": "2026-12-22T19:00:30.759Z",
       "sentence": "Today I sat at the porch of the house and looked out over the yard in the midday, and I painted a freedom in the art studio."
     },
@@ -36947,6 +36897,14 @@
     {
       "at": "2026-12-22T16:37:41.349Z",
       "sentence": "The art studio."
+    },
+    {
+      "at": "2026-12-22T16:37:41.349Z",
+      "sentence": "The big tree."
+    },
+    {
+      "at": "2026-12-22T16:37:41.349Z",
+      "sentence": "The painting today at the water seat."
     }
   ],
   "existenceBeats": {
