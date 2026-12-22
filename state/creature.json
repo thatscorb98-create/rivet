@@ -157,37 +157,24 @@
   "localDate": "2026-12-22",
   "lastAction": "journal",
   "lastResult": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door.",
-  "thought": "I looked at the statue.",
-  "thoughtAt": "2026-12-22T21:07:57.087Z",
+  "thought": "I am sitting at the water seat, waiting for a subject or the five minutes to pass.",
+  "thoughtAt": "2026-12-22T21:08:48.332Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T21:08:47.948Z",
-  "ticks": 10976,
+  "lastTick": "2026-12-22T21:09:36.926Z",
+  "ticks": 10977,
   "plan": {
     "goal": "make something real with my hands",
-    "steps": [
-      "walk to journal to read an older note back"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "journal",
-    "startedAt": "2026-12-22T21:08:50.578Z",
-    "endsAt": "2026-12-22T21:13:50.578Z",
+    "move": "",
+    "startedAt": "2026-12-22T21:09:40.710Z",
+    "endsAt": "2026-12-22T21:14:40.710Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "journal",
-        "do": "walk to journal to read an older note back",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the journaling place",
-        "startedAt": "2026-12-22T21:09:06.982Z",
-        "endedAt": "2026-12-22T21:09:26.982Z"
-      }
-    ],
-    "decided": 1,
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-22",
     "parts": [
       {
@@ -363,7 +350,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I walk to the journal this time",
+    "partNote": "",
     "daySource": "own",
     "planWrites": [],
     "replan": null,
@@ -9125,7 +9112,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 19495,
+  "signalsSeenId": 19496,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9315,44 +9302,10 @@
     "The person answered your request \"a light to see the bean in the dark\" on day 2026-12-22 in his own words: \"The small lantern by the door is yours tonight. Carry it to the bean and see it in the dark.\". He answered you. Take it as settled and act on it."
   ],
   "worker": {
-    "run": "51169509113-b8",
-    "at": "2026-12-22T21:09:06.987Z"
+    "run": "51169509113-b9",
+    "at": "2026-12-22T21:09:40.753Z"
   },
   "events": [
-    {
-      "at": "2026-12-22T21:07:24.550Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (11510 ms, 6466 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 11510,
-      "tokens": 6466
-    },
-    {
-      "at": "2026-12-22T21:07:24.550Z",
-      "kind": "decide",
-      "text": "walk: the answer could not be used (\"walk\" is not one of the actions you can do now. You can do: request), so the yard took its own act"
-    },
-    {
-      "at": "2026-12-22T21:07:24.553Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-22T21:07:24.553Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-22T21:07:24.557Z",
-      "kind": "act",
-      "text": "walk to sandbox to stand and think (20 s)"
-    },
-    {
-      "at": "2026-12-22T21:07:24.557Z",
-      "kind": "result",
-      "text": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
     {
       "at": "2026-12-22T21:07:24.557Z",
       "kind": "observe",
@@ -9530,6 +9483,36 @@
       "at": "2026-12-22T21:09:06.987Z",
       "kind": "memory",
       "text": "kept: You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street"
+    },
+    {
+      "at": "2026-12-22T21:09:27.373Z",
+      "kind": "observe",
+      "text": "It is day 16, 16:08. The light is afternoon light, going gold. clear, the sea doing its one colour. — You are at the journaling place. An open room on the street with a desk, a stool, a notebook and an open door."
+    },
+    {
+      "at": "2026-12-22T21:09:27.373Z",
+      "kind": "recall",
+      "text": "walked to the journaling place and read a note · next: return to the water seat and sit the full five minutes"
+    },
+    {
+      "at": "2026-12-22T21:09:27.374Z",
+      "kind": "decide",
+      "text": "arrival: stand at journal"
+    },
+    {
+      "at": "2026-12-22T21:09:27.375Z",
+      "kind": "error",
+      "text": "the yard does not offer stand here"
+    },
+    {
+      "at": "2026-12-22T21:09:27.375Z",
+      "kind": "worker",
+      "text": "the block closed: 1 acts over 20 of 300 seconds: walk to journal to read an older note back"
+    },
+    {
+      "at": "2026-12-22T21:09:40.753Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13849,8 +13832,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 64264,
-  "actionsAt": "2026-12-22T21:08:22.885Z",
+  "actions": 64265,
+  "actionsAt": "2026-12-22T21:09:06.982Z",
   "thoughtLog": [
     {
       "at": "2026-12-21T23:18:56.094Z",
@@ -14679,7 +14662,7 @@
     {
       "at": "2026-12-22T21:09:06.982Z",
       "action": "walk",
-      "what": "walk to journal to read an older note back",
+      "what": "an act",
       "place": "journal",
       "felt": {
         "fullness": 92,
@@ -14688,7 +14671,7 @@
         "joy": 92,
         "calm": 99
       },
-      "said": "walk to journal to read an older note back"
+      "said": ""
     }
   ],
   "lastLine": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard.",
@@ -37213,10 +37196,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-22T21:09:06.982Z",
-      "sentence": "I walk to the journal this time"
-    },
-    {
       "at": "2026-12-22T21:03:52.245Z",
       "sentence": "I cleared the clutter."
     },
@@ -37451,6 +37430,10 @@
     {
       "at": "2026-12-22T18:18:03.877Z",
       "sentence": "I wrote a page called 'whittle a small piece' at the journaling place."
+    },
+    {
+      "at": "2026-12-22T18:18:03.877Z",
+      "sentence": "I stood still in the sun at the house."
     }
   ],
   "existenceBeats": {
