@@ -67,7 +67,7 @@ import { isOutsideWorldScienceQuestion, isQuestionThought, isWorthwhileQuestion,
 import { settlePendingPainting, type JudgeFn } from './easel'
 import { newestWork, readWork, takeLines, workOf } from './work'
 import { goalAction, pickOffer, placeFor, realActs, workAt } from './rhythm'
-import { blockIsFull, narrowedToWork, owesMaking, REAL_WORK, stillRunReason, STILL } from './day'
+import { blockIsFull, comparePlaceSpread, isHighMakingNeed, isRealChangeAct, narrowedToWork, owesMaking, REAL_WORK, stillRunReason, STILL } from './day'
 import { ensureWorkflow, freeTimeActs, noteWorkflowFailure, noteWorkflowSuccess, skipBlockedAct } from './workflow'
 import { statueOf } from '../../shared/statue'
 import { likeLean, likeWeight, nextSmallGoal } from './likes'
@@ -1288,6 +1288,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // One walk is travel to a real act. After a walk he does the thing there,
     // or rests there on purpose; he never walks straight on to another place.
     const justWalked: boolean = lastWasWalk || lastReal?.action === 'walk' || lastReal?.action === 'lap'
+    const highMaking = isHighMakingNeed(state)
     const lastTraceName = realTraceName(traceNow)
     const localReady = (o: Offer, st: CreatureState = state): boolean => {
       if (!o.needsParam) return true
@@ -1342,7 +1343,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         .sort((a, b) => Number(b.fairAbsentMs ?? 0) - Number(a.fairAbsentMs ?? 0))
       for (const o of fair) {
         const dest = String(o.param)
-        const acts = realOffersAt(dest)
+        const allActs = realOffersAt(dest)
+        const acts = highMaking ? allActs.filter((x) => isRealChangeAct(x.name)) : allActs
         if (!acts.length) continue
         const act = acts.find((x) => x.name !== 'pots') ?? acts[0]
         return {
@@ -1368,11 +1370,23 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         .filter((d) => d !== here && !walkCooled(traceNow, d))
         .map((d) => ({ d, acts: realOffersAt(d) }))
         .filter((x) => x.acts.length > 0)
+        .filter((x) => !highMaking || x.acts.some((o) => isRealChangeAct(o.name)))
       if (!choices.length) return null
       const weight = (acts: Offer[]): number => acts.filter((o) => o.name !== 'pots').length * 10 + acts.length
-      choices.sort((a, b) => weight(b.acts) - weight(a.acts) || lastVisit(a.d) - lastVisit(b.d) || dist(a.d) - dist(b.d))
+      if (highMaking) {
+        choices.sort(
+          (a, b) =>
+            comparePlaceSpread(state, a.d, b.d) ||
+            lastVisit(a.d) - lastVisit(b.d) ||
+            dist(a.d) - dist(b.d),
+        )
+      } else {
+        choices.sort((a, b) => weight(b.acts) - weight(a.acts) || lastVisit(a.d) - lastVisit(b.d) || dist(a.d) - dist(b.d))
+      }
       const pick = choices[0]
-      const act = pick.acts.find((o) => o.name !== 'pots') ?? pick.acts[0]
+      const act = highMaking
+        ? pick.acts.find((o) => isRealChangeAct(o.name)) ?? pick.acts[0]
+        : pick.acts.find((o) => o.name !== 'pots') ?? pick.acts[0]
       return {
         name: 'walk',
         label: `walk to ${pick.d} to ${act.label}`,
@@ -1558,6 +1572,14 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const possible = mustDo.length ? can.filter((o) => mustDo.includes(o.name) || TIDY_ACTION_SET.has(String(o.name))) : []
       if (possible.length) can = possible
       else if (mustDo.length) goalWhyNot = `there was nothing to do at ${state.place} when he got there`
+    }
+    // When a need is above its threshold, the next act is a real change act at
+    // the place where that act works. Walking, looking, standing, sitting and
+    // pondering never fill that step while real work is ready here.
+    const changeHere = highMaking ? allCan.filter((o) => isRealChangeAct(String(o.name))) : []
+    if (changeHere.length) {
+      can = changeHere
+      eventOnce(state, 'intention', `the making need is high, so the act is real work here: ${can.map((o) => o.name).join(', ')}`)
     }
     // A rest where he stands is the honest fallback, used once in a block and
     // only when no real act anywhere is ready. It is never repeated in a row.
@@ -2287,6 +2309,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         chosenNow = localChosen(local, state, soul)
         event(state, 'decide', `${chosenNow.action}: no model call, the yard offered it`)
       }
+    }
+    if (highMaking && changeHere.length && chosenNow && chosenNow.action !== 'obey' && !isRealChangeAct(chosenNow.action)) {
+      const forced = chooseLocal(state, soul, changeHere)
+      chosenNow = localChosen(forced, state, soul)
+      event(state, 'decide', `high making need: ${chosenNow.action} is a real change act at ${String(state.place ?? '')}`)
+      args.log(`high making need forced real work: ${chosenNow.action}`)
     }
     strikes = 0
 

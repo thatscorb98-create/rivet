@@ -16,7 +16,7 @@ import { worldChangeBlockAt } from '../../shared/repeat'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 import { goalAction, isWorkPlace, loopReason, MAKING, needsMaking, placeFor, placeHeavy, realActs, refuseReason, SETTLES_MAKING } from './rhythm'
 import { plainActPhrase, sayLineBad } from '../../shared/say'
-import { REAL_WORK, dayBalance } from './day'
+import { comparePlaceSpread, dayBalance, isHighMakingNeed, isRealChangeAct, REAL_WORK } from './day'
 import { BED_THIRST_HOURS, bedLine, bedRipe, bedsOf, dryBedHours, wetOf } from '../../shared/world'
 import { heldMoodOf } from '../../shared/mood'
 import { feelingLean } from '../../shared/feelings'
@@ -1670,10 +1670,24 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
   const lead = (o: Offer): number => (LEAD_AT[f.place]?.has(String(o.name)) ? 0 : 1)
   const fairFirst = (o: Offer): number => (o.name === 'walk' && typeof o.fairAbsentMs === 'number' ? 0 : 1)
   const fairAge = (o: Offer): number => (o.name === 'walk' && typeof o.fairAbsentMs === 'number' ? o.fairAbsentMs : 0)
-  const ordered = can.map((o, i) => ({ o, i, n: count(o.name), l: lean(o), p: lead(o) }))
+  const pressing = isHighMakingNeed(state)
+  const quietStep = new Set(['walk', 'examine', 'stand', 'sit', 'like', 'ponder', 'wonder', 'look', 'sky', 'think', 'roost'])
+  const needRank = (o: Offer): number => {
+    if (!pressing) return 0
+    if (isRealChangeAct(o.name)) return 0
+    if (o.name === 'walk' && o.param && actsAtPlace(o.param).some((a) => isRealChangeAct(a))) return 1
+    return quietStep.has(String(o.name)) ? 3 : 2
+  }
+  const walkSpread = (a: Offer, b: Offer): number => {
+    if (!pressing || a.name !== 'walk' || b.name !== 'walk' || !a.param || !b.param) return 0
+    return comparePlaceSpread(state, String(a.param), String(b.param))
+  }
+  const ordered = can.map((o, i) => ({ o, i, n: count(o.name), l: lean(o), p: lead(o), r: needRank(o) }))
   ordered.sort(
     (a, b) =>
+      a.r - b.r ||
       a.p - b.p ||
+      walkSpread(a.o, b.o) ||
       fairFirst(a.o) - fairFirst(b.o) ||
       fairAge(b.o) - fairAge(a.o) ||
       a.l - b.l ||

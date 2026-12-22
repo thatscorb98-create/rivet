@@ -104,6 +104,51 @@ export const REAL_WORK = new Set([
   ...TIDY_JOBS.map((j) => j.name),
 ])
 
+/** The real acts that change the world, not a rest or a look. */
+export const REAL_CHANGE_ACTS = new Set([...REAL_WORK].filter((name) => !['porch', 'lakeside', 'pots'].includes(name)))
+
+/** True when the act is a real change in the world. */
+export const isRealChangeAct = (name: unknown): boolean => REAL_CHANGE_ACTS.has(String(name ?? ''))
+
+/** True when his making need is at or past the high mark. */
+export const isHighMakingNeed = (state: CreatureState): boolean => Number(state.needs?.making ?? 0) >= 0.6
+
+type SpreadTrace = { at?: string; action?: string; place?: string; refused?: boolean }
+
+/** Real change acts at one place today, from his trace. */
+export function realActsTodayAtPlace(state: CreatureState, place: string): number {
+  const key = dayKeyOf(state)
+  const rows = ((state as unknown as { trace?: SpreadTrace[] }).trace ?? []) as SpreadTrace[]
+  return rows.filter(
+    (r) =>
+      r &&
+      !r.refused &&
+      String(r.at ?? '').slice(0, 10) === key &&
+      String(r.place ?? '') === place &&
+      REAL_CHANGE_ACTS.has(String(r.action ?? '')),
+  ).length
+}
+
+/** All trace rows at one place today. */
+export function placeRowsToday(state: CreatureState, place: string): number {
+  const key = dayKeyOf(state)
+  const rows = ((state as unknown as { trace?: SpreadTrace[] }).trace ?? []) as SpreadTrace[]
+  return rows.filter((r) => r && !r.refused && String(r.at ?? '').slice(0, 10) === key && String(r.place ?? '') === place).length
+}
+
+/** A place with fewer real change acts today wins; ties go to fewer rows today. */
+export function comparePlaceSpread(state: CreatureState, a: string, b: string): number {
+  return (
+    realActsTodayAtPlace(state, a) - realActsTodayAtPlace(state, b) ||
+    placeRowsToday(state, a) - placeRowsToday(state, b)
+  )
+}
+
+/** The places in spread order: no real act today comes before the place with the most rows. */
+export function spreadPlaces(state: CreatureState, places: string[]): string[] {
+  return [...places].sort((a, b) => comparePlaceSpread(state, a, b))
+}
+
 /**
  * How today balances thinking against real work.
  * Ask/ponder/think/wonder may not outnumber the real work acts he did today.
@@ -129,7 +174,7 @@ export function dayBalance(
  */
 export function narrowedToWork<T extends { name: string; param?: string }>(can: T[], want: number): T[] {
   if (!(want >= 0.5)) return can
-  const here = can.filter((o) => REAL_WORK.has(o.name))
+  const here = want >= 0.6 ? can.filter((o) => isRealChangeAct(o.name)) : can.filter((o) => REAL_WORK.has(o.name))
   if (here.length) return here
   const toward = can.filter((o) => o.name === 'walk' && isWorkPlace(o.param ?? ''))
   if (toward.length) return toward.slice(0, 1)

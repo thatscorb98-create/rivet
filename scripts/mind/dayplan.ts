@@ -1959,6 +1959,10 @@ export function freshPlanWhy(args: {
   now?: Date
 }): string {
   const now = args.now ?? new Date()
+  if (args.need && args.why) {
+    const needLine = cleanSentence(plainPlanWhy(args.why), 30).trim()
+    if (needLine && /\b(I|I'm|I've|I'd|I'll|my|me|mine|myself)\b/i.test(needLine) && !sayLineBad(needLine)) return needLine
+  }
   const chosen: PlanAct = args.chosen ?? ({} as PlanAct)
   const choice = String(args.choice ?? 'follow') as PlanDecision['choice']
   const partWhat = plainWriting(String(args.partWhat ?? '')).replace(/[.!?]+$/, '').trim()

@@ -127,7 +127,7 @@ import { goalIsReal } from './mind/rhythm'
 import { sameThing } from './mind/act'
 import { validate } from './mind/decide'
 import { freshLine } from './mind/act'
-import { appendTrace, isTraceAct, normalizeActLog, storeDecision } from './mind/trace'
+import { appendTrace, isTraceAct, normalizeActLog, storeDecision, tidyIntentionTrace } from './mind/trace'
 import { questionAnswer, thoughtLine } from '../shared/answers'
 import {
   cleanThoughtsAndTopics,
@@ -189,7 +189,7 @@ import { applyJudgement, judgePrompt } from './mind/judge'
 import { localDateKey, localHour } from './mind/apply'
 import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
 import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
-import { MAKES_THINGS, REAL_WORK, blockIsFull, dayBalance, longestRun, narrowedToWork, stillRunReason } from './mind/day'
+import { MAKES_THINGS, REAL_WORK, blockIsFull, comparePlaceSpread, dayBalance, isHighMakingNeed, isRealChangeAct, longestRun, narrowedToWork, placeRowsToday, realActsTodayAtPlace, spreadPlaces, stillRunReason } from './mind/day'
 import { BED_THIRST_HOURS, GARDEN_STAGE_HOURS, GARDEN_TEND_BOOST, bedRipe, bedStageKey, bedStageOf, bedsOf, dryBedHours, syncWorld } from '../shared/world'
 import { localChosen } from './mind/loop'
 import { noticeOf } from './mind/notice'
@@ -22102,5 +22102,92 @@ check(578, 'the q71 stored repair is field-limited to answer words and is idempo
       return `repair changed a non-answer trace row at ${old.at}`
     }
   }
+  return null
+})
+
+
+const q72Raw = (): any =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q72-actmix.json'), 'utf8'))
+
+// Check 579: the q72 fixture is the live 11:41 tick with the act mix fault.
+check(579, 'the q72 fixture is the 11:41 day 16 tick and stores the act mix, needs and place rows', () => {
+  const s = q72Raw()
+  if (s.lastTick !== '2026-12-22T11:41:10.739Z' || s.day !== 16 || s.localDate !== '2026-12-22')
+    return `the q72 tick is ${s.lastTick} day ${s.day}/${s.localDate}`
+  if (Math.abs(Number(s.needs?.making ?? 0) - 0.63) > 1e-9) return `making need is ${s.needs?.making}`
+  if (String(s.plan?.goal ?? '') !== 'make something real with my hands') return `plan goal is ${s.plan?.goal}`
+  if ((s.plan?.steps ?? []).length !== 2) return `plan has ${(s.plan?.steps ?? []).length} steps`
+  const trace = (s.trace ?? []).filter((x: any) => String(x.at ?? '').startsWith('2026-12-22'))
+  if (trace.length !== 400) return `day 16 trace has ${trace.length} rows`
+  const count = (name: string): number => trace.filter((x: any) => x.action === name).length
+  for (const [name, n] of Object.entries({ walk: 107, examine: 59, stand: 37, answer: 35, like: 29, sit: 19, intention: 19, sky: 10, ponder: 9, wonder: 6, write: 5, pilesand: 4, pushbarrow: 3, bucket: 3, pinmark: 2, water: 2, paint: 1, plant: 0, make: 0, tidy: 0 })) {
+    if (count(name) !== n) return `${name} has ${count(name)} rows, expected ${n}`
+  }
+  const place = (name: string): number => trace.filter((x: any) => x.place === name).length
+  for (const [name, n] of Object.entries({ house: 119, sandbox: 62, porch: 37, journal: 25, garden: 21 })) {
+    if (place(name) !== n) return `${name} has ${place(name)} rows, expected ${n}`
+  }
+  return null
+})
+
+// Check 580: a need above its threshold forces a real change act at its work
+// place; walk, examine, stand, sit, like and ponder are not picked.
+check(580, 'a high need forces a real change act at its place and rejects passive steps', () => {
+  const s = q72Raw()
+  if (!isHighMakingNeed(s)) return 'the q72 making need is below the high mark'
+  const off = offersOf({ state: s, soul: defaultSoul() }, new Date('2026-12-22T11:41:53.129Z'))
+  if (!off.can.length) return 'the q72 yard offered nothing'
+  const first = off.can[0] as any
+  if (!isRealChangeAct(first?.name)) return `the first offer is ${first?.name}, not a real change act`
+  const pool = narrowedToWork(off.can, s.needs.making) as any[]
+  if (!pool.length) return 'the high need narrowed the day to nothing'
+  const passive = new Set(['walk', 'examine', 'stand', 'sit', 'like', 'ponder', 'wonder', 'look', 'sky', 'think'])
+  for (const o of pool) {
+    if (!isRealChangeAct(o.name)) return `the high need pool picked ${o.name}`
+    if (passive.has(String(o.name))) return `the high need pool picked passive act ${o.name}`
+  }
+  if (pool.some((o) => o.name === 'porch' || o.name === 'lakeside' || o.name === 'pots')) return 'a rest act was kept as a real change'
+  return null
+})
+
+// Check 581: places spread so a place with no real act today wins over the one
+// with the most rows today.
+check(581, 'a place with no real act today wins over the place with the most rows today', () => {
+  const s = q72Raw()
+  const order = spreadPlaces(s, ['house', 'sandbox', 'stones'])
+  if (order.indexOf('stones') !== 0) return `the spread order started with ${order[0]}, not the empty place`
+  if (!(order.indexOf('house') < order.indexOf('sandbox'))) return `the spread order kept sandbox before the lighter place: ${order.join(', ')}`
+  const synthetic = { ...s, trace: [] as any[] }
+  for (let i = 0; i < 25; i += 1) {
+    synthetic.trace.push({ at: `2026-12-22T10:${String(i).padStart(2, '0')}:00.000Z`, action: i < 3 ? 'write' : 'look', place: 'house' })
+  }
+  synthetic.trace.push({ at: '2026-12-22T10:30:00.000Z', action: 'look', place: 'stones' })
+  synthetic.trace.push({ at: '2026-12-22T10:31:00.000Z', action: 'look', place: 'stones' })
+  if (realActsTodayAtPlace(synthetic, 'house') !== 3) return `the synthetic house holds ${realActsTodayAtPlace(synthetic, 'house')} real acts`
+  if (placeRowsToday(synthetic, 'stones') !== 2) return `the synthetic stones holds ${placeRowsToday(synthetic, 'stones')} rows`
+  if (comparePlaceSpread(synthetic, 'stones', 'house') >= 0) return 'the place with no real act did not beat the place with the most rows'
+  const picked = spreadPlaces(synthetic, ['house', 'stones'])[0]
+  if (picked !== 'stones') return `the spread picked ${picked} over the place with no real act`
+  return null
+})
+
+// Check 582: an intention trace row with no act after it is dropped.
+check(582, 'an intention row that no act follows is dropped', () => {
+  const s: any = blank()
+  s.day = 16
+  s.localDate = '2026-12-22'
+  s.trace = [
+    { at: '2026-12-22T10:00:00.000Z', action: 'intention', place: 'house', change: 'took', title: 'write a page' },
+    { at: '2026-12-22T10:01:00.000Z', action: 'walk', place: 'journal' },
+    { at: '2026-12-22T10:02:00.000Z', action: 'like', place: 'journal' },
+    { at: '2026-12-22T10:03:00.000Z', action: 'intention', place: 'journal', change: 'kept', title: 'write a page' },
+    { at: '2026-12-22T10:04:00.000Z', action: 'answer', place: 'journal' },
+    { at: '2026-12-22T10:05:00.000Z', action: 'intention', place: 'journal', change: 'dropped', title: 'write a page' },
+  ] as any
+  const dropped = tidyIntentionTrace(s)
+  if (dropped !== 2) return `tidyIntentionTrace dropped ${dropped} rows, expected 2`
+  const left = (s.trace ?? []).filter((x: any) => x.action === 'intention')
+  if (left.length !== 1 || left[0].at !== '2026-12-22T10:00:00.000Z') return `the kept intention rows are ${left.map((x: any) => x.at).join(', ')}`
+  if (!(s.trace ?? []).some((x: any) => x.action === 'walk')) return 'the act after the kept intention was dropped'
   return null
 })

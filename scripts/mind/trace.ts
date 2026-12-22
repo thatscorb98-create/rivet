@@ -145,15 +145,25 @@ export function tidyIntentionTrace(state: CreatureState): number {
   const stampCount = new Map<string, number>()
   for (const x of ordered) stampCount.set(String(x.e.at ?? ''), (stampCount.get(String(x.e.at ?? '')) ?? 0) + 1)
   const out: TraceEntry[] = []
-  for (const x of ordered) {
-    const e = x.e
+  for (let k = 0; k < ordered.length; k += 1) {
+    const e = ordered[k]!.e
     if (e.action === 'intention') {
       const at = String(e.at ?? '')
       // a row that shares its exact timestamp with an act is not kept
       if ((stampCount.get(at) ?? 0) > 1) continue
       // two intention rows may never sit back to back
       if (out.length && out[out.length - 1]?.action === 'intention') continue
-
+      // an intention with no act after it is dropped
+      let followed = false
+      for (let j = k + 1; j < ordered.length; j += 1) {
+        const next = ordered[j]!.e
+        if (next?.action === 'intention') break
+        if (isTraceAct(next)) {
+          followed = true
+          break
+        }
+      }
+      if (!followed) continue
     }
     out.push(e)
   }

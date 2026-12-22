@@ -738,24 +738,27 @@ export function repairDecisionSay(record: Record<string, unknown> | null | undef
       ? singlePlaceOf(params.to) || singlePlaceOf(place) || singlePlaceOf(result)
       : singlePlaceOf(changes.examined) || singlePlaceOf(result) || singlePlaceOf(place) || singlePlaceOf(params.what ?? params.at ?? '')
 
+  // A high-need replan keeps its own reason that names the need, even when the
+  // act has a subject or a place of its own.
+  const keepReplanWhy = String(record.planChoice ?? '') === 'replan' && Boolean(plainWriting(String(record.planWhy ?? '')))
   if ((action === 'examine' || action === 'look') && cleanThing) {
     const rawLower = rawThing.toLowerCase()
     const glued = (line: unknown): boolean => rawLower !== cleanThing.toLowerCase() && clean(line).toLowerCase().includes(rawLower)
     if (!namesThing(record.because, cleanThing) || glued(record.because)) set('because', plainBecauseFor(action, params, cleanThing))
-    if (!namesThing(record.planWhy, cleanThing) || glued(record.planWhy)) set('planWhy', `I ${plainActPhrase(action, params, cleanThing)}`)
+    if (!keepReplanWhy && (!namesThing(record.planWhy, cleanThing) || glued(record.planWhy))) set('planWhy', `I ${plainActPhrase(action, params, cleanThing)}`)
   }
   const paintArgs = action === 'paint' && cleanPaint ? { ...params, title: cleanPaint, subject: cleanPaint } : params
   if (action === 'paint' && cleanPaint) {
     const rawLower = rawPaint.toLowerCase()
     const glued = (line: unknown): boolean => rawLower !== cleanPaint.toLowerCase() && clean(line).toLowerCase().includes(rawLower)
     if (!namesThing(record.because, cleanPaint) || glued(record.because)) set('because', plainBecauseFor('paint', paintArgs, place))
-    if (!namesThing(record.planWhy, cleanPaint) || glued(record.planWhy)) set('planWhy', `I ${plainActPhrase('paint', paintArgs, place)}`)
+    if (!keepReplanWhy && (!namesThing(record.planWhy, cleanPaint) || glued(record.planWhy))) set('planWhy', `I ${plainActPhrase('paint', paintArgs, place)}`)
   }
   if (action === 'walk' && targetPlace) {
     const becauseNow = String(record.because ?? '')
     if (!becauseNow || singlePlaceOf(becauseNow) !== targetPlace) set('because', plainBecauseFor('walk', params, targetPlace))
     const whyNow = String(record.planWhy ?? '')
-    if (!whyNow || singlePlaceOf(whyNow) !== targetPlace) set('planWhy', `I ${plainActPhrase('walk', params, targetPlace)}`)
+    if (!keepReplanWhy && (!whyNow || singlePlaceOf(whyNow) !== targetPlace)) set('planWhy', `I ${plainActPhrase('walk', params, targetPlace)}`)
   }
 
   const oldSay = String(record.say ?? '')
