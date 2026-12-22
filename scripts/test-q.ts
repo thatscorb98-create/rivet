@@ -19304,6 +19304,14 @@ check(512, 'a wonder names a real drawable thing, varies its own line, and treat
   const added = addWonder(s, { what: 'the newest notice', place: 'parkboard', at: new Date(now.getTime() + 120_000).toISOString(), text: 'I saw the newest notice curl at one corner in the wind.' }, new Date(now.getTime() + 120_000))
   if (added && !/curl|wind/i.test(String(added.text ?? ''))) return `a repeat with a new detail lost the detail: ${added.text}`
   if (s.wonders?.length !== 1) return 'a repeat with a new detail added a second notice wonder'
+  const thoughtState = blank()
+  const thoughtLine = ownWonderLine('the pot', '', { seed: 0, detail: 'you were thinking: \"the pot is warm in the sun\"' })
+  const thoughtRec = addWonder(thoughtState, { what: 'the pot', place: 'greenhouse', at: now.toISOString(), text: thoughtLine }, now)
+  if (!thoughtRec) return 'a thought-led wonder with a real detail was refused'
+  tidyWonders(thoughtState, now)
+  const thoughtAfter = thoughtState.wonders?.[0]?.text ?? ''
+  if (!/warm in the sun/i.test(thoughtAfter) || /^I was thinking\b/i.test(thoughtAfter))
+    return `a thought-led wonder lost its new detail on tidy: ${thoughtAfter}`
   // varied own-voice lines: frame is now and then, never every, never twice in a row
   const lines: string[] = []
   let prevFrame = false

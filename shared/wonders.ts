@@ -244,7 +244,7 @@ const wonderDetailLine = (raw: string): string => {
   let d = plainWriting(String(raw ?? '').replace(/["\u201c\u201d]/g, ' ')).replace(/\s+/g, ' ').trim()
   if (!d) return ''
   d = d
-    .replace(/^you were thinking:\s*/i, 'I was thinking ')
+    .replace(/^you were thinking:\s*/i, 'I keep thinking that ')
     .replace(/^you remember it:\s*/i, 'I remember ')
     .replace(/^you liked it:\s*/i, 'I liked ')
     .replace(/^you dream of it:\s*/i, 'I dream of ')
