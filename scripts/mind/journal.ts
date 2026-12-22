@@ -1,6 +1,7 @@
 import { sameSentence } from './decide'
 import { localDateKey, localHour } from './apply'
 import { openPartSentence, planWindowOfTime } from './dayplan'
+import { journalLineFromActs } from './pages'
 import { journalHasPlanWord, plainActPhrase, plainJournalText, plainPartWhat } from '../../shared/say'
 
 /**
@@ -264,8 +265,16 @@ export function repairMissingJournal(state: JournalState, now: Date = new Date()
     }
     if (!phrases.length) continue
     const label = String((part as { at?: string }).at ?? '').trim() || 'this time'
-    const joined = phrases.length === 1 ? phrases[0] : `${phrases.slice(0, -1).join(', ')} and ${phrases[phrases.length - 1]}`
-    let text = plainJournalText(`In the ${label} I ${joined}.`)
+    const proseActs = actsIn.slice(-12).map((d) => ({
+      at: String(d.at ?? ''),
+      action: String(d.action ?? ''),
+      place: String(d.place ?? d.changes?.place ?? ''),
+      params: (d.params ?? {}) as Record<string, unknown>,
+    }))
+    let text = journalLineFromActs(proseActs, { wonders: state.wonders ?? [] })
+    if (!journalSentenceGood(text) || journalHasPlanWord(text)) {
+      text = plainJournalText(`In the ${label} I ${phrases.length === 1 ? phrases[0] : `${phrases.slice(0, -1).join(', ')} and ${phrases[phrases.length - 1]}`}.`)
+    }
     if (!journalSentenceGood(text) || journalHasPlanWord(text)) {
       text = daySummarySentence({ ...state, plan: { ...plan, goal: part.what } })
     }

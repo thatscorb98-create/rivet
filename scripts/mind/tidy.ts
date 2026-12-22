@@ -10,7 +10,7 @@ import { SUBJECT_KEYS, subjectTitle, titleFits, titleFitsPaint, isCoreSubject, l
 import { readingOf } from '../../shared/reads'
 import { isSelfPicture, type Made } from '../../shared/zoo'
 import { repairProjectMatch } from '../../shared/projects'
-import { buildRealDayPage, dayHasRealRows } from './pages'
+import { buildRealDayPage, dayHasRealRows, journalLineFromTrace, journalLineNeedsProseFix } from './pages'
 import { tidyIntentionTrace } from './trace'
 
 /**
@@ -948,6 +948,17 @@ export function tidySpeech(state: CreatureState): number {
     if (block !== j.block) {
       j.block = block
       changed += 1
+    }
+    // A stored diary line gets the same prose rules as a page: real acts only,
+    // settings for walks, no place or time tails, no filler and no repeated
+    // sentence opening. Its time, block, day and source stay as they are.
+    const rawText = String(j.text ?? '')
+    if (rawText && journalLineNeedsProseFix(rawText)) {
+      const fixed = journalLineFromTrace(state, String(j.at ?? ''), { ignoreRecent: true })
+      if (fixed && fixed !== rawText) {
+        j.text = fixed
+        changed += 1
+      }
     }
   }
 

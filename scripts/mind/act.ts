@@ -2081,7 +2081,7 @@ export function perform(args: ActArgs): ActionResult {
       return sameDay && textKey(m.text) === textKey(text)
     })
     if (sameDayPage) return no('A page with these same words is already made today. Write what is different, or leave the page as it is.')
-    if (!title || text.split(/\s+/).length < 20) return no('The page had no title or too few real words, so nothing was put up.')
+    if (!title || text.split(/\s+/).length < 8) return no('The page had no title or too few real words, so nothing was put up.')
     const slug = slugOf(title, now)
     const file = resolve(args.madeDir, slug, 'index.html')
     try {
