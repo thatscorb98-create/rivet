@@ -1,7 +1,7 @@
 import type { CreatureState } from './types'
 import { keepsakesOf } from './keepsakes'
 import { sandboxOf } from './sandbox'
-import { cleanVoice, isSummaryCloserSentence, isTrailingCloserSentence, isSelfCommentSentence } from './voice'
+import { cleanVoice, isSummaryCloserSentence, isTrailingCloserSentence, isSelfCommentSentence, normalizeAnswerTense } from './voice'
 
 /**
  * Repeat guards for the world and for his answers.
@@ -356,7 +356,7 @@ export function repairAnswerSentenceRepeats(
   raw: unknown,
   previousAnswer?: { at?: string; words?: string } | null,
 ): string {
-  const original = cleanVoice(raw)
+  const original = normalizeAnswerTense(cleanVoice(raw))
   if (!original || !previousAnswer) return original
   const parts = sentenceParts(original)
   const prev = new Set(sentenceParts(previousAnswer.words).map((s) => s.key))
@@ -365,10 +365,10 @@ export function repairAnswerSentenceRepeats(
   const different = parts.filter((s) => !prev.has(s.key))
   const sharedDeed = shared.find((s) => !isSummaryCloserSentence(s.text) && !isSelfCommentSentence(s.text))
   if (different.length) {
-    return cleanVoice([...different.map((s) => s.text), sharedDeed?.text].filter(Boolean).join(' '))
+    return normalizeAnswerTense(cleanVoice([...different.map((s) => s.text), sharedDeed?.text].filter(Boolean).join(' ')))
   }
   const pick = sharedDeed ?? shared.find((s) => !isTrailingCloserSentence(s.text)) ?? shared[0]
-  return cleanVoice(pick?.text ?? original)
+  return normalizeAnswerTense(cleanVoice(pick?.text ?? original))
 }
 
 /**
@@ -384,7 +384,7 @@ export function repairAnswerRepeats(
   at?: string,
   allowList = true,
 ): string {
-  const original = cleanVoice(raw)
+  const original = normalizeAnswerTense(cleanVoice(raw))
   if (!original) return ''
   const clauses = splitAnswerClauses(original)
   if (!clauses.length) return original
@@ -424,11 +424,11 @@ export function repairAnswerRepeats(
       if (line) kept.push(line)
     }
   }
-  if (kept.length) return cleanVoice(kept.join(' '))
+  if (kept.length) return normalizeAnswerTense(cleanVoice(kept.join(' ')))
   if (listRepeated.length) {
     const sinceMs = timeOf(prevLast ?? {})
     const fresh = differentTraceClause(state, previous, sinceMs, timeOf({ at }))
-    if (fresh) return fresh
+    if (fresh) return normalizeAnswerTense(fresh)
   }
-  return fallbackAnswerLine(state, timeOf({ at }))
+  return normalizeAnswerTense(fallbackAnswerLine(state, timeOf({ at })))
 }

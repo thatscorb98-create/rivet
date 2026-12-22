@@ -13,7 +13,7 @@ import { repairProjectMatch } from '../../shared/projects'
 import { buildDayCloseLines, dayCloseLineGrounded } from '../../shared/day-carry'
 import { buildRealDayPage, dayHasRealRows, journalLineFromTrace, journalLineNeedsProseFix } from './pages'
 import { tidyIntentionTrace } from './trace'
-import { isCurrentDayAt, repairAnswerText, repairStoredLikeThing, repairTenseBreak, syncPlanGoalSteps } from '../../shared/voice'
+import { isCurrentDayAt, normalizeAnswerTense, repairAnswerText, repairStoredLikeThing, repairTenseBreak, syncPlanGoalSteps } from '../../shared/voice'
 import { repairAnswerRepeats, repairAnswerSentenceRepeats } from '../../shared/repeat'
 import { isRefusalLine, stripRefusalLines } from '../../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest } from '../../shared/inner-life'
@@ -1224,6 +1224,79 @@ export function tidySpeech(state: CreatureState): number {
       changed += 1
     }
     if (a.at && fixed) repairedWordsByAt.set(String(a.at), fixed)
+  }
+  const tenseOrder = [...answers].sort(
+    (x, y) => (Date.parse(String(x?.at ?? '')) || 0) - (Date.parse(String(y?.at ?? '')) || 0),
+  )
+  for (const a of tenseOrder) {
+    if (!a || typeof a.words !== 'string') continue
+    const tenseFixed = normalizeAnswerTense(a.words)
+    if (tenseFixed && tenseFixed !== a.words) {
+      let fixed = tenseFixed
+      const ci = chronological.indexOf(a as never)
+      if (ci >= 0) {
+        const previous = chronological
+          .slice(Math.max(0, ci - 6), ci + 7)
+          .filter((x) => x !== a)
+          .map((x) => String(x?.words ?? ''))
+        const priorTwo = chronological.slice(Math.max(0, ci - 2), ci).map((x) => ({ at: x.at, words: String(x.words ?? '') }))
+        const isLatest = ci === chronological.length - 1
+        const opts = { previous, state, repairDigits: true, repairEndings: true }
+        let again = repairAnswerText(fixed, opts)
+        if (again) fixed = again
+        again = repairAnswerRepeats(fixed, priorTwo, state, a.at, isLatest)
+        if (again) fixed = again
+        again = repairAnswerText(fixed, opts)
+        if (again) fixed = again
+        if (isLatest) {
+          again = repairAnswerRepeats(fixed, priorTwo, state, a.at, true)
+          if (again && again !== fixed) {
+            const last = repairAnswerText(again, opts)
+            if (last) fixed = last
+          }
+        }
+        const prevAns = ci > 0 ? chronological[ci - 1] : undefined
+        if (prevAns) {
+          const sent = repairAnswerSentenceRepeats(fixed, { at: prevAns.at, words: String(prevAns.words ?? '') })
+          if (sent && sent !== fixed) {
+            const last = repairAnswerText(sent, opts)
+            if (last) fixed = last
+          }
+        }
+      }
+      if (fixed !== a.words) {
+        a.words = fixed
+        changed += 1
+      }
+    }
+  }
+  for (let i = 0; i < chronological.length; i += 1) {
+    const a = chronological[i]!
+    const previous = chronological
+      .slice(Math.max(0, i - 6), i + 7)
+      .filter((x) => x !== a)
+      .map((x) => String(x?.words ?? ''))
+    const opts = { previous, state, repairDigits: true, repairEndings: true }
+    let fixed = repairAnswerText(a.words, opts)
+    if (fixed) {
+      const priorTwo = chronological.slice(Math.max(0, i - 2), i).map((x) => ({ at: x.at, words: String(x.words ?? '') }))
+      const isLatest = i === chronological.length - 1
+      fixed = repairAnswerRepeats(fixed, priorTwo, state, a.at, isLatest)
+      fixed = repairAnswerText(fixed, opts)
+      if (isLatest) {
+        const again = repairAnswerRepeats(fixed, priorTwo, state, a.at, true)
+        if (again && again !== fixed) fixed = repairAnswerText(again, opts)
+      }
+      const prevAns = i > 0 ? chronological[i - 1] : undefined
+      if (prevAns) {
+        const sent = repairAnswerSentenceRepeats(fixed, { at: prevAns.at, words: String(prevAns.words ?? '') })
+        if (sent && sent !== fixed) fixed = repairAnswerText(sent, opts)
+      }
+    }
+    if (fixed && fixed !== a.words) {
+      a.words = fixed
+      changed += 1
+    }
   }
   // Compare sentences across the newest 260 answers, including the day
   // boundary, so near-copy pairs lead with what is different and keep at most

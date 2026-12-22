@@ -284,6 +284,470 @@ const stripSummaryClause = (sentence: string): string => {
   return /[.!?]$/.test(fixed) ? fixed : `${fixed}.`
 }
 
+/**
+ * One tense rule for a whole answer: the builder writes acts in the past tense,
+ * so a past-tense act and a present-tense observation or act in one answer are
+ * mixed. Convert the present finite verbs to the past without adding facts.
+ */
+const PRESENT_BE_HAVE_DO: Record<string, string> = {
+  is: 'was',
+  are: 'were',
+  am: 'was',
+  "isn't": "wasn't",
+  "aren't": "weren't",
+  has: 'had',
+  have: 'had',
+  "hasn't": "hadn't",
+  "haven't": "hadn't",
+  do: 'did',
+  does: 'did',
+  "don't": "didn't",
+  "doesn't": "didn't",
+}
+
+const PRESENT_THIRD_PAST: Record<string, string> = {
+  stays: 'stayed',
+  holds: 'held',
+  walks: 'walked',
+  stands: 'stood',
+  sits: 'sat',
+  looks: 'looked',
+  watches: 'watched',
+  rests: 'rested',
+  pushes: 'pushed',
+  pulls: 'pulled',
+  carries: 'carried',
+  opens: 'opened',
+  closes: 'closed',
+  turns: 'turned',
+  falls: 'fell',
+  grows: 'grew',
+  waits: 'waited',
+  lies: 'lay',
+  reads: 'read',
+  writes: 'wrote',
+  paints: 'painted',
+  shapes: 'shaped',
+  faces: 'faced',
+  remains: 'remained',
+  becomes: 'became',
+  keeps: 'kept',
+  feels: 'felt',
+  seems: 'seemed',
+  means: 'meant',
+  knows: 'knew',
+  thinks: 'thought',
+  sees: 'saw',
+  hears: 'heard',
+  says: 'said',
+  tells: 'told',
+  gives: 'gave',
+  makes: 'made',
+  takes: 'took',
+  finds: 'found',
+  leaves: 'left',
+  sets: 'set',
+  puts: 'put',
+  cuts: 'cut',
+  digs: 'dug',
+  plants: 'planted',
+  waters: 'watered',
+  picks: 'picked',
+  sweeps: 'swept',
+  cleans: 'cleaned',
+  moves: 'moved',
+  wonders: 'wondered',
+  works: 'worked',
+  plays: 'played',
+  drops: 'dropped',
+  lifts: 'lifted',
+  fills: 'filled',
+  pours: 'poured',
+  brushes: 'brushed',
+  wipes: 'wiped',
+  scrubs: 'scrubbed',
+  weeds: 'weeded',
+  scrapes: 'scraped',
+  bails: 'bailed',
+  coils: 'coiled',
+  crosses: 'crossed',
+  gathers: 'gathered',
+  floats: 'floated',
+  skips: 'skipped',
+  touches: 'touched',
+  hangs: 'hung',
+  runs: 'ran',
+  eats: 'ate',
+  drinks: 'drank',
+  sleeps: 'slept',
+  wakes: 'woke',
+  begins: 'began',
+  brings: 'brought',
+  buys: 'bought',
+  catches: 'caught',
+  chooses: 'chose',
+  comes: 'came',
+  draws: 'drew',
+  drives: 'drove',
+  forgets: 'forgot',
+  freezes: 'froze',
+  goes: 'went',
+  hides: 'hid',
+  loses: 'lost',
+  meets: 'met',
+  pays: 'paid',
+  rides: 'rode',
+  rises: 'rose',
+  shakes: 'shook',
+  shines: 'shone',
+  shoots: 'shot',
+  sings: 'sang',
+  sinks: 'sank',
+  speaks: 'spoke',
+  spends: 'spent',
+  sticks: 'stuck',
+  strikes: 'struck',
+  swims: 'swam',
+  tears: 'tore',
+  throws: 'threw',
+  understands: 'understood',
+  wears: 'wore',
+  wins: 'won',
+  shows: 'showed',
+}
+
+const PRESENT_BASE_PAST: Record<string, string> = {
+  stay: 'stayed',
+  hold: 'held',
+  walk: 'walked',
+  stand: 'stood',
+  sit: 'sat',
+  look: 'looked',
+  watch: 'watched',
+  rest: 'rested',
+  push: 'pushed',
+  pull: 'pulled',
+  carry: 'carried',
+  open: 'opened',
+  close: 'closed',
+  turn: 'turned',
+  fall: 'fell',
+  grow: 'grew',
+  wait: 'waited',
+  lie: 'lay',
+  write: 'wrote',
+  paint: 'painted',
+  shape: 'shaped',
+  face: 'faced',
+  remain: 'remained',
+  become: 'became',
+  keep: 'kept',
+  feel: 'felt',
+  seem: 'seemed',
+  mean: 'meant',
+  know: 'knew',
+  think: 'thought',
+  see: 'saw',
+  hear: 'heard',
+  say: 'said',
+  tell: 'told',
+  give: 'gave',
+  make: 'made',
+  take: 'took',
+  find: 'found',
+  leave: 'left',
+  dig: 'dug',
+  plant: 'planted',
+  water: 'watered',
+  pick: 'picked',
+  sweep: 'swept',
+  clean: 'cleaned',
+  move: 'moved',
+  wonder: 'wondered',
+  work: 'worked',
+  play: 'played',
+  drop: 'dropped',
+  lift: 'lifted',
+  fill: 'filled',
+  pour: 'poured',
+  brush: 'brushed',
+  wipe: 'wiped',
+  scrub: 'scrubbed',
+  weed: 'weeded',
+  scrape: 'scraped',
+  bail: 'bailed',
+  coil: 'coiled',
+  cross: 'crossed',
+  gather: 'gathered',
+  float: 'floated',
+  skip: 'skipped',
+  touch: 'touched',
+  hang: 'hung',
+  run: 'ran',
+  eat: 'ate',
+  drink: 'drank',
+  sleep: 'slept',
+  wake: 'woke',
+  begin: 'began',
+  bring: 'brought',
+  buy: 'bought',
+  catch: 'caught',
+  choose: 'chose',
+  come: 'came',
+  draw: 'drew',
+  drive: 'drove',
+  forget: 'forgot',
+  freeze: 'froze',
+  go: 'went',
+  hide: 'hid',
+  lose: 'lost',
+  meet: 'met',
+  pay: 'paid',
+  ride: 'rode',
+  rise: 'rose',
+  shake: 'shook',
+  shine: 'shone',
+  shoot: 'shot',
+  sing: 'sang',
+  sink: 'sank',
+  speak: 'spoke',
+  spend: 'spent',
+  stick: 'stuck',
+  strike: 'struck',
+  swim: 'swam',
+  tear: 'tore',
+  throw: 'threw',
+  understand: 'understood',
+  wear: 'wore',
+  win: 'won',
+  show: 'showed',
+  stop: 'stopped',
+  start: 'started',
+  place: 'placed',
+  try: 'tried',
+  ask: 'asked',
+  answer: 'answered',
+  tend: 'tended',
+  trim: 'trimmed',
+}
+
+const AMBIG_SAME: Record<string, string> = {
+  set: 'set',
+  put: 'put',
+  cut: 'cut',
+  read: 'read',
+  hit: 'hit',
+  hurt: 'hurt',
+  let: 'let',
+  shut: 'shut',
+  spread: 'spread',
+  cost: 'cost',
+  quit: 'quit',
+  fit: 'fit',
+  split: 'split',
+  burst: 'burst',
+  cast: 'cast',
+  shed: 'shed',
+}
+
+const RISKY_THIRD = new Set([
+  'walks', 'stands', 'looks', 'rests', 'turns', 'falls', 'lies', 'paints', 'faces', 'leaves',
+  'works', 'plays', 'plants', 'waters', 'picks', 'sweeps', 'moves', 'wonders', 'drops', 'lifts', 'fills',
+  'pours', 'brushes', 'wipes', 'scrubs', 'weeds', 'scrapes', 'bails', 'coils', 'crosses', 'gathers',
+  'floats', 'skips', 'touches', 'hangs', 'runs', 'eats', 'drinks', 'sleeps', 'wakes', 'tears', 'shows',
+  'sticks', 'trims', 'tends', 'cuts', 'puts',
+])
+
+const SUBJECT_PRONOUN = new Set(['i', 'we', 'they', 'you'])
+const THIRD_PRONOUN = new Set(['it', 'he', 'she', 'this', 'that', 'there', 'who'])
+const DETERMINER = new Set(['the', 'a', 'an', 'my', 'his', 'her', 'its', 'our', 'your', 'this', 'that', 'these', 'those', 'all', 'some', 'many', 'no'])
+const MODAL = new Set(['can', 'could', 'will', 'would', 'should', 'may', 'might', 'must'])
+const VERB_LINK = new Set(['and', 'then', 'but', 'so', 'or', 'not', 'never', "don't", "doesn't", "didn't", 'still', 'also', 'just', 'often', 'always'])
+const PREPOSITION = new Set(['about', 'of', 'in', 'on', 'at', 'with', 'for', 'from', 'to', 'by', 'into', 'over', 'under', 'through', 'until', 'near', 'beside', 'behind', 'around', 'from', 'as'])
+const ADVERB = new Set(['still', 'also', 'just', 'often', 'always', 'now', 'only', 'then'])
+const PERCEPTION = new Set(['watched', 'watch', 'saw', 'see', 'heard', 'hear', 'felt', 'feel', 'let', 'help', 'helped'])
+const AUX_DO = new Set(['do', 'does', 'did', "don't", "doesn't", "didn't"])
+const BASE_SUBJECT_VERBS = new Set([
+  'wait', 'grow', 'stand', 'sit', 'look', 'lie', 'fall', 'face', 'remain', 'become', 'keep', 'feel', 'seem', 'mean',
+  'stay', 'hold', 'rest', 'walk', 'turn', 'open', 'close', 'shine', 'hang', 'wait', 'waites', 'run', 'move', 'tend',
+])
+const NON_PAST_ED = new Set(['seed', 'need', 'feed', 'speed', 'breed', 'shed', 'sled', 'red', 'bed', 'wed', 'bread', 'instead', 'hundred', 'sacred', 'naked', 'wicked', 'kindred', 'hatred', 'rugged', 'ragged', 'jagged', 'dogged', 'aged', 'beloved', 'blessed', 'crooked', 'used'])
+
+const PAST_FORMS = new Set<string>([
+  ...Object.values(PRESENT_BE_HAVE_DO),
+  ...Object.values(PRESENT_THIRD_PAST),
+  ...Object.values(PRESENT_BASE_PAST),
+  ...Object.values(AMBIG_SAME),
+  'made', 'gave', 'took', 'found', 'held', 'kept', 'left', 'felt', 'knew', 'thought', 'saw', 'heard', 'said', 'told',
+  'came', 'went', 'ran', 'sat', 'stood', 'put', 'cut', 'read', 'hung', 'dug', 'built', 'broke', 'wrote', 'spoke',
+  'woke', 'chose', 'drove', 'ate', 'drank', 'slept', 'fell', 'flew', 'grew', 'threw', 'drew', 'shook', 'sang', 'sank',
+  'swam', 'began', 'became', 'forgot', 'froze', 'hid', 'rode', 'rose', 'shone', 'shot', 'showed', 'shut', 'sought',
+  'spent', 'stuck', 'struck', 'swept', 'swung', 'taught', 'tore', 'understood', 'wove', 'lit', 'burned', 'caught',
+  'brought', 'bought', 'fought', 'paid', 'sent', 'lost', 'won', 'wore', 'met', 'led', 'kept', 'had', 'did', 'was', 'were',
+])
+
+/** Replace quote spans with spaces so quoted words never get inflected. */
+const maskQuotes = (text: string): string => {
+  const chars = text.split('')
+  for (let i = 0; i < chars.length; i += 1) {
+    const ch = chars[i]!
+    if (ch !== '"' && !(ch === "'" && (i === 0 || /[\s:,(]/.test(chars[i - 1]!)))) continue
+    const end = text.indexOf(ch, i + 1)
+    if (end <= i + 1) continue
+    for (let k = i; k <= end; k += 1) chars[k] = ' '
+    i = end
+  }
+  return chars.join('')
+}
+
+type TenseToken = { lower: string; word: string; start: number; end: number; prev: string[] }
+
+const tenseTokens = (masked: string): TenseToken[] => {
+  const out: TenseToken[] = []
+  let sentence: string[] = []
+  let prevEnd = 0
+  const re = /[A-Za-z]+(?:'[A-Za-z]+)?/g
+  let m: RegExpExecArray | null
+  while ((m = re.exec(masked))) {
+    const gap = masked.slice(prevEnd, m.index)
+    if (/[.!?]/.test(gap)) sentence = []
+    const word = m[0]
+    out.push({ lower: word.toLowerCase(), word, start: m.index, end: m.index + word.length, prev: sentence.slice(-4) })
+    sentence.push(word.toLowerCase())
+    prevEnd = m.index + word.length
+  }
+  return out
+}
+
+const trimAdverbs = (list: string[]): string[] => {
+  const out = list.slice()
+  while (out.length && ADVERB.has(out[out.length - 1]!)) out.pop()
+  return out
+}
+
+const baseVerbContext = (tok: TenseToken, next: string): boolean => {
+  const p = trimAdverbs(tok.prev)
+  if (!p.length) return false
+  const last = p[p.length - 1]!
+  if (last === 'to' || MODAL.has(last) || DETERMINER.has(last) || PREPOSITION.has(last)) return false
+  if (PERCEPTION.has(last) || AUX_DO.has(last)) return false
+  if (p.length >= 2 && AUX_DO.has(p[p.length - 2]!)) return false
+  if (SUBJECT_PRONOUN.has(last) || VERB_LINK.has(last)) return true
+  if (p.length >= 2 && SUBJECT_PRONOUN.has(p[p.length - 2]!) && VERB_LINK.has(last)) return true
+  if (PRESENT_BE_HAVE_DO[next] || PRESENT_THIRD_PAST[next] || ADVERB.has(next)) return false
+  if (p.some((x, i) => i < p.length - 1 && PERCEPTION.has(x) && i >= p.length - 4)) return false
+  if (!BASE_SUBJECT_VERBS.has(tok.lower)) return false
+  if (p.length >= 2 && DETERMINER.has(p[p.length - 2]!)) return true
+  if (p.length >= 3 && DETERMINER.has(p[p.length - 3]!) && !PREPOSITION.has(p[p.length - 2]!)) return true
+  return false
+}
+
+const thirdVerbContext = (tok: TenseToken, next: string): boolean => {
+  const p = trimAdverbs(tok.prev)
+  if (!p.length) return false
+  const last = p[p.length - 1]!
+  if (THIRD_PRONOUN.has(last)) return true
+  if (p.length >= 2 && THIRD_PRONOUN.has(p[p.length - 2]!)) return true
+  // A previous verb or auxiliary marks a plural object noun such as "swept leaves".
+  if (PAST_FORMS.has(last) || PRESENT_THIRD_PAST[last] || PRESENT_BASE_PAST[last] || PRESENT_BE_HAVE_DO[last]) return false
+  const detSubject =
+    (p.length >= 2 && DETERMINER.has(p[p.length - 2]!)) ||
+    (p.length >= 3 && DETERMINER.has(p[p.length - 3]!) && !PREPOSITION.has(p[p.length - 2]!))
+  if (!detSubject) return false
+  if (
+    next.endsWith('ing') ||
+    PRESENT_BE_HAVE_DO[next] ||
+    PRESENT_THIRD_PAST[next] ||
+    PRESENT_BASE_PAST[next] ||
+    PAST_FORMS.has(next) ||
+    PREPOSITION.has(next) ||
+    next === 'was' ||
+    next === 'were' ||
+    next === 'had' ||
+    next === 'did'
+  ) return false
+  return true
+}
+
+const classifyPresent = (tokens: TenseToken[], index: number): string => {
+  const tok = tokens[index]!
+  const w = tok.lower
+  const next = tokens[index + 1]?.lower ?? ''
+  if (PRESENT_BE_HAVE_DO[w]) {
+    if ((w === 'do' || w === 'have') && tok.prev[tok.prev.length - 1] === 'to') return ''
+    return PRESENT_BE_HAVE_DO[w]!
+  }
+  if (PRESENT_THIRD_PAST[w]) {
+    if (RISKY_THIRD.has(w) && !thirdVerbContext(tok, next)) return ''
+    return PRESENT_THIRD_PAST[w]!
+  }
+  if (PRESENT_BASE_PAST[w] && baseVerbContext(tok, next)) return PRESENT_BASE_PAST[w]!
+  return ''
+}
+
+const isPastToken = (tok: TenseToken): boolean => {
+  const w = tok.lower
+  if (AMBIG_SAME[w]) {
+    const last = tok.prev[tok.prev.length - 1] ?? ''
+    return SUBJECT_PRONOUN.has(last) || last === 'had' || last === 'have' || last === 'has'
+  }
+  if (PAST_FORMS.has(w)) return true
+  if (w.length >= 4 && /ed$/.test(w) && !NON_PAST_ED.has(w)) return true
+  return false
+}
+
+type TenseScan = { past: boolean; present: boolean; firstPersonPresentAct: boolean; changes: { start: number; end: number; to: string }[] }
+
+const scanAnswerTense = (raw: unknown): TenseScan => {
+  const text = cleanVoice(raw)
+  const masked = maskQuotes(text)
+  const tokens = tenseTokens(masked)
+  let past = false
+  let present = false
+  let firstPersonPresentAct = false
+  const changes: { start: number; end: number; to: string }[] = []
+  for (let i = 0; i < tokens.length; i += 1) {
+    const tok = tokens[i]!
+    if (isPastToken(tok)) past = true
+    const to = classifyPresent(tokens, i)
+    if (!to) continue
+    present = true
+    const prev = tok.prev
+    const isFirstPerson = prev[prev.length - 1] === 'i' || (prev[prev.length - 2] === 'i' && (VERB_LINK.has(prev[prev.length - 1] ?? '') || prev[prev.length - 1] === 'still' || prev[prev.length - 1] === 'also'))
+    if (isFirstPerson) firstPersonPresentAct = true
+    if (to !== tok.lower) {
+      const cap = /^[A-Z]/.test(tok.word)
+      const out = cap ? `${to.charAt(0).toUpperCase()}${to.slice(1)}` : to
+      changes.push({ start: tok.start, end: tok.end, to: out })
+    }
+  }
+  return { past, present, firstPersonPresentAct, changes }
+}
+
+/** True when one answer mixes past-tense acts with present-tense observations or acts. */
+export const answerTenseFault = (raw: unknown): string => {
+  const scan = scanAnswerTense(raw)
+  return scan.past && scan.present ? 'answer mixes past and present tense' : ''
+}
+
+/** Apply the one tense rule: convert present finite verbs to past when the answer has past acts or first-person present acts. */
+export const normalizeAnswerTense = (raw: unknown): string => {
+  const text = cleanVoice(raw)
+  if (!text) return ''
+  const scan = scanAnswerTense(text)
+  if (!(scan.past && scan.present)) return text
+  if (!scan.changes.length) return text
+  let out = text
+  for (let i = scan.changes.length - 1; i >= 0; i -= 1) {
+    const c = scan.changes[i]!
+    out = `${out.slice(0, c.start)}${c.to}${out.slice(c.end)}`
+  }
+  return cleanVoice(out)
+}
+
+/** Repair old stored answer words with the same one tense rule, without adding words. */
+export const repairAnswerTense = (raw: unknown): string => normalizeAnswerTense(raw)
+
 export type AnswerVoiceOpts = {
   previous?: string[]
   state?: CreatureState | null
@@ -328,9 +792,9 @@ export const repairAnswerText = (raw: unknown, opts: AnswerVoiceOpts = {}): stri
   if (sentences.length === 1 && isSummaryCloserSentence(sentences[0]!)) {
     const kept = stripSummaryClause(sentences[0]!)
     const cleanKept = opts.repairDigits ? stripUnsourcedDigits(kept, opts.state) : kept
-    return cleanVoice(cleanKept)
+    return cleanVoice(normalizeAnswerTense(cleanKept))
   }
-  text = sentences.join(' ')
+  text = normalizeAnswerTense(sentences.join(' '))
   if (opts.repairDigits) text = stripUnsourcedDigits(text, opts.state)
   // remove a bare fragment ending only in stored repair; source validation rejects it
   if (opts.repairEndings && lineEndsOnFragment(text)) {

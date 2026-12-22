@@ -112,7 +112,7 @@ import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWon
 import { plainWriting } from '../shared/words'
 import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
-import { answerCloserOf, answerVoiceFault, isBarePlaceSentence, isSelfCommentSentence, lineEndsOnFragment, likeThingVoiceFault, repairAnswerText, repairDanglingQuote, repairLikeThing, repairMissingSubject, repairStoredLikeThing, repairTenseBreak, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
+import { answerCloserOf, answerTenseFault, answerVoiceFault, isBarePlaceSentence, isSelfCommentSentence, lineEndsOnFragment, likeThingVoiceFault, normalizeAnswerTense, repairAnswerText, repairAnswerTense, repairDanglingQuote, repairLikeThing, repairMissingSubject, repairStoredLikeThing, repairTenseBreak, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
 import { answerActKeys, answerListRepeatFault, answerRepeatFault, answerSentenceRepeatFault, repairAnswerRepeats, repairAnswerSentenceRepeats, sharedAnswerSentences, worldChangeBlockAt } from '../shared/repeat'
 import { filterAnswerRecentSay, isActSentence, normalizeSaySentence, pickRecentSayCandidate, recentSayOf, rememberRecentSay, repairRecentTailRows, seedRecentSay, splitSaySentences } from '../shared/recent-say'
 import { buildRealDayPage, dayHasRealRows, journalLineFromActs, journalLineFromTrace, journalLineNeedsOutcomeFix, journalLineNeedsProseFix, outcomeSentenceFault, pageEvents, pageIsRealDay, pageTitleIsRealDay } from './mind/pages'
@@ -22665,6 +22665,115 @@ check(607, 'q76 replay: a refused or repaired write replaces the answer row inst
   inner.answers.push({ id: firstId, at, words: 'I painted an old copy in the art studio.' })
   const again = addAnswer(inner, { words: 'The pond holds rings.', material, at }, now)
   if (again.length || inner.answers.length !== 1) return 'a planted duplicate row survived the writer replacement'
+  return null
+})
+
+// Check 608: q79 live fixture stores the mixed-tense rows and repairs them to one past tense.
+check(608, 'q79 replay: one tense rule repairs the live mixed-tense rows word for word', () => {
+  const raw = JSON.parse(readFileSync('scripts/fixtures/q76-mixed-tense.json', 'utf8')) as any
+  if (raw.lastTick !== '2026-12-22T16:29:19.789Z' || raw.day !== 16) return `q79 fixture tick is ${raw.lastTick} day ${raw.day}`
+  if ((raw.answers ?? []).length !== 1422) return `q79 fixture has ${raw.answers?.length} answers`
+  const cases: [string, string, string][] = [
+    ['2026-12-22T16:16:59.886Z', 'I held the big tree and found it heavier than it looked. I set the house down and it stays there.', 'I held the big tree and found it heavier than it looked. I set the house down and it stayed there.'],
+    ['2026-12-22T14:09:22.796Z', 'I sat at the porch of the house and looked out over the yard. The beans were picked from the row. I stand and look around at the garden.', 'I sat at the porch of the house and looked out over the yard. The beans were picked from the row. I stood and looked around at the garden.'],
+    ['2026-12-22T12:38:59.611Z', 'I set one stone on the cairn so it is five high in the one fixed spot. I walk to the house.', 'I set one stone on the cairn so it was five high in the one fixed spot. I walked to the house.'],
+    ['2026-12-22T12:53:18.171Z', 'I stood at the fire pit and smoothed ash with the broom. The fire is cold and the ash is gray.', 'I stood at the fire pit and smoothed ash with the broom. The fire was cold and the ash was gray.'],
+    ['2026-12-22T16:04:30.208Z', 'I walked to the big tree. Felt the soil in the hole I had dug earlier. I planted the bean. The bean is in the ground now.', 'I walked to the big tree. Felt the soil in the hole I had dug earlier. I planted the bean. The bean was in the ground now.'],
+  ]
+  for (const [at, before, after] of cases) {
+    const row = raw.answers.find((a: any) => a.at === at)
+    if (!row || row.words !== before) return `q79 live row at ${at} changed in the fixture: ${row?.words}`
+    if (!answerTenseFault(row.words)) return `q79 live row at ${at} is not seen as mixed tense`
+    const fixed = repairAnswerTense(row.words)
+    if (fixed !== after) return `q79 tense repair at ${at} gave: ${fixed}`
+    if (answerTenseFault(fixed)) return `q79 tense repair still leaves mixed tense at ${at}`
+  }
+  return null
+})
+
+// Check 609: synthetic cases keep quoted words, leave pure present observations alone, and do not over-convert.
+check(609, 'q79 replay: tense repair keeps quotes, leaves pure present observations, and fixes mixed joins', () => {
+  const raw = JSON.parse(readFileSync('scripts/fixtures/q76-mixed-tense.json', 'utf8')) as any
+  const cases: [string, string][] = [
+    ['ans-synthetic-1', 'I sat on the porch. The beans were picked from the row.'],
+    ['ans-synthetic-2', "I read the park notice board: 'You are not free'."],
+    ['ans-synthetic-3', 'The fire is cold and the ash is gray.'],
+    ['ans-synthetic-4', 'I walk to the house.'],
+    ['ans-synthetic-5', 'I stood at the fire pit. The fire was cold. It stayed there.'],
+    ['ans-synthetic-6', 'I watched the first flame catch. I swept the flat stone path clean.'],
+  ]
+  for (const [id, expected] of cases) {
+    const row = (raw.syntheticAnswers ?? []).find((a: any) => a.id === id)
+    if (!row) return `q79 synthetic row ${id} is missing`
+    const fixed = repairAnswerTense(row.words)
+    if (fixed !== expected) return `q79 synthetic ${id} gave: ${fixed}`
+    if (repairAnswerTense(fixed) !== expected) return `q79 synthetic ${id} is not idempotent`
+    if (answerTenseFault(fixed)) return `q79 synthetic ${id} still mixes tense`
+  }
+  if (answerTenseFault('The fire is cold and the ash is gray.')) return 'a pure present observation was called mixed'
+  if (normalizeAnswerTense('The fire is cold and the ash is gray.') !== 'The fire is cold and the ash is gray.') return 'a pure present observation was changed'
+  return null
+})
+
+// Check 610: repairing every q79 live answer removes the mixed class, keeps rows, ids, order and dedupe.
+check(610, 'q79 replay: stored tense repair clears mixed rows, keeps every row in newest-first order, and leaves dedupe intact', () => {
+  const raw = JSON.parse(readFileSync('scripts/fixtures/q76-mixed-tense.json', 'utf8')) as any
+  const answers = raw.answers as { id?: string; at?: string; words?: string }[]
+  let before = 0
+  let overThree = 0
+  for (const a of answers) {
+    if (answerTenseFault(a.words)) before += 1
+    if (String(a.words ?? '').split(/(?<=[.!?])\s+/).filter(Boolean).length > 3) overThree += 1
+  }
+  if (before !== 942) return `q79 mixed-tense count before repair is ${before}, expected 942`
+  if (overThree !== 371) return `q79 answers over three sentences is ${overThree}, expected 371`
+  const beforeIds = answers.map((a) => `${a.id}|${a.at}`)
+  const fixed = answers.map((a) => ({ ...a, words: repairAnswerTense(a.words) }))
+  let after = 0
+  for (const a of fixed) if (answerTenseFault(a.words)) after += 1
+  if (after !== 0) return `q79 mixed-tense count after repair is ${after}`
+  if (fixed.length !== 1422) return `q79 repair changed the row count: ${fixed.length}`
+  const afterIds = fixed.map((a) => `${a.id}|${a.at}`)
+  if (JSON.stringify(afterIds) !== JSON.stringify(beforeIds)) return 'q79 repair changed an answer id, date or order'
+  for (let i = 1; i < fixed.length; i += 1) {
+    if (Date.parse(fixed[i]!.at!) > Date.parse(fixed[i - 1]!.at!)) return 'q79 repaired answers are not newest first'
+  }
+  const deduped = dedupeAnswerRows(fixed as any)
+  if (deduped.length !== fixed.length) return `q79 repair created a duplicate row: ${deduped.length}`
+  if (fixed[0]!.words !== 'I carried the big tree and set the house at the house. I piled sand at the sandbox and sat at the porch of the house. I moved the pot at the porch of the house to see how the light fell differently.')
+    return `q79 newest repaired line is wrong: ${fixed[0]!.words}`
+  return null
+})
+
+// Check 611: old stored rows go through the same tense rule in tidySpeech and keep their rows.
+check(611, 'q79 replay: an old stored answer row is repaired in tidySpeech without adding or dropping rows', () => {
+  const st: any = blank()
+  st.answers = [
+    { id: 'ans-old-2', at: '2026-12-21T12:00:00.000Z', words: 'I sat at the porch. The fire is cold and the ash is gray.' },
+    { id: 'ans-old-1', at: '2026-12-21T11:00:00.000Z', words: 'I set one stone on the cairn so it is five high in the one fixed spot. I walk to the house.' },
+  ]
+  st.trace = [{ at: '2026-12-21T11:00:00.000Z', action: 'answer', words: 'I set one stone on the cairn so it is five high in the one fixed spot. I walk to the house.' }]
+  st.recentSay = []
+  const before = JSON.stringify(st.answers.map((a: any) => [a.id, a.at]))
+  tidySpeech(st)
+  if (st.answers.length !== 2) return `tidySpeech changed the old answer row count: ${st.answers.length}`
+  if (JSON.stringify(st.answers.map((a: any) => [a.id, a.at])) !== before) return 'tidySpeech changed an old answer id or date'
+  if (st.answers[0].words !== 'I sat at the porch. The fire was cold and the ash was gray.') return `tidySpeech old row 2 gave: ${st.answers[0].words}`
+  if (st.answers[1].words !== 'I set one stone on the cairn so it was five high in the one fixed spot. I walked to the house.') return `tidySpeech old row 1 gave: ${st.answers[1].words}`
+  if (st.trace[0].words !== st.answers[1].words) return 'tidySpeech did not keep the answer trace row in step'
+  return null
+})
+
+// Check 612: both answer join paths apply the one tense rule, including repairAnswerRepeats.
+check(612, 'q79 replay: answer text join and repeat repair both enforce one tense for the whole answer', () => {
+  const raw = 'I held the big tree and found it heavier than it looked. I set the house down and it stays there.'
+  const expected = 'I held the big tree and found it heavier than it looked. I set the house down and it stayed there.'
+  if (repairAnswerText(raw) !== expected) return `repairAnswerText join gave: ${repairAnswerText(raw)}`
+  const repeated = 'I held the big tree and found it heavier than it looked. I set the house down and it stays there.'
+  const joined = repairAnswerRepeats(repeated, [], null, '2026-12-22T16:16:59.886Z', true)
+  if (joined !== expected) return `repairAnswerRepeats join gave: ${joined}`
+  if (repairAnswerSentenceRepeats(raw, { at: '2026-12-22T16:10:00.000Z', words: 'I spent the afternoon at the tree.' }) !== expected)
+    return 'repairAnswerSentenceRepeats did not keep one tense'
   return null
 })
 
