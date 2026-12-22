@@ -157,22 +157,26 @@
   "localDate": "2026-12-21",
   "lastAction": "parkboard",
   "lastResult": "You stopped at the park notice board and read the top notice: \"You are not free\"",
-  "thought": "read the park notice",
-  "thoughtAt": "2026-12-22T02:38:16.605Z",
+  "thought": "I need to paint the water band before I can describe the sky",
+  "thoughtAt": "2026-12-22T02:37:26.721Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T02:37:26.521Z",
-  "ticks": 10476,
+  "lastTick": "2026-12-22T02:39:30.283Z",
+  "ticks": 10477,
   "plan": {
     "goal": "wake gently and look at the yard",
-    "steps": [],
+    "steps": [
+      "walk to the park notice board",
+      "rest quietly where he is",
+      "read the park notice"
+    ],
     "step": 0,
     "move": "parkboard",
     "startedAt": "2026-12-22T02:37:29.707Z",
-    "endsAt": "2026-12-22T02:42:29.707Z",
-    "outcome": "running",
+    "endsAt": "2026-12-22T02:38:36.605Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: black sky with moon, park notice board, quiet at water seat no picture was made this cycle - sat and read instead of painting",
     "acts": [
       {
         "at": "parkboard",
@@ -580,7 +584,8 @@
         }
       ]
     },
-    "carry": null
+    "carry": null,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -10644,7 +10649,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 18023,
+  "signalsSeenId": 18024,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10833,27 +10838,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50954935237-b3",
-    "at": "2026-12-22T02:38:16.614Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-22T02:36:10.161Z",
-      "kind": "decide",
-      "text": "sky: continues his own choice or state"
-    },
-    {
-      "at": "2026-12-22T02:36:10.164Z",
-      "kind": "decide",
-      "text": "sky: It is late and the yard is holding its breath.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-22T02:36:10.164Z",
-      "kind": "validate",
-      "text": "sky is allowed now, 20 seconds"
-    },
     {
       "at": "2026-12-22T02:36:10.169Z",
       "kind": "act",
@@ -11044,6 +11030,21 @@
       "at": "2026-12-22T02:38:16.614Z",
       "kind": "memory",
       "text": "kept: You stopped at the park notice board and read the top notice: \"You are not free\""
+    },
+    {
+      "at": "2026-12-22T02:38:37.043Z",
+      "kind": "observe",
+      "text": "You are at the park notice board. A roofed park notice board with pinned notices for the park. — Your body is doing this: reading the park notice board."
+    },
+    {
+      "at": "2026-12-22T02:38:37.043Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-22T02:38:37.044Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 62 of 300 seconds: walk to the park notice board; rest quietly where he is; read the park notice"
     }
   ],
   "lastCall": {
