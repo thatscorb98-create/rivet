@@ -455,8 +455,13 @@ export const pageEvents = (state: PageState, dayKey: string, cutoffMs: number): 
     const rawTitle = String(m.title ?? m.subject ?? '')
     const rawPhrase = madeRawPhrase(rawTitle)
     const phrase = stripTails(rawPhrase)
-    const outcome = outcomeForPainting(state, m)
-    const sentence = renderActSentence(phrase, outcome)
+    let outcome = outcomeForPainting(state, m)
+    let sentence = renderActSentence(phrase, outcome)
+    // If naming the outcome would repeat a place phrase, keep the act plain.
+    if (outcome && placeRepeatFault(sentence)) {
+      outcome = ''
+      sentence = renderActSentence(phrase, '')
+    }
     if (!phrase || !sentence) continue
     out.push({
       at,
