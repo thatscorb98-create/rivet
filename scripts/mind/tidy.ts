@@ -13,6 +13,7 @@ import { repairProjectMatch } from '../../shared/projects'
 import { buildDayCloseLines, dayCloseLineGrounded } from '../../shared/day-carry'
 import { buildRealDayPage, dayHasRealRows, journalLineFromTrace, journalLineNeedsProseFix } from './pages'
 import { tidyIntentionTrace } from './trace'
+import { isCurrentDayAt, repairAnswerText, repairLikeThing, syncPlanGoalSteps } from '../../shared/voice'
 
 /**
  * The six places the yard really has. The old house had more, and its keys are
@@ -393,17 +394,33 @@ export function tidySpeech(state: CreatureState): number {
       }
     }
     const hour = Number.isFinite(state.hour) ? Number(state.hour) : 12
-    const openGoal = openPartSentence(plan, hour)
-    if (openGoal) {
-      if (plan.goal !== openGoal) {
-        plan.goal = openGoal
+    const realActs = Array.isArray(plan.acts) ? plan.acts.map((a) => String(a?.do ?? '').trim()).filter(Boolean) : []
+    const realSteps = Array.isArray(plan.steps) ? plan.steps.map((s) => String(s ?? '').trim()).filter(Boolean) : []
+    const isBlockPlan = Array.isArray((plan as unknown as { acts?: unknown }).acts)
+    const emptyBlockPlan = isBlockPlan && !realActs.length && !realSteps.length
+    if (emptyBlockPlan) {
+      // a part with no real steps has no goal
+      if (plan.goal) {
+        plan.goal = ''
         changed += 1
       }
-    } else if (!plan.goal || goalNeedsPlain(plan.goal) || sayLineBad(plan.goal)) {
-      const fixed = planGoalFor(state, plan, current)
-      if (fixed && fixed !== plan.goal) {
-        plan.goal = fixed
+    } else {
+      if (isBlockPlan && realActs.length && JSON.stringify(plan.steps) !== JSON.stringify(realActs)) {
+        plan.steps = realActs
         changed += 1
+      }
+      const openGoal = openPartSentence(plan, hour)
+      if (openGoal) {
+        if (plan.goal !== openGoal) {
+          plan.goal = openGoal
+          changed += 1
+        }
+      } else if (!plan.goal || goalNeedsPlain(plan.goal) || sayLineBad(plan.goal)) {
+        const fixed = planGoalFor(state, plan, current)
+        if (fixed && fixed !== plan.goal) {
+          plan.goal = fixed
+          changed += 1
+        }
       }
     }
   }
@@ -1086,6 +1103,52 @@ export function tidySpeech(state: CreatureState): number {
       changed += 1
     }
   }
+
+  // Voice rows on the live day: repeated/formula answer closers end on the
+  // last real act, invented number phrases are removed, like things are whole
+  // phrases, and a plan with no real steps has no goal. Rows and fields stay.
+  const answers = (state.answers ?? []) as { at?: string; words?: string }[]
+  const currentAnswers = answers.filter((a) => a && typeof a.words === 'string' && isCurrentDayAt(a.at, state))
+  for (let i = 0; i < currentAnswers.length; i += 1) {
+    const a = currentAnswers[i]!
+    const fixed = repairAnswerText(a.words, {
+      previous: currentAnswers.slice(Math.max(0, i - 6), i + 7).filter((x) => x !== a).map((x) => String(x?.words ?? '')),
+      state,
+      repairDigits: true,
+      repairEndings: true,
+    })
+    if (fixed && fixed !== a.words) {
+      a.words = fixed
+      changed += 1
+    }
+  }
+  const recentAnswerWords = currentAnswers.slice(0, 12).map((x) => String(x?.words ?? ''))
+  for (const t of (((state as unknown as { trace?: Record<string, unknown>[] }).trace) ?? [])) {
+    if (!t || typeof t !== 'object' || !isCurrentDayAt(t.at, state)) continue
+    if (t.action === 'answer' && typeof t.words === 'string') {
+      const fixed = repairAnswerText(t.words, {
+        previous: recentAnswerWords,
+        state,
+        repairDigits: true,
+        repairEndings: true,
+      })
+      if (fixed && fixed !== t.words) {
+        t.words = fixed
+        changed += 1
+      }
+    }
+    if (t.action === 'like') {
+      for (const key of ['thing', 'words'] as const) {
+        if (typeof t[key] !== 'string') continue
+        const fixed = repairLikeThing(t[key], state)
+        if (fixed && fixed !== t[key]) {
+          t[key] = fixed
+          changed += 1
+        }
+      }
+    }
+  }
+  if (state.plan && Array.isArray((state.plan as unknown as { acts?: unknown }).acts) && syncPlanGoalSteps(state.plan, state.plan.goal)) changed += 1
 
   return changed
 }

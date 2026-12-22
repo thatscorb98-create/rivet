@@ -1,5 +1,7 @@
 import { SPOTS } from './zoo'
 import { cleanInterestWords } from './interests'
+import type { CreatureState } from './types'
+import { answerVoiceFault, repairAnswerText } from './voice'
 
 /**
  * His inner life, built only from real state.
@@ -671,10 +673,19 @@ export function answerRepeatsLoop(words: unknown): boolean {
 }
 
 /** Keep every dated answer; a repeat of his last answer is not a new one. */
-export function addAnswer(inner: InnerLife, input: { words?: string; material?: AnswerMaterial; at?: string }, now: Date): InnerEvent[] {
-  const words = cleanInnerWords(input.words, 500)
+export function addAnswer(inner: InnerLife, input: { words?: string; material?: AnswerMaterial; at?: string; state?: CreatureState }, now: Date): InnerEvent[] {
+  const raw = cleanInnerWords(input.words, 500)
+  if (!raw) return []
+  // End on the last real act: drop formula/repeated closers and trailing fragments first.
+  const words = repairAnswerText(raw, {
+    previous: inner.answers.slice(-6).map((a) => a.words),
+    state: input.state,
+    repairDigits: false,
+  })
   if (!words) return []
   if (answerRepeatsLoop(words)) return []
+  const fault = answerVoiceFault(words, input.state)
+  if (fault) return []
   if (!answerMaterialReady(input.material ?? { insights: 0, dreams: 0, likes: 0, made: 0 })) return []
   const last = currentAnswer(inner)
   if (last && rankWords(last.words) === rankWords(words)) return []

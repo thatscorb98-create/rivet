@@ -1,6 +1,8 @@
 import { SPOTS } from './zoo'
 import { THINGS } from './yard'
 import type { LikeLine, Soul } from './soul'
+import type { CreatureState } from './types'
+import { likeThingVoiceFault, repairLikeThing } from './voice'
 
 /**
  * His own interests, built only from real likes.
@@ -162,7 +164,8 @@ export function addRealLike(
   input: { at?: string; thing?: string; words?: string; kind?: string; source?: string },
   now: Date,
 ): InterestEvent[] {
-  const thing = cleanInterestWords(input.thing ?? input.words)
+  const thing = repairLikeThing(cleanInterestWords(input.thing ?? input.words), null)
+  if (likeThingVoiceFault(thing, null)) return []
   const key = interestKey(thing)
   if (!thing || !key) return []
   const at = input.at || now.toISOString()
@@ -325,11 +328,14 @@ export function verifyLikedRecord(
     message?: string
     observations?: string[]
   },
+  state?: CreatureState | null,
 ): { kind: LikeKind; thing: string } | null {
   if (!rec || typeof rec.words !== 'string') return null
   const kind = rec.kind as LikeKind
   if (!LIKE_KINDS.includes(kind)) return null
-  const thing = cleanInterestWords(rec.words)
+  const thing = repairLikeThing(cleanInterestWords(rec.words), state)
+  const fault = likeThingVoiceFault(thing, state)
+  if (fault) return null
   const key = interestKey(thing)
   if (!thing || !key) return null
   const corpus = flat(
@@ -368,7 +374,9 @@ export function verifyJudgeLike(
   likedKind: unknown,
   facts: unknown,
 ): { kind: LikeKind; thing: string } | null {
-  const thing = cleanInterestWords(likedThing)
+  const thing = repairLikeThing(cleanInterestWords(likedThing), null)
+  const fault = likeThingVoiceFault(thing, null)
+  if (fault) return null
   const key = interestKey(thing)
   if (!thing || !key) return null
   const given = LIKE_KINDS.includes(likedKind as LikeKind) ? (likedKind as LikeKind) : null

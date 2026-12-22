@@ -12,6 +12,7 @@ import type {
 } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
 import { addLike, defaultSoul, logLine } from '../../shared/soul'
+import { syncPlanGoalSteps } from '../../shared/voice'
 import { mentionInterests, verifyLikedRecord } from '../../shared/interests'
 import { mirrorInterests, syncStateInterests } from './interest-sync'
 import { mirrorInnerLife, completeDreamsForAct } from './inner-sync'
@@ -1095,7 +1096,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       : daily.parts.find((p) => p.status !== 'dropped' && p.status !== 'missed' && p.status !== 'done') ?? null
   const startGoal = plainWriting(partAtStart?.what ?? '') || plainWriting(intention?.title ?? '') || 'open time'
   const plan: Plan = {
-    goal: startGoal,
+    goal: '',
     ...(intention ? { sideIntention: plainWriting(intention.title) } : {}),
     steps: [],
     step: 0,
@@ -2700,7 +2701,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     lastActGoal = chosen.doing || plainWriting(offer.label || '') || chosen.action
     {
       const openGoal = openPartSentence(plan, Number(state.hour) || 12)
-      plan.goal = openGoal || goalFromOpenPart(lastActGoal)
+      syncPlanGoalSteps(plan, openGoal || goalFromOpenPart(lastActGoal))
     }
     if (chosen.action === 'paint') painting = true
     let result = perform({
@@ -2883,7 +2884,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         plan.openTime = state.plan.openTime ?? plan.openTime
         plan.droppedParts = state.plan.droppedParts ?? plan.droppedParts
         plan.partNote = state.plan.partNote ?? plan.partNote
-        plan.goal = goalFromOpenPart(lastActGoal)
+        syncPlanGoalSteps(plan, goalFromOpenPart(lastActGoal))
         state.plan = plan
       }
       if (state.plan?.rhythm) {
@@ -2891,7 +2892,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         plan.parts = state.plan.parts ?? plan.parts
         plan.part = state.plan.part ?? null
         plan.openTime = state.plan.openTime
-        plan.goal = state.plan.goal || goalFromOpenPart(lastActGoal)
+        syncPlanGoalSteps(plan, state.plan.goal || goalFromOpenPart(lastActGoal))
       }
       if (decisionPlan.choice !== 'follow') {
         event(state, 'decide', `plan ${decisionPlan.choice}: ${decisionPlan.why}`)
@@ -2928,7 +2929,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       roomName: String(result.changes?.room ?? state.room ?? ''),
       message: result.message,
       observations: result.observations ?? [],
-    })
+    }, state)
     if (named) {
       addLike(soul, {
         at: result.timestamp,
@@ -2980,6 +2981,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       return out
     })
     plan.acts = [...(plan.acts ?? []), ...timedActs]
+    syncPlanGoalSteps(plan, plan.goal || startGoal)
     doneNames.add(chosen.action)
     plan.move = plan.move || timedActs[0].at
     blockLast = chosen.action
@@ -3359,7 +3361,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   // the books balance the other way round: the block lasts exactly what its acts
   // last, so the page never shows more time than it can name
   if (acts.length) covered = acts.reduce((n, a) => n + a.secs, 0)
-  plan.steps = acts.map((a) => a.do)
+  plan.steps = acts.map((a) => a.do).filter(Boolean)
+  if (!plan.steps.length) plan.goal = ''
   plan.outcome = covered >= blockSecs ? 'done' : 'partly'
   plan.decided = decisions
   plan.after = state.decisions?.[state.decisions.length - 1]?.next ?? ''
@@ -3387,10 +3390,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       step: intention.step,
       of: intention.of,
     }
-    plan.goal = goalFromOpenPart(lastActGoal)
+    syncPlanGoalSteps(plan, goalFromOpenPart(lastActGoal))
   } else {
     state.intention = null
-    plan.goal = goalFromOpenPart(lastActGoal)
+    syncPlanGoalSteps(plan, goalFromOpenPart(lastActGoal))
   }
   if (lastAction && goalNow && !goalDone) args.log(`the goal was not done; the last real act was ${lastAction}`)
   // The strip keeps the activity written by the last real act. The block's

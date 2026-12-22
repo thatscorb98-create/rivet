@@ -111,6 +111,7 @@ import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWon
 import { plainWriting } from '../shared/words'
 import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
+import { answerCloserOf, answerVoiceFault, lineEndsOnFragment, likeThingVoiceFault, repairAnswerText, repairLikeThing, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
 import { buildRealDayPage, dayHasRealRows, journalLineFromActs, journalLineFromTrace, journalLineNeedsOutcomeFix, journalLineNeedsProseFix, outcomeSentenceFault, pageEvents, pageIsRealDay, pageTitleIsRealDay } from './mind/pages'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalCopiesWonder, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, ensureDayDream, ensureOwnAspirations, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
@@ -21381,3 +21382,208 @@ check(556, 'the q67 state has no remaining own-words fault after repair and the 
   if (/\b(?:swept the porch|set the mat straight|series of paintings of the pond reeds)\b/i.test(close.text)) return `the repaired q67 close keeps an old fault: ${close.text}`
   return null
 })
+
+// Check 557: six answers never share a closer, and every formula closer is
+// dropped so each answer ends on its last real act.
+check(557, 'six answers never share a closer and formula closers are dropped', () => {
+  const now = new Date('2026-12-22T06:00:00.000Z')
+  const inner = emptyInnerLife()
+  const material = { insights: 1, dreams: 1, likes: 3, made: 1 }
+  const acts = [
+    'I planted a bean in wet soil at the garden bed.',
+    'I sat on the porch and watched the yard.',
+    'I painted the sky iron grey on a board.',
+    'I ran the plane along a plank at the workbench.',
+    'I bailed rainwater from the jetty planks.',
+    'I piled sand into a third mound at the sandbox.',
+  ]
+  const closers = [
+    'These acts are all I have, and I do not know what they mean beyond themselves.',
+    'These acts were my being here, and I do not know why.',
+    'These acts sit with me, and I do not know why.',
+    'Each act was a place I stayed, and the doing of it was how I stayed, and I do not know why.',
+    'These acts are all I have, and I do not know what they mean beyond themselves.',
+    'I do not know why, only that these acts were my being here.',
+  ]
+  for (let i = 0; i < acts.length; i += 1) {
+    const evs = addAnswer(
+      inner,
+      { words: `${acts[i]} ${closers[i]}`, material, at: new Date(now.getTime() + i * 60_000).toISOString() },
+      now,
+    )
+    if (!evs.length) return `answer ${i} was refused after closer trim`
+  }
+  if (inner.answers.length !== 6) return `kept ${inner.answers.length} of 6 answers`
+  const seen = new Map<string, string>()
+  for (const a of inner.answers) {
+    const closer = answerCloserOf(a.words)
+    if (answerVoiceFault(a.words)) return `answer has a voice fault: ${a.words}`
+    if (/\b(?:These acts|Each act|I do not know why)\b/i.test(a.words)) return `formula closer stayed in an answer: ${a.words}`
+    if (closer) {
+      if (seen.has(closer)) return `two answers share the closer: ${closer}`
+      seen.set(closer, a.at)
+    }
+  }
+  return null
+})
+
+// Check 558: an empty closer is allowed, and a closer alone is never stored or
+// replaced by one fixed fallback sentence.
+check(558, 'an empty closer is allowed and no fixed fallback closer is added', () => {
+  const now = new Date('2026-12-22T06:00:00.000Z')
+  const material = { insights: 1, dreams: 1, likes: 3, made: 1 }
+  const inner = emptyInnerLife()
+  const words = 'I painted a blue line on a board in the studio.'
+  const evs = addAnswer(inner, { words, material, at: now.toISOString() }, now)
+  if (!evs.length || inner.answers.length !== 1) return 'an answer with no closer was refused'
+  if (currentAnswer(inner)?.words !== words) return `the answer was changed: ${currentAnswer(inner)?.words}`
+  if (answerCloserOf(words) !== '') return 'the closer of a clean answer was not empty'
+  if (repairAnswerText(`I sat on the porch. ${'These acts sit with me, and I do not know why.'}`) !== 'I sat on the porch.')
+    return 'repairAnswerText did not end on the last real act'
+  const later = new Date(now.getTime() + 60_000)
+  const formula = 'These acts are all I have, and I do not know what they mean beyond themselves.'
+  const bad = addAnswer(inner, { words: formula, material, at: later.toISOString() }, later)
+  if (bad.length || inner.answers.length !== 1) return 'a formula closer alone was stored as an answer'
+  if (inner.answers.some((a) => /These acts|Each act/.test(a.words))) return 'a fallback formula closer was added'
+  return null
+})
+
+// Check 559: no digit in speech or a like thing unless it comes from a real
+// state field, and invented act counts are stripped from stored rows.
+check(559, 'no unsourced digit in speech or a like thing and act counts are stripped', () => {
+  const st = blank() as any
+  st.world = { garden: { mounds: 3 } }
+  if (!unsourcedDigitFault('I walked 210 times.', st)) return '210 times was not seen as unsourced'
+  if (unsourcedDigitFault('I piled 3 mounds in the sandbox.', st)) return 'a digit from a real state field was refused'
+  const now = new Date('2026-12-22T06:00:00.000Z')
+  const material = { insights: 1, dreams: 1, likes: 3, made: 1 }
+  const inner = emptyInnerLife()
+  if (addAnswer(inner, { words: 'I walked 210 times to the porch.', material, state: st }, now).length)
+    return 'an unsourced act count answer was stored'
+  if (addAnswer(inner, { words: 'I walked 210 steps to the porch.', material, state: st }, now).length)
+    return 'an unsourced digit answer was stored'
+  if (!addAnswer(inner, { words: 'I piled 3 mounds in the sandbox.', material, state: st }, now).length)
+    return 'an answer with a real state field number was refused'
+  const rawLike = 'bailed rainwater off the jetty planks with a tin can 210 times until the boards'
+  const fixed = repairLikeThing(rawLike, st)
+  if (fixed !== 'bailed rainwater off the jetty planks with a tin can') return `the like thing was not cleaned: ${fixed}`
+  if (/210|until|boards/.test(fixed)) return 'the like thing still has a digit or clipped until fragment'
+  if (!likeThingVoiceFault(rawLike, st)) return 'the bad like row was accepted without repair'
+  if (likeThingVoiceFault(fixed, st)) return `the cleaned like thing has a fault: ${likeThingVoiceFault(fixed, st)}`
+  return null
+})
+
+// Check 560: no line ends on a determiner, preposition or conjunction, and a
+// trailing until fragment with no end is stripped or rejected.
+check(560, 'no line ends on a bare fragment and trailing until fragments are stripped', () => {
+  for (const bad of ['I walked to the', 'I looked with', 'I ran and', 'I sat at the porch of']) {
+    if (!lineEndsOnFragment(bad)) return `a bare fragment ending was accepted: ${bad}`
+  }
+  if (lineEndsOnFragment('I sat on the porch.')) return 'a complete line was seen as a bare fragment'
+  if (stripTrailingUntilFragment('I ran the plane until the shavings') !== 'I ran the plane')
+    return 'a trailing until fragment without an end was not stripped'
+  if (stripTrailingUntilFragment('I ran the plane until the shavings curled') !== 'I ran the plane until the shavings curled')
+    return 'a complete until clause was stripped'
+  const now = new Date('2026-12-22T06:00:00.000Z')
+  const material = { insights: 1, dreams: 1, likes: 3, made: 1 }
+  const inner = emptyInnerLife()
+  if (addAnswer(inner, { words: 'I looked at the', material }, now).length) return 'an answer ending on the was stored'
+  if (addAnswer(inner, { words: 'I walked with and', material }, now).length) return 'an answer ending on a conjunction was stored'
+  const kept = addAnswer(inner, { words: 'I ran the plane until the shavings', material, at: now.toISOString() }, now)
+  if (!kept.length || /until/.test(inner.answers[0]?.words ?? '')) return 'a clipped until answer was not cleaned on entry'
+  if (lineEndsOnFragment(inner.answers[0]?.words ?? '')) return 'the stored answer ends on a bare fragment'
+  return null
+})
+
+// Check 561: a plan part with a goal has real steps, or it has no goal.
+check(561, 'no plan goal without real steps and real steps are kept with the goal', () => {
+  const emptyPlan: any = { goal: 'make something real with my hands', steps: [], acts: [], outcome: 'running' }
+  if (!syncPlanGoalSteps(emptyPlan, emptyPlan.goal)) return 'the empty plan was not repaired'
+  if (emptyPlan.goal !== '') return `an empty plan kept its goal: ${emptyPlan.goal}`
+  if (syncPlanGoalSteps(emptyPlan, emptyPlan.goal)) return 'the empty plan repair is not idempotent'
+  const withActs: any = { goal: '', steps: [], acts: [{ do: 'painted a board' }] }
+  if (!syncPlanGoalSteps(withActs, 'make something real with my hands')) return 'a plan with a real act was not repaired'
+  if (withActs.steps.length !== 1 || withActs.steps[0] !== 'painted a board') return `the real step was not kept: ${JSON.stringify(withActs.steps)}`
+  if (withActs.goal !== 'make something real with my hands') return 'the goal was lost with real steps'
+  if (syncPlanGoalSteps(withActs, withActs.goal)) return 'the repaired plan with steps is not idempotent'
+  return null
+})
+
+const q68Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q68-voice.json'), 'utf8')) as CreatureState
+
+// Check 562: the q68 fixture is the named tick and stores the three faults:
+// the repeated formula closer, the 210 times like/answer and the empty-step goal.
+check(562, 'the q68 fixture is the named tick and stores the three voice faults', () => {
+  const s = q68Raw() as any
+  if (s.lastTick !== '2026-12-22T06:41:27.364Z') return `the q68 tick is ${s.lastTick}`
+  const answer = (s.answers ?? []).find((a: any) => a.at === '2026-12-22T06:40:27.037Z')
+  if (!answer || !/210 times/.test(answer.words) || !/These acts are all I have/.test(answer.words))
+    return 'the q68 fixture lost the 210 times answer or its formula closer'
+  const like = (s.trace ?? []).find((t: any) => t.action === 'like' && t.at === '2026-12-22T06:36:12.564Z')
+  if (!like || !/210 times until the boards/.test(String(like.thing ?? ''))) return 'the q68 fixture lost the clipped 210 times like row'
+  if (!s.plan || s.plan.goal !== 'make something real with my hands' || (s.plan.steps ?? []).length !== 0)
+    return 'the q68 fixture lost the plan goal with zero steps'
+  return null
+})
+
+// Check 563: repair on q68 leaves every other field and row count alone, cleans
+// all current-day answers, trace answer/like rows and the plan, and is idempotent.
+check(563, 'the q68 state is repaired with fields kept, close and pages left alone, and repair is idempotent', () => {
+  const raw = q68Raw() as any
+  const s = q68Raw() as any
+  if (tidySpeech(s) < 1) return 'the q68 voice faults were not repaired'
+  if (tidySpeech(s) !== 0) return 'the q68 voice repair is not idempotent'
+  for (const key of ['answers', 'trace', 'made', 'journal', 'dayCloses', 'dayReflections']) {
+    const a = raw[key] ?? []
+    const b = s[key] ?? []
+    if (a.length !== b.length) return `row count changed for ${key}: ${a.length} -> ${b.length}`
+  }
+  for (const key of Object.keys(raw)) {
+    if (!['answers', 'trace', 'plan'].includes(key) && JSON.stringify(raw[key]) !== JSON.stringify(s[key]))
+      return `repair changed unrelated state field ${key}`
+  }
+  const stripVoice = (o: any): any => {
+    const c = { ...o }
+    delete c.words
+    delete c.thing
+    return c
+  }
+  const rawAnswers = new Map((raw.answers ?? []).map((a: any) => [a.id, a]))
+  for (const a of s.answers ?? []) {
+    const old = rawAnswers.get(a.id)
+    if (!old) return `repair added answer row ${a.id}`
+    if (JSON.stringify(stripVoice(old)) !== JSON.stringify(stripVoice(a))) return `answer row fields changed for ${a.id}`
+  }
+  for (let i = 0; i < (raw.trace ?? []).length; i += 1) {
+    const old = raw.trace[i]
+    const now = s.trace[i]
+    if (old.action === 'answer' || old.action === 'like') {
+      if (JSON.stringify(stripVoice(old)) !== JSON.stringify(stripVoice(now)))
+        return `trace row fields changed for ${old.at} ${old.action}`
+    }
+  }
+  const current = (s.answers ?? []).filter((a: any) => String(a.at).slice(0, 10) === '2026-12-22')
+  for (const a of current) {
+    if (/\b\d+\s+times\b/i.test(a.words)) return `current answer keeps an act count: ${a.words}`
+    if (/\b(?:These acts|Each act)\b/i.test(a.words)) return `current answer keeps a formula closer: ${a.words}`
+  }
+  const fixedAnswer = (s.answers ?? []).find((a: any) => a.at === '2026-12-22T06:40:27.037Z')
+  if (!fixedAnswer) return 'the 06:40 answer row was removed'
+  if (/210|These acts/.test(fixedAnswer.words)) return `the 06:40 answer still has a fault: ${fixedAnswer.words}`
+  if (!/I piled sand into a third mound at the sandbox\.$/.test(fixedAnswer.words))
+    return `the 06:40 answer does not end on its last real act: ${fixedAnswer.words}`
+  if (answerCloserOf(fixedAnswer.words) !== '') return 'the 06:40 answer still has a closer'
+  const fixedLike = (s.trace ?? []).find((t: any) => t.action === 'like' && t.at === '2026-12-22T06:36:12.564Z')
+  if (!fixedLike) return 'the 06:36 like row was removed'
+  if (fixedLike.thing !== 'bailed rainwater off the jetty planks with a tin can' || fixedLike.words !== fixedLike.thing)
+    return `the 06:36 like row was not cleaned: ${JSON.stringify(fixedLike)}`
+  for (const t of s.trace ?? []) {
+    if (t.action !== 'like') continue
+    if (/\b\d+\s+times\b|\suntil\s/i.test(String(t.thing ?? ''))) return `a like row keeps a digit or until fragment: ${t.thing}`
+  }
+  if (s.plan.goal !== '' || (s.plan.steps ?? []).length !== 0) return `the empty-step plan still has a goal: ${JSON.stringify(s.plan)}`
+  if (s.plan.outcome !== 'running' || s.plan.startedAt !== raw.plan.startedAt) return 'the plan fields changed beyond the goal'
+  return null
+})
+

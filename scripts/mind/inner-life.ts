@@ -35,6 +35,7 @@ import {
 import { applyInnerEvents, ensureInnerLife, mirrorInnerLife, recoverInnerFromState } from './inner-sync'
 import { todayDoings, traceTruth, traceSummaryLine, untracedClaim } from '../../shared/dayacts'
 import { carryLocalDateKey } from '../../shared/day-carry'
+import { answerVoiceFault, cleanVoice, repairAnswerText } from '../../shared/voice'
 import { openProjectOf } from '../../shared/projects'
 
 /**
@@ -287,7 +288,7 @@ export function answerPrompt(args: { state: CreatureState; soul: Soul; now: Date
     `Your dreams:\n${dreams}`,
     `What you really liked:\n${likes}`,
     `What you really made:\n${made}`,
-    `Ground the answer in what you actually did today and where you did it. Do not say you have no answer. Do not say you keep walking the same paths, circling the same questions or finding no answers. Do not repeat your last answer in new words.`,
+    `Ground the answer in what you actually did today and where you did it. Do not say you have no answer. Do not say you keep walking the same paths, circling the same questions or finding no answers. Do not repeat your last answer in new words.\nEnd on the last real act. Do not add a closing summary line about these acts, what they mean, or not knowing why. Use no numbers unless they are a real state field. Do not end on a bare fragment or an unfinished until clause.`,
     inner.aspirations.length ? `Your aspirations:\n${inner.aspirations.map((a) => `- ${a.at.slice(0, 10)}: ${a.words}${a.alive === false ? ` (changed ${String(a.replacedAt ?? '').slice(0, 10)}: ${a.whyChanged ?? 'it changed'})` : ''}`).join('\n')}` : '',
     `Your earlier answers, oldest first:\n${answers}`,
     inner.answers.length ? 'Write a new answer for today. It may change or continue the earlier ones, but do not repeat the last answer word for word.' : 'Write your first answer for today.',
@@ -891,13 +892,24 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
       if (groundedWords !== answerWords) {
         console.log('inner life: answer grounded in the trace, because the model claimed an act outside it.')
       }
-      const copiesInsight = aliveInsights(inner).some((i) => keyOf(i.words) === keyOf(groundedWords))
+      const voicedWords = cleanVoice(
+        repairAnswerText(groundedWords, {
+          previous: inner.answers.slice(-6).map((a) => a.words),
+          state,
+          repairDigits: false,
+        }),
+      )
+      if (voicedWords !== groundedWords) console.log('inner life: answer trimmed to end on its last real act.')
+      const voiceFault = answerVoiceFault(voicedWords, state)
+      const copiesInsight = aliveInsights(inner).some((i) => keyOf(i.words) === keyOf(voicedWords))
       if (copiesInsight) {
         console.log('inner life: answer refused, it copied an insight instead of answering.')
-      } else if (/\bi have no answer\b|\bonly the soil\b|keep walking the same paths|circling the same questions|without finding answers/i.test(groundedWords)) {
+      } else if (voiceFault) {
+        console.log(`inner life: answer refused, ${voiceFault}.`)
+      } else if (/\bi have no answer\b|\bonly the soil\b|keep walking the same paths|circling the same questions|without finding answers/i.test(voicedWords)) {
         console.log('inner life: answer refused, it repeats the no-answer loop.')
       } else {
-        const evs = addAnswer(inner, { words: groundedWords, material: materialNow, at: now.toISOString() }, now)
+        const evs = addAnswer(inner, { words: voicedWords, material: materialNow, at: now.toISOString(), state }, now)
         if (evs.length) {
           applyEvents(evs)
           console.log(`answer: ${inner.answers[inner.answers.length - 1]?.words}`)
