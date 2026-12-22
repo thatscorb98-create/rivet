@@ -17,6 +17,7 @@ import { isCurrentDayAt, normalizeAnswerTense, repairAnswerText, repairStoredLik
 import { repairAnswerRepeats, repairAnswerSentenceRepeats } from '../../shared/repeat'
 import { isRefusalLine, stripRefusalLines } from '../../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest } from '../../shared/inner-life'
+import { meterFault, repairMeterText } from '../../shared/meter'
 
 /**
  * The six places the yard really has. The old house had more, and its keys are
@@ -197,6 +198,88 @@ export function tidyJournal(state: CreatureState): string[] {
     if (fixed !== state.thought) {
       state.thought = fixed
       changed.push(fixed)
+    }
+  }
+  return changed
+}
+
+/**
+ * Repair stored rows that still read like a meter. Diary rows (including the
+ * 30-minute beat rows), day reflections, answers, recentSay and decision
+ * because/thought/line fields lose only the meter clause; real words stay.
+ * Idempotent: a row already in plain words is not touched.
+ */
+export function tidyMeter(state: CreatureState): number {
+  let changed = 0
+  const fix = (obj: Record<string, unknown> | null | undefined, key: string): void => {
+    if (!obj) return
+    const before = obj[key]
+    if (typeof before !== 'string' || !before || !meterFault(before)) return
+    const after = repairMeterText(before).trim()
+    if (after !== before) {
+      obj[key] = after
+      changed += 1
+    }
+  }
+  for (const j of (state.journal ?? []) as unknown as Record<string, unknown>[]) fix(j, 'text')
+  const reflectionRecords = new Set<Record<string, unknown>>()
+  for (const list of [
+    state.dayCloses ?? [],
+    state.dayReflections ?? [],
+    state.dayReflection ? [state.dayReflection] : [],
+  ]) {
+    for (const r of list as unknown as Record<string, unknown>[]) if (r && typeof r === 'object') reflectionRecords.add(r)
+  }
+  for (const r of reflectionRecords) {
+    if (Array.isArray(r.lines)) {
+      const before = r.lines as unknown[]
+      const after = before.map((l) => (typeof l === 'string' ? repairMeterText(l).trim() : l)).filter((l) => l !== '')
+      if (JSON.stringify(after) !== JSON.stringify(before)) {
+        r.lines = after
+        if (after.length) r.text = after.join(' ')
+        changed += 1
+      }
+    }
+    fix(r, 'text')
+    fix(r, 'leftOpen')
+  }
+  for (const a of (state.answers ?? []) as unknown as Record<string, unknown>[]) {
+    if (typeof a?.words !== 'string' || !meterFault(a.words)) continue
+    const after = repairMeterText(a.words).trim()
+    if (after !== a.words) {
+      a.words = after || 'I kept to my day in the yard.'
+      changed += 1
+    }
+  }
+  for (const d of (state.decisions ?? []) as unknown as Record<string, unknown>[]) {
+    fix(d, 'because')
+    fix(d, 'think')
+    fix(d, 'say')
+    fix(d, 'result')
+  }
+  const say = (state as unknown as { recentSay?: unknown }).recentSay
+  if (Array.isArray(say)) {
+    for (let i = 0; i < say.length; i += 1) {
+      const row = say[i]
+      if (row && typeof row === 'object') {
+        const rec = row as Record<string, unknown>
+        const before = rec.sentence
+        if (typeof before === 'string' && meterFault(before)) {
+          const after = repairMeterText(before).trim()
+          if (!after) {
+            say.splice(i--, 1)
+            changed += 1
+          } else if (after !== before) {
+            rec.sentence = after
+            changed += 1
+          }
+        }
+      } else if (typeof row === 'string' && meterFault(row)) {
+        const after = repairMeterText(row).trim()
+        if (!after) say.splice(i--, 1)
+        else say[i] = after
+        changed += 1
+      }
     }
   }
   return changed

@@ -1,5 +1,6 @@
 import type { CreatureState } from './types'
 import { carryLocalDateKey } from './day-carry'
+import { meterFault, repairMeterText } from './meter'
 
 /**
  * Own-words voice guards for the lines Rivet says to himself.
@@ -827,7 +828,7 @@ export const answerTenseFault = (raw: unknown): string => {
 
 /** Apply the one tense rule: convert present finite verbs to past when the answer has past acts or first-person present acts. */
 export const normalizeAnswerTense = (raw: unknown): string => {
-  const text = repairModalTense(raw)
+  const text = repairMeterText(repairModalTense(raw))
   if (!text) return ''
   const scan = scanAnswerTense(text)
   if (!(scan.past && scan.present)) return text
@@ -859,6 +860,8 @@ export const repairAnswerText = (raw: unknown, opts: AnswerVoiceOpts = {}): stri
   const original = cleanVoice(raw)
   if (!original) return ''
   let text = repairDanglingQuote(stripTrailingUntilFragment(repairTenseBreak(original)))
+  text = repairMeterText(text)
+  if (!text) return ''
   let sentences = splitSentences(text)
     .map((x) => repairMissingSubject(x))
     .filter((x) => x && !isBarePlaceSentence(x))
@@ -886,7 +889,8 @@ export const repairAnswerText = (raw: unknown, opts: AnswerVoiceOpts = {}): stri
   // a single-sentence summary clause loses the formula and ends on its real part
   if (sentences.length === 1 && isSummaryCloserSentence(sentences[0]!)) {
     const kept = stripSummaryClause(sentences[0]!)
-    const cleanKept = opts.repairDigits ? stripUnsourcedDigits(kept, opts.state) : kept
+    const meterKept = repairMeterText(kept)
+    const cleanKept = opts.repairDigits ? stripUnsourcedDigits(meterKept, opts.state) : meterKept
     return cleanVoice(normalizeAnswerTense(cleanKept))
   }
   text = normalizeAnswerTense(sentences.join(' '))
@@ -906,6 +910,7 @@ export const repairAnswerText = (raw: unknown, opts: AnswerVoiceOpts = {}): stri
 export const answerVoiceFault = (raw: unknown, state?: CreatureState | null): string => {
   const s = cleanVoice(raw)
   if (!s) return 'answer is empty'
+  if (meterFault(s)) return 'answer reads like a meter'
   if (hasActCountPhrase(s)) return 'answer speaks an act count'
   const digit = unsourcedDigitFault(s, state)
   if (digit) return digit

@@ -111,15 +111,16 @@ import { feelingLean, applyEffect } from '../shared/feelings'
 import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from './mind/pondering'
 import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, ownWonderLine, placeAllDone, plainWonderText, recentWonderOf, tidyWonders, wonderHasTimePhrase, wonderIsHereThing, wonderIsTemplatePlace, wonderKey, wonderLineIsFrame, wonderNameOk, wonderPlaceOf, wonderThingKey, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { plainWriting } from '../shared/words'
+import { meterFault, repairMeterText } from '../shared/meter'
 import { becauseSentence, clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
-import { tidyPlainText, tidySpeech } from './mind/tidy'
+import { tidyMeter, tidyPlainText, tidySpeech } from './mind/tidy'
 import { answerCloserOf, answerTenseFault, answerVoiceFault, isBarePlaceSentence, isSelfCommentSentence, lineEndsOnFragment, likeThingVoiceFault, normalizeAnswerTense, repairAnswerText, repairAnswerTense, repairDanglingQuote, repairLikeThing, repairMissingSubject, repairModalTense, repairStoredLikeThing, repairTenseBreak, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
 import { answerActKeys, answerListRepeatFault, answerRepeatFault, answerSentenceRepeatFault, repairAnswerRepeats, repairAnswerSentenceRepeats, sharedAnswerSentences, worldChangeBlockAt } from '../shared/repeat'
 import { filterAnswerRecentSay, isActSentence, normalizeSaySentence, pickRecentSayCandidate, recentSayOf, rememberRecentSay, repairRecentTailRows, seedRecentSay, splitSaySentences } from '../shared/recent-say'
 import { buildRealDayPage, dayHasRealRows, journalLineFromActs, journalLineFromTrace, journalLineNeedsOutcomeFix, journalLineNeedsProseFix, outcomeSentenceFault, pageEvents, pageIsRealDay, pageTitleIsRealDay } from './mind/pages'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalCopiesWonder, journalEntryAllowed, journalSentenceGood, repairMissedJournalWrite, repairMissingJournal, retainJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, ensureDayDream, ensureOwnAspirations, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
-import { dayCarryBecause, dayCloseLineGrounded, closeHistoryOf, markDayCarryUsed, moodBandOf, openDayCarry, recordDayClose } from '../shared/day-carry'
+import { buildDayCloseLines, dayCarryBecause, dayCloseLineGrounded, closeHistoryOf, markDayCarryUsed, moodBandOf, openDayCarry, recordDayClose } from '../shared/day-carry'
 import { OWN_NOTICE_MAX_PER_DAY, markOwnNoticeFollowed, ownNoticesOn, ownThingNoticeCandidate, ownThingsOf, recordOwnThingNotice } from '../shared/own-things'
 import { aspirationPlaceBad, aspirationRepeatsWantProject, aspirationWithPlaceArticles, dreamIsReplay, dreamSceneBad, dreamThingOk } from '../shared/inner-life'
 import { buildWishes, oldOpenWishes, openWishes, resolveOldWishes } from './mind/wishes'
@@ -23300,6 +23301,118 @@ check(631, 'q79 live snapshot holds both garbled classes, open question about wo
   if (!loop.includes("const requestOff = can.filter((o) => o.name === 'request' && !job.includes(o))")) return 'the after-walk filter still drops the request offer'
   if (!loop.includes("const requestNow = answeredBefore ? can.find((o) => o.name === 'request') : undefined\n    if (requestNow) can = [requestNow]")) return 'the eligible request after an answered one is still buried beside other acts in the prompt'
   if (!decide.includes('const onlyRequest = args.can.length === 1') || !decide.includes('onlyRequest ? requestSystem : args.system')) return 'the focused request prompt is gone'
+  return null
+})
+
+// Check 632: the diary writer and stored diary rows say feelings in plain words,
+// with no meter, score, percent or "N out of M" wording.
+check(632, 'q85 diary writer and stored diary rows say feelings in words with no meter', () => {
+  const q = JSON.parse(readFileSync('scripts/fixtures/q85-diary-mood.json', 'utf8'))
+  if (!/my mood is 1 out of 1/.test(String(q.journal?.[5]?.text ?? ''))) return 'the q85 snapshot lost its exact meter diary row'
+  if (!/my mood is 1 out of 1/.test(String(q.journal?.[6]?.text ?? ''))) return 'the q85 snapshot lost its second meter diary row'
+  const now = new Date('2026-12-22T21:22:47.000Z')
+  const built = buildDiaryExcerpt(q, now, existenceSlotOf(now))
+  if (!built) return 'the diary writer gave no excerpt for the q85 snapshot'
+  if (meterFault(built)) return `the diary writer still writes a meter: ${built}`
+  if (/\bout of\b|\/|%|percent|\bmood is\b/i.test(built)) return `the diary writer still has meter wording: ${built}`
+  if (!/\bRight now (?:calm|joy|energy|fullness|wonder) is the strongest of what I feel\./.test(built))
+    return `the diary writer did not say the strongest feeling in words: ${built}`
+  const bad = 'I am Rivet, a small robot bird in my little world. Today I sat at the porch, and my mood is 1 out of 1. Right now calm is the strongest of what I feel.'
+  if (!/meter/.test(diaryExcerptFault(bad, q))) return 'the diary refusal rule accepted a meter sentence'
+  const fixedRow = plainJournalText('Right now I feel calm most of all, and my mood is 1 out of 1.')
+  if (fixedRow !== 'Right now calm is the strongest of what I feel.') return `the diary row repair gave: ${fixedRow}`
+  const was = JSON.stringify(q.journal)
+  const changed = tidyMeter(q)
+  if (changed !== 2) return `the q85 snapshot should repair 2 diary rows, changed ${changed}`
+  if (JSON.stringify((q.journal ?? []).slice(0, 5)) === was) return 'the stored repair did not keep the earlier diary rows untouched'
+  if (meterFault(q.journal[5].text) || meterFault(q.journal[6].text)) return 'a stored q85 diary row still carries a meter'
+  if (!q.journal[5].text.includes('Right now calm is the strongest of what I feel.')) return 'the 14:30 diary row was not repaired in words'
+  if (!q.journal[6].text.includes('Right now joy is the strongest of what I feel.')) return 'the 15:30 diary row was not repaired in words'
+  if (tidyMeter(q) !== 0) return 'the stored meter repair is not idempotent'
+  for (const line of ['I sat at the porch, and my mood is 1 out of 1.', 'My energy is 80 percent.', 'My mood is 1/1.', 'My joy level is 5.', 'My score is 7 out of 10.']) {
+    const kept = repairMeterText(line)
+    if (meterFault(kept)) return `the diary repair kept a meter: ${line} -> ${kept}`
+  }
+  return null
+})
+
+// Check 633: the reflection prompt asks for plain feelings, and the reflection
+// writer keeps the model's real line while dropping any meter clause.
+await checkAsync(633, 'q85 reflection prompt and writer keep plain feelings and drop meter wording without replacing the model line', async () => {
+  const q = JSON.parse(readFileSync('scripts/fixtures/q85-diary-mood.json', 'utf8'))
+  const prompt = reflectionPrompt(q, '2026-12-22')
+  if (/\bout of\s+\d|\b(?:mood|energy|joy|calm|fullness)\b[^.\n]{0,20}\b\d/i.test(prompt.user))
+    return `the reflection prompt still gives a number meter: ${prompt.user.slice(0, 400)}`
+  if (!/\b(?:glad|calm|energy|curious|steady|tired)\b/i.test(prompt.user)) return 'the reflection prompt does not describe feelings in words'
+  const s = structuredClone(q)
+  const now = new Date('2026-12-22T22:00:00.000Z')
+  const realLine = buildDayCloseLines(s, { day: '2026-12-22', now, recordRecentSay: false })[0]
+  if (!realLine) return 'the q85 snapshot gave no real close line to test the reflection'
+  const raw = `${realLine.replace(/[.!?]+$/, '')}, and my mood is 1 out of 1. My energy is 80 percent.`
+  const asked = async () => ({ text: raw, tokens: { in: 1, out: 1 }, model: 'test' })
+  const done = await reflectOnDay({ state: s, soul: defaultSoul(), now, ask: asked as never, force: true })
+  if (!done.made || done.source !== 'model') return `the reflection was not kept as the model's line: ${JSON.stringify(done)}`
+  const text = String(s.dayReflection?.text ?? '')
+  if (meterFault(text)) return `the reflection still carries a meter: ${text}`
+  if (!text.includes(realLine.replace(/[.!?]+$/, ''))) return `the reflection writer replaced or shortened the model line: ${text}`
+  if (/\bout of\b|\d+\s*%|percent|\bmood is\s+\d/i.test(text)) return `the reflection still has meter wording: ${text}`
+  const closeOnlyMeter = buildDayCloseLines(s, { day: '2026-12-22', now, modelText: 'My mood is 1 out of 1.', recordRecentSay: false })
+  if (closeOnlyMeter.some((line) => meterFault(line))) return 'a meter-only model close line reached the reflection'
+  const badRow = 'I sat at the porch, and my mood is 1 out of 1.'
+  if (!/meter/.test(diaryExcerptFault(`I am Rivet, a small robot bird. Today I sat at the porch. ${badRow}`, s)))
+    return 'the diary refusal rule no longer catches a meter line'
+  return null
+})
+
+// Check 634: answers, recentSay and the bottom-sheet because line drop the whole
+// meter class, and the answer writer refuses a meter-only answer.
+check(634, 'q85 answer, recentSay and because writers drop every meter class and keep the real words', () => {
+  const pairs: [string, string][] = [
+    ['I sat at the porch, and my mood is 1 out of 1.', 'I sat at the porch.'],
+    ['I painted the house. My energy is 80 percent.', 'I painted the house.'],
+    ['I looked at the pond. My mood is 1/1.', 'I looked at the pond.'],
+    ['I walked to the garden because my mood is 90 percent.', 'I walked to the garden.'],
+    ['I feel calm, with joy level 5 and energy at 80 percent.', 'I feel calm.'],
+  ]
+  for (const [raw, want] of pairs) {
+    const got = repairAnswerText(raw)
+    if (got !== want) return `repairAnswerText(${JSON.stringify(raw)}) gave ${JSON.stringify(got)}, not ${JSON.stringify(want)}`
+    if (meterFault(got)) return `repairAnswerText kept a meter: ${got}`
+  }
+  if (!answerVoiceFault('My mood is 1 out of 1.', blank())) return 'the answer guard accepted a meter-only answer'
+  if (normalizeAnswerTense('I sat at the porch. My mood is 1 out of 1.') !== 'I sat at the porch.') return 'the answer tense pass kept a meter'
+  const s = blank()
+  rememberRecentSay(s, ['I sat at the porch.', 'My mood is 7 out of 10.', 'I walked to the garden, and my mood is 90 percent.'], '2026-12-22T21:00:00.000Z')
+  if ((s.recentSay ?? []).length !== 2) return `recentSay kept a meter-only line: ${JSON.stringify(s.recentSay)}`
+  if ((s.recentSay ?? []).some((r) => meterFault(r.sentence))) return 'recentSay carries a meter'
+  if (!(s.recentSay ?? []).some((r) => r.sentence === 'I walked to the garden.')) return 'recentSay dropped the real words with the meter'
+  if (filterAnswerRecentSay(s, 'I looked at the pond, and my mood is 1/1.', { record: false }) !== 'I looked at the pond.')
+    return 'filterAnswerRecentSay kept a meter'
+  if (becauseSentence('I want to walk to the board, and my mood is 1 out of 1.') !== 'Because I want to walk to the board.')
+    return 'the because line kept a meter'
+  if (becauseSentence('I want to sit because my energy is 8 out of 10.') !== 'Because I want to sit.')
+    return 'the because line kept a meter after because'
+  if (becauseSentence('my mood is 1 out of 1') !== '') return 'the because builder turned a meter-only reason into words it does not have'
+  const inner = emptyInnerLife()
+  const material = { insights: 1, dreams: 1, likes: 3, made: 1 }
+  if (addAnswer(inner, { words: 'My mood is 1 out of 1.', material }, new Date()).length) return 'the answer writer stored a meter-only answer'
+  const evs = addAnswer(inner, { words: 'I sat at the porch, and my mood is 1 out of 1.', material, at: '2026-12-22T21:10:00.000Z', state: s }, new Date('2026-12-22T21:10:00.000Z'))
+  if (!evs.length) return 'the answer writer refused a real answer that also had a meter'
+  const stored = inner.answers[inner.answers.length - 1]?.words ?? ''
+  if (stored !== 'I sat at the porch.' || meterFault(stored)) return `the stored answer still has a meter: ${stored}`
+  const old = blank() as any
+  old.journal = [{ at: '2026-12-22T19:30:21.570Z', day: 16, text: 'I sat at the porch, and my mood is 1 out of 1.', source: 'own' }]
+  old.answers = [{ id: 'a', at: '2026-12-22T19:31:00.000Z', words: 'My energy is 80 percent.' }]
+  old.recentSay = [{ at: '2026-12-22T19:32:00.000Z', sentence: 'My mood is 7 out of 10.' }]
+  old.decisions = [{ at: '2026-12-22T19:33:00.000Z', because: 'I want to look, and my mood is 1 out of 1.', think: 'My score is 7/10.' }]
+  old.dayReflection = { day: '2026-12-22', at: '2026-12-22T19:34:00.000Z', text: 'I sat at the porch. My mood is 1 out of 1.', lines: ['I sat at the porch. My mood is 1 out of 1.'] }
+  const fixed = tidyMeter(old)
+  if (fixed < 5) return `the stored meter repair changed too few rows: ${fixed}`
+  if (meterFault(old.journal[0].text) || meterFault(old.answers[0].words) || old.recentSay.some((r: any) => meterFault(r.sentence)))
+    return 'a stored row kept its meter'
+  if (meterFault(old.decisions[0].because) || meterFault(old.decisions[0].think)) return 'a stored decision kept its meter'
+  if (meterFault(old.dayReflection.text) || old.dayReflection.text !== 'I sat at the porch.') return `the stored reflection kept its meter: ${old.dayReflection.text}`
+  if (tidyMeter(old) !== 0) return 'the stored meter repair is not idempotent'
   return null
 })
 

@@ -15,6 +15,7 @@ import { isActLabel } from '../../shared/words'
 import { spotOf } from '../../shared/zoo'
 import { journalCopiesWonder, journalHasText, retainJournal } from './journal'
 import { journalHasPlanWord } from '../../shared/say'
+import { meterFault } from '../../shared/meter'
 import { perform } from './act'
 import { enqueuePendingPainting } from './easel'
 
@@ -253,8 +254,6 @@ export function reflectionFacts(state: CreatureState, now: Date): ReflectionFact
   }
 }
 
-const num = (n: number): string => (Number.isFinite(n) ? String(Math.round(n * 100) / 100) : '0')
-
 /** Build one real diary excerpt from the facts of the live state. */
 export function buildDiaryExcerpt(state: CreatureState, now: Date, slot: ExistenceSlot = existenceSlotOf(now)): string | null {
   const facts = reflectionFacts(state, now)
@@ -287,12 +286,9 @@ export function buildDiaryExcerpt(state: CreatureState, now: Date, slot: Existen
   if (facts.mindLine) add('mind', facts.mindLine)
 
   if (facts.feeling) {
-    add(
-      'feel',
-      `Right now I feel ${facts.feeling.key} most of all, and my mood is ${num(facts.mood)} out of 1`,
-    )
+    add('feel', `Right now ${facts.feeling.key} is the strongest of what I feel`)
   } else {
-    add('feel', `Right now my mood is ${num(facts.mood)} out of 1 and my energy is ${num(facts.energy)} out of 1`)
+    add('feel', 'Right now I feel steady, with no one feeling stronger than the rest')
   }
 
   if (facts.ahead) add('ahead', facts.ahead)
@@ -316,6 +312,7 @@ export function diaryExcerptFault(raw: unknown, state?: CreatureState): string {
   if (/[?]/.test(text)) return 'diary excerpt asks a question'
   if (/[{}[\]`]|https?:/i.test(text)) return 'diary excerpt holds machine text'
   if (/\bas an ai\b|\bplaceholder\b|\btodo\b|\blorem ipsum\b|\bxxx\b/i.test(text)) return 'diary excerpt holds a placeholder'
+  if (meterFault(text)) return 'diary excerpt reads like a meter'
   if (!/^[A-Z]/.test(text) || !/[.!]$/.test(text)) return 'diary excerpt is not whole sentences'
   if (!/\bI\b|\bmy\b/.test(text)) return 'diary excerpt is not first person'
   if (journalHasPlanWord(text)) return 'diary excerpt holds a plan word'

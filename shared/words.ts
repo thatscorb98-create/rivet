@@ -9,6 +9,8 @@
  */
 
 /** the thing, and the real verb for being busy with it */
+import { repairMeterText } from './meter'
+
 const VERB_OF: Record<string, string> = {
   pond: 'thinking',
   seat: 'sitting',
@@ -117,7 +119,7 @@ export function plainWriting(value: unknown): string {
       line = glued[1].trim() + tail
     }
   }
-  return line.replace(/\s+/g, ' ').trim()
+  return repairMeterText(line.replace(/\s+/g, ' ').trim())
 }
 
 /**

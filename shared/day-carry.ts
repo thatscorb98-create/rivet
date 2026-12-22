@@ -3,6 +3,7 @@ import { openProjectOf } from './projects'
 import { openWants } from './wants'
 import { plainActPhrase } from './say'
 import { filterAnswerRecentSay } from './recent-say'
+import { meterFault, repairMeterText } from './meter'
 
 /**
  * One day carrying into the next.
@@ -128,6 +129,7 @@ export function dayCloseLineGrounded(state: CreatureState, line: string, day: st
   const clean = cleanLine(line, 180)
   if (!clean || clean.split(/\s+/).length < 3) return false
   if (!/^[A-Z]/.test(clean) || !/[.!?]$/.test(clean) || /\?/.test(clean)) return false
+  if (meterFault(clean)) return false
   if (/[:;]/.test(clean)) return false
   if (clean.split(/(?<=[.!?])\s+/).filter(Boolean).length !== 1) return false
   if (CLOSE_IMPERATIVE.test(clean.replace(/^[^A-Za-z]+/, ''))) return false
@@ -195,6 +197,8 @@ export function buildDayCloseLines(
     if (own.length >= 2) break
   }
   const rawModel = splitCloseLines(opts.modelText)
+    .map((line) => repairMeterText(line))
+    .filter(Boolean)
   const modelLines = rawModel
     .filter((line) => dayCloseLineGrounded(state, line, day))
     .map((line) => fresh(line))

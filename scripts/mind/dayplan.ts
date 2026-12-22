@@ -17,6 +17,7 @@ import type { ModelCall } from './model'
 import { askNvidia, lineStopped } from './model'
 import { localDateKey, localHour } from './apply'
 import { plainWriting } from '../../shared/words'
+import { meterFault, repairMeterText } from '../../shared/meter'
 import { askMayRetry, askPartMatches, askPartText, askPartWhy, askTopicOf, openHisAsks, type HisAsk } from '../../shared/asks'
 import { GENERIC_PULL_NOTE, plainActPhrase, plainPartWhat, plainPauseNote, plainPlanWhyFor, sayLineBad } from '../../shared/say'
 import { applyCarryToPlan, buildDayCloseLines, openDayCarry, recordDayClose } from '../../shared/day-carry'
@@ -3026,6 +3027,25 @@ export function retrieveMemories(
   return { pull, items }
 }
 
+/** The way he feels now, in plain words for the reflection prompt. No scores. */
+const plainFeelingsNow = (state: CreatureState): string => {
+  const f = state.feelings
+  if (!f) {
+    const mood = Number.isFinite(state.mood) ? state.mood : 0.5
+    return mood >= 0.65 ? 'fairly good and steady' : mood <= 0.35 ? 'low and quiet' : 'steady'
+  }
+  const bits: string[] = []
+  if (f.joy >= 0.65) bits.push('glad')
+  else if (f.joy <= 0.3) bits.push('low on joy')
+  if (f.calm >= 0.65) bits.push('calm')
+  else if (f.calm <= 0.3) bits.push('restless')
+  if (f.energy >= 0.65) bits.push('full of energy')
+  else if (f.energy <= 0.3) bits.push('tired')
+  if (f.wonder >= 0.65) bits.push('curious')
+  if (f.fullness >= 0.65) bits.push('full')
+  return bits.length ? bits.join(', ') : 'steady, with nothing too strong'
+}
+
 /** The prompt for the one short reflection at his night. */
 export function reflectionPrompt(state: CreatureState, today: string): DayPlanPrompt {
   const deeds = (state.decisions ?? []).filter((d) => d && (d.action || d.result))
@@ -3063,10 +3083,7 @@ export function reflectionPrompt(state: CreatureState, today: string): DayPlanPr
     planLines.length ? `Your loose plan for today was:\n${planLines.join('\n')}` : '',
     droppedLines.length ? `Parts you let go of today:\n${droppedLines.join('\n')}` : '',
   ].filter(Boolean)
-  const f = state.feelings
-  const feelingLine = f
-    ? `fullness ${Math.round(f.fullness * 100)}, energy ${Math.round(f.energy * 100)}, wonder ${Math.round(f.wonder * 100)}, joy ${Math.round(f.joy * 100)}, calm ${Math.round(f.calm * 100)}`
-    : `mood ${Math.round(state.mood * 100)}`
+  const feelingLine = plainFeelingsNow(state)
 
   const system =
     'You are Rivet, a robot Pino-bird in a small computer world. At your night you write a short close on the day that really happened. ' +
@@ -3076,7 +3093,7 @@ export function reflectionPrompt(state: CreatureState, today: string): DayPlanPr
     'This close will be read tomorrow morning before you write your loose plan for the day, so keep it true and short. Answer with the lines only.'
   const user = [
     `It is night at the end of day ${state.day} (${today}).`,
-    `How you feel now out of 100: ${feelingLine}.`,
+    `How you feel now, in plain words, with no numbers or scores: ${feelingLine}.`,
     deedLines.length ? `Real things you did today, oldest first:\n${deedLines.join('\n')}` : 'Today you did not do a thing you can name.',
     wonderLines.length ? `What you wondered about today:\n${wonderLines.join('\n')}` : '',
     pictureLines.length ? `Pictures you made today:\n${pictureLines.join('\n')}` : '',
@@ -3101,7 +3118,8 @@ const cleanReflection = (raw: string | null): string => {
   if (/[{}]|https?:|\bjson\b|\bas an ai\b|\baction\s*:/i.test(text)) return ''
   const sentences = text.match(/[^.!?]+[.!?]+/g)?.map((s) => s.trim()) ?? [text.trim()]
   if (sentences.length > 4) text = sentences.slice(0, 4).join(' ')
-  text = text.slice(0, 600).trim()
+  text = repairMeterText(text).slice(0, 600).trim()
+  if (meterFault(text)) return ''
   return text
 }
 

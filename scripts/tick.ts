@@ -43,7 +43,7 @@ import { repairAnswerReadClaims, traceTruth, traceSummaryLine, untracedClaim } f
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, paintRunning, runBlock } from './mind/loop'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, retainJournal, tidyJournal } from './mind/journal'
-import { tidySpeech } from './mind/tidy'
+import { tidyMeter, tidySpeech } from './mind/tidy'
 import { applySignals, readSignals, waitingMessage, writeLive } from './signals'
 import { buildWishes, closeAsks, growPots, resolveOldWishes, upkeepObsessions } from './mind/wishes'
 import { lineReply, takeLines, workOf } from './mind/work'
@@ -335,6 +335,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   const workflowFixes = ensureWorkflow(state, now)
   if (workflowFixes) planFixes.push(`saved rhythm updated (${workflowFixes})`)
   const wonderFixes = tidyWonders(state, now)
+  const meterFixes = tidyMeter(state)
+  if (meterFixes) {
+    write(state)
+    console.log(`meter phrases: repaired ${meterFixes} stored line(s)`)
+  }
   const plainFixes = tidyPlainText(state)
   const journalFixes = tidyJournal(state)
   if (planFixes.length || wonderFixes.length || plainFixes.length || journalFixes.length) {

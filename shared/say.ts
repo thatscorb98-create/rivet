@@ -7,6 +7,7 @@
  * prefix glued to a fragment.
  */
 import { plainWriting } from './words'
+import { meterFault, repairMeterText } from './meter'
 import { placeInText, placesInText } from './places'
 import { cleanPaintName, dropWrongPaintTimeWord, paintLocalHour, paintNameAccepted, repairPaintSubject } from './painting'
 
@@ -60,7 +61,7 @@ export function journalHasPlanWord(value: unknown): boolean {
 /** Rewrite a diary line in his own words, with no plan-internal words. */
 export function plainJournalText(raw: unknown): string {
   let line = plainWriting(fixSayNames(clean(raw)))
-  if (!line) return ''
+  if (!line || meterFault(line)) return ''
   line = line
     .replace(/\b(?:the\s+)?block['\u2019]s work\b/gi, 'other things')
     .replace(/\bblocks\b/gi, 'stretches of time')
@@ -113,6 +114,7 @@ export function sayLineBad(value: unknown): boolean {
   if (decisionFrameBad(line)) return true
   if (/\band I am pausing my plan\b/i.test(line)) return true
   if (/\b(?:see|look at|watch|find|make|paint|hold|touch|want)\s+It\b/.test(line)) return true
+  if (meterFault(line)) return true
   if (/\b(?:the|a|an|to|of|for|and|with|at|on|in|from|about|my|your|its|is|are|was|were|but|or|so|because)\s*$/i.test(stripEnd(line))) return true
   return false
 }
@@ -646,8 +648,8 @@ const FINITE_VERB =
   /\b(?:is|are|was|were|am|has|have|had|do|does|did|can|could|will|would|should|may|might|must|want|wants|wanted|need|needs|needed|keep|keeps|kept|make|makes|made|take|takes|took|walk|walks|walked|stay|stays|stayed|sit|sits|sat|stand|stands|stood|look|looks|looked|see|sees|saw|think|thinks|thought|feel|feels|felt|go|goes|went|come|comes|came|get|gets|got|give|gives|gave|live|lives|lived|mean|means|meant|seem|seems|seemed|remain|remains|remained|become|becomes|became|find|finds|found|try|tries|tried|love|loves|loved|like|likes|liked)\b/i
 
 export function becauseSentence(raw: unknown): string {
-  const reason = clean(fixSayNames(raw)).replace(/[\s.!?]+$/, '').trim()
-  if (!reason) return ''
+  const reason = repairMeterText(clean(fixSayNames(raw))).replace(/[\s.!?]+$/, '').trim()
+  if (!reason || meterFault(reason)) return ''
   const lower = (text: string): string => (/^I(?:\b|')/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1))
   if (/^because\s+of\s+/i.test(reason)) {
     const rest = reason.replace(/^because\s+of\s+/i, '').trim()

@@ -17,6 +17,7 @@ import type { SandboxWork } from '../shared/sandbox'
 import type { YardChange } from '../shared/changes'
 import { stripLineOf, topLineOf } from '../shared/words'
 import { becauseSentence } from '../shared/say'
+import { repairMeterText } from '../shared/meter'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
 
 /** The parts of his file that the page reads and older files may not have. */
@@ -862,14 +863,15 @@ export async function startEnclosure(): Promise<void> {
       .reverse()
       .find((d) => String(d.because ?? '').trim() || String(d.think ?? '').trim())
     if (becauseBlock && becauseRule && becauseLine && becauseAge && becauseNext) {
-      if (why) {
-        const reason = String(why.because ?? '').trim() || String(why.think ?? '').trim()
+      const reason = why ? String(why.because ?? '').trim() || String(why.think ?? '').trim() : ''
+      const becauseText = becauseSentence(reason)
+      if (why && becauseText) {
         becauseBlock.hidden = false
         becauseRule.hidden = false
         putText(becauseLine, becauseSentence(reason))
         const atText = String(why.at ?? '')
         if (becauseAge.dataset.at !== atText) becauseAge.dataset.at = atText
-        const under = oneLine(why.result)
+        const under = repairMeterText(oneLine(why.result))
         becauseNext.hidden = !under
         putText(becauseNext, under)
       } else {
@@ -1213,7 +1215,7 @@ export async function startEnclosure(): Promise<void> {
       .filter((j) => j && typeof j.text === 'string' && !noise(j.text))
       .slice(-40)
       .reverse()
-      .map((j) => ({ day: Number(j.day ?? 0), time: clockOf(j.at), text: j.text.trim() }))
+      .map((j) => ({ day: Number(j.day ?? 0), time: clockOf(j.at), text: repairMeterText(j.text.trim()) }))
   }
 
   /** True for a line that is not his own words: an instruction of the old mind,

@@ -4,6 +4,7 @@ import { currentPlanPartWhat } from './dayplan'
 import { journalLineFromActs, journalLineFromTrace } from './pages'
 import { journalHasPlanWord, plainActPhrase, plainJournalText, plainPartWhat } from '../../shared/say'
 import { repairTenseBreak } from '../../shared/voice'
+import { meterFault } from '../../shared/meter'
 import { journalHasBlockEntry, journalPartOf, journalWindowOf } from './journal-window'
 
 /**
@@ -76,6 +77,7 @@ export function journalCopiesWonder(text: string, wonders?: { text?: string; wha
 export function journalSentenceGood(raw: unknown): boolean {
   const line = plainJournalText(raw)
   if (!line) return false
+  if (meterFault(line)) return false
   if (!/^[A-Z]/.test(line)) return false
   if (!/[.!?]$/.test(line)) return false
   // a thin intention is not a result: the page says what he really did
@@ -435,7 +437,7 @@ export function entryFor(args: {
     const kept = say.length > 24 ? sentences(prose).filter((s) => !flat(s).includes(say)) : sentences(prose)
     const text = kept.join(' ').trim()
     const dropped = kept.length < sentences(prose).length
-    if (text.length >= MIN_OWN && journalSentenceGood(text) && !journalCopiesWonder(text, args.wonders)) {
+    if (text.length >= MIN_OWN && journalSentenceGood(text) && !journalCopiesWonder(text, args.wonders) && !meterFault(text)) {
       return {
         text: text.slice(0, 400),
         source: 'glm',

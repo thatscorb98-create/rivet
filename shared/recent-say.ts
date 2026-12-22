@@ -1,5 +1,6 @@
 import type { CreatureState } from './types'
 import { cleanVoice } from './voice'
+import { meterFault, repairMeterText } from './meter'
 import { answerActKeys } from './repeat'
 import { plainActPhrase } from './say'
 import { placeLabelOf } from './places'
@@ -42,8 +43,8 @@ export function splitSaySentences(raw: unknown): string[] {
   const text = cleanVoice(raw)
   if (!text) return []
   return (text.match(/[^.!?]+[.!?]?/g) ?? [text])
-    .map((s) => cleanVoice(s))
-    .filter((s) => Boolean(s) && !isRefusalLine(s))
+    .map((s) => repairMeterText(cleanVoice(s)))
+    .filter((s) => Boolean(s) && !isRefusalLine(s) && !meterFault(s))
 }
 
 const ACT_WORDS_RE =
@@ -79,7 +80,7 @@ export function recentSayUsed(state: CreatureState | null | undefined, sentence:
 /** Add sentences he just said, newest first, and keep the cap. */
 export function rememberRecentSay(state: CreatureState | null | undefined, sentences: unknown[], at: string): void {
   if (!state) return
-  const clean = sentences.map((s) => cleanVoice(s)).filter((s) => Boolean(s) && !isRefusalLine(s))
+  const clean = sentences.map((s) => repairMeterText(cleanVoice(s))).filter((s) => Boolean(s) && !isRefusalLine(s) && !meterFault(s))
   if (!clean.length) return
   const when = String(at ?? '') || new Date().toISOString()
   const added = clean.map((sentence) => ({ at: when, sentence })).reverse()
