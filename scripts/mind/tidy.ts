@@ -1165,13 +1165,14 @@ export function tidySpeech(state: CreatureState): number {
     }
     if (a.at && fixed) repairedWordsByAt.set(String(a.at), fixed)
   }
-  // Compare sentences across the newest 121 answers, including the day
+  // Compare sentences across the newest 260 answers, including the day
   // boundary, so near-copy pairs lead with what is different and keep at most
-  // one repeated deed. This changes only the words field.
+  // one repeated deed. The extra margin keeps the newest 120 pairs repaired as
+  // new answers shift the window. This changes only the words field.
   const recentAll = answers
     .map((a, idx) => ({ a, idx, ms: Date.parse(String(a?.at ?? '')) || 0 }))
     .sort((x, y) => x.ms - y.ms || x.idx - y.idx)
-    .slice(-121)
+    .slice(-260)
   for (let i = 1; i < recentAll.length; i += 1) {
     const cur = recentAll[i]!.a
     const prev = recentAll[i - 1]!.a
