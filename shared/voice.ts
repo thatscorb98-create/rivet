@@ -20,6 +20,19 @@ export const cleanVoice = (raw: unknown): string =>
     .replace(/\s+([,.;:!?])/g, '$1')
     .trim()
 
+/** Fix the past-tense time-of-day break: "while it is deep night" -> "in the deep night". */
+export const repairTenseBreak = (raw: unknown): string => {
+  const s = cleanVoice(raw)
+  if (!s) return ''
+  return cleanVoice(
+    s.replace(/\bwhile it is (deep night|late afternoon|early morning|first light|morning|midday|afternoon|evening|night|dusk|dawn|sunset|twilight)\b/gi, (_m, part: string) => {
+      const p = part.toLowerCase()
+      if (p === 'midday' || p === 'dusk') return `at ${p}`
+      return `in the ${p}`
+    }),
+  )
+}
+
 const BAD_END_WORDS = new Set([
   'the', 'a', 'an', 'and', 'or', 'but', 'nor', 'so', 'yet', 'for', 'of', 'to', 'in', 'on', 'at',
   'by', 'with', 'from', 'as', 'into', 'onto', 'over', 'under', 'about', 'after', 'before', 'between',
@@ -157,6 +170,10 @@ export const isSummaryCloserSentence = (sentence: string): boolean => {
   if (/^(?:these acts|each act|every act|all these acts|all of these acts|all that|that is all|that is the whole)\b/i.test(s)) return true
   if (/^i (?:still )?do not know (?:why|what (?:they|it all|it|this all) means?)\b/i.test(s)) return true
   if (/^i only know (?:the count|the spot|what i did|where i was)\b/i.test(s)) return true
+  if (/\bno other meaning\b|\bmeaning to name\b/i.test(low)) return true
+  if (/\bis what i am\b/i.test(low)) return true
+  if (/^i have been (?:moving|walking)\b/i.test(s) && /\b(?:place to place|what i am)\b/i.test(low)) return true
+  if (/^the\b[^.]{1,40}\bstays\.?$/i.test(s)) return true
   if (/\b(?:is|are|became|becomes) how i stay\b/.test(low)) return true
   if (/\bthe doing of (?:it|this|that|those acts|these acts|them)\b/.test(low)) return true
   if (/\bbeyond (?:themselves|them|doing them|myself)\b/.test(low)) return true
@@ -189,6 +206,8 @@ const previousClosers = (previous: string[]): string[] =>
 /** Strip the summary clause from a one-sentence answer, keeping its real part. */
 const stripSummaryClause = (sentence: string): string => {
   let fixed = sentence
+  fixed = fixed.replace(/,\s*(?:and\s+)?[^,]*\bis what i am\b[\s\S]*$/i, '')
+  fixed = fixed.replace(/,\s*(?:and\s+)?[^,]*\bis how i stay\b[\s\S]*$/i, '')
   fixed = fixed.replace(
     /,\s*(?:and\s+)?(?:the doing of (?:it|this|that|those acts|these acts|them)|i (?:still )?do not know why|these (?:acts|actions)\b|each (?:act|action)\b)[\s\S]*$/i,
     '',
@@ -217,7 +236,7 @@ export type AnswerVoiceOpts = {
 export const repairAnswerText = (raw: unknown, opts: AnswerVoiceOpts = {}): string => {
   const original = cleanVoice(raw)
   if (!original) return ''
-  let text = stripTrailingUntilFragment(original)
+  let text = stripTrailingUntilFragment(repairTenseBreak(original))
   let sentences = splitSentences(text)
   if (!sentences.length) return ''
   const keepMin = 1

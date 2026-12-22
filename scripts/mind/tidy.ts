@@ -13,7 +13,7 @@ import { repairProjectMatch } from '../../shared/projects'
 import { buildDayCloseLines, dayCloseLineGrounded } from '../../shared/day-carry'
 import { buildRealDayPage, dayHasRealRows, journalLineFromTrace, journalLineNeedsProseFix } from './pages'
 import { tidyIntentionTrace } from './trace'
-import { isCurrentDayAt, repairAnswerText, repairStoredLikeThing, syncPlanGoalSteps } from '../../shared/voice'
+import { isCurrentDayAt, repairAnswerText, repairStoredLikeThing, repairTenseBreak, syncPlanGoalSteps } from '../../shared/voice'
 import { repairAnswerRepeats } from '../../shared/repeat'
 
 /**
@@ -1109,6 +1109,24 @@ export function tidySpeech(state: CreatureState): number {
   // last real act, invented number phrases are removed, like things are whole
   // phrases, and a plan with no real steps has no goal. Rows and fields stay.
   const answers = (state.answers ?? []) as { at?: string; words?: string }[]
+  // Every stored answer and answer trace row loses the past-tense time break,
+  // on every day. The change is field-limited to words and idempotent.
+  for (const a of answers) {
+    if (!a || typeof a.words !== 'string') continue
+    const fixed = repairTenseBreak(a.words)
+    if (fixed && fixed !== a.words) {
+      a.words = fixed
+      changed += 1
+    }
+  }
+  for (const t of (((state as unknown as { trace?: Record<string, unknown>[] }).trace) ?? [])) {
+    if (!t || t.action !== 'answer' || typeof t.words !== 'string') continue
+    const fixed = repairTenseBreak(t.words)
+    if (fixed && fixed !== t.words) {
+      t.words = fixed
+      changed += 1
+    }
+  }
   const currentAnswers = answers.filter((a) => a && typeof a.words === 'string' && isCurrentDayAt(a.at, state))
   const chronological = [...currentAnswers].sort((a, b) => (Date.parse(String(a.at ?? '')) || 0) - (Date.parse(String(b.at ?? '')) || 0))
   const repairedWordsByAt = new Map<string, string>()
@@ -1126,8 +1144,15 @@ export function tidySpeech(state: CreatureState): number {
     })
     if (fixed) {
       const priorTwo = chronological.slice(Math.max(0, i - 2), i).map((x) => ({ at: x.at, words: String(x.words ?? '') }))
-      fixed = repairAnswerRepeats(fixed, priorTwo, state, a.at)
+      const isLatest = i === chronological.length - 1
+      fixed = repairAnswerRepeats(fixed, priorTwo, state, a.at, isLatest)
       fixed = repairAnswerText(fixed, { previous, state, repairDigits: true, repairEndings: true })
+      if (isLatest) {
+        // The list guard can make the answer a two-act line; run it again on
+        // that result so the repair reaches the same fixed point in one pass.
+        const again = repairAnswerRepeats(fixed, priorTwo, state, a.at, true)
+        if (again && again !== fixed) fixed = repairAnswerText(again, { previous, state, repairDigits: true, repairEndings: true })
+      }
     }
     if (fixed && fixed !== a.words) {
       a.words = fixed
@@ -1156,7 +1181,7 @@ export function tidySpeech(state: CreatureState): number {
           .filter((x) => (Date.parse(String(x.at ?? '')) || 0) < (Date.parse(String(t.at ?? '')) || 0))
           .slice(-2)
           .map((x) => ({ at: x.at, words: String(x.words ?? '') }))
-        fixed = repairAnswerRepeats(fixed, priorTwo, state, String(t.at ?? ''))
+        fixed = repairAnswerRepeats(fixed, priorTwo, state, String(t.at ?? ''), false)
         fixed = repairAnswerText(fixed, {
           previous: recentAnswerWords,
           state,

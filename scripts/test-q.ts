@@ -111,10 +111,10 @@ import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWon
 import { plainWriting } from '../shared/words'
 import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
-import { answerCloserOf, answerVoiceFault, lineEndsOnFragment, likeThingVoiceFault, repairAnswerText, repairLikeThing, repairStoredLikeThing, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
-import { answerActKeys, answerRepeatFault, repairAnswerRepeats, worldChangeBlockAt } from '../shared/repeat'
+import { answerCloserOf, answerVoiceFault, lineEndsOnFragment, likeThingVoiceFault, repairAnswerText, repairLikeThing, repairStoredLikeThing, repairTenseBreak, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
+import { answerActKeys, answerListRepeatFault, answerRepeatFault, repairAnswerRepeats, worldChangeBlockAt } from '../shared/repeat'
 import { buildRealDayPage, dayHasRealRows, journalLineFromActs, journalLineFromTrace, journalLineNeedsOutcomeFix, journalLineNeedsProseFix, outcomeSentenceFault, pageEvents, pageIsRealDay, pageTitleIsRealDay } from './mind/pages'
-import { daySummarySentence, entryFor, journalClaimsMissedRead, journalCopiesWonder, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
+import { daySummarySentence, entryFor, journalClaimsMissedRead, journalCopiesWonder, journalEntryAllowed, journalSentenceGood, repairMissedJournalWrite, repairMissingJournal, retainJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, ensureDayDream, ensureOwnAspirations, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
 import { dayCarryBecause, dayCloseLineGrounded, closeHistoryOf, markDayCarryUsed, moodBandOf, openDayCarry, recordDayClose } from '../shared/day-carry'
 import { OWN_NOTICE_MAX_PER_DAY, markOwnNoticeFollowed, ownNoticesOn, ownThingNoticeCandidate, ownThingsOf, recordOwnThingNotice } from '../shared/own-things'
@@ -21755,3 +21755,202 @@ check(568, 'the q69 repeat repair keeps fields and rows, leaves the rest alone, 
   return null
 })
 
+
+const q70Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q70-journal.json'), 'utf8')) as CreatureState
+
+// Check 569: the q70 fixture is the named 09:54 tick and stores the five open
+// faults: no day 16 journal row with a refused 09:52 write, old tense breaks,
+// the 97 ring count with its real state field, and the two bad answer endings.
+check(569, 'the q70 fixture is the named 09:54 tick and stores the journal, tense, closer and act-list faults', () => {
+  const s = q70Raw() as any
+  if (s.lastTick !== '2026-12-22T09:54:10.872Z') return `the q70 tick is ${s.lastTick}`
+  if (s.day !== 16 || s.localDate !== '2026-12-22') return `the q70 day is ${s.day}/${s.localDate}`
+  if ((s.journal ?? []).length !== 3 || (s.journal ?? []).some((j: any) => j.day === 16))
+    return 'the q70 fixture does not hold three old journal rows and no day 16 row'
+  const write = (s.trace ?? []).find((t: any) => t.action === 'write' && t.at === '2026-12-22T09:52:16.889Z')
+  if (!write || write.refused !== true) return 'the q70 fixture lost the refused 09:52 journal write'
+  const tense = (s.answers ?? []).filter((a: any) => /while it is /i.test(String(a.words ?? '')))
+  if (tense.length < 4) return `the q70 fixture holds only ${tense.length} old tense breaks`
+  const a10 = (s.answers ?? []).find((a: any) => a.at === '2026-12-22T09:10:18.291Z')
+  if (!a10 || !/watched 97 rings spread/.test(a10.words)) return 'the q70 09:10 answer lost its 97 rings count'
+  if (s.world?.keepsakes?.pondtree?.ripples !== 97) return `the q70 state does not hold 97 ripples: ${s.world?.keepsakes?.pondtree?.ripples}`
+  const a38 = (s.answers ?? []).find((a: any) => a.at === '2026-12-22T09:38:24.410Z')
+  if (!a38 || !/no other meaning|tray stays/.test(a38.words)) return 'the q70 09:38 answer lost its closer tail'
+  const a46 = (s.answers ?? []).find((a: any) => a.at === '2026-12-22T09:46:46.890Z')
+  if (!a46 || !/is what I am/.test(a46.words)) return 'the q70 09:46 answer lost its identity closer'
+  return null
+})
+
+// Check 570: a new write lands on day 16 even with the old day 15 row in the
+// same clock window, and journal retention keeps at least one whole day, drops
+// oldest first, and never drops the current day's newest row.
+check(570, 'a day 16 journal write lands and retention keeps one whole day without dropping the newest current row', () => {
+  const s = q70Raw() as any
+  const at = new Date('2026-12-22T09:55:00.000Z')
+  const words = 'I wrote a new line in my journal after the long night.'
+  if (!journalEntryAllowed({ day: s.day, journal: s.journal, plan: s.plan, wonders: s.wonders }, words, at.toISOString()))
+    return 'the day 16 journal entry is still refused by an older day row'
+  const out = perform({ state: s, soul: defaultSoul(), action: 'write', params: { words }, now: at, secs: 20 } as any)
+  if (!out.success) return `the day 16 journal write failed: ${out.message}`
+  const rows = (s.journal ?? []) as any[]
+  if (rows.length !== 4) return `the journal holds ${rows.length} rows after one write, not four`
+  const last = rows[rows.length - 1]
+  if (last.day !== 16 || last.at !== at.toISOString() || last.text !== words)
+    return `the day 16 journal row is wrong: ${JSON.stringify(last)}`
+  if (rows.filter((j) => j.day === 15).length !== 3) return 'the write dropped an old day 15 row'
+  // The same window now refuses a second line, so one entry per part still holds.
+  const again = perform({ state: s, soul: defaultSoul(), action: 'write', params: { words: 'I tried to write another line in the same window.' }, now: new Date('2026-12-22T09:56:00.000Z'), secs: 20 } as any)
+  if (again.success) return 'a second journal line in the same window was allowed'
+  if ((s.journal ?? []).length !== 4) return 'the refused second write changed the journal'
+  const mk = (n: number, day: number, prefix: string) =>
+    Array.from({ length: n }, (_, i) => ({
+      at: `2026-12-${String(day === 15 ? 21 : 22).padStart(2, '0')}T${day === 15 ? '05' : '10'}:${String(i % 60).padStart(2, '0')}:00.000Z`,
+      day,
+      block: prefix,
+      text: `${prefix} ${i}`,
+      source: 'own',
+    }))
+  // 24 rows is the smaller cap: 3 old day rows plus 30 current rows keeps 24
+  // current rows, drops the oldest, and keeps the newest.
+  const kept = retainJournal([...mk(3, 15, 'old'), ...mk(30, 16, 'new')], { day: 16 })
+  if (kept.length !== 24) return `retention kept ${kept.length} rows, not 24`
+  if (kept.some((j) => j.day === 15)) return 'retention kept an old day row over the 24-row cap'
+  if (kept[0]?.text !== 'new 6') return `retention dropped the wrong oldest row: ${kept[0]?.text}`
+  if (kept[kept.length - 1]?.text !== 'new 29') return 'retention dropped the newest current row'
+  // The smaller current-plus-last-full-day set is kept whole when under 24.
+  const small = retainJournal([...mk(3, 15, 'old'), ...mk(2, 16, 'new')], { day: 16 })
+  if (small.length !== 5) return `retention dropped rows when the whole set is under 24: ${small.length}`
+  // Five current rows plus a 25-row last day keeps all five current rows and
+  // only the newest old rows up to the 24 cap.
+  const mixed = retainJournal([...mk(25, 15, 'old'), ...mk(5, 16, 'new')], { day: 16 })
+  if (mixed.length !== 24) return `mixed retention kept ${mixed.length} rows, not 24`
+  if (mixed.filter((j) => j.day === 16).length !== 5) return 'mixed retention dropped a current-day row before the 24 cap'
+  if (!mixed.some((j) => j.text === 'new 4')) return 'mixed retention dropped the newest current row'
+  const repaired = q70Raw() as any
+  const fixes = repairMissedJournalWrite(repaired)
+  if (!fixes.length) return 'the refused 09:52 journal write was not restored'
+  const restored = (repaired.journal ?? []).find((j: any) => j.at === '2026-12-22T09:52:16.889Z')
+  if (!restored || restored.day !== 16 || (repaired.journal ?? []).length !== 4)
+    return `the restored journal row is wrong: ${JSON.stringify(restored)}`
+  if (repairMissedJournalWrite(repaired).length) return 'the restored journal write is not idempotent'
+  if (tidyJournal(repaired).length) return 'journal tidy removed the restored day 16 row'
+  return null
+})
+
+// Check 571: the sitting line says "in the time" after a past tense, and the
+// old stored tense breaks are repaired on creature rows and stay idempotent.
+check(571, 'the sitting template has no while-it-is break and the stored tense answers are repaired', () => {
+  for (const [before, after] of [
+    ['while it is deep night', 'in the deep night'],
+    ['while it is late afternoon', 'in the late afternoon'],
+    ['while it is morning', 'in the morning'],
+  ] as const) {
+    const got = repairTenseBreak(`I sat at the porch and looked out over the yard ${before}.`)
+    if (got !== `I sat at the porch and looked out over the yard ${after}.`) return `tense repair gave ${got}`
+  }
+  const now = new Date('2026-12-22T09:55:00.000Z')
+  const blankState = blank() as any
+  blankState.place = 'porch'
+  blankState.spot = { x: spotOf('porch').x, z: spotOf('porch').z }
+  blankState.hour = 4.9
+  const sit = perform({ state: blankState, soul: defaultSoul(), action: 'sit', params: {}, now, secs: 20 } as any)
+  if (!sit.success) return `the sitting act failed: ${sit.message}`
+  if (/while it is/i.test(sit.message)) return `the sitting template still has a tense break: ${sit.message}`
+  if (!/in the (?:deep night|night|early morning|morning|late afternoon|afternoon|evening)\b/.test(sit.message))
+    return `the sitting template does not say in the time: ${sit.message}`
+  const s = q70Raw() as any
+  if (tidySpeech(s) < 1) return 'the q70 stored voice rows were not repaired'
+  if (tidySpeech(s) !== 0) return 'the q70 stored voice repair is not idempotent'
+  const expected: [string, string][] = [
+    ['2026-12-21T22:01:29.077Z', 'in the late afternoon'],
+    ['2026-12-21T08:58:52.853Z', 'in the deep night'],
+    ['2026-12-19T13:58:50.732Z', 'in the morning'],
+    ['2026-12-17T15:09:09.580Z', 'in the morning'],
+  ]
+  for (const [at, phrase] of expected) {
+    const a = (s.answers ?? []).find((x: any) => x.at === at)
+    if (!a) return `the stored answer ${at} vanished`
+    if (/while it is/i.test(a.words)) return `the stored answer ${at} keeps the tense break: ${a.words}`
+    if (!a.words.includes(phrase)) return `the stored answer ${at} lacks "${phrase}": ${a.words}`
+  }
+  for (const a of s.answers ?? []) if (typeof a.words === 'string' && /while it is/i.test(a.words)) return `an answer keeps while it is: ${a.words}`
+  for (const t of s.trace ?? []) if (t.action === 'answer' && /while it is/i.test(String(t.words ?? ''))) return `a trace answer keeps while it is: ${t.words}`
+  return null
+})
+
+// Check 572: the 97 ring count is sourced from state, the abstract-meaning and
+// identity closers leave the q70 answers, and the repeated two-act list leads
+// with what is different instead.
+check(572, 'the q70 97 count is sourced, abstract and identity closers are dropped, and a repeated act list leads with what is different', () => {
+  const s = q70Raw() as any
+  if (s.world?.keepsakes?.pondtree?.ripples !== 97) return 'the q70 state does not hold 97 ripples'
+  const a10 = (s.answers ?? []).find((a: any) => a.at === '2026-12-22T09:10:18.291Z')
+  if (!a10 || !/watched 97 rings spread/.test(a10.words)) return 'the sourced 97 count was lost'
+  if (unsourcedDigitFault(a10.words, s)) return 'the sourced 97 count was called unsourced'
+  const emptyState = { ...s, world: { ...s.world, keepsakes: { ...s.world.keepsakes, pondtree: { ...s.world.keepsakes.pondtree, ripples: 0 } } } }
+  if (!unsourcedDigitFault('I watched 97 rings spread.', emptyState)) return 'an unsourced 97 count was accepted'
+  tidySpeech(s)
+  const a38 = (s.answers ?? []).find((a: any) => a.at === '2026-12-22T09:38:24.410Z')
+  if (!a38) return 'the 09:38 answer vanished'
+  if (/no other meaning|meaning to name|tray stays|what i am/i.test(a38.words)) return `the 09:38 answer keeps an abstract closer: ${a38.words}`
+  if (answerCloserOf(a38.words) !== '') return `the 09:38 answer still has a closer: ${a38.words}`
+  if (answerVoiceFault(a38.words, s)) return `the 09:38 answer has a voice fault: ${answerVoiceFault(a38.words, s)}`
+  if (!/sowed seeds into a warm tray/i.test(a38.words)) return 'the 09:38 answer lost its real act'
+  const a46 = (s.answers ?? []).find((a: any) => a.at === '2026-12-22T09:46:46.890Z')
+  if (!a46) return 'the 09:46 answer vanished'
+  if (/what i am|placing of each seed/i.test(a46.words)) return `the 09:46 answer keeps an identity closer: ${a46.words}`
+  if (/pressed|sowed|seed tray/i.test(a46.words)) return `the 09:46 answer still leads with the repeated seed list: ${a46.words}`
+  if (!/^I watered\b/i.test(a46.words)) return `the 09:46 answer does not lead with what is different: ${a46.words}`
+  if (answerRepeatFault(a46.words, [a38], s)) return `the 09:46 answer still repeats an act list: ${answerRepeatFault(a46.words, [a38], s)}`
+  if (answerListRepeatFault(a46.words, a38)) return 'the 09:46 answer repeats the 09:38 act list'
+  // A multi-act answer repeating the previous answer's acts keeps only the
+  // different clause, even when a real change happened in between.
+  const prev = { at: '2026-12-22T09:38:24.410Z', words: 'I sowed a seed tray in the greenhouse and watered the soil.' }
+  const raw = 'I watered the soil and sowed a seed tray in the greenhouse. I looked at the porch and the pot.'
+  const fixed = repairAnswerRepeats(raw, [prev], s, '2026-12-22T09:46:46.890Z')
+  if (/seed tray|sowed|watered/i.test(fixed)) return `the repeated act list stayed in the answer: ${fixed}`
+  if (!/^I looked at the porch and the pot\.$/.test(fixed)) return `the answer does not lead with the different act: ${fixed}`
+  if (answerRepeatFault(fixed, [prev], s)) return `the repaired answer still has a repeat fault: ${fixed}`
+  // The existing guard is not weakened: one repeated act without a real change still drops.
+  const noChange = { ...s, decisions: [] }
+  const guarded = repairAnswerRepeats('I sat at the porch.', [{ at: '2026-12-22T09:40:00.000Z', words: 'I sat at the porch.' }], noChange, '2026-12-22T09:46:00.000Z')
+  if (/sat at the porch/i.test(guarded)) return `the old repeat guard was weakened: ${guarded}`
+  return null
+})
+
+// Check 573: q70 stored repair keeps its row counts and answer fields limited
+// to words, leaves the journal rows alone, and runs clean a second time.
+check(573, 'the q70 stored repair is field-limited to answer words and is idempotent', () => {
+  const raw = q70Raw() as any
+  const s = q70Raw() as any
+  if (tidySpeech(s) < 1) return 'the q70 stored repair changed nothing'
+  if (tidySpeech(s) !== 0) return 'the q70 stored repair is not idempotent'
+  for (const key of ['answers', 'trace', 'journal', 'made', 'dayCloses', 'dayReflections']) {
+    const a = raw[key] ?? []
+    const b = s[key] ?? []
+    if (a.length !== b.length) return `row count changed for ${key}: ${a.length} -> ${b.length}`
+  }
+  if (JSON.stringify((s.journal ?? []).map((j: any) => [j.at, j.day, j.block, j.text, j.source])) !== JSON.stringify((raw.journal ?? []).map((j: any) => [j.at, j.day, j.block, j.text, j.source])))
+    return 'the q70 stored repair changed a journal row'
+  const rawAnswers = new Map((raw.answers ?? []).map((a: any) => [a.id, a]))
+  for (const a of s.answers ?? []) {
+    const old: any = rawAnswers.get(a.id)
+    if (!old) return `repair added answer row ${a.id}`
+    const strip = (o: any) => { const c = { ...o }; delete c.words; return c }
+    if (JSON.stringify(strip(old)) !== JSON.stringify(strip(a))) return `answer fields changed for ${a.id}`
+  }
+  const rawTrace = raw.trace ?? []
+  for (let i = 0; i < rawTrace.length; i += 1) {
+    const old = rawTrace[i]
+    const now = s.trace[i]
+    if (!old || typeof old !== 'object') continue
+    if (old.action === 'answer') {
+      const strip = (o: any) => { const c = { ...o }; delete c.words; return c }
+      if (JSON.stringify(strip(old)) !== JSON.stringify(strip(now))) return `trace answer fields changed for ${old.at}`
+    } else if (JSON.stringify(old) !== JSON.stringify(now)) {
+      return `repair changed a non-answer trace row at ${old.at}`
+    }
+  }
+  return null
+})

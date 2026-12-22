@@ -42,7 +42,7 @@ import { flushPaintQueue, judgePendingPaintings, repairPaintRecords, settlePendi
 import { repairAnswerReadClaims, traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, paintRunning, runBlock } from './mind/loop'
-import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
+import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, retainJournal, tidyJournal } from './mind/journal'
 import { tidySpeech } from './mind/tidy'
 import { applySignals, readSignals, waitingMessage, writeLive } from './signals'
 import { buildWishes, closeAsks, growPots, resolveOldWishes, upkeepObsessions } from './mind/wishes'
@@ -848,10 +848,10 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     const write = (text: string, source: 'glm' | 'own'): void => {
       const at = new Date().toISOString()
       const safeText = plainJournalText(text)
-      if (!safeText || !journalSentenceGood(safeText) || journalHasPlanWord(safeText) || journalClaimsMissedRead(next, safeText) || !journalEntryAllowed({ journal: next.journal, plan: next.plan, wonders: next.wonders }, safeText, at)) return
+      if (!safeText || !journalSentenceGood(safeText) || journalHasPlanWord(safeText) || journalClaimsMissedRead(next, safeText) || !journalEntryAllowed({ day: next.day, journal: next.journal, plan: next.plan, wonders: next.wonders }, safeText, at)) return
       const block = plainJournalText(plainJournalBlock(currentPlanPartWhat(next.plan) || plan?.goal || 'a day'))
       const entry: Entry = { at, day: next.day, block, text: safeText, source }
-      next.journal = [...(next.journal ?? []), entry].slice(-24)
+      next.journal = retainJournal([...(next.journal ?? []), entry], next)
     }
     const lastProse = [...(next.journal ?? [])]
       .reverse()
@@ -865,7 +865,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       summary: daySummarySentence(next),
       wonders: next.wonders,
     })
-    if (entry && !isActLabel(entry.text) && journalEntryAllowed({ journal: next.journal, plan: next.plan, wonders: next.wonders }, entry.text, new Date().toISOString())) {
+    if (entry && !isActLabel(entry.text) && journalEntryAllowed({ day: next.day, journal: next.journal, plan: next.plan, wonders: next.wonders }, entry.text, new Date().toISOString())) {
       write(entry.text, entry.source)
       console.log(`journal (${entry.source}): ${entry.text.slice(0, 140)}${entry.note ? ` [${entry.note}]` : ''}`)
     } else console.log('journal: no new line for this window, so nothing is written.')

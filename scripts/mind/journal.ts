@@ -1,8 +1,9 @@
 import { sameSentence } from './decide'
 import { localDateKey, localHour } from './apply'
-import { planWindowOfTime } from './dayplan'
+import { currentPlanPartWhat, planWindowOfTime } from './dayplan'
 import { journalLineFromActs, journalLineFromTrace } from './pages'
 import { journalHasPlanWord, plainActPhrase, plainJournalText, plainPartWhat } from '../../shared/say'
+import { repairTenseBreak } from '../../shared/voice'
 
 /**
  * What goes in his journal for this block.
@@ -37,11 +38,17 @@ type JournalState = {
   hour?: number
   localDate?: string
   day?: number
-  decisions?: { at?: string; action?: string; params?: Record<string, string>; place?: string; changes?: { place?: string }; ok?: boolean }[]
+  decisions?: { at?: string; action?: string; params?: Record<string, string>; place?: string; changes?: { place?: string }; ok?: boolean; result?: string }[]
   wonders?: { text?: string; what?: string }[]
 }
 
 const flat = (text: string): string => text.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+
+const cleanPlainResult = (raw: unknown): string => {
+  const first = String(raw ?? '').trim().split(/(?<=[.!?])\s+/)[0] ?? ''
+  if (!/^You\b/i.test(first) || /\d/.test(first)) return ''
+  return repairTenseBreak(first.replace(/^You\b/i, 'I'))
+}
 
 /**
  * True when a journal line copies a wonder line: the fixed frame, a wonder
@@ -128,20 +135,73 @@ export function journalHasText(journal: { text?: string }[] | undefined, text: s
 }
 
 /**
+ * Keep the journal at least one whole day: 24 rows, or every current-day row
+ * plus the last full day, whichever is smaller. Drop oldest first only after
+ * that, and never drop the current day's newest row.
+ */
+export function retainJournal<T extends JournalLike>(
+  rows: T[],
+  state?: { day?: number; localDate?: string } | null,
+): T[] {
+  const list = (Array.isArray(rows) ? rows : []).filter(Boolean)
+  const currentDay = Number.isFinite(Number(state?.day)) ? Number(state?.day) : null
+  if (currentDay === null) return list.slice(-24)
+  const dayOf = (row: T): number | null => {
+    const n = Number(row?.day)
+    return Number.isFinite(n) ? n : null
+  }
+  const current = list.filter((row) => dayOf(row) === currentDay)
+  if (!current.length) return list.slice(-24)
+  const previousDays = [...new Set(list.map(dayOf).filter((d): d is number => d !== null && d < currentDay))].sort((a, b) => b - a)
+  const lastDay = previousDays.length ? previousDays[0]! : null
+  const lastFull = lastDay === null ? [] : list.filter((row) => dayOf(row) === lastDay)
+  const limit = Math.max(1, Math.min(24, current.length + lastFull.length))
+  if (list.length <= limit) return list
+  const newestAt = Math.max(...current.map((row) => Date.parse(String(row.at ?? '')) || 0))
+  const kept = [...list]
+  while (kept.length > limit) {
+    let removeAt = -1
+    let oldest = Infinity
+    for (let i = 0; i < kept.length; i += 1) {
+      const row = kept[i]!
+      const at = Date.parse(String(row.at ?? '')) || 0
+      const newestCurrent = dayOf(row) === currentDay && at === newestAt
+      if (newestCurrent) continue
+      if (at < oldest) {
+        oldest = at
+        removeAt = i
+      }
+    }
+    if (removeAt < 0) break
+    kept.splice(removeAt, 1)
+  }
+  return kept
+}
+
+const sameJournalDay = (state: { day?: number }, entry: { day?: number }): boolean => {
+  const a = Number(state?.day)
+  const b = Number(entry?.day)
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return true
+  return a === b
+}
+
+/**
  * True when the journal already has an entry in this five-minute block window
- * or in the same real part of the day.
+ * or in the same real part of the day. An older day's row never blocks today.
  */
 export function journalHasBlockEntry(
   state: {
-    journal?: { at?: string; text?: string }[]
+    day?: number
+    journal?: { at?: string; day?: number; text?: string }[]
     plan?: { startedAt?: string; endsAt?: string; parts?: NonNullable<PlanLike>['parts'] } | null
   },
   at: string,
 ): boolean {
+  const rows = (state.journal ?? []).filter((j) => sameJournalDay(state, j ?? {}))
   const start = Date.parse(String(state.plan?.startedAt ?? ''))
   const end = Date.parse(String(state.plan?.endsAt ?? ''))
   if (Number.isFinite(start) && Number.isFinite(end) && end > start) {
-    const inBlock = (state.journal ?? []).some((j) => {
+    const inBlock = rows.some((j) => {
       const when = Date.parse(String(j?.at ?? ''))
       return Number.isFinite(when) && when >= start && when <= end
     })
@@ -149,7 +209,7 @@ export function journalHasBlockEntry(
   }
   const partKey = journalPartOf(state, at)
   if (!partKey) return false
-  return (state.journal ?? []).some((j) => journalPartOf(state, String(j?.at ?? '')) === partKey)
+  return rows.some((j) => journalPartOf(state, String(j?.at ?? '')) === partKey)
 }
 
 /** True when a journal line claims a reading and no real readable lookup exists. */
@@ -164,7 +224,8 @@ export function journalClaimsMissedRead(
 /** One journal entry per part of the day, a full sentence, and never the same text twice. */
 export function journalEntryAllowed(
   state: {
-    journal?: { at?: string; text?: string }[]
+    day?: number
+    journal?: { at?: string; day?: number; text?: string }[]
     plan?: { startedAt?: string; endsAt?: string; parts?: NonNullable<PlanLike>['parts'] } | null
     wonders?: { text?: string; what?: string }[]
   },
@@ -197,6 +258,7 @@ export function repairMissingJournal(state: JournalState, now: Date = new Date()
     const whatKey = flat(plainPartWhat(part.what))
     const list = Array.isArray(state.journal) ? state.journal : []
     const hasEntry = list.some((j) => {
+      if (!sameJournalDay(state, j ?? {})) return false
       const when = Date.parse(String(j?.at ?? ''))
       if (!Number.isFinite(when)) return false
       const h = localHour(new Date(when))
@@ -245,9 +307,71 @@ export function repairMissingJournal(state: JournalState, now: Date = new Date()
     }
     if (!journalSentenceGood(text) || journalHasPlanWord(text)) text = 'I kept to my day in the yard and did what I could.'
     if (journalHasText(list, text)) continue
-    state.journal = [...list, { at, day: state.day ?? 0, block: plainPartWhat(part.what), text, source: 'own' }].slice(-24)
+    state.journal = retainJournal([...list, { at, day: state.day ?? 0, block: plainPartWhat(part.what), text, source: 'own' }], state)
     changes.push(`wrote a journal line for the closed ${label} part from his real acts`)
   }
+  return changes
+}
+
+/**
+ * A real write today that was refused only because an older day's row filled
+ * the same window gets its journal row back. The words come from the refused
+ * decision when the state holds them, else from the day's real acts.
+ */
+export function repairMissedJournalWrite(
+  state: JournalState & {
+    trace?: { at?: string; action?: string; place?: string; refused?: boolean; why?: string }[]
+    decisions?: { at?: string; action?: string; params?: Record<string, string>; ok?: boolean; result?: string }[]
+  },
+  now: Date = new Date(),
+): string[] {
+  const changes: string[] = []
+  const list = Array.isArray(state.journal) ? state.journal : []
+  const currentDay = Number(state.day)
+  if (!Number.isFinite(currentDay)) return changes
+  if (list.some((j) => j && Number(j.day) === currentDay)) return changes
+  const dayKey = state.localDate || localDateKey(now)
+  const writes = (state.trace ?? []).filter((t) => {
+    if (!t || t.action !== 'write' || t.place !== 'journal') return false
+    const when = Date.parse(String(t.at ?? ''))
+    if (!Number.isFinite(when)) return false
+    return localDateKey(new Date(when)) === dayKey
+  })
+  const last = writes[writes.length - 1]
+  if (!last?.at) return changes
+  const at = String(last.at)
+  const decision = [...(state.decisions ?? [])]
+    .reverse()
+    .find((d) => d && d.action === 'write' && d.at === at)
+  let text = plainJournalText(decision?.params?.words ?? '')
+  let allowed = Boolean(text && journalSentenceGood(text) && journalEntryAllowed({ day: state.day, journal: state.journal, plan: state.plan, wonders: state.wonders }, text, at))
+  if (!allowed) {
+    // His written words were refused because they copied a stored wonder: use
+    // the last few real decision results before the write instead.
+    const cutoff = Date.parse(at)
+    const recent = (state.decisions ?? [])
+      .filter((d) => {
+        if (!d || d.ok === false || d.action === 'write' || !d.result || !d.at) return false
+        const when = Date.parse(String(d.at))
+        if (!Number.isFinite(when) || !Number.isFinite(cutoff) || when > cutoff) return false
+        return localDateKey(new Date(when)) === dayKey
+      })
+      .slice(-3)
+    const parts = recent
+      .map((d) => cleanPlainResult(d.result))
+      .filter((line): line is string => Boolean(line))
+    if (parts.length) {
+      const built = repairTenseBreak(parts.join(' '))
+      if (built && journalSentenceGood(built)) {
+        text = built
+        allowed = journalEntryAllowed({ day: state.day, journal: state.journal, plan: state.plan, wonders: state.wonders }, text, at)
+      }
+    }
+  }
+  if (!text || !journalSentenceGood(text) || !allowed) return changes
+  const block = plainJournalText(plainPartWhat(currentPlanPartWhat(state.plan as never) || state.plan?.goal || 'a day'))
+  state.journal = retainJournal([...list, { at, day: currentDay, block, text, source: 'own' as const }], state)
+  changes.push(`restored the refused journal write at ${at}`)
   return changes
 }
 
@@ -278,8 +402,11 @@ export function tidyJournal(state: JournalState): string[] {
     }
     if (text !== rawText) changes.push(`diary words: ${text.slice(0, 80)}`)
     const block = typeof entry.block === 'string' ? plainJournalText(entry.block) : entry.block
-    const partKey = journalPartOf(state, String(entry.at ?? ''))
-    const blockKey = flat(String(block ?? ''))
+    const partOf = journalPartOf(state, String(entry.at ?? ''))
+    const dayKeyPart = typeof entry.day === 'number' && Number.isFinite(entry.day) ? String(entry.day) : ''
+    const partKey = partOf ? `${dayKeyPart}|${partOf}` : ''
+    const flatBlock = flat(String(block ?? ''))
+    const blockKey = flatBlock ? `${dayKeyPart}|${flatBlock}` : ''
     const key = flat(text)
     if (!key || seenText.has(key) || (partKey && seenPart.has(partKey)) || (blockKey && seenBlock.has(blockKey))) {
       changes.push(`dropped duplicate journal line "${text.slice(0, 60)}"`)

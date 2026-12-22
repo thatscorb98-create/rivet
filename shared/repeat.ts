@@ -1,7 +1,7 @@
 import type { CreatureState } from './types'
 import { keepsakesOf } from './keepsakes'
 import { sandboxOf } from './sandbox'
-import { cleanVoice } from './voice'
+import { cleanVoice, isSummaryCloserSentence } from './voice'
 
 /**
  * Repeat guards for the world and for his answers.
@@ -67,6 +67,7 @@ export const ANSWER_ACT_PATTERNS: AnswerActPattern[] = [
   { key: 'fire', label: 'the fire pit', re: /\b(?:tended|tend|fire\s*pit|kindling)\b/i },
   { key: 'weed', label: 'weeding', re: /\b(?:weeded|weed|weeding|pulled weeds)\b/i },
   { key: 'water', label: 'watering', re: /\b(?:watered|watering)\b/i },
+  { key: 'seedtray', label: 'the seed tray', re: /\b(?:sowed|sow|sowing|pressed)\b[^.]{0,45}\b(?:tray|greenhouse)\b|\b(?:seed tray|warm tray)\b/i },
   { key: 'plant', label: 'planting or picking', re: /\b(?:planted|planting|picked)\b/i },
   { key: 'statue', label: 'the statue in the sand', re: /\b(?:statue|scraped|scrape|sculpt)\b/i },
   { key: 'path', label: 'sweeping', re: /\b(?:swept|sweep|sweeping)\b[^.]{0,30}\b(?:path|flags|bridge|porch)\b/i },
@@ -98,6 +99,7 @@ const KEY_ACTIONS: Record<string, string[]> = {
   fire: ['tendfire', 'gatherkindling', 'layfire', 'sweepash'],
   weed: ['weed', 'tend'],
   water: ['water'],
+  seedtray: ['sowtray'],
   plant: ['plant', 'pick', 'sow'],
   statue: ['sculpt', 'scrape'],
   path: ['sweepflags', 'sweepbridge', 'sweepash'],
@@ -169,6 +171,23 @@ export function repeatedAnswerActs(
   return out
 }
 
+/** Keys from the previous answer that this answer lists again as a multi-act recitation. */
+export function repeatedActListKeys(raw: unknown, previousAnswer?: { at?: string; words?: string } | null): string[] {
+  if (!previousAnswer) return []
+  const cur = answerActKeys(raw)
+  if (cur.length !== 2) return []
+  const prev = answerActKeys(previousAnswer.words)
+  return cur.filter((k) => prev.includes(k))
+}
+
+/** A plain reason when the answer repeats the previous answer's multi-act list. */
+export function answerListRepeatFault(raw: unknown, previousAnswer?: { at?: string; words?: string } | null): string {
+  const repeated = repeatedActListKeys(raw, previousAnswer)
+  if (!repeated.length) return ''
+  const labels = repeated.map((k) => ANSWER_ACT_PATTERNS.find((p) => p.key === k)?.label ?? k)
+  return `answer repeats the act list from the previous answer: ${labels.join(', ')}`
+}
+
 /** A plain reason when the answer repeats an act from the last two answers. */
 export function answerRepeatFault(
   raw: unknown,
@@ -176,9 +195,11 @@ export function answerRepeatFault(
   state?: CreatureState | null,
 ): string {
   const repeated = repeatedAnswerActs(raw, previous, state)
-  if (!repeated.length) return ''
-  const labels = repeated.map((k) => ANSWER_ACT_PATTERNS.find((p) => p.key === k)?.label ?? k)
-  return `answer names an act from the last two answers: ${labels.join(', ')}`
+  if (repeated.length) {
+    const labels = repeated.map((k) => ANSWER_ACT_PATTERNS.find((p) => p.key === k)?.label ?? k)
+    return `answer names an act from the last two answers: ${labels.join(', ')}`
+  }
+  return ''
 }
 
 const splitAnswerClauses = (raw: unknown): string[] => {
@@ -225,7 +246,7 @@ const tidyClause = (raw: string): string => {
     .replace(/^(?:and\s+|then\s+|so\s+|but\s+)+/i, '')
     .replace(/[.!?]+$/g, '')
     .trim()
-  if (!s) return ''
+  if (!s || !/[A-Za-z]/.test(s)) return ''
   if (/^(?:filled|carried|wove|hung|piled|sat|cut|pushed|read|weeded|crossed|painted|wrote|pinned|carved|tended|watered|planted|scraped|swept|bailed|dug|smoothed|walked|stood|looked|watched)\b/i.test(s)) s = `I ${s}`
   else if (/^(?:a|an|the)\b/i.test(s)) {
     const keys = answerActKeys(s)
@@ -267,27 +288,60 @@ function fallbackAnswerLine(state: CreatureState | null | undefined, atMs: numbe
   return `I spent the ${lightPhaseAt(atMs)} at the ${where}.`
 }
 
+/** One real decision result sentence after the previous answer, for a fresh lead. */
+function differentTraceClause(
+  state: CreatureState | null | undefined,
+  previous: { at?: string; words?: string }[],
+  sinceMs: number,
+  atMs: number,
+): string {
+  const rows = [...(state?.decisions ?? [])].filter((d) => {
+    if (!d || d.ok === false || !d.at || !d.result) return false
+    const t = Date.parse(String(d.at))
+    if (!Number.isFinite(t)) return false
+    if (sinceMs > 0 && t <= sinceMs) return false
+    if (atMs > 0 && t > atMs) return false
+    return true
+  })
+  for (let i = rows.length - 1; i >= 0; i -= 1) {
+    const first = cleanVoice(String(rows[i]!.result ?? '')).split(/(?<=[.!?])\s+/)[0] ?? ''
+    if (!/^You\b/i.test(first) || /\d/.test(first)) continue
+    const sentence = cleanVoice(first.replace(/^You\b/i, 'I'))
+    if (!sentence || isSummaryCloserSentence(sentence)) continue
+    const keys = answerActKeys(sentence)
+    if (!keys.length || answerRepeatFault(sentence, previous, state)) continue
+    return /[.!?]$/.test(sentence) ? sentence : `${sentence}.`
+  }
+  return ''
+}
+
 /**
  * Drop clauses that name an act from his last two answers when nothing real
  * changed after that answer. Every other clause is kept as his own words.
+ * When a multi-act answer repeats the previous answer's list, drop the
+ * repeated clauses so the answer leads with what is different instead.
  */
 export function repairAnswerRepeats(
   raw: unknown,
   previous: { at?: string; words?: string }[],
   state?: CreatureState | null,
   at?: string,
+  allowList = true,
 ): string {
   const original = cleanVoice(raw)
   if (!original) return ''
   const clauses = splitAnswerClauses(original)
   if (!clauses.length) return original
+  const prevLast = previous?.length ? previous[previous.length - 1] : undefined
+  const listRepeated = allowList ? repeatedActListKeys(original, prevLast) : []
   const dropsRepeat = clauses.some((clause) => {
     const keys = answerActKeys(clause)
     if (!keys.length) return false
     return Boolean(answerRepeatFault(`${clause}.`, previous, state))
   })
-  if (!dropsRepeat) return original
+  if (!dropsRepeat && !listRepeated.length) return original
   const kept: string[] = []
+  const blockedByList = (keys: string[]): boolean => keys.length > 0 && keys.some((k) => listRepeated.includes(k))
   for (const clause of clauses) {
     const keys = answerActKeys(clause)
     if (!keys.length) {
@@ -295,6 +349,7 @@ export function repairAnswerRepeats(
       if (line) kept.push(line)
       continue
     }
+    if (blockedByList(keys)) continue
     const probe = { at: at ?? '', words: `${clause}.` }
     if (!answerRepeatFault(probe.words, previous, state)) {
       const line = tidyClause(clause)
@@ -308,11 +363,16 @@ export function repairAnswerRepeats(
         if (line) kept.push(line)
         continue
       }
-      if (answerRepeatFault(`${group}.`, previous, state)) continue
+      if (blockedByList(gkeys) || answerRepeatFault(`${group}.`, previous, state)) continue
       const line = tidyClause(group)
       if (line) kept.push(line)
     }
   }
   if (kept.length) return cleanVoice(kept.join(' '))
+  if (listRepeated.length) {
+    const sinceMs = timeOf(prevLast ?? {})
+    const fresh = differentTraceClause(state, previous, sinceMs, timeOf({ at }))
+    if (fresh) return fresh
+  }
   return fallbackAnswerLine(state, timeOf({ at }))
 }

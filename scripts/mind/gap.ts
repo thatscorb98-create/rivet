@@ -1,4 +1,5 @@
 import type { CreatureState } from '../../shared/types'
+import { retainJournal } from './journal'
 
 /**
  * The gap in his day, in his own words.
@@ -55,7 +56,7 @@ export function noteGap(state: CreatureState, now: Date): string | null {
   // the same line twice is not a thing a person writes
   if ((host.journal ?? []).slice(-1)[0]?.text === gap.line) return null
   const at = now.toISOString()
-  host.journal = [...(host.journal ?? []), { at, day: state.day, block: 'the gap', text: gap.line }].slice(-40)
+  host.journal = retainJournal([...(host.journal ?? []), { at, day: state.day, block: 'the gap', text: gap.line }], state)
   state.discoveries = [...(state.discoveries ?? []), { at, text: gap.line, place: state.place }].slice(-20)
   host.gap = { at, mins: gap.mins }
   host.lastGapMins = gap.mins

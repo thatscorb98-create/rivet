@@ -62,7 +62,7 @@ import { localDateKey, localHour } from './apply'
 import { carryMoodForNewDay } from '../../shared/day-carry'
 import { currentPlanPartWhat } from './dayplan'
 import { paintingTitleGood, plainJournalBlock, plainJournalText, plainPaintingName } from '../../shared/say'
-import { journalEntryAllowed, journalSentenceGood } from './journal'
+import { journalEntryAllowed, journalSentenceGood, retainJournal } from './journal'
 import { pageHtml, slugOf } from './brief'
 import { buildRealDayPage, journalLineFromTrace } from './pages'
 import {
@@ -2046,10 +2046,10 @@ export function perform(args: ActArgs): ActionResult {
     const exactKey = (v: unknown): string => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
     if ((state.journal ?? []).some((j) => exactKey(j.text) === exactKey(text)))
       return no('You already wrote nearly that line. Say something else, or leave the pencil down.')
-    if (!rebuilt && !journalEntryAllowed({ journal: state.journal, plan: state.plan, wonders: state.wonders }, text, at))
+    if (!rebuilt && !journalEntryAllowed({ day: state.day, journal: state.journal, plan: state.plan, wonders: state.wonders }, text, at))
       return no('You already wrote one line in this window. Say something else later, or leave the pencil down.')
     const block = plainJournalText(plainJournalBlock(currentPlanPartWhat(state.plan) || state.intention?.title || state.plan?.goal || 'today'))
-    state.journal = [...(state.journal ?? []), { at, day: state.day, block, text, source: 'own' as const }].slice(-24)
+    state.journal = retainJournal([...(state.journal ?? []), { at, day: state.day, block, text, source: 'own' as const }], state)
     state.activity = place === 'journal' ? 'writing in my journal at the desk in the journaling place' : 'writing at the desk'
     state.room = roomNameOf('journal')
     drift(state, { making: -0.05, quiet: -0.03 }, -0.004)
@@ -2264,7 +2264,7 @@ export function perform(args: ActArgs): ActionResult {
     state.thoughts = [...(state.thoughts ?? []), { at, day: state.day, kind: 'thought' as const, text: thought }].slice(-12)
     return ok(
       lineFor(state, [
-        `You sat at ${where} and looked out over the yard while it is ${light}.`,
+        `You sat at ${where} and looked out over the yard in the ${light}.`,
         `You sat down at ${where} and stayed there through the ${light}.`,
         `You are sitting at ${where} now, in the ${light}, watching the ground in front of you.`,
       ]),
