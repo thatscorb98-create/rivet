@@ -27,6 +27,8 @@ import { LOOKUP_CAP_WHY, lookupCapReached, lookupIdeaOf } from '../../shared/que
 import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreDoneTwiceToday } from '../../shared/dayacts'
 import { paintPendingBlocks } from '../../shared/painting'
 import { plainWriting } from '../../shared/words'
+import { freshWonderChoice } from './more'
+import { journalHasBlockEntry } from './journal-window'
 
 /**
  * The world manifest: what is here, and every move that is really possible.
@@ -593,6 +595,93 @@ export const PLACE_JOBS: Record<string, { name: ActionName; label: string; line:
 /** The names of the real jobs the place's table holds. */
 export const placeJobNames = (place: string): string[] => (PLACE_JOBS[place] ?? []).map((j) => j.name)
 
+const changeWordsFor = (name: string, text: string): boolean =>
+  name === 'shift'
+    ? /\b(?:move|moving|carry|carrying|shift|shifting|lift|haul|stone|stones|stump|pot|bench|place|rearrange|clear)\b/i.test(text)
+    : /\b(?:mend|mending|repair|repairing|fix|patch|house|home|worn|loose|board|roof|porch|wall)\b/i.test(text)
+
+const changePlanWords = (name: string, text: string): boolean =>
+  changeWordsFor(name, text) ||
+  /\b(?:make|making|work|working|tend|tending|hands|yard|garden|build|repair|house|fix|patch)\b/i.test(text)
+
+const clipReason = (raw: string): string => {
+  const line = plainWriting(String(raw ?? '').replace(/[.!?]+$/g, '')).replace(/\s+/g, ' ').trim()
+  return line.split(' ').filter(Boolean).slice(0, 16).join(' ')
+}
+
+/** What he would really move or mend now, from his own yard record. */
+export function changeWhatOf(state: CreatureState, name: 'shift' | 'mend', soul?: Soul): string {
+  if (name === 'mend') return String(state.place ?? '') === 'house' ? 'house' : ''
+  if (name !== 'shift') return ''
+  const f = factsOf({ state, soul: soul ?? ({} as Soul) })
+  const movable = f.things.filter((t) => /stone|stump|pot|bench/i.test(t.name))
+  return movable[0]?.name ?? ''
+}
+
+/** A real reason for shift or mend from his own state, or blank when none exists. */
+export function changeReasonOf(state: CreatureState, name: string, now: Date = new Date()): string {
+  if (name !== 'shift' && name !== 'mend') return ''
+  const open = activeWonder(state, now)
+  if (open?.what) {
+    const where = open.place || wonderPlaceOf(open.what)
+    if (where === String(state.place ?? '') || changeWordsFor(name, open.what)) return clipReason(`I keep wondering about ${open.what}`)
+  }
+  const proj = state.project as unknown as { status?: string; name?: string; line?: string; steps?: { text?: string; done?: boolean; status?: string }[] } | null | undefined
+  if (proj && proj.status !== 'done' && proj.status !== 'dropped') {
+    const step = (proj.steps ?? []).find((s) => s && !s.done && s.status !== 'done')
+    const text = [proj.name, proj.line, step?.text].filter(Boolean).join(' ')
+    if (step?.text && changeWordsFor(name, text)) {
+      const line = clipReason(step.text)
+      if (line) return /^i\b/i.test(line) ? line : clipReason(`I want to ${line}`)
+    }
+  }
+  const wants = (state.wants ?? []) as unknown as { text?: string; why?: string; done?: boolean; dropped?: boolean; status?: string }[]
+  for (const w of [...wants].reverse()) {
+    if (!w || w.done || w.dropped || w.status === 'done' || w.status === 'dropped') continue
+    const text = [w.text, w.why].filter(Boolean).join(' ')
+    if (!changeWordsFor(name, text)) continue
+    const line = clipReason(String(w.text ?? ''))
+    if (line) return /^i\b/i.test(line) ? line : clipReason(`I want to ${line}`)
+  }
+  const intent = state.intention as unknown as { title?: string } | null | undefined
+  if (intent?.title && (goalAction(intent.title) === name || changeWordsFor(name, intent.title))) {
+    const line = clipReason(`I am in the middle of ${intent.title}`)
+    if (line) return line
+  }
+  const hour = Number.isFinite(Number(state.hour)) ? Number(state.hour) : now.getHours()
+  const parts = state.plan?.parts ?? []
+  const part =
+    parts.find(
+      (p) =>
+        p &&
+        !['done', 'dropped', 'missed'].includes(String((p as { status?: string }).status ?? '')) &&
+        Number.isFinite(Number(p.startHour)) &&
+        Number.isFinite(Number(p.endHour)) &&
+        hour >= Number(p.startHour) &&
+        hour < Number(p.endHour),
+    ) ?? parts[Math.max(0, Number(state.plan?.part ?? -1))]
+  if (part?.what && changePlanWords(name, `${part.what} ${part.why ?? ''}`)) {
+    const what = clipReason(part.what)
+    if (what) return clipReason(/^(?:make|work|tend|sit|watch|read|walk|build|repair|mend|move|plant|paint|write)\b/i.test(what) ? `I want to ${what}` : `I am keeping to ${what}`)
+  }
+  const making = Number(state.needs?.making ?? 0)
+  if (making >= 0.9) return 'the making want is loud and I want to make something'
+  if (making >= 0.5) return 'the making want is still pulling'
+  const thoughtCandidates: { text?: string; at?: string }[] = []
+  if (state.thought) thoughtCandidates.push({ text: String(state.thought), at: String(state.thoughtAt ?? '') })
+  for (const t of [...(state.thoughtLog ?? [])].reverse()) if (t?.text) thoughtCandidates.push({ text: String(t.text), at: String(t.at ?? '') })
+  for (const t of thoughtCandidates) {
+    const text = String(t.text ?? '').replace(/\s+/g, ' ').trim()
+    if (!text) continue
+    const at = Date.parse(String(t.at ?? ''))
+    if (Number.isFinite(at) && now.getTime() - at > 6 * 3_600_000) continue
+    if (!changeWordsFor(name, text)) continue
+    const line = clipReason(text)
+    if (line) return /^i\b/i.test(line) ? line : clipReason(`I keep thinking about ${line}`)
+  }
+  return ''
+}
+
 export function offersOf(view: WorldView, now: Date = new Date()): Offers {
   const { state } = view
   const f = factsOf(view)
@@ -950,13 +1039,17 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
   }
 
   if (at('journal')) {
-    can.push({
-      name: 'write',
-      label: 'write in his journal',
-      line: 'write one line in your journal, in "words", 12 to 40 words, only what you saw or did',
-      secs: 40,
-      needsParam: true,
-    })
+    if (journalHasBlockEntry(state, now.toISOString())) {
+      cannot.push({ name: 'write', why: 'this part of the day already has its one journal line. Leave the pencil down until the next part' })
+    } else {
+      can.push({
+        name: 'write',
+        label: 'write in his journal',
+        line: 'write one line in your journal, in "words", 12 to 40 words, only what you saw or did',
+        secs: 40,
+        needsParam: true,
+      })
+    }
     can.push({
       name: 'page',
       label: 'writing a new page',
@@ -1222,28 +1315,36 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
     cannot.push({ name: 'dig', why: 'digging is done on the open ground in the middle of the yard' })
     cannot.push({ name: 'sow', why: 'sowing is done on the open ground in the middle of the yard' })
   }
-  if (at('house'))
+  const mendWhy = changeReasonOf(state, 'mend', now)
+  const mendWhat = changeWhatOf(state, 'mend', view.soul)
+  if (!at('house')) cannot.push({ name: 'mend', why: 'the house is the thing you can mend, and you are not at the house' })
+  else if (!mendWhy || !mendWhat)
+    cannot.push({ name: 'mend', why: mendWhat ? 'you have no real reason to mend the house just now. Choose another act' : 'there is nothing here that you can mend' })
+  else
     can.push({
       name: 'mend',
       label: 'mending what is worn',
-      line: `mend one thing here, in "what": ${words('repair')}. "why" is why, in your own words`,
+      line: `mend one thing here, in "what": ${words('repair')}. "why" is why, in your own words. Your own real reason now: "${mendWhy}"`,
       secs: 60,
       needsParam: true,
     })
-  else cannot.push({ name: 'mend', why: 'the house is the thing you can mend, and you are not at the house' })
   const movable = f.things.filter((t) => /stone|stump|pot|bench/i.test(t.name))
-  if (movable.length)
+  const shiftWhy = changeReasonOf(state, 'shift', now)
+  const shiftWhat = changeWhatOf(state, 'shift', view.soul)
+  if (!movable.length) cannot.push({ name: 'shift', why: 'there is nothing close enough to carry' })
+  else if (!shiftWhy || !shiftWhat)
+    cannot.push({ name: 'shift', why: shiftWhat ? 'you have no real reason to move something just now. Choose another act' : 'there is nothing here that you can carry' })
+  else
     can.push({
       name: 'shift',
       label: 'moving something to a new place',
       line: `carry one thing that is here to a new place, in "what": ${movable
         .slice(0, 4)
         .map((t) => t.name)
-        .join(', ')}. "why" is why, in your own words`,
+        .join(', ')}. "why" is why, in your own words. Your own real reason now: "${shiftWhy}"`,
       secs: 50,
       needsParam: true,
     })
-  else cannot.push({ name: 'shift', why: 'there is nothing close enough to carry' })
 
   // one request of his own, in his own words, and his own answer to it
   const live = waitingRequest(state)
@@ -1410,15 +1511,17 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
   // he may simply stand, and he may just think. A quiet day of mostly thinking is
   // correct, so these are offered first when he is low or thoughtful.
   add('stand', 'stand where you are', 'stand still where you are and do nothing at all', 30)
-  const canWonder = openWonders(state).length < WONDER_MAX_OPEN
+  const openWonderCount = openWonders(state).length
+  const freshWonder = openWonderCount < WONDER_MAX_OPEN ? freshWonderChoice(state, view.soul, f.place, now) : null
+  const canWonder = Boolean(freshWonder)
   if (thoughtful(state)) {
     add('ponder', 'stand and think', 'stand still and turn over one real thing, with nothing to show for it', 45)
     if (canWonder) add('wonder', 'wonder about something', 'wonder about one real thing from your thoughts, what you read at the internet cafe, Corbin\'s words, a memory, something you liked or imagined, your mood, the sky and time of day, or something near you; do not wonder about the same thing again within six hours; params: {"what":"the thing","question":"one real question in your own words, why / how / what lives / what happens when?"}. Never "what is the <thing>?" and then try something about it', 40)
-    else cannot.push({ name: 'wonder', why: 'two wonderings are already open. Try something about one of them first' })
+    else cannot.push({ name: 'wonder', why: openWonderCount >= WONDER_MAX_OPEN ? 'two wonderings are already open. Try something about one of them first' : 'there is nothing fresh to wonder about just now. Look, ponder or rest instead' })
   } else {
     add('ponder', 'stand and think', 'stand still and turn over one real thing, with nothing to show for it', 45)
     if (canWonder) add('wonder', 'wonder about something', 'wonder about one real thing from your thoughts, what you read at the internet cafe, Corbin\'s words, a memory, something you liked or imagined, your mood, the sky and time of day, or something near you; do not wonder about the same thing again within six hours; params: {"what":"the thing","question":"one real question in your own words, why / how / what lives / what happens when?"}. Never "what is the <thing>?" and then try something about it', 40)
-    else cannot.push({ name: 'wonder', why: 'two wonderings are already open. Try something about one of them first' })
+    else cannot.push({ name: 'wonder', why: openWonderCount >= WONDER_MAX_OPEN ? 'two wonderings are already open. Try something about one of them first' : 'there is nothing fresh to wonder about just now. Look, ponder or rest instead' })
   }
   const piled = (state.thoughtLog ?? []).filter((t) => Date.now() - Date.parse(t.at) < 3_600_000).length
   if (piled >= 6) add('roost', 'go up to the roost', `go up to the roost with your back to the wall and let ${piled} thoughts thin out`, 60)
@@ -1578,6 +1681,7 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
       })
       continue
     }
+    if (j.name === 'write') continue
     // a thing that is not there is not offered: paint after paint, water on a
     // wet row, sculpt on a finished statue
     if (['paint', 'water', 'sculpt', 'pick', 'plant', 'tend', 'stack', 'weed', 'rake', 'smoothsand'].includes(j.name) && cannot.some((c) => c.name === j.name)) continue

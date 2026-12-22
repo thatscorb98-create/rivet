@@ -15,6 +15,7 @@ import { buildRealDayPage, dayHasRealRows, journalLineFromTrace, journalLineNeed
 import { tidyIntentionTrace } from './trace'
 import { isCurrentDayAt, repairAnswerText, repairStoredLikeThing, repairTenseBreak, syncPlanGoalSteps } from '../../shared/voice'
 import { repairAnswerRepeats, repairAnswerSentenceRepeats } from '../../shared/repeat'
+import { isRefusalLine, stripRefusalLines } from '../../shared/recent-say'
 
 /**
  * The six places the yard really has. The old house had more, and its keys are
@@ -993,8 +994,13 @@ export function tidySpeech(state: CreatureState): number {
       const v = entry[key]
       if (key === 'because' && entry.action === 'intention') continue
       if (typeof v === 'string' && (/\ba-\d{3,}\b|[?\"\u201c\u201d]/.test(v) || /\byou did that\b|\bCurbin\b/i.test(v))) {
-        const fb = key === 'thought' ? 'I am taking this step for myself' : key === 'why' ? 'I did something else instead' : key === 'title' ? 'take one small step' : 'I did what I set out to do'
-        const fixed = key === 'title' ? plainIntentionTitle(v, '', '') : plainSay(v, fb)
+        const fb = key === 'thought' ? 'I am taking this step for myself' : key === 'title' ? 'take one small step' : 'I did what I set out to do'
+        const fixed =
+          key === 'title'
+            ? plainIntentionTitle(v, '', '')
+            : key === 'why'
+              ? plainWriting(String(v).replace(/[?\"\u201c\u201d]/g, ' ').replace(/\s+/g, ' ').trim()) || 'the yard rule refused this act'
+              : plainSay(v, fb)
         if (fixed !== v) {
           entry[key] = fixed
           changed += 1
@@ -1121,6 +1127,10 @@ export function tidySpeech(state: CreatureState): number {
   // on every day. The change is field-limited to words and idempotent.
   for (const a of answers) {
     if (!a || typeof a.words !== 'string') continue
+    if (isRefusalLine(a.words)) {
+      a.words = stripRefusalLines(a.words) || 'I kept to my day in the yard.'
+      changed += 1
+    }
     const fixed = repairTenseBreak(a.words)
     if (fixed && fixed !== a.words) {
       a.words = fixed
@@ -1129,10 +1139,47 @@ export function tidySpeech(state: CreatureState): number {
   }
   for (const t of (((state as unknown as { trace?: Record<string, unknown>[] }).trace) ?? [])) {
     if (!t || t.action !== 'answer' || typeof t.words !== 'string') continue
+    if (isRefusalLine(t.words)) {
+      t.words = stripRefusalLines(t.words) || 'I kept to my day in the yard.'
+      changed += 1
+    }
     const fixed = repairTenseBreak(t.words)
     if (fixed && fixed !== t.words) {
       t.words = fixed
       changed += 1
+    }
+  }
+  const recentSayClean = (state as unknown as { recentSay?: unknown }).recentSay
+  if (Array.isArray(recentSayClean)) {
+    for (let i = 0; i < recentSayClean.length; i += 1) {
+      const row = recentSayClean[i]
+      if (typeof row === 'string') {
+        if (!isRefusalLine(row)) continue
+        const fixed = stripRefusalLines(row)
+        if (fixed) recentSayClean[i] = fixed
+        else recentSayClean.splice(i--, 1)
+        changed += 1
+      } else if (row && typeof row === 'object') {
+        const rec = row as Record<string, unknown>
+        for (const key of ['words', 'text', 'sentence'] as const) {
+          if (typeof rec[key] !== 'string' || !isRefusalLine(rec[key])) continue
+          rec[key] = stripRefusalLines(rec[key]) || 'I kept to my day in the yard.'
+          changed += 1
+        }
+      }
+    }
+  }
+  const madeClean = (state as unknown as { made?: unknown }).made
+  if (Array.isArray(madeClean)) {
+    for (const row of madeClean) {
+      if (!row || typeof row !== 'object') continue
+      const rec = row as Record<string, unknown>
+      if (rec.kind !== 'page') continue
+      for (const key of ['text', 'words', 'body'] as const) {
+        if (typeof rec[key] !== 'string' || !isRefusalLine(rec[key])) continue
+        rec[key] = stripRefusalLines(rec[key]) || 'I kept to my day in the yard.'
+        changed += 1
+      }
     }
   }
   const currentAnswers = answers.filter((a) => a && typeof a.words === 'string' && isCurrentDayAt(a.at, state))

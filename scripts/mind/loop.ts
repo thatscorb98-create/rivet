@@ -26,7 +26,10 @@ import { carryQuestion, lookupCapReached, lookupIdeaOf, nextQuestion } from '../
 import { redact } from '../../shared/redact'
 import {
   becauseUsedForSameAct,
+  changeReasonOf,
+  changeWhatOf,
   chooseBecause,
+  factsOf,
   fillerOfferOf,
   offersOf,
   placeJobNames,
@@ -74,9 +77,12 @@ import { likeLean, likeWeight, nextSmallGoal } from './likes'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
 import { chooseSubject, dropWrongPaintTimeWord, freeTimePaintDue, paintLocalHour, paintTraceLine } from '../../shared/painting'
 import { SPOTS } from '../../shared/zoo'
+import type { SpotKey } from '../../shared/zoo'
 import type { Made } from '../../shared/zoo'
 import type { YardFile } from '../../shared/changes'
 import { appendTrace, latestActMs, normalizeActLog, storeDecision, TRACE_SIDE } from './trace'
+import { freshWonderChoice } from './more'
+import { journalEntryAllowed, journalHasBlockEntry } from './journal'
 import { plainWriting } from '../../shared/words'
 import { clueActFor, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainPlanWhyFor, plainSay, sayLineBad, varyRepeatReason } from '../../shared/say'
 import { askMayRetry, openHisAsks } from '../../shared/asks'
@@ -622,7 +628,7 @@ function chooseLocal(state: CreatureState, soul: Soul, can: Offer[]): Offer {
 }
 
 /** One act from an offer, in the world's own words. Used when there is no call. */
-export function localChosen(offer: Offer, state: CreatureState, soul?: Soul): Chosen {
+export function localChosen(offer: Offer, state: CreatureState, soul?: Soul, now: Date = new Date()): Chosen {
   // A painting is the one worded act the yard can make whole: the subject is a
   // real thing in the yard, and the title is that subject in his own word. A
   // visit to the easel therefore ends in a painting even without a call.
@@ -657,25 +663,30 @@ export function localChosen(offer: Offer, state: CreatureState, soul?: Soul): Ch
     }
   }
   if (offer.name === 'write') {
-    const recent = (state.journal ?? []).slice(-3).map((j) => j.text)
-    const wonders = ((state as unknown as { wonders?: { text?: string; what?: string }[] }).wonders ?? [])
-      .slice()
-      .reverse()
-      .map((w) => String(w.text ?? w.what ?? '').trim())
-      .filter(Boolean)
-    const results = (state.decisions ?? [])
-      .slice()
-      .reverse()
-      .filter((d) => d.ok !== false && d.result)
-      .map((d) => String(d.result).replace(/^You /, 'I ').trim())
-      .filter(Boolean)
-    const tried = (state.thoughtLog ?? [])
-      .slice()
-      .reverse()
-      .map((t) => String(t.text ?? '').trim())
-      .filter(Boolean)
-    const line = [...wonders, ...results, ...tried].find((t) => t && !closeTo(t, recent))
-    if (line) params.words = line.slice(0, 200)
+    const atNow = now.toISOString()
+    if (!journalHasBlockEntry(state, atNow)) {
+      const recent = (state.journal ?? []).slice(-3).map((j) => j.text)
+      const wonders = ((state as unknown as { wonders?: { text?: string; what?: string }[] }).wonders ?? [])
+        .slice()
+        .reverse()
+        .map((w) => String(w.text ?? w.what ?? '').trim())
+        .filter(Boolean)
+      const results = (state.decisions ?? [])
+        .slice()
+        .reverse()
+        .filter((d) => d.ok !== false && d.result)
+        .map((d) => String(d.result).replace(/^You /, 'I ').trim())
+        .filter(Boolean)
+      const tried = (state.thoughtLog ?? [])
+        .slice()
+        .reverse()
+        .map((t) => String(t.text ?? '').trim())
+        .filter(Boolean)
+      const line = [...wonders, ...results, ...tried].find(
+        (t) => t && !closeTo(t, recent) && journalEntryAllowed(state, t.slice(0, 200), atNow),
+      )
+      if (line) params.words = line.slice(0, 200)
+    }
   }
   if (offer.name === 'page') {
     const recent = (state.journal ?? []).slice(-3).map((j) => j.text)
@@ -707,7 +718,7 @@ export function localChosen(offer: Offer, state: CreatureState, soul?: Soul): Ch
     }
   }
   if (offer.name === 'lookup') {
-    const idea = lookupIdeaOf(state, new Date())
+    const idea = lookupIdeaOf(state, now)
     if (idea) {
       params.query = String(idea.query ?? '').trim()
       if (idea.question) params.question = String(idea.question).trim()
@@ -727,6 +738,22 @@ export function localChosen(offer: Offer, state: CreatureState, soul?: Soul): Ch
     params.title = choice.subject
     params.paintSource = JSON.stringify(choice)
   }
+  if (offer.name === 'look') {
+    const f = factsOf({ state, soul: soul ?? defaultSoul() })
+    const named = offer.param ? f.things.find((t) => t.name === offer.param) : undefined
+    const target = named ?? f.things[0]
+    if (target) params.at = target.name
+  }
+  if (offer.name === 'wonder') {
+    const picked = freshWonderChoice(state, soul, String(state.place ?? ''), now)
+    if (picked) params.what = picked.name
+  }
+  if (offer.name === 'shift' || offer.name === 'mend') {
+    const what = changeWhatOf(state, offer.name, soul)
+    const why = changeReasonOf(state, offer.name, now)
+    if (what) params.what = what
+    if (why) params.why = why
+  }
   // never the same words twice running: the offer's longer line says the same
   // true thing in other words
   const say = offer.label === state.lastLine ? offer.line.trim() : offer.label
@@ -737,7 +764,10 @@ export function localChosen(offer: Offer, state: CreatureState, soul?: Soul): Ch
     action: offer.name,
     params,
     doing: offer.label,
-    because: offer.because || stateBecauseOf(state, offer),
+    because:
+      offer.name === 'shift' || offer.name === 'mend'
+        ? params.why || offer.because || stateBecauseOf(state, offer, now)
+        : offer.because || stateBecauseOf(state, offer, now),
     say,
     think: '',
     next: '',
@@ -1291,11 +1321,22 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const highMaking = isHighMakingNeed(state)
     const lastTraceName = realTraceName(traceNow)
     const localReady = (o: Offer, st: CreatureState = state): boolean => {
-      if (!o.needsParam) return true
+      const atNow = clockNow()
       if (o.name === 'walk') return true
+      if (o.name === 'write') {
+        if (journalHasBlockEntry(st, atNow.toISOString())) return false
+        return Boolean(String(localChosen(o, st, soul, atNow).params.words ?? '').trim())
+      }
+      if (o.name === 'wonder') return Boolean(localChosen(o, st, soul, atNow).params.what)
+      if (o.name === 'look') return Boolean(String(localChosen(o, st, soul, atNow).params.at ?? '').trim())
+      if (o.name === 'shift' || o.name === 'mend') {
+        const p = localChosen(o, st, soul, atNow).params
+        return Boolean(String(p.what ?? '').trim() && String(p.why ?? '').trim())
+      }
+      if (!o.needsParam) return true
       if (!YARD_WHOLE.has(o.name)) return false
-      if (o.name === 'lookup' && !lookupIdeaOf(st, clockNow())) return false
-      const made = localChosen(o, st, soul).params as Record<string, string>
+      if (o.name === 'lookup' && !lookupIdeaOf(st, atNow)) return false
+      const made = localChosen(o, st, soul, atNow).params as Record<string, string>
       return (YARD_NEEDS[o.name] ?? []).every((k) => String(made[k] ?? '').trim().length > 0)
     }
     /**
@@ -1313,7 +1354,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         if (!isRealName(o.name)) continue
         if (banned.has(o.name) || doneNames.has(o.name)) continue
         if (isActBlocked(state, o.name, dest)) continue
-        if (o.needsParam && !localReady(o, atDest)) continue
+        if (!localReady(o, atDest)) continue
         if (stallOf(state, o.name, dest)) continue
         if (o.name === 'lookup' && !lookupIdeaOf(atDest, clockNow())) continue
         const recent = [...traceNow].reverse().find((x) => !x.refused && x.action === o.name && x.place === dest)
@@ -1576,7 +1617,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // When a need is above its threshold, the next act is a real change act at
     // the place where that act works. Walking, looking, standing, sitting and
     // pondering never fill that step while real work is ready here.
-    const changeHere = highMaking ? allCan.filter((o) => isRealChangeAct(String(o.name))) : []
+    const changeHere = highMaking ? allCan.filter((o) => isRealChangeAct(String(o.name)) && localReady(o)) : []
     if (changeHere.length) {
       can = changeHere
       eventOnce(state, 'intention', `the making need is high, so the act is real work here: ${can.map((o) => o.name).join(', ')}`)
@@ -1671,19 +1712,21 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         const walkOffer =
           offered.can.find((o) => o.name === 'walk' && o.param === dest) ??
           ({ name: 'walk', label: `walk to ${wp.name}`, line: `walk to ${wp.name}`, secs: 20, needsParam: false, param: dest } as Offer)
-        const chosen = localChosen(walkOffer, state, soul)
+        const chosen = localChosen(walkOffer, state, soul, clockNow())
         chosen.because = `I am still with what I chose: ${intent.title}`
         return chosen
       }
       const offer = offered.can.find((o) => o.name === act)
       if (!offer) return null
-      if (offer.needsParam && !['look', 'think', 'lookup'].includes(act) && !localReady(offer)) return null
-      const base = localChosen(offer, state, soul)
+      if (act === 'wonder' && !freshWonderChoice(state, soul, state.place as SpotKey, clockNow())) return null
+      if (offer.needsParam && !['think'].includes(act) && !localReady(offer)) return null
+      const base = localChosen(offer, state, soul, clockNow())
       const params = { ...(base.params ?? {}) } as Record<string, string>
       if (act === 'look' && !params.at) {
-        const target = intent.target || YARD_PLACES.find((p) => p.key === dest)?.name || intent.title
+        const hereThings = factsOf({ state, soul: soul ?? defaultSoul() }).things
+        const target = hereThings.find((t) => t.name === (intent.target || '')) ?? hereThings[0]
         if (!target) return null
-        params.at = target
+        params.at = target.name
       }
       if (act === 'think' && !params.question) params.question = intent.target || intent.title
       if (act === 'wonder' && !params.what) params.what = intent.target || intent.title
@@ -2086,7 +2129,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     } else if (tidyGo) {
       // the tidy job the person started is a real want: it takes the next real
       // tidy act here, worded by the yard, with no model call
-      chosenNow = localChosen(tidyGo, state, soul)
+      chosenNow = localChosen(tidyGo, state, soul, clockNow())
       event(state, 'decide', `${chosenNow.action}: the yard is being cleaned, no model call`)
       args.log(`the tidy job: ${chosenNow.action}`)
     } else if (askPartNow && state.place === 'netcafe' && !lookupCapReached(state, clockNow())) {
@@ -2133,13 +2176,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       event(state, 'decide', `intention continues: "${intention.title}" -> ${carriedNow.action}`)
       args.log(`intention continues: "${intention.title}" -> ${carriedNow.action} (${carriedNow.because})`)
     } else if (plan.decided === 0 && (goalOffer || (goalWalk && !justWalked))) {
-      chosenNow = localChosen((goalOffer ?? goalWalk) as Offer, state, soul)
+      chosenNow = localChosen((goalOffer ?? goalWalk) as Offer, state, soul, clockNow())
       event(state, 'decide', `${chosenNow.action}: the block is for "${goalText}", so this comes first`)
       args.log(`the first act is the block's goal: ${chosenNow.action}`)
     } else if (justWalked) {
       const arrive = arrivalOffer()
       if (arrive) {
-        chosenNow = localChosen(arrive, state, soul)
+        chosenNow = localChosen(arrive, state, soul, clockNow())
         event(state, 'decide', `arrival: ${chosenNow.action} at ${String(state.place ?? '')}`)
         args.log(`arrival act after the walk: ${chosenNow.action}`)
       }
@@ -2147,7 +2190,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // A real need in the world is not left to a model call. When the ripe pot
       // or the bare row is across the yard, the yard takes that road with its own
       // words, so the loop of seed, water and pick really closes.
-      chosenNow = localChosen(needWalk[0] as Offer, state, soul)
+      chosenNow = localChosen(needWalk[0] as Offer, state, soul, clockNow())
       event(state, 'decide', `${chosenNow.action}: the world needs it, no model call`)
       args.log(`the road to a real change: ${chosenNow.action}`)
     } else if (modelCalls === 0) {
@@ -2174,7 +2217,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           args.log(`block closed: ${why}`)
           break
         }
-        chosenNow = localChosen(chooseLocal(state, soul, own), state, soul)
+        chosenNow = localChosen(chooseLocal(state, soul, own), state, soul, clockNow())
         event(state, 'decide', `${chosenNow.action}: the model gave nothing, so the yard took its own act`)
         args.log(`the model gave nothing; the act is ${chosenNow.action}`)
       } else {
@@ -2238,7 +2281,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       if (!chosenNow) {
         const own = noWalk(pool).length ? noWalk(pool) : pool.length ? pool : noWalk(localPool).length ? noWalk(localPool) : localPool
         if (own.length) {
-          chosenNow = localChosen(chooseLocal(state, soul, own), state, soul)
+          chosenNow = localChosen(chooseLocal(state, soul, own), state, soul, clockNow())
           event(state, 'decide', `${chosenNow.action}: the answer could not be used (${pick.why ?? 'no reason given'}), so the yard took its own act`)
           args.log(`the model's answer was refused (${pick.why ?? 'no reason'}); the act is ${chosenNow.action}`)
         }
@@ -2291,7 +2334,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         workUsed: fillerWorkUsed,
       })
       if (next) {
-        chosenNow = localChosen(next.offer, state, soul)
+        chosenNow = localChosen(next.offer, state, soul, clockNow())
         chosenNow.because = next.because || chosenNow.because
         if (next.quiet) fillerQuietUsed = true
         else fillerWorkUsed = true
@@ -2306,13 +2349,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     } else {
       // no call: the yard's own pick, said in the yard's own words
       if (local) {
-        chosenNow = localChosen(local, state, soul)
+        chosenNow = localChosen(local, state, soul, clockNow())
         event(state, 'decide', `${chosenNow.action}: no model call, the yard offered it`)
       }
     }
     if (highMaking && changeHere.length && chosenNow && chosenNow.action !== 'obey' && !isRealChangeAct(chosenNow.action)) {
       const forced = chooseLocal(state, soul, changeHere)
-      chosenNow = localChosen(forced, state, soul)
+      chosenNow = localChosen(forced, state, soul, clockNow())
       event(state, 'decide', `high making need: ${chosenNow.action} is a real change act at ${String(state.place ?? '')}`)
       args.log(`high making need forced real work: ${chosenNow.action}`)
     }
@@ -2366,7 +2409,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       appendTrace(state, { at: clockNow().toISOString(), action: chosenNow.action, place: String(state.place ?? ''), refused: true, why }, { side: true })
       args.log(`refused: ${why}`)
       const alt = can.find((o) => o.name !== chosenNow!.action && !WORD_ACTS.has(o.name) && !coolDown(o.name, String(state.place ?? '')))
-      chosenNow = alt ? localChosen(alt, state, soul) : null
+      chosenNow = alt ? localChosen(alt, state, soul, clockNow()) : null
     }
     // WONDERING LEADS TO A TRY: the next own act after a wonder is something
     // real at the wonder's own place. A wonder made this block stays open, and
@@ -2433,26 +2476,26 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       } else if (thisTry && tryBlocked(chosenName)) {
         const altTry = can.find((o) => safeTry(o, chosenName))
         if (altTry) {
-          chosenNow = localChosen(altTry, state, soul)
+          chosenNow = localChosen(altTry, state, soul, clockNow())
           event(state, 'decide', `wonder try: ${chosenNow.action} at ${wPlace}`)
           args.log(`wonder try: ${chosenNow.action} at ${wPlace}`)
         } else if (allowLetGo) {
           letGoWonder(state, wonderNow, clockNow().toISOString(), 'the same tries have already been used there')
           const realOffer = can.find((o) => !o.needsParam && !WORD_ACTS.has(o.name) && o.name !== chosenName)
-          if (realOffer) chosenNow = localChosen(realOffer, state, soul)
+          if (realOffer) chosenNow = localChosen(realOffer, state, soul, clockNow())
           args.log(`wonder let go: no fresh try left at ${wPlace}`)
         } else {
           const otherOffer = can.find(
             (o) => o.name !== chosenName && !o.needsParam && !WORD_ACTS.has(o.name) && isTryAct(o.name),
           )
-          if (otherOffer) chosenNow = localChosen(otherOffer, state, soul)
+          if (otherOffer) chosenNow = localChosen(otherOffer, state, soul, clockNow())
           args.log(`wonder stays open: no walk or try there yet (${wonderNow.what})`)
         }
       } else if (!thisTry && !walkThere) {
         if (here === wPlace) {
           const tryOffer = can.find((o) => safeTry(o))
           if (tryOffer) {
-            chosenNow = localChosen(tryOffer, state, soul)
+            chosenNow = localChosen(tryOffer, state, soul, clockNow())
             event(state, 'decide', `wonder try: ${chosenNow.action} at ${wPlace}`)
             args.log(`wonder try: ${chosenNow.action} at ${wPlace}`)
           } else {
@@ -2467,7 +2510,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         } else if (!justWalked) {
           const walkOffer = can.find((o) => o.name === 'walk' && o.param === wPlace)
           if (walkOffer) {
-            chosenNow = localChosen(walkOffer, state, soul)
+            chosenNow = localChosen(walkOffer, state, soul, clockNow())
             event(state, 'decide', `wonder walk: ${wPlace}`)
             args.log(`wonder walk: ${wPlace}`)
           }
@@ -2491,7 +2534,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (!askOverride && chosenNow && chosenNow.action === 'walk' && capWalk && actsNow >= 4 && !chosenNow.pulledQuestion) {
       const stillHere = can.find((o) => o.name !== 'walk' && STILL_ACTS.has(o.name) && !o.needsParam && !WORD_ACTS.has(o.name))
       if (stillHere) {
-        chosenNow = localChosen(stillHere, state, soul)
+        chosenNow = localChosen(stillHere, state, soul, clockNow())
         walkCapped = true
       } else {
         chosenNow = null
@@ -2507,7 +2550,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         const arrive = arrivalOffer()
         if (arrive) {
           if (!can.includes(arrive)) can = [...can, arrive]
-          chosenNow = localChosen(arrive, state, soul)
+          chosenNow = localChosen(arrive, state, soul, clockNow())
           const verb = isRealName(arrive.name) ? 'arrival' : 'rest after the walk'
           event(state, 'decide', `${verb}: ${chosenNow.action} at ${String(state.place ?? '')}`)
         }
@@ -2515,19 +2558,19 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         const here = String(state.place ?? '')
         const realHere = realHereOffer()
         if (realHere) {
-          chosenNow = localChosen(realHere, state, soul)
+          chosenNow = localChosen(realHere, state, soul, clockNow())
         } else {
           const go = bestWalkOffer()
           if (go) {
             if (!can.some((o) => o.name === 'walk' && o.param === go.param)) can = [...can, go]
-            chosenNow = localChosen(go, state, soul)
+            chosenNow = localChosen(go, state, soul, clockNow())
             if (!chosenNow.because) chosenNow.because = `walking to ${String(go.param)} where something real is ready`
             args.log(`one purposeful walk from ${here}: ${String(go.param)}`)
           } else {
             const rest = restHereOffer()
             if (rest) {
               if (!can.includes(rest)) can = [...can, rest]
-              chosenNow = localChosen(rest, state, soul)
+              chosenNow = localChosen(rest, state, soul, clockNow())
               event(state, 'decide', `rest where he is: ${chosenNow.action}`)
             }
           }
@@ -2606,7 +2649,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       if (clueName !== chosenNow.action) {
         const before = chosenNow.action
         const alt = can.find((o) => o.name === clueName) ?? allCan.find((o) => o.name === clueName) ?? offered.can.find((o) => o.name === clueName)
-        const fixed = alt ? localChosen(alt, state, soul) : ({ ...chosenNow, action: clueName as Chosen['action'], params: {} } as Chosen)
+        const fixed = alt ? localChosen(alt, state, soul, clockNow()) : ({ ...chosenNow, action: clueName as Chosen['action'], params: {} } as Chosen)
         chosenNow = {
           ...fixed,
           planChoice: chosenNow.planChoice,

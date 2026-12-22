@@ -348,6 +348,7 @@ export function lookupIdeaOf(state: CreatureState, now: Date = new Date()): Look
     const query = cleanLookupQuery(source)
     if (!query || query.length < 2) continue
     const topic = plainTopicName(t.topic ?? '') || plainTopicName(query) || query
+    if (lookupRepeatsWonder(state, source, '', now, true)) continue
     return { query, topic, source, origin: 'thought' }
   }
   return null

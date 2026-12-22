@@ -172,7 +172,7 @@ export function lookingAtOwnThing(state: CreatureState, thing: OwnThing, now: Da
   const decisions = (state.decisions ?? []).slice(-4)
   const nameWords = wordsOf(thing.name)
   for (const d of decisions) {
-    if (!d) continue
+    if (!d || d.ok === false) continue
     const action = clean(d.action).toLowerCase()
     if (!/^(examine|look|turn|readboard|read|use|paint|write|page|pots|ponder)$/.test(action)) continue
     const at = Date.parse(String(d.at ?? ''))

@@ -212,6 +212,7 @@ import { SaveQueue, publishStateGit, stateProblem, stateText, writeStateJson, wr
 import { execFile, spawnSync } from 'node:child_process'
 import { likeWeight, nextSmallGoal } from './mind/likes'
 import { SPOT_KEYS, spotOf } from '../shared/zoo'
+import { runQ75Checks } from './test-q75'
 import * as yardKit from '../shared/zoo'
 import { YARD_SCALE } from '../shared/zoo'
 import type { DecisionRecord } from '../shared/types'
@@ -22534,3 +22535,5 @@ check(596, 'the soul mirror answer repair is separate from creature rows and ide
   if (repairSoulPaintTitleAnswers(soul, aliases) !== 0) return 'the soul mirror repair is not idempotent'
   return null
 })
+
+runQ75Checks()

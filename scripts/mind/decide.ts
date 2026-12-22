@@ -1,6 +1,6 @@
 import type { ModelCall } from './model'
 import { askNvidia } from './model'
-import { chooseBecause, placeNamed, thingNamed, factsOf, YARD_PLACES, type Cannot, type Offer, type WorldView } from './manifest'
+import { changeReasonOf, chooseBecause, placeNamed, thingNamed, factsOf, YARD_PLACES, type Cannot, type Offer, type WorldView } from './manifest'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, type ThoughtLimit } from '../../shared/mind'
 import { realActs, refuseReason } from './rhythm'
 import type { LikeKind } from '../../shared/interests'
@@ -9,7 +9,8 @@ import { plainAsk } from '../../shared/asks'
 import { isOutsideWorldScienceQuestion, isWorthwhileQuestion, isWorldScienceTopicName } from '../../shared/thought-topics'
 import { cleanWonderWhat, placeAllDone, recentWonderOf, wonderIsHereThing, wonderPlaceOf } from '../../shared/wonders'
 import { sayFitsAct, singlePlaceOf } from '../../shared/say'
-import { lookupRepeatsWonder } from '../../shared/questions'
+import { LOOKUP_CAP_WHY, lookupCapReached, lookupRepeatsWonder } from '../../shared/questions'
+import { journalHasBlockEntry } from './journal-window'
 import { openProjectOf, projectPlaceOf, projectStepFits } from '../../shared/projects'
 import { stallOf } from './pondering'
 
@@ -337,10 +338,20 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
       return { decision: null, why: `you have looked at ${params.at} twice running. Do something else with it, or look at something else` }
   }
   if (name === 'write') {
+    if (journalHasBlockEntry(view.state, now.toISOString()))
+      return { decision: null, why: 'this part of the day already has its one journal line. Leave the pencil down until the next part' }
     params.words = words(params.words ?? params.text, 40)
     if (params.words.split(' ').length < 6) return { decision: null, why: 'write needs "words", a sentence or two, 12 to 40 words' }
     const same = recent.slice(-3).some((d) => d.action === 'write' && flat(d.params?.words ?? '') === flat(params.words))
     if (same) return { decision: null, why: 'you have just written that line. Write something new, or do something else' }
+  }
+  if (name === 'lookup') {
+    const query = flat(String(params.query ?? params.words ?? params.what ?? ''))
+    if (!query) return { decision: null, why: 'lookup needs "query": what to look up at the computer' }
+    if (lookupCapReached(view.state, now)) return { decision: null, why: LOOKUP_CAP_WHY }
+    if (lookupRepeatsWonder(view.state, query, String(params.question ?? ''), now, true))
+      return { decision: null, why: `lookup repeats "${query}", something you already looked up in the last six hours. Choose a different thing to look up` }
+    params.query = query
   }
   if (name === 'page') {
     params.words = words(params.words ?? params.text, 90)
@@ -474,6 +485,8 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
     } else {
       params.what = flat(String(params.what ?? ''))
       if (!params.what) return { decision: null, why: `${name} needs "what": the thing it is about` }
+      if ((name === 'mend' || name === 'shift') && !changeReasonOf(view.state, name, now))
+        return { decision: null, why: `there is no real reason in your state for ${name} just now. Choose another act` }
     }
   }
   if (name === 'settle') {

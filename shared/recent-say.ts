@@ -30,12 +30,20 @@ export function normalizeSaySentence(raw: unknown): string {
     .trim()
 }
 
+const REFUSAL_LINE_RE =
+  /\b(?:you gave no reason of your own|you already wrote one line in this window|you already wrote nearly that line|you have already wondered about .+ recently|lookup miss: the page did not fit the question|i did something else instead|there is nothing called .* close enough to look at)\b/i
+
+/** True when a line is an old guard refusal, never his own spoken line. */
+export function isRefusalLine(raw: unknown): boolean {
+  return REFUSAL_LINE_RE.test(cleanVoice(raw))
+}
+
 export function splitSaySentences(raw: unknown): string[] {
   const text = cleanVoice(raw)
   if (!text) return []
   return (text.match(/[^.!?]+[.!?]?/g) ?? [text])
     .map((s) => cleanVoice(s))
-    .filter(Boolean)
+    .filter((s) => Boolean(s) && !isRefusalLine(s))
 }
 
 const ACT_WORDS_RE =
@@ -71,7 +79,7 @@ export function recentSayUsed(state: CreatureState | null | undefined, sentence:
 /** Add sentences he just said, newest first, and keep the cap. */
 export function rememberRecentSay(state: CreatureState | null | undefined, sentences: unknown[], at: string): void {
   if (!state) return
-  const clean = sentences.map((s) => cleanVoice(s)).filter(Boolean)
+  const clean = sentences.map((s) => cleanVoice(s)).filter((s) => Boolean(s) && !isRefusalLine(s))
   if (!clean.length) return
   const when = String(at ?? '') || new Date().toISOString()
   const added = clean.map((sentence) => ({ at: when, sentence })).reverse()
@@ -103,6 +111,13 @@ export function seedRecentSay(state: CreatureState, rows?: { at?: string; words?
  * Filter one answer sentence by sentence: no sentence twice in one answer, and
  * no non-act sentence already held in recentSay. Real act lines stay.
  */
+/** Drop any old guard-refusal sentence from a stored spoken or written line. */
+export function stripRefusalLines(raw: unknown): string {
+  const text = cleanVoice(raw)
+  if (!text) return ''
+  return splitSaySentences(text).join(' ')
+}
+
 export function filterAnswerRecentSay(
   state: CreatureState | null | undefined,
   raw: unknown,

@@ -403,7 +403,7 @@ function ponder(args: MoreArgs): MoreResult | string {
 
 /** What a wonder may start from, in order: inner life first, nearby things last. */
 type WonderSource = 'thought' | 'reading' | 'person' | 'memory' | 'like' | 'imagined' | 'mood' | 'sky' | 'made' | 'note' | 'statue' | 'near'
-type WonderOption = { name: string; detail: string; source: WonderSource; place: string }
+export type WonderOption = { name: string; detail: string; source: WonderSource; place: string }
 
 const WONDER_GENERIC = /^(?:the\s+)?(?:picture|painting|drawing|image|photo|story|song|poem|something|anything|nothing|everything)\b/i
 const IN_WORLD_WONDER_ART = /\b(?:water band|paint(?:ing|ed|s)?|canvas|brush(?:es)?|easel|drawing|picture|sky and sea)\b/i
@@ -575,6 +575,18 @@ function buildWonderOptions(state: CreatureState, soul: Soul | undefined, place:
   const near = seenFrom(spot.x, spot.z, 16).filter((t) => t.kind !== 'light')
   for (const t of near) add(t.name, t.note, 'near')
   return out
+}
+
+/** One fresh real thing to wonder about now, respecting the same six-hour window. */
+export function freshWonderChoice(
+  state: CreatureState,
+  soul: Soul | undefined,
+  place: string,
+  now: Date = new Date(),
+): WonderOption | null {
+  const options = buildWonderOptions(state, soul, place as SpotKey, now)
+  const fresh = options.filter((o) => !recentWonderOf(state, o.name, now))
+  return fresh.find((o) => !wonderHasTimePhrase(`${o.name} ${o.detail}`)) ?? fresh[0] ?? null
 }
 
 /** A real topic in his voice from the real detail that started the wondering. */
