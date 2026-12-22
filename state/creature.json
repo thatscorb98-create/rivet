@@ -153,59 +153,28 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 0.72,
+  "hour": 0.75,
   "localDate": "2026-12-22",
   "lastAction": "house",
   "lastResult": "You sat on the porch of the house and rested.",
-  "thought": "sitting on the porch",
-  "thoughtAt": "2026-12-22T05:43:48.278Z",
+  "thought": "this porch still does not read as a porch",
+  "thoughtAt": "2026-12-22T05:42:50.243Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T05:42:49.755Z",
-  "ticks": 10562,
+  "lastTick": "2026-12-22T05:45:25.015Z",
+  "ticks": 10563,
   "plan": {
     "goal": "make something real with my hands",
     "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-22T05:43:03.148Z",
-    "endsAt": "2026-12-22T05:48:03.148Z",
+    "move": "",
+    "startedAt": "2026-12-22T05:45:27.813Z",
+    "endsAt": "2026-12-22T05:50:27.813Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-22T05:43:07.195Z",
-        "endedAt": "2026-12-22T05:43:27.195Z"
-      },
-      {
-        "at": "house",
-        "do": "looking at the porch",
-        "secs": 20,
-        "anim": "look",
-        "tool": "",
-        "look": "the picture",
-        "startedAt": "2026-12-22T05:43:27.586Z",
-        "endedAt": "2026-12-22T05:43:47.586Z"
-      },
-      {
-        "at": "porch",
-        "do": "sitting on the porch",
-        "secs": 52,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-22T05:43:48.278Z",
-        "endedAt": "2026-12-22T05:44:40.278Z"
-      }
-    ],
-    "decided": 3,
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-22",
     "parts": [
       {
@@ -215,7 +184,7 @@
         "what": "make something real with my hands",
         "why": "I want to see the making take shape in my hands",
         "status": "changed",
-        "note": "I want to see the making take shape in my hands",
+        "note": "I want to make something real with my hands and keep making until it feels real.",
         "key": "wake",
         "acts": [
           "sit",
@@ -227,7 +196,7 @@
         ],
         "actsDone": 0,
         "blockedActs": [],
-        "revisedAt": "2026-12-22T05:39:55.470Z"
+        "revisedAt": "2026-12-22T05:45:27.813Z"
       },
       {
         "at": "morning work",
@@ -354,14 +323,21 @@
         "blockedActs": []
       }
     ],
-    "part": null,
-    "openTime": true,
+    "part": 0,
+    "openTime": false,
     "droppedParts": [],
-    "partNote": "I sit on the porch this time",
+    "partNote": "I want to make something real with my hands and keep making until it feels real.",
     "daySource": "own",
     "planWrites": [],
-    "replan": null,
-    "needsHandled": [],
+    "replan": {
+      "at": "2026-12-22T05:45:27.813Z",
+      "need": "making",
+      "why": "I want to make something real with my hands and keep making until it feels real.",
+      "block": "2026-12-22T05:45:27.813Z"
+    },
+    "needsHandled": [
+      "making"
+    ],
     "rhythm": {
       "version": 1,
       "day": "2026-12-22",
@@ -644,11 +620,11 @@
         "seed": "a bean seed",
         "plantedAt": "2026-12-22T05:27:16.653Z",
         "plantedDay": 16,
-        "growth": 0.03889958333333334,
-        "hoursGrown": 0.2593305555555556,
+        "growth": 0.045365291666666675,
+        "hoursGrown": 0.30243527777777784,
         "waterings": 1,
         "lastWateredAt": "2026-12-22T05:27:16.653Z",
-        "at": "2026-12-22T05:42:50.243Z",
+        "at": "2026-12-22T05:45:25.420Z",
         "dead": false
       }
     },
@@ -10581,7 +10557,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 18275,
+  "signalsSeenId": 18276,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10771,40 +10747,10 @@
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
   "worker": {
-    "run": "50983288974-b3",
-    "at": "2026-12-22T05:43:48.282Z"
+    "run": "50983288974-b4",
+    "at": "2026-12-22T05:45:27.860Z"
   },
   "events": [
-    {
-      "at": "2026-12-22T05:42:14.087Z",
-      "kind": "memory",
-      "text": "kept: You walked to the pond. Still water with the sky lying in it, a stone shore, reeds at one end."
-    },
-    {
-      "at": "2026-12-22T05:42:34.561Z",
-      "kind": "observe",
-      "text": "You are at the pond. Still water with the sky lying in it, a stone shore, reeds at one end. — Your body is doing this: walking to the pond."
-    },
-    {
-      "at": "2026-12-22T05:42:34.563Z",
-      "kind": "decide",
-      "text": "arrival: stand at pond"
-    },
-    {
-      "at": "2026-12-22T05:42:34.565Z",
-      "kind": "error",
-      "text": "the yard does not offer stand here"
-    },
-    {
-      "at": "2026-12-22T05:42:34.565Z",
-      "kind": "worker",
-      "text": "the block closed: 1 acts over 20 of 300 seconds: walk to the pond"
-    },
-    {
-      "at": "2026-12-22T05:42:42.892Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds"
-    },
     {
       "at": "2026-12-22T05:42:43.145Z",
       "kind": "observe",
@@ -10980,6 +10926,36 @@
       "at": "2026-12-22T05:43:48.282Z",
       "kind": "memory",
       "text": "kept: You sat on the porch of the house and rested."
+    },
+    {
+      "at": "2026-12-22T05:44:40.624Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-22T05:44:40.851Z",
+      "kind": "observe",
+      "text": "You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard. — Your body is doing this: sitting on the porch."
+    },
+    {
+      "at": "2026-12-22T05:44:40.851Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-22T05:44:40.851Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 92 of 300 seconds: walking to the house; looking at the porch; sitting on the porch"
+    },
+    {
+      "at": "2026-12-22T05:45:27.860Z",
+      "kind": "intention",
+      "text": "the plan replanned: I want to make something real with my hands and keep making until it feels real."
+    },
+    {
+      "at": "2026-12-22T05:45:27.860Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -15350,8 +15326,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 63289,
-  "actionsAt": "2026-12-22T05:42:43.148Z",
+  "actions": 63292,
+  "actionsAt": "2026-12-22T05:43:48.278Z",
   "thoughtLog": [
     {
       "at": "2026-12-21T10:00:29.199Z",
@@ -16149,7 +16125,7 @@
         "joy": 90,
         "calm": 99
       },
-      "said": "walk to the house"
+      "said": ""
     },
     {
       "at": "2026-12-22T05:43:27.586Z",
@@ -33872,7 +33848,7 @@
   "topics": [
     {
       "name": "questions about his own world",
-      "lastAt": "2026-12-22T05:41:04.255Z",
+      "lastAt": "2026-12-22T05:43:07.192Z",
       "reflection": "I keep coming back to questions about his own world. Lately I wrote: \"what lives in the dark soil.",
       "reflectionAt": "2026-12-21T17:57:49.556Z",
       "reflectedCount": 4
