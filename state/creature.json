@@ -153,26 +153,29 @@
     }
   ],
   "facing": 1.24,
-  "hour": 1.77,
+  "hour": 1.78,
   "localDate": "2026-12-22",
   "lastAction": "house",
   "lastResult": "You stood at the house and did nothing at all for a while.",
-  "thought": "I pinned a card with the paths on the notice board",
-  "thoughtAt": "2026-12-22T06:42:25.921Z",
+  "thought": "I stood at the house and did nothing.",
+  "thoughtAt": "2026-12-22T06:45:26.349Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T06:45:26.139Z",
-  "ticks": 10591,
+  "lastTick": "2026-12-22T06:47:57.260Z",
+  "ticks": 10592,
   "plan": {
     "goal": "make something real with my hands",
-    "steps": [],
+    "steps": [
+      "walking to the house",
+      "rest quietly where he is"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-22T06:45:29.461Z",
-    "endsAt": "2026-12-22T06:50:29.461Z",
-    "outcome": "running",
+    "endsAt": "2026-12-22T06:47:13.061Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: I stood at the house, open door, stopped inside at the table. No painting happened. The yard is empty. I stood still and nothing came of it. I wanted to make something real with my hands, but I only stood.",
     "acts": [
       {
         "at": "house",
@@ -483,7 +486,8 @@
       "adjustments": [],
       "log": []
     },
-    "carry": null
+    "carry": null,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -10598,7 +10602,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 18360,
+  "signalsSeenId": 18361,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10787,31 +10791,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50992451438-b6",
-    "at": "2026-12-22T06:46:51.070Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-22T06:43:55.572Z",
-      "kind": "model",
-      "text": "asked a model (34642 ms, 12273 tokens)",
-      "ms": 34642,
-      "tokens": 12273
-    },
-    {
-      "at": "2026-12-22T06:43:55.572Z",
-      "kind": "model",
-      "text": "asked poolside/laguna-xs-2.1 (8427 ms, 12432 tokens)",
-      "model": "poolside/laguna-xs-2.1",
-      "ms": 8427,
-      "tokens": 12432
-    },
-    {
-      "at": "2026-12-22T06:43:55.575Z",
-      "kind": "observe",
-      "text": "caught his eye: the park board with 'You are not free' notice"
-    },
     {
       "at": "2026-12-22T06:43:55.575Z",
       "kind": "decide",
@@ -11005,6 +10986,21 @@
       "at": "2026-12-22T06:46:51.070Z",
       "kind": "memory",
       "text": "kept: You stood at the house and did nothing at all for a while."
+    },
+    {
+      "at": "2026-12-22T06:47:13.917Z",
+      "kind": "observe",
+      "text": "Your body is doing this: standing still. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer."
+    },
+    {
+      "at": "2026-12-22T06:47:13.918Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-22T06:47:13.918Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 42 of 300 seconds: walking to the house; rest quietly where he is"
     }
   ],
   "lastCall": {
