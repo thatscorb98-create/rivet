@@ -157,37 +157,24 @@
   "localDate": "2026-12-22",
   "lastAction": "garden",
   "lastResult": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed.",
-  "thought": "i did not paint today.",
-  "thoughtAt": "2026-12-22T21:09:37.402Z",
+  "thought": "I walked to the garden bed and looked at the dark soil with two named rows, a seed and a can by the bed.",
+  "thoughtAt": "2026-12-22T21:09:46.994Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T21:09:46.620Z",
-  "ticks": 10978,
+  "lastTick": "2026-12-22T21:10:26.205Z",
+  "ticks": 10979,
   "plan": {
     "goal": "make something real with my hands",
-    "steps": [
-      "walk to the garden bed"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "garden",
-    "startedAt": "2026-12-22T21:10:01.171Z",
-    "endsAt": "2026-12-22T21:15:01.171Z",
+    "move": "",
+    "startedAt": "2026-12-22T21:10:29.508Z",
+    "endsAt": "2026-12-22T21:15:29.508Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "garden",
-        "do": "walk to the garden bed",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the garden bed",
-        "startedAt": "2026-12-22T21:10:02.236Z",
-        "endedAt": "2026-12-22T21:10:22.236Z"
-      }
-    ],
-    "decided": 1,
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-22",
     "parts": [
       {
@@ -363,7 +350,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I walk to the garden this time",
+    "partNote": "",
     "daySource": "own",
     "planWrites": [],
     "replan": null,
@@ -900,11 +887,6 @@
       "lastAt": "2026-12-22T20:50:27.759Z",
       "lastText": "walked to the street bench",
       "count": 359
-    },
-    "garden": {
-      "lastAt": "2026-12-22T21:10:02.236Z",
-      "lastText": "walked to the garden bed",
-      "count": 1
     }
   },
   "feelings": {
@@ -9130,7 +9112,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 19498,
+  "signalsSeenId": 19499,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9320,39 +9302,10 @@
     "The person answered your request \"a light to see the bean in the dark\" on day 2026-12-22 in his own words: \"The small lantern by the door is yours tonight. Carry it to the bean and see it in the dark.\". He answered you. Take it as settled and act on it."
   ],
   "worker": {
-    "run": "51169509113-b10",
-    "at": "2026-12-22T21:10:02.240Z"
+    "run": "51169509113-b11",
+    "at": "2026-12-22T21:10:29.551Z"
   },
   "events": [
-    {
-      "at": "2026-12-22T21:08:22.883Z",
-      "kind": "model",
-      "text": "asked poolside/laguna-xs-2.1 (9676 ms, 13466 tokens)",
-      "model": "poolside/laguna-xs-2.1",
-      "ms": 9676,
-      "tokens": 13466
-    },
-    {
-      "at": "2026-12-22T21:08:22.883Z",
-      "kind": "decide",
-      "text": "examine: the answer could not be used (\"look\" is not one of the actions you can do now. You can do: request), so the yard took its own act"
-    },
-    {
-      "at": "2026-12-22T21:08:22.885Z",
-      "kind": "decide",
-      "text": "examine: Something out there wants a closer look and I have the time.",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-22T21:08:22.885Z",
-      "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-22T21:08:22.889Z",
-      "kind": "act",
-      "text": "look at the statue (20 s)"
-    },
     {
       "at": "2026-12-22T21:08:22.889Z",
       "kind": "result",
@@ -9532,6 +9485,31 @@
       "at": "2026-12-22T21:10:02.240Z",
       "kind": "memory",
       "text": "kept: You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed."
+    },
+    {
+      "at": "2026-12-22T21:10:22.420Z",
+      "kind": "observe",
+      "text": "You are at the garden bed. Dark soil with two named rows, a seed and a can by the bed. — Your body is doing this: walking to the garden bed."
+    },
+    {
+      "at": "2026-12-22T21:10:22.420Z",
+      "kind": "decide",
+      "text": "arrival: stand at garden"
+    },
+    {
+      "at": "2026-12-22T21:10:22.421Z",
+      "kind": "error",
+      "text": "the yard does not offer stand here"
+    },
+    {
+      "at": "2026-12-22T21:10:22.421Z",
+      "kind": "worker",
+      "text": "the block closed: 1 acts over 20 of 300 seconds: walk to the garden bed"
+    },
+    {
+      "at": "2026-12-22T21:10:29.551Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -13840,8 +13818,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 64266,
-  "actionsAt": "2026-12-22T21:09:41.171Z",
+  "actions": 64267,
+  "actionsAt": "2026-12-22T21:10:02.236Z",
   "thoughtLog": [
     {
       "at": "2026-12-21T23:18:56.094Z",
@@ -14670,7 +14648,7 @@
     {
       "at": "2026-12-22T21:10:02.236Z",
       "action": "walk",
-      "what": "walk to the garden bed",
+      "what": "an act",
       "place": "garden",
       "felt": {
         "fullness": 92,
@@ -14679,7 +14657,7 @@
         "joy": 90,
         "calm": 99
       },
-      "said": "walk to the garden bed"
+      "said": ""
     }
   ],
   "lastLine": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed.",
@@ -37201,10 +37179,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-22T21:10:02.236Z",
-      "sentence": "I walk to the garden this time"
-    },
-    {
       "at": "2026-12-22T21:09:37.402Z",
       "sentence": "I walked to the garden bed and carried the pot to a new place."
     },
@@ -37439,6 +37413,10 @@
     {
       "at": "2026-12-22T18:25:10.274Z",
       "sentence": "I sat at the porch of the house looking out over the yard in the midday light."
+    },
+    {
+      "at": "2026-12-22T18:25:10.274Z",
+      "sentence": "I."
     }
   ],
   "existenceBeats": {
