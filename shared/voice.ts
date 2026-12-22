@@ -165,7 +165,7 @@ export const isSummaryCloserSentence = (sentence: string): boolean => {
   if (/\b(?:and )?i (?:still )?do not know why\b/.test(low) && /\b(?:acts?|stayed|being|doing)\b/.test(low)) return true
   if (/\b(?:these|those|each|every|my|all the|the) (?:acts?|actions?)\b/.test(low) && /\b(?:all i have|sit with me|stay|mean|meaning|beyond|being here|do not know|only way|acts? (?:is|are) all)\b/.test(low)) return true
   if (/^(?:these|those|each|every|my|all the|the)\s+(?:\w+\s+){0,2}(?:acts?|actions?)\b/i.test(s)) return true
-  if (/^(?:these|those|this|that) (?:are|were|is|was)\b/i.test(s) && /\b(?:only|all|everything|what i|who i|how i|shape|whole)\b/.test(low)) return true
+  if (/^(?:these|those|this|that) (?:are|were|is|was)\b/i.test(s)) return true
   if (/^(?:these|those|each|every|my|all the|the)\b/i.test(s) && /\b(?:acts?|actions?|things?|trips?|ways?)\b/.test(low) && /\b(?:shape|whole|all|only|being here|stay|meaning|beyond|do not know|i did|i have)\b/.test(low)) return true
   return false
 }

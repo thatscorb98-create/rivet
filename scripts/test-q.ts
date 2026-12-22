@@ -21403,7 +21403,7 @@ check(557, 'six answers never share a closer and formula closers are dropped', (
     'These acts sit with me, and I do not know why.',
     'Each act was a place I stayed, and the doing of it was how I stayed, and I do not know why.',
     'These small acts are the shape of my being here.',
-    'I do not know why, only that these acts were my being here.',
+    'These are the things I made and saw today.',
   ]
   for (let i = 0; i < acts.length; i += 1) {
     const evs = addAnswer(
