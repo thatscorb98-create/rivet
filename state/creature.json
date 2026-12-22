@@ -153,16 +153,16 @@
     }
   ],
   "facing": 3.141592653589793,
-  "hour": 7.33,
+  "hour": 7.35,
   "localDate": "2026-12-22",
   "lastAction": "garden",
   "lastResult": "You raked the garden bed smooth around the rows.",
-  "thought": "raking the garden bed",
-  "thoughtAt": "2026-12-22T12:20:57.930Z",
+  "thought": "I have made the garden smooth and ready.",
+  "thoughtAt": "2026-12-22T12:20:10.170Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T12:20:09.708Z",
-  "ticks": 10728,
+  "lastTick": "2026-12-22T12:22:16.980Z",
+  "ticks": 10729,
   "plan": {
     "goal": "make something real with my hands",
     "steps": [
@@ -173,10 +173,10 @@
     "step": 0,
     "move": "garden",
     "startedAt": "2026-12-22T12:20:12.682Z",
-    "endsAt": "2026-12-22T12:25:12.682Z",
-    "outcome": "running",
+    "endsAt": "2026-12-22T12:21:34.930Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: the garden bed is smooth now, rows clear, bean row has 100 beans, green row has 100 greens, the soil is ready",
     "acts": [
       {
         "at": "garden",
@@ -512,7 +512,8 @@
         }
       ]
     },
-    "carry": null
+    "carry": null,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -10225,7 +10226,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 18788,
+  "signalsSeenId": 18789,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10414,34 +10415,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "51054739483-b8",
-    "at": "2026-12-22T12:20:57.933Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-22T12:18:18.051Z",
-      "kind": "memory",
-      "text": "kept: You sat at the porch of the house and looked out over the yard in the morning."
-    },
-    {
-      "at": "2026-12-22T12:19:00.615Z",
-      "kind": "observe",
-      "text": "It is day 16, 07:19. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
-    },
-    {
-      "at": "2026-12-22T12:19:03.990Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (3372 ms, 6268 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 3372,
-      "tokens": 6268
-    },
-    {
-      "at": "2026-12-22T12:19:03.990Z",
-      "kind": "decide",
-      "text": "examine: the answer could not be used (say and because name different things (yard beyond the porch rail and yard). Use one real thing for this act), so the yard took its own act"
-    },
     {
       "at": "2026-12-22T12:19:03.992Z",
       "kind": "decide",
@@ -10628,6 +10603,26 @@
       "at": "2026-12-22T12:20:57.933Z",
       "kind": "memory",
       "text": "kept: You raked the garden bed smooth around the rows."
+    },
+    {
+      "at": "2026-12-22T12:21:35.369Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: stack"
+    },
+    {
+      "at": "2026-12-22T12:21:35.546Z",
+      "kind": "observe",
+      "text": "It is day 16, 07:20. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the garden bed. Dark soil with two named rows, a seed and a can by the bed."
+    },
+    {
+      "at": "2026-12-22T12:21:35.547Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-22T12:21:35.547Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 77 of 300 seconds: walk to the garden bed; look at the garden bed; raking the garden bed"
     }
   ],
   "lastCall": {
@@ -16974,11 +16969,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-22T07:04:13.028Z",
-      "action": "walk",
-      "place": "sandbox"
-    },
-    {
       "at": "2026-12-22T07:04:33.218Z",
       "action": "examine",
       "place": "sandbox"
@@ -19813,6 +19803,14 @@
       "place": "porch"
     },
     {
+      "at": "2026-12-22T12:20:10.170Z",
+      "action": "like",
+      "place": "garden",
+      "thing": "the garden bed",
+      "words": "the garden bed",
+      "source": "shelf"
+    },
+    {
       "at": "2026-12-22T12:20:13.451Z",
       "action": "walk",
       "place": "garden"
@@ -19882,16 +19880,12 @@
     {
       "thing": "the garden bed",
       "words": "the garden bed",
-      "likeCount": 82,
+      "likeCount": 83,
       "firstLikeAt": "2026-12-16T01:43:17.869Z",
-      "lastLikeAt": "2026-12-22T08:32:23.110Z",
+      "lastLikeAt": "2026-12-22T12:20:10.170Z",
       "lastSeenAt": "2026-12-22T12:20:57.930Z",
       "formedAt": "2026-12-16T03:53:32.070Z",
       "likes": [
-        {
-          "at": "2026-12-19T12:26:12.495Z",
-          "words": "garden bed"
-        },
         {
           "at": "2026-12-19T13:31:52.453Z",
           "words": "the garden bed"
@@ -19966,6 +19960,10 @@
         },
         {
           "at": "2026-12-22T08:32:23.110Z",
+          "words": "the garden bed"
+        },
+        {
+          "at": "2026-12-22T12:20:10.170Z",
           "words": "the garden bed"
         }
       ]
