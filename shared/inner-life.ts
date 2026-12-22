@@ -2,6 +2,7 @@ import { SPOTS } from './zoo'
 import { cleanInterestWords } from './interests'
 import type { CreatureState } from './types'
 import { answerVoiceFault, repairAnswerText } from './voice'
+import { answerRepeatFault, repairAnswerRepeats } from './repeat'
 
 /**
  * His inner life, built only from real state.
@@ -684,13 +685,21 @@ export function addAnswer(inner: InnerLife, input: { words?: string; material?: 
   })
   if (!words) return []
   if (answerRepeatsLoop(words)) return []
-  const fault = answerVoiceFault(words, input.state)
-  if (fault) return []
+  const at = input.at && timeOf(input.at) > 0 ? input.at : now.toISOString()
+  const fresh = repairAnswerRepeats(
+    words,
+    inner.answers.slice(-2).map((a) => ({ at: a.at, words: a.words })),
+    input.state,
+    at,
+  )
+  if (!fresh) return []
+  if (answerRepeatFault(fresh, inner.answers.slice(-2), input.state)) return []
+  const voiceFault = answerVoiceFault(fresh, input.state)
+  if (voiceFault) return []
   if (!answerMaterialReady(input.material ?? { insights: 0, dreams: 0, likes: 0, made: 0 })) return []
   const last = currentAnswer(inner)
-  if (last && rankWords(last.words) === rankWords(words)) return []
-  const at = input.at && timeOf(input.at) > 0 ? input.at : now.toISOString()
-  const answer: ExistAnswer = { id: idOf('ans', at, inner.answers.length + 1), at, words }
+  if (last && rankWords(last.words) === rankWords(fresh)) return []
+  const answer: ExistAnswer = { id: idOf('ans', at, inner.answers.length + 1), at, words: fresh }
   inner.answers.push(answer)
   return [{ type: 'answer', at, answer }]
 }

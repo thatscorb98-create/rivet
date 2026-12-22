@@ -12,6 +12,7 @@ import { TIDY_ACTION_SET, TIDY_JOBS, tidyOfferFor } from '../../shared/tidy'
 import { lastRequestAt, waitingRequest } from '../../shared/requests'
 import { askRows } from '../../shared/asks'
 import { sandboxOf } from '../../shared/sandbox'
+import { worldChangeBlockAt } from '../../shared/repeat'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
 import { goalAction, isWorkPlace, loopReason, MAKING, needsMaking, placeFor, placeHeavy, realActs, refuseReason, SETTLES_MAKING } from './rhythm'
 import { plainActPhrase, sayLineBad } from '../../shared/say'
@@ -400,13 +401,9 @@ export function tryBlockedAt(state: CreatureState, place: string, action: string
   return ''
 }
 
-/** The same keepsake is already hanging there, so hanging it again changes nothing. */
+/** The world already holds this act's change, so doing it again changes nothing. */
 function hungBlockAt(state: CreatureState, action: string): string {
-  if (action !== 'hangswing' && action !== 'hangfeeder') return ''
-  const hang = keepsakesOf(state).tree?.hang
-  if (action === 'hangswing' && hang?.kind === 'swing') return 'a small rope swing is already hung on the big tree.'
-  if (action === 'hangfeeder' && hang?.kind === 'feeder') return 'a small bird feeder is already hung on the big tree.'
-  return ''
+  return worldChangeBlockAt(state, action)
 }
 
 /** The plain facts of a place that matter to what can be done there now. */
@@ -444,6 +441,22 @@ export function placeFactsOf(state: CreatureState, place: string, now: Date = ne
     if (swingWhy) facts.push(`hangswing is blocked: ${swingWhy}`)
     const feederWhy = tryBlockedAt(state, 'tree', 'hangfeeder', now)
     if (feederWhy) facts.push(`hangfeeder is blocked: ${feederWhy}`)
+    const held = worldChangeBlockAt(state, 'hangfeeder') || worldChangeBlockAt(state, 'hangswing')
+    if (held) facts.push(`hanging is already done there: ${held}`)
+  }
+  if (place === 'reeds') {
+    const woven = keepsakesOf(state).reeds?.woven
+    facts.push(woven ? 'a woven mat is already lying by the reeds.' : 'no woven mat lies by the reeds yet.')
+    const done = worldChangeBlockAt(state, 'weave')
+    if (done) facts.push(`weaving is already done there: ${done}`)
+  }
+  if (place === 'sandbox') {
+    const sb = sandboxOf(state)
+    facts.push(`the sand holds ${sb.holes.length} ${sb.holes.length === 1 ? 'hole' : 'holes'} and ${sb.piles.length} ${sb.piles.length === 1 ? 'mound' : 'mounds'}.`)
+    for (const act of ['bucket', 'pilesand', 'pushbarrow']) {
+      const done = worldChangeBlockAt(state, act)
+      if (done) facts.push(`${act} is already done there: ${done}`)
+    }
   }
   for (const w of builtOf(state)) {
     if (buildOf(w.build)?.key !== 'pot' || builtPlaceOf(w) !== place) continue
@@ -727,10 +740,11 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
     }
     if (key === 'tree') {
       const hang = keepsakesOf(state).tree?.hang
-      const opts: string[] = []
-      if (!tryBlockedAt(state, 'tree', 'hangswing', now) && hang?.kind !== 'swing') opts.push('hang a swing')
-      if (!tryBlockedAt(state, 'tree', 'hangfeeder', now) && hang?.kind !== 'feeder') opts.push('hang a bird feeder')
-      if (opts.length) return `${opts.join(' or ')} on the big tree`
+      if (hang) return `looking at ${hang.name} on the big tree`
+    }
+    if (key === 'reeds') {
+      const woven = keepsakesOf(state).reeds?.woven
+      if (woven) return 'looking at the woven mat by the reeds'
     }
     if (key === 'studio') {
       const opts: string[] = []
@@ -1634,7 +1648,7 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
   for (let i = can.length - 1; i >= 0; i--) {
     const o = can[i]
     if (o.name === 'walk' || o.name === 'obey') continue
-    const block = hungBlockAt(state, String(o.name)) || tryBlockedAt(state, f.place, String(o.name), now)
+    const block = tryBlockedAt(state, f.place, String(o.name), now) || hungBlockAt(state, String(o.name))
     if (!block) continue
     can.splice(i, 1)
     if (!cannot.some((c) => c.name === o.name && c.why === block)) cannot.push({ name: o.name, why: block })

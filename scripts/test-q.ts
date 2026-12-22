@@ -112,6 +112,7 @@ import { plainWriting } from '../shared/words'
 import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
 import { answerCloserOf, answerVoiceFault, lineEndsOnFragment, likeThingVoiceFault, repairAnswerText, repairLikeThing, repairStoredLikeThing, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
+import { answerActKeys, answerRepeatFault, repairAnswerRepeats, worldChangeBlockAt } from '../shared/repeat'
 import { buildRealDayPage, dayHasRealRows, journalLineFromActs, journalLineFromTrace, journalLineNeedsOutcomeFix, journalLineNeedsProseFix, outcomeSentenceFault, pageEvents, pageIsRealDay, pageTitleIsRealDay } from './mind/pages'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalCopiesWonder, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, ensureDayDream, ensureOwnAspirations, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
@@ -21587,6 +21588,170 @@ check(563, 'the q68 state is repaired with fields kept, close and pages left alo
   }
   if (s.plan.goal !== '' || (s.plan.steps ?? []).length !== 0) return `the empty-step plan still has a goal: ${JSON.stringify(s.plan)}`
   if (s.plan.outcome !== 'running' || s.plan.startedAt !== raw.plan.startedAt) return 'the plan fields changed beyond the goal'
+  return null
+})
+
+const q69Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q69-repeat.json'), 'utf8')) as CreatureState
+
+// Check 564: the q69 fixture is the named tick and stores the repeat faults:
+// the feeder and mat are already in the world, the sandbox is worked, and the
+// latest answers name the feeder and mat again.
+check(564, 'the q69 fixture is the named tick and stores the feeder, mat and sandbox repeat faults', () => {
+  const s = q69Raw() as any
+  if (s.lastTick !== '2026-12-22T08:40:07.287Z') return `the q69 tick is ${s.lastTick}`
+  const k = keepsakesOf(s)
+  if (k.tree?.hang?.kind !== 'feeder' || k.tree?.hang?.at !== '2026-12-22T07:45:51.898Z')
+    return `the q69 feeder is ${JSON.stringify(k.tree)}`
+  if (k.reeds?.woven?.kind !== 'woven' || k.reeds?.woven?.at !== '2026-12-22T07:59:31.240Z')
+    return `the q69 mat is ${JSON.stringify(k.reeds)}`
+  const sb = sandboxOf(s)
+  if (sb.piles.length < 4) return `the q69 sandbox holds ${sb.piles.length} mounds`
+  if (sb.bucket.carries < 4) return `the q69 bucket was carried ${sb.bucket.carries} times`
+  const chron = (s.answers ?? [])
+    .filter((a: any) => String(a.at ?? '').startsWith('2026-12-22'))
+    .sort((a: any, b: any) => Date.parse(a.at) - Date.parse(b.at))
+  const latest = chron.slice(-2).map((a: any) => String(a.words ?? '')).join(' ')
+  if (!/\bfeeder\b/i.test(latest) || !/\b(?:mat|wove|woven)\b/i.test(latest))
+    return `the q69 latest answers lost the feeder/mat repeat: ${latest}`
+  return null
+})
+
+// Check 565: an act whose change is already in state is not offered again as
+// fresh work: feeder and swing at the tree, weave at the reeds, and the worked
+// bucket, mounds and barrow at the sandbox. A look or tend act stays.
+check(565, 'feeder already hung and mat already woven are not offered again, and the worked sandbox acts stay done', () => {
+  const base = q69Raw() as any
+  const now = new Date('2026-12-22T08:40:07.287Z')
+  const soul = defaultSoul()
+  const at = (place: string) => ({ ...base, place, spot: { x: spotOf(place as any).x, z: spotOf(place as any).z } } as CreatureState)
+  const tree = offersOf({ state: at('tree'), soul }, now)
+  if (tree.can.some((o) => o.name === 'hangfeeder')) return 'hangfeeder is offered while a feeder is already hung'
+  if (tree.can.some((o) => o.name === 'hangswing')) return 'hangswing is offered while the tree already holds a feeder'
+  if (!tree.cannot.some((c) => c.name === 'hangfeeder' && /already hung/i.test(c.why)))
+    return 'the hung feeder has no real reason in cannot'
+  const reeds = offersOf({ state: at('reeds'), soul }, now)
+  if (reeds.can.some((o) => o.name === 'weave')) return 'weave is offered while a mat is already woven'
+  if (!reeds.cannot.some((c) => c.name === 'weave' && /already woven/i.test(c.why)))
+    return 'the woven mat has no real reason in cannot'
+  if (!reeds.can.some((o) => o.name === 'lakeside' || o.name === 'look'))
+    return 'the reeds offer no look or lakeside act beside the mat'
+  const sandbox = offersOf({ state: at('sandbox'), soul }, now)
+  for (const done of ['bucket', 'pilesand', 'pushbarrow']) {
+    if (sandbox.can.some((o) => o.name === done)) return `${done} is offered while its world change already stands`
+    if (!sandbox.cannot.some((c) => c.name === done && /already/i.test(c.why)))
+      return `${done} has no real reason in cannot`
+  }
+  if (!sandbox.can.some((o) => o.name === 'smoothsand')) return 'the worked sandbox has no smoothsand offer'
+  if (!worldChangeBlockAt(base, 'hangfeeder') || !worldChangeBlockAt(base, 'weave'))
+    return 'the shared repeat guard does not block the hung feeder and woven mat'
+  return null
+})
+
+// Check 566: an answer never names an act from either of the last two answers
+// unless something real changed, so three answers in a row share no act phrase.
+check(566, 'three answers in a row never share an act phrase without a real world change', () => {
+  const state = q69Raw() as any
+  const first = { at: '2026-12-22T08:20:00.000Z', words: 'I hung a bird feeder from the big tree.' }
+  const second = { at: '2026-12-22T08:25:00.000Z', words: 'I wove a reed mat beside the pond.' }
+  const raw = 'I hung the bird feeder again, wove a reed mat by the reeds, and filled and carried the bucket along the sandbox edge.'
+  const fixed = repairAnswerRepeats(raw, [first, second], state, '2026-12-22T08:30:00.000Z')
+  if (!fixed) return 'the repeated answer was not repaired to its fresh clause'
+  if (/\bfeeder\b|\breed mat\b|\bwove\b|\bmat\b/i.test(fixed)) return `the repaired answer still names a repeated act: ${fixed}`
+  if (!/\bbucket\b/i.test(fixed)) return `the repaired answer lost its fresh bucket act: ${fixed}`
+  if (answerRepeatFault(fixed, [first, second], state)) return `the repaired answer still has a repeat fault: ${fixed}`
+  const repaired = q69Raw() as any
+  tidySpeech(repaired)
+  const rows = (repaired.answers ?? [])
+    .filter((a: any) => String(a.at ?? '').startsWith('2026-12-22'))
+    .sort((a: any, b: any) => Date.parse(a.at) - Date.parse(b.at))
+  for (let i = 2; i < rows.length; i += 1) {
+    const prev = rows.slice(i - 2, i).map((a: any) => ({ at: a.at, words: a.words }))
+    const fault = answerRepeatFault(rows[i].words, prev, repaired)
+    if (fault) return `a repaired current answer still repeats: ${fault}: ${rows[i].words}`
+  }
+  const latest = rows.slice(-3)
+  if (latest.length !== 3) return `expected three latest answers, got ${latest.length}`
+  const sets = latest.map((a: any) => new Set(answerActKeys(a.words)))
+  for (let i = 0; i < 3; i += 1)
+    for (let j = i + 1; j < 3; j += 1)
+      for (const key of sets[i]) if (sets[j].has(key)) return `the latest three answers share act ${key}`
+  return null
+})
+
+// Check 567: no answer or answer trace row keeps an unsourced digit or act count,
+// and a fresh unsourced digit is still refused by the voice guard.
+check(567, 'no unsourced digit appears in the repaired q69 answers or answer trace rows', () => {
+  const s = q69Raw() as any
+  tidySpeech(s)
+  for (const a of s.answers ?? []) {
+    if (!String(a.at ?? '').startsWith('2026-12-22')) continue
+    const fault = unsourcedDigitFault(a.words, s) || (/\b\d+\s+times?\b/i.test(a.words) ? 'act count' : '')
+    if (fault) return `a current answer keeps an unsourced digit (${fault}): ${a.words}`
+    const voice = answerVoiceFault(a.words, s)
+    if (voice) return `a current answer keeps a voice fault (${voice}): ${a.words}`
+  }
+  for (const t of s.trace ?? []) {
+    if (t.action !== 'answer' || !String(t.at ?? '').startsWith('2026-12-22')) continue
+    const fault = unsourcedDigitFault(t.words, s) || (/\b\d+\s+times?\b/i.test(String(t.words ?? '')) ? 'act count' : '')
+    if (fault) return `a current answer trace row keeps an unsourced digit: ${t.words}`
+  }
+  if (!answerVoiceFault('I wove 777 mats from the reeds.', s))
+    return 'the voice guard accepted an unsourced digit'
+  return null
+})
+
+// Check 568: the q69 state repair keeps every row and field, changes only the
+// answer and answer-trace words, leaves pages/journals/closes/pending/judging
+// alone, and is idempotent.
+check(568, 'the q69 repeat repair keeps fields and rows, leaves the rest alone, and is idempotent', () => {
+  const raw = q69Raw() as any
+  const s = q69Raw() as any
+  if (tidySpeech(s) < 1) return 'the q69 repeat faults were not repaired'
+  if (tidySpeech(s) !== 0) return 'the q69 repeat repair is not idempotent'
+  for (const key of ['answers', 'trace', 'made', 'journal', 'dayCloses', 'dayReflections']) {
+    const a = raw[key] ?? []
+    const b = s[key] ?? []
+    if (a.length !== b.length) return `row count changed for ${key}: ${a.length} -> ${b.length}`
+  }
+  for (const key of Object.keys(raw)) {
+    if (!['answers', 'trace'].includes(key) && JSON.stringify(raw[key]) !== JSON.stringify(s[key]))
+      return `repair changed unrelated state field ${key}`
+  }
+  const stripVoice = (o: any): any => {
+    const c = { ...o }
+    delete c.words
+    delete c.thing
+    return c
+  }
+  const rawAnswers = new Map((raw.answers ?? []).map((a: any) => [a.id, a]))
+  for (const a of s.answers ?? []) {
+    const old = rawAnswers.get(a.id)
+    if (!old) return `repair added answer row ${a.id}`
+    if (JSON.stringify(stripVoice(old)) !== JSON.stringify(stripVoice(a))) return `answer row fields changed for ${a.id}`
+  }
+  const rawTrace = raw.trace ?? []
+  for (let i = 0; i < rawTrace.length; i += 1) {
+    const old = rawTrace[i]
+    const now = s.trace[i]
+    if (!old || typeof old !== 'object') continue
+    if (old.action === 'answer') {
+      if (JSON.stringify(stripVoice(old)) !== JSON.stringify(stripVoice(now)))
+        return `trace answer fields changed for ${old.at}`
+    } else if (JSON.stringify(old) !== JSON.stringify(now)) {
+      return `repair changed a non-answer trace row at ${old.at}`
+    }
+  }
+  const at32 = (s.answers ?? []).find((a: any) => a.at === '2026-12-22T08:32:23.110Z')
+  if (!at32) return 'the 08:32 answer row was removed'
+  if (/\bwove\b|\breed mat\b|\bmat\b/i.test(at32.words))
+    return `the 08:32 answer still repeats the woven mat: ${at32.words}`
+  if (answerRepeatFault(at32.words, (s.answers ?? []).filter((a: any) => a.at === '2026-12-22T08:26:04.105Z' || a.at === '2026-12-22T08:04:59.132Z'), s))
+    return `the 08:32 answer still repeats an act from the last two: ${at32.words}`
+  const at26 = (s.answers ?? []).find((a: any) => a.at === '2026-12-22T08:26:04.105Z')
+  if (!at26 || !/\bbucket\b/i.test(at26.words)) return `the 08:26 answer lost its fresh bucket act: ${at26?.words}`
+  if (/\bfeeder\b|\bwove\b|\breed mat\b/i.test(at26.words))
+    return `the 08:26 answer still repeats the feeder or mat: ${at26.words}`
   return null
 })
 

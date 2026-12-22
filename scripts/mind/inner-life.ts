@@ -36,6 +36,7 @@ import { applyInnerEvents, ensureInnerLife, mirrorInnerLife, recoverInnerFromSta
 import { todayDoings, traceTruth, traceSummaryLine, untracedClaim } from '../../shared/dayacts'
 import { carryLocalDateKey } from '../../shared/day-carry'
 import { answerVoiceFault, cleanVoice, repairAnswerText } from '../../shared/voice'
+import { answerActKeys, answerRepeatFault, repairAnswerRepeats } from '../../shared/repeat'
 import { openProjectOf } from '../../shared/projects'
 
 /**
@@ -278,6 +279,10 @@ export function answerPrompt(args: { state: CreatureState; soul: Soul; now: Date
     .map((d) => `- at ${d.placeLabel || 'the yard'}: I ${d.what}`)
     .join('\n') || 'none yet'
   const traceLine = traceSummaryLine(args.state)
+  const recentActKeys = [...new Set(inner.answers.slice(-2).flatMap((a) => answerActKeys(a.words)))]
+  const recentActLine = recentActKeys.length
+    ? `These acts were already named in your last two answers; do not name them again unless something in the world really changed after that answer: ${recentActKeys.join(', ')}.`
+    : ''
   const system = `${commonSystem()} Return only this shape: {"answer":"your dated answer to what your existence means, 25 to 80 words, in your own words"}. If you have nothing real to say, set "answer" to null.`
   const user = [
     `Day ${args.state.day}, ${args.now.toISOString()}.`,
@@ -288,7 +293,7 @@ export function answerPrompt(args: { state: CreatureState; soul: Soul; now: Date
     `Your dreams:\n${dreams}`,
     `What you really liked:\n${likes}`,
     `What you really made:\n${made}`,
-    `Ground the answer in what you actually did today and where you did it. Do not say you have no answer. Do not say you keep walking the same paths, circling the same questions or finding no answers. Do not repeat your last answer in new words.\nEnd on the last real act. Do not add a closing summary line about these acts, what they mean, or not knowing why. Use no numbers unless they are a real state field. Do not end on a bare fragment or an unfinished until clause.`,
+    `Ground the answer in what you actually did today and where you did it. Do not say you have no answer. Do not say you keep walking the same paths, circling the same questions or finding no answers. Do not repeat your last answer in new words. ${recentActLine}\nEnd on the last real act. Do not add a closing summary line about these acts, what they mean, or not knowing why. Use no numbers unless they are a real state field. Do not end on a bare fragment or an unfinished until clause.`,
     inner.aspirations.length ? `Your aspirations:\n${inner.aspirations.map((a) => `- ${a.at.slice(0, 10)}: ${a.words}${a.alive === false ? ` (changed ${String(a.replacedAt ?? '').slice(0, 10)}: ${a.whyChanged ?? 'it changed'})` : ''}`).join('\n')}` : '',
     `Your earlier answers, oldest first:\n${answers}`,
     inner.answers.length ? 'Write a new answer for today. It may change or continue the earlier ones, but do not repeat the last answer word for word.' : 'Write your first answer for today.',
@@ -900,16 +905,25 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
         }),
       )
       if (voicedWords !== groundedWords) console.log('inner life: answer trimmed to end on its last real act.')
-      const voiceFault = answerVoiceFault(voicedWords, state)
-      const copiesInsight = aliveInsights(inner).some((i) => keyOf(i.words) === keyOf(voicedWords))
+      const freshWords = repairAnswerRepeats(
+        voicedWords,
+        inner.answers.slice(-2).map((a) => ({ at: a.at, words: a.words })),
+        state,
+        now.toISOString(),
+      )
+      if (freshWords !== voicedWords) console.log('inner life: answer trimmed so an act from the last two answers is not named again.')
+      const voiceFault = answerVoiceFault(freshWords, state)
+      const copiesInsight = aliveInsights(inner).some((i) => keyOf(i.words) === keyOf(freshWords))
       if (copiesInsight) {
         console.log('inner life: answer refused, it copied an insight instead of answering.')
       } else if (voiceFault) {
         console.log(`inner life: answer refused, ${voiceFault}.`)
-      } else if (/\bi have no answer\b|\bonly the soil\b|keep walking the same paths|circling the same questions|without finding answers/i.test(voicedWords)) {
+      } else if (answerRepeatFault(freshWords, inner.answers.slice(-2), state)) {
+        console.log(`inner life: answer refused, ${answerRepeatFault(freshWords, inner.answers.slice(-2), state)}.`)
+      } else if (/\bi have no answer\b|\bonly the soil\b|keep walking the same paths|circling the same questions|without finding answers/i.test(freshWords)) {
         console.log('inner life: answer refused, it repeats the no-answer loop.')
       } else {
-        const evs = addAnswer(inner, { words: voicedWords, material: materialNow, at: now.toISOString(), state }, now)
+        const evs = addAnswer(inner, { words: freshWords, material: materialNow, at: now.toISOString(), state }, now)
         if (evs.length) {
           applyEvents(evs)
           console.log(`answer: ${inner.answers[inner.answers.length - 1]?.words}`)

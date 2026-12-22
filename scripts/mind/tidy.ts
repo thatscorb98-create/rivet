@@ -14,6 +14,7 @@ import { buildDayCloseLines, dayCloseLineGrounded } from '../../shared/day-carry
 import { buildRealDayPage, dayHasRealRows, journalLineFromTrace, journalLineNeedsProseFix } from './pages'
 import { tidyIntentionTrace } from './trace'
 import { isCurrentDayAt, repairAnswerText, repairStoredLikeThing, syncPlanGoalSteps } from '../../shared/voice'
+import { repairAnswerRepeats } from '../../shared/repeat'
 
 /**
  * The six places the yard really has. The old house had more, and its keys are
@@ -1109,29 +1110,60 @@ export function tidySpeech(state: CreatureState): number {
   // phrases, and a plan with no real steps has no goal. Rows and fields stay.
   const answers = (state.answers ?? []) as { at?: string; words?: string }[]
   const currentAnswers = answers.filter((a) => a && typeof a.words === 'string' && isCurrentDayAt(a.at, state))
-  for (let i = 0; i < currentAnswers.length; i += 1) {
-    const a = currentAnswers[i]!
-    const fixed = repairAnswerText(a.words, {
-      previous: currentAnswers.slice(Math.max(0, i - 6), i + 7).filter((x) => x !== a).map((x) => String(x?.words ?? '')),
+  const chronological = [...currentAnswers].sort((a, b) => (Date.parse(String(a.at ?? '')) || 0) - (Date.parse(String(b.at ?? '')) || 0))
+  const repairedWordsByAt = new Map<string, string>()
+  for (let i = 0; i < chronological.length; i += 1) {
+    const a = chronological[i]!
+    const previous = chronological
+      .slice(Math.max(0, i - 6), i + 7)
+      .filter((x) => x !== a)
+      .map((x) => String(x?.words ?? ''))
+    let fixed = repairAnswerText(a.words, {
+      previous,
       state,
       repairDigits: true,
       repairEndings: true,
     })
+    if (fixed) {
+      const priorTwo = chronological.slice(Math.max(0, i - 2), i).map((x) => ({ at: x.at, words: String(x.words ?? '') }))
+      fixed = repairAnswerRepeats(fixed, priorTwo, state, a.at)
+      fixed = repairAnswerText(fixed, { previous, state, repairDigits: true, repairEndings: true })
+    }
     if (fixed && fixed !== a.words) {
       a.words = fixed
       changed += 1
     }
+    if (a.at && fixed) repairedWordsByAt.set(String(a.at), fixed)
   }
-  const recentAnswerWords = currentAnswers.slice(0, 12).map((x) => String(x?.words ?? ''))
+  const recentAnswerWords = chronological.slice(-12).map((x) => String(x?.words ?? ''))
   for (const t of (((state as unknown as { trace?: Record<string, unknown>[] }).trace) ?? [])) {
     if (!t || typeof t !== 'object' || !isCurrentDayAt(t.at, state)) continue
     if (t.action === 'answer' && typeof t.words === 'string') {
-      const fixed = repairAnswerText(t.words, {
-        previous: recentAnswerWords,
-        state,
-        repairDigits: true,
-        repairEndings: true,
+      const traceAt = Date.parse(String(t.at ?? ''))
+      const nearAnswer = chronological.find((x) => {
+        const at = Date.parse(String(x.at ?? ''))
+        return Number.isFinite(at) && Number.isFinite(traceAt) && Math.abs(at - traceAt) <= 5
       })
+      let fixed = nearAnswer ? String(nearAnswer.words ?? '') : ''
+      if (!fixed) {
+        fixed = repairAnswerText(t.words, {
+          previous: recentAnswerWords,
+          state,
+          repairDigits: true,
+          repairEndings: true,
+        })
+        const priorTwo = chronological
+          .filter((x) => (Date.parse(String(x.at ?? '')) || 0) < (Date.parse(String(t.at ?? '')) || 0))
+          .slice(-2)
+          .map((x) => ({ at: x.at, words: String(x.words ?? '') }))
+        fixed = repairAnswerRepeats(fixed, priorTwo, state, String(t.at ?? ''))
+        fixed = repairAnswerText(fixed, {
+          previous: recentAnswerWords,
+          state,
+          repairDigits: true,
+          repairEndings: true,
+        })
+      }
       if (fixed && fixed !== t.words) {
         t.words = fixed
         changed += 1
