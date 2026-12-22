@@ -156,7 +156,7 @@
   "hour": 19.17,
   "localDate": "2026-12-21",
   "lastAction": "journal",
-  "lastResult": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door.",
+  "lastResult": "A journal line is a whole sentence with a capital, not a fragment.",
   "thought": "I have done the sit and the bean. Now I paint the water band.",
   "thoughtAt": "2026-12-22T00:06:47.975Z",
   "resting": false,
@@ -195,7 +195,7 @@
         "endedAt": "2026-12-22T00:10:52.055Z"
       }
     ],
-    "decided": 2,
+    "decided": 3,
     "day": "2026-12-21",
     "parts": [
       {
@@ -566,11 +566,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-21T23:58:10.789Z",
-      "kind": "act",
-      "text": "You stood at the house and did nothing at all for a while."
-    },
-    {
       "at": "2026-12-21T23:59:20.074Z",
       "kind": "act",
       "text": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
@@ -644,6 +639,11 @@
       "at": "2026-12-22T00:10:32.055Z",
       "kind": "act",
       "text": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door."
+    },
+    {
+      "at": "2026-12-22T00:10:52.214Z",
+      "kind": "act",
+      "text": "A journal line is a whole sentence with a capital, not a fragment."
     }
   ],
   "letters": [
@@ -10392,7 +10392,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 17819,
+  "signalsSeenId": 17820,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10583,40 +10583,9 @@
   ],
   "worker": {
     "run": "50932148437",
-    "at": "2026-12-22T00:10:32.060Z"
+    "at": "2026-12-22T00:10:52.217Z"
   },
   "events": [
-    {
-      "at": "2026-12-22T00:06:56.331Z",
-      "kind": "decide",
-      "text": "examine: the answer could not be used (narration must describe the act you are doing now (walk), not a different or later thing: \"I'll walk to where the reeds grow\"), so the yard took its own act"
-    },
-    {
-      "at": "2026-12-22T00:06:56.333Z",
-      "kind": "decide",
-      "text": "examine: Something out there wants a closer look and I have the time.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-22T00:06:56.333Z",
-      "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-22T00:06:56.336Z",
-      "kind": "act",
-      "text": "look out from the porch (20 s)"
-    },
-    {
-      "at": "2026-12-22T00:06:56.336Z",
-      "kind": "result",
-      "text": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
-    },
-    {
-      "at": "2026-12-22T00:06:56.336Z",
-      "kind": "memory",
-      "text": "kept: You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
-    },
     {
       "at": "2026-12-22T00:07:16.863Z",
       "kind": "observe",
@@ -10795,6 +10764,37 @@
       "at": "2026-12-22T00:10:32.060Z",
       "kind": "memory",
       "text": "kept: You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street"
+    },
+    {
+      "at": "2026-12-22T00:10:52.188Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: write, write"
+    },
+    {
+      "at": "2026-12-22T00:10:52.210Z",
+      "kind": "observe",
+      "text": "It is day 15, 19:10. The light is dusk, the sea going dark. clear, the sea doing its one colour. — You are at the journaling place. An open room on the street with a desk, a stool, a notebook and an open door."
+    },
+    {
+      "at": "2026-12-22T00:10:52.211Z",
+      "kind": "decide",
+      "text": "arrival: write at journal"
+    },
+    {
+      "at": "2026-12-22T00:10:52.214Z",
+      "kind": "decide",
+      "text": "write: the making want is still pulling",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-22T00:10:52.214Z",
+      "kind": "validate",
+      "text": "write is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-22T00:10:52.215Z",
+      "kind": "error",
+      "text": "A journal line is a whole sentence with a capital, not a fragment."
     }
   ],
   "lastCall": {
@@ -10806,81 +10806,16 @@
     "response": "{\"consider\":\"pond reeds still and water's flat light\",\"notice\":\"yard spreads around me in afternoon light\",\"interest\":\"what the reeds do when I move closer\",\"action\":{\"name\":\"walk\",\"params\":{\"to\":\"the reeds at the pond\"}},\"doing\":\"my body steps toward the shallow end\",\"because\":\"I want to see the reeds stir in this light\",\"narration\":\"I am going to look at the reeds by the pond\",\"think\":\"what will the reeds do when I get closer\",\"next_intention\":\"watch the reeds move\",\"intention\":\"keep\",\"task\":{\"title\":\"pond reeds\",\"step\":1,\"of\":2},\"liked\":null,\"plan_choice\":\"follow\",\"plan_why\":\"\",\"plan_part\":null,\"want\":{\"text\":\"see the reeds stir in this light\",\"why\":\"the flat light asks the water to move\",\"ask\":\"\"},\"project\":{\"name\":\"a series of paintings of the pond reeds\",\"line\":\"I am making a series of paintings of the pond reeds\",\"steps\":[\"finish a reed study in this light\",\"add another reed study in different light\",\"show the series to Corbin\"],\"project_drop\":\"\"},\"want\":{\"text\":\"see the reeds stir in this light\",\"why\":\"the flat light asks the water to move\",\"ask\":\"\"},\"project_drop\":\"\",\"pace\":\"keep\"}"
   },
   "last": {
-    "success": true,
-    "action": "walk",
-    "message": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door.",
-    "changes": {
-      "place": "journal",
-      "room": "the journaling place",
-      "station": "the desk",
-      "indoors": true,
-      "entered": true,
-      "via": "door"
-    },
-    "observations": [
-      "Close by: the journal door pot, one clay pot beside the journaling place step; the potted seedlings, three clay pots with new shoots along the greenhouse wall."
-    ],
-    "timestamp": "2026-12-22T00:10:32.055Z",
-    "secs": 20
+    "success": false,
+    "action": "write",
+    "message": "A journal line is a whole sentence with a capital, not a fragment.",
+    "changes": {},
+    "observations": [],
+    "timestamp": "2026-12-22T00:10:52.214Z",
+    "secs": 32
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-21T23:08:11.208Z",
-      "startedAt": "2026-12-21T23:08:11.208Z",
-      "endedAt": "2026-12-21T23:08:11.208Z",
-      "changes": {
-        "place": "journal",
-        "room": "the journaling place",
-        "station": "the desk",
-        "indoors": true,
-        "entered": true,
-        "via": "door"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "journal"
-      },
-      "because": "I want to walk to the journal",
-      "say": "I walk to the journal",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an",
-      "learned": "Close by: the journal door pot, one clay pot beside the journaling place step; the potted seedlings, three clay pots with new shoots along the greenhouse wall.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the journal",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "the clay pot",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        },
-        {
-          "kind": "memory",
-          "text": "stood and thought about the clay pot",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "memory",
-          "text": "You stood still at the porch of the house and turned the clay pot over. Nothing came of it, and that was the point.",
-          "why": "it is quiet and dim, like I feel now",
-          "feeling": "calm",
-          "source": "memory"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-21T23:08:31.353Z",
       "startedAt": "2026-12-21T23:08:31.353Z",
@@ -15060,6 +14995,55 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-22T00:10:52.214Z",
+      "startedAt": "2026-12-22T00:10:52.214Z",
+      "endedAt": "2026-12-22T00:10:52.214Z",
+      "changes": {
+        "place": "journal"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "write",
+      "params": {
+        "words": "I keep thinking about the easel and what it is like."
+      },
+      "because": "the making want is still pulling",
+      "say": "I write in my journal",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "A journal line is a whole sentence with a capital, not a fragment.",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look at what is in front of me",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I tried to look up the point on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "stood at the sandbox and did nothing",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "You sat at the porch of the house and looked out over the yard while it is dusk.",
+          "why": "it is quiet and dim, like I feel now",
+          "feeling": "calm",
+          "source": "memory"
+        }
+      ],
+      "secs": 32,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -17124,11 +17108,6 @@
     "scrapes": 278
   },
   "trace": [
-    {
-      "at": "2026-12-21T20:04:08.551Z",
-      "action": "walk",
-      "place": "sandbox"
-    },
     {
       "at": "2026-12-21T20:04:28.676Z",
       "action": "examine",
@@ -20159,6 +20138,13 @@
       "via": "door",
       "entered": true,
       "indoors": true
+    },
+    {
+      "at": "2026-12-22T00:10:52.214Z",
+      "action": "write",
+      "place": "journal",
+      "refused": true,
+      "why": "A journal line is a whole sentence with a capital, not a fragment."
     }
   ],
   "sitting": null,
