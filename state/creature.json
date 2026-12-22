@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.24,
-  "hour": 1.4,
+  "hour": 1.42,
   "localDate": "2026-12-22",
   "lastAction": "house",
   "lastResult": "You stood at the house and did nothing at all for a while.",
@@ -161,18 +161,21 @@
   "thoughtAt": "2026-12-22T06:20:14.294Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T06:24:17.230Z",
-  "ticks": 10579,
+  "lastTick": "2026-12-22T06:25:47.061Z",
+  "ticks": 10580,
   "plan": {
     "goal": "make something real with my hands",
-    "steps": [],
+    "steps": [
+      "walking to the house",
+      "rest quietly where he is"
+    ],
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-22T06:24:20.862Z",
-    "endsAt": "2026-12-22T06:29:20.862Z",
-    "outcome": "running",
+    "endsAt": "2026-12-22T06:25:06.445Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: I stood at the house and did nothing at all for a while",
     "acts": [
       {
         "at": "house",
@@ -483,7 +486,8 @@
       "adjustments": [],
       "log": []
     },
-    "carry": null
+    "carry": null,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -10589,7 +10593,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 18330,
+  "signalsSeenId": 18331,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10778,27 +10782,8 @@
     "The person answered your question \"how do I get brushes that don't leave streaks on flat water colors?\" in his own words: \"What would you like to paint\"",
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
-  "worker": {
-    "run": "50989193162-b2",
-    "at": "2026-12-22T06:24:44.452Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-22T06:22:08.839Z",
-      "kind": "decide",
-      "text": "sit: continues his own choice or state"
-    },
-    {
-      "at": "2026-12-22T06:22:08.841Z",
-      "kind": "decide",
-      "text": "sit: It is late and the yard is holding its breath.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-22T06:22:08.841Z",
-      "kind": "validate",
-      "text": "sit is allowed now, 42 seconds"
-    },
     {
       "at": "2026-12-22T06:22:08.847Z",
       "kind": "act",
@@ -10989,6 +10974,21 @@
       "at": "2026-12-22T06:24:44.452Z",
       "kind": "memory",
       "text": "kept: You stood at the house and did nothing at all for a while."
+    },
+    {
+      "at": "2026-12-22T06:25:06.545Z",
+      "kind": "observe",
+      "text": "It is day 16, 01:25. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — Your body is doing this: standing still."
+    },
+    {
+      "at": "2026-12-22T06:25:06.545Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-22T06:25:06.546Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 42 of 300 seconds: walking to the house; rest quietly where he is"
     }
   ],
   "lastCall": {
