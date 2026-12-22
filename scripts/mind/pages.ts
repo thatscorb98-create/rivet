@@ -15,10 +15,24 @@ import { plainWriting } from '../../shared/words'
 
 type PageState = {
   trace?: { at?: string; action?: string; place?: string; refused?: boolean; params?: Record<string, unknown> }[]
-  made?: { at?: string; kind?: string; title?: string; subject?: string; place?: string; day?: number }[]
+  made?: {
+    at?: string
+    kind?: string
+    title?: string
+    subject?: string
+    place?: string
+    day?: number
+    source?: { words?: string; seeing?: string; look?: string; why?: string; at?: string }
+    drawing?: { title?: string }
+  }[]
   wonders?: { what?: string; text?: string }[]
   day?: number
   localDate?: string
+  sandbox?: { work?: { at?: string; act?: string; note?: string }[]; barrow?: { loaded?: boolean; pushes?: number } }
+  world?: { keepsakes?: unknown; sandbox?: unknown }
+  statue?: { log?: { at?: string }[]; scrapes?: number }
+  board?: { at?: string; text?: string }[]
+  parkboard?: { text?: string } | null
 }
 
 type DayEvent = {
@@ -26,6 +40,8 @@ type DayEvent = {
   ms: number
   phrase: string
   sentence: string
+  /** The real outcome of the act, in a clause that follows the act phrase. */
+  outcome?: string
   /** The un-tailed act key, so two paints of the same thing still collapse. */
   key: string
   made: boolean
@@ -46,6 +62,11 @@ const flat = (value: unknown): string =>
   clean(value).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
 const stripArticle = (value: string): string => value.toLowerCase().replace(/^(?:a|an|the)\s+/i, '').trim()
+
+// Daily sandbox labour and desk writing are real acts, but a page has room for
+// only a few sentences. Keep the made and marked acts when there is a choice;
+// a thin day may still fall back to these.
+const ROUTINE_PAGE_ACTS = new Set(['write', 'bucket', 'pilesand', 'pushbarrow'])
 
 const FILLER_ACTS = new Set([
   'answer',
@@ -224,12 +245,6 @@ const basicSentence = (raw: string): string => {
   return s
 }
 
-const makeSentence = (phrase: string): string => {
-  const p = clean(phrase).replace(/[.!?]+$/g, '')
-  if (!p) return ''
-  return sentenceGood(`I ${p}.`)
-}
-
 const traceRawPhrase = (action: string, place: string): string => {
   if (!action || FILLER_ACTS.has(action)) return ''
   if (action === 'paint') return 'paint a picture'
@@ -323,6 +338,192 @@ const removePlaceFromAct = (clause: string, place: unknown): string => {
   return clean(c)
 }
 
+const capFirst = (value: string): string => (value ? value.charAt(0).toUpperCase() + value.slice(1) : value)
+
+const nearTime = (a: unknown, b: unknown, withinMs = 8000): boolean => {
+  const x = Date.parse(String(a ?? ''))
+  const y = Date.parse(String(b ?? ''))
+  return Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) <= withinMs
+}
+
+type SandboxLite = { work?: { at?: string; act?: string; note?: string }[]; barrow?: { loaded?: boolean; pushes?: number } }
+type KeepsakeLite = {
+  workbench?: { shelf?: { name?: string; at?: string }[] }
+  reeds?: { woven?: { name?: string; at?: string } }
+  pondtree?: { ripples?: number; lastAt?: string }
+  footbridge?: { mended?: number; lastAt?: string }
+}
+
+const sandboxOf = (state: PageState): SandboxLite =>
+  ((state.sandbox ?? state.world?.sandbox ?? {}) as SandboxLite)
+const keepsakesOf = (state: PageState): KeepsakeLite =>
+  ((state.world?.keepsakes ?? {}) as KeepsakeLite)
+
+const sandboxWorkOf = (state: PageState): { at?: string; act?: string; note?: string }[] => sandboxOf(state).work ?? []
+
+const sandboxBarrowLoaded = (state: PageState): boolean => sandboxOf(state).barrow?.loaded === true
+
+/** The real result of a painting, taken from its made row and the state. */
+const outcomeForPainting = (state: PageState, m: NonNullable<PageState['made']>[number]): string => {
+  const title = clean(m.title ?? m.subject).toLowerCase()
+  const subject = clean(m.subject ?? m.title).toLowerCase()
+  const words = clean(m.source?.words)
+  if (/\bwheelbarrow\b/i.test(`${title} ${subject}`)) {
+    if (sandboxBarrowLoaded(state) || /loading the wheelbarrow|wheelbarrow is loaded|wheelbarrow.*push/i.test(words)) {
+      return 'and it comes out as a barrow of sand'
+    }
+  }
+  const seeing = clean(m.source?.seeing)
+  if (seeing) {
+    const first = seeing.split(/\.\s+I see\b/i)[0] ?? ''
+    const saw = first.match(/\bas\s+((?:a|an|the)\s+.+)$/i)
+    if (saw?.[1]) {
+      let desc = clean(saw[1]).replace(/^a\s+([aeiou])/i, 'an $1')
+      if (!/\b(?:myself|simple shape)\b/i.test(desc)) return `and it comes out as ${desc}`
+    }
+  }
+  const raw = clean(m.subject ?? m.title).toLowerCase()
+  if (/^myself$/.test(raw)) return `and it comes out as ${words || 'myself'}`
+  const bare = flat(raw).replace(/^(?:a|an|the)\s+/, '')
+  if (bare) return `and the ${bare} picture now exists`
+  return 'and the picture now exists'
+}
+
+/** The real result of a trace act, from its result in the world or makes rows. */
+const outcomeForAction = (state: PageState | null, action: string, _place: string, at: string): string => {
+  const actionKey = clean(action).toLowerCase()
+  if (actionKey === 'paint') return 'and the picture now exists'
+  if (actionKey === 'mendbridge') return 'so it holds'
+  if (actionKey === 'weave') return 'that now exists'
+  if (actionKey === 'carve') {
+    const shelf = state ? keepsakesOf(state).workbench?.shelf ?? [] : []
+    const piece = shelf.find((p) => p && nearTime(p.at, at))
+    const name = clean(piece?.name)
+    return name ? `and ${name} sits on the shelf` : 'and it sits on the shelf'
+  }
+  if (actionKey === 'touchwater') return 'and the rings spread on the water'
+  if (actionKey === 'readboard') return 'and the lines I pinned are still there'
+  if (actionKey === 'scrape') return 'and the marks stay'
+  if (actionKey === 'write') return 'and the line stays in my journal'
+  if (actionKey === 'bucket' || actionKey === 'pilesand' || actionKey === 'pushbarrow') {
+    const row = state ? sandboxWorkOf(state).find((w) => w && w.act === actionKey && nearTime(w.at, at)) : undefined
+    const note = clean(row?.note).toLowerCase()
+    if (actionKey === 'bucket') {
+      if (/filled the bucket/.test(note)) return 'and the bucket comes up full'
+      if (/tipped the sand onto/.test(note)) return 'and the sand tips onto the mound'
+      return 'and the bucket moves to a new spot'
+    }
+    if (actionKey === 'pilesand') {
+      if (/piled the mound higher/.test(note)) return 'and the mound stands higher'
+      if (/piled up a new mound/.test(note)) return 'and a new mound stands in the sand'
+      return 'and the mound stays where I piled it'
+    }
+    if (/mound.*moved with it/.test(note)) return 'and the load and the mound move with it'
+    return 'and the load moves with it'
+  }
+  const fixed: Record<string, string> = {
+    plant: 'and the seed is in the garden bed',
+    pick: 'and it comes off in my hand',
+    water: 'and the soil turns dark',
+    tend: 'and the plant stands steady',
+    readnotice: 'and the top notice is still pinned',
+    hangswing: 'and the swing hangs straight',
+    hangfeeder: 'and the feeder hangs straight',
+    cairn: 'and one more stone sits on the cairn',
+    pinmark: 'and the mark hangs straight',
+    floatboat: 'and the leaf boat floats by the jetty',
+    tendfire: 'and the fire catches',
+    skipstone: 'and the stone skips across the water',
+    sweepflags: 'and the path is clear',
+    sweepbridge: 'and the planks are clear',
+    sweepash: 'and the stone ring is clean',
+    tidy: 'and the yard is tidy',
+  }
+  return fixed[actionKey] ?? ''
+}
+
+const attachOutcome = (body: string, outcome?: string): string => {
+  const b = clean(body).replace(/[.!?]+$/g, '')
+  const o = clean(outcome).replace(/[.!?]+$/g, '')
+  return o ? `I ${b} ${o}.` : `I ${b}.`
+}
+
+const renderActSentence = (phrase: string, outcome?: string, setting?: string): string => {
+  const body = clean(phrase).replace(/[.!?]+$/g, '')
+  if (!body) return ''
+  const plainText = attachOutcome(body, outcome)
+  if (setting) {
+    const withSetting = sentenceGood(`${setting} ${plainText}`)
+    if (withSetting) return withSetting
+  }
+  return sentenceGood(plainText)
+}
+
+/** The place phrases that may appear only once in a page or journal line. */
+const PLACE_PHRASES: { key: string; re: RegExp }[] = [
+  { key: 'sandbox', re: /\bthe sandbox\b/gi },
+  { key: 'footbridge', re: /\bthe footbridge\b/gi },
+  { key: 'pondtree', re: /\bthe pond tree\b/gi },
+  { key: 'board', re: /\bthe (?:notice )?board\b/gi },
+  { key: 'workbench', re: /\bthe workbench\b/gi },
+  { key: 'reeds', re: /\bthe reeds\b/gi },
+  { key: 'studio', re: /\bthe (?:art )?studio\b/gi },
+  { key: 'journal', re: /\bthe journaling place\b/gi },
+  { key: 'garden', re: /\bthe garden(?:\s+bed)?\b/gi },
+  { key: 'greenhouse', re: /\bthe greenhouse\b/gi },
+  { key: 'house', re: /\bthe house\b/gi },
+  { key: 'porch', re: /\bthe porch\b/gi },
+  { key: 'firepit', re: /\bthe fire pit\b/gi },
+  { key: 'jetty', re: /\bthe (?:small )?jetty\b/gi },
+  { key: 'streetbench', re: /\bthe street bench\b/gi },
+  { key: 'parkboard', re: /\bthe park (?:notice )?board\b/gi },
+]
+
+const placeOccurrences = (text: string, re: RegExp): number => (clean(text).match(re) ?? []).length
+
+/** True when a place phrase appears more than once anywhere in the text. */
+const placeRepeatFault = (text: string): string => {
+  for (const p of PLACE_PHRASES) {
+    if (placeOccurrences(text, p.re) > 1) return `place phrase repeated: ${p.key}`
+  }
+  return ''
+}
+
+/** Strip or drop a repeated place so no place phrase appears twice in one page or line. */
+const uniquePlaceSentences = (sentences: string[]): string[] => {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const raw of sentences) {
+    let sentence = sentenceGood(raw)
+    if (!sentence) continue
+    for (const p of PLACE_PHRASES) {
+      let n = placeOccurrences(sentence, p.re)
+      if (!n) continue
+      if (seen.has(p.key)) {
+        // Remove a leading setting ("At the sandbox I ...") and any place tail.
+        sentence = clean(
+          sentence
+            .replace(/^(?:At|In|On)\s+the\s+[^,]{1,30}?\s+(?=I\b)/i, '')
+            .replace(/\s+(?:in|at|on|from)\s+the\s+(?:sandbox|footbridge|pond tree|notice board|board|workbench|reeds|art studio|studio|journaling place|garden|greenhouse|house|porch|fire pit|small jetty|jetty|street bench|park board)\b/gi, ''),
+        )
+        n = placeOccurrences(sentence, p.re)
+      }
+      if (n > 1) {
+        // Remove any second place tail inside the same sentence.
+        sentence = clean(
+          sentence.replace(/\s+(?:in|at|on|from)\s+the\s+(?:sandbox|footbridge|pond tree|reeds|workbench|board|notice board|garden|greenhouse|house|porch|fire pit|small jetty|jetty|street bench|park board|art studio|studio|journaling place)\b/gi, ''),
+        )
+        n = placeOccurrences(sentence, p.re)
+      }
+      if (n) seen.add(p.key)
+    }
+    if (!sentenceGood(sentence)) continue
+    if (placeRepeatFault(sentence)) continue
+    out.push(sentence)
+  }
+  return out
+}
+
 export const pageEvents = (state: PageState, dayKey: string, cutoffMs: number): DayEvent[] => {
   const out: DayEvent[] = []
   const madePaintings = (state.made ?? []).filter((m) => {
@@ -336,13 +537,15 @@ export const pageEvents = (state: PageState, dayKey: string, cutoffMs: number): 
     const rawTitle = String(m.title ?? m.subject ?? '')
     const rawPhrase = madeRawPhrase(rawTitle)
     const phrase = stripTails(rawPhrase)
-    const sentence = makeSentence(phrase)
+    const outcome = outcomeForPainting(state, m)
+    const sentence = renderActSentence(phrase, outcome)
     if (!phrase || !sentence) continue
     out.push({
       at,
       ms,
       phrase,
       sentence,
+      outcome,
       key: flat(rawPhrase) || flat(sentence),
       made: true,
       action: 'paint',
@@ -351,7 +554,7 @@ export const pageEvents = (state: PageState, dayKey: string, cutoffMs: number): 
   }
   const madePaintMs = madePaintings.map((m) => Date.parse(String(m.at ?? ''))).filter(Number.isFinite)
   for (const t of state.trace ?? []) {
-    if (!t || typeof t.at !== 'string') continue
+    if (!t || typeof t.at !== 'string' || t.refused === true) continue
     const action = String(t.action ?? '')
     if (!isTraceAct(t as never) || TRACE_SIDE.has(action)) continue
     if (action === 'paint' && madePaintMs.some((ms) => Math.abs(ms - Date.parse(t.at ?? '')) <= 120_000)) continue
@@ -360,10 +563,11 @@ export const pageEvents = (state: PageState, dayKey: string, cutoffMs: number): 
     const place = clean(t.place)
     const rawPhrase = traceRawPhrase(action, place)
     const phrase = stripTails(rawPhrase)
-    const sentence = action === 'walk' ? basicSentence(`I ${phrase}.`) : makeSentence(phrase)
+    const outcome = outcomeForAction(state, action, place, t.at)
+    const sentence = action === 'walk' ? basicSentence(`I ${phrase}.`) : renderActSentence(phrase, outcome)
     if (!phrase || !sentence) continue
     // A walk is kept for pairing with the act it leads to, never for its own sentence.
-    out.push({ at: t.at, ms, phrase, sentence, key: flat(rawPhrase), made: false, action, place })
+    out.push({ at: t.at, ms, phrase, sentence, outcome, key: flat(rawPhrase), made: false, action, place })
   }
   out.sort((a, b) => a.ms - b.ms || Number(a.made) - Number(b.made))
   return out
@@ -385,13 +589,14 @@ const mergeWalks = (events: DayEvent[]): DayEvent[] => {
     // "write in my journal" already names its place; the walk stays out of prose.
     if (next.action === 'write' && placeNorm(e.place) === 'journal') continue
     const setting = settingForPlace(e.place)
-    const actClause = removePlaceFromAct(clean(next.sentence).replace(/^I\s+/i, '').replace(/[.!?]+$/g, ''), e.place)
-    const sentence = sentenceGood(`${setting} I ${actClause}.`)
+    const body = clean(removePlaceFromAct(next.phrase, e.place))
+    const sentence = renderActSentence(body || next.phrase, next.outcome, setting)
     out.push({
       ...next,
       at: e.at,
       ms: e.ms,
       key: next.key,
+      phrase: body || next.phrase,
       setting,
       sentence: sentence || next.sentence,
     })
@@ -400,65 +605,41 @@ const mergeWalks = (events: DayEvent[]): DayEvent[] => {
   return out
 }
 
-const lowerLead = (s: string): string => (s.startsWith('I ') || s === 'I' ? s : s.charAt(0).toLowerCase() + s.slice(1))
-
-type Clause = { setting: string | null; body: string }
-
-const parseClause = (sentence: string): Clause => {
-  const line = clean(sentence).replace(/[.!?]+$/g, '')
-  const setting = line.match(/^((?:At|In|On)\s+the\s+[^,]+?)\s+I\s+(.+)$/i)
-  if (setting) return { setting: setting[1]!, body: setting[2]! }
-  const simple = line.match(/^I\s+(.+)$/i)
-  if (simple) return { setting: null, body: simple[1]! }
-  return { setting: null, body: line }
-}
-
-/** Join two real act clauses as prose, sharing a verb or giving each its setting. */
-const joinTwo = (a: string, b: string): string => {
-  const A = parseClause(a)
-  const B = parseClause(b)
-  let out = ''
-  if (A.setting && B.setting) {
-    out = `${A.setting} I ${A.body}, and ${lowerLead(B.setting)} I ${B.body}.`
-  } else if (!A.setting && !B.setting) {
-    const verbA = A.body.split(/\s+/)[0] ?? ''
-    const verbB = B.body.split(/\s+/)[0] ?? ''
-    if (verbA && verbA.toLowerCase() === verbB.toLowerCase()) {
-      const objA = A.body.slice(verbA.length).trim()
-      const objB = B.body.slice(verbB.length).trim()
-      if (objA && objB) out = `I ${verbA} ${objA} and ${objB}.`
-    }
-    if (!out) out = `I ${A.body} and ${B.body}.`
-  } else if (A.setting) {
-    out = `${A.setting} I ${A.body}, and I ${B.body}.`
-  } else {
-    out = `I ${A.body}, and ${lowerLead(B.setting!)} I ${B.body}.`
-  }
-  return sentenceGood(out) || sentenceGood(a) || sentenceGood(b)
-}
-
 const openingKey = (sentence: string): string =>
   flat(sentence).split(/\s+/).slice(0, 3).join(' ')
 
-const OPENING_PREFIXES = ['Next, ', 'Then, ', 'After that, ', 'Later, ', 'In turn, ', 'After this, ', 'Soon, ']
+/** Move the outcome in front of the act, a natural second opening with no glue word. */
+const outcomeFirst = (sentence: string, used: Set<string>): string => {
+  const paint = sentence.match(/^I (.+?) and it comes out as (.+)\.$/)
+  if (paint) {
+    const candidate = sentenceGood(`${capFirst(clean(paint[2]!))} comes out when I ${paint[1]}.`)
+    if (candidate && !used.has(openingKey(candidate))) return candidate
+  }
+  const general = sentence.match(/^I (.+?) (and|so|that) (.+)\.$/)
+  if (general) {
+    const candidate = sentenceGood(`${capFirst(clean(general[3]!))} after I ${general[1]}.`)
+    if (candidate && !used.has(openingKey(candidate))) return candidate
+  }
+  return ''
+}
 
-/** No two sentences open with the same three words. */
+/** No two sentences open with the same three words, and no temporal glue. */
 const distinctOpenings = (sentences: string[]): string[] => {
   const used = new Set<string>()
   const out: string[] = []
   for (const sentence of sentences) {
-    let pick = sentence
+    let pick = sentenceGood(sentence)
+    if (!pick) continue
     let key = openingKey(pick)
     if (used.has(key)) {
-      for (const prefix of OPENING_PREFIXES) {
-        const candidate = prefix + lowerLead(sentence)
-        const k = openingKey(candidate)
-        if (used.has(k)) continue
-        if (!sentenceGood(candidate)) continue
-        pick = candidate
-        key = k
-        break
+      const flipped = outcomeFirst(pick, used)
+      if (flipped) {
+        pick = flipped
+        key = openingKey(pick)
       }
+    }
+    if (used.has(key)) {
+      if (out.length >= 2) continue
     }
     used.add(key)
     out.push(pick)
@@ -466,36 +647,15 @@ const distinctOpenings = (sentences: string[]): string[] => {
   return out
 }
 
-/** One to five whole sentences of prose from the real events, in time order. */
+/** One to five whole sentences, one real event per sentence, in time order. */
 const proseSentences = (events: DayEvent[], opts: { max?: number; min?: number } = {}): string[] => {
-  const n = events.length
-  if (!n) return []
+  if (!events.length) return []
   const maxCount = opts.max ?? 5
-  const minCount = opts.min ?? 2
-  const target = Math.min(maxCount, Math.max(minCount, Math.ceil(n / 2)))
-  const base = Math.floor(n / target)
-  const extra = n % target
-  const sizes: number[] = []
-  for (let i = 0; i < target; i += 1) sizes.push(base + (i < extra ? 1 : 0))
-  const out: string[] = []
-  let index = 0
-  for (const size of sizes) {
-    const group = events.slice(index, index + size)
-    index += size
-    if (!group.length) continue
-    if (group.length === 1) {
-      const one = sentenceGood(group[0]!.sentence)
-      if (one) out.push(one)
-      continue
-    }
-    let sentence = joinTwo(group[0]!.sentence, group[1]!.sentence)
-    for (let g = 2; g < group.length; g += 1) {
-      const c = sentenceGood(group[g]!.sentence)
-      if (c) sentence = joinTwo(sentence, c)
-    }
-    if (sentence) out.push(sentence)
-  }
-  return distinctOpenings(out).filter((s) => sentenceGood(s))
+  const picked = events.slice(-maxCount)
+  let out = picked.map((e) => sentenceGood(e.sentence)).filter(Boolean)
+  out = uniquePlaceSentences(out)
+  out = distinctOpenings(out)
+  return out.filter((s) => sentenceGood(s))
 }
 
 const finishPage = (state: PageState, sentences: string[], chosen: DayEvent[]): RealDayPage | null => {
@@ -541,19 +701,24 @@ export function buildRealDayPage(
   const events = pageEvents(state, dayKey, cutoffMs)
   if (events.length < 3) return null
 
-  // Keep the newest concrete events of that day, in their real time order.
-  // The key uses the untailed act so a paint at dusk is not lost beside a
-  // morning paint of the same thing, while two identical paints still merge.
-  const unique: DayEvent[] = []
-  const seen = new Set<string>()
+  // Keep the newest real act for each untailed key, with all walks still
+  // present so a walk can become the setting of the act it leads to.
+  const latestByKey = new Map<string, DayEvent>()
   for (const e of events) {
+    if (e.action === 'walk') continue
     const key = e.key || flat(e.sentence)
-    if (!key || seen.has(key)) continue
-    seen.add(key)
-    unique.push(e)
+    if (!key) continue
+    latestByKey.set(key, e)
   }
-  if (unique.length < 3) return null
-  let chosen = mergeWalks(unique.slice(-10))
+  const concrete = [...latestByKey.values()]
+  const walks = events.filter((e) => e.action === 'walk')
+  const allWalked = [...concrete, ...walks].sort((a, b) => a.ms - b.ms)
+  const withSettings = mergeWalks(allWalked)
+  // Pages show the made and marked acts first; daily sandbox labour and desk
+  // writing are kept when there is not enough else to fill two sentences.
+  let pool = withSettings.filter((e) => !ROUTINE_PAGE_ACTS.has(e.action ?? ''))
+  if (pool.length < 2) pool = withSettings
+  let chosen = pool.slice(-5)
   if (chosen.length < 2) return null
   let sentences = proseSentences(chosen)
   while (sentences.length > 2 && plainWriting(sentences.join(' ')).length > 900) {
@@ -605,11 +770,24 @@ export function pageTitleIsRealDay(state: PageState, title: string, at: string):
   return titleIsRealDayAction(title, pageEvents(state, localDateKey(new Date(at)), Date.parse(at)), wonders)
 }
 
+const pickJournalPool = (state: PageState, dayKey: string, cutoffMs: number, all: boolean): DayEvent[] => {
+  const events = pageEvents(state, dayKey, cutoffMs).filter((e) => e.action !== 'write')
+  const recent = all ? events : events.filter((e) => e.ms >= cutoffMs - 2 * 60 * 60 * 1000)
+  const merged = mergeWalks(recent.length ? recent : events).sort((a, b) => a.ms - b.ms)
+  if (!merged.length) return []
+  const nonRoutine = merged.filter((e) => !ROUTINE_PAGE_ACTS.has(e.action ?? ''))
+  if (!nonRoutine.length) return merged
+  const latestNon = nonRoutine[nonRoutine.length - 1]!
+  const latestAny = merged[merged.length - 1]!
+  const picks = latestAny !== latestNon ? [latestNon, latestAny] : [latestNon]
+  const picksAt = picks.map((e) => e.ms)
+  const earliestPick = picksAt.length ? Math.min(...picksAt) : Number.POSITIVE_INFINITY
+  const earlier = merged.filter((e) => e !== latestNon && e !== latestAny && e.ms < earliestPick).slice(-2)
+  return [...earlier, ...picks].sort((a, b) => a.ms - b.ms)
+}
+
 const recentJournalEvents = (state: PageState, cutoffMs: number, dayKey: string): DayEvent[] => {
-  const all = pageEvents(state, dayKey, cutoffMs)
-  const recent = all.filter((e) => e.ms >= cutoffMs - 2 * 60 * 60 * 1000)
-  let pool = mergeWalks(recent)
-  if (!pool.length) pool = mergeWalks(all)
+  const pool = pickJournalPool(state, dayKey, cutoffMs, false)
   const latest = new Map<string, DayEvent>()
   for (const e of pool) latest.set(flat(e.sentence), e)
   return [...latest.values()].sort((a, b) => a.ms - b.ms).slice(-4)
@@ -625,14 +803,26 @@ const lineLooksBad = (text: string): boolean => {
   if (/^(?:Today|In the (?:morning|midday|afternoon|evening|night)(?:\s+work)?)\s+I\b/i.test(line)) return true
   if (/,\s*then\b/i.test(line)) return true
   if (/\b(?:did what I could|kept to my day in the yard|Today I worked on this)\b/i.test(line)) return true
+  if (placeRepeatFault(line)) return true
   const sentences = line.split(/(?<=[.!?])\s+/).filter(Boolean)
   const seen = new Set<string>()
   for (const s of sentences) {
+    if (/^(?:Next|Then|After that|Finally|Later|After this|Soon|In turn),/i.test(s)) return true
     const k = openingKey(s)
     if (!k || seen.has(k)) return true
     seen.add(k)
   }
   return false
+}
+
+const OUTCOME_MARKER =
+  /\b(?:comes out|now exists|so it holds|that now exists|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|after I|seed is in the garden bed|comes off in my hand|soil turns dark|stands steady|notice is still pinned|hangs straight|stone sits on the cairn|mark hangs straight|leaf boat floats|fire catches|skips across the water|path is clear|planks are clear|stone ring is clean|yard is tidy)\b/i
+
+/** True when a sentence of his own line states an act with no real outcome. */
+export function journalLineNeedsOutcomeFix(text: unknown): boolean {
+  const sentences = clean(text).split(/(?<=[.!?])\s+/).filter(Boolean)
+  if (!sentences.length) return true
+  return sentences.some((s) => !OUTCOME_MARKER.test(s))
 }
 
 /** True when a stored journal line still has the old log, filler or tail fault. */
@@ -685,8 +875,7 @@ export function journalLineFromTrace(
   if (built) return built
   // A recent block of only walks and looking has no outcome yet: widen to the
   // day's newest concrete acts before giving up.
-  const all = pageEvents(state, dayKey, cutoffMs)
-  const widened = mergeWalks(all)
+  const widened = pickJournalPool(state, dayKey, cutoffMs, true)
   const latest = new Map<string, DayEvent>()
   for (const e of widened) latest.set(flat(e.sentence), e)
   const chosen = [...latest.values()].sort((a, b) => a.ms - b.ms).slice(-4)
@@ -709,7 +898,8 @@ export function journalLineFromActs(
     const place = clean(act.place)
     const rawPhrase = clean(plainActPhrase(action, act.params ?? {}, place)).replace(/[.!?]+$/g, '')
     const phrase = stripTails(rawPhrase)
-    const sentence = action === 'walk' ? basicSentence(`I ${phrase}.`) : makeSentence(phrase)
+    const outcome = outcomeForAction(null, action, place, String(act.at ?? ''))
+    const sentence = action === 'walk' ? basicSentence(`I ${phrase}.`) : renderActSentence(phrase, outcome)
     if (!phrase || !sentence) continue
     if (GENERIC_PHRASE.test(phrase)) continue
     const ms = Date.parse(String(act.at ?? ''))
@@ -718,6 +908,7 @@ export function journalLineFromActs(
       ms: Number.isFinite(ms) ? ms : events.length,
       phrase,
       sentence,
+      outcome,
       key: flat(rawPhrase) || flat(sentence),
       made: action === 'paint',
       action,

@@ -111,7 +111,7 @@ import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWon
 import { plainWriting } from '../shared/words'
 import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
-import { buildRealDayPage, dayHasRealRows, journalLineFromActs, journalLineFromTrace, journalLineNeedsProseFix, pageIsRealDay, pageTitleIsRealDay } from './mind/pages'
+import { buildRealDayPage, dayHasRealRows, journalLineFromActs, journalLineFromTrace, journalLineNeedsOutcomeFix, journalLineNeedsProseFix, pageIsRealDay, pageTitleIsRealDay } from './mind/pages'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalCopiesWonder, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, ensureDayDream, ensureOwnAspirations, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
 import { dayCarryBecause, dayCloseLineGrounded, closeHistoryOf, markDayCarryUsed, moodBandOf, openDayCarry, recordDayClose } from '../shared/day-carry'
@@ -19904,7 +19904,6 @@ check(525, 'on the exact q58 state the one-act page list is rewritten as prose a
   if (oldClauses.length <= 5) return 'the q58 one-act page did not hold a long block'
   const mappedActs: [string, RegExp][] = [
     ['scrape the stone', /\bscrape the stone\b/i],
-    ['paint the sky', /\bpaint (?:the )?sky\b/i],
     ['mend the rail', /\bmend (?:the )?(?:footbridge )?rail\b/i],
     ['touch the water', /\btouch the water\b/i],
     ['paint the statue', /\bpaint (?:the )?statue\b/i],
@@ -20135,13 +20134,40 @@ const q63Raw = (): CreatureState =>
 const sentenceList = (text: string): string[] => String(text ?? '').split(/(?<=[.!?])\s+/).filter(Boolean)
 const openingThree = (sentence: string): string =>
   sentence.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim().split(/\s+/).slice(0, 3).join(' ')
+const placeRepeatFaultQ = (text: string): string => {
+  const places: { key: string; re: RegExp }[] = [
+    { key: 'sandbox', re: /\bthe sandbox\b/gi },
+    { key: 'footbridge', re: /\bthe footbridge\b/gi },
+    { key: 'pondtree', re: /\bthe pond tree\b/gi },
+    { key: 'board', re: /\bthe (?:notice )?board\b/gi },
+    { key: 'workbench', re: /\bthe workbench\b/gi },
+    { key: 'reeds', re: /\bthe reeds\b/gi },
+    { key: 'studio', re: /\bthe (?:art )?studio\b/gi },
+    { key: 'journal', re: /\bthe journaling place\b/gi },
+    { key: 'garden', re: /\bthe garden(?:\s+bed)?\b/gi },
+    { key: 'greenhouse', re: /\bthe greenhouse\b/gi },
+    { key: 'house', re: /\bthe house\b/gi },
+    { key: 'porch', re: /\bthe porch\b/gi },
+    { key: 'firepit', re: /\bthe fire pit\b/gi },
+    { key: 'jetty', re: /\bthe (?:small )?jetty\b/gi },
+    { key: 'streetbench', re: /\bthe street bench\b/gi },
+    { key: 'parkboard', re: /\bthe park (?:notice )?board\b/gi },
+  ]
+  for (const p of places) {
+    if ((String(text ?? '').match(p.re) ?? []).length > 1) return `place phrase repeated: ${p.key}`
+  }
+  return ''
+}
 const proseRuleFault = (text: string): string => {
   const list = sentenceList(text)
   if (list.length < 1) return 'no sentence'
   const seen = new Set<string>()
+  const repeat = placeRepeatFaultQ(text)
+  if (repeat) return `${repeat}: ${text}`
   for (const sentence of list) {
     if (!/^[A-Z]/.test(sentence) || !/[.!?]$/.test(sentence)) return `fragment sentence: ${sentence}`
     if (/["\u201c\u201d]/.test(sentence) || /\?/.test(sentence)) return `quote or question: ${sentence}`
+    if (/^(?:Next|Then|After that|Finally),/i.test(sentence)) return `temporal opener: ${sentence}`
     if (/\bI walk to\b|\bwalk to the\b/i.test(sentence)) return `walk-only clause: ${sentence}`
     if (/\b(?:look closely at what is in front of me|look around where I am|read back what I wrote|stand and look|sit and think)\b/i.test(sentence))
       return `filler phrase: ${sentence}`
@@ -20202,14 +20228,16 @@ check(529, 'on the exact q63 state day pages are prose with settings for walks a
     if (!pageTitleIsRealDay(s, page.title, at)) return `the q63 page title at ${at} is not a real day act: ${page.title}`
   }
   const p1753 = pages.find((p: any) => p.at === pageAt[1])
-  for (const thing of ['bean', 'sky', 'new notice', 'cat', 'water', 'notebook', 'myself', 'wheelbarrow']) {
+  for (const thing of ['cat', 'water', 'notebook', 'myself', 'wheelbarrow']) {
     if (!new RegExp(`\\b${thing}\\b`, 'i').test(String(p1753.text ?? '')))
       return `the repaired 17:53 page lost the real thing ${thing}: ${p1753.text}`
   }
   if (p1753.title !== 'paint the wheelbarrow') return `the 17:53 page title changed: ${p1753.title}`
   if (p1753.text === old1753Text) return 'the 17:53 page text was not repaired'
-  if (!/\bI paint the bean and the sky\b/.test(String(p1753.text ?? '')))
-    return `the 17:53 page is not joined prose: ${p1753.text}`
+  if (!/\bI paint a cat and the cat picture now exists\b|\bcomes out as a cat\b/i.test(String(p1753.text ?? '')))
+    return `the 17:53 page gives no real outcome: ${p1753.text}`
+  if (!/\bA barrow of sand comes out when I paint the wheelbarrow\b|\bpaint the wheelbarrow and it comes out as a barrow of sand\b/i.test(String(p1753.text ?? '')))
+    return `the 17:53 page lost the wheelbarrow outcome: ${p1753.text}`
   const p0117 = pages.find((p: any) => p.at === pageAt[3])
   if (!/\bAt the footbridge I mend the rail\b/i.test(String(p0117.text ?? '')))
     return `the 01:17 page does not make the footbridge walk a setting: ${p0117.text}`
@@ -20219,8 +20247,8 @@ check(529, 'on the exact q63 state day pages are prose with settings for walks a
     return `the 01:17 page lost the statue or notice act: ${p0117.text}`
   if (!/\bAt the reeds I weave a small mat\b/i.test(String((pages.find((p: any) => p.at === pageAt[2]) ?? {}).text ?? '')))
     return `the 00:11 page does not make the reeds walk a setting: ${pages.find((p: any) => p.at === pageAt[2])?.text}`
-  if (!/\bwrite in my journal\b/i.test(String((pages.find((p: any) => p.at === pageAt[2]) ?? {}).text ?? '')))
-    return `the 00:11 page lost the journal write: ${pages.find((p: any) => p.at === pageAt[2])?.text}`
+  if (!/\bAt the reeds I weave a small mat that now exists\b/i.test(String((pages.find((p: any) => p.at === pageAt[2]) ?? {}).text ?? '')))
+    return `the 00:11 page does not give the weave its real outcome: ${pages.find((p: any) => p.at === pageAt[2])?.text}`
   if (JSON.stringify(s.paintPendingJudge ?? null) !== before.pendingJudge || (s.paintPendingJudge ?? []).length !== 10)
     return 'the q63 repair changed the 10 pending judge rows'
   if (JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting').map((m: any) => [m.id, m.at, m.title, m.subject, m.subjectKey, m.drawing ?? null])) !== before.paintings)
@@ -20345,5 +20373,261 @@ check(531, 'a long block of one-act sentences is rewritten as prose with setting
   if (!/\bAt the footbridge I mend the rail\b/.test(fromActs))
     return `the decision journal line did not use the footbridge setting: ${fromActs}`
   if (/\bI walk to\b/i.test(fromActs)) return `the decision journal line logged a walk: ${fromActs}`
+  return null
+})
+
+// --- Day outcome piece, checks on the exact q64 live state ---
+const q64Raw = (): CreatureState =>
+  JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'fixtures', 'q64-day-outcome.json'), 'utf8')) as CreatureState
+const OUTCOME_Q =
+  /\b(?:comes out|now exists|so it holds|sits on the shelf|rings spread|lines I pinned|marks stay|line stays|comes up full|tips onto the mound|new mound|mound stands higher|load and the mound|load moves with it|after I)\b/i
+
+// Check 532: on the exact q64 state the four named stored pages and the 02:33
+// journal line are repaired from their real acts, one event per sentence with
+// its real outcome, no temporal opener and no repeated place phrase, while
+// every id, time, title, block, day, source and untouched row stays.
+check(532, 'on the exact q64 state the named pages and journal line are repaired with outcomes, no glue opener and no repeated place, and all fields stay', () => {
+  const s = q64Raw() as any
+  const pageAt = [
+    '2026-12-21T17:53:00.603Z',
+    '2026-12-22T00:11:44.884Z',
+    '2026-12-22T01:17:23.998Z',
+    '2026-12-22T02:05:20.125Z',
+  ]
+  const beforePages = (s.made ?? []).filter((m: any) => m.kind === 'page')
+  const beforeById = new Map(beforePages.map((p: any) => [p.id, { id: p.id, at: p.at, title: p.title, day: p.day, text: p.text }]))
+  const beforeText: Record<string, string> = {}
+  for (const at of pageAt) {
+    const p = beforePages.find((x: any) => x.at === at)
+    if (!p) return `the q64 fixture lost the stored page at ${at}`
+    beforeText[at] = String(p.text ?? '')
+  }
+  const hand = beforePages.find((p: any) => p.title === 'three flat colours')
+  if (!hand) return 'the q64 fixture lost the hand-written page three flat colours'
+  const handSnapshot = JSON.stringify({ id: hand.id, at: hand.at, title: hand.title, text: hand.text, day: hand.day })
+  const journal33 = (s.journal ?? []).find((j: any) => j.at === '2026-12-22T02:33:03.121Z')
+  if (!journal33) return 'the q64 fixture lost the 02:33 journal line'
+  if (!/at the sandbox/i.test(String(journal33.text ?? '')) || (String(journal33.text).match(/at the sandbox/gi) ?? []).length < 2)
+    return 'the q64 02:33 journal line did not start with the repeated place fault'
+  const journal33OldText = String(journal33.text ?? '')
+  const journal53 = (s.journal ?? []).find((j: any) => j.at === '2026-12-22T01:53:25.041Z')
+  const journal53Fields = journal53 ? JSON.stringify({ at: journal53.at, day: journal53.day, block: journal53.block, source: journal53.source }) : ''
+  if (!journal53) return 'the q64 fixture lost the 01:53 journal line'
+  const before = {
+    pageIds: beforePages.map((p: any) => p.id),
+    project: JSON.stringify(s.project ?? null),
+    feelings: JSON.stringify(s.feelings ?? null),
+    wonders: JSON.stringify(s.wonders ?? null),
+    ownNotices: JSON.stringify(s.ownNotices ?? null),
+    dayCloses: JSON.stringify(s.dayCloses ?? null),
+    pendingJudge: JSON.stringify(s.paintPendingJudge ?? null),
+    paintings: JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting').map((m: any) => [m.id, m.at, m.title, m.subject, m.subjectKey, m.drawing ?? null])),
+    legacy: JSON.stringify(beforePages.filter((p: any) => /^2026-12-19/.test(String(p.at))).map((p: any) => [p.id, p.at, p.title, p.text, p.day])),
+    madeCount: (s.made ?? []).length,
+  }
+  const fixes = tidySpeech(s)
+  if (fixes < 1) return 'tidySpeech made no repair on the q64 state'
+  const pages = (s.made ?? []).filter((m: any) => m.kind === 'page')
+  if (JSON.stringify(pages.map((p: any) => p.id)) !== JSON.stringify(before.pageIds)) return 'a q64 page row was deleted or reordered'
+  if (JSON.stringify(pages.filter((p: any) => /^2026-12-19/.test(String(p.at))).map((p: any) => [p.id, p.at, p.title, p.text, p.day])) !== before.legacy)
+    return 'a legacy 19 December page changed'
+  const handAfter = pages.find((p: any) => p.id === hand.id)
+  if (JSON.stringify({ id: handAfter?.id, at: handAfter?.at, title: handAfter?.title, text: handAfter?.text, day: handAfter?.day }) !== handSnapshot)
+    return 'the hand-written page three flat colours changed'
+  for (const at of pageAt) {
+    const page = pages.find((p: any) => p.at === at)
+    if (!page) return `the q64 page at ${at} vanished`
+    const old = beforeById.get(page.id) as any
+    if (!old || old.at !== page.at || old.day !== page.day || old.id !== page.id)
+      return `the q64 page at ${at} changed id, time or day`
+    if (page.title !== old.title) return `the q64 page at ${at} changed its title: ${page.title}`
+    if (page.text === beforeText[at]) return `the q64 page at ${at} was not repaired: ${page.text}`
+    if (!pageIsRealDay(s, page)) return `the q64 page at ${at} is not its real day: ${page.text}`
+    const built = buildRealDayPage(s, at)
+    if (!built || built.text !== page.text || built.title !== page.title)
+      return `the q64 page at ${at} is not built by the outcome builder`
+    const list = sentenceList(page.text)
+    if (list.length < 2 || list.length > 5) return `the q64 page at ${at} has ${list.length} sentences: ${page.text}`
+    const fault = proseRuleFault(page.text)
+    if (fault) return `the q64 page at ${at} breaks a prose rule: ${fault}`
+    for (const sentence of list) {
+      if (/^(?:Next|Then|After that|Finally),/i.test(sentence)) return `the q64 page at ${at} starts with a glue word: ${sentence}`
+      if (!OUTCOME_Q.test(sentence)) return `the q64 page at ${at} has no real outcome: ${sentence}`
+    }
+  }
+  for (const page of pages) {
+    if (!dayHasRealRows(s, String(page.at ?? ''))) continue
+    if (!pageIsRealDay(s, page)) return `a q64 day page is not its real day: ${page.text}`
+    if (proseRuleFault(page.text)) return `a q64 day page breaks a prose rule: ${proseRuleFault(page.text)}`
+  }
+  const j33 = (s.journal ?? []).find((j: any) => j.at === '2026-12-22T02:33:03.121Z')
+  if (!j33) return 'the q64 02:33 journal row vanished'
+  if (JSON.stringify({ at: j33.at, day: j33.day, block: j33.block, source: j33.source }) !== JSON.stringify({ at: journal33.at, day: journal33.day, block: journal33.block, source: journal33.source }))
+    return `the q64 02:33 journal row changed time, day, block or source: ${JSON.stringify(j33)}`
+  if (j33.text === journal33OldText) return 'the q64 02:33 journal line was not repaired'
+  if (!journalSentenceGood(j33.text)) return `the q64 02:33 journal repair is not whole prose: ${j33.text}`
+  if (proseRuleFault(j33.text)) return `the q64 02:33 journal line breaks a rule: ${proseRuleFault(j33.text)}`
+  if (journalLineNeedsProseFix(j33.text) || journalLineNeedsOutcomeFix(j33.text))
+    return `the q64 02:33 journal line is still marked bad: ${j33.text}`
+  for (const sentence of sentenceList(j33.text)) {
+    if (/^(?:Next|Then|After that|Finally),/i.test(sentence)) return `the q64 journal line starts with a glue word: ${sentence}`
+    if (!OUTCOME_Q.test(sentence)) return `the q64 journal line has no real outcome: ${sentence}`
+  }
+  const j53 = (s.journal ?? []).find((j: any) => j.at === '2026-12-22T01:53:25.041Z')
+  if (!j53) return 'the q64 01:53 journal row vanished'
+  if (JSON.stringify({ at: j53.at, day: j53.day, block: j53.block, source: j53.source }) !== journal53Fields)
+    return 'the q64 01:53 journal row changed time, day, block or source'
+  if (proseRuleFault(j53.text)) return `the q64 01:53 journal line breaks a rule: ${proseRuleFault(j53.text)}`
+  for (const j of s.journal ?? []) {
+    if (!j || j.source !== 'own') continue
+    const fault = proseRuleFault(j.text)
+    if (fault) return `an own q64 journal line breaks a rule: ${fault}`
+    if (journalLineNeedsOutcomeFix(j.text)) return `an own q64 journal line has no outcome: ${j.text}`
+  }
+  if (JSON.stringify(s.paintPendingJudge ?? null) !== before.pendingJudge || (s.paintPendingJudge ?? []).length !== 10)
+    return 'the q64 repair changed the 10 pending judge rows'
+  if (JSON.stringify((s.made ?? []).filter((m: any) => m.kind === 'painting').map((m: any) => [m.id, m.at, m.title, m.subject, m.subjectKey, m.drawing ?? null])) !== before.paintings)
+    return 'the q64 repair changed a painting row or its drawing'
+  if (JSON.stringify(s.project ?? null) !== before.project) return 'the q64 repair rewrote the project'
+  if (JSON.stringify(s.feelings ?? null) !== before.feelings) return 'the q64 repair touched feelings'
+  if (JSON.stringify(s.wonders ?? null) !== before.wonders) return 'the q64 repair touched wonders'
+  if (JSON.stringify(s.ownNotices ?? null) !== before.ownNotices) return 'the q64 repair touched ownNotices'
+  if (JSON.stringify(s.dayCloses ?? null) !== before.dayCloses) return 'the q64 repair touched dayCloses'
+  if ((s.dayCloses ?? null) !== null || (s.ownNotices ?? []).length !== 3)
+    return `the q64 carry or own-notice count changed: ${JSON.stringify(s.dayCloses ?? null)} / ${(s.ownNotices ?? []).length}`
+  if ((s.made ?? []).length !== before.madeCount) return 'a q64 made row was deleted'
+  if (tidySpeech(s) !== 0) return 'the q64 outcome repair is not idempotent'
+  return null
+})
+
+// Check 533: the q64 repaired prose names real outcomes already in the act or
+// made rows: the rail holds, the mat exists, the barrow is sand, the carving
+// sits on the shelf, the rings spread, the marks stay and the lines stay.
+check(533, 'the q64 repaired pages and journal line use the real outcomes already present in the act and made rows', () => {
+  const s = q64Raw() as any
+  if (!s.world?.keepsakes?.reeds?.woven?.name) return 'the q64 state lost the real woven mat row'
+  if (!s.world?.keepsakes?.workbench?.shelf?.some((p: any) => /carving of the easel/.test(String(p.name ?? ''))))
+    return 'the q64 state lost the real easel carving row'
+  if (s.sandbox?.barrow?.loaded !== true) return 'the q64 state lost the loaded wheelbarrow row'
+  if (!s.world?.landmarks?.footbridge?.mended) return 'the q64 state lost the footbridge mend row'
+  if (!(s.board ?? []).length) return 'the q64 state lost the board lines the notice read saw'
+  tidySpeech(s)
+  const textAt = (at: string): string => String((s.made ?? []).find((m: any) => m.kind === 'page' && m.at === at)?.text ?? '')
+  const p1753 = textAt('2026-12-21T17:53:00.603Z')
+  if (!/\b(?:paint the wheelbarrow and it comes out as a barrow of sand|A barrow of sand comes out when I paint the wheelbarrow)\b/i.test(p1753))
+    return `the q64 17:53 page lost the real barrow of sand outcome: ${p1753}`
+  const p0011 = textAt('2026-12-22T00:11:44.884Z')
+  if (!/\bAt the reeds I weave a small mat that now exists\b/i.test(p0011))
+    return `the q64 00:11 page lost the real woven mat outcome: ${p0011}`
+  if (!/\bAt the sandbox I scrape the stone and the marks stay\b/i.test(p0011))
+    return `the q64 00:11 page lost the real scrape outcome: ${p0011}`
+  if (!/\bA wide sky in sky blue comes out when I paint the sky\b/i.test(p0011))
+    return `the q64 00:11 page lost the real sky picture outcome: ${p0011}`
+  const p0117 = textAt('2026-12-22T01:17:23.998Z')
+  if (!/\bAt the footbridge I mend the rail so it holds\b/i.test(p0117))
+    return `the q64 01:17 page lost the real mend outcome: ${p0117}`
+  if (!/\bAt the pond tree I touch the water and the rings spread on the water\b/i.test(p0117))
+    return `the q64 01:17 page lost the real pond outcome: ${p0117}`
+  if (!/\bI paint the statue and it comes out as a statue in soft white\b/i.test(p0117))
+    return `the q64 01:17 page lost the real statue picture outcome: ${p0117}`
+  const p0205 = textAt('2026-12-22T02:05:20.125Z')
+  if (!/\b(?:paint the wheelbarrow and it comes out as a barrow of sand|A barrow of sand comes out when I paint the wheelbarrow)\b/i.test(p0205))
+    return `the q64 02:05 page lost the real barrow of sand outcome: ${p0205}`
+  if (!/\bAt the workbench I whittle a small piece and a carving of the easel sits on the shelf\b/i.test(p0205))
+    return `the q64 02:05 page lost the real carving outcome: ${p0205}`
+  if (!/\bAt the board I read the notice and the lines I pinned are still there\b/i.test(p0205))
+    return `the q64 02:05 page lost the real notice outcome: ${p0205}`
+  const j33 = String((s.journal ?? []).find((j: any) => j.at === '2026-12-22T02:33:03.121Z')?.text ?? '')
+  if (!/\bAt the reeds I weave a small mat that now exists\b/i.test(j33))
+    return `the q64 02:33 journal line lost the real woven mat outcome: ${j33}`
+  if (!/\b(?:a new mound stands in the sand|mound stands higher)\b/i.test(j33))
+    return `the q64 02:33 journal line lost the real sand outcome: ${j33}`
+  if (/at the sandbox.*at the sandbox/i.test(j33)) return `the q64 02:33 journal line repeats the sandbox place: ${j33}`
+  return null
+})
+
+// Check 534: no stored q64 page or own journal line starts a sentence with
+// Next, Then, After that or Finally, and no place phrase repeats.
+check(534, 'no q64 page or journal line uses a glue-word opener or repeats a place phrase', () => {
+  const s = q64Raw() as any
+  tidySpeech(s)
+  for (const page of (s.made ?? []).filter((m: any) => m.kind === 'page' && dayHasRealRows(s, String(m.at ?? '')))) {
+    for (const sentence of sentenceList(page.text)) {
+      if (/^(?:Next|Then|After that|Finally),/i.test(sentence))
+        return `the q64 page at ${page.at} starts a sentence with glue: ${sentence}`
+    }
+    const repeated = placeRepeatFaultQ(page.text)
+    if (repeated) return `the q64 page at ${page.at} repeats a place: ${repeated}: ${page.text}`
+  }
+  for (const j of s.journal ?? []) {
+    if (!j || j.source !== 'own') continue
+    for (const sentence of sentenceList(j.text)) {
+      if (/^(?:Next|Then|After that|Finally),/i.test(sentence))
+        return `a q64 journal line starts a sentence with glue: ${sentence}`
+    }
+    const repeated = placeRepeatFaultQ(j.text)
+    if (repeated) return `the q64 journal line at ${j.at} repeats a place: ${repeated}: ${j.text}`
+  }
+  return null
+})
+
+// Check 535: every sentence of a repaired q64 page states one event and one
+// outcome, never two joined acts, and the outcome text is not a glue phrase.
+check(535, 'every q64 page sentence states one real event with one outcome and no joined act list', () => {
+  const s = q64Raw() as any
+  tidySpeech(s)
+  for (const page of (s.made ?? []).filter((m: any) => m.kind === 'page' && dayHasRealRows(s, String(m.at ?? '')))) {
+    for (const sentence of sentenceList(page.text)) {
+      const markers = sentence.match(new RegExp(OUTCOME_Q.source, 'gi')) ?? []
+      if (markers.length < 1) return `the q64 page at ${page.at} sentence does not have one outcome: ${sentence}`
+      if (/,\s*and\s+(?:I|at|in|on)\b/i.test(sentence)) return `the q64 page at ${page.at} joins two acts: ${sentence}`
+    }
+  }
+  return null
+})
+
+// Check 536: the synthetic long block and its journal line also carry real
+// outcomes, never a glue opener or repeated place.
+check(536, 'the synthetic long block page and journal line carry real outcomes with no glue opener or repeated place', () => {
+  const s = blank() as any
+  s.localDate = '2026-12-21'
+  s.day = 15
+  s.hour = 20
+  s.made = [
+    { id: 'q64-paint-sky', at: '2026-12-22T01:04:20.000Z', kind: 'painting', title: 'the sky at dusk', subject: 'the sky', subjectKey: 'sky', place: 'studio', source: { speaking: '', seeing: 'I picture the sky in the middle as a wide sky in sky blue.', words: 'looked at the sky' }, drawing: { shapes: [{ x: 1 }] } },
+  ]
+  s.trace = [
+    ['01:00:00.000Z', 'walk', 'footbridge'],
+    ['01:00:20.000Z', 'mendbridge', 'footbridge'],
+    ['01:01:00.000Z', 'walk', 'pondtree'],
+    ['01:01:20.000Z', 'touchwater', 'pondtree'],
+    ['01:03:00.000Z', 'scrape', 'sandbox'],
+    ['01:04:20.000Z', 'paint', 'studio'],
+    ['01:05:00.000Z', 'walk', 'board'],
+    ['01:05:20.000Z', 'readboard', 'board'],
+  ].map(([time, action, place]) => ({ at: `2026-12-22T${time}`, action, place }))
+  const built = buildRealDayPage(s, '2026-12-22T01:10:00.000Z')
+  if (!built) return 'the outcome synthetic page was empty'
+  if (proseRuleFault(built.text)) return `the outcome synthetic page breaks a rule: ${proseRuleFault(built.text)}`
+  for (const sentence of sentenceList(built.text)) {
+    if (!OUTCOME_Q.test(sentence)) return `the outcome synthetic sentence has no outcome: ${sentence}`
+    if (/^(?:Next|Then|After that|Finally),/i.test(sentence)) return `the outcome synthetic sentence starts with glue: ${sentence}`
+  }
+  const line = journalLineFromTrace(s, '2026-12-22T01:06:00.000Z')
+  if (!line) return 'the outcome synthetic journal line was empty'
+  if (proseRuleFault(line)) return `the outcome synthetic journal line breaks a rule: ${proseRuleFault(line)}`
+  for (const sentence of sentenceList(line)) {
+    if (!OUTCOME_Q.test(sentence)) return `the outcome synthetic journal sentence has no outcome: ${sentence}`
+  }
+  const fromActs = journalLineFromActs([
+    { at: '2026-12-22T01:00:00.000Z', action: 'walk', place: 'footbridge' },
+    { at: '2026-12-22T01:00:20.000Z', action: 'mendbridge', place: 'footbridge' },
+    { at: '2026-12-22T01:00:40.000Z', action: 'walk', place: 'pondtree' },
+    { at: '2026-12-22T01:01:00.000Z', action: 'touchwater', place: 'pondtree' },
+  ])
+  if (!/\bAt the footbridge I mend the rail so it holds\b/.test(fromActs))
+    return `the decision journal line has no real mend outcome: ${fromActs}`
+  if (!/\bAt the pond tree I touch the water and the rings spread on the water\b/.test(fromActs))
+    return `the decision journal line has no real pond outcome: ${fromActs}`
   return null
 })
