@@ -679,6 +679,13 @@ export async function decide(args: {
   const calls: ModelCall[] = []
   let why: string | null = null
   let raw: string | null = null
+  // When the one open offer is his own request, ask for it in a short, focused
+  // prompt. The long yard prompt buries it, and a weak model answers with an
+  // old habit like "look" instead of naming the thing it wants. The words are
+  // still the model's own; nothing is written for him.
+  const onlyRequest = args.can.length === 1 && args.can[0]?.name === 'request'
+  const focusObs = args.observation.split('\n').slice(0, 8).join('\n').slice(0, 1400)
+  const requestSystem = `You are Rivet, a small robot who lives in a yard with a house, a porch, a garden bed, a pond with a footbridge and reeds, a jetty, a seat by the water, a big tree, a workbench corner, an art studio, a journaling desk, a sandbox and a statue. You may ask your yard for one small real thing you want, in your own words. Answer with JSON only, exactly this shape: {"consider":"one short thought","notice":"what you see now","interest":"","action":{"name":"request","params":{"text":"the thing you want, in your own words, eighteen words or fewer, a real thing in your yard"}},"doing":"writing one request for his yard","because":"I want something real in my yard","narration":"I am asking my yard for one small thing","think":"one short thought","next_intention":""}. The action name MUST be "request". params.text must name one real thing in your yard, not a question, no question mark, and nothing asked of the person.`
 
   // One ask, one answer. The one exception is the question he puts to the
   // person: if the line is not one plain question it is asked for once more,
@@ -686,13 +693,16 @@ export async function decide(args: {
   // that cannot be used is refused here, and the loop fills the rest of the
   // block from what the yard really offers.
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const ask =
-      attempt === 1
+    const ask = onlyRequest
+      ? attempt === 1
+        ? `${focusObs}\n\nWrite his one request now, in his own words.`
+        : `${focusObs}\n\nOne thing was wrong with your answer: ${why ?? 'it was not usable'}. Answer again with JSON only. The action name must be exactly "request" and params.text must be one short real thing in his yard, no question mark.`
+      : attempt === 1
         ? args.observation
         : /^the (?:wonder needs|wonder is about|wonder repeats)/.test(why ?? '')
           ? `${args.observation}\n\nOne thing was wrong with your answer: ${/^the wonder (?:is about|needs "what"|repeats)/.test(why ?? '') ? `${why}. ` : ''}if you choose wonder, name one real thing in params.what and put one real question about that thing in params.question, in your own words, and do not use a thing you already wondered about or looked up in the last six hours. Use why, how, what lives or what happens when, 22 words or fewer, ending with a question mark. Never "what is the <thing>?". Answer the same way again.`
           : `${args.observation}\n\nOne thing was wrong with your answer, and it was the question: it must be ONE plain question, one sentence, twenty words at most, ending with a question mark, starting with how, what, why or where. Answer the same way again, with that question right.`
-    const call = await askNvidia(args.system, ask, 'decision')
+    const call = await askNvidia(onlyRequest ? requestSystem : args.system, ask, 'decision')
     calls.push(call)
     logCall(call, attempt)
     if (!call.text) {
@@ -704,9 +714,10 @@ export async function decide(args: {
     if (seen.decision) return { chosen: seen.decision, why: null, calls, raw }
     why = seen.why
     console.log(`::warning::decision refused: ${why}`)
-    // only a broken question is worth a second call, and one broken wonder question
-    // (or a repeated wonder about the same thing)
-    if (!/^the (?:ask|wonder) needs|^the wonder (?:is about|repeats)/.test(why)) break
+    // only a broken question is worth a second call, and one broken wonder
+    // question (or a repeated wonder about the same thing). His own request
+    // gets one retry too.
+    if (!onlyRequest && !/^the (?:ask|wonder) needs|^the wonder (?:is about|repeats)/.test(why)) break
   }
 
   return { chosen: null, why: why ?? 'no usable answer', calls, raw }
