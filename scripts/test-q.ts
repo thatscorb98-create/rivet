@@ -111,7 +111,7 @@ import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWon
 import { plainWriting } from '../shared/words'
 import { clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
 import { tidyPlainText, tidySpeech } from './mind/tidy'
-import { answerCloserOf, answerVoiceFault, lineEndsOnFragment, likeThingVoiceFault, repairAnswerText, repairLikeThing, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
+import { answerCloserOf, answerVoiceFault, lineEndsOnFragment, likeThingVoiceFault, repairAnswerText, repairLikeThing, repairStoredLikeThing, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
 import { buildRealDayPage, dayHasRealRows, journalLineFromActs, journalLineFromTrace, journalLineNeedsOutcomeFix, journalLineNeedsProseFix, outcomeSentenceFault, pageEvents, pageIsRealDay, pageTitleIsRealDay } from './mind/pages'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalCopiesWonder, journalEntryAllowed, journalSentenceGood, repairMissingJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, ensureDayDream, ensureOwnAspirations, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
@@ -21470,6 +21470,9 @@ check(559, 'no unsourced digit in speech or a like thing and act counts are stri
   if (/210|until|boards/.test(fixed)) return 'the like thing still has a digit or clipped until fragment'
   if (!likeThingVoiceFault(rawLike, st)) return 'the bad like row was accepted without repair'
   if (likeThingVoiceFault(fixed, st)) return `the cleaned like thing has a fault: ${likeThingVoiceFault(fixed, st)}`
+  const shortened = repairStoredLikeThing('looked at the porch and the pot with a bean seed, of grown', st)
+  if (shortened !== 'the porch and the pot with a bean seed' || likeThingVoiceFault(shortened, st))
+    return `the stored shortened like was not made a whole phrase: ${shortened}`
   return null
 })
 

@@ -166,6 +166,8 @@ export const isSummaryCloserSentence = (sentence: string): boolean => {
   if (/\b(?:these|those|each|every|my|all the|the) (?:acts?|actions?)\b/.test(low) && /\b(?:all i have|sit with me|stay|mean|meaning|beyond|being here|do not know|only way|acts? (?:is|are) all)\b/.test(low)) return true
   if (/^(?:these|those|each|every|my|all the|the)\s+(?:\w+\s+){0,2}(?:acts?|actions?)\b/i.test(s)) return true
   if (/^(?:these|those|this|that) (?:are|were|is|was)\b/i.test(s)) return true
+  if (/^(?:no more\b|nothing more\b|there is nothing more\b|i only (?:record|note|know|remember|keep|have)\b|i simply (?:record|note|know)\b|i just (?:record|note|know)\b|the meaning (?:is|was)\b|the answer (?:is|was)\b|the rest (?:is|was)\b)/i.test(s)) return true
+  if (/\bno more meaning\b|\bacts? and their places\b/i.test(low)) return true
   if (/^(?:these|those|each|every|my|all the|the)\b/i.test(s) && /\b(?:acts?|actions?|things?|trips?|ways?)\b/.test(low) && /\b(?:shape|whole|all|only|being here|stay|meaning|beyond|do not know|i did|i have)\b/.test(low)) return true
   return false
 }
@@ -273,6 +275,32 @@ export const repairLikeThing = (raw: unknown, state?: CreatureState | null): str
   s = stripUnsourcedDigits(s, state)
   s = s.replace(/[.!?]+$/g, '').trim()
   return cleanVoice(s)
+}
+
+/** Stored like rows must be whole short phrases, not shortened answers. */
+export const repairStoredLikeThing = (raw: unknown, state?: CreatureState | null): string => {
+  const s = repairLikeThing(raw, state)
+  if (!s || !likeThingVoiceFault(s, state)) return s
+  const looked = s.match(/^(?:i\s+)?(?:looked at|look at|examined|watched|studied|saw|see)\s+(.+)$/i)
+  if (looked) {
+    const phrase = cleanVoice(looked[1]!.replace(/,\s*.*$/, ''))
+    if (phrase && !likeThingVoiceFault(phrase, state)) return phrase
+  }
+  if (s.includes(',')) {
+    const cut = cleanVoice(s.split(',')[0])
+    if (cut && !likeThingVoiceFault(cut, state)) return cut
+  }
+  let t = s
+  const words = t.split(/\s+/)
+  if (words.length > 12) t = cleanVoice(words.slice(0, 12).join(' ')).replace(/[,;:]+$/g, '')
+  for (let i = 0; i < 20 && t && likeThingVoiceFault(t, state); i += 1) {
+    const m = t.match(/\s+\S+$/)
+    if (!m) break
+    const stripped = cleanVoice(t.slice(0, m.index)).replace(/[,;:]+$/g, '')
+    if (!stripped || stripped === t) break
+    t = stripped
+  }
+  return t && !likeThingVoiceFault(t, state) ? t : s
 }
 
 /** A like thing must be whole and speakable, not a clipped answer. */

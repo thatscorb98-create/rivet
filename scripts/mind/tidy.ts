@@ -13,7 +13,7 @@ import { repairProjectMatch } from '../../shared/projects'
 import { buildDayCloseLines, dayCloseLineGrounded } from '../../shared/day-carry'
 import { buildRealDayPage, dayHasRealRows, journalLineFromTrace, journalLineNeedsProseFix } from './pages'
 import { tidyIntentionTrace } from './trace'
-import { isCurrentDayAt, repairAnswerText, repairLikeThing, syncPlanGoalSteps } from '../../shared/voice'
+import { isCurrentDayAt, repairAnswerText, repairStoredLikeThing, syncPlanGoalSteps } from '../../shared/voice'
 
 /**
  * The six places the yard really has. The old house had more, and its keys are
@@ -1140,7 +1140,7 @@ export function tidySpeech(state: CreatureState): number {
     if (t.action === 'like') {
       for (const key of ['thing', 'words'] as const) {
         if (typeof t[key] !== 'string') continue
-        const fixed = repairLikeThing(t[key], state)
+        const fixed = repairStoredLikeThing(t[key], state)
         if (fixed && fixed !== t[key]) {
           t[key] = fixed
           changed += 1
