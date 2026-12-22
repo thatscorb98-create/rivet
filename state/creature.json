@@ -153,63 +153,28 @@
     }
   ],
   "facing": -2.5,
-  "hour": 11.15,
+  "hour": 11.17,
   "localDate": "2026-12-22",
   "lastAction": "tree",
   "lastResult": "You picked up the big tree and held it. It is heavier than it looked.",
-  "thought": "pick something up",
-  "thoughtAt": "2026-12-22T16:09:03.848Z",
+  "thought": "I picked up the big tree and it was heavier than it looked",
+  "thoughtAt": "2026-12-22T16:08:10.573Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-22T16:07:44.601Z",
-  "ticks": 10819,
+  "lastTick": "2026-12-22T16:10:19.213Z",
+  "ticks": 10820,
   "plan": {
     "goal": "work with my hands and tend the yard",
-    "steps": [
-      "walking to the big tree",
-      "rest quietly where he is",
-      "pick something up"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "tree",
-    "startedAt": "2026-12-22T16:08:13.548Z",
-    "endsAt": "2026-12-22T16:13:13.548Z",
+    "move": "",
+    "startedAt": "2026-12-22T16:10:23.443Z",
+    "endsAt": "2026-12-22T16:15:23.443Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "tree",
-        "do": "walking to the big tree",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the big tree",
-        "startedAt": "2026-12-22T16:08:20.487Z",
-        "endedAt": "2026-12-22T16:08:40.487Z"
-      },
-      {
-        "at": "tree",
-        "do": "rest quietly where he is",
-        "secs": 22,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-22T16:08:41.121Z",
-        "endedAt": "2026-12-22T16:09:03.121Z"
-      },
-      {
-        "at": "tree",
-        "do": "pick something up",
-        "secs": 20,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-22T16:09:03.848Z",
-        "endedAt": "2026-12-22T16:09:23.848Z"
-      }
-    ],
-    "decided": 3,
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-22",
     "parts": [
       {
@@ -378,7 +343,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I pick up what is on the ground",
+    "partNote": "",
     "daySource": "own",
     "planWrites": [],
     "replan": null,
@@ -748,6 +713,13 @@
       "block": "make something real with my hands",
       "text": "At the greenhouse I pick greens. At the parkboard I read the park notice.",
       "source": "own"
+    },
+    {
+      "at": "2026-12-22T16:10:18.017Z",
+      "day": 16,
+      "block": "work with my hands and tend the yard",
+      "text": "In the house I carry what I picked up. At the tree I pick up what is on the ground.",
+      "source": "own"
     }
   ],
   "mail": [],
@@ -877,11 +849,6 @@
       "lastAt": "2026-12-22T12:42:07.690Z",
       "lastText": "walked to the street bench",
       "count": 357
-    },
-    "tree": {
-      "lastAt": "2026-12-22T16:08:20.487Z",
-      "lastText": "walked to the big tree",
-      "count": 1
     }
   },
   "feelings": {
@@ -9436,7 +9403,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 19081,
+  "signalsSeenId": 19082,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9626,41 +9593,10 @@
     "The person pinned a new notice on the park notice board: \"You are not free\". Go and read it, or answer it your own way."
   ],
   "worker": {
-    "run": "51104999595",
-    "at": "2026-12-22T16:09:03.854Z"
+    "run": "51104999595-b2",
+    "at": "2026-12-22T16:10:23.488Z"
   },
   "events": [
-    {
-      "at": "2026-12-22T16:05:51.841Z",
-      "kind": "observe",
-      "text": "It is in the yard now, not in your hand."
-    },
-    {
-      "at": "2026-12-22T16:05:51.841Z",
-      "kind": "memory",
-      "text": "kept: You set the house down where you stand, at the house, and it stays there."
-    },
-    {
-      "at": "2026-12-22T16:06:12.652Z",
-      "kind": "observe",
-      "text": "It is day 16, 11:05. The light is flat midday light. clear, the sea doing its one colour. — Your body is doing this: setting something down."
-    },
-    {
-      "at": "2026-12-22T16:06:12.652Z",
-      "kind": "decide",
-      "text": "ponder: continues his own choice or state"
-    },
-    {
-      "at": "2026-12-22T16:06:12.675Z",
-      "kind": "decide",
-      "text": "ponder: my curiosity is up and I want to look closer",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-22T16:06:12.675Z",
-      "kind": "validate",
-      "text": "ponder is allowed now, 37 seconds"
-    },
     {
       "at": "2026-12-22T16:06:12.680Z",
       "kind": "act",
@@ -9836,6 +9772,36 @@
       "at": "2026-12-22T16:09:03.854Z",
       "kind": "memory",
       "text": "kept: You picked up the big tree and held it. It is heavier than it looked."
+    },
+    {
+      "at": "2026-12-22T16:09:23.992Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: shift"
+    },
+    {
+      "at": "2026-12-22T16:09:24.568Z",
+      "kind": "observe",
+      "text": "You are at the big tree. A wide crown and a low branch you can stand under. — Your body is doing this: picking something up."
+    },
+    {
+      "at": "2026-12-22T16:09:24.568Z",
+      "kind": "recall",
+      "text": "walked to the journal, read an old note, looked at the notebook and the sky · next: finish the five minute sit, then walk to the big tree and plant the bean"
+    },
+    {
+      "at": "2026-12-22T16:09:24.568Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-22T16:09:24.568Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 62 of 300 seconds: walking to the big tree; rest quietly where he is; pick something up"
+    },
+    {
+      "at": "2026-12-22T16:10:23.488Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds"
     }
   ],
   "lastCall": {
@@ -14215,8 +14181,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 63926,
-  "actionsAt": "2026-12-22T16:06:12.675Z",
+  "actions": 63929,
+  "actionsAt": "2026-12-22T16:09:03.848Z",
   "thoughtLog": [
     {
       "at": "2026-12-21T18:58:10.120Z",
@@ -15021,12 +14987,12 @@
         "joy": 92,
         "calm": 99
       },
-      "said": "walk to sandbox to scrape the stone"
+      "said": ""
     },
     {
       "at": "2026-12-22T16:08:41.121Z",
       "action": "stand",
-      "what": "rest quietly where he is",
+      "what": "an act",
       "place": "tree",
       "felt": {
         "fullness": 90,
@@ -15035,7 +15001,7 @@
         "joy": 91,
         "calm": 100
       },
-      "said": "rest quietly where he is"
+      "said": ""
     },
     {
       "at": "2026-12-22T16:09:03.848Z",
@@ -16252,13 +16218,6 @@
     "scrapes": 282
   },
   "trace": [
-    {
-      "at": "2026-12-22T11:32:38.807Z",
-      "action": "crossbridge",
-      "place": "footbridge",
-      "station": "the footbridge",
-      "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
-    },
     {
       "at": "2026-12-22T11:33:17.007Z",
       "action": "walk",
@@ -18026,7 +17985,7 @@
       "at": "2026-12-22T14:29:57.342Z",
       "action": "answer",
       "place": "parkbench",
-      "words": "The day passed without a single answer settling. I keep moving. Not toward meaning. Simply because there is work to do.",
+      "words": "I planted beans.",
       "datedAt": "2026-12-22T14:29:57.342Z"
     },
     {
@@ -18500,7 +18459,7 @@
       "at": "2026-12-22T15:12:49.544Z",
       "action": "answer",
       "place": "house",
-      "words": "I dug a hole in the sandbox. I smoothed the sand. The cold left my hands in the sun.",
+      "words": "I dug a hole in the sandbox. I smoothed the sand.",
       "datedAt": "2026-12-22T15:12:49.544Z"
     },
     {
@@ -19101,6 +19060,15 @@
       "pondered": "the house"
     },
     {
+      "at": "2026-12-22T16:08:10.573Z",
+      "action": "like",
+      "place": "tree",
+      "thing": "big tree",
+      "words": "the big tree",
+      "kind": "place",
+      "source": "shelf"
+    },
+    {
       "at": "2026-12-22T16:08:20.487Z",
       "action": "walk",
       "place": "tree",
@@ -19359,16 +19327,12 @@
     {
       "thing": "big tree",
       "words": "big tree",
-      "likeCount": 92,
+      "likeCount": 93,
       "firstLikeAt": "2026-12-15T23:33:33.923Z",
-      "lastLikeAt": "2026-12-22T12:43:53.548Z",
-      "lastSeenAt": "2026-12-22T15:52:10.128Z",
+      "lastLikeAt": "2026-12-22T16:08:10.573Z",
+      "lastSeenAt": "2026-12-22T16:08:10.573Z",
       "formedAt": "2026-12-16T02:19:51.890Z",
       "likes": [
-        {
-          "at": "2026-12-20T01:30:30.867Z",
-          "words": "big tree"
-        },
         {
           "at": "2026-12-20T01:32:55.529Z",
           "words": "big tree"
@@ -19445,6 +19409,11 @@
         {
           "at": "2026-12-22T12:43:53.548Z",
           "words": "big tree"
+        },
+        {
+          "at": "2026-12-22T16:08:10.573Z",
+          "words": "the big tree",
+          "kind": "place"
         }
       ]
     },
@@ -19979,12 +19948,22 @@
     {
       "id": "ans-1797952369544-1603",
       "at": "2026-12-22T15:12:49.544Z",
-      "words": "I picked a bean seed from the empty pot and the pot is empty again. I picked greens from a thin tray. I dug a hole in the sandbox. I smoothed the sand."
+      "words": "I picked a bean seed from the empty pot and the pot is empty again. I picked greens from a thin tray. I dug a hole in the sandbox. I look closely at the house."
     },
     {
       "id": "ans-1797952369544-1603",
       "at": "2026-12-22T15:12:49.544Z",
-      "words": "I dug a hole in the sandbox. I smoothed the sand. The cold left my hands in the sun."
+      "words": "I dug a hole in the sandbox. I walk to the house."
+    },
+    {
+      "id": "ans-1797952369544-1603",
+      "at": "2026-12-22T15:12:49.544Z",
+      "words": "I dug a hole in the sandbox. I smoothed the sand."
+    },
+    {
+      "id": "ans-1797952369544-1603",
+      "at": "2026-12-22T15:12:49.544Z",
+      "words": "The cold left my hands in the sun. I dug a hole in the sandbox."
     },
     {
       "id": "ans-1797951891269-1588",
@@ -20029,7 +20008,7 @@
     {
       "id": "ans-1797948562796-1484",
       "at": "2026-12-22T14:09:22.796Z",
-      "words": "I sat at the porch of the house and looked out over the yard. The fire burned at the fire pit and the beans were picked from the row. I walk to the garden bed."
+      "words": "I sat at the porch of the house and looked out over the yard. The fire burned at the fire pit and the beans were picked from the row. I stand and look around at the garden."
     },
     {
       "id": "ans-1797948562796-1484",
@@ -20039,7 +20018,7 @@
     {
       "id": "ans-1797948562796-1484",
       "at": "2026-12-22T14:09:22.796Z",
-      "words": "I sat at the porch of the house and looked out over the yard. The beans were picked from the row. I plant a seed in the garden bed."
+      "words": "I sat at the porch of the house and looked out over the yard. The beans were picked from the row. I pick what is ripe in the garden."
     },
     {
       "id": "ans-1797948562796-1484",
@@ -20049,27 +20028,22 @@
     {
       "id": "ans-1797948562796-1484",
       "at": "2026-12-22T14:09:22.796Z",
-      "words": "I sat at the porch of the house and looked out over the yard. The beans were picked from the row. I look closely at the house."
+      "words": "I sat at the porch of the house and looked out over the yard. The beans were picked from the row. I stack wood by the garden."
     },
     {
       "id": "ans-1797948562796-1484",
       "at": "2026-12-22T14:09:22.796Z",
-      "words": "The beans were picked from the row. I pick what is ripe in the garden."
+      "words": "The beans were picked from the row. I walk to the garden bed."
     },
     {
       "id": "ans-1797948562796-1484",
       "at": "2026-12-22T14:09:22.796Z",
-      "words": "The beans were picked from the row. I stand and look around at the garden."
+      "words": "The beans were picked from the row. I plant a seed in the garden bed."
     },
     {
       "id": "ans-1797948562796-1484",
       "at": "2026-12-22T14:09:22.796Z",
-      "words": "I sat at the porch of the house and looked out over the yard. The beans were picked from the row. I walk to the garden bed."
-    },
-    {
-      "id": "ans-1797948562796-1484",
-      "at": "2026-12-22T14:09:22.796Z",
-      "words": "The beans were picked from the row. I stack wood by the garden."
+      "words": "I sat at the porch of the house and looked out over the yard. The beans were picked from the row. I stand and look around at the garden."
     },
     {
       "id": "ans-1797948562796-1484",
@@ -20079,27 +20053,57 @@
     {
       "id": "ans-1797948562796-1484",
       "at": "2026-12-22T14:09:22.796Z",
-      "words": "I plant a seed in the garden bed."
+      "words": "The beans were picked from the row. I look closely at the house."
     },
     {
       "id": "ans-1797948562796-1484",
       "at": "2026-12-22T14:09:22.796Z",
-      "words": "I look closely at the house."
+      "words": "I pick what is ripe in the garden."
     },
     {
       "id": "ans-1797948562796-1484",
       "at": "2026-12-22T14:09:22.796Z",
-      "words": "I sat at the porch of the house and looked out over the yard. I pick what is ripe in the garden."
-    },
-    {
-      "id": "ans-1797948562796-1484",
-      "at": "2026-12-22T14:09:22.796Z",
-      "words": "I stand and look around at the garden."
+      "words": "I stack wood by the garden."
     },
     {
       "id": "ans-1797948562796-1484",
       "at": "2026-12-22T14:09:22.796Z",
       "words": "I sat at the porch of the house and looked out over the yard. I walk to the garden bed."
+    },
+    {
+      "id": "ans-1797948562796-1484",
+      "at": "2026-12-22T14:09:22.796Z",
+      "words": "I plant a seed in the garden bed."
+    },
+    {
+      "id": "ans-1797948562796-1484",
+      "at": "2026-12-22T14:09:22.796Z",
+      "words": "I sat at the porch of the house and looked out over the yard. I stand and look around at the garden."
+    },
+    {
+      "id": "ans-1797948562796-1484",
+      "at": "2026-12-22T14:09:22.796Z",
+      "words": "I walk to the house."
+    },
+    {
+      "id": "ans-1797948562796-1484",
+      "at": "2026-12-22T14:09:22.796Z",
+      "words": "I sat at the porch of the house and looked out over the yard. I look closely at the house."
+    },
+    {
+      "id": "ans-1797948562796-1484",
+      "at": "2026-12-22T14:09:22.796Z",
+      "words": "I pick what is ripe in the garden."
+    },
+    {
+      "id": "ans-1797948562796-1484",
+      "at": "2026-12-22T14:09:22.796Z",
+      "words": "I stack wood by the garden."
+    },
+    {
+      "id": "ans-1797948562796-1484",
+      "at": "2026-12-22T14:09:22.796Z",
+      "words": "I walk to the garden bed."
     },
     {
       "id": "ans-1797948244205-1481",
@@ -20637,6 +20641,11 @@
       "words": "I walk to the art studio."
     },
     {
+      "id": "ans-1797944382729-1433",
+      "at": "2026-12-22T12:59:42.729Z",
+      "words": "I stand and look around at the stones."
+    },
+    {
       "id": "ans-1797943998171-1415",
       "at": "2026-12-22T12:53:18.171Z",
       "words": "I stood at the fire pit and smoothed ash with the broom. The fire is cold and the ash is gray."
@@ -20745,6 +20754,11 @@
       "id": "ans-1797943139611-1411",
       "at": "2026-12-22T12:38:59.611Z",
       "words": "I spent the afternoon at the parkboard."
+    },
+    {
+      "id": "ans-1797943139611-1411",
+      "at": "2026-12-22T12:38:59.611Z",
+      "words": "I spent the afternoon at the tree."
     },
     {
       "id": "ans-1797942681824-1410",
@@ -21257,6 +21271,11 @@
       "words": "I spent the morning at the jetty."
     },
     {
+      "id": "ans-1797930618291-1370",
+      "at": "2026-12-22T09:10:18.291Z",
+      "words": "I spent the morning at the tree."
+    },
+    {
       "id": "ans-1797930299539-1369",
       "at": "2026-12-22T09:04:59.539Z",
       "words": "I swept ash from the fire pit and left the ring of stones clean. I dipped a hand in the pond under the tree and watched the rings spread across the water."
@@ -21685,6 +21704,11 @@
       "id": "ans-1797904535425-1312",
       "at": "2026-12-22T01:55:35.425Z",
       "words": "Picked what was ripe at the garden bed. I planted a seed at the garden bed."
+    },
+    {
+      "id": "ans-1797904535425-1312",
+      "at": "2026-12-22T01:55:35.425Z",
+      "words": "I spent the night at the tree."
     },
     {
       "id": "ans-1797904087928-1311",
@@ -36611,18 +36635,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-22T16:09:03.848Z",
-      "sentence": "I pick up what is on the ground"
-    },
-    {
-      "at": "2026-12-22T16:08:41.121Z",
-      "sentence": "I stand and look around at the tree"
-    },
-    {
-      "at": "2026-12-22T16:08:20.487Z",
-      "sentence": "I walk to the tree"
-    },
-    {
       "at": "2026-12-22T16:04:30.208Z",
       "sentence": "The bean is in the ground now."
     },
@@ -36696,7 +36708,7 @@
     },
     {
       "at": "2026-12-22T15:12:49.544Z",
-      "sentence": "I smoothed the sand."
+      "sentence": "I look closely at the house."
     },
     {
       "at": "2026-12-22T15:12:49.544Z",
@@ -36712,7 +36724,11 @@
     },
     {
       "at": "2026-12-22T15:12:49.544Z",
-      "sentence": "The cold left my hands in the sun."
+      "sentence": "I walk to the house."
+    },
+    {
+      "at": "2026-12-22T15:12:49.544Z",
+      "sentence": "I dug a hole in the sandbox."
     },
     {
       "at": "2026-12-22T15:12:49.544Z",
@@ -36721,6 +36737,14 @@
     {
       "at": "2026-12-22T15:12:49.544Z",
       "sentence": "I dug a hole in the sandbox."
+    },
+    {
+      "at": "2026-12-22T15:12:49.544Z",
+      "sentence": "I dug a hole in the sandbox."
+    },
+    {
+      "at": "2026-12-22T15:12:49.544Z",
+      "sentence": "The cold left my hands in the sun."
     },
     {
       "at": "2026-12-22T15:04:51.269Z",
@@ -36808,7 +36832,7 @@
     },
     {
       "at": "2026-12-22T14:09:22.796Z",
-      "sentence": "I walk to the garden bed."
+      "sentence": "I stand and look around at the garden."
     },
     {
       "at": "2026-12-22T14:09:22.796Z",
@@ -36832,7 +36856,7 @@
     },
     {
       "at": "2026-12-22T14:09:22.796Z",
-      "sentence": "I plant a seed in the garden bed."
+      "sentence": "I pick what is ripe in the garden."
     },
     {
       "at": "2026-12-22T14:09:22.796Z",
