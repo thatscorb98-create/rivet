@@ -121,7 +121,8 @@ import { filterAnswerRecentSay, isActSentence, normalizeSaySentence, pickRecentS
 import { buildRealDayPage, dayHasRealRows, journalLineFromActs, journalLineFromTrace, journalLineNeedsOutcomeFix, journalLineNeedsProseFix, outcomeSentenceFault, pageEvents, pageIsRealDay, pageTitleIsRealDay } from './mind/pages'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalCopiesWonder, journalEntryAllowed, journalSentenceGood, repairMissedJournalWrite, repairMissingJournal, retainJournal, tidyJournal } from './mind/journal'
 import { answerPrompt, ensureDayDream, ensureOwnAspirations, fallbackAspirationLines, groundAnswerInTrace, repairVerbatimAspirations } from './mind/inner-life'
-import { buildDayCloseLines, dayCarryBecause, dayCloseLineGrounded, closeHistoryOf, markDayCarryUsed, moodBandOf, openDayCarry, recordDayClose } from '../shared/day-carry'
+import { buildDayCloseLines, dayCarryBecause, dayCloseLineGrounded, closeHistoryOf, dayCloseHasContent, markDayCarryUsed, moodBandOf, openDayCarry, recordDayClose } from '../shared/day-carry'
+import { repairStaleState } from '../shared/stale-state'
 import { OWN_NOTICE_MAX_PER_DAY, markOwnNoticeFollowed, ownNoticesOn, ownThingNoticeCandidate, ownThingsOf, recordOwnThingNotice } from '../shared/own-things'
 import { aspirationPlaceBad, aspirationRepeatsWantProject, aspirationWithPlaceArticles, dreamIsReplay, dreamSceneBad, dreamThingOk } from '../shared/inner-life'
 import { buildWishes, oldOpenWishes, openWishes, resolveOldWishes } from './mind/wishes'
@@ -157,8 +158,11 @@ import {
   askAbout,
   askRows,
   ASK_ABOUT_LABEL,
+  ASK_WAIT_MAX_MS,
   answerFitsAsk,
   answerOpenAsk,
+  expireStaleAsks,
+  hasOpenAsk,
   mergeOpenAsks,
   openAskRows,
   plainAsk,
@@ -25058,6 +25062,168 @@ await checkAsync(665, 'http 410 tries are dead, waiting tries cap at 12, and six
     log: () => {},
   })
   if (again410.attempted !== 0) return 'a dead try was retried'
+  return null
+})
+
+// Check 666: one source-of-truth comment names state/soul.json and
+// state/creature.json, and no writer copies soul.memory.ongoing back into state.
+check(666, 'the code names state/soul.json as the owner of soul.memory and has no writer copying it into creature.json', () => {
+  const staleSrc = readFileSync('shared/stale-state.ts', 'utf8')
+  if (!/state\/soul\.json owns soul\.memory/.test(staleSrc) || !/state\/creature\.json owns dayCloses/.test(staleSrc))
+    return 'the one source-of-truth comment is missing'
+  const tickSrc = readFileSync('scripts/tick.ts', 'utf8')
+  if (!/repairStaleState\(state, now\)/.test(tickSrc)) return 'the tick start does not call repairStaleState'
+  const embed = readFileSync('scripts/once/embed.mjs', 'utf8')
+  if (/memory:\s*\{[^}]*ongoing:\s*soul\.memory\.ongoing/.test(embed))
+    return 'the old embed script still copies soul.memory.ongoing into creature state'
+  const files = ['scripts/tick.ts', 'scripts/mind/judge.ts', 'scripts/mind/loop.ts', 'shared/stale-state.ts']
+  for (const file of files) {
+    const src = readFileSync(file, 'utf8')
+    if (/\.soul\s*=\s*\{[^}]*memory\s*:/.test(src)) return `${file} writes a soul copy into creature state`
+  }
+  return null
+})
+
+// Check 667: the old live soul copy in q95-live.json is removed at tick start,
+// while the real state/soul.json good sentence stays untouched and the page
+// reads soul.json as its own file.
+check(667, 'the stale creature soul copy is removed while soul.json keeps the good sentence and the page reads soul.json', () => {
+  const s = JSON.parse(readFileSync('scripts/fixtures/q95-live.json', 'utf8')) as any
+  const oldCopy = 'standing at the house door after the lap, the answer not received'
+  const good = 'I am at the garden bed, looking at the dark soil and the green row, planting more beans.'
+  if (s.soul?.memory?.ongoing !== oldCopy) return 'the q95 live fixture does not hold the old creature soul copy'
+  const soul = { memory: { ongoing: good, log: [] } }
+  const out = repairStaleState(s, new Date('2026-12-23T05:36:00.000Z'))
+  if (!out.soulCopyRemoved || 'soul' in s || s.soul?.memory?.ongoing !== undefined)
+    return 'the stale soul copy is still in creature state'
+  if (soul.memory.ongoing !== good) return 'the good sentence in soul.json changed'
+  const again = repairStaleState(s, new Date('2026-12-23T05:36:00.000Z'))
+  if (again.soulCopyRemoved) return 'the soul copy removal is not once'
+  const view = readFileSync('src/mind-view.ts', 'utf8')
+  if (!view.includes('state/soul.json') || !/async function readSoul\(/.test(view) || !/\.soul = soul/.test(view))
+    return 'the page does not load state/soul.json as the soul source'
+  if (!/soul\?\.memory\?\.ongoing/.test(view)) return 'the page pulse does not watch the soul story line'
+  return null
+})
+
+// Check 668: the real live empty 2026-12-22 day close (text "", lines []) is
+// dropped at tick start from all three close lists, the good 2026-12-23 close
+// stays, and a close with no lines is never stored or announced.
+await checkAsync(668, 'the empty 2026-12-22 day close is dropped at tick start and a close with no lines is never stored', async () => {
+  const s = JSON.parse(readFileSync('scripts/fixtures/q95-live.json', 'utf8')) as any
+  const empty = {
+    day: '2026-12-22',
+    text: '',
+    at: '2026-12-22T05:00:46.537Z',
+    source: 'own',
+    lines: [],
+    mood: 1,
+    moodBand: 'calm',
+    feelings: { fullness: 0.913, energy: 1, wonder: 0.99, joy: 0.9, calm: 1 },
+  }
+  const good = {
+    day: '2026-12-23',
+    text: 'I paint the bean seed at night. I stand and look around at the firepit.',
+    at: '2026-12-23T05:01:02.066Z',
+    source: 'model',
+    lines: ['I paint the bean seed at night.', 'I stand and look around at the firepit.'],
+    mood: 1,
+    moodBand: 'calm',
+    feelings: { fullness: 0.916, energy: 0.967, wonder: 1, joy: 0.968, calm: 0.98 },
+    leftOpen: 'I stand and look around at the firepit.',
+  }
+  s.dayCloses = [empty, good]
+  s.dayReflections = [empty, good]
+  s.dayReflection = empty
+  const out = repairStaleState(s, new Date('2026-12-23T05:36:00.000Z'))
+  if (out.emptyClosesDropped < 3) return `only ${out.emptyClosesDropped} empty close slots were dropped`
+  if ((s.dayCloses ?? []).some((r: any) => !dayCloseHasContent(r))) return 'an empty close remains in dayCloses'
+  if ((s.dayReflections ?? []).some((r: any) => !dayCloseHasContent(r))) return 'an empty close remains in dayReflections'
+  if ((s.dayCloses ?? []).length !== 1 || s.dayCloses[0].day !== '2026-12-23') return 'the good 2026-12-23 close did not stay alone'
+  if (JSON.stringify(s.dayCloses) !== JSON.stringify(s.dayReflections)) return 'the close mirror does not match after the drop'
+  if (s.dayReflection !== null) return 'the empty current dayReflection slot was kept'
+  if (repairStaleState(s, new Date('2026-12-23T05:36:00.000Z')).emptyClosesDropped) return 'the drop is not once'
+
+  const b = blank() as any
+  b.localDate = '2026-12-22'
+  b.hour = 22
+  b.trace = []
+  b.made = []
+  b.recentSay = []
+  b.decisions = []
+  b.dayCloses = []
+  b.dayReflections = []
+  b.dayReflection = null
+  const rec = recordDayClose(b, new Date('2026-12-22T05:00:46.537Z'), 'own', null)
+  if ((rec.lines ?? []).length) return `a close with no acts invented lines: ${JSON.stringify(rec.lines)}`
+  if ((b.dayCloses ?? []).length || (b.dayReflections ?? []).length || b.dayReflection)
+    return 'a close with no lines was stored'
+  const reflected = await reflectOnDay({
+    state: b,
+    soul: defaultSoul(),
+    now: new Date('2026-12-22T05:00:46.537Z'),
+    ask: (async () => ({ text: null, error: null, ms: 1, model: 'stub', tokens: { in: 0, out: 0 } })) as never,
+    force: true,
+  })
+  if (reflected.made) return 'an empty day close was announced as made'
+  if ((b.dayCloses ?? []).length || (b.dayReflections ?? []).length || b.dayReflection)
+    return 'reflectOnDay stored an empty close'
+  return null
+})
+
+// Check 669: the real live 2026-12-17 brush chat question is older than 72
+// hours with no answer, so it stops waiting while staying in history and in his
+// notes; the newer 12-22 question still waits and the bean-seed request is untouched.
+check(669, 'the old brush chat question stops waiting and stays in history while the newer question and bean request stay', () => {
+  if (ASK_WAIT_MAX_MS !== 72 * 60 * 60 * 1000) return `the wait limit is ${ASK_WAIT_MAX_MS} ms, not 72 hours`
+  const s = JSON.parse(readFileSync('scripts/fixtures/q95-live.json', 'utf8')) as any
+  const brush = "how do I get brushes that don't leave streaks on flat water colors?"
+  const newer = "how does stating 'You are not free' change my understanding of making choices?"
+  if (!Array.isArray(s.hisRequests) || !s.hisRequests.some((r: any) => r.id === 'q-1797974305408' && r.status === 'waiting'))
+    return 'the q95 live fixture lost its waiting bean-seed request'
+  const requestsBefore = JSON.stringify(s.hisRequests)
+  // Add the real live 2026-12-22 question when the older q95 fixture predates it.
+  if (!(s.hisAsks ?? []).some((a: any) => a.text === newer)) {
+    s.hisAsks = [
+      ...(s.hisAsks ?? []),
+      {
+        id: 'a-1797947763398',
+        text: newer,
+        at: '2026-12-22T13:56:03.398Z',
+        about: 'world',
+        seen: 1,
+        lastSeenAt: '2026-12-22T14:07:55.600Z',
+      },
+    ]
+  }
+  if (!s.ask) s.ask = { at: '2026-12-22T13:56:03.398Z', text: newer }
+  const chatBefore = (s.chat ?? []).length
+  const out = repairStaleState(s, new Date('2026-12-23T05:36:00.000Z'))
+  if (out.staleAsksClosed < 1) return 'the old brush chat question was not closed'
+  if ((s.chat ?? []).length !== chatBefore) return 'the chat history changed length'
+  const line = (s.chat ?? []).find((c: any) => c.from === 'him' && c.text === brush)
+  if (!line) return 'the old brush chat line was deleted'
+  if (line.open === true) return 'the old brush chat line is still waiting on Corbin'
+  if (line.expired !== true || !line.expiredAt) return 'the old brush chat line has no expired mark'
+  const rec = (s.hisAsks ?? []).find((a: any) => a.text === brush)
+  if (!rec) return 'the old brush ask history row was deleted'
+  if (rec.expired !== true || !rec.note || rec.answer) return `the old brush ask row is wrong: ${JSON.stringify(rec)}`
+  if (hasOpenAsk(s) && openAskRows(s).some((r) => r.text === brush)) return 'the old brush ask still counts as open'
+  const brushRow = askRows(s).find((r) => r.text === brush)
+  if (!brushRow || brushRow.status !== 'closed') return `the old brush ask row is ${JSON.stringify(brushRow)}`
+  if (!openAskRows(s).some((r) => r.text === newer)) return 'the newer 2026-12-22 question stopped waiting'
+  if (JSON.stringify(s.hisRequests) !== requestsBefore) return 'the bean-seed request was touched'
+  if (!s.hisRequests.some((r: any) => r.id === 'q-1797974305408' && r.status === 'waiting'))
+    return 'the bean-seed request is no longer waiting'
+  const again = repairStaleState(s, new Date('2026-12-23T05:36:00.000Z'))
+  if (again.staleAsksClosed) return 'the old brush question was closed twice'
+  // A 24-hour-old chat question with no answer still waits.
+  const fresh = blank() as any
+  const freshAt = new Date('2026-12-22T05:36:00.000Z').toISOString()
+  fresh.hisAsks = [{ id: 'a-fresh', text: 'how do I keep the bean row wet?', at: freshAt, about: 'world' }]
+  fresh.chat = [{ at: freshAt, from: 'him', text: 'how do I keep the bean row wet?', open: true }]
+  expireStaleAsks(fresh, new Date('2026-12-23T05:36:00.000Z'))
+  if (fresh.chat[0].open !== true || !hasOpenAsk(fresh)) return 'a question newer than 72 hours stopped waiting'
   return null
 })
 

@@ -70,6 +70,7 @@ import { ensureDayDream, ensureOwnAspirations, refreshInnerLife, repairVerbatimA
 import { syncProject } from '../shared/projects'
 import { repairWantWhys } from '../shared/wants'
 import { repairRequestAnswerLeaks, repairSelfAnsweredRequests } from '../shared/requests'
+import { repairStaleState } from '../shared/stale-state'
 import { SaveQueue, gitFileSha, publishStateGit, stateFileProblem, writeStateJson } from './mind/save'
 
 const arg = (name: string, fallback: string): string => {
@@ -295,6 +296,23 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     return 'skipped'
   }
   state.worker = { run: runId, at: now.toISOString() }
+  // Saved state source of truth: state/soul.json owns soul.memory, including
+  // soul.memory.ongoing. state/creature.json owns dayCloses/dayReflections and
+  // chat/hisAsks. Never copy soul.memory.ongoing into creature.json; the page
+  // reads soul.json too. This cleanup drops the stale copy and empty records.
+  const staleRepair = repairStaleState(state, now)
+  if (staleRepair.changed) {
+    write(state)
+    if (staleRepair.soulCopyRemoved) {
+      console.log('stale state: removed the old soul copy from creature.json; state/soul.json owns soul.memory')
+    }
+    if (staleRepair.emptyClosesDropped) {
+      console.log(`stale state: dropped ${staleRepair.emptyClosesDropped} empty day close(s)`)
+    }
+    if (staleRepair.staleAsksClosed) {
+      console.log(`stale state: closed ${staleRepair.staleAsksClosed} old chat question record(s) with no answer`)
+    }
+  }
   // The old stored story line may be a fragment written before the story rule.
   // Repair it at tick start from the real place, activity and waiting ask, and
   // save it at once so the next live read already has the whole sentence.

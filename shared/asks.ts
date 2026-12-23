@@ -18,7 +18,12 @@
  */
 
 export type AskAbout = 'activity' | 'code' | 'talk' | 'world'
-export type AskStatus = 'open' | 'answered'
+export type AskStatus = 'open' | 'answered' | 'closed'
+
+/** A chat question with no answer for this long stops waiting on Corbin. */
+export const ASK_WAIT_MAX_MS = 72 * 60 * 60 * 1000
+/** The plain note kept when an old chat question stops waiting. */
+export const ASK_EXPIRED_NOTE = 'I asked Corbin this a while ago and no answer came. I keep the question with me.'
 
 export type HisAsk = {
   id: string
@@ -39,6 +44,10 @@ export type HisAsk = {
   note?: string
   /** when that plain note was written */
   noteAt?: string
+  /** true once an old chat question with no answer stops waiting */
+  expired?: boolean
+  /** when it stopped waiting */
+  expiredAt?: string
 }
 
 export type AskRow = {
@@ -196,13 +205,16 @@ type ChatLine = {
   open?: boolean
   answer?: string
   answeredAt?: string
+  /** true when an old chat question stopped waiting with no answer */
+  expired?: boolean
+  expiredAt?: string
   /** set on Corbin's line answering a world request, never a question */
   requestId?: string
 }
 
 type Host = {
   hisAsks?: HisAsk[]
-  ask?: { at?: string; text?: string; answer?: string; answeredAt?: string } | null
+  ask?: { at?: string; text?: string; answer?: string; answeredAt?: string; expired?: boolean } | null
   chat?: ChatLine[]
 }
 
@@ -214,6 +226,7 @@ type Work = {
   answer: string
   answeredAt: string
   chatAsk: boolean
+  expired: boolean
 }
 
 const isAbout = (value: unknown): value is AskAbout =>
@@ -244,7 +257,7 @@ export function askRows(state: object): AskRow[] {
   }
 
   const upsert = (
-    raw: { id?: string; text?: string; at?: string; about?: unknown; answer?: string; answeredAt?: string },
+    raw: { id?: string; text?: string; at?: string; about?: unknown; answer?: string; answeredAt?: string; expired?: boolean },
     opts: { chatAsk?: boolean } = {},
   ): Work | null => {
     const text = clean(raw.text)
@@ -261,16 +274,19 @@ export function askRows(state: object): AskRow[] {
         answer: '',
         answeredAt: '',
         chatAsk: Boolean(opts.chatAsk),
+        expired: Boolean(raw.expired),
       }
       rows.push(found)
     } else {
       if (opts.chatAsk) found.chatAsk = true
+      if (raw.expired) found.expired = true
       if (!isAbout(found.about)) found.about = askAbout(text)
     }
     const answer = clean(raw.answer)
     if (answer && answerFitsAsk(text, answer) && !found.answer) {
       found.answer = answer
       found.answeredAt = clean(raw.answeredAt)
+      found.expired = false
     }
     return found
   }
@@ -290,7 +306,7 @@ export function askRows(state: object): AskRow[] {
     const text = clean(c.text)
     if (!plainAsk(text)) continue
     upsert(
-      { id: `chat-${clean(c.at)}`, text, at: c.at, answer: c.answer, answeredAt: c.answeredAt },
+      { id: `chat-${clean(c.at)}`, text, at: c.at, answer: c.answer, answeredAt: c.answeredAt, expired: c.expired },
       { chatAsk: true },
     )
   }
@@ -308,6 +324,7 @@ export function askRows(state: object): AskRow[] {
         if (answer && answerFitsAsk(text, answer) && !existing.answer) {
           existing.answer = answer
           existing.answeredAt = clean(one.answeredAt)
+          existing.expired = false
         }
       } else if (answer) {
         upsert({ id: `ask-${at}`, text, at, answer, answeredAt: one.answeredAt })
@@ -358,7 +375,7 @@ export function askRows(state: object): AskRow[] {
       at: r.at,
       about: r.about,
       aboutLabel: ASK_ABOUT_LABEL[r.about],
-      status: answered ? 'answered' : 'open',
+      status: answered ? 'answered' : r.expired ? 'closed' : 'open',
       answer: answered ? r.answer : '',
       answeredAt: answered ? r.answeredAt || r.at : '',
       day: dayOf(r.at),
@@ -367,7 +384,8 @@ export function askRows(state: object): AskRow[] {
   })
   const open = out.filter((r) => r.status === 'open').sort(byNewest)
   const answered = out.filter((r) => r.status === 'answered').sort(byNewest)
-  return [...open, ...answered]
+  const closed = out.filter((r) => r.status === 'closed').sort(byNewest)
+  return [...open, ...answered, ...closed]
 }
 
 /** True while he has a real ask waiting on Corbin. */
@@ -426,7 +444,76 @@ export function recordAsk(state: object, text: string, now: Date): HisAsk | null
 export function openHisAsks(state: object): HisAsk[] {
   const host = state as Host
   const list = Array.isArray(host.hisAsks) ? host.hisAsks : []
-  return list.filter((a) => a && plainAsk(clean(a.text)) && !clean(a.answer) && !clean(a.answeredAt))
+  return list.filter((a) => a && plainAsk(clean(a.text)) && !a.expired && !clean(a.answer) && !clean(a.answeredAt))
+}
+
+/**
+ * A chat question older than 72 hours with no answer stops waiting on Corbin.
+ *
+ * It stays in his history: the chat line keeps its words with `open: false` and
+ * `expired: true`, and the stored ask keeps its row with an `expired` mark and
+ * a plain note. A newer question and every world request are left untouched.
+ * Returns how many records changed (zero means it is already settled).
+ */
+export function expireStaleAsks(state: object, now: Date = new Date()): number {
+  const host = state as Host
+  const cutoff = now.getTime() - ASK_WAIT_MAX_MS
+  const iso = now.toISOString()
+  const stale = (at: unknown): boolean => {
+    const ms = Date.parse(clean(at))
+    return Number.isFinite(ms) && ms < cutoff
+  }
+  let changed = 0
+  const list = (Array.isArray(host.hisAsks) ? host.hisAsks : []).map((a) => (a ? { ...a } : a))
+  const expireRec = (rec: HisAsk | undefined | null, at: unknown): boolean => {
+    if (!rec || rec.expired || clean(rec.answer) || clean(rec.answeredAt)) return false
+    if (!stale(at)) return false
+    rec.expired = true
+    rec.expiredAt = iso
+    rec.note = ASK_EXPIRED_NOTE
+    rec.noteAt = iso
+    return true
+  }
+  for (const rec of list) if (rec && expireRec(rec, rec.at)) changed += 1
+  if (Array.isArray(host.chat)) {
+    host.chat = host.chat.map((c) => {
+      if (!c || c.from !== 'him' || c.open !== true || clean(c.answer)) return c
+      if (!stale(c.at)) return c
+      const text = clean(c.text)
+      let rec = list.find(
+        (a) => a && plainAsk(text) && !clean(a.answer) && norm(a.text) === norm(text) && sameMinute(a.at, c.at),
+      )
+      if (!rec && plainAsk(text)) {
+        const at = clean(c.at)
+        rec = {
+          id: `a-${at}`,
+          text,
+          at,
+          about: askAbout(text),
+          expired: true,
+          expiredAt: iso,
+          note: ASK_EXPIRED_NOTE,
+          noteAt: iso,
+        }
+        list.push(rec)
+      } else if (rec && expireRec(rec, c.at)) {
+        changed += 1
+      }
+      changed += 1
+      return { ...c, open: false, expired: true, expiredAt: iso }
+    })
+  }
+  host.hisAsks = list.filter(Boolean).slice(-60)
+  const current = host.ask
+  if (current && clean(current.text) && !clean(current.answer) && stale(current.at)) {
+    const rec = list.find(
+      (a) => a && norm(a.text) === norm(current.text ?? '') && sameMinute(a.at, current.at),
+    )
+    if (rec && expireRec(rec, current.at)) changed += 1
+    host.ask = null
+    changed += 1
+  }
+  return changed
 }
 
 const ASK_TOPIC_STOP = new Set(
@@ -637,6 +724,7 @@ export function mergeOpenAsks(state: object): number {
   const isOpen = (a: HisAsk): boolean =>
     Boolean(a) &&
     plainAsk(clean(a.text)) &&
+    !a.expired &&
     !answeredIds.has(a.id) &&
     !(clean(a.answer) && answerFitsAsk(clean(a.text), clean(a.answer)))
 
@@ -668,7 +756,7 @@ export function mergeOpenAsks(state: object): number {
   if (Array.isArray(host.chat)) {
     const drop = new Set<number>()
     host.chat.forEach((c, index) => {
-      if (!c || c.from !== 'him' || !plainAsk(clean(c.text))) return
+      if (!c || c.from !== 'him' || !plainAsk(clean(c.text)) || c.expired) return
       const askLine = typeof c.open === 'boolean' || typeof c.answer === 'string' || typeof c.answeredAt === 'string'
       if (!askLine) return
       if (clean(c.answer) && answerFitsAsk(clean(c.text), clean(c.answer))) return

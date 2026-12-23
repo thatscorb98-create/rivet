@@ -3172,6 +3172,10 @@ export async function reflectOnDay(args: {
   }
   if (!text) text = fallbackReflection(state, now)
   const record: DayReflection = recordDayClose(state, now, source, source === 'model' ? text : text)
+  // Never keep or announce an empty close: no real lines means no stored entry.
+  if (!record.lines?.length || !record.text.trim()) {
+    return { made: false, source: null, reason: 'no real close lines' }
+  }
   state.dayReflection = record
   state.events = [
     ...(state.events ?? []),

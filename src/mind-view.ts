@@ -13,8 +13,23 @@ import { sandboxSignature } from '../shared/sandbox'
  */
 
 const STATE_URL = 'https://raw.githubusercontent.com/thatscorb98-create/rivet/main/state/creature.json'
-/** The yard he has changed is its own small file, and it is read on its own. */
+/** The yard he changed is its own small file, read on its own. */
 const YARD_URL = 'https://raw.githubusercontent.com/thatscorb98-create/rivet/main/state/yard.json'
+/** state/soul.json owns soul.memory; the creature file never carries a copy. */
+const SOUL_URL = 'https://raw.githubusercontent.com/thatscorb98-create/rivet/main/state/soul.json'
+
+/** The soul file alone owns soul.memory, including the story-so-far line. */
+async function readSoul(): Promise<Record<string, unknown> | null> {
+  const q = new URLSearchParams(location.search).get('soul')
+  try {
+    const res = await fetch(q || `${SOUL_URL}?t=${Date.now()}`, { cache: 'no-store' })
+    if (!res.ok) return null
+    const raw = (await res.json()) as unknown
+    return raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
+}
 
 /**
  * The changes he made to his own yard, from its own file.
@@ -84,6 +99,8 @@ const pulse = (s: Live): string =>
       .join(','),
     // a hole, a mound, the bucket or the wheelbarrow moving is a new thing to draw
     sandboxSignature(s.sandbox ?? s.world?.sandbox),
+    // the story-so-far line comes from state/soul.json, separate from creature.json
+    ((s as unknown as { soul?: { memory?: { ongoing?: string } } }).soul?.memory?.ongoing ?? ''),
   ].join('|')
 
 let lastPulse = ''
@@ -107,6 +124,8 @@ export async function loadLive(): Promise<Live | null> {
       if (Number.isFinite(cardAt) && cardAt >= fileAt) Object.assign(next, card)
     }
     ;(next as unknown as { yard?: { changes: unknown[] } }).yard = await readYard()
+    const soul = await readSoul()
+    if (soul) (next as unknown as { soul?: Record<string, unknown> }).soul = soul
     live = next
     return next
   } catch {

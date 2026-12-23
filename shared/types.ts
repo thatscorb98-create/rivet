@@ -714,6 +714,10 @@ export type ChatLine = {
   /** Corbin's answer, in his own words */
   answer?: string
   answeredAt?: string
+  /** true when an old chat question stopped waiting with no answer */
+  expired?: boolean
+  /** when that old chat question stopped waiting */
+  expiredAt?: string
 }
 
 /** His one open question, and the answer when it comes. */

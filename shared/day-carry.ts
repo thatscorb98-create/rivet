@@ -212,12 +212,41 @@ export function buildDayCloseLines(
   return picked
 }
 
+/** True only for a stored close with real text and at least one real line. */
+export function dayCloseHasContent(r: DayReflection | null | undefined): boolean {
+  if (!r || !r.day) return false
+  if (!String(r.text ?? '').trim()) return false
+  return Array.isArray(r.lines) && r.lines.some((l) => typeof l === 'string' && l.trim())
+}
+
+/**
+ * Drop every empty day close from state at tick start. No text is invented.
+ * The live 2026-12-22 close came out as text "" with lines [], so it is removed
+ * from dayCloses, dayReflections and the current dayReflection slot.
+ */
+export function dropEmptyDayCloses(state: CreatureState): number {
+  let dropped = 0
+  const cleanList = (list: DayReflection[] | undefined): DayReflection[] | undefined => {
+    if (!Array.isArray(list)) return list
+    const kept = list.filter((r) => dayCloseHasContent(r))
+    dropped += list.length - kept.length
+    return kept
+  }
+  if (Array.isArray(state.dayCloses)) state.dayCloses = cleanList(state.dayCloses)
+  if (Array.isArray(state.dayReflections)) state.dayReflections = cleanList(state.dayReflections)
+  if (state.dayReflection && !dayCloseHasContent(state.dayReflection)) {
+    state.dayReflection = null
+    dropped += 1
+  }
+  return dropped
+}
+
 /** The close history, newest last, last five days only. */
 export function closeHistoryOf(state: CreatureState): DayReflection[] {
   const raw = arr(state.dayCloses).length ? arr(state.dayCloses) : arr(state.dayReflections)
   const byDay = new Map<string, DayReflection>()
   for (const r of raw) {
-    if (!r || !r.day || !r.text) continue
+    if (!dayCloseHasContent(r)) continue
     const prev = byDay.get(r.day)
     if (!prev || Date.parse(r.at) >= Date.parse(prev.at)) byDay.set(r.day, r)
   }
@@ -258,6 +287,8 @@ export function recordDayClose(
     ...(state.feelings ? { feelings: { ...state.feelings } } : {}),
     ...(lines[1] ? { leftOpen: lines[1] } : {}),
   }
+  // Never store a close with no real lines and no text. Do not invent one.
+  if (!lines.length || !text.trim()) return record
   keepCloseHistory(state, record)
   state.dayReflection = record
   return record
