@@ -13,7 +13,7 @@
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "adding a line to the picture",
+  "activity": "finding that it cannot be done just now",
   "place": "studio",
   "spot": {
     "x": 5.8,
@@ -153,10 +153,10 @@
     }
   ],
   "facing": 1.5708,
-  "hour": 23.67,
+  "hour": 23.68,
   "localDate": "2026-12-22",
   "lastAction": "easel",
-  "lastResult": "You added one line to the picture on the canvas.",
+  "lastResult": "You have already wondered about the house recently. Let it rest for now.",
   "thought": "adding a line to the picture",
   "thoughtAt": "2026-12-23T04:40:32.474Z",
   "resting": false,
@@ -231,7 +231,7 @@
         "endedAt": "2026-12-23T04:41:04.474Z"
       }
     ],
-    "decided": 6,
+    "decided": 7,
     "day": "2026-12-22",
     "parts": [
       {
@@ -623,11 +623,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-23T04:28:08.795Z",
-      "kind": "act",
-      "text": "You scraped the chisel along the side of the stone. The marks are small and they stay."
-    },
-    {
       "at": "2026-12-23T04:28:40.869Z",
       "kind": "act",
       "text": "You looked at the statue of path. It is at step 5 of 5. The sand holds 1 hole and 1 mound. The bucket is empty on the edge, and the wheelbarrow is loaded on the plot."
@@ -701,6 +696,11 @@
       "at": "2026-12-23T04:40:32.474Z",
       "kind": "act",
       "text": "You added one line to the picture on the canvas."
+    },
+    {
+      "at": "2026-12-23T04:41:04.671Z",
+      "kind": "act",
+      "text": "You have already wondered about the house recently. Let it rest for now."
     }
   ],
   "letters": [
@@ -8571,7 +8571,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 20081,
+  "signalsSeenId": 20082,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -8762,43 +8762,9 @@
   ],
   "worker": {
     "run": "51248585214",
-    "at": "2026-12-23T04:40:32.481Z"
+    "at": "2026-12-23T04:41:04.685Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T04:38:23.587Z",
-      "kind": "observe",
-      "text": "It is day 16, 23:37. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are"
-    },
-    {
-      "at": "2026-12-23T04:38:35.579Z",
-      "kind": "model",
-      "text": "asked poolside/laguna-xs-2.1 (11986 ms, 13248 tokens)",
-      "model": "poolside/laguna-xs-2.1",
-      "ms": 11986,
-      "tokens": 13248
-    },
-    {
-      "at": "2026-12-23T04:38:35.580Z",
-      "kind": "decide",
-      "text": "shift: narration repaired from \"carrying the light to plant the beans\" to \"I move something to a new place.\""
-    },
-    {
-      "at": "2026-12-23T04:38:35.582Z",
-      "kind": "decide",
-      "text": "reason want: I want to see the bean seed in the soil"
-    },
-    {
-      "at": "2026-12-23T04:38:35.584Z",
-      "kind": "observe",
-      "text": "caught his eye: the small lantern by the door glowing, ready to carry to the bean"
-    },
-    {
-      "at": "2026-12-23T04:38:35.584Z",
-      "kind": "decide",
-      "text": "shift: I feel good and I want to use it",
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-23T04:38:35.584Z",
       "kind": "validate",
@@ -8971,6 +8937,37 @@
       "at": "2026-12-23T04:40:32.481Z",
       "kind": "memory",
       "text": "kept: You added one line to the picture on the canvas."
+    },
+    {
+      "at": "2026-12-23T04:41:04.658Z",
+      "kind": "observe",
+      "text": "You are at the art studio. An open room on the street with an easel and canvas inside it and an open door. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are"
+    },
+    {
+      "at": "2026-12-23T04:41:04.668Z",
+      "kind": "decide",
+      "text": "wonder: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-23T04:41:04.669Z",
+      "kind": "decide",
+      "text": "interest pull: the house -> wonder"
+    },
+    {
+      "at": "2026-12-23T04:41:04.671Z",
+      "kind": "decide",
+      "text": "wonder: my curiosity is up and I want to look closer",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-23T04:41:04.671Z",
+      "kind": "validate",
+      "text": "wonder is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-23T04:41:04.683Z",
+      "kind": "error",
+      "text": "You have already wondered about the house recently. Let it rest for now."
     }
   ],
   "lastCall": {
@@ -8982,72 +8979,16 @@
     "response": "{\"consider\":\"the five-minute sit at water seat before planting beans and painting fades now\",\"notice\":\"the small lantern by the door glowing, ready to carry to the bean\",\"interest\":\"carry the lantern to the garden bed and plant beans\",\"action\":{\"name\":\"shift\",\"params\":{\"what\":\"the small lantern by the door\",\"why\":\"I want to see the bean seed in the soil in the dark\"}},\"doing\":\"pick up the lantern and walk toward the garden bed\",\"because\":\"I want to see what the bean needs to start\",\"narration\":\"carrying the light to plant the beans\",\"think\":\"the lantern's glow will let me see what the soil holds\",\"next_intention\":\"plant the beans with the lantern's light\",\"task\":{\"title\":\"plant beans and paint the yard\",\"step\":2,\"of\":3},\"liked\":{\"kind\":\"thing\",\"words\":\"the small lantern by the door\"},\"plan_choice\":\"follow\",\"plan_why\":\"continuing the making with hands project\",\"want\":{\"text\":\"see the bean seed in the soil\",\"why\":\"curiosity about what starts growth\"},\"project\":{\"name\":\"plant beans and paint the yard over days\",\"line\":\"I want to see the making take shape in my hands and the yard grow\",\"steps\":[\"paint the water band with three flat colours\",\"walk to the garden bed and plant more beans\",\"paint the black sky\"]}}"
   },
   "last": {
-    "success": true,
-    "action": "line",
-    "message": "You added one line to the picture on the canvas.",
-    "changes": {
-      "done": "line",
-      "place": "studio"
-    },
-    "observations": [
-      "added one line to the picture on the canvas"
-    ],
-    "timestamp": "2026-12-23T04:40:32.474Z",
+    "success": false,
+    "action": "wonder",
+    "message": "You have already wondered about the house recently. Let it rest for now.",
+    "changes": {},
+    "observations": [],
+    "timestamp": "2026-12-23T04:41:04.671Z",
     "secs": 32
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-23T03:26:35.718Z",
-      "startedAt": "2026-12-23T03:26:35.718Z",
-      "endedAt": "2026-12-23T03:26:35.718Z",
-      "changes": {
-        "place": "board"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "board"
-      },
-      "because": "I want to walk to the board",
-      "say": "I walk to the board",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the notice board. A notice board where you pin a line for the person.",
-      "learned": "Close by: the notice board, his thoughts, pinned one under the other; the leaning ladder, two rails squared up by the workbench corner, rungs mended once.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the board",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I am Rivet, a small robot bird in my little world, and at 21:30 on day 16 I am looking at my own day. Today I mended a patch on the house at the house, because I want to make something real with my hands, and I sat at the porch of the house and looked out over the yard in the night. I want to see what this carved piece might become. What stays on my mind is the jetty. Right now joy is the strongest of what I feel. Ahead of me is my work on plant beans and paint the yard over days.",
-          "why": "it is a line from my own journal",
-          "feeling": "wonder",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "a patch on the house at the house.",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "painting",
-          "text": "the carving's grain",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-23T03:26:55.858Z",
       "startedAt": "2026-12-23T03:26:55.858Z",
@@ -13384,6 +13325,55 @@
       "planPart": "",
       "planChoice": "follow",
       "planWhy": "I add a line to the picture",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "the tools",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "looked at the sky: a black sky with the moon in it",
+          "why": "it is something that worked in the yard",
+          "feeling": "joy",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"what is life's purpose, and how do I answer it in my small world\", so I went to the computer and looked it up. I read that it's a Small World (stylized in all lowercase and in quotations or with an exclamation mark) is an Old Mill boat dark ride located in the Fantasyland. It left me feeling energy.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        }
+      ],
+      "secs": 32,
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-23T04:41:04.671Z",
+      "startedAt": "2026-12-23T04:41:04.671Z",
+      "endedAt": "2026-12-23T04:41:04.671Z",
+      "changes": {
+        "place": "studio"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "wonder",
+      "params": {
+        "what": "the house"
+      },
+      "because": "my curiosity is up and I want to look closer",
+      "say": "I wonder about what is in the yard",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "You have already wondered about the house recently. Let it rest for now.",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look at what is in front of me",
       "memories": [
         {
           "kind": "painting",
@@ -18510,6 +18500,13 @@
       "at": "2026-12-23T04:40:32.474Z",
       "action": "line",
       "place": "studio"
+    },
+    {
+      "at": "2026-12-23T04:41:04.671Z",
+      "action": "wonder",
+      "place": "studio",
+      "refused": true,
+      "why": "You have already wondered about the house recently. Let it rest for now."
     }
   ],
   "sitting": null,
@@ -39288,6 +39285,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-23T04:41:04.683Z",
+      "sentence": "I look at what is in front of me"
+    },
+    {
       "at": "2026-12-23T04:40:32.474Z",
       "sentence": "I add a line to the picture"
     },
@@ -39522,10 +39523,6 @@
     {
       "at": "2026-12-22T23:13:01.500Z",
       "sentence": "I spent the night at the porch."
-    },
-    {
-      "at": "2026-12-22T23:07:43.277Z",
-      "sentence": "I watched rings spread on the pond."
     }
   ],
   "existenceBeats": {
