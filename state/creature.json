@@ -9,11 +9,11 @@
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0,
+    "making": 0.015,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "I wrote a page called \"paint the mound\" and put it up where the person can open it",
+  "activity": "looking at the notebook",
   "place": "journal",
   "spot": {
     "x": -6.25,
@@ -153,10 +153,10 @@
     }
   ],
   "facing": -1.5708,
-  "hour": 17.23,
+  "hour": 17.25,
   "localDate": "2026-12-23",
   "lastAction": "journal",
-  "lastResult": "You wrote a page called \"paint the mound\" and put it up where the person can open it.",
+  "lastResult": "You looked at the notebook. The last line you wrote: \"I am Rivet, a small robot bird in my little world, and at 16:30 on day 17 I am looking at my own day. Today I scraped th\".",
   "thought": "writing a new page",
   "thoughtAt": "2026-12-23T22:14:29.840Z",
   "resting": false,
@@ -166,7 +166,8 @@
   "plan": {
     "goal": "walk to the garden bed and plant more beans",
     "steps": [
-      "writing a new page"
+      "writing a new page",
+      "look at the notebook"
     ],
     "step": 0,
     "move": "journal",
@@ -185,9 +186,19 @@
         "look": "the paper on the desk",
         "startedAt": "2026-12-23T22:14:29.840Z",
         "endedAt": "2026-12-23T22:15:21.840Z"
+      },
+      {
+        "at": "journal",
+        "do": "look at the notebook",
+        "secs": 20,
+        "anim": "look",
+        "tool": "",
+        "look": "the picture",
+        "startedAt": "2026-12-23T22:15:22.774Z",
+        "endedAt": "2026-12-23T22:15:42.774Z"
       }
     ],
-    "decided": 1,
+    "decided": 2,
     "day": "2026-12-23",
     "parts": [
       {
@@ -358,7 +369,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I write a page in my journal",
+    "partNote": "I look closely at the journal",
     "daySource": "model",
     "dayMadeAt": "2026-12-23T05:01:02.066Z",
     "carry": {
@@ -624,11 +635,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-23T21:57:36.700Z",
-      "kind": "act",
-      "text": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
-    },
-    {
       "at": "2026-12-23T21:57:57.629Z",
       "kind": "act",
       "text": "You stood still at the house and turned the house over. Nothing came of it, and that was the point."
@@ -702,6 +708,11 @@
       "at": "2026-12-23T22:14:29.840Z",
       "kind": "act",
       "text": "You wrote a page called \"paint the mound\" and put it up where the person can open it."
+    },
+    {
+      "at": "2026-12-23T22:15:22.774Z",
+      "kind": "act",
+      "text": "You looked at the notebook. The last line you wrote: \"I am Rivet, a small robot bird in my little world, and at 16:30 on day 17 I am looking at my own day. Today I scraped th\"."
     }
   ],
   "letters": [
@@ -1101,7 +1112,7 @@
   "feelings": {
     "fullness": 0.976,
     "energy": 0.966,
-    "wonder": 0.901,
+    "wonder": 0.941,
     "joy": 1,
     "calm": 0.48
   },
@@ -1147,7 +1158,7 @@
         "place": "middle"
       }
     ],
-    "last": "You wrote a page called \"paint the mound\" and put it up where the person can open it.",
+    "last": "You looked at the notebook. The last line you wrote: \"I am Rivet, a small robot bird in my little world, and at 16:30 on day 17 I am looking at my own day. Today I scraped th\".",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1166,10 +1177,10 @@
         "seed": "beans",
         "plantedAt": "2026-12-23T05:11:01.425Z",
         "growth": 1,
-        "hoursGrown": 17.53112666666667,
+        "hoursGrown": 17.545830555555558,
         "waterings": 2,
         "lastWateredAt": "2026-12-23T12:36:38.989Z",
-        "at": "2026-12-23T22:14:29.840Z",
+        "at": "2026-12-23T22:15:22.774Z",
         "picked": 25,
         "pickedAt": "2026-12-23T05:10:29.205Z",
         "tends": 1,
@@ -1311,10 +1322,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-23T07:37:29.778Z",
         "growth": 1,
-        "hoursGrown": 14.61668388888888,
+        "hoursGrown": 14.63138777777777,
         "waterings": 1,
         "lastWateredAt": "2026-12-23T07:37:29.778Z",
-        "at": "2026-12-23T22:14:29.840Z",
+        "at": "2026-12-23T22:15:22.774Z",
         "picked": 20,
         "pickedAt": "2026-12-23T07:29:17.012Z",
         "tends": 0,
@@ -1434,7 +1445,7 @@
         "picked": 13
       }
     ],
-    "at": "2026-12-23T22:14:29.840Z",
+    "at": "2026-12-23T22:15:22.774Z",
     "work": [
       {
         "at": "2026-12-22T08:33:22.570Z",
@@ -9698,7 +9709,7 @@
     }
   ],
   "picture": "painting-1798063423335",
-  "signalsSeenId": 21306,
+  "signalsSeenId": 21307,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9889,50 +9900,9 @@
   ],
   "worker": {
     "run": "51449847846-b2",
-    "at": "2026-12-23T22:14:29.878Z"
+    "at": "2026-12-23T22:15:22.782Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T22:10:43.168Z",
-      "kind": "observe",
-      "text": "You are at the house. The door of your house, and the step in front of it. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belo"
-    },
-    {
-      "at": "2026-12-23T22:10:43.168Z",
-      "kind": "decide",
-      "text": "arrival: examine at house"
-    },
-    {
-      "at": "2026-12-23T22:10:43.171Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-23T22:10:43.173Z",
-      "kind": "decide",
-      "text": "examine: Something out there wants a closer look and I have the time.",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-23T22:10:43.173Z",
-      "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-23T22:10:43.185Z",
-      "kind": "act",
-      "text": "look at the porch (20 s)"
-    },
-    {
-      "at": "2026-12-23T22:10:43.185Z",
-      "kind": "result",
-      "text": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
-    },
-    {
-      "at": "2026-12-23T22:10:43.185Z",
-      "kind": "memory",
-      "text": "kept: You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
-    },
     {
       "at": "2026-12-23T22:11:05.661Z",
       "kind": "observe",
@@ -10098,6 +10068,47 @@
       "at": "2026-12-23T22:14:29.878Z",
       "kind": "memory",
       "text": "kept: You wrote a page called \"paint the mound\" and put it up where the person can open it."
+    },
+    {
+      "at": "2026-12-23T22:15:22.769Z",
+      "kind": "observe",
+      "text": "It is day 17, 17:15. The light is afternoon light, going gold. clear, the sea doing its one colour. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about "
+    },
+    {
+      "at": "2026-12-23T22:15:22.770Z",
+      "kind": "decide",
+      "text": "examine: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-23T22:15:22.772Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-23T22:15:22.774Z",
+      "kind": "decide",
+      "text": "examine: Something out there wants a closer look and I have the time.",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-23T22:15:22.774Z",
+      "kind": "validate",
+      "text": "examine is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-23T22:15:22.782Z",
+      "kind": "act",
+      "text": "look at the notebook (20 s)"
+    },
+    {
+      "at": "2026-12-23T22:15:22.782Z",
+      "kind": "result",
+      "text": "You looked at the notebook. The last line you wrote: \"I am Rivet, a small robot bird in my little world, and at 16:30 on day 17 I am looking at my own day. Today I scraped th\"."
+    },
+    {
+      "at": "2026-12-23T22:15:22.782Z",
+      "kind": "memory",
+      "text": "kept: You looked at the notebook. The last line you wrote: \"I am Rivet, a small robot bird in my little world, and at 16:30 on"
     }
   ],
   "lastCall": {
@@ -10110,81 +10121,17 @@
   },
   "last": {
     "success": true,
-    "action": "page",
-    "message": "You wrote a page called \"paint the mound\" and put it up where the person can open it.",
+    "action": "examine",
+    "message": "You looked at the notebook. The last line you wrote: \"I am Rivet, a small robot bird in my little world, and at 16:30 on day 17 I am looking at my own day. Today I scraped th\".",
     "changes": {
-      "page": "paint the mound",
-      "words": 41,
-      "room": "the journaling place",
-      "station": "the desk",
-      "indoors": true
+      "examined": "the notebook"
     },
-    "observations": [
-      "It is live at made/paint-the-mound-2612232214/index.html."
-    ],
-    "timestamp": "2026-12-23T22:14:29.840Z",
-    "secs": 52
+    "observations": [],
+    "timestamp": "2026-12-23T22:15:22.774Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-23T20:55:56.084Z",
-      "startedAt": "2026-12-23T20:55:56.084Z",
-      "endedAt": "2026-12-23T20:55:56.084Z",
-      "changes": {
-        "place": "house",
-        "room": "the kitchen",
-        "station": "the table",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "interest": "the house",
-        "pull": "walk"
-      },
-      "consider": "the pot waits at the greenhouse, seeds are here now",
-      "notice": "the park notice board with afternoon light on it",
-      "interest": "walk to the greenhouse and pick the empty pot",
-      "action": "walk",
-      "params": {
-        "to": "house"
-      },
-      "because": "I want to walk to the house",
-      "say": "I walk to the house",
-      "think": "the empty pot is there and I have the seed pot in my hand",
-      "next": "pick the empty pot at the greenhouse",
-      "ok": true,
-      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "revise",
-      "planWhy": "I walk to the house",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the soil condition from the left",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "read the park notice",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I kept wondering \"does the jetty at night show me a path forward or just a reflection of waiting?\", so I went to the computer and looked it up. I read that the Jetty review - could this be the new Happy Valley. It left me feeling joy.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-23T20:56:16.235Z",
       "startedAt": "2026-12-23T20:56:16.235Z",
@@ -14490,6 +14437,55 @@
       ],
       "secs": 52,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-23T22:15:22.774Z",
+      "startedAt": "2026-12-23T22:15:22.774Z",
+      "endedAt": "2026-12-23T22:15:22.774Z",
+      "changes": {
+        "examined": "the notebook",
+        "place": "journal"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "examine",
+      "params": {},
+      "because": "I want to look closely at the notebook",
+      "say": "I look closely at the notebook",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You looked at the notebook. The last line you wrote: \"I am Rivet, a small robot bird in my little world, and at 16:30 on day 17 I am looking at my own day. Toda",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look closely at the notebook",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "stood at the journaling place and did nothing",
+          "why": "it is something that worked in the yard",
+          "feeling": "joy",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "You stood at the journaling place and did nothing at all for a while.",
+          "why": "it went well before and sits close now",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"does the jetty at night show me a path forward or just a reflection of waiting?\", so I went to the computer and looked it up. I read that the Jetty review - could this be the new Happy Valley. It left me feeling joy.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        }
+      ],
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -14873,20 +14869,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-23T21:35:04.529Z",
-      "action": "walk",
-      "what": "walking to the house",
-      "place": "house",
-      "felt": {
-        "fullness": 96,
-        "energy": 90,
-        "wonder": 78,
-        "joy": 97,
-        "calm": 45
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-23T21:35:24.651Z",
       "action": "mend",
@@ -15432,6 +15414,20 @@
         "calm": 48
       },
       "said": "writing a new page"
+    },
+    {
+      "at": "2026-12-23T22:15:22.774Z",
+      "action": "examine",
+      "what": "look at the notebook",
+      "place": "journal",
+      "felt": {
+        "fullness": 98,
+        "energy": 97,
+        "wonder": 94,
+        "joy": 100,
+        "calm": 48
+      },
+      "said": "look at the notebook"
     }
   ],
   "lastLine": "writing a new page",
@@ -15844,7 +15840,7 @@
       "requestId": "q-1797974305408"
     }
   ],
-  "activityAt": "2026-12-23T22:14:29.840Z",
+  "activityAt": "2026-12-23T22:15:22.774Z",
   "ask": {
     "at": "2026-12-22T13:56:03.398Z",
     "text": "how does stating 'You are not free' change my understanding of making choices?",
@@ -16408,10 +16404,10 @@
       "seed": "beans",
       "plantedAt": "2026-12-23T05:11:01.425Z",
       "growth": 1,
-      "hoursGrown": 17.53112666666667,
+      "hoursGrown": 17.545830555555558,
       "waterings": 2,
       "lastWateredAt": "2026-12-23T12:36:38.989Z",
-      "at": "2026-12-23T22:14:29.840Z",
+      "at": "2026-12-23T22:15:22.774Z",
       "picked": 25,
       "pickedAt": "2026-12-23T05:10:29.205Z",
       "tends": 1,
@@ -16553,10 +16549,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-23T07:37:29.778Z",
       "growth": 1,
-      "hoursGrown": 14.61668388888888,
+      "hoursGrown": 14.63138777777777,
       "waterings": 1,
       "lastWateredAt": "2026-12-23T07:37:29.778Z",
-      "at": "2026-12-23T22:14:29.840Z",
+      "at": "2026-12-23T22:15:22.774Z",
       "picked": 20,
       "pickedAt": "2026-12-23T07:29:17.012Z",
       "tends": 0,
@@ -16737,18 +16733,6 @@
     "scrapes": 299
   },
   "trace": [
-    {
-      "at": "2026-12-23T11:53:44.640Z",
-      "action": "walk",
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "via": "door",
-      "interest": "the house",
-      "pull": "walk",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2026-12-23T11:54:05.051Z",
       "action": "mend",
@@ -22245,6 +22229,11 @@
       "room": "the journaling place",
       "station": "the desk",
       "indoors": true
+    },
+    {
+      "at": "2026-12-23T22:15:22.774Z",
+      "action": "examine",
+      "place": "journal"
     }
   ],
   "sitting": null,
@@ -46814,6 +46803,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-23T22:15:22.774Z",
+      "sentence": "I look closely at the journal"
+    },
+    {
       "at": "2026-12-23T22:14:29.840Z",
       "sentence": "I write a page in my journal"
     },
@@ -47048,10 +47041,6 @@
     {
       "at": "2026-12-23T18:27:19.355Z",
       "sentence": "Today I set a stone on the cairn, cleared the yard of an old piece of clutter, and scraped the sandbox, leaving small marks that remain."
-    },
-    {
-      "at": "2026-12-23T18:18:05.374Z",
-      "sentence": "I kept making the seed in my own way."
     }
   ],
   "existenceBeats": {
