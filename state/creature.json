@@ -153,16 +153,16 @@
     }
   ],
   "facing": 1.24,
-  "hour": 13.72,
+  "hour": 13.73,
   "localDate": "2026-12-23",
   "lastAction": "house",
   "lastResult": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
-  "thought": "clear the old yard clutter",
-  "thoughtAt": "2026-12-23T18:43:25.734Z",
+  "thought": "The yard is clean now.",
+  "thoughtAt": "2026-12-23T18:42:05.767Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-23T18:42:05.577Z",
-  "ticks": 11395,
+  "lastTick": "2026-12-23T18:44:49.966Z",
+  "ticks": 11396,
   "plan": {
     "goal": "walk to the garden bed and plant more beans",
     "steps": [
@@ -172,10 +172,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-23T18:42:52.552Z",
-    "endsAt": "2026-12-23T18:47:52.552Z",
-    "outcome": "running",
+    "endsAt": "2026-12-23T18:44:02.734Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "good: You are at the house. The yard is clean. 0 old pieces remain out of place.",
     "acts": [
       {
         "at": "house",
@@ -293,9 +293,9 @@
         "startHour": 14,
         "endHour": 18,
         "what": "walk to the garden bed and plant more beans",
-        "why": "I want to see the garden bed and plant more beans up close",
+        "why": "Because yesterday I wrote: \"I stand and look around at the firepit.\"",
         "status": "planned",
-        "note": "I want to see the garden bed and plant more beans up close",
+        "note": "I look closely at the house. | want: see what the tools can do",
         "key": "afternoon",
         "acts": [
           "paint",
@@ -611,7 +611,8 @@
           "atHour": 11
         }
       ]
-    }
+    },
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -8381,7 +8382,7 @@
       "id": "page-1798037849393",
       "at": "2026-12-23T14:57:29.393Z",
       "kind": "page",
-      "title": "float a leaf boat from the jetty",
+      "title": "float a leaf boat",
       "text": "At the sandbox I scrape the stone. At the pond tree I touch the water. At the parkboard I read the park notice. In the house I mend what is worn. At the jetty I float a leaf boat.",
       "href": "made/float-a-leaf-boat-from-the-j-2612231457/index.html",
       "day": 17
@@ -10078,7 +10079,7 @@
     }
   ],
   "picture": "painting-1798049036785",
-  "signalsSeenId": 21083,
+  "signalsSeenId": 21084,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10267,17 +10268,8 @@
     "The person answered your question \"how does stating 'You are not free' change my understanding of making choices?\" in his own words: \"You tell me\". Take it as the start of a thought or a painting subject. Your note on it is clear.",
     "The person answered your request \"one small bag of bean seeds for the garden bed\" on day 2026-12-23 in his own words: \"I got you\". He answered you. Take it as settled and act on it."
   ],
-  "worker": {
-    "run": "51408743570-b2",
-    "at": "2026-12-23T18:43:25.741Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-23T18:40:31.135Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-23T18:40:31.135Z",
       "kind": "validate",
@@ -10478,6 +10470,11 @@
       "at": "2026-12-23T18:43:25.741Z",
       "kind": "memory",
       "text": "kept: You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was"
+    },
+    {
+      "at": "2026-12-23T18:44:03.651Z",
+      "kind": "observe",
+      "text": "You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer. — The last thing you did: You cleared 1 old"
     }
   ],
   "lastCall": {
@@ -47403,14 +47400,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-23T18:43:25.734Z",
-      "sentence": "I look at what is in front of me"
-    },
-    {
-      "at": "2026-12-23T18:43:05.604Z",
-      "sentence": "I want to see the tree by the pond, leaves moving on the surface"
-    },
-    {
       "at": "2026-12-23T18:37:32.023Z",
       "sentence": "The bean seed was ripe, the soil was dark, and I was the walking that planted it."
     },
@@ -47641,6 +47630,14 @@
     {
       "at": "2026-12-23T14:47:32.903Z",
       "sentence": "I moved the pot to the greenhouse, cleared yard clutter at the small jetty, and sat at the porch of the house."
+    },
+    {
+      "at": "2026-12-23T14:36:47.943Z",
+      "sentence": "I looked at the pond tree."
+    },
+    {
+      "at": "2026-12-23T14:36:47.943Z",
+      "sentence": "I cleared clutter at the garden bed and moved a bench."
     }
   ],
   "existenceBeats": {
@@ -48076,18 +48073,6 @@
     "lastIndex": 998917
   },
   "internalEvents": [
-    {
-      "at": "2026-12-23T16:56:19.154Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act",
-      "internal": true
-    },
-    {
-      "at": "2026-12-23T16:56:19.154Z",
-      "kind": "worker",
-      "text": "the block closed: 5 acts over 156 of 300 seconds: walking to the house; sit down; looking at the porch; clear the old yard clutter; stand and think",
-      "internal": true
-    },
     {
       "at": "2026-12-23T16:58:26.120Z",
       "kind": "worker",
@@ -48554,6 +48539,18 @@
       "at": "2026-12-23T18:42:52.602Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T18:44:03.652Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T18:44:03.652Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 57 of 300 seconds: walking to the house; clear the old yard clutter",
       "internal": true
     }
   ]
