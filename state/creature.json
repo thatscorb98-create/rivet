@@ -153,63 +153,28 @@
     }
   ],
   "facing": 1.24,
-  "hour": 3.3,
+  "hour": 3.33,
   "localDate": "2026-12-23",
   "lastAction": "house",
   "lastResult": "You moved the pot, carried to a new place at the house, because I want to walk to the garden bed and plant more beans. It stays there when you go.",
-  "thought": "moving something to a new place",
-  "thoughtAt": "2026-12-23T08:18:58.275Z",
+  "thought": "I walked to the house and stopped inside at the table.",
+  "thoughtAt": "2026-12-23T08:17:54.772Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-23T08:17:27.403Z",
-  "ticks": 11226,
+  "lastTick": "2026-12-23T08:20:31.888Z",
+  "ticks": 11227,
   "plan": {
     "goal": "walk to the garden bed and plant more beans",
-    "steps": [
-      "look out from the porch",
-      "walking to the house",
-      "moving something to a new place"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "porch",
-    "startedAt": "2026-12-23T08:17:58.098Z",
-    "endsAt": "2026-12-23T08:22:58.098Z",
+    "move": "",
+    "startedAt": "2026-12-23T08:20:34.983Z",
+    "endsAt": "2026-12-23T08:25:34.983Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "porch",
-        "do": "look out from the porch",
-        "secs": 20,
-        "anim": "look",
-        "tool": "",
-        "look": "the picture",
-        "startedAt": "2026-12-23T08:18:09.085Z",
-        "endedAt": "2026-12-23T08:18:29.085Z"
-      },
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-23T08:18:37.779Z",
-        "endedAt": "2026-12-23T08:18:57.779Z"
-      },
-      {
-        "at": "house",
-        "do": "moving something to a new place",
-        "secs": 42,
-        "anim": "reach",
-        "tool": "",
-        "look": "the thing you are moving",
-        "startedAt": "2026-12-23T08:18:58.275Z",
-        "endedAt": "2026-12-23T08:19:40.275Z"
-      }
-    ],
-    "decided": 3,
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-23",
     "parts": [
       {
@@ -217,9 +182,9 @@
         "startHour": 5,
         "endHour": 8,
         "what": "walk to the garden bed and plant more beans",
-        "why": "I want to see the garden bed and plant more beans up close",
+        "why": "Because yesterday I wrote: \"I stand and look around at the firepit.\"",
         "status": "planned",
-        "note": "I want to see the garden bed and plant more beans up close",
+        "note": "I look closely at the house. | want: see what the tools can do",
         "key": "wake",
         "acts": [
           "sit",
@@ -360,7 +325,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I move something to a new place this time",
+    "partNote": "",
     "daySource": "model",
     "dayMadeAt": "2026-12-23T05:01:02.066Z",
     "carry": {
@@ -1645,18 +1610,27 @@
       "sweptAt": "2026-12-15T19:18:53.824Z",
       "lastAt": "2026-12-23T08:14:37.769Z",
       "job": {
-        "active": false,
+        "active": true,
         "by": "him",
         "text": "clear the old clutter from the organised yard",
-        "startedAt": "2026-12-23T08:11:26.602Z",
-        "doneAt": "2026-12-23T08:14:37.769Z",
-        "acts": 1,
-        "blocks": 1,
-        "block": "2026-12-23T08:12:21.115Z"
+        "startedAt": "2026-12-23T08:20:32.014Z",
+        "doneAt": null,
+        "acts": 0,
+        "blocks": 0,
+        "block": ""
       },
-      "legacy": [],
+      "legacy": [
+        {
+          "id": "c-1798013938275-1",
+          "kind": "move",
+          "what": "pot",
+          "label": "the pot, carried to a new place",
+          "x": -7.81,
+          "z": -13.31
+        }
+      ],
       "legacyBefore": 70,
-      "legacyCleared": 70
+      "legacyCleared": 69
     },
     "sandbox": {
       "holes": [
@@ -9274,7 +9248,7 @@
     }
   ],
   "picture": "painting-1798013047623",
-  "signalsSeenId": 20357,
+  "signalsSeenId": 20358,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9464,15 +9438,10 @@
     "The person answered your request \"a light to see the bean in the dark\" on day 2026-12-22 in his own words: \"The small lantern by the door is yours tonight. Carry it to the bean and see it in the dark.\". He answered you. Take it as settled and act on it."
   ],
   "worker": {
-    "run": "51284773495",
-    "at": "2026-12-23T08:18:58.288Z"
+    "run": "51284773495-b2",
+    "at": "2026-12-23T08:20:35.050Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T08:15:57.728Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
     {
       "at": "2026-12-23T08:15:57.730Z",
       "kind": "decide",
@@ -9674,6 +9643,11 @@
       "at": "2026-12-23T08:18:58.288Z",
       "kind": "memory",
       "text": "kept: You moved the pot, carried to a new place at the house, because I want to walk to the garden bed and plant more beans. I"
+    },
+    {
+      "at": "2026-12-23T08:19:41.474Z",
+      "kind": "observe",
+      "text": "It is day 17, 03:19. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders"
     }
   ],
   "lastCall": {
@@ -14136,8 +14110,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 65011,
-  "actionsAt": "2026-12-23T08:15:57.730Z",
+  "actions": 65014,
+  "actionsAt": "2026-12-23T08:18:58.275Z",
   "thoughtLog": [
     {
       "at": "2026-12-22T22:58:47.920Z",
@@ -14908,7 +14882,7 @@
     {
       "at": "2026-12-23T08:18:09.085Z",
       "action": "examine",
-      "what": "look out from the porch",
+      "what": "an act",
       "place": "porch",
       "felt": {
         "fullness": 99,
@@ -14917,7 +14891,7 @@
         "joy": 94,
         "calm": 74
       },
-      "said": "look out from the porch"
+      "said": ""
     },
     {
       "at": "2026-12-23T08:18:37.779Z",
@@ -14931,7 +14905,7 @@
         "joy": 93,
         "calm": 73
       },
-      "said": "walk to the park notice board to read the park notice"
+      "said": ""
     },
     {
       "at": "2026-12-23T08:18:58.275Z",
@@ -21416,11 +21390,18 @@
       "sitting": true
     },
     {
+      "at": "2026-12-23T08:17:54.772Z",
+      "action": "answer",
+      "place": "house",
+      "words": "I pinned a card at the notice board and the old one fell. Then I sat at the porch of the house and looked over the deep night yard.",
+      "datedAt": "2026-12-23T08:17:54.772Z"
+    },
+    {
       "at": "2026-12-23T08:18:09.072Z",
       "action": "walk",
       "place": "porch",
       "refused": true,
-      "why": "walk needs \"to\" with a real place in it: the notice board, the seat by the water, the porch of the house, the bench in the park, the house, the middle of the yard, the pond, the reeds at the pond, the tree by the pond, the big tree, the open park, the garden bed, the flat stone path, the loose stones, the sandbox, the art studio, the journaling place, the internet cafe, the street bench, the greenhouse, the workbench corner, the footbridge, the park notice board, the small jetty, the fire pit"
+      "why": "walk needs to with a real place in it: the notice board, the seat by the water, the porch of the house, the bench in the park, the house, the middle of the yard, the pond, the reeds at the pond, the tree by the pond, the big tree, the open park, the garden bed, the flat stone path, the loose stones, the sandbox, the art studio, the journaling place, the internet cafe, the street bench, the greenhouse, the workbench corner, the footbridge, the park notice board, the small jetty, the fire pit"
     },
     {
       "at": "2026-12-23T08:18:09.085Z",
@@ -22358,6 +22339,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1798013874772-1549",
+      "at": "2026-12-23T08:17:54.772Z",
+      "words": "I pinned a card at the notice board and the old one fell. Then I sat at the porch of the house and looked over the deep night yard."
+    },
     {
       "id": "ans-1798013253726-1548",
       "at": "2026-12-23T08:07:33.726Z",
@@ -42399,9 +42385,9 @@
       "fixes": [],
       "passed": false,
       "outcome": "unjudged",
-      "reason": "the judge could not be reached",
-      "tries": 1,
-      "lastTryAt": "2026-12-23T08:04:07.623Z",
+      "reason": "the judge is not answering right now",
+      "tries": 2,
+      "lastTryAt": "2026-12-23T08:20:32.014Z",
       "seeing": "I picture the new notice in the middle as a flat board in brown wood. I see sea blue across the top and pale wall along the ground, with small shapes along the edge.",
       "drawing": {
         "title": "the new notice at night",
@@ -44071,16 +44057,12 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-23T08:18:58.275Z",
-      "sentence": "I move something to a new place this time"
+      "at": "2026-12-23T08:17:54.772Z",
+      "sentence": "Then I sat at the porch of the house and looked over the deep night yard."
     },
     {
-      "at": "2026-12-23T08:18:37.779Z",
-      "sentence": "I walk to the house this time"
-    },
-    {
-      "at": "2026-12-23T08:18:09.085Z",
-      "sentence": "I look closely at the porch this time"
+      "at": "2026-12-23T08:17:54.772Z",
+      "sentence": "I pinned a card at the notice board and the old one fell."
     },
     {
       "at": "2026-12-23T08:07:33.726Z",
@@ -44309,6 +44291,10 @@
     {
       "at": "2026-12-23T04:45:26.122Z",
       "sentence": "I painted the black sky and the grain I held."
+    },
+    {
+      "at": "2026-12-23T04:37:36.208Z",
+      "sentence": "I made two paintings—one of the black sky."
     }
   ],
   "existenceBeats": {
@@ -44566,24 +44552,6 @@
     "lastIndex": 998896
   },
   "internalEvents": [
-    {
-      "at": "2026-12-23T06:50:07.243Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act",
-      "internal": true
-    },
-    {
-      "at": "2026-12-23T06:50:07.243Z",
-      "kind": "worker",
-      "text": "the block closed: 7 acts over 218 of 300 seconds: walking to the house; moving something to a new place; sit down; walk to the greenhouse to sow a seed tray; sow a seed tray; check the pots; stand and think",
-      "internal": true
-    },
-    {
-      "at": "2026-12-23T06:51:28.018Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
     {
       "at": "2026-12-23T06:54:07.406Z",
       "kind": "decide",
@@ -45042,6 +45010,24 @@
     },
     {
       "at": "2026-12-23T08:17:58.178Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T08:19:41.475Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T08:19:41.475Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 82 of 300 seconds: look out from the porch; walking to the house; moving something to a new place",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T08:20:35.050Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
       "internal": true
