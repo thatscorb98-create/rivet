@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 17,
   "mood": 1,
-  "energy": 0.94,
+  "energy": 0.886,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.015,
+    "making": 0,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "walking to the reeds at the pond",
+  "activity": "moving the stone, carried to a new place",
   "place": "reeds",
   "spot": {
     "x": 7.4,
@@ -156,9 +156,9 @@
   "hour": 8.37,
   "localDate": "2026-12-23",
   "lastAction": "reeds",
-  "lastResult": "You walked to the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves.",
-  "thought": "mending what is worn",
-  "thoughtAt": "2026-12-23T13:21:42.492Z",
+  "lastResult": "You moved the stone, carried to a new place at the reeds at the pond, because I want to walk to the garden bed and plant more beans. It stays there when you go.",
+  "thought": "moving something to a new place",
+  "thoughtAt": "2026-12-23T13:22:54.917Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-23T13:20:39.732Z",
@@ -168,7 +168,8 @@
     "steps": [
       "walking to the house",
       "mending what is worn",
-      "walk to the reeds at the pond"
+      "walk to the reeds at the pond",
+      "moving something to a new place"
     ],
     "step": 0,
     "move": "house",
@@ -207,9 +208,19 @@
         "look": "the reeds at the pond",
         "startedAt": "2026-12-23T13:22:34.744Z",
         "endedAt": "2026-12-23T13:22:54.744Z"
+      },
+      {
+        "at": "reeds",
+        "do": "moving something to a new place",
+        "secs": 42,
+        "anim": "reach",
+        "tool": "",
+        "look": "the thing you are moving",
+        "startedAt": "2026-12-23T13:22:54.917Z",
+        "endedAt": "2026-12-23T13:23:36.917Z"
       }
     ],
-    "decided": 3,
+    "decided": 4,
     "day": "2026-12-23",
     "parts": [
       {
@@ -370,7 +381,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I walk to the reeds",
+    "partNote": "I move something to a new place this time",
     "daySource": "model",
     "dayMadeAt": "2026-12-23T05:01:02.066Z",
     "carry": {
@@ -616,11 +627,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-23T13:09:28.363Z",
-      "kind": "act",
-      "text": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed."
-    },
-    {
       "at": "2026-12-23T13:09:48.463Z",
       "kind": "act",
       "text": "You looked at the garden bed. the bean row: beans, ripe and ready to pick (100 of 100). the green row: greens, grown 83 of 100, and the soil is still dark."
@@ -694,6 +700,11 @@
       "at": "2026-12-23T13:22:34.744Z",
       "kind": "act",
       "text": "You walked to the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves."
+    },
+    {
+      "at": "2026-12-23T13:22:54.917Z",
+      "kind": "act",
+      "text": "You moved the stone, carried to a new place at the reeds at the pond, because I want to walk to the garden bed and plant more beans. It stays there when you go."
     }
   ],
   "letters": [
@@ -957,12 +968,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-23T13:06:31.787Z",
-      "day": 17,
-      "kind": "thought",
-      "text": "clear the old yard clutter"
-    },
-    {
       "at": "2026-12-23T13:07:09.674Z",
       "day": 17,
       "kind": "thought",
@@ -1027,6 +1032,12 @@
       "day": 17,
       "kind": "thought",
       "text": "mending what is worn"
+    },
+    {
+      "at": "2026-12-23T13:22:54.917Z",
+      "day": 17,
+      "kind": "thought",
+      "text": "moving something to a new place"
     }
   ],
   "places": {
@@ -1082,11 +1093,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.987,
-    "energy": 0.94,
-    "wonder": 0.96,
-    "joy": 0.951,
-    "calm": 0.474
+    "fullness": 0.977,
+    "energy": 0.886,
+    "wonder": 0.95,
+    "joy": 0.992,
+    "calm": 0.464
   },
   "frustration": 0,
   "project": {
@@ -1131,7 +1142,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves.",
+    "last": "You moved the stone, carried to a new place at the reeds at the pond, because I want to walk to the garden bed and plant more beans. It stays there when you go.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1150,10 +1161,10 @@
         "seed": "beans",
         "plantedAt": "2026-12-23T05:11:01.425Z",
         "growth": 1,
-        "hoursGrown": 8.665822222222229,
+        "hoursGrown": 8.67142583333334,
         "waterings": 2,
         "lastWateredAt": "2026-12-23T12:36:38.989Z",
-        "at": "2026-12-23T13:22:34.744Z",
+        "at": "2026-12-23T13:22:54.917Z",
         "picked": 25,
         "pickedAt": "2026-12-23T05:10:29.205Z",
         "tends": 1,
@@ -1294,11 +1305,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-23T07:37:29.778Z",
-        "growth": 0.8627069166666668,
-        "hoursGrown": 5.75137944444444,
+        "growth": 0.8635474583333335,
+        "hoursGrown": 5.756983055555551,
         "waterings": 1,
         "lastWateredAt": "2026-12-23T07:37:29.778Z",
-        "at": "2026-12-23T13:22:34.744Z",
+        "at": "2026-12-23T13:22:54.917Z",
         "picked": 20,
         "pickedAt": "2026-12-23T07:29:17.012Z",
         "tends": 0,
@@ -1418,7 +1429,7 @@
         "picked": 13
       }
     ],
-    "at": "2026-12-23T13:22:34.744Z",
+    "at": "2026-12-23T13:22:54.917Z",
     "work": [
       {
         "at": "2026-12-22T06:21:46.449Z",
@@ -9348,7 +9359,7 @@
     }
   ],
   "picture": "painting-1798030948923",
-  "signalsSeenId": 20731,
+  "signalsSeenId": 20732,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9539,68 +9550,9 @@
   ],
   "worker": {
     "run": "51342401118",
-    "at": "2026-12-23T13:22:34.753Z"
+    "at": "2026-12-23T13:22:54.925Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T13:19:16.849Z",
-      "kind": "decide",
-      "text": "cairn: Something out there wants a closer look and I have the time.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-23T13:19:16.849Z",
-      "kind": "validate",
-      "text": "cairn is allowed now, 27 seconds"
-    },
-    {
-      "at": "2026-12-23T13:19:16.857Z",
-      "kind": "act",
-      "text": "add a stone to the cairn (27 s)"
-    },
-    {
-      "at": "2026-12-23T13:19:16.857Z",
-      "kind": "result",
-      "text": "You set one stone on the cairn at the loose stones. The cairn is 5 of 5 stones high, all in the one fixed spot."
-    },
-    {
-      "at": "2026-12-23T13:19:16.857Z",
-      "kind": "observe",
-      "text": "The stones balance and the grass around the spot stays clear."
-    },
-    {
-      "at": "2026-12-23T13:19:16.857Z",
-      "kind": "memory",
-      "text": "kept: You set one stone on the cairn at the loose stones. The cairn is 5 of 5 stones high, all in the one fixed spot."
-    },
-    {
-      "at": "2026-12-23T13:19:44.069Z",
-      "kind": "observe",
-      "text": "You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer. — The last thing you did: You set one stone"
-    },
-    {
-      "at": "2026-12-23T13:21:09.254Z",
-      "kind": "observe",
-      "text": "It is day 17, 08:20. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the loose stones. A worn patch of gravel at the edge of the open park."
-    },
-    {
-      "at": "2026-12-23T13:21:22.186Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (12927 ms, 8561 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 12927,
-      "tokens": 8561
-    },
-    {
-      "at": "2026-12-23T13:21:22.191Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2026-12-23T13:21:22.193Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
     {
       "at": "2026-12-23T13:21:22.195Z",
       "kind": "observe",
@@ -9748,6 +9700,62 @@
       "at": "2026-12-23T13:22:34.752Z",
       "kind": "memory",
       "text": "kept: You walked to the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves."
+    },
+    {
+      "at": "2026-12-23T13:22:54.890Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (420/700 quiet, share 0.60, 177 real change), so the act is real work here: shift"
+    },
+    {
+      "at": "2026-12-23T13:22:54.914Z",
+      "kind": "observe",
+      "text": "You are at the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it"
+    },
+    {
+      "at": "2026-12-23T13:22:54.914Z",
+      "kind": "decide",
+      "text": "arrival: stand at reeds"
+    },
+    {
+      "at": "2026-12-23T13:22:54.914Z",
+      "kind": "decide",
+      "text": "high making need: shift is a real change act at reeds"
+    },
+    {
+      "at": "2026-12-23T13:22:54.916Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-23T13:22:54.917Z",
+      "kind": "decide",
+      "text": "shift: I feel good and I want to use it",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T13:22:54.917Z",
+      "kind": "validate",
+      "text": "shift is allowed now, 42 seconds"
+    },
+    {
+      "at": "2026-12-23T13:22:54.924Z",
+      "kind": "act",
+      "text": "moving something to a new place (42 s)"
+    },
+    {
+      "at": "2026-12-23T13:22:54.924Z",
+      "kind": "result",
+      "text": "You moved the stone, carried to a new place at the reeds at the pond, because I want to walk to the garden bed and plant more beans. It stays there when you go."
+    },
+    {
+      "at": "2026-12-23T13:22:54.924Z",
+      "kind": "observe",
+      "text": "the stone, carried to a new place at the reeds at the pond."
+    },
+    {
+      "at": "2026-12-23T13:22:54.924Z",
+      "kind": "memory",
+      "text": "kept: You moved the stone, carried to a new place at the reeds at the pond, because I want to walk to the garden bed and plant"
     }
   ],
   "lastCall": {
@@ -9760,86 +9768,22 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves.",
+    "action": "shift",
+    "message": "You moved the stone, carried to a new place at the reeds at the pond, because I want to walk to the garden bed and plant more beans. It stays there when you go.",
     "changes": {
-      "place": "reeds"
+      "changed": "the stone, carried to a new place",
+      "kind": "move",
+      "x": 6.84,
+      "z": 14.48
     },
     "observations": [
-      "Close by: the reeds at the pond, thin and green, moving when the air moves; the new reeds, one row of tall green reeds with brown seed heads on the dry north shore."
+      "the stone, carried to a new place at the reeds at the pond."
     ],
-    "timestamp": "2026-12-23T13:22:34.744Z",
-    "secs": 20
+    "timestamp": "2026-12-23T13:22:54.917Z",
+    "secs": 42
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-23T12:11:45.082Z",
-      "startedAt": "2026-12-23T12:11:45.082Z",
-      "endedAt": "2026-12-23T12:11:45.082Z",
-      "changes": {
-        "address": "https://html.duckduckgo.com/html/?q=does%20the%20jetty%20at%20night%20show%20me%20a%20path%20forward%20or%20just%20a%20reflection%20of%20waiting",
-        "url": "https://html.duckduckgo.com/html/?q=does%20the%20jetty%20at%20night%20show%20me%20a%20path%20forward%20or%20just%20a%20reflection%20of%20waiting",
-        "lookedUp": "The Jetty review - could this be the new Happy Valley?",
-        "lines": 2,
-        "learned": "I kept wondering \"does the jetty at night show me a path forward or just a reflection of waiting?\", so I went to the computer and looked it up. I read that the Jetty review - could this be the new Happy Valley. It left me feeling joy.",
-        "fallback": false,
-        "chair": "the computer chair",
-        "topic": "questions about his own world",
-        "feeling": "joy",
-        "question": "does the jetty at night show me a path forward or just a reflection of waiting?",
-        "questionTopic": "questions about his own world",
-        "questionPull": "lookup",
-        "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-        "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-        "place": "netcafe"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "looking up does the jetty at night show me a path forward or just a reflection of waiting?",
-      "action": "lookup",
-      "params": {
-        "query": "does the jetty at night show me a path forward or just a reflection of waiting",
-        "question": "does the jetty at night show me a path forward or just a reflection of waiting?",
-        "topic": "questions about his own world"
-      },
-      "because": "I want to look up an answer at the computer",
-      "say": "I look up an answer at the computer",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "I kept wondering \"does the jetty at night show me a path forward or just a reflection of waiting?\", so I went to the computer and looked it up. I read that the",
-      "learned": "On the screen: The Jetty review - could this be the new Happy Valley?",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I look up an answer at the computer",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I tried to look up Why does the soil resist the seed when I want it to hold the bean in place on the computer, but I found nothing useful to read (the result page gave nothing useful to read). I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "the pond",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        },
-        {
-          "kind": "memory",
-          "text": "the studio door pot — one clay pot beside the studio step.",
-          "why": "it is something that worked in the yard",
-          "feeling": "joy",
-          "source": "discovery"
-        }
-      ],
-      "secs": 32,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-23T12:12:17.258Z",
       "startedAt": "2026-12-23T12:12:17.258Z",
@@ -14098,14 +14042,65 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T13:22:54.917Z",
+      "startedAt": "2026-12-23T13:22:54.917Z",
+      "endedAt": "2026-12-23T13:22:54.917Z",
+      "changes": {
+        "changed": "the stone, carried to a new place",
+        "kind": "move",
+        "x": 6.84,
+        "z": 14.48,
+        "place": "reeds"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "shift",
+      "params": {
+        "what": "the stepping stones",
+        "why": "I want to walk to the garden bed and plant more beans"
+      },
+      "because": "I want to move something to a new place",
+      "say": "I move something to a new place",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You moved the stone, carried to a new place at the reeds at the pond, because I want to walk to the garden bed and plant more beans. It stays there when you go.",
+      "learned": "the stone, carried to a new place at the reeds at the pond.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I move something to a new place",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"does the jetty at night show me a path forward or just a reflection of waiting?\", so I went to the computer and looked it up. I read that the Jetty review - could this be the new Happy Valley. It left me feeling joy.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "the workbench corner",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "painting",
+          "text": "the pond",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 42,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-23T12:15:23.073Z",
-      "text": "read the board: \"I am not free either\"",
-      "place": "board"
-    },
     {
       "at": "2026-12-23T12:19:12.688Z",
       "text": "stood in the sun at the loose stones",
@@ -14200,6 +14195,11 @@
       "at": "2026-12-23T13:21:42.492Z",
       "text": "a patch on the house at the house.",
       "place": "house"
+    },
+    {
+      "at": "2026-12-23T13:22:54.917Z",
+      "text": "the stone, carried to a new place at the reeds at the pond.",
+      "place": "reeds"
     }
   ],
   "lowDay": null,
@@ -14493,20 +14493,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-23T12:45:23.831Z",
-      "action": "examine",
-      "what": "looking at the statue",
-      "place": "sandbox",
-      "felt": {
-        "fullness": 98,
-        "energy": 93,
-        "wonder": 99,
-        "joy": 98,
-        "calm": 54
-      },
-      "said": "looking at the statue"
-    },
     {
       "at": "2026-12-23T12:46:47.410Z",
       "action": "walk",
@@ -15051,9 +15037,23 @@
         "calm": 47
       },
       "said": "walk to the reeds at the pond"
+    },
+    {
+      "at": "2026-12-23T13:22:54.917Z",
+      "action": "shift",
+      "what": "moving something to a new place",
+      "place": "reeds",
+      "felt": {
+        "fullness": 98,
+        "energy": 89,
+        "wonder": 95,
+        "joy": 99,
+        "calm": 46
+      },
+      "said": "moving something to a new place"
     }
   ],
-  "lastLine": "You walked to the reeds at the pond. Thin green reeds in the shallow end, moving when the air moves.",
+  "lastLine": "moving something to a new place",
   "chat": [
     {
       "at": "2026-12-16T00:44:04.392Z",
@@ -15463,7 +15463,7 @@
       "requestId": "q-1797974305408"
     }
   ],
-  "activityAt": "2026-12-23T13:22:34.744Z",
+  "activityAt": "2026-12-23T13:22:54.917Z",
   "ask": {
     "at": "2026-12-22T13:56:03.398Z",
     "text": "how does stating 'You are not free' change my understanding of making choices?",
@@ -16014,10 +16014,10 @@
       "seed": "beans",
       "plantedAt": "2026-12-23T05:11:01.425Z",
       "growth": 1,
-      "hoursGrown": 8.665822222222229,
+      "hoursGrown": 8.67142583333334,
       "waterings": 2,
       "lastWateredAt": "2026-12-23T12:36:38.989Z",
-      "at": "2026-12-23T13:22:34.744Z",
+      "at": "2026-12-23T13:22:54.917Z",
       "picked": 25,
       "pickedAt": "2026-12-23T05:10:29.205Z",
       "tends": 1,
@@ -16158,11 +16158,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-23T07:37:29.778Z",
-      "growth": 0.8627069166666668,
-      "hoursGrown": 5.75137944444444,
+      "growth": 0.8635474583333335,
+      "hoursGrown": 5.756983055555551,
       "waterings": 1,
       "lastWateredAt": "2026-12-23T07:37:29.778Z",
-      "at": "2026-12-23T13:22:34.744Z",
+      "at": "2026-12-23T13:22:54.917Z",
       "picked": 20,
       "pickedAt": "2026-12-23T07:29:17.012Z",
       "tends": 0,
@@ -16343,18 +16343,6 @@
     "scrapes": 291
   },
   "trace": [
-    {
-      "at": "2026-12-23T04:19:32.423Z",
-      "action": "walk",
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "via": "door",
-      "interest": "the house",
-      "pull": "walk",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2026-12-23T04:19:52.589Z",
       "action": "mend",
@@ -21921,6 +21909,11 @@
     {
       "at": "2026-12-23T13:22:34.744Z",
       "action": "walk",
+      "place": "reeds"
+    },
+    {
+      "at": "2026-12-23T13:22:54.917Z",
+      "action": "shift",
       "place": "reeds"
     }
   ],
@@ -46457,6 +46450,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-23T13:22:54.917Z",
+      "sentence": "I move something to a new place this time"
+    },
+    {
       "at": "2026-12-23T13:22:34.744Z",
       "sentence": "I walk to the reeds"
     },
@@ -46691,10 +46688,6 @@
     {
       "at": "2026-12-23T08:44:02.022Z",
       "sentence": "Today I cleared clutter at the pond and under the tree, dipped a hand in the water and watched rings spread, and moved a stone."
-    },
-    {
-      "at": "2026-12-23T08:36:41.370Z",
-      "sentence": "A seed in my hand was dark."
     }
   ],
   "existenceBeats": {
