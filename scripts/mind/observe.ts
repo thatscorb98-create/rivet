@@ -58,10 +58,11 @@ export type Observation = { text: string; recall: string }
 
 /** What he remembers, in plain lines: what he did, and if he liked it. */
 export function recallOf(soul: Soul, state: CreatureState): string {
+  const staleAct = /\b(?:moved a pot|moving the pot|carried to a new place|taking the pot|moved something to a new place|moving something to a new place)\b/i
   const log = soul.memory.log
     .slice(-5)
     .map((m) => ({ did: cleanRecallLine(m.did), liked: m.liked }))
-    .filter((m) => m.did)
+    .filter((m) => m.did && !staleAct.test(m.did))
     .map((m) => `- ${m.did}${m.liked === true ? ' (liked it)' : m.liked === false ? ' (did not like it)' : ''}`)
   const person = (state.heard ?? []).slice(-2)
   const liked = (soul.memory.likes ?? [])
@@ -72,7 +73,7 @@ export function recallOf(soul: Soul, state: CreatureState): string {
   const dayMemories = state.memory
     .slice(-3)
     .map((m) => cleanRecallLine(m.text))
-    .filter(Boolean)
+    .filter((m) => m && !staleAct.test(m))
   return [
     liked.length ? `What you liked, in your own words (your LIKE shelf):\n${liked.join('\n')}` : '',
     dayMemories.length ? `What you remember from your own day:\n${dayMemories.map((m) => `- ${m}`).join('\n')}` : '',
