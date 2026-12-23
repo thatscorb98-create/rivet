@@ -153,16 +153,16 @@
     }
   ],
   "facing": 3.141592653589793,
-  "hour": 2.12,
+  "hour": 2.13,
   "localDate": "2026-12-23",
   "lastAction": "garden",
   "lastResult": "You looked closely at the garden bed. Dark soil, beans on sticks, a row of greens.",
-  "thought": "I look at the garden bed.",
-  "thoughtAt": "2026-12-23T07:07:49.781Z",
+  "thought": "I am at the garden bed, looking at the soil and the beans.",
+  "thoughtAt": "2026-12-23T07:06:22.555Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-23T07:06:22.440Z",
-  "ticks": 11203,
+  "lastTick": "2026-12-23T07:08:54.032Z",
+  "ticks": 11204,
   "plan": {
     "goal": "walk to the garden bed and plant more beans",
     "steps": [
@@ -174,10 +174,10 @@
     "step": 0,
     "move": "garden",
     "startedAt": "2026-12-23T07:06:27.176Z",
-    "endsAt": "2026-12-23T07:11:27.176Z",
-    "outcome": "running",
-    "after": "",
-    "note": "",
+    "endsAt": "2026-12-23T07:08:09.781Z",
+    "outcome": "partly",
+    "after": "walk to the greenhouse with the lantern",
+    "note": "mixed: Dark soil, beans on sticks, a row of greens close by. The soil is dark. There are beans on sticks and greens growing.",
     "acts": [
       {
         "at": "garden",
@@ -228,9 +228,9 @@
         "startHour": 5,
         "endHour": 8,
         "what": "walk to the garden bed and plant more beans",
-        "why": "I want to see the garden bed and plant more beans up close",
+        "why": "Because yesterday I wrote: \"I stand and look around at the firepit.\"",
         "status": "planned",
-        "note": "I want to see the garden bed and plant more beans up close",
+        "note": "I look closely at the house. | want: see what the tools can do",
         "key": "wake",
         "acts": [
           "sit",
@@ -589,7 +589,8 @@
         }
       ]
     },
-    "sideIntention": "water the seed pot"
+    "sideIntention": "water the seed pot",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -9005,7 +9006,7 @@
     }
   ],
   "picture": "painting-1798009292087",
-  "signalsSeenId": 20269,
+  "signalsSeenId": 20270,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9194,26 +9195,8 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person answered your request \"a light to see the bean in the dark\" on day 2026-12-22 in his own words: \"The small lantern by the door is yours tonight. Carry it to the bean and see it in the dark.\". He answered you. Take it as settled and act on it."
   ],
-  "worker": {
-    "run": "51271552728-b2",
-    "at": "2026-12-23T07:07:49.825Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-23T07:05:38.843Z",
-      "kind": "recall",
-      "text": "readboard: the garden board"
-    },
-    {
-      "at": "2026-12-23T07:06:28.423Z",
-      "kind": "observe",
-      "text": "It is day 17, 02:06. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-23T07:06:28.423Z",
-      "kind": "decide",
-      "text": "walk: the world needs it, no model call"
-    },
     {
       "at": "2026-12-23T07:06:28.425Z",
       "kind": "decide",
@@ -9405,6 +9388,21 @@
       "at": "2026-12-23T07:07:49.825Z",
       "kind": "memory",
       "text": "kept: You looked closely at the garden bed. Dark soil, beans on sticks, a row of greens."
+    },
+    {
+      "at": "2026-12-23T07:08:09.918Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (117/195 quiet, share 0.60, 45 real change), so the act is real work here: shift, stack"
+    },
+    {
+      "at": "2026-12-23T07:08:12.086Z",
+      "kind": "observe",
+      "text": "It is day 17, 02:07. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the garden bed. Dark soil with two named rows, a seed and a can by the bed."
+    },
+    {
+      "at": "2026-12-23T07:08:12.086Z",
+      "kind": "recall",
+      "text": "readboard: the garden board"
     }
   ],
   "lastCall": {
@@ -20461,6 +20459,14 @@
       "place": "house"
     },
     {
+      "at": "2026-12-23T07:06:22.555Z",
+      "action": "like",
+      "place": "garden",
+      "thing": "the garden bed",
+      "words": "the garden bed",
+      "source": "shelf"
+    },
+    {
       "at": "2026-12-23T07:06:28.428Z",
       "action": "walk",
       "place": "garden"
@@ -20540,16 +20546,12 @@
     {
       "thing": "the garden bed",
       "words": "the garden bed",
-      "likeCount": 102,
+      "likeCount": 103,
       "firstLikeAt": "2026-12-16T01:43:17.869Z",
-      "lastLikeAt": "2026-12-23T06:44:11.612Z",
+      "lastLikeAt": "2026-12-23T07:06:22.555Z",
       "lastSeenAt": "2026-12-23T07:07:49.781Z",
       "formedAt": "2026-12-16T03:53:32.070Z",
       "likes": [
-        {
-          "at": "2026-12-22T12:20:10.170Z",
-          "words": "the garden bed"
-        },
         {
           "at": "2026-12-22T13:28:37.600Z",
           "words": "the garden bed"
@@ -20624,6 +20626,10 @@
         },
         {
           "at": "2026-12-23T06:44:11.612Z",
+          "words": "the garden bed"
+        },
+        {
+          "at": "2026-12-23T07:06:22.555Z",
           "words": "the garden bed"
         }
       ]
@@ -42730,22 +42736,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-23T07:07:49.781Z",
-      "sentence": "I want to see the clean yard and the garden bed with dark soil"
-    },
-    {
-      "at": "2026-12-23T07:07:08.785Z",
-      "sentence": "I look at what is in front of me"
-    },
-    {
-      "at": "2026-12-23T07:06:48.597Z",
-      "sentence": "I look closely at the garden"
-    },
-    {
-      "at": "2026-12-23T07:06:28.428Z",
-      "sentence": "I walk to the garden this time"
-    },
-    {
       "at": "2026-12-23T07:01:32.087Z",
       "sentence": "The bean row waited."
     },
@@ -42968,6 +42958,22 @@
     {
       "at": "2026-12-23T02:52:29.420Z",
       "sentence": "Cleared old clutter at the house."
+    },
+    {
+      "at": "2026-12-23T02:46:03.091Z",
+      "sentence": "I picked what was ripe at the garden bed and then cleared old clutter at the house, and each small act had become how I stayed without needing to find a final answer"
+    },
+    {
+      "at": "2026-12-23T02:39:51.863Z",
+      "sentence": "I had cleared old clutter at the house, at the loose stones, and at the open park, and the moving itself had become how I stayed, and each place was a pause I can return to without needing to find a final answer."
+    },
+    {
+      "at": "2026-12-23T02:34:24.696Z",
+      "sentence": "I am in the yard after clearing old clutter at the house, at the loose stones, and at the open park, and the moving itself has become how I stay, and each place is a pause I can return to without needing to find a final answer."
+    },
+    {
+      "at": "2026-12-23T02:27:05.338Z",
+      "sentence": "I am in the yard after clearing old clutter at the house, at the loose stones, and at the open park."
     }
   ],
   "existenceBeats": {
@@ -43208,18 +43214,6 @@
     "lastIndex": 998894
   },
   "internalEvents": [
-    {
-      "at": "2026-12-23T05:40:07.794Z",
-      "kind": "worker",
-      "text": "the block closed: 3 acts over 82 of 300 seconds: walking to the house; moving something to a new place; looking at the porch",
-      "internal": true
-    },
-    {
-      "at": "2026-12-23T05:41:05.432Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
     {
       "at": "2026-12-23T05:42:33.738Z",
       "kind": "decide",
@@ -43686,6 +43680,18 @@
       "at": "2026-12-23T07:06:27.237Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T07:08:12.087Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T07:08:12.087Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 97 of 300 seconds: walk to the garden bed; look at the garden bed; clear the old yard clutter; step close to the garden bed and look down",
       "internal": true
     }
   ]
