@@ -4,20 +4,20 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 17,
   "mood": 1,
-  "energy": 1,
+  "energy": 0.98,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.03,
+    "making": 0.045,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "sitting on the porch chair, pondering",
-  "place": "porch",
+  "activity": "walking to the footbridge",
+  "place": "footbridge",
   "spot": {
-    "x": -8.02,
-    "z": -13.65
+    "x": 8.5,
+    "z": 13.6
   },
   "indoors": false,
   "house": {
@@ -148,11 +148,11 @@
       "text": "You painted the jetty at night in the art studio. It is not judged yet."
     }
   ],
-  "facing": 1.5707963267948966,
-  "hour": 3,
+  "facing": -1.5707963267948966,
+  "hour": 3.02,
   "localDate": "2026-12-23",
-  "lastAction": "house",
-  "lastResult": "You sat at the porch of the house and looked out over the yard in the deep night.",
+  "lastAction": "footbridge",
+  "lastResult": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
   "thought": "Sitting on the porch chair, I watch the light on the house.",
   "thoughtAt": "2026-12-23T08:00:44.828Z",
   "resting": false,
@@ -164,7 +164,8 @@
     "steps": [
       "walking to the house",
       "mending what is worn",
-      "sit down"
+      "sit down",
+      "walk to the footbridge to cross the footbridge"
     ],
     "step": 0,
     "move": "house",
@@ -203,9 +204,19 @@
         "look": "the water",
         "startedAt": "2026-12-23T08:00:44.828Z",
         "endedAt": "2026-12-23T08:01:26.828Z"
+      },
+      {
+        "at": "footbridge",
+        "do": "walk to the footbridge to cross the footbridge",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the footbridge",
+        "startedAt": "2026-12-23T08:01:30.768Z",
+        "endedAt": "2026-12-23T08:01:50.768Z"
       }
     ],
-    "decided": 3,
+    "decided": 4,
     "day": "2026-12-23",
     "parts": [
       {
@@ -356,7 +367,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I sit down at the porch this time",
+    "partNote": "I walk to the footbridge",
     "daySource": "model",
     "dayMadeAt": "2026-12-23T05:01:02.066Z",
     "carry": {
@@ -583,11 +594,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-23T07:44:21.059Z",
-      "kind": "act",
-      "text": "You sat at the porch of the house and looked out over the yard in the deep night."
-    },
-    {
       "at": "2026-12-23T07:46:53.438Z",
       "kind": "act",
       "text": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
@@ -661,6 +667,11 @@
       "at": "2026-12-23T08:00:44.828Z",
       "kind": "act",
       "text": "You sat at the porch of the house and looked out over the yard in the deep night."
+    },
+    {
+      "at": "2026-12-23T08:01:30.768Z",
+      "kind": "act",
+      "text": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides."
     }
   ],
   "letters": [
@@ -1006,14 +1017,19 @@
       "lastAt": "2026-12-23T07:11:46.297Z",
       "lastText": "walked to the street bench",
       "count": 363
+    },
+    "footbridge": {
+      "lastAt": "2026-12-23T08:01:30.768Z",
+      "lastText": "walked to the footbridge",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.982,
-    "energy": 1,
-    "wonder": 0.96,
-    "joy": 0.941,
-    "calm": 0.76
+    "fullness": 0.992,
+    "energy": 0.98,
+    "wonder": 0.955,
+    "joy": 0.931,
+    "calm": 0.75
   },
   "frustration": 0,
   "project": {
@@ -1059,7 +1075,7 @@
         "place": "middle"
       }
     ],
-    "last": "You sat at the porch of the house and looked out over the yard in the deep night.",
+    "last": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1077,11 +1093,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-23T05:11:01.425Z",
-        "growth": 0.4997810833333332,
-        "hoursGrown": 3.328723055555553,
+        "growth": 0.5016952499999999,
+        "hoursGrown": 3.3414841666666644,
         "waterings": 1,
         "lastWateredAt": "2026-12-23T05:11:01.425Z",
-        "at": "2026-12-23T08:00:44.828Z",
+        "at": "2026-12-23T08:01:30.768Z",
         "picked": 25,
         "pickedAt": "2026-12-23T05:10:29.205Z",
         "tends": 1,
@@ -1222,11 +1238,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-23T07:37:29.778Z",
-        "growth": 0.05812708333333333,
-        "hoursGrown": 0.38751388888888894,
+        "growth": 0.06004125,
+        "hoursGrown": 0.40027500000000005,
         "waterings": 1,
         "lastWateredAt": "2026-12-23T07:37:29.778Z",
-        "at": "2026-12-23T08:00:44.828Z",
+        "at": "2026-12-23T08:01:30.768Z",
         "picked": 20,
         "pickedAt": "2026-12-23T07:29:17.012Z",
         "tends": 0,
@@ -1346,7 +1362,7 @@
         "picked": 13
       }
     ],
-    "at": "2026-12-23T08:00:44.828Z",
+    "at": "2026-12-23T08:01:30.768Z",
     "work": [
       {
         "at": "2026-12-22T05:43:48.278Z",
@@ -8998,7 +9014,7 @@
     }
   ],
   "picture": "painting-1798009292087",
-  "signalsSeenId": 20333,
+  "signalsSeenId": 20334,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9189,67 +9205,9 @@
   ],
   "worker": {
     "run": "51280929061-b2",
-    "at": "2026-12-23T08:00:44.839Z"
+    "at": "2026-12-23T08:01:30.777Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T07:58:06.653Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-23T07:58:06.655Z",
-      "kind": "decide",
-      "text": "touchwater: It is late and the yard is holding its breath."
-    },
-    {
-      "at": "2026-12-23T07:58:06.655Z",
-      "kind": "validate",
-      "text": "touchwater is allowed now, 22 seconds"
-    },
-    {
-      "at": "2026-12-23T07:58:06.667Z",
-      "kind": "act",
-      "text": "touch the water under the tree (22 s)"
-    },
-    {
-      "at": "2026-12-23T07:58:06.667Z",
-      "kind": "result",
-      "text": "You dipped a hand in the pond under the tree and watched the rings spread. That is 99 rings on the water."
-    },
-    {
-      "at": "2026-12-23T07:58:06.667Z",
-      "kind": "observe",
-      "text": "The water is cool and the rings widen out under the leaves."
-    },
-    {
-      "at": "2026-12-23T07:58:06.667Z",
-      "kind": "memory",
-      "text": "kept: You dipped a hand in the pond under the tree and watched the rings spread. That is 99 rings on the water."
-    },
-    {
-      "at": "2026-12-23T07:58:30.198Z",
-      "kind": "observe",
-      "text": "You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer. — The last thing you did: You dipped a hand"
-    },
-    {
-      "at": "2026-12-23T07:59:26.970Z",
-      "kind": "observe",
-      "text": "It is day 17, 02:58. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the tree by the pond. A tree leaning over the water, its leaves moving on the surface."
-    },
-    {
-      "at": "2026-12-23T07:59:31.118Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (4143 ms, 8488 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 4143,
-      "tokens": 8488
-    },
-    {
-      "at": "2026-12-23T07:59:31.118Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
     {
       "at": "2026-12-23T07:59:31.119Z",
       "kind": "decide",
@@ -9397,6 +9355,62 @@
       "at": "2026-12-23T08:00:44.838Z",
       "kind": "memory",
       "text": "kept: You sat at the porch of the house and looked out over the yard in the deep night."
+    },
+    {
+      "at": "2026-12-23T08:01:27.319Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (162/268 quiet, share 0.60, 57 real change), so the act is real work here: shift"
+    },
+    {
+      "at": "2026-12-23T08:01:29.615Z",
+      "kind": "observe",
+      "text": "It is day 17, 03:01. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
+    },
+    {
+      "at": "2026-12-23T08:01:29.615Z",
+      "kind": "recall",
+      "text": "walked to the house, cleared old yard clutter, and sat on the porch looking out over the yard: liked it"
+    },
+    {
+      "at": "2026-12-23T08:01:30.729Z",
+      "kind": "decide",
+      "text": "walk: a real thing to do in this block"
+    },
+    {
+      "at": "2026-12-23T08:01:30.766Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-23T08:01:30.768Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T08:01:30.768Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-23T08:01:30.777Z",
+      "kind": "act",
+      "text": "walk to the footbridge to cross the footbridge (20 s)"
+    },
+    {
+      "at": "2026-12-23T08:01:30.777Z",
+      "kind": "result",
+      "text": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides."
+    },
+    {
+      "at": "2026-12-23T08:01:30.777Z",
+      "kind": "observe",
+      "text": "Close by: the footbridge, wooden planks over the pond, with rails on both sides; the pond, still water, the sky lying in it."
+    },
+    {
+      "at": "2026-12-23T08:01:30.777Z",
+      "kind": "memory",
+      "text": "kept: You walked to the footbridge. A plank footbridge over the pond, with rails on both sides."
     }
   ],
   "lastCall": {
@@ -9409,77 +9423,19 @@
   },
   "last": {
     "success": true,
-    "action": "sit",
-    "message": "You sat at the porch of the house and looked out over the yard in the deep night.",
+    "action": "walk",
+    "message": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
     "changes": {
-      "sat": true,
-      "chair": "the porch chair",
-      "bench": "the porch chair",
-      "place": "porch",
-      "station": "the porch chair",
-      "thought": "Sitting on the porch chair, I watch the light on the house.",
-      "sitting": true
+      "place": "footbridge"
     },
     "observations": [
-      "The yard lies out beyond the porch rail and nobody is in it."
+      "Close by: the footbridge, wooden planks over the pond, with rails on both sides; the pond, still water, the sky lying in it."
     ],
-    "timestamp": "2026-12-23T08:00:44.828Z",
-    "secs": 42
+    "timestamp": "2026-12-23T08:01:30.768Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-23T06:49:09.336Z",
-      "startedAt": "2026-12-23T06:49:09.336Z",
-      "endedAt": "2026-12-23T06:49:09.336Z",
-      "changes": {
-        "pots": 1,
-        "planted": 0,
-        "stage": "the pot is empty and there is nothing planted in it",
-        "place": "greenhouse"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "pots",
-      "params": {},
-      "because": "I want to check the pots",
-      "say": "I check the pots",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You checked the seed pot. The pot is empty and there is nothing planted in it.",
-      "learned": "The pot is empty and there is nothing in it yet.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I check the pots",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I kept wondering \"what is life's purpose, and how do I answer it in my small world\", so I went to the computer and looked it up. I read that it's a Small World (stylized in all lowercase and in quotations or with an exclamation mark) is an Old Mill boat dark ride located in the Fantasyland. It left me feeling energy.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "a patch on the house at the house.",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "painting",
-          "text": "the seed",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-23T06:49:29.782Z",
       "startedAt": "2026-12-23T06:49:29.782Z",
@@ -13750,6 +13706,57 @@
       ],
       "secs": 42,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T08:01:30.768Z",
+      "startedAt": "2026-12-23T08:01:30.768Z",
+      "endedAt": "2026-12-23T08:01:30.768Z",
+      "changes": {
+        "place": "footbridge"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "footbridge"
+      },
+      "because": "I want to walk to the footbridge",
+      "say": "I walk to the footbridge",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
+      "learned": "Close by: the footbridge, wooden planks over the pond, with rails on both sides; the pond, still water, the sky lying in it.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I walk to the footbridge",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "the clay pot",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "memory",
+          "text": "stood at the house and did nothing",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "painting",
+          "text": "the jetty at night",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -14147,20 +14154,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-23T07:23:58.697Z",
-      "action": "examine",
-      "what": "looking at the garden bed",
-      "place": "garden",
-      "felt": {
-        "fullness": 100,
-        "energy": 93,
-        "wonder": 100,
-        "joy": 96,
-        "calm": 79
-      },
-      "said": "looking at the garden bed"
-    },
     {
       "at": "2026-12-23T07:25:17.552Z",
       "action": "walk",
@@ -14706,9 +14699,23 @@
         "calm": 76
       },
       "said": "sit down"
+    },
+    {
+      "at": "2026-12-23T08:01:30.768Z",
+      "action": "walk",
+      "what": "walk to the footbridge to cross the footbridge",
+      "place": "footbridge",
+      "felt": {
+        "fullness": 99,
+        "energy": 98,
+        "wonder": 96,
+        "joy": 93,
+        "calm": 75
+      },
+      "said": "walk to the footbridge to cross the footbridge"
     }
   ],
-  "lastLine": "You sat at the porch of the house and looked out over the yard in the deep night.",
+  "lastLine": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
   "chat": [
     {
       "at": "2026-12-16T00:44:02.786835+00:00",
@@ -15115,7 +15122,7 @@
       "requestId": "q-1797831454198"
     }
   ],
-  "activityAt": "2026-12-23T08:00:44.828Z",
+  "activityAt": "2026-12-23T08:01:30.768Z",
   "ask": {
     "at": "2026-12-22T13:56:03.398Z",
     "text": "how does stating 'You are not free' change my understanding of making choices?"
@@ -15649,11 +15656,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-23T05:11:01.425Z",
-      "growth": 0.4997810833333332,
-      "hoursGrown": 3.328723055555553,
+      "growth": 0.5016952499999999,
+      "hoursGrown": 3.3414841666666644,
       "waterings": 1,
       "lastWateredAt": "2026-12-23T05:11:01.425Z",
-      "at": "2026-12-23T08:00:44.828Z",
+      "at": "2026-12-23T08:01:30.768Z",
       "picked": 25,
       "pickedAt": "2026-12-23T05:10:29.205Z",
       "tends": 1,
@@ -15794,11 +15801,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-23T07:37:29.778Z",
-      "growth": 0.05812708333333333,
-      "hoursGrown": 0.38751388888888894,
+      "growth": 0.06004125,
+      "hoursGrown": 0.40027500000000005,
       "waterings": 1,
       "lastWateredAt": "2026-12-23T07:37:29.778Z",
-      "at": "2026-12-23T08:00:44.828Z",
+      "at": "2026-12-23T08:01:30.768Z",
       "picked": 20,
       "pickedAt": "2026-12-23T07:29:17.012Z",
       "tends": 0,
@@ -21047,14 +21054,14 @@
       "chair": "the porch chair",
       "bench": "the porch chair",
       "sitting": true
+    },
+    {
+      "at": "2026-12-23T08:01:30.768Z",
+      "action": "walk",
+      "place": "footbridge"
     }
   ],
-  "sitting": {
-    "chair": "the porch chair",
-    "place": "porch",
-    "at": "2026-12-23T08:00:44.828Z",
-    "pondering": true
-  },
+  "sitting": null,
   "room": null,
   "interests": [
     {
@@ -43351,6 +43358,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-23T08:01:30.768Z",
+      "sentence": "I walk to the footbridge"
+    },
+    {
       "at": "2026-12-23T08:00:44.828Z",
       "sentence": "I sit down at the porch this time"
     },
@@ -43585,10 +43596,6 @@
     {
       "at": "2026-12-23T04:24:25.356Z",
       "sentence": "I cleared old clutter at the pond and examined the garden bed with dark soil and two rows, and moved something at the workbench corner."
-    },
-    {
-      "at": "2026-12-23T04:17:29.969Z",
-      "sentence": "I cleared clutter at the pond and examined the garden bed with dark soil and two rows, and moved something at the workbench corner."
     }
   ],
   "existenceBeats": {
