@@ -14,6 +14,7 @@
 
 import type { Interest, InterestSeed, LikeKind } from './interests'
 import { emptyInnerLife, mergeInnerLife, type InnerLife } from './inner-life'
+import { cleanRecallLine } from './say'
 
 export type Verdict = 'good' | 'mixed' | 'failed'
 
@@ -253,7 +254,7 @@ export function logLine(
   at = '',
   named?: { thing?: string; kind?: LikeKind },
 ): void {
-  const did = text.replace(/\s+/g, ' ').trim().slice(0, 200)
+  const did = cleanRecallLine(text).slice(0, 200)
   if (!did) return
   soul.memory.log = [...soul.memory.log, { at, did, liked }].slice(-MEMORY_LINES)
   // a thing he really liked goes on the LIKE shelf, in his own words: the act he

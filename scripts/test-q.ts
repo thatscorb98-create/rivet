@@ -62,7 +62,7 @@ import {
 } from '../shared/inner-life'
 import { isAskQuestion, orderActsOf, ownWordsOf, perform, plainThought, tickClock } from './mind/act'
 import { chooseBecause, factsOf, fillerOfferOf, offersOf, stateBecauseOf } from './mind/manifest'
-import { offersLine } from './mind/decide'
+import { decisionSystem, offersLine } from './mind/decide'
 import { observeOf } from './mind/observe'
 import {
   allOpenPartsPaused,
@@ -17925,7 +17925,7 @@ const q48Soul = (s: CreatureState): ReturnType<typeof defaultSoul> => {
 
 // Check 477: on the exact q48 state a say line and its because name one real
 // place, and a disagreeing model answer is refused before the act.
-check(477, 'on the exact q48 state say and because agree on one place and a place disagreement is refused', () => {
+check(477, 'on the exact q48 state say and because agree on one place and a wrong place say is repaired', () => {
   const s = q48Raw()
   const d1 = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T18:41:23'))
   const d2 = (s.decisions ?? []).find((d) => String(d.at ?? '').startsWith('2026-12-21T18:35:25'))
@@ -17968,8 +17968,10 @@ check(477, 'on the exact q48 state say and because agree on one place and a plac
     intention: 'keep',
   })
   const seen = validate(answer, can, { state: world.state, soul: world.soul } as never)
-  if (seen.decision) return `a walk to the house with a greenhouse say line was accepted: ${seen.decision.say}`
-  if (!/place|greenhouse|house/i.test(String(seen.why ?? ''))) return `the place disagreement gave no clear refusal: ${seen.why}`
+  if (!seen.decision) return `a walk to the house with a greenhouse say line was refused: ${seen.why}`
+  if (seen.decision.action !== 'walk' || seen.decision.params.to !== 'house') return `the chosen walk changed: ${seen.decision.action} ${JSON.stringify(seen.decision.params)}`
+  if (seen.decision.say !== 'I am walking to the house.') return `the wrong place say was not repaired to the real place: ${seen.decision.say}`
+  if (!seen.decision.sayRepaired) return 'the repaired say did not record sayRepaired'
   return null
 })
 
@@ -18262,7 +18264,8 @@ check(485, 'on the exact q50 state walk says describe the walk and a new scene o
     if (!/^I\b/.test(String(d.say ?? ''))) return `a stored walk say is not first person at ${d.at}: ${d.say}`
   }
   if (tidySpeech(s) !== 0) return 'the q50 walk say repair is not idempotent'
-  // A fresh walk answer with a scene observation narration is refused.
+  // A fresh walk answer with a scene observation narration keeps the walk and
+  // repairs the sentence to the real place now.
   const world = { state: blank(), soul: defaultSoul() }
   world.state.place = 'middle'
   world.state.spot = { x: spotOf('middle').x, z: spotOf('middle').z }
@@ -18285,8 +18288,10 @@ check(485, 'on the exact q50 state walk says describe the walk and a new scene o
     intention: 'keep',
   })
   const seen = validate(answer, can, { state: world.state, soul: world.soul } as never)
-  if (seen.decision) return `a scene observation narration was accepted: ${seen.decision.say}`
-  if (!/narration|act/i.test(String(seen.why ?? ''))) return `the observation refusal is not clear: ${seen.why}`
+  if (!seen.decision) return `a walk with a scene observation narration was refused: ${seen.why}`
+  if (seen.decision.action !== 'walk' || seen.decision.params.to !== 'pond') return `the chosen walk changed: ${seen.decision.action} ${JSON.stringify(seen.decision.params)}`
+  if (!/^I am walking to the pond\.?$/i.test(seen.decision.say)) return `the scene observation was not repaired to the walk now: ${seen.decision.say}`
+  if (!seen.decision.sayRepaired) return 'the repaired say did not record sayRepaired'
   return null
 })
 
@@ -24045,6 +24050,170 @@ check(653, 'q90 fresh day with a low quiet share still allows quiet acts freely'
   const quietNames = new Set(['look', 'ponder', 'porch', 'sit', 'examine', 'sky', 'wonder'])
   if (!off.can.some((o) => quietNames.has(String(o.name))))
     return `the fresh day offered no quiet act: ${off.can.map((o) => o.name).join(', ')}`
+  return null
+})
+
+// Check 654: q91 live event. At 01:08:49 the body line was the pot from
+// before, and the answer named the pot and the greenhouse. The walk to the
+// sandbox stays, the sentence is repaired, and no refusal row is written.
+await checkAsync(654, 'q91 pot narration for a sandbox walk keeps the act, repairs the line, and writes no refusal', async () => {
+  const raw = (): any => JSON.parse(readFileSync('scripts/fixtures/q91-narration.json', 'utf8'))
+  const cut = '2026-12-23T01:08:49.000Z'
+  const rewind = (): any => {
+    const s = raw()
+    s.place = 'house'
+    s.spot = { x: spotOf('house').x, z: spotOf('house').z }
+    s.hour = 20
+    s.day = 16
+    s.activity = 'moving the pot, carried to a new place'
+    s.needs = { ...(s.needs ?? {}), making: 0.8, rest: 0, quiet: 0 }
+    s.feelings = { ...(s.feelings ?? {}), energy: 0.9 }
+    s.trace = (s.trace ?? []).filter((r: any) => String(r.at ?? '') < cut)
+    s.decisions = (s.decisions ?? []).filter((d: any) => String(d.at ?? '') < cut)
+    s.events = (s.events ?? []).filter((e: any) => String(e.at ?? '') < cut)
+    s.tries = (s.tries ?? []).filter((t: any) => String(t.at ?? '') < cut)
+    s.last = undefined
+    s.lastTick = '2026-12-23T01:08:45.312Z'
+    return s
+  }
+  const answer = JSON.stringify({
+    consider: 'the pot is empty and placed inside the house',
+    notice: 'the workbench corner with its tools sits before me',
+    interest: 'what this carved piece might become',
+    action: { name: 'walk', params: { to: 'sandbox' } },
+    doing: 'carrying the empty pot to the greenhouse',
+    because: 'I want to scrape the stone',
+    narration: 'I am taking the pot to the greenhouse',
+    think: 'the pot holds soil and waits for a seed',
+    next_intention: 'walk to the greenhouse and plant',
+    intention: 'keep',
+    task: { title: 'plant beans', step: 1, of: 3 },
+    liked: null,
+  })
+  // Direct validation with the forced walk offer line.
+  const direct = rewind()
+  const forced = {
+    name: 'walk',
+    label: 'walk to the sandbox to scrape the stone',
+    line: 'walk to the sandbox (a wooden frame full of sand, past the old edge of the yard). The reason: real work waits there: scrape the stone',
+    secs: 20,
+    needsParam: false,
+    param: 'sandbox',
+  } as any
+  const seen = validate(answer, [forced], { state: direct, soul: defaultSoul() } as never)
+  if (!seen.decision) return `the q91 walk answer was refused: ${seen.why}`
+  if (seen.decision.action !== 'walk' || seen.decision.params.to !== 'sandbox') return `the chosen walk changed: ${seen.decision.action} ${JSON.stringify(seen.decision.params)}`
+  if (seen.decision.say !== 'I am walking to the sandbox to scrape the stone.') return `the narration was not repaired first-person with the real place: ${seen.decision.say}`
+  if (!seen.decision.sayRepaired || !/pot|greenhouse/i.test(String(seen.decision.sayOriginal ?? ''))) return 'the repair did not keep the original words in sayOriginal'
+  // Full block run: the same answer reaches the trace with no refusal event.
+  const s = rewind()
+  const prior = new Set((s.events ?? []).map((e: any) => `${e.at}|${e.text}`))
+  const realFetch = globalThis.fetch
+  let answered = false
+  globalThis.fetch = (async (input: unknown, init?: unknown) => {
+    const url = String(input)
+    if (!/chat\/completions/.test(url)) return (realFetch as any)(input, init)
+    const body = JSON.parse(String((init as { body?: string } | undefined)?.body ?? '{}') || '{}')
+    const sys = String(body?.messages?.[0]?.content ?? '')
+    if (!/WHAT YOU CAN DO NOW/.test(sys)) return (realFetch as any)(input, init)
+    answered = true
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: answer }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 10 } }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    )
+  }) as typeof fetch
+  try {
+    writeFileSync(modeFile, 'normal')
+    await runBlock({
+      state: s,
+      soul: defaultSoul(),
+      now: new Date(cut),
+      madeDir: mkdtempSync(join(tmpdir(), 'q91-')),
+      blockSecs: 300,
+      budgetMs: 15_000,
+      checkpoint: () => {},
+      log: () => {},
+    })
+  } finally {
+    globalThis.fetch = realFetch
+    writeFileSync(modeFile, 'normal')
+  }
+  if (!answered) return 'the q91 block made no model call'
+  const newRefusals = (s.events ?? []).filter(
+    (e: any) =>
+      !prior.has(`${e.at}|${e.text}`) &&
+      /the answer could not be used|narration must describe/.test(String(e.text ?? '')),
+  )
+  if (newRefusals.length) return `a narration refusal row was still written: ${newRefusals[0].text}`
+  const walked = (s.trace ?? []).find(
+    (r: any) => String(r.at ?? '') >= cut && r.action === 'walk' && r.place === 'sandbox',
+  )
+  if (!walked) return 'his walk to the sandbox did not reach the trace'
+  const rec = [...(s.decisions ?? [])].reverse().find(
+    (d: any) => String(d.at ?? '') >= cut && d.action === 'walk' && d.params?.to === 'sandbox',
+  )
+  if (!rec) return 'no walk decision to the sandbox was recorded'
+  if (!rec.sayRepaired || rec.sayFrom !== 'I am taking the pot to the greenhouse') return `the decision record lost the narration repair: ${JSON.stringify(rec.sayFrom)} / ${rec.say}`
+  if (!/^I am walking to the sandbox\b/.test(String(rec.say ?? ''))) return `the recorded narration is not first-person present at the real place: ${rec.say}`
+  return null
+})
+
+// Check 655: an answer that names an act he cannot do at all is still refused.
+check(655, 'q91 answer naming an act he cannot do at all is still refused', () => {
+  const s = JSON.parse(readFileSync('scripts/fixtures/q91-narration.json', 'utf8')) as any
+  const world: any = { state: s, soul: defaultSoul() }
+  const can = offersOf(world, new Date('2026-12-23T01:08:49.000Z')).can
+  const answer = JSON.stringify({
+    consider: 'the pot is empty',
+    notice: 'the sandbox',
+    interest: 'the greenhouse',
+    action: { name: 'teleport', params: { to: 'sandbox' } },
+    doing: 'taking the pot to the greenhouse',
+    because: 'I want to plant a seed',
+    narration: 'I am taking the pot to the greenhouse',
+    think: 'the pot waits for a seed',
+    next_intention: 'plant',
+    intention: 'keep',
+  })
+  const seen = validate(answer, can, world)
+  if (seen.decision) return `an act he cannot do was accepted: ${seen.decision.action}`
+  if (!/not one of the actions/i.test(String(seen.why ?? ''))) return `the refusal did not name the unknown act: ${seen.why}`
+  return null
+})
+
+// Check 656: the prompt for the act holds no stale earlier-act text and no
+// internal scheduler wait line, even when the old state and soul log hold them.
+check(656, 'q91 prompt has no earlier pot text and no internal wait line', () => {
+  const s = JSON.parse(readFileSync('scripts/fixtures/q91-narration.json', 'utf8')) as any
+  s.place = 'house'
+  s.spot = { x: spotOf('house').x, z: spotOf('house').z }
+  s.hour = 20
+  s.activity = 'moving the pot, carried to a new place'
+  const soul = defaultSoul()
+  soul.memory.log = [
+    {
+      at: '2026-12-23T00:50:00.000Z',
+      did: 'walked to the reeds at the pond and sat at the water seat waiting for the five minutes to complete · next: the reeds at the pond',
+      liked: null,
+    },
+  ]
+  const view: any = { state: s, soul }
+  const now = new Date('2026-12-23T01:08:49.000Z')
+  const off = offersOf(view, now)
+  const obs = observeOf({
+    view,
+    can: off.can,
+    cannot: off.cannot,
+    now,
+    blockLeft: 271,
+    last: null,
+    recalled: retrieveMemories(s, now).items,
+  })
+  const prompt = `${decisionSystem(view, off.can)}\n\n---\n\n${obs.text}\n${obs.recall}`
+  if (/moving the pot|carried to a new place|taking the pot/i.test(prompt))
+    return `the prompt still holds the earlier pot act: ${prompt.match(/.{0,50}(?:moving the pot|carried to a new place|taking the pot).{0,50}/i)?.[0]}`
+  if (/waiting for the five minutes to complete|five minutes to complete|·\s*next:/i.test(prompt))
+    return `the prompt still holds an internal scheduler line: ${prompt.match(/.{0,60}(?:waiting for the five minutes to complete|five minutes to complete|next:).{0,60}/i)?.[0]}`
   return null
 })
 

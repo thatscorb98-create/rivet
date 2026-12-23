@@ -10,6 +10,7 @@ import { openProjectOf, projectProgress } from '../../shared/projects'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, potLine } from '../../shared/mind'
 import { readWork, workOf } from './work'
 import { heldMoodOf } from '../../shared/mood'
+import { cleanRecallLine } from '../../shared/say'
 import { noticeOf } from './notice'
 import type { ActionResult } from '../../shared/types'
 import { moodPullOf, planPromptOf, type RetrievedMemory } from './dayplan'
@@ -59,12 +60,22 @@ export type Observation = { text: string; recall: string }
 export function recallOf(soul: Soul, state: CreatureState): string {
   const log = soul.memory.log
     .slice(-5)
+    .map((m) => ({ did: cleanRecallLine(m.did), liked: m.liked }))
+    .filter((m) => m.did)
     .map((m) => `- ${m.did}${m.liked === true ? ' (liked it)' : m.liked === false ? ' (did not like it)' : ''}`)
   const person = (state.heard ?? []).slice(-2)
-  const liked = (soul.memory.likes ?? []).slice(-3).map((l) => `- ${l.act}: ${l.words || 'liked it'}`)
+  const liked = (soul.memory.likes ?? [])
+    .slice(-3)
+    .map((l) => ({ act: cleanRecallLine(l.act), words: cleanRecallLine(l.words) }))
+    .filter((l) => l.act || l.words)
+    .map((l) => `- ${l.act}: ${l.words || 'liked it'}`)
+  const dayMemories = state.memory
+    .slice(-3)
+    .map((m) => cleanRecallLine(m.text))
+    .filter(Boolean)
   return [
     liked.length ? `What you liked, in your own words (your LIKE shelf):\n${liked.join('\n')}` : '',
-    state.memory.length ? `What you remember from your own day:\n${state.memory.slice(-3).map((m) => `- ${m.text}`).join('\n')}` : '',
+    dayMemories.length ? `What you remember from your own day:\n${dayMemories.map((m) => `- ${m}`).join('\n')}` : '',
     log.length ? `What you did lately:\n${log.join('\n')}` : '',
     person.length ? `The person, since your last block: ${person.join(' | ')}` : '',
   ]
@@ -90,14 +101,12 @@ export function observeOf(args: {
   const needs = state.needs
   const feelings = state.feelings
 
-  const doing = state.activity || (state.plan?.acts?.length ? state.plan.acts[state.plan.acts.length - 1].do : 'nothing in particular')
   const failed = (state.decisions ?? []).filter((d) => !d.ok).slice(-2)
   const hints = subjectHints(state, soul, now)
 
   const lines = [
     `It is day ${state.day}, ${clock(state.hour)}. The light is ${light(state.hour)}. ${weather(state)}.`,
     `You are at ${place.name}. ${place.line.charAt(0).toUpperCase()}${place.line.slice(1)}.`,
-    `Your body is doing this: ${doing}.`,
     'You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer.',
 
     last
@@ -107,12 +116,13 @@ export function observeOf(args: {
       : 'You have not done anything yet this block.',
     last?.observations?.length ? `What you can see because of it: ${last.observations.join(' ')}` : '',
 
-    (state.discoveries ?? []).length
-      ? `Things you have looked at closely: ${(state.discoveries ?? [])
-          .slice(-3)
-          .map((d) => d.text)
-          .join(' ')}`
-      : '',
+    (() => {
+      const found = (state.discoveries ?? [])
+        .slice(-3)
+        .map((d) => cleanRecallLine(d.text))
+        .filter((t) => t && !/\bcarried to a new place\b|\b\d+\s+times now\b/i.test(t))
+      return found.length ? `Things you have looked at closely: ${found.join(' ')}` : ''
+    })(),
 
     intention
       ? `You are in the middle of something: "${intention.title}"${intention.doneWhen ? `, and it is finished when: ${intention.doneWhen}` : ''}, step ${intention.step} of ${intention.of}. You may keep it or drop it.`
@@ -188,7 +198,13 @@ export function observeOf(args: {
 
     // the few real memories the current feelings pulled back for this block
     (() => {
-      const items = args.recalled ?? []
+      const items = (args.recalled ?? [])
+        .map((i) => ({ ...i, text: cleanRecallLine(i.text) }))
+        .filter(
+          (i) =>
+            i.text &&
+            !/\b(?:moving something to a new place|moving the pot|carried to a new place|taking the pot)\b/i.test(i.text),
+        )
       if (!items.length) return ''
       const pull = moodPullOf(state)
       return `Memories that come back to you now (${pull.line}):\n${items

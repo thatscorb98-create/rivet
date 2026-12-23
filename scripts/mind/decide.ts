@@ -8,7 +8,7 @@ import { LIKE_KINDS } from '../../shared/interests'
 import { plainAsk } from '../../shared/asks'
 import { isOutsideWorldScienceQuestion, isWorthwhileQuestion, isWorldScienceTopicName } from '../../shared/thought-topics'
 import { cleanWonderWhat, placeAllDone, recentWonderOf, wonderIsHereThing, wonderPlaceOf } from '../../shared/wonders'
-import { sayFitsAct, singlePlaceOf } from '../../shared/say'
+import { narrationForAct, plainBecauseFor, sayFitsAct, singlePlaceOf } from '../../shared/say'
 import { LOOKUP_CAP_WHY, lookupCapReached, lookupRepeatsWonder } from '../../shared/questions'
 import { journalHasBlockEntry } from './journal-window'
 import { openProjectOf, projectPlaceOf, projectStepFits } from '../../shared/projects'
@@ -40,6 +40,10 @@ export type Chosen = {
   doing: string
   because: string
   say: string
+  /** true when his own narration named another act/place and was repaired now */
+  sayRepaired?: boolean
+  /** the narration words as the model gave them, before repair */
+  sayOriginal?: string
   think: string
   next: string
   intention: 'keep' | 'change'
@@ -290,19 +294,28 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
   const recent = view.state.decisions ?? []
   // parameters, per action, checked against the real world
   if (name === 'walk') {
-    const to = placeNamed(String(params.to ?? params.place ?? params.at ?? params.what ?? ''))
+    let to = placeNamed(String(params.to ?? params.place ?? params.at ?? params.what ?? ''))
     if (!to)
       return {
         decision: null,
         why: `walk needs "to" with a real place in it: ${YARD_PLACES.map((p) => p.name).join(', ')}`,
       }
     if (to === f.place) return { decision: null, why: `you are already at ${String(params.to ?? params.at)}` }
+    if (!can.some((o) => o.name === 'walk' && (!o.param || o.param === to))) {
+      // A walk is still the act he chose. When the list offers only another
+      // walk now (for example the forced walk to real work), the walk keeps
+      // that offered real place instead of letting the whole answer fall.
+      const offeredWalks = can.filter((o) => o.name === 'walk' && o.param && o.param !== f.place)
+      const picked = offeredWalks.length === 1 ? offeredWalks[0] : null
+      const pickedKey = picked ? placeNamed(String(picked.param ?? '')) : ''
+      if (!pickedKey)
+        return {
+          decision: null,
+          why: `a walk to ${YARD_PLACES.find((p) => p.key === to)?.name ?? to} is not offered now. Choose a place on the list`,
+        }
+      to = pickedKey
+    }
     params.to = to
-    if (!can.some((o) => o.name === 'walk' && (!o.param || o.param === to)))
-      return {
-        decision: null,
-        why: `a walk to ${YARD_PLACES.find((p) => p.key === to)?.name ?? to} is not offered now. Choose a place on the list`,
-      }
     // walking back and forth is not work either
     const last = recent.slice(-2)
     if (last.length === 2 && last.every((d) => d.action === 'walk' && d.params?.to === to))
@@ -519,10 +532,31 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
   )
   if (shapeWhy) return { decision: null, why: `that act was just done. ${shapeWhy}` }
 
-  const say = words(r.narration, 20)
-  if (!say) return { decision: null, why: 'narration is empty. Say one line out loud about what you are doing' }
-  if (!sayFitsAct(name, params, say))
-    return { decision: null, why: `narration must describe the act you are doing now (${name}), not a different or later thing: "${say}"` }
+  // His act is his choice. A narration that names an old place or carried
+  // thing is repaired to the act he chose now; only an act he cannot do at all
+  // is dropped, at the action check above. A walk keeps its real destination.
+  const rawSay = words(r.narration, 20)
+  let say = rawSay
+  let sayRepaired = false
+  let sayOriginal = ''
+  const actOffer =
+    name === 'walk'
+      ? can.find((o) => o.name === 'walk' && (!o.param || o.param === params.to)) ?? offer
+      : offer
+  const tryRepairSay = (): boolean => {
+    const fixed = narrationForAct(name, params, String(view.state.place ?? ''), actOffer?.label ?? '')
+    if (!fixed || !sayFitsAct(name, params, fixed)) return false
+    if (!sayRepaired) sayOriginal = rawSay || say
+    say = fixed
+    sayRepaired = true
+    return true
+  }
+  if (!say || !sayFitsAct(name, params, say)) {
+    if (!tryRepairSay())
+      return { decision: null, why: `narration must describe the act you are doing now (${name}), not a different or later thing: "${say}"` }
+  }
+  const targetSayPlace = name === 'walk' ? singlePlaceOf(String(params.to ?? '')) : ''
+  if (targetSayPlace && singlePlaceOf(say) && singlePlaceOf(say) !== targetSayPlace) tryRepairSay()
   let think = words(r.think, 20)
   if (think && sameSentence(think, say)) think = ''
 
@@ -554,7 +588,11 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
   const likeWords = words(likeRaw?.words, 8)
   const likeKind = LIKE_KINDS.includes(likeRaw?.kind as LikeKind) ? (likeRaw?.kind as LikeKind) : null
   const liked = likeKind && likeWords ? { kind: likeKind, words: likeWords } : null
-  const settledBecause = chooseBecause(view.state, name, offer, words(r.because, 14), now)
+  let settledBecause = chooseBecause(view.state, name, offer, words(r.because, 14), now)
+  let walkPlace = name === 'walk' ? singlePlaceOf(String(params.to ?? '')) : ''
+  if (walkPlace && singlePlaceOf(settledBecause.because) && singlePlaceOf(settledBecause.because) !== walkPlace) {
+    settledBecause = { ...settledBecause, because: plainBecauseFor(name, params, walkPlace) }
+  }
   // One real thing per look or examine: say, because and the named thing must
   // agree. A say that names another thing is refused before the act.
   if (name === 'examine' || name === 'look') {
@@ -574,12 +612,12 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
   // One place per decision: say and because name the same place, and a walk
   // names its real destination. A disagreement is refused before the act.
   const sayPlace = singlePlaceOf(say)
-  const becausePlace = singlePlaceOf(settledBecause)
-  const walkPlace = name === 'walk' ? singlePlaceOf(String(params.to ?? '')) : ''
-  if (sayPlace && becausePlace && sayPlace !== becausePlace)
+  const becausePlace = singlePlaceOf(settledBecause.because)
+  if (walkPlace && ((sayPlace && sayPlace !== walkPlace) || (becausePlace && becausePlace !== walkPlace))) {
+    if (!tryRepairSay()) return { decision: null, why: `this walk reaches the ${walkPlace}; name the ${walkPlace} in say and because, not another place` }
+  } else if (sayPlace && becausePlace && sayPlace !== becausePlace) {
     return { decision: null, why: `say and because name different places (${sayPlace} and ${becausePlace}). Use one place for this act` }
-  if (walkPlace && ((sayPlace && sayPlace !== walkPlace) || (becausePlace && becausePlace !== walkPlace)))
-    return { decision: null, why: `this walk reaches the ${walkPlace}; name the ${walkPlace} in say and because, not another place` }
+  }
   // An act serving the open project step names that step's real place.
   const openProject = openProjectOf(view.state)
   if (openProject) {
@@ -635,6 +673,7 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
     doing: words(r.doing, 10) || offer.label,
     because: settledBecause.because,
     say,
+    ...(sayRepaired ? { sayRepaired: true, sayOriginal } : {}),
     think,
     next: words(r.next_intention, 12),
     pace: String(r.pace).toLowerCase() === 'short' || String(r.pace).toLowerCase() === 'deep' || String(r.pace).toLowerCase() === 'normal'

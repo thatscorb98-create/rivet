@@ -181,12 +181,17 @@ export function sayFitsAct(action: unknown, params: Record<string, unknown> | un
   if (act === 'walk') {
     if (planStart.test(raw)) return false
     // A walk say is present tense, names the walk's own real place, and has
-    // no second act such as a later look or paint.
+    // no second act such as a later look or paint. A trailing purpose that
+    // states the work waiting there ("to scrape the stone") is part of the
+    // walk now, not a later act.
     const present = /^i(?:\s+am\s+|'m\s+|\s+)(?:walk|walking|go|going|head|heading|step|stepping|stroll|strolling|wander|wandering|return|returning|enter|entering|cross|crossing|move|moving|leave|leaving|arrive|arriving)\b/i
     if (!present.test(raw)) return false
+    const purpose =
+      /\s+to\s+(?:the\s+)?(?:plant|water|scrape|dig|sow|mend|weed|rake|stack|build|carve|sculpt|smooth|pile|shovel|fill|push|tend|pick|harvest|sweep|clean|paint|write|read|examine|study|find|look|watch|see)\b[^.!?]*[.!?]*$/i
+    const noPurpose = line.replace(purpose, '')
     if (
       /\b(?:see|look|watch|paint|draw|examine|study|find|make|do|get|check|try|sit|stand|write|read|plant|water|pick|tend|rest|think|ponder|wonder|ask|say|eat|drink|carry|fill|build|mend|scrape|weave|dig|sow|rake|weed|stack|carve|sculpt)\b/i.test(
-        line,
+        noPurpose,
       )
     )
       return false
@@ -202,6 +207,51 @@ export function sayFitsAct(action: unknown, params: Record<string, unknown> | un
   const future = line.match(/^i(?:\s+will|'ll)\s+([a-z]+)/i)
   if (future && !own.test(future[1] ?? '') && !own.test(line)) return false
   return true
+}
+
+/** True when a stored or prompt line is an internal scheduler line, not plain memory. */
+export const internalPromptLine = (value: unknown): boolean => {
+  const line = clean(fixSayNames(value))
+  if (!line) return true
+  return /\b(?:waiting|waited|wait)\b[^.!?]*\b(?:five minutes|5 minutes|minutes?)\b[^.!?]*\b(?:complete|finish|done)\b|\buntil the five minutes\b|\bfull five minutes\b|\bthe five minutes to complete\b|\bwaiting the five minutes\b/i.test(
+    line,
+  )
+}
+
+/** A memory line safe to show him: no scheduler tail, no internal wait line. */
+export const cleanRecallLine = (value: unknown): string => {
+  const line = clean(fixSayNames(value))
+  if (!line || internalPromptLine(line)) return ''
+  return line
+    .replace(/\s*·\s*next:\s*.*$/i, '')
+    .replace(/[\s,;:]+$/g, '')
+    .trim()
+}
+
+/**
+ * The plain first-person present line for an act now. Used when his own
+ * narration describes a different place or act from before: the act he chose
+ * stays, and only the sentence is repaired to the real act and place.
+ */
+export function narrationForAct(
+  action: unknown,
+  params: Record<string, unknown> = {},
+  place = '',
+  label = '',
+): string {
+  const name = clean(action).toLowerCase()
+  if (name === 'walk') {
+    const walkLabel = clean(label)
+    if (/^walk\s+to\s+/i.test(walkLabel)) {
+      const line = `I am walking ${walkLabel.replace(/^walk\s+/i, '').replace(/[.!?]+$/g, '').trim()}.`
+      if (sayFitsAct(name, params, line)) return line
+    }
+    const to = clean(params.to ?? params.place ?? params.at ?? params.what ?? '') || clean(place)
+    const phrase = plainActPhrase('walk', { ...params, to }, place).replace(/^walk\b/i, 'walking')
+    return `I am ${phrase}.`
+  }
+  const phrase = plainActPhrase(name, params, place).replace(/[.!?]+$/g, '').trim()
+  return `I ${phrase}.`
 }
 
 /** Place names he can really reach, longest first, with the common labels. */

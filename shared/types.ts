@@ -1044,6 +1044,10 @@ export type DecisionRecord = {
   because: string
   /** what he said about what he was doing */
   say: string
+  /** true when his own narration named an old place or carried thing and was repaired */
+  sayRepaired?: boolean
+  /** the narration words as the model gave them, before repair */
+  sayFrom?: string
   /** what was in his head, which is never the same sentence */
   think: string
   /** what he wants to look into after this */

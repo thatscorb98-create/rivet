@@ -2275,6 +2275,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       state.lastCall = lastCall
       state.calls = [...(state.calls ?? []), lastCall].slice(-KEEP_CALLS)
       chosenNow = pick.chosen
+      if (chosenNow?.sayRepaired) {
+        event(state, 'decide', `${chosenNow.action}: narration repaired from "${chosenNow.sayOriginal ?? ''}" to "${chosenNow.say}"`)
+        args.log(`narration repaired: "${chosenNow.sayOriginal ?? ''}" -> "${chosenNow.say}"`)
+      }
 
       // A request of the person's is never left waiting on a quiet model. When
       // the answer cannot be used and his request is still open, the yard does
@@ -3249,6 +3253,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       // every real act has a real line in its record, even when the yard took
       // the act without words. No feeling and no new act is invented here.
       say: plainWriting(say) || plainSay('', `I ${plainActPhrase(chosen.action, paramsOfAct, doneAt)}`),
+      ...(chosen.sayRepaired ? { sayRepaired: true, sayFrom: chosen.sayOriginal ?? '' } : {}),
       // a thought is kept only for an act that really ran, and it is his own
       // words. An act the yard took without words says what the world answered,
       // so every real act reads as itself in the log and none of them lies.
