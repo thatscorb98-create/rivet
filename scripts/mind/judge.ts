@@ -7,6 +7,7 @@ import { clean, type Judgement } from './judge-facts'
 import { isActLabel } from './act'
 import { tidyGallery, tidyJournal, tidyTitles } from './tidy'
 import { verifyJudgeLike } from '../../shared/interests'
+import { storyFault, storyLineOf } from '../../shared/story'
 
 export type { CycleFacts, Judgement } from './judge-facts'
 export { judgePrompt } from './judge-prompt'
@@ -136,7 +137,11 @@ export function applyJudgement(
   const likedNow = likedWord(j.liked)
   const named = likedNow === true ? verifyJudgeLike(j.likedThing, j.likedKind, facts) : null
   logLine(soul, `${did}${j.next ? ` · next: ${j.next}` : ''}`, likedNow, at, named ?? undefined)
-  soul.memory.ongoing = realWords(j.ongoing || j.next || soul.memory.ongoing)
+  // the story line is one whole first-person sentence about where he is and
+  // what he is doing. A bad candidate never reaches the diary: it is rebuilt
+  // from the real place, activity and waiting ask. `next` is a plan, not a story.
+  const candidate = typeof j.ongoing === 'string' ? j.ongoing.trim() : ''
+  soul.memory.ongoing = candidate && !storyFault(candidate) ? realWords(candidate) : storyLineOf(state)
 
   // no verdict this time means the last one he really gave still stands
   soul.runs.lastVerdict = j.verdict ?? soul.runs.lastVerdict

@@ -41,6 +41,7 @@ import { critique, toPng, type Critique } from './mind/art'
 import { flushPaintQueue, judgePendingPaintings, repairPaintRecords, settlePendingPainting, type SettleResult } from './mind/easel'
 import { repairAnswerReadClaims, traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
+import { storyFault, storyLineOf } from '../shared/story'
 import { claimWorker, paintRunning, runBlock } from './mind/loop'
 import { dropBlankEventRows, moveInternalEventRows } from '../shared/events'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, retainJournal, tidyJournal } from './mind/journal'
@@ -294,6 +295,18 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     return 'skipped'
   }
   state.worker = { run: runId, at: now.toISOString() }
+  // The old stored story line may be a fragment written before the story rule.
+  // Repair it at tick start from the real place, activity and waiting ask, and
+  // save it at once so the next live read already has the whole sentence.
+  if (String(soul.memory.ongoing ?? '').trim() && storyFault(soul.memory.ongoing)) {
+    const repaired = storyLineOf(state)
+    if (repaired && repaired !== soul.memory.ongoing) {
+      const before = soul.memory.ongoing
+      soul.memory.ongoing = repaired
+      saveSoul(soul)
+      console.log(`story: repaired the story-so-far line from "${before}" to "${repaired}"`)
+    }
+  }
   // One-time repair at tick start: closed unjudged service-failure drawings that
   // still exist in state move into the paint queue instead of sitting lost.
   const paintRepair = repairPaintRecords(state, now, (line) => console.log(`  ${line}`))

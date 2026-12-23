@@ -16,7 +16,8 @@ import { requestRows } from '../shared/requests'
 import type { SandboxWork } from '../shared/sandbox'
 import type { YardChange } from '../shared/changes'
 import { stripLineOf, topLineOf } from '../shared/words'
-import { becauseSentence } from '../shared/say'
+import { becauseSentence, plainBecauseFor } from '../shared/say'
+import { diaryLineBad, storyFault, storyLineOf } from '../shared/story'
 import { repairMeterText } from '../shared/meter'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
 
@@ -884,17 +885,30 @@ export async function startEnclosure(): Promise<void> {
     const rows: [string, string][] = []
     const place = spotOf(String(s.place ?? 'middle') as Parameters<typeof spotOf>[0])
     const said = noise(s.activity) ? '' : s.activity
-    const now = topLineOf(place.label, said)
+    const shown = topLineOf(place.label, said)
+    // Good lines stay byte for byte; only a broken line gets a real fallback.
+    const now = diaryLineBad(shown) ? `standing at ${place.label}` : shown
     if (now) rows.push(['Right now', now])
     const why = [...(s.decisions ?? [])].reverse().find((d) => String(d.because ?? '').trim())
-    if (why) rows.push(['Why he is going there', String(why.because).trim().replace(/[\s.]+$/, '')])
-    const ongoing = String(s.soul?.memory?.ongoing ?? '').trim()
+    if (why) {
+      let reason = String(why.because).trim().replace(/[\s.]+$/, '')
+      if (diaryLineBad(reason)) {
+        const built = plainBecauseFor(why.action, (why.params ?? {}) as Record<string, unknown>, place.label).replace(/[\s.]+$/, '')
+        reason = diaryLineBad(built) ? '' : built
+      }
+      if (reason) rows.push(['Why he is going there', reason])
+    }
+    let ongoing = String(s.soul?.memory?.ongoing ?? '').trim()
+    if (ongoing && storyFault(ongoing)) {
+      const built = storyLineOf(s)
+      ongoing = storyFault(built) ? '' : built
+    }
     if (ongoing) rows.push(['The story so far', ongoing])
-    const wish = [...(s.wishes ?? [])].reverse().find((w) => w && !w.done && w.status !== 'built' && String(w.text ?? '').trim())
+    const wish = [...(s.wishes ?? [])].reverse().find((w) => w && !w.done && w.status !== 'built' && String(w.text ?? '').trim() && !diaryLineBad(w.text))
     if (wish) rows.push(['What he wants to do', String(wish.text).trim().replace(/[\s.]+$/, '')])
-    const openAsk = askRows(s).find((r) => r.status === 'open')
+    const openAsk = askRows(s).find((r) => r.status === 'open' && !diaryLineBad(r.text))
     if (openAsk) rows.push(['A question he keeps asking', openAsk.text])
-    const lastJournal = [...(s.journal ?? [])].reverse().find((j) => j && String(j.text ?? '').trim() && !noise(j.text))
+    const lastJournal = [...(s.journal ?? [])].reverse().find((j) => j && String(j.text ?? '').trim() && !noise(j.text) && !diaryLineBad(j.text))
     if (lastJournal) rows.push(['The latest change', String(lastJournal.text).trim().replace(/[\s.]+$/, '')])
     const sig = rows.map(([label, text]) => `${label}|${text}`).join('\n')
     if (host.dataset.sig === sig) return
