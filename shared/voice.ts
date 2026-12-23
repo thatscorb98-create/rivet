@@ -43,15 +43,13 @@ const repairOwnBodySegment = (segment: string): string => {
     })
 }
 
-export const repairOwnBodyOwnership = (raw: unknown): string => {
-  const text = String(raw ?? '')
-  if (!text) return text
+const mapOutsideQuotes = (text: string, map: (segment: string) => string): string => {
   let out = ''
   let plain = ''
   let quote = ''
   const flush = (): void => {
     if (!plain) return
-    out += repairOwnBodySegment(plain)
+    out += map(plain)
     plain = ''
   }
   for (let i = 0; i < text.length; i += 1) {
@@ -92,6 +90,72 @@ export const repairOwnBodyOwnership = (raw: unknown): string => {
   }
   flush()
   return out
+}
+
+export const repairOwnBodyOwnership = (raw: unknown): string => {
+  const text = String(raw ?? '')
+  if (!text) return text
+  return mapOutsideQuotes(text, repairOwnBodySegment)
+}
+
+const ownBodyBug = (segment: string): boolean =>
+  new RegExp(
+    `\\byour\\s+(own\\s+)?(${OWN_BODY_NOUN})\\b|\\byourself\\b|\\bwhat you (made|make|built|painted|carved|wove|wrote|drew|created)\\b`,
+    'i',
+  ).test(segment)
+
+const asFirstPersonWord = (word: string, source: string): string => {
+  const cap = source[0] === source[0]?.toUpperCase() && source[0] !== source[0]?.toLowerCase()
+  return cap ? `${word[0]!.toUpperCase()}${word.slice(1)}` : word
+}
+
+const OBJECT_PREPS = 'of|to|for|with|at|from|about|around|near|beside|behind|before|after|toward|towards|against|into|onto|upon|over|under|between|without|within|by|on|in|like|unlike'
+const OBJECT_VERBS = 'tell|told|give|gave|show|showed|ask|asked|help|helped|let|make|made|keep|kept|find|found|see|saw|hear|heard|watch|watched|call|called|bring|brought|take|took|hand|handed|leave|left|put|teach|taught|meet|met|greet|greeted|stop|stopped|wake|woke|pass|passed|reach|reached|catch|caught|pay|paid|serve|served|join|joined|follow|followed|lead|led|guide|guided|remind|reminded|reminds'
+const toOwnFirstPersonSegment = (segment: string): string => {
+  if (!segment) return segment
+  return segment
+    .replace(/\b(?:you're|you’re)\b/gi, 'I am')
+    .replace(/\b(?:you've|you’ve)\b/gi, 'I have')
+    .replace(/\b(?:you'll|you’ll)\b/gi, 'I will')
+    .replace(/\b(?:you'd|you’d)\b/gi, 'I would')
+    .replace(/\byourself\b/gi, (m) => asFirstPersonWord('myself', m))
+    .replace(/\byours\b/gi, (m) => asFirstPersonWord('mine', m))
+    .replace(/\byour\b/gi, (m) => asFirstPersonWord('my', m))
+    .replace(new RegExp(`\\b(${OBJECT_PREPS})\\s+you\\b`, 'gi'), (_m, prep: string) => `${prep} me`)
+    .replace(new RegExp(`\\b(${OBJECT_VERBS})\\s+you\\b`, 'gi'), (_m, verb: string) => `${verb} me`)
+    .replace(/\byou\b/gi, 'I')
+}
+
+/**
+ * A memory row is given back to him as his own memory. When it still holds
+ * second-person words for his own body, the whole row becomes his first person:
+ * "You stood still ... out of your hands" is "I stood still ... out of my hands".
+ * Quoted spans stay exactly as they are, and a row with no own-body bug is
+ * returned byte for byte.
+ */
+export const repairMemoryRow = (raw: unknown): string => {
+  const text = String(raw ?? '')
+  if (!text) return text
+  let bug = false
+  mapOutsideQuotes(text, (segment) => {
+    if (ownBodyBug(segment)) bug = true
+    return segment
+  })
+  if (!bug) return text
+  let secondPerson = false
+  let checked = false
+  mapOutsideQuotes(text, (segment) => {
+    if (!checked) {
+      const part = segment.trimStart()
+      if (part) {
+        checked = true
+        secondPerson = /^(?:You|Your|You're|You’ve|You'll|You'd)\b/i.test(part)
+      }
+    }
+    return segment
+  })
+  if (secondPerson) return mapOutsideQuotes(text, toOwnFirstPersonSegment)
+  return repairOwnBodyOwnership(text)
 }
 
 /** Fix the past-tense time-of-day break: "while it is deep night" -> "in the deep night". */

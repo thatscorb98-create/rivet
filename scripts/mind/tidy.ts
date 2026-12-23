@@ -1,5 +1,5 @@
 import type { CreatureState } from '../../shared/types'
-import { repairOwnBodyOwnership } from '../../shared/voice'
+import { repairMemoryRow, repairOwnBodyOwnership } from '../../shared/voice'
 import { localDateKey } from './apply'
 import { isActLabel, plainWriting, realWords, wholeTitle } from '../../shared/words'
 import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, plainActPhrase, titleMemoryPhrase, titleMidCapital, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, repairDecisionSay, plainSay, plainSaySubject, reasonHasFixedTail, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../../shared/say'
@@ -222,26 +222,39 @@ export function tidyOwnBody(
   soul?: { memory?: { innerLife?: { answers?: { id?: string; at?: string; words?: string }[] } } } | null,
 ): number {
   let changed = 0
-  const fix = (obj: Record<string, unknown> | null | undefined, key: string): void => {
+  const fixAs = (
+    obj: Record<string, unknown> | null | undefined,
+    key: string,
+    repair: (text: string) => string,
+  ): void => {
     if (!obj) return
     const before = obj[key]
     if (typeof before !== 'string' || !before) return
-    const after = repairOwnBodyOwnership(before)
+    const after = repair(before)
     if (after !== before) {
       obj[key] = after
       changed += 1
     }
   }
-  const fixRows = (rows: unknown, keys: string[]): void => {
+  const fix = (obj: Record<string, unknown> | null | undefined, key: string): void =>
+    fixAs(obj, key, repairOwnBodyOwnership)
+  const fixRows = (rows: unknown, keys: string[], repair: (text: string) => string = repairOwnBodyOwnership): void => {
     if (!Array.isArray(rows)) return
     for (const row of rows) {
       if (!row || typeof row !== 'object') continue
       const rec = row as Record<string, unknown>
-      for (const key of keys) fix(rec, key)
+      for (const key of keys) fixAs(rec, key, repair)
     }
   }
   fixRows(state.answers, ['words'])
   fixRows(soul?.memory?.innerLife?.answers, ['words'])
+  // Memory rows given back to him as his own: second-person own-body wording
+  // becomes first person all the way through, keeping at and kind.
+  fixRows((state as unknown as { memory?: unknown }).memory, ['text'], repairMemoryRow)
+  fixRows(state.decisions, ['result'], repairMemoryRow)
+  for (const d of state.decisions ?? []) {
+    if (d && typeof d === 'object') fixRows((d as unknown as { memories?: unknown }).memories, ['text'], repairMemoryRow)
+  }
   // recentSay: string rows and object copies keep their at
   const recent = (state as unknown as { recentSay?: unknown }).recentSay
   if (Array.isArray(recent)) {

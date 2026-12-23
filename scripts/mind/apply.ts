@@ -8,6 +8,7 @@
  */
 
 import { NEEDS, type CreatureState, type Letter } from '../../shared/types'
+import { repairMemoryRow } from '../../shared/voice'
 
 /** His island keeps the owner's clock. Stored times stay UTC; only the reading is local. */
 export const TZ = 'America/New_York'
@@ -71,7 +72,7 @@ export function applyReply(
     state.memory.push({
       at,
       kind: 'quiet',
-      text: 'someone wrote to him, but the signal was quiet. He did not answer',
+      text: repairMemoryRow('someone wrote to him, but the signal was quiet. He did not answer'),
     })
   } else {
     state.resting = false
@@ -79,7 +80,7 @@ export function applyReply(
     state.thoughtAt = at
     state.mood = clamp01(state.mood + 0.04)
     state.energy = clamp01(state.energy - 0.004)
-    state.memory.push({ at, kind: 'heard', text: `answered the person: ${reply}` })
+    state.memory.push({ at, kind: 'heard', text: repairMemoryRow(`answered the person: ${reply}`) })
   }
 
   // a command, or a command with a word, is a real job: it waits for him like a

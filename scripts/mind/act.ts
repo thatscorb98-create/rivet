@@ -60,7 +60,7 @@ import { FAILED_LOOKUP_NOTE, FOUND_LOOKUP_NOTE, FOUND_PART_NOTE, askLookupNote, 
 import { isActLabel, shortLine } from '../../shared/words'
 import { cannotLineFor, questionAnswer, talkAnswer, varyOpening } from '../../shared/answers'
 import { placeLabelOf } from '../../shared/places'
-import { repairOwnBodyOwnership } from '../../shared/voice'
+import { repairMemoryRow, repairOwnBodyOwnership } from '../../shared/voice'
 import { appendTrace, storeDecision } from './trace'
 import { kindOf } from '../../shared/lines'
 import { isSelfPicture, spotOf, type Made, type PendingPainting, type SpotKey } from '../../shared/zoo'
@@ -330,7 +330,7 @@ export function tickClock(state: CreatureState, now: Date): void {
 }
 
 function remember(state: CreatureState, text: string, now: Date): void {
-  state.memory = [...state.memory, { at: now.toISOString(), kind: 'act' as const, text }].slice(-16)
+  state.memory = [...state.memory, { at: now.toISOString(), kind: 'act' as const, text: repairMemoryRow(text) }].slice(-16)
 }
 
 /** The made list, as the page reads it. */

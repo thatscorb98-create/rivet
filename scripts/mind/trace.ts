@@ -1,5 +1,6 @@
 import type { CreatureState, DecisionRecord } from '../../shared/types'
 import { repairDecisionSay } from '../../shared/say'
+import { repairMemoryRow } from '../../shared/voice'
 
 /**
  * One writer for the act trace, with a real order guard.
@@ -247,6 +248,14 @@ export function normalizeActLog(state: CreatureState): void {
 export function storeDecision(state: CreatureState, record: DecisionRecord): DecisionRecord {
   const fixed = { ...record } as unknown as Record<string, unknown>
   repairDecisionSay(fixed, String(record.changes?.place ?? state.place ?? ''))
+  if (typeof fixed.result === 'string' && fixed.result) fixed.result = repairMemoryRow(fixed.result)
+  if (Array.isArray(fixed.memories)) {
+    fixed.memories = (fixed.memories as unknown[]).map((m) => {
+      if (!m || typeof m !== 'object') return m
+      const row = m as Record<string, unknown>
+      return typeof row.text === 'string' && row.text ? { ...row, text: repairMemoryRow(row.text) } : row
+    })
+  }
   const kept = fixed as unknown as DecisionRecord
   state.decisions = [...(state.decisions ?? []), kept].slice(-80)
   return kept

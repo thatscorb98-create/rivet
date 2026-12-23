@@ -114,7 +114,7 @@ import { plainWriting } from '../shared/words'
 import { meterFault, repairMeterText } from '../shared/meter'
 import { becauseSentence, clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
 import { tidyAnswerLength, tidyMeter, tidyOwnBody, tidyPlainText, tidySpeech } from './mind/tidy'
-import { answerCloserOf, answerTenseFault, answerVoiceFault, capAnswerSentences, isBarePlaceSentence, isSelfCommentSentence, lineEndsOnFragment, likeThingVoiceFault, normalizeAnswerTense, repairAnswerText, repairAnswerTense, repairDanglingQuote, repairLikeThing, repairMissingSubject, repairModalTense, repairOwnBodyOwnership, repairStoredLikeThing, repairTenseBreak, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
+import { answerCloserOf, answerTenseFault, answerVoiceFault, capAnswerSentences, isBarePlaceSentence, isSelfCommentSentence, lineEndsOnFragment, likeThingVoiceFault, normalizeAnswerTense, repairAnswerText, repairAnswerTense, repairDanglingQuote, repairLikeThing, repairMemoryRow, repairMissingSubject, repairModalTense, repairOwnBodyOwnership, repairStoredLikeThing, repairTenseBreak, stripTrailingUntilFragment, syncPlanGoalSteps, unsourcedDigitFault } from '../shared/voice'
 import { answerActKeys, answerListRepeatFault, answerRepeatFault, answerSentenceRepeatFault, repairAnswerRepeats, repairAnswerSentenceRepeats, sharedAnswerSentences, worldChangeBlockAt } from '../shared/repeat'
 import { filterAnswerRecentSay, isActSentence, normalizeSaySentence, pickRecentSayCandidate, recentSayOf, rememberRecentSay, repairRecentTailRows, seedRecentSay, splitSaySentences } from '../shared/recent-say'
 import { buildRealDayPage, dayHasRealRows, journalLineFromActs, journalLineFromTrace, journalLineNeedsOutcomeFix, journalLineNeedsProseFix, outcomeSentenceFault, pageEvents, pageIsRealDay, pageTitleIsRealDay } from './mind/pages'
@@ -191,7 +191,7 @@ import {
   wikiSearchUrl,
 } from '../shared/lookup'
 import { applyJudgement, judgePrompt } from './mind/judge'
-import { localDateKey, localHour } from './mind/apply'
+import { applyReply, localDateKey, localHour } from './mind/apply'
 import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
 import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
 import { MAKES_THINGS, REAL_WORK, blockIsFull, comparePlaceSpread, dayBalance, isHighMakingNeed, isRealChangeAct, longestRun, narrowedToWork, placeRowsToday, realActsTodayAtPlace, spreadPlaces, stillRunReason } from './mind/day'
@@ -23628,6 +23628,7 @@ check(643, 'q87 stored repair covers recentSay, journal, dayReflection, trace, w
   s.dayReflection = { day: '2026-12-22', at: '2026-12-22T20:06:00.000Z', text: 'I rested your body.', lines: ['I rested your body.'], leftOpen: 'I kept yourself warm.' }
   s.trace = [{ at: '2026-12-22T20:07:00.000Z', action: 'answer', words: 'I rested your body.' }]
   s.wonders = [{ at: '2026-12-22T20:08:00.000Z', what: 'the sun', found: 'I stood until the cold left your hands.', thought: 'I tried yourself.' }]
+  s.memory = [{ at: '2026-12-22T20:09:00.000Z', kind: 'act', text: 'You stood still until the cold left your hands.' }]
   s.decisions = [{
     at: '2026-12-22T20:09:00.000Z',
     say: 'I held your hands.',
@@ -23656,15 +23657,17 @@ check(643, 'q87 stored repair covers recentSay, journal, dayReflection, trace, w
     return `the wonder lines were not repaired: ${JSON.stringify(s.wonders[0])}`
   if (s.decisions[0].say !== 'I held my hands.' || s.decisions[0].because !== 'I needed my body warm.' || s.decisions[0].think !== 'I told myself.')
     return `his decision lines were not repaired: ${JSON.stringify(s.decisions[0])}`
-  if (s.decisions[0].result !== 'You stood still until the cold left your hands.' || s.decisions[0].memories[0].text !== 'You stood still until the cold left your hands.')
-    return 'the world second-person rows were changed'
+  if (s.memory[0].text !== 'I stood still until the cold left my hands.' || s.memory[0].at !== '2026-12-22T20:09:00.000Z' || s.memory[0].kind !== 'act')
+    return `the memory row was not repaired as first person with its at: ${JSON.stringify(s.memory[0])}`
+  if (s.decisions[0].result !== 'I stood still until the cold left my hands.' || s.decisions[0].memories[0].text !== 'I stood still until the cold left my hands.')
+    return `the decision memory rows were not repaired as first person: ${JSON.stringify(s.decisions[0])}`
   if (tidyOwnBody(s, soul) !== 0) return 'the stored body repair is not idempotent'
   return null
 })
 
-// Check 644: the full q87 live fixture has no first-person own-body bug left,
-// keeps the quoted notice, and leaves the world's second-person rows alone.
-check(644, 'q87 fixture leaves no first-person your hands or yourself and keeps the quoted You are not free unchanged', () => {
+// Check 644: the full q87 live fixture has no own-body bug left in answers or
+// memory rows, keeps the quoted notice, and leaves clean rows alone.
+check(644, 'q87 fixture leaves no your hands or yourself in answers and memory rows and keeps the quoted You are not free unchanged', () => {
   const original = JSON.parse(readFileSync('scripts/fixtures/q87-your-hands.json', 'utf8')) as any
   const s = JSON.parse(JSON.stringify(original)) as any
   const soul = defaultSoul() as any
@@ -23672,12 +23675,17 @@ check(644, 'q87 fixture leaves no first-person your hands or yourself and keeps 
   const journalQuote = (original.journal ?? []).find((j: any) => /'You are not free'/.test(j.text ?? ''))
   if (!journalQuote) return 'the q87 fixture lost its quoted notice board line'
   const worldRow = original.decisions.find((d: any) => /You stood still in the sun/.test(d.result ?? ''))
-  if (!worldRow) return 'the q87 fixture lost its world second-person row'
+  if (!worldRow) return 'the q87 fixture lost its old second-person sun row'
   if (!tidyOwnBody(s, soul)) return 'the q87 fixture stored body repair changed nothing'
   const still = /your\s+(hands?|body)\b|\byourself\b|\bwhat you made\b/i
   const scan = (rows: any[], keys: string[], label: string): string | null => {
     for (const r of rows ?? []) for (const k of keys) if (typeof r?.[k] === 'string' && still.test(r[k])) return `${label} still holds second-person own-body text: ${r[k]}`
     return null
+  }
+  let memHit: string | null = null
+  for (const d of s.decisions ?? []) {
+    const m = scan(d.memories ?? [], ['text'], 'decision memories')
+    if (m) memHit = m
   }
   const hit =
     scan(s.answers, ['words'], 'answers') ||
@@ -23687,12 +23695,169 @@ check(644, 'q87 fixture leaves no first-person your hands or yourself and keeps 
     scan(s.dayReflections ?? [], ['text', 'leftOpen'], 'dayReflections') ||
     scan(s.dayCloses ?? [], ['text', 'leftOpen'], 'dayCloses') ||
     scan(s.trace ?? [], ['words'], 'trace') ||
-    scan(s.wonders ?? [], ['found', 'thought'], 'wonders')
+    scan(s.wonders ?? [], ['found', 'thought'], 'wonders') ||
+    scan(s.memory ?? [], ['text'], 'memory') ||
+    scan(s.decisions ?? [], ['result'], 'decisions result') ||
+    memHit
   if (hit) return hit
   const afterQuote = s.journal.find((j: any) => j.at === journalQuote.at)
   if (!afterQuote || afterQuote.text !== journalQuote.text) return 'the quoted You are not free journal row changed'
-  if (s.decisions.find((d: any) => d.at === worldRow.at)?.result !== worldRow.result) return 'the world second-person result changed'
+  const wantResult = String(worldRow.result).replace(/^You\b/, 'I').replace(/your hands/g, 'my hands')
+  if (s.decisions.find((d: any) => d.at === worldRow.at)?.result !== wantResult)
+    return `the q87 old sun result was not turned into his first person: ${s.decisions.find((d: any) => d.at === worldRow.at)?.result}`
   if (tidyOwnBody(s, soul) !== 0) return 'the q87 fixture body repair is not idempotent'
+  return null
+})
+
+// Check 645: q88 stored memory repair converts the live state.memory,
+// decisions[].result and decisions[].memories rows to his first person, keeps
+// their ats and kinds, deletes nothing, and leaves rows without the bug alone.
+check(645, 'q88 live memory repair turns second-person own-body rows into first person, keeps ats, deletes nothing, and leaves own-voice rows byte-identical', () => {
+  const original = JSON.parse(readFileSync('scripts/fixtures/q88-own-memory.json', 'utf8')) as any
+  const s = JSON.parse(JSON.stringify(original)) as any
+  const bug = /your\s+(hands?|body)\b|\byourself\b|\bwhat you made\b/i
+  const memAt = '2026-12-22T23:27:32.571Z'
+  const memBefore = s.memory.find((m: any) => m.at === memAt)
+  if (!memBefore || memBefore.text !== 'You stood still in the sun at the house until the cold went out of your hands.')
+    return `the q88 fixture lost its state.memory row: ${JSON.stringify(memBefore)}`
+  const resultAt = '2026-12-22T22:40:51.334Z'
+  const resultBefore = s.decisions.find((d: any) => d.at === resultAt)
+  if (!resultBefore || !bug.test(resultBefore.result ?? '')) return 'the q88 fixture lost its decisions.result row'
+  if (!s.decisions.some((d: any) => (d.memories ?? []).some((m: any) => bug.test(m.text ?? ''))))
+    return 'the q88 fixture lost its decisions.memories rows'
+  const memLen = s.memory.length
+  const decLen = s.decisions.length
+  const memCounts = s.decisions.map((d: any) => (d.memories ?? []).length)
+  const ats = s.decisions.map((d: any) => d.at)
+  const memAts = s.memory.map((m: any) => `${m.at}|${m.kind}`)
+  if (!tidyOwnBody(s)) return 'the q88 stored memory repair changed nothing'
+  if (s.memory.length !== memLen || s.decisions.length !== decLen) return 'the stored repair deleted a memory or decision row'
+  if (s.decisions.some((d: any, i: number) => d.at !== ats[i])) return 'a decision row lost its at'
+  if (s.memory.some((m: any, i: number) => `${m.at}|${m.kind}` !== memAts[i])) return 'a memory row lost its at or kind'
+  if (s.decisions.some((d: any, i: number) => (d.memories ?? []).length !== memCounts[i])) return 'a decision lost a memories row'
+  const memAfter = s.memory.find((m: any) => m.at === memAt)
+  if (memAfter.text !== 'I stood still in the sun at the house until the cold went out of my hands.')
+    return `the state.memory row was not repaired as first person: ${memAfter.text}`
+  const resultAfter = s.decisions.find((d: any) => d.at === resultAt)
+  if (resultAfter.result !== 'I stood still in the sun at the bench in the park until the cold went out of my hands.')
+    return `the decisions.result row was not repaired as first person: ${resultAfter.result}`
+  const oldCopy = original.decisions.find((d: any) => d.at === resultAt)?.memories?.[0]
+  if (oldCopy && bug.test(oldCopy.text) && resultAfter.memories?.[0]?.text !== 'I stood still in the sun at the bench in the park until the cold went out of my hands.')
+    return `the decisions.memories row was not repaired as first person: ${JSON.stringify(resultAfter.memories?.[0])}`
+  const originalFirst = original.decisions.find((d: any) => /^I\b/.test(d.result ?? '') && !bug.test(d.result ?? ''))
+  if (!originalFirst) return 'the q88 fixture has no already first-person decision row'
+  const firstAfter = s.decisions.find((d: any) => d.at === originalFirst.at)
+  if (!firstAfter || firstAfter.result !== originalFirst.result) return 'an already first-person decision result changed'
+  for (let i = 0; i < original.decisions.length; i += 1) {
+    if (!bug.test(original.decisions[i].result ?? '') && s.decisions[i].result !== original.decisions[i].result)
+      return `a decision result without the bug changed at index ${i}`
+  }
+  for (let i = 0; i < original.memory.length; i += 1) {
+    if (!bug.test(original.memory[i].text ?? '') && s.memory[i].text !== original.memory[i].text)
+      return `a memory row without the bug changed at index ${i}`
+  }
+  if (s.memory.some((m: any) => bug.test(m.text ?? ''))) return 'state.memory still holds the own-body bug'
+  if (s.decisions.some((d: any) => bug.test(d.result ?? ''))) return 'decisions.result still holds the own-body bug'
+  for (const d of s.decisions) if ((d.memories ?? []).some((m: any) => bug.test(m.text ?? ''))) return 'decisions.memories still holds the own-body bug'
+  if (tidyOwnBody(s) !== 0) return 'the q88 stored memory repair is not idempotent'
+  return null
+})
+
+// Check 646: quoted spans never change, a row with the bug only inside a quote
+// stays byte-identical, and an already first-person row stays byte-identical.
+check(646, 'q88 memory repair keeps quoted spans and already first-person rows byte-identical', () => {
+  const raw =
+    'You remembered \'You are not free\' and washed your hands while the board said "what you made" stays. Then you kept yourself warm.'
+  const want =
+    'I remembered \'You are not free\' and washed my hands while the board said "what you made" stays. Then I kept myself warm.'
+  const got = repairMemoryRow(raw)
+  if (got !== want) return `the second-person memory repair gave: ${got}`
+  if (repairMemoryRow(got) !== got) return 'the memory repair is not idempotent'
+  const already =
+    "I read the notice 'You are not free' and kept my hands still. I remembered your last message and your request."
+  if (repairMemoryRow(already) !== already) return `an already first-person memory row changed: ${repairMemoryRow(already)}`
+  const quotedOnly = "You read 'your hands' on the board and sat down."
+  if (repairMemoryRow(quotedOnly) !== quotedOnly) return `a quote-only memory row changed: ${repairMemoryRow(quotedOnly)}`
+  const firstBug =
+    'I stood still in the sun at the house until the cold went out of your hands. I kept your request.'
+  const firstWant =
+    'I stood still in the sun at the house until the cold went out of my hands. I kept your request.'
+  if (repairMemoryRow(firstBug) !== firstWant) return `the first-person body repair gave: ${repairMemoryRow(firstBug)}`
+  return null
+})
+
+// Check 647: fresh act memory, applyReply memory and storeDecision result and
+// memories all pass through the same repair and cannot store old stock wording.
+check(647, 'q88 fresh act, reply and decision writers store first-person memory without the old stock wording', () => {
+  const now = new Date('2026-12-22T12:00:00Z')
+  const s = blank()
+  s.place = 'house'
+  s.hour = 12
+  s.day = 16
+  const run = perform({ state: s, soul: defaultSoul(), action: 'sun', params: {}, now, secs: 60, madeDir: made })
+  if (!run.success) return `the sun act failed: ${run.message}`
+  const mem = s.memory[s.memory.length - 1]
+  const wantSun = 'I stood still in the sun at the house until the cold went out of my hands.'
+  if (!mem || mem.text !== wantSun) return `the fresh act memory row stored: ${JSON.stringify(mem)}`
+  if (/your\s+(hands?|body)\b|\byourself\b|\bwhat you made\b/i.test(mem.text)) return `the fresh act memory still has the bug: ${mem.text}`
+  const storeState = blank() as any
+  storeState.decisions = []
+  const rawRecord = {
+    at: '2026-12-22T12:01:00.000Z',
+    consider: '',
+    notice: '',
+    interest: '',
+    action: 'sun',
+    params: {},
+    because: '',
+    say: '',
+    think: '',
+    next: '',
+    ok: true,
+    result: 'You stood still in the sun at the house until the cold went out of your hands.',
+    memories: [
+      {
+        kind: 'memory',
+        text: 'You stood still in the sun at the house until the cold went out of your hands.',
+        why: 'it is quiet and dim, like I feel now',
+        feeling: 'calm',
+        source: 'memory',
+      },
+    ],
+    secs: 20,
+    model: 'stub',
+  }
+  const got = storeDecision(storeState, rawRecord as never)
+  if (got.result !== wantSun) return `storeDecision stored result: ${got.result}`
+  if (got.memories?.[0]?.text !== wantSun) return `storeDecision stored memory: ${JSON.stringify(got.memories?.[0])}`
+  if (got.at !== rawRecord.at || storeState.decisions[0]?.at !== rawRecord.at) return 'storeDecision lost the decision at'
+  const replied = applyReply(blank(), 'hello', "I held your hands and read 'You are not free'.", now)
+  const heard = replied.memory[replied.memory.length - 1]
+  const wantHeard = "answered the person: I held my hands and read 'You are not free'."
+  if (!heard || heard.text !== wantHeard) return `applyReply stored memory: ${JSON.stringify(heard)}`
+  if (replied.letters[replied.letters.length - 1]?.text !== 'hello') return 'applyReply changed Corbin\'s message'
+  return null
+})
+
+// Check 648: the full q88 fixture leaves zero own-body hits in the memory rows
+// fed to him and keeps the newest answer and quoted notice unchanged.
+check(648, 'q88 fixture has zero own-body hits in memory rows and keeps the newest answer and quoted notice byte-identical', () => {
+  const original = JSON.parse(readFileSync('scripts/fixtures/q88-own-memory.json', 'utf8')) as any
+  const s = JSON.parse(JSON.stringify(original)) as any
+  const bug = /your\s+(hands?|body)\b|\byourself\b|\bwhat you made\b/i
+  const newestBefore = [...original.answers].sort((a: any, b: any) => String(b.at).localeCompare(String(a.at)))[0]
+  const quotesBefore = (original.journal ?? []).filter((j: any) => /You are not free/.test(j.text ?? '')).map((j: any) => ({ at: j.at, text: j.text }))
+  if (!newestBefore || bug.test(newestBefore.words ?? '')) return 'the q88 fixture newest answer is not clean'
+  if (!tidyOwnBody(s)) return 'the q88 fixture memory repair changed nothing'
+  if ((s.memory ?? []).some((m: any) => bug.test(m.text ?? ''))) return 'state.memory still holds the own-body bug'
+  if ((s.decisions ?? []).some((d: any) => bug.test(d.result ?? ''))) return 'decisions.result still holds the own-body bug'
+  for (const d of s.decisions ?? []) if ((d.memories ?? []).some((m: any) => bug.test(m.text ?? ''))) return 'decisions.memories still holds the own-body bug'
+  const newestAfter = [...s.answers].sort((a: any, b: any) => String(b.at).localeCompare(String(a.at)))[0]
+  if (!newestAfter || newestAfter.at !== newestBefore.at || newestAfter.id !== newestBefore.id || newestAfter.words !== newestBefore.words)
+    return `the newest answer changed: ${JSON.stringify(newestAfter)}`
+  const quotesAfter = (s.journal ?? []).filter((j: any) => quotesBefore.some((q: any) => q.at === j.at)).map((j: any) => ({ at: j.at, text: j.text }))
+  if (JSON.stringify(quotesAfter) !== JSON.stringify(quotesBefore)) return 'the quoted You are not free journal rows changed'
+  if (tidyOwnBody(s) !== 0) return 'the q88 fixture memory repair is not idempotent'
   return null
 })
 
