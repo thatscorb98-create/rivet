@@ -865,8 +865,10 @@ export type CreatureState = {
   paintTries?: PaintTry[]
   /** the eyes did not answer: the picture waits and no new paint try runs before this time */
   paintWaitUntil?: string | null
-  /** the real steps of the last few decisions, for the page */
+  /** the visible real steps of the last few decisions, for the page and the feed */
   events?: CognitiveEvent[]
+  /** scheduler and worker bookkeeping; kept for pacing reads and debugging, never shown in the feed */
+  internalEvents?: CognitiveEvent[]
   /** one record per decision, newest last, kept short */
   decisions?: DecisionRecord[]
   /** the thing he is in the middle of, which he may drop */
@@ -1007,6 +1009,8 @@ export type CognitiveEvent = {
   model?: string
   ms?: number
   tokens?: number
+  /** true for scheduler or worker bookkeeping that never shows in the visible feed */
+  internal?: boolean
 }
 
 /** A real thing he made: a page, a painting, a built wish or a board pin. */

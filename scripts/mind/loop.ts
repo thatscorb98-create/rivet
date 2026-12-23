@@ -24,6 +24,7 @@ import { reasonForAct as ownReasonForAct, reasonRecord, wantMatchesAct } from '.
 import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf } from './pull'
 import { carryQuestion, lookupCapReached, lookupIdeaOf, nextQuestion } from '../../shared/questions'
 import { redact } from '../../shared/redact'
+import { moveInternalEventRows } from '../../shared/events'
 import {
   becauseUsedForSameAct,
   changeReasonOf,
@@ -233,6 +234,19 @@ function event(state: CreatureState, kind: EventKind, text: string, extra: Parti
   state.events = [...(state.events ?? []), { at, kind, text: text.replace(/\s+/g, ' ').slice(0, 240), ...extra }].slice(
     -MAX_EVENTS,
   )
+}
+
+/** Scheduler or worker bookkeeping: kept for debugging, never in the visible feed. */
+function internalEvent(state: CreatureState, kind: EventKind, text: string, extra: Partial<CognitiveEvent> = {}): void {
+  const at = new Date().toISOString()
+  const row: CognitiveEvent = {
+    at,
+    kind,
+    text: text.replace(/\s+/g, ' ').slice(0, 240),
+    internal: true,
+    ...extra,
+  }
+  state.internalEvents = [...(state.internalEvents ?? []), row].slice(-80)
 }
 
 /**
@@ -975,6 +989,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   const { state, soul, now, blockSecs } = args
   // The record is always oldest to newest before a block reads or adds to it.
   normalizeActLog(state)
+  // Old scheduler and worker rows stay in his file for debugging, but move
+  // beside the visible feed so they never show there again.
+  moveInternalEventRows(state)
   // A repeated "already tried" refusal in this open part stays blocked across
   // blocks, so the same act is never picked again for the rest of the part.
   collectBlockedActs(state)
@@ -1192,7 +1209,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   state.resting = false
   state.worker = { run: state.worker?.run ?? 'local', at: blockStart.toISOString() }
 
-  event(state, 'worker', `the worker started a block of ${blockSecs} seconds`)
+  internalEvent(state, 'worker', `the worker started a block of ${blockSecs} seconds`)
   args.log(`block ${plan.startedAt}: ${plan.goal}`)
   args.checkpoint()
 
@@ -2374,7 +2391,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       } else {
         stopped = 'empty'
         why = 'empty time: nothing in his state asks for another act'
-        event(state, 'decide', why)
+        internalEvent(state, 'decide', why)
         break
       }
     } else {
@@ -3522,7 +3539,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   state.ticks = (state.ticks ?? 0) + 1
   tickClock(state, clockNow())
   state.lastTick = clockNow().toISOString()
-  event(state, 'worker', `the block closed: ${summary}`)
+  internalEvent(state, 'worker', `the block closed: ${summary}`)
 
   return { decisions, covered, calls: modelCalls, stopped, last, why }
 }

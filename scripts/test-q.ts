@@ -195,7 +195,7 @@ import { applyJudgement, judgePrompt } from './mind/judge'
 import { applyReply, localDateKey, localHour } from './mind/apply'
 import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
 import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
-import { MAKES_THINGS, REAL_WORK, blockIsFull, comparePlaceSpread, dayBalance, isHighMakingNeed, isRealChangeAct, longestRun, narrowedToWork, pacingToday, placeRowsToday, realActsTodayAtPlace, spreadPlaces, stillRunReason } from './mind/day'
+import { MAKES_THINGS, REAL_WORK, blockIsFull, comparePlaceSpread, dayBalance, isHighMakingNeed, isRealChangeAct, longestRun, narrowedToWork, mostlyPacingToday, pacingToday, placeRowsToday, realActsTodayAtPlace, spreadPlaces, stillRunReason } from './mind/day'
 import { BED_THIRST_HOURS, GARDEN_STAGE_HOURS, GARDEN_TEND_BOOST, bedRipe, bedStageKey, bedStageOf, bedsOf, dryBedHours, syncWorld } from '../shared/world'
 import { localChosen } from './mind/loop'
 import { noticeOf } from './mind/notice'
@@ -24308,6 +24308,83 @@ await checkAsync(657, 'q92 asks panel renders one real row per live ask and no b
     if (!waiting && hasForm) return `a done row has an answer box: ${row.text}`
   }
   if (total > 3 && !/id="requestShowMore"/.test(renderAskList(s, 3))) return 'the live ask list lost Show more'
+  return null
+})
+
+// Check 658: after a block closes on empty time, the visible event feed holds
+// no scheduler or worker bookkeeping row, while the internal rows stay for
+// debugging and the trace-based pacing rule still reads its data.
+await checkAsync(658, 'q93 visible feed has no block closed or empty time row after an empty-time block, and pacing stays readable', async () => {
+  const s = JSON.parse(readFileSync('scripts/fixtures/q93-event-feed.json', 'utf8')) as any
+  const before = pacingToday(s)
+  const beforePacing = mostlyPacingToday(s)
+  const beforeTrace = (s.trace ?? []).length
+  const answer = JSON.stringify({
+    consider: 'the park is open',
+    notice: 'the big tree',
+    interest: 'the work',
+    action: { name: 'shift', params: {} },
+    doing: 'moving something to a new place',
+    because: 'I want to make something real with my hands',
+    narration: 'I am moving something to a new place.',
+    think: 'I want to make something real.',
+    next_intention: 'continue',
+    intention: 'keep',
+  })
+  const realFetch = globalThis.fetch
+  let answered = false
+  globalThis.fetch = (async (input: unknown, init?: unknown) => {
+    const url = String(input)
+    if (!/chat\/completions/.test(url)) return (realFetch as any)(input, init)
+    const body = JSON.parse(String((init as { body?: string } | undefined)?.body ?? '{}') || '{}')
+    const sys = String(body?.messages?.[0]?.content ?? '')
+    if (!/WHAT YOU CAN DO NOW/.test(sys)) return (realFetch as any)(input, init)
+    answered = true
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: answer }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 10 } }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    )
+  }) as typeof fetch
+  let out: Awaited<ReturnType<typeof runBlock>>
+  try {
+    writeFileSync(modeFile, 'normal')
+    out = await runBlock({
+      state: s,
+      soul: defaultSoul(),
+      now: new Date('2026-12-23T01:53:40.000Z'),
+      madeDir: mkdtempSync(join(tmpdir(), 'q93-')),
+      blockSecs: 300,
+      budgetMs: 15_000,
+      checkpoint: () => {},
+      log: () => {},
+    })
+  } finally {
+    globalThis.fetch = realFetch
+    writeFileSync(modeFile, 'normal')
+  }
+  if (!answered) return 'the q93 block made no model call'
+  if (out.stopped !== 'empty') return `the q93 block did not close on empty time: ${out.stopped} (${out.why})`
+  const visible = s.events ?? []
+  const hidden = visible.filter((e: any) => /the block closed|empty time|the worker started/i.test(String(e.text ?? '')))
+  if (hidden.length) return `the visible feed still holds scheduler or worker bookkeeping: ${hidden[0].kind}: ${hidden[0].text}`
+  const internal = s.internalEvents ?? []
+  if (!internal.some((e: any) => /^the block closed:/.test(String(e.text ?? ''))))
+    return 'the internal field lost the block closed row'
+  if (!internal.some((e: any) => /^empty time:/.test(String(e.text ?? ''))))
+    return 'the internal field lost the empty time row'
+  if (internal.some((e: any) => e.internal !== true)) return 'an internal bookkeeping row is not marked internal'
+  if (!visible.length) return 'the visible event feed was blanked out'
+  const kinds = new Set(visible.map((e: any) => e.kind))
+  for (const kind of ['decide', 'validate', 'act', 'result', 'observe', 'memory']) {
+    if (!kinds.has(kind)) return `the visible feed lost his real ${kind} rows`
+  }
+  if ((s.trace ?? []).length < beforeTrace)
+    return `the trace lost its pacing rows: ${beforeTrace} -> ${(s.trace ?? []).length}`
+  const after = pacingToday(s)
+  if (!(after.rows > 0) || !Number.isFinite(after.share) || after.realChange <= 0 || after.quiet < before.quiet)
+    return `the pacing numbers do not read after the block: ${JSON.stringify(after)}`
+  if (typeof mostlyPacingToday(s) !== 'boolean' || typeof beforePacing !== 'boolean')
+    return 'mostlyPacingToday does not read the state'
   return null
 })
 
