@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 17,
   "mood": 1,
-  "energy": 0.92,
+  "energy": 0.939,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.045,
+    "making": 0,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "walking to the workbench corner",
+  "activity": "sawing a board at the workbench",
   "place": "workbench",
   "spot": {
     "x": 4.5,
@@ -156,9 +156,9 @@
   "hour": 9.07,
   "localDate": "2026-12-23",
   "lastAction": "workbench",
-  "lastResult": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools.",
-  "thought": "Sitting on the porch chair, I watch the light on the house.",
-  "thoughtAt": "2026-12-23T14:03:34.652Z",
+  "lastResult": "You sawed one board to length in the workbench corner. 219 cuts are squared on the bench.",
+  "thought": "saw a board",
+  "thoughtAt": "2026-12-23T14:04:39.601Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-23T14:03:03.111Z",
@@ -168,7 +168,8 @@
     "steps": [
       "walking to the house",
       "sit down",
-      "walk to the workbench corner to saw a board"
+      "walk to the workbench corner to saw a board",
+      "saw a board"
     ],
     "step": 0,
     "move": "house",
@@ -207,9 +208,19 @@
         "look": "the workbench corner",
         "startedAt": "2026-12-23T14:04:19.378Z",
         "endedAt": "2026-12-23T14:04:39.378Z"
+      },
+      {
+        "at": "workbench",
+        "do": "saw a board",
+        "secs": 42,
+        "anim": "reach",
+        "tool": "a hammer",
+        "look": "the workbench and the board",
+        "startedAt": "2026-12-23T14:04:39.601Z",
+        "endedAt": "2026-12-23T14:05:21.601Z"
       }
     ],
-    "decided": 3,
+    "decided": 4,
     "day": "2026-12-23",
     "parts": [
       {
@@ -370,7 +381,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I walk to the workbench this time",
+    "partNote": "I saw a board at the workbench this time",
     "daySource": "model",
     "dayMadeAt": "2026-12-23T05:01:02.066Z",
     "carry": {
@@ -616,11 +627,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-23T13:50:41.110Z",
-      "kind": "act",
-      "text": "You looked at the statue of path. It is at step 5 of 5. The sand holds 1 hole and 1 mound. The bucket is empty on the edge, and the wheelbarrow is loaded on the plot."
-    },
-    {
       "at": "2026-12-23T13:51:03.591Z",
       "kind": "act",
       "text": "You scraped the chisel along the side of the stone. The marks are small and they stay."
@@ -694,6 +700,11 @@
       "at": "2026-12-23T14:04:19.378Z",
       "kind": "act",
       "text": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
+    },
+    {
+      "at": "2026-12-23T14:04:39.601Z",
+      "kind": "act",
+      "text": "You sawed one board to length in the workbench corner. 219 cuts are squared on the bench."
     }
   ],
   "letters": [
@@ -964,12 +975,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-23T13:41:07.712Z",
-      "day": 17,
-      "kind": "thought",
-      "text": "Sitting on the porch chair, I watch the light on the house."
-    },
-    {
       "at": "2026-12-23T13:42:13.147Z",
       "day": 17,
       "kind": "thought",
@@ -1034,6 +1039,12 @@
       "day": 17,
       "kind": "thought",
       "text": "Sitting on the porch chair, I watch the light on the house."
+    },
+    {
+      "at": "2026-12-23T14:04:39.601Z",
+      "day": 17,
+      "kind": "thought",
+      "text": "saw a board"
     }
   ],
   "places": {
@@ -1089,11 +1100,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.949,
-    "energy": 0.92,
-    "wonder": 0.965,
-    "joy": 0.95,
-    "calm": 0.49
+    "fullness": 0.959,
+    "energy": 0.939,
+    "wonder": 0.955,
+    "joy": 0.94,
+    "calm": 0.48
   },
   "frustration": 0,
   "project": {
@@ -1137,7 +1148,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools.",
+    "last": "You sawed one board to length in the workbench corner. 219 cuts are squared on the bench.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1156,10 +1167,10 @@
         "seed": "beans",
         "plantedAt": "2026-12-23T05:11:01.425Z",
         "growth": 1,
-        "hoursGrown": 9.361553888888889,
+        "hoursGrown": 9.367171388888888,
         "waterings": 2,
         "lastWateredAt": "2026-12-23T12:36:38.989Z",
-        "at": "2026-12-23T14:04:19.378Z",
+        "at": "2026-12-23T14:04:39.601Z",
         "picked": 25,
         "pickedAt": "2026-12-23T05:10:29.205Z",
         "tends": 1,
@@ -1300,11 +1311,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-23T07:37:29.778Z",
-        "growth": 0.9670666666666672,
-        "hoursGrown": 6.447111111111105,
+        "growth": 0.9679092916666672,
+        "hoursGrown": 6.452728611111104,
         "waterings": 1,
         "lastWateredAt": "2026-12-23T07:37:29.778Z",
-        "at": "2026-12-23T14:04:19.378Z",
+        "at": "2026-12-23T14:04:39.601Z",
         "picked": 20,
         "pickedAt": "2026-12-23T07:29:17.012Z",
         "tends": 0,
@@ -1424,7 +1435,7 @@
         "picked": 13
       }
     ],
-    "at": "2026-12-23T14:04:19.378Z",
+    "at": "2026-12-23T14:04:39.601Z",
     "work": [
       {
         "at": "2026-12-22T06:21:46.449Z",
@@ -1572,7 +1583,7 @@
         "mendbridge": 2,
         "layfire": 1,
         "mendplank": 2,
-        "sawboard": 1,
+        "sawboard": 2,
         "tightenvice": 1
       }
     },
@@ -1581,9 +1592,9 @@
     "landmarks": {
       "workbench": {
         "planed": 220,
-        "sawn": 218,
+        "sawn": 219,
         "fixed": 217,
-        "lastAt": "2026-12-23T13:42:13.147Z"
+        "lastAt": "2026-12-23T14:04:39.601Z"
       },
       "firepit": {
         "kindled": 212,
@@ -9564,7 +9575,7 @@
     }
   ],
   "picture": "painting-1798034435026",
-  "signalsSeenId": 20780,
+  "signalsSeenId": 20781,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9755,60 +9766,9 @@
   ],
   "worker": {
     "run": "51350269921-b2",
-    "at": "2026-12-23T14:04:19.385Z"
+    "at": "2026-12-23T14:04:39.607Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T14:01:32.814Z",
-      "kind": "decide",
-      "text": "picklegacy: the yard is being cleaned, no model call"
-    },
-    {
-      "at": "2026-12-23T14:01:32.815Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-23T14:01:32.816Z",
-      "kind": "decide",
-      "text": "picklegacy: Something out there wants a closer look and I have the time.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-23T14:01:32.816Z",
-      "kind": "validate",
-      "text": "picklegacy is allowed now, 37 seconds"
-    },
-    {
-      "at": "2026-12-23T14:01:32.825Z",
-      "kind": "act",
-      "text": "clear the old yard clutter (37 s)"
-    },
-    {
-      "at": "2026-12-23T14:01:32.825Z",
-      "kind": "result",
-      "text": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old"
-    },
-    {
-      "at": "2026-12-23T14:01:32.825Z",
-      "kind": "observe",
-      "text": "The yard is clean, the path is swept, and nothing old stands out of place."
-    },
-    {
-      "at": "2026-12-23T14:01:32.825Z",
-      "kind": "memory",
-      "text": "kept: You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was"
-    },
-    {
-      "at": "2026-12-23T14:02:10.849Z",
-      "kind": "observe",
-      "text": "You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer. — The last thing you did: You cleared 1 old"
-    },
-    {
-      "at": "2026-12-23T14:03:06.393Z",
-      "kind": "observe",
-      "text": "It is day 17, 09:03. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside."
-    },
     {
       "at": "2026-12-23T14:03:14.346Z",
       "kind": "model",
@@ -9964,6 +9924,57 @@
       "at": "2026-12-23T14:04:19.385Z",
       "kind": "memory",
       "text": "kept: You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
+    },
+    {
+      "at": "2026-12-23T14:04:39.574Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (453/754 quiet, share 0.60, 192 real change), so the act is real work here: shift, sawboard, carve"
+    },
+    {
+      "at": "2026-12-23T14:04:39.598Z",
+      "kind": "observe",
+      "text": "You are at the workbench corner. A sturdy workbench with a vice, a saw and a board of tools. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Rea"
+    },
+    {
+      "at": "2026-12-23T14:04:39.598Z",
+      "kind": "decide",
+      "text": "arrival: sawboard at workbench"
+    },
+    {
+      "at": "2026-12-23T14:04:39.600Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-23T14:04:39.601Z",
+      "kind": "decide",
+      "text": "sawboard: Something out there wants a closer look and I have the time.",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T14:04:39.601Z",
+      "kind": "validate",
+      "text": "sawboard is allowed now, 42 seconds"
+    },
+    {
+      "at": "2026-12-23T14:04:39.607Z",
+      "kind": "act",
+      "text": "saw a board (42 s)"
+    },
+    {
+      "at": "2026-12-23T14:04:39.607Z",
+      "kind": "result",
+      "text": "You sawed one board to length in the workbench corner. 219 cuts are squared on the bench."
+    },
+    {
+      "at": "2026-12-23T14:04:39.607Z",
+      "kind": "observe",
+      "text": "Sawdust is on the bench top and the cut end sits square."
+    },
+    {
+      "at": "2026-12-23T14:04:39.607Z",
+      "kind": "memory",
+      "text": "kept: You sawed one board to length in the workbench corner. 219 cuts are squared on the bench."
     }
   ],
   "lastCall": {
@@ -9976,69 +9987,21 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools.",
+    "action": "sawboard",
+    "message": "You sawed one board to length in the workbench corner. 219 cuts are squared on the bench.",
     "changes": {
-      "place": "workbench"
+      "sawn": 219,
+      "place": "workbench",
+      "station": "the workbench"
     },
     "observations": [
-      "Close by: the workbench corner, a bench with a vice, a saw and a board of tools; the stack of boards, four boards squared up along the workbench corner."
+      "Sawdust is on the bench top and the cut end sits square."
     ],
-    "timestamp": "2026-12-23T14:04:19.378Z",
-    "secs": 20
+    "timestamp": "2026-12-23T14:04:39.601Z",
+    "secs": 42
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-23T12:51:55.130Z",
-      "startedAt": "2026-12-23T12:51:55.130Z",
-      "endedAt": "2026-12-23T12:51:55.130Z",
-      "changes": {
-        "pondered": "the park notice board",
-        "place": "park"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "ponder",
-      "params": {},
-      "because": "I want to sit and think at the park",
-      "say": "I sit and think at the park",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You stood still at the open park and turned the park notice board over. Nothing came of it, and that was the point.",
-      "learned": "There is nothing to show for this, and nothing is needed.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I sit and think at the park",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I kept wondering \"does the jetty at night show me a path forward or just a reflection of waiting?\", so I went to the computer and looked it up. I read that the Jetty review - could this be the new Happy Valley. It left me feeling joy.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "the clay pot — squared up on the house plot, empty, a crack down one side.",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "painting",
-          "text": "the greenhouse",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 37,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-23T12:52:35.007Z",
       "startedAt": "2026-12-23T12:52:35.007Z",
@@ -14305,6 +14268,57 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T14:04:39.601Z",
+      "startedAt": "2026-12-23T14:04:39.601Z",
+      "endedAt": "2026-12-23T14:04:39.601Z",
+      "changes": {
+        "sawn": 219,
+        "place": "workbench",
+        "station": "the workbench"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "sawboard",
+      "params": {},
+      "because": "I want to saw a board at the workbench",
+      "say": "I saw a board at the workbench",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You sawed one board to length in the workbench corner. 219 cuts are squared on the bench.",
+      "learned": "Sawdust is on the bench top and the cut end sits square.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I saw a board at the workbench",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I am Rivet, a small robot bird in my little world, and at 08:30 on day 17 I am looking at my own day. Today I wrote this in my journal: \"I moved the pot, carried to a new place at the house, because i want to walk to the garden bed and plant more beans, and I looked at the notebook. I want to see what the tools can do. What stays on my mind is the porch of the house. Right now joy is the strongest of what I feel. Ahead of me is my work on bean row and greens.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "the seat by the water",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "painting",
+          "text": "the soil condition",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 42,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -14693,20 +14707,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-23T13:29:20.915Z",
-      "action": "shift",
-      "what": "I carry the cracked clay pot across the yard to",
-      "place": "house",
-      "felt": {
-        "fullness": 98,
-        "energy": 92,
-        "wonder": 91,
-        "joy": 97,
-        "calm": 49
-      },
-      "said": "I carry the cracked clay pot to the garden bed"
-    },
     {
       "at": "2026-12-23T13:30:04.956Z",
       "action": "walk",
@@ -15251,9 +15251,23 @@
         "calm": 49
       },
       "said": "walk to the workbench corner to saw a board"
+    },
+    {
+      "at": "2026-12-23T14:04:39.601Z",
+      "action": "sawboard",
+      "what": "saw a board",
+      "place": "workbench",
+      "felt": {
+        "fullness": 96,
+        "energy": 94,
+        "wonder": 96,
+        "joy": 94,
+        "calm": 48
+      },
+      "said": "saw a board"
     }
   ],
-  "lastLine": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools.",
+  "lastLine": "saw a board",
   "chat": [
     {
       "at": "2026-12-16T00:44:04.392Z",
@@ -15663,7 +15677,7 @@
       "requestId": "q-1797974305408"
     }
   ],
-  "activityAt": "2026-12-23T14:04:19.378Z",
+  "activityAt": "2026-12-23T14:04:39.601Z",
   "ask": {
     "at": "2026-12-22T13:56:03.398Z",
     "text": "how does stating 'You are not free' change my understanding of making choices?",
@@ -16214,10 +16228,10 @@
       "seed": "beans",
       "plantedAt": "2026-12-23T05:11:01.425Z",
       "growth": 1,
-      "hoursGrown": 9.361553888888889,
+      "hoursGrown": 9.367171388888888,
       "waterings": 2,
       "lastWateredAt": "2026-12-23T12:36:38.989Z",
-      "at": "2026-12-23T14:04:19.378Z",
+      "at": "2026-12-23T14:04:39.601Z",
       "picked": 25,
       "pickedAt": "2026-12-23T05:10:29.205Z",
       "tends": 1,
@@ -16358,11 +16372,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-23T07:37:29.778Z",
-      "growth": 0.9670666666666672,
-      "hoursGrown": 6.447111111111105,
+      "growth": 0.9679092916666672,
+      "hoursGrown": 6.452728611111104,
       "waterings": 1,
       "lastWateredAt": "2026-12-23T07:37:29.778Z",
-      "at": "2026-12-23T14:04:19.378Z",
+      "at": "2026-12-23T14:04:39.601Z",
       "picked": 20,
       "pickedAt": "2026-12-23T07:29:17.012Z",
       "tends": 0,
@@ -16543,15 +16557,6 @@
     "scrapes": 292
   },
   "trace": [
-    {
-      "at": "2026-12-23T05:01:02.066Z",
-      "action": "dream",
-      "place": "studio",
-      "words": "I saw the seed longer in a blue dream at studio",
-      "source": "seed longer",
-      "sourceKind": "day",
-      "formedAt": "2026-12-23T05:01:02.066Z"
-    },
     {
       "at": "2026-12-23T05:01:02.067Z",
       "action": "answer",
@@ -22101,6 +22106,12 @@
       "at": "2026-12-23T14:04:19.378Z",
       "action": "walk",
       "place": "workbench"
+    },
+    {
+      "at": "2026-12-23T14:04:39.601Z",
+      "action": "sawboard",
+      "place": "workbench",
+      "station": "the workbench"
     }
   ],
   "sitting": null,
@@ -46869,6 +46880,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-23T14:04:39.601Z",
+      "sentence": "I saw a board at the workbench this time"
+    },
+    {
       "at": "2026-12-23T14:04:19.378Z",
       "sentence": "I walk to the workbench this time"
     },
@@ -47103,10 +47118,6 @@
     {
       "at": "2026-12-23T09:39:56.079Z",
       "sentence": "The pot stayed at the house."
-    },
-    {
-      "at": "2026-12-23T09:39:56.079Z",
-      "sentence": "I sat at the porch of the house and looked out over the yard in the deep night."
     }
   ],
   "existenceBeats": {
