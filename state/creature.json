@@ -157,12 +157,12 @@
   "localDate": "2026-12-22",
   "lastAction": "journal",
   "lastResult": "You looked at the notebook. The last line you wrote: \"I am Rivet, a small robot bird in my little world, and at 19:30 on day 16 I am looking at my own day. Today I cleared 1 \".",
-  "thought": "looking at the notebook",
-  "thoughtAt": "2026-12-23T01:24:34.441Z",
+  "thought": "I cleared the yard and read my note. Now I sit at the water seat.",
+  "thoughtAt": "2026-12-23T01:23:25.358Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-23T01:23:25.172Z",
-  "ticks": 11100,
+  "lastTick": "2026-12-23T01:25:39.938Z",
+  "ticks": 11101,
   "plan": {
     "goal": "make something real with my hands",
     "steps": [
@@ -173,10 +173,10 @@
     "step": 0,
     "move": "journal",
     "startedAt": "2026-12-23T01:23:28.172Z",
-    "endsAt": "2026-12-23T01:28:28.172Z",
-    "outcome": "running",
+    "endsAt": "2026-12-23T01:24:54.441Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: notebook shows \"I am Rivet, a small robot bird in my little world, and at 19:30 on day 16 I am looking at my own day. Today I cleared 1\". yard is clean, no clutter. sitting at water seat, ready for five‑minute sit",
     "acts": [
       {
         "at": "journal",
@@ -576,7 +576,8 @@
         }
       ]
     },
-    "carry": null
+    "carry": null,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -8464,7 +8465,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 19860,
+  "signalsSeenId": 19861,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -8653,32 +8654,8 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person answered your request \"a light to see the bean in the dark\" on day 2026-12-22 in his own words: \"The small lantern by the door is yours tonight. Carry it to the bean and see it in the dark.\". He answered you. Take it as settled and act on it."
   ],
-  "worker": {
-    "run": "51217151201-b3",
-    "at": "2026-12-23T01:24:34.448Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-23T01:21:59.190Z",
-      "kind": "observe",
-      "text": "You are at the house. The door of your house, and the step in front of it. — Your body is doing this: I walked to the house, in through its open door, and stopped inside at the table."
-    },
-    {
-      "at": "2026-12-23T01:21:59.190Z",
-      "kind": "decide",
-      "text": "arrival: stand at house"
-    },
-    {
-      "at": "2026-12-23T01:21:59.191Z",
-      "kind": "decide",
-      "text": "high making need: shift is a real change act at house"
-    },
-    {
-      "at": "2026-12-23T01:21:59.193Z",
-      "kind": "decide",
-      "text": "shift: I want to make something real with my hands",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-23T01:21:59.193Z",
       "kind": "validate",
@@ -8864,6 +8841,26 @@
       "at": "2026-12-23T01:24:34.448Z",
       "kind": "memory",
       "text": "kept: You looked at the notebook. The last line you wrote: \"I am Rivet, a small robot bird in my little world, and at 19:30 on"
+    },
+    {
+      "at": "2026-12-23T01:24:54.792Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (308/400 quiet, share 0.77, 41 real change), so the act is real work here: page, page, shift"
+    },
+    {
+      "at": "2026-12-23T01:24:56.442Z",
+      "kind": "observe",
+      "text": "You are at the journaling place. An open room on the street with a desk, a stool, a notebook and an open door. — Your body is doing this: looking at the notebook."
+    },
+    {
+      "at": "2026-12-23T01:24:56.442Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-23T01:24:56.443Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 77 of 300 seconds: walk to the journaling place to read an older note back; clear the old yard clutter; looking at the notebook"
     }
   ],
   "lastCall": {
@@ -15369,11 +15366,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-22T21:03:44.020Z",
-      "action": "stand",
-      "place": "stones"
-    },
-    {
       "at": "2026-12-22T21:03:52.245Z",
       "action": "like",
       "place": "journal",
@@ -18251,6 +18243,14 @@
       "at": "2026-12-23T01:21:59.193Z",
       "action": "shift",
       "place": "house"
+    },
+    {
+      "at": "2026-12-23T01:23:25.358Z",
+      "action": "like",
+      "place": "journal",
+      "thing": "the journaling place",
+      "words": "journaling place",
+      "source": "shelf"
     },
     {
       "at": "2026-12-23T01:23:35.966Z",
@@ -37818,18 +37818,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-23T01:24:34.441Z",
-      "sentence": "I look closely at the journal"
-    },
-    {
-      "at": "2026-12-23T01:23:56.805Z",
-      "sentence": "I look at what is in front of me"
-    },
-    {
-      "at": "2026-12-23T01:23:35.966Z",
-      "sentence": "I walk to the journal this time"
-    },
-    {
       "at": "2026-12-23T01:19:39.464Z",
       "sentence": "The yard stayed as it was."
     },
@@ -38056,6 +38044,18 @@
     {
       "at": "2026-12-22T21:09:37.402Z",
       "sentence": "I sat at the street bench and looked out over the yard in the late afternoon."
+    },
+    {
+      "at": "2026-12-22T21:09:37.402Z",
+      "sentence": "I went to the garden bed and cleared the last old piece of yard clutter."
+    },
+    {
+      "at": "2026-12-22T21:03:52.245Z",
+      "sentence": "I cleared the clutter."
+    },
+    {
+      "at": "2026-12-22T21:03:52.245Z",
+      "sentence": "The clutter was gone."
     }
   ],
   "existenceBeats": {
