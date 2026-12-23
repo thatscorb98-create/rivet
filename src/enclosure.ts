@@ -800,11 +800,7 @@ export async function startEnclosure(): Promise<void> {
       const meta = r.kind === 'request' ? `asked ${esc(r.day)} · ${esc(r.about)}` : `asked ${esc(r.day)}`
       return `<li class="mind ${open ? 'thought' : 'action'} wantRow" data-kind="${tag}" data-status="${status}"><span class="tag wantBadge ${status}">${status}</span><span class="what">${esc(r.text)}</span><em>${meta}</em>${told}${form}</li>`
     }
-    const openRows = shown.filter((r) => r.status === 'waiting')
-    const doneRows = shown.filter((r) => r.status === 'done')
-    let html = ''
-    if (openRows.length) html += `<li class="askGroup">waiting</li>${openRows.map(rowHtml).join('')}`
-    if (doneRows.length) html += `<li class="askGroup">done</li>${doneRows.map(rowHtml).join('')}`
+    let html = shown.map(rowHtml).join('')
     if (rows.length > shown.length)
       html += '<li class="askMore"><button class="tiny" id="requestShowMore" type="button">Show more</button></li>'
     list.innerHTML = html
