@@ -23903,4 +23903,149 @@ check(650, 'q89 fresh day with recent real work still allows a quiet act', () =>
   return null
 })
 
+// Check 651: q90 live fixture is mostly pacing and a real change act ran only
+// about one minute ago; pressure must still hold and the next act must be real.
+check(651, 'q90 mostly pacing day still pushes real work one minute after a real act ran', () => {
+  const s = JSON.parse(readFileSync('scripts/fixtures/q90-real-work-holds.json', 'utf8')) as any
+  if (s.lastTick !== '2026-12-23T00:39:15.007Z') return `the q90 fixture tick is ${s.lastTick}`
+  if ((s.trace ?? []).length !== 400) return `the q90 fixture has ${(s.trace ?? []).length} trace rows`
+  const making = Number(s.needs?.making ?? 0)
+  if (making >= 0.6) return `the q90 fixture making need is ${making}, not below the old mark`
+  const p = pacingToday(s)
+  if (p.rows !== 400) return `pacing reads ${p.rows} rows today, expected 400`
+  if (!(p.share >= 0.6)) return `pacing quiet share is ${p.share.toFixed(3)}, not mostly pacing`
+  if (!(p.quietSinceWork >= 1)) return `quiet acts since last real change is ${p.quietSinceWork}`
+  if (!(p.minutesSinceWork < 5)) return `last real change act was ${p.minutesSinceWork.toFixed(2)} minutes ago, not about one minute`
+  if (!isHighMakingNeed(s)) return `the mostly pacing day stood down at making ${making}`
+  const off = offersOf({ state: s, soul: defaultSoul() }, new Date('2026-12-23T00:40:00.000Z'))
+  const first = off.can[0] as any
+  if (!first || !isRealChangeAct(first.name)) return `the next offer is ${first?.name}, not real work`
+  if (!isWorkPlace(String(s.place ?? ''))) return `the next real act is not at a work place: ${s.place}`
+  return null
+})
+
+// Check 652: the forced walk is in the prompt act list, worded for the
+// validator, so a walk answer is accepted and no refusal row is written.
+await checkAsync(652, 'q90 forced walk is in the prompt act list so a walk answer writes no refusal row', async () => {
+  const s = JSON.parse(readFileSync('scripts/fixtures/q90-real-work-holds.json', 'utf8')) as any
+  s.needs = { ...(s.needs ?? {}), making: 0.8 }
+  const now = new Date('2026-12-23T00:40:00.000Z')
+  const prior = new Set((s.events ?? []).map((e: any) => `${e.at}|${e.text}`))
+  const realFetch = globalThis.fetch
+  let walkDest = ''
+  let sawForcedWalk = ''
+  globalThis.fetch = (async (input: unknown, init?: unknown) => {
+    const url = String(input)
+    if (!/chat\/completions/.test(url)) return (realFetch as any)(input, init)
+    const raw = String((init as { body?: string } | undefined)?.body ?? '')
+    let body: any = {}
+    try {
+      body = JSON.parse(raw)
+    } catch {
+      body = {}
+    }
+    const sys = String(body?.messages?.[0]?.content ?? '')
+    if (!/WHAT YOU CAN DO NOW/.test(sys)) return (realFetch as any)(input, init)
+    const m = sys.match(/^- walk: walk to (.+?) \(.+\)\. The reason: real work waits there:/m)
+    if (m) {
+      const place = placeNamed(m[1])
+      if (place) {
+        sawForcedWalk = m[1]
+        walkDest = place
+        const answer = {
+          consider: 'the day has been mostly pacing and the work waits across the yard',
+          notice: 'the yard lies open in front of me',
+          interest: 'what waits at the work place',
+          action: { name: 'walk', params: { to: m[1] } },
+          doing: 'walking across the yard to do real work',
+          because: 'I want to make something real with my hands',
+          narration: `I am walking to ${m[1]} now.`,
+          think: 'real work waits there for me',
+          next_intention: 'do the real work there',
+          intention: 'keep',
+          task: null,
+          pace: null,
+        }
+        return new Response(
+          JSON.stringify({ choices: [{ message: { content: JSON.stringify(answer) }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 10 } }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+    }
+    // Old code without the forced walk in the prompt: answer like the live
+    // refusal row did, with a walk the narrowed list does not offer.
+    const fallback = {
+      consider: 'I want to cross the yard',
+      notice: 'the workbench corner is across the yard',
+      interest: 'the workbench corner',
+      action: { name: 'walk', params: { to: 'the workbench corner' } },
+      doing: 'walking across the yard',
+      because: 'I want to see what is there',
+      narration: 'I am walking to the workbench corner now.',
+      think: 'what waits over there',
+      next_intention: 'look there',
+      intention: 'keep',
+      task: null,
+      pace: null,
+    }
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: JSON.stringify(fallback) }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 10 } }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    )
+  }) as typeof fetch
+  try {
+    writeFileSync(modeFile, 'normal')
+    await runBlock({
+      state: s,
+      soul: defaultSoul(),
+      now,
+      madeDir: made,
+      blockSecs: 300,
+      budgetMs: 15_000,
+      checkpoint: () => {},
+      log: () => {},
+    })
+  } finally {
+    globalThis.fetch = realFetch
+    writeFileSync(modeFile, 'normal')
+  }
+  const request = String(s.lastCall?.request ?? '')
+  if (!/^- walk: walk to .+ \(.+\)\. The reason: real work waits there:/m.test(request))
+    return 'the forced walk was not in the prompt act list'
+  if (!sawForcedWalk || !walkDest) return 'the walk answer was not taken from the offered forced walk'
+  const newRefusals = (s.events ?? []).filter(
+    (e: any) => !prior.has(`${e.at}|${e.text}`) && /the answer could not be used/.test(String(e.text ?? '')),
+  )
+  if (newRefusals.length) return `a refusal row was still written: ${newRefusals[0].text}`
+  const walked = (s.trace ?? []).find(
+    (r: any) => String(r.at ?? '') >= '2026-12-23T00:40:00.000Z' && r.action === 'walk' && r.place === walkDest,
+  )
+  if (!walked) return `the accepted forced walk to ${walkDest} did not reach the trace`
+  return null
+})
+
+// Check 653: a fresh day with a low quiet share stands down and still allows
+// quiet acts freely, even after quiet rows since the last real change act.
+check(653, 'q90 fresh day with a low quiet share still allows quiet acts freely', () => {
+  const s = JSON.parse(readFileSync('scripts/fixtures/q90-real-work-holds.json', 'utf8')) as any
+  s.needs = { ...(s.needs ?? {}), making: 0.2, rest: 0.1, quiet: 0.1 }
+  s.feelings = { ...(s.feelings ?? {}), energy: 0.8 }
+  s.trace = []
+  for (let i = 0; i < 30; i += 1) {
+    s.trace.push({ at: new Date(Date.parse('2026-12-23T00:20:00.000Z') + i * 20_000).toISOString(), action: 'paint', place: 'studio' })
+  }
+  for (let i = 0; i < 4; i += 1) {
+    s.trace.push({ at: new Date(Date.parse('2026-12-23T00:36:00.000Z') + i * 20_000).toISOString(), action: i % 2 ? 'look' : 'ponder', place: 'house' })
+  }
+  const p = pacingToday(s)
+  if (!(p.share < 0.6)) return `the fresh day quiet share is ${p.share.toFixed(3)}, not below the pacing line`
+  if (!(p.quietSinceWork >= 1)) return 'the fresh day has no quiet rows since the last real change act'
+  if (isHighMakingNeed(s)) return 'the fresh day with a low quiet share still reads as high making need'
+  const off = offersOf({ state: s, soul: defaultSoul() }, new Date('2026-12-23T00:40:00.000Z'))
+  const quietNames = new Set(['look', 'ponder', 'porch', 'sit', 'examine', 'sky', 'wonder'])
+  if (!off.can.some((o) => quietNames.has(String(o.name))))
+    return `the fresh day offered no quiet act: ${off.can.map((o) => o.name).join(', ')}`
+  return null
+})
+
 runQ75Checks()

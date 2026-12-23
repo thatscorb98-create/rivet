@@ -70,7 +70,7 @@ import { isOutsideWorldScienceQuestion, isQuestionThought, isWorthwhileQuestion,
 import { settlePendingPainting, type JudgeFn } from './easel'
 import { newestWork, readWork, takeLines, workOf } from './work'
 import { goalAction, pickOffer, placeFor, realActs, workAt } from './rhythm'
-import { blockIsFull, comparePlaceSpread, isHighMakingNeed, isRealChangeAct, narrowedToWork, owesMaking, REAL_WORK, stillRunReason, STILL } from './day'
+import { blockIsFull, comparePlaceSpread, isHighMakingNeed, isRealChangeAct, narrowedToWork, owesMaking, pacingToday, REAL_WORK, stillRunReason, STILL } from './day'
 import { ensureWorkflow, freeTimeActs, noteWorkflowFailure, noteWorkflowSuccess, skipBlockedAct } from './workflow'
 import { statueOf } from '../../shared/statue'
 import { likeLean, likeWeight, nextSmallGoal } from './likes'
@@ -1428,10 +1428,13 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       const act = highMaking
         ? pick.acts.find((o) => isRealChangeAct(o.name)) ?? pick.acts[0]
         : pick.acts.find((o) => o.name !== 'pots') ?? pick.acts[0]
+      const spot = YARD_PLACES.find((q) => q.key === pick.d) ?? YARD_PLACES.find((q) => q.key === 'middle')
+      const placeName = spot?.name ?? pick.d
+      const placeLine = spot?.line ?? 'open ground'
       return {
         name: 'walk',
-        label: `walk to ${pick.d} to ${act.label}`,
-        line: `walk to ${pick.d} to ${act.label}`,
+        label: `walk to ${placeName} to ${act.label}`,
+        line: `walk to ${placeName} (${placeLine}). The reason: real work waits there: ${act.label}`,
         secs: 20,
         needsParam: false,
         param: pick.d,
@@ -1625,8 +1628,21 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const changeHere = highMaking ? allCan.filter((o) => o.name === 'request' || (isRealChangeAct(String(o.name)) && localReady(o))) : []
     if (changeHere.length) {
       can = changeHere
-      const pressure = Number(state.needs?.making ?? 0) >= 0.6 ? 'the making need is high' : 'the day has been mostly pacing'
+      const pressure =
+        Number(state.needs?.making ?? 0) >= 0.6
+          ? 'the making need is high'
+          : (() => {
+              const p = pacingToday(state)
+              return `the day has been mostly pacing (${p.quiet}/${p.rows} quiet, share ${p.share.toFixed(2)}, ${p.realChange} real change)`
+            })()
       eventOnce(state, 'intention', `${pressure}, so the act is real work here: ${can.map((o) => o.name).join(', ')}`)
+    }
+    // The forced walk is an offered act too, not only a fallback after a refusal.
+    // Put the same walk the pacing push will take into the prompt act list, with
+    // the place name and params the validator expects.
+    const forcedWalk = highMaking && !justWalked ? bestWalkOffer() : null
+    if (forcedWalk && !can.some((o) => o.name === 'walk' && (!o.param || o.param === forcedWalk.param))) {
+      can = [...can, forcedWalk]
     }
     // A rest where he stands is the honest fallback, used once in a block and
     // only when no real act anywhere is ready. It is never repeated in a row.
