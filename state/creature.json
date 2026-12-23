@@ -157,12 +157,12 @@
   "localDate": "2026-12-22",
   "lastAction": "house",
   "lastResult": "I stood still in the sun at the porch of the house until the cold went out of my hands.",
-  "thought": "Sitting on the porch chair, I turn the clay pot over and let it be.",
-  "thoughtAt": "2026-12-23T00:34:36.426Z",
+  "thought": "the cold went out of my hands in the sun",
+  "thoughtAt": "2026-12-23T00:33:04.119Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-23T00:33:03.984Z",
-  "ticks": 11078,
+  "lastTick": "2026-12-23T00:36:49.779Z",
+  "ticks": 11079,
   "plan": {
     "goal": "make something real with my hands",
     "steps": [
@@ -175,10 +175,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-23T00:33:07.388Z",
-    "endsAt": "2026-12-23T00:38:07.388Z",
-    "outcome": "running",
+    "endsAt": "2026-12-23T00:35:50.986Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: the porch boards are swept and bare; no pot on it; I am sitting at the water seat with the five-minute timer running; the sun is on the porch",
     "acts": [
       {
         "at": "house",
@@ -599,7 +599,8 @@
       ]
     },
     "carry": null,
-    "sideIntention": "try sit"
+    "sideIntention": "try sit",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -8370,7 +8371,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 19801,
+  "signalsSeenId": 19802,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -8559,32 +8560,8 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person answered your request \"a light to see the bean in the dark\" on day 2026-12-22 in his own words: \"The small lantern by the door is yours tonight. Carry it to the bean and see it in the dark.\". He answered you. Take it as settled and act on it."
   ],
-  "worker": {
-    "run": "51208703399-b2",
-    "at": "2026-12-23T00:35:13.989Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-23T00:33:13.123Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2026-12-23T00:33:13.125Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-23T00:33:13.125Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-23T00:33:13.130Z",
-      "kind": "act",
-      "text": "walking to the house (20 s)"
-    },
     {
       "at": "2026-12-23T00:33:13.130Z",
       "kind": "result",
@@ -8768,6 +8745,26 @@
       "at": "2026-12-23T00:35:13.989Z",
       "kind": "memory",
       "text": "kept: I stood still in the sun at the porch of the house until the cold went out of my hands."
+    },
+    {
+      "at": "2026-12-23T00:35:51.606Z",
+      "kind": "observe",
+      "text": "It is day 16, 19:34. The light is dusk, the sea going dark. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
+    },
+    {
+      "at": "2026-12-23T00:35:51.606Z",
+      "kind": "recall",
+      "text": "mended a patch on the house at the house, because i want to make something real with my hands. it stays there when you go. · next: stay seated the full five minutes at the water seat, then walk to the"
+    },
+    {
+      "at": "2026-12-23T00:35:51.606Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act"
+    },
+    {
+      "at": "2026-12-23T00:35:51.606Z",
+      "kind": "worker",
+      "text": "the block closed: 5 acts over 156 of 300 seconds: walking to the house; look at the porch; sit down; stand and think; stand in the sun"
     }
   ],
   "lastCall": {
@@ -15219,18 +15216,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-22T20:17:18.119Z",
-      "action": "walk",
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "via": "door",
-      "interest": "the house",
-      "pull": "walk",
-      "entered": true,
-      "indoors": true
-    },
-    {
       "at": "2026-12-22T20:17:38.247Z",
       "action": "examine",
       "place": "house",
@@ -18057,6 +18042,14 @@
       "room": "the journaling place",
       "station": "the desk",
       "indoors": true
+    },
+    {
+      "at": "2026-12-23T00:33:04.119Z",
+      "action": "like",
+      "place": "porch",
+      "thing": "the porch of the house",
+      "words": "the porch of the house",
+      "source": "shelf"
     },
     {
       "at": "2026-12-23T00:33:13.125Z",
@@ -37446,26 +37439,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-23T00:35:13.986Z",
-      "sentence": "I stand in the sun this time"
-    },
-    {
-      "at": "2026-12-23T00:34:36.426Z",
-      "sentence": "I sit and think at the porch"
-    },
-    {
-      "at": "2026-12-23T00:33:53.808Z",
-      "sentence": "I sit down at the porch this time"
-    },
-    {
-      "at": "2026-12-23T00:33:33.282Z",
-      "sentence": "I look closely at the house"
-    },
-    {
-      "at": "2026-12-23T00:33:13.125Z",
-      "sentence": "I walk to the house this time"
-    },
-    {
       "at": "2026-12-23T00:14:03.299Z",
       "sentence": "I stood still at the house in the dusk and the cold left my hands."
     },
@@ -37684,6 +37657,26 @@
     {
       "at": "2026-12-22T20:52:44.471Z",
       "sentence": "I mended a patch on the house so I could understand what it meant not to be free."
+    },
+    {
+      "at": "2026-12-22T20:52:44.471Z",
+      "sentence": "I sat at the porch of the house in the sun until the cold went out of my hands."
+    },
+    {
+      "at": "2026-12-22T20:47:24.192Z",
+      "sentence": "I sat and looked out over the yard in the late afternoon."
+    },
+    {
+      "at": "2026-12-22T20:47:24.192Z",
+      "sentence": "I stood still at the porch of the house in the sun until the cold left my hands."
+    },
+    {
+      "at": "2026-12-22T20:39:59.424Z",
+      "sentence": "I stand and look around at the reeds."
+    },
+    {
+      "at": "2026-12-22T20:31:17.991Z",
+      "sentence": "I stood still in the sun"
     }
   ],
   "existenceBeats": {
