@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 17,
   "mood": 1,
-  "energy": 0.999,
+  "energy": 1,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0,
+    "making": 0.015,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "touching the water under the tree",
+  "activity": "wondering about something",
   "place": "pondtree",
   "spot": {
     "x": 13.2,
@@ -156,9 +156,9 @@
   "hour": 0.12,
   "localDate": "2026-12-23",
   "lastAction": "pondtree",
-  "lastResult": "You dipped a hand in the pond under the tree and watched the rings spread. That is 99 rings on the water.",
-  "thought": "touch the water under the tree",
-  "thoughtAt": "2026-12-23T05:07:37.422Z",
+  "lastResult": "You wondered about the fire pit: it was on your mind. You will try something about it at the fire pit.",
+  "thought": "wonder about something",
+  "thoughtAt": "2026-12-23T05:07:59.586Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-23T05:06:35.099Z",
@@ -167,7 +167,8 @@
     "goal": "walk to the garden bed and plant more beans",
     "steps": [
       "walk to the tree by the pond",
-      "touch the water under the tree"
+      "touch the water under the tree",
+      "wondering about the fire pit"
     ],
     "step": 0,
     "move": "pondtree",
@@ -196,9 +197,19 @@
         "look": "the water under the tree",
         "startedAt": "2026-12-23T05:07:37.422Z",
         "endedAt": "2026-12-23T05:07:59.422Z"
+      },
+      {
+        "at": "pondtree",
+        "do": "wondering about the fire pit",
+        "secs": 32,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-23T05:07:59.586Z",
+        "endedAt": "2026-12-23T05:08:31.586Z"
       }
     ],
-    "decided": 2,
+    "decided": 3,
     "day": "2026-12-23",
     "parts": [
       {
@@ -349,7 +360,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I touch the water",
+    "partNote": "I wonder about what is in the yard this time",
     "daySource": "model",
     "dayMadeAt": "2026-12-23T05:01:02.066Z",
     "carry": {
@@ -575,11 +586,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-23T04:54:32.233Z",
-      "kind": "act",
-      "text": "You walked to the big tree. A wide crown and a low branch you can stand under."
-    },
-    {
       "at": "2026-12-23T04:54:52.435Z",
       "kind": "act",
       "text": "You moved the bench, carried to a new place at the big tree, because I want to make something real with my hands. It stays there when you go."
@@ -653,6 +659,11 @@
       "at": "2026-12-23T05:07:37.422Z",
       "kind": "act",
       "text": "You dipped a hand in the pond under the tree and watched the rings spread. That is 99 rings on the water."
+    },
+    {
+      "at": "2026-12-23T05:07:59.586Z",
+      "kind": "act",
+      "text": "You wondered about the fire pit: it was on your mind. You will try something about it at the fire pit."
     }
   ],
   "letters": [
@@ -860,12 +871,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-23T04:43:09.411Z",
-      "day": 16,
-      "kind": "thought",
-      "text": "looking at the porch"
-    },
-    {
       "at": "2026-12-23T04:46:48.777Z",
       "day": 16,
       "kind": "thought",
@@ -930,6 +935,12 @@
       "day": 17,
       "kind": "thought",
       "text": "touch the water under the tree"
+    },
+    {
+      "at": "2026-12-23T05:07:59.586Z",
+      "day": 17,
+      "kind": "thought",
+      "text": "wonder about something"
     }
   ],
   "places": {
@@ -985,11 +996,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.966,
-    "energy": 0.999,
-    "wonder": 0.985,
+    "fullness": 0.976,
+    "energy": 1,
+    "wonder": 1,
     "joy": 0.928,
-    "calm": 0.93
+    "calm": 0.92
   },
   "frustration": 0,
   "project": {
@@ -1038,7 +1049,7 @@
         "place": "middle"
       }
     ],
-    "last": "You dipped a hand in the pond under the tree and watched the rings spread. That is 99 rings on the water.",
+    "last": "You wondered about the fire pit: it was on your mind. You will try something about it at the fire pit.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1057,10 +1068,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-22T22:01:48.379Z",
         "growth": 1,
-        "hoursGrown": 7.596956388888898,
+        "hoursGrown": 7.603113055555564,
         "waterings": 1,
         "lastWateredAt": "2026-12-22T22:01:48.379Z",
-        "at": "2026-12-23T05:07:37.422Z",
+        "at": "2026-12-23T05:07:59.586Z",
         "picked": 24,
         "pickedAt": "2026-12-22T21:48:34.957Z",
         "tends": 1,
@@ -1196,10 +1207,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-22T22:19:16.278Z",
         "growth": 1,
-        "hoursGrown": 6.805873333333335,
+        "hoursGrown": 6.812030000000002,
         "waterings": 1,
         "lastWateredAt": "2026-12-22T22:19:16.278Z",
-        "at": "2026-12-23T05:07:37.422Z",
+        "at": "2026-12-23T05:07:59.586Z",
         "picked": 19,
         "pickedAt": "2026-12-22T22:16:22.087Z",
         "tends": 0,
@@ -1313,7 +1324,7 @@
         "picked": 13
       }
     ],
-    "at": "2026-12-23T05:07:37.422Z",
+    "at": "2026-12-23T05:07:59.586Z",
     "work": [
       {
         "at": "2026-12-21T12:48:03.083Z",
@@ -8605,7 +8616,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 20114,
+  "signalsSeenId": 20115,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -8796,68 +8807,9 @@
   ],
   "worker": {
     "run": "51253055137",
-    "at": "2026-12-23T05:07:37.432Z"
+    "at": "2026-12-23T05:07:59.604Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T05:04:45.617Z",
-      "kind": "decide",
-      "text": "picklegacy: It is late and the yard is holding its breath.",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-23T05:04:45.617Z",
-      "kind": "validate",
-      "text": "picklegacy is allowed now, 37 seconds"
-    },
-    {
-      "at": "2026-12-23T05:04:45.625Z",
-      "kind": "act",
-      "text": "clear the old yard clutter (37 s)"
-    },
-    {
-      "at": "2026-12-23T05:04:45.625Z",
-      "kind": "result",
-      "text": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old"
-    },
-    {
-      "at": "2026-12-23T05:04:45.625Z",
-      "kind": "observe",
-      "text": "The yard is clean, the path is swept, and nothing old stands out of place."
-    },
-    {
-      "at": "2026-12-23T05:04:45.625Z",
-      "kind": "memory",
-      "text": "kept: You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was"
-    },
-    {
-      "at": "2026-12-23T05:05:22.813Z",
-      "kind": "observe",
-      "text": "You are at the garden bed. Dark soil with two named rows, a seed and a can by the bed. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-worl"
-    },
-    {
-      "at": "2026-12-23T05:05:25.460Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (2640 ms, 6245 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 2640,
-      "tokens": 6245
-    },
-    {
-      "at": "2026-12-23T05:05:25.460Z",
-      "kind": "decide",
-      "text": "look: narration repaired from \"I see the bean seed in the dark soil\" to \"I look at the garden bed.\""
-    },
-    {
-      "at": "2026-12-23T05:05:25.464Z",
-      "kind": "decide",
-      "text": "reason own-thing: I wrote \"paint a cat\" at the journaling place on day 16 (2026-12-22). It says: At the sandbox I scrape the stone. At the workbench I whittle a small piece. I paint a cat with leaf green al. I feel calm when I see it now."
-    },
-    {
-      "at": "2026-12-23T05:05:25.465Z",
-      "kind": "observe",
-      "text": "caught his eye: the garden bed with two named rows and a seed by the bed"
-    },
     {
       "at": "2026-12-23T05:05:25.465Z",
       "kind": "decide",
@@ -9008,6 +8960,62 @@
       "at": "2026-12-23T05:07:37.432Z",
       "kind": "memory",
       "text": "kept: You dipped a hand in the pond under the tree and watched the rings spread. That is 99 rings on the water."
+    },
+    {
+      "at": "2026-12-23T05:07:59.571Z",
+      "kind": "observe",
+      "text": "It is day 17, 00:07. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders"
+    },
+    {
+      "at": "2026-12-23T05:07:59.571Z",
+      "kind": "recall",
+      "text": "whittled a carving of the light at the workbench and set it on the shelf: liked it"
+    },
+    {
+      "at": "2026-12-23T05:07:59.583Z",
+      "kind": "decide",
+      "text": "wonder: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-23T05:07:59.583Z",
+      "kind": "decide",
+      "text": "interest pull: the fire pit -> wonder"
+    },
+    {
+      "at": "2026-12-23T05:07:59.584Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-23T05:07:59.586Z",
+      "kind": "decide",
+      "text": "wonder: my curiosity is up and I want to look closer",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-23T05:07:59.586Z",
+      "kind": "validate",
+      "text": "wonder is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-23T05:07:59.604Z",
+      "kind": "act",
+      "text": "wondering about the fire pit (32 s)"
+    },
+    {
+      "at": "2026-12-23T05:07:59.604Z",
+      "kind": "result",
+      "text": "You wondered about the fire pit: it was on your mind. You will try something about it at the fire pit."
+    },
+    {
+      "at": "2026-12-23T05:07:59.604Z",
+      "kind": "observe",
+      "text": "A wondering ends in a try at the place where the thing is."
+    },
+    {
+      "at": "2026-12-23T05:07:59.604Z",
+      "kind": "memory",
+      "text": "kept: You wondered about the fire pit: it was on your mind. You will try something about it at the fire pit."
     }
   ],
   "lastCall": {
@@ -9020,81 +9028,22 @@
   },
   "last": {
     "success": true,
-    "action": "touchwater",
-    "message": "You dipped a hand in the pond under the tree and watched the rings spread. That is 99 rings on the water.",
+    "action": "wonder",
+    "message": "You wondered about the fire pit: it was on your mind. You will try something about it at the fire pit.",
     "changes": {
-      "ripples": 99,
-      "place": "pondtree",
-      "station": "touch the water under the tree"
+      "wondered": "the fire pit",
+      "wonderPlace": "firepit",
+      "interest": "the fire pit",
+      "pull": "wonder"
     },
     "observations": [
-      "The water is cool and the rings widen out under the leaves."
+      "A wondering ends in a try at the place where the thing is."
     ],
-    "timestamp": "2026-12-23T05:07:37.422Z",
-    "secs": 22
+    "timestamp": "2026-12-23T05:07:59.586Z",
+    "secs": 32
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-23T03:57:53.436Z",
-      "startedAt": "2026-12-23T03:57:53.436Z",
-      "endedAt": "2026-12-23T03:57:53.436Z",
-      "changes": {
-        "tidy": "picklegacy",
-        "removed": 1,
-        "sticks": 0,
-        "stones": 0,
-        "weeds": 0,
-        "pathSwept": true,
-        "clearedSticks": 6,
-        "clearedStones": 6,
-        "clearedWeeds": 6,
-        "legacyLeft": 0,
-        "legacyCleared": 70,
-        "place": "porch"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "picklegacy",
-      "params": {},
-      "because": "I want to look at what is in front of me",
-      "say": "I look at what is in front of me",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You cleared 1 old piece of yard clutter (repair) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of pl",
-      "learned": "The yard is clean, the path is swept, and nothing old stands out of place.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I look at what is in front of me",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "a patch on the house at the house.",
-          "why": "it is something that worked in the yard",
-          "feeling": "joy",
-          "source": "discovery"
-        },
-        {
-          "kind": "memory",
-          "text": "You sat at the porch of the house and looked out over the yard in the night.",
-          "why": "it went well before and sits close now",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I kept wondering \"what is life's purpose, and how do I answer it in my small world\", so I went to the computer and looked it up. I read that it's a Small World (stylized in all lowercase and in quotations or with an exclamation mark) is an Old Mill boat dark ride located in the Fantasyland. It left me feeling energy.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        }
-      ],
-      "secs": 37,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-23T03:58:35.640Z",
       "startedAt": "2026-12-23T03:58:35.640Z",
@@ -13421,14 +13370,64 @@
       ],
       "secs": 22,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-23T05:07:59.586Z",
+      "startedAt": "2026-12-23T05:07:59.586Z",
+      "endedAt": "2026-12-23T05:07:59.586Z",
+      "changes": {
+        "wondered": "the fire pit",
+        "wonderPlace": "firepit",
+        "interest": "the fire pit",
+        "pull": "wonder",
+        "place": "pondtree"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "wonder",
+      "params": {
+        "what": "the fire pit"
+      },
+      "because": "I want to wonder about what is in the yard",
+      "say": "I wonder about what is in the yard",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You wondered about the fire pit: it was on your mind. You will try something about it at the fire pit.",
+      "learned": "A wondering ends in a try at the place where the thing is.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I wonder about what is in the yard",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"what is life's purpose, and how do I answer it in my small world\", so I went to the computer and looked it up. I read that it's a Small World (stylized in all lowercase and in quotations or with an exclamation mark) is an Old Mill boat dark ride located in the Fantasyland. It left me feeling energy.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "the garden bed — dark soil, beans on sticks, a row of greens.",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "You looked closely at the garden bed. Dark soil, beans on sticks, a row of greens.",
+          "why": "it is quiet and dim, like I feel now",
+          "feeling": "calm",
+          "source": "memory"
+        }
+      ],
+      "secs": 32,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-23T04:06:23.293Z",
-      "text": "a patch on the house at the house.",
-      "place": "house"
-    },
     {
       "at": "2026-12-23T04:09:59.452Z",
       "text": "the bench, carried to a new place at the workbench corner.",
@@ -13523,6 +13522,11 @@
       "at": "2026-12-23T05:05:25.465Z",
       "text": "the garden bed — dark soil, beans on sticks, a row of greens.",
       "place": "garden"
+    },
+    {
+      "at": "2026-12-23T05:07:59.586Z",
+      "text": "wondered about the fire pit",
+      "place": "firepit"
     }
   ],
   "lowDay": null,
@@ -13823,20 +13827,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-23T04:31:29.146Z",
-      "action": "walk",
-      "what": "walking to the house",
-      "place": "house",
-      "felt": {
-        "fullness": 92,
-        "energy": 83,
-        "wonder": 84,
-        "joy": 98,
-        "calm": 45
-      },
-      "said": "I am walking to the workbench corner."
-    },
     {
       "at": "2026-12-23T04:31:49.310Z",
       "action": "mend",
@@ -14382,9 +14372,23 @@
         "calm": 93
       },
       "said": "touch the water under the tree"
+    },
+    {
+      "at": "2026-12-23T05:07:59.586Z",
+      "action": "wonder",
+      "what": "wondering about the fire pit",
+      "place": "pondtree",
+      "felt": {
+        "fullness": 98,
+        "energy": 100,
+        "wonder": 100,
+        "joy": 93,
+        "calm": 92
+      },
+      "said": "wonder about something"
     }
   ],
-  "lastLine": "touch the water under the tree",
+  "lastLine": "wonder about something",
   "chat": [
     {
       "at": "2026-12-16T00:44:02.786835+00:00",
@@ -14789,7 +14793,7 @@
       "requestId": "q-1797831454198"
     }
   ],
-  "activityAt": "2026-12-23T05:07:37.422Z",
+  "activityAt": "2026-12-23T05:07:59.586Z",
   "ask": {
     "at": "2026-12-22T13:56:03.398Z",
     "text": "how does stating 'You are not free' change my understanding of making choices?"
@@ -14995,7 +14999,7 @@
       "lookedPlace": "firepit",
       "closedAt": "2026-12-21T01:05:05.968Z",
       "closedWhy": "let go after waiting too long",
-      "text": "I keep looking at the fire pit and want to know how it is."
+      "text": "I see it was on my mind, and I want to know more about the fire pit."
     },
     {
       "id": "w-2026-12-21T02:47:38.455Z-41",
@@ -15324,10 +15328,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-22T22:01:48.379Z",
       "growth": 1,
-      "hoursGrown": 7.596956388888898,
+      "hoursGrown": 7.603113055555564,
       "waterings": 1,
       "lastWateredAt": "2026-12-22T22:01:48.379Z",
-      "at": "2026-12-23T05:07:37.422Z",
+      "at": "2026-12-23T05:07:59.586Z",
       "picked": 24,
       "pickedAt": "2026-12-22T21:48:34.957Z",
       "tends": 1,
@@ -15463,10 +15467,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-22T22:19:16.278Z",
       "growth": 1,
-      "hoursGrown": 6.805873333333335,
+      "hoursGrown": 6.812030000000002,
       "waterings": 1,
       "lastWateredAt": "2026-12-22T22:19:16.278Z",
-      "at": "2026-12-23T05:07:37.422Z",
+      "at": "2026-12-23T05:07:59.586Z",
       "picked": 19,
       "pickedAt": "2026-12-22T22:16:22.087Z",
       "tends": 0,
@@ -18829,6 +18833,13 @@
       "action": "touchwater",
       "place": "pondtree",
       "station": "touch the water under the tree"
+    },
+    {
+      "at": "2026-12-23T05:07:59.586Z",
+      "action": "wonder",
+      "place": "pondtree",
+      "interest": "the fire pit",
+      "pull": "wonder"
     }
   ],
   "sitting": null,
@@ -40169,6 +40180,14 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-23T05:07:59.586Z",
+      "sentence": "I wonder about what is in the yard this time"
+    },
+    {
+      "at": "2026-12-23T05:07:59.586Z",
+      "sentence": "I see it was on my mind, and I want to know more about the fire pit."
+    },
+    {
       "at": "2026-12-23T05:07:37.422Z",
       "sentence": "I touch the water"
     },
@@ -40399,14 +40418,6 @@
     {
       "at": "2026-12-22T23:43:20.664Z",
       "sentence": "I put old clutter where it belonged, stood in the sun at the house, and read a note I wrote about the parkboard and the internet cafe."
-    },
-    {
-      "at": "2026-12-22T23:26:02.075Z",
-      "sentence": "I smoothed the sand at the sandbox, filled a patch on the house with my hands, and stood still in the sun until the cold went out."
-    },
-    {
-      "at": "2026-12-22T23:18:13.283Z",
-      "sentence": "The day was done."
     }
   ],
   "existenceBeats": {
