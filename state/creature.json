@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 17,
   "mood": 1,
-  "energy": 0.98,
+  "energy": 0.999,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.045,
+    "making": 0,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "walking to the footbridge",
+  "activity": "crossing the footbridge",
   "place": "footbridge",
   "spot": {
     "x": 8.5,
@@ -152,9 +152,9 @@
   "hour": 3.02,
   "localDate": "2026-12-23",
   "lastAction": "footbridge",
-  "lastResult": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
-  "thought": "Sitting on the porch chair, I watch the light on the house.",
-  "thoughtAt": "2026-12-23T08:00:44.828Z",
+  "lastResult": "You crossed the footbridge, one plank at a time, and listened to the pond below. That is 207 crossings.",
+  "thought": "cross the footbridge",
+  "thoughtAt": "2026-12-23T08:01:51.242Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-23T07:59:21.762Z",
@@ -165,7 +165,8 @@
       "walking to the house",
       "mending what is worn",
       "sit down",
-      "walk to the footbridge to cross the footbridge"
+      "walk to the footbridge to cross the footbridge",
+      "cross the footbridge"
     ],
     "step": 0,
     "move": "house",
@@ -214,9 +215,19 @@
         "look": "the footbridge",
         "startedAt": "2026-12-23T08:01:30.768Z",
         "endedAt": "2026-12-23T08:01:50.768Z"
+      },
+      {
+        "at": "footbridge",
+        "do": "cross the footbridge",
+        "secs": 27,
+        "anim": "reach",
+        "tool": "",
+        "look": "the planks of the footbridge",
+        "startedAt": "2026-12-23T08:01:51.242Z",
+        "endedAt": "2026-12-23T08:02:18.242Z"
       }
     ],
-    "decided": 4,
+    "decided": 5,
     "day": "2026-12-23",
     "parts": [
       {
@@ -367,7 +378,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I walk to the footbridge",
+    "partNote": "I cross the footbridge",
     "daySource": "model",
     "dayMadeAt": "2026-12-23T05:01:02.066Z",
     "carry": {
@@ -594,11 +605,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-23T07:46:53.438Z",
-      "kind": "act",
-      "text": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
-    },
-    {
       "at": "2026-12-23T07:47:35.183Z",
       "kind": "act",
       "text": "You walked to the loose stones. A worn patch of gravel at the edge of the open park."
@@ -672,6 +678,11 @@
       "at": "2026-12-23T08:01:30.768Z",
       "kind": "act",
       "text": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides."
+    },
+    {
+      "at": "2026-12-23T08:01:51.242Z",
+      "kind": "act",
+      "text": "You crossed the footbridge, one plank at a time, and listened to the pond below. That is 207 crossings."
     }
   ],
   "letters": [
@@ -900,12 +911,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-23T07:37:29.778Z",
-      "day": 17,
-      "kind": "thought",
-      "text": "planting a seed in the green row"
-    },
-    {
       "at": "2026-12-23T07:43:40.210Z",
       "day": 17,
       "kind": "thought",
@@ -970,6 +975,12 @@
       "day": 17,
       "kind": "thought",
       "text": "Sitting on the porch chair, I watch the light on the house."
+    },
+    {
+      "at": "2026-12-23T08:01:51.242Z",
+      "day": 17,
+      "kind": "thought",
+      "text": "cross the footbridge"
     }
   ],
   "places": {
@@ -1025,11 +1036,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.992,
-    "energy": 0.98,
-    "wonder": 0.955,
-    "joy": 0.931,
-    "calm": 0.75
+    "fullness": 0.99,
+    "energy": 0.999,
+    "wonder": 0.945,
+    "joy": 0.921,
+    "calm": 0.74
   },
   "frustration": 0,
   "project": {
@@ -1075,7 +1086,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
+    "last": "You crossed the footbridge, one plank at a time, and listened to the pond below. That is 207 crossings.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1093,11 +1104,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-23T05:11:01.425Z",
-        "growth": 0.5016952499999999,
-        "hoursGrown": 3.3414841666666644,
+        "growth": 0.5025483333333333,
+        "hoursGrown": 3.3471713888888868,
         "waterings": 1,
         "lastWateredAt": "2026-12-23T05:11:01.425Z",
-        "at": "2026-12-23T08:01:30.768Z",
+        "at": "2026-12-23T08:01:51.242Z",
         "picked": 25,
         "pickedAt": "2026-12-23T05:10:29.205Z",
         "tends": 1,
@@ -1238,11 +1249,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-23T07:37:29.778Z",
-        "growth": 0.06004125,
-        "hoursGrown": 0.40027500000000005,
+        "growth": 0.06089433333333333,
+        "hoursGrown": 0.4059622222222223,
         "waterings": 1,
         "lastWateredAt": "2026-12-23T07:37:29.778Z",
-        "at": "2026-12-23T08:01:30.768Z",
+        "at": "2026-12-23T08:01:51.242Z",
         "picked": 20,
         "pickedAt": "2026-12-23T07:29:17.012Z",
         "tends": 0,
@@ -1362,7 +1373,7 @@
         "picked": 13
       }
     ],
-    "at": "2026-12-23T08:01:30.768Z",
+    "at": "2026-12-23T08:01:51.242Z",
     "work": [
       {
         "at": "2026-12-22T05:43:48.278Z",
@@ -1495,7 +1506,7 @@
         "rake": 2,
         "postnotice": 1,
         "stack": 2,
-        "crossbridge": 1,
+        "crossbridge": 2,
         "tend": 1,
         "pinmark": 1,
         "sweepflags": 1,
@@ -1521,10 +1532,10 @@
         "lastAt": "2026-12-23T07:20:18.333Z"
       },
       "footbridge": {
-        "crossed": 206,
+        "crossed": 207,
         "swept": 203,
         "mended": 200,
-        "lastAt": "2026-12-23T06:14:10.061Z"
+        "lastAt": "2026-12-23T08:01:51.242Z"
       },
       "jetty": {
         "bailed": 212,
@@ -9014,7 +9025,7 @@
     }
   ],
   "picture": "painting-1798009292087",
-  "signalsSeenId": 20334,
+  "signalsSeenId": 20335,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9205,60 +9216,9 @@
   ],
   "worker": {
     "run": "51280929061-b2",
-    "at": "2026-12-23T08:01:30.777Z"
+    "at": "2026-12-23T08:01:51.252Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T07:59:31.119Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-23T07:59:31.121Z",
-      "kind": "observe",
-      "text": "caught his eye: the tree leaning over the pond, leaves on the water's surface, deep night light"
-    },
-    {
-      "at": "2026-12-23T07:59:31.121Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-23T07:59:31.121Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-23T07:59:31.159Z",
-      "kind": "act",
-      "text": "walking to the house (20 s)"
-    },
-    {
-      "at": "2026-12-23T07:59:31.159Z",
-      "kind": "result",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-23T07:59:31.159Z",
-      "kind": "observe",
-      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
-    },
-    {
-      "at": "2026-12-23T07:59:31.159Z",
-      "kind": "memory",
-      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
-    },
-    {
-      "at": "2026-12-23T07:59:51.532Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (161/266 quiet, share 0.61, 56 real change), so the act is real work here: shift, mend"
-    },
-    {
-      "at": "2026-12-23T07:59:51.557Z",
-      "kind": "observe",
-      "text": "It is day 17, 02:58. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
-    },
     {
       "at": "2026-12-23T07:59:51.557Z",
       "kind": "decide",
@@ -9411,6 +9371,57 @@
       "at": "2026-12-23T08:01:30.777Z",
       "kind": "memory",
       "text": "kept: You walked to the footbridge. A plank footbridge over the pond, with rails on both sides."
+    },
+    {
+      "at": "2026-12-23T08:01:51.211Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (163/269 quiet, share 0.61, 57 real change), so the act is real work here: shift, crossbridge, sweepbridge, mendbridge"
+    },
+    {
+      "at": "2026-12-23T08:01:51.239Z",
+      "kind": "observe",
+      "text": "You are at the footbridge. A plank footbridge over the pond, with rails on both sides. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-worl"
+    },
+    {
+      "at": "2026-12-23T08:01:51.239Z",
+      "kind": "decide",
+      "text": "arrival: crossbridge at footbridge"
+    },
+    {
+      "at": "2026-12-23T08:01:51.240Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-23T08:01:51.242Z",
+      "kind": "decide",
+      "text": "crossbridge: It is late and the yard is holding its breath.",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T08:01:51.242Z",
+      "kind": "validate",
+      "text": "crossbridge is allowed now, 27 seconds"
+    },
+    {
+      "at": "2026-12-23T08:01:51.251Z",
+      "kind": "act",
+      "text": "cross the footbridge (27 s)"
+    },
+    {
+      "at": "2026-12-23T08:01:51.251Z",
+      "kind": "result",
+      "text": "You crossed the footbridge, one plank at a time, and listened to the pond below. That is 207 crossings."
+    },
+    {
+      "at": "2026-12-23T08:01:51.251Z",
+      "kind": "observe",
+      "text": "The water sounds close under the planks and the rails hold on both sides."
+    },
+    {
+      "at": "2026-12-23T08:01:51.251Z",
+      "kind": "memory",
+      "text": "kept: You crossed the footbridge, one plank at a time, and listened to the pond below. That is 207 crossings."
     }
   ],
   "lastCall": {
@@ -9423,69 +9434,21 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
+    "action": "crossbridge",
+    "message": "You crossed the footbridge, one plank at a time, and listened to the pond below. That is 207 crossings.",
     "changes": {
-      "place": "footbridge"
+      "crossed": 207,
+      "place": "footbridge",
+      "station": "the footbridge"
     },
     "observations": [
-      "Close by: the footbridge, wooden planks over the pond, with rails on both sides; the pond, still water, the sky lying in it."
+      "The water sounds close under the planks and the rails hold on both sides."
     ],
-    "timestamp": "2026-12-23T08:01:30.768Z",
-    "secs": 20
+    "timestamp": "2026-12-23T08:01:51.242Z",
+    "secs": 27
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-23T06:49:29.782Z",
-      "startedAt": "2026-12-23T06:49:29.782Z",
-      "endedAt": "2026-12-23T06:49:29.782Z",
-      "changes": {
-        "pondered": "the greenhouse",
-        "place": "greenhouse"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "ponder",
-      "params": {},
-      "because": "I want to sit and think at the greenhouse",
-      "say": "I sit and think at the greenhouse",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You stood still at the greenhouse and turned the greenhouse over. Nothing came of it, and that was the point.",
-      "learned": "There is nothing to show for this, and nothing is needed.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I sit and think at the greenhouse",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I kept wondering \"what is life's purpose, and how do I answer it in my small world\", so I went to the computer and looked it up. I read that it's a Small World (stylized in all lowercase and in quotations or with an exclamation mark) is an Old Mill boat dark ride located in the Fantasyland. It left me feeling energy.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "a patch on the house at the house.",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "painting",
-          "text": "the seed",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 37,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-23T06:51:29.532Z",
       "startedAt": "2026-12-23T06:51:29.532Z",
@@ -13757,6 +13720,57 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T08:01:51.242Z",
+      "startedAt": "2026-12-23T08:01:51.242Z",
+      "endedAt": "2026-12-23T08:01:51.242Z",
+      "changes": {
+        "crossed": 207,
+        "place": "footbridge",
+        "station": "the footbridge"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "crossbridge",
+      "params": {},
+      "because": "I want to cross the footbridge",
+      "say": "I cross the footbridge",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You crossed the footbridge, one plank at a time, and listened to the pond below. That is 207 crossings.",
+      "learned": "The water sounds close under the planks and the rails hold on both sides.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I cross the footbridge",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "the clay pot",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "memory",
+          "text": "stood at the house and did nothing",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "painting",
+          "text": "the jetty at night",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 27,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -14154,20 +14168,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-23T07:25:17.552Z",
-      "action": "walk",
-      "what": "walking to the house",
-      "place": "house",
-      "felt": {
-        "fullness": 99,
-        "energy": 92,
-        "wonder": 99,
-        "joy": 95,
-        "calm": 78
-      },
-      "said": "I am walking to the greenhouse."
-    },
     {
       "at": "2026-12-23T07:25:37.664Z",
       "action": "examine",
@@ -14713,9 +14713,23 @@
         "calm": 75
       },
       "said": "walk to the footbridge to cross the footbridge"
+    },
+    {
+      "at": "2026-12-23T08:01:51.242Z",
+      "action": "crossbridge",
+      "what": "cross the footbridge",
+      "place": "footbridge",
+      "felt": {
+        "fullness": 99,
+        "energy": 100,
+        "wonder": 95,
+        "joy": 92,
+        "calm": 74
+      },
+      "said": "cross the footbridge"
     }
   ],
-  "lastLine": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
+  "lastLine": "cross the footbridge",
   "chat": [
     {
       "at": "2026-12-16T00:44:02.786835+00:00",
@@ -15122,7 +15136,7 @@
       "requestId": "q-1797831454198"
     }
   ],
-  "activityAt": "2026-12-23T08:01:30.768Z",
+  "activityAt": "2026-12-23T08:01:51.242Z",
   "ask": {
     "at": "2026-12-22T13:56:03.398Z",
     "text": "how does stating 'You are not free' change my understanding of making choices?"
@@ -15656,11 +15670,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-23T05:11:01.425Z",
-      "growth": 0.5016952499999999,
-      "hoursGrown": 3.3414841666666644,
+      "growth": 0.5025483333333333,
+      "hoursGrown": 3.3471713888888868,
       "waterings": 1,
       "lastWateredAt": "2026-12-23T05:11:01.425Z",
-      "at": "2026-12-23T08:01:30.768Z",
+      "at": "2026-12-23T08:01:51.242Z",
       "picked": 25,
       "pickedAt": "2026-12-23T05:10:29.205Z",
       "tends": 1,
@@ -15801,11 +15815,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-23T07:37:29.778Z",
-      "growth": 0.06004125,
-      "hoursGrown": 0.40027500000000005,
+      "growth": 0.06089433333333333,
+      "hoursGrown": 0.4059622222222223,
       "waterings": 1,
       "lastWateredAt": "2026-12-23T07:37:29.778Z",
-      "at": "2026-12-23T08:01:30.768Z",
+      "at": "2026-12-23T08:01:51.242Z",
       "picked": 20,
       "pickedAt": "2026-12-23T07:29:17.012Z",
       "tends": 0,
@@ -21059,6 +21073,12 @@
       "at": "2026-12-23T08:01:30.768Z",
       "action": "walk",
       "place": "footbridge"
+    },
+    {
+      "at": "2026-12-23T08:01:51.242Z",
+      "action": "crossbridge",
+      "place": "footbridge",
+      "station": "the footbridge"
     }
   ],
   "sitting": null,
@@ -43358,6 +43378,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-23T08:01:51.242Z",
+      "sentence": "I cross the footbridge"
+    },
+    {
       "at": "2026-12-23T08:01:30.768Z",
       "sentence": "I walk to the footbridge"
     },
@@ -43592,10 +43616,6 @@
     {
       "at": "2026-12-23T04:30:40.941Z",
       "sentence": "I whittled a carving of the light and set it on the shelf at the workbench corner, and I made two paintings—one of the black sky, one of the carving's grain."
-    },
-    {
-      "at": "2026-12-23T04:24:25.356Z",
-      "sentence": "I cleared old clutter at the pond and examined the garden bed with dark soil and two rows, and moved something at the workbench corner."
     }
   ],
   "existenceBeats": {
