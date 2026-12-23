@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 17,
   "mood": 1,
-  "energy": 0.98,
+  "energy": 0.999,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.03,
+    "making": 0,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "walking to the fire pit",
+  "activity": "laying the fire in the fire pit",
   "place": "firepit",
   "spot": {
     "x": 13.55,
@@ -153,12 +153,12 @@
     }
   ],
   "facing": 3.141592653589793,
-  "hour": 4.6,
+  "hour": 4.62,
   "localDate": "2026-12-23",
   "lastAction": "firepit",
-  "lastResult": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire.",
-  "thought": "Sitting on the porch chair, I watch the light on the house.",
-  "thoughtAt": "2026-12-23T09:36:14.646Z",
+  "lastResult": "You laid a small fire in the fire pit and watched the first flame catch. The pit is burning, lit 208 times.",
+  "thought": "lay the fire",
+  "thoughtAt": "2026-12-23T09:37:19.592Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-23T09:34:10.946Z",
@@ -169,7 +169,8 @@
       "walking to the house",
       "mending what is worn",
       "sit down",
-      "walk to the fire pit to lay the fire"
+      "walk to the fire pit to lay the fire",
+      "lay the fire"
     ],
     "step": 0,
     "move": "house",
@@ -218,9 +219,19 @@
         "look": "the fire pit",
         "startedAt": "2026-12-23T09:36:59.421Z",
         "endedAt": "2026-12-23T09:37:19.421Z"
+      },
+      {
+        "at": "firepit",
+        "do": "lay the fire",
+        "secs": 37,
+        "anim": "reach",
+        "tool": "",
+        "look": "the ring and logs of the fire pit",
+        "startedAt": "2026-12-23T09:37:19.592Z",
+        "endedAt": "2026-12-23T09:37:56.592Z"
       }
     ],
-    "decided": 4,
+    "decided": 5,
     "day": "2026-12-23",
     "parts": [
       {
@@ -371,7 +382,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I walk to the firepit this time",
+    "partNote": "I lay the fire in the fire pit",
     "daySource": "model",
     "dayMadeAt": "2026-12-23T05:01:02.066Z",
     "carry": {
@@ -598,11 +609,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-23T09:23:37.798Z",
-      "kind": "act",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
       "at": "2026-12-23T09:23:57.975Z",
       "kind": "act",
       "text": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
@@ -676,6 +682,11 @@
       "at": "2026-12-23T09:36:59.421Z",
       "kind": "act",
       "text": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire."
+    },
+    {
+      "at": "2026-12-23T09:37:19.592Z",
+      "kind": "act",
+      "text": "You laid a small fire in the fire pit and watched the first flame catch. The pit is burning, lit 208 times."
     }
   ],
   "letters": [
@@ -918,12 +929,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-23T09:23:57.975Z",
-      "day": 17,
-      "kind": "thought",
-      "text": "looking at the porch"
-    },
-    {
       "at": "2026-12-23T09:25:27.905Z",
       "day": 17,
       "kind": "thought",
@@ -988,6 +993,12 @@
       "day": 17,
       "kind": "thought",
       "text": "Sitting on the porch chair, I watch the light on the house."
+    },
+    {
+      "at": "2026-12-23T09:37:19.592Z",
+      "day": 17,
+      "kind": "thought",
+      "text": "lay the fire"
     }
   ],
   "places": {
@@ -1043,11 +1054,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.997,
-    "energy": 0.98,
-    "wonder": 0.94,
-    "joy": 0.931,
-    "calm": 0.514
+    "fullness": 0.994,
+    "energy": 0.999,
+    "wonder": 0.93,
+    "joy": 0.921,
+    "calm": 0.504
   },
   "frustration": 0,
   "project": {
@@ -1091,7 +1102,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire.",
+    "last": "You laid a small fire in the fire pit and watched the first flame catch. The pit is burning, lit 208 times.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1109,11 +1120,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-23T05:11:01.425Z",
-        "growth": 0.7403891250000002,
-        "hoursGrown": 4.932776666666666,
+        "growth": 0.7412295833333336,
+        "hoursGrown": 4.938379722222222,
         "waterings": 1,
         "lastWateredAt": "2026-12-23T05:11:01.425Z",
-        "at": "2026-12-23T09:36:59.421Z",
+        "at": "2026-12-23T09:37:19.592Z",
         "picked": 25,
         "pickedAt": "2026-12-23T05:10:29.205Z",
         "tends": 1,
@@ -1254,11 +1265,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-23T07:37:29.778Z",
-        "growth": 0.2987351250000001,
-        "hoursGrown": 1.9915675000000002,
+        "growth": 0.29957558333333345,
+        "hoursGrown": 1.9971705555555557,
         "waterings": 1,
         "lastWateredAt": "2026-12-23T07:37:29.778Z",
-        "at": "2026-12-23T09:36:59.421Z",
+        "at": "2026-12-23T09:37:19.592Z",
         "picked": 20,
         "pickedAt": "2026-12-23T07:29:17.012Z",
         "tends": 0,
@@ -1378,7 +1389,7 @@
         "picked": 13
       }
     ],
-    "at": "2026-12-23T09:36:59.421Z",
+    "at": "2026-12-23T09:37:19.592Z",
     "work": [
       {
         "at": "2026-12-22T05:43:48.278Z",
@@ -1523,7 +1534,8 @@
         "sweepbridge": 1,
         "sweepash": 1,
         "pickgreens": 1,
-        "mendbridge": 1
+        "mendbridge": 1,
+        "layfire": 1
       }
     },
     "wood": 319,
@@ -1538,9 +1550,9 @@
       "firepit": {
         "kindled": 212,
         "swept": 213,
-        "lit": 207,
-        "burning": false,
-        "lastAt": "2026-12-23T09:25:48.337Z"
+        "lit": 208,
+        "burning": true,
+        "lastAt": "2026-12-23T09:37:19.592Z"
       },
       "footbridge": {
         "crossed": 207,
@@ -8736,7 +8748,7 @@
     }
   ],
   "picture": "painting-1798016523679",
-  "signalsSeenId": 20457,
+  "signalsSeenId": 20458,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -8927,65 +8939,9 @@
   ],
   "worker": {
     "run": "51298159378-b3",
-    "at": "2026-12-23T09:36:59.428Z"
+    "at": "2026-12-23T09:37:19.599Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T09:35:01.547Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2026-12-23T09:35:01.548Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-23T09:35:01.549Z",
-      "kind": "observe",
-      "text": "caught his eye: footbridge rails, dark water, light from far bulb"
-    },
-    {
-      "at": "2026-12-23T09:35:01.549Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-23T09:35:01.549Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-23T09:35:01.576Z",
-      "kind": "act",
-      "text": "walking to the house (20 s)"
-    },
-    {
-      "at": "2026-12-23T09:35:01.576Z",
-      "kind": "result",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-23T09:35:01.576Z",
-      "kind": "observe",
-      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
-    },
-    {
-      "at": "2026-12-23T09:35:01.576Z",
-      "kind": "memory",
-      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
-    },
-    {
-      "at": "2026-12-23T09:35:21.710Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (240/396 quiet, share 0.61, 92 real change), so the act is real work here: shift, mend"
-    },
-    {
-      "at": "2026-12-23T09:35:21.730Z",
-      "kind": "observe",
-      "text": "It is day 17, 04:34. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
-    },
     {
       "at": "2026-12-23T09:35:21.730Z",
       "kind": "decide",
@@ -9133,6 +9089,62 @@
       "at": "2026-12-23T09:36:59.427Z",
       "kind": "memory",
       "text": "kept: You walked to the fire pit. A ring of stones with crossed logs and a small warm fire."
+    },
+    {
+      "at": "2026-12-23T09:37:19.568Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (242/399 quiet, share 0.61, 93 real change), so the act is real work here: shift, layfire, tendfire"
+    },
+    {
+      "at": "2026-12-23T09:37:19.589Z",
+      "kind": "observe",
+      "text": "It is day 17, 04:37. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the fire pit. A ring of stones with crossed logs and a small warm fire."
+    },
+    {
+      "at": "2026-12-23T09:37:19.589Z",
+      "kind": "recall",
+      "text": "i ran the plane along the plank clamped on the workbench until the shavings curled. 220 boards are smoother at the corner.: liked it"
+    },
+    {
+      "at": "2026-12-23T09:37:19.589Z",
+      "kind": "decide",
+      "text": "arrival: layfire at firepit"
+    },
+    {
+      "at": "2026-12-23T09:37:19.590Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-23T09:37:19.592Z",
+      "kind": "decide",
+      "text": "layfire: It is late and the yard is holding its breath.",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T09:37:19.592Z",
+      "kind": "validate",
+      "text": "layfire is allowed now, 37 seconds"
+    },
+    {
+      "at": "2026-12-23T09:37:19.599Z",
+      "kind": "act",
+      "text": "lay the fire (37 s)"
+    },
+    {
+      "at": "2026-12-23T09:37:19.599Z",
+      "kind": "result",
+      "text": "You laid a small fire in the fire pit and watched the first flame catch. The pit is burning, lit 208 times."
+    },
+    {
+      "at": "2026-12-23T09:37:19.599Z",
+      "kind": "observe",
+      "text": "The flame takes hold of the dry kindling and the ring throws a little warmth."
+    },
+    {
+      "at": "2026-12-23T09:37:19.599Z",
+      "kind": "memory",
+      "text": "kept: You laid a small fire in the fire pit and watched the first flame catch. The pit is burning, lit 208 times."
     }
   ],
   "lastCall": {
@@ -9145,79 +9157,22 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire.",
+    "action": "layfire",
+    "message": "You laid a small fire in the fire pit and watched the first flame catch. The pit is burning, lit 208 times.",
     "changes": {
-      "place": "firepit"
+      "lit": 208,
+      "burning": true,
+      "place": "firepit",
+      "station": "the fire pit"
     },
     "observations": [
-      "Close by: the fire pit, a ring of stones, crossed logs and a small warm fire; the fireside bench, a low bench with the fire in front of it."
+      "The flame takes hold of the dry kindling and the ring throws a little warmth."
     ],
-    "timestamp": "2026-12-23T09:36:59.421Z",
-    "secs": 20
+    "timestamp": "2026-12-23T09:37:19.592Z",
+    "secs": 37
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-23T08:26:07.567Z",
-      "startedAt": "2026-12-23T08:26:07.567Z",
-      "endedAt": "2026-12-23T08:26:07.567Z",
-      "changes": {
-        "tidy": "picklegacy",
-        "removed": 1,
-        "sticks": 0,
-        "stones": 0,
-        "weeds": 0,
-        "pathSwept": true,
-        "clearedSticks": 6,
-        "clearedStones": 6,
-        "clearedWeeds": 6,
-        "legacyLeft": 0,
-        "legacyCleared": 70,
-        "place": "journal"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "picklegacy",
-      "params": {},
-      "because": "I want to look at what is in front of me",
-      "say": "I look at what is in front of me",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of plac",
-      "learned": "The yard is clean, the path is swept, and nothing old stands out of place.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I look at what is in front of me",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "the clay pot",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        },
-        {
-          "kind": "memory",
-          "text": "the stone, carried to a new place at the pond.",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "painting",
-          "text": "the new notice at night",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 37,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-23T08:26:55.817Z",
       "startedAt": "2026-12-23T08:26:55.817Z",
@@ -13459,6 +13414,58 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T09:37:19.592Z",
+      "startedAt": "2026-12-23T09:37:19.592Z",
+      "endedAt": "2026-12-23T09:37:19.592Z",
+      "changes": {
+        "lit": 208,
+        "burning": true,
+        "place": "firepit",
+        "station": "the fire pit"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "layfire",
+      "params": {},
+      "because": "I want to lay the fire in the fire pit",
+      "say": "I lay the fire in the fire pit",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You laid a small fire in the fire pit and watched the first flame catch. The pit is burning, lit 208 times.",
+      "learned": "The flame takes hold of the dry kindling and the ring throws a little warmth.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I lay the fire in the fire pit",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I looked up the garden bed is across the yard, I have not been there yet tonight on the computer and read that been used principally for the treatment of cotton crops and so bed bugs have not yet developed a genetic resistance to it. It left me feeling fullness.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "stood and thought about the park notice board",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "tighten the footbridge rail",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 37,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -13847,20 +13854,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-23T09:00:22.461Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "footbridge",
-      "felt": {
-        "fullness": 99,
-        "energy": 98,
-        "wonder": 98,
-        "joy": 90,
-        "calm": 60
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-23T09:00:42.942Z",
       "action": "sweepbridge",
@@ -14405,9 +14398,23 @@
         "calm": 51
       },
       "said": "walk to the fire pit to lay the fire"
+    },
+    {
+      "at": "2026-12-23T09:37:19.592Z",
+      "action": "layfire",
+      "what": "lay the fire",
+      "place": "firepit",
+      "felt": {
+        "fullness": 99,
+        "energy": 100,
+        "wonder": 93,
+        "joy": 92,
+        "calm": 50
+      },
+      "said": "lay the fire"
     }
   ],
-  "lastLine": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire.",
+  "lastLine": "lay the fire",
   "chat": [
     {
       "at": "2026-12-16T00:44:04.392Z",
@@ -14817,7 +14824,7 @@
       "requestId": "q-1797974305408"
     }
   ],
-  "activityAt": "2026-12-23T09:36:59.421Z",
+  "activityAt": "2026-12-23T09:37:19.592Z",
   "ask": {
     "at": "2026-12-22T13:56:03.398Z",
     "text": "how does stating 'You are not free' change my understanding of making choices?",
@@ -15353,11 +15360,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-23T05:11:01.425Z",
-      "growth": 0.7403891250000002,
-      "hoursGrown": 4.932776666666666,
+      "growth": 0.7412295833333336,
+      "hoursGrown": 4.938379722222222,
       "waterings": 1,
       "lastWateredAt": "2026-12-23T05:11:01.425Z",
-      "at": "2026-12-23T09:36:59.421Z",
+      "at": "2026-12-23T09:37:19.592Z",
       "picked": 25,
       "pickedAt": "2026-12-23T05:10:29.205Z",
       "tends": 1,
@@ -15498,11 +15505,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-23T07:37:29.778Z",
-      "growth": 0.2987351250000001,
-      "hoursGrown": 1.9915675000000002,
+      "growth": 0.29957558333333345,
+      "hoursGrown": 1.9971705555555557,
       "waterings": 1,
       "lastWateredAt": "2026-12-23T07:37:29.778Z",
-      "at": "2026-12-23T09:36:59.421Z",
+      "at": "2026-12-23T09:37:19.592Z",
       "picked": 20,
       "pickedAt": "2026-12-23T07:29:17.012Z",
       "tends": 0,
@@ -15683,12 +15690,6 @@
     "scrapes": 289
   },
   "trace": [
-    {
-      "at": "2026-12-23T00:15:47.133Z",
-      "action": "pilesand",
-      "place": "sandbox",
-      "station": "the sandbox"
-    },
     {
       "at": "2026-12-23T00:18:41.007Z",
       "action": "walk",
@@ -21264,6 +21265,12 @@
       "at": "2026-12-23T09:36:59.421Z",
       "action": "walk",
       "place": "firepit"
+    },
+    {
+      "at": "2026-12-23T09:37:19.592Z",
+      "action": "layfire",
+      "place": "firepit",
+      "station": "the fire pit"
     }
   ],
   "sitting": null,
@@ -44339,6 +44346,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-23T09:37:19.592Z",
+      "sentence": "I lay the fire in the fire pit"
+    },
+    {
       "at": "2026-12-23T09:36:59.421Z",
       "sentence": "I walk to the firepit this time"
     },
@@ -44573,10 +44584,6 @@
     {
       "at": "2026-12-23T06:11:56.561Z",
       "sentence": "I cleared yard clutter at the garden bed and moved a pot there."
-    },
-    {
-      "at": "2026-12-23T06:05:15.701Z",
-      "sentence": "I cleared clutter at the garden bed and moved a pot there, then went to the big tree and moved the bench."
     }
   ],
   "existenceBeats": {
