@@ -14,7 +14,7 @@ import { askRows } from '../../shared/asks'
 import { sandboxOf } from '../../shared/sandbox'
 import { worldChangeBlockAt } from '../../shared/repeat'
 import { LAP_ROUTE, labelOf, lapSecs, readWork, workOf } from './work'
-import { goalAction, isWorkPlace, loopReason, MAKING, needsMaking, placeFor, placeHeavy, realActs, refuseReason, SETTLES_MAKING } from './rhythm'
+import { goalAction, isWorkPlace, loopReason, MAKING, needsMaking, placeFor, placeHeavy, realActs, refuseReason, SETTLES_MAKING, workAt } from './rhythm'
 import { plainActPhrase, sayLineBad } from '../../shared/say'
 import { comparePlaceSpread, dayBalance, isHighMakingNeed, isRealChangeAct, REAL_WORK } from './day'
 import { BED_THIRST_HOURS, bedLine, bedRipe, bedsOf, dryBedHours, wetOf } from '../../shared/world'
@@ -594,6 +594,24 @@ export const PLACE_JOBS: Record<string, { name: ActionName; label: string; line:
 
 /** The names of the real jobs the place's table holds. */
 export const placeJobNames = (place: string): string[] => (PLACE_JOBS[place] ?? []).map((j) => j.name)
+
+/** Every action name the yard really knows, including jobs that belong to a place. */
+const KNOWN_ACTION_NAMES = new Set<string>([
+  ...Object.values(PLACE_JOBS).flatMap((jobs) => jobs.map((j) => j.name)),
+  ...YARD_PLACES.flatMap((p) => workAt(p.key)),
+  'walk', 'paint', 'lookup', 'look', 'examine', 'write', 'page', 'pin', 'ask', 'sit', 'think', 'use',
+  'plant', 'water', 'pick', 'tend', 'lap', 'follow', 'pots', 'sculpt', 'bucket', 'digsand', 'pilesand',
+  'pushbarrow', 'smoothsand', 'build', 'shift', 'sow', 'mend', 'dig', 'request', 'settle', 'obey', 'turn',
+  'tidy', 'readback', 'insert', 'strike', 'prune', 'potmove', 'pickup', 'carry', 'scrape', 'readboard',
+  'unpin', 'sun', 'sky', 'roost', 'ponder', 'weed', 'rake', 'stack', 'porch', 'lakeside', 'line', 'wonder',
+  'stand', 'carve', 'cairn', 'pinmark', 'floatboat', 'skipstone', 'tendfire', 'weave', 'hangswing',
+  'hangfeeder', 'touchwater', 'sweepflags', 'sowtray', 'mist', 'pickgreens', 'planeboard', 'sawboard',
+  'tightenvice', 'crossbridge', 'sweepbridge', 'mendbridge', 'readnotice', 'postnotice', 'sortnotice',
+  'bailjetty', 'coilrope', 'mendplank', 'gatherkindling', 'sweepash', 'layfire',
+])
+
+/** True when the name is a real act in this yard, even if it is not offered here. */
+export const isKnownAction = (name: string): boolean => KNOWN_ACTION_NAMES.has(String(name ?? '').toLowerCase())
 
 const changeWordsFor = (name: string, text: string): boolean =>
   name === 'shift'

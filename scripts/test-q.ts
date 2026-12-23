@@ -24659,4 +24659,160 @@ check(662, 'every act result builder rejects empty observation strings', () => {
   return null
 })
 
+// Check 663: a real act named at the wrong place is not dropped with an
+// internal refusal line. The feed gets a plain first-person sentence, the
+// internal detail goes to the trace, and he walks there and does the act.
+await checkAsync(663, 'q96 wrong-place act and dropped choice write no internal refusal row, put detail in trace, and walk there to do the act', async () => {
+  const base = JSON.parse(readFileSync('scripts/fixtures/q95-live.json', 'utf8')) as any
+  const houseState = (): any => {
+    const s = structuredClone(base)
+    const spot = spotOf('house')
+    s.place = 'house'
+    s.spot = { x: spot.x, z: spot.z }
+    s.hour = 22
+    s.day = 16
+    s.decisions = []
+    s.trace = []
+    s.last = undefined
+    s.lastCall = undefined
+    s.calls = []
+    s.events = []
+    s.internalEvents = []
+    s.tries = []
+    s.sitting = null
+    delete s.intention
+    s.plan = null
+    s.dreams = []
+    s.aspirations = []
+    s.wonders = []
+    s.insights = []
+    s.answers = []
+    s.projects = []
+    s.interest = null
+    return s
+  }
+  const now = new Date('2026-12-23T03:23:34.192Z')
+  const rawFor = (action: string): string =>
+    JSON.stringify({
+      consider: 'the board',
+      notice: 'the house',
+      interest: 'reading',
+      action: { name: action, params: {} },
+      doing: 'reading the board',
+      because: 'I want to read the board',
+      narration: 'I am reading the board',
+      think: 'the words wait',
+      next_intention: '',
+      intention: 'keep',
+      liked: null,
+      pace: 'short',
+    })
+  // Direct validation: readboard at the house turns into a walk to the board.
+  const direct = houseState()
+  const view: any = { state: direct, soul: defaultSoul() }
+  const offers = offersOf(view, now).can
+  const seen = validate(rawFor('readboard'), offers, view, now)
+  if (!seen.decision) return `the q96 wrong-place act was refused: ${seen.why}`
+  if (seen.decision.action !== 'walk' || seen.decision.params?.to !== 'board')
+    return `the q96 wrong-place act did not become a walk to the board: ${JSON.stringify(seen.decision)}`
+  if (seen.decision.afterWalkAction !== 'readboard')
+    return `the q96 wrong-place walk lost the act to do there: ${JSON.stringify(seen.decision)}`
+  const detail = String(seen.decision.wrongPlace?.detail ?? '')
+  if (!/not one of the actions/i.test(detail) || !/You can do:/i.test(detail))
+    return `the q96 internal detail is missing from the repair: ${detail}`
+  if (/not one of the actions|You can do:/i.test(String(seen.decision.say ?? '')))
+    return `the q96 visible sentence kept the internal option list: ${seen.decision.say}`
+  // Full block: the wrong-place act walks to the board and reads it.
+  const runWith = async (action: string): Promise<any> => {
+    const s = houseState()
+    const answer = rawFor(action)
+    const realFetch = globalThis.fetch
+    let answered = false
+    globalThis.fetch = (async (input: unknown, init?: unknown) => {
+      const url = String(input)
+      if (!/chat\/completions/.test(url)) return (realFetch as any)(input, init)
+      const body = JSON.parse(String((init as { body?: string } | undefined)?.body ?? '{}') || '{}')
+      const sys = String(body?.messages?.[0]?.content ?? '')
+      if (!/WHAT YOU CAN DO NOW/.test(sys)) return (realFetch as any)(input, init)
+      answered = true
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: answer }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 10 } }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      )
+    }) as typeof fetch
+    try {
+      writeFileSync(modeFile, 'normal')
+      await runBlock({
+        state: s,
+        soul: defaultSoul(),
+        now,
+        madeDir: mkdtempSync(join(tmpdir(), 'q96-')),
+        blockSecs: 120,
+        budgetMs: 15_000,
+        checkpoint: () => {},
+        log: () => {},
+      })
+    } finally {
+      globalThis.fetch = realFetch
+      writeFileSync(modeFile, 'normal')
+    }
+    if (!answered) throw new Error(`the q96 ${action} block made no model call`)
+    return s
+  }
+  const wrong = await runWith('readboard')
+  const badRow = (s: any, label: string): string | null => {
+    const bad = (s.events ?? []).find((e: any) =>
+      /the answer could not be used|not one of the actions|You can do:/i.test(String(e.text ?? '')),
+    )
+    return bad ? `${label} wrote an internal refusal row: ${bad.text}` : null
+  }
+  let fail = badRow(wrong, 'the q96 wrong-place block')
+  if (fail) return fail
+  const plainWalk = (wrong.events ?? []).find(
+    (e: any) =>
+      String(e.text ?? '') ===
+      'I wanted to read the notice board, but I am at the house, so I will walk to the notice board.',
+  )
+  if (!plainWalk) return `the q96 wrong-place plain sentence is missing: ${(wrong.events ?? []).map((e: any) => e.text).join(' | ')}`
+  const acts = (wrong.decisions ?? []).map((d: any) => d.action + (d.params?.to ? `:${d.params.to}` : ''))
+  if (!acts.includes('walk:board') || !acts.includes('readboard'))
+    return `the q96 wrong-place block did not walk to the board and read it: ${acts.join(', ')}`
+  const traceWrong = (wrong.trace ?? []).find(
+    (r: any) =>
+      r.refused === true &&
+      r.action === 'readboard' &&
+      r.place === 'house' &&
+      /not one of the actions/i.test(String(r.why ?? '')) &&
+      /You can do:/i.test(String(r.why ?? '')),
+  )
+  if (!traceWrong) return `the q96 internal detail did not go to the trace: ${JSON.stringify((wrong.trace ?? []).slice(-6))}`
+  if (!(wrong.trace ?? []).some((r: any) => r.action === 'walk' && r.place === 'board'))
+    return 'the q96 wrong-place trace has no walk to the board'
+  if (!(wrong.trace ?? []).some((r: any) => r.action === 'readboard' && r.place === 'board' && !r.refused))
+    return 'the q96 wrong-place trace has no real readboard at the board'
+  // A choice that truly cannot be done now still gets one plain sentence.
+  const dropped = await runWith('teleport')
+  fail = badRow(dropped, 'the q96 dropped-choice block')
+  if (fail) return fail
+  const plainDrop = (dropped.events ?? []).find(
+    (e: any) => String(e.text ?? '') === 'I wanted to teleport, but I am at the house, so I did something else.',
+  )
+  if (!plainDrop) return `the q96 dropped-choice plain sentence is missing: ${(dropped.events ?? []).map((e: any) => e.text).join(' | ')}`
+  const traceDrop = (dropped.trace ?? []).find(
+    (r: any) =>
+      r.refused === true &&
+      r.action === 'teleport' &&
+      /not one of the actions/i.test(String(r.why ?? '')) &&
+      /You can do:/i.test(String(r.why ?? '')),
+  )
+  if (!traceDrop) return `the q96 dropped-choice detail did not go to the trace: ${JSON.stringify((dropped.trace ?? []).slice(-4))}`
+  if (!(dropped.decisions ?? []).some((d: any) => d.ok !== false && d.action && d.action !== 'teleport'))
+    return 'the q96 dropped-choice block did not keep going with a real act'
+  for (const s of [wrong, dropped]) {
+    if ((s.events ?? []).some((e: any) => !String(e.text ?? '').trim()))
+      return 'the q96 block wrote a blank visible row'
+  }
+  return null
+})
+
 runQ75Checks()

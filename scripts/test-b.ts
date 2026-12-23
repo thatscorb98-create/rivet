@@ -31,8 +31,28 @@ export const run = async (): Promise<void> => {
       intention: 'keep',
     })
     const seen = validate(answer, can, world)
-    if (seen.decision) return 'a move that is not on offer was accepted'
-    if (!/not one of the actions/.test(seen.why)) return `the reason is unclear: ${seen.why}`
+    if (!seen.decision) return `a real act at the wrong place was dropped: ${seen.why}`
+    if (seen.decision.action !== 'walk' || seen.decision.params?.to !== 'studio')
+      return `the wrong-place paint was not turned into a walk to the studio: ${JSON.stringify(seen.decision)}`
+    if (seen.decision.afterWalkAction !== 'paint' || seen.decision.wrongPlace?.wanted !== 'paint')
+      return `the wrong-place walk lost the act to do at the studio: ${JSON.stringify(seen.decision)}`
+    if (/the answer could not be used|not one of the actions|You can do:/i.test(String(seen.decision.say ?? '')))
+      return `the visible sentence kept internal refusal words: ${seen.decision.say}`
+    const bad = JSON.stringify({
+      consider: 'the desk is here',
+      notice: 'paper',
+      interest: 'nothing',
+      action: { name: 'teleport', params: {} },
+      doing: 'going nowhere',
+      because: 'I want to go',
+      narration: 'I want to go.',
+      think: 'there is no way to go',
+      next_intention: '',
+      intention: 'keep',
+    })
+    const refused = validate(bad, can, world)
+    if (refused.decision) return 'a move that is not on offer was accepted'
+    if (!/not one of the actions/.test(refused.why)) return `the reason is unclear: ${refused.why}`
     return null
   })
 

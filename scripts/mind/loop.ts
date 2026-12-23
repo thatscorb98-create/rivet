@@ -471,6 +471,33 @@ export function newIntentionFromChoice(args: {
     }
   }
 
+  // A wrong-place choice was turned into a walk to the place that does it.
+  // When that walk lands, carry the real act he asked for, not a generic stop.
+  if (chosen.afterWalkAction && chosen.action === 'walk' && result.success) {
+    const afterWalk = String(chosen.afterWalkAction)
+    const dest = canonicalPlace(String(result.changes?.place ?? state.place ?? ''))
+    const actionPlace = canonicalPlace(placeFor(afterWalk))
+    const place = actionPlace || dest
+    if (place) {
+      const targetOffers = offersOf({ state: { ...state, place }, soul: defaultSoul() }, now)
+      if (targetOffers.can.some((o) => o.name === afterWalk)) {
+        const phrase = plainActPhrase(afterWalk, {}, place)
+        const title = plainIntentionTitle(phrase, afterWalk, place)
+        const step = Math.max(1, chosen.task?.step ?? 1)
+        const of = Math.max(step, chosen.task?.of ?? 1)
+        return {
+          title,
+          step,
+          of,
+          at,
+          doneWhen: doneWhenFor(afterWalk, title),
+          action: afterWalk,
+          place,
+        }
+      }
+    }
+  }
+
   const taskTitle = String(chosen.task?.title ?? '').trim()
   const nextTitle = String(chosen.next ?? '').trim()
   const raw =
@@ -548,6 +575,24 @@ export function intentionAfterAct(args: {
   const { previous, chosen, result, state, now } = args
   const notes: { change: 'took' | 'finished' | 'dropped' | 'kept'; title: string; doneWhen?: string; because: string }[] = []
   const at = result.timestamp || now.toISOString()
+
+  // A wrong-place choice walks first and then does the act he asked for. That
+  // act replaces any old intention, with a plain note of the change.
+  if (chosen.afterWalkAction && chosen.action === 'walk' && result.success) {
+    const made = newIntentionFromChoice({ chosen, result, state, now })
+    if (made) {
+      if (previous) {
+        notes.push({
+          change: 'dropped',
+          title: previous.title,
+          doneWhen: previous.doneWhen,
+          because: `I chose to go and ${made.title}`,
+        })
+      }
+      notes.push({ change: 'took', title: made.title, doneWhen: made.doneWhen, because: made.doneWhen || made.title })
+      return { next: made, notes }
+    }
+  }
 
   if (!previous) {
     if (!result.success) return { next: null, notes }
@@ -2266,7 +2311,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           break
         }
         chosenNow = localChosen(chooseLocal(state, soul, own), state, soul, clockNow())
-        event(state, 'decide', `${chosenNow.action}: the model gave nothing, so the yard took its own act`)
+        event(state, 'decide', 'I had no answer in mind, so I did what the yard offered.')
         args.log(`the model gave nothing; the act is ${chosenNow.action}`)
       } else {
       // count what was really spent: decide() re-asks once when the answer cannot
@@ -2296,6 +2341,22 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       state.lastCall = lastCall
       state.calls = [...(state.calls ?? []), lastCall].slice(-KEEP_CALLS)
       chosenNow = pick.chosen
+      if (chosenNow?.wrongPlace) {
+        const wp = chosenNow.wrongPlace
+        appendTrace(
+          state,
+          {
+            at: clockNow().toISOString(),
+            action: wp.wanted,
+            place: wp.at,
+            refused: true,
+            why: `${wp.detail} Walking to ${wp.goTo} to do it.`,
+            goTo: wp.goTo,
+          },
+          { side: true },
+        )
+        args.log(`wrong place: ${wp.detail} -> walk to ${wp.goTo}`)
+      }
       if (chosenNow?.sayRepaired) {
         event(state, 'decide', `${chosenNow.action}: narration repaired from "${chosenNow.sayOriginal ?? ''}" to "${chosenNow.say}"`)
         args.log(`narration repaired: "${chosenNow.sayOriginal ?? ''}" -> "${chosenNow.say}"`)
@@ -2323,7 +2384,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
             task: null,
             pace: null,
           }
-          event(state, 'decide', `obey: the person's request is waiting, and the model gave no usable answer`)
+          event(state, 'decide', 'I want to answer Corbin first, so I will do what he asked.')
         }
       }
 
@@ -2334,7 +2395,21 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         const own = noWalk(pool).length ? noWalk(pool) : pool.length ? pool : noWalk(localPool).length ? noWalk(localPool) : localPool
         if (own.length) {
           chosenNow = localChosen(chooseLocal(state, soul, own), state, soul, clockNow())
-          event(state, 'decide', `${chosenNow.action}: the answer could not be used (${pick.why ?? 'no reason given'}), so the yard took its own act`)
+          const plainDrop =
+            pick.plain ??
+            `I wanted to do something else, but I am at ${YARD_PLACES.find((p) => p.key === String(state.place ?? ''))?.name ?? String(state.place ?? 'the yard')}, so I did something else.`
+          event(state, 'decide', plainDrop)
+          appendTrace(
+            state,
+            {
+              at: clockNow().toISOString(),
+              action: pick.asked ?? 'nothing',
+              place: String(state.place ?? ''),
+              refused: true,
+              why: pick.why ?? 'no reason given',
+            },
+            { side: true },
+          )
           args.log(`the model's answer was refused (${pick.why ?? 'no reason'}); the act is ${chosenNow.action}`)
         }
       }
@@ -2343,6 +2418,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         const noWords = pick.calls.every((c) => !c.text)
         why = pick.why ?? 'no usable answer'
         strikes += 1
+        const plainDrop =
+          pick.plain ??
+          `I had no clear action in mind, but I am at ${YARD_PLACES.find((p) => p.key === String(state.place ?? ''))?.name ?? String(state.place ?? 'the yard')}, so I did something else.`
         // a failed decision is remembered as a failure, so the next observation
         // carries it and he does not try the same unusable thing again
         storeDecision(state, {
@@ -2362,7 +2440,18 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
           secs: 0,
           model: state.lastCall?.model ?? null,
         })
-        event(state, 'error', `no decision: ${why}`)
+        event(state, 'error', plainDrop)
+        appendTrace(
+          state,
+          {
+            at: clockNow().toISOString(),
+            action: pick.asked ?? 'nothing',
+            place: String(state.place ?? ''),
+            refused: true,
+            why,
+          },
+          { side: true },
+        )
         args.log(`no decision: ${why}`)
         if (noWords || strikes >= 2) {
           stopped = noWords ? 'no-model' : 'invalid'
@@ -2824,7 +2913,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     if (secs > remaining) secs = remaining
 
     if (chosen.notice) event(state, 'observe', `caught his eye: ${chosen.notice}`)
-    event(state, 'decide', `${chosen.action}: ${chosen.because || chosen.say}`, { model: state.lastCall?.model ?? undefined })
+    event(state, 'decide', chosen.wrongPlace ? chosen.because || chosen.say : `${chosen.action}: ${chosen.because || chosen.say}`, { model: state.lastCall?.model ?? undefined })
     event(state, 'validate', `${chosen.action} is allowed now, ${secs} seconds`)
 
     // The real moment of this act on the paced block clock: it starts after the

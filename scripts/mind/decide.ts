@@ -1,8 +1,8 @@
 import type { ModelCall } from './model'
 import { askNvidia } from './model'
-import { changeReasonOf, chooseBecause, placeNamed, thingNamed, factsOf, YARD_PLACES, type Cannot, type Offer, type WorldView } from './manifest'
+import { changeReasonOf, chooseBecause, placeNamed, thingNamed, factsOf, isKnownAction, offersOf, YARD_PLACES, type Cannot, type Offer, type WorldView } from './manifest'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, type ThoughtLimit } from '../../shared/mind'
-import { realActs, refuseReason } from './rhythm'
+import { goalAction, realActs, refuseReason } from './rhythm'
 import type { LikeKind } from '../../shared/interests'
 import { LIKE_KINDS } from '../../shared/interests'
 import { plainAsk } from '../../shared/asks'
@@ -52,6 +52,10 @@ export type Chosen = {
   pace: ThoughtLimit | null
   /** one real thing he liked this act, in his own words; null if none */
   liked?: { kind: LikeKind; words: string } | null
+  /** the model named a real act that belongs at another place; this walk goes there to do it */
+  wrongPlace?: { wanted: string; at: string; goTo: string; detail: string }
+  /** the real act to do on arrival after a wrong-place walk */
+  afterWalkAction?: string
   /** the interest that pulled this act, when one did */
   pulledInterest?: string
   pull?: string
@@ -89,7 +93,7 @@ export type Chosen = {
   reasonWords?: string
 }
 
-export type Validated = { decision: Chosen; why: null } | { decision: null; why: string }
+export type Validated = { decision: Chosen; why: null } | { decision: null; why: string; plain?: string }
 
 const words = (v: unknown, max: number): string =>
   typeof v === 'string'
@@ -237,6 +241,62 @@ When you paint, the subject is yours: leave "subject" out and the easel chooses 
 }
 
 /** Read and check one answer. Nothing is executed here. */
+const placeNameOf = (key: string): string => YARD_PLACES.find((p) => p.key === key)?.name ?? `the ${String(key || 'yard').replace(/^the /, '')}`
+
+const askedActionName = (said: string): string => {
+  const key = String(said ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!key) return ''
+  if (isKnownAction(key)) return key
+  const goal = goalAction(key)
+  if (goal && isKnownAction(goal)) return goal
+  const first = key.split(' ')[0] ?? ''
+  return first && isKnownAction(first) ? first : ''
+}
+
+const wantedPhraseOf = (asked: string, params: Record<string, string>, place: string): string => {
+  if (isKnownAction(asked)) return plainActPhrase(asked, params, place)
+  const safe = String(asked ?? '').replace(/[^a-z0-9 ]/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)
+  return safe || 'do something else'
+}
+
+const plainDroppedLine = (asked: string, params: Record<string, string>, placeKey: string): string =>
+  `I wanted to ${wantedPhraseOf(asked, params, placeKey)}, but I am at ${placeNameOf(placeKey)}, so I did something else.`
+
+const rawAnswerOf = (raw: string | null): { said: string; params: Record<string, string> } => {
+  if (!raw) return { said: '', params: {} }
+  const start = raw.indexOf('{')
+  const end = raw.lastIndexOf('}')
+  if (start < 0 || end <= start) return { said: '', params: {} }
+  try {
+    const r = JSON.parse(raw.slice(start, end + 1)) as Record<string, unknown>
+    const actionRaw: Record<string, unknown> =
+      typeof r.action === 'string'
+        ? { name: r.action }
+        : r.action && typeof r.action === 'object'
+          ? (r.action as Record<string, unknown>)
+          : {}
+    const said = typeof actionRaw.name === 'string' ? actionRaw.name.trim().toLowerCase() : ''
+    const rawParams = (
+      actionRaw.params && typeof actionRaw.params === 'object'
+        ? actionRaw.params
+        : r.params && typeof r.params === 'object'
+          ? r.params
+          : {}
+    ) as Record<string, unknown>
+    const params: Record<string, string> = {}
+    for (const [k, v] of Object.entries(rawParams)) {
+      if (typeof v === 'string' || typeof v === 'number') params[k.toLowerCase()] = String(v)
+    }
+    return { said, params }
+  } catch {
+    return { said: '', params: {} }
+  }
+}
+
 export function validate(raw: string | null, can: Offer[], view: WorldView, now: Date = new Date()): Validated {
   if (!raw) return { decision: null, why: 'no answer came back' }
   const start = raw.indexOf('{')
@@ -270,9 +330,47 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
       if (m) fromSentence = m[1]
     }
   }
+  const f = factsOf(view)
   if (!offer) {
     const names = [...new Set(can.map((o) => o.name))].join(', ')
-    return { decision: null, why: `"${said || 'nothing'}" is not one of the actions you can do now. You can do: ${names}` }
+    const detail = `"${said || 'nothing'}" is not one of the actions you can do now. You can do: ${names}`
+    const askedName = askedActionName(said)
+    if (askedName) {
+      // A real act named at the wrong place is not thrown away. When a walk to a
+      // place that offers it is open now, walk there and do it in this block.
+      const walks = can.filter((o) => o.name === 'walk' && o.param && String(o.param) !== f.place)
+      for (const walkOffer of walks) {
+        const dest = String(walkOffer.param)
+        const target = offersOf({ ...view, state: { ...view.state, place: dest } }, now)
+        if (!target.can.some((o) => o.name === askedName)) continue
+        const phrase = wantedPhraseOf(askedName, {}, dest)
+        const line = `I wanted to ${phrase}, but I am at ${placeNameOf(f.place)}, so I will walk to ${placeNameOf(dest)}.`
+        return {
+          decision: {
+            consider: words(r.consider, 16),
+            notice: words(r.notice, 16),
+            interest: '',
+            action: 'walk',
+            params: { to: dest },
+            doing: plainActPhrase('walk', { to: dest }, dest).replace(/^walk\b/i, 'walking'),
+            because: line,
+            say: line,
+            think: words(r.think, 16),
+            next: phrase,
+            intention: 'keep',
+            task: null,
+            pace: null,
+            wrongPlace: { wanted: askedName, at: f.place, goTo: dest, detail },
+            afterWalkAction: askedName,
+          },
+          why: null,
+        }
+      }
+    }
+    const plain = said
+      ? plainDroppedLine(askedName || said, {}, f.place)
+      : `I had no clear action in mind, but I am at ${placeNameOf(f.place)}, so I did something else.`
+    return { decision: null, why: detail, plain }
   }
 
   const rawParams = (
@@ -288,7 +386,6 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
   }
   if (fromSentence && !params.to && !params.at && !params.place) params.to = fromSentence
 
-  const f = factsOf(view)
   const stalledHere = name === 'walk' ? null : stallOf(view.state, name, f.place, now)
   if (stalledHere) return { decision: null, why: stalledHere.why }
   const recent = view.state.decisions ?? []
@@ -748,6 +845,10 @@ export type Decided = {
   calls: ModelCall[]
   /** the raw answer of the last call, for the record */
   raw: string | null
+  /** a plain first-person line for the feed when the answer is not used */
+  plain?: string
+  /** the act name the model asked for, kept for the internal trace */
+  asked?: string
 }
 
 /**
@@ -805,7 +906,14 @@ export async function decide(args: {
     if (!onlyRequest && !/^the (?:ask|wonder) needs|^the wonder (?:is about|repeats)/.test(why)) break
   }
 
-  return { chosen: null, why: why ?? 'no usable answer', calls, raw }
+  const info = rawAnswerOf(raw)
+  const askedName = askedActionName(info.said)
+  const askedSafe = info.said ? askedName || info.said.replace(/[^a-z0-9 ]/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) : ''
+  const placeKey = String(args.view.state.place ?? '')
+  const plain = askedSafe
+    ? plainDroppedLine(askedSafe, info.params, placeKey)
+    : `I had no clear action in mind, but I am at ${placeNameOf(placeKey)}, so I did something else.`
+  return { chosen: null, why: why ?? 'no usable answer', calls, raw, plain, ...(askedSafe ? { asked: askedSafe } : {}) }
 }
 
 /** One line per call, with no credential anywhere near it. */
