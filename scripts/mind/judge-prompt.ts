@@ -16,10 +16,11 @@ export function judgePrompt(soul: Soul, facts: CycleFacts): { system: string; us
     'No progress words like "improving" unless the facts show it.',
     'Never call a picture good when the painter says it does not read. When it came out simple, say so plainly in your own words.',
     'Never make a verb out of a thing: a pond is not something you pond. Write "thinking", "looking", "sitting", "painting".',
+    'The ongoing line is one whole first-person sentence with a subject, about where Rivet is and what he is doing there. Never start it with a bare participle like "standing". Never use internal words: "the answer", "received", "no model call", "block", "quiet share", "real change", "pacing", "tick", "state", "event". End it with a full stop.',
     'Answer with JSON only, no prose round it:',
     '{"mood":"one word","goal":"what I meant to do, from the facts","made":"what I actually did, one short line","look":"what I see now, honestly",',
     '"verdict":"good|mixed|failed","unhappy":"one line, only if it went badly, else empty","say":"one short line out loud",',
-    '"next":"what I will try next cycle, concrete","ongoing":"one short line: what I am in the middle of",',
+    '"next":"what I will try next cycle, concrete","ongoing":"one whole first-person sentence about where I am and what I am doing there, for my diary. For example: I am standing at the workbench, looking at the sky, waiting on an answer.",',
     '"liked":"yes|no|empty: did I like what I did","likedThing":"the one real thing I liked, a place, a thing, a sight or the painting subject, in my own words, empty if none","likedKind":"place|thing|sight|subject",',
     '"ruleEdit":{"key":"one of my rule keys","text":"how I will draw from now on"},',
     '"obsession":{"what":"a thing I am on for days, in my words","why":"why","end":false}}. Send "end":true to let go of the one you are done with, or null if you are not taking anything up.'

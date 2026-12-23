@@ -173,7 +173,7 @@ const judgement = {
   unhappy: '',
   say: 'The picture is thinner than I thought it was.',
   next: 'paint the pond again, wider, with the bank darker',
-  ongoing: 'keeping at the pond until it reads',
+  ongoing: 'I am sitting at the pond, looking at the water until it reads.',
   interests: { add: ['how much of a picture is just where you stand'] },
   drives: { curiosity: 0.62, creativity: 0.48, energy: 0.55, interest: 0.5, confidence: 0.35, social: 0.28, preoccupation: 'the pond' },
   keep: ['the water went flat before the rain came'],
