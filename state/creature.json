@@ -153,85 +153,28 @@
     }
   ],
   "facing": -1.5708,
-  "hour": 23.8,
+  "hour": 23.83,
   "localDate": "2026-12-22",
   "lastAction": "journal",
   "lastResult": "You looked at the notebook. The last line you wrote: \"At the parkboard I read the park notice. In the house I mend what is worn.\".",
-  "thought": "looking at the notebook",
-  "thoughtAt": "2026-12-23T04:48:57.334Z",
+  "thought": "I opened time with a page, not a picture",
+  "thoughtAt": "2026-12-23T04:45:26.122Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-23T04:45:01.826Z",
-  "ticks": 11159,
+  "lastTick": "2026-12-23T04:50:15.204Z",
+  "ticks": 11160,
   "plan": {
     "goal": "open time",
-    "steps": [
-      "walking to the house",
-      "mending what is worn",
-      "walk to the journaling place to writing a new page",
-      "writing a new page",
-      "looking at the notebook"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-23T04:45:31.883Z",
-    "endsAt": "2026-12-23T04:50:31.883Z",
+    "move": "",
+    "startedAt": "2026-12-23T04:50:19.192Z",
+    "endsAt": "2026-12-23T04:55:19.192Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-23T04:46:28.163Z",
-        "endedAt": "2026-12-23T04:46:48.163Z"
-      },
-      {
-        "at": "house",
-        "do": "mending what is worn",
-        "secs": 52,
-        "anim": "reach",
-        "tool": "a hammer",
-        "look": "the work in front of you",
-        "startedAt": "2026-12-23T04:46:48.777Z",
-        "endedAt": "2026-12-23T04:47:40.777Z"
-      },
-      {
-        "at": "journal",
-        "do": "walk to the journaling place to writing a new page",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the journaling place",
-        "startedAt": "2026-12-23T04:47:42.981Z",
-        "endedAt": "2026-12-23T04:48:02.981Z"
-      },
-      {
-        "at": "journal",
-        "do": "writing a new page",
-        "secs": 52,
-        "anim": "sit",
-        "tool": "a pencil",
-        "look": "the paper on the desk",
-        "startedAt": "2026-12-23T04:48:04.323Z",
-        "endedAt": "2026-12-23T04:48:56.323Z"
-      },
-      {
-        "at": "journal",
-        "do": "looking at the notebook",
-        "secs": 20,
-        "anim": "look",
-        "tool": "",
-        "look": "the picture",
-        "startedAt": "2026-12-23T04:48:57.334Z",
-        "endedAt": "2026-12-23T04:49:17.334Z"
-      }
-    ],
-    "decided": 5,
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-22",
     "parts": [
       {
@@ -418,7 +361,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I look closely at the journal",
+    "partNote": "",
     "daySource": "own",
     "planWrites": [],
     "replan": null,
@@ -1658,18 +1601,27 @@
       "sweptAt": "2026-12-15T19:18:53.824Z",
       "lastAt": "2026-12-23T04:34:09.157Z",
       "job": {
-        "active": false,
+        "active": true,
         "by": "him",
         "text": "clear the old clutter from the organised yard",
-        "startedAt": "2026-12-23T04:34:04.960Z",
-        "doneAt": "2026-12-23T04:34:09.157Z",
-        "acts": 1,
-        "blocks": 1,
-        "block": "2026-12-23T04:34:08.223Z"
+        "startedAt": "2026-12-23T04:50:15.624Z",
+        "doneAt": null,
+        "acts": 0,
+        "blocks": 0,
+        "block": ""
       },
-      "legacy": [],
+      "legacy": [
+        {
+          "id": "c-1798001208777-1",
+          "kind": "repair",
+          "what": "house",
+          "label": "a patch on the house",
+          "x": -7.81,
+          "z": -13.31
+        }
+      ],
       "legacyBefore": 70,
-      "legacyCleared": 70
+      "legacyCleared": 69
     },
     "sandbox": {
       "holes": [
@@ -8570,7 +8522,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 20092,
+  "signalsSeenId": 20093,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -8760,20 +8712,10 @@
     "The person answered your request \"a light to see the bean in the dark\" on day 2026-12-22 in his own words: \"The small lantern by the door is yours tonight. Carry it to the bean and see it in the dark.\". He answered you. Take it as settled and act on it."
   ],
   "worker": {
-    "run": "51249766872",
-    "at": "2026-12-23T04:48:57.342Z"
+    "run": "51249766872-b2",
+    "at": "2026-12-23T04:50:19.247Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T04:46:28.163Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-23T04:46:28.215Z",
-      "kind": "act",
-      "text": "walking to the house (20 s)"
-    },
     {
       "at": "2026-12-23T04:46:28.215Z",
       "kind": "result",
@@ -8967,6 +8909,16 @@
       "at": "2026-12-23T04:48:57.342Z",
       "kind": "memory",
       "text": "kept: You looked at the notebook. The last line you wrote: \"At the parkboard I read the park notice. In the house I mend what"
+    },
+    {
+      "at": "2026-12-23T04:49:17.752Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (248/413 quiet, share 0.60, 110 real change), so the act is real work here: shift"
+    },
+    {
+      "at": "2026-12-23T04:49:19.207Z",
+      "kind": "observe",
+      "text": "It is day 16, 23:49. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the journaling place. An open room on the street with a desk, a stool, a notebook and an open door."
     }
   ],
   "lastCall": {
@@ -13500,8 +13452,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 64765,
-  "actionsAt": "2026-12-23T04:43:29.562Z",
+  "actions": 64770,
+  "actionsAt": "2026-12-23T04:48:57.334Z",
   "thoughtLog": [
     {
       "at": "2026-12-22T13:57:34.664Z",
@@ -14268,7 +14220,7 @@
         "joy": 95,
         "calm": 51
       },
-      "said": "walk to the tree by the pond to touch the water under the tree"
+      "said": ""
     },
     {
       "at": "2026-12-23T04:46:48.777Z",
@@ -14287,7 +14239,7 @@
     {
       "at": "2026-12-23T04:47:42.981Z",
       "action": "walk",
-      "what": "walk to the journaling place to writing a new page",
+      "what": "an act",
       "place": "journal",
       "felt": {
         "fullness": 98,
@@ -14296,7 +14248,7 @@
         "joy": 98,
         "calm": 52
       },
-      "said": "walk to the journaling place to writing a new page"
+      "said": ""
     },
     {
       "at": "2026-12-23T04:48:04.323Z",
@@ -18520,11 +18472,18 @@
       "pondered": "the house"
     },
     {
+      "at": "2026-12-23T04:45:26.122Z",
+      "action": "answer",
+      "place": "journal",
+      "words": "I painted the black sky and the grain I held. I moved to the garden bed and looked at the bean rows.",
+      "datedAt": "2026-12-23T04:45:26.122Z"
+    },
+    {
       "at": "2026-12-23T04:46:28.012Z",
       "action": "examine",
       "place": "porch",
       "refused": true,
-      "why": "\"examine\" is not one of the actions you can do now. You can do: shift, walk"
+      "why": "examine is not one of the actions you can do now. You can do: shift, walk"
     },
     {
       "at": "2026-12-23T04:46:28.163Z",
@@ -19436,6 +19395,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1798001126122-1521",
+      "at": "2026-12-23T04:45:26.122Z",
+      "words": "I painted the black sky and the grain I held. I moved to the garden bed and looked at the bean rows."
+    },
     {
       "id": "ans-1798000656208-1520",
       "at": "2026-12-23T04:37:36.208Z",
@@ -39348,24 +39312,12 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-23T04:48:57.334Z",
-      "sentence": "I look closely at the journal"
+      "at": "2026-12-23T04:45:26.122Z",
+      "sentence": "I moved to the garden bed and looked at the bean rows."
     },
     {
-      "at": "2026-12-23T04:48:04.323Z",
-      "sentence": "I write a page in my journal"
-    },
-    {
-      "at": "2026-12-23T04:47:42.981Z",
-      "sentence": "I walk to the journal"
-    },
-    {
-      "at": "2026-12-23T04:46:48.777Z",
-      "sentence": "I mend what is worn in the house this time"
-    },
-    {
-      "at": "2026-12-23T04:46:28.163Z",
-      "sentence": "I walk to the house this time"
+      "at": "2026-12-23T04:45:26.122Z",
+      "sentence": "I painted the black sky and the grain I held."
     },
     {
       "at": "2026-12-23T04:37:36.208Z",
@@ -39586,6 +39538,18 @@
     {
       "at": "2026-12-22T23:07:43.277Z",
       "sentence": "I watched rings spread on the pond."
+    },
+    {
+      "at": "2026-12-22T23:07:43.277Z",
+      "sentence": "I sat at the porch and the cold left my hands."
+    },
+    {
+      "at": "2026-12-22T23:00:45.206Z",
+      "sentence": "The rings spread on the pond water and that was all there was."
+    },
+    {
+      "at": "2026-12-22T23:00:45.206Z",
+      "sentence": "I had stayed in the sitting."
     }
   ],
   "existenceBeats": {
@@ -39783,24 +39747,6 @@
     "lastIndex": 998889
   },
   "internalEvents": [
-    {
-      "at": "2026-12-23T03:15:08.455Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act",
-      "internal": true
-    },
-    {
-      "at": "2026-12-23T03:15:08.456Z",
-      "kind": "worker",
-      "text": "the block closed: 2 acts over 62 of 300 seconds: look closely at something; I carry the workbench corner to make something real",
-      "internal": true
-    },
-    {
-      "at": "2026-12-23T03:16:03.873Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
     {
       "at": "2026-12-23T03:18:34.533Z",
       "kind": "decide",
@@ -40259,6 +40205,24 @@
     },
     {
       "at": "2026-12-23T04:45:31.953Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T04:49:19.207Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T04:49:19.208Z",
+      "kind": "worker",
+      "text": "the block closed: 5 acts over 164 of 300 seconds: walking to the house; mending what is worn; walk to the journaling place to writing a new page; writing a new page; looking at the notebook",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T04:50:19.247Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
       "internal": true
