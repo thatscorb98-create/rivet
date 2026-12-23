@@ -1293,6 +1293,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   let blockPrev: Chosen | null = null
   let fillerQuietUsed = false
   let fillerWorkUsed = false
+  let blockRealDone = false
   let planPickDone = false
   const currentPlanPartLine = (): string => {
     const parts = state.plan?.parts ?? []
@@ -1372,7 +1373,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // A wondering left alone past its time is let go before the next choice.
     expireWonders(state, clockNow())
     const view = { state, soul }
-    const offered = offersOf(view)
+    const offered = offersOf(view, clockNow())
     // The shape of what he has really done, not a guess: the yard has already
     // dropped every act he did in his last five and every pair that would take
     // turns. This is the second gate, for the one act that failed earlier in the
@@ -2482,10 +2483,49 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         event(state, 'decide', `${chosenNow.action}: continues his own choice or state`)
         args.log(`filler from his own state: ${chosenNow.action} (${next.because})`)
       } else {
-        stopped = 'empty'
-        why = 'empty time: nothing in his state asks for another act'
-        internalEvent(state, 'decide', why)
-        break
+        // A block that has only walked, rested or looked has not done a real
+        // thing yet. Give it one fresh real act here, or one purposeful walk to
+        // where fresh work waits, before it closes on empty time.
+        let fallbackNext: Offer | null = null
+        if (!blockRealDone) {
+          const recentHere = new Set(
+            traceNow
+              .filter(
+                (x) =>
+                  x &&
+                  !x.refused &&
+                  x.place === String(state.place ?? '') &&
+                  clockNow().getTime() - Date.parse(x.at) < 10 * 60_000,
+              )
+              .map((x) => x.action),
+          )
+          const here = can.find(
+            (o) =>
+              isRealName(o.name) &&
+              o.name !== 'walk' &&
+              o.name !== 'lap' &&
+              o.name !== 'ask' &&
+              o.name !== 'obey' &&
+              o.name !== 'follow' &&
+              !doneNames.has(o.name) &&
+              o.name !== lastTraceName &&
+              !recentHere.has(o.name) &&
+              localReady(o),
+          )
+          fallbackNext = here ?? (justWalked ? null : bestWalkOffer())
+        }
+        if (fallbackNext) {
+          chosenNow = localChosen(fallbackNext, state, soul, clockNow())
+          if (fallbackNext.name === 'walk' && !chosenNow.because)
+            chosenNow.because = `walking to ${String(fallbackNext.param)} where something real is ready`
+          event(state, 'decide', `${chosenNow.action}: a real thing to do in this block`)
+          args.log(`real act before empty time: ${chosenNow.action}`)
+        } else {
+          stopped = 'empty'
+          why = 'empty time: nothing in his state asks for another act'
+          internalEvent(state, 'decide', why)
+          break
+        }
       }
     } else {
       // no call: the yard's own pick, said in the yard's own words
@@ -2623,7 +2663,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         !o.needsParam &&
         yardReady(o)
       const rawFitsAt = (dest: string): Offer[] =>
-        offersOf({ state: { ...state, place: dest }, soul }).can.filter(fittingRaw)
+        offersOf({ state: { ...state, place: dest }, soul }, clockNow()).can.filter(fittingRaw)
       // The fitting-try search only counts at the wonder's own place, never at
       // the place he happened to stand when the wonder started.
       if (here === wPlace) markWonderLooked(state, wonderNow, clockNow().toISOString(), wPlace)
@@ -3003,6 +3043,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     lastAction = chosen.action
     lastWasWalk = result.success && (chosen.action === 'walk' || chosen.action === 'lap')
     if (result.success && FILLER_ACTIONS.has(chosen.action)) restedThisBlock = true
+    if (result.success && isRealName(String(chosen.action))) blockRealDone = true
     // the goal is done only when the act that does it really ran
     if (result.success && goalNow && chosen.action === goalNow && !(carriedAct && chosen.action === 'lookup' && result.changes?.fallback === true))
       goalDone = true

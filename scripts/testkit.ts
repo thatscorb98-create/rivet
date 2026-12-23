@@ -33,7 +33,23 @@ export const fake = spawn('node', ['scripts/fake-model.mjs'], {
 
 // the model takes a moment to listen, and the first check that asks it a
 // question must not beat it there
-await wait(900)
+{
+  const until = Date.now() + 10_000
+  let up = false
+  while (Date.now() < until) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${PORT}/v1/models`)
+      if (res.ok) {
+        up = true
+        break
+      }
+    } catch {
+      // the server is not listening yet
+    }
+    await wait(50)
+  }
+  if (!up) throw new Error('the fake model did not start in time')
+}
 
 let passed = 0
 let failed = 0

@@ -42,6 +42,11 @@ const QUESTIONS = [
   'whether the light at dusk is the same colour as the lamp',
 ]
 
+const ASK_QUESTIONS = [
+  'what makes the water go flat before rain?',
+  'why does the fence lean at that one post?',
+]
+
 const THINGS_WORDS = [
   'the water went flat and held the sky',
   'the reeds leaned one way and the air went the other',
@@ -74,16 +79,27 @@ function makeDecision(user) {
   const can = offeredActions(user)
   if (!can.length) return null
   const only = process.env.FAKE_ONE
-  const order = ['paint', 'examine', 'write', 'plant', 'water', 'page', 'use', 'look', 'sit', 'think', 'pin', 'ask', 'walk']
+  const workOrder = ['paint', 'examine', 'write', 'plant', 'water', 'page', 'use', 'ponder', 'wonder', 'sun', 'pin']
+  const quietOrder = ['look', 'sit', 'think', 'walk', 'ask']
   const pool = only ? can.filter((c) => c.name === only) : can
   let choice = (pool.length ? pool : can)[count % (pool.length ? pool.length : can.length)]
   if (!only) {
-    for (let i = 0; i < order.length; i++) {
-      const name = order[(count + i) % order.length]
-      const found = can.find((c) => c.name === name)
-      if (found) {
-        choice = found
-        break
+    const paint = can.find((c) => c.name === 'paint')
+    if (paint) {
+      choice = paint
+    } else {
+      const work = workOrder.filter((name) => can.some((c) => c.name === name))
+      if (work.length) {
+        const name = work[acts % work.length]
+        choice = can.find((c) => c.name === name) ?? choice
+      } else {
+        for (const name of quietOrder) {
+          const found = can.find((c) => c.name === name)
+          if (found) {
+            choice = found
+            break
+          }
+        }
       }
     }
   }
@@ -112,6 +128,7 @@ function makeDecision(user) {
   } else if (name === 'ask') {
     params.words = 'a second blue crayon when the first one is gone'
     params.kind = 'thing'
+    params.question = pick(ASK_QUESTIONS)
   } else if (name === 'think') {
     params.question = pick(QUESTIONS)
   } else if (name === 'plant') {

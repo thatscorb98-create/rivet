@@ -13,6 +13,9 @@ import { repairMemoryRow } from '../../shared/voice'
  * sorts and spaces an older trace so a live file is always oldest to newest.
  */
 
+/** How many trace rows stay in the file. A day of pacing needs more than one block's rows. */
+const KEEP_TRACE = 800
+
 export type TraceEntry = {
   at: string
   action: string
@@ -122,12 +125,12 @@ export function appendTrace(
     const before = atIndex > 0 ? sorted[atIndex - 1] : null
     const after = atIndex >= 0 && atIndex < sorted.length - 1 ? sorted[atIndex + 1] : null
     if (before?.action === 'intention' || after?.action === 'intention') return false
-    ;(state as unknown as { trace?: TraceEntry[] }).trace = sorted.slice(-400)
+    ;(state as unknown as { trace?: TraceEntry[] }).trace = sorted.slice(-KEEP_TRACE)
     return true
   }
   const out: TraceEntry = { ...entry, at: new Date(ms).toISOString() }
   const next = [...parsed.map((p) => p.e), out].sort((a, b) => msOf(a.at) - msOf(b.at))
-  ;(state as unknown as { trace?: TraceEntry[] }).trace = next.slice(-400)
+  ;(state as unknown as { trace?: TraceEntry[] }).trace = next.slice(-KEEP_TRACE)
   return true
 }
 
@@ -169,7 +172,7 @@ export function tidyIntentionTrace(state: CreatureState): number {
     out.push(e)
   }
   if (out.length === trace.length) return 0
-  ;(state as unknown as { trace?: TraceEntry[] }).trace = out.slice(-400)
+  ;(state as unknown as { trace?: TraceEntry[] }).trace = out.slice(-KEEP_TRACE)
   return trace.length - out.length
 }
 
@@ -202,7 +205,7 @@ export function normalizeTrace(state: CreatureState): void {
     lastMs = Math.max(lastMs, ms)
     out.push(entry)
   }
-  ;(state as unknown as { trace?: TraceEntry[] }).trace = out.slice(-400)
+  ;(state as unknown as { trace?: TraceEntry[] }).trace = out.slice(-KEEP_TRACE)
   tidyIntentionTrace(state)
 }
 
