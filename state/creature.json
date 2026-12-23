@@ -153,85 +153,28 @@
     }
   ],
   "facing": 1.24,
-  "hour": 15.62,
+  "hour": 15.65,
   "localDate": "2026-12-23",
   "lastAction": "house",
   "lastResult": "You mended a patch on the house at the house, because I want to walk to the garden bed and plant more beans. It stays there when you go.",
-  "thought": "mending what is worn",
-  "thoughtAt": "2026-12-23T20:37:18.513Z",
+  "thought": "I did not plant beans today.",
+  "thoughtAt": "2026-12-23T20:35:25.094Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-23T20:35:02.396Z",
-  "ticks": 11421,
+  "lastTick": "2026-12-23T20:38:57.942Z",
+  "ticks": 11422,
   "plan": {
     "goal": "walk to the garden bed and plant more beans",
-    "steps": [
-      "I lift the clay pot from the journaling place and",
-      "walk to the bench in the park",
-      "look at the park bench",
-      "walking to the house",
-      "mending what is worn"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "journal",
-    "startedAt": "2026-12-23T20:35:26.520Z",
-    "endsAt": "2026-12-23T20:40:26.520Z",
+    "move": "",
+    "startedAt": "2026-12-23T20:39:44.934Z",
+    "endsAt": "2026-12-23T20:44:44.934Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "journal",
-        "do": "I lift the clay pot from the journaling place and",
-        "secs": 42,
-        "anim": "reach",
-        "tool": "",
-        "look": "the thing you are moving",
-        "startedAt": "2026-12-23T20:35:33.451Z",
-        "endedAt": "2026-12-23T20:36:15.451Z"
-      },
-      {
-        "at": "parkbench",
-        "do": "walk to the bench in the park",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the bench in the park",
-        "startedAt": "2026-12-23T20:36:16.364Z",
-        "endedAt": "2026-12-23T20:36:36.364Z"
-      },
-      {
-        "at": "parkbench",
-        "do": "look at the park bench",
-        "secs": 20,
-        "anim": "look",
-        "tool": "",
-        "look": "the picture",
-        "startedAt": "2026-12-23T20:36:36.519Z",
-        "endedAt": "2026-12-23T20:36:56.519Z"
-      },
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-23T20:36:58.364Z",
-        "endedAt": "2026-12-23T20:37:18.364Z"
-      },
-      {
-        "at": "house",
-        "do": "mending what is worn",
-        "secs": 52,
-        "anim": "reach",
-        "tool": "a hammer",
-        "look": "the work in front of you",
-        "startedAt": "2026-12-23T20:37:18.513Z",
-        "endedAt": "2026-12-23T20:38:10.513Z"
-      }
-    ],
-    "decided": 5,
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-23",
     "parts": [
       {
@@ -360,9 +303,9 @@
         "startHour": 18,
         "endHour": 21,
         "what": "walk to the garden bed and plant more beans",
-        "why": "I want to see the garden bed and plant more beans up close",
+        "why": "Because yesterday I wrote: \"I stand and look around at the firepit.\"",
         "status": "planned",
-        "note": "I want to see the garden bed and plant more beans up close",
+        "note": "I look closely at the house. | want: see what the tools can do",
         "key": "evening",
         "acts": [
           "sit",
@@ -402,7 +345,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I mend what is worn in the house this time",
+    "partNote": "",
     "daySource": "model",
     "dayMadeAt": "2026-12-23T05:01:02.066Z",
     "carry": {
@@ -1140,11 +1083,6 @@
       "lastAt": "2026-12-23T16:44:27.725Z",
       "lastText": "walked to the street bench",
       "count": 365
-    },
-    "parkbench": {
-      "lastAt": "2026-12-23T20:36:16.364Z",
-      "lastText": "walked to the bench in the park",
-      "count": 1
     }
   },
   "feelings": {
@@ -1791,18 +1729,35 @@
       "sweptAt": "2026-12-15T19:18:53.824Z",
       "lastAt": "2026-12-23T20:30:48.692Z",
       "job": {
-        "active": false,
+        "active": true,
         "by": "him",
         "text": "clear the old clutter from the organised yard",
-        "startedAt": "2026-12-23T20:30:18.659Z",
-        "doneAt": "2026-12-23T20:30:48.692Z",
-        "acts": 1,
-        "blocks": 1,
-        "block": "2026-12-23T20:30:20.176Z"
+        "startedAt": "2026-12-23T20:38:58.093Z",
+        "doneAt": null,
+        "acts": 0,
+        "blocks": 0,
+        "block": ""
       },
-      "legacy": [],
+      "legacy": [
+        {
+          "id": "c-1798058133451-1",
+          "kind": "move",
+          "what": "pot",
+          "label": "the pot, carried to a new place",
+          "x": -7.9,
+          "z": -5.98
+        },
+        {
+          "id": "c-1798058238513-2",
+          "kind": "repair",
+          "what": "house",
+          "label": "a patch on the house",
+          "x": -7.62,
+          "z": -12.22
+        }
+      ],
       "legacyBefore": 70,
-      "legacyCleared": 70
+      "legacyCleared": 68
     },
     "sandbox": {
       "holes": [
@@ -9901,7 +9856,7 @@
     }
   ],
   "picture": "painting-1798056135111",
-  "signalsSeenId": 21204,
+  "signalsSeenId": 21205,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10091,15 +10046,10 @@
     "The person answered your request \"one small bag of bean seeds for the garden bed\" on day 2026-12-23 in his own words: \"I got you\". He answered you. Take it as settled and act on it."
   ],
   "worker": {
-    "run": "51432187075",
-    "at": "2026-12-23T20:37:18.519Z"
+    "run": "51432187075-b2",
+    "at": "2026-12-23T20:39:44.979Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T20:36:16.362Z",
-      "kind": "decide",
-      "text": "walk: a real thing to do in this block"
-    },
     {
       "at": "2026-12-23T20:36:16.363Z",
       "kind": "decide",
@@ -10298,6 +10248,11 @@
       "at": "2026-12-23T20:37:18.519Z",
       "kind": "memory",
       "text": "kept: You mended a patch on the house at the house, because I want to walk to the garden bed and plant more beans. It stays th"
+    },
+    {
+      "at": "2026-12-23T20:38:11.156Z",
+      "kind": "observe",
+      "text": "You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer. — The last thing you did: You mended a patc"
     }
   ],
   "lastCall": {
@@ -14776,8 +14731,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 65787,
-  "actionsAt": "2026-12-23T20:33:29.762Z",
+  "actions": 65792,
+  "actionsAt": "2026-12-23T20:37:18.513Z",
   "thoughtLog": [
     {
       "at": "2026-12-23T10:56:22.304Z",
@@ -15534,7 +15489,7 @@
     {
       "at": "2026-12-23T20:36:16.364Z",
       "action": "walk",
-      "what": "walk to the bench in the park",
+      "what": "an act",
       "place": "parkbench",
       "felt": {
         "fullness": 97,
@@ -15543,12 +15498,12 @@
         "joy": 99,
         "calm": 45
       },
-      "said": "walk to the bench in the park"
+      "said": ""
     },
     {
       "at": "2026-12-23T20:36:36.519Z",
       "action": "examine",
-      "what": "look at the park bench",
+      "what": "an act",
       "place": "parkbench",
       "felt": {
         "fullness": 96,
@@ -15557,7 +15512,7 @@
         "joy": 99,
         "calm": 45
       },
-      "said": "look at the park bench"
+      "said": ""
     },
     {
       "at": "2026-12-23T20:36:58.364Z",
@@ -15571,7 +15526,7 @@
         "joy": 98,
         "calm": 45
       },
-      "said": "walk to the small jetty to float a leaf boat from the jetty"
+      "said": ""
     },
     {
       "at": "2026-12-23T20:37:18.513Z",
@@ -45320,8 +45275,8 @@
       "passed": false,
       "outcome": "unjudged",
       "reason": "the judge took too long to answer",
-      "tries": 3,
-      "lastTryAt": "2026-12-23T20:26:59.212Z",
+      "tries": 4,
+      "lastTryAt": "2026-12-23T20:38:58.093Z",
       "seeing": "I picture the soil condition in the middle as a small seed in sea blue. I see sky blue across the top and leaf green along the ground, with small shapes along the edge.",
       "drawing": {
         "title": "the soil condition from the left",
@@ -47037,26 +46992,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-23T20:37:18.513Z",
-      "sentence": "I mend what is worn in the house this time"
-    },
-    {
-      "at": "2026-12-23T20:36:58.364Z",
-      "sentence": "I walk to the house this time"
-    },
-    {
-      "at": "2026-12-23T20:36:36.519Z",
-      "sentence": "I look closely at the parkbench"
-    },
-    {
-      "at": "2026-12-23T20:36:16.364Z",
-      "sentence": "I walk to the parkbench"
-    },
-    {
-      "at": "2026-12-23T20:35:33.451Z",
-      "sentence": "I want to see the afternoon light"
-    },
-    {
       "at": "2026-12-23T20:32:10.360Z",
       "sentence": "I walked to the journaling place."
     },
@@ -47275,6 +47210,26 @@
     {
       "at": "2026-12-23T16:41:49.356Z",
       "sentence": "I was the bean row and the green row I planted, the pot I moved to the garden bed, and the fire pit flame I tended."
+    },
+    {
+      "at": "2026-12-23T16:35:19.813Z",
+      "sentence": "I kept the yard clean."
+    },
+    {
+      "at": "2026-12-23T16:35:19.813Z",
+      "sentence": "I kept walking."
+    },
+    {
+      "at": "2026-12-23T16:35:19.813Z",
+      "sentence": "I cleared old clutter at the garden bed and the bench."
+    },
+    {
+      "at": "2026-12-23T16:26:36.513Z",
+      "sentence": "I kept walking, moving the bench and the pot, and I kept the yard clean."
+    },
+    {
+      "at": "2026-12-23T16:26:36.513Z",
+      "sentence": "I cleared old clutter at the garden bed and the bench."
     }
   ],
   "existenceBeats": {
@@ -47745,24 +47700,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-23T18:41:14.194Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act",
-      "internal": true
-    },
-    {
-      "at": "2026-12-23T18:41:14.194Z",
-      "kind": "worker",
-      "text": "the block closed: 6 acts over 161 of 300 seconds: clear the old yard clutter; walking to the house; moving something to a new place; looking at the porch; walk to the tree by the pond to touch the water under the tree; touch the water under",
-      "internal": true
-    },
-    {
-      "at": "2026-12-23T18:42:52.602Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
       "at": "2026-12-23T18:44:03.652Z",
       "kind": "decide",
       "text": "empty time: nothing in his state asks for another act",
@@ -48220,6 +48157,24 @@
     },
     {
       "at": "2026-12-23T20:35:26.569Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T20:38:11.157Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T20:38:11.157Z",
+      "kind": "worker",
+      "text": "the block closed: 5 acts over 154 of 300 seconds: I lift the clay pot from the journaling place and; walk to the bench in the park; look at the park bench; walking to the house; mending what is worn",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T20:39:44.979Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
       "internal": true
