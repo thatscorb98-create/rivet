@@ -157,8 +157,10 @@ function makeDecision(user) {
 }
 
 const critique = {
+  reads: 'yes',
   works: 'the water sits low and wide, and the eye rests on it',
   weak: 'the reeds are the same weight as the bank, so nothing stands in front',
+  wrong: ['the reeds are the same weight as the bank'],
   next: 'put one darker shape at the edge so the water looks deeper',
   verdict: 'mixed',
   feeling: 'it is quiet. I would stand in front of it for a while.',

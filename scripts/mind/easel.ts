@@ -105,6 +105,15 @@ const markDecision = (state: CreatureState, from: string, to: string): void => {
 /** The most painting ids kept on the pending-judge list. */
 export const PAINT_PENDING_JUDGE_MAX = 10
 
+/** A waiting try is retried once its last judge attempt is at least 10 minutes old. */
+export const PAINT_RETRY_WAIT_MS = 10 * 60_000
+/** Stop retrying a waiting try after this many judge attempts. */
+export const PAINT_RETRY_MAX_TRIES = 6
+/** The most waiting tries kept in paintTries at once. */
+export const PAINT_WAIT_MAX = 12
+/** How many waiting tries one tick retries, newest first. */
+export const PAINT_RETRY_PER_TICK = 1
+
 /** A short plain reason for a picture with no verdict yet. Never an http code. */
 const plainNote = (note: Critique | null): Critique | null =>
   note
@@ -115,6 +124,17 @@ const plainNote = (note: Critique | null): Critique | null =>
         next: plainWriting(note.next),
       }
     : null
+
+/** True when the judge answered http 410, directly or in stored text. */
+const judgeGone = (error: unknown, status?: number | null): boolean => {
+  if (Number(status) === 410) return true
+  const text = (typeof error === 'string' ? error : error instanceof Error ? error.message : String(error ?? '')).trim()
+  return /\b(?:http\s*)?410\b/i.test(text)
+}
+
+/** A try with no verdict is a waiting try, unless it is dead or gave up. */
+export const paintTryWaiting = (t: PaintTry | null | undefined): boolean =>
+  Boolean(t && !t.dead && !t.gaveUp && (!t.verdict || t.verdict === 'unjudged'))
 
 export const unjudgedPlainReason = (raw?: unknown): string => {
   const text = (typeof raw === 'string' ? raw : raw instanceof Error ? raw.message : String(raw ?? '')).trim()
@@ -169,6 +189,10 @@ const unjudgedTry = (args: {
   self?: boolean
   day?: number
   place?: string
+  tries?: number
+  lastTryAt?: string
+  dead?: boolean
+  gaveUp?: boolean
 }): PaintTry => ({
   at: args.at,
   try: args.tryNo,
@@ -187,6 +211,10 @@ const unjudgedTry = (args: {
   passed: false,
   outcome: 'unjudged',
   reason: args.reason,
+  tries: Math.max(1, Math.floor(Number(args.tries ?? 1))),
+  lastTryAt: args.lastTryAt ?? args.at,
+  ...(args.dead ? { dead: true } : {}),
+  ...(args.gaveUp ? { gaveUp: true } : {}),
   ...(args.seeing ? { seeing: args.seeing } : {}),
   ...(args.drawing ? { drawing: args.drawing } : {}),
   ...(args.source ? { source: args.source } : {}),
@@ -195,6 +223,38 @@ const unjudgedTry = (args: {
   ...(typeof args.day === 'number' ? { day: args.day } : {}),
   ...(args.place ? { place: args.place } : {}),
 })
+
+/**
+ * Append a paint try, but never let waiting tries grow past 12. When the pile
+ * is full and this try waits, reuse the oldest dead slot (then gave up, then
+ * judged, then oldest waiting). The old picture file is never deleted.
+ */
+const addPaintTry = (state: CreatureState, tryRecord: PaintTry, now: Date): void => {
+  const tries = [...(state.paintTries ?? [])]
+  const atOf = (t: PaintTry, i: number): number => Date.parse(String(t.at ?? '')) || i
+  if (paintTryWaiting(tryRecord) && tries.filter(paintTryWaiting).length >= PAINT_WAIT_MAX) {
+    const dead = tries.map((t, i) => ({ t, i })).filter(({ t }) => t.dead).sort((a, b) => atOf(a.t, a.i) - atOf(b.t, b.i))[0]
+    const gave = tries.map((t, i) => ({ t, i })).filter(({ t }) => t.gaveUp).sort((a, b) => atOf(a.t, a.i) - atOf(b.t, b.i))[0]
+    const judged = tries.map((t, i) => ({ t, i })).filter(({ t }) => !paintTryWaiting(t)).sort((a, b) => atOf(a.t, a.i) - atOf(b.t, b.i))[0]
+    const any = tries.map((t, i) => ({ t, i })).sort((a, b) => atOf(a.t, a.i) - atOf(b.t, b.i))[0]
+    const slot = dead?.i ?? gave?.i ?? judged?.i ?? any?.i ?? 0
+    tries[slot] = tryRecord
+  } else {
+    tries.push(tryRecord)
+  }
+  // The pile of waiting tries never grows past 12: the oldest waiting try
+  // gives up first when a reused slot pushes the count over the cap.
+  while (tries.filter(paintTryWaiting).length > PAINT_WAIT_MAX) {
+    const oldest = tries
+      .map((t, i) => ({ t, i }))
+      .filter(({ t }) => paintTryWaiting(t) && t.id !== tryRecord.id)
+      .sort((a, b) => atOf(a.t, a.i) - atOf(b.t, b.i))[0]
+    if (!oldest) break
+    tries[oldest.i] = { ...oldest.t, gaveUp: true, reason: oldest.t.reason ?? 'the judge did not answer yet' }
+  }
+  state.paintTries = tries.slice(-60)
+  void now
+}
 
 /** Add a finished picture to made with its real PNG, even when no verdict came. */
 const landUnjudged = (args: {
@@ -218,7 +278,7 @@ const landUnjudged = (args: {
   if (accepted.self && !tryRecord.self) tryRecord.self = true
   addMade(state, accepted)
   addPendingJudge(state, accepted.id)
-  state.paintTries = [...(state.paintTries ?? []), tryRecord].slice(-60)
+  addPaintTry(state, tryRecord, now)
   state.picture = accepted.id
   state.paintPending = null
   state.paintWaitUntil = null
@@ -354,6 +414,9 @@ export async function settlePendingPainting(args: {
         guide: pending.guide ?? '',
         shapes,
         reason: why,
+        tries: 1,
+        lastTryAt: currentNow.toISOString(),
+        dead: judgeGone(error, lastStatus),
         seeing: pending.source?.seeing,
         drawing,
         source: pending.source,
@@ -418,6 +481,8 @@ export async function settlePendingPainting(args: {
       fixes: note.fixes ?? [],
       passed,
       outcome: 'judged',
+      tries: 1,
+      lastTryAt: currentNow.toISOString(),
       ...(pending.source?.seeing ? { seeing: pending.source.seeing } : {}),
       ...(error ? { error } : {}),
     }
@@ -1005,6 +1070,9 @@ export async function processPaintQueue(args: {
       guide: '',
       shapes: drawing.shapes.length,
       reason: why,
+      tries: 1,
+      lastTryAt: now.toISOString(),
+      dead: judgeGone(error, status),
       seeing: head.source?.seeing,
       drawing,
       source: head.source,
@@ -1054,6 +1122,8 @@ export async function processPaintQueue(args: {
     fixes: note!.fixes ?? [],
     passed,
     outcome: 'judged',
+    tries: 1,
+    lastTryAt: now.toISOString(),
     ...(error ? { error } : {}),
   }
   state.paintTries = [...(state.paintTries ?? []), tryRecord].slice(-60)
@@ -1176,6 +1246,9 @@ export function flushPaintQueue(args: {
       guide: '',
       shapes: item.drawing.shapes.length,
       reason: why,
+      tries: 1,
+      lastTryAt: item.at ?? now.toISOString(),
+      dead: judgeGone(item.lastError),
       seeing: item.source?.seeing,
       drawing: item.drawing,
       source: item.source,
@@ -1307,4 +1380,319 @@ export async function judgePendingPaintings(args: {
   }
   state.paintPendingJudge = pending.filter((id) => !drop.has(id))
   return { attempted, judged, failed, pending: state.paintPendingJudge.length, reasons }
+}
+
+export type PaintRetryRepair = {
+  changed: boolean
+  waiting: number
+  dead: number
+  gaveUp: number
+}
+
+/**
+ * Normalize the retry fields on every try, mark stored http 410 rows dead, and
+ * cap the waiting pile at 12 newest waiting tries. Older waiting tries give up
+ * with their last reason; no try and no picture file is deleted.
+ */
+export function repairPaintRetryState(
+  state: CreatureState,
+  now: Date = new Date(),
+  log?: (line: string) => void,
+): PaintRetryRepair {
+  const list = (state.paintTries ?? []).map((t) => ({ ...t }))
+  let changed = false
+  for (let i = 0; i < list.length; i++) {
+    const t = list[i]!
+    let next = { ...t }
+    const count = Number(next.tries)
+    if (!Number.isFinite(count) || count < 1) {
+      next.tries = 1
+      changed = true
+    }
+    if (!next.lastTryAt) {
+      next.lastTryAt = next.at || now.toISOString()
+      changed = true
+    }
+    const gone = judgeGone(next.error ?? '') || judgeGone(next.reason ?? '')
+    if (gone && !next.dead) {
+      next.dead = true
+      changed = true
+    }
+    if (gone && !next.reason) {
+      next.reason = 'the judge is not answering right now'
+      changed = true
+    }
+    if (paintTryWaiting(next) && Number(next.tries) >= PAINT_RETRY_MAX_TRIES) {
+      next.gaveUp = true
+      changed = true
+    }
+    list[i] = next
+  }
+  const waiting = list
+    .map((t, i) => ({ t, i }))
+    .filter(({ t }) => paintTryWaiting(t))
+    .sort((a, b) => (Date.parse(String(b.t.at ?? '')) || 0) - (Date.parse(String(a.t.at ?? '')) || 0) || b.i - a.i)
+  for (const { i } of waiting.slice(PAINT_WAIT_MAX)) {
+    const t = list[i]!
+    if (t.gaveUp) continue
+    list[i] = { ...t, gaveUp: true, reason: t.reason ?? 'the judge did not answer yet' }
+    changed = true
+  }
+  const waitingIds = new Set(list.filter(paintTryWaiting).map((t) => t.id))
+  const pendingBefore = state.paintPendingJudge ?? []
+  const pendingAfter = pendingBefore.filter((id) => waitingIds.has(id))
+  if (pendingAfter.length !== pendingBefore.length) {
+    state.paintPendingJudge = pendingAfter
+    changed = true
+  }
+  state.paintTries = list
+  const result = {
+    changed,
+    waiting: list.filter(paintTryWaiting).length,
+    dead: list.filter((t) => Boolean(t.dead)).length,
+    gaveUp: list.filter((t) => Boolean(t.gaveUp)).length,
+  }
+  if (changed) {
+    log?.(
+      `paint retry: checked ${list.length} tries, ${result.waiting} waiting, ${result.dead} dead, ${result.gaveUp} gave up`,
+    )
+  }
+  return result
+}
+
+export type PaintRetryResult = {
+  attempted: number
+  judged: number
+  failed: number
+  passed: number
+  dead: number
+  gaveUp: number
+  waiting: number
+  pending: number
+  reasons: string[]
+  tryId: string | null
+  repaired: boolean
+}
+
+/**
+ * One small retry tick for waiting paint tries.
+ *
+ * The newest waiting try whose last judge attempt is at least 10 minutes old is
+ * judged first. A 503 increases tries and sets lastTryAt; six attempts without
+ * a verdict marks it gaveUp. An http 410 marks it dead at once. A real verdict
+ * is written to the try; a pass adds or updates its page in made exactly as a
+ * fresh pass does, with its real PNG.
+ */
+export async function retryWaitingPaintTries(args: {
+  state: CreatureState
+  soul?: Soul
+  now?: Date
+  madeDir?: string
+  judge?: JudgeFn
+  max?: number
+  log?: (line: string) => void
+}): Promise<PaintRetryResult> {
+  const { state, log } = args
+  const now = args.now ?? new Date()
+  const nowIso = now.toISOString()
+  const judge = args.judge ?? critique
+  const rules = args.soul?.art.rules.map((r) => r.text) ?? []
+  const repair = repairPaintRetryState(state, now, log)
+  let changed = repair.changed
+  const reasons: string[] = []
+  let attempted = 0
+  let judged = 0
+  let failed = 0
+  let passedCount = 0
+  let deadCount = 0
+  let gaveUpCount = 0
+  let tryId: string | null = null
+
+  const due = (state.paintTries ?? [])
+    .map((t, i) => ({ t, i }))
+    .filter(({ t }) => {
+      if (!paintTryWaiting(t)) return false
+      const last = Date.parse(String(t.lastTryAt ?? t.at ?? ''))
+      return !Number.isFinite(last) || now.getTime() - last >= PAINT_RETRY_WAIT_MS
+    })
+    .sort((a, b) => (Date.parse(String(b.t.at ?? '')) || 0) - (Date.parse(String(a.t.at ?? '')) || 0) || b.i - a.i)
+    .slice(0, Math.max(1, Math.floor(args.max ?? PAINT_RETRY_PER_TICK)))
+
+  for (const picked of due) {
+    const triesNow = state.paintTries ?? []
+    const idx = triesNow.findIndex((t) => t.id === picked.t.id && paintTryWaiting(t))
+    if (idx < 0) continue
+    const t = triesNow[idx]!
+    const madeList = (((state as unknown as { made?: Made[] }).made ?? []) as Made[])
+    const pageIdx = madeList.findIndex((m) => m?.id === t.id && m.kind === 'painting')
+    const page = pageIdx >= 0 ? madeList[pageIdx] : undefined
+    const drawing = t.drawing ?? page?.drawing
+    const title = t.title || t.subject || 'a drawing'
+    if (!isRealDrawing(drawing)) {
+      triesNow[idx] = { ...t, gaveUp: true, reason: t.reason ?? 'the drawing could not be found' }
+      gaveUpCount += 1
+      changed = true
+      log?.(`paint retry: ${title} gave up (${triesNow[idx]!.reason})`)
+      continue
+    }
+    tryId = t.id
+    attempted += 1
+    const work: Made = page ?? ({ ...t, kind: 'painting' } as unknown as Made)
+    let note: Critique | null = null
+    let error: string | null = null
+    let status: number | null = null
+    try {
+      const seen = await judge(toPng(drawing), t.title, subjectForJudge(work), rules)
+      note = plainNote(seen.note)
+      error = seen.error ? plainJudgeReason(seen.error) : null
+      status = seen.status ?? null
+    } catch (err) {
+      error = plainJudgeReason(err)
+    }
+    const prevTries = Math.max(1, Math.floor(Number(t.tries ?? 1)))
+    const nextTries = prevTries + 1
+    const usable = note && (note.works.trim() || note.weak.trim() || note.next.trim())
+    if (!usable) {
+      failed += 1
+      const why = unjudgedPlainReason(error ?? 'empty reply')
+      reasons.push(why)
+      const gone = judgeGone(error, status)
+      const gave = !gone && nextTries >= PAINT_RETRY_MAX_TRIES
+      triesNow[idx] = {
+        ...t,
+        tries: nextTries,
+        lastTryAt: nowIso,
+        reason: why,
+        outcome: 'unjudged',
+        verdict: 'unjudged',
+        ...(gone ? { dead: true } : {}),
+        ...(gave ? { gaveUp: true } : {}),
+      }
+      if (gone) deadCount += 1
+      if (gave) gaveUpCount += 1
+      if (gone || gave) {
+        state.paintPendingJudge = (state.paintPendingJudge ?? []).filter((id) => id !== t.id)
+      }
+      changed = true
+      log?.(
+        `paint retry: ${title} not judged (${why}); attempt ${nextTries} of ${PAINT_RETRY_MAX_TRIES}${gone ? ' - dead' : gave ? ' - gave up' : ''}`,
+      )
+      continue
+    }
+    judged += 1
+    const passed = critiquePasses(note)
+    if (passed) passedCount += 1
+    const pageSeeing =
+      page?.source?.seeing ??
+      t.seeing ??
+      imaginePicture(
+        { subject: t.subject ?? t.title, look: t.subjectKey ?? t.source?.look },
+        drawing.composition,
+      )
+    const updated: PaintTry = {
+      ...t,
+      ...(t.drawing ? {} : { drawing }),
+      ...(t.seeing ? {} : { seeing: pageSeeing }),
+      works: note!.works,
+      weak: note!.weak,
+      next: note!.next,
+      reads: note!.reads,
+      verdict: note!.verdict,
+      fixes: note!.fixes ?? [],
+      passed,
+      outcome: 'judged',
+      tries: nextTries,
+      lastTryAt: nowIso,
+    }
+    delete updated.reason
+    delete updated.error
+    delete updated.dead
+    delete updated.gaveUp
+    triesNow[idx] = updated
+    const noteObj = {
+      works: note!.works,
+      weak: note!.weak,
+      next: note!.next,
+      verdict: note!.verdict,
+      reads: note!.reads,
+      fixes: note!.fixes ?? [],
+      ...(isSelfPicture(work) ? { self: true } : {}),
+    }
+    if (pageIdx >= 0) {
+      const pageNow = madeList[pageIdx]!
+      madeList[pageIdx] = {
+        ...pageNow,
+        ...(pageNow.drawing ? {} : { drawing }),
+        ...(pageNow.source && !pageNow.source.seeing ? { source: { ...pageNow.source, seeing: pageSeeing } } : {}),
+        note: noteObj,
+      }
+      ;(state as unknown as { made?: Made[] }).made = madeList
+    } else if (passed) {
+      const accepted: Made = {
+        id: t.id,
+        at: t.at ?? nowIso,
+        kind: 'painting',
+        title: t.title,
+        subject: t.subject,
+        drawing,
+        ...(t.source ? { source: t.source.seeing ? t.source : { ...t.source, seeing: pageSeeing } } : {}),
+        ...(t.subjectKey ? { subjectKey: t.subjectKey } : {}),
+        ...(t.self ? { self: true } : {}),
+        ...(typeof t.day === 'number' ? { day: t.day } : {}),
+        ...(t.place ? { place: t.place } : {}),
+        note: noteObj,
+      }
+      addMade(state, accepted)
+    }
+    if (passed) {
+      if (args.madeDir) savePng(args.madeDir, t.id, drawing)
+      state.picture = t.id
+      const message = `You painted ${title} in the art studio. The judge read it as ${t.subject ?? title} and passed it.`
+      state.activity = `painting ${t.subject ?? title} in the art studio`
+      state.activityAt = nowIso
+      state.finished = [
+        ...(state.finished ?? []),
+        { at: t.at ?? nowIso, text: `You painted ${title} in the art studio. The judge said it reads.`.slice(0, 120) },
+      ].slice(-24)
+      state.lastResult = message
+      state.last = {
+        success: true,
+        action: 'paint',
+        message,
+        changes: {
+          painting: title,
+          place: 'studio',
+          station: 'the easel',
+          accepted: true,
+          reads: 'yes',
+          subject: t.subject ?? title,
+          attempts: nextTries,
+          fromRetry: true,
+        },
+        observations: [`The judge saw the drawing: ${note!.works}`, `The judge named this weak point: ${note!.weak}`],
+        timestamp: t.at ?? nowIso,
+        secs: 60,
+      }
+      syncWorld(state, now, message)
+    }
+    state.paintPendingJudge = (state.paintPendingJudge ?? []).filter((id) => id !== t.id)
+    changed = true
+    log?.(
+      `paint retry: ${title} judged ${note!.verdict}, reads ${note!.reads}${passed ? ' - passed' : ''} (attempt ${nextTries})`,
+    )
+  }
+
+  return {
+    attempted,
+    judged,
+    failed,
+    passed: passedCount,
+    dead: deadCount,
+    gaveUp: gaveUpCount,
+    waiting: (state.paintTries ?? []).filter(paintTryWaiting).length,
+    pending: (state.paintPendingJudge ?? []).length,
+    reasons,
+    tryId,
+    repaired: changed,
+  }
 }

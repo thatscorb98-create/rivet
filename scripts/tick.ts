@@ -38,7 +38,7 @@ import { tidyWonders } from '../shared/wonders'
 import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-topics'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { critique, toPng, type Critique } from './mind/art'
-import { flushPaintQueue, judgePendingPaintings, repairPaintRecords, settlePendingPainting, type SettleResult } from './mind/easel'
+import { flushPaintQueue, repairPaintRecords, retryWaitingPaintTries, settlePendingPainting, type SettleResult } from './mind/easel'
 import { repairAnswerReadClaims, traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { storyFault, storyLineOf } from '../shared/story'
@@ -316,9 +316,10 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       `paint repair: moved ${paintRepair.pendingMoved ? 1 : 0} pending drawing(s) and ${paintRepair.triesMoved} paintTries drawing(s) into the paint queue`,
     )
   }
-  // A later tick asks the judge about up to two pictures already in made that
-  // have no verdict yet; a failure keeps them safe and on the list.
-  const pendingJudgeBefore = await judgePendingPaintings({
+  // A later tick retries the newest waiting paint try whose last judge attempt
+  // is at least 10 minutes old. A failure keeps the picture safe and its retry
+  // fields; a pass adds its page to made exactly as a fresh pass does.
+  const pendingJudgeBefore = await retryWaitingPaintTries({
     state,
     soul,
     now,
@@ -326,7 +327,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     judge: critique,
     log: (line) => console.log(`  ${line}`),
   })
-  if (pendingJudgeBefore.judged > 0) write(state)
+  if (pendingJudgeBefore.repaired || pendingJudgeBefore.attempted > 0) write(state)
   // Every drawing still in the old paint queue lands in made now with its real
   // PNG and an unjudged try; the queue is empty after this.
   const flushedPaint = flushPaintQueue({

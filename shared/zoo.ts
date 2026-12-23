@@ -74,6 +74,14 @@ export type PaintTry = {
   outcome?: 'judged' | 'unjudged'
   /** a plain reason when unjudged, never a raw service error */
   reason?: string
+  /** how many judge attempts this try has had */
+  tries?: number
+  /** when the judge last tried this draw, in UTC */
+  lastTryAt?: string
+  /** true after the judge answered http 410: never tried again */
+  dead?: boolean
+  /** true after six judge attempts with no verdict: never tried again */
+  gaveUp?: boolean
   /** an old try that still holds the whole drawing, for the one-time queue repair */
   drawing?: Drawing
   /** the seeing note he pictured before drawing, saved with the try */

@@ -271,7 +271,7 @@ import { dropProject, isRealProjectStep, isTravelLookStep, openProjectOf, projec
 import { reasonForAct as ownReasonForAct } from '../shared/reasons'
 import { rasterize, nearestColour } from '../shared/raster'
 import { critique, plainJudgeReason, toPng, type Critique } from './mind/art'
-import { PAINT_PENDING_JUDGE_MAX, PAINT_RETRY_PAUSE_MS, critiquePasses, decideUnjudgedPainting, enqueuePendingPainting, flushPaintQueue, judgePendingPaintings, processPaintQueue, repairPaintRecords, settlePendingPainting, unjudgedPlainReason } from './mind/easel'
+import { PAINT_PENDING_JUDGE_MAX, PAINT_RETRY_PAUSE_MS, PAINT_RETRY_WAIT_MS, critiquePasses, decideUnjudgedPainting, enqueuePendingPainting, flushPaintQueue, judgePendingPaintings, paintTryWaiting, processPaintQueue, repairPaintRecords, repairPaintRetryState, retryWaitingPaintTries, settlePendingPainting, unjudgedPlainReason } from './mind/easel'
 import { buildDiaryExcerpt, diaryExcerptFault, existenceDueSlot, existenceSlotOf, reflectionFacts, reflectionSubject, runExistenceBeat } from './mind/existence'
 import { MODEL_VISION, MODEL_VISION_FALLBACK } from './mind/model'
 import { BRIDGE, makeWalker, onBridge, route, standAt, walkableAt } from '../src/paths'
@@ -24812,6 +24812,252 @@ await checkAsync(663, 'q96 wrong-place act and dropped choice write no internal 
     if ((s.events ?? []).some((e: any) => !String(e.text ?? '').trim()))
       return 'the q96 block wrote a blank visible row'
   }
+  return null
+})
+
+// Check 664: a waiting try that gets a real 503 from the fake model, then a real
+// pass from the fake model, clears the waiting try, writes its verdict, and
+// adds the page to made exactly as a fresh pass does.
+await checkAsync(664, 'a waiting try that gets 503 then a fake-model pass clears, writes its verdict, and adds its page to made', async () => {
+  const s = easelAtStudio()
+  const soul = defaultSoul()
+  const t0 = new Date('2026-12-23T05:00:00.000Z')
+  const staged = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: 'the house', title: 'the house at morning' },
+    now: t0,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success || !s.paintPending) return `the retry fixture staging failed: ${staged.message}`
+  const id = s.paintPending.id
+  const down = await settlePendingPainting({
+    state: s,
+    soul,
+    now: t0,
+    madeDir: made,
+    log: () => {},
+    pause: async () => {},
+    judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }),
+  })
+  if (!down.unjudged) return 'the retry fixture did not land unjudged'
+  const first = (s.paintTries ?? []).find((t) => t.id === id)
+  if (!first || !paintTryWaiting(first) || first.tries !== 1 || first.lastTryAt !== t0.toISOString())
+    return `the waiting try fields are wrong: ${JSON.stringify(first)}`
+  writeFileSync(modeFile, 'quiet')
+  let r503
+  try {
+    r503 = await retryWaitingPaintTries({
+      state: s,
+      soul,
+      now: new Date(t0.getTime() + PAINT_RETRY_WAIT_MS),
+      madeDir: made,
+      judge: critique,
+      log: () => {},
+    })
+  } finally {
+    writeFileSync(modeFile, 'normal')
+  }
+  if (r503.attempted !== 1 || r503.failed !== 1 || r503.judged !== 0)
+    return `the fake-model 503 retry is wrong: ${JSON.stringify(r503)}`
+  const after503 = (s.paintTries ?? []).find((t) => t.id === id)
+  if (
+    !after503 ||
+    after503.tries !== 2 ||
+    after503.lastTryAt !== new Date(t0.getTime() + PAINT_RETRY_WAIT_MS).toISOString() ||
+    !after503.reason ||
+    /\b(?:https?\s*)?[45]\d\d\b/i.test(after503.reason) ||
+    !paintTryWaiting(after503)
+  )
+    return `the 503 retry did not keep a waiting try with plain reason: ${JSON.stringify(after503)}`
+  if (!((s as any).made ?? []).find((m: any) => m.id === id)?.drawing) return 'the 503 retry lost the picture'
+  const early = await retryWaitingPaintTries({
+    state: s,
+    soul,
+    now: new Date(t0.getTime() + PAINT_RETRY_WAIT_MS + 5 * 60_000),
+    madeDir: made,
+    judge: async () => {
+      throw new Error('the 10 minute wait was ignored')
+    },
+    log: () => {},
+  })
+  if (early.attempted !== 0) return 'a waiting try was retried inside the 10 minute wait'
+  const pass = await retryWaitingPaintTries({
+    state: s,
+    soul,
+    now: new Date(t0.getTime() + 2 * PAINT_RETRY_WAIT_MS),
+    madeDir: made,
+    judge: critique,
+    log: () => {},
+  })
+  if (pass.attempted !== 1 || pass.judged !== 1 || pass.failed !== 0 || pass.passed !== 1)
+    return `the fake-model pass retry is wrong: ${JSON.stringify(pass)}`
+  const judgedTry = (s.paintTries ?? []).find((t) => t.id === id)
+  if (!judgedTry || paintTryWaiting(judgedTry) || judgedTry.outcome !== 'judged' || judgedTry.verdict === 'unjudged' || judgedTry.reads !== 'yes')
+    return `the pass did not write a real verdict on the try: ${JSON.stringify(judgedTry)}`
+  const page = ((s as any).made ?? []).find((m: any) => m.id === id)
+  if (!page?.note || page.note.verdict !== judgedTry.verdict || page.note.reads !== 'yes' || !/Works/.test(paintedNote(page)))
+    return `the pass did not write the verdict on the page: ${JSON.stringify(page?.note)}`
+
+  // A waiting try with no made page yet: a pass adds the whole page to made.
+  const s2 = easelAtStudio()
+  const staged2 = perform({
+    state: s2,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'the house', title: 'the house at morning' },
+    now: t0,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged2.success || !s2.paintPending?.drawing) return 'the add-page retry fixture failed'
+  const id2 = s2.paintPending.id
+  const drawing2 = s2.paintPending.drawing
+  const source2 = s2.paintPending.source
+  const subjectKey2 = s2.paintPending.subjectKey
+  s2.paintPending = null
+  ;(s2 as unknown as { made?: Made[] }).made = []
+  s2.paintTries = [
+    {
+      at: t0.toISOString(),
+      try: 1,
+      id: id2,
+      title: 'the house at morning',
+      subject: 'the house',
+      look: 'house',
+      guide: '',
+      shapes: drawing2.shapes.length,
+      works: '',
+      weak: '',
+      next: '',
+      reads: 'unknown',
+      verdict: 'unjudged',
+      fixes: [],
+      passed: false,
+      outcome: 'unjudged',
+      reason: 'the judge could not be reached',
+      tries: 1,
+      lastTryAt: new Date(t0.getTime() - PAINT_RETRY_WAIT_MS).toISOString(),
+      drawing: drawing2,
+      ...(source2 ? { source: source2 } : {}),
+      ...(subjectKey2 ? { subjectKey: subjectKey2 } : {}),
+    },
+  ]
+  const add = await retryWaitingPaintTries({ state: s2, soul: defaultSoul(), now: t0, madeDir: made, judge: critique, log: () => {} })
+  if (add.attempted !== 1 || add.judged !== 1 || add.passed !== 1) return `the add-page pass is wrong: ${JSON.stringify(add)}`
+  const added = ((s2 as unknown as { made?: Made[] }).made ?? []).find((m) => m.id === id2)
+  if (!added || added.kind !== 'painting' || !added.drawing || !added.note || added.note.reads !== 'yes')
+    return `the pass did not add the waiting page to made: ${JSON.stringify(added)}`
+  if (!existsSync(join(made, 'png', `${id2}.png`))) return 'the pass did not save the page PNG'
+  return null
+})
+
+// Check 665: stored http 410 rows are dead, waiting tries stay at 12 or fewer,
+// and six attempts without a verdict end in gaveUp and stop retrying.
+await checkAsync(665, 'http 410 tries are dead, waiting tries cap at 12, and six attempts mark a try gaveUp', async () => {
+  const q95 = JSON.parse(readFileSync('scripts/fixtures/q95-live.json', 'utf8')) as any
+  const repaired = repairPaintRetryState(q95, new Date('2026-12-23T06:00:00.000Z'))
+  const oldRows = (q95.paintTries ?? []).filter((t: any) => String(t.at ?? '').startsWith('2026-12-19') && /\b410\b/.test(String(t.error ?? '')))
+  if (!oldRows.length || oldRows.some((t: any) => t.dead !== true || paintTryWaiting(t)))
+    return `a stored 410 try is not dead: ${JSON.stringify(oldRows)}`
+  if (repaired.waiting > 12 || (q95.paintTries ?? []).filter(paintTryWaiting).length > 12)
+    return `the waiting pile passed 12: ${repaired.waiting}`
+  if ((q95.paintTries ?? []).length !== 60) return 'the repair deleted a stored try record'
+
+  const s = easelAtStudio()
+  const soul = defaultSoul()
+  const t0 = new Date('2026-12-23T05:00:00.000Z')
+  const staged = perform({
+    state: s,
+    soul,
+    action: 'paint',
+    params: { subject: 'the house', title: 'the house at morning' },
+    now: t0,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged.success || !s.paintPending) return 'the gave-up fixture staging failed'
+  const id = s.paintPending.id
+  await settlePendingPainting({
+    state: s,
+    soul,
+    now: t0,
+    madeDir: made,
+    log: () => {},
+    pause: async () => {},
+    judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }),
+  })
+  const failJudge = async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } })
+  let at = t0
+  for (let i = 2; i <= 6; i++) {
+    at = new Date(t0.getTime() + (i - 1) * PAINT_RETRY_WAIT_MS)
+    const out = await retryWaitingPaintTries({ state: s, soul, now: at, madeDir: made, judge: failJudge, log: () => {} })
+    if (out.attempted !== 1 || out.failed !== 1) return `attempt ${i} was not a 503 retry: ${JSON.stringify(out)}`
+  }
+  const done = (s.paintTries ?? []).find((t) => t.id === id)
+  if (!done || done.tries !== 6 || done.gaveUp !== true || paintTryWaiting(done) || done.verdict !== 'unjudged')
+    return `six attempts did not mark gaveUp: ${JSON.stringify(done)}`
+  const stopped = await retryWaitingPaintTries({
+    state: s,
+    soul,
+    now: new Date(at.getTime() + 10 * PAINT_RETRY_WAIT_MS),
+    madeDir: made,
+    judge: async () => {
+      throw new Error('a gave up try was tried again')
+    },
+    log: () => {},
+  })
+  if (stopped.attempted !== 0) return 'a gave up try was retried'
+
+  const s410 = easelAtStudio()
+  const staged410 = perform({
+    state: s410,
+    soul,
+    action: 'paint',
+    params: { subject: 'the house', title: 'the house at morning' },
+    now: t0,
+    madeDir: made,
+    secs: 60,
+    stagePaint: true,
+  })
+  if (!staged410.success || !s410.paintPending) return 'the 410 fixture staging failed'
+  const id410 = s410.paintPending.id
+  await settlePendingPainting({
+    state: s410,
+    soul,
+    now: t0,
+    madeDir: made,
+    log: () => {},
+    pause: async () => {},
+    judge: async () => ({ note: null, error: 'http 503', tokens: { in: 0, out: 0 } }),
+  })
+  const gone = await retryWaitingPaintTries({
+    state: s410,
+    soul,
+    now: new Date(t0.getTime() + PAINT_RETRY_WAIT_MS),
+    madeDir: made,
+    judge: async () => ({ note: null, error: 'http 410', tokens: { in: 0, out: 0 }, status: 410 }),
+    log: () => {},
+  })
+  if (gone.attempted !== 1 || gone.failed !== 1) return `the 410 retry result is wrong: ${JSON.stringify(gone)}`
+  const deadTry = (s410.paintTries ?? []).find((t) => t.id === id410)
+  if (!deadTry || deadTry.dead !== true || paintTryWaiting(deadTry)) return `a 410 try is not dead at once: ${JSON.stringify(deadTry)}`
+  const again410 = await retryWaitingPaintTries({
+    state: s410,
+    soul,
+    now: new Date(t0.getTime() + 20 * PAINT_RETRY_WAIT_MS),
+    madeDir: made,
+    judge: async () => {
+      throw new Error('a dead try was tried again')
+    },
+    log: () => {},
+  })
+  if (again410.attempted !== 0) return 'a dead try was retried'
   return null
 })
 
